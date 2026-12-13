@@ -110,6 +110,9 @@ def make_zip() -> tuple:
                 z.write(settings.PATH, "settings.json")
             if (db.DATA_DIR / "job_names.json").exists():
                 z.write(db.DATA_DIR / "job_names.json", "job_names.json")
+            from . import invoice
+            for f in invoice.kept():            # shop invoices kept with orders
+                z.write(f, f"invoices/{f.name}")
             z.writestr("pixxelspool.json", json.dumps({"app": "PixxelSpool", "created": datetime.now().isoformat(timespec="seconds"),
                                                       "with_ha": False}))
     finally:

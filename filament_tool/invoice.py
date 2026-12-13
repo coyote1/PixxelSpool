@@ -1,0 +1,201 @@
+"""Shop invoices (PDF): read the lines of a Bambu Lab store invoice, so an order gets the prices really paid.
+
+Only the order data is taken: numbers, dates, lines and totals. Name, address, phone and e-mail on the invoice are
+never read into PixxelSpool's data; the PDF itself is kept beside the order (data/invoices) when the user applies it.
+"""
+import hashlib
+import io
+import logging
+import re
+from pathlib import Path
+from typing import Optional
+
+from pypdf import PdfReader
+
+from . import db
+
+log = logging.getLogger("invoice")
+FOLDER = db.DATA_DIR / "invoices"
+MAX_BYTES = 20 * 1024 * 1024        # a shop invoice is a few hundred KB
+MAX_PAGES = 40
+_TOKEN = re.compile(r"^[0-9a-f]{64}$")
+_OID = re.compile(r"^[0-9A-Za-z_-]{1,40}$")
+IN_ZIP = re.compile(r"^invoices/[0-9A-Za-z_-]{1,40}\.pdf$")     # their place in a backup ZIP
+_MONEY = re.compile(r"(-?)([€$£]|CHF\s?)(\d[\d,]*(?:\.\d+)?)")
+# a filament line: A00-K0-1.75-1000-SPL (material-color-diameter-grams-spool); SPLFREE = refill without a spool
+_FILAMENT = re.compile(r"^([A-Z]\d{2}-[A-Z0-9]{2,4})-1\.75-(\d{3,4})-?([A-Z]*)$")
+_HEAD = re.compile(r"^Items\s+Qty\s+Price", re.I)
+_STOP = re.compile(r"^(INVOICE|Thank you|Items Subtotal|Bambulab GmbH|Registered Office|Managing Director)", re.I)
+
+
+class InvoiceError(ValueError):
+    pass
+
+
+def _num(s: str) -> float:
+    return float(s.replace(",", ""))
+
+
+def _field(text: str, label: str) -> str:
+    m = re.search(rf"{label}\s*:\s*([^\n]+)", text, re.I)
+    return m.group(1).strip() if m else ""
+
+
+def _day(s: str) -> str:
+    m = re.search(r"\d{4}-\d{2}-\d{2}", s or "")
+    return m.group(0) if m else ""
+
+
+def _total(text: str, label: str) -> Optional[float]:
+    m = re.search(rf"^{label}\s+(-?)(?:[€$£]|CHF\s?)(\d[\d,]*(?:\.\d+)?)", text, re.I | re.M)
+    return (-1 if m.group(1) else 1) * _num(m.group(2)) if m else None
+
+
+def text_of(data: bytes) -> str:
+    if len(data) > MAX_BYTES:
+        raise InvoiceError("The file is too large for an invoice")
+    if not data.startswith(b"%PDF"):
+        raise InvoiceError("This is not a PDF file")
+    try:
+        r = PdfReader(io.BytesIO(data))
+        if r.is_encrypted:
+            raise InvoiceError("The PDF is protected with a password")
+        if len(r.pages) > MAX_PAGES:
+            raise InvoiceError("The file is too large for an invoice")
+        return "\n".join(p.extract_text() or "" for p in r.pages)
+    except InvoiceError:
+        raise
+    except Exception as e:          # a broken or crafted PDF
+        log.info("Invoice not readable: %s", e)
+        raise InvoiceError("PixxelSpool cannot read this PDF")
+
+
+def parse(text: str) -> dict:
+    """The order on a Bambu Lab store invoice: {shop, order_no, invoice_no, date, delivered, currency, lines, subtotal,
+    discount, credit, shipping, total}. lines: [{name, sku, variant, color, code, refill, grams, qty, list, total}];
+    variant (A00-K0) is set for filament only. Raises InvoiceError when it is no invoice PixxelSpool can read."""
+    order_no = _field(text, "Order Number")
+    if not order_no or "SKU:" not in text or not re.search(r"bambu\s*lab|bambulab", text, re.I):
+        raise InvoiceError("PixxelSpool can only read invoices of the Bambu Lab store so far")
+    lines, name, cur = [], [], None
+    rows = [x.strip() for x in text.splitlines()]
+    i = 0
+    while i < len(rows):
+        row = rows[i]
+        if _HEAD.match(row) or _STOP.match(row) or not row:
+            name, cur = [], None
+            i += 1
+            continue
+        if row.startswith("SKU:"):
+            sku = row[4:].strip()
+            while sku.endswith("-") and i + 1 < len(rows) and rows[i + 1] and not rows[i + 1].startswith("Variant"):
+                i += 1
+                sku += rows[i].strip()
+            # the name is the line above the SKU (two when the first ends with "-"); before it there may be the end
+            # of the previous line's variant ("Nachfüllung / 1 kg") or a "Gift" mark
+            title = name[-1] if name else ""
+            if len(name) > 1 and name[-2].rstrip().endswith("-"):
+                title = name[-2].rstrip() + " " + title
+            cur = {"name": title.strip(" -"), "sku": sku, "variant_text": ""}
+            name = []
+            i += 1
+            continue
+        if cur is not None:
+            m = re.match(r"^(\d{1,3})\s+(.*)$", row)
+            money = _MONEY.findall(m.group(2)) if m else []
+            if m and money:
+                vals = [(-1 if s else 1) * _num(v) for s, _, v in money]
+                cur.update(qty=int(m.group(1)), list=vals[0], total=vals[-1], currency=money[0][1].strip())
+                lines.append(cur)
+                cur = None
+            else:
+                cur["variant_text"] += (" " if cur["variant_text"] else "") + row
+            i += 1
+            continue
+        name.append(row)
+        if len(name) > 3:                   # not a line name: something else on the page
+            name = name[-3:]
+        i += 1
+    out = []
+    for ln in lines:
+        v = ln.pop("variant_text").replace("Variant:", "").strip()
+        m = _FILAMENT.match(ln["sku"])
+        code = re.search(r"\((\d{5})\)", v)
+        refill = bool(m and m.group(3).upper().endswith("FREE")) or bool(re.search(r"refill|nachfüll|ohne spule|without spool", v, re.I))
+        out.append({**ln, "variant": m.group(1) if m else "", "grams": int(m.group(2)) if m else None,
+                    "color": re.split(r"\s*\(", v)[0].strip(" /") if m else v[:60],
+                    "code": code.group(1) if code else "", "refill": refill})
+    if not out:
+        raise InvoiceError("No lines found on this invoice")
+    return {"shop": "bambulab", "order_no": order_no[:40], "invoice_no": _field(text, "Invoice Number")[:40],
+            "date": _day(_field(text, "Payment Date")) or _day(_field(text, "Invoice Date")),
+            "delivered": _day(_field(text, "Delivery Date")), "currency": out[0].get("currency") or "",
+            "lines": out, "subtotal": _total(text, "Items Subtotal"), "discount": _total(text, "Order Discount") or 0.0,
+            "credit": _total(text, "Use credit") or 0.0, "shipping": _total(text, "Shipping") or 0.0,
+            "total": _total(text, "Grand total")}
+
+
+def read(data: bytes) -> dict:
+    return parse(text_of(data))
+
+
+# --- the PDF files: a pending one under its hash until applied, then beside its order -------------------------------
+
+def stage(data: bytes) -> str:
+    """Keep an uploaded invoice until it is applied (or replaced). Returns its token."""
+    tok = hashlib.sha256(data).hexdigest()
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    for old in FOLDER.glob("pending-*.pdf"):   # only the latest few wait
+        try:
+            if old.stat().st_mtime < __import__("time").time() - 24 * 3600:
+                old.unlink()
+        except OSError:
+            pass
+    (FOLDER / f"pending-{tok}.pdf").write_bytes(data)
+    return tok
+
+
+def staged(tok: str) -> Optional[bytes]:
+    if not _TOKEN.match(str(tok or "")):
+        return None
+    f = FOLDER / f"pending-{tok}.pdf"
+    return f.read_bytes() if f.is_file() else None
+
+
+def attach(tok: str, oid: str) -> bool:
+    """The staged PDF becomes the invoice of order oid."""
+    if not _TOKEN.match(str(tok or "")) or not _OID.match(str(oid or "")):
+        return False
+    src = FOLDER / f"pending-{tok}.pdf"
+    if not src.is_file():
+        return False
+    src.replace(FOLDER / f"{oid}.pdf")
+    return True
+
+
+def path(oid: str) -> Optional[Path]:
+    if not _OID.match(str(oid or "")):
+        return None
+    f = FOLDER / f"{oid}.pdf"
+    return f if f.is_file() else None
+
+
+def remove(oid: str) -> None:
+    f = path(oid)
+    if f:
+        try:
+            f.unlink()
+        except OSError:
+            pass
+
+
+def kept() -> list:
+    """The invoices kept with orders (for backups); pending ones are not."""
+    return sorted(f for f in FOLDER.glob("*.pdf") if not f.name.startswith("pending-") and _OID.match(f.stem)) if FOLDER.is_dir() else []
+
+
+def put_back(name: str, data: bytes) -> None:
+    """An invoice from a backup ZIP (invoices/<order>.pdf) back into place; the ones there stay."""
+    if IN_ZIP.match(name) and data.startswith(b"%PDF") and len(data) <= MAX_BYTES:
+        FOLDER.mkdir(parents=True, exist_ok=True)
+        (FOLDER / name.split("/", 1)[1]).write_bytes(data)

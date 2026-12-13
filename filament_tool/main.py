@@ -3075,6 +3075,9 @@ def _backup_zip(ha: int) -> str:
             z.write(settings.PATH, "settings.json")
         if (db.DATA_DIR / "job_names.json").exists():
             z.write(db.DATA_DIR / "job_names.json", "job_names.json")
+        from . import invoice
+        for f in invoice.kept():                # shop invoices kept with orders
+            z.write(f, f"invoices/{f.name}")
         ha_file = db.DATA_DIR / "homeassistant.json"
         if ha and ha_file.exists():
             z.write(ha_file, "homeassistant.json")
@@ -3114,6 +3117,10 @@ async def backup_restore(request: Request):
                         if z.getinfo(name).file_size > (500 if name == "inventory.db" else 5) * 1024 * 1024:
                             raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
                         files[name] = z.read(name)
+                from . import invoice
+                pdfs = [n for n in z.namelist() if invoice.IN_ZIP.match(n) and z.getinfo(n).file_size <= invoice.MAX_BYTES][:500]
+                for name in pdfs:              # shop invoices kept with orders
+                    files[name] = z.read(name)
                 if "bambu.json" in files:      # #169: own printer pictures
                     for name in z.namelist():
                         if re.fullmatch(r"printer-images/[A-Za-z0-9_-]{1,40}\.img", name) and z.getinfo(name).file_size <= 512 * 1024:
@@ -3217,6 +3224,10 @@ def _restore(files: dict, remove: tuple = ()) -> dict:
             settings.restore(files["settings.json"])
         if "job_names.json" in files:
             (db.DATA_DIR / "job_names.json").write_bytes(files["job_names.json"])
+        from . import invoice
+        for name, blob in files.items():
+            if name.startswith("invoices/"):
+                invoice.put_back(name, blob)
         for name in remove:
             if name in _CRED_FILES and name not in files:
                 (db.DATA_DIR / name).unlink(missing_ok=True)
@@ -4064,8 +4075,57 @@ def order_delete(oid: str, keep: bool = False):
             n = insights.delete_order(conn, oid[:20], keep)
         except ValueError as e:
             raise logic.InventoryError(str(e))
+    from . import invoice
+    invoice.remove(oid[:20])
     broadcast({"type": "changed"})
     return {"ok": True, "open": n}
+
+
+@app.post("/api/invoice/read")
+async def invoice_read(request: Request, order: str = ""):
+    """A shop invoice (PDF) for an order: what it would change. order: the recorded order to add it to (empty: the one
+    with its shop order number, else a new past order). Returns the plan and a token for /api/invoice/apply."""
+    from . import invoice
+    data = await request.body()
+    try:
+        inv = invoice.read(data)
+        tok = invoice.stage(data)
+        with db.session() as conn:
+            plan = insights.invoice_plan(conn, inv, order[:20] or None)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    return {"token": tok, **plan}
+
+
+@app.post("/api/invoice/apply")
+def invoice_apply(payload: dict = Body(...)):
+    """Apply a read invoice: {"token", "order": order to add it to (empty as above), "spools": spool ids of a new order}."""
+    from . import invoice
+    data = invoice.staged(str(payload.get("token") or ""))
+    if data is None:
+        raise logic.InventoryError("Please choose the invoice again")
+    spools = payload.get("spools") if isinstance(payload.get("spools"), list) else []
+    try:
+        inv = invoice.read(data)
+        with db.session(write=True) as conn:
+            res = insights.invoice_apply(conn, inv, str(payload.get("order") or "")[:20] or None, spools)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    invoice.attach(str(payload.get("token")), res["order"])
+    broadcast({"type": "changed"})
+    return res
+
+
+@app.get("/api/orders/{oid}/invoice")
+def order_invoice(oid: str):
+    """The invoice (PDF) kept with an order."""
+    from . import invoice
+    f = invoice.path(oid[:20])
+    if not f:
+        raise HTTPException(404, "No invoice")
+    o = next((x for x in settings.load().get("orders") or [] if isinstance(x, dict) and x.get("id") == oid[:20]), {})
+    name = re.sub(r"[^0-9A-Za-z_-]", "", str(o.get("shop_no") or oid))[:40] or "invoice"
+    return FileResponse(f, media_type="application/pdf", filename=f"invoice-{name}.pdf", content_disposition_type="inline")
 
 
 @app.get("/api/spending")
