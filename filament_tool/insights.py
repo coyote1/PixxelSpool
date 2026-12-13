@@ -1085,12 +1085,16 @@ def _inv_product(conn: sqlite3.Connection, ln: dict) -> Optional[sqlite3.Row]:
 
 def _inv_money(inv: dict, goods: float, filament: float) -> tuple:
     """(shipping, credits used, factor) of the filament part of an invoice. The grand total is what was paid: shipping
-    minus order discount and credits come from it (the shop rounds its discount). Shipping and discount go to the filament
-    by its share of the goods; a discount larger than the shipping lowers the line prices (factor)."""
+    minus order discount and credits come from it (the shop rounds its discount). Filament only: shipping and discount go
+    to the spools; a discount larger than the shipping lowers the line prices (factor). With a printer or other things on
+    it the shipping was mostly theirs: the spools get none of it, and of the credits only the filament's share."""
     total = inv.get("total")
     extra = (float(total) - goods) if total is not None else float(inv.get("shipping") or 0) - float(inv.get("discount") or 0) - float(inv.get("credit") or 0)
     credit = round(float(inv.get("credit") or 0), 2)
-    ship = (extra + credit) * (filament / goods if goods > 0 else 1)
+    if filament < goods - 0.005:
+        share = filament / goods if goods > 0 else 0.0
+        return 0.0, int(round(credit * share * CREDITS_PER_UNIT)), 1.0
+    ship = extra + credit
     factor = 1.0
     if ship < 0 and filament > 0:
         factor, ship = max(0.0, 1 + ship / filament), 0.0
