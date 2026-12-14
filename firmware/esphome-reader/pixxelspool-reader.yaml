@@ -12,6 +12,8 @@
 #                            (0 = never sleep; "sleep_local": the sleep time was changed on this page; "sleeping": sent right
 #                            before deep sleep; "update": base URL of a new firmware to fetch over Wi-Fi; 401: token removed)
 #   POST /api/wreader/scan   {"uid","blocks":{"0":"<hex>",...}} -> {"result":"ok"|"attention"|"error"}
+#   PixxelScale (pixxelscale.yaml): hello also has "kind":"scale" and "grams" (what lies on it now);
+#   POST /api/wreader/weight {"uid","blocks",...,"grams"} -> {"rest_g","pct","place"} once the weight is steady
 
 substitutions:
   name: pixxelspool-reader
@@ -26,6 +28,7 @@ substitutions:
   pin_button: GPIO3     # XIAO D1, to GND; wakes the reader
   pin_buzzer: GPIO5     # XIAO D3
   pin_battery: GPIO2    # XIAO D0: BAT+ - 220k - D0 - 220k - GND
+  device_kind: reader   # "scale": a PixxelScale (pixxelscale.yaml), it also sends what it weighs
 
 esphome:
   name: ${name}
@@ -99,6 +102,11 @@ http_request:
   verify_ssl: false
 
 globals:
+  - id: scale_g          # PixxelScale: grams on the scale now (NAN: no scale, or no steady reading yet)
+    type: float
+    initial_value: "NAN"
+  - id: last_scan_body   # PixxelScale: the last scan PixxelSpool took, sent again with the steady weight
+    type: std::string
   - id: last_activity
     type: uint32_t
     initial_value: "0"
@@ -242,11 +250,13 @@ bambu_pn532:
                 Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
                 Content-Type: application/json
               body: !lambda |-
-                return "{\"uid\":\"" + uid + "\"" + (blocks.empty() ? std::string("") : ",\"blocks\":" + blocks) + "}";
+                id(last_scan_body) = "{\"uid\":\"" + uid + "\"" + (blocks.empty() ? std::string("") : ",\"blocks\":" + blocks) + "}";
+                return id(last_scan_body);
               capture_response: true
               on_response:
                 - lambda: |-
                     std::string result = "error";
+                    if (response->status_code != 200) id(last_scan_body) = "";   // PixxelScale: nothing to weigh
                     if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
                     if (response->status_code == 200) {
                       json::parse_json(body, [&](JsonObject root) -> bool {
@@ -477,7 +487,7 @@ script:
                   Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
                   Content-Type: application/json
                 body: !lambda |-
-                  char buf[340];
+                  char buf[400];
                   float mv = id(battery_mv).state, pct = id(battery_pct).state, r = id(rssi).state;
                   bool bat = id(has_battery).state;
                   int n = snprintf(buf, sizeof buf, "{\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}%s\"", bat ? "" : ", no battery");
@@ -488,6 +498,10 @@ script:
                   if (!isnan(r)) n += snprintf(buf + n, sizeof buf - n, ",\"rssi\":%d", (int) r);
                   n += snprintf(buf + n, sizeof buf - n, ",\"nfc\":%s", id(reader).is_present() ? "true" : "false");
                   if (id(reader).is_shaky()) n += snprintf(buf + n, sizeof buf - n, ",\"shaky\":true");
+                  if (std::string("${device_kind}") == "scale") {
+                    n += snprintf(buf + n, sizeof buf - n, ",\"kind\":\"scale\"");
+                    if (!isnan(id(scale_g))) n += snprintf(buf + n, sizeof buf - n, ",\"grams\":%ld", lroundf(id(scale_g)));
+                  }
                   snprintf(buf + n, sizeof buf - n, "}");
                   return std::string(buf);
                 capture_response: true

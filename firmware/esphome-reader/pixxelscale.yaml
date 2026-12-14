@@ -1,0 +1,147 @@
+# PixxelScale - first build: the wireless reader on an ESP32 DevKitC plus a load cell with an HX711.
+# Same firmware as pixxelspool-reader-esp32.yaml (pairing, scans, updates, its own page), plus the weight:
+#   - lay a spool on it: the reader reads its tag as always (PixxelSpool puts it away, shows it ...)
+#   - as soon as the weight is steady, PixxelSpool gets it and enters the rest of the spool (as if weighed by hand)
+#   - while the spool stays on it (PixxelScale neo on the printer while printing) the weight goes again whenever it
+#     changed by 5 g or more, at most every 2 minutes; PixxelSpool then only updates the rest (no new history entry)
+#
+#   PN532 V3 (SW1 ON, SW2 OFF = I2C):  SDA -> GPIO21, SCL -> GPIO22, VCC -> 3V3, GND -> GND
+#   HX711:  VCC -> 3V3 (not 5 V: its DT output would then be 5 V), GND -> GND, DT -> GPIO16, SCK -> GPIO17
+#   load cell -> HX711:  red E+, black E-, green A+, white A-   (A- / A+ swapped: the weight comes out negative)
+#   button: BOOT (GPIO0), buzzer (optional): GPIO25
+#
+# Once after building: empty scale -> "Tare" on the scale's page; then a known weight (e.g. 1000 g) on it, enter it
+# under "Calibration weight" and press "Calibrate". Both are kept over restarts and updates.
+
+substitutions:
+  name: pixxelscale
+  friendly_name: PixxelScale
+  hw_name: "PixxelScale (ESP32 DevKitC, HX711)"
+  device_kind: scale
+  pin_hx_dout: GPIO16
+  pin_hx_sck: GPIO17
+
+packages:
+  reader: !include pixxelspool-reader-esp32.yaml
+
+globals:
+  - id: scale_offset     # raw value with nothing on it (Tare)
+    type: float
+    restore_value: true
+    initial_value: "0"
+  - id: scale_per_g      # raw counts per gram (Calibrate); about 420 for a 5 kg cell at gain 128 until calibrated
+    type: float
+    restore_value: true
+    initial_value: "420"
+  - id: scale_hist       # the last readings in grams, one per second: steady when they lie within 3 g
+    type: std::vector<float>
+  - id: scale_sent       # grams last sent for the spool on it (NAN: not sent yet)
+    type: float
+    initial_value: "NAN"
+  - id: scale_sent_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: scale_first      # the weight now being sent is the first for this spool: a short note when PixxelSpool took it
+    type: bool
+    initial_value: "false"
+
+sensor:
+  - platform: hx711
+    id: hx_raw
+    dout_pin: ${pin_hx_dout}
+    clk_pin: ${pin_hx_sck}
+    gain: 128
+    update_interval: 200ms
+    internal: true
+    filters:
+      - median:
+          window_size: 5
+          send_every: 5          # one value per second, without single spikes
+  - platform: template
+    id: scale_grams
+    name: Weight
+    unit_of_measurement: g
+    accuracy_decimals: 0
+    update_interval: 1s
+    lambda: |-
+      if (isnan(id(hx_raw).state) || id(scale_per_g) == 0) return NAN;
+      return (id(hx_raw).state - id(scale_offset)) / id(scale_per_g);
+
+number:
+  - platform: template
+    id: cal_weight
+    name: Calibration weight
+    unit_of_measurement: g
+    min_value: 100
+    max_value: 5000
+    step: 1
+    initial_value: 1000
+    optimistic: true
+    restore_value: true
+    entity_category: config
+
+button:
+  - platform: template
+    name: Tare
+    entity_category: config
+    on_press:
+      - lambda: |-
+          if (!isnan(id(hx_raw).state)) id(scale_offset) = id(hx_raw).state;
+          id(scale_hist).clear();
+  - platform: template
+    name: Calibrate
+    entity_category: config
+    on_press:
+      - lambda: |-
+          float w = id(cal_weight).state, d = id(hx_raw).state - id(scale_offset);
+          if (!isnan(d) && w > 0 && fabsf(d) > w) id(scale_per_g) = d / w;   // at least 1 count per gram, else nothing is on it
+          id(scale_hist).clear();
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          float g = id(scale_grams).state;
+          auto &h = id(scale_hist);
+          if (isnan(g)) { h.clear(); id(scale_g) = NAN; return; }
+          h.push_back(g);
+          if (h.size() > 5) h.erase(h.begin());
+          float lo = *std::min_element(h.begin(), h.end()), hi = *std::max_element(h.begin(), h.end());
+          bool steady = h.size() == 5 && hi - lo < 3.0f;
+          id(scale_g) = steady ? g : NAN;
+          if (steady && g < 30.0f) {          // empty: the spool was taken off, the next one is a new scan
+            id(last_scan_body) = "";
+            id(scale_sent) = NAN;
+          }
+      - if:
+          condition:
+            lambda: |-
+              float g = id(scale_g);
+              if (isnan(g) || g < 30.0f || id(last_scan_body).empty() || id(token).state.empty()) return false;
+              if (isnan(id(scale_sent))) return true;                       // first steady weight after the scan
+              return fabsf(g - id(scale_sent)) >= 5.0f && millis() - id(scale_sent_ms) >= 120000;
+          then:
+            - lambda: |-
+                id(scale_first) = isnan(id(scale_sent));
+                id(scale_sent) = id(scale_g);
+                id(scale_sent_ms) = millis();
+            - http_request.post:
+                url: !lambda return id(server).state + "/api/wreader/weight";
+                request_headers:
+                  Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
+                  Content-Type: application/json
+                body: !lambda |-
+                  std::string b = id(last_scan_body);
+                  char g[24];
+                  snprintf(g, sizeof g, ",\"grams\":%ld}", lroundf(id(scale_sent)));
+                  return b.substr(0, b.size() - 1) + g;
+                capture_response: true
+                on_response:
+                  - lambda: |-
+                      if (response->status_code == 401) { id(token).make_call().set_value("").perform(); return; }
+                      bool took = false;
+                      if (response->status_code == 200) {
+                        json::parse_json(body, [&](JsonObject root) -> bool { took = !root["rest_g"].isNull(); return true; });
+                      }
+                      // a short high note: PixxelSpool took the weight (the first time only, not on every update)
+                      if (took && id(scale_first)) id(buzzer).play("w:d=32,o=7,b=200:e");

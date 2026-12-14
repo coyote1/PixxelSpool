@@ -55,6 +55,23 @@ Browser install (no tools needed): open https://pixxelhoff.github.io/PixxelSpool
 uses ESP Web Tools; Wi-Fi is set over the cable (Improv). It is built from `web/` by
 `.github/workflows/reader-firmware.yml`. To try it locally: `web/build.sh --serve`, then open http://localhost:8138.
 
+## PixxelScale (first build, preview)
+
+`pixxelscale.yaml`: the DevKitC reader plus a load cell (5 kg bending beam) with an HX711. Lay a spool on it: the
+tag is read as always, and once the weight is steady PixxelSpool enters the rest of the spool. While the spool stays
+on it, a change of 5 g or more is sent again (at most every 2 minutes, without a new history entry).
+
+| HX711 | ESP32 DevKitC |
+|---|---|
+| VCC / GND | 3V3 / GND (not 5 V: the DT output would then be 5 V) |
+| DT | GPIO16 |
+| SCK | GPIO17 |
+
+Load cell to HX711: red E+, black E-, green A+, white A- (swapped A+/A-: the weight comes out negative). Screw one end
+of the bar to the base and let the other end carry the platter or the spool holder; the arrow on the bar points in the
+direction of the force. Once: empty scale → **Tare** on the scale's page, then a known weight on it, enter it under
+**Calibration weight** and press **Calibrate**.
+
 ## Pairing
 
 PixxelSpool: Options › NFC reader › Pair wireless reader → 6-digit code (10 minutes). On the reader's own page
