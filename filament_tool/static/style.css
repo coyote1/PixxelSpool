@@ -4677,3 +4677,6 @@ button.altchip:hover { border-color: var(--accent); }
 .vpsteps li { margin: 6px 0; }
 .vporig { margin: 2px 0 6px; }
 .bbcard:has(> ul[hidden]):has(> .optfoot[hidden]) + .vpcard { display: none; }    /* no printer yet: nothing to stand in for */
+/* print archive: the file a printer prints right now; the reprint dialog's title renames the file */
+.arcwhen.arcnow { color: var(--good); }
+.reprintdlg h3.rpname { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }

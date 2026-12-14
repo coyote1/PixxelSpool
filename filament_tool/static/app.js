@@ -6049,6 +6049,7 @@ function connectLive() {
     if (msg.type === "changed") await refresh();
     if (msg.type === "notices") setBell(msg);
     if (msg.type === "queue" && (view === "print" || queueData)) loadQueue();
+    if (msg.type === "archive" && arcData) loadArchive();      // a file came in, or a print of one started or ended
     if (msg.type === "audit") {
       if (msg.last && JSON.stringify(msg.last) !== JSON.stringify(audit.last)) beep(msg.last.kind === "ok");
       // a new scan: a "next slot" still waiting is dropped (the scan decides, the server goes on by itself if it belongs there)
@@ -10220,13 +10221,14 @@ function arcCard(f) {
   const cols = [...new Set(pl.flatMap((x) => (x.filaments || []).map((fe) => String(fe.color || "").toUpperCase())).filter((c) => /^#[0-9A-F]{6}$/.test(c)))];
   const who = [...new Set([(f.printers || [])[0], String(f.model || "").replace(/^Bambu Lab /, "")].filter(Boolean))].join(" · ");
   const facts = [grams ? gkg(grams) : "", mins ? fmtMin(mins) : "", f.cost != null ? money(f.cost) : "", pl.length > 1 ? Lp(pl.length, "{0} plate", "{0} plates") : ""].filter(Boolean);
-  const stem = fileStem(f.name);
+  const stem = fileStem(f.name), now = (f.printing || []).join(", ");
   return `<div class="arccard" data-arc="${esc(f.sha)}" role="button" tabindex="0" aria-label="${esc(stem)}">
     <span class="arcpic"><img src="api/archive/${esc(f.sha)}/thumb?big=1" loading="lazy" alt=""></span>
     <span class="arcbody"><b class="arcname">${esc(stem)}</b>${who ? `<span class="sub">${esc(who)}</span>` : ""}
       ${cols.length ? `<span class="arcdots">${cols.slice(0, 8).map((c) => sw(c)).join("")}${cols.length > 8 ? `<span class="sub">+${cols.length - 8}</span>` : ""}</span>` : ""}
       ${facts.length ? `<span class="arcfacts">${facts.map((x) => `<span>${esc(x)}</span>`).join("")}</span>` : ""}
-      <span class="sub arcwhen">${esc([f.prints ? Lp(f.prints, "printed once", "printed {0} times") : L("Not printed yet"), dateShort(arcWhen(f))].filter(Boolean).join(" · "))}</span></span></div>`;
+      ${f.printing?.length ? `<span class="sub arcwhen arcnow">${esc(L("Printing now · {0}", now))}</span>`
+        : `<span class="sub arcwhen">${esc([f.prints ? Lp(f.prints, "printed once", "printed {0} times") : L("Not printed yet"), dateShort(arcWhen(f))].filter(Boolean).join(" · "))}</span>`}</span></div>`;
 }
 function drawArcGrid() {
   const box = $("#arclist"), grid = box?.querySelector(".arcgrid"); if (!grid) return;
@@ -10547,6 +10549,18 @@ async function printAgain(sha, pre = {}) {
     { block: true, title: name, ok: L("Start print"), cls: "reprintdlg", extra: [{ label: L("Download"), value: "dl" }, ...(pre.queue ? [] : [{ label: L("Add to queue"), value: "q" }]),
       { label: L("Remove"), value: "rm", danger: true, hidden: !!pre.queue }], before: () => send() });
   const dlg = [...document.querySelectorAll(".reprintdlg")].pop(), body = dlg.querySelector("[data-rpbody]"), okBtn = dlg.querySelector("[data-dok]");
+  // the title: a tap renames the file (in the archive, the queue and on the printer), as the name of a running print
+  const head = dlg.querySelector("h3");
+  if (head) {
+    Object.assign(head, { tabIndex: 0, title: L("Tap to rename") }); head.setAttribute("role", "button"); head.classList.add("rpname");
+    const rename = async () => {
+      const nv = await ask(L("New name for this print file:"), { title: L("Rename"), ok: L("Save"), input: { value: fileStem(plan.name) } });
+      if (nv == null || !nv.trim() || nv.trim() === fileStem(plan.name)) return;
+      try { plan.name = (await api(`api/archive/${sha}`, { method: "PATCH", body: { name: nv } })).name; } catch (e) { toast(tr(e.message)); return; }
+      head.textContent = fileStem(plan.name); toast(L("Saved")); loadArchive(); loadQueue();
+    };
+    head.onclick = rename; head.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); rename(); } };
+  }
   const pl = () => plates.find((x) => x.plate === st.plate), prn = () => plan.printers.find((x) => x.id === st.printer && !x.why);   // WZ: a printer without advanced control can be chosen, it then shows advancedMissingCard
   const ready = () => { okBtn.disabled = st.busy || !prn() || !st.empty || (pl()?.filaments || []).some((fe) => st.slots[fe.id] === "" || st.slots[fe.id] == null); };
   const slotOf = (p, gid) => p?.slots.find((x) => String(x.gid) === String(gid));

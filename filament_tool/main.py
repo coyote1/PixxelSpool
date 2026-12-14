@@ -1671,8 +1671,25 @@ def print_thumb(print_id: int, big: int = 0):
 def archive_list(fit: int = 0):
     """fit (GB, ARC-1): also the files that would go with this much room ("gone"), as the confirmation lists them"""
     out = {"files": archive.listing(), **archive.usage(), "on": archive.on()}
+    now = _archive_printing()
+    for f in out["files"]:
+        if f["sha"] in now:
+            f["printing"] = now[f["sha"]]
     if fit > 0:
         out["gone"] = [{"sha": f.stem, "name": m.get("name"), "size": n} for f, m, n in archive.prune_plan(fit * 1024 ** 3)]
+    return out
+
+
+def _archive_printing() -> dict:
+    """Archived files a printer is printing right now: {sha: [printer names]} (its job is the one archived)."""
+    out: dict = {}
+    for pid, t in list(_printers.items()):
+        arc = getattr(t, "archived", None) or {}
+        if not arc.get("sha"):
+            continue
+        jb = bambu.job(t.snapshot())
+        if jb["state"] in ("prepare", "running", "pause") and jb["task"] == arc.get("task"):
+            out.setdefault(arc["sha"], []).append(bambu.name_of(pid))
     return out
 
 
@@ -1741,6 +1758,19 @@ def archive_toolpath(sha: str, plate: int = 0, gz: int = 0, detail: str = "std")
         raise logic.InventoryError("The print file is damaged")
     return Response(data if gz else gzip.decompress(data), media_type="application/octet-stream",
                     headers={"Cache-Control": "no-cache"})
+
+
+@app.patch("/api/archive/{sha}")
+def archive_rename(sha: str, payload: dict = Body(...)):
+    """{"name"}: another name for an archived file (its ending stays)."""
+    _archived(sha)
+    try:
+        name = archive.rename(sha, payload.get("name"))
+    except ValueError:
+        raise logic.InventoryError("Enter a name")
+    if not name:
+        raise logic.InventoryError("The print file is no longer in the archive")
+    return {"name": name}
 
 
 @app.delete("/api/archive/{sha}")
@@ -2565,7 +2595,15 @@ def _bambu_changed(pid: str, res: dict) -> None:
             _auto_assign(pid)
         except Exception as e:
             logging.getLogger("bambu").warning("Stock sync (%s): %s", pid, e)
+    global _arc_now
+    now = _archive_printing()      # the archive shows which file is printing: a print started or ended
+    if now != _arc_now:
+        _arc_now = now
+        broadcast({"type": "archive"})
     broadcast({"type": "changed"})
+
+
+_arc_now: dict = {}
 
 
 REMOVED_PUSH_DELAY = 30   # seconds: a spool only moved to another AMS slot is back (and its tag read) before that

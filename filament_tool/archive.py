@@ -317,6 +317,24 @@ def prune_plan(lim: Optional[int] = None, keep_sha: str = "") -> list:
     return gone
 
 
+def rename(sha: str, name) -> Optional[str]:
+    """Give an archived file another name (shown everywhere, and the name it gets on the printer). The ending
+    (.gcode.3mf / .3mf) stays. Returns the new name, None when the file is not there; ValueError for an empty name."""
+    stem = re.sub(r'[\x00-\x1f/\\:*?"<>|]', "", str(name or "")).strip()
+    stem = re.sub(r"(\.gcode)?\.3mf$", "", stem, flags=re.I).strip()[:120]
+    if not stem:
+        raise ValueError
+    with _lock:
+        f = path(sha)
+        m = _read_meta(f) if f else None
+        if not m:
+            return None
+        old = str(m.get("name") or "")
+        m["name"] = stem + (".3mf" if old.lower().endswith(".3mf") and not old.lower().endswith(".gcode.3mf") else ".gcode.3mf")
+        _write_meta(f, m)
+        return m["name"]
+
+
 def remove(sha: str) -> bool:
     with _lock:
         f = path(sha)
