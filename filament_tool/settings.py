@@ -79,6 +79,7 @@ DEFAULTS = {
     "ams_frees": False,       # spools in the AMS give their storage slot free; back out of the AMS they get a slot proposed
     "containers": [],         # cans, boxes, vacuum bags: see clean_containers()
     "space_warn": True,       # beta.18: after an order, say when the storage has too few free slots for the new colors
+    "invoice_auto": False,    # shop invoices: apply without asking when everything on it fits
     # #172: Bambu Lab volume discount while a sale runs: steps (from n spools pct %), counted per line or over all lines, lines without discount
     "bulk": {"on": False, "per": "all", "tiers": [{"n": 4, "pct": 25}, {"n": 6, "pct": 35}, {"n": 10, "pct": 43}, {"n": 14, "pct": 47}], "skip": [], "add": []},
     # #173: which hints the "Today" bar shows ({hint id: on/off}; missing = its default)
@@ -659,7 +660,7 @@ def save(patch: dict) -> dict:
             cur["ams_view"] = patch["ams_view"]
         if patch.get("update_channel") in ("off", "beta", "alpha"):
             cur["update_channel"] = patch["update_channel"]
-        for k in ("show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice", "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "show_reach", "queue_hide", "ams_frees", "ask_empty", "archive", "archive_backup"):
+        for k in ("show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice", "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "invoice_auto", "show_reach", "queue_hide", "ams_frees", "ask_empty", "archive", "archive_backup"):
             if k in patch:
                 cur[k] = bool(patch[k])
         if isinstance(patch.get("bulk"), dict):
