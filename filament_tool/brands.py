@@ -340,9 +340,10 @@ def tare_g(sp: dict) -> int:
     return int(settings.load().get("spool_g_default", BAMBU_SPOOL_G))
 
 
-def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None) -> dict:
+def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool = False) -> dict:
     """Spool weighed including the empty spool: rest = gross - tare, stored as percent of the net weight. net: the
-    filament left, entered directly (e.g. from the slicer) instead of the weight with the spool."""
+    filament left, entered directly (e.g. from the slicer) instead of the weight with the spool. quiet: a scale that
+    weighs the spool again and again (PixxelScale neo while printing) only updates the rest, without a history entry."""
     sp = get_spool(conn, spool_id)
     if net not in (None, ""):
         rest = _int(net, 0, 20000)
@@ -361,6 +362,7 @@ def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None) -> dict:
     conn.execute("UPDATE spools SET remain_pct = ?, measured_g = ?, measured_at = datetime('now', 'localtime'), "
                  "opened_at = CASE WHEN ? < 98 THEN COALESCE(opened_at, date('now', 'localtime')) ELSE opened_at END, "
                  "updated_at = datetime('now', 'localtime') WHERE id = ?", (pct, g, pct, spool_id))
-    conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
-    log(conn, spool_id, "weighed", f"{g} g · {rest} g left")
+    if not quiet:
+        conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
+        log(conn, spool_id, "weighed", f"{g} g · {rest} g left")
     return {"spool": get_spool(conn, spool_id), "rest_g": rest, "pct": pct, "tare_g": tare_g(sp)}

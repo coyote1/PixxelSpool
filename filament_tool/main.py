@@ -92,7 +92,7 @@ def sidebar_signed_in(request: Request) -> bool:
     remembers that user. Without a password the sidebar is open, like the home network."""
     return from_ha_sidebar(request) and (not auth.enabled() or auth.ha_user_trusted(ha_user(request)))
 # calls of wireless readers: they bring their own token (or the pairing code) instead of the login cookie
-_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan")
+_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan", "/api/wreader/weight")
 _HA_PAIR = "/api/ha/pair"     # Home Assistant sends the pairing code here, before it has its key (halink.py)
 # what the paired integration may reach with its key (pixxelspool-hacs api.py), nothing more: a leaked key must not be a
 # full login (backups with the printers' access codes, settings, factory reset, new pairing codes)
@@ -4191,6 +4191,29 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
     return out
 
 
+@app.post("/api/wreader/weight")
+def wreader_weight(request: Request, payload: dict = Body(...)):
+    """PixxelScale: the spool scanned before still lies on the scale and its weight is steady now (or changed while it
+    lies there, the neo on the printer while printing). Same body as a scan plus "grams"; nothing else happens to the
+    spool (no putting away, no AMS)."""
+    r, err = _wreader_auth(request)
+    if err:
+        return err
+    wireless_reader.seen(r)
+    try:
+        tag = wireless_reader.parse_scan(payload)
+    except Exception:
+        return {"ok": False, "weigh": "unreadable"}
+    with db.session() as conn:
+        row = conn.execute("SELECT id FROM spools WHERE tray_uid = ?", (tag.get("tray_uid"),)).fetchone() if tag.get("tray_uid") else None
+    return {"ok": True, **(_scale_weigh(r, payload, {"kind": "known", "spool": {"id": row["id"]}} if row else None) or {"weigh": "no weight"})}
+
+
+# PixxelScale: a spool weighed by a scale again within this time gets no new history entry (only its rest changes)
+SCALE_QUIET_S = 15 * 60
+_scale_last: dict = {}      # spool id -> when a scale last wrote a history entry for it
+
+
 def _scale_weigh(r: dict, payload: dict, res: Optional[dict]) -> Optional[dict]:
     """PixxelScale: a reader with a load cell sends the weight it measured with the spool on it ("grams", the spool
     with its empty spool; only a steady reading). A spool PixxelSpool knows gets it as its rest, as if weighed by hand
@@ -4204,14 +4227,19 @@ def _scale_weigh(r: dict, payload: dict, res: Optional[dict]) -> Optional[dict]:
     sp = (res or {}).get("spool") if (res or {}).get("kind") in ("known", "linked") else None
     if not sp or not sp.get("id"):
         return {"weigh": "no spool"}
+    sid = int(sp["id"])
+    quiet = time.time() - _scale_last.get(sid, 0) < SCALE_QUIET_S
     try:
         with db.session(write=True) as conn:
-            w = brands.weigh(conn, int(sp["id"]), int(round(g)))
+            w = brands.weigh(conn, sid, int(round(g)), quiet=quiet)
+        if not quiet:
+            _scale_last[sid] = time.time()
     except logic.InventoryError as e:       # lighter than the empty spool: nothing on it, or the empty spool weight is wrong
         _wlog.info("Scale %s: weight not taken (%s)", r["name"], e)
         return {"weigh": "too light"}
     s2 = w["spool"]
-    broadcast({"type": "weighed", "spool": s2["id"], "rest_g": w["rest_g"], "pct": w["pct"], "by": r["name"]})
+    if not quiet:       # the first weighing shows a note; later ones (neo while printing) only update the numbers
+        broadcast({"type": "weighed", "spool": s2["id"], "rest_g": w["rest_g"], "pct": w["pct"], "by": r["name"]})
     broadcast({"type": "changed"})
     return {"rest_g": w["rest_g"], "pct": w["pct"], "place": s2.get("slot_id") or s2.get("ams_slot") or ""}
 
