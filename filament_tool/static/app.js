@@ -10802,12 +10802,15 @@ function drawQueue() {
   const left = (e) => Math.max(0, e.copies - e.done);
   const mins = es.reduce((s, e) => s + (e.gone ? 0 : (e.minutes || 0) * left(e)), 0);
   const prs = es.length && q.printers.length ? `<div class="qprinters">${q.printers.map((p) => {
-    const st = !p.online ? L("not connected") : p.busy ? L("printing · free at {0}", qClock(p.idle_in)) : L("free");
-    return `<span class="qpr ${!p.online ? "off" : p.busy ? "busy" : "free"}"><i aria-hidden="true"></i><b>${esc(p.name)}</b> <span class="sub">${esc(st)}</span></span>`;
+    const st = !p.online ? L("not connected") : p.sending != null ? L("sending the print file") : p.starting ? L("starting the print")
+      : p.busy ? L("printing · free at {0}", qClock(p.idle_in)) : L("free");
+    return `<span class="qpr ${!p.online ? "off" : p.busy || p.sending != null || p.starting ? "busy" : "free"}"><i aria-hidden="true"></i><b>${esc(p.name)}</b> <span class="sub">${esc(st)}</span></span>`;
   }).join("")}</div>` : "";
   const row = (e, i) => {
     const fs = fil[e.id] || [], miss = fs.filter((x) => x.state === "none"), low = fs.filter((x) => x.state === "low");
-    const when = e.gone ? `<span class="warnc">${esc(L("The print file is no longer in the archive"))}</span>`
+    const sending = q.printers.find((p) => p.sending != null && String(p.sending) === String(e.id));
+    const when = sending ? `<span class="okc">${esc(L("Sending the print file to {0} …", sending.name))}</span>`
+      : e.gone ? `<span class="warnc">${esc(L("The print file is no longer in the archive"))}</span>`
       : e.why ? `<span class="warnc">${esc(e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why))}</span>`
       : e.ready ? `<span class="okc">${esc(pname(e.ready))} · ${esc(L("free – clear the build plate, then start"))}</span>`
       : `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`;
@@ -10826,7 +10829,7 @@ function drawQueue() {
         ${warn.length ? `<span class="qwarn warnc">⚠︎ ${esc(warn.join(" · "))}${shop.length ? ` <button type="button" class="small" data-qa="shop">${L("Put on the shopping list")}</button>` : ""}</span>` : ""}
       </span>
       <span class="qside">
-        ${e.ready || e.held ? `<button type="button" class="${e.ready ? "primary " : ""}small" data-qa="start">${L("Start")}</button>` : ""}
+        ${(e.ready || e.held) && !sending ? `<button type="button" class="${e.ready ? "primary " : ""}small" data-qa="start">${L("Start")}</button>` : ""}
         ${q.printers.length > 1 && !e.gone ? `<select data-qa="printer" aria-label="${esc(L("Printer"))}"><option value="">${esc(L("Next free printer"))}</option>${opts.map((p) => `<option value="${esc(p.id)}"${p.id === e.printer ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}
         <span class="qbtns"><button type="button" class="small icon" data-qa="up" aria-label="${esc(L("Move up"))}"${i ? "" : " disabled"}>↑</button><button type="button" class="small icon" data-qa="down" aria-label="${esc(L("Move down"))}"${i < es.length - 1 ? "" : " disabled"}>↓</button><button type="button" class="small icon" data-qa="more" aria-label="${esc(L("More"))}">…</button></span>
       </span></li>`;

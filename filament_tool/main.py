@@ -393,10 +393,10 @@ def password_hint() -> bool:
         return False
     adv, sfx = st.get("lan_control"), "-2" if n else ""
     if adv:
-        new = notices.add("system", "nopassword-adv" + sfx, "Advanced control is on without an app password: anyone in your network can control your printers. Set a password in Options › System.",
+        new = notices.add("system", "nopassword-adv" + sfx, str(logic.InventoryError("Advanced control is paused until you set an app password: otherwise anyone in your network could control your printers. Set one in Options › System.")),
                           level="warn", link="opt:authtool", push_too=False)
     else:
-        new = notices.add("system", "nopassword" + sfx, "No app password set: anyone in your network can open PixxelSpool. Set one in Options › System if others use your network.",
+        new = notices.add("system", "nopassword" + sfx, str(logic.InventoryError("No app password set: anyone in your network can open PixxelSpool. Set one in Options › System if others use your network.")),
                           level="info", link="opt:authtool", push_too=False)
     settings.save({"nopw_hint": {"n": n + 1, "at": now}})     # also when the key was there already (shown before)
     return new
@@ -1754,6 +1754,12 @@ def _noz_fits(m: dict, t) -> bool:
     return printqueue._noz_fits(m.get("nozzles"), bambu.nozzle_sizes(t.snapshot()))
 
 
+def _noz_why(m: dict) -> str:
+    """Why a file does not fit the printer's nozzle, with the size it was sliced for (as the queue says it)."""
+    noz = " / ".join(sorted({f"{n:g}" for n in m.get("nozzles") or [] if n}))
+    return f"Sliced for a {noz} mm nozzle" if noz else str(logic.InventoryError("Sliced for another nozzle size"))
+
+
 def _model_fits(model: str, cfg: dict) -> bool:
     """A print file is only printed on the printer model it was sliced for."""
     norm = lambda s: str(s or "").lower().replace("bambu lab", "").strip()
@@ -1773,7 +1779,7 @@ def archive_plan(sha: str):
         if not _model_fits(m.get("model"), cfg):
             why = "Sliced for another printer model"
         elif t and not _noz_fits(m, t):
-            why = str(logic.InventoryError("Sliced for another nozzle size"))
+            why = _noz_why(m)
         elif _adv_why():
             why = _adv_why()
         elif not t or t.state.get("status") != "connected":
@@ -1846,7 +1852,7 @@ def archive_print(sha: str, payload: dict = Body(...)):
     if not _model_fits(m.get("model"), cfg):
         raise logic.InventoryError("Sliced for another printer model")
     if not _noz_fits(m, t):
-        raise logic.InventoryError("Sliced for another nozzle size")
+        raise logic.InventoryError(_noz_why(m))
     pl = next((p for p in m.get("plates") or [] if p["plate"] == int(str(plate).removesuffix(".0"))), None)
     if not pl:
         raise logic.InventoryError("This plate is not in the print file")
@@ -1868,6 +1874,10 @@ def archive_print(sha: str, payload: dict = Body(...)):
         if t.pid in _reprinting or _starting(t.pid):    # _starting: checked again here, a second request may have waited
             raise logic.InventoryError("A print file is on its way to this printer already")
         _reprinting.add(t.pid)
+        if payload.get("queue") not in (None, ""):
+            _sending_q[t.pid] = payload["queue"]      # the queue shows "sending" at this entry
+    if t.pid in _sending_q:
+        broadcast({"type": "queue"})
     try:
         try:
             remote = bambu.upload_print_file(cfg, archive.path(sha), m["name"], sha[:6])
@@ -1884,6 +1894,9 @@ def archive_print(sha: str, payload: dict = Body(...)):
     finally:
         with _reprint_lock:
             _reprinting.discard(t.pid)
+            sent = _sending_q.pop(t.pid, None) is not None
+        if sent:
+            broadcast({"type": "queue"})
     if not r["ok"]:
         logging.getLogger("bambu").warning("Printer refused to print %s: %s", remote, r["reason"])
         if r.get("locked"):
@@ -1899,6 +1912,7 @@ def archive_print(sha: str, payload: dict = Body(...)):
 
 
 _reprint_lock, _reprinting = threading.Lock(), set()
+_sending_q: dict = {}       # printer id -> the queue entry whose file is on its way to it right now
 
 
 # ---------------------------------------------------------------- print queue (printqueue.py)
@@ -1972,7 +1986,7 @@ def _queue_printers() -> list:
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "nozzles": noz,
                     "online": bool(t and t.state.get("status") == "connected"), "state": jb.get("state") or "",
                     "left_min": jb.get("remaining_min") or 0, "job": jb.get("name") or "",
-                    "pending": _starting(pid), "known": bool(t and bambu.startable(t))})
+                    "pending": _starting(pid) or pid in _reprinting, "known": bool(t and bambu.startable(t))})
     return out
 
 
@@ -2003,7 +2017,8 @@ def _queue_view() -> dict:
                     "plates": len(m.get("plates") or []), "grams": plate.get("grams"), "minutes": plate.get("minutes"),
                     "filaments": plate.get("filaments") or []})
     return {"entries": out, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"],
-                                          "state": p["state"], "job": p["job"], **pl["printers"][p["id"]]} for p in prs]}
+                                          "state": p["state"], "job": p["job"], **pl["printers"][p["id"]],
+                                          "sending": _sending_q.get(p["id"]), "starting": p["id"] not in _sending_q and p["pending"]} for p in prs]}
 
 
 @app.get("/api/queue")
