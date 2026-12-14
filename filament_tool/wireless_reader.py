@@ -183,7 +183,11 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
               # firmware 0.5.2: false = the NFC module (PN532) does not answer (loose contact); None = older firmware
               nfc=payload["nfc"] if isinstance(payload.get("nfc"), bool) else None,
               # firmware 0.5.4: it answers, but with dropouts (loose contact)
-              shaky=payload.get("shaky") is True)
+              shaky=payload.get("shaky") is True,
+              # PixxelScale (firmware with a load cell): what lies on it now, for its line in the options
+              grams=int(payload["grams"]) if isinstance(payload.get("grams"), (int, float)) and not isinstance(payload.get("grams"), bool)
+              and 0 <= payload["grams"] <= 20000 else None)
+    kind = "scale" if payload.get("kind") == "scale" else "reader"
     hw = str(payload.get("hw") or "")[:60]       # sent since firmware 0.4.0 (board can change after reflashing)
     ip = _ip(payload.get("ip")) or _ip(client_ip)   # #106: link to the reader's own page
     # #105 (firmware 0.5.0): the sleep time was changed on the reader's own page: that change is the newest
@@ -194,6 +198,8 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
         changes["fw"] = st["fw"]
     if hw and hw != reader.get("hw"):
         changes["hw"] = hw
+    if kind != (reader.get("kind") or "reader"):
+        changes["kind"] = kind
     if ip and ip != reader.get("ip"):
         changes["ip"] = ip
     # #104: keep the last battery reading, so a sleeping reader still shows it (saved only when it changes)
@@ -390,7 +396,8 @@ def listing() -> dict:
         on = online(r["id"])
         # #104: while it sleeps the last known value (also kept over a restart of PixxelSpool)
         bat = None if _no_battery(r) else st.get("battery") if on and st.get("battery") is not None else r.get("bat")
-        out.append({"id": r["id"], "name": r["name"], "fw": fw, "hw": r.get("hw", ""),
+        out.append({"id": r["id"], "name": r["name"], "fw": fw, "hw": r.get("hw", ""), "kind": r.get("kind") or "reader",
+                    "grams": st.get("grams") if on else None,
                     "online": on, "last_seen": int(st["last_seen"]) if st.get("last_seen") else None,
                     "battery": bat, "battery_old": bat is not None and not (on and st.get("battery") is not None),
                     "charging": bool(st.get("charging")) and on and not _no_battery(r),

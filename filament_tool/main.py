@@ -4184,7 +4184,36 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
         return {"ok": False, "result": "error"}
     res = _last_scan if _last_scan is not before else None
     kind = (res or {}).get("kind")
-    return {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain") else "ok", "kind": kind}
+    out = {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain") else "ok", "kind": kind}
+    w = _scale_weigh(r, payload, res)
+    if w:
+        out.update(w)
+    return out
+
+
+def _scale_weigh(r: dict, payload: dict, res: Optional[dict]) -> Optional[dict]:
+    """PixxelScale: a reader with a load cell sends the weight it measured with the spool on it ("grams", the spool
+    with its empty spool; only a steady reading). A spool PixxelSpool knows gets it as its rest, as if weighed by hand
+    (brands.weigh). A new spool, a test scan, a batch or an audit are left alone: they have no spool yet, or do not
+    change the stock. Returns what the scale may show: {"rest_g", "pct", "place"} or {"weigh": why not}."""
+    g = payload.get("grams")
+    if g is None:
+        return None
+    if isinstance(g, bool) or not isinstance(g, (int, float)) or g != g or not 0 <= g <= 20000:
+        return {"weigh": "invalid"}
+    sp = (res or {}).get("spool") if (res or {}).get("kind") in ("known", "linked") else None
+    if not sp or not sp.get("id"):
+        return {"weigh": "no spool"}
+    try:
+        with db.session(write=True) as conn:
+            w = brands.weigh(conn, int(sp["id"]), int(round(g)))
+    except logic.InventoryError as e:       # lighter than the empty spool: nothing on it, or the empty spool weight is wrong
+        _wlog.info("Scale %s: weight not taken (%s)", r["name"], e)
+        return {"weigh": "too light"}
+    s2 = w["spool"]
+    broadcast({"type": "weighed", "spool": s2["id"], "rest_g": w["rest_g"], "pct": w["pct"], "by": r["name"]})
+    broadcast({"type": "changed"})
+    return {"rest_g": w["rest_g"], "pct": w["pct"], "place": s2.get("slot_id") or s2.get("ams_slot") or ""}
 
 
 UPGRADE_TIPS = ("up12",)      # the welcome in app.js (welcome12): only for installations from before
