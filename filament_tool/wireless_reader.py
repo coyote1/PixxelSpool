@@ -126,8 +126,10 @@ def pair(code: str, name: str = "", fw: str = "", hw: str = "") -> dict:
             rid = secrets.token_hex(4)
             token = secrets.token_urlsafe(32)
             n = len(data["readers"]) + 1
-            entry = {"id": rid, "name": _clean_name(name, f"Wireless reader {n}"), "token": _hash(token),
-                     "fw": str(fw or "")[:20], "hw": str(hw or "")[:60], "paired": int(time.time())}
+            scale = "pixxelscale" in str(hw or "").lower()      # the scale firmware says so in its board name
+            entry = {"id": rid, "name": _clean_name(name, f"PixxelScale {n}" if scale else f"Wireless reader {n}"), "token": _hash(token),
+                     "fw": str(fw or "")[:20], "hw": str(hw or "")[:60], "paired": int(time.time()),
+                     **({"kind": "scale"} if scale else {})}
             data["readers"].append(entry)
             _save(data)
             _code.update(code="", until=0.0, fails=0)
