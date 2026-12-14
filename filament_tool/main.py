@@ -393,10 +393,10 @@ def password_hint() -> bool:
         return False
     adv, sfx = st.get("lan_control"), "-2" if n else ""
     if adv:
-        new = notices.add("system", "nopassword-adv" + sfx, "Advanced control is on without an app password: anyone in your network can control your printers. Set a password in Options › System.",
+        new = notices.add("system", "nopassword-adv" + sfx, str(logic.InventoryError("Advanced control is paused until you set an app password: otherwise anyone in your network could control your printers. Set one in Options › System.")),
                           level="warn", link="opt:authtool", push_too=False)
     else:
-        new = notices.add("system", "nopassword" + sfx, "No app password set: anyone in your network can open PixxelSpool. Set one in Options › System if others use your network.",
+        new = notices.add("system", "nopassword" + sfx, str(logic.InventoryError("No app password set: anyone in your network can open PixxelSpool. Set one in Options › System if others use your network.")),
                           level="info", link="opt:authtool", push_too=False)
     settings.save({"nopw_hint": {"n": n + 1, "at": now}})     # also when the key was there already (shown before)
     return new
