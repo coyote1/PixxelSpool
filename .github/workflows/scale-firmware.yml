@@ -29,7 +29,7 @@ jobs:
       - name: Collect
         run: |
           mkdir out
-          b=firmware/esphome-scale/.esphome/build/pixxelspool-scale/.pioenvs/pixxelspool-scale
+          b=firmware/esphome-scale/.esphome/build/pixxelspool-scale/build
           cp "$b/firmware.factory.bin" out/pixxelspool-scale-cyd.factory.bin
           cp "$b/firmware.ota.bin" out/pixxelspool-scale-cyd.ota.bin
       - uses: actions/upload-artifact@v4
