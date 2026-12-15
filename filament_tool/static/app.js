@@ -6341,8 +6341,10 @@ function orderDialog() {
       <div class="oinvhead"><b>${L("Add the invoice (PDF)")}</b><p class="sub">${L("Optional: fills in the order from your Bambu Lab invoice.")}</p>
       <button type="button" class="small" data-oinvp>${L("Choose PDF")}</button></div>
       <div class="ordinvmsg" id="oInvMsg" role="status"></div></div></div>
-    <ul class="shop orditems">${all.map(rowHtml).join("")}</ul>
+    <ul class="shop orditems" id="oItems">${all.map(rowHtml).join("")}</ul>
     <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p>
+    <div class="ordrestbox" id="oRestBox" hidden><h4>${L("Not on this invoice")}</h4><p class="sub">${L("They stay on your shopping list.")}</p>
+      <ul class="shop orditems ordrest" id="oRest"></ul></div>
     <div class="kpis ordkpis">
       <label class="kpi"><span class="sub">${L("Shipping")}</span><span class="kin"><input id="oShip" inputmode="decimal" data-money value="0,00"><span>${esc(CUR())}</span></span></label>
       <label class="kpi"><span class="sub">${L("Credits used")}</span><span class="kin"><input id="oUsed" inputmode="numeric" value="0"></span></label>
@@ -6400,6 +6402,10 @@ function orderDialog() {
   const tag = (li, cls, text) => { li.querySelector(".oinvtag")?.remove();
     if (text) li.querySelector(".ordchk .grow").insertAdjacentHTML("beforeend", `<span class="oinvtag ${cls}">${esc(text)}</span>`); };
   let invBusy = false, picking = false;
+  // the lines put aside as "not on this invoice" back into the order, ticked as before
+  const unsplit = () => { const ul = wrap.querySelector("#oItems");
+    for (const li of [...wrap.querySelectorAll("#oRest > li")]) { li.querySelector("input[type=checkbox]").checked = li.dataset.was === "1"; ul.append(li); }
+    wrap.querySelector("#oRestBox").hidden = true; };
   const useInvoice = async (file) => {
     const btn = wrap.querySelector("[data-oinvp]");
     invBusy = true; btn.disabled = true;
@@ -6415,10 +6421,11 @@ function orderDialog() {
     if (d.same) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(L("This invoice belongs to your order of {0} already.", dateShort(d.same.date)))}</p>`); return; }
     if (!d.items.length) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(L("There is no filament of the catalog on this invoice."))}</p>`); return; }
     invTok = d.token;
-    const ul = wrap.querySelector(".orditems"), seen = new Set();
+    wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit();     // a second invoice replaces the first
+    const ul = wrap.querySelector("#oItems"), seen = new Set();
     for (const it of d.items) {
       let li = ul.querySelector(`[data-oi="${it.id}"]`);
-      if (!li) { ul.insertAdjacentHTML("beforeend", rowHtml({ ...it, state: "cart" })); li = ul.lastElementChild; tag(li, "new", L("New from the invoice")); }
+      if (!li) { ul.insertAdjacentHTML("beforeend", rowHtml({ ...it, state: "cart" })); li = ul.lastElementChild; li.dataset.frominv = "1"; tag(li, "new", L("Taken from the invoice")); }
       else tag(li, "ok", "✓ " + L("As on the invoice"));
       seen.add(String(it.id));
       li.querySelector("input[type=checkbox]").checked = true;
@@ -6427,7 +6434,10 @@ function orderDialog() {
       const rf = li.querySelector("[data-orf]");
       if (!rf.disabled) { rf.classList.toggle("on", !!it.refill); rf.setAttribute("aria-pressed", !!it.refill); rf.textContent = (it.refill ? "✓ " : "") + L("Refill"); }
     }
-    for (const li of ul.querySelectorAll("[data-oi]")) if (!seen.has(li.dataset.oi)) { li.querySelector("input[type=checkbox]").checked = false; tag(li, "no", L("Not on the invoice")); }
+    const rest = wrap.querySelector("#oRest");
+    for (const li of [...ul.querySelectorAll("[data-oi]")]) if (!seen.has(li.dataset.oi)) {
+      const cb = li.querySelector("input[type=checkbox]"); li.dataset.was = cb.checked ? "1" : ""; cb.checked = false; tag(li, "", ""); rest.append(li); }
+    wrap.querySelector("#oRestBox").hidden = !rest.children.length;
     $("#oShip").value = priceStr(d.shipping || 0);
     $("#oUsed").value = String(d.credits_used || 0);
     const inv = d.invoice || {}, more = [], list = (xs) => xs.map((x) => `${x.qty}× ${x.name}`).join(LIST_SEP);
@@ -6446,7 +6456,7 @@ function orderDialog() {
     dlg.classList.remove("drop"); if (!e.dataTransfer?.files?.length) return; e.preventDefault();
     if (f) useInvoice(f); else invMsg(`<p class="owarn">⚠︎ ${esc(L("Please choose the invoice as a PDF file."))}</p>`); });
   // #68: sort the lines like the order in the shop: hold the grip at the end of a line and drag (mouse, touch, pen)
-  const ul = wrap.querySelector(".orditems");
+  const ul = wrap.querySelector("#oItems");
   ul.addEventListener("pointerdown", (e) => {
     const grip = e.target.closest(".ordgrip"); if (!grip) return;
     e.preventDefault();
@@ -6454,7 +6464,9 @@ function orderDialog() {
     const move = (ev) => {
       if (ev.pointerId !== e.pointerId) return;
       const sibs = [...ul.children].filter((x) => x !== li);
-      const after = sibs.find((x) => { const r = x.getBoundingClientRect(); return ev.clientY < r.top + r.height / 2; });
+      const cols = getComputedStyle(ul).gridTemplateColumns.split(" ").length > 1;    // two columns: in reading order
+      const after = sibs.find((x) => { const r = x.getBoundingClientRect();
+        return cols ? ev.clientY < r.top || (ev.clientY <= r.bottom && ev.clientX < r.left + r.width / 2) : ev.clientY < r.top + r.height / 2; });
       if (after) { if (li.nextElementSibling !== after) ul.insertBefore(li, after); } else if (ul.lastElementChild !== li) ul.append(li);
       const box = wrap.querySelector(".dlg"), r = box.getBoundingClientRect();     // scroll the dialog near its edges
       if (ev.clientY < r.top + 40) box.scrollTop -= 12; else if (ev.clientY > r.bottom - 40) box.scrollTop += 12;
@@ -6469,7 +6481,7 @@ function orderDialog() {
     if (e.target === wrap || e.target.closest("[data-ox]")) return close();
     const rf = e.target.closest("[data-orf]");
     if (e.target.closest("[data-oinvp]")) { picking = true; const f = await invoicePick(false); setTimeout(() => { picking = false; }, 500); if (f.length) useInvoice(f[0]); return; }
-    if (e.target.closest("[data-oinvx]")) { invTok = ""; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has"); wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); return; }
+    if (e.target.closest("[data-oinvx]")) { invTok = ""; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has"); wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit(); sum(); return; }
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     if (!e.target.closest("[data-ook]")) return;
     const items = rows().filter((x) => x.on).map(({ id, qty, total, refill }) => ({ id, qty, total, refill }));
