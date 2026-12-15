@@ -6387,7 +6387,15 @@ function orderDialog() {
   const invMsg = (html) => { wrap.querySelector("#oInvMsg").innerHTML = html; };
   const tag = (li, cls, text) => { li.querySelector(".oinvtag")?.remove();
     if (text) li.querySelector(".ordchk .grow").insertAdjacentHTML("beforeend", `<span class="oinvtag ${cls}">${esc(text)}</span>`); };
+  let invBusy = false, picking = false;
   const useInvoice = async (file) => {
+    const btn = wrap.querySelector("[data-oinvp]");
+    invBusy = true; btn.disabled = true;
+    try { await showInvoice(file); }
+    catch (e) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(tr(e.message || String(e)))}</p>`); }
+    finally { invBusy = false; btn.disabled = false; }
+  };
+  const showInvoice = async (file) => {
     invMsg(`<p class="sub">${esc(L("Reading the invoice …"))}</p>`);
     let d;
     try { d = await invRead(file, "draft"); }
@@ -6444,9 +6452,10 @@ function orderDialog() {
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   });
   wrap.onclick = async (e) => {
+    if (e.target === wrap && (invBusy || picking)) return;       // a click from the file chooser landing on the backdrop
     if (e.target === wrap || e.target.closest("[data-ox]")) return close();
     const rf = e.target.closest("[data-orf]");
-    if (e.target.closest("[data-oinvp]")) { const f = await invoicePick(false); if (f.length) useInvoice(f[0]); return; }
+    if (e.target.closest("[data-oinvp]")) { picking = true; const f = await invoicePick(false); setTimeout(() => { picking = false; }, 500); if (f.length) useInvoice(f[0]); return; }
     if (e.target.closest("[data-oinvx]")) { invTok = ""; invMsg(""); wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); return; }
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     if (!e.target.closest("[data-ook]")) return;
@@ -11458,7 +11467,9 @@ async function invoiceFlow(file, order = "", ordersList = []) {
 function invoicePick(multi) {
   return new Promise((done) => {
     const f = document.createElement("input"); f.type = "file"; f.accept = "application/pdf,.pdf"; f.multiple = !!multi;
-    f.onchange = () => done([...f.files]); f.click();
+    f.hidden = true; document.body.append(f);      // in the document: some browsers (WebKit, app views) drop the choice of a loose one
+    const end = (files) => { f.remove(); done(files); };
+    f.onchange = () => end([...f.files]); f.addEventListener("cancel", () => end([])); f.click();
   });
 }
 async function invoiceRun(files, order, ordersList) {
