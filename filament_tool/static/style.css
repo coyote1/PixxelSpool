@@ -4764,3 +4764,10 @@ button.altchip:hover { border-color: var(--accent); }
   .ordnew .ordsum { grid-template-columns: 1fr; }
   .ordnew .ordbrk { grid-template-columns: 1fr auto; }
 }
+
+/* credits earned estimated from the invoice (it does not say them): orange until someone types a number */
+.ordnew .oearn .oest { display: none; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
+  color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.ordnew .oearn.est { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.ordnew .oearn.est .oest { display: inline-block; }
+.ordnew .oearn.est input { color: var(--warn); }

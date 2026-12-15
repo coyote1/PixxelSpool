@@ -6352,7 +6352,7 @@ function orderDialog() {
     <div class="kpis ordkpis oa-kpis">
       <label class="kpi"><span class="sub">${L("Shipping")}</span><span class="kin"><input id="oShip" inputmode="decimal" data-money value="0,00"><span>${esc(CUR())}</span></span></label>
       <label class="kpi"><span class="sub">${L("Credits used")}</span><span class="kin"><input id="oUsed" inputmode="numeric" value="0"></span></label>
-      <label class="kpi"><span class="sub">${L("Credits earned")}</span><span class="kin"><input id="oEarn" inputmode="numeric" value="0"></span></label>
+      <label class="kpi oearn"><span class="sub">${L("Credits earned")} <span class="oest">${L("estimated")}</span></span><span class="kin"><input id="oEarn" inputmode="numeric" value="0"></span></label>
     </div>
     <div class="ordsum oa-sum" id="oSum"></div>
     </div>
@@ -6382,7 +6382,9 @@ function orderDialog() {
   const sum = () => {
     applyBulk();
     const r = rows().filter((x) => x.on), sub = r.reduce((a, x) => a + num(x.total), 0), ship = num($("#oShip").value), used = credInt($("#oUsed").value);
-    const earn = credInt($("#oEarn").value), cr = +SET().credits || 0, n = r.reduce((a, x) => a + x.qty, 0);
+    // with an invoice the credits earned are estimated (it does not say them): rate × paid for the spools, rounded up
+    const eo = $("#oEarn"); if (eo.dataset.rate) eo.value = String(Math.ceil(+eo.dataset.rate * Math.max(0, sub - used / 100) - 1e-6));
+    const earn = credInt(eo.value), cr = +SET().credits || 0, n = r.reduce((a, x) => a + x.qty, 0);
     $("#oSum").innerHTML = `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100))}</b>
       <span class="sub">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", Math.max(0, cr - used).toLocaleString(NUMLOC()))}${earn ? " · " + esc(L("+{0} 14 days after delivery", earn.toLocaleString(NUMLOC()))) : ""}</span></div>
       <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(sub)}</dd><dt>${L("Shipping")}</dt><dd>${money(ship)}</dd>
@@ -6396,6 +6398,7 @@ function orderDialog() {
   wrap.oninput = (e) => {
     // a price nobody typed follows the number of spools; once typed, it stays as typed
     if (e.target.matches(".op")) delete e.target.dataset.auto;
+    if (e.target.id === "oEarn" && e.target.dataset.rate) { delete e.target.dataset.rate; e.target.closest(".kpi").classList.remove("est"); }
     if (e.target.matches(".oq")) { const op = e.target.closest("li").querySelector(".op");
       if (op.dataset.auto && op.dataset.unit !== "") op.value = priceStr(+op.dataset.unit * (parseInt(e.target.value, 10) || 1)); }
     sum();
@@ -6446,6 +6449,8 @@ function orderDialog() {
     wrap.querySelector("#oRestBox").hidden = !rest.children.length;
     $("#oShip").value = priceStr(d.shipping || 0);
     $("#oUsed").value = String(d.credits_used || 0);
+    if (d.earn_rate > 0 && (credInt($("#oEarn").value) === 0 || $("#oEarn").dataset.rate)) {    // a typed number stays
+      $("#oEarn").dataset.rate = d.earn_rate; $("#oEarn").closest(".kpi").classList.add("est"); }
     const inv = d.invoice || {}, more = [], list = (xs) => xs.map((x) => `${x.qty}× ${x.name}`).join(LIST_SEP);
     if (d.other?.length) more.push(L("Also on the invoice, not filament: {0}", list(d.other)));
     if (d.other?.length) more.push(L("Printers and AMS have shipping of their own. The spools get their share of the shipping for filament and accessories and of the credits."));
@@ -6487,7 +6492,9 @@ function orderDialog() {
     if (e.target === wrap || e.target.closest("[data-ox]")) return close();
     const rf = e.target.closest("[data-orf]");
     if (e.target.closest("[data-oinvp]")) { picking = true; const f = await invoicePick(false); setTimeout(() => { picking = false; }, 500); if (f.length) useInvoice(f[0]); return; }
-    if (e.target.closest("[data-oinvx]")) { invTok = ""; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has"); wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit(); sum(); return; }
+    if (e.target.closest("[data-oinvx]")) { invTok = ""; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has"); wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit();
+      if ($("#oEarn").dataset.rate) { delete $("#oEarn").dataset.rate; $("#oEarn").value = "0"; $("#oEarn").closest(".kpi").classList.remove("est"); }
+      sum(); return; }
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     if (!e.target.closest("[data-ook]")) return;
     const items = rows().filter((x) => x.on).map(({ id, qty, total, refill }) => ({ id, qty, total, refill }));

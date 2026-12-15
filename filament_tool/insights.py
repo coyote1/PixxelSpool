@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import itertools
+import math
 import json
 import re
 import sqlite3
@@ -1267,6 +1268,27 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
     return res
 
 
+EARN_RATE = 2.0     # Bambu Lab EU store: 2 credits per unit paid (rounded up), shipping not counted
+
+
+def earn_rate(st: dict) -> float:
+    """Credits earned per unit paid (spools minus credits used), from the user's own recent orders (their shop or level
+    may give other rates); EARN_RATE without such orders. For the estimate in "Record an order"."""
+    rates = []
+    for o in reversed(st.get("orders") or []):
+        if not isinstance(o, dict) or o.get("kind") == "other":
+            continue
+        paid = float(o.get("subtotal") or 0) - int(o.get("credits_used") or 0) / CREDITS_PER_UNIT
+        if paid >= 5 and int(o.get("credits_earned") or 0) > 0:
+            rates.append(int(o["credits_earned"]) / paid)
+        if len(rates) == 5:
+            break
+    if not rates:
+        return EARN_RATE
+    rates.sort()
+    return math.floor(rates[len(rates) // 2] * 10 + 1e-6) / 10    # 2.004 (rounded up by the shop) is 2.0
+
+
 def invoice_draft(conn: sqlite3.Connection, inv: dict) -> dict:
     """An invoice read while recording an order ("Record an order"): its filament per color (one line per color, as in
     the dialog), shipping and credits as they go to the spools, and the order it was recorded with already, if any."""
@@ -1289,7 +1311,7 @@ def invoice_draft(conn: sqlite3.Connection, inv: dict) -> dict:
     for ln in lines.values():
         ln.pop("_refills", None)
     return {"invoice": _inv_summary(inv), "items": list(lines.values()), "other": got["other"], "unknown": got["unknown"],
-            "shipping": got["shipping"], "credits_used": got["credits_used"],
+            "shipping": got["shipping"], "credits_used": got["credits_used"], "earn_rate": earn_rate(st),
             "same": {"id": same["id"], "date": same.get("date")} if same else None}
 
 
