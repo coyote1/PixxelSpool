@@ -4688,3 +4688,47 @@ button.altchip:hover { border-color: var(--accent); }
 /* print archive: the file a printer prints right now; the reprint dialog's title renames the file */
 .arcwhen.arcnow { color: var(--good); }
 .reprintdlg h3.rpname { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }
+
+/* Record an order, laid out like the print archive (tiles on a quiet surface); a model for the other windows */
+.dlg.orderdlg.ordnew { position: relative; width: min(720px, 100%); padding: 22px 22px 18px; border-radius: 24px; }
+.ordnew > h3 { font-size: 20px; margin-right: 44px; }
+.ordnew > .sheetx { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; z-index: 5; }
+.ordnew .advcard.ordinv { flex-wrap: nowrap; align-items: flex-start; gap: 12px; margin: 14px 0 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; }
+.ordnew .ordinv .sub { margin: 4px 0 10px; }
+.ordnew .ordinv.has .oinvhead { display: none; }
+.ordnew .ordinvmsg:empty { display: none; }
+.ordnew .ordinvmsg .oinvok { display: block; }
+.ordnew .ordinvmsg p { margin: 4px 0; }
+.ordnew .ordinvmsg button { margin-top: 8px; }
+.ordnew .ordinvmsg .owarn { color: var(--warn); margin: 10px 0 0; }
+.ordnew .ordinvmsg > p.sub:only-child { margin: 10px 0 0; }
+.ordnew .orditems { margin: 0; padding: 4px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.ordnew .orditems li { padding: 10px 0; border-bottom: 1px solid var(--line); background: none; }
+.ordnew .orditems li:last-child { border-bottom: 0; }
+.ordnew .ordhint { margin: 8px 4px 14px; font-size: 13px; }
+.ordnew .ordkpis { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; }
+.ordnew .ordkpis .kpi { display: flex; flex-direction: column; justify-content: space-between; grid-row: auto; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; border-radius: 16px; margin: 0; cursor: text; }
+.ordnew .kin { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
+.ordnew .kin input { flex: 1; min-width: 0; width: 100%; padding: 2px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; color: var(--ink);
+  font: inherit; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.ordnew .kin input#oShip { flex: 0 1 auto; width: auto; field-sizing: content; min-width: 2ch; max-width: 100%; }
+@supports not (field-sizing: content) { .ordnew .kin input#oShip { width: 6ch; } }
+.ordnew .kin input:focus { outline: none; border-bottom-color: var(--accent); }
+.ordnew .kin span { font-size: 17px; font-weight: 600; color: var(--quiet); }
+.ordnew .ordsum { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 24px; padding: 14px 16px; margin: 0 0 16px;
+  background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; border-radius: 16px; font-size: 14px; }
+.ordnew .ordtot { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.ordnew .ordtot b { text-align: left; font-size: 30px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.ordnew .ordbrk { display: grid; grid-template-columns: auto auto; gap: 2px 14px; margin: 0; font-variant-numeric: tabular-nums; }
+.ordnew .ordbrk dt { color: var(--quiet); }
+.ordnew .ordbrk dd { margin: 0; text-align: right; font-weight: 600; }
+.ordnew .ordsum .span2 { grid-column: 1 / -1; }
+.ordnew .actions button { border-radius: 999px; }
+@media (max-width: 560px) {
+  .dlg.orderdlg.ordnew { padding: 18px 14px 14px; }
+  .ordnew .ordkpis { grid-template-columns: 1fr 1fr; }
+  .ordnew .ordkpis .kpi:first-child { grid-column: 1 / -1; }
+  .ordnew .ordkpis .kpi:last-child:nth-child(2n+1) { grid-column: auto; }
+  .ordnew .ordsum { grid-template-columns: 1fr; }
+  .ordnew .ordbrk { grid-template-columns: 1fr auto; }
+}

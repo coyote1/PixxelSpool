@@ -6332,16 +6332,21 @@ function orderDialog() {
       <input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" data-unitr="${p.price_hint_refill ?? ""}" value="${esc(((u) => u != null ? priceStr(u * (p.qty || 1)) : "")(p.refill && p.price_hint_refill != null ? p.price_hint_refill : p.price_hint))}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span><span class="obulk" hidden></span></span>
       <span class="ordgrip" title="${esc(L("Hold and drag to sort like your order"))}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></li>`;
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg orderdlg" role="dialog" aria-modal="true"><h3>${L("Record an order")}</h3>
+  // laid out like the print archive: an invoice card, the lines on one surface, tiles for shipping, credits and total
+  wrap.innerHTML = `<div class="dlg orderdlg ordnew" role="dialog" aria-modal="true" aria-label="${esc(L("Record an order"))}">
+    <button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>
+    <h3>${L("Record an order")}</h3>
     <p class="sub">${L("What you just ordered at Bambu Lab. The price per spool, with shipping and credits shared out, is filled in when you scan the new spools.")}</p>
-    <div class="ordinv"><button type="button" class="small" data-oinvp>📄 ${L("Add the invoice (PDF)")}</button><span class="sub">${L("Optional: fills in the order from your Bambu Lab invoice.")}</span></div>
-    <div class="ordinvmsg" id="oInvMsg" role="status"></div>
+    <div class="advcard ordinv"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.file}</svg></span><div class="grow">
+      <div class="oinvhead"><b>${L("Add the invoice (PDF)")}</b><p class="sub">${L("Optional: fills in the order from your Bambu Lab invoice.")}</p>
+      <button type="button" class="small" data-oinvp>${L("Choose PDF")}</button></div>
+      <div class="ordinvmsg" id="oInvMsg" role="status"></div></div></div>
     <ul class="shop orditems">${all.map(rowHtml).join("")}</ul>
     <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p>
-    <div class="ordgrid">
-      <label><span class="sub">${L("Shipping")}</span><span class="inline"><input id="oShip" inputmode="decimal" data-money value="0,00"> ${esc(CUR())}</span></label>
-      <label><span class="sub">${L("Credits used")}</span><input id="oUsed" inputmode="numeric" value="0"></label>
-      <label><span class="sub">${L("Credits earned")}</span><input id="oEarn" inputmode="numeric" value="0"></label>
+    <div class="kpis ordkpis">
+      <label class="kpi"><span class="sub">${L("Shipping")}</span><span class="kin"><input id="oShip" inputmode="decimal" data-money value="0,00"><span>${esc(CUR())}</span></span></label>
+      <label class="kpi"><span class="sub">${L("Credits used")}</span><span class="kin"><input id="oUsed" inputmode="numeric" value="0"></span></label>
+      <label class="kpi"><span class="sub">${L("Credits earned")}</span><span class="kin"><input id="oEarn" inputmode="numeric" value="0"></span></label>
     </div>
     <div class="ordsum" id="oSum"></div>
     <div class="actions"><span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${L("Save order")}</button></div></div>`;
@@ -6357,9 +6362,10 @@ function orderDialog() {
     for (const x of rs) {
       const tag = x.li.querySelector(".obulk"), on = x.on && bulkOn(x.li.dataset.line, x.li.dataset.brand);
       const pct = on ? bulkRate(cnt[bulkKey(x.li.dataset.line)] || 0) : 0;
-      tag.hidden = !pct; tag.textContent = pct ? `−${String(pct).replace(".", ",")} %` : "";
       // refills have their own list price (3 € less at Bambu Lab)
       const op = x.li.querySelector(".op"), uvp = parseFloat(x.refill ? x.li.dataset.uvpr : x.li.dataset.uvp);
+      // the discount mark only on prices it worked out (not on typed ones or those from the invoice)
+      tag.hidden = !pct || !op.dataset.auto; tag.textContent = pct ? `−${String(pct).replace(".", ",")} %` : "";
       if (!op.dataset.auto) continue;
       if (c.on && on && uvp > 0) op.value = priceStr(uvp * x.qty * (1 - pct / 100));
       else if ((x.refill && op.dataset.unitr !== "" ? op.dataset.unitr : op.dataset.unit) !== "") op.value = priceStr(+(x.refill && op.dataset.unitr !== "" ? op.dataset.unitr : op.dataset.unit) * x.qty);
@@ -6369,9 +6375,10 @@ function orderDialog() {
     applyBulk();
     const r = rows().filter((x) => x.on), sub = r.reduce((a, x) => a + num(x.total), 0), ship = num($("#oShip").value), used = credInt($("#oUsed").value);
     const earn = credInt($("#oEarn").value), cr = +SET().credits || 0, n = r.reduce((a, x) => a + x.qty, 0);
-    $("#oSum").innerHTML = `<span>${L("Subtotal")}</span><b>${money(sub)}</b><span>${L("Shipping")}</span><b>${money(ship)}</b>
-      <span>${L("Credits")}</span><b>${used ? "−" : ""}${money(used / 100)}</b><span class="tot">${L("Total")}</span><b class="tot">${money(Math.max(0, sub + ship - used / 100))}</b>
-      <span class="sub span2">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", Math.max(0, cr - used).toLocaleString(NUMLOC()))}${earn ? " · " + esc(L("+{0} 14 days after delivery", earn.toLocaleString(NUMLOC()))) : ""}</span>
+    $("#oSum").innerHTML = `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100))}</b>
+      <span class="sub">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", Math.max(0, cr - used).toLocaleString(NUMLOC()))}${earn ? " · " + esc(L("+{0} 14 days after delivery", earn.toLocaleString(NUMLOC()))) : ""}</span></div>
+      <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(sub)}</dd><dt>${L("Shipping")}</dt><dd>${money(ship)}</dd>
+      <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd></dl>
       ${used > cr ? `<span class="sub span2 owarn" role="status">${esc(L("That is more than the {0} credits PixxelSpool knows of. Compare your credits with the Bambu Lab shop once.", cr.toLocaleString(NUMLOC())))}</span>` : ""}`;
     wrap.querySelector("[data-ook]").disabled = !r.length;
   };
@@ -6427,8 +6434,9 @@ function orderDialog() {
     if (d.other?.length) more.push(L("Also on the invoice, not filament: {0}", list(d.other)));
     if (d.other?.length) more.push(L("Printers and AMS have shipping of their own. The spools get their share of the shipping for filament and accessories and of the credits."));
     if (d.unknown?.length) more.push(L("Not in the catalog yet: {0}", list(d.unknown)));
-    invMsg(`<p class="oinvok">📄 <b>${esc(L("Invoice {0} of {1}", inv.invoice_no || inv.order_no || "", dateShort(inv.date)))}</b>
-      <button type="button" class="small" data-oinvx>${L("Remove")}</button></p>${more.map((t) => `<p class="sub">${esc(t)}</p>`).join("")}`);
+    invMsg(`<b class="oinvok">${esc(L("Invoice {0} of {1}", inv.invoice_no || inv.order_no || "", dateShort(inv.date)))}</b>
+      ${more.map((t) => `<p class="sub">${esc(t)}</p>`).join("")}<button type="button" class="small" data-oinvx>${L("Remove")}</button>`);
+    wrap.querySelector(".ordinv").classList.add("has");
     sum();
   };
   const dlg = wrap.querySelector(".dlg");
@@ -6461,7 +6469,7 @@ function orderDialog() {
     if (e.target === wrap || e.target.closest("[data-ox]")) return close();
     const rf = e.target.closest("[data-orf]");
     if (e.target.closest("[data-oinvp]")) { picking = true; const f = await invoicePick(false); setTimeout(() => { picking = false; }, 500); if (f.length) useInvoice(f[0]); return; }
-    if (e.target.closest("[data-oinvx]")) { invTok = ""; invMsg(""); wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); return; }
+    if (e.target.closest("[data-oinvx]")) { invTok = ""; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has"); wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); return; }
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     if (!e.target.closest("[data-ook]")) return;
     const items = rows().filter((x) => x.on).map(({ id, qty, total, refill }) => ({ id, qty, total, refill }));

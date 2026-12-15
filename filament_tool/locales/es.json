@@ -425,6 +425,7 @@
  "Checks whether everything is where PixxelSpool thinks it is. Go slot by slot and briefly place each spool on the reader. At the end you see what's missing or misplaced. Only what you confirm at the end is saved.": "Comprueba si todo está donde PixxelSpool cree. Recorre posición por posición y pon cada bobina un momento en el lector. Al final verás qué falta o está mal colocado. Solo se guarda lo que confirmes al final.",
  "Choose": "Elegir",
  "Choose 3MF file": "Elegir archivo 3MF",
+ "Choose PDF": "Elegir PDF",
  "Choose a loaded slot for every filament": "Elige una ranura cargada para cada filamento",
  "Choose a new slot for the spool.": "Elige un hueco nuevo para la bobina.",
  "Choose color": "Elegir color",
