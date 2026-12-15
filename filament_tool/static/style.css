@@ -4702,24 +4702,41 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .ordinvmsg button { margin-top: 8px; }
 .ordnew .ordinvmsg .owarn { color: var(--warn); margin: 10px 0 0; }
 .ordnew .ordinvmsg > p.sub:only-child { margin: 10px 0 0; }
-/* the lines as cards in two columns: name and number, below it how it stands with the invoice; refill, number, price */
-.dlg.orderdlg.ordnew { width: min(900px, 100%); }
-.ordnew .orditems { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; background: none; }
-.ordnew .orditems li { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "chk grip" "f f"; align-items: start; gap: 10px 6px;
-  margin: 0; padding: 12px 10px 12px 14px; border: 0; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
-.ordnew .orditems .ordchk { grid-area: chk; align-items: flex-start; }
+/* two columns: the lines on the left, the invoice, shipping, credits and total on the right */
+.dlg.orderdlg.ordnew { width: min(1000px, 100%); }
+.ordnew .ordcols { display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(260px, 1fr); align-items: start; gap: 18px; margin-top: 14px; }
+.ordnew .oa-list { min-width: 0; }
+.ordnew .oa-side { position: sticky; top: 0; min-width: 0; }
+.ordnew .advcard.ordinv.oa-inv { margin: 0 0 10px; }
+.ordnew .ordkpis.oa-kpis { grid-template-columns: 1fr 1fr; }
+.ordnew .ordkpis.oa-kpis .kpi:first-child { grid-column: 1 / -1; }
+.ordnew .ordkpis.oa-kpis .kpi:last-child:nth-child(2n+1) { grid-column: auto; }
+.ordnew .ordsum.oa-sum { grid-template-columns: 1fr; gap: 10px; }
+.ordnew .ordsum.oa-sum .ordbrk { grid-template-columns: 1fr auto; padding-top: 10px; border-top: 1px solid var(--line); }
+.ordnew .orditems { margin: 0; padding: 2px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.ordnew .orditems li { padding: 10px 0; border-bottom: 1px solid var(--line); background: none; align-items: flex-start; }
+.ordnew .orditems li:last-child { border-bottom: 0; }
+.ordnew .orditems .ordchk { align-items: flex-start; }
 .ordnew .orditems .ordchk input { margin-top: 2px; }
 .ordnew .orditems .ordchk .swatch { flex: none; }
 .ordnew .orditems .ordchk .grow { line-height: 1.35; }
-.ordnew .orditems .ordgrip { grid-area: grip; height: 28px; margin: -4px 0 0; }
-.ordnew .orditems .ordf { grid-area: f; margin: 0 0 0 26px; flex-wrap: wrap; justify-content: flex-start; }
+.ordnew .orditems .ordf { align-self: center; }
 .ordnew .orditems .oinvtag { display: block; width: fit-content; margin: 5px 0 0; }
-.ordnew .ordrestbox { margin: 4px 0 16px; }
+.ordnew .ordrestbox { margin: 4px 0 0; }
 .ordnew .ordrestbox h4 { margin: 0 0 2px; font-size: 15px; }
 .ordnew .ordrestbox > .sub { margin: 0 0 8px; font-size: 13px; }
 .ordnew .ordrest li { opacity: .8; }
 .ordnew .ordrest .ordgrip { visibility: hidden; }
-@media (max-width: 700px) { .ordnew .orditems { grid-template-columns: 1fr; } }
+.ordnew > .actions { position: sticky; bottom: -18px; margin: 14px -22px -18px; padding: 12px 22px 18px; background: var(--card); border-top: 1px solid var(--line); z-index: 4; }
+@media (max-width: 760px) {
+  .ordnew .ordcols { grid-template-columns: 1fr; gap: 0; }
+  .ordnew .oa-side { display: contents; }
+  .ordnew .oa-inv { order: -1; }
+  .ordnew .oa-list { margin-bottom: 10px; }
+  .ordnew .orditems li { position: relative; padding-right: 30px; }
+  .ordnew .orditems .ordgrip { position: absolute; top: 8px; right: -4px; margin: 0; }
+  .ordnew > .actions { bottom: -14px; margin: 14px -14px -14px; padding: 12px 14px 14px; }
+}
 .ordnew .ordhint { margin: 8px 4px 14px; font-size: 13px; }
 .ordnew .ordkpis { grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 10px; }
 .ordnew .ordkpis .kpi { display: flex; flex-direction: column; justify-content: space-between; grid-row: auto; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; border-radius: 16px; margin: 0; cursor: text; }

@@ -6337,20 +6337,26 @@ function orderDialog() {
     <button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>
     <h3>${L("Record an order")}</h3>
     <p class="sub">${L("What you just ordered at Bambu Lab. The price per spool, with shipping and credits shared out, is filled in when you scan the new spools.")}</p>
-    <div class="advcard ordinv"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.file}</svg></span><div class="grow">
-      <div class="oinvhead"><b>${L("Add the invoice (PDF)")}</b><p class="sub">${L("Optional: fills in the order from your Bambu Lab invoice.")}</p>
-      <button type="button" class="small" data-oinvp>${L("Choose PDF")}</button></div>
-      <div class="ordinvmsg" id="oInvMsg" role="status"></div></div></div>
+    <div class="ordcols">
+    <div class="oa-list">
     <ul class="shop orditems" id="oItems">${all.map(rowHtml).join("")}</ul>
     <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p>
     <div class="ordrestbox" id="oRestBox" hidden><h4>${L("Not on this invoice")}</h4><p class="sub">${L("They stay on your shopping list.")}</p>
       <ul class="shop orditems ordrest" id="oRest"></ul></div>
-    <div class="kpis ordkpis">
+    </div>
+    <div class="oa-side">
+    <div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.file}</svg></span><div class="grow">
+      <div class="oinvhead"><b>${L("Add the invoice (PDF)")}</b><p class="sub">${L("Optional: fills in the order from your Bambu Lab invoice.")}</p>
+      <button type="button" class="small" data-oinvp>${L("Choose PDF")}</button></div>
+      <div class="ordinvmsg" id="oInvMsg" role="status"></div></div></div>
+    <div class="kpis ordkpis oa-kpis">
       <label class="kpi"><span class="sub">${L("Shipping")}</span><span class="kin"><input id="oShip" inputmode="decimal" data-money value="0,00"><span>${esc(CUR())}</span></span></label>
       <label class="kpi"><span class="sub">${L("Credits used")}</span><span class="kin"><input id="oUsed" inputmode="numeric" value="0"></span></label>
       <label class="kpi"><span class="sub">${L("Credits earned")}</span><span class="kin"><input id="oEarn" inputmode="numeric" value="0"></span></label>
     </div>
-    <div class="ordsum" id="oSum"></div>
+    <div class="ordsum oa-sum" id="oSum"></div>
+    </div>
+    </div>
     <div class="actions"><span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${L("Save order")}</button></div></div>`;
   document.body.append(wrap);
   requestAnimationFrame(() => wrap.classList.add("in"));
