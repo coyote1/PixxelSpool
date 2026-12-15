@@ -2733,7 +2733,12 @@ function drawJob() {
   // the print state is in the printer cards (/api/printer); overview.printers only knows the connection
   // printers that print without amounts (print file not readable), also next to another printer's check (#193)
   const withAmounts = new Set(jobs.filter((j) => j.active).map((j) => j.printer));
-  const running = (printerData?.printers || []).filter((p) => PACTIVE.includes(p.state) && !withAmounts.has(p.id));
+  const all = (printerData?.printers || []).filter((p) => PACTIVE.includes(p.state) && !withAmounts.has(p.id));
+  const running = all.filter((p) => !p.two_d), twoD = all.filter((p) => p.two_d);    // laser and cutting jobs use no filament
+  if (twoD.length && !running.length && !withAmounts.size) {
+    jp.innerHTML = `${twoD.map((p) => `<h3>${esc(L("Job running: {0}", p.name || L("Job")))}</h3>`).join("")}`;
+    jp.classList.remove("warn"); el.hidden = true; lastJobAlert = ""; return;
+  }
   if (running.length && !withAmounts.size) {     // prints run, but the amounts from their print files are missing (file not readable on the printer)
     jp.innerHTML = running.length === 1
       ? `<h3>${esc(L("Print running: {0}", running[0].name || L("Print job")))}</h3><p class="sub">${L("PixxelSpool could not read the filament amounts of this print from the printer, so it can't check whether the filament in the AMS is enough.")}</p>`

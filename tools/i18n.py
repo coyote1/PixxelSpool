@@ -72,7 +72,7 @@ EXTRA = [
     "stored", "deleted", "taken out", "put back", "empty", "moved", "swapped", "to reserve", "to live stock", "into AMS", "out of AMS",
     "linked", "assignment", "assignment undone", "reset", "dried", "import", "opened", "Tag {0}", "{0} -> product {1}", "{0} spools removed",
     "{0} (taken over from AMS)", "{0} (manual, not scanned yet)", "Rod", "Level", "connected", "error", "off", "Error",
-    "Automatic", "USB reader", "PN532 board", "✓ connected", "not set up", "Ready", "Preparing", "Printing", "Paused",
+    "Automatic", "USB reader", "PN532 board", "✓ connected", "not set up", "Ready", "Preparing", "Printing", "Job running", "Paused",
     "Finished", "Failed", "Starting", "Offline", "Nozzle", "Nozzle {0}", "Nozzle L", "Nozzle R", "Bed", "Chamber",
     "hardened steel", "stainless steel", "Standard", "High Flow", "Silent", "Sport", "Turbo", "External spool",
     "External spool {0}", "Extruder {0}", "Rack {0}", "Wrong access code", "Access code rejected",

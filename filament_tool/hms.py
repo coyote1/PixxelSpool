@@ -85,12 +85,30 @@ def _dev(serial: str) -> str:
     return s or "0"
 
 
+# messages of the laser and cutting modules (H2 series), found by the English text of the code: PixxelSpool is about
+# filament, it never shows them. The filament cutter of the extruders and the fire safety stay.
+_TOOL = re.compile(r"laser|cutting (?:module|mat|platform|protection|mode)|cutting module|laser/cutting|blade|birdseye|"
+                   r"module connector|engrav|2D production|crafttool|grip cutting mat", re.I)
+
+
+# … but these stay: fire safety, the filament cutter, the camera's foreign object check, the homing laser and height
+# probe of the printer itself, and why a 3D print cannot start while a module is on the toolhead
+_KEEP = re.compile(r"fire|flame|extinguish|filament cutter|foreign object|horizontal laser|laser height probe|"
+                   r"3D printing task|This is a printing task", re.I)
+
+
+def _tool_msg(en: dict, sec: str, ecode: str) -> bool:
+    txt = en[sec].get(ecode, "")
+    return bool(txt) and bool(_TOOL.search(txt)) and not _KEEP.search(txt)
+
+
 def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = False) -> list:
     """Current messages as a list of {code, ecode, text, level, area, quiet, url}. Codes without a text that are only
     "common" or "info", or in SILENT, are left out unless `quiet` (Options: show them as a quiet line)."""
     lang = LANGS.get(lang, "en")
     dev = _dev(serial)
     t = _texts(dev, lang)
+    en = t if lang == "en" else _texts(dev, "en")
     out, seen = [], set()
     for h in hms or []:
         try:
@@ -98,7 +116,7 @@ def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = Fa
         except (TypeError, ValueError, AttributeError):
             continue
         ecode = f"{attr:08X}{code:08X}"
-        if ecode in seen:
+        if ecode in seen or _tool_msg(en, "hms", ecode):
             continue
         seen.add(ecode)
         text, level = t["hms"].get(ecode, ""), LEVEL.get(code >> 16, "bad")
@@ -113,7 +131,9 @@ def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = Fa
         pe = 0
     if pe:
         ecode = f"{pe:08X}"
-        if not any(e["ecode"].startswith(ecode[:4]) and e["ecode"].endswith(ecode[4:]) for e in out):
+        if _tool_msg(en, "err", ecode):
+            pass
+        elif not any(e["ecode"].startswith(ecode[:4]) and e["ecode"].endswith(ecode[4:]) for e in out):
             out.append({"code": f"{ecode[:4]}_{ecode[4:]}", "ecode": ecode, "text": t["err"].get(ecode, ""),
                         "level": "bad", "area": AREA.get(ecode[:2], ""), "quiet": False,
                         "url": LINK.format(ecode=ecode, dev=dev, lang=lang)})

@@ -661,7 +661,8 @@ def printer_view(state: dict, printer: str = "") -> dict:
     duct = dev.get("airduct") or {}
     air = AIR_MODES.get(duct.get("modeCur")) if isinstance(duct, dict) and duct.get("modeList") else None
     return {
-        "model": model, "state": jb["state"], "state_text": STATE_TEXT.get(jb["state"], jb["state"] or "–"),
+        "model": model, "state": jb["state"], "two_d": jb["two_d"],
+        "state_text": "Job running" if jb["two_d"] and jb["state"] == "running" else STATE_TEXT.get(jb["state"], jb["state"] or "–"),
         "name": jb["name"], "progress": jb["progress"], "remaining_min": jb["remaining_min"],
         "layer": jb["layer"], "layers": jb["layers"], "temps": temps,
         "errors": len(hms), "print_error": jb["print_error"], "wifi": p.get("wifi_signal") or "",
