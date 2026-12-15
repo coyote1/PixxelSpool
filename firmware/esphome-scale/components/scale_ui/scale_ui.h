@@ -1,5 +1,5 @@
 // PixxelSpool wireless scale: what the firmware keeps of a spool, and reading it from PixxelSpool's JSON.
-// Included before ESPHome's generated code, so globals can be of these types. No id(...) in here.
+// Part of esphome.h (see __init__.py), so globals can be of these types. No id(...) in here.
 #pragma once
 #include <array>
 #include <cstdio>
