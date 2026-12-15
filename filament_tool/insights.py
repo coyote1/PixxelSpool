@@ -155,10 +155,13 @@ def shopping(conn: sqlite3.Connection, st: dict) -> dict:
         if not spare:
             low.append(sp)
     used_up = [dict(r) for r in conn.execute(
-        "SELECT p.*, l.name AS line, MAX(s.updated_at) AS emptied FROM spools s JOIN products p ON p.id = s.product_id "
+        "SELECT p.*, l.name AS line, l.brand, l.shop_url, MAX(s.updated_at) AS emptied FROM spools s JOIN products p ON p.id = s.product_id "
         "JOIN lines l ON l.id = p.line_id WHERE s.status = 'empty' "
         "AND NOT EXISTS (SELECT 1 FROM spools x WHERE x.product_id = p.id AND x.status != 'empty') "
         "GROUP BY p.id ORDER BY emptied DESC")]
+    # removed from the list by hand: hidden until a spool of the color is used up again
+    hidden = st.get("used_up_hidden") or {}
+    used_up = [p for p in used_up if (p["emptied"] or "") > str(hidden.get(str(p["id"])) or "")]
     # minimum stock per color: fewer spools (not empty) than wanted -> on the list, also before the last one is used up
     below = []
     for pid, want in (st.get("min_stock") or {}).items():

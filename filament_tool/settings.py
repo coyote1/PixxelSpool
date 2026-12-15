@@ -109,6 +109,7 @@ DEFAULTS = {
     "credits": 0,             # #64: Bambu Lab credits you have (100 credits = 1 €)
     "credits_used_before": 0, # credits redeemed in orders that are not recorded here
     "parcels": [],            # #71: parcels of an order: [{"id", "order", "carrier", "tracking", "date"}]; shop_list entries point to one
+    "used_up_hidden": {},     # "used up" colors removed from the shopping list: {"product id": time of the last empty spool}
     "min_stock": {},          # minimum number of spools per color: {"product id": n}; below it the color goes on the shopping list
     "shop_prices": "",        # date of the Bambu shop prices filled in as standard prices ("" = not yet)
     "donate_use_min": 0,      # minutes the app was open and visible (counted until the donation note was shown)
@@ -259,7 +260,7 @@ def load() -> dict:
     if "update_channel" not in data and data.get("update_pre"):
         data = {**data, "update_channel": "alpha"}      # before beta.1 the switch offered alpha and beta together
     for k, v in data.items():
-        if k in out and k not in ("climate", "min_stock", "today", "room", "plugs") and isinstance(out[k], dict) and isinstance(v, dict):
+        if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs") and isinstance(out[k], dict) and isinstance(v, dict):
             out[k].update({kk: vv for kk, vv in v.items() if kk in out[k]})
         elif k in out:
             out[k] = v
@@ -783,6 +784,15 @@ def save(patch: dict) -> dict:
                 if 1 <= v <= 99:
                     ms[k] = v
             cur["min_stock"] = dict(list(ms.items())[:500])
+        if isinstance(patch.get("used_up_hidden"), dict):
+            uh = dict(cur.get("used_up_hidden") or {})
+            for k, v in patch["used_up_hidden"].items():
+                if str(k).isdigit():
+                    if v:
+                        uh[str(k)] = str(v)[:25]
+                    else:
+                        uh.pop(str(k), None)
+            cur["used_up_hidden"] = dict(list(uh.items())[-500:])
         _store(cur)
         return cur
 
