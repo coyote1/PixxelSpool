@@ -29,7 +29,7 @@ from . import db, jobnames, logic
 from .reader import ReaderThread
 from .homeassistant import HAThread
 from . import archive, auth, bambu, brands, camera, habuttons, hms, host, logs, notices, offsite, printqueue, push, remote, stats, updater, vprinter
-from . import halink, wireless_reader
+from . import halink, scale, wireless_reader
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 logs.setup()
@@ -92,7 +92,8 @@ def sidebar_signed_in(request: Request) -> bool:
     remembers that user. Without a password the sidebar is open, like the home network."""
     return from_ha_sidebar(request) and (not auth.enabled() or auth.ha_user_trusted(ha_user(request)))
 # calls of wireless readers: they bring their own token (or the pairing code) instead of the login cookie
-_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan")
+_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan",
+                 "/api/wreader/spools", "/api/wreader/find", "/api/wreader/weigh")     # the last three: scale.py
 _HA_PAIR = "/api/ha/pair"     # Home Assistant sends the pairing code here, before it has its key (halink.py)
 # what the paired integration may reach with its key (pixxelspool-hacs api.py), nothing more: a leaked key must not be a
 # full login (backups with the printers' access codes, settings, factory reset, new pairing codes)
@@ -4159,6 +4160,51 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
     res = _last_scan if _last_scan is not before else None
     kind = (res or {}).get("kind")
     return {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain") else "ok", "kind": kind}
+
+
+# ---------------------------------------------------------------- wireless scale (scale.py): a reader that also weighs
+
+@app.get("/api/wreader/spools")
+def wreader_spools(request: Request, page: int = 1, per: int = scale.PER_DEFAULT, material: str = "", sort: str = "recent"):
+    """One page of spools for the scale's display, plus the materials for a filter row."""
+    r, err = _wreader_auth(request)
+    if err:
+        return err
+    wireless_reader.seen(r)
+    with db.session() as conn:
+        return {**scale.page(conn, page, per, material, sort), "materials": scale.materials(conn)}
+
+
+@app.post("/api/wreader/find")
+def wreader_find(request: Request, payload: dict = Body(...)):
+    """{"id": 12} or a scan as for /api/wreader/scan ({"uid", "blocks"}) -> {"spool": {...} | null}. Only looks."""
+    r, err = _wreader_auth(request)
+    if err:
+        return err
+    wireless_reader.seen(r)
+    with db.session() as conn:
+        if payload.get("id") is not None:
+            return {"spool": scale.find_by_id(conn, payload.get("id"))}
+        try:
+            tag = wireless_reader.parse_scan(payload)
+        except Exception as e:
+            _wlog.info("Scale %s: unreadable tag (%s)", r["name"], e)
+            return JSONResponse({"error": "Tag not readable", "spool": None}, status_code=400)
+        return {"spool": scale.find_by_tag(conn, tag), "uid": tag.get("uid")}
+
+
+@app.post("/api/wreader/weigh")
+def wreader_weigh(request: Request, payload: dict = Body(...)):
+    """{"spool_id": 12, "gross_g": 1196}: spool with filament on the scale; PixxelSpool takes off the tare."""
+    r, err = _wreader_auth(request)
+    if err:
+        return err
+    wireless_reader.seen(r)
+    with db.session(write=True) as conn:
+        res = scale.weigh(conn, payload.get("spool_id"), payload.get("gross_g"))
+    _wlog.info("Scale %s: spool %s weighed, %s g gross, %s g left", r["name"], res["spool"]["id"], res["gross_g"], res["rest_g"])
+    broadcast({"type": "changed"})
+    return res
 
 
 UPGRADE_TIPS = ("up12",)      # the welcome in app.js (welcome12): only for installations from before
