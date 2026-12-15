@@ -1,0 +1,812 @@
+# PixxelSpool wireless scale - ESPHome firmware for a CYD (ESP32-2432S028R, 2.8" 320x240, resistive touch)
+# with a load cell on an HX711 and a PN532 NFC module.
+#
+# Wiring (see README.md):
+#   PN532 V3 (SW1 ON, SW2 OFF = I2C):  SDA -> GPIO27 (CN1), SCL -> GPIO22 (CN1), VCC -> 3V3 (CN1), GND -> GND
+#   HX711:                             DOUT -> GPIO35 (P3), SCK -> GPIO1 (TX on P1), VCC -> 3V3 (CN1), GND -> GND
+#   GPIO1 is the serial TX: the logger runs over Wi-Fi only (baud_rate 0). Flashing over USB still works.
+#
+# Build and flash:   esphome run pixxelspool-scale-cyd.yaml
+# Pairing:           like the wireless reader: open http://<scale-ip>/, enter the PixxelSpool address and the
+#                    6-digit code from PixxelSpool (Options > NFC reader > Pair wireless reader).
+# Calibration:       on the same page: "Zero the scale" with nothing on it, then put a known weight on it, enter it
+#                    under "Calibration weight" and press "Calibrate".
+#
+# What it talks to PixxelSpool (JSON, token as "Authorization: Bearer ..."):
+#   POST /api/wreader/pair   {"code","fw","hw"}               -> {"token"}
+#   POST /api/wreader/hello  {"fw","hw","nfc"}                -> keeps the scale "online" in PixxelSpool
+#   GET  /api/wreader/spools?page=N&per=6[&material=PLA]      -> {"page","pages","total","spools":[...],"materials":[...]}
+#   POST /api/wreader/find   {"id"} or {"uid","blocks"}       -> {"spool": {...} | null}
+#   POST /api/wreader/weigh  {"spool_id","gross_g"}           -> {"spool": {...}, "rest_g"} or 409 {"error"}
+
+substitutions:
+  name: pixxelspool-scale
+  friendly_name: PixxelSpool scale
+  fw_version: "0.1.0-scale"
+  hw_name: "CYD ESP32-2432S028R scale (ESPHome), no battery"   # "no battery": PixxelSpool shows no battery and never puts it to sleep
+  display_model: ESP32-2432S028       # other CYD revisions: ESP32-2432S028-7789 or ESP32-2432S028-9342
+  pin_sda: GPIO27
+  pin_scl: GPIO22
+  pin_hx_dout: GPIO35
+  pin_hx_sck: GPIO1
+  # touch, in the panel's own (portrait) orientation: if taps land in the wrong place, flip these (CYD revisions differ)
+  touch_swap_xy: "false"
+  touch_mirror_x: "false"
+  touch_mirror_y: "false"
+
+esphome:
+  name: ${name}
+  friendly_name: ${friendly_name}
+  name_add_mac_suffix: true
+  includes:
+    - scale_ui.h
+  project:
+    name: coyote1.pixxelspool-scale
+    version: ${fw_version}
+  on_boot:
+    priority: -100
+    then:
+      - script.execute: ui_spool
+      - script.execute: ui_status
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+
+external_components:
+  - source:
+      type: local
+      path: ../esphome-reader/components
+    components: [bambu_pn532]
+
+logger:
+  baud_rate: 0          # GPIO1 (TX) clocks the HX711
+  level: INFO
+  logs:
+    captive_portal: WARN
+    component: ERROR
+
+wifi:
+  ap:
+    ssid: "PixxelSpool-Scale"
+  on_connect:
+    - script.execute: say_hello
+    - script.execute: ui_status
+  on_disconnect:
+    - script.execute: ui_status
+
+captive_portal:      # Wi-Fi setup: join "PixxelSpool-Scale" (no Improv: the serial port is busy with the HX711)
+
+web_server:
+  port: 80
+  version: 3
+
+api:
+  reboot_timeout: 0s
+
+ota:
+  - platform: esphome
+
+http_request:
+  timeout: 6s
+  verify_ssl: false
+
+# ------------------------------------------------------------------ state
+
+globals:
+  - id: auth_header
+    type: std::string
+  - id: cur                 # the spool on the scale
+    type: scale_ui::Spool
+  - id: tiles               # the six spools of the page shown
+    type: scale_ui::Tiles
+  - id: page_no
+    type: int
+    initial_value: "1"
+  - id: pages
+    type: int
+    initial_value: "1"
+  - id: materials           # filter choices from PixxelSpool; "" = all
+    type: std::vector<std::string>
+  - id: material_idx        # -1 = all
+    type: int
+    initial_value: "-1"
+  - id: zero_raw            # HX711 reading with nothing on the scale
+    type: float
+    restore_value: true
+    initial_value: "0"
+  - id: g_per_count         # grams per HX711 count; 0 = not calibrated
+    type: float
+    restore_value: true
+    initial_value: "0"
+  - id: last_raw
+    type: float
+    initial_value: "0"
+  - id: recent_g            # last readings, to see when the weight has settled
+    type: std::vector<float>
+  - id: stored_now          # the weight on the display was just saved
+    type: bool
+    initial_value: "false"
+  - id: message             # short note in the status line; empty: show the connection
+    type: std::string
+
+text:
+  - platform: template
+    id: server
+    name: "PixxelSpool address"
+    icon: mdi:server
+    mode: text
+    optimistic: true
+    restore_value: true
+    max_length: 80
+    entity_category: config
+    on_value:
+      - lambda: |-
+          std::string s = x;
+          while (!s.empty() && (s.back() == '/' || s.back() == ' ')) s.pop_back();
+          if (!s.empty() && s.rfind("http", 0) != 0) s = "http://" + s;
+          if (s != x) id(server).make_call().set_value(s).perform();
+  - platform: template
+    id: pair_code
+    name: "Pairing code"
+    icon: mdi:numeric
+    mode: text
+    optimistic: true
+    max_length: 6
+    entity_category: config
+    on_value:
+      - if:
+          condition:
+            lambda: 'return x.size() == 6 && !id(server).state.empty();'
+          then:
+            - script.execute: pair
+  - platform: template
+    id: token
+    internal: true
+    mode: password
+    optimistic: true
+    restore_value: true
+    max_length: 64
+    on_value:
+      - script.execute: ui_status
+
+number:
+  - platform: template
+    id: cal_weight
+    name: "Calibration weight"
+    icon: mdi:weight-gram
+    unit_of_measurement: g
+    min_value: 10
+    max_value: 3000
+    step: 1
+    initial_value: 500
+    optimistic: true
+    restore_value: true
+    mode: box
+    entity_category: config
+
+button:
+  - platform: template
+    name: "Zero the scale"
+    icon: mdi:scale-balance
+    entity_category: config
+    on_press:
+      - script.execute: zero_scale
+  - platform: template
+    name: "Calibrate"
+    icon: mdi:tune
+    entity_category: config
+    on_press:
+      - lambda: |-
+          float d = id(last_raw) - id(zero_raw);
+          if (fabsf(d) < 1000) { id(message) = "Kalibrieren: erst nullen, dann Gewicht auflegen"; }
+          else {
+            id(g_per_count) = id(cal_weight).state / d;
+            id(message) = "Kalibriert";
+            ESP_LOGI("scale", "calibrated: %.6f g per count", id(g_per_count));
+          }
+      - script.execute: ui_status
+
+# ------------------------------------------------------------------ hardware
+
+i2c:
+  sda: ${pin_sda}
+  scl: ${pin_scl}
+  frequency: 100kHz
+  timeout: 20ms
+  scan: false
+
+bambu_pn532:
+  id: reader
+  update_interval: 400ms
+  retries: 4
+  on_spool:
+    - if:
+        condition:
+          lambda: return id(token).state.empty();
+        then:
+          - lambda: id(message) = "Nicht gekoppelt";
+          - script.execute: ui_status
+          - rtttl.play: "np:d=8,o=5,b=160:c,p,c"
+        else:
+          - script.execute:
+              id: find_spool
+              body: !lambda |-
+                return "{\"uid\":\"" + uid + "\"" + (blocks.empty() ? std::string("") : ",\"blocks\":" + blocks) + "}";
+  on_read_error:
+    - lambda: id(message) = "Tag nicht lesbar, nochmal auflegen";
+    - script.execute: ui_status
+    - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
+
+sensor:
+  - platform: hx711
+    id: hx_raw
+    internal: true
+    dout_pin: ${pin_hx_dout}
+    clk_pin: ${pin_hx_sck}
+    gain: 128
+    update_interval: 200ms
+    filters:
+      - median:
+          window_size: 5
+          send_every: 1
+          send_first_at: 1
+    on_value:
+      - lambda: |-
+          id(last_raw) = x;
+          if (id(g_per_count) == 0) return;
+          id(weight).publish_state((x - id(zero_raw)) * id(g_per_count));
+  - platform: template
+    id: weight
+    name: "Weight"
+    unit_of_measurement: g
+    accuracy_decimals: 0
+    device_class: weight
+    state_class: measurement
+    update_interval: never
+    filters:
+      - delta: 1.0          # Home Assistant only hears about real changes
+    on_raw_value:
+      - lambda: |-
+          auto &h = id(recent_g);
+          h.push_back(x);
+          if (h.size() > 6) h.erase(h.begin());
+          if (fabsf(x - (h.size() > 1 ? h[h.size() - 2] : x)) > 5) id(stored_now) = false;
+      - script.execute: ui_weight
+
+binary_sensor:
+  - platform: template
+    id: nfc_ok
+    name: "NFC module"
+    device_class: connectivity
+    entity_category: diagnostic
+    lambda: return id(reader).is_present();
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      id: ip_addr
+      name: "IP address"
+      entity_category: diagnostic
+
+# ------------------------------------------------------------------ display
+
+spi:
+  - id: tft_bus
+    clk_pin: GPIO14
+    mosi_pin: GPIO13
+    miso_pin:
+      number: GPIO12
+      ignore_strapping_warning: true
+  - id: touch_bus
+    clk_pin: GPIO25
+    mosi_pin: GPIO32
+    miso_pin: GPIO39
+
+display:
+  - platform: mipi_spi
+    id: tft
+    model: ${display_model}
+    spi_id: tft_bus
+    update_interval: never
+    auto_clear_enabled: false
+
+touchscreen:
+  - platform: xpt2046
+    id: touch
+    spi_id: touch_bus
+    cs_pin: GPIO33
+    interrupt_pin: GPIO36
+    threshold: 400
+    calibration:
+      x_min: 280
+      x_max: 3860
+      y_min: 340
+      y_max: 3860
+    transform:
+      swap_xy: ${touch_swap_xy}
+      mirror_x: ${touch_mirror_x}
+      mirror_y: ${touch_mirror_y}
+
+output:
+  - platform: ledc
+    id: backlight_out
+    pin: GPIO21
+  - platform: ledc
+    id: speaker_out        # the CYD's speaker connector (P4), optional
+    pin: GPIO26
+
+light:
+  - platform: monochromatic
+    id: backlight
+    name: "Backlight"
+    output: backlight_out
+    restore_mode: ALWAYS_ON
+    default_transition_length: 0s
+
+rtttl:
+  id: buzzer
+  output: speaker_out
+
+font:
+  - file: "gfonts://Roboto"
+    id: f12
+    size: 12
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Roboto"
+    id: f14
+    size: 14
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Roboto@500"
+    id: f18
+    size: 18
+    glyphsets: [GF_Latin_Core]
+  - file: "gfonts://Roboto@700"
+    id: f44
+    size: 44
+    glyphs: "0123456789 -g.,?"
+
+lvgl:
+  displays: [tft]
+  touchscreens: [touch]
+  rotation: 90          # landscape 320x240; LVGL turns the touch points along
+  buffer_size: 25%
+  default_font: f14
+  bg_color: 0x101418
+  text_color: 0xFFFFFF
+  style_definitions:
+    - id: btn_style
+      bg_color: 0x2D6CDF
+      radius: 8
+      text_font: f18
+  pages:
+    - id: page_main
+      bg_color: 0x101418
+      widgets:
+        - label:
+            id: lbl_status
+            x: 8
+            y: 4
+            width: 304
+            text_font: f12
+            text_color: 0x9AA4AF
+            long_mode: dot
+            text: ""
+        - obj:
+            id: cur_sw
+            x: 8
+            y: 24
+            width: 58
+            height: 58
+            radius: 8
+            border_width: 0
+            bg_color: 0x30363D
+            clickable: false
+        - label:
+            id: lbl_title
+            x: 74
+            y: 24
+            width: 238
+            text_font: f18
+            long_mode: dot
+            text: ""
+        - label:
+            id: lbl_sub
+            x: 74
+            y: 47
+            width: 238
+            text_color: 0xC9D1D9
+            long_mode: dot
+            text: ""
+        - label:
+            id: lbl_stored
+            x: 74
+            y: 66
+            width: 238
+            text_font: f12
+            text_color: 0x9AA4AF
+            long_mode: dot
+            text: ""
+        - label:
+            id: lbl_weight
+            x: 8
+            y: 90
+            width: 304
+            text_font: f44
+            text_align: center
+            text: "-- g"
+        - label:
+            id: lbl_net
+            x: 8
+            y: 146
+            width: 304
+            text_font: f18
+            text_align: center
+            text_color: 0x7EE787
+            text: ""
+        - button:
+            id: btn_spools
+            x: 8
+            y: 186
+            width: 96
+            height: 46
+            styles: btn_style
+            widgets:
+              - label: {text: "Rollen", align: center}
+            on_click:
+              - lambda: id(page_no) = 1;
+              - script.execute: load_page
+              - lvgl.page.show: page_list
+        - button:
+            id: btn_zero
+            x: 112
+            y: 186
+            width: 96
+            height: 46
+            styles: btn_style
+            bg_color: 0x4B5563
+            widgets:
+              - label: {text: "Null", align: center}
+            on_click:
+              - script.execute: zero_scale
+        - button:
+            id: btn_save
+            x: 216
+            y: 186
+            width: 96
+            height: 46
+            styles: btn_style
+            bg_color: 0x238636
+            widgets:
+              - label: {text: "Speichern", align: center}
+            on_click:
+              - script.execute: save_weight
+
+    - id: page_list
+      bg_color: 0x101418
+      widgets:
+        - label:
+            id: lbl_page
+            x: 8
+            y: 8
+            width: 200
+            text_font: f14
+            text: "Rollen werden geladen …"
+        - button:
+            id: btn_filter
+            x: 212
+            y: 2
+            width: 100
+            height: 28
+            radius: 6
+            bg_color: 0x4B5563
+            widgets:
+              - label: {id: lbl_filter, text: "Alle", align: center, text_font: f14}
+            on_click:
+              - lambda: |-
+                  int n = id(materials).size();
+                  id(material_idx) = id(material_idx) + 1 >= n ? -1 : id(material_idx) + 1;
+                  id(page_no) = 1;
+              - script.execute: load_page
+        - !include {file: tile.yaml, vars: {n: 0, x: 6, y: 34}}
+        - !include {file: tile.yaml, vars: {n: 1, x: 110, y: 34}}
+        - !include {file: tile.yaml, vars: {n: 2, x: 214, y: 34}}
+        - !include {file: tile.yaml, vars: {n: 3, x: 6, y: 112}}
+        - !include {file: tile.yaml, vars: {n: 4, x: 110, y: 112}}
+        - !include {file: tile.yaml, vars: {n: 5, x: 214, y: 112}}
+        - button:
+            id: btn_prev
+            x: 6
+            y: 192
+            width: 70
+            height: 42
+            styles: btn_style
+            widgets:
+              - label: {text: "<", align: center}
+            on_click:
+              - lambda: 'if (id(page_no) > 1) id(page_no)--; else id(page_no) = id(pages);'
+              - script.execute: load_page
+        - button:
+            id: btn_home
+            x: 82
+            y: 192
+            width: 156
+            height: 42
+            styles: btn_style
+            bg_color: 0x4B5563
+            widgets:
+              - label: {text: "Zurück zur Waage", align: center, text_font: f14}
+            on_click:
+              - lvgl.page.show: page_main
+        - button:
+            id: btn_next
+            x: 244
+            y: 192
+            width: 70
+            height: 42
+            styles: btn_style
+            widgets:
+              - label: {text: ">", align: center}
+            on_click:
+              - lambda: 'if (id(page_no) < id(pages)) id(page_no)++; else id(page_no) = 1;'
+              - script.execute: load_page
+
+# ------------------------------------------------------------------ logic
+
+interval:
+  - interval: 30s
+    then:
+      - script.execute: say_hello
+
+script:
+  - id: ui_status          # top line: a note if there is one, else the connection
+    mode: queued
+    then:
+      - lambda: |-
+          std::string s = id(message);
+          if (s.empty()) {
+            if (!network::is_connected()) s = "Kein WLAN";
+            else if (id(token).state.empty()) s = "Nicht gekoppelt: http://" + id(ip_addr).state + "/";
+            else if (id(g_per_count) == 0) s = "Nicht kalibriert: Seite der Waage im Browser öffnen";
+            else s = "Bereit";
+          }
+          lv_label_set_text(id(lbl_status), s.c_str());
+
+  - id: ui_spool           # the spool on the main page
+    mode: queued
+    then:
+      - lambda: |-
+          auto &s = id(cur);
+          lv_obj_set_style_bg_color(id(cur_sw), s.id ? lv_color_hex(s.hex) : lv_color_hex(0x30363D), 0);
+          lv_label_set_text(id(lbl_title), scale_ui::title(s).c_str());
+          lv_label_set_text(id(lbl_sub), scale_ui::subtitle(s).c_str());
+          lv_label_set_text(id(lbl_stored), scale_ui::stored(s).c_str());
+      - script.execute: ui_weight
+
+  - id: ui_weight          # live weight; with a spool chosen also the filament on it
+    mode: queued
+    then:
+      - lambda: |-
+          char buf[40];
+          float g = id(weight).state;
+          if (id(g_per_count) == 0 || isnan(g)) snprintf(buf, sizeof buf, "-- g");
+          else snprintf(buf, sizeof buf, "%d g", (int) roundf(g));
+          lv_label_set_text(id(lbl_weight), buf);
+          auto &s = id(cur);
+          if (!s.id || isnan(g) || id(g_per_count) == 0) { lv_label_set_text(id(lbl_net), ""); return; }
+          int net = (int) roundf(g) - s.tare_g;
+          if (id(stored_now)) snprintf(buf, sizeof buf, "Gespeichert: %d g Filament", net);
+          else if (net < 0) snprintf(buf, sizeof buf, "Leichter als die leere Spule");
+          else snprintf(buf, sizeof buf, "Filament: %d g", net);
+          lv_label_set_text(id(lbl_net), buf);
+
+  - id: ui_tiles           # the spool page
+    mode: queued
+    then:
+      - lambda: |-
+          lv_obj_t *t[6] = {id(tile0), id(tile1), id(tile2), id(tile3), id(tile4), id(tile5)};
+          lv_obj_t *sw[6] = {id(tile0_sw), id(tile1_sw), id(tile2_sw), id(tile3_sw), id(tile4_sw), id(tile5_sw)};
+          lv_obj_t *lb[6] = {id(tile0_lbl), id(tile1_lbl), id(tile2_lbl), id(tile3_lbl), id(tile4_lbl), id(tile5_lbl)};
+          for (int i = 0; i < 6; i++) {
+            auto &s = id(tiles)[i];
+            if (!s.id) { lv_obj_add_flag(t[i], LV_OBJ_FLAG_HIDDEN); continue; }
+            lv_obj_clear_flag(t[i], LV_OBJ_FLAG_HIDDEN);
+            lv_obj_set_style_bg_color(sw[i], lv_color_hex(s.hex), 0);
+            lv_label_set_text(lb[i], scale_ui::tile(s).c_str());
+          }
+
+  - id: zero_scale
+    then:
+      - lambda: |-
+          id(zero_raw) = id(last_raw);
+          id(recent_g).clear();
+          id(stored_now) = false;
+          id(message) = "Genullt";
+      - script.execute: ui_status
+      - delay: 3s
+      - lambda: id(message) = "";
+      - script.execute: ui_status
+
+  - id: say_hello
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: return !id(token).state.empty() && !id(server).state.empty() && network::is_connected();
+          then:
+            - http_request.post:
+                url: !lambda return id(server).state + "/api/wreader/hello";
+                request_headers:
+                  Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
+                  Content-Type: application/json
+                body: !lambda |-
+                  return std::string("{\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}\",\"sleep_min\":0,\"nfc\":")
+                         + (id(reader).is_present() ? "true" : "false") + "}";
+                capture_response: true
+                on_response:
+                  - lambda: |-
+                      if (response->status_code == 401) id(token).make_call().set_value("").perform();
+
+  - id: pair
+    mode: single
+    then:
+      - http_request.post:
+          url: !lambda return id(server).state + "/api/wreader/pair";
+          request_headers:
+            Content-Type: application/json
+          body: !lambda |-
+            return "{\"code\":\"" + id(pair_code).state + "\",\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}\"}";
+          capture_response: true
+          on_response:
+            - lambda: |-
+                std::string tok;
+                if (response->status_code == 200) {
+                  json::parse_json(body, [&](JsonObject root) -> bool { tok = root["token"] | ""; return true; });
+                }
+                id(pair_code).make_call().set_value("").perform();
+                id(message) = tok.empty() ? "Kopplung fehlgeschlagen" : "";
+                if (tok.empty()) { id(buzzer).play("err:d=8,o=4,b=160:c,p,c"); return; }
+                id(token).make_call().set_value(tok).perform();
+                id(buzzer).play("ok:d=16,o=6,b=200:c,e,g,c7");
+            - script.execute: ui_status
+            - script.execute: say_hello
+          on_error:
+            - lambda: id(message) = "PixxelSpool nicht erreichbar";
+            - script.execute: ui_status
+
+  - id: load_page          # six spools of page page_no, filtered by material
+    mode: restart
+    then:
+      - lambda: lv_label_set_text(id(lbl_page), "Lade …");
+      - http_request.get:
+          url: !lambda |-
+            std::string u = id(server).state + "/api/wreader/spools?per=6&page=" + to_string(id(page_no));
+            if (id(material_idx) >= 0 && id(material_idx) < (int) id(materials).size()) u += "&material=" + id(materials)[id(material_idx)];
+            return u;
+          request_headers:
+            Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
+          capture_response: true
+          max_response_buffer_size: 4kB
+          on_response:
+            - lambda: |-
+                if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
+                if (response->status_code != 200) {
+                  lv_label_set_text(id(lbl_page), "Fehler beim Laden");
+                  return;
+                }
+                int total = 0;
+                json::parse_json(body, [&](JsonObject root) -> bool {
+                  id(page_no) = root["page"] | 1;
+                  id(pages) = root["pages"] | 1;
+                  total = root["total"] | 0;
+                  JsonArray mats = root["materials"].as<JsonArray>();
+                  std::string chosen = id(material_idx) >= 0 && id(material_idx) < (int) id(materials).size() ? id(materials)[id(material_idx)] : "";
+                  id(materials).clear();
+                  for (JsonVariant m : mats) id(materials).push_back(m.as<std::string>());
+                  id(material_idx) = -1;
+                  for (int i = 0; i < (int) id(materials).size(); i++) if (id(materials)[i] == chosen) id(material_idx) = i;
+                  JsonArray arr = root["spools"].as<JsonArray>();
+                  for (int i = 0; i < 6; i++) id(tiles)[i] = i < (int) arr.size() ? scale_ui::from_json(arr[i]) : scale_ui::Spool();
+                  return true;
+                });
+                char buf[48];
+                if (total == 0) snprintf(buf, sizeof buf, "Keine Rollen");
+                else snprintf(buf, sizeof buf, "Seite %d/%d  (%d Rollen)", id(page_no), id(pages), total);
+                lv_label_set_text(id(lbl_page), buf);
+                std::string f = id(material_idx) < 0 ? "Alle" : id(materials)[id(material_idx)];
+                lv_label_set_text(id(lbl_filter), f.c_str());
+            - script.execute: ui_tiles
+          on_error:
+            - lambda: lv_label_set_text(id(lbl_page), "PixxelSpool nicht erreichbar");
+
+  - id: find_spool         # a tag on the reader: which spool is it?
+    mode: single
+    parameters:
+      body: string
+    then:
+      - http_request.post:
+          url: !lambda return id(server).state + "/api/wreader/find";
+          request_headers:
+            Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
+            Content-Type: application/json
+          body: !lambda return body;
+          capture_response: true
+          max_response_buffer_size: 2kB
+          on_response:
+            - lambda: |-
+                if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
+                scale_ui::Spool s;
+                if (response->status_code == 200) {
+                  json::parse_json(body, [&](JsonObject root) -> bool { s = scale_ui::from_json(root["spool"].as<JsonObject>()); return true; });
+                }
+                if (!s.id) {
+                  id(message) = "Unbekannter Tag: Rolle erst in PixxelSpool zuordnen";
+                  id(buzzer).play("attn:d=16,o=6,b=200:c7,p,c7");
+                } else {
+                  id(cur) = s;
+                  id(stored_now) = false;
+                  id(message) = "";
+                  id(buzzer).play("ok:d=16,o=6,b=200:c7");
+                }
+            - script.execute: ui_status
+            - script.execute: ui_spool
+            - lvgl.page.show: page_main
+          on_error:
+            - lambda: id(message) = "PixxelSpool nicht erreichbar";
+            - script.execute: ui_status
+
+  - id: save_weight        # send the gross weight of the chosen spool
+    mode: single
+    then:
+      - if:
+          condition:
+            lambda: |-
+              const char *why = nullptr;
+              auto &h = id(recent_g);
+              if (!id(cur).id) why = "Erst eine Rolle wählen";
+              else if (id(g_per_count) == 0) why = "Waage nicht kalibriert";
+              else if (id(token).state.empty()) why = "Nicht gekoppelt";
+              else if (h.size() < 4 || *std::max_element(h.begin(), h.end()) - *std::min_element(h.begin(), h.end()) > 2.0f)
+                why = "Gewicht noch unruhig, kurz warten";
+              if (why) { id(message) = why; id(buzzer).play("err:d=8,o=4,b=160:c"); }
+              return why != nullptr;
+          then:
+            - script.execute: ui_status
+            - delay: 3s
+            - lambda: id(message) = "";
+            - script.execute: ui_status
+          else:
+            - http_request.post:
+                url: !lambda return id(server).state + "/api/wreader/weigh";
+                request_headers:
+                  Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
+                  Content-Type: application/json
+                body: !lambda |-
+                  char buf[64];
+                  snprintf(buf, sizeof buf, "{\"spool_id\":%d,\"gross_g\":%d}", id(cur).id, (int) roundf(id(weight).state));
+                  return std::string(buf);
+                capture_response: true
+                max_response_buffer_size: 2kB
+                on_response:
+                  - lambda: |-
+                      if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
+                      std::string err;
+                      json::parse_json(body, [&](JsonObject root) -> bool {
+                        if (response->status_code == 200) id(cur) = scale_ui::from_json(root["spool"].as<JsonObject>());
+                        else err = root["error"] | "Fehler beim Speichern";
+                        return true;
+                      });
+                      if (response->status_code == 200) {
+                        id(stored_now) = true;
+                        id(message) = "Gespeichert";
+                        id(buzzer).play("ok:d=16,o=6,b=200:c,e,g");
+                      } else {
+                        id(message) = err.empty() ? "Fehler beim Speichern" : err;
+                        id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
+                      }
+                  - script.execute: ui_status
+                  - script.execute: ui_spool
+                on_error:
+                  - lambda: id(message) = "PixxelSpool nicht erreichbar";
+                  - script.execute: ui_status
