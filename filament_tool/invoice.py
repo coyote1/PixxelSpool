@@ -70,13 +70,26 @@ def text_of(data: bytes) -> str:
         raise InvoiceError("PixxelSpool cannot read this PDF")
 
 
+# who issued it: the store's address (eu.store.bambulab.com …) or Bambu Lab's company as the seller. A shop that
+# sells Bambu Lab filament names "Bambu Lab" too, but never with these.
+_STORE = re.compile(r"\b(?:[a-z]{2,3}\.)?store\.bambulab\.com\b", re.I)
+_SELLER = re.compile(r"^\s*(?:Bambulab GmbH|Bambu Lab (?:EU|Inc\.?|Limited|Ltd\.?|Pte\.? Ltd\.?|Co\.,? Ltd\.?))\s*$", re.I | re.M)
+
+
+def from_bambu(text: str) -> bool:
+    """True for an invoice of the Bambu Lab store, False for one of another shop (or no invoice at all)."""
+    return bool(_STORE.search(text or "") or _SELLER.search(text or ""))
+
+
 def parse(text: str) -> dict:
     """The order on a Bambu Lab store invoice: {shop, order_no, invoice_no, date, delivered, currency, lines, subtotal,
     discount, credit, shipping, total}. lines: [{name, sku, variant, color, code, refill, grams, qty, list, total}];
     variant (A00-K0) is set for filament only. Raises InvoiceError when it is no invoice PixxelSpool can read."""
+    if not from_bambu(text):
+        raise InvoiceError("This invoice is not from the Bambu Lab store. PixxelSpool can only read invoices of the Bambu Lab store so far.")
     order_no = _field(text, "Order Number")
-    if not order_no or "SKU:" not in text or not re.search(r"bambu\s*lab|bambulab", text, re.I):
-        raise InvoiceError("PixxelSpool can only read invoices of the Bambu Lab store so far")
+    if not order_no or "SKU:" not in text:
+        raise InvoiceError("PixxelSpool cannot read this invoice of the Bambu Lab store")
     lines, name, cur = [], [], None
     rows = [x.strip() for x in text.splitlines()]
     i = 0

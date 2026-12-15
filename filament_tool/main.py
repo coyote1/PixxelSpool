@@ -4933,13 +4933,26 @@ def shoplist_toggle(payload: dict = Body(...)):
 
 @app.post("/api/orders")
 def order_record(payload: dict = Body(...)):
-    """#64: record a shop order for colors on the shopping list (prices, shipping, Bambu Lab credits)."""
+    """#64: record a shop order for colors on the shopping list (prices, shipping, Bambu Lab credits).
+    "invoice": token of a shop invoice read with /api/invoice/read?order=draft: kept with the order."""
+    from . import invoice
+    tok, inv = str(payload.get("invoice") or ""), None
+    if tok:
+        data = invoice.staged(tok)
+        if data is None:
+            raise logic.InventoryError("Please choose the invoice again")
+        try:
+            inv = invoice.read(data)
+        except ValueError as e:
+            raise logic.InventoryError(str(e))
     with db.session() as conn:
         try:
             order = insights.record_order(conn, payload.get("items") or [], payload.get("shipping"),
-                                          payload.get("credits_used"), payload.get("credits_earned"))
+                                          payload.get("credits_used"), payload.get("credits_earned"), inv)
         except ValueError as e:
             raise logic.InventoryError(str(e))
+        if inv is not None:
+            invoice.attach(tok, order["id"])
         res = insights.all_insights(conn)
     broadcast({"type": "changed"})
     return {**res, "order": order}
@@ -5033,14 +5046,15 @@ def order_delete(oid: str, keep: bool = False):
 @app.post("/api/invoice/read")
 async def invoice_read(request: Request, order: str = ""):
     """A shop invoice (PDF) for an order: what it would change. order: the recorded order to add it to (empty: the one
-    with its shop order number, else a new past order). Returns the plan and a token for /api/invoice/apply."""
+    with its shop order number, else a new past order). Returns the plan and a token for /api/invoice/apply.
+    order "draft": for an order being recorded ("Record an order"): its lines per color; the token goes with POST /api/orders."""
     from . import invoice
     data = await request.body()
     try:
         inv = invoice.read(data)
         tok = invoice.stage(data)
         with db.session() as conn:
-            plan = insights.invoice_plan(conn, inv, order[:20] or None)
+            plan = insights.invoice_draft(conn, inv) if order == "draft" else insights.invoice_plan(conn, inv, order[:20] or None)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     return {"token": tok, **plan}

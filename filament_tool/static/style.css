@@ -2433,6 +2433,14 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .orderdlg .ordf { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
 .orderdlg .ordf input { width: 4.6em; padding: 5px 8px; text-align: right; }
 .orderdlg .ordf input.oq { width: 3em; text-align: center; }
+.orderdlg .ordinv { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin: 4px 0 8px; }
+.orderdlg .ordinvmsg p { margin: 4px 0; }
+.orderdlg .oinvok { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.orderdlg .oinvtag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; white-space: nowrap; vertical-align: 1px; }
+.orderdlg .oinvtag.ok { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
+.orderdlg .oinvtag.new { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent); }
+.orderdlg .oinvtag.no { background: color-mix(in srgb, currentColor 10%, transparent); opacity: .75; }
+.orderdlg.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
 .orderdlg .ordgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
 .orderdlg .ordgrid label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .orderdlg .ordgrid input { width: 100%; }

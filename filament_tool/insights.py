@@ -273,7 +273,7 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
                                                if v is not None), None),
                     "uvp": None if p["brand"] else (info.get(p["line"]) or {}).get("uvp"),
                     "uvp_refill": None if p["brand"] else (info.get(p["line"]) or {}).get("uvp_refill"),
-                    **({"order_date": o.get("date"), "order_total": o.get("total")} if o else {}),
+                    **({"order_date": o.get("date"), "order_total": o.get("total"), "order_invoice": bool(o.get("invoice"))} if o else {}),
                     **({"parcel": parcels[e["parcel"]]} if state == "ordered" and e.get("parcel") in parcels else {})})
     if len(keep) != len(lst):
         patch = {"shop_list": keep}
@@ -601,15 +601,30 @@ def _paid(price: float, subtotal: float, extra: float) -> float:
 
 
 @settings.changes
-def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used=0, credits_earned=0) -> dict:
+def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used=0, credits_earned=0, inv: Optional[dict] = None) -> dict:
     """#64: record a shop order for colors on the shopping list. items: [{id, qty, total, refill}] with the shop price
     of the line (all spools of that color). Shipping and the credits used are shared out over the spools by price, so each entry gets the price you
     really paid per spool; it is filled in when the new spool is scanned. The credits balance changes by
-    earned − used. The entries become "ordered"."""
+    earned − used. The entries become "ordered".
+    inv: the shop invoice read for this order (invoice.read): the order gets its day and shop order number, and
+    colors on the invoice that are not on the list are added to it (as ordered)."""
     ship, used, earned = _num(shipping, 0, 1000, "shipping"), int(_num(credits_used, 0, 10 ** 7, "credits")), int(_num(credits_earned, 0, 10 ** 7, "credits"))
     st = settings.load()
-    lst = st.get("shop_list") or []
+    lst = list(st.get("shop_list") or [])
+    if inv is not None and inv.get("order_no") and any(isinstance(o, dict) and o.get("shop_no") == inv.get("order_no") for o in st.get("orders") or []):
+        raise ValueError("This invoice was imported already")
     by = {e["id"]: e for e in lst if _open(e)}      # #69: the entries not ordered yet
+    if inv is not None:                             # colors of the invoice that were not on the list: on it now
+        on_inv = {int(it["id"]) for it in _inv_items(conn, inv)["items"]}
+        for it in items or []:
+            try:
+                pid = int(it["id"])
+            except (TypeError, ValueError, KeyError):
+                continue
+            if pid in on_inv and pid not in by:
+                e = {"id": pid, "since": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "qty": 0}
+                lst.append(e)
+                by[pid] = e
     rows = []
     for it in items or []:
         try:
@@ -650,10 +665,14 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
         new.append(e)
     total = round(subtotal + ship - used / CREDITS_PER_UNIT, 2)
     balance = int(st.get("credits") or 0)
-    order = {"id": oid, "date": datetime.now().strftime("%Y-%m-%d"), "shipping": round(ship, 2), "credits_used": used,
+    day = (inv or {}).get("date") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str((inv or {}).get("date") or "")) else None
+    order = {"id": oid, "date": day or datetime.now().strftime("%Y-%m-%d"), "shipping": round(ship, 2), "credits_used": used,
              "credits_taken": min(balance, used), "credits_earned": earned, "credits_booked": earned == 0, "subtotal": subtotal, "total": total,
              "items": [{"id": r["id"], "name": names[r["id"]], "qty": r["qty"], "total": r["total"],
                        "price": round(r["price"], 2) if r["price"] is not None else None, "paid": r["paid"], "refill": r["refill"]} for r in rows]}
+    if inv is not None:
+        order["shop_no"] = inv.get("order_no")
+        order["invoice"] = {"no": inv.get("invoice_no") or "", "added": datetime.now().strftime("%Y-%m-%d")}
     settings.save({"shop_list": new, "orders": (st.get("orders") or []) + [order],
                    "credits": balance - order["credits_taken"]})     # #170: earned ones come later
     return order
@@ -1206,6 +1225,32 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
                          "list": r["price"] is not None and it.get("list") is not None and abs(float(r["price"]) - float(it["list"])) < 0.006,
                          "on": not r["price_own"]} for r in rows]
     return res
+
+
+def invoice_draft(conn: sqlite3.Connection, inv: dict) -> dict:
+    """An invoice read while recording an order ("Record an order"): its filament per color (one line per color, as in
+    the dialog), shipping and credits as they go to the spools, and the order it was recorded with already, if any."""
+    st = settings.load()
+    got = _inv_items(conn, inv)
+    same = next((o for o in st.get("orders") or [] if isinstance(o, dict) and o.get("shop_no") and o.get("shop_no") == inv.get("order_no")), None)
+    lines: dict = {}
+    for it in got["items"]:
+        ln = lines.get(it["id"])
+        if not ln:
+            p = conn.execute("SELECT p.*, l.name AS line, l.brand FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?",
+                             (it["id"],)).fetchone()
+            lines[it["id"]] = {**(dict(p) if p else {"id": it["id"]}), "name": it["name"], "qty": it["qty"], "total": it["total"],
+                               "refill": it["refill"], "_refills": it["qty"] if it["refill"] else 0}
+        else:                               # spools and refills of one color: one line, refill if most were refills
+            ln["qty"] += it["qty"]
+            ln["total"] = round(ln["total"] + it["total"], 2)
+            ln["_refills"] += it["qty"] if it["refill"] else 0
+            ln["refill"] = ln["_refills"] * 2 > ln["qty"]
+    for ln in lines.values():
+        ln.pop("_refills", None)
+    return {"invoice": _inv_summary(inv), "items": list(lines.values()), "other": got["other"], "unknown": got["unknown"],
+            "shipping": got["shipping"], "credits_used": got["credits_used"],
+            "same": {"id": same["id"], "date": same.get("date")} if same else None}
 
 
 @settings.changes

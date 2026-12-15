@@ -6320,15 +6320,18 @@ function orderDialog() {
   if (!all.length) return;
   const inCart = all.some((p) => p.state === "cart");
   const num = (v) => { const n = parseFloat(String(v || "").replace(",", ".")); return isFinite(n) ? n : 0; };
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg orderdlg" role="dialog" aria-modal="true"><h3>${L("Record an order")}</h3>
-    <p class="sub">${L("What you just ordered at Bambu Lab. The price per spool, with shipping and credits shared out, is filled in when you scan the new spools.")}</p>
-    <ul class="shop orditems">${all.map((p) => `<li data-oi="${p.id}" data-line="${esc(p.line)}" data-uvp="${p.uvp ?? ""}" data-uvpr="${p.uvp_refill ?? ""}" data-brand="${p.brand ? 1 : ""}">
+  const rowHtml = (p) => `<li data-oi="${p.id}" data-line="${esc(p.line)}" data-uvp="${p.uvp ?? ""}" data-uvpr="${p.uvp_refill ?? ""}" data-brand="${p.brand ? 1 : ""}">
       <label class="ordchk"><input type="checkbox" ${!inCart || p.state === "cart" ? "checked" : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))}<span class="sub"> ${esc(p.bambu_no ?? "")}</span></span></label>
       <span class="ordf"><button class="small rfl${p.refill ? " on" : ""}" data-orf aria-pressed="${p.refill ? "true" : "false"}"${p.sold_as === "spool" ? " hidden" : p.sold_as === "refill" ? " disabled" : ""}>${p.refill ? "✓ " : ""}${L("Refill")}</button>
       <input class="oq" inputmode="numeric" value="${p.qty || 1}" aria-label="${esc(L("Number of spools"))}"><span class="sub">${esc(L("pcs."))}</span>
       <input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" data-unitr="${p.price_hint_refill ?? ""}" value="${esc(((u) => u != null ? priceStr(u * (p.qty || 1)) : "")(p.refill && p.price_hint_refill != null ? p.price_hint_refill : p.price_hint))}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span><span class="obulk" hidden></span></span>
-      <span class="ordgrip" title="${esc(L("Hold and drag to sort like your order"))}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></li>`).join("")}</ul>
+      <span class="ordgrip" title="${esc(L("Hold and drag to sort like your order"))}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></li>`;
+  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
+  wrap.innerHTML = `<div class="dlg orderdlg" role="dialog" aria-modal="true"><h3>${L("Record an order")}</h3>
+    <p class="sub">${L("What you just ordered at Bambu Lab. The price per spool, with shipping and credits shared out, is filled in when you scan the new spools.")}</p>
+    <div class="ordinv"><button type="button" class="small" data-oinvp>📄 ${L("Add the invoice (PDF)")}</button><span class="sub">${L("Optional: fills in the order from your Bambu Lab invoice.")}</span></div>
+    <div class="ordinvmsg" id="oInvMsg" role="status"></div>
+    <ul class="shop orditems">${all.map(rowHtml).join("")}</ul>
     <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p>
     <div class="ordgrid">
       <label><span class="sub">${L("Shipping")}</span><span class="inline"><input id="oShip" inputmode="decimal" data-money value="0,00"> ${esc(CUR())}</span></label>
@@ -6378,6 +6381,49 @@ function orderDialog() {
     sum();
   };
   wrap.onchange = sum;
+  // the shop invoice: fills in the lines (ticked, number, price, refill), shipping and credits; colors that are not on
+  // the shopping list come in as lines of their own. Each line says where it stands with the invoice.
+  let invTok = "";
+  const invMsg = (html) => { wrap.querySelector("#oInvMsg").innerHTML = html; };
+  const tag = (li, cls, text) => { li.querySelector(".oinvtag")?.remove();
+    if (text) li.querySelector(".ordchk .grow").insertAdjacentHTML("beforeend", `<span class="oinvtag ${cls}">${esc(text)}</span>`); };
+  const useInvoice = async (file) => {
+    invMsg(`<p class="sub">${esc(L("Reading the invoice …"))}</p>`);
+    let d;
+    try { d = await invRead(file, "draft"); }
+    catch (e) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(tr(e.message))}</p>`); return; }
+    if (d.same) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(L("This invoice belongs to your order of {0} already.", dateShort(d.same.date)))}</p>`); return; }
+    if (!d.items.length) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(L("There is no filament of the catalog on this invoice."))}</p>`); return; }
+    invTok = d.token;
+    const ul = wrap.querySelector(".orditems"), seen = new Set();
+    for (const it of d.items) {
+      let li = ul.querySelector(`[data-oi="${it.id}"]`);
+      if (!li) { ul.insertAdjacentHTML("beforeend", rowHtml({ ...it, state: "cart" })); li = ul.lastElementChild; tag(li, "new", L("New from the invoice")); }
+      else tag(li, "ok", "✓ " + L("As on the invoice"));
+      seen.add(String(it.id));
+      li.querySelector("input[type=checkbox]").checked = true;
+      li.querySelector(".oq").value = it.qty;
+      const op = li.querySelector(".op"); op.value = priceStr(it.total); delete op.dataset.auto;
+      const rf = li.querySelector("[data-orf]");
+      if (!rf.disabled) { rf.classList.toggle("on", !!it.refill); rf.setAttribute("aria-pressed", !!it.refill); rf.textContent = (it.refill ? "✓ " : "") + L("Refill"); }
+    }
+    for (const li of ul.querySelectorAll("[data-oi]")) if (!seen.has(li.dataset.oi)) { li.querySelector("input[type=checkbox]").checked = false; tag(li, "no", L("Not on the invoice")); }
+    $("#oShip").value = priceStr(d.shipping || 0);
+    $("#oUsed").value = String(d.credits_used || 0);
+    const inv = d.invoice || {}, more = [], list = (xs) => xs.map((x) => `${x.qty}× ${x.name}`).join(LIST_SEP);
+    if (d.other?.length) more.push(L("Also on the invoice, not filament: {0}", list(d.other)));
+    if (d.other?.length) more.push(L("With other things on the invoice the spools get no shipping and only their share of the credits."));
+    if (d.unknown?.length) more.push(L("Not in the catalog yet: {0}", list(d.unknown)));
+    invMsg(`<p class="oinvok">📄 <b>${esc(L("Invoice {0} of {1}", inv.invoice_no || inv.order_no || "", dateShort(inv.date)))}</b>
+      <button type="button" class="small" data-oinvx>${L("Remove")}</button></p>${more.map((t) => `<p class="sub">${esc(t)}</p>`).join("")}`);
+    sum();
+  };
+  const dlg = wrap.querySelector(".dlg");
+  dlg.addEventListener("dragover", (e) => { if ([...(e.dataTransfer?.items || [])].some((x) => x.kind === "file")) { e.preventDefault(); dlg.classList.add("drop"); } });
+  dlg.addEventListener("dragleave", (e) => { if (!dlg.contains(e.relatedTarget)) dlg.classList.remove("drop"); });
+  dlg.addEventListener("drop", (e) => { const f = [...(e.dataTransfer?.files || [])].find((x) => /\.pdf$/i.test(x.name) || x.type === "application/pdf");
+    dlg.classList.remove("drop"); if (!e.dataTransfer?.files?.length) return; e.preventDefault();
+    if (f) useInvoice(f); else invMsg(`<p class="owarn">⚠︎ ${esc(L("Please choose the invoice as a PDF file."))}</p>`); });
   // #68: sort the lines like the order in the shop: hold the grip at the end of a line and drag (mouse, touch, pen)
   const ul = wrap.querySelector(".orditems");
   ul.addEventListener("pointerdown", (e) => {
@@ -6400,17 +6446,20 @@ function orderDialog() {
   wrap.onclick = async (e) => {
     if (e.target === wrap || e.target.closest("[data-ox]")) return close();
     const rf = e.target.closest("[data-orf]");
+    if (e.target.closest("[data-oinvp]")) { const f = await invoicePick(false); if (f.length) useInvoice(f[0]); return; }
+    if (e.target.closest("[data-oinvx]")) { invTok = ""; invMsg(""); wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); return; }
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     if (!e.target.closest("[data-ook]")) return;
     const items = rows().filter((x) => x.on).map(({ id, qty, total, refill }) => ({ id, qty, total, refill }));
     if (parseFloat($("#oUsed").value.replace(",", ".")) > 0) await creditsInfo();
     try {
-      const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim() } });
+      const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), invoice: invTok } });
       insights = res; close(); await refresh(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
     } catch (err) { toast(tr(err.message)); }
   };
   sum();
 }
+const LIST_SEP = ", ";
 // credits used in an order: once explain how they lower the price of each spool (until "don't show again")
 async function creditsInfo() {
   if (pref("creditsInfoOff", "") === "1") return;
@@ -6738,7 +6787,7 @@ function ordSection(ordered) {
     // the state at a glance: arrived, shipped, ordered
     const st = na ? ["ok", L("{0} of {1} arrived", na, k)] : sh >= k ? ["ship", L("Shipped")] : sh ? ["ship", L("{0} of {1} shipped", sh, k)] : ["", L("Ordered")];
     return `<div class="ordbox${on ? " open" : ""}${ordEdit.has(g.id) ? " edit" : ""}"><h4 class="fold" data-ogt="${esc(g.id)}"><span class="otitle"><span>${esc(t)}</span><span class="sub">${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}${np > 1 ? " · " + esc(Lp(np, "{0} parcel", "{0} parcels")) : ""}</span></span><span class="ostat ${st[0]}">${esc(st[1])}</span><span class="chev">›</span></h4>
-      <div class="foldbody"><div class="ordgrp"><button class="small${sh ? " primary" : ""}" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${open(g.items).some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}<span class="grow"></span><button class="small" data-oedit="${esc(g.id)}" aria-pressed="${ordEdit.has(g.id)}">${L(ordEdit.has(g.id) ? "Done" : "Edit")}</button></div>${body(g)}</div></div>`; };
+      <div class="foldbody"><div class="ordgrp"><button class="small${sh ? " primary" : ""}" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${open(g.items).some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}${!p.order_date ? "" : p.order_invoice ? `<a class="btn small" href="api/orders/${encodeURIComponent(g.id)}/invoice" target="_blank" rel="noopener">${L("Invoice")}</a>` : `<button class="small" data-ginv="${esc(g.id)}">${L("Add invoice")}</button>`}<span class="grow"></span><button class="small" data-oedit="${esc(g.id)}" aria-pressed="${ordEdit.has(g.id)}">${L(ordEdit.has(g.id) ? "Done" : "Edit")}</button></div>${body(g)}</div></div>`; };
   const shipped = ordered.filter((x) => x.parcel).reduce((a, x) => a + (x.qty || 1), 0);
   return foldHead("ordfold", L("Running orders"), esc(Lp(n, "{0} spool", "{0} spools")) + (groups.length > 1 ? " · " + esc(Lp(groups.length, "{0} order", "{0} orders")) : "") + (shipped ? " · " + esc(L("{0} shipped", shipped)) : "")) +
     `<div class="foldbody"><p class="sub">${L("Spools that came in stay here with a tick until the whole order is in.")}</p>${groups.map(fold).join("")}</div>`;
@@ -6805,6 +6854,10 @@ function drawInsights() {
   drawDelivery();
   const of = $("#ordfold"); if (of) of.onclick = () => { ordOpen = !ordOpen; setPref("ordFold", ordOpen ? "1" : "0"); foldTo(oe, ordOpen); };
   oe.querySelectorAll("[data-oedit]").forEach((b) => (b.onclick = () => { const id = b.dataset.oedit; ordEdit.has(id) ? ordEdit.delete(id) : ordEdit.add(id); oe._html = ""; drawInsights(); }));
+  // the shop invoice of a running order (it often comes with the shipping, after the order was recorded)
+  oe.querySelectorAll("[data-ginv]").forEach((b) => (b.onclick = async () => { const f = await invoicePick(false); if (!f.length) return;
+    let d; try { d = await api("api/orders"); } catch (e) { return; }
+    await invoiceRun(f, b.dataset.ginv, d.orders); }));
   oe.querySelectorAll("[data-ogt]").forEach((h) => (h.onclick = () => {
     const id = h.dataset.ogt, on = !h.parentElement.classList.contains("open");
     ordOpenIds = [...ordOpenIds.filter((x) => x !== id && x !== "!" + id), on ? id : "!" + id].slice(-20);
