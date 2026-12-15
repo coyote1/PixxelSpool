@@ -591,6 +591,7 @@ class _Printer:
             p["nozzle_diameter"] = "0.4"
         if not p.get("nozzle_type"):        # without it the slicer reports invalid nozzle information
             p["nozzle_type"] = "stainless_steel"
+        _unsigned(p)
         if real:        # the real printer's serial may be anywhere in what is mirrored: the virtual one's instead
             p = _swap(p, real, dev0["serial"])
         return {"print": p}
@@ -1072,6 +1073,23 @@ def _buffered(w) -> int:
         return w.transport.get_write_buffer_size()
     except Exception:
         return 0
+
+
+def _unsigned(p: dict) -> None:
+    """The virtual printer never wants commands signed by Bambu: the mirrored "fun" bit 29 and "flag3" bit 4 (the real
+    printer's authorization control, developer mode off) cleared. With them set, the slicer first asks for certificates
+    (security.app_cert_list) it cannot get from here, and its send dialog fails (nozzle mapping, code -4)."""
+    fun = p.get("fun")
+    if isinstance(fun, str) and fun:
+        try:
+            v = int(fun, 16)
+        except ValueError:
+            v = None
+        if v is not None and v >> 29 & 1:
+            out = format(v & ~(1 << 29), "x").rjust(len(fun), "0")
+            p["fun"] = out.upper() if fun.isupper() else out
+    if type(p.get("flag3")) is int:
+        p["flag3"] &= ~(1 << 4)
 
 
 def _upgrade_state(real) -> dict:
