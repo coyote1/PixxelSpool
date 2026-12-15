@@ -1,0 +1,86 @@
+# Draws wiring.svg (the wiring of the scale). Run from the repository root: python3 firmware/esphome-scale/wiring.py
+W, H = 1000, 600
+out = []
+a = out.append
+a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Helvetica, Arial, sans-serif">')
+a(f'<rect width="{W}" height="{H}" fill="#ffffff"/>')
+a('<text x="30" y="34" font-size="20" font-weight="bold" fill="#1f2328">PixxelSpool-Waage: Verdrahtung CYD (ESP32-2432S028R)</text>')
+
+def box(x, y, w, h, title, sub, fill):
+    a(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="10" fill="{fill}" stroke="#57606a" stroke-width="2"/>')
+    a(f'<text x="{x+w/2}" y="{y+26}" font-size="16" font-weight="bold" text-anchor="middle" fill="#1f2328">{title}</text>')
+    if sub:
+        a(f'<text x="{x+w/2}" y="{y+h-12}" font-size="11" text-anchor="middle" fill="#57606a">{sub}</text>')
+
+def pin(x, y, label, side, note=None, nc=False):
+    col = "#8c959f" if nc else "#1f2328"
+    a(f'<circle cx="{x}" cy="{y}" r="4" fill="{col}"/>')
+    if side == "left":     # label inside the box, right of a pin on the box's left edge... text to the right
+        a(f'<text x="{x+10}" y="{y+4}" font-size="12" fill="{col}">{label}</text>')
+    else:
+        a(f'<text x="{x-10}" y="{y+4}" font-size="12" text-anchor="end" fill="{col}">{label}</text>')
+    if note:
+        a(f'<text x="{x+12}" y="{y+4}" font-size="10" fill="#cf222e">{note}</text>')
+
+def wire(points, color, width=3):
+    d = " ".join(f"{x},{y}" for x, y in points)
+    a(f'<polyline points="{d}" fill="none" stroke="{color}" stroke-width="{width}" stroke-linejoin="round"/>')
+
+def dot(x, y, color):
+    a(f'<circle cx="{x}" cy="{y}" r="5" fill="{color}"/>')
+
+RED, BLK, BLU, YEL, GRN, ORG, WHT = "#d1242f", "#24292f", "#0969da", "#d4a72c", "#1a7f37", "#e16f24", "#8c959f"
+
+# CYD
+box(30, 60, 270, 470, "CYD", "ESP32-2432S028R (Rückseite)", "#fff8c5")
+for y0, name in ((80, "CN1"), (230, "P3"), (370, "P1")):
+    a(f'<rect x="200" y="{y0}" width="100" height="{125 if name != "P1" else 125}" rx="6" fill="#ffffff" stroke="#8c959f" stroke-dasharray="4 3"/>')
+    a(f'<text x="210" y="{y0+16}" font-size="11" font-weight="bold" fill="#57606a">{name}</text>')
+pin(300, 100, "GND", "right"); pin(300, 130, "IO22", "right"); pin(300, 160, "IO27", "right"); pin(300, 190, "3V3", "right")
+pin(300, 250, "GND", "right", nc=True); pin(300, 280, "IO35", "right"); pin(300, 310, "IO22", "right", nc=True); pin(300, 340, "IO21", "right", nc=True)
+pin(300, 390, "VIN", "right", nc=True); pin(300, 420, "TX IO1", "right"); pin(300, 450, "RX IO3", "right", nc=True); pin(300, 480, "GND", "right", nc=True)
+a('<text x="45" y="300" font-size="11" fill="#cf222e">IO21 = Hintergrundbeleuchtung:</text>')
+a('<text x="45" y="315" font-size="11" fill="#cf222e">nicht belegen</text>')
+a('<text x="45" y="345" font-size="11" fill="#57606a">IO22 an P3 = dieselbe Leitung</text>')
+a('<text x="45" y="360" font-size="11" fill="#57606a">wie an CN1 (schon SCL)</text>')
+a('<text x="45" y="440" font-size="11" fill="#cf222e">RX IO3 frei lassen</text>')
+a('<text x="45" y="455" font-size="11" fill="#57606a">(hängt am USB-Seriell-Chip)</text>')
+a('<text x="45" y="490" font-size="11" fill="#57606a">P4: Lautsprecher (optional)</text>')
+
+# PN532
+box(570, 60, 190, 160, "PN532 V3", "I2C: SW1 ON, SW2 OFF", "#ddf4ff")
+pin(570, 100, "GND", "left"); pin(570, 130, "VCC", "left"); pin(570, 160, "SDA", "left"); pin(570, 190, "SCL", "left")
+
+# HX711
+box(570, 290, 190, 170, "HX711", "", "#dafbe1")
+pin(570, 340, "GND", "left"); pin(570, 370, "DT", "left"); pin(570, 400, "SCK", "left"); pin(570, 430, "VCC", "left")
+pin(760, 340, "E+", "right"); pin(760, 370, "E−", "right"); pin(760, 400, "A−", "right"); pin(760, 430, "A+", "right")
+
+# load cell
+box(840, 290, 130, 170, "Wägezelle", "3 kg, 4 Drähte", "#f6f8fa")
+for y, c, n in ((340, RED, "rot"), (370, BLK, "schwarz"), (400, WHT, "weiß"), (430, GRN, "grün")):
+    a(f'<circle cx="840" cy="{y}" r="4" fill="{c}"/>')
+    a(f'<text x="852" y="{y+4}" font-size="12" fill="#1f2328">{n}</text>')
+    wire([(760, y), (840, y)], c)
+
+# wires CYD -> modules
+wire([(300, 100), (570, 100)], BLK)                                       # GND -> PN532
+wire([(500, 100), (500, 340), (570, 340)], BLK); dot(500, 100, BLK)      # GND -> HX711
+wire([(300, 190), (470, 190), (470, 130), (570, 130)], RED)               # 3V3 -> PN532
+wire([(470, 190), (470, 430), (570, 430)], RED); dot(470, 190, RED)      # 3V3 -> HX711
+wire([(300, 160), (570, 160)], BLU)                                       # IO27 SDA
+wire([(300, 130), (420, 130), (420, 205), (540, 205), (540, 190), (570, 190)], YEL)   # IO22 SCL
+wire([(300, 280), (440, 280), (440, 370), (570, 370)], GRN)               # IO35 DT
+wire([(300, 420), (410, 420), (410, 400), (570, 400)], ORG)               # IO1 SCK
+
+# legend
+ly = 550
+items = [(RED, "3V3"), (BLK, "GND"), (BLU, "SDA (IO27)"), (YEL, "SCL (IO22)"), (GRN, "DT / DOUT (IO35)"), (ORG, "SCK (IO1 / TX)")]
+x = 30
+for c, t in items:
+    a(f'<line x1="{x}" y1="{ly}" x2="{x+26}" y2="{ly}" stroke="{c}" stroke-width="4"/>')
+    a(f'<text x="{x+32}" y="{ly+4}" font-size="12" fill="#1f2328">{t}</text>')
+    x += 32 + 7.2 * len(t) + 26
+a(f'<text x="30" y="{ly+30}" font-size="11" fill="#57606a">Zeigt die Waage bei mehr Gewicht weniger an: A+ und A− tauschen. Graue Pins bleiben frei. Punkte = Verbindung, Kreuzungen ohne Punkt sind nicht verbunden.</text>')
+a('</svg>')
+open(__import__("pathlib").Path(__file__).with_name("wiring.svg"), "w", encoding="utf-8").write("\n".join(out))

@@ -18,6 +18,8 @@ sich genauso und nutzt dieselbe NFC-Komponente (`bambu_pn532`, liest Bambu-Tags 
 
 ## Verdrahtung
 
+![Verdrahtung der Waage](wiring.svg)
+
 | Modul | Signal | CYD | Stecker |
 |---|---|---|---|
 | PN532 | SDA | GPIO 27 | CN1 |
@@ -32,7 +34,8 @@ sich genauso und nutzt dieselbe NFC-Komponente (`bambu_pn532`, liest Bambu-Tags 
 - **GPIO 35** ist nur ein Eingang. Für DOUT reicht das.
 - **GPIO 1** ist der serielle TX-Pin. Der Logger läuft deshalb nur über WLAN (`baud_rate: 0`), und Improv über USB
   entfällt. Flashen per USB geht weiterhin.
-- Zeigt die Waage bei mehr Gewicht **weniger** an, tausche A+ und A− an der Wägezelle.
+- Zeigt die Waage bei mehr Gewicht **weniger** an, tausche A+ und A− an der Wägezelle. Die Aderfarben der Wägezelle
+  (rot, schwarz, weiß, grün) sind üblich, aber nicht genormt: Im Zweifel ins Datenblatt der Zelle schauen.
 - Andere CYD-Revisionen (USB-C) haben einen anderen Displaychip. Stell dann `display_model` auf
   `ESP32-2432S028-7789` oder `ESP32-2432S028-9342`.
 
