@@ -1102,22 +1102,58 @@ def _inv_product(conn: sqlite3.Connection, ln: dict) -> Optional[sqlite3.Row]:
     return r
 
 
-def _inv_money(inv: dict, goods: float, filament: float) -> tuple:
-    """(shipping, credits used, factor) of the filament part of an invoice. The grand total is what was paid: shipping
-    minus order discount and credits come from it (the shop rounds its discount). Filament only: shipping and discount go
-    to the spools; a discount larger than the shipping lowers the line prices (factor). With a printer or other things on
-    it the shipping was mostly theirs: the spools get none of it, and of the credits only the filament's share."""
+# Bambu Lab EU store, shipping of "filament & accessories": a flat fee below a subtotal, free above it. Printers, AMS,
+# purifier and S1 have their own fee per piece on top, whatever else is in the order (shipping policy of the store).
+_FLAT_EU = {"DE": (5.0, 55.0), **{c: (20.0, 119.0) for c in ("CH", "NO", "MT", "CY")},
+            **{c: (10.0, 55.0) for c in ("AT", "BE", "NL", "FR", "LU", "IE", "CZ", "PL", "HU", "LV", "LT", "SK", "SI", "EE", "RO",
+                                       "BG", "HR", "DK", "SE", "FI", "IT", "ES", "PT", "GR")}}
+# a line with a shipping fee of its own: printers, AMS, smoke purifier, S1 (by name; spare parts for them cost less)
+_OWN_FEE = re.compile(r"\b(?:A1(?: mini)?|A2L?|P1[PS]|P2S|P3|X1[CE]?|X2D|H2[CDS]|H3|R1|AMS(?: Lite| HT| 2 Pro)?|S1)\b|purifier|rauchreiniger", re.I)
+OWN_FEE_MIN = 90.0          # … and a unit price of at least this much
+
+
+def _own_fee(ln: dict) -> bool:
+    unit = float(ln.get("total") or 0) / max(1, int(ln.get("qty") or 1))
+    return bool(_OWN_FEE.search(f"{ln.get('name') or ''} {ln.get('color') or ''}")) and unit >= OWN_FEE_MIN
+
+
+def _flat_fee() -> Optional[tuple]:
+    """(fee, free from) for filament and accessories in the user's country, None when not known."""
+    st = settings.load()
+    return _FLAT_EU.get(str(st.get("country") or "")) if (st.get("store") or "eu") == "eu" else None
+
+
+def _inv_money(inv: dict, goods: float, filament: float, own: float = 0.0) -> tuple:
+    """(shipping, credits used, factor) of the filament part of an invoice. The grand total is what was paid.
+    Filament only: shipping minus order discount and credits come from it (the shop rounds its discount); a discount
+    larger than the shipping lowers the line prices (factor). With other things on it: Bambu Lab charges printers, AMS
+    and purifiers (own) a fee of their own; filament and accessories share one flat fee, charged when they come to
+    less than a set sum (5 € below 55 € in Germany), whatever else is in the order. The spools get their share of that
+    flat fee, of the order discount and of the credits, by price."""
     total = inv.get("total")
-    extra = (float(total) - goods) if total is not None else float(inv.get("shipping") or 0) - float(inv.get("discount") or 0) - float(inv.get("credit") or 0)
     credit = round(float(inv.get("credit") or 0), 2)
-    if filament < goods - 0.005:
-        share = filament / goods if goods > 0 else 0.0
-        return 0.0, int(round(credit * share * CREDITS_PER_UNIT)), 1.0
-    ship = extra + credit
+    if filament >= goods - 0.005:
+        extra = (float(total) - goods) if total is not None else float(inv.get("shipping") or 0) - float(inv.get("discount") or 0) - credit
+        ship = extra + credit
+        factor = 1.0
+        if ship < 0 and filament > 0:
+            factor, ship = max(0.0, 1 + ship / filament), 0.0
+        return round(ship, 2), int(round(credit * CREDITS_PER_UNIT)), factor
+    share = filament / goods if goods > 0 else 0.0
+    shipping, discount = float(inv.get("shipping") or 0), float(inv.get("discount") or 0)
+    bucket = goods - own                    # filament and accessories
+    if own <= 0.005:
+        flat = shipping                     # nothing with a fee of its own: the whole shipping is the flat fee
+    else:
+        rule = _flat_fee()
+        after = bucket * (1 - discount / goods) if goods > 0 else bucket
+        flat = min(shipping, rule[0]) if rule and after < rule[1] - 0.005 else 0.0
+    ship = flat * filament / bucket if bucket > 0 else 0.0
+    net = ship - discount * share
     factor = 1.0
-    if ship < 0 and filament > 0:
-        factor, ship = max(0.0, 1 + ship / filament), 0.0
-    return round(ship, 2), int(round(credit * CREDITS_PER_UNIT)), factor
+    if net < 0 and filament > 0:
+        factor, net = max(0.0, 1 + net / filament), 0.0
+    return round(net, 2), int(round(credit * share * CREDITS_PER_UNIT)), factor
 
 
 def _inv_items(conn: sqlite3.Connection, inv: dict) -> dict:
@@ -1139,7 +1175,8 @@ def _inv_items(conn: sqlite3.Connection, inv: dict) -> dict:
         it["total"] = round(it["total"] + float(ln.get("total") or 0), 2)
     goods = sum(float(ln.get("total") or 0) for ln in inv.get("lines") or [])
     filament = sum(it["total"] for it in items.values()) + sum(float(u["total"] or 0) for u in unknown)
-    ship, used, factor = _inv_money(inv, goods, filament)
+    own = sum(float(ln.get("total") or 0) for ln in inv.get("lines") or [] if not ln.get("variant") and _own_fee(ln))
+    ship, used, factor = _inv_money(inv, goods, filament, own)
     for it in items.values():
         it["total"] = round(it["total"] * factor, 2)
     return {"items": list(items.values()), "other": other, "unknown": unknown, "shipping": ship, "credits_used": used}

@@ -6412,7 +6412,7 @@ function orderDialog() {
     $("#oUsed").value = String(d.credits_used || 0);
     const inv = d.invoice || {}, more = [], list = (xs) => xs.map((x) => `${x.qty}× ${x.name}`).join(LIST_SEP);
     if (d.other?.length) more.push(L("Also on the invoice, not filament: {0}", list(d.other)));
-    if (d.other?.length) more.push(L("With other things on the invoice the spools get no shipping and only their share of the credits."));
+    if (d.other?.length) more.push(L("Printers and AMS have shipping of their own. The spools get their share of the shipping for filament and accessories and of the credits."));
     if (d.unknown?.length) more.push(L("Not in the catalog yet: {0}", list(d.unknown)));
     invMsg(`<p class="oinvok">📄 <b>${esc(L("Invoice {0} of {1}", inv.invoice_no || inv.order_no || "", dateShort(inv.date)))}</b>
       <button type="button" class="small" data-oinvx>${L("Remove")}</button></p>${more.map((t) => `<p class="sub">${esc(t)}</p>`).join("")}`);
