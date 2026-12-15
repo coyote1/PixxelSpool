@@ -236,7 +236,7 @@ bambu_pn532:
         else:
           - script.execute:
               id: find_spool
-              body: !lambda |-
+              scan: !lambda |-
                 return "{\"uid\":\"" + uid + "\"" + (blocks.empty() ? std::string("") : ",\"blocks\":" + blocks) + "}";
   on_read_error:
     - lambda: id(message) = "Tag nicht lesbar, nochmal auflegen";
@@ -727,14 +727,14 @@ script:
   - id: find_spool         # a tag on the reader: which spool is it?
     mode: single
     parameters:
-      body: string
+      scan: string        # not "body": that is the answer's name in on_response
     then:
       - http_request.post:
           url: !lambda return id(server).state + "/api/wreader/find";
           request_headers:
             Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
             Content-Type: application/json
-          body: !lambda return body;
+          body: !lambda return scan;
           capture_response: true
           max_response_buffer_size: 2kB
           on_response:
