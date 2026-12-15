@@ -181,7 +181,7 @@ class Watcher(threading.Thread):
             # #189: a print started on the printer has no id of its own: its start tells two prints of one file apart
             # (statistics, and the notices "finished", "failed", "file not readable" of each print)
             task += "@" + self._job_start.get(pid, "")
-        if prev is not None and prev != st:
+        if prev is not None and prev != st and not j.get("two_d"):    # laser and cutting jobs are not prints
             # only a print PixxelSpool saw running is booked: after a restart (e.g. an update) the printer still
             # reports the last finished job, which must not be booked a second time
             if st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):

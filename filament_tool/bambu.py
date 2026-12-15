@@ -528,7 +528,13 @@ def job(state: dict) -> dict:
         "task": _task_id(p), "plate": int(_f(p.get("plate_idx"), 1) or 1),
         "mapping": [m for m in _mapping(p) if isinstance(m, (int, float))],
         "slots": [_map_name(int(m)) for m in _mapping(p) if isinstance(m, (int, float)) and int(m) >= 0 and int(m) != 65535],
+        "two_d": two_d(p),
     }
+
+
+def two_d(p: dict) -> bool:
+    """A laser, cutting or drawing job of the H2 series (its file lies in Metadata2D): it uses no filament."""
+    return any("/Metadata2D/" in str(p.get(k) or "") for k in ("gcode_file", "file"))
 
 
 def pr_has_state(data) -> bool:
@@ -1638,7 +1644,7 @@ class BambuThread(threading.Thread):
         if jb["state"] == "running" and (jb["progress"] or 0) >= 1:     # before that the last print's slot may still show
             self._used |= {t["name"] for t in ts if t["active"]}
         retry = self._wtry[0] == jb["task"] and 0 < self._wtry[1] <= len(WEIGHT_WAITS)
-        if active and jb["task"] and jb["name"] and not self._fetching \
+        if active and jb["task"] and jb["name"] and not jb["two_d"] and not self._fetching \
                 and (self.state.get("weights_task") != jb["task"] or retry or self._again) \
                 and not (self._wtry[0] == jb["task"] and time.time() < self._wtry[2]):
             self._fetching, self._again = True, False
