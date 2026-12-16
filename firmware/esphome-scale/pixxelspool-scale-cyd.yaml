@@ -154,19 +154,27 @@ text:
           std::string s = x;
           while (!s.empty() && (s.back() == '/' || s.back() == ' ')) s.pop_back();
           if (!s.empty() && s.rfind("http", 0) != 0) s = "http://" + s;
-          if (s != x) id(server).make_call().set_value(s).perform();
+          if (s != x) { id(server).make_call().set_value(s).perform(); return; }
+          if (!s.empty() && id(pair_code).state.size() == 6) id(pair).execute();   // code came first
   - platform: template
     id: pair_code
     name: "Pairing code"
     icon: mdi:numeric
     mode: text
     optimistic: true
-    max_length: 6
+    max_length: 8
     entity_category: config
     on_value:
+      - lambda: |-
+          std::string d;                       // accept "123 456" or "123-456"
+          for (char c : x) if (c >= '0' && c <= '9') d += c;
+          if (d != x) id(pair_code).make_call().set_value(d).perform();
       - if:
           condition:
-            lambda: 'return x.size() == 6 && !id(server).state.empty();'
+            lambda: |-
+              bool digits = x.size() == 6;
+              for (char c : x) digits = digits && c >= '0' && c <= '9';
+              return digits && !id(server).state.empty();
           then:
             - script.execute: pair
   - platform: template
