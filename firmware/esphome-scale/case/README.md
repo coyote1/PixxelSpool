@@ -1,0 +1,14 @@
+# CYD-Blende für das SpoolmanScale-Gehäuse
+
+Ersetzt im Teil *housing NFC reader left* der [SpoolmanScale](https://makerworld.com/de/models/2713675-spoolmanscale)
+die Halterung des WT32-SC01 Plus durch das CYD (ESP32-2432S028R). Das Gehäuse bleibt unverändert.
+
+- `cyd_blende.stl`: drucken mit der **Sichtseite aufs Bett**, ohne Stützen.
+- `cyd_blende.step`: zum Weiterbearbeiten im CAD.
+- `cyd_bezel.py`: Quelle (CadQuery), alle Maße als Parameter oben.
+
+Montage: CYD mit 4 × **M3 × 6 selbstschneidend** von hinten an die Blende schrauben, dann die Blende von vorne in die
+schräge Tasche drücken. Sie rastet in die 8 kleinen Nasen der Tasche ein und schließt bündig ab.
+
+Die Maße des CYD stammen aus Datenblättern (Platine 86 × 50, Löcher 78 × 42, Displaymodul 69,2 × 50 × 4,5). Das
+Fenster ist in Längsrichtung 6 mm größer als die sichtbare Fläche, weil diese je nach Lage 3 mm außermittig liegt.
