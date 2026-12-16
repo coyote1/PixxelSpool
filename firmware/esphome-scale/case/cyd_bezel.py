@@ -34,17 +34,35 @@ LCD_FIT = 0.3                  # Luft ums Displaymodul pro Seite
 RELIEF = 1.2                   # flache Aussparung über der ganzen Platine (Bauteile vorne)
 PAD_D = 7.0                    # Auflagen um die Schraublöcher
 PILOT_D = 2.6                  # M3 selbstschneidend (oder M2,5 mit 2,2)
-CHAMFER = 1.2                  # Fase am Fenster vorne
+CHAMFER = 0.8                  # Fase am Fenster vorne (flacher als 45°, damit sie mit der Sichtseite unten druckbar ist)
 
 bx, by = POCKET_X - 2 * FIT, POCKET_Y - 2 * FIT
 body = (cq.Workplane("XY").rect(bx, by).extrude(T)
         .edges("|Z").fillet(POCKET_R - FIT))
 
-# umlaufende Rastnut
-ring = (cq.Workplane("XY").workplane(offset=SNAP_Z - SNAP_H / 2).rect(bx + 2, by + 2).extrude(SNAP_H)
-        .cut(cq.Workplane("XY").workplane(offset=SNAP_Z - SNAP_H / 2)
-             .rect(bx - 2 * SNAP_D, by - 2 * SNAP_D).extrude(SNAP_H).edges("|Z").fillet(POCKET_R - FIT - SNAP_D)))
-body = body.cut(ring)
+# umlaufende Rastnut; ihre untere Flanke 45° schräg, damit sie mit der Sichtseite unten ohne Stützen druckt
+def rrect(w, h, r):
+    return cq.Sketch().rect(w, h).vertices().fillet(r)
+z_top = SNAP_Z + SNAP_H / 2
+z_full = z_top - SNAP_H            # volle Tiefe ab hier
+z_start = z_full - SNAP_D          # Fasenbeginn
+ri = POCKET_R - FIT - SNAP_D
+straight = (cq.Workplane("XY").workplane(offset=z_full).rect(bx + 2, by + 2).extrude(z_top - z_full)
+            .cut(cq.Workplane("XY").workplane(offset=z_full).placeSketch(rrect(bx - 2 * SNAP_D, by - 2 * SNAP_D, ri))
+                 .extrude(z_top - z_full)))
+flank = (cq.Workplane("XY").workplane(offset=z_start).rect(bx + 2, by + 2).extrude(z_full - z_start)
+         .cut(cq.Workplane("XY").workplane(offset=z_start)
+              .placeSketch(rrect(bx, by, POCKET_R - FIT), rrect(bx - 2 * SNAP_D, by - 2 * SNAP_D, ri).moved(cq.Location((0, 0, z_full - z_start))))
+              .loft()))
+body = body.cut(straight).cut(flank)
+
+# kleine Fase vorne außen: gegen den Elefantenfuß der ersten Schicht (Sichtseite liegt aufm Bett)
+EDGE = 0.3
+edge = (cq.Workplane("XY").workplane(offset=T - EDGE).rect(bx + 2, by + 2).extrude(EDGE)
+        .cut(cq.Workplane("XY").workplane(offset=T - EDGE)
+             .placeSketch(rrect(bx, by, POCKET_R - FIT), rrect(bx - 2 * EDGE, by - 2 * EDGE, POCKET_R - FIT - EDGE).moved(cq.Location((0, 0, EDGE))))
+             .loft()))
+body = body.cut(edge)
 
 # Unterseite: Aussparung für die Platinen-Vorderseite, Pads um die Löcher bleiben stehen
 relief = cq.Workplane("XY").rect(PCB_X + 0.6, PCB_Y + 0.6).extrude(RELIEF)

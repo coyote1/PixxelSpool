@@ -3,7 +3,7 @@
 Ersetzt im Teil *housing NFC reader left* der [SpoolmanScale](https://makerworld.com/de/models/2713675-spoolmanscale)
 die Halterung des WT32-SC01 Plus durch das CYD (ESP32-2432S028R). Das Gehäuse bleibt unverändert.
 
-- `cyd_blende.stl`: drucken mit der **Sichtseite aufs Bett**, ohne Stützen.
+- `cyd_blende.stl`: drucken mit der **Sichtseite aufs Bett**, ohne Stützen (keine Fläche flacher als 45°). Elefantenfuß-Kompensation im Slicer an (~0,15 mm): nur 0,15 mm Luft in der Tasche.
 - `cyd_blende.step`: zum Weiterbearbeiten im CAD.
 - `cyd_bezel.py`: Quelle (CadQuery), alle Maße als Parameter oben.
 
