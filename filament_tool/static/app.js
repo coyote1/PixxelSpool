@@ -6336,7 +6336,7 @@ function orderDialog() {
   wrap.innerHTML = `<div class="dlg orderdlg ordnew" role="dialog" aria-modal="true" aria-label="${esc(L("Record an order"))}">
     <button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>
     <h3>${L("Record an order")}</h3>
-    <p class="sub">${L("What you just ordered at Bambu Lab. The price per spool, with shipping and credits shared out, is filled in when you scan the new spools.")}</p>
+    <p class="sub">${L("Record your order at Bambu Lab. When you scan them, the new spools get their price, with their share of shipping and credits.")}</p>
     <div class="ordcols">
     <div class="oa-list">
     <ul class="shop orditems" id="oItems">${all.map(rowHtml).join("")}</ul>
