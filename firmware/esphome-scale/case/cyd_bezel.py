@@ -23,9 +23,9 @@ SNAP_H, SNAP_D = 0.9, 0.5      # Nut: Höhe, Tiefe (ab Blendenkante)
 PCB_X, PCB_Y = 86.0, 50.0
 HOLE_X, HOLE_Y = 79.7, 42.2       # nachgemessen am CYD (Datenblatt: 78 x 42)
 LCD_X, LCD_Y, LCD_H = 69.2, 50.0, 4.0     # Höhe Platine -> Glas nachgemessen (4,0)
-VIS_X, VIS_Y = 54.0, 44.0     # Bildbereich nachgemessen: 16 mm von beiden kurzen, 3 mm von beiden langen Kanten
+VIS_X, VIS_Y = 59.0, 44.0     # sichtbarer Bildbereich nachgemessen, mittig
 WINDOW_OFFSET_X = 0.0          # sichtbare Fläche liegt 3 mm außermittig: +3 / -3, wenn die Ausrichtung feststeht
-WINDOW_EXTRA_X = 2.0           # Bildbereich liegt mittig; je 1 mm Reserve gegen Messungenauigkeit
+WINDOW_EXTRA_X = 1.0           # je 0,5 mm Reserve (quer: VIS_Y + 1,0)
 
 # ---- Blende
 T = POCKET_DEPTH               # bündig mit der Gehäuseoberfläche
