@@ -34,7 +34,7 @@ substitutions:
   # touch, in the panel's own (portrait) orientation: if taps land in the wrong place, flip these (CYD revisions differ)
   touch_swap_xy: "false"
   touch_mirror_x: "false"
-  touch_mirror_y: "false"
+  touch_mirror_y: "true"
   display_rotation: "90"    # steht das Bild im Gehäuse auf dem Kopf: "270"
 
 esphome:
