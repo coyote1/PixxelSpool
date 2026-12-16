@@ -12,3 +12,7 @@ schräge Tasche drücken. Sie rastet in die 8 kleinen Nasen der Tasche ein und s
 
 Die Maße des CYD stammen aus Datenblättern (Platine 86 × 50, Löcher 78 × 42, Displaymodul 69,2 × 50 × 4,5). Das
 Fenster ist in Längsrichtung 6 mm größer als die sichtbare Fläche, weil diese je nach Lage 3 mm außermittig liegt.
+
+`cyd_blende_eingebaut.step` / `.stl`: die Blende schon an ihrem Platz, in den Koordinaten der Gehäuse-STL
+(*housing NFC reader left*, so wie sie von MakerWorld kommt). Beide Dateien am Ursprung importieren, dann sitzt die
+Blende in der Tasche. `assemble.py` rechnet diese Lage aus.
