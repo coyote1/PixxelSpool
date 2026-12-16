@@ -94,6 +94,7 @@ api:
 
 ota:
   - platform: esphome
+  - platform: web_server   # Update-Upload über die Webseite der Waage
 
 http_request:
   timeout: 6s

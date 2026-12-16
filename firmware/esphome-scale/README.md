@@ -48,6 +48,11 @@ esphome run firmware/esphome-scale/pixxelspool-scale-cyd.yaml
 
 Beim ersten Start öffnet die Waage das WLAN **„PixxelSpool-Scale“**. Verbinde dich damit und trag dein WLAN ein.
 
+Ohne eigenen Build: Unter *Actions › Wireless scale firmware* gibt es pro Lauf `factory.bin` und `ota.bin`.
+Die `factory.bin` kommt beim ersten Mal per USB drauf (https://web.esphome.io, *Connect › Install*). Updates
+gehen danach ohne Kabel: Webseite der Waage öffnen (`http://pixxelspool-scale.local` oder ihre IP), unten bei
+*OTA Update* die `ota.bin` wählen und hochladen. Die Einstellungen (WLAN, Kopplung, Kalibrierung) bleiben erhalten.
+
 ## Einrichten
 
 1. Öffne die Seite der Waage im Browser (`http://<ip-der-waage>/`, die IP steht oben auf dem Display).
