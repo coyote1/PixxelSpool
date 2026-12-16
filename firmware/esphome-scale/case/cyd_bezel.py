@@ -21,7 +21,7 @@ SNAP_H, SNAP_D = 0.9, 0.5      # Nut: Höhe, Tiefe (ab Blendenkante)
 
 # ---- CYD
 PCB_X, PCB_Y = 86.0, 50.0
-HOLE_X, HOLE_Y = 78.0, 42.0
+HOLE_X, HOLE_Y = 79.7, 42.2       # nachgemessen am CYD (Datenblatt: 78 x 42)
 LCD_X, LCD_Y, LCD_H = 69.2, 50.0, 4.5
 VIS_X, VIS_Y = 58.4, 45.0
 WINDOW_OFFSET_X = 0.0          # sichtbare Fläche liegt 3 mm außermittig: +3 / -3, wenn die Ausrichtung feststeht

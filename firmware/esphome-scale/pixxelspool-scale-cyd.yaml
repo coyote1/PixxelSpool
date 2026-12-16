@@ -24,7 +24,9 @@ substitutions:
   friendly_name: PixxelSpool scale
   fw_version: "0.1.0-scale"
   hw_name: "CYD ESP32-2432S028R scale (ESPHome), no battery"   # "no battery": PixxelSpool shows no battery and never puts it to sleep
-  display_model: ESP32-2432S028       # other CYD revisions: ESP32-2432S028-7789 or ESP32-2432S028-9342
+  # CYD with USB-C and micro-USB ("CYD2USB"): ESP32-2432S028-7789 (ST7789), if the picture stays wrong try
+  # ESP32-2432S028-9342. Only micro-USB: ESP32-2432S028 (ILI9341).
+  display_model: ESP32-2432S028-7789
   pin_sda: GPIO27
   pin_scl: GPIO22
   pin_hx_dout: GPIO35
