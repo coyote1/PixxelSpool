@@ -15,7 +15,7 @@ Der 4-polige Stecker am USB-Ende (VIN, TX, GND) passt nicht in den Schacht: Kabe
 Montage: CYD mit 4 × **M3 × 6 selbstschneidend** von hinten an die Blende schrauben, dann die Blende von vorne in die
 schräge Tasche drücken. Sie rastet in die 8 kleinen Nasen der Tasche ein und schließt bündig ab.
 
-Die Maße des CYD stammen aus Datenblättern (Platine 86 × 50, Löcher 78,5 × 42,1 nachgemessen, Displaymodul 70 × 45, Glas 4,0 über der Platine, sichtbarer Bildbereich 59 × 44, nachgemessen: 16 mm bis zur kurzen Kante auf der USB-Seite, 11 mm bis zur anderen). Das
+Die Maße des CYD stammen aus Datenblättern (Platine 86 × 50, Löcher 78,5 × 42,1 nachgemessen, Displaymodul 70 × 50, Glas 4,0 über der Platine, sichtbarer Bildbereich 59 × 44, nachgemessen: 16 mm bis zur kurzen Kante auf der USB-Seite, 11 mm bis zur anderen). Das
 Fenster ist 60 × 45 (0,5 mm Luft pro Seite) und sitzt 2,5 mm vom USB-Ende weg versetzt.
 
 `cyd_blende_eingebaut.step` / `.stl`: die Blende schon an ihrem Platz, in den Koordinaten der Gehäuse-STL

@@ -22,7 +22,7 @@ SNAP_H, SNAP_D = 0.9, 0.5      # Nut: Höhe, Tiefe (ab Blendenkante)
 # ---- CYD
 PCB_X, PCB_Y = 86.0, 50.0
 HOLE_X, HOLE_Y = 78.5, 42.1       # nachgemessen am CYD (2. Messung)
-LCD_X, LCD_Y, LCD_H = 70.0, 45.0, 4.0     # Displaymodul gemessen 70 x 45, mittig; Glas 4,0 über Platine
+LCD_X, LCD_Y, LCD_H = 70.0, 50.0, 4.0     # Displaymodul 70 x 50 (volle Platinenbreite), Glas 4,0 über Platine
 VIS_X, VIS_Y = 59.0, 44.0     # sichtbarer Bildbereich gemessen: 16 mm bis USB-Kante, 11 mm bis Gegenkante
 WINDOW_OFFSET_X = 2.5          # (16+59/2) - 86/2 = 2,5 mm weg vom USB-Ende (+x = weg von USB im Einbau)
 WINDOW_EXTRA_X = 1.0           # je 0,5 mm Reserve (quer: VIS_Y + 1,0)
