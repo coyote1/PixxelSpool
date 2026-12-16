@@ -22,19 +22,19 @@ SNAP_H, SNAP_D = 0.9, 0.5      # Nut: Höhe, Tiefe (ab Blendenkante)
 # ---- CYD
 PCB_X, PCB_Y = 86.0, 50.0
 HOLE_X, HOLE_Y = 79.7, 42.2       # nachgemessen am CYD (Datenblatt: 78 x 42)
-LCD_X, LCD_Y, LCD_H = 69.2, 50.0, 4.5
-VIS_X, VIS_Y = 58.4, 45.0
+LCD_X, LCD_Y, LCD_H = 69.2, 50.0, 4.0     # Höhe Platine -> Glas nachgemessen (4,0)
+VIS_X, VIS_Y = 54.0, 44.0     # Bildbereich nachgemessen: 16 mm von beiden kurzen, 3 mm von beiden langen Kanten
 WINDOW_OFFSET_X = 0.0          # sichtbare Fläche liegt 3 mm außermittig: +3 / -3, wenn die Ausrichtung feststeht
-WINDOW_EXTRA_X = 6.0           # solange unbekannt: Fenster in X um je 3 mm größer, damit beide Lagen passen
+WINDOW_EXTRA_X = 2.0           # Bildbereich liegt mittig; je 1 mm Reserve gegen Messungenauigkeit
 
 # ---- Blende
 T = POCKET_DEPTH               # bündig mit der Gehäuseoberfläche
-SKIN = 0.9                     # Wand vor dem Display
+SKIN = 1.5                     # Wand vor dem Display (Tasche fürs Modul = LCD_H + 0,2)
 LCD_FIT = 0.3                  # Luft ums Displaymodul pro Seite
 RELIEF = 1.2                   # flache Aussparung über der ganzen Platine (Bauteile vorne)
 PAD_D = 7.0                    # Auflagen um die Schraublöcher
 PILOT_D = 2.6                  # M3 selbstschneidend (oder M2,5 mit 2,2)
-CHAMFER = 0.8                  # Fase am Fenster vorne (flacher als 45°, damit sie mit der Sichtseite unten druckbar ist)
+CHAMFER = 1.4                  # Fase am Fenster vorne, 45°: mit der Sichtseite unten ohne Stützen druckbar
 
 bx, by = POCKET_X - 2 * FIT, POCKET_Y - 2 * FIT
 body = (cq.Workplane("XY").rect(bx, by).extrude(T)
@@ -73,14 +73,14 @@ body = body.cut(relief)
 # Displaymodul
 body = body.cut(cq.Workplane("XY").rect(LCD_X + 2 * LCD_FIT, LCD_Y + 2 * LCD_FIT).extrude(T - SKIN))
 # Fenster mit Fase nach vorne
-wx, wy = VIS_X + WINDOW_EXTRA_X + 0.4, VIS_Y + 0.4
+wx, wy = VIS_X + WINDOW_EXTRA_X, VIS_Y + 1.0
 window = (cq.Workplane("XY").workplane(offset=T - SKIN - 0.01).center(WINDOW_OFFSET_X, 0)
           .rect(wx, wy).workplane(offset=SKIN + 0.02).rect(wx + 2 * CHAMFER, wy + 2 * CHAMFER).loft())
 body = body.cut(window)
 # Schraublöcher von unten
 for sx in (-1, 1):
     for sy in (-1, 1):
-        body = body.cut(cq.Workplane("XY").center(sx * HOLE_X / 2, sy * HOLE_Y / 2).circle(PILOT_D / 2).extrude(T - SKIN))
+        body = body.cut(cq.Workplane("XY").center(sx * HOLE_X / 2, sy * HOLE_Y / 2).circle(PILOT_D / 2).extrude(T - 0.8))   # M3 x 6
 
 if __name__ == "__main__":
     import sys

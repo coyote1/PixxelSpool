@@ -35,6 +35,7 @@ substitutions:
   touch_swap_xy: "false"
   touch_mirror_x: "false"
   touch_mirror_y: "false"
+  display_rotation: "90"    # steht das Bild im Gehäuse auf dem Kopf: "270"
 
 esphome:
   name: ${name}
@@ -376,7 +377,7 @@ font:
 lvgl:
   displays: [tft]
   touchscreens: [touch]
-  rotation: 90          # landscape 320x240; LVGL turns the touch points along
+  rotation: ${display_rotation}   # landscape 320x240; LVGL turns the touch points along
   buffer_size: 25%
   default_font: f14
   bg_color: 0x101418

@@ -7,10 +7,15 @@ die Halterung des WT32-SC01 Plus durch das CYD (ESP32-2432S028R). Das Gehäuse b
 - `cyd_blende.step`: zum Weiterbearbeiten im CAD.
 - `cyd_bezel.py`: Quelle (CadQuery), alle Maße als Parameter oben.
 
+Einbaulage: Steckerkante (CN1, P3) nach hinten zum hohen Ende der Schräge, USB-Ende zur Seite mit der hohen Lasche.
+
+`housing_notches.py` schneidet ins Gehäuse je einen Schlitz für die Stecker von CN1 und P3 (Gehäuse neu drucken).
+Der 4-polige Stecker am USB-Ende (VIN, TX, GND) passt nicht in den Schacht: Kabel dort anlöten.
+
 Montage: CYD mit 4 × **M3 × 6 selbstschneidend** von hinten an die Blende schrauben, dann die Blende von vorne in die
 schräge Tasche drücken. Sie rastet in die 8 kleinen Nasen der Tasche ein und schließt bündig ab.
 
-Die Maße des CYD stammen aus Datenblättern (Platine 86 × 50, Löcher 79,7 × 42,2 nachgemessen, Displaymodul 69,2 × 50 × 4,5). Das
+Die Maße des CYD stammen aus Datenblättern (Platine 86 × 50, Löcher 79,7 × 42,2 nachgemessen, Displaymodul 69,2 × 50, Glas 4,0 über der Platine, Bildbereich mittig 54 × 44, nachgemessen). Das
 Fenster ist in Längsrichtung 6 mm größer als die sichtbare Fläche, weil diese je nach Lage 3 mm außermittig liegt.
 
 `cyd_blende_eingebaut.step` / `.stl`: die Blende schon an ihrem Platz, in den Koordinaten der Gehäuse-STL
