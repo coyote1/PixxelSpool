@@ -35,7 +35,7 @@ substitutions:
   touch_swap_xy: "false"
   touch_mirror_x: "true"
   touch_mirror_y: "false"
-  display_rotation: "90"    # steht das Bild im Gehäuse auf dem Kopf: "270"
+  display_rotation: "270"   # im Gehäuse eingebaut (Franks Waage); andersherum: "90"
 
 esphome:
   name: ${name}
@@ -256,7 +256,7 @@ i2c:
   scl: ${pin_scl}
   frequency: 100kHz
   timeout: 20ms
-  scan: false
+  scan: true     # logs the I2C devices found at boot (PN532 = 0x24)
 
 bambu_pn532:
   id: reader
