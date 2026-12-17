@@ -1,15 +1,15 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="600" viewBox="0 0 1000 600" font-family="Helvetica, Arial, sans-serif">
-<rect width="1000" height="600" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="700" viewBox="0 0 1000 700" font-family="Helvetica, Arial, sans-serif">
+<rect width="1000" height="700" fill="#ffffff"/>
 <text x="30" y="34" font-size="20" font-weight="bold" fill="#1f2328">PixxelSpool-Waage: Verdrahtung CYD (ESP32-2432S028R)</text>
-<rect x="30" y="60" width="270" height="470" rx="10" fill="#fff8c5" stroke="#57606a" stroke-width="2"/>
+<rect x="30" y="60" width="270" height="520" rx="10" fill="#fff8c5" stroke="#57606a" stroke-width="2"/>
 <text x="165.0" y="86" font-size="16" font-weight="bold" text-anchor="middle" fill="#1f2328">CYD</text>
-<text x="165.0" y="518" font-size="11" text-anchor="middle" fill="#57606a">ESP32-2432S028R (Rückseite)</text>
+<text x="165.0" y="568" font-size="11" text-anchor="middle" fill="#57606a">ESP32-2432S028R (Rückseite)</text>
 <rect x="200" y="80" width="100" height="125" rx="6" fill="#ffffff" stroke="#8c959f" stroke-dasharray="4 3"/>
 <text x="210" y="96" font-size="11" font-weight="bold" fill="#57606a">CN1</text>
 <rect x="200" y="230" width="100" height="125" rx="6" fill="#ffffff" stroke="#8c959f" stroke-dasharray="4 3"/>
 <text x="210" y="246" font-size="11" font-weight="bold" fill="#57606a">P3</text>
 <rect x="200" y="370" width="100" height="125" rx="6" fill="#ffffff" stroke="#8c959f" stroke-dasharray="4 3"/>
-<text x="210" y="386" font-size="11" font-weight="bold" fill="#57606a">P1</text>
+<text x="210" y="386" font-size="11" font-weight="bold" fill="#57606a">P5</text>
 <circle cx="300" cy="100" r="4" fill="#1f2328"/>
 <text x="290" y="104" font-size="12" text-anchor="end" fill="#1f2328">GND</text>
 <circle cx="300" cy="130" r="4" fill="#1f2328"/>
@@ -26,21 +26,21 @@
 <text x="290" y="314" font-size="12" text-anchor="end" fill="#8c959f">IO22</text>
 <circle cx="300" cy="340" r="4" fill="#8c959f"/>
 <text x="290" y="344" font-size="12" text-anchor="end" fill="#8c959f">IO21</text>
-<circle cx="300" cy="390" r="4" fill="#8c959f"/>
-<text x="290" y="394" font-size="12" text-anchor="end" fill="#8c959f">VIN</text>
+<circle cx="300" cy="390" r="4" fill="#1f2328"/>
+<text x="290" y="394" font-size="12" text-anchor="end" fill="#1f2328">VIN 5V</text>
 <circle cx="300" cy="420" r="4" fill="#1f2328"/>
 <text x="290" y="424" font-size="12" text-anchor="end" fill="#1f2328">TX IO1</text>
 <circle cx="300" cy="450" r="4" fill="#8c959f"/>
 <text x="290" y="454" font-size="12" text-anchor="end" fill="#8c959f">RX IO3</text>
-<circle cx="300" cy="480" r="4" fill="#8c959f"/>
-<text x="290" y="484" font-size="12" text-anchor="end" fill="#8c959f">GND</text>
+<circle cx="300" cy="480" r="4" fill="#1f2328"/>
+<text x="290" y="484" font-size="12" text-anchor="end" fill="#1f2328">GND</text>
 <text x="45" y="300" font-size="11" fill="#cf222e">IO21 = Hintergrundbeleuchtung:</text>
 <text x="45" y="315" font-size="11" fill="#cf222e">nicht belegen</text>
 <text x="45" y="345" font-size="11" fill="#57606a">IO22 an P3 = dieselbe Leitung</text>
 <text x="45" y="360" font-size="11" fill="#57606a">wie an CN1 (schon SCL)</text>
 <text x="45" y="440" font-size="11" fill="#cf222e">RX IO3 frei lassen</text>
 <text x="45" y="455" font-size="11" fill="#57606a">(hängt am USB-Seriell-Chip)</text>
-<text x="45" y="490" font-size="11" fill="#57606a">P4: Lautsprecher (optional)</text>
+<text x="45" y="490" font-size="11" fill="#57606a">P4 (SPEAK): Lautsprecher 8 Ω</text>
 <rect x="570" y="60" width="190" height="160" rx="10" fill="#ddf4ff" stroke="#57606a" stroke-width="2"/>
 <text x="665.0" y="86" font-size="16" font-weight="bold" text-anchor="middle" fill="#1f2328">PN532 V3</text>
 <text x="665.0" y="208" font-size="11" text-anchor="middle" fill="#57606a">I2C: SW1 ON, SW2 OFF</text>
@@ -54,12 +54,13 @@
 <text x="580" y="194" font-size="12" fill="#1f2328">SCL</text>
 <rect x="570" y="290" width="190" height="170" rx="10" fill="#dafbe1" stroke="#57606a" stroke-width="2"/>
 <text x="665.0" y="316" font-size="16" font-weight="bold" text-anchor="middle" fill="#1f2328">HX711</text>
+<text x="665.0" y="448" font-size="11" text-anchor="middle" fill="#57606a">rotes Modul, 3V3 versorgen</text>
 <circle cx="570" cy="340" r="4" fill="#1f2328"/>
 <text x="580" y="344" font-size="12" fill="#1f2328">GND</text>
 <circle cx="570" cy="370" r="4" fill="#1f2328"/>
-<text x="580" y="374" font-size="12" fill="#1f2328">DT</text>
+<text x="580" y="374" font-size="12" fill="#1f2328">DO/RX (DT)</text>
 <circle cx="570" cy="400" r="4" fill="#1f2328"/>
-<text x="580" y="404" font-size="12" fill="#1f2328">SCK</text>
+<text x="580" y="404" font-size="12" fill="#1f2328">CK/TX (SCK)</text>
 <circle cx="570" cy="430" r="4" fill="#1f2328"/>
 <text x="580" y="434" font-size="12" fill="#1f2328">VCC</text>
 <circle cx="760" cy="340" r="4" fill="#1f2328"/>
@@ -95,17 +96,30 @@
 <polyline points="300,130 420,130 420,205 540,205 540,190 570,190" fill="none" stroke="#d4a72c" stroke-width="3" stroke-linejoin="round"/>
 <polyline points="300,280 440,280 440,370 570,370" fill="none" stroke="#1a7f37" stroke-width="3" stroke-linejoin="round"/>
 <polyline points="300,420 410,420 410,400 570,400" fill="none" stroke="#e16f24" stroke-width="3" stroke-linejoin="round"/>
-<line x1="30" y1="550" x2="56" y2="550" stroke="#d1242f" stroke-width="4"/>
-<text x="62" y="554" font-size="12" fill="#1f2328">3V3</text>
-<line x1="109.6" y1="550" x2="135.6" y2="550" stroke="#24292f" stroke-width="4"/>
-<text x="141.6" y="554" font-size="12" fill="#1f2328">GND</text>
-<line x1="189.2" y1="550" x2="215.2" y2="550" stroke="#0969da" stroke-width="4"/>
-<text x="221.2" y="554" font-size="12" fill="#1f2328">SDA (IO27)</text>
-<line x1="319.2" y1="550" x2="345.2" y2="550" stroke="#d4a72c" stroke-width="4"/>
-<text x="351.2" y="554" font-size="12" fill="#1f2328">SCL (IO22)</text>
-<line x1="449.2" y1="550" x2="475.2" y2="550" stroke="#1a7f37" stroke-width="4"/>
-<text x="481.2" y="554" font-size="12" fill="#1f2328">DT / DOUT (IO35)</text>
-<line x1="622.4" y1="550" x2="648.4" y2="550" stroke="#e16f24" stroke-width="4"/>
-<text x="654.4" y="554" font-size="12" fill="#1f2328">SCK (IO1 / TX)</text>
-<text x="30" y="580" font-size="11" fill="#57606a">Zeigt die Waage bei mehr Gewicht weniger an: A+ und A− tauschen. Graue Pins bleiben frei. Punkte = Verbindung, Kreuzungen ohne Punkt sind nicht verbunden.</text>
+<rect x="570" y="490" width="190" height="120" rx="10" fill="#fbefff" stroke="#57606a" stroke-width="2"/>
+<text x="665.0" y="516" font-size="16" font-weight="bold" text-anchor="middle" fill="#1f2328">USB-C-Buchse</text>
+<text x="665.0" y="598" font-size="11" text-anchor="middle" fill="#57606a">außen, 5,1 kΩ an CC1/CC2</text>
+<circle cx="570" cy="530" r="4" fill="#1f2328"/>
+<text x="580" y="534" font-size="12" fill="#1f2328">VBUS 5V</text>
+<circle cx="570" cy="560" r="4" fill="#1f2328"/>
+<text x="580" y="564" font-size="12" fill="#1f2328">GND</text>
+<polyline points="300,390 390,390 390,530 570,530" fill="none" stroke="#8250df" stroke-width="3" stroke-linejoin="round"/>
+<polyline points="300,480 360,480 360,560 570,560" fill="none" stroke="#24292f" stroke-width="3" stroke-linejoin="round"/>
+<text x="45" y="520" font-size="11" fill="#57606a">P4 nur einstecken, Verstärker</text>
+<text x="45" y="535" font-size="11" fill="#57606a">sitzt auf dem CYD</text>
+<line x1="30" y1="650" x2="56" y2="650" stroke="#8250df" stroke-width="4"/>
+<text x="62" y="654" font-size="12" fill="#1f2328">5V</text>
+<line x1="102.4" y1="650" x2="128.4" y2="650" stroke="#d1242f" stroke-width="4"/>
+<text x="134.4" y="654" font-size="12" fill="#1f2328">3V3</text>
+<line x1="182.0" y1="650" x2="208.0" y2="650" stroke="#24292f" stroke-width="4"/>
+<text x="214.0" y="654" font-size="12" fill="#1f2328">GND</text>
+<line x1="261.6" y1="650" x2="287.6" y2="650" stroke="#0969da" stroke-width="4"/>
+<text x="293.6" y="654" font-size="12" fill="#1f2328">SDA (IO27)</text>
+<line x1="391.6" y1="650" x2="417.6" y2="650" stroke="#d4a72c" stroke-width="4"/>
+<text x="423.6" y="654" font-size="12" fill="#1f2328">SCL (IO22)</text>
+<line x1="521.6" y1="650" x2="547.6" y2="650" stroke="#1a7f37" stroke-width="4"/>
+<text x="553.6" y="654" font-size="12" fill="#1f2328">DT / DOUT (IO35)</text>
+<line x1="694.8" y1="650" x2="720.8" y2="650" stroke="#e16f24" stroke-width="4"/>
+<text x="726.8" y="654" font-size="12" fill="#1f2328">SCK (IO1 / TX)</text>
+<text x="30" y="680" font-size="11" fill="#57606a">Zeigt die Waage bei mehr Gewicht weniger an: A+ und A− tauschen. Graue Pins bleiben frei. Punkte = Verbindung, Kreuzungen ohne Punkt sind nicht verbunden.</text>
 </svg>

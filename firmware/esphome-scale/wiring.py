@@ -1,5 +1,5 @@
 # Draws wiring.svg (the wiring of the scale). Run from the repository root: python3 firmware/esphome-scale/wiring.py
-W, H = 1000, 600
+W, H = 1000, 700
 out = []
 a = out.append
 a(f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}" viewBox="0 0 {W} {H}" font-family="Helvetica, Arial, sans-serif">')
@@ -32,28 +32,28 @@ def dot(x, y, color):
 RED, BLK, BLU, YEL, GRN, ORG, WHT = "#d1242f", "#24292f", "#0969da", "#d4a72c", "#1a7f37", "#e16f24", "#8c959f"
 
 # CYD
-box(30, 60, 270, 470, "CYD", "ESP32-2432S028R (Rückseite)", "#fff8c5")
-for y0, name in ((80, "CN1"), (230, "P3"), (370, "P1")):
-    a(f'<rect x="200" y="{y0}" width="100" height="{125 if name != "P1" else 125}" rx="6" fill="#ffffff" stroke="#8c959f" stroke-dasharray="4 3"/>')
+box(30, 60, 270, 520, "CYD", "ESP32-2432S028R (Rückseite)", "#fff8c5")
+for y0, name in ((80, "CN1"), (230, "P3"), (370, "P5")):
+    a(f'<rect x="200" y="{y0}" width="100" height="125" rx="6" fill="#ffffff" stroke="#8c959f" stroke-dasharray="4 3"/>')
     a(f'<text x="210" y="{y0+16}" font-size="11" font-weight="bold" fill="#57606a">{name}</text>')
 pin(300, 100, "GND", "right"); pin(300, 130, "IO22", "right"); pin(300, 160, "IO27", "right"); pin(300, 190, "3V3", "right")
 pin(300, 250, "GND", "right", nc=True); pin(300, 280, "IO35", "right"); pin(300, 310, "IO22", "right", nc=True); pin(300, 340, "IO21", "right", nc=True)
-pin(300, 390, "VIN", "right", nc=True); pin(300, 420, "TX IO1", "right"); pin(300, 450, "RX IO3", "right", nc=True); pin(300, 480, "GND", "right", nc=True)
+pin(300, 390, "VIN 5V", "right"); pin(300, 420, "TX IO1", "right"); pin(300, 450, "RX IO3", "right", nc=True); pin(300, 480, "GND", "right")
 a('<text x="45" y="300" font-size="11" fill="#cf222e">IO21 = Hintergrundbeleuchtung:</text>')
 a('<text x="45" y="315" font-size="11" fill="#cf222e">nicht belegen</text>')
 a('<text x="45" y="345" font-size="11" fill="#57606a">IO22 an P3 = dieselbe Leitung</text>')
 a('<text x="45" y="360" font-size="11" fill="#57606a">wie an CN1 (schon SCL)</text>')
 a('<text x="45" y="440" font-size="11" fill="#cf222e">RX IO3 frei lassen</text>')
 a('<text x="45" y="455" font-size="11" fill="#57606a">(hängt am USB-Seriell-Chip)</text>')
-a('<text x="45" y="490" font-size="11" fill="#57606a">P4: Lautsprecher (optional)</text>')
+a('<text x="45" y="490" font-size="11" fill="#57606a">P4 (SPEAK): Lautsprecher 8 Ω</text>')
 
 # PN532
 box(570, 60, 190, 160, "PN532 V3", "I2C: SW1 ON, SW2 OFF", "#ddf4ff")
 pin(570, 100, "GND", "left"); pin(570, 130, "VCC", "left"); pin(570, 160, "SDA", "left"); pin(570, 190, "SCL", "left")
 
 # HX711
-box(570, 290, 190, 170, "HX711", "", "#dafbe1")
-pin(570, 340, "GND", "left"); pin(570, 370, "DT", "left"); pin(570, 400, "SCK", "left"); pin(570, 430, "VCC", "left")
+box(570, 290, 190, 170, "HX711", "rotes Modul, 3V3 versorgen", "#dafbe1")
+pin(570, 340, "GND", "left"); pin(570, 370, "DO/RX (DT)", "left"); pin(570, 400, "CK/TX (SCK)", "left"); pin(570, 430, "VCC", "left")
 pin(760, 340, "E+", "right"); pin(760, 370, "E−", "right"); pin(760, 400, "A−", "right"); pin(760, 430, "A+", "right")
 
 # load cell
@@ -73,9 +73,17 @@ wire([(300, 130), (420, 130), (420, 205), (540, 205), (540, 190), (570, 190)], Y
 wire([(300, 280), (440, 280), (440, 370), (570, 370)], GRN)               # IO35 DT
 wire([(300, 420), (410, 420), (410, 400), (570, 400)], ORG)               # IO1 SCK
 
+# USB-C socket in the housing wall -> P5
+box(570, 490, 190, 120, "USB-C-Buchse", "außen, 5,1 kΩ an CC1/CC2", "#fbefff")
+pin(570, 530, "VBUS 5V", "left"); pin(570, 560, "GND", "left")
+wire([(300, 390), (390, 390), (390, 530), (570, 530)], "#8250df")        # VIN 5V
+wire([(300, 480), (360, 480), (360, 560), (570, 560)], BLK)              # GND
+a('<text x="45" y="520" font-size="11" fill="#57606a">P4 nur einstecken, Verstärker</text>')
+a('<text x="45" y="535" font-size="11" fill="#57606a">sitzt auf dem CYD</text>')
+
 # legend
-ly = 550
-items = [(RED, "3V3"), (BLK, "GND"), (BLU, "SDA (IO27)"), (YEL, "SCL (IO22)"), (GRN, "DT / DOUT (IO35)"), (ORG, "SCK (IO1 / TX)")]
+ly = 650
+items = [("#8250df", "5V"), (RED, "3V3"), (BLK, "GND"), (BLU, "SDA (IO27)"), (YEL, "SCL (IO22)"), (GRN, "DT / DOUT (IO35)"), (ORG, "SCK (IO1 / TX)")]
 x = 30
 for c, t in items:
     a(f'<line x1="{x}" y1="{ly}" x2="{x+26}" y2="{ly}" stroke="{c}" stroke-width="4"/>')

@@ -24,10 +24,12 @@ sich genauso und nutzt dieselbe NFC-Komponente (`bambu_pn532`, liest Bambu-Tags 
 |---|---|---|---|
 | PN532 | SDA | GPIO 27 | CN1 |
 | PN532 | SCL | GPIO 22 | CN1 |
-| HX711 | DOUT | GPIO 35 | P3 |
-| HX711 | SCK | GPIO 1 (TX) | P1 |
+| HX711 | DOUT (rotes Modul: DO/RX) | GPIO 35 | P3 |
+| HX711 | SCK (rotes Modul: CK/TX) | GPIO 1 (TX) | P5 (USB-C-CYD; ältere: P1) |
 | PN532 + HX711 | VCC | 3V3 | CN1 (aufteilen) |
 | PN532 + HX711 | GND | GND | CN1 / P3 |
+| USB-C-Buchse außen | VBUS 5 V / GND | VIN / GND | P5 (Buchse mit 5,1-kΩ-CC-Widerständen; nicht gleichzeitig mit dem USB des CYD einstecken) |
+| Lautsprecher | 8 Ω | – | P4 (SPEAK), nur einstecken |
 | Wägezelle | rot / schwarz / weiß / grün | E+ / E− / A− / A+ | am HX711 |
 
 - **GPIO 21 nicht benutzen**, daran hängt die Hintergrundbeleuchtung.
