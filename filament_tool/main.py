@@ -3168,7 +3168,28 @@ def _ha_spool(sp: Optional[dict], lang: str) -> Optional[dict]:
     full = float(sp.get("weight_g") or sp.get("net_g") or 0) or None
     return {"id": sp.get("id"), "name": " ".join(x for x in (sp.get("line"), color) if x), "line": sp.get("line"),
             "color_name": color, "hex": sp.get("hex"), "bambu_no": sp.get("bambu_no"), "remain_pct": pct,
-            "remain_g": round(full * pct / 100) if full and pct is not None else None, "slot": sp.get("slot_id")}
+            "remain_g": round(full * pct / 100) if full and pct is not None else None, "slot": sp.get("slot_id"),
+            "material": db.material(sp.get("line") or "") or None, "brand": sp.get("brand") or "Bambu Lab", "full_g": full}
+
+
+def _ha_spools(conn, lang: str, trays: list) -> list:
+    """Every spool not used up, for one entity per spool (like Spoolman's integration): where it is, what is left."""
+    in_ams = {(t.get("spool") or {}).get("id"): t for t in trays if t.get("spool")}
+    out = []
+    for r in conn.execute(logic.SPOOL_SELECT + " WHERE s.status != 'empty' ORDER BY s.id").fetchall():
+        sp = dict(r)
+        if sp.get("remain_pct") is None and not sp.get("opened_at"):
+            sp["remain_pct"] = 100              # never used: full
+        if not (sp.get("weight_g") or sp.get("net_g")):
+            sp["net_g"] = 1000                  # Bambu lines carry no weight: 1 kg, as elsewhere (logic.remain)
+        x = _ha_spool(sp, lang)
+        t = in_ams.get(sp["id"])
+        x.update({"status": sp.get("status"), "tag": bool(sp.get("tag_uid") or sp.get("tray_uid")),
+                  "measured_g": sp.get("measured_g"), "measured_at": sp.get("measured_at"), "opened_at": sp.get("opened_at"),
+                  "ams": t.get("name") if t else None, "printer": t.get("printer") if t else None,
+                  "location": (t.get("name") if t else None) or sp.get("slot_id") or None})
+        out.append(x)
+    return out
 
 
 @app.get("/api/ha/state")
@@ -3185,6 +3206,7 @@ def ha_state(request: Request):
     q = _queue_view()
     with db.session() as conn:
         shop = insights.all_insights(conn)["shopping"]
+        spools = _ha_spools(conn, lang, ov.get("ams") or []) if "spool_entities" not in (st.get("ha_off") or []) else []
         gone = [r for r in logic.used_up(conn, 10) if (r.get("emptied_at") or r.get("updated_at") or "") >= time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))]
     nm = lambda p: " ".join(x for x in (p.get("line"), (p.get("name_de") if lang == "de" else p.get("name_en")) or p.get("color_name")) if x)
     buy = [{"name": nm(p), "hex": p.get("hex"), "why": "below_min"} for p in shop.get("below_min") or []] \
@@ -3223,6 +3245,7 @@ def ha_state(request: Request):
             "today": {"grams": (ov.get("used_today") or {}).get("grams"), "cost": (ov.get("used_today") or {}).get("cost"),
                       "prints": ov.get("prints_today")},
             "shopping": buy,
+            "spools": spools,           # one entity per spool (Options › Entities in Home Assistant › Each spool)
             "queue": [{"id": e["id"], "name": e["name"], "plate": e.get("plate"), "printer": e.get("printer"),
                        "ready": e.get("ready"), "grams": e.get("grams"), "minutes": e.get("minutes")} for e in q["entries"]],
             "printers": printers}

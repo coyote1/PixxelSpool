@@ -6891,7 +6891,7 @@ $("#hamovebtn").onclick = haMove;
 $("#upopen") && ($("#upopen").onclick = () => welcome12(true));
 // Options › Entities in Home Assistant: what the integration (pixxelspool-hacs) creates; settings.HA_ENTITIES has the keys
 const HA_ENT = [
-  ["PixxelSpool", "", [["spools", "Spools"], ["free_slots", "Free storage slots"], ["shopping", "To buy"],
+  ["PixxelSpool", "", [["spools", "Spools"], ["spool_entities", "Each spool (weight, color, material, brand)"], ["free_slots", "Free storage slots"], ["shopping", "To buy"],
     ["used_today", "Filament today"], ["cost_today", "Filament cost today"]]],
   ["Each printer", "", [["status", "Status"], ["progress", "Progress"], ["time_left", "Time left"],
     ["current_spool", "Current spool"], ["ams_slots", "AMS slots"], ["external_spools", "External spool holders"],
