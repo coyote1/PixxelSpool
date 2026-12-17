@@ -18,7 +18,7 @@ PATH = db.DATA_DIR / "settings.json"
 
 
 # what the Home Assistant integration (pixxelspool-hacs) can offer; Options › Home Assistant switches each on or off
-HA_ENTITIES = ("queue", "spools", "free_slots", "shopping", "used_today", "cost_today",
+HA_ENTITIES = ("queue", "spools", "spool_entities", "free_slots", "shopping", "used_today", "cost_today",
                "status", "progress", "time_left", "next_print", "current_spool", "ams_slots", "external_spools", "ready",
                "not_enough_filament", "start_next", "light",
                "pause_resume", "stop", "home", "bed", "speed",
