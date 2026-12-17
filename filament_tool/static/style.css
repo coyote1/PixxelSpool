@@ -4073,6 +4073,10 @@ body.hasdeliv .tidypill { bottom: calc(var(--delivh, 0px) + 8px); }   /* above t
 /* tidy up: a slot kept free for a color on the way */
 .slot.ordered { border: 2px dashed var(--oc, var(--accent)); background: color-mix(in srgb, var(--oc, var(--accent)) 22%, transparent); }
 .slot.ordered .nm { font-style: italic; }
+/* the color on one line (cut with …), "ordered" on the next: never split into "be-stellt" */
+.slot.ordered .nm { display: flex; flex-direction: column; -webkit-line-clamp: unset; }
+.slot.ordered .nm .onm { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.slot.ordered .nm .ost { white-space: nowrap; hyphens: none; }
 body.sorting .shelf .chip.picked { outline: 3px solid var(--accent); outline-offset: 1px; }
 /* tidy up, preview: blocks (a line, or a material with its look) – a frame in the block's color */
 body.sorting .slot.blk { outline: 3px solid var(--bc); outline-offset: -3px; }   /* inside the tile: neighbours never overlap */
