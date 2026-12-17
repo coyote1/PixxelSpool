@@ -3590,5 +3590,10 @@
  "A week after an order without its invoice, a notice in the bell": "Una semana después de un pedido sin factura, un aviso en la campana",
  "Invoice of an order still missing": "Falta la factura de un pedido",
  "Add the invoice for your order of {0}": "Añade la factura de tu pedido del {0}",
- "Add the invoices for your {1} orders of {0}": "Añade las facturas de tus {1} pedidos del {0}"
+ "Add the invoices for your {1} orders of {0}": "Añade las facturas de tus {1} pedidos del {0}",
+ "Change colors, numbers and prices. Tick a color from your shopping list to add it; an unticked color goes back on the list. The price per spool is worked out again, also for spools that have arrived.": "Cambia colores, cantidades y precios. Marca un color de tu lista de compras para añadirlo; un color desmarcado vuelve a la lista. El precio por bobina se calcula de nuevo, también para las que ya llegaron.",
+ "More spools of this color have arrived already: {0}": "Ya han llegado más bobinas de este color: {0}",
+ "Spools of it have arrived already: it stays part of the order.": "Ya llegaron bobinas de este color: sigue en el pedido.",
+ "Spools of this color have arrived already: {0}": "Ya han llegado bobinas de este color: {0}",
+ "{0} arrived": "{0} recibidas"
 }

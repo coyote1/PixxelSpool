@@ -5015,15 +5015,26 @@ def order_arrived(oid: str, payload: dict = Body(default={})):
     return {"ok": True}
 
 
+@app.get("/api/orders/{oid}/lines")
+def order_lines(oid: str):
+    """The colors of a recorded order for "Edit order", with how many of each have arrived."""
+    with db.session() as conn:
+        try:
+            return insights.order_lines(conn, oid[:20])
+        except ValueError as e:
+            raise logic.InventoryError(str(e))
+
+
 @app.patch("/api/orders/{oid}")
 def order_edit(oid: str, payload: dict = Body(...)):
     """Correct a recorded order: {"date", "totals": [price of each line], "shipping", "credits_used", "credits_earned",
-    "gift": store credit or gift card redeemed (money)}."""
+    "gift": store credit or gift card redeemed (money), "items": the colors [{id, qty, total, refill}] as the dialog lists them}."""
     totals = payload.get("totals")
     with db.session() as conn:
         try:
             res = insights.edit_order(conn, oid[:20], payload.get("date"), totals if isinstance(totals, list) else None, payload.get("shipping"),
-                                      payload.get("credits_used"), payload.get("credits_earned"), gift=payload.get("gift"))
+                                      payload.get("credits_used"), payload.get("credits_earned"), gift=payload.get("gift"),
+                                      lines=payload.get("items") if isinstance(payload.get("items"), list) else None)
         except ValueError as e:
             raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})

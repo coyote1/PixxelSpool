@@ -767,9 +767,91 @@ def _order_spools(conn: sqlite3.Connection, st: dict, oid: str) -> dict:
     return out
 
 
+def order_lines(conn: sqlite3.Connection, oid: str) -> dict:
+    """The colors of a recorded order as "Edit order" shows them, like the lines of "Record an order": the color, number,
+    price of the line, refill, and how many of its spools have arrived already (those cannot be taken out)."""
+    st = settings.load()
+    o = next((x for x in st.get("orders") or [] if isinstance(x, dict) and x.get("id") == oid), None)
+    if o is None:
+        raise ValueError("Order not found")
+    mine, out = _order_spools(conn, st, oid), []
+    for it in o.get("items") or []:
+        if not str(it.get("id", "")).isdigit():
+            continue
+        p = conn.execute("SELECT p.*, l.name AS line, l.brand FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (int(it["id"]),)).fetchone()
+        if p:
+            out.append({**dict(p), "qty": int(it.get("qty") or 1), "total": it.get("total"), "refill": bool(it.get("refill")),
+                        "arrived": len(mine.get(int(it["id"])) or [])})
+    return {"order": o, "lines": out}
+
+
+def _on_way(conn: sqlite3.Connection, lst: list, oid: str, pid: int, left: int, refill: bool) -> list:
+    """The shopping list with left spools of a color still on the way with order oid (0: none any more). A color on the
+    list and not ordered yet becomes part of the order."""
+    lst = list(lst)
+    i = next((n for n, e in enumerate(lst) if _match(e, pid, oid)), None)
+    if left <= 0:
+        return [e for n, e in enumerate(lst) if n != i]
+    if i is None:
+        i = next((n for n, e in enumerate(lst) if _open(e) and e["id"] == pid), None)
+        if i is not None:
+            lst[i] = {**{a: b for a, b in lst[i].items() if a not in ("price", "cart")}, "state": "ordered", "order": oid}
+        else:
+            lst.append({"id": pid, "since": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "state": "ordered", "order": oid})
+            i = len(lst) - 1
+    lst[i] = {**lst[i], "refill": refill, "qty": 99}
+    lst[i]["qty"] = min(99, left + _got(conn, lst)[i])     # the entry counts the spools added since, like the list does
+    return lst
+
+
+def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dict) -> tuple:
+    """Edit order: the colors of the order as the dialog lists them now ([{id, qty, total, refill}], in their order).
+    A color can come from the shopping list, change its number or refill, or leave the order (back on the shopping list,
+    not ordered); spools that have arrived already stay part of it. Returns (items, shopping list)."""
+    oid = o["id"]
+    old = {str(it.get("id")): it for it in o.get("items") or []}
+    lst, items, seen = list(st.get("shop_list") or []), [], set()
+    for ln in lines or []:
+        try:
+            pid, qty = int(ln["id"]), max(1, min(99, int(ln.get("qty") or 1)))
+        except (TypeError, ValueError, KeyError):
+            continue
+        if str(pid) in seen:
+            continue
+        seen.add(str(pid))
+        p = conn.execute("SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
+        if not p:
+            raise ValueError("Color not found")
+        prev = old.get(str(pid))
+        name = prev.get("name") if prev and prev.get("name") else f"{p['line']} {p['name_de'] or p['color_name'] or ''}".strip()
+        came = len(mine.get(pid) or [])
+        if qty < came:
+            raise ValueError(f"More spools of this color have arrived already: {name}")
+        refill = p["sold_as"] == "refill" or (p["sold_as"] != "spool" and bool(ln.get("refill")))
+        total = brands._price(ln.get("total")) if ln.get("total") not in (None, "") else None
+        items.append({**{a: b for a, b in (prev or {}).items() if a not in ("paid",)}, "id": pid, "name": name, "qty": qty, "total": total,
+                      "refill": refill, **({"paid": prev.get("paid")} if prev and "paid" in prev else {})})
+        lst = _on_way(conn, lst, oid, pid, qty - came, refill)
+    for k, it in old.items():
+        if k in seen:
+            continue
+        if not k.isdigit():
+            items.append(it)                    # not a color of the catalog: stays as it is
+            continue
+        if mine.get(int(k)):
+            raise ValueError(f"Spools of this color have arrived already: {it.get('name') or k}")
+        lst = _on_way(conn, lst, oid, int(k), 0, False)
+        if not any(_open(e) and e["id"] == int(k) for e in lst):      # not bought after all: back on the shopping list
+            lst.append({"id": int(k), "since": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "qty": int(it.get("qty") or 1),
+                        **({"refill": True} if it.get("refill") else {})})
+    if not any(str(x.get("id", "")).isdigit() for x in items):
+        raise ValueError("Nothing selected")
+    return items, lst
+
+
 @settings.changes
 def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[list] = None, shipping=None, credits_used=None,
-               credits_earned=None, relist: bool = False, gift=None) -> dict:
+               credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None) -> dict:
     """Correct a recorded order: its day, the price of each line (totals, as the order lists them), shipping and credits;
     None leaves a value alone. The price per spool is shared out again and goes to the spools of the order, those still
     on the way included; a spool with a price of its own (entered by hand) keeps it.
@@ -782,6 +864,10 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     old, other = orders[k], orders[k].get("kind") == "other"
     o = {**old, "items": [dict(it) for it in old.get("items") or []]}
     mine = _order_spools(conn, st, oid)
+    relisted = None
+    if lines is not None and not other:         # the colors themselves changed (number, refill, taken out, added)
+        o["items"], relisted = _relines(conn, st, o, lines, mine)
+        totals = [it.get("total") for it in o["items"]]
     if day is not None:
         try:
             d = date.fromisoformat(str(day))
@@ -809,7 +895,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     have = int(st.get("credits") or 0) + _taken(old)
     o.update(credits_used=used, credits_earned=earned, credits_taken=_taken(old) if used == was_used else min(have, used))
     n = kept = 0
-    lst = st.get("shop_list") or []
+    lst = relisted if relisted is not None else st.get("shop_list") or []
     if other:
         o["total"] = round(float(o.get("subtotal") or 0) + float(o.get("shipping") or 0) - _off(o), 2)
     else:

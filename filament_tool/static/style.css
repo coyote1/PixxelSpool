@@ -4802,3 +4802,8 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .ordkpis .kpi.over { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
 .ordnew .kpi.over input, .ordnew .kpi.over input:focus { color: var(--warn); border-bottom-color: var(--warn); }
 .ordnew .ordsum .ocrcmp { display: flex; justify-content: flex-start; }
+/* "Edit order" in the same window: the order day over the money tiles, spools that came in already marked on their line */
+.ordnew .ordkpis.oa-kpis .kpi.odate { grid-column: 1 / -1; }
+.ordnew .kin input#oDay { font-size: 18px; color-scheme: light dark; }
+.ordnew .orditems .ometa .oarr { font-size: 12px; font-weight: 600; color: var(--ok, #3fb950); }
+.ordnew .orditems .ordchk input:disabled { opacity: .55; }

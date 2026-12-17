@@ -3590,5 +3590,10 @@
  "A week after an order without its invoice, a notice in the bell": "Een week na een bestelling zonder factuur een melding in de bel",
  "Invoice of an order still missing": "Factuur van een bestelling ontbreekt nog",
  "Add the invoice for your order of {0}": "Voeg de factuur toe voor je bestelling van {0}",
- "Add the invoices for your {1} orders of {0}": "Voeg de facturen toe voor je {1} bestellingen van {0}"
+ "Add the invoices for your {1} orders of {0}": "Voeg de facturen toe voor je {1} bestellingen van {0}",
+ "Change colors, numbers and prices. Tick a color from your shopping list to add it; an unticked color goes back on the list. The price per spool is worked out again, also for spools that have arrived.": "Wijzig kleuren, aantallen en prijzen. Vink een kleur van je boodschappenlijst aan om hem toe te voegen; een uitgevinkte kleur gaat terug op de lijst. De prijs per spoel wordt opnieuw berekend, ook voor spoelen die al binnen zijn.",
+ "More spools of this color have arrived already: {0}": "Van deze kleur zijn al meer spoelen binnen: {0}",
+ "Spools of it have arrived already: it stays part of the order.": "Hiervan zijn al spoelen binnen: hij blijft deel van de bestelling.",
+ "Spools of this color have arrived already: {0}": "Van deze kleur zijn al spoelen binnen: {0}",
+ "{0} arrived": "{0} binnen"
 }
