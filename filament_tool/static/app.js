@@ -4166,7 +4166,7 @@ async function tidyEnd() {
     const undo = TIDY.orig && !TIDY.undo;
     const v = await ask("", { title: L("Stop tidying?"), cls: "stack", cancel: L("Go on"), choices: [
       ...(undo ? [{ label: L("Undo the changes"), value: "undo", sub: emptied
-        ? L("The spools you took out go back to their old slots: hold one to the reader and PixxelSpool shows where, or put all back along the list and tap “All done”.")
+        ? L("In PixxelSpool everything goes back to its old slot at once. Put the spools you took out back there.")
         : L("PixxelSpool shows you step by step where the spools moved so far go back.") }] : []),
       { label: L("Stop, keep as it is"), value: "stop", sub: keep }] });
     if (!v) return;
@@ -4203,22 +4203,20 @@ async function tidyBack() {
   TIDY_OPEN = !!TIDY; TIDY_LIST = false; tidySave(); await refresh(); drawStorage(); drawSortBar();
   if (TIDY) tidyShow(); else toast(L("Everything is back where it was."));
 }
-// emptied first: the spools taken out lie in a pile and go back in any order, like putting them away: hold one to the
-// reader (or pick it in the list) and PixxelSpool shows its old slot, or "All done" notes all at once. Spools already
-// put away on their new slot come out again first; spools in the AMS only change their slot in the data.
+// emptied first: nothing has to happen in order, so the data goes back at once, every spool on the slot it had before
+// (also those already put away on their new slot, and those in the AMS); spools taken out by hand simply go back there
 async function tidyBackEmpty(orig) {
-  const fin = [];
-  for (const [k, to] of Object.entries(orig || {})) {
-    const id = +k, sp = allSpools().find((x) => x.id === id), sl = slotOf(id);
-    if (!sp || !to || sl?.id === to) continue;
-    const ams = sp.status === "in_use";
-    fin.push({ id, to, sp: tidySp(sp), ams, park: null, out: !ams && sl?.kind === "cabinet" });
+  const back = Object.entries(orig || {}).map(([k, to]) => [+k, to])
+    .filter(([id, to]) => to && allSpools().some((x) => x.id === id) && slotOf(id)?.id !== to);
+  if (back.length) {
+    // the ones on a slot leave it first, so no spool waits for another one's slot (the server makes all or none)
+    const moves = [...back.filter(([id]) => slotOf(id)?.kind === "cabinet").map(([id]) => ({ id, hold: true })),
+      ...back.map(([id, to]) => ({ id, ...tidyMv(id, to) }))];
+    try { await api("api/spools/moves", { method: "POST", body: { moves } }); } catch (err) { toast(tr(err.message)); return; }
   }
-  if (!fin.length) { TIDY = null; TIDY_OPEN = TIDY_LIST = false; tidySave(); drawStorage(); drawSortBar(); toast(L("Everything is back where it was.")); return; }
-  TIDY = { steps: [], done: [], mode: "empty", phase: "out", fin, placed: [], undo: true, orig, man: TIDY.man };
-  TIDY_OPEN = true; TIDY_LIST = false; tidySave();
-  if (!fin.some((x) => x.out)) return tidyOut();       // nothing to take out first: straight to putting back
-  await refresh(); drawStorage(); drawSortBar(); tidyShow();
+  const out = TIDY.phase === "in";
+  TIDY = null; TIDY_OPEN = TIDY_LIST = false; tidySave(); await refresh(); drawStorage(); drawSortBar();
+  toast(out ? L("Everything is back on its old slot. Spools you took out go back there.") : L("Everything is back where it was."));
 }
 // step 3 in the storage: one step at a time in the card at the bottom, its spool and target marked in the grid
 function tidyOpenSteps() { return TIDY ? TIDY.steps.map((st, i) => i).filter((i) => !TIDY.done.includes(i)) : []; }
@@ -4285,13 +4283,11 @@ function tidyCardEmpty() {
       <div class="actions"><button class="small" data-tidyall>${L("All done")}</button></div>
       <ol class="reorg tidylist">${left.map(row).join("")}</ol></div>` : "";
   return `${list}${card}
-    ${prog}${TIDY.undo && !TIDY_LIST ? `<button type="button" class="small" data-tidyall>${L("All done")}</button>` : ""}<button type="button" class="small${TIDY_LIST ? " on" : ""}" data-tlist aria-expanded="${TIDY_LIST}">${L("List")}</button></div>`;
+    ${prog}<button type="button" class="small${TIDY_LIST ? " on" : ""}" data-tlist aria-expanded="${TIDY_LIST}">${L("List")}</button></div>`;
 }
 // the marked spools are out: in the data they go to the reserve in one go; spools in the AMS get their new slot right away
 async function tidyOut() {
   const f = TIDY.fin, moves = [...f.filter((x) => x.out).map((x) => ({ id: x.id, reserve: true })),
-    // taking the changes back: the AMS spools may want each other's slots, so they leave theirs first
-    ...(TIDY.undo ? f.filter((x) => x.ams).map((x) => ({ id: x.id, hold: true })) : []),
     ...f.filter((x) => x.ams && x.park && slotOf(x.id)?.kind === "cabinet").map((x) => ({ id: x.id, slot_id: x.park })),
     ...f.filter((x) => x.ams).map((x) => ({ id: x.id, ...tidyMv(x.id, x.to) }))];
   try { if (moves.length) await api("api/spools/moves", { method: "POST", body: { moves } }); } catch (err) { toast(tr(err.message)); return; }
