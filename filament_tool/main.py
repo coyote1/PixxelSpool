@@ -4948,7 +4948,7 @@ def order_record(payload: dict = Body(...)):
     with db.session() as conn:
         try:
             order = insights.record_order(conn, payload.get("items") or [], payload.get("shipping"),
-                                          payload.get("credits_used"), payload.get("credits_earned"), inv)
+                                          payload.get("credits_used"), payload.get("credits_earned"), inv, payload.get("gift"))
         except ValueError as e:
             raise logic.InventoryError(str(e))
         if inv is not None:
@@ -5017,12 +5017,13 @@ def order_arrived(oid: str, payload: dict = Body(default={})):
 
 @app.patch("/api/orders/{oid}")
 def order_edit(oid: str, payload: dict = Body(...)):
-    """Correct a recorded order: {"date", "totals": [price of each line], "shipping", "credits_used", "credits_earned"}."""
+    """Correct a recorded order: {"date", "totals": [price of each line], "shipping", "credits_used", "credits_earned",
+    "gift": store credit or gift card redeemed (money)}."""
     totals = payload.get("totals")
     with db.session() as conn:
         try:
             res = insights.edit_order(conn, oid[:20], payload.get("date"), totals if isinstance(totals, list) else None, payload.get("shipping"),
-                                      payload.get("credits_used"), payload.get("credits_earned"))
+                                      payload.get("credits_used"), payload.get("credits_earned"), gift=payload.get("gift"))
         except ValueError as e:
             raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})

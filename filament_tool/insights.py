@@ -419,7 +419,7 @@ def _drop_from_order(st: dict, oid: str, product_id: int) -> Optional[dict]:
     if items:
         sub = round(sum(float(it.get("total") or 0) for it in items), 2)
         orders[k] = {**o, "items": items, "subtotal": sub,
-                     "total": round(sub + float(o.get("shipping") or 0) - int(o.get("credits_used") or 0) / CREDITS_PER_UNIT, 2)}
+                     "total": round(sub + float(o.get("shipping") or 0) - _off(o), 2)}
         return {"orders": orders}
     orders.pop(k)
     credits = max(0, int(st.get("credits") or 0) + _taken(o) - (int(o.get("credits_earned") or 0) if _booked(o) else 0))
@@ -457,6 +457,13 @@ def set_entry(product_id: int, state: Optional[str] = None, refill: Optional[boo
 
 
 CREDITS_PER_UNIT = 100      # Bambu Lab: 100 credits = 1 € (or 1 unit of the shop currency)
+
+
+def _off(o: dict) -> float:
+    """What an order took off its total besides discounts: the credits used (as money) and a store credit or gift card
+    redeemed ("gift", money: a referral bonus, a gift card). Both lower the price of each spool; only the credits are
+    Bambu Lab points and change the credits balance."""
+    return int(o.get("credits_used") or 0) / CREDITS_PER_UNIT + float(o.get("gift") or 0)
 CREDITS_DELAY_DAYS = 14     # #170: Bambu Lab books earned credits 14 days after the order arrived
 CREDITS_RECENT_DAYS = 60    # orders older than this have long been credited
 
@@ -605,14 +612,16 @@ def _paid(price: float, subtotal: float, extra: float) -> float:
 
 
 @settings.changes
-def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used=0, credits_earned=0, inv: Optional[dict] = None) -> dict:
+def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used=0, credits_earned=0, inv: Optional[dict] = None, gift=0) -> dict:
     """#64: record a shop order for colors on the shopping list. items: [{id, qty, total, refill}] with the shop price
     of the line (all spools of that color). Shipping and the credits used are shared out over the spools by price, so each entry gets the price you
     really paid per spool; it is filled in when the new spool is scanned. The credits balance changes by
-    earned − used. The entries become "ordered".
+    earned − used. gift: store credit or a gift card redeemed (money, not credits): it lowers the prices like the
+    credits but leaves the credits balance alone. The entries become "ordered".
     inv: the shop invoice read for this order (invoice.read): the order gets its day and shop order number, and
     colors on the invoice that are not on the list are added to it (as ordered)."""
     ship, used, earned = _num(shipping, 0, 1000, "shipping"), int(_num(credits_used, 0, 10 ** 7, "credits")), int(_num(credits_earned, 0, 10 ** 7, "credits"))
+    gift = round(_num(gift, 0, 100000, "store credit"), 2)
     st = settings.load()
     lst = list(st.get("shop_list") or [])
     if inv is not None and inv.get("order_no") and any(isinstance(o, dict) and o.get("shop_no") == inv.get("order_no") for o in st.get("orders") or []):
@@ -647,7 +656,7 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     if not rows:
         raise ValueError("Nothing selected")
     subtotal = round(sum(r["total"] for r in rows if r["total"] is not None), 2)
-    extra = ship - used / CREDITS_PER_UNIT
+    extra = ship - used / CREDITS_PER_UNIT - gift
     stamp = oid = datetime.now().strftime("%Y%m%d%H%M%S")
     taken, n = {o.get("id") for o in st.get("orders") or [] if isinstance(o, dict)}, 1
     while oid in taken:         # two orders in the same second
@@ -667,11 +676,12 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
             e = {**{k: v for k, v in e.items() if k not in ("price", "cart")}, "state": "ordered", "qty": min(99, r["qty"] + got),
                  "refill": r["refill"], "order": oid, **({"price": r["paid"]} if r["paid"] is not None else {})}
         new.append(e)
-    total = round(subtotal + ship - used / CREDITS_PER_UNIT, 2)
+    total = round(subtotal + extra, 2)
     balance = int(st.get("credits") or 0)
     day = (inv or {}).get("date") if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str((inv or {}).get("date") or "")) else None
     order = {"id": oid, "date": day or datetime.now().strftime("%Y-%m-%d"), "shipping": round(ship, 2), "credits_used": used,
              "credits_taken": min(balance, used), "credits_earned": earned, "credits_booked": earned == 0, "subtotal": subtotal, "total": total,
+             **({"gift": gift} if gift else {}),
              "items": [{"id": r["id"], "name": names[r["id"]], "qty": r["qty"], "total": r["total"],
                        "price": round(r["price"], 2) if r["price"] is not None else None, "paid": r["paid"], "refill": r["refill"]} for r in rows]}
     if inv is not None:
@@ -759,7 +769,7 @@ def _order_spools(conn: sqlite3.Connection, st: dict, oid: str) -> dict:
 
 @settings.changes
 def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[list] = None, shipping=None, credits_used=None,
-               credits_earned=None, relist: bool = False) -> dict:
+               credits_earned=None, relist: bool = False, gift=None) -> dict:
     """Correct a recorded order: its day, the price of each line (totals, as the order lists them), shipping and credits;
     None leaves a value alone. The price per spool is shared out again and goes to the spools of the order, those still
     on the way included; a spool with a price of its own (entered by hand) keeps it.
@@ -785,6 +795,11 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
         o["date"] = d.isoformat()
     if shipping is not None:
         o["shipping"] = round(_num(shipping, 0, 1000, "shipping"), 2)
+    was_gift = float(old.get("gift") or 0)
+    if gift is not None:
+        o["gift"] = round(_num(gift, 0, 100000, "store credit"), 2)
+        if not o["gift"]:
+            o.pop("gift")
     was_used, was_earned = int(old.get("credits_used") or 0), int(old.get("credits_earned") or 0)
     used = was_used if credits_used is None else int(_num(credits_used, 0, 10 ** 7, "credits"))
     earned = was_earned if credits_earned is None else int(_num(credits_earned, 0, 10 ** 7, "credits"))
@@ -796,7 +811,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     n = kept = 0
     lst = st.get("shop_list") or []
     if other:
-        o["total"] = round(float(o.get("subtotal") or 0) + float(o.get("shipping") or 0) - used / CREDITS_PER_UNIT, 2)
+        o["total"] = round(float(o.get("subtotal") or 0) + float(o.get("shipping") or 0) - _off(o), 2)
     else:
         if totals is not None:
             if len(totals) != len(o["items"]):
@@ -805,9 +820,9 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
                 it["total"] = brands._price(t) if t not in (None, "") else None
                 it["price"] = round(it["total"] / max(1, int(it.get("qty") or 1)), 2) if it["total"] is not None else None
         o["subtotal"] = sub = round(sum(float(it["total"]) for it in o["items"] if it.get("total") is not None), 2)
-        extra = float(o.get("shipping") or 0) - used / CREDITS_PER_UNIT
+        extra = float(o.get("shipping") or 0) - _off(o)
         o["total"] = round(sub + extra, 2)
-        if totals is not None or shipping is not None or used != was_used:
+        if totals is not None or shipping is not None or used != was_used or abs(float(o.get("gift") or 0) - was_gift) > 0.005:
             for it in o["items"]:
                 before = it.get("paid")
                 it["paid"] = _paid(float(it["total"]) / max(1, int(it.get("qty") or 1)), sub, extra) if it.get("total") is not None else None

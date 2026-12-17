@@ -6351,6 +6351,7 @@ function orderDialog() {
       <div class="ordinvmsg" id="oInvMsg" role="status"></div></div></div>
     <div class="kpis ordkpis oa-kpis">
       <label class="kpi"><span class="sub">${L("Shipping")}</span><span class="kin"><input id="oShip" inputmode="decimal" data-money value="0,00"><span>${esc(CUR())}</span></span></label>
+      <label class="kpi" title="${esc(L("A gift card or credit from a referral, in money. These are not Bambu Lab credits."))}"><span class="sub">${L("Store credit used")}</span><span class="kin"><input id="oGift" inputmode="decimal" data-money value="0,00"><span>${esc(CUR())}</span></span></label>
       <label class="kpi"><span class="sub">${L("Credits used")}</span><span class="kin"><input id="oUsed" inputmode="numeric" value="0"></span></label>
       <label class="kpi oearn"><span class="sub">${L("Credits earned")} <span class="oest">${L("estimated")}</span></span><span class="kin"><input id="oEarn" inputmode="numeric" value="0"></span></label>
     </div>
@@ -6381,14 +6382,14 @@ function orderDialog() {
   };
   const sum = () => {
     applyBulk();
-    const r = rows().filter((x) => x.on), sub = r.reduce((a, x) => a + num(x.total), 0), ship = num($("#oShip").value), used = credInt($("#oUsed").value);
+    const r = rows().filter((x) => x.on), sub = r.reduce((a, x) => a + num(x.total), 0), ship = num($("#oShip").value), used = credInt($("#oUsed").value), gift = num($("#oGift").value);
     // with an invoice the credits earned are estimated (it does not say them): rate × paid for the spools, rounded up
     const eo = $("#oEarn"); if (eo.dataset.rate) eo.value = String(Math.ceil(+eo.dataset.rate * Math.max(0, sub - used / 100) - 1e-6));
     const earn = credInt(eo.value), cr = +SET().credits || 0, n = r.reduce((a, x) => a + x.qty, 0);
-    $("#oSum").innerHTML = `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100))}</b>
+    $("#oSum").innerHTML = `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100 - gift))}</b>
       <span class="sub">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", Math.max(0, cr - used).toLocaleString(NUMLOC()))}${earn ? " · " + esc(L("+{0} 14 days after delivery", earn.toLocaleString(NUMLOC()))) : ""}</span></div>
       <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(sub)}</dd><dt>${L("Shipping")}</dt><dd>${money(ship)}</dd>
-      <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd></dl>
+      <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd>${gift ? `<dt>${L("Store credit")}</dt><dd>−${money(gift)}</dd>` : ""}</dl>
       ${used > cr ? `<span class="sub span2 owarn" role="status">${esc(L("That is more than the {0} credits PixxelSpool knows of. Compare your credits with the Bambu Lab shop once.", cr.toLocaleString(NUMLOC())))}</span>` : ""}
       <span class="span2 ocrcmp"><button type="button" class="small${used > cr ? " primary" : ""}" data-ocrcmp>${L("Compare with Bambu Lab")}</button></span>`;
     // more credits typed in than PixxelSpool knows of: the tile itself turns orange right away, not only the note below
@@ -6507,7 +6508,7 @@ function orderDialog() {
     const items = rows().filter((x) => x.on).map(({ id, qty, total, refill }) => ({ id, qty, total, refill }));
     if (parseFloat($("#oUsed").value.replace(",", ".")) > 0) await creditsInfo();
     try {
-      const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), invoice: invTok } });
+      const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), gift: $("#oGift").value.trim(), invoice: invTok } });
       insights = res; close(); await refresh(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
     } catch (err) { toast(tr(err.message)); }
   };
@@ -11415,7 +11416,8 @@ function editOrderDialog(o, balance) {
       <span class="ordf"><input class="op" inputmode="decimal" data-money value="${esc(priceStr(i.total))}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span></span></li>`).join("")}</ul>
     <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p>` : ""}
     <div class="ordgrid">
-      ${other ? "" : `<label><span class="sub">${L("Shipping")}</span><span class="inline"><input id="eShip" inputmode="decimal" data-money value="${esc(priceStr(o.shipping || 0))}"> ${esc(CUR())}</span></label>`}
+      ${other ? "" : `<label><span class="sub">${L("Shipping")}</span><span class="inline"><input id="eShip" inputmode="decimal" data-money value="${esc(priceStr(o.shipping || 0))}"> ${esc(CUR())}</span></label>
+      <label title="${esc(L("A gift card or credit from a referral, in money. These are not Bambu Lab credits."))}"><span class="sub">${L("Store credit used")}</span><span class="inline"><input id="eGift" inputmode="decimal" data-money value="${esc(priceStr(o.gift || 0))}"> ${esc(CUR())}</span></label>`}
       <label><span class="sub">${L("Credits used")}</span><input id="eUsed" inputmode="numeric" value="${+o.credits_used || 0}"></label>
       <label><span class="sub">${L("Credits earned")}</span><input id="eEarn" inputmode="numeric" value="${+o.credits_earned || 0}"></label>
     </div>
@@ -11426,10 +11428,10 @@ function editOrderDialog(o, balance) {
   requestAnimationFrame(() => wrap.classList.add("in"));
   const q = (s) => wrap.querySelector(s), whole = (s) => credInt(q(s).value);
   const sum = () => {
-    const sub = [...wrap.querySelectorAll(".op")].reduce((a, x) => a + num(x.value), 0), ship = num(q("#eShip")?.value), used = whole("#eUsed"), was = +o.credits_earned || 0;
+    const sub = [...wrap.querySelectorAll(".op")].reduce((a, x) => a + num(x.value), 0), ship = num(q("#eShip")?.value), gift = num(q("#eGift")?.value), used = whole("#eUsed"), was = +o.credits_earned || 0;
     const have = balance + (o.credits_taken != null ? +o.credits_taken : +o.credits_used || 0), after = Math.max(0, have - Math.min(have, used) + (was && o.credits_booked !== false ? whole("#eEarn") - was : 0));
     q("#eSum").innerHTML = `${other ? "" : `<span>${L("Subtotal")}</span><b>${money(sub)}</b><span>${L("Shipping")}</span><b>${money(ship)}</b>
-      <span>${L("Credits")}</span><b>${used ? "−" : ""}${money(used / 100)}</b><span class="tot">${L("Total")}</span><b class="tot">${money(Math.max(0, sub + ship - used / 100))}</b>`}
+      <span>${L("Credits")}</span><b>${used ? "−" : ""}${money(used / 100)}</b>${gift ? `<span>${L("Store credit")}</span><b>−${money(gift)}</b>` : ""}<span class="tot">${L("Total")}</span><b class="tot">${money(Math.max(0, sub + ship - used / 100 - gift))}</b>`}
       <span class="sub span2">${esc(L("credits afterwards: {0}", credNum(after)))}</span>
       ${used > have ? `<span class="sub span2 owarn" role="status">${esc(L("That is more than the {0} credits PixxelSpool knows of. Compare your credits with the Bambu Lab shop once.", credNum(have)))}</span>` : ""}`;
   };
@@ -11443,7 +11445,7 @@ function editOrderDialog(o, balance) {
     ok.disabled = true;
     try {
       const r = await api(`api/orders/${encodeURIComponent(o.id)}`, { method: "PATCH", body: { date: q("#eDay").value, credits_used: q("#eUsed").value.trim(), credits_earned: q("#eEarn").value.trim(),
-        ...(other ? {} : { shipping: q("#eShip").value.trim(), totals: [...wrap.querySelectorAll(".op")].map((x) => x.value.trim()) }) } });
+        ...(other ? {} : { shipping: q("#eShip").value.trim(), gift: q("#eGift").value.trim(), totals: [...wrap.querySelectorAll(".op")].map((x) => x.value.trim()) }) } });
       close(); await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders();
       toast([L("Saved"), r.spools ? Lp(r.spools, "{0} spool has a new price", "{0} spools have a new price") : "", r.kept ? Lp(r.kept, "{0} keeps its own price", "{0} keep their own price") : ""].filter(Boolean).join(" · "));
     } catch (err) { ok.disabled = false; toast(tr(err.message)); }
@@ -11559,6 +11561,7 @@ async function loadOrders() {
       ${(o.items || []).map((i) => line(`${i.qty}× ${i.name}${i.refill ? " (" + L("Refill") + ")" : ""}`, i.total != null ? money(i.total) : "")).join("")}
       ${o.shipping ? line(L("Shipping"), money(o.shipping)) : ""}
       ${used ? line(L("Credits used"), `−${credNum(used)} (−${money(used / 100)})`) : ""}
+      ${+o.gift ? line(L("Store credit used"), `−${money(+o.gift)}`) : ""}
       ${earned ? line(L("Credits earned"), `+${credNum(earned)} · ${esc(state(o))}`) : ""}
       ${earned ? `<label class="ordline"><span>${L("Arrived on")}</span><input type="date" data-oday="${esc(o.id)}" min="${esc(o.date || "")}" max="${todayIso()}" value="${arrived(o)}"></label>` : ""}
       ${o.shop_no ? line(L("Shop order"), esc(o.shop_no)) : ""}

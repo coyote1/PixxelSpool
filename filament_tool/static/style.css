@@ -2442,6 +2442,7 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .orderdlg .oinvtag.no { background: color-mix(in srgb, currentColor 10%, transparent); opacity: .75; }
 .orderdlg.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
 .orderdlg .ordgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
+.orderdlg .ordgrid:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; }
 .orderdlg .ordgrid label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
 .orderdlg .ordgrid input { width: 100%; }
 .orderdlg .ordgrid .inline { display: flex; align-items: center; gap: 6px; }
@@ -4709,7 +4710,7 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .oa-side { position: sticky; top: 0; min-width: 0; }
 .ordnew .advcard.ordinv.oa-inv { margin: 0 0 10px; }
 .ordnew .ordkpis.oa-kpis { grid-template-columns: 1fr 1fr; }
-.ordnew .ordkpis.oa-kpis .kpi:first-child { grid-column: 1 / -1; }
+.ordnew .ordkpis.oa-kpis .kpi:first-child { grid-column: auto; }     /* shipping and store credit, then the credits */
 .ordnew .ordkpis.oa-kpis .kpi:last-child:nth-child(2n+1) { grid-column: auto; }
 .ordnew .ordsum.oa-sum { grid-template-columns: 1fr; gap: 10px; }
 .ordnew .ordsum.oa-sum .ordbrk { grid-template-columns: 1fr auto; padding-top: 10px; border-top: 1px solid var(--line); }
@@ -4765,8 +4766,8 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .kin { display: flex; align-items: baseline; gap: 6px; min-width: 0; }
 .ordnew .kin input { flex: 1; min-width: 0; width: 100%; padding: 2px 0; border: 0; border-bottom: 1px solid transparent; border-radius: 0; background: none; color: var(--ink);
   font: inherit; font-size: 22px; font-weight: 700; font-variant-numeric: tabular-nums; }
-.ordnew .kin input#oShip { flex: 0 1 auto; width: auto; field-sizing: content; min-width: 2ch; max-width: 100%; }
-@supports not (field-sizing: content) { .ordnew .kin input#oShip { width: 6ch; } }
+.ordnew .kin input:is(#oShip, #oGift) { flex: 0 1 auto; width: auto; field-sizing: content; min-width: 2ch; max-width: 100%; }
+@supports not (field-sizing: content) { .ordnew .kin input:is(#oShip, #oGift) { width: 6ch; } }
 .ordnew .kin input:focus { outline: none; border-bottom-color: var(--accent); }
 .ordnew .kin span { font-size: 17px; font-weight: 600; color: var(--quiet); }
 .ordnew .ordsum { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 6px 24px; padding: 14px 16px; margin: 0 0 16px;

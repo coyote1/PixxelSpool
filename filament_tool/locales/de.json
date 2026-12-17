@@ -3582,5 +3582,8 @@
  "“{1}”: {0} spools are of a material it no longer takes. They stay there until you move them.": "„{1}“: {0} Rollen sind aus einem Material, das hier nicht mehr hinein soll. Sie bleiben liegen, bis du sie verschiebst.",
  "… or create a new filament": "… oder neues Filament anlegen",
  "✓ connected": "✓ verbunden",
- "✓ ready": "✓ bereit"
+ "✓ ready": "✓ bereit",
+ "Store credit": "Guthaben",
+ "Store credit used": "Guthaben eingelöst",
+ "A gift card or credit from a referral, in money. These are not Bambu Lab credits.": "Geschenkkarte oder Guthaben aus einer Empfehlung, als Betrag. Das sind keine Bambu-Lab-Credits."
 }

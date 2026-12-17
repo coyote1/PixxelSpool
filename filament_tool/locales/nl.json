@@ -3582,5 +3582,8 @@
  "“{1}”: {0} spools are of a material it no longer takes. They stay there until you move them.": "„{1}”: {0} spoelen zijn van een materiaal dat hier niet meer in hoort. Ze blijven liggen tot je ze verplaatst.",
  "… or create a new filament": "… of maak een nieuw filament aan",
  "✓ connected": "✓ verbonden",
- "✓ ready": "✓ klaar"
+ "✓ ready": "✓ klaar",
+ "Store credit": "Tegoed",
+ "Store credit used": "Tegoed gebruikt",
+ "A gift card or credit from a referral, in money. These are not Bambu Lab credits.": "Een cadeaukaart of tegoed van een doorverwijzing, in geld. Dit zijn geen Bambu Lab-credits."
 }
