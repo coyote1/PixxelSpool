@@ -695,6 +695,10 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
              "items": [{"id": r["id"], "name": names[r["id"]], "qty": r["qty"], "total": r["total"],
                        "price": round(r["price"], 2) if r["price"] is not None else None, "paid": r["paid"], "refill": r["refill"]} for r in rows]}
     if inv is not None:
+        free = {it["id"] for it in _inv_items(conn, inv)["items"] if it.get("free")}
+        for it in order["items"]:
+            if it["id"] in free and not it.get("total"):
+                it["free"] = True               # given away by the store (marked on the invoice)
         order["shop_no"] = inv.get("order_no")
         order["invoice"] = {"no": inv.get("invoice_no") or "", "added": datetime.now().strftime("%Y-%m-%d")}
     settings.save({"shop_list": new, "orders": (st.get("orders") or []) + [order],
@@ -1443,6 +1447,10 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
     target = next((o for o in orders if o.get("id") == oid), None) if oid and oid != "new" else same
     if oid and oid != "new" and not target:
         raise ValueError("Order not found")
+    if same and target and same["id"] != target["id"]:
+        raise ValueError("This invoice was imported already")         # it is the invoice of another order
+    if bare and target and target.get("kind") != "other":
+        raise ValueError("There is no filament on this invoice")
     if not target and oid != "new":         # probably an order recorded from the shopping list: add it to that one
         g = _inv_guess(orders, inv, {it["id"] for it in got["items"]})
         target = next((o for o in orders if o.get("id") == g), None)
@@ -1587,6 +1595,8 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
     if plan.get("kind") == "other":
         return _other_apply(conn, inv, plan, meta)
     if plan["order"]:
+        if not any(ln["new"] is not None for ln in plan["lines"]):
+            raise ValueError("This invoice does not fit this order: none of its colors is on it")
         totals = [("" if (ln["new"] if ln["new"] is not None else ln["old"]) is None else str(ln["new"] if ln["new"] is not None else ln["old"]))
                   for ln in plan["lines"]]
         r = edit_order(conn, plan["order"], None, totals, plan["shipping"], plan["credits_used"], None, relist=True)

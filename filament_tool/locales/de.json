@@ -3624,5 +3624,7 @@
  "With the invoice PixxelSpool knows what you bought and paid.": "Mit der Rechnung weiß PixxelSpool, was du gekauft und bezahlt hast.",
  "Gift": "Geschenk",
  "Not filament: {0}. It goes to your order without filament of {1} ({2}).": "Kein Filament: {0}. Das kommt zu deiner Bestellung ohne Filament vom {1} ({2}).",
- "Not filament: {0}. It becomes an order without filament of its own ({1}).": "Kein Filament: {0}. Das wird eine eigene Bestellung ohne Filament ({1})."
+ "Not filament: {0}. It becomes an order without filament of its own ({1}).": "Kein Filament: {0}. Das wird eine eigene Bestellung ohne Filament ({1}).",
+ "There is no filament on this invoice": "Auf dieser Rechnung ist kein Filament",
+ "This invoice does not fit this order: none of its colors is on it": "Diese Rechnung passt nicht zu dieser Bestellung: Keine ihrer Farben steht darauf"
 }
