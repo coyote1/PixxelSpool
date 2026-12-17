@@ -24,6 +24,8 @@ MORNING = 8             # what went wrong at night is reported from this hour on
 EVENING = 22            # no shopping hints after this hour
 MIN_EVERY = 600         # seconds between two looks at the minimum stock
 ROOM_MINUTES = 10       # the room air has to be bad for this long
+INVOICE_AFTER = 7       # days after an order without its shop invoice: remind to add it
+INVOICE_UNTIL = 45      # older orders are not reminded of any more (also those from before this notice existed)
 
 
 def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "",
@@ -144,6 +146,7 @@ class Watcher(threading.Thread):
         new |= self._reader_battery()
         new |= self._room()
         new |= self._min_stock()
+        new |= self._invoice()
         new |= self._dryer()
         new |= self._rollback()
         new |= self._offsite()
@@ -480,6 +483,38 @@ class Watcher(threading.Thread):
         names = ", ".join(_spool_name(p) for p in fresh[:3]) + (" …" if len(fresh) > 3 else "")
         return add("minstock", f"mingrp:{_stamp()}", "Below the minimum stock: {0}" if len(fresh) == 1 else "{1} colors below the minimum stock: {0}",
                    [names, len(fresh)], "warn", "shop:")
+
+    # an order recorded by hand: a week later, remind to add the shop invoice (Options › Shopping › Orders, can be
+    # switched off). The reminder goes away by itself once the invoice is added or the order is deleted.
+    def _invoice(self) -> bool:
+        st = settings.load()
+        want, today = [], date.today()
+        if st.get("invoice_remind", True):
+            for o in st.get("orders") or []:
+                if not isinstance(o, dict) or o.get("kind") == "other" or o.get("imported") or o.get("invoice"):
+                    continue
+                try:
+                    days = (today - date.fromisoformat(str(o.get("date") or "")[:10])).days
+                except ValueError:
+                    continue
+                if INVOICE_AFTER <= days <= INVOICE_UNTIL:
+                    want.append(o)
+        days: dict = {}                      # several orders on one day (one shop order split up): one reminder
+        for o in want:
+            days.setdefault(str(o["date"])[:10], []).append(o)
+        keys = [f"invoice:{d}" for d in days]
+        with db.session() as conn:
+            marks = ",".join("?" * len(keys)) or "''"
+            gone = conn.execute(f"UPDATE notices SET hidden = 1, read = 1 WHERE kind = 'invoice' AND hidden = 0 AND key NOT IN ({marks})",
+                                keys).rowcount
+        new = gone > 0
+        if MORNING <= datetime.now().hour < EVENING:
+            for d, os_ in days.items():
+                if len(os_) == 1:
+                    new |= add("invoice", f"invoice:{d}", "Add the invoice for your order of {0}", [d], "info", f"order:{os_[0]['id']}")
+                else:
+                    new |= add("invoice", f"invoice:{d}", "Add the invoices for your {1} orders of {0}", [d, len(os_)], "info", f"order:{os_[0]['id']}")
+        return new
 
     # F: the time in the dryer is over
     def _dryer(self) -> bool:

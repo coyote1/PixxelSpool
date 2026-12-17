@@ -3585,5 +3585,10 @@
  "✓ ready": "✓ listo",
  "Store credit": "Saldo",
  "Store credit used": "Saldo canjeado",
- "A gift card or credit from a referral, in money. These are not Bambu Lab credits.": "Una tarjeta regalo o saldo por una recomendación, en dinero. No son créditos de Bambu Lab."
+ "A gift card or credit from a referral, in money. These are not Bambu Lab credits.": "Una tarjeta regalo o saldo por una recomendación, en dinero. No son créditos de Bambu Lab.",
+ "Remind me to add the invoice": "Recordarme añadir la factura",
+ "A week after an order without its invoice, a notice in the bell": "Una semana después de un pedido sin factura, un aviso en la campana",
+ "Invoice of an order still missing": "Falta la factura de un pedido",
+ "Add the invoice for your order of {0}": "Añade la factura de tu pedido del {0}",
+ "Add the invoices for your {1} orders of {0}": "Añade las facturas de tus {1} pedidos del {0}"
 }

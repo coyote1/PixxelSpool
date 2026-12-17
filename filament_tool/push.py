@@ -249,8 +249,8 @@ def _tr(text: str) -> str:
     return text
 
 
-KINDS = ["print", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "room", "reader", "backup", "update"]
-DEFAULT_OFF = {"removed", "newspool", "minstock", "room"}   # new kinds that start switched off
+KINDS = ["print", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "invoice", "room", "reader", "backup", "update"]
+DEFAULT_OFF = {"removed", "newspool", "minstock", "room", "invoice"}   # new kinds that start switched off
 ADDED_ON = {"backup", "reader"}            # new kinds that are on although an older choice does not know them
 
 
@@ -271,13 +271,20 @@ def set_kinds(k: list) -> list:
     return d["kinds"]
 
 
+def _day(iso: str) -> str:
+    """A day in a push text as the people of the language write it (the bell does this in the browser)."""
+    y, m, d = iso.split("-")
+    return iso if settings.lang() == "en" else f"{d}.{m}.{y}" if settings.lang() in ("de", "nl") else f"{d}/{m}/{y}"
+
+
 def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "") -> None:
     """Send a bell notification as push in the background, if devices are registered and the kind is enabled."""
     subs, phones = _load().get("subs"), ha_load().get("phones")
     if not (subs or phones) or kind not in kinds():
         return
     try:
-        text = _tr(title).format(*[_tr(a) if isinstance(a, str) else a for a in (args or [])])
+        text = _tr(title).format(*[_day(a) if isinstance(a, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", a) else _tr(a) if isinstance(a, str) else a
+                                   for a in (args or [])])
     except (IndexError, KeyError, ValueError):
         text = title
     title, body = _split(kind, settings.unit_text(text), level, key)
@@ -294,7 +301,7 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
 
 # symbol in front of the headline; the operating system already shows the app name next to it
 ICONS = {"finish": "✅", "queue": "⏭️", "failed": "❌", "pause": "⏸️", "printer": "⚠️", "job": "🧵", "stock": "📦", "newspool": "🆕", "removed": "📤",
-         "climate": "💧", "dry": "♨️", "minstock": "🛒", "room": "🌬️", "reader": "🪫", "backup": "💾", "update": "⬆️"}
+         "climate": "💧", "dry": "♨️", "minstock": "🛒", "invoice": "🧾", "room": "🌬️", "reader": "🪫", "backup": "💾", "update": "⬆️"}
 
 
 def _split(kind: str, text: str, level: str = "info", key: str = "") -> tuple:

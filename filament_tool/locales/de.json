@@ -3585,5 +3585,10 @@
  "✓ ready": "✓ bereit",
  "Store credit": "Guthaben",
  "Store credit used": "Guthaben eingelöst",
- "A gift card or credit from a referral, in money. These are not Bambu Lab credits.": "Geschenkkarte oder Guthaben aus einer Empfehlung, als Betrag. Das sind keine Bambu-Lab-Credits."
+ "A gift card or credit from a referral, in money. These are not Bambu Lab credits.": "Geschenkkarte oder Guthaben aus einer Empfehlung, als Betrag. Das sind keine Bambu-Lab-Credits.",
+ "Remind me to add the invoice": "An die Rechnung erinnern",
+ "A week after an order without its invoice, a notice in the bell": "Eine Woche nach einer Bestellung ohne Rechnung ein Hinweis in der Glocke",
+ "Invoice of an order still missing": "Rechnung einer Bestellung fehlt noch",
+ "Add the invoice for your order of {0}": "Rechnung für deine Bestellung vom {0} nachtragen",
+ "Add the invoices for your {1} orders of {0}": "Rechnungen für deine {1} Bestellungen vom {0} nachtragen"
 }

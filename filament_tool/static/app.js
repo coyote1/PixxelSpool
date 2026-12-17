@@ -1717,6 +1717,7 @@ $("#fitwarn").onchange = async () => { await saveSettings({ fit_warn: $("#fitwar
 $("#askempty").onchange = async () => { await saveSettings({ ask_empty: $("#askempty").checked }); };
 $("#spacewarn").onchange = async () => { await saveSettings({ space_warn: $("#spacewarn").checked }); };
 $("#invauto").onchange = async () => { await saveSettings({ invoice_auto: $("#invauto").checked }); };
+$("#invremind").onchange = async () => { await saveSettings({ invoice_remind: $("#invremind").checked }); };
 $("#calmset").onchange = () => { setPref("calm", $("#calmset").checked ? "1" : "0"); applyCalm(); };
 $("#hlpulse").onchange = () => { setPref("hlPulse", $("#hlpulse").checked ? "1" : "0"); applyCalm(); };
 $("#hldim").onchange = () => { setPref("hlDim", $("#hldim").checked ? "1" : "0"); applyCalm(); };
@@ -2543,7 +2544,7 @@ function ago(ts) {
   if (m < 60 * 24) return L("{0} h ago", Math.round(m / 60));
   return fmtDayShort(d) + " " + fmtTime(d);
 }
-const ntext = (n) => L(n.title, ...(n.args || []).map((a) => (typeof a === "string" ? tr(a) : a)));
+const ntext = (n) => L(n.title, ...(n.args || []).map((a) => (typeof a === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
 async function loadBell(toastNew = false) {
   try { const r = await api("api/notices"); bell.items = r.items; } catch (e) { return; }
   // not when the same text shows already (with its own button, e.g. "Undo" after an automatic assignment)
@@ -2641,6 +2642,9 @@ function drawBell() {
     if (k === "dry") showDryList();
     if (k === "queue") showQueue();
     if (k === "shop") { showView("catalog"); drawInsights(); openListDlg("shopping"); }
+    // the order that waits for its invoice: open, with its "Add invoice"
+    if (k === "order") { ordRows.add(v); ordAll = true; openOpt("ordertool"); await loadOrders();
+      document.querySelector(`.ordrow[data-oid="${CSS.escape(v)}"]`)?.scrollIntoView({ block: "center" }); }
   }));
 }
 // "Report a bug": the GitHub form with version, platform, browser and printer models filled in (no names or addresses)
@@ -11538,6 +11542,7 @@ async function loadOrders() {
   const box = $("#orderbox"), cb = $("#creditbox"); if (!box) return;
   $("#spacewarn").checked = SET().space_warn !== false;
   $("#invauto").checked = !!SET().invoice_auto;
+  $("#invremind").checked = SET().invoice_remind !== false;
   let d; try { d = await api("api/orders"); } catch (e) { return; }
   // pending credits, those of one day together
   const due = new Map();
@@ -11652,9 +11657,9 @@ function drawPrices() {
 // ------------------------------------------------------------ push notifications
 let pushSt = null, pushHa = null, pushMine = null;   // pushMine: this device's subscription endpoint or null
 const PUSH_KINDS = [["print", "Print finished, cancelled, paused"], ["printer", "Printer errors"], ["job", "Not enough filament for the print"],
-  ["stock", "Spool almost empty"], ["newspool", "New Bambu Lab spool in the AMS"], ["removed", "Spool taken out of the AMS (with its storage slot)"], ["climate", "Humidity in storage or AMS"], ["dry", "Spools to dry"], ["minstock", "Color below the minimum stock"], ["room", "Room air too bad"], ["reader", "Reader battery low"], ["backup", "Network backup failed"], ["update", "New version"]];
+  ["stock", "Spool almost empty"], ["newspool", "New Bambu Lab spool in the AMS"], ["removed", "Spool taken out of the AMS (with its storage slot)"], ["climate", "Humidity in storage or AMS"], ["dry", "Spools to dry"], ["minstock", "Color below the minimum stock"], ["invoice", "Invoice of an order still missing"], ["room", "Room air too bad"], ["reader", "Reader battery low"], ["backup", "Network backup failed"], ["update", "New version"]];
 // the same in groups, as the options show them
-const PUSH_GROUPS = [["Prints", ["print", "printer", "job"]], ["Filament", ["stock", "minstock", "newspool", "removed", "dry"]], ["Humidity and room air", ["climate", "room"]], ["PixxelSpool", ["reader", "backup", "update"]]];
+const PUSH_GROUPS = [["Prints", ["print", "printer", "job"]], ["Filament", ["stock", "minstock", "newspool", "removed", "dry", "invoice"]], ["Humidity and room air", ["climate", "room"]], ["PixxelSpool", ["reader", "backup", "update"]]];
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 async function loadPush() {

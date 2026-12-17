@@ -3585,5 +3585,10 @@
  "✓ ready": "✓ klaar",
  "Store credit": "Tegoed",
  "Store credit used": "Tegoed gebruikt",
- "A gift card or credit from a referral, in money. These are not Bambu Lab credits.": "Een cadeaukaart of tegoed van een doorverwijzing, in geld. Dit zijn geen Bambu Lab-credits."
+ "A gift card or credit from a referral, in money. These are not Bambu Lab credits.": "Een cadeaukaart of tegoed van een doorverwijzing, in geld. Dit zijn geen Bambu Lab-credits.",
+ "Remind me to add the invoice": "Herinner me aan de factuur",
+ "A week after an order without its invoice, a notice in the bell": "Een week na een bestelling zonder factuur een melding in de bel",
+ "Invoice of an order still missing": "Factuur van een bestelling ontbreekt nog",
+ "Add the invoice for your order of {0}": "Voeg de factuur toe voor je bestelling van {0}",
+ "Add the invoices for your {1} orders of {0}": "Voeg de facturen toe voor je {1} bestellingen van {0}"
 }
