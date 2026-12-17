@@ -1240,6 +1240,10 @@ def _inv_money(inv: dict, goods: float, filament: float, own: float = 0.0) -> tu
     if filament >= goods - 0.005:
         extra = (float(total) - goods) if total is not None else float(inv.get("shipping") or 0) - float(inv.get("discount") or 0) - credit
         ship = extra + credit
+        if total is not None and -0.05 <= ship < -0.004 and not float(inv.get("shipping") or 0) and not float(inv.get("discount") or 0):
+            # no shipping, no discount, yet a few cents less paid: the credit line is rounded (39,35 € printed, 3937
+            # credits taken), the grand total is what left the account
+            credit, ship = round(credit - ship, 2), 0.0
         factor = 1.0
         if ship < 0 and filament > 0:
             factor, ship = max(0.0, 1 + ship / filament), 0.0
