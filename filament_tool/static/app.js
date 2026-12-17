@@ -5324,7 +5324,7 @@ function restOf(s) {
 function priceEditBox(s) {
   return panel?.priceEdit ? `<div class="dateedit"><b>${L("Price of this spool")}</b>
       <div class="pricefield"><input id="pricein" inputmode="decimal" data-money value="${esc(panel.priceEdit.value)}" placeholder="${esc(s.line_price != null ? L("Line: {0}", money(s.line_price)) : L("e.g. 19.99"))}" autocomplete="off"><span class="cur">${esc(CUR())}</span></div>
-      ${s.price != null && s.order_id && !s.price_own ? `<p class="sub">${esc(L("Taken from your order {0}.", s.order_id))}</p>`
+      ${s.price != null && s.order_id && !s.price_own ? `<p class="sub">${esc(L("Taken from your order."))}</p>`
         : s.price == null && s.line_price != null ? `<p class="sub">${esc(L("Shown so far: the list price of {0}.", s.line))}</p>` : ""}
       ${s.price != null ? `<button class="linkbtn" id="priceline">${L("Use the line price")}</button>` : ""}
       <div class="actions"><button class="small" id="pricecancel">${L("Cancel")}</button><button class="small primary" id="pricesave1">${L("Save")}</button></div></div>` : "";
@@ -11439,13 +11439,14 @@ function fieldsAsk(title, intro, fields, o = {}) {
     const vals = () => Object.fromEntries(fields.map((f) => [f.id, sh.wrap.querySelector("#" + f.id)?.value ?? ""]));
     sh.wrap.onclick = (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null); if (e.target.closest("[data-ook]")) sh.close(vals()); };
     sh.wrap.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); sh.close(vals()); } });
-    requestAnimationFrame(() => sh.wrap.querySelector("#" + fields[0].id)?.select());
+    // the first number field: a date field would open the date picker on a phone right away
+    requestAnimationFrame(() => sh.wrap.querySelector(`#${(fields.find((f) => f.type !== "date") || fields[0]).id}`)?.select());
   });
 }
 async function otherOrderDialog() {
   const v = await fieldsAsk(L("Add credits"), L("Credits from a Bambu Lab order without filament, e.g. nozzles or a build plate."), [
     { id: "xoDay", label: L("Ordered on"), value: todayIso(), type: "date", wide: true },
-    { id: "xoEarn", label: L("Credits earned"), value: "0" }, { id: "xoUsed", label: L("Credits used"), value: "0" },
+    { id: "xoUsed", label: L("Credits used"), value: "0" }, { id: "xoEarn", label: L("Credits earned"), value: "0" },
     { id: "xoArr", label: L("Arrived on (empty = still on the way)"), value: todayIso(), type: "date", wide: true }],
     { note: L("The credits earned are added 14 days later.") });
   if (!v) return;
@@ -11455,8 +11456,8 @@ async function otherOrderDialog() {
 // take over the numbers of Bambu Lab's credits page
 async function credReconcile(d) {
   const v = await fieldsAsk(L("Compare with Bambu Lab"), L("Enter the numbers from the credits page in the Bambu Lab shop. PixxelSpool works out which orders are still pending there."), [
-    { id: "crAv", label: L("Available"), value: d.credits }, { id: "crPe", label: L("Pending"), value: d.pending_sum },
-    { id: "crRe", label: L("Redeemed in total"), value: d.redeemed, wide: true }], { ok: L("Apply") });
+    { id: "crAv", label: L("Available"), value: credNum(d.credits) }, { id: "crPe", label: L("Pending"), value: credNum(d.pending_sum) },
+    { id: "crRe", label: L("Redeemed in total"), value: credNum(d.redeemed), wide: true }], { ok: L("Apply") });
   if (!v) return;
   try {
     const r = await api("api/credits", { method: "POST", body: { available: v.crAv.replace(/[.\s]/g, ""), pending: v.crPe.replace(/[.\s]/g, ""), redeemed: v.crRe.replace(/[.\s]/g, "") } });

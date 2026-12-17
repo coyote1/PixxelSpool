@@ -2363,7 +2363,6 @@
  "Take over {0} spools": "{0} spoelen overnemen",
  "Take over {0} spools from Spoolman? A backup is made before.": "{0} spoelen overnemen uit Spoolman? Vooraf wordt een back-up gemaakt.",
  "Taken from the invoice": "Overgenomen van de factuur",
- "Taken from your order {0}.": "Overgenomen uit je bestelling {0}.",
  "Taken out": "Verwijderd",
  "Taken out of the AMS: {0} goes back to slot {1}": "Uit de AMS gehaald: {0} hoort op plek {1}",
  "Taken out of the AMS: {0} has no storage slot yet": "Uit de AMS gehaald: {0} heeft nog geen plek in de opslag",
@@ -3626,5 +3625,6 @@
  "Not filament: {0}. It goes to your order without filament of {1} ({2}).": "Geen filament: {0}. Dit gaat naar je bestelling zonder filament van {1} ({2}).",
  "Not filament: {0}. It becomes an order without filament of its own ({1}).": "Geen filament: {0}. Dit wordt een eigen bestelling zonder filament ({1}).",
  "There is no filament on this invoice": "Op deze factuur staat geen filament",
- "This invoice does not fit this order: none of its colors is on it": "Deze factuur past niet bij deze bestelling: geen van de kleuren staat erop"
+ "This invoice does not fit this order: none of its colors is on it": "Deze factuur past niet bij deze bestelling: geen van de kleuren staat erop",
+ "Taken from your order.": "Overgenomen uit je bestelling."
 }

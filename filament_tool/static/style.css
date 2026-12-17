@@ -4859,3 +4859,15 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .ordkpis .kpi.kview { justify-content: flex-start; }    /* the number right under its label, also beside a tile with a note */
 .ogift { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); margin-left: 6px; vertical-align: 1px; }
 .ometa .ogift { margin-left: 0; }
+/* order windows: details found on tablet and phone */
+.crstats > div > span { overflow-wrap: normal; word-break: normal; hyphens: auto; }
+@media (max-width: 480px) { .crstats > div > span { font-size: 12px; } .crstats > div > b { font-size: 20px; } }
+@media (max-width: 1000px) { .ordlist .ordrow .osw { display: none; } }      /* the list is narrow on a tablet: date, text and sum first */
+.ordnew .ordkpis .kpi.kview > .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ordnew .ordkpis .kpi.kview b { white-space: nowrap; }
+.ordnew .ordkpis .kpi:last-child:nth-child(odd):not(.odate) { grid-column: 1 / -1; }   /* no empty half beside the last tile */
+.invdlg .ordkpis .kpi.odate { grid-column: 1 / -1; }
+.ordnew .orditems.ordro .ordf .oqv { min-width: 2.4em; text-align: right; }
+.ordnew .orditems.ordro .ordf b { min-width: 4.8em; text-align: right; }
+.ordnew input[type="checkbox"] { accent-color: var(--accent); }
+@media (max-width: 600px) { .dlg.ordview .actions button { flex: 1 1 auto; } }

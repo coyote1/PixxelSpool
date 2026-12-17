@@ -2363,7 +2363,6 @@
  "Take over {0} spools": "Importar {0} bobinas",
  "Take over {0} spools from Spoolman? A backup is made before.": "¿Importar {0} bobinas desde Spoolman? Antes se hace una copia de seguridad.",
  "Taken from the invoice": "Tomado de la factura",
- "Taken from your order {0}.": "Tomado de tu pedido {0}.",
  "Taken out": "Sacada",
  "Taken out of the AMS: {0} goes back to slot {1}": "Retirada del AMS: {0} vuelve a la posición {1}",
  "Taken out of the AMS: {0} has no storage slot yet": "Retirada del AMS: {0} aún no tiene posición",
@@ -3626,5 +3625,6 @@
  "Not filament: {0}. It goes to your order without filament of {1} ({2}).": "No es filamento: {0}. Va a tu pedido sin filamento del {1} ({2}).",
  "Not filament: {0}. It becomes an order without filament of its own ({1}).": "No es filamento: {0}. Será un pedido propio sin filamento ({1}).",
  "There is no filament on this invoice": "En esta factura no hay filamento",
- "This invoice does not fit this order: none of its colors is on it": "Esta factura no corresponde a este pedido: ninguno de sus colores aparece en ella"
+ "This invoice does not fit this order: none of its colors is on it": "Esta factura no corresponde a este pedido: ninguno de sus colores aparece en ella",
+ "Taken from your order.": "Tomado de tu pedido."
 }
