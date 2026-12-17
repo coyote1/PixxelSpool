@@ -775,6 +775,7 @@ script:
           on_response:
             - lambda: |-
                 if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
+                if (response->status_code == 404) return;    // original PixxelSpool: no /find, see below
                 scale_ui::Spool s;
                 if (response->status_code == 200) {
                   json::parse_json(body, [&](JsonObject root) -> bool { s = scale_ui::from_json(root["spool"].as<JsonObject>()); return true; });
@@ -788,9 +789,44 @@ script:
                   id(message) = "";
                   id(buzzer).play("ok:d=16,o=6,b=200:c7");
                 }
+            - if:
+                condition:
+                  lambda: return response->status_code == 404;
+                then:
+                  - script.execute:
+                      id: plain_scan
+                      scan: !lambda return scan;
+                else:
+                  - script.execute: ui_status
+                  - script.execute: ui_spool
+                  - lvgl.page.show: page_main
+          on_error:
+            - lambda: id(message) = "PixxelSpool nicht erreichbar";
             - script.execute: ui_status
-            - script.execute: ui_spool
-            - lvgl.page.show: page_main
+
+  - id: plain_scan         # PixxelSpool without the scale part: hand the tag over like the wireless reader does
+    mode: single
+    parameters:
+      scan: string
+    then:
+      - http_request.post:
+          url: !lambda return id(server).state + "/api/wreader/scan";
+          request_headers:
+            Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
+            Content-Type: application/json
+          body: !lambda return scan;
+          capture_response: true
+          max_response_buffer_size: 1kB
+          on_response:
+            - lambda: |-
+                std::string res = "error";
+                if (response->status_code == 200) {
+                  json::parse_json(body, [&](JsonObject root) -> bool { res = root["result"] | "error"; return true; });
+                }
+                if (res == "ok") { id(message) = "Tag an PixxelSpool gemeldet"; id(buzzer).play("ok:d=16,o=6,b=200:c7"); }
+                else if (res == "attention") { id(message) = "Tag gemeldet: in PixxelSpool ansehen"; id(buzzer).play("attn:d=16,o=6,b=200:c7,p,c7"); }
+                else { id(message) = "Tag nicht erkannt (kein Bambu-Tag?)"; id(buzzer).play("err:d=8,o=4,b=160:c,p,c"); }
+            - script.execute: ui_status
           on_error:
             - lambda: id(message) = "PixxelSpool nicht erreichbar";
             - script.execute: ui_status
