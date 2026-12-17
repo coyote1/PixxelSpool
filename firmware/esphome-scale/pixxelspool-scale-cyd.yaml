@@ -70,7 +70,7 @@ scale_ui:     # spool data types and JSON helpers (components/scale_ui/scale_ui.
 
 logger:
   baud_rate: 0          # GPIO1 (TX) clocks the HX711
-  level: INFO
+  level: DEBUG
   logs:
     captive_portal: WARN
     component: ERROR
