@@ -3595,5 +3595,6 @@
  "More spools of this color have arrived already: {0}": "Van deze kleur zijn al meer spoelen binnen: {0}",
  "Spools of it have arrived already: it stays part of the order.": "Hiervan zijn al spoelen binnen: hij blijft deel van de bestelling.",
  "Spools of this color have arrived already: {0}": "Van deze kleur zijn al spoelen binnen: {0}",
- "{0} arrived": "{0} binnen"
+ "{0} arrived": "{0} binnen",
+ "The spools you took out go back to their old slots: hold one to the reader and PixxelSpool shows where, or put all back along the list and tap “All done”.": "De uitgenomen spoelen gaan terug naar hun oude plekken: leg er een op de lezer en PixxelSpool toont waar, of zet ze allemaal terug volgens de lijst en tik op „Alles klaar”."
 }

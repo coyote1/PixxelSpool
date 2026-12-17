@@ -3595,5 +3595,6 @@
  "More spools of this color have arrived already: {0}": "Von dieser Farbe sind schon mehr Rollen angekommen: {0}",
  "Spools of it have arrived already: it stays part of the order.": "Davon sind schon Rollen angekommen: sie bleibt Teil der Bestellung.",
  "Spools of this color have arrived already: {0}": "Von dieser Farbe sind schon Rollen angekommen: {0}",
- "{0} arrived": "{0} angekommen"
+ "{0} arrived": "{0} angekommen",
+ "The spools you took out go back to their old slots: hold one to the reader and PixxelSpool shows where, or put all back along the list and tap “All done”.": "Die herausgenommenen Rollen kommen zurück an ihre alten Plätze: Leg eine auf den Leser und PixxelSpool zeigt, wohin, oder stell alle laut Liste zurück und tippe auf „Alles erledigt“."
 }

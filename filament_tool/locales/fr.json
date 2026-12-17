@@ -3595,5 +3595,6 @@
  "More spools of this color have arrived already: {0}": "Plus de bobines de cette couleur sont déjà arrivées : {0}",
  "Spools of it have arrived already: it stays part of the order.": "Des bobines sont déjà arrivées : elle reste dans la commande.",
  "Spools of this color have arrived already: {0}": "Des bobines de cette couleur sont déjà arrivées : {0}",
- "{0} arrived": "{0} arrivée(s)"
+ "{0} arrived": "{0} arrivée(s)",
+ "The spools you took out go back to their old slots: hold one to the reader and PixxelSpool shows where, or put all back along the list and tap “All done”.": "Les bobines sorties retournent à leurs anciennes places : pose-en une sur le lecteur et PixxelSpool montre où, ou remets-les toutes selon la liste et touche « Tout est fait »."
 }
