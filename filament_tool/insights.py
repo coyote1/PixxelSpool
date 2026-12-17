@@ -468,6 +468,15 @@ CREDITS_DELAY_DAYS = 14     # #170: Bambu Lab books earned credits 14 days after
 CREDITS_RECENT_DAYS = 60    # orders older than this have long been credited
 
 
+def _checked(st: dict, o: dict) -> bool:
+    """Whether the credits balance was compared with Bambu Lab's page after this order was recorded: the balance typed in
+    then is right, so a later change to the order (an invoice added afterwards, a correction) does not move it."""
+    at = str(st.get("credits_checked") or "")
+    m = re.match(r"[a-z]?(\d{14})", str(o.get("id") or ""))
+    rec = m.group(1) if m else str(o.get("date") or "").replace("-", "")[:8] + "235959"
+    return bool(at) and rec < at
+
+
 def _taken(o: dict) -> int:
     """The credits recording an order really took from the balance (never more than there were). Orders from before
     this was kept: all they used."""
@@ -556,7 +565,8 @@ def reconcile_credits(conn: sqlite3.Connection, available, pending=None, redeeme
     if blank(available):
         raise ValueError("Please enter the credits")
     st = settings.load()
-    patch: dict = {"credits": whole(available)}
+    # the balance as Bambu Lab shows it, and when: orders recorded before it are in it already (see _checked)
+    patch: dict = {"credits": whole(available), "credits_checked": datetime.now().strftime("%Y%m%d%H%M%S")}
     missing = 0
     if not blank(pending):
         want, today = whole(pending), datetime.now().date()
@@ -929,6 +939,11 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     credits = have - o["credits_taken"]
     if was_earned and _booked(old):
         credits += earned - was_earned          # in the balance already: only the difference
+    if _checked(st, old):                       # compared with Bambu Lab since: that balance stays, so does the redeemed sum
+        credits = int(st.get("credits") or 0)
+        o["credits_taken"] = used
+        if used != was_used:
+            st["credits_used_before"] = max(0, int(st.get("credits_used_before") or 0) - (used - was_used))
     elif earned and not was_earned:             # earned credits added later: they come 14 days after the delivery as usual
         o["credits_booked"] = False
         if not other and not any(not _open(e) and e.get("order") == oid for e in lst):
@@ -938,7 +953,8 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
         o["credits_booked"] = True
         o.pop("credits_due", None)
     orders[k] = o
-    settings.save({"orders": orders, "shop_list": lst, "credits": max(0, credits)})
+    settings.save({"orders": orders, "shop_list": lst, "credits": max(0, credits),
+                   **({"credits_used_before": st["credits_used_before"]} if "credits_used_before" in st else {})})
     book_credits()
     return {"order": o, "spools": n, "kept": kept}
 

@@ -109,6 +109,7 @@ DEFAULTS = {
     "orders": [],             # #64: shop orders: date, items with prices, shipping, credits used / earned
     "credits": 0,             # #64: Bambu Lab credits you have (100 credits = 1 €)
     "credits_used_before": 0, # credits redeemed in orders that are not recorded here
+    "credits_checked": "",    # when the credits were last compared with Bambu Lab's page (YYYYMMDDHHMMSS)
     "parcels": [],            # #71: parcels of an order: [{"id", "order", "carrier", "tracking", "date"}]; shop_list entries point to one
     "used_up_hidden": {},     # "used up" colors removed from the shopping list: {"product id": time of the last empty spool}
     "min_stock": {},          # minimum number of spools per color: {"product id": n}; below it the color goes on the shopping list
@@ -771,6 +772,8 @@ def save(patch: dict) -> dict:
         for k in ("credits", "credits_used_before"):
             if k in patch:
                 cur[k] = _clamp(patch.get(k), 0, 10 ** 7, 0)
+        if "credits_checked" in patch and re.fullmatch(r"\d{14}|", str(patch["credits_checked"] or "")):
+            cur["credits_checked"] = str(patch["credits_checked"] or "")
         if isinstance(patch.get("parcels"), list):
             cur["parcels"] = [{"id": str(x.get("id") or "")[:20], "order": str(x.get("order") or "")[:20],
                                "carrier": str(x.get("carrier") or "")[:20], "tracking": str(x.get("tracking") or "").strip()[:60],
