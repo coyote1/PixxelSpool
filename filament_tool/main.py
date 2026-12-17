@@ -5091,6 +5091,19 @@ def invoice_apply(payload: dict = Body(...)):
     return res
 
 
+@app.delete("/api/orders/{oid}/invoice")
+def order_invoice_remove(oid: str):
+    """Take the invoice off an order (PDF and shop order number); prices, shipping and credits stay."""
+    from . import invoice
+    try:
+        insights.invoice_remove(oid[:20])
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    invoice.remove(oid[:20])
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
 @app.get("/api/orders/{oid}/invoice")
 def order_invoice(oid: str):
     """The invoice (PDF) kept with an order."""

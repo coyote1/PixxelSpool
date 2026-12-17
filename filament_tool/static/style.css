@@ -4805,5 +4805,12 @@ button.altchip:hover { border-color: var(--accent); }
 /* "Edit order" in the same window: the order day over the money tiles, spools that came in already marked on their line */
 .ordnew .ordkpis.oa-kpis .kpi.odate { grid-column: 1 / -1; }
 .ordnew .kin input#oDay { font-size: 18px; color-scheme: light dark; }
-.ordnew .orditems .ometa .oarr { font-size: 12px; font-weight: 600; color: var(--ok, #3fb950); }
+.ordnew .orditems .ometa .oarr { font-size: 12px; font-weight: 600; color: var(--good); }
 .ordnew .orditems .ordchk input:disabled { opacity: .55; }
+
+/* orders: which ones have their invoice; the invoice next to the order */
+.ordrow .oinvtag { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 18px; color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); vertical-align: 1px; }
+.invdlg .invok { color: var(--good); font-weight: 700; margin-left: 6px; }
+.invdlg p.invcmp { font-weight: 600; margin: 4px 0 8px; }
+.invdlg p.invcmp.invok { margin-left: 0; }
+.invdlg .orditems li.invdiff { background: color-mix(in srgb, var(--warn) 10%, transparent); border-radius: 8px; }

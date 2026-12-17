@@ -3597,5 +3597,14 @@
  "Spools of this color have arrived already: {0}": "Des bobines de cette couleur sont déjà arrivées : {0}",
  "{0} arrived": "{0} arrivée(s)",
  "In PixxelSpool everything goes back to its old slot at once. Put the spools you took out back there.": "Dans PixxelSpool, tout retrouve aussitôt son ancienne place. Remets-y les bobines sorties.",
- "Everything is back on its old slot. Spools you took out go back there.": "Tout est de nouveau à son ancienne place. Remets-y les bobines sorties."
+ "Everything is back on its old slot. Spools you took out go back there.": "Tout est de nouveau à son ancienne place. Remets-y les bobines sorties.",
+ "Remove invoice": "Retirer la facture",
+ "Remove the invoice from this order? Prices, shipping and credits stay as they are.": "Retirer la facture de cette commande ? Les prix, la livraison et les crédits restent tels quels.",
+ "Invoice removed": "Facture retirée",
+ "This order has no invoice": "Cette commande n’a pas de facture",
+ "{0} on the invoice": "{0} sur la facture",
+ "Everything matches your order": "Tout correspond à ta commande",
+ "{0} difference to your order": "{0} différence avec ta commande",
+ "{0} differences to your order": "{0} différences avec ta commande",
+ "This invoice does not fit your order of {0}: none of its colors is on it.": "Cette facture ne correspond pas à ta commande du {0} : aucune de ses couleurs n’y figure."
 }

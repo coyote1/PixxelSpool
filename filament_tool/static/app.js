@@ -11514,13 +11514,28 @@ function invoiceDialog(p, ordersList) {
     const li = (a, b, cls = "") => `<li class="${cls}"><span class="grow">${a}</span><span class="ordf">${b}</span></li>`;
     const name = (x) => esc(`${x.qty}× ${x.name}`) + (x.refill ? `<span class="sub"> ${L("Refill")}</span>` : "");
     const arrow = (a, b) => a == null || Math.abs(+a - +b) < 0.006 ? `<b>${money(b)}</b>` : `<span class="sub">${money(a)}</span> → <b>${money(b)}</b>`;
-    let body;
+    let body, none = false;
     if (p.order) {
-      body = `<p>${esc(p.same ? L("This invoice belongs to your order of {0}.", dateShort(p.date)) : L("This invoice probably belongs to your order of {0}.", dateShort(p.date)))}${p.same ? "" : ` <button class="small" data-inew>${L("No, a new order")}</button>`}</p>
-        <ul class="shop orditems">${p.lines.map((l) => li(name(l), l.new == null ? `<span class="sub">${L("not on the invoice")}</span>` : arrow(l.old, l.new))).join("")}</ul>
-        ${p.extra.length ? `<p class="sub">${L("Also on the invoice, but not in this order:")} ${esc(p.extra.map((x) => `${x.qty}× ${x.name}`).join(", "))}</p>` : ""}
-        <div class="ordsum"><span>${L("Shipping")}</span><b>${arrow(p.old.shipping, p.shipping)}</b>
-          <span>${L("Credits used")}</span><b>${p.old.credits_used !== p.credits_used ? `<span class="sub">${credNum(p.old.credits_used)}</span> → ` : ""}${credNum(p.credits_used)}</b></div>
+      // each line of the order next to the invoice: the same (✓), another price (old → new), another number, or missing
+      const same = (a, b) => a != null && b != null && Math.abs(+a - +b) < 0.006;
+      const okMark = `<span class="invok">✓</span>`;
+      const cmp = (l) => {
+        if (l.new == null) return [false, `<span class="owarn">${L("not on the invoice")}</span>`];
+        const qty = l.qty_invoice !== l.qty, ok = !qty && same(l.old, l.new);
+        return [ok, (qty ? `<span class="owarn">${esc(L("{0} on the invoice", l.qty_invoice))}</span> ` : "") + arrow(l.old, l.new) + (ok ? okMark : "")];
+      };
+      const rows = p.lines.map((l) => [l, ...cmp(l)]);
+      const shipOk = same(p.old.shipping, p.shipping), credOk = p.old.credits_used === p.credits_used;
+      const tot = target && !p.extra.length && !p.other.length && inv.total != null ? [same(target.total, inv.total), target.total, inv.total] : null;
+      const diff = rows.filter((r) => !r[1]).length + p.extra.length + !shipOk + !credOk + (tot && !tot[0] ? 1 : 0);
+      none = !p.lines.some((l) => l.new != null);       // not one color of the order on it: another order's invoice
+      body = `<p>${esc(none ? L("This invoice does not fit your order of {0}: none of its colors is on it.", dateShort(p.date)) : p.same ? L("This invoice belongs to your order of {0}.", dateShort(p.date)) : L("This invoice probably belongs to your order of {0}.", dateShort(p.date)))}${p.same ? "" : ` <button class="small" data-inew>${L("No, a new order")}</button>`}</p>
+        <p class="invcmp ${diff ? "owarn" : "invok"}">${esc(diff ? Lp(diff, "{0} difference to your order", "{0} differences to your order") : L("Everything matches your order"))}</p>
+        <ul class="shop orditems">${rows.map(([l, ok, html]) => li(name(l), html, ok ? "" : "invdiff")).join("")}</ul>
+        ${p.extra.length ? `<p class="sub owarn">${L("Also on the invoice, but not in this order:")} ${esc(p.extra.map((x) => `${x.qty}× ${x.name}`).join(", "))}</p>` : ""}
+        <div class="ordsum"><span>${L("Shipping")}</span><b>${arrow(p.old.shipping, p.shipping)}${shipOk ? okMark : ""}</b>
+          <span>${L("Credits used")}</span><b>${credOk ? "" : `<span class="sub">${credNum(p.old.credits_used)}</span> → `}${credNum(p.credits_used)}${credOk ? okMark : ""}</b>
+          ${tot ? `<span>${L("Total")}</span><b>${arrow(tot[1], tot[2])}${tot[0] ? okMark : ""}</b>` : ""}</div>
         <p class="sub">${L("The price per spool is worked out again. Spools with the list price get the price you paid, prices you entered by hand stay.")}</p>`;
     } else {
       const miss = p.items.reduce((a, it) => a + Math.max(0, it.qty - it.spools.length), 0);
@@ -11538,7 +11553,7 @@ function invoiceDialog(p, ordersList) {
       ${body}
       ${rest.length ? `<p class="sub owarn">${L("Not in the catalog, left out:")} ${esc(rest.join(", "))}</p>` : ""}
       ${p.other.length ? `<p class="sub">${L("Not filament, left out:")} ${esc(p.other.map((x) => `${x.qty}× ${x.name}`).join(", "))}</p>` : ""}
-      <div class="actions"><span class="grow"></span><button data-ix>${L("Cancel")}</button><button class="primary" data-iok>${p.order ? L("Apply") : L("Add order")}</button></div></div>`;
+      <div class="actions"><span class="grow"></span><button data-ix>${L("Cancel")}</button>${none ? "" : `<button class="primary" data-iok>${p.order ? L("Apply") : L("Add order")}</button>`}</div></div>`;
     document.body.append(wrap);
     requestAnimationFrame(() => wrap.classList.add("in"));
     const close = (v) => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); done(v); };
@@ -11602,7 +11617,7 @@ async function loadOrders() {
   const row = (o) => {
     const other = o.kind === "other", n = (o.items || []).reduce((a, i) => a + i.qty, 0), earned = +o.credits_earned || 0, used = +o.credits_used || 0;
     const cr = [used ? "−" + credNum(used) : "", earned ? "+" + credNum(earned) : ""].filter(Boolean).join(" / ");
-    return `<details class="ordrow" data-oid="${esc(o.id)}"${ordRows.has(o.id) ? " open" : ""}><summary><span><b>${esc(dateShort(o.date))}</b><small class="ohint">${esc(other ? L("Without filament") : Lp(n, "{0} spool", "{0} spools"))}${cr ? " · " + esc(L("{0} credits", cr)) : ""}</small></span>${other ? "" : `<b>${money(o.total)}</b>`}${CHEV}</summary>
+    return `<details class="ordrow" data-oid="${esc(o.id)}"${ordRows.has(o.id) ? " open" : ""}><summary><span><b>${esc(dateShort(o.date))}</b><small class="ohint">${esc(other ? L("Without filament") : Lp(n, "{0} spool", "{0} spools"))}${cr ? " · " + esc(L("{0} credits", cr)) : ""}${o.invoice ? `<span class="oinvtag">${L("Invoice")}</span>` : ""}</small></span>${other ? "" : `<b>${money(o.total)}</b>`}${CHEV}</summary>
       <div class="ordbody">
       ${(o.items || []).map((i) => line(`${i.qty}× ${i.name}${i.refill ? " (" + L("Refill") + ")" : ""}`, i.total != null ? money(i.total) : "")).join("")}
       ${o.shipping ? line(L("Shipping"), money(o.shipping)) : ""}
@@ -11612,7 +11627,7 @@ async function loadOrders() {
       ${earned ? `<label class="ordline"><span>${L("Arrived on")}</span><input type="date" data-oday="${esc(o.id)}" min="${esc(o.date || "")}" max="${todayIso()}" value="${arrived(o)}"></label>` : ""}
       ${o.shop_no ? line(L("Shop order"), esc(o.shop_no)) : ""}
       <div class="actions"><button class="small" data-oedit="${esc(o.id)}">${L("Edit")}</button>${other ? "" : `<button class="small" data-again="${esc(o.id)}">${L("Order again")}</button>`}
-        ${other ? "" : o.invoice ? `<a class="btn small" href="api/orders/${encodeURIComponent(o.id)}/invoice" target="_blank" rel="noopener">${L("Invoice")}</a>` : `<button class="small" data-oinv="${esc(o.id)}">${L("Add invoice")}</button>`}<span class="grow"></span><button class="small danger" data-odel="${esc(o.id)}">${L("Delete")}</button></div></div></details>`;
+        ${other ? "" : o.invoice ? `<a class="btn small" href="api/orders/${encodeURIComponent(o.id)}/invoice" target="_blank" rel="noopener">${L("Invoice")}</a><button class="small" data-oinvdel="${esc(o.id)}">${L("Remove invoice")}</button>` : `<button class="small" data-oinv="${esc(o.id)}">${L("Add invoice")}</button>`}<span class="grow"></span><button class="small danger" data-odel="${esc(o.id)}">${L("Delete")}</button></div></div></details>`;
   };
   const list = ordAll ? d.orders : d.orders.slice(0, 6);
   box.innerHTML = `<div class="optcard">${list.map(row).join("") || `<p class="sub crnote">${L("No orders yet. Record one from the shopping list in the catalog.")}</p>`}
@@ -11642,6 +11657,11 @@ async function loadOrders() {
     try { const r = await api(`api/orders/${encodeURIComponent(o.id)}/lines`); orderDialog({ order: r.order, lines: r.lines, balance: d.credits }); } catch (e) { toast(tr(e.message)); } }));
   box.querySelectorAll("[data-oinv]").forEach((b) => (b.onclick = async () => { const f = await invoicePick(false); if (f.length) invoiceRun(f, b.dataset.oinv, d.orders); }));
   $("#invImport").onclick = async () => { const f = await invoicePick(true); if (f.length) invoiceRun(f, "", d.orders); };
+  box.querySelectorAll("[data-oinvdel]").forEach((b) => (b.onclick = async () => {
+    if (!await ask(L("Remove the invoice from this order? Prices, shipping and credits stay as they are."), { title: L("Remove invoice"), danger: true, ok: L("Remove") })) return;
+    try { await api(`api/orders/${encodeURIComponent(b.dataset.oinvdel)}/invoice`, { method: "DELETE" }); toast(L("Invoice removed")); } catch (e) { toast(tr(e.message)); }
+    loadOrders();
+  }));
   // #78: an old order back on the shopping list
   box.querySelectorAll("[data-again]").forEach((b) => (b.onclick = async () => {
     try { const r = await api(`api/orders/${encodeURIComponent(b.dataset.again)}/again`, { method: "POST", body: {} }); insights = r; drawInsights(); drawCatalog();

@@ -3597,5 +3597,14 @@
  "Spools of this color have arrived already: {0}": "Von dieser Farbe sind schon Rollen angekommen: {0}",
  "{0} arrived": "{0} angekommen",
  "In PixxelSpool everything goes back to its old slot at once. Put the spools you took out back there.": "In PixxelSpool kommt sofort alles wieder an seinen alten Platz. Die herausgenommenen Rollen stellst du dorthin zurück.",
- "Everything is back on its old slot. Spools you took out go back there.": "Alles steht wieder an seinem alten Platz. Herausgenommene Rollen stellst du dorthin zurück."
+ "Everything is back on its old slot. Spools you took out go back there.": "Alles steht wieder an seinem alten Platz. Herausgenommene Rollen stellst du dorthin zurück.",
+ "Remove invoice": "Rechnung entfernen",
+ "Remove the invoice from this order? Prices, shipping and credits stay as they are.": "Rechnung von dieser Bestellung entfernen? Preise, Versand und Credits bleiben, wie sie sind.",
+ "Invoice removed": "Rechnung entfernt",
+ "This order has no invoice": "Diese Bestellung hat keine Rechnung",
+ "{0} on the invoice": "{0} auf der Rechnung",
+ "Everything matches your order": "Alles passt zu deiner Bestellung",
+ "{0} difference to your order": "{0} Abweichung zu deiner Bestellung",
+ "{0} differences to your order": "{0} Abweichungen zu deiner Bestellung",
+ "This invoice does not fit your order of {0}: none of its colors is on it.": "Diese Rechnung passt nicht zu deiner Bestellung vom {0}: Keine ihrer Farben steht darauf."
 }

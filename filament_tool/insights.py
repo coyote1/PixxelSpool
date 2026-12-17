@@ -1417,6 +1417,21 @@ def invoice_draft(conn: sqlite3.Connection, inv: dict) -> dict:
 
 
 @settings.changes
+def invoice_remove(oid: str) -> None:
+    """Take the invoice off an order: its PDF goes (by the caller), the order forgets the invoice and its shop order
+    number, so the invoice can be added again (to this order or another one). Prices, shipping and credits stay."""
+    st = settings.load()
+    orders, found = [], False
+    for o in st.get("orders") or []:
+        if isinstance(o, dict) and o.get("id") == oid and (o.get("invoice") or o.get("shop_no")):
+            o, found = {k: v for k, v in o.items() if k not in ("invoice", "shop_no")}, True
+        orders.append(o)
+    if not found:
+        raise ValueError("This order has no invoice")
+    settings.save({"orders": orders})
+
+
+@settings.changes
 def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None, spools: Optional[list] = None) -> dict:
     """Apply an invoice. To an order (oid, or the one with its shop order number): the prices of its lines, shipping and
     credits, worked out again for its spools as when editing it. Else a new past order: it does not touch the credits

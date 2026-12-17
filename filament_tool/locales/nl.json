@@ -3597,5 +3597,14 @@
  "Spools of this color have arrived already: {0}": "Van deze kleur zijn al spoelen binnen: {0}",
  "{0} arrived": "{0} binnen",
  "In PixxelSpool everything goes back to its old slot at once. Put the spools you took out back there.": "In PixxelSpool gaat alles meteen terug naar zijn oude plek. Zet de uitgenomen spoelen daar terug.",
- "Everything is back on its old slot. Spools you took out go back there.": "Alles staat weer op zijn oude plek. Zet uitgenomen spoelen daar terug."
+ "Everything is back on its old slot. Spools you took out go back there.": "Alles staat weer op zijn oude plek. Zet uitgenomen spoelen daar terug.",
+ "Remove invoice": "Factuur verwijderen",
+ "Remove the invoice from this order? Prices, shipping and credits stay as they are.": "Factuur van deze bestelling verwijderen? Prijzen, verzending en credits blijven zoals ze zijn.",
+ "Invoice removed": "Factuur verwijderd",
+ "This order has no invoice": "Deze bestelling heeft geen factuur",
+ "{0} on the invoice": "{0} op de factuur",
+ "Everything matches your order": "Alles klopt met je bestelling",
+ "{0} difference to your order": "{0} verschil met je bestelling",
+ "{0} differences to your order": "{0} verschillen met je bestelling",
+ "This invoice does not fit your order of {0}: none of its colors is on it.": "Deze factuur hoort niet bij je bestelling van {0}: geen van de kleuren staat erop."
 }
