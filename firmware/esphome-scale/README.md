@@ -14,7 +14,7 @@ sich genauso und nutzt dieselbe NFC-Komponente (`bambu_pn532`, liest Bambu-Tags 
 | Wägezelle | Wägebalken 3 kg (4 Drähte) |
 | ADC | HX711-Modul |
 | NFC | PN532 V3, I2C (SW1 **ON**, SW2 OFF) |
-| Lautsprecher | optional, am Lautsprecher-Stecker P4 des CYD |
+| Lautsprecher | optional, 8 Ω, direkt am Lautsprecher-Stecker P4 (SPEAK) des CYD, Verstärker ist auf dem CYD; Lautstärke und „Test beep“ auf der Webseite der Waage |
 
 ## Verdrahtung
 

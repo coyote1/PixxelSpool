@@ -47,6 +47,7 @@ esphome:
   on_boot:
     priority: -100
     then:
+      - lambda: id(buzzer).set_gain(id(volume).state / 100.0f);
       - script.execute: ui_spool
       - script.execute: ui_status
 
@@ -189,6 +190,21 @@ text:
 
 number:
   - platform: template
+    id: volume
+    name: "Speaker volume"
+    icon: mdi:volume-high
+    unit_of_measurement: "%"
+    min_value: 0
+    max_value: 100
+    step: 5
+    initial_value: 60
+    optimistic: true
+    restore_value: true
+    mode: slider
+    entity_category: config
+    on_value:
+      - lambda: id(buzzer).set_gain(x / 100.0f);
+  - platform: template
     id: cal_weight
     name: "Calibration weight"
     icon: mdi:weight-gram
@@ -203,6 +219,12 @@ number:
     entity_category: config
 
 button:
+  - platform: template
+    name: "Test beep"
+    icon: mdi:volume-source
+    entity_category: config
+    on_press:
+      - lambda: id(buzzer).play("ok:d=16,o=6,b=200:c,e,g");
   - platform: template
     name: "Zero the scale"
     icon: mdi:scale-balance
@@ -364,6 +386,7 @@ light:
 rtttl:
   id: buzzer
   output: speaker_out
+  gain: 60%                # overridden by "Speaker volume"
 
 font:
   - file: "gfonts://Roboto"
