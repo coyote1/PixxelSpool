@@ -11538,7 +11538,7 @@ function invoiceDialog(p, ordersList) {
     const prod = (id) => (products || []).find((x) => String(x.id) === String(id));
     const swOf = (id) => prod(id) ? sw(prod(id)) : `<span class="swatch none"></span>`;
     const li = (id, nm, right, cls = "") => `<li class="${cls}"><span class="ordchk">${swOf(id)}<span class="grow"><span class="oname">${nm}</span></span></span><span class="ordf">${right}</span></li>`;
-    const name = (x) => esc(`${x.qty}× ${x.name}`) + (x.refill ? ` <span class="rfl on">${L("Refill")}</span>` : "");
+    const name = (x) => esc(`${x.qty}× ${x.name}`) + (x.refill ? ` <span class="rfl on">${L("Refill")}</span>` : "") + (x.free ? ` <span class="ogift">${L("Gift")}</span>` : "");
     const arrow = (a, b) => a == null || Math.abs(+a - +b) < 0.006 ? `<b>${money(b)}</b>` : `<span class="sub">${money(a)}</span> → <b>${money(b)}</b>`;
     const okMark = `<span class="invok">✓</span>`;
     let body, none = false;
@@ -11585,9 +11585,12 @@ function invoiceDialog(p, ordersList) {
         </div><div class="oa-side"><div class="kpis ordkpis oa-kpis">${kTile(L("Shipping"), money(p.shipping))}${kTile(L("Credits used"), credNum(p.credits_used))}</div>
         <p class="sub ordhint">${L("A past order does not change your credits balance.")}</p></div></div>`;
     }
+    const goods = (p.other || []).map((x) => `${x.qty}× ${x.name}`).join(", ");
     const rest = [...(p.unknown || []).map((x) => `${x.qty}× ${x.name}${x.code ? ` (${x.code})` : ""}`)];
     body += `${rest.length ? `<p class="sub owarn ordhint">${L("Not in the catalog, left out:")} ${esc(rest.join(", "))}</p>` : ""}
-      ${p.other.length && p.kind !== "other" ? `<p class="sub ordhint">${L("Not filament, left out:")} ${esc(p.other.map((x) => `${x.qty}× ${x.name}`).join(", "))}</p>` : ""}`;
+      ${p.other.length && p.kind !== "other" ? `<p class="sub ordhint">${esc(!p.part ? `${L("Not filament, left out:")} ${goods}` : p.part.order
+        ? L("Not filament: {0}. It goes to your order without filament of {1} ({2}).", goods, dateShort(p.part.date), money(p.part.total))
+        : L("Not filament: {0}. It becomes an order without filament of its own ({1}).", goods, money(p.part.total)))}</p>` : ""}`;
     const sh = ordSheet(L("Invoice for the order of {0}", dateShort(inv.date)), esc([L("Order {0}", inv.order_no || ""), inv.invoice_date && inv.invoice_date !== inv.date ? L("invoice of {0}", dateShort(inv.invoice_date)) : "",
       inv.total != null ? money(inv.total) : ""].filter(Boolean).join(" · ")), body,
       `<span class="grow"></span><button data-ix>${L("Cancel")}</button>${none ? "" : `<button class="primary" data-iok>${p.order ? L("Apply") : L("Add order")}</button>`}`, "invdlg");
@@ -11681,7 +11684,7 @@ async function orderView(oid) {
     const l = lineOf(it), p = l || (products || []).find((x) => String(x.id) === String(it.id));
     const got = l ? Math.min(+l.arrived || 0, it.qty) : null, way = got == null ? 0 : it.qty - got;
     return `<li><span class="ordchk">${p ? sw(p) : `<span class="swatch none"></span>`}<span class="grow"><span class="oname">${esc(it.name)}</span>
-      <span class="ometa">${p?.bambu_no ? `<span class="sub">${esc(p.bambu_no)}</span>` : ""}${got ? `<span class="oarr">${esc(L("{0} arrived", got))}</span>` : ""}${way ? `<span class="oway">${esc(L("{0} on the way", way))}</span>` : ""}${it.refill ? `<span class="rfl on">${L("Refill")}</span>` : ""}</span></span></span>
+      <span class="ometa">${p?.bambu_no ? `<span class="sub">${esc(p.bambu_no)}</span>` : ""}${got ? `<span class="oarr">${esc(L("{0} arrived", got))}</span>` : ""}${way ? `<span class="oway">${esc(L("{0} on the way", way))}</span>` : ""}${it.refill ? `<span class="rfl on">${L("Refill")}</span>` : ""}${it.free ? `<span class="ogift">${L("Gift")}</span>` : ""}</span></span></span>
       <span class="ordf"><span class="oqv">${it.qty}×</span><b>${it.total != null ? money(it.total) : "–"}</b></span></li>`;
   }).join("");
   const inv = `<div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.file}</svg></span><div class="grow">

@@ -5087,6 +5087,8 @@ def invoice_apply(payload: dict = Body(...)):
     except ValueError as e:
         raise logic.InventoryError(str(e))
     invoice.attach(str(payload.get("token")), res["order"])
+    if res.get("also"):                     # the printer etc. of a mixed invoice: its order without filament, same PDF
+        invoice.copy(res["order"], res["also"])
     broadcast({"type": "changed"})
     return res
 

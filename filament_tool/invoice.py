@@ -102,9 +102,9 @@ def from_bambu(text: str) -> bool:
 
 
 def parse(text: str) -> dict:
-    """The order on a Bambu Lab store invoice: {shop, order_no, invoice_no, date, delivered, currency, lines, subtotal,
-    discount, credit, shipping, total}. lines: [{name, sku, variant, color, code, refill, grams, qty, list, total}];
-    variant (A00-K0) is set for filament only. Raises InvoiceError when it is no invoice PixxelSpool can read."""
+    """The order on a Bambu Lab store invoice: {shop, order_no, invoice_no, date (of the order), paid, invoice_date,
+    currency, lines, subtotal, discount, credit, shipping, total}. lines: [{name, sku, variant, color, code, refill, gift,
+    grams, qty, list, total}]; variant (A00-K0) is set for filament only, gift: given away by the store. Raises InvoiceError when it is no invoice PixxelSpool can read."""
     if not from_bambu(text):
         raise InvoiceError("This invoice is not from the Bambu Lab store. PixxelSpool can only read invoices of the Bambu Lab store so far.")
     order_no = _field(text, "Order Number")
@@ -129,7 +129,9 @@ def parse(text: str) -> dict:
             title = name[-1] if name else ""
             if len(name) > 1 and name[-2].rstrip().endswith("-"):
                 title = name[-2].rstrip() + " " + title
-            cur = {"name": title.strip(" -"), "sku": sku, "variant_text": ""}
+            # a spool the store gave away is marked "Gift" above its name
+            gift = any(x.strip().lower() == "gift" for x in name[:-1])
+            cur = {"name": title.strip(" -"), "sku": sku, "variant_text": "", "gift": gift}
             name = []
             i += 1
             continue
@@ -207,6 +209,18 @@ def attach(tok: str, oid: str) -> bool:
         return False
     src.replace(FOLDER / f"{oid}.pdf")
     return True
+
+
+def copy(src: str, dst: str) -> bool:
+    """The invoice of order src is also the one of order dst (one shop order recorded as two orders)."""
+    f = path(src)
+    if not f or not _OID.match(str(dst or "")):
+        return False
+    try:
+        (FOLDER / f"{dst}.pdf").write_bytes(f.read_bytes())
+        return True
+    except OSError:
+        return False
 
 
 def path(oid: str) -> Optional[Path]:

@@ -3621,5 +3621,8 @@
  "The order gets what you bought and paid. Its credits earned stay as they are.": "De bestelling krijgt wat je gekocht en betaald hebt. De verdiende credits blijven gelijk.",
  "Invoice for the order of {0}": "Factuur bij de bestelling van {0}",
  "invoice of {0}": "factuur van {0}",
- "With the invoice PixxelSpool knows what you bought and paid.": "Met de factuur weet PixxelSpool wat je gekocht en betaald hebt."
+ "With the invoice PixxelSpool knows what you bought and paid.": "Met de factuur weet PixxelSpool wat je gekocht en betaald hebt.",
+ "Gift": "Cadeau",
+ "Not filament: {0}. It goes to your order without filament of {1} ({2}).": "Geen filament: {0}. Dit gaat naar je bestelling zonder filament van {1} ({2}).",
+ "Not filament: {0}. It becomes an order without filament of its own ({1}).": "Geen filament: {0}. Dit wordt een eigen bestelling zonder filament ({1})."
 }

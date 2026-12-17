@@ -3621,5 +3621,8 @@
  "The order gets what you bought and paid. Its credits earned stay as they are.": "El pedido recibe lo que compraste y pagaste. Sus créditos obtenidos no cambian.",
  "Invoice for the order of {0}": "Factura del pedido del {0}",
  "invoice of {0}": "factura del {0}",
- "With the invoice PixxelSpool knows what you bought and paid.": "Con la factura, PixxelSpool sabe lo que compraste y pagaste."
+ "With the invoice PixxelSpool knows what you bought and paid.": "Con la factura, PixxelSpool sabe lo que compraste y pagaste.",
+ "Gift": "Regalo",
+ "Not filament: {0}. It goes to your order without filament of {1} ({2}).": "No es filamento: {0}. Va a tu pedido sin filamento del {1} ({2}).",
+ "Not filament: {0}. It becomes an order without filament of its own ({1}).": "No es filamento: {0}. Será un pedido propio sin filamento ({1})."
 }

@@ -1295,9 +1295,9 @@ def _inv_items(conn: sqlite3.Connection, inv: dict) -> dict:
             unknown.append({"name": f"{ln.get('name') or ''} {ln.get('color') or ''}".strip(), "code": ln.get("code") or ln.get("variant"),
                             "qty": ln.get("qty") or 1, "total": ln.get("total")})
             continue
-        k = (p["id"], bool(ln.get("refill")))
+        k = (p["id"], bool(ln.get("refill")), bool(ln.get("gift")))
         it = items.setdefault(k, {"id": p["id"], "name": f"{p['line']} {p['name_de'] or p['color_name'] or ''}".strip(),
-                                  "refill": k[1], "qty": 0, "total": 0.0, "list": p["list"]})
+                                  "refill": k[1], "qty": 0, "total": 0.0, "list": p["list"], **({"free": True} if k[2] else {})})
         it["qty"] += int(ln.get("qty") or 1)
         it["total"] = round(it["total"] + float(ln.get("total") or 0), 2)
     goods = sum(float(ln.get("total") or 0) for ln in inv.get("lines") or [])
@@ -1374,6 +1374,53 @@ def _other_plan(orders: list, inv: dict, oid: Optional[str], target: Optional[di
     return res
 
 
+def _other_part(orders: list, inv: dict, got: dict) -> Optional[dict]:
+    """The rest of an invoice with filament and other things (a printer, a plate …): it becomes an order without filament
+    of its own (or goes to one of about the same day added with "Add credits"), so the spending is complete.
+    {name, subtotal, shipping, credits_used, total, order (that one or None)}; None when there is nothing else on it."""
+    if not got["other"] or inv.get("total") is None:
+        return None
+    goods = sum(float(ln.get("total") or 0) for ln in inv.get("lines") or [])
+    mine = sum(float(x.get("total") or 0) for x in got["other"])
+    used_f = int(got["credits_used"])
+    filament = sum(it["total"] for it in got["items"]) + sum(float(u.get("total") or 0) for u in got["unknown"])
+    total = round(float(inv["total"]) - filament - got["shipping"] + used_f / CREDITS_PER_UNIT, 2)
+    used = max(0, int(round(float(inv.get("credit") or 0) * CREDITS_PER_UNIT)) - used_f)
+    sub = round(mine - float(inv.get("discount") or 0) * (mine / goods if goods > 0 else 0), 2)
+    ship = round(min(float(inv.get("shipping") or 0), max(0.0, total - sub + used / CREDITS_PER_UNIT)), 2)
+    sub = round(total - ship + used / CREDITS_PER_UNIT, 2)      # what is left, so both orders add up to the invoice
+    same = next((o for o in orders if o.get("kind") == "other" and o.get("shop_no") and o.get("shop_no") == inv.get("order_no")), None)
+    if same:
+        return None                         # recorded with this invoice already
+    near = None
+    try:
+        day = date.fromisoformat(inv.get("date") or "")
+        cands = [(abs((date.fromisoformat(str(o.get("date"))[:10]) - day).days), o) for o in orders
+                 if o.get("kind") == "other" and not o.get("shop_no") and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(o.get("date"))[:10])]
+        cands = [c for c in cands if c[0] <= INVOICE_DAYS]
+        near = min(cands, key=lambda c: c[0])[1] if cands else None
+    except ValueError:
+        pass
+    return {"name": _other_name(got), "subtotal": sub, "shipping": ship, "credits_used": used, "total": total,
+            "order": near["id"] if near else None, "date": near.get("date") if near else None}
+
+
+def _part_apply(conn: sqlite3.Connection, inv: dict, part: Optional[dict], meta: dict) -> Optional[str]:
+    """Record the rest of a mixed invoice (see _other_part). Returns the id of that order without filament."""
+    if not part:
+        return None
+    plan = {"order": part["order"], "other": [], **{k: part[k] for k in ("subtotal", "shipping", "credits_used", "total")}}
+    st = settings.load()
+    if part["order"]:
+        orders = [({**o, "shop_no": inv.get("order_no"), "invoice": meta, "subtotal": part["subtotal"], "name": o.get("name") or part["name"]}
+                   if isinstance(o, dict) and o.get("id") == part["order"] else o) for o in st.get("orders") or []]
+        settings.save({"orders": orders})
+        edit_order(conn, part["order"], None, None, part["shipping"], part["credits_used"])
+        return part["order"]
+    r = _other_apply(conn, inv, {**plan, "name": part["name"]}, meta)
+    return r["order"]
+
+
 def _other_name(got: dict) -> str:
     """A short name for what was bought: the line names without "Bambu Lab" and the store's description after " - "."""
     short = (re.sub(r"^Bambu Lab\s+", "", str(x.get("name") or "").split(" - ")[0]).strip() for x in got["other"])
@@ -1388,7 +1435,9 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
     orders = [o for o in st.get("orders") or [] if isinstance(o, dict)]
     got = _inv_items(conn, inv)
     res = {"invoice": _inv_summary(inv), **got, "order": None, "guessed": False}
-    same = next((o for o in orders if o.get("shop_no") and o.get("shop_no") == inv.get("order_no")), None)
+    bare = not got["items"] and not got["unknown"] and bool(got["other"])     # no filament on it at all
+    # the order recorded with this invoice already (a mixed invoice has one with filament and one without)
+    same = next((o for o in orders if o.get("shop_no") and o.get("shop_no") == inv.get("order_no") and (o.get("kind") == "other") == bare), None)
     if oid == "new" and same:
         raise ValueError("This invoice was imported already")
     target = next((o for o in orders if o.get("id") == oid), None) if oid and oid != "new" else same
@@ -1398,7 +1447,7 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
         g = _inv_guess(orders, inv, {it["id"] for it in got["items"]})
         target = next((o for o in orders if o.get("id") == g), None)
         res["guessed"] = bool(target)
-    if not got["items"] and not got["unknown"] and got["other"] and (not target or target.get("kind") == "other"):
+    if bare and (not target or target.get("kind") == "other"):
         return _other_plan(orders, inv, oid, target, same, res, got)
     if target:
         if target.get("kind") == "other":
@@ -1412,9 +1461,11 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
             if hit:
                 free.remove(hit)
             lines.append({"id": it.get("id"), "name": it.get("name"), "qty": it.get("qty"), "refill": bool(it.get("refill")),
-                          "old": it.get("total"), "new": hit["total"] if hit else None, "qty_invoice": hit["qty"] if hit else 0})
+                          "old": it.get("total"), "new": hit["total"] if hit else None, "qty_invoice": hit["qty"] if hit else 0,
+                          "free": bool(hit and hit.get("free"))})
         res["lines"], res["extra"] = lines, free
         res["old"] = {"shipping": target.get("shipping") or 0, "credits_used": int(target.get("credits_used") or 0)}
+        res["part"] = _other_part(orders, inv, got)
         return res
     taken = set()
     for o in orders:
@@ -1435,6 +1486,7 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
                          "price": r["price"], "own": bool(r["price_own"]),
                          "list": r["price"] is not None and it.get("list") is not None and abs(float(r["price"]) - float(it["list"])) < 0.006,
                          "on": not r["price_own"]} for r in rows]
+    res["part"] = _other_part(orders, inv, got)
     return res
 
 
@@ -1504,7 +1556,7 @@ def _other_apply(conn: sqlite3.Connection, inv: dict, plan: dict, meta: dict) ->
     """Apply an invoice without filament: what was bought and paid goes to the order without filament, its credits as
     when editing it; or a new past order without filament (credits earned: 0 until entered, the balance stays)."""
     st = settings.load()
-    name = _other_name(plan)
+    name = plan.get("name") or _other_name(plan)
     if plan["order"]:
         orders = [({**o, "shop_no": inv.get("order_no"), "invoice": meta, "subtotal": plan["subtotal"], "name": o.get("name") or name}
                    if isinstance(o, dict) and o.get("id") == plan["order"] else o) for o in st.get("orders") or []]
@@ -1539,10 +1591,15 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
                   for ln in plan["lines"]]
         r = edit_order(conn, plan["order"], None, totals, plan["shipping"], plan["credits_used"], None, relist=True)
         st = settings.load()
-        orders = [({**o, "shop_no": inv.get("order_no"), "invoice": meta} if isinstance(o, dict) and o.get("id") == plan["order"] else o)
-                  for o in st.get("orders") or []]
+        free = [bool(ln.get("free")) for ln in plan["lines"]]
+        def mark(o):
+            items = [({**it, "free": True} if f else {k: v for k, v in it.items() if k != "free"}) for it, f in zip(o.get("items") or [], free)] \
+                if len(free) == len(o.get("items") or []) else o.get("items")
+            return {**o, "shop_no": inv.get("order_no"), "invoice": meta, "items": items}
+        orders = [(mark(o) if isinstance(o, dict) and o.get("id") == plan["order"] else o) for o in st.get("orders") or []]
         settings.save({"orders": orders})
-        return {"order": plan["order"], "spools": r.get("spools", 0), "kept": r.get("kept", 0)}
+        also = _part_apply(conn, inv, plan.get("part"), meta)
+        return {"order": plan["order"], "spools": r.get("spools", 0), "kept": r.get("kept", 0), "also": also}
     if not plan["items"]:
         raise ValueError("No filament of the catalog on this invoice")
     st = settings.load()
@@ -1564,6 +1621,8 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
              "imported": True, "shipping": plan["shipping"], "credits_used": plan["credits_used"], "credits_taken": 0, "credits_earned": 0,
              "credits_booked": True, "subtotal": sub, "total": round(sub + extra, 2),
              "items": [{"id": it["id"], "name": it["name"], "qty": it["qty"], "total": it["total"],
-                        "price": round(it["total"] / max(1, it["qty"]), 2), "paid": it["paid"], "refill": it["refill"]} for it in plan["items"]]}
+                        "price": round(it["total"] / max(1, it["qty"]), 2), "paid": it["paid"], "refill": it["refill"],
+                        **({"free": True} if it.get("free") else {})} for it in plan["items"]]}
     settings.save({"orders": (st.get("orders") or []) + [order]})
-    return {"order": new, "spools": changed, "kept": 0}
+    also = _part_apply(conn, inv, plan.get("part"), meta)
+    return {"order": new, "spools": changed, "kept": 0, "also": also}
