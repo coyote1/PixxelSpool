@@ -4771,3 +4771,7 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .oearn.est { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
 .ordnew .oearn.est .oest { display: inline-block; }
 .ordnew .oearn.est input { color: var(--warn); }
+/* more credits used than PixxelSpool knows of: the tile shows it right away */
+.ordnew .ordkpis .kpi.over { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
+.ordnew .kpi.over input, .ordnew .kpi.over input:focus { color: var(--warn); border-bottom-color: var(--warn); }
+.ordnew .ordsum .ocrcmp { display: flex; justify-content: flex-start; }

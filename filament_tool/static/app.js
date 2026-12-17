@@ -6389,11 +6389,15 @@ function orderDialog() {
       <span class="sub">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", Math.max(0, cr - used).toLocaleString(NUMLOC()))}${earn ? " · " + esc(L("+{0} 14 days after delivery", earn.toLocaleString(NUMLOC()))) : ""}</span></div>
       <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(sub)}</dd><dt>${L("Shipping")}</dt><dd>${money(ship)}</dd>
       <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd></dl>
-      ${used > cr ? `<span class="sub span2 owarn" role="status">${esc(L("That is more than the {0} credits PixxelSpool knows of. Compare your credits with the Bambu Lab shop once.", cr.toLocaleString(NUMLOC())))}</span>` : ""}`;
+      ${used > cr ? `<span class="sub span2 owarn" role="status">${esc(L("That is more than the {0} credits PixxelSpool knows of. Compare your credits with the Bambu Lab shop once.", cr.toLocaleString(NUMLOC())))}</span>` : ""}
+      <span class="span2 ocrcmp"><button type="button" class="small${used > cr ? " primary" : ""}" data-ocrcmp>${L("Compare with Bambu Lab")}</button></span>`;
+    // more credits typed in than PixxelSpool knows of: the tile itself turns orange right away, not only the note below
+    $("#oUsed").closest(".kpi").classList.toggle("over", used > cr);
     wrap.querySelector("[data-ook]").disabled = !r.length;
   };
   const close = () => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); };
-  const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+  // Escape belongs to the dialog on top (e.g. comparing the credits), not to this one below it
+  const key = (e) => { if (e.key === "Escape" && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); close(); } };
   document.addEventListener("keydown", key, true);
   wrap.oninput = (e) => {
     // a price nobody typed follows the number of spools; once typed, it stays as typed
@@ -6496,6 +6500,9 @@ function orderDialog() {
       if ($("#oEarn").dataset.rate) { delete $("#oEarn").dataset.rate; $("#oEarn").value = "0"; $("#oEarn").closest(".kpi").classList.remove("est"); }
       sum(); return; }
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
+    // bring the credits up to date with the Bambu Lab shop without leaving the order
+    const cc = e.target.closest("[data-ocrcmp]");
+    if (cc) { cc.disabled = true; try { await credReconcile(await api("api/orders")); } catch (err) { toast(tr(err.message)); } sum(); return; }
     if (!e.target.closest("[data-ook]")) return;
     const items = rows().filter((x) => x.on).map(({ id, qty, total, refill }) => ({ id, qty, total, refill }));
     if (parseFloat($("#oUsed").value.replace(",", ".")) > 0) await creditsInfo();
