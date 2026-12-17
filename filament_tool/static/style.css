@@ -4871,3 +4871,6 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .orditems.ordro .ordf b { min-width: 4.8em; text-align: right; }
 .ordnew input[type="checkbox"] { accent-color: var(--accent); }
 @media (max-width: 600px) { .dlg.ordview .actions button { flex: 1 1 auto; } }
+/* long order windows scroll as a whole: the close button and the buttons below stay in view */
+.dlg.orderdlg.ordnew > .sheetx { position: sticky; top: -8px; float: right; margin: -8px -8px 0 10px; }
+.dlg.orderdlg.ordnew > .actions { position: sticky; bottom: -18px; z-index: 4; background: var(--card); margin-bottom: -18px; padding-bottom: 18px; padding-top: 12px; }

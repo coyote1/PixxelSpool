@@ -4,7 +4,7 @@
  "(switch set to HSU/UART?)": "(Schalter auf HSU/UART?)",
  "+ Add printer": "+ Drucker hinzufügen",
  "+ supports": "+ Stützen",
- "+{0} 14 days after delivery": "+{0} 14 Tage nach Lieferung",
+ "+{0} 14 days after delivery": "+{0} kommen 14 Tage nach der Lieferung dazu",
  "+{0} pending": "+{0} ausstehend",
  "+{0} to the shopping list": "+{0} auf die Einkaufsliste",
  "0 = automatic by the loaded material": "0 = automatisch nach geladenem Material",
@@ -3626,5 +3626,6 @@
  "Not filament: {0}. It becomes an order without filament of its own ({1}).": "Kein Filament: {0}. Das wird eine eigene Bestellung ohne Filament ({1}).",
  "There is no filament on this invoice": "Auf dieser Rechnung ist kein Filament",
  "This invoice does not fit this order: none of its colors is on it": "Diese Rechnung passt nicht zu dieser Bestellung: Keine Farbe der Rechnung ist in der Bestellung",
- "Taken from your order.": "Aus deiner Bestellung übernommen."
+ "Taken from your order.": "Aus deiner Bestellung übernommen.",
+ "Edit credits": "Credits bearbeiten"
 }

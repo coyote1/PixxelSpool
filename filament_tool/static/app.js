@@ -11487,9 +11487,9 @@ function editOrderDialog(o, balance) {
   const list = items.length ? `<div class="oa-list"><ul class="shop orditems ordro">${items.map((i) => `<li><span class="ordchk">${prod(i) ? sw(prod(i)) : `<span class="swatch none"></span>`}<span class="grow"><span class="oname">${esc(`${i.qty}× ${i.name}`)}</span>${i.refill ? `<span class="ometa"><span class="rfl on">${L("Refill")}</span></span>` : ""}</span></span>
       <span class="ordf"><input class="op" inputmode="decimal" data-money value="${esc(priceStr(i.total))}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span></span></li>`).join("")}</ul>
     <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p></div>` : "";
-  wrap.innerHTML = `<div class="dlg orderdlg ordnew ordedit${list ? "" : " ordsmall"}" role="dialog" aria-modal="true" aria-label="${esc(L("Edit order"))}">
+  wrap.innerHTML = `<div class="dlg orderdlg ordnew ordedit${list ? "" : " ordsmall"}" role="dialog" aria-modal="true" aria-label="${esc(list || +o.subtotal ? L("Edit order") : L("Edit credits"))}">
     <button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>
-    <h3>${L("Edit order")}</h3>
+    <h3>${list || +o.subtotal ? L("Edit order") : L("Edit credits")}</h3>
     <p class="sub">${other ? L("Credits from a Bambu Lab order without filament, e.g. nozzles or a build plate.") : L("The price per spool is worked out again, also for spools that have arrived. Prices you entered by hand stay.")}</p>
     ${list ? `<div class="ordcols">${list}<div class="oa-side">${tiles}</div></div>` : tiles}
     <div class="actions"><span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${L("Save")}</button></div></div>`;

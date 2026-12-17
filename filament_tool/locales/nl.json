@@ -4,7 +4,7 @@
  "(switch set to HSU/UART?)": "(schakelaar op HSU/UART?)",
  "+ Add printer": "+ Printer toevoegen",
  "+ supports": "+ ondersteunt",
- "+{0} 14 days after delivery": "+{0} 14 dagen na levering",
+ "+{0} 14 days after delivery": "+{0} komen 14 dagen na levering erbij",
  "+{0} pending": "+{0} in afwachting",
  "+{0} to the shopping list": "+{0} op de inkooplijst",
  "0 = automatic by the loaded material": "0 = automatisch op basis van het geladen materiaal",
@@ -3626,5 +3626,6 @@
  "Not filament: {0}. It becomes an order without filament of its own ({1}).": "Geen filament: {0}. Dit wordt een eigen bestelling zonder filament ({1}).",
  "There is no filament on this invoice": "Op deze factuur staat geen filament",
  "This invoice does not fit this order: none of its colors is on it": "Deze factuur past niet bij deze bestelling: geen van de kleuren staat erop",
- "Taken from your order.": "Overgenomen uit je bestelling."
+ "Taken from your order.": "Overgenomen uit je bestelling.",
+ "Edit credits": "Credits bewerken"
 }
