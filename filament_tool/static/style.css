@@ -4727,36 +4727,31 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .ordrestbox > .sub { margin: 0 0 8px; font-size: 13px; }
 .ordnew .ordrest li { opacity: .8; }
 .ordnew .ordrest .ordgrip { visibility: hidden; }
-/* one line per color: name | refill, count, price, discount | grip. The parts on the right have fixed widths, so the
-   columns line up from row to row and a ticked refill ("✓ Refill") does not push the grip onto a line of its own */
+/* one line per color: box, swatch, name (number and refill below it) | count, price, discount | grip. When the list
+   gets narrow (phone), count and price move to a second line under the name */
 .ordnew .oa-list { container-type: inline-size; }
 .ordnew .orditems li { display: grid; grid-template-columns: minmax(0, 1fr) auto 30px; column-gap: 10px; row-gap: 8px; align-items: center; }
 .ordnew .orditems .ordchk { align-items: center; }
 .ordnew .orditems .ordchk input { margin-top: 0; }
-.ordnew .orditems .ordchk .grow { min-width: 0; overflow-wrap: anywhere; }
+.ordnew .orditems .ordchk .grow { display: flex; flex-direction: column; gap: 3px; min-width: 0; overflow-wrap: anywhere; }
+.ordnew .orditems .ometa { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-height: 22px; }
+.ordnew .orditems .ometa .sub { font-size: 13px; }
+.ordnew .orditems .ometa .rfl { min-height: 0; height: 22px; padding: 0 9px; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1; }
 .ordnew .orditems .ordf { margin: 0; gap: 6px; }
 .ordnew .orditems .ordf input { flex: none; }
-.ordnew .orditems .ordf .rfl { width: 6.2em; justify-content: center; white-space: nowrap; }
-.ordnew .orditems .ordf .rfl[hidden] { display: inline-flex !important; visibility: hidden; }
-.ordnew .orditems .ordf .obulk { display: inline-block; min-width: 3.6em; margin-left: 0; text-align: right; white-space: nowrap; }
+.ordnew .orditems .ordf input.oq { width: 2.8em; }
+.ordnew .orditems .ordf .obulk { display: inline-block; min-width: 3.4em; margin-left: 0; text-align: right; white-space: nowrap; }
 .ordnew .orditems .ordf .obulk[hidden] { display: inline-block !important; visibility: hidden; }
 .ordnew .orditems .ordgrip { margin: 0; }
-/* the list is too narrow for everything on one line (two-column dialog, tablet): the name with the grip on top,
-   refill, count and price below it, lined up under the name */
-@container (max-width: 700px) {
+@container (max-width: 440px) {
   .ordnew .orditems li { grid-template-columns: minmax(0, 1fr) 30px; }
   .ordnew .orditems .ordchk { grid-column: 1; grid-row: 1; }
   .ordnew .orditems .ordgrip { grid-column: 2; grid-row: 1; }
-  .ordnew .orditems .ordf { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin-left: 63px;   /* under the name: box 18 + gap + swatch + gap */ }
+  .ordnew .orditems .ordf { grid-column: 1 / -1; grid-row: 2; justify-self: start; margin-left: 63px; }   /* under the name */
 }
-/* phone: the second line starts at the left edge and is a little tighter */
-@container (max-width: 400px) {
-  .ordnew .orditems .ordf { margin-left: 0; gap: 4px; }
-  .ordnew .orditems .ordf .rfl { width: 5.8em; padding-left: 6px; padding-right: 6px; }
-  .ordnew .orditems .ordf .obulk { min-width: 0; }
-  .ordnew .orditems .ordf input.op { width: 4.8em; }
+@container (max-width: 290px) {
+  .ordnew .orditems .ordf { margin-left: 0; }
 }
-.ordnew > .actions { position: sticky; bottom: -18px; margin: 14px -22px -18px; padding: 12px 22px 18px; background: var(--card); border-top: 1px solid var(--line); z-index: 4; }
 @media (max-width: 760px) {
   .ordnew .ordcols { grid-template-columns: 1fr; gap: 0; }
   .ordnew .oa-side { display: contents; }
