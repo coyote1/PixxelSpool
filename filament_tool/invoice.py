@@ -7,6 +7,7 @@ import hashlib
 import io
 import logging
 import re
+from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
@@ -44,6 +45,25 @@ def _field(text: str, label: str) -> str:
 def _day(s: str) -> str:
     m = re.search(r"\d{4}-\d{2}-\d{2}", s or "")
     return m.group(0) if m else ""
+
+
+# A Bambu Lab store order number (EN800000000000000000) holds the moment the order was placed: the number without its
+# two letters, shifted by 22 bits, is milliseconds since this point (found on real orders: it is a few minutes before
+# the time the store shows). The invoice has only the payment day, often the next day for an order late in the evening.
+_ID_EPOCH_MS = 1604374254000
+ORDER_DAYS = 7                      # the order day found this way is trusted when it is at most this long before payment
+
+
+def _ordered(order_no: str, paid: str) -> str:
+    """The day an order was placed (YYYY-MM-DD, local time), from its order number; empty when not known."""
+    m = re.fullmatch(r"[A-Z]{2}(\d{15,20})", order_no or "")
+    if not m or not paid:
+        return ""
+    try:
+        d = datetime.fromtimestamp(((int(m.group(1)) >> 22) + _ID_EPOCH_MS) / 1000).date()
+        return d.isoformat() if 0 <= (date.fromisoformat(paid) - d).days <= ORDER_DAYS else ""
+    except (OverflowError, OSError, ValueError):
+        return ""
 
 
 def _total(text: str, label: str) -> Optional[float]:
@@ -140,9 +160,12 @@ def parse(text: str) -> dict:
                     "code": code.group(1) if code else "", "refill": refill})
     if not out:
         raise InvoiceError("No lines found on this invoice")
+    paid = _day(_field(text, "Payment Date")) or _day(_field(text, "Invoice Date"))
+    # date: the day of the order (from its number, else the payment day); the invoice has a later day of its own.
+    # "Delivery Date" on it is the day the invoice was made, not the day the parcel came: not taken.
     return {"shop": "bambulab", "order_no": order_no[:40], "invoice_no": _field(text, "Invoice Number")[:40],
-            "date": _day(_field(text, "Payment Date")) or _day(_field(text, "Invoice Date")),
-            "delivered": _day(_field(text, "Delivery Date")), "currency": out[0].get("currency") or "",
+            "date": _ordered(order_no, paid) or paid, "paid": paid, "invoice_date": _day(_field(text, "Invoice Date")) or paid,
+            "currency": out[0].get("currency") or "",
             "lines": out, "subtotal": _total(text, "Items Subtotal"), "discount": _total(text, "Order Discount") or 0.0,
             "credit": _total(text, "Use credit") or 0.0, "shipping": _total(text, "Shipping") or 0.0,
             "total": _total(text, "Grand total")}

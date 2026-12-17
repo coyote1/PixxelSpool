@@ -1007,7 +1007,6 @@
  "Invalid tag": "Ongeldige tag",
  "Invoice": "Factuur",
  "Invoice not read": "Factuur niet gelezen",
- "Invoice of {0}": "Factuur van {0}",
  "Invoice {0} of {1}": "Factuur {0} van {1}",
  "Is one of these phones also under “Registered devices”? Then messages arrive twice on it.": "Staat een van deze telefoons ook onder “Geregistreerde apparaten”? Dan komen de berichten er dubbel binnen.",
  "Is the first one used up? PixxelSpool tells you: <b>the next one is in the crate.</b>": "Is de eerste op? PixxelSpool vertelt het je: <b>de volgende zit in de krat.</b>",
@@ -3615,5 +3614,12 @@
  "added on {0}": "toegevoegd op {0}",
  "{0} on the way": "{0} onderweg",
  "Open PDF": "PDF openen",
- "Credits afterwards": "Credits daarna"
+ "Credits afterwards": "Credits daarna",
+ "This invoice belongs to your order without filament of {0}.": "Deze factuur hoort bij je bestelling zonder filament van {0}.",
+ "This invoice probably belongs to your order without filament of {0}.": "Deze factuur hoort waarschijnlijk bij je bestelling zonder filament van {0}.",
+ "A new order without filament of {0}. It does not change your credits balance.": "Een nieuwe bestelling zonder filament van {0}. Je creditsaldo blijft gelijk.",
+ "The order gets what you bought and paid. Its credits earned stay as they are.": "De bestelling krijgt wat je gekocht en betaald hebt. De verdiende credits blijven gelijk.",
+ "Invoice for the order of {0}": "Factuur bij de bestelling van {0}",
+ "invoice of {0}": "factuur van {0}",
+ "With the invoice PixxelSpool knows what you bought and paid.": "Met de factuur weet PixxelSpool wat je gekocht en betaald hebt."
 }

@@ -1007,7 +1007,6 @@
  "Invalid tag": "Ungültiger Tag",
  "Invoice": "Rechnung",
  "Invoice not read": "Rechnung nicht gelesen",
- "Invoice of {0}": "Rechnung vom {0}",
  "Invoice {0} of {1}": "Rechnung {0} vom {1}",
  "Is one of these phones also under “Registered devices”? Then messages arrive twice on it.": "Steht eines dieser Handys auch unter „Angemeldete Geräte“? Dann kommen Nachrichten dort doppelt an.",
  "Is the first one used up? PixxelSpool tells you: <b>the next one is in the crate.</b>": "Ist die erste leer, sagt dir PixxelSpool: <b>Die nächste liegt in der Kiste.</b>",
@@ -3615,5 +3614,12 @@
  "added on {0}": "hinzugefügt am {0}",
  "{0} on the way": "{0} unterwegs",
  "Open PDF": "PDF öffnen",
- "Credits afterwards": "Credits danach"
+ "Credits afterwards": "Credits danach",
+ "This invoice belongs to your order without filament of {0}.": "Diese Rechnung gehört zu deiner Bestellung ohne Filament vom {0}.",
+ "This invoice probably belongs to your order without filament of {0}.": "Diese Rechnung gehört wahrscheinlich zu deiner Bestellung ohne Filament vom {0}.",
+ "A new order without filament of {0}. It does not change your credits balance.": "Eine neue Bestellung ohne Filament vom {0}. Dein Credits-Stand bleibt, wie er ist.",
+ "The order gets what you bought and paid. Its credits earned stay as they are.": "Die Bestellung bekommt, was du gekauft und bezahlt hast. Ihre erhaltenen Credits bleiben, wie sie sind.",
+ "Invoice for the order of {0}": "Rechnung zur Bestellung vom {0}",
+ "invoice of {0}": "Rechnung vom {0}",
+ "With the invoice PixxelSpool knows what you bought and paid.": "Mit der Rechnung weiß PixxelSpool, was du gekauft und bezahlt hast."
 }

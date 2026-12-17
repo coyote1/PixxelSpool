@@ -901,7 +901,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     was_used, was_earned = int(old.get("credits_used") or 0), int(old.get("credits_earned") or 0)
     used = was_used if credits_used is None else int(_num(credits_used, 0, 10 ** 7, "credits"))
     earned = was_earned if credits_earned is None else int(_num(credits_earned, 0, 10 ** 7, "credits"))
-    if other and not used and not earned:
+    if other and not used and not earned and not (old.get("shop_no") or old.get("imported")):
         raise ValueError("Please enter the credits")
     # BES-3: give back only what the order took, and take no more than there is
     have = int(st.get("credits") or 0) + _taken(old)
@@ -1310,7 +1310,7 @@ def _inv_items(conn: sqlite3.Connection, inv: dict) -> dict:
 
 
 def _inv_summary(inv: dict) -> dict:
-    return {k: inv.get(k) for k in ("order_no", "invoice_no", "date", "delivered", "currency", "subtotal", "discount", "credit", "shipping", "total")}
+    return {k: inv.get(k) for k in ("order_no", "invoice_no", "date", "paid", "invoice_date", "currency", "subtotal", "discount", "credit", "shipping", "total")}
 
 
 def _inv_guess(orders: list, inv: dict, ids: set) -> Optional[str]:
@@ -1335,6 +1335,51 @@ def _inv_guess(orders: list, inv: dict, ids: set) -> Optional[str]:
     return best
 
 
+def _other_money(inv: dict, got: dict) -> dict:
+    """What an invoice without filament (nozzles, an AMS …) says about the order: its goods after discount, shipping,
+    credits used and the total paid."""
+    goods = sum(float(x.get("total") or 0) for x in got["other"])
+    sub = round(goods - float(inv.get("discount") or 0), 2)
+    ship = round(float(inv.get("shipping") or 0), 2)
+    total = inv.get("total")
+    total = round(float(total), 2) if total is not None else round(sub + ship - float(inv.get("credit") or 0), 2)
+    return {"subtotal": sub, "shipping": ship, "credits_used": max(0, int(round((sub + ship - total) * CREDITS_PER_UNIT))), "total": total}
+
+
+def _other_plan(orders: list, inv: dict, oid: Optional[str], target: Optional[dict], same: Optional[dict], res: dict, got: dict) -> dict:
+    """An invoice without filament: it goes to an order without filament (the one given, the one with its shop order
+    number, else one of about the same day without an invoice, as added with "Add credits"), else a new one."""
+    try:
+        day = date.fromisoformat(inv.get("date") or "")
+    except ValueError:
+        day = None
+    if not target and oid != "new" and day:
+        near = []
+        for o in orders:
+            if o.get("kind") != "other" or o.get("shop_no"):
+                continue
+            try:
+                gap = abs((date.fromisoformat(str(o.get("date"))[:10]) - day).days)
+            except ValueError:
+                continue
+            if gap <= INVOICE_DAYS:
+                near.append((gap, o))
+        target = min(near, key=lambda x: x[0])[1] if near else None
+        res["guessed"] = bool(target)
+    res.update(kind="other", **_other_money(inv, got))
+    if target:
+        res["order"], res["date"], res["same"] = target["id"], target.get("date"), bool(same and same["id"] == target["id"])
+        res["old"] = {"shipping": target.get("shipping") or 0, "credits_used": int(target.get("credits_used") or 0),
+                      "subtotal": target.get("subtotal") or 0, "total": target.get("total") or 0}
+    return res
+
+
+def _other_name(got: dict) -> str:
+    """A short name for what was bought: the line names without "Bambu Lab" and the store's description after " - "."""
+    short = (re.sub(r"^Bambu Lab\s+", "", str(x.get("name") or "").split(" - ")[0]).strip() for x in got["other"])
+    return ", ".join(n for n in short if n)[:80].rstrip(", ")
+
+
 def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None) -> dict:
     """What applying an invoice does. With an order (given, or one with the same shop order number): the new price of
     each of its lines, shipping and credits. Without: a new (past) order, and the spools it came with: per color the
@@ -1353,6 +1398,8 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
         g = _inv_guess(orders, inv, {it["id"] for it in got["items"]})
         target = next((o for o in orders if o.get("id") == g), None)
         res["guessed"] = bool(target)
+    if not got["items"] and not got["unknown"] and got["other"] and (not target or target.get("kind") == "other"):
+        return _other_plan(orders, inv, oid, target, same, res, got)
     if target:
         if target.get("kind") == "other":
             raise ValueError("This order has no filament")
@@ -1453,6 +1500,30 @@ def invoice_remove(oid: str) -> None:
     settings.save({"orders": orders})
 
 
+def _other_apply(conn: sqlite3.Connection, inv: dict, plan: dict, meta: dict) -> dict:
+    """Apply an invoice without filament: what was bought and paid goes to the order without filament, its credits as
+    when editing it; or a new past order without filament (credits earned: 0 until entered, the balance stays)."""
+    st = settings.load()
+    name = _other_name(plan)
+    if plan["order"]:
+        orders = [({**o, "shop_no": inv.get("order_no"), "invoice": meta, "subtotal": plan["subtotal"], "name": o.get("name") or name}
+                   if isinstance(o, dict) and o.get("id") == plan["order"] else o) for o in st.get("orders") or []]
+        settings.save({"orders": orders})
+        edit_order(conn, plan["order"], None, None, plan["shipping"], plan["credits_used"])
+        return {"order": plan["order"], "spools": 0, "kept": 0}
+    taken = {str(o.get("id")) for o in st.get("orders") or [] if isinstance(o, dict)}
+    stamp = "x" + datetime.now().strftime("%Y%m%d%H%M%S")
+    new, n = stamp, 1
+    while new in taken:
+        new, n = f"{stamp}-{n}", n + 1
+    order = {"id": new, "kind": "other", "name": name, "date": inv.get("date") or datetime.now().strftime("%Y-%m-%d"),
+             "shop_no": inv.get("order_no"), "invoice": meta, "imported": True, "shipping": plan["shipping"],
+             "credits_used": plan["credits_used"], "credits_taken": 0, "credits_earned": 0, "credits_booked": True,
+             "subtotal": plan["subtotal"], "total": plan["total"], "items": []}
+    settings.save({"orders": (st.get("orders") or []) + [order]})
+    return {"order": new, "spools": 0, "kept": 0}
+
+
 @settings.changes
 def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None, spools: Optional[list] = None) -> dict:
     """Apply an invoice. To an order (oid, or the one with its shop order number): the prices of its lines, shipping and
@@ -1461,6 +1532,8 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
     Returns {"order": id, "spools": spools with a new price, "kept": spools that kept theirs}."""
     plan = invoice_plan(conn, inv, oid)
     meta = {"no": inv.get("invoice_no") or "", "added": datetime.now().strftime("%Y-%m-%d")}
+    if plan.get("kind") == "other":
+        return _other_apply(conn, inv, plan, meta)
     if plan["order"]:
         totals = [("" if (ln["new"] if ln["new"] is not None else ln["old"]) is None else str(ln["new"] if ln["new"] is not None else ln["old"]))
                   for ln in plan["lines"]]
