@@ -11444,11 +11444,12 @@ function fieldsAsk(title, intro, fields, o = {}) {
 }
 async function otherOrderDialog() {
   const v = await fieldsAsk(L("Add credits"), L("Credits from a Bambu Lab order without filament, e.g. nozzles or a build plate."), [
+    { id: "xoDay", label: L("Ordered on"), value: todayIso(), type: "date", wide: true },
     { id: "xoEarn", label: L("Credits earned"), value: "0" }, { id: "xoUsed", label: L("Credits used"), value: "0" },
     { id: "xoArr", label: L("Arrived on (empty = still on the way)"), value: todayIso(), type: "date", wide: true }],
     { note: L("The credits earned are added 14 days later.") });
   if (!v) return;
-  try { await api("api/orders/other", { method: "POST", body: { credits_used: v.xoUsed, credits_earned: v.xoEarn, arrived: v.xoArr } }); await refresh(); loadOrders(); toast(L("Saved")); }
+  try { await api("api/orders/other", { method: "POST", body: { date: v.xoDay, credits_used: v.xoUsed, credits_earned: v.xoEarn, arrived: v.xoArr } }); await refresh(); loadOrders(); toast(L("Saved")); }
   catch (e) { toast(tr(e.message)); }
 }
 // take over the numbers of Bambu Lab's credits page

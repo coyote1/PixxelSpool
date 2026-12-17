@@ -713,6 +713,8 @@ def record_other(name: str, day: str = "", amount=0, shipping=0, credits_used=0,
         raise ValueError("Please enter the credits")
     valid = lambda d: bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d or "")))
     day = day if valid(day) else datetime.now().strftime("%Y-%m-%d")
+    if valid(arrived) and arrived < day:
+        raise ValueError("That day is before the order date")
     st = settings.load()
     taken = {str(x.get("id")) for x in st.get("orders") or [] if isinstance(x, dict)}
     oid, n = "x" + datetime.now().strftime("%Y%m%d%H%M%S"), 1

@@ -4856,3 +4856,4 @@ button.altchip:hover { border-color: var(--accent); }
 .crstats { gap: 10px; padding: 12px; }
 .crstats > div { border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .crstats > div + div { border-left: 0; }
+.ordnew .ordkpis .kpi.kview { justify-content: flex-start; }    /* the number right under its label, also beside a tile with a note */
