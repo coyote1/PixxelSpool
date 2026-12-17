@@ -3606,5 +3606,14 @@
  "Everything matches your order": "Tout correspond à ta commande",
  "{0} difference to your order": "{0} différence avec ta commande",
  "{0} differences to your order": "{0} différences avec ta commande",
- "This invoice does not fit your order of {0}: none of its colors is on it.": "Cette facture ne correspond pas à ta commande du {0} : aucune de ses couleurs n’y figure."
+ "This invoice does not fit your order of {0}: none of its colors is on it.": "Cette facture ne correspond pas à ta commande du {0} : aucune de ses couleurs n’y figure.",
+ "Credits of {0}": "Crédits du {0}",
+ "Invoice {0}": "Facture {0}",
+ "No invoice yet": "Pas encore de facture",
+ "Show order": "Voir la commande",
+ "With the invoice PixxelSpool checks prices, shipping and credits of this order.": "Avec la facture, PixxelSpool vérifie les prix, la livraison et les crédits de cette commande.",
+ "added on {0}": "ajoutée le {0}",
+ "{0} on the way": "{0} en route",
+ "Open PDF": "Ouvrir le PDF",
+ "Credits afterwards": "Crédits ensuite"
 }

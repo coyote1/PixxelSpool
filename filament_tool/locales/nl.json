@@ -3606,5 +3606,14 @@
  "Everything matches your order": "Alles klopt met je bestelling",
  "{0} difference to your order": "{0} verschil met je bestelling",
  "{0} differences to your order": "{0} verschillen met je bestelling",
- "This invoice does not fit your order of {0}: none of its colors is on it.": "Deze factuur hoort niet bij je bestelling van {0}: geen van de kleuren staat erop."
+ "This invoice does not fit your order of {0}: none of its colors is on it.": "Deze factuur hoort niet bij je bestelling van {0}: geen van de kleuren staat erop.",
+ "Credits of {0}": "Credits van {0}",
+ "Invoice {0}": "Factuur {0}",
+ "No invoice yet": "Nog geen factuur",
+ "Show order": "Bestelling bekijken",
+ "With the invoice PixxelSpool checks prices, shipping and credits of this order.": "Met de factuur controleert PixxelSpool prijzen, verzending en credits van deze bestelling.",
+ "added on {0}": "toegevoegd op {0}",
+ "{0} on the way": "{0} onderweg",
+ "Open PDF": "PDF openen",
+ "Credits afterwards": "Credits daarna"
 }

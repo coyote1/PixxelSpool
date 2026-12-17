@@ -4814,3 +4814,45 @@ button.altchip:hover { border-color: var(--accent); }
 .invdlg p.invcmp { font-weight: 600; margin: 4px 0 8px; }
 .invdlg p.invcmp.invok { margin-left: 0; }
 .invdlg .orditems li.invdiff { background: color-mix(in srgb, var(--warn) 10%, transparent); border-radius: 8px; }
+
+/* the order windows in one look (list, order, invoice, credits, edit): sheet, tiles, sum card */
+.dlg.orderdlg.ordnew.ordsmall { width: min(560px, 100%); }
+.ordnew .ordkpis .kpi.kview b { align-self: stretch; justify-content: flex-start; text-align: left; display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 6px; font-size: 22px; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ordnew .ordkpis .kpi.kview b .sub { font-size: 15px; font-weight: 600; }
+.ordnew .ordkpis .kpi.kview small { font-size: 12.5px; }
+.ordnew .ordkpis .kpi.kdiff { background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.ordnew .kin input:is(#eDay, [data-vday]) { font-size: 18px; color-scheme: light dark; }
+.ordnew .oa-list .orditems.ordro li { grid-template-columns: minmax(0, 1fr) auto; }
+.ordnew .oa-list .orditems.ordro .ordchk { grid-column: 1; grid-row: 1; }
+.ordnew .oa-list .orditems.ordro .ordf { grid-column: 2; grid-row: 1; justify-self: end; margin-left: 0; gap: 8px; white-space: nowrap; }
+.ordnew .orditems.ordro .ordf b { font-variant-numeric: tabular-nums; }
+.ordnew .orditems.ordro .oqv { color: var(--quiet); font-weight: 600; font-variant-numeric: tabular-nums; }
+.ordnew .orditems.ordro .oname { font-weight: 600; }
+.ordnew .orditems.ordro .rfl { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 999px; font-size: 11.5px; font-weight: 600; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.ordnew .orditems .ometa .oway { font-size: 12px; font-weight: 600; color: var(--accent); }
+.ordnew .orditems.ordro li.invsp { padding-left: 34px; }
+.ordnew .orditems.ordro li.invsp .ordchk input { margin: 0 4px 0 0; }
+.ordnew.ordedit .orditems.ordro .ordf input.op { width: 6em; }
+.ordnew .swatch.none { background: color-mix(in srgb, var(--ink) 12%, transparent); }
+.ordnew .oinvbtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.ordnew.invdlg .orditems li.invdiff { margin: 0 -10px; padding-left: 10px; padding-right: 10px; }
+.ordnew.invdlg .oa-list > p.invcmp { margin: 0 0 10px; }
+.ordnew.ordview .actions .danger { margin-right: auto; }
+/* Options › Orders: one row per order, its colors at a glance; a tap opens the order */
+.ordlist .ordrow { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 11px 14px; box-sizing: border-box;
+  background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.ordlist .ordrow:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.ordlist .ordrow:first-child { border-radius: 16px 16px 0 0; }
+.ordlist .ordrow .ohead { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; }
+.ordlist .ordrow .ohead b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ordlist .ordrow .ohead .ohint { flex-basis: 100%; }
+.ordlist .ordrow .osw { flex: none; display: flex; align-items: center; padding-left: 5px; }
+.ordlist .ordrow .osw .swatch { width: 18px; height: 18px; margin: 0 0 0 -5px; border: 2px solid var(--card, var(--bg)); border-radius: 50%; box-sizing: border-box; }
+.ordlist .ordrow .osw .omore { margin-left: 6px; font-size: 12px; font-weight: 600; color: var(--quiet); }
+.ordlist .ordrow .otot { flex: none; min-width: 5.5em; text-align: right; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ordlist .ordrow .chev { color: var(--quiet); }
+@media (max-width: 600px) { .ordlist .ordrow .osw { display: none; } }
+/* the credits as tiles, like in the order windows */
+.crstats { gap: 10px; padding: 12px; }
+.crstats > div { border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.crstats > div + div { border-left: 0; }
