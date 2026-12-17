@@ -52,13 +52,13 @@ box(570, 60, 190, 160, "PN532 V3", "I2C: SW1 ON, SW2 OFF", "#ddf4ff")
 pin(570, 100, "GND", "left"); pin(570, 130, "VCC", "left"); pin(570, 160, "SDA", "left"); pin(570, 190, "SCL", "left")
 
 # HX711
-box(570, 290, 190, 170, "HX711", "rotes Modul, 3V3 versorgen", "#dafbe1")
+box(570, 290, 190, 170, "HX711", "rotes Modul V1.1, VCC an 3V3", "#dafbe1")
 pin(570, 340, "GND", "left"); pin(570, 370, "DO/RX (DT)", "left"); pin(570, 400, "CK/TX (SCK)", "left"); pin(570, 430, "VCC", "left")
-pin(760, 340, "E+", "right"); pin(760, 370, "E−", "right"); pin(760, 400, "A−", "right"); pin(760, 430, "A+", "right")
+pin(760, 340, "OUT+ (E+)", "right"); pin(760, 370, "GND (E−)", "right"); pin(760, 400, "A−", "right"); pin(760, 430, "A+", "right")
 
 # load cell
 box(840, 290, 130, 170, "Wägezelle", "3 kg, 4 Drähte", "#f6f8fa")
-for y, c, n in ((340, RED, "rot"), (370, BLK, "schwarz"), (400, WHT, "weiß"), (430, GRN, "grün")):
+for y, c, n in ((340, RED, "rot"), (370, BLK, "schwarz"), (400, WHT, "weiß"), (430, "#0969da", "blau/grün")):
     a(f'<circle cx="840" cy="{y}" r="4" fill="{c}"/>')
     a(f'<text x="852" y="{y+4}" font-size="12" fill="#1f2328">{n}</text>')
     wire([(760, y), (840, y)], c)
@@ -89,6 +89,6 @@ for c, t in items:
     a(f'<line x1="{x}" y1="{ly}" x2="{x+26}" y2="{ly}" stroke="{c}" stroke-width="4"/>')
     a(f'<text x="{x+32}" y="{ly+4}" font-size="12" fill="#1f2328">{t}</text>')
     x += 32 + 7.2 * len(t) + 26
-a(f'<text x="30" y="{ly+30}" font-size="11" fill="#57606a">Zeigt die Waage bei mehr Gewicht weniger an: A+ und A− tauschen. Graue Pins bleiben frei. Punkte = Verbindung, Kreuzungen ohne Punkt sind nicht verbunden.</text>')
+a(f'<text x="30" y="{ly+30}" font-size="11" fill="#57606a">Zeigt die Waage bei mehr Gewicht weniger an: A+ und A− tauschen (weiß/blau). B+ und B− bleiben frei. Graue Pins bleiben frei. Punkte = Verbindung, Kreuzungen ohne Punkt sind nicht verbunden.</text>')
 a('</svg>')
 open(__import__("pathlib").Path(__file__).with_name("wiring.svg"), "w", encoding="utf-8").write("\n".join(out))
