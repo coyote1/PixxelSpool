@@ -41,7 +41,7 @@ PixxelSpool selbst eine Sicherung.
 - **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.
 - **Laser- und Schneideaufträge** zählen nicht mehr als Druck.
 - **Neuigkeiten nach einem Update** als Kacheln mit dem Wichtigsten; alle Änderungen stehen darunter und jederzeit unter Optionen › Über. Das alte Willkommensfenster von 1.2 ist weg.
-- **Handy:** Drucken hat ein eigenes Symbol in der Leiste, bisher sah es aus wie Drucker.
+- **Die Seite „Drucken“ heißt jetzt „Aufträge“** und hat ein eigenes Symbol: neben „Drucker“ war sie leicht zu verwechseln.
 - **Optionen:** „Drucker und Geräte“ heißt jetzt „Geräte und Verbindungen“.
 - **Home Assistant Marketplace:** die Anleitung zur Integration folgt dem neuen Weg ab Home Assistant 2026.11, früher HACS (danke an @mohoel).
 

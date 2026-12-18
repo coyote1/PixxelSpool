@@ -13688,7 +13688,7 @@ const TOUR = [
   { sel: ["#panel"], title: "Place a spool", text: "It all starts here: place a spool on the reader. PixxelSpool recognizes it and shows you where it belongs." },
   { sel: ["header .search"], title: "Search", text: "Type a color, number, line or place, and you instantly see where the matching spool is." },
   { sel: ["#cabs .slot", "#cabs"], row: true, title: "Your storage", text: "Every field is a place in your storage. Tap one to store a spool without a reader or to look at it." },
-  { sel: ["#burger", "#nav", "#tabbar"], title: "Menu", text: "Switch here between Storage, Print, Catalog, Statistics and Options." },
+  { sel: ["#burger", "#nav", "#tabbar"], title: "Menu", text: "Switch here between Storage, Jobs, Colors, Statistics and Options." },
   { sel: ["#stats", "#bell"], multi: true, title: "Status and notices", text: "The status shows reader, printer and Home Assistant. The bell collects notices, for example when a spool is almost empty." },
 ];
 let tour = null;

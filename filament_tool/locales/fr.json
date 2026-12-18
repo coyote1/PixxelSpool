@@ -2285,7 +2285,7 @@
  "Swapped: this spool now belongs on <b>{0}</b>, the other one on <b>{1}</b>.": "Échangé : cette bobine va maintenant sur <b>{0}</b>, l'autre sur <b>{1}</b>.",
  "Swapping only works with another spool in a place": "L'échange ne marche qu'avec une autre bobine déjà en place",
  "Swaps with the spool on {0}": "Échange avec la bobine sur {0}",
- "Switch here between Storage, Print, Catalog, Statistics and Options.": "Passe ici entre Stockage, Imprimer, Catalogue, Statistiques et Options.",
+ "Switch here between Storage, Jobs, Colors, Statistics and Options.": "Passe ici entre Stockage, Tâches, Couleurs, Statistiques et Options.",
  "Switch off": "Éteindre",
  "Switch off the old PixxelSpool so that two don't run side by side. The address is a new one: pair the wireless reader again, print QR labels again and set the app password again.": "Éteins l'ancien PixxelSpool pour que deux ne tournent pas en même temps. L'adresse est nouvelle : appaire à nouveau le lecteur sans fil, réimprime les étiquettes QR et redéfinis le mot de passe de l'app.",
  "Switch on “Include credentials” and choose a password, then the printer connection comes along too.": "Active « Inclure les identifiants » et choisis un mot de passe, alors la connexion à l'imprimante est reprise aussi.",
@@ -3857,5 +3857,6 @@
  "You choose which entities appear.": "Tu choisis quelles entités apparaissent.",
  "Events for your automations, for example when a print is finished.": "Des événements pour tes automatisations, par exemple quand une impression est terminée.",
  "PixxelSpool says which printer a print fits on, and why if none does.": "PixxelSpool dit sur quelle imprimante une impression convient et, si aucune, pourquoi.",
- "With advanced control on, you start the next print from here.": "Avec le contrôle avancé, tu lances l'impression suivante d'ici."
+ "With advanced control on, you start the next print from here.": "Avec le contrôle avancé, tu lances l'impression suivante d'ici.",
+ "Jobs": "Tâches"
 }

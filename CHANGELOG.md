@@ -41,7 +41,7 @@ itself before the update.
 - **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.
 - **Laser and cutting jobs** no longer count as prints.
 - **What's new after an update** as tiles with the highlights; all changes are below them and at any time under Options › About. The old welcome window of 1.2 is gone.
-- **Phone:** Print has its own symbol in the bar, it used to look like Printer.
+- **The Print page is now called Jobs** and has its own symbol: next to Printer the two were easy to mix up.
 - **Options:** "Printer and devices" is now "Devices and connections".
 - **Home Assistant Marketplace:** the guide for the integration follows the new way since Home Assistant 2026.11, formerly HACS (thanks @mohoel).
 

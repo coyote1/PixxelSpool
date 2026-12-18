@@ -2285,7 +2285,7 @@
  "Swapped: this spool now belongs on <b>{0}</b>, the other one on <b>{1}</b>.": "Getauscht: diese Rolle gehört jetzt auf <b>{0}</b>, die andere auf <b>{1}</b>.",
  "Swapping only works with another spool in a place": "Tauschen geht nur mit einer anderen Rolle auf einem Platz",
  "Swaps with the spool on {0}": "Tauscht mit der Rolle auf {0}",
- "Switch here between Storage, Print, Catalog, Statistics and Options.": "Hier wechselst du zwischen Lager, Drucken, Katalog, Statistik und Optionen.",
+ "Switch here between Storage, Jobs, Colors, Statistics and Options.": "Hier wechselst du zwischen Lager, Aufträge, Farben, Statistik und Optionen.",
  "Switch off": "Ausschalten",
  "Switch off the old PixxelSpool so that two don't run side by side. The address is a new one: pair the wireless reader again, print QR labels again and set the app password again.": "Schalte das alte PixxelSpool aus, damit nicht zwei nebeneinander laufen. Die Adresse ist eine neue: Kopple den kabellosen Leser neu, drucke Etiketten mit QR-Code neu und setze das App-Kennwort neu.",
  "Switch on “Include credentials” and choose a password, then the printer connection comes along too.": "Schalte „Zugangsdaten mitsichern“ ein und vergib ein Kennwort, dann kommt auch die Verbindung zum Drucker mit.",
@@ -3857,5 +3857,6 @@
  "You choose which entities appear.": "Du wählst, welche Entitäten erscheinen.",
  "Events for your automations, for example when a print is finished.": "Ereignisse für deine Automationen, zum Beispiel wenn ein Druck fertig ist.",
  "PixxelSpool says which printer a print fits on, and why if none does.": "PixxelSpool sagt, auf welchen Drucker ein Druck passt, und wenn keiner passt, warum.",
- "With advanced control on, you start the next print from here.": "Mit erweiterter Steuerung startest du den nächsten Druck von hier."
+ "With advanced control on, you start the next print from here.": "Mit erweiterter Steuerung startest du den nächsten Druck von hier.",
+ "Jobs": "Aufträge"
 }

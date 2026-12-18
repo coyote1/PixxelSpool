@@ -2285,7 +2285,7 @@
  "Swapped: this spool now belongs on <b>{0}</b>, the other one on <b>{1}</b>.": "Gewisseld: deze spoel hoort nu op <b>{0}</b>, de andere op <b>{1}</b>.",
  "Swapping only works with another spool in a place": "Wisselen kan alleen met een andere spoel op een plek",
  "Swaps with the spool on {0}": "Wisselt met de spoel op {0}",
- "Switch here between Storage, Print, Catalog, Statistics and Options.": "Hier wissel je tussen Opslag, Printen, Catalogus, Statistieken en Opties.",
+ "Switch here between Storage, Jobs, Colors, Statistics and Options.": "Hier wissel je tussen Opslag, Taken, Kleuren, Statistieken en Opties.",
  "Switch off": "Uitschakelen",
  "Switch off the old PixxelSpool so that two don't run side by side. The address is a new one: pair the wireless reader again, print QR labels again and set the app password again.": "Zet de oude PixxelSpool uit, zodat er niet twee naast elkaar draaien. Het adres is nieuw: koppel de draadloze lezer opnieuw, print de QR-labels opnieuw en stel het app-wachtwoord opnieuw in.",
  "Switch on “Include credentials” and choose a password, then the printer connection comes along too.": "Zet “Inloggegevens meesturen” aan en kies een wachtwoord, dan gaat de printerverbinding ook mee.",
@@ -3857,5 +3857,6 @@
  "You choose which entities appear.": "Jij kiest welke entiteiten verschijnen.",
  "Events for your automations, for example when a print is finished.": "Gebeurtenissen voor je automatiseringen, bijvoorbeeld als een print klaar is.",
  "PixxelSpool says which printer a print fits on, and why if none does.": "PixxelSpool zegt op welke printer een print past, en zo niet, waarom.",
- "With advanced control on, you start the next print from here.": "Met geavanceerde bediening start je hier de volgende print."
+ "With advanced control on, you start the next print from here.": "Met geavanceerde bediening start je hier de volgende print.",
+ "Jobs": "Taken"
 }
