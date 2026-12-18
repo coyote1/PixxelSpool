@@ -8,11 +8,12 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [1.3.1-alpha.2] – 2026-12-18
+## [1.4.0-beta.1] – 2026-12-18
 
-**Die zweite Alpha von 1.3.1, mit Sicherheitsupdate.** Der Schwerpunkt: **Bestellungen und Rechnungen**. PixxelSpool
+**Das ist die Beta von 1.4, mit Sicherheitsupdate.** Der Schwerpunkt: **Bestellungen und Rechnungen**. PixxelSpool
 liest deine Bambu-Lab-Rechnungen, kennt Käufe aus anderen Shops, Lieferanten, Pakete, Reklamationen, Ersatzteile und ein
-Monatsbudget. Rollen, Lager und Einstellungen bleiben, vor dem Update macht PixxelSpool selbst eine Sicherung.
+Monatsbudget. Alles aus der Alpha 1.3.1 ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht
+PixxelSpool selbst eine Sicherung.
 
 ### Sicherheit
 - **Präparierte Dateien** (3MF, PDF, Sicherungen) können die App nicht mehr lahmlegen; Code aus einer fremden Sicherung wird nicht ausgeführt.
@@ -39,6 +40,7 @@ Monatsbudget. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pixx
 - **Freigehaltene Plätze** für bestellte Farben bleiben im Lager sichtbar, die Rolle kommt beim Scannen dorthin.
 - **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.
 - **Laser- und Schneideaufträge** zählen nicht mehr als Druck.
+- **Neuigkeiten nach einem Update** als Kacheln mit dem Wichtigsten; alle Änderungen stehen darunter und jederzeit unter Optionen › Über. Das alte Willkommensfenster von 1.2 ist weg.
 - **Optionen:** „Drucker und Geräte“ heißt jetzt „Geräte und Verbindungen“.
 - **Home Assistant Marketplace:** die Anleitung zur Integration folgt dem neuen Weg ab Home Assistant 2026.11, früher HACS (danke an @mohoel).
 

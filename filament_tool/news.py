@@ -1,0 +1,131 @@
+"""Messages that open after the start: what a release brings, notes about a printer model, questions to everyone.
+
+All of them are in NEWS below, each with its conditions. The server picks the one that is due (pick), the window is
+drawn by app.js (newsWindow). At most one opens per start; while the setup assistant, the tour or another window is
+open, it waits. Texts are English and translated in locales/*.json like all others.
+
+    python3 tools/news.py           # checks the list: dates, icons, places, translations, and names what has run out
+
+An entry:
+    id          unique and never used again: it is how PixxelSpool remembers that the message was seen
+    version     the version that brings the message. It also decides who is "new" and who has updated
+    release     True: what's new in this version, in place of the plain changelog. Comes once on every device that has
+                used an older version; of several releases that were skipped only the newest comes
+    title, text the headline and one or two sentences
+    tiles       [{"icon", "title", "text", "go", "size", "needs", "below"}], icon: a name from ICONS in app.js,
+                size: "" | "big" | "wide" (a row holds three small ones, big counts as two), below: "1.3.1-alpha.1":
+                only for those who come from a version before this one, because the others know it already
+    button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
+
+Conditions, all optional, all have to be met:
+    who         "update": only installations that were set up before this version
+                "new": only installations set up with this version or a later one
+    came_from   ["1.0.0", "1.2.0"]: the version before the last update, from the first one up to below the second one
+    start, end  "2027-01-15": first and last day
+    hosts       ["haapp", "docker", "pi", "windows", "mac"]: where PixxelSpool runs (host.KIND)
+    models      ["H3C"]: one of these printers is set up
+    needs       ["orders", "!ha"]: what is in use, with ! what is not (the names are in FACTS)
+    once        "device": once on every device. Without it: once for the installation, on whichever device is first
+
+To look at a message without meeting its conditions: open PixxelSpool with ?news=<id>. That does not count as seen.
+"""
+from __future__ import annotations
+
+from datetime import date
+from typing import Optional
+
+FACTS = ("printer", "ha", "orders", "reader", "control")     # main._news_facts fills them in
+
+NEWS = [
+    {"id": "1.4.0-beta.1", "version": "1.4.0-beta.1", "release": True,
+     "text": "Orders and invoices are the focus this time.",
+     "tiles": [
+         {"icon": "file", "title": "PixxelSpool reads your invoices", "size": "big", "go": "ordertool",
+          "text": "Add the PDF from Bambu Lab: shipping, credits and the real price end up on every spool."},
+         {"icon": "lock", "title": "More secure",
+          "text": "Gaps in sign-in, files and backups are closed."},
+         {"icon": "cash", "title": "Purchases from other shops", "go": "ordertool",
+          "text": "With spools, other items and the receipt."},
+         {"icon": "truck", "title": "Suppliers", "go": "suptool",
+          "text": "With website, carrier and everything you bought there."},
+         {"icon": "wrench", "title": "Spare parts", "go": "parttool",
+          "text": "Counts print hours and tells you when one is due."},
+         {"icon": "home", "title": "PixxelSpool in Home Assistant", "size": "big", "go": "haouttool", "below": "1.3.1-alpha.1",
+          "text": "Printers, spools and the print queue as entities, for your dashboards and automations."},
+         {"icon": "list", "title": "Print queue", "go": "view:print", "below": "1.3.1-alpha.1",
+          "text": "Collect print files and print them one after the other."},
+     ]},
+    # printer models just out and not tried with PixxelSpool yet (by the last day they should work)
+    *({"id": f"model-{m}", "version": "1.3.0-beta.1", "models": [m], "end": "2027-06-12", "title": f"New printer: {m}",
+       "text": "This is a new model with new functions and has not been tested with PixxelSpool yet. Most things should work, but something may not yet. If you notice anything, write us an email: we will get back to you and improve it together.",
+       "button": {"label": "Write an email", "mail": f"PixxelSpool – {m}"}} for m in ("H3C", "P3C")),
+]
+
+
+def _day(s) -> Optional[date]:
+    try:
+        return date.fromisoformat(str(s))
+    except ValueError:
+        return None
+
+
+def applies(n: dict, c: dict, ver) -> bool:
+    """Is this message due? c: the facts of this installation and of the device that asks (see pick)."""
+    v = ver(n["version"])
+    if not c["setup_done"] or v > ver(c["version"]):
+        return False
+    if (n.get("start") and c["today"] < _day(n["start"])) or (n.get("end") and c["today"] > _day(n["end"])):
+        return False
+    if n.get("release"):
+        since = ver(c["since"])
+        if not since or since >= v:         # a device that is new here has nothing to catch up on
+            return False
+    elif n["id"] in (c["device_seen"] if n.get("once") == "device" else c["seen"]):
+        return False
+    first = ver(c["first_version"])         # empty for installations from before this was remembered: those have updated
+    is_new = bool(first and first >= v)
+    if (n.get("who") == "update" and is_new) or (n.get("who") == "new" and not is_new):
+        return False
+    if n.get("came_from"):
+        low, below = n["came_from"]
+        prev = ver(c["prev_version"])
+        if not prev or not ver(low) <= prev < ver(below):
+            return False
+    if n.get("hosts") and c["host"] not in n["hosts"]:
+        return False
+    if n.get("models") and not set(n["models"]) & set(c["models"]):
+        return False
+    return _needs(n, c)
+
+
+def _needs(n: dict, c: dict) -> bool:
+    return all((f[1:] not in c["facts"]) if f.startswith("!") else (f in c["facts"]) for f in n.get("needs") or [])
+
+
+def pick(c: dict, ver, notes: str = "", items: Optional[list] = None) -> Optional[dict]:
+    """The one message that is due now, or None. After an update what's new comes first (as tiles, or the plain
+    changelog `notes` when the version has no entry here); everything else waits for the next start, in the order of
+    the list. c: version, since (what the device saw last), first_version, prev_version, setup_done, today, seen,
+    device_seen, host, models, facts."""
+    due = [n for n in (NEWS if items is None else items) if applies(n, c, ver)]
+    rel = [n for n in due if n.get("release")]
+    if rel:
+        return max(rel, key=lambda n: ver(n["version"]))
+    return None if notes else next(iter(due), None)
+
+
+def find(nid: str, version: str, ver) -> Optional[dict]:
+    """A message by its id, whatever its conditions say; "latest": the newest release note up to the running version."""
+    if nid == "latest":
+        rel = [n for n in NEWS if n.get("release") and ver(n["version"]) <= ver(version)]
+        return max(rel, key=lambda n: ver(n["version"])) if rel else None
+    return next((n for n in NEWS if n["id"] == nid), None)
+
+
+def shown(n: dict, c: dict, ver) -> dict:
+    """What the browser needs of it: without the conditions, and without tiles that do not fit this installation."""
+    out = {k: n[k] for k in ("id", "version", "release", "title", "text", "button", "once") if n.get(k)}
+    since = ver(c["since"])         # none when the message is opened by hand: then with all tiles
+    out["tiles"] = [{k: t[k] for k in ("icon", "title", "text", "go", "size") if t.get(k)} for t in n.get("tiles") or []
+                    if _needs(t, c) and not (t.get("below") and since and since >= ver(t["below"]))]
+    return out

@@ -35,8 +35,9 @@ DEFAULTS = {
     # first saved (printed labels carry them). None: German (Ü/H/V) once set up, else by the chosen language
     "slot_letters": None,
     "app_version": "",        # the version that ran on this data last
-    "tips_seen": [],          # one-time notes already shown (on any device), e.g. "reserves"
-    "new_models_seen": [],    # printer models just out (NEW_MODELS in app.js) whose note "not tested yet" was shown
+    "prev_version": "",       # the version before the last update
+    "first_version": "",      # the version this installation was set up with ("" = before 1.4.0-beta.1, not remembered then)
+    "news_seen": [],          # messages after the start that were shown once for the installation (news.py)
     "nopw_hint": {"n": 0, "at": 0},     # the bell note "no app password": how often shown (twice at most) and when last
     "low_remain_pct": 5,
     "tight_pct": 15,          # print check: "tight" when less than the need plus this many percent is left
@@ -367,11 +368,25 @@ def restore(blob: bytes) -> None:
 
 
 def note_version(version: str) -> None:
-    """Remember which version ran on this data last (main.startup backs up before another one touches it)."""
+    """Remember which version ran on this data last (main.startup backs up before another one touches it), which one
+    before the last update and which one the installation began with: news.py tells by them who has updated."""
     with _lock:
         cur = load()
         if cur.get("app_version") != version:
+            if cur.get("app_version"):
+                cur["prev_version"] = cur["app_version"]
+            elif not cur.get("setup_done"):
+                cur["first_version"] = version
             cur["app_version"] = version
+            _store(cur)
+
+
+def mark_news(nid: str, known) -> None:
+    """A message after the start was shown; ids that are no longer in the list are dropped."""
+    with _lock:
+        cur = load()
+        if nid in known and nid not in cur["news_seen"]:
+            cur["news_seen"] = [x for x in cur["news_seen"] if x in known] + [nid]
             _store(cur)
 
 
@@ -381,6 +396,8 @@ def load() -> dict:
     out = copy.deepcopy(DEFAULTS)
     if "update_channel" not in data and data.get("update_pre"):
         data = {**data, "update_channel": "alpha"}      # before beta.1 the switch offered alpha and beta together
+    if "news_seen" not in data and isinstance(data.get("new_models_seen"), list):
+        data = {**data, "news_seen": [f"model-{m}" for m in data["new_models_seen"]]}     # its own list before 1.4.0-beta.1
     for k, v in data.items():
         if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs") and isinstance(out[k], dict) and isinstance(v, dict):
             out[k].update({kk: vv for kk, vv in v.items() if kk in out[k]})
@@ -813,13 +830,9 @@ def save(patch: dict) -> dict:
                 cur["currency"] = c
         if "containers" in patch:
             cur["containers"] = clean_containers(patch["containers"])
-        if isinstance(patch.get("new_models_seen"), list):
-            cur["new_models_seen"] = sorted({str(m)[:20] for m in patch["new_models_seen"] if isinstance(m, str)})[:20]
         if isinstance(patch.get("nopw_hint"), dict):
             h = patch["nopw_hint"]
             cur["nopw_hint"] = {"n": _clamp(h.get("n", 0), 0, 9, 0), "at": max(0, int(h.get("at") or 0))}
-        if isinstance(patch.get("tips_seen"), list):
-            cur["tips_seen"] = [str(x)[:30] for x in patch["tips_seen"] if isinstance(x, str)][:50]
         if isinstance(patch.get("today"), dict):
             cur["today"] = {str(k)[:20]: bool(v) for k, v in patch["today"].items() if re.fullmatch(r"[a-z]{2,20}", str(k))}
         if isinstance(patch.get("climate"), dict):

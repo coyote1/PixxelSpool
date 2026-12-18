@@ -29,7 +29,7 @@ from . import settings, insights
 from . import db, jobnames, logic
 from .reader import ReaderThread
 from .homeassistant import HAThread
-from . import archive, auth, bambu, brands, camera, habuttons, hms, host, logs, notices, offsite, printqueue, push, remote, stats, updater, vprinter
+from . import archive, auth, bambu, brands, camera, habuttons, hms, host, logs, news, notices, offsite, printqueue, push, remote, stats, updater, vprinter
 from . import halink, wireless_reader
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
@@ -1420,25 +1420,38 @@ def remote_action(request: Request, payload: dict = Body(...)):
     raise logic.InventoryError("Unknown action")
 
 
-@app.get("/api/whatsnew")
-def whatsnew(since: str = ""):
-    """Release notes between the version a device saw last and the running one."""
-    from . import __version__
-    return {"version": __version__, "notes": updater.local_notes(since)}
-
-
-@app.get("/api/upgrade")
-def upgrade_info():
-    """For the welcome after the step to 1.2: what was taken over and when the copy of the old state was made."""
+def _news_facts(since: str = "", got: str = "") -> dict:
+    """What the conditions of the messages after the start are checked against (news.py)."""
+    from datetime import date
     from . import __version__
     st = settings.load()
-    with db.session() as conn:
-        one = lambda q: conn.execute(q).fetchone()[0]
-        spools, prints = one("SELECT COUNT(*) FROM spools WHERE status != 'empty'"), one("SELECT COUNT(*) FROM prints")
-    copy = next((b for b in db.list_backups() if b["kind"] == "before-update" and b["detail"] == __version__), None)
-    return {"version": __version__, "spools": spools, "prints": prints, "storages": len(st["cabinets"]), "reserves": len(st.get("reserves") or []),
-            "orders": len(st.get("orders") or []), "backup": copy["time"] if copy else "",
-            "credits": any(int(o.get("credits_earned") or 0) for o in st.get("orders") or []) or bool(st.get("credits"))}
+    prs = bambu.printers()
+    has = {"printer": prs, "ha": _ha is not None and _ha.state.get("status") == "connected", "orders": st.get("orders"),
+           "reader": _reader_state.get("kind") or wireless_reader.listing()["readers"], "control": st.get("lan_control")}
+    return {"version": __version__, "since": since, "first_version": st["first_version"], "prev_version": st["prev_version"],
+            "setup_done": bool(st["setup_done"]), "today": date.today(), "seen": st["news_seen"], "device_seen": got[:2000].split(","),
+            "host": host.KIND, "models": [bambu.model_name(p.get("serial") or "") for p in prs], "facts": {k for k, v in has.items() if v}}
+
+
+@app.get("/api/news")
+def news_due(since: str = "", got: str = "", show: str = ""):
+    """The message to open after the start, if one is due. since: the version this device saw last, got: the ids it has
+    shown (those that come once per device). show: one message by its id or "latest", whatever its conditions say."""
+    c = _news_facts(since, got)
+    if show:
+        item = news.find(show, c["version"], updater._ver)
+        notes = updater.local_notes("") if show == "latest" or (item or {}).get("release") else ""
+    else:
+        notes = updater.local_notes(since) if c["setup_done"] and since else ""
+        item = news.pick(c, updater._ver, notes)
+    return {"version": c["version"], "early": updater._prerelease(updater._ver(c["version"])), "notes": notes,
+            "item": news.shown(item, c, updater._ver) if item else None}
+
+
+@app.post("/api/news/seen")
+def news_seen(payload: dict = Body(...)):
+    settings.mark_news(str(payload.get("id") or ""), {n["id"] for n in news.NEWS})
+    return {"ok": True}
 
 
 @app.get("/api/system")
@@ -4455,15 +4468,10 @@ def _scale_weigh(r: dict, payload: dict, res: Optional[dict]) -> Optional[dict]:
     return {"rest_g": w["rest_g"], "pct": w["pct"], "place": s2.get("slot_id") or s2.get("ams_slot") or ""}
 
 
-UPGRADE_TIPS = ("up12",)      # the welcome in app.js (welcome12): only for installations from before
-
-
 @app.post("/api/setup/done")
 def setup_done():
     settings.fix_slot_letters()     # before setup_done: unsaved letters would fall back to the German ones after it
-    # notes about a change are for people who used an older version: a new installation has never seen the old way
-    seen = list(settings.load().get("tips_seen") or [])
-    cur = settings.save({"setup_done": True, "tips_seen": seen + [t for t in UPGRADE_TIPS if t not in seen]})
+    cur = settings.save({"setup_done": True})
     password_hint()
     broadcast({"type": "changed"})
     return cur

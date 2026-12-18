@@ -8,6 +8,7 @@ Source texts come from
   - static/app.js and static/intro.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS, TODAY_HINTS/TODAY_GROUPS and btn("…", "…")
   - static/index.html: static text and placeholder/title/aria-label
   - Python code: error and status messages (f-strings become {0}, {1} …)
+  - news.py: title, text and button label of the messages after the start
   - EXTRA below: texts that only occur as data (history, printer state …)
 An empty or missing entry means the English text is shown. English is the source language, so there is no en.json.
 """
@@ -261,8 +262,15 @@ def py_keys() -> set:
     return keys
 
 
+def news_keys() -> set:
+    """Titles, texts and buttons of the messages after the start."""
+    sys.path.insert(0, str(ROOT.parent))
+    from filament_tool.news import NEWS
+    return {x[k] for n in NEWS for x in (n, *n.get("tiles", []), n.get("button") or {}) for k in ("title", "text", "label") if x.get(k)}
+
+
 def all_keys() -> set:
-    return {k for k in (js_keys() | html_keys() | py_keys() | set(EXTRA)) if k not in SKIP and k.strip()}
+    return {k for k in (js_keys() | html_keys() | py_keys() | news_keys() | set(EXTRA)) if k not in SKIP and k.strip()}
 
 
 def main():

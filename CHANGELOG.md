@@ -8,11 +8,12 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [1.3.1-alpha.2] – 2026-12-18
+## [1.4.0-beta.1] – 2026-12-18
 
-**The second alpha of 1.3.1, with a security update.** The focus: **orders and invoices**. PixxelSpool reads your Bambu Lab
-invoices and knows purchases from other shops, suppliers, parcels, complaints, spare parts and a monthly budget. Your
-spools, storages and settings stay; PixxelSpool makes a backup by itself before the update.
+**This is the beta of 1.4, with a security update.** The focus: **orders and invoices**. PixxelSpool reads your Bambu Lab
+invoices and knows purchases from other shops, suppliers, parcels, complaints, spare parts and a monthly budget.
+Everything from the 1.3.1 alpha is included. Your spools, storages and settings stay; PixxelSpool makes a backup by
+itself before the update.
 
 ### Security
 - **Crafted files** (3MF, PDF, backups) can no longer bring the app down; code inside someone else's backup is not run.
@@ -39,6 +40,7 @@ spools, storages and settings stay; PixxelSpool makes a backup by itself before 
 - **Slots kept free** for ordered colors stay visible in the storage, and the spool goes there when you scan it.
 - **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.
 - **Laser and cutting jobs** no longer count as prints.
+- **What's new after an update** as tiles with the highlights; all changes are below them and at any time under Options › About. The old welcome window of 1.2 is gone.
 - **Options:** "Printer and devices" is now "Devices and connections".
 - **Home Assistant Marketplace:** the guide for the integration follows the new way since Home Assistant 2026.11, formerly HACS (thanks @mohoel).
 

@@ -214,7 +214,6 @@ const LET_SETS = { de: { res: "Ü", back: "H", front: "V" }, en: { res: "RE", ba
 // each letter can be picked on its own under Options › Set up storage (same list as settings.SLOT_CHOICES)
 const LET_CHOICES = { res: ["Ü", "R", "RE", "RS"], back: ["H", "B", "T", "R", "A"], front: ["V", "F", "D"] };
 const letSample = (l) => `${l.res}-S1 · S-1-3${l.back}`;
-const letGerman = () => LET().res === "Ü" && LET().back === "H";
 // currency: € $ £ CHF as buttons, any other symbol in a field. Catalog prices (Bambu Lab shop) are euros: with
 // another currency they are not shown and not used, only the user's own prices count
 const CURS = ["€", "$", "£", "CHF"];
@@ -2179,69 +2178,76 @@ async function refresh() {
   try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep"); } catch (e) {}
   if ((resume !== null || overview.settings?.setup_done === false) && !wiz.open) openWizard(+resume || 0);
   document.body.classList.remove("booting");   // shown only now, so a first start goes straight to the wizard
-  if (!refresh.done) { refresh.done = true; openSlotHash(); loadUpdate(); if (!wiz.open) { await keepLang(); whatsNew(); } }   // version and last update check for the status menu
+  if (!refresh.done) { refresh.done = true; openSlotHash(); loadUpdate(); if (!wiz.open) { await keepLang(); await keepCountry(); startNews(); } }   // version and last update check for the status menu
   setTimeout(askNewAmsSpools, 1200);
   setTimeout(askRefillAms, 1600);
 }
-// after an update: show the changes once on every device (the first visit only remembers the version)
-async function whatsNew() {
-  const seen = pref("seenVersion", "");
-  let r;
-  if (SET().setup_done && !(SET().tips_seen || []).includes("up12")) {   // used before 1.2: one guided welcome instead of the long list
-    try { setPref("seenVersion", (await api("api/whatsnew")).version); } catch (e) { return; }
-    await welcome12(); return;
+// ------------------------------------------------------------ messages after the start
+// which one is due, and for whom, is decided by the server (news.py, all messages are listed there). Here is the window.
+const newsIds = () => { try { return JSON.parse(pref("newsSeen", "[]")); } catch (e) { return []; } };
+let newsBusy = false, newsModels = null;
+async function startNews() {
+  const wish = new URLSearchParams(location.search).get("news");      // ?news=<id>: look at one, it does not count as seen
+  if (wish) return showNews(wish);
+  if (newsBusy) return;
+  newsBusy = true;
+  try {
+    const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}`), n = r.item;
+    if (n || r.notes) {
+      while (busyForAsk() || document.body.classList.contains("wizopen")) await new Promise((go) => setTimeout(go, 2000));
+      if (n?.once === "device") setPref("newsSeen", JSON.stringify([...newsIds(), n.id].slice(-50)));
+      else if (n && !n.release) await api("api/news/seen", { method: "POST", body: { id: n.id } });
+    }
+    setPref("seenVersion", r.version);
+    if (n || r.notes) await newsWindow(r);
+  } catch (e) { /* offline: at the next start */ } finally { newsBusy = false; }
+}
+// Options › About and the address with ?news=
+async function showNews(id) {
+  let r; try { r = await api(`api/news?show=${encodeURIComponent(id)}`); } catch (e) { return toast(tr(e.message)); }
+  if (r.item || r.notes) await newsWindow(r); else toast(L("There is nothing new to show."));
+}
+// a printer was added while PixxelSpool is open: there may be a note about its model
+function newsForModels() {
+  const now = (printerData?.printers || []).map((p) => p.model).sort().join();
+  if (printerData && newsModels !== null && now !== newsModels) startNews();
+  if (printerData) newsModels = now;
+}
+async function newsWindow(r) {
+  const n = r.item || {}, tiles = n.tiles || [], b = n.button;
+  const goTo = (go) => { newsReturn(r); go.startsWith("view:") ? showView(go.slice(5)) : openOpt(go); };
+  const all = r.notes ? `<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>` : "";
+  const opt = { block: true, noCancel: true, ok: L("Got it") };
+  let v;
+  if (!tiles.length && !n.release && !r.notes)      // a short note
+    v = await ask(esc(L(n.text || "")), { ...opt, block: false, html: true, title: L(n.title || ""), extra: b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [] });
+  else {
+    const tile = (t, i) => {
+      const inner = `<span class="bnico">${icon(t.icon)}</span><b>${esc(L(t.title))}</b><small>${esc(L(t.text))}</small>`, cls = `bn${t.size ? " bn-" + t.size : ""}`;
+      return t.go ? `<button type="button" class="${cls}" data-dx="${i}">${inner}<span class="bngo" aria-hidden="true">›</span></button>` : `<div class="${cls}">${inner}</div>`;
+    };
+    const early = r.early && (n.release || r.notes) ? `<p class="newsearly">${icon("bug")}<span>${esc(L("This is an early version. If something is wrong, please tell me."))} <a href="${esc($(".bugbtn")?.href || "")}" target="_blank" rel="noopener">${esc(L("Report a bug"))}</a></span></p>` : "";
+    const head = n.release || !n.title ? `<h3>${esc(L("New in PixxelSpool {0}", r.version)).replace("PixxelSpool", '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>')}</h3>` : `<h3>${esc(L(n.title))}</h3>`;
+    v = await ask(`${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
+      ${tiles.length ? `<div class="bento${tiles.filter((t) => !t.size).length % 2 ? " odd" : ""}">${tiles.map(tile).join("")}</div>${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}${early}`,
+      { ...opt, cls: "newsdlg", extra: [...tiles.map((t) => ({ hidden: true, value: t.go })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
   }
-  try { r = await api(`api/whatsnew?since=${encodeURIComponent(seen)}`); } catch (e) { return; }
-  if (seen === r.version) return;
-  setPref("seenVersion", r.version);
-  if (!seen) return;   // new here: nothing to tell about earlier versions
-  if (r.notes) await ask(`<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>`,
-    { block: true, title: L("New in PixxelSpool {0}", r.version), ok: L("Got it"), noCancel: true });
+  if (v === "mail") location.href = `mailto:contact@pixxelhoff.com?subject=${encodeURIComponent(b.mail)}`;
+  else if (typeof v === "string") goTo(v);
 }
-// ------------------------------------------------------------ welcome to 1.2, once per installation that was used before
-// 1 what was taken over (and that this is an early version), 2 Home Assistant and the new storage, 3 what to check and the
-// rest, 4 the setup assistant once more. Rows: [icon, title, text, where "Show" leads]
-function upStorage() {      // one block: everything that changed around the storage belongs together
-  const cabs = CABS(), dry = cabs.some((c) => c.dry), mats = (c) => c.mats?.length ? matShort(c.mats) : L("Everything");
-  const li = ([ico, t, x]) => `<li>${icon(ico)}<span><b>${esc(t)}</b><small>${esc(x)}</small></span></li>`;
-  return `<section class="upcard upbig"><div class="uppics">${cabs.slice(0, 2).map(cabPic).join("")}</div>
-    <h4>${esc(L("Your storage, redesigned from the ground up"))}</h4><p>${esc(L("Setting up, sorting and drying now work hand in hand. Your slots have stayed as they were."))}</p>
-    <ul>${[["shelf", L("Set up in pictures"), L("Levels with different numbers of slots, boxes, gaps and reserves.")],
-      ["spool", L("Every material in its place"), dry ? L("“Dry zone” is now “What goes in here?”. Taken over from you: {0}.", cabs.map((c) => `${c.name}: ${mats(c)}`).join(SEP)) : L("For each storage you choose which materials go in.")],
-      ["grid", L("Keep order"), L("“Sort” suggests an order and guides you spool by spool. Locked slots wait for their color.")],
-      ["drop", L("Store dry"), L("Cans, dry boxes and vacuum bags, and a hint when a spool should be dried.")],
-      ["layers", L("More spools than slots"), L("Rarely used colors go to the reserve, and spools in the AMS can give their slot free.")]].map(li).join("")}</ul>
-    <button class="small" data-upgo="layouttool">${L("Go to the storage")}</button></section>`;
+// a tile leads somewhere else: a small button brings the overview back
+function newsReturn(r) {
+  $("#upreturn")?.remove();
+  document.body.insertAdjacentHTML("beforeend", `<div id="upreturn"><button class="small primary" data-upre>${L("Back to the overview")}</button><button class="small" data-upx aria-label="${esc(L("Close"))}">✕</button></div>`);
+  $("#upreturn").onclick = (e) => { if (!e.target.closest("button")) return; $("#upreturn").remove(); if (e.target.closest("[data-upre]")) newsWindow(r); };
 }
-const upHa = () => `<section class="upcard upha"><span class="upico">${icon("home")}</span><div class="grow"><h4>${esc(L("New: PixxelSpool for Home Assistant"))}</h4>
-    <p>${esc(hostKind() === "haapp" ? L("You already use it here. How to move from another device, for example a Raspberry Pi, is shown here.")
-      : L("It runs right in your Home Assistant, opens in the sidebar and is part of its backups. You can bring all your data along."))}</p>
-    <button class="small primary" data-uphamove>${L("Show how to move")}</button></div></section>`;
-function upCheck(d) {
-  const s = SET(), out = [];
-  if (d.credits) out.push(["cash", L("Compare your credits"), L("As at Bambu Lab, earned credits now only count 14 days after the delivery."), "ordertool"]);
-  if (d.region) out.push(["globe", L("Country and units"), [cName(s.country), CUR(), WUNIT() === "oz" ? "oz/lb" : "g/kg", TSYM(), fmtDay(new Date(2026, 11, 31))].join(SEP), "langtool"]);
-  if (LANG !== "de" && LET_SETS[LANG] && letGerman() && ((s.reserves || []).length || CABS().some((c) => c.depth === 2)))
-    out.push(["grid", L("Slot codes"), L("Yours use German letters (Ü, H, V). You can change them to: {0}.", letSample(LET_SETS[LANG])), "layouttool"]);
-  if (pref("siderail", "") === "" && railWanted()) out.push(["layout", L("The menu at the edge is off"), L("You can switch it on again under Options › App."), "viewtool"]);
-  return out;
+// used before 1.2: no country yet. Filled in from Home Assistant or the browser, changed under Options › App
+async function keepCountry() {
+  if (!SET().setup_done || SET().country) return;
+  const c = countryGuess(await regionHint());
+  try { overview.settings = await api("api/settings", { method: "PUT", body: { country: c, store: regionFor(c).store } }); } catch (e) { /* again next time */ }
 }
-const upNews = () => [
-  (overview.printers || []).some((p) => /A1|P1/i.test(p.name + " " + (p.model || ""))) ? ["printer", L("Camera support for A1 and P1"), L("You now see the picture of these printers in PixxelSpool too."), "bambutool"] : null,
-  ["truck", L("Edit orders"), L("Correct prices, shipping and credits later. The price per spool is worked out again."), "ordertool"],
-  overview.ha?.status === "connected" ? ["home", L("Messages through Home Assistant"), L("Print finished, errors or a spool almost empty, right on your phone."), "pushtool"] : null,
-  ["bell", L("More notices in the bell"), L("New: minimum stock, humidity in the AMS, reader battery and room air. Each one can be switched off."), "warntool"],
-  hostKind() === "haapp" ? null : ["phone", L("On your phone, also away from home"), L("A guided way with a QR code and, if you like, Tailscale."), "remotetool"],
-].filter(Boolean);
-// alpha and beta versions say what they are; the finished version says nothing
-function upEarly(v) {
-  if (!/-/.test(v || "")) return "";
-  const beta = /^1\.2\.\d+-(beta|rc)/.test(v);
-  return `<section class="upcard upearly"><span class="upico">${icon("alert")}</span><div class="grow"><h4>${esc(beta ? L("This is a beta version") : L("This is an alpha version"))}</h4>
-    <p>${esc(L("Bugs from 1.1 beta.4 are fixed. With this many new features, new ones may have crept in. If you notice something, please report it."))}</p>
-    <a class="btn small bugbtn" href="${esc($(".bugbtn")?.href || "")}" target="_blank" rel="noopener">${L("Report a bug")}</a></div></section>`;
-}
-// moving to the Home Assistant app, step by step (welcome and Options › Backup). Resolves true when the backup section was opened
+// moving to the Home Assistant app, step by step (Options › Backup). Resolves true when the backup section was opened
 const HA_REPO = "https://github.com/pixxelhoff/pixxelspool-ha";
 async function haMove() {
   const here = hostKind() === "haapp";
@@ -2257,63 +2263,6 @@ async function haMove() {
   document.querySelector(".hadlg").scrollTop = 0;       // the focus on the button below had scrolled it down
   if (await shown !== "backup") return false;
   openOpt("backuptool"); return true;
-}
-async function welcome12(again = false) {
-  let d;
-  try { d = await api("api/upgrade"); } catch (e) { return; }
-  d.region = again || !SET().country;      // new in 1.2: filled in from the browser (or Home Assistant), shown in step 2
-  const done = SET().tips_seen || [], guess = SET().country ? "" : countryGuess(await regionHint());
-  if (!done.includes("up12") || guess) {
-    try { overview.settings = await api("api/settings", { method: "PUT", body: { tips_seen: [...new Set([...done, "up12", "region1"])], ...(guess ? { country: guess, store: regionFor(guess).store } : {}) } }); } catch (e) { return; }
-  }
-  const row = ([ico, title, text, go]) => `<li><span class="upico">${icon(ico)}</span><span class="grow"><b>${esc(title)}</b><small>${esc(text)}</small></span><button class="small" data-upgo="${esc(go)}" aria-label="${esc(L("Show"))}: ${esc(title)}">${L("Show")}</button></li>`;
-  const tile = (n, text) => n ? `<div><b>${credNum(n)}</b><span>${esc(text.replace(/^\s*\S+\s/, ""))}</span></div>` : "";
-  const check = upCheck(d);
-  const pages = [
-    [L("Welcome to PixxelSpool 1.2"), `<p>${esc(L("All your data has been taken over."))}</p>
-      <div class="uptiles">${tile(d.spools, Lp(d.spools, "{0} spool", "{0} spools"))}${tile(d.storages, Lp(d.storages, "{0} storage", "{0} storages"))}${tile(d.reserves, Lp(d.reserves, "{0} reserve", "{0} reserves"))}${tile(d.prints, Lp(d.prints, "{0} print", "{0} prints"))}${tile(d.orders, Lp(d.orders, "{0} order", "{0} orders"))}</div>
-      ${d.backup ? `<p class="sub upsafe">${icon("save")}<span>${esc(L("Your old state was backed up first ({0}). You find it under Options › Backup.", bkWhen(d.backup)))}</span></p>` : ""}${upEarly(d.version)}`],
-    [L("The big news"), upHa() + upStorage()],
-    [L("Also good to know"), `${check.length ? `<h4 class="uphead">${L("Please check once")}</h4><ul class="uplist">${check.map(row).join("")}</ul>` : ""}
-      <h4 class="uphead">${L("Also new")}</h4><ul class="uplist">${upNews().map(row).join("")}</ul>`],
-    [L("Our tip to finish"), `<section class="upcard upwiz"><span class="upico">${icon("check")}</span><div class="grow"><h4>${esc(L("Go through the setup assistant once"))}</h4>
-      <p>${esc(L("Your data is already filled in. You see everything new in order and only change what you like. You can stop at any time."))}</p>
-      <button class="primary" data-upwiz>${L("Start the assistant")}</button></div></section>
-      <p class="sub">${esc(L("You find this overview again under Options › About."))}</p>`]];
-  return new Promise((resolve) => {
-    let n = 0;
-    const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-    wrap.innerHTML = `<div class="dlg updlg" role="dialog" aria-modal="true" aria-labelledby="uptitle"><h3 id="uptitle" tabindex="-1"></h3><div class="upbody"></div>
-      <div class="actions"><span class="updots" aria-hidden="true">${pages.map(() => "<i></i>").join("")}</span><span class="grow"></span><button data-upback></button><button class="primary" data-upnext></button></div></div>`;
-    const q = (s) => wrap.querySelector(s);
-    const draw = (focus) => {
-      q("#uptitle").textContent = pages[n][0]; q(".upbody").innerHTML = pages[n][1]; q(".dlg").scrollTop = 0;
-      q("[data-upback]").textContent = n ? L("Back") : L("Skip"); q("[data-upnext]").textContent = n === pages.length - 1 ? L("Finished") : L("Next");
-      q("[data-upnext]").classList.toggle("primary", n < pages.length - 1);
-      wrap.querySelectorAll(".updots i").forEach((x, i) => x.classList.toggle("on", i === n));
-      if (focus) q("[data-upnext]").focus();
-    };
-    const close = (went) => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); resolve(!!went); };
-    const key = (e) => { if (e.key === "Escape" && !wrap.nextElementSibling?.matches(".dlgwrap")) { e.preventDefault(); e.stopPropagation(); close(); } };   // not while the steps for Home Assistant are open above it
-    document.addEventListener("keydown", key, true);
-    wrap.onclick = (e) => {
-      if (e.target.closest("[data-uphamove]")) return haMove().then((went) => { if (went) { close(true); upReturn(n); } });
-      if (e.target.closest("[data-upwiz]")) { close(true); return openWizard(); }
-      const go = e.target.closest("[data-upgo]")?.dataset.upgo;
-      if (go) { close(true); upReturn(n); return go.startsWith("view:") ? showView(go.slice(5)) : openOpt(go); }
-      if (e.target.closest("[data-upnext]")) { if (n < pages.length - 1) { n++; draw(true); } else close(); }
-      if (e.target.closest("[data-upback]")) { if (n) { n--; draw(true); } else close(); }
-    };
-    if (typeof again === "number") n = again;
-    document.body.append(wrap); draw(true);
-    requestAnimationFrame(() => wrap.classList.add("in"));
-  });
-}
-// "Show" leads somewhere else: a small button brings the overview back
-function upReturn(n) {
-  $("#upreturn")?.remove();
-  document.body.insertAdjacentHTML("beforeend", `<div id="upreturn"><button class="small primary" data-upre>${L("Back to the overview")}</button><button class="small" data-upx aria-label="${esc(L("Close"))}">✕</button></div>`);
-  $("#upreturn").onclick = (e) => { if (!e.target.closest("button")) return; $("#upreturn").remove(); if (e.target.closest("[data-upre]")) welcome12(n); };
 }
 // ------------------------------------------------------------ donations: one-time note after two hours of use, always in Options › About
 const DONATE = window.PS_DONATE || {};
@@ -7192,9 +7141,9 @@ RAIL_AUTO.forEach((m) => m.addEventListener?.("change", applyRail));
 let railT; addEventListener("resize", () => { clearTimeout(railT); railT = setTimeout(applyRail, 150); });
 document.querySelectorAll("[data-rail-opt]").forEach((b) => (b.onclick = () => { setPref("siderail", b.dataset.railOpt); applyRail(); }));
 applyRail();
-$("#phoneopen") && ($("#phoneopen").onclick = () => phoneTip(true));
+$("#phoneopen") && ($("#phoneopen").onclick = phoneTip);
 $("#hamovebtn").onclick = haMove;
-$("#upopen") && ($("#upopen").onclick = () => welcome12(true));
+$("#newsopen") && ($("#newsopen").onclick = () => showNews("latest"));
 // Options › Entities in Home Assistant: what the integration creates; settings.HA_ENTITIES has the keys
 const HA_ENT = [
   ["PixxelSpool", "", [["spools", "Spools"], ["free_slots", "Free storage slots"], ["shopping", "To buy"],
@@ -7995,7 +7944,7 @@ async function afterRestore(left = 0) {
   cabDraft = null; panel = null; render(); await refresh();     // OPT-2: an open card showed the state before
   if (wiz.open) { showView("storage"); closeWizard(true); } else drawCabEditor();
   toast(left ? Lp(left, "Backup restored, but {0} invoice is missing: damaged or no space left", "Backup restored, but {0} invoices are missing: damaged or no space left") : L("Backup restored"));
-  if (SET().setup_done && !(SET().tips_seen || []).includes("up12")) welcome12();   // a backup from before 1.2
+  keepCountry();        // a backup from before 1.2
 }
 async function restoreAuto(b) {
   if (!await askConfirm(L("Restore the backup from {0}? All spools and settings will be replaced by that state. The current state is backed up first.", bkWhen(b.time)), { ok: L("Restore"), danger: true })) return;
@@ -9379,25 +9328,7 @@ async function loadPrinter() {
   try { printerData = await api("api/printer"); } catch (e) { printerData = null; }
   drawPrinter(); wizSync(); drawLanPrinters();
   if (overview) { drawAms(); drawJob(); }   // external spools move between AMS card and printer card; the job card needs the print state
-  newModelNote();
-}
-// printer models just out and not tried with PixxelSpool yet: say so once per model (with a way to write to us), only
-// until the date given (by then they should work)
-const NEW_MODELS = { H3C: "2027-06-13", P3C: "2027-06-13" };
-let newModelAsking = false;
-async function newModelNote() {
-  let wizOpen = false; try { wizOpen = wiz.open; } catch (e) { /* wizard not set up yet */ }
-  if (newModelAsking || !overview || wizOpen || SET().setup_done === false) return;    // not over the setup wizard
-  const seen = SET().new_models_seen || [];
-  const m = [...new Set((printerData?.printers || []).map((p) => p.model))].find((x) => NEW_MODELS[x] && new Date() < new Date(NEW_MODELS[x] + "T00:00:00") && !seen.includes(x));
-  if (!m) return;
-  newModelAsking = true;
-  try {
-    await saveSettingsQuiet({ new_models_seen: [...seen, m] });     // once, whatever is clicked
-    const v = await ask(L("The {0} is a new model with new functions and has not been tested with PixxelSpool yet. Most things should work, but something may not yet. If you notice anything, write us an email: we will get back to you and improve it together.", m),
-      { title: L("New printer: {0}", m), ok: L("Got it"), noCancel: true, extra: [{ label: L("Write an email"), value: "mail" }] });
-    if (v === "mail") location.href = `mailto:contact@pixxelhoff.com?subject=${encodeURIComponent(`PixxelSpool – ${m}`)}`;
-  } finally { newModelAsking = false; }
+  newsForModels();
 }
 // AMS slots with the same filament that take over when this one runs out (filament backup)
 const backupNames = (r, short) => (r.backup || []).map((x) => esc(short ? x.replace(/^AMS 1 · /, "") : x)).join(", ");
@@ -13536,11 +13467,7 @@ const WIZ = [
     enter: () => { loadRemote().then(() => {
         if (!wiz.phone && (remoteSt?.https || (hostKind() === "pi" && remoteSt?.installed))) setWizPhone("away"); });      // already set up or chosen in the installer
       drawWizPhone(); },
-    leave: () => {      // the hint about the phone after the tour would only say the same again
-      clearTimeout(drawWizPhone.t);
-      const done = SET().tips_seen || [];
-      if (!done.includes("phone1")) api("api/settings", { method: "PUT", body: { tips_seen: [...done, "phone1"] } }).then((x) => (overview.settings = x)).catch(() => {});
-    } },
+    leave: () => clearTimeout(drawWizPhone.t) },
   { title: "Finished", next: "Let's go", html: () => {
       const r = overview?.reader || {}, away = !!remoteSt?.https || (wiz.phone === "away" && !!wiz.phoneLink);
       const row = (ok, label, value) => `<li class="${ok ? "ok" : ""}"><span class="dot"></span><b>${label}</b><span>${value}</span></li>`;
@@ -13845,7 +13772,7 @@ function endTour() {
   removeEventListener("resize", placeTour); removeEventListener("scroll", placeTour, true); removeEventListener("keydown", tourKey);
   const b = tour.box, after = tour.afterWizard; tour = null;
   b.classList.add("closing"); setTimeout(() => b.remove(), 300);
-  if (after) { document.body.classList.add("hintdue"); setTimeout(async () => { await phoneTip(); batchHint(); }, 500); }
+  if (after) { document.body.classList.add("hintdue"); setTimeout(batchHint, 500); }
 }
 // QR code of the address and the three steps to the home screen (on the phone itself: a link instead of the code)
 function phoneGuide(r, lead = "") {
@@ -13857,20 +13784,14 @@ function phoneGuide(r, lead = "") {
         <ol class="bhsteps">${step(1, PHONE ? L("Open {0} in Safari.", extLink(r.url, r.url)) : esc(L("Scan the code with the camera and open the link in Safari.")))}${step(2, L("Tap Share {0} at the bottom.", share))}${step(3, esc(L("Choose “Add to Home Screen”, then “Add”.")))}</ol>
         <p class="sub iphand">${esc(L("Android: in Chrome open the menu ⋮ and choose “Add to Home screen”."))}</p></div></div>`;
 }
-// after the first setup on a computer (once), and under Options › Help: open PixxelSpool on the phone and put it
-// on the home screen. Without remote access the address only works at home, the window says so.
-async function phoneTip(force = false) {
+// Options › About: open PixxelSpool on the phone and put it on the home screen. Without remote access the address only works at home, the window says so.
+async function phoneTip() {
   if (overview?.host?.direct === false) {     // Home Assistant app with direct access off: no address for the phone
-    if (force) await ask(esc(L("Direct access in the home network is switched off. On your phone, open PixxelSpool in the Home Assistant app, in the sidebar.")),
+    await ask(esc(L("Direct access in the home network is switched off. On your phone, open PixxelSpool in the Home Assistant app, in the sidebar.")),
       { title: L("PixxelSpool on your iPhone"), ok: L("Got it"), noCancel: true });
     return;
   }
-  if (!force) {
-    const done = SET().tips_seen || [];
-    if (PHONE || isStandalone() || done.includes("phone1")) return;
-    try { overview.settings = await api("api/settings", { method: "PUT", body: { tips_seen: [...done, "phone1"] } }); } catch (e) { return; }
-  }
-  let r; try { r = await api("api/phone"); } catch (e) { if (force) toast(tr(e.message)); return; }
+  let r; try { r = await api("api/phone"); } catch (e) { toast(tr(e.message)); return; }
   const go = await ask(`${phoneGuide(r, `<p class="sub">${esc(L("Put PixxelSpool on your home screen: it then opens like an app."))}</p>`)}
     <p class="iphnote${r.local ? " local" : ""}">${esc(!r.local ? L("This is your remote access address: it works at home and on the go.")
       : overview?.host?.remote === false ? L("This address only works in your home network (same Wi-Fi). On the go, open PixxelSpool in the Home Assistant app, in the sidebar.")

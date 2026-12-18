@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1f6feb" alt="Lizenz AGPL-3.0"></a>
-  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.3_beta-d81b78" alt="Status: 1.3 Beta"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.4_beta-d81b78" alt="Status: 1.4 Beta"></a>
   <img src="https://img.shields.io/badge/runs_on-Windows_·_Mac_·_Home_Assistant_·_Raspberry_Pi_·_Docker-1d1d1b" alt="Windows, Mac, Home Assistant, Raspberry Pi, Docker">
   <img src="https://img.shields.io/badge/languages-EN_·_DE_·_ES_·_FR_·_NL-6b6a65" alt="Englisch, Deutsch, Spanisch, Französisch, Niederländisch">
 </p>
@@ -32,9 +32,8 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.3 ist eine Beta-Version** (1.3.0-beta.1). Neu: Aufräumen in drei Schritten, eine überarbeitete
-> Masseninventur, ein Druckarchiv mit 3D-Vorschau und „Erneut drucken“, erweiterte Druckersteuerung, ein USB-Leser am
-> Home-Assistant-Server sowie Französisch und Niederländisch. PixxelSpool ist im täglichen Einsatz, trotzdem: Mach
+> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.0-beta.1). Neu: Bestellungen mit Rechnungsimport, Lieferanten,
+> Ersatzteile und Monatsbudget, eine Integration für Home Assistant, eine Druckwarteschlange und „3MF prüfen“. PixxelSpool ist im täglichen Einsatz, trotzdem: Mach
 > eine Sicherung und [melde, was dir auffällt](../../issues/new/choose). Alle Änderungen stehen im
 > [Changelog](CHANGELOG.de.md).
 

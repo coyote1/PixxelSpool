@@ -164,11 +164,12 @@ def _notes(tag: str, current: tuple) -> str:
 
 def local_notes(since: str) -> str:
     """CHANGELOG sections of the installed changelog newer than `since` (up to the running version),
-    for the "what's new" dialog after an update."""
+    for the "what's new" dialog after an update. Without `since`: only the section of the running version."""
     low, cur = _ver(since), _ver(__version__)
-    if not low or not cur or low >= cur:
+    if not cur or (since and (not low or low >= cur)):
         return ""
-    low = _notes_floor(low, __version__)
+    if low:
+        low = _notes_floor(low, __version__)
     try:
         path = ROOT / changelog_name()
         text = (path if path.exists() else ROOT / "CHANGELOG.md").read_text(encoding="utf-8", errors="replace")
@@ -179,7 +180,7 @@ def local_notes(since: str) -> str:
         m = re.match(r"## \[(\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)\.?\d+)?)\]", line)
         if m:
             v = _ver(m.group(1)) or (0,)
-            keep = low < v <= cur
+            keep = low < v <= cur if low else v == cur
         if keep:
             out.append(line)
     return _cut("\n".join(out).strip())
