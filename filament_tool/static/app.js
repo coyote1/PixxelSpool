@@ -12446,7 +12446,7 @@ async function orderView(oid) {
     : `<div class="ordcols"><div class="oa-list">${rows ? `<ul class="shop orditems ordro">${rows}</ul>` : ""}${glist}</div><div class="oa-side">${inv}${clm}${tiles}${sum}</div></div>`;
   const sh = ordSheet(shop ? L("Purchase of {0}", dateShort(o.date)) : other && !(+o.subtotal) ? L("Credits of {0}", dateShort(o.date)) : L("Order of {0}", dateShort(o.date)),
     shop ? esc(L("Other shop: {0}", o.shop || "")) : "", body,
-    shop ? `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}<button class="primary" data-vshedit>${L("Edit")}</button>`
+    shop ? `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}${o.name ? `<button data-vparts>${L("To spare parts")}</button>` : ""}<button class="primary" data-vshedit>${L("Edit")}</button>`
       : `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}${other && o.name && +o.subtotal ? `<button data-vparts>${L("To spare parts")}</button>` : ""}${other ? "" : `<button data-vagain>${L("Order again")}</button>`}<button class="primary" data-vedit>${L("Edit")}</button>`,
     (other || (shop && !cat)) && !grows ? "ordsmall ordview" : "ordview");
   const again = () => { sh.close(null); orderView(oid); };

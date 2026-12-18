@@ -1022,15 +1022,25 @@ def order_parcel(oid: str, carrier: str = "", tracking: str = "") -> None:
     settings.save({"orders": orders})
 
 
+def goods_of(o: dict) -> list:
+    """What an order without filament brought: its lines with count and price as recorded or read from the invoice,
+    else what its name lists (no prices)."""
+    gl = o.get("goods_lines")
+    return [dict(g) for g in gl] if isinstance(gl, list) and gl else [{**g, "total": None} for g in order_goods(o)]
+
+
+@settings.changes
 def parts_from_order(oid: str, pick: Optional[list] = None) -> int:
     """Items of an order without filament as spare parts in stock: the ones picked ([{name, qty}]), else all of
     them. Items that are in stock already just count up. Returns how many were added."""
     o = next((x for x in settings.load().get("orders") or [] if isinstance(x, dict) and x.get("id") == oid), None)
     if not o or not o.get("name"):
         raise ValueError("Order not found")
-    have = order_goods(o)
+    lines = goods_of(o)
+    each = {g["name"].lower(): round(g["total"] / max(1, int(g.get("qty") or 1)), 2) for g in lines if g.get("total") is not None}
+    have = lines
     if pick is not None:
-        names = {g["name"].lower() for g in have}
+        names = {g["name"].lower() for g in lines}
         have = [{"name": " ".join(str(x.get("name") or "").split())[:80], "qty": int(_num(x.get("qty") or 1, 1, 999, "amount"))}
                 for x in pick if isinstance(x, dict) and " ".join(str(x.get("name") or "").split()).lower() in names]
     parts, n = _parts(), 0
@@ -1041,7 +1051,7 @@ def parts_from_order(oid: str, pick: Optional[list] = None) -> int:
             parts = [{**x, "qty": int(x.get("qty") or 0) + q} if x is hit else x for x in parts]
         else:
             parts.append({"id": "p" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17] + str(n), "name": name[:80], "qty": q, "min": 0,
-                          "life": nozzle_life(name), "note": "", "price": None, "order": oid, "mounted": []})
+                          "life": nozzle_life(name), "note": "", "price": each.get(name.lower()), "order": oid, "mounted": []})
         n += q
     settings.save({"parts": parts})
     return n

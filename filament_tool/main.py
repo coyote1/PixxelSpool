@@ -5334,7 +5334,7 @@ def orders_get():
 @app.get("/api/parts")
 def parts_get():
     with db.session() as conn:
-        orders = [{"id": o["id"], "date": o.get("date"), "shop": o.get("shop") or "", "goods": insights.order_goods(o)}
+        orders = [{"id": o["id"], "date": o.get("date"), "shop": o.get("shop") or "", "goods": [{"name": g["name"], "qty": g.get("qty") or 1} for g in insights.goods_of(o)]}
                   for o in settings.load().get("orders") or [] if isinstance(o, dict) and o.get("kind") in ("other", "shop") and o.get("name")]
         return {"parts": insights.parts_view(conn), "orders": sorted(orders, key=lambda o: str(o["date"]), reverse=True), "nozzle_life": [[p, h] for p, h in insights.NOZZLE_LIFE]}
 
