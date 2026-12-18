@@ -621,7 +621,7 @@ function showLogin(recover = false) {
   let el = $("#login");
   if (el && !recover && el.dataset.mode) return;   // already shown: a background request must not throw the user out of "Forgot password?"
   if (!el) { el = document.createElement("div"); el.id = "login"; el.className = "login"; document.body.append(el); }
-  document.body.classList.add("locked"); document.body.classList.remove("booting");
+  document.body.classList.add("locked"); bootDone();
   el.dataset.mode = recover ? "recover" : "login";
   el.innerHTML = `<form class="logincard" autocomplete="on">
       <div class="lgbrand"><img class="logo" src="static/logo.svg?v=5" alt="">
@@ -2153,7 +2153,7 @@ $("#resetbtn").onclick = async () => {
   } catch (e) { toast(e.message); }
 };
 
-setTimeout(() => document.body.classList.remove("booting"), 4000);   // never stay hidden (server unreachable)
+setTimeout(bootDone, 4000);   // never stay hidden (server unreachable)
 // ------------------------------------------------------------ storage view
 // OPT-2/DRU-10: an open spool card follows changes made elsewhere (another device, the AMS, a restored backup); not
 // while something is being typed into it. A spool that is gone closes the card.
@@ -2169,6 +2169,11 @@ async function syncPanelSpool() {
   if (p.dateEdit || p.priceEdit || typing) return;
   p.spool = { ...p.spool, ...s }; render();
 }
+// the loading screen goes for good once it has faded: hidden, its animations would keep running and hold memory
+function bootDone() { document.body.classList.remove("booting"); setTimeout(() => $("#boot")?.remove(), 800); }
+// Safari never frees a tile that was replaced while a scroll animation belonged to it (a page open during prints grew to
+// gigabytes): no slotflow there (style.css). GestureEvent: only WebKit has it, on every iPhone and iPad browser too
+document.documentElement.classList.toggle("wk", "GestureEvent" in window);
 async function refresh() {
   overview = await api("api/overview");
   if (SORT.on && !SORT.before) sortReplay();   // planned sort changes stay visible while new data comes in
@@ -2186,7 +2191,7 @@ async function refresh() {
   let resume = null;
   try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep"); } catch (e) {}
   if ((resume !== null || overview.settings?.setup_done === false) && !wiz.open) openWizard(+resume || 0);
-  document.body.classList.remove("booting");   // shown only now, so a first start goes straight to the wizard
+  bootDone();   // shown only now, so a first start goes straight to the wizard
   if (!refresh.done) { refresh.done = true; openSlotHash(); loadUpdate(); if (!wiz.open) { await keepLang(); await keepCountry(); startNews(); } }   // version and last update check for the status menu
   setTimeout(askNewAmsSpools, 1200);
   setTimeout(askRefillAms, 1600);
@@ -6891,13 +6896,13 @@ function openListDlg(which) {
   listDlg.key = (e) => { if (e.key === "Escape" && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); closeListDlg(); } };   // only as the top window
   document.addEventListener("keydown", listDlg.key, true);
   requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector(".sheetx").focus();
+  wrap.querySelector(".sheetx").focus(); syncCam();
 }
 let listDlgOut = null;   // a window still fading out: its card goes back to the page when it is gone
 function closeListDlg(now = false) {
   const back = () => { const o = listDlgOut; if (!o) return; listDlgOut = null; clearTimeout(o.t); o.d.ph.replaceWith(o.d.el); o.d.wrap.remove(); };
   if (now) back();
-  const d = listDlg; if (!d) return; listDlg = null;
+  const d = listDlg; if (!d) return; listDlg = null; setTimeout(syncCam, 0);      // (another window may open right after)
   document.removeEventListener("keydown", d.key, true);
   back(); listDlgOut = { d, t: 0 };
   if (now) back(); else { d.wrap.classList.remove("in"); listDlgOut.t = setTimeout(back, 180); }
@@ -9381,7 +9386,7 @@ function syncCam() {
   const img = box.querySelector("img");
   const p = shownPrinter();
   const avail = (SET().camera || "off") !== "off" && !!p?.connected && !$("#printer").hidden && $("#printer").getClientRects().length > 0;   // not in a hidden view
-  const want = avail && cam.open && !document.hidden && !cam.dlg;   // the control window shows its own picture meanwhile
+  const want = avail && cam.open && !document.hidden && !cam.dlg && !listDlg && !printSheet;   // the control window shows its own picture meanwhile; behind a large window every picture would blur the page anew
   const tg = $("#pcamtoggle");
   if (tg) { tg.hidden = !avail; tg.classList.toggle("open", cam.open); tg.title = L(cam.open ? "Hide camera" : "Show camera"); tg.setAttribute("aria-expanded", cam.open); }
   box.hidden = !want;
@@ -11528,12 +11533,12 @@ function openPrintSheet(p, list, li, same = null) {
   // Escape on the document: redrawing the sheet (rename, save) takes the focus out of it
   printSheet.key = (e) => { if (e.key === "Escape" && !e.target.closest?.(".ueditor") && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); closePrintSheet(); } };
   document.addEventListener("keydown", printSheet.key, true);
-  drawPrintSheet();
+  drawPrintSheet(); syncCam();
   requestAnimationFrame(() => wrap.classList.add("in"));
   wrap.querySelector(".sheetx")?.focus();
 }
 function closePrintSheet() {
-  const ps = printSheet; if (!ps) return; printSheet = null;
+  const ps = printSheet; if (!ps) return; printSheet = null; setTimeout(syncCam, 0);
   document.removeEventListener("keydown", ps.key, true);
   ps.v3d?.dispose();
   ps.el.classList.remove("in"); setTimeout(() => ps.el.remove(), 180);

@@ -51,6 +51,8 @@ itself before the update.
 - **Options › About:** "Request a feature" next to "Report a bug", and a link to the wish list where you can vote.
 
 ### Fixed
+- **Safari no longer slows down:** when PixxelSpool stayed open in Safari for hours during a print, its memory grew until the page was reloaded.
+- **Virtual printers** show up in Bambu Studio with their name instead of the serial number.
 - **Phone:** the printer card and the AMS on the printer page fold with the arrow (thanks @mohoel).
 - **Virtual printer:** Bambu Studio also sends when the real printer requires signed commands.
 - **Virtual printer:** with several printers, Bambu Studio sometimes showed the serial number instead of the name. The model now comes first ("PS: H2C Queue"), so that it is not cut off.
