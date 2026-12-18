@@ -3891,5 +3891,7 @@
  "approx. {0} left on the spool": "env. {0} restants sur la bobine",
  "Tight: {0}": "Juste : {0}",
  "Not enough: {0}": "Pas assez : {0}",
- "Probably not enough: {0}": "Sans doute pas assez : {0}"
+ "Probably not enough: {0}": "Sans doute pas assez : {0}",
+ "spool almost empty": "bobine presque vide",
+ "The AMS measures only roughly here. Weigh the spool to be sure.": "L'AMS ne mesure ici qu'approximativement. Pèse la bobine pour en être sûr."
 }

@@ -2758,7 +2758,7 @@ function drawJob() {
       const spare = r.spare ? `<br><span class="sub">${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b>${r.spare.in_cabinet ? "" : " (" + L("reserve") + ")"}</span>`
         : isBad(r) && sp ? `<br><span class="sub">${L("No spare spool in storage")}</span>` : "";
       return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}><span class="jobst">${ST[r.state][0]}</span>
-        <span class="grow"><b>${esc(tr(r.slot))}</b> · ${what}<br><span class="sub">${L("needs {0} g", Math.round(r.need_g))}${r.have_g != null ? " · " + L(r.weighed ? "{0} g left (weighed)" : "approx. {0} g left", r.have_g) : ""} · ${ST[r.state][1]}${r.backup?.length ? " · " + L("then {0}", backupNames(r)) : ""}</span>${spare}</span></li>`;
+        <span class="grow"><b>${esc(tr(r.slot))}</b> · ${what}<br><span class="sub">${L("needs {0} g", Math.round(r.need_g))}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " · " + L(r.weighed ? "{0} g left (weighed)" : "approx. {0} g left", r.have_g) : ""} · ${ST[r.state][1]}${r.backup?.length ? " · " + L("then {0}", backupNames(r)) : ""}</span>${spare}</span></li>`;
     }).join("")}</ul></div>`;
   };
   const warn = shown.some((j) => j.rows.some(isBad));
@@ -9396,7 +9396,7 @@ function pcheck(pid) {
     const sp = r.spool, bad = r.state === "tight" || r.state === "short";
     const spare = bad ? (r.spare ? ` · ${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b>` : sp ? " · " + L("no spare spool") : "") : "";
     const backup = r.backup?.length ? " · " + L("then {0}", backupNames(r, true)) : "";
-    return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}>${sp ? sw(sp) : ""}<span class="grow">${esc(tr(r.slot).replace("AMS 1 · ", ""))}<span class="sub">${fmtW(r.need_g)}${r.have_g != null ? " " + L(r.weighed ? "of {0} g (weighed)" : "of approx. {0} g", r.have_g) : ""}${backup}${spare}</span></span>
+    return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}>${sp ? sw(sp) : ""}<span class="grow">${esc(tr(r.slot).replace("AMS 1 · ", ""))}<span class="sub">${fmtW(r.need_g)}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " " + L(r.weighed ? "of {0} g (weighed)" : "of approx. {0} g", r.have_g) : ""}${backup}${spare}</span></span>
       <span class="jobst"><i aria-hidden="true">${ST[r.state][0]}</i> ${ST[r.state][1]}</span></li>`;
   }).join("")}</ul>`;
 }
@@ -11103,12 +11103,13 @@ async function printAgain(sha, pre = {}) {
     if (s.have_g == null) return `<p class="sub rphint rpleft">${esc(L("Remaining amount unknown"))}</p>`;
     const need = needs(s.gid), state = (g) => g >= need * (1 + (SET().tight_pct ?? 15) / 100) + 5 ? "" : g + (s.slack || 0) >= need ? "tight" : "short";
     if (!state(s.have_g)) return "";
-    const left = L(s.weighed ? "{0} left on the spool (weighed)" : "approx. {0} left on the spool", fmtW(s.have_g));
+    const left = s.low ? L("spool almost empty") : L(s.weighed ? "{0} left on the spool (weighed)" : "approx. {0} left on the spool", fmtW(s.have_g));
     const more = (s.same || []).map((g) => slotOf(p, g)).filter((o) => o?.have_g > needs(o.gid));      // the AMS goes on with the same filament there
     const how = state(s.have_g + more.reduce((n, o) => n + o.have_g - needs(o.gid), 0)), names = more.map((o) => tr(o.name)).join(", "), then = names ? ` · ${L("then {0}", names)}` : "";
     if (!how) return `<p class="sub rphint rpleft">${esc(left + then)}</p>`;
     const cur = traySpool(p, s), spare = cur && allSpools().find((x) => x.product_id === cur.product_id && x.id !== cur.id && x.in_cabinet && x.status === "stored");
-    return `<p class="rphint rpleft warnc"><span>⚠︎ ${esc(L(how === "tight" ? "Tight: {0}" : s.weighed ? "Not enough: {0}" : "Probably not enough: {0}", left) + then)}</span>${spare
+    return `<p class="rphint rpleft warnc"><span>⚠︎ ${esc(L(how === "tight" ? "Tight: {0}" : s.weighed ? "Not enough: {0}" : "Probably not enough: {0}", left) + then)}</span>${s.low && how === "tight"
+      ? `<span class="sub rpalt">${esc(L("The AMS measures only roughly here. Weigh the spool to be sure."))}</span>` : ""}${spare
       ? `<span class="sub rpalt">${esc(L("Spare:"))} ${esc(spare.slot_id)}</span>` : ""}</p>`;
   };
   const rpHint = (fe) => rpPlace(fe) + rpLeft(fe);

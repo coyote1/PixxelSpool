@@ -3891,5 +3891,7 @@
  "approx. {0} left on the spool": "nog ca. {0} op de spoel",
  "Tight: {0}": "Krap: {0}",
  "Not enough: {0}": "Niet genoeg: {0}",
- "Probably not enough: {0}": "Waarschijnlijk niet genoeg: {0}"
+ "Probably not enough: {0}": "Waarschijnlijk niet genoeg: {0}",
+ "spool almost empty": "spoel bijna leeg",
+ "The AMS measures only roughly here. Weigh the spool to be sure.": "De AMS meet hier maar grof. Weeg de spoel om zeker te zijn."
 }

@@ -1892,7 +1892,7 @@ def archive_plan(sha: str):
             for s in slots:
                 v = view.get(s["name"])
                 if v:
-                    s.update(have_g=_tray_left(v), slack=_tray_slack(v), weighed=bool((v.get("spool") or {}).get("weighed")),
+                    s.update(have_g=_tray_left(v), slack=_tray_slack(v), low=_tray_low(v), weighed=bool((v.get("spool") or {}).get("weighed")),
                              same=[o["gid"] for o in slots if o is not s and v.get("ams") and (view.get(o["name"]) or {}).get("ams")
                                    and _same_filament(v, view[o["name"]])])
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "why": why,
@@ -2890,23 +2890,26 @@ def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
     return out
 
 
-AMS_SLACK = 20      # grams
+AMS_SLACK = 30      # grams
 
 
-def _tray_known(t: dict) -> bool:
-    return isinstance(t.get("remain"), (int, float)) and t["remain"] >= 0
+def _tray_remain(t: dict) -> Optional[float]:
+    """The percent the AMS reports for this slot, None when it does not know. Near the end of a spool its reading jumps
+    by a few points and also goes below zero: -2 and less is a reading ("as good as empty"), only -1 says "not known"."""
+    r = t.get("remain")
+    return None if not isinstance(r, (int, float)) or -2 < r < 0 else max(0, r)
 
 
 def _counted(t: dict) -> bool:
     """PixxelSpool counts along for the spool in this slot: weighed, assigned by hand or in an AMS lite (can't measure)."""
     sp = t.get("spool") or {}
-    return bool(sp) and sp["status"] != "empty" and bool(sp.get("weighed") or not _tray_known(t) and (sp["ams_bound"] or t.get("measures") is False))
+    return bool(sp) and sp["status"] != "empty" and bool(sp.get("weighed") or _tray_remain(t) is None and (sp["ams_bound"] or t.get("measures") is False))
 
 
 def _tray_left(t: dict) -> Optional[int]:
     """Grams of filament left in this AMS slot (a tray of _ams_view), None when nobody knows."""
     sp = t.get("spool") or {}
-    remain = t["remain"] if _tray_known(t) else None
+    remain = _tray_remain(t)
     try:
         full = float(t.get("tray_weight") or 0) or 1000.0
     except (TypeError, ValueError):
@@ -2914,15 +2917,21 @@ def _tray_left(t: dict) -> Optional[int]:
     if _counted(t):
         remain = sp["remain_pct"] if sp["remain_pct"] is not None else 100
         full = float(sp["weight_g"] or sp["net_g"] or 1000)
-    elif not remain and sp and sp["status"] != "empty" and sp["remain_pct"]:
+    elif not remain and sp and sp["status"] != "empty" and sp["remain_pct"] is not None:
         remain = sp["remain_pct"]       # just put in, or the AMS does not know it right now: what it said last (homeassistant.settled)
     return round(full * remain / 100) if remain is not None else None
 
 
 def _tray_slack(t: dict) -> int:
-    """The AMS tells whole percents only (10 g on a 1 kg spool) and guesses near the end of a spool: up to this many grams
-    missing by its reading are "tight", not "not enough" (an almost empty spool often still had enough on it)."""
+    """The AMS tells whole percents only (10 g on a 1 kg spool) and its reading jumps by up to 3 points: up to this many
+    grams missing by it are "tight", not "not enough" (an almost empty spool often still had enough on it)."""
     return 0 if _counted(t) or _tray_left(t) is None else AMS_SLACK
+
+
+def _tray_low(t: dict) -> bool:
+    """Almost empty by the reading of the AMS, which is too rough there to name grams."""
+    g = _tray_left(t)
+    return g is not None and not _counted(t) and g <= AMS_SLACK
 
 
 def _same_filament(a: dict, b: dict) -> bool:
@@ -2987,7 +2996,7 @@ def _job_view(pid: str) -> Optional[dict]:
                 r = conn.execute(logic.SPOOL_SELECT + " WHERE s.product_id = ? AND s.id != ? AND s.status = 'stored' "
                                  "ORDER BY s.in_cabinet DESC, s.id LIMIT 1", (sp["product_id"], sp["id"])).fetchone()
                 spare = dict(r) if r else None
-            rows.append({"slot": slot, "need_g": need, "have_g": own, "state": state, "used_g": used_of(slot),
+            rows.append({"slot": slot, "need_g": need, "have_g": own, "state": state, "used_g": used_of(slot), "low": _tray_low(t),
                          "weighed": bool(sp and sp["status"] != "empty" and sp.get("weighed")),
                          "spool": sp, "label": t.get("label"), "spare": spare, "backup": backup,
                          "fils": (job.get("fils") or {}).get(slot) or []})
