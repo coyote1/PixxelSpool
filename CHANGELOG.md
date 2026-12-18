@@ -8,7 +8,7 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [1.4.0-beta.1] – 2026-12-18
+## [1.4.0-beta.1] – 2026-12-19
 
 **This is the beta of 1.4, with a security update.** The focus: **orders and invoices**. PixxelSpool reads your Bambu Lab
 invoices and knows purchases from other shops, suppliers, parcels, complaints, spare parts and a monthly budget.
@@ -35,15 +35,17 @@ itself before the update.
 - **Credits:** paste the history from the Bambu Lab store and compare your balance; store credit (gift card, referral) is a field of its own.
 - **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
 - **Switch off single printer messages:** Options › Alerts shows the last 10 messages of your printers and how often each came in 7 days. Switch off the ones you do not need, for example the open door, and on again whenever you like.
+- **Electricity per print:** if the printer is on a measuring plug in Home Assistant, choose its meter there and enter your price per kWh. Every print then shows what it used and what that cost, and the statistics show the sum per month and project (thanks @mohoel for the idea).
 
 ### Changed
-- **Printer card** tidied up: pause and cancel sit next to the print, speed, control and hotend rack in one list. The large camera view zooms with the mouse wheel or two fingers. The "Control" window shows everything without scrolling on a computer.
+- **Printer card** tidied up: pause, cancel, speed and control sit together at the print. The large camera view zooms with the mouse wheel or two fingers, and nothing jumps any more when it opens and closes. The "Control" window shows everything without scrolling on a computer.
 - **Print archive and list of prints are one now:** under Jobs › Prints you switch between "History" (every print) and "Files", with one search and printer filter. Every print shows all other prints of the same file below. Statistics keeps the numbers and charts.
 - **Multi-color spools for your own brands:** one color, several (up to 8, as a gradient) or the ready "Rainbow". When tidying up they count as "Multi-color".
-- **Print archive and statistics in the real color:** if you choose another slot than in the slicer, the picture, the 3D view and the color dots show the color of the spool it was printed from. When printing again you already see it while choosing.
+- **Print archive and statistics in the real color:** if you choose another slot than in the slicer, the picture, the 3D view and the color dots show the color of the spool it was printed from. When printing again you already see it while choosing, and the printer's own screen shows the picture in that color, too.
 - **Record and edit an order** in the same new window: colors, number, refill, prices, date and shipping.
 - **Slots kept free** for ordered colors stay visible in the storage, and the spool goes there when you scan it.
 - **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.
+- **Projects:** when you name a print you choose its project from a list. It shows the projects of the last 3 months; older ones come up as you type.
 - **Laser and cutting jobs** no longer count as prints.
 - **Enough filament?** The window “Start print” now tells you before the start when it gets tight, with the slot of a spare spool. If you print with another filament than the file asks for, you see both side by side.
 - **Weighed spools:** after weighing, the weight counts instead of the rough reading of the AMS, and PixxelSpool subtracts every print from it. The spool card lets you go back to the AMS reading.
@@ -52,7 +54,7 @@ itself before the update.
 - **The Print page is now called Jobs** and has its own symbol: next to Printer the two were easy to mix up.
 - **Options:** "Printer and devices" is now "Devices and connections".
 - **Home Assistant Marketplace:** the guide for the integration follows the new way since Home Assistant 2026.11, formerly HACS (thanks @mohoel).
-- **Options › About:** "Request a feature" next to "Report a bug", and a link to the wish list where you can vote.
+- **Options › About:** "Request a feature" next to "Report a bug".
 
 ### Fixed
 - **Safari no longer slows down:** when PixxelSpool stayed open in Safari for hours during a print, its memory grew until the page was reloaded. In the camera mode Max, the small picture is now much lighter; the large window still shows every frame at full resolution.

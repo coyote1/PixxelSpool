@@ -8,7 +8,7 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [1.4.0-beta.1] – 2026-12-18
+## [1.4.0-beta.1] – 2026-12-19
 
 **Das ist die Beta von 1.4, mit Sicherheitsupdate.** Der Schwerpunkt: **Bestellungen und Rechnungen**. PixxelSpool
 liest deine Bambu-Lab-Rechnungen, kennt Käufe aus anderen Shops, Lieferanten, Pakete, Reklamationen, Ersatzteile und ein
@@ -35,15 +35,17 @@ PixxelSpool selbst eine Sicherung.
 - **Credits:** Verlauf aus dem Bambu-Lab-Shop einfügen, Stand abgleichen; Guthaben (Geschenkkarte, Empfehlung) ist ein eigenes Feld.
 - **Abgebrochene Drucke und übersprungene Objekte** erkennt PixxelSpool und fragt, ob du die Reste wiegen oder die Mengen prüfen willst.
 - **Drucker-Meldungen einzeln ausschalten:** Optionen › Hinweise zeigt die letzten 10 Meldungen deiner Drucker und wie oft sie in 7 Tagen kamen. Was dich nicht stört, zum Beispiel die offene Tür, schaltest du dort ab und jederzeit wieder an.
+- **Stromkosten je Druck:** Hängt der Drucker an einer Steckdose mit Messung in Home Assistant, wählst du dort ihren Zähler und trägst deinen Preis pro kWh ein. Jeder Druck zeigt dann Verbrauch und Kosten, die Statistik die Summe pro Monat und Projekt (danke an @mohoel für die Idee).
 
 ### Geändert
-- **Druckerkarte** aufgeräumt: Pause und Abbrechen stehen beim Druck, Tempo, Steuerung und Hotend-Rack in einer Liste. In der großen Kameraansicht zoomst du mit dem Mausrad oder zwei Fingern. Das Fenster „Steuerung“ zeigt am Computer alles ohne Scrollen.
+- **Druckerkarte** aufgeräumt: Pause, Abbrechen, Tempo und Steuerung stehen zusammen beim Druck. In der großen Kameraansicht zoomst du mit dem Mausrad oder zwei Fingern, und beim Öffnen und Schließen springt nichts mehr. Das Fenster „Steuerung“ zeigt am Computer alles ohne Scrollen.
 - **Druckarchiv und Druckliste sind jetzt eins:** Unter Aufträge › Drucke schaltest du zwischen „Verlauf“ (jeder Druck) und „Dateien“ um, mit gemeinsamer Suche und Druckerfilter. Jeder Druck zeigt darunter alle weiteren Drucke derselben Datei. Die Statistik behält Zahlen und Diagramme.
 - **Mehrfarbige Rollen für eigene Marken:** eine Farbe, mehrere (bis zu 8, als Verlauf) oder fertig „Regenbogen“. Sie zählen beim Ordnen als „Mehrfarbig“.
-- **Druckarchiv und Statistik in der echten Farbe:** Wählst du beim Start einen anderen Platz als im Slicer, zeigen Bild, 3D-Ansicht und Farbpunkte die Farbe der Rolle, aus der gedruckt wurde. Beim erneuten Drucken siehst du sie schon bei der Auswahl.
+- **Druckarchiv und Statistik in der echten Farbe:** Wählst du beim Start einen anderen Platz als im Slicer, zeigen Bild, 3D-Ansicht und Farbpunkte die Farbe der Rolle, aus der gedruckt wurde. Beim erneuten Drucken siehst du sie schon bei der Auswahl, und auch das Display des Druckers zeigt das Bild in dieser Farbe.
 - **Bestellung erfassen und bearbeiten** im selben neuen Fenster: Farben, Anzahl, Refill, Preise, Datum und Versand.
 - **Freigehaltene Plätze** für bestellte Farben bleiben im Lager sichtbar, die Rolle kommt beim Scannen dorthin.
 - **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.
+- **Projekte:** Beim Benennen eines Drucks wählst du das Projekt aus einer Liste. Sie zeigt die Projekte der letzten 3 Monate, ältere findest du beim Tippen.
 - **Laser- und Schneideaufträge** zählen nicht mehr als Druck.
 - **Reicht das Filament?** Das steht jetzt schon im Fenster „Druck starten“, wenn es knapp wird, mit dem Platz einer Ersatzrolle. Druckst du mit einem anderen Filament als in der Datei, siehst du beide nebeneinander.
 - **Gewogene Rollen:** Nach dem Wiegen zählt das Gewicht statt des groben AMS-Werts, und PixxelSpool zieht jeden Druck davon ab. In der Rollenkarte kannst du zurück zum AMS-Wert wechseln.
@@ -52,7 +54,7 @@ PixxelSpool selbst eine Sicherung.
 - **Die Seite „Drucken“ heißt jetzt „Aufträge“** und hat ein eigenes Symbol: neben „Drucker“ war sie leicht zu verwechseln.
 - **Optionen:** „Drucker und Geräte“ heißt jetzt „Geräte und Verbindungen“.
 - **Home Assistant Marketplace:** die Anleitung zur Integration folgt dem neuen Weg ab Home Assistant 2026.11, früher HACS (danke an @mohoel).
-- **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“ und ein Link zur Wunschliste, in der du für Wünsche abstimmen kannst.
+- **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“.
 
 ### Behoben
 - **Safari wird nicht mehr langsam:** Lief PixxelSpool während eines Drucks stundenlang in Safari, wuchs der Speicher, bis die Seite neu geladen wurde. Im Kameramodus „Max“ ist das kleine Bild jetzt viel sparsamer, das große Fenster zeigt weiter jedes Bild in voller Auflösung.
