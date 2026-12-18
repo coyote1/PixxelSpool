@@ -11696,7 +11696,7 @@ function ordHelp() {
       ${card("truck", L("2. Spools arrive"), L("When you scan a new spool, PixxelSpool sees that it comes from the order and gives it its price. Once everything has arrived, the delivery day is set."))}
       ${card("cash", L("3. Credits"), L("100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Add credits” is for orders without filament.", CUR()))}
       ${card("file", L("4. Invoices"), L("The PDF invoice of the Bambu Lab store checks prices, shipping and credits and takes over what you paid. “Import invoices” also adds past orders; a printer or accessories on the same invoice become an order without filament. Green: invoice read. Orange: PDF attached but not read."))}
-      ${card("store", L("Bought elsewhere?"), L("“+ Other shop” records a purchase from another shop or a private seller: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too."))}
+      ${card("store", L("Bought elsewhere?"), L("“+ Other shop” records a purchase from another shop: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too."))}
       ${card("search", L("5. Find orders"), L("“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount."))}
     </div>`, `<span class="grow"></span><button class="primary" data-ox>${esc(L("Got it"))}</button>`, "ordhelpdlg");
   sh.wrap.addEventListener("click", (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); });
@@ -11766,7 +11766,7 @@ function ordArcList() {
   list.querySelectorAll("[data-oopen]").forEach((b) => (b.onclick = () => orderView(b.dataset.oopen)));
   ordFitItems(list);
 }
-// a purchase from another shop or a private seller: its shop, its spools or what else, the sum
+// a purchase from another shop: its shop, its spools or what else, the sum
 function ordShopRow(o) {
   const n = (o.items || []).reduce((a, i) => a + i.qty, 0);
   const ps = (o.items || []).map((i) => (products || []).find((p) => String(p.id) === String(i.id))).filter(Boolean);
@@ -11785,8 +11785,8 @@ async function shopDialog() {
   spools.forEach((s) => { s.name = `${s.line} ${(LANG === "de" ? s.name_de : s.name_en) || s.color_name || ""}`.trim(); s.place = s.empty ? L("Empty") : s.slot; });
   const num = (v) => String(v || "").trim().replace(/\s|€/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
   const field = (id, label, attrs = "", cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
-  const sh = ordSheet(L("Purchase from another shop"), esc(L("For spools from another shop or a private seller, and for things without filament. No credits, no invoice needed.")),
-    `<div class="kpis ordkpis oa-kpis shhead">${field("shName", L("Shop or seller"), `placeholder="${esc(L("e.g. classifieds"))}" autocomplete="off"`)}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${todayIso()}"`)}</div>
+  const sh = ordSheet(L("Purchase from another shop"), esc(L("For spools from another shop and for things without filament. No credits, no invoice needed.")),
+    `<div class="kpis ordkpis oa-kpis shhead">${field("shName", L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`)}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${todayIso()}"`)}</div>
     <div class="ordcols"><div class="oa-list">
       <p class="sub osec">${esc(L("Spools from this purchase"))}</p>
       ${spools.length ? `<label class="arcsearch">${icon("search")}<input type="search" data-shq placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label>

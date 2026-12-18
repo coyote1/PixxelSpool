@@ -708,13 +708,13 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
 
 @settings.changes
 def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, shipping=0, name: str = "", goods=0) -> dict:
-    """A purchase from another shop or a private seller (classifieds, a friend …), recorded for spools that are here
+    """A purchase from another shop, recorded for spools that are here
     already: lines [{id: product, total: price of all its spools, spools: [spool ids]}]. No credits, no invoice needed.
     The spools get the price paid (shipping shared out by price) and belong to the purchase from now on.
     name, goods: what else was bought (no filament: a camera, plates …) and what it cost; a purchase may have only that."""
     shop = " ".join(str(shop or "").split())[:60]
     if not shop:
-        raise ValueError("Enter the shop or seller")
+        raise ValueError("Enter the shop")
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(day or "")):
         raise ValueError("Enter the day of the purchase")
     if day > datetime.now().strftime("%Y-%m-%d"):

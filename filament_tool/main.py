@@ -5021,7 +5021,7 @@ async def order_shop_read(request: Request):
 
 @app.post("/api/orders/shop")
 def order_shop(payload: dict = Body(...)):
-    """A purchase from another shop or a private seller for spools that are here: {shop, date, shipping, lines}."""
+    """A purchase from another shop for spools that are here: {shop, date, shipping, lines}."""
     try:
         with db.session(write=True) as conn:
             o = insights.record_shop(conn, payload.get("shop"), str(payload.get("date") or ""),
