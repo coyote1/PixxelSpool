@@ -3867,5 +3867,8 @@
  "Build plate": "Druckplatte",
  "Fan": "Lüfter",
  "Enter at least one item, or delete the order": "Gib mindestens einen Posten ein oder lösche die Bestellung",
- "Too many items": "Zu viele Posten"
+ "Too many items": "Zu viele Posten",
+ "{0} spool deleted": "{0} Spule gelöscht",
+ "{0} spools deleted": "{0} Spulen gelöscht",
+ "Leave out": "Weglassen"
 }

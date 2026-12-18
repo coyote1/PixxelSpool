@@ -3867,5 +3867,8 @@
  "Build plate": "Placa de impresión",
  "Fan": "Ventilador",
  "Enter at least one item, or delete the order": "Introduce al menos un artículo o elimina el pedido",
- "Too many items": "Demasiados artículos"
+ "Too many items": "Demasiados artículos",
+ "{0} spool deleted": "{0} bobina eliminada",
+ "{0} spools deleted": "{0} bobinas eliminadas",
+ "Leave out": "Omitir"
 }

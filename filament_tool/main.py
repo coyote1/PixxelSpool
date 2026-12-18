@@ -2458,7 +2458,8 @@ def orders_export(year: str):
             name = files.get(key(o), "") if inv else ""
             items = [f"{i.get('qty')}× {i.get('name')}" if int(i.get("qty") or 1) > 1 else str(i.get("name")) for i in o.get("items") or []]
             if o.get("name") and (o.get("kind") in ("other", "shop")):
-                items.append(o["name"])
+                items += [f"{g.get('qty')}× {g.get('name')}" if int(g.get("qty") or 1) > 1 else str(g.get("name")) for g in insights.goods_of(o)] \
+                    if isinstance(o.get("goods_lines"), list) and o["goods_lines"] else [o["name"]]
             kind = {"other": "other", "shop": "other shop"}.get(o.get("kind") or "", "filament")
             used = int(o.get("credits_used") or 0)
             w.writerow([str(o.get("date") or "")[:10], txt(shop), kind, txt(o.get("shop_no") or ""), txt(inv.get("no") or ""),
@@ -5096,8 +5097,7 @@ def order_shop_spools(order: str = ""):
                             "p.bambu_no, p.name_de, p.name_en, p.color_name, l.name AS line, l.brand FROM spools s "
                             "JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
                             "WHERE s.order_id IS NULL OR (s.order_id = ? AND ? != '') ORDER BY got DESC, s.id DESC", (order, order)).fetchall()
-        st = settings.load()        # spools of a Bambu Lab order from before they knew it themselves
-        spoken = insights._spoken_for(conn, {"orders": [o for o in st.get("orders") or [] if isinstance(o, dict) and o.get("kind") != "shop"]})
+        spoken = insights._spoken_for(conn, settings.load())        # spools of a Bambu Lab order from before they knew it themselves
         rows = [r for r in rows if r["id"] not in spoken or (order and r["order_id"] == order)]
     return {"spools": [{"id": r["id"], "product_id": r["product_id"], "bambu_no": r["bambu_no"], "got": r["got"], "line": r["line"], "brand": r["brand"] or "",
                         "name_de": r["name_de"], "name_en": r["name_en"], "color_name": r["color_name"],
@@ -5339,6 +5339,8 @@ def orders_get():
         orders = sorted(reversed(settings.load().get("orders") or []), key=lambda o: str(o.get("date") or ""), reverse=True)
         ids = {o.get("id") for o in settings.load().get("orders") or [] if isinstance(o, dict)}     # (older versions left those of deleted orders)
         claims = [c for c in settings.load().get("claims") or [] if isinstance(c, dict) and c.get("order") in ids]
+        st = settings.load()
+        orders = [{**o, "cred_fixed": insights._checked(st, o)} if isinstance(o, dict) else o for o in orders]     # compared since: edits leave the balance alone
         return {"orders": orders, "budget": insights.budget_month(), "claims": claims, **insights.credits_view(conn)}
 
 

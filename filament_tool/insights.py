@@ -295,7 +295,7 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
         want = int(e.get("qty") or 1)
         if g >= want:
             if e.get("state") == "ordered" and _split(e):
-                came.append({**e, "parcel": next(iter(_split(e)))})     # remember its parcel in the order: the order still shows it as arrived
+                came.append({**e, "parcel": next(iter(_split(e))), "split": _split(e)})     # remember its parcel in the order: the order still shows it as arrived
             continue
         keep.append(e)
         state = e.get("state") or ("cart" if e.get("cart") else "")
@@ -323,7 +323,7 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
             for e in came:
                 o = next((o for o in orders_l if isinstance(o, dict) and o.get("id") == e.get("order")), None)
                 if o:
-                    o["items"] = [{**it, "parcel": e["parcel"]} if it.get("id") == e["id"] and not it.get("parcel") else it
+                    o["items"] = [{**it, "parcel": e["parcel"], **({"parcels": e["split"]} if len(e["split"]) > 1 else {})} if it.get("id") == e["id"] and not it.get("parcel") else it
                                   for it in o.get("items") or []]
             patch["orders"] = orders_l
         with settings._lock:        # st was read a moment ago: when another device changed the list since, the next look does it
@@ -374,6 +374,14 @@ def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
         if not isinstance(o, dict) or o.get("id") not in running:
             continue
         # spools that came in before their parcel was remembered: the one parcel of the order with nothing left in it
+        # still to come, per line (a color can be on the order as a spool and as a refill): first on the line that says so
+        away: dict = {}
+        onway = {p["id"]: bool(p.get("refill")) for p in mine if p["state"] == "ordered" and p["order"] == o["id"]}
+        for it in sorted(o.get("items") or [], key=lambda it: bool(it.get("refill")) != onway.get(it.get("id"), False)):
+            k = (o["id"], it.get("id"))
+            away[id(it)] = min(left.get(k, 0), int(it.get("qty") or 1))
+            if k in left:
+                left[k] -= away[id(it)]
         came = [x["id"] for x in parcels.values() if x.get("order") == o["id"] and (o["id"], x["id"]) not in busy]
         guess = came[0] if len(came) == 1 else None
         for it in o.get("items") or []:
@@ -381,7 +389,7 @@ def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
                 pid = int(it.get("id"))
             except (TypeError, ValueError):
                 continue
-            n = int(it.get("qty") or 1) - left.get((o["id"], pid), 0)
+            n = int(it.get("qty") or 1) - away.get(id(it), 0)
             if n <= 0:
                 continue
             p = conn.execute("SELECT p.*, l.name AS line, l.brand FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
@@ -389,7 +397,7 @@ def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
                 # where they went: the spools known to come from this order, else the first ones added since the order day
                 slots, first = where(o, pid, n), 0
                 parts = []
-                for x, m in split.get((o["id"], pid)) or []:
+                for x, m in split.get((o["id"], pid)) or (list(it["parcels"].items()) if isinstance(it.get("parcels"), dict) else []):
                     m = min(m, n - first)
                     if m > 0:
                         parts.append((x, m, slots[first:first + m]))
@@ -433,6 +441,12 @@ def toggle_noted(conn: sqlite3.Connection, product_id: int, on: bool, qty: Optio
     elif order is not None and got == 0:
         # #135: an ordered color taken off by hand before any spool of it came in: it was not bought after all. Take
         # it out of the recorded order too; an order left empty goes away with its shipping and credits.
+        o = next((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and o.get("id") == order), {})
+        part = int(cur[i].get("qty") or 1)
+        if sum(int(it.get("qty") or 1) for it in o.get("items") or [] if str(it.get("id")) == str(product_id)) > part:
+            settings.save({"shop_list": lst})       # only some of them were on the way (the number was raised later)
+            _reshare(conn, order, product_id, -part)
+            return
         orders = _drop_from_order(settings.load(), order, product_id)
         if orders is not None:
             settings.save({"shop_list": lst, **orders})
@@ -440,11 +454,11 @@ def toggle_noted(conn: sqlite3.Connection, product_id: int, on: bool, qty: Optio
             return
     settings.save({"shop_list": lst})
     if order is not None and on and qty is not None and i is not None:
-        _reshare(conn, order, product_id, e["qty"])     # BES-4: fewer (or more) spools of an ordered color
+        _reshare(conn, order, product_id, e["qty"] - int(old.get("qty") or 1))     # BES-4: fewer (or more) spools of an ordered color
 
 
-def _reshare(conn: sqlite3.Connection, oid: str, product_id: Optional[int] = None, qty: Optional[int] = None) -> None:
-    """BES-4: after a color left a recorded order, or the number of spools of one changed (product_id, qty), share
+def _reshare(conn: sqlite3.Connection, oid: str, product_id: Optional[int] = None, by: int = 0) -> None:
+    """BES-4: after a color left a recorded order, or the number of spools of one changed (product_id, by how many), share
     shipping and credits out again over what is left, like editing the order does."""
     orders = list(settings.load().get("orders") or [])
     k = next((n for n, o in enumerate(orders) if isinstance(o, dict) and o.get("id") == oid), None)
@@ -452,10 +466,12 @@ def _reshare(conn: sqlite3.Connection, oid: str, product_id: Optional[int] = Non
         return
     items = [dict(it) for it in orders[k].get("items") or []]
     if product_id is not None:
-        it = next((x for x in items if str(x.get("id")) == str(product_id)), None)
-        if it is None or int(it.get("qty") or 1) == qty:
+        its = [x for x in items if str(x.get("id")) == str(product_id)]
+        it = next((x for x in its if int(x.get("qty") or 1) + by >= 1), None)
+        if it is None or not by:
             return
         n = max(1, int(it.get("qty") or 1))
+        qty = min(99, n + by)
         per = float(it["price"]) if it.get("price") is not None else (float(it["total"]) / n if it.get("total") is not None else None)
         it.update(qty=qty, total=round(per * qty, 2) if per is not None else None)
         orders[k] = {**orders[k], "items": items}
@@ -571,10 +587,15 @@ def _before_check(st: dict, o: dict) -> bool:
     return bool(at) and str(o.get("date") or "").replace("-", "")[:8] <= at[:8]
 
 
-def _redeemed_now(st: dict, o: dict) -> dict:
-    """A past order imported now: the credits it redeemed were counted as "redeemed before" by the last comparison."""
-    before = int(st.get("credits_used_before") or 0)
-    return {"credits_used_before": max(0, before - int(o.get("credits_used") or 0))} if before and _before_check(st, o) else {}
+def _redeemed_now(st: dict, new: list) -> dict:
+    """Past orders imported now: the credits they redeemed were counted as "redeemed before" by the last comparison.
+    Each remembers what it took off there, so that deleting it gives exactly that back."""
+    left = before = int(st.get("credits_used_before") or 0)
+    for o in new:
+        cut = min(left, int(o.get("credits_used") or 0)) if _before_check(st, o) else 0
+        if cut:
+            o["redeemed_cut"], left = cut, left - cut
+    return {"credits_used_before": left} if left != before else {}
 
 
 def _give_back(st: dict, o: dict) -> dict:
@@ -584,8 +605,8 @@ def _give_back(st: dict, o: dict) -> dict:
     if _checked(st, o):
         return {"credits_used_before": before + used}
     out = {"credits": max(0, int(st.get("credits") or 0) + _taken(o) - _added(o))}
-    if o.get("imported") and _before_check(st, o):
-        out["credits_used_before"] = before + used
+    if int(o.get("redeemed_cut") or 0):
+        out["credits_used_before"] = before + int(o["redeemed_cut"])
     return out
 
 
@@ -750,7 +771,9 @@ def apply_credit_history(text: str) -> dict:
         parts[base.index(max(base))] += e["n"] - sum(parts)
         for o, n in zip(mine, parts):
             # issued once stays issued: the older pages still list the same credits as pending
-            had, was = _added(o), _booked(o) and int(o.get("credits_earned") or 0) > 0
+            # (only guessed from an invoice so far: for a recent order the history knows better)
+            had = _added(o)
+            was = _booked(o) and int(o.get("credits_earned") or 0) > 0 and not (o.get("credits_estimated") and _recent(o))
             new = {"credits_earned": n, "credits_booked": e["issued"] or not n or was}
             if any(o.get(k) != v for k, v in new.items()) or o.get("credits_estimated"):
                 o.update(new)
@@ -780,12 +803,7 @@ def apply_credit_history(text: str) -> dict:
         orders.append({"id": f"{stamp}-h{added}", "kind": "other", "name": r["label"], "date": r["day"], "imported": True, "items": [],
                        "subtotal": 0, "shipping": 0, "total": 0, "credits_used": max(0, -r["amount"]), "credits_taken": 0,
                        "credits_earned": max(0, r["amount"]), "credits_booked": not r["pending"]})
-    # redeemed credits now recorded with an entry were counted as "redeemed before" by the last comparison
-    used_new = sum(int(o.get("credits_used") or 0) for o in orders if isinstance(o, dict)) - sum(
-        int(o.get("credits_used") or 0) for o in st.get("orders") or [] if isinstance(o, dict))
-    patch: dict = {"orders": orders}
-    if used_new > 0 and int(st.get("credits_used_before") or 0):
-        patch["credits_used_before"] = max(0, int(st["credits_used_before"]) - used_new)
+    patch: dict = {"orders": orders, **_redeemed_now(st, [o for o in orders if isinstance(o, dict) and str(o.get("id")).startswith(f"{stamp}-h")])}
     settings.save(patch)
     return {"orders": changed, "added": added, "unknown": unknown, "entries": len(rows)}
 
@@ -912,7 +930,9 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
                      "refill": bool(it.get("refill"))})
     if not rows:
         raise ValueError("Nothing selected")
-    subtotal = round(sum(r["total"] for r in rows if r["total"] is not None), 2)
+    alien = [{"id": f"u{n}", "name": u["name"][:80], "qty": int(u.get("qty") or 1), "total": round(float(u.get("total") or 0), 2)}
+             for n, u in enumerate(_inv_items(conn, inv)["unknown"] if inv is not None else [], 1)]
+    subtotal = round(sum(r["total"] for r in rows + alien if r["total"] is not None), 2)
     extra = ship - used / CREDITS_PER_UNIT - gift
     stamp = oid = datetime.now().strftime("%Y%m%d%H%M%S")
     taken, n = {o.get("id") for o in st.get("orders") or [] if isinstance(o, dict)}, 1
@@ -940,7 +960,8 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
              "credits_taken": min(balance, used), "credits_earned": earned, "credits_booked": earned == 0, "subtotal": subtotal, "total": total,
              **({"gift": gift} if gift else {}),
              "items": [{"id": r["id"], "name": names[r["id"]], "qty": r["qty"], "total": r["total"],
-                       "price": round(r["price"], 2) if r["price"] is not None else None, "paid": r["paid"], "refill": r["refill"]} for r in rows]}
+                       "price": round(r["price"], 2) if r["price"] is not None else None, "paid": r["paid"], "refill": r["refill"]} for r in rows]
+             + [{**a, "price": round(a["total"] / max(1, a["qty"]), 2), "paid": _paid(a["total"] / max(1, a["qty"]), subtotal, extra), "refill": False} for a in alien]}
     if inv is not None:
         free = {it["id"] for it in _inv_items(conn, inv)["items"] if it.get("free")}
         for it in order["items"]:
@@ -953,10 +974,14 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     return order
 
 
-def _part_hours(conn: sqlite3.Connection, names: list, since: str) -> float:
-    """Print hours on a printer (its names: the one now and earlier ones) since a day (from the recorded prints)."""
-    r = conn.execute(f"SELECT COALESCE(SUM(minutes), 0) FROM prints WHERE printer IN ({','.join('?' * len(names))}) AND ts >= ?", (*names, since)).fetchone()
-    return round((r[0] or 0) / 60, 1)
+def _part_hours(conn: sqlite3.Connection, m: dict) -> float:
+    """Print hours of a mounted part since its day (from the recorded prints): under the printer's name now, and under
+    earlier names up to the day it was renamed (another printer may have that name now)."""
+    since, mins = str(m.get("since") or ""), 0.0
+    for name, until in [*((w["name"], w["until"]) for w in m.get("was") or []), (m.get("printer") or "", "9999")]:
+        mins += conn.execute("SELECT COALESCE(SUM(minutes), 0) FROM prints WHERE printer = ? AND ts >= ? AND ts < ?", (name, since, until)).fetchone()[0] or 0
+        since = max(since, until)
+    return round(mins / 60, 1)
 
 
 def parts_view(conn: sqlite3.Connection) -> list:
@@ -965,7 +990,7 @@ def parts_view(conn: sqlite3.Connection) -> list:
     for p in settings.load().get("parts") or []:
         if not isinstance(p, dict):
             continue
-        ms = [{**m, "hours": _part_hours(conn, [m.get("printer") or "", *(m.get("was") or [])], m.get("since") or "")} for m in p.get("mounted") or []]
+        ms = [{**m, "hours": _part_hours(conn, m)} for m in p.get("mounted") or []]
         life = float(p.get("life") or 0)
         out.append({**p, "mounted": ms, "low": int(p.get("min") or 0) > 0 and int(p.get("qty") or 0) < int(p.get("min") or 0),
                     "worn": bool(life) and any(m["hours"] >= life for m in ms)})
@@ -1058,7 +1083,7 @@ def printer_renamed(old: str, new: str) -> None:
     """The parts mounted on a printer go along with its new name; its earlier prints keep counting."""
     parts = _parts()
     if old and new and old != new and any(m.get("printer") == old for x in parts for m in x.get("mounted") or []):
-        settings.save({"parts": [{**x, "mounted": [{**m, "printer": new, "was": sorted({*(m.get("was") or []), old} - {new})} if m.get("printer") == old else m
+        settings.save({"parts": [{**x, "mounted": [{**m, "printer": new, "was": (m.get("was") or []) + [{"name": old, "until": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}]} if m.get("printer") == old else m
                                                    for m in x.get("mounted") or []]} for x in parts]})
 
 
@@ -1185,6 +1210,7 @@ def save_claim(p: dict) -> dict:
     if not have:        # without filament: its lines ("g0", "g1" …), as the order view lists them
         gl = o.get("goods_lines") if isinstance(o.get("goods_lines"), list) else order_goods(o)
         have = {f"g{n}": {"id": f"g{n}", "name": g.get("name"), "qty": g.get("qty") or 1} for n, g in enumerate(gl)}
+    have.update({str(i.get("id")): i for i in (old or {}).get("items") or [] if str(i.get("id")).startswith("gone-")})    # a line not on the order any more
     items = []
     for it in p.get("items") or []:
         i = have.get(str(it.get("id")))
@@ -1194,7 +1220,6 @@ def save_claim(p: dict) -> dict:
             q = 1
         if i:
             items.append({"id": i.get("id"), "name": i.get("name"), "qty": q})
-    items += [i for i in (old or {}).get("items") or [] if i.get("id") == "gone"]      # about a line that is not on the order any more
     what = " ".join(str(p.get("what") or "").split())[:120]
     if not items and not what:
         raise ValueError("Choose what the complaint is about")
@@ -1256,15 +1281,20 @@ def _clean_goods(goods) -> list:
 
 def _claims_follow(st: dict, oid: str, gl: list) -> dict:
     """The lines of an order without filament changed: its complaints are about a line by its place ("g0"), so they move
-    to where that line is now."""
+    to where that line is now. Only renamed: the place stays. Taken out: the complaint keeps its name ("gone…")."""
+    o = next((o for o in st.get("orders") or [] if isinstance(o, dict) and o.get("id") == oid), {})
+    was, names = goods_of(o), [str(g.get("name") or "") for g in gl]
     claims, changed = [], False
     for c in st.get("claims") or []:
         if isinstance(c, dict) and c.get("order") == oid:
             its = []
             for it in c.get("items") or []:
                 if re.fullmatch(r"g\d+", str(it.get("id"))):
-                    n = next((n for n, g in enumerate(gl) if str(g.get("name") or "") == str(it.get("name") or "")), None)
-                    it = {**it, "id": f"g{n}" if n is not None else "gone"}
+                    n, name = int(str(it["id"])[1:]), str(it.get("name") or "")
+                    if not (n < len(names) and names[n] == name):
+                        moved = [i for i, x in enumerate(names) if x == name and not (i < len(was) and str(was[i].get("name") or "") == name)]
+                        n = moved[0] if moved else n if len(was) == len(names) and n < len(names) else names.index(name) if name in names else None
+                    it = {**it, "id": f"g{n}", "name": names[n]} if n is not None else {**it, "id": "gone-" + str(it["id"])}
                 its.append(it)
             if its != (c.get("items") or []):
                 c, changed = {**c, "items": its}, True
@@ -1314,7 +1344,7 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
         goods, name = round(sum(g["total"] or 0 for g in gl), 2), _goods_name(gl)
     goods = round(_num(goods, 0, 100000, "amount"), 2)
     name = " ".join(str(name or "").split())[:200]
-    rows, seen, spoken = [], set(), _spoken_for(conn, {"orders": [o for o in settings.load().get("orders") or [] if isinstance(o, dict) and o.get("kind") != "shop"]})
+    rows, seen, spoken = [], set(), _spoken_for(conn, settings.load())
     for ln in lines or []:
         try:
             pid = int(ln["id"])
@@ -1324,7 +1354,10 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
         # spools of this purchase that are not in PixxelSpool any more: they were paid for all the same
         was = [it for it in (old or {}).get("items") or [] if str(it.get("id")) == str(pid)]
         here = conn.execute("SELECT COUNT(*) FROM spools WHERE product_id = ? AND order_id = ?", (pid, edit)).fetchone()[0] if was else 0
-        gone = max(0, sum(int(it.get("qty") or 1) for it in was) - here)
+        new = len(ids) - (conn.execute(f"SELECT COUNT(*) FROM spools WHERE order_id = ? AND id IN ({','.join('?' * len(ids))})", (edit, *ids)).fetchone()[0] if was and ids else 0)
+        gone = max(0, sum(int(it.get("qty") or 1) for it in was) - here - new) if was else 0       # one added now takes the place of a deleted one
+        if ln.get("missing") is not None:
+            gone = min(gone, max(0, int(_num(ln["missing"], 0, 999, "amount"))))                    # left out by hand
         if not ids and not gone:
             continue
         sp = conn.execute(f"SELECT id, product_id, order_id, bought_refill, price, price_own FROM spools WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall()
@@ -1450,7 +1483,7 @@ def save_supplier(p: dict) -> dict:
     if sid != BAMBU_SUP and (_sup_key(name) == _sup_key("Bambu Lab") or any(_sup_key(x.get("name")) == _sup_key(name) for x in sups if x is not old)):
         raise ValueError("This supplier exists already")
     url = str(p.get("url") or "").strip()[:200]
-    if url and (re.match(r"(?!https?://)[a-z][a-z0-9+.-]*:(?!\d)", url, re.I) or url.count("://") > 1):
+    if url and (re.match(r"(?!https?://)[a-z][a-z0-9+.-]*:(?!\d)", url, re.I) or url.split("?")[0].count("://") > 1):
         raise ValueError("Enter a valid web address")       # a typo in the start ("hhttps://")
     if url and not re.match(r"https?://", url, re.I):
         url = "https://" + url
@@ -1532,7 +1565,9 @@ def order_arrived(oid: str, day: str = "") -> None:
         raise ValueError("That day is before the order date")      # BES-10: the credits would be booked at once
     due = got + timedelta(days=CREDITS_DELAY_DAYS)
     o, credits = {**orders[k], "credits_due": due.isoformat(), "arrived": got.isoformat()}, int(st.get("credits") or 0)
-    if _booked(o) and due > today and int(o.get("credits_earned") or 0) > 0:
+    if _booked(o) and int(o.get("credits_earned") or 0) > 0 and not _added(orders[k]):
+        o = {**orders[k], "arrived": got.isoformat(), "credits_added": 0}       # an old invoice, or issued says the history: in the balance before
+    elif _booked(o) and due > today and int(o.get("credits_earned") or 0) > 0:
         credits = max(0, credits - _added(orders[k]))
         o["credits_booked"] = False
         o.pop("credits_added", None)
@@ -1542,17 +1577,25 @@ def order_arrived(oid: str, day: str = "") -> None:
 
 
 def _spoken_for(conn: sqlite3.Connection, st: dict) -> set:
-    """The spools that came with a recorded Bambu Lab order, also those from older versions that do not say so themselves:
-    they cannot be part of a purchase from another shop."""
-    used: set = set()
-    _order_spools(conn, st, "", used)
-    return used
+    """The spools that came with a recorded Bambu Lab order though they do not say so (older versions): they have the
+    price paid there. They cannot be part of a purchase from another shop; any other spool without an order can."""
+    out: set = set()
+    for o in st.get("orders") or []:
+        if not isinstance(o, dict) or o.get("kind") in ("shop", "other"):
+            continue
+        paid: dict = {}
+        for it in o.get("items") or []:
+            if it.get("paid") is not None:
+                paid.setdefault(str(it.get("id")), []).append(float(it["paid"]))
+        for pid, rows in _order_spools(conn, st, o.get("id")).items():
+            out.update(r["id"] for r in rows if r["price"] is not None and any(abs(float(r["price"]) - x) < 0.006 for x in paid.get(str(pid), [])))
+    return out
 
 
-def _order_spools(conn: sqlite3.Connection, st: dict, oid: str, used: Optional[set] = None) -> dict:
+def _order_spools(conn: sqlite3.Connection, st: dict, oid: str) -> dict:
     """The spools that came with a recorded order: {product id: rows}. Known from the spool, else (older versions) the
     first ones of the color since the order day that no earlier order took."""
-    used, out = set() if used is None else used, {}
+    used, out = set(), {}
     for o in st.get("orders") or []:
         if not isinstance(o, dict):
             continue
@@ -1592,7 +1635,8 @@ def order_lines(conn: sqlite3.Connection, oid: str) -> dict:
             came[int(it["id"])] = rest - min(rest, qty)
             out.append({**dict(p), "qty": qty, "total": it.get("total"), "refill": bool(it.get("refill")),
                         **({"free": True} if it.get("free") else {}), "arrived": min(rest, qty)})
-    return {"order": o, "lines": out}
+    return {"order": {**o, "cred_fixed": _checked(st, o)}, "lines": out,
+            "extra": [{"name": it.get("name"), "qty": it.get("qty"), "total": it.get("total")} for it in o.get("items") or [] if not str(it.get("id", "")).isdigit()]}
 
 
 def _on_way(conn: sqlite3.Connection, lst: list, oid: str, pid: int, left: int, refill: bool) -> list:
@@ -1647,6 +1691,8 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
                       "refill": refill, **({"paid": prev.get("paid")} if prev and "paid" in prev else {})})
         x = sums.setdefault(pid, {"qty": 0, "refill": refill, "name": name, "used": []})
         x["qty"] += qty
+        if not prev or qty > int(prev.get("qty") or 1):
+            x["refill"] = refill                # the line with more spools than before is the one on its way
         if prev:
             x["used"].append(prev)
     for pid, x in sums.items():
@@ -1775,8 +1821,9 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
                         n += conn.execute("UPDATE spools SET price = ? WHERE id = ?", (it["paid"], r["id"])).rowcount
                     else:
                         kept += 1
+                twin = any(x is not it and str(x.get("id")) == str(it["id"]) and bool(x.get("refill")) != bool(it.get("refill")) for x in o["items"])
                 lst = [({**{a: b for a, b in e.items() if a != "price"}, **({"price": it["paid"]} if it["paid"] is not None else {})})
-                       if _match(e, pid, oid) else e for e in lst]
+                       if _match(e, pid, oid) and not (twin and bool(e.get("refill")) != bool(it.get("refill"))) else e for e in lst]
     credits = have - o["credits_taken"]
     if _added(old):
         credits += earned - was_earned          # in the balance already: only the difference
@@ -1923,7 +1970,7 @@ def set_parcel(order: str, ids: list, carrier: str = "", tracking: str = "", par
     order = str(order or "")
     if parcel and not any(x["id"] == parcel for x in parcels):
         raise ValueError("Parcel not found")
-    pid = parcel or "p" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17]
+    pid = parcel or "p" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:19]
     try:
         counts = {int(k): int(v) for k, v in (counts or {}).items()}
     except (TypeError, ValueError):
@@ -2171,13 +2218,14 @@ def _inv_items(conn: sqlite3.Connection, inv: dict) -> dict:
     filament = sum(it["total"] for it in items.values()) + sum(float(u["total"] or 0) for u in unknown)
     own = sum(float(ln.get("total") or 0) for ln in inv.get("lines") or [] if not ln.get("variant") and _own_fee(ln))
     ship, used, factor = _inv_money(inv, goods, filament, own)
-    for it in items.values():
-        it["total"] = round(it["total"] * factor, 2)
+    goods_ = list(items.values()) + unknown             # (not in the catalog: the discount holds for it too)
+    for it in goods_:
+        it["total"] = round(float(it["total"] or 0) * factor, 2)
     off = 0.0
-    if items and not other and not unknown and inv.get("total") is not None:
-        off = round(float(inv["total"]) - ship + used / CREDITS_PER_UNIT - sum(it["total"] for it in items.values()), 2)
+    if goods_ and not other and inv.get("total") is not None:
+        off = round(float(inv["total"]) - ship + used / CREDITS_PER_UNIT - sum(it["total"] for it in goods_), 2)
     if off and abs(off) < 0.1:                  # only filament: cents lost by rounding each line go on the biggest one
-        big = max(items.values(), key=lambda it: it["total"])
+        big = max(goods_, key=lambda it: it["total"])
         big["total"] = round(big["total"] + off, 2)
     return {"items": list(items.values()), "other": other, "unknown": unknown, "shipping": ship, "credits_used": used}
 
@@ -2225,8 +2273,9 @@ def _other_fits(o: dict, money: dict) -> bool:
     if o.get("kind") != "other" or o.get("shop_no") or o.get("invoice") or o.get("imported"):
         return False
     sub = float(o.get("subtotal") or 0)
-    if sub:
-        return abs(sub - float(money["subtotal"])) <= max(1.0, 0.02 * float(money["subtotal"]))
+    if sub:                                     # goods with goods, or what was paid in all (shipping typed into the amount)
+        near = lambda a, b: abs(float(a or 0) - float(b or 0)) <= max(1.0, 0.02 * abs(float(b or 0)))
+        return near(sub, money["subtotal"]) or near(o.get("total"), money["total"])
     return int(o.get("credits_used") or 0) in (0, int(money["credits_used"]))
 
 
@@ -2280,7 +2329,7 @@ def _other_part(orders: list, inv: dict, got: dict) -> Optional[dict]:
     try:
         day = date.fromisoformat(inv.get("date") or "")
         cands = [(abs((date.fromisoformat(str(o.get("date"))[:10]) - day).days), o) for o in orders
-                 if _other_fits(o, {"subtotal": sub, "credits_used": used}) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(o.get("date"))[:10])]
+                 if _other_fits(o, {"subtotal": sub, "credits_used": used, "total": total}) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(o.get("date"))[:10])]
         cands = [c for c in cands if c[0] <= INVOICE_DAYS]
         near = min(cands, key=lambda c: c[0])[1] if cands else None
     except ValueError:
@@ -2452,7 +2501,7 @@ def earn_rate(st: dict) -> float:
     may give other rates); EARN_RATE without such orders. For the estimate in "Record an order"."""
     rates = []
     for o in reversed(st.get("orders") or []):
-        if not isinstance(o, dict) or o.get("kind") == "other":
+        if not isinstance(o, dict) or o.get("kind") == "other" or o.get("credits_estimated"):
             continue
         paid = float(o.get("subtotal") or 0) - int(o.get("credits_used") or 0) / CREDITS_PER_UNIT
         if paid >= 5 and int(o.get("credits_earned") or 0) > 0:
@@ -2546,7 +2595,7 @@ def _other_apply(conn: sqlite3.Connection, inv: dict, plan: dict, meta: dict) ->
              "credits_used": plan["credits_used"], "credits_taken": 0,
              "subtotal": plan["subtotal"], "total": plan["total"], "items": [], "goods_lines": _goods_lines(plan.get("other")),
              **_earn_guess(plan["total"], plan["shipping"], inv.get("date") or "")}
-    settings.save({"orders": (st.get("orders") or []) + [order], **_redeemed_now(st, order)})
+    settings.save({"orders": (st.get("orders") or []) + [order], **_redeemed_now(st, [order])})
     return {"order": new, "spools": 0, "kept": 0}
 
 
@@ -2603,6 +2652,6 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
              "items": [{"id": it["id"], "name": it["name"], "qty": it["qty"], "total": it["total"],
                         "price": round(it["total"] / max(1, it["qty"]), 2), "paid": it["paid"], "refill": bool(it.get("refill")),
                         **({"free": True} if it.get("free") else {})} for it in plan["items"] + alien]}
-    settings.save({"orders": (st.get("orders") or []) + [order], **_redeemed_now(st, order)})
+    settings.save({"orders": (st.get("orders") or []) + [order], **_redeemed_now(st, [order])})
     also = _part_apply(conn, inv, plan.get("part"), meta)
     return {"order": new, "spools": changed, "kept": 0, "also": also}

@@ -541,7 +541,7 @@ class Watcher(threading.Thread):
         keys = [f"invoice:{d}" for d in days]
         with db.session() as conn:
             marks = ",".join("?" * len(keys)) or "''"
-            gone = conn.execute(f"UPDATE notices SET hidden = 1, read = 1 WHERE kind = 'invoice' AND hidden = 0 AND key NOT IN ({marks})",
+            gone = conn.execute(f"DELETE FROM notices WHERE kind = 'invoice' AND hidden = 0 AND key NOT IN ({marks})",
                                 keys).rowcount
             # one of several orders of a day got its invoice (or was deleted): the reminder names those left
             for d, os_ in days.items():

@@ -6389,7 +6389,16 @@ function bulkHint(list) {
 // of the order are ticked, those on the shopping list below them can be added; unticked ones go back on the list.
 // the credits an order added to the balance (insights._added): none for one imported as a past order
 const credAdded = (o) => o.credits_booked === false ? 0 : o.credits_added != null ? +o.credits_added : o.imported && !o.credits_due ? 0 : +o.credits_earned || 0;
+// the credits balance after changing an order to used/earned; have: what there is for it without the order
+function credAfter(o, balance, used, earned) {
+  if (o.cred_fixed) return { have: Infinity, after: balance };       // compared with Bambu Lab since: that number stays
+  const diff = credAdded(o) ? earned - (+o.credits_earned || 0) : 0;
+  if (o.imported) return { have: Infinity, after: Math.max(0, balance + diff) };
+  const have = balance + (o.credits_taken != null ? +o.credits_taken : +o.credits_used || 0);
+  return { have, after: Math.max(0, have - Math.min(have, used) + diff) };
+}
 function orderDialog(ed = null) {
+  const extraNames = (ed?.extra || []).map((x) => `${x.qty}× ${x.name} (${money(x.total)})`).join(", ");
   const o0 = ed?.order, inOrd = new Set((ed?.lines || []).map((p) => p.id));
   const open = (insights?.shopping?.noted || []).filter((p) => p.state !== "ordered" && p.state !== "soldout" && !inOrd.has(p.id));
   const all = ed ? [...ed.lines.map((p) => ({ ...p, ordLine: true })), ...open] : open;
@@ -6416,6 +6425,7 @@ function orderDialog(ed = null) {
     <div class="oa-list">
     <ul class="shop orditems" id="oItems">${all.map(rowHtml).join("")}</ul>
     <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p>
+    ${ed?.extra?.length ? `<p class="sub ordhint">${esc(L("Not in the catalog yet: {0}", extraNames))}</p>` : ""}
     <div class="ordrestbox" id="oRestBox" hidden><h4>${L("Not on this invoice")}</h4><p class="sub">${L("They stay on your shopping list.")}</p>
       <ul class="shop orditems ordrest" id="oRest"></ul></div>
     </div>
@@ -6456,15 +6466,18 @@ function orderDialog(ed = null) {
       else if ((x.refill && op.dataset.unitr !== "" ? op.dataset.unitr : op.dataset.unit) !== "") op.value = priceStr(+(x.refill && op.dataset.unitr !== "" ? op.dataset.unitr : op.dataset.unit) * x.qty);
     }
   };
+  // lines without a color of the catalog: from the order being edited, or from the invoice just read
+  let extras = ed?.extra || [];
+  const extraSum = () => extras.reduce((a, x) => a + (+x.total || 0), 0);
   const sum = () => {
     applyBulk();
-    const r = rows().filter((x) => x.on), sub = r.reduce((a, x) => a + num(x.total), 0), ship = num($("#oShip").value), used = credInt($("#oUsed").value), gift = num($("#oGift").value);
+    const r = rows().filter((x) => x.on), sub = r.reduce((a, x) => a + num(x.total), 0) + extraSum(), ship = num($("#oShip").value), used = credInt($("#oUsed").value), gift = num($("#oGift").value);
     // with an invoice the credits earned are estimated (it does not say them): rate × paid for the spools, rounded up
     const eo = $("#oEarn"); if (eo.dataset.rate) eo.value = String(Math.ceil(+eo.dataset.rate * Math.max(0, sub - used / 100) - 1e-6));
     // editing: the credits this order took are back in what there is; earned ones already booked change by the difference
-    const was = +o0?.credits_earned || 0, cr = ed ? ed.balance + (o0.credits_taken != null ? +o0.credits_taken : +o0.credits_used || 0) : +SET().credits || 0;
-    const earn = credInt(eo.value), n = r.reduce((a, x) => a + x.qty, 0);
-    const after = ed ? Math.max(0, cr - Math.min(cr, used) + (credAdded(o0) ? earn - was : 0)) : Math.max(0, cr - used);
+    const was = +o0?.credits_earned || 0, earn = credInt(eo.value), ca = ed ? credAfter(o0, ed.balance, used, earn) : null, cr = ed ? ca.have : +SET().credits || 0;
+    const n = r.reduce((a, x) => a + x.qty, 0);
+    const after = ed ? ca.after : Math.max(0, cr - used);
     const later = ed ? (o0.credits_booked === false || !was ? earn : 0) : earn;
     $("#oSum").innerHTML = `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100 - gift))}</b>
       <span class="sub">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", after.toLocaleString(NUMLOC()))}${later ? " · " + esc(L("+{0} 14 days after delivery", later.toLocaleString(NUMLOC()))) : ""}</span></div>
@@ -6514,7 +6527,7 @@ function orderDialog(ed = null) {
     catch (e) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(tr(e.message))}</p>`); return; }
     if (d.same) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(L("This invoice belongs to your order of {0} already.", dateShort(d.same.date)))}</p>`); return; }
     if (!d.items.length) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(L("There is no filament of the catalog on this invoice."))}</p>`); return; }
-    invTok = d.token;
+    invTok = d.token; extras = d.unknown || [];
     wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit();     // a second invoice replaces the first
     const ul = wrap.querySelector("#oItems"), seen = new Set();
     for (const it of d.items) {
@@ -7067,7 +7080,7 @@ function drawInsights() {
   oe.querySelectorAll("[data-oedit]").forEach((b) => (b.onclick = async () => {
     const id = b.dataset.oedit;
     if (b.dataset.rec && !ordEdit.has(id)) {      // a recorded order: the same window as recording it (colors, numbers, refill, prices)
-      try { const [r, d] = await Promise.all([api(`api/orders/${encodeURIComponent(id)}/lines`), api("api/orders")]); orderDialog({ order: r.order, lines: r.lines, balance: d.credits }); }
+      try { const [r, d] = await Promise.all([api(`api/orders/${encodeURIComponent(id)}/lines`), api("api/orders")]); orderDialog({ order: r.order, lines: r.lines, extra: r.extra, balance: d.credits }); }
       catch (err) { toast(tr(err.message)); }
       return;
     }
@@ -11659,8 +11672,8 @@ async function editOrderDialog(o, balance) {
   requestAnimationFrame(() => wrap.classList.add("in"));
   const q = (s) => wrap.querySelector(s), whole = (s) => credInt(q(s).value);
   const sum = () => {
-    const sub = [...wrap.querySelectorAll(other ? ".gp" : ".op")].reduce((a, x) => a + num(x.value), 0), ship = num(q("#eShip")?.value), gift = num(q("#eGift")?.value), used = whole("#eUsed"), was = +o.credits_earned || 0;
-    const have = balance + (o.credits_taken != null ? +o.credits_taken : +o.credits_used || 0), after = Math.max(0, have - Math.min(have, used) + (credAdded(o) ? whole("#eEarn") - was : 0));
+    const sub = [...wrap.querySelectorAll(other ? ".gp" : ".op")].reduce((a, x) => a + num(x.value), 0), ship = num(q("#eShip")?.value), gift = num(q("#eGift")?.value), used = whole("#eUsed");
+    const { have, after } = credAfter(o, balance, used, whole("#eEarn"));
     q("#eSum").innerHTML = `${other && !goods.length ? `<div class="ordtot"><span class="sub">${L("Credits afterwards")}</span><b>${credNum(after)}</b></div>`
       : `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100 - gift))}</b><span class="sub">${esc(L("credits afterwards: {0}", credNum(after)))}</span></div>
       <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(sub)}</dd><dt>${L("Shipping")}</dt><dd>${money(ship)}</dd>
@@ -11677,7 +11690,7 @@ async function editOrderDialog(o, balance) {
     if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); return sum(); }
     const ok = e.target.closest("[data-ook]"); if (!ok || ok.disabled) return;
     ok.disabled = true;
-    const gl = [...wrap.querySelectorAll(".glines li")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: li.querySelector(".gqty").value, total: num(li.querySelector(".gp").value) || (li.querySelector(".gp").value.trim() ? 0 : "") })).filter((g) => g.name);
+    const gl = [...wrap.querySelectorAll(".glines li")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: li.querySelector(".gqty").value, total: plainNum(li.querySelector(".gp").value) })).filter((g) => g.name);
     try {
       const r = await api(`api/orders/${encodeURIComponent(o.id)}`, { method: "PATCH", body: { date: q("#eDay").value, credits_used: q("#eUsed").value.trim(), credits_earned: q("#eEarn").value.trim(),
         ...(other ? (goods.length ? { goods: gl, shipping: q("#eShip").value.trim() } : {}) : { shipping: q("#eShip").value.trim(), gift: q("#eGift").value.trim(), totals: [...wrap.querySelectorAll(".op")].map((x) => x.value.trim()) }) } });
@@ -11766,7 +11779,8 @@ function invoiceDialog(p, ordersList) {
     }
     const goods = (p.other || []).map((x) => `${x.qty}× ${x.name}`).join(", ");
     const rest = [...(p.unknown || []).map((x) => `${x.qty}× ${x.name}${x.code ? ` (${x.code})` : ""}`)];
-    body += `${rest.length ? `<p class="sub owarn ordhint">${L("Not in the catalog, left out:")} ${esc(rest.join(", "))}</p>` : ""}
+    const left = rest.join(", ");
+    body += `${rest.length ? `<p class="sub owarn ordhint">${p.order ? `${L("Not in the catalog, left out:")} ${esc(left)}` : esc(L("Not in the catalog yet: {0}", left))}</p>` : ""}
       ${p.other.length && p.kind !== "other" ? `<p class="sub ordhint">${esc(!p.part ? `${L("Not filament, left out:")} ${goods}` : p.part.order
         ? L("Not filament: {0}. It goes to your order without filament of {1} ({2}).", goods, dateShort(p.part.date), money(p.part.total))
         : L("Not filament: {0}. It becomes an order without filament of its own ({1}).", goods, money(p.part.total)))}</p>` : ""}`;
@@ -11785,7 +11799,7 @@ function invoiceDialog(p, ordersList) {
 async function invoiceFlow(file, order = "", ordersList = []) {
   let p = await invRead(file, order);
   if (!products) await loadProducts().catch(() => {});
-  if (!p.items.length && !p.order && p.kind !== "other") { await ask(L("There is no filament of the catalog on this invoice."), { title: L("Invoice for the order of {0}", dateShort(p.invoice?.date)), info: true, ok: L("OK") }); return null; }
+  if (!p.items.length && !(p.unknown || []).length && !p.order && p.kind !== "other") { await ask(L("There is no filament of the catalog on this invoice."), { title: L("Invoice for the order of {0}", dateShort(p.invoice?.date)), info: true, ok: L("OK") }); return null; }
   const clean = p.kind === "other" ? !!p.same : !(p.unknown || []).length && (p.order ? p.same && !p.extra.length : p.items.every((it) => it.spools.length === it.qty));
   let v = SET().invoice_auto && clean ? { order: p.order || "new", spools: (p.items || []).flatMap((it) => (it.spools || []).filter((s) => s.on).map((s) => s.id)) } : await invoiceDialog(p, ordersList);
   if (v === "new") { p = await invRead(file, "new"); v = await invoiceDialog(p, ordersList); }
@@ -11959,6 +11973,45 @@ function ordShopRow(o) {
       ${ps.length ? `<span class="osw" aria-hidden="true">${ps.slice(0, 8).map((p) => sw(p)).join("")}</span>` : ""}
       <b class="otot">${money(o.total)}</b>${CHEV}</button>`;
 }
+// which color an item on a receipt is: match(title, spools) gives the product id, null when not sure. Same material and
+// color, the brand named in the title (or the shop's own, when it names none), clearly better than any other color
+const FIL_BRANDS = ["bambu", "sunlu", "esun", "geeetech", "polymaker", "3djake", "prusament", "overture", "eryone", "elegoo", "creality", "anycubic", "jayo", "kingroon",
+  "tinmorry", "amolen", "amazon", "extrudr", "fiberlogy", "fillamentum", "colorfabb", "formfutura", "ziro", "iemai", "hatchbox", "inland", "spectrum", "rosa3d", "azurefilm", "recreus", "duramic", "tecbears", "isanmate", "arianeplast", "das", "redline"];
+function receiptMatcher(all, shop) {
+  const words = (t) => [...new Set(String(t || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 2))];
+  // one spelling per material: PA6-CF and "PA 6 Carbon Fiber" are pa + cf, ecoPLA is pla; "2 PC" is a number of pieces
+  const tidy = (t) => String(t || "").toLowerCase().replace(/\b\d+\s*(pcs?|stk|stück|rollen?|spulen?)\b/g, " ").replace(/\b(carbon|kohle)[\s-]?(fib(er|re)|faser)\w*/g, " cf ").replace(/\b(glass?|glas)[\s-]?(fib(er|re)|faser)\w*/g, " gf ")
+    .replace(/\b(paht|pa)[\s-]?(6|12|66|612)?\b/g, " pa ").replace(/\b(eco|e)pla\b/g, "$& pla").replace(/\b(pla|petg)(\+|plus|pro)/g, "$1 ");
+  const BASE = ["pla", "petg", "pctg", "pet", "abs", "asa", "tpu", "pa", "pc", "pva", "hips", "pps", "ppa"], PLAIN = new Set([...BASE, "cf", "gf", "basic", "matte", "matt", "silk", "filament", "plus", "pro", "high", "speed"]);
+  const near = (a, b) => {        // a brand in two spellings (GEETEC, GEEETECH)
+    if (a === b) return true;
+    if (Math.min(a.length, b.length) < 6 || Math.abs(a.length - b.length) > 2) return false;
+    let row = [...Array(b.length + 1).keys()];
+    for (let i = 1; i <= a.length; i++) { const r = [i]; for (let j = 1; j <= b.length; j++) r[j] = Math.min(r[j - 1] + 1, row[j] + 1, row[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); row = r; }
+    return row[b.length] <= 2;
+  };
+  const brandOf = (s) => words(s.brand || "bambu")[0] || "";
+  const known = [...new Set([...FIL_BRANDS, ...all.map(brandOf)])].filter(Boolean);
+  return (name, spools) => {
+    if (!/filament|\b(pla|petg|abs|asa|tpu|pa6?|pc|pva|hips)\b|pla\b/i.test(name)) return null;
+    // "compatible with Bambu Lab", "for Bambu Lab": not its brand
+    const own = tidy(name).replace(/\b(kompatibel|compatible|geeignet|passend|suitable|fits|für|fuer|for|pour|para|voor)\b.*$/, (x, w, at) => (at > 12 ? " " : x));
+    const title = words(tidy(name)), tset = new Set(title), ownW = words(own), named = ownW.filter((x) => known.some((k) => near(x, k)));
+    const base = words(own).find((x) => BASE.includes(x)), fib = (ws) => ["cf", "gf"].filter((x) => ws.includes(x)).join();
+    const score = (s) => {
+      const brand = brandOf(s), l = words(tidy(s.line)).filter((x) => !near(x, brand) && x !== "lab");
+      const special = l.some((x) => x.length >= 5 && !PLAIN.has(x) && tset.has(x));          // "PolyTerra": says it without the brand
+      if (named.length ? !named.some((x) => near(x, brand)) && !special : !special && !words(shop).some((x) => near(x, brand))) return 0;
+      const lb = l.find((x) => BASE.includes(x));
+      if (lb && (lb !== base || fib(l) !== fib(ownW))) return 0;
+      const c = [s.name_de, s.name_en, s.color_name].map(words).find((c) => c.length && c.every((x) => tset.has(x)));
+      return c ? [...l, ...c].filter((x) => tset.has(x)).length / (l.length + c.length) : 0;
+    };
+    const ranked = spools.map((s) => [score(s), s]).filter(([v]) => v >= 0.6).sort((a, b) => b[0] - a[0]);
+    const best = ranked[0], second = ranked.find(([, s]) => s.product_id !== best?.[1].product_id);
+    return best && !(second && second[0] >= best[0]) ? best[1].product_id : null;
+  };
+}
 // "+ Other shop": spools that are here already (also empty ones) and belong to no order, their price per color,
 // what else was bought, shipping, a receipt
 // ed: a purchase recorded before, to change (its spools, prices, lines, shipping, shop and day)
@@ -12015,7 +12068,8 @@ async function shopDialog(ed = null) {
   const groups = () => {
     const g = new Map();
     for (const i of ed?.items || []) if (goneOf[String(i.id)]) g.set(+i.id, { id: +i.id, name: i.name, spools: [], gone: goneOf[String(i.id)] });
-    picked().forEach((s) => { const x = g.get(s.product_id) || { id: s.product_id, name: s.name, spools: [], gone: 0 }; x.spools.push(s.id); g.set(s.product_id, x); });
+    // a spool ticked now takes the place of a deleted one
+    picked().forEach((s) => { const x = g.get(s.product_id) || { id: s.product_id, name: s.name, spools: [], gone: 0 }; x.spools.push(s.id); if (!s.mine && x.gone) x.gone--; g.set(s.product_id, x); });
     return [...g.values()];
   };
   const total = () => {
@@ -12027,7 +12081,7 @@ async function shopDialog(ed = null) {
   const drawLines = () => {
     const keep = Object.fromEntries([...w.querySelectorAll("[data-shl]")].map((i) => [i.dataset.shl, i.value]));
     const gs = groups();
-    $w(".shlines").innerHTML = gs.length ? `<p class="sub osec">${esc(L("What you paid per color"))}</p><ul class="shop orditems ordro">${gs.map((g) => `<li><span class="ordchk">${sw(prodOf(g.id))}<span class="grow"><span class="oname">${esc(g.name)}</span></span></span>
+    $w(".shlines").innerHTML = gs.length ? `<p class="sub osec">${esc(L("What you paid per color"))}</p><ul class="shop orditems ordro">${gs.map((g) => `<li><span class="ordchk">${sw(prodOf(g.id))}<span class="grow"><span class="oname">${esc(g.name)}</span>${g.gone ? `<span class="ometa"><span class="sub">${esc(Lp(g.gone, "{0} spool deleted", "{0} spools deleted"))}</span><button type="button" class="small" data-shgone="${g.id}">${esc(L("Leave out"))}</button></span>` : ""}</span></span>
       <span class="ordf"><span class="oqv">${g.spools.length + g.gone}×</span><input class="op" inputmode="decimal" data-money data-shl="${g.id}" value="${esc(keep[g.id] ?? pre[g.id] ?? "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span></span></li>`).join("")}</ul>` : "";
     total();
   };
@@ -12065,30 +12119,20 @@ async function shopDialog(ed = null) {
     if (rc.shipping != null && (shipAuto || !$w("#shShip").value.trim())) { $w("#shShip").value = priceStr(rc.shipping); shipAuto = false; }     // what was paid, not the usual
     // filament on the receipt: the spool here it most likely is (its color and most words of its line in the title,
     // clearly better than any other) is ticked under Filament with the price; the rest become lines under Other things
-    // (whole words; its material has to be the same, and its brand named on the receipt)
-    const words = (t) => [...new Set(String(t || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 2))];
-    const isFil = (t) => /filament|\b(pla|petg|abs|asa|tpu|pa6?|pc|pva|hips)\b/i.test(t);
-    const MATS = new Set(["pla", "petg", "pet", "abs", "asa", "tpu", "pa", "pa6", "pa12", "paht", "pc", "pva", "hips", "pps", "ppa", "cf", "gf"]);
-    const mats = (ws) => ws.filter((x) => MATS.has(x)).sort().join("+");
-    const rest = [], mineNow = new Set();
+    const match = receiptMatcher(spools, rc.shop), rest = [], mineNow = new Set();
     for (const it of (rc.items || []).filter((i) => i.name)) {
-      const title = new Set(words(it.name)), from = new Set([...title, ...words(rc.shop)]);
-      const free = spools.filter((s) => !$w(`[data-shsp="${s.id}"]`)?.checked);
-      const score = (s) => {
-        const brand = words(s.brand || "bambu")[0], l = words(s.line).filter((x) => x !== brand);
-        if (!from.has(brand) || mats(l) !== mats([...title])) return 0;
-        const c = [s.name_de, s.name_en, s.color_name].map(words).find((c) => c.length && c.every((x) => title.has(x)));
-        return c ? [...l, ...c].filter((x) => title.has(x)).length / (l.length + c.length) : 0;
-      };
-      const ranked = isFil(it.name) && it.total != null ? free.map((s) => [score(s), s]).filter(([v]) => v >= 0.6).sort((a, b) => b[0] - a[0]) : [];
-      const best = ranked[0], second = ranked.find(([v, s]) => s.product_id !== best?.[1].product_id);
-      const pid = best?.[1].product_id, typed = best && !mineNow.has(pid) && $w(`[data-shl="${pid}"]`)?.value.trim();
-      if (!best || typed || (second && second[0] >= best[0])) { rest.push(it); continue; }
-      const n = it.qty || 1, same = free.filter((s) => s.product_id === pid).slice(0, n);
+      const on = (s) => !!$w(`[data-shsp="${s.id}"]`)?.checked, free = spools.filter((s) => !on(s));
+      const pid = it.total != null ? match(it.name, spools.filter((s) => !on(s) || !mineNow.has(s.product_id))) : null;
+      const inp0 = pid != null && $w(`[data-shl="${pid}"]`), has = inp0 && inp0.value.trim();
+      if (pid == null || (has && !mineNow.has(pid))) { rest.push(it); continue; }
+      // spools ticked by hand and still without a price are part of it
+      const n = it.qty || 1, ticked = mineNow.has(pid) ? 0 : spools.filter((s) => s.product_id === pid && on(s)).length;
+      const same = free.filter((s) => s.product_id === pid).slice(0, Math.max(0, n - ticked)), here = Math.min(n, ticked + same.length);
+      if (!here) { rest.push(it); continue; }
       same.forEach((s) => ($w(`[data-shsp="${s.id}"]`).checked = true));
       // fewer spools here than on the receipt: their share of the price, the others stay a line of their own
-      const part = Math.round(it.total * same.length / n * 100) / 100;
-      if (same.length < n) rest.push({ ...it, qty: n - same.length, total: Math.round((it.total - part) * 100) / 100 });
+      const part = Math.round(it.total * here / n * 100) / 100;
+      if (here < n) rest.push({ ...it, qty: n - here, total: Math.round((it.total - part) * 100) / 100 });
       drawLines(); const inp = $w(`[data-shl="${pid}"]`);
       if (inp) inp.value = priceStr((mineNow.has(pid) ? +num(inp.value) || 0 : 0) + part);
       mineNow.add(pid);
@@ -12110,13 +12154,14 @@ async function shopDialog(ed = null) {
   w.addEventListener("click", async (e) => {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     const tb = e.target.closest("[data-shtab]"); if (tb) return tab(tb.dataset.shtab);
+    const sg = e.target.closest("[data-shgone]"); if (sg) { goneOf[sg.dataset.shgone] = 0; return drawLines(); }
     if (e.target.closest("[data-gadd]")) { $w(".glines").insertAdjacentHTML("beforeend", gRow()); $w(".glines li:last-child .gname").focus(); return; }
     if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); if (!$w(".glines .gline")) $w(".glines").innerHTML = gRow(); return total(); }
     if (e.target.closest("[data-shpdf]")) { const f = await invoicePick(false); if (f.length) { pdf = f[0]; $w("#shFile").textContent = f[0].name; await fill(await f[0].arrayBuffer()); } return; }
     const ok = e.target.closest("[data-shsave]"); if (!ok || ok.disabled) return;
     ok.disabled = true;
     const body = { edit: ed?.id || "", supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, goods_lines: gl().filter((g) => g.name),
-      lines: groups().map((g) => ({ id: g.id, spools: g.spools, total: num($w(`[data-shl="${g.id}"]`)?.value) })) };
+      lines: groups().map((g) => ({ id: g.id, spools: g.spools, missing: g.gone, total: num($w(`[data-shl="${g.id}"]`)?.value) })) };
     try {
       const o = await api("api/orders/shop", { method: "POST", body });
       if (pdf) await invoiceAttachUnread(o.id, await pdf.arrayBuffer());
@@ -12285,13 +12330,14 @@ async function partsPick(only = "") {
   const w = sh.wrap;
   w.addEventListener("click", async (e) => {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
-    if (!e.target.closest("[data-ppsave]")) return;
+    const okp = e.target.closest("[data-ppsave]"); if (!okp || okp.disabled) return;
     const by = new Map();
     w.querySelectorAll("[data-pp]:checked").forEach((x) => {
       const o = os.find((y) => y.id === x.dataset.pp), g = o.goods[+x.dataset.pk];
       (by.get(o.id) || by.set(o.id, []).get(o.id)).push({ name: g.name, qty: +(w.querySelector(`[data-ppq="${o.id}:${x.dataset.pk}"]`)?.value || 1) });
     });
     if (!by.size) { toast(L("Nothing selected")); return; }
+    okp.disabled = true;
     try {
       let n = 0;
       for (const [oid, pick] of by) n += (await api("api/parts", { method: "POST", body: { from_order: oid, pick } })).added;
@@ -12334,7 +12380,10 @@ async function partDialog(p) {
         if (!await ask(L("Delete “{0}”?", p.name), { title: L("Spare parts"), danger: true, ok: L("Delete") })) return;
         await api(`api/parts/${encodeURIComponent(p.id)}`, { method: "DELETE" }); sh.close(null); return after();
       }
-      if (e.target.closest("[data-pmount]")) {
+      const mb = e.target.closest("[data-pmount]");
+      if (mb) {
+        if (mb.disabled) return;
+        mb.disabled = true;
         await api("api/parts", { method: "POST", body: { id: p.id, mount: true, printer: $w("#ptPr").value, day: $w("#ptDay").value, take: +p.qty > 0 } });
         sh.close(null); await loadParts(); return partDialog(PARTS.find((x) => x.id === p.id));
       }
@@ -12348,7 +12397,7 @@ async function partDialog(p) {
       await api("api/parts", { method: "POST", body: { id: p?.id, name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
         price: num($w("#ptPrice").value), life: $w("#ptLife").value, kind: $w("#ptKind").value, note: $w("#ptNote").value } });
       toast(L("Saved")); sh.close(null); after();
-    } catch (err) { const ok = $w("[data-psave]"); if (ok) ok.disabled = false; toast(tr(err.message)); }
+    } catch (err) { w.querySelectorAll("[data-psave], [data-pmount]").forEach((b) => (b.disabled = false)); toast(tr(err.message)); }
   });
   if (!p && matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#ptName")?.focus());
 }
@@ -12384,6 +12433,7 @@ async function claimDialog(o, c = null) {
   if (!items.length && (o.kind === "other" || o.kind === "shop") && (o.name || +o.subtotal)) {   // without filament: its lines
     try { items = (await api(`api/orders/${encodeURIComponent(o.id)}/goods`)).lines.map((g, n) => ({ id: "g" + n, name: g.name, qty: g.qty || 1, total: g.total, goods: true })); } catch (e) { items = []; }
   }
+  items = [...items, ...(c?.items || []).filter((i) => String(i.id).startsWith("gone-")).map((i) => ({ ...i, goods: true }))];      // not on the order any more
   const picked = (id) => (c?.items || []).find((i) => String(i.id) === String(id));
   const opt = (list, cur) => list.map(([k, t]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(L(t))}</option>`).join("");
   const field = (id, label, inner, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin">${inner}</span></label>`;
@@ -12538,7 +12588,7 @@ async function orderView(oid) {
       sh.close(null);
       // an order with filament: the same window as recording it (colors, numbers, refill); without: the short form
       if (!cat) return editOrderDialog(o, d.credits);
-      try { const r = await api(`api/orders/${encodeURIComponent(oid)}/lines`); orderDialog({ order: r.order, lines: r.lines, balance: d.credits }); } catch (err) { toast(tr(err.message)); }
+      try { const r = await api(`api/orders/${encodeURIComponent(oid)}/lines`); orderDialog({ order: r.order, lines: r.lines, extra: r.extra, balance: d.credits }); } catch (err) { toast(tr(err.message)); }
       return;
     }
     if (e.target.closest("[data-vdel]")) {

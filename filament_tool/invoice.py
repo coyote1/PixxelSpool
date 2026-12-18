@@ -82,7 +82,9 @@ def text_of(data: bytes) -> str:
             raise InvoiceError("The PDF is protected with a password")
         if len(r.pages) > MAX_PAGES:
             raise InvoiceError("The file is too large for an invoice")
-        return "\n".join(p.extract_text() or "" for p in r.pages)
+        # no empty or endless lines: the patterns below would take minutes on a crafted PDF
+        lines = (ln.strip()[:1000] for p in r.pages for ln in (p.extract_text() or "").splitlines())
+        return "\n".join(ln for ln in lines if ln)[:300000]
     except InvoiceError:
         raise
     except Exception as e:          # a broken or crafted PDF
@@ -206,12 +208,10 @@ def guess(text: str) -> dict:
         out["date"] = _date_of(m)
     tot = [_amount(x) for x in re.findall(rf"^\s*(?:Gesamt\w*|Rechnungsbetrag|Endbetrag|Summe|Total\w*|Grand total|Montant total|Importe total|Totaal)[^\n\d]*?{_AMOUNT}", text, re.I | re.M)]
     out["total"] = max(tot) if tot else None
-    for ln in text.splitlines():            # not "free shipping from 50,00 €" and not the day it was sent
-        if re.search(r"frei|kostenlos|gratis|free|offert|gratuit|datum|date|fecha|\bab\b|\bover\b", ln, re.I):
-            continue
-        m = re.search(rf"(?:Versand|Shipping|Porto|Livraison|Env[ií]o|Verzend)[^\d]*{_AMOUNT}", ln, re.I)
-        if m:
-            out["shipping"] = _amount(m.group(1))
+    for ln in text.splitlines():
+        m = re.search(rf"(?:Versand|Shipping|Porto|Livraison|Env[ií]o|Verzend)([^\n\d]*){_AMOUNT}", ln, re.I)
+        if m and not re.search(r"\b(?:ab|über|from|over|dès|desde|vanaf)\W*$", m.group(1), re.I):      # not "free shipping from 50,00 €"
+            out["shipping"] = _amount(m.group(2))
             break
     m = re.search(r"^\s*([^|\n]{2,40}?)\s+\|\s+\S", text, re.M)          # the sender line above the address
     if m:
@@ -234,7 +234,7 @@ def _amazon(text: str, out: dict) -> dict:
     advertising)."""
     if "ASIN" not in text:
         return out
-    rows, name, ship = [], [], None
+    rows, name, ship, less = [], [], None, 0.0
     money = rf"{_AMOUNT}\s*€"
     for ln in [x.strip() for x in text.splitlines()]:
         if re.match(r"^ASIN\b", ln):
@@ -252,11 +252,25 @@ def _amazon(text: str, out: dict) -> dict:
             ship = (ship or 0) + _amount(m.group(1))        # one line per parcel
             name = []
             continue
-        if re.search(r"\((?:inkl|incl|ohne|excl)\.\s*(?:USt|VAT|MwSt)\.?\)|\(TTC\)|\(HT\)|^(?:Beschreibung|Description)\b", ln):
+        m = re.search(rf"[-−–]\s?{money}$", ln)
+        if m and re.match(r"^[^\d]*(?:Rabatt|Gutschein|Aktion|Nachlass|Discount|Promotion|Remise|Descuento|Korting)", ln, re.I):
+            if re.match(r"^(?:Versand|Shipping|Livraison|Env[ií]o|Verzend)", ln, re.I):
+                ship = max(0.0, (ship or 0) - _amount(m.group(1)))
+            else:
+                less += _amount(m.group(1))
+            name = []
+            continue
+        if re.search(r"\((?:inkl|incl|ohne|excl)\.\s*(?:USt|VAT|MwSt)\.?\)|\(TTC\)|\(HT\)|^(?:Beschreibung|Description)(?:\s*$|\s+(?:Menge|Qty|Quantity|Stück|Unit|Quantité|Cantidad|Aantal|Pr[ei]))", ln):
             name = []                       # the table head: the titles come after it
             continue
         if ln:
             name = (name + [ln])[-4:]
+    goods = sum(r["total"] for r in rows)
+    if 0 < less < goods:                    # a discount on the whole order: every item its share
+        for r in rows:
+            r["total"] = round(r["total"] * (1 - less / goods), 2)
+        big = max(rows, key=lambda r: r["total"])
+        big["total"] = round(big["total"] + goods - less - sum(r["total"] for r in rows), 2)
     if rows:
         out["items"] = rows[:100]
     if ship is not None:
