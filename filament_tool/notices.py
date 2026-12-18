@@ -83,6 +83,12 @@ def hide(notice_id: int) -> None:
         conn.execute("UPDATE notices SET read = 1, hidden = 1 WHERE id = ?", (notice_id,))
 
 
+def hide_key(key: str) -> None:
+    """Hide the notification with this key (it is done), if there is one."""
+    with db.session() as conn:
+        conn.execute("UPDATE notices SET read = 1, hidden = 1 WHERE key = ?", (key,))
+
+
 def clear() -> None:
     """Hide everything. Keys are remembered so nothing pops up again right away."""
     with db.session() as conn:
@@ -189,10 +195,17 @@ class Watcher(threading.Thread):
         if prev is not None and prev != st and not j.get("two_d"):    # laser and cutting jobs are not prints
             # only a print PixxelSpool saw running is booked: after a restart (e.g. an update) the printer still
             # reports the last finished job, which must not be booked a second time
+            rec = None
             if st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
-                self._record(pid, task, name, st, j.get("progress") or 0, raw)
+                rec = self._record(pid, task, name, st, j.get("progress") or 0, raw)
             if st == "finish":
                 new |= add("print", f"finish:{task}", on("Print finished: {0}"), args, "ok")
+            elif st == "failed" and rec and (j.get("progress") or 0) >= 1:
+                # something was printed: the leftovers can be weighed and entered (a tap opens the print's amounts)
+                g = round(rec["grams"] or 0)
+                tpl = ("Print on {1} not finished: {0}. Weigh the leftovers and enter them?" if pn else "Print not finished: {0}. Weigh the leftovers and enter them?") \
+                    + (" Estimated: {2} g" if g else "")
+                new |= add("print", f"failed:{task}", tpl, [name, pn or "", g], "bad", f"print:{rec['id']}:{rec['month']}")
             elif st == "failed":
                 new |= add("print", f"failed:{task}", on("Print failed: {0}"), args, "bad")
             elif st == "pause" and prev == "running":
@@ -274,7 +287,7 @@ class Watcher(threading.Thread):
                                     "bound": s.get("bound"), "until": s.get("until")})
         return out
 
-    def _record(self, pid: str, task: str, name: str, state: str, progress: float, raw: str = "") -> None:
+    def _record(self, pid: str, task: str, name: str, state: str, progress: float, raw: str = "") -> Optional[dict]:
         """Record the print with usage and cost for the statistics (amount per AMS slot from the print file).
         raw: the file name as the printer reports it; a project given to the running print (#192) is taken over."""
         from . import bambu, jobnames, stats
@@ -298,8 +311,13 @@ class Watcher(threading.Thread):
                 # with the spools of this print: one put in or assigned after it has nothing to do with it
                 threading.Thread(target=self._late, args=(pid, task, key, name, end, seats),
                                  daemon=True, name="late-print-file").start()
+            if new:
+                with db.session() as conn:
+                    r = conn.execute("SELECT id, grams, ts FROM prints WHERE task = ?", (key,)).fetchone()
+                return {"id": r["id"], "grams": r["grams"], "month": str(r["ts"])[:7]} if r else None
         except Exception as e:
             log.warning("Print not recorded for statistics: %s", e)
+        return None
 
     @staticmethod
     def _link_archive(thread, task: str, key: str) -> None:

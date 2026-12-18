@@ -2649,6 +2649,13 @@ function drawBell() {
     if (k === "shop") { showView("catalog"); drawInsights(); openListDlg("shopping"); }
     // the order that waits for its invoice: open, with its "Add invoice"
     if (k === "order") { ordAll = true; openOpt("ordertool"); await loadOrders(); orderView(v); }
+    // a cancelled print: its card, with the amounts open to enter the weighed leftovers
+    if (k === "print") {
+      const [id, month] = v.split(":"); let list;
+      try { list = await api(`api/prints?month=${month}`); } catch (e) { toast(tr(e.message)); return; }
+      const p = list.find((x) => String(x.id) === id); if (!p) { toast(L("Print not found")); return; }
+      openPrintSheet(p, list); printSheet?.el.querySelector('[data-ps="usage"]')?.click();
+    }
   }));
 }
 // "Report a bug": the GitHub form with version, platform, browser and printer models filled in (no names or addresses)
@@ -10391,7 +10398,8 @@ function arcCard(f) {
       ${cols.length ? `<span class="arcdots">${cols.slice(0, 8).map((c) => sw(c)).join("")}${cols.length > 8 ? `<span class="sub">+${cols.length - 8}</span>` : ""}</span>` : ""}
       ${facts.length ? `<span class="arcfacts">${facts.map((x) => `<span>${esc(x)}</span>`).join("")}</span>` : ""}
       ${f.printing?.length ? `<span class="sub arcwhen arcnow">${esc(L("Printing now · {0}", now))}</span>`
-        : `<span class="sub arcwhen">${esc([f.prints ? Lp(f.prints, "printed once", "printed {0} times") : L("Not printed yet"), dateShort(arcWhen(f))].filter(Boolean).join(" · "))}${f.failed ? ` · <span class="badc">${esc(Lp(f.failed, "{0} not successful", "{0} not successful"))}</span>` : ""}</span>`}</span></div>`;
+        : `<span class="sub arcwhen">${[f.prints ? esc(Lp(f.prints, "printed once", "printed {0} times")) : f.failed ? "" : esc(L("Not printed yet")),
+          f.failed ? `<span class="badc">${esc(Lp(f.failed, "cancelled once", "cancelled {0} times"))}</span>` : "", esc(dateShort(arcWhen(f)))].filter(Boolean).join(" · ")}</span>`}</span></div>`;
 }
 function drawArcGrid() {
   const box = $("#arclist"), grid = box?.querySelector(".arcgrid"); if (!grid) return;
@@ -11318,7 +11326,8 @@ function usageEditor(det, p, list, done, cancelled) {
   const row = (sid, g) => `<div class="urow"><select>${opt(sid)}</select><input type="number" min="0" step="0.1" inputmode="decimal" value="${g == null ? "" : inW(Math.round(g * 10) / 10)}" placeholder="${WSYM()}" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
   const start = (p.detail || []).filter((d) => d.grams > 0);
   const box = document.createElement("div"); box.className = "ueditor";
-  box.innerHTML = `<p class="sub">${L("Which spools did this print use, and how many grams? Bambu Studio shows the grams after slicing; or load the exported .gcode.3mf.")}</p>
+  box.innerHTML = `<p class="sub">${p.state === "failed" ? L("The print was not finished. Weigh what was printed (with the purge waste, if you like) and enter the grams per spool. The estimate comes from the progress.")
+    : L("Which spools did this print use, and how many grams? Bambu Studio shows the grams after slicing; or load the exported .gcode.3mf.")}</p>
     <div class="urows">${(start.length ? start : [{}]).map((d) => row(d.spool_id, d.grams)).join("")}</div>
     <div class="row"><button class="small" data-uadd>+ ${L("Filament")}</button><label class="btn small">${L("From .gcode.3mf")}<input type="file" accept=".3mf" hidden data-ufile></label></div>
     <div class="row uend"><button data-ucancel>${L("Cancel")}</button><button class="primary" data-usave>${L("Save")}</button></div>`;

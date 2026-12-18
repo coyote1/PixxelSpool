@@ -3773,5 +3773,11 @@
  "not successful": "no completada",
  "Not successful · cancelled": "No completada · cancelada",
  "The print was not successful: the amounts were entered by hand, e.g. the weighed leftovers.": "La impresión no se completó: las cantidades se introdujeron a mano, p. ej. los restos pesados.",
- "{0} not successful": "{0} no completada"
+ "Print not finished: {0}. Weigh the leftovers and enter them?": "Impresión no terminada: {0}. ¿Pesar los restos e introducirlos?",
+ "Print on {1} not finished: {0}. Weigh the leftovers and enter them?": "Impresión en {1} no terminada: {0}. ¿Pesar los restos e introducirlos?",
+ "Print not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g": "Impresión no terminada: {0}. ¿Pesar los restos e introducirlos? Estimado: {2} g",
+ "Print on {1} not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g": "Impresión en {1} no terminada: {0}. ¿Pesar los restos e introducirlos? Estimado: {2} g",
+ "cancelled once": "cancelada una vez",
+ "cancelled {0} times": "cancelada {0} veces",
+ "The print was not finished. Weigh what was printed (with the purge waste, if you like) and enter the grams per spool. The estimate comes from the progress.": "La impresión no terminó. Pesa lo impreso (con el material de purga, si quieres) e introduce los gramos por bobina. La estimación viene del progreso."
 }

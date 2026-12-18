@@ -3773,5 +3773,11 @@
  "not successful": "niet gelukt",
  "Not successful · cancelled": "Niet gelukt · geannuleerd",
  "The print was not successful: the amounts were entered by hand, e.g. the weighed leftovers.": "De print is niet gelukt: de hoeveelheden zijn met de hand ingevoerd, bijv. de gewogen resten.",
- "{0} not successful": "{0} niet gelukt"
+ "Print not finished: {0}. Weigh the leftovers and enter them?": "Print niet voltooid: {0}. Resten wegen en invoeren?",
+ "Print on {1} not finished: {0}. Weigh the leftovers and enter them?": "Print op {1} niet voltooid: {0}. Resten wegen en invoeren?",
+ "Print not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g": "Print niet voltooid: {0}. Resten wegen en invoeren? Geschat: {2} g",
+ "Print on {1} not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g": "Print op {1} niet voltooid: {0}. Resten wegen en invoeren? Geschat: {2} g",
+ "cancelled once": "1 keer geannuleerd",
+ "cancelled {0} times": "{0} keer geannuleerd",
+ "The print was not finished. Weigh what was printed (with the purge waste, if you like) and enter the grams per spool. The estimate comes from the progress.": "De print is niet afgemaakt. Weeg wat geprint is (eventueel met het spoelafval) en voer de grammen per spoel in. De schatting komt uit de voortgang."
 }
