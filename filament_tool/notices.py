@@ -366,10 +366,10 @@ class Watcher(threading.Thread):
         except Exception as e:
             log.warning("Print file read after the print: %s", e)
         with db.session() as conn:
-            r = conn.execute("SELECT note FROM prints WHERE task = ?", (key,)).fetchone()
+            r = conn.execute("SELECT id, ts, note FROM prints WHERE task = ?", (key,)).fetchone()
         if r and r["note"] == "file":      # not filled in by hand or removed meanwhile
             if add("print", f"nofile:{task}", "Print file of {0} could not be read: amounts unknown. "
-                   "Add them in Statistics › Recent prints.", [name], "warn", "view:statsview"):
+                   "Add them in Jobs › Prints.", [name], "warn", f"print:{r['id']}:{str(r['ts'])[:7]}"):
                 self.on_new()
 
     # --- filament check for the running print

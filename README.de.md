@@ -62,7 +62,8 @@ PixxelSpool zurück auf ihren Platz. Im LAN-Modus mit Entwicklermodus kommt die 
 Temperaturen, Lüfter, Achsen und Bett, Filament laden und entladen, im AMS trocknen und einen AMS-Platz neu einlesen
 (auf eigene Gefahr; die Bambu-Handy-App und die Cloud funktionieren in diesem Modus nicht).
 
-**Druckarchiv.** PixxelSpool bewahrt die Datei jedes Drucks auf (bis 5 GB). Jeden Druck kannst du dir als 3D-Modell
+**Drucke.** Unter Aufträge › Drucke findest du jeden Druck mit Bild, Verbrauch und Kosten, dazu seine Datei:
+PixxelSpool bewahrt sie auf (bis 5 GB). Jeden Druck kannst du dir als 3D-Modell
 ansehen, drehen, zoomen und Schicht für Schicht durchgehen. **Erneut drucken** startet ihn noch einmal, mit Drucker,
 Platte, AMS-Platz für jedes Filament, Nivellieren und Zeitraffer. Das braucht den LAN-Modus mit Entwicklermodus;
 sonst lädst du die Datei herunter und öffnest sie in Bambu Studio.

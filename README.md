@@ -59,7 +59,8 @@ its slot. In LAN-only mode with developer mode, **Advanced control** adds temper
 unloading filament, drying in the AMS and reading an AMS slot again (at your own risk; the Bambu Handy app and the
 cloud don't work in that mode).
 
-**Print archive.** PixxelSpool keeps the file of every print (up to 5 GB). Look at any print as a 3D model, turn and
+**Prints.** Under Jobs › Prints you find every print with picture, usage and cost, and the file of each one: PixxelSpool
+keeps them (up to 5 GB). Look at any print as a 3D model, turn and
 zoom it and step through it layer by layer. **Print again** starts it once more, with printer, plate, an AMS slot for
 each filament, bed leveling and timelapse. That needs LAN-only mode with developer mode; otherwise download the file
 and open it in Bambu Studio.

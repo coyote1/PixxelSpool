@@ -600,8 +600,8 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div id="vpinfo" class="vpinfo"></div>
     </div>
     <div class="tool" id="arctool">
-      <h3>Print archive</h3>
-      <p class="sub">The files of your prints: print them again or open them in Bambu Studio.</p>
+      <h3>Prints</h3>
+      <p class="sub">Everything you printed, and the print files to start it again.</p>
       <div id="arclist" class="arcview"></div>
       <p class="sub" id="arcnote"></p>
       <div class="actions"><button class="small" id="arcclear">Empty archive</button></div>
@@ -609,7 +609,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
   </section>
   <section id="statsview" hidden>
     <div class="seg-chips stattabs" id="stattabs" role="tablist">
-      <button data-st="overview" role="tab">Overview</button><button data-st="usage" role="tab">Usage</button><button data-st="money" role="tab">Costs</button><button data-st="prints" role="tab">Prints</button>
+      <button data-st="overview" role="tab">Overview</button><button data-st="usage" role="tab">Usage</button><button data-st="money" role="tab">Costs</button><button data-st="prints" class="stgo">Prints</button>
     </div>
     <div id="statrange" class="statrange" hidden></div>
     <div id="usage" class="tool insight foldbox open" data-sv="usage"></div>

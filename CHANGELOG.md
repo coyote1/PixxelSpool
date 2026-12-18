@@ -36,6 +36,8 @@ itself before the update.
 - **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
 
 ### Changed
+- **Printer card** tidied up: pause and cancel sit next to the print, speed, control and hotend rack in one list. The large camera view zooms with the mouse wheel or two fingers.
+- **Print archive and list of prints are one now:** under Jobs › Prints you switch between "History" (every print) and "Files", with one search and printer filter. Every print shows all other prints of the same file below. Statistics keeps the numbers and charts.
 - **Print archive and statistics in the real color:** if you choose another slot than in the slicer, the picture, the 3D view and the color dots show the color of the spool it was printed from. When printing again you already see it while choosing.
 - **Record and edit an order** in the same new window: colors, number, refill, prices, date and shipping.
 - **Slots kept free** for ordered colors stay visible in the storage, and the spool goes there when you scan it.

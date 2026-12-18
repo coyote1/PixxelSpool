@@ -2374,9 +2374,16 @@ def queue_next(pid: str) -> Optional[str]:
     return e["name"] if e else None     # printers a print file is being sent to right now (archive_print)
 
 
+@app.get("/api/prints/list")
+def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, offset: int = 0, limit: int = 60):
+    """The history of prints (Jobs › Prints), in parts, also for one print file (sha) or one print (id)."""
+    with db.session() as conn:
+        return stats.history(conn, printer[:80], q[:120], sha[:80], id, offset, limit)
+
+
 @app.get("/api/prints/trash")
 def prints_trash():
-    """Removed prints of the last 30 days (Statistics › Recent prints › Deleted)."""
+    """Removed prints of the last 30 days (Jobs › Prints › Deleted)."""
     with db.session() as conn:
         return stats.trash(conn)
 

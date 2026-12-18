@@ -69,7 +69,8 @@ EXTRA = [
     "counts half as fast (in a container without desiccant)", "paused (humidity below the limit)",
     "paused (in a container with desiccant)", "paused (vacuum-sealed)", "paused (in the dryer)",
     "Check the desiccant: {0}", "Drying finished: {0}",
-    "Print file of {0} could not be read: amounts unknown. Add them in Statistics › Recent prints.",
+    "Print file of {0} could not be read: amounts unknown. Add them in Jobs › Prints.",
+    "Print file of {0} could not be read: amounts unknown. Add them in Statistics › Recent prints.",     # still in the bell from before 1.4
     "{0} {1} · slot {2}", "{0} {1} · slot {2} · back", "Level", "Rod", "No reader found",
     "(switch set to HSU/UART?)", "Error {0}", "Labels", "Network backup:", "No response from the printer", "PN532 not responding ({0})", "Reserve", "Tag not readable (not a Bambu tag, or slipped)", "The place has been taken in the meantime", "all", "{0} g · {1} g left", "{0} labels · QR opens {1}", "{0} products from {1}",
     "stored", "deleted", "taken out", "put back", "empty", "moved", "swapped", "to reserve", "to live stock", "into AMS", "out of AMS",
