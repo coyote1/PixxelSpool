@@ -84,7 +84,7 @@ EXTRA = [
     "Spool taken out of the AMS (with its storage slot)", "Taken out of the AMS: {0} goes back to slot {1}",
     "Taken out of the AMS: {0} has no storage slot yet",
     "New Bambu Lab spool in the AMS", "New spool in the AMS: {0} in {1}. Add it to storage?",
-    "Humidity in storage or AMS", "Spools to dry", "Color below the minimum stock", "Invoice of an order still missing", "Add the invoice for your order of {0}", "Add the invoices for your {1} orders of {0}", "Monthly budget used up: {0} of {1}", "90 % of your monthly budget used: {0} of {1}", "Room air too bad", "Reader battery low", "New version", "Push works", "This is how PixxelSpool messages look.",
+    "Humidity in storage or AMS", "Spools to dry", "Color below the minimum stock", "Invoice of an order still missing", "Add the invoice for your order of {0}", "Add the invoices for your {1} orders of {0}", "Monthly budget used up: {0} of {1}", "Spare part running low: {0} ({1} left)", "Time to replace {0} on {1}: {2} print hours", "90 % of your monthly budget used: {0} of {1}", "Room air too bad", "Reader battery low", "New version", "Push works", "This is how PixxelSpool messages look.",
     "Downloading", "Checking", "Backing up the database", "Backing up the current version", "Installing dependencies",
     "Replacing files", "Restarting", "Update source not found (repository private or renamed?)",
     "GitHub reported too many requests. Please check again in an hour.", "GitHub responded with error {0}",

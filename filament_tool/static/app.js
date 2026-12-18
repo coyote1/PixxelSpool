@@ -1432,7 +1432,7 @@ function showView(v) {
   closeNav(); window.scrollTo(0, 0);
   if (v === "catalog") loadCatalog();
   if (v === "reorg") drawReorg();
-  if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); drawBulk(); loadOffsite(); loadPush(); loadBambuCfg(); loadArchive(); }
+  if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); loadParts(); drawBulk(); loadOffsite(); loadPush(); loadBambuCfg(); loadArchive(); }
   if (v === "statsview") loadStatsView();
   if (v === "print") loadQueue();
   drawBatch();
@@ -11874,6 +11874,67 @@ async function shopDialog() {
   });
   if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#shName")?.focus());
 }
+// spare parts and accessories (Options › Shopping): stock, minimum, mounted on a printer with its print hours
+let PARTS = [];
+const partHrs = (h) => String(h).replace(/\./, DEC());
+const partPrinters = () => [...new Set((overview?.printers || []).map((p) => p.name).filter(Boolean))];
+async function loadParts() {
+  const box = $("#partbox"); if (!box) return;
+  try { PARTS = (await api("api/parts")).parts; } catch (e) { return; }
+  const n = PARTS.length, low = PARTS.filter((p) => p.low || p.worn).length;
+  optSum("#parttool", n ? [Lp(n, "{0} part", "{0} parts"), low ? Lp(low, "{0} needs attention", "{0} need attention") : ""].filter(Boolean).join(" · ") : "");
+  box.innerHTML = `<div class="optcard ordlist">${PARTS.map((p) => {
+    const tags = [p.low ? `<span class="oinvtag oclaim open">${esc(L("Low"))}</span>` : "", p.worn ? `<span class="oinvtag oclaim open">${esc(L("Replace"))}</span>` : ""].join("");
+    const where = (p.mounted || []).map((m) => L("{0}: {1} h", m.printer, partHrs(m.hours))).join(" · ");
+    return `<button type="button" class="ordrow" data-part="${esc(p.id)}"><span class="ohead"><b>${esc(p.name)}</b>${tags}
+      <small class="ohint oxline"><span class="oitems">${esc([L("{0} in stock", p.qty), +p.min ? L("minimum {0}", p.min) : "", where].filter(Boolean).join(" · "))}</span></small></span>
+      ${p.price != null ? `<b class="otot">${money(p.price)}</b>` : ""}${CHEV}</button>`; }).join("") || `<p class="sub crnote">${esc(L("No spare parts yet. Add nozzles, build plates or other parts, or take them over from an order without filament."))}</p>`}
+    <div class="optfoot"><button class="small" id="partAdd">+ ${L("Add part")}</button></div></div>`;
+  box.querySelectorAll("[data-part]").forEach((b) => (b.onclick = () => partDialog(PARTS.find((p) => p.id === b.dataset.part))));
+  $("#partAdd").onclick = () => partDialog(null);
+}
+async function partDialog(p) {
+  const field = (id, label, attrs, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
+  const prs = partPrinters();
+  const mounts = (p?.mounted || []).map((m) => `<li><span class="grow"><span class="oname">${esc(m.printer)}</span><span class="ometa"><span class="sub">${esc(L("since {0}", dateShort(m.since)))} · ${esc(L("{0} print hours", partHrs(m.hours)))}${+p.life && m.hours >= +p.life ? ` · <b class="warntxt">${esc(L("Replace"))}</b>` : ""}</span></span></span>
+    <button type="button" class="small" data-pun="${esc(m.id)}">${L("Unmount")}</button></li>`).join("");
+  const sh = ordSheet(p ? p.name : L("Add part"), esc(L("Nozzles, build plates, fans, blades … with how many you have and when to reorder. Mounted on a printer, PixxelSpool counts its print hours.")),
+    `<div class="kpis ordkpis oa-kpis">
+      ${field("ptName", L("Name"), `value="${esc(p?.name || "")}" autocomplete="off" placeholder="${esc(L("e.g. Hardened steel nozzle 0.4 mm"))}"`, "odate")}
+      ${field("ptQty", L("In stock"), `type="number" min="0" max="9999" value="${p ? p.qty : 1}"`)}${field("ptMin", L("Minimum"), `type="number" min="0" max="999" value="${p ? p.min || "" : ""}" placeholder="–"`)}
+      ${field("ptPrice", L("Price each"), `inputmode="decimal" data-money value="${p?.price != null ? esc(priceStr(p.price)) : ""}" placeholder="–"`)}${field("ptLife", L("Lasts (print hours)"), `type="number" min="0" max="100000" value="${p?.life || ""}" placeholder="–"`)}
+      ${field("ptNote", L("Note"), `value="${esc(p?.note || "")}" autocomplete="off"`, "odate")}
+    </div>
+    ${p ? `<p class="sub osec">${esc(L("Mounted"))}</p>${mounts ? `<ul class="shop orditems ordro">${mounts}</ul>` : `<p class="sub">${esc(L("Not mounted on a printer."))}</p>`}
+      ${prs.length ? `<div class="ptmount"><select id="ptPr" aria-label="${esc(L("Printer"))}">${prs.map((x) => `<option>${esc(x)}</option>`).join("")}</select><input type="date" id="ptDay" max="${todayIso()}" value="${todayIso()}" aria-label="${esc(L("Since"))}"><button type="button" class="small" data-pmount>${L("Mount one")}</button></div>` : ""}` : ""}`,
+    `${p ? `<button class="danger" data-pdel>${L("Delete")}</button>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-psave>${L("Save")}</button>`, "ordsmall partdlg");
+  const w = sh.wrap, $w = (q) => w.querySelector(q);
+  const num = (v) => String(v || "").replace(/\s|€/g, "").replace(",", ".");
+  const after = () => { loadParts(); };
+  w.addEventListener("click", async (e) => {
+    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
+    try {
+      if (e.target.closest("[data-pdel]")) {
+        if (!await ask(L("Delete “{0}”?", p.name), { title: L("Spare parts"), danger: true, ok: L("Delete") })) return;
+        await api(`api/parts/${encodeURIComponent(p.id)}`, { method: "DELETE" }); sh.close(null); return after();
+      }
+      if (e.target.closest("[data-pmount]")) {
+        await api("api/parts", { method: "POST", body: { id: p.id, mount: true, printer: $w("#ptPr").value, day: $w("#ptDay").value, take: +p.qty > 0 } });
+        sh.close(null); await loadParts(); return partDialog(PARTS.find((x) => x.id === p.id));
+      }
+      const un = e.target.closest("[data-pun]");
+      if (un) {
+        await api("api/parts", { method: "POST", body: { id: p.id, unmount: un.dataset.pun } });
+        sh.close(null); await loadParts(); return partDialog(PARTS.find((x) => x.id === p.id));
+      }
+      if (!e.target.closest("[data-psave]")) return;
+      await api("api/parts", { method: "POST", body: { id: p?.id, name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
+        price: num($w("#ptPrice").value), life: $w("#ptLife").value, note: $w("#ptNote").value } });
+      toast(L("Saved")); sh.close(null); after();
+    } catch (err) { toast(tr(err.message)); }
+  });
+  if (!p && matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#ptName")?.focus());
+}
 // complaints about an order: a defective spool, a wrong or missing item, a damaged parcel
 let CLAIMS = [];
 const CLAIM_REASONS = [["defect", "Defective"], ["wrong", "Wrong item"], ["missing", "Missing"], ["damaged", "Damaged in transit"], ["other", "Other"]];
@@ -12004,7 +12065,7 @@ async function orderView(oid) {
   const sh = ordSheet(shop ? L("Purchase of {0}", dateShort(o.date)) : other && !(+o.subtotal) ? L("Credits of {0}", dateShort(o.date)) : L("Order of {0}", dateShort(o.date)),
     shop ? esc(L("Other shop: {0}", o.shop || "")) : "", shop && !cat ? `${inv}${clm}${tiles}${sum}` : body,
     shop ? `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}<button class="primary" data-ox>${L("Close")}</button>`
-      : `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}${other ? "" : `<button data-vagain>${L("Order again")}</button>`}<button class="primary" data-vedit>${L("Edit")}</button>`,
+      : `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}${other && o.name && +o.subtotal ? `<button data-vparts>${L("To spare parts")}</button>` : ""}${other ? "" : `<button data-vagain>${L("Order again")}</button>`}<button class="primary" data-vedit>${L("Edit")}</button>`,
     other || (shop && !cat) ? "ordsmall ordview" : "ordview");
   const again = () => { sh.close(null); orderView(oid); };
   const after = async () => { await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders(); };
@@ -12014,6 +12075,11 @@ async function orderView(oid) {
   });
   sh.wrap.onclick = async (e) => {
     if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null);
+    if (e.target.closest("[data-vparts]")) {
+      try { const r = await api("api/parts", { method: "POST", body: { from_order: oid } }); toast(Lp(r.added, "{0} part added to the spare parts", "{0} parts added to the spare parts")); loadParts(); }
+      catch (err) { toast(tr(err.message)); }
+      return;
+    }
     if (e.target.closest("[data-vclaim]") || e.target.closest("[data-vclaimed]")) {
       const cid = e.target.closest("[data-vclaimed]")?.dataset.vclaimed;
       sh.close(null); await claimDialog(o, cid ? CLAIMS.find((c) => c.id === cid) : null); loadOrders(); orderView(oid); return;
@@ -12100,7 +12166,7 @@ function drawPrices() {
 // ------------------------------------------------------------ push notifications
 let pushSt = null, pushHa = null, pushMine = null;   // pushMine: this device's subscription endpoint or null
 const PUSH_KINDS = [["print", "Print finished, cancelled, paused"], ["printer", "Printer errors"], ["job", "Not enough filament for the print"],
-  ["stock", "Spool almost empty"], ["newspool", "New Bambu Lab spool in the AMS"], ["removed", "Spool taken out of the AMS (with its storage slot)"], ["climate", "Humidity in storage or AMS"], ["dry", "Spools to dry"], ["minstock", "Color below the minimum stock"], ["invoice", "Invoice of an order still missing"], ["budget", "Monthly budget"], ["room", "Room air too bad"], ["reader", "Reader battery low"], ["backup", "Network backup failed"], ["update", "New version"]];
+  ["stock", "Spool almost empty"], ["newspool", "New Bambu Lab spool in the AMS"], ["removed", "Spool taken out of the AMS (with its storage slot)"], ["climate", "Humidity in storage or AMS"], ["dry", "Spools to dry"], ["minstock", "Color below the minimum stock"], ["invoice", "Invoice of an order still missing"], ["budget", "Monthly budget"], ["parts", "Spare parts"], ["room", "Room air too bad"], ["reader", "Reader battery low"], ["backup", "Network backup failed"], ["update", "New version"]];
 // the same in groups, as the options show them
 const PUSH_GROUPS = [["Prints", ["print", "printer", "job"]], ["Filament", ["stock", "minstock", "newspool", "removed", "dry", "invoice"]], ["Humidity and room air", ["climate", "room"]], ["PixxelSpool", ["reader", "backup", "update"]]];
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

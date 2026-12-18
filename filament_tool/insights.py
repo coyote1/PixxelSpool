@@ -706,6 +706,113 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     return order
 
 
+def _part_hours(conn: sqlite3.Connection, printer: str, since: str) -> float:
+    """Print hours on a printer since a day (from the recorded prints)."""
+    r = conn.execute("SELECT COALESCE(SUM(minutes), 0) FROM prints WHERE printer = ? AND ts >= ?", (printer, since)).fetchone()
+    return round((r[0] or 0) / 60, 1)
+
+
+def parts_view(conn: sqlite3.Connection) -> list:
+    """Spare parts and accessories: stock, minimum, and where one is mounted with its print hours since then."""
+    out = []
+    for p in settings.load().get("parts") or []:
+        if not isinstance(p, dict):
+            continue
+        ms = [{**m, "hours": _part_hours(conn, m.get("printer") or "", m.get("since") or "")} for m in p.get("mounted") or []]
+        life = float(p.get("life") or 0)
+        out.append({**p, "mounted": ms, "low": int(p.get("min") or 0) > 0 and int(p.get("qty") or 0) < int(p.get("min") or 0),
+                    "worn": bool(life) and any(m["hours"] >= life for m in ms)})
+    return sorted(out, key=lambda p: (not (p["low"] or p["worn"]), str(p.get("name") or "").lower()))
+
+
+def _parts() -> list:
+    return [p for p in settings.load().get("parts") or [] if isinstance(p, dict)]
+
+
+@settings.changes
+def save_part(p: dict) -> dict:
+    """A spare part or accessory: new without an id, else changed. {id?, name, qty, min, price, life (hours), note, order}."""
+    parts = _parts()
+    old = next((x for x in parts if x.get("id") == p.get("id")), None) if p.get("id") else None
+    if p.get("id") and not old:
+        raise ValueError("Part not found")
+    name = " ".join(str(p.get("name") or "").split())[:80]
+    if not name:
+        raise ValueError("Enter a name")
+    price = p.get("price")
+    c = {**(old or {}), "id": old["id"] if old else "p" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17], "name": name,
+         "qty": int(_num(p.get("qty") or 0, 0, 9999, "amount")), "min": int(_num(p.get("min") or 0, 0, 999, "amount")),
+         "life": int(_num(p.get("life") or 0, 0, 100000, "amount")), "note": str(p.get("note") or "").strip()[:500]}
+    c["price"] = round(_num(price, 0, 100000, "amount"), 2) if price not in (None, "") else None
+    if p.get("order") and not old:
+        c["order"] = str(p["order"])[:40]
+    c.setdefault("mounted", [])
+    settings.save({"parts": [c if x is old else x for x in parts] if old else parts + [c]})
+    return c
+
+
+@settings.changes
+def delete_part(pid: str) -> None:
+    parts = _parts()
+    if not any(x.get("id") == pid for x in parts):
+        raise ValueError("Part not found")
+    settings.save({"parts": [x for x in parts if x.get("id") != pid]})
+
+
+@settings.changes
+def mount_part(pid: str, printer: str, day: str = "", take: bool = True) -> dict:
+    """Mount one on a printer from this day on (its print hours count from then); take: one less in stock."""
+    parts = _parts()
+    p = next((x for x in parts if x.get("id") == pid), None)
+    if not p:
+        raise ValueError("Part not found")
+    printer = str(printer or "").strip()[:40]
+    if not printer:
+        raise ValueError("Choose a printer")
+    day = day if re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(day or "")) else datetime.now().strftime("%Y-%m-%d")
+    if take and int(p.get("qty") or 0) < 1:
+        raise ValueError("None left in stock")
+    q = {**p, "qty": int(p.get("qty") or 0) - (1 if take else 0),
+         "mounted": (p.get("mounted") or []) + [{"id": "m" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17], "printer": printer, "since": day}]}
+    settings.save({"parts": [q if x is p else x for x in parts]})
+    return q
+
+
+@settings.changes
+def unmount_part(pid: str, mid: str) -> dict:
+    """Take a mounted one off (worn out or swapped): it no longer counts."""
+    parts = _parts()
+    p = next((x for x in parts if x.get("id") == pid), None)
+    if not p or not any(m.get("id") == mid for m in p.get("mounted") or []):
+        raise ValueError("Part not found")
+    q = {**p, "mounted": [m for m in p.get("mounted") or [] if m.get("id") != mid]}
+    settings.save({"parts": [q if x is p else x for x in parts]})
+    return q
+
+
+@settings.changes
+def parts_from_order(oid: str) -> int:
+    """What an order without filament brought (its name lists the items) as spare parts in stock, one each; items
+    that are in stock already just count up. Returns how many were added."""
+    o = next((x for x in settings.load().get("orders") or [] if isinstance(x, dict) and x.get("id") == oid), None)
+    if not o or not o.get("name"):
+        raise ValueError("Order not found")
+    names = [n.strip() for n in re.split(r",\s*", str(o["name"])) if n.strip()]
+    parts, n = _parts(), 0
+    for name in names:
+        m = re.match(r"^(\d{1,3})\s*[x×]\s+(.+)$", name)
+        q, name = (int(m.group(1)), m.group(2)) if m else (1, name)
+        hit = next((x for x in parts if str(x.get("name") or "").lower() == name.lower()), None)
+        if hit:
+            parts = [{**x, "qty": int(x.get("qty") or 0) + q} if x is hit else x for x in parts]
+        else:
+            parts.append({"id": "p" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17] + str(n), "name": name[:80], "qty": q, "min": 0,
+                          "life": 0, "note": "", "price": None, "order": oid, "mounted": []})
+        n += q
+    settings.save({"parts": parts})
+    return n
+
+
 CLAIM_REASONS = ("defect", "wrong", "missing", "damaged", "other")
 CLAIM_STATES = ("open", "replacement", "refund", "done", "rejected")
 

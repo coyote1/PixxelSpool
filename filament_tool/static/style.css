@@ -4985,3 +4985,9 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 .claimdlg .clitems { max-height: 34vh; overflow-y: auto; }
 @media (max-width: 480px) { .claimdlg button[data-ox]:not(.primary) { display: none; } }
 #ordertool > h3, .tool > h3 { hyphens: auto; overflow-wrap: normal; word-break: normal; }
+/* spare parts */
+.partdlg .ptmount { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.partdlg .ptmount select, .partdlg .ptmount input { width: auto; flex: 1 1 8em; }
+.partdlg .osec { margin: 12px 2px 6px; font-weight: 600; }
+.partdlg .warntxt { color: var(--warn); }
+@media (max-width: 480px) { .partdlg button[data-ox]:not(.primary) { display: none; } }

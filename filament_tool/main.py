@@ -5246,6 +5246,41 @@ def orders_get():
         return {"orders": orders, "budget": insights.budget_month(), "claims": claims, **insights.credits_view(conn)}
 
 
+@app.get("/api/parts")
+def parts_get():
+    with db.session() as conn:
+        return {"parts": insights.parts_view(conn)}
+
+
+@app.post("/api/parts")
+def part_save(payload: dict = Body(...)):
+    try:
+        if payload.get("from_order"):
+            n = insights.parts_from_order(str(payload["from_order"]))
+            broadcast({"type": "changed"})
+            return {"added": n}
+        if payload.get("mount"):
+            r = insights.mount_part(str(payload.get("id") or ""), payload.get("printer"), str(payload.get("day") or ""), payload.get("take") is not False)
+        elif payload.get("unmount"):
+            r = insights.unmount_part(str(payload.get("id") or ""), str(payload.get("unmount")))
+        else:
+            r = insights.save_part(payload)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return r
+
+
+@app.delete("/api/parts/{pid}")
+def part_delete(pid: str):
+    try:
+        insights.delete_part(pid)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
 @app.post("/api/claims")
 def claim_save(payload: dict = Body(...)):
     """A complaint about an order: new (without id) or changed."""

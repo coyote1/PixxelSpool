@@ -148,6 +148,7 @@ class Watcher(threading.Thread):
         new |= self._min_stock()
         new |= self._invoice()
         new |= self._budget()
+        new |= self._parts()
         new |= self._dryer()
         new |= self._rollback()
         new |= self._offsite()
@@ -515,6 +516,24 @@ class Watcher(threading.Thread):
                     new |= add("invoice", f"invoice:{d}", "Add the invoice for your order of {0}", [d], "info", f"order:{os_[0]['id']}")
                 else:
                     new |= add("invoice", f"invoice:{d}", "Add the invoices for your {1} orders of {0}", [d, len(os_)], "info", f"order:{os_[0]['id']}")
+        return new
+
+    # spare parts: below their minimum, or one mounted longer (in print hours) than it should last
+    def _parts(self) -> bool:
+        from . import insights
+        if not MORNING <= datetime.now().hour < EVENING:
+            return False
+        new = False
+        with db.session() as conn:
+            parts = insights.parts_view(conn)
+        for p in parts:
+            if p["low"]:
+                new |= add("parts", "parts:" + p["id"] + ":" + str(p.get("qty")), "Spare part running low: {0} ({1} left)",
+                           [p["name"], p.get("qty") or 0], "info", "opt:parttool")
+            for m in p["mounted"] if p["worn"] else []:
+                if m["hours"] >= float(p.get("life") or 0):
+                    new |= add("parts", "wear:" + m["id"], "Time to replace {0} on {1}: {2} print hours", [p["name"], m["printer"], m["hours"]],
+                               "info", "opt:parttool")
         return new
 
     # the monthly budget for orders: a notice at 90 % and once it is used up (each once a month)
