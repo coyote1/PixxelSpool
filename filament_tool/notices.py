@@ -491,7 +491,7 @@ class Watcher(threading.Thread):
         want, today = [], date.today()
         if st.get("invoice_remind", True):
             for o in st.get("orders") or []:
-                if not isinstance(o, dict) or o.get("kind") == "other" or o.get("imported") or o.get("invoice"):
+                if not isinstance(o, dict) or o.get("kind") in ("other", "shop") or o.get("imported") or o.get("invoice"):
                     continue
                 try:
                     days = (today - date.fromisoformat(str(o.get("date") or "")[:10])).days

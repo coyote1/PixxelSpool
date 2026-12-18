@@ -4942,3 +4942,20 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
   .ordarcdlg .ordarc > .arcbar { position: sticky; top: 0; z-index: 3; background: var(--card); margin: 0; padding: 6px 0 8px; gap: 6px; }
 }
 @media (max-width: 360px) { .ordarc .arcbar .seg button { padding: 3px 4px; font-size: 11.5px; } }
+/* a purchase from another shop */
+.ordrow .oinvtag.oshop { color: var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.dlg.orderdlg.ordnew.ordshopdlg { width: min(900px, 100%); }
+.ordshopdlg .shhead { margin: 12px 0 10px; }
+.ordshopdlg .osec { margin: 4px 2px 8px; font-weight: 600; }
+.ordshopdlg .arcsearch { margin-bottom: 8px; }
+.ordshopdlg .shsp { max-height: 46vh; overflow-y: auto; }
+.ordshopdlg .shsp li[hidden] { display: none; }
+.ordshopdlg .shlines { margin-bottom: 10px; }
+.ordshopdlg .shrcpt { margin-top: 10px; }
+.ordshopdlg .shlines .oname { word-break: normal; overflow-wrap: normal; hyphens: auto; }
+@media (max-width: 480px) {
+  .ordshopdlg .shhead { grid-template-columns: 1fr; }
+  .ordshopdlg .shhead .kpi { grid-column: 1 / -1; }
+  .ordshopdlg .shsp { max-height: 38vh; }
+}
+@media (max-width: 900px) { .ordnew.ordshopdlg .ordcols { grid-template-columns: 1fr; gap: 6px; } }

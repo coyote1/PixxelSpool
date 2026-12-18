@@ -11672,13 +11672,14 @@ async function loadOrders() {
   const row = ordRow;
   const list = d.orders.slice(0, 6);
   box.innerHTML = `<div class="optcard ordlist">${list.map(row).join("") || `<p class="sub crnote">${L("No orders yet. Record one from the shopping list in the catalog.")}</p>`}
-    <div class="optfoot">${d.orders.length > list.length ? `<button class="small" id="ordMore">${L("Show all ({0})", d.orders.length)}</button>` : ""}<button class="small" id="invImport">${L("Import invoices")}</button></div></div>`;
+    <div class="optfoot">${d.orders.length > list.length ? `<button class="small" id="ordMore">${L("Show all ({0})", d.orders.length)}</button>` : ""}<button class="small" id="invImport">${L("Import invoices")}</button><button class="small" id="shopAdd">+ ${L("Other shop")}</button></div></div>`;
   if ($("#ordMore")) $("#ordMore").onclick = () => ordArchive(d);
   $("#credCmp").onclick = () => credReconcile(d);
   $("#otherAdd").onclick = () => otherOrderDialog();
   box.querySelectorAll("[data-oopen]").forEach((b) => (b.onclick = () => orderView(b.dataset.oopen)));
   ordFitItems(box);
   if (ordArc) ordArcDraw(d);                  // the orders window, when open, shows the change too
+  $("#shopAdd").onclick = () => shopDialog();
   $("#invImport").onclick = async () => { const f = await invoicePick(true); if (f.length) invoiceRun(f, "", d.orders); };
   const h4 = document.querySelector("section#ordertool > h4");
   if (h4 && !h4.querySelector(".hinfo")) {
@@ -11695,6 +11696,7 @@ function ordHelp() {
       ${card("truck", L("2. Spools arrive"), L("When you scan a new spool, PixxelSpool sees that it comes from the order and gives it its price. Once everything has arrived, the delivery day is set."))}
       ${card("cash", L("3. Credits"), L("100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Add credits” is for orders without filament.", CUR()))}
       ${card("file", L("4. Invoices"), L("The PDF invoice of the Bambu Lab store checks prices, shipping and credits and takes over what you paid. “Import invoices” also adds past orders; a printer or accessories on the same invoice become an order without filament. Green: invoice read. Orange: PDF attached but not read."))}
+      ${card("store", L("Bought elsewhere?"), L("“+ Other shop” records a purchase from another shop or a private seller: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too."))}
       ${card("search", L("5. Find orders"), L("“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount."))}
     </div>`, `<span class="grow"></span><button class="primary" data-ox>${esc(L("Got it"))}</button>`, "ordhelpdlg");
   sh.wrap.addEventListener("click", (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); });
@@ -11715,7 +11717,7 @@ addEventListener("resize", () => document.querySelectorAll(".ordlist").forEach(o
 let ordArc = null;
 function ordArchive(d) {
   if (ordArc) return ordArcDraw(d);
-  const sh = ordSheet(L("Orders"), esc(L("All your Bambu Lab orders. Search by order or invoice number, date, color or item.")), `<div class="ordarc"></div>`, "", "ordarcdlg");
+  const sh = ordSheet(L("Orders"), esc(L("All your orders and purchases. Search by order or invoice number, shop, date, color or item.")), `<div class="ordarc"></div>`, "", "ordarcdlg");
   ordArc = { sh, q: "", kind: "", d };
   sh.wrap.addEventListener("click", (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); });
   sh.then(() => { ordArc = null; });
@@ -11726,16 +11728,16 @@ function ordHay(o) {
   const day = String(o.date || "").slice(0, 10), t = new Date(day + "T12:00:00");
   const month = isNaN(t) ? "" : t.toLocaleDateString(NUMLOC(), { month: "long", year: "numeric" });
   const items = (o.items || []).flatMap((i) => { const p = (products || []).find((x) => String(x.id) === String(i.id)); return [i.name, p?.bambu_no, p?.code]; });
-  return [o.id, o.shop_no, o.invoice?.no, o.name, dateShort(day), day, month, o.total != null ? money(o.total) : "", ...items]
+  return [o.id, o.shop_no, o.invoice?.no, o.name, o.shop, o.kind === "shop" ? L("Other shop") : "", dateShort(day), day, month, o.total != null ? money(o.total) : "", ...items]
     .filter((x) => x != null && x !== "").join(" ").replace(/\s+/g, " ").toLowerCase();
 }
 function ordArcDraw(d) {
   if (!ordArc) return;
   ordArc.d = d;
   const box = ordArc.sh.wrap.querySelector(".ordarc"), os = d.orders || [];
-  const fil = os.filter((o) => o.kind !== "other"), n = (o) => (o.items || []).reduce((a, i) => a + i.qty, 0);
+  const n = (o) => (o.items || []).reduce((a, i) => a + i.qty, 0), fil = os.filter((o) => o.kind !== "other" && n(o));
   const spent = os.reduce((a, o) => a + (+o.total || 0), 0), spools = fil.reduce((a, o) => a + n(o), 0);
-  const filSpent = fil.reduce((a, o) => a + (+o.total || 0), 0), first = os.map((o) => String(o.date).slice(0, 10)).sort()[0];
+  const filSpent = fil.reduce((a, o) => a + (+o.total || 0) - (+o.goods || 0), 0), first = os.map((o) => String(o.date).slice(0, 10)).sort()[0];
   const earned = os.reduce((a, o) => a + (+o.credits_earned || 0), 0), used = os.reduce((a, o) => a + (+o.credits_used || 0), 0);
   const kinds = [["", L("All")], ["filament", L("Filament")], ["other", L("Other")], ["noinv", L("Without invoice")]];
   box.innerHTML = `<div class="kpis arckpis">
@@ -11758,14 +11760,102 @@ function ordArcDraw(d) {
 function ordArcList() {
   const list = ordArc?.sh.wrap.querySelector(".ordarc .ordlist"); if (!list) return;
   const words = ordArc.q.trim().toLowerCase().split(/\s+/).filter(Boolean), k = ordArc.kind;
-  const os = (ordArc.d.orders || []).filter((o) => (!k || (k === "other" ? o.kind === "other" : k === "filament" ? o.kind !== "other" : !o.invoice))
+  const os = (ordArc.d.orders || []).filter((o) => (!k || (k === "other" ? o.kind === "other" || +o.goods > 0 : k === "filament" ? o.kind !== "other" && (o.items || []).length > 0 : !o.invoice))
     && (!words.length || ((h) => words.every((w) => h.includes(w)))(ordHay(o))));
   list.innerHTML = os.map(ordRow).join("") || `<p class="sub crnote">${esc(L("Nothing found."))}</p>`;
   list.querySelectorAll("[data-oopen]").forEach((b) => (b.onclick = () => orderView(b.dataset.oopen)));
   ordFitItems(list);
 }
+// a purchase from another shop or a private seller: its shop, its spools or what else, the sum
+function ordShopRow(o) {
+  const n = (o.items || []).reduce((a, i) => a + i.qty, 0);
+  const ps = (o.items || []).map((i) => (products || []).find((p) => String(p.id) === String(i.id))).filter(Boolean);
+  const what = [o.shop, n ? Lp(n, "{0} spool", "{0} spools") : "", o.name || ""].filter(Boolean).join(" · ");
+  return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b><span class="oinvtag oshop">${L("Other shop")}</span>
+      <small class="ohint oxline"><span class="oitems">${esc(what)}</span></small></span>
+      ${ps.length ? `<span class="osw" aria-hidden="true">${ps.slice(0, 8).map((p) => sw(p)).join("")}</span>` : ""}
+      <b class="otot">${money(o.total)}</b>${CHEV}</button>`;
+}
+// "+ Other shop": spools that are here already (also empty ones) and belong to no order, their price per color,
+// what else was bought, shipping, a receipt
+async function shopDialog() {
+  let spools; try { spools = (await api("api/orders/shop/spools")).spools; } catch (e) { toast(tr(e.message)); return; }
+  if (!products) await loadProducts().catch(() => {});
+  const prodOf = (pid) => (products || []).find((p) => String(p.id) === String(pid));
+  spools.forEach((s) => { s.name = `${s.line} ${(LANG === "de" ? s.name_de : s.name_en) || s.color_name || ""}`.trim(); s.place = s.empty ? L("Empty") : s.slot; });
+  const num = (v) => String(v || "").trim().replace(/\s|€/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  const field = (id, label, attrs = "", cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
+  const sh = ordSheet(L("Purchase from another shop"), esc(L("For spools from another shop or a private seller, and for things without filament. No credits, no invoice needed.")),
+    `<div class="kpis ordkpis oa-kpis shhead">${field("shName", L("Shop or seller"), `placeholder="${esc(L("e.g. classifieds"))}" autocomplete="off"`)}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${todayIso()}"`)}</div>
+    <div class="ordcols"><div class="oa-list">
+      <p class="sub osec">${esc(L("Spools from this purchase"))}</p>
+      ${spools.length ? `<label class="arcsearch">${icon("search")}<input type="search" data-shq placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label>
+      <ul class="shop orditems ordro shsp">${spools.map((s) => `<li data-shs="${s.id}" data-q="${esc([s.name, "#" + s.id, s.bambu_no, s.place].join(" ").toLowerCase())}"><label class="ordchk"><input type="checkbox" data-shsp="${s.id}">${sw(prodOf(s.product_id))}<span class="grow"><span class="oname">${esc(s.name)}</span>
+        <span class="ometa"><span class="sub">#${s.id}${s.place ? " · " + esc(s.place) : ""}${s.got ? " · " + esc(dateShort(s.got)) : ""}</span></span></span></label></li>`).join("")}</ul>`
+      : `<p class="sub crnote">${esc(L("All your spools belong to an order already."))}</p>`}
+    </div><div class="oa-side">
+      <div class="shlines"></div>
+      <div class="kpis ordkpis oa-kpis">${field("shWhat", L("Without filament: what?"), `placeholder="${esc(L("e.g. camera, build plate"))}" autocomplete="off"`, "odate")}
+        ${field("shGoods", L("Without filament"), 'inputmode="decimal" data-money placeholder="0,00"')}${field("shShip", L("Shipping"), 'inputmode="decimal" data-money placeholder="0,00"')}</div>
+      <div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b id="shTot">${money(0)}</b><span class="sub" id="shRc"></span></div></div>
+      <div class="advcard ordinv shrcpt"><span class="advico" aria-hidden="true">${icon("file")}</span><div class="grow"><b>${L("Receipt (optional)")}</b><p class="sub" id="shFile">${esc(L("An invoice or a receipt as a PDF"))}</p><button type="button" class="small" data-shpdf>${L("Choose PDF")}</button></div></div>
+    </div></div>`,
+    `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-shsave>${L("Save")}</button>`, "ordshopdlg");
+  const w = sh.wrap, $w = (q) => w.querySelector(q);
+  let pdf = null, rc = null, autoGoods = false;
+  const picked = () => spools.filter((s) => $w(`[data-shsp="${s.id}"]`)?.checked);
+  const groups = () => { const g = new Map(); picked().forEach((s) => { const x = g.get(s.product_id) || { id: s.product_id, name: s.name, spools: [] }; x.spools.push(s.id); g.set(s.product_id, x); }); return [...g.values()]; };
+  const total = () => {
+    const lines = [...w.querySelectorAll("[data-shl]")].reduce((a, i) => a + (+num(i.value) || 0), 0);
+    if (autoGoods && rc?.total != null) $w("#shGoods").value = priceStr(Math.max(0, rc.total - (+num($w("#shShip").value) || 0) - lines));
+    $w("#shTot").textContent = money(lines + (+num($w("#shGoods").value) || 0) + (+num($w("#shShip").value) || 0));
+  };
+  const drawLines = () => {
+    const keep = Object.fromEntries([...w.querySelectorAll("[data-shl]")].map((i) => [i.dataset.shl, i.value]));
+    const gs = groups();
+    $w(".shlines").innerHTML = gs.length ? `<p class="sub osec">${esc(L("What you paid per color"))}</p><ul class="shop orditems ordro">${gs.map((g) => `<li><span class="ordchk">${sw(prodOf(g.id))}<span class="grow"><span class="oname">${esc(g.name)}</span></span></span>
+      <span class="ordf"><span class="oqv">${g.spools.length}×</span><input class="op" inputmode="decimal" data-money data-shl="${g.id}" value="${esc(keep[g.id] || "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span></span></li>`).join("")}</ul>` : "";
+    total();
+  };
+  w.addEventListener("input", (e) => {
+    if (e.target.matches("[data-shq]")) { const q = e.target.value.trim().toLowerCase(); w.querySelectorAll("[data-shs]").forEach((li) => (li.hidden = !!q && !li.dataset.q.includes(q))); return; }
+    if (e.target.matches("[data-shsp]")) return drawLines();
+    if (e.target.id === "shGoods") autoGoods = false;
+    total();
+  });
+  w.addEventListener("change", (e) => { if (e.target.matches("[data-shsp]")) drawLines(); });
+  // a receipt fills in what it likely says: shop, day, what else was bought, shipping, the rest of the sum
+  const fill = async (buf) => {
+    try {
+      const res = await fetch("api/orders/shop/read", { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
+      rc = await res.json(); if (!res.ok) throw new Error(rc.detail || rc.error || "");
+    } catch (e) { rc = null; return; }
+    if (rc.bambu) { rc = null; toast(L("This is a Bambu Lab invoice. Use “Import invoices” for it.")); return; }
+    const put = (sel, v) => { if (v != null && v !== "" && !$w(sel).value.trim()) $w(sel).value = v; };
+    put("#shName", rc.shop);
+    if (rc.date) $w("#shDay").value = rc.date;
+    put("#shWhat", (rc.items || []).map((i) => (i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ").slice(0, 120));
+    if (rc.shipping != null) put("#shShip", priceStr(rc.shipping));
+    if (rc.total != null) { autoGoods = !$w("#shGoods").value.trim(); $w("#shRc").textContent = L("Receipt: {0}", money(rc.total)); }
+    total();
+  };
+  w.addEventListener("click", async (e) => {
+    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
+    if (e.target.closest("[data-shpdf]")) { const f = await invoicePick(false); if (f.length) { pdf = f[0]; $w("#shFile").textContent = f[0].name; await fill(await f[0].arrayBuffer()); } return; }
+    if (!e.target.closest("[data-shsave]")) return;
+    const body = { shop: $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, name: $w("#shWhat").value, goods: num($w("#shGoods").value) || 0,
+      lines: groups().map((g) => ({ id: g.id, spools: g.spools, total: num($w(`[data-shl="${g.id}"]`)?.value) })) };
+    try {
+      const o = await api("api/orders/shop", { method: "POST", body });
+      if (pdf) await invoiceAttachUnread(o.id, await pdf.arrayBuffer());
+      sh.close(null); toast(L("Purchase saved")); await refresh(); loadOrders();
+    } catch (err) { toast(tr(err.message)); }
+  });
+  if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#shName")?.focus());
+}
 // one order in a list (Options › Orders and the orders window)
 function ordRow(o) {
+  if (o.kind === "shop") return ordShopRow(o);
   const other = o.kind === "other", n = (o.items || []).reduce((a, i) => a + i.qty, 0), earned = +o.credits_earned || 0, used = +o.credits_used || 0;
   const cr = [used ? "−" + credNum(used) : "", earned ? "+" + credNum(earned) : ""].filter(Boolean).join(" / ");
   const ps = (o.items || []).map((i) => (products || []).find((p) => String(p.id) === String(i.id))).filter(Boolean);
@@ -11785,7 +11875,7 @@ async function orderView(oid) {
   let d; try { d = await api("api/orders"); } catch (e) { toast(tr(e.message)); return; }
   const o = d.orders.find((x) => x.id === oid); if (!o) return;
   if (!products) await loadProducts().catch(() => {});
-  const other = o.kind === "other", cat = !other && (o.items || []).some((i) => /^\d+$/.test(String(i.id)));
+  const other = o.kind === "other", shop = o.kind === "shop", cat = !other && (o.items || []).some((i) => /^\d+$/.test(String(i.id)));
   let lines = [];
   if (cat) { try { lines = (await api(`api/orders/${encodeURIComponent(oid)}/lines`)).lines; } catch (e) { lines = []; } }
   const lineOf = (it) => lines.find((l) => String(l.id) === String(it.id) && !!l.refill === !!it.refill) || lines.find((l) => String(l.id) === String(it.id));
@@ -11798,23 +11888,27 @@ async function orderView(oid) {
       <span class="ordf"><span class="oqv">${it.qty}×</span><b>${it.total != null ? money(it.total) : "–"}</b></span></li>`;
   }).join("");
   const inv = `<div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.file}</svg></span><div class="grow">
-    ${o.invoice ? `<b>${esc(o.invoice.unread ? L("Invoice") : L("Invoice {0}", o.invoice.no || ""))}${o.invoice.unread ? ` <span class="oinvtag unread">${esc(L("not read"))}</span>` : ""}</b><p class="sub">${esc([o.invoice.unread ? L("PixxelSpool could not read this PDF. The order stays as it is.") : "", o.shop_no ? L("Shop order") + " " + o.shop_no : "", o.invoice.added ? L("added on {0}", dateShort(o.invoice.added)) : ""].filter(Boolean).join(" · "))}</p>
+    ${o.invoice ? `<b>${esc(shop ? L("Receipt") : o.invoice.unread ? L("Invoice") : L("Invoice {0}", o.invoice.no || ""))}${o.invoice.unread && !shop ? ` <span class="oinvtag unread">${esc(L("not read"))}</span>` : ""}</b><p class="sub">${esc([o.invoice.unread && !shop ? L("PixxelSpool could not read this PDF. The order stays as it is.") : "", o.shop_no ? L("Shop order") + " " + o.shop_no : "", o.invoice.added ? L("added on {0}", dateShort(o.invoice.added)) : ""].filter(Boolean).join(" · "))}</p>
       <div class="oinvbtns"><a class="btn small" href="api/orders/${encodeURIComponent(o.id)}/invoice" target="_blank" rel="noopener">${L("Open PDF")}</a><button type="button" class="small" data-vinvdel>${L("Remove invoice")}</button></div>`
+    : shop ? `<b>${L("No receipt yet")}</b><p class="sub">${L("Got an invoice or a receipt as a PDF? Attach it to the purchase.")}</p><button type="button" class="small" data-vrcpt>${L("Attach a receipt (PDF)")}</button>`
     : `<b>${L("No invoice yet")}</b><p class="sub">${other ? L("With the invoice PixxelSpool knows what you bought and paid.") : L("With the invoice PixxelSpool checks prices, shipping and credits of this order.")}</p><button type="button" class="small" data-vinv>${L("Add the invoice (PDF)")}</button>`}</div></div>`;
   const tiles = `<div class="kpis ordkpis oa-kpis">
-    ${kTile(L("Ordered on"), esc(dateShort(o.date)), "odate", o.shop_no && !o.invoice ? L("Shop order") + " " + o.shop_no : "")}
+    ${kTile(shop ? L("Bought on") : L("Ordered on"), esc(dateShort(o.date)), "odate", o.shop_no && !o.invoice ? L("Shop order") + " " + o.shop_no : "")}
     ${other ? "" : kTile(L("Shipping"), money(o.shipping || 0))}
-    ${other ? "" : kTile(L("Store credit used"), money(+o.gift || 0))}
-    ${kTile(L("Credits used"), credNum(used))}
-    ${kTile(L("Credits earned"), (earned ? "+" : "") + credNum(earned), "", earned ? ordCredState(o) : "")}
+    ${other || shop ? "" : kTile(L("Store credit used"), money(+o.gift || 0))}
+    ${shop ? (+o.goods ? kTile(L("Without filament"), money(+o.goods)) : "") : kTile(L("Credits used"), credNum(used))}
+    ${shop ? "" : kTile(L("Credits earned"), (earned ? "+" : "") + credNum(earned), "", earned ? ordCredState(o) : "")}
     ${earned ? `<label class="kpi odate"><span class="sub">${L("Arrived on")}</span><span class="kin"><input type="date" data-vday min="${esc(o.date || "")}" max="${todayIso()}" value="${ordArrivedDay(o)}"></span></label>` : ""}
   </div>`;
-  const sum = other && !(+o.subtotal) ? "" : `<div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(o.total)}</b><span class="sub">${esc(other ? o.name || L("Without filament") : Lp(n, "{0} spool", "{0} spools"))}</span></div>
+  const sum = other && !(+o.subtotal) ? "" : `<div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(o.total)}</b><span class="sub">${esc(other || (shop && !n) ? o.name || L("Without filament") : shop && o.name ? Lp(n, "{0} spool", "{0} spools") + " · " + o.name : Lp(n, "{0} spool", "{0} spools"))}</span></div>
     <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(o.subtotal)}</dd><dt>${L("Shipping")}</dt><dd>${money(o.shipping || 0)}</dd>
-    <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd>${+o.gift ? `<dt>${L("Store credit")}</dt><dd>−${money(+o.gift)}</dd>` : ""}</dl></div>`;
+    ${shop ? "" : `<dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd>`}${+o.gift ? `<dt>${L("Store credit")}</dt><dd>−${money(+o.gift)}</dd>` : ""}</dl></div>`;
   const body = other ? `${inv}${tiles}${sum}` : `<div class="ordcols"><div class="oa-list">${rows ? `<ul class="shop orditems ordro">${rows}</ul>` : ""}</div><div class="oa-side">${inv}${tiles}${sum}</div></div>`;
-  const sh = ordSheet(other && !(+o.subtotal) ? L("Credits of {0}", dateShort(o.date)) : L("Order of {0}", dateShort(o.date)), "", body,
-    `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${other ? "" : `<button data-vagain>${L("Order again")}</button>`}<button class="primary" data-vedit>${L("Edit")}</button>`, other ? "ordsmall ordview" : "ordview");
+  const sh = ordSheet(shop ? L("Purchase of {0}", dateShort(o.date)) : other && !(+o.subtotal) ? L("Credits of {0}", dateShort(o.date)) : L("Order of {0}", dateShort(o.date)),
+    shop ? esc(L("Other shop: {0}", o.shop || "")) : "", shop && !cat ? `${inv}${tiles}${sum}` : body,
+    shop ? `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span><button class="primary" data-ox>${L("Close")}</button>`
+      : `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${other ? "" : `<button data-vagain>${L("Order again")}</button>`}<button class="primary" data-vedit>${L("Edit")}</button>`,
+    other || (shop && !cat) ? "ordsmall ordview" : "ordview");
   const again = () => { sh.close(null); orderView(oid); };
   const after = async () => { await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders(); };
   sh.wrap.querySelector("[data-vday]")?.addEventListener("change", async (e) => {
@@ -11823,6 +11917,7 @@ async function orderView(oid) {
   });
   sh.wrap.onclick = async (e) => {
     if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null);
+    if (e.target.closest("[data-vrcpt]")) { const f = await invoicePick(false); if (f.length && await invoiceAttachUnread(oid, await f[0].arrayBuffer())) { await refresh(); loadOrders(); again(); } return; }
     if (e.target.closest("[data-vinv]")) { const f = await invoicePick(false); if (f.length) { sh.close(null); await invoiceRun(f, oid, d.orders); orderView(oid); } return; }
     if (e.target.closest("[data-vinvdel]")) {
       if (!await ask(L("Remove the invoice from this order? Prices, shipping and credits stay as they are."), { title: L("Remove invoice"), danger: true, ok: L("Remove") })) return;

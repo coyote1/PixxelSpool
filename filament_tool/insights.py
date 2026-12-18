@@ -707,6 +707,62 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
 
 
 @settings.changes
+def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, shipping=0, name: str = "", goods=0) -> dict:
+    """A purchase from another shop or a private seller (classifieds, a friend …), recorded for spools that are here
+    already: lines [{id: product, total: price of all its spools, spools: [spool ids]}]. No credits, no invoice needed.
+    The spools get the price paid (shipping shared out by price) and belong to the purchase from now on.
+    name, goods: what else was bought (no filament: a camera, plates …) and what it cost; a purchase may have only that."""
+    shop = " ".join(str(shop or "").split())[:60]
+    if not shop:
+        raise ValueError("Enter the shop or seller")
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(day or "")):
+        raise ValueError("Enter the day of the purchase")
+    if day > datetime.now().strftime("%Y-%m-%d"):
+        raise ValueError("The day lies in the future")
+    ship = _num(shipping, 0, 1000, "shipping")
+    goods = round(_num(goods, 0, 100000, "amount"), 2)
+    name = " ".join(str(name or "").split())[:120]
+    rows, seen = [], set()
+    for ln in lines or []:
+        try:
+            pid = int(ln["id"])
+            ids = sorted({int(x) for x in ln.get("spools") or []})
+        except (TypeError, ValueError, KeyError):
+            raise ValueError("Color not found")
+        if not ids:
+            continue
+        sp = conn.execute(f"SELECT id, product_id, order_id, bought_refill FROM spools WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall()
+        if len(sp) != len(ids) or any(r["product_id"] != pid or r["order_id"] or r["id"] in seen for r in sp):
+            raise ValueError("A spool belongs to an order already")
+        seen.update(ids)
+        total = brands._price(ln.get("total")) if ln.get("total") not in (None, "") else None
+        if total is None:
+            raise ValueError("Enter a price for every color")
+        p = conn.execute("SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
+        rows.append({"id": pid, "qty": len(ids), "total": total, "spools": ids, "refill": sum(1 for r in sp if r["bought_refill"]) * 2 > len(sp),
+                     "name": f"{p['line']} {p['name_de'] or p['color_name'] or ''}".strip() if p else str(pid)})
+    if not rows and not goods:
+        raise ValueError("Choose spools or enter what else you bought")
+    st = settings.load()
+    taken = {str(o.get("id")) for o in st.get("orders") or [] if isinstance(o, dict)}
+    stamp = oid = "s" + datetime.now().strftime("%Y%m%d%H%M%S")
+    n = 1
+    while oid in taken:
+        oid, n = f"{stamp}-{n}", n + 1
+    subtotal = round(sum(r["total"] for r in rows) + goods, 2)
+    for r in rows:
+        r["paid"] = _paid(r["total"] / r["qty"], subtotal, ship)
+        conn.executemany("UPDATE spools SET order_id = ?, price = ?, price_own = 0 WHERE id = ? AND order_id IS NULL",
+                         [(oid, r["paid"], i) for i in r["spools"]])
+    order = {"id": oid, "kind": "shop", "shop": shop, "date": day, **({"name": name} if name else {}), **({"goods": goods} if goods else {}), "shipping": round(ship, 2), "credits_used": 0, "credits_taken": 0,
+             "credits_earned": 0, "credits_booked": True, "subtotal": subtotal, "total": round(subtotal + ship, 2),
+             "items": [{"id": r["id"], "name": r["name"], "qty": r["qty"], "total": r["total"], "price": round(r["total"] / r["qty"], 2),
+                        "paid": r["paid"], "refill": r["refill"]} for r in rows]}
+    settings.save({"orders": (st.get("orders") or []) + [order]})
+    return order
+
+
+@settings.changes
 def record_other(name: str, day: str = "", amount=0, shipping=0, credits_used=0, credits_earned=0, arrived: str = "") -> dict:
     """#171: credits of an order without filament (nozzles, plates …), added by hand (the form only asks for the credits).
     arrived (YYYY-MM-DD, empty = still on the way) starts the 14 days until the earned credits are booked."""
@@ -990,8 +1046,10 @@ def delete_order(conn: sqlite3.Connection, oid: str, keep: bool = False) -> int:
         else:
             out.append({"id": e["id"], "since": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "qty": left,
                         **({"refill": True} if e.get("refill") else {})})
+    if o.get("kind") == "shop":                 # another shop: its spools can go to a purchase again
+        conn.execute("UPDATE spools SET order_id = NULL WHERE order_id = ?", (oid,))
     # its spools must not count for another order of the same color now
-    for rows in _order_spools(conn, st, oid).values():
+    for rows in ([] if o.get("kind") == "shop" else _order_spools(conn, st, oid).values()):
         conn.executemany("UPDATE spools SET order_id = ? WHERE id = ? AND order_id IS NULL", [(oid, r["id"]) for r in rows])
     credits = int(st.get("credits") or 0) + _taken(o) - (int(o.get("credits_earned") or 0) if _booked(o) else 0)
     settings.save({"orders": [x for x in st.get("orders") or [] if x is not o], "shop_list": out, "credits": max(0, credits),
@@ -1061,7 +1119,8 @@ def spending(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
             "credits_used": sum(int(o.get("credits_used") or 0) for o in orders),
             "credits_earned": sum(int(o.get("credits_earned") or 0) for o in orders),
             "shipping": round(sum(float(o.get("shipping") or 0) for o in orders), 2), "orders": len(orders),
-            "other": round(sum(float(o.get("subtotal") or 0) for o in other), 2), "other_n": len(other)}
+            "other": round(sum(float(o.get("subtotal") or 0) for o in other) + sum(float(o.get("goods") or 0) for o in orders if o.get("kind") == "shop"), 2),
+            "other_n": len(other) + sum(1 for o in orders if o.get("kind") == "shop" and o.get("goods"))}
 
 
 CARRIERS = ("dhl", "dpd", "ups", "gls", "hermes", "fedex", "post_at", "other")
@@ -1325,7 +1384,7 @@ def _inv_guess(orders: list, inv: dict, ids: set) -> Optional[str]:
         return None
     best, score = None, 0.0
     for o in orders:
-        if o.get("kind") == "other" or o.get("shop_no") or not o.get("items"):
+        if o.get("kind") in ("other", "shop") or o.get("shop_no") or not o.get("items"):
             continue
         try:
             if abs((date.fromisoformat(str(o.get("date"))[:10]) - day).days) > INVOICE_DAYS:
@@ -1464,6 +1523,8 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
         raise ValueError("Order not found")
     if same and target and same["id"] != target["id"]:
         raise ValueError("This invoice was imported already")         # it is the invoice of another order
+    if target and target.get("kind") == "shop":
+        raise ValueError("This is a purchase from another shop")
     if bare and target and target.get("kind") != "other":
         raise ValueError("There is no filament on this invoice")
     if not target and oid != "new":         # probably an order recorded from the shopping list: add it to that one

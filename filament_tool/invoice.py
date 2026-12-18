@@ -176,6 +176,78 @@ def parse(text: str) -> dict:
             "total": _total(text, "Grand total")}
 
 
+# a receipt of another shop: no fixed layout, so only good guesses to fill in the form, which the user checks
+_AMOUNT = r"(\d{1,3}(?:[.\u202f ]\d{3})*,\d{2}|\d{1,3}(?:,\d{3})*\.\d{2}|\d+[.,]\d{2})"
+_DATE = r"(\d{1,2})[./](\d{1,2})[./](\d{4})|(\d{4})-(\d{2})-(\d{2})"
+
+
+def _amount(s: str) -> float:
+    s = s.replace("\u202f", "").replace(" ", "")
+    if re.fullmatch(r"\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}", s):
+        s = s.replace(".", "").replace(",", ".")
+    return round(float(s.replace(",", "")), 2)
+
+
+def _date_of(m: re.Match) -> str:
+    try:
+        d = date(int(m.group(3)), int(m.group(2)), int(m.group(1))) if m.group(3) else date(int(m.group(4)), int(m.group(5)), int(m.group(6)))
+        return d.isoformat() if d <= date.today() else ""
+    except ValueError:
+        return ""
+
+
+def guess(text: str) -> dict:
+    """What a receipt of another shop likely says: {shop, date, total, shipping, items}; empty where not found."""
+    out = {"shop": "", "date": "", "total": None, "shipping": None, "items": []}
+    m = re.search(rf"(?:Rechnungsdatum|Belegdatum|Kaufdatum|Bestelldatum|Invoice date|Order date|Date de facture|Fecha(?: de factura)?|Factuurdatum|Datum|Date)\s*:?\s*(?:{_DATE})", text, re.I)
+    m = m or re.search(_DATE, text)
+    if m:
+        out["date"] = _date_of(m)
+    tot = [_amount(x) for x in re.findall(rf"^\s*(?:Gesamt\w*|Rechnungsbetrag|Endbetrag|Summe|Total\w*|Grand total|Montant total|Importe total|Totaal)[^\n\d]*?{_AMOUNT}", text, re.I | re.M)]
+    out["total"] = max(tot) if tot else None
+    m = re.search(rf"^[^\n]*(?:Versand|Shipping|Porto|Livraison|Env[ií]o|Verzend)[^\n\d]*?{_AMOUNT}", text, re.I | re.M)
+    out["shipping"] = _amount(m.group(1)) if m else None
+    m = re.search(r"^\s*([^|\n]{2,40}?)\s+\|\s+\S", text, re.M)          # the sender line above the address
+    if m:
+        out["shop"] = m.group(1).strip()
+    else:
+        m = re.search(r"\bwww\.([a-z0-9-]+\.[a-z]{2,})\b", text, re.I)
+        out["shop"] = m.group(1) if m else ""
+    for ln in text.splitlines():                                   # positions: "1 ARTNO Name of the item"
+        m = re.match(r"^\s*\d{1,3}\s+\S*\d\S*\s+(.{3,80})$", ln)
+        if m and len(re.findall(r"[^\W\d_]", m.group(1))) >= 4 and not re.search(r"Versand|Shipping|Porto|€|\$|£", m.group(1), re.I):
+            out["items"].append(" ".join(m.group(1).split()))
+    out["items"] = [{"name": x} for x in out["items"][:12]]
+    return _positions(text, out)
+
+
+def _positions(text: str, out: dict) -> dict:
+    """A layout with numbered positions (article no., text, then "qty unit price total" on a later line, net prices
+    plus tax): the items with their price as paid, and shipping as its own position."""
+    net = re.search(rf"^Netto\w*\s+{_AMOUNT}\s*€", text, re.M)
+    if not net or not out["total"]:
+        return out
+    rows, cur = [], None
+    for ln in text.splitlines():
+        m = re.match(r"^\s*(\d{1,3})\s+([A-Z][A-Z0-9]{2,}-?)(?:\s+(.+))?$", ln)
+        if m:
+            cur = {"name": (m.group(3) or "").strip(), "ship": m.group(2).upper().startswith(("VERSAND", "SHIPPING"))}
+            continue
+        m = re.match(rf"^\s*(\d{{1,3}})\s+{_AMOUNT}\s*€\s+{_AMOUNT}\s*€\s*$", ln)
+        if m and cur is not None:
+            rows.append({**cur, "qty": int(m.group(1)), "net": _amount(m.group(3))})
+            cur = None
+        elif cur is not None and not cur["name"] and ln.strip() and not ln.strip().startswith(("EAN", "HS-Code")):
+            cur["name"] = ln.strip() if not cur["ship"] else cur["name"]
+    goods = sum(r["net"] for r in rows)
+    if not rows or abs(goods - _amount(net.group(1))) > 0.05:          # not this layout after all
+        return out
+    f = out["total"] / goods if goods else 1
+    out["items"] = [{"name": r["name"], "qty": r["qty"], "total": round(r["net"] * f, 2)} for r in rows if not r["ship"]][:12]
+    out["shipping"] = round(sum(r["net"] for r in rows if r["ship"]) * f, 2)
+    return out
+
+
 def read(data: bytes) -> dict:
     return parse(text_of(data))
 

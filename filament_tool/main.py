@@ -4993,6 +4993,46 @@ def order_again(oid: str):
     return {**res, "added": n}
 
 
+@app.get("/api/orders/shop/spools")
+def order_shop_spools():
+    """Spools that can go to a purchase from another shop: every one that belongs to no order (also empty ones)."""
+    with db.session() as conn:
+        rows = conn.execute("SELECT s.id, s.product_id, s.status, s.slot_id, COALESCE(s.received_at, substr(s.created_at, 1, 10)) AS got, "
+                            "p.bambu_no, p.name_de, p.name_en, p.color_name, l.name AS line FROM spools s "
+                            "JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
+                            "WHERE s.order_id IS NULL ORDER BY got DESC, s.id DESC").fetchall()
+    return {"spools": [{"id": r["id"], "product_id": r["product_id"], "bambu_no": r["bambu_no"], "got": r["got"], "line": r["line"],
+                        "name_de": r["name_de"], "name_en": r["name_en"], "color_name": r["color_name"],
+                        "empty": r["status"] == "empty", "slot": r["slot_id"] or ""} for r in rows]}
+
+
+@app.post("/api/orders/shop/read")
+async def order_shop_read(request: Request):
+    """Good guesses from the receipt of another shop (raw PDF body) to fill in "Purchase from another shop"."""
+    from . import invoice
+    try:
+        text = invoice.text_of(await request.body())
+    except invoice.InvoiceError as e:
+        raise logic.InventoryError(str(e))
+    if invoice.from_bambu(text):
+        return {"bambu": True}
+    return invoice.guess(text)
+
+
+@app.post("/api/orders/shop")
+def order_shop(payload: dict = Body(...)):
+    """A purchase from another shop or a private seller for spools that are here: {shop, date, shipping, lines}."""
+    try:
+        with db.session(write=True) as conn:
+            o = insights.record_shop(conn, payload.get("shop"), str(payload.get("date") or ""),
+                                     payload.get("lines") if isinstance(payload.get("lines"), list) else [], payload.get("shipping"),
+                                     str(payload.get("name") or ""), payload.get("goods"))
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return o
+
+
 @app.post("/api/orders/other")
 def order_other(payload: dict = Body(...)):
     """#171: record an order without filament (for the credits and the spending)."""
