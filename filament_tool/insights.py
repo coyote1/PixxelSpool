@@ -1438,7 +1438,12 @@ def _part_apply(conn: sqlite3.Connection, inv: dict, part: Optional[dict], meta:
 def _other_name(got: dict) -> str:
     """A short name for what was bought: the line names without "Bambu Lab" and the store's description after " - "."""
     short = (re.sub(r"^Bambu Lab\s+", "", str(x.get("name") or "").split(" - ")[0]).strip() for x in got["other"])
-    return ", ".join(n for n in short if n)[:80].rstrip(", ")
+    out = ""
+    for n in (n for n in short if n):       # whole names only, up to 200 characters (the list shows what fits)
+        if out and len(out) + 2 + len(n) > 200:
+            break
+        out = f"{out}, {n}" if out else n[:200]
+    return out
 
 
 def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None) -> dict:
@@ -1578,7 +1583,9 @@ def _other_apply(conn: sqlite3.Connection, inv: dict, plan: dict, meta: dict) ->
     st = settings.load()
     name = plan.get("name") or _other_name(plan)
     if plan["order"]:
-        orders = [({**o, "shop_no": inv.get("order_no"), "invoice": meta, "subtotal": plan["subtotal"], "name": o.get("name") or name}
+        orders = [({**o, "shop_no": inv.get("order_no"), "invoice": meta, "subtotal": plan["subtotal"],
+                    # the same invoice again: its names as read now (a better reading replaces an old one)
+                    "name": name if o.get("shop_no") and o.get("shop_no") == inv.get("order_no") else o.get("name") or name}
                    if isinstance(o, dict) and o.get("id") == plan["order"] else o) for o in st.get("orders") or []]
         settings.save({"orders": orders})
         edit_order(conn, plan["order"], None, None, plan["shipping"], plan["credits_used"])
