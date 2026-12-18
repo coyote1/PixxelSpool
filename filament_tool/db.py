@@ -227,6 +227,16 @@ CREATE TABLE IF NOT EXISTS slot_locks (
     PRIMARY KEY (cabinet, row, pos)
 );
 CREATE TABLE IF NOT EXISTS lock_cabs (cabinet TEXT PRIMARY KEY);
+-- slots kept free for a color on the way (tidying up with "colors on order"); by position like slot_locks. Unlike a lock
+-- this one is soft: tidying up and moving by hand ignore it, and it goes as soon as a spool takes the slot or the color
+-- is no longer on order (logic.clean_keeps)
+CREATE TABLE IF NOT EXISTS slot_keep (
+    cabinet TEXT NOT NULL,
+    row INTEGER NOT NULL,
+    pos INTEGER NOT NULL,
+    product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+    PRIMARY KEY (cabinet, row, pos)
+);
 CREATE TABLE IF NOT EXISTS spools (
     id INTEGER PRIMARY KEY,
     product_id INTEGER NOT NULL REFERENCES products(id),
@@ -660,6 +670,8 @@ def sync_locks(conn: sqlite3.Connection, cabs: list) -> None:
     slot that holds a spool for its color, without it the locks that came from the option go (set by hand ones stay)."""
     conn.execute("DELETE FROM slot_locks WHERE NOT EXISTS (SELECT 1 FROM slots s WHERE s.kind = 'cabinet' "
                  "AND s.cabinet = slot_locks.cabinet AND s.row = slot_locks.row AND s.pos = slot_locks.pos)")
+    conn.execute("DELETE FROM slot_keep WHERE NOT EXISTS (SELECT 1 FROM slots s WHERE s.kind = 'cabinet' "
+                 "AND s.cabinet = slot_keep.cabinet AND s.row = slot_keep.row AND s.pos = slot_keep.pos)")
     had = {r["cabinet"] for r in conn.execute("SELECT cabinet FROM lock_cabs")}
     want = {c["key"] for c in cabs if c.get("lock")}
     for key in had - want:
@@ -669,6 +681,13 @@ def sync_locks(conn: sqlite3.Connection, cabs: list) -> None:
         conn.execute("INSERT INTO lock_cabs VALUES (?)", (key,))
         conn.execute("INSERT OR IGNORE INTO slot_locks (cabinet, row, pos, product_id, auto) SELECT sl.cabinet, sl.row, sl.pos, s.product_id, 1 "
                      "FROM spools s JOIN slots sl ON sl.id = s.slot_id WHERE s.in_cabinet = 1 AND sl.kind = 'cabinet' AND sl.cabinet = ?", (key,))
+
+
+def slot_keeps(conn: sqlite3.Connection) -> dict:
+    """Slot id -> product id of every slot kept free for a color on the way."""
+    return {r["id"]: r["product_id"] for r in conn.execute(
+        "SELECT s.id, k.product_id FROM slot_keep k JOIN slots s ON s.kind = 'cabinet' "
+        "AND s.cabinet = k.cabinet AND s.row = k.row AND s.pos = k.pos")}
 
 
 def slot_locks(conn: sqlite3.Connection) -> dict:
@@ -825,6 +844,11 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute(f"CREATE TRIGGER IF NOT EXISTS {name} {ev} ON spools WHEN NEW.in_cabinet = 1 AND NEW.slot_id IS NOT NULL "
                      "BEGIN INSERT OR IGNORE INTO slot_locks (cabinet, row, pos, product_id, auto) SELECT cabinet, row, pos, NEW.product_id, 1 "
                      "FROM slots WHERE id = NEW.slot_id AND kind = 'cabinet' AND cabinet IN (SELECT cabinet FROM lock_cabs); END")
+    # a slot kept free for a color on the way: no longer once a spool (that one or any other) takes it
+    for name, ev in (("keep_new", "AFTER INSERT"), ("keep_move", "AFTER UPDATE OF slot_id, in_cabinet")):
+        conn.execute(f"CREATE TRIGGER IF NOT EXISTS {name} {ev} ON spools WHEN NEW.in_cabinet = 1 AND NEW.slot_id IS NOT NULL "
+                     "BEGIN DELETE FROM slot_keep WHERE EXISTS (SELECT 1 FROM slots s WHERE s.id = NEW.slot_id AND s.kind = 'cabinet' "
+                     "AND s.cabinet = slot_keep.cabinet AND s.row = slot_keep.row AND s.pos = slot_keep.pos); END")
     conn.execute("CREATE INDEX IF NOT EXISTS usage_spool ON usage(spool_id, id)")
     # alpha.92: a spool assigned by hand to an AMS slot loses that assignment whenever it leaves the AMS, however it happens
     conn.execute("CREATE TRIGGER IF NOT EXISTS ams_unbound AFTER UPDATE OF ams_slot ON spools "

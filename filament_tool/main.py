@@ -3169,6 +3169,31 @@ def slots_lock(payload: dict = Body(...)):
     return {"ok": True, "count": n}
 
 
+@app.post("/api/slots/keep")
+def slots_keep(payload: dict = Body(...)):
+    """Tidied up with "colors on order": {"slots": {slot id: product id}} stay free for those colors (replaces the ones before);
+    {"remove": [slot ids]} lets these go."""
+    gone = payload.get("remove")
+    if gone is not None:            # {"remove": [slot ids]}: these slots are free for every color again
+        if not isinstance(gone, list) or len(gone) > 2000:
+            raise logic.InventoryError("Invalid request")
+        with db.session() as conn:
+            n = logic.unkeep(conn, [str(x) for x in gone])
+        broadcast({"type": "changed"})
+        return {"ok": True, "count": n}
+    raw = payload.get("slots")
+    if not isinstance(raw, dict) or len(raw) > 2000:
+        raise logic.InventoryError("Invalid request")
+    try:
+        slots = {str(k): int(v) for k, v in raw.items()}
+    except (TypeError, ValueError):
+        raise logic.InventoryError("Invalid request")
+    with db.session() as conn:
+        n = logic.keep_ordered(conn, slots)
+    broadcast({"type": "changed"})
+    return {"ok": True, "count": n}
+
+
 @app.post("/api/spools/{spool_id}/refill-on-spool")
 def refill_on_spool(spool_id: int, payload: dict = Body(...)):
     return _action(logic.refill_on_spool, spool_id, bool(payload.get("used_empty_spool")))

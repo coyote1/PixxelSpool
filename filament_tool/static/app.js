@@ -3528,7 +3528,7 @@ function drawModeBar() {
     <span class="mm">${m === "move" ? `<b>${esc(L("Move"))}</b>` : tidySteps(m)}</span>
     <span class="mr">${m === 1 ? (batch.items.length ? btn(["data-bnext", L("Next"), "primary"]) : "")
       : btn(m === 3 ? ["data-tidyclose", L("Later"), "link"]
-      : m === 2 ? (n ? ["data-tidygo", bulk ? L("Put them away") : L("Move the spools"), "primary"] : bulk ? ["data-bdone", L("Done"), "link strong"] : ["data-sortx", L("Done"), "link strong"])
+      : m === 2 ? (n ? ["data-tidygo", bulk ? L("Put them away") : L("Move the spools"), "primary"] : bulk ? ["data-bdone", L("Done"), "link strong"] : ["data-tidykeep", L("Done"), "link strong"])
       : n ? ["data-sortok", L("Apply"), "primary"] : ["data-sortx", L("Done"), "link strong"])}</span>`); }
   // tidying up was left for later: a small pill brings you back
   let pill = $("#tidypill");
@@ -3639,6 +3639,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("[data-tidy], #tidymode")) { if (SORT.on && !SORT.target && sortMoved().length) return toast(L("Apply or discard your changes first."));
     if (TIDY) return tidyOpen(); tidyStart(); }
   if (e.target.closest("[data-tidygo]")) tidyGo();
+  if (e.target.closest("[data-tidykeep]")) keepOrdered().then(() => sortEnd(false));     // nothing moves: the slots for colors on the way are kept all the same
   if (e.target.closest("[data-thset]")) tidyStart(SORT.cab || "");
   if (e.target.closest("[data-thhold]")) tidyHoldSel();
   if (e.target.closest("[data-thlock]")) tidyLockSel();
@@ -4083,6 +4084,12 @@ function tidyFinished() {
   if (bulk) { setTimeout(() => manyDone(bulk)); return; }      // after the caller has saved
   toast(back ? L("Everything is back where it was.") : L("Storage tidied up."));
 }
+// the slots the plan keeps free for colors on the way stay kept in the storage until the spool comes (not when only filling gaps)
+async function keepOrdered() {
+  if (!SORT.target || SORT.how?.gaps) return;
+  try { await api("api/slots/keep", { method: "POST", body: { slots: Object.fromEntries(Object.entries(SORT.ordered || {}).map(([k, p]) => [k, p.id])) } }); }
+  catch (e) { toast(tr(e.message)); }
+}
 async function tidyGo() {
   const steps = tidyStepsOf(SORT.plan);
   // how to work: in the filled storage (along the list, spools in each other's way held in the hand) or first take out
@@ -4125,6 +4132,7 @@ async function tidyGo() {
   if (TIDY && bulk) TIDY.batch = { items: bulk.items, ids: bulk.ids, from: bulk.from };
   // spools in the AMS are out of the storage already: their first step ("take it out") is done by itself
   if (TIDY && TIDY.mode !== "empty") steps.forEach((st, i) => { if (st.ams && st.hold) { TIDY.done.push(i); TIDY.held = [...(TIDY.held || []), st.id]; } });
+  await keepOrdered();
   tidySave();
   SORT.on = false; SORT.ops = []; SORT.target = null; SORT.how = null; SORT.pin = {}; SORT.hold = []; SORT.sel = null; SORT.batch = null; drawSortBar();
   if (bulk) manyForget();
@@ -4524,8 +4532,9 @@ function slotHtml(sl) {
     return `<div class="slot free locked${SORT.on && sortTouched().has(sl.id) ? " sorted" : ""}" data-slot="${sl.id}" data-locked${hex ? ` style="--lk:${esc(hex.slice(0, 7))}"` : ""} role="button" tabindex="0"
       title="${esc(L("{0} is locked for {1}.", sl.id, lockName(k)))}">${lockIco(k)}<span class="id">${sl.id}</span><span class="nm">${esc(k.product ? cname(k.product) : k.line || "")}</span></div>`;
   }
-  const ord = !sp && SORT.on && SORT.target && !SORT.before && SORT.ordered?.[sl.id];
-  if (!sp && SORT.on && SORT.target && !SORT.before && SORT.ordered?.[sl.id]) return `<div class="slot free ordered" data-slot="${sl.id}"${ord?.hex ? ` style="--oc:${esc(ord.hex.slice(0, 7))}"` : ""} title="${esc(L("Kept free for a color on the way") + ": " + ord.line + " " + cname(ord))}"><span class="id">${sl.id}</span><span class="no">${esc(ord.bambu_no ?? "")}</span><span class="nm"><span class="onm">${esc(cname(ord))}</span><span class="ost">${esc(L("ordered"))}</span></span></div>`;
+  // kept free for a color on the way: in the preview the plan's slots, otherwise the ones kept since the last tidying up
+  const ord = !sp && (SORT.on && SORT.target && !SORT.before ? SORT.ordered?.[sl.id] : sl.keep);
+  if (ord) return `<div class="slot free ordered" data-slot="${sl.id}"${ord === sl.keep ? ` data-kept role="button" tabindex="0"` : ""}${ord?.hex ? ` style="--oc:${esc(ord.hex.slice(0, 7))}"` : ""} title="${esc(L("Kept free for a color on the way") + ": " + ord.line + " " + cname(ord))}"><span class="id">${sl.id}</span><span class="no">${esc(ord.bambu_no ?? "")}</span><span class="nm"><span class="onm">${esc(cname(ord))}</span><span class="ost">${esc(L("ordered"))}</span></span></div>`;
   if (!sp) return `<div class="slot free${SORT.on && sortTouched().has(sl.id) ? " sorted" : ""}" data-slot="${sl.id}"><span class="id">${sl.id}</span><span class="nm"></span></div>`;
   const cls = ["slot", SORT.on && sortTouched().has(sl.id) ? "sorted" : "", SORT.sel === sp.id ? "picked" : "",
     SORT.target && ((SORT.hold || []).includes(sp.id) || SORT.pin?.[sp.id]) ? "pinned" : "", sp.status === "in_use" ? "inuse" : "", sp.tray_uid ? "" : "unscanned",
@@ -5966,8 +5975,20 @@ document.addEventListener("click", async (e) => {
   if (spoolId) return showSpool(await api(`api/spools/${spoolId}`));
   const lk = e.target.closest("#storage [data-locked]"), lsl = lk && !SORT.on && slotById(lk.dataset.slot);
   if (lsl?.lock) lockedSlot(lsl);
+  const kp = e.target.closest("#storage [data-kept]"), ksl = kp && !SORT.on && slotById(kp.dataset.slot);
+  if (ksl?.keep) keptSlot(ksl);
 });
-document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-locked]")) { e.preventDefault(); e.target.click(); } });
+// an empty slot kept free for a color on the way was tapped: what it waits for, and letting it go
+async function keptSlot(sl) {
+  const p = sl.keep;
+  const v = await ask(`<div class="lockwhat">${sw(p)}<b>${esc(`${p.line} ${cname(p)}`)}</b></div>
+    <p class="sub">${esc(L("This color is on the way. Tidying up kept the slot free for it: when the spool arrives and you scan it, it goes here. After that the slot is a normal slot again."))}</p>`,
+    { html: true, block: true, cls: "simple stack", title: L("{0} is kept free", sl.id), ok: L("Got it"), noCancel: true, extra: [{ label: L("Release the slot"), value: "off" }] });
+  if (v !== "off") return;
+  try { await api("api/slots/keep", { method: "POST", body: { remove: [sl.id] } }); await refresh(); toast(L("The slot is free for every color again.")); }
+  catch (e) { toast(tr(e.message)); }
+}
+document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-locked], [data-kept]")) { e.preventDefault(); e.target.click(); } });
 
 let searchT;
 $("#q").addEventListener("input", () => {

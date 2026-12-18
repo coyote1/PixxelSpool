@@ -3792,5 +3792,9 @@
  "How to lock a slot": "Zo vergrendel je een plek",
  "One spool: tap it, then “…” › Lock slot.": "Eén spoel: tik erop, dan “…” › Plek vergrendelen.",
  "Several at once: Select, tap the spools, then Lock slot.": "Meerdere tegelijk: Selecteren, tik op de spoelen, dan Plek vergrendelen.",
- "A whole storage: Options › Storage › “Does every color keep its slot here?”": "Een hele opslag: Opties › Opslag › “Houdt elke kleur hier haar plek?”"
+ "A whole storage: Options › Storage › “Does every color keep its slot here?”": "Een hele opslag: Opties › Opslag › “Houdt elke kleur hier haar plek?”",
+ "This color is on the way. Tidying up kept the slot free for it: when the spool arrives and you scan it, it goes here. After that the slot is a normal slot again.": "Deze kleur is onderweg. Bij het opruimen is deze plek ervoor vrijgehouden: komt de spoel aan en scan je hem, dan gaat hij hierheen. Daarna is het weer een gewone plek.",
+ "{0} is kept free": "{0} wordt vrijgehouden",
+ "Release the slot": "Plek vrijgeven",
+ "The slot is free for every color again.": "De plek is weer vrij voor elke kleur."
 }

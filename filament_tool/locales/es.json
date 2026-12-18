@@ -3792,5 +3792,9 @@
  "How to lock a slot": "Cómo bloquear un sitio",
  "One spool: tap it, then “…” › Lock slot.": "Una bobina: tócala y luego “…” › Bloquear sitio.",
  "Several at once: Select, tap the spools, then Lock slot.": "Varias a la vez: Seleccionar, toca las bobinas y luego Bloquear sitio.",
- "A whole storage: Options › Storage › “Does every color keep its slot here?”": "Todo un almacén: Opciones › Almacén › “¿Cada color conserva aquí su sitio?”"
+ "A whole storage: Options › Storage › “Does every color keep its slot here?”": "Todo un almacén: Opciones › Almacén › “¿Cada color conserva aquí su sitio?”",
+ "This color is on the way. Tidying up kept the slot free for it: when the spool arrives and you scan it, it goes here. After that the slot is a normal slot again.": "Este color está en camino. Al ordenar se dejó libre este sitio para él: cuando llegue la bobina y la escanees, irá aquí. Después vuelve a ser un sitio normal.",
+ "{0} is kept free": "{0} está reservado",
+ "Release the slot": "Liberar el sitio",
+ "The slot is free for every color again.": "El sitio vuelve a estar libre para cualquier color."
 }

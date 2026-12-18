@@ -125,7 +125,7 @@ def fitting_free_slots(conn: sqlite3.Connection, line: str, product_id: int) -> 
     """Free storage slots this color may go on: slots that name its material first (in their storage), none that exclude
     it and none locked for another color."""
     opts, may = db.slot_opts_by_id(), _open_slots(conn, product_id, line)
-    free = [s for s in free_cabinet_slots(conn) if s in may]
+    free = _not_kept(conn, product_id, [s for s in free_cabinet_slots(conn) if s in may])
     return sorted(free, key=lambda s: -(db.slot_takes(opts.get(s), line) == 2))  # stable: storage order stays
 
 
@@ -182,8 +182,51 @@ def ams_back_slot(conn: sqlite3.Connection, spool_id: int) -> None:
     conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = ?, ams_from = NULL WHERE id = ?", (slot, in_cab, spool_id))
 
 
+def keep_ordered(conn: sqlite3.Connection, slots: dict) -> int:
+    """Tidied up with "colors on order": the slots the plan kept free ({slot id: product id}) stay kept for those colors
+    until a spool comes there (db: keep_new/keep_move) or the color is no longer on order. Replaces the ones before."""
+    conn.execute("DELETE FROM slot_keep")
+    n = 0
+    for sid, pid in slots.items():
+        # also a slot whose spool moves away while tidying up: it shows (and counts) once it is free
+        free = conn.execute("SELECT cabinet, row, pos FROM slots WHERE id = ? AND kind = 'cabinet'", (sid,)).fetchone()
+        if free and conn.execute("SELECT 1 FROM products WHERE id = ?", (pid,)).fetchone():
+            conn.execute("INSERT OR REPLACE INTO slot_keep VALUES (?, ?, ?, ?)", (*tuple(free), pid))
+            n += 1
+    return n
+
+
+def unkeep(conn: sqlite3.Connection, slot_ids: list) -> int:
+    """These slots are no longer kept free for a color on the way."""
+    return sum(conn.execute("DELETE FROM slot_keep WHERE (cabinet, row, pos) = (SELECT cabinet, row, pos FROM slots WHERE id = ?)", (sid,)).rowcount
+               for sid in dict.fromkeys(slot_ids))
+
+
+def clean_keeps(conn: sqlite3.Connection) -> None:
+    """Slots kept for colors on the way: gone once the color is no longer on order (shopping list) or has its slot."""
+    if not conn.execute("SELECT 1 FROM slot_keep LIMIT 1").fetchone():
+        return
+    from . import settings
+    on_way = {int(e["id"]) for e in settings.load().get("shop_list") or [] if e.get("state") == "ordered" and str(e.get("id", "")).isdigit()}
+    for sid, pid in db.slot_keeps(conn).items():
+        placed = conn.execute("SELECT 1 FROM spools WHERE product_id = ? AND in_cabinet = 1 AND slot_id IS NOT NULL", (pid,)).fetchone()
+        if pid not in on_way or placed:
+            conn.execute("DELETE FROM slot_keep WHERE (cabinet, row, pos) = (SELECT cabinet, row, pos FROM slots WHERE id = ?)", (sid,))
+
+
+def _not_kept(conn: sqlite3.Connection, product_id: int, slots: list) -> list:
+    """Without the slots kept free for other colors on the way, unless nothing else is left (a soft hold)."""
+    keeps = db.slot_keeps(conn)
+    rest = [x for x in slots if keeps.get(x, product_id) == product_id]
+    return rest or slots
+
+
 def _kept(conn: sqlite3.Connection, product_id: int, free: list) -> list:
-    """Of these free slots the ones locked for this color, else those locked for its line (of one storage)."""
+    """Of these free slots the one kept free for this color on the way, else the ones locked for this color, else those
+    locked for its line (of one storage)."""
+    mine = [x for x, pid in db.slot_keeps(conn).items() if pid == product_id and x in free]
+    if mine:
+        return mine[:1]
     locks, lid = db.slot_locks(conn), _line_id(conn, product_id)
     for want in (3, 2):
         mine = [x for x in free if lock_fit(locks.get(x), product_id, lid) == want]
@@ -1131,7 +1174,7 @@ def ideal_layout(conn: sqlite3.Connection) -> dict:
         multi = multi_cabs()
         one = {r["id"] for r in conn.execute("SELECT id, cabinet FROM slots WHERE kind = 'cabinet'") if r["cabinet"] not in multi}
         may = _open_slots(conn, s["product_id"], s["line"])
-        cand = [x for x in free_slots_ordered(conn) if x not in used and not (taken and x in one) and x in may]
+        cand = _not_kept(conn, s["product_id"], [x for x in free_slots_ordered(conn) if x not in used and not (taken and x in one) and x in may])
         pick = next((x for x in cand if x.startswith(db.cab_prefix(home))), cand[0] if cand else s["slot_id"])
         target[s["id"]] = pick; used.add(pick)
     return target
@@ -1636,6 +1679,12 @@ def overview(conn: sqlite3.Connection) -> dict:
             if k:
                 sl["lock"] = {"auto": k["auto"], "line_id": k["line_id"], "line": lines.get(k["line_id"]),
                               "product": names.get(k["product_id"])}
+    clean_keeps(conn)
+    for sid, pid in db.slot_keeps(conn).items():     # kept free for a color on the way: an empty one shows it
+        sl = next((x for x in slots if x["id"] == sid and not x["spools"]), None)
+        r = sl and conn.execute("SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
+        if r:
+            sl["keep"] = dict(r)
     stats = {
         "cabinet_slots": sum(1 for s in slots if s["kind"] == "cabinet"),
         "cabinet_used": sum(1 for s in spools if s["in_cabinet"]),

@@ -3792,5 +3792,9 @@
  "How to lock a slot": "Comment verrouiller un emplacement",
  "One spool: tap it, then “…” › Lock slot.": "Une bobine : touche-la, puis « … » › Verrouiller l'emplacement.",
  "Several at once: Select, tap the spools, then Lock slot.": "Plusieurs à la fois : Sélectionner, touche les bobines, puis Verrouiller l'emplacement.",
- "A whole storage: Options › Storage › “Does every color keep its slot here?”": "Tout un stockage : Options › Stockage › « Chaque couleur garde-t-elle ici son emplacement ? »"
+ "A whole storage: Options › Storage › “Does every color keep its slot here?”": "Tout un stockage : Options › Stockage › « Chaque couleur garde-t-elle ici son emplacement ? »",
+ "This color is on the way. Tidying up kept the slot free for it: when the spool arrives and you scan it, it goes here. After that the slot is a normal slot again.": "Cette couleur est en route. Le rangement a gardé cet emplacement libre pour elle : quand la bobine arrive et que tu la scannes, elle va ici. Ensuite, c’est de nouveau un emplacement normal.",
+ "{0} is kept free": "{0} est gardé libre",
+ "Release the slot": "Libérer l'emplacement",
+ "The slot is free for every color again.": "L’emplacement est de nouveau libre pour toutes les couleurs."
 }
