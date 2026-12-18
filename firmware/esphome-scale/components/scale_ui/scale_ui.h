@@ -60,9 +60,21 @@ inline std::string stored(const Spool &s) {
   return buf;
 }
 
-// tile text: "#12\nPLA Basic\nKobaltblau"
+// tile text: "#12\nPLA Basic\nKobaltblau\n812 g · 81 %"
 inline std::string tile(const Spool &s) {
-  return "#" + std::to_string(s.id) + "\n" + s.name + "\n" + s.color;
+  std::string rest;
+  char buf[24];
+  if (s.rest_g >= 0) {
+    snprintf(buf, sizeof buf, "%d g", s.rest_g);
+    rest = buf;
+    if (s.pct >= 0) { snprintf(buf, sizeof buf, " · %d %%", s.pct); rest += buf; }
+  } else if (s.pct >= 0) {
+    snprintf(buf, sizeof buf, "~%d %%", s.pct);
+    rest = buf;
+  } else {
+    rest = "nie gewogen";
+  }
+  return "#" + std::to_string(s.id) + "\n" + s.name + "\n" + s.color + "\n" + rest;
 }
 
 }  // namespace scale_ui
