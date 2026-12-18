@@ -11328,8 +11328,8 @@ function usageEditor(det, p, list, done, cancelled) {
   const row = (sid, g) => `<div class="urow"><select>${opt(sid)}</select><input type="number" min="0" step="0.1" inputmode="decimal" value="${g == null ? "" : inW(Math.round(g * 10) / 10)}" placeholder="${WSYM()}" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
   const start = (p.detail || []).filter((d) => d.grams > 0);
   const box = document.createElement("div"); box.className = "ueditor";
-  box.innerHTML = `<p class="sub">${p.skipped && p.state !== "failed" ? L("Objects were skipped, so the amounts of the print file are too high. Weigh the print (with the purge waste, if you like) and enter the grams per spool.")
-    : p.state === "failed" ? L("The print was not finished. Weigh what was printed (with the purge waste, if you like) and enter the grams per spool. The estimate comes from the progress.")
+  box.innerHTML = `<p class="sub">${p.skipped && p.state !== "failed" ? L("Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.")
+    : p.state === "failed" ? L("The print was not finished. Weigh what was printed including the purge waste and enter the grams per spool so the usage is correct. The estimate comes from the progress.")
     : L("Which spools did this print use, and how many grams? Bambu Studio shows the grams after slicing; or load the exported .gcode.3mf.")}</p>
     <div class="urows">${(start.length ? start : [{}]).map((d) => row(d.spool_id, d.grams)).join("")}</div>
     <div class="row"><button class="small" data-uadd>+ ${L("Filament")}</button><label class="btn small">${L("From .gcode.3mf")}<input type="file" accept=".3mf" hidden data-ufile></label></div>
