@@ -8,6 +8,47 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.3.1-alpha.2] – 2026-12-18
+
+**Die zweite Alpha von 1.3.1, mit Sicherheitsupdate.** Der Schwerpunkt: **Bestellungen und Rechnungen**. PixxelSpool
+liest deine Bambu-Lab-Rechnungen, kennt Käufe aus anderen Shops, Lieferanten, Pakete, Reklamationen, Ersatzteile und ein
+Monatsbudget. Rollen, Lager und Einstellungen bleiben, vor dem Update macht PixxelSpool selbst eine Sicherung.
+
+### Sicherheit
+- **Präparierte Dateien** (3MF, PDF, Sicherungen) können die App nicht mehr lahmlegen; Code aus einer fremden Sicherung wird nicht ausgeführt.
+- **Anmeldung:** große Anfragen ohne Anmeldung werden abgewiesen, die Sperre nach falschen Kennwörtern lässt sich nicht mehr über wechselnde IPv6-Adressen umgehen, und beim Abmelden enden auch offene Live-Verbindungen.
+- **Passkeys** gehören zum Gerät: eine Sicherung bringt keine fremden oder gelöschten Passkeys mehr mit.
+- **Werksreset** löscht auch die Schlüssel der Kopplung mit Home Assistant und die Daten des virtuellen Druckers.
+- **Virtueller Drucker:** Verbindungen und Protokolleinträge sind begrenzt.
+
+### Neu
+- **Rechnungsimport:** Bambu-Lab-Rechnung (PDF) an eine Bestellung hängen, schon beim Erfassen nutzen oder eine alte Bestellung daraus anlegen. Versand, Credits und Geschenke werden verteilt, der echte Preis landet an jeder Rolle. Die PDF bleibt bei der Bestellung, auf Wunsch erinnert die Glocke an fehlende Rechnungen.
+- **Käufe aus anderen Shops** mit Rollen, sonstigen Posten, Versand und Beleg. Was PixxelSpool auf dem Beleg erkennt, füllt es vor; jeder andere Beleg lässt sich trotzdem ablegen.
+- **Lieferanten** mit Webseite, üblichem Versanddienst und Notiz, dazu Einkäufe und Summe.
+- **Alle Bestellungen in einem Fenster** mit Filtern und Suche nach Nummer, Datum, Farbe, Artikel oder Betrag.
+- **Pakete:** eine Bestellung oder Farbe auf mehrere Pakete verteilen; auch Bestellungen ohne Filament haben Sendungslink und „Angekommen“.
+- **Reklamationen** mit Grund, Ticketnummer, Status und Erstattung.
+- **Ersatzteile und Zubehör:** Bestand, Mindestbestand, Preis und Lebensdauer. Eingebaute Teile zählen Druckstunden, die Glocke meldet, wenn eins fällig ist.
+- **Monatsbudget** mit Balken und Hinweis kurz vor der Grenze.
+- **Belege eines Jahres** als ZIP mit Tabelle herunterladen.
+- **Credits:** Verlauf aus dem Bambu-Lab-Shop einfügen, Stand abgleichen; Guthaben (Geschenkkarte, Empfehlung) ist ein eigenes Feld.
+- **Abgebrochene Drucke und übersprungene Objekte** erkennt PixxelSpool und fragt, ob du die Reste wiegen oder die Mengen prüfen willst.
+
+### Geändert
+- **Bestellung erfassen und bearbeiten** im selben neuen Fenster: Farben, Anzahl, Refill, Preise, Datum und Versand.
+- **Freigehaltene Plätze** für bestellte Farben bleiben im Lager sichtbar, die Rolle kommt beim Scannen dorthin.
+- **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.
+- **Laser- und Schneideaufträge** zählen nicht mehr als Druck.
+- **Optionen:** „Drucker und Geräte“ heißt jetzt „Geräte und Verbindungen“.
+- **Home Assistant Marketplace:** die Anleitung zur Integration folgt dem neuen Weg ab Home Assistant 2026.11, früher HACS (danke an @mohoel).
+
+### Behoben
+- **Handy:** Druckerkarte und AMS auf der Druckerseite lassen sich über den Pfeil zuklappen (danke an @mohoel).
+- **Virtueller Drucker:** Bambu Studio sendet auch dann, wenn der echte Drucker signierte Befehle verlangt.
+- **Aufräumen:** Rückgängig nach dem Leerräumen stellt das Lager sofort wieder her.
+- **Gelöschte eigene Farben:** eine neue Farbe übernimmt nicht mehr Preis und Mindestbestand einer gelöschten.
+- **Niederländisch:** Credits und Guthaben heißen nicht mehr gleich.
+
 ## [1.3.1-alpha.1] – 2026-12-13
 
 **Das ist die Alpha von 1.3.1.** Die große Neuerung: **PixxelSpool in Home Assistant**, mit eigener Integration.
@@ -16,7 +57,7 @@ Drucker für Bambu Studio. Rollen, Lager und Einstellungen bleiben, vor dem Upda
 Sicherung. Nach einer Woche folgt die Beta mit den Korrekturen, die bis dahin anfallen.
 
 ### Im Mittelpunkt: Home Assistant
-- **PixxelSpool-Integration für Home Assistant (über HACS):** Druckerstatus, Rollen, AMS-Plätze, Lager und Kosten als Entitäten, Ereignisse für deine Automationen. In HACS als benutzerdefiniertes Repository installieren (`pixxelhoff/pixxelspool-hacs`) und mit einem 6-stelligen Code aus Optionen › Home Assistant koppeln; sie bekommt einen eigenen Schlüssel. Warteschlange, „Nächsten Druck starten“ und Druckersteuerung nur mit erweiterter Steuerung.
+- **PixxelSpool-Integration für Home Assistant (über den Marketplace):** Druckerstatus, Rollen, AMS-Plätze, Lager und Kosten als Entitäten, Ereignisse für deine Automationen. Im Marketplace von Home Assistant über „Add from link“ hinzufügen (`https://github.com/pixxelhoff/pixxelspool-hacs`) und mit einem 6-stelligen Code aus Optionen › Home Assistant koppeln; sie bekommt einen eigenen Schlüssel. Warteschlange, „Nächsten Druck starten“ und Druckersteuerung nur mit erweiterter Steuerung.
 - **Optionen › Home Assistant neu aufgeteilt:** „Home Assistant → PixxelSpool“ und „PixxelSpool → Home Assistant“; Entitäten lassen sich einzeln ein- und ausschalten.
 - **„Nächster Druck“-Knopf:** ein Funkknopf aus Home Assistant startet beim jeweiligen Drucker den nächsten Druck der Warteschlange. Anlernen in Optionen › Drucker. Nur drücken, wenn die Druckplatte leer ist.
 - **Steckdose je Drucker:** eine Steckdose aus Home Assistant dem Drucker zuordnen und in der Druckerkarte neben dem Licht schalten (danke an @mohoel).

@@ -8,6 +8,47 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.3.1-alpha.2] – 2026-12-18
+
+**The second alpha of 1.3.1, with a security update.** The focus: **orders and invoices**. PixxelSpool reads your Bambu Lab
+invoices and knows purchases from other shops, suppliers, parcels, complaints, spare parts and a monthly budget. Your
+spools, storages and settings stay; PixxelSpool makes a backup by itself before the update.
+
+### Security
+- **Crafted files** (3MF, PDF, backups) can no longer bring the app down; code inside someone else's backup is not run.
+- **Sign-in:** large requests without a sign-in are refused, the lock after wrong passwords can no longer be bypassed with changing IPv6 addresses, and signing out also ends open live connections.
+- **Passkeys** belong to the device: a backup no longer brings in foreign or deleted passkeys.
+- **Factory reset** also deletes the pairing keys of Home Assistant and the data of the virtual printer.
+- **Virtual printer:** connections and log entries are limited.
+
+### Added
+- **Invoice import:** attach a Bambu Lab invoice (PDF) to an order, use it while recording one, or create a past order from it. Shipping, credits and gifts are shared out, and every spool gets its real price. The PDF stays with the order; if you like, the bell reminds you of missing invoices.
+- **Purchases from other shops** with spools, other items, shipping and receipt. PixxelSpool fills in what it recognizes on the receipt; any other receipt can be kept all the same.
+- **Suppliers** with website, usual carrier and note, plus their purchases and total.
+- **All orders in one window** with filters and a search by number, date, color, item or amount.
+- **Parcels:** split an order or a color over several parcels; orders without filament have a tracking link and "Arrived", too.
+- **Complaints** with reason, ticket number, status and refund.
+- **Spare parts and accessories:** stock, minimum, price and lifetime. Mounted parts count print hours, and the bell tells you when one is due.
+- **Monthly budget** with a bar and a notice shortly before the limit.
+- **Receipts of a year** as a ZIP with a table.
+- **Credits:** paste the history from the Bambu Lab store and compare your balance; store credit (gift card, referral) is a field of its own.
+- **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
+
+### Changed
+- **Record and edit an order** in the same new window: colors, number, refill, prices, date and shipping.
+- **Slots kept free** for ordered colors stay visible in the storage, and the spool goes there when you scan it.
+- **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.
+- **Laser and cutting jobs** no longer count as prints.
+- **Options:** "Printer and devices" is now "Devices and connections".
+- **Home Assistant Marketplace:** the guide for the integration follows the new way since Home Assistant 2026.11, formerly HACS (thanks @mohoel).
+
+### Fixed
+- **Phone:** the printer card and the AMS on the printer page fold with the arrow (thanks @mohoel).
+- **Virtual printer:** Bambu Studio also sends when the real printer requires signed commands.
+- **Tidying up:** undo after clearing the storage restores it at once.
+- **Deleted custom colors:** a new color no longer takes over the price and minimum stock of a deleted one.
+- **Dutch:** credits and store credit no longer have the same name.
+
 ## [1.3.1-alpha.1] – 2026-12-13
 
 **This is the alpha of 1.3.1.** The big new thing: **PixxelSpool in Home Assistant**, with an integration of its own.
@@ -16,7 +57,7 @@ printer for Bambu Studio. Your spools, storages and settings stay; PixxelSpool m
 update. The beta follows after a week, with the fixes needed by then.
 
 ### Highlight: Home Assistant
-- **PixxelSpool integration for Home Assistant (via HACS):** printer status, spools, AMS slots, storage and costs as entities, events for your automations. Install it in HACS as a custom repository (`pixxelhoff/pixxelspool-hacs`) and pair it with a 6-digit code from Options › Home Assistant; it gets a key of its own. Queue, "Start next print" and printer control only with the advanced control.
+- **PixxelSpool integration for Home Assistant (from the Marketplace):** printer status, spools, AMS slots, storage and costs as entities, events for your automations. Add it in the Marketplace of Home Assistant with "Add from link" (`https://github.com/pixxelhoff/pixxelspool-hacs`) and pair it with a 6-digit code from Options › Home Assistant; it gets a key of its own. Queue, "Start next print" and printer control only with the advanced control.
 - **Options › Home Assistant split up:** "Home Assistant → PixxelSpool" and "PixxelSpool → Home Assistant"; entities can be turned on and off one by one.
 - **"Next print" button:** a wireless button from Home Assistant starts the next print of the queue on its printer. Teach it under Options › Printer. Only press it when the build plate is empty.
 - **Plug per printer:** assign a plug from Home Assistant to a printer and switch it in the printer card next to the light (thanks @mohoel).

@@ -129,7 +129,7 @@ PixxelSpool runs as an app in Home Assistant OS, opens in the sidebar and is par
 
 The wireless reader talks to `http://<your-home-assistant>:8000`, so leave *Direct access* on and set an app password.
 A USB reader works when it is plugged into the Home Assistant server: card readers are found by themselves, for a
-PN532 board choose its port under **Options › Printer and devices › NFC reader › USB reader on the server**. Moving
+PN532 board choose its port under **Options › Devices and connections › NFC reader › USB reader on the server**. Moving
 from another version: **Options › Backup › Move to Home Assistant** shows each step. Details:
 [pixxelspool-ha](https://github.com/pixxelhoff/pixxelspool-ha).
 

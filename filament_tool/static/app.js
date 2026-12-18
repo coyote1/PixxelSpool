@@ -2873,7 +2873,7 @@ function amsUnits(ts, dflt) {
       <ul>${us.map((t) => amsItem(t, true)).join("")}</ul></div>`;
   }).join("");
 }
-// Options › Printer and devices › "Show the AMS": in the printer card (standard) or in its own card as before
+// Options › Devices and connections › "Show the AMS": in the printer card (standard) or in its own card as before
 const amsInPrinter = () => SET().ams_view !== "card";
 // external holders can be hidden (option): most with an AMS never use them; one with a spool assigned shows anyway
 // advanced control (option, printers in LAN-only mode with developer mode): not for a printer that refused it
@@ -7195,7 +7195,7 @@ applyRail();
 $("#phoneopen") && ($("#phoneopen").onclick = () => phoneTip(true));
 $("#hamovebtn").onclick = haMove;
 $("#upopen") && ($("#upopen").onclick = () => welcome12(true));
-// Options › Entities in Home Assistant: what the integration (pixxelspool-hacs) creates; settings.HA_ENTITIES has the keys
+// Options › Entities in Home Assistant: what the integration creates; settings.HA_ENTITIES has the keys
 const HA_ENT = [
   ["PixxelSpool", "", [["spools", "Spools"], ["free_slots", "Free storage slots"], ["shopping", "To buy"],
     ["used_today", "Filament today"], ["cost_today", "Filament cost today"]]],
@@ -12721,7 +12721,7 @@ function pushHaBox() {
   const rows = h.phones.map((p) => `<div class="optrow"><span>${esc(p.name)}${!p.on ? "" : `<small class="ohint">${
       !p.known ? L("Home Assistant doesn't know this phone any more") : p.error ? esc(tr(p.error)) : p.last_ok ? L("last delivered {0}", dateShort(p.last_ok)) : ""}</small>`}</span>
       <span class="inline">${p.on && h.on ? `<button class="small" data-hatest="${esc(p.id)}">${L("Test")}</button>` : ""}<label class="tgl"><input type="checkbox" role="switch" data-haphone="${esc(p.id)}" aria-label="${esc(p.name)}" ${p.on ? "checked" : ""} ${h.on || p.on ? "" : "disabled"}><span class="tglui" aria-hidden="true"></span></label></span></div>`).join("");
-  const note = !h.on ? L("Home Assistant is switched off in PixxelSpool, so nothing is sent this way. Switch it on under Printer and devices › Home Assistant.")
+  const note = !h.on ? L("Home Assistant is switched off in PixxelSpool, so nothing is sent this way. Switch it on under Devices and connections › Home Assistant.")
     : h.why ? esc(tr(h.why)) : !h.phones.length ? L("Home Assistant doesn't know a phone yet. Install the Home Assistant app on your phone, sign in and allow notifications.")
     : pushSt.devices.length && h.phones.some((p) => p.on) ? L("Is one of these phones also under “Registered devices”? Then messages arrive twice on it.") : "";
   return `<section class="wide"><h4>${L("Through the Home Assistant app")}</h4><div class="optcard">${rows}${note ? `<p class="sub crnote">${note}</p>` : ""}</div>

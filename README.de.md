@@ -134,7 +134,7 @@ Home Assistant.
 
 Der Funkleser spricht mit `http://<dein-home-assistant>:8000`, lass also *Direkter Zugriff im Heimnetz* an und
 setz ein App-Kennwort. Ein USB-Leser funktioniert, wenn er am Home-Assistant-Server steckt: Kartenleser werden von selbst
-gefunden, für eine PN532-Platine wählst du den Anschluss unter **Optionen › Drucker und Geräte › NFC-Leser ›
+gefunden, für eine PN532-Platine wählst du den Anschluss unter **Optionen › Geräte und Verbindungen › NFC-Leser ›
 USB-Leser am Server**. Du ziehst von einer anderen Variante um? **Optionen › Sicherung › Zu Home Assistant umziehen**
 zeigt dir jeden Schritt. Details: [pixxelspool-ha](https://github.com/pixxelhoff/pixxelspool-ha).
 
