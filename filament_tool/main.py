@@ -5111,7 +5111,8 @@ def order_shop(payload: dict = Body(...)):
         with db.session(write=True) as conn:
             o = insights.record_shop(conn, payload.get("shop"), str(payload.get("date") or ""),
                                      payload.get("lines") if isinstance(payload.get("lines"), list) else [], payload.get("shipping"),
-                                     str(payload.get("name") or ""), payload.get("goods"), str(payload.get("supplier") or ""))
+                                     str(payload.get("name") or ""), payload.get("goods"), str(payload.get("supplier") or ""),
+                                     payload.get("goods_lines") if isinstance(payload.get("goods_lines"), list) else None)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})

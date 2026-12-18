@@ -3666,7 +3666,6 @@
  "The day lies in the future": "La fecha está en el futuro",
  "This is a purchase from another shop": "Es una compra en otra tienda",
  "What you paid per color": "Lo que pagaste por color",
- "Without filament: what?": "Sin filamento: ¿qué?",
  "e.g. camera, build plate": "p. ej. cámara, placa",
  "Bought elsewhere?": "¿Comprado en otro sitio?",
  "Receipt: {0}": "Según recibo: {0}",
@@ -3851,5 +3850,6 @@
  "In the Bambu Lab shop open Account › Credits and there the tab “Recent activity”.": "En la tienda Bambu Lab abre Cuenta › Créditos y allí la pestaña «Actividad reciente».",
  "Select the whole page (Cmd+A on a Mac, Ctrl+A on Windows), copy it and paste it below. PixxelSpool picks out the entries by itself.": "Selecciona toda la página (Cmd+A en Mac, Ctrl+A en Windows), cópiala y pégala abajo. PixxelSpool encuentra las entradas por sí mismo.",
  "Does the list have several pages (1, 2 … below it)? Open the next page, copy it the same way and paste it below the first one.": "¿La lista tiene varias páginas (1, 2 … debajo)? Abre la siguiente, cópiala igual y pégala debajo de la primera.",
- "Paste the copied pages here": "Pega aquí las páginas copiadas"
+ "Paste the copied pages here": "Pega aquí las páginas copiadas",
+ "Printers, accessories, spare parts … one line each": "Impresoras, accesorios, repuestos … una línea por artículo"
 }

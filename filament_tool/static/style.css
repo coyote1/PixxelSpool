@@ -5078,3 +5078,7 @@ ul.shop li > .rflgap { display: inline-block; }
 .glines li.gline input:focus { outline: none; border-color: var(--accent); }
 .glines + [data-gadd] { margin-top: 10px; }
 @media (max-width: 520px) { .glines .gp { width: 70px; } .glines .gqty { width: 48px; } }
+/* purchase from another shop: Filament | Other things, each with its own list */
+.ordshopdlg .shseg { margin-bottom: 12px; }
+.ordshopdlg .shcnt { color: var(--muted); font-weight: 500; }
+.ordshopdlg .shpane .glines { margin-top: 4px; }

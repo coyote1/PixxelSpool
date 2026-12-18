@@ -11608,15 +11608,16 @@ const credPending = () => (SET().orders || []).filter((o) => o.credits_booked ==
 // #64: orders and Bambu Lab credits (Options › Shopping and prices)
 let ordAll = false;
 // correct a recorded order: day, price of each line, shipping, credits; the price per spool is shared out again
+// one line without filament to type in: name, count, price (order without filament, purchase from another shop)
+const gRow = (g = {}) => `<li class="gline"><span class="gico" aria-hidden="true">${icon("box")}</span><input class="gname" value="${esc(g.name || "")}" placeholder="${esc(L("e.g. camera, build plate"))}" aria-label="${esc(L("Name"))}" autocomplete="off">
+      <input class="gqty" type="number" min="1" max="999" value="${g.qty || 1}" aria-label="${esc(L("Quantity"))}"><span class="sub">×</span>
+      <input class="gp" inputmode="decimal" data-money value="${g.total != null ? esc(priceStr(g.total)) : ""}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span>
+      <button type="button" class="small gdel" data-gdel aria-label="${esc(L("Remove"))}">✕</button></li>`;
 async function editOrderDialog(o, balance) {
   const other = o.kind === "other", items = o.items || [];
   // an order without filament: its items line by line (name, count, price), they can be changed, added and taken out
   let goods = [];
   if (other && (o.name || +o.subtotal)) { try { goods = (await api(`api/orders/${encodeURIComponent(o.id)}/goods`)).lines; } catch (e) { goods = []; } }
-  const gRow = (g = {}) => `<li class="gline"><span class="gico" aria-hidden="true">${icon("box")}</span><input class="gname" value="${esc(g.name || "")}" placeholder="${esc(L("e.g. camera, build plate"))}" aria-label="${esc(L("Name"))}" autocomplete="off">
-      <input class="gqty" type="number" min="1" max="999" value="${g.qty || 1}" aria-label="${esc(L("Quantity"))}"><span class="sub">×</span>
-      <input class="gp" inputmode="decimal" data-money value="${g.total != null ? esc(priceStr(g.total)) : ""}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span>
-      <button type="button" class="small gdel" data-gdel aria-label="${esc(L("Remove"))}">✕</button></li>`;
   const num = (v) => { const n = parseFloat(String(v || "").replace(",", ".")); return isFinite(n) ? n : 0; };
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   const prod = (i) => (products || []).find((p) => String(p.id) === String(i.id));
@@ -11957,21 +11958,30 @@ async function shopDialog() {
     `<div class="kpis ordkpis oa-kpis shhead">${sups.length ? supSel : field("shName", L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`)}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${todayIso()}"`)}
       ${sups.length ? field("shName", L("Name of the new supplier"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`, "shnew") : ""}</div>
     <div class="ordcols"><div class="oa-list">
+      <div class="seg-chips shseg" role="tablist"><button type="button" role="tab" data-shtab="fil">${esc(L("Filament"))}<span class="shcnt" data-shcnt="fil"></span></button><button type="button" role="tab" data-shtab="oth">${esc(L("Other things"))}<span class="shcnt" data-shcnt="oth"></span></button></div>
+      <div class="shpane" data-shpane="oth" hidden><p class="sub osec">${esc(L("Printers, accessories, spare parts … one line each"))}</p>
+        <ul class="shop orditems glines">${gRow()}</ul><button type="button" class="small" data-gadd>+ ${L("Add item")}</button></div>
+      <div class="shpane" data-shpane="fil">
       <p class="sub osec">${esc(L("Spools from this purchase"))}</p>
       ${spools.length ? `<label class="arcsearch">${icon("search")}<input type="search" data-shq placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label>
       <ul class="shop orditems ordro shsp">${spools.map((s) => `<li data-shs="${s.id}" data-q="${esc([s.name, "#" + s.id, s.bambu_no, s.place].join(" ").toLowerCase())}"><label class="ordchk"><input type="checkbox" data-shsp="${s.id}">${sw(prodOf(s.product_id))}<span class="grow"><span class="oname">${esc(s.name)}</span>
         <span class="ometa"><span class="sub">#${s.id}${s.place ? " · " + esc(s.place) : ""}${s.got ? " · " + esc(dateShort(s.got)) : ""}</span></span></span></label></li>`).join("")}</ul>`
       : `<p class="sub crnote">${esc(L("All your spools belong to an order already."))}</p>`}
-    </div><div class="oa-side">
+    </div></div><div class="oa-side">
       <div class="shlines"></div>
-      <div class="kpis ordkpis oa-kpis">${field("shWhat", L("Without filament: what?"), `placeholder="${esc(L("e.g. camera, build plate"))}" autocomplete="off"`, "odate")}
-        ${field("shGoods", L("Without filament"), 'inputmode="decimal" data-money placeholder="0,00"')}${field("shShip", L("Shipping"), 'inputmode="decimal" data-money placeholder="0,00"')}</div>
+      <div class="kpis ordkpis oa-kpis">${field("shShip", L("Shipping"), 'inputmode="decimal" data-money placeholder="0,00"', "odate")}</div>
       <div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b id="shTot">${money(0)}</b><span class="sub" id="shRc"></span></div></div>
       <div class="advcard ordinv shrcpt"><span class="advico" aria-hidden="true">${icon("file")}</span><div class="grow"><b>${L("Receipt (optional)")}</b><p class="sub" id="shFile">${esc(L("An invoice or a receipt as a PDF"))}</p><button type="button" class="small" data-shpdf>${L("Choose PDF")}</button></div></div>
     </div></div>`,
     `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-shsave>${L("Save")}</button>`, "ordshopdlg");
   const w = sh.wrap, $w = (q) => w.querySelector(q);
-  let pdf = null, rc = null, autoGoods = false, shipAuto = true;
+  let pdf = null, rc = null, shipAuto = true;
+  // Filament: the spools of this purchase; Other things: what else it brought, line by line
+  const tab = (t) => {
+    w.querySelectorAll("[data-shtab]").forEach((b) => { b.classList.toggle("on", b.dataset.shtab === t); b.setAttribute("aria-selected", b.dataset.shtab === t); });
+    w.querySelectorAll("[data-shpane]").forEach((p) => (p.hidden = p.dataset.shpane !== t));
+  };
+  const gl = () => [...w.querySelectorAll(".glines .gline")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: +li.querySelector(".gqty").value || 1, total: num(li.querySelector(".gp").value) }));
   // the supplier chosen: a new one needs its name; its usual shipping is suggested while nobody typed one
   const supNow = () => sups.find((s) => s.id === ($w("#shSup")?.value || ""));
   const supPick = () => {
@@ -11983,8 +11993,9 @@ async function shopDialog() {
   const groups = () => { const g = new Map(); picked().forEach((s) => { const x = g.get(s.product_id) || { id: s.product_id, name: s.name, spools: [] }; x.spools.push(s.id); g.set(s.product_id, x); }); return [...g.values()]; };
   const total = () => {
     const lines = [...w.querySelectorAll("[data-shl]")].reduce((a, i) => a + (+num(i.value) || 0), 0);
-    if (autoGoods && rc?.total != null) $w("#shGoods").value = priceStr(Math.max(0, rc.total - (+num($w("#shShip").value) || 0) - lines));
-    $w("#shTot").textContent = money(lines + (+num($w("#shGoods").value) || 0) + (+num($w("#shShip").value) || 0));
+    const goods = gl().reduce((a, g) => a + (g.name ? +g.total || 0 : 0), 0), nf = picked().length, ng = gl().filter((g) => g.name).length;
+    $w('[data-shcnt="fil"]').textContent = nf ? ` · ${nf}` : ""; $w('[data-shcnt="oth"]').textContent = ng ? ` · ${ng}` : "";
+    $w("#shTot").textContent = money(lines + goods + (+num($w("#shShip").value) || 0));
   };
   const drawLines = () => {
     const keep = Object.fromEntries([...w.querySelectorAll("[data-shl]")].map((i) => [i.dataset.shl, i.value]));
@@ -11996,7 +12007,6 @@ async function shopDialog() {
   w.addEventListener("input", (e) => {
     if (e.target.matches("[data-shq]")) { const q = e.target.value.trim().toLowerCase(); w.querySelectorAll("[data-shs]").forEach((li) => (li.hidden = !!q && !li.dataset.q.includes(q))); return; }
     if (e.target.matches("[data-shsp]")) return drawLines();
-    if (e.target.id === "shGoods") autoGoods = false;
     if (e.target.id === "shShip") shipAuto = false;
     total();
   });
@@ -12014,16 +12024,28 @@ async function shopDialog() {
     else if (rc.shop && $w("#shSup") && supNow() && !$w("#shName").value.trim()) { $w("#shSup").value = ""; supPick(); put("#shName", rc.shop); }
     else put("#shName", rc.shop);
     if (rc.date) $w("#shDay").value = rc.date;
-    put("#shWhat", (rc.items || []).map((i) => (i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ").slice(0, 120));
     if (rc.shipping != null) put("#shShip", priceStr(rc.shipping));
-    if (rc.total != null) { autoGoods = !$w("#shGoods").value.trim(); $w("#shRc").textContent = L("Receipt: {0}", money(rc.total)); }
+    // the things on the receipt as lines, when none were typed in yet; a single one without a price gets the rest of the sum
+    const items = (rc.items || []).filter((i) => i.name);
+    if (items.length && !gl().some((g) => g.name)) {
+      $w(".glines").innerHTML = items.map((i) => gRow({ name: i.name, qty: i.qty || 1, total: i.total })).join("");
+      if (items.length === 1 && items[0].total == null && rc.total != null) {
+        const colors = [...w.querySelectorAll("[data-shl]")].reduce((a, i) => a + (+num(i.value) || 0), 0);
+        $w(".glines .gp").value = priceStr(Math.max(0, rc.total - (+num($w("#shShip").value) || 0) - colors));
+      }
+      if (!picked().length) tab("oth");
+    }
+    if (rc.total != null) $w("#shRc").textContent = L("Receipt: {0}", money(rc.total));
     total();
   };
   w.addEventListener("click", async (e) => {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
+    const tb = e.target.closest("[data-shtab]"); if (tb) return tab(tb.dataset.shtab);
+    if (e.target.closest("[data-gadd]")) { $w(".glines").insertAdjacentHTML("beforeend", gRow()); $w(".glines li:last-child .gname").focus(); return; }
+    if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); if (!$w(".glines .gline")) $w(".glines").innerHTML = gRow(); return total(); }
     if (e.target.closest("[data-shpdf]")) { const f = await invoicePick(false); if (f.length) { pdf = f[0]; $w("#shFile").textContent = f[0].name; await fill(await f[0].arrayBuffer()); } return; }
     if (!e.target.closest("[data-shsave]")) return;
-    const body = { supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, name: $w("#shWhat").value, goods: num($w("#shGoods").value) || 0,
+    const body = { supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, goods_lines: gl().filter((g) => g.name),
       lines: groups().map((g) => ({ id: g.id, spools: g.spools, total: num($w(`[data-shl="${g.id}"]`)?.value) })) };
     try {
       const o = await api("api/orders/shop", { method: "POST", body });
@@ -12031,6 +12053,7 @@ async function shopDialog() {
       sh.close(null); toast(L("Purchase saved")); await refresh(); loadOrders(); loadSups();
     } catch (err) { toast(tr(err.message)); }
   });
+  tab(spools.length ? "fil" : "oth");
   if (sups.length) { pickList($w("#shSup")); supPick(); }
   if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => (sups.length ? $w(".kpick") : $w("#shName"))?.focus());
 }

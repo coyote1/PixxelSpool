@@ -1120,11 +1120,31 @@ def money_txt(v: float, st: Optional[dict] = None) -> str:
 
 
 @settings.changes
-def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, shipping=0, name: str = "", goods=0, supplier: str = "") -> dict:
+def _clean_goods(goods) -> list:
+    """Lines without filament as typed in: [{name, qty, total (None: no price)}], empty names left out."""
+    gl = []
+    for g in (goods if isinstance(goods, list) else [])[:40]:
+        g = g if isinstance(g, dict) else {}
+        name = " ".join(str(g.get("name") or "").split())[:120]
+        if not name:
+            continue
+        qty = int(_num(g.get("qty") or 1, 1, 999, "amount"))
+        t = g.get("total")
+        gl.append({"name": name, "qty": qty, "total": round(_num(t, 0, 100000, "amount"), 2) if t not in (None, "") else None})
+    return gl
+
+
+def _goods_name(gl: list) -> str:
+    return ", ".join(f"{g['qty']}× {g['name']}" if g["qty"] > 1 else g["name"] for g in gl)[:200]
+
+
+def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, shipping=0, name: str = "", goods=0, supplier: str = "",
+                goods_lines: Optional[list] = None) -> dict:
     """A purchase from another shop, recorded for spools that are here
     already: lines [{id: product, total: price of all its spools, spools: [spool ids]}]. No credits, no invoice needed.
     The spools get the price paid (shipping shared out by price) and belong to the purchase from now on.
-    name, goods: what else was bought (no filament: a camera, plates …) and what it cost; a purchase may have only that."""
+    name, goods: what else was bought (no filament: a camera, plates …) and what it cost; a purchase may have only that.
+    goods_lines: the same line by line [{name, qty, total}], instead of name and goods."""
     # the supplier chosen, or the one with this name, or a new one with it
     sups, sorders = _sup_all(settings.load())
     sup = next((x for x in sups if x.get("id") == supplier and supplier != BAMBU_SUP), None) if supplier else None
@@ -1144,8 +1164,11 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
     if day > datetime.now().strftime("%Y-%m-%d"):
         raise ValueError("The day lies in the future")
     ship = _num(shipping, 0, 1000, "shipping")
+    gl = _clean_goods(goods_lines) if goods_lines is not None else []
+    if goods_lines is not None:
+        goods, name = round(sum(g["total"] or 0 for g in gl), 2), _goods_name(gl)
     goods = round(_num(goods, 0, 100000, "amount"), 2)
-    name = " ".join(str(name or "").split())[:120]
+    name = " ".join(str(name or "").split())[:200]
     rows, seen = [], set()
     for ln in lines or []:
         try:
@@ -1165,7 +1188,7 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
         p = conn.execute("SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
         rows.append({"id": pid, "qty": len(ids), "total": total, "spools": ids, "refill": sum(1 for r in sp if r["bought_refill"]) * 2 > len(sp),
                      "name": f"{p['line']} {p['name_de'] or p['color_name'] or ''}".strip() if p else str(pid)})
-    if not rows and not goods:
+    if not rows and not goods and not gl:
         raise ValueError("Choose spools or enter what else you bought")
     st = settings.load()
     taken = {str(o.get("id")) for o in st.get("orders") or [] if isinstance(o, dict)}
@@ -1178,7 +1201,7 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
         r["paid"] = _paid(r["total"] / r["qty"], subtotal, ship)
         conn.executemany("UPDATE spools SET order_id = ?, price = ?, price_own = 0 WHERE id = ? AND order_id IS NULL",
                          [(oid, r["paid"], i) for i in r["spools"]])
-    order = {"id": oid, "kind": "shop", "shop": shop, "supplier": sup["id"], "date": day, **({"name": name} if name else {}), **({"goods": goods} if goods else {}), "shipping": round(ship, 2), "credits_used": 0, "credits_taken": 0,
+    order = {"id": oid, "kind": "shop", "shop": shop, "supplier": sup["id"], "date": day, **({"name": name} if name else {}), **({"goods": goods} if goods else {}), **({"goods_lines": gl} if gl else {}), "shipping": round(ship, 2), "credits_used": 0, "credits_taken": 0,
              "credits_earned": 0, "credits_booked": True, "subtotal": subtotal, "total": round(subtotal + ship, 2),
              "items": [{"id": r["id"], "name": r["name"], "qty": r["qty"], "total": r["total"], "price": round(r["total"] / r["qty"], 2),
                         "paid": r["paid"], "refill": r["refill"]} for r in rows]}
@@ -1484,16 +1507,9 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
         o["items"], relisted = _relines(conn, st, o, lines, mine)
         totals = [it.get("total") for it in o["items"]]
     if goods is not None and other:             # what it brought, line by line: name, count, price (optional)
-        gl = []
-        for g in goods[:40]:
-            name = " ".join(str((g or {}).get("name") or "").split())[:120]
-            if not name:
-                continue
-            qty = int(_num((g or {}).get("qty") or 1, 1, 999, "amount"))
-            t = (g or {}).get("total")
-            gl.append({"name": name, "qty": qty, "total": round(_num(t, 0, 100000, "amount"), 2) if t not in (None, "") else None})
+        gl = _clean_goods(goods)
         o["goods_lines"] = gl
-        o["name"] = ", ".join(f"{g['qty']}× {g['name']}" if g["qty"] > 1 else g["name"] for g in gl)[:200]
+        o["name"] = _goods_name(gl)
         if any(g["total"] is not None for g in gl):
             o["subtotal"] = round(sum(g["total"] or 0 for g in gl), 2)
     if day is not None:
