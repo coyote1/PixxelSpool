@@ -802,17 +802,29 @@ def unmount_part(pid: str, mid: str) -> dict:
 
 
 @settings.changes
-def parts_from_order(oid: str) -> int:
-    """What an order without filament brought (its name lists the items) as spare parts in stock, one each; items
-    that are in stock already just count up. Returns how many were added."""
+def order_goods(o: dict) -> list:
+    """What an order without filament brought, from its name ("2× Nozzle, Build plate"): [{name, qty}]."""
+    out = []
+    for name in [n.strip() for n in re.split(r",\s*", str(o.get("name") or "")) if n.strip()]:
+        m = re.match(r"^(\d{1,3})\s*[x×]\s+(.+)$", name)
+        out.append({"name": m.group(2)[:80], "qty": int(m.group(1))} if m else {"name": name[:80], "qty": 1})
+    return out
+
+
+def parts_from_order(oid: str, pick: Optional[list] = None) -> int:
+    """Items of an order without filament as spare parts in stock: the ones picked ([{name, qty}]), else all of
+    them. Items that are in stock already just count up. Returns how many were added."""
     o = next((x for x in settings.load().get("orders") or [] if isinstance(x, dict) and x.get("id") == oid), None)
     if not o or not o.get("name"):
         raise ValueError("Order not found")
-    names = [n.strip() for n in re.split(r",\s*", str(o["name"])) if n.strip()]
+    have = order_goods(o)
+    if pick is not None:
+        names = {g["name"].lower() for g in have}
+        have = [{"name": " ".join(str(x.get("name") or "").split())[:80], "qty": int(_num(x.get("qty") or 1, 1, 999, "amount"))}
+                for x in pick if isinstance(x, dict) and " ".join(str(x.get("name") or "").split()).lower() in names]
     parts, n = _parts(), 0
-    for name in names:
-        m = re.match(r"^(\d{1,3})\s*[x×]\s+(.+)$", name)
-        q, name = (int(m.group(1)), m.group(2)) if m else (1, name)
+    for g in have:
+        q, name = g["qty"], g["name"]
         hit = next((x for x in parts if str(x.get("name") or "").lower() == name.lower()), None)
         if hit:
             parts = [{**x, "qty": int(x.get("qty") or 0) + q} if x is hit else x for x in parts]

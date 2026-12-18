@@ -11881,7 +11881,7 @@ const partHrs = (h) => String(h).replace(/\./, DEC());
 const partPrinters = () => [...new Set((overview?.printers || []).map((p) => p.name).filter(Boolean))];
 async function loadParts() {
   const box = $("#partbox"); if (!box) return;
-  try { const r = await api("api/parts"); PARTS = r.parts; NOZZLE_LIFE = r.nozzle_life || []; } catch (e) { return; }
+  let r; try { r = await api("api/parts"); PARTS = r.parts; NOZZLE_LIFE = r.nozzle_life || []; } catch (e) { return; }
   const n = PARTS.length, low = PARTS.filter((p) => p.low || p.worn).length;
   optSum("#parttool", n ? [Lp(n, "{0} part", "{0} parts"), low ? Lp(low, "{0} needs attention", "{0} need attention") : ""].filter(Boolean).join(" · ") : "");
   box.innerHTML = `<div class="optcard ordlist">${PARTS.map((p) => {
@@ -11890,9 +11890,40 @@ async function loadParts() {
     return `<button type="button" class="ordrow" data-part="${esc(p.id)}"><span class="ohead"><b>${esc(p.name)}</b>${tags}
       <small class="ohint oxline"><span class="oitems">${esc([L("{0} in stock", p.qty), +p.min ? L("minimum {0}", p.min) : "", where].filter(Boolean).join(" · "))}</span></small></span>
       ${p.price != null ? `<b class="otot">${money(p.price)}</b>` : ""}${CHEV}</button>`; }).join("") || `<p class="sub crnote">${esc(L("No spare parts yet. Add nozzles, build plates or other parts, or take them over from an order without filament."))}</p>`}
-    <div class="optfoot"><button class="small" id="partAdd">+ ${L("Add part")}</button></div></div>`;
+    <div class="optfoot"><button class="small" id="partAdd">+ ${L("Add part")}</button>${(r.orders || []).length ? `<button class="small" id="partFrom">${L("From orders")}</button>` : ""}</div></div>`;
   box.querySelectorAll("[data-part]").forEach((b) => (b.onclick = () => partDialog(PARTS.find((p) => p.id === b.dataset.part))));
   $("#partAdd").onclick = () => partDialog(null);
+  if ($("#partFrom")) $("#partFrom").onclick = () => partsPick();
+}
+// "From orders": choose which items of orders without filament go to the spare parts, and how many
+async function partsPick(only = "") {
+  let r; try { r = await api("api/parts"); } catch (e) { toast(tr(e.message)); return; }
+  PARTS = r.parts;
+  const os = (r.orders || []).filter((o) => !only || o.id === only);
+  if (!os.length) { toast(L("No order without filament with items")); return; }
+  const inStock = (name) => PARTS.find((p) => String(p.name).toLowerCase() === name.toLowerCase());
+  const sh = ordSheet(L("Take over spare parts"), esc(L("Choose what you want to keep in the spare parts. Items in stock already count up.")),
+    `<div class="ppick">${os.map((o) => `<p class="sub osec">${esc([dateShort(o.date), o.shop].filter(Boolean).join(" · "))}</p>
+      <ul class="shop orditems ordro">${o.goods.map((g, k) => { const have = inStock(g.name);
+        return `<li><label class="ordchk"><input type="checkbox" data-pp="${esc(o.id)}" data-pk="${k}"><span class="grow"><span class="oname">${esc(g.name)}</span>${have ? `<span class="ometa"><span class="sub">${esc(L("{0} in stock", have.qty))}</span></span>` : ""}</span></label>
+          <span class="ordf"><input class="op" type="number" min="1" max="999" value="${g.qty}" data-ppq="${esc(o.id)}:${k}" aria-label="${esc(L("Quantity"))}"></span></li>`; }).join("")}</ul>`).join("")}</div>`,
+    `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ppsave>${L("Take over")}</button>`, "ordsmall partdlg");
+  const w = sh.wrap;
+  w.addEventListener("click", async (e) => {
+    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
+    if (!e.target.closest("[data-ppsave]")) return;
+    const by = new Map();
+    w.querySelectorAll("[data-pp]:checked").forEach((x) => {
+      const o = os.find((y) => y.id === x.dataset.pp), g = o.goods[+x.dataset.pk];
+      (by.get(o.id) || by.set(o.id, []).get(o.id)).push({ name: g.name, qty: +(w.querySelector(`[data-ppq="${o.id}:${x.dataset.pk}"]`)?.value || 1) });
+    });
+    if (!by.size) { toast(L("Nothing selected")); return; }
+    try {
+      let n = 0;
+      for (const [oid, pick] of by) n += (await api("api/parts", { method: "POST", body: { from_order: oid, pick } })).added;
+      toast(Lp(n, "{0} part added to the spare parts", "{0} parts added to the spare parts")); sh.close(null); loadParts();
+    } catch (err) { toast(tr(err.message)); }
+  });
 }
 async function partDialog(p) {
   const field = (id, label, attrs, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
@@ -11985,8 +12016,19 @@ async function claimDialog(o, c = null) {
     </div>`,
     `${c ? `<button class="danger" data-cldel>${L("Delete")}</button>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-clsave>${L("Save")}</button>`, "ordsmall claimdlg");
   const w = sh.wrap, $w = (q) => w.querySelector(q);
-  const showRefund = () => { $w(".clrefund").hidden = $w("#clStatus").value !== "refund"; };
+  // refunded: what the chosen spools cost (the price paid per spool, shipping and credits shared out), until typed over
+  let refundAuto = !c?.refund;
+  const refundSum = () => [...w.querySelectorAll("[data-cli]:checked")].reduce((a, x) => {
+    const i = items.find((it) => String(it.id) === x.dataset.cli); if (!i) return a;
+    const each = i.paid != null ? +i.paid : (+i.total || 0) / Math.max(1, +i.qty || 1);
+    return a + each * +(w.querySelector(`[data-cliq="${x.dataset.cli}"]`)?.value || 1);
+  }, 0);
+  const fillRefund = () => { if (refundAuto && $w("#clStatus").value === "refund") { const v = refundSum(); $w("#clRefund").value = v ? priceStr(Math.round(v * 100) / 100) : ""; } };
+  const showRefund = () => { $w(".clrefund").hidden = $w("#clStatus").value !== "refund"; fillRefund(); };
   showRefund(); $w("#clStatus").onchange = showRefund;
+  $w("#clRefund").addEventListener("input", () => { refundAuto = false; });
+  w.addEventListener("change", (e) => { if (e.target.matches("[data-cli], [data-cliq]")) fillRefund(); });
+  w.addEventListener("input", (e) => { if (e.target.matches("[data-cliq]")) fillRefund(); });
   return new Promise((done) => {
     sh.then(() => done(false));
     w.addEventListener("click", async (e) => {
@@ -12080,11 +12122,7 @@ async function orderView(oid) {
   });
   sh.wrap.onclick = async (e) => {
     if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null);
-    if (e.target.closest("[data-vparts]")) {
-      try { const r = await api("api/parts", { method: "POST", body: { from_order: oid } }); toast(Lp(r.added, "{0} part added to the spare parts", "{0} parts added to the spare parts")); loadParts(); }
-      catch (err) { toast(tr(err.message)); }
-      return;
-    }
+    if (e.target.closest("[data-vparts]")) { sh.close(null); return partsPick(oid); }
     if (e.target.closest("[data-vclaim]") || e.target.closest("[data-vclaimed]")) {
       const cid = e.target.closest("[data-vclaimed]")?.dataset.vclaimed;
       sh.close(null); await claimDialog(o, cid ? CLAIMS.find((c) => c.id === cid) : null); loadOrders(); orderView(oid); return;

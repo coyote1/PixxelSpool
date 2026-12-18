@@ -3750,5 +3750,10 @@
  "{0} print hours": "{0} printuren",
  "{0}: {1} h": "{0}: {1} u",
  "Unmount": "Demonteren",
- "For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster.": "Voor nozzles wordt een gangbare waarde ingevuld. Schurend filament (CF, GF) slijt een nozzle veel sneller."
+ "For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster.": "Voor nozzles wordt een gangbare waarde ingevuld. Schurend filament (CF, GF) slijt een nozzle veel sneller.",
+ "No order without filament with items": "Geen bestelling zonder filament met artikelen",
+ "Take over spare parts": "Onderdelen overnemen",
+ "Choose what you want to keep in the spare parts. Items in stock already count up.": "Kies wat naar de onderdelen gaat. Wat al op voorraad is, telt op.",
+ "Take over": "Overnemen",
+ "From orders": "Uit bestellingen"
 }

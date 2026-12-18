@@ -3750,5 +3750,10 @@
  "{0} print hours": "{0} Druckstunden",
  "{0}: {1} h": "{0}: {1} h",
  "Unmount": "Ausbauen",
- "For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster.": "Bei Düsen wird ein üblicher Wert eingetragen. Abrasives Filament (CF, GF) nutzt eine Düse viel schneller ab."
+ "For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster.": "Bei Düsen wird ein üblicher Wert eingetragen. Abrasives Filament (CF, GF) nutzt eine Düse viel schneller ab.",
+ "No order without filament with items": "Keine Bestellung ohne Filament mit Artikeln",
+ "Take over spare parts": "Ersatzteile übernehmen",
+ "Choose what you want to keep in the spare parts. Items in stock already count up.": "Wähle, was ins Ersatzteillager soll. Was schon auf Lager ist, wird hochgezählt.",
+ "Take over": "Übernehmen",
+ "From orders": "Aus Bestellungen"
 }
