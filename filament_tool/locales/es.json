@@ -3865,5 +3865,12 @@
  "What others wish for, and what most want:": "Lo que piden otros y lo que más se quiere:",
  "Wish list on GitHub": "Lista de deseos en GitHub",
  "Drag sliced print files (.gcode.3mf) here, or add them from Prints.": "Arrastra aquí archivos de impresión laminados (.gcode.3mf) o añádelos desde «Impresiones».",
- "Remove the print file of “{0}”? The print and its picture stay in the history.": "¿Quitar el archivo de impresión de «{0}»? La impresión y su imagen se quedan en el historial."
+ "Remove the print file of “{0}”? The print and its picture stay in the history.": "¿Quitar el archivo de impresión de «{0}»? La impresión y su imagen se quedan en el historial.",
+ "At most 8 colors per spool": "Como máximo 8 colores por bobina",
+ "One color": "Un color",
+ "Several": "Varios",
+ "Rainbow": "Arcoíris",
+ "Color {0}": "Color {0}",
+ "Add another color": "Añadir otro color",
+ "Successful": "Con éxito"
 }

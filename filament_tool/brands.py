@@ -72,7 +72,7 @@ def custom_lines(conn: sqlite3.Connection) -> list:
     for r in conn.execute("SELECT * FROM lines WHERE brand IS NOT NULL ORDER BY brand, name"):
         ln = dict(r)
         ln["colors"] = [dict(c) for c in conn.execute(
-            "SELECT p.id, p.color_name, p.hex, p.sku, p.look, "
+            "SELECT p.id, p.color_name, p.hex, p.colors, p.kind, p.sku, p.look, "
             "  (SELECT COUNT(*) FROM spools s WHERE s.product_id = p.id) AS spools "
             "FROM products p WHERE p.line_id = ? ORDER BY p.color_name", (ln["id"],))]
         out.append(ln)
@@ -127,8 +127,24 @@ def delete_line(conn: sqlite3.Connection, line_id: int) -> None:
     conn.execute("DELETE FROM lines WHERE id = ?", (line_id,))
 
 
+MAX_COLORS = 8
+
+
+def _colors(v) -> list:
+    """The colors of a multi-color spool as the dialog sends them: ["#RRGGBB", ...]; [] for a spool with one color."""
+    if not isinstance(v, list) or len(v) < 2:
+        return []
+    if len(v) > MAX_COLORS:
+        raise InventoryError("At most 8 colors per spool")
+    out = [str(c or "").strip().upper() for c in v]
+    if not all(HEX.match(c) for c in out):
+        raise InventoryError("Invalid color")
+    return out
+
+
 def save_color(conn: sqlite3.Connection, data: dict) -> dict:
-    """Create (with line_id) or update (with id) a color of a custom line. Returns the product row."""
+    """Create (with line_id) or update (with id) a color of a custom line. Returns the product row.
+    colors: 2 to 8 colors of a multi-color spool, shown as a gradient; the first one is its "hex"."""
     name = _text(data.get("name"), 40)
     hexv = str(data.get("hex") or "").strip()
     sku = _text(data.get("sku"), 40) or None
@@ -136,6 +152,9 @@ def save_color(conn: sqlite3.Connection, data: dict) -> dict:
         raise InventoryError("Please enter a color name")
     if hexv and not HEX.match(hexv):
         raise InventoryError("Invalid color")
+    many = _colors(data.get("colors"))
+    if many:
+        hexv = many[0]
     pid = data.get("id")
     if pid:
         row = conn.execute("SELECT p.line_id FROM products p JOIN lines l ON l.id = p.line_id "
@@ -155,6 +174,9 @@ def save_color(conn: sqlite3.Connection, data: dict) -> dict:
         cur = conn.execute("INSERT INTO products (id, line_id, color_name, name_de, name_en, hex, sku, look, in_catalog) "
                            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)", (db.next_product(conn), lid, name, name, name, hexv or None, sku, _look_val(data.get("look"))))
         pid = cur.lastrowid
+    if "colors" in data:
+        conn.execute("UPDATE products SET colors = ?, kind = ? WHERE id = ?",
+                     (json.dumps(many) if many else None, "multi" if many else None, pid))
     return dict(conn.execute("SELECT * FROM products WHERE id = ?", (pid,)).fetchone())
 
 

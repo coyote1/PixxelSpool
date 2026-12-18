@@ -822,10 +822,18 @@ function textOn(hex) {
 }
 // only real colour values go into style="" (they come from tags, the printer and the catalog)
 const cssCol = (c) => /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\([\d\s.,%]+\))$/i.test(c = String(c ?? "").trim()) ? c : "transparent";
+// the colors of a multi-color or gradient spool, [] for one color
+function colsOf(o) { let c = []; try { c = JSON.parse(o?.colors || "[]"); } catch (e) {} return Array.isArray(c) && c.length > 1 ? c : []; }
+// text on a spool's color: on several colors by their average, with a soft edge so it reads on each of them
+function textOnSp(o) {
+  const cs = colsOf(o).filter((c) => /^#[0-9a-f]{6}/i.test(c)).map((c) => parseInt(c.slice(1, 7), 16));
+  if (cs.length < 2) return `color:${textOn(o.hex)}`;
+  const avg = [16, 8, 0].map((s) => Math.round(cs.reduce((a, n) => a + (n >> s & 255), 0) / cs.length)), fg = textOn("#" + avg.map((v) => v.toString(16).padStart(2, "0")).join(""));
+  return `color:${fg};text-shadow:0 0 3px ${fg === "#fff" ? "rgba(0,0,0,.75)" : "rgba(255,255,255,.75)"}`;
+}
 function swBg(o) {
-  let cols = [];
-  try { cols = JSON.parse(o.colors || "[]"); } catch (e) {}
-  if (Array.isArray(cols) && cols.length > 1) return `background:linear-gradient(135deg, ${cols.map(cssCol).join(", ")})`;
+  const cols = colsOf(o);
+  if (cols.length) return `background:linear-gradient(135deg, ${cols.map(cssCol).join(", ")})`;
   return o.hex ? `background:${cssCol(o.hex)}` : "";
 }
 const sw = (o, cls = "") => `<span class="swatch ${cls}${o && typeof o === "object" && o.is_refill ? " refill" : ""}" style="${typeof o === "string" ? `background:${cssCol(o)}` : o ? swBg(o) : ""}"></span>`;
@@ -2953,7 +2961,7 @@ function openCtl(pid) {
   // tiles like the printer card: the temperature big, the target below with − and + (or typed in)
   const heat = c.heat.filter((h) => h.cur != null).map((h) => `<div class="dtile ctltile${h.tar > 0 ? " heating" : ""}"><span class="dlab">${esc(tr(h.label))}</span><b>${Math.round(tconv(h.cur))}°</b>
     <span class="ctlstep"><button type="button" data-tstep="-5" aria-label="−5">−</button><input type="number" inputmode="numeric" min="0" max="${inT(max[h.part])}" step="5" value="${h.tar > 0 ? inT(h.tar) : ""}" placeholder="${esc(L("Off"))}" data-ctltemp="${h.part}" data-nozzle="${h.nozzle ?? 0}" aria-label="${esc(tr(h.label))}"><button type="button" data-tstep="5" aria-label="+5">+</button></span></div>`).join("");
-  const air = c.air_modes.length ? `<div class="ctlseg">${c.air_modes.map((m) => `<button type="button" data-ctlair="${m.id}" class="${m.id === c.air_mode ? "on" : ""}">${esc(tr(m.name))}</button>`).join("")}</div>` : "";
+  const air = c.air_modes.length ? `<div class="seg on-always ctlseg" role="group">${c.air_modes.map((m) => `<button type="button" data-ctlair="${m.id}" class="${m.id === c.air_mode ? "on" : ""}">${esc(tr(m.name))}</button>`).join("")}</div>` : "";
   const fans = c.fans.map((f) => `<label class="dtile ctltile"><span class="dlab">${esc({ 1: L("Part cooling fan"), 2: L("Auxiliary fan"), 3: L("Chamber fan") }[f.id] || f.name)}</span><b><output>${f.pct}</output> %</b>
     <input type="range" min="0" max="100" step="10" value="${f.pct}" style="--v:${f.pct}%" data-ctlfan="${f.id}"></label>`).join("");
   // X and Y on a round pad as in Bambu Studio: inner ring 1 mm, outer ring 10 mm, Home in the middle
@@ -2967,11 +2975,13 @@ function openCtl(pid) {
     const cold = (h.cur ?? 0) < 170, b = (v, ico, t) => `<button type="button" data-ctlext="${v}" data-nozzle="${h.nozzle}" ${cold ? "disabled" : ""} title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MOVE_ICO[ico]}"/></svg>10 mm</button>`;
     return `<div class="dtile ctltile"><span class="dlab">${esc(tr(h.label))}</span>${cold ? `<small class="sub">${esc(L("at least {0}", fmtT(170)))}</small>` : ""}<span class="ctlpair">${b(-10, "up", L("Retract 10 mm"))}${b(10, "dn", L("Extrude 10 mm"))}</span></div>`;
   }).join("");
-  const sec = (t, h, cls = "") => h ? `<h4 class="ctlh">${esc(t)}</h4>${cls ? `<div class="${cls}">${h}</div>` : h}` : "";
+  const sec = (t, h, cls = "") => h ? `<section class="ctlsec"><h4 class="ctlh">${esc(t)}</h4>${cls ? `<div class="${cls}">${h}</div>` : h}</section>` : "";
   // the live picture on top, the moves right below it: what the printer does is in sight
   const camOn = (SET().camera || "off") !== "off" && p.connected;
-  const done = ask(`<div class="ctldlg" data-printer="${esc(p.id)}">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles")}</div>`,
-    { block: true, noCancel: true, cls: "ctlwide", title: `${L("Control")} · ${p.printer_name || p.model || ""}`, ok: L("Done") });
+  // on a computer two columns: picture and moves on the left, temperatures, fans and extruder on the right
+  const two = !!(camOn || axes), name = `${L("Control")} · ${p.printer_name || p.model || ""}`;
+  const done = ask(`<div class="ctldlg${two ? " two" : ""}" data-printer="${esc(p.id)}"><div class="ctlhead"><h3>${esc(name)}</h3><button type="button" class="sheetx" data-dc aria-label="${esc(L("Close"))}">×</button></div><div class="ctlcol">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}</div><div class="ctlcol">${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles temps")}</div></div>`, { block: true, noCancel: true, cls: `ctlwide${two ? " two" : ""}` });
+  [...document.querySelectorAll(".ctlwide .sheetx")].pop()?.focus({ preventScroll: true });
   const img = [...document.querySelectorAll(".ctlwide .ctlcam img")].pop(); if (!img) return;
   cam.dlg = true; syncCam();   // the card's picture pauses: one stream is enough
   let ac = null, open = true;
@@ -3645,12 +3655,12 @@ const tidySave = () => setPref("tidy", TIDY ? JSON.stringify(TIDY) : "");
 let TIDY_HOW = (() => { try { return JSON.parse(pref("tidyHow", "") || "{}") || {}; } catch (e) { return {}; } })();
 const tidyLooks = () => [["clear", L("Translucent")], ["silk", L("Silk")], ["sparkle", L("Galaxy & glitter")], ["metal", L("Metal")], ["multi", L("Multi-color")], ["glow", L("Glow")], ["wood", L("Wood & marble")]];
 function lookOf(sp) {      // the same as _look in logic.py
-  const own = sp.look_p || sp.look_l;      // other brands: set for the color or its line ("plain" = none)
+  const several = (sp.kind || "single") !== "single", own = sp.look_p || (several ? "" : sp.look_l);      // other brands: set for the color or its line ("plain" = none)
   if (own === "plain") return "";
   if (own && tidyLooks().some((x) => x[0] === own)) return own;
   const line = sp.line || "", name = sp.name_en || sp.color_name || "", low = (line + " " + name).toLowerCase();
   if (/translucent|transparent|\bclear\b/.test(low)) return "clear";
-  if ((sp.kind || "single") !== "single" || /multi-color|gradient|dynamic/.test(low)) return "multi";
+  if (several || /multi-color|gradient|dynamic/.test(low)) return "multi";
   if (low.includes("silk")) return "silk";
   if (/sparkle|galaxy|glitter/.test(low)) return "sparkle";
   if (/metal/i.test(line)) return "metal";
@@ -3685,7 +3695,7 @@ function tidyHue(hex, name = "") {
 const tidyFam = (k) => k[0] === 0 ? "white" : k[0] === 1 ? "black" : k[0] === 2 ? "grey" : k[0] === 5 ? "brown" : k[0] === 6 ? "metal" : k[0] === 7 ? "other"
   : k[1] <= 1 ? "red" : k[1] <= 4 ? "orange" : k[1] <= 7 ? "yellow" : k[1] <= 16 ? "green" : k[1] <= 25 ? "blue" : k[1] <= 35 ? "purple" : "pink";
 const FAM_FIRST = ["white", "red", "yellow", "green", "blue", "purple", "orange", "pink", "black", "grey", "brown", "metal", "other"];
-const famName = (f) => ({ white: L("White"), black: L("Black"), grey: L("Grey"), brown: L("Brown"), metal: L("Metal"), other: L("Other"), red: L("Red"), orange: L("Orange"),
+const famName = (f) => ({ multi: L("Multi-color"), white: L("White"), black: L("Black"), grey: L("Grey"), brown: L("Brown"), metal: L("Metal"), other: L("Other"), red: L("Red"), orange: L("Orange"),
   yellow: L("Yellow"), green: L("Green"), blue: L("Blue"), purple: L("Purple"), pink: L("Pink") })[f] || "";
 // a few colors of a sorted list for a picture: the runs of one family in their order, up to k runs (white and the
 // rainbow first), d colors of each; so the picture shows the order over all colors, not only the first ones
@@ -4514,7 +4524,7 @@ function slotHtml(sl) {
   const cls = ["slot", SORT.on && sortTouched().has(sl.id) ? "sorted" : "", SORT.sel === sp.id ? "picked" : "",
     SORT.target && ((SORT.hold || []).includes(sp.id) || SORT.pin?.[sp.id]) ? "pinned" : "", sp.status === "in_use" ? "inuse" : "", sp.tray_uid ? "" : "unscanned",
 locked ? "haslock" : "", contOf(sp) ? "hascont" : "", sp.ams_slot ? "ams" : "", sp.needs_return ? "toreturn" : "", sp.is_refill ? "refill" : ""].join(" ");
-  const style = sp.hex ? `${swBg(sp)};color:${textOn(sp.hex)}` : "";
+  const style = sp.hex ? `${swBg(sp)};${textOnSp(sp)}` : "";
   // a spool on the external holder is marked "Ext." instead of "AMS"
   return `<div class="${cls}" style="${style}" data-slot="${sl.id}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}${sp.ams_slot ? ` data-ams="${/^AMS /.test(sp.ams_slot) ? "AMS" : esc(L("Ext."))}"` : ""}
     title="${title(sp)} (${esc(sp.bambu_no ?? "–")}) · ${STATUS[sp.status]}${sp.ams_slot ? " · " + esc(amsBadge(sp)) : ""}${sp.needs_return ? " · " + T("toReturn") : ""}${sp.is_refill ? " · " + L("Refill (no spool)") : ""}${k ? " · " + esc(L("locked for {0}", lockName(k))) : ""}${contOf(sp) ? " · " + esc(L("lies in {0}", contName(contOf(sp)))) : ""}">
@@ -6863,7 +6873,7 @@ function openListDlg(which) {
   const el = $("#" + which); if (!el || el.hidden) return;
   if (which === "shopping") shopOpen = true; else if (which === "orders") ordOpen = true;   // always open in the window (not remembered)
   else if (which === "imgpick") { imgOpen = true; drawImgPick(); }
-  else if (which === "arctool") { prnLog = null; drawArchive(); loadArchive(); if (prnMode === "log") loadPrnLog(); }
+  else if (which === "arctool") { prnCalm = performance.now() + 240; drawArchive(); loadArchive(); if (prnMode === "log") loadPrnLog(); }      // what is known already shows at once, the new comes when the window stands
   else if (which === "tmf") { $("#tmfout")._tmfHtml = ""; drawTmf(); }      // the empty view too (in the language now set)
   el.classList.add("open");
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
@@ -8536,7 +8546,7 @@ const matOf = (line) => {
 };
 function bestMatches(rgb, n = 4) {
   const lab = rgb2lab(rgb), owned = $("#imgowned").checked;
-  return (products || []).filter((p) => p.hex && /^#?[0-9a-f]{6}/i.test(p.hex) && matOf(p.line) !== "SUP"
+  return (products || []).filter((p) => p.hex && /^#?[0-9a-f]{6}/i.test(p.hex) && matOf(p.line) !== "SUP" && !colsOf(p).length      // a spool with several colors is no match for one color
       && (imgMat === "all" || matOf(p.line) === imgMat) && (!owned || spoolsOf(p.id).length))
     .map((p) => ({ p, d: dE00(lab, rgb2lab(hex2rgb(p.hex))) })).sort((a, b) => a.d - b.d).slice(0, n);
 }
@@ -8652,7 +8662,7 @@ function tmfMatch(f) {
   const near = !exact && same.length ? same[0] : null;
   const own = exact ? spoolsOf(exact.id) : [];
   // only real look-alikes: beyond ΔE 20 (e.g. black for white) it is a different color, not an alternative
-  const alts = cands.filter((c) => c.p !== exact && c.d < 20 && matOf(c.p.line) === (mat === "OTHER" ? matOf(f.type) : mat) && spoolsOf(c.p.id).length)
+  const alts = cands.filter((c) => c.p !== exact && c.d < 20 && !colsOf(c.p).length && matOf(c.p.line) === (mat === "OTHER" ? matOf(f.type) : mat) && spoolsOf(c.p.id).length)
     .sort((a, b) => a.d - b.d).slice(0, 3);
   return { exact, near, own, alts };
 }
@@ -9542,6 +9552,7 @@ const loudMsgs = (p) => (p.messages || []).filter((m) => !m.quiet);
 const msgCls = (p) => { const ls = loudMsgs(p).map((m) => m.level); return ls.includes("bad") ? "bad" : ls.includes("warn") ? "warn" : ls.length ? "info" : ""; };
 // a finished or failed print that is hidden (its × or after "Show finished prints") no longer colours the card
 function pcls(p) { return (p.state === "failed" && !p.job_done_old) || msgCls(p) === "bad" ? "bad" : p.state === "pause" || msgCls(p) === "warn" ? "warn" : p.state === "running" ? "ok" : ""; }
+const hrs1 = (h) => String(Math.round(h * 10) / 10).replace(".", DEC());
 function pfull(p) {
   const active = PACTIVE.includes(p.state);
   const areas = { "Motion system": L("Motion system"), "Mainboard / network": L("Mainboard / network"), AMS: "AMS", Toolhead: L("Toolhead"),
@@ -9556,7 +9567,7 @@ function pfull(p) {
     : `<li><span class="rpos">${esc(tr(n.where))}${n.from ? `<span class="sub">${esc(L("from {0}", n.from))}</span>` : ""}</span><b>${n.diameter != null ? n.diameter.toFixed(1).replace(".", DEC()) : "?"} mm</b>
       <span class="sub">${esc([n.flow, n.material].filter(Boolean).map((x) => tr(x)).join(" · "))}</span>
       <span class="rfil">${n.color ? sw(n.color) : ""}<span class="sub">${esc(n.filament || "–")}</span></span>
-      <span class="rh">${n.hours != null ? n.hours + " h" : "–"}</span></li>`;
+      <span class="rh">${n.hours != null ? hrs1(n.hours) + " h" : "–"}</span></li>`;
   const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${RACK_ICO}<span class="pgl">${L("Hotend-Rack")}</span> <span class="sub">${L("{0} of {1} used", p.rack.filter((n) => !n.empty).length, p.rack.length)}</span></summary>
       <ul>${p.rack.map(noz).join("")}</ul></details>` : "";
   const showJob = active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old);
@@ -9570,7 +9581,7 @@ function pfull(p) {
   // short, and broken only between the parts: "0.4 mm · hardened"
   const nozFoot = (n) => n ? [n.diameter != null ? `${n.diameter.toFixed(1).replace(".", DEC())} mm` : "", { "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""),
     n.flow === "High Flow" ? n.flow : ""].filter(Boolean).map((x, i) => `<span class="nw${i ? " nwmore" : ""}">${i ? " · " : ""}${esc(x)}</span>`).join("") : "";      // a narrow card shows the diameter, the rest is in the note
-  const nozTip = (n) => n ? [{ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""), n.flow === "High Flow" ? n.flow : "", n.filament || "", n.hours != null ? L("{0} h running time", n.hours) : ""].filter(Boolean).join(" · ") : "";
+  const nozTip = (n) => n ? [{ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""), n.flow === "High Flow" ? n.flow : "", n.filament || "", n.hours != null ? L("{0} h running time", hrs1(n.hours)) : ""].filter(Boolean).join(" · ") : "";
   const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t), { foot: nozFoot(nozOf(t)), tip: nozTip(nozOf(t)) })), p.air ? detTile(L("Air"), esc(tr(p.air))) : "", addonTile(p)].filter(Boolean);
   return `${showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}"><b class="grow jobname" role="button" tabindex="0" data-file="${esc(p.file || "")}" data-project="${esc(p.project || "")}" title="${esc(L("Tap to rename"))}">${esc(p.name || L("Print job"))}${p.project ? ` <span class="pprojtag">${esc(p.project)}</span>` : ""}</b>${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`}</div>
     ${active ? jobTiles(p) : ""}</div>` : ""}
@@ -10115,11 +10126,47 @@ const hexNorm = (v) => "#" + String(v).trim().replace(/^#/, "").toUpperCase();
 const lookOpts = (cur, auto, pre = "") => [["", auto], ["plain", L("Plain / matte")], ...tidyLooks()].map(([k, t]) => `<option value="${k}"${(cur || "") === k ? " selected" : ""}>${esc(pre + t)}</option>`).join("");
 const lookName = (k) => k === "plain" ? L("Plain / matte") : (tidyLooks().find((x) => x[0] === k) || [])[1] || "";
 const countSub = (on) => on ? L("Empty spools of this line count for “Empty spools for refills”.") : L("Cardboard spools and spools no refill fits on don't count.");
+// a color of one's own: one color, several (up to 8, shown as a gradient) or the ready rainbow. cols[line id] is what
+// the row shows now, at = the color the HEX field belongs to
+const RAINBOW = ["#E53935", "#FB8C00", "#FDD835", "#43A047", "#1E88E5", "#3949AB", "#8E24AA"], MAX_COLS = 8;
+let colDraft = {};
+const colKind = (cs) => cs.length < 2 ? "one" : cs.join() === RAINBOW.join() ? "rainbow" : "several";
+function colPick(id) {
+  const d = colDraft[id], k = colKind(d.cols), n = d.cols.length;
+  return `<span class="seg on-always colkind" role="group" aria-label="${esc(L("Color"))}">${[["one", L("One color")], ["several", L("Several")], ["rainbow", L("Rainbow")]].map(([v, x]) => `<button type="button" data-ckind="${v}" class="${k === v ? "on" : ""}" aria-pressed="${k === v}">${esc(x)}</button>`).join("")}</span>
+    <span class="colstrip">${n > 1 ? `<span class="swatch colprev" style="${swBg({ colors: JSON.stringify(d.cols) })}" aria-hidden="true"></span>` : ""}${d.cols.map((h, i) => `<input type="color" data-chex="${i}" class="${n > 1 && i === d.at ? "on" : ""}" value="${esc(h.toLowerCase())}" aria-label="${esc(n > 1 ? L("Color {0}", i + 1) : L("Color"))}">`).join("")}${n > 1 && n < MAX_COLS ? `<button type="button" class="small colmore" data-cmore aria-label="${esc(L("Add another color"))}" title="${esc(L("Add another color"))}">+</button>` : ""}</span>
+    <span class="colhex"><input class="hexin" data-chext value="${esc(d.cols[d.at].toUpperCase())}" maxlength="7" autocapitalize="characters" spellcheck="false" aria-label="HEX">${n > 1 ? `<button type="button" class="small" data-cless>${L("Remove")}</button>` : ""}</span>`;
+}
+function bindColPick(box, id) {
+  // several colors are a block of their own when tidying up, whatever the line is ("Multi-color")
+  const auto = box.closest(".addcolor")?.querySelector("[data-clook] option"); if (auto) auto.textContent = `${L("Finish")}: ${colDraft[id].cols.length > 1 ? L("Automatic") : L("Like the line")}`;
+  const d = colDraft[id], txt = box.querySelector("[data-chext]"), prev = box.querySelector(".colprev");
+  const draw = () => { box.innerHTML = colPick(id); bindColPick(box, id); };
+  const set = (i, v) => { d.cols[i] = v; if (prev) prev.style.background = swBg({ colors: JSON.stringify(d.cols) }).replace("background:", "");
+    const k = colKind(d.cols); box.querySelectorAll("[data-ckind]").forEach((b) => { b.classList.toggle("on", b.dataset.ckind === k); b.setAttribute("aria-pressed", b.dataset.ckind === k); }); };
+  const act = (i) => { d.at = i; txt.value = d.cols[i]; txt.classList.remove("bad"); if (d.cols.length > 1) box.querySelectorAll("[data-chex]").forEach((x) => x.classList.toggle("on", +x.dataset.chex === i)); };
+  box.querySelectorAll("[data-chex]").forEach((pk) => {
+    const i = +pk.dataset.chex;
+    pk.onclick = pk.onfocus = () => act(i);
+    pk.oninput = () => { set(i, pk.value.toUpperCase()); act(i); };
+  });
+  txt.oninput = () => { const ok = hexOk(txt.value); txt.classList.toggle("bad", !!txt.value.trim() && !ok); if (ok) { set(d.at, hexNorm(txt.value)); box.querySelector(`[data-chex="${d.at}"]`).value = d.cols[d.at].toLowerCase(); } };
+  const more = box.querySelector("[data-cmore]"); if (more) more.onclick = () => { d.cols.push(d.cols[d.cols.length - 1]); d.at = d.cols.length - 1; draw(); box.querySelector(`[data-chex="${d.at}"]`)?.focus(); };
+  const less = box.querySelector("[data-cless]"); if (less) less.onclick = () => { d.cols.splice(d.at, 1); d.at = Math.min(d.at, d.cols.length - 1); draw(); };
+  box.querySelectorAll("[data-ckind]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.ckind, name = box.closest(".addcolor").querySelector("[data-cname]"); if (k === colKind(d.cols)) return;
+    if (k === "rainbow") { if (d.cols.length === 1) d.one = d.cols[0]; d.cols = [...RAINBOW]; if (!name.value.trim()) name.value = L("Rainbow"); }
+    else if (k === "one") { d.cols = [d.one || d.cols[0]]; if (name.value === L("Rainbow")) name.value = ""; }
+    else { if (d.cols.length === 1) d.one = d.cols[0]; d.cols = d.cols.length > 1 ? d.cols.slice(0, 2) : [d.cols[0], "#FFFFFF"]; if (name.value === L("Rainbow")) name.value = ""; }
+    d.at = 0; draw();
+  }));
+}
 function colorRow(ln) {
   // one row per line to add a color, or to change the color picked above (color picker and HEX field stay in sync)
-  const c = colorEdit?.line_id === ln.id ? colorEdit : null, hex = c?.hex || "#888888";
+  const c = colorEdit?.line_id === ln.id ? colorEdit : null, many = c ? colsOf(c).map((x) => x.slice(0, 7)).filter(hexOk).slice(0, MAX_COLS).map(hexNorm) : [];
+  colDraft[ln.id] = { cols: many.length > 1 ? many : [c?.hex ? hexNorm(c.hex.slice(0, 7)) : "#888888"], at: 0 };
   return `<div class="inline addcolor${c ? " editing" : ""}"><input data-cname="${ln.id}" placeholder="${esc(L("Color name"))}" value="${esc(c?.color_name || "")}">
-    <input type="color" data-chex="${ln.id}" value="${esc(hex.toLowerCase())}" aria-label="${esc(L("Color"))}"><input class="hexin" data-chext="${ln.id}" value="${esc(hex.toUpperCase())}" maxlength="7" autocapitalize="characters" spellcheck="false" aria-label="HEX">
+    <span class="colpick" data-cpick="${ln.id}">${colPick(ln.id)}</span>
     <input data-csku="${ln.id}" placeholder="${esc(L("Item no. (optional)"))}" value="${esc(c?.sku || "")}">
     <select data-clook="${ln.id}" aria-label="${esc(L("Finish"))}" title="${esc(L("Finish"))}">${lookOpts(c?.look, L("Like the line"), L("Finish") + ": ")}</select>
     ${c ? `<button class="small primary" data-cadd="${ln.id}">${L("Save color")}</button><button class="small" data-ccancel>${L("Cancel")}</button>` : `<button class="small" data-cadd="${ln.id}">+ ${L("Color")}</button>`}</div>`;
@@ -10195,11 +10242,7 @@ function drawBrands() {
     if (!await askConfirm(L("Delete the line with all its colors?"), { ok: L("Delete"), danger: true })) return;
     try { await api(`api/brands/line/${b.dataset.bdel}`, { method: "DELETE" }); await loadBrands(); loadProducts(); } catch (e) { toast(tr(e.message)); }
   }));
-  box.querySelectorAll("[data-chex]").forEach((pk) => {
-    const txt = box.querySelector(`[data-chext="${pk.dataset.chex}"]`);
-    pk.oninput = () => { txt.value = pk.value.toUpperCase(); txt.classList.remove("bad"); };
-    txt.oninput = () => { const ok = hexOk(txt.value); txt.classList.toggle("bad", !!txt.value.trim() && !ok); if (ok) pk.value = hexNorm(txt.value).toLowerCase(); };
-  });
+  box.querySelectorAll("[data-cpick]").forEach((x) => bindColPick(x, x.dataset.cpick));
   box.querySelectorAll("[data-cedit]").forEach((b) => (b.onclick = () => {
     const ln = d.lines.find((x) => x.id == b.dataset.cline), c = ln?.colors.find((x) => x.id == b.dataset.cedit); if (!c) return;
     colorEdit = colorEdit?.id === c.id ? null : { ...c, line_id: ln.id }; drawBrands();
@@ -10207,9 +10250,9 @@ function drawBrands() {
   }));
   box.querySelectorAll("[data-ccancel]").forEach((b) => (b.onclick = () => { colorEdit = null; drawBrands(); }));
   box.querySelectorAll("[data-cadd]").forEach((b) => (b.onclick = async () => {
-    const id = b.dataset.cadd, name = box.querySelector(`[data-cname="${id}"]`).value, hx = box.querySelector(`[data-chext="${id}"]`).value;
+    const id = b.dataset.cadd, name = box.querySelector(`[data-cname="${id}"]`).value, hx = box.querySelector(`[data-cpick="${id}"] [data-chext]`).value, cs = colDraft[id].cols;
     if (!hexOk(hx)) return toast(L("Please enter the color as HEX, e.g. #1A2B3C"));
-    const body = { name, hex: hexNorm(hx), sku: box.querySelector(`[data-csku="${id}"]`).value, look: box.querySelector(`[data-clook="${id}"]`).value };
+    const body = { name, hex: cs[0], colors: cs.length > 1 ? cs : [], sku: box.querySelector(`[data-csku="${id}"]`).value, look: box.querySelector(`[data-clook="${id}"]`).value };
     if (colorEdit?.line_id == id) body.id = colorEdit.id; else body.line_id = Number(id);
     try { await api("api/brands/color", { method: "POST", body }); colorEdit = null; await loadBrands(); loadProducts(); toast(L("Saved")); }
     catch (e) { toast(tr(e.message)); }
@@ -10349,24 +10392,24 @@ function ovCards(d) {
     <ul class="ringlegend">${mp.map((m) => `<li><i style="background:${m.col}"></i><span class="grow">${esc(m.material)}${m.names ? `<span class="sub">${esc(m.names)}</span>` : ""}</span><b>${gkg(m.grams)}</b><span class="sub">${pctOf(m.grams, tot)}</span></li>`).join("")}</ul></div></div>`;
   // colors: every spool a slice in its own color, by hue (white, grey and black at the end), sized by what is left
   const cs = (st.colors || []).filter((c) => /^#?[0-9a-f]{6}/i.test(c.hex || "")).map((c) => ({ ...c, hex: "#" + String(c.hex).replace("#", "").slice(0, 6) }))
-    .sort((a, b) => hueKey(a.hex) - hueKey(b.hex));
-  const fams = {};
-  for (const c of cs) { const f = tidyFam(tidyHue(c.hex, c.name_en || "")); (fams[f] = fams[f] || { f, n: 0, hex: c.hex, g: 0 }).n++; fams[f].g += c.g || 0; }
-  const famList = Object.values(fams).sort((a, b) => b.n - a.n || famName(a.f).localeCompare(famName(b.f))), distinct = new Set(cs.map((c) => c.hex.toLowerCase())).size;
+    .sort((a, b) => !!colsOf(a).length - !!colsOf(b).length || hueKey(a.hex) - hueKey(b.hex));      // several colors: last, a family of their own
+  const fams = {}, colKey = (c) => (colsOf(c).join() || c.hex).toLowerCase();
+  for (const c of cs) { const f = colsOf(c).length ? "multi" : tidyFam(tidyHue(c.hex, c.name_en || "")); (fams[f] = fams[f] || { f, n: 0, hex: c.hex, colors: c.colors, g: 0 }).n++; fams[f].g += c.g || 0; }
+  const famList = Object.values(fams).sort((a, b) => b.n - a.n || famName(a.f).localeCompare(famName(b.f))), distinct = new Set(cs.map(colKey)).size;
   // STA-13: at most 7 rows; beyond that the smallest families are one row, so the legend still adds up to 100 %
   const famRest = famList.length > 7 ? famList.slice(6) : [];
-  const famLegend = [...famList.slice(0, famRest.length ? 6 : 7).map((f) => ({ hex: f.hex, name: famName(f.f), n: f.n })),
-    ...(famRest.length ? [{ hex: "var(--s0)", name: L("Other colors"), title: famRest.map((f) => famName(f.f)).join(", "), n: famRest.reduce((a, f) => a + f.n, 0) }] : [])];
+  const famLegend = [...famList.slice(0, famRest.length ? 6 : 7).map((f) => ({ bg: swBg(f), name: famName(f.f), n: f.n })),
+    ...(famRest.length ? [{ bg: "background:var(--s0)", name: L("Other colors"), title: famRest.map((f) => famName(f.f)).join(", "), n: famRest.reduce((a, f) => a + f.n, 0) }] : [])];
   // spools of the very same color are one slice (no stripes of gaps through a run of black)
   const runs = [];
   for (const c of cs) {
     const r = runs[runs.length - 1], g = Math.max(c.g || 0, 60), nm = cname(c) || c.hex;
-    if (r && r.hex.toLowerCase() === c.hex.toLowerCase()) { r.v += g; r.n++; if (!r.names.includes(nm)) r.names.push(nm); } else runs.push({ hex: c.hex, v: g, n: 1, names: [nm] });
+    if (r && r.key === colKey(c)) { r.v += g; r.n++; if (!r.names.includes(nm)) r.names.push(nm); } else runs.push({ key: colKey(c), hex: c.hex, v: g, n: 1, names: [nm] });
   }
   const col = `<div class="tool ovcard" data-sv="overview"><h3>${L("Colors in stock")}</h3><div class="ringrow"><div class="ringbox">${ringSvg(runs.map((r) =>
       ({ v: r.v, col: r.hex, tip: `${r.names.slice(0, 3).join(", ")}${r.names.length > 3 ? " …" : ""} · ${Lp(r.n, "{0} spool", "{0} spools")}` })), 172, 24, 0, true)}
       <div class="ringmid"><b>${distinct}</b><span>${L("Colors")}</span></div></div>
-    <ul class="ringlegend fams">${famLegend.map((f) => `<li><i style="background:${f.hex}"></i><span class="grow"${f.title ? ` title="${esc(f.title)}"` : ""}>${esc(f.name)}</span><b>${f.n}</b><span class="sub">${pctOf(f.n, cs.length)}</span></li>`).join("")}</ul></div></div>`;
+    <ul class="ringlegend fams">${famLegend.map((f) => `<li><i style="${f.bg}"></i><span class="grow"${f.title ? ` title="${esc(f.title)}"` : ""}>${esc(f.name)}</span><b>${f.n}</b><span class="sub">${pctOf(f.n, cs.length)}</span></li>`).join("")}</ul></div></div>`;
   // how the spools stand: a row per state against all spools
   const s = st.state || {}, rows = [[L("In storage"), s.stored], [L("In the AMS"), s.in_use], [L("Opened"), s.opened], [L("Refills"), s.refill]];
   const stt = `<div class="tool ovcard" data-sv="overview"><h3>${L("Your spools")} <span class="sub">${esc(Lp(st.spools, "{0} spool", "{0} spools"))}</span></h3>
@@ -10507,17 +10550,19 @@ async function loadArchive() {
 let arcPrn = "", arcQ = "";
 // one window "Prints" with two looks at the same thing: "log", every single print (stats.history, loaded in parts),
 // and "files", every print file once. Printer and search count for both; both open the same card (openPrintSheet)
-let prnMode = pref("prnMode", "log") === "files" ? "files" : "log", prnLog = null, prnAsk = 0, prnWait = 0;
+let prnMode = pref("prnMode", "log") === "files" ? "files" : "log", prnLog = null, prnAsk = 0, prnWait = 0, prnCalm = 0;
 const PRN_PART = 60;
 const prnLogOpen = () => listDlg?.which === "arctool" && prnMode === "log";
 function openPrints(mode) {
   if (mode) { prnMode = mode; setPref("prnMode", mode); }
-  showView("print"); if (view === "print") openListDlg("arctool");
+  closeNav(); openListDlg("arctool");      // over the page you are on: closing it leads back there
 }
 // more: the next part; else from the start, as many as are shown now
-async function loadPrnLog(more = false) {
-  const n = ++prnAsk, have = prnLog?.prints || [], q = new URLSearchParams({ printer: arcPrn, q: arcQ.trim(), offset: more ? have.length : 0, limit: more ? PRN_PART : Math.max(PRN_PART, have.length) });
+// more: the next part; anew: another search or printer, from the first part (what is there stays until the answer comes)
+async function loadPrnLog(more = false, anew = false) {
+  const n = ++prnAsk, have = prnLog?.prints || [], q = new URLSearchParams({ printer: arcPrn, q: arcQ.trim(), offset: more ? have.length : 0, limit: more || anew ? PRN_PART : Math.max(PRN_PART, have.length) });
   let d; try { d = await api(`api/prints/list?${q}`); } catch (e) { if (n === prnAsk) toast(tr(e.message)); return; }
+  const rest = prnCalm - performance.now(); if (rest > 0) await new Promise((r) => setTimeout(r, rest));
   if (n !== prnAsk) return;      // typed on meanwhile
   if (more) { const ids = new Set(have.map((p) => p.id)); d.prints = [...have, ...d.prints.filter((p) => !ids.has(p.id))]; }
   prnLog = d; drawArchive();
@@ -10532,16 +10577,25 @@ const prnDots = (p) => { const s = [...new Map((p.detail || []).filter((x) => x.
   return s.length ? `<span class="arcdots">${s.slice(0, 8).map((x) => sw(x)).join("")}${s.length > 8 ? `<span class="sub">+${s.length - 8}</span>` : ""}</span>` : ""; };
 const prnState = (p) => p.state === "failed" ? `<span class="badc">${esc(L("not successful"))}</span>` : p.skipped ? `<span class="warnc">${esc(skipTxt(p))}</span>` : "";
 const prnSums = (p) => `<span class="prnsums"><b${!p.grams ? ` title="${esc(L("No amounts were read from the print file"))}"` : ""}>${p.grams ? gkg(p.grams) : "–"}</b>${p.grams ? `<span class="pcost">${p.cost != null ? money(p.cost) : "–"}</span>` : ""}</span>`;
+const prnTiles = (d) => `<div class="kpis arckpis prnkpis">${[[L("Prints"), d ? d.count : "–"], [L("Usage"), d?.grams ? gkg(d.grams) : "–"],
+  [L("Costs"), d?.cost != null && d.grams ? (d.unpriced ? "≥ " : "") + money(d.cost) : "–", ihelp(L("Costs are estimates from the information available (filament used and spool prices). Electricity, purge waste (flushing) and the prime tower are not included."))],
+  [L("Successful"), d?.count ? `${Math.floor(100 * (d.count - (d.failed || 0)) / d.count)} %` : "–"]].map(([l, v, i]) => `<div class="kpi"><span class="sub">${i ? withI(esc(l), i) : esc(l)}</span><b>${esc(String(v))}</b></div>`).join("")}</div>`;
+// the history: a block per day with its sums, each print a small card (picture, name, when and where, colors, amount)
 function prnLogHtml() {
-  const d = prnLog; if (!d) return `<p class="sub">…</p>`;
+  const d = prnLog;
+  if (!d) return `${prnTiles(d)}<ul class="prncards" aria-hidden="true">${`<li class="prncard ghost"><span class="pthumb none"></span><span class="prnbox"><i></i><i></i></span></li>`.repeat(12)}</ul>`;
   if (!d.prints.length) return `<p class="sub">${esc(arcPrn || arcQ.trim() ? L("Nothing found.") : L("From now on every finished print is recorded with usage and cost (needs the direct printer connection)."))}</p>`;
   const days = new Map(); for (const p of d.prints) { const k = logDay(p.ts); days.set(k, [...(days.get(k) || []), p]); }
-  const row = (p) => `<li data-print="${p.id}" class="prow" tabindex="0" role="button">${printThumb(p)}<span class="grow"><span class="prnname">${esc(p.name || L("Print job"))}</span><span class="sub">${[
-    esc(fmtTime(toDate(p.ts))), d.printers.length > 1 && p.printer ? esc(p.printer) : "", prnState(p), p.project ? `<span class="pprojtag">${esc(p.project)}</span>` : ""].filter(Boolean).join(" · ")}</span>${prnDots(p)}</span>${prnSums(p)}${CHEV}</li>`;
-  return `<p class="sub prnsum">${withI([esc(Lp(d.count, "{0} print", "{0} prints")), d.grams ? esc(gkg(d.grams)) : "", d.cost != null && d.grams ? (d.unpriced ? "≥ " : "") + esc(money(d.cost)) : ""].filter(Boolean).join(" · "),
-      ihelp(L("Costs are estimates from the information available (filament used and spool prices). Electricity, purge waste (flushing) and the prime tower are not included.")))}</p>
-    ${[...days].map(([k, ps]) => `<h4 class="prnday">${esc(k)}</h4><ul class="shop prints">${ps.map(row).join("")}</ul>`).join("")}
-    ${d.prints.length < d.count ? `<div class="actions"><button class="small" data-prnmore>${esc(L("Show more"))}</button></div>` : ""}`;
+  const card = (p) => `<li data-print="${p.id}" class="prow prncard" tabindex="0" role="button">${p.thumb ? printThumb(p) : `<span class="pthumb none" aria-hidden="true">${icon("file")}</span>`}<span class="prnbox">
+      <b class="prnname" title="${esc(p.name || "")}">${esc(p.name || L("Print job"))}</b>
+      <span class="sub">${[esc(fmtTime(toDate(p.ts))), d.printers.length > 1 && p.printer ? esc(p.printer) : "", prnState(p), p.project ? `<span class="pprojtag">${esc(p.project)}</span>` : ""].filter(Boolean).join(" · ")}</span>
+      <span class="prnfoot">${prnDots(p)}${prnSums(p)}</span></span></li>`;
+  const last = [...days.keys()].pop(), all = d.prints.length >= d.count;
+  const sum = (k, ps) => { if (k === last && !all) return "";      // the rest of this day is not loaded yet
+    const g = ps.reduce((n, p) => n + (p.grams || 0), 0), c = ps.reduce((n, p) => n + (p.cost || 0), 0);
+    return `<span class="sub">${[Lp(ps.length, "{0} print", "{0} prints"), g ? gkg(g) : "", c ? money(c) : ""].filter(Boolean).map(esc).join(" · ")}</span>`; };
+  return `${prnTiles(d)}${[...days].map(([k, ps]) => `<h4 class="prnday"><span>${esc(k)}</span>${sum(k, ps)}</h4><ul class="prints prncards">${ps.map(card).join("")}</ul>`).join("")}
+    ${all ? "" : `<div class="actions"><button class="small" data-prnmore>${esc(L("Show more"))}</button></div>`}`;
 }
 const arcWhen = (f) => String(f.last || f.used || f.added || "");
 function arcCard(f) {
@@ -10591,11 +10645,11 @@ function drawArchive() {
   if (!box.querySelector(".prnbody")) {
     box.innerHTML = `<div class="arcbar"><span class="prnseg"></span><span class="prnprn"></span>
       <label class="arcsearch">${icon("search")}<input type="search" data-arcq value="${esc(arcQ)}" placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label></div><div class="prnbody"></div>`;
-    box.querySelector("[data-arcq]").oninput = (e) => { arcQ = e.target.value; clearTimeout(prnWait); if (prnMode === "log") prnWait = setTimeout(() => { prnLog = prnLog && { ...prnLog, prints: [] }; loadPrnLog(); }, 220); else drawArcGrid(); };
+    box.querySelector("[data-arcq]").oninput = (e) => { arcQ = e.target.value; clearTimeout(prnWait); if (prnMode === "log") prnWait = setTimeout(() => loadPrnLog(false, true), 220); else drawArcGrid(); };
     box.onclick = (e) => {
       const m = e.target.closest("[data-prnmode]"), p = e.target.closest("[data-arcprn]");
       if (m && m.dataset.prnmode !== prnMode) { prnMode = m.dataset.prnmode; setPref("prnMode", prnMode); drawArchive(); if (prnMode === "log") loadPrnLog(); else loadArchive(); }
-      if (p && p.dataset.arcprn !== arcPrn) { arcPrn = p.dataset.arcprn; if (prnMode === "log") { prnLog = { ...prnLog, prints: [] }; loadPrnLog(); } else drawArchive(); }
+      if (p && p.dataset.arcprn !== arcPrn) { arcPrn = p.dataset.arcprn; drawArchive(); if (prnMode === "log") loadPrnLog(false, true); }
       const more = e.target.closest("[data-prnmore]"); if (more) { more.disabled = true; loadPrnLog(true); }
     };
   }

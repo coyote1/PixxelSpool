@@ -288,7 +288,7 @@ def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str =
     for p in out:
         p["printer"] = p["printer"] or first
     names = [r[0] for r in conn.execute("SELECT COALESCE(printer, ?) AS p FROM prints GROUP BY p ORDER BY p", (first,)) if r[0]]
-    return {"prints": out, "count": len(rows), "grams": round(sum(r["grams"] or 0 for r in rows), 1), "cost": round(sum(cost), 2) if cost else None,
+    return {"prints": out, "count": len(rows), "failed": sum(1 for r in rows if r["state"] == "failed"), "grams": round(sum(r["grams"] or 0 for r in rows), 1), "cost": round(sum(cost), 2) if cost else None,
             "unpriced": sum(1 for r in rows if r["cost"] is None and (r["grams"] or 0) > 0), "printers": names,
             "projects": [r[0] for r in conn.execute("SELECT project FROM prints WHERE project IS NOT NULL GROUP BY project ORDER BY MAX(ts) DESC")],
             "trash": conn.execute("SELECT COUNT(*) FROM prints_trash WHERE ts >= datetime('now', 'localtime', ?)", (TRASH_DAYS,)).fetchone()[0]}

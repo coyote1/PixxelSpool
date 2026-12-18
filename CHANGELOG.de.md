@@ -36,8 +36,9 @@ PixxelSpool selbst eine Sicherung.
 - **Abgebrochene Drucke und übersprungene Objekte** erkennt PixxelSpool und fragt, ob du die Reste wiegen oder die Mengen prüfen willst.
 
 ### Geändert
-- **Druckerkarte** aufgeräumt: Pause und Abbrechen stehen beim Druck, Tempo, Steuerung und Hotend-Rack in einer Liste. In der großen Kameraansicht zoomst du mit dem Mausrad oder zwei Fingern.
+- **Druckerkarte** aufgeräumt: Pause und Abbrechen stehen beim Druck, Tempo, Steuerung und Hotend-Rack in einer Liste. In der großen Kameraansicht zoomst du mit dem Mausrad oder zwei Fingern. Das Fenster „Steuerung“ zeigt am Computer alles ohne Scrollen.
 - **Druckarchiv und Druckliste sind jetzt eins:** Unter Aufträge › Drucke schaltest du zwischen „Verlauf“ (jeder Druck) und „Dateien“ um, mit gemeinsamer Suche und Druckerfilter. Jeder Druck zeigt darunter alle weiteren Drucke derselben Datei. Die Statistik behält Zahlen und Diagramme.
+- **Mehrfarbige Rollen für eigene Marken:** eine Farbe, mehrere (bis zu 8, als Verlauf) oder fertig „Regenbogen“. Sie zählen beim Ordnen als „Mehrfarbig“.
 - **Druckarchiv und Statistik in der echten Farbe:** Wählst du beim Start einen anderen Platz als im Slicer, zeigen Bild, 3D-Ansicht und Farbpunkte die Farbe der Rolle, aus der gedruckt wurde. Beim erneuten Drucken siehst du sie schon bei der Auswahl.
 - **Bestellung erfassen und bearbeiten** im selben neuen Fenster: Farben, Anzahl, Refill, Preise, Datum und Versand.
 - **Freigehaltene Plätze** für bestellte Farben bleiben im Lager sichtbar, die Rolle kommt beim Scannen dorthin.

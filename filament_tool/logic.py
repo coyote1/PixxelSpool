@@ -356,14 +356,15 @@ TIDY_GROUPS = ["clear", "silk", "sparkle", "metal", "multi", "glow", "wood"]
 def _look(s: dict) -> str:
     """The look of a spool for the color order: clear (translucent), silk, sparkle (glitter, galaxy), metal, multi
     (several colors, gradient), glow, wood; "" for a plain color."""
-    own = s.get("look_p") or s.get("look_l")      # other brands: set for the color or its line
+    several = (s.get("kind") or "single") != "single"
+    own = s.get("look_p") or (None if several else s.get("look_l"))      # other brands: set for the color or its line
     if own in TIDY_GROUPS or own == "plain":
         return "" if own == "plain" else own
     line, name = (s.get("line") or ""), (s.get("name_en") or s.get("color_name") or "")
     low = (line + " " + name).lower()
     if "translucent" in low or "transparent" in low or re.search(r"\bclear\b", low):
         return "clear"
-    if (s.get("kind") or "single") != "single" or "multi-color" in low or "gradient" in low or "dynamic" in low:
+    if several or "multi-color" in low or "gradient" in low or "dynamic" in low:
         return "multi"
     if "silk" in low:
         return "silk"
@@ -1933,7 +1934,7 @@ def ams_candidates(conn: sqlite3.Connection, tray: dict, limit: int = 30) -> lis
     """Products to pick from when the AMS color is not in the catalog: same material first, then by color."""
     hexc = (tray.get("color") or "")[:7].lower()
     rows = [dict(r) for r in conn.execute(
-        "SELECT p.id, p.color_name, p.name_en, p.name_de, p.bambu_no, p.hex, p.material_id, l.name AS line "
+        "SELECT p.id, p.color_name, p.name_en, p.name_de, p.bambu_no, p.hex, p.colors, p.material_id, l.name AS line "
         "FROM products p JOIN lines l ON l.id = p.line_id WHERE p.in_catalog = 1 OR EXISTS "
         "(SELECT 1 FROM spools s WHERE s.product_id = p.id)").fetchall()]
     same = tray.get("filament_id") or ""
@@ -1946,7 +1947,7 @@ def ams_candidates(conn: sqlite3.Connection, tray: dict, limit: int = 30) -> lis
         for r in rows:
             r["same"] = (r["line"] or "").upper().split(" ")[0] == typ.split(" ")[0]
     rows.sort(key=lambda r: (not r["same"], r["dist"]))
-    return [{k: r[k] for k in ("id", "color_name", "name_en", "name_de", "bambu_no", "hex", "line", "same")}
+    return [{k: r[k] for k in ("id", "color_name", "name_en", "name_de", "bambu_no", "hex", "colors", "line", "same")}
             for r in rows[:limit]]
 
 

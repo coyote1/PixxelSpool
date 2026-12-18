@@ -756,9 +756,11 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
 .printer .pmini { margin-top: 6px; }
 .printer .pmini.warn .sub { color: var(--warn); }
 /* folded card: more air between name, state, progress bar and the time (looked squeezed) */
-.printer .phead > .grow { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.printer .phead > .grow { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .printer .phead > .grow > div:empty { display: none; }
-.printer .phead .pill { margin-top: 0; }
+/* the state as plain text, flush with the printer's name (a pill's padding would set it in) */
+.printer .phead .pill { margin: 0; padding: 0; border: 0; border-radius: 0; background: none !important; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; font-size: 13.5px; line-height: 1.3; }
+.printer .phead .pill + .pill { margin-left: 10px; }
 .printer .pmini { margin-top: 14px; }
 .printer .pmini .bar { height: 8px; border-radius: 99px; margin: 0 0 8px; }
 .printer .pmini .sub { display: block; }
@@ -1012,7 +1014,7 @@ pre.cmd { background: var(--empty); padding: 8px 10px; border-radius: 8px; font-
 ul.prints li.prow { gap: 10px; }
 .pthumb { flex: 0 0 auto; width: 44px; height: 44px; border-radius: 9px; object-fit: cover; background: var(--empty); }
 .pthumb.none { display: inline-block; opacity: .55; }
-ul.prints:not(:has(img.pthumb)) .pthumb.none { display: none; }   /* no print with a picture: no empty frames */
+ul.prints:not(.prncards):not(:has(img.pthumb)) .pthumb.none { display: none; }   /* no print with a picture: no empty frames */
 .pshot { margin: 4px 0 12px; border-radius: 14px; overflow: hidden; background: var(--empty); display: flex; justify-content: center; }
 .pshot img { display: block; width: 100%; max-width: 360px; aspect-ratio: 1; object-fit: contain; }
 .meters { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 10px; }
@@ -1042,6 +1044,13 @@ ul.prints:not(:has(img.pthumb)) .pthumb.none { display: none; }   /* no print wi
 .addcolor { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .addcolor input:not([type=color]) { flex: 1 1 120px; font: inherit; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .addcolor input[type=color] { width: 40px; height: 34px; padding: 0; border: 1px solid var(--line); border-radius: 8px; background: none; }
+#brandbox .addcolor select { flex: 1 1 170px; width: auto; min-width: 0; margin: 0; }
+.colpick { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; flex: 1 1 100%; min-width: 0; }
+.colstrip { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.colstrip .colprev { width: 30px; height: 30px; margin-right: 2px; }
+.colstrip input[type=color].on { outline: 2px solid var(--accent); outline-offset: 1px; }
+.colstrip .colmore { width: 40px; height: 34px; padding: 0; justify-content: center; font-size: 17px; }
+.colhex { display: inline-flex; gap: 6px; align-items: center; }
 .xbtn { border: 0; background: none; color: var(--quiet); cursor: pointer; padding: 0 2px; font-size: 15px; }
 #brandbox .addcolor input.hexin { flex: 0 0 96px; width: 96px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; text-transform: uppercase; }
 .addcolor input.bad { border-color: var(--bad); }
@@ -1703,8 +1712,11 @@ header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: trans
 .upnotesbody code { font-size: 12px; }
 
 /* own dialogs (instead of the browser's confirm/prompt) */
+/* every window the same: a solid card, the page behind it dimmed and blurred by the layer around it. No glass on the
+   window itself: inside a blurred layer its own blur has no effect, the page would show through sharp */
+:root { --scrim: rgba(0,0,0,.42); --scrimblur: blur(9px); }
 .dlgwrap { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 20px;
-  background: rgba(0,0,0,.35); opacity: 0; transition: opacity .18s; -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); }
+  background: var(--scrim); opacity: 0; transition: opacity .18s; -webkit-backdrop-filter: var(--scrimblur); backdrop-filter: var(--scrimblur); }
 .dlgwrap.in { opacity: 1; }
 .dlg { width: min(440px, 100%); background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 18px;
   padding: 18px 18px 14px; box-shadow: 0 20px 60px rgba(0,0,0,.35); transform: translateY(8px) scale(.98); transition: transform .2s cubic-bezier(.3,1.3,.5,1); }
@@ -1731,9 +1743,8 @@ header img.logo, header h1 { cursor: pointer; -webkit-tap-highlight-color: trans
 .dlg.stack .actions .grow { display: none; }
 .dlg.stack .actions [data-dok] { order: -1; }
 .dlg .dlgnote { display: block; margin-top: 8px; font-size: 13px; color: var(--quiet); }
-/* 1.1: questions (ask) as a glass alert: springs in, short ones centred like on iOS with buttons of equal width */
-.dlg.askdlg { background: var(--lg-strong); border: 1px solid var(--lg-edge); border-radius: 26px; padding: 22px 20px 16px;
-  -webkit-backdrop-filter: blur(30px) saturate(190%); backdrop-filter: blur(30px) saturate(190%);
+/* 1.1: questions (ask) as an alert: springs in, short ones centred like on iOS with buttons of equal width */
+.dlg.askdlg { background: var(--card); border: 1px solid var(--lg-edge); border-radius: 26px; padding: 22px 20px 16px;
   box-shadow: inset 0 1px 0 var(--lg-hi), 0 24px 60px rgba(0,0,0,.3), 0 4px 14px rgba(0,0,0,.1);
   transform: scale(.88); transition: transform .42s cubic-bezier(.3,1.3,.5,1); }
 .dlgwrap.in .dlg.askdlg { transform: none; }
@@ -1774,7 +1785,7 @@ button[data-act="live"] small { font-size: 11px; color: var(--quiet); font-weigh
 .swbtn { background: none !important; border: 0 !important; padding: 0 !important; min-height: 0 !important; box-shadow: none !important; cursor: zoom-in; border-radius: 50% !important; flex: none; }
 .swbtn:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .swzoom { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px;
-  background: rgba(0,0,0,.55); opacity: 0; transition: opacity .2s; -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+  background: var(--scrim); opacity: 0; transition: opacity .2s; -webkit-backdrop-filter: var(--scrimblur); backdrop-filter: var(--scrimblur); }
 .swzoom.in { opacity: 1; }
 .swzoom .swatch { width: min(64vw, 64vh, 360px) !important; height: min(64vw, 64vh, 360px) !important; border-radius: 50%; box-shadow: 0 20px 60px rgba(0,0,0,.45);
   transform: scale(.6); transition: transform .32s cubic-bezier(.3,1.3,.5,1); }
@@ -4196,7 +4207,7 @@ button.amsdry.off:hover { color: #ff9f0a; }
 .pctl select.pspeed { width: auto; margin: 0; min-height: 0; padding: 6px 10px; border-radius: 99px; font-size: 13px; }
 .pctl svg path[d^="M7 4.5"], .pctl svg path[d^="M6 6h"] { fill: currentColor; }
 .ctldlg { display: flex; flex-direction: column; gap: 6px; min-width: min(340px, 80vw); }
-.ctlh { margin: 10px 0 0; font-size: 12px; text-transform: uppercase; letter-spacing: .04em; color: var(--quiet); }
+.ctlh { margin: 0 2px 8px; font-size: 14px; }
 .ctldlg .ctlrow { display: flex; align-items: center; gap: 10px; min-height: 36px; }
 .ctldlg .ctlrow > span:first-child { flex: 1; min-width: 0; }
 .ctldlg .ctlin { display: inline-flex; align-items: center; gap: 6px; }
@@ -4284,8 +4295,21 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .ptrashdlg li button { min-height: 0; padding: 4px 12px; font-size: 13px; margin-left: 10px; }
 
 /* advanced control: tiles like the printer card, a round pad for X/Y */
-.dlg.ctlwide { width: min(520px, 100%); }
-.ctltiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+.dlg.ctlwide { width: min(520px, 100%); padding: 0 20px 20px; }
+.dlg.ctlwide > .actions { display: none; }      /* closed with the × like the other windows */
+.ctldlg { min-width: 0; }
+.ctlwide .ctldlg { gap: 0; }
+.ctlhead { position: sticky; top: 0; z-index: 6; display: flex; align-items: center; gap: 12px; margin: 0 -20px; padding: 16px 16px 12px 20px; background: var(--card); border-radius: 26px 26px 0 0; }
+.ctlhead h3 { flex: 1; min-width: 0; margin: 0; font-size: 18px; }
+.ctlhead .sheetx { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; }
+.ctlcol { min-width: 0; }
+.ctlcol:empty { display: none; }
+.ctlsec { margin-top: 16px; }
+.ctlcol > .ctlsec:first-child { margin-top: 0; }
+@media (min-width: 900px) { .dlg.ctlwide.two { width: min(940px, calc(100vw - 48px)); }
+  .ctldlg.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; } .ctldlg.two > .ctlhead { grid-column: 1 / -1; } }
+@media (max-width: 899px) { .ctlcol + .ctlcol { margin-top: 16px; } }
+.ctltiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }
 .ctltile { gap: 4px; }
 .ctltiles.temps { grid-template-columns: repeat(2, minmax(0, 1fr)); }   /* nozzles, bed, chamber: two by two */
 .ctldlg .ctltile output { min-width: 0; font-size: inherit; text-align: left; }
@@ -4304,9 +4328,8 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
   background: linear-gradient(90deg, var(--accent, #0a84ff) var(--v, 0%), color-mix(in srgb, var(--ink) 10%, transparent) var(--v, 0%)); }
 .ctltile input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .ctltile input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
-.ctlseg { display: flex; gap: 4px; padding: 3px; margin-bottom: 6px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.ctlseg button { flex: 1; min-height: 0; padding: 7px 8px; border: 0; border-radius: 99px; background: transparent; color: var(--ink); font-size: 13px; }
-.ctlseg button.on { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.2); font-weight: 600; }
+.ctldlg .seg.ctlseg { display: flex; width: 100%; max-width: none; box-sizing: border-box; margin-bottom: 8px; }
+.ctldlg .seg.ctlseg button { flex: 1; }
 .jog { position: relative; width: 216px; height: 216px; margin: 4px auto; border-radius: 50%; background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .jog::before { content: ""; position: absolute; inset: 46px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .jog button { position: absolute; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); display: grid; place-items: center; }
@@ -4319,7 +4342,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .jog .jhome.need { background: var(--accent, #0a84ff); color: #fff; }
 .ctlnote { text-align: center; margin: 4px 0 0; }
 .ctlpair { display: flex; gap: 6px; margin-top: 4px; }
-.ctlpair button { flex: 1; min-height: 0; padding: 7px 6px; border: 0; border-radius: 99px; font-size: 13px; color: var(--ink);
+.ctlpair button { flex: 1; white-space: nowrap; min-height: 0; padding: 7px 6px; border: 0; border-radius: 99px; font-size: 13px; color: var(--ink);
   background: color-mix(in srgb, var(--ink) 8%, transparent); display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
 .ctlpair button:disabled { opacity: .35; }
 .ctlpair svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
@@ -5086,8 +5109,29 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 /* Jobs › Prints: the history by day, and all prints of a file in its card */
 .arcbar .prnprn:empty { display: none; }
 .arcbar > .prnseg, .arcbar > .prnprn { display: inline-flex; min-width: 0; max-width: 100%; }
-.prnsum { margin: 0 0 4px; font-variant-numeric: tabular-nums; }
-.prnday { margin: 16px 2px 4px; font-size: 14px; color: var(--quiet); }
+.dlg.listdlg:has(> #arctool) { height: calc(100dvh - 40px); }      /* the same height while it loads and for every filter: nothing jumps */
+.prnkpis { margin: 0 0 6px; }
+.prnday { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 2px 8px; font-size: 15px; }
+.prnday .sub { margin: 0; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
+.prncards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.prnbody .prncards { margin: 0; padding: 0; }
+.prncard { display: flex; align-items: stretch; min-width: 0; min-height: 92px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1px solid transparent; transition: background .15s, border-color .15s; }
+.prncard:not(.ghost):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); border-color: var(--line); }
+.prncard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.prnbody .prncard .pthumb { width: 92px; height: auto; min-height: 92px; border-radius: 0; object-fit: contain; }
+.prnbody .prncard .pthumb.none { display: flex; align-items: center; justify-content: center; opacity: 1; }
+.prncard .pthumb.none .icon { width: 28px; height: 28px; color: var(--quiet); opacity: .5; }
+.prnbox { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; }
+.prnbox .prnname { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+.prnbox > .sub { margin: 0; font-size: 12.5px; }
+.prnfoot { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; padding-top: 4px; }
+.prnfoot .arcdots { margin: 0; min-width: 0; }
+.prnfoot .arcdots .swatch { width: 14px; height: 14px; }
+.prnfoot .prnsums { flex-direction: row; align-items: baseline; gap: 8px; margin-left: auto; font-size: 13px; white-space: nowrap; }
+.prnfoot .prnsums .pcost { color: var(--quiet); min-width: 0; width: auto; }
+.prncard.ghost .prnbox { gap: 10px; }
+.prncard.ghost i { height: 11px; width: 70%; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.prncard.ghost i + i { width: 40%; }
 .prnbody ul.prints, .pssame ul.prints { margin: 0; padding: 0; }
 .prnbody .pthumb { width: 60px; height: 60px; }
 .prnname { display: block; overflow-wrap: anywhere; }
@@ -5099,7 +5143,10 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .pssame li.cur { border-radius: 10px; border-color: transparent; padding-left: 8px; padding-right: 8px; background: color-mix(in srgb, var(--accent) 12%, transparent); cursor: default; }
 #stattabs .stgo::after { content: "›"; margin-left: 5px; opacity: .6; }
 @media (min-width: 900px) { .printsheet .psbody:has(> .pshot) > .pssame { grid-column: 1 / -1; } }
-@media (max-width: 600px) { .prnbody .pthumb { width: 52px; height: 52px; } .arcbar > .prnseg, .arcbar > .prnprn { flex: 1 1 100%; } .arcbar > .prnseg .seg, .arcbar > .prnprn .seg { display: flex; width: 100%; } .arcbar > span .seg button { flex: 1 1 auto; } }
+@media (max-width: 700px) { .dlg.listdlg:has(> #arctool) { height: 88dvh; }
+  .arckpis.prnkpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .prnkpis .kpi { padding: 8px 8px; } .prnkpis .kpi > .sub { font-size: 11px; } .prnkpis .kpi > b { font-size: 15px; white-space: nowrap; } .prnkpis .ihelp { display: none; }
+  .prncards { gap: 8px; } }
+@media (max-width: 600px) { .arcbar > .prnseg, .arcbar > .prnprn { flex: 1 1 100%; } .arcbar > .prnseg .seg, .arcbar > .prnprn .seg { display: flex; width: 100%; } .arcbar > span .seg button { flex: 1 1 auto; } }
 /* the open printer card: one look for everything in it. The job with its buttons, the filament check and the camera are
    tiles; speed, control and the hotend rack are rows of one group. Same gap everywhere */
 .printer .pinfo { container-type: inline-size; }
@@ -5119,6 +5166,10 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .printer .ptiles .dtile > b small { font-size: 11.5px; letter-spacing: -.02em; }
 .printer .ptiles .dtile .addons { min-height: 20px; gap: 10px; }
 .printer .ptiles .addon svg { width: 20px; height: 20px; }
+/* the note stays inside the card: from the left, middle or right edge of its column */
+.printer .ptiles .dtile[data-tip]::after { max-width: calc(300% + 12px) !important; }
+.printer .ptiles .dtile:nth-child(3n + 2)[data-tip]::after { left: 50% !important; transform: translateX(-50%); }
+.printer .ptiles .dtile:nth-child(3n)[data-tip]::after { left: auto !important; right: 0; }
 @container (max-width: 400px) { .ptiles .nwmore { display: none; } }
 @container (max-width: 300px) { .printer .ptiles .dtile { padding: 9px 8px; } .printer .ptiles .dtile > b { font-size: 15px; } .printer .ptiles .dtile > b small { font-size: 11px; } }
 .pgroup { margin: 0 0 10px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); }

@@ -3865,5 +3865,12 @@
  "What others wish for, and what most want:": "Was sich andere wünschen und die meisten wollen:",
  "Wish list on GitHub": "Wunschliste auf GitHub",
  "Drag sliced print files (.gcode.3mf) here, or add them from Prints.": "Zieh geslicte Druckdateien (.gcode.3mf) hierher oder füge sie unter „Drucke“ hinzu.",
- "Remove the print file of “{0}”? The print and its picture stay in the history.": "Druckdatei von „{0}“ entfernen? Der Druck und sein Bild bleiben im Verlauf."
+ "Remove the print file of “{0}”? The print and its picture stay in the history.": "Druckdatei von „{0}“ entfernen? Der Druck und sein Bild bleiben im Verlauf.",
+ "At most 8 colors per spool": "Höchstens 8 Farben pro Rolle",
+ "One color": "Eine Farbe",
+ "Several": "Mehrere",
+ "Rainbow": "Regenbogen",
+ "Color {0}": "Farbe {0}",
+ "Add another color": "Weitere Farbe hinzufügen",
+ "Successful": "Erfolgreich"
 }
