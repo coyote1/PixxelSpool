@@ -3790,11 +3790,14 @@
  "No slot is locked yet.": "Er is nog geen plek vergrendeld.",
  "A locked slot waits for one color or for every color of a line, even when the spool is empty. When tidying up, the spool stays there, and no other color is put there.": "Een vergrendelde plek wacht op één kleur of op elke kleur van een lijn, ook als de spoel leeg is. Bij het opruimen blijft de spoel daar en komt er geen andere kleur.",
  "How to lock a slot": "Zo vergrendel je een plek",
- "One spool: tap it, then “…” › Lock slot.": "Eén spoel: tik erop, dan “…” › Plek vergrendelen.",
- "Several at once: Select, tap the spools, then Lock slot.": "Meerdere tegelijk: Selecteren, tik op de spoelen, dan Plek vergrendelen.",
- "A whole storage: Options › Storage › “Does every color keep its slot here?”": "Een hele opslag: Opties › Opslag › “Houdt elke kleur hier haar plek?”",
  "This color is on the way. Tidying up kept the slot free for it: when the spool arrives and you scan it, it goes here. After that the slot is a normal slot again.": "Deze kleur is onderweg. Bij het opruimen is deze plek ervoor vrijgehouden: komt de spoel aan en scan je hem, dan gaat hij hierheen. Daarna is het weer een gewone plek.",
  "{0} is kept free": "{0} wordt vrijgehouden",
  "Release the slot": "Plek vrijgeven",
- "The slot is free for every color again.": "De plek is weer vrij voor elke kleur."
+ "The slot is free for every color again.": "De plek is weer vrij voor elke kleur.",
+ "One spool": "Eén spoel",
+ "Tap it, then “…” › Lock slot": "Tik erop, dan “…” › Plek vergrendelen",
+ "Several at once": "Meerdere tegelijk",
+ "Select, tap the spools, then Lock slot": "Selecteren, tik op de spoelen, dan Plek vergrendelen",
+ "A whole storage": "Een hele opslag",
+ "Options › Storage › “Does every color keep its slot here?”": "Opties › Opslag › “Houdt elke kleur hier haar plek?”"
 }

@@ -3617,10 +3617,14 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#lockview")) {
     const n = overview.slots.filter((x) => x.lock).length, on = !document.body.classList.contains("lockview");
     if (on && !n) {     // nothing to highlight: what locking is and how it works, instead of a short message
-      ask(`<p>${esc(L("No slot is locked yet."))}</p><p class="sub">${esc(L("A locked slot waits for one color or for every color of a line, even when the spool is empty. When tidying up, the spool stays there, and no other color is put there."))}</p>
-        <h4>${esc(L("How to lock a slot"))}</h4><ul class="lockhow"><li>${esc(L("One spool: tap it, then “…” › Lock slot."))}</li><li>${esc(L("Several at once: Select, tap the spools, then Lock slot."))}</li>
-        <li>${esc(L("A whole storage: Options › Storage › “Does every color keep its slot here?”"))}</li></ul>`,
-        { html: true, block: true, cls: "simple stack", title: L("Lock slots"), noCancel: true, ok: L("Got it") });
+      const way = (ico, t, how) => `<li><span class="lhico">${ico}</span><span><b>${esc(t)}</b><small>${esc(how)}</small></span></li>`;
+      ask(`<div class="lhhead"><span class="lhbig">${LOCK_ICO}</span><p>${esc(L("No slot is locked yet."))}</p></div>
+        <p class="sub lhwhy">${esc(L("A locked slot waits for one color or for every color of a line, even when the spool is empty. When tidying up, the spool stays there, and no other color is put there."))}</p>
+        <h4 class="lhh">${esc(L("How to lock a slot"))}</h4><ul class="lockhow">
+        ${way(LOCK_ICO, L("One spool"), L("Tap it, then “…” › Lock slot"))}
+        ${way('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><path d="M15 17l2 2 4-4"/></svg>', L("Several at once"), L("Select, tap the spools, then Lock slot"))}
+        ${way('<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M3 9h18M3 15h18M9 3v18M15 3v18"/></svg>', L("A whole storage"), L("Options › Storage › “Does every color keep its slot here?”"))}</ul>`,
+        { html: true, block: true, cls: "simple stack lockhelp", title: L("Lock slots"), noCancel: true, ok: L("Got it") });
       return;
     }
     if (on && UNSCAN) unscanOn(false);      // one highlight at a time

@@ -5001,6 +5001,21 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 /* shopping list: "Refill" always takes the same room (also where the color has no refill), so "Shop" and "Refill" line up row by row */
 ul.shop li > :is(button.rfl, .rflgap) { flex: none; box-sizing: border-box; min-width: 78px; justify-content: center; text-align: center; }
 ul.shop li > .rflgap { display: inline-block; }
-/* Highlight locked slots, none locked yet: how to lock one */
-.lockhow { margin: 6px 0 0; padding-left: 1.2em; text-align: left; }
-.lockhow li { margin: 4px 0; }
+/* Highlight locked slots, none locked yet: what locking is and the three ways to do it, as cards */
+.dlg.askdlg.simple.lockhelp { width: min(420px, 100%); }
+.lockhelp .lhhead { display: flex; flex-direction: column; align-items: center; gap: 10px; margin: 2px 0 10px; }
+.lockhelp .lhbig { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 16px; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.lockhelp .lhbig .lockico { width: 26px; height: 26px; fill: currentColor; }
+.lockhelp .lhhead p { margin: 0; font-weight: 600; }
+.lockhelp .lhwhy { margin: 0 0 18px; line-height: 1.45; }
+.lockhelp .lhh { margin: 0 0 8px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--quiet); }
+.lockhow { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 8px; text-align: left; }
+.lockhow li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+.lockhow .lhico { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.lockhow .lhico svg { width: 18px; height: 18px; }
+.lockhow .lhico .lockico { fill: currentColor; }
+.lockhow b { display: block; font-size: 14.5px; }
+.lockhow small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--quiet); }
