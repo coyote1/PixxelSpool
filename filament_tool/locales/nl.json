@@ -3859,5 +3859,11 @@
  "PixxelSpool does not know receipts of this shop yet. Shop, day and sum are guesses: enter the spools and items yourself. The receipt is kept with the purchase anyway.": "Bonnen van deze winkel kent PixxelSpool nog niet. Winkel, dag en bedrag zijn geschat: vul de spoelen en artikelen zelf in. De bon wordt toch bij de aankoop bewaard.",
  "PixxelSpool cannot read this PDF (a scan or a photo?). Enter the purchase yourself: the receipt is kept with it anyway.": "Deze pdf kan PixxelSpool niet lezen (een scan of foto?). Vul de aankoop zelf in: de bon wordt er toch bij bewaard.",
  "Help us read it: send the receipt with name and address blacked out.": "Help ons hem te leren lezen: stuur de bon met zwartgemaakte naam en adres.",
- "Send in the receipt": "Bon insturen"
+ "Send in the receipt": "Bon insturen",
+ "Nozzle, hardened steel": "Mondstuk, gehard staal",
+ "Nozzle, stainless steel": "Mondstuk, roestvrij staal",
+ "Nozzle, tungsten carbide": "Mondstuk, wolfraamcarbide",
+ "Hotend": "Hotend",
+ "Build plate": "Bouwplaat",
+ "Fan": "Ventilator"
 }

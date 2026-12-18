@@ -3859,5 +3859,11 @@
  "PixxelSpool does not know receipts of this shop yet. Shop, day and sum are guesses: enter the spools and items yourself. The receipt is kept with the purchase anyway.": "PixxelSpool aún no conoce los recibos de esta tienda. Tienda, fecha y suma son estimaciones: añade tú las bobinas y artículos. El recibo se guarda igualmente con la compra.",
  "PixxelSpool cannot read this PDF (a scan or a photo?). Enter the purchase yourself: the receipt is kept with it anyway.": "PixxelSpool no puede leer este PDF (¿un escaneo o una foto?). Añade tú la compra: el recibo se guarda igualmente con ella.",
  "Help us read it: send the receipt with name and address blacked out.": "Ayúdanos a leerlo: envía el recibo con nombre y dirección tapados.",
- "Send in the receipt": "Enviar el recibo"
+ "Send in the receipt": "Enviar el recibo",
+ "Nozzle, hardened steel": "Boquilla, acero endurecido",
+ "Nozzle, stainless steel": "Boquilla, acero inoxidable",
+ "Nozzle, tungsten carbide": "Boquilla, carburo de tungsteno",
+ "Hotend": "Hotend",
+ "Build plate": "Placa de impresión",
+ "Fan": "Ventilador"
 }

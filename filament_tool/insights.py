@@ -892,15 +892,31 @@ def parts_view(conn: sqlite3.Connection) -> list:
     return sorted(out, key=lambda p: (not (p["low"] or p["worn"]), str(p.get("name") or "").lower()))
 
 
-# what a nozzle usually lasts in print hours, by its material: Bambu Lab names no figure (a nozzle is swapped by its
-# state); these are common values from users for PLA/PETG. Abrasive filament (CF, GF) wears it much faster.
-NOZZLE_LIFE = ((r"wolfram|tungsten|carbide|karbid|carbure", 3000), (r"geh[äa]rt|hardened|endurecid|tremp|gehard", 1000),
-               (r"edelstahl|stainless|inoxidable|inox|roestvrij", 500), (r"^(?!.*(?:fan|l[üu]fter|cooling|ventil)).*(?:d[üu]se|nozzle|hotend|boquilla|buse)", 500))
-
-
 def nozzle_life(name: str) -> int:
     """Print hours a nozzle of this name usually lasts (0: not a nozzle)."""
-    return next((h for pat, h in NOZZLE_LIFE if re.search(pat, str(name or ""), re.I)), 0)
+    return PART_KINDS.get(part_kind(name), 0)
+
+
+# what kind of part it is, chosen in its window: a nozzle by its material, with the print hours it usually lasts
+# what a nozzle usually lasts in print hours, by its material: Bambu Lab names no figure (a nozzle is swapped by its
+# state); these are common values from users for PLA/PETG. Abrasive filament (CF, GF) wears it much faster.
+PART_KINDS = {"nozzle_hardened": 1000, "nozzle_steel": 500, "nozzle_carbide": 3000, "hotend": 0, "plate": 0, "fan": 0, "other": 0}
+
+
+def part_kind(name: str) -> str:
+    """The kind a part of this name most likely is (chosen in advance, the user can change it)."""
+    n = str(name or "")
+    if re.search(r"fan|l[üu]fter|ventil", n, re.I):
+        return "fan"
+    if re.search(r"plate|platte|plaque|placa|\bPEI\b", n, re.I):
+        return "plate"
+    if re.search(r"d[üu]se|nozzle|boquilla|buse|mondstuk|hotend", n, re.I):
+        for kind, pat in (("nozzle_carbide", r"wolfram|tungsten|carbide|karbid|carbure"), ("nozzle_hardened", r"geh[äa]rt|hardened|endurecid|tremp|gehard"),
+                          ("nozzle_steel", r"edelstahl|stainless|inoxidable|inox|roestvrij")):
+            if re.search(pat, n, re.I):
+                return kind
+        return "hotend" if re.search(r"hotend", n, re.I) else "nozzle_steel"      # a plain nozzle is stainless steel
+    return "other"
 
 
 def _parts() -> list:
@@ -922,6 +938,7 @@ def save_part(p: dict) -> dict:
          "qty": int(_num(p.get("qty") or 0, 0, 9999, "amount")), "min": int(_num(p.get("min") or 0, 0, 999, "amount")),
          "life": int(_num(p.get("life") or 0, 0, 100000, "amount")), "note": str(p.get("note") or "").strip()[:500]}
     c["price"] = round(_num(price, 0, 100000, "amount"), 2) if price not in (None, "") else None
+    c["kind"] = p.get("kind") if p.get("kind") in PART_KINDS else (old or {}).get("kind") or part_kind(name)
     if p.get("order") and not old:
         c["order"] = str(p["order"])[:40]
     c.setdefault("mounted", [])
@@ -1051,7 +1068,7 @@ def parts_from_order(oid: str, pick: Optional[list] = None) -> int:
             parts = [{**x, "qty": int(x.get("qty") or 0) + q} if x is hit else x for x in parts]
         else:
             parts.append({"id": "p" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17] + str(n), "name": name[:80], "qty": q, "min": 0,
-                          "life": nozzle_life(name), "note": "", "price": each.get(name.lower()), "order": oid, "mounted": []})
+                          "kind": part_kind(name), "life": nozzle_life(name), "note": "", "price": each.get(name.lower()), "order": oid, "mounted": []})
         n += q
     settings.save({"parts": parts})
     return n

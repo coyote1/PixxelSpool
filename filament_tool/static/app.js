@@ -12198,13 +12198,27 @@ function supDialog(s, name = "") {
   });
 }
 // spare parts and accessories (Options › Shopping): stock, minimum, mounted on a printer with its print hours
-let PARTS = [], NOZZLE_LIFE = [];
-const nozzleLife = (name) => (NOZZLE_LIFE.find(([p]) => new RegExp(p, "i").test(name || "")) || [])[1] || 0;
+let PARTS = [], PART_KINDS = {};
+// the kinds of part (insights.PART_KINDS: print hours a nozzle of it usually lasts) and the one a name most likely is
+const PART_KIND_NAMES = [["nozzle_hardened", "Nozzle, hardened steel"], ["nozzle_steel", "Nozzle, stainless steel"], ["nozzle_carbide", "Nozzle, tungsten carbide"],
+  ["hotend", "Hotend"], ["plate", "Build plate"], ["fan", "Fan"], ["other", "Other"]];
+function partKind(n) {
+  n = String(n || "");
+  if (/fan|l[üu]fter|ventil/i.test(n)) return "fan";
+  if (/plate|platte|plaque|placa|\bPEI\b/i.test(n)) return "plate";
+  if (/d[üu]se|nozzle|boquilla|buse|mondstuk|hotend/i.test(n)) {
+    if (/wolfram|tungsten|carbide|karbid|carbure/i.test(n)) return "nozzle_carbide";
+    if (/geh[äa]rt|hardened|endurecid|tremp|gehard/i.test(n)) return "nozzle_hardened";
+    if (/edelstahl|stainless|inoxidable|inox|roestvrij/i.test(n)) return "nozzle_steel";
+    return /hotend/i.test(n) ? "hotend" : "nozzle_steel";
+  }
+  return "other";
+}
 const partHrs = (h) => String(h).replace(/\./, DEC());
 const partPrinters = () => [...new Set((overview?.printers || []).map((p) => p.name).filter(Boolean))];
 async function loadParts() {
   const box = $("#partbox"); if (!box) return;
-  let r; try { r = await api("api/parts"); PARTS = r.parts; NOZZLE_LIFE = r.nozzle_life || []; } catch (e) { return; }
+  let r; try { r = await api("api/parts"); PARTS = r.parts; PART_KINDS = r.kinds || {}; } catch (e) { return; }
   const n = PARTS.length, low = PARTS.filter((p) => p.low || p.worn).length;
   optSum("#parttool", n ? [Lp(n, "{0} part", "{0} parts"), low ? Lp(low, "{0} needs attention", "{0} need attention") : ""].filter(Boolean).join(" · ") : "");
   box.innerHTML = `<div class="optcard ordlist">${PARTS.map((p) => {
@@ -12256,8 +12270,9 @@ async function partDialog(p) {
   const sh = ordSheet(p ? p.name : L("Add part"), esc(L("Nozzles, build plates, fans, blades … with how many you have and when to reorder. Mounted on a printer, PixxelSpool counts its print hours.")),
     `<div class="kpis ordkpis oa-kpis">
       ${field("ptName", L("Name"), `value="${esc(p?.name || "")}" autocomplete="off" placeholder="${esc(L("e.g. Hardened steel nozzle 0.4 mm"))}"`, "odate")}
+      <label class="kpi"><span class="sub">${esc(L("Kind"))}</span><span class="kin"><select id="ptKind">${PART_KIND_NAMES.map(([k, t]) => `<option value="${k}"${k === (p?.kind || partKind(p?.name)) ? " selected" : ""}>${esc(L(t))}</option>`).join("")}</select></span></label>${field("ptLife", L("Lasts (print hours)"), `type="number" min="0" max="100000" value="${p?.life || ""}" placeholder="–" title="${esc(L("For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster."))}"`)}
       ${field("ptQty", L("In stock"), `type="number" min="0" max="9999" value="${p ? p.qty : 1}"`)}${field("ptMin", L("Minimum"), `type="number" min="0" max="999" value="${p ? p.min || "" : ""}" placeholder="–"`)}
-      ${field("ptPrice", L("Price each"), `inputmode="decimal" data-money value="${p?.price != null ? esc(priceStr(p.price)) : ""}" placeholder="–"`)}${field("ptLife", L("Lasts (print hours)"), `type="number" min="0" max="100000" value="${p?.life || ""}" placeholder="–" title="${esc(L("For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster."))}"`)}
+      ${field("ptPrice", L("Price each"), `inputmode="decimal" data-money value="${p?.price != null ? esc(priceStr(p.price)) : ""}" placeholder="–"`, "odate")}
       ${field("ptNote", L("Note"), `value="${esc(p?.note || "")}" autocomplete="off"`, "odate")}
     </div>
     ${p ? `<p class="sub osec">${esc(L("Mounted"))}</p>${mounts ? `<ul class="shop orditems ordro">${mounts}</ul>` : `<p class="sub">${esc(L("Not mounted on a printer."))}</p>`}
@@ -12269,7 +12284,12 @@ async function partDialog(p) {
   // a nozzle: what it usually lasts, as long as nobody typed a value
   let lifeAuto = !p?.life;
   $w("#ptLife").addEventListener("input", () => { lifeAuto = false; });
-  $w("#ptName").addEventListener("input", () => { if (lifeAuto) { const h = nozzleLife($w("#ptName").value); $w("#ptLife").value = h || ""; } });
+  // the kind: chosen in advance from the name (while not picked by hand); it sets the print hours while none were typed
+  let kindAuto = !p?.kind;
+  const kindLife = () => { if (lifeAuto) $w("#ptLife").value = PART_KINDS[$w("#ptKind").value] || ""; };
+  $w("#ptName").addEventListener("input", () => { if (kindAuto) { $w("#ptKind").value = partKind($w("#ptName").value); $w("#ptKind").sync?.(); kindLife(); } });
+  $w("#ptKind").addEventListener("change", () => { kindAuto = false; kindLife(); });
+  pickList($w("#ptKind"));
   w.addEventListener("click", async (e) => {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     try {
@@ -12288,7 +12308,7 @@ async function partDialog(p) {
       }
       if (!e.target.closest("[data-psave]")) return;
       await api("api/parts", { method: "POST", body: { id: p?.id, name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
-        price: num($w("#ptPrice").value), life: $w("#ptLife").value, note: $w("#ptNote").value } });
+        price: num($w("#ptPrice").value), life: $w("#ptLife").value, kind: $w("#ptKind").value, note: $w("#ptNote").value } });
       toast(L("Saved")); sh.close(null); after();
     } catch (err) { toast(tr(err.message)); }
   });
