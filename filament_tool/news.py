@@ -17,6 +17,8 @@ An entry:
                 more: two or three sentences, shown in the window when the tile is tapped, with a button to `go`,
                 size: "" | "big" | "wide" (a row holds three small ones, big counts as two), below: "1.3.1-alpha.1":
                 only for those who come from a version before this one, because the others know it already
+    scene       "tree": a greeting with this animated picture on top (xmasScene in app.js), `lines` are its further
+                paragraphs. It comes on its own before everything else, what's new follows right after it
     button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
 
 Conditions, all optional, all have to be met:
@@ -39,6 +41,12 @@ from typing import Optional
 FACTS = ("printer", "ha", "orders", "reader", "control")     # main._news_facts fills them in
 
 NEWS = [
+    {"id": "xmas-2026", "version": "1.4.0-beta.1", "who": "update", "end": "2026-12-26", "scene": "tree",
+     "title": "Merry Christmas!",
+     "text": "What a start: PixxelSpool has already been downloaded more than 200 times. Thank you all for being part of it!",
+     "lines": ["PixxelSpool is my hobby project, and your reports and ideas make it better and better.",
+               "I wish you all happy holidays and a good time with your loved ones."],
+     "button": {"label": "See what's new"}},
     {"id": "1.4.0-beta.1", "version": "1.4.0-beta.1", "release": True,
      "text": "Orders and invoices are the focus this time.",
      "tiles": [
@@ -126,10 +134,13 @@ def _needs(n: dict, c: dict) -> bool:
 
 def pick(c: dict, ver, notes: str = "", items: Optional[list] = None) -> Optional[dict]:
     """The one message that is due now, or None. After an update what's new comes first (as tiles, or the plain
-    changelog `notes` when the version has no entry here); everything else waits for the next start, in the order of
+    changelog `notes` when the version has no entry here), only a greeting (scene) is shown before it; everything else waits for the next start, in the order of
     the list. c: version, since (what the device saw last), first_version, prev_version, setup_done, today, seen,
     device_seen, host, models, facts."""
     due = [n for n in (NEWS if items is None else items) if applies(n, c, ver)]
+    hello = next((n for n in due if n.get("scene")), None)
+    if hello:
+        return hello
     rel = [n for n in due if n.get("release")]
     if rel:
         return max(rel, key=lambda n: ver(n["version"]))
@@ -146,7 +157,7 @@ def find(nid: str, version: str, ver) -> Optional[dict]:
 
 def shown(n: dict, c: dict, ver) -> dict:
     """What the browser needs of it: without the conditions, and without tiles that do not fit this installation."""
-    out = {k: n[k] for k in ("id", "version", "release", "title", "text", "button", "once") if n.get(k)}
+    out = {k: n[k] for k in ("id", "version", "release", "title", "text", "lines", "scene", "button", "once") if n.get(k)}
     since = ver(c["since"])         # none when the message is opened by hand: then with all tiles
     out["tiles"] = [{k: t[k] for k in ("icon", "title", "text", "more", "go", "size") if t.get(k)} for t in n.get("tiles") or []
                     if _needs(t, c) and not (t.get("below") and since and since >= ver(t["below"]))]

@@ -2206,19 +2206,75 @@ async function startNews() {
     const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}`), n = r.item;
     // seen only once the window was closed with its button: who leaves through a tile finds it again at the next start
     const seen = () => {
+      if (n?.scene) return api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});      // a greeting: the version's news still follows
       if (n?.once === "device") setPref("newsSeen", JSON.stringify([...newsIds(), n.id].slice(-50)));
       else if (n && !n.release) api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});
       setPref("seenVersion", r.version);
     };
     if (!n && !r.notes) return seen();
     while (busyForAsk() || document.body.classList.contains("wizopen")) await new Promise((go) => setTimeout(go, 2000));
-    await newsWindow(r, seen);
+    if (n?.scene) { if (await helloWindow(n)) { await seen(); setTimeout(startNews, 260); } } else await newsWindow(r, seen);
   } catch (e) { /* offline: at the next start */ } finally { newsBusy = false; }
+}
+// a greeting: an animated picture, a few lines, one button
+async function helloWindow(n) {
+  const name = '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>';
+  const p = [n.text, ...(n.lines || [])].map((t) => `<p>${esc(L(t)).replace("PixxelSpool", name)}</p>`).join("");
+  const shown = ask(`<div class="hellopic" aria-hidden="true"></div><div class="hellotext"><h3>${esc(L(n.title))}</h3>${p}<p class="hellosign" translate="no">pixxelhoff</p></div>`,
+    { block: true, noCancel: true, keep: true, ok: L(n.button.label), cls: "hellodlg" });
+  const pic = [...document.querySelectorAll(".hellodlg .hellopic")].pop();
+  xmasScene(pic); pic.onclick = () => xmasScene(pic);      // a tap prints it once more
+  return await shown;
+}
+// A Christmas tree, printed layer by layer like on a real printer; its baubles and presents are little spools.
+function xmasScene(box) {
+  const MS = 118, LAYER = 10, FLOOR = 268, layers = [], calm = calmOn();
+  for (let i = 0; i < 2; i++) layers.push([13, "#7a5230"]);
+  for (const [from, to, n] of [[98, 40, 7], [74, 28, 6], [52, 7, 6]]) for (let i = 0; i < n; i++)
+    layers.push([from + (to - from) * i / (n - 1), ["#1c8a4a", "#23a058", "#1f9550"][layers.length % 3]]);
+  const y = (i) => FLOOR - i * LAYER, end = layers.length * MS, left = (i) => i % 2 === 0;
+  const spool = (x, cy, r, c, cls, d, rib = "") => `<g class="${cls}" style="--d:${d}ms" transform="translate(${x} ${cy})"><g><circle r="${r}" fill="${c}"/><circle r="${r * .74}" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="${r * .12}"/>
+      <circle r="${r * .5}" fill="#23262e"/><circle r="${r * .2}" fill="#0d1224"/><path d="M${-r * .62} ${-r * .5}A${r * .8} ${r * .8} 0 0 1 ${-r * .1} ${-r * .79}" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="${r * .13}" stroke-linecap="round"/>${rib}</g></g>`;
+  const bow = (r) => `<path d="M0 ${-r}C${-r * .75} ${-r * 1.75} ${-r * 1.05} ${-r * .95} 0 ${-r}C${r * .75} ${-r * 1.75} ${r * 1.05} ${-r * .95} 0 ${-r}Z" fill="#fff" stroke="#e6dff0" stroke-width="1"/>`;
+  const lines = layers.map(([w, c], i) => { const a = left(i) ? 320 - w : 320 + w, b = 640 - a;
+    return `<path class="xl" pathLength="1" style="--d:${i * MS}ms" d="M${a} ${y(i)}H${b}" stroke="${c}"/><path class="xl shine" pathLength="1" style="--d:${i * MS}ms" d="M${a} ${y(i) - 2.4}H${b}"/>`; }).join("");
+  const balls = [[262, 4, "#e23b4e"], [372, 4, "#f5b93a"], [312, 5, "#d81b78"], [284, 8, "#4c8dff"], [352, 7, "#e23b4e"], [276, 11, "#f5b93a"], [362, 11, "#d81b78"], [318, 12, "#ffffff"], [298, 15, "#e23b4e"], [343, 16, "#4c8dff"], [314, 18, "#f5b93a"]]
+    .map(([x, i, c], k) => spool(x, y(i) + 2, 8.5, c, "xpop", end + 150 + k * 65)).join("");
+  const lamps = [[235, 2.5], [250, 3.5], [388, 3.5], [403, 2.5], [300, 3], [340, 2.4], [259, 9.5], [380, 9.5], [320, 9.6], [280, 14.5], [360, 14.5], [322, 14.8], [330, 6.6], [299, 10.6], [340, 13]]
+    .map(([x, i], k) => `<circle class="xlamp" style="--d:${end + 300 + k * 45}ms;--t:${(k * 37) % 17 / 10}s" cx="${x}" cy="${y(i)}" r="2.7" fill="${["#ffe9a8", "#ff9dc4", "#bfe0ff"][k % 3]}"/>`).join("");
+  const gifts = spool(214, 258, 19, "#d81b78", "xdrop", end + 520, bow(19)) + spool(176, 263, 14, "#4c8dff", "xdrop", end + 640, bow(14)) + spool(428, 257, 20, "#f5b93a", "xdrop", end + 580, bow(20)) + spool(467, 263, 14, "#23a058", "xdrop", end + 700, bow(14));
+  const star = Array.from({ length: 10 }, (_, k) => { const r = k % 2 ? 7 : 16, a = Math.PI * k / 5 - Math.PI / 2; return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`; }).join(" ");
+  const sky = Array.from({ length: 26 }, (_, k) => `<circle class="xsky" style="--t:${(k * 7) % 30 / 10}s" cx="${(k * 97 + 23) % 640}" cy="${(k * 53 + 11) % 170}" r="${k % 4 ? .9 : 1.5}"/>`).join("");
+  const snow = Array.from({ length: 34 }, (_, k) => `<i style="left:${(k * 61 + 7) % 100}%;--s:${[3, 4, 6, 3, 5][k % 5]}px;--t:${7 + (k * 13) % 8}s;--w:${(k * 29) % 150 / 10}s;--x:${(k % 2 ? 1 : -1) * (12 + (k * 11) % 26)}px;opacity:${[.5, .75, .95, .6, .85][k % 5]}"></i>`).join("");
+  box.innerHTML = `<svg viewBox="0 0 640 310" preserveAspectRatio="xMidYMax slice"><defs>
+      <radialGradient id="xglow"><stop offset="0" stop-color="#ffe08a" stop-opacity=".85"/><stop offset=".35" stop-color="#ffd36a" stop-opacity=".28"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>
+      <radialGradient id="xwarm"><stop offset="0" stop-color="#ff7fb3" stop-opacity=".38"/><stop offset="1" stop-color="#ff7fb3" stop-opacity="0"/></radialGradient></defs>
+    ${sky}<ellipse cx="320" cy="262" rx="300" ry="130" fill="url(#xwarm)"/>
+    <path d="M0 262Q120 226 260 258T640 244V310H0Z" fill="#c9d6ef" opacity=".35"/><path d="M0 284Q150 258 330 276T640 270V310H0Z" fill="#eef3ff"/>
+    <rect x="196" y="273" width="248" height="9" rx="4.5" fill="#3a3f4b"/><rect x="196" y="273" width="248" height="3" rx="1.5" fill="#6a7180"/><rect x="214" y="282" width="212" height="5" rx="2.5" fill="#23262e"/>
+    ${lines}${gifts}${lamps}${balls}
+    <g transform="translate(320 60)"><circle class="xglow" style="--d:${end + 900}ms" r="58" fill="url(#xglow)"/><g class="xstar" style="--d:${end + 900}ms"><polygon points="${star}" fill="#ffd257" stroke="#fff1bf" stroke-width="1.6" stroke-linejoin="round"/></g></g>
+    <g class="xrail"><rect x="-20" y="-31" width="680" height="5" rx="2.5" fill="#565d6d"/><rect x="-20" y="-31" width="680" height="1.6" rx=".8" fill="#8b93a5"/>
+      <g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="#23a058" stroke-width="3" opacity=".9"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
+        <path d="M-11 -32L-1 -20M-1 -32L-11 -20M1 -32L11 -20M11 -32L1 -20" stroke="#d81b78" stroke-width="3.4" stroke-linecap="round"/><path d="M-9 -14H9L3 -5H-3Z" fill="#b9853b"/><circle r="5" cy="-3" fill="#ffd98a" opacity=".8"/></g></g>
+  </svg><div class="xsnow">${snow}</div>`;
+  const rail = box.querySelector(".xrail"), head = box.querySelector(".xhead");
+  if (calm) { rail.remove(); box.classList.add("still"); return; }
+  box.classList.remove("still");
+  // the head follows the line that is being laid, then drives up out of the picture
+  const total = end + 900, rk = [], hk = [];
+  layers.forEach(([w], i) => {
+    const a = left(i) ? 320 - w : 320 + w, t = i * MS / total, u = (i + .94) * MS / total;
+    rk.push({ offset: t, transform: `translateY(${y(i)}px)` }, { offset: u, transform: `translateY(${y(i)}px)` });
+    hk.push({ offset: t, transform: `translateX(${a}px)` }, { offset: u, transform: `translateX(${640 - a}px)` });
+  });
+  rk.push({ offset: 1, transform: "translateY(-30px)" }); hk.push({ offset: 1, transform: "translateX(420px)" });
+  rail.animate(rk, { duration: total, fill: "both" }); head.animate(hk, { duration: total, fill: "both" });
 }
 // Options › About and the address with ?news=
 async function showNews(id) {
   let r; try { r = await api(`api/news?show=${encodeURIComponent(id)}`); } catch (e) { return toast(tr(e.message)); }
-  if (r.item || r.notes) await newsWindow(r); else toast(L("There is nothing new to show."));
+  if (r.item?.scene) await helloWindow(r.item); else if (r.item || r.notes) await newsWindow(r); else toast(L("There is nothing new to show."));
 }
 // a printer was added while PixxelSpool is open: there may be a note about its model
 function newsForModels() {
@@ -2985,7 +3041,7 @@ function openCtl(pid) {
   const done = ask(`<div class="ctldlg${two ? " two" : ""}" data-printer="${esc(p.id)}"><div class="ctlhead"><h3>${esc(name)}</h3><button type="button" class="sheetx" data-dc aria-label="${esc(L("Close"))}">×</button></div><div class="ctlcol">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}</div><div class="ctlcol">${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles temps")}</div></div>`, { block: true, noCancel: true, cls: `ctlwide${two ? " two" : ""}` });
   [...document.querySelectorAll(".ctlwide .sheetx")].pop()?.focus({ preventScroll: true });
   const img = [...document.querySelectorAll(".ctlwide .ctlcam img")].pop(); if (!img) return;
-  cam.dlg = true; syncCam();   // the card's picture pauses: one stream is enough
+  cam.dlg = p.id; syncCam();   // the card's picture pauses: one stream is enough
   let ac = null, open = true;
   const play = () => {   // as the card's picture: Home Assistant's sidebar reads the stream itself; new every 9 minutes (the server ends it after 10)
     if (!open) return;
@@ -9419,45 +9475,55 @@ function fmtMin(m) { return m == null ? "" : m >= 60 ? `${Math.floor(m / 60)} h 
 // camera image: its own element so the 10-second redraw does not interrupt the stream
 // shown whenever the printer card is unfolded, unless closed with its × (remembered on this device until opened again)
 const camOff = () => pref("camOff", "") === "1";
-const cam = { want: false, t: null, since: 0, open: !camOff(), pid: "", big: false, box: null, dlg: false, pip: "", pipEl: null };
+// two pictures at most: the one in the open card (cam.box, #pcam) and the small window's own (cam.pipBox). Each node keeps
+// its stream in box._s, so both can run at the same time, for two printers
+const cam = { open: !camOff(), big: false, box: null, hold: null, dlg: false, pip: "", pipEl: null, pipBox: null, bigBox: null };
 function syncCam() {
-  const box = $("#pcam"); if (!box) return;
-  const img = box.querySelector("img");
-  const on = (SET().camera || "off") !== "off", card = shownPrinter();
+  const on = (SET().camera || "off") !== "off", card = shownPrinter(), box = $("#pcam");
   const inCard = on && !!card?.connected && !$("#printer").hidden && $("#printer").getClientRects().length > 0;   // not in a hidden view
-  if (cam.pip && printerData && !(on && pipPrinter())) return camPip("");      // camera switched off or printer deleted
-  const p = cam.pip ? pipPrinter() : card, avail = cam.pip ? !!p?.connected : inCard;
-  // the control window shows its own picture meanwhile; behind a large window every picture would blur the page anew (the small window lies in front of it)
-  const front = cam.dlg || (!cam.pip && (listDlg || printSheet));
-  const want = avail && (cam.pip || cam.open) && !document.hidden && !front;
-  const tg = $("#pcamtoggle");
-  if (tg) { tg.hidden = !inCard; tg.classList.toggle("open", cam.open); tg.title = L(cam.open ? "Hide camera" : "Show camera"); tg.setAttribute("aria-expanded", cam.open); }
-  if (!want && cam.want && p?.id === cam.pid) camStill(box);
-  if (cam.pid && p && p.id !== cam.pid) camStill(box, false);
-  box.hidden = !cam.pip && !(avail && cam.open);   // it keeps its place while it pauses (behind a window, in another tab), with the last picture: nothing jumps
-  if (cam.pip) pipSync(card, inCard);
-  if (!want && cam.big) camBig(false);
-  if (want && (!cam.want || cam.pid !== p.id || Date.now() - cam.since > 540000)) {   // reconnect after 9 minutes (the server ends the stream after 10)
-    if (cam.want && cam.pid === p.id) camStill(box);
-    box.classList.remove("live"); cam.since = Date.now(); cam.pid = p.id;
-    camPlay(img, camSrc(p.id));
+  if (cam.pip && printerData && !(on && pipPrinter())) camPip("");      // camera switched off or printer deleted
+  const away = !!cam.pip && card?.id === cam.pip, here = cam.open && !away, tg = $("#pcamtoggle");
+  if (tg) {
+    tg.hidden = !inCard; tg.classList.toggle("open", here); tg.title = L(away ? "Show here again" : here ? "Hide camera" : "Show camera"); tg.setAttribute("aria-expanded", here);
+    tg.querySelector(".camaway").textContent = away ? L("in the small window") : "";
+  }
+  if (box) {
+    // the control window shows its own picture meanwhile; behind a large window every picture would blur the page anew
+    const want = inCard && here && !document.hidden && !cam.dlg && !listDlg && !printSheet && !(cam.big && cam.bigBox !== box);
+    box.hidden = !(inCard && here);   // it keeps its place while it pauses (behind a window, in another tab), with the last picture: nothing jumps
+    camStream(box, want, card?.id);
+    if (!want && cam.bigBox === box) camBig(false);
+  }
+  if (cam.pipBox) {
+    const want = !!pipPrinter()?.connected && !document.hidden && cam.dlg !== cam.pip;
+    camStream(cam.pipBox, want, cam.pip); pipSync();
+    if (!want && cam.bigBox === cam.pipBox) camBig(false);
+  }
+}
+function camStream(box, want, pid) {
+  const s = box._s, img = box.querySelector("img");
+  if (!want && s.want && pid === s.pid) camStill(box);
+  if (s.pid && pid && pid !== s.pid) camStill(box, false);
+  if (want && (!s.want || s.pid !== pid || Date.now() - s.since > 540000)) {   // reconnect after 9 minutes (the server ends the stream after 10)
+    if (s.want && s.pid === pid) camStill(box);
+    box.classList.remove("live"); s.since = Date.now(); s.pid = pid;
+    camPlay(img, camSrc(box));
     // DRU-4: a stream that ends without any picture gives no error event in every browser: check after 25 s
-    clearTimeout(cam.wd); cam.wd = setTimeout(() => { if (cam.want && !box.classList.contains("live")) img.onerror(); }, 25000);
-  } else if (!want && cam.want) {
+    clearTimeout(s.wd); s.wd = setTimeout(() => { if (s.want && !box.classList.contains("live")) img.onerror(); }, 25000);
+  } else if (!want && s.want) {
     camPlay(img, "data:,"); box.classList.remove("live");
   }
-  cam.want = want;
+  s.want = want;
 }
 // Home Assistant's sidebar (ingress) cuts "; boundary=frame" off the stream's content type, and no browser shows such a
 // stream in an <img>. There the page reads the stream itself (raw: Safari doesn't give scripts a multipart answer);
 // each part says how long its picture is.
 const INGRESS = location.pathname.startsWith("/api/hassio_ingress/");
-let camAbort = null;
 function camPlay(img, src) {
-  camAbort?.abort(); camAbort = null;
+  img._ac?.abort(); img._ac = null;
   if (!INGRESS || src.startsWith("data:")) { img.src = src; return; }
-  const ac = camAbort = new AbortController();
-  camRead(img, src, ac.signal).catch(() => {}).then(() => { if (camAbort === ac) { camAbort = null; img.onerror(); } });   // ended or failed: reconnects like a broken <img>
+  const ac = img._ac = new AbortController();
+  camRead(img, src, ac.signal).catch(() => {}).then(() => { if (img._ac === ac) { img._ac = null; img.onerror(); } });   // ended or failed: reconnects like a broken <img>
 }
 async function camRead(img, src, signal) {
   const res = await fetch(src + "&raw=1", { signal }); if (!res.ok || !res.body) return;
@@ -9482,11 +9548,10 @@ async function camRead(img, src, signal) {
   }
 }
 // the large window asks for the printer's full resolution, the preview gets a smaller picture (camera.py)
-const camSharp = () => cam.big || (!!cam.pip && pipAt.w > 640);      // the small window, too, once it is made large
-const camSrc = (pid) => `api/camera/stream?printer=${encodeURIComponent(pid)}${camSharp() ? "&hd=1" : ""}&t=${Date.now()}`;
-function camHd() {
-  const box = $("#pcam"), img = box?.querySelector("img");
-  if (img && cam.want) { camStill(box); box.classList.remove("live"); cam.since = Date.now(); camPlay(img, camSrc(cam.pid)); }
+const camSharp = (box) => cam.bigBox === box || (cam.pipBox === box && pipAt.w > 640);      // the small window, too, once it is made large
+const camSrc = (box) => `api/camera/stream?printer=${encodeURIComponent(box._s.pid)}${camSharp(box) ? "&hd=1" : ""}&t=${Date.now()}`;
+function camHd(box) {
+  if (box._s.want) { camStill(box); box.classList.remove("live"); box._s.since = Date.now(); camPlay(box.querySelector("img"), camSrc(box)); }
 }
 // the last picture stays as a still under the live one while the stream changes or pauses, the next one fades in over it
 function camStill(box, keep = true) {
@@ -9499,9 +9564,10 @@ function camStill(box, keep = true) {
 }
 function camToggle() {
   const b = document.createElement("button"); b.id = "pcamtoggle"; b.className = "pcamtoggle fold"; b.hidden = true;
-  b.innerHTML = `<span class="camlab"><svg class="camico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 5-3.2v9.4l-5-3.2"/><circle cx="6.5" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>${L("Camera")}</span> <span class="chev">›</span><span class="camx" aria-hidden="true">×</span>`;
+  b.innerHTML = `<span class="camlab"><svg class="camico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 5-3.2v9.4l-5-3.2"/><circle cx="6.5" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>${L("Camera")}</span> <span class="camaway"></span><span class="chev">›</span><span class="camx" aria-hidden="true">×</span>`;
   b.onclick = () => {
-    const slot = b.closest(".pcamslot"), box = cam.pip ? cam.hold : $("#pcam");
+    if (cam.pip && shownPrinter()?.id === cam.pip) { cam.open = true; setPref("camOff", ""); camPip(""); return fadeInParts([$("#pcam")]); }      // back from the small window
+    const slot = b.closest(".pcamslot"), box = $("#pcam");
     slot?._foldEnd?.();   // a glide still running ends first (a tap while it shrinks opens it again)
     setPref("camOff", cam.open ? "1" : "");   // × closes it for good, › brings it back
     if (!slot || !box || box.parentElement !== slot) { cam.open = !cam.open; return syncCam(); }
@@ -9517,25 +9583,28 @@ function camToggle() {
   return b;
 }
 function camBox() {
-  const box = document.createElement("div"); box.id = "pcam"; box.className = "pcam"; box.hidden = true;
+  const box = document.createElement("div"), s = box._s = { want: false, since: 0, pid: "" }; box.className = "pcam"; box.hidden = true;
   box.innerHTML = `<img alt=""><span class="sub">${L("Camera connecting …")}</span>`;
   const img = box.querySelector("img");
-  img.onload = () => { box.classList.add("live"); if (cam.pip) pipShape(); const lab = box.querySelector("span.sub"); if (lab) lab.textContent = L("Camera connecting …"); };
-  img.onerror = () => { if (!cam.want) return; box.classList.remove("live"); camStill(box, false); clearTimeout(cam.t);
+  img.onload = () => { box.classList.add("live"); if (cam.pipBox === box) pipShape(); const lab = box.querySelector("span.sub"); if (lab) lab.textContent = L("Camera connecting …"); };
+  img.onerror = () => { if (!s.want) return; box.classList.remove("live"); camStill(box, false); clearTimeout(s.t);
     // DRU-4: the stream ended without a picture: say why (the server knows), then try again
     const lab = box.querySelector("span.sub");
-    api(`api/camera?printer=${encodeURIComponent(cam.pid)}`).then((c) => {
+    api(`api/camera?printer=${encodeURIComponent(s.pid)}`).then((c) => {
       const why = c.status === "error" ? c.detail : c.status !== "on" && c.last_error;
-      if (lab && cam.want && why) lab.textContent = L("Camera not reachable: {0}", tr(why));
+      if (lab && s.want && why) lab.textContent = L("Camera not reachable: {0}", tr(why));
     }).catch(() => {});
-    cam.t = setTimeout(() => { cam.want = false; syncCam(); }, 5000); };
+    s.t = setTimeout(() => { s.want = false; syncCam(); }, 5000); };
   const pb = document.createElement("button"); pb.type = "button"; pb.className = "campipbtn"; pb.innerHTML = PIP_SVG;
   pb.title = L("Small window that stays in front"); pb.setAttribute("aria-label", pb.title);
-  pb.onclick = (e) => { e.stopPropagation(); camPip(cam.pid); };
+  pb.onclick = (e) => { e.stopPropagation(); camPip(s.pid); };
   box.append(pb);
-  box.onclick = () => { if (!cam.pip) camBig(true); };
-  cam.box = box;   // the one camera node: found again after the large window (which held it) is removed
+  box.onclick = () => { if (cam.pipBox !== box) camBig(true); };
   return box;
+}
+// the card's own node: found again after the large window (which held it) is removed
+function camCard() {
+  const box = $("#pcam") || cam.box || camBox(); box.id = "pcam"; return (cam.box = box);
 }
 // the large camera picture: the mouse wheel (or two fingers) zooms where the pointer is, dragging moves it, a double
 // click zooms in and back; the node goes back to the card, so everything is undone when the window closes
@@ -9571,32 +9640,33 @@ function camZoom(box) {
   return () => { off.abort(); tag.remove(); img.style.transform = ""; box.classList.remove("zoomed", "moving"); };
 }
 // tap on the camera: the same picture in a large dialog with an X (the stream keeps running, the node just moves)
-function camBig(on) {
-  const box = $("#pcam"), cur = $("#camdlg");
+function camBig(on, small = false) {      // small: from the small window
+  const cur = $("#camdlg");
   if (!on) {
-    if (!cur) return;
-    cam.big = false; cur.classList.remove("in"); cam.unzoom?.(); cam.unzoom = null; camHd();
-    setTimeout(() => { if (cam.pip) pipTake(); else cam.hold = null; cur.remove(); if (printerData) drawPrinter(); }, 180);
+    if (!cur || !cam.big) return;
+    const was = cam.bigBox; cam.big = false; cam.bigBox = null; cur.classList.remove("in"); cam.unzoom?.(); cam.unzoom = null; camHd(was);
+    setTimeout(() => { if (was === cam.pipBox) pipTake(); cam.hold = null; cur.remove(); if (printerData) drawPrinter(); }, 180);
     return;
   }
+  const box = small ? cam.pipBox : $("#pcam");
   if (cur || !box || !box.classList.contains("live")) return;
   // a still picture keeps the place in the card while the node is in the window
-  camStill(box); if (!cam.pip) box.before(cam.hold = camHold(box));
-  cam.big = true; camHd();
-  const p = cam.pip ? pipPrinter() : shownPrinter();
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap camwrap"; wrap.id = "camdlg";
+  camStill(box); if (!small) box.before(cam.hold = camHold(box));
+  cam.big = true; cam.bigBox = box; camHd(box);
+  const p = small ? pipPrinter() : shownPrinter();
+  const wrap = document.createElement("div"); wrap.className = "dlgwrap camwrap"; wrap.id = "camdlg"; if (small) wrap.dataset.small = 1;
   wrap.innerHTML = `<div class="dlg camdlg" role="dialog" aria-modal="true"><div class="camhead"><h3>${esc(L("Camera"))}${p ? ` <span class="sub">${esc(p.printer_name || ("Bambu Lab " + (p.model || "")))}</span>` : ""}</h3>
     <button class="camx camsmall" aria-label="${esc(L("Small window that stays in front"))}" title="${esc(L("Small window that stays in front"))}">${PIP_SVG}</button>
     <button class="camx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="camhold"></div></div>`;
   wrap.querySelector(".camhold").append(box); cam.unzoom = camZoom(box);
   wrap.onclick = (e) => {
-    if (e.target.closest(".camsmall") && !cam.pip) return camPip(cam.pid);
+    if (e.target.closest(".camsmall") && !small) return camPip(box._s.pid);
     if (e.target === wrap || e.target.closest(".camx")) camBig(false);
   };
   document.body.append(wrap);
   requestAnimationFrame(() => wrap.classList.add("in"));
   wrap.querySelector(".camx:not(.camsmall)").focus();
-  if (cam.pip) pipSync();
+  syncCam();
 }
 function camHold(box) {
   const hold = document.createElement("div"), last = box.querySelector(".camstill"); hold.className = "pcam hold";
@@ -9615,15 +9685,21 @@ const pipKept = () => { try { return sessionStorage.getItem("camPip") || ""; } c
 function camPip(pid) {
   if (!pid) {
     const el = cam.pipEl; if (!el) return;
-    if (cam.big) camBig(false);
-    cam.pip = ""; cam.pipEl = null; cam.hold = null; pipKeep("");
-    const box = el.querySelector("#pcam");
-    if (box) { camStill(box); box.before(camHold(box)); box.remove(); }      // the picture goes back to the card, a still one fades out
+    const box = cam.pipBox, back = box && shownPrinter()?.id === cam.pip && cam.bigBox !== box;
+    if (box && cam.bigBox === box) camBig(false);
+    cam.pip = ""; cam.pipEl = null; cam.pipBox = null; pipKeep("");
+    if (box) {      // the picture goes back to its card (or ends, when another printer's card is open), a still one fades out
+      camStill(box); if (el.contains(box)) { box.before(camHold(box)); box.remove(); }
+      if (back) { $("#pcam")?.remove(); box.id = "pcam"; cam.box = box; } else camStream(box, false, "");
+    }
     el.classList.remove("in"); setTimeout(() => el.parentElement?.remove(), 180);
     if (printerData) drawPrinter();
     return;
   }
-  if (cam.pip || !PIP_ROOM.matches) return;
+  if (!pid || cam.pip === pid || !PIP_ROOM.matches) return;
+  if (cam.pip) camPip("");      // it changes to this printer
+  const card = $("#pcam");
+  if (card?._s.pid === pid) { cam.pipBox = card; card.id = ""; cam.box = null; } else cam.pipBox = camBox();
   cam.pip = pid; pipKeep(pid);
   const field = document.createElement("div"); field.className = "pipfield";
   field.innerHTML = `<div class="campip" role="region" tabindex="0" aria-label="${esc(L("Camera"))}"><div class="pipbar"><span class="pipname"></span>
@@ -9633,34 +9709,32 @@ function camPip(pid) {
   document.body.append(field);
   const el = cam.pipEl = field.firstElementChild;
   pipMoves(el);
-  el.addEventListener("click", (e) => { const b = e.target.closest("[data-pip]"); if (b) b.dataset.pip === "big" ? camBig(true) : camPip(""); });
-  el.addEventListener("dblclick", (e) => { if (!e.target.closest("[data-pip]")) camBig(true); });
-  if (cam.big) camBig(false);      // the large window hands the picture over when it has faded
-  else pipTake();
+  el.addEventListener("click", (e) => { const b = e.target.closest("[data-pip]"); if (b) b.dataset.pip === "big" ? camBig(true, true) : camPip(""); });
+  el.addEventListener("dblclick", (e) => { if (!e.target.closest("[data-pip]")) camBig(true, true); });
+  if (cam.bigBox === cam.pipBox) camBig(false);      // the large window hands the picture over when it has faded
+  else { pipTake(); if (printerData) drawPrinter(); }      // the card makes itself a new node
 }
-function pipTake() {      // the camera node moves into the small window, a note takes its place in the card
-  const el = cam.pipEl, box = $("#pcam") || cam.box || camBox(); if (!el) return;
+function pipTake() {      // the camera node moves into the small window; in the card only its line with "Camera" stays
+  const el = cam.pipEl, box = cam.pipBox; if (!el) return;
+  let from = null;
   if (!el.contains(box)) {
-    camStill(box);
-    if (!cam.hold?.classList.contains("piphold")) {
-      const hold = camHold(box); hold.classList.add("piphold");
-      const note = document.createElement("button"); note.type = "button"; note.className = "pipnote";
-      note.innerHTML = `${PIP_SVG}<span>${L("The camera is in the small window")}</span><b>${L("Show here again")}</b>`;
-      note.onclick = () => camPip(""); hold.append(note);
-      cam.hold = hold;
-    }
-    if (box.closest(".printer")) box.before(cam.hold);
-    box.hidden = false; el.prepend(box);
+    if (!box.hidden && box.isConnected) from = box.getBoundingClientRect();
+    camStill(box); box.hidden = false; el.prepend(box);
   }
   pipShape(); syncCam();
-  requestAnimationFrame(() => el.classList.add("in"));
+  if (from?.width && !calmOn()) {      // it flies from where the picture was to its place
+    const k = from.width / el.offsetWidth, f = el.parentElement.getBoundingClientRect();
+    el.style.transition = "none"; el.classList.add("in");
+    el.animate([{ transformOrigin: "0 0", transform: `translate(${from.left - f.left - el.offsetLeft}px, ${from.top - f.top - el.offsetTop}px) scale(${k})` }, { transformOrigin: "0 0", transform: "none" }],
+      { duration: 340, easing: "cubic-bezier(.3,.9,.3,1)" });
+    requestAnimationFrame(() => (el.style.transition = ""));
+  } else requestAnimationFrame(() => el.classList.add("in"));
 }
-function pipSync(card, inCard) {
+function pipSync() {
   const el = cam.pipEl, p = pipPrinter(); if (!el) return;
-  el.parentElement.classList.toggle("off", cam.big || cam.dlg);      // the large picture and the control window show it themselves
+  el.parentElement.classList.toggle("off", cam.bigBox === cam.pipBox || cam.dlg === cam.pip);      // the large picture and this printer's control window show it themselves
   const act = p && PACTIVE.includes(p.state) && p.progress != null;
   el.querySelector(".pipname").textContent = p ? `${p.printer_name || "Bambu Lab " + (p.model || "")}${act ? ` · ${Math.round(p.progress)} %` : p.connected ? "" : " · " + L("not connected")}` : "";
-  if (cam.hold && inCard !== undefined) { cam.hold.hidden = !(inCard && cam.open); cam.hold.classList.toggle("other", card?.id !== cam.pip); }
 }
 function pipShape() {      // size and place from what this device remembers, always inside the window
   const el = cam.pipEl, f = el?.parentElement; if (!f) return;
@@ -9679,7 +9753,7 @@ function pipMoves(el) {
   let d = null;
   el.addEventListener("pointerdown", (e) => {
     if (e.button || d || e.target.closest("[data-pip]")) return;
-    d = { sharp: camSharp(), id: e.pointerId, px: e.clientX, py: e.clientY, grip: e.target.dataset.grip || "", ...now() }; el.setPointerCapture(e.pointerId);
+    d = { sharp: camSharp(cam.pipBox), id: e.pointerId, px: e.clientX, py: e.clientY, grip: e.target.dataset.grip || "", ...now() }; el.setPointerCapture(e.pointerId);
   });
   el.addEventListener("pointermove", (e) => {
     if (d?.id !== e.pointerId) return;
@@ -9691,12 +9765,12 @@ function pipMoves(el) {
     const free = Math.min(f.clientWidth, f.clientHeight * ar), w = Math.max(Math.min(170, free), Math.min(free, d.w + (Math.abs(gx) > Math.abs(gy) ? gx : gy)));
     put(left ? d.x + d.w - w : d.x, top ? d.y + d.h - w / ar : d.y, w);      // the corner across stays where it is
   });
-  for (const t of ["pointerup", "pointercancel"]) el.addEventListener(t, (e) => { if (d?.id !== e.pointerId) return; if (d.on) save(); if (d.sharp !== camSharp()) camHd(); d = null; el.classList.remove("moving"); });
+  for (const t of ["pointerup", "pointercancel"]) el.addEventListener(t, (e) => { if (d?.id !== e.pointerId) return; if (d.on) save(); if (d.sharp !== camSharp(cam.pipBox)) camHd(cam.pipBox); d = null; el.classList.remove("moving"); });
   el.addEventListener("dragstart", (e) => e.preventDefault());
   el.addEventListener("keydown", (e) => {
     if (e.target !== el) return;
     const a = now(), s = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
-    if (s) put(a.x + s[0], a.y + s[1], a.w); else if (e.key === "+") put(a.x, a.y, a.w + 30); else if (e.key === "-") put(a.x, a.y, a.w - 30); else if (e.key === "Enter") camBig(true); else return;
+    if (s) put(a.x + s[0], a.y + s[1], a.w); else if (e.key === "+") put(a.x, a.y, a.w + 30); else if (e.key === "-") put(a.x, a.y, a.w - 30); else if (e.key === "Enter") camBig(true, true); else return;
     e.preventDefault(); save();
   });
 }
@@ -9852,10 +9926,10 @@ function drawPrinter() {
   const nb = document.querySelector('#nav [data-view="printerview"]'); if (nb) { nb.hidden = el.hidden; syncTabbar(); }
   // keep the camera nodes alive across redraws (moving them does not interrupt the stream)
   if (!cam.back && overview && printerData && PIP_ROOM.matches) { cam.back = true; const id = pipKept(); if (id && printerData.printers?.some((p) => p.id === id) && (SET().camera || "off") !== "off") camPip(id); }   // still there after a reload
-  const tg = $("#pcamtoggle") || camToggle(), big = $("#camdlg");
-  const box = big || cam.pip ? cam.hold || document.createElement("div") : $("#pcam") || cam.box || camBox();   // the large camera dialog and the small window keep the real one
+  const tg = $("#pcamtoggle") || camToggle(), big = $("#camdlg:not([data-small])");
+  const box = big ? cam.hold || document.createElement("div") : camCard();   // the large camera dialog keeps the real one
   tg.remove(); box.remove();
-  if (el.hidden) { el.innerHTML = ""; el.append(tg); if (cam.pip) {} else if (!big) el.append(box); else camBig(false); return syncCam(); }
+  if (el.hidden) { el.innerHTML = ""; el.append(tg); if (!big) el.append(box); else camBig(false); return syncCam(); }
   const open = shownPrinter();
   el.classList.toggle("multi", multi);
   el.innerHTML = list.map((p) => {
@@ -13731,7 +13805,8 @@ $("#setLogRows").onchange = async () => { await saveSettings({ log_rows: $("#set
 document.querySelectorAll("[data-cam]").forEach((b) => (b.onclick = async () => {
   const m = b.dataset.cam;
   if (m === "max" && (SET().camera || "off") !== "max" && !await askConfirm(esc(L("Max shows every camera frame, up to 30 per second. This needs much more computing power, so PixxelSpool may become slower. Turn it on anyway?")) + (overview?.host?.kind === "pi" ? `<span class="dlgnote">${esc(L("The Pi gets noticeably warmer. A heatsink with a fan (e.g. the official Active Cooler) is recommended, otherwise it throttles itself when hot."))}</span>` : ""), { ok: L("Turn on anyway"), warn: true, html: true, title: L("Needs more computing power") })) return;
-  cam.want = false; await saveSettings({ camera: m }); syncCam();
+  for (const b of [cam.box, cam.pipBox]) if (b) b._s.want = false;
+  await saveSettings({ camera: m }); syncCam();
 }));
 // While the setup assistant shows the reader step, scans are only shown there (nothing is booked into storage).
 // There is no button for it: the reader is always active, the test mode is renewed until the step is left.

@@ -916,7 +916,7 @@ body:not(.optsearching) #tools h2.optgroup { display: none; }
 .climsvg .cmax { stroke: var(--bad); stroke-width: 1.5; stroke-dasharray: 5 4; }
 
 /* wordmark: the double x in the logo colors */
-.wordmark { letter-spacing: -.01em; }
+.wordmark { letter-spacing: -.01em; white-space: nowrap; }
 .wordmark .xx { font-weight: 800; }
 .wordmark .xx > span { display: inline-block; background: linear-gradient(135deg, #ff5c7a, #d81b78) no-repeat; background-size: 200% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; transition: transform .28s cubic-bezier(.3, 1.6, .5, 1); }
@@ -3969,6 +3969,38 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 @media (max-width: 560px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bento.odd .bn:last-child { grid-column: 1 / -1; } .bento .bn { padding: 14px; } }
 :root.calm .newsdlg h3 .xx > span { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .dlgwrap.in .newsdlg h3 .xx > span { animation: none; } }
+/* greeting (app.js helloWindow): the picture is always a winter night, below it the normal window */
+.dlg.askdlg.hellodlg { width: min(560px, 100%); padding: 0 0 18px; background: var(--card); }
+.hellodlg .hellopic { position: relative; height: clamp(230px, 46vw, 290px); overflow: hidden; cursor: pointer; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0;
+  background: linear-gradient(#0d1230, #26204f 58%, #5a2c62); contain: strict; }
+.hellopic svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.hellotext { padding: 20px 24px 0; text-align: center; }
+.hellotext h3 { margin: 0 0 10px; font-size: 27px; line-height: 1.15; }
+.hellotext p { margin: 0 auto 9px; max-width: 44ch; font-size: 15.5px; line-height: 1.5; text-wrap: balance; }
+.hellotext .hellosign { margin-top: 12px; font-weight: 650; color: var(--quiet); }
+.hellodlg .actions { justify-content: center; padding: 8px 24px 0; }
+.hellodlg .actions .grow { display: none; }
+.hellopic .xl { fill: none; stroke-width: 9.6; stroke-linecap: round; stroke-dasharray: 1 2; animation: xlay .112s linear var(--d) both; }
+.hellopic .xl.shine { stroke: rgba(255,255,255,.2); stroke-width: 1.7; }
+@keyframes xlay { from { stroke-dashoffset: 1; opacity: 0; } 1% { opacity: 1; } to { stroke-dashoffset: 0; opacity: 1; } }
+.hellopic .xpop > g, .hellopic .xstar { animation: xpop .5s cubic-bezier(.3, 1.9, .5, 1) var(--d) both; }
+@keyframes xpop { from { transform: scale(0); } to { transform: none; } }
+.hellopic .xdrop > g { animation: xdrop .62s cubic-bezier(.3, 1.35, .5, 1) var(--d) both; }
+@keyframes xdrop { from { transform: translateY(-300px) rotate(-200deg); } to { transform: none; } }
+.hellopic .xlamp { animation: xon .3s ease-out var(--d) both, xtwinkle 2.4s ease-in-out calc(var(--d) + .4s + var(--t)) infinite; }
+@keyframes xon { from { opacity: 0; } to { opacity: 1; } }
+@keyframes xtwinkle { 50% { opacity: .25; } }
+.hellopic .xglow { animation: xglowon .9s ease-out var(--d) both, xbreathe 3.4s ease-in-out calc(var(--d) + .9s) infinite; }
+@keyframes xglowon { from { opacity: 0; transform: scale(.2); } 60% { opacity: 1; transform: scale(1.25); } to { opacity: .9; transform: none; } }
+@keyframes xbreathe { 0%, 100% { opacity: .9; } 50% { opacity: .55; } }
+.hellopic .xsky { fill: #fff; opacity: .75; animation: xtwinkle 3s ease-in-out var(--t) infinite; }
+.xsnow { position: absolute; inset: 0; pointer-events: none; }
+.xsnow i { position: absolute; top: -8px; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; animation: xsnow var(--t) linear calc(var(--w) * -1) infinite; }
+@keyframes xsnow { to { transform: translate(var(--x), 310px); } }
+.dlgwrap.in .hellotext .xx > span { animation: xxhop .6s cubic-bezier(.3, 1.4, .5, 1) 3.6s; }
+.dlgwrap.in .hellotext .xx > span + span { animation-delay: 3.72s; }
+.hellopic.still *, :root.calm .hellotext .xx > span { animation: none !important; }
+.hellopic.still .xsnow { display: none; }
 .hamove pre.cmd { white-space: pre-wrap; word-break: break-all; }
 .hadlg { width: min(520px, 100%); }
 .wizclose { position: absolute; top: 18px; right: 20px; width: 32px; height: 32px; margin: 0; font-size: 14px; z-index: 2; }
@@ -5227,7 +5259,7 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .pcam.live .campipbtn { opacity: .85; }
 .pcam:not(.live) .campipbtn { pointer-events: none; }
 .campipbtn:hover { background: rgba(0,0,0,.7); opacity: 1; }
-.campipbtn svg, .camsmall svg, .pipnote svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.campipbtn svg, .camsmall svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .camdlg .campipbtn, .campip .campipbtn { display: none; }
 @media (max-width: 700px), (max-height: 500px) { .campipbtn, .camdlg .camx.camsmall { display: none; } }
 .pipfield { position: fixed; z-index: 205; pointer-events: none;
@@ -5263,13 +5295,8 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
   .campip:not(:hover, :focus-within, .moving) .pipgrip::after { opacity: 0; }
 }
 @media (pointer: coarse) { .pipgrip { width: 38px; height: 38px; } .pipgrip.tl, .pipgrip.tr { display: none; } }
-.piphold { cursor: default !important; }
-.piphold .camstill { opacity: .15; }
-.piphold.other .camstill { display: none; }
-.pipnote { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink);
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 12px; font-size: 14px; font-weight: 400; white-space: normal; }
-.pipnote svg { width: 26px; height: 26px; opacity: .8; }
-.pipnote b { color: var(--accent); }
+.printer .pcamtoggle .camaway { margin-left: auto; font-size: 13px; font-weight: 400; color: var(--quiet); }
+.printer .pcamtoggle .camaway:not(:empty) + .chev { margin-left: 8px; }
 /* the large camera picture can be zoomed */
 .camdlg .pcam { touch-action: none; }
 .camdlg .pcam img { transform-origin: 0 0; user-select: none; -webkit-user-select: none; }

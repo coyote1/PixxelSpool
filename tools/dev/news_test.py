@@ -63,6 +63,10 @@ t("release: seen", None, [R], since="1.4.0")
 t("plain changelog first, the rest at the next start", None, [A], "notes", since="1.3.1")
 t("one at a time, in the order of the list", "a", [A, {**A, "id": "b"}])
 t("then the next one", "b", [A, {**A, "id": "b"}], seen=["a"])
+H = {"id": "h", "version": "1.4.0", "scene": "tree", "end": "2027-02-10"}
+t("greeting before the release", "h", [R, A, H], "notes", since="1.3.1")
+t("greeting seen: the release follows", "r14", [R, A, H], "notes", since="1.3.1", seen=["h"])
+t("greeting: the day after its last one", "r14", [R, A, H], "notes", since="1.3.1", today=date(2027, 2, 11))
 s = news.shown({**R, "tiles": [{"icon": "home", "title": "x", "text": "y", "needs": ["ha"]}, {"icon": "box", "title": "x", "text": "y"}]}, BASE, _ver)
 ok = len(s["tiles"]) == 1 and "needs" not in s["tiles"][0]
 bad += not ok
