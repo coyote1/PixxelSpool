@@ -271,6 +271,11 @@ void BambuPN532::loop() {
 
 // resp: NbTg, Tg, SENS_RES(2), SEL_RES, NFCIDLength, NFCID...
 void BambuPN532::handle_target_(const std::vector<uint8_t> &resp) {
+  static uint32_t last_dump = 0;    // diagnosis: one raw poll answer every 5 s (logger level VERBOSE for bambu_pn532)
+  if (millis() - last_dump > 5000) {
+    last_dump = millis();
+    ESP_LOGV(TAG, "poll answer (%u bytes): %s", (unsigned) resp.size(), to_hex(resp).c_str());
+  }
   if (resp.size() < 6 || resp[0] != 1 || resp.size() < 6u + resp[5]) {
     if (this->missed_ < 255 && ++this->missed_ >= 5)
       this->current_uid_.clear();  // gone for ~1.5 s: the same spool may be scanned again

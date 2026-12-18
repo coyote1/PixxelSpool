@@ -70,8 +70,9 @@ scale_ui:     # spool data types and JSON helpers (components/scale_ui/scale_ui.
 
 logger:
   baud_rate: 0          # GPIO1 (TX) clocks the HX711
-  level: DEBUG
+  level: VERBOSE
   logs:
+    bambu_pn532: VERBOSE   # diagnosis: raw poll answers every 5 s
     captive_portal: WARN
     component: ERROR
 
