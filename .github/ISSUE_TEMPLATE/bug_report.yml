@@ -1,11 +1,13 @@
-name: Report a bug / Fehler melden
-description: Something does not work as it should. / Etwas funktioniert nicht wie erwartet.
+name: Bug / Fehler
+description: Something is broken or does not work as described. / Etwas ist kaputt oder funktioniert nicht wie beschrieben.
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
         Thank you for reporting a bug! Please write in English or German.
+
+        **Something is missing or could be better?** Then please use the [feature request](https://github.com/pixxelhoff/pixxelspool/issues/new?template=feature_request.yml).
 
         **Privacy:** Do not include tokens, passwords, access codes, serial numbers or IP addresses, neither in the
         text nor in screenshots or logs. Cover them before uploading. Security issues please do not report here,
@@ -14,6 +16,8 @@ body:
         ---
 
         Danke, dass du einen Fehler meldest! Du kannst auf Englisch oder Deutsch schreiben.
+
+        **Dir fehlt etwas oder es könnte besser sein?** Dann nimm bitte den [Funktionswunsch](https://github.com/pixxelhoff/pixxelspool/issues/new?template=feature_request.yml).
 
         **Datenschutz:** Bitte keine Tokens, Passwörter, Zugangscodes, Seriennummern oder IP-Adressen angeben, weder
         im Text noch in Bildern oder Logs. Schwärze sie vor dem Hochladen. Sicherheitslücken bitte nicht hier melden,
@@ -31,7 +35,9 @@ body:
     attributes:
       label: Platform / Plattform
       options:
+        - Home Assistant app / Home-Assistant-App
         - Raspberry Pi
+        - Docker
         - Windows app / Windows-App
         - Mac app / Mac-App
         - Other / Andere

@@ -3096,7 +3096,6 @@
  "pcs.": "Stk.",
  "per spool": "pro Rolle",
  "per spool on average": "pro Rolle im Schnitt",
- "pixxelhoff on GitHub": "pixxelhoff auf GitHub",
  "place of its own": "eigener Ort",
  "please check": "bitte prüfen",
  "poor": "schlecht",
@@ -3863,5 +3862,8 @@
  "Print file of {0} could not be read: amounts unknown. Add them in Jobs › Prints.": "Druckdatei von {0} konnte nicht gelesen werden: Mengen unbekannt. Nachtragen unter Aufträge › Drucke.",
  "Prints you put into a project (open a print in Jobs › Prints), added up.": "Drucke, die du einem Projekt zugeordnet hast (einen Druck unter Aufträge › Drucke öffnen), zusammengerechnet.",
  "In the queue it is up as soon as the printer is free.": "In der Warteschlange kommt der Druck dran, sobald der Drucker frei ist.",
- "Whole picture": "Ganzes Bild"
+ "Whole picture": "Ganzes Bild",
+ "Request a feature": "Funktion wünschen",
+ "What others wish for, and what most want:": "Was sich andere wünschen und die meisten wollen:",
+ "Wish list on GitHub": "Wunschliste auf GitHub"
 }

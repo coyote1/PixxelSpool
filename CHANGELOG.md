@@ -47,6 +47,7 @@ itself before the update.
 - **The Print page is now called Jobs** and has its own symbol: next to Printer the two were easy to mix up.
 - **Options:** "Printer and devices" is now "Devices and connections".
 - **Home Assistant Marketplace:** the guide for the integration follows the new way since Home Assistant 2026.11, formerly HACS (thanks @mohoel).
+- **Options › About:** "Request a feature" next to "Report a bug", and a link to the wish list where you can vote.
 
 ### Fixed
 - **Phone:** the printer card and the AMS on the printer page fold with the arrow (thanks @mohoel).

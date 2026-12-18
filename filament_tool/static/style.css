@@ -5141,3 +5141,4 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .camdlg .pcam.zoomed { cursor: grab; }
 .camdlg .pcam.moving { cursor: grabbing; }
 .camzoom { position: absolute; right: 12px; bottom: 12px; min-height: 0; padding: 5px 12px; border: 0; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: none; }
+#abouttool .aboutwish { margin: 12px 2px 4px; }

@@ -3096,7 +3096,6 @@
  "pcs.": "uds.",
  "per spool": "por bobina",
  "per spool on average": "por bobina de media",
- "pixxelhoff on GitHub": "pixxelhoff en GitHub",
  "place of its own": "sitio propio",
  "please check": "revisar",
  "poor": "mala",
@@ -3863,5 +3862,8 @@
  "Print file of {0} could not be read: amounts unknown. Add them in Jobs › Prints.": "No se pudo leer el archivo de impresión de {0}: cantidades desconocidas. Añádelas en Trabajos › Impresiones.",
  "Prints you put into a project (open a print in Jobs › Prints), added up.": "Impresiones que asignaste a un proyecto (abre una impresión en Trabajos › Impresiones), sumadas.",
  "In the queue it is up as soon as the printer is free.": "En la cola, le toca en cuanto la impresora quede libre.",
- "Whole picture": "Imagen completa"
+ "Whole picture": "Imagen completa",
+ "Request a feature": "Pedir una función",
+ "What others wish for, and what most want:": "Lo que piden otros y lo que más se quiere:",
+ "Wish list on GitHub": "Lista de deseos en GitHub"
 }

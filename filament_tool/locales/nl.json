@@ -3096,7 +3096,6 @@
  "pcs.": "st.",
  "per spool": "per spoel",
  "per spool on average": "per spoel gemiddeld",
- "pixxelhoff on GitHub": "pixxelhoff op GitHub",
  "place of its own": "eigen plek",
  "please check": "graag controleren",
  "poor": "slecht",
@@ -3863,5 +3862,8 @@
  "Print file of {0} could not be read: amounts unknown. Add them in Jobs › Prints.": "Printbestand van {0} kon niet worden gelezen: hoeveelheden onbekend. Vul ze aan onder Taken › Prints.",
  "Prints you put into a project (open a print in Jobs › Prints), added up.": "Prints die je aan een project hebt toegewezen (open een print onder Taken › Prints), opgeteld.",
  "In the queue it is up as soon as the printer is free.": "In de wachtrij is hij aan de beurt zodra de printer vrij is.",
- "Whole picture": "Hele beeld"
+ "Whole picture": "Hele beeld",
+ "Request a feature": "Functie aanvragen",
+ "What others wish for, and what most want:": "Wat anderen wensen en wat de meesten willen:",
+ "Wish list on GitHub": "Wensenlijst op GitHub"
 }

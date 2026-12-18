@@ -337,9 +337,11 @@ PixxelSpool ist kostenlos. Wenn es dir hilft, kannst du es über [GitHub Sponsor
 oder [Ko-fi](https://ko-fi.com/pixxelhoff) unterstützen. Unterstützer werden im
 [Supporters-Thread](https://github.com/pixxelhoff/PixxelSpool/discussions/5) bedankt.
 
-Fehler und Ideen: [Issues](https://github.com/pixxelhoff/pixxelspool/issues/new/choose) oder **Optionen › Über ›
-Fehler melden**, auch Fehler in Übersetzungen. Alles andere: [contact@pixxelhoff.com](mailto:contact@pixxelhoff.com).
-Sicherheitslücken bitte vertraulich, siehe [SECURITY.md](SECURITY.md).
+Fehler: [Fehler melden](https://github.com/pixxelhoff/pixxelspool/issues/new?template=bug_report.yml) oder **Optionen › Über ›
+Fehler melden**, auch Fehler in Übersetzungen. Wünsche: Schau in die
+[Wunschliste](https://github.com/pixxelhoff/pixxelspool/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22feature%20request%22%20sort%3Areactions-%2B1-desc)
+und gib ein 👍, was du auch haben willst, oder [wünsch dir eine Funktion](https://github.com/pixxelhoff/pixxelspool/issues/new?template=feature_request.yml).
+Alles andere: [contact@pixxelhoff.com](mailto:contact@pixxelhoff.com). Sicherheitslücken bitte vertraulich, siehe [SECURITY.md](SECURITY.md).
 
 ## Lizenz und Haftungsausschluss
 

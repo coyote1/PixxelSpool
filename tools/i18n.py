@@ -139,7 +139,7 @@ EXTRA = [
     "Last restart of the Home Assistant server", "Last restart of the Mac", "Last restart of the PC", "Last restart of the server",
 ]
 # Texts that stay the same in every language
-SKIP = {"%", "%s", "+", ",", "0", "19,99", "192.168.1.50", "2-digit", "55", "8", "ABS", "ACS ACR122U", "ACS ACR1252U",
+SKIP = {"by", "pixxelhoff", "%", "%s", "+", ",", "0", "19,99", "192.168.1.50", "2-digit", "55", "8", "ABS", "ACS ACR122U", "ACS ACR1252U",
         "ACS ACR1552U", "Abhängigkeiten ließen sich nicht installieren: ", "Anmeldung fehlgeschlagen: ", "Bambu Lab", "DE",
         "Deutsch", "EN", "ES", "English", "Español", "FR", "Français", "NL", "Nederlands", "FTP", "FTPS", "Filament-Check", "HA", "HA …",
         "HID Omnikey 5022 / 5427 CK", "HIPS", "High Flow", "Home Assistant", "Hotend-Rack", "Identiv uTrust 3700 F", "NFC",

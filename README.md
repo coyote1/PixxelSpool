@@ -321,9 +321,11 @@ PixxelSpool is free. If it helps you, you can support it on [GitHub Sponsors](ht
 or [Ko-fi](https://ko-fi.com/pixxelhoff). Supporters are thanked in the
 [Supporters thread](https://github.com/pixxelhoff/PixxelSpool/discussions/5).
 
-Bugs and ideas: [issues](https://github.com/pixxelhoff/pixxelspool/issues/new/choose) or **Options › About › Report a
-bug**. Translation mistakes, too. Everything else: [contact@pixxelhoff.com](mailto:contact@pixxelhoff.com). Security
-issues privately, see [SECURITY.md](SECURITY.md).
+Bugs: [report a bug](https://github.com/pixxelhoff/pixxelspool/issues/new?template=bug_report.yml) or **Options › About ›
+Report a bug**. Translation mistakes, too. Wishes: look at the
+[wish list](https://github.com/pixxelhoff/pixxelspool/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22feature%20request%22%20sort%3Areactions-%2B1-desc)
+and give a 👍 to what you want as well, or [request a feature](https://github.com/pixxelhoff/pixxelspool/issues/new?template=feature_request.yml).
+Everything else: [contact@pixxelhoff.com](mailto:contact@pixxelhoff.com). Security issues privately, see [SECURITY.md](SECURITY.md).
 
 ## License and disclaimer
 

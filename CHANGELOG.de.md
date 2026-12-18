@@ -47,6 +47,7 @@ PixxelSpool selbst eine Sicherung.
 - **Die Seite „Drucken“ heißt jetzt „Aufträge“** und hat ein eigenes Symbol: neben „Drucker“ war sie leicht zu verwechseln.
 - **Optionen:** „Drucker und Geräte“ heißt jetzt „Geräte und Verbindungen“.
 - **Home Assistant Marketplace:** die Anleitung zur Integration folgt dem neuen Weg ab Home Assistant 2026.11, früher HACS (danke an @mohoel).
+- **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“ und ein Link zur Wunschliste, in der du für Wünsche abstimmen kannst.
 
 ### Behoben
 - **Handy:** Druckerkarte und AMS auf der Druckerseite lassen sich über den Pfeil zuklappen (danke an @mohoel).
