@@ -6889,18 +6889,12 @@ function ordSection(ordered) {
   const arrRow = (p) => `<li class="arrived">${sw(p)}<b class="oqty">${p.qty || 1}×</b><span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${p.refill ? " · " + L("Refill") : ""}${p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""}</span></span>${(p.slots || []).filter(Boolean).length ? `<button class="small arrat" data-arrgo="${esc(p.slots.filter(Boolean)[0])}" title="${esc(L("Arrived"))}"><span class="arrok">✓</span> ${p.slots.filter(Boolean).map(esc).join(", ")}</button>` : `<span class="arrok">✓ ${L("Arrived")}</span>`}</li>`;
   const rows = (list) => `<ul class="shop ordrows">${open(list).map((p) => chipP(p, (p.refill ? " · " + L("Refill") : "") + (p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""), true)
     .replace(/<span class="grow">/, `<b class="oqty">${p.qty || 1}×</b><span class="grow">`)).join("")}${list.filter((x) => x.arrived).map(arrRow).join("")}</ul>`;
-  // to look at: the spools grouped by line, the price once per line when it is the same, small tiles per color
-  const tiles = (list) => {
-    const lines = [];
-    for (const p of [...open(list), ...list.filter((x) => x.arrived)]) { const l = lines.find((x) => x.line === p.line); if (l) l.its.push(p); else lines.push({ line: p.line, its: [p] }); }
-    return lines.map(({ line, its }) => {
-      const k = its.reduce((a, x) => a + (x.qty || 1), 0), pr = [...new Set(its.map((x) => x.price ?? null))], one = pr.length === 1 ? pr[0] : null;
-      return `<div class="oline"><div class="olhead"><b>${esc(line)}</b><span class="sub">${esc(Lp(k, "{0} spool", "{0} spools"))}${one != null ? " · " + esc(L("{0} per spool", money(one))) : ""}</span></div>
-        <ul class="otiles">${its.map((p) => { const at = (p.slots || []).filter(Boolean);
-          return `<li class="${p.arrived ? "arrived" : ""}">${sw(p)}<span class="otn"><b>${esc(cname(p))}</b><small>${esc(p.bambu_no ?? "")}${p.refill ? ` · <span class="orf">${L("Refill")}</span>` : ""}${one == null && p.price != null ? " · " + money(p.price) : ""}</small></span>` +
-            `${(p.qty || 1) > 1 ? `<span class="oqn">${p.qty}×</span>` : ""}${p.arrived ? (at.length ? `<button class="small arrat" data-arrgo="${esc(at[0])}" title="${esc(L("Arrived"))}">✓ ${at.map(esc).join(", ")}</button>` : `<span class="arrok" title="${esc(L("Arrived"))}">✓</span>`) : ""}</li>`; }).join("")}</ul></div>`;
-    }).join("");
-  };
+  // to look at: the same rows as the order's own window (color, number, arrived / on the way, refill, count, price)
+  const tiles = (list) => `<div class="ordnew ordlive"><div class="oa-list"><ul class="shop orditems ordro">${[...open(list), ...list.filter((x) => x.arrived)].map((p) => {
+    const at = (p.slots || []).filter(Boolean), q = p.qty || 1;
+    return `<li class="${p.arrived ? "arrived" : ""}"><span class="ordchk">${sw(p)}<span class="grow"><span class="oname">${esc(p.line)} ${esc(cname(p))}</span>
+      <span class="ometa"><span class="sub">${esc(p.bambu_no ?? "")}</span>${p.arrived ? `<span class="oarr">${esc(L("{0} arrived", q))}</span>` : p.parcel ? `<span class="oway">${esc(L("{0} on the way", q))}</span>` : ""}${p.refill ? `<span class="rfl on">${L("Refill")}</span>` : ""}</span></span></span>
+      <span class="ordf">${p.arrived && at.length ? `<button class="small arrat" data-arrgo="${esc(at[0])}" title="${esc(L("Arrived"))}">${at.map(esc).join(", ")}</button>` : ""}<span class="oqv">${q}×</span><b>${p.price != null ? money(p.price * q) : "–"}</b></span></li>`; }).join("")}</ul></div></div>`;
   let editing = false;     // set per order while its body is drawn
   const items = (list) => editing ? rows(list) : tiles(list);
   // #71: an order can come in several parcels: each with carrier and tracking number, then what is not shipped yet
@@ -6929,7 +6923,7 @@ function ordSection(ordered) {
     // the state at a glance: arrived, shipped, ordered
     const st = na ? ["ok", L("{0} of {1} arrived", na, k)] : sh >= k ? ["ship", L("Shipped")] : sh ? ["ship", L("{0} of {1} shipped", sh, k)] : ["", L("Ordered")];
     return `<div class="ordbox${on ? " open" : ""}${ordEdit.has(g.id) ? " edit" : ""}"><h4 class="fold" data-ogt="${esc(g.id)}"><span class="otitle"><span>${esc(t)}</span><span class="sub">${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}${np > 1 ? " · " + esc(Lp(np, "{0} parcel", "{0} parcels")) : ""}</span></span><span class="ostat ${st[0]}">${esc(st[1])}</span><span class="chev">›</span></h4>
-      <div class="foldbody"><div class="ordgrp"><button class="small${sh ? " primary" : ""}" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${open(g.items).some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}${!p.order_date ? "" : `<button class="small" data-gview="${esc(g.id)}">${L("Show order")}</button>`}${!p.order_date ? "" : p.order_invoice ? `<a class="btn small" href="api/orders/${encodeURIComponent(g.id)}/invoice" target="_blank" rel="noopener">${L("Invoice")}</a>` : `<button class="small" data-ginv="${esc(g.id)}">${L("Add invoice")}</button>`}<span class="grow"></span><button class="small" data-oedit="${esc(g.id)}" aria-pressed="${ordEdit.has(g.id)}">${L(ordEdit.has(g.id) ? "Done" : "Edit")}</button></div>${body(g)}</div></div>`; };
+      <div class="foldbody"><div class="ordgrp"><button class="small${sh ? " primary" : ""}" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${open(g.items).some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}${!p.order_date ? "" : `<button class="small" data-gview="${esc(g.id)}">${L("Show order")}</button>`}${!p.order_date ? "" : p.order_invoice ? `<a class="btn small" href="api/orders/${encodeURIComponent(g.id)}/invoice" target="_blank" rel="noopener">${L("Invoice")}</a>` : `<button class="small" data-ginv="${esc(g.id)}">${L("Add invoice")}</button>`}<span class="grow"></span><button class="small" data-oedit="${esc(g.id)}"${p.order_date ? " data-rec" : ""} aria-pressed="${ordEdit.has(g.id)}">${L(ordEdit.has(g.id) ? "Done" : "Edit")}</button></div>${body(g)}</div></div>`; };
   const shipped = ordered.filter((x) => x.parcel).reduce((a, x) => a + (x.qty || 1), 0);
   return foldHead("ordfold", L("Running orders"), esc(Lp(n, "{0} spool", "{0} spools")) + (groups.length > 1 ? " · " + esc(Lp(groups.length, "{0} order", "{0} orders")) : "") + (shipped ? " · " + esc(L("{0} shipped", shipped)) : "")) +
     `<div class="foldbody"><p class="sub">${L("Spools that came in stay here with a tick until the whole order is in.")}</p>${groups.map(fold).join("")}</div>`;
@@ -6996,7 +6990,15 @@ function drawInsights() {
   oe.querySelectorAll("[data-arrgo]").forEach((b) => (b.onclick = () => { showView("storage"); highlight(b.dataset.arrgo); }));
   drawDelivery();
   const of = $("#ordfold"); if (of) of.onclick = () => { ordOpen = !ordOpen; setPref("ordFold", ordOpen ? "1" : "0"); foldTo(oe, ordOpen); };
-  oe.querySelectorAll("[data-oedit]").forEach((b) => (b.onclick = () => { const id = b.dataset.oedit; ordEdit.has(id) ? ordEdit.delete(id) : ordEdit.add(id); oe._html = ""; drawInsights(); }));
+  oe.querySelectorAll("[data-oedit]").forEach((b) => (b.onclick = async () => {
+    const id = b.dataset.oedit;
+    if (b.dataset.rec && !ordEdit.has(id)) {      // a recorded order: the same window as recording it (colors, numbers, refill, prices)
+      try { const [r, d] = await Promise.all([api(`api/orders/${encodeURIComponent(id)}/lines`), api("api/orders")]); orderDialog({ order: r.order, lines: r.lines, balance: d.credits }); }
+      catch (err) { toast(tr(err.message)); }
+      return;
+    }
+    ordEdit.has(id) ? ordEdit.delete(id) : ordEdit.add(id); oe._html = ""; drawInsights();
+  }));
   // the shop invoice of a running order (it often comes with the shipping, after the order was recorded)
   oe.querySelectorAll("[data-gview]").forEach((b) => (b.onclick = () => orderView(b.dataset.gview)));
   oe.querySelectorAll("[data-ginv]").forEach((b) => (b.onclick = async () => { const f = await invoicePick(false); if (!f.length) return;
