@@ -3628,5 +3628,11 @@
  "This invoice does not fit this order: none of its colors is on it": "Cette facture ne correspond pas à cette commande : aucune de ses couleurs n’y figure",
  "Taken from your order.": "Repris de ta commande.",
  "Edit credits": "Modifier les crédits",
- "Other: {0}": "Autres : {0}"
+ "Other: {0}": "Autres : {0}",
+ "All your Bambu Lab orders. Search by order or invoice number, date, color or item.": "Toutes tes commandes Bambu Lab. Recherche par numéro de commande ou de facture, date, couleur ou article.",
+ "Spent": "Dépensé",
+ "Without invoice": "Sans facture",
+ "{0} per spool on average": "{0} par bobine en moyenne",
+ "{0} redeemed": "{0} utilisés",
+ "{0} with an invoice": "{0} avec facture"
 }

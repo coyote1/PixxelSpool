@@ -3628,5 +3628,11 @@
  "This invoice does not fit this order: none of its colors is on it": "Deze factuur past niet bij deze bestelling: geen van de kleuren staat erop",
  "Taken from your order.": "Overgenomen uit je bestelling.",
  "Edit credits": "Credits bewerken",
- "Other: {0}": "Overig: {0}"
+ "Other: {0}": "Overig: {0}",
+ "All your Bambu Lab orders. Search by order or invoice number, date, color or item.": "Al je Bambu Lab-bestellingen. Zoek op bestel- of factuurnummer, datum, kleur of artikel.",
+ "Spent": "Uitgegeven",
+ "Without invoice": "Zonder factuur",
+ "{0} per spool on average": "gemiddeld {0} per spoel",
+ "{0} redeemed": "{0} ingewisseld",
+ "{0} with an invoice": "{0} met factuur"
 }

@@ -4888,3 +4888,17 @@ button.altchip:hover { border-color: var(--accent); }
 .ordlist .ordrow .ohead .ohint.oxline { display: flex; min-width: 0; white-space: nowrap; }
 .ordlist .ordrow .ohint.oxline .oitems { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .ordlist .ordrow .ohint.oxline .ocr { flex: none; }
+/* the orders window ("Show all"): as wide as the print archive */
+.dlg.orderdlg.ordnew.ordarcdlg { width: min(1000px, 100%); }
+.ordarc .arckpis { margin: 14px 0 12px; }
+.ordarc .arckpis .kpi > b { font-size: 24px; white-space: nowrap; }
+.ordarc .ordlist { margin: 0; }
+/* the browser's own magnifier in a search field (Safari) next to ours: once is enough */
+.arcsearch input { -webkit-appearance: none; appearance: none; }
+.arcsearch input::-webkit-search-decoration, .arcsearch input::-webkit-search-results-decoration { -webkit-appearance: none; display: none; }
+.arcsearch input { box-sizing: border-box; height: 38px; font: inherit; font-size: 15px; padding: 0 12px 0 36px; border-radius: 12px; border: 1px solid transparent;
+  background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); outline: none; }
+.arcsearch input:focus { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+@media (max-width: 600px) { .arcsearch input { font-size: 16px; } }      /* 16px: iPhone does not zoom into the field */
+/* phone: the four filters fit without scrolling */
+@media (max-width: 480px) { .ordarc .arcbar .seg { display: flex; width: 100%; } .ordarc .arcbar .seg button { flex: 1 1 auto; padding: 3px 6px; font-size: 12.5px; } }
