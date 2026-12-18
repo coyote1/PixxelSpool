@@ -3913,6 +3913,15 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .bn small { font-size: 13px; line-height: 1.4; color: var(--quiet); }
 .bn-big small { font-size: 14px; }
 .bngo { position: absolute; top: 14px; right: 16px; font-size: 20px; line-height: 1; color: var(--quiet); }
+.newsone { display: none; }
+.newsdlg.one .newsover, .newsdlg.one > .actions { display: none; }
+.newsdlg.one .newsone { display: flex; flex-direction: column; align-items: flex-start; padding-bottom: 8px; }
+.newsone [data-nback] { margin: 0 0 16px; }
+.newsone .bnico { background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.newsone ul { list-style: none; margin: 0 0 18px; padding: 0; display: grid; gap: 12px; }
+.newsone li { display: flex; gap: 10px; font-size: 15px; line-height: 1.45; }
+.newsone li .icon { color: var(--accent); margin-top: 2px; }
+.newsdlg .newslater { margin: 4px 2px 0; font-size: 13px; }
 .newsall summary { padding: 8px 2px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .newsearly { display: flex; gap: 8px; align-items: flex-start; margin: 10px 2px 4px; font-size: 13px; line-height: 1.45; color: var(--quiet); }
 .newsearly .icon { width: 17px; height: 17px; margin-top: 1px; }

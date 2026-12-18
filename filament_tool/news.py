@@ -8,11 +8,13 @@ open, it waits. Texts are English and translated in locales/*.json like all othe
 
 An entry:
     id          unique and never used again: it is how PixxelSpool remembers that the message was seen
+                (seen: closed with its button. Who leaves through a tile gets it again at the next start)
     version     the version that brings the message. It also decides who is "new" and who has updated
     release     True: what's new in this version, in place of the plain changelog. Comes once on every device that has
                 used an older version; of several releases that were skipped only the newest comes
     title, text the headline and one or two sentences
-    tiles       [{"icon", "title", "text", "go", "size", "needs", "below"}], icon: a name from ICONS in app.js,
+    tiles       [{"icon", "title", "text", "more", "go", "size", "needs", "below"}], icon: a name from ICONS in app.js,
+                more: two or three sentences, shown in the window when the tile is tapped, with a button to `go`,
                 size: "" | "big" | "wide" (a row holds three small ones, big counts as two), below: "1.3.1-alpha.1":
                 only for those who come from a version before this one, because the others know it already
     button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
@@ -41,19 +43,39 @@ NEWS = [
      "text": "Orders and invoices are the focus this time.",
      "tiles": [
          {"icon": "file", "title": "PixxelSpool reads your invoices", "size": "big", "go": "ordertool",
-          "text": "Add the PDF from Bambu Lab: shipping, credits and the real price end up on every spool."},
+          "text": "Add the PDF from Bambu Lab: shipping, credits and the real price end up on every spool.",
+          "more": ["Works for new orders, for recorded ones, and to add a past order.",
+                   "Shipping, credits and gifts are shared out over the spools.",
+                   "The PDF stays with the order. At the end of the year you download all receipts together."]},
          {"icon": "lock", "title": "More secure",
-          "text": "Gaps in sign-in, files and backups are closed."},
+          "text": "Gaps in sign-in, files and backups are closed.",
+          "more": ["Crafted print files, invoices and backups can no longer bring the app down.",
+                   "The lock after wrong passwords can no longer be bypassed.",
+                   "Signing out also ends connections that are still open."]},
          {"icon": "cash", "title": "Purchases from other shops", "go": "ordertool",
-          "text": "With spools, other items and the receipt."},
+          "text": "With spools, other items and the receipt.",
+          "more": ["Record what you bought elsewhere and pick the spools from your storage.",
+                   "Other items such as tools or spare parts go in the same purchase.",
+                   "PixxelSpool fills in what it recognizes on the receipt. Any other receipt can be kept all the same."]},
          {"icon": "truck", "title": "Suppliers", "go": "suptool",
-          "text": "With website, carrier and everything you bought there."},
+          "text": "With website, carrier and everything you bought there.",
+          "more": ["One entry per shop with website, usual carrier and a note.",
+                   "See all purchases and what you have spent there.",
+                   "The carrier is suggested when you record a parcel."]},
          {"icon": "wrench", "title": "Spare parts", "go": "parttool",
-          "text": "Counts print hours and tells you when one is due."},
+          "text": "Counts print hours and tells you when one is due.",
+          "more": ["Nozzles, plates, fans and more, with stock, minimum and price.",
+                   "Mount a part on a printer and it counts the print hours.",
+                   "The bell tells you when a part is due or running low."]},
          {"icon": "home", "title": "PixxelSpool in Home Assistant", "size": "big", "go": "haouttool", "below": "1.3.1-alpha.1",
-          "text": "Printers, spools and the print queue as entities, for your dashboards and automations."},
+          "text": "Printers, spools and the print queue as entities, for your dashboards and automations.",
+          "more": ["Install the integration from the Marketplace and pair it once with a code.",
+                   "You choose which entities appear.",
+                   "Events for your automations, for example when a print is finished."]},
          {"icon": "list", "title": "Print queue", "go": "view:print", "below": "1.3.1-alpha.1",
-          "text": "Collect print files and print them one after the other."},
+          "text": "Collect print files and print them one after the other.",
+          "more": ["PixxelSpool says which printer a print fits on, and why if none does.",
+                   "With advanced control on, you start the next print from here."]},
      ]},
     # printer models just out and not tried with PixxelSpool yet (by the last day they should work)
     *({"id": f"model-{m}", "version": "1.3.0-beta.1", "models": [m], "end": "2027-06-12", "title": f"New printer: {m}",
@@ -126,6 +148,6 @@ def shown(n: dict, c: dict, ver) -> dict:
     """What the browser needs of it: without the conditions, and without tiles that do not fit this installation."""
     out = {k: n[k] for k in ("id", "version", "release", "title", "text", "button", "once") if n.get(k)}
     since = ver(c["since"])         # none when the message is opened by hand: then with all tiles
-    out["tiles"] = [{k: t[k] for k in ("icon", "title", "text", "go", "size") if t.get(k)} for t in n.get("tiles") or []
+    out["tiles"] = [{k: t[k] for k in ("icon", "title", "text", "more", "go", "size") if t.get(k)} for t in n.get("tiles") or []
                     if _needs(t, c) and not (t.get("below") and since and since >= ver(t["below"]))]
     return out

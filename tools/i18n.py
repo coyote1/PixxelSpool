@@ -266,7 +266,8 @@ def news_keys() -> set:
     """Titles, texts and buttons of the messages after the start."""
     sys.path.insert(0, str(ROOT.parent))
     from filament_tool.news import NEWS
-    return {x[k] for n in NEWS for x in (n, *n.get("tiles", []), n.get("button") or {}) for k in ("title", "text", "label") if x.get(k)}
+    return {x[k] for n in NEWS for x in (n, *n.get("tiles", []), n.get("button") or {}) for k in ("title", "text", "label") if x.get(k)} | {
+        m for n in NEWS for x in n.get("tiles", []) for m in x.get("more", [])}
 
 
 def all_keys() -> set:

@@ -2189,17 +2189,19 @@ let newsBusy = false, newsModels = null;
 async function startNews() {
   const wish = new URLSearchParams(location.search).get("news");      // ?news=<id>: look at one, it does not count as seen
   if (wish) return showNews(wish);
-  if (newsBusy) return;
+  if (newsBusy || $("#upreturn")) return;
   newsBusy = true;
   try {
     const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}`), n = r.item;
-    if (n || r.notes) {
-      while (busyForAsk() || document.body.classList.contains("wizopen")) await new Promise((go) => setTimeout(go, 2000));
+    // seen only once the window was closed with its button: who leaves through a tile finds it again at the next start
+    const seen = () => {
       if (n?.once === "device") setPref("newsSeen", JSON.stringify([...newsIds(), n.id].slice(-50)));
-      else if (n && !n.release) await api("api/news/seen", { method: "POST", body: { id: n.id } });
-    }
-    setPref("seenVersion", r.version);
-    if (n || r.notes) await newsWindow(r);
+      else if (n && !n.release) api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});
+      setPref("seenVersion", r.version);
+    };
+    if (!n && !r.notes) return seen();
+    while (busyForAsk() || document.body.classList.contains("wizopen")) await new Promise((go) => setTimeout(go, 2000));
+    await newsWindow(r, seen);
   } catch (e) { /* offline: at the next start */ } finally { newsBusy = false; }
 }
 // Options › About and the address with ?news=
@@ -2213,33 +2215,47 @@ function newsForModels() {
   if (printerData && newsModels !== null && now !== newsModels) startNews();
   if (printerData) newsModels = now;
 }
-async function newsWindow(r) {
+// a tile opens its details inside the window (`more` in news.py), only the button there leads to the place itself
+async function newsWindow(r, seen) {
   const n = r.item || {}, tiles = n.tiles || [], b = n.button;
-  const goTo = (go) => { newsReturn(r); go.startsWith("view:") ? showView(go.slice(5)) : openOpt(go); };
+  const goTo = (go) => { newsReturn(r, seen); go.startsWith("view:") ? showView(go.slice(5)) : openOpt(go); };
   const all = r.notes ? `<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>` : "";
-  const opt = { block: true, noCancel: true, ok: L("Got it") };
+  const opt = { block: true, noCancel: true, ok: L("Got it"), keep: true };
   let v;
   if (!tiles.length && !n.release && !r.notes)      // a short note
     v = await ask(esc(L(n.text || "")), { ...opt, block: false, html: true, title: L(n.title || ""), extra: b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [] });
   else {
     const tile = (t, i) => {
       const inner = `<span class="bnico">${icon(t.icon)}</span><b>${esc(L(t.title))}</b><small>${esc(L(t.text))}</small>`, cls = `bn${t.size ? " bn-" + t.size : ""}`;
-      return t.go ? `<button type="button" class="${cls}" data-dx="${i}">${inner}<span class="bngo" aria-hidden="true">›</span></button>` : `<div class="${cls}">${inner}</div>`;
+      return t.more ? `<button type="button" class="${cls}" data-nt="${i}">${inner}<span class="bngo" aria-hidden="true">›</span></button>` : `<div class="${cls}">${inner}</div>`;
     };
     const early = r.early && (n.release || r.notes) ? `<p class="newsearly">${icon("bug")}<span>${esc(L("This is an early version. If something is wrong, please tell me."))} <a href="${esc($(".bugbtn")?.href || "")}" target="_blank" rel="noopener">${esc(L("Report a bug"))}</a></span></p>` : "";
     const head = n.release || !n.title ? `<h3>${esc(L("New in PixxelSpool {0}", r.version)).replace("PixxelSpool", '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>')}</h3>` : `<h3>${esc(L(n.title))}</h3>`;
-    v = await ask(`${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
-      ${tiles.length ? `<div class="bento${tiles.filter((t) => !t.size).length % 2 ? " odd" : ""}">${tiles.map(tile).join("")}</div>${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}${early}`,
-      { ...opt, cls: "newsdlg", extra: [...tiles.map((t) => ({ hidden: true, value: t.go })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
+    const back = () => { const d = document.querySelector(".newsdlg.one"); if (!d) return false; d.classList.remove("one"); d.scrollTop = top; d.querySelector(`[data-nt="${last}"]`)?.focus({ preventScroll: true }); return true; };
+    let top = 0, last = 0;
+    const shown = ask(`<div class="newsover">${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
+      ${tiles.length ? `<div class="bento${tiles.filter((t) => !t.size).length % 2 ? " odd" : ""}">${tiles.map(tile).join("")}</div>${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}${early}${n.release ? `<p class="sub newslater">${esc(L("You find this again under Options › About."))}</p>` : ""}</div><div class="newsone"></div>`,
+      { ...opt, cls: "newsdlg", esc: back, extra: [...tiles.map((t) => ({ hidden: true, value: t.go })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
+    const dlg = [...document.querySelectorAll(".newsdlg")].pop();
+    dlg.addEventListener("click", (e) => {
+      if (e.target.closest("[data-nback]")) return back();
+      const i = e.target.closest("[data-nt]")?.dataset.nt; if (i == null) return;
+      const t = tiles[i]; top = dlg.scrollTop; last = i;
+      dlg.querySelector(".newsone").innerHTML = `<button type="button" class="small" data-nback>‹ ${esc(L("Back"))}</button><span class="bnico">${icon(t.icon)}</span><h3>${esc(L(t.title))}</h3><p class="newslead">${esc(L(t.text))}</p>
+        <ul>${t.more.map((x) => `<li>${icon("check")}<span>${esc(L(x))}</span></li>`).join("")}</ul>${t.go ? `<button type="button" class="primary" data-dx="${i}">${esc(L("Open it"))}</button>` : ""}`;
+      dlg.classList.add("one"); dlg.scrollTop = 0; dlg.querySelector("[data-nback]").focus({ preventScroll: true });
+    });
+    v = await shown;
   }
+  if (typeof v !== "string" || v === "mail") seen?.();
   if (v === "mail") location.href = `mailto:contact@pixxelhoff.com?subject=${encodeURIComponent(b.mail)}`;
   else if (typeof v === "string") goTo(v);
 }
-// a tile leads somewhere else: a small button brings the overview back
-function newsReturn(r) {
+// from a tile to the place itself: a small button brings the news back
+function newsReturn(r, seen) {
   $("#upreturn")?.remove();
-  document.body.insertAdjacentHTML("beforeend", `<div id="upreturn"><button class="small primary" data-upre>${L("Back to the overview")}</button><button class="small" data-upx aria-label="${esc(L("Close"))}">✕</button></div>`);
-  $("#upreturn").onclick = (e) => { if (!e.target.closest("button")) return; $("#upreturn").remove(); if (e.target.closest("[data-upre]")) newsWindow(r); };
+  document.body.insertAdjacentHTML("beforeend", `<div id="upreturn"><button class="small primary" data-upre>${L("Back to what's new")}</button><button class="small" data-upx aria-label="${esc(L("Close"))}">✕</button></div>`);
+  $("#upreturn").onclick = (e) => { if (!e.target.closest("button")) return; $("#upreturn").remove(); if (e.target.closest("[data-upre]")) newsWindow(r, seen); else seen?.(); };
 }
 // used before 1.2: no country yet. Filled in from Home Assistant or the browser, changed under Options › App
 async function keepCountry() {
@@ -5096,10 +5112,10 @@ function ask(text, o = {}) {
       if (ok) done(okv());
     };
     const key = (e) => { if ([...document.querySelectorAll(".dlgwrap")].pop() !== wrap) return;      // a window on top of this one has the keys
-      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(nov); } else if (e.key === "Enter" && (field || document.activeElement === wrap.querySelector("[data-dok]"))) { e.preventDefault(); submit(); } };
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (!o.esc?.()) done(nov); } else if (e.key === "Enter" && (field || document.activeElement === wrap.querySelector("[data-dok]"))) { e.preventDefault(); submit(); } };
     document.addEventListener("keydown", key, true);
     wrap.onclick = (e) => {
-      if (e.target === wrap || e.target.closest("[data-dc]")) return done(nov);
+      if ((e.target === wrap && !o.keep) || e.target.closest("[data-dc]")) return done(nov);      // o.keep: a tap beside it does not close it
       if (e.target.closest("[data-dok]")) return submit();
       const p = e.target.closest("[data-dp]"); if (p) return done(o.choices[+p.dataset.dp].value);
       const x = e.target.closest("[data-dx]"); if (x) done(o.extra[+x.dataset.dx].value);

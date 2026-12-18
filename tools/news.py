@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from filament_tool.news import FACTS, NEWS, _day  # noqa: E402
 
 FIELDS = {"id", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once"}
-TILE = {"icon", "title", "text", "go", "size", "needs", "below"}
+TILE = {"icon", "title", "text", "more", "go", "size", "needs", "below"}
 HOSTS = {"haapp", "docker", "pi", "windows", "mac", "desktop"}
 VER = re.compile(r"\d+\.\d+\.\d+(-(alpha|beta|rc|patch)\.\d+)?")
 
@@ -57,6 +57,12 @@ def check() -> tuple:
                 if f.lstrip("!") not in FACTS:
                     say(f"unknown condition {f}")
         for t in n.get("tiles", []):
+            if t.get("go") and not t.get("more"):
+                say(f"{t.get('title')}: without `more` the tile cannot be opened, so its place is never reached")
+            for m in t.get("more", []):
+                for lang, d in words.items():
+                    if not d.get(m):
+                        say(f"not translated ({lang}): {m[:60]}")
             if t.get("icon") not in icons:
                 say(f"unknown icon {t.get('icon')}")
         for g in [t.get("go") for t in n.get("tiles", [])] + [b.get("go")]:
