@@ -706,6 +706,23 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     return order
 
 
+def budget_month(st: Optional[dict] = None, month: str = "") -> dict:
+    """What this month's orders and purchases cost (by their day) against the monthly budget: {month, spent, budget}."""
+    st = st or settings.load()
+    month = month or datetime.now().strftime("%Y-%m")
+    spent = sum(float(o.get("total") or 0) for o in st.get("orders") or [] if isinstance(o, dict) and str(o.get("date") or "")[:7] == month)
+    return {"month": month, "spent": round(spent, 2), "budget": float(st.get("budget") or 0)}
+
+
+def money_txt(v: float, st: Optional[dict] = None) -> str:
+    """An amount as the app shows it (for notices): 12,50 € or $12.50."""
+    st = st or settings.load()
+    cur = st.get("currency") or "€"
+    dec = st.get("decimal") if st.get("decimal") in (",", ".") else ("." if (st.get("lang") or "en") == "en" else ",")
+    n = f"{v:,.2f}".replace(",", "\x00").replace(".", dec).replace("\x00", "." if dec == "," else ",")
+    return f"{cur}{n}" if cur in ("$", "£") else f"{n} {cur}"
+
+
 @settings.changes
 def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, shipping=0, name: str = "", goods=0) -> dict:
     """A purchase from another shop, recorded for spools that are here

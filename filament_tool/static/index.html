@@ -156,6 +156,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
           <div id="orderbox"></div>
           <div class="optcard"><div class="optrow"><span>After an order, say when the storage has too few free slots</span><label class="tgl"><input type="checkbox" role="switch" id="spacewarn" aria-label="After an order, say when the storage has too few free slots"><span class="tglui" aria-hidden="true"></span></label></div>
             <div class="optrow"><span>Apply invoices without asking<small class="ohint">When everything on the invoice fits: the prices go to the order and its spools at once</small></span><label class="tgl"><input type="checkbox" role="switch" id="invauto" aria-label="Apply invoices without asking"><span class="tglui" aria-hidden="true"></span></label></div>
+            <label class="optrow"><span>Monthly budget<small class="ohint">For orders and purchases. Shows a bar above the orders and a notice at 90 %. Empty: no budget</small></span><span class="inline"><input id="budgetIn" inputmode="decimal" data-money placeholder="–" aria-label="Monthly budget"> <span class="cursym">€</span></span></label>
             <div class="optrow"><span>Remind me to add the invoice<small class="ohint">A week after an order without its invoice, a notice in the bell</small></span><label class="tgl"><input type="checkbox" role="switch" id="invremind" aria-label="Remind me to add the invoice"><span class="tglui" aria-hidden="true"></span></label></div></div>
         </section>
         <section>

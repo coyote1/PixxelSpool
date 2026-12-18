@@ -1718,6 +1718,11 @@ $("#askempty").onchange = async () => { await saveSettings({ ask_empty: $("#aske
 $("#spacewarn").onchange = async () => { await saveSettings({ space_warn: $("#spacewarn").checked }); };
 $("#invauto").onchange = async () => { await saveSettings({ invoice_auto: $("#invauto").checked }); };
 $("#invremind").onchange = async () => { await saveSettings({ invoice_remind: $("#invremind").checked }); };
+$("#budgetIn").onchange = async () => {
+  const v = String($("#budgetIn").value || "").replace(/\s|€/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  if (v && !(+v >= 0)) { toast(L("Enter an amount")); return; }
+  await saveSettings({ budget: +v || 0 }); loadOrders();
+};
 $("#calmset").onchange = () => { setPref("calm", $("#calmset").checked ? "1" : "0"); applyCalm(); };
 $("#hlpulse").onchange = () => { setPref("hlPulse", $("#hlpulse").checked ? "1" : "0"); applyCalm(); };
 $("#hldim").onchange = () => { setPref("hlDim", $("#hldim").checked ? "1" : "0"); applyCalm(); };
@@ -11656,6 +11661,7 @@ async function loadOrders() {
   $("#spacewarn").checked = SET().space_warn !== false;
   $("#invauto").checked = !!SET().invoice_auto;
   $("#invremind").checked = SET().invoice_remind !== false;
+  if (document.activeElement !== $("#budgetIn")) $("#budgetIn").value = +SET().budget ? priceStr(+SET().budget) : "";
   let d; try { d = await api("api/orders"); } catch (e) { return; }
   if (!products) await loadProducts().catch(() => {});
   // pending credits, those of one day together
@@ -11671,7 +11677,7 @@ async function loadOrders() {
     </div><p class="sub">${L("100 credits = 1 {0}. What you earn with an order is added 14 days after delivery.", CUR())}</p>`;
   const row = ordRow;
   const list = d.orders.slice(0, 6);
-  box.innerHTML = `<div class="optcard ordlist">${list.map(row).join("") || `<p class="sub crnote">${L("No orders yet. Record one from the shopping list in the catalog.")}</p>`}
+  box.innerHTML = `${budgetBar(d.budget)}<div class="optcard ordlist">${list.map(row).join("") || `<p class="sub crnote">${L("No orders yet. Record one from the shopping list in the catalog.")}</p>`}
     <div class="optfoot">${d.orders.length > list.length ? `<button class="small" id="ordMore">${L("Show all ({0})", d.orders.length)}</button>` : ""}<button class="small" id="invImport">${L("Import invoices")}</button><button class="small" id="shopAdd">+ ${L("Other shop")}</button></div></div>`;
   if ($("#ordMore")) $("#ordMore").onclick = () => ordArchive(d);
   $("#credCmp").onclick = () => credReconcile(d);
@@ -11853,6 +11859,16 @@ async function shopDialog() {
   });
   if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#shName")?.focus());
 }
+// the monthly budget: what this month's orders and purchases cost so far, as a bar (only with a budget set)
+function budgetBar(b) {
+  if (!b || !(+b.budget > 0)) return "";
+  const pct = b.spent / b.budget * 100, cls = pct >= 100 ? "over" : pct >= 90 ? "near" : "";
+  const month = new Date(b.month + "-01T12:00").toLocaleDateString(LANG, { month: "long" });
+  const left = b.budget - b.spent;
+  return `<div class="optcard budgetcard ${cls}"><div class="budgethead"><span>${esc(L("Budget for {0}", month))}</span><b>${esc(L("{0} of {1}", money(b.spent), money(b.budget)))}</b></div>
+    <div class="budgetbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round(pct))}"><i style="width:${Math.min(100, pct).toFixed(1)}%"></i></div>
+    <small class="sub">${esc(left >= 0 ? L("{0} left", money(left)) : L("{0} over budget", money(-left)))}</small></div>`;
+}
 // one order in a list (Options › Orders and the orders window)
 function ordRow(o) {
   if (o.kind === "shop") return ordShopRow(o);
@@ -11999,7 +12015,7 @@ function drawPrices() {
 // ------------------------------------------------------------ push notifications
 let pushSt = null, pushHa = null, pushMine = null;   // pushMine: this device's subscription endpoint or null
 const PUSH_KINDS = [["print", "Print finished, cancelled, paused"], ["printer", "Printer errors"], ["job", "Not enough filament for the print"],
-  ["stock", "Spool almost empty"], ["newspool", "New Bambu Lab spool in the AMS"], ["removed", "Spool taken out of the AMS (with its storage slot)"], ["climate", "Humidity in storage or AMS"], ["dry", "Spools to dry"], ["minstock", "Color below the minimum stock"], ["invoice", "Invoice of an order still missing"], ["room", "Room air too bad"], ["reader", "Reader battery low"], ["backup", "Network backup failed"], ["update", "New version"]];
+  ["stock", "Spool almost empty"], ["newspool", "New Bambu Lab spool in the AMS"], ["removed", "Spool taken out of the AMS (with its storage slot)"], ["climate", "Humidity in storage or AMS"], ["dry", "Spools to dry"], ["minstock", "Color below the minimum stock"], ["invoice", "Invoice of an order still missing"], ["budget", "Monthly budget"], ["room", "Room air too bad"], ["reader", "Reader battery low"], ["backup", "Network backup failed"], ["update", "New version"]];
 // the same in groups, as the options show them
 const PUSH_GROUPS = [["Prints", ["print", "printer", "job"]], ["Filament", ["stock", "minstock", "newspool", "removed", "dry", "invoice"]], ["Humidity and room air", ["climate", "room"]], ["PixxelSpool", ["reader", "backup", "update"]]];
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);

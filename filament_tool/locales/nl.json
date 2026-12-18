@@ -3683,5 +3683,12 @@
  "For spools from another shop and for things without filament. No credits, no invoice needed.": "Voor spoelen uit een andere winkel en voor dingen zonder filament. Zonder credits, een factuur is niet nodig.",
  "“+ Other shop” records a purchase from another shop: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too.": "„+ Andere winkel” legt een aankoop in een andere winkel vast: kies de spoelen die er al zijn, vul in wat je betaalde en koppel eventueel een bon. Dingen zonder filament passen er ook in.",
  "Enter the shop": "Vul de winkel in",
- "Name of the shop": "Naam van de winkel"
+ "Name of the shop": "Naam van de winkel",
+ "Budget for {0}": "Budget {0}",
+ "Enter an amount": "Vul een bedrag in",
+ "For orders and purchases. Shows a bar above the orders and a notice at 90 %. Empty: no budget": "Voor bestellingen en aankopen. Toont een balk boven de bestellingen en een melding bij 90 %. Leeg: geen budget",
+ "Monthly budget": "Maandbudget",
+ "{0} over budget": "{0} boven budget",
+ "Monthly budget used up: {0} of {1}": "Maandbudget op: {0} van {1}",
+ "90 % of your monthly budget used: {0} of {1}": "90 % van je maandbudget gebruikt: {0} van {1}"
 }

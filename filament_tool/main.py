@@ -5188,7 +5188,7 @@ def orders_get():
     with db.session() as conn:
         # newest first by their date (an older one can be added later)
         orders = sorted(reversed(settings.load().get("orders") or []), key=lambda o: str(o.get("date") or ""), reverse=True)
-        return {"orders": orders, **insights.credits_view(conn)}
+        return {"orders": orders, "budget": insights.budget_month(), **insights.credits_view(conn)}
 
 
 @app.post("/api/credits")

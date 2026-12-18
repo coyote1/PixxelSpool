@@ -80,6 +80,7 @@ DEFAULTS = {
     "containers": [],         # cans, boxes, vacuum bags: see clean_containers()
     "space_warn": True,       # beta.18: after an order, say when the storage has too few free slots for the new colors
     "invoice_auto": False,    # shop invoices: apply without asking when everything on it fits
+    "budget": 0,              # monthly budget for orders and purchases (0 = none): a bar under Orders, a notice near it
     "invoice_remind": True,   # a week after an order without its shop invoice: a reminder in the bell
     # #172: Bambu Lab volume discount while a sale runs: steps (from n spools pct %), counted per line or over all lines, lines without discount
     "bulk": {"on": False, "per": "all", "tiers": [{"n": 4, "pct": 25}, {"n": 6, "pct": 35}, {"n": 10, "pct": 43}, {"n": 14, "pct": 47}], "skip": [], "add": []},
@@ -680,6 +681,11 @@ def save(patch: dict) -> dict:
                            "tiers": sorted(tiers, key=lambda x: x["n"])[:10],
                            "skip": [str(x)[:60] for x in b.get("skip") or [] if isinstance(x, str)][:200],
                            "add": [str(x)[:60] for x in b.get("add") or [] if isinstance(x, str)][:200]}
+        if "budget" in patch:
+            try:
+                cur["budget"] = round(min(100000.0, max(0.0, float(str(patch["budget"] or 0).replace(",", ".")))), 2)
+            except ValueError:
+                pass
         if "currency" in patch:     # € $ £ CHF or any short symbol (kr, zł …)
             c = re.sub(r"\s+", " ", re.sub(r"[<>&\"'`\\]", "", str(patch["currency"] or ""))).strip()[:4]
             if c.upper() in ("EUR", "EURO"):

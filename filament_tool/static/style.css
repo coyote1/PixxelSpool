@@ -4959,3 +4959,13 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
   .ordshopdlg .shsp { max-height: 38vh; }
 }
 @media (max-width: 900px) { .ordnew.ordshopdlg .ordcols { grid-template-columns: 1fr; gap: 6px; } }
+/* monthly budget */
+.budgetcard { padding: 12px 14px; margin-bottom: 10px; }
+.budgetcard .budgethead { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.budgetcard .budgethead b { font-variant-numeric: tabular-nums; }
+.budgetcard .budgetbar { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); margin: 8px 0 6px; overflow: hidden; }
+.budgetcard .budgetbar i { display: block; height: 100%; border-radius: inherit; background: var(--good); transition: width .3s; }
+.budgetcard.near .budgetbar i { background: var(--warn); }
+.budgetcard.over .budgetbar i { background: var(--bad); }
+.budgetcard.over small { color: var(--bad); }
+#budgetIn { width: 7em; text-align: right; }

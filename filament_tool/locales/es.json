@@ -3683,5 +3683,12 @@
  "For spools from another shop and for things without filament. No credits, no invoice needed.": "Para bobinas de otra tienda y para cosas sin filamento. Sin créditos ni factura obligatoria.",
  "“+ Other shop” records a purchase from another shop: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too.": "«+ Otra tienda» registra una compra en otra tienda: elige las bobinas que ya tienes, indica lo que pagaste y adjunta un recibo si quieres. También caben cosas sin filamento.",
  "Enter the shop": "Indica la tienda",
- "Name of the shop": "Nombre de la tienda"
+ "Name of the shop": "Nombre de la tienda",
+ "Budget for {0}": "Presupuesto de {0}",
+ "Enter an amount": "Indica un importe",
+ "For orders and purchases. Shows a bar above the orders and a notice at 90 %. Empty: no budget": "Para pedidos y compras. Muestra una barra sobre los pedidos y un aviso al 90 %. Vacío: sin presupuesto",
+ "Monthly budget": "Presupuesto mensual",
+ "{0} over budget": "{0} por encima del presupuesto",
+ "Monthly budget used up: {0} of {1}": "Presupuesto mensual agotado: {0} de {1}",
+ "90 % of your monthly budget used: {0} of {1}": "90 % de tu presupuesto mensual usado: {0} de {1}"
 }

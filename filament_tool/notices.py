@@ -147,6 +147,7 @@ class Watcher(threading.Thread):
         new |= self._room()
         new |= self._min_stock()
         new |= self._invoice()
+        new |= self._budget()
         new |= self._dryer()
         new |= self._rollback()
         new |= self._offsite()
@@ -515,6 +516,20 @@ class Watcher(threading.Thread):
                 else:
                     new |= add("invoice", f"invoice:{d}", "Add the invoices for your {1} orders of {0}", [d, len(os_)], "info", f"order:{os_[0]['id']}")
         return new
+
+    # the monthly budget for orders: a notice at 90 % and once it is used up (each once a month)
+    def _budget(self) -> bool:
+        from . import insights
+        st = settings.load()
+        b = insights.budget_month(st)
+        if b["budget"] <= 0 or b["spent"] < b["budget"] * 0.9:
+            return False
+        full = b["spent"] >= b["budget"]
+        args = [insights.money_txt(b["spent"], st), insights.money_txt(b["budget"], st)]
+        key = "budget:" + b["month"]
+        if full:
+            return add("budget", key + ":full", "Monthly budget used up: {0} of {1}", args, "warn", "opt:ordertool")
+        return add("budget", key + ":near", "90 % of your monthly budget used: {0} of {1}", args, "info", "opt:ordertool")
 
     # F: the time in the dryer is over
     def _dryer(self) -> bool:
