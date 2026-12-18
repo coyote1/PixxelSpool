@@ -45,6 +45,7 @@ PixxelSpool selbst eine Sicherung.
 - **Freigehaltene Plätze** für bestellte Farben bleiben im Lager sichtbar, die Rolle kommt beim Scannen dorthin.
 - **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.
 - **Laser- und Schneideaufträge** zählen nicht mehr als Druck.
+- **Reicht das Filament?** Das steht jetzt schon im Fenster „Druck starten“, wenn es knapp wird, mit dem Platz einer Ersatzrolle.
 - **Gewogene Rollen:** Nach dem Wiegen zählt das Gewicht statt des groben AMS-Werts, und PixxelSpool zieht jeden Druck davon ab. In der Rollenkarte kannst du zurück zum AMS-Wert wechseln.
 - **Filament-Check:** Am Ende einer Rolle heißt es nicht mehr so schnell „reicht nicht“, denn das AMS misst dort nur ungefähr.
 - **Neuigkeiten nach einem Update** als Kacheln mit dem Wichtigsten; alle Änderungen stehen darunter und jederzeit unter Optionen › Über. Das alte Willkommensfenster von 1.2 ist weg.

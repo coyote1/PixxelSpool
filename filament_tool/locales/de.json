@@ -3885,5 +3885,11 @@
  "Switched off": "Ausgeschaltet",
  "by weight": "nach Gewicht",
  "{0} times in 7 days": "{0}-mal in 7 Tagen",
- "not in the last 7 days": "nicht in den letzten 7 Tagen"
+ "not in the last 7 days": "nicht in den letzten 7 Tagen",
+ "Remaining amount unknown": "Rest unbekannt",
+ "{0} left on the spool (weighed)": "noch {0} auf der Rolle (gewogen)",
+ "approx. {0} left on the spool": "noch ca. {0} auf der Rolle",
+ "Tight: {0}": "Knapp: {0}",
+ "Not enough: {0}": "Reicht nicht: {0}",
+ "Probably not enough: {0}": "Reicht wohl nicht: {0}"
 }

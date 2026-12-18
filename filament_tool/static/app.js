@@ -11095,7 +11095,24 @@ async function printAgain(sha, pre = {}) {
   const inStore = (fe, lt) => allSpools().filter((sp) => (sp.ams_slot ? sp.printer_id && sp.printer_id !== st.printer : sp.slot_id) && sp.status !== "empty" && sameType(fe.type, sp.line))
     .map((sp) => ({ sp, d: lt && sp.id === lt.spool_id ? -2 : lt && sp.product_id === lt.product_id ? -1 : dist(fe.color, sp.hex) }))
     .filter((x) => x.d <= RP_TOL).sort((a, b) => a.d - b.d)[0]?.sp;
-  const rpHint = (fe) => {
+  // is the filament in the chosen slot enough? The same rule as while printing (main._job_view); nothing when it is
+  const rpLeft = (fe) => {
+    const p = prn(), fils = pl()?.filaments || [], s = p && slotOf(p, st.slots[fe.id]); if (!s || s.have_g === undefined) return "";
+    const on = (gid) => fils.filter((x) => String(st.slots[x.id]) === String(gid)), needs = (gid) => on(gid).reduce((n, x) => n + (x.grams || 0), 0);
+    if (on(s.gid)[0] !== fe) return "";      // several filaments from one slot: said once
+    if (s.have_g == null) return `<p class="sub rphint rpleft">${esc(L("Remaining amount unknown"))}</p>`;
+    const need = needs(s.gid), state = (g) => g >= need * (1 + (SET().tight_pct ?? 15) / 100) + 5 ? "" : g + (s.slack || 0) >= need ? "tight" : "short";
+    if (!state(s.have_g)) return "";
+    const left = L(s.weighed ? "{0} left on the spool (weighed)" : "approx. {0} left on the spool", fmtW(s.have_g));
+    const more = (s.same || []).map((g) => slotOf(p, g)).filter((o) => o?.have_g > needs(o.gid));      // the AMS goes on with the same filament there
+    const how = state(s.have_g + more.reduce((n, o) => n + o.have_g - needs(o.gid), 0)), names = more.map((o) => tr(o.name)).join(", "), then = names ? ` · ${L("then {0}", names)}` : "";
+    if (!how) return `<p class="sub rphint rpleft">${esc(left + then)}</p>`;
+    const cur = traySpool(p, s), spare = cur && allSpools().find((x) => x.product_id === cur.product_id && x.id !== cur.id && x.in_cabinet && x.status === "stored");
+    return `<p class="rphint rpleft warnc"><span>⚠︎ ${esc(L(how === "tight" ? "Tight: {0}" : s.weighed ? "Not enough: {0}" : "Probably not enough: {0}", left) + then)}</span>${spare
+      ? `<span class="sub rpalt">${esc(L("Spare:"))} ${esc(spare.slot_id)}</span>` : ""}</p>`;
+  };
+  const rpHint = (fe) => rpPlace(fe) + rpLeft(fe);
+  const rpPlace = (fe) => {
     if (st.slots[fe.id] !== "") return st.why?.[fe.id] === "last" && String(st.auto?.[fe.id]) === String(st.slots[fe.id]) ? `<p class="sub rphint">${esc(L("Same spool as last time"))}</p>` : "";
     const lt = st.last[fe.id], sp = inStore(fe, lt);
     const listed = !sp && lt?.product_id && (insights?.shopping?.noted || []).some((x) => x.id === lt.product_id);
@@ -11204,9 +11221,12 @@ async function printAgain(sha, pre = {}) {
     if (k === "plate") { st.plate = +t.value; st.slots = {}; st.manual.clear(); return draw(); }
     if (k === "level") st.level = t.checked; else if (k === "lapse") st.lapse = t.checked; else if (k === "empty") st.empty = t.checked;
     else if (t.dataset.rpslot) {
-      const id = t.dataset.rpslot, row = body.querySelector(`[data-rpfil="${id}"]`), fe = (pl()?.filaments || []).find((x) => String(x.id) === id);
+      const id = t.dataset.rpslot;
       st.slots[id] = t.value === "" ? "" : +t.value; st.manual.add(+id); body.querySelector(`[data-rpsw="${id}"]`).innerHTML = slotSw(prn(), t.value); drawShot();
-      if (row && fe) { row.querySelector(".rphint")?.remove(); row.classList.toggle("rpmiss", st.slots[id] === ""); row.insertAdjacentHTML("beforeend", rpHint(fe)); }
+      for (const x of pl()?.filaments || []) {      // all of them: what is left counts for every filament from a slot
+        const r = body.querySelector(`[data-rpfil="${x.id}"]`); if (!r) continue;
+        r.querySelectorAll(".rphint").forEach((h) => h.remove()); r.classList.toggle("rpmiss", st.slots[x.id] === ""); r.insertAdjacentHTML("beforeend", rpHint(x));
+      }
       body.querySelector(".costtile")?.insertAdjacentHTML("afterend", costTile((arcData?.files || []).find((x) => x.sha === sha), pl()?.filaments, rpSpool));      // the estimate follows the chosen spool
       body.querySelector(".costtile")?.remove();
     }

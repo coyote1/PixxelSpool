@@ -45,6 +45,7 @@ itself before the update.
 - **Slots kept free** for ordered colors stay visible in the storage, and the spool goes there when you scan it.
 - **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.
 - **Laser and cutting jobs** no longer count as prints.
+- **Enough filament?** The window “Start print” now tells you before the start when it gets tight, with the slot of a spare spool.
 - **Weighed spools:** after weighing, the weight counts instead of the rough reading of the AMS, and PixxelSpool subtracts every print from it. The spool card lets you go back to the AMS reading.
 - **Filament check:** near the end of a spool it no longer says “not enough” so quickly, because the AMS only measures roughly there.
 - **What's new after an update** as tiles with the highlights; all changes are below them and at any time under Options › About. The old welcome window of 1.2 is gone.

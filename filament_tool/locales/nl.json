@@ -3885,5 +3885,11 @@
  "Switched off": "Uitgeschakeld",
  "by weight": "op gewicht",
  "{0} times in 7 days": "{0} keer in 7 dagen",
- "not in the last 7 days": "niet in de laatste 7 dagen"
+ "not in the last 7 days": "niet in de laatste 7 dagen",
+ "Remaining amount unknown": "Resterende hoeveelheid onbekend",
+ "{0} left on the spool (weighed)": "nog {0} op de spoel (gewogen)",
+ "approx. {0} left on the spool": "nog ca. {0} op de spoel",
+ "Tight: {0}": "Krap: {0}",
+ "Not enough: {0}": "Niet genoeg: {0}",
+ "Probably not enough: {0}": "Waarschijnlijk niet genoeg: {0}"
 }

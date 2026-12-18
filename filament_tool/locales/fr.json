@@ -3885,5 +3885,11 @@
  "Switched off": "Désactivés",
  "by weight": "selon le poids",
  "{0} times in 7 days": "{0} fois en 7 jours",
- "not in the last 7 days": "pas ces 7 derniers jours"
+ "not in the last 7 days": "pas ces 7 derniers jours",
+ "Remaining amount unknown": "Quantité restante inconnue",
+ "{0} left on the spool (weighed)": "reste {0} sur la bobine (pesé)",
+ "approx. {0} left on the spool": "env. {0} restants sur la bobine",
+ "Tight: {0}": "Juste : {0}",
+ "Not enough: {0}": "Pas assez : {0}",
+ "Probably not enough: {0}": "Sans doute pas assez : {0}"
 }

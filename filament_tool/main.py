@@ -1887,6 +1887,14 @@ def archive_plan(sha: str):
                 if x.get("type") and x["type"] != "Empty":
                     slots.append({"gid": int(x["entity"].split(":", 1)[1]), "name": x["name"], "type": x["type"],
                                   "color": x["color"], "label": x.get("label") or "", "fid": x.get("filament_id") or ""})
+            # what is left in each slot, so the dialog warns before the start when it may not be enough
+            view = {x["name"]: x for x in _ams_view(pid)} if slots else {}
+            for s in slots:
+                v = view.get(s["name"])
+                if v:
+                    s.update(have_g=_tray_left(v), slack=_tray_slack(v), weighed=bool((v.get("spool") or {}).get("weighed")),
+                             same=[o["gid"] for o in slots if o is not s and v.get("ams") and (view.get(o["name"]) or {}).get("ams")
+                                   and _same_filament(v, view[o["name"]])])
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "why": why,
                     "slots": slots, "pick": {p["plate"]: archive.suggest(p["filaments"], slots) for p in m.get("plates") or []} if slots else {}})
     # RM: per plate the spools of the last print of this file (with their product), so the dialog maps each filament
@@ -2885,6 +2893,46 @@ def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
 AMS_SLACK = 20      # grams
 
 
+def _tray_known(t: dict) -> bool:
+    return isinstance(t.get("remain"), (int, float)) and t["remain"] >= 0
+
+
+def _counted(t: dict) -> bool:
+    """PixxelSpool counts along for the spool in this slot: weighed, assigned by hand or in an AMS lite (can't measure)."""
+    sp = t.get("spool") or {}
+    return bool(sp) and sp["status"] != "empty" and bool(sp.get("weighed") or not _tray_known(t) and (sp["ams_bound"] or t.get("measures") is False))
+
+
+def _tray_left(t: dict) -> Optional[int]:
+    """Grams of filament left in this AMS slot (a tray of _ams_view), None when nobody knows."""
+    sp = t.get("spool") or {}
+    remain = t["remain"] if _tray_known(t) else None
+    try:
+        full = float(t.get("tray_weight") or 0) or 1000.0
+    except (TypeError, ValueError):
+        full = 1000.0
+    if _counted(t):
+        remain = sp["remain_pct"] if sp["remain_pct"] is not None else 100
+        full = float(sp["weight_g"] or sp["net_g"] or 1000)
+    elif not remain and sp and sp["status"] != "empty" and sp["remain_pct"]:
+        remain = sp["remain_pct"]       # just put in, or the AMS does not know it right now: what it said last (homeassistant.settled)
+    return round(full * remain / 100) if remain is not None else None
+
+
+def _tray_slack(t: dict) -> int:
+    """The AMS tells whole percents only (10 g on a 1 kg spool) and guesses near the end of a spool: up to this many grams
+    missing by its reading are "tight", not "not enough" (an almost empty spool often still had enough on it)."""
+    return 0 if _counted(t) or _tray_left(t) is None else AMS_SLACK
+
+
+def _same_filament(a: dict, b: dict) -> bool:
+    """The AMS switches to another slot with the same filament when one runs out (AMS filament backup)."""
+    pa, pb = (a.get("spool") or {}).get("product_id"), (b.get("spool") or {}).get("product_id")
+    if pa and pb:
+        return pa == pb
+    return bool(a.get("material_id")) and a.get("material_id") == b.get("material_id") and a.get("color") == b.get("color")
+
+
 def _job_view(pid: str) -> Optional[dict]:
     """Check this printer's job against the filament left in its AMS and suggest a replacement spool when short."""
     job = _current_job(pid)
@@ -2897,48 +2945,17 @@ def _job_view(pid: str) -> Optional[dict]:
     tight = 1 + settings.load().get("tight_pct", 15) / 100
     left = lambda grams: round(grams * (1 - min(max(prog, 0), 100) / 100), 1)
 
-    def counted(t: dict) -> bool:
-        """PixxelSpool counts along: weighed, assigned by hand or in an AMS lite (the AMS can't measure it)."""
-        sp = t.get("spool") or {}
-        known = isinstance(t.get("remain"), (int, float)) and t["remain"] >= 0
-        return bool(sp) and sp["status"] != "empty" and bool(sp.get("weighed") or not known and (sp["ams_bound"] or t.get("measures") is False))
-
     def have_of(t: dict) -> Optional[float]:
-        remain = t.get("remain") if isinstance(t.get("remain"), (int, float)) and t.get("remain") >= 0 else None
-        try:
-            full = float(t.get("tray_weight") or 0) or 1000.0
-        except (TypeError, ValueError):
-            full = 1000.0
-        sp = t.get("spool") or {}
-        if counted(t):
-            remain = sp["remain_pct"] if sp["remain_pct"] is not None else 100
-        if sp and sp["status"] != "empty":
-            if counted(t):
-                full = float(sp["weight_g"] or sp["net_g"] or 1000)
-            elif remain == 0 and sp["remain_pct"]:      # just put in and not measured yet (homeassistant.settled)
-                remain = sp["remain_pct"]
-        if remain is None:
-            return None
-        g = full * remain / 100
-        if counted(t):      # counted off only when the print is over: what it already took is gone, though
-            g = max(0.0, g - used_of(t["name"]))
-        return round(g)
+        g = _tray_left(t)
+        # counted along: taken off only when the print is over, but what it already used is gone
+        return g if g is None or not _counted(t) else round(max(0.0, g - used_of(t["name"])))
 
     def used_of(slot: str) -> float:
         grams = job["weights"].get(slot, 0)
         return round(grams - left(grams), 1)
 
-    def same_filament(a: dict, b: dict) -> bool:
-        """The AMS switches to another slot with the same filament when one runs out (AMS filament backup)."""
-        pa, pb = (a.get("spool") or {}).get("product_id"), (b.get("spool") or {}).get("product_id")
-        if pa and pb:
-            return pa == pb
-        return bool(a.get("material_id")) and a.get("material_id") == b.get("material_id") and a.get("color") == b.get("color")
-
     def state_of(have, need, t) -> str:
-        # the AMS tells whole percents only (10 g on a 1 kg spool) and guesses near the end of a spool: up to AMS_SLACK
-        # grams missing by its reading are "tight", not "not enough" (an almost empty spool often still had enough on it)
-        slack = AMS_SLACK if not counted(t) and isinstance(t.get("remain"), (int, float)) and t["remain"] >= 0 else 0
+        slack = _tray_slack(t)
         return "unknown" if have is None else "ok" if have >= need * tight + 5 else "tight" if have + slack >= need else "short"
 
     rows = []
@@ -2952,7 +2969,7 @@ def _job_view(pid: str) -> Optional[dict]:
             if state in ("tight", "short") and t.get("ams"):
                 # filament backup: same filament in another AMS slot takes over, minus what the job needs from it itself
                 for o in trays:
-                    if o is t or not o.get("ams") or not same_filament(t, o):
+                    if o is t or not o.get("ams") or not _same_filament(t, o):
                         continue
                     oh = have_of(o)
                     if oh is None:
