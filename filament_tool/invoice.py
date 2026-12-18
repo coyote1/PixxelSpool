@@ -211,14 +211,47 @@ def guess(text: str) -> dict:
     if m:
         out["shop"] = m.group(1).strip()
     else:
-        m = re.search(r"\bwww\.([a-z0-9-]+\.[a-z]{2,})\b", text, re.I)
-        out["shop"] = m.group(1) if m else ""
+        m = re.search(r"\bwww\.([a-z0-9-]+)\.((?:co\.)?[a-z]{2,})\b", text, re.I)
+        # the shop's name from its web address: "amazon.de" is Amazon (the shop of every country, as a supplier)
+        out["shop"] = (m.group(1)[:1].upper() + m.group(1)[1:]) if m else ""
     for ln in text.splitlines():                                   # positions: "1 ARTNO Name of the item"
         m = re.match(r"^\s*\d{1,3}\s+\S*\d\S*\s+(.{3,80})$", ln)
         if m and len(re.findall(r"[^\W\d_]", m.group(1))) >= 4 and not re.search(r"Versand|Shipping|Porto|€|\$|£", m.group(1), re.I):
             out["items"].append(" ".join(m.group(1).split()))
     out["items"] = [{"name": x} for x in out["items"][:12]]
-    return _positions(text, out)
+    return _amazon(text, _positions(text, out))
+
+
+def _amazon(text: str, out: dict) -> dict:
+    """An Amazon invoice: the title of each item over several lines, then "ASIN: …", then "qty net € tax% unit € total €"
+    (prices with tax); shipping as "Versandkosten … €" the same way. The title is cut at its first "|" (the rest is
+    advertising)."""
+    if "ASIN" not in text:
+        return out
+    rows, name = [], []
+    money = rf"{_AMOUNT}\s*€"
+    for ln in [x.strip() for x in text.splitlines()]:
+        if re.match(r"^ASIN\b", ln):
+            continue
+        m = re.match(rf"^(\d{{1,3}})\s+{money}\s+\d{{1,2}}(?:[.,]\d)?\s*%\s+{money}\s+{money}$", ln)
+        if m and name:
+            title = re.split(r"\s+\|\s*|\s*\|\s+", " ".join(name))[0]
+            rows.append({"name": " ".join(title.split())[:120], "qty": int(m.group(1)), "total": _amount(m.group(4))})
+            name = []
+            continue
+        m = re.match(rf"^(?:Versandkosten|Versand|Shipping|Livraison|Gastos de env[ií]o|Verzendkosten)\b.*?{money}$", ln, re.I)
+        if m:
+            out["shipping"] = _amount(m.group(1))
+            name = []
+            continue
+        if re.search(r"\((?:inkl|incl|ohne|excl)\.\s*(?:USt|VAT|MwSt)\.?\)|\(TTC\)|\(HT\)|Beschreibung|Description", ln):
+            name = []                       # the table head: the titles come after it
+            continue
+        if ln:
+            name = (name + [ln])[-4:]
+    if rows:
+        out["items"] = rows[:12]
+    return out
 
 
 def _positions(text: str, out: dict) -> dict:

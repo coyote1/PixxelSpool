@@ -12028,8 +12028,25 @@ async function shopDialog(ed = null) {
     else put("#shName", rc.shop);
     if (rc.date) $w("#shDay").value = rc.date;
     if (rc.shipping != null) put("#shShip", priceStr(rc.shipping));
+    // filament on the receipt: the spool here it most likely is (its color and most words of its line in the title,
+    // clearly better than any other) is ticked under Filament with the price; the rest become lines under Other things
+    const words = (t) => String(t || "").toLowerCase().split(/[^\p{L}\p{N}+]+/u).filter((x) => x.length >= 3);
+    const isFil = (t) => /filament|\b(pla|petg|abs|asa|tpu|pa6?|pc|pva|hips)\b/i.test(t);
+    const rest = [];
+    for (const it of (rc.items || []).filter((i) => i.name)) {
+      const title = " " + it.name.toLowerCase() + " ";
+      const free = spools.filter((s) => !$w(`[data-shsp="${s.id}"]`)?.checked);
+      const score = (s) => { const c = words(LANG === "de" ? s.name_de : s.name_en || s.color_name), l = words(s.line), all = [...l, ...c];
+        return c.length && c.every((x) => title.includes(x)) && all.length ? all.filter((x) => title.includes(x)).length / all.length : 0; };
+      const ranked = isFil(it.name) && it.total != null ? free.map((s) => [score(s), s]).filter(([v]) => v >= 0.6).sort((a, b) => b[0] - a[0]) : [];
+      const best = ranked[0], second = ranked.find(([v, s]) => s.product_id !== best?.[1].product_id);
+      if (!best || (second && second[0] >= best[0])) { rest.push(it); continue; }
+      const same = free.filter((s) => s.product_id === best[1].product_id).slice(0, it.qty || 1);
+      same.forEach((s) => ($w(`[data-shsp="${s.id}"]`).checked = true));
+      drawLines(); const inp = $w(`[data-shl="${best[1].product_id}"]`); if (inp && !inp.value) inp.value = priceStr(it.total);
+    }
     // the things on the receipt as lines, when none were typed in yet; a single one without a price gets the rest of the sum
-    const items = (rc.items || []).filter((i) => i.name);
+    const items = rest;
     if (items.length && !gl().some((g) => g.name)) {
       $w(".glines").innerHTML = items.map((i) => gRow({ name: i.name, qty: i.qty || 1, total: i.total })).join("");
       if (items.length === 1 && items[0].total == null && rc.total != null) {
@@ -12038,6 +12055,7 @@ async function shopDialog(ed = null) {
       }
       if (!picked().length) tab("oth");
     }
+    if (picked().length) tab("fil");
     if (rc.total != null) $w("#shRc").textContent = L("Receipt: {0}", money(rc.total));
     total();
   };
