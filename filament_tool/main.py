@@ -5111,11 +5111,38 @@ def order_shop(payload: dict = Body(...)):
         with db.session(write=True) as conn:
             o = insights.record_shop(conn, payload.get("shop"), str(payload.get("date") or ""),
                                      payload.get("lines") if isinstance(payload.get("lines"), list) else [], payload.get("shipping"),
-                                     str(payload.get("name") or ""), payload.get("goods"))
+                                     str(payload.get("name") or ""), payload.get("goods"), str(payload.get("supplier") or ""))
     except ValueError as e:
         raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})
     return o
+
+
+@app.get("/api/suppliers")
+def suppliers_get():
+    """The suppliers (Bambu Lab first) with their purchases."""
+    return {"suppliers": insights.suppliers_view()}
+
+
+@app.post("/api/suppliers")
+def supplier_save(payload: dict = Body(...)):
+    """A supplier: {id?, name, url, carrier, shipping, note, hidden}."""
+    try:
+        s = insights.save_supplier(payload)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return s
+
+
+@app.delete("/api/suppliers/{sid}")
+def supplier_delete(sid: str):
+    try:
+        insights.delete_supplier(sid)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return {"ok": True}
 
 
 @app.post("/api/orders/other")

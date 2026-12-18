@@ -5036,3 +5036,10 @@ ul.shop li > .rflgap { display: inline-block; }
 .parceldlg .pqty { display: inline-flex; align-items: center; gap: 6px; flex: none; }
 .parceldlg .pqty b { min-width: 1.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .parceldlg .pqty button { width: 28px; height: 28px; padding: 0; border-radius: 50%; }
+/* suppliers (Options › Shopping) */
+.suphid { opacity: .6; }
+.suphidden summary { cursor: pointer; padding: 8px 4px; }
+.supdlg .suporders { max-height: 300px; overflow: auto; }
+.ordshopdlg .shnew[hidden] { display: none; }
+.ordshopdlg .shhead .shnew[hidden] + .kpi { grid-column: auto; }   /* a supplier chosen: shop and day side by side */
+@media (max-width: 640px) { .ordshopdlg .shhead .shnew[hidden] + .kpi { grid-column: 1 / -1; } }

@@ -109,6 +109,7 @@ DEFAULTS = {
     "shop_list": [],          # colors put on the shopping list by hand: [{"id": product id, "since": "YYYY-MM-DD HH:MM:SS", "qty": n, "state": "cart"|"ordered"|"soldout", "refill": true}]
     "parts": [],              # spare parts and accessories in stock (insights.save_part): qty, minimum, mounted on a printer
     "claims": [],             # complaints about orders (insights.save_claim): reason, ticket, status
+    "suppliers": None,        # shops bought from (insights.save_supplier); None = not set up yet: made from the shops typed so far
     "orders": [],             # #64: shop orders: date, items with prices, shipping, credits used / earned
     "credits": 0,             # #64: Bambu Lab credits you have (100 credits = 1 €)
     "credits_used_before": 0, # credits redeemed in orders that are not recorded here
@@ -217,7 +218,7 @@ def check(blob: bytes) -> dict:
         if isinstance(dflt, (list, dict)):
             raise _bad(k)
         data.pop(k)
-    for k in ("cabinets", "reserves", "orders", "shop_list", "parcels", "containers", "claims", "parts"):
+    for k in ("cabinets", "reserves", "orders", "shop_list", "parcels", "containers", "claims", "parts", "suppliers"):
         if not all(isinstance(x, dict) for x in data.get(k) or []):
             raise _bad(k)
     for c in list(data.get("cabinets") or []) + list(data.get("reserves") or []):
@@ -777,6 +778,8 @@ def save(patch: dict) -> dict:
                                   **({"price": price} if price is not None else {}), **({"order": order} if order else {})})
             cur["shop_list"] = clean[:300]
         # #64: recorded shop orders (written by insights.record_order) and the Bambu Lab credits balance
+        if isinstance(patch.get("suppliers"), list):  # written by insights.save_supplier / record_shop
+            cur["suppliers"] = [dict(c) for c in patch["suppliers"] if isinstance(c, dict)][:500]
         if isinstance(patch.get("parts"), list):      # written by insights.save_part / mount_part
             cur["parts"] = [dict(c) for c in patch["parts"] if isinstance(c, dict)][:1000]
         if isinstance(patch.get("claims"), list):     # written by insights.save_claim

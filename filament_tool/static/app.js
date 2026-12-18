@@ -1432,7 +1432,7 @@ function showView(v) {
   closeNav(); window.scrollTo(0, 0);
   if (v === "catalog") loadCatalog();
   if (v === "reorg") drawReorg();
-  if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); loadParts(); drawBulk(); loadOffsite(); loadPush(); loadBambuCfg(); loadArchive(); }
+  if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); loadSups(); loadParts(); drawBulk(); loadOffsite(); loadPush(); loadBambuCfg(); loadArchive(); }
   if (v === "statsview") loadStatsView();
   if (v === "print") loadQueue();
   drawBatch();
@@ -6907,13 +6907,15 @@ function goodsBox(o) {
     <div class="ordnew ordlive"><div class="oa-list"><ul class="shop orditems ordro">${rows}</ul></div></div></div></div>`;
 }
 // the parcel of an order without filament: carrier and tracking number
-function goodsParcel(o) {
+async function goodsParcel(o) {
   const pa = o.parcel;
+  if (o.supplier && !SUPS.length) { try { SUPS = (await api("api/suppliers")).suppliers; } catch (e) { /* only a suggestion */ } }
+  const car = pa?.carrier || SUPS.find((s) => s.id === o.supplier)?.carrier || "";     // the supplier's usual carrier
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg parceldlg" role="dialog" aria-modal="true"><h3>${L(pa ? "Edit parcel" : "Add a parcel")}</h3>
     <p class="sub">${L("With the tracking number the order shows a link to follow the parcel.")}</p>
     <div class="ordgrid pargrid">
-      <label class="field"><span class="sub">${L("Carrier")}</span><select id="pCar"><option value="">–</option>${Object.entries(CARRIER_NAMES).map(([k, v]) => `<option value="${k}" ${pa?.carrier === k ? "selected" : ""}>${esc(v)}</option>`).join("")}<option value="other" ${pa?.carrier === "other" ? "selected" : ""}>${L("Other")}</option></select></label>
+      <label class="field"><span class="sub">${L("Carrier")}</span><select id="pCar"><option value="">–</option>${Object.entries(CARRIER_NAMES).map(([k, v]) => `<option value="${k}" ${car === k ? "selected" : ""}>${esc(v)}</option>`).join("")}<option value="other" ${car === "other" ? "selected" : ""}>${L("Other")}</option></select></label>
       <label class="field"><span class="sub">${L("Tracking number")}</span><input id="pTrk" autocomplete="off" spellcheck="false" value="${esc(pa?.tracking || "")}" placeholder="${esc(L("optional"))}"></label>
     </div>
     <div class="actions">${pa ? `<button data-pdel>${L("Remove parcel")}</button>` : ""}<span class="grow"></span><button data-px>${L("Cancel")}</button><button class="primary" data-pok>${L("Save")}</button></div></div>`;
@@ -11940,14 +11942,16 @@ function ordShopRow(o) {
 // "+ Other shop": spools that are here already (also empty ones) and belong to no order, their price per color,
 // what else was bought, shipping, a receipt
 async function shopDialog() {
-  let spools; try { spools = (await api("api/orders/shop/spools")).spools; } catch (e) { toast(tr(e.message)); return; }
+  let spools; try { spools = (await api("api/orders/shop/spools")).spools; SUPS = (await api("api/suppliers")).suppliers; } catch (e) { toast(tr(e.message)); return; }
+  const sups = SUPS.filter((s) => !s.fixed && !s.hidden).sort((a, b) => (b.last || "").localeCompare(a.last || "") || a.name.localeCompare(b.name));
+  const supSel = `<label class="kpi"><span class="sub">${esc(L("Shop"))}</span><span class="kin"><select id="shSup">${sups.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}<option value="">+ ${esc(L("New supplier"))}</option></select></span></label>`;
   if (!products) await loadProducts().catch(() => {});
   const prodOf = (pid) => (products || []).find((p) => String(p.id) === String(pid));
   spools.forEach((s) => { s.name = `${s.line} ${(LANG === "de" ? s.name_de : s.name_en) || s.color_name || ""}`.trim(); s.place = s.empty ? L("Empty") : s.slot; });
   const num = (v) => String(v || "").trim().replace(/\s|€/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
   const field = (id, label, attrs = "", cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
   const sh = ordSheet(L("Purchase from another shop"), esc(L("For spools from another shop and for things without filament. No credits, no invoice needed.")),
-    `<div class="kpis ordkpis oa-kpis shhead">${field("shName", L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`)}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${todayIso()}"`)}</div>
+    `<div class="kpis ordkpis oa-kpis shhead">${sups.length ? supSel : ""}${field("shName", sups.length ? L("Name of the new supplier") : L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`, sups.length ? "shnew" : "")}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${todayIso()}"`)}</div>
     <div class="ordcols"><div class="oa-list">
       <p class="sub osec">${esc(L("Spools from this purchase"))}</p>
       ${spools.length ? `<label class="arcsearch">${icon("search")}<input type="search" data-shq placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label>
@@ -11963,7 +11967,13 @@ async function shopDialog() {
     </div></div>`,
     `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-shsave>${L("Save")}</button>`, "ordshopdlg");
   const w = sh.wrap, $w = (q) => w.querySelector(q);
-  let pdf = null, rc = null, autoGoods = false;
+  let pdf = null, rc = null, autoGoods = false, shipAuto = true;
+  // the supplier chosen: a new one needs its name; its usual shipping is suggested while nobody typed one
+  const supNow = () => sups.find((s) => s.id === ($w("#shSup")?.value || ""));
+  const supPick = () => {
+    const s = supNow(), nb = $w(".shnew"); if (nb) nb.hidden = !!s;
+    if (shipAuto) { $w("#shShip").value = s?.shipping != null ? priceStr(s.shipping) : ""; total(); }
+  };
   const picked = () => spools.filter((s) => $w(`[data-shsp="${s.id}"]`)?.checked);
   const groups = () => { const g = new Map(); picked().forEach((s) => { const x = g.get(s.product_id) || { id: s.product_id, name: s.name, spools: [] }; x.spools.push(s.id); g.set(s.product_id, x); }); return [...g.values()]; };
   const total = () => {
@@ -11982,9 +11992,10 @@ async function shopDialog() {
     if (e.target.matches("[data-shq]")) { const q = e.target.value.trim().toLowerCase(); w.querySelectorAll("[data-shs]").forEach((li) => (li.hidden = !!q && !li.dataset.q.includes(q))); return; }
     if (e.target.matches("[data-shsp]")) return drawLines();
     if (e.target.id === "shGoods") autoGoods = false;
+    if (e.target.id === "shShip") shipAuto = false;
     total();
   });
-  w.addEventListener("change", (e) => { if (e.target.matches("[data-shsp]")) drawLines(); });
+  w.addEventListener("change", (e) => { if (e.target.matches("[data-shsp]")) drawLines(); if (e.target.id === "shSup") { supPick(); if (!supNow()) $w("#shName").focus(); } });
   // a receipt fills in what it likely says: shop, day, what else was bought, shipping, the rest of the sum
   const fill = async (buf) => {
     try {
@@ -11993,7 +12004,10 @@ async function shopDialog() {
     } catch (e) { rc = null; return; }
     if (rc.bambu) { rc = null; toast(L("This is a Bambu Lab invoice. Use “Import invoices” for it.")); return; }
     const put = (sel, v) => { if (v != null && v !== "" && !$w(sel).value.trim()) $w(sel).value = v; };
-    put("#shName", rc.shop);
+    const known = rc.shop && sups.find((s) => s.name.toLowerCase() === String(rc.shop).trim().toLowerCase());
+    if (known && $w("#shSup")) { $w("#shSup").value = known.id; supPick(); }
+    else if (rc.shop && $w("#shSup") && supNow() && !$w("#shName").value.trim()) { $w("#shSup").value = ""; supPick(); put("#shName", rc.shop); }
+    else put("#shName", rc.shop);
     if (rc.date) $w("#shDay").value = rc.date;
     put("#shWhat", (rc.items || []).map((i) => (i.qty > 1 ? i.qty + "× " : "") + i.name).join(", ").slice(0, 120));
     if (rc.shipping != null) put("#shShip", priceStr(rc.shipping));
@@ -12004,15 +12018,76 @@ async function shopDialog() {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     if (e.target.closest("[data-shpdf]")) { const f = await invoicePick(false); if (f.length) { pdf = f[0]; $w("#shFile").textContent = f[0].name; await fill(await f[0].arrayBuffer()); } return; }
     if (!e.target.closest("[data-shsave]")) return;
-    const body = { shop: $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, name: $w("#shWhat").value, goods: num($w("#shGoods").value) || 0,
+    const body = { supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, name: $w("#shWhat").value, goods: num($w("#shGoods").value) || 0,
       lines: groups().map((g) => ({ id: g.id, spools: g.spools, total: num($w(`[data-shl="${g.id}"]`)?.value) })) };
     try {
       const o = await api("api/orders/shop", { method: "POST", body });
       if (pdf) await invoiceAttachUnread(o.id, await pdf.arrayBuffer());
-      sh.close(null); toast(L("Purchase saved")); await refresh(); loadOrders();
+      sh.close(null); toast(L("Purchase saved")); await refresh(); loadOrders(); loadSups();
     } catch (err) { toast(tr(err.message)); }
   });
-  if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#shName")?.focus());
+  if (sups.length) supPick();
+  if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => (sups.length ? $w("#shSup") : $w("#shName"))?.focus());
+}
+// suppliers (Options › Shopping): Bambu Lab and the shops bought from, with website, usual carrier and shipping
+let SUPS = [];
+const supHost = (u) => { try { return new URL(u).host.replace(/^www\./, ""); } catch (e) { return ""; } };
+async function loadSups() {
+  const box = $("#supbox"); if (!box) return;
+  try { SUPS = (await api("api/suppliers")).suppliers; } catch (e) { return; }
+  const shown = SUPS.filter((s) => !s.hidden), hid = SUPS.length - shown.length;
+  optSum("#suptool", Lp(SUPS.length, "{0} supplier", "{0} suppliers"));
+  const row = (s) => `<button type="button" class="ordrow${s.hidden ? " suphid" : ""}" data-sup="${esc(s.id)}"><span class="ohead"><b>${esc(s.name)}</b>${s.hidden ? `<span class="oinvtag">${esc(L("Hidden"))}</span>` : ""}${s.claims ? `<span class="oinvtag oclaim open">${esc(Lp(s.claims, "{0} complaint", "{0} complaints"))}</span>` : ""}
+      <small class="ohint oxline"><span class="oitems">${esc([s.count ? Lp(s.count, "{0} purchase", "{0} purchases") : L("No purchases yet"), s.last ? L("last {0}", dateShort(s.last)) : "", supHost(s.url)].filter(Boolean).join(" · "))}</span></small></span>
+      ${s.year ? `<b class="otot" title="${esc(L("This year"))}">${money(s.year)}</b>` : ""}${CHEV}</button>`;
+  box.innerHTML = `<p class="sub">${esc(L("Where you buy. A purchase from another shop chooses its shop from this list and suggests its carrier and shipping."))}</p>
+    <div class="optcard ordlist">${shown.map(row).join("")}${hid ? `<details class="suphidden"><summary class="sub">${esc(Lp(hid, "{0} hidden supplier", "{0} hidden suppliers"))}</summary>${SUPS.filter((s) => s.hidden).map(row).join("")}</details>` : ""}
+    <div class="optfoot"><button class="small" id="supAdd">+ ${L("Add supplier")}</button></div></div>`;
+  box.querySelectorAll("[data-sup]").forEach((b) => (b.onclick = () => supDialog(SUPS.find((s) => s.id === b.dataset.sup))));
+  $("#supAdd").onclick = () => supDialog(null);
+}
+// one supplier: its details and its purchases; resolves the saved supplier (or null)
+function supDialog(s, name = "") {
+  return new Promise((done) => {
+    const field = (id, label, attrs, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
+    const fixed = s?.fixed, used = (s?.count || 0) > 0;
+    const os = s?.orders || [];
+    const stats = s && s.count ? `<div class="kpis ordkpis">${kTile(L("Purchases"), esc(String(s.count)))}${kTile(L("This year"), money(s.year))}${kTile(L("Last purchase"), esc(dateShort(s.last)))}${s.claims ? kTile(L("Open complaints"), esc(String(s.claims)), "warn") : ""}</div>` : "";
+    const list = os.length ? `<p class="sub osec">${esc(L("Purchases"))}</p><div class="optcard ordlist suporders">${os.map((o) => `<button type="button" class="ordrow" data-soopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b>
+        <small class="ohint oxline"><span class="oitems">${esc(o.what || (o.kind === "other" ? L("Order without filament") : ""))}</span></small></span>${o.total != null ? `<b class="otot">${money(o.total)}</b>` : ""}${CHEV}</button>`).join("")}</div>` : "";
+    const sh = ordSheet(s ? s.name : L("Add supplier"), esc(fixed ? L("Bambu Lab is always here. Orders from it are recorded with “Record an order”.") : L("Carrier and shipping are suggested when you record a purchase from this shop.")),
+      `<div class="kpis ordkpis oa-kpis">
+        ${fixed ? "" : field("suName", L("Name"), `value="${esc(s?.name || name)}" autocomplete="off" placeholder="${esc(L("Name of the shop"))}"`, "odate")}
+        ${field("suUrl", L("Website"), `type="url" value="${esc(s?.url || "")}" autocomplete="off" placeholder="https://" spellcheck="false"`, "odate")}
+        ${fixed ? "" : `<label class="kpi"><span class="sub">${esc(L("Usual carrier"))}</span><span class="kin"><select id="suCar"><option value="">–</option>${Object.entries(CARRIER_NAMES).map(([k, v]) => `<option value="${k}" ${s?.carrier === k ? "selected" : ""}>${esc(v)}</option>`).join("")}<option value="other" ${s?.carrier === "other" ? "selected" : ""}>${L("Other")}</option></select></span></label>
+        ${field("suShip", L("Usual shipping"), `inputmode="decimal" data-money value="${s?.shipping != null ? esc(priceStr(s.shipping)) : ""}" placeholder="–"`)}`}
+        ${field("suNote", L("Note"), `value="${esc(s?.note || "")}" autocomplete="off" placeholder="${esc(L("e.g. customer number, discount code"))}"`, "odate")}
+      </div>${stats}${list}`,
+      `${s && !fixed ? (used ? `<button data-suhide>${L(s.hidden ? "Show again" : "Hide")}</button>` : `<button class="danger" data-sudel>${L("Delete")}</button>`) : ""}${s?.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener">${L("Open website")}</a>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-susave>${L("Save")}</button>`, "ordsmall supdlg");
+    sh.then(done);
+    const w = sh.wrap, $w = (q) => w.querySelector(q);
+    const num = (v) => String(v || "").replace(/\s|€/g, "").replace(",", ".");
+    const body = (extra = {}) => ({ id: s?.id, name: $w("#suName")?.value ?? s?.name, url: $w("#suUrl").value, carrier: $w("#suCar")?.value || "", shipping: num($w("#suShip")?.value), note: $w("#suNote").value, hidden: !!s?.hidden, ...extra });
+    w.addEventListener("click", async (e) => {
+      if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
+      const oo = e.target.closest("[data-soopen]");
+      if (oo) return orderView(oo.dataset.soopen);
+      try {
+        if (e.target.closest("[data-sudel]")) {
+          if (!await ask(L("Delete “{0}”?", s.name), { title: L("Suppliers"), danger: true, ok: L("Delete") })) return;
+          await api(`api/suppliers/${encodeURIComponent(s.id)}`, { method: "DELETE" }); sh.close(null); return loadSups();
+        }
+        if (e.target.closest("[data-suhide]")) {
+          await api("api/suppliers", { method: "POST", body: body({ hidden: !s.hidden }) });
+          toast(L(s.hidden ? "The supplier shows again." : "Hidden. It shows again when you buy there.")); sh.close(null); return loadSups();
+        }
+        if (!e.target.closest("[data-susave]")) return;
+        const r = await api("api/suppliers", { method: "POST", body: body() });
+        toast(L("Saved")); sh.close(r); loadSups();
+      } catch (err) { toast(tr(err.message)); }
+    });
+    if (!s && matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#suName")?.focus());
+  });
 }
 // spare parts and accessories (Options › Shopping): stock, minimum, mounted on a printer with its print hours
 let PARTS = [], NOZZLE_LIFE = [];

@@ -994,7 +994,7 @@ def running_goods(st: dict) -> list:
         if str(o.get("date") or "")[:10] < since or not (o.get("name") or o.get("goods") or o.get("subtotal")):
             continue
         out.append({"id": o["id"], "kind": o.get("kind"), "shop": o.get("shop") or "", "date": str(o.get("date") or "")[:10],
-                    "total": o.get("total"), "goods": order_goods(o), "parcel": o.get("parcel"), "invoice": bool(o.get("invoice"))})
+                    "total": o.get("total"), "goods": order_goods(o), "parcel": o.get("parcel"), "invoice": bool(o.get("invoice")), "supplier": o.get("supplier") or ""})
     out.sort(key=lambda x: x["date"], reverse=True)
     return out
 
@@ -1113,14 +1113,25 @@ def money_txt(v: float, st: Optional[dict] = None) -> str:
 
 
 @settings.changes
-def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, shipping=0, name: str = "", goods=0) -> dict:
+def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, shipping=0, name: str = "", goods=0, supplier: str = "") -> dict:
     """A purchase from another shop, recorded for spools that are here
     already: lines [{id: product, total: price of all its spools, spools: [spool ids]}]. No credits, no invoice needed.
     The spools get the price paid (shipping shared out by price) and belong to the purchase from now on.
     name, goods: what else was bought (no filament: a camera, plates …) and what it cost; a purchase may have only that."""
-    shop = " ".join(str(shop or "").split())[:60]
+    # the supplier chosen, or the one with this name, or a new one with it
+    sups, sorders = _sup_all(settings.load())
+    sup = next((x for x in sups if x.get("id") == supplier and supplier != BAMBU_SUP), None) if supplier else None
+    if supplier and not sup:
+        raise ValueError("Supplier not found")
+    shop = sup["name"] if sup else " ".join(str(shop or "").split())[:60]
     if not shop:
         raise ValueError("Enter the shop")
+    if _sup_key(shop) == _sup_key("Bambu Lab"):
+        raise ValueError("For Bambu Lab, record the order with “Record an order”.")
+    sup = sup or next((x for x in sups if _sup_key(x.get("name")) == _sup_key(shop) and x.get("id") != BAMBU_SUP), None)
+    if not sup:
+        sup = {"id": "l" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17], "name": shop, "url": "", "carrier": "", "note": "", "shipping": None, "hidden": False}
+        sups = sups + [sup]
     if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(day or "")):
         raise ValueError("Enter the day of the purchase")
     if day > datetime.now().strftime("%Y-%m-%d"):
@@ -1160,12 +1171,123 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
         r["paid"] = _paid(r["total"] / r["qty"], subtotal, ship)
         conn.executemany("UPDATE spools SET order_id = ?, price = ?, price_own = 0 WHERE id = ? AND order_id IS NULL",
                          [(oid, r["paid"], i) for i in r["spools"]])
-    order = {"id": oid, "kind": "shop", "shop": shop, "date": day, **({"name": name} if name else {}), **({"goods": goods} if goods else {}), "shipping": round(ship, 2), "credits_used": 0, "credits_taken": 0,
+    order = {"id": oid, "kind": "shop", "shop": shop, "supplier": sup["id"], "date": day, **({"name": name} if name else {}), **({"goods": goods} if goods else {}), "shipping": round(ship, 2), "credits_used": 0, "credits_taken": 0,
              "credits_earned": 0, "credits_booked": True, "subtotal": subtotal, "total": round(subtotal + ship, 2),
              "items": [{"id": r["id"], "name": r["name"], "qty": r["qty"], "total": r["total"], "price": round(r["total"] / r["qty"], 2),
                         "paid": r["paid"], "refill": r["refill"]} for r in rows]}
-    settings.save({"orders": (st.get("orders") or []) + [order]})
+    if sup.get("hidden"):           # bought there again: it shows again
+        sups = [{**x, "hidden": False} if x is sup else x for x in sups]
+    base = sorders if sorders is not None and not isinstance(st.get("suppliers"), list) else (st.get("orders") or [])
+    settings.save({"orders": base + [order], "suppliers": sups})
     return order
+
+
+# suppliers: the shops bought from (Options › Shopping). Bambu Lab is always there; the others are written once and
+# then chosen for a purchase from another shop. A purchase keeps the shop's name too, so exports stay as they were.
+BAMBU_SUP = "bambu"
+
+
+def _sup_key(name) -> str:
+    return " ".join(str(name or "").split()).casefold()
+
+
+def _sup_all(st: dict) -> tuple:
+    """(suppliers, orders or None): the first time, every shop typed for a purchase from another shop becomes a supplier
+    and its purchases point to it (the orders come back changed then, to be saved with the suppliers)."""
+    if isinstance(st.get("suppliers"), list):
+        return [x for x in st["suppliers"] if isinstance(x, dict)], None
+    sups, by, orders = [], {}, []
+    stamp = datetime.now().strftime("%Y%m%d%H%M%S")
+    for o in st.get("orders") or []:
+        if isinstance(o, dict) and o.get("kind") == "shop" and _sup_key(o.get("shop")):
+            k = _sup_key(o["shop"])
+            if k not in by:
+                by[k] = {"id": f"l{stamp}{len(sups)}", "name": " ".join(str(o["shop"]).split())[:60]}
+                sups.append(by[k])
+            o = {**o, "supplier": by[k]["id"]}
+        orders.append(o)
+    return sups, orders
+
+
+def _sup_orders(st: dict, s: dict) -> list:
+    """The purchases of a supplier (Bambu Lab: every order that is not from another shop)."""
+    out = []
+    for o in st.get("orders") or []:
+        if not isinstance(o, dict):
+            continue
+        if s["id"] == BAMBU_SUP:
+            if o.get("kind") != "shop":
+                out.append(o)
+        elif o.get("kind") == "shop" and (o.get("supplier") == s["id"] or (not o.get("supplier") and _sup_key(o.get("shop")) == _sup_key(s["name"]))):
+            out.append(o)
+    return sorted(out, key=lambda o: str(o.get("date") or ""), reverse=True)
+
+
+def suppliers_view() -> list:
+    """Every supplier with its purchases: how many, the sum this year, the last one, open complaints."""
+    st = settings.load()
+    sups, _ = _sup_all(st)
+    bam = next((x for x in sups if x.get("id") == BAMBU_SUP), {})
+    year = datetime.now().strftime("%Y")
+    claims = [c for c in st.get("claims") or [] if isinstance(c, dict) and c.get("status") in ("open", "replacement")]
+    out = []
+    for s in [{**bam, "id": BAMBU_SUP, "name": "Bambu Lab", "url": bam.get("url") or f"https://{st.get('store') if st.get('store') in settings.STORES else 'eu'}.store.bambulab.com", "fixed": True}] + \
+             [x for x in sups if x.get("id") != BAMBU_SUP]:
+        os_ = _sup_orders(st, s)
+        ids = {o["id"] for o in os_}
+        out.append({**s, "count": len(os_), "year": round(sum(float(o.get("total") or 0) for o in os_ if str(o.get("date") or "").startswith(year)), 2),
+                    "last": str(os_[0].get("date") or "")[:10] if os_ else "", "claims": sum(1 for c in claims if c.get("order") in ids),
+                    "orders": [{"id": o["id"], "date": str(o.get("date") or "")[:10], "total": o.get("total"), "kind": o.get("kind") or "",
+                                "what": ", ".join([f"{i.get('qty')}× {i.get('name')}" if int(i.get("qty") or 1) > 1 else str(i.get("name"))
+                                                   for i in o.get("items") or []][:6] + ([o["name"]] if o.get("name") else []))[:160]} for o in os_[:60]]})
+    return out
+
+
+@settings.changes
+def save_supplier(p: dict) -> dict:
+    """A supplier: new without an id, else changed. {id?, name, url, carrier, shipping, note, hidden}. Bambu Lab keeps
+    its name; renaming another one renames its purchases too."""
+    st = settings.load()
+    sups, orders = _sup_all(st)
+    sid = str(p.get("id") or "")
+    old = next((x for x in sups if x.get("id") == sid), None) if sid else None
+    if sid and not old and sid != BAMBU_SUP:
+        raise ValueError("Supplier not found")
+    name = "Bambu Lab" if sid == BAMBU_SUP else " ".join(str(p.get("name") or "").split())[:60]
+    if not name:
+        raise ValueError("Enter the shop")
+    if sid != BAMBU_SUP and (_sup_key(name) == _sup_key("Bambu Lab") or any(_sup_key(x.get("name")) == _sup_key(name) for x in sups if x is not old)):
+        raise ValueError("This supplier exists already")
+    url = str(p.get("url") or "").strip()[:200]
+    if url and not re.match(r"https?://", url, re.I):
+        url = "https://" + url
+    if url and not re.fullmatch(r"https?://[^\s/$.?#][^\s]*", url, re.I):
+        raise ValueError("Enter a valid web address")
+    ship = p.get("shipping")
+    c = {**(old or {}), "id": sid or "l" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17], "name": name, "url": url,
+         "carrier": p.get("carrier") if p.get("carrier") in CARRIERS else "", "note": str(p.get("note") or "").strip()[:500],
+         "shipping": round(_num(ship, 0, 1000, "shipping"), 2) if ship not in (None, "") else None}
+    if sid != BAMBU_SUP:
+        c["hidden"] = bool(p.get("hidden"))
+    if old and old.get("name") != name:         # its purchases carry the new name (exports, lists)
+        orders = [{**o, "shop": name} if isinstance(o, dict) and o.get("kind") == "shop" and o.get("supplier") == sid else o
+                  for o in (orders if orders is not None else st.get("orders") or [])]
+    sups = [c if x is old else x for x in sups] if old else sups + [c]
+    settings.save({"suppliers": sups, **({"orders": orders} if orders is not None else {})})
+    return c
+
+
+@settings.changes
+def delete_supplier(sid: str) -> None:
+    """Delete a supplier without purchases (one with purchases is hidden instead, the page offers that)."""
+    st = settings.load()
+    sups, orders = _sup_all(st)
+    s = next((x for x in sups if x.get("id") == sid), None)
+    if not s or sid == BAMBU_SUP:
+        raise ValueError("Supplier not found")
+    if _sup_orders({**st, "orders": orders if orders is not None else st.get("orders")}, s):
+        raise ValueError("This supplier has purchases. Hide it instead.")
+    settings.save({"suppliers": [x for x in sups if x is not s], **({"orders": orders} if orders is not None else {})})
 
 
 @settings.changes
