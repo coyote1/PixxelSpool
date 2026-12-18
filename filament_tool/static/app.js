@@ -1024,7 +1024,7 @@ shopOpen = pref("shopFold", "0") === "1";   // shopping list: folded unless open
 ordOpen = pref("ordFold", "0") === "1";     // #69/#73: "Running orders" too, and each order in it
 try { ordOpenIds = JSON.parse(pref("ordOpenIds", "[]")) || []; } catch { ordOpenIds = []; }
 const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-let amsOpen = pref("amsOpen", "0") === "1", logOpen = pref("logOpen", "0") === "1", cabMode = pref("cabMode", "compact");
+let amsOpen = pref("amsOpen", "0") === "1", amsPageShut = pref("amsPageShut", "0") === "1", logOpen = pref("logOpen", "0") === "1", cabMode = pref("cabMode", "compact");
 // phones: an iOS-style tab bar with the main views at the bottom; the others are under "More" (the menu).
 // Liquid Glass as in iOS 26: a floating glass capsule with a sliding lens behind the active tab and "More" as
 // its own round glass button; scrolling down shrinks the capsule to the active tab, scrolling up brings it back
@@ -2912,7 +2912,7 @@ function drawAms() {
     : fn(list);
   const ams = list.filter((t) => !isExt(t)), ext = list.filter(isExt);
   const extUsed = ext.some((t) => !isEmpty(t));
-  el.classList.toggle("open", amsOpen || view === "printerview");
+  el.classList.toggle("open", view === "printerview" ? !amsPageShut : amsOpen);      // the printers' own page starts unfolded
   // several printers: each in its own tinted block with its picture and name, so they don't run into each other
   const units = groups.map((g) => { const ts = ams.filter((t) => t.printer === g); if (!ts.length) return "";
     const body = amsUnits(ts, true);
@@ -2922,7 +2922,11 @@ function drawAms() {
   el.innerHTML = `<h3 class="fold" id="amsfold">${T("amsTitle")} <span class="sub foldsum">${T("amsSummary", loaded)}</span><span class="chev">›</span></h3><div class="foldbody">` + units +
     (ext.length ? `<ul class="amsext"><li class="extrow"><details class="extfold" ${extUsed ? "open" : ""}><summary>${T("extTitle", ext.length)}</summary><ul>${byPrinter((ts) => ts.filter(isExt).map(item).join(""))}</ul></details></li></ul>` : "") +
     `</div>`;
-  $("#amsfold").onclick = () => { amsOpen = !amsOpen; setPref("amsOpen", amsOpen ? "1" : "0"); foldTo(el, amsOpen); };
+  $("#amsfold").onclick = () => {
+    const open = !el.classList.contains("open");
+    if (view === "printerview") { amsPageShut = !open; setPref("amsPageShut", open ? "0" : "1"); } else { amsOpen = open; setPref("amsOpen", open ? "1" : "0"); }
+    foldTo(el, open);
+  };
 }
 // advanced control of a slot (as in Bambu Studio): load, unload, read the tag again, tell the printer which spool
 // was assigned by hand; the slot refreshes by itself once the printer reports it
@@ -3338,10 +3342,10 @@ $("#today").addEventListener("click", (e) => {
   if (go.startsWith("humid:")) { const k = go.slice(6);
     if (k === "ams") {
       if (!amsInPrinter() || $("#ams").getClientRects().length) { amsOpen = true; drawAms(); $("#ams")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
-      else if (!$("#printer").getClientRects().length) showView("printerview");
+      else if (!$("#printer").getClientRects().length) { pPageShut = false; showView("printerview"); }
       else $("#printer").scrollIntoView({ behavior: "smooth", block: "start" }); }
     else { cabClosed.delete(k); drawStorage(); document.getElementById(`cab-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); } }
-  if (go === "printer") showView("printerview");
+  if (go === "printer") { pPageShut = false; showView("printerview"); }
   if (go === "room") { climOpen = true; setPref("climOpen", "1"); loadClimate().then(() => $("#climate")?.scrollIntoView({ behavior: "smooth", block: "start" })); }
   if (go === "idle") { cabMode = "list"; listSort = "date"; listDesc = false; drawStorage(); }
   if (go === "gone") { const sp = allSpools().filter(usedUp); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else $("#returns").scrollIntoView({ behavior: "smooth", block: "center" }); }
@@ -9535,6 +9539,7 @@ let pOpen = pref("pOpen", "");
 // a single printer: collapsible too; open by default on large screens (iPad, Mac), closed on phones
 const SMALL_SCREEN = matchMedia("(max-width: 700px), (max-height: 500px)").matches;
 let pSingleOpen = pref("pSingleOpen", SMALL_SCREEN ? "0" : "1") === "1";
+let pPageShut = pref("pPageShut", "0") === "1";     // phones: the printers' own page starts unfolded, the arrow folds it
 const PACTIVE = ["running", "prepare", "pause", "slicing"];
 function printersShown() {
   const all = printerData?.printers || [];
@@ -9544,7 +9549,7 @@ function printersShown() {
 }
 function shownPrinter() {
   const list = printersShown().filter((p) => p.connected);
-  if (view === "printerview") return list.find((p) => p.id === pOpen) || list[0] || null;   // its own page: always unfolded
+  if (view === "printerview") return pPageShut ? null : list.find((p) => p.id === pOpen) || list[0] || null;   // its own page
   return list.length === 1 ? (pSingleOpen ? list[0] : null) : list.find((p) => p.id === pOpen) || null;
 }
 // #110: the worst printer message decides the colour; quiet codes (no text, only a note) don't count
@@ -9694,8 +9699,9 @@ function drawPrinter() {
   el.querySelectorAll(".phead.fold").forEach((h) => (h.onclick = (e) => {
     if (e.target.closest("[data-light], [data-plug]")) return;
     const id = h.parentElement.dataset.pid, opening = !h.parentElement.classList.contains("open");
-    if (multi) { pOpen = pOpen === id ? "" : id; setPref("pOpen", pOpen); }
-    else { pSingleOpen = !pSingleOpen; setPref("pSingleOpen", pSingleOpen ? "1" : "0"); }
+    if (view === "printerview") { pPageShut = !opening; setPref("pPageShut", opening ? "0" : "1"); }
+    if (multi) { pOpen = opening ? id : ""; setPref("pOpen", pOpen); }
+    else if (view !== "printerview") { pSingleOpen = !pSingleOpen; setPref("pSingleOpen", pSingleOpen ? "1" : "0"); }
     if (opening) cam.open = !camOff();   // an unfolded card shows the camera, unless it was closed with its ×
     // the cards take their new height, the unfolded one fades its content in
     const before = new Map([...el.querySelectorAll(".pcard")].map((c) => [c.dataset.pid, c.getBoundingClientRect().height]));
