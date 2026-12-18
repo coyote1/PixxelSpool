@@ -12322,12 +12322,16 @@ function openClaims(orders) {
 }
 // "Complain": what (items of the order and how many, or free text), why, the shop's ticket number, how it ended
 async function claimDialog(o, c = null) {
-  const items = o.items || [], picked = (id) => (c?.items || []).find((i) => String(i.id) === String(id));
+  let items = o.items || [];
+  if (!items.length && (o.kind === "other" || o.kind === "shop") && (o.name || +o.subtotal)) {   // without filament: its lines
+    try { items = (await api(`api/orders/${encodeURIComponent(o.id)}/goods`)).lines.map((g, n) => ({ id: "g" + n, name: g.name, qty: g.qty || 1, total: g.total, goods: true })); } catch (e) { items = []; }
+  }
+  const picked = (id) => (c?.items || []).find((i) => String(i.id) === String(id));
   const opt = (list, cur) => list.map(([k, t]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(L(t))}</option>`).join("");
   const field = (id, label, inner, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin">${inner}</span></label>`;
   const sh = ordSheet(c ? L("Complaint") : L("Complain about this order"), esc(L("For a defective spool, a wrong or missing item or a damaged parcel. Note the ticket number of the shop to keep track.")),
     `${items.length ? `<p class="sub osec">${esc(L("What is it about?"))}</p><ul class="shop orditems ordro clitems">${items.map((i) => { const p = (products || []).find((x) => String(x.id) === String(i.id)); const sel = picked(i.id);
-      return `<li><label class="ordchk"><input type="checkbox" data-cli="${esc(String(i.id))}"${sel ? " checked" : ""}>${p ? sw(p) : ""}<span class="grow"><span class="oname">${esc(i.name)}</span></span></label>
+      return `<li><label class="ordchk"><input type="checkbox" data-cli="${esc(String(i.id))}"${sel ? " checked" : ""}>${i.goods ? `<span class="gico" aria-hidden="true">${icon("box")}</span>` : p ? sw(p) : ""}<span class="grow"><span class="oname">${esc(i.name)}</span></span></label>
         ${i.qty > 1 ? `<span class="ordf"><input class="op" type="number" min="1" max="${i.qty}" value="${sel?.qty || 1}" data-cliq="${esc(String(i.id))}" aria-label="${esc(L("Quantity"))}"><span class="sub">/ ${i.qty}</span></span>` : ""}</li>`; }).join("")}</ul>` : ""}
     <div class="kpis ordkpis oa-kpis">
       ${field("clWhat", items.length ? L("Something else?") : L("What is it about?"), `<input id="clWhat" value="${esc(c?.what || "")}" autocomplete="off" placeholder="${esc(L("e.g. the box was crushed"))}">`, "odate")}
@@ -12349,6 +12353,7 @@ async function claimDialog(o, c = null) {
   const fillRefund = () => { if (refundAuto && $w("#clStatus").value === "refund") { const v = refundSum(); $w("#clRefund").value = v ? priceStr(Math.round(v * 100) / 100) : ""; } };
   const showRefund = () => { $w(".clrefund").hidden = $w("#clStatus").value !== "refund"; fillRefund(); };
   showRefund(); $w("#clStatus").onchange = showRefund;
+  pickList($w("#clReason")); pickList($w("#clStatus"));
   $w("#clRefund").addEventListener("input", () => { refundAuto = false; });
   w.addEventListener("change", (e) => { if (e.target.matches("[data-cli], [data-cliq]")) fillRefund(); });
   w.addEventListener("input", (e) => { if (e.target.matches("[data-cliq]")) fillRefund(); });

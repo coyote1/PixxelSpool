@@ -1067,6 +1067,9 @@ def save_claim(p: dict) -> dict:
     if not o:
         raise ValueError("Order not found")
     have = {str(i.get("id")): i for i in o.get("items") or []}
+    if not have:        # without filament: its lines ("g0", "g1" …), as the order view lists them
+        gl = o.get("goods_lines") if isinstance(o.get("goods_lines"), list) else order_goods(o)
+        have = {f"g{n}": {"id": f"g{n}", "name": g.get("name"), "qty": g.get("qty") or 1} for n, g in enumerate(gl)}
     items = []
     for it in p.get("items") or []:
         i = have.get(str(it.get("id")))
