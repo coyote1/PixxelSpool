@@ -60,14 +60,13 @@ inline std::string stored(const Spool &s) {
   return buf;
 }
 
-// tile text: "#12\nPLA Basic\nKobaltblau\n812 g · 81 %"
+// tile text: "#12\nPLA Basic\nKobaltblau\n812 g"
 inline std::string tile(const Spool &s) {
   std::string rest;
   char buf[24];
   if (s.rest_g >= 0) {
     snprintf(buf, sizeof buf, "%d g", s.rest_g);
-    rest = buf;
-    if (s.pct >= 0) { snprintf(buf, sizeof buf, " · %d %%", s.pct); rest += buf; }
+    rest = buf;                       // grams only: "1000 g · 100 %" does not fit the 76 px column
   } else if (s.pct >= 0) {
     snprintf(buf, sizeof buf, "~%d %%", s.pct);
     rest = buf;
