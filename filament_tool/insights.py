@@ -4,6 +4,7 @@ from __future__ import annotations
 import itertools
 import math
 import json
+import hashlib
 import re
 import sqlite3
 from typing import Optional
@@ -1197,12 +1198,12 @@ def _sup_all(st: dict) -> tuple:
     if isinstance(st.get("suppliers"), list):
         return [x for x in st["suppliers"] if isinstance(x, dict)], None
     sups, by, orders = [], {}, []
-    stamp = datetime.now().strftime("%Y%m%d%H%M%S")
     for o in st.get("orders") or []:
         if isinstance(o, dict) and o.get("kind") == "shop" and _sup_key(o.get("shop")):
             k = _sup_key(o["shop"])
             if k not in by:
-                by[k] = {"id": f"l{stamp}{len(sups)}", "name": " ".join(str(o["shop"]).split())[:60]}
+                # the id comes from the name: the same every time until the list is saved (the page passes it back)
+                by[k] = {"id": "l" + hashlib.sha1(k.encode()).hexdigest()[:12], "name": " ".join(str(o["shop"]).split())[:60]}
                 sups.append(by[k])
             o = {**o, "supplier": by[k]["id"]}
         orders.append(o)
