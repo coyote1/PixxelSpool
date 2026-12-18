@@ -616,7 +616,6 @@
  "Downloaded: printer.cer – now replace the old file with it": "Heruntergeladen: printer.cer – ersetze jetzt die alte Datei damit",
  "Downloading": "Herunterladen",
  "Drag a spool onto its new slot. A spool there swaps.": "Zieh eine Rolle auf ihren neuen Platz. Eine Rolle dort tauscht.",
- "Drag sliced print files (.gcode.3mf) here, or add prints from the archive and the history.": "Zieh geslicte Druckdateien (.gcode.3mf) hierher oder füge Drucke aus dem Archiv und dem Verlauf hinzu.",
  "Drag the file printer.cer from there onto the field below. PixxelSpool keeps the original and gives you a new printer.cer (in Downloads).": "Ziehe die Datei printer.cer von dort auf das Feld darunter. PixxelSpool bewahrt das Original auf und gibt dir eine neue printer.cer (in „Downloads“).",
  "Drag the new printer.cer into the folder cert and choose Replace. The Mac asks for your password or for permission to change the app: allow it.": "Ziehe die neue printer.cer in den Ordner cert und wähle „Ersetzen“. Der Mac fragt nach deinem Passwort oder der Erlaubnis, das Programm zu ändern: erlauben.",
  "Dried": "Getrocknet",
@@ -1909,7 +1908,6 @@
  "Remove the wireless reader “{0}”? To use it again, pair it again.": "Funkleser „{0}“ entfernen? Um ihn wieder zu nutzen, koppelst du ihn neu.",
  "Remove {0} slots": "{0} Plätze entfernen",
  "Remove “{0}” ({1}, {2}) from the statistics? Usage and cost of this print no longer count. Your spools stay as they are.": "„{0}“ ({1}, {2}) aus der Statistik löschen? Verbrauch und Kosten zählen dann nicht mehr, deine Rollen bleiben unverändert.",
- "Remove “{0}” from the archive? The print and its picture stay in the statistics.": "„{0}“ aus dem Archiv entfernen? Der Druck und sein Bild bleiben in der Statistik.",
  "Removed": "Entfernt",
  "Removed from the queue": "Aus der Warteschlange genommen",
  "Removed from the shopping list": "Von der Einkaufsliste genommen",
@@ -3865,5 +3863,7 @@
  "Whole picture": "Ganzes Bild",
  "Request a feature": "Funktion wünschen",
  "What others wish for, and what most want:": "Was sich andere wünschen und die meisten wollen:",
- "Wish list on GitHub": "Wunschliste auf GitHub"
+ "Wish list on GitHub": "Wunschliste auf GitHub",
+ "Drag sliced print files (.gcode.3mf) here, or add them from Prints.": "Zieh geslicte Druckdateien (.gcode.3mf) hierher oder füge sie unter „Drucke“ hinzu.",
+ "Remove the print file of “{0}”? The print and its picture stay in the history.": "Druckdatei von „{0}“ entfernen? Der Druck und sein Bild bleiben im Verlauf."
 }

@@ -616,7 +616,6 @@
  "Downloaded: printer.cer – now replace the old file with it": "Gedownload: printer.cer – vervang nu het oude bestand ermee",
  "Downloading": "Downloaden",
  "Drag a spool onto its new slot. A spool there swaps.": "Sleep een spoel naar zijn nieuwe plek. Een spoel die daar ligt, wisselt mee.",
- "Drag sliced print files (.gcode.3mf) here, or add prints from the archive and the history.": "Sleep geslicete printbestanden (.gcode.3mf) hierheen of voeg afdrukken toe uit het archief en de geschiedenis.",
  "Drag the file printer.cer from there onto the field below. PixxelSpool keeps the original and gives you a new printer.cer (in Downloads).": "Sleep het bestand printer.cer van daar naar het veld hieronder. PixxelSpool bewaart het origineel en geeft je een nieuwe printer.cer (in ‘Downloads’).",
  "Drag the new printer.cer into the folder cert and choose Replace. The Mac asks for your password or for permission to change the app: allow it.": "Sleep de nieuwe printer.cer naar de map cert en kies ‘Vervang’. De Mac vraagt om je wachtwoord of om toestemming de app te wijzigen: sta het toe.",
  "Dried": "Gedroogd",
@@ -1909,7 +1908,6 @@
  "Remove the wireless reader “{0}”? To use it again, pair it again.": "Draadloze lezer ‘{0}’ verwijderen? Om hem weer te gebruiken, koppel je hem opnieuw.",
  "Remove {0} slots": "{0} plekken verwijderen",
  "Remove “{0}” ({1}, {2}) from the statistics? Usage and cost of this print no longer count. Your spools stay as they are.": "‘{0}’ ({1}, {2}) uit de statistieken verwijderen? Verbruik en kosten van deze print tellen dan niet meer mee. Je spoelen blijven zoals ze zijn.",
- "Remove “{0}” from the archive? The print and its picture stay in the statistics.": "“{0}” uit het archief verwijderen? De print en zijn afbeelding blijven in de statistieken.",
  "Removed": "Verwijderd",
  "Removed from the queue": "Uit de wachtrij gehaald",
  "Removed from the shopping list": "Van de inkooplijst gehaald",
@@ -3865,5 +3863,7 @@
  "Whole picture": "Hele beeld",
  "Request a feature": "Functie aanvragen",
  "What others wish for, and what most want:": "Wat anderen wensen en wat de meesten willen:",
- "Wish list on GitHub": "Wensenlijst op GitHub"
+ "Wish list on GitHub": "Wensenlijst op GitHub",
+ "Drag sliced print files (.gcode.3mf) here, or add them from Prints.": "Sleep geslicete printbestanden (.gcode.3mf) hierheen of voeg ze toe vanuit ‘Prints’.",
+ "Remove the print file of “{0}”? The print and its picture stay in the history.": "Printbestand van “{0}” verwijderen? De print en zijn afbeelding blijven in de geschiedenis."
 }

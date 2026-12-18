@@ -10642,7 +10642,7 @@ $("#cache3dclear").onclick = async () => {
 };
 $("#cachearcclear").onclick = emptyArchive;
 async function removeArchived(sha, name) {
-  if (!await askConfirm(L("Remove “{0}” from the archive? The print and its picture stay in the statistics.", name), { ok: L("Remove"), danger: true })) return;
+  if (!await askConfirm(L("Remove the print file of “{0}”? The print and its picture stay in the history.", name), { ok: L("Remove"), danger: true })) return;
   try { await api(`api/archive/${sha}`, { method: "DELETE" }); } catch (e) { toast(tr(e.message)); return; }
   toast(L("Removed")); loadArchive(); if (prnLogOpen()) loadPrnLog();
   const ps = printSheet; if (ps?.p.archive === sha) { ps.p.archive = null; ps.same = null; ps.v3d?.dispose(); ps.v3d = ps.v3dEl = ps.v3dUrl = null; ps.d3 = false; drawPrintSheet(); }
@@ -11256,7 +11256,7 @@ function drawQueue() {
     ${adv ? advPwMissing() ? `<p class="sub qadv">${esc(L("Prints start from the queue only with an app password."))} <a href="#" data-pwset>${esc(L("Set password"))}</a></p>` : ""
       : `<p class="sub qadv">${esc(L("Prints start from the queue only with the advanced control."))} <a href="#" data-advguide>${esc(L("How to turn it on"))}</a> · <a href="#" data-qhide>${esc(L("Hide"))}</a></p>`}
     ${SET().archive === false ? `<p class="sub qadv">${esc(L("The queue keeps its print files in the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></p>` : ""}
-    ${es.length ? `${prs}<ol class="qlist">${es.map(row).join("")}</ol>` : `<p class="sub qempty">${L("Drag sliced print files (.gcode.3mf) here, or add prints from the archive and the history.")}<br>${L("They are printed from the top. When a printer is free, PixxelSpool lets you know and you confirm the start.")}</p>`}`);
+    ${es.length ? `${prs}<ol class="qlist">${es.map(row).join("")}</ol>` : `<p class="sub qempty">${L("Drag sliced print files (.gcode.3mf) here, or add them from Prints.")}<br>${L("They are printed from the top. When a printer is free, PixxelSpool lets you know and you confirm the start.")}</p>`}`);
   box.querySelectorAll(".qthumb img").forEach((i) => (i.onerror = () => i.remove()));
 }
 // one handler for the whole card (it is drawn anew often)
