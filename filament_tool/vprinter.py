@@ -35,7 +35,9 @@ from . import db
 log = logging.getLogger("vprinter")
 DIR = db.DATA_DIR / "vprinter"
 CONF = DIR / "vprinter.json"
+KNOWN = DIR / "slicers.json"      # address of a slicer -> {serial: when it last used this virtual printer}
 MQTT_PORT, FTP_PORT, SSDP_PORT = 8883, 990, 2021
+ASK_PAIR, ASK_GAP = 0.3, 2.5      # seconds: two "detect" at once, and the pause that ends one round (see who)
 SLICER_KEEP = 600         # seconds a slicer gets the announcement directly after it was last heard
 MAX_UPLOAD = 150 * 1024 * 1024      # like the web upload
 _BAD, _BIG = "bad packet length", "file too large"      # log only
@@ -504,6 +506,16 @@ async def _listen(handler, port: int, ctx=None, tries: int = 15):
 
 # ------------------------------------------------------------------ the printer
 
+def _known_load() -> dict:
+    """slicers.json, only what has the right shape."""
+    try:
+        d = json.loads(KNOWN.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    d = {ip: {sn: t for sn, t in v.items() if isinstance(t, (int, float))} for ip, v in d.items() if isinstance(v, dict)} if isinstance(d, dict) else {}
+    return {ip: v for ip, v in d.items() if v}
+
+
 def nozzle_mapping(cmd: dict, seq) -> dict:
     """The answer to the slicer's "which nozzle prints which filament": only for its send dialog (the queue maps the
     filaments itself when the print starts). Version 1 asks per group of filaments ({id, ext: 1 right / 2 left}),
@@ -546,10 +558,59 @@ class _Printer:
         self.ftps: dict = {}           # ip -> open FTP connections
         self.asked: dict = {}          # (ip, port) -> when its "who is there" was logged last
         self._capped = 0.0             # when a connection over the limit was logged last
+        self.rounds: dict = {}         # ip -> the "detect" questions of one start of its slicer (see who)
+        self.known = _known_load()
         self.slicers: dict = {}        # ip of a slicer that asked or connected -> when (see tell)
         self._udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
         self._udp.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
         self._udp.setblocking(False)
+
+    # --- which printer a "detect" means
+    def used(self, ip: str, sn: str) -> None:
+        """A slicer opened this virtual printer: remembered for who(), also over a restart."""
+        mine = self.known.setdefault(ip, {})
+        last = max(mine, key=mine.get, default="")
+        if last == sn and time.time() - mine[sn] < 86400:
+            return
+        mine[sn] = time.time()
+        for old in sorted(self.known, key=lambda i: max(self.known[i].values()))[:-16]:
+            del self.known[old]
+        try:
+            KNOWN.write_text(json.dumps(self.known), encoding="utf-8")
+        except OSError:
+            pass
+
+    async def who(self, ip: str, order: int) -> dict:
+        """The virtual printers share one address, and "detect" does not say which one it means; a wrong answer makes
+        the slicer list that printer by its serial number. But the questions come in a fixed order when Bambu Studio
+        starts: the printer used last and, at the same moment, the first of all it remembers; then the others, one a
+        second, sorted by serial number. When the last one is at another address only the sorted ones come.
+        order: a running number of the connections, the first two may be read in the wrong order."""
+        if len(self.devs) == 1:
+            return self.devs[0]
+        now = time.monotonic()
+        b = self.rounds.get(ip)
+        if not b or now - b["last"] > ASK_GAP:
+            if len(self.rounds) > 64:
+                self.rounds.clear()
+            b = self.rounds[ip] = {"start": now, "asked": [], "pair": False}
+        b["asked"].append(order)
+        b["last"], n = now, len(b["asked"])
+        if n == 2:
+            b["pair"] = now - b["start"] < ASK_PAIR
+        if n == 1 or (n == 2 and b["pair"]):       # wait whether a second one comes along
+            await asyncio.sleep(max(0.0, b["start"] + ASK_PAIR - time.monotonic()))
+            n = sorted(b["asked"][:2]).index(order) + 1 if b["pair"] else n
+        mine = {sn: t for sn, t in self.known.get(ip, {}).items() if sn in self.by_sn}
+        last = self.by_sn[max(mine, key=mine.get)] if mine else self.devs[0]
+        if b["pair"]:
+            if n == 1:
+                return last
+            row = sorted(mine if len(mine) > 1 else self.by_sn)
+            n -= 1
+        else:
+            row = sorted(mine) or [last["serial"]]
+        return self.by_sn[row[n - 1]] if n <= len(row) else last
 
     # --- announcement (what the slicer's device list shows)
     async def announce(self) -> None:
@@ -561,8 +622,7 @@ class _Printer:
 
     def tell(self, ip: str) -> None:
         """A slicer asked who is there or connected: it gets the announcement directly as well. A broadcast does not
-        reach every network, and the answer to "detect" can only name one printer: the slicer then lists the others by
-        their serial number until it hears their name."""
+        reach every network, and some slicers do not listen for it at all (then only who() gives them the names)."""
         if ip not in self.slicers and len(self.slicers) >= 16:
             return
         self.slicers[ip] = time.time()
@@ -743,6 +803,7 @@ class _Printer:
                         m = re.fullmatch(r"device/([^/]+)/report", t)
                         if m and m.group(1) in self.by_sn:
                             self.conn_sn[w] = m.group(1)
+                            self.used(ip, m.group(1))
                     out = pid + (b"\x00" if lvl == 5 else b"") + b"\x00" * len(topics)
                     w.write(b"\x90" + _varint(len(out)) + out)
                     self._send(w, lvl, self.status(sn=self.conn_sn.get(w, "")))
@@ -992,6 +1053,7 @@ class _Printer:
         async def handle(r: asyncio.StreamReader, w: asyncio.StreamWriter) -> None:
             peer = w.get_extra_info("peername")
             buf, frames = b"", 0
+            self._order = order = getattr(self, "_order", 0) + 1
             try:
                 while True:
                     chunk = await asyncio.wait_for(r.read(4096), 30)
@@ -1022,8 +1084,10 @@ class _Printer:
                         if frames > 20:
                             return
                         if cmd.get("command") == "detect":
+                            dev = await self.who(peer[0], order)
+                            log.info("port %s from %s: detect, answered as %s", port, peer[0], dev["name"])
                             out = json.dumps({"login": {"command": "detect", "sequence_id": cmd.get("sequence_id", "0"),
-                                                        "id": self.sn, "model": self.devs[0]["code"], "name": self.devs[0]["name"],
+                                                        "id": dev["serial"], "model": dev["code"], "name": dev["name"],
                                                         "version": "01.04.00.00", "bind": "free", "connect": "lan",
                                                         "dev_cap": 1}}, separators=(",", ":")).encode()
                             w.write(b"\xa5\xa5" + (len(out) + 6).to_bytes(2, "little") + out + b"\xa7\xa7")
