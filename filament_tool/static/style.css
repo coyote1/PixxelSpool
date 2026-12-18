@@ -3294,8 +3294,6 @@ body:not(.rail):not(.railicons) header #stats .statsbody { transform-origin: 56p
 .reprint .dtiles { margin-bottom: 10px; }
 .reprint .rpsel > dd select { max-width: 100%; min-width: 0; }
 .reprint .rpfils .drow > dt { color: var(--ink); flex: 1 1 auto; }
-.reprint .rpfils .drow > dd { flex: 0 1 62%; }
-.reprint .rpfils .drow > dd select { max-width: 100%; }
 .reprint .rsec { margin: 4px 0 6px; font-size: 14px; }
 .reprint .rpempty { display: flex; gap: 10px; align-items: center; margin: 0; padding: 10px 12px; border-radius: 14px; font-weight: 600;
   background: color-mix(in srgb, var(--warn) 13%, transparent); }
@@ -3389,15 +3387,21 @@ body:not(.rail):not(.railicons) header #stats .statsbody { transform-origin: 56p
 .v3dthin small { display: block; font-size: 11px; opacity: .8; }
 .reprint .pshot img { max-width: 200px; }
 .reprint .optrow { gap: 10px; }
-.reprint .rpfil { flex-wrap: nowrap; }
-.reprint .rpfil .rpname { flex: 1; min-width: 0; }
-.reprint .rpname .sub { white-space: nowrap; }
-.reprint .rpfil [data-rpsw] { flex: 0 0 auto; display: inline-flex; }
+/* a filament: its name, or "in the file → replaced by" when another one prints it, the slot to choose below */
+.reprint .rpfil { flex-wrap: wrap; row-gap: 8px; }
+.reprint .rpfil > dt { flex: 1 0 100%; display: flex; align-items: center; gap: 10px; color: inherit; }
+.reprint .rpfils .rpfil > dd { flex: 1 0 100%; max-width: none; margin: 0; display: block; }
+.reprint .rpfil > dd > select { width: 100%; max-width: none; min-width: 0; }
 .reprint .rpfil .swatch { flex: 0 0 auto; width: 22px; height: 22px; }
-.reprint .rpfil select { flex: 0 1 auto; max-width: 55%; min-width: 0; }
+.reprint .rpone { display: flex; align-items: center; gap: 8px; min-width: 0; flex: 0 1 auto; }
+.reprint .rpfrom, .reprint .rpto { flex: 1 1 0; }
+.reprint .rpfil .rpname { display: block; min-width: 0; line-height: 1.25; text-align: left; overflow-wrap: anywhere; }
+.reprint .rpname small { display: block; white-space: nowrap; font-size: 12px; color: var(--quiet); font-weight: 400; }
+.reprint .rpname b { font-weight: 600; }
+.reprint .rpfrom b { font-weight: 400; color: var(--quiet); }
+.reprint .rparrow { flex: 0 0 auto; color: var(--quiet); font-size: 18px; }
+.reprint .rpg { flex: 0 0 auto; margin-left: auto; white-space: nowrap; }
 /* RM: the hint under a filament (not in the AMS: where a spool of it lies; the spool of last time) */
-.reprint .rpfil:has(.rphint) { flex-wrap: wrap; row-gap: 4px; }
-.reprint .rpfil:has(.rphint) > dt { flex: 1 1 0; }
 .reprint .rpfil.rpmiss { background: color-mix(in srgb, var(--warn) 13%, transparent); }
 .reprint .rphint { flex: 1 0 100%; margin: 0; font-size: 12.5px; text-align: left; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; text-wrap: pretty; }
 .reprint .rphint .small { min-height: 0; padding: 3px 10px; font-size: 12.5px; }
@@ -4693,7 +4697,7 @@ button.altchip:hover { border-color: var(--accent); }
   .advguide .advcols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: start; }
   .advguide .advcolsteps > .advmodel:first-child { margin-top: 18px; }
 }
-.reprint .rphint .rpalt { flex-basis: 100%; }
+.reprint .rphint .rpalt { flex-basis: 100%; font-weight: 400; }
 .haentmail { margin: 14px 0 0; padding-top: 12px; border-top: 1px solid var(--line); }
 .haentmail a { color: var(--accent); }
 

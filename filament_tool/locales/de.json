@@ -3893,5 +3893,7 @@
  "Not enough: {0}": "Reicht nicht: {0}",
  "Probably not enough: {0}": "Reicht wohl nicht: {0}",
  "spool almost empty": "Rolle fast leer",
- "The AMS measures only roughly here. Weigh the spool to be sure.": "Das AMS misst hier nur grob. Wieg die Rolle, wenn du sicher sein willst."
+ "The AMS measures only roughly here. Weigh the spool to be sure.": "Das AMS misst hier nur grob. Wieg die Rolle, wenn du sicher sein willst.",
+ "In the file": "In der Datei",
+ "Replaced by": "Ersetzt durch"
 }

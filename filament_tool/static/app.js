@@ -11151,7 +11151,17 @@ async function printAgain(sha, pre = {}) {
     if (closed) { toast(L("Print started")); loadArchive(); }
     return true;
   };
-  const slotSw = (p, gid) => { const s = p.slots.find((x) => String(x.gid) === String(gid)); return s ? sw(s.color) : sw("transparent", "none"); };
+  // the filament of the file and the one it is printed with, by name: "PLA Matte Black" (an unknown one by its color family)
+  const hueName = (c) => { const h = /^#?([0-9a-f]{6})/i.exec(c || ""); return h ? famName(tidyFam(tidyHue("#" + h[1], ""))) : ""; };
+  const fileName = (fe) => fe.name ? `${fe.name.line} ${cname(fe.name)}` : `${fe.type} ${hueName(fe.color)}`.trim();
+  const slotName = (p, s) => { const sp = traySpool(p, s); return sp ? `${sp.line} ${cname(sp)}` : `${String(s.label || s.type).replace(/^Bambu /, "")} ${hueName(s.color)}`.trim(); };
+  const rpWhat = (fe) => {
+    const p = prn(), s = p && slotOf(p, st.slots[fe.id]), sp = s && traySpool(p, s), dot = sp ? sw({ ...sp, is_refill: 0 }) : sw(s ? s.color : fe.color), g = `<span class="sub rpg">${esc(gkg(fe.grams))}</span>`;
+    const one = (swatch, name, label, cls) => `<span class="rpone ${cls}">${swatch}<span class="rpname">${label ? `<small>${esc(label)}</small>` : ""}<b>${esc(name)}</b></span></span>`;
+    const same = !s || (fe.product_id && sp?.product_id ? fe.product_id === sp.product_id : sameType(fe.type, s.type) && dist(fe.color, s.color) <= RP_TOL);
+    if (same) return one(dot, s ? slotName(p, s) : fileName(fe), "", "") + g;
+    return one(sw(fe.color), fileName(fe), L("In the file"), "rpfrom") + `<span class="rparrow" aria-hidden="true">→</span>` + one(dot, slotName(p, s), L("Replaced by"), "rpto") + g;
+  };
   // the picture, or the print in 3D, of the chosen plate
   const shot = dlg.querySelector(".pshot");
   shot.insertAdjacentHTML("afterbegin", `<img data-shotimg alt="${esc(name)}">`);
@@ -11195,8 +11205,8 @@ async function printAgain(sha, pre = {}) {
       ])}
       ${!why && plan.model && !p.model ? `<p class="sub dnote">${esc(L("PixxelSpool does not know the model of this printer: check that the file was sliced for it."))}</p>` : ""}
       ${why ? adv || `<p class="sub dnote">${esc(why)}${fit?.why === "Not while the printer is printing" && !pre.queue ? ". " + esc(L("In the queue it is up as soon as the printer is free.")) : ""}${plan.printers.length ? "" : ` <a href="#" data-rpaddpr>${esc(L("Add printer"))}</a>`}</p>` : `<h4 class="rsec">${L("Filaments")}</h4>
-      <dl class="dlist rpfils">${(plate?.filaments || []).map((fe) => `<div class="drow rpfil${st.slots[fe.id] === "" ? " rpmiss" : ""}" data-rpfil="${fe.id}"><dt>${sw(fe.color)}<span class="rpname">${esc(fe.type)} <span class="sub">${esc(gkg(fe.grams))}</span></span></dt><dd><span data-rpsw="${fe.id}">${slotSw(p, st.slots[fe.id])}</span>
-        <select data-rpslot="${fe.id}" aria-label="${esc(L("Slot"))}"><option value="">${L("Choose slot")}</option>${p.slots.map((s) => `<option value="${s.gid}"${String(st.slots[fe.id]) === String(s.gid) ? " selected" : ""}>${esc(tr(s.name))} · ${esc(s.label || s.type)}${!sameType(fe.type, s.type) ? " – " + esc(L("other material")) : ""}</option>`).join("")}</select></dd>${rpHint(fe)}</div>`).join("")}</dl>
+      <dl class="dlist rpfils">${(plate?.filaments || []).map((fe) => `<div class="drow rpfil${st.slots[fe.id] === "" ? " rpmiss" : ""}" data-rpfil="${fe.id}"><dt data-rpwhat="${fe.id}">${rpWhat(fe)}</dt><dd>
+        <select data-rpslot="${fe.id}" aria-label="${esc(L("Slot"))}"><option value="">${L("Choose slot")}</option>${p.slots.map((s) => `<option value="${s.gid}"${String(st.slots[fe.id]) === String(s.gid) ? " selected" : ""}>${esc(tr(s.name))} · ${esc(slotName(p, s))}${!sameType(fe.type, s.type) ? " – " + esc(L("other material")) : ""}</option>`).join("")}</select></dd>${rpHint(fe)}</div>`).join("")}</dl>
       ${detList([
         `<div class="drow tglrow"><label class="tgl"><input type="checkbox" role="switch" data-rp="level"${st.level ? " checked" : ""} aria-label="${esc(L("Bed leveling"))}"><span class="tglui" aria-hidden="true"></span>${L("Bed leveling")}</label></div>`,
         `<div class="drow tglrow"><label class="tgl"><input type="checkbox" role="switch" data-rp="lapse"${st.lapse ? " checked" : ""} aria-label="${esc(L("Timelapse"))}"><span class="tglui" aria-hidden="true"></span>${L("Timelapse")}</label></div>`,
@@ -11223,10 +11233,11 @@ async function printAgain(sha, pre = {}) {
     if (k === "level") st.level = t.checked; else if (k === "lapse") st.lapse = t.checked; else if (k === "empty") st.empty = t.checked;
     else if (t.dataset.rpslot) {
       const id = t.dataset.rpslot;
-      st.slots[id] = t.value === "" ? "" : +t.value; st.manual.add(+id); body.querySelector(`[data-rpsw="${id}"]`).innerHTML = slotSw(prn(), t.value); drawShot();
+      st.slots[id] = t.value === "" ? "" : +t.value; st.manual.add(+id); drawShot();
       for (const x of pl()?.filaments || []) {      // all of them: what is left counts for every filament from a slot
         const r = body.querySelector(`[data-rpfil="${x.id}"]`); if (!r) continue;
         r.querySelectorAll(".rphint").forEach((h) => h.remove()); r.classList.toggle("rpmiss", st.slots[x.id] === ""); r.insertAdjacentHTML("beforeend", rpHint(x));
+        r.querySelector("[data-rpwhat]").innerHTML = rpWhat(x);
       }
       body.querySelector(".costtile")?.insertAdjacentHTML("afterend", costTile((arcData?.files || []).find((x) => x.sha === sha), pl()?.filaments, rpSpool));      // the estimate follows the chosen spool
       body.querySelector(".costtile")?.remove();

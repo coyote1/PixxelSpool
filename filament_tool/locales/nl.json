@@ -3893,5 +3893,7 @@
  "Not enough: {0}": "Niet genoeg: {0}",
  "Probably not enough: {0}": "Waarschijnlijk niet genoeg: {0}",
  "spool almost empty": "spoel bijna leeg",
- "The AMS measures only roughly here. Weigh the spool to be sure.": "De AMS meet hier maar grof. Weeg de spoel om zeker te zijn."
+ "The AMS measures only roughly here. Weigh the spool to be sure.": "De AMS meet hier maar grof. Weeg de spoel om zeker te zijn.",
+ "In the file": "In het bestand",
+ "Replaced by": "Vervangen door"
 }

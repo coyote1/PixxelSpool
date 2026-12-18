@@ -3893,5 +3893,7 @@
  "Not enough: {0}": "No basta: {0}",
  "Probably not enough: {0}": "Probablemente no basta: {0}",
  "spool almost empty": "bobina casi vacía",
- "The AMS measures only roughly here. Weigh the spool to be sure.": "El AMS solo mide de forma aproximada aquí. Pesa la bobina para estar seguro."
+ "The AMS measures only roughly here. Weigh the spool to be sure.": "El AMS solo mide de forma aproximada aquí. Pesa la bobina para estar seguro.",
+ "In the file": "En el archivo",
+ "Replaced by": "Sustituido por"
 }

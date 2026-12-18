@@ -1924,9 +1924,11 @@ def archive_plan(sha: str):
                 fe = dict(fe)
                 if fe.get("fid"):
                     best = min(((archive._cdist(fe["color"], r["hex"]), r) for r in conn.execute(
-                        "SELECT id, bambu_no, hex FROM products WHERE material_id = ? AND hex IS NOT NULL", (fe["fid"],))), default=None, key=lambda t: t[0])
+                        "SELECT p.id, p.bambu_no, p.hex, p.color_name, p.name_en, p.name_de, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id "
+                        "WHERE p.material_id = ? AND p.hex IS NOT NULL", (fe["fid"],))), default=None, key=lambda t: t[0])
                     if best and best[0] <= 24:
-                        fe.update(product_id=best[1]["id"], bambu_no=best[1]["bambu_no"])
+                        fe.update(product_id=best[1]["id"], bambu_no=best[1]["bambu_no"],
+                                  name={k: best[1][k] for k in ("line", "color_name", "name_en", "name_de")})      # shown next to the one it is printed with
                 fils.append(fe)
             plates.append({**p, "filaments": fils})
     return {**m, "plates": plates, "printers": out, "last": last}
