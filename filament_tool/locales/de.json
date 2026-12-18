@@ -3909,5 +3909,9 @@
  "Electricity of the prints": "Strom für deine Drucke",
  "{0} print measured": "{0} Druck gemessen",
  "{0} prints measured": "{0} Drucke gemessen",
- "You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.": "Du schaltest sie in der Druckerkarte, neben dem Licht. Misst die Steckdose auch den Verbrauch, wähle ihren Zähler: PixxelSpool hält dann den Strom jedes Drucks fest."
+ "You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.": "Du schaltest sie in der Druckerkarte, neben dem Licht. Misst die Steckdose auch den Verbrauch, wähle ihren Zähler: PixxelSpool hält dann den Strom jedes Drucks fest.",
+ "Large view": "Große Ansicht",
+ "Show here again": "Wieder hier zeigen",
+ "Small window that stays in front": "Kleines Fenster, das vorn bleibt",
+ "The camera is in the small window": "Die Kamera ist im kleinen Fenster"
 }

@@ -3909,5 +3909,9 @@
  "Electricity of the prints": "Electricidad de tus impresiones",
  "{0} print measured": "{0} impresión medida",
  "{0} prints measured": "{0} impresiones medidas",
- "You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.": "Lo enciendes y apagas en la tarjeta de la impresora, junto a la luz. Si el enchufe también mide el consumo, elige su contador: PixxelSpool anotará entonces la electricidad de cada impresión."
+ "You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.": "Lo enciendes y apagas en la tarjeta de la impresora, junto a la luz. Si el enchufe también mide el consumo, elige su contador: PixxelSpool anotará entonces la electricidad de cada impresión.",
+ "Large view": "Vista grande",
+ "Show here again": "Mostrar aquí de nuevo",
+ "Small window that stays in front": "Ventana pequeña que queda delante",
+ "The camera is in the small window": "La cámara está en la ventana pequeña"
 }

@@ -3909,5 +3909,9 @@
  "Electricity of the prints": "Stroom voor je prints",
  "{0} print measured": "{0} print gemeten",
  "{0} prints measured": "{0} prints gemeten",
- "You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.": "Je schakelt hem op de printerkaart, naast het licht. Meet de stekker ook het verbruik, kies dan zijn meter: PixxelSpool noteert dan de stroom van elke print."
+ "You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.": "Je schakelt hem op de printerkaart, naast het licht. Meet de stekker ook het verbruik, kies dan zijn meter: PixxelSpool noteert dan de stroom van elke print.",
+ "Large view": "Grote weergave",
+ "Show here again": "Weer hier tonen",
+ "Small window that stays in front": "Klein venster dat vooraan blijft",
+ "The camera is in the small window": "De camera staat in het kleine venster"
 }

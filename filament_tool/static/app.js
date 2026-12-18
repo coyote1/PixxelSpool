@@ -9419,19 +9419,23 @@ function fmtMin(m) { return m == null ? "" : m >= 60 ? `${Math.floor(m / 60)} h 
 // camera image: its own element so the 10-second redraw does not interrupt the stream
 // shown whenever the printer card is unfolded, unless closed with its × (remembered on this device until opened again)
 const camOff = () => pref("camOff", "") === "1";
-const cam = { want: false, t: null, since: 0, open: !camOff(), pid: "", big: false, box: null, dlg: false };
+const cam = { want: false, t: null, since: 0, open: !camOff(), pid: "", big: false, box: null, dlg: false, pip: "", pipEl: null };
 function syncCam() {
   const box = $("#pcam"); if (!box) return;
   const img = box.querySelector("img");
-  const p = shownPrinter();
-  const avail = (SET().camera || "off") !== "off" && !!p?.connected && !$("#printer").hidden && $("#printer").getClientRects().length > 0;   // not in a hidden view
-  const front = cam.dlg || listDlg || printSheet;   // the control window shows its own picture meanwhile; behind a large window every picture would blur the page anew
-  const want = avail && cam.open && !document.hidden && !front;
+  const on = (SET().camera || "off") !== "off", card = shownPrinter();
+  const inCard = on && !!card?.connected && !$("#printer").hidden && $("#printer").getClientRects().length > 0;   // not in a hidden view
+  if (cam.pip && printerData && !(on && pipPrinter())) return camPip("");      // camera switched off or printer deleted
+  const p = cam.pip ? pipPrinter() : card, avail = cam.pip ? !!p?.connected : inCard;
+  // the control window shows its own picture meanwhile; behind a large window every picture would blur the page anew (the small window lies in front of it)
+  const front = cam.dlg || (!cam.pip && (listDlg || printSheet));
+  const want = avail && (cam.pip || cam.open) && !document.hidden && !front;
   const tg = $("#pcamtoggle");
-  if (tg) { tg.hidden = !avail; tg.classList.toggle("open", cam.open); tg.title = L(cam.open ? "Hide camera" : "Show camera"); tg.setAttribute("aria-expanded", cam.open); }
+  if (tg) { tg.hidden = !inCard; tg.classList.toggle("open", cam.open); tg.title = L(cam.open ? "Hide camera" : "Show camera"); tg.setAttribute("aria-expanded", cam.open); }
   if (!want && cam.want && p?.id === cam.pid) camStill(box);
   if (cam.pid && p && p.id !== cam.pid) camStill(box, false);
-  box.hidden = !(avail && cam.open);   // it keeps its place while it pauses (behind a window, in another tab), with the last picture: nothing jumps
+  box.hidden = !cam.pip && !(avail && cam.open);   // it keeps its place while it pauses (behind a window, in another tab), with the last picture: nothing jumps
+  if (cam.pip) pipSync(card, inCard);
   if (!want && cam.big) camBig(false);
   if (want && (!cam.want || cam.pid !== p.id || Date.now() - cam.since > 540000)) {   // reconnect after 9 minutes (the server ends the stream after 10)
     if (cam.want && cam.pid === p.id) camStill(box);
@@ -9478,7 +9482,8 @@ async function camRead(img, src, signal) {
   }
 }
 // the large window asks for the printer's full resolution, the preview gets a smaller picture (camera.py)
-const camSrc = (pid) => `api/camera/stream?printer=${encodeURIComponent(pid)}${cam.big ? "&hd=1" : ""}&t=${Date.now()}`;
+const camSharp = () => cam.big || (!!cam.pip && pipAt.w > 640);      // the small window, too, once it is made large
+const camSrc = (pid) => `api/camera/stream?printer=${encodeURIComponent(pid)}${camSharp() ? "&hd=1" : ""}&t=${Date.now()}`;
 function camHd() {
   const box = $("#pcam"), img = box?.querySelector("img");
   if (img && cam.want) { camStill(box); box.classList.remove("live"); cam.since = Date.now(); camPlay(img, camSrc(cam.pid)); }
@@ -9496,7 +9501,7 @@ function camToggle() {
   const b = document.createElement("button"); b.id = "pcamtoggle"; b.className = "pcamtoggle fold"; b.hidden = true;
   b.innerHTML = `<span class="camlab"><svg class="camico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 5-3.2v9.4l-5-3.2"/><circle cx="6.5" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>${L("Camera")}</span> <span class="chev">›</span><span class="camx" aria-hidden="true">×</span>`;
   b.onclick = () => {
-    const slot = b.closest(".pcamslot"), box = $("#pcam");
+    const slot = b.closest(".pcamslot"), box = cam.pip ? cam.hold : $("#pcam");
     slot?._foldEnd?.();   // a glide still running ends first (a tap while it shrinks opens it again)
     setPref("camOff", cam.open ? "1" : "");   // × closes it for good, › brings it back
     if (!slot || !box || box.parentElement !== slot) { cam.open = !cam.open; return syncCam(); }
@@ -9515,7 +9520,7 @@ function camBox() {
   const box = document.createElement("div"); box.id = "pcam"; box.className = "pcam"; box.hidden = true;
   box.innerHTML = `<img alt=""><span class="sub">${L("Camera connecting …")}</span>`;
   const img = box.querySelector("img");
-  img.onload = () => { box.classList.add("live"); const lab = box.querySelector("span.sub"); if (lab) lab.textContent = L("Camera connecting …"); };
+  img.onload = () => { box.classList.add("live"); if (cam.pip) pipShape(); const lab = box.querySelector("span.sub"); if (lab) lab.textContent = L("Camera connecting …"); };
   img.onerror = () => { if (!cam.want) return; box.classList.remove("live"); camStill(box, false); clearTimeout(cam.t);
     // DRU-4: the stream ended without a picture: say why (the server knows), then try again
     const lab = box.querySelector("span.sub");
@@ -9524,7 +9529,11 @@ function camBox() {
       if (lab && cam.want && why) lab.textContent = L("Camera not reachable: {0}", tr(why));
     }).catch(() => {});
     cam.t = setTimeout(() => { cam.want = false; syncCam(); }, 5000); };
-  box.onclick = () => camBig(true);
+  const pb = document.createElement("button"); pb.type = "button"; pb.className = "campipbtn"; pb.innerHTML = PIP_SVG;
+  pb.title = L("Small window that stays in front"); pb.setAttribute("aria-label", pb.title);
+  pb.onclick = (e) => { e.stopPropagation(); camPip(cam.pid); };
+  box.append(pb);
+  box.onclick = () => { if (!cam.pip) camBig(true); };
   cam.box = box;   // the one camera node: found again after the large window (which held it) is removed
   return box;
 }
@@ -9567,26 +9576,129 @@ function camBig(on) {
   if (!on) {
     if (!cur) return;
     cam.big = false; cur.classList.remove("in"); cam.unzoom?.(); cam.unzoom = null; camHd();
-    setTimeout(() => { cur.remove(); cam.hold = null; if (printerData) drawPrinter(); }, 180);
+    setTimeout(() => { if (cam.pip) pipTake(); else cam.hold = null; cur.remove(); if (printerData) drawPrinter(); }, 180);
     return;
   }
   if (cur || !box || !box.classList.contains("live")) return;
   // a still picture keeps the place in the card while the node is in the window
-  camStill(box); const hold = cam.hold = document.createElement("div"); hold.className = "pcam hold";
-  const last = box.querySelector(".camstill");
-  if (last) { const c = last.cloneNode(); c.getContext("2d").drawImage(last, 0, 0); hold.append(c); }
-  box.before(hold);
+  camStill(box); if (!cam.pip) box.before(cam.hold = camHold(box));
   cam.big = true; camHd();
-  const p = shownPrinter();
+  const p = cam.pip ? pipPrinter() : shownPrinter();
   const wrap = document.createElement("div"); wrap.className = "dlgwrap camwrap"; wrap.id = "camdlg";
   wrap.innerHTML = `<div class="dlg camdlg" role="dialog" aria-modal="true"><div class="camhead"><h3>${esc(L("Camera"))}${p ? ` <span class="sub">${esc(p.printer_name || ("Bambu Lab " + (p.model || "")))}</span>` : ""}</h3>
+    <button class="camx camsmall" aria-label="${esc(L("Small window that stays in front"))}" title="${esc(L("Small window that stays in front"))}">${PIP_SVG}</button>
     <button class="camx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="camhold"></div></div>`;
   wrap.querySelector(".camhold").append(box); cam.unzoom = camZoom(box);
-  wrap.onclick = (e) => { if (e.target === wrap || e.target.closest(".camx")) camBig(false); };
+  wrap.onclick = (e) => {
+    if (e.target.closest(".camsmall") && !cam.pip) return camPip(cam.pid);
+    if (e.target === wrap || e.target.closest(".camx")) camBig(false);
+  };
   document.body.append(wrap);
   requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector(".camx").focus();
+  wrap.querySelector(".camx:not(.camsmall)").focus();
+  if (cam.pip) pipSync();
 }
+function camHold(box) {
+  const hold = document.createElement("div"), last = box.querySelector(".camstill"); hold.className = "pcam hold";
+  if (last) { const c = last.cloneNode(); c.getContext("2d").drawImage(last, 0, 0); hold.append(c); }
+  return hold;
+}
+// The small window: the same camera picture in a box of its own that stays in front on every page. It can be moved and
+// made larger; this device remembers both (as a share of the free space, so it also fits after turning the phone).
+const PIP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/><rect x="12.5" y="13" width="8.5" height="6.5" rx="1.6" fill="currentColor"/></svg>`;
+const pipPrinter = () => (printerData?.printers || []).find((p) => p.id === cam.pip);
+const pipAt = (() => { try { const a = JSON.parse(pref("camPipAt", "")); if ([a.w, a.x, a.y].every(Number.isFinite)) return a; } catch (e) {} return { w: 0, x: 1, y: innerWidth <= 700 ? .84 : 1 }; })();
+const pipKeep = (id) => { try { id ? sessionStorage.setItem("camPip", id) : sessionStorage.removeItem("camPip"); } catch (e) {} };
+const pipKept = () => { try { return sessionStorage.getItem("camPip") || ""; } catch (e) { return ""; } };
+function camPip(pid) {
+  if (!pid) {
+    const el = cam.pipEl; if (!el) return;
+    if (cam.big) camBig(false);
+    cam.pip = ""; cam.pipEl = null; cam.hold = null; pipKeep("");
+    const box = el.querySelector("#pcam");
+    if (box) { camStill(box); box.before(camHold(box)); box.remove(); }      // the picture goes back to the card, a still one fades out
+    el.classList.remove("in"); setTimeout(() => el.parentElement?.remove(), 180);
+    if (printerData) drawPrinter();
+    return;
+  }
+  if (cam.pip) return;
+  cam.pip = pid; pipKeep(pid);
+  const field = document.createElement("div"); field.className = "pipfield";
+  field.innerHTML = `<div class="campip" role="region" tabindex="0" aria-label="${esc(L("Camera"))}"><div class="pipbar"><span class="pipname"></span>
+      <button type="button" data-pip="big" title="${esc(L("Large view"))}" aria-label="${esc(L("Large view"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
+      <button type="button" data-pip="close" title="${esc(L("Close"))}" aria-label="${esc(L("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+    ${["tl", "tr", "bl", "br"].map((c) => `<i class="pipgrip ${c}" data-grip="${c}"></i>`).join("")}</div>`;
+  document.body.append(field);
+  const el = cam.pipEl = field.firstElementChild;
+  pipMoves(el);
+  el.addEventListener("click", (e) => { const b = e.target.closest("[data-pip]"); if (b) b.dataset.pip === "big" ? camBig(true) : camPip(""); });
+  el.addEventListener("dblclick", (e) => { if (!e.target.closest("[data-pip]")) camBig(true); });
+  if (cam.big) camBig(false);      // the large window hands the picture over when it has faded
+  else pipTake();
+}
+function pipTake() {      // the camera node moves into the small window, a note takes its place in the card
+  const el = cam.pipEl, box = $("#pcam") || cam.box || camBox(); if (!el) return;
+  if (!el.contains(box)) {
+    camStill(box);
+    if (!cam.hold?.classList.contains("piphold")) {
+      const hold = camHold(box); hold.classList.add("piphold");
+      const note = document.createElement("button"); note.type = "button"; note.className = "pipnote";
+      note.innerHTML = `${PIP_SVG}<span>${L("The camera is in the small window")}</span><b>${L("Show here again")}</b>`;
+      note.onclick = () => camPip(""); hold.append(note);
+      cam.hold = hold;
+    }
+    if (box.closest(".printer")) box.before(cam.hold);
+    box.hidden = false; el.prepend(box);
+  }
+  pipShape(); syncCam();
+  requestAnimationFrame(() => el.classList.add("in"));
+}
+function pipSync(card, inCard) {
+  const el = cam.pipEl, p = pipPrinter(); if (!el) return;
+  el.parentElement.classList.toggle("off", cam.big || cam.dlg);      // the large picture and the control window show it themselves
+  const act = p && PACTIVE.includes(p.state) && p.progress != null;
+  el.querySelector(".pipname").textContent = p ? `${p.printer_name || "Bambu Lab " + (p.model || "")}${act ? ` · ${Math.round(p.progress)} %` : p.connected ? "" : " · " + L("not connected")}` : "";
+  if (cam.hold && inCard !== undefined) { cam.hold.hidden = !(inCard && cam.open); cam.hold.classList.toggle("other", card?.id !== cam.pip); }
+}
+function pipShape() {      // size and place from what this device remembers, always inside the window
+  const el = cam.pipEl, f = el?.parentElement; if (!f) return;
+  const img = el.querySelector("img"), ar = img?.naturalWidth > 40 ? img.naturalWidth / img.naturalHeight : cam.ar || 1680 / 1080; cam.ar = ar;
+  const W = f.clientWidth, H = f.clientHeight, key = [W, H, ar, pipAt.w, pipAt.x, pipAt.y].join(); if (el._at === key) return; el._at = key;
+  const max = Math.max(120, Math.min(W, H * ar)), w = Math.min(max, Math.max(Math.min(170, max), pipAt.w || Math.min(360, W * .55))), h = w / ar;
+  Object.assign(el.style, { width: w + "px", height: h + "px", left: pipAt.x * Math.max(0, W - w) + "px", top: pipAt.y * Math.max(0, H - h) + "px" });
+}
+function pipMoves(el) {
+  const f = el.parentElement, share = (v, free) => (free > 0 ? Math.min(1, Math.max(0, v / free)) : 0);
+  const put = (x, y, w) => {
+    const ar = cam.ar || 1680 / 1080; w = Math.max(Math.min(170, f.clientWidth), Math.min(w, f.clientWidth, f.clientHeight * ar));
+    pipAt.w = w; pipAt.x = share(x, f.clientWidth - w); pipAt.y = share(y, f.clientHeight - w / ar); pipShape();
+  };
+  const now = () => ({ x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight }), save = () => setPref("camPipAt", JSON.stringify(pipAt));
+  let d = null;
+  el.addEventListener("pointerdown", (e) => {
+    if (e.button || d || e.target.closest("[data-pip]")) return;
+    d = { sharp: camSharp(), id: e.pointerId, px: e.clientX, py: e.clientY, grip: e.target.dataset.grip || "", ...now() }; el.setPointerCapture(e.pointerId);
+  });
+  el.addEventListener("pointermove", (e) => {
+    if (d?.id !== e.pointerId) return;
+    const dx = e.clientX - d.px, dy = e.clientY - d.py;
+    if (!d.on && Math.hypot(dx, dy) < 4) return;
+    d.on = true; el.classList.add("moving");
+    if (!d.grip) return put(d.x + dx, d.y + dy, d.w);
+    const left = d.grip[1] === "l", top = d.grip[0] === "t", ar = d.w / d.h, gx = left ? -dx : dx, gy = (top ? -dy : dy) * ar;
+    const free = Math.min(f.clientWidth, f.clientHeight * ar), w = Math.max(Math.min(170, free), Math.min(free, d.w + (Math.abs(gx) > Math.abs(gy) ? gx : gy)));
+    put(left ? d.x + d.w - w : d.x, top ? d.y + d.h - w / ar : d.y, w);      // the corner across stays where it is
+  });
+  for (const t of ["pointerup", "pointercancel"]) el.addEventListener(t, (e) => { if (d?.id !== e.pointerId) return; if (d.on) save(); if (d.sharp !== camSharp()) camHd(); d = null; el.classList.remove("moving"); });
+  el.addEventListener("dragstart", (e) => e.preventDefault());
+  el.addEventListener("keydown", (e) => {
+    if (e.target !== el) return;
+    const a = now(), s = { ArrowLeft: [-20, 0], ArrowRight: [20, 0], ArrowUp: [0, -20], ArrowDown: [0, 20] }[e.key];
+    if (s) put(a.x + s[0], a.y + s[1], a.w); else if (e.key === "+") put(a.x, a.y, a.w + 30); else if (e.key === "-") put(a.x, a.y, a.w - 30); else if (e.key === "Enter") camBig(true); else return;
+    e.preventDefault(); save();
+  });
+}
+addEventListener("resize", () => pipShape());
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && cam.big) camBig(false); });
 document.addEventListener("visibilitychange", () => syncCam());
 setInterval(syncCam, 30000);
@@ -9736,10 +9848,11 @@ function drawPrinter() {
   el.hidden = !list.length;
   const nb = document.querySelector('#nav [data-view="printerview"]'); if (nb) { nb.hidden = el.hidden; syncTabbar(); }
   // keep the camera nodes alive across redraws (moving them does not interrupt the stream)
+  if (!cam.back && overview && printerData) { cam.back = true; const id = pipKept(); if (id && printerData.printers?.some((p) => p.id === id) && (SET().camera || "off") !== "off") camPip(id); }   // still there after a reload
   const tg = $("#pcamtoggle") || camToggle(), big = $("#camdlg");
-  const box = big ? cam.hold || document.createElement("div") : $("#pcam") || cam.box || camBox();   // the large camera dialog keeps the real one
+  const box = big || cam.pip ? cam.hold || document.createElement("div") : $("#pcam") || cam.box || camBox();   // the large camera dialog and the small window keep the real one
   tg.remove(); box.remove();
-  if (el.hidden) { el.innerHTML = ""; el.append(tg); if (!big) el.append(box); else camBig(false); return syncCam(); }
+  if (el.hidden) { el.innerHTML = ""; el.append(tg); if (cam.pip) {} else if (!big) el.append(box); else camBig(false); return syncCam(); }
   const open = shownPrinter();
   el.classList.toggle("multi", multi);
   el.innerHTML = list.map((p) => {
@@ -9828,7 +9941,7 @@ function drawPrinter() {
   fitJobNames();
   syncCam();
 }
-setInterval(() => { if (!document.hidden && (view === "storage" || view === "printerview")) loadPrinter(); }, 10000);
+setInterval(() => { if (!document.hidden && (view === "storage" || view === "printerview" || cam.pip)) loadPrinter(); }, 10000);
 // phones: the printer card has its own page in the menu instead of sitting in the storage view
 // there everything is unfolded (card, camera, AMS); the camera stops again when the page is left
 function placePrinter() {
