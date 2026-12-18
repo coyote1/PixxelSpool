@@ -247,7 +247,8 @@ def intact(sha: str) -> bool:
 def listing() -> list:
     """All archived files, last printed first: sha, name, size, model, plates, added, used and how often they were
     printed (recorded prints linked to them)."""
-    counts, who = {}, {}
+    from . import stats
+    counts, who, asked = {}, {}, {}
     with db.session() as conn:
         # printed: the prints that finished; the cancelled ones are counted on their own
         for r in conn.execute("SELECT archive, SUM(CASE WHEN state = 'failed' THEN 0 ELSE 1 END) AS n, "
@@ -260,11 +261,26 @@ def listing() -> list:
                 w["printers"].append(r["printer"])
             if w["cost"] is None and r["cost"] is not None:
                 w["cost"] = r["cost"]
+        # the colours of the last print of each plate, when other slots were chosen than in the slicer (stats.recolor)
+        for r in conn.execute("SELECT archive, plate, detail FROM prints WHERE archive IS NOT NULL AND grams > 0 ORDER BY ts DESC, id DESC"):
+            if (r["archive"], r["plate"]) not in asked:
+                try:
+                    d = stats._named(conn, json.loads(r["detail"] or "[]"))
+                except ValueError:
+                    continue
+                if any(x.get("hex") for x in d):
+                    asked[(r["archive"], r["plate"])] = d
     out = []
     for f, m in _files():
         sha = f.stem
         n, last, bad = counts.get(sha, (0, None, 0))
         w = who.get(sha) or {"printers": [], "cost": None}
+        pls = m.get("plates") or []
+        for p in pls:
+            d = asked.get((sha, p.get("plate"))) or (asked.get((sha, None)) if len(pls) == 1 else None)
+            col = stats.recolor(d, p.get("filaments")) if d else []
+            if col:
+                p["recolor"] = col
         out.append({**m, "sha": sha, "prints": n, "failed": bad, "last": last, "printers": w["printers"], "cost": w["cost"]})
     out.sort(key=lambda x: x.get("used") or x.get("added") or "", reverse=True)
     return out

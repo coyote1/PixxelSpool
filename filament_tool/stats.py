@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Optional
@@ -49,6 +50,8 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
         detail.append({"slot": r.get("slot"), "spool_id": r.get("spool_id"), "grams": g, "cost": c})
         if r.get("until"):          # changed during the print: in the AMS only until then
             detail[-1]["until"] = r["until"]
+        if r.get("fils"):           # the filaments of the print file printed from this slot: [[id, colour sliced with]]
+            detail[-1]["fils"] = r["fils"]
     return detail, round(grams, 1), (round(cost, 2) if known and rows else None)
 
 
@@ -139,7 +142,8 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
         if sid is not None and not conn.execute("SELECT 1 FROM spools WHERE id = ?", (sid,)).fetchone():
             raise ValueError()
         if g > 0:
-            clean.append({"spool_id": sid, "grams": g, "slot": x.get("slot")})
+            was = next((d for d in old if d.get("fils") and sid is not None and d.get("spool_id") == sid), None)
+            clean.append({"spool_id": sid, "grams": g, "slot": x.get("slot"), "fils": (was or {}).get("fils")})
     _use_bound(conn, old, -1, r["ts"], _by_hand(old))
     detail, grams, cost = _book(conn, clean)
     _use_bound(conn, detail, 1, r["ts"], _by_hand(old))      # also when it is out of the AMS by now
@@ -186,6 +190,44 @@ def _named(conn: sqlite3.Connection, detail: list) -> list:
     return out
 
 
+def recolor(detail: list, fils: Optional[list] = None) -> list:
+    """The colours a print really has, when another slot was chosen than in the slicer: [[filament id, colour of the
+    print file, colour of the spool]] for all its filaments, or [] when nothing differs (or it cannot be told).
+    detail: rows of _named. fils: the plate's filaments in the print file, for prints recorded before the rows
+    kept them; several filaments are then told apart by their amounts, only when there is no doubt."""
+    from . import archive
+    rows = sorted((d for d in detail if (d.get("grams") or 0) > 0 and d.get("hex")), key=lambda d: -d["grams"])
+    if not rows:
+        return []
+    got: dict = {}
+    for d in rows:                      # changed during the print: the spool with the larger part
+        for fid, col in d.get("fils") or []:
+            got.setdefault(fid, [fid, col, d["hex"]])
+    if not got:
+        need = sorted((f for f in fils or [] if (f.get("grams") or 0) > 0), key=lambda f: -f["grams"])
+        if len(need) == 1:
+            got = {need[0]["id"]: [need[0]["id"], need[0]["color"], rows[0]["hex"]]}
+        elif need and len(need) == len(rows):
+            k = sum(d["grams"] for d in rows) / sum(f["grams"] for f in need)
+            near = all(abs(d["grams"] - f["grams"] * k) <= max(0.3, f["grams"] * k * 0.04) for d, f in zip(rows, need))
+            apart = all(a["grams"] - b["grams"] > max(0.6, a["grams"] * 0.1) for a, b in zip(need, need[1:]))
+            if near and apart:
+                got = {f["id"]: [f["id"], f["color"], d["hex"]] for d, f in zip(rows, need)}
+    out = [x for x in got.values() if re.fullmatch(r"#[0-9A-Fa-f]{6}", x[1] or "") and re.fullmatch(r"#[0-9A-Fa-f]{6}", x[2] or "")]
+    return out if any(archive.de00(x[1], x[2]) > 2 for x in out) else []
+
+
+def _recolored(row: dict, detail: list) -> dict:
+    """{"recolor": …} for a recorded print (see recolor), {} when its colours are those of the print file."""
+    fils = None
+    if row.get("archive") and not any(d.get("fils") for d in detail):
+        from . import archive
+        pl = (archive.meta(row["archive"]) or {}).get("plates") or []
+        fils = next((p.get("filaments") for p in pl if p.get("plate") == row.get("plate")), pl[0].get("filaments") if len(pl) == 1 else None)
+    m = recolor(detail, fils)
+    return {"recolor": m} if m else {}
+
+
 def _first_printer() -> str:
     """Name of the first printer: prints recorded before PixxelSpool knew printer names belong to it."""
     from . import bambu
@@ -212,6 +254,7 @@ def prints_of(conn: sqlite3.Connection, month: str, printer: str = "") -> list:
             p["detail"] = []
         p["thumb"] = thumb_file(dict(r)) is not None      # STA-10: the plate picture, like the list of recent prints
         p.update(_archived(dict(r)))
+        p.update(_recolored(dict(r), p["detail"]))
         out.append(p)
     return out
 
@@ -463,6 +506,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
         except ValueError:
             p["detail"] = []
         p["thumb"] = thumb_file(p) is not None
+        p.update(_recolored(p, p["detail"]))
         p.update(_archived(p))
         prints.append(p)
     tot = conn.execute("SELECT COUNT(*) AS n, COALESCE(SUM(grams), 0) AS g, SUM(cost) AS c, "

@@ -8140,7 +8140,7 @@ function drawPrintBtns() {
   const tmfDots = (tmf?.filaments || []).filter((x) => x.used && /^#?[0-9a-f]{6}/i.test(x.hex || "")).slice(0, 12).map((x) => dot(esc("#" + x.hex.replace("#", "").slice(0, 6)))).join("");
   const imgDots = imgPts.slice(0, 12).map((p) => dot(`rgb(${p.rgb.map((v) => +v || 0).join(",")})`)).join("");
   if (!arcData && !drawPrintBtns.arc) { drawPrintBtns.arc = true; loadArchive(); }      // for the count and the pictures on the tile
-  const arcThumbs = (arcData?.files || []).slice(0, 4).map((x) => `<img src="api/archive/${esc(x.sha)}/thumb" loading="lazy" alt="">`).join("");
+  const arcThumbs = (arcData?.files || []).slice(0, 4).map((x) => `<img${recolAttr(x.plates?.[0]?.recolor)} src="api/archive/${esc(x.sha)}/thumb" loading="lazy" alt="">`).join("");
   setHtml(box, pbtn("project", "layers", L("Plan a project"), n && $("#projsum").textContent || L("Put together the colors for a print"),
       projDots || field("plus", L("Pick colors"), L("Pick colors")))
     + pbtn("tmf", "file", L("Check 3MF"), tmf && f ? f : L("File from Bambu Studio"), tmf ? tmfDots : field("download", L("Drop a 3MF file here"), L("Choose 3MF file")))
@@ -10474,12 +10474,13 @@ let arcPrn = "", arcQ = "";
 const arcWhen = (f) => String(f.last || f.used || f.added || "");
 function arcCard(f) {
   const pl = f.plates || [], grams = pl.reduce((a, x) => a + (x.grams || 0), 0), mins = pl.reduce((a, x) => a + (x.minutes || 0), 0);
-  const cols = [...new Set(pl.flatMap((x) => (x.filaments || []).map((fe) => String(fe.color || "").toUpperCase())).filter((c) => /^#[0-9A-F]{6}$/.test(c)))];
+  // the colours it was printed in last, else those of the file
+  const cols = [...new Set(pl.flatMap((x) => (x.filaments || []).map((fe) => String((x.recolor || []).find((r) => r[0] === fe.id)?.[2] || fe.color || "").toUpperCase())).filter((c) => /^#[0-9A-F]{6}$/.test(c)))];
   const who = [...new Set([(f.printers || [])[0], String(f.model || "").replace(/^Bambu Lab /, "")].filter(Boolean))].join(" · ");
   const facts = [grams ? gkg(grams) : "", mins ? fmtMin(mins) : "", f.cost != null ? money(f.cost) : "", pl.length > 1 ? Lp(pl.length, "{0} plate", "{0} plates") : ""].filter(Boolean);
   const stem = fileStem(f.name), now = (f.printing || []).join(", ");
   return `<div class="arccard" data-arc="${esc(f.sha)}" role="button" tabindex="0" aria-label="${esc(stem)}">
-    <span class="arcpic"><img src="api/archive/${esc(f.sha)}/thumb?big=1" loading="lazy" alt=""></span>
+    <span class="arcpic"><img${recolAttr(pl[0]?.recolor)} src="api/archive/${esc(f.sha)}/thumb?big=1" loading="lazy" alt=""></span>
     <span class="arcbody"><b class="arcname">${esc(stem)}</b>${who ? `<span class="sub">${esc(who)}</span>` : ""}
       ${cols.length ? `<span class="arcdots">${cols.slice(0, 8).map((c) => sw(c)).join("")}${cols.length > 8 ? `<span class="sub">+${cols.length - 8}</span>` : ""}</span>` : ""}
       ${facts.length ? `<span class="arcfacts">${facts.map((x) => `<span>${esc(x)}</span>`).join("")}</span>` : ""}
@@ -10573,7 +10574,7 @@ function viewer3d(box) {
     <b><svg viewBox="0 0 14 17"><rect x="1" y="0" width="12" height="7.5" rx="2.2" fill="currentColor"/><rect x="4" y="7" width="6" height="3" fill="currentColor" opacity=".8"/><path d="M4.3 10h5.4l-1.9 6.2H6.2z" fill="currentColor"/></svg></b></span>`;
   const say = (t, busy) => { msg.innerHTML = t ? `${busy ? LOAD : ""}<span>${esc(t)}</span>` : ""; msg.hidden = !t; };
   const gl = cv.getContext("webgl2", { antialias: true });
-  if (!gl) { say(L("This browser cannot show the 3D view.")); return { load() {}, dispose() {} }; }
+  if (!gl) { say(L("This browser cannot show the 3D view.")); return { load() {}, colors() {}, dispose() {} }; }
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const program = (vs, fs) => {
     const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
@@ -10716,6 +10717,14 @@ function viewer3d(box) {
       : L("Some details are left out so the 3D view stays smooth."));
   };
   thinBtn.onclick = (e) => { e.stopPropagation(); load(base, true); };
+  // the colours of the file, or those really printed (recol: [[filament id, from, to]]; T0 is filament 1)
+  let recol = null;
+  const setCols = (hd) => {
+    const want = [...(hd.colors || [])]; for (const [id, , to] of recol || []) want[id - 1] = to;
+    cols = new Float32Array(96).fill(0.6);
+    want.slice(0, 32).forEach((c, i) => { const m = /^#?([0-9a-f]{6})/i.exec(c || ""); if (m) for (let j = 0; j < 3; j++) cols[i * 3 + j] = parseInt(m[1].slice(j * 2, j * 2 + 2), 16) / 255; });
+  };
+  const colors = (m) => { recol = m || null; if (head) { setCols(head); draw(); } };
   async function load(url, full) {
     const keep = full && head ? +rng.value : 0;     // "Show everything": the same layer and view as before
     if (!full) base = url;
@@ -10732,8 +10741,7 @@ function viewer3d(box) {
       if (!hd.count) { say(L("No paths found in this print file.")); return; }
       gl.getError(); gl.bindBuffer(gl.ARRAY_BUFFER, segs); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(buf, 4 + hl), gl.STATIC_DRAW);
       if (full && gl.getError() === gl.OUT_OF_MEMORY) throw new Error(L("This device has too little memory to show everything."));
-      cols = new Float32Array(96).fill(0.6);
-      (hd.colors || []).slice(0, 32).forEach((c, i) => { const m = /^#?([0-9a-f]{6})/i.exec(c || ""); if (m) for (let j = 0; j < 3; j++) cols[i * 3 + j] = parseInt(m[1].slice(j * 2, j * 2 + 2), 16) / 255; });
+      setCols(hd);
       // the grid under the print: every 10 mm, a little past it
       const b = hd.box, g = [], x0 = Math.floor((b[0] - 10) / 10) * 10, x1 = Math.ceil((b[3] + 10) / 10) * 10, y0 = Math.floor((b[1] - 10) / 10) * 10, y1 = Math.ceil((b[4] + 10) / 10) * 10;
       for (let x = x0; x <= x1; x += 10) g.push(x, y0, -0.05, x, y1, -0.05);
@@ -10749,13 +10757,51 @@ function viewer3d(box) {
       if (head && !dead) hint(head, m);
     } finally { clearTimeout(slow); }
   }
-  return { load, dispose() { dead = true; token++; ro.disconnect(); gl.getExtension("WEBGL_lose_context")?.loseContext(); } };
+  return { load, colors, dispose() { dead = true; token++; ro.disconnect(); gl.getExtension("WEBGL_lose_context")?.loseContext(); } };
+}
+// the plate picture shows the colours of the slicer. When the print took other slots, the picture is dyed: each pixel
+// belongs to the file's colour it fits best, keeps its light and shade and gets the colour of the spool.
+// m: [[filament id, colour of the file, colour printed]] (stats.recolor); done when the picture has loaded
+const recolAttr = (m) => m?.length ? ` data-recol="${esc(JSON.stringify(m))}"` : "";
+document.addEventListener("load", (e) => { if (e.target.dataset?.recol) dye(e.target); }, true);
+function dye(im) {
+  const done = () => im.removeAttribute("data-recol");
+  try {
+    const rgb = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+    const C = JSON.parse(im.dataset.recol).map(([, a, b]) => {
+      const f = rgb(a).map((v) => Math.max(v, 26)), t = rgb(b).map((v) => Math.max(v, 30));      // black keeps some light and shade
+      return { f, t, q: f[0] ** 2 + f[1] ** 2 + f[2] ** 2, same: a.toUpperCase() === b.toUpperCase(), n: 0, hist: new Uint32Array(256) };
+    });
+    const w = im.naturalWidth, h = im.naturalHeight; if (!w || !h || !C.some((c) => !c.same)) return done();
+    const cv = Object.assign(document.createElement("canvas"), { width: w, height: h }), x = cv.getContext("2d");
+    x.drawImage(im, 0, 0);
+    const img = x.getImageData(0, 0, w, h), d = img.data, of = new Uint8Array(w * h), lit = new Float32Array(w * h);
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      if (d[i + 3] < 8) continue;
+      let best = 0, low = Infinity, light = 0;
+      for (let k = 0; k < C.length; k++) {
+        const { f, q } = C[k], s = (d[i] * f[0] + d[i + 1] * f[1] + d[i + 2] * f[2]) / q;
+        const off = Math.abs(d[i] - s * f[0]) + Math.abs(d[i + 1] - s * f[1]) + Math.abs(d[i + 2] - s * f[2]) + 60 * Math.max(0, s - 1.15) + 60 * Math.max(0, 0.35 - s);
+        if (off < low) { low = off; best = k; light = s; }
+      }
+      of[p] = best; lit[p] = light; C[best].n++; C[best].hist[Math.min(255, Math.round(light * 100))]++;
+    }
+    for (const c of C) { let n = 0, k = 0; for (; k < 255; k++) { n += c.hist[k]; if (n >= c.n * 0.9) break; } c.ref = Math.max(0.3, k / 100); }     // full light
+    for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+      const c = C[of[p]]; if (d[i + 3] < 8 || c.same) continue;
+      const v = lit[p] / c.ref, shine = Math.max(0, Math.min(1, v - 1)) * 90;
+      for (let j = 0; j < 3; j++) d[i + j] = c.t[j] * Math.min(v, 1) + shine;
+    }
+    x.putImageData(img, 0, 0); done(); im.src = cv.toDataURL();
+  } catch (e) { done(); }      // the picture as it was sliced
 }
 // the picture of a print with the "3D" switch: the print turns in 3D instead (viewer3d). st keeps the switch and the
 // viewer while a card is drawn again; bind3d again with another url (plate) loads that one
-const shot3d = (alt, src) => `<div class="pshot">${src ? `<img data-shotimg src="${src}" alt="${esc(alt)}">` : ""}<div class="v3dhost" hidden></div>
+// m: the colours really printed (recolAttr)
+const shot3d = (alt, src, m) => `<div class="pshot">${src ? `<img data-shotimg${recolAttr(m)} src="${src}" alt="${esc(alt)}">` : ""}<div class="v3dhost" hidden></div>
   <button class="v3dbtn" data-v3d aria-pressed="false" aria-label="${esc(L("Show in 3D"))}">3D</button></div>`;
-function bind3d(shot, st, url) {
+function bind3d(shot, st, url, m) {
+  st.v3dCols = m;
   const host = shot.querySelector(".v3dhost"), btn = shot.querySelector("[data-v3d]");
   if (st.v3dEl && st.v3dEl !== host) host.replaceWith(st.v3dEl);
   const show = () => {
@@ -10763,6 +10809,7 @@ function bind3d(shot, st, url) {
     shot.classList.toggle("is3d", !!st.d3); btn.setAttribute("aria-pressed", String(!!st.d3)); h.hidden = !st.d3;
     if (!st.d3) return;
     if (!st.v3d) { st.v3d = viewer3d(h); st.v3dEl = h; }
+    st.v3d.colors(st.v3dCols);
     if (st.v3dUrl !== url) { st.v3dUrl = url; st.v3d.load(url); }
   };
   btn.onclick = (e) => { e.stopPropagation(); st.d3 = !st.d3; show(); };
@@ -10910,12 +10957,23 @@ async function printAgain(sha, pre = {}) {
   const shot = dlg.querySelector(".pshot");
   shot.insertAdjacentHTML("afterbegin", `<img data-shotimg alt="${esc(name)}">`);
   { const im = shot.querySelector("[data-shotimg]"); im.onerror = () => { im.hidden = true; }; im.onload = () => { im.hidden = false; }; }      // ARC-11
+  // in the colours of the chosen slots
+  let shown = "";
+  const drawShot = () => {
+    const m = (pl()?.filaments || []).map((fe) => [fe.id, fe.color, slotOf(prn(), st.slots[fe.id])?.color || fe.color]).filter((x) => x.slice(1).every((c) => /^#[0-9a-f]{6}$/i.test(c || "")));
+    const other = m.some((x) => x[1].toUpperCase() !== x[2].toUpperCase()) ? m : null, key = JSON.stringify([st.plate, other]);
+    if (key === shown) return;
+    shown = key;
+    const im = shot.querySelector("[data-shotimg]");
+    if (other) im.dataset.recol = JSON.stringify(other); else im.removeAttribute("data-recol");
+    im.src = `api/archive/${sha}/thumb?plate=${st.plate}&big=1`;
+    bind3d(shot, st, `api/archive/${sha}/toolpath?plate=${st.plate}`, other);
+  };
   const draw = () => {
     const p = prn(), plate = pl(), auto = autoPick(p, plate?.filaments || []);
-    shot.querySelector("[data-shotimg]").src = `api/archive/${sha}/thumb?plate=${st.plate}&big=1`;
-    bind3d(shot, st, `api/archive/${sha}/toolpath?plate=${st.plate}`);
     st.auto = auto.out; st.why = auto.why; st.last = auto.last;
     for (const fe of plate?.filaments || []) if (!(fe.id in st.slots)) st.slots[fe.id] = auto.out[fe.id] ?? "";
+    drawShot();
     // ARC-4: the reason of the printer the file was sliced for, not of the first one
     const fit = plan.printers.find((x) => x.why !== "Sliced for another printer model") || plan.printers[0];
     const why = !plan.printers.length ? L("No printer is set up.") : !p ? tr(fit.why) : "";
@@ -10965,7 +11023,7 @@ async function printAgain(sha, pre = {}) {
     if (k === "level") st.level = t.checked; else if (k === "lapse") st.lapse = t.checked; else if (k === "empty") st.empty = t.checked;
     else if (t.dataset.rpslot) {
       const id = t.dataset.rpslot, row = body.querySelector(`[data-rpfil="${id}"]`), fe = (pl()?.filaments || []).find((x) => String(x.id) === id);
-      st.slots[id] = t.value === "" ? "" : +t.value; st.manual.add(+id); body.querySelector(`[data-rpsw="${id}"]`).innerHTML = slotSw(prn(), t.value);
+      st.slots[id] = t.value === "" ? "" : +t.value; st.manual.add(+id); body.querySelector(`[data-rpsw="${id}"]`).innerHTML = slotSw(prn(), t.value); drawShot();
       if (row && fe) { row.querySelector(".rphint")?.remove(); row.classList.toggle("rpmiss", st.slots[id] === ""); row.insertAdjacentHTML("beforeend", rpHint(fe)); }
       body.querySelector(".costtile")?.insertAdjacentHTML("afterend", costTile((arcData?.files || []).find((x) => x.sha === sha), pl()?.filaments, rpSpool));      // the estimate follows the chosen spool
       body.querySelector(".costtile")?.remove();
@@ -11287,7 +11345,7 @@ async function queueAdd(meta, o = {}) {
 }
 // one recorded print; a click opens the filaments it used with grams and cost (detail rows from stats.py)
 // the plate picture from the print file (stats.save_thumb); without one an empty frame keeps the rows aligned
-const printThumb = (p) => p.thumb ? `<img class="pthumb" src="api/prints/${p.id}/thumb" loading="lazy" alt="">` : `<span class="pthumb none" aria-hidden="true"></span>`;
+const printThumb = (p) => p.thumb ? `<img class="pthumb"${recolAttr(p.recolor)} src="api/prints/${p.id}/thumb" loading="lazy" alt="">` : `<span class="pthumb none" aria-hidden="true"></span>`;
 const skipTxt = (p) => Lp(p.skipped, "{0} object skipped", "{0} objects skipped");
 const printLi = (p, withPrinter) => `<li data-print="${p.id}" class="prow" tabindex="0" aria-expanded="false">${printThumb(p)}<span class="grow">${esc(p.name || L("Print job"))}<span class="sub">${esc(dateShort(p.ts))}${withPrinter && p.printer ? " · " + esc(p.printer) : ""}${p.state === "failed" ? ` · <span class="badc">${esc(L("not successful"))}</span>` : p.skipped ? ` · <span class="warnc">${esc(skipTxt(p))}</span>` : ""}${p.project ? ` · <span class="pprojtag">${esc(p.project)}</span>` : ""}</span></span>`
   + `<b${!p.grams ? ` title="${esc(L("No amounts were read from the print file"))}"` : ""}>${p.grams ? gkg(p.grams) : "–"}</b><span class="pcost">${p.cost != null ? money(p.cost) : "–"}</span>${CHEV}</li>`;   // the card has rename and remove
@@ -11344,8 +11402,8 @@ function drawPrintSheet() {
   ps.el.querySelector(".dlg").innerHTML = `<button class="sheetx" data-ps="close" aria-label="${esc(L("Close"))}">×</button>
     ${detHead(printIcon(p), esc(p.name || L("Print job")), [p.printer, dateTimeShort(p.ts)].filter(Boolean).map(esc).join(" · ") + (p.state === "failed" ? ` · <span class="badc">${esc(L("not successful"))}</span>` : p.skipped ? ` · <span class="warnc">${esc(skipTxt(p))}</span>` : ""))}
     ${detMain(main, more)}
-    <div class="psbody">${p.archive ? shot3d(p.name || L("Print job"), p.thumb ? `api/prints/${p.id}/thumb?big=1` : `api/archive/${p.archive}/thumb?plate=${p.plate || 0}&big=1`)
-      : p.thumb ? `<div class="pshot"><img src="api/prints/${p.id}/thumb?big=1" alt="${esc(p.name || L("Print job"))}"></div>` : ""}
+    <div class="psbody">${p.archive ? shot3d(p.name || L("Print job"), p.thumb ? `api/prints/${p.id}/thumb?big=1` : `api/archive/${p.archive}/thumb?plate=${p.plate || 0}&big=1`, p.recolor)
+      : p.thumb ? `<div class="pshot"><img${recolAttr(p.recolor)} src="api/prints/${p.id}/thumb?big=1" alt="${esc(p.name || L("Print job"))}"></div>` : ""}
     <div class="psinfo"><div class="psedit"></div>
     ${detTiles(detTile(L("Usage"), p.grams ? gkg(p.grams) : "–"),
       detTile(L("Costs"), p.cost != null ? money(p.cost) : "–", { foot: p.cost == null && p.grams ? esc(L("no price")) : "" }))}
@@ -11357,7 +11415,7 @@ function drawPrintSheet() {
     ])}
     ${rows.length ? `${p.skipped && p.note !== "hand" ? `<p class="sub dnote">${L("Objects were skipped: the amounts of the print file are too high. Weigh the print or correct the amounts.")}</p>` : ""}${p.note === "hand" ? `<p class="sub dnote">${p.state === "failed" ? L("The print was not successful: the amounts were entered by hand, e.g. the weighed leftovers.") : L("Amounts entered by hand.")}</p>` : p.note === "copy" ? `<p class="sub dnote">${L("The print file could not be read: amounts taken from an earlier print of the same file.")}</p>` : ""}${detList(fil)}`
       : `<p class="sub dnote">${esc(p.grams ? L("The amount is not split among the spools.") : L("No amounts were read from the print file, so usage and cost are unknown."))}</p>`}</div></div>`;
-  if (p.archive) bind3d(ps.el.querySelector(".pshot"), ps, `api/archive/${p.archive}/toolpath?plate=${p.plate || 0}`);
+  if (p.archive) bind3d(ps.el.querySelector(".pshot"), ps, `api/archive/${p.archive}/toolpath?plate=${p.plate || 0}`, p.recolor);
 }
 // after a change: the print as stored now (amounts, cost), and the row in the list behind the card
 async function reloadPrint() {

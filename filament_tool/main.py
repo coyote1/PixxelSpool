@@ -2781,7 +2781,7 @@ def _current_job(pid: str) -> Optional[dict]:
     weights = st.get("weights") or {}
     if not weights or st.get("weights_task") != j.get("task"):
         return None
-    return {"weights": weights, "from": st.get("weights_from"), "status": j.get("state"), "progress": j.get("progress"), "task": j.get("task"),
+    return {"weights": weights, "fils": st.get("weights_fils") or {}, "from": st.get("weights_from"), "status": j.get("state"), "progress": j.get("progress"), "task": j.get("task"),
             "name": jobnames.shown(j.get("name")), "file": j.get("name"), "remaining_min": j.get("remaining_min"), "layer": j.get("layer"), "layers": j.get("layers")}
 
 
@@ -2902,7 +2902,8 @@ def _job_view(pid: str) -> Optional[dict]:
                                  "ORDER BY s.in_cabinet DESC, s.id LIMIT 1", (sp["product_id"], sp["id"])).fetchone()
                 spare = dict(r) if r else None
             rows.append({"slot": slot, "need_g": need, "have_g": own, "state": state,
-                         "spool": sp, "label": t.get("label"), "spare": spare, "backup": backup})
+                         "spool": sp, "label": t.get("label"), "spare": spare, "backup": backup,
+                         "fils": (job.get("fils") or {}).get(slot) or []})
     return {"printer": pid, "printer_name": _pname(pid), "status": job.get("status"), "progress": job.get("progress"),
             "active": active, "rows": rows, "task": job.get("task"), "fit": _fit_issues(pid, list(job["weights"]), by_name), "name": job.get("name"), "remaining_min": job.get("remaining_min"),
             "layer": job.get("layer"), "layers": job.get("layers"), "from": job.get("from"), "file": job.get("file"),

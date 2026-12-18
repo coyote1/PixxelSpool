@@ -36,6 +36,7 @@ itself before the update.
 - **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
 
 ### Changed
+- **Print archive and statistics in the real color:** if you choose another slot than in the slicer, the picture, the 3D view and the color dots show the color of the spool it was printed from. When printing again you already see it while choosing.
 - **Record and edit an order** in the same new window: colors, number, refill, prices, date and shipping.
 - **Slots kept free** for ordered colors stay visible in the storage, and the spool goes there when you scan it.
 - **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.

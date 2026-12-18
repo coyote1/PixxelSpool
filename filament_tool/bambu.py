@@ -1197,7 +1197,8 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = F
     """Grams per AMS slot for the running print, read from the .3mf on the printer (its SD card or USB stick).
     Raises NotYet while the file or the slot mapping is missing (a cloud print is still downloading at the start).
     loaded, used: stand in for a mapping the printer doesn't report, see guess_slots().
-    info: takes "minutes", the duration of the print according to the file."""
+    info: takes "minutes", the duration of the print according to the file, and "fils": per slot the filaments of the
+    file printed from it, [[id, "#RRGGBB"]] – the colour sliced with, which need not be the one in the slot."""
     import zipfile
     import xml.etree.ElementTree as ET
     if not name:
@@ -1228,6 +1229,9 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = F
         out = guess_slots(need, loaded or [], used or set()) if need else {}
         if need and not out:
             raise NotYet("printer does not report the slot mapping and the loaded filaments do not tell")
+        one = [fe for fe in fils if (_f(fe.get("used_g")) or 0) > 0]
+        if info is not None and len(one) == 1 and len(out) == 1:      # several: their colours are those of the slots
+            info["fils"] = {next(iter(out)): [_fil_color(one[0])]}
         return out
     out = {}
     for i, fe in enumerate(fils):
@@ -1247,7 +1251,13 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = F
             continue
         slot = _map_name(m)
         out[slot] = round(out.get(slot, 0) + g, 2)
+        if info is not None:
+            info.setdefault("fils", {}).setdefault(slot, []).append(_fil_color(fe))
     return out
+
+
+def _fil_color(fe) -> list:
+    return [int(_f(fe.get("id")) or 0), "#" + (fe.get("color") or "").lstrip("#")[:6].upper()]
 
 
 # ---------------------------------------------------------------- persistent connection
@@ -1675,7 +1685,8 @@ class BambuThread(threading.Thread):
                 stats.save_thumb(jb["task"] or jb["name"], jb["name"], *info["png"])
             if fits or not early:
                 self._archive(jb, cfg, info)
-            self.state.update(weights=w, weights_task=jb["task"], weights_name=jb["name"], weights_from=None)
+            self.state.update(weights=w, weights_task=jb["task"], weights_name=jb["name"], weights_from=None,
+                              weights_fils=info.get("fils") or {})
             self._wtry = (jb["task"], 0, 0.0)      # read: no more attempts for this job
             log.info("Print file %s: %s", jb["name"], w)
             self.on_change({"weights": True})
@@ -1759,7 +1770,8 @@ class BambuThread(threading.Thread):
         if not w or job(self.snapshot())["task"] != jb["task"]:
             return False
         log.info("Print file %s (after the print): %s", jb["name"], w)
-        self.state.update(weights=w, weights_task=jb["task"], weights_name=jb["name"], weights_from=None)
+        self.state.update(weights=w, weights_task=jb["task"], weights_name=jb["name"], weights_from=None,
+                              weights_fils=info.get("fils") or {})
         self.on_change({"weights": True})
         return True
 
@@ -1798,7 +1810,7 @@ class BambuThread(threading.Thread):
             log.info("Earlier print of %s: %s", jb["name"], e)
         if w:
             log.info("Print file %s: amounts from the print of %s: %s", jb["name"], when, w)
-        self.state.update(weights=w, weights_task=jb["task"], weights_name=jb["name"], weights_from=when)
+        self.state.update(weights=w, weights_task=jb["task"], weights_name=jb["name"], weights_from=when, weights_fils={})
         if w:
             self.on_change({"weights": True})
 

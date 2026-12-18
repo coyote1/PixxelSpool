@@ -5082,3 +5082,4 @@ ul.shop li > .rflgap { display: inline-block; }
 .ordshopdlg .shrcnote { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
 .ordshopdlg .shrcnote p { margin: 0 0 6px; line-height: 1.45; }
 .ordshopdlg .shrcnote a { color: var(--accent); font-weight: 600; white-space: nowrap; }
+img[data-recol] { visibility: hidden; }   /* until it has the colours really printed (dye) */

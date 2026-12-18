@@ -306,7 +306,7 @@ class Watcher(threading.Thread):
         from . import bambu, jobnames, stats
         try:
             jv = self.get_job(pid) or {}
-            rows = [{"slot": r.get("slot"), "spool_id": (r.get("spool") or {}).get("id"), "grams": r.get("need_g")}
+            rows = [{"slot": r.get("slot"), "spool_id": (r.get("spool") or {}).get("id"), "grams": r.get("need_g"), "fils": r.get("fils")}
                     for r in jv.get("rows") or []]
             end = 100 if state == "finish" else progress or 0
             seats = self._seats.get(pid) or {}
@@ -358,7 +358,7 @@ class Watcher(threading.Thread):
                     continue
                 self._link_archive(b, raw_task, key)
                 jv = self.get_job(pid) or {}
-                rows = self._shares([{"slot": r.get("slot"), "spool_id": None, "grams": r.get("need_g")} for r in jv.get("rows") or []], end, seats)
+                rows = self._shares([{"slot": r.get("slot"), "spool_id": None, "grams": r.get("need_g"), "fils": r.get("fils")} for r in jv.get("rows") or []], end, seats)
                 if rows and (jv.get("task") or raw_task) == raw_task:
                     with db.session() as conn:
                         stats.fill_print(conn, key, rows, max(0.0, min(1.0, end / 100)))
