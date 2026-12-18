@@ -1327,7 +1327,6 @@
  "No sensors found. Is Home Assistant connected?": "Aucun capteur trouvé. Home Assistant est-il connecté ?",
  "No setting found.": "Aucun réglage trouvé.",
  "No slot is free.": "Aucun emplacement n'est libre.",
- "No slot is locked.": "Aucun emplacement n'est verrouillé.",
  "No spare spool in storage": "Pas de bobine de rechange en stockage",
  "No spool in storage to choose from. Add the spool first.": "Aucune bobine adaptée en stockage. Ajoute d'abord la bobine.",
  "No spool is assigned to this slot": "Aucune bobine n'est attribuée à cet emplacement",
@@ -3787,5 +3786,11 @@
  "{0} object skipped": "{0} objet sauté",
  "{0} objects skipped": "{0} objets sautés",
  "Objects were skipped: the amounts of the print file are too high. Weigh the print or correct the amounts.": "Des objets ont été sautés : les quantités du fichier sont trop élevées. Pèse l’impression ou corrige les quantités.",
- "Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.": "Des objets ont été sautés, les quantités du fichier sont donc trop élevées. Pèse l’impression avec les déchets de purge et saisis les grammes par bobine pour que la consommation soit juste."
+ "Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.": "Des objets ont été sautés, les quantités du fichier sont donc trop élevées. Pèse l’impression avec les déchets de purge et saisis les grammes par bobine pour que la consommation soit juste.",
+ "No slot is locked yet.": "Aucun emplacement n’est encore verrouillé.",
+ "A locked slot waits for one color or for every color of a line, even when the spool is empty. When tidying up, the spool stays there, and no other color is put there.": "Un emplacement verrouillé attend une couleur ou toutes les couleurs d’une gamme, même quand la bobine est vide. Au rangement, la bobine reste là et aucune autre couleur n’y va.",
+ "How to lock a slot": "Comment verrouiller un emplacement",
+ "One spool: tap it, then “…” › Lock slot.": "Une bobine : touche-la, puis « … » › Verrouiller l'emplacement.",
+ "Several at once: Select, tap the spools, then Lock slot.": "Plusieurs à la fois : Sélectionner, touche les bobines, puis Verrouiller l'emplacement.",
+ "A whole storage: Options › Storage › “Does every color keep its slot here?”": "Tout un stockage : Options › Stockage › « Chaque couleur garde-t-elle ici son emplacement ? »"
 }

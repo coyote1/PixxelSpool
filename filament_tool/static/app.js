@@ -3616,7 +3616,13 @@ async function sortEnd(apply) {
 document.addEventListener("click", (e) => {
   if (e.target.closest("#lockview")) {
     const n = overview.slots.filter((x) => x.lock).length, on = !document.body.classList.contains("lockview");
-    if (on && !n) { toast(L("No slot is locked.")); return; }
+    if (on && !n) {     // nothing to highlight: what locking is and how it works, instead of a short message
+      ask(`<p>${esc(L("No slot is locked yet."))}</p><p class="sub">${esc(L("A locked slot waits for one color or for every color of a line, even when the spool is empty. When tidying up, the spool stays there, and no other color is put there."))}</p>
+        <h4>${esc(L("How to lock a slot"))}</h4><ul class="lockhow"><li>${esc(L("One spool: tap it, then “…” › Lock slot."))}</li><li>${esc(L("Several at once: Select, tap the spools, then Lock slot."))}</li>
+        <li>${esc(L("A whole storage: Options › Storage › “Does every color keep its slot here?”"))}</li></ul>`,
+        { html: true, block: true, cls: "simple stack", title: L("Lock slots"), noCancel: true, ok: L("Got it") });
+      return;
+    }
     if (on && UNSCAN) unscanOn(false);      // one highlight at a time
     document.body.classList.toggle("lockview", on); markLocks();
     if (on) toast(Lp(n, "{0} slot is locked", "{0} slots are locked"), { label: L("Hide"), run: () => { document.body.classList.remove("lockview"); markLocks(); } });

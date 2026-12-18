@@ -1327,7 +1327,6 @@
  "No sensors found. Is Home Assistant connected?": "Geen sensoren gevonden. Is Home Assistant verbonden?",
  "No setting found.": "Geen instelling gevonden.",
  "No slot is free.": "Er is geen plek meer vrij.",
- "No slot is locked.": "Er is geen plek vergrendeld.",
  "No spare spool in storage": "Geen reservespoel in de opslag",
  "No spool in storage to choose from. Add the spool first.": "Geen geschikte spoel in de opslag. Voeg de spoel eerst toe.",
  "No spool is assigned to this slot": "Aan deze plek is geen spoel toegewezen",
@@ -3787,5 +3786,11 @@
  "{0} object skipped": "{0} object overgeslagen",
  "{0} objects skipped": "{0} objecten overgeslagen",
  "Objects were skipped: the amounts of the print file are too high. Weigh the print or correct the amounts.": "Er zijn objecten overgeslagen: de hoeveelheden uit het bestand zijn te hoog. Weeg de print of corrigeer de hoeveelheden.",
- "Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.": "Er zijn objecten overgeslagen, dus de hoeveelheden uit het bestand zijn te hoog. Weeg de print samen met het spoelafval en voer de grammen per spoel in, zodat het verbruik klopt."
+ "Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.": "Er zijn objecten overgeslagen, dus de hoeveelheden uit het bestand zijn te hoog. Weeg de print samen met het spoelafval en voer de grammen per spoel in, zodat het verbruik klopt.",
+ "No slot is locked yet.": "Er is nog geen plek vergrendeld.",
+ "A locked slot waits for one color or for every color of a line, even when the spool is empty. When tidying up, the spool stays there, and no other color is put there.": "Een vergrendelde plek wacht op één kleur of op elke kleur van een lijn, ook als de spoel leeg is. Bij het opruimen blijft de spoel daar en komt er geen andere kleur.",
+ "How to lock a slot": "Zo vergrendel je een plek",
+ "One spool: tap it, then “…” › Lock slot.": "Eén spoel: tik erop, dan “…” › Plek vergrendelen.",
+ "Several at once: Select, tap the spools, then Lock slot.": "Meerdere tegelijk: Selecteren, tik op de spoelen, dan Plek vergrendelen.",
+ "A whole storage: Options › Storage › “Does every color keep its slot here?”": "Een hele opslag: Opties › Opslag › “Houdt elke kleur hier haar plek?”"
 }

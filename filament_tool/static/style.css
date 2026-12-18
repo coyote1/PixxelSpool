@@ -5001,3 +5001,6 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 /* shopping list: "Refill" always takes the same room (also where the color has no refill), so "Shop" and "Refill" line up row by row */
 ul.shop li > :is(button.rfl, .rflgap) { flex: none; box-sizing: border-box; min-width: 78px; justify-content: center; text-align: center; }
 ul.shop li > .rflgap { display: inline-block; }
+/* Highlight locked slots, none locked yet: how to lock one */
+.lockhow { margin: 6px 0 0; padding-left: 1.2em; text-align: left; }
+.lockhow li { margin: 4px 0; }

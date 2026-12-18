@@ -1327,7 +1327,6 @@
  "No sensors found. Is Home Assistant connected?": "No se encontraron sensores. ¿Está conectado Home Assistant?",
  "No setting found.": "No se encontró ningún ajuste.",
  "No slot is free.": "No queda ningún hueco libre.",
- "No slot is locked.": "Ningún hueco está bloqueado.",
  "No spare spool in storage": "No hay bobina de repuesto en el almacén",
  "No spool in storage to choose from. Add the spool first.": "No hay ninguna bobina en el almacén para elegir. Añade primero la bobina.",
  "No spool is assigned to this slot": "No hay ninguna bobina asignada a esta ranura",
@@ -3787,5 +3786,11 @@
  "{0} object skipped": "{0} objeto omitido",
  "{0} objects skipped": "{0} objetos omitidos",
  "Objects were skipped: the amounts of the print file are too high. Weigh the print or correct the amounts.": "Se omitieron objetos: las cantidades del archivo son demasiado altas. Pesa la impresión o corrige las cantidades.",
- "Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.": "Se omitieron objetos, así que las cantidades del archivo son demasiado altas. Pesa la impresión junto con el material de purga e introduce los gramos por bobina para que el consumo sea correcto."
+ "Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.": "Se omitieron objetos, así que las cantidades del archivo son demasiado altas. Pesa la impresión junto con el material de purga e introduce los gramos por bobina para que el consumo sea correcto.",
+ "No slot is locked yet.": "Todavía no hay ningún sitio bloqueado.",
+ "A locked slot waits for one color or for every color of a line, even when the spool is empty. When tidying up, the spool stays there, and no other color is put there.": "Un sitio bloqueado espera a un color o a todos los colores de una línea, aunque la bobina esté vacía. Al ordenar, la bobina se queda ahí y ningún otro color va a ese sitio.",
+ "How to lock a slot": "Cómo bloquear un sitio",
+ "One spool: tap it, then “…” › Lock slot.": "Una bobina: tócala y luego “…” › Bloquear sitio.",
+ "Several at once: Select, tap the spools, then Lock slot.": "Varias a la vez: Seleccionar, toca las bobinas y luego Bloquear sitio.",
+ "A whole storage: Options › Storage › “Does every color keep its slot here?”": "Todo un almacén: Opciones › Almacén › “¿Cada color conserva aquí su sitio?”"
 }
