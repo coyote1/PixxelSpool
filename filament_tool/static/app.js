@@ -11723,9 +11723,19 @@ addEventListener("resize", () => document.querySelectorAll(".ordlist").forEach(o
 let ordArc = null;
 function ordArchive(d) {
   if (ordArc) return ordArcDraw(d);
-  const sh = ordSheet(L("Orders"), esc(L("All your orders and purchases. Search by order or invoice number, shop, date, color or item.")), `<div class="ordarc"></div>`, "", "ordarcdlg");
+  const sh = ordSheet(L("Orders"), esc(L("All your orders and purchases. Search by order or invoice number, shop, date, color or item.")), `<div class="ordarc"></div>`,
+    (() => { const ys = [...new Set((d.orders || []).map((o) => String(o.date || "").slice(0, 4)).filter((y) => /^\d{4}$/.test(y)))].sort().reverse();
+      return ys.length ? `<span class="sub oexplbl">${esc(L("Receipts and list of a year"))}</span><select data-oyear aria-label="${esc(L("Year"))}">${ys.map((y) => `<option>${y}</option>`).join("")}</select><button data-oexp>${icon("download")} ${L("Export")}</button><span class="grow"></span><button class="primary" data-ox>${L("Close")}</button>` : ""; })(),
+    "ordarcdlg");
   ordArc = { sh, q: "", kind: "", d };
-  sh.wrap.addEventListener("click", (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); });
+  sh.wrap.addEventListener("click", (e) => {
+    if (e.target.closest("[data-oexp]")) {
+      const y = sh.wrap.querySelector("[data-oyear]").value, a = document.createElement("a");
+      a.href = `api/orders/export/${y}.zip`; a.download = `pixxelspool-receipts-${y}.zip`; document.body.append(a); a.click(); a.remove();
+      toast(L("Export of {0} is downloading", y)); return;
+    }
+    if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null);
+  });
   sh.then(() => { ordArc = null; });
   ordArcDraw(d);
   if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => sh.wrap.querySelector("[data-ordq]")?.focus());

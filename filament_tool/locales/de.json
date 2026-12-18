@@ -3690,5 +3690,7 @@
  "Monthly budget": "Monatsbudget",
  "{0} over budget": "{0} über dem Budget",
  "Monthly budget used up: {0} of {1}": "Monatsbudget aufgebraucht: {0} von {1}",
- "90 % of your monthly budget used: {0} of {1}": "90 % deines Monatsbudgets verbraucht: {0} von {1}"
+ "90 % of your monthly budget used: {0} of {1}": "90 % deines Monatsbudgets verbraucht: {0} von {1}",
+ "Receipts and list of a year": "Belege und Liste eines Jahres",
+ "Export of {0} is downloading": "Export {0} wird heruntergeladen"
 }

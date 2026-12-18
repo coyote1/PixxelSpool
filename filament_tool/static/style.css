@@ -4969,3 +4969,7 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 .budgetcard.over .budgetbar i { background: var(--bad); }
 .budgetcard.over small { color: var(--bad); }
 #budgetIn { width: 7em; text-align: right; }
+.ordarcdlg .oexplbl { margin-right: 2px; }
+.ordarcdlg select[data-oyear] { width: auto; min-width: 5.5em; }
+@media (max-width: 480px) { .ordarcdlg .oexplbl { display: none; } }
+@media (max-width: 480px) { .ordarcdlg button.primary[data-ox] { display: none; } }

@@ -2408,6 +2408,60 @@ def _diag() -> dict:
             "update_channel": st.get("update_channel"), "ha": bool(st.get("ha_on")), "mock": MOCK}
 
 
+@app.get("/api/orders/export/{year}.zip")
+def orders_export(year: str):
+    """The receipts of a year for your records: every invoice or receipt PDF (named by day, shop and number) and a
+    table of all orders and purchases of that year, as one ZIP."""
+    import csv
+    import io
+    from fastapi.responses import Response
+    from . import invoice
+    if not re.fullmatch(r"\d{4}", year or ""):
+        return JSONResponse({"error": "Not found"}, status_code=404)
+    de = settings.decimal_sep() == ","
+    num = (lambda v: "" if v is None else (f"{float(v):.2f}".replace(".", ",") if de else f"{float(v):.2f}"))
+
+    def txt(v) -> str:
+        v = "" if v is None else str(v)
+        return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+
+    def safe(v: str) -> str:
+        return re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", str(v or ""))).strip()[:60]
+    orders = sorted((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and str(o.get("date") or "")[:4] == year),
+                    key=lambda o: (str(o.get("date") or ""), str(o.get("id"))))
+    out, buf, files = io.StringIO(), io.BytesIO(), {}
+    w = csv.writer(out, delimiter=";" if de else ",")
+    w.writerow(["date", "shop", "kind", "order_no", "invoice_no", "items", "spools", "subtotal", "shipping", "credits_used",
+                "credits_value", "store_credit", "total", "credits_earned", "receipt"])
+    key = lambda o: (o.get("invoice") or {}).get("no") or o.get("id")      # one invoice can belong to two orders
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for o in orders:
+            pdf = invoice.path(o.get("id")) if o.get("invoice") else None
+            if pdf and key(o) not in files:
+                base = safe(f"{str(o.get('date'))[:10]} {o.get('shop') or 'Bambu Lab'} {(o.get('invoice') or {}).get('no') or o.get('shop_no') or ''}")
+                name, n = f"{base}.pdf", 2
+                while name in files.values():
+                    name, n = f"{base} ({n}).pdf", n + 1
+                files[key(o)] = name
+                z.write(pdf, name)
+        for o in orders:
+            inv = o.get("invoice") or {}
+            shop = o.get("shop") or "Bambu Lab"
+            name = files.get(key(o), "") if inv else ""
+            items = [f"{i.get('qty')}× {i.get('name')}" if int(i.get("qty") or 1) > 1 else str(i.get("name")) for i in o.get("items") or []]
+            if o.get("name") and (o.get("kind") in ("other", "shop")):
+                items.append(o["name"])
+            kind = {"other": "other", "shop": "other shop"}.get(o.get("kind") or "", "filament")
+            used = int(o.get("credits_used") or 0)
+            w.writerow([str(o.get("date") or "")[:10], txt(shop), kind, txt(o.get("shop_no") or ""), txt(inv.get("no") or ""),
+                        txt(", ".join(items)), sum(int(i.get("qty") or 0) for i in o.get("items") or []),
+                        num(o.get("subtotal")), num(o.get("shipping") or 0), used, num(used / insights.CREDITS_PER_UNIT),
+                        num(o.get("gift") or 0), num(o.get("total")), int(o.get("credits_earned") or 0), txt(name)])
+        z.writestr(f"orders-{year}.csv", "\ufeff" + out.getvalue())
+    return Response(buf.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="pixxelspool-receipts-{year}.zip"'})
+
+
 @app.get("/api/export/{what}.csv")
 def api_export(what: str):
     """Spools or prints as a CSV file for Excel / Numbers (semicolon, decimal comma for German, UTF-8 with BOM)."""

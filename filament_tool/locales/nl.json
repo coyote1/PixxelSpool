@@ -3690,5 +3690,7 @@
  "Monthly budget": "Maandbudget",
  "{0} over budget": "{0} boven budget",
  "Monthly budget used up: {0} of {1}": "Maandbudget op: {0} van {1}",
- "90 % of your monthly budget used: {0} of {1}": "90 % van je maandbudget gebruikt: {0} van {1}"
+ "90 % of your monthly budget used: {0} of {1}": "90 % van je maandbudget gebruikt: {0} van {1}",
+ "Receipts and list of a year": "Bonnen en lijst van een jaar",
+ "Export of {0} is downloading": "Export {0} wordt gedownload"
 }
