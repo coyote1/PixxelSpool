@@ -4902,3 +4902,12 @@ button.altchip:hover { border-color: var(--accent); }
 @media (max-width: 600px) { .arcsearch input { font-size: 16px; } }      /* 16px: iPhone does not zoom into the field */
 /* phone: the four filters fit without scrolling */
 @media (max-width: 480px) { .ordarc .arcbar .seg { display: flex; width: 100%; } .ordarc .arcbar .seg button { flex: 1 1 auto; padding: 3px 6px; font-size: 12.5px; } }
+/* the orders window keeps its size while filtering and searching: tiles, filter and search stay, only the list scrolls */
+.dlg.orderdlg.ordnew.ordarcdlg { display: flex; flex-direction: column; height: min(860px, calc(100dvh - 40px - var(--sa-top) - var(--sa-bottom))); overflow: hidden; }
+.dlg.orderdlg.ordnew.ordarcdlg > .sheetx { position: absolute; top: 14px; right: 14px; float: none; margin: 0; }
+.ordarcdlg > h3, .ordarcdlg > p.sub { flex: none; }
+.ordarcdlg .ordarc { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.ordarcdlg .ordarc > .arckpis, .ordarcdlg .ordarc > .arcbar { flex: none; }
+.ordarcdlg .ordarc > .ordlist { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
+.ordarcdlg .ordarc > .ordlist > .crnote { padding: 14px; }
+@media (max-width: 600px) { .ordarcdlg .ordarc > .arckpis { gap: 8px; } .ordarcdlg .ordarc > .arckpis .kpi { padding: 10px 12px; } }
