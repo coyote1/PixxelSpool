@@ -5242,7 +5242,29 @@ def orders_get():
     with db.session() as conn:
         # newest first by their date (an older one can be added later)
         orders = sorted(reversed(settings.load().get("orders") or []), key=lambda o: str(o.get("date") or ""), reverse=True)
-        return {"orders": orders, "budget": insights.budget_month(), **insights.credits_view(conn)}
+        claims = [c for c in settings.load().get("claims") or [] if isinstance(c, dict)]
+        return {"orders": orders, "budget": insights.budget_month(), "claims": claims, **insights.credits_view(conn)}
+
+
+@app.post("/api/claims")
+def claim_save(payload: dict = Body(...)):
+    """A complaint about an order: new (without id) or changed."""
+    try:
+        c = insights.save_claim(payload)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return c
+
+
+@app.delete("/api/claims/{cid}")
+def claim_delete(cid: str):
+    try:
+        insights.delete_claim(cid)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return {"ok": True}
 
 
 @app.post("/api/credits")

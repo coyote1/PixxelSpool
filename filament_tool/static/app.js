@@ -11677,12 +11677,17 @@ async function loadOrders() {
     </div><p class="sub">${L("100 credits = 1 {0}. What you earn with an order is added 14 days after delivery.", CUR())}</p>`;
   const row = ordRow;
   const list = d.orders.slice(0, 6);
-  box.innerHTML = `${budgetBar(d.budget)}<div class="optcard ordlist">${list.map(row).join("") || `<p class="sub crnote">${L("No orders yet. Record one from the shopping list in the catalog.")}</p>`}
+  CLAIMS = d.claims || [];
+  box.innerHTML = `${budgetBar(d.budget)}${openClaims(d.orders)}<div class="optcard ordlist">${list.map(row).join("") || `<p class="sub crnote">${L("No orders yet. Record one from the shopping list in the catalog.")}</p>`}
     <div class="optfoot">${d.orders.length > list.length ? `<button class="small" id="ordMore">${L("Show all ({0})", d.orders.length)}</button>` : ""}<button class="small" id="invImport">${L("Import invoices")}</button><button class="small" id="shopAdd">+ ${L("Other shop")}</button></div></div>`;
   if ($("#ordMore")) $("#ordMore").onclick = () => ordArchive(d);
   $("#credCmp").onclick = () => credReconcile(d);
   $("#otherAdd").onclick = () => otherOrderDialog();
   box.querySelectorAll("[data-oopen]").forEach((b) => (b.onclick = () => orderView(b.dataset.oopen)));
+  box.querySelectorAll("[data-claimopen]").forEach((b) => (b.onclick = async () => {
+    const c = CLAIMS.find((x) => x.id === b.dataset.claimopen), o = c && d.orders.find((x) => x.id === c.order);
+    if (o && await claimDialog(o, c)) loadOrders();
+  }));
   ordFitItems(box);
   if (ordArc) ordArcDraw(d);                  // the orders window, when open, shows the change too
   $("#shopAdd").onclick = () => shopDialog();
@@ -11744,7 +11749,7 @@ function ordHay(o) {
   const day = String(o.date || "").slice(0, 10), t = new Date(day + "T12:00:00");
   const month = isNaN(t) ? "" : t.toLocaleDateString(NUMLOC(), { month: "long", year: "numeric" });
   const items = (o.items || []).flatMap((i) => { const p = (products || []).find((x) => String(x.id) === String(i.id)); return [i.name, p?.bambu_no, p?.code]; });
-  return [o.id, o.shop_no, o.invoice?.no, o.name, o.shop, o.kind === "shop" ? L("Other shop") : "", dateShort(day), day, month, o.total != null ? money(o.total) : "", ...items]
+  return [o.id, o.shop_no, o.invoice?.no, o.name, o.shop, ...CLAIMS.filter((c) => c.order === o.id).flatMap((c) => [c.ticket, L("Complaint")]), o.kind === "shop" ? L("Other shop") : "", dateShort(day), day, month, o.total != null ? money(o.total) : "", ...items]
     .filter((x) => x != null && x !== "").join(" ").replace(/\s+/g, " ").toLowerCase();
 }
 function ordArcDraw(d) {
@@ -11787,7 +11792,7 @@ function ordShopRow(o) {
   const n = (o.items || []).reduce((a, i) => a + i.qty, 0);
   const ps = (o.items || []).map((i) => (products || []).find((p) => String(p.id) === String(i.id))).filter(Boolean);
   const what = [o.shop, n ? Lp(n, "{0} spool", "{0} spools") : "", o.name || ""].filter(Boolean).join(" · ");
-  return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b><span class="oinvtag oshop">${L("Other shop")}</span>
+  return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b><span class="oinvtag oshop">${L("Other shop")}</span>${claimTag(o.id)}
       <small class="ohint oxline"><span class="oitems">${esc(what)}</span></small></span>
       ${ps.length ? `<span class="osw" aria-hidden="true">${ps.slice(0, 8).map((p) => sw(p)).join("")}</span>` : ""}
       <b class="otot">${money(o.total)}</b>${CHEV}</button>`;
@@ -11869,6 +11874,70 @@ async function shopDialog() {
   });
   if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#shName")?.focus());
 }
+// complaints about an order: a defective spool, a wrong or missing item, a damaged parcel
+let CLAIMS = [];
+const CLAIM_REASONS = [["defect", "Defective"], ["wrong", "Wrong item"], ["missing", "Missing"], ["damaged", "Damaged in transit"], ["other", "Other"]];
+const CLAIM_STATES = [["open", "Open"], ["replacement", "Replacement on the way"], ["refund", "Refunded"], ["done", "Settled"], ["rejected", "Rejected"]];
+const claimOpen = (c) => c.status === "open" || c.status === "replacement";
+const claimState = (c) => L((CLAIM_STATES.find((x) => x[0] === c.status) || CLAIM_STATES[0])[1]);
+const claimWhat = (c) => [...(c.items || []).map((i) => (i.qty > 1 ? i.qty + "× " : "") + i.name), c.what || ""].filter(Boolean).join(", ");
+function claimTag(oid) {
+  const cs = CLAIMS.filter((c) => c.order === oid); if (!cs.length) return "";
+  const open = cs.some(claimOpen);
+  return `<span class="oinvtag oclaim${open ? " open" : ""}" title="${esc(cs.map((c) => claimWhat(c) + ": " + claimState(c)).join("\n"))}">${L("Complaint")}</span>`;
+}
+function claimCards(oid) {
+  return CLAIMS.filter((c) => c.order === oid).map((c) => `<div class="advcard ordinv oclaimcard"><span class="advico" aria-hidden="true">${icon("alert")}</span><div class="grow">
+    <b>${L("Complaint")} <span class="oinvtag oclaim${claimOpen(c) ? " open" : ""}">${esc(claimState(c))}</span></b>
+    <p class="sub">${esc([claimWhat(c), L((CLAIM_REASONS.find((x) => x[0] === c.reason) || CLAIM_REASONS[4])[1]), c.ticket ? L("Ticket {0}", c.ticket) : "", c.refund ? L("{0} refunded", money(c.refund)) : ""].filter(Boolean).join(" · "))}</p>
+    <button type="button" class="small" data-vclaimed="${esc(c.id)}">${L("Edit")}</button></div></div>`).join("");
+}
+function openClaims(orders) {
+  const cs = CLAIMS.filter(claimOpen); if (!cs.length) return "";
+  return `<div class="optcard ordlist claimlist"><p class="sub osec">${esc(Lp(cs.length, "{0} open complaint", "{0} open complaints"))}</p>${cs.map((c) => {
+    const o = orders.find((x) => x.id === c.order);
+    return `<button type="button" class="ordrow" data-claimopen="${esc(c.id)}"><span class="ohead"><b>${esc(o ? dateShort(o.date) : "")}</b><span class="oinvtag oclaim open">${esc(claimState(c))}</span>
+      <small class="ohint oxline"><span class="oitems">${esc([claimWhat(c), c.ticket ? L("Ticket {0}", c.ticket) : ""].filter(Boolean).join(" · "))}</span></small></span>${CHEV}</button>`;
+  }).join("")}</div>`;
+}
+// "Complain": what (items of the order and how many, or free text), why, the shop's ticket number, how it ended
+async function claimDialog(o, c = null) {
+  const items = o.items || [], picked = (id) => (c?.items || []).find((i) => String(i.id) === String(id));
+  const opt = (list, cur) => list.map(([k, t]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(L(t))}</option>`).join("");
+  const field = (id, label, inner, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin">${inner}</span></label>`;
+  const sh = ordSheet(c ? L("Complaint") : L("Complain about this order"), esc(L("For a defective spool, a wrong or missing item or a damaged parcel. Note the ticket number of the shop to keep track.")),
+    `${items.length ? `<p class="sub osec">${esc(L("What is it about?"))}</p><ul class="shop orditems ordro clitems">${items.map((i) => { const p = (products || []).find((x) => String(x.id) === String(i.id)); const sel = picked(i.id);
+      return `<li><label class="ordchk"><input type="checkbox" data-cli="${esc(String(i.id))}"${sel ? " checked" : ""}>${p ? sw(p) : ""}<span class="grow"><span class="oname">${esc(i.name)}</span></span></label>
+        ${i.qty > 1 ? `<span class="ordf"><input class="op" type="number" min="1" max="${i.qty}" value="${sel?.qty || 1}" data-cliq="${esc(String(i.id))}" aria-label="${esc(L("Quantity"))}"><span class="sub">/ ${i.qty}</span></span>` : ""}</li>`; }).join("")}</ul>` : ""}
+    <div class="kpis ordkpis oa-kpis">
+      ${field("clWhat", items.length ? L("Something else?") : L("What is it about?"), `<input id="clWhat" value="${esc(c?.what || "")}" autocomplete="off" placeholder="${esc(L("e.g. the box was crushed"))}">`, "odate")}
+      ${field("clReason", L("Reason"), `<select id="clReason">${opt(CLAIM_REASONS, c?.reason || "defect")}</select>`)}
+      ${field("clTicket", L("Ticket number"), `<input id="clTicket" value="${esc(c?.ticket || "")}" autocomplete="off" placeholder="–">`)}
+      ${field("clStatus", L("Status"), `<select id="clStatus">${opt(CLAIM_STATES, c?.status || "open")}</select>`)}
+      ${field("clRefund", L("Refunded"), `<input id="clRefund" inputmode="decimal" data-money value="${c?.refund ? esc(priceStr(c.refund)) : ""}" placeholder="0,00">`, "clrefund")}
+      ${field("clNote", L("Note"), `<textarea id="clNote" rows="2">${esc(c?.note || "")}</textarea>`, "odate")}
+    </div>`,
+    `${c ? `<button class="danger" data-cldel>${L("Delete")}</button>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-clsave>${L("Save")}</button>`, "ordsmall claimdlg");
+  const w = sh.wrap, $w = (q) => w.querySelector(q);
+  const showRefund = () => { $w(".clrefund").hidden = $w("#clStatus").value !== "refund"; };
+  showRefund(); $w("#clStatus").onchange = showRefund;
+  return new Promise((done) => {
+    sh.then(() => done(false));
+    w.addEventListener("click", async (e) => {
+      if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
+      if (e.target.closest("[data-cldel]")) {
+        if (!await ask(L("Delete this complaint?"), { title: L("Complaint"), danger: true, ok: L("Delete") })) return;
+        try { await api(`api/claims/${encodeURIComponent(c.id)}`, { method: "DELETE" }); done(true); sh.close(null); } catch (err) { toast(tr(err.message)); }
+        return;
+      }
+      if (!e.target.closest("[data-clsave]")) return;
+      const body = { id: c?.id, order: o.id, what: $w("#clWhat").value, reason: $w("#clReason").value, ticket: $w("#clTicket").value, status: $w("#clStatus").value,
+        refund: String($w("#clRefund").value || "").replace(/\s|€/g, "").replace(",", "."), note: $w("#clNote").value,
+        items: [...w.querySelectorAll("[data-cli]:checked")].map((x) => ({ id: x.dataset.cli, qty: +(w.querySelector(`[data-cliq="${x.dataset.cli}"]`)?.value || 1) })) };
+      try { await api("api/claims", { method: "POST", body }); toast(L("Saved")); done(true); sh.close(null); } catch (err) { toast(tr(err.message)); }
+    });
+  });
+}
 // the monthly budget: what this month's orders and purchases cost so far, as a bar (only with a budget set)
 function budgetBar(b) {
   if (!b || !(+b.budget > 0)) return "";
@@ -11886,7 +11955,7 @@ function ordRow(o) {
   const cr = [used ? "−" + credNum(used) : "", earned ? "+" + credNum(earned) : ""].filter(Boolean).join(" / ");
   const ps = (o.items || []).map((i) => (products || []).find((p) => String(p.id) === String(i.id))).filter(Boolean);
   const bare = other && !(+o.subtotal);   // a credits entry: its credits stand where the sum stands in the other rows
-  return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b>${o.invoice ? `<span class="oinvtag${o.invoice.unread ? " unread" : ""}"${o.invoice.unread ? ` title="${esc(L("Attached, not read"))}"` : ""}>${L("Invoice")}</span>` : ""}
+  return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b>${o.invoice ? `<span class="oinvtag${o.invoice.unread ? " unread" : ""}"${o.invoice.unread ? ` title="${esc(L("Attached, not read"))}"` : ""}>${L("Invoice")}</span>` : ""}${claimTag(o.id)}
     ${other && o.name
       ? `<small class="ohint oxline"><span class="oitems" data-oitems="${esc(o.name)}">${esc(L("Other: {0}", o.name))}</span>${cr && !bare ? `<span class="ocr">&nbsp;· ${esc(L("{0} credits", cr))}</span>` : ""}</small>`
       : `<small class="ohint">${esc(other ? L("Without filament") : Lp(n, "{0} spool", "{0} spools"))}${cr && !bare ? " · " + esc(L("{0} credits", cr)) : ""}</small>`}</span>
@@ -11929,11 +11998,13 @@ async function orderView(oid) {
   const sum = other && !(+o.subtotal) ? "" : `<div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(o.total)}</b><span class="sub">${esc(other || (shop && !n) ? o.name || L("Without filament") : shop && o.name ? Lp(n, "{0} spool", "{0} spools") + " · " + o.name : Lp(n, "{0} spool", "{0} spools"))}</span></div>
     <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(o.subtotal)}</dd><dt>${L("Shipping")}</dt><dd>${money(o.shipping || 0)}</dd>
     ${shop ? "" : `<dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd>`}${+o.gift ? `<dt>${L("Store credit")}</dt><dd>−${money(+o.gift)}</dd>` : ""}</dl></div>`;
-  const body = other ? `${inv}${tiles}${sum}` : `<div class="ordcols"><div class="oa-list">${rows ? `<ul class="shop orditems ordro">${rows}</ul>` : ""}</div><div class="oa-side">${inv}${tiles}${sum}</div></div>`;
+  CLAIMS = d.claims || CLAIMS;
+  const clm = claimCards(oid), canClaim = (o.items || []).length || +o.subtotal;
+  const body = other ? `${inv}${clm}${tiles}${sum}` : `<div class="ordcols"><div class="oa-list">${rows ? `<ul class="shop orditems ordro">${rows}</ul>` : ""}</div><div class="oa-side">${inv}${clm}${tiles}${sum}</div></div>`;
   const sh = ordSheet(shop ? L("Purchase of {0}", dateShort(o.date)) : other && !(+o.subtotal) ? L("Credits of {0}", dateShort(o.date)) : L("Order of {0}", dateShort(o.date)),
-    shop ? esc(L("Other shop: {0}", o.shop || "")) : "", shop && !cat ? `${inv}${tiles}${sum}` : body,
-    shop ? `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span><button class="primary" data-ox>${L("Close")}</button>`
-      : `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${other ? "" : `<button data-vagain>${L("Order again")}</button>`}<button class="primary" data-vedit>${L("Edit")}</button>`,
+    shop ? esc(L("Other shop: {0}", o.shop || "")) : "", shop && !cat ? `${inv}${clm}${tiles}${sum}` : body,
+    shop ? `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}<button class="primary" data-ox>${L("Close")}</button>`
+      : `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}${other ? "" : `<button data-vagain>${L("Order again")}</button>`}<button class="primary" data-vedit>${L("Edit")}</button>`,
     other || (shop && !cat) ? "ordsmall ordview" : "ordview");
   const again = () => { sh.close(null); orderView(oid); };
   const after = async () => { await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders(); };
@@ -11943,6 +12014,10 @@ async function orderView(oid) {
   });
   sh.wrap.onclick = async (e) => {
     if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null);
+    if (e.target.closest("[data-vclaim]") || e.target.closest("[data-vclaimed]")) {
+      const cid = e.target.closest("[data-vclaimed]")?.dataset.vclaimed;
+      sh.close(null); await claimDialog(o, cid ? CLAIMS.find((c) => c.id === cid) : null); loadOrders(); orderView(oid); return;
+    }
     if (e.target.closest("[data-vrcpt]")) { const f = await invoicePick(false); if (f.length && await invoiceAttachUnread(oid, await f[0].arrayBuffer())) { await refresh(); loadOrders(); again(); } return; }
     if (e.target.closest("[data-vinv]")) { const f = await invoicePick(false); if (f.length) { sh.close(null); await invoiceRun(f, oid, d.orders); orderView(oid); } return; }
     if (e.target.closest("[data-vinvdel]")) {

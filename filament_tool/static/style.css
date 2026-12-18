@@ -4973,3 +4973,15 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 .ordarcdlg select[data-oyear] { width: auto; min-width: 5.5em; }
 @media (max-width: 480px) { .ordarcdlg .oexplbl { display: none; } }
 @media (max-width: 480px) { .ordarcdlg button.primary[data-ox] { display: none; } }
+/* complaints */
+.oinvtag.oclaim { color: var(--quiet); background: color-mix(in srgb, var(--ink) 10%, transparent); }
+.oinvtag.oclaim.open { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.claimlist { margin-bottom: 10px; }
+.claimlist .osec { margin: 2px 2px 6px; font-weight: 600; }
+.claimdlg .clitems { margin-bottom: 10px; }
+.claimdlg select, .claimdlg textarea { width: 100%; }
+.claimdlg .clitems .op { width: 4em; }
+.ordview .oclaimcard { margin-top: 10px; }
+.claimdlg .clitems { max-height: 34vh; overflow-y: auto; }
+@media (max-width: 480px) { .claimdlg button[data-ox]:not(.primary) { display: none; } }
+#ordertool > h3, .tool > h3 { hyphens: auto; overflow-wrap: normal; word-break: normal; }

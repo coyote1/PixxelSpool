@@ -706,6 +706,61 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     return order
 
 
+CLAIM_REASONS = ("defect", "wrong", "missing", "damaged", "other")
+CLAIM_STATES = ("open", "replacement", "refund", "done", "rejected")
+
+
+@settings.changes
+def save_claim(p: dict) -> dict:
+    """A complaint about an order: a defective spool, a wrong or missing item, a damaged parcel. New without an id,
+    else changed. {id?, order, items: [{id, name, qty}], reason, ticket, status, refund, note}. Closed (not open, not
+    waiting for a replacement) it gets the day it was closed."""
+    st = settings.load()
+    orders = {o.get("id"): o for o in st.get("orders") or [] if isinstance(o, dict)}
+    claims = [c for c in st.get("claims") or [] if isinstance(c, dict)]
+    old = next((c for c in claims if c.get("id") == p.get("id")), None) if p.get("id") else None
+    if p.get("id") and not old:
+        raise ValueError("Complaint not found")
+    oid = old["order"] if old else str(p.get("order") or "")
+    o = orders.get(oid)
+    if not o:
+        raise ValueError("Order not found")
+    have = {str(i.get("id")): i for i in o.get("items") or []}
+    items = []
+    for it in p.get("items") or []:
+        i = have.get(str(it.get("id")))
+        try:
+            q = max(1, min(int(it.get("qty") or 1), int(i.get("qty") or 1))) if i else 0
+        except (TypeError, ValueError):
+            q = 1
+        if i:
+            items.append({"id": i.get("id"), "name": i.get("name"), "qty": q})
+    what = " ".join(str(p.get("what") or "").split())[:120]
+    if not items and not what:
+        raise ValueError("Choose what the complaint is about")
+    reason = p.get("reason") if p.get("reason") in CLAIM_REASONS else "other"
+    status = p.get("status") if p.get("status") in CLAIM_STATES else "open"
+    refund = _num(p.get("refund") or 0, 0, 100000, "amount") if status == "refund" else 0
+    today = datetime.now().strftime("%Y-%m-%d")
+    closed = status not in ("open", "replacement")
+    c = {"id": old["id"] if old else "c" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17], "order": oid, "items": items,
+         **({"what": what} if what else {}), "reason": reason, "status": status,
+         "ticket": " ".join(str(p.get("ticket") or "").split())[:60], "note": str(p.get("note") or "").strip()[:1000],
+         "opened": (old or {}).get("opened") or today, **({"refund": round(refund, 2)} if refund else {}),
+         **({"closed": (old or {}).get("closed") or today} if closed else {})}
+    settings.save({"claims": [c if x is old else x for x in claims] if old else claims + [c]})
+    return c
+
+
+@settings.changes
+def delete_claim(cid: str) -> None:
+    st = settings.load()
+    claims = [c for c in st.get("claims") or [] if isinstance(c, dict)]
+    if not any(c.get("id") == cid for c in claims):
+        raise ValueError("Complaint not found")
+    settings.save({"claims": [c for c in claims if c.get("id") != cid]})
+
+
 def budget_month(st: Optional[dict] = None, month: str = "") -> dict:
     """What this month's orders and purchases cost (by their day) against the monthly budget: {month, spent, budget}."""
     st = st or settings.load()

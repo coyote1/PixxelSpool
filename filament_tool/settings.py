@@ -107,6 +107,7 @@ DEFAULTS = {
     "decimal": "auto",        # auto (by language) | , | .
     "paper": "a4",            # paper of the label sheets: a4 | letter
     "shop_list": [],          # colors put on the shopping list by hand: [{"id": product id, "since": "YYYY-MM-DD HH:MM:SS", "qty": n, "state": "cart"|"ordered"|"soldout", "refill": true}]
+    "claims": [],             # complaints about orders (insights.save_claim): reason, ticket, status
     "orders": [],             # #64: shop orders: date, items with prices, shipping, credits used / earned
     "credits": 0,             # #64: Bambu Lab credits you have (100 credits = 1 €)
     "credits_used_before": 0, # credits redeemed in orders that are not recorded here
@@ -215,7 +216,7 @@ def check(blob: bytes) -> dict:
         if isinstance(dflt, (list, dict)):
             raise _bad(k)
         data.pop(k)
-    for k in ("cabinets", "reserves", "orders", "shop_list", "parcels", "containers"):
+    for k in ("cabinets", "reserves", "orders", "shop_list", "parcels", "containers", "claims"):
         if not all(isinstance(x, dict) for x in data.get(k) or []):
             raise _bad(k)
     for c in list(data.get("cabinets") or []) + list(data.get("reserves") or []):
@@ -765,6 +766,8 @@ def save(patch: dict) -> dict:
                                   **({"price": price} if price is not None else {}), **({"order": order} if order else {})})
             cur["shop_list"] = clean[:300]
         # #64: recorded shop orders (written by insights.record_order) and the Bambu Lab credits balance
+        if isinstance(patch.get("claims"), list):     # written by insights.save_claim
+            cur["claims"] = [dict(c) for c in patch["claims"] if isinstance(c, dict)][:1000]
         if isinstance(patch.get("orders"), list):
             def _order(o: dict) -> dict:     # numbers stay numbers (the page shows them), the rest stays as written
                 o = dict(o)
