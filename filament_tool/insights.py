@@ -1119,7 +1119,6 @@ def money_txt(v: float, st: Optional[dict] = None) -> str:
     return f"{cur}{n}" if cur in ("$", "£") else f"{n} {cur}"
 
 
-@settings.changes
 def _clean_goods(goods) -> list:
     """Lines without filament as typed in: [{name, qty, total (None: no price)}], empty names left out."""
     gl = []
@@ -1138,6 +1137,7 @@ def _goods_name(gl: list) -> str:
     return ", ".join(f"{g['qty']}× {g['name']}" if g["qty"] > 1 else g["name"] for g in gl)[:200]
 
 
+@settings.changes
 def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, shipping=0, name: str = "", goods=0, supplier: str = "",
                 goods_lines: Optional[list] = None, edit: str = "") -> dict:
     """A purchase from another shop, recorded for spools that are here
