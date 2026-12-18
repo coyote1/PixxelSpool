@@ -41,12 +41,15 @@ itself before the update.
 - **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.
 - **Laser and cutting jobs** no longer count as prints.
 - **What's new after an update** as tiles with the highlights; all changes are below them and at any time under Options › About. The old welcome window of 1.2 is gone.
+- **Phone:** Print has its own symbol in the bar, it used to look like Printer.
 - **Options:** "Printer and devices" is now "Devices and connections".
 - **Home Assistant Marketplace:** the guide for the integration follows the new way since Home Assistant 2026.11, formerly HACS (thanks @mohoel).
 
 ### Fixed
 - **Phone:** the printer card and the AMS on the printer page fold with the arrow (thanks @mohoel).
 - **Virtual printer:** Bambu Studio also sends when the real printer requires signed commands.
+- **Virtual printer:** with several printers, Bambu Studio sometimes showed the serial number instead of the name. The model now comes first ("PS: H2C Queue"), so that it is not cut off.
+- **Messages on the phone** use the full width instead of running narrowly over four lines.
 - **Tidying up:** undo after clearing the storage restores it at once.
 - **Deleted custom colors:** a new color no longer takes over the price and minimum stock of a deleted one.
 - **Dutch:** credits and store credit no longer have the same name.

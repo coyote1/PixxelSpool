@@ -41,12 +41,15 @@ PixxelSpool selbst eine Sicherung.
 - **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.
 - **Laser- und Schneideaufträge** zählen nicht mehr als Druck.
 - **Neuigkeiten nach einem Update** als Kacheln mit dem Wichtigsten; alle Änderungen stehen darunter und jederzeit unter Optionen › Über. Das alte Willkommensfenster von 1.2 ist weg.
+- **Handy:** Drucken hat ein eigenes Symbol in der Leiste, bisher sah es aus wie Drucker.
 - **Optionen:** „Drucker und Geräte“ heißt jetzt „Geräte und Verbindungen“.
 - **Home Assistant Marketplace:** die Anleitung zur Integration folgt dem neuen Weg ab Home Assistant 2026.11, früher HACS (danke an @mohoel).
 
 ### Behoben
 - **Handy:** Druckerkarte und AMS auf der Druckerseite lassen sich über den Pfeil zuklappen (danke an @mohoel).
 - **Virtueller Drucker:** Bambu Studio sendet auch dann, wenn der echte Drucker signierte Befehle verlangt.
+- **Virtueller Drucker:** Bei mehreren Druckern zeigte Bambu Studio statt des Namens manchmal die Seriennummer. Das Modell steht jetzt vorn („PS: H2C Warteschlange“), damit es nicht abgeschnitten wird.
+- **Meldungen am Handy** nutzen die volle Breite statt schmal über vier Zeilen zu laufen.
 - **Aufräumen:** Rückgängig nach dem Leerräumen stellt das Lager sofort wieder her.
 - **Gelöschte eigene Farben:** eine neue Farbe übernimmt nicht mehr Preis und Mindestbestand einer gelöschten.
 - **Niederländisch:** Credits und Guthaben heißen nicht mehr gleich.

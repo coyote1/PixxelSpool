@@ -36,6 +36,7 @@ log = logging.getLogger("vprinter")
 DIR = db.DATA_DIR / "vprinter"
 CONF = DIR / "vprinter.json"
 MQTT_PORT, FTP_PORT, SSDP_PORT = 8883, 990, 2021
+SLICER_KEEP = 600         # seconds a slicer gets the announcement directly after it was last heard
 MAX_UPLOAD = 150 * 1024 * 1024      # like the web upload
 _BAD, _BIG = "bad packet length", "file too large"      # log only
 # MQTT: a connection must log in within LOGIN_WAIT s; packets before the login stay small
@@ -162,6 +163,18 @@ def base_name(c: dict) -> str:
     return n if n and n not in OLD_NAMES else NAMES.get(settings.load().get("lang") or "en", NAMES["en"])
 
 
+def _named(base: str, model: str, own: bool, several: bool) -> str:
+    """The model comes first ("PS: H2C Queue"): the slicer cuts off what is too long at the end. A name of one's own
+    gets the model only when there are several printers to tell apart."""
+    if own and not several:
+        return base[:40]
+    return (f"PS: {model} {base[4:]}" if base.startswith("PS: ") else f"{model} {base}")[:40]
+
+
+def _own(c: dict) -> bool:
+    return bool(c.get("name")) and c.get("name") not in OLD_NAMES
+
+
 def _codes(c: dict) -> list:
     """The models to show up as: one virtual printer per model of the printers set up (the slicer sends a file only
     to a printer of the model it was sliced for), else the model chosen in the options."""
@@ -180,7 +193,7 @@ def devices(c: dict) -> list:
     codes, base = _codes(c), base_name(c)
     ser = c.get("serials") or {}
     return [{"code": k, "model": MODELS[k][0], "serial": ser.get(k, ""),
-             "name": (base if len(codes) == 1 else f"{base} {MODELS[k][0]}")[:40]} for k in codes]
+             "name": _named(base, MODELS[k][0], _own(c), len(codes) > 1)} for k in codes]
 
 
 def save(payload: dict) -> dict:
@@ -216,7 +229,7 @@ def save(payload: dict) -> dict:
 
 def public() -> dict:
     c = load()
-    return {"on": bool(c.get("on")), "name": base_name(c), "name_own": bool(c.get("name")) and c.get("name") not in OLD_NAMES,
+    return {"on": bool(c.get("on")), "name": base_name(c) if _own(c) else devices(c)[0]["name"], "name_own": _own(c),
             "model": c.get("model") or "N2S", "models": {k: v[0] for k, v in MODELS.items()}, "devices": devices(c),
             "serial": c.get("serial") or "", "code": c.get("code") or "",
             "ip": local_ip(), "running": _state["running"], "clients": _state["clients"], "last": _state["last"],
@@ -468,6 +481,7 @@ def _run(c: dict, ready: threading.Event) -> None:
             sv.close()
         if srv:
             srv.flush()
+            srv._udp.close()
         try:
             for t in asyncio.all_tasks(loop):
                 t.cancel()
@@ -532,11 +546,29 @@ class _Printer:
         self.ftps: dict = {}           # ip -> open FTP connections
         self.asked: dict = {}          # (ip, port) -> when its "who is there" was logged last
         self._capped = 0.0             # when a connection over the limit was logged last
+        self.slicers: dict = {}        # ip of a slicer that asked or connected -> when (see tell)
+        self._udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self._udp.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        self._udp.setblocking(False)
 
     # --- announcement (what the slicer's device list shows)
     async def announce(self) -> None:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        while True:
+            now = time.time()
+            self.slicers = {ip: t for ip, t in self.slicers.items() if now - t < SLICER_KEEP or self.conns.get(ip)}
+            self._send_out([("255.255.255.255", SSDP_PORT), ("239.255.255.250", 1990)] + [(ip, SSDP_PORT) for ip in self.slicers])
+            await asyncio.sleep(5)
+
+    def tell(self, ip: str) -> None:
+        """A slicer asked who is there or connected: it gets the announcement directly as well. A broadcast does not
+        reach every network, and the answer to "detect" can only name one printer: the slicer then lists the others by
+        their serial number until it hears their name."""
+        if ip not in self.slicers and len(self.slicers) >= 16:
+            return
+        self.slicers[ip] = time.time()
+        self._send_out([(ip, SSDP_PORT)])
+
+    def _send_out(self, to: list) -> None:
         msgs = [("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nServer: UPnP/1.0\r\n"
                  f"Location: {self.ip}\r\nNT: urn:bambulab-com:device:3dprinter:1\r\nUSN: {d['serial']}\r\n"
                  "Cache-Control: max-age=1800\r\n"
@@ -544,14 +576,12 @@ class _Printer:
                  "DevSignal.bambu.com: -40\r\nDevConnect.bambu.com: lan\r\nDevBind.bambu.com: free\r\n"
                  "Devseclink.bambu.com: secure\r\nDevVersion.bambu.com: 01.04.00.00\r\nDevCap.bambu.com: 1\r\n\r\n").encode()
                 for d in self.devs]
-        while True:
-            for msg in msgs:
-                for dst in (("255.255.255.255", SSDP_PORT), ("239.255.255.250", 1990)):
-                    try:
-                        s.sendto(msg, dst)
-                    except OSError:
-                        pass
-            await asyncio.sleep(5)
+        for msg in msgs:
+            for dst in to:
+                try:
+                    self._udp.sendto(msg, dst)
+                except OSError:
+                    pass
 
     # --- state the slicer asks for
     def status(self, full: bool = True, sn: str = "") -> dict:
@@ -654,6 +684,7 @@ class _Printer:
                 return
             sni = _state.pop("sni", None)       # which printer the slicer asked for (none: the first certificate)
             _event(f"MQTT from {peer}: TLS ok, for {self.by_sn[sni]['name'] if sni in self.by_sn else (sni or 'no name')}")
+            self.tell(peer)
             await self.mqtt(r, w)
         finally:
             self.conns[peer] -= 1
@@ -997,6 +1028,7 @@ class _Printer:
                                                         "dev_cap": 1}}, separators=(",", ":")).encode()
                             w.write(b"\xa5\xa5" + (len(out) + 6).to_bytes(2, "little") + out + b"\xa7\xa7")
                             await w.drain()
+                            self.tell(peer[0])
                     if len(buf) > 65536 or (len(buf) >= 2 and buf[:2] != b"\xa5\xa5"):
                         break
             except Exception as e:
