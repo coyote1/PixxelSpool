@@ -5106,6 +5106,22 @@ def order_invoice_remove(oid: str):
     return {"ok": True}
 
 
+@app.post("/api/orders/{oid}/invoice")
+async def order_invoice_unread(oid: str, request: Request):
+    """Attach a PDF PixxelSpool cannot read (body: the PDF) to an order anyway; the order shows it as an unread invoice."""
+    from . import invoice
+    data = await request.body()
+    if not data.startswith(b"%PDF") or len(data) > invoice.MAX_BYTES:
+        raise logic.InventoryError("This is not a PDF file")
+    try:
+        meta = insights.invoice_unread(oid[:20])
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    invoice.put(oid[:20], data)
+    broadcast({"type": "changed"})
+    return {"ok": True, "invoice": meta}
+
+
 @app.get("/api/orders/{oid}/invoice")
 def order_invoice(oid: str):
     """The invoice (PDF) kept with an order."""

@@ -4880,7 +4880,7 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .orditems .ometa .rfl { background: transparent; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); color: var(--quiet); box-shadow: none; }
 .ordnew .orditems .ometa .rfl.on { border: 1px solid transparent; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .ordnew .orditems .ometa .rfl:disabled { opacity: 1; cursor: default; }
-#tools #ordertool.optfold .foldsum { flex: none; max-width: 40%; }   /* the short credits number stays whole, the title wraps instead */
+#tools #ordertool.optfold .foldsum { flex: none; max-width: 55%; }   /* the short credits number stays whole, the title wraps instead */
 /* with the wide date tile on top, count the tiles after it: the last one spans only when it would stand alone */
 .ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(odd):not(.odate) { grid-column: auto; }
 .ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(even):not(.odate) { grid-column: 1 / -1; }
@@ -4911,3 +4911,34 @@ button.altchip:hover { border-color: var(--accent); }
 .ordarcdlg .ordarc > .ordlist { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; align-content: start; }
 .ordarcdlg .ordarc > .ordlist > .crnote { padding: 14px; }
 @media (max-width: 600px) { .ordarcdlg .ordarc > .arckpis { gap: 8px; } .ordarcdlg .ordarc > .arckpis .kpi { padding: 10px 12px; } }
+/* an invoice attached but not read (another shop, a delivery note …): orange instead of green */
+.ordrow .oinvtag.unread, .orderdlg .oinvtag.unread { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.ordinv b .oinvtag.unread { margin-left: 6px; vertical-align: 2px; }
+/* a file name in a dialog: long names wrap instead of running out of the window */
+.askdlg .dlgfile { font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
+/* the "i" at Orders and its explanation */
+section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
+.hinfo { display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; border-radius: 50%; border: 0;
+  background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--quiet); box-shadow: none; cursor: pointer; }
+.hinfo .icon { width: 14px; height: 14px; }
+.hinfo:hover { color: var(--ink); }
+.dlg.orderdlg.ordnew.ordhelpdlg { width: min(820px, 100%); }
+.ordhelp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0 4px; }
+.ordhelp .ordhelpc { margin: 0; align-items: flex-start; gap: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; }
+.ordhelp .ordhelpc:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.ordhelp .ordhelpc .sub { margin: 4px 0 0; line-height: 1.45; }
+@media (max-width: 640px) { .ordhelp { grid-template-columns: 1fr; } }
+/* small screens (a phone, the outer screen of a foldable): compact tiles, no intro, and the whole window scrolls with
+   filter and search staying on top, so the list gets nearly the whole screen; the window keeps its size */
+@media (max-width: 480px), (max-height: 720px) {
+  .ordarcdlg > p.sub { display: none; }
+  .ordarcdlg .ordarc { overflow-y: auto; overscroll-behavior: contain; display: block; margin: 0 -4px; padding: 0 4px; }
+  .ordarcdlg .ordarc > .ordlist { overflow: visible; }
+  .ordarcdlg .ordarc > .arckpis { gap: 6px; margin: 10px 0 8px; }
+  .ordarcdlg .ordarc > .arckpis .kpi { padding: 7px 10px; min-height: 0; }
+  .ordarcdlg .ordarc > .arckpis .kpi > .sub:first-child { font-size: 11.5px; }
+  .ordarcdlg .ordarc > .arckpis .kpi > b { font-size: 17px; line-height: 1.2; }
+  .ordarcdlg .ordarc > .arckpis .kpi > small { display: none; }
+  .ordarcdlg .ordarc > .arcbar { position: sticky; top: 0; z-index: 3; background: var(--card); margin: 0; padding: 6px 0 8px; gap: 6px; }
+}
+@media (max-width: 360px) { .ordarc .arcbar .seg button { padding: 3px 4px; font-size: 11.5px; } }

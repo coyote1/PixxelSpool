@@ -214,6 +214,15 @@ def attach(tok: str, oid: str) -> bool:
     return True
 
 
+def put(oid: str, data: bytes) -> bool:
+    """Keep a PDF PixxelSpool cannot read as the invoice of order oid (attached anyway, see insights.invoice_unread)."""
+    if not _OID.match(str(oid or "")) or not data.startswith(b"%PDF") or len(data) > MAX_BYTES:
+        return False
+    FOLDER.mkdir(parents=True, exist_ok=True)
+    (FOLDER / f"{oid}.pdf").write_bytes(data)
+    return True
+
+
 def copy(src: str, dst: str) -> bool:
     """The invoice of order src is also the one of order dst (one shop order recorded as two orders)."""
     f = path(src)

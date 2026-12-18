@@ -11529,8 +11529,18 @@ async function invRead(file, order = "") {
   const res = await fetch(`api/invoice/read${order ? "?order=" + encodeURIComponent(order) : ""}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
   const d = await res.json().catch(() => ({}));
   if (res.status === 401 && d.login) { showLogin(); return new Promise(() => {}); }
-  if (!res.ok) throw new Error(tr(d.error || d.detail || res.statusText));
+  if (!res.ok) { const err = new Error(tr(d.error || d.detail || res.statusText)); err.unreadable = INV_UNREADABLE.has(d.error || d.detail); err.buf = buf; throw err; }
   return d;
+}
+// a PDF that is no invoice PixxelSpool can read: it can still go with an order, as an unread invoice
+const INV_UNREADABLE = new Set(["This invoice is not from the Bambu Lab store. PixxelSpool can only read invoices of the Bambu Lab store so far.",
+  "PixxelSpool cannot read this invoice of the Bambu Lab store", "PixxelSpool cannot read this PDF", "No lines found on this invoice"]);
+async function invoiceAttachUnread(order, buf) {
+  const res = await fetch(`api/orders/${encodeURIComponent(order)}/invoice`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
+  const d = await res.json().catch(() => ({}));
+  if (!res.ok) { toast(tr(d.error || d.detail || res.statusText)); return false; }
+  toast(L("PDF attached to the order"));
+  return true;
 }
 // resolves to {order, spools} to apply, "new" (as a new order instead), or null
 function invoiceDialog(p, ordersList) {
@@ -11626,11 +11636,17 @@ function invoicePick(multi) {
   });
 }
 async function invoiceRun(files, order, ordersList) {
-  let n = 0, sp = 0;
+  let n = 0, sp = 0, attached = false;
   for (const f of files) {
     try { const r = await invoiceFlow(f, order, ordersList); if (r) { n++; sp += r.spools || 0; } }
-    catch (e) { await ask(`<p>${esc(f.name)}</p><p>${esc(tr(e.message))}</p>`, { title: L("Invoice not read"), info: true, warn: true, ok: L("OK") }); }
+    catch (e) {
+      const can = !!(e.unreadable && order && order !== "draft");
+      const go = await ask(`<p class="dlgfile">${esc(f.name)}</p><p>${esc(tr(e.message))}</p>${can ? `<p class="sub">${esc(L("You can attach the PDF to the order anyway. PixxelSpool does not read it: the order stays as it is, its invoice tag turns orange."))}</p>` : ""}`,
+        { title: L("Invoice not read"), block: true, warn: true, ok: can ? L("Attach anyway") : L("OK"), noCancel: !can });
+      if (can && go && await invoiceAttachUnread(order, e.buf)) attached = true;
+    }
   }
+  if (attached) { await refresh(); loadOrders(); }
   if (!n) return;
   await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders();
   toast([Lp(n, "{0} invoice applied", "{0} invoices applied"), sp ? Lp(sp, "{0} spool has a new price", "{0} spools have a new price") : ""].filter(Boolean).join(" · "));
@@ -11664,6 +11680,24 @@ async function loadOrders() {
   ordFitItems(box);
   if (ordArc) ordArcDraw(d);                  // the orders window, when open, shows the change too
   $("#invImport").onclick = async () => { const f = await invoicePick(true); if (f.length) invoiceRun(f, "", d.orders); };
+  const h4 = document.querySelector("section#ordertool > h4");
+  if (h4 && !h4.querySelector(".hinfo")) {
+    h4.insertAdjacentHTML("beforeend", `<button type="button" class="hinfo" aria-label="${esc(L("How orders, credits and invoices work"))}">${icon("info")}</button>`);
+    h4.querySelector(".hinfo").onclick = ordHelp;
+  }
+}
+// the "i" at Orders: the whole system in five cards (recording, arrival, credits, invoices, search)
+function ordHelp() {
+  const card = (ico, t, txt) => `<div class="advcard ordhelpc"><span class="advico" aria-hidden="true">${icon(ico)}</span><div class="grow"><b>${esc(t)}</b><p class="sub">${esc(txt)}</p></div></div>`;
+  const sh = ordSheet(L("How orders, credits and invoices work"), esc(L("PixxelSpool keeps track of what your filament really cost: from the order to the spool in the AMS.")),
+    `<div class="ordhelp">
+      ${card("list", L("1. Record the order"), L("Tick the colors on the shopping list and choose “Record an order”. Enter the prices per line as in the cart, shipping, redeemed credits and store credit. PixxelSpool works out the price of every spool."))}
+      ${card("truck", L("2. Spools arrive"), L("When you scan a new spool, PixxelSpool sees that it comes from the order and gives it its price. Once everything has arrived, the delivery day is set."))}
+      ${card("cash", L("3. Credits"), L("100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Add credits” is for orders without filament.", CUR()))}
+      ${card("file", L("4. Invoices"), L("The PDF invoice of the Bambu Lab store checks prices, shipping and credits and takes over what you paid. “Import invoices” also adds past orders; a printer or accessories on the same invoice become an order without filament. Green: invoice read. Orange: PDF attached but not read."))}
+      ${card("search", L("5. Find orders"), L("“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount."))}
+    </div>`, `<span class="grow"></span><button class="primary" data-ox>${esc(L("Got it"))}</button>`, "ordhelpdlg");
+  sh.wrap.addEventListener("click", (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); });
 }
 // what an order without filament holds, in one row: as many whole things as fit, then "…"
 function ordFitItems(root) {
@@ -11736,7 +11770,7 @@ function ordRow(o) {
   const cr = [used ? "−" + credNum(used) : "", earned ? "+" + credNum(earned) : ""].filter(Boolean).join(" / ");
   const ps = (o.items || []).map((i) => (products || []).find((p) => String(p.id) === String(i.id))).filter(Boolean);
   const bare = other && !(+o.subtotal);   // a credits entry: its credits stand where the sum stands in the other rows
-  return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b>${o.invoice ? `<span class="oinvtag">${L("Invoice")}</span>` : ""}
+  return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b>${o.invoice ? `<span class="oinvtag${o.invoice.unread ? " unread" : ""}"${o.invoice.unread ? ` title="${esc(L("Attached, not read"))}"` : ""}>${L("Invoice")}</span>` : ""}
     ${other && o.name
       ? `<small class="ohint oxline"><span class="oitems" data-oitems="${esc(o.name)}">${esc(L("Other: {0}", o.name))}</span>${cr && !bare ? `<span class="ocr">&nbsp;· ${esc(L("{0} credits", cr))}</span>` : ""}</small>`
       : `<small class="ohint">${esc(other ? L("Without filament") : Lp(n, "{0} spool", "{0} spools"))}${cr && !bare ? " · " + esc(L("{0} credits", cr)) : ""}</small>`}</span>
@@ -11764,7 +11798,7 @@ async function orderView(oid) {
       <span class="ordf"><span class="oqv">${it.qty}×</span><b>${it.total != null ? money(it.total) : "–"}</b></span></li>`;
   }).join("");
   const inv = `<div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.file}</svg></span><div class="grow">
-    ${o.invoice ? `<b>${esc(L("Invoice {0}", o.invoice.no || ""))}</b><p class="sub">${esc([o.shop_no ? L("Shop order") + " " + o.shop_no : "", o.invoice.added ? L("added on {0}", dateShort(o.invoice.added)) : ""].filter(Boolean).join(" · "))}</p>
+    ${o.invoice ? `<b>${esc(o.invoice.unread ? L("Invoice") : L("Invoice {0}", o.invoice.no || ""))}${o.invoice.unread ? ` <span class="oinvtag unread">${esc(L("not read"))}</span>` : ""}</b><p class="sub">${esc([o.invoice.unread ? L("PixxelSpool could not read this PDF. The order stays as it is.") : "", o.shop_no ? L("Shop order") + " " + o.shop_no : "", o.invoice.added ? L("added on {0}", dateShort(o.invoice.added)) : ""].filter(Boolean).join(" · "))}</p>
       <div class="oinvbtns"><a class="btn small" href="api/orders/${encodeURIComponent(o.id)}/invoice" target="_blank" rel="noopener">${L("Open PDF")}</a><button type="button" class="small" data-vinvdel>${L("Remove invoice")}</button></div>`
     : `<b>${L("No invoice yet")}</b><p class="sub">${other ? L("With the invoice PixxelSpool knows what you bought and paid.") : L("With the invoice PixxelSpool checks prices, shipping and credits of this order.")}</p><button type="button" class="small" data-vinv>${L("Add the invoice (PDF)")}</button>`}</div></div>`;
   const tiles = `<div class="kpis ordkpis oa-kpis">
@@ -12203,7 +12237,8 @@ function drawOptSums() {
   optSum("#authtool", !authSt ? "" : L(authSt.enabled ? "on" : "off"));
   optSum("#pushtool", !pushSt ? "" : pushDevs() ? Lp(pushDevs(), "{0} device", "{0} devices") : L("off"));
   if (priceRows) optSum("#pricetool", Lp(priceRows.length, "{0} line", "{0} lines"));
-  optSum("#ordertool", L("{0} credits", (+st.credits || 0).toLocaleString(NUMLOC())));
+  const nOrd = (st.orders || []).length;
+  optSum("#ordertool", [nOrd ? Lp(nOrd, "{0} order", "{0} orders") : "", L("{0} credits", (+st.credits || 0).toLocaleString(NUMLOC()))].filter(Boolean).join(" · "));
   const bulkFrom = String(st.bulk?.tiers?.[0]?.pct ?? "–").replace(".", ",");
   optSum("#bulktool", st.bulk?.on ? L("on · from {0} %", bulkFrom) : L("off"));
   if (delivRows) optSum("#delivtool", delivRows.length ? Lp(delivRows.length, "{0} delivery", "{0} deliveries") : "");

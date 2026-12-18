@@ -1577,6 +1577,21 @@ def invoice_remove(oid: str) -> None:
     settings.save({"orders": orders})
 
 
+@settings.changes
+def invoice_unread(oid: str) -> dict:
+    """A PDF PixxelSpool cannot read (another shop, a delivery note …), attached to an order anyway: the order keeps it
+    as its invoice, marked unread; nothing on the order changes. Its PDF is stored by the caller."""
+    st = settings.load()
+    o = next((x for x in st.get("orders") or [] if isinstance(x, dict) and x.get("id") == oid), None)
+    if not o:
+        raise ValueError("Order not found")
+    if o.get("invoice"):
+        raise ValueError("This order has an invoice already. Remove it first.")
+    meta = {"no": "", "added": datetime.now().strftime("%Y-%m-%d"), "unread": True}
+    settings.save({"orders": [({**x, "invoice": meta} if isinstance(x, dict) and x.get("id") == oid else x) for x in st.get("orders") or []]})
+    return meta
+
+
 def _other_apply(conn: sqlite3.Connection, inv: dict, plan: dict, meta: dict) -> dict:
     """Apply an invoice without filament: what was bought and paid goes to the order without filament, its credits as
     when editing it; or a new past order without filament (credits earned: 0 until entered, the balance stays)."""
