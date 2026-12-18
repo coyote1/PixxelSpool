@@ -11569,16 +11569,6 @@ function fieldsAsk(title, intro, fields, o = {}) {
     requestAnimationFrame(() => sh.wrap.querySelector(`#${(fields.find((f) => f.type !== "date") || fields[0]).id}`)?.select());
   });
 }
-async function otherOrderDialog() {
-  const v = await fieldsAsk(L("Add credits"), L("Credits from a Bambu Lab order without filament, e.g. nozzles or a build plate."), [
-    { id: "xoDay", label: L("Ordered on"), value: todayIso(), type: "date", wide: true },
-    { id: "xoUsed", label: L("Credits used"), value: "0" }, { id: "xoEarn", label: L("Credits earned"), value: "0" },
-    { id: "xoArr", label: L("Arrived on (empty = still on the way)"), value: todayIso(), type: "date", wide: true }],
-    { note: L("The credits earned are added 14 days later.") });
-  if (!v) return;
-  try { await api("api/orders/other", { method: "POST", body: { date: v.xoDay, credits_used: v.xoUsed, credits_earned: v.xoEarn, arrived: v.xoArr } }); await refresh(); loadOrders(); toast(L("Saved")); }
-  catch (e) { toast(tr(e.message)); }
-}
 // take over the numbers of Bambu Lab's credits page
 async function credReconcile(d) {
   const v = await fieldsAsk(L("Compare with Bambu Lab"), L("Enter the numbers from the credits page in the Bambu Lab shop. PixxelSpool works out which orders are still pending there."), [
@@ -11588,7 +11578,7 @@ async function credReconcile(d) {
   try {
     const r = await api("api/credits", { method: "POST", body: { available: v.crAv.replace(/[.\s]/g, ""), pending: v.crPe.replace(/[.\s]/g, ""), redeemed: v.crRe.replace(/[.\s]/g, "") } });
     await refresh(); loadOrders(); drawInsights();
-    if (r.missing > 0) await ask(L("{0} pending credits belong to no order recorded here. Enter them with “Add credits”, then they are added by themselves after 14 days.", credNum(r.missing)), { title: L("Numbers applied"), info: true, ok: L("OK") });
+    if (r.missing > 0) await ask(L("{0} pending credits belong to no order recorded here. Paste the credit history from the Bambu Lab shop: it assigns them to their orders and rewards.", credNum(r.missing)), { title: L("Numbers applied"), info: true, ok: L("OK") });
     else toast(L("Saved"));
   } catch (e) { toast(tr(e.message)); }
 }
@@ -11645,7 +11635,7 @@ async function editOrderDialog(o, balance) {
   wrap.innerHTML = `<div class="dlg orderdlg ordnew ordedit${list ? "" : " ordsmall"}" role="dialog" aria-modal="true" aria-label="${esc(list || +o.subtotal ? L("Edit order") : L("Edit credits"))}">
     <button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>
     <h3>${list || +o.subtotal ? L("Edit order") : L("Edit credits")}</h3>
-    <p class="sub">${other ? (goods.length ? L("A Bambu Lab order without filament: what it brought, shipping and credits.") : L("Credits from a Bambu Lab order without filament, e.g. nozzles or a build plate.")) : L("The price per spool is worked out again, also for spools that have arrived. Prices you entered by hand stay.")}</p>
+    <p class="sub">${other ? (goods.length ? L("A Bambu Lab order without filament: what it brought, shipping and credits.") : L("Credits without an order of their own, e.g. a reward or a voucher. They usually come from “Paste history”.")) : L("The price per spool is worked out again, also for spools that have arrived. Prices you entered by hand stay.")}</p>
     ${list ? `<div class="ordcols">${list}<div class="oa-side">${tiles}</div></div>` : tiles}
     <div class="actions"><span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${L("Save")}</button></div></div>`;
   document.body.append(wrap);
@@ -11826,7 +11816,7 @@ async function loadOrders() {
       <div class="crstats">${stat(d.credits, L("Available"), money(d.credits / 100))}${stat(d.pending_sum, L("Pending"), money(d.pending_sum / 100))}${stat(d.redeemed, L("Redeemed"), money(d.redeemed / 100))}</div>
       ${rows.map(([day, g]) => `<div class="optrow"><span>+${credNum(g.sum)}<small class="ohint">${esc(Lp(g.n, "{0} order", "{0} orders"))}</small></span><span class="sub">${esc(day ? L("expected on {0}", dateShort(day)) : L("14 days after delivery"))}</span></div>`).join("")}
       ${d.early ? `<div class="crnote">${esc(L("{0} of the available credits come from recent orders. Bambu Lab probably still lists them as pending: compare the numbers once.", credNum(d.early)))}</div>` : ""}
-      <div class="optfoot"><button class="small${d.early ? " primary" : ""}" id="credCmp">${L("Compare with Bambu Lab")}</button><button class="small" id="otherAdd">+ ${L("Add credits")}</button><button class="small" id="credHist">${L("Paste history")}</button></div>
+      <div class="optfoot"><button class="small${d.early ? " primary" : ""}" id="credCmp">${L("Compare with Bambu Lab")}</button><button class="small" id="credHist">${L("Paste history")}</button></div>
     </div><p class="sub">${L("100 credits = 1 {0}. What you earn with an order is added 14 days after delivery.", CUR())}</p>`;
   const row = ordRow;
   const list = d.orders.slice(0, 6);
@@ -11836,7 +11826,6 @@ async function loadOrders() {
   if ($("#ordMore")) $("#ordMore").onclick = () => ordArchive(d);
   $("#credCmp").onclick = () => credReconcile(d);
   $("#credHist").onclick = () => credHistory();
-  $("#otherAdd").onclick = () => otherOrderDialog();
   box.querySelectorAll("[data-oopen]").forEach((b) => (b.onclick = () => orderView(b.dataset.oopen)));
   box.querySelectorAll("[data-claimopen]").forEach((b) => (b.onclick = async () => {
     const c = CLAIMS.find((x) => x.id === b.dataset.claimopen), o = c && d.orders.find((x) => x.id === c.order);
@@ -11859,9 +11848,9 @@ function ordHelp() {
     `<div class="ordhelp">
       ${card("list", L("1. Record the order"), L("Tick the colors on the shopping list and choose “Record an order”. Enter the prices per line as in the cart, shipping, redeemed credits and store credit. PixxelSpool works out the price of every spool."))}
       ${card("truck", L("2. Spools arrive"), L("When you scan a new spool, PixxelSpool sees that it comes from the order and gives it its price. Once everything has arrived, the delivery day is set."))}
-      ${card("cash", L("3. Credits"), L("100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Add credits” is for orders without filament.", CUR()))}
+      ${card("cash", L("3. Credits"), L("100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Paste history” the credits of every order, rewards and vouchers.", CUR()))}
       ${card("file", L("4. Invoices"), L("The PDF invoice of the Bambu Lab store checks prices, shipping and credits and takes over what you paid. “Import invoices” also adds past orders; a printer or accessories on the same invoice become an order without filament. Green: invoice read. Orange: PDF attached but not read."))}
-      ${card("box", L("5. Printers, accessories, spare parts"), L("Orders without filament count too: a printer, nozzles, build plates or spare parts. Import the invoice or use “Add credits”: every item is listed with its count and price and can be changed under “Edit”. Until it has arrived, the order waits under “Running orders” with its parcel; “To spare parts” takes its items into your spare parts stock."))}
+      ${card("box", L("5. Printers, accessories, spare parts"), L("Orders without filament count too: a printer, nozzles, build plates or spare parts. Import the invoice: every item is listed with its count and price and can be changed under “Edit”. Until it has arrived, the order waits under “Running orders” with its parcel; “To spare parts” takes its items into your spare parts stock."))}
       ${card("store", L("Bought elsewhere?"), L("“+ Other shop” records a purchase from another shop: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too."))}
       ${card("search", L("6. Find orders"), L("“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount."))}
     </div>`, `<span class="grow"></span><button class="primary" data-ox>${esc(L("Got it"))}</button>`, "ordhelpdlg");

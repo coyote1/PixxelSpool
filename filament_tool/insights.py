@@ -1982,7 +1982,7 @@ def _other_money(inv: dict, got: dict) -> dict:
 
 def _other_plan(orders: list, inv: dict, oid: Optional[str], target: Optional[dict], same: Optional[dict], res: dict, got: dict) -> dict:
     """An invoice without filament: it goes to an order without filament (the one given, the one with its shop order
-    number, else one of about the same day without an invoice, as added with "Add credits"), else a new one."""
+    number, else one of about the same day without an invoice, as added by hand in earlier versions), else a new one."""
     try:
         day = date.fromisoformat(inv.get("date") or "")
     except ValueError:
@@ -2010,7 +2010,7 @@ def _other_plan(orders: list, inv: dict, oid: Optional[str], target: Optional[di
 
 def _other_part(orders: list, inv: dict, got: dict) -> Optional[dict]:
     """The rest of an invoice with filament and other things (a printer, a plate …): it becomes an order without filament
-    of its own (or goes to one of about the same day added with "Add credits"), so the spending is complete.
+    of its own (or goes to one of about the same day added by hand in earlier versions), so the spending is complete.
     {name, subtotal, shipping, credits_used, total, order (that one or None)}; None when there is nothing else on it."""
     if not got["other"] or inv.get("total") is None:
         return None
