@@ -5027,3 +5027,7 @@ ul.shop li > .rflgap { display: inline-block; }
 .ordlive .ordf { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
 .ordlive .orditems li.arrived .ordchk { opacity: .75; }
 .ordlive .orditems .arrat { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* running orders without filament: a box instead of a color */
+.gico { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 7px; color: var(--quiet);
+  background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.gico svg { width: 14px; height: 14px; }

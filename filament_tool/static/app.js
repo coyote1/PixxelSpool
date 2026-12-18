@@ -6829,12 +6829,14 @@ function shareList() {
 // in a window (a sheet from the bottom on phones) instead of a long fold on the page. The card itself is moved
 // into the window, so everything that redraws it (drawInsights) keeps working while it is open.
 let listDlg = null;
-function drawCatBtns(nList, hasList, ordered) {
+function drawCatBtns(nList, hasList, ordered, goods = []) {
   const box = $("#catbtns"); if (!box) return;
   const nOrd = ordered.reduce((a, p) => a + (p.qty || 1), 0);
+  const ordSub = nOrd ? Lp(nOrd, "{0} spool on the way", "{0} spools on the way") + (goods.length ? " · " + Lp(goods.length, "{0} more order", "{0} more orders") : "")
+    : Lp(goods.length, "{0} order on the way", "{0} orders on the way");
   const btn = (k, ico, t, sub) => `<button type="button" class="catbtn" data-listdlg="${k}">${ico}<span class="grow"><b>${esc(t)}</b><span class="sub">${esc(sub)}</span></span>${CHEV}</button>`;
   setHtml(box, btn("shopping", icon("list"), L("Shopping list"), hasList ? Lp(nList, "{0} spool", "{0} spools") : L("list is empty"))
-    + (ordered.length ? btn("orders", icon("truck"), L("Running orders"), Lp(nOrd, "{0} spool on the way", "{0} spools on the way")) : ""));
+    + (ordered.length || goods.length ? btn("orders", icon("truck"), L("Running orders"), ordSub) : ""));
   box.querySelectorAll("[data-listdlg]").forEach((b) => (b.onclick = () => openListDlg(b.dataset.listdlg)));
 }
 function openListDlg(which) {
@@ -6873,7 +6875,45 @@ function closeListDlg(now = false) {
   if (now) back(); else { d.wrap.classList.remove("in"); listDlgOut.t = setTimeout(back, 180); }
   if (d.prev?.isConnected) d.prev.focus?.({ preventScroll: true });
 }
-function ordSection(ordered) {
+// an order without filament on its way (nozzles, plates, things from another shop): its things, its parcel, "Arrived"
+function goodsBox(o) {
+  const k = o.goods.reduce((a, x) => a + (x.qty || 1), 0) || 1, pa = o.parcel, url = trackUrl(pa), cn = CARRIER_NAMES[pa?.carrier] || "";
+  const on = !ordOpenIds.includes("!" + o.id), st = pa ? ["ship", L("Shipped")] : ["", L("Ordered")];
+  const rows = (o.goods.length ? o.goods : [{ name: o.kind === "shop" ? L("Other things") : L("Order without filament"), qty: 1 }]).map((g) =>
+    `<li><span class="ordchk"><span class="gico" aria-hidden="true">${icon("box")}</span><span class="grow"><span class="oname">${esc(g.name)}</span></span></span><span class="ordf"><span class="oqv">${g.qty || 1}×</span></span></li>`).join("");
+  return `<div class="ordbox goodsbox${on ? " open" : ""}"><h4 class="fold" data-ogt="${esc(o.id)}"><span class="otitle"><span>${esc(L("Order of {0}", dateShort(o.date)))}</span><span class="sub">${esc([o.kind === "shop" ? o.shop : "", Lp(k, "{0} item", "{0} items"), o.total != null ? money(o.total) : ""].filter(Boolean).join(" · "))}</span></span><span class="ostat ${st[0]}">${esc(st[1])}</span><span class="chev">›</span></h4>
+    <div class="foldbody"><div class="ordgrp"><button class="small${pa ? " primary" : ""}" data-garr="${esc(o.id)}">${L("Arrived")}</button><button class="small" data-gpar="${esc(o.id)}">${L(pa ? "Edit parcel" : "Add a parcel")}</button><button class="small" data-gview="${esc(o.id)}">${L("Show order")}</button></div>
+    ${pa ? `<div class="parcel"><span class="grow"><b>${esc(cn || L("Parcel"))}</b><span class="sub">${esc(L("shipped {0}", dateShort(pa.date)))}${pa.tracking ? ` · ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(pa.tracking)}</a>` : `<span class="track">${esc(pa.tracking)}</span>`}` : ""}</span></span></div>` : ""}
+    <div class="ordnew ordlive"><div class="oa-list"><ul class="shop orditems ordro">${rows}</ul></div></div></div></div>`;
+}
+// the parcel of an order without filament: carrier and tracking number
+function goodsParcel(o) {
+  const pa = o.parcel;
+  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
+  wrap.innerHTML = `<div class="dlg parceldlg" role="dialog" aria-modal="true"><h3>${L(pa ? "Edit parcel" : "Add a parcel")}</h3>
+    <p class="sub">${L("With the tracking number the order shows a link to follow the parcel.")}</p>
+    <div class="ordgrid pargrid">
+      <label class="field"><span class="sub">${L("Carrier")}</span><select id="pCar"><option value="">–</option>${Object.entries(CARRIER_NAMES).map(([k, v]) => `<option value="${k}" ${pa?.carrier === k ? "selected" : ""}>${esc(v)}</option>`).join("")}<option value="other" ${pa?.carrier === "other" ? "selected" : ""}>${L("Other")}</option></select></label>
+      <label class="field"><span class="sub">${L("Tracking number")}</span><input id="pTrk" autocomplete="off" spellcheck="false" value="${esc(pa?.tracking || "")}" placeholder="${esc(L("optional"))}"></label>
+    </div>
+    <div class="actions">${pa ? `<button data-pdel>${L("Remove parcel")}</button>` : ""}<span class="grow"></span><button data-px>${L("Cancel")}</button><button class="primary" data-pok>${L("Save")}</button></div></div>`;
+  document.body.append(wrap);
+  requestAnimationFrame(() => wrap.classList.add("in"));
+  const close = () => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); };
+  const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
+  document.addEventListener("keydown", key, true);
+  const save = async (car, trk) => {
+    try { await api(`api/orders/${encodeURIComponent(o.id)}/parcel`, { method: "POST", body: { carrier: car, tracking: trk } }); close(); insights = await api("api/insights"); drawInsights(); }
+    catch (err) { toast(tr(err.message)); }
+  };
+  wrap.onclick = (e) => {
+    if (e.target === wrap || e.target.closest("[data-px]")) return close();
+    if (e.target.closest("[data-pdel]")) return save("", "");
+    if (e.target.closest("[data-pok]")) return save($("#pCar").value || "other", $("#pTrk").value.trim());
+  };
+  setTimeout(() => $("#pCar").focus(), 50);
+}
+function ordSection(ordered, goods = []) {
   const n = ordered.reduce((a, p) => a + (p.qty || 1), 0), groups = [];
   for (const p of ordered) { const g = groups.find((x) => x.id === (p.order || "")); if (g) g.items.push(p); else groups.push({ id: p.order || "", items: [p] }); }
   groups.sort((a, b) => b.id.localeCompare(a.id));   // #115: newest first
@@ -6925,8 +6965,8 @@ function ordSection(ordered) {
     return `<div class="ordbox${on ? " open" : ""}${ordEdit.has(g.id) ? " edit" : ""}"><h4 class="fold" data-ogt="${esc(g.id)}"><span class="otitle"><span>${esc(t)}</span><span class="sub">${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}${np > 1 ? " · " + esc(Lp(np, "{0} parcel", "{0} parcels")) : ""}</span></span><span class="ostat ${st[0]}">${esc(st[1])}</span><span class="chev">›</span></h4>
       <div class="foldbody"><div class="ordgrp"><button class="small${sh ? " primary" : ""}" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${open(g.items).some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}${!p.order_date ? "" : `<button class="small" data-gview="${esc(g.id)}">${L("Show order")}</button>`}${!p.order_date ? "" : p.order_invoice ? `<a class="btn small" href="api/orders/${encodeURIComponent(g.id)}/invoice" target="_blank" rel="noopener">${L("Invoice")}</a>` : `<button class="small" data-ginv="${esc(g.id)}">${L("Add invoice")}</button>`}<span class="grow"></span><button class="small" data-oedit="${esc(g.id)}"${p.order_date ? " data-rec" : ""} aria-pressed="${ordEdit.has(g.id)}">${L(ordEdit.has(g.id) ? "Done" : "Edit")}</button></div>${body(g)}</div></div>`; };
   const shipped = ordered.filter((x) => x.parcel).reduce((a, x) => a + (x.qty || 1), 0);
-  return foldHead("ordfold", L("Running orders"), esc(Lp(n, "{0} spool", "{0} spools")) + (groups.length > 1 ? " · " + esc(Lp(groups.length, "{0} order", "{0} orders")) : "") + (shipped ? " · " + esc(L("{0} shipped", shipped)) : "")) +
-    `<div class="foldbody"><p class="sub">${L("Spools that came in stay here with a tick until the whole order is in.")}</p>${groups.map(fold).join("")}</div>`;
+  return foldHead("ordfold", L("Running orders"), (n ? esc(Lp(n, "{0} spool", "{0} spools")) : "") + (groups.length + goods.length > 1 || !n ? (n ? " · " : "") + esc(Lp(groups.length + goods.length, "{0} order", "{0} orders")) : "") + (shipped ? " · " + esc(L("{0} shipped", shipped)) : "")) +
+    `<div class="foldbody">${n ? `<p class="sub">${L("Spools that came in stay here with a tick until the whole order is in.")}</p>` : ""}${groups.map(fold).join("")}${goods.map(goodsBox).join("")}</div>`;
 }
 // #59: live updates (printer, scale) redraw often; replacing unchanged content would swallow clicks (Shop link)
 function setHtml(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }
@@ -6977,15 +7017,20 @@ function drawInsights() {
     (n ? "" : `<p class="sub">${L("The list is empty. Tap a color in the catalog to add it.")}</p>`) + `</div>`);
   $("#shopfold").onclick = () => { shopOpen = !shopOpen; setPref("shopFold", shopOpen ? "1" : "0"); foldTo(se, shopOpen); };
   // #73: running orders (card below the shopping list)
-  const oe = $("#orders");
-  oe.hidden = !ordered.length; oe.classList.toggle("open", ordOpen);
-  setHtml(oe, ordered.length ? ordSection(ordered) : "");
-  drawCatBtns(spoolsOnList, onList, ordered);
+  const oe = $("#orders"), goods = sh.goods_orders || [];     // orders without filament on their way too
+  oe.hidden = !ordered.length && !goods.length; oe.classList.toggle("open", ordOpen);
+  setHtml(oe, !oe.hidden ? ordSection(ordered, goods) : "");
+  drawCatBtns(spoolsOnList, onList, ordered, goods);
   if (listDlg?.which === "orders" && oe.hidden) closeListDlg();   // the last order came in
   // the list is empty now (e.g. everything was just recorded as an order): an empty window has nothing to offer
   if (listDlg?.which === "shopping" && !open.length && !below.length && !sh.low.length && !sh.used_up.length) closeListDlg();
   const both = (q) => [...se.querySelectorAll(q), ...oe.querySelectorAll(q)];
   oe.querySelectorAll("[data-parcel]").forEach((b) => (b.onclick = () => parcelDialog(b.dataset.pord, b.dataset.parcel)));
+  oe.querySelectorAll("[data-gpar]").forEach((b) => (b.onclick = () => { const o = goods.find((x) => x.id === b.dataset.gpar); if (o) goodsParcel(o); }));
+  oe.querySelectorAll("[data-garr]").forEach((b) => (b.onclick = async () => {     // arrived today: off the list, its credits come in 14 days
+    try { await api(`api/orders/${encodeURIComponent(b.dataset.garr)}/arrived`, { method: "POST", body: { day: todayIso() } }); insights = await api("api/insights"); drawInsights(); toast(L("Marked as arrived")); }
+    catch (err) { toast(tr(err.message)); }
+  }));
   oe.querySelectorAll("[data-dscan]").forEach((b) => (b.onclick = () => startDelivery(b.dataset.pord, b.dataset.dscan, b.dataset.pname)));
   oe.querySelectorAll("[data-arrgo]").forEach((b) => (b.onclick = () => { showView("storage"); highlight(b.dataset.arrgo); }));
   drawDelivery();
@@ -10313,7 +10358,7 @@ function bindOrdOv(root) {
   }));
 }
 function ordOverview() {
-  const gs = ordGroups(); if (!gs.length) return "";
+  const gs = ordGroups(), goods = insights?.shopping?.goods_orders || []; if (!gs.length && !goods.length) return "";
   // BES-8: the value of the spools still on the way (price paid per spool), not the total of the whole order
   const openVal = (g) => g.items.every((x) => x.price != null) ? g.items.reduce((a, x) => a + (x.qty || 1) * x.price, 0) : null;
   const row = (g) => { const p = g.items[0], k = g.items.reduce((a, x) => a + (x.qty || 1), 0), sh = g.items.filter((x) => x.parcel).reduce((a, x) => a + (x.qty || 1), 0);
@@ -10322,7 +10367,12 @@ function ordOverview() {
     return `<li role="button" tabindex="0" data-goord="${esc(g.id)}"><span class="ordsw">${g.items.slice(0, 8).map((x) => sw(x)).join("")}</span><span class="grow"><b>${esc(t)}</b>
       <span class="sub">${esc(Lp(k, "{0} spool", "{0} spools"))}${openVal(g) != null ? " · " + money(openVal(g)) : ""} · ${sh ? esc(sh >= k ? L("all shipped") : L("{0} shipped", sh)) : esc(L("not shipped yet"))}</span></span><span class="chev">›</span></li>`; };
   const n = gs.reduce((a, g) => a + g.items.reduce((b, x) => b + (x.qty || 1), 0), 0), val = gs.reduce((a, g) => a + (openVal(g) || 0), 0);
-  return `<div class="tool ordtool" data-sv="overview"><h3>${L("Running orders")} <span class="sub">${esc(Lp(n, "{0} spool on the way", "{0} spools on the way"))}${val ? " · " + money(val) : ""}</span></h3><ul class="shop ordov">${gs.map(row).join("")}</ul></div>`;
+  const grow = (o) => { const k = o.goods.reduce((a, x) => a + (x.qty || 1), 0) || 1;
+    return `<li role="button" tabindex="0" data-goord="${esc(o.id)}"><span class="ordsw"><span class="gico" aria-hidden="true">${icon("box")}</span></span><span class="grow"><b>${esc(L("Order of {0}", dateShort(o.date)))}</b>
+      <span class="sub">${esc([o.kind === "shop" ? o.shop : "", Lp(k, "{0} item", "{0} items"), o.total != null ? money(o.total) : "", o.parcel ? L("all shipped") : L("not shipped yet")].filter(Boolean).join(" · "))}</span></span><span class="chev">›</span></li>`; };
+  const head = n ? Lp(n, "{0} spool on the way", "{0} spools on the way") + (val ? " · " + money(val) : "") + (goods.length ? " · " + Lp(goods.length, "{0} more order", "{0} more orders") : "")
+    : Lp(goods.length, "{0} order on the way", "{0} orders on the way");
+  return `<div class="tool ordtool" data-sv="overview"><h3>${L("Running orders")} <span class="sub">${esc(head)}</span></h3><ul class="shop ordov">${gs.map(row).join("")}${goods.map(grow).join("")}</ul></div>`;
 }
 // #86: time range of the statistics (not for the overview, which shows the stock now); remembered on this device
 let statRange = (() => { try { return JSON.parse(pref("statRange", "") || "null") || { p: "12m" }; } catch (e) { return { p: "12m" }; } })();

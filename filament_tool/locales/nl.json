@@ -3799,5 +3799,16 @@
  "Several at once": "Meerdere tegelijk",
  "Select, tap the spools, then Lock slot": "Selecteren, tik op de spoelen, dan Plek vergrendelen",
  "A whole storage": "Een hele opslag",
- "Options › Storage › “Does every color keep its slot here?”": "Opties › Opslag › “Houdt elke kleur hier haar plek?”"
+ "Options › Storage › “Does every color keep its slot here?”": "Opties › Opslag › “Houdt elke kleur hier haar plek?”",
+ "Marked as arrived": "Gemarkeerd als aangekomen",
+ "Order without filament": "Bestelling zonder filament",
+ "Other things": "Overige spullen",
+ "Parcel": "Pakket",
+ "With the tracking number the order shows a link to follow the parcel.": "Met het trackingnummer toont de bestelling een link om het pakket te volgen.",
+ "{0} item": "{0} artikel",
+ "{0} items": "{0} artikelen",
+ "{0} more order": "{0} andere bestelling",
+ "{0} more orders": "{0} andere bestellingen",
+ "{0} order on the way": "{0} bestelling onderweg",
+ "{0} orders on the way": "{0} bestellingen onderweg"
 }

@@ -932,6 +932,49 @@ def order_goods(o: dict) -> list:
     return out
 
 
+RUNNING_GOODS_DAYS = 30
+
+
+def _goods_only(o: dict) -> bool:
+    """An order without filament: from Bambu Lab (nozzles, plates …) or from another shop with no spools in it."""
+    return o.get("kind") == "other" or (o.get("kind") == "shop" and not o.get("items"))
+
+
+def running_goods(st: dict) -> list:
+    """Orders without filament still on the way, for "Running orders": no day of arrival yet (credits due on a day
+    that is only estimated do not count as one), not older than RUNNING_GOODS_DAYS (older ones from before this
+    existed would all show up at once), not the rewards and coupons from the credit history."""
+    since = (datetime.now().date() - timedelta(days=RUNNING_GOODS_DAYS)).isoformat()
+    out = []
+    for o in st.get("orders") or []:
+        if not isinstance(o, dict) or not _goods_only(o) or o.get("imported") or o.get("arrived"):
+            continue
+        if o.get("credits_due") and not o.get("credits_estimated"):
+            continue
+        if str(o.get("date") or "")[:10] < since or not (o.get("name") or o.get("goods") or o.get("subtotal")):
+            continue
+        out.append({"id": o["id"], "kind": o.get("kind"), "shop": o.get("shop") or "", "date": str(o.get("date") or "")[:10],
+                    "total": o.get("total"), "goods": order_goods(o), "parcel": o.get("parcel"), "invoice": bool(o.get("invoice"))})
+    out.sort(key=lambda x: x["date"], reverse=True)
+    return out
+
+
+@settings.changes
+def order_parcel(oid: str, carrier: str = "", tracking: str = "") -> None:
+    """The parcel of an order without filament (carrier, tracking number); both empty: no parcel."""
+    st = settings.load()
+    orders = list(st.get("orders") or [])
+    k = next((n for n, o in enumerate(orders) if isinstance(o, dict) and o.get("id") == oid), None)
+    if k is None or not _goods_only(orders[k]):
+        raise ValueError("Order not found")
+    carrier, tracking = str(carrier or "")[:20], " ".join(str(tracking or "").split())[:60]
+    o = {x: v for x, v in orders[k].items() if x != "parcel"}
+    if carrier or tracking:
+        o["parcel"] = {"carrier": carrier, "tracking": tracking, "date": (orders[k].get("parcel") or {}).get("date") or datetime.now().strftime("%Y-%m-%d")}
+    orders[k] = o
+    settings.save({"orders": orders})
+
+
 def parts_from_order(oid: str, pick: Optional[list] = None) -> int:
     """Items of an order without filament as spare parts in stock: the ones picked ([{name, qty}]), else all of
     them. Items that are in stock already just count up. Returns how many were added."""
@@ -1133,7 +1176,7 @@ def order_arrived(oid: str, day: str = "") -> None:
     if str(orders[k].get("date") or "")[:10] > got.isoformat():
         raise ValueError("That day is before the order date")      # BES-10: the credits would be booked at once
     due = got + timedelta(days=CREDITS_DELAY_DAYS)
-    o, credits = {**orders[k], "credits_due": due.isoformat()}, int(st.get("credits") or 0)
+    o, credits = {**orders[k], "credits_due": due.isoformat(), "arrived": got.isoformat()}, int(st.get("credits") or 0)
     if _booked(o) and due > today and int(o.get("credits_earned") or 0) > 0:
         o["credits_booked"] = False
         credits = max(0, credits - int(o["credits_earned"]))
@@ -1599,7 +1642,8 @@ def all_insights(conn: sqlite3.Connection) -> dict:
     refills = conn.execute("SELECT COUNT(*) FROM spools WHERE is_refill = 1 AND status = 'stored'").fetchone()[0]
     from .logic import line_info
     bulk_lines = sorted(k for k, v in (line_info().get("lines") or {}).items() if v.get("bulk"))   # lines with the shop's volume discount
-    return {"shopping": {**shop, "noted": mine, "arrived": arrived(conn, st, mine), "refills_stored": refills, "bulk_lines": bulk_lines}, "drying": drying(conn, st), "containers": containers(conn, st), "usage": consumption(conn)}
+    return {"shopping": {**shop, "noted": mine, "arrived": arrived(conn, st, mine), "refills_stored": refills, "bulk_lines": bulk_lines,
+                         "goods_orders": running_goods(st)}, "drying": drying(conn, st), "containers": containers(conn, st), "usage": consumption(conn)}
 
 
 # --- shop invoices (PDF): the prices really paid for an order -------------------------------------------------------

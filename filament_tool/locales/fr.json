@@ -3799,5 +3799,16 @@
  "Several at once": "Plusieurs à la fois",
  "Select, tap the spools, then Lock slot": "Sélectionner, touche les bobines, puis Verrouiller l'emplacement",
  "A whole storage": "Tout un stockage",
- "Options › Storage › “Does every color keep its slot here?”": "Options › Stockage › « Chaque couleur garde-t-elle ici son emplacement ? »"
+ "Options › Storage › “Does every color keep its slot here?”": "Options › Stockage › « Chaque couleur garde-t-elle ici son emplacement ? »",
+ "Marked as arrived": "Marqué comme arrivé",
+ "Order without filament": "Commande sans filament",
+ "Other things": "Autres articles",
+ "Parcel": "Colis",
+ "With the tracking number the order shows a link to follow the parcel.": "Avec le numéro de suivi, la commande affiche un lien pour suivre le colis.",
+ "{0} item": "{0} article",
+ "{0} items": "{0} articles",
+ "{0} more order": "{0} autre commande",
+ "{0} more orders": "{0} autres commandes",
+ "{0} order on the way": "{0} commande en route",
+ "{0} orders on the way": "{0} commandes en route"
 }
