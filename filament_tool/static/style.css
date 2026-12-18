@@ -883,6 +883,12 @@ body:not(.optsearching) #tools h2.optgroup { display: none; }
 .printer .pcam[hidden] { display: none; }
 .printer .pcam img { display: block; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity .3s; }
 .printer .pcam.live img { opacity: 1; }
+.pcam .camstill { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.camdlg .pcam .camstill { object-fit: contain; }
+.pcam img { position: relative; }
+.camdlg .pcam img { opacity: 0; transition: opacity .3s; }
+.camdlg .pcam.live img { opacity: 1; }
+.pcam .camstill ~ .sub { display: none !important; }
 .printer .pcam > .sub { position: absolute; inset: 0; display: grid; place-items: center; }
 .printer .pcam.live > .sub { display: none; }
 .printer .pcam.zoom { position: fixed; inset: 0; z-index: 60; margin: 0; border-radius: 0; aspect-ratio: auto; background: #000; cursor: zoom-out; }
@@ -3603,7 +3609,15 @@ body:not(.rail):not(.railicons) header #stats .statsbody { transform-origin: 56p
 .jobname .pprojtag { font-weight: 400; }
 .jnfield { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; text-align: left; }
 .jnfield > span { font-size: 13px; color: var(--quiet); }
-.jnfield input { width: 100%; box-sizing: border-box; }
+.jnfield input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
+.projin { position: relative; display: block; min-width: 0; }
+.projin input, .jnfield .projin input { padding-right: 38px; }
+.projdrop { position: absolute; right: 3px; top: 50%; transform: translateY(-50%); width: 32px; height: 28px; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; display: grid; place-items: center; color: var(--quiet); }
+.projdrop[hidden] { display: none; }
+.pickmenu > button.at { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.projdrop svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.dlist .drow.pprojrow .projin { flex: 1 1 auto; max-width: 220px; }
+.dlist .drow.pprojrow .projin input { width: 100%; box-sizing: border-box; max-width: none; padding-right: 36px; }
 .cesecnote { margin: 0 0 8px; font-size: 13px; }
 /* "What goes in here?" per storage and reserve: material chips */
 .cemats { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 0 10px; }
@@ -3860,9 +3874,8 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .msgrow .msgt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .msgrow > .tgl { flex: none; }
 .msgrow.off > span { color: var(--quiet); }
-.msgoff { margin: 0; padding: 14px 16px 4px; border-top: 1px solid var(--line); font-size: 13px; font-weight: 600; color: var(--quiet); }
-.msgoff + .msgrow { border-top: 0; }
-.msgoff:first-child { border-top: 0; }
+.msgwin h4 { margin: 16px 0 8px; text-align: left; }
+.msgwin .optcard { text-align: left; }
 /* credits: the three numbers of Bambu Lab's page, orders as rows that unfold */
 .crstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .crstats > div { display: flex; flex-direction: column; gap: 1px; padding: 14px; min-width: 0; }
@@ -5169,6 +5182,7 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .printer .pinfo { container-type: inline-size; }
 .printer .pjobnew .dtiles { margin-bottom: 8px; gap: 8px; }
 .printer .ptiles { margin-bottom: 8px; gap: 6px; }
+.printer .pjobnew .pjobhead { padding-left: 12px; }      /* in line with the text of the camera row and the tiles */
 .pjobnew .pjobhead.hasbtns { position: relative; padding-right: 92px; min-height: 40px; justify-content: center; }
 .pjobhead .pjobbtns { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 0; }
 .pjobbtns .pctlbtns button { width: 36px; height: 34px; padding: 0; justify-content: center; }
@@ -5177,6 +5191,7 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .printer .pcheck .swatch { width: 20px; height: 20px; }
 .printer .pcheck .grow { flex: 1; min-width: 0; line-height: 1.3; }
 .printer .pcheck .grow .sub { display: block; font-weight: 400; font-size: 12px; margin: 0; }
+.printer .pcheck .nb { white-space: nowrap; }
 .printer .pcheck .jobst { flex: none; width: auto; font-size: 12.5px; }
 .printer .pcheck .jobst i { font-style: normal; }
 .printer .ptiles .dtile { border-radius: 14px; padding: 9px 10px; }

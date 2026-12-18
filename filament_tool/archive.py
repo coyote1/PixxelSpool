@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from . import db, host, settings, toolpath
+from . import db, dye, host, settings, toolpath
 
 log = logging.getLogger("archive")
 OUT, IN = db.DATA_DIR / "archive", db.DATA_DIR / "archive-backup"
@@ -130,6 +130,12 @@ def keep(data, name: str, model: str = "") -> Optional[str]:
     raw = data.getvalue() if isinstance(data, io.BytesIO) else bytes(data)
     sha = hashlib.sha256(raw).hexdigest()
     with _lock:
+        try:            # the copy with dyed pictures PixxelSpool sent to the printer: the file it was made from
+            first = dye.origin(zipfile.ZipFile(io.BytesIO(raw)))
+        except (zipfile.BadZipFile, ValueError):
+            return None
+        if first and path(first):
+            return first
         d = folder()
         f = d / f"{sha}.3mf"
         if f.exists() and _meta_path(f).exists():

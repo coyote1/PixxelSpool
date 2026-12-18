@@ -29,7 +29,7 @@ from . import settings, insights
 from . import db, jobnames, logic
 from .reader import ReaderThread
 from .homeassistant import HAThread
-from . import archive, auth, bambu, brands, camera, habuttons, hms, host, logs, news, notices, offsite, printqueue, push, remote, stats, updater, vprinter
+from . import archive, auth, bambu, brands, camera, dye, habuttons, hms, host, logs, news, notices, offsite, printqueue, push, remote, stats, updater, vprinter
 from . import halink, wireless_reader
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
@@ -1668,6 +1668,13 @@ def job_name(payload: dict = Body(...)):
     return r
 
 
+@app.get("/api/projects")
+def projects_get():
+    """Project names to choose from for a print (stats.project_names)."""
+    with db.session() as conn:
+        return stats.project_names(conn, jobnames.projects())
+
+
 @app.get("/api/prints")
 def prints_get(month: str = "", printer: str = ""):
     """Recorded prints of one month (YYYY-MM), e.g. to remove a wrong value from the statistics."""
@@ -1979,7 +1986,16 @@ def archive_print(sha: str, payload: dict = Body(...)):
         broadcast({"type": "queue"})
     try:
         try:
-            remote = bambu.upload_print_file(cfg, archive.path(sha), m["name"], sha[:6])
+            # printed with other colors than in the file: the printer's screen shows the picture in those (dye.py)
+            cols = dye.colors(pl["filaments"], {fe["id"]: trays[picked[fe["id"]]].get("color") for fe in pl["filaments"]})
+            own = dye.copy(archive.path(sha), sha, pl["plate"], cols) if cols else None
+            try:
+                local = own or archive.path(sha)
+                remote = bambu.upload_print_file(cfg, local, m["name"], sha[:6], dye.sent(t.pid, sha))
+                dye.sent(t.pid, sha, os.path.getsize(local))
+            finally:
+                if own:
+                    dye.remove(own)
         except Exception as e:
             logging.getLogger("bambu").warning("Print file %s not sent to the printer: %s", m["name"], e)
             raise logic.InventoryError("The print file could not be sent to the printer")

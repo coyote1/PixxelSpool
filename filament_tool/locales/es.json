@@ -3871,10 +3871,8 @@
  "Color {0}": "Color {0}",
  "Add another color": "Añadir otro color",
  "Successful": "Con éxito",
- "The last 10 messages of your printers. A message you switch off no longer shows up in PixxelSpool: not in the bell, not as a push and not on the printer card. It stays in this list under “Switched off” until you switch it on again. The printer itself still shows it.": "Los 10 últimos mensajes de tus impresoras. Si desactivas uno, ya no aparece en PixxelSpool: ni en la campana, ni como notificación push, ni en la tarjeta de la impresora. Se queda en esta lista, en «Desactivados», hasta que lo vuelvas a activar. La propia impresora lo sigue mostrando.",
  "Message {0} without a description": "Mensaje {0} sin descripción",
  "Message not found": "Mensaje no encontrado",
- "No messages yet. As soon as a printer reports something, you can switch it off here.": "Aún no hay mensajes. En cuanto una impresora avise de algo, podrás desactivarlo aquí.",
  "Since you weighed this spool, PixxelSpool subtracts every print from its weight. The rough reading of the AMS does not count. Use the AMS reading again?": "Desde que pesaste esta bobina, PixxelSpool resta cada impresión de su peso. La lectura aproximada del AMS no cuenta. ¿Volver a usar la lectura del AMS?",
  "Remaining amount": "Cantidad restante",
  "Use the AMS reading": "Usar la lectura del AMS",
@@ -3895,5 +3893,13 @@
  "spool almost empty": "bobina casi vacía",
  "The AMS measures only roughly here. Weigh the spool to be sure.": "El AMS solo mide de forma aproximada aquí. Pesa la bobina para estar seguro.",
  "In the file": "En el archivo",
- "Replaced by": "Sustituido por"
+ "Replaced by": "Sustituido por",
+ "A message you switch off no longer shows up in PixxelSpool: not in the bell, not as a push and not on the printer card. It stays here until you switch it on again. The printer itself still shows it.": "Un mensaje que desactives ya no aparece en PixxelSpool: ni en la campana, ni como notificación push, ni en la tarjeta de la impresora. Se queda aquí hasta que lo vuelvas a activar. La propia impresora lo sigue mostrando.",
+ "Messages of your printers": "Mensajes de tus impresoras",
+ "Switch off single ones, e.g. the open door.": "Desactiva algunos, p. ej. la puerta abierta.",
+ "The last messages": "Los últimos mensajes",
+ "all on": "todos activados",
+ "none yet": "todavía ninguno",
+ "{0} switched off": "{0} desactivados",
+ "Choose a project": "Elegir proyecto"
 }

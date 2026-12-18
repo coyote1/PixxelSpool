@@ -229,8 +229,9 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         </section>
         <section id="msgsec">
           <h4>Printer messages</h4>
-          <div class="optcard" id="msglist"></div>
-          <p class="sub">The last 10 messages of your printers. A message you switch off no longer shows up in PixxelSpool: not in the bell, not as a push and not on the printer card. It stays in this list under “Switched off” until you switch it on again. The printer itself still shows it.</p>
+          <div class="optcard">
+            <div class="optrow"><span>Messages of your printers<small class="ohint">Switch off single ones, e.g. the open door.</small></span><span><span class="sub" id="msgsum"></span> <button class="small" id="msgopen">Show</button></span></div>
+          </div>
         </section>
         <section>
           <h4>Wireless reader</h4>

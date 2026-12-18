@@ -333,6 +333,19 @@ def set_project(conn: sqlite3.Connection, print_id: int, project: str) -> bool:
     return conn.execute("UPDATE prints SET project = ? WHERE id = ?", (project or None, print_id)).rowcount > 0
 
 
+PROJECT_DAYS = 90       # a project without a print for this long is not suggested any more (typing its name still finds it)
+
+
+def project_names(conn: sqlite3.Connection, named: Optional[list] = None) -> dict:
+    """Projects to choose from, the last used first: {"recent": […], "older": […]}. named: projects given to files whose
+    print is not recorded yet (jobnames.projects)."""
+    rows = conn.execute("SELECT project, MAX(ts) >= datetime('now', 'localtime', ?) AS new FROM prints WHERE COALESCE(project, '') != '' "
+                        "GROUP BY project ORDER BY MAX(ts) DESC", (f"-{PROJECT_DAYS} days",)).fetchall()
+    known = {r["project"] for r in rows}
+    return {"recent": [p for p in dict.fromkeys(named or []) if p not in known] + [r["project"] for r in rows if r["new"]],
+            "older": [r["project"] for r in rows if not r["new"]]}
+
+
 def price_history(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999") -> list:
     """Paid price per spool by delivery day, per line, spools and refills apart (F13). Free spools (0) are left out.
     Only lines with at least two deliveries with a price."""

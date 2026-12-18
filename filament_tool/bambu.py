@@ -954,6 +954,14 @@ def plate_pngs(z, plate) -> tuple:
             return None
         return b if b.startswith(b"\x89PNG") else None
     n = int(plate or 1)
+    from . import archive, dye
+    first = dye.origin(z)
+    if first and archive.path(first):       # a copy PixxelSpool sent with dyed pictures: those of the archived file
+        try:
+            with zipfile.ZipFile(archive.path(first)) as o:
+                return plate_pngs(o, plate)
+        except (OSError, zipfile.BadZipFile, ValueError):
+            pass
     big = png(f"Metadata/plate_{n}.png") or png("Metadata/plate_1.png")
     return big, png(f"Metadata/plate_{n}_small.png") if big else None
 
@@ -1000,10 +1008,10 @@ def download_print_file(cfg: dict, name: str = "", path: str = ""):
     return buf
 
 
-def upload_print_file(cfg: dict, local, name: str, tag: str) -> str:
+def upload_print_file(cfg: dict, local, name: str, tag: str, mine: Optional[list] = None) -> str:
     """Put a print file onto the printer's SD card (top folder) for printing it; one of that name and size already
     there is taken as it is, another of that name stays and the file gets a name of its own (with tag, a short id of
-    the file). Returns its path there."""
+    the file). mine: sizes of copies PixxelSpool sent before (dye.sent), those may be written over. Returns its path there."""
     size = os.path.getsize(local)
     stem = name[:-len(".gcode.3mf")] if name.lower().endswith(".gcode.3mf") else name.rsplit(".", 1)[0]
     own = "%s (%s).gcode.3mf" % (stem, tag)
@@ -1020,8 +1028,12 @@ def upload_print_file(cfg: dict, local, name: str, tag: str) -> str:
                 target = "/" + alt
                 break
             try:
-                if f.size("/" + alt) == size:
+                have = f.size("/" + alt)
+                if have == size:
                     return "/" + alt
+                if have in (mine or []):
+                    target = "/" + alt
+                    break
             except ftplib.Error:
                 pass
         conn = f.transfercmd("STOR " + target)

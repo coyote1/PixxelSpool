@@ -9394,9 +9394,9 @@ function pcheck(pid) {
   const ST = enoughMarks();
   return `<ul class="pcheck">${j.rows.map((r) => {
     const sp = r.spool, bad = r.state === "tight" || r.state === "short";
-    const spare = bad ? (r.spare ? ` · ${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b>` : sp ? " · " + L("no spare spool") : "") : "";
+    const spare = bad ? (r.spare ? `<span class="nb">${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b></span>` : sp ? `<span class="nb">${L("no spare spool")}</span>` : "") : "";
     const backup = r.backup?.length ? " · " + L("then {0}", backupNames(r, true)) : "";
-    return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}>${sp ? sw(sp) : ""}<span class="grow">${esc(tr(r.slot).replace("AMS 1 · ", ""))}<span class="sub">${fmtW(r.need_g)}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " " + L(r.weighed ? "of {0} g (weighed)" : "of approx. {0} g", r.have_g) : ""}${backup}${spare}</span></span>
+    return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}>${sp ? sw(sp) : ""}<span class="grow">${esc(tr(r.slot).replace("AMS 1 · ", ""))}<span class="sub">${fmtW(r.need_g)}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " " + L(r.weighed ? "of {0} g (weighed)" : "of approx. {0} g", r.have_g) : ""}${backup}${spare ? `<br>${spare}` : ""}</span></span>
       <span class="jobst"><i aria-hidden="true">${ST[r.state][0]}</i> ${ST[r.state][1]}</span></li>`;
   }).join("")}</ul>`;
 }
@@ -9410,12 +9410,16 @@ function syncCam() {
   const img = box.querySelector("img");
   const p = shownPrinter();
   const avail = (SET().camera || "off") !== "off" && !!p?.connected && !$("#printer").hidden && $("#printer").getClientRects().length > 0;   // not in a hidden view
-  const want = avail && cam.open && !document.hidden && !cam.dlg && !listDlg && !printSheet;   // the control window shows its own picture meanwhile; behind a large window every picture would blur the page anew
+  const front = cam.dlg || listDlg || printSheet;   // the control window shows its own picture meanwhile; behind a large window every picture would blur the page anew
+  const want = avail && cam.open && !document.hidden && !front;
   const tg = $("#pcamtoggle");
   if (tg) { tg.hidden = !avail; tg.classList.toggle("open", cam.open); tg.title = L(cam.open ? "Hide camera" : "Show camera"); tg.setAttribute("aria-expanded", cam.open); }
-  box.hidden = !want;
+  if (!want && cam.want && p?.id === cam.pid) camStill(box);
+  if (cam.pid && p && p.id !== cam.pid) camStill(box, false);
+  box.hidden = !(avail && cam.open);   // it keeps its place while it pauses (behind a window, in another tab), with the last picture: nothing jumps
   if (!want && cam.big) camBig(false);
   if (want && (!cam.want || cam.pid !== p.id || Date.now() - cam.since > 540000)) {   // reconnect after 9 minutes (the server ends the stream after 10)
+    if (cam.want && cam.pid === p.id) camStill(box);
     box.classList.remove("live"); cam.since = Date.now(); cam.pid = p.id;
     camPlay(img, camSrc(p.id));
     // DRU-4: a stream that ends without any picture gives no error event in every browser: check after 25 s
@@ -9461,8 +9465,17 @@ async function camRead(img, src, signal) {
 // the large window asks for the printer's full resolution, the preview gets a smaller picture (camera.py)
 const camSrc = (pid) => `api/camera/stream?printer=${encodeURIComponent(pid)}${cam.big ? "&hd=1" : ""}&t=${Date.now()}`;
 function camHd() {
-  const img = $("#pcam img");
-  if (img && cam.want) { cam.since = Date.now(); camPlay(img, camSrc(cam.pid)); }
+  const box = $("#pcam"), img = box?.querySelector("img");
+  if (img && cam.want) { camStill(box); box.classList.remove("live"); cam.since = Date.now(); camPlay(img, camSrc(cam.pid)); }
+}
+// the last picture stays as a still under the live one while the stream changes or pauses, the next one fades in over it
+function camStill(box, keep = true) {
+  const old = box.querySelector(".camstill"), img = box.querySelector("img");
+  if (!keep) { old?.remove(); return; }
+  if (!box.classList.contains("live") || !img?.naturalWidth) return;      // no new picture: the one before stays
+  const c = old || document.createElement("canvas"); c.className = "camstill";
+  try { c.width = img.naturalWidth; c.height = img.naturalHeight; c.getContext("2d").drawImage(img, 0, 0); } catch (e) { c.remove(); return; }
+  if (!old) box.prepend(c);
 }
 function camToggle() {
   const b = document.createElement("button"); b.id = "pcamtoggle"; b.className = "pcamtoggle fold"; b.hidden = true;
@@ -9488,7 +9501,7 @@ function camBox() {
   box.innerHTML = `<img alt=""><span class="sub">${L("Camera connecting …")}</span>`;
   const img = box.querySelector("img");
   img.onload = () => { box.classList.add("live"); const lab = box.querySelector("span.sub"); if (lab) lab.textContent = L("Camera connecting …"); };
-  img.onerror = () => { if (!cam.want) return; box.classList.remove("live"); clearTimeout(cam.t);
+  img.onerror = () => { if (!cam.want) return; box.classList.remove("live"); camStill(box, false); clearTimeout(cam.t);
     // DRU-4: the stream ended without a picture: say why (the server knows), then try again
     const lab = box.querySelector("span.sub");
     api(`api/camera?printer=${encodeURIComponent(cam.pid)}`).then((c) => {
@@ -9539,10 +9552,15 @@ function camBig(on) {
   if (!on) {
     if (!cur) return;
     cam.big = false; cur.classList.remove("in"); cam.unzoom?.(); cam.unzoom = null; camHd();
-    setTimeout(() => { cur.remove(); if (printerData) drawPrinter(); }, 180);
+    setTimeout(() => { cur.remove(); cam.hold = null; if (printerData) drawPrinter(); }, 180);
     return;
   }
   if (cur || !box || !box.classList.contains("live")) return;
+  // a still picture keeps the place in the card while the node is in the window
+  camStill(box); const hold = cam.hold = document.createElement("div"); hold.className = "pcam hold";
+  const last = box.querySelector(".camstill");
+  if (last) { const c = last.cloneNode(); c.getContext("2d").drawImage(last, 0, 0); hold.append(c); }
+  box.before(hold);
   cam.big = true; camHd();
   const p = shownPrinter();
   const wrap = document.createElement("div"); wrap.className = "dlgwrap camwrap"; wrap.id = "camdlg";
@@ -9700,8 +9718,8 @@ function drawPrinter() {
   el.hidden = !list.length;
   const nb = document.querySelector('#nav [data-view="printerview"]'); if (nb) { nb.hidden = el.hidden; syncTabbar(); }
   // keep the camera nodes alive across redraws (moving them does not interrupt the stream)
-  const tg = $("#pcamtoggle") || camToggle(), big = cam.big && $("#camdlg");
-  const box = big ? document.createElement("div") : $("#pcam") || cam.box || camBox();   // the large camera dialog keeps the real one
+  const tg = $("#pcamtoggle") || camToggle(), big = $("#camdlg");
+  const box = big ? cam.hold || document.createElement("div") : $("#pcam") || cam.box || camBox();   // the large camera dialog keeps the real one
   tg.remove(); box.remove();
   if (el.hidden) { el.innerHTML = ""; el.append(tg); if (!big) el.append(box); else camBig(false); return syncCam(); }
   const open = shownPrinter();
@@ -9720,7 +9738,7 @@ function drawPrinter() {
       ${isOpen ? `<div class="pcamslot"></div><div class="pinfo">${pfull(p)}</div>` : pmini(p) + pams(p, false)}</div>`;
   }).join("");
   const slot = el.querySelector(".pcard.open .pcamslot");
-  if (!big) { if (slot) slot.append(tg, box); else el.append(tg, box); } else if (slot) slot.append(tg); else el.append(tg);
+  (slot || el).append(tg, box);
   el.querySelectorAll(".phead.fold").forEach((h) => (h.onclick = (e) => {
     if (e.target.closest("[data-light], [data-plug]")) return;
     const id = h.parentElement.dataset.pid, opening = !h.parentElement.classList.contains("open");
@@ -11603,7 +11621,6 @@ function closePrintSheet() {
 function drawPrintSheet() {
   const ps = printSheet; if (!ps) return;
   const p = ps.p, rows = (p.detail || []).filter((x) => x.grams > 0);
-  const names = [...new Set([...(prnLog?.projects || ps.same?.projects || []), ...(statsData?.projects || []).map((x) => x.name)])];
   const more = [`<button data-ps="rename">${L("Rename")}</button>`, p.archive ? `<button data-ps="download">${L("Download print file")}</button><button class="danger" data-ps="rmfile">${L("Remove print file")}</button>` : "",
     `<button class="danger" data-ps="delete">${L("Remove print")}</button>`].filter(Boolean);
   const main = [`<button class="${rows.length || p.archive ? "" : "primary"}" data-ps="usage">${rows.length ? L("Change amounts") : L("Add amounts")}</button>`,
@@ -11621,12 +11638,11 @@ function drawPrintSheet() {
     ${detList([
       detRow(L("Status"), p.state === "failed" ? `<span class="badge bad">${L("Not successful · cancelled")}</span>`
         : p.skipped ? `<span class="badge warn">${esc(L("Finished") + " · " + skipTxt(p))}</span>` : `<span class="badge ok">${L("Finished")}</span>`),
-      `<div class="drow pprojrow"><dt>${L("Project")}</dt><dd><input data-pproj list="projnames" value="${esc(p.project || "")}" placeholder="${esc(L("e.g. Gift for Sam"))}" maxlength="80" autocomplete="off" aria-label="${esc(L("Project"))}">
-        <datalist id="projnames">${names.map((n) => `<option value="${esc(n)}">`).join("")}</datalist><button class="small" data-ps="project">${L("Save")}</button></dd></div>`,
+      `<div class="drow pprojrow"><dt>${L("Project")}</dt><dd><input data-pproj value="${esc(p.project || "")}" placeholder="${esc(L("e.g. Gift for Sam"))}" maxlength="80" autocomplete="off" aria-label="${esc(L("Project"))}"><button class="small" data-ps="project">${L("Save")}</button></dd></div>`,
     ])}
     ${rows.length ? `${p.skipped && p.note !== "hand" ? `<p class="sub dnote">${L("Objects were skipped: the amounts of the print file are too high. Weigh the print or correct the amounts.")}</p>` : ""}${p.note === "hand" ? `<p class="sub dnote">${p.state === "failed" ? L("The print was not successful: the amounts were entered by hand, e.g. the weighed leftovers.") : L("Amounts entered by hand.")}</p>` : p.note === "copy" ? `<p class="sub dnote">${L("The print file could not be read: amounts taken from an earlier print of the same file.")}</p>` : ""}${detList(fil)}`
       : `<p class="sub dnote">${esc(p.grams ? L("The amount is not split among the spools.") : L("No amounts were read from the print file, so usage and cost are unknown."))}</p>`}</div><div class="pssame"></div></div>`;
-  drawSamePrints();
+  drawSamePrints(); projPick(ps.el.querySelector("[data-pproj]"));
   if (p.archive) bind3d(ps.el.querySelector(".pshot"), ps, `api/archive/${p.archive}/toolpath?plate=${p.plate || 0}`, p.recolor);
 }
 // below: every print of the same file, when there is more than this one; a tap shows that one here
@@ -12485,6 +12501,50 @@ function pickList(sel) {
   btn.onkeydown = (e) => { if (e.key === "ArrowDown" && menu.hidden) { e.preventDefault(); open(); } };
   sel.sync();
 }
+// the project of a print: typing finds every project, the list below shows those printed lately (stats.project_names).
+// The app's own list: the browser's one for <datalist> looks different everywhere and Safari hardly shows it
+function projPick(inp) {
+  if (!inp || inp.dataset.pick) return;
+  inp.dataset.pick = "1"; inp.autocomplete = "off"; inp.setAttribute("role", "combobox"); inp.setAttribute("aria-autocomplete", "list");
+  const wrap = document.createElement("span"); wrap.className = "projin"; inp.before(wrap);
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "projdrop"; btn.tabIndex = -1; btn.hidden = true;
+  btn.setAttribute("aria-label", L("Choose a project")); btn.title = L("Choose a project");
+  btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+  wrap.append(inp, btn);
+  const menu = document.createElement("div"); menu.className = "pickmenu"; menu.setAttribute("role", "listbox");
+  let names = { recent: [], older: [] }, at = -1;
+  api("api/projects").then((d) => { names = d; btn.hidden = !d.recent.length; if (document.activeElement === inp) open(); }).catch(() => {});
+  const gone = new MutationObserver(() => { if (!inp.isConnected) close(); });      // the window closed under the list
+  const close = () => { at = -1; gone.disconnect(); menu.remove(); inp.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); removeEventListener("resize", place); document.removeEventListener("scroll", place, true); };
+  const away = (e) => { if (!wrap.contains(e.target) && !menu.contains(e.target)) close(); };
+  const place = () => {
+    if (!inp.isConnected) return close();
+    const r = wrap.getBoundingClientRect(), vh = window.visualViewport?.height || innerHeight, h = Math.min(menu.scrollHeight, 240), below = vh - r.bottom - 12, dn = below >= h || below >= r.top;
+    Object.assign(menu.style, { left: r.left + "px", width: r.width + "px", maxHeight: Math.max(90, Math.min(240, dn ? below : r.top - 14)) + "px", top: (dn ? r.bottom + 4 : Math.max(8, r.top - h - 4)) + "px" });
+  };
+  const open = (all) => {
+    const q = all ? "" : inp.value.trim().toLowerCase(), hit = (x) => x.toLowerCase().includes(q) && x.toLowerCase() !== q;
+    const list = q ? [...names.recent, ...names.older].filter(hit) : names.recent;
+    if (!list.length) return close();
+    at = -1; menu.innerHTML = list.slice(0, 12).map((x) => `<button type="button" role="option" tabindex="-1"${x === inp.value ? ' class="on"' : ""}>${esc(x)}</button>`).join("");
+    if (!menu.isConnected) { document.body.append(menu); gone.observe(document.body, { childList: true, subtree: true }); document.addEventListener("pointerdown", away, true); addEventListener("resize", place); document.addEventListener("scroll", place, true); }
+    inp.setAttribute("aria-expanded", "true"); place();
+  };
+  const take = (b) => { inp.value = b.textContent; inp.dispatchEvent(new Event("input", { bubbles: true })); close(); };
+  inp.addEventListener("input", () => { if (document.activeElement === inp) open(); });
+  inp.addEventListener("focus", () => open(true)); inp.addEventListener("click", () => { if (!menu.isConnected) open(true); });
+  inp.addEventListener("blur", () => setTimeout(() => { if (document.activeElement !== inp) close(); }, 150));
+  inp.addEventListener("keydown", (e) => {
+    const its = [...menu.children]; if (!menu.isConnected) { if (e.key === "ArrowDown") { e.preventDefault(); open(true); } return; }
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); at = e.key === "ArrowDown" ? (at + 1) % its.length : (at <= 0 ? its.length : at) - 1; its.forEach((b, i) => b.classList.toggle("at", i === at)); its[at]?.scrollIntoView({ block: "nearest" }); }
+    else if (e.key === "Enter" && at >= 0) { e.preventDefault(); e.stopPropagation(); take(its[at]); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
+  });
+  btn.onmousedown = (e) => e.preventDefault();      // the field keeps the focus (and the phone its keyboard as it is)
+  btn.onclick = (e) => { e.preventDefault(); if (menu.isConnected) close(); else open(true); };
+  menu.onmousedown = (e) => e.preventDefault();
+  menu.onclick = (e) => { const b = e.target.closest("button"); if (b) take(b); };
+}
 // suppliers (Options › Shopping): Bambu Lab and the shops bought from, with website, usual carrier and shipping
 let SUPS = [];
 const supHost = (u) => { try { return new URL(u).host.replace(/^www\./, ""); } catch (e) { return ""; } };
@@ -12932,22 +12992,38 @@ const PUSH_KINDS = [["print", "Print finished, cancelled, paused"], ["printer", 
 const PUSH_GROUPS = [["Prints", ["print", "printer", "job"]], ["Filament", ["stock", "minstock", "newspool", "removed", "dry"]], ["Orders", ["invoice", "budget", "parts"]], ["Humidity and room air", ["climate", "room"]], ["PixxelSpool", ["reader", "backup", "update"]]];
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
-// Options › Alerts: the last messages of the printers, each one can be switched off (notices.messages)
+// Options › Alerts: the last messages of the printers, each one can be switched off (notices.messages). The list has a
+// window of its own, the options only say how many are switched off
+let msgItems = null, msgDlg = null;
 async function loadMsgs() { try { drawMsgs((await api("api/printer/messages")).items); } catch (e) { /* offline */ } }
-function drawMsgs(items) {
+function msgRows(items) {
   const row = (m) => {
     const t = m.text || L("Message {0} without a description", m.code), sub = [m.printer, ago(m.last), m.week ? L("{0} times in 7 days", m.week) : L("not in the last 7 days")].filter(Boolean).join(" · ");
     return `<div class="optrow msgrow${m.off ? " off" : ""}"><span><span class="msgt" title="${esc(t)}">${esc(t)}</span><small class="ohint">${esc(sub)}</small></span><label class="tgl"><input type="checkbox" role="switch" data-msg="${esc(m.ecode)}"${m.off ? "" : " checked"} aria-label="${esc(t)}"><span class="tglui" aria-hidden="true"></span></label></div>`;
   };
   // the ones switched off stay below for good, so each can be switched on again
-  const off = items.filter((m) => m.off);
-  setHtml($("#msglist"), items.filter((m) => !m.off).map(row).join("") + (off.length ? `<h5 class="msgoff">${esc(L("Switched off"))}</h5>${off.map(row).join("")}` : "")
-    || `<div class="optrow"><span class="sub">${esc(L("No messages yet. As soon as a printer reports something, you can switch it off here."))}</span></div>`);
+  const on = items.filter((m) => !m.off), off = items.filter((m) => m.off);
+  return (on.length ? `<h4>${esc(L("The last messages"))}</h4><div class="optcard">${on.map(row).join("")}</div>` : "")
+    + (off.length ? `<h4>${esc(L("Switched off"))}</h4><div class="optcard">${off.map(row).join("")}</div>` : "");
 }
-$("#msglist").onchange = async (e) => {
-  const c = e.target.closest("[data-msg]"); if (!c) return;
-  try { drawMsgs((await api("api/printer/messages", { method: "POST", body: { ecode: c.dataset.msg, off: !c.checked } })).items); }
-  catch (err) { toast(tr(err.message)); c.checked = !c.checked; }
+function drawMsgs(items) {
+  msgItems = items;
+  const off = items.filter((m) => m.off).length;
+  $("#msgsum").textContent = !items.length ? L("none yet") : off ? L("{0} switched off", off) : L("all on");
+  $("#msgopen").disabled = !items.length;
+  if (msgDlg?.isConnected) setHtml(msgDlg, msgRows(items));
+}
+$("#msgopen").onclick = () => {
+  const pr = ask(`<div class="msgwin"><p class="sub">${esc(L("A message you switch off no longer shows up in PixxelSpool: not in the bell, not as a push and not on the printer card. It stays here until you switch it on again. The printer itself still shows it."))}</p><div data-msgs></div></div>`,
+    { block: true, title: L("Printer messages"), ok: L("Done"), noCancel: true });
+  msgDlg = [...document.querySelectorAll(".dlgwrap [data-msgs]")].pop();
+  setHtml(msgDlg, msgRows(msgItems || []));
+  msgDlg.onchange = async (e) => {
+    const c = e.target.closest("[data-msg]"); if (!c) return;
+    try { drawMsgs((await api("api/printer/messages", { method: "POST", body: { ecode: c.dataset.msg, off: !c.checked } })).items); }
+    catch (err) { toast(tr(err.message)); c.checked = !c.checked; }
+  };
+  return pr;
 };
 async function loadPush() {
   try { pushSt = await api("api/push"); } catch (e) { return; }
@@ -13970,15 +14046,14 @@ $("#wizopen").onclick = () => { closeNav?.(); openWizard(); };
 function fitJobNames() {}
 async function renameJob(n) {
   const file = n.dataset.file; if (!file) return;
-  const cur = n.firstChild?.textContent?.trim() || "", names = [...new Set((statsData?.projects || []).map((x) => x.name))];
+  const cur = n.firstChild?.textContent?.trim() || "";
   const pr = ask(`<p class="sub">${esc(L("PixxelSpool remembers the name for this print file: the statistics take it over, and the next print of the same file gets it too."))}</p>
     <label class="jnfield"><span>${L("Name")}</span><input id="jnname" value="${esc(cur)}" maxlength="120" autocomplete="off"></label>
-    <label class="jnfield"><span>${L("Project")}</span><input id="jnproj" list="jnprojs" value="${esc(n.dataset.project || "")}" maxlength="80" autocomplete="off" placeholder="${esc(L("e.g. Gift for Sam"))}"></label>
-    <datalist id="jnprojs">${names.map((x) => `<option value="${esc(x)}">`).join("")}</datalist>
+    <label class="jnfield"><span>${L("Project")}</span><input id="jnproj" value="${esc(n.dataset.project || "")}" maxlength="80" autocomplete="off" placeholder="${esc(L("e.g. Gift for Sam"))}"></label>
     <p class="sub">${esc(L("File: {0}", file))}</p>`, { block: true, title: L("Name this print"), ok: L("Save") });
   const v = { name: cur, project: n.dataset.project || "" }, ni = $("#jnname"), pi = $("#jnproj");
   if (ni) { ni.oninput = () => (v.name = ni.value); setTimeout(() => ni.select(), 50); }
-  if (pi) pi.oninput = () => (v.project = pi.value);
+  if (pi) { pi.oninput = () => (v.project = pi.value); projPick(pi); }
   if (!(await pr)) return;
   try { await api("api/job/name", { method: "POST", body: { file, name: v.name, project: v.project } }); toast(L("Saved")); loadPrinter(); }
   catch (err) { toast(err.message); }
