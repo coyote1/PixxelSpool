@@ -3872,5 +3872,10 @@
  "Rainbow": "Regenbogen",
  "Color {0}": "Farbe {0}",
  "Add another color": "Weitere Farbe hinzufügen",
- "Successful": "Erfolgreich"
+ "Successful": "Erfolgreich",
+ "The last 10 messages of your printers. A message you switch off no longer shows up in PixxelSpool: not in the bell, not as a push and not on the printer card. The printer itself still shows it.": "Die letzten 10 Meldungen deiner Drucker. Schaltest du eine aus, taucht sie in PixxelSpool nicht mehr auf: nicht in der Glocke, nicht als Push und nicht auf der Druckerkarte. Der Drucker selbst zeigt sie weiter an.",
+ "Message {0} without a description": "Meldung {0} ohne Beschreibung",
+ "{0} times": "{0}-mal",
+ "Message not found": "Meldung nicht gefunden",
+ "No messages yet. As soon as a printer reports something, you can switch it off here.": "Noch keine Meldungen. Sobald ein Drucker etwas meldet, kannst du es hier ausschalten."
 }

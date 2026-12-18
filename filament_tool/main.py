@@ -2648,6 +2648,20 @@ def read_notices(payload: dict = Body(default={})):
     return notices.unread()
 
 
+@app.get("/api/printer/messages")
+def printer_messages():
+    """The last messages of the printers, to switch single ones off."""
+    return {"items": [{**m, "printer": bambu.name_of(m["printer"]) if m["printer"] else ""} for m in notices.messages()]}
+
+
+@app.post("/api/printer/messages")
+def printer_message_off(payload: dict = Body(...)):
+    if not notices.set_muted(str(payload.get("ecode") or ""), bool(payload.get("off"))):
+        raise logic.InventoryError("Message not found")
+    broadcast({"type": "changed"})
+    return printer_messages()
+
+
 @app.delete("/api/notices")
 def clear_notices():
     notices.clear()
@@ -2843,6 +2857,9 @@ def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
     return out
 
 
+AMS_SLACK = 20      # grams
+
+
 def _job_view(pid: str) -> Optional[dict]:
     """Check this printer's job against the filament left in its AMS and suggest a replacement spool when short."""
     job = _current_job(pid)
@@ -2878,8 +2895,11 @@ def _job_view(pid: str) -> Optional[dict]:
             return pa == pb
         return bool(a.get("material_id")) and a.get("material_id") == b.get("material_id") and a.get("color") == b.get("color")
 
-    def state_of(have, need) -> str:
-        return "unknown" if have is None else "ok" if have >= need * tight + 5 else "tight" if have >= need else "short"
+    def state_of(have, need, t) -> str:
+        # the AMS tells whole percents only (10 g on a 1 kg spool) and guesses near the end of a spool: up to AMS_SLACK
+        # grams missing by its reading are "tight", not "not enough" (an almost empty spool often still had enough on it)
+        slack = AMS_SLACK if isinstance(t.get("remain"), (int, float)) and t["remain"] >= 0 else 0
+        return "unknown" if have is None else "ok" if have >= need * tight + 5 else "tight" if have + slack >= need else "short"
 
     rows = []
     with db.session() as conn:
@@ -2887,7 +2907,7 @@ def _job_view(pid: str) -> Optional[dict]:
             t = by_name.get(slot) or {}
             need = left(grams)
             have = own = have_of(t)
-            state = state_of(have, need)
+            state = state_of(have, need, t)
             backup = []
             if state in ("tight", "short") and t.get("ams"):
                 # filament backup: same filament in another AMS slot takes over, minus what the job needs from it itself
@@ -2901,7 +2921,7 @@ def _job_view(pid: str) -> Optional[dict]:
                     if spare_g > 0:
                         backup.append(o["name"]); have += spare_g
                 if backup:
-                    state = state_of(have, need)
+                    state = state_of(have, need, t)
             sp = t.get("spool")
             spare = None
             if sp and state in ("tight", "short"):
@@ -4574,10 +4594,10 @@ def camera_info(printer: str = ""):
 def camera_snapshot(printer: str = ""):
     from fastapi.responses import Response
     cam = _cam(_pid(printer))
-    seq, jpg = cam.seq, cam.frame
-    end = time.time() + 12
+    hd = cam.get_mode() == "max"      # a single picture: at full resolution there
+    jpg, end = None if hd else cam.frame, time.time() + 12
     while not jpg and time.time() < end:
-        seq, jpg = cam.wait(seq, timeout=2)
+        jpg = cam.wait(cam.seq_hd if hd else cam.seq, timeout=2, hd=hd)[1]
     if not jpg:
         return JSONResponse({"error": cam.detail or "No camera image"}, status_code=503)
     return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
@@ -4900,6 +4920,9 @@ def _printer_card(pid: str, t) -> dict:
     pv = bambu.printer_view(snap, bambu.model_name(t._serial))
     pr = snap.get("print") or {}
     pv["messages"] = hms.decode(pr.get("hms"), pr.get("print_error"), t._serial, settings.lang(), bool(settings.load().get("hms_quiet")))
+    if pv["messages"]:       # without those switched off under Options > Alerts
+        off = notices.muted()
+        pv["messages"] = [m for m in pv["messages"] if m["ecode"] not in off]
     ids = {n["filament_id"] for n in pv["mounted"] + pv["rack"] if n.get("filament_id")}
     if ids:
         with db.session() as conn:

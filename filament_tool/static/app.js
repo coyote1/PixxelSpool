@@ -1440,7 +1440,7 @@ function showView(v) {
   closeNav(); window.scrollTo(0, 0);
   if (v === "catalog") loadCatalog();
   if (v === "reorg") drawReorg();
-  if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); drawBulk(); loadOffsite(); loadPush(); loadBambuCfg(); loadArchive(); }
+  if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); drawBulk(); loadOffsite(); loadPush(); loadMsgs(); loadBambuCfg(); loadArchive(); }
   if (v === "statsview") loadStatsView();
   if (v === "print") loadQueue();
   drawBatch();
@@ -1468,7 +1468,7 @@ function drawCatalog() {
   };
   let shown = 0;
   const lines = catalogData.filter((l) => (!onlyOwned || l.owned || q || cst === "list" || cst === "way") && (!mat || catMat(l.line) === mat));
-  $("#catlines").innerHTML = lines.map((l) => {
+  setHtml($("#catlines"), lines.map((l) => {
     // discontinued colours: hidden unless switched on (or you still have a spool of them)
     const prods = l.products.filter((p) => (!p.discontinued || showDisc || p.owned) && hit(p, l));
     shown += prods.length;
@@ -1485,7 +1485,7 @@ function drawCatalog() {
       <div class="colors">${prods.map((p) => `<div class="color ${p.owned ? "" : "missing"}${p.discontinued ? " disc" : ""}${isBelow(p) ? " below" : ""}${catState(p.id) ? " s-" + catState(p.id) : ""}" data-cat="${p.id}" data-slot-ref="${esc(p.cabinet_slot ?? "")}">
         ${sw(p)}<span class="cname">${esc(cname(p))}<br><span class="sub">${esc(p.bambu_no ?? "")}</span>${soldIcon(p)}${p.discontinued ? `<br><span class="discmark" title="${esc(L("Bambu Lab no longer sells this color"))}">${L("no longer available")}</span>` : ""}</span>
         <span class="meta">${p.owned ? `<b>${esc(p.cabinet_slot ?? "")}</b><br>${wantOf(p) ? minCount(p) : T("spools", p.owned)}` : wantOf(p) ? minCount(p) : p.discontinued || isNoted(p.id) ? "" : T("missing")}${isNoted(p.id) ? `${p.owned || wantOf(p) ? "<br>" : ""}<span class="notedmark">${notedLabel(p.id)}</span>` : ""}</span></div>`).join("")}</div></div>`;
-  }).join("") || `<p class="sub catempty">${L("No colors match this filter.")}</p>`;
+  }).join("") || `<p class="sub catempty">${L("No colors match this filter.")}</p>`);
   $("#catcount").textContent = cst || q ? Lp(shown, "{0} color", "{0} colors") : "";
 }
 // #81: catalog filters, remembered on this device
@@ -2171,9 +2171,6 @@ async function syncPanelSpool() {
 }
 // the loading screen goes for good once it has faded: hidden, its animations would keep running and hold memory
 function bootDone() { document.body.classList.remove("booting"); setTimeout(() => $("#boot")?.remove(), 800); }
-// Safari never frees a tile that was replaced while a scroll animation belonged to it (a page open during prints grew to
-// gigabytes): no slotflow there (style.css). GestureEvent: only WebKit has it, on every iPhone and iPad browser too
-document.documentElement.classList.toggle("wk", "GestureEvent" in window);
 async function refresh() {
   overview = await api("api/overview");
   if (SORT.on && !SORT.before) sortReplay();   // planned sort changes stay visible while new data comes in
@@ -4640,16 +4637,16 @@ function drawStorage() {
   if (cabs[0]) $("#cabtitle0").dataset.fold = cabs[0].key;
   // another stage of arranging (preview, before / after, moving, done): the old storage fades out over the new one
   const vkey = String(tidyMode()) + (SORT.before ? "b" : "");
-  if ($("#cabs")._vkey != null && $("#cabs")._vkey !== vkey) ghostFade($("#cabs"));
+  if ($("#cabs")._vkey != null && $("#cabs")._vkey !== vkey) { ghostFade($("#cabs")); $("#cabs").innerHTML = ""; }
   $("#cabs")._vkey = vkey;
-  $("#cabs").innerHTML = cabs.map((c, ci) => {
+  patchHtml($("#cabs"), cabs.map((c, ci) => {
     const slots = overview.slots.filter((s) => s.kind === "cabinet" && s.cabinet === c.key);
     const shut = cabClosed.has(c.key), wide = c.per_row > 6;
     // every cabinet gets the same view switch (it changes all cabinets at once)
     // grid/list switch only next to open cabinets
     return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : depthSeg(c) + `<button class="small selbtn">${L("Select")}</button>` + viewMenu(c) + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace('cabmode"', wide ? 'cabmode"' : 'cabmode nodetail"')}</span></div>` : "") +
       cabGrid(c, slots, c.depth === 2 ? depthView(c.key) : "front", `id="cab-${esc(c.key)}" ${shut ? "hidden" : ""}`);
-  }).join("");
+  }).join(""));
   $("#overflow").innerHTML = overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
     `<div class="shelf" data-slot="${sl.id}"><b><span>${T("shelf", sl.cabinet, sl.row)}</span><span class="sub">${T("spools", sl.spools.length)}</span></b>` +
     sl.spools.map((sp) => `<div class="chip${SORT.on && SORT.start.has(sp.id) && SORT.start.get(sp.id) !== sl.id ? " sorted" : ""}${SORT.sel === sp.id ? " picked" : ""}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}>${sw(sp)}${title(sp)}
@@ -6102,7 +6099,7 @@ function connectLive() {
           await refresh(); } }, 30000);
     }
     if (msg.type === "changed") { await refresh(); if (prnLogOpen()) loadPrnLog(); }      // also a print that ended
-    if (msg.type === "notices") setBell(msg);
+    if (msg.type === "notices") { setBell(msg); if (view === "tools") loadMsgs(); }
     if (msg.type === "queue" && (view === "print" || queueData)) loadQueue();
     if (msg.type === "archive" && arcData) loadArchive();      // a file came in, or a print of one started or ended
     if (msg.type === "audit") {
@@ -7005,6 +7002,25 @@ function ordSection(ordered, goods = []) {
 }
 // #59: live updates (printer, scale) redraw often; replacing unchanged content would swallow clicks (Shop link)
 function setHtml(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }
+// the same for a large part where only little differs (the storage): what stays the same keeps its elements, only the rest
+// is changed. Building all tiles anew with every update cost time, and Safari never let go of tiles that move with the
+// scroll position (slotflow in style.css): about 3 MB each time, several times a minute during a print
+function patchHtml(el, html) {
+  const node = (a, b) => {
+    if (a.isEqualNode(b)) return;
+    if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return a.replaceWith(b);
+    if (a.nodeType !== 1) { a.data = b.data; return; }
+    for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+    for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+    kids(a, b);
+  };
+  const kids = (a, b) => {
+    const now = [...a.childNodes], next = [...b.childNodes];
+    next.forEach((n, i) => (now[i] ? node(now[i], n) : a.append(n)));
+    now.slice(next.length).forEach((n) => n.remove());
+  };
+  const t = document.createElement("template"); t.innerHTML = html; kids(el, t.content);
+}
 function drawInsights() {
   if (!insights) return;
   drawToday(); if (overview) drawStats();
@@ -9434,7 +9450,7 @@ async function camRead(img, src, signal) {
     }
   }
 }
-// the large window asks for the printer's full resolution, the small preview for 640 px
+// the large window asks for the printer's full resolution, the preview gets a smaller picture (camera.py)
 const camSrc = (pid) => `api/camera/stream?printer=${encodeURIComponent(pid)}${cam.big ? "&hd=1" : ""}&t=${Date.now()}`;
 function camHd() {
   const img = $("#pcam img");
@@ -12876,6 +12892,19 @@ const PUSH_KINDS = [["print", "Print finished, cancelled, paused"], ["printer", 
 const PUSH_GROUPS = [["Prints", ["print", "printer", "job"]], ["Filament", ["stock", "minstock", "newspool", "removed", "dry"]], ["Orders", ["invoice", "budget", "parts"]], ["Humidity and room air", ["climate", "room"]], ["PixxelSpool", ["reader", "backup", "update"]]];
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+// Options › Alerts: the last messages of the printers, each one can be switched off (notices.messages)
+async function loadMsgs() { try { drawMsgs((await api("api/printer/messages")).items); } catch (e) { /* offline */ } }
+function drawMsgs(items) {
+  setHtml($("#msglist"), items.map((m) => {
+    const t = m.text || L("Message {0} without a description", m.code), sub = [m.printer, ago(m.last), m.n > 1 ? L("{0} times", m.n) : ""].filter(Boolean).join(" · ");
+    return `<div class="optrow msgrow${m.off ? " off" : ""}"><span><span class="msgt" title="${esc(t)}">${esc(t)}</span><small class="ohint">${esc(sub)}</small></span><label class="tgl"><input type="checkbox" role="switch" data-msg="${esc(m.ecode)}"${m.off ? "" : " checked"} aria-label="${esc(t)}"><span class="tglui" aria-hidden="true"></span></label></div>`;
+  }).join("") || `<div class="optrow"><span class="sub">${esc(L("No messages yet. As soon as a printer reports something, you can switch it off here."))}</span></div>`);
+}
+$("#msglist").onchange = async (e) => {
+  const c = e.target.closest("[data-msg]"); if (!c) return;
+  try { drawMsgs((await api("api/printer/messages", { method: "POST", body: { ecode: c.dataset.msg, off: !c.checked } })).items); }
+  catch (err) { toast(tr(err.message)); c.checked = !c.checked; }
+};
 async function loadPush() {
   try { pushSt = await api("api/push"); } catch (e) { return; }
   pushMine = null;

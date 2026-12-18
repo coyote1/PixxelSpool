@@ -294,6 +294,17 @@ CREATE TABLE IF NOT EXISTS notices (
     read INTEGER NOT NULL DEFAULT 0,
     hidden INTEGER NOT NULL DEFAULT 0
 );
+-- the messages the printers showed (one row per code), so the user can switch single ones off (Options > Alerts)
+CREATE TABLE IF NOT EXISTS printer_msgs (
+    ecode TEXT PRIMARY KEY,
+    dev TEXT NOT NULL DEFAULT '',
+    printer TEXT NOT NULL DEFAULT '',
+    level TEXT NOT NULL DEFAULT 'bad',
+    text TEXT NOT NULL DEFAULT '',
+    last TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    n INTEGER NOT NULL DEFAULT 1,
+    off INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS prints (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ts TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),

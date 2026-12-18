@@ -97,6 +97,16 @@ _KEEP = re.compile(r"fire|flame|extinguish|filament cutter|foreign object|horizo
                    r"3D printing task|This is a printing task", re.I)
 
 
+def text_of(ecode: str, dev: str, lang: str) -> str:
+    """The text of one code in this language ("" while the list is still loading)."""
+    return _texts(dev, LANGS.get(lang, "en"))["hms" if len(ecode) == 16 else "err"].get(ecode, "")
+
+
+def for_tool(ecode: str, dev: str) -> bool:
+    """A message of the laser or cutting module (decode leaves those out)."""
+    return _tool_msg(_texts(dev, "en"), "hms" if len(ecode) == 16 else "err", ecode)
+
+
 def _tool_msg(en: dict, sec: str, ecode: str) -> bool:
     txt = en[sec].get(ecode, "")
     return bool(txt) and bool(_TOOL.search(txt)) and not _KEEP.search(txt)

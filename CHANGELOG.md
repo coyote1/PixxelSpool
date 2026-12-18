@@ -34,6 +34,7 @@ itself before the update.
 - **Receipts of a year** as a ZIP with a table.
 - **Credits:** paste the history from the Bambu Lab store and compare your balance; store credit (gift card, referral) is a field of its own.
 - **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
+- **Switch off single printer messages:** Options › Alerts shows the last 10 messages of your printers. Switch off the ones you do not need, for example the open door.
 
 ### Changed
 - **Printer card** tidied up: pause and cancel sit next to the print, speed, control and hotend rack in one list. The large camera view zooms with the mouse wheel or two fingers. The "Control" window shows everything without scrolling on a computer.
@@ -44,6 +45,7 @@ itself before the update.
 - **Slots kept free** for ordered colors stay visible in the storage, and the spool goes there when you scan it.
 - **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.
 - **Laser and cutting jobs** no longer count as prints.
+- **Filament check:** near the end of a spool it no longer says “not enough” so quickly, because the AMS only measures roughly there.
 - **What's new after an update** as tiles with the highlights; all changes are below them and at any time under Options › About. The old welcome window of 1.2 is gone.
 - **The Print page is now called Jobs** and has its own symbol: next to Printer the two were easy to mix up.
 - **Options:** "Printer and devices" is now "Devices and connections".
@@ -51,7 +53,7 @@ itself before the update.
 - **Options › About:** "Request a feature" next to "Report a bug", and a link to the wish list where you can vote.
 
 ### Fixed
-- **Safari no longer slows down:** when PixxelSpool stayed open in Safari for hours during a print, its memory grew until the page was reloaded.
+- **Safari no longer slows down:** when PixxelSpool stayed open in Safari for hours during a print, its memory grew until the page was reloaded. In the camera mode Max, the small picture is now much lighter; the large window still shows every frame at full resolution.
 - **Virtual printers** show up in Bambu Studio with their name instead of the serial number.
 - **Phone:** the printer card and the AMS on the printer page fold with the arrow (thanks @mohoel).
 - **Virtual printer:** Bambu Studio also sends when the real printer requires signed commands.

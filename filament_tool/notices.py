@@ -61,6 +61,61 @@ def listing(limit: int = 60) -> dict:
     return {"unread": unread, "items": rows}
 
 
+# ---------------------------------------------------------------- messages of the printers, switched off one by one
+MSG_SHOWN = 10
+
+
+def muted() -> set:
+    with db.session() as conn:
+        return {r["ecode"] for r in conn.execute("SELECT ecode FROM printer_msgs WHERE off = 1")}
+
+
+def saw_message(m: dict, dev: str, pid: str, first: bool = False) -> None:
+    """A printer shows this message (hms.decode): remembered with its time, so it can be switched off later.
+    first: PixxelSpool just started, the message may be the one it already noted before."""
+    with db.session() as conn:
+        _seed_messages(conn)
+        if first and conn.execute("SELECT 1 FROM printer_msgs WHERE ecode = ?", (m["ecode"],)).fetchone():
+            return
+        conn.execute("INSERT INTO printer_msgs (ecode, dev, printer, level, text) VALUES (?, ?, ?, ?, ?) ON CONFLICT(ecode) DO UPDATE SET "
+                     "dev = excluded.dev, printer = excluded.printer, level = excluded.level, n = n + 1, last = datetime('now', 'localtime'), "
+                     "text = CASE WHEN excluded.text != '' THEN excluded.text ELSE text END", (m["ecode"], dev, pid, m["level"], m["text"]))
+
+
+def _seed_messages(conn) -> None:
+    """The first time: the messages the bell still knows from before this list existed."""
+    if conn.execute("SELECT 1 FROM printer_msgs LIMIT 1").fetchone():
+        return
+    for r in conn.execute("SELECT key, ts, level, args, link FROM notices WHERE key LIKE 'hms:%' ORDER BY id").fetchall():
+        ecode, dev = r["key"].rsplit(":", 1)[-1], (re.findall(r"[?&]d=(\w+)", r["link"]) or [""])[0]
+        try:
+            a = json.loads(r["args"] or "[]")
+        except ValueError:
+            a = []
+        text = a[1] if len(a) > 1 and " " in str(a[1]) else ""      # a code without a text has the printer's name there
+        conn.execute("INSERT INTO printer_msgs (ecode, dev, level, text, last) VALUES (?, ?, ?, ?, ?) ON CONFLICT(ecode) DO UPDATE SET "
+                     "n = n + 1, last = excluded.last", (ecode, dev, r["level"], text, r["ts"]))
+
+
+def messages() -> list:
+    """The last MSG_SHOWN messages of the printers and every one that is switched off, newest first."""
+    from . import hms
+    with db.session() as conn:
+        _seed_messages(conn)
+        rows = [dict(r) for r in conn.execute("SELECT * FROM printer_msgs ORDER BY last DESC, rowid DESC")]
+    rows = [r for r in rows if not (r["dev"] and hms.for_tool(r["ecode"], r["dev"]))]
+    lang = settings.lang()
+    return [{"ecode": r["ecode"], "code": "_".join(r["ecode"][i:i + 4] for i in range(0, len(r["ecode"]), 4)), "last": r["last"],
+             "n": r["n"], "level": r["level"], "printer": r["printer"], "off": bool(r["off"]), "area": hms.AREA.get(r["ecode"][:2], ""),
+             "text": (hms.text_of(r["ecode"], r["dev"], lang) if r["dev"] else "") or r["text"]}
+            for i, r in enumerate(rows) if i < MSG_SHOWN or r["off"]]
+
+
+def set_muted(ecode: str, off: bool) -> bool:
+    with db.session() as conn:
+        return conn.execute("UPDATE printer_msgs SET off = ? WHERE ecode = ?", (int(off), ecode)).rowcount > 0
+
+
 def unread() -> dict:
     with db.session() as conn:
         n = conn.execute("SELECT COUNT(*) FROM notices WHERE read = 0 AND hidden = 0").fetchone()[0]
@@ -121,6 +176,7 @@ class Watcher(threading.Thread):
         get_job(id) -> filament check of that printer's job."""
         super().__init__(daemon=True, name="notices")
         self.get_printers, self.get_pname, self.get_ha, self.get_job, self.on_new = get_printers, get_pname, get_ha, get_job, on_new
+        self._msgs: dict = {}        # printer -> codes of the messages it shows right now
         self._job_state: dict = {}
         self._job_start: dict = {}
         self._skipped: dict = {}     # printer -> objects skipped in the running print (the most it reported)
@@ -184,6 +240,15 @@ class Watcher(threading.Thread):
         args = [name, pn] if pn else [name]
         new = False
         prev, self._job_state[pid] = self._job_state.get(pid), st
+        from . import hms
+        snap, sn = b.snapshot().get("print") or {}, getattr(b, "_serial", "")
+        msgs = hms.decode(snap.get("hms"), snap.get("print_error"), sn, settings.lang())
+        for m in msgs:
+            if m["ecode"] not in self._msgs.get(pid, ()):
+                saw_message(m, hms._dev(sn), pid, first=pid not in self._msgs)
+        self._msgs[pid] = {m["ecode"] for m in msgs}
+        off = muted() if msgs else set()
+        loud = [m for m in msgs if m["ecode"] not in off]
         if st in ("prepare", "slicing", "running") and prev not in ("prepare", "slicing", "running", "pause"):
             self._job_start[pid] = time.strftime("%Y-%m-%d %H:%M")
             self._seats.pop(pid, None)
@@ -221,15 +286,12 @@ class Watcher(threading.Thread):
                 new |= add("print", f"failed:{task}", tpl, [name, pn or "", g], "bad", f"print:{rec['id']}:{rec['month']}")
             elif st == "failed":
                 new |= add("print", f"failed:{task}", on("Print failed: {0}"), args, "bad")
-            elif st == "pause" and prev == "running":
+            elif st == "pause" and prev == "running" and (loud or not msgs):      # not when only a message switched off stopped it (door open)
                 new |= add("print", f"pause:{task}:{int(j['progress'] or 0)}", on("Print paused: {0}"), args, "warn")
             # a separate check: it must not swallow the "failed" notice above
             if st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
                 new |= self._queue_note(pid, task, pn)
-        from . import hms
-        snap = b.snapshot().get("print") or {}
-        msgs = hms.decode(snap.get("hms"), snap.get("print_error"), getattr(b, "_serial", ""), settings.lang())
-        for m in msgs:   # every message once per print
+        for m in loud:   # every message once per print
             if m["text"]:
                 tpl, a = ("Printer error {0} ({2}): {1}", [m["code"], m["text"], pn]) if pn else ("Printer error {0}: {1}", [m["code"], m["text"]])
             else:

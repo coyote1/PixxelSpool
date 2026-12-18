@@ -34,6 +34,7 @@ PixxelSpool selbst eine Sicherung.
 - **Belege eines Jahres** als ZIP mit Tabelle herunterladen.
 - **Credits:** Verlauf aus dem Bambu-Lab-Shop einfügen, Stand abgleichen; Guthaben (Geschenkkarte, Empfehlung) ist ein eigenes Feld.
 - **Abgebrochene Drucke und übersprungene Objekte** erkennt PixxelSpool und fragt, ob du die Reste wiegen oder die Mengen prüfen willst.
+- **Drucker-Meldungen einzeln ausschalten:** Optionen › Hinweise zeigt die letzten 10 Meldungen deiner Drucker. Was dich nicht stört, zum Beispiel die offene Tür, schaltest du dort ab.
 
 ### Geändert
 - **Druckerkarte** aufgeräumt: Pause und Abbrechen stehen beim Druck, Tempo, Steuerung und Hotend-Rack in einer Liste. In der großen Kameraansicht zoomst du mit dem Mausrad oder zwei Fingern. Das Fenster „Steuerung“ zeigt am Computer alles ohne Scrollen.
@@ -44,6 +45,7 @@ PixxelSpool selbst eine Sicherung.
 - **Freigehaltene Plätze** für bestellte Farben bleiben im Lager sichtbar, die Rolle kommt beim Scannen dorthin.
 - **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.
 - **Laser- und Schneideaufträge** zählen nicht mehr als Druck.
+- **Filament-Check:** Am Ende einer Rolle heißt es nicht mehr so schnell „reicht nicht“, denn das AMS misst dort nur ungefähr.
 - **Neuigkeiten nach einem Update** als Kacheln mit dem Wichtigsten; alle Änderungen stehen darunter und jederzeit unter Optionen › Über. Das alte Willkommensfenster von 1.2 ist weg.
 - **Die Seite „Drucken“ heißt jetzt „Aufträge“** und hat ein eigenes Symbol: neben „Drucker“ war sie leicht zu verwechseln.
 - **Optionen:** „Drucker und Geräte“ heißt jetzt „Geräte und Verbindungen“.
@@ -51,7 +53,7 @@ PixxelSpool selbst eine Sicherung.
 - **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“ und ein Link zur Wunschliste, in der du für Wünsche abstimmen kannst.
 
 ### Behoben
-- **Safari wird nicht mehr langsam:** Lief PixxelSpool während eines Drucks stundenlang in Safari, wuchs der Speicher, bis die Seite neu geladen wurde.
+- **Safari wird nicht mehr langsam:** Lief PixxelSpool während eines Drucks stundenlang in Safari, wuchs der Speicher, bis die Seite neu geladen wurde. Im Kameramodus „Max“ ist das kleine Bild jetzt viel sparsamer, das große Fenster zeigt weiter jedes Bild in voller Auflösung.
 - **Virtuelle Drucker** stehen in Bambu Studio mit ihrem Namen statt mit der Seriennummer.
 - **Handy:** Druckerkarte und AMS auf der Druckerseite lassen sich über den Pfeil zuklappen (danke an @mohoel).
 - **Virtueller Drucker:** Bambu Studio sendet auch dann, wenn der echte Drucker signierte Befehle verlangt.

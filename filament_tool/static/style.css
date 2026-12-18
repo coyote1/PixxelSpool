@@ -3498,10 +3498,11 @@ body:not(.rail):not(.railicons) header #stats .statsbody { transform-origin: 56p
 .letrow select { width: auto; min-width: 5.2em; flex: none; }
 /* 1.1: storage tiles (and the color tiles under Colors) move a little while you scroll: they grow in from slightly below as they come into view and
    sink back a touch as they leave at the top. Driven by the scroll position itself (no JS); scale and translate
-   leave the tiles' own transforms, opacity and outlines alone. Not in Safari (.wk, see app.js), not on tiles that blink or are being dragged. */
+   leave the tiles' own transforms, opacity and outlines alone. Safari never frees a moving tile that is
+   replaced: redraws keep the tiles (patchHtml in app.js). Not on tiles that blink or are being dragged. */
 @supports (animation-timeline: view()) {
-  :root:not(.calm, .wk) #cabs .slot:not(.hl):not(.toreturn):not(.blink):not(.dragging),
-  :root:not(.calm, .wk) #catalog .colors > .color {
+  :root:not(.calm) #cabs .slot:not(.hl):not(.toreturn):not(.blink):not(.dragging),
+  :root:not(.calm) #catalog .colors > .color {
     animation: slotflow linear both; animation-timeline: view(); }
   @keyframes slotflow {
     entry 0% { scale: .9; translate: 0 14px; }
@@ -3846,6 +3847,11 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .optcard .optrow > span:last-child:not(:first-child) { flex: none; }
 #haclim > .optgroups { margin-top: 22px; }
 .optgroups section > .sub { margin: 8px 2px 0; }
+.msgrow { flex-wrap: nowrap; }
+.msgrow > span { min-width: 0; overflow-wrap: anywhere; line-height: 1.35; }
+.msgrow .msgt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.msgrow > .tgl { flex: none; }
+.msgrow.off > span { color: var(--quiet); }
 /* credits: the three numbers of Bambu Lab's page, orders as rows that unfold */
 .crstats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .crstats > div { display: flex; flex-direction: column; gap: 1px; padding: 14px; min-width: 0; }
