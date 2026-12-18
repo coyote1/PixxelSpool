@@ -10713,17 +10713,7 @@ async function printAgain(sha, pre = {}) {
       { label: L("Remove"), value: "rm", danger: true, hidden: !!pre.queue }], before: () => send() });
   const dlg = [...document.querySelectorAll(".reprintdlg")].pop(), body = dlg.querySelector("[data-rpbody]"), okBtn = dlg.querySelector("[data-dok]");
   // the title: a tap renames the file (in the archive, the queue and on the printer), as the name of a running print
-  const head = dlg.querySelector("h3");
-  if (head) {
-    Object.assign(head, { tabIndex: 0, title: L("Tap to rename") }); head.setAttribute("role", "button"); head.classList.add("rpname");
-    const rename = async () => {
-      const nv = await ask(L("New name for this print file:"), { title: L("Rename"), ok: L("Save"), input: { value: fileStem(plan.name) } });
-      if (nv == null || !nv.trim() || nv.trim() === fileStem(plan.name)) return;
-      try { plan.name = (await api(`api/archive/${sha}`, { method: "PATCH", body: { name: nv } })).name; } catch (e) { toast(tr(e.message)); return; }
-      head.textContent = fileStem(plan.name); toast(L("Saved")); loadArchive(); loadQueue();
-    };
-    head.onclick = rename; head.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); rename(); } };
-  }
+  renameHead(dlg, sha, () => plan.name, (v) => { plan.name = v; });
   const pl = () => plates.find((x) => x.plate === st.plate), prn = () => plan.printers.find((x) => x.id === st.printer && !x.why);   // WZ: a printer without advanced control can be chosen, it then shows advancedMissingCard
   const ready = () => { okBtn.disabled = st.busy || !prn() || !st.empty || (pl()?.filaments || []).some((fe) => st.slots[fe.id] === "" || st.slots[fe.id] == null); };
   const slotOf = (p, gid) => p?.slots.find((x) => String(x.gid) === String(gid));
@@ -11139,6 +11129,19 @@ document.addEventListener("focusout", (e) => {
   const i = e.target.closest?.('.qstep [data-qn="copies"]'); if (!i) return;
   const box = i.closest(".qstep"); i.value = String(qtyOf(box)); qtySync(box);
 });
+// the title of a print file card: a tap renames the file (in the archive, the queue and on the printer)
+function renameHead(dlg, sha, get, set) {
+  const head = dlg?.querySelector("h3");
+  if (!head || !sha) return;
+  Object.assign(head, { tabIndex: 0, title: L("Tap to rename") }); head.setAttribute("role", "button"); head.classList.add("rpname");
+  const rename = async () => {
+    const nv = await ask(L("New name for this print file:"), { title: L("Rename"), ok: L("Save"), input: { value: fileStem(get()) } });
+    if (nv == null || !nv.trim() || nv.trim() === fileStem(get())) return;
+    try { set((await api(`api/archive/${sha}`, { method: "PATCH", body: { name: nv } })).name); } catch (e) { toast(tr(e.message)); return; }
+    head.textContent = fileStem(get()); toast(L("Saved")); loadArchive(); loadQueue();
+  };
+  head.onclick = rename; head.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); rename(); } };
+}
 // "Add to queue": plate, printer (or the next free fitting one) and how many copies
 // o.entry: an entry of the queue to change (copies, printer) or take out, in the same card
 async function queueAdd(meta, o = {}) {
@@ -11158,6 +11161,7 @@ async function queueAdd(meta, o = {}) {
         const ps = d.querySelector('[data-qn="printer"]');      // no choice shown: the printer stays as it is
         vals = { plate: st.plate, ...(ps ? { printer: ps.value || null } : {}), copies: qtyOf(d) }; return true; } });
   const dlg = [...document.querySelectorAll(".qadddlg")].pop(), body = dlg.querySelector("[data-qabody]"), shot = dlg.querySelector(".pshot");
+  if (!en?.gone) renameHead(dlg, meta.sha, () => meta.name, (v) => { meta.name = v; });
   shot.insertAdjacentHTML("afterbegin", `<img data-shotimg alt="${esc(name)}">`);
   { const im = shot.querySelector("[data-shotimg]"); im.onerror = () => { im.hidden = true; }; im.onload = () => { im.hidden = false; }; }
   const sel = (label, html) => `<div class="drow rpsel"><dt>${label}</dt><dd>${html}</dd></div>`;

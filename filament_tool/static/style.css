@@ -4992,3 +4992,8 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 .partdlg .warntxt { color: var(--warn); }
 @media (max-width: 480px) { .partdlg button[data-ox]:not(.primary) { display: none; } }
 .credhist .chtext { width: 100%; min-height: 12em; font: inherit; font-size: 13px; }
+/* a print file card's title can be renamed: a small pencil after it */
+.reprintdlg h3.rpname::after { content: ""; display: inline-block; width: .8em; height: .8em; margin-left: .4em; vertical-align: -.05em; background: var(--quiet);
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/%3E%3C/svg%3E") center/contain no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z'/%3E%3C/svg%3E") center/contain no-repeat; }
+.reprintdlg h3.rpname:hover::after { background: var(--ink); }
