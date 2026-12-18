@@ -6632,7 +6632,7 @@ function parcelDialog(order, id) {
   const pa = id ? rows.find((x) => x.parcel?.id === id)?.parcel : null;
   const cnt = (c) => c.max > 1 ? `<span class="qty pqty" role="group" aria-label="${esc(L("Spools in this parcel"))}"><button class="small" data-pq="${c.id}" data-d="-1" aria-label="${esc(L("One less"))}">−</button><b data-pn="${c.id}">${c.n}</b><button class="small" data-pq="${c.id}" data-d="1" aria-label="${esc(L("One more"))}">+</button><span class="sub">${esc(L("of {0}", c.max))}</span></span>` : "";
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg parceldlg" role="dialog" aria-modal="true"><h3>${L(id ? "Edit parcel" : "Add a parcel")}</h3>
+  wrap.innerHTML = `<div class="dlg parceldlg" role="dialog" aria-modal="true"><h3>${L(id ? "Edit parcel" : rows.some((x) => x.parcel) ? "Add another parcel" : "Add a parcel")}</h3>
     <p class="sub">${L("Bambu Lab often ships an order in several parcels. Tick the spools in this parcel.")}${all.some((c) => c.max > 1) ? " " + L("Only part of a color in it? Set how many.") : ""}</p>
     ${all.length > 1 ? `<div class="pselall"><button class="linkbtn" data-pall></button></div>` : ""}
     <ul class="shop">${all.map((c) => `<li><label class="ordchk"><input type="checkbox" data-pi="${c.id}" ${c.on ? "checked" : ""}>${sw(c)}<span class="grow">${esc(c.line)} ${esc(cname(c))}<span class="sub"> ${esc(c.bambu_no ?? "")}${c.max > 1 ? "" : " · " + esc(Lp(1, "{0} spool", "{0} spools"))}</span></span></label>${cnt(c)}</li>`).join("")}</ul>
