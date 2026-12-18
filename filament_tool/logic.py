@@ -1571,7 +1571,7 @@ def mark_empty(conn: sqlite3.Connection, spool_id: int) -> dict:
     if s["status"] == "empty" and not (s["slot_id"] or s["in_cabinet"] or s["ams_slot"]):
         return {"spool": s, "freed_slot": None, "successor": None}      # already empty (double tap, two screens): nothing again
     freed = s["slot_id"] if s["in_cabinet"] else None
-    conn.execute("UPDATE spools SET status = 'empty', in_cabinet = 0, slot_id = NULL, needs_return = 0, ams_slot = NULL, "
+    conn.execute("UPDATE spools SET status = 'empty', in_cabinet = 0, slot_id = NULL, needs_return = 0, ams_slot = NULL, weighed = 0, "
                  "updated_at = datetime('now','localtime') WHERE id = ?", (spool_id,))
     log(conn, spool_id, "empty", s["slot_id"] or "")
     conn.execute("UPDATE spools SET refill_ask = 0 WHERE id = ?", (spool_id,))

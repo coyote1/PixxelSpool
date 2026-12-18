@@ -2758,7 +2758,7 @@ function drawJob() {
       const spare = r.spare ? `<br><span class="sub">${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b>${r.spare.in_cabinet ? "" : " (" + L("reserve") + ")"}</span>`
         : isBad(r) && sp ? `<br><span class="sub">${L("No spare spool in storage")}</span>` : "";
       return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}><span class="jobst">${ST[r.state][0]}</span>
-        <span class="grow"><b>${esc(tr(r.slot))}</b> · ${what}<br><span class="sub">${L("needs {0} g", Math.round(r.need_g))}${r.have_g != null ? " · " + L("approx. {0} g left", r.have_g) : ""} · ${ST[r.state][1]}${r.backup?.length ? " · " + L("then {0}", backupNames(r)) : ""}</span>${spare}</span></li>`;
+        <span class="grow"><b>${esc(tr(r.slot))}</b> · ${what}<br><span class="sub">${L("needs {0} g", Math.round(r.need_g))}${r.have_g != null ? " · " + L(r.weighed ? "{0} g left (weighed)" : "approx. {0} g left", r.have_g) : ""} · ${ST[r.state][1]}${r.backup?.length ? " · " + L("then {0}", backupNames(r)) : ""}</span>${spare}</span></li>`;
     }).join("")}</ul></div>`;
   };
   const warn = shown.some((j) => j.rows.some(isBad));
@@ -4924,12 +4924,12 @@ function markPick() {
 // history actions are stored as codes; these are their (English source) texts for the interface
 const ACTION_LABEL = { stored: "stored", taken_out: "taken out", put_back: "put back", empty: "empty", moved: "moved",
   swapped: "swapped", to_reserve: "to reserve", to_live: "to live stock", to_ams: "into AMS", from_ams: "out of AMS", linked: "linked",
-  assigned: "assignment", dried: "dried", weighed: "weighed", deleted: "deleted", tag_released: "Tag removed",
+  assigned: "assignment", dried: "dried", weighed: "weighed", ams_value: "AMS reading counts again", deleted: "deleted", tag_released: "Tag removed",
   refill_on: "Refill on", refill_off: "Refill off", reset: "reset", import: "import", opened: "opened", container: "Lies in", dryer: "Dryer" };
 // history: one card per entry with the spool's color, what happened (colored tag) and where, grouped by day
 const ACTION_KIND = { stored: "in", put_back: "in", to_live: "in", import: "in", taken_out: "out", to_ams: "ams", from_ams: "ams",
   empty: "bad", deleted: "bad", reset: "bad", tag_released: "bad", moved: "move", swapped: "move", to_reserve: "move", assigned: "move",
-  weighed: "info", dried: "info", linked: "info", refill_on: "info", refill_off: "info", opened: "out", container: "info", dryer: "info" };
+  weighed: "info", ams_value: "info", dried: "info", linked: "info", refill_on: "info", refill_off: "info", opened: "out", container: "info", dryer: "info" };
 // STA-9/OPT-6: what an entry says, in the user's language (the server writes internal words: hand, None, can, stopped)
 const logLabel = (e) => L(e.action === "container" && e.detail === "open" ? "Lies open" : ACTION_LABEL[e.action] || e.action);
 function logDetail(e) {
@@ -5332,7 +5332,7 @@ function reachText(pid) {
 function restOf(s) {
   const full = s.weight_g || s.net_g || 1000, pct = spoolPct(s);   // an unopened spool counts as full
   const wnet = s.measured_g != null ? Math.max(0, s.measured_g - (s.spool_g ?? SET().spool_g_default ?? 250)) : null;
-  const g = pct == null ? null : wnet != null && pct === Math.max(0, Math.min(100, Math.round(wnet * 100 / full))) ? wnet : Math.round(full * pct / 100);
+  const g = pct == null ? null : wnet != null && pct === Math.max(0, Math.min(100, Math.round(wnet * 100 / full))) ? wnet : Math.round(full * (s.weighed && s.remain_pct != null ? s.remain_pct : pct) / 100);
   return { full, pct, wnet, g };
 }
 function priceEditBox(s) {
@@ -5343,6 +5343,7 @@ function priceEditBox(s) {
       ${s.price != null ? `<button class="linkbtn" id="priceline">${L("Use the line price")}</button>` : ""}
       <div class="actions"><button class="small" id="pricecancel">${L("Cancel")}</button><button class="small primary" id="pricesave1">${L("Save")}</button></div></div>` : "";
 }
+const amsTag = (s) => !!s.tray_uid && !s.tray_uid.startsWith("NFC-");
 const spoolNote = (s) => (s.note && s.note !== "manuell erfasst" ? s.note : "");
 function factRows(s) {
   const price = s.price ?? s.line_price, r = restOf(s);
@@ -5350,6 +5351,8 @@ function factRows(s) {
   return [
     reach ? detRow(L("Lasts"), `<span>${esc(reach)} <span class="sub" title="${esc(L("All spools of this color, at your usage of the last {0} days", insights.usage.rate_days))}">(${esc(L("this color"))})</span></span>`) : "",
     s.measured_at && r.wnet != null ? detRow(L("Weighed"), `<span>${fmtW(r.wnet)} · ${ageVal(s.measured_at)}</span>`) : "",
+    // weighed: the weight counts, not the AMS. Only where the AMS could measure (a Bambu tag) there is something to choose
+    s.weighed && amsTag(s) ? detRow(L("Remaining amount"), esc(L("by weight")), { fit: true, mark: "pen", attr: 'data-act="amsvalue"' }) : "",
     detRow(L("Price"), price != null ? money(price) + (s.price == null ? ` <span class="sub" title="${esc(L("Price of the line, set for all its colors. Tap to enter what this spool cost."))}">(${L("list price")})</span>` : "") : `<span class="sub">${L("not set")}</span>`, { fit: true, mark: "pen", attr: 'data-act="price"' }),
     detRow(L("Minimum stock"), minStock(s.product_id) ? esc(Lp(minStock(s.product_id), "{0} spool", "{0} spools")) : `<span class="sub">${L("none")}</span>`, { fit: true, mark: "pen", attr: 'data-act="minstock"' }),
     // OPT-3: the note (e.g. storage place, batch and comment from an import); "manuell erfasst" was an old fixed text
@@ -5610,6 +5613,11 @@ async function spoolAction(s, act, sure = false) {
       if (view !== "storage") showView("storage");
       return markPick();
     }
+    if (act === "amsvalue") {
+      if (!await ask(L("Since you weighed this spool, PixxelSpool subtracts every print from its weight. The rough reading of the AMS does not count. Use the AMS reading again?"),
+        { title: L("Remaining amount"), ok: L("Use the AMS reading") })) return;
+      const sp = await api(`api/spools/${s.id}/ams-value`, { method: "POST" }); await refresh(); showSpool(sp); return;
+    }
     if (act === "weigh") {
       const tare = s.spool_g ?? SET().spool_g_default ?? 250, net = s.weight_g || s.net_g || 1000;
       const noTare = !!s.brand && s.spool_g == null;   // other brands: the empty weight is only known if the user entered it
@@ -5618,7 +5626,7 @@ async function spoolAction(s, act, sure = false) {
       const pr = ask(`<span class="seg on-always wmode" role="group"><button type="button" data-wm="gross">${L("With spool")}</button><button type="button" data-wm="net">${L("Filament only")}</button></span>
         <span class="wm-gross">${esc(L("Put the spool on the scale and enter the weight."))}<span class="dlgnote">${esc(L("The empty spool weight is subtracted: {0} g. Full spool: {1} g of filament.", tare, net))}</span>
         ${noTare ? `<span class="dlgnote warnnote">${esc(L("No empty spool weight is set for {0}, so {1} g is assumed. The result can be off by quite a bit.", s.line, tare))}</span>` : ""}</span>
-        <span class="wm-net">${esc(L("Enter how much filament is left, e.g. as the slicer shows it."))}<span class="dlgnote">${esc(L("Full spool: {0} g of filament.", net))}</span></span>`,
+        <span class="wm-net">${esc(L("Enter how much filament is left, e.g. as the slicer shows it."))}<span class="dlgnote">${esc(L("Full spool: {0} g of filament.", net))}</span></span>${amsTag(s) ? `<span class="dlgnote">${esc(L("From then on this weight counts instead of the rough reading of the AMS, and PixxelSpool subtracts every print."))}</span>` : ""}`,
         { title: `${s.line} ${cname(s)}`, html: true, ok: L("Apply"), input: { type: "number", inputmode: "numeric", placeholder: WUNIT() === "oz" ? "22.6" : L("e.g. 640"), suffix: WSYM() },
           extra: noTare ? [{ label: L("Enter empty spool weight"), value: { tare: true } }] : [] });
       const dlg = document.body.lastElementChild, show = () => {
@@ -9388,7 +9396,7 @@ function pcheck(pid) {
     const sp = r.spool, bad = r.state === "tight" || r.state === "short";
     const spare = bad ? (r.spare ? ` · ${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b>` : sp ? " · " + L("no spare spool") : "") : "";
     const backup = r.backup?.length ? " · " + L("then {0}", backupNames(r, true)) : "";
-    return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}>${sp ? sw(sp) : ""}<span class="grow">${esc(tr(r.slot).replace("AMS 1 · ", ""))}<span class="sub">${fmtW(r.need_g)}${r.have_g != null ? " " + L("of approx. {0} g", r.have_g) : ""}${backup}${spare}</span></span>
+    return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}>${sp ? sw(sp) : ""}<span class="grow">${esc(tr(r.slot).replace("AMS 1 · ", ""))}<span class="sub">${fmtW(r.need_g)}${r.have_g != null ? " " + L(r.weighed ? "of {0} g (weighed)" : "of approx. {0} g", r.have_g) : ""}${backup}${spare}</span></span>
       <span class="jobst"><i aria-hidden="true">${ST[r.state][0]}</i> ${ST[r.state][1]}</span></li>`;
   }).join("")}</ul>`;
 }
@@ -12895,10 +12903,14 @@ const isStandalone = () => window.matchMedia("(display-mode: standalone)").match
 // Options › Alerts: the last messages of the printers, each one can be switched off (notices.messages)
 async function loadMsgs() { try { drawMsgs((await api("api/printer/messages")).items); } catch (e) { /* offline */ } }
 function drawMsgs(items) {
-  setHtml($("#msglist"), items.map((m) => {
-    const t = m.text || L("Message {0} without a description", m.code), sub = [m.printer, ago(m.last), m.n > 1 ? L("{0} times", m.n) : ""].filter(Boolean).join(" · ");
+  const row = (m) => {
+    const t = m.text || L("Message {0} without a description", m.code), sub = [m.printer, ago(m.last), m.week ? L("{0} times in 7 days", m.week) : L("not in the last 7 days")].filter(Boolean).join(" · ");
     return `<div class="optrow msgrow${m.off ? " off" : ""}"><span><span class="msgt" title="${esc(t)}">${esc(t)}</span><small class="ohint">${esc(sub)}</small></span><label class="tgl"><input type="checkbox" role="switch" data-msg="${esc(m.ecode)}"${m.off ? "" : " checked"} aria-label="${esc(t)}"><span class="tglui" aria-hidden="true"></span></label></div>`;
-  }).join("") || `<div class="optrow"><span class="sub">${esc(L("No messages yet. As soon as a printer reports something, you can switch it off here."))}</span></div>`);
+  };
+  // the ones switched off stay below for good, so each can be switched on again
+  const off = items.filter((m) => m.off);
+  setHtml($("#msglist"), items.filter((m) => !m.off).map(row).join("") + (off.length ? `<h5 class="msgoff">${esc(L("Switched off"))}</h5>${off.map(row).join("")}` : "")
+    || `<div class="optrow"><span class="sub">${esc(L("No messages yet. As soon as a printer reports something, you can switch it off here."))}</span></div>`);
 }
 $("#msglist").onchange = async (e) => {
   const c = e.target.closest("[data-msg]"); if (!c) return;

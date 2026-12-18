@@ -176,7 +176,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
     for t in trays:
         if not t["tray_uuid"]:
             continue
-        sp = conn.execute("SELECT id, status, ams_slot, remain_pct, printer_id, is_refill, empty_ams FROM spools WHERE tray_uid = ?",
+        sp = conn.execute("SELECT id, status, ams_slot, remain_pct, printer_id, is_refill, empty_ams, weighed, weighed_off FROM spools WHERE tray_uid = ?",
                           (t["tray_uuid"],)).fetchone()
         if sp is None or sp["id"] in seen:   # the same spool in two slots: keep the first
             continue
@@ -190,7 +190,12 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             _unempty(conn, get_spool(conn, sp["id"]))
         seen.add(sp["id"])
         measures = t.get("measures", True)
-        remain = settled(sp["id"], sp["remain_pct"], remain)
+        if sp["weighed"]:       # its weight counts, the AMS only guesses. Noted once: how far apart the two are (stats.missed_prints)
+            if sp["weighed_off"] is None and remain and measures and sp["remain_pct"] is not None:
+                conn.execute("UPDATE spools SET weighed_off = ? WHERE id = ?", (round(remain - sp["remain_pct"], 1), sp["id"]))
+            remain = None
+        else:
+            remain = settled(sp["id"], sp["remain_pct"], remain)
         if remain is not None and remain != sp["remain_pct"]:
             conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (sp["id"], int(remain)))
         if sp["ams_slot"] != t["name"] or sp["status"] != "in_use" or sp["printer_id"] != printer_id:

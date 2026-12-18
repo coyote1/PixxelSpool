@@ -74,7 +74,7 @@ EXTRA = [
     "{0} {1} · slot {2}", "{0} {1} · slot {2} · back", "Level", "Rod", "No reader found",
     "(switch set to HSU/UART?)", "Error {0}", "Labels", "Network backup:", "No response from the printer", "PN532 not responding ({0})", "Reserve", "Tag not readable (not a Bambu tag, or slipped)", "The place has been taken in the meantime", "all", "{0} g · {1} g left", "{0} labels · QR opens {1}", "{0} products from {1}",
     "stored", "deleted", "taken out", "put back", "empty", "moved", "swapped", "to reserve", "to live stock", "into AMS", "out of AMS",
-    "linked", "assignment", "assignment undone", "reset", "dried", "import", "opened", "Tag {0}", "{0} -> product {1}", "{0} spools removed",
+    "linked", "assignment", "assignment undone", "reset", "dried", "AMS reading counts again", "import", "opened", "Tag {0}", "{0} -> product {1}", "{0} spools removed",
     "{0} (taken over from AMS)", "{0} (manual, not scanned yet)", "Rod", "Level", "connected", "error", "off", "Error",
     "Automatic", "USB reader", "PN532 board", "✓ connected", "not set up", "Ready", "Preparing", "Printing", "Job running", "Paused",
     "Finished", "Failed", "Starting", "Offline", "Nozzle", "Nozzle {0}", "Nozzle L", "Nozzle R", "Bed", "Chamber",

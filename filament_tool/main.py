@@ -1620,10 +1620,35 @@ def spool_price(spool_id: int, payload: dict = Body(...)):
 
 @app.post("/api/spools/{spool_id}/weigh")
 def spool_weigh(spool_id: int, payload: dict = Body(...)):
+    used = _used_now(spool_id)
     with db.session() as conn:
-        res = brands.weigh(conn, spool_id, payload.get("gross_g"), payload.get("net_g"))
+        res = brands.weigh(conn, spool_id, payload.get("gross_g"), payload.get("net_g"), used=used)
     broadcast({"type": "changed"})
     return res
+
+
+def _used_now(spool_id: int) -> float:
+    """Grams the running print has already taken from this spool (by its progress)."""
+    for pid in list(_printers):
+        jv = _job_view(pid)
+        for r in (jv or {}).get("rows") or []:
+            if jv["active"] and (r.get("spool") or {}).get("id") == spool_id:
+                return r["used_g"]
+    return 0
+
+
+@app.post("/api/spools/{spool_id}/ams-value")
+def spool_ams_value(spool_id: int):
+    """A weighed spool: use the reading of the AMS again."""
+    with db.session() as conn:
+        sp = logic.get_spool(conn, spool_id)
+        remain = next((t["remain"] for p in list(_printers.values()) for t in p.state.get("trays") or []
+                       if sp["tray_uid"] and t.get("tray_uuid") == sp["tray_uid"] and t.get("measures", True)
+                       and isinstance(t.get("remain"), (int, float)) and t["remain"] > 0), None)
+        stats.ams_counts(conn, spool_id, remain)
+        out = logic.get_spool(conn, spool_id)
+    broadcast({"type": "changed"})
+    return out
 
 
 @app.get("/api/stats")
@@ -2872,6 +2897,12 @@ def _job_view(pid: str) -> Optional[dict]:
     tight = 1 + settings.load().get("tight_pct", 15) / 100
     left = lambda grams: round(grams * (1 - min(max(prog, 0), 100) / 100), 1)
 
+    def counted(t: dict) -> bool:
+        """PixxelSpool counts along: weighed, assigned by hand or in an AMS lite (the AMS can't measure it)."""
+        sp = t.get("spool") or {}
+        known = isinstance(t.get("remain"), (int, float)) and t["remain"] >= 0
+        return bool(sp) and sp["status"] != "empty" and bool(sp.get("weighed") or not known and (sp["ams_bound"] or t.get("measures") is False))
+
     def have_of(t: dict) -> Optional[float]:
         remain = t.get("remain") if isinstance(t.get("remain"), (int, float)) and t.get("remain") >= 0 else None
         try:
@@ -2879,14 +2910,23 @@ def _job_view(pid: str) -> Optional[dict]:
         except (TypeError, ValueError):
             full = 1000.0
         sp = t.get("spool") or {}
+        if counted(t):
+            remain = sp["remain_pct"] if sp["remain_pct"] is not None else 100
         if sp and sp["status"] != "empty":
-            if remain is None and (sp["ams_bound"] or t.get("measures") is False):
-                # assigned by hand or in an AMS lite: the AMS can't measure it, PixxelSpool counts along
-                remain = sp["remain_pct"] if sp["remain_pct"] is not None else 100
+            if counted(t):
                 full = float(sp["weight_g"] or sp["net_g"] or 1000)
             elif remain == 0 and sp["remain_pct"]:      # just put in and not measured yet (homeassistant.settled)
                 remain = sp["remain_pct"]
-        return round(full * remain / 100) if remain is not None else None
+        if remain is None:
+            return None
+        g = full * remain / 100
+        if counted(t):      # counted off only when the print is over: what it already took is gone, though
+            g = max(0.0, g - used_of(t["name"]))
+        return round(g)
+
+    def used_of(slot: str) -> float:
+        grams = job["weights"].get(slot, 0)
+        return round(grams - left(grams), 1)
 
     def same_filament(a: dict, b: dict) -> bool:
         """The AMS switches to another slot with the same filament when one runs out (AMS filament backup)."""
@@ -2898,7 +2938,7 @@ def _job_view(pid: str) -> Optional[dict]:
     def state_of(have, need, t) -> str:
         # the AMS tells whole percents only (10 g on a 1 kg spool) and guesses near the end of a spool: up to AMS_SLACK
         # grams missing by its reading are "tight", not "not enough" (an almost empty spool often still had enough on it)
-        slack = AMS_SLACK if isinstance(t.get("remain"), (int, float)) and t["remain"] >= 0 else 0
+        slack = AMS_SLACK if not counted(t) and isinstance(t.get("remain"), (int, float)) and t["remain"] >= 0 else 0
         return "unknown" if have is None else "ok" if have >= need * tight + 5 else "tight" if have + slack >= need else "short"
 
     rows = []
@@ -2922,13 +2962,16 @@ def _job_view(pid: str) -> Optional[dict]:
                         backup.append(o["name"]); have += spare_g
                 if backup:
                     state = state_of(have, need, t)
+            if job.get("status") == "finish":
+                state = "ok"        # it is done: there was enough, however little is left now
             sp = t.get("spool")
             spare = None
             if sp and state in ("tight", "short"):
                 r = conn.execute(logic.SPOOL_SELECT + " WHERE s.product_id = ? AND s.id != ? AND s.status = 'stored' "
                                  "ORDER BY s.in_cabinet DESC, s.id LIMIT 1", (sp["product_id"], sp["id"])).fetchone()
                 spare = dict(r) if r else None
-            rows.append({"slot": slot, "need_g": need, "have_g": own, "state": state,
+            rows.append({"slot": slot, "need_g": need, "have_g": own, "state": state, "used_g": used_of(slot),
+                         "weighed": bool(sp and sp["status"] != "empty" and sp.get("weighed")),
                          "spool": sp, "label": t.get("label"), "spare": spare, "backup": backup,
                          "fils": (job.get("fils") or {}).get(slot) or []})
     return {"printer": pid, "printer_name": _pname(pid), "status": job.get("status"), "progress": job.get("progress"),
@@ -4483,7 +4526,8 @@ def _scale_weigh(r: dict, payload: dict, res: Optional[dict]) -> Optional[dict]:
     quiet = time.time() - _scale_last.get(sid, 0) < SCALE_QUIET_S
     try:
         with db.session(write=True) as conn:
-            w = brands.weigh(conn, sid, int(round(g)), quiet=quiet)
+            # a spool that prints while it stands on the scale is weighed again and again: nothing to count off there
+            w = brands.weigh(conn, sid, int(round(g)), quiet=quiet, count=not logic.get_spool(conn, sid)["ams_slot"])
         if not quiet:
             _scale_last[sid] = time.time()
     except logic.InventoryError as e:       # lighter than the empty spool: nothing on it, or the empty spool weight is wrong

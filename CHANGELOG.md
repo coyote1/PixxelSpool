@@ -34,7 +34,7 @@ itself before the update.
 - **Receipts of a year** as a ZIP with a table.
 - **Credits:** paste the history from the Bambu Lab store and compare your balance; store credit (gift card, referral) is a field of its own.
 - **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
-- **Switch off single printer messages:** Options › Alerts shows the last 10 messages of your printers. Switch off the ones you do not need, for example the open door.
+- **Switch off single printer messages:** Options › Alerts shows the last 10 messages of your printers and how often each came in 7 days. Switch off the ones you do not need, for example the open door, and on again whenever you like.
 
 ### Changed
 - **Printer card** tidied up: pause and cancel sit next to the print, speed, control and hotend rack in one list. The large camera view zooms with the mouse wheel or two fingers. The "Control" window shows everything without scrolling on a computer.
@@ -45,6 +45,7 @@ itself before the update.
 - **Slots kept free** for ordered colors stay visible in the storage, and the spool goes there when you scan it.
 - **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.
 - **Laser and cutting jobs** no longer count as prints.
+- **Weighed spools:** after weighing, the weight counts instead of the rough reading of the AMS, and PixxelSpool subtracts every print from it. The spool card lets you go back to the AMS reading.
 - **Filament check:** near the end of a spool it no longer says “not enough” so quickly, because the AMS only measures roughly there.
 - **What's new after an update** as tiles with the highlights; all changes are below them and at any time under Options › About. The old welcome window of 1.2 is gone.
 - **The Print page is now called Jobs** and has its own symbol: next to Printer the two were easy to mix up.

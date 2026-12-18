@@ -63,6 +63,7 @@ def listing(limit: int = 60) -> dict:
 
 # ---------------------------------------------------------------- messages of the printers, switched off one by one
 MSG_SHOWN = 10
+MSG_DAYS = 7         # ... and how often each one came in this many days
 
 
 def muted() -> set:
@@ -77,9 +78,26 @@ def saw_message(m: dict, dev: str, pid: str, first: bool = False) -> None:
         _seed_messages(conn)
         if first and conn.execute("SELECT 1 FROM printer_msgs WHERE ecode = ?", (m["ecode"],)).fetchone():
             return
-        conn.execute("INSERT INTO printer_msgs (ecode, dev, printer, level, text) VALUES (?, ?, ?, ?, ?) ON CONFLICT(ecode) DO UPDATE SET "
-                     "dev = excluded.dev, printer = excluded.printer, level = excluded.level, n = n + 1, last = datetime('now', 'localtime'), "
-                     "text = CASE WHEN excluded.text != '' THEN excluded.text ELSE text END", (m["ecode"], dev, pid, m["level"], m["text"]))
+        old = conn.execute("SELECT * FROM printer_msgs WHERE ecode = ?", (m["ecode"],)).fetchone()
+        days, today = _msg_days(conn, old) if old else {}, time.strftime("%Y-%m-%d")
+        days[today] = days.get(today, 0) + 1
+        conn.execute("INSERT INTO printer_msgs (ecode, dev, printer, level, text, days) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(ecode) DO UPDATE SET "
+                     "days = excluded.days, dev = excluded.dev, printer = excluded.printer, level = excluded.level, n = n + 1, last = datetime('now', 'localtime'), "
+                     "text = CASE WHEN excluded.text != '' THEN excluded.text ELSE text END", (m["ecode"], dev, pid, m["level"], m["text"], json.dumps(days)))
+
+
+def _msg_days(conn, r) -> dict:
+    """How often this message came on each of the last MSG_DAYS days: {"2026-12-18": 3}. Noted before it was counted per
+    day: taken from the bell."""
+    since = time.strftime("%Y-%m-%d", time.localtime(time.time() - (MSG_DAYS - 1) * 86400))
+    try:
+        days = json.loads(r["days"] or "null")
+    except ValueError:
+        days = None
+    if not isinstance(days, dict):
+        days = {x["d"]: x["n"] for x in conn.execute("SELECT substr(ts, 1, 10) AS d, COUNT(*) AS n FROM notices WHERE key LIKE 'hms:%' "
+                                                     "AND key LIKE ? GROUP BY d", ("%:" + r["ecode"],))} or {r["last"][:10]: 1}
+    return {d: n for d, n in days.items() if d >= since}
 
 
 def _seed_messages(conn) -> None:
@@ -98,17 +116,19 @@ def _seed_messages(conn) -> None:
 
 
 def messages() -> list:
-    """The last MSG_SHOWN messages of the printers and every one that is switched off, newest first."""
+    """The last MSG_SHOWN messages of the printers, newest first, then every one that is switched off, however old."""
     from . import hms
     with db.session() as conn:
         _seed_messages(conn)
-        rows = [dict(r) for r in conn.execute("SELECT * FROM printer_msgs ORDER BY last DESC, rowid DESC")]
+        rows = [{**dict(r), "week": sum(_msg_days(conn, r).values())}
+                for r in conn.execute("SELECT * FROM printer_msgs ORDER BY last DESC, rowid DESC").fetchall()]
     rows = [r for r in rows if not (r["dev"] and hms.for_tool(r["ecode"], r["dev"]))]
+    rows = [r for r in rows if not r["off"]][:MSG_SHOWN] + [r for r in rows if r["off"]]
     lang = settings.lang()
     return [{"ecode": r["ecode"], "code": "_".join(r["ecode"][i:i + 4] for i in range(0, len(r["ecode"]), 4)), "last": r["last"],
-             "n": r["n"], "level": r["level"], "printer": r["printer"], "off": bool(r["off"]), "area": hms.AREA.get(r["ecode"][:2], ""),
+             "n": r["n"], "week": r["week"], "level": r["level"], "printer": r["printer"], "off": bool(r["off"]), "area": hms.AREA.get(r["ecode"][:2], ""),
              "text": (hms.text_of(r["ecode"], r["dev"], lang) if r["dev"] else "") or r["text"]}
-            for i, r in enumerate(rows) if i < MSG_SHOWN or r["off"]]
+            for r in rows]
 
 
 def set_muted(ecode: str, off: bool) -> bool:
@@ -251,6 +271,10 @@ class Watcher(threading.Thread):
         loud = [m for m in msgs if m["ecode"] not in off]
         if st in ("prepare", "slicing", "running") and prev not in ("prepare", "slicing", "running", "pause"):
             self._job_start[pid] = time.strftime("%Y-%m-%d %H:%M")
+            if prev is not None:        # not after a restart in the middle of a print
+                from . import stats
+                with db.session() as conn:
+                    stats.missed_prints(conn, b.state.get("trays"))
             self._seats.pop(pid, None)
             self._skipped.pop(pid, None)
         if st in ("prepare", "slicing", "running", "pause", "finish", "failed") and j.get("skipped"):

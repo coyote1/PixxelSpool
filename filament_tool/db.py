@@ -303,7 +303,8 @@ CREATE TABLE IF NOT EXISTS printer_msgs (
     text TEXT NOT NULL DEFAULT '',
     last TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     n INTEGER NOT NULL DEFAULT 1,
-    off INTEGER NOT NULL DEFAULT 0
+    off INTEGER NOT NULL DEFAULT 0,
+    days TEXT NOT NULL DEFAULT ''
 );
 CREATE TABLE IF NOT EXISTS prints (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -826,7 +827,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
                       ("empty_ams", "TEXT"),          # marked empty while still in this AMS slot: the AMS keeps reporting it
                       ("empty_counted", "INTEGER"),   # marked empty: whether an empty spool was added to the counter
                       ("ams_from", "TEXT"),          # the slot it gave free in the AMS (option "ams_frees"), for switching the option off
-                      ("counted_since", "TEXT")):     # in an AMS that can't measure (AMS lite) since then: prints are counted off here
+                      ("counted_since", "TEXT"),      # in an AMS that can't measure (AMS lite) since then: prints are counted off here
+                      ("weighed", "INTEGER NOT NULL DEFAULT 0"),  # its weight counts, not the AMS: prints are counted off it
+                      ("weighed_off", "REAL")):       # how far the AMS was off then (points), to notice prints nobody counted
         if name not in scols:
             conn.execute(f"ALTER TABLE spools ADD COLUMN {name} {typ}")
     if "not_ordered" not in scols:       # #180: a spool scanned for the first time that did not come from an open order
@@ -852,6 +855,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE prints ADD COLUMN plate INTEGER")
     if "skipped" not in pcols:          # objects skipped on the printer during the print (its amounts are too high then)
         conn.execute("ALTER TABLE prints ADD COLUMN skipped INTEGER")
+    if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
+        conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")
     _prints_autoincrement(conn)
     # spools scanned before: received = day of the first scan
     conn.execute("UPDATE spools SET received_at = date(updated_at) "

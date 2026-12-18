@@ -373,10 +373,12 @@ def tare_g(sp: dict) -> int:
     return int(settings.load().get("spool_g_default", BAMBU_SPOOL_G))
 
 
-def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool = False) -> dict:
+def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool = False, count: bool = True, used: float = 0) -> dict:
     """Spool weighed including the empty spool: rest = gross - tare, stored as percent of the net weight. net: the
     filament left, entered directly (e.g. from the slicer) instead of the weight with the spool. quiet: a scale that
-    weighs the spool again and again (PixxelScale neo while printing) only updates the rest, without a history entry."""
+    weighs the spool again and again (PixxelScale neo while printing) only updates the rest, without a history entry.
+    count: from now on this weight counts instead of the reading of the AMS, and prints are counted off it (stats._use_bound).
+    used: grams the running print already took; the whole print is counted off at its end, so they are added for now."""
     sp = get_spool(conn, spool_id)
     if net not in (None, ""):
         rest = _int(net, 0, 20000)
@@ -392,9 +394,10 @@ def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool 
                                  "Enter the filament alone (“Filament only”) or correct the empty spool weight.")
         rest = g - tare_g(sp)
     pct = max(0, min(100, round(rest * 100 / net_g(sp))))
-    conn.execute("UPDATE spools SET remain_pct = ?, measured_g = ?, measured_at = datetime('now', 'localtime'), "
+    exact = max(0.0, min(100.0, round((rest + used) * 100 / net_g(sp), 1)))
+    conn.execute("UPDATE spools SET remain_pct = ?, weighed = ?, weighed_off = NULL, measured_g = ?, measured_at = datetime('now', 'localtime'), "
                  "opened_at = CASE WHEN ? < 98 THEN COALESCE(opened_at, date('now', 'localtime')) ELSE opened_at END, "
-                 "updated_at = datetime('now', 'localtime') WHERE id = ?", (pct, g, pct, spool_id))
+                 "updated_at = datetime('now', 'localtime') WHERE id = ?", (exact, int(count), g, pct, spool_id))
     if not quiet:
         conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
         log(conn, spool_id, "weighed", f"{g} g · {rest} g left")

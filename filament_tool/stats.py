@@ -56,8 +56,8 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
 
 
 def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = "", also: tuple = ()) -> None:
-    """Spools the AMS doesn't measure are used up here by the print: the ones assigned by hand (no Bambu tag) and all in
-    an AMS lite. ts: when the print ended (empty = now); whoever was weighed or went into the AMS lite after it has that
+    """Spools the AMS doesn't measure are used up here by the print: the ones assigned by hand (no Bambu tag), all in
+    an AMS lite and those that were weighed (their weight counts, not the AMS). ts: when the print ended (empty = now); whoever was weighed or went into the AMS lite after it has that
     print already in its remaining amount. also: spools that were assigned by hand during the print and may be out of the
     AMS by now. Each row notes in "used" whether it was counted off, for a later correction."""
     from .logic import get_spool, use_grams
@@ -65,10 +65,10 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
     for d in detail:
         if not d.get("spool_id") or (d.get("grams") or 0) <= 0:
             continue
-        sp = conn.execute("SELECT ams_bound, counted_since, measured_at FROM spools WHERE id = ?", (d["spool_id"],)).fetchone()
+        sp = conn.execute("SELECT ams_bound, counted_since, measured_at, weighed FROM spools WHERE id = ?", (d["spool_id"],)).fetchone()
         end = d.get("until") or ts
         counts = bool(sp and not (sp["measured_at"] and sp["measured_at"] > end)
-                      and (sp["ams_bound"] or d["spool_id"] in also or sp["counted_since"] and sp["counted_since"] <= end))
+                      and (sp["ams_bound"] or sp["weighed"] or d["spool_id"] in also or sp["counted_since"] and sp["counted_since"] <= end))
         if sign > 0:
             d["used"] = int(counts)
         elif not d.get("used", sp and sp["ams_bound"]):      # older prints have no note: only spools assigned by hand were counted
@@ -82,6 +82,33 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
                     net = float(s["weight_g"] or s["net_g"] or 1000)
                     conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?",
                                  (round(min(100.0, float(s["remain_pct"]) + d["grams"] * 100 / net), 1), d["spool_id"]))
+
+
+MISSED = 12     # points the reading of the AMS may fall behind the counted rest before prints must be missing
+
+
+def missed_prints(conn: sqlite3.Connection, trays: list) -> list:
+    """At the start of a print: weighed spools the AMS has seen shrink much more than PixxelSpool counted. Something was
+    printed without it (switched off, print file not readable), so from now on the AMS counts again. Returns their ids."""
+    out = []
+    for t in trays or []:
+        remain = t.get("remain")
+        if not t.get("tray_uuid") or t.get("measures") is False or not isinstance(remain, (int, float)) or remain <= 0:
+            continue
+        sp = conn.execute("SELECT id, remain_pct, weighed_off FROM spools WHERE tray_uid = ? AND weighed = 1 AND weighed_off IS NOT NULL "
+                          "AND remain_pct IS NOT NULL", (t["tray_uuid"],)).fetchone()
+        if sp and remain - sp["remain_pct"] < sp["weighed_off"] - MISSED:
+            ams_counts(conn, sp["id"], remain)
+            out.append(sp["id"])
+    return out
+
+
+def ams_counts(conn: sqlite3.Connection, spool_id: int, remain: Optional[float] = None) -> None:
+    """The weight of this spool no longer counts, the reading of the AMS does. remain: what it says right now."""
+    from .logic import log
+    if conn.execute("UPDATE spools SET weighed = 0, weighed_off = NULL, remain_pct = COALESCE(?, remain_pct), "
+                    "updated_at = datetime('now','localtime') WHERE id = ? AND weighed = 1", (remain, spool_id)).rowcount:
+        log(conn, spool_id, "ams_value", f"{round(remain)} %" if remain is not None else "")
 
 
 def _by_hand(rows: list) -> tuple:
