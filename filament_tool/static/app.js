@@ -10960,8 +10960,9 @@ async function printAgain(sha, pre = {}) {
   // in the colours of the chosen slots
   let shown = "";
   const drawShot = () => {
-    const m = (pl()?.filaments || []).map((fe) => [fe.id, fe.color, slotOf(prn(), st.slots[fe.id])?.color || fe.color]).filter((x) => x.slice(1).every((c) => /^#[0-9a-f]{6}$/i.test(c || "")));
-    const other = m.some((x) => x[1].toUpperCase() !== x[2].toUpperCase()) ? m : null, key = JSON.stringify([st.plate, other]);
+    const hex = (c) => { const m = /^#?([0-9a-f]{6})/i.exec(c || ""); return m ? "#" + m[1].toUpperCase() : ""; };      // slots report it without # or with the opacity
+    const m = (pl()?.filaments || []).map((fe) => [fe.id, hex(fe.color), hex(slotOf(prn(), st.slots[fe.id])?.color) || hex(fe.color)]).filter((x) => x[1]);
+    const other = m.some((x) => x[1] !== x[2]) ? m : null, key = JSON.stringify([st.plate, other]);
     if (key === shown) return;
     shown = key;
     const im = shot.querySelector("[data-shotimg]");
