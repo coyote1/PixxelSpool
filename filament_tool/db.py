@@ -808,6 +808,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "archive" not in pcols:          # its print file in the print archive (archive.py: SHA-256) and the plate printed
         conn.execute("ALTER TABLE prints ADD COLUMN archive TEXT")
         conn.execute("ALTER TABLE prints ADD COLUMN plate INTEGER")
+    if "skipped" not in pcols:          # objects skipped on the printer during the print (its amounts are too high then)
+        conn.execute("ALTER TABLE prints ADD COLUMN skipped INTEGER")
     _prints_autoincrement(conn)
     # spools scanned before: received = day of the first scan
     conn.execute("UPDATE spools SET received_at = date(updated_at) "

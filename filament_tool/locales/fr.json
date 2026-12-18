@@ -3779,5 +3779,13 @@
  "Print on {1} not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g": "Impression sur {1} non terminée : {0}. Peser les restes et les saisir ? Estimé : {2} g",
  "cancelled once": "annulée une fois",
  "cancelled {0} times": "annulée {0} fois",
- "The print was not finished. Weigh what was printed (with the purge waste, if you like) and enter the grams per spool. The estimate comes from the progress.": "L’impression n’est pas terminée. Pèse ce qui a été imprimé (avec les déchets de purge, si tu veux) et saisis les grammes par bobine. L’estimation vient de la progression."
+ "The print was not finished. Weigh what was printed (with the purge waste, if you like) and enter the grams per spool. The estimate comes from the progress.": "L’impression n’est pas terminée. Pèse ce qui a été imprimé (avec les déchets de purge, si tu veux) et saisis les grammes par bobine. L’estimation vient de la progression.",
+ "Print finished, {2} object skipped: {0}. Check the amounts?": "Impression terminée, {2} objet sauté : {0}. Vérifier les quantités ?",
+ "Print finished, {2} objects skipped: {0}. Check the amounts?": "Impression terminée, {2} objets sautés : {0}. Vérifier les quantités ?",
+ "Print on {1} finished, {2} object skipped: {0}. Check the amounts?": "Impression sur {1} terminée, {2} objet sauté : {0}. Vérifier les quantités ?",
+ "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?": "Impression sur {1} terminée, {2} objets sautés : {0}. Vérifier les quantités ?",
+ "{0} object skipped": "{0} objet sauté",
+ "{0} objects skipped": "{0} objets sautés",
+ "Objects were skipped: the amounts of the print file are too high. Weigh the print or correct the amounts.": "Des objets ont été sautés : les quantités du fichier sont trop élevées. Pèse l’impression ou corrige les quantités.",
+ "Objects were skipped, so the amounts of the print file are too high. Weigh the print (with the purge waste, if you like) and enter the grams per spool.": "Des objets ont été sautés, les quantités du fichier sont donc trop élevées. Pèse l’impression (avec les déchets de purge, si tu veux) et saisis les grammes par bobine."
 }

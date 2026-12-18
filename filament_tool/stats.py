@@ -205,7 +205,7 @@ def prints_of(conn: sqlite3.Connection, month: str, printer: str = "") -> list:
         return []
     out, (w, a) = [], _pf(printer)
     for r in conn.execute("SELECT * FROM prints WHERE substr(ts, 1, 7) = ?" + w + " ORDER BY ts DESC, id DESC", (month, *a)).fetchall():
-        p = {k: r[k] for k in ("id", "ts", "name", "state", "grams", "cost", "project", "note", "printer")}
+        p = {k: r[k] for k in ("id", "ts", "name", "state", "grams", "cost", "project", "note", "printer", "skipped")}
         try:
             p["detail"] = _named(conn, json.loads(r["detail"] or "[]"))
         except ValueError:

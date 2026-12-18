@@ -3779,5 +3779,13 @@
  "Print on {1} not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g": "Print op {1} niet voltooid: {0}. Resten wegen en invoeren? Geschat: {2} g",
  "cancelled once": "1 keer geannuleerd",
  "cancelled {0} times": "{0} keer geannuleerd",
- "The print was not finished. Weigh what was printed (with the purge waste, if you like) and enter the grams per spool. The estimate comes from the progress.": "De print is niet afgemaakt. Weeg wat geprint is (eventueel met het spoelafval) en voer de grammen per spoel in. De schatting komt uit de voortgang."
+ "The print was not finished. Weigh what was printed (with the purge waste, if you like) and enter the grams per spool. The estimate comes from the progress.": "De print is niet afgemaakt. Weeg wat geprint is (eventueel met het spoelafval) en voer de grammen per spoel in. De schatting komt uit de voortgang.",
+ "Print finished, {2} object skipped: {0}. Check the amounts?": "Print klaar, {2} object overgeslagen: {0}. Hoeveelheden controleren?",
+ "Print finished, {2} objects skipped: {0}. Check the amounts?": "Print klaar, {2} objecten overgeslagen: {0}. Hoeveelheden controleren?",
+ "Print on {1} finished, {2} object skipped: {0}. Check the amounts?": "Print op {1} klaar, {2} object overgeslagen: {0}. Hoeveelheden controleren?",
+ "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?": "Print op {1} klaar, {2} objecten overgeslagen: {0}. Hoeveelheden controleren?",
+ "{0} object skipped": "{0} object overgeslagen",
+ "{0} objects skipped": "{0} objecten overgeslagen",
+ "Objects were skipped: the amounts of the print file are too high. Weigh the print or correct the amounts.": "Er zijn objecten overgeslagen: de hoeveelheden uit het bestand zijn te hoog. Weeg de print of corrigeer de hoeveelheden.",
+ "Objects were skipped, so the amounts of the print file are too high. Weigh the print (with the purge waste, if you like) and enter the grams per spool.": "Er zijn objecten overgeslagen, dus de hoeveelheden uit het bestand zijn te hoog. Weeg de print (eventueel met het spoelafval) en voer de grammen per spoel in."
 }

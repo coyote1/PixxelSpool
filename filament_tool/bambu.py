@@ -529,6 +529,7 @@ def job(state: dict) -> dict:
         "mapping": [m for m in _mapping(p) if isinstance(m, (int, float))],
         "slots": [_map_name(int(m)) for m in _mapping(p) if isinstance(m, (int, float)) and int(m) >= 0 and int(m) != 65535],
         "two_d": two_d(p),
+        "skipped": len(p["s_obj"]) if isinstance(p.get("s_obj"), list) else 0,    # objects skipped on the printer
     }
 
 

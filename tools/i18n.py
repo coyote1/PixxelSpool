@@ -104,6 +104,8 @@ EXTRA = [
     "Version {0} did not start. PixxelSpool went back to {1} by itself; your data is unchanged.",
     "Version {0} had trouble starting and going back to {1} did not work. Please check the log.",
     "Print finished: {0}", "Print failed: {0}", "Print paused: {0}",
+    "Print finished, {2} object skipped: {0}. Check the amounts?", "Print finished, {2} objects skipped: {0}. Check the amounts?",
+    "Print on {1} finished, {2} object skipped: {0}. Check the amounts?", "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?",
     "Print not finished: {0}. Weigh the leftovers and enter them?", "Print on {1} not finished: {0}. Weigh the leftovers and enter them?",
     "Print not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g", "Print on {1} not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g",
     "Printer reports {0} error(s) – please check the printer", "Printer error {0}: {1}",

@@ -3779,5 +3779,13 @@
  "Print on {1} not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g": "Druck auf {1} nicht abgeschlossen: {0}. Reste wiegen und eintragen? Geschätzt: {2} g",
  "cancelled once": "1-mal abgebrochen",
  "cancelled {0} times": "{0}-mal abgebrochen",
- "The print was not finished. Weigh what was printed (with the purge waste, if you like) and enter the grams per spool. The estimate comes from the progress.": "Der Druck wurde nicht fertig. Wiege, was gedruckt wurde (gern mit dem Spülabfall), und trag die Gramm je Rolle ein. Die Schätzung kommt aus dem Fortschritt."
+ "The print was not finished. Weigh what was printed (with the purge waste, if you like) and enter the grams per spool. The estimate comes from the progress.": "Der Druck wurde nicht fertig. Wiege, was gedruckt wurde (gern mit dem Spülabfall), und trag die Gramm je Rolle ein. Die Schätzung kommt aus dem Fortschritt.",
+ "Print finished, {2} object skipped: {0}. Check the amounts?": "Druck fertig, {2} Objekt übersprungen: {0}. Mengen prüfen?",
+ "Print finished, {2} objects skipped: {0}. Check the amounts?": "Druck fertig, {2} Objekte übersprungen: {0}. Mengen prüfen?",
+ "Print on {1} finished, {2} object skipped: {0}. Check the amounts?": "Druck auf {1} fertig, {2} Objekt übersprungen: {0}. Mengen prüfen?",
+ "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?": "Druck auf {1} fertig, {2} Objekte übersprungen: {0}. Mengen prüfen?",
+ "{0} object skipped": "{0} Objekt übersprungen",
+ "{0} objects skipped": "{0} Objekte übersprungen",
+ "Objects were skipped: the amounts of the print file are too high. Weigh the print or correct the amounts.": "Es wurden Objekte übersprungen: Die Mengen aus der Druckdatei sind zu hoch. Wiege den Druck oder korrigiere die Mengen.",
+ "Objects were skipped, so the amounts of the print file are too high. Weigh the print (with the purge waste, if you like) and enter the grams per spool.": "Es wurden Objekte übersprungen, deshalb sind die Mengen aus der Druckdatei zu hoch. Wiege den Druck (gern mit dem Spülabfall) und trag die Gramm je Rolle ein."
 }

@@ -123,6 +123,7 @@ class Watcher(threading.Thread):
         self.get_printers, self.get_pname, self.get_ha, self.get_job, self.on_new = get_printers, get_pname, get_ha, get_job, on_new
         self._job_state: dict = {}
         self._job_start: dict = {}
+        self._skipped: dict = {}     # printer -> objects skipped in the running print (the most it reported)
         self._seats: dict = {}       # printer -> AMS slot -> the spools in it during the running print, see _seat()
         self._wake = threading.Event()
         self._last_daily = None
@@ -186,6 +187,9 @@ class Watcher(threading.Thread):
         if st in ("prepare", "slicing", "running") and prev not in ("prepare", "slicing", "running", "pause"):
             self._job_start[pid] = time.strftime("%Y-%m-%d %H:%M")
             self._seats.pop(pid, None)
+            self._skipped.pop(pid, None)
+        if st in ("prepare", "slicing", "running", "pause", "finish", "failed") and j.get("skipped"):
+            self._skipped[pid] = max(self._skipped.get(pid, 0), j["skipped"])
         if st in ("prepare", "slicing", "running", "pause") or st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
             self._seat(pid, 100 if st == "finish" else j.get("progress") or 0)
         if task.startswith("local:"):
@@ -196,9 +200,18 @@ class Watcher(threading.Thread):
             # only a print PixxelSpool saw running is booked: after a restart (e.g. an update) the printer still
             # reports the last finished job, which must not be booked a second time
             rec = None
+            skipped = self._skipped.pop(pid, 0) if st in ("finish", "failed") else 0
             if st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
                 rec = self._record(pid, task, name, st, j.get("progress") or 0, raw)
-            if st == "finish":
+                if rec and skipped:
+                    with db.session() as conn:
+                        conn.execute("UPDATE prints SET skipped = ? WHERE id = ?", (skipped, rec["id"]))
+            if st == "finish" and rec and skipped:
+                # objects were skipped: the amounts of the file are too high, the print can be weighed or corrected
+                tpl = ("Print on {1} finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?") if pn \
+                    else ("Print finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print finished, {2} objects skipped: {0}. Check the amounts?")
+                new |= add("print", f"skip:{task}", tpl, [name, pn or "", skipped], "warn", f"print:{rec['id']}:{rec['month']}")
+            elif st == "finish":
                 new |= add("print", f"finish:{task}", on("Print finished: {0}"), args, "ok")
             elif st == "failed" and rec and (j.get("progress") or 0) >= 1:
                 # something was printed: the leftovers can be weighed and entered (a tap opens the print's amounts)

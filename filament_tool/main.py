@@ -1642,8 +1642,9 @@ def print_usage(print_id: int, payload: dict = Body(...)):
         if not ok:
             raise logic.InventoryError("Print not found")
         r = conn.execute("SELECT task FROM prints WHERE id = ?", (print_id,)).fetchone()
-    if r and r["task"]:     # a cancelled print asked for its leftovers: answered
-        notices.hide_key("failed:" + str(r["task"]).split("|", 1)[0])
+    if r and r["task"]:     # a cancelled print (or one with skipped objects) asked for its amounts: answered
+        for k in ("failed:", "skip:"):
+            notices.hide_key(k + str(r["task"]).split("|", 1)[0])
     return {"ok": True}
 
 
