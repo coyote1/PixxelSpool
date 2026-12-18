@@ -1139,12 +1139,18 @@ def _goods_name(gl: list) -> str:
 
 
 def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, shipping=0, name: str = "", goods=0, supplier: str = "",
-                goods_lines: Optional[list] = None) -> dict:
+                goods_lines: Optional[list] = None, edit: str = "") -> dict:
     """A purchase from another shop, recorded for spools that are here
     already: lines [{id: product, total: price of all its spools, spools: [spool ids]}]. No credits, no invoice needed.
     The spools get the price paid (shipping shared out by price) and belong to the purchase from now on.
     name, goods: what else was bought (no filament: a camera, plates …) and what it cost; a purchase may have only that.
-    goods_lines: the same line by line [{name, qty, total}], instead of name and goods."""
+    goods_lines: the same line by line [{name, qty, total}], instead of name and goods.
+    edit: the id of a purchase recorded before, changed to this; spools taken out of it are free again (with their price)."""
+    old = None
+    if edit:
+        old = next((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and o.get("id") == edit and o.get("kind") == "shop"), None)
+        if not old:
+            raise ValueError("Order not found")
     # the supplier chosen, or the one with this name, or a new one with it
     sups, sorders = _sup_all(settings.load())
     sup = next((x for x in sups if x.get("id") == supplier and supplier != BAMBU_SUP), None) if supplier else None
@@ -1179,7 +1185,7 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
         if not ids:
             continue
         sp = conn.execute(f"SELECT id, product_id, order_id, bought_refill FROM spools WHERE id IN ({','.join('?' * len(ids))})", ids).fetchall()
-        if len(sp) != len(ids) or any(r["product_id"] != pid or r["order_id"] or r["id"] in seen for r in sp):
+        if len(sp) != len(ids) or any(r["product_id"] != pid or (r["order_id"] and r["order_id"] != edit) or r["id"] in seen for r in sp):
             raise ValueError("A spool belongs to an order already")
         seen.update(ids)
         total = brands._price(ln.get("total")) if ln.get("total") not in (None, "") else None
@@ -1191,16 +1197,22 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
     if not rows and not goods and not gl:
         raise ValueError("Choose spools or enter what else you bought")
     st = settings.load()
-    taken = {str(o.get("id")) for o in st.get("orders") or [] if isinstance(o, dict)}
-    stamp = oid = "s" + datetime.now().strftime("%Y%m%d%H%M%S")
-    n = 1
-    while oid in taken:
-        oid, n = f"{stamp}-{n}", n + 1
+    if old:
+        oid = edit
+        keep = sorted(seen)
+        marks = ",".join("?" * len(keep))
+        conn.execute(f"UPDATE spools SET order_id = NULL WHERE order_id = ?" + (f" AND id NOT IN ({marks})" if keep else ""), [oid, *keep])
+    else:
+        taken = {str(o.get("id")) for o in st.get("orders") or [] if isinstance(o, dict)}
+        stamp = oid = "s" + datetime.now().strftime("%Y%m%d%H%M%S")
+        n = 1
+        while oid in taken:
+            oid, n = f"{stamp}-{n}", n + 1
     subtotal = round(sum(r["total"] for r in rows) + goods, 2)
     for r in rows:
         r["paid"] = _paid(r["total"] / r["qty"], subtotal, ship)
-        conn.executemany("UPDATE spools SET order_id = ?, price = ?, price_own = 0 WHERE id = ? AND order_id IS NULL",
-                         [(oid, r["paid"], i) for i in r["spools"]])
+        conn.executemany("UPDATE spools SET order_id = ?, price = ?, price_own = 0 WHERE id = ? AND (order_id IS NULL OR order_id = ?)",
+                         [(oid, r["paid"], i, oid) for i in r["spools"]])
     order = {"id": oid, "kind": "shop", "shop": shop, "supplier": sup["id"], "date": day, **({"name": name} if name else {}), **({"goods": goods} if goods else {}), **({"goods_lines": gl} if gl else {}), "shipping": round(ship, 2), "credits_used": 0, "credits_taken": 0,
              "credits_earned": 0, "credits_booked": True, "subtotal": subtotal, "total": round(subtotal + ship, 2),
              "items": [{"id": r["id"], "name": r["name"], "qty": r["qty"], "total": r["total"], "price": round(r["total"] / r["qty"], 2),
@@ -1208,7 +1220,11 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
     if sup.get("hidden"):           # bought there again: it shows again
         sups = [{**x, "hidden": False} if x is sup else x for x in sups]
     base = sorders if sorders is not None and not isinstance(st.get("suppliers"), list) else (st.get("orders") or [])
-    settings.save({"orders": base + [order], "suppliers": sups})
+    if old:     # the purchase changed: what else it has (receipt, complaints) stays
+        order = {**{k: v for k, v in old.items() if k not in ("name", "goods", "goods_lines")}, **order}
+        settings.save({"orders": [order if isinstance(o, dict) and o.get("id") == oid else o for o in base], "suppliers": sups})
+    else:
+        settings.save({"orders": base + [order], "suppliers": sups})
     return order
 
 

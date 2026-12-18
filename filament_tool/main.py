@@ -5079,16 +5079,17 @@ def order_again(oid: str):
 
 
 @app.get("/api/orders/shop/spools")
-def order_shop_spools():
-    """Spools that can go to a purchase from another shop: every one that belongs to no order (also empty ones)."""
+def order_shop_spools(order: str = ""):
+    """Spools that can go to a purchase from another shop: every one that belongs to no order (also empty ones); with
+    order, those of that purchase too (mine: true)."""
     with db.session() as conn:
-        rows = conn.execute("SELECT s.id, s.product_id, s.status, s.slot_id, COALESCE(s.received_at, substr(s.created_at, 1, 10)) AS got, "
+        rows = conn.execute("SELECT s.id, s.product_id, s.status, s.slot_id, s.order_id, COALESCE(s.received_at, substr(s.created_at, 1, 10)) AS got, "
                             "p.bambu_no, p.name_de, p.name_en, p.color_name, l.name AS line FROM spools s "
                             "JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
-                            "WHERE s.order_id IS NULL ORDER BY got DESC, s.id DESC").fetchall()
+                            "WHERE s.order_id IS NULL OR (s.order_id = ? AND ? != '') ORDER BY got DESC, s.id DESC", (order, order)).fetchall()
     return {"spools": [{"id": r["id"], "product_id": r["product_id"], "bambu_no": r["bambu_no"], "got": r["got"], "line": r["line"],
                         "name_de": r["name_de"], "name_en": r["name_en"], "color_name": r["color_name"],
-                        "empty": r["status"] == "empty", "slot": r["slot_id"] or ""} for r in rows]}
+                        "empty": r["status"] == "empty", "slot": r["slot_id"] or "", "mine": bool(order) and r["order_id"] == order} for r in rows]}
 
 
 @app.post("/api/orders/shop/read")
@@ -5112,7 +5113,8 @@ def order_shop(payload: dict = Body(...)):
             o = insights.record_shop(conn, payload.get("shop"), str(payload.get("date") or ""),
                                      payload.get("lines") if isinstance(payload.get("lines"), list) else [], payload.get("shipping"),
                                      str(payload.get("name") or ""), payload.get("goods"), str(payload.get("supplier") or ""),
-                                     payload.get("goods_lines") if isinstance(payload.get("goods_lines"), list) else None)
+                                     payload.get("goods_lines") if isinstance(payload.get("goods_lines"), list) else None,
+                                     str(payload.get("edit") or ""))
     except ValueError as e:
         raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})

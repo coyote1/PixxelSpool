@@ -11945,37 +11945,40 @@ function ordShopRow(o) {
 }
 // "+ Other shop": spools that are here already (also empty ones) and belong to no order, their price per color,
 // what else was bought, shipping, a receipt
-async function shopDialog() {
-  let spools; try { spools = (await api("api/orders/shop/spools")).spools; SUPS = (await api("api/suppliers")).suppliers; } catch (e) { toast(tr(e.message)); return; }
-  const sups = SUPS.filter((s) => !s.fixed && !s.hidden).sort((a, b) => (b.last || "").localeCompare(a.last || "") || a.name.localeCompare(b.name));
+// ed: a purchase recorded before, to change (its spools, prices, lines, shipping, shop and day)
+async function shopDialog(ed = null) {
+  let spools; try { spools = (await api(`api/orders/shop/spools${ed ? "?order=" + encodeURIComponent(ed.id) : ""}`)).spools; SUPS = (await api("api/suppliers")).suppliers; } catch (e) { toast(tr(e.message)); return; }
+  if (ed) spools.sort((a, b) => b.mine - a.mine);
+  const sups = SUPS.filter((s) => !s.fixed && (!s.hidden || s.id === ed?.supplier)).sort((a, b) => (b.last || "").localeCompare(a.last || "") || a.name.localeCompare(b.name));
   const supSel = `<label class="kpi shsup"><span class="sub">${esc(L("Shop"))}</span><span class="kin"><select id="shSup">${sups.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}<option value="">+ ${esc(L("New supplier"))}</option></select></span></label>`;
   if (!products) await loadProducts().catch(() => {});
   const prodOf = (pid) => (products || []).find((p) => String(p.id) === String(pid));
   spools.forEach((s) => { s.name = `${s.line} ${(LANG === "de" ? s.name_de : s.name_en) || s.color_name || ""}`.trim(); s.place = s.empty ? L("Empty") : s.slot; });
   const num = (v) => String(v || "").trim().replace(/\s|€/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
   const field = (id, label, attrs = "", cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
-  const sh = ordSheet(L("Purchase from another shop"), esc(L("For spools from another shop and for things without filament. No credits, no invoice needed.")),
-    `<div class="kpis ordkpis oa-kpis shhead">${sups.length ? supSel : field("shName", L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`)}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${todayIso()}"`)}
+  const sh = ordSheet(ed ? L("Edit purchase") : L("Purchase from another shop"), ed ? "" : esc(L("For spools from another shop and for things without filament. No credits, no invoice needed.")),
+    `<div class="kpis ordkpis oa-kpis shhead">${sups.length ? supSel : field("shName", L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`)}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${esc(ed?.date || todayIso())}"`)}
       ${sups.length ? field("shName", L("Name of the new supplier"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`, "shnew") : ""}</div>
     <div class="ordcols"><div class="oa-list">
       <div class="seg-chips shseg" role="tablist"><button type="button" role="tab" data-shtab="fil">${esc(L("Filament"))}<span class="shcnt" data-shcnt="fil"></span></button><button type="button" role="tab" data-shtab="oth">${esc(L("Other things"))}<span class="shcnt" data-shcnt="oth"></span></button></div>
       <div class="shpane" data-shpane="oth" hidden><p class="sub osec">${esc(L("Printers, accessories, spare parts … one line each"))}</p>
-        <ul class="shop orditems glines">${gRow()}</ul><button type="button" class="small" data-gadd>+ ${L("Add item")}</button></div>
+        <ul class="shop orditems glines">${(ed ? (ed.goods_lines?.length ? ed.goods_lines : ed.name && +ed.goods ? [{ name: ed.name, qty: 1, total: +ed.goods }] : [{}]) : [{}]).map(gRow).join("")}</ul><button type="button" class="small" data-gadd>+ ${L("Add item")}</button></div>
       <div class="shpane" data-shpane="fil">
       <p class="sub osec">${esc(L("Spools from this purchase"))}</p>
       ${spools.length ? `<label class="arcsearch">${icon("search")}<input type="search" data-shq placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label>
-      <ul class="shop orditems ordro shsp">${spools.map((s) => `<li data-shs="${s.id}" data-q="${esc([s.name, "#" + s.id, s.bambu_no, s.place].join(" ").toLowerCase())}"><label class="ordchk"><input type="checkbox" data-shsp="${s.id}">${sw(prodOf(s.product_id))}<span class="grow"><span class="oname">${esc(s.name)}</span>
+      <ul class="shop orditems ordro shsp">${spools.map((s) => `<li data-shs="${s.id}" data-q="${esc([s.name, "#" + s.id, s.bambu_no, s.place].join(" ").toLowerCase())}"><label class="ordchk"><input type="checkbox" data-shsp="${s.id}"${s.mine ? " checked" : ""}>${sw(prodOf(s.product_id))}<span class="grow"><span class="oname">${esc(s.name)}</span>
         <span class="ometa"><span class="sub">#${s.id}${s.place ? " · " + esc(s.place) : ""}${s.got ? " · " + esc(dateShort(s.got)) : ""}</span></span></span></label></li>`).join("")}</ul>`
       : `<p class="sub crnote">${esc(L("All your spools belong to an order already."))}</p>`}
     </div></div><div class="oa-side">
       <div class="shlines"></div>
       <div class="kpis ordkpis oa-kpis">${field("shShip", L("Shipping"), 'inputmode="decimal" data-money placeholder="0,00"', "odate")}</div>
       <div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b id="shTot">${money(0)}</b><span class="sub" id="shRc"></span></div></div>
-      <div class="advcard ordinv shrcpt"><span class="advico" aria-hidden="true">${icon("file")}</span><div class="grow"><b>${L("Receipt (optional)")}</b><p class="sub" id="shFile">${esc(L("An invoice or a receipt as a PDF"))}</p><button type="button" class="small" data-shpdf>${L("Choose PDF")}</button></div></div>
+      <div class="advcard ordinv shrcpt"${ed ? " hidden" : ""}><span class="advico" aria-hidden="true">${icon("file")}</span><div class="grow"><b>${L("Receipt (optional)")}</b><p class="sub" id="shFile">${esc(L("An invoice or a receipt as a PDF"))}</p><button type="button" class="small" data-shpdf>${L("Choose PDF")}</button></div></div>
     </div></div>`,
     `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-shsave>${L("Save")}</button>`, "ordshopdlg");
   const w = sh.wrap, $w = (q) => w.querySelector(q);
-  let pdf = null, rc = null, shipAuto = true;
+  let pdf = null, rc = null, shipAuto = !ed;
+  const pre = Object.fromEntries((ed?.items || []).map((i) => [String(i.id), priceStr(i.total)]));
   // Filament: the spools of this purchase; Other things: what else it brought, line by line
   const tab = (t) => {
     w.querySelectorAll("[data-shtab]").forEach((b) => { b.classList.toggle("on", b.dataset.shtab === t); b.setAttribute("aria-selected", b.dataset.shtab === t); });
@@ -12001,7 +12004,7 @@ async function shopDialog() {
     const keep = Object.fromEntries([...w.querySelectorAll("[data-shl]")].map((i) => [i.dataset.shl, i.value]));
     const gs = groups();
     $w(".shlines").innerHTML = gs.length ? `<p class="sub osec">${esc(L("What you paid per color"))}</p><ul class="shop orditems ordro">${gs.map((g) => `<li><span class="ordchk">${sw(prodOf(g.id))}<span class="grow"><span class="oname">${esc(g.name)}</span></span></span>
-      <span class="ordf"><span class="oqv">${g.spools.length}×</span><input class="op" inputmode="decimal" data-money data-shl="${g.id}" value="${esc(keep[g.id] || "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span></span></li>`).join("")}</ul>` : "";
+      <span class="ordf"><span class="oqv">${g.spools.length}×</span><input class="op" inputmode="decimal" data-money data-shl="${g.id}" value="${esc(keep[g.id] ?? pre[g.id] ?? "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span></span></li>`).join("")}</ul>` : "";
     total();
   };
   w.addEventListener("input", (e) => {
@@ -12045,16 +12048,20 @@ async function shopDialog() {
     if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); if (!$w(".glines .gline")) $w(".glines").innerHTML = gRow(); return total(); }
     if (e.target.closest("[data-shpdf]")) { const f = await invoicePick(false); if (f.length) { pdf = f[0]; $w("#shFile").textContent = f[0].name; await fill(await f[0].arrayBuffer()); } return; }
     if (!e.target.closest("[data-shsave]")) return;
-    const body = { supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, goods_lines: gl().filter((g) => g.name),
+    const body = { edit: ed?.id || "", supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, goods_lines: gl().filter((g) => g.name),
       lines: groups().map((g) => ({ id: g.id, spools: g.spools, total: num($w(`[data-shl="${g.id}"]`)?.value) })) };
     try {
       const o = await api("api/orders/shop", { method: "POST", body });
       if (pdf) await invoiceAttachUnread(o.id, await pdf.arrayBuffer());
-      sh.close(null); toast(L("Purchase saved")); await refresh(); loadOrders(); loadSups();
+      sh.close(null); toast(L(ed ? "Saved" : "Purchase saved")); await refresh(); await loadOrders(); loadSups();
+      if (ed) orderView(o.id);
     } catch (err) { toast(tr(err.message)); }
   });
-  tab(spools.length ? "fil" : "oth");
+  tab(ed ? (spools.some((s) => s.mine) || !(ed.goods_lines?.length || ed.name) ? "fil" : "oth") : spools.length ? "fil" : "oth");
+  if (ed && $w("#shSup")) { $w("#shSup").value = ed.supplier || ""; if (!supNow()) { $w("#shSup").value = ""; $w("#shName").value = ed.shop || ""; } }
+  if (ed) $w("#shShip").value = priceStr(+ed.shipping || 0);
   if (sups.length) { pickList($w("#shSup")); supPick(); }
+  if (ed) drawLines();
   if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => (sups.length ? $w(".kpick") : $w("#shName"))?.focus());
 }
 // a choice in a value tile (shop, carrier): the app's own list instead of the system menu, which takes the tile's big
@@ -12404,7 +12411,7 @@ async function orderView(oid) {
     : `<div class="ordcols"><div class="oa-list">${rows ? `<ul class="shop orditems ordro">${rows}</ul>` : ""}${glist}</div><div class="oa-side">${inv}${clm}${tiles}${sum}</div></div>`;
   const sh = ordSheet(shop ? L("Purchase of {0}", dateShort(o.date)) : other && !(+o.subtotal) ? L("Credits of {0}", dateShort(o.date)) : L("Order of {0}", dateShort(o.date)),
     shop ? esc(L("Other shop: {0}", o.shop || "")) : "", body,
-    shop ? `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}<button class="primary" data-ox>${L("Close")}</button>`
+    shop ? `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}<button class="primary" data-vshedit>${L("Edit")}</button>`
       : `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}${other && o.name && +o.subtotal ? `<button data-vparts>${L("To spare parts")}</button>` : ""}${other ? "" : `<button data-vagain>${L("Order again")}</button>`}<button class="primary" data-vedit>${L("Edit")}</button>`,
     (other || (shop && !cat)) && !grows ? "ordsmall ordview" : "ordview");
   const again = () => { sh.close(null); orderView(oid); };
@@ -12432,6 +12439,7 @@ async function orderView(oid) {
         toast(Lp(r.added, "{0} spool put on the shopping list", "{0} spools put on the shopping list")); } catch (err) { toast(tr(err.message)); }
       return;
     }
+    if (e.target.closest("[data-vshedit]")) { sh.close(null); return shopDialog(o); }
     if (e.target.closest("[data-vedit]")) {
       sh.close(null);
       // an order with filament: the same window as recording it (colors, numbers, refill); without: the short form
