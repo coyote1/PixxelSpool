@@ -3035,8 +3035,7 @@ document.addEventListener("change", async (e) => {
   try {
     if (el.dataset.ctltemp) await ctl(pid, "temp", { part: el.dataset.ctltemp, nozzle: +el.dataset.nozzle, value: outT(el.value) ?? 0 });
     else if (el.dataset.ctlfan) await ctl(pid, "fan", { fan: +el.dataset.ctlfan, value: +el.value });
-    else await ctl(pid, "speed", { level: +el.value });
-    toast(L("Sent to the printer."));
+    else await ctl(pid, "speed", { level: +el.value });      // no message when it worked: the new value is right there
   } catch (err) { toast(tr(err.message)); }
 });
 document.addEventListener("input", (e) => {
