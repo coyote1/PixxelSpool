@@ -762,7 +762,17 @@ def save(patch: dict) -> dict:
                         price = None
                     order = str(e.get("order") or "")[:20]
                     parcel = str(e.get("parcel") or "")[:20] if state == "ordered" else ""    # #71: shipped in this parcel
-                    clean.append({"id": pid, "since": since, "qty": qty, **({"state": state} if state else {}), **({"parcel": parcel} if parcel else {}),
+                    # the color split over several parcels: how many of its spools are in which parcel
+                    split = {}
+                    if state == "ordered" and isinstance(e.get("parcels"), dict):
+                        for k, v in list(e["parcels"].items())[:20]:
+                            try:
+                                if 1 <= int(v) <= 999:
+                                    split[str(k)[:20]] = int(v)
+                            except (TypeError, ValueError):
+                                pass
+                    clean.append({"id": pid, "since": since, "qty": qty, **({"state": state} if state else {}), **({"parcel": parcel} if parcel and not split else {}),
+                                  **({"parcels": split} if split else {}),
                                   **({"refill": True} if e.get("refill") is True else {}),
                                   **({"price": price} if price is not None else {}), **({"order": order} if order else {})})
             cur["shop_list"] = clean[:300]

@@ -6617,14 +6617,25 @@ const CARRIER_URLS = { dhl: "https://www.dhl.de/de/privatkunden/pakete-empfangen
   fedex: "https://www.fedex.com/fedextrack/?trknbr=", post_at: "https://www.post.at/s/sendungsdetails?snr=" };
 const trackUrl = (pa) => pa?.tracking && CARRIER_URLS[pa.carrier] ? CARRIER_URLS[pa.carrier] + encodeURIComponent(pa.tracking) : "";
 function parcelDialog(order, id) {
-  const all = (insights?.shopping?.noted || []).filter((x) => x.state === "ordered" && (x.order || "") === order && (!x.parcel || x.parcel.id === id));
+  const rows = (insights?.shopping?.noted || []).filter((x) => x.state === "ordered" && (x.order || "") === order);
+  // per color: the spools in this parcel and those not shipped yet (a color can come in several parcels)
+  const all = [];
+  for (const x of rows) {
+    const mine = id && x.parcel?.id === id, free = !x.parcel;
+    if (!mine && !free) continue;
+    let c = all.find((y) => y.id === x.id);
+    if (!c) { c = { ...x, inThis: 0, free: 0 }; all.push(c); }
+    if (mine) c.inThis += x.qty || 1; else c.free += x.qty || 1;
+  }
   if (!all.length) return;
-  const pa = id ? all.find((x) => x.parcel?.id === id)?.parcel : null;
+  for (const c of all) { c.max = c.inThis + c.free; c.n = id ? c.inThis || c.max : c.max; c.on = !id || c.inThis > 0; }
+  const pa = id ? rows.find((x) => x.parcel?.id === id)?.parcel : null;
+  const cnt = (c) => c.max > 1 ? `<span class="qty pqty" role="group" aria-label="${esc(L("Spools in this parcel"))}"><button class="small" data-pq="${c.id}" data-d="-1" aria-label="${esc(L("One less"))}">−</button><b data-pn="${c.id}">${c.n}</b><button class="small" data-pq="${c.id}" data-d="1" aria-label="${esc(L("One more"))}">+</button><span class="sub">${esc(L("of {0}", c.max))}</span></span>` : "";
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg parceldlg" role="dialog" aria-modal="true"><h3>${L(id ? "Edit parcel" : "Add a parcel")}</h3>
-    <p class="sub">${L("Bambu Lab often ships an order in several parcels. Tick the spools in this parcel.")}</p>
+    <p class="sub">${L("Bambu Lab often ships an order in several parcels. Tick the spools in this parcel.")}${all.some((c) => c.max > 1) ? " " + L("Only part of a color in it? Set how many.") : ""}</p>
     ${all.length > 1 ? `<div class="pselall"><button class="linkbtn" data-pall></button></div>` : ""}
-    <ul class="shop">${all.map((p) => `<li><label class="ordchk"><input type="checkbox" data-pi="${p.id}" ${!id || p.parcel?.id === id ? "checked" : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))}<span class="sub"> ${esc(p.bambu_no ?? "")} · ${esc(Lp(p.qty || 1, "{0} spool", "{0} spools"))}</span></span></label></li>`).join("")}</ul>
+    <ul class="shop">${all.map((c) => `<li><label class="ordchk"><input type="checkbox" data-pi="${c.id}" ${c.on ? "checked" : ""}>${sw(c)}<span class="grow">${esc(c.line)} ${esc(cname(c))}<span class="sub"> ${esc(c.bambu_no ?? "")}${c.max > 1 ? "" : " · " + esc(Lp(1, "{0} spool", "{0} spools"))}</span></span></label>${cnt(c)}</li>`).join("")}</ul>
     <div class="ordgrid pargrid">
       <label class="field"><span class="sub">${L("Carrier")}</span><select id="pCar"><option value="">–</option>${Object.entries(CARRIER_NAMES).map(([k, v]) => `<option value="${k}" ${pa?.carrier === k ? "selected" : ""}>${esc(v)}</option>`).join("")}<option value="other" ${pa?.carrier === "other" ? "selected" : ""}>${L("Other")}</option></select></label>
       <label class="field"><span class="sub">${L("Tracking number")}</span><input id="pTrk" autocomplete="off" spellcheck="false" value="${esc(pa?.tracking || "")}" placeholder="${esc(L("optional"))}"></label>
@@ -6636,7 +6647,8 @@ function parcelDialog(order, id) {
   const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
   document.addEventListener("keydown", key, true);
   const save = async (ids) => {
-    try { insights = await api("api/parcels", { method: "POST", body: { order, id: id || null, ids, carrier: $("#pCar").value, tracking: $("#pTrk").value.trim() } });
+    const counts = Object.fromEntries(all.filter((c) => c.max > 1 && ids.includes(c.id)).map((c) => [c.id, c.n]));
+    try { insights = await api("api/parcels", { method: "POST", body: { order, id: id || null, ids, counts, carrier: $("#pCar").value, tracking: $("#pTrk").value.trim() } });
       close(); drawInsights(); drawCatalog(); }
     catch (err) { toast(tr(err.message)); }
   };
@@ -6651,6 +6663,11 @@ function parcelDialog(order, id) {
   wrap.onclick = (e) => {
     if (e.target === wrap || e.target.closest("[data-px]")) return close();
     if (e.target.closest("[data-pall]")) { const on = !!wrap.querySelector("[data-pi]:not(:checked)"); wrap.querySelectorAll("[data-pi]").forEach((x) => (x.checked = on)); return sync(); }
+    const q = e.target.closest("[data-pq]");
+    if (q) {      // how many spools of this color are in the parcel; setting a number ticks the color
+      const c = all.find((x) => x.id === +q.dataset.pq); c.n = Math.max(1, Math.min(c.max, c.n + +q.dataset.d));
+      wrap.querySelector(`[data-pn="${c.id}"]`).textContent = c.n; wrap.querySelector(`[data-pi="${c.id}"]`).checked = true; return sync();
+    }
     if (e.target.closest("[data-pdel]")) return save([]);
     if (e.target.closest("[data-pok]")) return save([...wrap.querySelectorAll("[data-pi]:checked")].map((x) => +x.dataset.pi));
   };
@@ -6662,7 +6679,10 @@ let deliv = null;
 try { deliv = JSON.parse(pref("deliv", "null")); } catch (e) { deliv = null; }
 function delivWhere(id, slot) { deliv.where = deliv.where || {}; (deliv.where[id] = deliv.where[id] || []).push(slot); setPref("deliv", JSON.stringify(deliv)); }
 function startDelivery(order, parcel, pname) {
-  const its = (insights?.shopping?.noted || []).filter((x) => x.state === "ordered" && (x.order || "") === order && (!parcel || x.parcel?.id === parcel));
+  const its = [];     // a color split over parcels comes in rows per parcel: one line per color here
+  for (const x of (insights?.shopping?.noted || []).filter((x) => x.state === "ordered" && (x.order || "") === order && (!parcel || x.parcel?.id === parcel))) {
+    const y = its.find((z) => z.id === x.id); if (y) y.qty = (y.qty ?? 1) + (x.qty ?? 1); else its.push({ ...x });
+  }
   if (!its.length) return;
   // what came in before (e.g. unpacked early and put into the AMS) is in the list too, already ticked, with its slot
   const came = (insights.shopping.arrived || []).filter((x) => (x.order || "") === order && (!parcel || x.parcel?.id === parcel));
@@ -6924,7 +6944,7 @@ function ordSection(ordered, goods = []) {
   const head = (g) => { const p = g.items[0], k = g.items.reduce((a, x) => a + (x.qty || 1), 0), d = p.order_date ? dateShort(p.order_date) : day(g.id);
     const t = p.order_date ? L("Order of {0}", d) : d ? L("Marked as ordered on {0}", d) : L("Marked as ordered");
     return `<div class="ordgrp"><b>${esc(t)}</b><span class="sub"> · ${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}</span>
-      <span class="grow"></span>${g.items.some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}</div>`; };
+      <span class="grow"></span>${g.items.some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L(new Set(g.items.filter((x) => x.parcel).map((x) => x.parcel.id)).size ? "Add another parcel" : "Add a parcel")}</button>` : ""}</div>`; };
   // #115: slim rows (count, color, price); shop, refill, status and quantity only after "Edit"
   const arrRow = (p) => `<li class="arrived">${sw(p)}<b class="oqty">${p.qty || 1}×</b><span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${p.refill ? " · " + L("Refill") : ""}${p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""}</span></span>${(p.slots || []).filter(Boolean).length ? `<button class="small arrat" data-arrgo="${esc(p.slots.filter(Boolean)[0])}" title="${esc(L("Arrived"))}"><span class="arrok">✓</span> ${p.slots.filter(Boolean).map(esc).join(", ")}</button>` : `<span class="arrok">✓ ${L("Arrived")}</span>`}</li>`;
   const rows = (list) => `<ul class="shop ordrows">${open(list).map((p) => chipP(p, (p.refill ? " · " + L("Refill") : "") + (p.price != null ? " · " + L("{0} per spool", money(p.price)) : ""), true)
@@ -6949,7 +6969,7 @@ function ordSection(ordered, goods = []) {
     return pids.map((id, i) => { const pa = g.items.find((x) => x.parcel?.id === id).parcel, its = g.items.filter((x) => x.parcel?.id === id);
       const url = trackUrl(pa), k = its.reduce((a, x) => a + (x.qty || 1), 0), came = !open(its).length;
       const cn = CARRIER_NAMES[pa.carrier] || "";
-      return `<div class="parcel${came ? " came" : ""}"><span class="pico" aria-hidden="true">📦</span><span class="grow"><b>${esc(L("Parcel {0}", i + 1))}${cn ? ` · ${esc(cn)}` : ""}</b>
+      return `<div class="parcel${came ? " came" : ""}"><span class="gico pico" aria-hidden="true">${icon("box")}</span><span class="grow"><b>${esc(L("Parcel {0}", i + 1))}${cn ? ` · ${esc(cn)}` : ""}</b>
         <span class="sub">${esc(Lp(k, "{0} spool", "{0} spools"))} · ${esc(came ? L("arrived") : L("shipped {0}", dateShort(pa.date)))}${pa.tracking ? ` · ${url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(pa.tracking)}</a>` : `<span class="track">${esc(pa.tracking)}</span>`}` : ""}</span></span>
         ${came ? "" : `${solo ? "" : `<button class="small" data-dscan="${esc(id)}" data-pord="${esc(g.id)}" data-pname="${esc(L("Parcel {0}", i + 1))}">${L("Scan")}</button>`}<button class="small pedit" data-parcel="${esc(id)}" data-pord="${esc(g.id)}" title="${esc(L("Edit parcel"))}" aria-label="${esc(L("Edit parcel"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1-4L15.8 5.2a1.9 1.9 0 0 1 2.7 0l.3.3a1.9 1.9 0 0 1 0 2.7L8.5 18.5z"/><path d="M13.8 7.2l3 3"/></svg></button>`}</div>` + items(its); }).join("") + arrBox +
       (open(g.items).some((x) => !x.parcel) ? `<div class="parcel notyet"><span class="grow"><b>${L("Not shipped yet")}</b></span></div>` + items(open(g.items).filter((x) => !x.parcel)) : "");
@@ -6963,7 +6983,7 @@ function ordSection(ordered, goods = []) {
     // the state at a glance: arrived, shipped, ordered
     const st = na ? ["ok", L("{0} of {1} arrived", na, k)] : sh >= k ? ["ship", L("Shipped")] : sh ? ["ship", L("{0} of {1} shipped", sh, k)] : ["", L("Ordered")];
     return `<div class="ordbox${on ? " open" : ""}${ordEdit.has(g.id) ? " edit" : ""}"><h4 class="fold" data-ogt="${esc(g.id)}"><span class="otitle"><span>${esc(t)}</span><span class="sub">${esc(Lp(k, "{0} spool", "{0} spools"))}${p.order_total != null ? " · " + money(p.order_total) : ""}${np > 1 ? " · " + esc(Lp(np, "{0} parcel", "{0} parcels")) : ""}</span></span><span class="ostat ${st[0]}">${esc(st[1])}</span><span class="chev">›</span></h4>
-      <div class="foldbody"><div class="ordgrp"><button class="small${sh ? " primary" : ""}" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${open(g.items).some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L("Add a parcel")}</button>` : ""}${!p.order_date ? "" : `<button class="small" data-gview="${esc(g.id)}">${L("Show order")}</button>`}${!p.order_date ? "" : p.order_invoice ? `<a class="btn small" href="api/orders/${encodeURIComponent(g.id)}/invoice" target="_blank" rel="noopener">${L("Invoice")}</a>` : `<button class="small" data-ginv="${esc(g.id)}">${L("Add invoice")}</button>`}<span class="grow"></span><button class="small" data-oedit="${esc(g.id)}"${p.order_date ? " data-rec" : ""} aria-pressed="${ordEdit.has(g.id)}">${L(ordEdit.has(g.id) ? "Done" : "Edit")}</button></div>${body(g)}</div></div>`; };
+      <div class="foldbody"><div class="ordgrp"><button class="small${sh ? " primary" : ""}" data-dscan="" data-pord="${esc(g.id)}" data-pname="${esc(t)}">${L("Scan delivery")}</button>${open(g.items).some((x) => !x.parcel) ? `<button class="small" data-parcel="" data-pord="${esc(g.id)}">${L(np ? "Add another parcel" : "Add a parcel")}</button>` : ""}${!p.order_date ? "" : `<button class="small" data-gview="${esc(g.id)}">${L("Show order")}</button>`}${!p.order_date ? "" : p.order_invoice ? `<a class="btn small" href="api/orders/${encodeURIComponent(g.id)}/invoice" target="_blank" rel="noopener">${L("Invoice")}</a>` : `<button class="small" data-ginv="${esc(g.id)}">${L("Add invoice")}</button>`}<span class="grow"></span><button class="small" data-oedit="${esc(g.id)}"${p.order_date ? " data-rec" : ""} aria-pressed="${ordEdit.has(g.id)}">${L(ordEdit.has(g.id) ? "Done" : "Edit")}</button></div>${body(g)}</div></div>`; };
   const shipped = ordered.filter((x) => x.parcel).reduce((a, x) => a + (x.qty || 1), 0);
   return foldHead("ordfold", L("Running orders"), (n ? esc(Lp(n, "{0} spool", "{0} spools")) : "") + (groups.length + goods.length > 1 || !n ? (n ? " · " : "") + esc(Lp(groups.length + goods.length, "{0} order", "{0} orders")) : "") + (shipped ? " · " + esc(L("{0} shipped", shipped)) : "")) +
     `<div class="foldbody">${n ? `<p class="sub">${L("Spools that came in stay here with a tick until the whole order is in.")}</p>` : ""}${groups.map(fold).join("")}${goods.map(goodsBox).join("")}</div>`;
@@ -7082,7 +7102,7 @@ function drawInsights() {
     catch (e) { toast(tr(e.message)); }
   }));
   both("[data-qty]").forEach((b) => (b.onclick = async () => {
-    const pid = +b.dataset.qty, cur = entryOf(pid, b)?.qty || 1, n = cur + +b.dataset.d;
+    const pid = +b.dataset.qty, x = entryOf(pid, b), cur = x?.qty_entry ?? x?.qty ?? 1, n = cur + +b.dataset.d;
     if (n < 1 && b.closest("li")?.dataset.o === undefined) return setNoted(pid, false);
     entry(pid, n < 1 ? { on: false } : { on: true, qty: Math.min(99, n) }, b);
   }));

@@ -240,6 +240,39 @@ def _cart_prices(conn: sqlite3.Connection, st: dict) -> dict:
     return out
 
 
+def _split(e: dict) -> dict:
+    """How many spools of an ordered color are in which parcel: {parcel id: n} (a whole color in one parcel: all of them)."""
+    if isinstance(e.get("parcels"), dict):
+        return {k: int(v) for k, v in e["parcels"].items()}
+    return {e["parcel"]: int(e.get("qty") or 1)} if e.get("parcel") else {}
+
+
+def _with_split(e: dict, d: dict) -> dict:
+    """The entry with these parcels: one parcel with all its spools stays the plain "parcel" of before."""
+    e = {k: v for k, v in e.items() if k not in ("parcel", "parcels")}
+    d = {k: v for k, v in d.items() if v > 0}
+    if len(d) == 1 and next(iter(d.values())) >= int(e.get("qty") or 1):
+        e["parcel"] = next(iter(d))
+    elif d:
+        e["parcels"] = d
+    return e
+
+
+def _parcel_parts(e: dict, got: int, parcels: dict) -> list:
+    """The spools of an ordered color still on the way, per parcel ([(parcel id or None, n)]): the spools that came in
+    count for the parcel shipped first, then the next one, then for the ones not shipped yet."""
+    want, d = int(e.get("qty") or 1), _split(e)
+    order = sorted(d, key=lambda k: ((parcels.get(k) or {}).get("date") or "", k))
+    parts = [(k, d[k]) for k in order] + [(None, max(0, want - sum(d.values())))]
+    out = []
+    for k, n in parts:
+        used = min(got, n)
+        got -= used
+        if n - used > 0:
+            out.append((k, n - used))
+    return out
+
+
 def noted(conn: sqlite3.Connection, st: dict) -> list:
     """Colors put on the shopping list by hand. An entry is done once a new spool of that color has been added."""
     out, keep, came = [], [], []
@@ -260,13 +293,16 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
         # an entry is done once as many new spools of that color were added as were wanted (F11: count per item)
         want = int(e.get("qty") or 1)
         if g >= want:
-            if e.get("state") == "ordered" and e.get("parcel"):
-                came.append(e)          # remember its parcel in the order: the order still shows it as arrived
+            if e.get("state") == "ordered" and _split(e):
+                came.append({**e, "parcel": next(iter(_split(e)))})     # remember its parcel in the order: the order still shows it as arrived
             continue
         keep.append(e)
         state = e.get("state") or ("cart" if e.get("cart") else "")
         o = orders.get(e.get("order")) if state == "ordered" else None
-        out.append({**dict(p), "qty": want - g, "qty_total": want, "state": state,
+        # an ordered color split over parcels: a row per parcel (and one for what is not shipped yet); qty_entry: all still to come
+        parts = _parcel_parts(e, g, parcels) if state == "ordered" and _split(e) else [(None, want - g)]
+        for part, n in parts:
+            out.append({**dict(p), "qty": n, "qty_total": want, "qty_entry": want - g, "state": state,
                     # beta.15: colors Bambu Lab sells only one way are always bought that way
                     "refill": p["sold_as"] == "refill" or (p["sold_as"] != "spool" and bool(e.get("refill"))),
                     "price": e.get("price"), "order": e.get("order") or "",
@@ -278,7 +314,7 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
                     "uvp": None if p["brand"] else (info.get(p["line"]) or {}).get("uvp"),
                     "uvp_refill": None if p["brand"] else (info.get(p["line"]) or {}).get("uvp_refill"),
                     **({"order_date": o.get("date"), "order_total": o.get("total"), "order_invoice": bool(o.get("invoice"))} if o else {}),
-                    **({"parcel": parcels[e["parcel"]]} if state == "ordered" and e.get("parcel") in parcels else {})})
+                    **({"parcel": parcels[part]} if part in parcels else {})})
     if len(keep) != len(lst):
         patch = {"shop_list": keep}
         if came:
@@ -366,6 +402,10 @@ def toggle_noted(conn: sqlite3.Connection, product_id: int, on: bool, qty: Optio
         e = dict(old) if old and qty is not None else {"id": product_id, "since": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
         if qty is not None and old:
             e["qty"] = min(99, qty + got)       # qty is what is still to buy
+            d = _split(old)                     # spools already in a parcel stay there, new ones are not shipped yet
+            for k in reversed(list(d)):
+                d[k] -= max(0, min(d[k], sum(d.values()) - e["qty"]))
+            e = _with_split(e, d)
         else:
             e["qty"] = min(99, qty or 1)
         if i is not None:
@@ -1499,9 +1539,11 @@ CARRIERS = ("dhl", "dpd", "ups", "gls", "hermes", "fedex", "post_at", "other")
 
 
 @settings.changes
-def set_parcel(order: str, ids: list, carrier: str = "", tracking: str = "", parcel: Optional[str] = None) -> None:
+def set_parcel(order: str, ids: list, carrier: str = "", tracking: str = "", parcel: Optional[str] = None,
+               counts: Optional[dict] = None, conn: Optional[sqlite3.Connection] = None) -> None:
     """#71: Bambu Lab often ships one order in several parcels. Mark which colors of an order are in a parcel
-    (ids = product ids) with the carrier and tracking number; a new parcel without parcel id, no ids = remove it."""
+    (ids = product ids) with the carrier and tracking number; a new parcel without parcel id, no ids = remove it.
+    counts {product id: n}: only n of a color's spools still on the way are in it (the others come in another parcel)."""
     st = settings.load()
     lst, parcels = st.get("shop_list") or [], list(st.get("parcels") or [])
     try:
@@ -1512,15 +1554,32 @@ def set_parcel(order: str, ids: list, carrier: str = "", tracking: str = "", par
     if parcel and not any(x["id"] == parcel for x in parcels):
         raise ValueError("Parcel not found")
     pid = parcel or "p" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17]
+    try:
+        counts = {int(k): int(v) for k, v in (counts or {}).items()}
+    except (TypeError, ValueError):
+        raise ValueError("Invalid request")
+    pmap = {x.get("id"): x for x in parcels}
+    got = dict(zip(range(len(lst)), _got(conn, lst))) if conn is not None else {}
     out = []
-    for e in lst:
+    for i, e in enumerate(lst):
         if e.get("state") == "ordered" and (e.get("order") or "") == order:
+            d, qty = _split(e), int(e.get("qty") or 1)
             if e["id"] in want:
-                e = {**e, "parcel": pid}
-            elif e.get("parcel") == pid:
-                e = {k: v for k, v in e.items() if k != "parcel"}
+                others = sum(v for k, v in d.items() if k != pid)
+                n = qty - others
+                if e["id"] in counts:       # what the page shows still on the way, plus what of this parcel came in already
+                    came = d.get(pid, 0) - dict(_parcel_parts(e, got.get(i, 0), pmap)).get(pid, 0)
+                    n = min(n, max(1, counts[e["id"]] + max(0, came)))
+                d[pid] = max(1, n)
+            else:       # taken out of the parcel: only what of it came in already stays with it
+                came = d.get(pid, 0) - dict(_parcel_parts(e, got.get(i, 0), pmap)).get(pid, 0) if want else 0
+                if came > 0:
+                    d[pid] = came
+                else:
+                    d.pop(pid, None)
+            e = _with_split(e, d)
         out.append(e)
-    used = {e.get("parcel") for e in out if e.get("parcel")}
+    used = {k for e in out for k in _split(e)}
     running = {e.get("order") or "" for e in out if e.get("state") == "ordered"}
     used |= {x["id"] for x in parcels if x.get("order") in running}     # arrived parcels stay while their order runs
     if want:

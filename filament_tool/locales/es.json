@@ -3810,5 +3810,8 @@
  "{0} more order": "{0} pedido más",
  "{0} more orders": "{0} pedidos más",
  "{0} order on the way": "{0} pedido en camino",
- "{0} orders on the way": "{0} pedidos en camino"
+ "{0} orders on the way": "{0} pedidos en camino",
+ "Add another parcel": "Añadir otro paquete",
+ "Spools in this parcel": "Bobinas en este paquete",
+ "Only part of a color in it? Set how many.": "¿Solo una parte de un color? Indica cuántas."
 }

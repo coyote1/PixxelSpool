@@ -3810,5 +3810,8 @@
  "{0} more order": "{0} andere bestelling",
  "{0} more orders": "{0} andere bestellingen",
  "{0} order on the way": "{0} bestelling onderweg",
- "{0} orders on the way": "{0} bestellingen onderweg"
+ "{0} orders on the way": "{0} bestellingen onderweg",
+ "Add another parcel": "Nog een pakket toevoegen",
+ "Spools in this parcel": "Spoelen in dit pakket",
+ "Only part of a color in it? Set how many.": "Maar een deel van een kleur erin? Stel in hoeveel."
 }

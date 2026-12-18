@@ -5045,8 +5045,10 @@ def order_record(payload: dict = Body(...)):
 def parcel_set(payload: dict = Body(...)):
     """#71: a parcel of an order: {"order": order id, "ids": product ids in it, "carrier", "tracking", "id": parcel to change}."""
     try:
-        insights.set_parcel(payload.get("order") or "", payload.get("ids") or [], str(payload.get("carrier") or ""),
-                            str(payload.get("tracking") or ""), str(payload["id"]) if payload.get("id") else None)
+        counts = payload.get("counts") if isinstance(payload.get("counts"), dict) else None
+        with db.session() as conn:
+            insights.set_parcel(payload.get("order") or "", payload.get("ids") or [], str(payload.get("carrier") or ""),
+                                str(payload.get("tracking") or ""), str(payload["id"]) if payload.get("id") else None, counts, conn)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     with db.session() as conn:

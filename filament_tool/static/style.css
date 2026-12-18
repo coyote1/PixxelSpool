@@ -5031,3 +5031,8 @@ ul.shop li > .rflgap { display: inline-block; }
 .gico { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 7px; color: var(--quiet);
   background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .gico svg { width: 14px; height: 14px; }
+/* a color split over parcels: how many of its spools are in this parcel */
+.parceldlg ul.shop li { display: flex; align-items: center; gap: 10px; }
+.parceldlg .pqty { display: inline-flex; align-items: center; gap: 6px; flex: none; }
+.parceldlg .pqty b { min-width: 1.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.parceldlg .pqty button { width: 28px; height: 28px; padding: 0; border-radius: 50%; }
