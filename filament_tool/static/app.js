@@ -11617,35 +11617,44 @@ const credPending = () => (SET().orders || []).filter((o) => o.credits_booked ==
 // #64: orders and Bambu Lab credits (Options › Shopping and prices)
 let ordAll = false;
 // correct a recorded order: day, price of each line, shipping, credits; the price per spool is shared out again
-function editOrderDialog(o, balance) {
+async function editOrderDialog(o, balance) {
   const other = o.kind === "other", items = o.items || [];
+  // an order without filament: its items line by line (name, count, price), they can be changed, added and taken out
+  let goods = [];
+  if (other && (o.name || +o.subtotal)) { try { goods = (await api(`api/orders/${encodeURIComponent(o.id)}/goods`)).lines; } catch (e) { goods = []; } }
+  const gRow = (g = {}) => `<li class="gline"><span class="gico" aria-hidden="true">${icon("box")}</span><input class="gname" value="${esc(g.name || "")}" placeholder="${esc(L("e.g. camera, build plate"))}" aria-label="${esc(L("Name"))}" autocomplete="off">
+      <input class="gqty" type="number" min="1" max="999" value="${g.qty || 1}" aria-label="${esc(L("Quantity"))}"><span class="sub">×</span>
+      <input class="gp" inputmode="decimal" data-money value="${g.total != null ? esc(priceStr(g.total)) : ""}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span>
+      <button type="button" class="small gdel" data-gdel aria-label="${esc(L("Remove"))}">✕</button></li>`;
   const num = (v) => { const n = parseFloat(String(v || "").replace(",", ".")); return isFinite(n) ? n : 0; };
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   const prod = (i) => (products || []).find((p) => String(p.id) === String(i.id));
   const tile = (label, input, unit = "", cls = "", tip = "") => `<label class="kpi ${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span class="sub">${label}</span><span class="kin">${input}${unit ? `<span>${esc(unit)}</span>` : ""}</span></label>`;
   const tiles = `<div class="kpis ordkpis oa-kpis">
       ${tile(L("Ordered on"), `<input type="date" id="eDay" max="${todayIso()}" value="${esc(o.date || "")}">`, "", "odate")}
-      ${other ? "" : tile(L("Shipping"), `<input id="eShip" inputmode="decimal" data-money value="${esc(priceStr(o.shipping || 0))}">`, CUR())}
+      ${other && !goods.length ? "" : tile(L("Shipping"), `<input id="eShip" inputmode="decimal" data-money value="${esc(priceStr(o.shipping || 0))}">`, CUR())}
       ${other ? "" : tile(L("Store credit used"), `<input id="eGift" inputmode="decimal" data-money value="${esc(priceStr(o.gift || 0))}">`, CUR(), "", L("A gift card or credit from a referral, in money. These are not Bambu Lab credits."))}
       ${tile(L("Credits used"), `<input id="eUsed" inputmode="numeric" value="${+o.credits_used || 0}">`)}
       ${tile(L("Credits earned"), `<input id="eEarn" inputmode="numeric" value="${+o.credits_earned || 0}">`)}
     </div><div class="ordsum oa-sum" id="eSum"></div>`;
   const list = items.length ? `<div class="oa-list"><ul class="shop orditems ordro">${items.map((i) => `<li><span class="ordchk">${prod(i) ? sw(prod(i)) : `<span class="swatch none"></span>`}<span class="grow"><span class="oname">${esc(`${i.qty}× ${i.name}`)}</span>${i.refill ? `<span class="ometa"><span class="rfl on">${L("Refill")}</span></span>` : ""}</span></span>
       <span class="ordf"><input class="op" inputmode="decimal" data-money value="${esc(priceStr(i.total))}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span></span></li>`).join("")}</ul>
-    <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p></div>` : "";
+    <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p></div>`
+    : goods.length ? `<div class="oa-list"><ul class="shop orditems glines">${goods.map(gRow).join("")}</ul>
+      <button type="button" class="small" data-gadd>+ ${L("Add item")}</button><p class="sub ordhint">${L("The price of each line as on the invoice. Together they make the subtotal.")}</p></div>` : "";
   wrap.innerHTML = `<div class="dlg orderdlg ordnew ordedit${list ? "" : " ordsmall"}" role="dialog" aria-modal="true" aria-label="${esc(list || +o.subtotal ? L("Edit order") : L("Edit credits"))}">
     <button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>
     <h3>${list || +o.subtotal ? L("Edit order") : L("Edit credits")}</h3>
-    <p class="sub">${other ? L("Credits from a Bambu Lab order without filament, e.g. nozzles or a build plate.") : L("The price per spool is worked out again, also for spools that have arrived. Prices you entered by hand stay.")}</p>
+    <p class="sub">${other ? (goods.length ? L("A Bambu Lab order without filament: what it brought, shipping and credits.") : L("Credits from a Bambu Lab order without filament, e.g. nozzles or a build plate.")) : L("The price per spool is worked out again, also for spools that have arrived. Prices you entered by hand stay.")}</p>
     ${list ? `<div class="ordcols">${list}<div class="oa-side">${tiles}</div></div>` : tiles}
     <div class="actions"><span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${L("Save")}</button></div></div>`;
   document.body.append(wrap);
   requestAnimationFrame(() => wrap.classList.add("in"));
   const q = (s) => wrap.querySelector(s), whole = (s) => credInt(q(s).value);
   const sum = () => {
-    const sub = [...wrap.querySelectorAll(".op")].reduce((a, x) => a + num(x.value), 0), ship = num(q("#eShip")?.value), gift = num(q("#eGift")?.value), used = whole("#eUsed"), was = +o.credits_earned || 0;
+    const sub = [...wrap.querySelectorAll(other ? ".gp" : ".op")].reduce((a, x) => a + num(x.value), 0), ship = num(q("#eShip")?.value), gift = num(q("#eGift")?.value), used = whole("#eUsed"), was = +o.credits_earned || 0;
     const have = balance + (o.credits_taken != null ? +o.credits_taken : +o.credits_used || 0), after = Math.max(0, have - Math.min(have, used) + (was && o.credits_booked !== false ? whole("#eEarn") - was : 0));
-    q("#eSum").innerHTML = `${other ? `<div class="ordtot"><span class="sub">${L("Credits afterwards")}</span><b>${credNum(after)}</b></div>`
+    q("#eSum").innerHTML = `${other && !goods.length ? `<div class="ordtot"><span class="sub">${L("Credits afterwards")}</span><b>${credNum(after)}</b></div>`
       : `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100 - gift))}</b><span class="sub">${esc(L("credits afterwards: {0}", credNum(after)))}</span></div>
       <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(sub)}</dd><dt>${L("Shipping")}</dt><dd>${money(ship)}</dd>
       <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd>${gift ? `<dt>${L("Store credit")}</dt><dd>−${money(gift)}</dd>` : ""}</dl>`}
@@ -11657,11 +11666,14 @@ function editOrderDialog(o, balance) {
   wrap.oninput = wrap.onchange = sum;
   wrap.onclick = async (e) => {
     if (e.target === wrap || e.target.closest("[data-ox]")) return close();
+    if (e.target.closest("[data-gadd]")) { q(".glines").insertAdjacentHTML("beforeend", gRow()); q(".glines li:last-child .gname").focus(); return sum(); }
+    if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); return sum(); }
     const ok = e.target.closest("[data-ook]"); if (!ok || ok.disabled) return;
     ok.disabled = true;
+    const gl = [...wrap.querySelectorAll(".glines li")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: li.querySelector(".gqty").value, total: li.querySelector(".gp").value.trim().replace(/\s|€/g, "").replace(",", ".") })).filter((g) => g.name);
     try {
       const r = await api(`api/orders/${encodeURIComponent(o.id)}`, { method: "PATCH", body: { date: q("#eDay").value, credits_used: q("#eUsed").value.trim(), credits_earned: q("#eEarn").value.trim(),
-        ...(other ? {} : { shipping: q("#eShip").value.trim(), gift: q("#eGift").value.trim(), totals: [...wrap.querySelectorAll(".op")].map((x) => x.value.trim()) }) } });
+        ...(other ? (goods.length ? { goods: gl, shipping: q("#eShip").value.trim() } : {}) : { shipping: q("#eShip").value.trim(), gift: q("#eGift").value.trim(), totals: [...wrap.querySelectorAll(".op")].map((x) => x.value.trim()) }) } });
       close(); await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders();
       toast([L("Saved"), r.spools ? Lp(r.spools, "{0} spool has a new price", "{0} spools have a new price") : "", r.kept ? Lp(r.kept, "{0} keeps its own price", "{0} keep their own price") : ""].filter(Boolean).join(" · "));
     } catch (err) { ok.disabled = false; toast(tr(err.message)); }

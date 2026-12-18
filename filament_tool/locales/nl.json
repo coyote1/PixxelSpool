@@ -3846,5 +3846,8 @@
  "{0} purchase": "{0} aankoop",
  "{0} purchases": "{0} aankopen",
  "{0} supplier": "{0} leverancier",
- "{0} suppliers": "{0} leveranciers"
+ "{0} suppliers": "{0} leveranciers",
+ "A Bambu Lab order without filament: what it brought, shipping and credits.": "Een Bambu Lab-bestelling zonder filament: wat erin zat, verzending en credits.",
+ "Add item": "Artikel toevoegen",
+ "The price of each line as on the invoice. Together they make the subtotal.": "De prijs per regel zoals op de factuur. Samen vormen ze het subtotaal."
 }

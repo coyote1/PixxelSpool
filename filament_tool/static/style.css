@@ -5064,3 +5064,15 @@ ul.shop li > .rflgap { display: inline-block; }
 .pickmenu > button.on { font-weight: 600; }
 .pickmenu > button.on::before { content: ""; position: absolute; left: 15px; top: 50%; width: 5px; height: 10px; margin-top: -7px;
   border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(45deg); }
+/* editing an order without filament: its items as rows of fields */
+.glines li.gline { display: flex; align-items: center; gap: 8px; }
+.glines .gname { flex: 1; min-width: 0; }
+.glines .gqty { width: 56px; text-align: center; }
+.glines .gp { width: 84px; text-align: right; }
+.glines .gdel { flex: none; width: 30px; height: 30px; padding: 0; border-radius: 50%; }
+.glines li.gline input { font: inherit; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); min-width: 0; }
+.glines li.gline input.gname { font-weight: 600; border-color: transparent; background: none; padding-left: 4px; }
+.glines li.gline input.gname:is(:hover, :focus) { border-color: var(--line); background: var(--card); }
+.glines li.gline input:focus { outline: none; border-color: var(--accent); }
+.glines + [data-gadd] { margin-top: 10px; }
+@media (max-width: 520px) { .glines .gp { width: 70px; } .glines .gqty { width: 48px; } }

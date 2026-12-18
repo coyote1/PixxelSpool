@@ -3846,5 +3846,8 @@
  "{0} purchase": "{0} Einkauf",
  "{0} purchases": "{0} Einkäufe",
  "{0} supplier": "{0} Lieferant",
- "{0} suppliers": "{0} Lieferanten"
+ "{0} suppliers": "{0} Lieferanten",
+ "A Bambu Lab order without filament: what it brought, shipping and credits.": "Eine Bambu-Lab-Bestellung ohne Filament: die Posten, Versand und Credits.",
+ "Add item": "Posten hinzufügen",
+ "The price of each line as on the invoice. Together they make the subtotal.": "Der Preis je Posten wie auf der Rechnung. Zusammen ergeben sie die Zwischensumme."
 }

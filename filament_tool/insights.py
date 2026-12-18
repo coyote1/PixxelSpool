@@ -1461,7 +1461,7 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
 
 @settings.changes
 def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[list] = None, shipping=None, credits_used=None,
-               credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None) -> dict:
+               credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None, goods: Optional[list] = None) -> dict:
     """Correct a recorded order: its day, the price of each line (totals, as the order lists them), shipping and credits;
     None leaves a value alone. The price per spool is shared out again and goes to the spools of the order, those still
     on the way included; a spool with a price of its own (entered by hand) keeps it.
@@ -1478,6 +1478,19 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     if lines is not None and not other:         # the colors themselves changed (number, refill, taken out, added)
         o["items"], relisted = _relines(conn, st, o, lines, mine)
         totals = [it.get("total") for it in o["items"]]
+    if goods is not None and other:             # what it brought, line by line: name, count, price (optional)
+        gl = []
+        for g in goods[:40]:
+            name = " ".join(str((g or {}).get("name") or "").split())[:120]
+            if not name:
+                continue
+            qty = int(_num((g or {}).get("qty") or 1, 1, 999, "amount"))
+            t = (g or {}).get("total")
+            gl.append({"name": name, "qty": qty, "total": round(_num(t, 0, 100000, "amount"), 2) if t not in (None, "") else None})
+        o["goods_lines"] = gl
+        o["name"] = ", ".join(f"{g['qty']}× {g['name']}" if g["qty"] > 1 else g["name"] for g in gl)[:200]
+        if any(g["total"] is not None for g in gl):
+            o["subtotal"] = round(sum(g["total"] or 0 for g in gl), 2)
     if day is not None:
         try:
             d = date.fromisoformat(str(day))
