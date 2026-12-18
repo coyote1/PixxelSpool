@@ -3750,8 +3750,6 @@
  "From orders": "Uit bestellingen",
  "Paste history": "Geschiedenis plakken",
  "Credit history from Bambu Lab": "Creditgeschiedenis van Bambu Lab",
- "In the Bambu Lab shop open Account › Credits › Recent activity, select the list (every page) and copy it. Paste it here: PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.": "Open in de Bambu Lab-winkel Account › Credits › Recente activiteit, selecteer de lijst (elke pagina) en kopieer die. Plak hem hier: PixxelSpool neemt de credits van elke bestelling over, ook uit acties, en voegt beloningen en coupons toe.",
- "Paste the list here": "Plak de lijst hier",
  "Credit history": "Creditgeschiedenis",
  "{0} order updated": "{0} bestelling bijgewerkt",
  "{0} orders updated": "{0} bestellingen bijgewerkt",
@@ -3848,5 +3846,10 @@
  "100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Paste history” the credits of every order, rewards and vouchers.": "100 credits = 1 {0}. Wat je met een bestelling verdient, staat eerst open en is 14 dagen na levering beschikbaar. Ingewisselde credits gaan eraf bij het vastleggen. ‘Vergelijken met Bambu Lab’ neemt de cijfers van de creditspagina over, ‘Geschiedenis plakken’ de credits van elke bestelling, beloningen en vouchers.",
  "Orders without filament count too: a printer, nozzles, build plates or spare parts. Import the invoice: every item is listed with its count and price and can be changed under “Edit”. Until it has arrived, the order waits under “Running orders” with its parcel; “To spare parts” takes its items into your spare parts stock.": "Bestellingen zonder filament tellen ook mee: een printer, nozzles, printplaten of onderdelen. Importeer de factuur: elk artikel staat er met aantal en prijs en is te wijzigen onder ‘Bewerken’. Tot ze is aangekomen, wacht de bestelling met haar pakket onder ‘Lopende bestellingen’; ‘Naar onderdelen’ neemt de artikelen op in je onderdelenvoorraad.",
  "Credits without an order of their own, e.g. a reward or a voucher. They usually come from “Paste history”.": "Credits zonder eigen bestelling, bijv. een beloning of een voucher. Ze komen meestal via ‘Geschiedenis plakken’.",
- "{0} pending credits belong to no order recorded here. Paste the credit history from the Bambu Lab shop: it assigns them to their orders and rewards.": "{0} openstaande credits horen bij geen enkele bestelling hier. Plak de creditgeschiedenis uit de Bambu Lab-shop: die wijst ze toe aan hun bestellingen en beloningen."
+ "{0} pending credits belong to no order recorded here. Paste the credit history from the Bambu Lab shop: it assigns them to their orders and rewards.": "{0} openstaande credits horen bij geen enkele bestelling hier. Plak de creditgeschiedenis uit de Bambu Lab-shop: die wijst ze toe aan hun bestellingen en beloningen.",
+ "PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.": "PixxelSpool neemt de credits van elke bestelling over, ook uit acties, en voegt beloningen en vouchers toe.",
+ "In the Bambu Lab shop open Account › Credits and there the tab “Recent activity”.": "Open in de Bambu Lab-shop Account › Credits en daar het tabblad ‘Recente activiteit’.",
+ "Select the whole page (Cmd+A on a Mac, Ctrl+A on Windows), copy it and paste it below. PixxelSpool picks out the entries by itself.": "Selecteer de hele pagina (Cmd+A op een Mac, Ctrl+A op Windows), kopieer hem en plak hem hieronder. PixxelSpool zoekt de regels zelf op.",
+ "Does the list have several pages (1, 2 … below it)? Open the next page, copy it the same way and paste it below the first one.": "Heeft de lijst meerdere pagina’s (1, 2 … eronder)? Open de volgende pagina, kopieer hem op dezelfde manier en plak hem onder de eerste.",
+ "Paste the copied pages here": "Plak de gekopieerde pagina’s hier"
 }

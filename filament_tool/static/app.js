@@ -11585,8 +11585,9 @@ async function credReconcile(d) {
 // the credit history of the Bambu Lab shop, copied and pasted: what each order really earned (promotions too),
 // rewards and coupons. The three numbers are compared separately (credReconcile).
 function credHistory() {
-  const sh = ordSheet(L("Credit history from Bambu Lab"), esc(L("In the Bambu Lab shop open Account › Credits › Recent activity, select the list (every page) and copy it. Paste it here: PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.")),
-    `<textarea id="chText" rows="10" class="chtext" placeholder="${esc(L("Paste the list here"))}" aria-label="${esc(L("Credit history"))}"></textarea>`,
+  const sh = ordSheet(L("Credit history from Bambu Lab"), esc(L("PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.")),
+    `<ol class="chsteps"><li>${L("In the Bambu Lab shop open Account › Credits and there the tab “Recent activity”.")}</li><li>${L("Select the whole page (Cmd+A on a Mac, Ctrl+A on Windows), copy it and paste it below. PixxelSpool picks out the entries by itself.")}</li><li>${L("Does the list have several pages (1, 2 … below it)? Open the next page, copy it the same way and paste it below the first one.")}</li></ol>
+    <textarea id="chText" rows="10" class="chtext" placeholder="${esc(L("Paste the copied pages here"))}" aria-label="${esc(L("Credit history"))}"></textarea>`,
     `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-chgo>${L("Apply")}</button>`, "ordsmall credhist");
   const w = sh.wrap;
   w.addEventListener("click", async (e) => {

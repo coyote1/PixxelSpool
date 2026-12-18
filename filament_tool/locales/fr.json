@@ -3750,8 +3750,6 @@
  "From orders": "Depuis les commandes",
  "Paste history": "Coller l’historique",
  "Credit history from Bambu Lab": "Historique des crédits Bambu Lab",
- "In the Bambu Lab shop open Account › Credits › Recent activity, select the list (every page) and copy it. Paste it here: PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.": "Dans la boutique Bambu Lab, ouvre Compte › Crédits › Activité récente, sélectionne la liste (chaque page) et copie-la. Colle-la ici : PixxelSpool reprend les crédits de chaque commande, promotions comprises, et ajoute récompenses et coupons.",
- "Paste the list here": "Colle la liste ici",
  "Credit history": "Historique des crédits",
  "{0} order updated": "{0} commande mise à jour",
  "{0} orders updated": "{0} commandes mises à jour",
@@ -3848,5 +3846,10 @@
  "100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Paste history” the credits of every order, rewards and vouchers.": "100 crédits = 1 {0}. Ce que tu gagnes avec une commande est d’abord en attente et devient disponible 14 jours après la livraison. Les crédits utilisés sont déduits à l’enregistrement. « Comparer avec Bambu Lab » reprend les chiffres de la page des crédits, « Coller l’historique » les crédits de chaque commande, récompenses et bons.",
  "Orders without filament count too: a printer, nozzles, build plates or spare parts. Import the invoice: every item is listed with its count and price and can be changed under “Edit”. Until it has arrived, the order waits under “Running orders” with its parcel; “To spare parts” takes its items into your spare parts stock.": "Les commandes sans filament comptent aussi : une imprimante, des buses, des plateaux ou des pièces de rechange. Importe la facture : chaque article apparaît avec sa quantité et son prix et se modifie sous « Modifier ». Jusqu’à son arrivée, la commande attend dans « Commandes en cours » avec son colis ; « Vers les pièces » reprend ses articles dans ton stock de pièces.",
  "Credits without an order of their own, e.g. a reward or a voucher. They usually come from “Paste history”.": "Crédits sans commande propre, p. ex. une récompense ou un bon. Ils viennent généralement de « Coller l’historique ».",
- "{0} pending credits belong to no order recorded here. Paste the credit history from the Bambu Lab shop: it assigns them to their orders and rewards.": "{0} crédits en attente ne correspondent à aucune commande enregistrée ici. Colle l’historique des crédits de la boutique Bambu Lab : il les attribue à leurs commandes et récompenses."
+ "{0} pending credits belong to no order recorded here. Paste the credit history from the Bambu Lab shop: it assigns them to their orders and rewards.": "{0} crédits en attente ne correspondent à aucune commande enregistrée ici. Colle l’historique des crédits de la boutique Bambu Lab : il les attribue à leurs commandes et récompenses.",
+ "PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.": "PixxelSpool reprend les crédits de chaque commande, y compris des promotions, et ajoute récompenses et bons.",
+ "In the Bambu Lab shop open Account › Credits and there the tab “Recent activity”.": "Dans la boutique Bambu Lab, ouvre Compte › Crédits, puis l’onglet « Activité récente ».",
+ "Select the whole page (Cmd+A on a Mac, Ctrl+A on Windows), copy it and paste it below. PixxelSpool picks out the entries by itself.": "Sélectionne toute la page (Cmd+A sur Mac, Ctrl+A sous Windows), copie-la et colle-la ci-dessous. PixxelSpool trouve les entrées tout seul.",
+ "Does the list have several pages (1, 2 … below it)? Open the next page, copy it the same way and paste it below the first one.": "La liste a plusieurs pages (1, 2 … en dessous) ? Ouvre la page suivante, copie-la de la même façon et colle-la sous la première.",
+ "Paste the copied pages here": "Colle ici les pages copiées"
 }

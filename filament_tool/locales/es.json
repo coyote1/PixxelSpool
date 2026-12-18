@@ -3750,8 +3750,6 @@
  "From orders": "De pedidos",
  "Paste history": "Pegar historial",
  "Credit history from Bambu Lab": "Historial de créditos de Bambu Lab",
- "In the Bambu Lab shop open Account › Credits › Recent activity, select the list (every page) and copy it. Paste it here: PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.": "En la tienda de Bambu Lab abre Cuenta › Créditos › Actividad reciente, selecciona la lista (cada página) y cópiala. Pégala aquí: PixxelSpool toma los créditos de cada pedido, también de promociones, y añade recompensas y cupones.",
- "Paste the list here": "Pega la lista aquí",
  "Credit history": "Historial de créditos",
  "{0} order updated": "{0} pedido actualizado",
  "{0} orders updated": "{0} pedidos actualizados",
@@ -3848,5 +3846,10 @@
  "100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Paste history” the credits of every order, rewards and vouchers.": "100 créditos = 1 {0}. Lo que ganas con un pedido queda pendiente y está disponible 14 días después de la entrega. Los créditos canjeados se descuentan al registrar el pedido. «Comparar con Bambu Lab» toma las cifras de la página de créditos, «Pegar historial» los créditos de cada pedido, recompensas y cupones.",
  "Orders without filament count too: a printer, nozzles, build plates or spare parts. Import the invoice: every item is listed with its count and price and can be changed under “Edit”. Until it has arrived, the order waits under “Running orders” with its parcel; “To spare parts” takes its items into your spare parts stock.": "Los pedidos sin filamento también cuentan: una impresora, boquillas, placas o repuestos. Importa la factura: cada artículo aparece con su cantidad y precio y se puede cambiar en «Editar». Hasta que llegue, el pedido espera en «Pedidos en curso» con su paquete; «A repuestos» pasa sus artículos a tu almacén de repuestos.",
  "Credits without an order of their own, e.g. a reward or a voucher. They usually come from “Paste history”.": "Créditos sin pedido propio, p. ej. una recompensa o un cupón. Suelen venir de «Pegar historial».",
- "{0} pending credits belong to no order recorded here. Paste the credit history from the Bambu Lab shop: it assigns them to their orders and rewards.": "{0} créditos pendientes no pertenecen a ningún pedido registrado aquí. Pega el historial de créditos de la tienda Bambu Lab: los asigna a sus pedidos y recompensas."
+ "{0} pending credits belong to no order recorded here. Paste the credit history from the Bambu Lab shop: it assigns them to their orders and rewards.": "{0} créditos pendientes no pertenecen a ningún pedido registrado aquí. Pega el historial de créditos de la tienda Bambu Lab: los asigna a sus pedidos y recompensas.",
+ "PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.": "PixxelSpool toma los créditos de cada pedido, también de promociones, y añade recompensas y cupones.",
+ "In the Bambu Lab shop open Account › Credits and there the tab “Recent activity”.": "En la tienda Bambu Lab abre Cuenta › Créditos y allí la pestaña «Actividad reciente».",
+ "Select the whole page (Cmd+A on a Mac, Ctrl+A on Windows), copy it and paste it below. PixxelSpool picks out the entries by itself.": "Selecciona toda la página (Cmd+A en Mac, Ctrl+A en Windows), cópiala y pégala abajo. PixxelSpool encuentra las entradas por sí mismo.",
+ "Does the list have several pages (1, 2 … below it)? Open the next page, copy it the same way and paste it below the first one.": "¿La lista tiene varias páginas (1, 2 … debajo)? Abre la siguiente, cópiala igual y pégala debajo de la primera.",
+ "Paste the copied pages here": "Pega aquí las páginas copiadas"
 }

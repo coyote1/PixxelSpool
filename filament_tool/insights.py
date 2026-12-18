@@ -642,12 +642,17 @@ def parse_credit_history(text: str) -> list:
         if not m:
             block.append(ln)
             continue
+        # an entry is its title, status and date line just above the amount; with the whole page copied (Cmd+A, every
+        # page one after the other) the head and foot of the page come before the first entry: they are left out
+        # ("Ausstehende Credits" up there would mark the entry as pending)
+        block = block[-4:]
         joined = "\n".join(block)
         no = re.search(r"#?\b([A-Z]{2}\d{15,20})\b", joined)
         n = int(re.sub(r"\D", "", m.group(2)))
         out.append({"order": no.group(1) if no else "", "amount": n if m.group(1) == "+" else -n, "day": _hist_day(joined),
-                    "pending": bool(re.search(r"ausstehend|pending|en attente|pendiente|in behandeling|in afwachting", joined, re.I)),
-                    "label": next((b for b in block if not re.search(r"\d{4}|#", b) and len(b) > 3), "")[:60]})
+                    "pending": any(re.fullmatch(r"(ausstehend|pending|en attente|pendiente|in behandeling|in afwachting)\b.*", b, re.I)
+                                   or re.search(r"\b(ausstehend|pending|en attente|pendiente|in behandeling|in afwachting)$", b, re.I) for b in block),
+                    "label": next((b for b in block[-3:] if not re.search(r"\d{4}|#", b) and len(b) > 3), "")[:60]})
         block = []
     return out
 
