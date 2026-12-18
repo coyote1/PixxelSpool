@@ -9606,8 +9606,10 @@ function camHold(box) {
 // The small window: the same camera picture in a box of its own that stays in front on every page. It can be moved and
 // made larger; this device remembers both (as a share of the free space, so it also fits after turning the phone).
 const PIP_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 10V7a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4"/><rect x="12.5" y="13" width="8.5" height="6.5" rx="1.6" fill="currentColor"/></svg>`;
+// only on screens with room for it (a phone in either direction is too small: the window would cover what you came for)
+const PIP_ROOM = matchMedia("(min-width: 701px) and (min-height: 501px)");
 const pipPrinter = () => (printerData?.printers || []).find((p) => p.id === cam.pip);
-const pipAt = (() => { try { const a = JSON.parse(pref("camPipAt", "")); if ([a.w, a.x, a.y].every(Number.isFinite)) return a; } catch (e) {} return { w: 0, x: 1, y: innerWidth <= 700 ? .84 : 1 }; })();
+const pipAt = (() => { try { const a = JSON.parse(pref("camPipAt", "")); if ([a.w, a.x, a.y].every(Number.isFinite)) return a; } catch (e) {} return { w: 0, x: 1, y: 1 }; })();
 const pipKeep = (id) => { try { id ? sessionStorage.setItem("camPip", id) : sessionStorage.removeItem("camPip"); } catch (e) {} };
 const pipKept = () => { try { return sessionStorage.getItem("camPip") || ""; } catch (e) { return ""; } };
 function camPip(pid) {
@@ -9621,7 +9623,7 @@ function camPip(pid) {
     if (printerData) drawPrinter();
     return;
   }
-  if (cam.pip) return;
+  if (cam.pip || !PIP_ROOM.matches) return;
   cam.pip = pid; pipKeep(pid);
   const field = document.createElement("div"); field.className = "pipfield";
   field.innerHTML = `<div class="campip" role="region" tabindex="0" aria-label="${esc(L("Camera"))}"><div class="pipbar"><span class="pipname"></span>
@@ -9699,6 +9701,7 @@ function pipMoves(el) {
   });
 }
 addEventListener("resize", () => pipShape());
+PIP_ROOM.addEventListener?.("change", (e) => { if (!e.matches) camPip(""); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && cam.big) camBig(false); });
 document.addEventListener("visibilitychange", () => syncCam());
 setInterval(syncCam, 30000);
@@ -9848,7 +9851,7 @@ function drawPrinter() {
   el.hidden = !list.length;
   const nb = document.querySelector('#nav [data-view="printerview"]'); if (nb) { nb.hidden = el.hidden; syncTabbar(); }
   // keep the camera nodes alive across redraws (moving them does not interrupt the stream)
-  if (!cam.back && overview && printerData) { cam.back = true; const id = pipKept(); if (id && printerData.printers?.some((p) => p.id === id) && (SET().camera || "off") !== "off") camPip(id); }   // still there after a reload
+  if (!cam.back && overview && printerData && PIP_ROOM.matches) { cam.back = true; const id = pipKept(); if (id && printerData.printers?.some((p) => p.id === id) && (SET().camera || "off") !== "off") camPip(id); }   // still there after a reload
   const tg = $("#pcamtoggle") || camToggle(), big = $("#camdlg");
   const box = big || cam.pip ? cam.hold || document.createElement("div") : $("#pcam") || cam.box || camBox();   // the large camera dialog and the small window keep the real one
   tg.remove(); box.remove();

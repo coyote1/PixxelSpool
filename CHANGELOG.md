@@ -35,7 +35,7 @@ itself before the update.
 - **Credits:** paste the history from the Bambu Lab store and compare your balance; store credit (gift card, referral) is a field of its own.
 - **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
 - **Switch off single printer messages:** Options › Alerts shows the last 10 messages of your printers and how often each came in 7 days. Switch off the ones you do not need, for example the open door, and on again whenever you like.
-- **Camera in a small window:** a button on the camera picture takes it out of the card. The window stays in front on every page; move it, and drag its corners to make it as large as you need. Every device remembers place and size.
+- **Camera in a small window** (computer and tablet): a button on the camera picture takes it out of the card. The window stays in front on every page; move it, and drag its corners to make it as large as you need. Every device remembers place and size.
 - **Electricity per print:** if the printer is on a measuring plug in Home Assistant, choose its meter there and enter your price per kWh. Every print then shows what it used and what that cost, and the statistics show the sum per month and project (thanks @mohoel for the idea).
 
 ### Changed

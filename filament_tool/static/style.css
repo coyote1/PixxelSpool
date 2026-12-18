@@ -5229,6 +5229,7 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .campipbtn:hover { background: rgba(0,0,0,.7); opacity: 1; }
 .campipbtn svg, .camsmall svg, .pipnote svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .camdlg .campipbtn, .campip .campipbtn { display: none; }
+@media (max-width: 700px), (max-height: 500px) { .campipbtn, .camdlg .camx.camsmall { display: none; } }
 .pipfield { position: fixed; z-index: 205; pointer-events: none;
   inset: max(10px, var(--sa-top)) max(10px, var(--sa-right)) max(10px, var(--sa-bottom)) max(10px, var(--sa-left)); }
 .pipfield.off, body.locked .pipfield { visibility: hidden; }
