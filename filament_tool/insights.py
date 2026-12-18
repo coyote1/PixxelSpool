@@ -826,6 +826,12 @@ def _order_spools(conn: sqlite3.Connection, st: dict, oid: str) -> dict:
     for o in st.get("orders") or []:
         if not isinstance(o, dict):
             continue
+        if o.get("kind") == "shop":             # another shop: exactly the spools chosen for it, also ones noted as not ordered
+            for r in conn.execute("SELECT id, product_id, price, price_own, created_at FROM spools WHERE order_id = ? ORDER BY created_at, id", (o.get("id"),)):
+                used.add(r["id"])
+                if o.get("id") == oid:
+                    out.setdefault(int(r["product_id"]), []).append(r)
+            continue
         for it in o.get("items") or []:
             if not str(it.get("id", "")).isdigit():
                 continue
