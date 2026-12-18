@@ -11973,7 +11973,8 @@ async function shopDialog(ed = null) {
       <div class="shlines"></div>
       <div class="kpis ordkpis oa-kpis">${field("shShip", L("Shipping"), 'inputmode="decimal" data-money placeholder="0,00"', "odate")}</div>
       <div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b id="shTot">${money(0)}</b><span class="sub" id="shRc"></span></div></div>
-      <div class="advcard ordinv shrcpt"${ed ? " hidden" : ""}><span class="advico" aria-hidden="true">${icon("file")}</span><div class="grow"><b>${L("Receipt (optional)")}</b><p class="sub" id="shFile">${esc(L("An invoice or a receipt as a PDF"))}</p><button type="button" class="small" data-shpdf>${L("Choose PDF")}</button></div></div>
+      <div class="advcard ordinv shrcpt"${ed ? " hidden" : ""}><span class="advico" aria-hidden="true">${icon("file")}</span><div class="grow"><b>${L("Receipt (optional)")}</b><p class="sub" id="shFile">${esc(L("An invoice or a receipt as a PDF"))}</p><button type="button" class="small" data-shpdf>${L("Choose PDF")}</button>
+        <div class="shrcnote" id="shRcNote" hidden></div></div></div>
     </div></div>`,
     `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-shsave>${L("Save")}</button>`, "ordshopdlg");
   const w = sh.wrap, $w = (q) => w.querySelector(q);
@@ -12014,13 +12015,24 @@ async function shopDialog(ed = null) {
     total();
   });
   w.addEventListener("change", (e) => { if (e.target.matches("[data-shsp]")) drawLines(); if (e.target.id === "shSup") { supPick(); if (!supNow()) setTimeout(() => $w("#shName").focus(), 0); } });
+  // a receipt PixxelSpool cannot read (yet): it is kept with the purchase anyway; whoever wants can send it in
+  // (name and address blacked out) so that receipts of that shop are read later on
+  const unknown = (read, shop = "") => {
+    const n = $w("#shRcNote"); n.hidden = false;
+    const subj = L("PixxelSpool: receipt of {0}", shop || L("another shop")), body = L("Hello,\n\nPixxelSpool cannot read receipts of this shop yet. The receipt is attached, with name and address blacked out.\n\n");
+    n.innerHTML = `<p class="sub">${esc(read ? L("PixxelSpool does not know receipts of this shop yet. Shop, day and sum are guesses: enter the spools and items yourself. The receipt is kept with the purchase anyway.")
+      : L("PixxelSpool cannot read this PDF (a scan or a photo?). Enter the purchase yourself: the receipt is kept with it anyway."))}</p>
+      <p class="sub">${esc(L("Help us read it: send the receipt with name and address blacked out."))} <a href="mailto:contact@pixxelhoff.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}">${esc(L("Send in the receipt"))}</a></p>`;
+  };
   // a receipt fills in what it likely says: shop, day, what else was bought, shipping, the rest of the sum
   const fill = async (buf) => {
+    $w("#shRcNote").hidden = true;
     try {
       const res = await fetch("api/orders/shop/read", { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
       rc = await res.json(); if (!res.ok) throw new Error(rc.detail || rc.error || "");
-    } catch (e) { rc = null; return; }
+    } catch (e) { rc = null; unknown(false); return; }
     if (rc.bambu) { rc = null; toast(L("This is a Bambu Lab invoice. Use “Import invoices” for it.")); return; }
+    if (!(rc.items || []).some((i) => i.name)) unknown(!!(rc.shop || rc.date || rc.total != null), rc.shop);   // nothing at all: no text in it
     const put = (sel, v) => { if (v != null && v !== "" && !$w(sel).value.trim()) $w(sel).value = v; };
     const known = rc.shop && sups.find((s) => s.name.toLowerCase() === String(rc.shop).trim().toLowerCase());
     if (known && $w("#shSup")) { $w("#shSup").value = known.id; supPick(); }

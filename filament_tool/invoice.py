@@ -235,8 +235,10 @@ def _amazon(text: str, out: dict) -> dict:
             continue
         m = re.match(rf"^(\d{{1,3}})\s+{money}\s+\d{{1,2}}(?:[.,]\d)?\s*%\s+{money}\s+{money}$", ln)
         if m and name:
-            title = re.split(r"\s+\|\s*|\s*\|\s+", " ".join(name))[0]
-            rows.append({"name": " ".join(title.split())[:120], "qty": int(m.group(1)), "total": _amount(m.group(4))})
+            title = " ".join(re.split(r"\s+\|\s*|\s*\|\s+", " ".join(name))[0].split())
+            if len(title) > 90:             # long titles: up to a whole word
+                title = title[:90].rsplit(" ", 1)[0]
+            rows.append({"name": title.rstrip(" ,;:-/&"), "qty": int(m.group(1)), "total": _amount(m.group(4))})
             name = []
             continue
         m = re.match(rf"^(?:Versandkosten|Versand|Shipping|Livraison|Gastos de env[ií]o|Verzendkosten)\b.*?{money}$", ln, re.I)
@@ -251,6 +253,8 @@ def _amazon(text: str, out: dict) -> dict:
             name = (name + [ln])[-4:]
     if rows:
         out["items"] = rows[:12]
+    if re.search(r"\bAmazon\b", text):  # the sender is Amazon (an item title with "|" in it is no sender line)
+        out["shop"] = "Amazon"
     return out
 
 

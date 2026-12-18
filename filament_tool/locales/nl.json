@@ -3852,5 +3852,12 @@
  "Does the list have several pages (1, 2 … below it)? Open the next page, copy it the same way and paste it below the first one.": "Heeft de lijst meerdere pagina’s (1, 2 … eronder)? Open de volgende pagina, kopieer hem op dezelfde manier en plak hem onder de eerste.",
  "Paste the copied pages here": "Plak de gekopieerde pagina’s hier",
  "Printers, accessories, spare parts … one line each": "Printers, accessoires, onderdelen … één regel per artikel",
- "Edit purchase": "Aankoop bewerken"
+ "Edit purchase": "Aankoop bewerken",
+ "PixxelSpool: receipt of {0}": "PixxelSpool: bon van {0}",
+ "another shop": "een andere winkel",
+ "Hello,\n\nPixxelSpool cannot read receipts of this shop yet. The receipt is attached, with name and address blacked out.\n\n": "Hallo,\n\nPixxelSpool kan bonnen van deze winkel nog niet lezen. De bon zit in de bijlage, naam en adres zijn zwartgemaakt.\n\n",
+ "PixxelSpool does not know receipts of this shop yet. Shop, day and sum are guesses: enter the spools and items yourself. The receipt is kept with the purchase anyway.": "Bonnen van deze winkel kent PixxelSpool nog niet. Winkel, dag en bedrag zijn geschat: vul de spoelen en artikelen zelf in. De bon wordt toch bij de aankoop bewaard.",
+ "PixxelSpool cannot read this PDF (a scan or a photo?). Enter the purchase yourself: the receipt is kept with it anyway.": "Deze pdf kan PixxelSpool niet lezen (een scan of foto?). Vul de aankoop zelf in: de bon wordt er toch bij bewaard.",
+ "Help us read it: send the receipt with name and address blacked out.": "Help ons hem te leren lezen: stuur de bon met zwartgemaakte naam en adres.",
+ "Send in the receipt": "Bon insturen"
 }

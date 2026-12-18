@@ -3852,5 +3852,12 @@
  "Does the list have several pages (1, 2 … below it)? Open the next page, copy it the same way and paste it below the first one.": "Hat die Liste mehrere Seiten (1, 2 … darunter)? Öffne die nächste Seite, kopiere sie genauso und füge sie unter der ersten ein.",
  "Paste the copied pages here": "Kopierte Seiten hier einfügen",
  "Printers, accessories, spare parts … one line each": "Drucker, Zubehör, Ersatzteile … je Posten eine Zeile",
- "Edit purchase": "Kauf bearbeiten"
+ "Edit purchase": "Kauf bearbeiten",
+ "PixxelSpool: receipt of {0}": "PixxelSpool: Beleg von {0}",
+ "another shop": "einem anderen Shop",
+ "Hello,\n\nPixxelSpool cannot read receipts of this shop yet. The receipt is attached, with name and address blacked out.\n\n": "Hallo,\n\nPixxelSpool kann Belege dieses Shops noch nicht lesen. Der Beleg ist angehängt, Name und Adresse sind geschwärzt.\n\n",
+ "PixxelSpool does not know receipts of this shop yet. Shop, day and sum are guesses: enter the spools and items yourself. The receipt is kept with the purchase anyway.": "Belege dieses Shops kennt PixxelSpool noch nicht. Shop, Tag und Summe sind geschätzt: Trag Rollen und Posten bitte selbst ein. Der Beleg wird trotzdem mit dem Kauf abgelegt.",
+ "PixxelSpool cannot read this PDF (a scan or a photo?). Enter the purchase yourself: the receipt is kept with it anyway.": "Diese PDF kann PixxelSpool nicht lesen (ein Scan oder Foto?). Trag den Kauf selbst ein: Der Beleg wird trotzdem damit abgelegt.",
+ "Help us read it: send the receipt with name and address blacked out.": "Hilf uns, ihn lesen zu lernen: Schick den Beleg mit geschwärztem Namen und geschwärzter Adresse.",
+ "Send in the receipt": "Beleg einsenden"
 }

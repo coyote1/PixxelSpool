@@ -3852,5 +3852,12 @@
  "Does the list have several pages (1, 2 … below it)? Open the next page, copy it the same way and paste it below the first one.": "¿La lista tiene varias páginas (1, 2 … debajo)? Abre la siguiente, cópiala igual y pégala debajo de la primera.",
  "Paste the copied pages here": "Pega aquí las páginas copiadas",
  "Printers, accessories, spare parts … one line each": "Impresoras, accesorios, repuestos … una línea por artículo",
- "Edit purchase": "Editar compra"
+ "Edit purchase": "Editar compra",
+ "PixxelSpool: receipt of {0}": "PixxelSpool: recibo de {0}",
+ "another shop": "otra tienda",
+ "Hello,\n\nPixxelSpool cannot read receipts of this shop yet. The receipt is attached, with name and address blacked out.\n\n": "Hola:\n\nPixxelSpool aún no lee los recibos de esta tienda. Adjunto el recibo, con nombre y dirección tapados.\n\n",
+ "PixxelSpool does not know receipts of this shop yet. Shop, day and sum are guesses: enter the spools and items yourself. The receipt is kept with the purchase anyway.": "PixxelSpool aún no conoce los recibos de esta tienda. Tienda, fecha y suma son estimaciones: añade tú las bobinas y artículos. El recibo se guarda igualmente con la compra.",
+ "PixxelSpool cannot read this PDF (a scan or a photo?). Enter the purchase yourself: the receipt is kept with it anyway.": "PixxelSpool no puede leer este PDF (¿un escaneo o una foto?). Añade tú la compra: el recibo se guarda igualmente con ella.",
+ "Help us read it: send the receipt with name and address blacked out.": "Ayúdanos a leerlo: envía el recibo con nombre y dirección tapados.",
+ "Send in the receipt": "Enviar el recibo"
 }

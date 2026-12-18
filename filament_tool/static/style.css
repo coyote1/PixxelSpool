@@ -5082,3 +5082,6 @@ ul.shop li > .rflgap { display: inline-block; }
 .ordshopdlg .shseg { margin-bottom: 12px; }
 .ordshopdlg .shcnt { color: var(--muted); font-weight: 500; }
 .ordshopdlg .shpane .glines { margin-top: 4px; }
+.ordshopdlg .shrcnote { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.ordshopdlg .shrcnote p { margin: 0 0 6px; line-height: 1.45; }
+.ordshopdlg .shrcnote a { color: var(--accent); font-weight: 600; white-space: nowrap; }

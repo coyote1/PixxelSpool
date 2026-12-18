@@ -3852,5 +3852,12 @@
  "Does the list have several pages (1, 2 … below it)? Open the next page, copy it the same way and paste it below the first one.": "La liste a plusieurs pages (1, 2 … en dessous) ? Ouvre la page suivante, copie-la de la même façon et colle-la sous la première.",
  "Paste the copied pages here": "Colle ici les pages copiées",
  "Printers, accessories, spare parts … one line each": "Imprimantes, accessoires, pièces détachées … une ligne par article",
- "Edit purchase": "Modifier l’achat"
+ "Edit purchase": "Modifier l’achat",
+ "PixxelSpool: receipt of {0}": "PixxelSpool : justificatif de {0}",
+ "another shop": "une autre boutique",
+ "Hello,\n\nPixxelSpool cannot read receipts of this shop yet. The receipt is attached, with name and address blacked out.\n\n": "Bonjour,\n\nPixxelSpool ne sait pas encore lire les justificatifs de cette boutique. Le justificatif est joint, nom et adresse masqués.\n\n",
+ "PixxelSpool does not know receipts of this shop yet. Shop, day and sum are guesses: enter the spools and items yourself. The receipt is kept with the purchase anyway.": "PixxelSpool ne connaît pas encore les justificatifs de cette boutique. Boutique, date et somme sont estimées : saisis toi-même les bobines et articles. Le justificatif est quand même joint à l’achat.",
+ "PixxelSpool cannot read this PDF (a scan or a photo?). Enter the purchase yourself: the receipt is kept with it anyway.": "PixxelSpool ne peut pas lire ce PDF (un scan ou une photo ?). Saisis l’achat toi-même : le justificatif y est quand même joint.",
+ "Help us read it: send the receipt with name and address blacked out.": "Aide-nous à le lire : envoie le justificatif avec nom et adresse masqués.",
+ "Send in the receipt": "Envoyer le justificatif"
 }
