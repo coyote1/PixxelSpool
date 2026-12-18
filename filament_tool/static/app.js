@@ -11944,14 +11944,15 @@ function ordShopRow(o) {
 async function shopDialog() {
   let spools; try { spools = (await api("api/orders/shop/spools")).spools; SUPS = (await api("api/suppliers")).suppliers; } catch (e) { toast(tr(e.message)); return; }
   const sups = SUPS.filter((s) => !s.fixed && !s.hidden).sort((a, b) => (b.last || "").localeCompare(a.last || "") || a.name.localeCompare(b.name));
-  const supSel = `<label class="kpi"><span class="sub">${esc(L("Shop"))}</span><span class="kin"><select id="shSup">${sups.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}<option value="">+ ${esc(L("New supplier"))}</option></select></span></label>`;
+  const supSel = `<label class="kpi shsup"><span class="sub">${esc(L("Shop"))}</span><span class="kin"><select id="shSup">${sups.map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("")}<option value="">+ ${esc(L("New supplier"))}</option></select></span></label>`;
   if (!products) await loadProducts().catch(() => {});
   const prodOf = (pid) => (products || []).find((p) => String(p.id) === String(pid));
   spools.forEach((s) => { s.name = `${s.line} ${(LANG === "de" ? s.name_de : s.name_en) || s.color_name || ""}`.trim(); s.place = s.empty ? L("Empty") : s.slot; });
   const num = (v) => String(v || "").trim().replace(/\s|€/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
   const field = (id, label, attrs = "", cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
   const sh = ordSheet(L("Purchase from another shop"), esc(L("For spools from another shop and for things without filament. No credits, no invoice needed.")),
-    `<div class="kpis ordkpis oa-kpis shhead">${sups.length ? supSel : ""}${field("shName", sups.length ? L("Name of the new supplier") : L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`, sups.length ? "shnew" : "")}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${todayIso()}"`)}</div>
+    `<div class="kpis ordkpis oa-kpis shhead">${sups.length ? supSel : field("shName", L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`)}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${todayIso()}"`)}
+      ${sups.length ? field("shName", L("Name of the new supplier"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`, "shnew") : ""}</div>
     <div class="ordcols"><div class="oa-list">
       <p class="sub osec">${esc(L("Spools from this purchase"))}</p>
       ${spools.length ? `<label class="arcsearch">${icon("search")}<input type="search" data-shq placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label>

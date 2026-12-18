@@ -5040,6 +5040,16 @@ ul.shop li > .rflgap { display: inline-block; }
 .suphid { opacity: .6; }
 .suphidden summary { cursor: pointer; padding: 8px 4px; }
 .supdlg .suporders { max-height: 300px; overflow: auto; }
-.ordshopdlg .shnew[hidden] { display: none; }
-.ordshopdlg .shhead .shnew[hidden] + .kpi { grid-column: auto; }   /* a supplier chosen: shop and day side by side */
-@media (max-width: 640px) { .ordshopdlg .shhead .shnew[hidden] + .kpi { grid-column: 1 / -1; } }
+/* "Purchase from another shop": shop and day side by side, a new supplier's name below; the shop chosen like a value */
+.ordshopdlg .shhead > .kpi { grid-column: auto !important; }
+.ordshopdlg .shhead > .kpi.shnew { grid-column: 1 / -1 !important; }
+.ordshopdlg .shhead > .kpi.shnew[hidden] { display: none; }
+@media (max-width: 640px) { .ordshopdlg .shhead > .kpi { grid-column: 1 / -1 !important; } }
+.ordnew .kin select { flex: 1; min-width: 0; width: 100%; padding: 2px 28px 2px 0; border: 0; border-radius: 0; background: none; color: var(--ink);
+  font: inherit; font-size: 22px; font-weight: 700; -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis; }
+.ordnew .kin select:focus { outline: none; }
+.ordnew .kpi.shsup .kin, .ordnew .supdlg .kin:has(select) { position: relative; }
+.ordnew .kin:has(select)::after { content: ""; position: absolute; right: 4px; top: 50%; width: 8px; height: 8px; margin-top: -6px; pointer-events: none;
+  border-right: 2px solid var(--quiet); border-bottom: 2px solid var(--quiet); transform: rotate(45deg); }
+.ordnew .kin:has(select) { position: relative; }
+.ordnew .kpi:has(select:focus-visible) { box-shadow: 0 0 0 2px var(--accent); }
