@@ -2226,36 +2226,38 @@ async function helloWindow(n) {
   xmasScene(pic); pic.onclick = () => xmasScene(pic);      // a tap prints it once more
   return await shown;
 }
-// A Christmas tree, printed layer by layer like on a real printer; its baubles and presents are little spools.
+// A Christmas tree, printed layer by layer from rainbow filament; its baubles and presents are little spools.
 function xmasScene(box) {
-  const MS = 118, LAYER = 10, FLOOR = 268, layers = [], calm = calmOn();
-  for (let i = 0; i < 2; i++) layers.push([13, "#7a5230"]);
+  const MS = 118, LAYER = 10, FLOOR = 268, layers = [], calm = calmOn(), RB = ["#ff4d5e", "#ff9838", "#ffd93b", "#3ccf6e", "#37a8ff", "#8a63ff", "#f04fc0"];
+  for (let i = 0; i < 2; i++) layers.push([13, "#8a5f3a"]);
   for (const [from, to, n] of [[98, 40, 7], [74, 28, 6], [52, 7, 6]]) for (let i = 0; i < n; i++)
-    layers.push([from + (to - from) * i / (n - 1), ["#1c8a4a", "#23a058", "#1f9550"][layers.length % 3]]);
+    layers.push([from + (to - from) * i / (n - 1), "url(#xrain)"]);
   const y = (i) => FLOOR - i * LAYER, end = layers.length * MS, left = (i) => i % 2 === 0;
-  const spool = (x, cy, r, c, cls, d, rib = "") => `<g class="${cls}" style="--d:${d}ms" transform="translate(${x} ${cy})"><g><circle r="${r}" fill="${c}"/><circle r="${r * .74}" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="${r * .12}"/>
-      <circle r="${r * .5}" fill="#23262e"/><circle r="${r * .2}" fill="#0d1224"/><path d="M${-r * .62} ${-r * .5}A${r * .8} ${r * .8} 0 0 1 ${-r * .1} ${-r * .79}" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="${r * .13}" stroke-linecap="round"/>${rib}</g></g>`;
+  const spool = (x, cy, r, c, cls, d, rib = "", hub = "#23262e") => `<g class="${cls}" style="--d:${d}ms" transform="translate(${x} ${cy})"><g><circle r="${r}" fill="${c}"/><circle r="${r * .74}" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="${r * .12}"/>
+      <circle r="${r * .46}" fill="${hub}"/><circle r="${r * .18}" fill="rgba(0,0,0,.45)"/><path d="M${-r * .62} ${-r * .5}A${r * .8} ${r * .8} 0 0 1 ${-r * .1} ${-r * .79}" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="${r * .13}" stroke-linecap="round"/>${rib}</g></g>`;
   const bow = (r) => `<path d="M0 ${-r}C${-r * .75} ${-r * 1.75} ${-r * 1.05} ${-r * .95} 0 ${-r}C${r * .75} ${-r * 1.75} ${r * 1.05} ${-r * .95} 0 ${-r}Z" fill="#fff" stroke="#e6dff0" stroke-width="1"/>`;
   const lines = layers.map(([w, c], i) => { const a = left(i) ? 320 - w : 320 + w, b = 640 - a;
     return `<path class="xl" pathLength="1" style="--d:${i * MS}ms" d="M${a} ${y(i)}H${b}" stroke="${c}"/><path class="xl shine" pathLength="1" style="--d:${i * MS}ms" d="M${a} ${y(i) - 2.4}H${b}"/>`; }).join("");
-  const balls = [[262, 4, "#e23b4e"], [372, 4, "#f5b93a"], [312, 5, "#d81b78"], [284, 8, "#4c8dff"], [352, 7, "#e23b4e"], [276, 11, "#f5b93a"], [362, 11, "#d81b78"], [318, 12, "#ffffff"], [298, 15, "#e23b4e"], [343, 16, "#4c8dff"], [314, 18, "#f5b93a"]]
-    .map(([x, i, c], k) => spool(x, y(i) + 2, 8.5, c, "xpop", end + 150 + k * 65)).join("");
+  const balls = [[266, 4], [374, 4], [314, 6], [352, 8], [288, 9], [330, 12], [300, 15]]
+    .map(([x, i], k) => spool(x, y(i) + 2, 8.5, "#ffd257", "xpop", end + 150 + k * 80, "", "#a8741d")).join("");
   const lamps = [[235, 2.5], [250, 3.5], [388, 3.5], [403, 2.5], [300, 3], [340, 2.4], [259, 9.5], [380, 9.5], [320, 9.6], [280, 14.5], [360, 14.5], [322, 14.8], [330, 6.6], [299, 10.6], [340, 13]]
-    .map(([x, i], k) => `<circle class="xlamp" style="--d:${end + 300 + k * 45}ms;--t:${(k * 37) % 17 / 10}s" cx="${x}" cy="${y(i)}" r="2.7" fill="${["#ffe9a8", "#ff9dc4", "#bfe0ff"][k % 3]}"/>`).join("");
-  const gifts = spool(214, 258, 19, "#d81b78", "xdrop", end + 520, bow(19)) + spool(176, 263, 14, "#4c8dff", "xdrop", end + 640, bow(14)) + spool(428, 257, 20, "#f5b93a", "xdrop", end + 580, bow(20)) + spool(467, 263, 14, "#23a058", "xdrop", end + 700, bow(14));
+    .map(([x, i], k) => `<circle class="xlamp" style="--d:${end + 300 + k * 45}ms;--t:${(k * 37) % 17 / 10}s" cx="${x}" cy="${y(i)}" r="2.7" fill="${["#fff6d8", "#ffffff"][k % 2]}"/>`).join("");
+  const gifts = spool(214, 258, 19, "#d81b78", "xdrop", end + 520, bow(19)) + spool(176, 263, 14, "#37a8ff", "xdrop", end + 640, bow(14)) + spool(428, 257, 20, "#f5b93a", "xdrop", end + 580, bow(20)) + spool(467, 263, 14, "#3ccf6e", "xdrop", end + 700, bow(14));
   const star = Array.from({ length: 10 }, (_, k) => { const r = k % 2 ? 7 : 16, a = Math.PI * k / 5 - Math.PI / 2; return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`; }).join(" ");
   const sky = Array.from({ length: 26 }, (_, k) => `<circle class="xsky" style="--t:${(k * 7) % 30 / 10}s" cx="${(k * 97 + 23) % 640}" cy="${(k * 53 + 11) % 170}" r="${k % 4 ? .9 : 1.5}"/>`).join("");
   const snow = Array.from({ length: 34 }, (_, k) => `<i style="left:${(k * 61 + 7) % 100}%;--s:${[3, 4, 6, 3, 5][k % 5]}px;--t:${7 + (k * 13) % 8}s;--w:${(k * 29) % 150 / 10}s;--x:${(k % 2 ? 1 : -1) * (12 + (k * 11) % 26)}px;opacity:${[.5, .75, .95, .6, .85][k % 5]}"></i>`).join("");
   box.innerHTML = `<svg viewBox="0 0 640 310" preserveAspectRatio="xMidYMax slice"><defs>
       <radialGradient id="xglow"><stop offset="0" stop-color="#ffe08a" stop-opacity=".85"/><stop offset=".35" stop-color="#ffd36a" stop-opacity=".28"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>
-      <radialGradient id="xwarm"><stop offset="0" stop-color="#ff7fb3" stop-opacity=".38"/><stop offset="1" stop-color="#ff7fb3" stop-opacity="0"/></radialGradient></defs>
+      <radialGradient id="xwarm"><stop offset="0" stop-color="#ff7fb3" stop-opacity=".38"/><stop offset="1" stop-color="#ff7fb3" stop-opacity="0"/></radialGradient>
+      <linearGradient id="xrain" gradientUnits="userSpaceOnUse" x1="290" y1="262" x2="350" y2="42" spreadMethod="repeat">${[...RB, RB[0]].map((c, k) => `<stop offset="${(k / 7).toFixed(3)}" stop-color="${c}"/>`).join("")}${calm ? "" : `<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="60 -220" dur="11s" repeatCount="indefinite"/>`}</linearGradient>
+      <linearGradient id="xfeed" x1="0" y1="1" x2="1" y2="0">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
     ${sky}<ellipse cx="320" cy="262" rx="300" ry="130" fill="url(#xwarm)"/>
     <path d="M0 262Q120 226 260 258T640 244V310H0Z" fill="#c9d6ef" opacity=".35"/><path d="M0 284Q150 258 330 276T640 270V310H0Z" fill="#eef3ff"/>
     <rect x="196" y="273" width="248" height="9" rx="4.5" fill="#3a3f4b"/><rect x="196" y="273" width="248" height="3" rx="1.5" fill="#6a7180"/><rect x="214" y="282" width="212" height="5" rx="2.5" fill="#23262e"/>
     ${lines}${gifts}${lamps}${balls}
     <g transform="translate(320 60)"><circle class="xglow" style="--d:${end + 900}ms" r="58" fill="url(#xglow)"/><g class="xstar" style="--d:${end + 900}ms"><polygon points="${star}" fill="#ffd257" stroke="#fff1bf" stroke-width="1.6" stroke-linejoin="round"/></g></g>
     <g class="xrail"><rect x="-20" y="-31" width="680" height="5" rx="2.5" fill="#565d6d"/><rect x="-20" y="-31" width="680" height="1.6" rx=".8" fill="#8b93a5"/>
-      <g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="#23a058" stroke-width="3" opacity=".9"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
+      <g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="url(#xfeed)" stroke-width="3.6"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
         <path d="M-11 -32L-1 -20M-1 -32L-11 -20M1 -32L11 -20M11 -32L1 -20" stroke="#d81b78" stroke-width="3.4" stroke-linecap="round"/><path d="M-9 -14H9L3 -5H-3Z" fill="#b9853b"/><circle r="5" cy="-3" fill="#ffd98a" opacity=".8"/></g></g>
   </svg><div class="xsnow">${snow}</div>`;
   const rail = box.querySelector(".xrail"), head = box.querySelector(".xhead");
