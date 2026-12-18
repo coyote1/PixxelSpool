@@ -4860,13 +4860,14 @@ button.altchip:hover { border-color: var(--accent); }
 .ogift { display: inline-block; font-size: 11px; font-weight: 600; padding: 1px 7px; border-radius: 999px; background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); margin-left: 6px; vertical-align: 1px; }
 .ometa .ogift { margin-left: 0; }
 /* order windows: details found on tablet and phone */
-.crstats > div > span { overflow-wrap: normal; word-break: normal; hyphens: auto; }
-@media (max-width: 480px) { .crstats > div > span { font-size: 12px; } .crstats > div > b { font-size: 20px; } }
+.crstats > div > span { overflow-wrap: normal; word-break: normal; hyphens: manual; }
+@media (max-width: 480px) { .crstats > div > span { font-size: 11px; letter-spacing: -.1px; } .crstats > div > b { font-size: 20px; } }
 @media (max-width: 1000px) { .ordlist .ordrow .osw { display: none; } }      /* the list is narrow on a tablet: date, text and sum first */
 .ordnew .ordkpis .kpi.kview > .sub { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ordnew .ordkpis .kpi.kview b { white-space: nowrap; }
 .ordnew .ordkpis .kpi:last-child:nth-child(odd):not(.odate) { grid-column: 1 / -1; }   /* no empty half beside the last tile */
-.invdlg .ordkpis .kpi.odate { grid-column: 1 / -1; }
+.ordnew .ordkpis.oa-kpis .kpi.odate:last-child { grid-column: 1 / -1; }   /* the total spans both columns, also as the odd last tile */
+.ordnew .ordkpis .kpi.kview > b { flex-wrap: nowrap; }
 .ordnew .orditems.ordro .ordf .oqv { min-width: 2.4em; text-align: right; }
 .ordnew .orditems.ordro .ordf b { min-width: 4.8em; text-align: right; }
 .ordnew input[type="checkbox"] { accent-color: var(--accent); }
@@ -4874,3 +4875,12 @@ button.altchip:hover { border-color: var(--accent); }
 /* long order windows scroll as a whole: the close button and the buttons below stay in view */
 .dlg.orderdlg.ordnew > .sheetx { position: sticky; top: -8px; float: right; margin: -8px -8px 0 10px; }
 .dlg.orderdlg.ordnew > .actions { position: sticky; bottom: -18px; z-index: 4; background: var(--card); margin-bottom: -18px; padding-bottom: 18px; padding-top: 12px; }
+.ordlist .ordrow .otot.ocred { font-weight: 500; color: var(--quiet); white-space: nowrap; }
+/* the refill switch in the order window: on looks like the refill pill of the order view, off is an empty outline */
+.ordnew .orditems .ometa .rfl { background: transparent; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); color: var(--quiet); box-shadow: none; }
+.ordnew .orditems .ometa .rfl.on { border: 1px solid transparent; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
+.ordnew .orditems .ometa .rfl:disabled { opacity: 1; cursor: default; }
+#tools #ordertool.optfold .foldsum { flex: none; max-width: 40%; }   /* the short credits number stays whole, the title wraps instead */
+/* with the wide date tile on top, count the tiles after it: the last one spans only when it would stand alone */
+.ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(odd):not(.odate) { grid-column: auto; }
+.ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(even):not(.odate) { grid-column: 1 / -1; }

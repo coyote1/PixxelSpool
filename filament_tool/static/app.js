@@ -11564,7 +11564,9 @@ function invoiceDialog(p, ordersList) {
       };
       const rows = p.lines.map((l) => [l, ...cmp(l)]);
       const shipOk = same(p.old.shipping, p.shipping), credOk = p.old.credits_used === p.credits_used;
-      const tot = target && !p.extra.length && !p.other.length && inv.total != null ? [same(target.total, inv.total), target.total, inv.total] : null;
+      // a mixed invoice: only its filament part counts against the order, the rest becomes an order of its own
+      const fil = p.filament_total ?? null;
+      const tot = target && !p.extra.length && fil != null ? [same(target.total, fil), target.total, fil] : null;
       const diff = rows.filter((r) => !r[1]).length + p.extra.length + !shipOk + !credOk + (tot && !tot[0] ? 1 : 0);
       none = !p.lines.some((l) => l.new != null);       // not one color of the order on it: another order's invoice
       body = `<p>${esc(none ? L("This invoice does not fit your order of {0}: none of its colors is on it.", dateShort(p.date)) : p.same ? L("This invoice belongs to your order of {0}.", dateShort(p.date)) : L("This invoice probably belongs to your order of {0}.", dateShort(p.date)))}${p.same ? "" : ` <button class="small" data-inew>${L("No, a new order")}</button>`}</p>
@@ -11583,7 +11585,8 @@ function invoiceDialog(p, ordersList) {
         <div class="ordcols"><div class="oa-list"><ul class="shop orditems ordro">${p.items.map((it) => li(it.id, name(it), `<b>${money(it.paid)}</b><span class="sub"> ${L("per spool")}</span>`, "invhead") +
           it.spools.map((s) => `<li class="invsp"><label class="ordchk"><input type="checkbox" data-isp="${s.id}"${s.on ? " checked" : ""}><span class="grow"><span class="oname">#${s.id}${invPlace(s) ? " · " + esc(invPlace(s)) : ""}</span><span class="ometa">${s.got ? `<span class="sub">${esc(L("received {0}", dateShort(s.got)))}</span>` : ""}${s.list ? `<span class="sub">${L("list price")}</span>` : ""}${s.own ? `<span class="sub">${L("price entered by hand")}</span>` : ""}</span></span></label><span class="ordf">${arrow(s.price, it.paid)}</span></li>`).join("")).join("")}</ul>
           ${miss ? `<p class="sub ordhint">${esc(Lp(miss, "{0} spool of this invoice is not in PixxelSpool (not scanned yet or used up and deleted).", "{0} spools of this invoice are not in PixxelSpool (not scanned yet or used up and deleted)."))}</p>` : ""}
-        </div><div class="oa-side"><div class="kpis ordkpis oa-kpis">${kTile(L("Shipping"), money(p.shipping))}${kTile(L("Credits used"), credNum(p.credits_used))}</div>
+        </div><div class="oa-side"><div class="kpis ordkpis oa-kpis">${kTile(L("Shipping"), money(p.shipping))}${kTile(L("Credits used"), credNum(p.credits_used))}
+          ${p.filament_total != null ? `<div class="kpi kview odate"><span class="sub">${L("Total")}</span><b>${money(p.filament_total)}</b></div>` : ""}</div>
         <p class="sub ordhint">${L("A past order does not change your credits balance.")}</p></div></div>`;
     }
     const goods = (p.other || []).map((x) => `${x.qty}× ${x.name}`).join(", ");
@@ -11654,10 +11657,11 @@ async function loadOrders() {
     const other = o.kind === "other", n = (o.items || []).reduce((a, i) => a + i.qty, 0), earned = +o.credits_earned || 0, used = +o.credits_used || 0;
     const cr = [used ? "−" + credNum(used) : "", earned ? "+" + credNum(earned) : ""].filter(Boolean).join(" / ");
     const ps = (o.items || []).map((i) => (products || []).find((p) => String(p.id) === String(i.id))).filter(Boolean);
+    const bare = other && !(+o.subtotal);   // a credits entry: its credits stand where the sum stands in the other rows
     return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b>${o.invoice ? `<span class="oinvtag">${L("Invoice")}</span>` : ""}
-      <small class="ohint">${esc(other ? o.name || L("Without filament") : Lp(n, "{0} spool", "{0} spools"))}${cr ? " · " + esc(L("{0} credits", cr)) : ""}</small></span>
+      <small class="ohint">${esc(other ? o.name || L("Without filament") : Lp(n, "{0} spool", "{0} spools"))}${cr && !bare ? " · " + esc(L("{0} credits", cr)) : ""}</small></span>
       ${ps.length ? `<span class="osw" aria-hidden="true">${ps.slice(0, 8).map((p) => sw(p)).join("")}${ps.length > 8 ? `<span class="omore">+${ps.length - 8}</span>` : ""}</span>` : ""}
-      ${other && !(+o.subtotal) ? "" : `<b class="otot">${money(o.total)}</b>`}${CHEV}</button>`;
+      ${bare ? `<b class="otot ocred">${cr ? esc(L("{0} credits", cr)) : ""}</b>` : `<b class="otot">${money(o.total)}</b>`}${CHEV}</button>`;
   };
   const list = ordAll ? d.orders : d.orders.slice(0, 6);
   box.innerHTML = `<div class="optcard ordlist">${list.map(row).join("") || `<p class="sub crnote">${L("No orders yet. Record one from the shopping list in the catalog.")}</p>`}

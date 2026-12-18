@@ -1409,6 +1409,16 @@ def _other_part(orders: list, inv: dict, got: dict) -> Optional[dict]:
             "order": near["id"] if near else None, "date": near.get("date") if near else None}
 
 
+def _filament_total(inv: dict, got: dict) -> Optional[float]:
+    """What the filament part of an invoice cost, with its shipping and credits: the whole invoice when it holds nothing else."""
+    if inv.get("total") is None:
+        return None
+    if not got["other"]:
+        return float(inv["total"])
+    filament = sum(it["total"] for it in got["items"]) + sum(float(u.get("total") or 0) for u in got["unknown"])
+    return round(filament + got["shipping"] - int(got["credits_used"]) / CREDITS_PER_UNIT, 2)
+
+
 def _part_apply(conn: sqlite3.Connection, inv: dict, part: Optional[dict], meta: dict) -> Optional[str]:
     """Record the rest of a mixed invoice (see _other_part). Returns the id of that order without filament."""
     if not part:
@@ -1474,6 +1484,7 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
         res["lines"], res["extra"] = lines, free
         res["old"] = {"shipping": target.get("shipping") or 0, "credits_used": int(target.get("credits_used") or 0)}
         res["part"] = _other_part(orders, inv, got)
+        res["filament_total"] = _filament_total(inv, got)
         return res
     taken = set()
     for o in orders:
@@ -1495,6 +1506,7 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
                          "list": r["price"] is not None and it.get("list") is not None and abs(float(r["price"]) - float(it["list"])) < 0.006,
                          "on": not r["price_own"]} for r in rows]
     res["part"] = _other_part(orders, inv, got)
+    res["filament_total"] = _filament_total(inv, got)
     return res
 
 
