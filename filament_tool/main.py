@@ -5285,6 +5285,16 @@ async def order_invoice_unread(oid: str, request: Request):
     return {"ok": True, "invoice": meta}
 
 
+@app.get("/api/orders/{oid}/goods")
+def order_goods_lines(oid: str):
+    """What an order without filament brought, line by line (count, price when its invoice says it)."""
+    try:
+        with db.session() as conn:
+            return {"lines": insights.goods_lines(conn, oid[:20])}
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+
+
 @app.get("/api/orders/{oid}/invoice")
 def order_invoice(oid: str):
     """The invoice (PDF) kept with an order."""

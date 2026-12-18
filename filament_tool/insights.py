@@ -995,7 +995,8 @@ def running_goods(st: dict) -> list:
         if str(o.get("date") or "")[:10] < since or not (o.get("name") or o.get("goods") or o.get("subtotal")):
             continue
         out.append({"id": o["id"], "kind": o.get("kind"), "shop": o.get("shop") or "", "date": str(o.get("date") or "")[:10],
-                    "total": o.get("total"), "goods": order_goods(o), "parcel": o.get("parcel"), "invoice": bool(o.get("invoice")), "supplier": o.get("supplier") or ""})
+                    "total": o.get("total"), "goods": [{"name": g["name"], "qty": g.get("qty") or 1} for g in o["goods_lines"]] if isinstance(o.get("goods_lines"), list) and o["goods_lines"] else order_goods(o),
+                    "parcel": o.get("parcel"), "invoice": bool(o.get("invoice")), "supplier": o.get("supplier") or ""})
     out.sort(key=lambda x: x["date"], reverse=True)
     return out
 
@@ -2051,6 +2052,47 @@ def _part_apply(conn: sqlite3.Connection, inv: dict, part: Optional[dict], meta:
     return r["order"]
 
 
+def _goods_lines(other: list) -> list:
+    """The lines without filament of an invoice, each with its count and price: [{name, qty, total}]."""
+    out = []
+    for x in other or []:
+        name = re.sub(r"^Bambu Lab\s+", "", str(x.get("name") or "").split(" - ")[0]).strip()[:120]
+        if name:
+            try:
+                total = round(float(x["total"]), 2) if x.get("total") is not None else None
+            except (TypeError, ValueError):
+                total = None
+            out.append({"name": name, "qty": int(x.get("qty") or 1), "total": total})
+    return out[:40]
+
+
+def goods_lines(conn: sqlite3.Connection, oid: str) -> list:
+    """What an order without filament brought, line by line: from its invoice with count and price (read once from the
+    PDF kept with it for orders recorded before this was stored), else from its name without prices."""
+    st = settings.load()
+    o = next((x for x in st.get("orders") or [] if isinstance(x, dict) and x.get("id") == oid), None)
+    if not o:
+        raise ValueError("Order not found")
+    if isinstance(o.get("goods_lines"), list):
+        return o["goods_lines"]
+    if o.get("kind") == "other" and o.get("invoice") and not o["invoice"].get("unread"):
+        from . import invoice
+        f = invoice.path(oid[:20])
+        try:
+            inv = invoice.read(f.read_bytes()) if f else None
+        except Exception:       # an invoice that cannot be read now: the names it has
+            inv = None
+        if inv and (not o.get("shop_no") or inv.get("order_no") == o.get("shop_no")):
+            lines = _goods_lines(_inv_items(conn, inv)["other"])
+            if lines:
+                with settings._lock:
+                    now = settings.load()
+                    settings.save({"orders": [{**x, "goods_lines": lines} if isinstance(x, dict) and x.get("id") == oid else x
+                                              for x in now.get("orders") or []]})
+                return lines
+    return [{**g, "total": None} for g in order_goods(o)]
+
+
 def _other_name(got: dict) -> str:
     """A short name for what was bought: the line names without "Bambu Lab" and the store's description after " - "."""
     short = (re.sub(r"^Bambu Lab\s+", "", str(x.get("name") or "").split(" - ")[0]).strip() for x in got["other"])
@@ -2216,7 +2258,7 @@ def _other_apply(conn: sqlite3.Connection, inv: dict, plan: dict, meta: dict) ->
     st = settings.load()
     name = plan.get("name") or _other_name(plan)
     if plan["order"]:
-        orders = [({**o, "shop_no": inv.get("order_no"), "invoice": meta, "subtotal": plan["subtotal"],
+        orders = [({**o, "shop_no": inv.get("order_no"), "invoice": meta, "subtotal": plan["subtotal"], "goods_lines": _goods_lines(plan.get("other")),
                     # the same invoice again: its names as read now (a better reading replaces an old one)
                     "name": name if o.get("shop_no") and o.get("shop_no") == inv.get("order_no") else o.get("name") or name}
                    if isinstance(o, dict) and o.get("id") == plan["order"] else o) for o in st.get("orders") or []]
@@ -2231,7 +2273,7 @@ def _other_apply(conn: sqlite3.Connection, inv: dict, plan: dict, meta: dict) ->
     order = {"id": new, "kind": "other", "name": name, "date": inv.get("date") or datetime.now().strftime("%Y-%m-%d"),
              "shop_no": inv.get("order_no"), "invoice": meta, "imported": True, "shipping": plan["shipping"],
              "credits_used": plan["credits_used"], "credits_taken": 0,
-             "subtotal": plan["subtotal"], "total": plan["total"], "items": [],
+             "subtotal": plan["subtotal"], "total": plan["total"], "items": [], "goods_lines": _goods_lines(plan.get("other")),
              **_earn_guess(plan["total"], plan["shipping"], inv.get("date") or "")}
     settings.save({"orders": (st.get("orders") or []) + [order]})
     return {"order": new, "spools": 0, "kept": 0}

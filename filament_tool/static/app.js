@@ -12341,6 +12341,11 @@ async function orderView(oid) {
   const other = o.kind === "other", shop = o.kind === "shop", cat = !other && (o.items || []).some((i) => /^\d+$/.test(String(i.id)));
   let lines = [];
   if (cat) { try { lines = (await api(`api/orders/${encodeURIComponent(oid)}/lines`)).lines; } catch (e) { lines = []; } }
+  // what an order without filament brought, line by line (with count and price when its invoice says it)
+  let goods = [];
+  if ((other && (o.name || +o.subtotal)) || (shop && o.name)) { try { goods = (await api(`api/orders/${encodeURIComponent(oid)}/goods`)).lines; } catch (e) { goods = []; } }
+  const grows = goods.map((g) => `<li><span class="ordchk"><span class="gico" aria-hidden="true">${icon("box")}</span><span class="grow"><span class="oname">${esc(g.name)}</span></span></span>
+      <span class="ordf"><span class="oqv">${g.qty || 1}×</span>${goods.some((x) => x.total != null) ? `<b>${g.total != null ? money(g.total) : "–"}</b>` : ""}</span></li>`).join("");
   const lineOf = (it) => lines.find((l) => String(l.id) === String(it.id) && !!l.refill === !!it.refill) || lines.find((l) => String(l.id) === String(it.id));
   const n = (o.items || []).reduce((a, i) => a + i.qty, 0), used = +o.credits_used || 0, earned = +o.credits_earned || 0;
   const rows = (o.items || []).map((it) => {
@@ -12363,17 +12368,19 @@ async function orderView(oid) {
     ${shop ? "" : kTile(L("Credits earned"), (earned ? "+" : "") + credNum(earned), "", earned ? (o.credits_estimated ? L("estimated from the invoice") : ordCredState(o)) : "")}
     ${earned ? `<label class="kpi odate"><span class="sub">${L("Arrived on")}</span><span class="kin"><input type="date" data-vday min="${esc(o.date || "")}" max="${todayIso()}" value="${ordArrivedDay(o)}"></span></label>` : ""}
   </div>`;
-  const sum = other && !(+o.subtotal) ? "" : `<div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(o.total)}</b><span class="sub">${esc(other || (shop && !n) ? o.name || L("Without filament") : shop && o.name ? Lp(n, "{0} spool", "{0} spools") + " · " + o.name : Lp(n, "{0} spool", "{0} spools"))}</span></div>
+  const sum = other && !(+o.subtotal) ? "" : `<div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(o.total)}</b><span class="sub">${esc(other || (shop && !n) ? (goods.length > 1 ? Lp(goods.reduce((a, g) => a + (g.qty || 1), 0), "{0} item", "{0} items") : o.name || L("Without filament")) : shop && o.name ? Lp(n, "{0} spool", "{0} spools") + " · " + o.name : Lp(n, "{0} spool", "{0} spools"))}</span></div>
     <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(o.subtotal)}</dd><dt>${L("Shipping")}</dt><dd>${money(o.shipping || 0)}</dd>
     ${shop ? "" : `<dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd>`}${+o.gift ? `<dt>${L("Store credit")}</dt><dd>−${money(+o.gift)}</dd>` : ""}</dl></div>`;
   CLAIMS = d.claims || CLAIMS;
   const clm = claimCards(oid), canClaim = (o.items || []).length || +o.subtotal;
-  const body = other ? `${inv}${clm}${tiles}${sum}` : `<div class="ordcols"><div class="oa-list">${rows ? `<ul class="shop orditems ordro">${rows}</ul>` : ""}</div><div class="oa-side">${inv}${clm}${tiles}${sum}</div></div>`;
+  const glist = grows ? `${rows ? `<p class="sub osec">${esc(L("Without filament"))}</p>` : ""}<ul class="shop orditems ordro">${grows}</ul>` : "";
+  const body = (other || (shop && !cat)) && !grows ? `${inv}${clm}${tiles}${sum}`
+    : `<div class="ordcols"><div class="oa-list">${rows ? `<ul class="shop orditems ordro">${rows}</ul>` : ""}${glist}</div><div class="oa-side">${inv}${clm}${tiles}${sum}</div></div>`;
   const sh = ordSheet(shop ? L("Purchase of {0}", dateShort(o.date)) : other && !(+o.subtotal) ? L("Credits of {0}", dateShort(o.date)) : L("Order of {0}", dateShort(o.date)),
-    shop ? esc(L("Other shop: {0}", o.shop || "")) : "", shop && !cat ? `${inv}${clm}${tiles}${sum}` : body,
+    shop ? esc(L("Other shop: {0}", o.shop || "")) : "", body,
     shop ? `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}<button class="primary" data-ox>${L("Close")}</button>`
       : `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}${other && o.name && +o.subtotal ? `<button data-vparts>${L("To spare parts")}</button>` : ""}${other ? "" : `<button data-vagain>${L("Order again")}</button>`}<button class="primary" data-vedit>${L("Edit")}</button>`,
-    other || (shop && !cat) ? "ordsmall ordview" : "ordview");
+    (other || (shop && !cat)) && !grows ? "ordsmall ordview" : "ordview");
   const again = () => { sh.close(null); orderView(oid); };
   const after = async () => { await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders(); };
   sh.wrap.querySelector("[data-vday]")?.addEventListener("change", async (e) => {
