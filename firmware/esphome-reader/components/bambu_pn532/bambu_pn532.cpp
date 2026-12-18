@@ -127,12 +127,14 @@ bool BambuPN532::init_() {
   if (!ok || r.size() < 4)
     return false;
   ESP_LOGI(TAG, "PN5%02X firmware %u.%u", r[0], r[1], r[2]);
+  snprintf(this->fw_, sizeof this->fw_, "PN5%02X %u.%u", r[0], r[1], r[2]);
   if (!this->command_({CMD_SAM_CONFIG, 0x01, 0x14, 0x00}, r)) {  // normal mode, no IRQ pin
     ESP_LOGW(TAG, "SAM configuration failed");
     return false;
   }
-  // look for a tag only once per InListPassiveTarget, so a poll without a tag returns right away
-  this->command_({CMD_RF_CONFIG, 0x05, 0xFF, 0x01, 0x00}, r);
+  // a few activation tries per InListPassiveTarget (some clones need more than one right after the field comes up);
+  // a poll without a tag still returns well within the 500 ms the poll waits
+  this->command_({CMD_RF_CONFIG, 0x05, 0xFF, 0x01, 0x05}, r);
   return true;
 }
 
@@ -274,7 +276,7 @@ void BambuPN532::handle_target_(const std::vector<uint8_t> &resp) {
   static uint32_t last_dump = 0;    // diagnosis: one raw poll answer every 5 s (logger level VERBOSE for bambu_pn532)
   if (millis() - last_dump > 5000) {
     last_dump = millis();
-    ESP_LOGV(TAG, "poll answer (%u bytes): %s", (unsigned) resp.size(), to_hex(resp).c_str());
+    ESP_LOGV(TAG, "%s poll answer (%u bytes): %s", this->fw_, (unsigned) resp.size(), to_hex(resp).c_str());
   }
   if (resp.size() < 6 || resp[0] != 1 || resp.size() < 6u + resp[5]) {
     if (this->missed_ < 255 && ++this->missed_ >= 5)
