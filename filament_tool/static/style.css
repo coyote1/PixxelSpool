@@ -5045,11 +5045,22 @@ ul.shop li > .rflgap { display: inline-block; }
 .ordshopdlg .shhead > .kpi.shnew { grid-column: 1 / -1 !important; }
 .ordshopdlg .shhead > .kpi.shnew[hidden] { display: none; }
 @media (max-width: 640px) { .ordshopdlg .shhead > .kpi { grid-column: 1 / -1 !important; } }
-.ordnew .kin select { flex: 1; min-width: 0; width: 100%; padding: 2px 28px 2px 0; border: 0; border-radius: 0; background: none; color: var(--ink);
-  font: inherit; font-size: 22px; font-weight: 700; -webkit-appearance: none; appearance: none; cursor: pointer; text-overflow: ellipsis; }
-.ordnew .kin select:focus { outline: none; }
-.ordnew .kpi.shsup .kin, .ordnew .supdlg .kin:has(select) { position: relative; }
-.ordnew .kin:has(select)::after { content: ""; position: absolute; right: 4px; top: 50%; width: 8px; height: 8px; margin-top: -6px; pointer-events: none;
-  border-right: 2px solid var(--quiet); border-bottom: 2px solid var(--quiet); transform: rotate(45deg); }
-.ordnew .kin:has(select) { position: relative; }
-.ordnew .kpi:has(select:focus-visible) { box-shadow: 0 0 0 2px var(--accent); }
+/* a choice in a value tile: the value with a chevron, the app's own list below it */
+.kpi.haspick { position: relative; }
+.kpick { display: flex; align-items: center; justify-content: space-between; gap: 8px; width: 100%; min-width: 0; min-height: 0; margin: 0; padding: 2px 2px 2px 0;
+  border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: inherit; font-size: 22px; font-weight: 700; text-align: left;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.kpick::after { content: ""; flex: none; width: 8px; height: 8px; margin: -5px 4px 0 0; border-right: 2px solid var(--quiet); border-bottom: 2px solid var(--quiet); transform: rotate(45deg); }
+.kpick[aria-expanded="true"]::after { margin-top: 5px; transform: rotate(-135deg); }
+.kpick:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 6px; }
+.pickmenu { position: fixed; z-index: 980; max-height: 280px; overflow: auto; padding: 4px 0;
+  border-radius: 14px; border: .5px solid var(--line); background: color-mix(in srgb, var(--card) 97%, var(--ink) 3%);
+  -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6); box-shadow: 0 12px 40px rgba(0,0,0,.3); }
+.pickmenu[hidden] { display: none; }
+.pickmenu > button { display: flex; align-items: center; gap: 10px; width: 100%; margin: 0; padding: 10px 16px 10px 36px; min-height: 0; border: 0; border-radius: 0;
+  background: none; box-shadow: none; text-align: left; font-size: 15px; font-weight: 400; color: var(--ink); position: relative; }
+.pickmenu > button + button { border-top: .5px solid var(--line); }
+.pickmenu > button:is(:hover, :focus-visible) { background: color-mix(in srgb, var(--ink) 6%, transparent); outline: none; }
+.pickmenu > button.on { font-weight: 600; }
+.pickmenu > button.on::before { content: ""; position: absolute; left: 15px; top: 50%; width: 5px; height: 10px; margin-top: -7px;
+  border-right: 2px solid var(--accent); border-bottom: 2px solid var(--accent); transform: rotate(45deg); }

@@ -11548,7 +11548,7 @@ function ordSheet(head, intro, body, actions, cls = "") {
   document.body.append(wrap);
   requestAnimationFrame(() => wrap.classList.add("in"));
   let after = null;
-  const key = (e) => { if (e.key === "Escape" && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); close(null); } };
+  const key = (e) => { if (e.key === "Escape" && !document.querySelector("body > .pickmenu") && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); close(null); } };
   const close = (v) => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); after?.(v); };
   document.addEventListener("keydown", key, true);
   return { wrap, close, then: (f) => { after = f; } };
@@ -11972,6 +11972,7 @@ async function shopDialog() {
   // the supplier chosen: a new one needs its name; its usual shipping is suggested while nobody typed one
   const supNow = () => sups.find((s) => s.id === ($w("#shSup")?.value || ""));
   const supPick = () => {
+    $w("#shSup")?.sync?.();
     const s = supNow(), nb = $w(".shnew"); if (nb) nb.hidden = !!s;
     if (shipAuto) { $w("#shShip").value = s?.shipping != null ? priceStr(s.shipping) : ""; total(); }
   };
@@ -11996,7 +11997,7 @@ async function shopDialog() {
     if (e.target.id === "shShip") shipAuto = false;
     total();
   });
-  w.addEventListener("change", (e) => { if (e.target.matches("[data-shsp]")) drawLines(); if (e.target.id === "shSup") { supPick(); if (!supNow()) $w("#shName").focus(); } });
+  w.addEventListener("change", (e) => { if (e.target.matches("[data-shsp]")) drawLines(); if (e.target.id === "shSup") { supPick(); if (!supNow()) setTimeout(() => $w("#shName").focus(), 0); } });
   // a receipt fills in what it likely says: shop, day, what else was bought, shipping, the rest of the sum
   const fill = async (buf) => {
     try {
@@ -12027,8 +12028,50 @@ async function shopDialog() {
       sh.close(null); toast(L("Purchase saved")); await refresh(); loadOrders(); loadSups();
     } catch (err) { toast(tr(err.message)); }
   });
-  if (sups.length) supPick();
-  if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => (sups.length ? $w("#shSup") : $w("#shName"))?.focus());
+  if (sups.length) { pickList($w("#shSup")); supPick(); }
+  if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => (sups.length ? $w(".kpick") : $w("#shName"))?.focus());
+}
+// a choice in a value tile (shop, carrier): the app's own list instead of the system menu, which takes the tile's big
+// font; the select stays underneath and keeps the value (sel.sync() after setting it from code)
+function pickList(sel) {
+  if (!sel || sel.dataset.pick) return;
+  sel.dataset.pick = "1"; sel.hidden = true; sel.tabIndex = -1;
+  const kpi = sel.closest(".kpi") || sel.parentElement;
+  const btn = document.createElement("button"); btn.type = "button"; btn.className = "kpick"; btn.setAttribute("aria-haspopup", "listbox");
+  const label = kpi.querySelector(".sub")?.textContent || ""; if (label) btn.setAttribute("aria-label", label);
+  const menu = document.createElement("div"); menu.className = "pickmenu"; menu.setAttribute("role", "listbox"); menu.hidden = true;
+  sel.after(btn); kpi.classList.add("haspick");     // the list lives on the page, over the window: a window never cuts it off
+  sel.sync = () => { btn.textContent = sel.selectedOptions[0]?.textContent || "–"; };
+  const close = (back) => {
+    menu.hidden = true; menu.remove(); btn.setAttribute("aria-expanded", "false");
+    document.removeEventListener("pointerdown", away, true); removeEventListener("resize", gone); document.removeEventListener("scroll", gone, true);
+    if (back) btn.focus();
+  };
+  const away = (e) => { if (!kpi.contains(e.target) && !menu.contains(e.target)) close(); };
+  const gone = (e) => { if (!menu.contains(e.target)) close(); };
+  const open = () => {
+    menu.innerHTML = [...sel.options].map((o, i) => `<button type="button" role="option" data-pi="${i}" aria-selected="${o.selected}"${o.selected ? ' class="on"' : ""}>${esc(o.textContent)}</button>`).join("");
+    document.body.append(menu); menu.hidden = false; btn.setAttribute("aria-expanded", "true");
+    const r = kpi.getBoundingClientRect(), h = Math.min(menu.scrollHeight, 280), below = innerHeight - r.bottom - 12;
+    Object.assign(menu.style, { left: r.left + 8 + "px", width: Math.max(180, r.width - 16) + "px",
+      top: (below >= h || below >= r.top ? r.bottom - 6 : Math.max(8, r.top - h + 6)) + "px", maxHeight: Math.max(120, Math.min(280, below >= h || below >= r.top ? below : r.top - 14)) + "px" });
+    document.addEventListener("pointerdown", away, true); addEventListener("resize", gone); document.addEventListener("scroll", gone, true);
+    (menu.querySelector(".on") || menu.firstElementChild)?.focus();
+  };
+  btn.onclick = () => (menu.hidden ? open() : close());
+  menu.onclick = (e) => {
+    const b = e.target.closest("[data-pi]"); if (!b) return;
+    sel.selectedIndex = +b.dataset.pi; sel.sync(); close(true);
+    sel.dispatchEvent(new Event("change", { bubbles: true }));
+  };
+  menu.onkeydown = (e) => {
+    const items = [...menu.children], i = items.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); items[(i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length]?.focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); }
+    else if (e.key === "Tab") close();
+  };
+  btn.onkeydown = (e) => { if (e.key === "ArrowDown" && menu.hidden) { e.preventDefault(); open(); } };
+  sel.sync();
 }
 // suppliers (Options › Shopping): Bambu Lab and the shops bought from, with website, usual carrier and shipping
 let SUPS = [];
@@ -12067,6 +12110,7 @@ function supDialog(s, name = "") {
       `${s && !fixed ? (used ? `<button data-suhide>${L(s.hidden ? "Show again" : "Hide")}</button>` : `<button class="danger" data-sudel>${L("Delete")}</button>`) : ""}${s?.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener">${L("Open website")}</a>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-susave>${L("Save")}</button>`, "ordsmall supdlg");
     sh.then(done);
     const w = sh.wrap, $w = (q) => w.querySelector(q);
+    pickList($w("#suCar"));
     const num = (v) => String(v || "").replace(/\s|€/g, "").replace(",", ".");
     const body = (extra = {}) => ({ id: s?.id, name: $w("#suName")?.value ?? s?.name, url: $w("#suUrl").value, carrier: $w("#suCar")?.value || "", shipping: num($w("#suShip")?.value), note: $w("#suNote").value, hidden: !!s?.hidden, ...extra });
     w.addEventListener("click", async (e) => {

@@ -1260,6 +1260,8 @@ def save_supplier(p: dict) -> dict:
     if sid != BAMBU_SUP and (_sup_key(name) == _sup_key("Bambu Lab") or any(_sup_key(x.get("name")) == _sup_key(name) for x in sups if x is not old)):
         raise ValueError("This supplier exists already")
     url = str(p.get("url") or "").strip()[:200]
+    if url and "://" in url and not re.match(r"https?://", url, re.I):
+        raise ValueError("Enter a valid web address")       # a typo in the start ("hhttps://")
     if url and not re.match(r"https?://", url, re.I):
         url = "https://" + url
     if url and not re.fullmatch(r"https?://[^\s/$.?#][^\s]*", url, re.I):
