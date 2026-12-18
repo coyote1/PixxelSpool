@@ -177,7 +177,7 @@ def parse(text: str) -> dict:
 
 
 # a receipt of another shop: no fixed layout, so only good guesses to fill in the form, which the user checks
-_AMOUNT = r"(\d{1,3}(?:[.\u202f ]\d{3})*,\d{2}|\d{1,3}(?:,\d{3})*\.\d{2}|\d+[.,]\d{2})"
+_AMOUNT = r"(?<![\d.,])(\d{1,3}(?:[.\u202f ]\d{3})*,\d{2}|\d{1,3}(?:,\d{3})*\.\d{2}|\d+[.,]\d{2})(?!\d|[.,]\d)"
 _DATE = r"(\d{1,2})[./](\d{1,2})[./](\d{4})|(\d{4})-(\d{2})-(\d{2})"
 
 
@@ -199,14 +199,20 @@ def _date_of(m: re.Match) -> str:
 def guess(text: str) -> dict:
     """What a receipt of another shop likely says: {shop, date, total, shipping, items}; empty where not found."""
     out = {"shop": "", "date": "", "total": None, "shipping": None, "items": []}
+    text = "\n".join(ln[:400] for ln in text.splitlines()[:4000])       # a receipt has short lines; endless ones would take minutes
     m = re.search(rf"(?:Rechnungsdatum|Belegdatum|Kaufdatum|Bestelldatum|Invoice date|Order date|Date de facture|Fecha(?: de factura)?|Factuurdatum|Datum|Date)\s*:?\s*(?:{_DATE})", text, re.I)
     m = m or re.search(_DATE, text)
     if m:
         out["date"] = _date_of(m)
     tot = [_amount(x) for x in re.findall(rf"^\s*(?:Gesamt\w*|Rechnungsbetrag|Endbetrag|Summe|Total\w*|Grand total|Montant total|Importe total|Totaal)[^\n\d]*?{_AMOUNT}", text, re.I | re.M)]
     out["total"] = max(tot) if tot else None
-    m = re.search(rf"^[^\n]*(?:Versand|Shipping|Porto|Livraison|Env[ií]o|Verzend)[^\n\d]*?{_AMOUNT}", text, re.I | re.M)
-    out["shipping"] = _amount(m.group(1)) if m else None
+    for ln in text.splitlines():            # not "free shipping from 50,00 €" and not the day it was sent
+        if re.search(r"frei|kostenlos|gratis|free|offert|gratuit|datum|date|fecha|\bab\b|\bover\b", ln, re.I):
+            continue
+        m = re.search(rf"(?:Versand|Shipping|Porto|Livraison|Env[ií]o|Verzend)[^\d]*{_AMOUNT}", ln, re.I)
+        if m:
+            out["shipping"] = _amount(m.group(1))
+            break
     m = re.search(r"^\s*([^|\n]{2,40}?)\s+\|\s+\S", text, re.M)          # the sender line above the address
     if m:
         out["shop"] = m.group(1).strip()
@@ -218,7 +224,7 @@ def guess(text: str) -> dict:
         m = re.match(r"^\s*\d{1,3}\s+\S*\d\S*\s+(.{3,80})$", ln)
         if m and len(re.findall(r"[^\W\d_]", m.group(1))) >= 4 and not re.search(r"Versand|Shipping|Porto|€|\$|£", m.group(1), re.I):
             out["items"].append(" ".join(m.group(1).split()))
-    out["items"] = [{"name": x} for x in out["items"][:12]]
+    out["items"] = [{"name": x} for x in out["items"][:100]]
     return _amazon(text, _positions(text, out))
 
 
@@ -228,7 +234,7 @@ def _amazon(text: str, out: dict) -> dict:
     advertising)."""
     if "ASIN" not in text:
         return out
-    rows, name = [], []
+    rows, name, ship = [], [], None
     money = rf"{_AMOUNT}\s*€"
     for ln in [x.strip() for x in text.splitlines()]:
         if re.match(r"^ASIN\b", ln):
@@ -243,16 +249,18 @@ def _amazon(text: str, out: dict) -> dict:
             continue
         m = re.match(rf"^(?:Versandkosten|Versand|Shipping|Livraison|Gastos de env[ií]o|Verzendkosten)\b.*?{money}$", ln, re.I)
         if m:
-            out["shipping"] = _amount(m.group(1))
+            ship = (ship or 0) + _amount(m.group(1))        # one line per parcel
             name = []
             continue
-        if re.search(r"\((?:inkl|incl|ohne|excl)\.\s*(?:USt|VAT|MwSt)\.?\)|\(TTC\)|\(HT\)|Beschreibung|Description", ln):
+        if re.search(r"\((?:inkl|incl|ohne|excl)\.\s*(?:USt|VAT|MwSt)\.?\)|\(TTC\)|\(HT\)|^(?:Beschreibung|Description)\b", ln):
             name = []                       # the table head: the titles come after it
             continue
         if ln:
             name = (name + [ln])[-4:]
     if rows:
-        out["items"] = rows[:12]
+        out["items"] = rows[:100]
+    if ship is not None:
+        out["shipping"] = round(ship, 2)
     if re.search(r"\bAmazon\b", text):  # the sender is Amazon (an item title with "|" in it is no sender line)
         out["shop"] = "Amazon"
     return out
@@ -280,7 +288,7 @@ def _positions(text: str, out: dict) -> dict:
     if not rows or abs(goods - _amount(net.group(1))) > 0.05:          # not this layout after all
         return out
     f = out["total"] / goods if goods else 1
-    out["items"] = [{"name": r["name"], "qty": r["qty"], "total": round(r["net"] * f, 2)} for r in rows if not r["ship"]][:12]
+    out["items"] = [{"name": r["name"], "qty": r["qty"], "total": round(r["net"] * f, 2)} for r in rows if not r["ship"]][:100]
     out["shipping"] = round(sum(r["net"] for r in rows if r["ship"]) * f, 2)
     return out
 

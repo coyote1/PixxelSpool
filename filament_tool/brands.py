@@ -32,14 +32,25 @@ def _int(v, lo: int, hi: int) -> Optional[int]:
     return n
 
 
+def plain_number(s: str) -> str:
+    """An amount as typed in any way ("1.234,50", "1,234.50", "1 234,50", "19,99"): with a point and no separators."""
+    s = re.sub(r"[\s\u00a0\u202f'’€$£]", "", str(s))
+    if "," in s and "." in s:
+        dec = "," if s.rfind(",") > s.rfind(".") else "."
+        return s.replace("." if dec == "," else ",", "").replace(",", ".")
+    if re.fullmatch(r"-?[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*", s):
+        return re.sub(r"[.,]", "", s)
+    return s.replace(",", ".")
+
+
 def _price(v) -> Optional[float]:
     if v in (None, ""):
         return None
     try:
-        n = round(float(str(v).replace(",", ".")), 2)
+        n = round(float(plain_number(v) if isinstance(v, str) else v), 2)
     except ValueError:
         raise InventoryError("Please enter a price like 19.99")
-    if not 0 <= n <= 10000:
+    if not 0 <= n <= 10000:     # (also not a number)
         raise InventoryError("Value out of range")
     return n
 

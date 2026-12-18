@@ -3865,5 +3865,7 @@
  "Nozzle, tungsten carbide": "Buse, carbure de tungstène",
  "Hotend": "Hotend",
  "Build plate": "Plateau",
- "Fan": "Ventilateur"
+ "Fan": "Ventilateur",
+ "Enter at least one item, or delete the order": "Saisissez au moins un article ou supprimez la commande",
+ "Too many items": "Trop d’articles"
 }

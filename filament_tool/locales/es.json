@@ -3865,5 +3865,7 @@
  "Nozzle, tungsten carbide": "Boquilla, carburo de tungsteno",
  "Hotend": "Hotend",
  "Build plate": "Placa de impresión",
- "Fan": "Ventilador"
+ "Fan": "Ventilador",
+ "Enter at least one item, or delete the order": "Introduce al menos un artículo o elimina el pedido",
+ "Too many items": "Demasiados artículos"
 }

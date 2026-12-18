@@ -3865,5 +3865,7 @@
  "Nozzle, tungsten carbide": "Düse, Wolframkarbid",
  "Hotend": "Hotend",
  "Build plate": "Druckplatte",
- "Fan": "Lüfter"
+ "Fan": "Lüfter",
+ "Enter at least one item, or delete the order": "Gib mindestens einen Posten ein oder lösche die Bestellung",
+ "Too many items": "Zu viele Posten"
 }

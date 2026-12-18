@@ -313,11 +313,14 @@ class Watcher(threading.Thread):
             rows = self._shares(rows, end, seats)
             key = f"{task}|{date.today().isoformat()}"
             # "copy": the print file was not readable, the amounts come from an earlier print of the same file
+            # print time: the planned one, of a cancelled or failed print only the part it got to
+            plan = getattr(self.get_printers().get(pid), "total_min", None)
+            printed = plan if state == "finish" or not isinstance(plan, (int, float)) else round(plan * min(100, max(0, end)) / 100, 1)
             note = ("copy" if jv.get("from") else "") if rows else "file"
             with db.session() as conn:
                 new = stats.record_print(conn, key, name, state, rows, progress, bambu.name_of(pid), note,
                                          raw, jobnames.get(raw).get("project", ""),
-                                         getattr(self.get_printers().get(pid), "total_min", None))
+                                         printed)
             if new:
                 self._link_archive(self.get_printers().get(pid), task.split("@", 1)[0] if task.startswith("local:") else task, key)
             if new and note in ("file", "copy"):
@@ -540,6 +543,13 @@ class Watcher(threading.Thread):
             marks = ",".join("?" * len(keys)) or "''"
             gone = conn.execute(f"UPDATE notices SET hidden = 1, read = 1 WHERE kind = 'invoice' AND hidden = 0 AND key NOT IN ({marks})",
                                 keys).rowcount
+            # one of several orders of a day got its invoice (or was deleted): the reminder names those left
+            for d, os_ in days.items():
+                one = len(os_) == 1
+                gone += conn.execute("UPDATE notices SET title = ?, args = ?, link = ? WHERE key = ? AND hidden = 0 AND args != ?",
+                                     ("Add the invoice for your order of {0}" if one else "Add the invoices for your {1} orders of {0}",
+                                      json.dumps([d] if one else [d, len(os_)]), f"order:{os_[0]['id']}", f"invoice:{d}",
+                                      json.dumps([d] if one else [d, len(os_)]))).rowcount
         new = gone > 0
         if MORNING <= datetime.now().hour < EVENING:
             for d, os_ in days.items():
@@ -557,6 +567,9 @@ class Watcher(threading.Thread):
         new = False
         with db.session() as conn:
             parts = insights.parts_view(conn)
+            for p in parts:         # in stock again: the next time it runs low is news again
+                if not p["low"]:
+                    conn.execute("DELETE FROM notices WHERE kind = 'parts' AND key LIKE ?", (f"parts:{p['id']}:%",))
         for p in parts:
             if p["low"]:
                 new |= add("parts", "parts:" + p["id"] + ":" + str(p.get("qty")), "Spare part running low: {0} ({1} left)",
@@ -576,7 +589,7 @@ class Watcher(threading.Thread):
             return False
         full = b["spent"] >= b["budget"]
         args = [insights.money_txt(b["spent"], st), insights.money_txt(b["budget"], st)]
-        key = "budget:" + b["month"]
+        key = f"budget:{b['month']}:{b['budget']:g}"        # a changed budget counts anew
         if full:
             return add("budget", key + ":full", "Monthly budget used up: {0} of {1}", args, "warn", "opt:ordertool")
         return add("budget", key + ":near", "90 % of your monthly budget used: {0} of {1}", args, "info", "opt:ordertool")

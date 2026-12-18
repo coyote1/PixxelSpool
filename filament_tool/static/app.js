@@ -1432,7 +1432,7 @@ function showView(v) {
   closeNav(); window.scrollTo(0, 0);
   if (v === "catalog") loadCatalog();
   if (v === "reorg") drawReorg();
-  if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); loadSups(); loadParts(); drawBulk(); loadOffsite(); loadPush(); loadBambuCfg(); loadArchive(); }
+  if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); drawBulk(); loadOffsite(); loadPush(); loadBambuCfg(); loadArchive(); }
   if (v === "statsview") loadStatsView();
   if (v === "print") loadQueue();
   drawBatch();
@@ -1719,7 +1719,7 @@ $("#spacewarn").onchange = async () => { await saveSettings({ space_warn: $("#sp
 $("#invauto").onchange = async () => { await saveSettings({ invoice_auto: $("#invauto").checked }); };
 $("#invremind").onchange = async () => { await saveSettings({ invoice_remind: $("#invremind").checked }); };
 $("#budgetIn").onchange = async () => {
-  const v = String($("#budgetIn").value || "").replace(/\s|€/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  const v = plainNum($("#budgetIn").value);
   if (v && !(+v >= 0)) { toast(L("Enter an amount")); return; }
   await saveSettings({ budget: +v || 0 }); loadOrders();
 };
@@ -5142,7 +5142,8 @@ function ask(text, o = {}) {
       okBtn.classList.remove("busy"); okBtn.disabled = false;
       if (ok) done(okv());
     };
-    const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(nov); } else if (e.key === "Enter" && (field || document.activeElement === wrap.querySelector("[data-dok]"))) { e.preventDefault(); submit(); } };
+    const key = (e) => { if ([...document.querySelectorAll(".dlgwrap")].pop() !== wrap) return;      // a window on top of this one has the keys
+      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); done(nov); } else if (e.key === "Enter" && (field || document.activeElement === wrap.querySelector("[data-dok]"))) { e.preventDefault(); submit(); } };
     document.addEventListener("keydown", key, true);
     wrap.onclick = (e) => {
       if (e.target === wrap || e.target.closest("[data-dc]")) return done(nov);
@@ -6386,14 +6387,16 @@ function bulkHint(list) {
 // Shipping and credits are shared out by price; the result is filled in when the new spools are scanned.
 // ed: "Edit order" in the same window: {order, lines (its colors, api/orders/…/lines), balance (credits now)}. The colors
 // of the order are ticked, those on the shopping list below them can be added; unticked ones go back on the list.
+// the credits an order added to the balance (insights._added): none for one imported as a past order
+const credAdded = (o) => o.credits_booked === false ? 0 : o.credits_added != null ? +o.credits_added : o.imported && !o.credits_due ? 0 : +o.credits_earned || 0;
 function orderDialog(ed = null) {
   const o0 = ed?.order, inOrd = new Set((ed?.lines || []).map((p) => p.id));
   const open = (insights?.shopping?.noted || []).filter((p) => p.state !== "ordered" && p.state !== "soldout" && !inOrd.has(p.id));
   const all = ed ? [...ed.lines.map((p) => ({ ...p, ordLine: true })), ...open] : open;
   if (!all.length) return;
   const inCart = all.some((p) => p.state === "cart");
-  const num = (v) => { const n = parseFloat(String(v || "").replace(",", ".")); return isFinite(n) ? n : 0; };
-  const rowHtml = (p) => `<li data-oi="${p.id}" data-line="${esc(p.line)}" data-uvp="${p.uvp ?? ""}" data-uvpr="${p.uvp_refill ?? ""}" data-brand="${p.brand ? 1 : ""}">
+  const num = numOf;
+  const rowHtml = (p) => `<li data-oi="${p.id}"${p.free ? ' data-free="1"' : ""} data-line="${esc(p.line)}" data-uvp="${p.uvp ?? ""}" data-uvpr="${p.uvp_refill ?? ""}" data-brand="${p.brand ? 1 : ""}">
       <label class="ordchk"${p.arrived ? ` title="${esc(L("Spools of it have arrived already: it stays part of the order."))}"` : ""}><input type="checkbox" ${(ed ? p.ordLine : !inCart || p.state === "cart") ? "checked" : ""}${p.arrived ? " disabled" : ""}>${sw(p)}<span class="grow"><span class="oname">${esc(p.line)} ${esc(cname(p))}</span>
         <span class="ometa"><span class="sub">${esc(p.bambu_no ?? "")}</span>${p.arrived ? `<span class="oarr">${esc(L("{0} arrived", p.arrived))}</span>` : ""}<button type="button" class="small rfl${p.refill ? " on" : ""}" data-orf aria-pressed="${p.refill ? "true" : "false"}"${p.sold_as === "spool" ? " hidden" : p.sold_as === "refill" ? " disabled" : ""}>${p.refill ? "✓ " : ""}${L("Refill")}</button></span></span></label>
       <span class="ordf"><input class="oq" inputmode="numeric" value="${p.qty || 1}"${p.arrived ? ` data-min="${p.arrived}"` : ""} aria-label="${esc(L("Number of spools"))}"><span class="sub">${esc(L("pcs."))}</span>
@@ -6461,7 +6464,7 @@ function orderDialog(ed = null) {
     // editing: the credits this order took are back in what there is; earned ones already booked change by the difference
     const was = +o0?.credits_earned || 0, cr = ed ? ed.balance + (o0.credits_taken != null ? +o0.credits_taken : +o0.credits_used || 0) : +SET().credits || 0;
     const earn = credInt(eo.value), n = r.reduce((a, x) => a + x.qty, 0);
-    const after = ed ? Math.max(0, cr - Math.min(cr, used) + (was && o0.credits_booked !== false ? earn - was : 0)) : Math.max(0, cr - used);
+    const after = ed ? Math.max(0, cr - Math.min(cr, used) + (credAdded(o0) ? earn - was : 0)) : Math.max(0, cr - used);
     const later = ed ? (o0.credits_booked === false || !was ? earn : 0) : earn;
     $("#oSum").innerHTML = `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100 - gift))}</b>
       <span class="sub">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", after.toLocaleString(NUMLOC()))}${later ? " · " + esc(L("+{0} 14 days after delivery", later.toLocaleString(NUMLOC()))) : ""}</span></div>
@@ -6580,9 +6583,9 @@ function orderDialog(ed = null) {
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     // bring the credits up to date with the Bambu Lab shop without leaving the order
     const cc = e.target.closest("[data-ocrcmp]");
-    if (cc) { cc.disabled = true; try { await credReconcile(await api("api/orders")); } catch (err) { toast(tr(err.message)); } sum(); return; }
+    if (cc) { cc.disabled = true; try { await credReconcile(await api("api/orders")); if (ed) { const d = await api("api/orders"); ed.balance = +d.credits || 0; Object.assign(o0, (d.orders || []).find((x) => x.id === o0.id) || {}); } } catch (err) { toast(tr(err.message)); } sum(); return; }
     if (!e.target.closest("[data-ook]")) return;
-    const items = rows().filter((x) => x.on).map(({ id, qty, total, refill }) => ({ id, qty, total, refill }));
+    const items = rows().filter((x) => x.on).map(({ li, id, qty, total, refill }) => ({ id, qty, total, refill, ...(li.dataset.free ? { free: true } : {}) }));
     if (ed) {
       const ok = wrap.querySelector("[data-ook]"); ok.disabled = true;
       try {
@@ -6593,11 +6596,13 @@ function orderDialog(ed = null) {
       } catch (err) { ok.disabled = false; toast(tr(err.message)); }
       return;
     }
-    if (parseFloat($("#oUsed").value.replace(",", ".")) > 0) await creditsInfo();
+    const okb = wrap.querySelector("[data-ook]"); if (okb.disabled) return;
+    if (credInt($("#oUsed").value) > 0) await creditsInfo();
+    okb.disabled = true;
     try {
       const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), gift: $("#oGift").value.trim(), invoice: invTok } });
       insights = res; close(); await refresh(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
-    } catch (err) { toast(tr(err.message)); }
+    } catch (err) { okb.disabled = false; toast(tr(err.message)); }
   };
   sum();
 }
@@ -6688,9 +6693,11 @@ function startDelivery(order, parcel, pname) {
   const came = (insights.shopping.arrived || []).filter((x) => (x.order || "") === order && (!parcel || x.parcel?.id === parcel));
   const before = (id) => came.filter((x) => x.id === id).reduce((a, x) => a + (x.qty || 1), 0);
   its.push(...came.filter((x) => !its.some((y) => y.id === x.id)).map((x) => ({ ...x, qty: 0 })));
+  // of one parcel: the color may be in another one too; what comes in counts from what is on the way now
+  const allLeft = (id) => (insights?.shopping?.noted || []).filter((x) => x.id === id && x.state === "ordered" && (x.order || "") === order).reduce((a, x) => a + (x.qty || 1), 0);
   delivLast = null;
   deliv = { order, parcel: parcel || "", title: pname || L("Delivery"), auto: pref("delivAuto", "0") === "1",
-    items: its.map((x) => ({ id: x.id, line: x.line, cn: cname(x), name: `${x.line} ${cname(x)}`, hex: x.hex, colors: x.colors, want: (x.qty ?? 1) + before(x.id), refill: !!x.refill, price: x.price })), seen: {} };
+    items: its.map((x) => ({ id: x.id, line: x.line, cn: cname(x), name: `${x.line} ${cname(x)}`, hex: x.hex, colors: x.colors, want: (x.qty ?? 1) + before(x.id), from: allLeft(x.id) + before(x.id), refill: !!x.refill, price: x.price })), seen: {} };
   deliv.seen = Object.fromEntries(deliv.items.map((it) => [it.id, before(it.id)]));
   deliv.where = Object.fromEntries(came.filter((x) => x.slots?.some(Boolean)).map((x) => [x.id, x.slots.filter(Boolean)]));
   setPref("deliv", JSON.stringify(deliv)); drawDelivery();
@@ -6730,7 +6737,7 @@ function drawDelivery() {
   if (!bar) { bar = document.createElement("div"); bar.id = "delivbar"; bar.className = "delivbar in"; document.body.append(bar); setTimeout(() => bar.classList.remove("in"), 450); }
   document.body.classList.add("hasdeliv");
   const left = (it) => (insights?.shopping?.noted || []).filter((x) => x.id === it.id && x.state === "ordered" && (x.order || "") === deliv.order).reduce((a, x) => a + (x.qty || 1), 0);
-  const rows = deliv.items.map((it) => ({ ...it, got: Math.max(0, Math.min(it.want, it.want - left(it))) }));
+  const rows = deliv.items.map((it) => ({ ...it, got: Math.max(0, Math.min(it.want, (it.from ?? it.want) - left(it))) }));
   // #80: what came in since the last look is highlighted
   const was = deliv.seen || {}, fresh = rows.filter((r) => r.got > (was[r.id] || 0));
   deliv.seen = Object.fromEntries(rows.map((r) => [r.id, r.got]));
@@ -11554,6 +11561,14 @@ function ordSheet(head, intro, body, actions, cls = "") {
   return { wrap, close, then: (f) => { after = f; } };
 }
 const kTile = (label, val, cls = "", note = "") => `<div class="kpi kview ${cls}"><span class="sub">${esc(label)}</span><b>${val}</b>${note ? `<small class="sub">${esc(note)}</small>` : ""}</div>`;
+// an amount as typed ("1.234,50", "1,234.50", "19,99 €") as a plain number text with a point; like brands.plain_number
+function plainNum(v) {
+  const t = String(v ?? "").replace(/[\s\u00a0\u202f'’€$£]|CHF/g, "");
+  if (t.includes(",") && t.includes(".")) { const dec = t.lastIndexOf(",") > t.lastIndexOf(".") ? "," : "."; return t.split(dec === "," ? "." : ",").join("").replace(",", "."); }
+  if (/^-?[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*$/.test(t)) return t.replace(/[.,]/g, "");
+  return t.replace(",", ".");
+}
+const numOf = (v) => { const n = parseFloat(plainNum(v)); return isFinite(n) ? n : 0; };
 // a few number and date fields as tiles; resolves their values by id, null when cancelled
 function fieldsAsk(title, intro, fields, o = {}) {
   return new Promise((done) => {
@@ -11618,7 +11633,7 @@ async function editOrderDialog(o, balance) {
   // an order without filament: its items line by line (name, count, price), they can be changed, added and taken out
   let goods = [];
   if (other && (o.name || +o.subtotal)) { try { goods = (await api(`api/orders/${encodeURIComponent(o.id)}/goods`)).lines; } catch (e) { goods = []; } }
-  const num = (v) => { const n = parseFloat(String(v || "").replace(",", ".")); return isFinite(n) ? n : 0; };
+  const num = numOf;
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   const prod = (i) => (products || []).find((p) => String(p.id) === String(i.id));
   const tile = (label, input, unit = "", cls = "", tip = "") => `<label class="kpi ${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span class="sub">${label}</span><span class="kin">${input}${unit ? `<span>${esc(unit)}</span>` : ""}</span></label>`;
@@ -11645,7 +11660,7 @@ async function editOrderDialog(o, balance) {
   const q = (s) => wrap.querySelector(s), whole = (s) => credInt(q(s).value);
   const sum = () => {
     const sub = [...wrap.querySelectorAll(other ? ".gp" : ".op")].reduce((a, x) => a + num(x.value), 0), ship = num(q("#eShip")?.value), gift = num(q("#eGift")?.value), used = whole("#eUsed"), was = +o.credits_earned || 0;
-    const have = balance + (o.credits_taken != null ? +o.credits_taken : +o.credits_used || 0), after = Math.max(0, have - Math.min(have, used) + (was && o.credits_booked !== false ? whole("#eEarn") - was : 0));
+    const have = balance + (o.credits_taken != null ? +o.credits_taken : +o.credits_used || 0), after = Math.max(0, have - Math.min(have, used) + (credAdded(o) ? whole("#eEarn") - was : 0));
     q("#eSum").innerHTML = `${other && !goods.length ? `<div class="ordtot"><span class="sub">${L("Credits afterwards")}</span><b>${credNum(after)}</b></div>`
       : `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100 - gift))}</b><span class="sub">${esc(L("credits afterwards: {0}", credNum(after)))}</span></div>
       <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(sub)}</dd><dt>${L("Shipping")}</dt><dd>${money(ship)}</dd>
@@ -11662,7 +11677,7 @@ async function editOrderDialog(o, balance) {
     if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); return sum(); }
     const ok = e.target.closest("[data-ook]"); if (!ok || ok.disabled) return;
     ok.disabled = true;
-    const gl = [...wrap.querySelectorAll(".glines li")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: li.querySelector(".gqty").value, total: li.querySelector(".gp").value.trim().replace(/\s|€/g, "").replace(",", ".") })).filter((g) => g.name);
+    const gl = [...wrap.querySelectorAll(".glines li")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: li.querySelector(".gqty").value, total: num(li.querySelector(".gp").value) || (li.querySelector(".gp").value.trim() ? 0 : "") })).filter((g) => g.name);
     try {
       const r = await api(`api/orders/${encodeURIComponent(o.id)}`, { method: "PATCH", body: { date: q("#eDay").value, credits_used: q("#eUsed").value.trim(), credits_earned: q("#eEarn").value.trim(),
         ...(other ? (goods.length ? { goods: gl, shipping: q("#eShip").value.trim() } : {}) : { shipping: q("#eShip").value.trim(), gift: q("#eGift").value.trim(), totals: [...wrap.querySelectorAll(".op")].map((x) => x.value.trim()) }) } });
@@ -11807,6 +11822,7 @@ async function loadOrders() {
   $("#invauto").checked = !!SET().invoice_auto;
   $("#invremind").checked = SET().invoice_remind !== false;
   if (document.activeElement !== $("#budgetIn")) $("#budgetIn").value = +SET().budget ? priceStr(+SET().budget) : "";
+  loadSups(); loadParts();                    // suppliers count purchases and complaints, spare parts come from orders
   let d; try { d = await api("api/orders"); } catch (e) { return; }
   if (!products) await loadProducts().catch(() => {});
   // pending credits, those of one day together
@@ -11954,7 +11970,7 @@ async function shopDialog(ed = null) {
   if (!products) await loadProducts().catch(() => {});
   const prodOf = (pid) => (products || []).find((p) => String(p.id) === String(pid));
   spools.forEach((s) => { s.name = `${s.line} ${(LANG === "de" ? s.name_de : s.name_en) || s.color_name || ""}`.trim(); s.place = s.empty ? L("Empty") : s.slot; });
-  const num = (v) => String(v || "").trim().replace(/\s|€/g, "").replace(/\.(?=\d{3}(\D|$))/g, "").replace(",", ".");
+  const num = plainNum;
   const field = (id, label, attrs = "", cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
   const sh = ordSheet(ed ? L("Edit purchase") : L("Purchase from another shop"), ed ? "" : esc(L("For spools from another shop and for things without filament. No credits, no invoice needed.")),
     `<div class="kpis ordkpis oa-kpis shhead">${sups.length ? supSel : field("shName", L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`)}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${esc(ed?.date || todayIso())}"`)}
@@ -11994,7 +12010,14 @@ async function shopDialog(ed = null) {
     if (shipAuto) { $w("#shShip").value = s?.shipping != null ? priceStr(s.shipping) : ""; total(); }
   };
   const picked = () => spools.filter((s) => $w(`[data-shsp="${s.id}"]`)?.checked);
-  const groups = () => { const g = new Map(); picked().forEach((s) => { const x = g.get(s.product_id) || { id: s.product_id, name: s.name, spools: [] }; x.spools.push(s.id); g.set(s.product_id, x); }); return [...g.values()]; };
+  // spools of the purchase that are not in PixxelSpool any more: paid for all the same, so they stay part of their line
+  const goneOf = Object.fromEntries((ed?.items || []).map((i) => [String(i.id), Math.max(0, i.qty - spools.filter((s) => s.mine && String(s.product_id) === String(i.id)).length)]));
+  const groups = () => {
+    const g = new Map();
+    for (const i of ed?.items || []) if (goneOf[String(i.id)]) g.set(+i.id, { id: +i.id, name: i.name, spools: [], gone: goneOf[String(i.id)] });
+    picked().forEach((s) => { const x = g.get(s.product_id) || { id: s.product_id, name: s.name, spools: [], gone: 0 }; x.spools.push(s.id); g.set(s.product_id, x); });
+    return [...g.values()];
+  };
   const total = () => {
     const lines = [...w.querySelectorAll("[data-shl]")].reduce((a, i) => a + (+num(i.value) || 0), 0);
     const goods = gl().reduce((a, g) => a + (g.name ? +g.total || 0 : 0), 0), nf = picked().length, ng = gl().filter((g) => g.name).length;
@@ -12005,7 +12028,7 @@ async function shopDialog(ed = null) {
     const keep = Object.fromEntries([...w.querySelectorAll("[data-shl]")].map((i) => [i.dataset.shl, i.value]));
     const gs = groups();
     $w(".shlines").innerHTML = gs.length ? `<p class="sub osec">${esc(L("What you paid per color"))}</p><ul class="shop orditems ordro">${gs.map((g) => `<li><span class="ordchk">${sw(prodOf(g.id))}<span class="grow"><span class="oname">${esc(g.name)}</span></span></span>
-      <span class="ordf"><span class="oqv">${g.spools.length}×</span><input class="op" inputmode="decimal" data-money data-shl="${g.id}" value="${esc(keep[g.id] ?? pre[g.id] ?? "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span></span></li>`).join("")}</ul>` : "";
+      <span class="ordf"><span class="oqv">${g.spools.length + g.gone}×</span><input class="op" inputmode="decimal" data-money data-shl="${g.id}" value="${esc(keep[g.id] ?? pre[g.id] ?? "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span></span></li>`).join("")}</ul>` : "";
     total();
   };
   w.addEventListener("input", (e) => {
@@ -12039,23 +12062,36 @@ async function shopDialog(ed = null) {
     else if (rc.shop && $w("#shSup") && supNow() && !$w("#shName").value.trim()) { $w("#shSup").value = ""; supPick(); put("#shName", rc.shop); }
     else put("#shName", rc.shop);
     if (rc.date) $w("#shDay").value = rc.date;
-    if (rc.shipping != null) put("#shShip", priceStr(rc.shipping));
+    if (rc.shipping != null && (shipAuto || !$w("#shShip").value.trim())) { $w("#shShip").value = priceStr(rc.shipping); shipAuto = false; }     // what was paid, not the usual
     // filament on the receipt: the spool here it most likely is (its color and most words of its line in the title,
     // clearly better than any other) is ticked under Filament with the price; the rest become lines under Other things
-    const words = (t) => String(t || "").toLowerCase().split(/[^\p{L}\p{N}+]+/u).filter((x) => x.length >= 3);
+    // (whole words; its material has to be the same, and its brand named on the receipt)
+    const words = (t) => [...new Set(String(t || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 2))];
     const isFil = (t) => /filament|\b(pla|petg|abs|asa|tpu|pa6?|pc|pva|hips)\b/i.test(t);
-    const rest = [];
+    const MATS = new Set(["pla", "petg", "pet", "abs", "asa", "tpu", "pa", "pa6", "pa12", "paht", "pc", "pva", "hips", "pps", "ppa", "cf", "gf"]);
+    const mats = (ws) => ws.filter((x) => MATS.has(x)).sort().join("+");
+    const rest = [], mineNow = new Set();
     for (const it of (rc.items || []).filter((i) => i.name)) {
-      const title = " " + it.name.toLowerCase() + " ";
+      const title = new Set(words(it.name)), from = new Set([...title, ...words(rc.shop)]);
       const free = spools.filter((s) => !$w(`[data-shsp="${s.id}"]`)?.checked);
-      const score = (s) => { const c = words(LANG === "de" ? s.name_de : s.name_en || s.color_name), l = words(s.line), all = [...l, ...c];
-        return c.length && c.every((x) => title.includes(x)) && all.length ? all.filter((x) => title.includes(x)).length / all.length : 0; };
+      const score = (s) => {
+        const brand = words(s.brand || "bambu")[0], l = words(s.line).filter((x) => x !== brand);
+        if (!from.has(brand) || mats(l) !== mats([...title])) return 0;
+        const c = [s.name_de, s.name_en, s.color_name].map(words).find((c) => c.length && c.every((x) => title.has(x)));
+        return c ? [...l, ...c].filter((x) => title.has(x)).length / (l.length + c.length) : 0;
+      };
       const ranked = isFil(it.name) && it.total != null ? free.map((s) => [score(s), s]).filter(([v]) => v >= 0.6).sort((a, b) => b[0] - a[0]) : [];
       const best = ranked[0], second = ranked.find(([v, s]) => s.product_id !== best?.[1].product_id);
-      if (!best || (second && second[0] >= best[0])) { rest.push(it); continue; }
-      const same = free.filter((s) => s.product_id === best[1].product_id).slice(0, it.qty || 1);
+      const pid = best?.[1].product_id, typed = best && !mineNow.has(pid) && $w(`[data-shl="${pid}"]`)?.value.trim();
+      if (!best || typed || (second && second[0] >= best[0])) { rest.push(it); continue; }
+      const n = it.qty || 1, same = free.filter((s) => s.product_id === pid).slice(0, n);
       same.forEach((s) => ($w(`[data-shsp="${s.id}"]`).checked = true));
-      drawLines(); const inp = $w(`[data-shl="${best[1].product_id}"]`); if (inp && !inp.value) inp.value = priceStr(it.total);
+      // fewer spools here than on the receipt: their share of the price, the others stay a line of their own
+      const part = Math.round(it.total * same.length / n * 100) / 100;
+      if (same.length < n) rest.push({ ...it, qty: n - same.length, total: Math.round((it.total - part) * 100) / 100 });
+      drawLines(); const inp = $w(`[data-shl="${pid}"]`);
+      if (inp) inp.value = priceStr((mineNow.has(pid) ? +num(inp.value) || 0 : 0) + part);
+      mineNow.add(pid);
     }
     // the things on the receipt as lines, when none were typed in yet; a single one without a price gets the rest of the sum
     const items = rest;
@@ -12077,15 +12113,16 @@ async function shopDialog(ed = null) {
     if (e.target.closest("[data-gadd]")) { $w(".glines").insertAdjacentHTML("beforeend", gRow()); $w(".glines li:last-child .gname").focus(); return; }
     if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); if (!$w(".glines .gline")) $w(".glines").innerHTML = gRow(); return total(); }
     if (e.target.closest("[data-shpdf]")) { const f = await invoicePick(false); if (f.length) { pdf = f[0]; $w("#shFile").textContent = f[0].name; await fill(await f[0].arrayBuffer()); } return; }
-    if (!e.target.closest("[data-shsave]")) return;
+    const ok = e.target.closest("[data-shsave]"); if (!ok || ok.disabled) return;
+    ok.disabled = true;
     const body = { edit: ed?.id || "", supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, goods_lines: gl().filter((g) => g.name),
       lines: groups().map((g) => ({ id: g.id, spools: g.spools, total: num($w(`[data-shl="${g.id}"]`)?.value) })) };
     try {
       const o = await api("api/orders/shop", { method: "POST", body });
       if (pdf) await invoiceAttachUnread(o.id, await pdf.arrayBuffer());
-      sh.close(null); toast(L(ed ? "Saved" : "Purchase saved")); await refresh(); await loadOrders(); loadSups();
+      sh.close(null); toast(L(ed ? "Saved" : "Purchase saved")); await refresh(); await loadOrders();
       if (ed) orderView(o.id);
-    } catch (err) { toast(tr(err.message)); }
+    } catch (err) { ok.disabled = false; toast(tr(err.message)); }
   });
   tab(ed ? (spools.some((s) => s.mine) || !(ed.goods_lines?.length || ed.name) ? "fil" : "oth") : spools.length ? "fil" : "oth");
   if (ed && $w("#shSup")) { $w("#shSup").value = ed.supplier || ""; if (!supNow()) { $w("#shSup").value = ""; $w("#shName").value = ed.shop || ""; } }
@@ -12174,7 +12211,7 @@ function supDialog(s, name = "") {
     sh.then(done);
     const w = sh.wrap, $w = (q) => w.querySelector(q);
     pickList($w("#suCar"));
-    const num = (v) => String(v || "").replace(/\s|€/g, "").replace(",", ".");
+    const num = plainNum;
     const body = (extra = {}) => ({ id: s?.id, name: $w("#suName")?.value ?? s?.name, url: $w("#suUrl").value, carrier: $w("#suCar")?.value || "", shipping: num($w("#suShip")?.value), note: $w("#suNote").value, hidden: !!s?.hidden, ...extra });
     w.addEventListener("click", async (e) => {
       if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
@@ -12279,10 +12316,10 @@ async function partDialog(p) {
       ${prs.length ? `<div class="ptmount"><select id="ptPr" aria-label="${esc(L("Printer"))}">${prs.map((x) => `<option>${esc(x)}</option>`).join("")}</select><input type="date" id="ptDay" max="${todayIso()}" value="${todayIso()}" aria-label="${esc(L("Since"))}"><button type="button" class="small" data-pmount>${L("Mount one")}</button></div>` : ""}` : ""}`,
     `${p ? `<button class="danger" data-pdel>${L("Delete")}</button>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-psave>${L("Save")}</button>`, "ordsmall partdlg");
   const w = sh.wrap, $w = (q) => w.querySelector(q);
-  const num = (v) => String(v || "").replace(/\s|€/g, "").replace(",", ".");
+  const num = plainNum;
   const after = () => { loadParts(); };
   // a nozzle: what it usually lasts, as long as nobody typed a value
-  let lifeAuto = !p?.life;
+  let lifeAuto = !p?.life || (!!p.kind && +p.life === PART_KINDS[p.kind]);     // also the usual value of the kind it has
   $w("#ptLife").addEventListener("input", () => { lifeAuto = false; });
   // the kind: chosen in advance from the name (while not picked by hand); it sets the print hours while none were typed
   let kindAuto = !p?.kind;
@@ -12306,11 +12343,12 @@ async function partDialog(p) {
         await api("api/parts", { method: "POST", body: { id: p.id, unmount: un.dataset.pun } });
         sh.close(null); await loadParts(); return partDialog(PARTS.find((x) => x.id === p.id));
       }
-      if (!e.target.closest("[data-psave]")) return;
+      const ok = e.target.closest("[data-psave]"); if (!ok || ok.disabled) return;
+      ok.disabled = true;
       await api("api/parts", { method: "POST", body: { id: p?.id, name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
         price: num($w("#ptPrice").value), life: $w("#ptLife").value, kind: $w("#ptKind").value, note: $w("#ptNote").value } });
       toast(L("Saved")); sh.close(null); after();
-    } catch (err) { toast(tr(err.message)); }
+    } catch (err) { const ok = $w("[data-psave]"); if (ok) ok.disabled = false; toast(tr(err.message)); }
   });
   if (!p && matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#ptName")?.focus());
 }
@@ -12386,11 +12424,12 @@ async function claimDialog(o, c = null) {
         try { await api(`api/claims/${encodeURIComponent(c.id)}`, { method: "DELETE" }); done(true); sh.close(null); } catch (err) { toast(tr(err.message)); }
         return;
       }
-      if (!e.target.closest("[data-clsave]")) return;
+      const ok = e.target.closest("[data-clsave]"); if (!ok || ok.disabled) return;
+      ok.disabled = true;
       const body = { id: c?.id, order: o.id, what: $w("#clWhat").value, reason: $w("#clReason").value, ticket: $w("#clTicket").value, status: $w("#clStatus").value,
-        refund: String($w("#clRefund").value || "").replace(/\s|€/g, "").replace(",", "."), note: $w("#clNote").value,
+        refund: plainNum($w("#clRefund").value), note: $w("#clNote").value,
         items: [...w.querySelectorAll("[data-cli]:checked")].map((x) => ({ id: x.dataset.cli, qty: +(w.querySelector(`[data-cliq="${x.dataset.cli}"]`)?.value || 1) })) };
-      try { await api("api/claims", { method: "POST", body }); toast(L("Saved")); done(true); sh.close(null); } catch (err) { toast(tr(err.message)); }
+      try { await api("api/claims", { method: "POST", body }); toast(L("Saved")); done(true); sh.close(null); } catch (err) { ok.disabled = false; toast(tr(err.message)); }
     });
   });
 }
@@ -12567,7 +12606,7 @@ let pushSt = null, pushHa = null, pushMine = null;   // pushMine: this device's 
 const PUSH_KINDS = [["print", "Print finished, cancelled, paused"], ["printer", "Printer errors"], ["job", "Not enough filament for the print"],
   ["stock", "Spool almost empty"], ["newspool", "New Bambu Lab spool in the AMS"], ["removed", "Spool taken out of the AMS (with its storage slot)"], ["climate", "Humidity in storage or AMS"], ["dry", "Spools to dry"], ["minstock", "Color below the minimum stock"], ["invoice", "Invoice of an order still missing"], ["budget", "Monthly budget"], ["parts", "Spare parts"], ["room", "Room air too bad"], ["reader", "Reader battery low"], ["backup", "Network backup failed"], ["update", "New version"]];
 // the same in groups, as the options show them
-const PUSH_GROUPS = [["Prints", ["print", "printer", "job"]], ["Filament", ["stock", "minstock", "newspool", "removed", "dry", "invoice"]], ["Humidity and room air", ["climate", "room"]], ["PixxelSpool", ["reader", "backup", "update"]]];
+const PUSH_GROUPS = [["Prints", ["print", "printer", "job"]], ["Filament", ["stock", "minstock", "newspool", "removed", "dry"]], ["Orders", ["invoice", "budget", "parts"]], ["Humidity and room air", ["climate", "room"]], ["PixxelSpool", ["reader", "backup", "update"]]];
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 async function loadPush() {

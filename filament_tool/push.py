@@ -249,8 +249,8 @@ def _tr(text: str) -> str:
     return text
 
 
-KINDS = ["print", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "invoice", "room", "reader", "backup", "update"]
-DEFAULT_OFF = {"removed", "newspool", "minstock", "room", "invoice"}   # new kinds that start switched off
+KINDS = ["print", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "invoice", "budget", "parts", "room", "reader", "backup", "update"]
+DEFAULT_OFF = {"removed", "newspool", "minstock", "room", "invoice", "budget", "parts"}   # new kinds that start switched off
 ADDED_ON = {"backup", "reader"}            # new kinds that are on although an older choice does not know them
 
 

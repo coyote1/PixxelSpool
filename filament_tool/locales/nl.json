@@ -3865,5 +3865,7 @@
  "Nozzle, tungsten carbide": "Mondstuk, wolfraamcarbide",
  "Hotend": "Hotend",
  "Build plate": "Bouwplaat",
- "Fan": "Ventilator"
+ "Fan": "Ventilator",
+ "Enter at least one item, or delete the order": "Voer minstens één artikel in of verwijder de bestelling",
+ "Too many items": "Te veel artikelen"
 }

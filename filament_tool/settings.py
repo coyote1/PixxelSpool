@@ -793,7 +793,7 @@ def save(patch: dict) -> dict:
                 if not isinstance(o.get("items", []), list):
                     o["items"] = []
                 return o
-            cur["orders"] = [_order(o) for o in patch["orders"] if isinstance(o, dict)][-100:]
+            cur["orders"] = [_order(o) for o in patch["orders"] if isinstance(o, dict)][-10000:]     # never drop a recorded purchase
         for k in ("credits", "credits_used_before"):
             if k in patch:
                 cur[k] = _clamp(patch.get(k), 0, 10 ** 7, 0)

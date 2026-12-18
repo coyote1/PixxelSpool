@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import Body, FastAPI, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -208,7 +209,8 @@ async def same_origin_only(request: Request, call_next):
 # Content-Length and while reading (a body sent in chunks has none), so nobody can fill the Pi's memory.
 _BODY_MAX = 8 * 1024 * 1024
 _UPLOADS = ((re.compile(r"^/api/(3mf(/jobs)?|archive/upload)$"), 150 * 1024 * 1024), (re.compile(r"^/api/backup/restore$"), 200 * 1024 * 1024),
-            (re.compile(r"^/api/printer/[^/]+/image$"), 2 * 1024 * 1024))
+            (re.compile(r"^/api/printer/[^/]+/image$"), 2 * 1024 * 1024),
+            (re.compile(r"^/api/(orders/shop/read|invoice/read|orders/[^/]+/invoice)$"), 20 * 1024 * 1024))        # invoice.MAX_BYTES
 # content types a foreign web page can send without asking the browser first (CORS "simple" requests)
 _SIMPLE_TYPES = ("text/plain", "multipart/form-data", "application/x-www-form-urlencoded")
 
@@ -229,7 +231,7 @@ class BodyGuard:
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
         ctype = headers.get("content-type", "").split(";")[0].strip().lower()
         error = None
-        if upload and (not ctype or ctype in _SIMPLE_TYPES):
+        if upload and scope["method"] != "DELETE" and (not ctype or ctype in _SIMPLE_TYPES):
             error = (415, str(logic.InventoryError("Unsupported file upload")))      # (InventoryError: for i18n.py)
         try:
             if int(headers.get("content-length") or 0) > limit:
@@ -3846,6 +3848,8 @@ def get_settings():
 @app.put("/api/settings")
 def put_settings(payload: dict = Body(...)):
     old = settings.load()
+    # written by their own functions only, which check them (insights.record_order, save_part …)
+    payload = {k: v for k, v in payload.items() if k not in ("orders", "parts", "suppliers", "claims", "credits_checked", "credits_used_before")}
     # bool(): settings.save stores bool(value), so 1 or "yes" switch it on as well
     if bool(payload.get("lan_control")) and not old.get("lan_control") and password_needed() and not auth.enabled():
         raise _adv_pw_error()
@@ -4394,11 +4398,14 @@ def bambu_config_get():
 @app.put("/api/bambu/config")
 def bambu_config_put(payload: dict = Body(...)):
     """Add a printer (no "id") or change one: {"id"?, "name", "ip", "serial", "code"}. The connection is tested first."""
+    before = bambu.name_of(payload["id"]) if payload.get("id") else None
     try:
         res = bambu.save_printer(payload.get("id") or None, payload.get("name") or "", payload.get("ip"),
                                  payload.get("serial"), payload.get("code"), test=not MOCK)
     except ValueError as e:
         raise logic.InventoryError(str(e))
+    if before:
+        insights.printer_renamed(before, bambu.name_of(res["id"]))
     _cameras.pop(res["id"], None)
     _sync_printers(reload=res["id"])
     _vp_refresh()
@@ -5086,10 +5093,13 @@ def order_shop_spools(order: str = ""):
     order, those of that purchase too (mine: true)."""
     with db.session() as conn:
         rows = conn.execute("SELECT s.id, s.product_id, s.status, s.slot_id, s.order_id, COALESCE(s.received_at, substr(s.created_at, 1, 10)) AS got, "
-                            "p.bambu_no, p.name_de, p.name_en, p.color_name, l.name AS line FROM spools s "
+                            "p.bambu_no, p.name_de, p.name_en, p.color_name, l.name AS line, l.brand FROM spools s "
                             "JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
                             "WHERE s.order_id IS NULL OR (s.order_id = ? AND ? != '') ORDER BY got DESC, s.id DESC", (order, order)).fetchall()
-    return {"spools": [{"id": r["id"], "product_id": r["product_id"], "bambu_no": r["bambu_no"], "got": r["got"], "line": r["line"],
+        st = settings.load()        # spools of a Bambu Lab order from before they knew it themselves
+        spoken = insights._spoken_for(conn, {"orders": [o for o in st.get("orders") or [] if isinstance(o, dict) and o.get("kind") != "shop"]})
+        rows = [r for r in rows if r["id"] not in spoken or (order and r["order_id"] == order)]
+    return {"spools": [{"id": r["id"], "product_id": r["product_id"], "bambu_no": r["bambu_no"], "got": r["got"], "line": r["line"], "brand": r["brand"] or "",
                         "name_de": r["name_de"], "name_en": r["name_en"], "color_name": r["color_name"],
                         "empty": r["status"] == "empty", "slot": r["slot_id"] or "", "mine": bool(order) and r["order_id"] == order} for r in rows]}
 
@@ -5099,12 +5109,12 @@ async def order_shop_read(request: Request):
     """Good guesses from the receipt of another shop (raw PDF body) to fill in "Purchase from another shop"."""
     from . import invoice
     try:
-        text = invoice.text_of(await request.body())
+        text = await run_in_threadpool(invoice.text_of, await request.body())
     except invoice.InvoiceError as e:
         raise logic.InventoryError(str(e))
     if invoice.from_bambu(text):
         return {"bambu": True}
-    return invoice.guess(text)
+    return await run_in_threadpool(invoice.guess, text)
 
 
 @app.post("/api/orders/shop")
@@ -5232,7 +5242,7 @@ async def invoice_read(request: Request, order: str = ""):
     from . import invoice
     data = await request.body()
     try:
-        inv = invoice.read(data)
+        inv = await run_in_threadpool(invoice.read, data)
         tok = invoice.stage(data)
         with db.session() as conn:
             plan = insights.invoice_draft(conn, inv) if order == "draft" else insights.invoice_plan(conn, inv, order[:20] or None)
@@ -5327,7 +5337,8 @@ def orders_get():
     with db.session() as conn:
         # newest first by their date (an older one can be added later)
         orders = sorted(reversed(settings.load().get("orders") or []), key=lambda o: str(o.get("date") or ""), reverse=True)
-        claims = [c for c in settings.load().get("claims") or [] if isinstance(c, dict)]
+        ids = {o.get("id") for o in settings.load().get("orders") or [] if isinstance(o, dict)}     # (older versions left those of deleted orders)
+        claims = [c for c in settings.load().get("claims") or [] if isinstance(c, dict) and c.get("order") in ids]
         return {"orders": orders, "budget": insights.budget_month(), "claims": claims, **insights.credits_view(conn)}
 
 
