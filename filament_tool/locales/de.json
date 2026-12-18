@@ -3867,9 +3867,12 @@
  "Fan": "Lüfter",
  "Enter at least one item, or delete the order": "Gib mindestens einen Posten ein oder lösche die Bestellung",
  "Too many items": "Zu viele Posten",
- "{0} spool deleted": "{0} Spule gelöscht",
- "{0} spools deleted": "{0} Spulen gelöscht",
+ "{0} spool deleted": "{0} Rolle gelöscht",
+ "{0} spools deleted": "{0} Rollen gelöscht",
  "Leave out": "Weglassen",
  "Saved, but the PDF could not be attached. Add it in the purchase.": "Gespeichert, aber das PDF konnte nicht angehängt werden. Füg es im Kauf hinzu.",
- "Give every item a name": "Gib jedem Posten einen Namen"
+ "Give every item a name": "Gib jedem Posten einen Namen",
+ "Backup restored, but {0} invoice is missing: damaged or no space left": "Sicherung eingespielt, aber {0} Rechnung fehlt: beschädigt oder kein Platz mehr",
+ "Backup restored, but {0} invoices are missing: damaged or no space left": "Sicherung eingespielt, aber {0} Rechnungen fehlen: beschädigt oder kein Platz mehr",
+ "Advanced control needs an app password, or direct access switched off in the app's configuration in Home Assistant.": "Die erweiterte Steuerung braucht ein App-Passwort, oder der direkte Zugriff ist in der Konfiguration der App in Home Assistant ausgeschaltet."
 }

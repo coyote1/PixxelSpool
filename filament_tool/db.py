@@ -33,7 +33,17 @@ RESET_FILES += ("homeassistant.json.bak", "auth.tmp", "push.tmp", "offsite.tmp",
 # the owner's decision: the automatic backups and the printer pictures go too
 # and the shop invoices (name, address), the virtual printer (access code, key) and files uploaded for the check
 RESET_DIRS = ("archive", "archive-backup", "thumbs", "backups", "printer-images", "invoices", "vprinter", "3mf-check")
-RESET_GLOBS = ("hms-*.json",)       # caches: error texts of the printers
+RESET_GLOBS = ("hms-*.json", "restore-*.upload")       # caches: error texts of the printers; a restore that was cut off
+
+
+def next_product(conn: sqlite3.Connection) -> int:
+    """The id for a new color: never one a deleted color had that an order, the shopping list or a minimum still names
+    (SQLite gives the highest id out again)."""
+    from . import settings
+    st = settings.load()
+    used = [i.get("id") for o in st.get("orders") or [] if isinstance(o, dict) for i in o.get("items") or [] if isinstance(i, dict)]
+    used += [e.get("id") for e in st.get("shop_list") or [] if isinstance(e, dict)] + list(st.get("min_stock") or {}) + list(st.get("used_up_hidden") or {})
+    return 1 + max([conn.execute("SELECT COALESCE(MAX(id), 0) FROM products").fetchone()[0]] + [int(x) for x in used if re.fullmatch(r"[0-9]{1,9}", str(x))])
 
 
 def _factory_reset() -> None:
@@ -890,6 +900,7 @@ def sync_catalog(conn: sqlite3.Connection, path: Path) -> int:
     """Load the Bambu color catalog: update existing products, add missing ones."""
     with open(path, encoding="utf-8") as f:
         colors = json.load(f)["colors"]
+    new_id = None
     for c in colors:
         row = conn.execute("SELECT p.id, p.line_id, l.name FROM products p JOIN lines l ON l.id = p.line_id WHERE p.bambu_no = ?",
                            (c["bambu_no"],)).fetchone()
@@ -926,10 +937,11 @@ def sync_catalog(conn: sqlite3.Connection, path: Path) -> int:
                          "hex = COALESCE(hex, ?) WHERE id = ?",
                          (args[0], args[1], args[1], *args[2:], disc, sold, hex_color, row[0]))
         else:
-            conn.execute("INSERT INTO products (line_id, color_name, bambu_no, hex, name_en, name_de, "
+            new_id = next_product(conn) if new_id is None else new_id + 1
+            conn.execute("INSERT INTO products (id, line_id, color_name, bambu_no, hex, name_en, name_de, "
                          "variant_id, material_id, colors, kind, in_catalog, discontinued, sold_as) "
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
-                         (line_id, c["name_de"], c["bambu_no"], hex_color, *args, disc, sold))
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)",
+                         (new_id, line_id, c["name_de"], c["bambu_no"], hex_color, *args, disc, sold))
     # lines left without any colour (all moved to a new line) are removed
     conn.execute("DELETE FROM lines WHERE brand IS NULL AND NOT EXISTS (SELECT 1 FROM products p WHERE p.line_id = lines.id)")
     # lines Bambu Lab only sells as a 0.5 kg spool (supports, PVA) or a 0.75 kg spool (PPA-CF, PPS-CF): that much

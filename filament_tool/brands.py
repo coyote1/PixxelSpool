@@ -152,8 +152,8 @@ def save_color(conn: sqlite3.Connection, data: dict) -> dict:
             raise InventoryError("Line not found")
         if conn.execute("SELECT 1 FROM products WHERE line_id = ? AND color_name = ?", (lid, name)).fetchone():
             raise InventoryError("This color already exists in the line")
-        cur = conn.execute("INSERT INTO products (line_id, color_name, name_de, name_en, hex, sku, look, in_catalog) "
-                           "VALUES (?, ?, ?, ?, ?, ?, ?, 0)", (lid, name, name, name, hexv or None, sku, _look_val(data.get("look"))))
+        cur = conn.execute("INSERT INTO products (id, line_id, color_name, name_de, name_en, hex, sku, look, in_catalog) "
+                           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)", (db.next_product(conn), lid, name, name, name, hexv or None, sku, _look_val(data.get("look"))))
         pid = cur.lastrowid
     return dict(conn.execute("SELECT * FROM products WHERE id = ?", (pid,)).fetchone())
 

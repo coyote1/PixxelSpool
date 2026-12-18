@@ -893,6 +893,8 @@ def on_status(status: str, detail: str) -> None:
 
 @app.on_event("startup")
 async def startup() -> None:
+    for f in db.DATA_DIR.glob("restore-*.upload"):       # a restore cut off by a power cut: a whole backup copy
+        f.unlink(missing_ok=True)
     threading.Thread(target=vprinter.start, daemon=True, name="vprinter-start").start()
     if habuttons.load():
         habuttons.start()
@@ -3934,15 +3936,29 @@ def _backup_name(now, ext: str) -> str:
 
 def _backup_zip(ha: int) -> str:
     """Write the backup ZIP to a temporary file and return its path."""
-    import sqlite3, tempfile, zipfile
-    from datetime import datetime
+    import sqlite3, tempfile
     fd, tmpdb = tempfile.mkstemp(suffix=".db"); os.close(fd)
-    src, dst = db.connect(), sqlite3.connect(tmpdb)
+    tmpzip = ""
     try:
-        src.backup(dst)
+        src, dst = db.connect(), sqlite3.connect(tmpdb)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close(); src.close()
+        fd, tmpzip = tempfile.mkstemp(suffix=".zip"); os.close(fd)
+        _fill_backup_zip(tmpzip, tmpdb, ha)
+        return tmpzip
+    except BaseException:               # e.g. no space left: no half file stays behind
+        if tmpzip:
+            Path(tmpzip).unlink(missing_ok=True)
+        raise
     finally:
-        dst.close(); src.close()
-    fd, tmpzip = tempfile.mkstemp(suffix=".zip"); os.close(fd)
+        os.unlink(tmpdb)
+
+
+def _fill_backup_zip(tmpzip: str, tmpdb: str, ha: int) -> None:
+    import zipfile
+    from datetime import datetime
     with zipfile.ZipFile(tmpzip, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(tmpdb, "inventory.db")
         if settings.PATH.exists():
@@ -3961,8 +3977,6 @@ def _backup_zip(ha: int) -> str:
                 z.write(img, f"printer-images/{img.name}")
         z.writestr("pixxelspool.json", json.dumps({"app": "PixxelSpool", "created": datetime.now().isoformat(timespec="seconds"),
                                                   "with_ha": bool(ha and ha_file.exists())}))
-    os.unlink(tmpdb)
-    return tmpzip
 
 
 @app.post("/api/backup/restore")
@@ -4085,20 +4099,26 @@ def _keep_cred_files(pre: Path) -> None:
         logging.getLogger("backup").warning("Printer and Home Assistant files not saved with the backup: %s", e)
 
 
-def _restore_invoices(z) -> int:
-    """The shop invoices of a backup ZIP, one after another. Returns how many did not fit any more."""
-    import shutil
+def _restore_invoices(z) -> tuple:
+    """The shop invoices of a backup ZIP, one after another. Returns how many could not be taken over (no space left, or
+    damaged in the ZIP: the rest of the backup is in place already then) and the orders that got theirs."""
+    import shutil, zipfile, zlib
     from . import invoice
-    skipped = 0
+    skipped, done = 0, set()
     for i in z.infolist():
         if invoice.IN_ZIP.match(i.filename) and i.file_size <= invoice.MAX_BYTES:
             if shutil.disk_usage(db.DATA_DIR).free < i.file_size + 200 * 1024 * 1024:
                 skipped += 1
                 continue
-            invoice.put_back(i.filename, z.read(i))
+            try:
+                invoice.put_back(i.filename, z.read(i))
+                done.add(Path(i.filename).stem)
+            except (zipfile.BadZipFile, zlib.error, EOFError, OSError, NotImplementedError, RuntimeError) as e:
+                logging.getLogger("backup").warning("Invoice %s of the backup not usable: %s", i.filename, e)
+                skipped += 1
     if skipped:
-        logging.getLogger("backup").warning("%d invoices of the backup not restored: not enough free space", skipped)
-    return skipped
+        logging.getLogger("backup").warning("%d invoices of the backup not restored", skipped)
+    return skipped, done
 
 
 def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
@@ -4113,9 +4133,13 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
     Path(tmp).write_bytes(files["inventory.db"])
     try:
         chk = sqlite3.connect(tmp)
-        tables = {r[0] for r in chk.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        ok = chk.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-        chk.close()
+        try:
+            tables = {r[0] for r in chk.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            ok = chk.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        except sqlite3.DatabaseError:                    # cut off or no database at all
+            tables, ok = set(), False
+        finally:
+            chk.close()
         if not {"spools", "slots", "products"} <= tables or not ok:
             raise logic.InventoryError("The database in the backup is incomplete or damaged")
         for name in ("settings.json", "homeassistant.json", "bambu.json", "job_names.json"):
@@ -4127,6 +4151,9 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         if remove or any(n in files for n in _CRED_FILES):
             _keep_cred_files(pre)
         keys = auth.passkeys_keep()
+        inv_of = lambda: {o.get("id"): (o["invoice"].get("no"), o["invoice"].get("added")) for o in settings.load().get("orders") or []
+                          if isinstance(o, dict) and isinstance(o.get("invoice"), dict)}
+        inv_was = inv_of()
         chk = sqlite3.connect(tmp)                       # triggers and views of the file do not come along, PixxelSpool makes its own
         for kind, name in chk.execute("SELECT type, name FROM sqlite_master WHERE type IN ('trigger', 'view')").fetchall():
             chk.execute(f'DROP {kind.upper()} IF EXISTS "{name.replace(chr(34), chr(34) * 2)}"')
@@ -4159,8 +4186,8 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         if "job_names.json" in files:
             (db.DATA_DIR / "job_names.json").write_bytes(files["job_names.json"])
         from . import invoice
-        skipped = _restore_invoices(pdfs) if pdfs else 0
-        invoice.bring_back([o.get("id") for o in settings.load().get("orders") or [] if isinstance(o, dict) and o.get("invoice")])
+        skipped, fresh = _restore_invoices(pdfs) if pdfs else (0, set())
+        invoice.bring_back(list(inv_of()), {i for i, v in inv_of().items() if i in inv_was and inv_was[i] != v and i not in fresh})
         for name in remove:
             if name in _CRED_FILES and name not in files:
                 (db.DATA_DIR / name).unlink(missing_ok=True)
@@ -5153,7 +5180,9 @@ def order_shop_spools(order: str = ""):
         rows = conn.execute("SELECT s.id, s.product_id, s.status, s.slot_id, s.order_id, COALESCE(s.received_at, substr(s.created_at, 1, 10)) AS got, "
                             "p.bambu_no, p.name_de, p.name_en, p.color_name, l.name AS line, l.brand FROM spools s "
                             "JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
-                            "WHERE s.order_id IS NULL OR (s.order_id = ? AND ? != '') ORDER BY got DESC, s.id DESC", (order, order)).fetchall()
+                            "ORDER BY got DESC, s.id DESC").fetchall()
+        gone = insights._gone_orders(conn, settings.load())        # spools of a deleted order can go to another one
+        rows = [r for r in rows if not r["order_id"] or r["order_id"] in gone or r["order_id"] == order]
         spoken = insights._spoken_for(conn, settings.load())        # spools of a Bambu Lab order from before they knew it themselves
         rows = [r for r in rows if r["id"] not in spoken or (order and r["order_id"] == order)]
     return {"spools": [{"id": r["id"], "product_id": r["product_id"], "bambu_no": r["bambu_no"], "got": r["got"], "line": r["line"], "brand": r["brand"] or "",
@@ -5397,7 +5426,7 @@ def orders_get():
         ids = {o.get("id") for o in settings.load().get("orders") or [] if isinstance(o, dict)}     # (older versions left those of deleted orders)
         claims = [c for c in settings.load().get("claims") or [] if isinstance(c, dict) and c.get("order") in ids]
         st = settings.load()
-        orders = [{**o, "cred_fixed": insights._checked(st, o), "cred_late": bool(insights._added_since(st, o))} if isinstance(o, dict) else o for o in orders]     # compared since: edits leave the balance alone
+        orders = [{**o, "cred_fixed": insights._checked(st, o), "cred_late": bool(insights._late(st, o))} if isinstance(o, dict) else o for o in orders]     # compared since: edits leave the balance alone
         return {"orders": orders, "budget": insights.budget_month(), "claims": claims, **insights.credits_view(conn)}
 
 

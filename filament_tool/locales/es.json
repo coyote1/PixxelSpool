@@ -3871,5 +3871,8 @@
  "{0} spools deleted": "{0} bobinas eliminadas",
  "Leave out": "Omitir",
  "Saved, but the PDF could not be attached. Add it in the purchase.": "Guardado, pero no se pudo adjuntar el PDF. Añádelo en la compra.",
- "Give every item a name": "Pon un nombre a cada artículo"
+ "Give every item a name": "Pon un nombre a cada artículo",
+ "Backup restored, but {0} invoice is missing: damaged or no space left": "Copia restaurada, pero falta {0} factura: dañada o sin espacio",
+ "Backup restored, but {0} invoices are missing: damaged or no space left": "Copia restaurada, pero faltan {0} facturas: dañadas o sin espacio",
+ "Advanced control needs an app password, or direct access switched off in the app's configuration in Home Assistant.": "El control avanzado necesita una contraseña de la app, o el acceso directo desactivado en la configuración de la app en Home Assistant."
 }

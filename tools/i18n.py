@@ -24,6 +24,8 @@ LOCALES = ROOT / "locales"
 
 # Texts that are not literals in the code (values from the database or the printer)
 EXTRA = [
+    # main._adv_pw_error in the Home Assistant app (a choice the scan does not see)
+    "Advanced control needs an app password, or direct access switched off in the app's configuration in Home Assistant.",
     # print queue: why an entry cannot be planned (printqueue.plan, shown with tr / L)
     "No fitting printer is connected",
     "This printer is no longer set up",

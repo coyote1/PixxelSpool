@@ -16,7 +16,7 @@ from typing import Optional
 
 from pypdf import PdfReader
 
-from . import db
+from . import db, settings
 
 log = logging.getLogger("invoice")
 FOLDER = db.DATA_DIR / "invoices"
@@ -214,8 +214,11 @@ def _amount(s: str) -> float:
 
 
 def _date_of(m: re.Match) -> str:
+    """A day on a receipt. 12/05/2026 is December 5 when the month can't be the second number, or when dates are written
+    that way here (options)."""
     try:
-        d = date(int(m.group(3)), int(m.group(2)), int(m.group(1))) if m.group(3) else date(int(m.group(4)), int(m.group(5)), int(m.group(6)))
+        us = bool(m.group(3)) and "/" in m.group(0)[-8:] and (int(m.group(2)) > 12 or (int(m.group(1)) <= 12 and settings.load().get("date_fmt") == "mdy/"))
+        d = date(int(m.group(3)), int(m.group(1 if us else 2)), int(m.group(2 if us else 1))) if m.group(3) else date(int(m.group(4)), int(m.group(5)), int(m.group(6)))
         return d.isoformat() if d <= date.today() else ""
     except ValueError:
         return ""
@@ -415,12 +418,19 @@ def remove(oid: str) -> None:
             pass
 
 
-def bring_back(oids: list) -> None:
-    """After restoring a backup: the invoices of these orders that were removed since."""
+def bring_back(oids: list, other=()) -> None:
+    """After restoring a backup: the invoices of these orders that were removed since. other: orders whose invoice was
+    replaced by another one since; that one goes where removed invoices go."""
     for oid in oids:
         f = FOLDER / "removed" / f"{oid}.pdf"
-        if _OID.match(str(oid or "")) and f.is_file() and not (FOLDER / f.name).exists():
-            f.replace(FOLDER / f.name)
+        if not _OID.match(str(oid or "")) or not f.is_file():
+            continue
+        now = FOLDER / f.name
+        if not now.exists():
+            f.replace(now)
+        elif oid in other:
+            swap = FOLDER / "removed" / f"{oid}.swap"
+            now.replace(swap); f.replace(now); swap.replace(f)
 
 
 def kept() -> list:

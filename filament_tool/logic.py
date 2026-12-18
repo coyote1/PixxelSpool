@@ -1401,9 +1401,9 @@ def create_product(conn: sqlite3.Connection, line: str, color_name: str,
     conn.execute("INSERT OR IGNORE INTO lines (name, zone) VALUES (?, ?)",
                  (line, ZONES.get(line, DEFAULT_ZONE)))
     line_id = conn.execute("SELECT id FROM lines WHERE name = ?", (line,)).fetchone()["id"]
-    cur = conn.execute("INSERT INTO products (line_id, color_name, name_de, name_en, bambu_no, hex) "
-                       "VALUES (?, ?, ?, ?, ?, ?)",
-                       (line_id, color_name, color_name, color_name, bambu_no or None, hex_color))
+    cur = conn.execute("INSERT INTO products (id, line_id, color_name, name_de, name_en, bambu_no, hex) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                       (db.next_product(conn), line_id, color_name, color_name, color_name, bambu_no or None, hex_color))
     return cur.lastrowid
 
 

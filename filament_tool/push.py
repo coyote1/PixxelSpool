@@ -274,7 +274,9 @@ def set_kinds(k: list) -> list:
 def _day(iso: str) -> str:
     """A day in a push text as the people of the language write it (the bell does this in the browser)."""
     y, m, d = iso.split("-")
-    return iso if settings.lang() == "en" else f"{d}.{m}.{y}" if settings.lang() in ("de", "nl") else f"{d}/{m}/{y}"
+    f = settings.load().get("date_fmt") or "auto"
+    f = f if f != "auto" else {"de": "dmy.", "nl": "dmy-"}.get(settings.lang(), "dmy/")      # as DATE_FMT in app.js
+    return f[3].join({"d": d, "m": m, "y": y}[c] for c in f[:3])
 
 
 def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "") -> None:

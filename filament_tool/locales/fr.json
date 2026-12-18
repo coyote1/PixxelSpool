@@ -3865,11 +3865,14 @@
  "Hotend": "Hotend",
  "Build plate": "Plateau",
  "Fan": "Ventilateur",
- "Enter at least one item, or delete the order": "Saisissez au moins un article ou supprimez la commande",
+ "Enter at least one item, or delete the order": "Saisis au moins un article ou supprime la commande",
  "Too many items": "Trop d’articles",
  "{0} spool deleted": "{0} bobine supprimée",
  "{0} spools deleted": "{0} bobines supprimées",
  "Leave out": "Retirer",
- "Saved, but the PDF could not be attached. Add it in the purchase.": "Enregistré, mais le PDF n’a pas pu être joint. Ajoutez-le dans l’achat.",
- "Give every item a name": "Donnez un nom à chaque article"
+ "Saved, but the PDF could not be attached. Add it in the purchase.": "Enregistré, mais le PDF n’a pas pu être joint. Ajoute-le dans l’achat.",
+ "Give every item a name": "Donne un nom à chaque article",
+ "Backup restored, but {0} invoice is missing: damaged or no space left": "Sauvegarde restaurée, mais il manque {0} facture : endommagée ou plus de place",
+ "Backup restored, but {0} invoices are missing: damaged or no space left": "Sauvegarde restaurée, mais il manque {0} factures : endommagées ou plus de place",
+ "Advanced control needs an app password, or direct access switched off in the app's configuration in Home Assistant.": "Le contrôle avancé nécessite un mot de passe d'app, ou l'accès direct désactivé dans la configuration de l'app dans Home Assistant."
 }

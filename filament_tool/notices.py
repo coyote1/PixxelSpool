@@ -576,7 +576,7 @@ class Watcher(threading.Thread):
                            [p["name"], p.get("qty") or 0], "info", "opt:parttool")
             for m in p["mounted"] if p["worn"] else []:
                 if m["hours"] >= float(p.get("life") or 0):
-                    new |= add("parts", "wear:" + m["id"], "Time to replace {0} on {1}: {2} print hours", [p["name"], m["printer"], m["hours"]],
+                    new |= add("parts", "wear:" + m["id"], "Time to replace {0} on {1}: {2} print hours", [p["name"], m["printer"], int(m["hours"])],
                                "info", "opt:parttool")
         return new
 

@@ -421,9 +421,9 @@ def _ensure_custom(conn: sqlite3.Connection, tgt: dict, it: dict) -> int:
                            (tgt["brand"], tgt["line"], spool_g, net, it["fil_price"], db.DEFAULT_ZONE))
         lid = cur.lastrowid
     colors = json.dumps(it["colors"]) if len(it["colors"]) > 1 else None
-    cur = conn.execute("INSERT INTO products (line_id, color_name, name_de, name_en, hex, sku, colors, kind, in_catalog) "
-                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
-                       (lid, tgt["color"], tgt["color"], tgt["color"], tgt["hex"], it["article"] or None,
+    cur = conn.execute("INSERT INTO products (id, line_id, color_name, name_de, name_en, hex, sku, colors, kind, in_catalog) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
+                       (db.next_product(conn), lid, tgt["color"], tgt["color"], tgt["color"], tgt["hex"], it["article"] or None,
                         colors, "multi" if colors else None))
     return cur.lastrowid
 

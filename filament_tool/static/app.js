@@ -6440,8 +6440,8 @@ function orderDialog(ed = null) {
       <div class="ordinvmsg" id="oInvMsg" role="status"></div></div></div>`}
     <div class="kpis ordkpis oa-kpis">
       ${ed ? `<label class="kpi odate"><span class="sub">${L("Ordered on")}</span><span class="kin"><input type="date" id="oDay" max="${todayIso()}" value="${esc(o0.date || "")}"></span></label>` : ""}
-      <label class="kpi"><span class="sub">${L("Shipping")}</span><span class="kin"><input id="oShip" inputmode="decimal" data-money value="${ed ? esc(priceStr(o0.shipping || 0)) : "0,00"}"><span>${esc(CUR())}</span></span></label>
-      <label class="kpi" title="${esc(L("A gift card or credit from a referral, in money. These are not Bambu Lab credits."))}"><span class="sub">${L("Store credit used")}</span><span class="kin"><input id="oGift" inputmode="decimal" data-money value="${ed ? esc(priceStr(o0.gift || 0)) : "0,00"}"><span>${esc(CUR())}</span></span></label>
+      <label class="kpi"><span class="sub">${L("Shipping")}</span><span class="kin"><input id="oShip" inputmode="decimal" data-money value="${ed ? esc(priceStr(o0.shipping || 0)) : priceStr(0)}"><span>${esc(CUR())}</span></span></label>
+      <label class="kpi" title="${esc(L("A gift card or credit from a referral, in money. These are not Bambu Lab credits."))}"><span class="sub">${L("Store credit used")}</span><span class="kin"><input id="oGift" inputmode="decimal" data-money value="${ed ? esc(priceStr(o0.gift || 0)) : priceStr(0)}"><span>${esc(CUR())}</span></span></label>
       <label class="kpi"><span class="sub">${L("Credits used")}</span><span class="kin"><input id="oUsed" inputmode="numeric" value="${ed ? +o0.credits_used || 0 : 0}"></span></label>
       <label class="kpi oearn"><span class="sub">${L("Credits earned")} <span class="oest">${L("estimated")}</span></span><span class="kin"><input id="oEarn" inputmode="numeric" value="${ed ? +o0.credits_earned || 0 : 0}"></span></label>
     </div>
@@ -6517,7 +6517,9 @@ function orderDialog(ed = null) {
   const unsplit = () => { const ul = wrap.querySelector("#oItems");
     for (const li of [...wrap.querySelectorAll("#oRest > li")]) { li.querySelector("input[type=checkbox]").checked = li.dataset.was === "1"; ul.append(li); }
     wrap.querySelector("#oRestBox").hidden = true; };
+  let costsWas = null;       // shipping and credits used before an invoice filled them in
   const dropInvoice = () => {
+    if (costsWas) { [$("#oShip").value, $("#oUsed").value] = costsWas; costsWas = null; }
     invTok = ""; extras = []; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has");
     wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit();
     if ($("#oEarn").dataset.rate) { delete $("#oEarn").dataset.rate; $("#oEarn").value = "0"; $("#oEarn").closest(".kpi").classList.remove("est"); }
@@ -6556,6 +6558,7 @@ function orderDialog(ed = null) {
     for (const li of [...ul.querySelectorAll("[data-oi]")]) if (!seen.has(li.dataset.oi)) {
       const cb = li.querySelector("input[type=checkbox]"); li.dataset.was = cb.checked ? "1" : ""; cb.checked = false; tag(li, "", ""); rest.append(li); }
     wrap.querySelector("#oRestBox").hidden = !rest.children.length;
+    costsWas ??= [$("#oShip").value, $("#oUsed").value];
     $("#oShip").value = priceStr(d.shipping || 0);
     $("#oUsed").value = String(d.credits_used || 0);
     if (d.earn_rate > 0 && (credInt($("#oEarn").value) === 0 || $("#oEarn").dataset.rate)) {    // a typed number stays
@@ -7988,10 +7991,10 @@ const bkLabel = (b) => ({ nightly: () => L("Daily backup"), "before-update": () 
   "before-import": () => L("Before the import"), "before-batch-discard": () => L("Before discarding the scans") }[b.kind] || (() => L("Automatic backup")))();   // OPT-12
 const bkWhen = (t) => { const d = new Date(t); return `${dateShort(t)} · ${fmtTime(d)}`; };
 // after a restore: reload everything; started from the setup wizard, the wizard is done then
-async function afterRestore() {
+async function afterRestore(left = 0) {
   cabDraft = null; panel = null; render(); await refresh();     // OPT-2: an open card showed the state before
   if (wiz.open) { showView("storage"); closeWizard(true); } else drawCabEditor();
-  toast(L("Backup restored"));
+  toast(left ? Lp(left, "Backup restored, but {0} invoice is missing: damaged or no space left", "Backup restored, but {0} invoices are missing: damaged or no space left") : L("Backup restored"));
   if (SET().setup_done && !(SET().tips_seen || []).includes("up12")) welcome12();   // a backup from before 1.2
 }
 async function restoreAuto(b) {
@@ -8042,7 +8045,7 @@ $("#bkfile").onchange = async () => {
       res = await send(pw); data = await res.json().catch(() => ({}));
     }
     if (!res.ok) throw new Error(tr(data.error || data.detail || res.statusText));
-    await afterRestore();
+    await afterRestore(data.skipped_invoices || 0);
   } catch (e) { toast(e.message); }
 };
 $("#cabreset").onclick = () => { cabDraft = null; resDraft = null; drawCabEditor(); drawLetEdit(); $("#cabmsg").innerHTML = ""; };
@@ -11941,7 +11944,7 @@ function ordArchive(d) {
 }
 function ordHay(o) {
   const day = String(o.date || "").slice(0, 10), t = new Date(day + "T12:00:00");
-  const month = isNaN(t) ? "" : t.toLocaleDateString(NUMLOC(), { month: "long", year: "numeric" });
+  const month = isNaN(t) ? "" : t.toLocaleDateString(LOCALE, { month: "long", year: "numeric" });
   const items = (o.items || []).flatMap((i) => { const p = (products || []).find((x) => String(x.id) === String(i.id)); return [i.name, p?.bambu_no, p?.code]; });
   return [o.id, o.shop_no, o.invoice?.no, o.name, o.shop, ...CLAIMS.filter((c) => c.order === o.id).flatMap((c) => [c.ticket, L("Complaint")]), o.kind === "shop" ? L("Other shop") : "", dateShort(day), day, month, o.total != null ? money(o.total) : "", ...items]
     .filter((x) => x != null && x !== "").join(" ").replace(/\s+/g, " ").toLowerCase();
@@ -11999,7 +12002,7 @@ const FINISH = [["silk", "seide", "seidenglanz"], ["matte", "matt", "mate", "mat
   ["sparkle", "glitter", "glitzer"], ["translucent", "transparent", "transluzent", "clear"], ["rainbow", "regenbogen"], ["velvet"]];
 const SHADE = /^(dark|light|dunkel|hell|deep|tief|sky|himmel|navy|marine|mint|neon|fluo|pastel|pastell)/;
 function receiptMatcher(all, shop) {
-  const words = (t) => [...new Set(String(t || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 2))];
+  const words = (t) => [...new Set(String(t || "").toLowerCase().replace(/\bgrey\b/g, "gray").split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 2))];
   // one spelling per material: PA6-CF and "PA 6 Carbon Fiber" are pa + cf, ecoPLA is pla; "2 PC" is a number of pieces
   const tidy = (t) => String(t || "").toLowerCase().replace(/\b\d+\s*(pcs?|stk|stück|rollen?|spulen?)\b/g, " ").replace(/\b(carbon|kohle)[\s-]?(fib(er|re)|faser)\w*/g, " cf ").replace(/\b(glass?|glas)[\s-]?(fib(er|re)|faser)\w*/g, " gf ")
     .replace(/\b(paht|pa)[\s-]?(6|12|66|612)?\b/g, " pa ").replace(/\b(eco|e)pla\b/g, "$& pla").replace(/\b(pla|petg)(\+|plus|pro)/g, "$1 ");
@@ -12018,7 +12021,7 @@ function receiptMatcher(all, shop) {
     // "compatible with Bambu Lab", "for Bambu Lab": not its brand
     const own = tidy(name).replace(/\b(kompatibel|compatible|geeignet|passend|suitable|fits|für|fuer|for|pour|para|voor)\b.*$/, (x, w, at) => (at > 12 ? " " : x));
     const title = words(tidy(name)), tset = new Set(title), ownW = words(own), named = ownW.filter((x) => known.some((k) => near(x, k)));
-    if (/trockner|dryer|trockenbox|dry ?box|connector|reinigungs|cleaning|\bdüse|nozzle|halter|holder/i.test(own)) return null;      // a device or accessory for filament
+    if (/trockner|dryer|trockenbox|dry ?box|connector|reinigungs|cleaning|\bdüse|nozzle|halter|holder/i.test(own.split(/, | [-–|] /)[0])) return null;      // a device or accessory for filament (further on it is only a detail: "Nozzle 210 °C")
     const finish = (ws) => FINISH.filter((f) => ws.some((x) => f.includes(x))).length && FINISH.flatMap((f, n) => ws.some((x) => f.includes(x)) ? [n] : []).join() || "";
     const shade = (ws) => ws.filter((x) => SHADE.test(x)).map((x) => x.match(SHADE)[0]).join();
     const base = words(own).find((x) => BASE.includes(x)), fib = (ws) => ["cf", "gf"].filter((x) => ws.includes(x)).join();
@@ -12029,7 +12032,7 @@ function receiptMatcher(all, shop) {
       const lb = l.find((x) => BASE.includes(x));
       if (lb && (lb !== base || fib(l) !== fib(ownW))) return 0;
       const cw = [s.name_de, s.name_en, s.color_name].flatMap(words);
-      if (finish(ownW) !== finish(l) && finish(ownW) !== finish([...l, ...cw])) return 0;       // silk, matte, marble …: another filament
+      if (finish(ownW) !== finish(l) && finish(ownW) !== finish([...l, ...cw]) && !(finish(ownW) === "1" && l.includes("polyterra") && tset.has("polyterra"))) return 0;       // PolyTerra is matte anyway; silk, matte, marble …: another filament
       if (shade(ownW) && !cw.some((x) => SHADE.test(x))) return 0;                              // "Dark Blue" is not "Blue"
       const c = [s.name_de, s.name_en, s.color_name].map(words).find((c) => c.length && c.every((x) => tset.has(x)));
       return c ? [...l, ...c].filter((x) => tset.has(x)).length / (l.length + c.length) : 0;
@@ -12068,7 +12071,7 @@ async function shopDialog(ed = null) {
       : `<p class="sub crnote">${esc(L("All your spools belong to an order already."))}</p>`}
     </div></div><div class="oa-side">
       <div class="shlines"></div>
-      <div class="kpis ordkpis oa-kpis">${field("shShip", L("Shipping"), 'inputmode="decimal" data-money placeholder="0,00"', "odate")}</div>
+      <div class="kpis ordkpis oa-kpis">${field("shShip", L("Shipping"), `inputmode="decimal" data-money placeholder="${priceStr(0)}"`, "odate")}</div>
       <div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b id="shTot">${money(0)}</b><span class="sub" id="shRc"></span></div></div>
       <div class="advcard ordinv shrcpt"${ed ? " hidden" : ""}><span class="advico" aria-hidden="true">${icon("file")}</span><div class="grow"><b>${L("Receipt (optional)")}</b><p class="sub" id="shFile">${esc(L("An invoice or a receipt as a PDF"))}</p><button type="button" class="small" data-shpdf>${L("Choose PDF")}</button>
         <div class="shrcnote" id="shRcNote" hidden></div></div></div>
@@ -12465,10 +12468,12 @@ async function claimDialog(o, c = null) {
   let items = o.items || [];
   if (!items.length && (o.kind === "other" || o.kind === "shop") && (o.name || +o.subtotal)) {   // without filament: its lines
     try { items = (await api(`api/orders/${encodeURIComponent(o.id)}/goods`)).lines.map((g, n) => ({ id: "g" + n, name: g.name, qty: g.qty || 1, total: g.total, goods: true })); } catch (e) { items = []; }
+  } else if (o.kind === "shop" && o.goods_lines?.length) {        // a purchase with filament and other things: both
+    items = [...items, ...o.goods_lines.map((g, n) => ({ id: "g" + n, name: g.name, qty: g.qty || 1, total: g.total, goods: true }))];
   }
   const here = new Set(items.map((i) => String(i.id)));
   items = [...items, ...(c?.items || []).filter((i) => !here.has(String(i.id))).map((i) => ({ ...i, goods: true }))];      // not on the order any more
-  const picked = (i, n) => (c?.items || []).find((x) => String(x.id) === String(i.id) && (x.n == null || x.n === n));       // n: which line, a color can be there twice
+  const picked = (i, n) => (c?.items || []).find((x) => String(x.id) === String(i.id) && (x.n == null || x.n === n || String(items[x.n]?.id) !== String(x.id)));       // n: which line, a color can be there twice (the order may have changed since)
   const opt = (list, cur) => list.map(([k, t]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(L(t))}</option>`).join("");
   const field = (id, label, inner, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin">${inner}</span></label>`;
   const sh = ordSheet(c ? L("Complaint") : L("Complain about this order"), esc(L("For a defective spool, a wrong or missing item or a damaged parcel. Note the ticket number of the shop to keep track.")),
@@ -12480,7 +12485,7 @@ async function claimDialog(o, c = null) {
       ${field("clReason", L("Reason"), `<select id="clReason">${opt(CLAIM_REASONS, c?.reason || "defect")}</select>`)}
       ${field("clTicket", L("Ticket number"), `<input id="clTicket" value="${esc(c?.ticket || "")}" autocomplete="off" placeholder="–">`)}
       ${field("clStatus", L("Status"), `<select id="clStatus">${opt(CLAIM_STATES, c?.status || "open")}</select>`)}
-      ${field("clRefund", L("Refunded"), `<input id="clRefund" inputmode="decimal" data-money value="${c?.refund ? esc(priceStr(c.refund)) : ""}" placeholder="0,00">`, "clrefund")}
+      ${field("clRefund", L("Refunded"), `<input id="clRefund" inputmode="decimal" data-money value="${c?.refund ? esc(priceStr(c.refund)) : ""}" placeholder="${priceStr(0)}">`, "clrefund")}
       ${field("clNote", L("Note"), `<textarea id="clNote" rows="2">${esc(c?.note || "")}</textarea>`, "odate")}
     </div>`,
     `${c ? `<button class="danger" data-cldel>${L("Delete")}</button>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-clsave>${L("Save")}</button>`, "ordsmall claimdlg");
