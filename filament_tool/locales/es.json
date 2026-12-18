@@ -3627,5 +3627,6 @@
  "There is no filament on this invoice": "En esta factura no hay filamento",
  "This invoice does not fit this order: none of its colors is on it": "Esta factura no corresponde a este pedido: ninguno de sus colores aparece en ella",
  "Taken from your order.": "Tomado de tu pedido.",
- "Edit credits": "Editar créditos"
+ "Edit credits": "Editar créditos",
+ "Other: {0}": "Otros: {0}"
 }

@@ -3627,5 +3627,6 @@
  "There is no filament on this invoice": "Op deze factuur staat geen filament",
  "This invoice does not fit this order: none of its colors is on it": "Deze factuur past niet bij deze bestelling: geen van de kleuren staat erop",
  "Taken from your order.": "Overgenomen uit je bestelling.",
- "Edit credits": "Credits bewerken"
+ "Edit credits": "Credits bewerken",
+ "Other: {0}": "Overig: {0}"
 }

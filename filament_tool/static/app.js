@@ -11659,7 +11659,9 @@ async function loadOrders() {
     const ps = (o.items || []).map((i) => (products || []).find((p) => String(p.id) === String(i.id))).filter(Boolean);
     const bare = other && !(+o.subtotal);   // a credits entry: its credits stand where the sum stands in the other rows
     return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b>${o.invoice ? `<span class="oinvtag">${L("Invoice")}</span>` : ""}
-      <small class="ohint">${esc(other ? o.name || L("Without filament") : Lp(n, "{0} spool", "{0} spools"))}${cr && !bare ? " · " + esc(L("{0} credits", cr)) : ""}</small></span>
+      ${other && o.name
+        ? `<small class="ohint oxline"><span class="oitems" data-oitems="${esc(o.name)}">${esc(L("Other: {0}", o.name))}</span>${cr && !bare ? `<span class="ocr">&nbsp;· ${esc(L("{0} credits", cr))}</span>` : ""}</small>`
+        : `<small class="ohint">${esc(other ? L("Without filament") : Lp(n, "{0} spool", "{0} spools"))}${cr && !bare ? " · " + esc(L("{0} credits", cr)) : ""}</small>`}</span>
       ${ps.length ? `<span class="osw" aria-hidden="true">${ps.slice(0, 8).map((p) => sw(p)).join("")}${ps.length > 8 ? `<span class="omore">+${ps.length - 8}</span>` : ""}</span>` : ""}
       ${bare ? `<b class="otot ocred">${cr ? esc(L("{0} credits", cr)) : ""}</b>` : `<b class="otot">${money(o.total)}</b>`}${CHEV}</button>`;
   };
@@ -11670,8 +11672,20 @@ async function loadOrders() {
   $("#credCmp").onclick = () => credReconcile(d);
   $("#otherAdd").onclick = () => otherOrderDialog();
   box.querySelectorAll("[data-oopen]").forEach((b) => (b.onclick = () => orderView(b.dataset.oopen)));
+  ordFitItems(box);
   $("#invImport").onclick = async () => { const f = await invoicePick(true); if (f.length) invoiceRun(f, "", d.orders); };
 }
+// what an order without filament holds, in one row: as many whole things as fit, then "…"
+function ordFitItems(root) {
+  root.querySelectorAll("[data-oitems]").forEach((el) => {
+    const sep = ", ", all = el.dataset.oitems.split(sep).filter(Boolean);
+    const show = (k) => { const txt = all.slice(0, k).join(sep) + (k < all.length ? sep + "…" : ""); el.textContent = L("Other: {0}", txt); };
+    let k = all.length;
+    show(k);
+    while (k > 1 && el.scrollWidth > el.clientWidth + 1) show(--k);
+  });
+}
+addEventListener("resize", () => { const b = document.querySelector(".ordlist"); if (b) ordFitItems(b); });
 const ordCredState = (o) => o.credits_booked === false ? (o.credits_due ? L("expected on {0}", dateShort(o.credits_due)) : L("14 days after delivery")) : L("credited");
 const ordArrivedDay = (o) => { if (!o.credits_due) return ""; const t = new Date(o.credits_due + "T12:00:00"); t.setDate(t.getDate() - 14); return t.toISOString().slice(0, 10); };
 // one recorded order, in the style of "Record an order": its colors with what has arrived, its invoice, the numbers as

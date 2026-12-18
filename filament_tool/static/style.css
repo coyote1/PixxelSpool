@@ -4884,3 +4884,7 @@ button.altchip:hover { border-color: var(--accent); }
 /* with the wide date tile on top, count the tiles after it: the last one spans only when it would stand alone */
 .ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(odd):not(.odate) { grid-column: auto; }
 .ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(even):not(.odate) { grid-column: 1 / -1; }
+/* an order without filament: "Other: …" in one row, its credits always whole */
+.ordlist .ordrow .ohead .ohint.oxline { display: flex; min-width: 0; white-space: nowrap; }
+.ordlist .ordrow .ohint.oxline .oitems { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.ordlist .ordrow .ohint.oxline .ocr { flex: none; }

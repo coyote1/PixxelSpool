@@ -111,7 +111,8 @@ def parse(text: str) -> dict:
     if not order_no or "SKU:" not in text:
         raise InvoiceError("PixxelSpool cannot read this invoice of the Bambu Lab store")
     lines, name, cur = [], [], None
-    rows = [x.strip() for x in text.splitlines()]
+    raw = [x.lstrip() for x in text.splitlines()]   # a name the PDF wraps keeps a space at the end of its first row
+    rows = [x.strip() for x in raw]
     i = 0
     while i < len(rows):
         row = rows[i]
@@ -126,9 +127,11 @@ def parse(text: str) -> dict:
                 sku += rows[i].strip()
             # the name is the line above the SKU (two when the first ends with "-"); before it there may be the end
             # of the previous line's variant ("Nachfüllung / 1 kg") or a "Gift" mark
-            title = name[-1] if name else ""
-            if len(name) > 1 and name[-2].rstrip().endswith("-"):
-                title = name[-2].rstrip() + " " + title
+            title = name[-1].strip() if name else ""
+            k = len(name) - 2               # rows before it that end in "-" or a space are the start of the same name
+            while k >= 0 and name[k].strip().lower() != "gift" and (name[k].endswith(" ") or name[k].rstrip().endswith("-")):
+                title = name[k].strip() + " " + title
+                k -= 1
             # a spool the store gave away is marked "Gift" above its name
             gift = any(x.strip().lower() == "gift" for x in name[:-1])
             cur = {"name": title.strip(" -"), "sku": sku, "variant_text": "", "gift": gift}
@@ -147,7 +150,7 @@ def parse(text: str) -> dict:
                 cur["variant_text"] += (" " if cur["variant_text"] else "") + row
             i += 1
             continue
-        name.append(row)
+        name.append(raw[i])
         if len(name) > 3:                   # not a line name: something else on the page
             name = name[-3:]
         i += 1
