@@ -11861,8 +11861,9 @@ function ordHelp() {
       ${card("truck", L("2. Spools arrive"), L("When you scan a new spool, PixxelSpool sees that it comes from the order and gives it its price. Once everything has arrived, the delivery day is set."))}
       ${card("cash", L("3. Credits"), L("100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Add credits” is for orders without filament.", CUR()))}
       ${card("file", L("4. Invoices"), L("The PDF invoice of the Bambu Lab store checks prices, shipping and credits and takes over what you paid. “Import invoices” also adds past orders; a printer or accessories on the same invoice become an order without filament. Green: invoice read. Orange: PDF attached but not read."))}
+      ${card("box", L("5. Printers, accessories, spare parts"), L("Orders without filament count too: a printer, nozzles, build plates or spare parts. Import the invoice or use “Add credits”: every item is listed with its count and price and can be changed under “Edit”. Until it has arrived, the order waits under “Running orders” with its parcel; “To spare parts” takes its items into your spare parts stock."))}
       ${card("store", L("Bought elsewhere?"), L("“+ Other shop” records a purchase from another shop: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too."))}
-      ${card("search", L("5. Find orders"), L("“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount."))}
+      ${card("search", L("6. Find orders"), L("“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount."))}
     </div>`, `<span class="grow"></span><button class="primary" data-ox>${esc(L("Got it"))}</button>`, "ordhelpdlg");
   sh.wrap.addEventListener("click", (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); });
 }

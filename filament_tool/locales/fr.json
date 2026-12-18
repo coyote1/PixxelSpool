@@ -3649,7 +3649,7 @@
  "100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Add credits” is for orders without filament.": "100 crédits = 1 {0}. Ce que tu gagnes avec une commande est d’abord en attente et devient disponible 14 jours après la livraison. Les crédits utilisés sont déduits à l’enregistrement. « Comparer avec Bambu Lab » reprend les chiffres de la page des crédits, « Ajouter des crédits » sert aux commandes sans filament.",
  "4. Invoices": "4. Factures",
  "The PDF invoice of the Bambu Lab store checks prices, shipping and credits and takes over what you paid. “Import invoices” also adds past orders; a printer or accessories on the same invoice become an order without filament. Green: invoice read. Orange: PDF attached but not read.": "La facture PDF de la boutique Bambu Lab vérifie prix, frais de port et crédits et reprend ce que tu as payé. « Importer des factures » ajoute aussi les commandes passées ; une imprimante ou des accessoires sur la même facture deviennent une commande sans filament. Vert : facture lue. Orange : PDF joint mais non lu.",
- "5. Find orders": "5. Retrouver des commandes",
+ "6. Find orders": "6. Retrouver des commandes",
  "“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount.": "« Tout afficher » ouvre toutes les commandes avec une recherche : numéro de commande ou de facture, date ou mois, couleur, article ou montant.",
  "A spool belongs to an order already": "Une bobine appartient déjà à une commande",
  "All your spools belong to an order already.": "Toutes tes bobines appartiennent déjà à une commande.",
@@ -3849,5 +3849,7 @@
  "{0} suppliers": "{0} fournisseurs",
  "A Bambu Lab order without filament: what it brought, shipping and credits.": "Une commande Bambu Lab sans filament : ses articles, les frais de port et les crédits.",
  "Add item": "Ajouter un article",
- "The price of each line as on the invoice. Together they make the subtotal.": "Le prix de chaque ligne comme sur la facture. Ensemble, ils font le sous-total."
+ "The price of each line as on the invoice. Together they make the subtotal.": "Le prix de chaque ligne comme sur la facture. Ensemble, ils font le sous-total.",
+ "5. Printers, accessories, spare parts": "5. Imprimantes, accessoires, pièces de rechange",
+ "Orders without filament count too: a printer, nozzles, build plates or spare parts. Import the invoice or use “Add credits”: every item is listed with its count and price and can be changed under “Edit”. Until it has arrived, the order waits under “Running orders” with its parcel; “To spare parts” takes its items into your spare parts stock.": "Les commandes sans filament comptent aussi : une imprimante, des buses, des plateaux ou des pièces de rechange. Importe la facture ou utilise « Ajouter des crédits » : chaque article apparaît avec sa quantité et son prix et se modifie sous « Modifier ». Jusqu’à son arrivée, la commande attend dans « Commandes en cours » avec son colis ; « Vers les pièces » reprend ses articles dans ton stock de pièces."
 }

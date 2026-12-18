@@ -3649,7 +3649,7 @@
  "100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Add credits” is for orders without filament.": "100 credits = 1 {0}. Wat je met een bestelling verdient, staat eerst open en is 14 dagen na levering beschikbaar. Ingewisselde credits gaan eraf bij het vastleggen. „Vergelijken met Bambu Lab” neemt de cijfers van de creditspagina over, „Credits toevoegen” is voor bestellingen zonder filament.",
  "4. Invoices": "4. Facturen",
  "The PDF invoice of the Bambu Lab store checks prices, shipping and credits and takes over what you paid. “Import invoices” also adds past orders; a printer or accessories on the same invoice become an order without filament. Green: invoice read. Orange: PDF attached but not read.": "De pdf-factuur van de Bambu Lab-winkel controleert prijzen, verzending en credits en neemt over wat je betaald hebt. „Facturen importeren” voegt ook eerdere bestellingen toe; een printer of accessoires op dezelfde factuur worden een bestelling zonder filament. Groen: factuur gelezen. Oranje: pdf gekoppeld maar niet gelezen.",
- "5. Find orders": "5. Bestellingen vinden",
+ "6. Find orders": "6. Bestellingen vinden",
  "“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount.": "„Alles tonen” opent alle bestellingen met een zoekfunctie: bestel- of factuurnummer, datum of maand, kleur, artikel of bedrag.",
  "A spool belongs to an order already": "Een spoel hoort al bij een bestelling",
  "All your spools belong to an order already.": "Al je spoelen horen al bij een bestelling.",
@@ -3849,5 +3849,7 @@
  "{0} suppliers": "{0} leveranciers",
  "A Bambu Lab order without filament: what it brought, shipping and credits.": "Een Bambu Lab-bestelling zonder filament: wat erin zat, verzending en credits.",
  "Add item": "Artikel toevoegen",
- "The price of each line as on the invoice. Together they make the subtotal.": "De prijs per regel zoals op de factuur. Samen vormen ze het subtotaal."
+ "The price of each line as on the invoice. Together they make the subtotal.": "De prijs per regel zoals op de factuur. Samen vormen ze het subtotaal.",
+ "5. Printers, accessories, spare parts": "5. Printers, accessoires, onderdelen",
+ "Orders without filament count too: a printer, nozzles, build plates or spare parts. Import the invoice or use “Add credits”: every item is listed with its count and price and can be changed under “Edit”. Until it has arrived, the order waits under “Running orders” with its parcel; “To spare parts” takes its items into your spare parts stock.": "Bestellingen zonder filament tellen ook mee: een printer, nozzles, printplaten of onderdelen. Importeer de factuur of gebruik ‘Credits toevoegen’: elk artikel staat er met aantal en prijs en is te wijzigen onder ‘Bewerken’. Tot ze is aangekomen, wacht de bestelling met haar pakket onder ‘Lopende bestellingen’; ‘Naar onderdelen’ neemt de artikelen op in je onderdelenvoorraad."
 }

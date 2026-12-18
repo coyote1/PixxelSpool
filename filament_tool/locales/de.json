@@ -3649,7 +3649,7 @@
  "100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Add credits” is for orders without filament.": "100 Credits = 1 {0}. Was du mit einer Bestellung verdienst, steht erst aus und ist 14 Tage nach der Lieferung verfügbar. Eingelöste Credits zieht PixxelSpool beim Erfassen ab. „Mit Bambu Lab abgleichen“ übernimmt die Zahlen der Credits-Seite, „Credits nachtragen“ ist für Bestellungen ohne Filament.",
  "4. Invoices": "4. Rechnungen",
  "The PDF invoice of the Bambu Lab store checks prices, shipping and credits and takes over what you paid. “Import invoices” also adds past orders; a printer or accessories on the same invoice become an order without filament. Green: invoice read. Orange: PDF attached but not read.": "Die PDF-Rechnung aus dem Bambu-Lab-Shop prüft Preise, Versand und Credits und übernimmt, was du bezahlt hast. „Rechnungen importieren“ legt auch frühere Bestellungen an; Drucker oder Zubehör auf derselben Rechnung werden eine Bestellung ohne Filament. Grün: Rechnung gelesen. Orange: PDF angehängt, aber nicht gelesen.",
- "5. Find orders": "5. Bestellungen finden",
+ "6. Find orders": "6. Bestellungen finden",
  "“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount.": "„Alle zeigen“ öffnet alle Bestellungen mit einer Suche: Bestell- oder Rechnungsnummer, Datum oder Monat, Farbe, Artikel oder Betrag.",
  "A spool belongs to an order already": "Eine Rolle gehört schon zu einer Bestellung",
  "All your spools belong to an order already.": "Alle deine Rollen gehören schon zu einer Bestellung.",
@@ -3849,5 +3849,7 @@
  "{0} suppliers": "{0} Lieferanten",
  "A Bambu Lab order without filament: what it brought, shipping and credits.": "Eine Bambu-Lab-Bestellung ohne Filament: die Posten, Versand und Credits.",
  "Add item": "Posten hinzufügen",
- "The price of each line as on the invoice. Together they make the subtotal.": "Der Preis je Posten wie auf der Rechnung. Zusammen ergeben sie die Zwischensumme."
+ "The price of each line as on the invoice. Together they make the subtotal.": "Der Preis je Posten wie auf der Rechnung. Zusammen ergeben sie die Zwischensumme.",
+ "5. Printers, accessories, spare parts": "5. Drucker, Zubehör, Ersatzteile",
+ "Orders without filament count too: a printer, nozzles, build plates or spare parts. Import the invoice or use “Add credits”: every item is listed with its count and price and can be changed under “Edit”. Until it has arrived, the order waits under “Running orders” with its parcel; “To spare parts” takes its items into your spare parts stock.": "Auch Bestellungen ohne Filament gehören dazu: ein Drucker, Düsen, Druckplatten oder Ersatzteile. Importiere die Rechnung oder nutze „Credits nachtragen“: Jeder Posten steht mit Anzahl und Preis da und lässt sich unter „Bearbeiten“ ändern. Bis sie angekommen ist, wartet die Bestellung mit ihrem Paket unter „Laufende Bestellungen“; „Ins Ersatzteillager“ übernimmt ihre Posten in dein Ersatzteillager."
 }
