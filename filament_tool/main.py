@@ -2431,7 +2431,9 @@ def orders_export(year: str):
 
     def safe(v: str) -> str:
         return re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", str(v or ""))).strip()[:60]
-    orders = sorted((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and str(o.get("date") or "")[:4] == year),
+    # credits on their own (rewards, vouchers) cost nothing and have no receipt: not in the list
+    orders = sorted((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and str(o.get("date") or "")[:4] == year
+                     and not (o.get("kind") == "other" and not float(o.get("subtotal") or 0) and not float(o.get("total") or 0) and not o.get("invoice"))),
                     key=lambda o: (str(o.get("date") or ""), str(o.get("id"))))
     out, buf, files = io.StringIO(), io.BytesIO(), {}
     w = csv.writer(out, delimiter=";" if de else ",")
