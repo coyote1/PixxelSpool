@@ -60,6 +60,19 @@ inline std::string stored(const Spool &s) {
   return buf;
 }
 
+// Cut a UTF-8 string to max_cp code points and end it with "…", so a tile line never wraps.
+// Roboto 12 is about 6 px per character, so 12 fit the 76 px column.
+inline std::string one_line(const std::string &in, size_t max_cp = 12) {
+  size_t cp = 0, i = 0, cut = 0;
+  while (i < in.size()) {
+    if (cp == max_cp - 1) cut = i;
+    unsigned char c = in[i];
+    i += c < 0x80 ? 1 : c < 0xE0 ? 2 : c < 0xF0 ? 3 : 4;
+    if (++cp > max_cp) return in.substr(0, cut) + "\u2026";
+  }
+  return in;
+}
+
 // tile text: "#12\nPLA Basic\nKobaltblau\n812 g"
 inline std::string tile(const Spool &s) {
   std::string rest;
@@ -73,7 +86,7 @@ inline std::string tile(const Spool &s) {
   } else {
     rest = "nie gewogen";
   }
-  return "#" + std::to_string(s.id) + "\n" + s.name + "\n" + s.color + "\n" + rest;
+  return "#" + std::to_string(s.id) + "\n" + one_line(s.name) + "\n" + one_line(s.color) + "\n" + rest;
 }
 
 }  // namespace scale_ui
