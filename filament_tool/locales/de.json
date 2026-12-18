@@ -2953,7 +2953,6 @@
  "backups": "Sicherungen",
  "belongs on {0} · lies on a free slot": "gehört auf {0} · liegt auf einem freien Platz",
  "belongs on {0} · lies on {1}": "gehört auf {0} · liegt auf {1}",
- "cancelled": "abgebrochen",
  "catalog color": "Katalogfarbe",
  "change": "ändern",
  "charging": "lädt",
@@ -3770,5 +3769,9 @@
  "Compare the three numbers with Bambu Lab too, so the balance is right.": "Gleich auch die drei Zahlen mit Bambu Lab ab, damit der Kontostand stimmt.",
  "Credit history applied": "Credit-Verlauf übernommen",
  "estimated from the invoice": "aus der Rechnung geschätzt",
- "No credit entries found in the text": "Im Text wurden keine Credit-Einträge gefunden"
+ "No credit entries found in the text": "Im Text wurden keine Credit-Einträge gefunden",
+ "not successful": "nicht erfolgreich",
+ "Not successful · cancelled": "Nicht erfolgreich · abgebrochen",
+ "The print was not successful: the amounts were entered by hand, e.g. the weighed leftovers.": "Der Druck war nicht erfolgreich: Die Mengen wurden von Hand eingetragen, z. B. die gewogenen Reste.",
+ "{0} not successful": "{0} nicht erfolgreich"
 }

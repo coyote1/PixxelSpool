@@ -2953,7 +2953,6 @@
  "backups": "back-ups",
  "belongs on {0} · lies on a free slot": "hoort op {0} · ligt op een vrije plek",
  "belongs on {0} · lies on {1}": "hoort op {0} · ligt op {1}",
- "cancelled": "geannuleerd",
  "catalog color": "cataloguskleur",
  "change": "wijzigen",
  "charging": "laden",
@@ -3770,5 +3769,9 @@
  "Compare the three numbers with Bambu Lab too, so the balance is right.": "Vergelijk ook de drie getallen met Bambu Lab, zodat het saldo klopt.",
  "Credit history applied": "Creditgeschiedenis overgenomen",
  "estimated from the invoice": "geschat uit de factuur",
- "No credit entries found in the text": "Geen creditregels gevonden in de tekst"
+ "No credit entries found in the text": "Geen creditregels gevonden in de tekst",
+ "not successful": "niet gelukt",
+ "Not successful · cancelled": "Niet gelukt · geannuleerd",
+ "The print was not successful: the amounts were entered by hand, e.g. the weighed leftovers.": "De print is niet gelukt: de hoeveelheden zijn met de hand ingevoerd, bijv. de gewogen resten.",
+ "{0} not successful": "{0} niet gelukt"
 }
