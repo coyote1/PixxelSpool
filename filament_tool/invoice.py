@@ -6,7 +6,10 @@ never read into PixxelSpool's data; the PDF itself is kept beside the order (dat
 import hashlib
 import io
 import logging
+import os
 import re
+import threading
+import time
 from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
@@ -19,6 +22,7 @@ log = logging.getLogger("invoice")
 FOLDER = db.DATA_DIR / "invoices"
 MAX_BYTES = 20 * 1024 * 1024        # a shop invoice is a few hundred KB
 MAX_PAGES = 40
+PAGE_MAX, READ_MAX_S = 3_000_000, 20    # the drawing commands of one page, unpacked; time for the whole file
 _TOKEN = re.compile(r"^[0-9a-f]{64}$")
 _OID = re.compile(r"^[0-9A-Za-z_-]{1,40}$")
 IN_ZIP = re.compile(r"^invoices/[0-9A-Za-z_-]{1,40}\.pdf$")     # their place in a backup ZIP
@@ -71,7 +75,15 @@ def _total(text: str, label: str) -> Optional[float]:
     return (-1 if m.group(1) else 1) * _num(m.group(2)) if m else None
 
 
+_one = threading.Lock()         # one PDF at a time
+
+
 def text_of(data: bytes) -> str:
+    with _one:
+        return _text_of(data)
+
+
+def _text_of(data: bytes) -> str:
     if len(data) > MAX_BYTES:
         raise InvoiceError("The file is too large for an invoice")
     if not data.startswith(b"%PDF"):
@@ -82,9 +94,20 @@ def text_of(data: bytes) -> str:
             raise InvoiceError("The PDF is protected with a password")
         if len(r.pages) > MAX_PAGES:
             raise InvoiceError("The file is too large for an invoice")
-        # no empty or endless lines: the patterns below would take minutes on a crafted PDF
-        lines = (ln.strip()[:1000] for p in r.pages for ln in (p.extract_text() or "").splitlines())
-        return "\n".join(ln for ln in lines if ln)[:300000]
+        # a crafted PDF must not keep the app busy: page by page, with limits for size and time, no empty or endless lines
+        out, size, end = [], 0, time.monotonic() + READ_MAX_S
+        for p in r.pages:
+            body = p.get_contents()
+            if body is not None and len(body.get_data()) > PAGE_MAX or time.monotonic() > end:
+                raise InvoiceError("The file is too large for an invoice")
+            for ln in (p.extract_text() or "").splitlines():
+                ln = ln.strip()[:1000]
+                if ln and size < 300000:
+                    out.append(ln)
+                    size += len(ln) + 1
+            if size >= 300000:
+                break
+        return "\n".join(out)
     except InvoiceError:
         raise
     except Exception as e:          # a broken or crafted PDF
@@ -234,7 +257,7 @@ def _amazon(text: str, out: dict) -> dict:
     advertising)."""
     if "ASIN" not in text:
         return out
-    rows, name, ship, less = [], [], None, 0.0
+    rows, name, ship, less, ship_less = [], [], None, 0.0, 0.0
     money = rf"{_AMOUNT}\s*€"
     for ln in [x.strip() for x in text.splitlines()]:
         if re.match(r"^ASIN\b", ln):
@@ -247,17 +270,17 @@ def _amazon(text: str, out: dict) -> dict:
             rows.append({"name": title.rstrip(" ,;:-/&"), "qty": int(m.group(1)), "total": _amount(m.group(4))})
             name = []
             continue
-        m = re.match(rf"^(?:Versandkosten|Versand|Shipping|Livraison|Gastos de env[ií]o|Verzendkosten)\b.*?{money}$", ln, re.I)
-        if m:
-            ship = (ship or 0) + _amount(m.group(1))        # one line per parcel
-            name = []
-            continue
         m = re.search(rf"[-−–]\s?{money}$", ln)
         if m and re.match(r"^[^\d]*(?:Rabatt|Gutschein|Aktion|Nachlass|Discount|Promotion|Remise|Descuento|Korting)", ln, re.I):
             if re.match(r"^(?:Versand|Shipping|Livraison|Env[ií]o|Verzend)", ln, re.I):
-                ship = max(0.0, (ship or 0) - _amount(m.group(1)))
+                ship_less += _amount(m.group(1))
             else:
                 less += _amount(m.group(1))
+            name = []
+            continue
+        m = re.match(rf"^(?:Versandkosten|Versand|Shipping|Livraison|Gastos de env[ií]o|Verzendkosten)\b.*?{money}$", ln, re.I)
+        if m:
+            ship = (ship or 0) + _amount(m.group(1))        # one line per parcel
             name = []
             continue
         if re.search(r"\((?:inkl|incl|ohne|excl)\.\s*(?:USt|VAT|MwSt)\.?\)|\(TTC\)|\(HT\)|^(?:Beschreibung|Description)(?:\s*$|\s+(?:Menge|Qty|Quantity|Stück|Unit|Quantité|Cantidad|Aantal|Pr[ei]))", ln):
@@ -274,7 +297,7 @@ def _amazon(text: str, out: dict) -> dict:
     if rows:
         out["items"] = rows[:100]
     if ship is not None:
-        out["shipping"] = round(ship, 2)
+        out["shipping"] = round(max(0.0, ship - ship_less), 2)
     if re.search(r"\bAmazon\b", text):  # the sender is Amazon (an item title with "|" in it is no sender line)
         out["shop"] = "Amazon"
     return out
@@ -313,16 +336,23 @@ def read(data: bytes) -> dict:
 
 # --- the PDF files: a pending one under its hash until applied, then beside its order -------------------------------
 
+def tidy(keep_days: int = 30) -> None:
+    """Delete uploads that were never applied (after a day) and the invoices of deleted orders once the automatic
+    backups that could bring the order back are gone too. Called nightly and with every upload."""
+    for pat, days in (("pending-*.pdf", 1), ("removed/*.pdf", max(1, keep_days))):
+        for old in FOLDER.glob(pat):
+            try:
+                if old.stat().st_mtime < time.time() - days * 24 * 3600:
+                    old.unlink()
+            except OSError:
+                pass
+
+
 def stage(data: bytes) -> str:
     """Keep an uploaded invoice until it is applied (or replaced). Returns its token."""
     tok = hashlib.sha256(data).hexdigest()
     FOLDER.mkdir(parents=True, exist_ok=True)
-    for old in FOLDER.glob("pending-*.pdf"):   # only the latest few wait
-        try:
-            if old.stat().st_mtime < __import__("time").time() - 24 * 3600:
-                old.unlink()
-        except OSError:
-            pass
+    tidy(365)
     (FOLDER / f"pending-{tok}.pdf").write_bytes(data)
     return tok
 
@@ -374,12 +404,23 @@ def path(oid: str) -> Optional[Path]:
 
 
 def remove(oid: str) -> None:
+    """Off the order. Kept aside as long as the automatic backups are: restoring one brings it back with its order."""
     f = path(oid)
     if f:
         try:
-            f.unlink()
+            (FOLDER / "removed").mkdir(exist_ok=True)
+            f.replace(FOLDER / "removed" / f.name)
+            os.utime(FOLDER / "removed" / f.name)
         except OSError:
             pass
+
+
+def bring_back(oids: list) -> None:
+    """After restoring a backup: the invoices of these orders that were removed since."""
+    for oid in oids:
+        f = FOLDER / "removed" / f"{oid}.pdf"
+        if _OID.match(str(oid or "")) and f.is_file() and not (FOLDER / f.name).exists():
+            f.replace(FOLDER / f.name)
 
 
 def kept() -> list:

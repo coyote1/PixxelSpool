@@ -1368,7 +1368,6 @@
  "Not in storage: {0}": "Niet in opslag: {0}",
  "Not in the AMS": "Niet in de AMS",
  "Not in the catalog yet: {0}": "Nog niet in de catalogus: {0}",
- "Not in the catalog, left out:": "Niet in de catalogus, weggelaten:",
  "Not in your storage.": "Niet in je opslag.",
  "Not included: supports, brim and purge.": "Niet inbegrepen: supports, brim en purge.",
  "Not now": "Nu niet",
@@ -3870,5 +3869,7 @@
  "Too many items": "Te veel artikelen",
  "{0} spool deleted": "{0} spoel verwijderd",
  "{0} spools deleted": "{0} spoelen verwijderd",
- "Leave out": "Weglaten"
+ "Leave out": "Weglaten",
+ "Saved, but the PDF could not be attached. Add it in the purchase.": "Opgeslagen, maar de pdf kon niet worden toegevoegd. Voeg hem toe bij de aankoop.",
+ "Give every item a name": "Geef elk artikel een naam"
 }

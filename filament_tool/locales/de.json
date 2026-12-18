@@ -1368,7 +1368,6 @@
  "Not in storage: {0}": "Nicht im Lager: {0}",
  "Not in the AMS": "Nicht im AMS",
  "Not in the catalog yet: {0}": "Noch nicht im Katalog: {0}",
- "Not in the catalog, left out:": "Nicht im Katalog, nicht übernommen:",
  "Not in your storage.": "Nicht in deinem Lager.",
  "Not included: supports, brim and purge.": "Nicht enthalten: Stützen, Brim und Spülmengen.",
  "Not now": "Jetzt nicht",
@@ -3870,5 +3869,7 @@
  "Too many items": "Zu viele Posten",
  "{0} spool deleted": "{0} Spule gelöscht",
  "{0} spools deleted": "{0} Spulen gelöscht",
- "Leave out": "Weglassen"
+ "Leave out": "Weglassen",
+ "Saved, but the PDF could not be attached. Add it in the purchase.": "Gespeichert, aber das PDF konnte nicht angehängt werden. Füg es im Kauf hinzu.",
+ "Give every item a name": "Gib jedem Posten einen Namen"
 }

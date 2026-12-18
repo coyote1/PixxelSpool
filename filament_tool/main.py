@@ -208,9 +208,12 @@ async def same_origin_only(request: Request, call_next):
 # Size of a request body: files only where files are uploaded, everything else is small JSON. Checked by the
 # Content-Length and while reading (a body sent in chunks has none), so nobody can fill the Pi's memory.
 _BODY_MAX = 8 * 1024 * 1024
-_UPLOADS = ((re.compile(r"^/api/(3mf(/jobs)?|archive/upload)$"), 150 * 1024 * 1024), (re.compile(r"^/api/backup/restore$"), 200 * 1024 * 1024),
+_UPLOADS = ((re.compile(r"^/api/(3mf(/jobs)?|archive/upload)$"), 150 * 1024 * 1024), (re.compile(r"^/api/backup/restore$"), 2048 * 1024 * 1024),
             (re.compile(r"^/api/printer/[^/]+/image$"), 2 * 1024 * 1024),
             (re.compile(r"^/api/(orders/shop/read|invoice/read|orders/[^/]+/invoice)$"), 20 * 1024 * 1024))        # invoice.MAX_BYTES
+# without a login only a few KB are ever needed (password, passkey, pairing code, a scanned tag): many big requests at
+# the sign-in would fill the memory, the password lock comes after reading them
+_BODY_OPEN = 64 * 1024
 # content types a foreign web page can send without asking the browser first (CORS "simple" requests)
 _SIMPLE_TYPES = ("text/plain", "multipart/form-data", "application/x-www-form-urlencoded")
 
@@ -228,6 +231,8 @@ class BodyGuard:
             return await self.app(scope, receive, send)
         path = scope.get("path", "")
         limit, upload = next(((n, True) for pat, n in _UPLOADS if pat.match(path)), (_BODY_MAX, False))
+        if path.startswith("/api/auth") or path in _READER_PATHS or path == _HA_PAIR:
+            limit, upload = _BODY_OPEN, False
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
         ctype = headers.get("content-type", "").split(";")[0].strip().lower()
         error = None
@@ -285,9 +290,14 @@ def _client_key(request: Request) -> str:
         return "ha:" + ha_user(request)
     peer = request.client.host if request.client else ""
     fwd = (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip()
-    if fwd and peer in ("127.0.0.1", "::1"):
-        return fwd[:64]
-    return peer
+    who = fwd[:64] if fwd and peer in ("127.0.0.1", "::1") else peer
+    try:                                # IPv6: a line has a whole /64 network, each address would get its own tries
+        ip = ipaddress.ip_address(who.split("%")[0].strip("[]"))
+        if ip.version == 6:
+            return str(ip.ipv4_mapped or ipaddress.ip_network(f"{ip}/64", strict=False))
+    except ValueError:
+        pass
+    return who
 
 
 def _login_cookie(request: Request, resp, remember: bool = True):
@@ -1052,13 +1062,14 @@ def _confirm_update() -> None:
 def _daily_backups() -> None:
     """Nightly backup without systemd (Windows app, desktop): at 3:30, or soon after start when today's is missing."""
     from datetime import datetime, timedelta
-    from . import daily_backup
+    from . import daily_backup, invoice
     time.sleep(120)
     while True:
         try:
             if not (db.DATA_DIR / "backups" / f"inventory-{datetime.now():%Y-%m-%d}.db").exists():
                 daily_backup.run(settings.load()["backup_keep_days"])
                 offsite.run()
+            invoice.tidy(settings.load()["backup_keep_days"])
         except Exception as e:
             logging.getLogger("backup").warning("Daily backup failed: %s", e)
         now = datetime.now()
@@ -1316,7 +1327,9 @@ async def events(request: Request):
     async def stream():
         try:
             yield f"data: {json.dumps({'type': 'reader', **_reader_state})}\n\n"
-            while not await request.is_disconnected():
+            # (signed out or the password changed meanwhile: an open page gets nothing more either)
+            while not await request.is_disconnected() and (not auth.enabled() or auth.valid(request.cookies.get(auth.COOKIE, ""))
+                                                           or sidebar_signed_in(request) or ha_key_ok(request)):
                 try:
                     data = await asyncio.wait_for(q.get(), timeout=15)
                     yield f"data: {data}\n\n"
@@ -3955,42 +3968,62 @@ def _backup_zip(ha: int) -> str:
 @app.post("/api/backup/restore")
 async def backup_restore(request: Request):
     """Restore a backup (ZIP from above, its password-protected form or a single .db). The current state is backed up first."""
-    import io, zipfile
+    import tempfile
+    from fastapi.concurrency import run_in_threadpool
+    # to a file in the data folder: with many shop invoices a backup can be larger than the memory of a small Pi
+    fd, tmp = tempfile.mkstemp(prefix="restore-", suffix=".upload", dir=db.DATA_DIR)
+    try:
+        size = 0
+        with os.fdopen(fd, "wb") as fh:
+            async for chunk in request.stream():
+                size += len(chunk)
+                fh.write(chunk)
+        if not size:
+            raise logic.InventoryError("No file or file too large")
+        return await run_in_threadpool(_restore_upload, Path(tmp), request.headers.get("x-backup-password", ""))
+    finally:
+        os.unlink(tmp)
+
+
+_IMG_IN_ZIP = re.compile(r"printer-images/[A-Za-z0-9_-]{1,40}\.img")
+
+
+def _restore_upload(path: Path, pw: str):
+    """The uploaded file: a ZIP, the same protected with a password, or a database."""
+    import zipfile
     from urllib.parse import unquote
-    blob = await request.body()
-    if not blob or len(blob) > 200 * 1024 * 1024:
-        raise logic.InventoryError("No file or file too large")
-    files = {}
-    if blob[:8] == auth.MAGIC:                     # password-protected backup
-        pw = request.headers.get("x-backup-password", "")
+    with open(path, "rb") as fh:
+        head = fh.read(16)
+    if head[:8] == auth.MAGIC:                     # password-protected backup
         if not pw:
             return JSONResponse({"error": "This backup is protected with a password.", "need_password": True}, status_code=409)
         try:
-            blob = auth.decrypt_file(blob, unquote(pw))
+            path.write_bytes(auth.decrypt_file(path.read_bytes(), unquote(pw)))
         except ValueError as e:
             raise logic.InventoryError(str(e))
-    if blob[:4] == b"PK\x03\x04":
-        try:
-            with zipfile.ZipFile(io.BytesIO(blob)) as z:
-                for name in ("inventory.db", "settings.json", "homeassistant.json", "bambu.json", "job_names.json"):
-                    if name in z.namelist():
-                        # a tiny ZIP can unpack to gigabytes and take the device down: check the size first
-                        if z.getinfo(name).file_size > (500 if name == "inventory.db" else 5) * 1024 * 1024:
-                            raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
-                        files[name] = z.read(name)
-                from . import invoice
-                pdfs = [n for n in z.namelist() if invoice.IN_ZIP.match(n) and z.getinfo(n).file_size <= invoice.MAX_BYTES][:500]
-                for name in pdfs:              # shop invoices kept with orders
+        with open(path, "rb") as fh:
+            head = fh.read(16)
+    if head == b"SQLite format 3\x00":
+        return _restore({"inventory.db": path.read_bytes()})
+    if head[:4] != b"PK\x03\x04":
+        return _restore({})
+    files = {}
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = z.namelist()
+            for name in ("inventory.db", "settings.json", "homeassistant.json", "bambu.json", "job_names.json"):
+                if name in names:
+                    # a tiny ZIP can unpack to gigabytes and take the device down: check the size first
+                    if z.getinfo(name).file_size > (500 if name == "inventory.db" else 5) * 1024 * 1024:
+                        raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
                     files[name] = z.read(name)
-                if "bambu.json" in files:      # #169: own printer pictures
-                    for name in z.namelist():
-                        if re.fullmatch(r"printer-images/[A-Za-z0-9_-]{1,40}\.img", name) and z.getinfo(name).file_size <= 512 * 1024:
-                            files[name] = z.read(name)
-        except zipfile.BadZipFile:
-            raise logic.InventoryError("The ZIP file is damaged")
-    elif blob[:16] == b"SQLite format 3\x00":
-        files["inventory.db"] = blob
-    return _restore(files)
+            if "bambu.json" in files:      # #169: own printer pictures
+                for name in [n for n in names if _IMG_IN_ZIP.fullmatch(n)][:50]:
+                    if z.getinfo(name).file_size <= 512 * 1024:
+                        files[name] = z.read(name)
+            return _restore(files, pdfs=z)
+    except zipfile.BadZipFile:
+        raise logic.InventoryError("The ZIP file is damaged")
 
 
 @app.get("/api/backups")
@@ -4052,8 +4085,25 @@ def _keep_cred_files(pre: Path) -> None:
         logging.getLogger("backup").warning("Printer and Home Assistant files not saved with the backup: %s", e)
 
 
-def _restore(files: dict, remove: tuple = ()) -> dict:
+def _restore_invoices(z) -> int:
+    """The shop invoices of a backup ZIP, one after another. Returns how many did not fit any more."""
+    import shutil
+    from . import invoice
+    skipped = 0
+    for i in z.infolist():
+        if invoice.IN_ZIP.match(i.filename) and i.file_size <= invoice.MAX_BYTES:
+            if shutil.disk_usage(db.DATA_DIR).free < i.file_size + 200 * 1024 * 1024:
+                skipped += 1
+                continue
+            invoice.put_back(i.filename, z.read(i))
+    if skipped:
+        logging.getLogger("backup").warning("%d invoices of the backup not restored: not enough free space", skipped)
+    return skipped
+
+
+def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
     """Replace database (and settings/credentials if given) with the files of a backup. The current state is backed up first.
+    pdfs: the open ZIP with the shop invoices; they are taken out one at a time, after everything else was accepted.
     remove: files of _CRED_FILES that did not exist in the state restored (OPT-4, "before restore" copies)."""
     import sqlite3, tempfile
     from . import __version__
@@ -4076,6 +4126,11 @@ def _restore(files: dict, remove: tuple = ()) -> dict:
         pre = db.backup("before-restore")
         if remove or any(n in files for n in _CRED_FILES):
             _keep_cred_files(pre)
+        keys = auth.passkeys_keep()
+        chk = sqlite3.connect(tmp)                       # triggers and views of the file do not come along, PixxelSpool makes its own
+        for kind, name in chk.execute("SELECT type, name FROM sqlite_master WHERE type IN ('trigger', 'view')").fetchall():
+            chk.execute(f'DROP {kind.upper()} IF EXISTS "{name.replace(chr(34), chr(34) * 2)}"')
+        chk.commit(); chk.close()
         srcc, dstc = sqlite3.connect(tmp), db.connect()
         try:
             srcc.backup(dstc)
@@ -4085,12 +4140,27 @@ def _restore(files: dict, remove: tuple = ()) -> dict:
             settings.restore(files["settings.json"])
             if settings.load().get("lan_control") and password_needed() and not auth.enabled():
                 settings.save({"lan_control": False})       # no printer control without a password from a backup
+        try:
+            db.init()
+        except Exception as e:      # a backup PixxelSpool can't work with: everything as it was, instead of an app that does not start
+            logging.getLogger("backup").warning("Restored backup not usable: %r", e, exc_info=e)
+            srcc, dstc = sqlite3.connect(pre), db.connect()
+            try:
+                srcc.backup(dstc)
+            finally:
+                srcc.close(); dstc.close()
+            kept = pre.with_name(pre.stem + "-settings.json")
+            if "settings.json" in files and kept.exists():
+                settings.PATH.write_bytes(kept.read_bytes())
+            db.init()
+            auth.passkeys_put(keys)
+            raise logic.InventoryError("The backup can't be used. Your data is unchanged.")
+        auth.passkeys_put(keys)
         if "job_names.json" in files:
             (db.DATA_DIR / "job_names.json").write_bytes(files["job_names.json"])
         from . import invoice
-        for name, blob in files.items():
-            if name.startswith("invoices/"):
-                invoice.put_back(name, blob)
+        skipped = _restore_invoices(pdfs) if pdfs else 0
+        invoice.bring_back([o.get("id") for o in settings.load().get("orders") or [] if isinstance(o, dict) and o.get("invoice")])
         for name in remove:
             if name in _CRED_FILES and name not in files:
                 (db.DATA_DIR / name).unlink(missing_ok=True)
@@ -4109,20 +4179,6 @@ def _restore(files: dict, remove: tuple = ()) -> dict:
             for t in _printers.values():
                 t.reload()
             _sync_printers()
-        try:
-            db.init()
-        except Exception as e:      # a backup PixxelSpool can't work with: everything as it was, instead of an app that does not start
-            logging.getLogger("backup").warning("Restored backup not usable: %r", e, exc_info=e)
-            srcc, dstc = sqlite3.connect(pre), db.connect()
-            try:
-                srcc.backup(dstc)
-            finally:
-                srcc.close(); dstc.close()
-            kept = pre.with_name(pre.stem + "-settings.json")
-            if "settings.json" in files and kept.exists():
-                settings.PATH.write_bytes(kept.read_bytes())
-            db.init()
-            raise logic.InventoryError("The backup can't be used. Your data is unchanged.")
         settings.note_version(__version__)
     except ValueError:
         raise logic.InventoryError("The settings in the backup are damaged")
@@ -4137,7 +4193,7 @@ def _restore(files: dict, remove: tuple = ()) -> dict:
             _batch_set(active=False, tags=[], items=[])
         _BATCH_UNDO.unlink(missing_ok=True)
     broadcast({"type": "changed"})
-    return {"ok": True, "restored": sorted(n for n in files if "/" not in n), "previous": pre.name}
+    return {"ok": True, "restored": sorted(n for n in files if "/" not in n), "previous": pre.name, **({"skipped_invoices": skipped} if skipped else {})}
 
 
 @app.get("/api/setup")
@@ -4432,9 +4488,10 @@ def bambu_config_delete(printer: str = ""):
     _pimg_path(pid).unlink(missing_ok=True)     # #169: a new printer may get the same id
     # Q8: ids are used again: its button, its plug and queue entries fixed to it must not pass to the next printer
     habuttons.remove(pid)
-    plugs = dict(settings.load().get("plugs") or {})
-    if plugs.pop(pid, None):
-        settings.save({"plugs": plugs})
+    with settings._lock:
+        plugs = dict(settings.load().get("plugs") or {})
+        if plugs.pop(pid, None):
+            settings.save({"plugs": plugs})
     _start_pending.pop(pid, None)
     with db.session() as conn:
         conn.execute("UPDATE spools SET ams_slot = NULL, printer_id = NULL, needs_return = 1 "
@@ -5340,7 +5397,7 @@ def orders_get():
         ids = {o.get("id") for o in settings.load().get("orders") or [] if isinstance(o, dict)}     # (older versions left those of deleted orders)
         claims = [c for c in settings.load().get("claims") or [] if isinstance(c, dict) and c.get("order") in ids]
         st = settings.load()
-        orders = [{**o, "cred_fixed": insights._checked(st, o)} if isinstance(o, dict) else o for o in orders]     # compared since: edits leave the balance alone
+        orders = [{**o, "cred_fixed": insights._checked(st, o), "cred_late": bool(insights._added_since(st, o))} if isinstance(o, dict) else o for o in orders]     # compared since: edits leave the balance alone
         return {"orders": orders, "budget": insights.budget_month(), "claims": claims, **insights.credits_view(conn)}
 
 
@@ -5484,10 +5541,11 @@ def spool_dryer(spool_id: int, payload: dict = Body(...)):
 def container_checked(cid: str):
     """E: the desiccant of these cans or boxes was checked or renewed today."""
     from datetime import date
-    conts = settings.load().get("containers") or []
-    if not any(c["id"] == cid for c in conts):
-        raise logic.InventoryError("Container not found")
-    settings.save({"containers": [{**c, "checked_at": date.today().isoformat()} if c["id"] == cid else c for c in conts]})
+    with settings._lock:                # two at the same moment: both are kept
+        conts = settings.load().get("containers") or []
+        if not any(c["id"] == cid for c in conts):
+            raise logic.InventoryError("Container not found")
+        settings.save({"containers": [{**c, "checked_at": date.today().isoformat()} if c["id"] == cid else c for c in conts]})
     broadcast({"type": "changed"})
     return {"ok": True}
 

@@ -204,6 +204,121 @@ def _bad(what: str) -> ValueError:
     return ValueError(what)
 
 
+def _clean_shop_list(raw: list) -> list:
+    """The shopping list as PixxelSpool writes it: from the page as well as from a backup."""
+    clean, seen = [], set()
+    for e in raw:
+        try:
+            pid, since = int(e["id"]), str(e.get("since") or "")[:19]
+        except (TypeError, ValueError, KeyError):
+            continue
+        try:
+            qty = max(1, min(99, int(e.get("qty") or 1)))
+        except (TypeError, ValueError):
+            qty = 1
+        # state: "" = noted, "cart" = in the shop cart, "ordered" = on the way; refill = buy as refill
+        state = e.get("state") if e.get("state") in ("cart", "ordered", "soldout") else ("cart" if e.get("cart") is True else "")
+        # #69: a color can be on the list once not ordered yet and once per order
+        key = (pid, str(e.get("order") or "")[:20] if state == "ordered" else None)
+        if key not in seen and re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", since):
+            seen.add(key)
+            # #64: price per spool from a recorded order (shipping and credits included) and the order's id
+            try:
+                price = round(float(e["price"]), 2) if e.get("price") is not None and 0 <= float(e["price"]) <= 10000 else None
+            except (TypeError, ValueError):
+                price = None
+            order = str(e.get("order") or "")[:20]
+            parcel = str(e.get("parcel") or "")[:20] if state == "ordered" else ""    # #71: shipped in this parcel
+            # the color split over several parcels: how many of its spools are in which parcel
+            split = {}
+            if state == "ordered" and isinstance(e.get("parcels"), dict):
+                for k, v in list(e["parcels"].items())[:20]:
+                    try:
+                        if 1 <= int(v) <= 999:
+                            split[str(k)[:20]] = int(v)
+                    except (TypeError, ValueError):
+                        pass
+            clean.append({"id": pid, "since": since, "qty": qty, **({"state": state} if state else {}), **({"parcel": parcel} if parcel and not split else {}),
+                          **({"parcels": split} if split else {}),
+                          **({"refill": True} if e.get("refill") is True else {}),
+                          **({"price": price} if price is not None else {}), **({"order": order} if order else {})})
+    return clean[:300]
+
+
+def _number(v, whole: bool = False, lo: float = -1e7, hi: float = 1e7):
+    """v when it is a usable number, else None."""
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or not lo <= v <= hi:
+        return None
+    return int(v) if whole else v
+
+
+def _clean_order(o: dict) -> dict:
+    """Numbers stay numbers (the page shows and adds them), lists stay lists of entries; the rest stays as written."""
+    o = dict(o)
+    for k in ("total", "shipping", "subtotal", "goods", "gift", "credits_used", "credits_taken", "credits_earned", "credits_added", "redeemed_cut"):
+        if o.get(k) is not None and _number(o[k]) is None or k in o and o[k] is None and k not in ("goods", "gift", "subtotal"):
+            o.pop(k)
+    for k in ("items", "goods_lines"):
+        if k not in o:
+            continue
+        rows = []
+        for it in o[k] if isinstance(o[k], list) else []:
+            if not isinstance(it, dict) or not isinstance(it.get("id", ""), (str, int)):
+                continue
+            it = {**it, "qty": _number(it.get("qty"), True, 1, 9999) or 1}
+            for n in ("total", "price", "paid"):
+                if it.get(n) is not None and _number(it[n]) is None:
+                    it[n] = None
+            rows.append(it)
+        o[k] = rows
+    if "invoice" in o and not isinstance(o["invoice"], dict):
+        o.pop("invoice")
+    return o
+
+
+def _clean_backup_lists(data: dict) -> None:
+    """Orders, shopping list, parts, complaints and suppliers of a backup: what the page could not work with, or what
+    would end up in it as more than text (a prepared file), is left out."""
+    text = lambda v: isinstance(v, str) and bool(v)
+    if "shop_list" in data:
+        data["shop_list"] = _clean_shop_list(data["shop_list"])
+    if "orders" in data:
+        data["orders"] = [_clean_order(o) for o in data["orders"] if text(o.get("id"))]
+        for o in data["orders"]:
+            for k in ("date", "credits_due", "arrived"):
+                if o.get(k) is not None and not re.fullmatch(r"\d{4}-\d\d-\d\d.*", str(o[k])):
+                    o[k] = "2020-01-01" if k == "date" else None
+    if "parcels" in data:
+        data["parcels"] = [p for p in data["parcels"] if text(p.get("id")) and isinstance(p.get("order", ""), str)]
+    if "parts" in data:
+        out = []
+        for p in data["parts"]:
+            if not text(p.get("id")) or not text(p.get("name")):
+                continue
+            p = {**p, "qty": _number(p.get("qty"), True, 0, 9999) or 0}
+            for k in ("min", "life", "price"):
+                if p.get(k) is not None and _number(p[k]) is None:
+                    p.pop(k)
+            p["mounted"] = [m for m in (p.get("mounted") if isinstance(p.get("mounted"), list) else []) if isinstance(m, dict) and text(m.get("id"))]
+            out.append(p)
+        data["parts"] = out
+    if "claims" in data:
+        out = []
+        for c in data["claims"]:
+            if not text(c.get("id")) or not text(c.get("order")):
+                continue
+            c = {**c, "items": [{**i, "qty": _number(i.get("qty"), True, 1, 9999) or 1} for i in (c.get("items") if isinstance(c.get("items"), list) else [])
+                                if isinstance(i, dict) and isinstance(i.get("id"), (str, int))]}
+            if "refund" in c and _number(c["refund"]) is None:
+                c.pop("refund")
+            out.append(c)
+        data["claims"] = out
+    if data.get("suppliers"):
+        data["suppliers"] = [x for x in data["suppliers"] if text(x.get("id")) and text(x.get("name"))]
+    if "climate" in data:
+        data["climate"] = {k: v for k, v in data["climate"].items() if isinstance(v, dict)}
+
+
 def check(blob: bytes) -> dict:
     """The settings of a backup, looked through before they replace anything: PixxelSpool would not start any more with
     storages it can't read. Raises ValueError when they are unusable; a single odd value falls back to its default."""
@@ -233,6 +348,7 @@ def check(blob: bytes) -> dict:
         raise _bad("cabinets")
     if any(not str(e.get("id", "")).isdigit() for e in data.get("shop_list") or []):
         raise _bad("shop_list")
+    _clean_backup_lists(data)
     if "containers" in data:
         data["containers"] = clean_containers(data["containers"])
     if data.get("min_stock"):
@@ -740,43 +856,7 @@ def save(patch: dict) -> dict:
         if isinstance(patch.get("shop_prices"), str):
             cur["shop_prices"] = patch["shop_prices"][:16]
         if isinstance(patch.get("shop_list"), list):
-            clean, seen = [], set()
-            for e in patch["shop_list"]:
-                try:
-                    pid, since = int(e["id"]), str(e.get("since") or "")[:19]
-                except (TypeError, ValueError, KeyError):
-                    continue
-                try:
-                    qty = max(1, min(99, int(e.get("qty") or 1)))
-                except (TypeError, ValueError):
-                    qty = 1
-                # state: "" = noted, "cart" = in the shop cart, "ordered" = on the way; refill = buy as refill
-                state = e.get("state") if e.get("state") in ("cart", "ordered", "soldout") else ("cart" if e.get("cart") is True else "")
-                # #69: a color can be on the list once not ordered yet and once per order
-                key = (pid, str(e.get("order") or "")[:20] if state == "ordered" else None)
-                if key not in seen and re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", since):
-                    seen.add(key)
-                    # #64: price per spool from a recorded order (shipping and credits included) and the order's id
-                    try:
-                        price = round(float(e["price"]), 2) if e.get("price") is not None and 0 <= float(e["price"]) <= 10000 else None
-                    except (TypeError, ValueError):
-                        price = None
-                    order = str(e.get("order") or "")[:20]
-                    parcel = str(e.get("parcel") or "")[:20] if state == "ordered" else ""    # #71: shipped in this parcel
-                    # the color split over several parcels: how many of its spools are in which parcel
-                    split = {}
-                    if state == "ordered" and isinstance(e.get("parcels"), dict):
-                        for k, v in list(e["parcels"].items())[:20]:
-                            try:
-                                if 1 <= int(v) <= 999:
-                                    split[str(k)[:20]] = int(v)
-                            except (TypeError, ValueError):
-                                pass
-                    clean.append({"id": pid, "since": since, "qty": qty, **({"state": state} if state else {}), **({"parcel": parcel} if parcel and not split else {}),
-                                  **({"parcels": split} if split else {}),
-                                  **({"refill": True} if e.get("refill") is True else {}),
-                                  **({"price": price} if price is not None else {}), **({"order": order} if order else {})})
-            cur["shop_list"] = clean[:300]
+            cur["shop_list"] = _clean_shop_list(patch["shop_list"])
         # #64: recorded shop orders (written by insights.record_order) and the Bambu Lab credits balance
         if isinstance(patch.get("suppliers"), list):  # written by insights.save_supplier / record_shop
             cur["suppliers"] = [dict(c) for c in patch["suppliers"] if isinstance(c, dict)][:500]
@@ -785,15 +865,7 @@ def save(patch: dict) -> dict:
         if isinstance(patch.get("claims"), list):     # written by insights.save_claim
             cur["claims"] = [dict(c) for c in patch["claims"] if isinstance(c, dict)][:1000]
         if isinstance(patch.get("orders"), list):
-            def _order(o: dict) -> dict:     # numbers stay numbers (the page shows them), the rest stays as written
-                o = dict(o)
-                for k in ("total", "shipping", "credits_used", "credits_taken", "credits_earned"):
-                    if k in o and not (isinstance(o[k], (int, float)) and not isinstance(o[k], bool) and abs(o[k]) < 1e7):
-                        o.pop(k)
-                if not isinstance(o.get("items", []), list):
-                    o["items"] = []
-                return o
-            cur["orders"] = [_order(o) for o in patch["orders"] if isinstance(o, dict)][-10000:]     # never drop a recorded purchase
+            cur["orders"] = [_clean_order(o) for o in patch["orders"] if isinstance(o, dict)][-10000:]     # never drop a recorded purchase
         for k in ("credits", "credits_used_before"):
             if k in patch:
                 cur[k] = _clamp(patch.get(k), 0, 10 ** 7, 0)

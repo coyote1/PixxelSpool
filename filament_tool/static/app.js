@@ -855,7 +855,7 @@ function fmtW(g) {
   const o = g / OZ; return o >= 16 ? nfix(o / 16, 2) + " lb" : nfix(o, !o ? 0 : o < 1 ? 2 : o < 10 ? 1 : 0) + " oz";
 }
 // a temperature from °C; with a range "190–230 °C"
-const tconv = (c) => TUNIT() === "f" ? Math.round(+c * 9 / 5 + 32) : c;
+const tconv = (c) => TUNIT() === "f" ? Math.round(+c * 9 / 5 + 32) : +c;
 const fmtT = (c, c2) => c == null || c === "" ? "–" : `${tconv(c)}${c2 != null && c2 !== "" ? "–" + tconv(c2) : ""} ${TUNIT() === "f" ? "°F" : "°C"}`;
 const fmtT1 = (c) => c == null ? "–" : fmt1(TUNIT() === "f" ? c * 9 / 5 + 32 : c) + "\u00a0" + (TUNIT() === "f" ? "°F" : "°C");   // one decimal (climate)
 const TSYM = () => TUNIT() === "f" ? "°F" : "°C";
@@ -6228,7 +6228,7 @@ const shopUrl = (p) => esc(p.brand
   : `https://${STORE()}.store.bambulab.com/search?q=` + encodeURIComponent(`${p.line} ${p.name_en || p.color_name || ""}`));
 // #58/#62: status of a listed color (only a note for you) and "buy as refill"
 const SHOP_STATES = () => [["", L("Noted")], ["cart", L("In cart")], ["ordered", L("Ordered")], ["soldout", L("Out of stock")]];
-const stateSel = (p, attr) => `<select class="stsel st-${p.state || "open"}" ${attr}="${p.id}" aria-label="${esc(L("Status"))}" title="${esc(L("Status"))}">${
+const stateSel = (p, attr) => `<select class="stsel st-${esc(p.state || "open")}" ${attr}="${p.id}" aria-label="${esc(L("Status"))}" title="${esc(L("Status"))}">${
   SHOP_STATES().map(([v, l]) => `<option value="${v}"${(p.state || "") === v ? " selected" : ""}>${esc(v === "ordered" && p.parcel ? L("Shipped") : l)}</option>`).join("")}</select>`;   // #121: in a parcel = shipped
 // beta.15: only with a spool -> no refill button; only as a refill -> always on
 const refillBtn = (p, attr) => p.sold_as === "spool" ? "" : p.sold_as === "refill" ? `<button class="small rfl on" disabled aria-pressed="true" title="${esc(L("Bambu Lab sells this color only as a refill."))}">✓ ${L("Refill")}</button>` : `<button class="small rfl${p.refill ? " on" : ""}" ${attr} aria-pressed="${p.refill ? "true" : "false"}" title="${esc(L("Buy as refill (no spool)"))}">${p.refill ? "✓ " : ""}${L("Refill")}</button>`;
@@ -6247,7 +6247,7 @@ function catState(pid) {
   return o.state === "cart" ? "cart" : o.state === "soldout" ? "soldout" : "list";
 }
 const notedLabel = (pid) => ({ shipped: L("shipped"), ordered: L("ordered"), cart: L("in cart"), soldout: L("out of stock") })[catState(pid)] || L("on the list");
-const chipP = (p, extra = "", unnote = false, note = false) => `<li${unnote ? ` data-k="${p.id}${p.state === "ordered" ? "-" + esc(p.order || "") : ""}"` : ""}${unnote && p.state ? ` class="st-${p.state}"` : ""}${unnote && p.state === "ordered" ? ` data-o="${esc(p.order || "")}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${extra}</span></span>
+const chipP = (p, extra = "", unnote = false, note = false) => `<li${unnote ? ` data-k="${p.id}${p.state === "ordered" ? "-" + esc(p.order || "") : ""}"` : ""}${unnote && p.state ? ` class="st-${esc(p.state)}"` : ""}${unnote && p.state === "ordered" ? ` data-o="${esc(p.order || "")}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}${extra}</span></span>
   ${unnote ? refillBtn(p, `data-refill="${p.id}"`) || `<span class="rflgap" aria-hidden="true"></span>` : ""}${p.discontinued ? `<span class="discmark" title="${esc(L("Bambu Lab no longer sells this color"))}">${L("no longer available")}</span>` : `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>`}${unnote ? stateSel(p, "data-state") : ""}${unnote ? `<span class="qty" role="group" aria-label="${esc(L("Number of spools"))}"><button class="small" data-qty="${p.id}" data-d="-1" title="${esc(p.qty > 1 ? L("One less") : L("Remove from shopping list"))}" aria-label="${esc(p.qty > 1 ? L("One less") : L("Remove from shopping list"))}">${p.qty > 1 ? "−" : "×"}</button><b>${p.qty || 1}</b><button class="small" data-qty="${p.id}" data-d="1" title="${esc(L("One more"))}" aria-label="${esc(L("One more"))}">+</button></span>` : ""}${note ? `<button class="small" data-note="${p.id}" title="${esc(L("Add to shopping list"))}" aria-label="${esc(L("Add to shopping list"))}">+</button>` : ""}</li>`;
 // FLIP: remember where keyed rows are before a redraw, then let them glide from there to their new place;
 // the row that travels furthest is lifted above the others, new rows fade in
@@ -6391,7 +6391,7 @@ function bulkHint(list) {
 const credAdded = (o) => o.credits_booked === false ? 0 : o.credits_added != null ? +o.credits_added : o.imported && !o.credits_due ? 0 : +o.credits_earned || 0;
 // the credits balance after changing an order to used/earned; have: what there is for it without the order
 function credAfter(o, balance, used, earned) {
-  if (o.cred_fixed) return { have: Infinity, after: balance };       // compared with Bambu Lab since: that number stays
+  if (o.cred_fixed) return { have: Infinity, after: Math.max(0, balance + (o.cred_late ? earned - (+o.credits_earned || 0) : 0)) };       // compared with Bambu Lab since: that number stays
   const diff = credAdded(o) ? earned - (+o.credits_earned || 0) : 0;
   if (o.imported) return { have: Infinity, after: Math.max(0, balance + diff) };
   const have = balance + (o.credits_taken != null ? +o.credits_taken : +o.credits_used || 0);
@@ -6513,20 +6513,27 @@ function orderDialog(ed = null) {
   const unsplit = () => { const ul = wrap.querySelector("#oItems");
     for (const li of [...wrap.querySelectorAll("#oRest > li")]) { li.querySelector("input[type=checkbox]").checked = li.dataset.was === "1"; ul.append(li); }
     wrap.querySelector("#oRestBox").hidden = true; };
+  const dropInvoice = () => {
+    invTok = ""; extras = []; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has");
+    wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit();
+    if ($("#oEarn").dataset.rate) { delete $("#oEarn").dataset.rate; $("#oEarn").value = "0"; $("#oEarn").closest(".kpi").classList.remove("est"); }
+    sum();
+  };
+  const noInvoice = (msg) => { dropInvoice(); invMsg(`<p class="owarn">⚠︎ ${esc(msg)}</p>`); };
   const useInvoice = async (file) => {
     const btn = wrap.querySelector("[data-oinvp]");
     invBusy = true; btn.disabled = true;
     try { await showInvoice(file); }
-    catch (e) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(tr(e.message || String(e)))}</p>`); }
+    catch (e) { noInvoice(tr(e.message || String(e))); }
     finally { invBusy = false; btn.disabled = false; }
   };
   const showInvoice = async (file) => {
     invMsg(`<p class="sub">${esc(L("Reading the invoice …"))}</p>`);
     let d;
     try { d = await invRead(file, "draft"); }
-    catch (e) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(tr(e.message))}</p>`); return; }
-    if (d.same) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(L("This invoice belongs to your order of {0} already.", dateShort(d.same.date)))}</p>`); return; }
-    if (!d.items.length) { invTok = ""; invMsg(`<p class="owarn">⚠︎ ${esc(L("There is no filament of the catalog on this invoice."))}</p>`); return; }
+    catch (e) { return noInvoice(tr(e.message)); }
+    if (d.same) return noInvoice(L("This invoice belongs to your order of {0} already.", dateShort(d.same.date)));
+    if (!d.items.length) return noInvoice(L("There is no filament of the catalog on this invoice."));
     invTok = d.token; extras = d.unknown || [];
     wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit();     // a second invoice replaces the first
     const ul = wrap.querySelector("#oItems"), seen = new Set();
@@ -6590,9 +6597,7 @@ function orderDialog(ed = null) {
     if (e.target === wrap || e.target.closest("[data-ox]")) return close();
     const rf = e.target.closest("[data-orf]");
     if (e.target.closest("[data-oinvp]")) { picking = true; const f = await invoicePick(false); setTimeout(() => { picking = false; }, 500); if (f.length) useInvoice(f[0]); return; }
-    if (e.target.closest("[data-oinvx]")) { invTok = ""; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has"); wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit();
-      if ($("#oEarn").dataset.rate) { delete $("#oEarn").dataset.rate; $("#oEarn").value = "0"; $("#oEarn").closest(".kpi").classList.remove("est"); }
-      sum(); return; }
+    if (e.target.closest("[data-oinvx]")) return dropInvoice();
     if (rf) { const on = !rf.classList.contains("on"); rf.classList.toggle("on", on); rf.setAttribute("aria-pressed", on); rf.textContent = (on ? "✓ " : "") + L("Refill"); sum(); return; }
     // bring the credits up to date with the Bambu Lab shop without leaving the order
     const cc = e.target.closest("[data-ocrcmp]");
@@ -11672,7 +11677,13 @@ async function editOrderDialog(o, balance) {
   requestAnimationFrame(() => wrap.classList.add("in"));
   const q = (s) => wrap.querySelector(s), whole = (s) => credInt(q(s).value);
   const sum = () => {
-    const sub = [...wrap.querySelectorAll(other ? ".gp" : ".op")].reduce((a, x) => a + num(x.value), 0), ship = num(q("#eShip")?.value), gift = num(q("#eGift")?.value), used = whole("#eUsed");
+    let sub = [...wrap.querySelectorAll(other ? ".gp" : ".op")].reduce((a, x) => a + num(x.value), 0);
+    if (other) {            // as the server works it out: without prices the sum stays, a discount of the whole invoice too
+      const had = goods.some((g) => g.total != null), was = goods.reduce((a, g) => a + (+g.total || 0), 0);
+      if (!had && ![...wrap.querySelectorAll(".gp")].some((x) => x.value.trim())) sub = +o.subtotal || 0;
+      else if (had && o.invoice) sub = Math.max(0, sub - Math.max(0, was - (+o.subtotal || 0)));
+    }
+    const ship = num(q("#eShip")?.value), gift = num(q("#eGift")?.value), used = whole("#eUsed");
     const { have, after } = credAfter(o, balance, used, whole("#eEarn"));
     q("#eSum").innerHTML = `${other && !goods.length ? `<div class="ordtot"><span class="sub">${L("Credits afterwards")}</span><b>${credNum(after)}</b></div>`
       : `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100 - gift))}</b><span class="sub">${esc(L("credits afterwards: {0}", credNum(after)))}</span></div>
@@ -11690,7 +11701,8 @@ async function editOrderDialog(o, balance) {
     if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); return sum(); }
     const ok = e.target.closest("[data-ook]"); if (!ok || ok.disabled) return;
     ok.disabled = true;
-    const gl = [...wrap.querySelectorAll(".glines li")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: li.querySelector(".gqty").value, total: plainNum(li.querySelector(".gp").value) })).filter((g) => g.name);
+    const gl = [...wrap.querySelectorAll(".glines li")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: li.querySelector(".gqty").value, total: plainNum(li.querySelector(".gp").value) })).filter((g) => g.name || g.total !== "");
+    if (gl.some((g) => !g.name)) { ok.disabled = false; toast(L("Give every item a name")); return; }
     try {
       const r = await api(`api/orders/${encodeURIComponent(o.id)}`, { method: "PATCH", body: { date: q("#eDay").value, credits_used: q("#eUsed").value.trim(), credits_earned: q("#eEarn").value.trim(),
         ...(other ? (goods.length ? { goods: gl, shipping: q("#eShip").value.trim() } : {}) : { shipping: q("#eShip").value.trim(), gift: q("#eGift").value.trim(), totals: [...wrap.querySelectorAll(".op")].map((x) => x.value.trim()) }) } });
@@ -11780,7 +11792,7 @@ function invoiceDialog(p, ordersList) {
     const goods = (p.other || []).map((x) => `${x.qty}× ${x.name}`).join(", ");
     const rest = [...(p.unknown || []).map((x) => `${x.qty}× ${x.name}${x.code ? ` (${x.code})` : ""}`)];
     const left = rest.join(", ");
-    body += `${rest.length ? `<p class="sub owarn ordhint">${p.order ? `${L("Not in the catalog, left out:")} ${esc(left)}` : esc(L("Not in the catalog yet: {0}", left))}</p>` : ""}
+    body += `${rest.length ? `<p class="sub owarn ordhint">${esc(L("Not in the catalog yet: {0}", left))}</p>` : ""}
       ${p.other.length && p.kind !== "other" ? `<p class="sub ordhint">${esc(!p.part ? `${L("Not filament, left out:")} ${goods}` : p.part.order
         ? L("Not filament: {0}. It goes to your order without filament of {1} ({2}).", goods, dateShort(p.part.date), money(p.part.total))
         : L("Not filament: {0}. It becomes an order without filament of its own ({1}).", goods, money(p.part.total)))}</p>` : ""}`;
@@ -11977,6 +11989,9 @@ function ordShopRow(o) {
 // color, the brand named in the title (or the shop's own, when it names none), clearly better than any other color
 const FIL_BRANDS = ["bambu", "sunlu", "esun", "geeetech", "polymaker", "3djake", "prusament", "overture", "eryone", "elegoo", "creality", "anycubic", "jayo", "kingroon",
   "tinmorry", "amolen", "amazon", "extrudr", "fiberlogy", "fillamentum", "colorfabb", "formfutura", "ziro", "iemai", "hatchbox", "inland", "spectrum", "rosa3d", "azurefilm", "recreus", "duramic", "tecbears", "isanmate", "arianeplast", "das", "redline"];
+const FINISH = [["silk", "seide", "seidenglanz"], ["matte", "matt", "mate", "mat"], ["wood", "holz"], ["marble", "marmor"], ["glow", "leuchtend", "nachleuchtend"], ["galaxy"], ["metal", "metallic", "metall"],
+  ["sparkle", "glitter", "glitzer"], ["translucent", "transparent", "transluzent", "clear"], ["rainbow", "regenbogen"], ["velvet"]];
+const SHADE = /^(dark|light|dunkel|hell|deep|tief|sky|himmel|navy|marine|mint|neon|fluo|pastel|pastell)/;
 function receiptMatcher(all, shop) {
   const words = (t) => [...new Set(String(t || "").toLowerCase().split(/[^\p{L}\p{N}]+/u).filter((x) => x.length >= 2))];
   // one spelling per material: PA6-CF and "PA 6 Carbon Fiber" are pa + cf, ecoPLA is pla; "2 PC" is a number of pieces
@@ -11997,6 +12012,9 @@ function receiptMatcher(all, shop) {
     // "compatible with Bambu Lab", "for Bambu Lab": not its brand
     const own = tidy(name).replace(/\b(kompatibel|compatible|geeignet|passend|suitable|fits|für|fuer|for|pour|para|voor)\b.*$/, (x, w, at) => (at > 12 ? " " : x));
     const title = words(tidy(name)), tset = new Set(title), ownW = words(own), named = ownW.filter((x) => known.some((k) => near(x, k)));
+    if (/trockner|dryer|trockenbox|dry ?box|connector|reinigungs|cleaning|\bdüse|nozzle|halter|holder/i.test(own)) return null;      // a device or accessory for filament
+    const finish = (ws) => FINISH.filter((f) => ws.some((x) => f.includes(x))).length && FINISH.flatMap((f, n) => ws.some((x) => f.includes(x)) ? [n] : []).join() || "";
+    const shade = (ws) => ws.filter((x) => SHADE.test(x)).map((x) => x.match(SHADE)[0]).join();
     const base = words(own).find((x) => BASE.includes(x)), fib = (ws) => ["cf", "gf"].filter((x) => ws.includes(x)).join();
     const score = (s) => {
       const brand = brandOf(s), l = words(tidy(s.line)).filter((x) => !near(x, brand) && x !== "lab");
@@ -12004,12 +12022,16 @@ function receiptMatcher(all, shop) {
       if (named.length ? !named.some((x) => near(x, brand)) && !special : !special && !words(shop).some((x) => near(x, brand))) return 0;
       const lb = l.find((x) => BASE.includes(x));
       if (lb && (lb !== base || fib(l) !== fib(ownW))) return 0;
+      const cw = [s.name_de, s.name_en, s.color_name].flatMap(words);
+      if (finish(ownW) !== finish(l) && finish(ownW) !== finish([...l, ...cw])) return 0;       // silk, matte, marble …: another filament
+      if (shade(ownW) && !cw.some((x) => SHADE.test(x))) return 0;                              // "Dark Blue" is not "Blue"
       const c = [s.name_de, s.name_en, s.color_name].map(words).find((c) => c.length && c.every((x) => tset.has(x)));
       return c ? [...l, ...c].filter((x) => tset.has(x)).length / (l.length + c.length) : 0;
     };
-    const ranked = spools.map((s) => [score(s), s]).filter(([v]) => v >= 0.6).sort((a, b) => b[0] - a[0]);
-    const best = ranked[0], second = ranked.find(([, s]) => s.product_id !== best?.[1].product_id);
-    return best && !(second && second[0] >= best[0]) ? best[1].product_id : null;
+    const hits = (s) => [...new Set([s.line, s.name_de, s.name_en, s.color_name].flatMap((t) => words(tidy(t))))].filter((x) => tset.has(x)).length;
+    const ranked = spools.map((s) => [score(s), hits(s), s]).filter(([v]) => v >= 0.6).sort((a, b) => b[0] - a[0] || b[1] - a[1]);
+    const best = ranked[0], second = ranked.find(([, , s]) => s.product_id !== best?.[2].product_id);
+    return best && !(second && second[0] >= best[0] && second[1] >= best[1]) ? best[2].product_id : null;
   };
 }
 // "+ Other shop": spools that are here already (also empty ones) and belong to no order, their price per color,
@@ -12151,6 +12173,7 @@ async function shopDialog(ed = null) {
     if (rc.total != null) $w("#shRc").textContent = L("Receipt: {0}", money(rc.total));
     total();
   };
+  let savedId = ed?.id || "";
   w.addEventListener("click", async (e) => {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     const tb = e.target.closest("[data-shtab]"); if (tb) return tab(tb.dataset.shtab);
@@ -12160,12 +12183,13 @@ async function shopDialog(ed = null) {
     if (e.target.closest("[data-shpdf]")) { const f = await invoicePick(false); if (f.length) { pdf = f[0]; $w("#shFile").textContent = f[0].name; await fill(await f[0].arrayBuffer()); } return; }
     const ok = e.target.closest("[data-shsave]"); if (!ok || ok.disabled) return;
     ok.disabled = true;
-    const body = { edit: ed?.id || "", supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, goods_lines: gl().filter((g) => g.name),
+    const body = { edit: savedId, supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, goods_lines: gl().filter((g) => g.name),
       lines: groups().map((g) => ({ id: g.id, spools: g.spools, missing: g.gone, total: num($w(`[data-shl="${g.id}"]`)?.value) })) };
     try {
       const o = await api("api/orders/shop", { method: "POST", body });
-      if (pdf) await invoiceAttachUnread(o.id, await pdf.arrayBuffer());
-      sh.close(null); toast(L(ed ? "Saved" : "Purchase saved")); await refresh(); await loadOrders();
+      savedId = o.id;                       // saving again after an error changes this one, no second purchase
+      const kept = !pdf || await invoiceAttachUnread(o.id, await pdf.arrayBuffer()).catch(() => false);
+      sh.close(null); toast(kept ? L(ed ? "Saved" : "Purchase saved") : L("Saved, but the PDF could not be attached. Add it in the purchase.")); await refresh(); await loadOrders();
       if (ed) orderView(o.id);
     } catch (err) { ok.disabled = false; toast(tr(err.message)); }
   });
@@ -12340,9 +12364,12 @@ async function partsPick(only = "") {
     okp.disabled = true;
     try {
       let n = 0;
-      for (const [oid, pick] of by) n += (await api("api/parts", { method: "POST", body: { from_order: oid, pick } })).added;
+      for (const [oid, pick] of by) {
+        n += (await api("api/parts", { method: "POST", body: { from_order: oid, pick } })).added;
+        w.querySelectorAll(`[data-pp="${CSS.escape(oid)}"]:checked`).forEach((x) => { x.checked = false; });      // a second try does not add them twice
+      }
       toast(Lp(n, "{0} part added to the spare parts", "{0} parts added to the spare parts")); sh.close(null); loadParts();
-    } catch (err) { toast(tr(err.message)); }
+    } catch (err) { okp.disabled = false; toast(tr(err.message)); }
   });
 }
 async function partDialog(p) {
@@ -12433,14 +12460,15 @@ async function claimDialog(o, c = null) {
   if (!items.length && (o.kind === "other" || o.kind === "shop") && (o.name || +o.subtotal)) {   // without filament: its lines
     try { items = (await api(`api/orders/${encodeURIComponent(o.id)}/goods`)).lines.map((g, n) => ({ id: "g" + n, name: g.name, qty: g.qty || 1, total: g.total, goods: true })); } catch (e) { items = []; }
   }
-  items = [...items, ...(c?.items || []).filter((i) => String(i.id).startsWith("gone-")).map((i) => ({ ...i, goods: true }))];      // not on the order any more
-  const picked = (id) => (c?.items || []).find((i) => String(i.id) === String(id));
+  const here = new Set(items.map((i) => String(i.id)));
+  items = [...items, ...(c?.items || []).filter((i) => !here.has(String(i.id))).map((i) => ({ ...i, goods: true }))];      // not on the order any more
+  const picked = (i, n) => (c?.items || []).find((x) => String(x.id) === String(i.id) && (x.n == null || x.n === n));       // n: which line, a color can be there twice
   const opt = (list, cur) => list.map(([k, t]) => `<option value="${k}"${k === cur ? " selected" : ""}>${esc(L(t))}</option>`).join("");
   const field = (id, label, inner, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin">${inner}</span></label>`;
   const sh = ordSheet(c ? L("Complaint") : L("Complain about this order"), esc(L("For a defective spool, a wrong or missing item or a damaged parcel. Note the ticket number of the shop to keep track.")),
-    `${items.length ? `<p class="sub osec">${esc(L("What is it about?"))}</p><ul class="shop orditems ordro clitems">${items.map((i) => { const p = (products || []).find((x) => String(x.id) === String(i.id)); const sel = picked(i.id);
-      return `<li><label class="ordchk"><input type="checkbox" data-cli="${esc(String(i.id))}"${sel ? " checked" : ""}>${i.goods ? `<span class="gico" aria-hidden="true">${icon("box")}</span>` : p ? sw(p) : ""}<span class="grow"><span class="oname">${esc(i.name)}</span></span></label>
-        ${i.qty > 1 ? `<span class="ordf"><input class="op" type="number" min="1" max="${i.qty}" value="${sel?.qty || 1}" data-cliq="${esc(String(i.id))}" aria-label="${esc(L("Quantity"))}"><span class="sub">/ ${i.qty}</span></span>` : ""}</li>`; }).join("")}</ul>` : ""}
+    `${items.length ? `<p class="sub osec">${esc(L("What is it about?"))}</p><ul class="shop orditems ordro clitems">${items.map((i, n) => { const p = (products || []).find((x) => String(x.id) === String(i.id)); const sel = picked(i, n);
+      return `<li><label class="ordchk"><input type="checkbox" data-cli="${n}"${sel ? " checked" : ""}>${i.goods ? `<span class="gico" aria-hidden="true">${icon("box")}</span>` : p ? sw(p) : ""}<span class="grow"><span class="oname">${esc(i.name)}</span>${i.refill ? `<span class="ometa"><span class="rfl on">${L("Refill")}</span></span>` : ""}</span></label>
+        ${i.qty > 1 ? `<span class="ordf"><input class="op" type="number" min="1" max="${i.qty}" value="${sel?.qty || 1}" data-cliq="${n}" aria-label="${esc(L("Quantity"))}"><span class="sub">/ ${i.qty}</span></span>` : ""}</li>`; }).join("")}</ul>` : ""}
     <div class="kpis ordkpis oa-kpis">
       ${field("clWhat", items.length ? L("Something else?") : L("What is it about?"), `<input id="clWhat" value="${esc(c?.what || "")}" autocomplete="off" placeholder="${esc(L("e.g. the box was crushed"))}">`, "odate")}
       ${field("clReason", L("Reason"), `<select id="clReason">${opt(CLAIM_REASONS, c?.reason || "defect")}</select>`)}
@@ -12454,7 +12482,7 @@ async function claimDialog(o, c = null) {
   // refunded: what the chosen spools cost (the price paid per spool, shipping and credits shared out), until typed over
   let refundAuto = !c?.refund;
   const refundSum = () => [...w.querySelectorAll("[data-cli]:checked")].reduce((a, x) => {
-    const i = items.find((it) => String(it.id) === x.dataset.cli); if (!i) return a;
+    const i = items[+x.dataset.cli]; if (!i) return a;
     const each = i.paid != null ? +i.paid : (+i.total || 0) / Math.max(1, +i.qty || 1);
     return a + each * +(w.querySelector(`[data-cliq="${x.dataset.cli}"]`)?.value || 1);
   }, 0);
@@ -12478,7 +12506,7 @@ async function claimDialog(o, c = null) {
       ok.disabled = true;
       const body = { id: c?.id, order: o.id, what: $w("#clWhat").value, reason: $w("#clReason").value, ticket: $w("#clTicket").value, status: $w("#clStatus").value,
         refund: plainNum($w("#clRefund").value), note: $w("#clNote").value,
-        items: [...w.querySelectorAll("[data-cli]:checked")].map((x) => ({ id: x.dataset.cli, qty: +(w.querySelector(`[data-cliq="${x.dataset.cli}"]`)?.value || 1) })) };
+        items: [...w.querySelectorAll("[data-cli]:checked")].map((x) => ({ id: items[+x.dataset.cli].id, n: +x.dataset.cli, qty: +(w.querySelector(`[data-cliq="${x.dataset.cli}"]`)?.value || 1) })) };
       try { await api("api/claims", { method: "POST", body }); toast(L("Saved")); done(true); sh.close(null); } catch (err) { ok.disabled = false; toast(tr(err.message)); }
     });
   });
@@ -12508,7 +12536,7 @@ function ordRow(o) {
     ${bare ? `<b class="otot ocred">${cr ? esc(L("{0} credits", cr)) : ""}</b>` : `<b class="otot">${money(o.total)}</b>`}${CHEV}</button>`;
 }
 const ordCredState = (o) => o.credits_booked === false ? (o.credits_due ? L("expected on {0}", dateShort(o.credits_due)) : L("14 days after delivery")) : L("credited");
-const ordArrivedDay = (o) => { if (!o.credits_due) return ""; const t = new Date(o.credits_due + "T12:00:00"); t.setDate(t.getDate() - 14); return t.toISOString().slice(0, 10); };
+const ordArrivedDay = (o) => { if (o.arrived) return String(o.arrived).slice(0, 10); if (!o.credits_due) return ""; const t = new Date(o.credits_due + "T12:00:00"); t.setDate(t.getDate() - 14); return t.toISOString().slice(0, 10); };
 // one recorded order, in the style of "Record an order": its colors with what has arrived, its invoice, the numbers as
 // tiles, the total; from here it is edited, ordered again or deleted
 async function orderView(oid) {

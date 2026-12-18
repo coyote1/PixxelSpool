@@ -76,6 +76,9 @@ def _bed(area) -> Optional[tuple]:
     return min(xs), min(ys), max(xs), max(ys)
 
 
+MAX_SEGMENTS = 12_000_000      # about 190 MB; a plate of many hours has some millions
+
+
 class _Paths:
     """One pass over the G-code: every extruding move becomes a segment, kept apart by class (_HIDDEN) with a mark
     at the end of every layer, so a big print can leave a class out afterwards."""
@@ -85,7 +88,7 @@ class _Paths:
         self.lim = (bed[0] - 2, bed[1] - 2, bed[2] + 2, bed[3] + 2) if bed else None
         self.ox, self.oy = origin
         self.parts = [bytearray() for _ in range(4)]
-        self.counts = [0, 0, 0, 0]
+        self.counts, self.total = [0, 0, 0, 0], 0
         self.marks = []             # per layer: counts per class at its end
         self.zs, self.features, self._fid, self._fcls = [], [], {}, []
         self.box = [math.inf, math.inf, math.inf, -math.inf, -math.inf, -math.inf]
@@ -105,6 +108,10 @@ class _Paths:
         self.parts[c] += _REC.pack(q(a[0] - self.ox), q(a[1] - self.oy), q(b[0] - self.ox), q(b[1] - self.oy), q(z),
                                    len(self.marks), min(255, q(w)), min(255, q(h)), min(255, fil), feat)
         self.counts[c] += 1
+        self.total += 1
+        if self.total > MAX_SEGMENTS:
+            from . import threemf
+            raise threemf.TooLarge("The file is too large.")
         bx = self.box
         if a[0] < bx[0] or b[0] < bx[0]: bx[0] = min(a[0], b[0])
         if a[1] < bx[1] or b[1] < bx[1]: bx[1] = min(a[1], b[1])

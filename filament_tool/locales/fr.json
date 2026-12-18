@@ -1368,7 +1368,6 @@
  "Not in storage: {0}": "Pas en stock : {0}",
  "Not in the AMS": "Pas dans l’AMS",
  "Not in the catalog yet: {0}": "Pas encore dans le catalogue : {0}",
- "Not in the catalog, left out:": "Pas dans le catalogue, ignoré :",
  "Not in your storage.": "Pas dans ton stockage.",
  "Not included: supports, brim and purge.": "Non inclus : supports, brim et purge.",
  "Not now": "Pas maintenant",
@@ -3870,5 +3869,7 @@
  "Too many items": "Trop d’articles",
  "{0} spool deleted": "{0} bobine supprimée",
  "{0} spools deleted": "{0} bobines supprimées",
- "Leave out": "Retirer"
+ "Leave out": "Retirer",
+ "Saved, but the PDF could not be attached. Add it in the purchase.": "Enregistré, mais le PDF n’a pas pu être joint. Ajoutez-le dans l’achat.",
+ "Give every item a name": "Donnez un nom à chaque article"
 }

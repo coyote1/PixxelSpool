@@ -40,6 +40,7 @@ MAX_UPLOAD = 150 * 1024 * 1024      # like the web upload
 _BAD, _BIG = "bad packet length", "file too large"      # log only
 # MQTT: a connection must log in within LOGIN_WAIT s; packets before the login stay small
 LOGIN_WAIT, MQTT_MAX_PRE, MQTT_MAX = 10, 64 * 1024, 4 * 1024 * 1024
+FTP_LOGIN_WAIT, FTP_CONNS, FTP_PER_IP = 30, 32, 8
 MQTT_CONNS, MQTT_PER_IP = 16, 4      # open MQTT connections, in all and per address
 PENDING_TTL, PENDING_MAX = 600, 64   # plates of print commands whose file has not come (yet)
 # wrong access codes (FTP and MQTT): FAIL_MAX within FAIL_WINDOW s refuse that address for FAIL_BLOCK s
@@ -528,6 +529,8 @@ class _Printer:
         self.pending: dict = {}        # file name -> (plate from the print command, when)
         self._done: dict = {}          # file name -> received file, until it goes into the queue
         self.conns: dict = {}          # ip -> open MQTT connections
+        self.ftps: dict = {}           # ip -> open FTP connections
+        self.asked: dict = {}          # (ip, port) -> when its "who is there" was logged last
         self._capped = 0.0             # when a connection over the limit was logged last
 
     # --- announcement (what the slicer's device list shows)
@@ -807,21 +810,37 @@ class _Printer:
         peer = w.get_extra_info("peername")
         ip = peer[0] if peer else "?"
         say = lambda t: w.write((t + "\r\n").encode())
-        user, authed, prot, pasv, cwd, tries = "", False, False, None, "/", 0
         if _is_blocked(ip):
             _login_blocked(ip, "FTP")
             say("421 Too many wrong access codes, try again later")
             w.close()
             return
+        if sum(self.ftps.values()) >= FTP_CONNS or self.ftps.get(ip, 0) >= FTP_PER_IP:
+            w.close()
+            return
+        self.ftps[ip] = self.ftps.get(ip, 0) + 1
+        try:
+            await self._ftp(r, w, ip)
+        finally:
+            self.ftps[ip] -= 1
+            if not self.ftps[ip]:
+                del self.ftps[ip]
+
+    async def _ftp(self, r: asyncio.StreamReader, w: asyncio.StreamWriter, ip: str) -> None:
+        say = lambda t: w.write((t + "\r\n").encode())
+        user, authed, prot, pasv, cwd, tries = "", False, False, None, "/", 0
+        began = time.monotonic()
         say("220 PixxelSpool")
         try:
             while True:
-                line = (await asyncio.wait_for(r.readline(), 300)).decode(errors="replace").strip()
+                # before the login: little time in all, and nothing in the log but the result
+                left = 300 if authed else FTP_LOGIN_WAIT - (time.monotonic() - began)
+                line = (await asyncio.wait_for(r.readline(), max(0.1, left))).decode(errors="replace").strip()
                 if not line:
                     break
                 cmd, _, arg = line.partition(" ")
                 cmd = cmd.upper()
-                if cmd != "PASS":
+                if cmd != "PASS" and authed:
                     _event(f"FTP {cmd} {arg}"[:200])
                 if cmd == "USER":
                     user = arg
@@ -941,7 +960,7 @@ class _Printer:
         (2 bytes, little-endian, all of it), JSON, A7 A7."""
         async def handle(r: asyncio.StreamReader, w: asyncio.StreamWriter) -> None:
             peer = w.get_extra_info("peername")
-            buf = b""
+            buf, frames = b"", 0
             try:
                 while True:
                     chunk = await asyncio.wait_for(r.read(4096), 30)
@@ -962,7 +981,15 @@ class _Printer:
                             d = None
                         cmd = d.get("login") if isinstance(d, dict) else None
                         cmd = cmd if isinstance(cmd, dict) else {}
-                        _event(f"port {port} from {peer[0]}: {cmd.get('command')}")
+                        frames += 1
+                        now = time.time()
+                        if now - self.asked.get((peer[0], port), 0) > 60:       # (anyone can ask: the log must not fill up)
+                            if len(self.asked) > 256:
+                                self.asked.clear()
+                            self.asked[(peer[0], port)] = now
+                            _event(f"port {port} from {peer[0]}: {str(cmd.get('command'))[:40]!r}")
+                        if frames > 20:
+                            return
                         if cmd.get("command") == "detect":
                             out = json.dumps({"login": {"command": "detect", "sequence_id": cmd.get("sequence_id", "0"),
                                                         "id": self.sn, "model": self.devs[0]["code"], "name": self.devs[0]["name"],

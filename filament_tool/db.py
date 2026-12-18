@@ -27,10 +27,12 @@ RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings
                # COD-1/OPT-1: a running stock check, the bulk inventory's undo list and their unfinished writes
                "audit.json", "audit.tmp", "batch-undo.json", "batch.tmp")
 RESET_FILES += ("homeassistant.json.bak", "auth.tmp", "push.tmp", "offsite.tmp", "bambu.tmp", "homeassistant.tmp",
-                "wireless_readers.tmp", "job_names.json.tmp", "job_done.json.tmp")
+                "wireless_readers.tmp", "job_names.json.tmp", "job_done.json.tmp",
+                "ha_links.json", "ha_links.tmp", "habuttons.json", "habuttons.tmp")      # pairing keys of Home Assistant
 # COD-1: the print archive (print files) and the plate pictures of prints (a new database gives out ids 1, 2, … again);
 # the owner's decision: the automatic backups and the printer pictures go too
-RESET_DIRS = ("archive", "archive-backup", "thumbs", "backups", "printer-images")
+# and the shop invoices (name, address), the virtual printer (access code, key) and files uploaded for the check
+RESET_DIRS = ("archive", "archive-backup", "thumbs", "backups", "printer-images", "invoices", "vprinter", "3mf-check")
 RESET_GLOBS = ("hms-*.json",)       # caches: error texts of the printers
 
 

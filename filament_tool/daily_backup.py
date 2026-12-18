@@ -27,6 +27,8 @@ def run(keep: int = 30) -> str:
         if old.name < f"inventory-{day}.db":
             old.unlink()
             old.with_name(old.stem + "-settings.json").unlink(missing_ok=True)
+    from . import invoice
+    invoice.tidy(keep)
     return target.name
 
 
