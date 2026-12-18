@@ -725,6 +725,17 @@ def parts_view(conn: sqlite3.Connection) -> list:
     return sorted(out, key=lambda p: (not (p["low"] or p["worn"]), str(p.get("name") or "").lower()))
 
 
+# what a nozzle usually lasts in print hours, by its material: Bambu Lab names no figure (a nozzle is swapped by its
+# state); these are common values from users for PLA/PETG. Abrasive filament (CF, GF) wears it much faster.
+NOZZLE_LIFE = ((r"wolfram|tungsten|carbide|karbid|carbure", 3000), (r"geh[äa]rt|hardened|endurecid|tremp|gehard", 1000),
+               (r"edelstahl|stainless|inoxidable|inox|roestvrij", 500), (r"^(?!.*(?:fan|l[üu]fter|cooling|ventil)).*(?:d[üu]se|nozzle|hotend|boquilla|buse)", 500))
+
+
+def nozzle_life(name: str) -> int:
+    """Print hours a nozzle of this name usually lasts (0: not a nozzle)."""
+    return next((h for pat, h in NOZZLE_LIFE if re.search(pat, str(name or ""), re.I)), 0)
+
+
 def _parts() -> list:
     return [p for p in settings.load().get("parts") or [] if isinstance(p, dict)]
 
@@ -807,7 +818,7 @@ def parts_from_order(oid: str) -> int:
             parts = [{**x, "qty": int(x.get("qty") or 0) + q} if x is hit else x for x in parts]
         else:
             parts.append({"id": "p" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17] + str(n), "name": name[:80], "qty": q, "min": 0,
-                          "life": 0, "note": "", "price": None, "order": oid, "mounted": []})
+                          "life": nozzle_life(name), "note": "", "price": None, "order": oid, "mounted": []})
         n += q
     settings.save({"parts": parts})
     return n

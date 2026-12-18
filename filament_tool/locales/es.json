@@ -3749,5 +3749,6 @@
  "{0} parts added to the spare parts": "{0} piezas añadidas a repuestos",
  "{0} print hours": "{0} horas de impresión",
  "{0}: {1} h": "{0}: {1} h",
- "Unmount": "Desmontar"
+ "Unmount": "Desmontar",
+ "For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster.": "Para boquillas se rellena un valor habitual. El filamento abrasivo (CF, GF) desgasta la boquilla mucho más rápido."
 }

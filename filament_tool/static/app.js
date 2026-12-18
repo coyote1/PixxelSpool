@@ -11875,12 +11875,13 @@ async function shopDialog() {
   if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#shName")?.focus());
 }
 // spare parts and accessories (Options › Shopping): stock, minimum, mounted on a printer with its print hours
-let PARTS = [];
+let PARTS = [], NOZZLE_LIFE = [];
+const nozzleLife = (name) => (NOZZLE_LIFE.find(([p]) => new RegExp(p, "i").test(name || "")) || [])[1] || 0;
 const partHrs = (h) => String(h).replace(/\./, DEC());
 const partPrinters = () => [...new Set((overview?.printers || []).map((p) => p.name).filter(Boolean))];
 async function loadParts() {
   const box = $("#partbox"); if (!box) return;
-  try { PARTS = (await api("api/parts")).parts; } catch (e) { return; }
+  try { const r = await api("api/parts"); PARTS = r.parts; NOZZLE_LIFE = r.nozzle_life || []; } catch (e) { return; }
   const n = PARTS.length, low = PARTS.filter((p) => p.low || p.worn).length;
   optSum("#parttool", n ? [Lp(n, "{0} part", "{0} parts"), low ? Lp(low, "{0} needs attention", "{0} need attention") : ""].filter(Boolean).join(" · ") : "");
   box.innerHTML = `<div class="optcard ordlist">${PARTS.map((p) => {
@@ -11902,7 +11903,7 @@ async function partDialog(p) {
     `<div class="kpis ordkpis oa-kpis">
       ${field("ptName", L("Name"), `value="${esc(p?.name || "")}" autocomplete="off" placeholder="${esc(L("e.g. Hardened steel nozzle 0.4 mm"))}"`, "odate")}
       ${field("ptQty", L("In stock"), `type="number" min="0" max="9999" value="${p ? p.qty : 1}"`)}${field("ptMin", L("Minimum"), `type="number" min="0" max="999" value="${p ? p.min || "" : ""}" placeholder="–"`)}
-      ${field("ptPrice", L("Price each"), `inputmode="decimal" data-money value="${p?.price != null ? esc(priceStr(p.price)) : ""}" placeholder="–"`)}${field("ptLife", L("Lasts (print hours)"), `type="number" min="0" max="100000" value="${p?.life || ""}" placeholder="–"`)}
+      ${field("ptPrice", L("Price each"), `inputmode="decimal" data-money value="${p?.price != null ? esc(priceStr(p.price)) : ""}" placeholder="–"`)}${field("ptLife", L("Lasts (print hours)"), `type="number" min="0" max="100000" value="${p?.life || ""}" placeholder="–" title="${esc(L("For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster."))}"`)}
       ${field("ptNote", L("Note"), `value="${esc(p?.note || "")}" autocomplete="off"`, "odate")}
     </div>
     ${p ? `<p class="sub osec">${esc(L("Mounted"))}</p>${mounts ? `<ul class="shop orditems ordro">${mounts}</ul>` : `<p class="sub">${esc(L("Not mounted on a printer."))}</p>`}
@@ -11911,6 +11912,10 @@ async function partDialog(p) {
   const w = sh.wrap, $w = (q) => w.querySelector(q);
   const num = (v) => String(v || "").replace(/\s|€/g, "").replace(",", ".");
   const after = () => { loadParts(); };
+  // a nozzle: what it usually lasts, as long as nobody typed a value
+  let lifeAuto = !p?.life;
+  $w("#ptLife").addEventListener("input", () => { lifeAuto = false; });
+  $w("#ptName").addEventListener("input", () => { if (lifeAuto) { const h = nozzleLife($w("#ptName").value); $w("#ptLife").value = h || ""; } });
   w.addEventListener("click", async (e) => {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     try {

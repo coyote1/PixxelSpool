@@ -5249,7 +5249,7 @@ def orders_get():
 @app.get("/api/parts")
 def parts_get():
     with db.session() as conn:
-        return {"parts": insights.parts_view(conn)}
+        return {"parts": insights.parts_view(conn), "nozzle_life": [[p, h] for p, h in insights.NOZZLE_LIFE]}
 
 
 @app.post("/api/parts")

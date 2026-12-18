@@ -3749,5 +3749,6 @@
  "{0} parts added to the spare parts": "{0} pièces ajoutées aux pièces",
  "{0} print hours": "{0} heures d’impression",
  "{0}: {1} h": "{0} : {1} h",
- "Unmount": "Démonter"
+ "Unmount": "Démonter",
+ "For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster.": "Pour les buses, une valeur courante est remplie. Un filament abrasif (CF, GF) use la buse bien plus vite."
 }

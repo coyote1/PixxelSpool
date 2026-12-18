@@ -3749,5 +3749,6 @@
  "{0} parts added to the spare parts": "{0} Teile ins Ersatzteillager übernommen",
  "{0} print hours": "{0} Druckstunden",
  "{0}: {1} h": "{0}: {1} h",
- "Unmount": "Ausbauen"
+ "Unmount": "Ausbauen",
+ "For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster.": "Bei Düsen wird ein üblicher Wert eingetragen. Abrasives Filament (CF, GF) nutzt eine Düse viel schneller ab."
 }

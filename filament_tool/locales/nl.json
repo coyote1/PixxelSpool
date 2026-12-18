@@ -3749,5 +3749,6 @@
  "{0} parts added to the spare parts": "{0} onderdelen toegevoegd",
  "{0} print hours": "{0} printuren",
  "{0}: {1} h": "{0}: {1} u",
- "Unmount": "Demonteren"
+ "Unmount": "Demonteren",
+ "For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster.": "Voor nozzles wordt een gangbare waarde ingevuld. Schurend filament (CF, GF) slijt een nozzle veel sneller."
 }
