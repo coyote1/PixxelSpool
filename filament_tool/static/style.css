@@ -5021,5 +5021,9 @@ ul.shop li > .rflgap { display: inline-block; }
 .lockhow small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--quiet); }
 /* running orders: the colors in the same rows as the order's own window */
 .ordlive { margin: 8px 0 4px; }
+.ordlive .orditems li { gap: 8px; }
+.ordlive .ordchk { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; }
+.ordlive .ordchk .swatch { flex: none; }
+.ordlive .ordf { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
 .ordlive .orditems li.arrived .ordchk { opacity: .75; }
 .ordlive .orditems .arrat { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
