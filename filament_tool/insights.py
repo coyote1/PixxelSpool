@@ -456,6 +456,7 @@ def set_entry(product_id: int, state: Optional[str] = None, refill: Optional[boo
     settings.save({"shop_list": lst})
 
 
+CREDITS_GUESS_DAYS = 21     # an imported order older than this: its credits are issued already (delivery + 14 days)
 CREDITS_PER_UNIT = 100      # Bambu Lab: 100 credits = 1 € (or 1 unit of the shop currency)
 
 
@@ -553,6 +554,126 @@ def credits_view(conn: sqlite3.Connection) -> dict:
     return {"credits": int(st.get("credits") or 0), "pending": pending, "pending_sum": sum(x["credits"] for x in pending),
             "redeemed": sum(int(o.get("credits_used") or 0) for o in st.get("orders") or []) + int(st.get("credits_used_before") or 0),
             "early": early}
+
+
+def _earn_guess(total, shipping, day: str) -> dict:
+    """Credits an imported Bambu Lab order most likely earned: 1 per unit paid for the goods (not the shipping),
+    rounded up, as Bambu Lab grants them; promotions (double credits) are not on the invoice, the credit history
+    from the shop corrects that. Older than CREDITS_GUESS_DAYS: in the balance already, else still pending."""
+    n = int(math.ceil(max(0.0, float(total or 0) - float(shipping or 0)) - 1e-9))
+    try:
+        old = (datetime.now().date() - date.fromisoformat(str(day)[:10])).days > CREDITS_GUESS_DAYS
+    except ValueError:
+        old = True
+    out = {"credits_earned": n, "credits_estimated": True, "credits_booked": old or not n}
+    if not out["credits_booked"]:
+        out["credits_due"] = (date.fromisoformat(str(day)[:10]) + timedelta(days=CREDITS_GUESS_DAYS)).isoformat()
+    return out
+
+
+_HIST_MONTHS = {"jan": 1, "ene": 1, "janv": 1, "feb": 2, "fév": 2, "fev": 2, "févr": 2, "mär": 3, "mar": 3, "mrt": 3, "mars": 3, "apr": 4,
+                "abr": 4, "avr": 4, "mai": 5, "may": 5, "mei": 5, "jun": 6, "juin": 6, "jul": 7, "juil": 7, "aug": 8, "ago": 8, "aoû": 8,
+                "aou": 8, "sep": 9, "sept": 9, "set": 9, "okt": 10, "oct": 10, "nov": 11, "dez": 12, "dec": 12, "dic": 12, "déc": 12}
+
+
+def _hist_day(s: str) -> str:
+    m = re.search(r"(\d{1,2})\.?\s+([^\W\d_]{3,5})\.?\s+(\d{4})", s) or re.search(r"([^\W\d_]{3,5})\.?\s+(\d{1,2}),?\s+(\d{4})", s)
+    if not m:
+        m2 = re.search(r"(\d{4})-(\d{2})-(\d{2})", s)
+        return m2.group(0) if m2 else ""
+    d, mon, y = (m.group(1), m.group(2), m.group(3)) if m.group(1).isdigit() else (m.group(2), m.group(1), m.group(3))
+    k = mon.lower()
+    mo = _HIST_MONTHS.get(k) or _HIST_MONTHS.get(k[:4]) or _HIST_MONTHS.get(k[:3])
+    try:
+        return date(int(y), mo, int(d)).isoformat() if mo else ""
+    except ValueError:
+        return ""
+
+
+def parse_credit_history(text: str) -> list:
+    """The "Recent activity" list of the credits page in the Bambu Lab shop, copied as text (any language): one entry
+    per amount line ("+154", "- 3.937"): {order, amount (signed), day, pending, label}."""
+    out, block = [], []
+    for ln in [x.strip() for x in str(text or "").splitlines()]:
+        if not ln:
+            continue
+        m = re.fullmatch(r"([+\-−–])\s?(\d{1,3}(?:[.,'’\s]\d{3})*|\d+)", ln)
+        if not m:
+            block.append(ln)
+            continue
+        joined = "\n".join(block)
+        no = re.search(r"#?\b([A-Z]{2}\d{15,20})\b", joined)
+        n = int(re.sub(r"\D", "", m.group(2)))
+        out.append({"order": no.group(1) if no else "", "amount": n if m.group(1) == "+" else -n, "day": _hist_day(joined),
+                    "pending": bool(re.search(r"ausstehend|pending|en attente|pendiente|in behandeling|in afwachting", joined, re.I)),
+                    "label": next((b for b in block if not re.search(r"\d{4}|#", b) and len(b) > 3), "")[:60]})
+        block = []
+    return out
+
+
+@settings.changes
+def apply_credit_history(text: str) -> dict:
+    """Take over the credit history of the Bambu Lab shop: the credits each order really earned (promotions too) and
+    whether they are issued yet, and the credits that belong to no order (rewards, coupons) as entries of their own.
+    Entries there already are not added twice. The balance itself stays: compare the three numbers for that."""
+    rows = parse_credit_history(text)
+    if not rows:
+        raise ValueError("No credit entries found in the text")
+    st = settings.load()
+    orders = [dict(o) if isinstance(o, dict) else o for o in st.get("orders") or []]
+    earned: dict = {}
+    for r in rows:
+        if r["order"] and r["amount"] > 0:
+            e = earned.setdefault(r["order"], {"n": r["amount"], "issued": False, "day": r["day"]})
+            e["n"] = max(e["n"], r["amount"])
+            e["issued"] |= not r["pending"]
+            e["day"] = min(e["day"] or r["day"], r["day"] or e["day"])      # the first entry is on the order day
+    changed, unknown = 0, []
+    for no, e in earned.items():
+        mine = [o for o in orders if isinstance(o, dict) and o.get("shop_no") == no]
+        if not mine:                        # recorded by hand without its order number: same day, same credits
+            hit = [o for o in orders if isinstance(o, dict) and not o.get("shop_no") and o.get("kind") != "shop"
+                   and str(o.get("date"))[:10] == e["day"] and int(o.get("credits_earned") or 0) == e["n"]]
+            if len(hit) == 1:
+                hit[0]["shop_no"] = no
+                mine = hit
+        if not mine:
+            unknown.append(no)
+            continue
+        # one shop order recorded as two (filament and other goods): shared out by what was paid for the goods
+        base = [max(0.0, float(o.get("total") or 0) - float(o.get("shipping") or 0)) for o in mine]
+        parts = [int(e["n"] * b / sum(base)) if sum(base) else 0 for b in base]
+        parts[base.index(max(base))] += e["n"] - sum(parts)
+        for o, n in zip(mine, parts):
+            new = {"credits_earned": n, "credits_booked": e["issued"] or not n}
+            if any(o.get(k) != v for k, v in new.items()) or o.get("credits_estimated"):
+                o.update(new)
+                o.pop("credits_estimated", None)
+                if e["issued"]:
+                    o.pop("credits_due", None)
+                changed += 1
+    # rewards and coupons: credits without an order, kept as entries of their own (once)
+    added = 0
+    stamp = "x" + datetime.now().strftime("%Y%m%d%H%M%S")
+    for r in rows:
+        if r["order"] or not r["day"]:
+            continue
+        key = "credits_earned" if r["amount"] > 0 else "credits_used"
+        if any(isinstance(o, dict) and o.get("kind") == "other" and not float(o.get("subtotal") or 0) and str(o.get("date"))[:10] == r["day"]
+               and int(o.get(key) or 0) == abs(r["amount"]) for o in orders):
+            continue
+        added += 1
+        orders.append({"id": f"{stamp}-h{added}", "kind": "other", "name": r["label"], "date": r["day"], "imported": True, "items": [],
+                       "subtotal": 0, "shipping": 0, "total": 0, "credits_used": max(0, -r["amount"]), "credits_taken": 0,
+                       "credits_earned": max(0, r["amount"]), "credits_booked": not r["pending"]})
+    # redeemed credits now recorded with an entry were counted as "redeemed before" by the last comparison
+    used_new = sum(int(o.get("credits_used") or 0) for o in orders if isinstance(o, dict)) - sum(
+        int(o.get("credits_used") or 0) for o in st.get("orders") or [] if isinstance(o, dict))
+    patch: dict = {"orders": orders}
+    if used_new > 0 and int(st.get("credits_used_before") or 0):
+        patch["credits_used_before"] = max(0, int(st["credits_used_before"]) - used_new)
+    settings.save(patch)
+    return {"orders": changed, "added": added, "unknown": unknown, "entries": len(rows)}
 
 
 @settings.changes
@@ -1881,8 +2002,9 @@ def _other_apply(conn: sqlite3.Connection, inv: dict, plan: dict, meta: dict) ->
         new, n = f"{stamp}-{n}", n + 1
     order = {"id": new, "kind": "other", "name": name, "date": inv.get("date") or datetime.now().strftime("%Y-%m-%d"),
              "shop_no": inv.get("order_no"), "invoice": meta, "imported": True, "shipping": plan["shipping"],
-             "credits_used": plan["credits_used"], "credits_taken": 0, "credits_earned": 0, "credits_booked": True,
-             "subtotal": plan["subtotal"], "total": plan["total"], "items": []}
+             "credits_used": plan["credits_used"], "credits_taken": 0,
+             "subtotal": plan["subtotal"], "total": plan["total"], "items": [],
+             **_earn_guess(plan["total"], plan["shipping"], inv.get("date") or "")}
     settings.save({"orders": (st.get("orders") or []) + [order]})
     return {"order": new, "spools": 0, "kept": 0}
 
@@ -1931,8 +2053,8 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
                 changed += conn.execute("UPDATE spools SET order_id = ?, price = ?, price_own = 0 WHERE id = ? AND order_id IS NULL",
                                         (new, it["paid"], s["id"])).rowcount
     order = {"id": new, "date": inv.get("date") or datetime.now().strftime("%Y-%m-%d"), "shop_no": inv.get("order_no"), "invoice": meta,
-             "imported": True, "shipping": plan["shipping"], "credits_used": plan["credits_used"], "credits_taken": 0, "credits_earned": 0,
-             "credits_booked": True, "subtotal": sub, "total": round(sub + extra, 2),
+             "imported": True, "shipping": plan["shipping"], "credits_used": plan["credits_used"], "credits_taken": 0,
+             **_earn_guess(round(sub + extra, 2), plan["shipping"], inv.get("date") or ""), "subtotal": sub, "total": round(sub + extra, 2),
              "items": [{"id": it["id"], "name": it["name"], "qty": it["qty"], "total": it["total"],
                         "price": round(it["total"] / max(1, it["qty"]), 2), "paid": it["paid"], "refill": it["refill"],
                         **({"free": True} if it.get("free") else {})} for it in plan["items"]]}

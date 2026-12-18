@@ -3755,5 +3755,20 @@
  "Take over spare parts": "Reprendre des pièces",
  "Choose what you want to keep in the spare parts. Items in stock already count up.": "Choisis ce qui va dans les pièces. Ce qui est déjà en stock s’ajoute.",
  "Take over": "Reprendre",
- "From orders": "Depuis les commandes"
+ "From orders": "Depuis les commandes",
+ "Paste history": "Coller l’historique",
+ "Credit history from Bambu Lab": "Historique des crédits Bambu Lab",
+ "In the Bambu Lab shop open Account › Credits › Recent activity, select the list (every page) and copy it. Paste it here: PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.": "Dans la boutique Bambu Lab, ouvre Compte › Crédits › Activité récente, sélectionne la liste (chaque page) et copie-la. Colle-la ici : PixxelSpool reprend les crédits de chaque commande, promotions comprises, et ajoute récompenses et coupons.",
+ "Paste the list here": "Colle la liste ici",
+ "Credit history": "Historique des crédits",
+ "{0} order updated": "{0} commande mise à jour",
+ "{0} orders updated": "{0} commandes mises à jour",
+ "{0} entry without an order added": "{0} entrée sans commande ajoutée",
+ "{0} entries without an order added": "{0} entrées sans commande ajoutées",
+ "{0} order not found here": "{0} commande introuvable ici",
+ "{0} orders not found here": "{0} commandes introuvables ici",
+ "Compare the three numbers with Bambu Lab too, so the balance is right.": "Compare aussi les trois nombres avec Bambu Lab pour que le solde soit juste.",
+ "Credit history applied": "Historique des crédits appliqué",
+ "estimated from the invoice": "estimé d’après la facture",
+ "No credit entries found in the text": "Aucune entrée de crédits trouvée dans le texte"
 }

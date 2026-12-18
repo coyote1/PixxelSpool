@@ -5304,6 +5304,17 @@ def claim_delete(cid: str):
     return {"ok": True}
 
 
+@app.post("/api/credits/history")
+def credits_history(payload: dict = Body(...)):
+    """The credit history copied from the credits page of the Bambu Lab shop: credits per order, rewards, coupons."""
+    try:
+        res = insights.apply_credit_history(str(payload.get("text") or "")[:200000])
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return res
+
+
 @app.post("/api/credits")
 def credits_reconcile(payload: dict = Body(...)):
     """Compare the credits with Bambu Lab's page: available, pending and redeemed as shown there."""

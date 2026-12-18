@@ -11471,6 +11471,26 @@ async function credReconcile(d) {
     else toast(L("Saved"));
   } catch (e) { toast(tr(e.message)); }
 }
+// the credit history of the Bambu Lab shop, copied and pasted: what each order really earned (promotions too),
+// rewards and coupons. The three numbers are compared separately (credReconcile).
+function credHistory() {
+  const sh = ordSheet(L("Credit history from Bambu Lab"), esc(L("In the Bambu Lab shop open Account › Credits › Recent activity, select the list (every page) and copy it. Paste it here: PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.")),
+    `<textarea id="chText" rows="10" class="chtext" placeholder="${esc(L("Paste the list here"))}" aria-label="${esc(L("Credit history"))}"></textarea>`,
+    `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-chgo>${L("Apply")}</button>`, "ordsmall credhist");
+  const w = sh.wrap;
+  w.addEventListener("click", async (e) => {
+    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
+    if (!e.target.closest("[data-chgo]")) return;
+    try {
+      const r = await api("api/credits/history", { method: "POST", body: { text: w.querySelector("#chText").value } });
+      sh.close(null); await refresh(); loadOrders();
+      const lines = [Lp(r.orders, "{0} order updated", "{0} orders updated"), Lp(r.added, "{0} entry without an order added", "{0} entries without an order added")];
+      if (r.unknown.length) lines.push(Lp(r.unknown.length, "{0} order not found here", "{0} orders not found here") + ": " + r.unknown.join(", "));
+      await ask(lines.map(esc).join("<br>") + `<span class="dlgnote">${esc(L("Compare the three numbers with Bambu Lab too, so the balance is right."))}</span>`, { html: true, title: L("Credit history applied"), noCancel: true });
+    } catch (err) { toast(tr(err.message)); }
+  });
+  if (matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => w.querySelector("#chText")?.focus());
+}
 // #170: credits earned with orders, not booked yet (Bambu Lab adds them 14 days after delivery)
 const credPending = () => (SET().orders || []).filter((o) => o.credits_booked === false).reduce((a, o) => a + (+o.credits_earned || 0), 0);
 // #64: orders and Bambu Lab credits (Options › Shopping and prices)
@@ -11673,7 +11693,7 @@ async function loadOrders() {
       <div class="crstats">${stat(d.credits, L("Available"), money(d.credits / 100))}${stat(d.pending_sum, L("Pending"), money(d.pending_sum / 100))}${stat(d.redeemed, L("Redeemed"), money(d.redeemed / 100))}</div>
       ${rows.map(([day, g]) => `<div class="optrow"><span>+${credNum(g.sum)}<small class="ohint">${esc(Lp(g.n, "{0} order", "{0} orders"))}</small></span><span class="sub">${esc(day ? L("expected on {0}", dateShort(day)) : L("14 days after delivery"))}</span></div>`).join("")}
       ${d.early ? `<div class="crnote">${esc(L("{0} of the available credits come from recent orders. Bambu Lab probably still lists them as pending: compare the numbers once.", credNum(d.early)))}</div>` : ""}
-      <div class="optfoot"><button class="small${d.early ? " primary" : ""}" id="credCmp">${L("Compare with Bambu Lab")}</button><button class="small" id="otherAdd">+ ${L("Add credits")}</button></div>
+      <div class="optfoot"><button class="small${d.early ? " primary" : ""}" id="credCmp">${L("Compare with Bambu Lab")}</button><button class="small" id="otherAdd">+ ${L("Add credits")}</button><button class="small" id="credHist">${L("Paste history")}</button></div>
     </div><p class="sub">${L("100 credits = 1 {0}. What you earn with an order is added 14 days after delivery.", CUR())}</p>`;
   const row = ordRow;
   const list = d.orders.slice(0, 6);
@@ -11682,6 +11702,7 @@ async function loadOrders() {
     <div class="optfoot">${d.orders.length > list.length ? `<button class="small" id="ordMore">${L("Show all ({0})", d.orders.length)}</button>` : ""}<button class="small" id="invImport">${L("Import invoices")}</button><button class="small" id="shopAdd">+ ${L("Other shop")}</button></div></div>`;
   if ($("#ordMore")) $("#ordMore").onclick = () => ordArchive(d);
   $("#credCmp").onclick = () => credReconcile(d);
+  $("#credHist").onclick = () => credHistory();
   $("#otherAdd").onclick = () => otherOrderDialog();
   box.querySelectorAll("[data-oopen]").forEach((b) => (b.onclick = () => orderView(b.dataset.oopen)));
   box.querySelectorAll("[data-claimopen]").forEach((b) => (b.onclick = async () => {
@@ -12100,7 +12121,7 @@ async function orderView(oid) {
     ${other ? "" : kTile(L("Shipping"), money(o.shipping || 0))}
     ${other || shop ? "" : kTile(L("Store credit used"), money(+o.gift || 0))}
     ${shop ? (+o.goods ? kTile(L("Without filament"), money(+o.goods)) : "") : kTile(L("Credits used"), credNum(used))}
-    ${shop ? "" : kTile(L("Credits earned"), (earned ? "+" : "") + credNum(earned), "", earned ? ordCredState(o) : "")}
+    ${shop ? "" : kTile(L("Credits earned"), (earned ? "+" : "") + credNum(earned), "", earned ? (o.credits_estimated ? L("estimated from the invoice") : ordCredState(o)) : "")}
     ${earned ? `<label class="kpi odate"><span class="sub">${L("Arrived on")}</span><span class="kin"><input type="date" data-vday min="${esc(o.date || "")}" max="${todayIso()}" value="${ordArrivedDay(o)}"></span></label>` : ""}
   </div>`;
   const sum = other && !(+o.subtotal) ? "" : `<div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(o.total)}</b><span class="sub">${esc(other || (shop && !n) ? o.name || L("Without filament") : shop && o.name ? Lp(n, "{0} spool", "{0} spools") + " · " + o.name : Lp(n, "{0} spool", "{0} spools"))}</span></div>

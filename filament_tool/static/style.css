@@ -4991,3 +4991,4 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 .partdlg .osec { margin: 12px 2px 6px; font-weight: 600; }
 .partdlg .warntxt { color: var(--warn); }
 @media (max-width: 480px) { .partdlg button[data-ox]:not(.primary) { display: none; } }
+.credhist .chtext { width: 100%; min-height: 12em; font: inherit; font-size: 13px; }

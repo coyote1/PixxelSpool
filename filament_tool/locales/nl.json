@@ -3755,5 +3755,20 @@
  "Take over spare parts": "Onderdelen overnemen",
  "Choose what you want to keep in the spare parts. Items in stock already count up.": "Kies wat naar de onderdelen gaat. Wat al op voorraad is, telt op.",
  "Take over": "Overnemen",
- "From orders": "Uit bestellingen"
+ "From orders": "Uit bestellingen",
+ "Paste history": "Geschiedenis plakken",
+ "Credit history from Bambu Lab": "Creditgeschiedenis van Bambu Lab",
+ "In the Bambu Lab shop open Account › Credits › Recent activity, select the list (every page) and copy it. Paste it here: PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.": "Open in de Bambu Lab-winkel Account › Credits › Recente activiteit, selecteer de lijst (elke pagina) en kopieer die. Plak hem hier: PixxelSpool neemt de credits van elke bestelling over, ook uit acties, en voegt beloningen en coupons toe.",
+ "Paste the list here": "Plak de lijst hier",
+ "Credit history": "Creditgeschiedenis",
+ "{0} order updated": "{0} bestelling bijgewerkt",
+ "{0} orders updated": "{0} bestellingen bijgewerkt",
+ "{0} entry without an order added": "{0} item zonder bestelling toegevoegd",
+ "{0} entries without an order added": "{0} items zonder bestelling toegevoegd",
+ "{0} order not found here": "{0} bestelling hier niet gevonden",
+ "{0} orders not found here": "{0} bestellingen hier niet gevonden",
+ "Compare the three numbers with Bambu Lab too, so the balance is right.": "Vergelijk ook de drie getallen met Bambu Lab, zodat het saldo klopt.",
+ "Credit history applied": "Creditgeschiedenis overgenomen",
+ "estimated from the invoice": "geschat uit de factuur",
+ "No credit entries found in the text": "Geen creditregels gevonden in de tekst"
 }

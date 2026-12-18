@@ -3755,5 +3755,20 @@
  "Take over spare parts": "Tomar repuestos",
  "Choose what you want to keep in the spare parts. Items in stock already count up.": "Elige qué quieres guardar en repuestos. Lo que ya está en stock se suma.",
  "Take over": "Tomar",
- "From orders": "De pedidos"
+ "From orders": "De pedidos",
+ "Paste history": "Pegar historial",
+ "Credit history from Bambu Lab": "Historial de créditos de Bambu Lab",
+ "In the Bambu Lab shop open Account › Credits › Recent activity, select the list (every page) and copy it. Paste it here: PixxelSpool takes over the credits of each order, also from promotions, and adds rewards and coupons.": "En la tienda de Bambu Lab abre Cuenta › Créditos › Actividad reciente, selecciona la lista (cada página) y cópiala. Pégala aquí: PixxelSpool toma los créditos de cada pedido, también de promociones, y añade recompensas y cupones.",
+ "Paste the list here": "Pega la lista aquí",
+ "Credit history": "Historial de créditos",
+ "{0} order updated": "{0} pedido actualizado",
+ "{0} orders updated": "{0} pedidos actualizados",
+ "{0} entry without an order added": "{0} entrada sin pedido añadida",
+ "{0} entries without an order added": "{0} entradas sin pedido añadidas",
+ "{0} order not found here": "{0} pedido no encontrado aquí",
+ "{0} orders not found here": "{0} pedidos no encontrados aquí",
+ "Compare the three numbers with Bambu Lab too, so the balance is right.": "Compara también los tres números con Bambu Lab para que el saldo sea correcto.",
+ "Credit history applied": "Historial de créditos aplicado",
+ "estimated from the invoice": "estimado de la factura",
+ "No credit entries found in the text": "No se encontraron movimientos de créditos en el texto"
 }
