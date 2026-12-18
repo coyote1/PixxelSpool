@@ -65,7 +65,9 @@ main > * { min-width: 0; }
 @media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
 .side { position: sticky; top: calc(var(--headh, 64px) + 12px); display: flex; flex-direction: column; gap: 14px;
   /* beta.2: the left column scrolls on its own (mouse over it), the storage on the right with the page */
-  max-height: calc(100dvh - var(--headh, 64px) - 32px); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;   /* no bar: it would take width and the cards would jump */
+  max-height: calc(100dvh - var(--headh, 64px) - 32px); overflow-y: auto; scrollbar-width: none;   /* no bar: it would take width and the cards would jump */
+/* a column that fits on the screen lets the wheel through to the page */
+.side.fadeb, .side.fadet { overscroll-behavior: contain; }
 /* where the column goes on (above or below), its edge fades out instead of ending in a hard cut (classes from app.js) */
 .side.fadeb { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
 .side.fadet { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px); mask-image: linear-gradient(to bottom, transparent, #000 28px); }
@@ -1330,7 +1332,9 @@ html, body { overflow-x: clip; }
 /* a popup over the page (dialog, colour zoom, setup wizard, phone menu): the page behind it stays where it is;
    the gutter keeps the layout from jumping where the scrollbar takes room (Windows) */
 html:has(.dlgwrap), html:has(.swzoom), html:has(body.wizopen), html:has(body.navopen) { overflow: hidden; scrollbar-gutter: stable; }
-.dlgwrap *, .swzoom *, #wizard * { overscroll-behavior: contain; }
+/* only the box that scrolls, never everything in it: a part with "overflow: hidden" (a card, a shortened name) counts as a
+   scroll box too, and with "contain" Safari let no mouse wheel through it. Over such a card the window did not scroll */
+.dlgwrap, .dlg, .swzoom, #wizard, #wizbody { overscroll-behavior: contain; }
 /* medium widths (iPad portrait, small windows): the header wraps. Keep status and bell on the first row at the
    right and give the tabs a centered row of their own instead of leaving the bell alone next to them. */
 @media (min-width: 701px) and (max-width: 1400px) {

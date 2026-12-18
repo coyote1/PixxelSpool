@@ -54,6 +54,7 @@ itself before the update.
 
 ### Fixed
 - **Safari no longer slows down:** when PixxelSpool stayed open in Safari for hours during a print, its memory grew until the page was reloaded. In the camera mode Max, the small picture is now much lighter; the large window still shows every frame at full resolution.
+- **Scrolling with the mouse wheel in Safari** now also works in windows while the mouse is over a card, for example in the print history.
 - **Virtual printers** show up in Bambu Studio with their name instead of the serial number.
 - **Phone:** the printer card and the AMS on the printer page fold with the arrow (thanks @mohoel).
 - **Virtual printer:** Bambu Studio also sends when the real printer requires signed commands.
