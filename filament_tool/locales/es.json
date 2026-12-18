@@ -2842,7 +2842,6 @@
  "You ordered this color more than once. Which order did the spool come with?": "Pediste este color más de una vez. ¿Con qué pedido llegó la bobina?",
  "You ordered this color on {0}. Did the spool come with that order?": "Pediste este color el {0}. ¿Viene la bobina de ese pedido?",
  "You set up your storage yourself: <b>levels and slots per level.</b>": "Tú configuras tu almacén: <b>niveles y sitios por nivel.</b>",
- "You switch it in the printer card, next to the light.": "Se enciende en la tarjeta de la impresora, junto a la luz.",
  "You take out all spools that move. Then you hold one after the other to the reader and PixxelSpool shows its slot. The order does not matter. Good for many changes.": "Sacas todas las bobinas que se mueven. Luego pones una tras otra en el lector y PixxelSpool muestra su sitio. El orden da igual. Bien para muchos cambios.",
  "You use it in the browser, <b>on your PC, tablet and phone.</b> The interface adapts to every device.": "Lo usas en el navegador, <b>en tu PC, tablet y móvil.</b> La interfaz se adapta a cada dispositivo.",
  "You work through the list from the top. Spools that are in each other's way you hold in your hand for a moment. Good for few changes.": "Sigues la lista desde arriba. Las bobinas que se estorban entre sí las sostienes un momento en la mano. Bien para pocos cambios.",
@@ -3901,5 +3900,14 @@
  "all on": "todos activados",
  "none yet": "todavía ninguno",
  "{0} switched off": "{0} desactivados",
- "Choose a project": "Elegir proyecto"
+ "Choose a project": "Elegir proyecto",
+ "Electricity meter": "Contador de electricidad",
+ "Of this plug": "De este enchufe",
+ "Other meters": "Otros contadores",
+ "Price per kWh": "Precio por kWh",
+ "Electricity": "Electricidad",
+ "Electricity of the prints": "Electricidad de tus impresiones",
+ "{0} print measured": "{0} impresión medida",
+ "{0} prints measured": "{0} impresiones medidas",
+ "You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.": "Lo enciendes y apagas en la tarjeta de la impresora, junto a la luz. Si el enchufe también mide el consumo, elige su contador: PixxelSpool anotará entonces la electricidad de cada impresión."
 }

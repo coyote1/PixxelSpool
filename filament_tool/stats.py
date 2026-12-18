@@ -278,7 +278,7 @@ def prints_of(conn: sqlite3.Connection, month: str, printer: str = "") -> list:
 
 def _print(conn: sqlite3.Connection, r) -> dict:
     """A recorded print as the lists and its card show it."""
-    p = {k: r[k] for k in ("id", "ts", "name", "state", "grams", "cost", "project", "note", "printer", "skipped")}
+    p = {k: r[k] for k in ("id", "ts", "name", "state", "grams", "cost", "project", "note", "printer", "skipped", "kwh", "power_cost")}
     try:
         p["detail"] = _named(conn, json.loads(r["detail"] or "[]"))
     except ValueError:
@@ -364,8 +364,8 @@ def projects(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999", print
     """All projects with their prints counted together, newest first. cost is None if a print has no cost."""
     w, a = _pf(printer)
     return [{"name": r["project"], "count": r["n"], "grams": round(r["g"] or 0), "cost": round(r["c"], 2) if r["c"] is not None and not r["unknown"] else None,
-             "first": r["first"], "last": r["last"]}
-            for r in conn.execute("SELECT project, COUNT(*) AS n, SUM(grams) AS g, SUM(cost) AS c, "
+             "kwh": round(r["kwh"], 3) if r["kwh"] else None, "power": round(r["pw"], 2) if r["pw"] else None, "first": r["first"], "last": r["last"]}
+            for r in conn.execute("SELECT project, COUNT(*) AS n, SUM(grams) AS g, SUM(cost) AS c, SUM(kwh) AS kwh, SUM(power_cost) AS pw, "
                                   "SUM(CASE WHEN cost IS NULL THEN 1 ELSE 0 END) AS unknown, MIN(ts) AS first, MAX(ts) AS last "
                                   "FROM prints WHERE project IS NOT NULL AND ts >= ? AND ts <= ?" + w + " GROUP BY project ORDER BY MAX(ts) DESC", (lo, hi, *a))]
 
@@ -523,6 +523,8 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     """Data for the statistics tab: stock (now), and for the chosen time range (#86; default the last 12 months)
     usage/cost/spending per month, recent prints and totals. printer: usage, cost and prints of that printer only
     (stock and spending belong to no printer)."""
+    from . import energy
+    energy.fill(conn)
     w, a = _pf(printer)
     custom = bool(_day(frm) or _day(to))
     frm, to = period(frm, to)
@@ -553,14 +555,16 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     first = [str(r[0])[:7] for r in conn.execute("SELECT MIN(ts) FROM prints UNION ALL SELECT MIN(received_at) FROM spools") if r[0]]
     start = min(first) if first else date.today().strftime("%Y-%m")
     span = _month_span(max(start, frm[:7]) if frm else start, to[:7]) if custom else [m for m in _months() if m >= start]
-    months = {m: {"month": m, "grams": 0.0, "cost": 0.0, "spent": 0.0, "prints": 0, "unpriced": 0} for m in span}
+    months = {m: {"month": m, "grams": 0.0, "cost": 0.0, "spent": 0.0, "prints": 0, "unpriced": 0, "kwh": 0.0, "power": 0.0} for m in span}
     # STA-7: unpriced = prints with filament but without a cost (a spool without a price): the cost is more than shown
     for r in conn.execute("SELECT substr(ts, 1, 7) AS m, COALESCE(SUM(grams), 0) AS g, COALESCE(SUM(cost), 0) AS c, "
-                          "SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS u FROM prints WHERE ts >= ? AND ts <= ?" + w + " GROUP BY m", (lo, hi, *a)):
+                          "SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS u, COALESCE(SUM(kwh), 0) AS kwh, COALESCE(SUM(power_cost), 0) AS pw FROM prints WHERE ts >= ? AND ts <= ?" + w + " GROUP BY m", (lo, hi, *a)):
         if r["m"] in months:
             months[r["m"]]["grams"] += r["g"]
             months[r["m"]]["cost"] += r["c"]
             months[r["m"]]["unpriced"] += r["u"] or 0
+            months[r["m"]]["kwh"] += r["kwh"]
+            months[r["m"]]["power"] += r["pw"]
     # Spending: spool prices by month received
     for s in spools:
         d = str(s.get("received_at") or "")
@@ -571,8 +575,8 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
         if r["m"] in months:
             months[r["m"]]["prints"] = r["n"]
     for m in months.values():
-        for k in ("grams", "cost", "spent"):
-            m[k] = round(m[k], 2 if k != "grams" else 0)
+        for k in ("grams", "cost", "spent", "kwh", "power"):
+            m[k] = round(m[k], {"grams": 0, "kwh": 3}.get(k, 2))
     prints = []
     for r in conn.execute("SELECT * FROM prints WHERE ts >= ? AND ts <= ?" + w + " ORDER BY id DESC LIMIT ?", (lo, hi, *a, 100 if custom else 30)):
         p = dict(r)
@@ -585,7 +589,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
         p.update(_archived(p))
         prints.append(p)
     tot = conn.execute("SELECT COUNT(*) AS n, COALESCE(SUM(grams), 0) AS g, SUM(cost) AS c, "
-                       "SUM(CASE WHEN state = 'finish' THEN 1 ELSE 0 END) AS ok FROM prints WHERE ts >= ? AND ts <= ?" + w, (lo, hi, *a)).fetchone()
+                       "SUM(CASE WHEN state = 'finish' THEN 1 ELSE 0 END) AS ok, SUM(kwh) AS kwh, SUM(power_cost) AS pw, COUNT(kwh) AS nk FROM prints WHERE ts >= ? AND ts <= ?" + w, (lo, hi, *a)).fetchone()
     # per printer (prints without a printer belong to the first one)
     first = _first_printer()
     by_printer: dict = {}
@@ -622,7 +626,9 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
                   "months6": [{"month": m, "grams": round(g6.get(m, 0))} for m in _months(6)]},
         "months": list(months.values()),
         "prints": prints,
-        "prints_total": {"count": tot["n"], "ok": tot["ok"] or 0, "grams": round(tot["g"]), "cost": round(tot["c"], 2) if tot["c"] is not None else None},
+        "prints_total": {"count": tot["n"], "ok": tot["ok"] or 0, "grams": round(tot["g"]), "cost": round(tot["c"], 2) if tot["c"] is not None else None,
+                         # electricity: of the prints that were measured (energy.py), None when there is none
+                         "kwh": round(tot["kwh"], 3) if tot["nk"] else None, "power": round(tot["pw"], 2) if tot["pw"] is not None else None, "measured": tot["nk"]},
         "used_month": round(used30),
         "projects": projects(conn, lo, hi, printer),
         "price_history": price_history(conn, lo, hi),

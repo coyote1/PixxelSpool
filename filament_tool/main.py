@@ -1357,7 +1357,7 @@ def overview():
             "s.opened_at, s.created_at) < datetime('now', 'localtime', '-180 days')").fetchone()[0]
     data["reader"] = _reader_state
     data["wreaders"] = wireless_reader.summary()
-    data["ha"] = {k: v for k, v in (_ha.state if _ha else {}).items() if k not in ("sensors",)}
+    data["ha"] = {k: v for k, v in (_ha.state if _ha else {}).items() if k not in ("sensors", "switches", "meters", "energy")}
     data["printers"] = [{"id": pid, "name": bambu.name_of(pid), "status": t.state.get("status"), "detail": t.state.get("detail")}
                         for pid, t in _printers.items()]
     # summary for the status menu: connected if any printer is
@@ -2564,7 +2564,7 @@ def api_export(what: str):
     import io
     from fastapi.responses import Response
     de = settings.decimal_sep() == ","     # OPT-9: the decimal separator from the options (then ";" between cells)
-    num = (lambda v: "" if v is None else (f"{v:.2f}".replace(".", ",") if de else f"{v:.2f}"))
+    num = (lambda v, n=2: "" if v is None else (f"{v:.{n}f}".replace(".", ",") if de else f"{v:.{n}f}"))
 
     def txt(v) -> str:      # SIC-3/OPT-10: a text cell starting like a formula is shown as text in Excel/Numbers
         v = "" if v is None else str(v)
@@ -2583,10 +2583,10 @@ def api_export(what: str):
                             num(r["price"]), r["received_at"] or "", r["opened_at"] or "",
                             1 if r["is_refill"] else 0, num(r["line_price"]), txt(r["note"])])
         elif what == "prints":
-            w.writerow(["id", "date", "name", "state", "printer", "project", "grams", "cost"])
+            w.writerow(["id", "date", "name", "state", "printer", "project", "grams", "cost", "kwh", "power_cost"])
             for r in conn.execute("SELECT * FROM prints ORDER BY ts"):
                 w.writerow([r["id"], r["ts"], txt(r["name"]), txt(r["state"]), txt(r["printer"]), txt(r["project"]),
-                            num(r["grams"]), num(r["cost"])])
+                            num(r["grams"]), num(r["cost"]), num(r["kwh"], 3), num(r["power_cost"])])
         else:
             return JSONResponse({"error": "Not found"}, status_code=404)
     name = f"pixxelspool-{what}-{time.strftime('%Y%m%d')}.csv"
@@ -3512,6 +3512,12 @@ def ha_state(request: Request):
             "printers": printers}
 
 
+@app.get("/api/ha/meters")
+def ha_meters():
+    """Energy sensors from Home Assistant, for the electricity of a printer's prints (energy.py)."""
+    return (_ha.state.get("meters") if _ha else None) or []
+
+
 @app.get("/api/ha/switches")
 def ha_switches():
     """Switches from Home Assistant (plugs first) for assigning a plug to a printer."""
@@ -4019,7 +4025,7 @@ def put_settings(payload: dict = Body(...)):
     if cur.get("log_detail") != old.get("log_detail"):
         logs.set_detail(bool(cur.get("log_detail")))
         logging.getLogger("logs").info("Detailed log %s", "on" if cur.get("log_detail") else "off")
-    if _ha and any(cur.get(k) != old.get(k) for k in ("ha_on", "climate", "room", "plugs", "ha_poll_seconds")):
+    if _ha and any(cur.get(k) != old.get(k) for k in ("ha_on", "climate", "room", "plugs", "meters", "ha_poll_seconds")):
         _ha.reload()
     if _reader and any(cur.get(k) != old.get(k) for k in ("reader", "pn532_bus", "pn532_addr", "pn532_port")):
         _reader_state.update(status="starting", detail="Switching reader …")
@@ -4643,6 +4649,9 @@ def bambu_config_delete(printer: str = ""):
         plugs = dict(settings.load().get("plugs") or {})
         if plugs.pop(pid, None):
             settings.save({"plugs": plugs})
+        meters = dict(settings.load().get("meters") or {})
+        if meters.pop(pid, None):
+            settings.save({"meters": meters})
     _start_pending.pop(pid, None)
     with db.session() as conn:
         conn.execute("UPDATE spools SET ams_slot = NULL, printer_id = NULL, needs_return = 1 "

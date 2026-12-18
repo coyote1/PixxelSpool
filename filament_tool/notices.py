@@ -199,6 +199,7 @@ class Watcher(threading.Thread):
         self._msgs: dict = {}        # printer -> codes of the messages it shows right now
         self._job_state: dict = {}
         self._job_start: dict = {}
+        self._used_kwh: dict = {}    # printer -> electricity of the print that just ended, see _meter()
         self._skipped: dict = {}     # printer -> objects skipped in the running print (the most it reported)
         self._seats: dict = {}       # printer -> AMS slot -> the spools in it during the running print, see _seat()
         self._wake = threading.Event()
@@ -281,6 +282,7 @@ class Watcher(threading.Thread):
             self._skipped[pid] = max(self._skipped.get(pid, 0), j["skipped"])
         if st in ("prepare", "slicing", "running", "pause") or st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
             self._seat(pid, 100 if st == "finish" else j.get("progress") or 0)
+        self._meter(pid, task, st, prev, j)
         if task.startswith("local:"):
             # #189: a print started on the printer has no id of its own: its start tells two prints of one file apart
             # (statistics, and the notices "finished", "failed", "file not readable" of each print)
@@ -292,6 +294,11 @@ class Watcher(threading.Thread):
             skipped = self._skipped.pop(pid, 0) if st in ("finish", "failed") else 0
             if st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
                 rec = self._record(pid, task, name, st, j.get("progress") or 0, raw)
+                used = self._used_kwh.pop(pid, None)
+                if rec and used:
+                    from . import energy
+                    with db.session() as conn:
+                        energy.book(conn, rec["id"], used)
                 if rec and skipped:
                     with db.session() as conn:
                         conn.execute("UPDATE prints SET skipped = ? WHERE id = ?", (skipped, rec["id"]))
@@ -323,6 +330,28 @@ class Watcher(threading.Thread):
                     else ("Printer error {0} – please check the printer", [m["code"]])
             new |= add("printer", f"hms:{task}:{m['ecode']}", tpl, a, m["level"], "url:" + m["url"])
         return new
+
+    def _meter(self, pid: str, task: str, st: str, prev: Optional[str], j: dict) -> None:
+        """The electricity of the print: the meter of the printer's plug is read at the start, while it runs and at the end."""
+        busy = ("prepare", "slicing", "running", "pause")
+        if st not in busy and not (st in ("finish", "failed") and prev in busy):
+            return
+        from . import energy, homeassistant
+        ent = (settings.load().get("meters") or {}).get(pid)
+        if not ent or not task or j.get("two_d"):
+            return
+        edge = st not in busy or prev is not None and prev not in busy
+        v = homeassistant.read_energy(ent) if edge else None
+        if v is None:
+            ha = self.get_ha()
+            v = ((ha.state.get("energy") if ha else None) or {}).get(pid)
+        with db.session() as conn:
+            if prev is not None and prev not in busy and st in busy:      # a new print, also of the same file
+                conn.execute("DELETE FROM energy WHERE printer = ?", (pid,))
+            energy.count(conn, pid, task, ent, v, st in busy and (j.get("progress") or 0) <= energy.START_PCT)
+            self._used_kwh.pop(pid, None)
+            if st not in busy:
+                self._used_kwh[pid] = energy.finish(conn, pid, task)
 
     def _queue_note(self, pid: str, task: str, pn: str) -> bool:
         """The printer is free and the print queue has something for it: say what, to start it once the plate is

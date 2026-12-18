@@ -2842,7 +2842,6 @@
  "You ordered this color more than once. Which order did the spool come with?": "Tu as commandé cette couleur plusieurs fois. Avec quelle commande la bobine est-elle arrivée ?",
  "You ordered this color on {0}. Did the spool come with that order?": "Tu as commandé cette couleur le {0}. La bobine venait-elle de cette commande ?",
  "You set up your storage yourself: <b>levels and slots per level.</b>": "Tu configures ton stockage toi-même : <b>niveaux et emplacements par niveau.</b>",
- "You switch it in the printer card, next to the light.": "Elle se commande dans la carte de l'imprimante, à côté de la lampe.",
  "You take out all spools that move. Then you hold one after the other to the reader and PixxelSpool shows its slot. The order does not matter. Good for many changes.": "Tu sors toutes les bobines qui bougent. Ensuite, tu les passes une à une devant le lecteur et PixxelSpool affiche son emplacement. L'ordre n'a pas d'importance. Idéal pour beaucoup de changements.",
  "You use it in the browser, <b>on your PC, tablet and phone.</b> The interface adapts to every device.": "Tu l'utilises dans le navigateur, <b>sur ton PC, ta tablette et ton téléphone.</b> L'interface s'adapte à chaque appareil.",
  "You work through the list from the top. Spools that are in each other's way you hold in your hand for a moment. Good for few changes.": "Tu parcours la liste du haut vers le bas. Les bobines qui se gênent, tu les tiens un instant en main. Idéal pour peu de changements.",
@@ -3901,5 +3900,14 @@
  "all on": "tous activés",
  "none yet": "aucun pour l'instant",
  "{0} switched off": "{0} désactivés",
- "Choose a project": "Choisir un projet"
+ "Choose a project": "Choisir un projet",
+ "Electricity meter": "Compteur électrique",
+ "Of this plug": "De cette prise",
+ "Other meters": "Autres compteurs",
+ "Price per kWh": "Prix du kWh",
+ "Electricity": "Électricité",
+ "Electricity of the prints": "Électricité de tes impressions",
+ "{0} print measured": "{0} impression mesurée",
+ "{0} prints measured": "{0} impressions mesurées",
+ "You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.": "Tu la commandes sur la carte de l'imprimante, à côté de la lumière. Si la prise mesure aussi la consommation, choisis son compteur : PixxelSpool note alors l'électricité de chaque impression."
 }

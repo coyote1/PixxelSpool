@@ -2842,7 +2842,6 @@
  "You ordered this color more than once. Which order did the spool come with?": "Du hast diese Farbe mehrfach bestellt. Aus welcher Bestellung ist die Rolle?",
  "You ordered this color on {0}. Did the spool come with that order?": "Du hast diese Farbe am {0} bestellt. Ist die Rolle aus dieser Bestellung?",
  "You set up your storage yourself: <b>levels and slots per level.</b>": "Dein Lager legst du selbst an: <b>Ebenen und Plätze je Ebene.</b>",
- "You switch it in the printer card, next to the light.": "Geschaltet wird sie in der Druckerkarte, neben der Lampe.",
  "You take out all spools that move. Then you hold one after the other to the reader and PixxelSpool shows its slot. The order does not matter. Good for many changes.": "Du nimmst alle Rollen heraus, die umziehen. Dann legst du eine nach der anderen auf den Leser, und PixxelSpool zeigt ihren Platz. Die Reihenfolge ist egal. Gut bei vielen Änderungen.",
  "You use it in the browser, <b>on your PC, tablet and phone.</b> The interface adapts to every device.": "Du nutzt es im Browser, <b>am PC, Tablet und Handy.</b> Die Oberfläche passt sich jedem Gerät an.",
  "You work through the list from the top. Spools that are in each other's way you hold in your hand for a moment. Good for few changes.": "Du arbeitest die Liste von oben ab. Rollen, die sich gegenseitig im Weg sind, hältst du kurz in der Hand. Gut bei wenigen Änderungen.",
@@ -3901,5 +3900,14 @@
  "all on": "alle an",
  "none yet": "noch keine",
  "{0} switched off": "{0} ausgeschaltet",
- "Choose a project": "Projekt wählen"
+ "Choose a project": "Projekt wählen",
+ "Electricity meter": "Stromzähler",
+ "Of this plug": "Von dieser Steckdose",
+ "Other meters": "Andere Zähler",
+ "Price per kWh": "Preis pro kWh",
+ "Electricity": "Strom",
+ "Electricity of the prints": "Strom für deine Drucke",
+ "{0} print measured": "{0} Druck gemessen",
+ "{0} prints measured": "{0} Drucke gemessen",
+ "You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.": "Du schaltest sie in der Druckerkarte, neben dem Licht. Misst die Steckdose auch den Verbrauch, wähle ihren Zähler: PixxelSpool hält dann den Strom jedes Drucks fest."
 }

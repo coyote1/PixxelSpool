@@ -9144,8 +9144,13 @@ $("#haclim").addEventListener("change", (e) => {
   if (!e.target.matches("select, input")) return;
   if (e.target.dataset.plug) {
     const plugs = Object.fromEntries([...document.querySelectorAll("#plugcfg [data-plug]")].filter((x) => x.value).map((x) => [x.dataset.plug, x.value]));
-    return saveSettings({ plugs }).then(() => setTimeout(loadPrinter, 1500));
+    return saveSettings({ plugs }).then(() => { drawPlugCfg(); setTimeout(loadPrinter, 1500); });
   }
+  if (e.target.dataset.meter) {
+    const meters = Object.fromEntries([...document.querySelectorAll("#plugcfg [data-meter]")].filter((x) => x.value).map((x) => [x.dataset.meter, x.value]));
+    return saveSettings({ meters }).then(drawPlugCfg);
+  }
+  if (e.target.id === "kwhPrice") return saveSettings({ kwh_price: e.target.value || 0 }).then(drawPlugCfg);
   climLimits();
   saveSettings({ ha_poll_seconds: $("#setPoll").value || 30, climate: readClimateCfg(), room: readRoomCfg() }).then(() => setTimeout(refresh, 1500));
 });
@@ -9183,9 +9188,9 @@ async function askKeepData(name, what) {
 
 // ------------------------------------------------------------ cabinet climate (Home Assistant sensors)
 let haSensors = null, climData = null, climDays = +pref("climDays", "7"), climOpen = pref("climOpen", "1") === "1";
-let haSwitches = null;
+let haSwitches = null, haMeters = null;
 async function loadSensors() {
-  try { [haSensors, haSwitches] = await Promise.all([api("api/ha/sensors"), api("api/ha/switches").catch(() => [])]); } catch (e) { haSensors = []; }
+  try { [haSensors, haSwitches, haMeters] = await Promise.all([api("api/ha/sensors"), api("api/ha/switches").catch(() => []), api("api/ha/meters").catch(() => [])]); } catch (e) { haSensors = []; }
   drawClimateCfg();
 }
 // a plug of Home Assistant per printer (shown in the printer card next to the light)
@@ -9193,11 +9198,21 @@ function drawPlugCfg() {
   const box = $("#plugcfg"); if (!box) return;
   const prs = printerData?.printers || [], cur = SET().plugs || {}, list = haSwitches || [];
   $("#plugsec").hidden = !prs.length; $("#plughead").textContent = L(prs.length === 1 ? "Printer plug" : "Printer plugs");
+  // the meter of a measuring plug: the one of the chosen plug (switch.a1 → sensor.a1_energy) is offered first
+  const met = SET().meters || {}, ms = haMeters || [], anyMet = prs.some((p) => met[p.id]);
+  const meterRow = (p) => {
+    const base = (cur[p.id] || "").split(".")[1], mine = base ? ms.filter((x) => x.entity.split(".")[1].startsWith(base)) : [], rest = ms.filter((x) => !mine.includes(x));
+    const opt = (x) => `<option value="${esc(x.entity)}"${x.entity === met[p.id] ? " selected" : ""}>${esc(x.name)} (${esc(x.state)} ${esc(x.unit)})</option>`;
+    return `<label class="optrow hapick"><span>${esc(L("Electricity meter"))}${prs.length > 1 ? `<small class="ohint">${esc(p.printer_name || p.id)}</small>` : ""}</span><select data-meter="${esc(p.id)}"><option value="">${L("none")}</option>`
+      + (mine.length ? `<optgroup label="${esc(L("Of this plug"))}">${mine.map(opt).join("")}</optgroup><optgroup label="${esc(L("Other meters"))}">${rest.map(opt).join("")}</optgroup>` : rest.map(opt).join(""))
+      + (met[p.id] && !ms.some((x) => x.entity === met[p.id]) ? `<option value="${esc(met[p.id])}" selected>${esc(L("not found"))}: ${esc(met[p.id])}</option>` : "") + `</select></label>`;
+  };
   box.innerHTML = prs.map((p) => `<label class="optrow hapick"><span>${esc(p.printer_name || p.id)}</span><select data-plug="${esc(p.id)}"><option value="">${L("none")}</option>`
     + [[L("Plugs"), list.filter((x) => x.outlet)], [L("Other switches"), list.filter((x) => !x.outlet)]].filter(([, xs]) => xs.length).map(([g, xs]) => `<optgroup label="${esc(g)}">`
       + xs.map((x) => `<option value="${esc(x.entity)}"${x.entity === cur[p.id] ? " selected" : ""}>${esc(x.name)}${x.outlet ? "" : ` (${esc(x.entity)})`}</option>`).join("") + `</optgroup>`).join("")
     + (cur[p.id] && !list.some((x) => x.entity === cur[p.id]) ? `<option value="${esc(cur[p.id])}" selected>${esc(L("not found"))}: ${esc(cur[p.id])}</option>` : "")
-    + `</select></label>`).join("")
+    + `</select></label>` + (ms.length || met[p.id] ? meterRow(p) : "")).join("")
+    + (anyMet ? `<label class="optrow"><span>${esc(L("Price per kWh"))}</span><span class="inline"><input id="kwhPrice" inputmode="decimal" placeholder="–" value="${SET().kwh_price ? esc(String(SET().kwh_price).replace(".", DEC())) : ""}" aria-label="${esc(L("Price per kWh"))}"> <span>${esc(CUR())}</span></span></label>` : "")
     + (haSwitches && !list.length && prs.length ? `<p class="sub optrow">${esc(L("No plugs or switches found in Home Assistant."))}</p>` : "");
 }
 function drawClimateCfg() {
@@ -9629,9 +9644,12 @@ function pfull(p) {
     n.flow === "High Flow" ? n.flow : ""].filter(Boolean).map((x, i) => `<span class="nw${i ? " nwmore" : ""}">${i ? " · " : ""}${esc(x)}</span>`).join("") : "";      // a narrow card shows the diameter, the rest is in the note
   const nozTip = (n) => n ? [{ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""), n.flow === "High Flow" ? n.flow : "", n.filament || "", n.hours != null ? L("{0} h running time", hrs1(n.hours)) : ""].filter(Boolean).join(" · ") : "";
   const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t), { foot: nozFoot(nozOf(t)), tip: nozTip(nozOf(t)) })), p.air ? detTile(L("Air"), esc(tr(p.air))) : "", addonTile(p)].filter(Boolean);
+  // what the user operates hangs together: the name with pause and cancel, right below it speed and control; the hotend
+  // rack comes after the nozzles' tiles
+  const ctl = can ? `<div class="pgroup pctlgroup">${active ? `<label class="pgrow">${SPEED_ICO}<span class="pgl">${esc(L("Speed"))}</span>${pspeed(p)}</label>` : ""}<button type="button" class="pctlmore" data-pctlmore="${esc(p.id)}">${CTL_ICO}<span class="pgl">${esc(L("Control"))}</span><span class="chev">›</span></button></div>` : "";
   return `${showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}"><b class="grow jobname" role="button" tabindex="0" data-file="${esc(p.file || "")}" data-project="${esc(p.project || "")}" title="${esc(L("Tap to rename"))}">${esc(p.name || L("Print job"))}${p.project ? ` <span class="pprojtag">${esc(p.project)}</span>` : ""}</b>${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`}</div>
-    ${active ? jobTiles(p) : ""}</div>` : ""}
-    ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${can || rack ? `<div class="pgroup">${can && active ? `<label class="pgrow">${SPEED_ICO}<span class="pgl">${esc(L("Speed"))}</span>${pspeed(p)}</label>` : ""}${can ? `<button type="button" class="pctlmore" data-pctlmore="${esc(p.id)}">${CTL_ICO}<span class="pgl">${esc(L("Control"))}</span><span class="chev">›</span></button>` : ""}${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
+    ${ctl}${active ? jobTiles(p) : ""}</div>` : ctl}
+    ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${rack ? `<div class="pgroup">${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
 }
 // add-ons as small icons in a tile: an AMS on its own power supply, the Filament Track Switch; a short note on hover or tap
 const ADDON_ICO = {
@@ -10358,6 +10376,7 @@ function bars(rows, key, fmtv, pick = false) {
   const max = Math.max(1, ...rows.map((m) => m[key] || 0));
   return `<div class="months${pick ? " pick" : ""}">${rows.map((m) => `<div class="mbar"${pick && m.prints ? ` data-month="${m.month}" role="button" tabindex="0"` : ""}><i style="height:${(100 * (m[key] || 0) / max).toFixed(0)}%"></i><b>${m[key] ? fmtv(m[key], m) : ""}</b><span>${fmtMonth(m.month)}</span></div>`).join("")}</div>`;
 }
+const fmtKwh = (v) => `${v.toLocaleString(NUMLOC(), { maximumFractionDigits: v < 0.1 ? 3 : 2 })} kWh`;
 function drawStatsView() {
   const d = statsData, box = $("#statsbox"); if (!d || !box) return;
   const st = d.stock, pt = d.prints_total, kg = gkg;
@@ -10373,18 +10392,21 @@ function drawStatsView() {
       <div class="kpi"><span class="sub">${withI(L("Stock value"), ihelp(L("Stock value: what the filament still in stock is worth, from the price of each spool times what is left on it. Empty spools don't count. Example: a 20 € spool with 250 g left counts 5 €.")))}</span><b>${st.priced ? money(st.value) : "–"}</b>${st.priced < st.spools ? `<span class="sub">${L("{0} of {1} spools with a price", st.priced, st.spools)}</span>` : ""}</div>
       <div class="kpi"><span class="sub">${L("Usage last 30 days")}</span><b>${gkg(costM.grams)}</b>${costM.cost ? `<span class="sub">${atLeast(costM, money(costM.cost))}</span>` : ""}</div>
       <div class="kpi"><span class="sub">${L("Prints recorded")}</span><b>${pa.count}</b>${pa.cost != null ? `<span class="sub">${atLeast(pa, money(pa.cost))}</span>` : ""}</div>
+      ${pt.kwh != null ? `<div class="kpi"><span class="sub">${L("Electricity")}</span><b>${fmtKwh(pt.kwh)}</b>${pt.power != null ? `<span class="sub">${money(pt.power)}</span>` : ""}</div>` : ""}
     </div>
     ${ovCards(d)}
     ${ordOverview()}
     ${pt.count || d.range?.custom ? `<div class="tool" data-sv="usage"><h3>${L("Usage per month")} <span class="sub">${L("from recorded prints")}</span></h3>${bars(d.months, "grams", gkg, true)}<p class="sub">${L("Tap a month to see its prints and remove a wrong value.")}</p></div>` : ""}
     <div class="tool" data-sv="money"><h3>${withI(L("Cost of the filament used"), ihelp(L("Cost of the filament used: what the filament of your prints cost, from the grams used times the spool price.")))}</h3>${bars(d.months, "cost", (v, m) => (m?.unpriced ? "≥ " : "") + Math.round(v) + " " + CUR(), true)}
       <p class="sub">${L("Filament used times the spool price.")}${unpricedM ? " " + esc(noPrice(unpricedM)) + "." : ""}</p></div>
+    ${pt.kwh != null ? `<div class="tool" data-sv="money"><h3>${L("Electricity of the prints")}</h3>${pt.power != null ? bars(d.months, "power", (v) => money(v)) : bars(d.months, "kwh", (v) => fmtKwh(v))}
+      <p class="sub">${esc([fmtKwh(pt.kwh), pt.power != null ? money(pt.power) : "", Lp(pt.measured, "{0} print measured", "{0} prints measured")].filter(Boolean).join(" · "))}</p></div>` : ""}
     ${(d.price_history || []).length ? `<div class="tool" id="pricehist" data-sv="money"><h3>${L("Price history")}</h3>
       <div class="phhead"><select id="phline" aria-label="${esc(L("Line"))}">${d.price_history.map((h, i) => `<option value="${i}" ${i === phSel ? "selected" : ""}>${esc(h.line)}</option>`).join("")}</select>
       <span class="sub">${L("Paid per spool, by delivery day.")}</span></div><div id="phchart"></div></div>` : ""}
     ${d.by_printer.length ? `<div class="tool" data-sv="usage"><h3>${L("By printer")}</h3><ul class="shop">${d.by_printer.map((b) => `<li><span class="grow">${esc(b.printer)}<span class="sub">${Lp(b.count, "{0} print", "{0} prints")}</span></span><b>${kg(b.grams)}</b><span class="pcost">${b.cost != null ? atLeast(b, money(b.cost)) : "–"}</span></li>`).join("")}</ul></div>` : ""}
     ${(d.projects || []).length ? `<div class="tool" data-sv="usage"><h3>${L("Projects")}</h3><p class="sub">${L("Prints you put into a project (open a print in Jobs › Prints), added up.")}</p>
-      <ul class="shop projects">${d.projects.map((x) => `<li><span class="grow">${esc(x.name)}<span class="sub">${Lp(x.count, "{0} print", "{0} prints")} · ${esc(dateShort(x.first))}${x.first.slice(0, 10) !== x.last.slice(0, 10) ? " – " + esc(dateShort(x.last)) : ""}</span></span><b>${gkg(x.grams)}</b><span class="pcost">${x.cost != null ? money(x.cost) : "–"}</span></li>`).join("")}</ul></div>` : ""}
+      <ul class="shop projects">${d.projects.map((x) => `<li><span class="grow">${esc(x.name)}<span class="sub">${Lp(x.count, "{0} print", "{0} prints")} · ${esc(dateShort(x.first))}${x.first.slice(0, 10) !== x.last.slice(0, 10) ? " – " + esc(dateShort(x.last)) : ""}${x.kwh ? ` · ${esc(L("Electricity"))} ${x.power != null ? money(x.power) : fmtKwh(x.kwh)}` : ""}</span></span><b>${gkg(x.grams)}</b><span class="pcost">${x.cost != null ? money(x.cost) : "–"}</span></li>`).join("")}</ul></div>` : ""}
 `;
   box.querySelectorAll("[data-statprn]").forEach((b) => (b.onclick = () => { statPrinter = b.dataset.statprn; setPref("statPrinter", statPrinter); loadStatsView(); }));
   box.querySelectorAll(".months.pick [data-month]").forEach((b) => (b.onclick = b.onkeydown = (e) => {
@@ -11634,7 +11656,7 @@ function drawPrintSheet() {
       : p.thumb ? `<div class="pshot"><img${recolAttr(p.recolor)} src="api/prints/${p.id}/thumb?big=1" alt="${esc(p.name || L("Print job"))}"></div>` : ""}
     <div class="psinfo"><div class="psedit"></div>
     ${detTiles(detTile(L("Usage"), p.grams ? gkg(p.grams) : "–"),
-      detTile(L("Costs"), p.cost != null && p.grams ? money(p.cost) : "–", { foot: p.cost == null && p.grams ? esc(L("no price")) : "" }))}
+      detTile(L("Costs"), p.cost != null && p.grams ? money(p.cost) : "–", { foot: p.cost == null && p.grams ? esc(L("no price")) : "" }), p.kwh != null ? detTile(L("Electricity"), p.power_cost != null ? money(p.power_cost) : fmtKwh(p.kwh), { foot: p.power_cost != null ? esc(fmtKwh(p.kwh)) : "" }) : "")}
     ${detList([
       detRow(L("Status"), p.state === "failed" ? `<span class="badge bad">${L("Not successful · cancelled")}</span>`
         : p.skipped ? `<span class="badge warn">${esc(L("Finished") + " · " + skipTxt(p))}</span>` : `<span class="badge ok">${L("Finished")}</span>`),

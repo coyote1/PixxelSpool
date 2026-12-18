@@ -2992,7 +2992,7 @@ button.dtile:hover { background: color-mix(in srgb, var(--ink) 9%, transparent) 
 .addon svg { width: 24px; height: 24px; }
 .addon.power svg { fill: currentColor; stroke: none; }
 .addon.switch svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.addon[data-tip]:is(:hover, :focus)::after { content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 100%;
+.addon[data-tip]::after { content: attr(data-tip); position: absolute; right: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 100%;
   padding: 8px 10px; border-radius: 10px; background: var(--card, #2a2a2a); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.35;
   white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); }
 .dtile.low { background: color-mix(in srgb, var(--warn) 14%, transparent) !important; }
@@ -4171,14 +4171,14 @@ body.sorting .slot.pinned::after { background-image: url("data:image/svg+xml,%3C
 .contadd button .contico { width: 15px; height: 15px; vertical-align: -2px; margin-right: 6px; }
 /* the spool number: a short explanation right away on hover, or on tap (no browser tooltip: it comes late and goes with each redraw) */
 .dhead .sub:has(.spno) { position: relative; }
-.spno[data-tip]:is(:hover, :focus)::after { content: attr(data-tip); position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; max-width: 280px;
+.spno[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 30; max-width: 280px;
   padding: 8px 10px; border-radius: 10px; background: var(--card, #2a2a2a); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.35;
   white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); text-decoration: none; }
 .spno:focus { outline: none; }
 /* the same on a tile (a nozzle: filament and running time) */
 .dtile[data-tip] { position: relative; cursor: default; }
 .dtile[data-tip]:focus { outline: none; }
-.dtile[data-tip]:is(:hover, :focus)::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 240px;
+.dtile[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 240px;
   padding: 8px 10px; border-radius: 10px; background: var(--card, #2a2a2a); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.35;
   white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); }
 .lockico.line { fill: none; }
@@ -4279,7 +4279,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .amsdry path:nth-child(3) { animation-delay: .6s; }
 @keyframes amsdry { 0% { transform: translateY(3px); opacity: .25; } 50% { opacity: 1; } 100% { transform: translateY(-3px); opacity: .25; } }
 @media (prefers-reduced-motion: reduce) { .amsdry path { animation: none; } }
-.amsdry[data-tip]:is(:hover, :focus)::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 2px); z-index: 30; width: max-content; max-width: 100%;
+.amsdry[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 2px); z-index: 30; width: max-content; max-width: 100%;
   padding: 8px 10px; border-radius: 10px; background: var(--card, #2a2a2a); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.35;
   white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); }
 .amstemp, .amsuh .amsn { white-space: nowrap; }
@@ -5012,7 +5012,7 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 .budgetcard.near .budgetbar i { background: var(--warn); }
 .budgetcard.over .budgetbar i { background: var(--bad); }
 .budgetcard.over small { color: var(--bad); }
-#budgetIn { width: 7em; text-align: right; }
+.optcard .optrow :is(#budgetIn, #kwhPrice) { width: 7em; box-sizing: border-box; text-align: right; font: inherit; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--empty); color: var(--ink); }
 .ordarcdlg .oexplbl { margin-right: 2px; }
 .ordarcdlg select[data-oyear] { width: auto; min-width: 5.5em; }
 @media (max-width: 480px) { .ordarcdlg .oexplbl { display: none; } }
@@ -5179,9 +5179,12 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 @media (max-width: 600px) { .arcbar > .prnseg, .arcbar > .prnprn { flex: 1 1 100%; } .arcbar > .prnseg .seg, .arcbar > .prnprn .seg { display: flex; width: 100%; } .arcbar > span .seg button { flex: 1 1 auto; } }
 /* the open printer card: one look for everything in it. The job with its buttons, the filament check and the camera are
    tiles; speed, control and the hotend rack are rows of one group. Same gap everywhere */
-.printer .pinfo { container-type: inline-size; }
-.printer .pjobnew .dtiles { margin-bottom: 8px; gap: 8px; }
-.printer .ptiles { margin-bottom: 8px; gap: 6px; }
+.printer .pinfo { container-type: inline-size; display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 8px; }
+.printer .pjobnew { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+.printer .pinfo > :is(.pjob, .pcheck, .pmsgs, .ptiles, .pgroup), .printer .pjobnew > :is(.pjobhead, .pgroup, .dtiles) { margin: 0; }      /* the gap alone, whatever the card shows (printing, ready, finished) */
+.printer .pcamslot:not(:has(> .pcamtoggle:not([hidden]))) + .pinfo { margin-top: 12px; }
+.printer .pjobnew .dtiles { gap: 8px; }
+.printer .ptiles { gap: 8px; }
 .printer .pjobnew .pjobhead { padding-left: 12px; }      /* in line with the text of the camera row and the tiles */
 .pjobnew .pjobhead.hasbtns { position: relative; padding-right: 92px; min-height: 40px; justify-content: center; }
 .pjobhead .pjobbtns { position: absolute; right: 0; top: 50%; transform: translateY(-50%); padding: 0; }
@@ -5194,7 +5197,7 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .printer .pcheck .nb { white-space: nowrap; }
 .printer .pcheck .jobst { flex: none; width: auto; font-size: 12.5px; }
 .printer .pcheck .jobst i { font-style: normal; }
-.printer .ptiles .dtile { border-radius: 14px; padding: 9px 10px; }
+.printer .ptiles .dtile { border-radius: 14px; padding: 9px 12px; }
 .printer .ptiles .dtile > b small { font-size: 11.5px; letter-spacing: -.02em; }
 .printer .ptiles .dtile .addons { min-height: 20px; gap: 10px; }
 .printer .ptiles .addon svg { width: 20px; height: 20px; }
@@ -5203,7 +5206,7 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .printer .ptiles .dtile:nth-child(3n + 2)[data-tip]::after { left: 50% !important; transform: translateX(-50%); }
 .printer .ptiles .dtile:nth-child(3n)[data-tip]::after { left: auto !important; right: 0; }
 @container (max-width: 400px) { .ptiles .nwmore { display: none; } }
-@container (max-width: 300px) { .printer .ptiles .dtile { padding: 9px 8px; } .printer .ptiles .dtile > b { font-size: 15px; } .printer .ptiles .dtile > b small { font-size: 11px; } }
+@container (max-width: 300px) { .printer .ptiles:has(> :nth-child(3)) .dtile { padding: 9px 8px; } .printer .ptiles .dtile > b { font-size: 15px; } .printer .ptiles .dtile > b small { font-size: 11px; } }
 .pgroup { margin: 0 0 10px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .pgroup > * + * { border-top: .5px solid var(--line) !important; }
 .pgroup .pgrow, .pgroup .pctlmore, .printer .pgroup details.dfold > summary { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 4px 12px; font-size: 14px; font-weight: 600; }
@@ -5224,3 +5227,12 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .camdlg .pcam.zoomed { cursor: grab; }
 .camdlg .pcam.moving { cursor: grabbing; }
 .camzoom { position: absolute; right: 12px; bottom: 12px; min-height: 0; padding: 5px 12px; border: 0; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: none; }
+/* short explanations fade in and out (and only after a moment, so crossing them with the mouse does not flash).
+   scale 0 while hidden: an invisible one takes no room and never makes a card or window scroll */
+:is(.addon, .spno, .dtile, .amsdry)[data-tip]::after { opacity: 0; visibility: hidden; scale: 0; translate: 0 -4px; pointer-events: none;
+  transition: opacity .16s ease, translate .16s ease, visibility 0s .16s, scale 0s .16s; }
+:is(.addon, .spno, .dtile, .amsdry)[data-tip]:is(:hover, :focus)::after { opacity: 1; visibility: visible; scale: 1; translate: none;
+  transition: opacity .22s ease .12s, translate .26s cubic-bezier(.2, .8, .3, 1) .12s, visibility 0s .12s, scale 0s .12s; }
+@media (prefers-reduced-motion: reduce) { :is(.addon, .spno, .dtile, .amsdry)[data-tip]::after { translate: none; } }
+/* a print with its electricity: three tiles in one row */
+.printsheet .psinfo > .dtiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }

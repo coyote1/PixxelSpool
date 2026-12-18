@@ -149,6 +149,24 @@ def fetch_states(cfg: dict) -> list:
         return json.load(r)
 
 
+def read_energy(entity: str, timeout: float = 5) -> Optional[float]:
+    """The meter's reading right now in kWh (start and end of a print), None when Home Assistant does not answer."""
+    from . import energy
+    cfg = load_config()
+    if not cfg or not re.fullmatch(r"sensor\.[\w.]{1,120}", entity or ""):
+        return None
+    try:
+        if cfg.get("managed"):
+            from . import supervisor
+            return energy.kwh(supervisor.core_get("/api/states/" + entity, timeout))
+        req = urllib.request.Request(cfg["url"].rstrip("/") + "/api/states/" + entity, headers={"Authorization": "Bearer " + cfg["token"]})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return energy.kwh(json.load(r))
+    except Exception as e:      # the reading of the last poll is used instead
+        log.debug("Meter %s: %s", entity, e)
+        return None
+
+
 EMPTY_BACK_PCT = 5     # a spool marked empty that comes back into the AMS with more than this was not empty
 REMAIN_STEP = 3        # the AMS value goes up and down by a few points while printing: smaller changes are not taken over
 ZERO_FROM = 10         # 0 % for a spool that had more than this is usually an AMS that has not measured yet ...
@@ -400,16 +418,16 @@ class HAThread(threading.Thread):
         self._wake.set()
 
     def run(self) -> None:
-        from . import settings
+        from . import energy, settings
         while True:
             self._wake.clear()
             before = (self.state["status"], json.dumps([self.state.get("climate"), self.state.get("room"), self.state.get("plugs")], sort_keys=True))
             st = settings.load()
             cfg = load_config()
             if cfg is None:
-                self.state.update(status="off", detail="not set up (optional)", climate={}, sensors=[], room={}, switches=[], plugs={})
+                self.state.update(status="off", detail="not set up (optional)", climate={}, sensors=[], room={}, switches=[], plugs={}, meters=[], energy={})
             elif not st.get("ha_on", True):
-                self.state.update(status="off", detail="switched off", climate={}, sensors=[], room={}, switches=[], plugs={})
+                self.state.update(status="off", detail="switched off", climate={}, sensors=[], room={}, switches=[], plugs={}, meters=[], energy={})
             else:
                 try:
                     states = fetch_states(cfg)
@@ -422,7 +440,8 @@ class HAThread(threading.Thread):
                     sens = sensors(states)
                     self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens,
                                       room=room(by_id, st.get("room") or {}), switches=switches(states),
-                                      plugs=plugs(by_id, st.get("plugs") or {}))
+                                      plugs=plugs(by_id, st.get("plugs") or {}), meters=energy.meters(states),
+                                      energy={k: energy.kwh(by_id.get(v)) for k, v in (st.get("meters") or {}).items()})
                     seen = (len(sens), repr(climate))     # #184: only when something changed, not every 30 s
                     if seen != getattr(self, "_logged", None):
                         self._logged = seen
@@ -436,7 +455,7 @@ class HAThread(threading.Thread):
                                          (f"-{CLIMATE_KEEP_DAYS} days",))
                 except Exception as e:  # network, token, ...
                     log.warning("Home Assistant: %s", e)
-                    self.state.update(status="error", detail=str(e)[:200])
+                    self.state.update(status="error", detail=str(e)[:200], energy={})
             self.state["polled"] = time.time()
             if (self.state["status"], json.dumps([self.state.get("climate"), self.state.get("room"), self.state.get("plugs")], sort_keys=True)) != before:
                 self.on_change({"changed": []})

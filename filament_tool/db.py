@@ -306,6 +306,15 @@ CREATE TABLE IF NOT EXISTS printer_msgs (
     off INTEGER NOT NULL DEFAULT 0,
     days TEXT NOT NULL DEFAULT ''
 );
+-- the running print's electricity (energy.py): the meter's last reading and what it grew by since the start
+CREATE TABLE IF NOT EXISTS energy (
+    printer TEXT PRIMARY KEY,
+    task TEXT NOT NULL,
+    entity TEXT NOT NULL,
+    last REAL NOT NULL,
+    used REAL NOT NULL DEFAULT 0,
+    at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS prints (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ts TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
@@ -855,6 +864,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE prints ADD COLUMN plate INTEGER")
     if "skipped" not in pcols:          # objects skipped on the printer during the print (its amounts are too high then)
         conn.execute("ALTER TABLE prints ADD COLUMN skipped INTEGER")
+    if "kwh" not in pcols:              # electricity from the printer's plug (energy.py), with the price of that day
+        conn.execute("ALTER TABLE prints ADD COLUMN kwh REAL")
+        conn.execute("ALTER TABLE prints ADD COLUMN power_cost REAL")
     if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
         conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")
     _prints_autoincrement(conn)

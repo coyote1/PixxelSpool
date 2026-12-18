@@ -2842,7 +2842,6 @@
  "You ordered this color more than once. Which order did the spool come with?": "Je hebt deze kleur meer dan eens besteld. Bij welke bestelling hoorde de spoel?",
  "You ordered this color on {0}. Did the spool come with that order?": "Je hebt deze kleur besteld op {0}. Hoorde de spoel bij die bestelling?",
  "You set up your storage yourself: <b>levels and slots per level.</b>": "Je richt je opslag zelf in: <b>niveaus en plekken per niveau.</b>",
- "You switch it in the printer card, next to the light.": "Je schakelt hem in de printerkaart, naast de lamp.",
  "You take out all spools that move. Then you hold one after the other to the reader and PixxelSpool shows its slot. The order does not matter. Good for many changes.": "Je haalt alle spoelen eruit die verhuizen. Daarna houd je ze één voor één bij de lezer en PixxelSpool toont zijn plek. De volgorde maakt niet uit. Handig bij veel wijzigingen.",
  "You use it in the browser, <b>on your PC, tablet and phone.</b> The interface adapts to every device.": "Je gebruikt het in de browser, <b>op je pc, tablet en telefoon.</b> De interface past zich aan elk apparaat aan.",
  "You work through the list from the top. Spools that are in each other's way you hold in your hand for a moment. Good for few changes.": "Je werkt de lijst van boven naar beneden af. Spoelen die elkaar in de weg zitten, houd je even in je hand. Handig bij weinig wijzigingen.",
@@ -3901,5 +3900,14 @@
  "all on": "allemaal aan",
  "none yet": "nog geen",
  "{0} switched off": "{0} uitgeschakeld",
- "Choose a project": "Project kiezen"
+ "Choose a project": "Project kiezen",
+ "Electricity meter": "Stroommeter",
+ "Of this plug": "Van deze stekker",
+ "Other meters": "Andere meters",
+ "Price per kWh": "Prijs per kWh",
+ "Electricity": "Stroom",
+ "Electricity of the prints": "Stroom voor je prints",
+ "{0} print measured": "{0} print gemeten",
+ "{0} prints measured": "{0} prints gemeten",
+ "You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.": "Je schakelt hem op de printerkaart, naast het licht. Meet de stekker ook het verbruik, kies dan zijn meter: PixxelSpool noteert dan de stroom van elke print."
 }

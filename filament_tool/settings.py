@@ -68,6 +68,8 @@ DEFAULTS = {
     "climate": {},            # per cabinet: {"temp": entity_id, "hum": entity_id, "max_hum": 50}
     "ha_off": ["external_spools"],   # entities the Home Assistant integration leaves out (keys of HA_ENTITIES)
     "plugs": {},              # a plug of Home Assistant per printer: {printer id: "switch.…"}
+    "meters": {},             # its energy sensor per printer, for the electricity of the prints: {printer id: "sensor.…"}
+    "kwh_price": 0,           # price of a kWh in the currency (0 = not entered: only kWh are shown)
     "room": {},               # #175: room air sensors {"temp", "hum", "co2", "pm25", "air": entity_id, "co2_max": 1000, "pm25_max": 25}
     "camera": "off",          # camera in the printer card: off | eco (1 fps) | smooth (5 fps) | max (all frames)
     "update_check": True,
@@ -399,7 +401,7 @@ def load() -> dict:
     if "news_seen" not in data and isinstance(data.get("new_models_seen"), list):
         data = {**data, "news_seen": [f"model-{m}" for m in data["new_models_seen"]]}     # its own list before 1.4.0-beta.1
     for k, v in data.items():
-        if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs") and isinstance(out[k], dict) and isinstance(v, dict):
+        if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs", "meters") and isinstance(out[k], dict) and isinstance(v, dict):
             out[k].update({kk: vv for kk, vv in v.items() if kk in out[k]})
         elif k in out:
             out[k] = v
@@ -851,6 +853,14 @@ def save(patch: dict) -> dict:
         if isinstance(patch.get("plugs"), dict):
             cur["plugs"] = {str(k)[:20]: v for k, v in patch["plugs"].items()
                             if re.fullmatch(r"p\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"switch\.[\w.]{1,120}", v)}
+        if isinstance(patch.get("meters"), dict):
+            cur["meters"] = {str(k)[:20]: v for k, v in patch["meters"].items()
+                             if re.fullmatch(r"p\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"sensor\.[\w.]{1,120}", v)}
+        if "kwh_price" in patch:
+            try:
+                cur["kwh_price"] = round(min(1000.0, max(0.0, float(str(patch["kwh_price"] or 0).replace(",", ".")))), 4)
+            except ValueError:
+                pass
         if isinstance(patch.get("room"), dict):
             r = patch["room"]
             ent = lambda x: x if isinstance(x, str) and re.fullmatch(r"sensor\.[\w.]+", x or "") else ""
