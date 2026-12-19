@@ -3933,7 +3933,6 @@
  "What a start: PixxelSpool has already been downloaded more than 200 times. Thank you all for being part of it!": "Was für ein Start: PixxelSpool wurde schon über 200‑mal heruntergeladen. Danke, dass ihr dabei seid!",
  "See what's new": "Zu den Neuerungen",
  "I wish you and your loved ones happy holidays!": "Ich wünsche euch und euren Liebsten schöne Feiertage!",
- "PixxelSpool is a hobby project, and your ideas and reports make it better and better. Next year we carry on just like that.": "PixxelSpool ist ein Hobbyprojekt, und eure Ideen und Meldungen machen es immer besser. Im neuen Jahr geht es genauso weiter.",
  "Printed from it": "Daraus gedruckt",
  "Ran out during a print on {0}.": "Beim Druck leer geworden: {0}.",
  "{0} spool used up:": "{0} Rolle ist leer:",
@@ -3969,5 +3968,7 @@
  "Type a color and its slot lights up": "Farbe eintippen, und das Fach leuchtet auf",
  "Nearly empty": "Fast leer",
  "The spools that run out soon": "Die Rollen, die bald ausgehen",
- "Filament, cost and electricity of the last 7 days": "Filament, Kosten und Strom der letzten 7 Tage"
+ "Filament, cost and electricity of the last 7 days": "Filament, Kosten und Strom der letzten 7 Tage",
+ "PixxelSpool is a hobby project, and your ideas and reports make it better and better. A lot is still changing, and not every wish comes true right away. Thank you for your patience, next year we carry on just like that!": "PixxelSpool ist ein Hobbyprojekt, und eure Ideen und Meldungen machen es immer besser. Gerade ändert sich noch viel, und nicht jeder Wunsch klappt sofort. Danke für eure Geduld, im neuen Jahr geht es genauso weiter!",
+ "The tree already has its star. If you like, hang up one more [on GitHub].": "Der Baum hat seinen Stern schon. Wer mag, hängt [auf GitHub] noch einen dazu."
 }

@@ -18,7 +18,7 @@ An entry:
                 size: "" | "big" | "wide" (a row holds three small ones, big counts as two), below: "1.3.1-alpha.1":
                 only for those who come from a version before this one, because the others know it already
     scene       "tree": a greeting with this animated picture on top (xmasScene in app.js), `lines` are its further
-                paragraphs. It comes on its own before everything else, what's new follows right after it
+                paragraphs ([words] in brackets link to PixxelSpool on GitHub). It comes on its own before everything else, what's new follows right after it
     button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
 
 Conditions, all optional, all have to be met:
@@ -44,7 +44,8 @@ NEWS = [
     {"id": "xmas-2026", "version": "1.4.0-beta.1", "who": "update", "end": "2026-12-26", "scene": "tree",
      "title": "Merry Christmas!",
      "text": "What a start: PixxelSpool has already been downloaded more than 200 times. Thank you all for being part of it!",
-     "lines": ["PixxelSpool is a hobby project, and your ideas and reports make it better and better. Next year we carry on just like that.",
+     "lines": ["PixxelSpool is a hobby project, and your ideas and reports make it better and better. A lot is still changing, and not every wish comes true right away. Thank you for your patience, next year we carry on just like that!",
+               "The tree already has its star. If you like, hang up one more [on GitHub].",
                "I wish you and your loved ones happy holidays!"],
      "button": {"label": "See what's new"}},
     {"id": "1.4.0-beta.1", "version": "1.4.0-beta.1", "release": True,

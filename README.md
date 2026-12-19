@@ -343,6 +343,10 @@ FILAMENT_MOCK=1 .venv/bin/python run.py      # without reader and printer, http:
 FastAPI backend in `filament_tool/`, plain HTML/JS/CSS in `filament_tool/static/` (no build step), translations in
 `filament_tool/locales/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**Want to change or add something?** PixxelSpool is still changing fast. It's best to
+[ask](https://github.com/pixxelhoff/pixxelspool/discussions) before you start: it may already be in the works. Versions of your
+own that you publish need their own name and logo, see [NOTICE](NOTICE).
+
 ## Support and contact
 
 PixxelSpool is free. If it helps you, you can support it on [GitHub Sponsors](https://github.com/sponsors/pixxelhoff)

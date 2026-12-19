@@ -2328,7 +2328,8 @@ async function startNews() {
 // a greeting: an animated picture, a few lines, one button
 async function helloWindow(n) {
   const name = '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>';
-  const p = [n.text, ...(n.lines || [])].map((t) => `<p>${esc(L(t))}</p>`).join("").replace("PixxelSpool", name);      // only the first one is pink and hops
+  const p = [n.text, ...(n.lines || [])].map((t) => `<p>${esc(L(t))}</p>`).join("").replace("PixxelSpool", name)      // only the first one is pink and hops
+    .replace(/\[(.+?)\]/, `<a href="${GH_REPO}" target="_blank" rel="noopener">$1</a>`);
   const shown = ask(`<div class="hellopic" aria-hidden="true"></div><div class="hellotext"><h3>${esc(L(n.title))}</h3>${p}<p class="hellosign" translate="no">pixxelhoff</p></div>`,
     { block: true, noCancel: true, keep: true, ok: L(n.button.label), cls: "hellodlg" });
   const pic = [...document.querySelectorAll(".hellodlg .hellopic")].pop();
@@ -2364,7 +2365,7 @@ function xmasScene(box) {
   const lamps = Array.from({ length: 34 }, (_, k) => { const t = 3.4 + (k * 5.3) % 16, a = k * 2.399;
     return hang(t, a, `<circle class="xlamp" style="--d:${pass(t).toFixed(0)}ms;--t:${(k * 37) % 17 / 10}s" r="2.7" fill="${["#fff6d8", "#ffffff"][k % 2]}"/>`); }).join("");
   // the light: short pieces on a spiral, each glows up as the light passes; the rear half of each turn lies behind the tree
-  const P = 120, spot = (k) => { const u = k / P, a = -Math.PI * .7 - u * Math.PI * 7, r = 128 * (1 - u) ** .85 + 3; return [320 + r * Math.cos(a), 256 - 196 * u + r * TILT * Math.sin(a), Math.sin(a) > 0]; };
+  const P = 120, spot = (k) => { const u = Math.min(1, k / P), a = -Math.PI * .7 - u * Math.PI * 7, r = 128 * (1 - u) ** .85 + 3; return [320 + r * Math.cos(a), 256 - 196 * u + r * TILT * Math.sin(a), Math.sin(a) > 0]; };
   const wind = (front) => Array.from({ length: P }, (_, k) => { const a = spot(k), b = spot(k + 1.15); if (a[2] !== front) return "";
     return `<path class="xwind" style="--d:${(WIND + TURN * k / P).toFixed(0)}ms" d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/>`; }).join("");
   // the presents roll in from both sides and get their bow when they stand
@@ -2482,6 +2483,7 @@ async function keepCountry() {
   try { overview.settings = await api("api/settings", { method: "PUT", body: { country: c, store: regionFor(c).store } }); } catch (e) { /* again next time */ }
 }
 // moving to the Home Assistant app, step by step (Options › Backup). Resolves true when the backup section was opened
+const GH_REPO = "https://github.com/pixxelhoff/PixxelSpool";
 const HA_REPO = "https://github.com/pixxelhoff/pixxelspool-ha";
 async function haMove() {
   const here = hostKind() === "haapp";

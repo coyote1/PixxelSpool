@@ -3933,7 +3933,6 @@
  "What a start: PixxelSpool has already been downloaded more than 200 times. Thank you all for being part of it!": "Wat een start: PixxelSpool is al meer dan 200 keer gedownload. Bedankt dat jullie erbij zijn!",
  "See what's new": "Naar het nieuws",
  "I wish you and your loved ones happy holidays!": "Ik wens jullie en jullie dierbaren fijne feestdagen!",
- "PixxelSpool is a hobby project, and your ideas and reports make it better and better. Next year we carry on just like that.": "PixxelSpool is een hobbyproject, en jullie ideeën en meldingen maken het steeds beter. Volgend jaar gaan we zo door.",
  "Printed from it": "Ermee geprint",
  "Ran out during a print on {0}.": "Leeg geraakt tijdens een print: {0}.",
  "{0} spool used up:": "{0} spoel is leeg:",
@@ -3969,5 +3968,7 @@
  "Type a color and its slot lights up": "Typ een kleur en de plek licht op",
  "Nearly empty": "Bijna leeg",
  "The spools that run out soon": "De spoelen die bijna op zijn",
- "Filament, cost and electricity of the last 7 days": "Filament, kosten en stroom van de laatste 7 dagen"
+ "Filament, cost and electricity of the last 7 days": "Filament, kosten en stroom van de laatste 7 dagen",
+ "PixxelSpool is a hobby project, and your ideas and reports make it better and better. A lot is still changing, and not every wish comes true right away. Thank you for your patience, next year we carry on just like that!": "PixxelSpool is een hobbyproject, en jullie ideeën en meldingen maken het steeds beter. Er verandert nog veel, en niet elke wens komt meteen uit. Bedankt voor jullie geduld, volgend jaar gaan we zo door!",
+ "The tree already has its star. If you like, hang up one more [on GitHub].": "De boom heeft zijn ster al. Wie wil, hangt er [op GitHub] nog een bij."
 }
