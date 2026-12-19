@@ -5803,12 +5803,12 @@ input::-webkit-date-and-time-value { text-align: left; }
 .lapbody .sub { margin: 0; font-size: 12.5px; font-weight: 400; } .lapbody .sub span { white-space: nowrap; }
 .lapcard.ghost { cursor: default; } .lapcard.ghost i { height: 11px; width: 70%; margin: 3px 0; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); } .lapcard.ghost i + i { width: 40%; }
 .dlgwrap.lapwrap { z-index: 215; }
-.dlg.lapdlg { width: min(1200px, 100%, calc((100dvh - 210px) * 16 / 9 + 28px)); min-width: min(100%, 320px); }
+.dlg.lapdlg { width: min(1200px, 100%, calc((100dvh - 210px) * var(--ar, 1.7778) + 28px)); min-width: min(100%, 320px); }
 .lapdlg .camhead h3 { display: flex; flex-direction: column; gap: 1px; line-height: 1.25; }
 .lapdlg .camhead h3 > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lapdlg .camhead h3 .sub { margin: 0; font-size: 13px; }
 .lapdlg a.camx { color: inherit; } .lapdlg [hidden] { display: none !important; }
-.lapstage { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: #000; color: #fff; }
+.lapstage { position: relative; aspect-ratio: var(--ar, 1.7778); border-radius: 14px; overflow: hidden; background: #000; color: #fff; }
 .lapstage:fullscreen { aspect-ratio: auto; border-radius: 0; }
 .lapstage video, .lapposter { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .lapstage video { opacity: 0; transition: opacity .3s; cursor: pointer; } .lapstage.ready video { opacity: 1; }

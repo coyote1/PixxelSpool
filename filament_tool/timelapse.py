@@ -18,7 +18,7 @@ import shutil
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from fractions import Fraction
 from pathlib import Path
 from typing import Optional
@@ -53,7 +53,7 @@ class LapseError(Exception):
 # ---------------------------------------------------------------- the printer
 
 def _time(name: str) -> Optional[str]:
-    """The start of the recording as the printer puts it into the name: video_2026-12-19_14-30-05.mp4."""
+    """The start of the recording as the printer puts it into the name: video_2026-12-19_14-30-05.mp4 (its own clock: zone())."""
     m = re.search(r"(\d{4})-(\d\d)-(\d\d)[_ T-](\d\d)-(\d\d)-(\d\d)", name)
     try:
         return datetime(*map(int, m.groups())).isoformat(sep=" ") if m else None
@@ -69,12 +69,27 @@ def _entries(f, folder: str) -> dict:
     except ftplib.error_perm:
         return {}
     out = {}
-    if lines and not any(re.match(r"[-dl]\S{9}", ln) for ln in lines):
-        log.info("Timelapse folder: unknown list format")
+    lines = [ln for ln in lines if ln.strip() and not re.match(r"total\b", ln)]
+    if lines and not any(re.match(r"[-dl]\S{9}", ln) for ln in lines):      # only its shape: no names in the log
+        log.info("Timelapse folder: unknown list format, %d lines like %s", len(lines), re.sub(r"[A-Za-z]", "a", re.sub(r"\d", "9", lines[0]))[:120])
+        return _sizes(f, folder)
     for ln in lines[:MAX_VIDEOS * 4]:
         m = re.match(r"-\S{9}\S*\s+\d+\s+\S+\s+\S+\s+(\d+)\s+\w{3}\s+\d+\s+[\d:]+\s(.+)$", ln)
         if m:
             out[m[2].strip()] = int(m[1])
+    return out
+
+
+def _sizes(f, folder: str) -> dict:
+    """The same with NLST and SIZE, for a printer whose LIST looks different."""
+    out: dict = {}
+    names = [n.rstrip("/").rsplit("/", 1)[-1] for n in f.nlst(folder)]
+    f.voidcmd("TYPE I")
+    for n in [n for n in names if _name_ok(n) and "." in n][:300]:
+        try:
+            out[n] = f.size(f"{folder}/{n}") or 0
+        except ftplib.error_perm:
+            pass
     return out
 
 
@@ -481,6 +496,33 @@ def start() -> None:
 
 
 # ---------------------------------------------------------------- which print it shows
+
+CHINA = timezone(timedelta(hours=8))
+ZONES = {"local": None, "china": CHINA, "utc": timezone.utc}
+
+
+def local(ts: str, zone: str) -> str:
+    """A time of a printer's clock as the time here."""
+    t = datetime.fromisoformat(ts)
+    return ts if not ZONES[zone] else t.replace(tzinfo=ZONES[zone]).astimezone().replace(tzinfo=None).isoformat(sep=" ")
+
+
+def zone(videos: list, prints: list) -> str:
+    """Which time a printer writes into the names. An H2C was seen to use Chinese time whatever is set on it, so: the one
+    of local, Chinese and universal time that fits the recorded prints best (start + duration = end). Never one that puts
+    a video into the future."""
+    ends = sorted((datetime.fromisoformat(p["ts"]), p["minutes"]) for p in prints if p["minutes"] and p["ts"])
+    now, best = datetime.now() + timedelta(minutes=10), ("local", -1)
+    raw = [v["ts"] for v in videos if v["ts"]][:200]
+    for z in ZONES:
+        ts = [datetime.fromisoformat(local(t, z)) for t in raw]
+        if ts and max(ts) > now:
+            continue
+        hits = sum(any(-5 <= (e - t).total_seconds() / 60 - m <= max(20, .15 * m) for e, m in ends) for t in ts)
+        if hits > best[1]:
+            best = (z, hits)
+    return best[0]
+
 
 def match(videos: list, prints: list) -> dict:
     """{video id: print id}: a recording starts with the print, so it belongs to the one it lies in: its start plus the

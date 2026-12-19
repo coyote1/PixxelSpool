@@ -11671,7 +11671,7 @@ function openLapse(v, list = [v]) {
   st.state = state; st.tick = tick;
   vid.onplay = () => { state(); tick(); }; vid.onpause = vid.onseeked = () => { state(); tick(); };
   // (the iPhone loads no pictures before playing starts, so the length has to be enough)
-  vid.onloadedmetadata = () => { if (st.v && !st.ready) { st.ready = true; wrap.querySelector(".lapstage").classList.add("ready"); vid.playbackRate = st.speed; for (const b of [q("play"), q("full"), bar]) b.disabled = false; vid.play().catch(state); state(); tick(); } };
+  vid.onloadedmetadata = () => { if (st.v && !st.ready) { lapShape(st, vid.videoWidth / vid.videoHeight); st.ready = true; wrap.querySelector(".lapstage").classList.add("ready"); vid.playbackRate = st.speed; for (const b of [q("play"), q("full"), bar]) b.disabled = false; vid.play().catch(state); state(); tick(); } };
   vid.onerror = () => { if (vid.getAttribute("src")) lapFail(st, L("The video cannot be played.")); };
   bar.oninput = () => { st.drag = true; if (vid.duration) vid.currentTime = bar.value / 1000 * vid.duration; bar.style.setProperty("--at", `${bar.value / 10}%`); };
   bar.onchange = () => { st.drag = false; };
@@ -11704,6 +11704,11 @@ function openLapse(v, list = [v]) {
   requestAnimationFrame(() => wrap.classList.add("in"));
   wrap.querySelector('.camhead [data-lp="close"]').focus();
 }
+// the window has the shape of the printer's videos (16:9, 14:9 …), remembered so it does not jump the next time
+function lapShape(st, now = 0) {
+  const k = `lapAr.${st.v.printer}`; if (now > .4 && now < 4) setPref(k, now.toFixed(4));
+  st.wrap.querySelector(".lapdlg").style.setProperty("--ar", +pref(k, "") || 16 / 9);
+}
 function closeLapse() {
   const st = lapSheet; if (!st) return; lapSheet = null; st.n++;
   document.removeEventListener("keydown", st.key, true);
@@ -11717,7 +11722,7 @@ function lapFail(st, text) {
 }
 async function showLapse(st, v) {
   const n = ++st.n, w = st.wrap, i = st.list.indexOf(v), alive = () => lapSheet === st && st.n === n;
-  st.v = v; st.ready = false; st.drag = false;
+  st.v = v; st.ready = false; st.drag = false; lapShape(st);
   st.vid.pause(); st.vid.removeAttribute("src"); st.vid.load();
   w.querySelector(".lapstage").classList.remove("ready"); w.querySelector(".lapload").classList.remove("bad"); w.querySelector('[data-lp="retry"]').hidden = true;
   for (const b of w.querySelectorAll('.lapctl [data-lp="play"], .lapctl [data-lp="full"], .lapctl input')) b.disabled = true;
