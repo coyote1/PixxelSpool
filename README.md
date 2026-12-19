@@ -32,54 +32,82 @@ any browser and needs no account and no cloud.
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.4 is a beta version** (1.4.0-beta.1). New: orders with invoice import, suppliers, spare parts and a
-> monthly budget, an integration for Home Assistant, a print queue and "Check 3MF". It is in daily use, but keep a backup and please
+> **PixxelSpool 1.4 is a beta version** (1.4.0-beta.1). New: invoice import, purchases from any shop, spare parts, a
+> monthly budget and electricity costs per print. It is in daily use, but keep a backup and please
 > [report what you find](../../issues/new/choose). Everything that changed is in the [changelog](CHANGELOG.md).
 
 ## Features
 
-**Storage and tidying up.** PixxelSpool reads material, color and serial number from the Bambu Lab tag and suggests a
-slot. Cabinets, shelves, rods and boxes are set up in pictures, with fixed slots, locked slots, materials per storage
-and a reserve for spare and rarely used colors. Tidying up takes three steps: choose the order (line by line, by color
-or by color only), see how the storage will look, then move the spools right in the storage.
+| | |
+| --- | --- |
+| **[Storage](#storage)** | Every spool has its place: scan, store, tidy up, take stock |
+| **[Printers and AMS](#printers-and-ams)** | Status, camera and control for one or several Bambu Lab printers |
+| **[Printing](#printing)** | Print archive with 3D view, print again, queue, check 3MF files |
+| **[Shopping](#shopping)** | Shopping list, orders, invoices, suppliers, spare parts, budget |
+| **[Statistics and costs](#statistics-and-costs)** | Usage, filament and electricity costs, projects, how long your stock lasts |
+| **[Home Assistant](#with-home-assistant)** | App in the sidebar and integration for dashboards and automations |
 
-**Bulk inventory.** Scan all your spools first, then choose: new spools go into the gaps, or the whole storage is
-reordered the way it is sorted now. Unscanned spools can be highlighted in the storage.
+### Storage
 
-**Stock check.** Go slot by slot and briefly place each spool on the reader. At the end you see what is missing or in
-the wrong place, and only what you confirm is saved.
+- **Recognizing spools:** material, color and serial number come from the Bambu Lab tag. For other brands you create
+  your own lines, multi-color ones too, and put an inexpensive NFC sticker on the spool.
+- **Your storage in pictures:** cabinets, shelves, rods and boxes with fixed and locked slots, materials per storage
+  and a reserve for spare and rarely used colors.
+- **Tidying up:** choose the order, see how the storage will look, then move the spools step by step.
+- **Bulk inventory and stock check:** add many spools at once, or check slot by slot that everything is where it
+  should be.
+- **What is left:** from the AMS, or more exactly by weight. After weighing, PixxelSpool subtracts every print.
+- **Drying and labels:** reminders for cans, dry boxes and vacuum bags, and labels with a QR code.
 
-**Deliveries and orders.** Shopping list with minimum stock, orders with prices, shipping and Bambu Lab credits, and
-"Scan delivery": with "Store automatically" every scanned spool goes to its slot without a tap.
+### Printers and AMS
 
-**Printers and AMS.** Progress, remaining time, grams per filament, camera image and light for one or several printers,
-directly over your local network or through Home Assistant. The printer card shows the AMS with remaining filament and
-humidity, plus Track Switch, hotend rack and nozzle where the printer has them. A spool you take out is guided back to
-its slot. In LAN-only mode with developer mode, **Advanced control** adds temperatures, fans, axes and bed, loading and
-unloading filament, drying in the AMS and reading an AMS slot again (at your own risk; the Bambu Handy app and the
-cloud don't work in that mode).
+- **Everything on one card:** progress, remaining time, camera, light, temperatures and the AMS with remaining filament
+  and humidity, plus Track Switch, hotend rack and nozzle where the printer has them. Directly over your local network,
+  without a cloud.
+- **Camera in view:** as a large picture with zoom, or, on a computer or tablet, as a small window that
+  stays in front on every page.
+- **Enough filament?** PixxelSpool tells you before the start and names the slot of a spare spool.
+- **Back to its place:** a spool you take out of the AMS finds its way home.
+- **Messages** in the app and as push messages. Switch off the single ones you do not need.
+- **Advanced control:** temperatures, fans, axes and bed, loading and unloading filament, drying in the AMS. That needs
+  LAN-only mode with developer mode, at your own risk; the Bambu Handy app and the cloud don't work in that mode.
 
-**Prints.** Under Jobs › Prints you find every print with picture, usage and cost, and the file of each one: PixxelSpool
-keeps them (up to 5 GB). Look at any print as a 3D model, turn and
-zoom it and step through it layer by layer. **Print again** starts it once more, with printer, plate, an AMS slot for
-each filament, bed leveling and timelapse. That needs LAN-only mode with developer mode; otherwise download the file
-and open it in Bambu Studio.
+### Printing
 
-**Statistics.** Overview of materials, colors and how long your stock lasts, usage and cost per month, stock value,
-and every print with picture, grams and cost, filterable by printer.
+- **Print archive:** every print with picture, usage and cost, and its file (up to 5 GB). Look at it as a 3D model, turn
+  it and step through it layer by layer, in the color it was really printed in.
+- **Print again:** choose printer, plate and an AMS slot for each filament, and start (LAN-only mode with developer
+  mode). Otherwise download the file and open it in Bambu Studio.
+- **Queue:** collect prints and start them one after the other. From Bambu Studio you send them straight there through
+  the virtual printer.
+- **Check 3MF:** see before printing whether all colors are there, what the print costs and how long it takes.
 
-**Home Assistant app.** PixxelSpool in the Home Assistant sidebar and in its backups, with climate sensors for your
-storage, notifications through the Home Assistant app on your phone, and a USB reader plugged into the server.
+### Shopping
 
-**Wireless and USB readers.** A [wireless reader](#wireless-reader) to build yourself, usable at the shelf with every
-version, or an inexpensive [USB reader](#nfc-readers).
+- **Shopping list** with minimum stock, **orders** with prices, shipping, credits and parcel tracking.
+- **Invoice import:** drop in the PDF of your Bambu Lab invoice, and every spool gets its real price. Purchases from
+  other shops and their receipts have their place here, too.
+- **Scan delivery:** every scanned spool goes to its slot, without a tap if you like.
+- **Suppliers, complaints, spare parts** with their lifetime, and a **monthly budget**.
+- **Receipts of a year** as a ZIP with a table.
 
-**Languages and currencies.** English, German, Spanish, French and Dutch. Prices in €, $, £, CHF or a symbol of your
-own, with the date format, units (also oz/lb and °F) and label paper of your country.
+### Statistics and costs
 
-Also included: drying reminders for cans, dry boxes and vacuum bags, notifications in the app and as push messages,
-your own lines from other brands with NFC stickers, printable labels with QR codes, an optional password with
-passkeys, nightly backups and a light and a dark design.
+- **Usage and costs** per month, printer and project, stock value, price history and how long your stock lasts.
+- **Electricity costs per print** with a measuring plug in Home Assistant.
+
+### With Home Assistant
+
+- **As an app:** PixxelSpool in the Home Assistant sidebar and in its backups, with climate sensors for your storage and
+  messages through the Home Assistant app on your phone.
+- **As an integration** (test): printers, spools, storage and queue as entities for dashboards and automations, with
+  every version. Add [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) in the Marketplace for it.
+
+### And also
+
+A [wireless reader](#wireless-reader) to build yourself or an inexpensive [USB reader](#nfc-readers) · English, German,
+Spanish, French and Dutch · prices in €, $, £, CHF or with a symbol of your own · grams or ounces, °C or °F · password
+with passkeys · nightly backups · light and dark design
 
 <p align="center">
   <img src="docs/img/desk-13.webp" width="760" alt="PixxelSpool on a desktop browser">
@@ -202,7 +230,7 @@ Experimental and meant for use without a USB reader (the wireless reader works).
 2. **Follow the setup assistant:** language and country, reader, your storage, the printer (IP address, serial number
    and access code from the printer's display) and, if you like, your phone.
 3. **Bring in your spools:** in the storage under **Arrange › Store many spools** scan them all at once, or put new
-   ones on the reader one by one. Already keeping a list in another program such as Spoolman? Use
+   ones on the reader one by one. Already keeping a list in another program? Use
    **Options › Import from another program**.
 4. **Later:** a **Stock check** now and then shows whether everything is where PixxelSpool thinks it is.
 

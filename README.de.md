@@ -32,57 +32,82 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.0-beta.1). Neu: Bestellungen mit Rechnungsimport, Lieferanten,
-> Ersatzteile und Monatsbudget, eine Integration für Home Assistant, eine Druckwarteschlange und „3MF prüfen“. PixxelSpool ist im täglichen Einsatz, trotzdem: Mach
-> eine Sicherung und [melde, was dir auffällt](../../issues/new/choose). Alle Änderungen stehen im
-> [Changelog](CHANGELOG.de.md).
+> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.0-beta.1). Neu: Rechnungsimport, Käufe aus allen Shops, Ersatzteile,
+> Monatsbudget und Stromkosten je Druck. PixxelSpool ist im täglichen Einsatz, trotzdem: Mach eine Sicherung und
+> [melde, was dir auffällt](../../issues/new/choose). Alle Änderungen stehen im [Changelog](CHANGELOG.de.md).
 
 ## Funktionen
 
-**Lager und Aufräumen.** PixxelSpool liest Material, Farbe und Seriennummer vom Bambu-Lab-Tag und schlägt einen Platz
-vor. Schränke, Regale, Stangen und Boxen richtest du in Bildern ein, mit festen Plätzen, gesperrten Plätzen, Material
-pro Lager und einer Reserve für Ersatzrollen und selten genutzte Farben. Aufräumen geht in drei Schritten: Ordnung
-wählen (Linie für Linie, nach Farbe oder nur nach Farbe), vorher sehen, wie das Lager danach aussieht, dann direkt im
-Lager umräumen.
+| | |
+| --- | --- |
+| **[Lager](#lager)** | Jede Rolle hat ihren Platz: scannen, einlagern, aufräumen, Inventur |
+| **[Drucker und AMS](#drucker-und-ams)** | Status, Kamera und Steuerung für einen oder mehrere Bambu-Lab-Drucker |
+| **[Drucken](#drucken)** | Druckarchiv mit 3D-Ansicht, erneut drucken, Warteschlange, 3MF prüfen |
+| **[Einkauf](#einkauf)** | Einkaufsliste, Bestellungen, Rechnungen, Lieferanten, Ersatzteile, Budget |
+| **[Statistik und Kosten](#statistik-und-kosten)** | Verbrauch, Filament- und Stromkosten, Projekte, Reichweite |
+| **[Home Assistant](#mit-home-assistant)** | App in der Seitenleiste und Integration für Dashboards und Automationen |
 
-**Masseninventur.** Scann erst alle Rollen, dann entscheidest du: Neue Rollen kommen in die Lücken, oder das ganze
-Lager wird neu geordnet, so wie es gerade sortiert ist. Ungescannte Rollen lassen sich im Lager hervorheben.
+### Lager
 
-**Inventur-Abgleich.** Geh Platz für Platz durch und leg jede Rolle kurz auf den Leser. Am Ende siehst du, was fehlt
-oder falsch liegt, und gespeichert wird nur, was du bestätigst.
+- **Rollen erkennen:** Material, Farbe und Seriennummer kommen vom Bambu-Lab-Tag. Für andere Marken legst du eigene
+  Linien an, auch mehrfarbig, und klebst einen günstigen NFC-Aufkleber auf die Rolle.
+- **Dein Lager in Bildern:** Schränke, Regale, Stangen und Boxen mit festen und gesperrten Plätzen, Material pro Lager
+  und einer Reserve für Ersatzrollen und selten genutzte Farben.
+- **Aufräumen:** Ordnung wählen, vorher sehen, wie das Lager danach aussieht, dann Schritt für Schritt umräumen.
+- **Masseninventur und Inventur-Abgleich:** viele Rollen auf einmal aufnehmen oder Platz für Platz prüfen, ob alles
+  dort liegt, wo es soll.
+- **Restmenge:** aus dem AMS oder genauer nach Gewicht. Nach dem Wiegen zieht PixxelSpool jeden Druck davon ab.
+- **Trocknen und Etiketten:** Erinnerungen für Dosen, Trockenboxen und Vakuumbeutel, dazu Etiketten mit QR-Code.
 
-**Lieferungen und Bestellungen.** Einkaufsliste mit Mindestbestand, Bestellungen mit Preisen, Versand und
-Bambu-Lab-Credits und „Lieferung scannen“: Mit „Automatisch einlagern“ kommt jede gescannte Rolle ohne Tippen auf
-ihren Platz.
+### Drucker und AMS
 
-**Drucker und AMS.** Fortschritt, Restzeit, Gramm pro Filament, Kamerabild und Licht für einen oder mehrere Drucker,
-direkt über dein Heimnetz oder über Home Assistant. Die Druckerkarte zeigt das AMS mit Restmenge und Luftfeuchte,
-dazu Track Switch, Hotend-Rack und Düse, wo der Drucker sie hat. Eine Rolle, die du herausnimmst, findet mit
-PixxelSpool zurück auf ihren Platz. Im LAN-Modus mit Entwicklermodus kommt die **Erweiterte Steuerung** dazu:
-Temperaturen, Lüfter, Achsen und Bett, Filament laden und entladen, im AMS trocknen und einen AMS-Platz neu einlesen
-(auf eigene Gefahr; die Bambu-Handy-App und die Cloud funktionieren in diesem Modus nicht).
+- **Alles auf einer Karte:** Fortschritt, Restzeit, Kamera, Licht, Temperaturen und das AMS mit Restmenge und
+  Luftfeuchte, dazu Track Switch, Hotend-Rack und Düse, wo der Drucker sie hat. Direkt über dein Heimnetz, ohne Cloud.
+- **Kamera im Blick:** als großes Bild mit Zoom oder am Computer und Tablet als kleines Fenster,
+  das auf jeder Seite vorn bleibt.
+- **Reicht das Filament?** PixxelSpool sagt es vor dem Start und nennt den Platz einer Ersatzrolle.
+- **Zurück an den Platz:** Eine Rolle, die du aus dem AMS nimmst, findet wieder nach Hause.
+- **Meldungen** in der App und als Push-Nachricht. Was dich nicht stört, schaltest du einzeln aus.
+- **Erweiterte Steuerung:** Temperaturen, Lüfter, Achsen und Bett, Filament laden und entladen, im AMS trocknen. Das
+  braucht den LAN-Modus mit Entwicklermodus, auf eigene Gefahr; die Bambu-Handy-App und die Cloud funktionieren in
+  diesem Modus nicht.
 
-**Drucke.** Unter Aufträge › Drucke findest du jeden Druck mit Bild, Verbrauch und Kosten, dazu seine Datei:
-PixxelSpool bewahrt sie auf (bis 5 GB). Jeden Druck kannst du dir als 3D-Modell
-ansehen, drehen, zoomen und Schicht für Schicht durchgehen. **Erneut drucken** startet ihn noch einmal, mit Drucker,
-Platte, AMS-Platz für jedes Filament, Nivellieren und Zeitraffer. Das braucht den LAN-Modus mit Entwicklermodus;
-sonst lädst du die Datei herunter und öffnest sie in Bambu Studio.
+### Drucken
 
-**Statistik.** Überblick über Materialien, Farben und wie lange dein Bestand reicht, Verbrauch und Kosten pro Monat,
-Lagerwert und jeder Druck mit Bild, Gramm und Kosten, auch nach Drucker gefiltert.
+- **Druckarchiv:** jeder Druck mit Bild, Verbrauch und Kosten, dazu seine Datei (bis 5 GB). Als 3D-Modell ansehen,
+  drehen und Schicht für Schicht durchgehen, in der Farbe, in der wirklich gedruckt wurde.
+- **Erneut drucken:** Drucker, Platte und AMS-Platz für jedes Filament wählen und starten (LAN-Modus mit
+  Entwicklermodus). Sonst lädst du die Datei herunter und öffnest sie in Bambu Studio.
+- **Warteschlange:** Drucke sammeln und der Reihe nach starten. Aus Bambu Studio schickst du sie über den virtuellen
+  Drucker direkt dorthin.
+- **3MF prüfen:** vor dem Drucken sehen, ob alle Farben da sind, was der Druck kostet und wie lange er dauert.
 
-**Home-Assistant-App.** PixxelSpool in der Seitenleiste und in den Sicherungen von Home Assistant, mit Klimasensoren
-für dein Lager, Benachrichtigungen über die Home-Assistant-App auf deinem Handy und einem USB-Leser am Server.
+### Einkauf
 
-**Funkleser und USB-Leser.** Ein [Funkleser](#funkleser) zum Selberbauen, den du mit jeder Variante direkt am Regal
-nutzt, oder ein günstiger [USB-Leser](#nfc-leser).
+- **Einkaufsliste** mit Mindestbestand, **Bestellungen** mit Preisen, Versand, Credits und Paketverfolgung.
+- **Rechnungsimport:** Zieh die PDF deiner Bambu-Lab-Rechnung hinein, und jede Rolle bekommt ihren echten Preis. Auch
+  Käufe aus anderen Shops und ihre Belege haben hier ihren Platz.
+- **Lieferung scannen:** Jede gescannte Rolle kommt auf ihren Platz, auf Wunsch ohne einen Tipp.
+- **Lieferanten, Reklamationen, Ersatzteile** mit Lebensdauer und ein **Monatsbudget**.
+- **Belege eines Jahres** als ZIP mit Tabelle.
 
-**Sprachen und Währungen.** Englisch, Deutsch, Spanisch, Französisch und Niederländisch. Preise in €, $, £, CHF oder
-mit eigenem Symbol, dazu Datumsformat, Einheiten (auch oz/lb und °F) und Etikettenpapier deines Landes.
+### Statistik und Kosten
 
-Außerdem dabei: Trocknungs-Erinnerungen für Dosen, Trockenboxen und Vakuumbeutel, Benachrichtigungen in der App und
-als Push-Nachricht, eigene Linien anderer Marken mit NFC-Aufklebern, druckbare Etiketten mit QR-Codes, ein optionales
-Kennwort mit Passkeys, nächtliche Sicherungen und ein helles und ein dunkles Design.
+- **Verbrauch und Kosten** pro Monat, Drucker und Projekt, Lagerwert, Preisverlauf und wie lange dein Bestand reicht.
+- **Stromkosten je Druck** mit einer messenden Steckdose in Home Assistant.
+
+### Mit Home Assistant
+
+- **Als App:** PixxelSpool in der Seitenleiste und in den Sicherungen von Home Assistant, mit Klimasensoren für dein
+  Lager und Nachrichten über die Home-Assistant-App auf deinem Handy.
+- **Als Integration** (Test): Drucker, Rollen, Lager und Warteschlange als Entitäten für Dashboards und Automationen,
+  mit jeder Variante. Füg dafür [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) im Marketplace hinzu.
+
+### Außerdem
+
+[Funkleser](#funkleser) zum Selberbauen oder günstiger [USB-Leser](#nfc-leser) · Englisch, Deutsch, Spanisch,
+Französisch und Niederländisch · Preise in €, $, £, CHF oder mit eigenem Symbol · Gramm oder Unzen, °C oder °F ·
+Kennwort mit Passkeys · nächtliche Sicherungen · helles und dunkles Design
 
 <p align="center">
   <img src="docs/img/desk-13.webp" width="760" alt="PixxelSpool im Browser am Computer">
@@ -212,7 +237,7 @@ Experimentell und für den Betrieb ohne USB-Leser gedacht (der Funkleser funktio
 2. **Dem Einrichtungsassistenten folgen:** Sprache und Land, Leser, dein Lager, der Drucker (IP-Adresse,
    Seriennummer und Zugangscode vom Display des Druckers) und, wenn du magst, dein Handy.
 3. **Rollen aufnehmen:** Im Lager unter **Ordnen › Viele Rollen aufnehmen** scannst du alle auf einmal, oder du legst
-   neue Rollen einzeln auf den Leser. Du führst deine Rollen schon in einem anderen Programm wie Spoolman? Dann nimm
+   neue Rollen einzeln auf den Leser. Du führst deine Rollen schon in einem anderen Programm? Dann nimm
    **Optionen › Aus anderem Programm importieren**.
 4. **Später:** Ein **Inventur-Abgleich** ab und zu zeigt, ob alles dort liegt, wo PixxelSpool es vermutet.
 
