@@ -10689,7 +10689,7 @@ const TOOL_ICONS = {
   manualtool: "plus", spoolmantool: "download", brandtool: "tag", pricetool: "cash", ordertool: "truck", bulktool: "cash", mintool: "alert", batchtool: "scan", audittool: "check", spoolstool: "spool",
   bambutool: "printer", readertool: "nfc", hatool: "home", remotetool: "globe", pushtool: "bell",
   layouttool: "grid", warntool: "alert", viewtool: "contrast", todaytool: "eye", scantool: "scan", langtool: "globe", helptool: "info",
-  backuptool: "save", offsitetool: "nas", authtool: "lock", updatetool: "download", logtool: "terminal", systool: "power", resettool: "trash",
+  suptool: "store", parttool: "box", backuptool: "save", offsitetool: "nas", authtool: "lock", updatetool: "download", logtool: "terminal", systool: "power", resettool: "trash",
   abouttool: "info", legaltool: "scale", usedtool: "trash", haouttool: "home",
 };
 $("#donatebtn")?.addEventListener("click", () => showDonate(false));
@@ -13204,8 +13204,12 @@ async function shopDialog(ed = null) {
     $w("#shRcNote").hidden = true;
     try {
       const res = await fetch("api/orders/shop/read", { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
-      rc = await res.json(); if (!res.ok) throw new Error(rc.detail || rc.error || "");
-    } catch (e) { rc = null; unknown(false); return; }
+      rc = await res.json(); if (!res.ok) throw Object.assign(new Error(rc.detail || rc.error || ""), { status: res.status });
+    } catch (e) {
+      rc = null;
+      if (e.status !== 413) return unknown(false);
+      pdf = null; $w("#shFile").textContent = L("An invoice or a receipt as a PDF"); toast(tr(e.message)); return;      // too large to keep as well
+    }
     if (rc.bambu) { rc = null; toast(L("This is a Bambu Lab invoice. Use “Import invoices” for it.")); return; }
     if (!(rc.items || []).some((i) => i.name)) unknown(!!(rc.shop || rc.date || rc.total != null), rc.shop);   // nothing at all: no text in it
     const put = (sel, v) => { if (v != null && v !== "" && !$w(sel).value.trim()) $w(sel).value = v; };
@@ -13258,6 +13262,7 @@ async function shopDialog(ed = null) {
     if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); if (!$w(".glines .gline")) $w(".glines").innerHTML = gRow(); return total(); }
     if (e.target.closest("[data-shpdf]")) { const f = await invoicePick(false); if (f.length) { pdf = f[0]; $w("#shFile").textContent = f[0].name; await fill(await f[0].arrayBuffer()); } return; }
     const ok = e.target.closest("[data-shsave]"); if (!ok || ok.disabled) return;
+    if (gl().some((g) => !g.name && +g.total)) { tab("oth"); toast(L("Give every item a name")); return; }
     ok.disabled = true;
     const body = { edit: savedId, supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, goods_lines: gl().filter((g) => g.name),
       lines: groups().map((g) => ({ id: g.id, spools: g.spools, missing: g.gone, total: num($w(`[data-shl="${g.id}"]`)?.value) })) };
@@ -13415,10 +13420,11 @@ function supDialog(s, name = "") {
           await api("api/suppliers", { method: "POST", body: body({ hidden: !s.hidden }) });
           toast(L(s.hidden ? "The supplier shows again." : "Hidden. It shows again when you buy there.")); sh.close(null); return loadSups();
         }
-        if (!e.target.closest("[data-susave]")) return;
+        const ok = e.target.closest("[data-susave]"); if (!ok || ok.disabled) return;
+        ok.disabled = true;
         const r = await api("api/suppliers", { method: "POST", body: body() });
         toast(L("Saved")); sh.close(r); loadSups();
-      } catch (err) { toast(tr(err.message)); }
+      } catch (err) { $w("[data-susave]").disabled = false; toast(tr(err.message)); }
     });
     if (!s && matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#suName")?.focus());
   });
@@ -13520,6 +13526,8 @@ async function partDialog(p) {
   $w("#ptName").addEventListener("input", () => { if (kindAuto) { $w("#ptKind").value = partKind($w("#ptName").value); $w("#ptKind").sync?.(); kindLife(); } });
   $w("#ptKind").addEventListener("change", () => { kindAuto = false; kindLife(); });
   pickList($w("#ptKind"));
+  const save = () => api("api/parts", { method: "POST", body: { id: p?.id, name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
+    price: num($w("#ptPrice").value), life: $w("#ptLife").value, kind: $w("#ptKind").value, note: $w("#ptNote").value } });
   w.addEventListener("click", async (e) => {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     try {
@@ -13531,18 +13539,19 @@ async function partDialog(p) {
       if (mb) {
         if (mb.disabled) return;
         mb.disabled = true;
-        await api("api/parts", { method: "POST", body: { id: p.id, mount: true, printer: $w("#ptPr").value, day: $w("#ptDay").value, take: +p.qty > 0 } });
+        await save();                       // what was typed stays
+        await api("api/parts", { method: "POST", body: { id: p.id, mount: true, printer: $w("#ptPr").value, day: $w("#ptDay").value, take: +$w("#ptQty").value > 0 } });
         sh.close(null); await loadParts(); return partDialog(PARTS.find((x) => x.id === p.id));
       }
       const un = e.target.closest("[data-pun]");
       if (un) {
+        await save();
         await api("api/parts", { method: "POST", body: { id: p.id, unmount: un.dataset.pun } });
         sh.close(null); await loadParts(); return partDialog(PARTS.find((x) => x.id === p.id));
       }
       const ok = e.target.closest("[data-psave]"); if (!ok || ok.disabled) return;
       ok.disabled = true;
-      await api("api/parts", { method: "POST", body: { id: p?.id, name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
-        price: num($w("#ptPrice").value), life: $w("#ptLife").value, kind: $w("#ptKind").value, note: $w("#ptNote").value } });
+      await save();
       toast(L("Saved")); sh.close(null); after();
     } catch (err) { w.querySelectorAll("[data-psave], [data-pmount]").forEach((b) => (b.disabled = false)); toast(tr(err.message)); }
   });
@@ -13685,7 +13694,7 @@ async function orderView(oid) {
   }).join("");
   const inv = `<div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.file}</svg></span><div class="grow">
     ${o.invoice ? `<b>${esc(shop ? L("Receipt") : o.invoice.unread ? L("Invoice") : L("Invoice {0}", o.invoice.no || ""))}${o.invoice.unread && !shop ? ` <span class="oinvtag unread">${esc(L("not read"))}</span>` : ""}</b><p class="sub">${esc([o.invoice.unread && !shop ? L("PixxelSpool could not read this PDF. The order stays as it is.") : "", o.shop_no ? L("Shop order") + " " + o.shop_no : "", o.invoice.added ? L("added on {0}", dateShort(o.invoice.added)) : ""].filter(Boolean).join(" · "))}</p>
-      <div class="oinvbtns"><a class="btn small" href="api/orders/${encodeURIComponent(o.id)}/invoice" target="_blank" rel="noopener">${L("Open PDF")}</a><button type="button" class="small" data-vinvdel>${L("Remove invoice")}</button></div>`
+      <div class="oinvbtns"><a class="btn small" href="api/orders/${encodeURIComponent(o.id)}/invoice" target="_blank" rel="noopener">${L("Open PDF")}</a><button type="button" class="small" data-vinvdel>${L(shop ? "Remove receipt" : "Remove invoice")}</button></div>`
     : shop ? `<b>${L("No receipt yet")}</b><p class="sub">${L("Got an invoice or a receipt as a PDF? Attach it to the purchase.")}</p><button type="button" class="small" data-vrcpt>${L("Attach a receipt (PDF)")}</button>`
     : `<b>${L("No invoice yet")}</b><p class="sub">${other ? L("With the invoice PixxelSpool knows what you bought and paid.") : L("With the invoice PixxelSpool checks prices, shipping and credits of this order.")}</p><button type="button" class="small" data-vinv>${L("Add the invoice (PDF)")}</button>`}</div></div>`;
   const tiles = `<div class="kpis ordkpis oa-kpis">
@@ -13694,7 +13703,7 @@ async function orderView(oid) {
     ${other || shop ? "" : kTile(L("Store credit used"), money(+o.gift || 0))}
     ${shop ? (+o.goods ? kTile(L("Without filament"), money(+o.goods)) : "") : kTile(L("Credits used"), credNum(used))}
     ${shop ? "" : kTile(L("Credits earned"), (earned ? "+" : "") + credNum(earned), "", earned ? (o.credits_estimated ? L("estimated from the invoice") : ordCredState(o)) : "")}
-    ${earned ? `<label class="kpi odate"><span class="sub">${L("Arrived on")}</span><span class="kin"><input type="date" data-vday min="${esc(o.date || "")}" max="${todayIso()}" value="${ordArrivedDay(o)}"></span></label>` : ""}
+    ${earned || o.arrived || (!(o.items || []).length && +o.total) ? `<label class="kpi odate"><span class="sub">${L("Arrived on")}</span><span class="kin"><input type="date" data-vday class="${ordArrivedDay(o) ? "" : "noday"}" min="${esc(o.date || "")}" max="${todayIso()}" value="${ordArrivedDay(o)}"></span></label>` : ""}
   </div>`;
   const sum = other && !(+o.subtotal) ? "" : `<div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(o.total)}</b><span class="sub">${esc(other || (shop && !n) ? (goods.length > 1 ? Lp(goods.reduce((a, g) => a + (g.qty || 1), 0), "{0} item", "{0} items") : o.name || L("Without filament")) : shop && o.name ? Lp(n, "{0} spool", "{0} spools") + " · " + o.name : Lp(n, "{0} spool", "{0} spools"))}</span></div>
     <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(o.subtotal)}</dd><dt>${L("Shipping")}</dt><dd>${money(o.shipping || 0)}</dd>
@@ -13712,6 +13721,7 @@ async function orderView(oid) {
   const again = () => { sh.close(null); orderView(oid); };
   const after = async () => { await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders(); };
   sh.wrap.querySelector("[data-vday]")?.addEventListener("change", async (e) => {
+    e.target.classList.toggle("noday", !e.target.value);
     if (!e.target.value) return;
     try { await api(`api/orders/${encodeURIComponent(oid)}/arrived`, { method: "POST", body: { day: e.target.value } }); await refresh(); loadOrders(); toast(L("Saved")); } catch (err) { toast(tr(err.message)); }
   });
@@ -13725,13 +13735,16 @@ async function orderView(oid) {
     if (e.target.closest("[data-vrcpt]")) { const f = await invoicePick(false); if (f.length && await invoiceAttachUnread(oid, await f[0].arrayBuffer())) { await refresh(); loadOrders(); again(); } return; }
     if (e.target.closest("[data-vinv]")) { const f = await invoicePick(false); if (f.length) { sh.close(null); await invoiceRun(f, oid, d.orders); orderView(oid); } return; }
     if (e.target.closest("[data-vinvdel]")) {
-      if (!await ask(L("Remove the invoice from this order? Prices, shipping and credits stay as they are."), { title: L("Remove invoice"), danger: true, ok: L("Remove") })) return;
-      try { await api(`api/orders/${encodeURIComponent(oid)}/invoice`, { method: "DELETE" }); toast(L("Invoice removed")); loadOrders(); again(); } catch (err) { toast(tr(err.message)); }
+      if (!await ask(L(shop ? "Remove the receipt from this purchase? Everything else stays as it is." : "Remove the invoice from this order? Prices, shipping and credits stay as they are."), { title: L(shop ? "Remove receipt" : "Remove invoice"), danger: true, ok: L("Remove") })) return;
+      try { await api(`api/orders/${encodeURIComponent(oid)}/invoice`, { method: "DELETE" }); toast(L(shop ? "Receipt removed" : "Invoice removed")); loadOrders(); again(); } catch (err) { toast(tr(err.message)); }
       return;
     }
-    if (e.target.closest("[data-vagain]")) {
+    const ag = e.target.closest("[data-vagain]");
+    if (ag) {                               // once: tapped twice, every color would be on the list twice as often
+      if (ag.disabled) return;
+      ag.disabled = true;
       try { const r = await api(`api/orders/${encodeURIComponent(oid)}/again`, { method: "POST", body: {} }); insights = r; drawInsights(); drawCatalog();
-        toast(Lp(r.added, "{0} spool put on the shopping list", "{0} spools put on the shopping list")); } catch (err) { toast(tr(err.message)); }
+        toast(Lp(r.added, "{0} spool put on the shopping list", "{0} spools put on the shopping list")); } catch (err) { ag.disabled = false; toast(tr(err.message)); }
       return;
     }
     if (e.target.closest("[data-vshedit]")) { sh.close(null); return shopDialog(o); }
@@ -13744,7 +13757,8 @@ async function orderView(oid) {
     }
     if (e.target.closest("[data-vdel]")) {
       const k = (insights?.shopping?.noted || []).filter((p) => p.state === "ordered" && p.order === oid).reduce((a, p) => a + p.qty, 0);
-      const parts = [L("Delete this order? The credits balance goes back as before."), other ? "" : L("Spools that have arrived stay in the stock with their price."),
+      const parts = [shop ? L("Delete this purchase?") : L("Delete this order? The credits balance goes back as before."), other ? "" : L("Spools that have arrived stay in the stock with their price."),
+        o.invoice ? L("The attached PDF is deleted too.") : "", CLAIMS.some((c) => c.order === oid) ? L("Its complaints are deleted too.") : "",
         k ? Lp(k, "{0} spool is still on the way. Should it go back on the shopping list?", "{0} spools are still on the way. Should they go back on the shopping list?") : ""].filter(Boolean);
       const v = await ask(parts.map((x) => `<p>${esc(x)}</p>`).join(""), { block: true, title: L("Delete order"), danger: true,
         ...(k ? { ok: L("Delete, back on the list"), extra: [{ label: L("Delete everything"), value: "all", danger: true }], cls: "ordel" } : { ok: L("Delete") }) });

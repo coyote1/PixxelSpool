@@ -4905,7 +4905,7 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .oa-list { min-width: 0; }
 .ordnew .oa-side { position: sticky; top: 0; min-width: 0; }
 .ordnew .advcard.ordinv.oa-inv { margin: 0 0 10px; }
-.ordnew .ordkpis.oa-kpis { grid-template-columns: 1fr 1fr; }
+.ordnew .ordkpis.oa-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ordnew .ordkpis.oa-kpis .kpi:first-child { grid-column: auto; }     /* shipping and store credit, then the credits */
 .ordnew .ordkpis.oa-kpis .kpi:last-child:nth-child(2n+1) { grid-column: auto; }
 .ordnew .ordsum.oa-sum { grid-template-columns: 1fr; gap: 10px; }
@@ -5001,7 +5001,7 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .orditems .ordchk input:disabled { opacity: .55; }
 
 /* orders: which ones have their invoice; the invoice next to the order */
-.ordrow .oinvtag { display: inline-block; margin-left: 8px; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 18px; color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); vertical-align: 1px; }
+.ordrow .oinvtag { display: inline-block; padding: 0 7px; border-radius: 999px; font-size: 11px; font-weight: 600; line-height: 18px; color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); vertical-align: 1px; }
 .invdlg .invok { color: var(--good); font-weight: 700; margin-left: 6px; }
 .invdlg p.invcmp { font-weight: 600; margin: 4px 0 8px; }
 .invdlg p.invcmp.invok { margin-left: 0; }
@@ -5014,6 +5014,10 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .ordkpis .kpi.kview small { font-size: 12.5px; }
 .ordnew .ordkpis .kpi.kdiff { background: color-mix(in srgb, var(--warn) 10%, transparent); }
 .ordnew .kin input:is(#eDay, [data-vday]) { font-size: 18px; color-scheme: light dark; }
+/* no day yet: Safari shows today's date in an empty field */
+.ordnew .kin:has(.noday:not(:focus)) { position: relative; }
+.ordnew .kin:has(.noday:not(:focus))::before { content: "–"; position: absolute; left: 0; pointer-events: none; font-size: 18px; color: var(--quiet); }
+.ordnew .kin .noday:not(:focus) { color: transparent; }
 .ordnew .oa-list .orditems.ordro li { grid-template-columns: minmax(0, 1fr) auto; }
 .ordnew .oa-list .orditems.ordro .ordchk { grid-column: 1; grid-row: 1; }
 .ordnew .oa-list .orditems.ordro .ordf { grid-column: 2; grid-row: 1; justify-self: end; margin-left: 0; gap: 8px; white-space: nowrap; }
@@ -5035,7 +5039,7 @@ button.altchip:hover { border-color: var(--accent); }
   background: none; border: 0; border-radius: 0; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 .ordlist .ordrow:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .ordlist .ordrow:first-child { border-radius: 16px 16px 0 0; }
-.ordlist .ordrow .ohead { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; }
+.ordlist .ordrow .ohead { flex: 1 1 auto; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
 .ordlist .ordrow .ohead b { font-weight: 600; font-variant-numeric: tabular-nums; }
 .ordlist .ordrow .ohead .ohint { flex-basis: 100%; }
 .ordlist .ordrow .osw { flex: none; display: flex; align-items: center; padding-left: 5px; }
@@ -5145,7 +5149,7 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 .ordshopdlg .shsp li[hidden] { display: none; }
 .ordshopdlg .shlines { margin-bottom: 10px; }
 .ordshopdlg .shrcpt { margin-top: 10px; }
-.ordshopdlg .shlines .oname { word-break: normal; overflow-wrap: normal; hyphens: auto; }
+.ordshopdlg .shlines .oname { word-break: normal; overflow-wrap: break-word; hyphens: manual; }
 @media (max-width: 480px) {
   .ordshopdlg .shhead { grid-template-columns: 1fr; }
   .ordshopdlg .shhead .kpi { grid-column: 1 / -1; }
@@ -5176,14 +5180,15 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 .claimdlg .clitems .op { width: 4em; }
 .ordview .oclaimcard { margin-top: 10px; }
 .claimdlg .clitems { max-height: 34vh; overflow-y: auto; }
-@media (max-width: 480px) { .claimdlg button[data-ox]:not(.primary) { display: none; } }
+@media (max-width: 480px) { .claimdlg button[data-ox]:not(.primary, .sheetx) { display: none; } }
 #ordertool > h3, .tool > h3 { hyphens: auto; overflow-wrap: normal; word-break: normal; }
 /* spare parts */
 .partdlg .ptmount { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 .partdlg .ptmount select, .partdlg .ptmount input { width: auto; flex: 1 1 8em; }
 .partdlg .osec { margin: 12px 2px 6px; font-weight: 600; }
 .partdlg .warntxt { color: var(--warn); }
-@media (max-width: 480px) { .partdlg button[data-ox]:not(.primary) { display: none; } }
+@media (max-width: 480px) { .partdlg button[data-ox]:not(.primary, .sheetx) { display: none; } }
+@media (max-width: 480px) { .partdlg .kpick { white-space: normal; font-size: 17px; line-height: 1.2; text-align: left; } }
 .credhist .chtext { width: 100%; min-height: 12em; font: inherit; font-size: 13px; }
 .credhist .chsteps { margin: 0 0 12px; padding-left: 1.3em; color: var(--muted); line-height: 1.45; font-size: 14px; }
 .credhist .chsteps li + li { margin-top: 6px; }
