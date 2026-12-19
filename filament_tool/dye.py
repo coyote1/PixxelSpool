@@ -94,7 +94,7 @@ def picture(b: bytes, colors: list) -> bytes:
     to the file's color it fits best, keeps its light and shade and gets the color of the spool (as app.js: dye).
     ValueError: one color of the file was printed in two, nobody can tell which part is which."""
     if len({a.upper() for _, a, _ in colors}) < len({(a.upper(), t.upper()) for _, a, t in colors}):
-        raise ValueError("ambiguous")
+        raise ValueError
     w, h, bpp, px = _decode(b)
     cs = []
     for _, a, t in colors:

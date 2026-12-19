@@ -551,7 +551,7 @@ async function lockedSlot(sl) {
 function colorClash(sp, slotId, otherId) {
   const to = overview?.slots.find((x) => x.id === slotId);
   if (!to || to.kind !== "cabinet" || multiSlot(to)) return null;
-  const hs = overview.slots.filter((x) => x.kind === "cabinet" && x.id !== slotId)
+  const hs = overview.slots.filter((x) => x.kind === "cabinet" && x.id !== slotId && !multiSlot(x))
     .find((x) => x.spools.some((o) => o.product_id === sp.product_id && o.id !== sp.id && o.id !== otherId));
   const holder = hs?.spools.find((o) => o.product_id === sp.product_id);
   return holder ? { hs, holder } : null;
@@ -4949,7 +4949,7 @@ async function sortDropOn(t, id) {
   // (the server refuses it at "Apply", see color_blocks) – said right away
   if (fromSl?.kind === "cabinet") {
     const dup = (x, to) => x && to?.kind === "cabinet" && !multiSlot(to)
-      && overview.slots.find((y) => y.kind === "cabinet" && y.spools.some((s) => s.product_id === x.product_id && s.id !== id && s.id !== other));
+      && overview.slots.find((y) => y.kind === "cabinet" && !multiSlot(y) && y.spools.some((s) => s.product_id === x.product_id && s.id !== id && s.id !== other));
     const hit = dup(sp, toSl) || dup(otherSp, fromSl);
     if (hit) { toast(tr(`This filament is already in the cabinet (${hit.id}). Further spools belong on the shelves.`)); return; }
   }
@@ -6317,13 +6317,15 @@ function renderPlain(el, p) {
 }
 function renderUnmapped(el, p) {
   const t = p.tag, hex = "#" + t.color_rgba.slice(0, 6);
-  const same = p.candidates.filter((c) => c.line === t.detailed_type);
+  // nothing chosen yet (a wrong color would stick to every spool with this tag), the most similar ones first
+  const rgb = (h) => [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16)), far = (c) => /^#[0-9a-f]{6}/i.test(c.hex || "") ? Math.hypot(...rgb(c.hex).map((v, i) => v - rgb(hex)[i])) : 999;
+  const same = p.candidates.filter((c) => c.line === t.detailed_type).sort((a, b) => far(a) - far(b));
   const opts = (list) => list.map((c) => `<option value="${c.id}">${esc(c.bambu_no ?? "–")} · ${esc(cname(c))}` +
     `${c.mapped ? ` (${T("alreadyMapped")})` : ""}</option>`).join("");
   el.innerHTML = `<div class="head">${sw(hex, "lg")}<div><h3>${esc(t.detailed_type)}</h3>
     <div class="sub">${hex} · ${T("variant")} ${esc(t.variant_id)}</div></div></div>
     <p>${T("unknownColor")}</p>
-    <div class="field">${T("fromStock")}<select id="prod">
+    <div class="field">${T("fromStock")}<select id="prod"><option value="">${esc(L("Please choose a color"))}</option>
       ${same.length ? `<optgroup label="${esc(t.detailed_type)}">${opts(same)}</optgroup>` : ""}
       <optgroup label="${T("allOthers")}">${opts(p.candidates.filter((c) => c.line !== t.detailed_type))}</optgroup>
     </select></div>
@@ -6338,7 +6340,7 @@ function renderUnmapped(el, p) {
     try { handleScan(await api("api/map", { method: "POST", body: { tag: t, ...body } })); }
     catch (e) { panel.msg = e.message; render(); }
   };
-  $("#map").onclick = () => send({ product_id: Number($("#prod").value) });
+  $("#map").onclick = () => $("#prod").value ? send({ product_id: Number($("#prod").value) }) : toast(L("Please choose a color"));
   $("#create").onclick = () => {
     const name = $("#np-name").value.trim();
     if (!name) return toast(T("needName"));
@@ -6402,7 +6404,7 @@ function showScan(r) {
     drawStorage(); drawSortBar(); tidyShow(); return;
   }
   if (view !== "storage") showView("storage");
-  if (r.kind === "known") showSpool(r.spool, r.tag, "", "known");
+  if (r.kind === "known") showSpool(r.spool, r.tag, r.msg ? () => esc(tr(r.msg)) : "", "known");
   else if (r.kind === "linked") showSpool(r.spool, r.tag, () => esc(T("linked")), "linkedNote");
   else if (r.kind === "new") { panel = { kind: "new", tag: r.tag, product: r.product, ...r.proposal }; render(); }
   else if (r.kind === "duplicate") { panel = null; render(); ask(tr(r.msg), { title: title(r.product), noCancel: true, warn: true }); }
@@ -11754,6 +11756,7 @@ function viewer3d(box) {
 // belongs to the file's colour it fits best, keeps its light and shade and gets the colour of the spool.
 // m: [[filament id, colour of the file, colour printed]] (stats.recolor); done when the picture has loaded
 // one color of the file printed in two: nobody can tell which part is which, the picture stays (as dye.py)
+const unbroken = (id) => String(id ?? "").replace(/-/g, "\u2011");      // a slot id inside a sentence stays on one line
 const recolClear = (m) => new Set(m.map(([, a]) => a.toUpperCase())).size === new Set(m.map(([, a, b]) => (a + b).toUpperCase())).size;
 const recolAttr = (m) => m?.length && recolClear(m) ? ` data-recol="${esc(JSON.stringify(m))}"` : "";
 document.addEventListener("load", (e) => { if (e.target.dataset?.recol) dye(e.target); }, true);
@@ -11939,7 +11942,7 @@ async function printAgain(sha, pre = {}) {
     const lt = st.last[fe.id], sp = inStore(fe, lt);
     const listed = !sp && lt?.product_id && (insights?.shopping?.noted || []).some((x) => x.id === lt.product_id);
     return `<p class="rphint warnc"><span>⚠︎ ${esc(L("Not in the AMS"))} · ${esc(!sp ? L("Not in stock.") : sp.ams_slot ? L("{0} is in {1} – put it into the AMS of this printer.", `${sp.line} ${cname(sp)}`, amsWhere(sp))
-      : L("{0} lies in {1} – put it into the AMS.", `${sp.line} ${cname(sp)}`, String(sp.slot_id ?? "").replace(/-/g, "\u2011")))}</span>${prn()?.slots?.length ? `<span class="sub rpalt">${esc(prn().slots.some((s) => !wrongMat(fe, s)) ? L("Or choose another filament from the AMS.")
+      : L("{0} lies in {1} – put it into the AMS.", `${sp.line} ${cname(sp)}`, unbroken(sp.slot_id)))}</span>${prn()?.slots?.length ? `<span class="sub rpalt">${esc(prn().slots.some((s) => !wrongMat(fe, s)) ? L("Or choose another filament from the AMS.")
         : L("The AMS only holds other materials. They need slicing again in Bambu Studio."))}</span>` : ""}${listed
       ? `<span class="sub">${esc(L("It is on your shopping list."))}</span>` : !sp && lt?.product_id ? ` <button class="small" data-rpshop="${lt.product_id}">${esc(L("Put on the shopping list"))}</button>` : ""}</p>`;
   };

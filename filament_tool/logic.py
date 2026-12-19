@@ -87,11 +87,12 @@ def slot_multi(conn: sqlite3.Connection, slot_id: str) -> bool:
 
 def color_blocks(conn: sqlite3.Connection, product_id: int, slot_id: str, skip: tuple = ()) -> Optional[dict]:
     """The spool of the same color that keeps this one off slot_id: a storage with one spool per color takes a color
-    only while no other spool of it has a slot; a storage with several per color takes it always."""
+    only while no other spool of it has a slot; a storage with several per color takes it always, and its spools keep
+    none out of the others."""
     if slot_multi(conn, slot_id):
         return None
     same = [r for r in conn.execute(SPOOL_SELECT + " WHERE s.product_id = ? AND s.in_cabinet = 1", (product_id,))
-            if r["id"] not in skip]
+            if r["id"] not in skip and not slot_multi(conn, r["slot_id"])]
     return dict(same[0]) if same else None
 
 
@@ -936,7 +937,7 @@ def tidy_steps(conn: sqlite3.Connection, target: dict) -> tuple:
     the slot is free; a ring (each spool waits for the next one's slot) is opened by holding one spool in the hand.
     Also takes the spools back when tidying up is stopped (target: where they were). (steps, spools by id)"""
     spools = {r["id"]: dict(r) for r in conn.execute(SPOOL_SELECT + " WHERE s.in_cabinet = 1 OR s.slot_id IS NOT NULL "
-                                                     "OR (s.status = 'stored' AND s.slot_id IS NULL)")}     # held in the hand (lift)
+                                                     "OR (s.status IN ('stored', 'in_use') AND s.slot_id IS NULL)")}     # held in the hand (lift)
     target = {sid: t for sid, t in target.items() if sid in spools}
     cur = {sid: s["slot_id"] for sid, s in spools.items()}
     order = {x: i for i, x in enumerate(free_slots_ordered(conn))}
@@ -1712,17 +1713,19 @@ def search(conn: sqlite3.Connection, q: str) -> dict:
         return {"spools": [dict(sp)] if sp else [], "missing": []}
     # BES-9: compared case-folded in Python (SQLite's LIKE folds ASCII only: "ü-s1", "GRÜN"); % and _ are plain characters
     conn.create_function("fold", 1, lambda v: str(v).casefold() if v is not None else None, deterministic=True)
-    like = "%" + re.sub(r"([\\%_])", r"\\\1", q.strip().casefold()) + "%"
-    lk = lambda x: f"fold({x}) LIKE ? ESCAPE '\\'"
-    match = "(" + " OR ".join(lk(x) for x in ("p.name_de", "p.name_en", "p.bambu_no", "l.name",
-                                              "(l.name || ' ' || p.name_de)", "(l.name || ' ' || p.name_en)")) + ")"
+    # every word counts for itself: "PLA black" finds PLA Basic Black too
+    words = ["%" + re.sub(r"([\\%_])", r"\\\1", w) + "%" for w in q.casefold().split()[:8]] or ["%"]
+    prod = ("p.name_de", "p.name_en", "p.color_name", "p.bambu_no", "l.name")
+    hit = lambda cols: " AND ".join("(" + " OR ".join(f"fold({x}) LIKE ? ESCAPE '\\'" for x in cols) + ")" for _ in words)
+    args = lambda cols: [w for w in words for _ in cols]
+    own = prod + ("s.slot_id", "s.note")     # OPT-3: the note
     spools = [dict(r) for r in conn.execute(
-        SPOOL_SELECT + f" WHERE s.status != 'empty' AND ({match} OR {lk('s.slot_id')} OR {lk('s.note')}) "     # OPT-3: the note
-        "ORDER BY s.in_cabinet DESC, l.name, p.bambu_no", (like,) * 8)]
+        SPOOL_SELECT + f" WHERE s.status != 'empty' AND {hit(own)} "
+        "ORDER BY s.in_cabinet DESC, l.name, p.bambu_no", args(own))]
     missing = [dict(r) for r in conn.execute(
         "SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id "
-        f"WHERE {match} AND NOT EXISTS (SELECT 1 FROM spools s WHERE s.product_id = p.id "
-        "AND s.status != 'empty') ORDER BY l.name, p.bambu_no LIMIT 30", (like,) * 6)]
+        f"WHERE {hit(prod)} AND NOT EXISTS (SELECT 1 FROM spools s WHERE s.product_id = p.id "
+        "AND s.status != 'empty') ORDER BY l.name, p.bambu_no LIMIT 30", args(prod))]
     return {"spools": spools, "missing": missing}
 
 

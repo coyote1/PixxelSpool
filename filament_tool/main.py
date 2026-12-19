@@ -2952,11 +2952,11 @@ def _line_issues(li: dict, cand: list, model: str, slot: Optional[str] = None) -
         issues.append({"code": "encl", "level": "no"})
     if slot is not None and slot.startswith("AMS"):
         ams = li.get("ams")
-        if ams in ("external", "none"):
+        if ams in ("external", "external_all", "none"):
             issues.append({"code": "ams", "level": "no"})
         elif ams == "ht" and not slot.startswith("AMS HT"):
             issues.append({"code": "ht", "level": "no"})
-        elif ams == "nolite" and model in bambu.AMS_LITE:
+        elif ams in ("nolite", "glow", "limited") and model in bambu.AMS_LITE:
             issues.append({"code": "lite", "level": "no"})
     return issues
 
@@ -4703,7 +4703,7 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
         return {"ok": False, "result": "error"}
     res = _last_scan if _last_scan is not before else None
     kind = (res or {}).get("kind")
-    out = {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain") else "ok", "kind": kind}
+    out = {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain", "duplicate") else "ok", "kind": kind}
     return out
 
 
