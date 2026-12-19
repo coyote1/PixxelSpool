@@ -106,6 +106,10 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Assigning a spool** during a print suggests the matching material first.
 - **Connection:** after a restart behind a proxy the page updates by itself again.
 - **Line infos** are also in French and Dutch.
+- **Stock check:** opened anew in the middle of a check, the page knows the spools right away and no longer shows every slot as empty.
+- **Undoing a rearrangement:** several spools go back to the reserve one by one instead of all being held in the hand.
+- **Developer mode of the printer** switched on later is noticed with the next connection, without a restart.
+- **iPhone held sideways:** single paragraphs no longer appear far too large.
 
 ## [1.3.1-alpha.1] – 2026-12-13
 

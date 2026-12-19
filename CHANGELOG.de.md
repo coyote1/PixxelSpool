@@ -106,6 +106,10 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Rolle zuordnen** während eines Drucks schlägt zuerst das passende Material vor.
 - **Verbindung:** Nach einem Neustart hinter einem Proxy aktualisiert sich die Seite wieder von selbst.
 - **Linien-Infos** gibt es auch auf Französisch und Niederländisch.
+- **Inventur-Abgleich:** Öffnest du die Seite mitten im Abgleich neu, kennt sie die Rollen sofort und zeigt nicht mehr jeden Platz als leer.
+- **Umräumen rückgängig:** Mehrere Rollen kommen einzeln zurück in die Reserve, statt dass du alle in der Hand halten sollst.
+- **Entwicklermodus des Druckers:** Schaltest du ihn später ein, merkt PixxelSpool das bei der nächsten Verbindung, ohne Neustart.
+- **iPhone im Querformat:** Einzelne Absätze sind nicht mehr viel zu groß.
 
 ## [1.3.1-alpha.1] – 2026-12-13
 
