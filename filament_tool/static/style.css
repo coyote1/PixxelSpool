@@ -898,31 +898,34 @@ body:not(.optsearching) #tools h2.optgroup { display: none; }
 .climchip { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; color: var(--quiet); margin-left: 6px; }
 .climchip.warn { color: var(--bad); font-weight: 600; }
 .climrange button { font-size: 12px; padding: 4px 10px; }
-/* one quiet line each: name, curve, value; the details open below it */
-.climlist { display: grid; grid-template-columns: fit-content(42%) minmax(40px, 1fr) auto auto; }
-.climrow { display: grid; grid-column: 1 / -1; grid-template-columns: 84px minmax(40px, 1fr) auto auto; grid-template-columns: subgrid; column-gap: 12px; align-items: center; min-height: 44px; margin: 0; padding: 4px 0;
-  border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
-.climrow:first-child { border-top: 0; } .climrow { border-top: .5px solid var(--line); }
+/* the card: one quiet line each (name, curve, value), as a whole a button that opens the window with the details */
+#climate .climcard { display: block; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 12px; background: none; box-shadow: none; color: var(--ink); font: inherit; text-align: left; transform: none; filter: none; }
+.climhd { display: flex; justify-content: space-between; align-items: center; min-height: 28px; margin-bottom: 2px; font-size: 15px; }
+.climhd .chev { margin: 0; color: var(--quiet); font-size: 18px; line-height: 1; }
+.climlist { display: grid; grid-template-columns: fit-content(42%) minmax(40px, 1fr) auto; }
+.climrow { display: grid; grid-column: 1 / -1; grid-template-columns: 84px minmax(40px, 1fr) auto; grid-template-columns: subgrid; column-gap: 12px; align-items: center; min-height: 40px; font-size: 14px; }
+.climrow + .climrow { border-top: .5px solid var(--line); }
+.climrow:last-child { min-height: 34px; padding-top: 6px; }
 .climrow .cname { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .climrow .cmid { display: flex; min-width: 0; }
 .climrow:has(.cmid:empty) .cmid { display: none; } .climrow:has(.cmid:empty) > b { grid-column: 2 / 4; }
 .climrow > b { font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.climrow > .chev { color: var(--quiet); font-size: 16px; line-height: 1; transition: transform .2s ease; }
-.climrow[aria-expanded="true"] > .chev { transform: rotate(90deg); }
-#climate b.rwarn { color: var(--warn); } #climate b.rbad { color: var(--bad); } #climate b.rok { color: var(--ink); }
-.climmore { grid-column: 1 / -1; min-width: 0; padding: 2px 0 12px; }
-.climhead { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px 10px; margin-bottom: 8px; }
-.climhead .climrange { margin: 0; }
-.climhead .sub { white-space: nowrap; font-size: 13px; }
-.climmore .dtiles { gap: 6px; margin: 0; }
-.climmore .dtile:last-child:nth-child(odd) { grid-column: 1 / -1; }
-.climmore .dtile { padding: 8px 10px; border-radius: 12px; }
-.climmore .dtile > b { font-size: 15px; }
+:is(#climate, #climbox) b.rwarn { color: var(--warn); } :is(#climate, #climbox) b.rbad { color: var(--bad); } :is(#climate, #climbox) b.rok { color: var(--ink); }
+/* its window */
+#climbox .climrange { margin: 0 0 6px; }
+.climsec { padding: 12px 0 10px; }
+.climsec + .climsec { border-top: .5px solid var(--line); }
+.climhead { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-size: 15px; }
+.climhead > b:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.climhead .sub { margin-left: auto; white-space: nowrap; font-size: 13px; }
+#climbox .dtiles { gap: 6px; margin: 0; }
+#climbox .dtile { padding: 8px 10px; border-radius: 12px; }
+#climbox .dtile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+#climbox .dtile > b { font-size: 15px; } #climbox .dtile.tbad > b { color: var(--bad); }
 .climsvg { width: 100%; height: auto; display: block; }
 .climsvg.spark { height: 28px; }
 .climsvg.spark .cline { stroke: var(--good); stroke-width: 2; vector-effect: non-scaling-stroke; }
 .climrow.rwarn .cline { stroke: var(--warn); } .climrow.rbad .cline { stroke: var(--bad); }
-.climrow[aria-expanded="true"] .spark { visibility: hidden; }
 .climsvg.spark .cmax { stroke-width: 1; vector-effect: non-scaling-stroke; }
 .climsvg .cg { stroke: var(--line); stroke-width: 1; }
 .climsvg .ct { fill: var(--quiet); font-size: 11px; }
@@ -1401,13 +1404,7 @@ html:has(.dlgwrap), html:has(.swzoom), html:has(body.wizopen), html:has(body.nav
 .side #climate { margin: 0; max-width: none; padding: 14px 16px; }
 /* phones: the climate card sits below the reserve shelves, with the same gap as between the other blocks */
 #storage > #climate { margin: 16px 0; max-width: none; }
-.side #climate h3 { font-size: 15px; }
 body:not([data-view="storage"]) .side #climate { display: none; }
-/* the summary wraps between the storage areas instead of being cut off */
-.side #climate h3.fold, #storage > #climate h3.fold { min-width: 0; align-items: baseline; }
-#climate .climtitle { flex: none; hyphens: none; white-space: nowrap; }
-#climate h3.fold .foldsum { flex: 1; min-width: 0; font-size: 13px; line-height: 1.35; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#climate.open h3.fold .foldsum { visibility: hidden; }      /* unfolded, the lines below say it */
 .foldsum .nw { white-space: nowrap; }
 .side, .printer, .pcard, .pinfo, .pjob { min-width: 0; }
 /* idle hint: one compact line, icon next to the text */
