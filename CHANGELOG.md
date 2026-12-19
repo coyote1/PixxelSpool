@@ -65,6 +65,7 @@ itself before the update.
 - **Options › About:** "Request a feature" next to "Report a bug".
 
 ### Fixed
+- **Colors:** names in narrow tiles are no longer split in the middle of a word, the mark (“in cart”, “ordered”) sits one row below.
 - **Spool runs out during a print:** one notification instead of up to four, with the print and the slot.
 - **Deleting notifications:** the list is no longer drawn anew, the others move up smoothly.
 - **Jobs in narrow windows:** the four tiles are flat, and the names in the queue have room again.

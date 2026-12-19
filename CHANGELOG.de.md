@@ -65,6 +65,7 @@ PixxelSpool selbst eine Sicherung.
 - **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“.
 
 ### Behoben
+- **Farben:** Namen werden in schmalen Kacheln nicht mehr mitten im Wort getrennt, die Marke („im Warenkorb“, „bestellt“) steht eine Zeile tiefer.
 - **Rolle während des Drucks leer:** Aus bis zu vier Mitteilungen wird eine, mit Druck und Platz.
 - **Mitteilungen löschen:** Die Liste baut sich dabei nicht mehr neu auf, die übrigen rücken weich nach.
 - **Aufträge in schmalen Fenstern:** Die vier Kacheln sind flach, und in der Warteschlange hat der Name wieder Platz.

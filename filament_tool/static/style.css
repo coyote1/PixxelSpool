@@ -155,12 +155,16 @@ body.booting > :not(#toast):not(#boot) { visibility: hidden; }   /* until the fi
 .catline h3 .sub { font-weight: 400; }
 .bar { height: 6px; background: var(--empty); border-radius: 3px; overflow: hidden; margin-bottom: 12px; }
 .bar i { display: block; height: 100%; background: var(--good); }
-.colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 6px; }
+.colors { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 205px), 1fr)); gap: 6px; }
 .color { display: flex; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 8px; border: 1px solid var(--line);
          font-size: 13px; cursor: pointer; }
 .color.missing { opacity: .55; border-style: dashed; }
-.color .meta { margin-left: auto; font-size: 12px; color: var(--quiet); text-align: right; white-space: nowrap; }
-.color .meta b { color: var(--ink); }
+/* two rows: the name has the first one to itself (beside its slot), the state sits below next to the number */
+.color .cbody { flex: 1 1 auto; min-width: 0; display: grid; gap: 1px; }
+.color .crow { display: flex; align-items: baseline; justify-content: space-between; gap: 2px 8px; }
+.color .crow:has(> .meta) { flex-wrap: wrap; } .color .crow > .meta { margin-left: auto; }
+.color .cslot { flex: none; font-size: 12px; }
+.color .cno { flex: none; white-space: nowrap; font-size: 12px; color: var(--quiet); }
 #results li.miss { opacity: .7; }
 .lang button:nth-child(2) { border-radius: 8px 0 0 8px; }
 .reorg { padding-left: 0; list-style: none; counter-reset: st; }
@@ -2223,9 +2227,9 @@ label.check.toggle:has(input:focus-visible) { outline: 2px solid var(--accent); 
 /* "Plan a project" is always open */
 #projfold.nofold { cursor: default; }
 /* catalog: the color name wraps, the slot / "on the list" tag keeps to the card */
-.color .cname { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
-.color .meta { flex: none; max-width: 52%; }
-.color .notedmark { display: inline-block; margin-top: 2px; padding: 1px 8px; border-radius: 99px; font-size: 11px; white-space: nowrap;
+.color .cname { flex: 0 1 auto; min-width: 0; overflow-wrap: break-word; hyphens: auto; -webkit-hyphenate-limit-before: 5; -webkit-hyphenate-limit-after: 4; hyphenate-limit-chars: 12 5 4; }
+.color .meta { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: flex-end; gap: 2px 6px; min-width: 0; font-size: 12px; color: var(--quiet); white-space: nowrap; }
+.color .notedmark { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 11px; white-space: nowrap;
   background: color-mix(in srgb, var(--accent) 14%, transparent); }
 .color.missing:has(.notedmark) { opacity: .8; }
 .color.disc { border-style: dotted; }
@@ -2416,7 +2420,7 @@ body.dnd .slot.dropok { outline: 3px dashed var(--accent); outline-offset: -3px;
 /* beta.2: no visible scrollbars anywhere (scrolling with wheel, trackpad and touch still works) */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; width: 0; height: 0; }
-.color .cname .discmark { display: inline; padding: 0; background: none; border-radius: 0; font-size: 12px; font-style: italic; white-space: normal; }
+.color .discmark { padding: 0; background: none; border-radius: 0; font-size: 12px; font-style: italic; white-space: normal; }
 /* #23 sort mode: dragging only after "Sort", changes are planned until "Apply" */
 /* outside the work surface (moving spools by hand) the sort bar is the same bar as "Select" */
 .sortbar { position: sticky; top: calc(var(--headh, 64px) + 8px); z-index: 4; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;

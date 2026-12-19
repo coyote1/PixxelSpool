@@ -1545,8 +1545,9 @@ function drawCatalog() {
       <div class="bar segbar" title="${esc(leg.map((x) => x[0] + " " + x[2]).join(" · "))}"><i class="b-stock" style="width:${pc(l.owned)}"></i><i class="b-way" style="width:${pc(way)}"></i><i class="b-list" style="width:${pc(lst)}"></i></div>
       ${way || lst ? `<div class="barleg">${leg.map((x) => `<span class="${x[1]}"><i></i>${x[0]} ${esc(x[2])}</span>`).join("")}</div>` : ""}
       <div class="colors">${prods.map((p) => `<div class="color ${p.owned ? "" : "missing"}${p.discontinued ? " disc" : ""}${isBelow(p) ? " below" : ""}${catState(p.id) ? " s-" + catState(p.id) : ""}" data-cat="${p.id}" data-slot-ref="${esc(p.cabinet_slot ?? "")}">
-        ${sw(p)}<span class="cname">${esc(cname(p))}<br><span class="sub">${esc(p.bambu_no ?? "")}</span>${soldIcon(p)}${p.discontinued ? `<br><span class="discmark" title="${esc(L("Bambu Lab no longer sells this color"))}">${L("no longer available")}</span>` : ""}</span>
-        <span class="meta">${p.owned ? `<b>${esc(p.cabinet_slot ?? "")}</b><br>${wantOf(p) ? minCount(p) : T("spools", p.owned)}` : wantOf(p) ? minCount(p) : p.discontinued || isNoted(p.id) ? "" : T("missing")}${isNoted(p.id) ? `${p.owned || wantOf(p) ? "<br>" : ""}<span class="notedmark">${notedLabel(p.id)}</span>` : ""}</span></div>`).join("")}</div></div>`;
+        ${sw(p)}<span class="cbody"><span class="crow"><span class="cname">${esc(cname(p))}</span>${p.owned && p.cabinet_slot ? `<b class="cslot">${esc(p.cabinet_slot)}</b>` : ""}</span>
+        <span class="crow"><span class="cno">${esc(p.bambu_no ?? "")}${soldIcon(p)}</span><span class="meta">${wantOf(p) ? minCount(p) : p.owned ? `<span>${T("spools", p.owned)}</span>` : p.discontinued || isNoted(p.id) ? "" : `<span>${T("missing")}</span>`}${isNoted(p.id) ? `<span class="notedmark">${notedLabel(p.id)}</span>` : ""}</span></span>
+        ${p.discontinued ? `<span class="discmark" title="${esc(L("Bambu Lab no longer sells this color"))}">${L("no longer available")}</span>` : ""}</span></div>`).join("")}</div></div>`;
   }).join("") || `<p class="sub catempty">${L("No colors match this filter.")}</p>`);
   $("#catcount").textContent = cst || q ? Lp(shown, "{0} color", "{0} colors") : "";
 }
