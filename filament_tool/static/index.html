@@ -272,8 +272,10 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <h3>NFC reader</h3>
       <h4 class="rsec nowiz nohaapp">Reader on a cable</h4>
       <p class="sub nohaapp" id="readerinfo"></p>
+      <div class="optcard nohaapp">
       <div class="optrow readermode nohaapp"><span title="“Automatic” finds a USB reader and a PN532 by itself. Only choose a type if your reader is not detected.">Reader type</span><div class="seg on-always" id="readerseg"><button data-rmode="auto">Automatic</button><button data-rmode="usb">USB reader</button><button data-rmode="pn532">PN532 via I2C</button></div></div>
       <div class="optrow nowiz nohaapp"><span title="The reader reads nothing for this long after a scan, so a spool is not detected twice">Pause after a scan</span><span><input id="setScanPause" type="number" min="0" max="5" step="0.1" inputmode="decimal"> seconds</span></div>
+      </div>
       <div id="readertest" class="readertest nohaapp" hidden></div>
       <details class="readerhelp nohaapp">
         <summary>Which readers work?</summary>
@@ -624,9 +626,10 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
             <div class="optrow"><span>Remind me to add the invoice<small class="ohint">A week after an order without its invoice, a notice in the bell</small></span><label class="tgl"><input type="checkbox" role="switch" id="invremind" aria-label="Remind me to add the invoice"><span class="tglui" aria-hidden="true"></span></label></div></div>
         </section>
         <section class="wintab" id="mintool" data-tab="Minimum stock">
-      <div class="optrow"><span>Minimum stock for all colors <span class="sub">If you have fewer spools of a color than this, it goes on the shopping list. Applies to every color you have or had. A minimum you set for a single color counts instead.</span></span><span><input id="setMinAll" type="number" min="0" max="9" inputmode="numeric"> spools</span></div>
-      <div class="actions"><button class="primary" id="saveMin">Save</button></div>
+      <div class="optcard">
+      <div class="optrow"><span>Minimum stock for all colors<small class="ohint">If you have fewer spools of a color than this, it goes on the shopping list. Applies to every color you have or had. A minimum you set for a single color counts instead.</small></span><span><input id="setMinAll" type="number" min="0" max="9" inputmode="numeric"> spools</span></div>
       <div class="optrow"><span>Show how long a color lasts<small class="ohint">Estimated from your usage</small></span><label class="tgl"><input type="checkbox" role="switch" id="showreach" aria-label="Show how long a color lasts"><span class="tglui" aria-hidden="true"></span></label></div>
+      </div>
         </section>
         <section class="wintab" id="pricetool" data-tab="Prices">
       <h4>Standard price per line</h4>

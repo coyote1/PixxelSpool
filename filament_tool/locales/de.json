@@ -3592,7 +3592,6 @@
  "This is a Bambu Lab invoice. Use “Import invoices” for it.": "Das ist eine Rechnung von Bambu Lab. Nimm dafür „Rechnungen importieren“.",
  "All your orders and purchases. Search by order or invoice number, shop, date, color or item.": "Alle deine Bestellungen und Käufe. Suche nach Bestell- oder Rechnungsnummer, Shop, Datum, Farbe oder Artikel.",
  "For spools from another shop and for things without filament. No credits, no invoice needed.": "Für Rollen aus einem anderen Shop und für Dinge ohne Filament. Ohne Credits, eine Rechnung ist nicht nötig.",
- "“+ Other shop” records a purchase from another shop: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too.": "„+ Anderer Shop“ erfasst einen Kauf aus einem anderen Shop: Wähle die Rollen, die schon da sind, trag ein, was du bezahlt hast, und häng bei Bedarf einen Beleg an. Dinge ohne Filament passen auch hinein.",
  "Enter the shop": "Trag den Shop ein",
  "Name of the shop": "Name des Shops",
  "Budget for {0}": "Budget {0}",
@@ -4147,5 +4146,6 @@
  "In Home Assistant": "In Home Assistant",
  "Only with advanced control on (Options › Advanced control).": "Nur mit erweiterter Steuerung (Optionen › Erweiterte Steuerung).",
  "All on the new page Shopping: orders, parcels, shopping list, suppliers and spare parts.": "Alles im neuen Reiter Einkauf: Bestellungen, Pakete, Einkaufsliste, Lieferanten und Ersatzteile.",
- "Invoice missing": "Rechnung fehlt"
+ "Invoice missing": "Rechnung fehlt",
+ "“Other shop” records a purchase from another shop: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too.": "„Anderer Shop“ erfasst einen Kauf aus einem anderen Shop: Wähle die Rollen, die schon da sind, trag ein, was du bezahlt hast, und häng bei Bedarf einen Beleg an. Dinge ohne Filament passen auch hinein."
 }

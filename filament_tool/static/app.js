@@ -2319,7 +2319,7 @@ async function refresh() {
   applyLang(); fillSettings();
   drawJob(); checkFit();
   drawProject(); if (imgPts.length) drawImgPick(); if (tmf) drawTmf();
-  api("api/insights").then((i) => { insights = i; drawInsights(); drawProject(); }).catch(() => {});
+  api("api/insights").then((i) => { const first = !insights; insights = i; drawInsights(); drawProject(); if (first) drawBulk(); }).catch(() => {});
   loadPrinter(); loadClimate(); drawClimWarn();
   if (haSensors === null && overview.ha?.status === "connected") loadSensors();
   setBell(overview.notices);
@@ -6925,22 +6925,26 @@ function drawBulk(draft) {
   const box = $("#bulkbox"); if (!box) return;
   const c = draft || JSON.parse(JSON.stringify(bulkCfg()));
   const lines = [...new Set((products || []).filter((p) => !p.brand && !p.discontinued).map((p) => p.line))].sort();
-  box.innerHTML = `<div class="optrow"><label class="chk"><input type="checkbox" id="bulkOn" ${c.on ? "checked" : ""}> ${L("Volume discount is on")}</label></div>
+  const open = !!box.querySelector(".bulklines")?.open;
+  box.innerHTML = `<div class="optcard"><div class="optrow"><span>${L("Volume discount is on")}</span><label class="tgl"><input type="checkbox" role="switch" id="bulkOn" aria-label="${esc(L("Volume discount is on"))}" ${c.on ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>
     <div class="bulktiers">${c.tiers.map((t, i) => `<span class="inline">${L("from {0} spools", nIn(i, t.n))} <input data-bp="${i}" inputmode="decimal" value="${String(t.pct).replace(".", ",")}"> % <button class="small" data-bdel="${i}" aria-label="${esc(L("Remove"))}">×</button></span>`).join("")}
-      <button class="small" id="bulkAdd">+ ${L("Step")}</button></div>
-    <details class="bulklines"><summary>${L("Lines with discount")} <span class="sub">${esc(L("{0} of {1}", lines.filter((l) => bulkLine(l, c)).length, lines.length))}</span></summary>
+</div>
+    <div class="optfoot"><button class="small" id="bulkAdd">+ ${L("Step")}</button><button class="small" id="bulkReset">${L("Current Bambu Lab steps")}</button></div></div>
+    <div class="optcard"><details class="bulklines winfold"${open ? " open" : ""}><summary>${L("Lines with discount")} <span class="sub">${esc(L("{0} of {1}", lines.filter((l) => bulkLine(l, c)).length, lines.length))}</span></summary>
       <p class="sub">${L("Not every line is part of a sale. Ticked: the lines with volume discount in the Bambu Lab store.")}</p>
-      <div class="bulkgrid">${lines.map((l) => `<label class="chk"><input type="checkbox" data-bl="${esc(l)}" ${bulkLine(l, c) ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div></details>
-    <div class="actions"><button class="small" id="bulkReset">${L("Current Bambu Lab steps")}</button><span class="grow"></span><button class="primary" id="bulkSave">${L("Save")}</button></div>`;
+      <div class="bulkgrid">${lines.map((l) => `<label class="chk"><input type="checkbox" data-bl="${esc(l)}" ${bulkLine(l, c) ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div></details></div>`;
   const read = () => ({ on: $("#bulkOn").checked, per: "all",
     tiers: c.tiers.map((t, i) => ({ n: parseInt(box.querySelector(`[data-bn="${i}"]`).value, 10) || 0, pct: parseFloat(String(box.querySelector(`[data-bp="${i}"]`).value).replace(",", ".")) || 0 })),
     ...bulkPick() });
   const bulkPick = () => { const std = insights?.shopping?.bulk_lines || [], bl = [...box.querySelectorAll("[data-bl]")];
+    if (!std.length) return { skip: c.skip || [], add: c.add || [] };      // not loaded yet: the choice stays as it is
     return { skip: bl.filter((x) => !x.checked && std.includes(x.dataset.bl)).map((x) => x.dataset.bl), add: bl.filter((x) => x.checked && !std.includes(x.dataset.bl)).map((x) => x.dataset.bl) }; };
-  $("#bulkAdd").onclick = () => { const d = read(); const last = d.tiers[d.tiers.length - 1]; d.tiers.push({ n: (last?.n || 0) + 2, pct: Math.min(99, (last?.pct || 0) + 5) }); drawBulk(d); };
-  box.querySelectorAll("[data-bdel]").forEach((b) => (b.onclick = () => { const d = read(); d.tiers.splice(+b.dataset.bdel, 1); drawBulk(d); }));
-  $("#bulkReset").onclick = () => drawBulk({ ...read(), tiers: [{ n: 4, pct: 25 }, { n: 6, pct: 35 }, { n: 10, pct: 43 }, { n: 14, pct: 47 }] });
-  $("#bulkSave").onclick = async () => { await saveSettings({ bulk: read() }); drawBulk(); drawInsights(); };
+  $("#bulkAdd").onclick = () => { const d = read(); const last = d.tiers[d.tiers.length - 1]; d.tiers.push({ n: (last?.n || 0) + 2, pct: Math.min(99, (last?.pct || 0) + 5) }); store(d); };
+  box.querySelectorAll("[data-bdel]").forEach((b) => (b.onclick = () => { const d = read(); d.tiers.splice(+b.dataset.bdel, 1); store(d); }));
+  $("#bulkReset").onclick = () => store({ ...read(), tiers: [{ n: 4, pct: 25 }, { n: 6, pct: 35 }, { n: 10, pct: 43 }, { n: 14, pct: 47 }] });
+  // every change is kept right away, as in the other settings
+  const store = async (d) => { await saveSettings({ bulk: d }); drawBulk(); drawInsights(); };
+  box.onchange = () => store(read());
 }
 // shopping list: how many spools are missing for the next step (counts what is noted and not ordered yet)
 function bulkHint(list) {
@@ -8706,7 +8710,7 @@ $("#cabapply").onclick = () => applyCabs();
 [["setLow", "low_remain_pct"], ["setTight", "tight_pct"], ["setAmsHum", "ams_hum_max"], ["setReturn", "return_min"], ["setReaderLow", "reader_low_pct"],
   ["setDryDry", "dry_weeks_dry"], ["setDryOther", "dry_weeks_other"]].forEach(([id, key]) => ($("#" + id).onchange = (e) => { if (e.target.value !== "") saveSettings({ [key]: e.target.value }).then(() => refresh()); }));
 [["minnotice", "min_notice"], ["amshumon", "ams_hum_on"], ["roomnotice", "room_notice"]].forEach(([id, key]) => ($("#" + id).onchange = (e) => saveSettings({ [key]: e.target.checked })));
-$("#saveMin").onclick = () => saveSettings({ min_stock_all: $("#setMinAll").value }).then(() => refresh());   // #83: own card under Shopping
+$("#setMinAll").onchange = () => saveSettings({ min_stock_all: $("#setMinAll").value }).then(() => refresh());   // #83: own card under Shopping
 $("#setKeep").onchange = () => saveSettings({ backup_keep_days: $("#setKeep").value });
 document.querySelectorAll("[data-spooldelta]").forEach((b) => (b.onclick = () => saveSettings({ empty_spools_delta: +b.dataset.spooldelta })));
 // ------------------------------------------------------------ shareable spool card
@@ -10840,6 +10844,7 @@ function winTab(w, tab) {
   bar.innerHTML = ts.map((t) => `<button type="button" role="radio" aria-checked="${t === tab}" class="${t === tab ? "on" : ""}" data-wt="${t.id}">${esc(L(t.dataset.tab))}</button>`).join("");
   bar.querySelectorAll("[data-wt]").forEach((b) => (b.onclick = () => { if (b.classList.contains("on")) return; winTab(w, document.getElementById(b.dataset.wt)); fadeView(document.getElementById(b.dataset.wt)); }));
   ts.forEach((t) => (t.hidden = t !== tab));
+  setTimeout(() => chipInView(bar), 60);      // a narrow phone: the chosen tab comes into view
 }
 function openWin(w, t = w, title = "") {
   const shop = ["shopset", "credwin"].includes(w.id), home = shop ? "shop" : "tools";
@@ -13314,7 +13319,7 @@ async function loadOrders() {
       ${rows.map(([day, g]) => `<div class="optrow"><span>+${credNum(g.sum)}<small class="ohint">${esc(Lp(g.n, "{0} order", "{0} orders"))}</small></span><span class="sub">${esc(day ? L("expected on {0}", dateShort(day)) : L("14 days after delivery"))}</span></div>`).join("")}
       ${d.early ? `<div class="crnote">${esc(L("{0} of the available credits come from recent orders. Bambu Lab probably still lists them as pending: compare the numbers once.", credNum(d.early)))}</div>` : ""}
       <div class="optfoot"><button class="small${d.early ? " primary" : ""}" id="credCmp">${L("Compare with Bambu Lab")}</button><button class="small" id="credHist">${L("Paste history")}</button></div>
-    </div><p class="sub">${L("100 credits = 1 {0}. What you earn with an order is added 14 days after delivery.", CUR())}</p>`;
+    </div><p class="sub credfoot">${L("100 credits = 1 {0}. What you earn with an order is added 14 days after delivery.", CUR())}</p>`;
   const row = ordRow;
   // what is still on its way stands above with its parcels, here the rest
   const way = new Set([...(insights?.shopping?.noted || []).filter((x) => x.state === "ordered").map((x) => x.order || ""), ...(insights?.shopping?.goods_orders || []).map((x) => x.id)]);
@@ -13344,7 +13349,7 @@ function ordHelp() {
       ${card("cash", L("3. Credits"), L("100 credits = 1 {0}. What you earn with an order is pending first and becomes available 14 days after delivery. Credits you redeem are taken off when you record the order. “Compare with Bambu Lab” takes the numbers of the credits page, “Paste history” the credits of every order, rewards and vouchers.", CUR()))}
       ${card("file", L("4. Invoices"), L("The PDF invoice of the Bambu Lab store checks prices, shipping and credits and takes over what you paid. “Import invoices” also adds past orders; a printer or accessories on the same invoice become an order without filament. Green: invoice read. Orange: PDF attached but not read."))}
       ${card("box", L("5. Printers, accessories, spare parts"), L("Orders without filament count too: a printer, nozzles, build plates or spare parts. Import the invoice: every item is listed with its count and price and can be changed under “Edit”. Until it has arrived, the order waits under “Running orders” with its parcel; “To spare parts” takes its items into your spare parts stock."))}
-      ${card("store", L("Bought elsewhere?"), L("“+ Other shop” records a purchase from another shop: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too."))}
+      ${card("store", L("Bought elsewhere?"), L("“Other shop” records a purchase from another shop: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too."))}
       ${card("search", L("6. Find orders"), L("“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount."))}
     </div>`, `<span class="grow"></span><button class="primary" data-ox>${esc(L("Got it"))}</button>`, "ordhelpdlg");
   sh.wrap.addEventListener("click", (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); });
@@ -13762,7 +13767,7 @@ function supDialog(s, name = "") {
     const field = (id, label, attrs, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
     const fixed = s?.fixed, used = (s?.count || 0) > 0;
     const os = s?.orders || [];
-    const stats = s && s.count ? `<div class="kpis ordkpis">${kTile(L("Purchases"), esc(String(s.count)))}${kTile(L("This year"), money(s.year))}${kTile(L("Last purchase"), esc(dateShort(s.last)))}${s.claims ? kTile(L("Open complaints"), esc(String(s.claims)), "warn") : ""}</div>` : "";
+    const stats = s && s.count ? `<div class="kpis ordkpis supstats">${kTile(L("Purchases"), esc(String(s.count)))}${kTile(L("This year"), money(s.year))}${kTile(L("Last purchase"), esc(dateShort(s.last)))}${s.claims ? kTile(L("Open complaints"), esc(String(s.claims)), "warn") : ""}</div>` : "";
     const list = os.length ? `<p class="sub osec">${esc(L("Purchases"))}</p><div class="optcard ordlist suporders">${os.map((o) => `<button type="button" class="ordrow" data-soopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b>
         <small class="ohint oxline"><span class="oitems">${esc(o.what || (o.kind === "other" ? L("Order without filament") : ""))}</span></small></span>${o.total != null ? `<b class="otot">${money(o.total)}</b>` : ""}${CHEV}</button>`).join("")}</div>` : "";
     const sh = ordSheet(s ? s.name : L("Add supplier"), esc(fixed ? L("Bambu Lab is always here. Orders from it are recorded with “Record an order”.") : L("Carrier and shipping are suggested when you record a purchase from this shop.")),
@@ -13877,13 +13882,12 @@ async function partDialog(p) {
   const sh = ordSheet(p ? p.name : L("Add part"), esc(L("Nozzles, build plates, fans, blades … with how many you have and when to reorder. For parts mounted on a printer, PixxelSpool counts the print hours.")),
     `<div class="kpis ordkpis oa-kpis">
       ${field("ptName", L("Name"), `value="${esc(p?.name || "")}" autocomplete="off" placeholder="${esc(L("e.g. Hardened steel nozzle 0.4 mm"))}"`, "odate")}
-      <label class="kpi"><span class="sub">${esc(L("Kind"))}</span><span class="kin"><select id="ptKind">${PART_KIND_NAMES.map(([k, t]) => `<option value="${k}"${k === (p?.kind || partKind(p?.name)) ? " selected" : ""}>${esc(L(t))}</option>`).join("")}</select></span></label>${field("ptLife", L("Lasts (print hours)"), `type="number" min="0" max="100000" value="${p?.life || ""}" placeholder="–" title="${esc(L("For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster."))}"`)}
+      <label class="kpi odate"><span class="sub">${esc(L("Kind"))}</span><span class="kin"><select id="ptKind">${PART_KIND_NAMES.map(([k, t]) => `<option value="${k}"${k === (p?.kind || partKind(p?.name)) ? " selected" : ""}>${esc(L(t))}</option>`).join("")}</select></span></label>${field("ptPrice", L("Price each") + " (" + CUR() + ")", `inputmode="decimal" data-money value="${p?.price != null ? esc(priceStr(p.price)) : ""}" placeholder="–"`)}${field("ptLife", L("Lasts (print hours)"), `type="number" min="0" max="100000" value="${p?.life || ""}" placeholder="–" title="${esc(L("For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster."))}"`)}
       ${field("ptQty", L("In stock"), `type="number" min="0" max="9999" value="${p ? p.qty : 1}"`)}${field("ptMin", L("Minimum"), `type="number" min="0" max="999" value="${p ? p.min || "" : ""}" placeholder="–"`)}
-      ${field("ptPrice", L("Price each"), `inputmode="decimal" data-money value="${p?.price != null ? esc(priceStr(p.price)) : ""}" placeholder="–"`, "odate")}
       ${field("ptNote", L("Note"), `value="${esc(p?.note || "")}" autocomplete="off"`, "odate")}
     </div>
     ${p ? `<p class="sub osec">${esc(L("Mounted"))}</p>${mounts ? `<ul class="shop orditems ordro">${mounts}</ul>` : `<p class="sub">${esc(L("Not mounted on a printer."))}</p>`}
-      ${prs.length ? `<div class="ptmount"><select id="ptPr" aria-label="${esc(L("Printer"))}">${prs.map((x) => `<option>${esc(x)}</option>`).join("")}</select><input type="date" id="ptDay" max="${todayIso()}" value="${todayIso()}" aria-label="${esc(L("Since"))}"><button type="button" class="small" data-pmount>${L("Mount one")}</button></div>` : ""}` : ""}`,
+      ${prs.length ? `<div class="kpis ordkpis oa-kpis ptmount"><label class="kpi"><span class="sub">${esc(L("Printer"))}</span><span class="kin"><select id="ptPr">${prs.map((x) => `<option>${esc(x)}</option>`).join("")}</select></span></label><label class="kpi"><span class="sub">${esc(L("Since"))}</span><span class="kin"><input type="date" id="ptDay" max="${todayIso()}" value="${todayIso()}"></span></label><button type="button" class="small" data-pmount>${icon("plus")} ${L("Mount one")}</button></div>` : ""}` : ""}`,
     `${p ? `<button class="danger" data-pdel>${L("Delete")}</button>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-psave>${L("Save")}</button>`, "ordsmall partdlg");
   const w = sh.wrap, $w = (q) => w.querySelector(q);
   const num = plainNum;
@@ -13896,7 +13900,7 @@ async function partDialog(p) {
   const kindLife = () => { if (lifeAuto) $w("#ptLife").value = PART_KINDS[$w("#ptKind").value] || ""; };
   $w("#ptName").addEventListener("input", () => { if (kindAuto) { $w("#ptKind").value = partKind($w("#ptName").value); $w("#ptKind").sync?.(); kindLife(); } });
   $w("#ptKind").addEventListener("change", () => { kindAuto = false; kindLife(); });
-  pickList($w("#ptKind"));
+  pickList($w("#ptKind")); pickList($w("#ptPr"));
   const save = () => api("api/parts", { method: "POST", body: { id: p?.id, name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
     price: num($w("#ptPrice").value), life: $w("#ptLife").value, kind: $w("#ptKind").value, note: $w("#ptNote").value } });
   w.addEventListener("click", async (e) => {
@@ -13974,9 +13978,9 @@ async function claimDialog(o, c = null) {
     <div class="kpis ordkpis oa-kpis">
       ${field("clWhat", items.length ? L("Something else?") : L("What is it about?"), `<input id="clWhat" value="${esc(c?.what || "")}" autocomplete="off" placeholder="${esc(L("e.g. the box was crushed"))}">`, "odate")}
       ${field("clReason", L("Reason"), `<select id="clReason">${opt(CLAIM_REASONS, c?.reason || "defect")}</select>`)}
-      ${field("clTicket", L("Ticket number"), `<input id="clTicket" value="${esc(c?.ticket || "")}" autocomplete="off" placeholder="–">`)}
       ${field("clStatus", L("Status"), `<select id="clStatus">${opt(CLAIM_STATES, c?.status || "open")}</select>`)}
       ${field("clRefund", L("Refunded"), `<input id="clRefund" inputmode="decimal" data-money value="${c?.refund ? esc(priceStr(c.refund)) : ""}" placeholder="${priceStr(0)}">`, "clrefund")}
+      ${field("clTicket", L("Ticket number"), `<input id="clTicket" value="${esc(c?.ticket || "")}" autocomplete="off" placeholder="–">`, "clticket")}
       ${field("clNote", L("Note"), `<textarea id="clNote" rows="2">${esc(c?.note || "")}</textarea>`, "odate")}
     </div>`,
     `${c ? `<button class="danger" data-cldel>${L("Delete")}</button>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-clsave>${L("Save")}</button>`, "ordsmall claimdlg");
