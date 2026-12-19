@@ -3987,11 +3987,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .hellopic .xcam, .hellopic .xfar, .hellopic .xtree { transform-box: view-box; transform-origin: 0 0; }
 .hellopic .xtree { transform-origin: 320px 273px; }
 .hellopic .xrow { transform-box: fill-box; transform-origin: 50% 50%; }
-/* a bauble pops up, swings out and keeps swaying a little */
-.hellopic .xpop > g { transform-origin: 0 -12px; animation: xpop .45s cubic-bezier(.3, 1.9, .5, 1) var(--d) backwards, xswing 1.5s ease-out var(--d), xsway 2.6s ease-in-out calc(var(--d) + 1.5s + var(--t)) infinite; }
 @keyframes xpop { from { scale: 0; } to { scale: 1; } }
-@keyframes xswing { 0% { transform: rotate(46deg); } 28% { transform: rotate(-30deg); } 52% { transform: rotate(18deg); } 76% { transform: rotate(-8deg); } to { transform: none; } }
-@keyframes xsway { 0%, 100% { transform: none; } 25% { transform: rotate(7deg); } 75% { transform: rotate(-7deg); } }
 .hellopic .xstar { animation: xstar .8s cubic-bezier(.2, 1.5, .4, 1) var(--d) backwards, xrock 4.2s ease-in-out calc(var(--d) + .8s) infinite; }
 @keyframes xstar { from { transform: scale(0) rotate(-400deg); } to { transform: none; } }
 @keyframes xrock { 0%, 100% { transform: none; } 25% { transform: rotate(8deg) scale(1.05); } 75% { transform: rotate(-8deg) scale(1.05); } }

@@ -2227,7 +2227,7 @@ async function helloWindow(n) {
   return await shown;
 }
 // A Christmas tree, printed in one spiral from rainbow filament: the head circles around it, seen slightly from above; its
-// baubles and presents are little spools. The camera starts at the nozzle and pulls back, a light winds up around the tree and
+// presents are little spools. The camera starts at the nozzle and pulls back, a light winds up around the tree and
 // lights the star, the star sends a wave down the layers, and the tree keeps turning.
 function xmasScene(box) {
   const LAYER = 10, FLOOR = 268, layers = [], calm = calmOn(), RB = ["#ff4d5e", "#ff9838", "#ffd93b", "#3ccf6e", "#37a8ff", "#8a63ff", "#f04fc0"];
@@ -2252,8 +2252,6 @@ function xmasScene(box) {
   // what hangs on the tree appears when the light passes
   const pass = (i) => WIND + TURN * Math.min(1, i / (N - 1)) ** .85;
   const hang = (t, a, html) => { const [x, yy] = pt(t, a, 3); return `<g class="xorb" data-orb="${t} ${a}" transform="translate(${x.toFixed(1)} ${yy.toFixed(1)}) scale(${Math.max(0, Math.sin(a)).toFixed(2)} 1)">${html}</g>`; };
-  const balls = Array.from({ length: 13 }, (_, k) => { const t = [3.8, 4.2, 4, 6.4, 6.8, 6.6, 9.6, 10, 9.8, 12.6, 12.9, 15.6, 16.4][k], a = k * 2.2 + .5;
-    return hang(t, a, spool(0, 0, 8.2, "#ffd257", "xpop", (pass(t) + 60).toFixed(0), "", "#a8741d", `--t:${k * 37 % 20 / 10}s`)); }).join("");
   const lamps = Array.from({ length: 34 }, (_, k) => { const t = 3.4 + (k * 5.3) % 16, a = k * 2.399;
     return hang(t, a, `<circle class="xlamp" style="--d:${pass(t).toFixed(0)}ms;--t:${(k * 37) % 17 / 10}s" r="2.7" fill="${["#fff6d8", "#ffffff"][k % 2]}"/>`); }).join("");
   // the light: short pieces on a spiral, each glows up as the light passes; the rear half of each turn lies behind the tree
@@ -2278,7 +2276,7 @@ function xmasScene(box) {
     ${sky}<g class="xfar"><ellipse cx="320" cy="262" rx="300" ry="130" fill="url(#xwarm)"/><path d="M-200 262H0Q120 226 260 258T640 244H840V420H-200Z" fill="#c9d6ef" opacity=".35"/></g>
     <g class="xcam"><path d="M-200 284H0Q150 258 330 276T640 270H840V420H-200Z" fill="#eef3ff"/>
     <ellipse cx="320" cy="281" rx="136" ry="23" fill="#1b1e26"/><ellipse cx="320" cy="275" rx="136" ry="23" fill="#4a505e"/><ellipse cx="320" cy="275" rx="129" ry="20.5" fill="#333845"/>
-    ${wind(false)}<g class="xtree">${lines}${lamps}${balls}
+    ${wind(false)}<g class="xtree">${lines}${lamps}
     <g transform="translate(320 60)"><circle class="xglow" style="--d:${STAR}ms" r="58" fill="url(#xglow)"/><circle class="xring" style="--d:${STAR + 60}ms" r="30"/><g class="xstar" style="--d:${STAR}ms"><polygon points="${star}" fill="#ffd257" stroke="#fff1bf" stroke-width="1.6" stroke-linejoin="round"/></g></g></g>${puff}${wind(true)}${gifts}
     <g class="xrail"><rect x="-200" y="-31" width="1040" height="5" rx="2.5" fill="#565d6d"/><rect x="-200" y="-31" width="1040" height="1.6" rx=".8" fill="#8b93a5"/>
       <g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="url(#xfeed)" stroke-width="3.6"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
