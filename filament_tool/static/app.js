@@ -2331,7 +2331,7 @@ async function helloWindow(n, more) {
   const p = [n.text, ...(n.lines || [])].map((t) => `<p>${esc(L(t))}</p>`).join("").replace("PixxelSpool", name)      // only the first one is pink and hops
     .replace(/\[([^\]]+)\](\(wish\))?/g, (_, t, w) => `<a href="${GH_REPO}${w ? "/issues/new?template=feature_request.yml" : ""}" target="_blank" rel="noopener">${t}</a>`);
   const y = n.year, best = y?.top[0], num = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
-  const year = !y?.prints ? "" : `<div class="helloyear"><h4>${L("Your {0} in numbers", y.year)}</h4>${num(y.prints.toLocaleString(NUMLOC()), L("Prints"))}${num(gkg(y.grams), L("Filament"))}${best ? `<p>${sw(best)}<span>${L("Favorite color")}<b>${title(best)}</b></span></p>` : ""}</div>`;
+  const year = !y?.prints ? "" : `<div class="helloyear"><h4>${L("Since you've been using PixxelSpool")}</h4>${num(y.prints.toLocaleString(NUMLOC()), L("Prints"))}${num(gkg(y.grams), L("Filament"))}${best ? `<p>${sw(best)}<span>${L("Favorite color")}<b>${title(best)}</b></span></p>` : ""}</div>`;
   const shown = ask(`<div class="hellopic" aria-hidden="true"></div><div class="hellotext"><h3>${esc(L(n.title))}</h3>${year ? p.replace("</p>", "</p>" + year) : p}<p class="hellosign" translate="no">pixxelhoff</p></div>`,
     { block: true, noCancel: true, keep: true, ok: L(more ? n.button.label : "Let's go"), cls: "hellodlg" });
   const pic = [...document.querySelectorAll(".hellodlg .hellopic")].pop();
@@ -2360,8 +2360,8 @@ const snowfall = (n) => Array.from({ length: n }, (_, k) => `<i style="left:${(k
 const printHead = (feed) => `<g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="url(#${feed})" stroke-width="3.6"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
         <path d="M-11 -32L-1 -20M-1 -32L-11 -20M1 -32L11 -20M11 -32L1 -20" stroke="#d81b78" stroke-width="3.4" stroke-linecap="round"/><path d="M-9 -14H9L3 -5H-3Z" fill="#b9853b"/><circle r="5" cy="-3" fill="#ffd98a" opacity=".8"/></g>`;
 // New Year: the head writes the year onto the plate in rainbow filament and shoots up out of the picture, then the sky fills
-// with fireworks made of filament. The first one is the pink xx, the others also take the colors printed most in the old
-// year. A tap into the sky sends one up there, a tap on the year prints it once more.
+// with fireworks made of filament. The first one is the pink xx, the others also take the colors printed most so far.
+// A tap into the sky sends one up there, a tap on the year prints it once more.
 function yearScene(box, old) {
   const calm = calmOn(), RB = ["#ff4d5e", "#ff9838", "#ffd93b", "#3ccf6e", "#37a8ff", "#8a63ff", "#f04fc0"], PINK = "#ff3d97";
   const bright = (h) => { const v = parseInt(String(h || "").replace("#", "").slice(0, 6), 16); return (v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11 > 95; };      // the others would not show at night

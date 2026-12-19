@@ -1475,7 +1475,7 @@ def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = Fal
     out = news.shown(item, c, updater._ver) if item else None
     if out and item.get("year"):
         with db.session() as conn:
-            out["year"] = stats.year(conn, item["year"])
+            out["year"] = {"year": item["year"], **stats.so_far(conn)}
     return {"more": more, "version": c["version"], "early": updater._prerelease(updater._ver(c["version"])), "notes": notes, "item": out}
 
 

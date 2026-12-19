@@ -20,7 +20,8 @@ An entry:
     scene       "tree": a greeting with this animated picture on top (xmasScene in app.js), `lines` are its further
                 paragraphs ([words] link to PixxelSpool on GitHub, [words](wish) to the form for a wish). It comes on its own before everything else, what's new follows right after it
                 (if there is nothing new to show, for example on a new installation, its button says "Let's go")
-                "year": the same with fireworks (yearScene), and the year in numbers when anything was printed in `year`.
+                "year": the same with fireworks (yearScene), which write the year after `year`, and the numbers so far
+                (nobody has used PixxelSpool for a whole year yet) when anything was printed.
                 Two greetings never follow each other: the second one waits for the next start
     button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
 
