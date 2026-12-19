@@ -2359,8 +2359,8 @@ const nightSky = () => Array.from({ length: 26 }, (_, k) => `<circle class="xsky
 const snowfall = (n) => Array.from({ length: n }, (_, k) => `<i style="left:${(k * 61 + 7) % 100}%;--s:${[3, 4, 6, 3, 5][k % 5]}px;--t:${5 + (k * 13) % 8}s;--w:${(k * 29) % 150 / 10}s;--x:${(k % 2 ? 1 : -1) * (12 + (k * 11) % 26)}px;opacity:${[.5, .75, .95, .6, .85][k % 5]}"></i>`).join("");
 const printHead = (feed) => `<g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="url(#${feed})" stroke-width="3.6"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
         <path d="M-11 -32L-1 -20M-1 -32L-11 -20M1 -32L11 -20M11 -32L1 -20" stroke="#d81b78" stroke-width="3.4" stroke-linecap="round"/><path d="M-9 -14H9L3 -5H-3Z" fill="#b9853b"/><circle r="5" cy="-3" fill="#ffd98a" opacity=".8"/></g>`;
-// New Year: the head writes the year onto the plate in rainbow filament and shoots up out of the picture, then the sky fills
-// with fireworks made of filament. The first one is the pink xx, the others also take the colors printed most so far.
+// New Year: the head prints the year in rainbow filament, standing on the plate and layer by layer from the bottom up, and
+// shoots up out of the picture, then the sky fills with fireworks made of filament. The first one is the pink xx, the others also take the colors printed most so far.
 // A tap into the sky sends one up there, a tap on the year prints it once more.
 function yearScene(box, old) {
   const calm = calmOn(), RB = ["#ff4d5e", "#ff9838", "#ffd93b", "#3ccf6e", "#37a8ff", "#8a63ff", "#f04fc0"], PINK = "#ff3d97";
@@ -2368,22 +2368,25 @@ function yearScene(box, old) {
   const cols = [...new Set([...(old?.top || []).map((t) => cssCol(colsOf(t)[0] || t.hex || "")).filter(bright), ...RB])];
   const GLYPH = { 0: "M29 0C-9 0 -9 92 29 92S67 0 29 0", 2: "M2 25C2 -8 56 -9 56 24C56 45 30 62 2 92H57", 7: "M1 0H57C42 26 29 56 25 92" }, W = 58, STEP = 82, TOP = 168;
   const digits = [...String((old?.year || 2026) + 1)], X0 = 320 - (STEP * (digits.length - 1) + W) / 2;
-  // how long each digit takes follows from the length of its line
-  const at = [], dur = [], probe = document.createElementNS("http://www.w3.org/2000/svg", "path"), dots = [];
+  // the layers: how far up each one goes, from where to where there is something to lay, and when (faster and faster)
+  const HALF = 8.5, LAYER = 6, FOOT = TOP + 92 + HALF, N = Math.ceil((92 + 2 * HALF) / LAYER), layers = [], probe = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  const spots = digits.flatMap((c, i) => { probe.setAttribute("d", GLYPH[c]); const len = probe.getTotalLength(); return Array.from({ length: 81 }, (_, k) => { const p = probe.getPointAtLength(len * k / 80); return [X0 + i * STEP + p.x, TOP + p.y]; }); });
   let end = 300;
-  digits.forEach((c, i) => { probe.setAttribute("d", GLYPH[c]); const len = probe.getTotalLength(); at.push(end); dur.push(len * 3.4);
-    dots.push(Array.from({ length: 41 }, (_, k) => { const p = probe.getPointAtLength(len * k / 40); return [X0 + i * STEP + p.x, TOP + p.y]; })); end += len * 3.4 + 240; });
-  end -= 240;
-  const line = (i, more, cls = "yl") => `<path class="${cls}" pathLength="1" style="--d:${at[i].toFixed(0)}ms;--u:${dur[i].toFixed(0)}ms" d="${GLYPH[digits[i]]}" ${more}/>`;
+  for (let i = 0; i < N; i++) {
+    const y = FOOT - (i + 1) * LAYER, xs = spots.filter((q) => q[1] + HALF > y && q[1] - HALF < y + LAYER).map((q) => q[0]), dur = 330 - 190 * i / (N - 1);
+    layers.push({ y, from: Math.min(...xs) - HALF - 2, to: Math.max(...xs) + HALF + 7, at: end, dur }); end += dur;
+  }
+  const line = (i, more, cls = "yl") => `<path class="${cls}" d="${GLYPH[digits[i]]}" ${more}/>`;
   const rain = (id, cs, off) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${off}" y1="0" x2="${off + 260}" y2="120" spreadMethod="repeat">${[...cs, cs[0]].map((c, k) => `<stop offset="${(k / 7).toFixed(3)}" stop-color="${c}"/>`).join("")}${calm ? "" : `<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="260 120" dur="9s" repeatCount="indefinite"/>`}</linearGradient>`;
   const DEEP = ["#8c2436", "#8f5220", "#8c7620", "#1f7540", "#1d5d8f", "#4b348f", "#87286b"];
   box.innerHTML = `<canvas></canvas><svg viewBox="0 0 640 310" preserveAspectRatio="xMidYMax slice"><defs>${digits.map((_, i) => rain(`yr${i}`, RB, -i * STEP) + rain(`yd${i}`, DEEP, -i * STEP)).join("")}
       <radialGradient id="yglow"><stop offset="0" stop-color="currentColor" stop-opacity=".75"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+      <pattern id="ylay" width="10" height="${LAYER / 2}" patternUnits="userSpaceOnUse"><rect width="10" height="1" fill="rgba(10,5,40,.2)"/></pattern>${calm ? "" : `<clipPath id="yclip"><rect x="-200" y="400" width="1040" height="200"/><rect x="-200" y="400" width="0" height="${LAYER}"/></clipPath>`}
       <linearGradient id="yfeed" x1="0" y1="1" x2="1" y2="0">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
     ${nightSky()}<g class="xfar"><path d="M-200 262H0Q120 226 260 258T640 244H840V420H-200Z" fill="#5a5f86"/></g>
     <g class="xcam"><path d="M-200 284H0Q150 258 330 276T640 270H840V420H-200Z" fill="#eef3ff"/><ellipse class="yshine" cx="320" cy="290" rx="330" ry="42" fill="url(#yglow)"/>
     <ellipse cx="320" cy="283" rx="196" ry="22" fill="#1b1e26"/><ellipse cx="320" cy="277" rx="196" ry="22" fill="#4a505e"/><ellipse cx="320" cy="277" rx="188" ry="19.500" fill="#333845"/>
-    <g class="yyear">${digits.map((_, i) => `<g transform="translate(${X0 + i * STEP} ${TOP})"><ellipse class="yfoot" style="--d:${at[i].toFixed(0)}ms" cx="32" cy="104" rx="42" ry="5"/><g class="ydig">${line(i, `stroke="url(#yd${i})" transform="translate(5 4.500)"`)}${line(i, `stroke="url(#yr${i})"`)}${line(i, 'stroke="rgba(10,5,40,.2)" transform="translate(0 4)"', "yl thin")}${line(i, 'stroke="rgba(255,255,255,.42)" transform="translate(0 -4)"', "yl thin")}<rect x="-12" y="-12" width="84" height="116" fill="transparent"/></g></g>`).join("")}</g>
+    <g class="yyear"${calm ? "" : ' clip-path="url(#yclip)"'}>${digits.map((_, i) => `<g transform="translate(${X0 + i * STEP} ${TOP})"><ellipse class="yfoot" cx="32" cy="104" rx="42" ry="5"/><g class="ydig">${line(i, `stroke="url(#yd${i})" transform="translate(5 4.500)"`)}${line(i, `stroke="url(#yr${i})"`)}${line(i, 'stroke="url(#ylay)"')}${line(i, 'stroke="rgba(10,5,40,.2)" transform="translate(0 4)"', "yl thin")}${line(i, 'stroke="rgba(255,255,255,.42)" transform="translate(0 -4)"', "yl thin")}<rect x="-12" y="-12" width="84" height="116" fill="transparent"/></g></g>`).join("")}</g>
     <g class="xrail"><rect x="-200" y="-31" width="1040" height="5" rx="2.5" fill="#565d6d"/><rect x="-200" y="-31" width="1040" height="1.6" rx=".8" fill="#8b93a5"/>${printHead("yfeed")}</g></g>
   </svg><div class="xsnow">${snowfall(16)}</div>`;
   const $y = (c) => box.querySelector(c), cv = $y("canvas"), g = cv.getContext("2d"), rail = $y(".xrail"), rnd = (a, b) => a + Math.random() * (b - a);
@@ -2420,13 +2423,21 @@ function yearScene(box, old) {
     seen.observe(box); return;
   }
   box.classList.remove("still");
+  // what is finished shows, of the layer being laid only as far as the nozzle got; every other one goes back from right to left
+  const year = $y(".yyear"), head = $y(".xhead"), [done, row] = box.querySelectorAll("#yclip rect"), to = (x, y) => { rail.style.transform = `translateY(${y.toFixed(1)}px)`; head.style.transform = `translateX(${x.toFixed(1)}px)`; };
+  const lay = (now) => {
+    const i = layers.findIndex((l) => now < l.at + l.dur), l = layers[i < 0 ? N - 1 : i], right = !((i < 0 ? N - 1 : i) % 2), u = Math.min(1, Math.max(0, (now - l.at) / l.dur)), x = right ? l.from + (l.to - l.from) * u : l.to - (l.to - l.from) * u;
+    if (i < 0) { year.removeAttribute("clip-path"); const k = Math.min(1, (now - end) / 620); return to(x + (320 - x) * k, l.y - 4 * Math.min(1, k * 5) - (l.y + 186) * Math.max(0, (k - .2) / .8) ** 2.2); }
+    done.setAttribute("y", l.y + LAYER); row.setAttribute("y", l.y); row.setAttribute("x", right ? -200 : x); row.setAttribute("width", right ? x + 200 : 840 - x);
+    to(x, i || now >= l.at ? l.y : l.y - 60 * (1 - now / l.at));
+  };
   const START = end + 560, alive = [], t0 = performance.now(), shine = $y(".yshine"), tint = $y("#yglow");
   let next = START + 2300, first = true;
   const flash = (col) => { tint.style.color = col; shine.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 0 }], { duration: 1300, easing: "ease-out" }); };
   const send = (x, y, now) => { const c = cols[Math.floor(Math.random() * cols.length)], c2 = cols[Math.floor(Math.random() * cols.length)]; alive.push({ f: rocket, t: now, x, y, dx: rnd(-26, 26), col: c, then: { f: burst, x, y, col: c, p: strands(Math.round(rnd(22, 32)), rnd(46, 74), c, c2) } }); };
   const tick = () => {
     if (!cv.isConnected) return;      // closed or printed once more
-    const now = performance.now() - t0; clear();
+    const now = performance.now() - t0; clear(); if (now < end + 700) lay(now);
     if (first && now >= START) { first = false; flash(PINK); alive.push({ f: xx, t: now, x: 320, y: 78, p: strands(34, 104, "#ffd257", "#fff1bf") }); }
     if (now >= next) { send(rnd(120, 520), rnd(34, 112), now); next = now + (Math.random() < .25 ? 180 : rnd(650, 1500)); }
     for (const b of [...alive]) if (!b.f(b, (now - b.t) / 1000)) { alive.splice(alive.indexOf(b), 1); if (b.then) { alive.push({ ...b.then, t: now }); flash(b.col); } }
@@ -2439,14 +2450,8 @@ function yearScene(box, old) {
     if (alive.length < 12) send(x, Math.min(y, 150), performance.now() - t0);
   };
   box.parentElement.style.setProperty("--hop", `${START + 60}ms`);      // the xx in the text hops with the one in the sky
-  // the head follows the lines, lifts a little on the way to the next digit, then shoots up
-  const total = end + 620, rk = [], hk = [], put = (ms, x, y, easing) => { const offset = Math.min(1, ms / total); rk.push({ offset, transform: `translateY(${y.toFixed(1)}px)`, ...easing && { easing } }); hk.push({ offset, transform: `translateX(${x.toFixed(1)}px)`, ...easing && { easing } }); };
-  put(0, dots[0][0][0], dots[0][0][1] - 30);
-  dots.forEach((q, i) => { q.forEach(([x, y], k) => put(at[i] + dur[i] * k / 40, x, y)); const nx = dots[i + 1]?.[0]; if (nx) put(at[i] + dur[i] + 120, (q[40][0] + nx[0]) / 2, Math.min(q[40][1], nx[1]) - 12); });
-  const [lx, ly] = dots[dots.length - 1][40]; put(end + 130, lx, ly + 3, "cubic-bezier(.6,0,.9,.5)"); put(total, 320, -190);
-  rail.animate(rk, { duration: total, fill: "both" }); $y(".xhead").animate(hk, { duration: total, fill: "both" });
   const cam = (z, x, y) => `translate(320px, 165px) scale(${z}) translate(${-x}px, ${-y}px)`, all = end + 620;
-  $y(".xcam").animate([{ offset: 0, transform: cam(1.75, 235, 214) }, { offset: end * .86 / all, transform: cam(1.45, 385, 205), easing: "cubic-bezier(.45,0,.1,1)" }, { offset: 1, transform: cam(1, 320, 165) }], { duration: all, fill: "both" });
+  $y(".xcam").animate([{ offset: 0, transform: cam(1.7, 320, 226) }, { offset: end * .84 / all, transform: cam(1.4, 320, 190), easing: "cubic-bezier(.45,0,.1,1)" }, { offset: 1, transform: cam(1, 320, 165) }], { duration: all, fill: "both" });
   // the digits jump one after the other, then again every few seconds
   box.querySelectorAll(".ydig").forEach((d, i) => {
     const hop = (h) => [{ transform: "none" }, { transform: "scale(1.06, .9)", offset: .03 }, { transform: `translateY(${-h}px) scale(.97, 1.04)`, offset: .09 }, { transform: "scale(1.05, .93)", offset: .15 }, { transform: "none", offset: .2 }, { transform: "none" }];
