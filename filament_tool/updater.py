@@ -239,6 +239,7 @@ def _run_git(tag: str, restart, auto: bool = False) -> None:
             (WORK / "requirements.txt").write_text(new_req.stdout, encoding="utf-8")
             _requirements(WORK)
         _phase("Replacing files")
+        _going_back(ver)
         _git("-c", "advice.detachedHead=false", "checkout", "--quiet", tag)
         db.for_older_version(_ver(ver))
         shutil.rmtree(WORK, ignore_errors=True)
@@ -431,6 +432,24 @@ def _save_current() -> None:
     tmp.rename(target)
 
 
+def _going_back(ver: str) -> None:
+    """Right before an earlier version comes back: it must not install the release just left again as a security update
+    by itself, and the settings it does not know are kept for the next update."""
+    if not (_ver(ver) or (0,)) < (_ver(__version__) or (0,)):
+        return
+    from . import settings
+    settings.keep_for_newer()
+    try:
+        skip = security_versions((ROOT / "CHANGELOG.md").read_text(encoding="utf-8", errors="replace"), _ver(ver))
+    except OSError:
+        skip = []
+    before = guard.rollback_result() or {}
+    if before.get("manual") and _ver(before.get("to")):      # going back step by step: still the newest one left
+        skip.append(before["to"])
+    if skip:
+        guard.went_back(ver, max(skip, key=_ver))
+
+
 def _requirements(src: Path) -> None:
     new = (src / "requirements.txt")
     old = (ROOT / "requirements.txt")
@@ -493,6 +512,7 @@ def _run(source: str, label: str, restart, auto: bool = False) -> None:
         _save_current()
         _requirements(src)
         _phase("Replacing files")
+        _going_back(ver)
         _swap(src)
         db.for_older_version(_ver(ver))
         shutil.rmtree(WORK, ignore_errors=True)

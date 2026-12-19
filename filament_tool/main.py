@@ -895,6 +895,7 @@ def on_status(status: str, detail: str) -> None:
 async def startup() -> None:
     for f in db.DATA_DIR.glob("restore-*.upload"):       # a restore cut off by a power cut: a whole backup copy
         f.unlink(missing_ok=True)
+    settings.take_back()
     threading.Thread(target=vprinter.start, daemon=True, name="vprinter-start").start()
     if habuttons.load():
         habuttons.start()

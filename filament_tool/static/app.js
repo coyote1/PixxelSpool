@@ -14100,7 +14100,7 @@ function drawUpdate() {
     if (a === "rollback") {
       const v = $("#uprb").value;
       const old = /^v?(0|1\.[01])\./.test(v) ? " " + L("Older than 1.2: further spools of a color that have a slot go to the reserve, and boxes become levels.") : "";
-      if (!await askConfirm(L("Go back to {0}? The database stays as it is and is backed up first.", v) + old, { ok: L("Back") })) return;
+      if (!await askConfirm(L("Go back to {0}? The database stays as it is and is backed up first. What that version does not have yet, e.g. spare parts or the budget, is back after the next update.", v) + old, { ok: L("Back") })) return;
       return updateAct({ action: "rollback", version: v }, b);
     }
     updateAct({ action: a }, b);

@@ -16,6 +16,8 @@ from . import __version__, db
 
 PATH = db.DATA_DIR / "settings.json"
 
+# the settings as they were when somebody went back to an earlier version; with the backups, so a reset removes them too
+NEWER = db.DATA_DIR / "backups" / "settings-newer.json"
 
 # what the Home Assistant integration (pixxelspool-hacs) can offer; Options › Home Assistant switches each on or off
 HA_ENTITIES = ("queue", "spools", "storage", "free_slots", "shopping", "used_today", "cost_today",
@@ -145,7 +147,10 @@ def changes(fn):
 
 def _store(cur: dict) -> None:
     """Write the settings in one step: a power cut while saving must never leave half a file (the storages, orders and
-    credits live here), and another thread never reads one."""
+    credits live here), and another thread never reads one. keep: keys in the file this version does not know stay, a
+    newer version wrote them."""
+    if keep:
+        cur = {**cur, **{k: v for k, v in _as_dict(PATH).items() if k not in DEFAULTS and k not in cur}}
     PATH.parent.mkdir(parents=True, exist_ok=True)
     tmp = PATH.with_name("settings.json.tmp")
     # readable for this user only, like the other files in there (orders and prices are nobody else's business)
@@ -164,6 +169,45 @@ def _store(cur: dict) -> None:
 
 
 def _read() -> dict:
+def _as_dict(path) -> dict:
+    """A settings file as it is, {} when it can't be read."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def keep_for_newer() -> None:
+    """Going back to an earlier version: up to 1.3 it drops every setting it does not know (spare parts, complaints,
+    budget …) with its first start. A copy waits for the next update, see take_back()."""
+    try:
+        with _lock:
+            NEWER.parent.mkdir(parents=True, exist_ok=True)
+            with open(os.open(str(NEWER), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+                f.write(PATH.read_bytes())
+    except OSError as e:
+        _log.warning("Settings not kept for the next update: %s", e)
+
+
+def take_back() -> None:
+    """The first start after keep_for_newer(): what the earlier version dropped comes back. Only keys that are missing
+    now, what it changed meanwhile stays (app_version: versions before 1.2 do not write it, and it was not this one that
+    ran last). Has to run before anything is stored, which would fill in the defaults."""
+    if not NEWER.exists():
+        return
+    try:
+        with _lock:
+            cur = _read()
+            gone = {k: v for k, v in _as_dict(NEWER).items() if k not in cur and k != "app_version"}
+            if gone:
+                _store({**cur, **gone})
+                _log.info("Settings back after going back to an earlier version: %s", ", ".join(sorted(gone)))
+            NEWER.unlink()
+    except OSError as e:
+        _log.warning("Settings of the newer version not taken back: %s", e)
+
+
     """The stored settings. A damaged file (older versions could leave one after a power cut) is replaced by the newest
     copy kept with the backups, instead of starting with an empty storage."""
     for n in range(20):
@@ -371,7 +415,7 @@ def restore(blob: bytes) -> None:
     """Take over the settings file of a backup."""
     data = check(blob)
     with _lock:
-        _store(data)
+        _store(data, keep=False)
 
 
 def note_version(version: str) -> None:
