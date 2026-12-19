@@ -44,6 +44,7 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Receipts of a year** as a ZIP with a table.
 - **Credits:** paste the history from the Bambu Lab store and compare your balance; store credit (gift card, referral) is a field of its own.
 - **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
+- **Message 0500_0300_0001_000A** (“System state is abnormal, restore factory settings”): PixxelSpool now opens a window with the tip to restart the printer first.
 - **Switch off single printer messages:** Options › Alerts shows the last 10 messages of your printers and how often each came in 7 days. Switch off the ones you do not need, for example the open door, and on again whenever you like.
 - **Glass effect in switches** can be turned off (Options › Appearance, per device): the highlight then glides over without the drop of glass.
 - **Without a reader:** the card “Place a spool on the reader” has a button “Add manually”.

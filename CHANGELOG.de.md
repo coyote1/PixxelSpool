@@ -44,6 +44,7 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Belege eines Jahres** als ZIP mit Tabelle herunterladen.
 - **Credits:** Verlauf aus dem Bambu-Lab-Shop einfügen, Stand abgleichen; Guthaben (Geschenkkarte, Empfehlung) ist ein eigenes Feld.
 - **Abgebrochene Drucke und übersprungene Objekte** erkennt PixxelSpool und fragt, ob du die Reste wiegen oder die Mengen prüfen willst.
+- **Meldung 0500_0300_0001_000A** („Systemstatus ist anormal, Werkseinstellungen“): PixxelSpool zeigt jetzt ein Fenster mit dem Tipp, den Drucker erst einmal neu zu starten.
 - **Drucker-Meldungen einzeln ausschalten:** Optionen › Hinweise zeigt die letzten 10 Meldungen deiner Drucker und wie oft sie in 7 Tagen kamen. Was dich nicht stört, zum Beispiel die offene Tür, schaltest du dort ab und jederzeit wieder an.
 - **Glaseffekt bei Umschaltern** lässt sich abschalten (Optionen › Darstellung, je Gerät): Die Markierung gleitet dann ohne Glastropfen weiter.
 - **Ohne Leser:** Die Karte „Rolle auf den Leser legen“ hat einen Knopf „Manuell hinzufügen“.

@@ -10158,7 +10158,31 @@ async function loadPrinter() {
   try { printerData = await api("api/printer"); } catch (e) { printerData = null; }
   drawPrinter(); wizSync(); drawLanPrinters();
   if (overview) { drawAms(); drawJob(); }   // external spools move between AMS card and printer card; the job card needs the print state
-  newsForModels();
+  newsForModels(); restartTip();
+}
+// Messages of the printer that go away with a restart, although its text asks for more: 0500_0300_0001_000A wants a factory
+// reset. A window says so once per message and device; gone and back again, it is shown again
+const RESTART_HELPS = ["050003000001000A"];
+const restartHelps = (m) => RESTART_HELPS.includes(m.ecode);
+let restartBusy = false;
+async function restartTip() {
+  if (!printerData || !refresh.done) return;
+  const now = (printerData.printers || []).flatMap((p) => p.connected ? (p.messages || []).filter(restartHelps).map((m) => ({ p, m, k: `${p.id}:${m.ecode}` })) : []);
+  // a printer that is off says nothing: what was told about it stays told
+  const on = new Set((printerData.printers || []).filter((p) => p.connected).map((p) => p.id));
+  const told = pref("restartTold", "").split(" ").filter(Boolean), keep = told.filter((k) => !on.has(k.split(":")[0]) || now.some((x) => x.k === k));
+  if (keep.length !== told.length) setPref("restartTold", keep.join(" "));
+  const x = now.find((y) => !keep.includes(y.k));
+  if (!x || restartBusy || wiz.open || document.hidden || document.body.classList.contains("locked") || document.querySelector(".dlgwrap")) return;
+  restartBusy = true;
+  try {
+    const busy = PACTIVE.includes(x.p.state);
+    await ask(`<p>${esc(L("{0} reports:", x.p.printer_name || x.p.model))} ${esc(x.m.text || x.m.code)}</p>
+      <p><b>${esc(busy ? L("Let the print finish first. Then switch the printer off and on again after a minute.") : L("Switch the printer off and on again after a minute."))}</b></p>
+      <p class="sub">${esc(L("Reset it to factory settings only if the message comes back after that."))}</p>`,
+      { block: true, warn: true, title: L("A restart often helps"), ok: L("Got it"), noCancel: true });
+    setPref("restartTold", [...new Set([...pref("restartTold", "").split(" ").filter(Boolean), x.k])].join(" "));
+  } finally { restartBusy = false; }
 }
 // AMS slots with the same filament that take over when this one runs out (filament backup)
 const backupNames = (r, short) => (r.backup || []).map((x) => esc(short ? x.replace(/^AMS 1 · /, "") : x)).join(", ");
@@ -10518,7 +10542,7 @@ function pfull(p) {
   const msgs = (p.messages || []).length ? `<ul class="pmsgs">${p.messages.map((m) => m.quiet
     ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
     : `<li class="${esc(m.level)}"><i class="nico ${esc(m.level)}">${NICON[m.level] || "!"}</i>
-      <span class="grow">${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span></span></li>`).join("")}</ul>` : "";
+      <span class="grow">${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span></span></li>`).join("")}</ul>` : "";
   // a hotend's line shows what kind it is, beside the color last printed with it; on hover or tap the filament takes its place
   const nozKind = (n) => ({ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""));
   // which hotend sits on the nozzle: "from Rack 5"; its rack slot: "empty · on Nozzle R"

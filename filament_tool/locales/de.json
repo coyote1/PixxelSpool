@@ -4167,5 +4167,11 @@
  "Very light and very dark colors are adjusted slightly where they would be hard to read.": "Sehr helle und sehr dunkle Farben werden leicht angepasst, wo sie sonst schlecht lesbar wären.",
  "Automatic: a fixed slot if the color isn't in the storage yet, otherwise the reserve": "Automatisch: fester Platz, wenn die Farbe noch nicht im Lager ist, sonst die Reserve",
  "you have {0}": "du hast {0} davon",
- "you have none yet": "noch keine davon da"
+ "you have none yet": "noch keine davon da",
+ "{0} reports:": "{0} meldet:",
+ "Let the print finish first. Then switch the printer off and on again after a minute.": "Lass den Druck erst fertig werden. Schalte den Drucker dann aus und nach einer Minute wieder ein.",
+ "Switch the printer off and on again after a minute.": "Schalte den Drucker aus und nach einer Minute wieder ein.",
+ "Reset it to factory settings only if the message comes back after that.": "Auf Werkseinstellungen setzt du ihn erst zurück, wenn die Meldung danach wiederkommt.",
+ "A restart often helps": "Ein Neustart hilft oft",
+ "A restart of the printer often helps.": "Oft hilft ein Neustart des Druckers."
 }

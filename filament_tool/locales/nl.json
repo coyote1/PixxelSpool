@@ -4167,5 +4167,11 @@
  "Very light and very dark colors are adjusted slightly where they would be hard to read.": "Heel lichte en heel donkere kleuren worden iets aangepast waar ze anders slecht leesbaar zijn.",
  "Automatic: a fixed slot if the color isn't in the storage yet, otherwise the reserve": "Automatisch: een vaste plek als de kleur nog niet in het magazijn ligt, anders de reserve",
  "you have {0}": "je hebt er {0}",
- "you have none yet": "je hebt er nog geen"
+ "you have none yet": "je hebt er nog geen",
+ "{0} reports:": "{0} meldt:",
+ "Let the print finish first. Then switch the printer off and on again after a minute.": "Laat de print eerst afmaken. Zet de printer daarna uit en na een minuut weer aan.",
+ "Switch the printer off and on again after a minute.": "Zet de printer uit en na een minuut weer aan.",
+ "Reset it to factory settings only if the message comes back after that.": "Zet hem pas terug naar de fabrieksinstellingen als de melding daarna terugkomt.",
+ "A restart often helps": "Opnieuw opstarten helpt vaak",
+ "A restart of the printer often helps.": "De printer opnieuw opstarten helpt vaak."
 }
