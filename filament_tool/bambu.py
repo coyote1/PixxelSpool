@@ -525,7 +525,7 @@ def job(state: dict) -> dict:
         "layer": _f(p.get("layer_num")), "layers": _f(p.get("total_layer_num")),
         "name": p.get("subtask_name") or "", "file": p.get("gcode_file") or "",
         "errors": len(p.get("hms") or []), "print_error": p.get("print_error") or 0,
-        "task": _task_id(p), "plate": int(_f(p.get("plate_idx"), 1) or 1),
+        "task": _task_id(p), "plate": int(_f(p.get("plate_idx"), 1) or 1), "plate_known": bool(_f(p.get("plate_idx"))),
         "mapping": [m for m in _mapping(p) if isinstance(m, (int, float))],
         "slots": [_map_name(int(m)) for m in _mapping(p) if isinstance(m, (int, float)) and int(m) >= 0 and int(m) != 65535],
         "two_d": two_d(p),
@@ -1204,13 +1204,43 @@ def sliced_plate(z) -> int:
     return 1
 
 
+def real_plate(z, plate: int, jb: Optional[dict] = None, sent: int = 0) -> int:
+    """The plate that is printed. Not every printer names it (the A1 does not; job() then says 1): the only plate sliced
+    in the file, the one PixxelSpool started (sent), the one in the G-code's path or the job's name, else the one that
+    takes as long as the printer says. jb: the job, None = only what the file says."""
+    import xml.etree.ElementTree as ET
+    ps: dict = {}
+    try:
+        if z.getinfo("Metadata/slice_info.config").file_size <= 5 * 1024 * 1024:
+            for p in ET.fromstring(z.read("Metadata/slice_info.config")).findall("plate"):
+                meta = {m.get("key"): m.get("value") for m in p.findall("metadata")}
+                if str(meta.get("index") or "").isdigit():
+                    ps[int(meta["index"])] = (_f(meta.get("prediction")) or 0) / 60
+    except (KeyError, ET.ParseError):
+        pass
+    if len(ps) == 1:
+        return next(iter(ps))
+    if not jb or jb.get("plate_known"):
+        return plate
+    m = re.search(r"plate_(\d+)\.gcode", str(jb.get("file") or ""))
+    for n in (sent, int(m.group(1)) if m else 0, plate_of(jb.get("name"))):
+        if n and n in ps:
+            return n
+    if jb.get("remaining_min") and (jb.get("progress") or 0) <= 2:
+        near = [n for n, t in ps.items() if t and same_time(jb["remaining_min"], t)]
+        if len(near) == 1:
+            return near[0]
+    return plate
+
+
 def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = False, loaded: Optional[list] = None,
-                used: Optional[set] = None, info: Optional[dict] = None) -> dict:
+                used: Optional[set] = None, info: Optional[dict] = None, jb: Optional[dict] = None, sent: int = 0) -> dict:
     """Grams per AMS slot for the running print, read from the .3mf on the printer (its SD card or USB stick).
     Raises NotYet while the file or the slot mapping is missing (a cloud print is still downloading at the start).
     loaded, used: stand in for a mapping the printer doesn't report, see guess_slots().
     info: takes "minutes", the duration of the print according to the file, and "fils": per slot the filaments of the
-    file printed from it, [[id, "#RRGGBB"]] – the colour sliced with, which need not be the one in the slot."""
+    file printed from it, [[id, "#RRGGBB"]] – the colour sliced with, which need not be the one in the slot, and
+    "plate", the plate that is printed. jb, sent: see real_plate()."""
     import zipfile
     import xml.etree.ElementTree as ET
     if not name:
@@ -1219,7 +1249,9 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = F
     z = zipfile.ZipFile(buf)
     if z.getinfo("Metadata/slice_info.config").file_size > 5 * 1024 * 1024:     # a few KB normally: no zip bomb
         raise ValueError("Print file not readable")
+    plate = real_plate(z, plate, jb, sent)
     if info is not None:
+        info["plate"] = plate
         info["png"] = plate_pngs(z, plate)
         info["data"] = buf          # for the print archive
     root = ET.fromstring(z.read("Metadata/slice_info.config"))
@@ -1299,6 +1331,7 @@ class BambuThread(threading.Thread):
         self._sure = True            # the print file was read while it certainly was the one being printed
         self._again = False          # read it once more
         self._map_at = 0.0           # when the printer last sent ams_mapping
+        self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when)
         self.archived: Optional[dict] = None     # the running print's file in the print archive (task, name, sha, plate)
         self._mqtt = None        # active client while connected
         self._serial = ""
@@ -1653,6 +1686,8 @@ class BambuThread(threading.Thread):
             self._wtry = (None, 0, 0.0)
             self._used = set()
             self.total_min, self._sure, self._again = None, False, False
+            if self._sent and time.time() - self._sent[2] > 900:
+                self._sent = None       # that one is long over: the same name again came from elsewhere
             self.archived = None        # COD-3: the file of the last print is not this one's (same name, not archived)
         self._was_active = active
         if jb["state"] == "running" and self._jstate in ("prepare", "slicing") and not self._sure:
@@ -1686,7 +1721,7 @@ class BambuThread(threading.Thread):
         try:
             cfg, info, early = get(self.pid), {}, jb["state"] == "prepare"
             w = job_weights(cfg, jb["name"], jb["plate"], jb["mapping"], early=early,
-                            loaded=self._trays(), used=set(self._used), info=info) if cfg else {}
+                            loaded=self._trays(), used=set(self._used), info=info, jb=jb, sent=self._sent_plate(jb)) if cfg else {}
             fits = same_time(jb["remaining_min"], info.get("minutes"))
             if early and jb["remaining_min"] and info.get("minutes") and not fits:
                 raise NotYet("the file of this name is another print (%d min, the printer says %d)"
@@ -1731,8 +1766,11 @@ class BambuThread(threading.Thread):
             log.info("Print archive: %s", e)
             return
         if sha:
-            self.archived = {"task": jb["task"], "name": jb["name"], "sha": sha, "plate": jb["plate"]}
+            self.archived = {"task": jb["task"], "name": jb["name"], "sha": sha, "plate": info.get("plate") or jb["plate"]}
 
+    def _sent_plate(self, jb: dict) -> int:
+        """The plate PixxelSpool started this job with, 0 when it was started elsewhere."""
+        return self._sent[1] if self._sent and self._sent[0] == jb["name"] else 0
     def start_print(self, remote: str, name: str, plate: int, ams_mapping: list, ams_mapping2: list,
                     bed_leveling: bool = True, timelapse: bool = False) -> dict:
         """Print a file on the printer's SD card (remote: its path there), as Bambu Studio does in the LAN: plate,
@@ -1760,6 +1798,7 @@ class BambuThread(threading.Thread):
             "ams_mapping": ams_mapping, "ams_mapping2": ams_mapping2}}
         log.info("Printer %s: print %s, plate %d, slots %s%s", self.pid, payload["print"]["url"], plate, ams_mapping,
                  ", error %08X cleared first" % err if err else "")
+        self._sent = (name, int(plate), time.time())      # the A1 does not say which plate it prints
         return self.request(payload, 8)
 
     def read_late(self, task: str) -> bool:
@@ -1771,7 +1810,8 @@ class BambuThread(threading.Thread):
             return False
         info: dict = {}
         try:
-            w = job_weights(cfg, jb["name"], jb["plate"], jb["mapping"], loaded=self._trays(), used=set(self._used), info=info)
+            w = job_weights(cfg, jb["name"], jb["plate"], jb["mapping"], loaded=self._trays(), used=set(self._used), info=info, jb=jb,
+                            sent=self._sent_plate(jb))
         except Exception as e:
             log.info("Print file %s (after the print): %s", jb["name"], e)
             return False

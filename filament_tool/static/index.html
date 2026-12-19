@@ -575,31 +575,33 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div class="foldbody">
         <p class="sub">Put together the colors for a print: you see right away what you have, how much is left and where it is.</p>
         <div class="search projsearch"><svg class="sico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="projq" type="search" placeholder="Add a color: name or number" autocomplete="off"><ul id="projres" hidden></ul></div>
-        <ul id="projlist" class="shop"></ul>
+        <div id="projlist"></div>
         <div class="actions"><button class="small" id="projclear">Clear list</button></div>
       </div>
     </div>
     <div class="tool" id="tmf">
       <h3>Check 3MF</h3>
       <p class="sub">Load a 3MF file from Bambu Studio: PixxelSpool shows the filaments used, estimates the amount needed and compares everything with your storage.</p>
-      <div class="imgctl"><label class="btn primary small filebtn">Choose 3MF file<input type="file" id="tmffile" accept=".3mf,model/3mf,application/vnd.ms-package.3dmanufacturing-3dmodel+xml,application/octet-stream" hidden></label>
-        <button class="small" id="tmfremove" hidden>Remove file</button><span class="sub" id="tmfname"></span></div>
+      <div class="imgctl tmffilebar"><span class="tmfico" aria-hidden="true"></span><span class="grow"><span id="tmfname"></span><span class="sub" id="tmfsub"></span></span>
+        <label class="btn small filebtn">Other file<input type="file" id="tmffile" accept=".3mf,model/3mf,application/vnd.ms-package.3dmanufacturing-3dmodel+xml,application/octet-stream" hidden></label>
+        <button class="small" id="tmfremove" hidden>Remove file</button></div>
       <div id="tmfout"></div>
     </div>
     <div id="imgpick" class="tool foldbox">
       <h3 class="fold" id="imgfold">Color from picture <span class="sub foldsum" id="imgsum"></span><span class="chev">›</span></h3>
       <div class="foldbody">
-        <p class="sub">Load a picture and tap the spots whose color you are looking for. For each point PixxelSpool shows the closest Bambu filaments.</p>
-        <p class="sub">Only the color is compared: a picture can't tell whether e.g. a translucent, metal or silk filament fits better. The results are only a guide.</p>
-        <div class="imgctl">
-          <label class="btn primary small filebtn">Choose picture<input type="file" id="imgfile" accept="image/*" hidden></label>
-          <button class="small" id="imgremove" hidden>Remove picture</button>
+        <div id="imgempty"></div>
+        <div class="imgctl" id="imgctl" hidden>
           <div class="seg on-always" id="imgmat"><button data-mat="all" class="on">All</button><button data-mat="PLA">PLA</button><button data-mat="PETG">PETG</button><button data-mat="ABS">ABS</button><button data-mat="TPU">TPU</button></div>
           <label class="check toggle"><input type="checkbox" id="imgowned"> in storage only</label>
-          <button class="small" id="imgclear" hidden>Clear points</button>
+          <span class="imgbtns"><label class="btn small filebtn">Other picture<input type="file" id="imgfile" accept="image/*" hidden></label>
+          <button class="small" id="imgremove">Remove picture</button></span>
         </div>
-        <div class="imgwrap" id="imgwrap" hidden><canvas id="imgcv"></canvas></div>
-        <ol id="imgpoints" class="imgpoints"></ol>
+        <div class="imgcols" id="imgwrap" hidden>
+          <div class="imgwrap"><canvas id="imgcv"></canvas><p class="sub">Only the color is compared: a picture can't tell whether e.g. a translucent, metal or silk filament fits better. The results are only a guide.</p></div>
+          <div class="imgside"><div class="prnday" id="imghead"><span id="imgcount"></span><button class="small" id="imgclear">Clear points</button></div>
+            <ol id="imgpoints" class="imgpoints"></ol></div>
+        </div>
       </div>
     </div>
     <div class="tool" id="vptool">

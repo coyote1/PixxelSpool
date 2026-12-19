@@ -227,6 +227,21 @@ def touch(sha: str) -> None:
             _write_meta(f, m)
 
 
+def ran(sha: str, plate, colors: list) -> bool:
+    """The colours a print of this plate runs with right now (stats.recolor, [] = those of the file): a print is only
+    recorded when it is over, and one cancelled at the start not at all. True when something new was written."""
+    with _lock:
+        f = path(sha)
+        m = _read_meta(f) if f else None
+        pls = (m or {}).get("plates") or []
+        p = next((x for x in pls if x.get("plate") == plate), pls[0] if len(pls) == 1 else None)
+        if not p or (p.get("ran") or {}).get("colors", None) == colors:
+            return False
+        p["ran"] = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "colors": colors}
+        _write_meta(f, m)
+    return True
+
+
 def _files() -> list:
     out = []
     for d in {OUT, IN}:
@@ -268,26 +283,36 @@ def listing() -> list:
             if w["cost"] is None and r["cost"] is not None:
                 w["cost"] = r["cost"]
         # the colours of the last print of each plate, when other slots were chosen than in the slicer (stats.recolor)
-        for r in conn.execute("SELECT archive, plate, detail FROM prints WHERE archive IS NOT NULL AND grams > 0 ORDER BY ts DESC, id DESC"):
+        for r in conn.execute("SELECT archive, plate, detail, ts FROM prints WHERE archive IS NOT NULL AND grams > 0 ORDER BY ts DESC, id DESC"):
             if (r["archive"], r["plate"]) not in asked:
                 try:
                     d = stats._named(conn, json.loads(r["detail"] or "[]"))
                 except ValueError:
                     continue
                 if any(x.get("hex") for x in d):
-                    asked[(r["archive"], r["plate"])] = d
-    out = []
+                    asked[(r["archive"], r["plate"])] = (d, r["ts"])
+    out, blank, same = [], [], {}
+    key = lambda m, p: (m.get("name"), p.get("plate"), tuple((x.get("id"), x.get("type"), x.get("color")) for x in p.get("filaments") or []))
     for f, m in _files():
         sha = f.stem
         n, last, bad = counts.get(sha, (0, None, 0))
         w = who.get(sha) or {"printers": [], "cost": None}
         pls = m.get("plates") or []
         for p in pls:
-            d = asked.get((sha, p.get("plate"))) or (asked.get((sha, None)) if len(pls) == 1 else None)
-            col = stats.recolor(d, p.get("filaments")) if d else []
+            d, ts = asked.get((sha, p.get("plate"))) or (asked.get((sha, None)) if len(pls) == 1 else None) or (None, "")
+            now = p.pop("ran", None)        # running, or cancelled before anything was recorded
+            col = now["colors"] if now and now["ts"] > (ts or "") else stats.recolor(d, p.get("filaments")) if d else []
             if col:
                 p["recolor"] = col
+            if not d and not now:
+                blank.append((m, p))
+            elif (last or m.get("used") or "") >= same.get(key(m, p), ("",))[0]:
+                same[key(m, p)] = (last or m.get("used") or "", col)
         out.append({**m, "sha": sha, "prints": n, "failed": bad, "last": last, "printers": w["printers"], "cost": w["cost"]})
+    # sent twice (e.g. cancelled and sent again): the same file without a print of its own looks like the other one
+    for m, p in blank:
+        if same.get(key(m, p), ("", []))[1]:
+            p["recolor"] = same[key(m, p)][1]
     out.sort(key=lambda x: x.get("used") or x.get("added") or "", reverse=True)
     return out
 

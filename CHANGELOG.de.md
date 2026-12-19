@@ -45,6 +45,7 @@ PixxelSpool selbst eine Sicherung.
 - **Mehrfarbige Rollen für eigene Marken:** eine Farbe, mehrere (bis zu 8, als Verlauf) oder fertig „Regenbogen“. Sie zählen beim Ordnen als „Mehrfarbig“.
 - **Druckarchiv und Statistik in der echten Farbe:** Wählst du beim Start einen anderen Platz als im Slicer, zeigen Bild, 3D-Ansicht und Farbpunkte die Farbe der Rolle, aus der gedruckt wurde. Beim erneuten Drucken siehst du sie schon bei der Auswahl, und auch das Display des Druckers zeigt das Bild in dieser Farbe.
 - **Lager als Liste** aufgeräumt: Ein Klick auf den Spaltenkopf sortiert, die Suche sitzt direkt in der Liste, und die Filter zeigen Anzahlen. Neue Rollen haben eine blasse Leiste, so fallen angebrochene auf, und am Handy siehst du deutlich mehr Rollen auf einmal.
+- **Projekt planen, 3MF prüfen und Farbe aus Bild** im neuen Stil: Farben als Karten mit dem, was fehlt, zuerst; beim Bild stehen Foto und Treffer nebeneinander, jede Farbe direkt neben der aus dem Foto. Auch die Infos zu jeder Filament-Linie (Farben › i) sind übersichtlicher.
 - **Bestellung erfassen und bearbeiten** im selben neuen Fenster: Farben, Anzahl, Refill, Preise, Datum und Versand.
 - **Freigehaltene Plätze** für bestellte Farben bleiben im Lager sichtbar, die Rolle kommt beim Scannen dorthin.
 - **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.
@@ -60,6 +61,10 @@ PixxelSpool selbst eine Sicherung.
 - **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“.
 
 ### Behoben
+- **Druckverlauf:** Bei mehreren Platten zeigt der Verlauf Bild und 3D-Ansicht der gedruckten Platte, auch wenn der Drucker sie nicht nennt (A1). Ältere Drucke werden berichtigt, soweit die Datei im Archiv liegt.
+- **Druckdatei hochgeladen, dann abgebrochen:** Die Datei bleibt nicht mehr im Archiv liegen.
+- **Druckdateien in der echten Farbe** schon während des Drucks, nicht erst danach.
+- **Rolle in „Projekt planen“, „3MF prüfen“ oder „Farbe aus Bild“ angetippt:** Die Rollenkarte öffnet sich sichtbar statt hinter dem Fenster.
 - **Optionen › Darstellung:** „Gewählte Rolle pulsiert“ und „Andere Rollen abdunkeln“ gelten auch nach dem Neuladen.
 - **Safari wird nicht mehr langsam:** Lief PixxelSpool während eines Drucks stundenlang in Safari, wuchs der Speicher, bis die Seite neu geladen wurde. Im Kameramodus „Max“ ist das kleine Bild jetzt viel sparsamer, das große Fenster zeigt weiter jedes Bild in voller Auflösung.
 - **Scrollen mit dem Mausrad in Safari** geht in Fenstern jetzt auch, wenn die Maus auf einer Karte steht, zum Beispiel im Druckverlauf.

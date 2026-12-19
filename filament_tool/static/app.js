@@ -1903,13 +1903,20 @@ function openLineInfo(name) {
   closeCatSheet();
   const feat = (i.feat || []).map((f) => f[LANG] || f.en), notes = lineNotes(i), d = asOfText(i.as_of);
   const nRef = l.products.filter((p) => !p.discontinued && p.sold_as === "refill").length, nSp = l.products.filter((p) => !p.discontinued && p.sold_as === "spool").length;
+  const cols = l.products.filter((p) => !p.discontinued && (p.hex || p.colors));
+  const only = (n, k, svg, t) => n ? `${svg.replace("<svg", `<svg class="soldicon ${k}"`)}${esc(t)}` : "";
+  const onlySp = only(nSp, "spool", SPOOL_SVG, Lp(nSp, "{0} color only with a spool", "{0} colors only with a spool")), onlyRef = only(nRef, "refill", NOSPOOL_SVG, Lp(nRef, "{0} color only as a refill", "{0} colors only as a refill"));
+  const box = (cls, t, rows) => rows.length ? `<section class="tmfkind ${cls}"><h4>${esc(t)}</h4><ul>${rows.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : "";
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg catsheet lineinfo" role="dialog" aria-modal="true" aria-label="${esc(name)}">
     <button class="sheetx" data-cs="close" aria-label="${esc(L("Close"))}">×</button>
-    <div class="cshead"><div><b>${esc(name)}</b><span class="sub">${euroOnly() ? "" : i.uvp != null ? esc(i.uvp_refill != null ? L("RRP {0}, refill {1}", eur(i.uvp), eur(i.uvp_refill)) : L("RRP {0}", eur(i.uvp))) : esc(L("No RRP listed"))}</span></div></div>
-    <ul class="linotes">${feat.map((t) => `<li>${esc(t)}</li>`).join("")}${notes.map(([t, w]) => `<li class="${w ? "warn" : "tech"}">${esc(t)}</li>`).join("")}</ul>
-    ${nRef || nSp ? `<p class="sub">${nSp ? `${SPOOL_SVG.replace("<svg", '<svg class="soldicon spool"')} ${esc(Lp(nSp, "{0} color only with a spool", "{0} colors only with a spool"))}` : ""}${nRef && nSp ? "<br>" : ""}${nRef ? `${NOSPOOL_SVG.replace("<svg", '<svg class="soldicon refill"')} ${esc(Lp(nRef, "{0} color only as a refill", "{0} colors only as a refill"))}` : ""}</p>` : ""}
-    <p class="sub">${esc(d ? L("As listed in the Bambu Lab store, {0}.", d) : L("As listed in the Bambu Lab store."))}</p></div>`;
+    <div class="cshead"><div><b>${esc(name)}</b><span class="sub">${esc(`${L("{0} of {1} colors", l.owned, l.total)} ${L("in stock")}`)}</span></div></div>
+    ${cols.length > 1 ? `<span class="projpal" aria-hidden="true">${cols.map((p) => sw(p)).join("")}</span>` : ""}
+    ${euroOnly() ? "" : i.uvp == null ? `<p class="sub">${esc(L("No RRP listed"))}</p>` : detTiles(detTile(esc(L("RRP with spool")), esc(eur(i.uvp)), { foot: onlySp }),
+      i.uvp_refill != null ? detTile(esc(L("RRP as a refill")), esc(eur(i.uvp_refill)), { foot: onlyRef }) : "")}
+    <div class="licards">${box("", L("Features"), feat)}${box("liwarn", L("Please note"), notes.filter((x) => x[1]).map((x) => x[0]))}${box("litech", L("Technical data"), notes.filter((x) => !x[1]).map((x) => x[0]))}</div>
+    ${(euroOnly() || i.uvp == null) && (nRef || nSp) ? `<p class="sub">${[onlySp, onlyRef].filter(Boolean).join("<br>")}</p>` : ""}
+    <p class="sub lisrc">${esc(d ? L("As listed in the Bambu Lab store, {0}.", d) : L("As listed in the Bambu Lab store."))}</p></div>`;
   document.body.append(wrap);
   const key = (e) => { if ([...document.querySelectorAll(".dlgwrap")].pop() !== wrap) return;   // a question on top of it gets the keys
     if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCatSheet(); } };
@@ -7059,6 +7066,8 @@ function closeListDlg(now = false) {
   if (now) back(); else { d.wrap.classList.remove("in"); listDlgOut.t = setTimeout(back, 180); }
   if (d.prev?.isConnected) d.prev.focus?.({ preventScroll: true });
 }
+// a spool tapped in a window: its card would open unseen behind it, so the window closes (what it shows is kept)
+async function spoolFromDlg(id) { const sp = await api(`api/spools/${id}`); closeListDlg(); showSpool(sp); }
 // an order without filament on its way (nozzles, plates, things from another shop): its things, its parcel, "Arrived"
 function goodsBox(o) {
   const k = o.goods.reduce((a, x) => a + (x.qty || 1), 0) || 1, pa = o.parcel, url = trackUrl(pa), cn = CARRIER_NAMES[pa?.carrier] || "";
@@ -8357,24 +8366,35 @@ function drawProject() {
   const have = items.filter((p) => spoolsOf(p.id).length).length;
   $("#projsum").textContent = items.length ? L("{0}/{1} available", have, items.length) : "";
   drawPrintBtns();
-  $("#projlist").innerHTML = items.map((p) => {
+  // as Jobs › Prints: the figures on top, below a card per color, first what is missing
+  const card = (p) => {
     const sps = spoolsOf(p.id), main = sps.find((s) => s.ams_slot) || sps.find((s) => s.in_cabinet) || sps[0];
-    const where = !main ? `<span class="bad">${L("missing")}</span>` :
+    const where = !main ? esc(p.bambu_no || L("missing")) :
       main.ams_slot ? `<b>${esc(amsWhere(main))}</b>` : `<b>${esc(main.slot_id ?? "–")}</b>${main.in_cabinet ? "" : " (" + L("reserve") + ")"}`;
-    const rest = main && gramsLeft(main) != null ? ` · ${gramsLeft(main)} g` : "";   // grams, not percent
     const more = sps.length > 1 ? " · " + T("spools", sps.length) : "";
-    return `<li ${main ? `data-spool="${main.id}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}</span><br><span class="sub">${where}${rest}${more}</span>${p.brand ? "" : fitHint(pFit[p.line])}</span>
-      ${main ? "" : `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>` + (openOf(p.id)
-        ? `<button class="small" data-projnote="${p.id}" data-on="0" title="${esc(L("Remove from shopping list"))}">✓ ${L("On the list")}</button>`
-        : `<button class="small" data-projnote="${p.id}" data-on="1" title="${esc(L("Add to shopping list"))}">${L("To shopping list")}</button>`)}
-      <button class="small" data-projdel="${p.id}" aria-label="${L("Remove")}">×</button></li>`;
-  }).join("") || `<li class="sub">${L("No colors chosen yet.")}</li>`;
-  $("#projlist").querySelectorAll("[data-projdel]").forEach((b) => (b.onclick = (e) => {
-    e.stopPropagation(); project = project.filter((x) => x !== +b.dataset.projdel); setPref("project", JSON.stringify(project)); drawProject(); }));
-  $("#projlist").querySelectorAll("[data-projnote]").forEach((b) => (b.onclick = async (e) => {
-    e.stopPropagation(); await setNoted(+b.dataset.projnote, b.dataset.on === "1"); drawProject(); }));
-  $("#projlist").querySelectorAll("li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`api/spools/${li.dataset.spool}`))));
+    const left = main && gramsLeft(main) != null ? `<span class="prnsums"><b>${esc(gText(gramsLeft(main)))}</b></span>` : "";   // grams, not percent
+    return `<li class="prncard projcard"${main ? ` data-spool="${main.id}" tabindex="0" role="button"` : ""}><span class="projcol">${sw(p)}</span><span class="prnbox">
+      <b class="prnname">${esc(p.line)} ${esc(cname(p))}</b><span class="sub">${where}${more}</span>${p.brand ? "" : fitHint(pFit[p.line])}
+      <span class="prnfoot">${main ? `<span class="sub">${esc(p.bambu_no ?? "")}</span>${left}` : (openOf(p.id)
+        ? `<button type="button" class="small" data-projnote="${p.id}" data-on="0" title="${esc(L("Remove from shopping list"))}">✓ ${L("On the list")}</button>`
+        : `<button type="button" class="small" data-projnote="${p.id}" data-on="1" title="${esc(L("Add to shopping list"))}">${L("To shopping list")}</button>`)
+        + `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>`}</span></span>
+      <button type="button" class="projdel" data-projdel="${p.id}" aria-label="${esc(L("Remove"))}">×</button></li>`;
+  };
+  const miss = items.filter((p) => !spoolsOf(p.id).length), there = items.filter((p) => spoolsOf(p.id).length), all = there.flatMap((p) => spoolsOf(p.id));
+  const group = (t, ps) => ps.length ? `<h4 class="prnday"><span>${esc(t)}</span><span class="sub">${esc(Lp(ps.length, "{0} color", "{0} colors"))}</span></h4><ul class="prncards">${ps.map(card).join("")}</ul>` : "";
+  setHtml($("#projlist"), !items.length ? `<div class="jobempty">${icon("layers")}<b>${esc(L("No colors chosen yet."))}</b><span class="sub">${esc(L("Search above for a color by its name or number."))}</span></div>`
+    : `<span class="projpal" aria-hidden="true">${items.map((p) => sw(p)).join("")}</span>${detTiles(
+      detTile(L("In storage"), `<span class="${miss.length ? "warnc" : "okc"}">${miss.length ? "" : "✓ "}${have} / ${items.length}</span>`, { foot: esc(miss.length ? Lp(miss.length, "{0} color missing", "{0} colors missing") : L("every color is there")) }),
+      detTile(L("Remaining"), all.length ? esc(gText(all.reduce((a, s) => a + (gramsLeft(s) ?? 0), 0))) : "–", { foot: all.length ? esc(T("spools", all.length)) : "" }))}${group(L("Missing"), miss)}${group(L("In storage"), there)}`);
 }
+$("#projlist").addEventListener("click", async (e) => {
+  const del = e.target.closest("[data-projdel]"), note = e.target.closest("[data-projnote]"), li = e.target.closest("[data-spool]");
+  if (del) { project = project.filter((x) => x !== +del.dataset.projdel); setPref("project", JSON.stringify(project)); return drawProject(); }
+  if (note) { await setNoted(+note.dataset.projnote, note.dataset.on === "1"); return drawProject(); }
+  if (li && !e.target.closest("a")) spoolFromDlg(li.dataset.spool);
+});
+$("#projlist").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-spool]")) { e.preventDefault(); e.target.click(); } });
 $("#projclear").onclick = () => { project = []; setPref("project", "[]"); drawProject(); };
 $("#projq").oninput = () => {
   const q = $("#projq").value.trim().toLowerCase(), r = $("#projres");
@@ -8386,6 +8406,7 @@ $("#projq").oninput = () => {
     const id = +li.dataset.addp; if (!project.includes(id)) project.push(id);
     setPref("project", JSON.stringify(project)); $("#projq").value = ""; r.hidden = true; drawProject(); }));
 };
+$("#projq").onkeydown = (e) => { if (e.key === "Enter") $("#projres:not([hidden]) [data-addp]")?.click(); };      // the first hit
 
 // ------------------------------------------------------------ guided stock check
 let audit = { active: false, order: [], idx: 0, seen: {}, unknown: 0, last: null };
@@ -8732,7 +8753,21 @@ function drawImgPick() {
   $("#imgsum").textContent = imgPts.length ? Lp(imgPts.length, "{0} point", "{0} points") : "";
   drawPrintBtns();
   $("#imgclear").hidden = !imgPts.length;
-  $("#imgremove").hidden = !imgEl;
+  $("#imghead").hidden = !imgPts.length; $("#imgcount").textContent = $("#imgsum").textContent;
+  $("#imgctl").hidden = $("#imgwrap").hidden = !imgEl;
+  const none = $("#imgempty"); none.hidden = !!imgEl;
+  if (!imgEl && none._lang !== LANG) {      // nothing loaded yet: a place to drop the picture, as "Check 3MF"
+    none._lang = LANG;
+    none.innerHTML = `<label class="tmfdrop">${icon("download")}<b>${esc(L("Drop a photo here"))}</b><span class="sub">${esc(L("or"))}</span>
+        <button type="button" class="primary small">${esc(L("Choose picture"))}</button></label>
+      <div class="tmfkinds"><div class="tmfkind best"><h4>${esc(L("How it works"))}</h4><p class="sub">${esc(L("Load a picture and tap the spots whose color you are looking for. For each point PixxelSpool shows the closest Bambu filaments."))}</p></div>
+        <div class="tmfkind"><h4>${esc(L("Good to know"))}</h4><p class="sub">${esc(L("Only the color is compared: a picture can't tell whether e.g. a translucent, metal or silk filament fits better. The results are only a guide."))}</p></div></div>`;
+    const z = none.querySelector(".tmfdrop");
+    z.onclick = (e) => { e.preventDefault(); $("#imgfile").click(); };
+    z.ondragover = () => z.classList.add("dropping");
+    z.ondragleave = (e) => { if (!z.contains(e.relatedTarget)) z.classList.remove("dropping"); };
+    z.ondrop = () => z.classList.remove("dropping");      // taken by the window (ARC-7)
+  }
   const cv = $("#imgcv");
   if (imgEl) {
     const ctx = cv.getContext("2d");
@@ -8749,24 +8784,29 @@ function drawImgPick() {
       ctx.fillText(String(i + 1), x, y + 0.5);
     });
   }
-  $("#imgpoints").innerHTML = imgPts.map((pt, i) => {
+  // the picked color beside each filament, so that the difference shows
+  setHtml($("#imgpoints"), imgPts.map((pt, i) => {
     const hx = "#" + pt.rgb.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
     const m = bestMatches(pt.rgb);
-    return `<li><div class="imghead"><b>${i + 1}</b>${sw(hx)}<span class="sub">${hx}</span><button class="small" data-imgdel="${i}" aria-label="${L("Remove point")}">×</button></div>
-      <ul class="shop">${m.map(({ p, d }) => { const sps = spoolsOf(p.id), sp = sps.find((s) => s.in_cabinet) || sps[0];
-        return `<li ${sp ? `data-spool="${sp.id}"` : ""}>${sw(p)}<span class="grow">${esc(p.line)} ${esc(cname(p))} <span class="sub">${esc(p.bambu_no ?? "")}</span><br>
-          <span class="sub">${dEText(d)} (ΔE ${d.toFixed(1)}) · ${sp ? L("in storage: <b>{0}</b>", esc(amsWhere(sp) || sp.slot_id || "–")) + refillHtml(refillInfo(sps)) : L("not in storage")}</span></span>
+    return `<li><div class="imghead"><span class="imgno" style="background:${hx};color:${pt.rgb[0] * 0.3 + pt.rgb[1] * 0.59 + pt.rgb[2] * 0.11 > 140 ? "#000" : "#fff"}">${i + 1}</span><b>${hx}</b><button type="button" class="projdel" data-imgdel="${i}" aria-label="${esc(L("Remove point"))}">×</button></div>
+      <ul class="imghits">${m.map(({ p, d }) => { const sps = spoolsOf(p.id), sp = sps.find((s) => s.in_cabinet) || sps[0];
+        return `<li ${sp ? `data-spool="${sp.id}" tabindex="0" role="button"` : ""}><span class="imgpair" aria-hidden="true"><i style="background:${hx}"></i>${sw(p)}</span><span class="grow"><span class="prnname"><b>${esc(p.line)} ${esc(cname(p))}</b> <span class="sub">${esc(p.bambu_no ?? "")}</span></span>
+          <span class="sub"><span class="${d < 5 ? "okc" : ""}" title="ΔE ${d.toFixed(1)}">${dEText(d)}</span> · ${sp ? L("in storage: <b>{0}</b>", esc(amsWhere(sp) || sp.slot_id || "–")) + refillHtml(refillInfo(sps)) : L("not in storage")}</span></span>
           ${sp ? "" : `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>`}</li>`; }).join("") || `<li class="sub">${L("No matching color with this filter.")}</li>`}</ul></li>`;
-  }).join("");
-  $("#imgpoints").querySelectorAll("[data-imgdel]").forEach((b) => (b.onclick = () => { imgPts.splice(+b.dataset.imgdel, 1); drawImgPick(); }));
-  $("#imgpoints").querySelectorAll("li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`api/spools/${li.dataset.spool}`))));
+  }).join("") || `<li class="jobempty">${icon("drop")}<b>${esc(L("Tap a spot in the picture"))}</b><span class="sub">${esc(L("For each point you see the closest filaments here."))}</span></li>`);
 }
+$("#imgpoints").addEventListener("click", async (e) => {
+  const del = e.target.closest("[data-imgdel]"), li = e.target.closest("[data-spool]");
+  if (del) { imgPts.splice(+del.dataset.imgdel, 1); return drawImgPick(); }
+  if (li && !e.target.closest("a")) spoolFromDlg(li.dataset.spool);
+});
+$("#imgpoints").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-spool]")) { e.preventDefault(); e.target.click(); } });
 $("#imgfold").onclick = () => { imgOpen = !imgOpen; setPref("imgFold", imgOpen ? "1" : "0"); drawImgPick(); };
 $("#imgmat").querySelectorAll("button").forEach((b) => (b.onclick = () => { imgMat = b.dataset.mat; setPref("imgMat", imgMat); drawImgPick(); }));
 $("#imgowned").onchange = drawImgPick;
 $("#imgclear").onclick = () => { imgPts = []; drawImgPick(); };
 $("#imgremove").onclick = () => {
-  imgEl = null; imgPts = []; $("#imgfile").value = ""; $("#imgwrap").hidden = true;
+  imgEl = null; imgPts = []; $("#imgfile").value = "";
   const cv = $("#imgcv"); cv.width = cv.height = 0; drawImgPick();
 };
 $("#imgfile").onchange = () => { const f = $("#imgfile").files[0]; $("#imgfile").value = ""; if (f) imgLoad(f); };    // ARC-8: the same file again works too
@@ -8778,7 +8818,7 @@ function imgLoad(f) {
     const max = 1600, k = Math.min(1, max / Math.max(im.naturalWidth, im.naturalHeight));
     const cv = $("#imgcv"); cv.width = Math.round(im.naturalWidth * k); cv.height = Math.round(im.naturalHeight * k);
     if (imgUrl) URL.revokeObjectURL(imgUrl);
-    imgUrl = url; imgEl = im; imgPts = []; $("#imgwrap").hidden = false; drawImgPick();
+    imgUrl = url; imgEl = im; imgPts = []; drawImgPick();
   };
   // ARC-8: a picture the browser cannot open (HEIC outside Safari, a damaged file) says so instead of nothing
   im.onerror = () => { URL.revokeObjectURL(url); toast(L("This picture cannot be opened here. Please use a JPG or PNG."), null, 6000); };
@@ -8881,6 +8921,7 @@ function drawTmf() {
   const out = $("#tmfout");
   $("#tmfremove").hidden = !tmf; drawPrintBtns();
   $("#tmf .imgctl").hidden = !tmf && !tmfCtl;
+  setHtml($("#tmf .tmfico"), icon("file")); if (!tmf) $("#tmfsub").textContent = "";
   if (!tmf) { if (out._tmfHtml !== "empty") { out.innerHTML = tmfEmpty(); out._tmfHtml = "empty"; bindTmfDrop(out.querySelector(".tmfdrop")); } return; }
   const used = tmf.filaments.filter((f) => f.used), n = tmfCopies;
   let total = 0, totalG = 0, costKnown = true, inStock = 0;
@@ -8945,6 +8986,7 @@ function drawTmf() {
     : tmf.thumb ? `<div class="pshot"><img src="${tmf.thumb}" alt=""></div>` : "";
   const bar = pic && segs.length > 1 ? `<span class="tmfbar" role="img" aria-label="${esc(L("Share of each color"))}">${segs.map((x) => `<i data-seg="${x.idx}" style="flex:${x.g} 1 0;background:${esc(cssCol(x.hex))}" title="${esc(x.title)}"></i>`).join("")}</span>` : "";
   const prName = String(tmf.printer || "").replace(/^Bambu Lab /, "");
+  $("#tmfsub").textContent = [prName, nozLabel((tmf.nozzles || []).map((x) => x?.diameter ?? x))].filter(Boolean).join(" · ");
   const tiles = share != null ? detTiles(
     detTile(L("Usage"), esc(gText(plate.grams * n)), { foot: `${bar}<span>${esc(L("{0} on all plates", gText(allPlG * n)))}</span>`, cls: "tmfuse" }),
     detTile(L("Costs"), srcs.size ? esc(`~${money(total * share)}`) : "–", { foot: esc(!srcs.size ? L("No prices known yet") : n > 1 ? L("{0} per print", `~${money(total * share / n)}`) : L("Share of this plate")), tip: srcTxt }),
@@ -8958,7 +9000,6 @@ function drawTmf() {
   let html = used.length ? `<div class="tmfhero${pic ? "" : " noshot"}">
       ${pic || tmfRing(segs, String(used.length), esc(used.length === 1 ? L("Color") : L("Colors")))}
       <div class="tmfright">
-        ${prName || tmf.nozzles?.length ? `<p class="sub rpline">${esc([prName, nozLabel((tmf.nozzles || []).map((x) => x?.diameter ?? x))].filter(Boolean).join(" · "))}</p>` : ""}
         ${plateSeg}
         ${tiles}
         ${qtyStep(n)}
@@ -8982,7 +9023,7 @@ function drawTmf() {
   if (qi) { qi.onchange = () => copies(qi.value); qi.onkeydown = (e) => { if (e.key === "Enter") qi.blur(); }; }
   out.onclick = async (e) => {
     const qs = e.target.closest("[data-qstep]"); if (qs) { e.stopPropagation(); return copies(tmfCopies + +qs.dataset.qstep); }
-    const sp = e.target.closest("[data-spool]"); if (sp) return showSpool(await api(`api/spools/${sp.dataset.spool}`));
+    const sp = e.target.closest("[data-spool]"); if (sp) return spoolFromDlg(sp.dataset.spool);
     const tp = e.target.closest("[data-tplate]"); if (tp) { tmfPlate = +tp.dataset.tplate; return drawTmf(); }
     const pk = e.target.closest("[data-tpick]");
     if (pk) { if (pk.dataset.pid) tmfPick[pk.dataset.tpick] = +pk.dataset.pid; else delete tmfPick[pk.dataset.tpick]; return drawTmf(); }
@@ -9011,11 +9052,21 @@ async function tmfAct(b) {
   } catch (e) { toast(e.message, null, 8000); return; } finally { b.disabled = false; b.classList.remove("busy"); }
   loadArchive();
   const pls = arc.meta.plates || [], plate = (pls.find((x) => x.plate === want) || pls[0])?.plate || 1;
-  if (b.dataset.tact === "print") return printAgain(arc.meta.sha, { prefer, plate });
+  if (b.dataset.tact === "print") {
+    if (!await printAgain(arc.meta.sha, { prefer, plate })) { if (tmfArc === arc) tmfArc = null; dropUpload(arc.meta); }
+    return;
+  }
   // the copies are chosen here already: straight into the queue (the next free fitting printer; the queue row can
   // change it), no second window asking the same
   await qSave(api("api/queue", { method: "POST", body: { sha: arc.meta.sha, plate, printer: "", copies, prefer } }),
     copies > 1 ? L("{0} copies added to the queue", copies) : L("Added to the queue"));
+}
+// uploaded, then cancelled before it was printed or queued: the file does not stay in the archive (one that was there
+// before does)
+async function dropUpload(meta) {
+  if (!meta?.new) return;
+  await api(`api/archive/${meta.sha}?unused=1`, { method: "DELETE" }).catch(() => {});
+  loadArchive();
 }
 // a file as the request body (no JSON): print files, invoices
 async function postFile(url, file) {
@@ -11369,6 +11420,7 @@ const costTile = (arc, fils, spoolFor) => {
   const e = fileCost(fils, spoolFor);
   return detTile(L("Costs"), e ? "≈ " + money(e.cost) : "–", { foot: e ? esc(e.all ? L("Estimate") : L("Estimate, not every price known")) : "", cls: "costtile" });
 };
+// true when the file was used (started, queued, downloaded), nothing when the window was cancelled
 async function printAgain(sha, pre = {}) {
   let plan; try { plan = await api(`api/archive/${sha}/plan`); } catch (e) { toast(tr(e.message)); return; }
   const can = plan.printers.filter((p) => !p.why), plates = plan.plates || [];
@@ -11607,11 +11659,12 @@ async function printAgain(sha, pre = {}) {
   const v = await pr; closed = true;
   if (reprintAms === onAms) reprintAms = null;
   st.v3d?.dispose();
-  if (v === "dl") return downloadArchived(sha);
+  if (v === "dl") { downloadArchived(sha); return true; }
   if (v === "q") return queueAdd({ ...plan, sha }, { plate: st.plate, prefer: pre.prefer });
   if (v === "rm") return removeArchived(sha, name);
-  if (v !== true) return;
+  if (v !== true) return st.busy;      // closed while the file is on its way to the printer: it is used
   toast(L("Print started")); loadArchive();
+  return true;
 }
 // ------------------------------------------------------------ print queue (1.4)
 // Sliced print files waiting for a printer, worked through from the top: each goes to the next free printer of the
@@ -11802,7 +11855,7 @@ function drawQueue() {
 async function qUpload(fs) {
   for (const f of fs) {
     if (!/\.3mf$/i.test(f.name)) { toast(L("Please choose a sliced print file (.gcode.3mf).")); continue; }
-    try { toast(L("Uploading {0} …", f.name)); await queueAdd(await postFile(`api/archive/upload?name=${encodeURIComponent(f.name)}`, f)); }
+    try { toast(L("Uploading {0} …", f.name)); const m = await postFile(`api/archive/upload?name=${encodeURIComponent(f.name)}`, f); if (!await queueAdd(m)) await dropUpload(m); }
     catch (err) { toast(err.message, null, 8000); }
   }
   loadArchive();
@@ -11898,10 +11951,11 @@ async function queueAdd(meta, o = {}) {
   // the server counts all copies of the entry, the printed ones included
   if (en) return qSave(api(`api/queue/${en.id}`, { method: "PATCH", body: { ...("printer" in vals ? { printer: vals.printer } : {}), copies: done + vals.copies } }), L("Saved"));
   await qSave(api("api/queue", { method: "POST", body: { sha: meta.sha, printer: null, ...vals, prefer: o.prefer || {} } }), L("Added to the queue"));
+  return true;
 }
 // one recorded print; a click opens the filaments it used with grams and cost (detail rows from stats.py)
 // the plate picture from the print file (stats.save_thumb); without one an empty frame keeps the rows aligned
-const printThumb = (p) => p.thumb ? `<img class="pthumb"${recolAttr(p.recolor)} src="api/prints/${p.id}/thumb" loading="lazy" alt="">` : `<span class="pthumb none" aria-hidden="true"></span>`;
+const printThumb = (p) => p.thumb ? `<img class="pthumb"${recolAttr(p.recolor)} src="api/prints/${p.id}/thumb?plate=${p.plate || 1}" loading="lazy" alt="">` : `<span class="pthumb none" aria-hidden="true"></span>`;
 const skipTxt = (p) => Lp(p.skipped, "{0} object skipped", "{0} objects skipped");
 const printLi = (p, withPrinter) => `<li data-print="${p.id}" class="prow" tabindex="0" aria-expanded="false">${printThumb(p)}<span class="grow">${esc(p.name || L("Print job"))}<span class="sub">${esc(dateShort(p.ts))}${withPrinter && p.printer ? " · " + esc(p.printer) : ""}${p.state === "failed" ? ` · <span class="badc">${esc(L("not successful"))}</span>` : p.skipped ? ` · <span class="warnc">${esc(skipTxt(p))}</span>` : ""}${p.project ? ` · <span class="pprojtag">${esc(p.project)}</span>` : ""}</span></span>`
   + `<b${!p.grams ? ` title="${esc(L("No amounts were read from the print file"))}"` : ""}>${p.grams ? gkg(p.grams) : "–"}</b><span class="pcost">${p.cost != null ? money(p.cost) : "–"}</span>${CHEV}</li>`;   // the card has rename and remove
@@ -11959,8 +12013,8 @@ function drawPrintSheet() {
   ps.el.querySelector(".dlg").innerHTML = `<button class="sheetx" data-ps="close" aria-label="${esc(L("Close"))}">×</button>
     ${detHead(printIcon(p), esc(p.name || L("Print job")), [p.printer, dateTimeShort(p.ts)].filter(Boolean).map(esc).join(" · ") + (p.state === "failed" ? ` · <span class="badc">${esc(L("not successful"))}</span>` : p.skipped ? ` · <span class="warnc">${esc(skipTxt(p))}</span>` : ""))}
     ${detMain(main, more)}
-    <div class="psbody">${p.archive ? shot3d(p.name || L("Print job"), p.thumb ? `api/prints/${p.id}/thumb?big=1` : `api/archive/${p.archive}/thumb?plate=${p.plate || 0}&big=1`, p.recolor)
-      : p.thumb ? `<div class="pshot"><img${recolAttr(p.recolor)} src="api/prints/${p.id}/thumb?big=1" alt="${esc(p.name || L("Print job"))}"></div>` : ""}
+    <div class="psbody">${p.archive ? shot3d(p.name || L("Print job"), p.thumb ? `api/prints/${p.id}/thumb?big=1&plate=${p.plate || 1}` : `api/archive/${p.archive}/thumb?plate=${p.plate || 0}&big=1`, p.recolor)
+      : p.thumb ? `<div class="pshot"><img${recolAttr(p.recolor)} src="api/prints/${p.id}/thumb?big=1&plate=${p.plate || 1}" alt="${esc(p.name || L("Print job"))}"></div>` : ""}
     <div class="psinfo"><div class="psedit"></div>
     ${detTiles(detTile(L("Usage"), p.grams ? gkg(p.grams) : "–"),
       detTile(L("Costs"), p.cost != null && p.grams ? money(p.cost) : "–", { foot: p.cost == null && p.grams ? esc(L("no price")) : "" }), p.kwh != null ? detTile(L("Electricity"), p.power_cost != null ? money(p.power_cost) : fmtKwh(p.kwh), { foot: p.power_cost != null ? esc(fmtKwh(p.kwh)) : "" }) : "")}

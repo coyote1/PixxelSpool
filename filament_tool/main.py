@@ -935,7 +935,32 @@ async def startup() -> None:
     power.check_and_start()
     threading.Thread(target=archive.settle, daemon=True, name="print-archive").start()
     if not MOCK:
+        threading.Thread(target=_plates_fix, daemon=True, name="print-plates").start()
         threading.Thread(target=_thumbs_backfill, daemon=True, name="print-pictures").start()
+
+
+def _plates_fix() -> None:
+    """Prints of a printer that does not name the plate (A1) were recorded as plate 1, with its picture: where the
+    archived file holds only one sliced plate, that is the one printed."""
+    import zipfile
+    with db.session() as conn:
+        rows = [dict(r) for r in conn.execute("SELECT id, task, file, archive, plate FROM prints WHERE archive IS NOT NULL")]
+    n = 0
+    for r in rows:
+        pls = [p["plate"] for p in (archive.meta(r["archive"]) or {}).get("plates") or []]
+        if len(pls) != 1 or r["plate"] == pls[0]:
+            continue
+        try:
+            with zipfile.ZipFile(archive.path(r["archive"])) as z:
+                big, small = bambu.plate_pngs(z, pls[0])
+        except (OSError, TypeError, zipfile.BadZipFile, ValueError):
+            continue
+        stats.save_thumb("", "", big, small, print_id=r["id"])
+        with db.session(write=True) as conn:
+            conn.execute("UPDATE prints SET plate = ? WHERE id = ?", (pls[0], r["id"]))
+        n += 1
+    if n:
+        logging.getLogger("bambu").info("Print history: the plate of %d prints corrected", n)
 
 
 def _thumbs_backfill() -> None:
@@ -1840,9 +1865,19 @@ def archive_rename(sha: str, payload: dict = Body(...)):
 
 
 @app.delete("/api/archive/{sha}")
-def archive_remove(sha: str):
+def archive_remove(sha: str, unused: int = 0):
+    """unused: just uploaded and then cancelled. It only goes when nothing uses it by now (another window may have
+    queued or started it)."""
     _archived(sha)
-    return {"ok": archive.remove(sha)}
+    if unused:
+        with db.session() as conn:
+            used = sha in printqueue.shas(conn) or conn.execute("SELECT 1 FROM prints WHERE archive = ? LIMIT 1", (sha,)).fetchone()
+        if used or sha in _archive_printing() or _reprinting or any(_starting(pid) for pid in list(_printers)):
+            return {"ok": False}
+    ok = archive.remove(sha)
+    if unused:
+        broadcast({"type": "archive"})
+    return {"ok": ok}
 
 
 def _noz_fits(m: dict, t) -> bool:
@@ -2074,7 +2109,7 @@ async def archive_checked(token: str, name: str = ""):
 async def _archive_blob(blob: bytes, name: str) -> dict:
     if not archive.on():
         raise logic.InventoryError("Turn on the print archive in the options first")
-    import io, zipfile
+    import hashlib, io, zipfile
     from . import threemf
     try:
         info = await asyncio.to_thread(archive.describe, zipfile.ZipFile(io.BytesIO(blob)))
@@ -2084,11 +2119,14 @@ async def _archive_blob(blob: bytes, name: str) -> dict:
         raise logic.InventoryError("This is not a valid 3MF file.")
     if not info["plates"]:
         raise logic.InventoryError("This file is not sliced yet: in Bambu Studio choose File › Export › Export plate sliced file and load the .gcode.3mf.")
+    mine = await asyncio.to_thread(lambda: hashlib.sha256(blob).hexdigest())
+    known = archive.path(mine) is not None
     sha = await asyncio.to_thread(archive.keep, blob, str(name or "print")[:200])
     if not sha:
         raise logic.InventoryError("There is no room left in the print archive for this file")
     broadcast({"type": "archive"})
-    return archive.meta(sha)
+    # new: not there before. The page drops it again when its window is cancelled (archive_remove, unused)
+    return {**(archive.meta(sha) or {}), "new": sha == mine and not known}
 
 
 def _queue_printers() -> list:
@@ -2760,13 +2798,39 @@ def _bambu_changed(pid: str, res: dict) -> None:
             logging.getLogger("bambu").warning("Stock sync (%s): %s", pid, e)
     global _arc_now
     now = _archive_printing()      # the archive shows which file is printing: a print started or ended
-    if now != _arc_now:
+    try:
+        dyed = _remember_colors(pid)
+    except Exception as e:
+        dyed = False
+        logging.getLogger("bambu").warning("Colours of the print (%s): %s", pid, e)
+    if now != _arc_now or dyed:
         _arc_now = now
         broadcast({"type": "archive"})
     broadcast({"type": "changed"})
 
 
 _arc_now: dict = {}
+_ran_key: dict = {}      # printer -> the running print and its slots, as last looked at
+
+
+def _remember_colors(pid: str) -> bool:
+    """The running print's file keeps the colours it is really printed in (archive.ran). Only looked at again when
+    the print, its slots or what lies in them changed."""
+    from . import archive
+    t = _printers.get(pid)
+    arc = getattr(t, "archived", None) or {}
+    job = _current_job(pid) if arc.get("sha") else None
+    if not job or not job["fils"] or job["status"] not in ACTIVE_JOB or job["task"] != arc.get("task"):
+        return False
+    key = (arc["sha"], arc.get("plate"), json.dumps(job["fils"], sort_keys=True), json.dumps([(x.get("name"), x.get("color")) for x in t.state.get("trays") or []]),
+           json.dumps(sorted(job["weights"])))
+    if _ran_key.get(pid) == key:
+        return False
+    tint = {x.get("name"): x.get("color") for x in t.state.get("trays") or []}
+    hx = lambda c: "#" + str(c or "").lstrip("#")[:6].upper()
+    rows = [{"grams": r["need_g"] + r["used_g"], "hex": (r.get("spool") or {}).get("hex") or hx(tint.get(r["slot"])), "fils": r["fils"]} for r in (_job_view(pid) or {}).get("rows") or []]
+    _ran_key[pid] = key
+    return archive.ran(arc["sha"], arc.get("plate"), stats.recolor(rows))
 
 
 REMOVED_PUSH_DELAY = 30   # seconds: a spool only moved to another AMS slot is back (and its tag read) before that
