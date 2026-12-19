@@ -4051,9 +4051,10 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .hellopic canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .hellopic .yl { fill: none; stroke-width: 17; stroke-linecap: round; stroke-linejoin: round; }
 .hellopic .yl.thin { stroke-width: 2.2; }
-.hellopic .ydig { transform-box: fill-box; transform-origin: 50% 100%; }
+.hellopic .ydig { transform-origin: 29px 97px; }
+.hellopic .ysup { transform-box: fill-box; transform-origin: 50% 100%; }
 .hellopic:not(.still) .yyear { cursor: pointer; }
-.hellopic .yfoot { fill: #0c0e14; opacity: .45; }
+.hellopic .yfeet { fill: rgba(12,14,20,.45); }
 .hellopic .yshine { opacity: 0; pointer-events: none; }
 .helloyear { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 360px; margin: 14px auto 16px; }
 .helloyear h4 { grid-column: 1 / -1; margin: 0; font-size: 13px; font-weight: 600; color: var(--quiet); }

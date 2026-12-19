@@ -2359,34 +2359,49 @@ const nightSky = () => Array.from({ length: 26 }, (_, k) => `<circle class="xsky
 const snowfall = (n) => Array.from({ length: n }, (_, k) => `<i style="left:${(k * 61 + 7) % 100}%;--s:${[3, 4, 6, 3, 5][k % 5]}px;--t:${5 + (k * 13) % 8}s;--w:${(k * 29) % 150 / 10}s;--x:${(k % 2 ? 1 : -1) * (12 + (k * 11) % 26)}px;opacity:${[.5, .75, .95, .6, .85][k % 5]}"></i>`).join("");
 const printHead = (feed) => `<g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="url(#${feed})" stroke-width="3.6"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
         <path d="M-11 -32L-1 -20M-1 -32L-11 -20M1 -32L11 -20M11 -32L1 -20" stroke="#d81b78" stroke-width="3.4" stroke-linecap="round"/><path d="M-9 -14H9L3 -5H-3Z" fill="#b9853b"/><circle r="5" cy="-3" fill="#ffd98a" opacity=".8"/></g>`;
-// New Year: the head prints the year in rainbow filament, standing on the plate and layer by layer from the bottom up, and
-// shoots up out of the picture, then the sky fills with fireworks made of filament. The first one is the pink xx, the others also take the colors printed most so far.
+// New Year: the head prints the year in rainbow filament, layer by layer from the empty plate up and with tree supports under
+// everything that would hang in the air. They break off when it is done, then the sky fills with fireworks made of filament.
+// The first one is the pink xx (they hop), the others also take the colors printed most so far.
 // A tap into the sky sends one up there, a tap on the year prints it once more.
 function yearScene(box, old) {
   const calm = calmOn(), RB = ["#ff4d5e", "#ff9838", "#ffd93b", "#3ccf6e", "#37a8ff", "#8a63ff", "#f04fc0"], PINK = "#ff3d97";
   const bright = (h) => { const v = parseInt(String(h || "").replace("#", "").slice(0, 6), 16); return (v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11 > 95; };      // the others would not show at night
   const cols = [...new Set([...(old?.top || []).map((t) => cssCol(colsOf(t)[0] || t.hex || "")).filter(bright), ...RB])];
-  const GLYPH = { 0: "M29 0C-9 0 -9 92 29 92S67 0 29 0", 2: "M2 25C2 -8 56 -9 56 24C56 45 30 62 2 92H57", 7: "M1 0H57C42 26 29 56 25 92" }, W = 58, STEP = 82, TOP = 168;
+  // the digits, cut off flat at the bottom (BASE) so that they stand on the plate; their back lies a little higher and to the right
+  const GLYPH = { 0: "M29 0C-9 0 -9 92 29 92S67 0 29 0", 2: "M2 25C2 -8 56 -9 56 24C56 45 30 62 2 92H57", 7: "M1 0H57C42 26 29 56 25 92" }, W = 58, STEP = 82, TOP = 181, HALF = 8.5, BASE = 97, BACK = "translate(6 -5)";
+  // the supports: bent limbs from where to where, with the bend in between and the radius at both ends
+  const TREE = { 0: [[29, 84, 29, 80, 28.5, 76, 5.5, 3], [28.5, 76, 27, 60, 29, 46, 3, 2.6], [29, 46, 25, 32, 17.5, 17, 2.4, 1.2], [29, 46, 29, 28, 29, 8, 2.4, 1.2], [29, 46, 33, 32, 40.5, 17, 2.4, 1.2], [-3, 97, -2, 91, 2.5, 86, 3.4, 1.3], [61, 97, 60, 91, 55.5, 86, 3.4, 1.3]],
+    2: [[-11, 97, -11, 93, -11.2, 88, 5.6, 3.3], [-11.2, 88, -11.500, 68, -6, 54, 3.3, 2.8], [-6, 54, .5, 46, 1.5, 33, 2.500, 1.3], [-6, 54, 9, 44, 16, 28, 2.500, 2], [16, 28, 19, 19, 16, 12, 1.9, 1.1], [16, 28, 23, 20, 29, 8, 2, 1.2], [16, 28, 32, 24, 40, 11, 1.8, 1.1]],
+    7: [[2, 97, 2, 93, 1.8, 88, 6.2, 3.8], [1.8, 88, 0, 68, 7, 50, 3.8, 3], [7, 50, -2, 34, -2.500, 8, 2.500, 1.3], [7, 50, 8, 28, 10, 8, 2.500, 1.3], [7, 50, 19, 34, 22, 8, 2.500, 1.3], [7, 50, 29, 38, 34, 8, 2.4, 1.2]] };
+  const bend = ([a, b, c, d, e, f, r, q]) => Array.from({ length: 9 }, (_, k) => { const t = k / 8, u = 1 - t, dx = u * (c - a) + t * (e - c), dy = u * (d - b) + t * (f - d), l = Math.hypot(dx, dy);
+    return { x: u * u * a + 2 * u * t * c + t * t * e, y: u * u * b + 2 * u * t * d + t * t * f, r: r + (q - r) * t, nx: -dy / l, ny: dx / l }; });
+  const limbs = (c, k = 1, off = 0) => TREE[c].map((t) => { const q = bend(t), at = (p, m) => `${(p.x + p.nx * p.r * (m * k + off)).toFixed(1)} ${(p.y + p.ny * p.r * (m * k + off)).toFixed(1)}`;
+    return `M${[...q.map((p) => at(p, 1)), ...q.reverse().map((p) => at(p, -1))].join("L")}Z`; }).join("");
   const digits = [...String((old?.year || 2026) + 1)], X0 = 320 - (STEP * (digits.length - 1) + W) / 2;
   // the layers: how far up each one goes, from where to where there is something to lay, and when (faster and faster)
-  const HALF = 8.5, LAYER = 6, FOOT = TOP + 92 + HALF, N = Math.ceil((92 + 2 * HALF) / LAYER), layers = [], probe = document.createElementNS("http://www.w3.org/2000/svg", "path");
-  const spots = digits.flatMap((c, i) => { probe.setAttribute("d", GLYPH[c]); const len = probe.getTotalLength(); return Array.from({ length: 81 }, (_, k) => { const p = probe.getPointAtLength(len * k / 80); return [X0 + i * STEP + p.x, TOP + p.y]; }); });
-  let end = 300;
+  const LAYER = 6, FOOT = TOP + BASE, N = Math.ceil((BASE + HALF) / LAYER), layers = [], probe = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  const spots = digits.flatMap((c, i) => { probe.setAttribute("d", GLYPH[c]); const len = probe.getTotalLength(), x = X0 + i * STEP;
+    return [...Array.from({ length: 81 }, (_, k) => { const p = probe.getPointAtLength(len * k / 80); return [x + p.x, TOP + p.y, HALF]; }), ...TREE[c].flatMap((t) => bend(t).map((p) => [x + p.x, TOP + p.y, p.r]))]; });
+  let end = 320;
   for (let i = 0; i < N; i++) {
-    const y = FOOT - (i + 1) * LAYER, xs = spots.filter((q) => q[1] + HALF > y && q[1] - HALF < y + LAYER).map((q) => q[0]), dur = 330 - 190 * i / (N - 1);
-    layers.push({ y, from: Math.min(...xs) - HALF - 2, to: Math.max(...xs) + HALF + 7, at: end, dur }); end += dur;
+    const y = FOOT - (i + 1) * LAYER, xs = spots.filter((q) => q[1] + q[2] > y && q[1] - q[2] < y + LAYER), dur = 240 - 150 * i / (N - 1);
+    layers.push({ y, from: Math.min(...xs.map((q) => q[0] - q[2])) - 2, to: Math.max(...xs.map((q) => q[0] + q[2])) + 8, at: end, dur }); end += dur;
   }
-  const line = (i, more, cls = "yl") => `<path class="${cls}" d="${GLYPH[digits[i]]}" ${more}/>`;
+  const line = (c, more, cls = "yl") => `<path class="${cls}" d="${GLYPH[c]}" ${more}/>`, spot = (i, html) => `<g transform="translate(${X0 + i * STEP} ${TOP})">${html}</g>`, clip = calm ? "" : ' clip-path="url(#yclip)"';
   const rain = (id, cs, off) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${off}" y1="0" x2="${off + 260}" y2="120" spreadMethod="repeat">${[...cs, cs[0]].map((c, k) => `<stop offset="${(k / 7).toFixed(3)}" stop-color="${c}"/>`).join("")}${calm ? "" : `<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="260 120" dur="9s" repeatCount="indefinite"/>`}</linearGradient>`;
   const DEEP = ["#8c2436", "#8f5220", "#8c7620", "#1f7540", "#1d5d8f", "#4b348f", "#87286b"];
   box.innerHTML = `<canvas></canvas><svg viewBox="0 0 640 310" preserveAspectRatio="xMidYMax slice"><defs>${digits.map((_, i) => rain(`yr${i}`, RB, -i * STEP) + rain(`yd${i}`, DEEP, -i * STEP)).join("")}
       <radialGradient id="yglow"><stop offset="0" stop-color="currentColor" stop-opacity=".75"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
-      <pattern id="ylay" width="10" height="${LAYER / 2}" patternUnits="userSpaceOnUse"><rect width="10" height="1" fill="rgba(10,5,40,.2)"/></pattern>${calm ? "" : `<clipPath id="yclip"><rect x="-200" y="400" width="1040" height="200"/><rect x="-200" y="400" width="0" height="${LAYER}"/></clipPath>`}
+      <pattern id="ylay" width="10" height="${LAYER / 2}" patternUnits="userSpaceOnUse"><rect width="10" height="1" fill="rgba(10,5,40,.2)"/></pattern><clipPath id="yflat"><rect x="-40" y="-40" width="140" height="${40 + BASE}"/></clipPath>
+      <clipPath id="yclip"><rect x="-200" y="${FOOT}" width="1040" height="0"/><rect x="-200" y="${FOOT}" width="0" height="${LAYER}"/></clipPath>
       <linearGradient id="yfeed" x1="0" y1="1" x2="1" y2="0">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
     ${nightSky()}<g class="xfar"><path d="M-200 262H0Q120 226 260 258T640 244H840V420H-200Z" fill="#5a5f86"/></g>
     <g class="xcam"><path d="M-200 284H0Q150 258 330 276T640 270H840V420H-200Z" fill="#eef3ff"/><ellipse class="yshine" cx="320" cy="290" rx="330" ry="42" fill="url(#yglow)"/>
     <ellipse cx="320" cy="283" rx="196" ry="22" fill="#1b1e26"/><ellipse cx="320" cy="277" rx="196" ry="22" fill="#4a505e"/><ellipse cx="320" cy="277" rx="188" ry="19.500" fill="#333845"/>
-    <g class="yyear"${calm ? "" : ' clip-path="url(#yclip)"'}>${digits.map((_, i) => `<g transform="translate(${X0 + i * STEP} ${TOP})"><ellipse class="yfoot" cx="32" cy="104" rx="42" ry="5"/><g class="ydig">${line(i, `stroke="url(#yd${i})" transform="translate(5 4.500)"`)}${line(i, `stroke="url(#yr${i})"`)}${line(i, 'stroke="url(#ylay)"')}${line(i, 'stroke="rgba(10,5,40,.2)" transform="translate(0 4)"', "yl thin")}${line(i, 'stroke="rgba(255,255,255,.42)" transform="translate(0 -4)"', "yl thin")}<rect x="-12" y="-12" width="84" height="116" fill="transparent"/></g></g>`).join("")}</g>
+    <g class="yfeet">${digits.map((_, i) => `<ellipse cx="${X0 + i * STEP + 33}" cy="${FOOT - 1}" rx="42" ry="5.500"/>`).join("")}</g>
+    <g transform="${BACK}"${clip}>${digits.map((c, i) => spot(i, `<g class="ydig" data-i="${i}"><g clip-path="url(#yflat)">${line(c, `stroke="url(#yd${i})"`)}</g></g>`)).join("")}</g>
+    ${calm ? "" : `<g class="ysups"${clip}>${digits.map((c, i) => spot(i, `<g class="ysup"><path d="${limbs(c)}" fill="#8f98ae"/><path d="${limbs(c, .58, -.3)}" fill="#e9edf6"/><path d="${limbs(c)}" fill="url(#ylay)"/></g>`)).join("")}</g>`}
+    <g class="yyear"${clip}>${digits.map((c, i) => spot(i, `<g class="ydig" data-i="${i}"><g clip-path="url(#yflat)">${line(c, `stroke="url(#yr${i})"`)}${line(c, 'stroke="url(#ylay)"')}${line(c, 'stroke="rgba(10,5,40,.2)" transform="translate(0 4)"', "yl thin")}${line(c, 'stroke="rgba(255,255,255,.42)" transform="translate(0 -4)"', "yl thin")}</g><rect x="-12" y="-12" width="84" height="110" fill="transparent"/></g>`)).join("")}</g>
     <g class="xrail"><rect x="-200" y="-31" width="1040" height="5" rx="2.5" fill="#565d6d"/><rect x="-200" y="-31" width="1040" height="1.6" rx=".8" fill="#8b93a5"/>${printHead("yfeed")}</g></g>
   </svg><div class="xsnow">${snowfall(16)}</div>`;
   const $y = (c) => box.querySelector(c), cv = $y("canvas"), g = cv.getContext("2d"), rail = $y(".xrail"), rnd = (a, b) => a + Math.random() * (b - a);
@@ -2403,14 +2418,16 @@ function yearScene(box, old) {
     if (t < .3) ball(b.x, b.y, 8 + t * 90, "#fff", .5 * (1 - t / .3));
     for (const p of b.p) { const from = Math.max(0, t - .34); stroke(Array.from({ length: 6 }, (_, k) => pos(p, from + (t - from) * k / 5)), p.col, 3.4 - 1.5 * t / T, fade); const [x, y] = pos(p, t); ball(x, y, 1.5, "#fff", fade * .9); }
     return true; };
-  const XX = [-25, 25].flatMap((c) => [-1, 1].map((d) => [c, d])), XR = 19;
-  const xx = (b, t) => { const T = 3.1, HOLD = 1.9; if (t > T) return false;
+  // the pink xx: they pop up, hop in turns (a hop has its height and the squeeze on landing) and crumble
+  const XX = [-25, 25].flatMap((c) => [-1, 1].map((d) => [c, d])), XR = 19, HOP = .6, HOPS = [30, 24, 18];
+  const xx = (b, t) => { const T = 4, HOLD = 2.7; if (t > T) return false;
     burst({ ...b, p: b.p }, t);
     const z = t < .5 ? 1 + .28 * Math.sin(t / .5 * Math.PI) : 1, e = Math.min(1, 1 - Math.exp(-9 * t)) * z, fall = Math.max(0, t - HOLD), a = 1 - (fall / (T - HOLD)) ** 1.4;
     for (const [c, d] of XX) {
-      const spot = (k) => [b.x + (c + k * XR) * e, b.y + d * k * XR * 1.16 * e];
-      if (!fall) { stroke([spot(-1), spot(1)], PINK, 10.5, 1); stroke([spot(-1), spot(1)].map(([x, y]) => [x - .6, y - 2.4]), "#ffb3d6", 1.8, .9); }      // and then it crumbles
-      else for (let k = -5; k <= 5; k++) { const [x, y] = spot(k / 5), w = Math.abs(Math.sin(k * 12.9 + c + d * 7)); ball(x + (w - .5) * 34 * fall, y + (20 + 60 * w) * fall * fall, 4.6 - 1.8 * fall, PINK, a); }
+      const h = (t - .5 - (c > 0 ? HOP / 2 : 0)) / HOP, u = h % 1, hop = h > 0 && h < HOPS.length, up = hop ? 4 * u * (1 - u) * HOPS[Math.floor(h)] : 0, q = hop ? Math.max(0, 1 - Math.min(u, 1 - u) / .16) * .2 : 0;
+      const at = (k) => [b.x + (c + k * XR * (1 + q * .8)) * e, b.y - up + (d * k * (1 - q) + q) * XR * 1.16 * e];
+      if (!fall) { stroke([at(-1), at(1)], PINK, 10.5, 1); stroke([at(-1), at(1)].map(([x, y]) => [x - .6, y - 2.4]), "#ffb3d6", 1.8, .9); }
+      else for (let k = -5; k <= 5; k++) { const [x, y] = at(k / 5), w = Math.abs(Math.sin(k * 12.9 + c + d * 7)); ball(x + (w - .5) * 34 * fall, y + (20 + 60 * w) * fall * fall, 4.6 - 1.8 * fall, PINK, a); }
     }
     return true; };
   const rocket = (b, t) => { const T = .7; if (t > T) return false;
@@ -2424,21 +2441,26 @@ function yearScene(box, old) {
   }
   box.classList.remove("still");
   // what is finished shows, of the layer being laid only as far as the nozzle got; every other one goes back from right to left
-  const year = $y(".yyear"), head = $y(".xhead"), [done, row] = box.querySelectorAll("#yclip rect"), to = (x, y) => { rail.style.transform = `translateY(${y.toFixed(1)}px)`; head.style.transform = `translateX(${x.toFixed(1)}px)`; };
+  const head = $y(".xhead"), feet = $y(".yfeet"), sups = $y(".ysups"), [done, row] = box.querySelectorAll("#yclip rect"), to = (x, y) => { rail.style.transform = `translateY(${y.toFixed(1)}px)`; head.style.transform = `translateX(${x.toFixed(1)}px)`; };
   const lay = (now) => {
     const i = layers.findIndex((l) => now < l.at + l.dur), l = layers[i < 0 ? N - 1 : i], right = !((i < 0 ? N - 1 : i) % 2), u = Math.min(1, Math.max(0, (now - l.at) / l.dur)), x = right ? l.from + (l.to - l.from) * u : l.to - (l.to - l.from) * u;
-    if (i < 0) { year.removeAttribute("clip-path"); const k = Math.min(1, (now - end) / 620); return to(x + (320 - x) * k, l.y - 4 * Math.min(1, k * 5) - (l.y + 186) * Math.max(0, (k - .2) / .8) ** 2.2); }
-    done.setAttribute("y", l.y + LAYER); row.setAttribute("y", l.y); row.setAttribute("x", right ? -200 : x); row.setAttribute("width", right ? x + 200 : 840 - x);
-    to(x, i || now >= l.at ? l.y : l.y - 60 * (1 - now / l.at));
+    if (i < 0) { if (sups.hasAttribute("clip-path")) { box.querySelectorAll("[clip-path='url(#yclip)']").forEach((g) => g.removeAttribute("clip-path")); feet.style.opacity = 1; $y(".xcam").insertBefore(sups, rail); }
+      const k = Math.min(1, (now - end) / 620); return to(x + (320 - x) * k, l.y - 4 * Math.min(1, k * 5) - (l.y + 186) * Math.max(0, (k - .2) / .8) ** 2.2); }
+    done.setAttribute("y", l.y + LAYER); done.setAttribute("height", FOOT - l.y - LAYER); row.setAttribute("y", l.y); row.setAttribute("x", right ? -200 : x); row.setAttribute("width", right ? x + 200 : 840 - x);
+    feet.style.opacity = Math.min(1, (i + u) / 4); to(x, i || now >= l.at ? l.y : l.y - 60 * (1 - now / l.at));
   };
-  const START = end + 560, alive = [], t0 = performance.now(), shine = $y(".yshine"), tint = $y("#yglow");
-  let next = START + 2300, first = true;
+  const START = end + 880, alive = [], t0 = performance.now(), shine = $y(".yshine"), tint = $y("#yglow");
+  let next = START + 2900, pink = START, printing = true;
   const flash = (col) => { tint.style.color = col; shine.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 0 }], { duration: 1300, easing: "ease-out" }); };
   const send = (x, y, now) => { const c = cols[Math.floor(Math.random() * cols.length)], c2 = cols[Math.floor(Math.random() * cols.length)]; alive.push({ f: rocket, t: now, x, y, dx: rnd(-26, 26), col: c, then: { f: burst, x, y, col: c, p: strands(Math.round(rnd(22, 32)), rnd(46, 74), c, c2) } }); };
   const tick = () => {
     if (!cv.isConnected) return;      // closed or printed once more
-    const now = performance.now() - t0; clear(); if (now < end + 700) lay(now);
-    if (first && now >= START) { first = false; flash(PINK); alive.push({ f: xx, t: now, x: 320, y: 78, p: strands(34, 104, "#ffd257", "#fff1bf") }); }
+    const now = performance.now() - t0; clear(); if (printing) { lay(now); printing = now < end + 700; }      // at least once after the end: the page may have been in the background
+    if (now >= pink) {      // the xx come again and again, from the second time on with a rocket
+      const b = { f: xx, t: now, x: 320, y: 88, col: PINK, p: strands(34, 104, "#ffd257", "#fff1bf") };
+      if (pink === START) { flash(PINK); alive.push(b); } else alive.push({ f: rocket, t: now, x: b.x, y: b.y, dx: rnd(-26, 26), col: PINK, then: b });
+      pink = now + 11000;
+    }
     if (now >= next) { send(rnd(120, 520), rnd(34, 112), now); next = now + (Math.random() < .25 ? 180 : rnd(650, 1500)); }
     for (const b of [...alive]) if (!b.f(b, (now - b.t) / 1000)) { alive.splice(alive.indexOf(b), 1); if (b.then) { alive.push({ ...b.then, t: now }); flash(b.col); } }
     requestAnimationFrame(tick);
@@ -2451,10 +2473,13 @@ function yearScene(box, old) {
   };
   box.parentElement.style.setProperty("--hop", `${START + 60}ms`);      // the xx in the text hops with the one in the sky
   const cam = (z, x, y) => `translate(320px, 165px) scale(${z}) translate(${-x}px, ${-y}px)`, all = end + 620;
-  $y(".xcam").animate([{ offset: 0, transform: cam(1.7, 320, 226) }, { offset: end * .84 / all, transform: cam(1.4, 320, 190), easing: "cubic-bezier(.45,0,.1,1)" }, { offset: 1, transform: cam(1, 320, 165) }], { duration: all, fill: "both" });
+  $y(".xcam").animate([{ offset: 0, transform: cam(1.7, 320, 232) }, { offset: end * .84 / all, transform: cam(1.4, 320, 196), easing: "cubic-bezier(.45,0,.1,1)" }, { offset: 1, transform: cam(1, 320, 165) }], { duration: all, fill: "both" });
+  // the supports break off and fall from the plate
+  box.querySelectorAll(".ysup").forEach((g, i) => { const m = i % 2 ? 1 : -1;
+    g.animate([{ transform: "none" }, { transform: `translate(${m * 2}px, 0) rotate(${m * 5}deg)`, offset: .12 }, { transform: `translate(${m * 7}px, -15px) rotate(${m * 14}deg)`, offset: .36, easing: "cubic-bezier(.5,0,.9,.6)" }, { transform: `translate(${m * 30}px, 150px) rotate(${m * 85}deg)` }], { duration: 760, delay: end + 140 + i * 70, fill: "forwards" }); });
   // the digits jump one after the other, then again every few seconds
-  box.querySelectorAll(".ydig").forEach((d, i) => {
-    const hop = (h) => [{ transform: "none" }, { transform: "scale(1.06, .9)", offset: .03 }, { transform: `translateY(${-h}px) scale(.97, 1.04)`, offset: .09 }, { transform: "scale(1.05, .93)", offset: .15 }, { transform: "none", offset: .2 }, { transform: "none" }];
+  box.querySelectorAll(".ydig").forEach((d) => {
+    const i = +d.dataset.i, hop = (h) => [{ transform: "none" }, { transform: "scale(1.06, .9)", offset: .03 }, { transform: `translateY(${-h}px) scale(.97, 1.04)`, offset: .09 }, { transform: "scale(1.05, .93)", offset: .15 }, { transform: "none", offset: .2 }, { transform: "none" }];
     d.animate(hop(26), { duration: 4600, delay: START + 60 + i * 110, easing: "ease-in-out" });
     d.animate(hop(9), { duration: 4600, delay: START + 4660 + i * 110, easing: "ease-in-out", iterations: Infinity });
   });
