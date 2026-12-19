@@ -4978,8 +4978,8 @@ function drawSpoolList() {
   patchHtml(box.querySelector(".lhead"), head("color", L("Color"), "lhc") + head("name", L("Spool")) + head("mat", L("Material")) + head("date", T("received")) + head("opened", L("Opened")) + head("price", L("Price"), "lprice") + head("place", L("Place")) + head("rest", L("Remaining")));
   const quiet = (t) => `<span class="sub">${esc(t)}</span>`;
   const rest = (sp, pct, g) => pct == null ? quiet(L("unknown"))
-    : pct === 100 ? quiet(L("full") + (g != null && g !== FULL_G ? ` · ${fmtW(g)}` : ""))       // a new spool is nothing to look at: no bar
-    : `<span class="bar ${remainCls(pct)}"><i style="width:${pct}%"></i></span><span class="lpct">${pct} %</span>${g != null ? `<span class="sub lgr">${fmtW(g)}</span>` : ""}`;
+    // a new spool: a pale bar from end to end; an opened one is strong and always leaves a small gap, also at 99 %
+    : `<span class="bar ${pct === 100 ? "rnew" : remainCls(pct)}"><i style="width:${pct}%"></i></span><span class="lpct${pct === 100 ? " sub" : ""}">${pct} %</span>${g != null ? `<span class="sub lgr">${fmtW(g)}</span>` : ""}`;
   patchHtml(box.querySelector(".lrows"), rows.map(({ sp, pct, g, place, day, mat, price }) => {
     const bits = [esc(sp.bambu_no ?? ""), sp.is_refill ? esc(T("refill")) : "", sp.status === "in_use" ? esc(T("in_use")) : "",
       contOf(sp) ? `<span class="lcont">${contIco(contOf(sp))}${esc(contName(contOf(sp)))}</span>` : ""].filter(Boolean).join(" · ");

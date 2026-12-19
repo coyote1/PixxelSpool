@@ -44,7 +44,7 @@ PixxelSpool selbst eine Sicherung.
 - **Druckarchiv und Druckliste sind jetzt eins:** Unter Aufträge › Drucke schaltest du zwischen „Verlauf“ (jeder Druck) und „Dateien“ um, mit gemeinsamer Suche und Druckerfilter. Jeder Druck zeigt darunter alle weiteren Drucke derselben Datei. Die Statistik behält Zahlen und Diagramme.
 - **Mehrfarbige Rollen für eigene Marken:** eine Farbe, mehrere (bis zu 8, als Verlauf) oder fertig „Regenbogen“. Sie zählen beim Ordnen als „Mehrfarbig“.
 - **Druckarchiv und Statistik in der echten Farbe:** Wählst du beim Start einen anderen Platz als im Slicer, zeigen Bild, 3D-Ansicht und Farbpunkte die Farbe der Rolle, aus der gedruckt wurde. Beim erneuten Drucken siehst du sie schon bei der Auswahl, und auch das Display des Druckers zeigt das Bild in dieser Farbe.
-- **Lager als Liste** aufgeräumt: Ein Klick auf den Spaltenkopf sortiert, die Suche sitzt direkt in der Liste, und die Filter zeigen Anzahlen. Neue Rollen heißen nur noch „voll“, so fallen angebrochene auf, und am Handy siehst du deutlich mehr Rollen auf einmal.
+- **Lager als Liste** aufgeräumt: Ein Klick auf den Spaltenkopf sortiert, die Suche sitzt direkt in der Liste, und die Filter zeigen Anzahlen. Neue Rollen haben eine blasse Leiste, so fallen angebrochene auf, und am Handy siehst du deutlich mehr Rollen auf einmal.
 - **Bestellung erfassen und bearbeiten** im selben neuen Fenster: Farben, Anzahl, Refill, Preise, Datum und Versand.
 - **Freigehaltene Plätze** für bestellte Farben bleiben im Lager sichtbar, die Rolle kommt beim Scannen dorthin.
 - **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.

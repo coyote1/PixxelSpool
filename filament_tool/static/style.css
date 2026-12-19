@@ -1536,6 +1536,9 @@ button.primary, a.btn.primary, .selbtn.on { border-color: transparent !important
 .lrest { display: flex; align-items: center; gap: 8px; font-size: 13px; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lrest .bar { margin: 0; height: 7px; }
 .lrest .sub { font-size: 12px; }
+.lrest .lpct.sub { font-size: inherit; }
+.lrest .bar > i { max-width: calc(100% - 6px); }
+.lrest .bar.rnew > i { max-width: none; background: color-mix(in srgb, var(--good) 38%, transparent); }
 @media (max-width: 700px) {   /* phone: the view switch gets its own row under the cabinet title */
   .cabhead { flex-wrap: wrap; row-gap: 8px; }
   .cabhead h2 { flex: 1 1 100%; }
@@ -1914,6 +1917,8 @@ button[data-act="live"] small { font-size: 11px; color: var(--quiet); font-weigh
   .lplace { grid-column: 3; grid-row: 1; justify-self: end; }
   .lrest { grid-column: 3; grid-row: 2; justify-self: end; gap: 6px; font-size: 12px; }
   .lrest .bar { width: 44px; height: 6px; }
+  .lrest .bar:not(.rnew) > i { max-width: calc(100% - 3px); }
+  .lrest .lpct { min-width: 36px; text-align: right; }
   .lrest .lgr { display: none; }
 }
 /* storage help ("?" in Set up storage) */
