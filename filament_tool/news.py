@@ -44,7 +44,7 @@ NEWS = [
     {"id": "xmas-2026", "version": "1.4.0-beta.1", "who": "update", "end": "2026-12-26", "scene": "tree",
      "title": "Merry Christmas!",
      "text": "What a start: PixxelSpool has already been downloaded more than 200 times. Thank you all for being part of it!",
-     "lines": ["PixxelSpool is my hobby project, and your ideas and reports make it better and better. Next year we carry on just like that.",
+     "lines": ["PixxelSpool is a hobby project, and your ideas and reports make it better and better. Next year we carry on just like that.",
                "I wish you and your loved ones happy holidays!"],
      "button": {"label": "See what's new"}},
     {"id": "1.4.0-beta.1", "version": "1.4.0-beta.1", "release": True,
