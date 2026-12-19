@@ -5427,20 +5427,30 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 #imgctl { gap: 10px 12px; margin: 4px 0 12px; }
 #imgctl[hidden], #imgwrap[hidden] { display: none; }
 .imgbtns { display: inline-flex; gap: 8px; margin-left: auto; }
-.imgcols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; align-items: start; }
-.imgcols .imgwrap { position: sticky; top: 0; margin: 0; }
+.imgcols { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px; }
+.imgcols .imgwrap { margin: 0; }
 .imgcols .imgwrap canvas { border-radius: 16px; background: var(--empty); max-height: min(66vh, 620px); }
 .imgcols .imgwrap .sub { margin: 8px 2px 0; font-size: 12.5px; }
-.imgside { min-width: 0; }
+.imgside { position: relative; min-width: 0; min-height: min(480px, 62vh); }
+.imgscroll { position: absolute; inset: 0 -8px 0 0; display: flex; flex-direction: column; }
+.imgscroll > .prnday { flex: none; margin-right: 8px; }
+.imgscroll > .imgpoints { flex: 1 1 auto; min-height: 0; align-content: start; padding-right: 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }      /* as high as the picture: the window stays still, the list scrolls */
 .imgside .prnday { margin-top: 0; min-height: 30px; align-items: center; }
 .imgpoints > li { border: 0; padding: 10px 12px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .imgpoints > li.jobempty { padding: 34px 16px; }
-.imghead { gap: 10px; }
-.imghead .projdel { margin: -4px -4px -4px auto; }
+.imgpoints { gap: 6px; grid-template-columns: minmax(0, 1fr); }
+.imgpoints .imghits { grid-template-columns: minmax(0, 1fr); }
+.imgpoints > li.on { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.imghead { gap: 10px; cursor: pointer; border-radius: 10px; }
+.imghead:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.imghead > .grow { flex: 1 1 0; min-width: 0; }
+.imghead > .grow > b { display: block; font-size: 14px; line-height: 1.3; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imghead > .grow > .sub { display: block; margin: 0; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.imghead .imgpair { width: 44px; height: 26px; border-radius: 8px; }
+.imghead .projdel { flex: none; margin: -4px -4px -4px 0; }
 .listdlg #projsum, .listdlg #imgsum, #imghead[hidden] { display: none; }      /* the window says it below */
 .listdlg > #project .actions { margin-top: 14px; }
 #tmfout .tmfact { margin-top: 14px; }
-.imghead > b { font-size: 14px; font-variant-numeric: tabular-nums; }
 .imgno { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%; font-size: 13px; font-weight: 700; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ink) 18%, transparent); }
 .imghits { list-style: none; margin: 6px 0 0; padding: 0; }
 .imghits > li { display: flex; align-items: center; gap: 12px; padding: 7px 6px; margin: 0 -6px; border-radius: 10px; }
@@ -5465,9 +5475,15 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 #tmfout .tmflist > li { padding: 10px 14px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 #tmfout .tmflist > li:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); }
 @media (max-width: 760px) {
-  .imgcols { grid-template-columns: 1fr; gap: 14px; }
-  .imgcols .imgwrap { position: static; }
-  .imgcols .imgwrap canvas { max-height: 46vh; }
+  .imgcols { display: flex; flex-direction: column; gap: 14px; }      /* the picture stays in view, the points run below it, the open one first */
+  .imgcols .imgwrap { display: contents; } .imgcols .imgwrap .sub { order: 3; margin: 0 2px; }
+  .imgcols .imgwrap canvas { position: sticky; top: -6px; z-index: 2; flex: none; box-shadow: 0 0 0 10px var(--card), 0 -20px 0 10px var(--card); }
+  #imgctl { position: relative; z-index: 3; }      /* above the edge around the picture */
+  .imgside { order: 2; } .imgpoints > li.on { order: -1; }
+  .imgside { min-height: 0; } .imgscroll { position: static; display: block; } .imgscroll > .prnday { margin-right: 0; }
+  .imgscroll > .imgpoints { padding: 0; overflow: visible; }
+  .dlg.listdlg:has(> #imgpick #imgwrap:not([hidden])) { height: 88dvh; }
+  .imgcols .imgwrap canvas { max-height: 36dvh; }
   .imgbtns { margin-left: 0; flex: 1 1 100%; } .imgbtns > * { flex: 1 1 0; justify-content: center; }
   #imgctl .toggle { flex: 1 1 100%; justify-content: center; }
   .imgpair { width: 42px; }

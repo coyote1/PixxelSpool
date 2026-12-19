@@ -8366,7 +8366,7 @@ function drawProject() {
   const have = items.filter((p) => spoolsOf(p.id).length).length;
   $("#projsum").textContent = items.length ? L("{0}/{1} available", have, items.length) : "";
   drawPrintBtns();
-  // as Jobs › Prints: the figures on top, below a card per color, first what is missing
+  // as Jobs › Prints: the figures on top, below a card per color, first what is in storage
   const card = (p) => {
     const sps = spoolsOf(p.id), main = sps.find((s) => s.ams_slot) || sps.find((s) => s.in_cabinet) || sps[0];
     const where = !main ? esc(p.bambu_no || L("missing")) :
@@ -8384,9 +8384,9 @@ function drawProject() {
   const miss = items.filter((p) => !spoolsOf(p.id).length), there = items.filter((p) => spoolsOf(p.id).length), all = there.flatMap((p) => spoolsOf(p.id));
   const group = (t, ps) => ps.length ? `<h4 class="prnday"><span>${esc(t)}</span><span class="sub">${esc(Lp(ps.length, "{0} color", "{0} colors"))}</span></h4><ul class="prncards">${ps.map(card).join("")}</ul>` : "";
   setHtml($("#projlist"), !items.length ? `<div class="jobempty">${icon("layers")}<b>${esc(L("No colors chosen yet."))}</b><span class="sub">${esc(L("Search above for a color by its name or number."))}</span></div>`
-    : `<span class="projpal" aria-hidden="true">${items.map((p) => sw(p)).join("")}</span>${detTiles(
+    : `<span class="projpal" aria-hidden="true">${[...there, ...miss].map((p) => sw(p)).join("")}</span>${detTiles(
       detTile(L("In storage"), `<span class="${miss.length ? "warnc" : "okc"}">${miss.length ? "" : "✓ "}${have} / ${items.length}</span>`, { foot: esc(miss.length ? Lp(miss.length, "{0} color missing", "{0} colors missing") : L("every color is there")) }),
-      detTile(L("Remaining"), all.length ? esc(gText(all.reduce((a, s) => a + (gramsLeft(s) ?? 0), 0))) : "–", { foot: all.length ? esc(T("spools", all.length)) : "" }))}${group(L("Missing"), miss)}${group(L("In storage"), there)}`);
+      detTile(L("Remaining"), all.length ? esc(gText(all.reduce((a, s) => a + (gramsLeft(s) ?? 0), 0))) : "–", { foot: all.length ? esc(T("spools", all.length)) : "" }))}${group(L("In storage"), there)}${group(L("Missing"), miss)}`);
 }
 $("#projlist").addEventListener("click", async (e) => {
   const del = e.target.closest("[data-projdel]"), note = e.target.closest("[data-projnote]"), li = e.target.closest("[data-spool]");
@@ -8399,7 +8399,8 @@ $("#projclear").onclick = () => { project = []; setPref("project", "[]"); drawPr
 $("#projq").oninput = () => {
   const q = $("#projq").value.trim().toLowerCase(), r = $("#projres");
   if (!q || !products) { r.hidden = true; return; }
-  const hits = products.filter((p) => `${p.line} ${p.name_de} ${p.name_en} ${p.bambu_no}`.toLowerCase().includes(q)).slice(0, 12);
+  const hits = products.filter((p) => `${p.line} ${p.name_de} ${p.name_en} ${p.bambu_no}`.toLowerCase().includes(q))
+    .sort((a, b) => !spoolsOf(a.id).length - !spoolsOf(b.id).length).slice(0, 12);      // what is in storage comes first
   r.hidden = !hits.length;
   r.innerHTML = hits.map((p) => `<li data-addp="${p.id}">${sw(p)}<span>${esc(p.line)} ${esc(cname(p))}</span><span class="loc">${spoolsOf(p.id).length ? "✓" : L("missing")}</span></li>`).join("");
   r.querySelectorAll("[data-addp]").forEach((li) => (li.onclick = () => {
@@ -8710,7 +8711,7 @@ api("api/audit").then((a) => { audit = a; drawAudit(); }).catch(() => {});
 
 // ------------------------------------------------------------ color from photo
 let imgOpen = pref("imgFold", "0") === "1", imgMat = pref("imgMat", "all");
-let imgEl = null, imgPts = [];
+let imgEl = null, imgPts = [], imgSel = -1;      // imgSel: the point open in the list
 function hex2rgb(h) { h = (h || "").replace("#", ""); return [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16)); }
 function rgb2lab([r, g, b]) {
   const f = (c) => { c /= 255; return c > 0.04045 ? ((c + 0.055) / 1.055) ** 2.4 : c / 12.92; };
@@ -8776,6 +8777,7 @@ function drawImgPick() {
     const s = cv.width / 400;
     imgPts.forEach((pt, i) => {
       const x = pt.x * cv.width, y = pt.y * cv.height;
+      if (i === imgSel) { ctx.lineWidth = 4 * s; ctx.strokeStyle = "#3b82f6"; ctx.beginPath(); ctx.arc(x, y, 15.5 * s, 0, 7); ctx.stroke(); }
       ctx.lineWidth = 3 * s; ctx.strokeStyle = "#fff"; ctx.fillStyle = `rgb(${pt.rgb})`;
       ctx.beginPath(); ctx.arc(x, y, 11 * s, 0, 7); ctx.fill(); ctx.stroke();
       ctx.lineWidth = 1.2 * s; ctx.strokeStyle = "#000"; ctx.beginPath(); ctx.arc(x, y, 12.5 * s, 0, 7); ctx.stroke();
@@ -8784,23 +8786,44 @@ function drawImgPick() {
       ctx.fillText(String(i + 1), x, y + 0.5);
     });
   }
-  // the picked color beside each filament, so that the difference shows
+  // one line per point with its closest filament; the chosen one (the last set) is open with all its matches: the list
+  // stays short with many points. The picked color lies beside each filament, so that the difference shows
+  const pair = (hx, p) => `<span class="imgpair" aria-hidden="true"><i style="background:${hx}"></i>${sw(p)}</span>`;
+  const place = (p) => { const sps = spoolsOf(p.id), sp = sps.find((s) => s.in_cabinet) || sps[0];
+    return { sp, txt: sp ? L("in storage: <b>{0}</b>", esc(amsWhere(sp) || sp.slot_id || "–")) + refillHtml(refillInfo(sps)) : esc(L("not in storage")) }; };
   setHtml($("#imgpoints"), imgPts.map((pt, i) => {
-    const hx = "#" + pt.rgb.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase();
-    const m = bestMatches(pt.rgb);
-    return `<li><div class="imghead"><span class="imgno" style="background:${hx};color:${pt.rgb[0] * 0.3 + pt.rgb[1] * 0.59 + pt.rgb[2] * 0.11 > 140 ? "#000" : "#fff"}">${i + 1}</span><b>${hx}</b><button type="button" class="projdel" data-imgdel="${i}" aria-label="${esc(L("Remove point"))}">×</button></div>
-      <ul class="imghits">${m.map(({ p, d }) => { const sps = spoolsOf(p.id), sp = sps.find((s) => s.in_cabinet) || sps[0];
-        return `<li ${sp ? `data-spool="${sp.id}" tabindex="0" role="button"` : ""}><span class="imgpair" aria-hidden="true"><i style="background:${hx}"></i>${sw(p)}</span><span class="grow"><span class="prnname"><b>${esc(p.line)} ${esc(cname(p))}</b> <span class="sub">${esc(p.bambu_no ?? "")}</span></span>
-          <span class="sub"><span class="${d < 5 ? "okc" : ""}" title="ΔE ${d.toFixed(1)}">${dEText(d)}</span> · ${sp ? L("in storage: <b>{0}</b>", esc(amsWhere(sp) || sp.slot_id || "–")) + refillHtml(refillInfo(sps)) : L("not in storage")}</span></span>
-          ${sp ? "" : `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>`}</li>`; }).join("") || `<li class="sub">${L("No matching color with this filter.")}</li>`}</ul></li>`;
+    const hx = "#" + pt.rgb.map((v) => v.toString(16).padStart(2, "0")).join("").toUpperCase(), on = i === imgSel;
+    const m = bestMatches(pt.rgb), top = m[0]?.p;
+    return `<li class="${on ? "on" : ""}" data-imgpt="${i}"><div class="imghead" data-imgopen="${i}" role="button" tabindex="0" aria-expanded="${on}"><span class="imgno" style="background:${hx};color:${pt.rgb[0] * 0.3 + pt.rgb[1] * 0.59 + pt.rgb[2] * 0.11 > 140 ? "#000" : "#fff"}">${i + 1}</span>
+        <span class="grow">${on || !top ? `<b>${hx}</b>` : `<b>${esc(top.line)} ${esc(cname(top))}</b><span class="sub">${place(top).txt}</span>`}</span>${on || !top ? "" : pair(hx, top)}
+        <button type="button" class="projdel" data-imgdel="${i}" aria-label="${esc(L("Remove point"))}">×</button></div>
+      ${on || !top ? `<ul class="imghits">${m.map(({ p, d }) => { const { sp, txt } = place(p);
+        return `<li ${sp ? `data-spool="${sp.id}" tabindex="0" role="button"` : ""}>${pair(hx, p)}<span class="grow"><span class="prnname"><b>${esc(p.line)} ${esc(cname(p))}</b> <span class="sub">${esc(p.bambu_no ?? "")}</span></span>
+          <span class="sub"><span class="${d < 5 ? "okc" : ""}" title="ΔE ${d.toFixed(1)}">${dEText(d)}</span> · ${txt}</span></span>
+          ${sp ? "" : `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>`}</li>`; }).join("") || `<li class="sub">${L("No matching color with this filter.")}</li>`}</ul>` : ""}</li>`;
   }).join("") || `<li class="jobempty">${icon("drop")}<b>${esc(L("Tap a spot in the picture"))}</b><span class="sub">${esc(L("For each point you see the closest filaments here."))}</span></li>`);
 }
+// opens a point in the list (-1: none) and brings it into view, only inside the list
+function imgChoose(i) {
+  imgSel = i; drawImgPick();
+  const li = $(`#imgpoints [data-imgpt="${i}"]`), box = $("#imgpoints"), behavior = CALM.matches ? "auto" : "smooth";
+  if (!li) return;
+  const a = li.getBoundingClientRect(), b = box.getBoundingClientRect();
+  if (getComputedStyle(box).overflowY === "visible") {      // phone: the open point comes first, right below the picture
+    const under = a.top - $("#imgcv").getBoundingClientRect().bottom - 50;
+    if (under < 0) li.closest(".dlg")?.scrollBy({ top: under, behavior });
+    return;
+  }
+  const by = a.top < b.top ? a.top - b.top - 8 : a.bottom > b.bottom ? Math.min(a.bottom - b.bottom + 8, a.top - b.top) : 0;
+  if (by) box.scrollBy({ top: by, behavior });
+}
 $("#imgpoints").addEventListener("click", async (e) => {
-  const del = e.target.closest("[data-imgdel]"), li = e.target.closest("[data-spool]");
-  if (del) { imgPts.splice(+del.dataset.imgdel, 1); return drawImgPick(); }
+  const del = e.target.closest("[data-imgdel]"), open = e.target.closest("[data-imgopen]"), li = e.target.closest("[data-spool]");
+  if (del) { const i = +del.dataset.imgdel; imgPts.splice(i, 1); if (i < imgSel || imgSel >= imgPts.length) imgSel--; return drawImgPick(); }
+  if (open) { const i = +open.dataset.imgopen; imgChoose(i === imgSel ? -1 : i); return $(`#imgpoints [data-imgopen="${i}"]`)?.focus({ preventScroll: true }); }
   if (li && !e.target.closest("a")) spoolFromDlg(li.dataset.spool);
 });
-$("#imgpoints").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-spool]")) { e.preventDefault(); e.target.click(); } });
+$("#imgpoints").addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches("[data-spool], [data-imgopen]")) { e.preventDefault(); e.target.click(); } });
 $("#imgfold").onclick = () => { imgOpen = !imgOpen; setPref("imgFold", imgOpen ? "1" : "0"); drawImgPick(); };
 $("#imgmat").querySelectorAll("button").forEach((b) => (b.onclick = () => { imgMat = b.dataset.mat; setPref("imgMat", imgMat); drawImgPick(); }));
 $("#imgowned").onchange = drawImgPick;
@@ -8844,6 +8867,9 @@ $("#imgcv").onclick = (e) => {
   const k = Math.min(r.width / cv.width, r.height / cv.height), cw = cv.width * k, ch = cv.height * k;
   const x = (e.clientX - r.left - (r.width - cw) / 2) / cw, y = (e.clientY - r.top - (r.height - ch) / 2) / ch;
   if (x < 0 || x > 1 || y < 0 || y > 1) return;
+  // on a point already set: that one opens in the list
+  const near = imgPts.findLastIndex((p) => Math.hypot((p.x - x) * cv.width, (p.y - y) * cv.height) < 15 * cv.width / 400);
+  if (near >= 0) return imgChoose(near);
   // average over a small area of the original image (without markers)
   const tmp = document.createElement("canvas"); tmp.width = cv.width; tmp.height = cv.height;
   const tc = tmp.getContext("2d"); tc.drawImage(imgEl, 0, 0, cv.width, cv.height);
@@ -8852,7 +8878,7 @@ $("#imgcv").onclick = (e) => {
   const sum = [0, 0, 0]; let n = 0;
   for (let i = 0; i < d.length; i += 4) { if (d[i + 3] < 128) continue; sum[0] += d[i]; sum[1] += d[i + 1]; sum[2] += d[i + 2]; n++; }
   if (!n) return;
-  imgPts.push({ x, y, rgb: sum.map((v) => Math.round(v / n)) }); drawImgPick();
+  imgPts.push({ x, y, rgb: sum.map((v) => Math.round(v / n)) }); imgChoose(imgPts.length - 1);
 };
 
 // ------------------------------------------------------------ 3MF check
