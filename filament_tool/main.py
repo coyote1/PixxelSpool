@@ -663,6 +663,9 @@ def _sync_printers(reload: str = "") -> None:
         if pid not in ids:
             _printers.pop(pid).stop()
             _cameras.pop(pid, None)
+            for r in wireless_reader.entries():     # a PixxelScale at its holder stands alone now; a new printer may get the same id
+                if (r.get("at") or {}).get("printer") == pid:
+                    scales.place(r["id"], None)
     for pid in ids:
         if pid not in _printers:
             t = (bambu.MockPrinter if MOCK else bambu.BambuThread)(pid, _bambu_changed)
@@ -4832,12 +4835,12 @@ def bambu_config_delete(printer: str = ""):
         if meters.pop(pid, None):
             settings.save({"meters": meters})
     _start_pending.pop(pid, None)
+    _sync_printers()
     with db.session() as conn:
-        conn.execute("UPDATE spools SET ams_slot = NULL, printer_id = NULL, needs_return = 1 "
-                     "WHERE printer_id = ? AND ams_slot IS NOT NULL", (pid,))
+        for r in conn.execute("SELECT id FROM spools WHERE printer_id = ? AND ams_slot IS NOT NULL", (pid,)).fetchall():
+            logic.taken_out(conn, r["id"])
         printqueue.ensure(conn)
         conn.execute("UPDATE queue SET printer = NULL WHERE printer = ?", (pid,))
-    _sync_printers()
     broadcast({"type": "changed"})
     return {"ok": True, **bambu.public_config()}
 
