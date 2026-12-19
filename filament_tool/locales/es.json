@@ -4013,10 +4013,6 @@
  "No scale at hand? An unopened 1 kg pack of sugar or flour, hung on it in a bag, works too. With its packaging that is about 1010 g.": "¿No tienes báscula? También sirve un paquete de azúcar o harina de 1 kg sin abrir, colgado en una bolsa. Con el envase son unos 1010 g.",
  "{0} now hangs on {1}: {2} left ({3} %)": "{0} cuelga ahora en {1}: quedan {2} ({3} %)",
  "PixxelScale neo": "PixxelScale neo",
- "A spool holder to build yourself: it reads your external spool and weighs it, live.": "Un portabobinas para construir: lee tu bobina externa y la pesa, en directo.",
- "Print the housing, plug the parts together and install the firmware from your browser.": "Imprime la carcasa, conecta las piezas e instala el firmware desde el navegador.",
- "PixxelSpool then knows which spool hangs at the printer and how much is left.": "PixxelSpool sabe entonces qué bobina cuelga en la impresora y cuánto queda.",
- "Parts, wiring and assembly are on the build page.": "Las piezas, el cableado y el montaje están en la página de construcción.",
  "Our biggest update so far. The highlights at a glance:": "Nuestra mayor actualización hasta ahora. Lo más importante de un vistazo:",
  "Purchases from other shops, suppliers, parcels and complaints have their place here too.": "Aquí también tienen su sitio las compras en otras tiendas, los proveedores, los paquetes y las reclamaciones.",
  "Camera in a small window": "Cámara en una ventana pequeña",
@@ -4045,5 +4041,11 @@
  "When a spool runs out during a print, PixxelSpool splits the print between the old and the new one.": "Si una bobina se acaba durante la impresión, PixxelSpool reparte la impresión entre la antigua y la nueva.",
  "After a cancelled print it asks whether you want to weigh what is left.": "Tras una impresión cancelada te pregunta si quieres pesar lo que queda.",
  "Messages of your printers that you do not need can be switched off one by one.": "Los avisos de tus impresoras que no necesites se desactivan uno a uno.",
- "Spool empty?": "¿Bobina vacía?"
+ "Spool empty?": "¿Bobina vacía?",
+ "To the build page": "A la página de construcción",
+ "Previous": "Anterior",
+ "Hang your spool on it, and PixxelSpool knows how much is left.": "Cuelga tu bobina y PixxelSpool sabrá cuánto queda.",
+ "Our own scale: a spool holder that recognizes your spool and weighs it.": "Nuestra propia báscula: un portabobinas que reconoce tu bobina y la pesa.",
+ "No more guessing: you see what is left live on the printer card.": "Se acabó calcular a ojo: ves lo que queda en directo en la tarjeta de la impresora.",
+ "To build yourself, with a parts list, wiring and step-by-step instructions.": "Para construirla tú, con lista de piezas, cableado e instrucciones paso a paso."
 }

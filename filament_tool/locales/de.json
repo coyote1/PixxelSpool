@@ -4013,10 +4013,6 @@
  "No scale at hand? An unopened 1 kg pack of sugar or flour, hung on it in a bag, works too. With its packaging that is about 1010 g.": "Keine Waage da? Eine ungeöffnete 1-kg-Packung Zucker oder Mehl im Beutel daran geht auch. Mit Verpackung sind das etwa 1010 g.",
  "{0} now hangs on {1}: {2} left ({3} %)": "{0} hängt jetzt an {1}: noch {2} ({3} %)",
  "PixxelScale neo": "PixxelScale neo",
- "A spool holder to build yourself: it reads your external spool and weighs it, live.": "Ein Rollenhalter zum Selberbauen: Er liest deine externe Spule und wiegt sie, live.",
- "Print the housing, plug the parts together and install the firmware from your browser.": "Gehäuse drucken, Teile zusammenstecken und die Firmware im Browser installieren.",
- "PixxelSpool then knows which spool hangs at the printer and how much is left.": "PixxelSpool weiß dann, welche Rolle am Drucker hängt und was noch drauf ist.",
- "Parts, wiring and assembly are on the build page.": "Teile, Kabelplan und Zusammenbau stehen auf der Bauseite.",
  "Our biggest update so far. The highlights at a glance:": "Unser bisher größtes Update. Das Wichtigste auf einen Blick:",
  "Purchases from other shops, suppliers, parcels and complaints have their place here too.": "Auch Käufe aus anderen Shops, Lieferanten, Pakete und Reklamationen haben hier ihren Platz.",
  "Camera in a small window": "Kamera im kleinen Fenster",
@@ -4045,5 +4041,11 @@
  "When a spool runs out during a print, PixxelSpool splits the print between the old and the new one.": "Wird eine Rolle beim Drucken leer, teilt PixxelSpool den Druck auf die alte und die neue auf.",
  "After a cancelled print it asks whether you want to weigh what is left.": "Nach einem abgebrochenen Druck fragt es, ob du die Reste wiegen willst.",
  "Messages of your printers that you do not need can be switched off one by one.": "Meldungen deiner Drucker, die du nicht brauchst, schaltest du einzeln aus.",
- "Spool empty?": "Rolle leer?"
+ "Spool empty?": "Rolle leer?",
+ "To the build page": "Zur Bauseite",
+ "Previous": "Zurück",
+ "Hang your spool on it, and PixxelSpool knows how much is left.": "Häng deine Rolle dran, und PixxelSpool weiß, was noch drauf ist.",
+ "Our own scale: a spool holder that recognizes your spool and weighs it.": "Unsere eigene Waage: ein Rollenhalter, der deine Rolle erkennt und wiegt.",
+ "No more guessing: you see what is left live on the printer card.": "Nie wieder schätzen: Was noch drauf ist, siehst du live in der Druckerkarte.",
+ "To build yourself, with a parts list, wiring and step-by-step instructions.": "Zum Selberbauen, mit Teileliste, Kabelplan und Anleitung Schritt für Schritt."
 }

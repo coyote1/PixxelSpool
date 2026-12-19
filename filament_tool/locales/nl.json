@@ -4013,10 +4013,6 @@
  "No scale at hand? An unopened 1 kg pack of sugar or flour, hung on it in a bag, works too. With its packaging that is about 1010 g.": "Geen weegschaal? Een ongeopend pak suiker of meel van 1 kg in een tas eraan werkt ook. Met verpakking is dat ongeveer 1010 g.",
  "{0} now hangs on {1}: {2} left ({3} %)": "{0} hangt nu aan {1}: nog {2} ({3} %)",
  "PixxelScale neo": "PixxelScale neo",
- "A spool holder to build yourself: it reads your external spool and weighs it, live.": "Een spoelhouder om zelf te bouwen: hij leest je externe spoel en weegt die, live.",
- "Print the housing, plug the parts together and install the firmware from your browser.": "Print de behuizing, steek de onderdelen in elkaar en installeer de firmware via je browser.",
- "PixxelSpool then knows which spool hangs at the printer and how much is left.": "PixxelSpool weet dan welke spoel aan de printer hangt en hoeveel er nog op zit.",
- "Parts, wiring and assembly are on the build page.": "Onderdelen, bedrading en montage staan op de bouwpagina.",
  "Our biggest update so far. The highlights at a glance:": "Onze grootste update tot nu toe. Het belangrijkste in één oogopslag:",
  "Purchases from other shops, suppliers, parcels and complaints have their place here too.": "Ook aankopen bij andere winkels, leveranciers, pakketten en klachten hebben hier hun plek.",
  "Camera in a small window": "Camera in een klein venster",
@@ -4045,5 +4041,11 @@
  "When a spool runs out during a print, PixxelSpool splits the print between the old and the new one.": "Raakt een spoel tijdens het printen leeg, dan verdeelt PixxelSpool de print over de oude en de nieuwe.",
  "After a cancelled print it asks whether you want to weigh what is left.": "Na een afgebroken print vraagt het of je de resten wilt wegen.",
  "Messages of your printers that you do not need can be switched off one by one.": "Meldingen van je printers die je niet nodig hebt, zet je één voor één uit.",
- "Spool empty?": "Spoel leeg?"
+ "Spool empty?": "Spoel leeg?",
+ "To the build page": "Naar de bouwpagina",
+ "Previous": "Vorige",
+ "Hang your spool on it, and PixxelSpool knows how much is left.": "Hang je spoel eraan en PixxelSpool weet hoeveel er nog op zit.",
+ "Our own scale: a spool holder that recognizes your spool and weighs it.": "Onze eigen weegschaal: een spoelhouder die je spoel herkent en weegt.",
+ "No more guessing: you see what is left live on the printer card.": "Nooit meer gokken: je ziet live op de printerkaart wat er nog over is.",
+ "To build yourself, with a parts list, wiring and step-by-step instructions.": "Zelf te bouwen, met onderdelenlijst, bedrading en stap-voor-stapuitleg."
 }
