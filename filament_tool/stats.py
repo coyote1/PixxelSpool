@@ -226,7 +226,7 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
         if g > 0:
             same = sorted((d for d in old if sid is not None and d.get("spool_id") == sid), key=lambda d: d.get("slot") != x.get("slot"))
             was = same[0] if same else {}
-            clean.append({"spool_id": sid, "grams": g, "slot": x.get("slot"), "fils": next((d["fils"] for d in same if d.get("fils")), None),
+            clean.append({"spool_id": sid, "grams": g, "slot": x.get("slot") or was.get("slot"), "fils": next((d["fils"] for d in same if d.get("fils")), None),
                           **{k: was[k] for k in ("until", "due") if k in was}})
     _use_bound(conn, old, -1, r["ts"], _by_hand(old))
     detail, grams, cost = _book(conn, clean)
