@@ -268,7 +268,6 @@
  "Backup saved. Without the password it can't be restored.": "Sicherung gespeichert. Ohne das Kennwort lässt sie sich nicht wiederherstellen.",
  "Backup uploaded": "Sicherung hochgeladen",
  "Bambu Lab A1 mini": "Bambu Lab A1 mini",
- "Bambu Lab catalog": "Bambu-Lab-Katalog",
  "Bambu Lab credits": "Bambu-Lab-Credits",
  "Bambu Lab credits: {0} ({1})": "Bambu-Lab-Credits: {0} ({1})",
  "Bambu Lab has no description for this code. Check the printer or the wiki.": "Bambu Lab hat zu diesem Code keine Beschreibung. Schau am Drucker oder im Wiki nach.",
@@ -1459,7 +1458,6 @@
  "Only one block here, nothing to separate.": "Hier gibt es nur einen Block, nichts zu trennen.",
  "Only one block here. Choose a look above as a block of its own.": "Hier gibt es nur einen Block. Wähle oben eine Art als eigenen Block.",
  "Only one line here, nothing to separate.": "Hier gibt es nur eine Linie, nichts zu trennen.",
- "Only original Bambu Lab filament. Spools of other brands are set up under Options › Other brands.": "Nur originales Bambu-Lab-Filament. Rollen anderer Marken richtest du unter Optionen › Eigene Marken ein.",
  "Only press it when the build plate is empty.": "Nur drücken, wenn die Druckplatte leer ist.",
  "Only read the values there. The “LAN Only” switch can normally stay off: switched on, it disconnects the printer from Bambu Handy and the cloud.": "Lies die Werte dort nur ab. Der Schalter „Nur LAN“ kann normalerweise aus bleiben: Eingeschaltet trennt er den Drucker von Bambu Handy und der Cloud.",
  "Only runs while someone is looking at the printer card.": "Läuft nur, solange jemand die Druckerkarte ansieht.",
@@ -3943,5 +3941,10 @@
  "ran out": "leer geworden",
  "Other material: slice again in Bambu Studio": "Anderes Material: in Bambu Studio neu slicen",
  "The AMS only holds other materials. They need slicing again in Bambu Studio.": "Im AMS liegen nur andere Materialien. Dafür musst du in Bambu Studio neu slicen.",
- "A slot holds another material than the file was sliced for. Slice it again in Bambu Studio.": "Ein Platz enthält ein anderes Material, als für die Datei geslict wurde. Slice sie in Bambu Studio neu."
+ "A slot holds another material than the file was sliced for. Slice it again in Bambu Studio.": "Ein Platz enthält ein anderes Material, als für die Datei geslict wurde. Slice sie in Bambu Studio neu.",
+ "Lines": "Linien",
+ "Color tone": "Farbton",
+ "Collapse all": "Alle einklappen",
+ "Expand all": "Alle ausklappen",
+ "The colors of Bambu Lab, then your own brands. You set those up under Options › Other brands.": "Die Farben von Bambu Lab, darunter deine eigenen Marken. Die richtest du unter Optionen › Eigene Marken ein."
 }

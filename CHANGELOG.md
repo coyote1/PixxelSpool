@@ -47,6 +47,7 @@ itself before the update.
 - **Print archive and list of prints are one now:** under Jobs › Prints you switch between "History" (every print) and "Files", with one search and printer filter. Every print shows all other prints of the same file below. Statistics keeps the numbers and charts.
 - **Multi-color spools for your own brands:** one color, several (up to 8, as a gradient) or the ready "Rainbow". When tidying up they count as "Multi-color".
 - **Print archive and statistics in the real color:** if you choose another slot than in the slicer, the picture, the 3D view and the color dots show the color of the spool it was printed from. When printing again you already see it while choosing, and the printer's own screen shows the picture in that color, too.
+- **Colors** tidied up: by line or by color tone, lines can be folded, and your own brands are listed too. Every tile shows how much is left, a “+” puts missing colors on the shopping list, and phones show two colors side by side.
 - **Storage as a list** tidied up: click a column head to sort, search right in the list, filters with numbers. New spools have a pale bar, so opened ones stand out, and a phone shows many more spools at once.
 - **Plan a project, Check 3MF and Color from picture** in the new style: colors as cards, first what is in storage, then what is missing; photo and matches side by side, each filament right next to the color from the photo, and many points stay easy to read. The notes on each filament line (Colors › i) are clearer too.
 - **Running orders** are easier to read: each order shows as a bar what has arrived, what is on the way and what is not shipped yet, below it the colors as small tiles by parcel, with “Track parcel”. Prices, invoice and “Edit” are under “Show order”. The window of a parcel is new too: tap the spools and the carrier.
@@ -65,7 +66,7 @@ itself before the update.
 - **Options › About:** "Request a feature" next to "Report a bug".
 
 ### Fixed
-- **Colors:** names in narrow tiles are no longer split in the middle of a word, the mark (“in cart”, “ordered”) sits one row below.
+- **Colors:** names in narrow tiles are no longer split in the middle of a word. The filter “Missing” no longer shows colors that are already ordered.
 - **Spool runs out during a print:** one notification instead of up to four, with the print and the slot.
 - **Deleting notifications:** the list is no longer drawn anew, the others move up smoothly.
 - **Jobs in narrow windows:** the four tiles are flat, and the names in the queue have room again.

@@ -1734,8 +1734,8 @@ def catalog(conn: sqlite3.Connection) -> list:
         "  (SELECT COUNT(*) FROM spools s WHERE s.product_id = p.id AND s.status != 'empty') AS owned, "
         "  (SELECT slot_id FROM spools s WHERE s.product_id = p.id AND s.in_cabinet = 1) AS cabinet_slot, "
         "  EXISTS (SELECT 1 FROM spools s WHERE s.product_id = p.id) AS ever "      # had a spool once: default minimum applies
-        "FROM products p JOIN lines l ON l.id = p.line_id WHERE COALESCE(l.brand, '') = '' "   # Bambu Lab lines only
-        "ORDER BY l.name, p.bambu_no").fetchall()
+        "FROM products p JOIN lines l ON l.id = p.line_id "
+        "ORDER BY l.name, p.bambu_no, p.color_name").fetchall()
     lines: dict = {}
     for r in rows:
         lines.setdefault(r["line"], []).append(dict(r))
@@ -1746,11 +1746,12 @@ def catalog(conn: sqlite3.Connection) -> list:
         # colours Bambu Lab no longer sells do not count as missing (only shown when switched on in the options)
         active = [p for p in products if not p["discontinued"]]
         owned = sum(1 for p in active if p["owned"])
-        out.append({"line": name, "total": len(active), "owned": owned,
+        out.append({"line": name, "brand": products[0]["brand"], "total": len(active), "owned": owned,
                     "complete": owned == len(active), "products": products,
                     "info": {**info["lines"][name], "as_of": info.get("as_of")} if name in info.get("lines", {}) else None})
-    # beta.15: material groups (PLA, PETG, ABS/ASA, TPU, engineering, supports), lines Bambu Lab no longer sells last in their group
-    out.sort(key=lambda x: (order.get(x["line"], len(order)), x["line"]))
+    # beta.15: material groups (PLA, PETG, ABS/ASA, TPU, engineering, supports), lines Bambu Lab no longer sells last in their group;
+    # the user's own brands after them
+    out.sort(key=lambda x: (bool(x["brand"]), order.get(x["line"], len(order)), x["line"]))
     return out
 
 

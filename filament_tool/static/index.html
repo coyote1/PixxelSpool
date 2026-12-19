@@ -630,20 +630,23 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div id="shopping" class="tool insight foldbox"></div>
     <div id="orders" class="tool insight foldbox" hidden></div>
     <div class="cathead">
-      <div class="cattop"><h2>Bambu Lab catalog</h2><span class="sub" id="catcount"></span><span class="grow"></span>
-        <div class="catsearch"><input id="catq" type="search" placeholder="Search color or number" autocomplete="off" spellcheck="false"></div></div>
+      <div class="cattop"><h2>Colors</h2>
+        <div class="seg on-always" id="catview"><button type="button" data-cv="lines">Lines</button><button type="button" data-cv="hue">Color tone</button></div>
+        <button type="button" id="catfoldall" class="small" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></svg><svg class="icon un" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg></button>
+        <div class="catsearch"><input id="catq" type="search" placeholder="Search color or number" autocomplete="off" spellcheck="false">
+          <button type="button" id="catmorebtn" class="small" aria-controls="catmore" aria-expanded="false">Filter</button></div></div>
       <div class="catfilters seg-chips" id="catstate" role="radiogroup" aria-label="Show">
         <button data-cst="" class="on">All</button><button data-cst="stock">In stock</button><button data-cst="missing">Missing</button>
         <button data-cst="list">On the shopping list</button><button data-cst="way">On the way</button><button data-cst="below">Below minimum stock</button>
       </div>
-      <div class="catfilters catmore">
+      <div class="catfilters catmore" id="catmore">
         <select id="catmat" aria-label="Material"><option value="">All materials</option></select>
         <label class="check sw"><input type="checkbox" id="onlyowned" checked> <span data-t="onlyOwnedLines"></span></label>
         <label class="check sw" title="Colors Bambu Lab no longer sells. They do not count as missing and get no shop link."><input type="checkbox" id="showdisc"> <span>Show colors no longer available</span></label>
       </div>
     </div>
     <div id="catlines"></div>
-    <p class="sub catnote catfoot">Only original Bambu Lab filament. Spools of other brands are set up under Options › Other brands. <a class="catmail" href="mailto:contact@pixxelhoff.com">Color missing or wrong? Let us know</a></p>
+    <p class="sub catnote catfoot">The colors of Bambu Lab, then your own brands. You set those up under Options › Other brands. <a class="catmail" href="mailto:contact@pixxelhoff.com">Color missing or wrong? Let us know</a></p>
   </section>
 </main>
 <div id="wizard" hidden>

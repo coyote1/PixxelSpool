@@ -47,6 +47,7 @@ PixxelSpool selbst eine Sicherung.
 - **Druckarchiv und Druckliste sind jetzt eins:** Unter Aufträge › Drucke schaltest du zwischen „Verlauf“ (jeder Druck) und „Dateien“ um, mit gemeinsamer Suche und Druckerfilter. Jeder Druck zeigt darunter alle weiteren Drucke derselben Datei. Die Statistik behält Zahlen und Diagramme.
 - **Mehrfarbige Rollen für eigene Marken:** eine Farbe, mehrere (bis zu 8, als Verlauf) oder fertig „Regenbogen“. Sie zählen beim Ordnen als „Mehrfarbig“.
 - **Druckarchiv und Statistik in der echten Farbe:** Wählst du beim Start einen anderen Platz als im Slicer, zeigen Bild, 3D-Ansicht und Farbpunkte die Farbe der Rolle, aus der gedruckt wurde. Beim erneuten Drucken siehst du sie schon bei der Auswahl, und auch das Display des Druckers zeigt das Bild in dieser Farbe.
+- **Farben** aufgeräumt: nach Linien oder nach Farbton, Linien einklappbar, deine eigenen Marken stehen mit dabei. Jede Kachel zeigt, wie viel noch da ist, ein „+“ setzt fehlende Farben auf die Einkaufsliste, und am Handy stehen zwei Farben nebeneinander.
 - **Lager als Liste** aufgeräumt: Ein Klick auf den Spaltenkopf sortiert, die Suche sitzt direkt in der Liste, und die Filter zeigen Anzahlen. Neue Rollen haben eine blasse Leiste, so fallen angebrochene auf, und am Handy siehst du deutlich mehr Rollen auf einmal.
 - **Projekt planen, 3MF prüfen und Farbe aus Bild** im neuen Stil: Farben als Karten, erst was im Lager ist, dann was fehlt; beim Bild stehen Foto und Treffer nebeneinander, jede Farbe direkt neben der aus dem Foto, und auch viele Punkte bleiben übersichtlich. Auch die Infos zu jeder Filament-Linie (Farben › i) sind übersichtlicher.
 - **Laufende Bestellungen** übersichtlicher: Jede Bestellung zeigt als Balken, was angekommen, unterwegs und noch nicht versendet ist, darunter die Farben als kleine Kacheln nach Paketen, mit „Paket verfolgen“. Preise, Rechnung und „Bearbeiten“ stehen unter „Bestellung ansehen“. Auch das Fenster für ein Paket ist neu: Rollen und Versanddienst zum Antippen.
@@ -65,7 +66,7 @@ PixxelSpool selbst eine Sicherung.
 - **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“.
 
 ### Behoben
-- **Farben:** Namen werden in schmalen Kacheln nicht mehr mitten im Wort getrennt, die Marke („im Warenkorb“, „bestellt“) steht eine Zeile tiefer.
+- **Farben:** Namen werden in schmalen Kacheln nicht mehr mitten im Wort getrennt. Der Filter „Fehlt“ zeigt keine Farben mehr, die schon bestellt sind.
 - **Rolle während des Drucks leer:** Aus bis zu vier Mitteilungen wird eine, mit Druck und Platz.
 - **Mitteilungen löschen:** Die Liste baut sich dabei nicht mehr neu auf, die übrigen rücken weich nach.
 - **Aufträge in schmalen Fenstern:** Die vier Kacheln sind flach, und in der Warteschlange hat der Name wieder Platz.

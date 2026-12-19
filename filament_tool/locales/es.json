@@ -268,7 +268,6 @@
  "Backup saved. Without the password it can't be restored.": "Copia guardada. Sin la contraseña no se puede restaurar.",
  "Backup uploaded": "Copia subida",
  "Bambu Lab A1 mini": "Bambu Lab A1 mini",
- "Bambu Lab catalog": "Catálogo de Bambu Lab",
  "Bambu Lab credits": "Créditos de Bambu Lab",
  "Bambu Lab credits: {0} ({1})": "Créditos de Bambu Lab: {0} ({1})",
  "Bambu Lab has no description for this code. Check the printer or the wiki.": "Bambu Lab no tiene descripción para este código. Revisa la impresora o la wiki.",
@@ -1459,7 +1458,6 @@
  "Only one block here, nothing to separate.": "Aquí solo hay un bloque, nada que separar.",
  "Only one block here. Choose a look above as a block of its own.": "Aquí solo hay un bloque. Elige arriba un tipo como bloque propio.",
  "Only one line here, nothing to separate.": "Aquí solo hay una línea, nada que separar.",
- "Only original Bambu Lab filament. Spools of other brands are set up under Options › Other brands.": "Solo filamento original de Bambu Lab. Las bobinas de otras marcas se configuran en Opciones › Otras marcas.",
  "Only press it when the build plate is empty.": "Púlsalo solo cuando la placa de impresión esté vacía.",
  "Only read the values there. The “LAN Only” switch can normally stay off: switched on, it disconnects the printer from Bambu Handy and the cloud.": "Solo lee los valores. El interruptor «Solo LAN» normalmente puede quedar apagado: encendido, desconecta la impresora de Bambu Handy y de la nube.",
  "Only runs while someone is looking at the printer card.": "Solo funciona mientras alguien mira la tarjeta de la impresora.",
@@ -3943,5 +3941,10 @@
  "ran out": "agotada",
  "Other material: slice again in Bambu Studio": "Otro material: vuelve a laminar en Bambu Studio",
  "The AMS only holds other materials. They need slicing again in Bambu Studio.": "En el AMS solo hay otros materiales. Para usarlos, vuelve a laminar en Bambu Studio.",
- "A slot holds another material than the file was sliced for. Slice it again in Bambu Studio.": "Una ranura contiene un material distinto del que se usó al laminar el archivo. Vuelve a laminarlo en Bambu Studio."
+ "A slot holds another material than the file was sliced for. Slice it again in Bambu Studio.": "Una ranura contiene un material distinto del que se usó al laminar el archivo. Vuelve a laminarlo en Bambu Studio.",
+ "Lines": "Líneas",
+ "Color tone": "Tono",
+ "Collapse all": "Contraer todo",
+ "Expand all": "Desplegar todo",
+ "The colors of Bambu Lab, then your own brands. You set those up under Options › Other brands.": "Los colores de Bambu Lab y, debajo, tus otras marcas. Estas se configuran en Opciones › Otras marcas."
 }
