@@ -2225,7 +2225,6 @@
  "Storage tidied up.": "Stockage rangé.",
  "Storage updated": "Stockage mis à jour",
  "Storage used": "Espace utilisé",
- "Storage view on iPhone": "Vue du stockage sur iPhone",
  "Storage {0}": "Stockage {0}",
  "Storage, settings and credentials stay in the Docker volume on your server only. No account, no cloud.": "Stockage, réglages et identifiants restent uniquement dans le volume Docker de ton serveur. Pas de compte, pas de cloud.",
  "Storage, settings and credentials stay in your Home Assistant only. No account, no cloud.": "Stockage, réglages et identifiants restent uniquement dans ton Home Assistant. Pas de compte, pas de cloud.",
@@ -4160,5 +4159,14 @@
  "When PixxelSpool shows a notice in the bell. 0 means off.": "À partir de quand PixxelSpool affiche un avis dans la cloche. 0 = désactivé.",
  "Who can open PixxelSpool": "Qui peut ouvrir PixxelSpool",
  "automatic": "automatique",
- "Reset": "Réinitialiser"
+ "Reset": "Réinitialiser",
+ "Accent color": "Couleur d’accentuation",
+ "Brightness": "Luminosité",
+ "Buttons, charts and what is selected": "Boutons, graphiques et éléments sélectionnés",
+ "Color wheel": "Roue chromatique",
+ "Reset to blue": "Revenir au bleu",
+ "Very light and very dark colors are adjusted slightly where they would be hard to read.": "Les couleurs très claires ou très foncées sont légèrement ajustées là où elles seraient difficiles à lire.",
+ "Automatic: a fixed slot if the color isn't in the storage yet, otherwise the reserve": "Automatique : une place fixe si la couleur n’est pas encore dans le stock, sinon la réserve",
+ "you have {0}": "tu en as {0}",
+ "you have none yet": "tu n’en as pas encore"
 }

@@ -2225,7 +2225,6 @@
  "Storage tidied up.": "Opslag opgeruimd.",
  "Storage updated": "Opslag aangepast",
  "Storage used": "Gebruikte opslag",
- "Storage view on iPhone": "Opslagweergave op iPhone",
  "Storage {0}": "Opslag {0}",
  "Storage, settings and credentials stay in the Docker volume on your server only. No account, no cloud.": "Opslag, instellingen en inloggegevens staan alleen in het Docker-volume op je server. Geen account, geen cloud.",
  "Storage, settings and credentials stay in your Home Assistant only. No account, no cloud.": "Opslag, instellingen en inloggegevens staan alleen in je Home Assistant. Geen account, geen cloud.",
@@ -4160,5 +4159,14 @@
  "When PixxelSpool shows a notice in the bell. 0 means off.": "Vanaf wanneer PixxelSpool een melding in de bel toont. 0 = uit.",
  "Who can open PixxelSpool": "Wie PixxelSpool mag openen",
  "automatic": "automatisch",
- "Reset": "Resetten"
+ "Reset": "Resetten",
+ "Accent color": "Accentkleur",
+ "Brightness": "Helderheid",
+ "Buttons, charts and what is selected": "Knoppen, grafieken en wat gekozen is",
+ "Color wheel": "Kleurenwiel",
+ "Reset to blue": "Terug naar blauw",
+ "Very light and very dark colors are adjusted slightly where they would be hard to read.": "Heel lichte en heel donkere kleuren worden iets aangepast waar ze anders slecht leesbaar zijn.",
+ "Automatic: a fixed slot if the color isn't in the storage yet, otherwise the reserve": "Automatisch: een vaste plek als de kleur nog niet in het magazijn ligt, anders de reserve",
+ "you have {0}": "je hebt er {0}",
+ "you have none yet": "je hebt er nog geen"
 }

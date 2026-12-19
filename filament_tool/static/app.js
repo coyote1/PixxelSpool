@@ -2070,7 +2070,7 @@ function drawBatch() {
   const bar = $("#batchbar"), away = !!batch.active && view !== "storage";      // on another page: a bar back to it
   bar.hidden = !away; document.body.classList.toggle("batching", away);
   if (away) bar.innerHTML = `<span class="grow">${esc(Lp(batch.items.length, "Storing many spools · {0} spool scanned", "Storing many spools · {0} spools scanned"))}</span>
-    <button type="button" data-bopen style="background:#fff;color:var(--accent);font-weight:600">${L("Show")}</button>`;
+    <button type="button" data-bopen style="background:var(--on-accent);color:var(--accent);font-weight:600">${L("Show")}</button>`;
   if (overview) drawSortBar();
 }
 // step 1, the card at the bottom: how many, the last ones; the whole list to take one off again
@@ -5146,10 +5146,8 @@ function drawStorage() {
   // phones in landscape (iPhone Duo unfolded) also get compact/detail: wide cabinets have small tiles there too
   const narrow = NARROW_STORAGE.matches || detailWide(), shown = !narrow && cabMode === "detail" ? "compact" : cabMode;
   document.body.classList.toggle("detailable", narrow && !NARROW_STORAGE.matches);
-  // the phone option in Options › Darstellung always shows the real compact/detail choice, also on a wide screen
-  const grid = cabMode === "list" ? pref("cabGrid", "compact") : cabMode;
-  document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === (b.closest("#viewtool") ? grid : shown)));
-  document.querySelectorAll('[data-mode="compact"]').forEach((cb) => { if (!cb.closest("#viewtool")) cb.textContent = narrow ? T("viewCompact") : L("Grid"); });
+  document.querySelectorAll("[data-mode]").forEach((b) => b.classList.toggle("on", b.dataset.mode === shown));
+  document.querySelectorAll('[data-mode="compact"]').forEach((cb) => { cb.textContent = narrow ? T("viewCompact") : L("Grid"); });
   const asList = cabMode === "list" && !pick;          // choosing a slot needs the cabinet grid
   $("#spoollist").hidden = !asList;
   $("#cabmode").hidden = false; $("#selmode").hidden = false;
@@ -6721,7 +6719,7 @@ function connectLive() {
 
 $("#logfold").onclick = () => { logOpen = !logOpen; setPref("logOpen", logOpen ? "1" : "0"); foldTo($("#logwrap"), logOpen); };
 $("#logwrap").classList.toggle("open", logOpen);
-document.addEventListener("click", (e) => { const b = e.target.closest(".cabmode [data-mode], #viewtool [data-mode]"); if (b) {
+document.addEventListener("click", (e) => { const b = e.target.closest(".cabmode [data-mode]"); if (b) {
   // "Grid" next to a small cabinet keeps the compact/detail choice of the wide cabinets
   cabMode = b.dataset.mode === "compact" && b.closest(".nodetail") ? (cabMode === "list" ? pref("cabGrid", "compact") : cabMode) : b.dataset.mode; setPref("cabMode", cabMode); if (cabMode !== "list") setPref("cabGrid", cabMode); drawStorage();
   if (panel?.kind === "spool") highlight(panel.spool.slot_id, true, panel.spool.id); } });   // the chosen spool stays chosen, scrolled into view
@@ -7746,6 +7744,71 @@ function switchTheme(fn) {
 }
 document.querySelectorAll("[data-theme-opt]").forEach((b) => (b.onclick = () => switchTheme(() => { setPref("theme", b.dataset.themeOpt); applyTheme(); })));
 applyTheme();
+// ---- accent color, like the color scheme for this device only. One chosen color gives three for light and three for
+// dark: the color itself (areas, bars), the same as text (always readable on the card) and the writing on it
+const ACC_STD = "#1f6feb", ACC_PICK = [[ACC_STD, "Blue"], ["#e72d72", "Pink"], ["#7c4dff", "Purple"], ["#0e9aa7", "Cyan"], ["#2e9e4f", "Green"], ["#f5b301", "Yellow"], ["#f07316", "Orange"]];
+const rgb2hex = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
+const lumOf = (h) => hex2rgb(h).reduce((s, v, i) => { v /= 255; return s + [0.2126, 0.7152, 0.0722][i] * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); }, 0);
+const contrastOf = (a, b) => { const x = lumOf(a) + 0.05, y = lumOf(b) + 0.05; return x > y ? x / y : y / x; };
+const hsv2hex = (h, s, v) => rgb2hex([5, 3, 1].map((n) => { const k = (n + h / 60) % 6; return 255 * v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1))); }));
+function hex2hsv(hex) {
+  const [r, g, b] = hex2rgb(hex).map((v) => v / 255), m = Math.max(r, g, b), d = m - Math.min(r, g, b);
+  const h = !d ? 0 : m === r ? ((g - b) / d + 6) % 6 : m === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return { h: h * 60, s: m ? d / m : 0, v: m };
+}
+// the materials in the statistics: PLA takes the accent color, and what looked too much like it takes the blue instead
+const ACC_MAT = [["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2"], ["#338ced", "#e76624", "#00a888", "#d28e05", "#e24d8b", "#0aac23", "#9887ef"]];   // --s1 to --s7 in style.css, light and dark
+function accentMats(fill, cols) {
+  const a = hex2hsv(fill); if (a.s < 0.25) return "";      // grey would look like "other materials"
+  const far = cols.slice(1).map((c, i) => { const d = Math.abs(hex2hsv(c).h - a.h); return [Math.min(d, 360 - d), i + 2]; }).sort((x, y) => x[0] - y[0])[0];
+  return `;--s1:${fill}` + (far[0] < 28 ? `;--s${far[1]}:${cols[0]}` : "");
+}
+function accentCss(hex) {
+  const until = (to, card, min) => { const a = hex2rgb(hex), b = hex2rgb(to); let c = hex;
+    for (let t = 0; t <= 1 && contrastOf(c, card) < min; t += 0.02) c = rgb2hex(a.map((v, i) => v + (b[i] - v) * t)); return c; };
+  const vars = (to, card, min, mats) => { const fill = until(to, card, min); return `--accent:${fill};--accent-ink:${until(to, card, 4.5)};--on-accent:${contrastOf(fill, "#ffffff") >= 3 ? "#fff" : "#1d1d1b"}` + accentMats(fill, mats); };
+  const light = vars("#000000", "#ffffff", 1.8, ACC_MAT[0]), dark = vars("#ffffff", "#22221f", 3, ACC_MAT[1]);
+  return `html:root{${light}}@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]){${dark}}}html:root[data-theme="dark"]{${dark}}`;
+}
+const accent = () => { const h = pref("accent", ""); return /^#[0-9a-f]{6}$/.test(h) ? h : ACC_STD; };
+function applyAccent() {
+  const h = accent(), css = h === ACC_STD ? "" : accentCss(h);
+  let s = $("#accentcss"); if (!s) document.head.append(s = Object.assign(document.createElement("style"), { id: "accentcss" }));
+  if (s.textContent !== css) s.textContent = css;
+  setPref("accentCss", css);      // the page head sets it before anything is drawn
+  drawAccPick();
+}
+function drawAccPick() {
+  const h = accent(), own = !ACC_PICK.some(([c]) => c === h);
+  setHtml($("#accpick"), ACC_PICK.map(([c, n]) => `<button type="button" data-acc="${c}" style="--c:${c}" class="${c === h ? "on" : ""}" aria-pressed="${c === h}" title="${esc(L(n))}" aria-label="${esc(L(n))}"></button>`).join("") +
+    `<button type="button" data-acc="own" class="own${own ? " on" : ""}" aria-pressed="${own}" title="${esc(L("Color wheel"))}" aria-label="${esc(L("Color wheel"))}"></button>`);
+}
+function setAccent(h) { setPref("accent", h); applyAccent(); }
+// the window with the wheel: the angle is the hue, the way from the middle the saturation; everything follows at once
+let accHsv = hex2hsv(ACC_STD);
+function drawAccWheel(from = "") {
+  const { h, s, v } = accHsv, w = $("#accwheel"), a = h * Math.PI / 180, hex = hsv2hex(h, s, v);
+  w.style.cssText = `--x:${50 + Math.sin(a) * s * 50}%;--y:${50 - Math.cos(a) * s * 50}%;--v:${v};--c:${hex}`;
+  w.setAttribute("aria-valuenow", Math.round(h) % 360); w.setAttribute("aria-valuetext", hex);
+  const r = $("#accval"); r.style.setProperty("--c", hsv2hex(h, s, 1)); if (from !== "val") r.value = Math.round(v * 100);
+  if (from !== "hex") $("#acchex").value = hex;
+}
+let accT = 0;
+function accFromWheel(from) { drawAccWheel(from); if (!accT) accT = requestAnimationFrame(() => { accT = 0; setAccent(hsv2hex(accHsv.h, accHsv.s, accHsv.v)); }); }
+{ const w = $("#accwheel"), at = (e) => { const r = w.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2;
+    accHsv.h = (Math.atan2(x, -y) * 180 / Math.PI + 360) % 360; accHsv.s = Math.min(1, Math.hypot(x, y) / (r.width / 2)); accFromWheel(); };
+  w.onpointerdown = (e) => { if (e.button) return; e.preventDefault(); w.focus({ preventScroll: true }); try { w.setPointerCapture(e.pointerId); } catch {} at(e); w.onpointermove = at; };
+  w.onpointerup = w.onpointercancel = () => { w.onpointermove = null; };
+  w.onkeydown = (e) => { const d = { ArrowRight: [3, 0], ArrowLeft: [-3, 0], ArrowUp: [0, 0.04], ArrowDown: [0, -0.04] }[e.key]; if (!d) return; e.preventDefault();
+    accHsv.h = (accHsv.h + d[0] + 360) % 360; accHsv.s = Math.max(0, Math.min(1, accHsv.s + d[1])); accFromWheel(); };
+  $("#accval").oninput = (e) => { accHsv.v = e.target.value / 100; accFromWheel("val"); };
+  $("#acchex").oninput = (e) => { const m = /^#?([0-9a-f]{6})$/i.exec(e.target.value.trim()); if (m) { accHsv = hex2hsv(m[1]); accFromWheel("hex"); } };
+  $("#acchex").onchange = () => drawAccWheel();
+  $("#accstd").onclick = () => { accHsv = hex2hsv(ACC_STD); drawAccWheel(); setAccent(ACC_STD); };
+  $("#accdone").onclick = () => closeListDlg(); }
+$("#accpick").onclick = (e) => { const b = e.target.closest("[data-acc]"); if (!b) return;
+  if (b.dataset.acc === "own") { accHsv = hex2hsv(accent()); drawAccWheel(); openOpt("accwin"); } else switchTheme(() => setAccent(b.dataset.acc)); };
+applyAccent();
 const PHONE = /iPhone|iPod/.test(navigator.userAgent) || /Android.*Mobile/.test(navigator.userAgent);
 $("#phoneopen") && ($("#phoneopen").onclick = phoneTip);
 $("#hamovebtn").onclick = haMove;
@@ -9642,11 +9705,23 @@ function fillManColors() {
   $("#manColor").innerHTML = list.length
     ? list.map((p) => `<option value="${p.id}">${esc(cname(p))}${p.bambu_no ? " · " + esc(p.bambu_no) : ""}</option>`).join("")
     : `<option value="">${esc(L("No colors yet – add them under Other brands"))}</option>`;
-  manPrefill();
+  drawMan(); manPrefill();
+}
+// the window "Add spool manually": the chosen spool on top, every color of the line as a dot
+function drawMan() {
+  const id = Number($("#manColor").value), l = $("#manLine").value, list = (products || []).filter((p) => p.line === l), p = list.find((x) => x.id === id), dots = $("#mandots");
+  $("#manroll").style.cssText = p ? swBg(p) : "";
+  $("#manname").innerHTML = p ? title(p) : esc(l);
+  const n = p ? allSpools().filter((s) => s.product_id === p.id).length : 0;
+  $("#mansub").textContent = !p ? L("No colors yet – add them under Other brands") : [p.bambu_no, n ? L("you have {0}", n) : L("you have none yet")].filter(Boolean).join(" · ");
+  setHtml(dots, list.map((x) => `<button type="button" data-mc="${x.id}" style="${swBg(x)}" title="${esc(cname(x))}" aria-label="${esc(cname(x))}"></button>`).join(""));
+  dots.querySelectorAll("button").forEach((b) => { const on = Number(b.dataset.mc) === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  $("#manAdd").disabled = !p;
 }
 $("#manBrand").onchange = fillManLines;
 $("#manLine").onchange = fillManColors;
-$("#manColor").onchange = manPrefill;
+$("#mandots").onclick = (e) => { const b = e.target.closest("[data-mc]"); if (b) { $("#manColor").value = b.dataset.mc; drawMan(); manPrefill(); } };
+$("#manWhere").onclick = (e) => { const b = e.target.closest("[data-mw]"); if (b) document.querySelectorAll("#manWhere button").forEach((x) => x.classList.toggle("on", x === b)); };
 async function manPrefill() {
   // the line's standard price (Statistics) as suggestion; a price the user typed is kept
   const inp = $("#manPrice"), pid = $("#manColor").value;
@@ -9667,7 +9742,7 @@ async function manAdd() {
     if (from && from.price != null && price === inp.dataset.auto) price = "";      // the standard price was only a suggestion
   }
   try {
-    const sp = await api("api/spools/manual", { method: "POST", body: { product_id: $("#manColor").value, reserve: $("#manWhere").value === "reserve", price,
+    const sp = await api("api/spools/manual", { method: "POST", body: { product_id: $("#manColor").value, reserve: $("#manWhere .on").dataset.mw === "reserve", price,
       from_order: from === undefined ? undefined : !!from, order: from ? from.order || "" : undefined } });
     await refresh(); showView("storage");
     showSpool(sp, null, L("Added manually. Slot: <b>{0}</b>. Just scan it later and the tag will be linked.", esc(sp.slot_id)));
@@ -10821,6 +10896,7 @@ function openWin(w, t = w, title = "") {
   if (view !== home) showView(home);
   if (!shop) { optCat = w.closest(".optcat")?.dataset.cat || optCat; $("#optq").value = ""; drawOptNav(); filterOpts(); }
   if (w.id === "spacetool") loadCache();
+  if (w.id === "manualtool") drawMan();
   winTab(w, t.closest(".wintab"));
   openListDlg(w.id, title);
   if (t !== w && !t.matches(".wintab")) requestAnimationFrame(() => t.scrollIntoView({ block: "center" }));
@@ -14701,7 +14777,7 @@ function drawSysCards() {
 }
 function drawOptSums() {
   const st = SET();
-  drawDevs();
+  drawDevs(); drawAccPick();
   optSum("#lanopts", L(st.lan_control === true ? "on" : "off")); optSum("#arcopts", L(st.archive !== false ? "on" : "off")); optSum("#vpopts", L(vpData?.on ? "on" : "off"));
   drawSysCards();
   const onOff = (v) => L(v ? "on" : "off"), all = TODAY_HINTS.map((h) => h[0]);

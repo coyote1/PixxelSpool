@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;}catch(e){}</script>
+<script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;
+var a=localStorage.getItem("accentCss");if(a){var s=document.createElement("style");s.id="accentcss";s.textContent=a;document.head.append(s);}}catch(e){}</script>   <!-- own accent color: there before the first picture -->
 <script>try{if(localStorage.getItem("calm")==="1"||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("calm");}catch(e){}</script>
 <script>if(window!==window.top){const fit=()=>{let m=[999,999,999,999];   // in a frame: distance to the edges of the screen, for --sa-* in style.css
 try{m=[0,0,0,0];for(let w=window;w!==w.top;w=w.parent){const f=w.frameElement,r=f.getBoundingClientRect(),p=w.parent,c=p.getComputedStyle(f),
@@ -145,12 +146,15 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="tool optwin" id="manualtool">
       <h3>Add spool manually</h3>
       <p class="sub">For spools without a tag, e.g. from other brands, and for spools you can't scan right now, e.g. still packed or the reader doesn't recognize the tag. If you scan the spool later, PixxelSpool knows it's this one and doesn't add it twice.</p>
-      <div class="manrows">
+      <div class="manhead"><span class="manroll" id="manroll" aria-hidden="true"></span><span class="mantxt" aria-live="polite"><b id="manname"></b><span class="sub" id="mansub"></span></span></div>
+      <div class="optcard">
         <label class="optrow" id="manBrandRow" hidden><span>Brand</span><select id="manBrand" hidden></select></label>
         <label class="optrow"><span>Line</span><select id="manLine"></select></label>
-        <label class="optrow"><span>Color</span><select id="manColor"></select></label>
-        <label class="optrow"><span>Where</span><select id="manWhere"><option value="auto">Automatic (rod, if the color isn't hanging yet)</option><option value="reserve">Reserve (shelf)</option></select></label>
-        <label class="optrow"><span>Price (optional)</span><span class="inline"><input id="manPrice" inputmode="decimal" data-money placeholder="e.g. 15.99"> <span class="cursym">€</span></span></label>
+        <div class="mancolors"><select id="manColor" hidden aria-label="Color"></select><div id="mandots" class="mandots" role="group" aria-label="Color"></div></div>
+      </div>
+      <div class="optcard">
+        <div class="optrow"><span>Where<small class="ohint">Automatic: a fixed slot if the color isn't in the storage yet, otherwise the reserve</small></span><div class="seg on-always" id="manWhere"><button type="button" data-mw="auto" class="on">Automatic</button><button type="button" data-mw="reserve">Reserve</button></div></div>
+        <label class="optrow"><span>Price (optional)</span><span class="inline"><input type="text" id="manPrice" inputmode="decimal" data-money placeholder="e.g. 15.99"> <span class="cursym">€</span></span></label>
       </div>
       <div class="actions"><button class="primary" id="manAdd">Add</button></div>
     </div>
@@ -389,7 +393,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <h3>Appearance</h3>
       <div class="themepick" id="themeseg" role="group" aria-label="Color scheme"><button type="button" data-theme-opt="system"><span class="thpic" aria-hidden="true"><i></i><i></i><i></i></span><span>System</span></button><button type="button" data-theme-opt="light"><span class="thpic" aria-hidden="true"><i></i><i></i><i></i></span><span>Light</span></button><button type="button" data-theme-opt="dark"><span class="thpic" aria-hidden="true"><i></i><i></i><i></i></span><span>Dark</span></button></div>
       <div class="optcard">
-      <div class="optrow"><span>Storage view on iPhone</span><div class="seg on-always"><button data-mode="compact">Compact</button><button data-mode="detail">Detail</button></div></div>
+      <div class="optrow accrow"><span>Accent color<small class="ohint">Buttons, charts and what is selected</small></span><div class="accpick" id="accpick" role="group" aria-label="Accent color"></div></div>
       </div>
       <p class="sub">Only for this device.</p>
     </div>
@@ -428,6 +432,21 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div class="optrow"><span>Entries in history</span><span><input id="setLogRows" type="number" min="1" max="50" inputmode="numeric" aria-label="Entries in history"></span></div>
       </div>
       <p class="sub" id="soundinfo"></p>
+    </div>
+      <div class="optwins" hidden>
+    <div class="tool optwin" id="accwin">
+      <h3>Accent color</h3>
+      <div class="accbody">
+        <div class="accwheel" id="accwheel" role="slider" tabindex="0" aria-label="Color wheel" aria-valuemin="0" aria-valuemax="359"><i></i></div>
+        <div class="accside">
+          <div class="accprev" aria-hidden="true"><span class="accbars"><i style="height:38%"></i><i style="height:62%"></i><i style="height:46%"></i><i style="height:84%"></i><i style="height:100%"></i></span><span class="accbtn">Save</span><span class="acctxt">Details</span><span class="badge info">Note</span></div>
+          <label><span>Brightness</span><input type="range" id="accval" min="20" max="100" step="1"></label>
+          <label><span>Hex code</span><input type="text" id="acchex" maxlength="7" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+        </div>
+      </div>
+      <p class="sub">Very light and very dark colors are adjusted slightly where they would be hard to read.</p>
+      <div class="actions"><button type="button" id="accstd">Reset to blue</button><button type="button" class="primary" id="accdone">Done</button></div>
+    </div>
     </div>
     </div>
     <div class="optcat" data-cat="system" data-ico="server">

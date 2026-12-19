@@ -588,7 +588,7 @@
  "Don't ask again": "Nicht mehr fragen",
  "Don't show again": "Nicht mehr anzeigen",
  "Don't take over": "Nicht übernehmen",
- "Done": "Erledigt",
+ "Done": "Fertig",
  "Done – show slots": "Fertig – Plätze anzeigen",
  "Done: {0}": "Erledigt: {0}",
  "Double speed": "Doppelte Geschwindigkeit",
@@ -2225,7 +2225,6 @@
  "Storage tidied up.": "Lager aufgeräumt.",
  "Storage updated": "Lager angepasst",
  "Storage used": "Belegter Speicher",
- "Storage view on iPhone": "Lageransicht am iPhone",
  "Storage {0}": "Lager {0}",
  "Storage, settings and credentials stay in the Docker volume on your server only. No account, no cloud.": "Lager, Einstellungen und Zugangsdaten liegen nur im Docker-Volume auf deinem Server. Kein Konto, keine Cloud.",
  "Storage, settings and credentials stay in your Home Assistant only. No account, no cloud.": "Lager, Einstellungen und Zugangsdaten liegen nur in deinem Home Assistant. Kein Konto, keine Cloud.",
@@ -4160,5 +4159,14 @@
  "When PixxelSpool shows a notice in the bell. 0 means off.": "Ab wann PixxelSpool einen Hinweis in der Glocke zeigt. 0 = aus.",
  "Who can open PixxelSpool": "Wer PixxelSpool öffnen darf",
  "automatic": "automatisch",
- "Reset": "Zurücksetzen"
+ "Reset": "Zurücksetzen",
+ "Accent color": "Akzentfarbe",
+ "Brightness": "Helligkeit",
+ "Buttons, charts and what is selected": "Knöpfe, Diagramme und alles Ausgewählte",
+ "Color wheel": "Farbrad",
+ "Reset to blue": "Zurück auf Blau",
+ "Very light and very dark colors are adjusted slightly where they would be hard to read.": "Sehr helle und sehr dunkle Farben werden leicht angepasst, wo sie sonst schlecht lesbar wären.",
+ "Automatic: a fixed slot if the color isn't in the storage yet, otherwise the reserve": "Automatisch: fester Platz, wenn die Farbe noch nicht im Lager ist, sonst die Reserve",
+ "you have {0}": "du hast {0} davon",
+ "you have none yet": "noch keine davon da"
 }
