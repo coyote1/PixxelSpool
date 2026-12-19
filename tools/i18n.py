@@ -27,6 +27,8 @@ LOCALES = ROOT / "locales"
 EXTRA = [
     # main._adv_pw_error in the Home Assistant app (a choice the scan does not see)
     "Advanced control needs an app password, or direct access switched off in the app's configuration in Home Assistant.",
+    # timelapse.py: why a list or a video did not come
+    "The printer did not answer. Is it switched on?", "The video could not be fetched from the printer.",
     # print queue: why an entry cannot be planned (printqueue.plan, shown with tr / L)
     "No fitting printer is connected",
     "This printer is no longer set up",
@@ -252,7 +254,7 @@ def _fstr(parts: str) -> str:
 
 def py_keys() -> set:
     keys = set()
-    pat = re.compile(r'(?:Error|NoReader|InventoryError)\(\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)|detail=((?:f?"(?:[^"\\]|\\.)*"\s*))|'
+    pat = re.compile(r'(?:Error|NoReader|InventoryError|LapseError)\(\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)|detail=((?:f?"(?:[^"\\]|\\.)*"\s*))|'
                      r'_set\("\w+",\s*[^"\n]*((?:f?"(?:[^"\\]|\\.)*"))')
     import ast
     lt = re.search(r"^LABEL_TEXTS = (\[.*?\])\n\n", (ROOT / "main.py").read_text(encoding="utf-8"), re.S | re.M)

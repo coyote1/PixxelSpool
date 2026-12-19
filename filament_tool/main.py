@@ -29,7 +29,7 @@ from . import settings, insights
 from . import db, jobnames, logic
 from .reader import ReaderThread
 from .homeassistant import HAThread
-from . import archive, auth, bambu, brands, camera, dye, habuttons, hms, host, logs, news, notices, offsite, printqueue, push, remote, stats, updater, vprinter
+from . import archive, auth, bambu, brands, camera, dye, habuttons, hms, host, logs, news, notices, offsite, printqueue, push, remote, stats, timelapse, updater, vprinter
 from . import findreader, halink, scales, wireless_reader, zips
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
@@ -901,6 +901,8 @@ async def startup() -> None:
     for f in db.DATA_DIR.glob("restore-*.upload"):       # a restore cut off by a power cut: a whole backup copy
         f.unlink(missing_ok=True)
     settings.take_back()
+    timelapse.start()
+    timelapse.on_change = lambda: broadcast({"type": "timelapse"})
     threading.Thread(target=vprinter.start, daemon=True, name="vprinter-start").start()
     if habuttons.load():
         habuttons.start()
@@ -1803,13 +1805,90 @@ def archive_clear():
 
 @app.get("/api/cache")
 def cache_usage():
-    """Options › System: what PixxelSpool keeps besides the data, each to delete: 3D previews and print files."""
-    return {"previews": archive.previews(), "archive": archive.usage()}
+    """Options › System: what PixxelSpool keeps besides the data, each to delete: 3D previews, print files, timelapses."""
+    return {"previews": archive.previews(), "archive": archive.usage(), "timelapse": timelapse.usage()}
 
 
 @app.delete("/api/cache/previews")
 def cache_clear_previews():
     return {"removed": archive.clear_previews()}
+
+
+@app.delete("/api/cache/timelapse")
+def cache_clear_timelapse():
+    """Only the copies here: on the printers nothing is deleted."""
+    return {"removed": timelapse.clear()}
+
+
+# ---------------------------------------------------------------- timelapse videos of the printers
+
+def _lapse_cfg(pid: str) -> Optional[dict]:
+    """The connection data of a printer that can be reached now, else None."""
+    t = _printers.get(pid)
+    return bambu.get(pid) if t and t.state.get("status") == "connected" else None
+
+
+def _lapse_prints(conn, pid: str) -> list:
+    first = next(iter(_printers), "")
+    return [dict(r) for r in conn.execute("SELECT id, ts, minutes, name, state FROM prints WHERE printer = ? OR (? AND printer IS NULL)",
+                                          (bambu.name_of(pid), pid == first))]
+
+
+@app.get("/api/timelapse")
+def timelapse_list(fresh: int = 1):
+    """The videos of all printers, newest first, each with the print it shows (when that is clear)."""
+    out = {"printers": [], "videos": []}
+    for p in timelapse.listing({pid: _lapse_cfg(pid) for pid in list(_printers)}, bool(fresh)):
+        pid, name = p["printer"], bambu.name_of(p["printer"])
+        with db.session() as conn:
+            prints = {r["id"]: r for r in _lapse_prints(conn, pid)} if p["videos"] else {}
+        of = timelapse.match(p["videos"], list(prints.values()))
+        out["printers"].append({"id": pid, "name": name, "error": p["error"], "count": len(p["videos"]), "at": p["at"]})
+        for v in p["videos"]:
+            r = prints.get(of.get(v["id"]))
+            out["videos"].append({**v, "printer": name, "print": {k: r[k] for k in ("id", "name", "state")} if r else None})
+    out["videos"].sort(key=lambda v: v["ts"] or "", reverse=True)
+    return out
+
+
+@app.get("/api/timelapse/{vid}/picture")
+def timelapse_picture(vid: str):
+    p = timelapse.picture(vid)
+    if not p:
+        return JSONResponse({"detail": "No picture"}, status_code=404)
+    with open(p, "rb") as f:
+        kind = "image/png" if f.read(4) == b"\x89PNG" else "image/jpeg"
+    return FileResponse(p, media_type=kind, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.get("/api/timelapse/{vid}/video")
+def timelapse_video(vid: str, download: int = 0):
+    """The video itself, in parts as the browser asks for them (Range)."""
+    p = timelapse.video(vid)
+    if not p:
+        return JSONResponse({"detail": "No video"}, status_code=404)
+    name = None
+    if download:
+        try:
+            name = timelapse.find(vid, list(_printers))[1]["name"].rsplit(".", 1)[0] + ".mp4"
+        except timelapse.LapseError:
+            name = "timelapse.mp4"
+    return FileResponse(p, media_type="video/mp4", filename=name, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.get("/api/timelapse/{vid}")
+def timelapse_state(vid: str):
+    return timelapse.state(vid)
+
+
+@app.post("/api/timelapse/{vid}")
+def timelapse_load(vid: str):
+    """Fetch a video from its printer (the page then asks for its state until it is ready)."""
+    try:
+        pid, v = timelapse.find(vid, list(_printers))
+        return timelapse.load(vid, pid, v, _lapse_cfg(pid))
+    except timelapse.LapseError as e:
+        raise logic.InventoryError(str(e))
 
 
 def _archived(sha: str) -> dict:
@@ -4855,6 +4934,7 @@ def bambu_config_delete(printer: str = ""):
     bambu.delete_printer(pid)
     _vp_refresh()
     _pimg_path(pid).unlink(missing_ok=True)     # #169: a new printer may get the same id
+    timelapse.forget(pid)
     # Q8: ids are used again: its button, its plug and queue entries fixed to it must not pass to the next printer
     habuttons.remove(pid)
     with settings._lock:

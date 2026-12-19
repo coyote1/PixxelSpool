@@ -34,7 +34,7 @@ RESET_FILES += ("homeassistant.json.bak", "auth.tmp", "push.tmp", "offsite.tmp",
 # COD-1: the print archive (print files) and the plate pictures of prints (a new database gives out ids 1, 2, … again);
 # the owner's decision: the automatic backups and the printer pictures go too
 # and the shop invoices (name, address), the virtual printer (access code, key) and files uploaded for the check
-RESET_DIRS = ("archive", "archive-backup", "thumbs", "backups", "printer-images", "invoices", "vprinter", "3mf-check")
+RESET_DIRS = ("archive", "archive-backup", "thumbs", "backups", "printer-images", "invoices", "vprinter", "3mf-check", "timelapse")
 RESET_GLOBS = ("hms-*.json", "restore-*.upload")       # caches: error texts of the printers; a restore that was cut off
 
 
