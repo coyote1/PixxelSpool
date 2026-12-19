@@ -2648,7 +2648,7 @@ async function newsWindow(r, seen) {
     v = await ask(esc(L(n.text || "")), { ...opt, block: false, html: true, title: L(n.title || ""), extra: b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [] });
   else {
     const tile = (t, i) => {
-      const inner = `<span class="bnico">${icon(t.icon)}</span><b>${esc(L(t.title))}</b><small>${esc(L(t.text))}</small>`, cls = `bn${t.size ? " bn-" + t.size : ""}`;
+      const inner = `<span class="bnico">${icon(t.icon)}</span><b>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</b><small>${esc(L(t.text))}</small>`, cls = `bn${t.size ? " bn-" + t.size : ""}`;
       return t.more ? `<button type="button" class="${cls}" data-nt="${i}">${inner}<span class="bngo" aria-hidden="true">›</span></button>` : `<div class="${cls}">${inner}</div>`;
     };
     const early = r.early && (n.release || r.notes) ? `<p class="newsearly">${icon("bug")}<span>${esc(L("This is an early version. If something is wrong, please tell me."))} <a href="${esc($(".bugbtn")?.href || "")}" target="_blank" rel="noopener">${esc(L("Report a bug"))}</a></span></p>` : "";
@@ -2670,7 +2670,7 @@ async function newsWindow(r, seen) {
       const t = tiles[i], many = tiles.filter((x) => x.more); if (first) top = dlg.scrollTop; last = i;
       const arrow = (d, label) => `<button type="button" class="nparrow" data-nto="${step(i, d)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d > 0 ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"}"/></svg></button>`;
       dlg.querySelector(".newsone").innerHTML = `<div class="nphead"><button type="button" class="small" data-nback>‹ ${esc(L("Overview"))}</button>${many.length > 1 ? `<span class="npcount">${many.indexOf(t) + 1} / ${many.length}</span>${arrow(-1, L("Previous"))}${arrow(1, L("Next"))}` : ""}</div>
-        ${newsPic(t)}<h3>${esc(L(t.title))}</h3><p class="newslead">${esc(L(t.text))}</p>
+        ${newsPic(t)}<h3>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</h3><p class="newslead">${esc(L(t.text))}</p>
         <ul>${t.more.map((x) => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
         <div class="npfoot">${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite hidden>${esc(L("To the build page"))}</a>` : ""}${t.go ? `<button type="button" class="primary" data-dx="${i}">${esc(L("Open it"))}</button>` : ""}</div>`;
       if (t.site) api("api/wreader").then((d) => { const a = dlg.querySelector("[data-nsite]"); if (a) { a.href = `${d.installer}#device=${t.site}&lang=${LANG}`; a.hidden = false; } }).catch(() => {});

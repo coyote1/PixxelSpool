@@ -58,7 +58,7 @@ cat > web/out/manifest-bt.json <<JSON
 JSON
 cat > web/out/manifest-scale.json <<JSON
 {
-  "name": "PixxelScale neo (ESPHome)",
+  "name": "PixxelScale neo Beta (ESPHome)",
   "version": "$SCALE_VER",
   "home_assistant_domain": "esphome",
   "new_install_prompt_erase": true,

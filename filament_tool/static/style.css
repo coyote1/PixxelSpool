@@ -3990,6 +3990,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .npcount { font-size: 13px; color: var(--quiet); font-variant-numeric: tabular-nums; margin-right: 4px; }
 .nparrow { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; }
 .nparrow svg, .newsone li svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.betatag { display: inline-block; padding: 3px 8px; border-radius: 99px; background: color-mix(in srgb, #e72d72 18%, transparent); color: color-mix(in srgb, #e72d72 78%, var(--ink)); font-size: 11.5px; font-style: normal; font-weight: 700; line-height: 1.2; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
 /* the picture is dark in both designs, each topic has its own light */
 .npic { --np: #4c8dff; position: relative; height: 200px; margin: 0 0 18px; border-radius: 22px; overflow: hidden; contain: strict; display: grid; place-items: center; color: #fff;
   background: radial-gradient(120% 150% at 85% -10%, color-mix(in srgb, var(--np) 62%, #14151f), transparent 62%), radial-gradient(90% 120% at 0% 110%, color-mix(in srgb, var(--np) 34%, #14151f), transparent 60%), #171824; animation: npin .45s cubic-bezier(.2, .8, .3, 1) both; }

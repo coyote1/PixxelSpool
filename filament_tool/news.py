@@ -13,9 +13,10 @@ An entry:
     release     True: what's new in this version, in place of the plain changelog. Comes once on every device that has
                 used an older version; of several releases that were skipped only the newest comes
     title, text the headline and one or two sentences
-    tiles       [{"icon", "title", "text", "more", "go", "site", "size", "needs", "below"}], icon: a name from ICONS in app.js,
+    tiles       [{"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below"}], icon: a name from ICONS in app.js,
                 more: two or three sentences, shown in the window when the tile is tapped, with a button to `go`
                 (and a moving picture, NEWS_PICS in app.js, by the icon), site: "scale" adds a link to the build page,
+                tag: a small label next to the title ("Beta"),
                 size: "" | "big" | "wide" (a row holds three small ones, big counts as two), below: "1.3.1-alpha.1":
                 only for those who come from a version before this one, because the others know it already
     scene       "tree": a greeting with this animated picture on top (xmasScene in app.js), `lines` are its further
@@ -61,7 +62,7 @@ NEWS = [
     {"id": "1.4.0-beta.1", "version": "1.4.0-beta.1", "release": True,
      "text": "Our biggest update so far. The highlights at a glance:",
      "tiles": [
-         {"icon": "pixxelscale", "title": "PixxelScale neo", "size": "big", "go": "readertool", "site": "scale",
+         {"icon": "pixxelscale", "title": "PixxelScale neo", "tag": "Beta", "size": "big", "go": "readertool", "site": "scale",
           "text": "Hang your spool on it, and PixxelSpool knows how much is left.",
           "more": ["Our own scale: a spool holder that recognizes your spool and weighs it.",
                    "No more guessing: you see what is left live on the printer card.",
@@ -182,6 +183,6 @@ def shown(n: dict, c: dict, ver) -> dict:
     """What the browser needs of it: without the conditions, and without tiles that do not fit this installation."""
     out = {k: n[k] for k in ("id", "version", "release", "title", "text", "lines", "scene", "button", "once") if n.get(k)}
     since = ver(c["since"])         # none when the message is opened by hand: then with all tiles
-    out["tiles"] = [{k: t[k] for k in ("icon", "title", "text", "more", "go", "site", "size") if t.get(k)} for t in n.get("tiles") or []
+    out["tiles"] = [{k: t[k] for k in ("icon", "title", "tag", "text", "more", "go", "site", "size") if t.get(k)} for t in n.get("tiles") or []
                     if _needs(t, c) and not (t.get("below") and since and since >= ver(t["below"]))]
     return out

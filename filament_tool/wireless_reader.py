@@ -36,7 +36,7 @@ SLEEP_CHOICES = (0, 5, 10, 30, 60)   # per reader in the options; 0 = never slee
 LOW_BATTERY = 20            # % at or below which "Today" warns while the notice is off (settings.reader_low_pct = 0)
 # newest reader firmware in firmware/esphome-reader (fw_version there); keep both in step, tools/i18n.py does not check it
 FW_LATEST = "0.5.4-esphome"
-FW_SCALE = "1.0.0-esphome"  # the same for the PixxelScale (pixxelscale.yaml)
+FW_SCALE = "0.9.0-esphome"  # the same for the PixxelScale (pixxelscale.yaml)
 FW_OTA_SINCE = (0, 5, 1)    # #129: from this version on a reader can update itself over Wi-Fi
 # where the reader fetches its update (the browser installer's folder, built by .github/workflows/reader-firmware.yml)
 FW_BASE = os.environ.get("PIXXELSPOOL_READER_FW_BASE") or "https://pixxelhoff.github.io/PixxelSpool/reader/"
