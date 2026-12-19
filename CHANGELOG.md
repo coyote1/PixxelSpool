@@ -8,7 +8,7 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [1.4.0-beta.1] – 2026-12-19
+## [1.4.0-beta.1] – 2026-12-20
 
 **This is the beta of 1.4, our biggest update so far, with a security update.** New are the **PixxelScale neo**, the scale to
 build yourself, **cards for Home Assistant**, **picture-in-picture** for the camera, **electricity per print** and everything around
