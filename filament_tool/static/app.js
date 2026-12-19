@@ -14481,10 +14481,10 @@ function setupScale(id, at = "") {
     if (!step) { if (at === "place") return sh.close(true); step = 1; return draw(); }
     // it was set up before and still shows a weight (with a wrong zero point: not clearly less than nothing)
     const c = d || scaleOf(id) || {};
-    if (step === 1 && (c.calibrated || c.zero_off) && c.grams > (c.zero_off ? -50 : 50) &&
-        !await askConfirm(L("Something still seems to hang on the scale. If you set it to zero like this, every weight is wrong afterwards."), { title: L("Take everything off"), ok: L("Set to zero anyway") })) return;
+    const asks = step === 1 && (c.calibrated || c.zero_off) && c.grams > (c.zero_off ? -50 : 50);
+    if (asks && !await askConfirm(L("It still shows a weight. If something hangs on it while it is set to zero, every weight is wrong afterwards."), { title: L("Is the scale empty?"), ok: L("Yes, it is empty") })) return;
     busy = step === 1 ? "zero" : "calibrate"; err = ""; sent = Date.now(); tick();
-    try { await api(`api/wreader/${id}/scale`, { method: "POST", body: { do: busy, ...(busy === "calibrate" ? { g: Math.round(outW(plainNum(q("#scaleg").value))) } : {}) } }); }
+    try { await api(`api/wreader/${id}/scale`, { method: "POST", body: { do: busy, ...(asks ? { empty: true } : {}), ...(busy === "calibrate" ? { g: Math.round(outW(plainNum(q("#scaleg").value))) } : {}) } }); }
     catch (x) { busy = ""; err = tr(x.message); tick(); }
   };
   draw();

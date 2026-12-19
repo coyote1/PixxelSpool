@@ -117,7 +117,7 @@ def _off_by(sid: int, grams: float) -> Optional[float]:
     if sp["status"] == "empty":
         return None
     net, tare = brands.net_g(sp), brands.tare_g(sp)
-    if sp["remain_pct"] is None or _too_heavy(sp, grams):
+    if sp["remain_pct"] is None or _too_heavy(sp, grams) or grams < tare:      # weigh() says what is wrong
         return net
     rest = max(0.0, min(float(net), grams - tare))
     off = abs(rest - net * float(sp["remain_pct"]) / 100)
@@ -265,8 +265,9 @@ def _taken_off(r: dict) -> None:
 
 # ---------------------------------------------------------------- setting it up
 
-def order(rid: str, do: str, g=None) -> dict:
-    """Zero the empty scale, or calibrate it with a known weight on it. It carries it out with its next hello."""
+def order(rid: str, do: str, g=None, empty: bool = False) -> dict:
+    """Zero the empty scale, or calibrate it with a known weight on it. It carries it out with its next hello.
+    empty: the user looked, nothing hangs on it although it shows a weight (a new ring, the zero point moved)."""
     if do not in ("zero", "calibrate"):
         raise ValueError("Unknown order")
     if do == "calibrate" and not (valid(g) and 100 <= g <= 5000):
@@ -280,7 +281,7 @@ def order(rid: str, do: str, g=None) -> dict:
         # about 0 while that still hangs there, and far less once it is gone
         g0, off = wireless_reader.state(rid).get("grams"), bool(r.get("zero_off"))
         known = off or (r.get("cal") and g0 is not None)
-        loaded = bool(known) and (g0 is None or g0 > (-LOAD_G if off else LOAD_G))
+        loaded = bool(known) and not empty and (g0 is None or g0 > (-LOAD_G if off else LOAD_G))
         st["order"] = {"loaded": loaded, "id": max(int(time.time()), (st.get("order") or {}).get("id", 0) + 1), "do": do, "g": int(round(g)) if do == "calibrate" else 0,
                        "at": time.time(), "state": "waiting"}
     return live(r["id"])

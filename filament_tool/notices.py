@@ -19,6 +19,7 @@ log = logging.getLogger(__name__)
 
 KEEP_DAYS = 90
 CHECK_EVERY = 30        # seconds
+AWAY_S = 12 * 3600      # a printer message gone this long may be told again
 TOGETHER = 90           # seconds: an error message and a pause this close belong together
 LATE_WAITS = (30, 120, 600)     # seconds before each attempt to read a print file after the print
 MORNING = 8             # what went wrong at night is reported from this hour on
@@ -211,6 +212,8 @@ class Watcher(threading.Thread):
         self.get_printers, self.get_pname, self.get_ha, self.get_job, self.on_new = get_printers, get_pname, get_ha, get_job, on_new
         self.on_stock = on_stock        # something about a spool changed: the pages load the stock again
         self._msgs: dict = {}        # printer -> codes of the messages it shows right now
+        self._away: dict = {}        # printer -> code of a message that went -> since when
+        self._stood: dict = {}       # printer -> codes it showed at the first look after a start, as long as they stay
         self._bad_at: dict = {}      # printer -> (when, code) of the error message that last came into the bell
         self._paused: dict = {}      # printer -> (when, key) of the last "Print paused"
         self._job_state: dict = {}
@@ -240,7 +243,7 @@ class Watcher(threading.Thread):
     def forget(self, pid: str) -> None:
         """A printer was removed: a new one may get the same id and must not take over its print or its messages."""
         with self._lock:
-            for d in (self._msgs, self._bad_at, self._paused, self._job_state, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._stood, self._bad_at, self._paused, self._job_state, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._task, self._saved, self._outs):
                 d.pop(pid, None)
         with db.session() as conn:
@@ -369,19 +372,26 @@ class Watcher(threading.Thread):
             if m["ecode"] not in self._msgs.get(pid, ()):
                 saw_message(m, hms._dev(sn), pid, first=pid not in self._msgs)
         fresh = {m["ecode"] for m in msgs} - self._msgs[pid] if pid in self._msgs else set()
-        if pid in self._msgs:
+        now, first = {m["ecode"] for m in msgs}, pid not in self._msgs
+        if not first:
             gone = self._msgs[pid]
         else:                   # after a restart: what was told before and may have gone meanwhile
             start = f"hms:{pid}::"
             with db.session() as conn:
                 gone = {r[0][len(start):] for r in conn.execute("SELECT key FROM notices WHERE substr(key, 1, ?) = ? AND key NOT LIKE '%#%'",
                                                                 (len(start), start)).fetchall()}
-        if gone := gone - {m["ecode"] for m in msgs}:
-            # a message without a print is told once while it stands; gone for good, it may come again (not a flickering one)
+        # a message without a print is told once while it stands; gone for AWAY_S it may come again (not one that is only
+        # missing for a moment, e.g. right after the printer was switched on)
+        away = self._away.setdefault(pid, {})
+        for c in gone - now:
+            away.setdefault(c, time.time())
+        if over := [c for c, since in away.items() if time.time() - since > AWAY_S]:
             with db.session() as conn:
-                conn.executemany("UPDATE notices SET key = key || '#' || id WHERE key = ? AND ts < datetime('now', 'localtime', '-12 hours')",
-                                 [(f"hms:{pid}::{c}",) for c in gone])
-        self._msgs[pid] = {m["ecode"] for m in msgs}
+                conn.executemany("UPDATE notices SET key = key || '#' || id WHERE key = ?", [(f"hms:{pid}::{c}",) for c in over])
+        for c in {*over, *now}:
+            away.pop(c, None)
+        self._msgs[pid] = now
+        self._stood[pid] = now if first else self._stood.get(pid, set()) & now
         off = muted() if msgs else set()
         loud = [m for m in msgs if m["ecode"] not in off]
         at = time.monotonic()
@@ -441,10 +451,11 @@ class Watcher(threading.Thread):
                        "Print paused on {2}: {3}. {1} ({0})" if pn else "Print paused: {2}. {1} ({0})",
                        [m["code"], m["text"], pn, name] if pn else [m["code"], m["text"], name], "bad", link(m))
             remember("printer", key, "")
-        # restarted after the end of a print without an id: its start is not known any more, its messages were told
+        # restarted after the end of a print without an id: its start is not known any more; the messages that stood there
+        # all along were told
         lost = task.endswith("@")
         for m in loud:   # every message once per print
-            if hms.passing(m["ecode"]) or lost and known(f"hms:{task}%:{m['ecode']}"):
+            if hms.passing(m["ecode"]) or lost and m["ecode"] in self._stood[pid] and known(f"hms:{task}%:{m['ecode']}"):
                 continue
             if m["text"]:
                 tpl, a = ("Printer error {0} ({2}): {1}", [m["code"], m["text"], pn]) if pn else ("Printer error {0}: {1}", [m["code"], m["text"]])

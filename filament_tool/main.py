@@ -4771,9 +4771,9 @@ def wreader_live(rid: str):
 
 @app.post("/api/wreader/{rid}/scale")
 def wreader_scale(rid: str, payload: dict = Body(...)):
-    """PixxelScale: {"do": "zero"} with nothing on it, {"do": "calibrate", "g": 1000} with a known weight on it."""
+    """PixxelScale: {"do": "zero"} with nothing on it ("empty": true: the user looked), {"do": "calibrate", "g": 1000} with a known weight on it."""
     try:
-        return scales.order(rid, str(payload.get("do") or ""), payload.get("g"))
+        return scales.order(rid, str(payload.get("do") or ""), payload.get("g"), payload.get("empty") is True)
     except KeyError:
         return JSONResponse({"error": "Reader not found"}, status_code=404)
     except ValueError as e:
