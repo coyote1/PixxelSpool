@@ -209,7 +209,7 @@ def normalize(raw: dict) -> Optional[dict]:
     """One Spoolman spool in a fixed shape; None when it has no id."""
     sid = raw.get("id")
     try:
-        sid = int(float(sid))
+        sid = int(_num(sid))
     except (TypeError, ValueError):
         return None
     fil = raw.get("filament") if isinstance(raw.get("filament"), dict) else {}

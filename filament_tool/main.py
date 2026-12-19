@@ -2579,7 +2579,11 @@ def orders_export(year: str):
     w = csv.writer(out, delimiter=";" if de else ",")
     w.writerow(["date", "shop", "kind", "order_no", "invoice_no", "items", "spools", "subtotal", "shipping", "credits_used",
                 "credits_value", "store_credit", "total", "credits_earned", "receipt"])
-    key = lambda o: (o.get("invoice") or {}).get("no") or o.get("id")      # one invoice can belong to two orders
+    import hashlib
+
+    def key(o):         # one invoice can belong to two orders; two shops can use the same number
+        pdf = invoice.path(o.get("id")) if o.get("invoice") else None
+        return hashlib.sha256(pdf.read_bytes()).hexdigest() if pdf else o.get("id")
     with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
         for o in orders:
             pdf = invoice.path(o.get("id")) if o.get("invoice") else None

@@ -3513,7 +3513,7 @@ async function ctlChange(e) {
   const el = e.target.closest("[data-ctltemp], [data-ctlfan], [data-pspeed]"); if (!el) return;
   const pid = el.dataset.printer || el.closest("[data-printer]")?.dataset.printer;
   try {
-    if (el.dataset.ctltemp) await ctl(pid, "temp", { part: el.dataset.ctltemp, nozzle: +el.dataset.nozzle, value: outT(el.value) ?? 0 });
+    if (el.dataset.ctltemp) await ctl(pid, "temp", { part: el.dataset.ctltemp, nozzle: +el.dataset.nozzle, value: Math.max(0, outT(el.value) ?? 0) });      // 0 typed in °F: off, too
     else if (el.dataset.ctlfan) await ctl(pid, "fan", { fan: +el.dataset.ctlfan, value: +el.value });
     else await ctl(pid, "speed", { level: +el.value });      // no message when it worked: the new value is right there
   } catch (err) { toast(tr(err.message)); }
@@ -6649,7 +6649,7 @@ function connectLive() {
   es.onerror = () => {
     setReader({ status: "disconnected", detail: T("offline") });
     // a proxy answered instead of the server (502 while it restarts): the browser gives up, so try again here
-    if (es.readyState === 2 && !es.gone) { es.gone = true; setTimeout(connectLive, 5000); }
+    if (es.readyState === 2 && !es.gone) { es.gone = true; setTimeout(() => document.body.classList.contains("locked") || connectLive(), 5000); }     // not at the sign-in
   };
   // connected again (server restart, update): the stock check may have changed while this page heard nothing
   es.onopen = async () => {
@@ -14808,7 +14808,7 @@ const WIZ = [
       : wizHead("reader", L("NFC reader"), L("Bambu Lab spools have an NFC chip, usually under the logo. An NFC reader reads it: material, color and weight. Hold a spool to it and PixxelSpool shows you its place right away. Plug in your reader and put a spool on it to test.")) },
   { title: "Storage", borrow: "#layouttool", wide: true, help: () => $("#cabhelp").click(),
     enter: () => {
-      cedOpen = null; blankCabDraft(); drawCabEditor();      // all closed: the overview with "Add another storage"
+      cedOpen = null; if (!cabDraft) blankCabDraft(); drawCabEditor();      // back from a later step: what was entered stays; all closed: the overview with "Add another storage"
       if (!wiz.cabHelpSeen) { wiz.cabHelpSeen = true; setTimeout(() => WIZ[wiz.i] === WIZ.find((x) => x.borrow === "#layouttool") && $("#cabhelp").click(), 450); }  // the explanation opens by itself the first time
     },
     intro: () => wizHead("storage", L("Set up your storage"), L("Tell PixxelSpool where your spools are. It then knows a slot for each one. Tap ? for the short film.")),

@@ -5,6 +5,7 @@ import json
 import logging
 import re
 import sqlite3
+import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator, Optional
@@ -405,6 +406,7 @@ def session(path: Path | None = None, write: bool = False) -> Iterator[sqlite3.C
 
 # Backups before small, frequent actions (deleting a spool, finishing a stock check): one copy per series is enough.
 # Within this many minutes after such a backup no new one is made, so it keeps the state before the first action.
+_copying = threading.Lock()        # two copies at once would take the same name
 SERIES_MIN = {"before-delete": 30, "before-audit": 30, "before-batch": 30}
 KEEP_EVENT_MIN = 10        # always keep at least this many backups before actions, even when they are old
 
@@ -456,10 +458,11 @@ def backup(reason: str, series: bool = True) -> Path:
         prune_backups(int(settings.load().get("backup_keep_days", 30)))
     except Exception as e:      # pruning must never stop a backup
         logging.getLogger("db").warning("Old backups not pruned: %s", e)
-    at = datetime.now()
-    while (target := folder / f"inventory-{at:%Y-%m-%d-%H%M%S}-{reason}.db").exists():      # two in one second: both stay
-        at += timedelta(seconds=1)
-    copy_to(target)
+    with _copying:
+        at = datetime.now()
+        while (target := folder / f"inventory-{at:%Y-%m-%d-%H%M%S}-{reason}.db").exists():      # two in one second: both stay
+            at += timedelta(seconds=1)
+        copy_to(target)
     return target
 
 

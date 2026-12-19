@@ -220,10 +220,20 @@ def _connect(c: dict):
 def _upload(t, name: str, data: bytes) -> None:
     """Under its own name only when complete: an upload that broke off must not count as a backup and push out a good one."""
     part = name + PART
-    t.put(part, data)
-    for old in t.list():        # what earlier uploads left, and one of the same minute
-        if old == name or old != part and old.startswith(PREFIX) and old.endswith(PART):
+    try:
+        there = t.list()
+    except Exception:           # some FTP servers refuse to list an empty folder
+        there = []
+    for old in there:           # what uploads that broke off left
+        if old.startswith(PREFIX) and old.endswith(PART):
             _drop(t, old)
+    try:
+        t.put(part, data)
+    except Exception:
+        _drop(t, part)          # a full share gets its room back
+        raise
+    if name in there:           # one of the same minute
+        _drop(t, name)
     try:
         t.rename(part, name)
     except Exception:           # a server that does not rename

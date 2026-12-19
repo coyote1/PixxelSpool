@@ -13,7 +13,8 @@ def run(keep: int = 30) -> str:
     folder = db.DATA_DIR / "backups"
     folder.mkdir(exist_ok=True)
     target = folder / f"inventory-{date.today():%Y-%m-%d}.db"
-    db.copy_to(target)
+    with db._copying:
+        db.copy_to(target)
     db.prune_backups(keep)                          # backups before actions (deleting, stock check …)
     day = f"{date.today() - timedelta(days=keep):%Y-%m-%d}"
     for old in folder.glob("inventory-????-??-??.db"):
