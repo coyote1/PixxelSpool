@@ -8787,7 +8787,8 @@ function drawProject() {
     const where = !main ? esc(p.bambu_no || L("missing")) :
       main.ams_slot ? `<b>${esc(amsWhere(main))}</b>` : `<b>${esc(main.slot_id ?? "–")}</b>${main.in_cabinet ? "" : " (" + L("reserve") + ")"}`;
     const more = sps.length > 1 ? " · " + T("spools", sps.length) : "";
-    const left = main && gramsLeft(main) != null ? `<span class="prnsums"><b>${esc(gText(gramsLeft(main)))}</b></span>` : "";   // grams, not percent
+    const known = sps.map(gramsLeft).filter((g) => g != null);
+    const left = known.length ? `<span class="prnsums"><b>${esc(gText(known.reduce((a, g) => a + g, 0)))}</b></span>` : "";   // of all its spools, in grams, not percent
     return `<li class="prncard projcard"${main ? ` data-spool="${main.id}" tabindex="0" role="button"` : ""}><span class="projcol">${sw(p)}</span><span class="prnbox">
       <b class="prnname">${esc(p.line)} ${esc(cname(p))}</b><span class="sub">${where}${more}</span>${p.brand ? "" : fitHint(pFit[p.line])}
       <span class="prnfoot">${main ? `<span class="sub">${esc(p.bambu_no ?? "")}</span>${left}` : (openOf(p.id)
@@ -11291,7 +11292,7 @@ function ovCards(d) {
       <div class="ringmid"><b>${distinct}</b><span>${L("Colors")}</span></div></div>
     <ul class="ringlegend fams">${famLegend.map((f) => `<li><i style="${f.bg}"></i><span class="grow"${f.title ? ` title="${esc(f.title)}"` : ""}>${esc(f.name)}</span><b>${f.n}</b><span class="sub">${pctOf(f.n, cs.length)}</span></li>`).join("")}</ul></div></div>`;
   // how the spools stand: a row per state against all spools
-  const s = st.state || {}, rows = [[L("In storage"), s.stored], [L("In the AMS"), s.in_use], [L("Opened"), s.opened], [L("Refills"), s.refill]];
+  const s = st.state || {}, rows = [[L("In storage"), s.stored], [L("In the AMS"), s.in_ams], ...(s.out ? [[L("Taken out"), s.out]] : []), [L("Opened"), s.opened], [L("Refills"), s.refill]];
   const stt = `<div class="tool ovcard" data-sv="overview"><h3>${L("Your spools")} <span class="sub">${esc(Lp(st.spools, "{0} spool", "{0} spools"))}</span></h3>
     <ul class="meters">${rows.map(([t, n]) => `<li><span>${esc(t)}</span><span class="mb"><i style="width:${(100 * (n || 0) / st.spools).toFixed(1)}%"></i></span><b>${n || 0}</b><span class="sub">${pctOf(n || 0, st.spools)}</span></li>`).join("")}</ul></div>`;
   // how long it lasts, with the usage of the last months

@@ -731,7 +731,8 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     colors = [{"id": s["id"], "hex": s.get("hex"), "colors": s.get("colors"), "name_de": s.get("name_de"), "name_en": s.get("name_en"),
                "color_name": s.get("color_name"), "line": s.get("line"), "is_refill": s.get("is_refill"),
                "g": round(_net(s) * ((s["remain_pct"] if s["remain_pct"] is not None else 100) / 100))} for s in active]
-    state = {"stored": sum(1 for s in active if s["status"] == "stored"), "in_use": sum(1 for s in active if s["status"] == "in_use"),
+    state = {"stored": sum(1 for s in active if s["status"] == "stored"), "in_ams": sum(1 for s in active if s["status"] == "in_use" and s.get("ams_slot")),
+             "out": sum(1 for s in active if s["status"] == "in_use" and not s.get("ams_slot")),
              "opened": sum(1 for s in active if s.get("opened_at")), "refill": sum(1 for s in active if s.get("is_refill"))}
     return {
         "stock": {"spools": len(active), "grams": round(rest_g), "value": round(value, 2), "priced": priced,
