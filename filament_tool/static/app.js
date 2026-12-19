@@ -2612,13 +2612,12 @@ function newsForModels() {
   if (printerData) newsModels = now;
 }
 // the moving pictures above the details of a tile, one per topic (by its icon)
-const npSpool = (x, y, r, col, cls = "") => `<g class="${cls}"><circle cx="${x}" cy="${y}" r="${r}" fill="#6a6c78"/><circle cx="${x}" cy="${y}" r="${r * .86}" fill="${col}"/>${[.74, .62, .5].map((k) => `<circle cx="${x}" cy="${y}" r="${r * k}" fill="none" stroke="#0003" stroke-width="${r * .03}"/>`).join("")}<path d="M${x - r * .68} ${y - r * .3}A${r * .75} ${r * .75} 0 0 1 ${x - r * .3} ${y - r * .68}" fill="none" stroke="#fff6" stroke-width="${r * .07}" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="${r * .4}" fill="#4b4d58"/>${[0, 60, 120, 180, 240, 300].map((a) => `<circle cx="${x + Math.cos(a * Math.PI / 180) * r * .31}" cy="${y + Math.sin(a * Math.PI / 180) * r * .31}" r="${r * .045}" fill="#2b2c34"/>`).join("")}<circle cx="${x}" cy="${y}" r="${r * .2}" fill="#24252c"/></g>`;
+const npSpool = (x, y, r, col, cls = "") => `<g class="${cls}"><circle cx="${x}" cy="${y}" r="${r}" fill="#6a6c78"/><circle cx="${x}" cy="${y}" r="${r * .86}" fill="${col}"/>${[.74, .62, .5].map((k) => `<circle cx="${x}" cy="${y}" r="${r * k}" fill="none" stroke="#0003" stroke-width="${r * .03}"/>`).join("")}<circle cx="${x}" cy="${y}" r="${r * .4}" fill="#4b4d58"/>${[0, 60, 120, 180, 240, 300].map((a) => `<circle cx="${x + Math.cos(a * Math.PI / 180) * r * .31}" cy="${y + Math.sin(a * Math.PI / 180) * r * .31}" r="${r * .045}" fill="#2b2c34"/>`).join("")}<circle cx="${x}" cy="${y}" r="${r * .2}" fill="#24252c"/></g><path d="M${x - r * .68} ${y - r * .3}A${r * .75} ${r * .75} 0 0 1 ${x - r * .3} ${y - r * .68}" fill="none" stroke="#fff6" stroke-width="${r * .07}" stroke-linecap="round"/>`;
 const npCols = ["#e72d72", "#ff7a3d", "#ffc53d", "#39b36b", "#2fb5c8", "#4c8dff", "#8d5bd6", "#f2f0ea", "#8b8e98", "#b0744a"];
 const npGlass = (x, y, w, h, r = 16, cls = "") => `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#ffffff1c" stroke="#ffffff2e"/>`;
 const NEWS_PICS = {
-  pixxelscale: () => `<path d="M163 300 222 120h56l59 180z" fill="#3b3d49"/>${npSpool(250, 98, 80, "#e72d72", "np-turn")}<circle cx="250" cy="98" r="19" fill="#24252c"/><path d="m241 91 8 14m0-14-8 14M251 91l8 14m0-14-8 14" fill="none" stroke="#ff4d9d" stroke-width="3.6" stroke-linecap="round"/>
-    <path d="M250 18C340 12 372 -30 384 -90" fill="none" stroke="#e72d72" stroke-width="3"/>
-    ${npGlass(372, 58, 170, 88, 24)}<g class="np-count">${["742 g", "738 g", "735 g", "731 g"].map((t, i) => `<text x="457" y="104" text-anchor="middle" class="np-big" style="animation-delay:${i * 1.5}s">${t}</text>`).join("")}</g><rect x="396" y="120" width="122" height="8" rx="4" fill="#ffffff26"/><rect class="np-drain" x="396" y="120" width="92" height="8" rx="4" fill="#ff4d9d"/>`,
+  pixxelscale: () => `<path d="M163 300 222 120h56l59 180z" fill="#3b3d49"/><path d="M250 18C340 12 372 -30 384 -90" fill="none" stroke="#e72d72" stroke-width="3" class="np-thread"/><g class="np-hang">${npSpool(250, 98, 80, "#e72d72", "np-turn")}</g><circle cx="250" cy="98" r="19" fill="#24252c"/><path d="m241 91 8 14m0-14-8 14M251 91l8 14m0-14-8 14" fill="none" stroke="#ff4d9d" stroke-width="3.6" stroke-linecap="round"/>
+    ${npGlass(372, 58, 170, 88, 24)}<text x="474" y="104" text-anchor="end" class="np-big" data-npg>742</text><text x="482" y="104" class="np-big">g</text><rect x="396" y="120" width="122" height="8" rx="4" fill="#ffffff26"/><rect x="396" y="120" width="90" height="8" rx="4" fill="#ff4d9d" data-npb/>`,
   lock: () => `${[66, 88, 110].map((r, i) => `<circle cx="320" cy="100" r="${r}" class="np-ring" style="animation-delay:${i * .5}s"/>`).join("")}<path d="M320 34 372 54v42c0 36-22 58-52 72-30-14-52-36-52-72V54z" fill="#ffffff1f" stroke="#ffffff55" stroke-width="2"/>
     <rect x="296" y="92" width="48" height="38" rx="9" fill="#fff"/><path d="M305 92V81a15 15 0 0 1 30 0v11" fill="none" stroke="#fff" stroke-width="7"/><circle cx="320" cy="109" r="5" fill="#1d5c48"/><path d="M320 110v9" stroke="#1d5c48" stroke-width="4" stroke-linecap="round"/>
     ${[[60, 56, 0], [40, 120, .9], [90, 160, 1.7]].map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="6" fill="#ff7a6b" class="np-hit" style="animation-delay:${d}s"/>`).join("")}`,
@@ -2636,6 +2635,23 @@ const NEWS_PICS = {
   spool: () => `<g class="np-old"><circle cx="250" cy="100" r="72" fill="#6a6c78"/><circle cx="250" cy="100" r="62" fill="#ffffff14"/><circle cx="250" cy="100" r="62" fill="#39b36b" class="np-empty"/><circle cx="250" cy="100" r="29" fill="#4b4d58"/><circle cx="250" cy="100" r="14" fill="#24252c"/></g><path d="M340 100h52m-16-14 16 14-16 14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" class="np-blink"/><g class="np-new">${npSpool(478, 100, 72, "#39b36b")}</g>`,
 };
 const newsPic = (t) => `<div class="npic" data-np="${esc(t.icon)}" aria-hidden="true">${NEWS_PICS[t.icon] ? `<svg viewBox="84 0 472 200">${NEWS_PICS[t.icon]()}</svg>` : `<span class="npico">${icon(t.icon)}</span>`}</div>`;
+// the scale in its picture: the spool is hung on, the weight settles like on a real scale, then the print uses it up
+function npWeigh(root) {
+  const num = root.querySelector("[data-npg]"), bar = root.querySelector("[data-npb]");
+  if (!num || calmOn() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const G = 742, set = (g) => { num.textContent = Math.round(g); bar.setAttribute("width", Math.max(8, 122 * Math.min(g, 1000) / 1000)); };
+  set(0);
+  const t0 = performance.now() + 420;
+  const tick = (g) => setTimeout(() => { if (!num.isConnected) return; set(g); tick(g > 600 ? g - 1 : G); }, 1100);
+  const settle = (t) => {
+    if (!num.isConnected) return;
+    const x = (t - t0) / 1000;
+    if (x >= 1.3) { set(G); return tick(G - 1); }
+    set(x <= 0 ? 0 : G * (1 - Math.exp(-5.5 * x) * Math.cos(6.5 * x)));
+    requestAnimationFrame(settle);
+  };
+  requestAnimationFrame(settle);
+}
 // a tile opens its details inside the window (`more` in news.py), only the button there leads to the place itself
 async function newsWindow(r, seen) {
   const n = r.item || {}, tiles = n.tiles || [], b = n.button;
@@ -2673,6 +2689,7 @@ async function newsWindow(r, seen) {
         ${newsPic(t)}<h3>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</h3><p class="newslead">${esc(L(t.text))}</p>
         <ul>${t.more.map((x) => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
         <div class="npfoot">${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite hidden>${esc(L("To the build page"))}</a>` : ""}${t.go ? `<button type="button" class="primary" data-dx="${i}">${esc(L("Open it"))}</button>` : ""}</div>`;
+      npWeigh(dlg);
       if (t.site) api("api/wreader").then((d) => { const a = dlg.querySelector("[data-nsite]"); if (a) { a.href = `${d.installer}#device=${t.site}&lang=${LANG}`; a.hidden = false; } }).catch(() => {});
       dlg.classList.add("one"); dlg.scrollTop = 0; dlg.querySelector(first ? "[data-nback]" : "[data-nto]:last-child").focus({ preventScroll: true });
     };
@@ -5495,21 +5512,24 @@ const refillSwitch = (on) => `<label class="tgl" title="${esc(L("Refill: filamen
 // release notes (CHANGELOG excerpt) as simple formatted text: version and section headings, bullets, bold, code
 function mdNotes(md) {
   const inl = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>").replace(/\n/g, "<br>");
-  const out = []; let li = null, inList = false;
+  const out = []; let li = null, inList = false, para = [];
   // a long list (a big release) shows the titles, a tap opens the text
   const long = String(md || "").length > 3000;
   const item = (t) => { const m = long && t.match(/^\*\*(.+?):?\*\*:?\s*(\S[\s\S]*)$/); return m ? `<li class="fold"><details><summary>${inl(m[1])}</summary>${inl(m[2])}</details></li>` : `<li>${inl(t)}</li>`; };
   const flush = () => { if (li != null) { out.push(item(li)); li = null; } };
-  const close = () => { flush(); if (inList) { out.push("</ul>"); inList = false; } };
+  // lines wrapped in the file belong to one paragraph, only an empty line ends it
+  const endPara = () => { if (para.length) { out.push(`<p>${inl(para.join(" "))}</p>`); para = []; } };
+  const close = () => { endPara(); flush(); if (inList) { out.push("</ul>"); inList = false; } };
   for (const raw of String(md || "").split("\n")) {
     const line = raw.trimEnd();
     if (li != null && /^\s+-\s+/.test(line)) { li += "\n" + line.replace(/^\s+-\s+/, "• "); continue; }     // a point below a point stays with it
-    if (/^\s*-\s+/.test(line)) { flush(); if (!inList) { out.push("<ul>"); inList = true; } li = line.replace(/^\s*-\s+/, ""); continue; }
+    if (/^\s*-\s+/.test(line)) { endPara(); flush(); if (!inList) { out.push("<ul>"); inList = true; } li = line.replace(/^\s*-\s+/, ""); continue; }
     if (li != null && /^\s+\S/.test(line)) { li += " " + line.trim(); continue; }
+    if (para.length && /^[^#\s]/.test(line)) { para.push(line.trim()); continue; }
     close();
     if (/^##\s/.test(line)) out.push(`<h4>${inl(line.replace(/^##\s+/, "").replace(/[[\]]/g, ""))}</h4>`);
     else if (/^###\s/.test(line)) out.push(`<h5>${inl(line.replace(/^###\s+/, ""))}</h5>`);
-    else if (line.trim()) out.push(`<p>${inl(line)}</p>`);
+    else if (line.trim()) para = [line.trim()];
   }
   close();
   return out.join("");
