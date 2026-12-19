@@ -19,6 +19,7 @@ log = logging.getLogger(__name__)
 
 KEEP_DAYS = 90
 CHECK_EVERY = 30        # seconds
+TOGETHER = 90           # seconds: an error message and a pause this close belong together
 LATE_WAITS = (30, 120, 600)     # seconds before each attempt to read a print file after the print
 MORNING = 8             # what went wrong at night is reported from this hour on
 EVENING = 22            # no shopping hints after this hour
@@ -197,6 +198,8 @@ class Watcher(threading.Thread):
         super().__init__(daemon=True, name="notices")
         self.get_printers, self.get_pname, self.get_ha, self.get_job, self.on_new = get_printers, get_pname, get_ha, get_job, on_new
         self._msgs: dict = {}        # printer -> codes of the messages it shows right now
+        self._bad_at: dict = {}      # printer -> (when, code) of the error message that last came into the bell
+        self._paused: dict = {}      # printer -> (when, key) of the last "Print paused"
         self._job_state: dict = {}
         self._job_start: dict = {}
         self._used_kwh: dict = {}    # printer -> electricity of the print that just ended, see _meter()
@@ -267,9 +270,16 @@ class Watcher(threading.Thread):
         for m in msgs:
             if m["ecode"] not in self._msgs.get(pid, ()):
                 saw_message(m, hms._dev(sn), pid, first=pid not in self._msgs)
+        fresh = {m["ecode"] for m in msgs} - self._msgs[pid] if pid in self._msgs else set()
         self._msgs[pid] = {m["ecode"] for m in msgs}
         off = muted() if msgs else set()
         loud = [m for m in msgs if m["ecode"] not in off]
+        at = time.monotonic()
+        # an error that stopped the print: one notification says both, not "paused" and the error on its own
+        stopped = next((m for m in loud if m["ecode"] in fresh and m["level"] == "bad" and m["text"]), None) if st == "pause" and (
+            prev == "running" or at - self._paused.get(pid, (-TOGETHER, ""))[0] < TOGETHER) else None
+        when, code = self._bad_at.get(pid, (-TOGETHER, ""))
+        told = at - when < TOGETHER and any(m["ecode"] == code for m in loud)      # the error came a moment before the pause and still stands
         if st in ("prepare", "slicing", "running") and prev not in ("prepare", "slicing", "running", "pause"):
             self._job_start[pid] = time.strftime("%Y-%m-%d %H:%M")
             if prev is not None:        # not after a restart in the middle of a print
@@ -317,18 +327,31 @@ class Watcher(threading.Thread):
                 new |= add("print", f"failed:{task}", tpl, [name, pn or "", g], "bad", f"print:{rec['id']}:{rec['month']}")
             elif st == "failed":
                 new |= add("print", f"failed:{task}", on("Print failed: {0}"), args, "bad")
-            elif st == "pause" and prev == "running" and (loud or not msgs):      # not when only a message switched off stopped it (door open)
-                new |= add("print", f"pause:{task}:{int(j['progress'] or 0)}", on("Print paused: {0}"), args, "warn")
+            elif st == "pause" and prev == "running" and (loud or not msgs) and not stopped and not told:      # not when only a message switched off stopped it (door open)
+                self._paused[pid] = (at, f"pause:{task}:{int(j['progress'] or 0)}")
+                new |= add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn")
             # a separate check: it must not swallow the "failed" notice above
             if st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
                 new |= self._queue_note(pid, task, pn)
+        if stopped:     # can happen more than once in a print (a second spool runs out): the progress is in the key
+            m, key = stopped, f"hms:{task}:{stopped['ecode']}"
+            hide_key(self._paused.pop(pid, (0, ""))[1])
+            new |= add("printer" if "printer" in push.kinds() else "print", f"hms:{task}@{int(j['progress'] or 0)}:{m['ecode']}",
+                       "Print paused on {2}: {3}. {1} ({0})" if pn else "Print paused: {2}. {1} ({0})",
+                       [m["code"], m["text"], pn, name] if pn else [m["code"], m["text"], name], "bad", "url:" + m["url"])
+            remember("printer", key, "")
         for m in loud:   # every message once per print
+            if hms.passing(m["ecode"]):
+                continue
             if m["text"]:
                 tpl, a = ("Printer error {0} ({2}): {1}", [m["code"], m["text"], pn]) if pn else ("Printer error {0}: {1}", [m["code"], m["text"]])
             else:
                 tpl, a = ("Printer error {0} ({1}) – please check the printer", [m["code"], pn]) if pn \
                     else ("Printer error {0} – please check the printer", [m["code"]])
-            new |= add("printer", f"hms:{task}:{m['ecode']}", tpl, a, m["level"], "url:" + m["url"])
+            if add("printer", f"hms:{task}:{m['ecode']}", tpl, a, m["level"], "url:" + m["url"]):
+                new = True
+                if m["level"] == "bad":
+                    self._bad_at[pid] = (at, m["ecode"])
         return new
 
     def _meter(self, pid: str, task: str, st: str, prev: Optional[str], j: dict) -> None:

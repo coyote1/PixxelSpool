@@ -62,6 +62,9 @@ itself before the update.
 - **Options › About:** "Request a feature" next to "Report a bug".
 
 ### Fixed
+- **Spool runs out during a print:** one notification instead of up to four, with the print and the slot.
+- **Deleting notifications:** the list is no longer drawn anew, the others move up smoothly.
+- **Jobs in narrow windows:** the four tiles are flat, and the names in the queue have room again.
 - **Print history:** with several plates it shows the picture and 3D view of the plate that was printed, also when the printer does not name it (A1). Older prints are corrected where their file is in the archive.
 - **Print file uploaded, then cancelled:** the file no longer stays in the archive.
 - **Print files in their real color** already while printing, not only afterwards.

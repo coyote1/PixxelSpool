@@ -112,6 +112,36 @@ def _tool_msg(en: dict, sec: str, ecode: str) -> bool:
     return bool(txt) and bool(_TOOL.search(txt)) and not _KEEP.search(txt)
 
 
+# a spool that ran out: the printer reports it in up to three ways at once, and in steps (wait while the rest is purged,
+# then "insert a new one" or "switched to another slot"). Per slot (or AMS) only the most telling one is shown
+_RUNOUT = re.compile(r"^(07|12|18)(\w\w)(?:2(\d)000002000[15]|2(\d)0000030002|(70)0000020007|(8011|[8C]030)|2(\d)0000030001)$")
+
+
+def _runout(ecode: str) -> Optional[tuple]:
+    """(AMS, slot or "", rank) of a message "filament ran out", the lowest rank says the most; None for others."""
+    if ecode == "03008015":         # external spool of the A1
+        return "", "", 3
+    m = _RUNOUT.match(ecode)
+    if not m:
+        return None
+    ams = m[1] if m[1] == "12" else m[1] + m[2]
+    return (ams, m[3] or m[4], 0) if m[3] or m[4] else (ams, "", 2) if m[5] else (ams, "", 3) if m[6] else (ams, m[7], 4)
+
+
+def passing(ecode: str) -> bool:
+    """Only a step on the way ("filament ran out, please wait"): what comes of it follows within a minute."""
+    r = _runout(ecode)
+    return bool(r) and r[2] == 4
+
+
+def _once(msgs: list) -> list:
+    """The messages without those that say the same as another one: see _RUNOUT."""
+    outs = {m["ecode"]: r for m in msgs if (r := _runout(m["ecode"]))}
+    def told(a: tuple) -> bool:
+        return any(b[2] < a[2] and (b[0] == a[0] or not a[0]) and (not a[1] or not b[1] or a[1] == b[1]) for b in outs.values())
+    return [m for m in msgs if m["ecode"] not in outs or not told(outs[m["ecode"]])]
+
+
 def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = False) -> list:
     """Current messages as a list of {code, ecode, text, level, area, quiet, url}. Codes without a text that are only
     "common" or "info", or in SILENT, are left out unless `quiet` (Options: show them as a quiet line)."""
@@ -147,4 +177,5 @@ def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = Fa
             out.append({"code": f"{ecode[:4]}_{ecode[4:]}", "ecode": ecode, "text": t["err"].get(ecode, ""),
                         "level": "bad", "area": AREA.get(ecode[:2], ""), "quiet": False,
                         "url": LINK.format(ecode=ecode, dev=dev, lang=lang)})
+    out = _once(out)
     return out if quiet else [m for m in out if not m["quiet"]]

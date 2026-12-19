@@ -2664,7 +2664,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { $("#stats").classList.remove("open"); $("#bell").classList.remove("open"); if (document.body.classList.contains("navopen")) { closeNav(); $("#tabmore")?.focus(); } } });
 
 // ------------------------------------------------------------ notifications (bell)
-const bell = { unread: 0, last: null, items: [] };
+const bell = { unread: 0, last: null, items: [], gone: new Set() };      // gone: deleted here, the server may still list them
 const NICON = { ok: "✓", bad: "!", warn: "!", info: "i" };
 function setBell(n) {
   if (!n) return;
@@ -2685,7 +2685,7 @@ function ago(ts) {
 }
 const ntext = (n) => L(n.title, ...(n.args || []).map((a) => (typeof a === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
 async function loadBell(toastNew = false) {
-  try { const r = await api("api/notices"); bell.items = r.items; } catch (e) { return; }
+  try { const r = await api("api/notices"); bell.items = r.items.filter((n) => !bell.gone.has(n.id)); } catch (e) { return; }
   // not when the same text shows already (with its own button, e.g. "Undo" after an automatic assignment)
   const n = bell.items[0], shown = $("#toast");
   if (toastNew && n && !n.read && (shown.hidden || !shown.textContent.startsWith(ntext(n)))) toast(ntext(n));
@@ -2713,63 +2713,90 @@ new MutationObserver((muts) => {
     }
   }
 }).observe(document.body, { childList: true, subtree: true });
-// slide a notification out to the side, then close the gap it leaves
-function noteOut(li, delay = 0, dir = 1) {
-  $("#bell .bellbody")._html = "";   // the list changes by hand: the next draw must not be skipped
-  if (CALM.matches || !li.animate) { li.remove(); return Promise.resolve(); }
-  const h = li.offsetHeight, x = `${dir * 110}%`;
-  li.style.pointerEvents = "none";
-  return li.animate([
-    { transform: li.style.transform || "translateX(0)", opacity: 1, height: `${h}px` },
-    { transform: `translateX(${x})`, opacity: 0, height: `${h}px`, offset: 0.55 },
-    { transform: `translateX(${x})`, opacity: 0, height: "0px", paddingTop: "0px", paddingBottom: "0px", marginBottom: "0px" },
-  ], { duration: 380, delay, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }).finished.then(() => li.remove());
+// slide a notification out to the side and close the gap it leaves (keep: the gap stays, the whole list goes)
+function noteOut(li, { delay = 0, dir = 1, keep = false } = {}) {
+  li.classList.add("going");
+  if (CALM.matches || !li.animate) { if (!keep) li.remove(); return Promise.resolve(); }
+  const h = li.offsetHeight, opt = { easing: "cubic-bezier(.32,.72,0,1)", fill: "forwards" };
+  const out = li.animate([{ transform: li.style.transform || "translateX(0)", opacity: li.style.opacity || 1 }, { transform: `translateX(${dir * 105}%)`, opacity: 0 }], { ...opt, duration: 300, delay }).finished;
+  if (keep) return out;
+  return li.animate([{ height: `${h}px`, paddingTop: "10px", paddingBottom: "10px", marginBottom: "6px" }, { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginBottom: "0px" }],
+    { ...opt, duration: 320, delay: delay + 110 }).finished.then(() => li.remove());
 }
 async function delNote(li, dir = 1) {
+  if (li.classList.contains("going")) return;
   const id = +li.dataset.nid;
-  bell.items = bell.items.filter((n) => n.id !== id);
-  const gone = noteOut(li, 0, dir);
-  try { setBell(await api(`api/notices/${id}`, { method: "DELETE" })); } catch (err) { toast(err.message); loadBell(); return; }
+  bell.gone.add(id); bell.items = bell.items.filter((n) => n.id !== id);
+  const gone = noteOut(li, { dir, keep: !bell.items.length });
+  bellHead();
+  try { setBell(await api(`api/notices/${id}`, { method: "DELETE" })); } catch (err) { toast(tr(err.message)); bell.gone.delete(id); await gone; li.remove(); loadBell(); return; }
   await gone;
-  if (!bell.items.length) drawBell();
+  if (!bell.items.length) bellEmpty();
 }
+async function clearBell() {
+  const body = $("#bell .bellbody"), ids = bell.items.map((n) => n.id), box = body.getBoundingClientRect();
+  ids.forEach((id) => bell.gone.add(id)); bell.items = [];
+  // only those in sight go one after the other
+  const lis = [...body.querySelectorAll("li[data-nid]:not(.going)")], seen = lis.filter((li) => { const r = li.getBoundingClientRect(); return r.bottom > box.top && r.top < box.bottom; });
+  const gone = Promise.all(lis.map((li) => noteOut(li, { delay: Math.max(0, seen.indexOf(li)) * 35, keep: true })));
+  try { setBell(await api("api/notices", { method: "DELETE" })); } catch (err) { toast(tr(err.message)); ids.forEach((id) => bell.gone.delete(id)); await gone; lis.forEach((li) => li.remove()); loadBell(); return; }
+  await gone; bellEmpty();
+}
+// the last one is gone: the list gives way to "All caught up", the window shrinks with it
+function bellEmpty() {
+  if (bell.items.length) return drawBell();       // a new one came in meanwhile
+  const body = $("#bell .bellbody"), h = body.offsetHeight;
+  body.querySelectorAll("li.going").forEach((li) => li.remove()); drawBell();
+  if ($("#bell").classList.contains("open") && !CALM.matches && body.animate && h !== body.offsetHeight) body.animate([{ height: `${h}px` }, { height: `${body.offsetHeight}px` }], { duration: 300, easing: "cubic-bezier(.32,.72,0,1)" });
+}
+const bellHead = () => setHtml($("#bell .bellbody > .bellhead"), `<b>${L("Notifications")}</b>${bell.items.length ? `<span class="sub bellcount">${bell.items.length}</span><button class="small" id="bellclear">${L("Clear all")}</button>` : ""}`);
+// every notification keeps its place and its element: a new one slides in, a deleted one out, the others do not move or flash
 function drawBell() {
-  const body = $("#bell .bellbody");
-  const html = `<div class="bellhead"><b>${L("Notifications")}</b>${bell.items.length ? `<span class="sub bellcount">${bell.items.length}</span><button class="small" id="bellclear">${L("Clear all")}</button>` : ""}</div>` +
-    (bell.items.length ? `<ul>${bell.items.map((n, i) => `<li class="${n.read ? "" : "new"} ${n.link ? "go" : ""} lvl-${esc(n.level)}" data-link="${esc(n.link)}" data-nid="${n.id}" style="--i:${Math.min(i, 8)}">
-      <i class="nico ${esc(n.level)}">${NICON[n.level] || "i"}</i><span class="grow">${esc(ntext(n))}<span class="sub">${ago(n.ts)}</span></span>
-      <button class="ndel" data-ndel="${n.id}" title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></li>`).join("")}</ul>`
-      : `<div class="bellempty"><span class="bellok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>${L("All caught up")}</b>
-         <p class="sub">${L("No notifications. Finished prints, printer errors, low filament, humid storage and spools running low show up here.")}</p></div>`);
-  // unchanged (the usual case right after opening): keep it, so the menu's opening animation is not cut by a redraw
-  if (body._html === html) return;
-  body._html = html; body.innerHTML = html;
-  const c = $("#bellclear");
-  if (c) c.onclick = async (e) => {
-    e.stopPropagation(); c.disabled = true;
-    const lis = [...body.querySelectorAll("li[data-nid]")];
-    const gone = Promise.all(lis.map((li, i) => noteOut(li, Math.min(i, 10) * 45)));
-    try { setBell(await api("api/notices", { method: "DELETE" })); } catch (err) { toast(err.message); loadBell(); return; }
-    await gone; bell.items = []; drawBell();
-  };
-  body.querySelectorAll("[data-ndel]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); delNote(b.closest("li")); }));
-  // phones: swipe a notification sideways to delete it
-  body.querySelectorAll("li[data-nid]").forEach((li) => {
-    let x0 = null, y0 = 0, dx = 0;
-    li.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; li.style.transition = "none"; }, { passive: true });
-    li.addEventListener("touchmove", (e) => {
-      if (x0 === null) return;
-      dx = e.touches[0].clientX - x0;
-      if (Math.abs(e.touches[0].clientY - y0) > Math.abs(dx)) { x0 = null; li.style.transform = ""; return; }   // scrolling
-      li.style.transform = `translateX(${dx}px)`; li.style.opacity = String(Math.max(0.3, 1 - Math.abs(dx) / 260));
-    }, { passive: true });
-    li.addEventListener("touchend", () => {
-      if (x0 === null) return; x0 = null; li.style.transition = "";
-      if (Math.abs(dx) > 90) { li.dataset.swiped = "1"; delNote(li, dx > 0 ? 1 : -1); }
-      else { li.style.transform = ""; li.style.opacity = ""; }
-    });
+  const body = $("#bell .bellbody"), open = $("#bell").classList.contains("open");
+  if (!body.querySelector(".bellhead")) { body.innerHTML = `<div class="bellhead"></div><ul></ul>`; bindBell(body); }
+  const ul = body.querySelector("ul"), going = !!ul.querySelector(".going");
+  bellHead();
+  const none = body.querySelector(".bellempty");
+  if (!bell.items.length && !going) {
+    const html = `<span class="bellok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>${L("All caught up")}</b>
+         <p class="sub">${L("No notifications. Finished prints, printer errors, low filament, humid storage and spools running low show up here.")}</p>`;
+    if (none) patchHtml(none, html); else { const d = document.createElement("div"); d.className = "bellempty"; d.innerHTML = html; body.append(d); }
+  } else none?.remove();
+  const have = new Map([...ul.children].map((li) => [+li.dataset.nid, li])), first = !have.size, ids = new Set(bell.items.map((n) => n.id));
+  for (const [id, li] of have) if (!ids.has(id) && !li.classList.contains("going")) { if (open) noteOut(li); else li.remove(); }
+  let at = ul.firstElementChild;
+  bell.items.forEach((n, i) => {
+    const old = have.get(n.id), li = old || document.createElement("li");
+    li.className = `${n.read ? "" : "new"} ${n.link ? "go" : ""} lvl-${n.level}`; li.dataset.link = n.link || ""; li.dataset.nid = n.id;
+    const html = `<i class="nico ${esc(n.level)}">${NICON[n.level] || "i"}</i><span class="grow">${esc(ntext(n))}<span class="sub">${ago(n.ts)}</span></span>
+      <button class="ndel" data-ndel="${n.id}" title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+    if (li._html !== html) { li._html = html; patchHtml(li, html); }
+    if (!old || !body.classList.contains("fresh")) li.style.setProperty("--i", Math.min(i, 8));
+    while (at?.classList.contains("going")) at = at.nextElementSibling;
+    if (li === at) at = at.nextElementSibling; else ul.insertBefore(li, at);
+    if (!old && !first && open && !CALM.matches && li.animate) {
+      li.animate([{ height: "0px", paddingTop: "0px", paddingBottom: "0px", marginBottom: "0px", opacity: 0 }, { height: `${li.offsetHeight}px`, opacity: 1 }], { duration: 320, easing: "cubic-bezier(.32,.72,0,1)" });
+    }
   });
-  body.querySelectorAll("li[data-link]").forEach((li) => (li.onclick = async () => {
+}
+function bindBell(body) {
+  const of = (e) => { const li = e.target.closest?.("li[data-nid]"); return li && !li.classList.contains("going") ? li : null; };
+  // phones: swipe a notification sideways to delete it
+  let sw = null, x0 = 0, y0 = 0, dx = 0;
+  body.addEventListener("touchstart", (e) => { sw = of(e); if (!sw) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; sw.style.transition = "none"; }, { passive: true });
+  body.addEventListener("touchmove", (e) => {
+    if (!sw) return;
+    dx = e.touches[0].clientX - x0;
+    if (Math.abs(e.touches[0].clientY - y0) > Math.abs(dx)) { sw.style.transition = sw.style.transform = sw.style.opacity = ""; sw = null; return; }   // scrolling
+    sw.style.transform = `translateX(${dx}px)`; sw.style.opacity = String(Math.max(0.3, 1 - Math.abs(dx) / 260));
+  }, { passive: true });
+  const end = () => { const li = sw; sw = null; if (!li) return; li.style.transition = "";
+    if (Math.abs(dx) > 90) { li.dataset.swiped = "1"; delNote(li, dx > 0 ? 1 : -1); } else li.style.transform = li.style.opacity = ""; };
+  body.addEventListener("touchend", end); body.addEventListener("touchcancel", () => { dx = 0; end(); });
+  body.addEventListener("click", async (e) => {
+    if (e.target.closest("#bellclear")) { e.stopPropagation(); return clearBell(); }
+    const li = of(e); if (!li) return;
+    if (e.target.closest("[data-ndel]")) { e.stopPropagation(); return delNote(li); }
     if (li.dataset.swiped) return;
     const link = li.dataset.link || "", i = link.indexOf(":"), k = link.slice(0, i), v = link.slice(i + 1);
     if (!k) return;
@@ -2790,7 +2817,7 @@ function drawBell() {
       const p = list.find((x) => String(x.id) === id); if (!p) { toast(L("Print not found")); return; }
       openPrintSheet(p, list); printSheet?.el.querySelector('[data-ps="usage"]')?.click();
     }
-  }));
+  });
 }
 // "Report a bug": the GitHub form with version, platform, browser and printer models filled in (no names or addresses)
 async function bugInfo() {

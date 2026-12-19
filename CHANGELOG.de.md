@@ -62,6 +62,9 @@ PixxelSpool selbst eine Sicherung.
 - **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“.
 
 ### Behoben
+- **Rolle während des Drucks leer:** Aus bis zu vier Mitteilungen wird eine, mit Druck und Platz.
+- **Mitteilungen löschen:** Die Liste baut sich dabei nicht mehr neu auf, die übrigen rücken weich nach.
+- **Aufträge in schmalen Fenstern:** Die vier Kacheln sind flach, und in der Warteschlange hat der Name wieder Platz.
 - **Druckverlauf:** Bei mehreren Platten zeigt der Verlauf Bild und 3D-Ansicht der gedruckten Platte, auch wenn der Drucker sie nicht nennt (A1). Ältere Drucke werden berichtigt, soweit die Datei im Archiv liegt.
 - **Druckdatei hochgeladen, dann abgebrochen:** Die Datei bleibt nicht mehr im Archiv liegen.
 - **Druckdateien in der echten Farbe** schon während des Drucks, nicht erst danach.
