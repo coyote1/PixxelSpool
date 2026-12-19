@@ -144,7 +144,7 @@ const I18N = {
     successor: (x) => L("There is another spool of this in the reserve ({0}).", x), promote: (x) => L("Move it up to {0}", x), promoted: "Moved up.",
     freed: (x) => L("Slot {0} is free now.", x), linked: "Linked to your stock. Is it somewhere else? Then use “Move”.",
     unknownColor: "I don't know this color yet. Which filament is it? I'll remember it for all future spools.",
-    fromStock: "From your stock", allOthers: "All others", alreadyMapped: "already assigned", assign: "Assign",
+    allOthers: "All others", alreadyMapped: "already assigned", assign: "Assign",
     orNew: "… or create a new filament", colorName: "Color name", bambuNo: "Bambu number", create: "Create",
     needName: "Please enter a color name", nothing: "Nothing found", notOwned: "not in stock",
     colorsOf: (o, t) => L("{0} of {1} colors", o, t), complete: "complete", missing: "missing", spools: (n) => Lp(n, "{0} spool", "{0} spools"),
@@ -418,7 +418,11 @@ function drawConts() {
     const d = cur(), i = +el.closest("[data-ci]").dataset.ci, f = el.dataset.cf;
     d[i][f] = el.type === "checkbox" ? el.checked : f === "name" ? el.value : +el.value; save(d);
   }));
-  box.querySelectorAll("[data-cdel]").forEach((b) => (b.onclick = () => { const d = cur(); d.splice(+b.dataset.cdel, 1); save(d); }));
+  box.querySelectorAll("[data-cdel]").forEach((b) => (b.onclick = async () => {
+    const i = +b.dataset.cdel, c = cur()[i], n = used[c.id] || 0;
+    if (n && !(await askConfirm(Lp(n, "Delete “{1}”? {0} spool lies inside.", "Delete “{1}”? {0} spools lie inside.", contName(c)), { ok: L("Delete") }))) return;
+    save(cur().filter((x, k) => c.id ? x.id !== c.id : k !== i));
+  }));
   box.querySelectorAll("[data-cadd]").forEach((b) => (b.onclick = () =>
     save([...cur(), { kind: b.dataset.cadd, name: "", count: 1, per: 1, desiccant: b.dataset.cadd !== "vacuum", check_weeks: 0 }])));
   box.querySelectorAll("[data-cchk]").forEach((b) => (b.onclick = async () => {
@@ -1828,7 +1832,7 @@ $("#v3ddetail").onchange = () => setPref("v3dDetail", $("#v3ddetail").value);
 $("#showreach").onchange = async () => { await saveSettings({ show_reach: $("#showreach").checked }); if (panel) render(); drawInsights(); };
 $("#showdisc").onchange = async () => { await saveSettings({ show_discontinued: $("#showdisc").checked }); drawCatalog(); };
 // minimum stock in the catalog: own minimum of the color, else the default for every color you have (or had)
-const wantOf = (p) => minStock(p.id) || (p.ever ? +(SET().min_stock_all || 0) : 0);
+const wantOf = (p) => String(p.id) in (SET().min_stock || {}) ? minStock(p.id) : (p.ever ? +(SET().min_stock_all || 0) : 0);
 const isBelow = (p) => wantOf(p) > 0 && p.owned < wantOf(p);
 const minCount = (p) => `<span class="minc${isBelow(p) ? " low" : ""}" title="${esc(L("{0} of {1} in stock", p.owned, wantOf(p)))}">${p.owned} / ${wantOf(p)}</span>`;
 // tapping a color: a card with stock and minimum (changed right there), your spools (tap = show in storage), shop and list
@@ -1856,7 +1860,7 @@ function drawCatSheetNew() {
       <span class="qty"><button class="small" data-cs="q-" aria-label="${esc(nt.qty > 1 ? L("One less") : L("Remove from shopping list"))}">${nt.qty > 1 ? "−" : "×"}</button><b>${nt.qty}</b><button class="small" data-cs="q+" aria-label="${esc(L("One more"))}">+</button></span></div>` : ""}
     ${detTiles(detTile(L("In stock"), `${p.owned}${want ? ` <small>/ ${want}</small>` : ""}`, { cls: below ? "low" : "", foot: ordN ? esc(Lp(ordN, "{0} spool ordered", "{0} spools ordered")) : "" }),
       `<div class="dtile"><span class="dlab">${L("Minimum stock")}</span><span class="qty"><button class="small" data-cs="min-" ${want ? "" : "disabled"} aria-label="${esc(L("One less"))}">−</button><b>${want || "–"}</b><button class="small" data-cs="min+" aria-label="${esc(L("One more"))}">+</button></span>${want && !own ? `<span class="dfoot">${L("default for all colors")}</span>` : ""}</div>`)}
-    ${sps.length ? detList(sps.map((s) => detRow(`${sw(s)}<span>${esc(where(s))}${s.in_cabinet || s.ams_slot ? "" : ` <span class="sub">· ${L("reserve")}</span>`}</span>`,
+    ${sps.length ? detList(sps.map((s) => detRow(`${sw(s)}<span>${esc(where(s))}${s.in_cabinet || s.ams_slot ? "" : ` <span class="sub nobr">· ${L("reserve")}</span>`}</span>`,
         `${spoolPct(s) != null ? `${spoolPct(s)} %` : ""}${s.is_refill ? `<span class="sub">${T("refill")}</span>` : ""}`, { mark: "chev", attr: `data-cs="show" data-id="${s.id}" title="${esc(L("Show in storage"))}"` })))
       : `<p class="sub">${L(p.owned ? "In use or in the AMS." : "Not in your storage.")}</p>`}
     ${detList([li?.uvp != null && !euroOnly() ? detRow(L("Price"), esc(li.uvp_refill != null ? L("RRP {0}, refill {1}", eur(li.uvp), eur(li.uvp_refill)) : L("RRP {0}", eur(li.uvp)))) : "", shopRow])}
@@ -4069,7 +4073,7 @@ async function sortEnd(apply) {
         if (op.kind === "swap") await api(`api/spools/${op.id}/swapwith`, { method: "POST", body: { other: op.other, force: !!op.force, ...un } });
         else await api(`api/spools/${op.id}/move`, { method: "POST", body: { slot_id: op.slot, manual: true, force: !!op.force, ...un } });
       } catch (err) {
-        toast(`${tr(err.message)} ${Lp(ops.length - i, "{0} change was not saved.", "{0} changes were not saved.")}`); failed = true; break;
+        toast(`${tr(err.message).replace(/([^.!?…])$/, "$1.")} ${Lp(ops.length - i, "{0} change was not saved.", "{0} changes were not saved.")}`); failed = true; break;
       }
     }
     FROZEN = false;
@@ -4176,7 +4180,7 @@ function tidyHue(hex, name = "") {
 }
 // the color family of a hue key, for the pictures: which families are shown first when there is no room for all
 const tidyFam = (k) => k[0] === 0 ? "white" : k[0] === 1 ? "black" : k[0] === 2 ? "grey" : k[0] === 5 ? "brown" : k[0] === 6 ? "metal" : k[0] === 7 ? "other"
-  : k[1] <= 1 ? "red" : k[1] <= 4 ? "orange" : k[1] <= 7 ? "yellow" : k[1] <= 16 ? "green" : k[1] <= 25 ? "blue" : k[1] <= 35 ? "purple" : "pink";
+  : k[1] <= 1 ? "red" : k[1] <= 4 ? "orange" : k[1] <= 7 ? "yellow" : k[1] <= 16 ? "green" : k[1] <= 24 ? "blue" : k[1] <= 35 ? "purple" : "pink";
 const FAM_FIRST = ["white", "red", "yellow", "green", "blue", "purple", "orange", "pink", "black", "grey", "brown", "metal", "other"];
 // a color name on a small tile: "Kirsch-rosa", "Marine-blau" – the browser alone would break "Kirschro-sa", "Mari-neblau"
 const brkName = (n) => esc(n).replace(/(?<!\p{L})(\p{L}{3,})(schwarz|weiß|grau|rot|rosa|orange|gelb|grün|blau|violett|lila|braun|beige|silber|gold)(?!\p{L})/gu, '<span class="byhand">$1\u00ad$2</span>');
@@ -6289,8 +6293,9 @@ function renderNew(el, p) {
       delivStored(s, t); toast(T("storedIn", s.slot_id || slotId));
     } catch (e) { panel.msg = e.message; render(); }
   };
-  $("#store").onclick = () => doStore(slot);
-  if ($("#toreserve")) $("#toreserve").onclick = () => doStore(p.reserve_id);
+  const once = (b, id) => { b.disabled = true; doStore(id).finally(() => (b.disabled = false)); };      // a double tap stores one spool
+  $("#store").onclick = (e) => once(e.currentTarget, slot);
+  if ($("#toreserve")) $("#toreserve").onclick = (e) => once(e.currentTarget, p.reserve_id);
   $("#other").onclick = () => { pick = { label: T("pickNew"), product: { ...pr, product_id: pr.id }, onPick: (sid, force) => doStore(sid, sid !== slot, force) }; if (view !== "storage") showView("storage"); markPick(); };
 }
 
@@ -6326,7 +6331,7 @@ function renderUnmapped(el, p) {
   el.innerHTML = `<div class="head">${sw(hex, "lg")}<div><h3>${esc(t.detailed_type)}</h3>
     <div class="sub">${hex} · ${T("variant")} ${esc(t.variant_id)}</div></div></div>
     <p>${T("unknownColor")}</p>
-    <div class="field">${T("fromStock")}<select id="prod"><option value="">${esc(L("Please choose a color"))}</option>
+    <div class="field">${L("Color")}<select id="prod"><option value="">${esc(L("Please choose a color"))}</option>
       ${same.length ? `<optgroup label="${esc(t.detailed_type)}">${opts(same)}</optgroup>` : ""}
       <optgroup label="${T("allOthers")}">${opts(p.candidates.filter((c) => c.line !== t.detailed_type))}</optgroup>
     </select></div>
@@ -6483,13 +6488,14 @@ async function keptSlot(sl) {
 }
 document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-locked], [data-kept]")) { e.preventDefault(); e.target.click(); } });
 
-let searchT;
+let searchT, searchN = 0;
 $("#q").addEventListener("input", () => {
   clearTimeout(searchT);
   searchT = setTimeout(async () => {
-    const q = $("#q").value, ul = $("#results");
+    const q = $("#q").value, ul = $("#results"), no = ++searchN;
     if (!q.trim()) { ul.hidden = true; highlight(null); return; }
     const res = await api(`api/search?q=${encodeURIComponent(q)}`);
+    if (no !== searchN) return;       // an answer that came late
     const own = res.spools.map((s) => `<li data-id="${s.id}">${sw(s)}<span>${title(s)}
       <span class="sub">${esc(s.bambu_no ?? "")}${s.status === "in_use" ? " · " + T("in_use") : ""}</span></span>
       <span class="loc">${esc(s.slot_id ?? "–")}</span></li>`);
@@ -7894,7 +7900,7 @@ const ceSample0 = (a, b, back) => back ? L("e.g. {0} to {1}, back {2}", a, b || 
 // the +/- buttons change the field and then act like typing into it
 function ceSteppers(box) {
   box.querySelectorAll(".cestep [data-step]").forEach((b) => (b.onclick = () => {
-    const i = b.parentNode.querySelector("input"), v = Math.min(+i.max, Math.max(+i.min, (+i.value || 0) + +b.dataset.step));
+    const i = b.parentNode.querySelector("input"), v = Math.min(+i.max, Math.max(+i.min, Math.trunc(+i.value || 0) + +b.dataset.step));
     if (String(v) === i.value) return;
     i.value = v; i.dispatchEvent(new Event("change"));
   }));
@@ -7981,6 +7987,7 @@ function cedBind(box) {
   box.querySelectorAll("[data-more]").forEach((d) => (d.ontoggle = () => (d.open ? cedMore.add(d.dataset.more) : cedMore.delete(d.dataset.more))));
 }
 let cabDraft = null;   // working copy while there are unapplied changes
+const cabGone = new Set();      // storages deleted here; another one that is missing in the copy came from another device
 let resDraft = null;   // #174: the same for the reserves without storage unit
 function resEdits() { return resDraft || JSON.parse(JSON.stringify(SET().reserves || [])); }
 // beta.18: every reserve is an entry of its own: it belongs to a storage (e.g. a spare compartment in the cabinet)
@@ -8262,9 +8269,10 @@ function drawCabEditorNow() {
   $("#cabeditor").querySelectorAll("[data-cedel]").forEach((b) => (b.onclick = () => {
     const d = cabEdits(), c = d[+b.dataset.cedel];
     const n = c.key ? spoolsIn(c.key) : 0;
-    if (n) { alert(L("“{0}” still holds {1} spools. Move them to another slot or check them out first, then the storage can be deleted.", c.name || c.code, n)); return; }
+    if (n) { ask(esc(L("“{0}” still holds {1} spools. Move them to another slot or check them out first, then the storage can be deleted.", c.name || c.code, n)), { noCancel: true }); return; }
     // its reserves stay, with a place of their own
     if (resIn(cabRef(c)).length) { const r = resEdits(); resIn(cabRef(c), r).forEach((x) => (x.cab = "")); resDraft = r; }
+    if (c.key) cabGone.add(c.key);
     d.splice(+b.dataset.cedel, 1); cabDraft = d; cedOpen = null; cedEach.clear(); cedMore.clear(); drawCabEditor(); notApplied();
   }));
 }
@@ -8603,6 +8611,8 @@ $("#cabreset").onclick = () => { cabDraft = null; resDraft = null; drawCabEditor
 // what saving the storage does beyond the obvious (the server's dry run): one question that lists it, none when nothing
 async function cabChangeAsk(chk) {
   const li = [], ren = chk.renamed || [], sep = ", ";
+  const d = cabEdits(), lost = CABS().filter((c) => c.key && !cabGone.has(c.key) && !d.some((x) => x.key === c.key));
+  if (lost.length) li.push(L("Meanwhile added on another device and deleted by applying: {0}", lost.map((c) => c.name || c.code).join(sep)));
   if (ren.length && SET().setup_done) li.push(Lp(ren.length, "{0} slot code changes, e.g. {1}. Labels you have printed show the old code: print them again afterwards.",
     "{0} slot codes change, e.g. {1}. Labels you have printed show the old codes: print them again afterwards.", ren.slice(0, 2).map(([a, b]) => `${tr(a)} → ${tr(b)}`).join(sep)));
   if ((chk.kept || []).length) li.push(L("These slots kept free for a color go away: {0}", chk.kept.map((x) => `${tr(x.slot)} (${x.what})`).join(sep)));
@@ -11098,6 +11108,8 @@ function drawBrands() {
     catch (e) { toast(tr(e.message)); }
   }));
   box.querySelectorAll("[data-cdel]").forEach((b) => (b.onclick = async () => {
+    const id = +b.dataset.cdel, on = openOf(id) || orderedOf(id);
+    if (!(await askConfirm(L("Delete this color?") + (on ? " " + L("It is on your shopping list or ordered and disappears there, too.") : ""), { ok: L("Delete") }))) return;
     try { await api(`api/brands/color/${b.dataset.cdel}`, { method: "DELETE" }); await loadBrands(); loadProducts(); } catch (e) { toast(tr(e.message)); }
   }));
 }
@@ -14180,7 +14192,7 @@ function drawOptSums() {
   optSum("#bambutool", ps.length > 1 ? L("{0} printers · {1} connected", ps.length, ps.filter((p) => p.status === "connected").length)
     : L(bb.status === "connected" ? "connected" : bb.status === "error" ? "Error" : off(bb) ? "switched off" : "not set up"));
   const wr = overview?.wreaders || {};
-  optSum("#readertool", hostKind() === "haapp" ? L(r.status === "ready" && !wr.online ? "ready" : !wr.paired ? "not set up" : scales().some((c) => c.online && c.calibrated === false) ? "Set up the scale" : wr.nfc_missing?.length ? "NFC module not found" : wr.nfc_shaky?.length ? "Loose contact" : wr.online ? "ready" : wr.asleep ? "asleep" : "disconnected") : `${RMODE[st.reader || "auto"]} · ${L(r.status === "ready" ? "ready" : r.status === "starting" ? "starting" : "not found")}`);
+  optSum("#readertool", hostKind() === "haapp" ? L(r.status === "ready" && !wr.online ? "ready" : !wr.paired ? "not set up" : scales().some((c) => c.online && c.calibrated === false) ? "Set up the scale" : wr.nfc_missing?.length ? "NFC module not found" : wr.nfc_shaky?.length ? "Loose contact" : wr.online ? "ready" : wr.asleep ? "asleep" : "disconnected") : `${RMODE[st.reader || "auto"]} · ${L(r.status === "ready" || wr.online ? "ready" : r.status === "starting" ? "starting" : "not found")}`);
   optSum("#hatool", L(ha.status === "connected" ? "connected" : ha.status === "error" ? "Error" : off(ha) ? "switched off" : "off"));
   optSum("#remotetool", !remoteSt ? "" : !remoteSt.installed ? L("not installed") : remoteSt.state === "Running" ? (remoteSt.https ? L("on") + " · HTTPS" : L("on")) : remoteSt.state === "Stopped" ? L("off") : L("not set up"));
   optSum("#authtool", !authSt ? "" : L(authSt.enabled ? "on" : "off"));

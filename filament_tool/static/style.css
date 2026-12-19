@@ -5654,8 +5654,8 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
   /* two tiles side by side: the name has the whole width, number and slot below it, then the state and what is left */
   #catalog .colors { grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr)); }
   #catalog .color { position: relative; padding: 8px; }
-  #catalog .color .catadd { position: absolute; right: 4px; bottom: 4px; width: 26px; height: 26px; } #catalog .color .catadd::after { inset: -10px -4px -4px -10px; } #catalog .color:has(> .catadd) .cno { padding-right: 24px; }
-  #catalog .color.below .catadd { position: relative; right: auto; bottom: auto; }
+  #catalog .color .catadd { position: absolute; right: 4px; bottom: 4px; width: 26px; height: 26px; } #catalog .color .catadd::after { inset: -10px -4px -4px -10px; } #catalog .color:not(.below):has(> .catadd) .cno { padding-right: 24px; }
+  #catalog .color.below:has(> .catadd) .meta { padding-right: 24px; }
   #catalog .color .cbody { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; align-items: baseline; }
   #catalog .color .crow { display: contents; }
   #catalog .color .cname { grid-column: 1 / -1; } #catalog .color .cslot { grid-row: 2; grid-column: 2; } #catalog .color .cno { grid-row: 2; grid-column: 1; overflow: hidden; text-overflow: ellipsis; }

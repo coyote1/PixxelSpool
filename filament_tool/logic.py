@@ -1359,7 +1359,7 @@ def unlink_new(conn: sqlite3.Connection, spool_id: int, tag: dict) -> dict:
                  "updated_at = datetime('now', 'localtime') WHERE id = ?",
                  (b["tag_uid"], b["weight_g"], b["production"], b["tag_json"], b["received_at"], spool_id))
     log(conn, spool_id, "tag_released", tag["tray_uid"][:8])
-    new, _ = store_auto(conn, tag, s["product_id"])
+    new, _ = store_auto(conn, tag, s["product_id"], ordered=False)      # "I had it already" was the answer before
     _LINKED.pop(spool_id, None)
     return new
 
@@ -1398,6 +1398,8 @@ def create_product(conn: sqlite3.Connection, line: str, color_name: str,
     bambu_no = (bambu_no or "").strip() or None
     if bambu_no and not re.fullmatch(r"[0-9A-Za-z-]{1,16}", bambu_no):
         raise InventoryError("Please enter the Bambu Lab number as on the label (digits)")
+    if bambu_no and conn.execute("SELECT 1 FROM products WHERE bambu_no = ?", (bambu_no,)).fetchone():
+        raise InventoryError("There is already a color with this number. Choose it in the list.")
     if hex_color and not re.fullmatch(r"#[0-9A-Fa-f]{6}", hex_color):
         hex_color = None
     conn.execute("INSERT OR IGNORE INTO lines (name, zone) VALUES (?, ?)",
@@ -1426,16 +1428,16 @@ def store_new(conn: sqlite3.Connection, tag: dict, product_id: int, slot_id: str
     return get_spool(conn, cur.lastrowid)
 
 
-def store_auto(conn: sqlite3.Connection, tag: dict, product_id: int, reserve: bool = False, prefer: str = "") -> tuple:
+def store_auto(conn: sqlite3.Connection, tag: dict, product_id: int, reserve: bool = False, prefer: str = "", ordered: bool = True) -> tuple:
     """Store a scanned spool without asking (spool, newly stored). The slot is chosen now, not when it was scanned: two spools
-    scanned quickly one after the other would get the same one. prefer: the order being scanned, before all others."""
+    scanned quickly one after the other would get the same one. prefer: the order being scanned, before all others. ordered: False for a spool that came with none."""
     old = conn.execute(SPOOL_SELECT + " WHERE s.tray_uid = ?", (tag["tray_uid"],)).fetchone()
     if old is not None:         # scanned twice (both sides of a spool), or another screen was faster
         return dict(old), False
     from . import insights
-    o = (insights.next_order(conn, product_id, prefer) if prefer else None) or insights.next_order(conn, product_id) or {}
+    o = ordered and ((insights.next_order(conn, product_id, prefer) if prefer else None) or insights.next_order(conn, product_id)) or {}
     slot = reserve_for(conn, _line_of(conn, product_id)) if reserve else propose_slot(conn, product_id)[0]
-    return store_new(conn, tag, product_id, slot, bool(o.get("refill")), o.get("price"), order=o.get("order") or ""), True
+    return store_new(conn, tag, product_id, slot, bool(o.get("refill")), o.get("price"), not_ordered=not ordered, order=o.get("order") or ""), True
 
 
 def _check_target(conn: sqlite3.Connection, product_id: int, slot_id: str,

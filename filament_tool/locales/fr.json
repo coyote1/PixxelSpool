@@ -815,7 +815,6 @@
  "From then on PixxelSpool recognizes it <b>like any Bambu spool.</b>": "Dès lors, PixxelSpool la reconnaît <b>comme n'importe quelle bobine Bambu.</b>",
  "From then on it's like a Bambu spool: place it on the reader to store it, take it out or see its details. Without a sticker, spools are simply managed by hand.": "Dès lors, c'est comme une bobine Bambu : pose-la sur le lecteur pour la ranger, la sortir ou voir ses détails. Sans autocollant, les bobines se gèrent simplement à la main.",
  "From your order?": "De ta commande ?",
- "From your stock": "De ton stock",
  "Front": "Devant",
  "Front row": "Rangée avant",
  "Full cooling": "Refroidissement maximal",
@@ -4056,5 +4055,11 @@
  "Receipt removed": "Reçu retiré",
  "Delete this purchase?": "Supprimer cet achat ?",
  "The attached PDF is deleted too.": "Le PDF joint est supprimé aussi.",
- "Its complaints are deleted too.": "Ses réclamations sont supprimées aussi."
+ "Its complaints are deleted too.": "Ses réclamations sont supprimées aussi.",
+ "Delete this color?": "Supprimer cette couleur ?",
+ "It is on your shopping list or ordered and disappears there, too.": "Elle est sur ta liste de courses ou commandée et disparaîtra là aussi.",
+ "There is already a color with this number. Choose it in the list.": "Une couleur porte déjà ce numéro. Choisis-la dans la liste.",
+ "Delete “{1}”? {0} spool lies inside.": "Supprimer « {1} » ? {0} bobine est dedans.",
+ "Delete “{1}”? {0} spools lie inside.": "Supprimer « {1} » ? {0} bobines sont dedans.",
+ "Meanwhile added on another device and deleted by applying: {0}": "Ajouté entre-temps sur un autre appareil et supprimé en appliquant : {0}"
 }

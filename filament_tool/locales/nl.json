@@ -815,7 +815,6 @@
  "From then on PixxelSpool recognizes it <b>like any Bambu spool.</b>": "Vanaf dan herkent PixxelSpool hem <b>als elke Bambu-spoel.</b>",
  "From then on it's like a Bambu spool: place it on the reader to store it, take it out or see its details. Without a sticker, spools are simply managed by hand.": "Vanaf dan is het als een Bambu-spoel: leg hem op de lezer om hem op te bergen, eruit te halen of de details te zien. Zonder sticker beheer je spoelen gewoon met de hand.",
  "From your order?": "Uit je bestelling?",
- "From your stock": "Uit je voorraad",
  "Front": "Voor",
  "Front row": "Voorste rij",
  "Full cooling": "Volledige koeling",
@@ -4056,5 +4055,11 @@
  "Receipt removed": "Bon verwijderd",
  "Delete this purchase?": "Deze aankoop verwijderen?",
  "The attached PDF is deleted too.": "De bijgevoegde pdf wordt ook verwijderd.",
- "Its complaints are deleted too.": "De klachten erbij worden ook verwijderd."
+ "Its complaints are deleted too.": "De klachten erbij worden ook verwijderd.",
+ "Delete this color?": "Deze kleur verwijderen?",
+ "It is on your shopping list or ordered and disappears there, too.": "Deze staat op je boodschappenlijst of is besteld en verdwijnt daar ook.",
+ "There is already a color with this number. Choose it in the list.": "Er is al een kleur met dit nummer. Kies deze in de lijst.",
+ "Delete “{1}”? {0} spool lies inside.": "“{1}” verwijderen? Er ligt {0} spoel in.",
+ "Delete “{1}”? {0} spools lie inside.": "“{1}” verwijderen? Er liggen {0} spoelen in.",
+ "Meanwhile added on another device and deleted by applying: {0}": "Intussen op een ander apparaat toegevoegd en wordt bij toepassen verwijderd: {0}"
 }

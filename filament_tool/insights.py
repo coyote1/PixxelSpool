@@ -150,12 +150,13 @@ def containers(conn: sqlite3.Connection, st: dict) -> dict:
 def shopping(conn: sqlite3.Connection, st: dict) -> dict:
     """Shopping list: spools running low without a spare, used-up colors and colors below their minimum stock."""
     low = []
-    for r in conn.execute(SPOOL_SELECT + " WHERE s.status != 'empty' AND s.remain_pct IS NOT NULL AND s.remain_pct <= ?",
+    for r in conn.execute(SPOOL_SELECT + " WHERE s.status != 'empty' AND s.remain_pct IS NOT NULL AND s.remain_pct <= ? ORDER BY s.remain_pct",
                           (st["low_remain_pct"],)):
         sp = dict(r)
-        spare = conn.execute("SELECT COUNT(*) FROM spools WHERE product_id = ? AND id != ? AND status = 'stored'",
-                             (sp["product_id"], sp["id"])).fetchone()[0]
-        if not spare:
+        # a spare is another spool of the color that is not running low itself, also one in use; a color is listed once
+        spare = conn.execute("SELECT 1 FROM spools WHERE product_id = ? AND status != 'empty' AND (remain_pct IS NULL OR remain_pct > ?)",
+                             (sp["product_id"], st["low_remain_pct"])).fetchone()
+        if not spare and all(x["product_id"] != sp["product_id"] for x in low):
             low.append(sp)
     used_up = [dict(r) for r in conn.execute(
         "SELECT p.*, l.name AS line, l.brand, l.shop_url, MAX(s.updated_at) AS emptied FROM spools s JOIN products p ON p.id = s.product_id "
@@ -2196,12 +2197,14 @@ def next_order(conn: sqlite3.Connection, product_id: int, order: Optional[str] =
 
 @settings.changes
 def set_min_stock(conn: sqlite3.Connection, product_id: int, n: int) -> None:
-    """Minimum number of spools of one color (0 = no minimum: on the list only when the last one is used up)."""
+    """Minimum number of spools of one color (0 = no minimum: on the list only when the last one is used up; kept
+    as 0 when there is a minimum for all colors)."""
     if not conn.execute("SELECT 1 FROM products WHERE id = ?", (product_id,)).fetchone():
         raise ValueError("Color not found")
-    ms = dict(settings.load().get("min_stock") or {})
+    st = settings.load()
+    ms = dict(st.get("min_stock") or {})
     ms.pop(str(product_id), None)
-    if n > 0:
+    if n > 0 or st.get("min_stock_all"):
         ms[str(product_id)] = min(99, int(n))
     settings.save({"min_stock": ms})
 

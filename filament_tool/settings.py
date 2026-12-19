@@ -970,7 +970,7 @@ def save(patch: dict) -> dict:
                     k, v = str(int(k)), int(v)
                 except (TypeError, ValueError):
                     continue
-                if 1 <= v <= 99:
+                if 0 <= v <= 99:
                     ms[k] = v
             cur["min_stock"] = dict(list(ms.items())[:500])
         if isinstance(patch.get("used_up_hidden"), dict):

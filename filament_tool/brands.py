@@ -24,8 +24,8 @@ def _int(v, lo: int, hi: int) -> Optional[int]:
     if v in (None, ""):
         return None
     try:
-        n = int(float(v))
-    except (TypeError, ValueError):
+        n = int(float(plain_number(v)) + 0.5)
+    except (TypeError, ValueError, OverflowError):
         raise InventoryError("Please enter a number")
     if not lo <= n <= hi:
         raise InventoryError("Value out of range")
@@ -161,6 +161,8 @@ def save_color(conn: sqlite3.Connection, data: dict) -> dict:
                            "WHERE p.id = ? AND l.brand IS NOT NULL", (pid,)).fetchone()
         if not row:
             raise InventoryError("Color not found")
+        if conn.execute("SELECT 1 FROM products WHERE line_id = ? AND color_name = ? AND id != ?", (row["line_id"], name, pid)).fetchone():
+            raise InventoryError("This color already exists in the line")
         conn.execute("UPDATE products SET color_name = ?, name_de = ?, name_en = ?, hex = ?, sku = ? WHERE id = ?",
                      (name, name, name, hexv or None, sku, pid))
         if "look" in data:
