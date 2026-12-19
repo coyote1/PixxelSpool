@@ -13902,10 +13902,10 @@ async function partsPick(only = "") {
 }
 // which printer gets the part, and since when: {printer, day}, or null
 function mountDialog(p) {
-  const prs = [...(printerData?.printers || []), ...(overview?.printers || [])], names = partPrinters(), has = (n) => (p.mounted || []).filter((m) => m.printer === n).length;
+  const names = partPrinters(), has = (n) => (p.mounted || []).filter((m) => m.printer === n).length;
   return new Promise((done) => {
     let pick = names.length === 1 ? names[0] : "";
-    const sh = ordSheet(L("Mount on a printer"), esc(p.name), `<div class="scaleat devadd" role="radiogroup" aria-label="${esc(L("Printer"))}">${names.map((n) => `<button type="button" role="radio" data-mp="${esc(n)}" aria-checked="${n === pick}"><span class="sapic">${printerPic(prs.find((x) => x.name === n))}</span><span><b>${esc(n)}</b>${has(n) ? `<small>${esc(L("{0} mounted already", has(n)))}</small>` : ""}</span></button>`).join("")}</div>
+    const sh = ordSheet(L("Mount on a printer"), esc(p.name), `<div class="scaleat devadd" role="radiogroup" aria-label="${esc(L("Printer"))}">${names.map((n) => `<button type="button" role="radio" data-mp="${esc(n)}" aria-checked="${n === pick}"><span class="sapic">${printerPic((printerData?.printers || []).find((x) => x.printer_name === n))}</span><span><b>${esc(n)}</b>${has(n) ? `<small>${esc(L("{0} mounted already", has(n)))}</small>` : ""}</span></button>`).join("")}</div>
       <div class="kpis ordkpis oa-kpis"><label class="kpi odate"><span class="sub">${esc(L("Mounted since"))}</span><span class="kin"><input type="date" max="${todayIso()}" value="${todayIso()}"></span></label></div>`,
       `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-mok${pick ? "" : " disabled"}>${L("Mount")}</button>`, "devadddlg mountdlg");
     const end = (v) => { sh.close(null); done(v); };
@@ -14864,7 +14864,7 @@ function setupScale(id, at = "") {
   const body = (s) => {
     const now = (d || scaleOf(id))?.at || null;
     if (s === "place") return `<h4>${L("Where does it stand?")}</h4><div class="scaleat" role="radiogroup">
-      ${holders.map((h, i) => `<button type="button" role="radio" data-sat="${i}" aria-checked="${same(now, where(h))}"><span class="sapic">${printerPic(overview?.printers?.find((p) => p.id === h.printer))}</span><span><b>${esc(h.printer_name || overview?.printers?.find((p) => p.id === h.printer)?.name || L("Printer"))}</b><small>${esc(traySlot(h.name, h.printer))}</small></span></button>`).join("")}
+      ${holders.map((h, i) => `<button type="button" role="radio" data-sat="${i}" aria-checked="${same(now, where(h))}"><span class="sapic">${printerPic((printerData?.printers || []).find((p) => p.id === h.printer))}</span><span><b>${esc(h.printer_name || overview?.printers?.find((p) => p.id === h.printer)?.name || L("Printer"))}</b><small>${esc(traySlot(h.name, h.printer))}</small></span></button>`).join("")}
       <button type="button" role="radio" data-sat="-1" aria-checked="${!now}"><span class="sapic">${icon("pixxelscale")}</span><span><b>${L("On its own")}</b><small>${L("Table or wall")}</small></span></button></div>
       <p class="sub">${esc(now ? L("PixxelSpool then knows which spool hangs there and what is left.") : L("Hang a spool on it, it is weighed, then put it away again."))}</p>`;
     if (s === "zero") return `<h4>${L("Take off only the spool")}</h4><div class="scaleoff">
