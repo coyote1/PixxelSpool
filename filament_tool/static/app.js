@@ -3422,7 +3422,7 @@ $("#today").addEventListener("click", (e) => {
       else $("#printer").scrollIntoView({ behavior: "smooth", block: "start" }); }
     else { cabClosed.delete(k); drawStorage(); document.getElementById(`cab-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); } }
   if (go === "printer") { pPageShut = false; showView("printerview"); }
-  if (go === "room") { climOpen = true; setPref("climOpen", "1"); loadClimate().then(() => $("#climate")?.scrollIntoView({ behavior: "smooth", block: "start" })); }
+  if (go === "room") { climOpen = true; setPref("climOpen", "1"); setPref("climSel", climSel = "room:"); loadClimate().then(() => $("#climate")?.scrollIntoView({ behavior: "smooth", block: "start" })); }
   if (go === "idle") { cabMode = "list"; listSort = "date"; listDesc = false; drawStorage(); }
   if (go === "gone") { const sp = allSpools().filter(usedUp); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else $("#returns").scrollIntoView({ behavior: "smooth", block: "center" }); }
   if (go === "wreader") { openOpt("readertool"); setTimeout(() => $("#wreaders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
@@ -9285,7 +9285,7 @@ async function askKeepData(name, what) {
 }
 
 // ------------------------------------------------------------ cabinet climate (Home Assistant sensors)
-let haSensors = null, climData = null, climDays = +pref("climDays", "7"), climOpen = pref("climOpen", "1") === "1";
+let haSensors = null, climData = null, climDays = +pref("climDays", "7"), climOpen = pref("climOpen", "1") === "1", climSel = pref("climSel", "");      // climSel: the one line shown in detail
 let haSwitches = null, haMeters = null;
 async function loadSensors() {
   try { [haSensors, haSwitches, haMeters] = await Promise.all([api("api/ha/sensors"), api("api/ha/switches").catch(() => []), api("api/ha/meters").catch(() => [])]); } catch (e) { haSensors = []; }
@@ -9421,17 +9421,18 @@ function monoPath(P) {
   }
   return out;
 }
-function climSvg(c, W = 600) {
+function climSvg(c, W = 600, small = false) {      // small: only the curve with its limit, for the line in the list
   const pts = c.series.filter((p) => p[2] != null);
+  if (small && pts.length < 2) return "";
   if (pts.length < 2) {
     // older readings exist, but none in the chosen range: the sensor stopped reporting (not "too few readings")
     if (c.last && !c.series.length) return `<p class="sub">${L("No readings in this period. Last stored value: {0}. Check the sensor in Home Assistant.", esc(dateTimeShort(c.last)))}</p>`;
     return `<p class="sub">${L("Not enough readings yet. PixxelSpool stores a value every 10 minutes.")}</p>`;
   }
-  const H = Math.round(Math.min(150, Math.max(110, W / 3))), pl = 30, pr = 8, pt = 8, pb = 20;
+  const H = small ? 28 : Math.round(Math.min(150, Math.max(110, W / 3))), [pl, pr, pt, pb] = small ? [2, 2, 3, 3] : [30, 8, 8, 20];
   const t0 = pts[0][0], t1 = pts[pts.length - 1][0] || t0 + 1;
   const ok = Math.min(c.ok_hum ?? c.max_hum - 10, c.max_hum - 1);
-  const hs = pts.map((p) => p[2]), lo = Math.max(0, Math.floor(Math.min(...hs, ok) / 10) * 10 - 5), hi = Math.min(100, Math.ceil(Math.max(...hs, c.max_hum) / 10) * 10 + 5);
+  const hs = pts.map((p) => p[2]), lo = small ? Math.min(...hs, c.max_hum) - 1 : Math.max(0, Math.floor(Math.min(...hs, ok) / 10) * 10 - 5), hi = small ? Math.max(...hs, c.max_hum) + 1 : Math.min(100, Math.ceil(Math.max(...hs, c.max_hum) / 10) * 10 + 5);
   const x = (t) => pl + (W - pl - pr) * (t - t0) / (t1 - t0 || 1), y = (v) => pt + (H - pt - pb) * (1 - (v - lo) / (hi - lo || 1));
   // smooth: short moving average against the 1 % sensor steps, then a monotone cubic curve (no overshoot)
   const win = Math.max(1, Math.round(pts.length / 30));
@@ -9442,6 +9443,7 @@ function climSvg(c, W = 600) {
   const grad = `<defs><linearGradient id="${gid}" gradientUnits="userSpaceOnUse" x1="0" y1="${pt}" x2="0" y2="${H - pb}">
     <stop offset="${off(c.max_hum + 3)}" style="stop-color:var(--bad)"/><stop offset="${off(c.max_hum)}" style="stop-color:var(--warn)"/>
     <stop offset="${off((ok + c.max_hum) / 2)}" style="stop-color:var(--warn)"/><stop offset="${off(ok)}" style="stop-color:var(--good)"/></linearGradient></defs>`;
+  if (small) return `<svg class="climsvg spark" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="${W}" y1="${y(c.max_hum)}" y2="${y(c.max_hum)}" class="cmax"/><path d="${line}" class="cline"/></svg>`;      // in one color, as the value beside it
   const grid = [lo, Math.round((lo + hi) / 2), hi].map((v) => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="cg"/><text x="${pl - 4}" y="${y(v) + 4}" class="ct" text-anchor="end">${v}</text>`).join("");
   const days = [], step = climDays <= 1 ? 6 * 3600 : 86400 * Math.ceil(climDays / 7);
   for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) {
@@ -9463,21 +9465,20 @@ function drawClimate() {
   if (!d || (!d.cabinets.length && !hasRoom)) { el.hidden = true; return; }
   el.hidden = false; el.classList.toggle("open", climOpen);
   const W = Math.max(240, Math.round((el.clientWidth || 640) - 34));   // drawn at its real width so labels keep their size
-  const rb = roomBad(room);
-  const sum = [...d.cabinets.map((c) => c.now ? `${esc(c.name)} ${c.now.hum != null ? fmt1(c.now.hum) + " %" : fmtT1(c.now.temp)}` : ""),
-    hasRoom && rb.length ? esc(roomText(room, rb)) : ""].filter(Boolean).map((x) => `<span class="nw">${x}</span>`).join(" · ");   // wraps between them
-  // #175: the room: current values only (no chart)
-  const roomRow = hasRoom ? `<div class="climcab climroom"><div class="climhead"><span class="cname">${L("Room")}</span><span class="climnow">${[
-    room.co2 != null && `<b class="${room.co2 > room.co2_max ? "rbad" : "rok"}">${esc(roomText({ co2: room.co2 }, ["co2"]))}</b>`,
-    room.pm25 != null && `<b class="${room.pm25 > room.pm25_max ? "rbad" : "rok"}">${esc(roomText({ pm25: room.pm25 }, ["pm25"]))}</b>`,
-    // humidity and temperature stay together on one line, like for the storage areas below
-    (room.hum != null || room.temp != null) && `<span class="climpair">${room.hum != null ? `<span>${fmt1(room.hum)} %</span>` : ""}${room.temp != null ? `<span>${fmtT1(room.temp)}</span>` : ""}</span>`,
-    room.air && `<b class="${airCls(room.air)}">${esc(L("Air: {0}", airText(room.air)))}</b>`].filter(Boolean).join("")}</span></div></div>` : "";
-  el.innerHTML = foldHead("climfold", L("Climate"), sum) + `<div class="foldbody">
-    <div class="seg on-always climrange" ${d.cabinets.length ? "" : "hidden"}>${[[1, "24 h"], [7, L("7 days")], [30, L("30 days")]].map(([v, t]) => `<button data-cd="${v}" class="${v === climDays ? "on" : ""}">${t}</button>`).join("")}</div>
-    ${roomRow}${d.cabinets.map((c) => { const h = c.now?.hum, cls = h == null ? "" : h > c.max_hum ? "rbad" : h > (c.ok_hum ?? c.max_hum - 10) ? "rwarn" : "rok";
-      return `<div class="climcab"><div class="climhead" title="${esc(L("limit {0} %", c.max_hum))}"><span class="cname">${esc(c.name)}</span>` +
-        `<span class="climnow">${h != null ? `<b class="${cls}">${fmt1(h)} %</b>` : ""}${c.now?.temp != null ? `<span>${fmtT1(c.now.temp)}</span>` : ""}${c.now ? "" : "–"}</span></div>${climSvg(c, W)}</div>`; }).join("")}</div>`;
+  // one line each: name, curve, humidity; a tap opens that one in detail. The room shows only what is too high, or its air
+  const rb = roomBad(room), one = (c) => c.now?.hum != null ? fmt1(c.now.hum) + " %" : c.now?.temp != null ? fmtT1(c.now.temp) : "–";
+  const cls = (c) => { const h = c.now?.hum; return h == null ? "" : h > c.max_hum ? "rbad" : h > (c.ok_hum ?? c.max_hum - 10) ? "rwarn" : "rok"; };
+  const sum = rb.length ? `<b class="rbad">${esc(roomText(room, rb.slice(0, 1)))}</b>` : d.cabinets.filter((c) => c.now).slice(0, 2).map((c) => `${esc(c.name)} ${one(c)}`).join(" · ");
+  const row = (key, name, mid, val, c, more) => `<button type="button" class="climrow ${c}" data-clim="${esc(key)}" aria-expanded="${climSel === key}"><span class="cname">${esc(name)}</span><span class="cmid">${mid}</span><b class="${c}">${val}</b><span class="chev">›</span></button>${climSel === key ? `<div class="climmore">${more()}</div>` : ""}`;
+  const fmt0 = (v) => Number(v).toLocaleString(NUMLOC(), { maximumFractionDigits: 0 });
+  // the details leave out what the line itself already shows
+  const roomRow = hasRoom ? row("room:", L("Room"), "", esc(rb.length ? roomText(room, rb.slice(0, 1)) : room.air ? airText(room.air) : roomText(room).split(SEP)[0]), rb.length ? "rbad" : airCls(room.air), () =>
+    `<div class="dtiles">${[room.co2 != null && rb[0] !== "co2" && ["CO₂", fmt0(room.co2) + " ppm"], room.pm25 != null && rb[0] !== "pm25" && ["PM2.5".replace(".", DEC()), fmt1(room.pm25) + " µg/m³"], room.air && rb.length && [L("Air quality"), airText(room.air)],
+      room.hum != null && [L("Humidity"), fmt1(room.hum) + " %"], room.temp != null && [L("Temperature"), fmtT1(room.temp)]].filter(Boolean).map(([k, v]) => detTile(esc(k), esc(v))).join("")}</div>`) : "";
+  const range = `<div class="seg on-always climrange">${[[1, "24 h"], [7, L("7 days")], [30, L("30 days")]].map(([v, t]) => `<button data-cd="${v}" class="${v === climDays ? "on" : ""}">${t}</button>`).join("")}</div>`;
+  el.innerHTML = foldHead("climfold", `<span class="climtitle">${L("Climate")}</span>`, sum) + `<div class="foldbody"><div class="climlist">${d.cabinets.map((c) => row(c.key, c.name, climSvg(c, 120, true), one(c), cls(c), () =>
+    `<div class="climhead">${range}<span class="sub">${[c.now?.temp != null ? fmtT1(c.now.temp) : "", esc(L("limit {0} %", c.max_hum))].filter(Boolean).join(" · ")}</span></div>${climSvg(c, W)}`)).join("")}${roomRow}</div></div>`;
+  el.querySelectorAll("[data-clim]").forEach((b) => (b.onclick = () => { const k = b.dataset.clim; setPref("climSel", climSel = climSel === k ? "" : k); drawClimate(); const n = [...el.querySelectorAll("[data-clim]")].find((x) => x.dataset.clim === k); n?.focus({ preventScroll: true }); if (climSel) fadeInParts([el.querySelector(".climmore")]); }));
   $("#climfold").onclick = () => { climOpen = !climOpen; setPref("climOpen", climOpen ? "1" : "0"); foldTo(el, climOpen); };
   el.querySelectorAll("[data-cd]").forEach((b) => (b.onclick = () => { climDays = +b.dataset.cd; setPref("climDays", String(climDays)); loadClimate(); }));
 }
