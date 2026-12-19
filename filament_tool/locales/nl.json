@@ -4061,5 +4061,6 @@
  "Delete “{1}”? {0} spool lies inside.": "“{1}” verwijderen? Er ligt {0} spoel in.",
  "Delete “{1}”? {0} spools lie inside.": "“{1}” verwijderen? Er liggen {0} spoelen in.",
  "Meanwhile added on another device and deleted by applying: {0}": "Intussen op een ander apparaat toegevoegd en wordt bij toepassen verwijderd: {0}",
- "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Elk vak is een plek in je opslag. Tik op een spoel om die te bekijken. Zonder lezer voeg je spoelen toe via Opties › Spoel handmatig toevoegen."
+ "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Elk vak is een plek in je opslag. Tik op een spoel om die te bekijken. Zonder lezer voeg je spoelen toe via Opties › Spoel handmatig toevoegen.",
+ "PixxelSpool is not reachable. Is it running, and is this device in the same network?": "PixxelSpool is niet bereikbaar. Draait het, en zit dit apparaat in hetzelfde netwerk?"
 }

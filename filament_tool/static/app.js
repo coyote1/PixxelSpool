@@ -569,7 +569,7 @@ function askColorClash(sp, c, slotId) {
 
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
-    body: opts.body ? JSON.stringify(opts.body) : undefined });
+    body: opts.body ? JSON.stringify(opts.body) : undefined }).catch((e) => { throw e.name === "AbortError" ? e : new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")); });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }   // signed out: stop here, the page reloads after sign-in
   if (!res.ok) throw new Error(tr(data.error || data.detail || res.statusText));
@@ -3508,7 +3508,8 @@ document.addEventListener("click", async (e) => {
   } catch (err) { toast(tr(err.message)); }
   b.disabled = false;
 }, true);
-document.addEventListener("change", async (e) => {
+document.addEventListener("change", ctlChange);
+async function ctlChange(e) {
   const el = e.target.closest("[data-ctltemp], [data-ctlfan], [data-pspeed]"); if (!el) return;
   const pid = el.dataset.printer || el.closest("[data-printer]")?.dataset.printer;
   try {
@@ -3516,7 +3517,7 @@ document.addEventListener("change", async (e) => {
     else if (el.dataset.ctlfan) await ctl(pid, "fan", { fan: +el.dataset.ctlfan, value: +el.value });
     else await ctl(pid, "speed", { level: +el.value });      // no message when it worked: the new value is right there
   } catch (err) { toast(tr(err.message)); }
-});
+}
 document.addEventListener("input", (e) => {
   const r = e.target.closest("[data-ctlfan]"); if (!r) return;
   r.style.setProperty("--v", r.value + "%"); r.closest(".ctltile").querySelector("output").textContent = r.value;
@@ -3528,7 +3529,7 @@ document.addEventListener("click", (e) => {
   const v = Math.max(0, Math.min(+i.max, (Math.round((+i.value || 0) / 5) * 5) + +b.dataset.tstep));
   i.value = v || "";   // 0 shows "Off"
   b.closest(".ctltile").classList.toggle("heating", v > 0);
-  clearTimeout(i._t); i._t = setTimeout(() => i.dispatchEvent(new Event("change", { bubbles: true })), 700);
+  clearTimeout(i._t); i._t = setTimeout(() => ctlChange({ target: i }), 700);      // also when the window was closed meanwhile
 });
 // buttons in AMS rows, also inside the printer card (capture: before the row's own click opens the spool)
 document.addEventListener("click", async (e) => {
@@ -6057,7 +6058,8 @@ function bindSpool(el, p) {
         `<span class="dlgnote">${esc(L("Empty spools for refills: {0} → {1}", c, c - 1))}</span>`,
         { html: true, title: L("Refill"), ok: L("Yes, an empty spool"), cancel: L("No") });
     }
-    panel.spool = await api(`api/spools/${s.id}`, { method: "PATCH", body });
+    try { panel.spool = await api(`api/spools/${s.id}`, { method: "PATCH", body }); }
+    catch (err) { e.target.checked = !on; toast(tr(err.message)); return; }
     if (body.used_empty_spool) refresh();
     const p0 = panel; setTimeout(() => { if (panel === p0) render(); }, 260);   // after the switch animation: "Wiegen" only without refill
   };
@@ -6641,9 +6643,15 @@ function connectLive() {
       drawBatch(); if (msg.dup) toast(T("batchDup"));
     }
   };
-  es.onerror = () => setReader({ status: "disconnected", detail: T("offline") });
+  es.onerror = () => {
+    setReader({ status: "disconnected", detail: T("offline") });
+    // a proxy answered instead of the server (502 while it restarts): the browser gives up, so try again here
+    if (es.readyState === 2 && !es.gone) { es.gone = true; setTimeout(connectLive, 5000); }
+  };
   // connected again (server restart, update): the stock check may have changed while this page heard nothing
   es.onopen = async () => {
+    if (connectLive.was) refresh().catch(() => {});      // what happened meanwhile did not arrive here
+    connectLive.was = true;
     const was = audit.active;
     try { audit = await api("api/audit"); } catch (e) { return; }
     if (was && !audit.active && auditReport) auditReport = false;
@@ -7373,7 +7381,7 @@ function drawDelivery() {
 function shareList() {
   const sh = insights?.shopping || {}, open = (sh.noted || []).filter((p) => p.state !== "ordered" && p.state !== "soldout");
   const lines = [...open.map((p) => ({ p, n: p.qty || 1 })), ...(sh.below_min || []).filter((p) => !open.some((x) => x.id === p.id)).map((p) => ({ p, n: p.need || 1 }))];
-  const txt = [L("Shopping list ({0})", dateShort(new Date().toISOString().slice(0, 10))), "",
+  const txt = [L("Shopping list ({0})", dateShort(todayIso())), "",
     ...lines.map(({ p, n }) => `${n}× ${p.line} ${cname(p)}${p.bambu_no ? " (" + p.bambu_no + ")" : ""}${p.refill ? " – " + L("Refill") : ""}`), "",
     L("{0} spools in total", lines.reduce((a, x) => a + x.n, 0))].join("\n");
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
@@ -8986,7 +8994,7 @@ function drawAuditReport() {
   bindAudit();
 }
 function bindAudit() {
-  const q = (sel, fn) => $("#auditbox").querySelectorAll(sel).forEach((b) => (b.onclick = () => fn(b)));
+  const q = (sel, fn) => $("#auditbox").querySelectorAll(sel).forEach((b) => (b.onclick = async () => { try { await fn(b); } catch (e) { toast(tr(e.message)); } }));
   const go = async (idx) => { audit = await api("api/audit/goto", { method: "POST", body: { idx } }); drawAudit(); };
   q("#aprev", () => go(audit.idx - 1));
   q("#anext", () => go(audit.idx + 1));
@@ -12527,7 +12535,10 @@ async function printSheetAct(b) {
   if (a === "rename") {
     if (!await savePrintName(p)) return;
     const t = ps.li?.querySelector(".grow"); if (t?.firstChild) t.firstChild.textContent = p.name || L("Print job");
-    printsChanged(); return drawPrintSheet();
+    const typed = ps.el.querySelector("[data-pproj]")?.value;
+    printsChanged(); drawPrintSheet();
+    const inp = ps.el.querySelector("[data-pproj]"); if (inp && typed != null) inp.value = typed;      // a project name not saved yet stays
+    return;
   }
   if (a === "delete") {
     if (!await removePrint(p)) return;
@@ -12552,7 +12563,8 @@ function usageEditor(det, p, list, done, cancelled) {
   const spools = allSpools().filter((s) => s.status !== "empty" || (p.detail || []).some((d) => d.spool_id === s.id))
     .sort((a, b) => (b.ams_slot ? 1 : 0) - (a.ams_slot ? 1 : 0) || title(a).localeCompare(title(b)));
   const opt = (sel) => `<option value="">${esc(L("Choose spool …"))}</option>` + spools.map((s) => `<option value="${s.id}"${s.id === sel ? " selected" : ""}>${esc(title(s))}${s.ams_slot ? " · " + esc(amsWhere(s)) : s.slot_id ? " · " + esc(s.slot_id) : ""}</option>`).join("");
-  const row = (sid, g) => `<div class="urow"><select>${opt(sid)}</select><input type="number" min="0" step="0.1" inputmode="decimal" value="${g == null ? "" : inW(Math.round(g * 10) / 10)}" placeholder="${WSYM()}" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
+  const row = (sid, g) => `<div class="urow"><select>${opt(sid)}</select><input type="number" min="0" step="0.1" inputmode="decimal" value="${g == null ? "" : inW(Math.round(g * 10) / 10)}"${g == null ? "" : ` data-g="${g}"`} placeholder="${WSYM()}" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
+  const gramsOf = (i) => i.dataset.g && i.value === i.defaultValue ? +i.dataset.g : outW(i.value) || 0;     // not touched: not rounded (ounces)
   const start = (p.detail || []).filter((d) => d.grams > 0);
   const box = document.createElement("div"); box.className = "ueditor";
   box.innerHTML = `<p class="sub">${p.skipped && p.state !== "failed" ? L("Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.")
@@ -12568,7 +12580,7 @@ function usageEditor(det, p, list, done, cancelled) {
     if (e.target.closest("[data-uadd]")) rowsEl.insertAdjacentHTML("beforeend", row());
     if (e.target.closest("[data-ucancel]")) { box.remove(); cancelled?.(); }
     if (e.target.closest("[data-usave]")) {
-      const rows = [...rowsEl.querySelectorAll(".urow")].map((r) => ({ spool_id: r.querySelector("select").value || null, grams: outW(r.querySelector("input").value) || 0 })).filter((r) => r.grams > 0);
+      const rows = [...rowsEl.querySelectorAll(".urow")].map((r) => ({ spool_id: r.querySelector("select").value || null, grams: gramsOf(r.querySelector("input")) })).filter((r) => r.grams > 0);
       if (rows.some((r) => !r.spool_id) && !await askConfirm(L("Some amounts have no spool: they count for the grams, but without a price."))) return;
       try { await api(`api/prints/${p.id}/usage`, { method: "PUT", body: { rows } }); } catch (err) { toast(tr(err.message)); return; }
       toast(L("Saved")); if (done) { box.remove(); return done(); }
