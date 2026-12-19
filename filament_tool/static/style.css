@@ -6045,3 +6045,7 @@ button.stbar:hover { background: color-mix(in srgb, var(--ink) 4%, transparent);
 #manualtool .optrow #manPrice { width: 104px; margin: 0; padding: 8px 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); font: inherit; text-align: right; }
 :is(#manualtool, #accwin) > .actions { justify-content: flex-end; margin-top: 18px; } #accstd { margin-right: auto; }
 @media (max-width: 700px) { #manualtool .optrow:has(> .seg) { flex-wrap: wrap; row-gap: 10px; } #manualtool .optrow:has(> .seg) > span { flex: 1 1 100%; } }
+@media (max-width: 700px) {
+  .accpick { display: grid; grid-template-columns: repeat(8, minmax(0, 34px)); justify-content: space-between; width: 100%; } .accpick button { width: 100%; height: auto; aspect-ratio: 1; }
+  #tools .optcard .optrow:not(:has(.ohint)) > select { max-width: 68%; text-overflow: ellipsis; }      /* nothing but a short name beside it: room for "Deutschland" */
+}
