@@ -44,9 +44,10 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Receipts of a year** as a ZIP with a table.
 - **Credits:** paste the history from the Bambu Lab store and compare your balance; store credit (gift card, referral) is a field of its own.
 - **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
+- **Hide printer messages:** a message that hangs although it is settled can be hidden on the printer's card. If the printer reports it again, it shows up again.
 - **Message 0500_0300_0001_000A** (“System state is abnormal, restore factory settings”): PixxelSpool now opens a window with the tip to restart the printer first.
 - **Switch off single printer messages:** Options › Alerts shows the last 10 messages of your printers and how often each came in 7 days. Switch off the ones you do not need, for example the open door, and on again whenever you like.
-- **Glass effect in switches** can be turned off (Options › Appearance, per device): the highlight then glides over without the drop of glass.
+- **Glass effect in switches** can be turned off (Options › App › Motion and effects, per device): the highlight then glides over without the drop of glass.
 - **Without a reader:** the card “Place a spool on the reader” has a button “Add manually”.
 
 ### Changed
@@ -100,7 +101,7 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Print file uploaded, then cancelled:** the file no longer stays in the archive.
 - **Print files in their real color** already while printing, not only afterwards.
 - **A spool tapped in “Plan a project”, “Check 3MF” or “Color from picture”:** its card opens in view instead of behind the window.
-- **Options › Appearance:** “Chosen spool pulses” and “Dim the other spools” are kept after a reload.
+- **Options › App › Motion and effects:** “Chosen spool pulses” and “Dim the other spools” are kept after a reload.
 - **Safari no longer slows down:** when PixxelSpool stayed open in Safari for hours during a print, its memory grew until the page was reloaded. In the camera mode Max, the small picture is now much lighter; the large window still shows every frame at full resolution.
 - **Camera in Safari:** after a few visits to the printer page on iPhone, iPad or Mac the app loaded nothing any more, because old camera pictures stayed connected.
 - **Keyboard on the iPhone:** the field you type in is no longer behind the keyboard. Numbers are selected when you tap them, and the page behind stays where it was.
@@ -109,6 +110,10 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Virtual printers** show up in Bambu Studio with their name instead of the serial number.
 - **Phone:** the printer card and the AMS on the printer page fold with the arrow (thanks @mohoel).
 - **Virtual printer:** Bambu Studio also sends when the real printer requires signed commands.
+- **Sent from Bambu Studio, but not in the queue:** a message now tells you, for example when the print archive is off.
+- **Stock check** no longer stops at a slot whose spool is in the AMS or taken out.
+- **“Change amounts” of a print** keeps a spool that is used up by now, and its cost.
+- **“PixxelSpool is not reachable” in Safari** although everything was running: a tap after a short break gets through now.
 - **Virtual printer:** with several printers, Bambu Studio sometimes showed the serial number instead of the name. The model now comes first ("PS: H2C Queue"), so that it is not cut off.
 - **Messages on the phone** use the full width instead of running narrowly over four lines.
 - **Tidying up:** undo after clearing the storage restores it at once.

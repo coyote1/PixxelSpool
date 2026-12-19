@@ -3949,7 +3949,7 @@
  "Tidied up, easier to read on the phone.": "Más ordenado y fácil de leer en el móvil.",
  "Colors by line or by hue, with what you still have and a + for the shopping list.": "Colores por línea o por tono, con lo que te queda y un + para la lista de compras.",
  "The storage as a list: sort by tapping the column, search right in the list.": "El almacén como lista: ordena tocando la columna y busca en la propia lista.",
- "Noticed and checked out with one tap.": "Detectadas y dadas de baja con un toque.",
+ "Noticed and checked out with one tap.": "Detectada y dada de baja con un toque.",
  "When a spool runs out during a print, PixxelSpool splits the print between the old and the new one.": "Si una bobina se acaba durante la impresión, PixxelSpool reparte la impresión entre la antigua y la nueva.",
  "After a cancelled print it asks whether you want to weigh what is left.": "Tras una impresión cancelada te pregunta si quieres pesar lo que queda.",
  "Messages of your printers that you do not need can be switched off one by one.": "Los mensajes de tus impresoras que no necesites se desactivan uno a uno.",
@@ -4173,5 +4173,9 @@
  "Switch the printer off and on again after a minute.": "Apaga la impresora y vuelve a encenderla al cabo de un minuto.",
  "Reset it to factory settings only if the message comes back after that.": "Restablece los ajustes de fábrica solo si el mensaje vuelve a aparecer después.",
  "A restart often helps": "Reiniciar suele ayudar",
- "A restart of the printer often helps.": "Reiniciar la impresora suele ayudar."
+ "A restart of the printer often helps.": "Reiniciar la impresora suele ayudar.",
+ "{0} spool in total": "{0} bobina en total",
+ "Received from the slicer, but the print archive is switched off: {0}": "Recibido del laminador, pero el archivo de impresiones está desactivado: {0}",
+ "Received from the slicer, but not added to the print queue: {0}": "Recibido del laminador, pero no añadido a la cola de impresión: {0}",
+ "Hidden. If the printer reports it again, it shows up again.": "Oculto. Si la impresora lo vuelve a indicar, aparece de nuevo."
 }

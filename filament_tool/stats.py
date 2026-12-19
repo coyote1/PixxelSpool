@@ -347,11 +347,14 @@ def _pf(printer: str) -> tuple:
     return " AND COALESCE(printer, ?) = ?", (_first_printer(), printer)
 
 
-def prints_of(conn: sqlite3.Connection, month: str, printer: str = "") -> list:
+def prints_of(conn: sqlite3.Connection, month: str, printer: str = "", frm: str = "", to: str = "") -> list:
     """Recorded prints of one month (YYYY-MM), newest first; printer = only that printer's."""
     if len(month) != 7 or month[4] != "-" or not (month[:4] + month[5:]).isdigit():
         return []
     w, a = _pf(printer)
+    if _day(frm) or _day(to):       # only the days of the chosen period, like the number on the button
+        frm, to = period(frm, to)
+        w, a = w + " AND ts >= ? AND ts <= ?", (*a, frm, to + " 99")
     return [_print(conn, r) for r in conn.execute("SELECT * FROM prints WHERE substr(ts, 1, 7) = ?" + w + " ORDER BY ts DESC, id DESC", (month, *a)).fetchall()]
 
 

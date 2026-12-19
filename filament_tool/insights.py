@@ -1167,6 +1167,7 @@ def order_goods(o: dict) -> list:
 
 
 RUNNING_GOODS_DAYS = 30
+RUNNING_INVOICE_DAYS = 14       # imported from an invoice: an older one has arrived long ago
 
 
 def _goods_only(o: dict) -> bool:
@@ -1177,15 +1178,16 @@ def _goods_only(o: dict) -> bool:
 def running_goods(st: dict) -> list:
     """Orders without filament still on the way, for "Running orders": no day of arrival yet (credits due on a day
     that is only estimated do not count as one), not older than RUNNING_GOODS_DAYS (older ones from before this
-    existed would all show up at once), not the rewards and coupons from the credit history."""
-    since = (datetime.now().date() - timedelta(days=RUNNING_GOODS_DAYS)).isoformat()
+    existed would all show up at once), not the rewards and coupons from the credit history (they have no invoice)."""
+    today = datetime.now().date()
+    since, since_inv = ((today - timedelta(days=n)).isoformat() for n in (RUNNING_GOODS_DAYS, RUNNING_INVOICE_DAYS))
     out = []
     for o in st.get("orders") or []:
-        if not isinstance(o, dict) or not _goods_only(o) or o.get("imported") or o.get("arrived"):
+        if not isinstance(o, dict) or not _goods_only(o) or (o.get("imported") and not o.get("invoice")) or o.get("arrived"):
             continue
         if o.get("credits_due") and not o.get("credits_estimated"):
             continue
-        if str(o.get("date") or "")[:10] < since or not (o.get("name") or o.get("goods") or o.get("subtotal")):
+        if str(o.get("date") or "")[:10] < (since_inv if o.get("imported") else since) or not (o.get("name") or o.get("goods") or o.get("subtotal")):
             continue
         out.append({"id": o["id"], "kind": o.get("kind"), "shop": o.get("shop") or "", "date": str(o.get("date") or "")[:10],
                     "total": o.get("total"), "goods": [{"name": g["name"], "qty": g.get("qty") or 1} for g in goods_of(o)],
@@ -2661,7 +2663,16 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
         res["lines"], res["extra"] = lines, free
         res["old"] = {"shipping": target.get("shipping") or 0, "credits_used": int(target.get("credits_used") or 0)}
         res["part"], res["rest_done"] = _other_part(orders, inv, got), _rest_done(orders, inv, got)
-        res["filament_total"] = _filament_total(inv, got)
+        # store credit typed in for the order: the invoice may have taken it off already (as a discount or credit), then it
+        # is not taken off twice. A total that fits the order as it was recorded says so, else a discount of that size
+        fil, gift, was = _filament_total(inv, got), float(target.get("gift") or 0), float(target.get("total") or 0)
+        if gift and fil is not None:
+            all_ = fil + sum(float(ln["old"] or 0) for ln in lines if ln["new"] is None)       # colors not on it keep their price
+            off = float(inv.get("discount") or 0) + max(0.0, float(inv.get("credit") or 0) - int(target.get("credits_used") or 0) / CREDITS_PER_UNIT)
+            if abs(all_ - was) < 0.05 or (off > gift - 0.05 and abs(all_ - was - gift) >= 0.05):
+                gift = 0.0
+            fil = round(max(0.0, fil - gift), 2)
+        res["filament_total"], res["gift"] = fil, gift
         return res
     taken = set()
     for mine in _all_order_spools(conn, st).values():
@@ -2865,7 +2876,7 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
             settings.save({"orders": st["orders"], "shop_list": lst})
         totals = [("" if (ln["new"] if ln["new"] is not None else ln["old"]) is None else str(ln["new"] if ln["new"] is not None else ln["old"]))
                   for ln in plan["lines"]]
-        r = edit_order(conn, plan["order"], None, totals, plan["shipping"], plan["credits_used"], None, relist=True)
+        r = edit_order(conn, plan["order"], None, totals, plan["shipping"], plan["credits_used"], None, relist=True, gift=plan.get("gift"))
         st = settings.load()
         free = [bool(ln.get("free")) for ln in plan["lines"]]
         def mark(o):

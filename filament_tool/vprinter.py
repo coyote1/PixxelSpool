@@ -381,6 +381,7 @@ def _contexts(devs: list, ip: str) -> dict:
     first = out[devs[0]["serial"]]
 
     def pick(sslobj, name, _ctx):
+        _state["hellos"] = _state.get("hellos", 0) + 1
         if name:
             _state["sni"] = name
             if name in out and out[name] is not first:
@@ -731,12 +732,14 @@ class _Printer:
             return
         self.conns[peer] = self.conns.get(peer, 0) + 1
         try:
-            try:
-                await asyncio.wait_for(w.start_tls(self.ctx), 15)
+            hellos = _state.get("hellos", 0)
+            try:        # the time limit inside start_tls: around it (wait_for), Python 3.11 lost the first TLS message at times
+                await w.start_tls(self.ctx, ssl_handshake_timeout=15)
             except (ssl.SSLError, ConnectionError, OSError, asyncio.TimeoutError) as e:
                 text = str(e).lower()
-                # Bambu Studio just drops the connection (no TLS alert) when it does not know the CA
-                if isinstance(e, ConnectionResetError) or any(k in text for k in ("unknown ca", "certificate unknown", "bad certificate", "unsupported certificate")):
+                # Bambu Studio just drops the connection (no TLS alert) when it does not know the CA; a port check that
+                # never says hello is none of it
+                if (isinstance(e, ConnectionResetError) and _state.get("hellos", 0) != hellos) or any(k in text for k in ("unknown ca", "certificate unknown", "bad certificate", "unsupported certificate")):
                     _cert_refused(peer)
                 else:
                     _event(f"MQTT from {peer}: TLS failed ({type(e).__name__})")

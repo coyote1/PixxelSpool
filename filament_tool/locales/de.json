@@ -4173,5 +4173,9 @@
  "Switch the printer off and on again after a minute.": "Schalte den Drucker aus und nach einer Minute wieder ein.",
  "Reset it to factory settings only if the message comes back after that.": "Auf Werkseinstellungen setzt du ihn erst zurück, wenn die Meldung danach wiederkommt.",
  "A restart often helps": "Ein Neustart hilft oft",
- "A restart of the printer often helps.": "Oft hilft ein Neustart des Druckers."
+ "A restart of the printer often helps.": "Oft hilft ein Neustart des Druckers.",
+ "{0} spool in total": "{0} Rolle insgesamt",
+ "Received from the slicer, but the print archive is switched off: {0}": "Vom Slicer empfangen, aber das Druckarchiv ist ausgeschaltet: {0}",
+ "Received from the slicer, but not added to the print queue: {0}": "Vom Slicer empfangen, aber nicht in die Warteschlange gelegt: {0}",
+ "Hidden. If the printer reports it again, it shows up again.": "Ausgeblendet. Meldet der Drucker sie neu, erscheint sie wieder."
 }

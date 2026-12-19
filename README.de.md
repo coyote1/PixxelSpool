@@ -306,8 +306,8 @@ Druckblatt. Ein bisschen löten musst du immer: Der PN532 kommt ohne angelötete
 
 Die Firmware installierst du im Browser unter **Optionen › NFC-Leser › Firmware installieren** (Chrome oder Edge
 am Computer), dann koppelst du den Leser mit dem 6-stelligen Code aus **Gerät koppeln**. Spätere Updates kommen
-per WLAN. Fällt der Leser immer wieder aus, zeigt PixxelSpool „Wackelkontakt“, und der **Wiring test** auf der Seite
-des Lesers (nur auf Englisch) piept bei jedem Aussetzer, während du die Kabel bewegst. Details:
+per WLAN. Fällt der Leser immer wieder aus, zeigt PixxelSpool „Wackelkontakt“, und der **Kabeltest** auf der Seite
+des Lesers piept bei jedem Aussetzer, während du die Kabel bewegst. Details:
 [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
 
 ### PixxelScale neo (Beta)

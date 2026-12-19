@@ -308,6 +308,12 @@ CREATE TABLE IF NOT EXISTS printer_msgs (
     off INTEGER NOT NULL DEFAULT 0,
     days TEXT NOT NULL DEFAULT ''
 );
+-- messages hidden on the printer's card for as long as the printer shows them (one that hangs although it is settled)
+CREATE TABLE IF NOT EXISTS printer_msgs_hidden (
+    printer TEXT NOT NULL,
+    ecode TEXT NOT NULL,
+    PRIMARY KEY (printer, ecode)
+);
 -- the running print's electricity (energy.py): the meter's last reading and what it grew by since the start
 CREATE TABLE IF NOT EXISTS energy (
     printer TEXT PRIMARY KEY,
@@ -761,10 +767,10 @@ def init(path: Path | None = None) -> None:
         backup("before-layout-change", series=False)      # the reserves are about to change (migrate_reserves)
     with session(path) as conn:
         conn.executescript(SCHEMA)
+        before = {r["name"] for r in conn.execute("PRAGMA table_info(spools)")}
+        _migrate(conn)          # first: renaming slots below writes columns an old database does not have yet
         migrate_reserves(conn)
         _ensure_slots(conn)
-        before = {r["name"] for r in conn.execute("PRAGMA table_info(spools)")}
-        _migrate(conn)
         if "ams_from" not in before:       # alpha.3: until now "ams_frees" missed the spools that were in the AMS when it was switched on
             from . import logic, settings
             if settings.load().get("ams_frees"):

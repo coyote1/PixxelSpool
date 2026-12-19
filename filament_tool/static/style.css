@@ -1010,7 +1010,7 @@ pre.cmd { background: var(--empty); padding: 8px 10px; border-radius: 8px; font-
 .pmsgs li { display: flex; gap: 8px; align-items: flex-start; padding: 8px 10px; border-radius: 10px; background: color-mix(in srgb, var(--bad) 10%, transparent); }
 .pmsgs li.warn { background: color-mix(in srgb, var(--warn) 12%, transparent); }
 .pmsgs li.info { background: var(--empty); }
-.pmsgs .sub { display: block; margin-top: 2px; }
+.pmsgs .sub { display: block; margin-top: 2px; } .pmsgs .pmhide { margin-top: 8px; }
 .nfcbadge { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; font: 800 13px/1 system-ui, sans-serif; color: #fff; background: linear-gradient(135deg, #ff5c7a, #d81b78); }
 .plainlist { list-style: none; margin: 8px 0; padding: 0; max-height: 50vh; overflow-y: auto; }
 .plainlist li { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); cursor: pointer; }
@@ -2497,6 +2497,7 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .color.s-cart { --sc: var(--accent); } .color.s-ordered, .color.s-shipped { --sc: var(--good); } .color.s-soldout { --sc: var(--warn); }
 .color .notedmark { color: var(--sc); background: color-mix(in srgb, var(--sc) 14%, transparent); }
 .color.s-cart .notedmark, .color.s-shipped .notedmark { background: var(--sc); color: #fff; }
+.color.s-list .notedmark { color: var(--accent-ink); } .color.s-cart .notedmark { color: var(--on-accent); }
 .color.missing.s-list, .color.missing.s-cart, .color.missing.s-ordered, .color.missing.s-shipped, .color.missing.s-soldout { --dim: 1;
   border-color: color-mix(in srgb, var(--sc) 55%, transparent); background: color-mix(in srgb, var(--sc) 6%, var(--card)); }
 .bar.segbar { display: flex; margin-bottom: 6px; }
@@ -2601,7 +2602,7 @@ body.hasdeliv main { padding-bottom: max(120px, calc(var(--barh, 0px) + 16px)); 
 .cathead .catsearch { flex: 0 1 280px; min-width: 180px; }
 .cathead .catsearch input { width: 100%; border-radius: 99px; padding: 8px 14px; border: 1px solid var(--line); background: var(--lg-track, var(--card)); color: var(--ink); font: inherit; }
 /* beta.2: chip rows (statistics tabs, catalog filter) as a glass track; the drop of glass glides to the chosen one */
-.seg-chips { display: flex; flex-wrap: nowrap; gap: 2px; margin-bottom: 8px; width: fit-content; max-width: 100%; padding: 3px; border-radius: 99px;
+.seg-chips { position: relative; display: flex; flex-wrap: nowrap; gap: 2px; margin-bottom: 8px; width: fit-content; max-width: 100%; padding: 3px; border-radius: 99px;
   background: var(--lg-track); border: 1px solid var(--lg-edge); overflow-x: auto; scrollbar-width: none; }
 .seg-chips::-webkit-scrollbar { display: none; }
 /* more chips beyond the edge: that edge fades out (chipFade in app.js) */
@@ -4175,6 +4176,7 @@ body.sorting .slot.blk.picked { outline: 4px solid var(--ink); outline-offset: -
 /* select mode: "Cancel" sits in the bar after "Select all", not in the storage head */
 body.selecting .cabtools .selbtn { display: none; }
 /* "Arrange" reads like the buttons next to it */
+#shopScan .morebtn { font-weight: inherit; letter-spacing: 0; }
 .cabtools .morebtn { font-weight: 500; letter-spacing: 0; }   /* "Arrange", "View": like the buttons next to them */
 body.arranging .cabtools .selbtn, body.arranging .cabtools .moremenu { display: none !important; }
 /* step 1: a setting that differs from the storage's own */
@@ -5494,7 +5496,7 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .otiles li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .otiles li > :is(.swatch, .gico) { flex: none; }
 .otn { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
-.otn b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.otn b { font-size: 14px; font-weight: 600; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
 .otn small { font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; }
 .otn .orf { color: var(--accent-ink); font-weight: 600; white-space: nowrap; }
 .oqn { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -5878,7 +5880,7 @@ ul.shop li > select.stsel { margin: 0; }
 #statsbox > [hidden], .statbar[hidden], .statprn:empty { display: none; }
 #statsview .statbar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; margin: 0 0 14px; }
 .statbar .statrange { margin: 0; min-width: 0; } .statbar .statprn { margin: 0; min-width: 0; max-width: 100%; } .statprn .seg-chips { margin: 0; }
-.stkpis:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); } .stkpis:has(> :nth-child(5):last-child) > * { grid-column: span 2; } .stkpis:has(> :nth-child(5):last-child) > :nth-child(-n+2) { grid-column: span 3; }
+@media (min-width: 701px) { .stkpis:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); } .stkpis:has(> :nth-child(5):last-child) > * { grid-column: span 2; } .stkpis:has(> :nth-child(5):last-child) > :nth-child(-n+2) { grid-column: span 3; } }
 .stkpis:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stkpi { display: flex; flex-direction: column; gap: 3px; min-width: 0; box-sizing: border-box; padding: 13px 16px 12px; border-radius: 20px; border: 1px solid var(--lg-edge, var(--line)); background: var(--lg-fill, var(--card)); }
 .stkpi b { font-variant-numeric: normal; overflow-wrap: anywhere; } .stkpi small { color: var(--quiet); }
@@ -6002,6 +6004,7 @@ button.stbar:hover { background: color-mix(in srgb, var(--ink) 4%, transparent);
 .optwin .optcard + .sub, #authbox .actions + .sub { margin-top: 12px; }
 /* accent color: a row of ready colors, the wheel opens the window with the color wheel */
 .themepick + .optcard .accrow { align-items: center; }
+.optcard .accrow { flex-wrap: wrap; row-gap: 8px; } .optcard .accrow > span:first-child { flex: 1 1 160px; }
 .accpick { display: flex; flex-wrap: wrap; gap: 9px; justify-content: flex-end; }
 .accpick button { flex: none; width: 30px; height: 30px; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgb(128 128 128 / .25); transition: transform .2s, box-shadow .2s; }
 .accpick button.on { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--c); }
@@ -6049,3 +6052,12 @@ button.stbar:hover { background: color-mix(in srgb, var(--ink) 4%, transparent);
   .accpick { display: grid; grid-template-columns: repeat(8, minmax(0, 34px)); justify-content: space-between; width: 100%; } .accpick button { width: 100%; height: auto; aspect-ratio: 1; }
   #tools .optcard .optrow:not(:has(.ohint)) > select { max-width: 68%; text-overflow: ellipsis; }      /* nothing but a short name beside it: room for "Deutschland" */
 }
+
+/* very narrow phones (320-350 px) */
+@media (max-width: 350px) {
+  .wizwelcome h1 { white-space: normal; }
+  .ordnew .ordkpis.supstats { grid-template-columns: 1fr 1fr; }
+  .ordnew .orditems.ordro .ordf { gap: 6px; } .ordnew .orditems.ordro .ordf :is(.oqv, b) { min-width: 0; }
+  .catline h3 > span:first-child { flex: 0 1 auto; min-width: 0; }
+}
+@media (max-width: 480px) { .optrow:has(> #vpname) { flex-wrap: wrap; } .optrow:has(> #vpname) > span { flex: 1 0 100%; } }

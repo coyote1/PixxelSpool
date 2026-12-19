@@ -19,6 +19,7 @@ log = logging.getLogger(__name__)
 
 KEEP_DAYS = 90
 CHECK_EVERY = 30        # seconds
+BACK_S = 60      # a hidden printer message gone this long shows up again when it comes back (right after the start it is missing for a moment)
 AWAY_S = 12 * 3600      # a printer message gone this long may be told again
 TOGETHER = 90           # seconds: an error message and a pause this close belong together
 LATE_WAITS = (30, 120, 600)     # seconds before each attempt to read a print file after the print
@@ -83,6 +84,20 @@ MSG_DAYS = 7         # ... and how often each one came in this many days
 def muted() -> set:
     with db.session() as conn:
         return {r["ecode"] for r in conn.execute("SELECT ecode FROM printer_msgs WHERE off = 1")}
+
+
+def hidden(pid: str) -> set:
+    """Messages of this printer that are hidden until the printer takes them back."""
+    with db.session() as conn:
+        return {r["ecode"] for r in conn.execute("SELECT ecode FROM printer_msgs_hidden WHERE printer = ?", (pid,))}
+
+
+def set_hidden(pid: str, ecode: str, on: bool) -> None:
+    with db.session() as conn:
+        if on:
+            conn.execute("INSERT OR IGNORE INTO printer_msgs_hidden (printer, ecode) VALUES (?, ?)", (pid, ecode))
+        else:
+            conn.execute("DELETE FROM printer_msgs_hidden WHERE printer = ? AND ecode = ?", (pid, ecode))
 
 
 def saw_message(m: dict, dev: str, pid: str, first: bool = False) -> None:
@@ -212,6 +227,7 @@ class Watcher(threading.Thread):
         self.get_printers, self.get_pname, self.get_ha, self.get_job, self.on_new = get_printers, get_pname, get_ha, get_job, on_new
         self.on_stock = on_stock        # something about a spool changed: the pages load the stock again
         self._msgs: dict = {}        # printer -> codes of the messages it shows right now
+        self._gone_h: dict = {}      # printer -> code of a hidden message that went -> since when
         self._away: dict = {}        # printer -> code of a message that went -> since when
         self._stood: dict = {}       # printer -> codes it showed at the first look after a start, as long as they stay
         self._bad_at: dict = {}      # printer -> (when, code) of the error message that last came into the bell
@@ -243,13 +259,14 @@ class Watcher(threading.Thread):
     def forget(self, pid: str) -> None:
         """A printer was removed: a new one may get the same id and must not take over its print or its messages."""
         with self._lock:
-            for d in (self._msgs, self._away, self._stood, self._bad_at, self._paused, self._job_state, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._job_state, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._task, self._saved, self._outs):
                 d.pop(pid, None)
         with db.session() as conn:
             conn.execute("DELETE FROM seats WHERE printer = ?", (pid,))
             conn.execute("DELETE FROM energy WHERE printer = ?", (pid,))
             conn.execute("UPDATE printer_msgs SET printer = '' WHERE printer = ?", (pid,))
+            conn.execute("DELETE FROM printer_msgs_hidden WHERE printer = ?", (pid,))
 
     def look(self, pid: str, b) -> bool:
         """Every report of the printer: note when the print reached which progress. A weight holds all that was printed
@@ -392,7 +409,15 @@ class Watcher(threading.Thread):
             away.pop(c, None)
         self._msgs[pid] = now
         self._stood[pid] = now if first else self._stood.get(pid, set()) & now
-        off = muted() if msgs else set()
+        hid = hidden(pid)       # hidden until the printer takes it back: gone for a minute, it counts as a new one again
+        gone_h = self._gone_h.setdefault(pid, {})
+        for c in hid - now:
+            if time.time() - gone_h.setdefault(c, time.time()) > BACK_S:
+                set_hidden(pid, c, False)
+                gone_h.pop(c, None)
+        for c in now & gone_h.keys():
+            del gone_h[c]
+        off = muted() | hid if msgs else set()
         loud = [m for m in msgs if m["ecode"] not in off]
         at = time.monotonic()
         # an error that stopped the print: one notification says both, not "paused" and the error on its own

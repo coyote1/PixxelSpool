@@ -269,10 +269,10 @@ function curBind(box, onChange) {
 // ------------------------------------------------------------ country, Bambu Lab store and units
 // the country suggests store, currency, date, time, decimal mark, paper and °C/°F; each can be changed on its own.
 // The weight stays g/kg everywhere unless chosen (Bambu sells "1 kg" in the US too, slicers count in grams)
-const EURO_C = "AT BE CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split(" ");
-const EU_STORE = [...EURO_C, ..."BG CZ DK HU PL RO SE CH LI NO IS".split(" ")];
+const EURO_C = "AT BE BG CY DE EE ES FI FR GR HR IE IT LT LU LV MT NL PT SI SK".split(" ");
+const EU_STORE = [...EURO_C, ..."CZ DK HU PL RO SE CH LI NO IS".split(" ")];
 const COUNTRY_CUR = { GB: "£", US: "$", CA: "CA$", AU: "AU$", NZ: "NZ$", JP: "¥", KR: "₩", MX: "MX$", CH: "CHF", LI: "CHF", SE: "kr", NO: "kr", DK: "kr", IS: "kr",
-  PL: "zł", CZ: "Kč", HU: "Ft", RO: "lei", BG: "лв", BR: "R$", IN: "₹", CN: "¥", TR: "₺", ZA: "R", IL: "₪", UA: "₴" };
+  PL: "zł", CZ: "Kč", HU: "Ft", RO: "lei", BR: "R$", IN: "₹", CN: "¥", TR: "₺", ZA: "R", IL: "₪", UA: "₴" };
 const COUNTRIES = [...EU_STORE, ..."GB US CA AU NZ JP KR MX SG HK TW TH MY PH ID VN IN CN AE SA IL TR ZA BR AR CL CO UA".split(" ")];
 const COUNTRY_TOP = "DE AT CH US GB FR ES IT NL CA AU".split(" ");
 const STORE_NAMES = () => ({ us: L("United States"), ca: L("Canada"), eu: L("Europe"), uk: L("United Kingdom"), au: L("Australia"),
@@ -284,7 +284,7 @@ function countryDefaults(c) {
     currency: EURO_C.includes(c) ? "€" : COUNTRY_CUR[c] || "$",
     date_fmt: inList("US PH", c) ? "mdy/" : inList("DE AT CH LI CZ SK PL NO DK FI TR HR SI EE LV RO BG IS UA", c) ? "dmy." : inList("JP KR CN TW SE LT HU CA", c) ? "ymd-" : c === "NL" ? "dmy-" : "dmy/",
     time_fmt: inList("US CA AU NZ GB IN PH MX", c) ? "12" : "24",
-    decimal: inList("US CA GB IE AU NZ JP KR CN TW HK SG MY TH PH IN MX IL", c) ? "." : ",",
+    decimal: inList("US CA GB IE AU NZ JP KR CN TW HK SG MY TH PH IN MX IL CH LI", c) ? "." : ",",
     paper: inList("US CA MX PH CL CO", c) ? "letter" : "a4",
     temp_unit: c === "US" ? "f" : "c" };
 }
@@ -5154,7 +5154,7 @@ function drawStorage() {
   ordMenu(asList || !CABS().length);   // every device: the order suggestion works without a mouse, dragging only with one
   $("#today").hidden = !$("#today .tchip");
   $("#cabs").hidden = asList;
-  $("#ovhead").hidden = asList;
+  $("#ovhead").hidden = asList || !overview.slots.some((s) => s.kind === "overflow");
   const cabs = CABS();
   // phones: one "View" menu instead of the grid/list and front/back switches (they need a row of their own there)
   const viewMenu = (c) => `<span class="moremenu viewmenu"><button type="button" class="morebtn small" aria-haspopup="menu">${L("View")} ▾</button><div class="menu" role="menu" hidden>
@@ -5924,7 +5924,7 @@ async function editPrice(s) {
     try { const sp = await api(`api/spools/${s.id}/price`, { method: "POST", body: { price: v } }); if (panel?.kind === "spool" && panel.spool.id === s.id) { panel.spool = sp; render(); } toast(L("Saved")); return true; }
     catch (e) { toast(tr(e.message)); return false; }
   };
-  const pr = ask(`<div class="pricefield"><input id="pricein" inputmode="decimal" data-money aria-label="${esc(L("Price of this spool"))}" value="${esc(s.price != null ? Number(s.price).toFixed(2).replace(".", LANG === "en" ? "." : ",") : "")}" placeholder="${esc(s.line_price != null ? L("Line: {0}", money(s.line_price)) : L("e.g. 19.99"))}" autocomplete="off"><span class="cur">${esc(CUR())}</span></div>
+  const pr = ask(`<div class="pricefield"><input id="pricein" inputmode="decimal" data-money aria-label="${esc(L("Price of this spool"))}" value="${esc(priceStr(s.price))}" placeholder="${esc(s.line_price != null ? L("Line: {0}", money(s.line_price)) : L("e.g. 19.99"))}" autocomplete="off"><span class="cur">${esc(CUR())}</span></div>
     ${s.price != null && s.order_id && !s.price_own ? `<p class="sub">${esc(L("Taken from your order."))}</p>`
       : s.price == null && s.line_price != null ? `<p class="sub">${esc(L("Shown so far: the list price of {0}.", s.line))}</p>` : ""}
     ${s.price != null ? `<div class="dlgquick"><button type="button" class="small" data-dx="0">${L("Use the line price")}</button></div>` : ""}`,
@@ -6072,7 +6072,7 @@ function renderSpool(el, p) {
       `<span class="spno" tabindex="0" data-tip="${esc(L("Number of this spool in PixxelSpool: tells spools of the same color apart. Also on the spool label."))}">#${s.id}</span> · ${s.brand ? esc(s.brand) + (s.sku ? " " + esc(s.sku) : "") : "Bambu " + esc(s.bambu_no ?? "–")}${other && other !== cname(s) ? ` · ${esc(other)}` : ""}`)}
     ${badges ? `<div class="dbadges">${badges}</div>` : ""}
     ${used ? `<div class="msg">${s.ran_out ? esc(L("Ran out during a print on {0}.", dateTimeShort(s.ran_out))) : L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
-      : !empty && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${T("lowRemain")}</div>` : ""}
+      : !empty && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${amsTag(s) && !s.weighed ? T("lowRemain") : L("Spool almost empty")}</div>` : ""}
     ${s.dryer_until ? `<div class="msg">${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))} <div class="actions"><button data-act="dryerstop">${L("Take out now")}</button></div></div>`
       : (insights?.drying || []).some((d) => d.id === s.id) ? `<div class="msg">${L("Open for {0} days – drying recommended.", insights.drying.find((d) => d.id === s.id).open_days)} <div class="actions"><button data-act="dryer">${L("Dry now")}</button><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
     ${hiddenNote(s)}
@@ -6927,7 +6927,7 @@ function drawBulk(draft) {
   const lines = [...new Set((products || []).filter((p) => !p.brand && !p.discontinued).map((p) => p.line))].sort();
   const open = !!box.querySelector(".bulklines")?.open;
   box.innerHTML = `<div class="optcard"><div class="optrow"><span>${L("Volume discount is on")}</span><label class="tgl"><input type="checkbox" role="switch" id="bulkOn" aria-label="${esc(L("Volume discount is on"))}" ${c.on ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>
-    <div class="bulktiers">${c.tiers.map((t, i) => `<span class="inline">${L("from {0} spools", nIn(i, t.n))} <input data-bp="${i}" inputmode="decimal" value="${String(t.pct).replace(".", ",")}"> % <button class="small" data-bdel="${i}" aria-label="${esc(L("Remove"))}">×</button></span>`).join("")}
+    <div class="bulktiers">${c.tiers.map((t, i) => `<span class="inline">${L("from {0} spools", nIn(i, t.n))} <input data-bp="${i}" inputmode="decimal" value="${String(t.pct).replace(".", DEC())}"> % <button class="small" data-bdel="${i}" aria-label="${esc(L("Remove"))}">×</button></span>`).join("")}
 </div>
     <div class="optfoot"><button class="small" id="bulkAdd">+ ${L("Step")}</button><button class="small" id="bulkReset">${L("Current Bambu Lab steps")}</button></div></div>
     <div class="optcard"><details class="bulklines winfold"${open ? " open" : ""}><summary>${L("Lines with discount")} <span class="sub">${esc(L("{0} of {1}", lines.filter((l) => bulkLine(l, c)).length, lines.length))}</span></summary>
@@ -6951,7 +6951,7 @@ function bulkHint(list) {
   if (!bulkCfg().on) return "";
   const cnt = {};
   for (const p of list) if (p.state !== "ordered" && p.state !== "soldout" && bulkOn(p.line, p.brand)) cnt[bulkKey(p.line)] = (cnt[bulkKey(p.line)] || 0) + (p.qty || 1);
-  const pctT = (x) => String(x).replace(".", ",");
+  const pctT = (x) => String(x).replace(".", DEC());
   const out = Object.entries(cnt).map(([k, n]) => ({ k, n, now: bulkRate(n), next: bulkNext(n) })).filter((x) => x.next || x.now)
     .sort((a, b) => (a.next ? a.next.n - a.n : 99) - (b.next ? b.next.n - b.n : 99)).slice(0, 3)
     .map((x) => { const who = x.k === "*" ? "" : x.k + ": ";
@@ -7035,7 +7035,7 @@ function orderDialog(ed = null) {
       // refills have their own list price (3 € less at Bambu Lab)
       const op = x.li.querySelector(".op"), uvp = parseFloat(x.refill ? x.li.dataset.uvpr : x.li.dataset.uvp);
       // the discount mark only on prices it worked out (not on typed ones or those from the invoice)
-      tag.hidden = !pct || !op.dataset.auto; tag.textContent = pct ? `−${String(pct).replace(".", ",")} %` : "";
+      tag.hidden = !pct || !op.dataset.auto; tag.textContent = pct ? `−${String(pct).replace(".", DEC())} %` : "";
       if (!op.dataset.auto) continue;
       if (c.on && on && uvp > 0) op.value = priceStr(uvp * x.qty * (1 - pct / 100));
       else if ((x.refill && op.dataset.unitr !== "" ? op.dataset.unitr : op.dataset.unit) !== "") op.value = priceStr(+(x.refill && op.dataset.unitr !== "" ? op.dataset.unitr : op.dataset.unit) * x.qty);
@@ -7088,11 +7088,21 @@ function orderDialog(ed = null) {
   const unsplit = () => { const ul = wrap.querySelector("#oItems");
     for (const li of [...wrap.querySelectorAll("#oRest > li")]) { li.querySelector("input[type=checkbox]").checked = li.dataset.was === "1"; ul.append(li); }
     wrap.querySelector("#oRestBox").hidden = true; };
+  const linesWas = new Map();     // what a line said before an invoice filled it in
+  const unfill = () => {
+    for (const [li, b] of linesWas) {
+      const op = li.querySelector(".op"), rf = li.querySelector("[data-orf]");
+      li.querySelector("input[type=checkbox]").checked = b.on; li.querySelector(".oq").value = b.qty; op.value = b.price;
+      if (b.auto) op.dataset.auto = "1";
+      rf.classList.toggle("on", b.refill); rf.setAttribute("aria-pressed", b.refill); rf.textContent = (b.refill ? "✓ " : "") + L("Refill");
+    }
+    linesWas.clear();
+  };
   let costsWas = null;       // shipping and credits used before an invoice filled them in
   const dropInvoice = () => {
     if (costsWas) { [$("#oShip").value, $("#oUsed").value] = costsWas; costsWas = null; }
     invTok = ""; extras = []; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has");
-    wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit();
+    wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit(); unfill();
     if ($("#oEarn").dataset.rate) { delete $("#oEarn").dataset.rate; $("#oEarn").value = "0"; $("#oEarn").closest(".kpi").classList.remove("est"); }
     sum();
   };
@@ -7112,12 +7122,16 @@ function orderDialog(ed = null) {
     if (d.same) return noInvoice(L("This invoice belongs to your order of {0} already.", dateShort(d.same.date)));
     if (!d.items.length) return noInvoice(L("There is no filament of the catalog on this invoice."));
     invTok = d.token; extras = d.unknown || [];
-    wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit();     // a second invoice replaces the first
+    wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit(); unfill();     // a second invoice replaces the first
     const ul = wrap.querySelector("#oItems"), seen = new Set();
     for (const it of d.items) {
       let li = ul.querySelector(`[data-oi="${it.id}"]`);
       if (!li) { ul.insertAdjacentHTML("beforeend", rowHtml({ ...it, state: "cart" })); li = ul.lastElementChild; li.dataset.frominv = "1"; tag(li, "new", L("Taken from the invoice")); }
-      else tag(li, "ok", "✓ " + L("As on the invoice"));
+      else {
+        tag(li, "ok", "✓ " + L("As on the invoice"));
+        if (!li.dataset.frominv && !linesWas.has(li)) linesWas.set(li, { on: li.querySelector("input[type=checkbox]").checked, qty: li.querySelector(".oq").value,
+          price: li.querySelector(".op").value, auto: !!li.querySelector(".op").dataset.auto, refill: li.querySelector("[data-orf]").classList.contains("on") });
+      }
       seen.add(String(it.id));
       li.querySelector("input[type=checkbox]").checked = true;
       li.querySelector(".oq").value = it.qty;
@@ -7199,7 +7213,7 @@ function orderDialog(ed = null) {
     okb.disabled = true;
     try {
       const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), gift: $("#oGift").value.trim(), invoice: invTok } });
-      insights = res; close(); await refresh(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
+      insights = res; close(); await refresh(); loadOrders(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
     } catch (err) { okb.disabled = false; toast(tr(err.message)); }
   };
   sum();
@@ -7446,7 +7460,7 @@ function shareList() {
   const lines = [...open.map((p) => ({ p, n: p.qty || 1 })), ...(sh.below_min || []).filter((p) => !open.some((x) => x.id === p.id)).map((p) => ({ p, n: p.need || 1 }))];
   const txt = [L("Shopping list ({0})", dateShort(todayIso())), "",
     ...lines.map(({ p, n }) => `${n}× ${p.line} ${cname(p)}${p.bambu_no ? " (" + p.bambu_no + ")" : ""}${p.refill ? " – " + L("Refill") : ""}`), "",
-    L("{0} spools in total", lines.reduce((a, x) => a + x.n, 0))].join("\n");
+    Lp(lines.reduce((a, x) => a + x.n, 0), "{0} spool in total", "{0} spools in total")].join("\n");
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   wrap.innerHTML = `<div class="dlg sharedlg" role="dialog" aria-modal="true"><h3>${L("Share list")}</h3>
     <textarea readonly rows="${Math.min(16, lines.length + 4)}">${esc(txt)}</textarea>
@@ -7683,7 +7697,7 @@ function drawInsights() {
   oe.querySelectorAll("[data-parcel]").forEach((b) => (b.onclick = () => parcelDialog(b.dataset.pord, b.dataset.parcel)));
   oe.querySelectorAll("[data-gpar]").forEach((b) => (b.onclick = () => { const o = goods.find((x) => x.id === b.dataset.gpar); if (o) goodsParcel(o, b.dataset.pid); }));
   oe.querySelectorAll("[data-garr]").forEach((b) => (b.onclick = async () => {     // arrived today: off the list, its credits come in 14 days
-    try { await api(`api/orders/${encodeURIComponent(b.dataset.garr)}/arrived`, { method: "POST", body: { day: todayIso() } }); insights = await api("api/insights"); drawInsights(); toast(L("Marked as arrived")); }
+    try { await api(`api/orders/${encodeURIComponent(b.dataset.garr)}/arrived`, { method: "POST", body: { day: todayIso() } }); insights = await api("api/insights"); drawInsights(); loadOrders(); toast(L("Marked as arrived")); }
     catch (err) { toast(tr(err.message)); }
   }));
   oe.querySelectorAll("[data-dscan]").forEach((b) => (b.onclick = () => startDelivery(b.dataset.pord, b.dataset.dscan, b.dataset.pname)));
@@ -7888,7 +7902,7 @@ $("#hacardbtn").onclick = () => {
 // Options › Home Assistant: the address to enter in the integration (this PixxelSpool, as seen in the home network)
 async function loadHaInt() {
   const li = $("#haintaddr"); if (!li) return;
-  $("#haintyaml").textContent = "triggers:\n  - trigger: state\n    entity_id: event.my_button\nactions:\n  - action: button.press\n    target:\n      entity_id: button.a1_start_next_print";
+  $("#haintyaml").textContent = "triggers:\n  - trigger: state\n    entity_id: event.my_button\nactions:\n  - action: button.press\n    target:\n      entity_id: button.pixxelspool_a1_start_next";
   const d = vpData;     // loaded by loadVp right before (null: an older server)
   const addr = d?.ip ? `http://${d.ip}:${d.port || 8000}` : (INGRESS ? "" : location.origin);
   li.innerHTML = esc(L("Enter the address of this PixxelSpool and the pairing code from below.")) + (addr ? ` <code translate="no">${esc(addr)}</code>` : "");
@@ -8374,7 +8388,7 @@ function drawCabEditorNow() {
   $("#cabeditor").querySelectorAll("[data-cedel]").forEach((b) => (b.onclick = () => {
     const d = cabEdits(), c = d[+b.dataset.cedel];
     const n = c.key ? spoolsIn(c.key) : 0;
-    if (n) { ask(esc(L("“{0}” still holds {1} spools. Move them to another slot or check them out first, then the storage can be deleted.", c.name || c.code, n)), { noCancel: true }); return; }
+    if (n) { ask(L("“{0}” still holds {1} spools. Move them to another slot or check them out first, then the storage can be deleted.", c.name || c.code, n), { noCancel: true }); return; }
     // its reserves stay, with a place of their own
     if (resIn(cabRef(c)).length) { const r = resEdits(); resIn(cabRef(c), r).forEach((x) => (x.cab = "")); resDraft = r; }
     if (c.key) cabGone.add(c.key);
@@ -8728,7 +8742,7 @@ async function cabChangeAsk(chk) {
     "“{1}”: {0} spools are of a material it no longer takes. They stay there until you move them.", x.cab)));
   if (TIDY && (ren.length || chk.removed)) li.push(L("Tidying up is not finished yet. Its plan still uses the old slots and is discarded."));
   if (!li.length) return true;
-  return !!await ask(`<ul class="missinglist">${li.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`, { title: L("Apply changes?"), ok: L("Apply") });
+  return !!await ask(`<ul class="missinglist">${li.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`, { block: true, title: L("Apply changes?"), ok: L("Apply") });
 }
 async function applyCabs(quiet) {   // true when the layout was saved; quiet: in the setup wizard, no toast
   if (cabDraft && !cabDraft.every(cabFilled)) { await cabMissingAsk(); return false; }     // as in the setup wizard
@@ -10544,7 +10558,7 @@ function pfull(p) {
   const msgs = (p.messages || []).length ? `<ul class="pmsgs">${p.messages.map((m) => m.quiet
     ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
     : `<li class="${esc(m.level)}"><i class="nico ${esc(m.level)}">${NICON[m.level] || "!"}</i>
-      <span class="grow">${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span></span></li>`).join("")}</ul>` : "";
+      <span class="grow">${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span><button type="button" class="small pmhide" data-pmhide="${esc(m.ecode)}">${L("Hide")}</button></span></li>`).join("")}</ul>` : "";
   // a hotend's line shows what kind it is, beside the color last printed with it; on hover or tap the filament takes its place
   const nozKind = (n) => ({ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""));
   // which hotend sits on the nozzle: "from Rack 5"; its rack slot: "empty · on Nozzle R"
@@ -10750,6 +10764,15 @@ function drawPrinter() {
     catch (err) { toast(tr(err.message)); b.disabled = false; }
   }));
   // the swatch of a hotend: the spool of that color (with several the one in this printer or taken out), else the color's card
+  el.querySelectorAll("[data-pmhide]").forEach((b) => (b.onclick = async (e) => {      // until the printer takes it back
+    e.stopPropagation();
+    const body = { printer: b.closest(".pcard")?.dataset.pid, ecode: b.dataset.pmhide }, put = async (on) => {
+      try { await api("api/printer/messages/hide", { method: "POST", body: { ...body, on } }); } catch (err) { toast(tr(err.message)); return false; }
+      await loadPrinter(); return true;
+    };
+    b.disabled = true;
+    if (await put(true)) toast(L("Hidden. If the printer reports it again, it shows up again."), { label: L("Undo"), run: () => put(false) }); else b.disabled = false;
+  }));
   el.querySelectorAll("[data-rcol]").forEach((b) => (b.onclick = async (e) => {
     e.stopPropagation();
     const id = +b.dataset.rcol, pid = b.closest(".pcard")?.dataset.pid, all = spoolsOf(id).filter((s) => s.status !== "empty");
@@ -11327,12 +11350,15 @@ document.addEventListener("focusout", (e) => {
 // two printers: usage, cost and prints of one printer (remembered on this device; "" = all)
 let statPrinter = pref("statPrinter", ""), spendData = null;
 const printerQ = (pre = "&") => statPrinter ? `${pre}printer=${encodeURIComponent(statPrinter)}` : "";
+let statAsk = 0;       // the newest question counts: an answer that comes late must not show one printer's numbers under another
 async function loadStatsView() {
-  drawRange();
+  drawRange(); const n = ++statAsk;
   const q = rangeQuery(), money_ = api("api/spending" + q).catch(() => null);      // #77: what the spools cost
   let d; try { d = await api("api/stats" + q + printerQ(q ? "&" : "?")); } catch (e) { toast(e.message); return; }
+  if (n !== statAsk) return;      // another range or printer was chosen meanwhile
   if (statPrinter && !(d.printers || []).includes(statPrinter)) { statPrinter = ""; setPref("statPrinter", ""); return loadStatsView(); }
-  spendData = await money_; if (q !== rangeQuery()) return;      // another range was chosen meanwhile
+  const spent = await money_; if (n !== statAsk) return;
+  spendData = spent;
   statsData = d; drawStatsView();
 }
 const fmtKwh = (v) => `${v.toLocaleString(NUMLOC(), { maximumFractionDigits: v < 0.1 ? 3 : 2 })} kWh`;
@@ -12366,6 +12392,7 @@ const costTile = (arc, plate, spoolFor) => {
 // true when the file was used (started, queued, downloaded), nothing when the window was cancelled
 async function printAgain(sha, pre = {}) {
   let plan; try { plan = await api(`api/archive/${sha}/plan`); } catch (e) { toast(tr(e.message)); return; }
+  plan.printers.forEach((x) => { if (/^Sliced for a [\d. /]+ mm nozzle$/.test(x.why)) x.why = x.why.replace(/\./g, DEC()); });
   const can = plan.printers.filter((p) => !p.why), plates = plan.plates || [];
   const st = { printer: (can.find((p) => p.id === pre.printerId) || can.find((p) => p.name === pre.printer) || can[0])?.id || "", plate: plates.some((x) => x.plate === pre.plate) ? pre.plate : plates[0]?.plate,
     slots: {}, level: true, lapse: false, empty: false, manual: new Set(), last: {} };
@@ -13070,7 +13097,9 @@ async function printSheetAct(b) {
 }
 // F12: a print whose file could not be read gets its amounts by hand, or from the exported .gcode.3mf
 function usageEditor(det, p, list, done, cancelled) {
-  const spools = allSpools().filter((s) => s.status !== "empty" || (p.detail || []).some((d) => d.spool_id === s.id))
+  // a spool of this print that is used up by now is not in the overview any more: it stays in the choice
+  const have = allSpools(), gone = new Map((p.detail || []).filter((d) => d.spool_id && d.line && !have.some((s) => s.id === d.spool_id)).map((d) => [d.spool_id, { ...d, id: d.spool_id }]));
+  const spools = [...have.filter((s) => s.status !== "empty" || (p.detail || []).some((d) => d.spool_id === s.id)), ...gone.values()]
     .sort((a, b) => (b.ams_slot ? 1 : 0) - (a.ams_slot ? 1 : 0) || title(a).localeCompare(title(b)));
   const opt = (sel) => `<option value="">${esc(L("Choose spool …"))}</option>` + spools.map((s) => `<option value="${s.id}"${s.id === sel ? " selected" : ""}>${esc(title(s))}${s.ams_slot ? " · " + esc(amsWhere(s)) : s.slot_id ? " · " + esc(s.slot_id) : ""}</option>`).join("");
   const row = (sid, g) => `<div class="urow"><select>${opt(sid)}</select><input type="number" min="0" step="0.1" inputmode="decimal" value="${g == null ? "" : inW(Math.round(g * 10) / 10)}"${g == null ? "" : ` data-g="${g}"`} placeholder="${WSYM()}" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
@@ -13161,7 +13190,7 @@ async function printTrash() {
 }
 // all prints of one month (tap on a bar); a tap on one opens its card (rename, remove)
 async function monthPrints(month) {
-  let list; try { list = await api(`api/prints?month=${month}${printerQ()}`); } catch (e) { toast(e.message); return; }
+  let list; try { list = await api(`api/prints?month=${month}${rangeQuery().replace("?", "&")}${printerQ()}`); } catch (e) { toast(e.message); return; }
   const d = new Date(+month.slice(0, 4), +month.slice(5) - 1, 1);
   const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   const rows = () => list.map((p) => printLi(p)).join("")
@@ -13838,7 +13867,7 @@ async function shopDialog(ed = null) {
       const k = rc.known, v = await invKnown(k, L("Use it anyway"));
       if (v !== "go") { rc = null; pdf = null; $w("#shFile").textContent = L("An invoice or a receipt as a PDF"); if (v === "view") { sh.close(null); orderView(k.id); } return; }
     }
-    if (rc.bambu) { rc = null; toast(L("This is a Bambu Lab invoice. Use “Import invoices” for it.")); return; }
+    if (rc.bambu) { rc = null; pdf = null; $w("#shFile").textContent = L("An invoice or a receipt as a PDF"); toast(L("This is a Bambu Lab invoice. Use “Import invoices” for it.")); return; }
     if (!(rc.items || []).some((i) => i.name)) unknown(!!(rc.shop || rc.date || rc.total != null), rc.shop);   // nothing at all: no text in it
     const put = (sel, v) => { if (v != null && v !== "" && !$w(sel).value.trim()) $w(sel).value = v; };
     const known = rc.shop && sups.find((s) => s.name.toLowerCase() === String(rc.shop).trim().toLowerCase());
@@ -15890,7 +15919,7 @@ function phoneGuide(r, lead = "") {
 // Options › About: open PixxelSpool on the phone and put it on the home screen. Without remote access the address only works at home, the window says so.
 async function phoneTip() {
   if (overview?.host?.direct === false) {     // Home Assistant app with direct access off: no address for the phone
-    await ask(esc(L("Direct access in the home network is switched off. On your phone, open PixxelSpool in the Home Assistant app, in the sidebar.")),
+    await ask(L("Direct access in the home network is switched off. On your phone, open PixxelSpool in the Home Assistant app, in the sidebar."),
       { title: L("PixxelSpool on your iPhone"), ok: L("Got it"), noCancel: true });
     return;
   }

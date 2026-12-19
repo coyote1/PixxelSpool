@@ -762,7 +762,7 @@
  "Find a color in a photo": "Kleur in een foto vinden",
  "Fine dust (PM2.5)": "Fijnstof (PM2.5)",
  "Fine dust warn above": "Fijnstof waarschuwen boven",
- "Finish": "Afronden",
+ "Finish": "Afwerking",
  "Finish check": "Controle afronden",
  "Finish check?": "Controle afronden?",
  "Finish up": "Afronden",
@@ -4173,5 +4173,9 @@
  "Switch the printer off and on again after a minute.": "Zet de printer uit en na een minuut weer aan.",
  "Reset it to factory settings only if the message comes back after that.": "Zet hem pas terug naar de fabrieksinstellingen als de melding daarna terugkomt.",
  "A restart often helps": "Opnieuw opstarten helpt vaak",
- "A restart of the printer often helps.": "De printer opnieuw opstarten helpt vaak."
+ "A restart of the printer often helps.": "De printer opnieuw opstarten helpt vaak.",
+ "{0} spool in total": "{0} spoel in totaal",
+ "Received from the slicer, but the print archive is switched off: {0}": "Ontvangen van de slicer, maar het printarchief staat uit: {0}",
+ "Received from the slicer, but not added to the print queue: {0}": "Ontvangen van de slicer, maar niet aan de printwachtrij toegevoegd: {0}",
+ "Hidden. If the printer reports it again, it shows up again.": "Verborgen. Meldt de printer het opnieuw, dan verschijnt het weer."
 }

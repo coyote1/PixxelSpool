@@ -44,9 +44,10 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Belege eines Jahres** als ZIP mit Tabelle herunterladen.
 - **Credits:** Verlauf aus dem Bambu-Lab-Shop einfügen, Stand abgleichen; Guthaben (Geschenkkarte, Empfehlung) ist ein eigenes Feld.
 - **Abgebrochene Drucke und übersprungene Objekte** erkennt PixxelSpool und fragt, ob du die Reste wiegen oder die Mengen prüfen willst.
+- **Druckermeldungen ausblenden:** Eine Meldung, die hängen bleibt, obwohl sie erledigt ist, lässt sich in der Druckerkarte ausblenden. Meldet der Drucker sie neu, erscheint sie wieder.
 - **Meldung 0500_0300_0001_000A** („Systemstatus ist anormal, Werkseinstellungen“): PixxelSpool zeigt jetzt ein Fenster mit dem Tipp, den Drucker erst einmal neu zu starten.
 - **Drucker-Meldungen einzeln ausschalten:** Optionen › Hinweise zeigt die letzten 10 Meldungen deiner Drucker und wie oft sie in 7 Tagen kamen. Was dich nicht stört, zum Beispiel die offene Tür, schaltest du dort ab und jederzeit wieder an.
-- **Glaseffekt bei Umschaltern** lässt sich abschalten (Optionen › Darstellung, je Gerät): Die Markierung gleitet dann ohne Glastropfen weiter.
+- **Glaseffekt bei Umschaltern** lässt sich abschalten (Optionen › App › Bewegung und Effekte, je Gerät): Die Markierung gleitet dann ohne Glastropfen weiter.
 - **Ohne Leser:** Die Karte „Rolle auf den Leser legen“ hat einen Knopf „Manuell hinzufügen“.
 
 ### Geändert
@@ -100,7 +101,7 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Druckdatei hochgeladen, dann abgebrochen:** Die Datei bleibt nicht mehr im Archiv liegen.
 - **Druckdateien in der echten Farbe** schon während des Drucks, nicht erst danach.
 - **Rolle in „Projekt planen“, „3MF prüfen“ oder „Farbe aus Bild“ angetippt:** Die Rollenkarte öffnet sich sichtbar statt hinter dem Fenster.
-- **Optionen › Darstellung:** „Gewählte Rolle pulsiert“ und „Andere Rollen abdunkeln“ gelten auch nach dem Neuladen.
+- **Optionen › App › Bewegung und Effekte:** „Gewählte Rolle pulsiert“ und „Andere Rollen abdunkeln“ gelten auch nach dem Neuladen.
 - **Safari wird nicht mehr langsam:** Lief PixxelSpool während eines Drucks stundenlang in Safari, wuchs der Speicher, bis die Seite neu geladen wurde. Im Kameramodus „Max“ ist das kleine Bild jetzt viel sparsamer, das große Fenster zeigt weiter jedes Bild in voller Auflösung.
 - **Kamera in Safari:** Nach ein paar Besuchen der Druckerseite am iPhone, iPad oder Mac lud die App nichts mehr, weil alte Kamerabilder verbunden blieben.
 - **Tastatur am iPhone:** Das Feld, in das du tippst, liegt nicht mehr hinter der Tastatur. Zahlen sind beim Antippen markiert, und die Seite dahinter bleibt, wo sie war.
@@ -109,6 +110,10 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Virtuelle Drucker** stehen in Bambu Studio mit ihrem Namen statt mit der Seriennummer.
 - **Handy:** Druckerkarte und AMS auf der Druckerseite lassen sich über den Pfeil zuklappen (danke an @mohoel).
 - **Virtueller Drucker:** Bambu Studio sendet auch dann, wenn der echte Drucker signierte Befehle verlangt.
+- **Aus Bambu Studio gesendet, aber nicht in der Warteschlange:** Das sagt dir jetzt eine Mitteilung, zum Beispiel wenn das Druckarchiv aus ist.
+- **Bestandsaufnahme** bleibt nicht mehr an einem Platz stehen, dessen Rolle im AMS oder entnommen ist.
+- **„Mengen ändern“ bei einem Druck** behält eine Rolle, die inzwischen leer ist, samt ihren Kosten.
+- **„PixxelSpool ist nicht erreichbar“ in Safari**, obwohl alles lief: Ein Tippen nach kurzer Pause kommt jetzt an.
 - **Virtueller Drucker:** Bei mehreren Druckern zeigte Bambu Studio statt des Namens manchmal die Seriennummer. Das Modell steht jetzt vorn („PS: H2C Warteschlange“), damit es nicht abgeschnitten wird.
 - **Meldungen am Handy** nutzen die volle Breite statt schmal über vier Zeilen zu laufen.
 - **Aufräumen:** Rückgängig nach dem Leerräumen stellt das Lager sofort wieder her.

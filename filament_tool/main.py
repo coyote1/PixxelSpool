@@ -267,7 +267,7 @@ async def require_login(request: Request, call_next):
     if _ha_key_path(request) and re.match(r"\s*Bearer\s+psk_", request.headers.get("authorization", "")) \
             and not halink.authenticate(request.headers.get("authorization", "")):
         # a key no link has (any more): also without an app password, so the integration notices and asks to pair again
-        return JSONResponse({"error": "Pair Home Assistant again: Options › PixxelSpool → Home Assistant", "pair": True}, status_code=401)
+        return JSONResponse({"error": "Pair Home Assistant again: Options › Devices and connections › Home Assistant", "pair": True}, status_code=401)
     if path in ("/", "/sw.js", "/favicon.ico") or path in _READER_PATHS or path == _HA_PAIR or path.startswith(_OPEN_PATHS) \
             or sidebar_signed_in(request) or ha_key_ok(request):
         return await call_next(request)
@@ -781,7 +781,7 @@ def _audit_done(conn: sqlite3.Connection, slot: Optional[str]) -> bool:
     """Every spool expected on this slot (not in the AMS, not taken out) is checked already."""
     ids = [r["id"] for r in conn.execute("SELECT id FROM spools WHERE slot_id = ? AND status = 'stored' AND ams_slot IS NULL",
                                          (slot,))]
-    return bool(ids) and all(str(i) in _audit["seen"] for i in ids)
+    return all(str(i) in _audit["seen"] for i in ids)
 
 
 def _audit_unknown(uid) -> None:
@@ -806,6 +806,8 @@ def _audit_scan(tag: dict) -> None:
             guess = [dict(x) for i in (g.get("spool_ids") or [g["spool_id"]])
                      for x in [conn.execute(logic.SPOOL_SELECT + " WHERE s.id = ?", (i,)).fetchone()] if x]
         nxt = _audit["idx"] + 1
+        while nxt < len(_audit["order"]) and _audit["order"][nxt] != (r and r["slot_id"]) and _audit_done(conn, _audit["order"][nxt]):
+            nxt += 1        # slots whose spools are all taken out or in the AMS: nothing to scan there
         if (not free and r is not None and r["slot_id"] != here and nxt < len(_audit["order"]) and _audit["order"][nxt] == r["slot_id"]
                 and _audit_done(conn, here)):
             # this slot is complete and the spool belongs on the next one: the walk was on its way there already
@@ -1710,10 +1712,10 @@ def projects_get():
 
 
 @app.get("/api/prints")
-def prints_get(month: str = "", printer: str = ""):
+def prints_get(month: str = "", printer: str = "", frm: str = Query("", alias="from"), to: str = ""):
     """Recorded prints of one month (YYYY-MM), e.g. to remove a wrong value from the statistics."""
     with db.session() as conn:
-        return stats.prints_of(conn, month, printer[:80])
+        return stats.prints_of(conn, month, printer[:80], frm, to)
 
 
 @app.patch("/api/prints/{print_id}")
@@ -2345,6 +2347,15 @@ def _vp_file(path: str, name: str, plate) -> None:
         _vp_file_one(path, name, plate)
 
 
+def _vp_lost(name: str, off: bool = False) -> None:
+    """Received, but it cannot be printed from here: the slicer said "sent", so it has to be said."""
+    key, args = f"vprinter-lost:{int(time.time())}:{name[:80]}", [name.rsplit(".gcode.3mf", 1)[0].rsplit(".3mf", 1)[0]]
+    if off:
+        notices.add("print", key, "Received from the slicer, but the print archive is switched off: {0}", args, "warn", "opt:arcopts")
+    else:
+        notices.add("print", key, "Received from the slicer, but not added to the print queue: {0}", args, "warn", "opt:vpopt")
+
+
 def _vp_file_one(path: str, name: str, plate) -> None:
     size, raw = 0, None
     try:
@@ -2360,15 +2371,18 @@ def _vp_file_one(path: str, name: str, plate) -> None:
             pass
     if raw is None:
         vprinter._event(f"{name}: too large ({size // 2 ** 20} MB, at most {_VP_MAX // 2 ** 20} MB) or not readable, not queued")
+        _vp_lost(name)
         return
     try:
         zipfile.ZipFile(io.BytesIO(raw)).testzip()
     except Exception:
         vprinter._event(f"{name}: the file arrived incomplete ({len(raw) // 1024} KB), not queued")
+        _vp_lost(name)
         return
     sha = archive.keep(raw, name)
     if not sha:
         vprinter._event(f"{name}: not sliced, the print archive is off or has no room, not queued")
+        _vp_lost(name, off=not archive.on())
         return
     m = archive.meta(sha) or {}
     plates = [p["plate"] for p in m.get("plates") or []]
@@ -2377,6 +2391,7 @@ def _vp_file_one(path: str, name: str, plate) -> None:
             printqueue.add(conn, sha, plate if plate in plates else (plates[0] if plates else 1), None, 1)
     except ValueError as e:
         vprinter._event(f"{name}: {e}")
+        _vp_lost(name)
         return
     vprinter._event(f"{name} is in the print queue")
     notices.add("print", f"vprinter:{sha[:12]}:{int(time.time())}", "Received from the slicer: {0} – it is in the print queue",
@@ -2675,7 +2690,7 @@ def orders_export(year: str):
                      and not (o.get("kind") == "other" and not float(o.get("subtotal") or 0) and not float(o.get("total") or 0) and not o.get("invoice"))),
                     key=lambda o: (str(o.get("date") or ""), str(o.get("id"))))
     out, buf, files = io.StringIO(), io.BytesIO(), {}
-    w = csv.writer(out, delimiter=";" if de else ",")
+    w = csv.writer(out, delimiter=";" if de or settings.load().get("country") in ("CH", "LI") else ",")
     w.writerow(["date", "shop", "kind", "order_no", "invoice_no", "items", "spools", "subtotal", "shipping", "credits_used",
                 "credits_value", "store_credit", "total", "credits_earned", "receipt"])
     import hashlib
@@ -2725,7 +2740,7 @@ def api_export(what: str):
         v = "" if v is None else str(v)
         return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
     out = io.StringIO()
-    w = csv.writer(out, delimiter=";" if de else ",")
+    w = csv.writer(out, delimiter=";" if de or settings.load().get("country") in ("CH", "LI") else ",")
     lang = settings.lang()
     with db.session() as conn:
         if what == "spools":
@@ -2867,6 +2882,17 @@ def printer_message_off(payload: dict = Body(...)):
         raise logic.InventoryError("Message not found")
     broadcast({"type": "changed"})
     return printer_messages()
+
+
+@app.post("/api/printer/messages/hide")
+def printer_message_hide(payload: dict = Body(...)):
+    """{"printer", "ecode", "on"}: not on the printer's card any more until the printer takes the message back."""
+    pid, ecode = str(payload.get("printer") or ""), str(payload.get("ecode") or "")
+    if pid not in _printers or not re.fullmatch(r"[0-9A-F]{8}(?:[0-9A-F]{8})?", ecode):
+        raise logic.InventoryError("Message not found")
+    notices.set_hidden(pid, ecode, payload.get("on") is not False)
+    broadcast({"type": "changed"})
+    return {"ok": True}
 
 
 @app.delete("/api/notices")
@@ -3711,7 +3737,7 @@ def ha_state(request: Request):
     from . import __version__
     if halink.any_link() and not halink.authenticate(request.headers.get("authorization", "")) \
             and not (auth.enabled() and (sidebar_signed_in(request) or auth.valid(request.cookies.get(auth.COOKIE, "")))):
-        return JSONResponse({"error": "Pair Home Assistant again: Options › PixxelSpool → Home Assistant", "pair": True}, status_code=401)
+        return JSONResponse({"error": "Pair Home Assistant again: Options › Devices and connections › Home Assistant", "pair": True}, status_code=401)
     st, lang = settings.load(), settings.lang()
     ov = overview()
     stats = ov.get("stats") or {}
@@ -5339,7 +5365,7 @@ def _printer_card(pid: str, t) -> dict:
     pr = snap.get("print") or {}
     pv["messages"] = hms.decode(pr.get("hms"), pr.get("print_error"), t._serial, settings.lang(), bool(settings.load().get("hms_quiet")))
     if pv["messages"]:       # without those switched off under Options > Alerts
-        off = notices.muted()
+        off = notices.muted() | notices.hidden(pid)
         pv["messages"] = [m for m in pv["messages"] if m["ecode"] not in off]
     ids = {n["filament_id"] for n in pv["mounted"] + pv["rack"] if n.get("filament_id")}
     if ids:
