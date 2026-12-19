@@ -893,7 +893,7 @@ function fmtW(g) {
 }
 // a temperature from °C; with a range "190–230 °C"
 const tconv = (c) => TUNIT() === "f" ? Math.round(+c * 9 / 5 + 32) : +c;
-const fmtT = (c, c2) => c == null || c === "" ? "–" : `${tconv(c)}${c2 != null && c2 !== "" ? "–" + tconv(c2) : ""} ${TUNIT() === "f" ? "°F" : "°C"}`;
+const fmtT = (c, c2) => c == null || c === "" ? "–" : `${tconv(c)}${c2 != null && c2 !== "" ? "–" + tconv(c2) : ""} ${TUNIT() === "f" ? "°F" : "°C"}`.replace(" °", "\u00a0°");
 const fmtT1 = (c) => c == null ? "–" : fmt1(TUNIT() === "f" ? c * 9 / 5 + 32 : c) + "\u00a0" + (TUNIT() === "f" ? "°F" : "°C");   // one decimal (climate)
 const TSYM = () => TUNIT() === "f" ? "°F" : "°C";
 // inputs: shown in the chosen unit, read back to grams or °C
@@ -11087,7 +11087,7 @@ function drawBrands() {
       <div class="actions"><button class="primary" id="bfSave">${L("Save")}</button><button id="bfCancel">${L("Cancel")}</button></div></div>` : "";
   const lines = d.lines.map((ln) => `<div class="brandline" data-line="${ln.id}">
       <div class="optrow"><b class="grow">${esc(ln.name)}</b><span class="inline"><button class="small" data-bedit="${ln.id}">${L("Edit")}</button><button class="small danger" data-bdel="${ln.id}">×</button></span></div>
-      <p class="sub">${[ln.net_g ? `${fmtW(ln.net_g)}` : "", ln.look ? lookName(ln.look) : "", ln.spool_g != null ? L("spool {0} g", ln.spool_g) : "", ln.price != null ? L("MSRP {0}", money(ln.price)) : "", ln.dry_temp ? `${L("Drying")} ${fmtT(ln.dry_temp)}${ln.dry_hours ? "/" + ln.dry_hours + " h" : ""}` : ""].filter(Boolean).join(" · ")}</p>
+      <p class="sub">${[ln.net_g ? `${fmtW(ln.net_g)}` : "", ln.look ? lookName(ln.look) : "", ln.spool_g != null ? L("spool {0} g", ln.spool_g) : "", ln.price != null ? L("MSRP {0}", money(ln.price)) : "", ln.dry_temp ? `${L("Drying")} ${fmtT(ln.dry_temp)}${ln.dry_hours ? " / " + ln.dry_hours + "\u00a0h" : ""}` : ""].filter(Boolean).join(" · ")}</p>
       <div class="bcolors">${ln.colors.map((c) => `<span class="chip${colorEdit?.id === c.id ? " editing" : ""}"><button class="chipedit" data-cedit="${c.id}" data-cline="${ln.id}" title="${esc(L("Edit color"))}">${sw(c)}${esc(c.color_name)}${c.sku ? ` <span class="sub">${esc(c.sku)}</span>` : ""}${c.look ? ` <span class="sub">${esc(lookName(c.look))}</span>` : ""}</button>${c.spools ? ` <span class="sub">· ${c.spools}</span>` : ` <button class="xbtn" data-cdel="${c.id}" title="${esc(L("Delete color"))}">×</button>`}</span>`).join("")}</div>
       ${colorRow(ln)}
     </div>`).join("");
