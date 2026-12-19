@@ -4125,6 +4125,19 @@
  "{0} video": "{0} vídeo",
  "{0} videos": "{0} vídeos",
  "This video is damaged or not finished yet.": "Este vídeo está dañado o aún no está terminado.",
- "Queue, history, files and timelapses in one place.": "Cola, historial, archivos y timelapses en un solo lugar.",
- "The timelapse videos of your printers play right in PixxelSpool.": "Los timelapses de tus impresoras se ven directamente en PixxelSpool."
+ "Another video is being fetched from this printer. Please wait a moment.": "Se está descargando otro vídeo de esta impresora. Espera un momento.",
+ "Delete this video?": "¿Eliminar este vídeo?",
+ "Delete video": "Eliminar vídeo",
+ "It is also deleted on the SD card or USB stick of {0}. This cannot be undone.": "También se elimina de la tarjeta SD o memoria USB de {0}. Esto no se puede deshacer.",
+ "It is no longer on {0}, so this is the last copy.": "Ya no está en {0}: esta es la última copia.",
+ "The printer did not delete the video.": "La impresora no ha eliminado el vídeo.",
+ "This video has changed on the printer. Open the list again.": "Este vídeo ha cambiado en la impresora. Abre la lista de nuevo.",
+ "This video is being fetched. Please wait a moment.": "Este vídeo se está descargando. Espera un momento.",
+ "Video deleted": "Vídeo eliminado",
+ "Queue, history and files in one place.": "Cola, historial y archivos en un solo lugar.",
+ "Watch timelapses": "Ver timelapses",
+ "The videos of your printers play right in PixxelSpool.": "Los vídeos de tus impresoras se ven directamente en PixxelSpool.",
+ "All videos from the SD cards and USB sticks, with the name and date of the print.": "Todos los vídeos de las tarjetas SD y memorias USB, con el nombre y la fecha de la impresión.",
+ "With speed, full screen and zoom. In the card of a print, its video is one click away.": "Con velocidad, pantalla completa y zoom. En la ficha de una impresión, su vídeo está a un clic.",
+ "Download a video to keep it, or delete it: then it is gone on the printer too.": "Descarga un vídeo para guardarlo o elimínalo: entonces también desaparece de la impresora."
 }

@@ -1884,6 +1884,18 @@ def timelapse_state(vid: str):
     return timelapse.state(vid)
 
 
+@app.delete("/api/timelapse/{vid}")
+def timelapse_remove(vid: str):
+    """Delete a video for good, on the printer too."""
+    try:
+        pid, v = timelapse.find(vid, list(_printers))
+        timelapse.remove(vid, pid, v, _lapse_cfg(pid))
+    except timelapse.LapseError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "timelapse"})
+    return {"ok": True}
+
+
 @app.post("/api/timelapse/{vid}")
 def timelapse_load(vid: str):
     """Fetch a video from its printer (the page then asks for its state until it is ready)."""

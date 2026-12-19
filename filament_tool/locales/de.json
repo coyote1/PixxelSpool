@@ -4125,6 +4125,19 @@
  "{0} video": "{0} Video",
  "{0} videos": "{0} Videos",
  "This video is damaged or not finished yet.": "Dieses Video ist beschädigt oder noch nicht fertig.",
- "Queue, history, files and timelapses in one place.": "Warteschlange, Verlauf, Dateien und Zeitraffer an einem Ort.",
- "The timelapse videos of your printers play right in PixxelSpool.": "Die Zeitraffer deiner Drucker laufen direkt in PixxelSpool."
+ "Another video is being fetched from this printer. Please wait a moment.": "Von diesem Drucker wird gerade ein anderes Video geholt. Bitte warte kurz.",
+ "Delete this video?": "Dieses Video löschen?",
+ "Delete video": "Video löschen",
+ "It is also deleted on the SD card or USB stick of {0}. This cannot be undone.": "Es wird auch auf der SD-Karte oder dem USB-Stick von {0} gelöscht. Das lässt sich nicht rückgängig machen.",
+ "It is no longer on {0}, so this is the last copy.": "Auf {0} ist es nicht mehr, das hier ist die letzte Kopie.",
+ "The printer did not delete the video.": "Der Drucker hat das Video nicht gelöscht.",
+ "This video has changed on the printer. Open the list again.": "Dieses Video hat sich auf dem Drucker geändert. Öffne die Liste noch einmal.",
+ "This video is being fetched. Please wait a moment.": "Dieses Video wird gerade geholt. Bitte warte kurz.",
+ "Video deleted": "Video gelöscht",
+ "Queue, history and files in one place.": "Warteschlange, Verlauf und Dateien an einem Ort.",
+ "Watch timelapses": "Zeitraffer ansehen",
+ "The videos of your printers play right in PixxelSpool.": "Die Videos deiner Drucker laufen direkt in PixxelSpool.",
+ "All videos from the SD cards and USB sticks, with the name and date of the print.": "Alle Videos von den SD-Karten und USB-Sticks, mit Namen und Datum des Drucks.",
+ "With speed, full screen and zoom. In the card of a print, its video is one click away.": "Mit Tempo, Vollbild und Zoom. In der Karte eines Drucks startet sein Video mit einem Klick.",
+ "Download a video to keep it, or delete it: then it is gone on the printer too.": "Lade ein Video herunter, um es zu behalten, oder lösche es: dann ist es auch auf dem Drucker weg."
 }

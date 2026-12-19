@@ -1507,6 +1507,7 @@ addEventListener("resize", () => { if (!segRaf) segRaf = requestAnimationFrame(s
 function showView(v) {
   if (v === "shop") v = "catalog";   // the shopping list lives in the catalog since 1.0.0-alpha.6
   if (v === "prints") return openPrints();      // the window "Prints" on the page Jobs (also as a link: "view:prints")
+  if (v === "timelapses") return openPrints("lapse");
   if (v !== view && !leaveOk && (cabOpenEdits() || sortOpenEdits())) { moveTabKnob(true); leaveAsk(() => showView(v)); return; }
   const other = view !== v; view = v;
   if (v !== "catalog") closeListDlg(true);
@@ -2659,6 +2660,11 @@ const NEWS_PICS = {
     <g class="np-float"><rect x="186" y="76" width="176" height="104" rx="16" fill="#12141c" stroke="#ffffff70" stroke-width="2"/><path d="M216 160h116M232 160V96h84v64M232 108h84" fill="none" stroke="#9aa3b8" stroke-width="4" stroke-linecap="round"/><g class="np-head"><rect x="262" y="104" width="18" height="16" rx="3" fill="#fff"/><path d="m267 120 4 7 4-7z" fill="#fff"/></g><rect x="252" y="138" width="44" height="20" rx="3" fill="#4c8dff"/><circle cx="344" cy="92" r="5" fill="#ff4b4b" class="np-blink"/></g>`,
   file: () => `<g class="np-sheet"><rect x="104" y="22" width="124" height="164" rx="12" fill="#f7f5f0"/><rect x="120" y="40" width="46" height="12" rx="4" fill="#4c8dff"/>${[70, 88, 106, 124].map((y, i) => `<rect x="120" y="${y}" width="${[58, 48, 62, 40][i]}" height="7" rx="3.5" fill="#c9c6bd"/><rect x="194" y="${y}" width="20" height="7" rx="3.5" fill="#8f8c84"/>`).join("")}<path d="M120 146h94" stroke="#c9c6bd" stroke-width="2"/><rect x="176" y="156" width="38" height="11" rx="4" fill="#2b2b2b"/></g>
     ${[52, 100, 148].map((y, i) => `<path d="M244 ${y === 52 ? 78 : y === 100 ? 100 : 122}C290 ${y} 300 ${y} 340 ${y}" class="np-flow" style="animation-delay:${i * .25}s"/>${npSpool(372, y, 21, npCols[[0, 5, 3][i]])}<g class="np-pop" style="animation-delay:${.5 + i * .35}s">${npGlass(408, y - 17, 104, 34, 17)}<text x="460" y="${y + 6}" text-anchor="middle" class="np-mid">${esc(money([17.49, 15.2, 21.9][i]))}</text></g>`).join("")}`,
+  // the boat everybody prints first grows in a player, the bar below runs with it
+  film: () => `${npGlass(150, 12, 340, 176, 20)}<path d="M214 139h212" stroke="#ffffff70" stroke-width="4" stroke-linecap="round"/>
+    <g class="np-plain" transform="translate(271 137) scale(1.7)"><g class="np-grow"><path fill="#f7f5f0" fill-rule="evenodd" d="M17 -39L17.4 -47.500H23.6L24 -39ZM13 -14L13.400 -37H34.600L39 -14ZM16.200 -18V-30.500Q16.200 -33.500 19 -33.500T21.800 -30.500V-18ZM25 -33.300H32.400L34.300 -23.500H25Z"/><path fill="#f7f5f0" d="M10 -38.500Q23.500 -42.300 37.600 -38L36.600 -35H11ZM4 0H43C51 -.3 56.300 -5 57.800 -13C58.600 -17.500 59.300 -20.500 59.600 -23Q59.800 -26.400 56.500 -25.300C49.500 -22.500 43 -20.500 34 -19.300C22 -17.800 10 -17.200 .5 -18C.3 -10 1.500 -4 4 0Z"/><circle cx="50" cy="-14.500" r="2.300" fill="#00000066"/><path d="M1.400 -8.300H56.300M1 -12H57.600M2.700 -4.500H53.300M13.500 -21H35.500M13.400 -25H24.600" stroke="#00000026" stroke-width=".8"/></g></g>
+    <g class="np-rise"><g class="np-head"><path d="M306 100h28v18l-9 8v7l-5 4-5-4v-7l-9-8z" fill="#20222c" stroke="#ffffff66"/></g></g>
+    <circle cx="180" cy="164" r="13" fill="#fff"/><path d="M176.500 157.500v13l10-6.500z" fill="#20222c"/><rect x="206" y="161" width="262" height="6" rx="3" fill="#ffffff33"/><rect x="206" y="161" width="262" height="6" rx="3" fill="#fff" class="np-load"/>`,
   home: () => `${npGlass(96, 22, 448, 320, 20)}<g class="np-pop" style="animation-delay:.1s"><rect x="114" y="40" width="200" height="66" rx="14" fill="#ffffff1c"/><circle cx="147" cy="73" r="20" fill="none" stroke="#ffffff2e" stroke-width="6"/><circle cx="147" cy="73" r="20" class="np-prog" pathLength="100" transform="rotate(-90 147 73)"/><rect x="182" y="58" width="92" height="9" rx="4.5" fill="#fff"/><rect x="182" y="78" width="60" height="7" rx="3.5" fill="#ffffff66"/></g>
     <g class="np-pop" style="animation-delay:.3s"><rect x="114" y="118" width="200" height="62" rx="14" fill="#ffffff1c"/>${[0, 1, 2, 3].map((i) => npSpool(144 + i * 47, 149, 18, npCols[[2, 4, 0, 7][i]])).join("")}</g>
     <g class="np-pop" style="animation-delay:.5s"><rect x="326" y="40" width="200" height="140" rx="14" fill="#ffffff1c"/>${Array.from({ length: 24 }, (_, i) => `<rect x="${340 + (i % 6) * 30}" y="${54 + Math.floor(i / 6) * 30}" width="23" height="23" rx="6" fill="${npCols[(i * 7 + Math.floor(i / 6)) % 10]}" class="np-sw" style="animation-delay:${(i % 6) * .12 + Math.floor(i / 6) * .1}s"/>`).join("")}</g>`,
@@ -10733,6 +10739,7 @@ const ICONS = {
   alert: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
+  film: '<rect x="3" y="4.5" width="18" height="15" rx="3.5"/><path d="M10 8.800v6.400l5.200-3.200z"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
   cloud: '<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',
@@ -11645,6 +11652,7 @@ function openLapse(v, list = [v]) {
   const wrap = document.createElement("div"); wrap.className = "dlgwrap camwrap lapwrap";
   const x = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`, ar = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   wrap.innerHTML = `<div class="dlg camdlg lapdlg" role="dialog" aria-modal="true"><div class="camhead"><h3></h3>
+      <button class="camx" data-lp="delete" aria-label="${esc(L("Delete video"))}" title="${esc(L("Delete video"))}">${icon("trash")}</button>
       <a class="camx" data-lp="save" hidden aria-label="${esc(L("Download video"))}" title="${esc(L("Download video"))}">${icon("download")}</a>
       <button class="camx" data-lp="close" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">${x}</button></div>
     <div class="lapstage"><img class="lapposter" alt=""><video playsinline muted loop preload="auto"></video>
@@ -11690,6 +11698,7 @@ function openLapse(v, list = [v]) {
     }
     else if (k === "older" || k === "newer") { const i = st.list.indexOf(st.v) + (k === "older" ? 1 : -1); if (st.list[i]) showLapse(st, st.list[i]); }
     else if (k === "retry") showLapse(st, st.v);
+    else if (k === "delete") lapDelete(st);
     else if (k === "print") { const id = st.v.print?.id; closeLapse(); if (printSheet?.p.id !== id) api(`api/prints/list?id=${id}`).then((d) => d.prints[0] && openPrintSheet(d.prints[0])).catch((e) => toast(tr(e.message))); }
   };
   wrap.onclick = (e) => { if (e.target === wrap) return closeLapse(); const b = e.target.closest("[data-lp]"); if (b && b.dataset.lp !== "save") act(b.dataset.lp); else if (e.target.closest(".lapstage") && !e.target.closest("button") && !st.moved) toggle(); };
@@ -11724,6 +11733,23 @@ function closeLapse() {
 function lapFail(st, text) {
   const w = st.wrap; w.querySelector(".lapstage").classList.remove("ready"); st.ready = false; st.state();
   w.querySelector(".lapload").classList.add("bad"); w.querySelector(".lapmsg").textContent = text; w.querySelector('[data-lp="retry"]').hidden = false;
+}
+// for good, on the printer too; then the next older one is shown (or the newer one, or the window closes)
+async function lapDelete(st) {
+  const v = st.v, i = st.list.indexOf(v), btn = st.wrap.querySelector('[data-lp="delete"]');
+  const text = v.gone ? L("It is no longer on {0}, so this is the last copy.", v.printer) : L("It is also deleted on the SD card or USB stick of {0}. This cannot be undone.", v.printer);
+  st.vid.pause();
+  if (!await askConfirm(text, { title: L("Delete this video?"), ok: L("Delete"), danger: true })) { if (lapSheet === st && st.v === v && st.ready) st.vid.play().catch(() => {}); return; }
+  btn.disabled = true;
+  try { await api(`api/timelapse/${v.id}`, { method: "DELETE" }); } catch (e) { toast(tr(e.message)); return; } finally { btn.disabled = false; }
+  toast(L("Video deleted"));
+  if (lapData) lapData.videos = lapData.videos.filter((x) => x.id !== v.id);
+  if (prnLogOpen() || listDlg?.which === "arctool") drawLapse();
+  if (printSheet?.lap?.id === v.id) { printSheet.lap = null; printSheet.el.querySelectorAll(".lapgo, [data-lapgo]").forEach((x) => x.remove()); }
+  if (lapSheet !== st) return;
+  st.list = st.list.filter((x) => x !== v);
+  if (st.v !== v) return showLapse(st, st.v);      // went on meanwhile: only the arrows are new
+  const next = st.list[i] || st.list[i - 1]; if (next) showLapse(st, next); else closeLapse();
 }
 async function showLapse(st, v) {
   const n = ++st.n, w = st.wrap, i = st.list.indexOf(v), alive = () => lapSheet === st && st.n === n;

@@ -4125,6 +4125,19 @@
  "{0} video": "{0} vidéo",
  "{0} videos": "{0} vidéos",
  "This video is damaged or not finished yet.": "Cette vidéo est endommagée ou pas encore terminée.",
- "Queue, history, files and timelapses in one place.": "File d’attente, historique, fichiers et timelapses au même endroit.",
- "The timelapse videos of your printers play right in PixxelSpool.": "Les timelapses de tes imprimantes se lisent directement dans PixxelSpool."
+ "Another video is being fetched from this printer. Please wait a moment.": "Une autre vidéo est en cours de récupération sur cette imprimante. Patiente un instant.",
+ "Delete this video?": "Supprimer cette vidéo ?",
+ "Delete video": "Supprimer la vidéo",
+ "It is also deleted on the SD card or USB stick of {0}. This cannot be undone.": "Elle est aussi supprimée de la carte SD ou de la clé USB de {0}. C’est irréversible.",
+ "It is no longer on {0}, so this is the last copy.": "Elle n’est plus sur {0} : c’est la dernière copie.",
+ "The printer did not delete the video.": "L’imprimante n’a pas supprimé la vidéo.",
+ "This video has changed on the printer. Open the list again.": "Cette vidéo a changé sur l’imprimante. Ouvre de nouveau la liste.",
+ "This video is being fetched. Please wait a moment.": "Cette vidéo est en cours de récupération. Patiente un instant.",
+ "Video deleted": "Vidéo supprimée",
+ "Queue, history and files in one place.": "File d’attente, historique et fichiers au même endroit.",
+ "Watch timelapses": "Regarder les timelapses",
+ "The videos of your printers play right in PixxelSpool.": "Les vidéos de tes imprimantes se lisent directement dans PixxelSpool.",
+ "All videos from the SD cards and USB sticks, with the name and date of the print.": "Toutes les vidéos des cartes SD et clés USB, avec le nom et la date de l’impression.",
+ "With speed, full screen and zoom. In the card of a print, its video is one click away.": "Avec vitesse, plein écran et zoom. Dans la fiche d’une impression, sa vidéo est à un clic.",
+ "Download a video to keep it, or delete it: then it is gone on the printer too.": "Télécharge une vidéo pour la garder, ou supprime-la : elle disparaît alors aussi de l’imprimante."
 }

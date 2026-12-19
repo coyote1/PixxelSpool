@@ -4125,6 +4125,19 @@
  "{0} video": "{0} video",
  "{0} videos": "{0} video’s",
  "This video is damaged or not finished yet.": "Deze video is beschadigd of nog niet klaar.",
- "Queue, history, files and timelapses in one place.": "Wachtrij, geschiedenis, bestanden en timelapses op één plek.",
- "The timelapse videos of your printers play right in PixxelSpool.": "De timelapses van je printers speel je direct in PixxelSpool af."
+ "Another video is being fetched from this printer. Please wait a moment.": "Er wordt net een andere video van deze printer opgehaald. Wacht even.",
+ "Delete this video?": "Deze video verwijderen?",
+ "Delete video": "Video verwijderen",
+ "It is also deleted on the SD card or USB stick of {0}. This cannot be undone.": "Hij wordt ook van de SD-kaart of USB-stick van {0} verwijderd. Dit kun je niet ongedaan maken.",
+ "It is no longer on {0}, so this is the last copy.": "Hij staat niet meer op {0}, dit is de laatste kopie.",
+ "The printer did not delete the video.": "De printer heeft de video niet verwijderd.",
+ "This video has changed on the printer. Open the list again.": "Deze video is op de printer veranderd. Open de lijst opnieuw.",
+ "This video is being fetched. Please wait a moment.": "Deze video wordt net opgehaald. Wacht even.",
+ "Video deleted": "Video verwijderd",
+ "Queue, history and files in one place.": "Wachtrij, geschiedenis en bestanden op één plek.",
+ "Watch timelapses": "Timelapses bekijken",
+ "The videos of your printers play right in PixxelSpool.": "De video’s van je printers speel je direct in PixxelSpool af.",
+ "All videos from the SD cards and USB sticks, with the name and date of the print.": "Alle video’s van de SD-kaarten en USB-sticks, met naam en datum van de print.",
+ "With speed, full screen and zoom. In the card of a print, its video is one click away.": "Met snelheid, volledig scherm en zoom. In de kaart van een print start je de video met één klik.",
+ "Download a video to keep it, or delete it: then it is gone on the printer too.": "Download een video om hem te bewaren, of verwijder hem: dan is hij ook van de printer weg."
 }

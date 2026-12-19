@@ -3987,8 +3987,8 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .dlgwrap.in .newsdlg h3 .xx > span { animation: xxhop .6s cubic-bezier(.3, 1.4, .5, 1) .5s; }
 .dlgwrap.in .newsdlg h3 .xx > span + span { animation-delay: .62s; }
 .newsdlg .newslead { margin: 0 0 14px; color: var(--quiet); }
-.bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
-.bento .bn { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-height: 0; margin: 0; padding: 16px; border: 0; border-radius: 20px; box-shadow: none;
+.bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
+.bento .bn { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 0; margin: 0; padding: 12px 14px; border: 0; border-radius: 20px; box-shadow: none;
   background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); font: inherit; text-align: left; white-space: normal; }
 .bento button.bn { cursor: pointer; }
 .bento button.bn:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
@@ -4016,7 +4016,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
   background: radial-gradient(120% 150% at 85% -10%, color-mix(in srgb, var(--np) 62%, #14151f), transparent 62%), radial-gradient(90% 120% at 0% 110%, color-mix(in srgb, var(--np) 34%, #14151f), transparent 60%), #171824; animation: npin .45s cubic-bezier(.2, .8, .3, 1) both; }
 .npic > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .npico .icon { width: 72px; height: 72px; }
 .npic[data-np="pixxelscale"] { --np: #e72d72; } .npic[data-np="lock"] { --np: #1fa97c; } .npic[data-np="eye"] { --np: #5b7cff; } .npic[data-np="file"] { --np: #3f8cff; } .npic[data-np="home"] { --np: #12a5d8; }
-.npic[data-np="power"] { --np: #d99a12; } .npic[data-np="list"] { --np: #7b5be0; } .npic[data-np="drop"] { --np: #c2489b; } .npic[data-np="spool"] { --np: #2f9d5c; }
+.npic[data-np="power"] { --np: #d99a12; } .npic[data-np="list"] { --np: #7b5be0; } .npic[data-np="drop"] { --np: #c2489b; } .npic[data-np="spool"] { --np: #2f9d5c; } .npic[data-np="film"] { --np: #e2603a; }
 .newsone h3, .newsone .newslead, .newsone ul, .npfoot { animation: npin .45s cubic-bezier(.2, .8, .3, 1) .06s both; }
 .newsone .newslead { font-size: 16px; line-height: 1.45; margin-bottom: 16px; }
 .newsone ul { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -4033,6 +4033,8 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .np-pop { animation: nppop .6s cubic-bezier(.3, 1.4, .5, 1) both; } .np-prog { fill: none; stroke: #5ad08a; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 72 100; animation: npprog 1.6s ease-out .3s both; }
 .np-sw { animation: npsw 3.2s ease-in-out infinite; } .np-bar { transform-origin: center bottom !important; animation: npbar .9s cubic-bezier(.2, .9, .3, 1.1) both; } .np-pulse { animation: nppulse 1.6s ease-in-out infinite alternate; }
 .np-load { transform-origin: left center !important; animation: npload 5s ease-in-out infinite; } .np-empty { animation: npempty 5s ease-in infinite; } .np-new { animation: npnew 5s cubic-bezier(.3, 1.2, .5, 1) infinite; }
+.npic .np-plain { transform-box: view-box; transform-origin: 0 0; } .np-grow { animation: npgrow 5s ease-in-out infinite; } .np-rise { animation: nprise 5s ease-in-out infinite; } .np-rise .np-head { animation-duration: .5s; }
+@keyframes npgrow { from { clip-path: inset(100% 0 0 0); } 85%, 100% { clip-path: inset(0); } } @keyframes nprise { 85%, 100% { transform: translateY(-84px); } }
 @keyframes npin { from { opacity: 0; transform: translateY(10px); } } @keyframes npturn { to { transform: rotate(360deg); } } @keyframes nphang { from { opacity: 0; transform: translateY(-60px); } } @keyframes npthread { from { opacity: 0; } }
 @keyframes npring { from { opacity: .7; transform: scale(.75); } to { opacity: 0; transform: scale(1.1); } } @keyframes nphit { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 70% { opacity: 1; transform: translateX(175px); } 85%, 100% { opacity: 0; transform: translate(120px, -22px) scale(.4); } }
 @keyframes npfloat { 0%, 12% { transform: none; } 45%, 62% { transform: translate(140px, 10px) scale(.86); } 95%, 100% { transform: none; } } @keyframes nphead { from { transform: translateX(-14px); } to { transform: translateX(16px); } } @keyframes npblink { to { opacity: .25; } }
@@ -5802,7 +5804,7 @@ input::-webkit-date-and-time-value { text-align: left; }
 .lapbody .prnname { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .lapbody .sub { margin: 0; font-size: 12.5px; font-weight: 400; } .lapbody .sub span { white-space: nowrap; }
 .lapcard.ghost { cursor: default; } .lapcard.ghost i { height: 11px; width: 70%; margin: 3px 0; border-radius: 6px; background: color-mix(in srgb, var(--ink) 7%, transparent); } .lapcard.ghost i + i { width: 40%; }
-.dlgwrap.lapwrap { z-index: 215; }
+.dlgwrap.lapwrap { z-index: 215; } body:not(.locked) .dlgwrap.lapwrap ~ .dlgwrap { z-index: 216; }   /* a question stands in front of the player */
 .dlg.lapdlg { width: min(1200px, 100%, calc((100dvh - 210px) * var(--ar, 1.7778) + 28px)); min-width: min(100%, 320px); }
 .lapdlg .camhead h3 { display: flex; flex-direction: column; gap: 1px; line-height: 1.25; }
 .lapdlg .camhead h3 > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

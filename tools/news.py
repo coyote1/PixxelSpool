@@ -28,7 +28,7 @@ def check() -> tuple:
     app = (ROOT / "filament_tool/static/app.js").read_text(encoding="utf-8")
     html = (ROOT / "filament_tool/static/index.html").read_text(encoding="utf-8")
     icons = set(re.findall(r"^  (\w+):", app[app.index("const ICONS = {"):app.index("const icon = ")], re.M))
-    places = set(re.findall(r'id="(\w+)"', html)) | {"view:" + v for v in re.findall(r'data-view="(\w+)"', html)}
+    places = set(re.findall(r'id="(\w+)"', html)) | {"view:" + v for v in re.findall(r'data-view="(\w+)"', html)} | {"view:prints", "view:timelapses"}
     words = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in (ROOT / "filament_tool/locales").glob("*.json")}
     bad, over, seen = [], [], set()
     for n in NEWS:

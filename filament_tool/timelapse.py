@@ -1,5 +1,5 @@
 """Timelapse videos of the printers: what lies in the folder /timelapse of their SD card or USB stick, fetched over FTPS
-when somebody wants to watch one. Nothing is changed or deleted on the printer.
+when somebody wants to watch one. On the printer only remove() deletes something: the one video somebody asked for.
 
 X1 and H2 series write MP4 (H.264), which every browser plays. A1 and P1 series write AVI (single JPEG pictures), which
 none does: those are turned into MP4 once. Fetched videos stay in DATA_DIR/timelapse (at most LIMIT, the ones not
@@ -169,6 +169,15 @@ def _turn(pid: str) -> threading.Lock:
         return _ftp_lock.setdefault(pid, threading.Lock())
 
 
+def _keep(pid: str, at: float, videos: list) -> None:
+    with _lock:
+        _lists[pid] = {"at": at, "videos": videos, "error": None}
+    DIR.mkdir(parents=True, exist_ok=True)
+    tmp = DIR / f"{pid}.tmp"
+    tmp.write_text(json.dumps({"at": at, "videos": videos}), encoding="utf-8")
+    tmp.replace(DIR / f"{pid}.json")
+
+
 def _ask(pid: str, cfg: dict) -> None:
     lk = _turn(pid)
     if not lk.acquire(timeout=8):       # a video is on its way: what is known has to do
@@ -193,13 +202,7 @@ def _ask(pid: str, cfg: dict) -> None:
                 else:
                     (DIR / f"{i}.jpg").unlink(missing_ok=True)
         vs.sort(key=lambda v: (v["ts"] or "", v["name"]), reverse=True)
-        got = {"at": time.time(), "videos": vs, "error": None}
-        with _lock:
-            _lists[pid] = got
-        DIR.mkdir(parents=True, exist_ok=True)
-        tmp = DIR / f"{pid}.tmp"
-        tmp.write_text(json.dumps({"at": got["at"], "videos": vs}), encoding="utf-8")
-        tmp.replace(DIR / f"{pid}.json")
+        _keep(pid, time.time(), vs)
     finally:
         lk.release()
     _pictures(pid, cfg)
@@ -234,6 +237,64 @@ def find(i: str, pids: list) -> tuple:
             if v:
                 return pid, v
     raise LapseError("This video is no longer on the printer.")
+
+
+# ---------------------------------------------------------------- deleting
+
+def remove(i: str, pid: str, v: dict, cfg: Optional[dict]) -> None:
+    """Delete one video for good: on the printer, with its picture, and the copy here. Nothing is deleted here when the
+    printer did not do it. v is from find(), so its name is one the printer itself listed."""
+    with _lock:
+        if _jobs.get(i, {}).get("state") in ("load", "convert"):
+            raise LapseError("This video is being fetched. Please wait a moment.")
+    if not v.get("gone") and not cfg:
+        raise LapseError("The printer did not answer. Is it switched on?")
+    lk = _turn(pid)
+    with _lock:
+        _urgent[pid] = _urgent.get(pid, 0) + 1      # the pictures make way
+    got = lk.acquire(timeout=20)
+    with _lock:
+        _urgent[pid] -= 1
+    if not got:
+        raise LapseError("Another video is being fetched from this printer. Please wait a moment.")
+    try:
+        if not v.get("gone"):
+            try:
+                f = bambu._ftp(cfg)
+            except Exception as e:
+                log.info("Deleting a timelapse, %s: %s", bambu.name_of(pid), type(e).__name__)
+                raise LapseError("The printer did not answer. Is it switched on?")
+            try:
+                there = _entries(f, FOLDER)
+                if v["name"] in there and there[v["name"]] != v["size"]:      # another recording has this name by now
+                    raise LapseError("This video has changed on the printer. Open the list again.")
+                if v["name"] in there:
+                    f.delete(f"{FOLDER}/{v['name']}")
+                    if v["name"] in _entries(f, FOLDER):
+                        raise LapseError("The printer did not delete the video.")
+                if v.get("pic"):
+                    try:
+                        f.delete(f"{FOLDER}/thumbnail/{v['pic']}")
+                    except ftplib.Error:
+                        pass
+            except LapseError:
+                raise
+            except Exception as e:
+                log.info("Deleting a timelapse, %s: %s", bambu.name_of(pid), type(e).__name__)
+                raise LapseError("The printer did not delete the video.")
+            finally:
+                _bye(f)
+            log.info("Timelapse deleted on %s", bambu.name_of(pid))
+        with _lock:
+            _jobs.pop(i, None)
+        for ext in (".mp4", ".jpg"):
+            (DIR / f"{i}{ext}").unlink(missing_ok=True)
+        k = _known(pid)
+        _keep(pid, k["at"], [x for x in k["videos"] if vid(pid, x) != i])
+    finally:
+        lk.release()
+    if cfg:
+        _pictures(pid, cfg)
 
 
 # ---------------------------------------------------------------- fetching
