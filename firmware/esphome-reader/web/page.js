@@ -23,7 +23,6 @@ let C = { kind: "reader", way: "small", board: "xiao", bz: 1, sw: 1, bt: 0 };
 try { C = { ...C, ...JSON.parse(store.get("readerCfg3") || "{}") }; } catch (e) {}
 if (!BOARD[C.way]) C.way = "small";
 if (["reader", "scale"].includes(FROM.get("device"))) C.kind = FROM.get("device");      // PixxelSpool knows what is being built
-const PRINT_FILES = "";      // where the print files of the PixxelScale neo are, empty: not published yet
 function facts(c = C) {
   // the PixxelScale neo: always an ESP32 DevKitC with plugged wires and a buzzer, the same as a reader like that
   if (c.kind === "scale") return { scale: true, easy: true, small: false, bat: false, dev: true, xiao: false, sw: false, bt: false, bz: true, serial: "serial" in navigator };
@@ -269,7 +268,6 @@ const save = () => { store.set("readerCfg3", JSON.stringify(C)); draw(); };
 $$("[data-way]").forEach((b) => (b.onclick = () => { if (C.way !== b.dataset.way) { C.way = b.dataset.way; C.board = BOARD[C.way]; } save(); }));
 $$("[data-kind]").forEach((b) => (b.onclick = () => { C.kind = b.dataset.kind; save(); }));
 $$(".printIt").forEach((b) => (b.onclick = () => window.print()));
-$("#printLink").classList.toggle("hide", !PRINT_FILES); $("#printSoon").classList.toggle("hide", !!PRINT_FILES); if (PRINT_FILES) $("#printLink").href = PRINT_FILES;
 $$("[data-q] button").forEach((b) => (b.onclick = () => {
   const v = b.dataset.v; C[b.parentElement.dataset.q] = /^\d+$/.test(v) ? +v : v;
   save();

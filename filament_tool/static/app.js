@@ -6197,7 +6197,7 @@ async function spoolAction(s, act, sure = false) {
       show();
       dlg.querySelectorAll("[data-scaletake]").forEach((b) => {
         let d = scaleOf(b.dataset.scaletake);
-        const draw = () => { const ok = d?.online && d.on && d.steady && d.grams > 0; b.hidden = !d?.on; b.disabled = !ok; b.innerHTML = `${icon("pixxelscale")}<span>${esc(d?.name || "")}</span><b>${ok ? fmtW(scaleAll(d)) : "…"}</b>`; };
+        const draw = () => { const ok = d?.online && d.on && d.steady && d.grams > 0; b.hidden = !d?.on; b.disabled = !ok; b.innerHTML = `${icon("pixxelscale")}<span>${esc(d?.name || "")}</span><b>${ok ? (WUNIT() === "oz" ? scaleKg(d, scaleAll(d)) : fmtW(scaleAll(d))) : "…"}</b>`; };
         const stop = scaleWatch(b.dataset.scaletake, (x) => { d = x; draw(); }); draw(); pr.then(stop);
         b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const f = dlg.querySelector("#dlginput"); f.value = inW(scaleAll(d)); f.focus(); };
       });
@@ -15091,7 +15091,8 @@ const scaleSteps = {};
 const scaleStep = (c, kind, g) => { const n = c.step || 5, key = `${c.id}/${kind}/${n}`, was = scaleSteps[key]; return was != null && Math.abs(g - was) < n * .8 ? was : (scaleSteps[key] = Math.round(g / n) * n); };
 const scaleRest = (c) => c.grams == null || c.tare_g == null ? null : scaleStep(c, "rest", Math.max(0, c.grams - c.tare_g));
 const scaleAll = (c) => scaleStep(c, "all", c.grams);      // with the spool
-const scaleKg = (c, g) => WUNIT() === "oz" || Math.round(g) < 1000 || c.step === 10 ? gkg(g) : nfix(g / 1000, 3) + " kg";
+// finer than elsewhere: 1.015 kg, and under a pound tenths of an ounce
+const scaleKg = (c, g) => WUNIT() === "oz" && g > 0 && g / OZ >= 1 && g / OZ < 15.95 ? nfix(g / OZ, 1) + " oz" : WUNIT() === "oz" || Math.round(g) < 1000 || c.step === 10 ? gkg(g) : nfix(g / 1000, 3) + " kg";
 const scaleState = (c) => !c.online ? { className: "bad", textContent: L("disconnected") }
   : c.cell === "none" ? { className: "bad", textContent: L("Weighing board not found"), title: L("Check the wires to the weighing board (HX711): VCC to 3V3, DT to 16, SCK to 17.") }
   : c.cell === "range" ? { className: "bad", textContent: L("Load cell not connected"), title: L("Check the four thin wires from the load cell to the weighing board (HX711).") }

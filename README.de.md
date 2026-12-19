@@ -319,7 +319,8 @@ des Lesers piept bei jedem Aussetzer, während du die Kabel bewegst. Details:
 Ein Rollenhalter zum Selberdrucken mit Wägezelle und NFC-Leser. Häng die externe Spule deines Druckers daran: PixxelSpool
 erkennt sie am Tag und zeigt live, was noch drauf ist. Nach jedem Druck stimmt die Restmenge, ohne dass du wiegst.
 
-Es gibt sie für die H2-Reihe, als Tischständer und für die Wand. Halter für weitere Drucker von Bambu Lab kommen nach und nach.
+Es gibt sie als Tischständer und für die Wand, die Druckdateien liegen auf [MakerWorld](https://makerworld.com/en/@pixxelhoff). Der Halter für die
+H2-Reihe kommt noch, weitere Drucker von Bambu Lab folgen nach und nach.
 
 Auf der [Bauseite](https://pixxelhoff.github.io/PixxelSpool/reader/#device=scale) findest du Teileliste, Kabelplan, Zusammenbau
 und die Firmware. Nach dem Koppeln führt dich PixxelSpool durch Tarieren und Kalibrieren; als Gewicht reicht eine

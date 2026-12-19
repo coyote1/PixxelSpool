@@ -67,7 +67,7 @@ NEWS = [
           "text": "Hang your spool on it, and PixxelSpool knows how much is left.",
           "more": ["Our own scale to build yourself: it recognizes your spool and weighs it.",
                    "No more guessing: you see what is left live on the printer card.",
-                   "For the H2 series, as a table stand or for the wall. Holders for more Bambu Lab printers will follow bit by bit."]},
+                   "As a table stand or for the wall. The holder for the H2 series is still to come, more Bambu Lab printers follow bit by bit."]},
          {"icon": "film", "title": "Watch timelapses", "size": "big", "go": "view:timelapses", "needs": ["printer"],
           "text": "The videos of your printers play right in PixxelSpool.",
           "more": ["All videos from the SD cards and USB sticks, with the name and date of the print.",

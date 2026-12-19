@@ -3956,7 +3956,7 @@
  "Hang your spool on it, and PixxelSpool knows how much is left.": "Accroches-y ta bobine, et PixxelSpool sait ce qu’il reste.",
  "No more guessing: you see what is left live on the printer card.": "Fini de deviner : tu vois en direct ce qu’il reste sur la carte de l’imprimante.",
  "Our own scale to build yourself: it recognizes your spool and weighs it.": "Notre propre balance à construire toi-même : elle reconnaît ta bobine et la pèse.",
- "For the H2 series, as a table stand or for the wall. Holders for more Bambu Lab printers will follow bit by bit.": "Pour la série H2, sur pied ou au mur. Des supports pour d’autres imprimantes Bambu Lab suivront peu à peu.",
+ "As a table stand or for the wall. The holder for the H2 series is still to come, more Bambu Lab printers follow bit by bit.": "Sur pied ou au mur. Le support pour la série H2 arrive plus tard, d’autres imprimantes Bambu Lab suivront peu à peu.",
  "Go back to {0}? The database stays as it is and is backed up first. What that version does not have yet, e.g. spare parts or the budget, is back after the next update.": "Revenir à {0} ? La base de données reste telle quelle et est sauvegardée avant. Ce que cette version n'a pas encore, p. ex. les pièces détachées ou le budget, est de retour après la prochaine mise à jour.",
  "Spools, history, settings and invoices in one ZIP file. Not included: print archive, print pictures and paired readers.": "Bobines, historique, réglages et factures dans un seul fichier ZIP. Non inclus : archive d'impressions, images des impressions et lecteurs appairés.",
  "{0} refill": "{0} recharge",
