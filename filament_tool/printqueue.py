@@ -163,6 +163,7 @@ def back(conn: sqlite3.Connection, row: dict) -> None:
     ensure(conn)
     if conn.execute("UPDATE queue SET done = MAX(done - 1, 0) WHERE id = ? AND sha = ?", (row["id"], row["sha"])).rowcount:
         return
+    row = {**row, "done": max(row["copies"] - 1, 0)}       # it was gone because every copy counted: just this one waits again
     cols = list(row)
     conn.execute(f"INSERT OR IGNORE INTO queue ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", [row[c] for c in cols])
 

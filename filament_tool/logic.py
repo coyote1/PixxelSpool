@@ -534,6 +534,7 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
     orders = _on_order(conn) if how.get("orders") else []
     opts, locks = db.slot_opts_by_id(), db.slot_locks(conn)
     target: dict = {}
+    seen: set = set()       # the colors that have their slot, over all storages with one spool per color (color_blocks)
     per: dict = {}          # every storage: its slots, the ones to fill in order, what moves, the free kept slots, the room
     for c in db.cabinets():
         slots = [r["id"] for r in conn.execute("SELECT id FROM slots WHERE kind = 'cabinet' AND cabinet = ? ORDER BY "
@@ -546,7 +547,6 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
         taken = {s["slot_id"] for s in here}
         out: dict = {}      # one spool per color (option switched off later): the further ones go to the reserve
         if not c.get("multi"):
-            seen = set()
             for s in sorted(here, key=lambda s: (s["slot_id"] not in fixed and s["id"] not in pin, slots.index(s["slot_id"]) if s["slot_id"] in slots else 0)):
                 if s["product_id"] in seen and s["id"] not in pin and s["slot_id"] not in fixed:
                     try:
@@ -1444,7 +1444,7 @@ def store_auto(conn: sqlite3.Connection, tag: dict, product_id: int, reserve: bo
 
 
 def _check_target(conn: sqlite3.Connection, product_id: int, slot_id: str,
-                  spool_id: Optional[int], force: bool = False) -> int:
+                  spool_id: Optional[int], force: bool = False, back: bool = False) -> int:
     slot = conn.execute("SELECT * FROM slots WHERE id = ?", (slot_id,)).fetchone()
     if slot is None:
         raise InventoryError(f"Slot {slot_id} doesn't exist")
@@ -1454,10 +1454,10 @@ def _check_target(conn: sqlite3.Connection, product_id: int, slot_id: str,
                           (slot_id,)).fetchone()
     if holder is not None and holder["id"] != spool_id:
         raise InventoryError(f"Slot {slot_id} is occupied")
-    same = color_blocks(conn, product_id, slot_id, (spool_id,))
+    same = None if back else color_blocks(conn, product_id, slot_id, (spool_id,))
     if same is not None:
         raise InventoryError(f"This filament is already in the cabinet ({same['slot_id']}). Further spools belong on the shelves.")
-    if not force:
+    if not force and not back:
         _check_lock(conn, product_id, slot_id)
     return 1
 
@@ -1566,6 +1566,8 @@ def _unempty(conn: sqlite3.Connection, s: dict) -> None:
 def _still_in_ams(conn: sqlite3.Connection, s: dict) -> None:
     """Undo of "empty" for a spool (s: as it was while empty) that never left the AMS: it is in its AMS slot again."""
     if s["status"] == "empty" and s["empty_ams"]:
+        if conn.execute("SELECT 1 FROM spools WHERE ams_slot = ? AND printer_id IS ? AND id != ?", (s["empty_ams"], s["printer_id"], s["id"])).fetchone():
+            return          # another spool sits there by now
         hand = not s["tray_uid"] or s["tray_uid"].startswith("NFC-")      # assigned by hand, the AMS can't read it
         conn.execute("UPDATE spools SET status = 'in_use', ams_slot = ?, ams_bound = ? WHERE id = ?", (s["empty_ams"], 1 if hand else 0, s["id"]))
         ams_free_slot(conn, s["id"])
@@ -1607,11 +1609,12 @@ def mark_empty(conn: sqlite3.Connection, spool_id: int) -> dict:
     return {"spool": get_spool(conn, spool_id), "freed_slot": freed, "successor": successor}
 
 
-def move(conn: sqlite3.Connection, spool_id: int, slot_id: str, manual: bool = False, force: bool = False) -> dict:
+def move(conn: sqlite3.Connection, spool_id: int, slot_id: str, manual: bool = False, force: bool = False, back: bool = False) -> dict:
     """Move a spool to another slot (the target must be free or a shelf). manual: the user picked the slot
-    on purpose, so "Reorganize" does not suggest moving it away again. force: also onto a slot locked for something else."""
+    on purpose, so "Reorganize" does not suggest moving it away again. force: also onto a slot locked for something else.
+    back: tidying up is undone, it lay there before (also with a second one of its color, from before that was switched off)."""
     s = get_spool(conn, spool_id)
-    in_cab = _check_target(conn, s["product_id"], slot_id, spool_id, force)
+    in_cab = _check_target(conn, s["product_id"], slot_id, spool_id, force, back)
     locks = db.slot_locks(conn)
     _unempty(conn, s)
     conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = ?, manual_place = ?, "
@@ -2287,11 +2290,11 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
         try:
             if action in ("price", "dried", "reserve"):
                 before = get_spool(conn, sid)
-                undo.append({"id": sid, "price": before.get("price"), "dried_at": before.get("dried_at"),
+                undo.append({"id": sid, "price": before.get("price"), "price_own": before.get("price_own"), "dried_at": before.get("dried_at"),
                              "slot_id": before.get("slot_id"), "in_cabinet": before.get("in_cabinet")})
             if action == "price":
                 get_spool(conn, sid)
-                conn.execute("UPDATE spools SET price = ? WHERE id = ?", (price, sid))
+                conn.execute("UPDATE spools SET price = ?, price_own = 1 WHERE id = ?", (price, sid))
             elif action == "empty":
                 mark_empty(conn, sid)
             elif action == "reserve":
@@ -2322,7 +2325,7 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
             skipped.append({"id": sid, "error": "Spool not found"})
             continue
         if action == "price":
-            conn.execute("UPDATE spools SET price = ? WHERE id = ?", (it["price"], sid))
+            conn.execute("UPDATE spools SET price = ?, price_own = ? WHERE id = ?", (it["price"], it.get("price_own") or 0, sid))
         elif action == "dried":
             conn.execute("UPDATE spools SET dried_at = ? WHERE id = ?", (it["dried_at"], sid))
             conn.execute("DELETE FROM events WHERE id > ? AND spool_id = ? AND action = 'dried'", (after, sid))

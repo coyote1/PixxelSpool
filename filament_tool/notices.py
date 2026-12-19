@@ -419,7 +419,7 @@ class Watcher(threading.Thread):
             self._skipped[pid] = max(self._skipped.get(pid, 0), j["skipped"])
         if st in BUSY:
             v = self.get_job(pid) or {}
-            self._last[pid] = {"raw": raw, "at": time.monotonic(), "two_d": j.get("two_d"), "min": getattr(b, "total_min", None),
+            self._last[pid] = {"raw": raw, "at": time.monotonic(), "pct": j.get("progress") or 0, "two_d": j.get("two_d"), "min": getattr(b, "total_min", None),
                                "jv": {**v, "rows": [{**r, "need_g": (r.get("need_g") or 0) + (r.get("used_g") or 0)} for r in v.get("rows") or []]}}
         if st in BUSY or st in ENDS and prev in BUSY:
             self._seat(pid, 100 if st == "finish" else j.get("progress") or 0)
@@ -439,6 +439,8 @@ class Watcher(threading.Thread):
             elif st == "pause" and prev == "running" and (loud or not msgs) and not stopped and not told:      # not when only a message switched off stopped it (door open)
                 self._paused[pid] = (at, f"pause:{task}:{int(j['progress'] or 0)}")
                 new |= add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn")
+            elif st not in BUSY and prev in BUSY:       # cancelled, and the printer only says "idle"
+                self._tried(pid, (self._last.get(pid) or {}).get("pct", 0) >= 1)
             # a separate check: it must not swallow the "failed" notice above
             if st in ENDS and prev in BUSY:
                 new |= self._queue_note(pid, task, pn)
@@ -470,14 +472,18 @@ class Watcher(threading.Thread):
                     self._bad_at[pid] = (at, m["ecode"])
         return new
 
+    def _tried(self, pid: str, printed: bool) -> None:
+        """The print started last is over: one from the queue that never began waits there again."""
+        try:
+            from . import main
+            main.queue_tried(pid, printed)
+        except Exception:
+            log.exception("Print queue: copy not given back")
+
     def _closed(self, pid: str, task: str, name: str, st: str, progress: float, raw: str, pn: str, seen: bool, last: Optional[dict] = None) -> bool:
         """A print is over: book it, if it was seen running, and say so. last: see _missed."""
         rec, skipped = None, self._skipped.pop(pid, 0)
-        try:
-            from . import main
-            main.queue_tried(pid, st == "finish" or progress >= 1)
-        except Exception:
-            log.exception("Print queue: copy not given back")
+        self._tried(pid, st == "finish" or progress >= 1)
         if seen:
             rec = self._record(pid, task, name, st, progress, raw, last)
             used = self._used_kwh.pop(pid, None)

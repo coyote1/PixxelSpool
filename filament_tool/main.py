@@ -800,7 +800,7 @@ def _audit_scan(tag: dict) -> None:
     with db.session() as conn:
         r = conn.execute(logic.SPOOL_SELECT + " WHERE s.tray_uid = ?", (tag.get("tray_uid"),)).fetchone()
         linked = r is None and not free and _audit_link(conn, tag, here)
-        r = r or linked
+        r = r or linked or None
         if r is None and _audit.get("guess"):
             g = _audit["guess"]
             guess = [dict(x) for i in (g.get("spool_ids") or [g["spool_id"]])
@@ -2232,6 +2232,9 @@ def queue_order(payload: dict = Body(...)):
 def queue_remove(qid: int):
     with db.session(write=True) as conn:
         printqueue.remove(conn, qid)
+    for pid, row in list(_queue_tried.items()):     # removed while its print starts: it does not come back when that fails
+        if row["id"] == qid:
+            _queue_tried.pop(pid, None)
     broadcast({"type": "queue"})
     return _queue_view()
 
@@ -3392,7 +3395,7 @@ def _unlock_arg(payload: dict) -> list:
 def move(spool_id: int, payload: dict = Body(...)):
     un = _unlock_arg(payload)
     if not un:
-        return _action(logic.move, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")))
+        return _action(logic.move, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")), payload.get("back") is True)
     with db.session(write=True) as conn:
         logic.lock_slots(conn, un, None)
         res = logic.move(conn, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")))
@@ -5050,7 +5053,7 @@ def _starting(pid: str) -> bool:
     # and a second start in that moment is what this marker prevents)
     if time.time() - sp["at"] > START_PENDING_S or (t and jb["state"] != sp["state"]):
         _start_pending.pop(pid, None)       # the printer took it up (or never will): its own state counts again
-        if t and jb["state"] == sp["state"]:
+        if t and jb["state"] == sp["state"] and jb["task"] == sp["task"]:
             queue_tried(pid, False)
         return False
     return True
@@ -6117,7 +6120,7 @@ def spools_bulk(payload: dict = Body(...)):
 def spools_moves(payload: dict = Body(...)):
     """Several moves in one go and in this order, e.g. "All done" after tidying up: {"moves": [{"id", "slot_id"}]}
     ({"id", "reserve": true}: into the reserve; {"id", "hold": true}: held in the hand, no slot until its next move;
-    "manual": true with a slot: put there on purpose, as for one move). All or none: when one cannot be made, the others are undone as well. One backup before, one refresh after.
+    "manual": true with a slot: put there on purpose, "back": true: it lay there before, as for one move). All or none: when one cannot be made, the others are undone as well. One backup before, one refresh after.
     A plan made earlier may name spools used up or deleted since: they are left out, never brought back ("skipped")."""
     items = payload.get("moves")
     if not isinstance(items, list) or not items or len(items) > 5000 \
@@ -6137,7 +6140,7 @@ def spools_moves(payload: dict = Body(...)):
             elif x.get("reserve") is True:
                 logic.to_reserve(conn, sid)
             else:
-                logic.move(conn, sid, str(x["slot_id"]), x.get("manual") is True)
+                logic.move(conn, sid, str(x["slot_id"]), x.get("manual") is True, back=x.get("back") is True)
     broadcast({"type": "changed"})
     return {"ok": True, "count": len(items), "skipped": len(skipped)}
 

@@ -4634,7 +4634,7 @@ async function tidyGo() {
 }
 const slotOf = (id) => overview?.slots.find((sl) => sl.spools.some((x) => x.id === id));
 // a move of tidying up: "put there by hand" kept when the spool stays in its storage (see TIDY.man)
-const tidyMv = (id, slot) => { const sl = slotById(slot), c = TIDY?.man?.[id]; return { slot_id: slot, ...(c && sl?.kind === "cabinet" && sl.cabinet === c ? { manual: true } : {}) }; };
+const tidyMv = (id, slot, back = !!TIDY?.undo) => { const sl = slotById(slot), c = TIDY?.man?.[id]; return { slot_id: slot, ...(c && sl?.kind === "cabinet" && sl.cabinet === c ? { manual: true } : {}), ...(back ? { back: true } : {}) }; };
 // the next open step of a spool, and whether it can be done now (spool where the step starts, target free)
 function tidyStepOf(id) {
   if (!TIDY || TIDY.mode === "empty") return -1;
@@ -4728,7 +4728,7 @@ async function tidyBackEmpty(orig) {
   if (back.length) {
     // the ones on a slot leave it first, so no spool waits for another one's slot (the server makes all or none)
     const moves = [...back.filter(([id]) => slotOf(id)?.kind === "cabinet").map(([id]) => ({ id, hold: true })),
-      ...back.map(([id, to]) => ({ id, ...tidyMv(id, to) }))];
+      ...back.map(([id, to]) => ({ id, ...tidyMv(id, to, true) }))];
     try { await api("api/spools/moves", { method: "POST", body: { moves } }); } catch (err) { toast(tr(err.message)); return; }
   }
   const out = TIDY.phase === "in";
@@ -5776,7 +5776,7 @@ function leaveCard(el) {
   anims[0] ? (anims[0].onfinish = end) : end();
   setTimeout(end, 450);   // never stay half gone (a hidden tab fires onfinish late)
 }
-const noReader = () => overview?.reader?.status === "missing" && !overview?.wreaders?.paired && !scales().length;
+const noReader = () => ["missing", "disconnected"].includes(overview?.reader?.status) && !overview?.wreaders?.paired && !scales().length;
 function paint() {
   const p = panel, el = $("#panel");
   document.body.classList.toggle("sheet", !!p);
