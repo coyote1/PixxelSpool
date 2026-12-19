@@ -4062,5 +4062,6 @@
  "Delete “{1}”? {0} spools lie inside.": "„{1}“ löschen? {0} Rollen liegen darin.",
  "Meanwhile added on another device and deleted by applying: {0}": "Inzwischen auf einem anderen Gerät angelegt und wird beim Übernehmen gelöscht: {0}",
  "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Jedes Feld ist ein Platz in deinem Lager. Tippe auf eine Rolle, um sie anzusehen. Ohne Leser legst du Rollen unter Optionen › Rolle manuell hinzufügen an.",
- "PixxelSpool is not reachable. Is it running, and is this device in the same network?": "PixxelSpool ist nicht erreichbar. Läuft es, und ist dieses Gerät im selben Netzwerk?"
+ "PixxelSpool is not reachable. Is it running, and is this device in the same network?": "PixxelSpool ist nicht erreichbar. Läuft es, und ist dieses Gerät im selben Netzwerk?",
+ "The connection broke off during the upload": "Die Verbindung ist beim Hochladen abgebrochen"
 }

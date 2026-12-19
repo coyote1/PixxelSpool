@@ -14,6 +14,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import re
 import secrets
 import sqlite3
@@ -121,14 +122,17 @@ def parse_file(blob: bytes) -> list:
     if text[:1] in "[{":
         try:
             data = json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):
             raise InventoryError("The file is not a Spoolman export (JSON could not be read)")
         if isinstance(data, dict):
             data = data.get("spools") or data.get("items") or []
         if not isinstance(data, list):
             raise InventoryError("The file is not a Spoolman export")
         return [_unflatten(x) if any("." in str(k) for k in x) else x for x in data if isinstance(x, dict)]
-    rows = list(csv.DictReader(io.StringIO(text)))
+    try:
+        rows = list(csv.DictReader(io.StringIO(text)))
+    except csv.Error:
+        rows = []
     if not rows or "id" not in rows[0]:
         raise InventoryError("The file is not a Spoolman export")
     out = []
@@ -148,7 +152,8 @@ def _num(v) -> Optional[float]:
     if v in (None, ""):
         return None
     try:
-        return float(str(v).replace(",", "."))
+        n = float(str(v).replace(",", "."))
+        return n if math.isfinite(n) else None
     except ValueError:
         return None
 

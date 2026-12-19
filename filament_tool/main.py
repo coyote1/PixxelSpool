@@ -1100,7 +1100,8 @@ def _daily_backups() -> None:
     time.sleep(120)
     while True:
         try:
-            if not (db.DATA_DIR / "backups" / f"inventory-{datetime.now():%Y-%m-%d}.db").exists():
+            today = db.DATA_DIR / "backups" / f"inventory-{datetime.now():%Y-%m-%d}.db"
+            if not today.exists() or not today.stat().st_size:
                 daily_backup.run(settings.load()["backup_keep_days"])
                 offsite.run()
             invoice.tidy(settings.load()["backup_keep_days"])
@@ -4120,7 +4121,7 @@ def system_action(payload: dict = Body(...)):
         raise logic.InventoryError("Only works on the Raspberry Pi")
     try:
         from . import daily_backup
-        daily_backup.run()
+        daily_backup.run(settings.load()["backup_keep_days"])
     except Exception:
         pass
     subprocess.Popen(["systemctl", action])

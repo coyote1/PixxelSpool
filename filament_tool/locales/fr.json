@@ -4062,5 +4062,6 @@
  "Delete “{1}”? {0} spools lie inside.": "Supprimer « {1} » ? {0} bobines sont dedans.",
  "Meanwhile added on another device and deleted by applying: {0}": "Ajouté entre-temps sur un autre appareil et supprimé en appliquant : {0}",
  "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Chaque case est un emplacement de ton stockage. Touche une bobine pour la voir. Sans lecteur, ajoute des bobines sous Options › Ajouter une bobine manuellement.",
- "PixxelSpool is not reachable. Is it running, and is this device in the same network?": "PixxelSpool est injoignable. Est-il démarré, et cet appareil est-il sur le même réseau ?"
+ "PixxelSpool is not reachable. Is it running, and is this device in the same network?": "PixxelSpool est injoignable. Est-il démarré, et cet appareil est-il sur le même réseau ?",
+ "The connection broke off during the upload": "La connexion a été interrompue pendant l’envoi"
 }

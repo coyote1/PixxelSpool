@@ -456,15 +456,27 @@ def backup(reason: str, series: bool = True) -> Path:
         prune_backups(int(settings.load().get("backup_keep_days", 30)))
     except Exception as e:      # pruning must never stop a backup
         logging.getLogger("db").warning("Old backups not pruned: %s", e)
-    target = folder / f"inventory-{datetime.now():%Y-%m-%d-%H%M%S}-{reason}.db"
-    src = connect()
-    dst = sqlite3.connect(str(target))
-    try:
-        src.backup(dst)
-    finally:
-        dst.close(); src.close()
-    _keep_settings(target)
+    at = datetime.now()
+    while (target := folder / f"inventory-{at:%Y-%m-%d-%H%M%S}-{reason}.db").exists():      # two in one second: both stay
+        at += timedelta(seconds=1)
+    copy_to(target)
     return target
+
+
+def copy_to(target: Path) -> None:
+    """A consistent copy of the database, the settings next to it. Under its name only when complete: a full disk
+    leaves no empty file that looks like a backup."""
+    tmp = target.with_name(target.name + ".tmp")
+    try:
+        src, dst = connect(), sqlite3.connect(str(tmp))
+        try:
+            src.backup(dst)
+        finally:
+            dst.close(); src.close()
+        tmp.replace(target)
+    finally:
+        tmp.unlink(missing_ok=True)
+    _keep_settings(target)
 
 
 def _keep_settings(target: Path) -> None:
@@ -531,6 +543,8 @@ def list_backups() -> list:
     out = []
     for path in (DATA_DIR / "backups").glob("*.db"):
         name = path.name
+        if not path.stat().st_size:         # left by a full disk
+            continue
         for rx, fmt in _BK_PATTERNS:
             m = rx.match(name)
             if not m:

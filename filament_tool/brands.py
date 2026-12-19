@@ -281,13 +281,20 @@ def currency_changed(conn: sqlite3.Connection, old: str, new: str) -> int:
             for d in detail if isinstance(detail, list) else []:
                 if isinstance(d, dict) and d.get("spool_id") and d.get("cost") is not None and conn.execute(
                         "SELECT 1 FROM spools WHERE id = ? AND price IS NULL", (d["spool_id"],)).fetchone():
-                    d["cost"], hit = None, True
+                    d["eur"], d["cost"], hit = d["cost"], None, True       # kept for the way back
             if hit:
                 conn.execute("UPDATE prints SET cost = NULL, detail = ? WHERE id = ?", (json.dumps(detail), r["id"]))
         for name, price in SHOP_PRICES.items():
             n += conn.execute("UPDATE lines SET price = NULL WHERE name = ? AND brand IS NULL AND price = ?",
                               (name, price)).rowcount
     elif euro(new) and not euro(old):
+        for r in conn.execute("SELECT id, detail FROM prints WHERE detail LIKE '%\"eur\"%'").fetchall():      # the cost of the day again
+            detail = json.loads(r["detail"])
+            for d in detail:
+                if d.get("eur") is not None:
+                    d["cost"] = d.pop("eur")
+            total = None if any(d.get("cost") is None for d in detail) else round(sum(d["cost"] for d in detail), 2)
+            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (total, json.dumps(detail), r["id"]))
         for name, price in SHOP_PRICES.items():
             n += conn.execute("UPDATE lines SET price = ? WHERE name = ? AND brand IS NULL AND price IS NULL",
                               (price, name)).rowcount
