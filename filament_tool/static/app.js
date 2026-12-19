@@ -769,6 +769,24 @@ function ihelpTitle(b) {
   const t = c.textContent.replace(/\s+/g, " ").trim(); return t.length > 1 && t.length < 60 ? t : "";
 }
 // a touch or click anywhere else closes what is open. On pointerdown: Safari on the iPhone sends no click for a tap on an empty area
+// the spool card closes with a click where nothing is (beside the storages, between the tiles, on a plain empty slot).
+// What counts is where the click began: with an open menu or note it only closes that one, and a text marked in the
+// card with the mouse let go outside does not close the card. A card that asks something (new spool, sticker) stays
+let voidDown = null;
+const isVoid = (t) => {
+  if (!t?.closest || !t.closest("main") && t !== document.body && t !== document.documentElement) return false;
+  if (t.closest("#panel, #printer, #ams, #climate, a, button, input, select, textarea, label, summary, [role=button], [data-spool], [data-locked], [data-kept], .fold, .cabfold, .pickhint, .selbar, .sortbar, .returns, #log li")) return false;
+  return !!t.closest(".slot.free") || getComputedStyle(t).cursor !== "pointer";
+};
+addEventListener("pointerdown", (e) => {
+  voidDown = e.button === 0 && view === "storage" && panel?.kind === "spool" && !panel.after && !pick && !selMode && !SORT.on
+    && !document.querySelector(".dlgwrap, .moremenu > .menu[data-on], #ihelpPop, #stats.open, #bell.open, .pickmenu, .swzoom, body.navopen") && isVoid(e.target) ? panel : null;
+}, { capture: true, passive: true });
+addEventListener("click", (e) => {
+  const p = voidDown; voidDown = null;
+  if (!p || p !== panel || e.defaultPrevented || !isVoid(e.target) || String(getSelection() || "")) return;
+  panel = null; render(); highlight(null);
+});
 addEventListener("pointerdown", (e) => {
   const t = e.target.closest ? e.target : document.body;
   if (!t.closest("#ihelpPop, .ihelp")) ihelpClose();
