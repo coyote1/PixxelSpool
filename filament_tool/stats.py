@@ -449,6 +449,28 @@ def projects(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999", print
                                   "FROM prints WHERE project IS NOT NULL AND ts >= ? AND ts <= ?" + w + " GROUP BY project ORDER BY MAX(ts) DESC", (lo, hi, *a))]
 
 
+def filaments(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999", printer: str = "") -> list:
+    """The filaments printed in the range, most used first (a deleted spool counts for its color, STA-2)."""
+    w, a = _pf(printer)
+    per: dict = {}
+    of = {r[0]: r[1] for r in conn.execute("SELECT id, product_id FROM spools")}
+    for r in conn.execute("SELECT detail FROM prints WHERE ts >= ? AND ts <= ?" + w, (lo, hi, *a)):
+        try:
+            detail = json.loads(r["detail"] or "[]")
+        except ValueError:
+            continue
+        for d in detail:
+            pid = of.get(d.get("spool_id")) or d.get("product_id")
+            if pid and (d.get("grams") or 0) > 0:
+                per[pid] = per.get(pid, 0) + d["grams"]
+    out = []
+    for pid, g in sorted(per.items(), key=lambda x: -x[1])[:60]:
+        p = conn.execute("SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
+        if p:
+            out.append({**dict(p), "grams": round(g)})
+    return out
+
+
 def delete_print(conn: sqlite3.Connection, print_id: int) -> bool:
     """Remove one recorded print (e.g. a wrong value). Prints are recorded once when the job ends,
     so a removed print does not come back by itself; it is kept for 30 days so "Undo" can bring it back."""
@@ -639,7 +661,7 @@ def so_far(conn: sqlite3.Connection) -> dict:
 def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str = "") -> dict:
     """Data for the statistics tab: stock (now), and for the chosen time range (#86; default the last 12 months)
     usage/cost/spending per month, recent prints and totals. printer: usage, cost and prints of that printer only
-    (stock and spending belong to no printer)."""
+    (stock and spending belong to no printer; this_month and prints_all of the overview are always of all)."""
     from . import energy
     energy.fill(conn)
     w, a = _pf(printer)
@@ -749,11 +771,12 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
                          "kwh": round(tot["kwh"], 3) if tot["nk"] else None, "power": round(tot["pw"], 2) if tot["pw"] is not None else None, "measured": tot["nk"]},
         "used_month": round(used30),
         "projects": projects(conn, lo, hi, printer),
+        "filaments": filaments(conn, lo, hi, printer),
         "price_history": price_history(conn, lo, hi),
         "range": {"from": frm, "to": to, "custom": custom},
         "this_month": dict(conn.execute("SELECT COUNT(*) AS prints, COALESCE(SUM(grams), 0) AS grams, SUM(cost) AS cost, SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unpriced FROM prints "
-                                        "WHERE ts >= datetime('now', 'localtime', '-30 days')" + w, a).fetchone()),
-        "prints_all": dict(conn.execute("SELECT COUNT(*) AS count, SUM(cost) AS cost, SUM(kwh) AS kwh, SUM(power_cost) AS power, SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unpriced FROM prints WHERE 1" + w, a).fetchone()),
+                                        "WHERE ts >= datetime('now', 'localtime', '-30 days')").fetchone()),
+        "prints_all": dict(conn.execute("SELECT COUNT(*) AS count, SUM(cost) AS cost, SUM(kwh) AS kwh, SUM(power_cost) AS power, SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unpriced FROM prints").fetchone()),
         "trash": conn.execute("SELECT COUNT(*) FROM prints_trash WHERE ts >= datetime('now', 'localtime', ?)", (TRASH_DAYS,)).fetchone()[0],
         # two printers: printers that printed anything (for the filter), the first one also for prints without a name
         "printers": sorted({r[0] or first for r in conn.execute("SELECT DISTINCT printer FROM prints")} - {""}),

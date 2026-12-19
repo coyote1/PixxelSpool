@@ -588,10 +588,8 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="seg-chips stattabs" id="stattabs" role="tablist">
       <button data-st="overview" role="tab">Overview</button><button data-st="usage" role="tab">Usage</button><button data-st="money" role="tab">Costs</button><button data-st="prints" class="stgo">Prints</button>
     </div>
-    <div id="statrange" class="statrange" hidden></div>
-    <div id="usage" class="tool insight foldbox open" data-sv="usage"></div>
-    <div id="spending" class="tool insight foldbox" data-sv="money" hidden></div>
-    <div id="statsbox"><p class="sub">…</p></div>
+    <div id="statbar" class="statbar" hidden><div id="statrange" class="statrange"></div><div id="statprn" class="statprn"></div></div>
+    <div id="statsbox"><div data-sv="overview" id="stoverview"><p class="sub">…</p></div><div data-sv="usage" id="stusage" hidden></div><div data-sv="money" id="stmoney" hidden></div></div>
   </section>
   <section id="shop" hidden>
     <div id="shopkpis" class="shopkpis"></div>
