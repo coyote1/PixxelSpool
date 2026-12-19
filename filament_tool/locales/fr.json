@@ -4048,5 +4048,13 @@
  "Go back to {0}? The database stays as it is and is backed up first. What that version does not have yet, e.g. spare parts or the budget, is back after the next update.": "Revenir à {0} ? La base de données reste telle quelle et est sauvegardée avant. Ce que cette version n'a pas encore, p. ex. les pièces détachées ou le budget, est de retour après la prochaine mise à jour.",
  "Spools, history, settings and invoices in one ZIP file. Not included: print archive, print pictures and paired readers.": "Bobines, historique, réglages et factures dans un seul fichier ZIP. Non inclus : archive d'impressions, images des impressions et lecteurs appairés.",
  "{0} refill": "{0} recharge",
- "paid with credits": "payé en crédits"
+ "paid with credits": "payé en crédits",
+ "The number of spools on the invoice is taken over.": "Le nombre de bobines de la facture est repris.",
+ "Not filament: {0}. It is in your order without filament of {1} already.": "Pas du filament : {0}. C’est déjà dans ta commande sans filament du {1}.",
+ "Remove receipt": "Retirer le reçu",
+ "Remove the receipt from this purchase? Everything else stays as it is.": "Retirer le reçu de cet achat ? Tout le reste ne change pas.",
+ "Receipt removed": "Reçu retiré",
+ "Delete this purchase?": "Supprimer cet achat ?",
+ "The attached PDF is deleted too.": "Le PDF joint est supprimé aussi.",
+ "Its complaints are deleted too.": "Ses réclamations sont supprimées aussi."
 }

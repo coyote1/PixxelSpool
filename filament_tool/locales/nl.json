@@ -4048,5 +4048,13 @@
  "Go back to {0}? The database stays as it is and is backed up first. What that version does not have yet, e.g. spare parts or the budget, is back after the next update.": "Terug naar {0}? De database blijft zoals ze is en er wordt eerst een back-up gemaakt. Wat die versie nog niet heeft, bijv. onderdelen of het budget, is na de volgende update weer terug.",
  "Spools, history, settings and invoices in one ZIP file. Not included: print archive, print pictures and paired readers.": "Spoelen, geschiedenis, instellingen en facturen in één ZIP-bestand. Niet inbegrepen: printarchief, printafbeeldingen en gekoppelde lezers.",
  "{0} refill": "{0} navulling",
- "paid with credits": "betaald met credits"
+ "paid with credits": "betaald met credits",
+ "The number of spools on the invoice is taken over.": "Het aantal spoelen op de factuur wordt overgenomen.",
+ "Not filament: {0}. It is in your order without filament of {1} already.": "Geen filament: {0}. Dat staat al in je bestelling zonder filament van {1}.",
+ "Remove receipt": "Bon verwijderen",
+ "Remove the receipt from this purchase? Everything else stays as it is.": "De bon van deze aankoop verwijderen? Al het andere blijft zoals het is.",
+ "Receipt removed": "Bon verwijderd",
+ "Delete this purchase?": "Deze aankoop verwijderen?",
+ "The attached PDF is deleted too.": "De bijgevoegde pdf wordt ook verwijderd.",
+ "Its complaints are deleted too.": "De klachten erbij worden ook verwijderd."
 }
