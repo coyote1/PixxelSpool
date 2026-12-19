@@ -14,7 +14,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
-from pypdf import PdfReader
+from pypdf import PdfReader, apply_configuration
 
 from . import db, settings
 
@@ -22,7 +22,8 @@ log = logging.getLogger("invoice")
 FOLDER = db.DATA_DIR / "invoices"
 MAX_BYTES = 20 * 1024 * 1024        # a shop invoice is a few hundred KB
 MAX_PAGES = 40
-PAGE_MAX, READ_MAX_S = 3_000_000, 20    # the drawing commands of one page, unpacked; time for the whole file
+PAGE_MAX, READ_MAX_S = 3_000_000, 5    # the drawing commands of one page, unpacked; time for the whole file
+FORMS_MAX = 100                     # parts a page draws again and again (form XObjects): an invoice has a few at most
 _TOKEN = re.compile(r"^[0-9a-f]{64}$")
 _OID = re.compile(r"^[0-9A-Za-z_-]{1,40}$")
 IN_ZIP = re.compile(r"^invoices/[0-9A-Za-z_-]{1,40}\.pdf$")     # their place in a backup ZIP
@@ -96,11 +97,18 @@ def _text_of(data: bytes) -> str:
             raise InvoiceError("The file is too large for an invoice")
         # a crafted PDF must not keep the app busy: page by page, with limits for size and time, no empty or endless lines
         out, size, end = [], 0, time.monotonic() + READ_MAX_S
+
+        def in_time(*_):                # asked before every drawing command, also those of the parts a page draws
+            if time.monotonic() > end:
+                raise InvoiceError("The file is too large for an invoice")
         for p in r.pages:
             body = p.get_contents()
-            if body is not None and len(body.get_data()) > PAGE_MAX or time.monotonic() > end:
+            if body is not None and len(body.get_data()) > PAGE_MAX:
                 raise InvoiceError("The file is too large for an invoice")
-            for ln in (p.extract_text() or "").splitlines():
+            in_time()
+            with apply_configuration(xform_maximum_invocations_per_extraction=FORMS_MAX):
+                text = p.extract_text(visitor_operand_before=in_time) or ""
+            for ln in text.splitlines():
                 ln = ln[:1000]          # the space at its end stays: it marks a name that goes on in the next row
                 if ln.strip() and size < 300000:
                     out.append(ln)
@@ -229,10 +237,12 @@ def guess(text: str) -> dict:
     """What a receipt of another shop likely says: {shop, date, total, shipping, items}; empty where not found."""
     out = {"shop": "", "date": "", "total": None, "shipping": None, "items": []}
     text = "\n".join(ln[:400] for ln in text.splitlines()[:4000])       # a receipt has short lines; endless ones would take minutes
-    m = re.search(rf"(?:Rechnungsdatum|Belegdatum|Kaufdatum|Bestelldatum|Invoice date|Order date|Date de facture|Fecha(?: de factura)?|Factuurdatum|Datum|Date)\s*:?\s*(?:{_DATE})", text, re.I)
-    m = m or re.search(_DATE, text)
-    if m:
-        out["date"] = _date_of(m)
+    # the day of the invoice by its name, then a plain "Date" (not one of delivery or payment), then the first day at all
+    for label in (r"(?:Rechnungsdatum|Belegdatum|Kaufdatum|Bestelldatum|Invoice date|Order date|Date de facture|Fecha de factura|Factuurdatum)\s*:?\s*",
+                  r"(?<!delivery )(?<!shipping )(?<!payment )(?<!due )\b(?:Datum|Date|Fecha)\s*:?\s*", ""):
+        out["date"] = next(filter(None, map(_date_of, re.finditer(f"{label}(?:{_DATE})", text, re.I))), "")
+        if out["date"]:
+            break
     tot = [_amount(x) for x in re.findall(rf"^\s*(?:Gesamt\w*|Rechnungsbetrag|Endbetrag|Summe|Total\w*|Grand total|Montant total|Importe total|Totaal)[^\n\d]*?{_AMOUNT}", text, re.I | re.M)]
     out["total"] = max(tot) if tot else None
     for ln in text.splitlines():
