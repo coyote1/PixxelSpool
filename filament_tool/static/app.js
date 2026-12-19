@@ -988,13 +988,30 @@ const ageRows = (s) => [
   detRow(T("opened"), (s.opened_at ? ageVal(s.opened_at) : T("notOpened")) + penBtn('data-edit="opened_at"'), { fit: true }),
   s.last_used ? detRow(L("Last used"), ageVal(s.last_used) + PEN_PAD, { fit: true }) : "",
 ];
-function dateEditBox(s) {
-  return `${panel.dateEdit ? `<div class="dateedit"><b>${L(panel.dateEdit.field === "opened_at" ? "Opened on" : "Received on")}</b>
-      <div class="datein"><input id="datepick" inputmode="numeric" autocomplete="off" value="${esc(panel.dateEdit.value ? fmtDay(parseDay(panel.dateEdit.value)) : "")}" placeholder="${esc(fmtDay(new Date(2026, 11, 31)).replace("2026", L("YYYY")).replace("12", L("MM")).replace("31", L("DD")))}">
-        <button class="small calbtn" id="calbtn" aria-label="${esc(L("Calendar"))}" title="${esc(L("Calendar"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
-        <input type="date" id="datenative" tabindex="-1" aria-hidden="true" value="${esc(panel.dateEdit.value)}" max="${isoDay(new Date())}"></div>
-      <div class="actions"><button class="small" id="datetoday">${L("Today")}</button>${panel.dateEdit.field === "opened_at" && s.opened_at ? `<button class="small" id="dateclear">${L("Unopened")}</button>` : ""}
-      <button class="small" id="datecancel">${L("Cancel")}</button><button class="small primary" id="datesave">${L("Save")}</button></div></div>` : ""}`;
+// received / opened: its own window, like the other values of the card. Typed in the chosen format, or with the
+// calendar button in the browser's own picker; "Today" and "Unopened" save at once
+async function editDate(s, field) {
+  const start = s[field] ? String(s[field]).slice(0, 10) : isoDay(new Date()), today = isoDay(new Date()), clear = field === "opened_at" && !!s.opened_at;
+  const like = fmtDay(new Date(2026, 11, 31)).replace("2026", L("YYYY")).replace("12", L("MM")).replace("31", L("DD"));
+  let val = start;
+  const save = async (v) => {
+    try { const sp = await api(`api/spools/${s.id}`, { method: "PATCH", body: { [field]: v } }); if (panel?.kind === "spool" && panel.spool.id === s.id) { panel.spool = sp; render(); } toast(L("Saved")); return true; }
+    catch (e) { toast(tr(e.message)); return false; }
+  };
+  const pr = ask(`<div class="datein"><input id="datepick" inputmode="numeric" autocomplete="off" aria-label="${esc(L(field === "opened_at" ? "Opened on" : "Received on"))}" value="${esc(fmtDay(parseDay(start)))}" placeholder="${esc(like)}">
+      <button type="button" class="small calbtn" id="calbtn" aria-label="${esc(L("Calendar"))}" title="${esc(L("Calendar"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
+      <input type="date" id="datenative" tabindex="-1" aria-hidden="true" value="${esc(start)}" max="${today}"></div>
+    <div class="dlgquick"><button type="button" class="small" data-dx="0">${L("Today")}</button>${clear ? `<button type="button" class="small" data-dx="1">${L("Unopened")}</button>` : ""}</div>`,
+    { block: true, cls: "spedit", title: L(field === "opened_at" ? "Opened on" : "Received on"), ok: L("Save"),
+      extra: [{ hidden: true, value: { v: today } }, { hidden: true, value: { v: null } }],
+      before: async () => val && val <= today ? save(val) : (toast(inp.value.trim() ? L("Date not recognised, please enter it like this: {0}", like) : L("Please choose a date")), false) });
+  const inp = $("#datepick"), nat = $("#datenative");
+  inp.oninput = () => { val = parseFmtDay(inp.value); inp.classList.toggle("bad", !!inp.value.trim() && !val); };
+  nat.onchange = () => { if (nat.value) { val = nat.value; inp.value = fmtDay(parseDay(nat.value)); inp.classList.remove("bad"); } };
+  $("#calbtn").onclick = () => { try { nat.showPicker(); } catch (e) { nat.focus(); nat.click(); } };
+  inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); inp.closest(".dlg").querySelector("[data-dok]").click(); } };
+  if (matchMedia("(hover: hover)").matches) inp.select();      // a phone would cover the calendar button with its keyboard
+  const v = await pr; if (v && typeof v === "object") await save(v.v);
 }
 
 // ------------------------------------------------------------ language
@@ -2166,7 +2183,7 @@ async function syncPanelSpool() {
   const keys = ["slot_id", "status", "ams_slot", "printer_id", "price", "remain_pct", "updated_at", "opened_at", "received_at", "note", "container", "ams_auto", "is_refill"];
   if (keys.every((k) => JSON.stringify(s[k] ?? null) === JSON.stringify(p.spool[k] ?? null))) return;
   const el = $("#panel"), typing = el?.contains(document.activeElement) && document.activeElement.matches("input, textarea, select");
-  if (p.dateEdit || p.priceEdit || typing) return;
+  if (typing) return;
   p.spool = { ...p.spool, ...s }; render();
 }
 // the loading screen goes for good once it has faded: hidden, its animations would keep running and hold memory
@@ -5433,13 +5450,20 @@ function restOf(s) {
   const g = pct == null ? null : wnet != null && pct === Math.max(0, Math.min(100, Math.round(wnet * 100 / full))) ? wnet : Math.round(full * (s.weighed && s.remain_pct != null ? s.remain_pct : pct) / 100);
   return { full, pct, wnet, g };
 }
-function priceEditBox(s) {
-  return panel?.priceEdit ? `<div class="dateedit"><b>${L("Price of this spool")}</b>
-      <div class="pricefield"><input id="pricein" inputmode="decimal" data-money value="${esc(panel.priceEdit.value)}" placeholder="${esc(s.line_price != null ? L("Line: {0}", money(s.line_price)) : L("e.g. 19.99"))}" autocomplete="off"><span class="cur">${esc(CUR())}</span></div>
-      ${s.price != null && s.order_id && !s.price_own ? `<p class="sub">${esc(L("Taken from your order."))}</p>`
-        : s.price == null && s.line_price != null ? `<p class="sub">${esc(L("Shown so far: the list price of {0}.", s.line))}</p>` : ""}
-      ${s.price != null ? `<button class="linkbtn" id="priceline">${L("Use the line price")}</button>` : ""}
-      <div class="actions"><button class="small" id="pricecancel">${L("Cancel")}</button><button class="small primary" id="pricesave1">${L("Save")}</button></div></div>` : "";
+async function editPrice(s) {
+  const save = async (v) => {
+    try { const sp = await api(`api/spools/${s.id}/price`, { method: "POST", body: { price: v } }); if (panel?.kind === "spool" && panel.spool.id === s.id) { panel.spool = sp; render(); } toast(L("Saved")); return true; }
+    catch (e) { toast(tr(e.message)); return false; }
+  };
+  const pr = ask(`<div class="pricefield"><input id="pricein" inputmode="decimal" data-money aria-label="${esc(L("Price of this spool"))}" value="${esc(s.price != null ? Number(s.price).toFixed(2).replace(".", LANG === "en" ? "." : ",") : "")}" placeholder="${esc(s.line_price != null ? L("Line: {0}", money(s.line_price)) : L("e.g. 19.99"))}" autocomplete="off"><span class="cur">${esc(CUR())}</span></div>
+    ${s.price != null && s.order_id && !s.price_own ? `<p class="sub">${esc(L("Taken from your order."))}</p>`
+      : s.price == null && s.line_price != null ? `<p class="sub">${esc(L("Shown so far: the list price of {0}.", s.line))}</p>` : ""}
+    ${s.price != null ? `<div class="dlgquick"><button type="button" class="small" data-dx="0">${L("Use the line price")}</button></div>` : ""}`,
+    { block: true, cls: "spedit", title: L("Price of this spool"), ok: L("Save"), extra: [{ hidden: true, value: { line: true } }], before: () => save($("#pricein").value.trim()) });
+  const inp = $("#pricein");
+  inp.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); inp.closest(".dlg").querySelector("[data-dok]").click(); } };
+  inp.select();
+  if ((await pr)?.line) await save("");
 }
 const amsTag = (s) => !!s.tray_uid && !s.tray_uid.startsWith("NFC-");
 const spoolNote = (s) => (s.note && s.note !== "manuell erfasst" ? s.note : "");
@@ -5592,9 +5616,9 @@ function renderSpool(el, p) {
         : `<span class="sub"> · ${esc(L("that slot has to be free first (see Reorganize)"))}</span>`}</div>` : ""}
     ${detMain(main, more)}
     ${detTiles(tPlace, tRest)}
-    ${detList(ageRows(s))}${dateEditBox(s)}
+    ${detList(ageRows(s))}
     ${detList(dryRows(s))}
-    ${detList(factRows(s))}${priceEditBox(s)}
+    ${detList(factRows(s))}
     ${s.opened_at && !s.is_refill ? "" : `<div class="dlist"><div class="drow tglrow">${refillSwitch(s.is_refill)}</div></div>`}
     ${detList(infoRows(s, p.tag))}`;
   highlight(s.slot_id, true, s.id);
@@ -5625,41 +5649,7 @@ function bindSpool(el, p) {
     if (body.used_empty_spool) refresh();
     const p0 = panel; setTimeout(() => { if (panel === p0) render(); }, 260);   // after the switch animation: "Wiegen" only without refill
   };
-  el.querySelectorAll("[data-edit]").forEach((a) => (a.onclick = (ev) => {
-    ev.preventDefault();
-    const field = a.dataset.edit;
-    panel.dateEdit = { field, value: s[field] ? String(s[field]).slice(0, 10) : isoDay(new Date()) }; panel.priceEdit = null;
-    render();
-  }));
-  if (panel.dateEdit) {
-    const inp = $("#datepick"), nat = $("#datenative"), field = panel.dateEdit.field;
-    // typed in the chosen format; the calendar button opens the browser's own date picker
-    inp.oninput = () => { panel.dateEdit.value = parseFmtDay(inp.value); inp.classList.toggle("bad", !!inp.value.trim() && !panel.dateEdit.value); };
-    nat.onchange = () => { if (nat.value) { panel.dateEdit.value = nat.value; inp.value = fmtDay(parseDay(nat.value)); inp.classList.remove("bad"); } };
-    $("#calbtn").onclick = () => { try { nat.showPicker(); } catch (e) { nat.focus(); nat.click(); } };
-    inp.onkeydown = (e) => { if (e.key === "Enter") $("#datesave").click(); };
-    const save = async (v) => {
-      try { panel.spool = await api(`api/spools/${s.id}`, { method: "PATCH", body: { [field]: v } }); panel.dateEdit = null; render(); toast(L("Saved")); }
-      catch (e) { toast(e.message); }
-    };
-    $("#datesave").onclick = () => panel.dateEdit.value && panel.dateEdit.value <= isoDay(new Date()) ? save(panel.dateEdit.value)
-      : toast(inp.value.trim() ? L("Date not recognised, please enter it like this: {0}", inp.placeholder) : L("Please choose a date"));
-    $("#datetoday").onclick = () => save(isoDay(new Date()));
-    if ($("#dateclear")) $("#dateclear").onclick = () => save(null);
-    $("#datecancel").onclick = () => { panel.dateEdit = null; render(); };
-  }
-  if (panel.priceEdit) {
-    const inp = $("#pricein");
-    inp.oninput = () => { panel.priceEdit.value = inp.value; };
-    const save = async (v) => {
-      try { panel.spool = await api(`api/spools/${s.id}/price`, { method: "POST", body: { price: v } }); panel.priceEdit = null; render(); toast(L("Saved")); }
-      catch (e) { toast(tr(e.message)); }
-    };
-    $("#pricesave1").onclick = () => save(inp.value.trim());
-    inp.onkeydown = (e) => { if (e.key === "Enter") save(inp.value.trim()); else if (e.key === "Escape") { panel.priceEdit = null; render(); } };
-    if ($("#priceline")) $("#priceline").onclick = () => save("");
-    $("#pricecancel").onclick = () => { panel.priceEdit = null; render(); };
-  }
+  el.querySelectorAll("[data-edit]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); editDate(s, a.dataset.edit); }));
   if (p.after) p.after();
 }
 async function spoolAction(s, act, sure = false) {
@@ -5747,13 +5737,7 @@ async function spoolAction(s, act, sure = false) {
       await refresh(); showSpool(r.spool, null, () => esc(L("Weighed: {0} g left ({1} %).", r.rest_g, r.pct)));
       return;
     }
-    if (act === "price") {
-      // inline box like the date editor (no browser prompt)
-      panel.dateEdit = null;
-      panel.priceEdit = { value: s.price != null ? Number(s.price).toFixed(2).replace(".", LANG === "en" ? "." : ",") : "" };
-      render(); $("#pricein")?.focus();
-      return;
-    }
+    if (act === "price") return editPrice(s);
     if (act === "linktag") {
       await api(`api/spools/${s.id}/linktag`, { method: "POST", body: {} });
       const msg = () => `<span class="upbusy"><span class="spin"></span> ${L("Now place the sticker on the reader …")}</span><div class="actions"><button id="linkcancel">${L("Cancel")}</button></div>`;

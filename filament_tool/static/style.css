@@ -723,14 +723,9 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
   .wizbox, #wizbody.in-fwd, #wizbody.in-back, .wizwelcome .hero, .wizdone .check { animation: none; }
 }
 
-.dateedit { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); }
-.dateedit > b { display: block; margin-bottom: 8px; }
 .pricefield { position: relative; }
 .pricefield input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 9px 34px 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); font-variant-numeric: tabular-nums; }
 .pricefield .cur { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--quiet); pointer-events: none; }
-.dateedit #priceline { display: inline-block; margin-top: 8px; font-size: 13px; }
-.dateedit .actions { justify-content: flex-end; margin-top: 12px; }
-.dateedit input[type=date] { width: 100%; font: inherit; padding: 8px; margin: 6px 0; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 40px; }
 
 /* refill (filament without its own spool): hatched */
 .slot.refill > span:not(.hatch) { position: relative; z-index: 1; }
@@ -1142,7 +1137,7 @@ body::before { content: ""; position: fixed; inset: 0; z-index: -1; pointer-even
               radial-gradient(700px 500px at 60% 40%, var(--lg-wash3), transparent 70%); }
 
 /* surfaces */
-aside, .tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li, .dateedit,
+aside, .tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li,
 #results, .statsbody, .bellbody, .projsearch #projres {
   background: var(--lg-fill); border: 1px solid var(--lg-edge); border-radius: 22px;
   -webkit-backdrop-filter: blur(26px) saturate(180%); backdrop-filter: blur(26px) saturate(180%);
@@ -1175,7 +1170,7 @@ button.small { border-radius: 99px; }
 .search input, .optsearch input { border-radius: 99px; background-color: var(--lg-track); border-color: transparent; padding-left: 16px; }
 .optsearch input { padding-left: 36px; }
 select, .field input, .optrow input[type=number], .optgrid input, .optgrid.manual select, .cegrid input, .cegrid select,
-.optrow input[type=url], .optrow input[type=password], .logbar input, .dateedit input[type=date] {
+.optrow input[type=url], .optrow input[type=password], .logbar input {
   border-radius: 12px; background: var(--lg-strong); border-color: var(--lg-edge); }
 
 /* segmented controls and the tab bar: a track with a raised glass knob */
@@ -1207,7 +1202,7 @@ select, .field input, .optrow input[type=number], .optgrid input, .optgrid.manua
 /* cards that scroll with the page only have the still colour wash behind them: blurring that smooth gradient changes
    nothing you can see, but costs the graphics chip a fresh blur of every card in every scroll frame. So only what floats
    above moving content (header, tab bar, sheets, dialogs, menus, toasts) keeps the frosted glass. */
-.tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li, .dateedit, .pill, .badge,
+.tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf, .reorg li, .pill, .badge,
 body:not(.sheet) aside { -webkit-backdrop-filter: none; backdrop-filter: none; }
 /* slots: solid colors, softer corners */
 .slot { border-radius: 12px; }
@@ -1823,6 +1818,12 @@ button[data-act="live"] small { font-size: 11px; color: var(--quiet); font-weigh
 .datein #datepick { flex: 1; min-width: 0; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); min-height: 40px; }
 .datein #datepick.bad { border-color: var(--bad); }
 .datein .calbtn { width: 40px; height: 40px; padding: 0 !important; display: inline-flex; align-items: center; justify-content: center; }
+/* the windows of the spool card for a date or the price: the field, below it what saves at once */
+.spedit .datein { margin: 4px 0 0; }
+.spedit :is(.datein #datepick, .pricefield input) { min-height: 46px; padding-left: 14px; border-radius: 12px; font-size: 17px; }
+.spedit .datein .calbtn { width: 46px; height: 46px; flex: none; } .spedit .datein #datenative { width: 46px; height: 46px; }
+.spedit .dlgquick { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 10px; }
+.spedit p.sub { margin: 8px 2px 0; font-size: 13px; }
 .datein .calbtn svg { width: 20px; height: 20px; }
 .datein #datenative { position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; opacity: 0; pointer-events: none; }
 .restnow { font-weight: 600; font-variant-numeric: tabular-nums; } .restnow.rwarn { color: var(--warn); } .restnow.rbad { color: var(--bad); }
@@ -3033,7 +3034,6 @@ aside#panel dl.dlist, dl.dlist, div.dlist { display: block; margin: 0 0 12px; pa
 .dlist .drow.tglrow { padding: 4px 12px; }
 .dlist .drow.tglrow .tgl { flex-direction: row-reverse; justify-content: space-between; width: 100%; min-height: 32px; }
 .dlist .drow.danger > dt { color: var(--bad); }
-.dlist + .dateedit { margin: -4px 0 12px; }
 aside#panel details.serial { margin: -4px 0 4px; }
 .dlg.detsheet .dhead { margin-right: 44px; }
 .dlg.detsheet .dtile small { font-size: 15px; color: var(--quiet); font-weight: 500; }
