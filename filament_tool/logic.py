@@ -2058,7 +2058,7 @@ def assign_candidates(conn: sqlite3.Connection, tray: dict, refill: bool = False
     if refill:
         for r in rows:
             r["reserve"] = bool(r["slot_id"]) and not r["in_cabinet"]
-        rows.sort(key=lambda r: (not r["same"], not r["reserve"], r["dist"] > 3000 if hexc else False, r["received_at"] or "9999", r["id"]))
+        rows.sort(key=lambda r: (not r["same"], not r["reserve"], max(r["dist"], 3000) if hexc else 0, r["received_at"] or "9999", r["id"]))
     else:
         rows.sort(key=lambda r: (r["chip"], not r["same"], r["dist"], r["id"]))
     return [{k: r.get(k) for k in ("id", "line", "brand", "color_name", "name_en", "name_de", "hex", "colors", "slot_id",
