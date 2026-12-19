@@ -5843,7 +5843,7 @@ input::-webkit-date-and-time-value { text-align: left; }
 @media (prefers-reduced-motion: reduce) { .lapstage video, .lapposter, .lapload, .lapgo, .lapplay { transition: none; } }
 
 /* page "Shopping": the numbers on top, the actions below, then orders, list, suppliers and spare parts as tabs */
-#shop { max-width: 1080px; width: 100%; }
+#shop { width: 100%; }
 #shop[hidden], #shop [data-shpage][hidden], .optwins[hidden] { display: none; }
 .shopkpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
 button.shopkpi { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; min-width: 0; min-height: 0; margin: 0; padding: 13px 16px 12px; border-radius: 20px; text-align: left; white-space: normal; }
@@ -5926,3 +5926,4 @@ button.optgo { display: flex; align-items: center; gap: 12px; width: 100%; margi
 }
 .shopbar .shopico { flex: none; }
 #shop h3.fold { flex-wrap: wrap; row-gap: 2px; } #shop h3.fold .foldsum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+ul.shop li > select.stsel { margin: 0; }
