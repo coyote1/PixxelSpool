@@ -3616,10 +3616,11 @@ def ha_state(request: Request):
         shop = insights.all_insights(conn)["shopping"]
         gone = [r for r in logic.used_up(conn, 10) if (r.get("emptied_at") or r.get("updated_at") or "") >= time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))]
     nm = lambda p: " ".join(x for x in (p.get("line"), (p.get("name_de") if lang == "de" else p.get("name_en")) or p.get("color_name")) if x)
-    buy = [{"name": nm(p), "hex": p.get("hex"), "why": "below_min"} for p in shop.get("below_min") or []] \
-        + [{"name": nm(p), "hex": p.get("hex"), "why": "low"} for p in shop.get("low") or []] \
-        + [{"name": nm(p), "hex": p.get("hex"), "why": "used_up"} for p in shop.get("used_up") or []] \
-        + [{"name": nm(p), "hex": p.get("hex"), "why": "ordered" if p.get("state") == "ordered" else "noted", "qty": p.get("qty")}
+    col = lambda p: {"name": nm(p), "hex": p.get("hex"), "product": p.get("product_id") or p.get("id")}      # "low" lists spools, the others colors
+    buy = [{**col(p), "why": "below_min"} for p in shop.get("below_min") or []] \
+        + [{**col(p), "why": "low"} for p in shop.get("low") or []] \
+        + [{**col(p), "why": "used_up"} for p in shop.get("used_up") or []] \
+        + [{**col(p), "why": "ordered" if p.get("state") == "ordered" else "noted", "qty": p.get("qty")}
            for p in shop.get("noted") or []]       # on the shopping list by hand (Shop › Shopping list)
     cards = {c["id"]: c for c in printer_status()["printers"]}
     jobs = {j.get("printer"): j for j in ov.get("jobs") or []}
@@ -3629,7 +3630,8 @@ def ha_state(request: Request):
         trays = [t for t in ov.get("ams") or [] if t.get("printer") == pid]
         slots = [{"key": str(t.get("entity") or "").split(":", 1)[-1], "name": t.get("name"), "external": not t.get("ams"),
                   "type": t.get("type") if t.get("type") not in (None, "", "Empty") else None, "color": (t.get("color") or "")[:7] or None,
-                  "active": bool(t.get("active")), "spool": _ha_spool(t.get("spool"), lang)} for t in trays]
+                  "active": bool(t.get("active")), "occupied": t.get("occupied") is True,      # a spool is in it, also without a known material
+                  "spool": _ha_spool(t.get("spool"), lang)} for t in trays]
         cur = next((x for x in slots if x["active"]), None)
         nxt = next((e for e in q["entries"] if e["id"] == qp.get("next")), None)
         job = jobs.get(pid) or {}
@@ -3653,7 +3655,7 @@ def ha_state(request: Request):
                       "prints": ov.get("prints_today")},
             "days": _ha_days(),
             "shopping": buy,
-            "queue": [{**_ha_print(e), "printer": e.get("printer"), "ready": e.get("ready")} for e in q["entries"]],
+            "queue": [{**_ha_print(e), "printer": e.get("printer"), "printer_now": e.get("printer_now"), "ready": e.get("ready")} for e in q["entries"]],
             "printers": printers}
 
 
