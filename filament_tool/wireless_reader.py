@@ -81,6 +81,11 @@ def entry(rid: str) -> Optional[dict]:
     return next((r for r in _load()["readers"] if r["id"] == rid), None)
 
 
+def state(rid: str) -> dict:
+    """What its last hello said (empty: none since the start)."""
+    return _live.get(rid, {})
+
+
 def keep(reader: dict, **changes) -> None:
     """Save these fields of a reader (None removes one)."""
     with _lock:
