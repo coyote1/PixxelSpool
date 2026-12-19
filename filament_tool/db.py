@@ -922,6 +922,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
                      "BEGIN DELETE FROM slot_keep WHERE EXISTS (SELECT 1 FROM slots s WHERE s.id = NEW.slot_id AND s.kind = 'cabinet' "
                      "AND s.cabinet = slot_keep.cabinet AND s.row = slot_keep.row AND s.pos = slot_keep.pos); END")
     conn.execute("CREATE INDEX IF NOT EXISTS usage_spool ON usage(spool_id, id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS events_spool ON events(spool_id, id)")
     # alpha.92: a spool assigned by hand to an AMS slot loses that assignment whenever it leaves the AMS, however it happens
     conn.execute("CREATE TRIGGER IF NOT EXISTS ams_unbound AFTER UPDATE OF ams_slot ON spools "
                  "WHEN NEW.ams_slot IS NULL AND NEW.ams_bound = 1 "

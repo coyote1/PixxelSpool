@@ -263,7 +263,7 @@ header { padding-top: max(12px, var(--sa-top)); }
 @media (pointer: coarse) {
   button { min-height: 44px; }
   .tabs button, .lang button { min-height: 40px; }
-  .nparrow { min-width: 44px; }      /* round ones stay round */
+  .nparrow, .ceicon { min-width: 44px; }      /* round ones stay round */
   .chip, .ams li, #results li { min-height: 40px; }
 }
 /* phone portrait (e.g. iPhone Pro Max, Surface Duo folded) */
@@ -2532,7 +2532,7 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .color.below.missing { --dim: 1; border-style: solid; }
 /* catalog: color card */
 .dlg.catsheet { position: relative; padding-top: 18px; }
-.catsheet .sheetx { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; z-index: 5; }
+.catsheet .sheetx { position: absolute; top: 12px; right: 12px; width: 34px; height: 34px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; z-index: 5; }
 .catsheet .cshead { display: flex; gap: 14px; align-items: center; margin: 0 44px 14px 0; }
 .catsheet .cshead .swatch.big { width: 52px; height: 52px; flex: none; }
 .catsheet .cshead b { display: block; font-size: 18px; }
@@ -2739,7 +2739,7 @@ body.hasdeliv main { padding-bottom: max(120px, calc(var(--barh, 0px) + 16px)); 
 .ordov li:hover b { color: var(--accent); }
 .ordov .grow { display: flex; flex-direction: column; min-width: 0; }
 .ordov .ordsw { display: inline-flex; flex-shrink: 0; }
-.ordov .ordsw .swatch { margin-right: -6px; border: 2px solid var(--card); }
+.ordov .ordsw .swatch { margin-right: -6px; box-shadow: 0 0 0 2px var(--card); }
 .ordov .chev { color: var(--quiet); }
 /* wireless readers (Options › NFC reader) */
 .wreaders { margin: 14px 0 6px; }

@@ -1239,6 +1239,8 @@ def reorg_plan(conn: sqlite3.Connection) -> list:
     occupied = {s["slot_id"] for s in spools if s["in_cabinet"]}
     target = {}
     opts, locks = db.slot_opts_by_id(), db.slot_locks(conn)
+    home = {ln: db.cab_prefix(db.home_cabinet(ln)) for ln in {s["line"] for s in spools}}      # once per line: each call reads the settings
+    order = free_slots_ordered(conn)
     for s in spools:
         if not s["in_cabinet"] or s["status"] == "in_use" or s.get("manual_place"):
             continue
@@ -1246,10 +1248,9 @@ def reorg_plan(conn: sqlite3.Connection) -> list:
             continue        # its slot is kept for this material
         if s["slot_id"] in locks:
             continue        # locked: it stays there
-        if not s["slot_id"].startswith(db.cab_prefix(db.home_cabinet(s["line"]))):
-            home = db.home_cabinet(s["line"])
+        if not s["slot_id"].startswith(home[s["line"]]):
             may = _open_slots(conn, s["product_id"], s["line"])
-            bs_free = [x for x in free_slots_ordered(conn) if x.startswith(db.cab_prefix(home)) and x in may and x not in occupied
+            bs_free = [x for x in order if x.startswith(home[s["line"]]) and x in may and x not in occupied
                        and x not in target.values()]
             if bs_free:
                 target[s["id"]] = bs_free[0]

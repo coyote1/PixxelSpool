@@ -2629,13 +2629,14 @@ def api_export(what: str):
         return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
     out = io.StringIO()
     w = csv.writer(out, delimiter=";" if de else ",")
+    lang = settings.lang()
     with db.session() as conn:
         if what == "spools":
             # price = the price paid (entered); list_price = the line's list price (OPT-9), note at the end (OPT-3)
             w.writerow(["id", "brand", "line", "color", "bambu_no", "status", "slot", "ams", "remaining_pct", "price", "received", "opened",
                         "refill", "list_price", "note"])
             for r in conn.execute(logic.SPOOL_SELECT + " ORDER BY l.name, p.bambu_no, s.id"):
-                name = (r["name_de"] if settings.lang() == "de" else r["name_en"]) or r["color_name"]
+                name = (r["name_de"] if lang == "de" else r["name_en"]) or r["color_name"]
                 w.writerow([r["id"], txt(r["brand"] or "Bambu Lab"), txt(r["line"]), txt(name), txt(r["bambu_no"]), r["status"],
                             txt(r["slot_id"]), txt(r["ams_slot"]), num(r["remain_pct"], 1),
                             num(r["price"]), r["received_at"] or "", r["opened_at"] or "",

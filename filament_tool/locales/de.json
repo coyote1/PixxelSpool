@@ -3978,7 +3978,6 @@
  "Spool without a read tag: turn it until it beeps.": "Rolle noch nicht erkannt: Dreh sie, bis es piept.",
  "Stands on its own": "steht für sich allein",
  "Take everything off": "Nimm alles ab",
- "That did not work: the weight was not steady, or nothing hangs on the scale.": "Das hat nicht geklappt: Das Gewicht war nicht ruhig, oder es hängt nichts auf der Waage.",
  "That did not work: the weight was not steady. Leave the scale alone for a moment and try again.": "Das hat nicht geklappt: Das Gewicht war nicht ruhig. Lass die Waage kurz in Ruhe und versuch es noch mal.",
  "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.": "Die Waage spielt die neue Firmware auf (gestartet {0}). Sie startet von selbst neu, das dauert etwa eine Minute.",
  "The scale is not reachable right now": "Die Waage ist gerade nicht erreichbar",
@@ -4073,5 +4072,6 @@
  "Is the scale empty?": "Ist die Waage leer?",
  "Yes, it is empty": "Ja, sie ist leer",
  "Add manually": "Manuell hinzufügen",
- "What do you want to install it on?": "Worauf kommt die Firmware?"
+ "What do you want to install it on?": "Worauf kommt die Firmware?",
+ "That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.": "Das hat nicht geklappt: Das Gewicht war nicht ruhig, es hängt nichts an der Waage, oder beim Nullstellen hing schon etwas dran. Dann geh zurück und stell sie noch einmal auf null."
 }

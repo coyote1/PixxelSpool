@@ -3978,7 +3978,6 @@
  "Spool without a read tag: turn it until it beeps.": "Bobine pas encore reconnue : tourne-la jusqu’au bip.",
  "Stands on its own": "toute seule",
  "Take everything off": "Retire tout",
- "That did not work: the weight was not steady, or nothing hangs on the scale.": "Cela n’a pas marché : le poids n’était pas stable ou rien n’est accroché à la balance.",
  "That did not work: the weight was not steady. Leave the scale alone for a moment and try again.": "Cela n’a pas marché : le poids n’était pas stable. Laisse la balance tranquille un instant et réessaie.",
  "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.": "La balance installe le nouveau firmware (lancé {0}). Elle redémarre toute seule, cela prend environ une minute.",
  "The scale is not reachable right now": "La balance n’est pas joignable pour le moment",
@@ -4073,5 +4072,6 @@
  "Is the scale empty?": "La balance est-elle vide ?",
  "Yes, it is empty": "Oui, elle est vide",
  "Add manually": "Ajouter manuellement",
- "What do you want to install it on?": "Sur quel appareil l’installer ?"
+ "What do you want to install it on?": "Sur quel appareil l’installer ?",
+ "That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.": "Ça n'a pas marché : le poids n'était pas stable, rien n'est accroché à la balance ou quelque chose y était déjà lors de la mise à zéro. Dans ce cas, reviens en arrière et remets-la à zéro."
 }

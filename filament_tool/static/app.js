@@ -14463,7 +14463,7 @@ function setupScale(id, at = "") {
   const tick = () => {
     const c = d || scaleOf(id) || {}, st = scaleState(c), bad = st.className === "bad", o = d?.order, num = q(".scalenow b"), note = q(".scalenow .sub"), next = q("[data-snext]");
     if (busy && o && o.do === busy && o.state !== "waiting" && Date.now() - sent > 1200) {
-      const ok = o.state === "ok"; err = ok ? "" : busy === "zero" ? L("That did not work: the weight was not steady. Leave the scale alone for a moment and try again.") : L("That did not work: the weight was not steady, or nothing hangs on the scale.");
+      const ok = o.state === "ok"; err = ok ? "" : busy === "zero" ? L("That did not work: the weight was not steady. Leave the scale alone for a moment and try again.") : L("That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.");
       busy = ""; if (ok) { step++; return draw(); }
     }
     // PixxelSpool was restarted meanwhile: the order is gone

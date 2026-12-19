@@ -3978,7 +3978,6 @@
  "Spool without a read tag: turn it until it beeps.": "Spoel nog niet herkend: draai hem tot het piept.",
  "Stands on its own": "staat op zichzelf",
  "Take everything off": "Haal alles eraf",
- "That did not work: the weight was not steady, or nothing hangs on the scale.": "Dat lukte niet: het gewicht was niet stabiel of er hangt niets op de weegschaal.",
  "That did not work: the weight was not steady. Leave the scale alone for a moment and try again.": "Dat lukte niet: het gewicht was niet stabiel. Laat de weegschaal even met rust en probeer het opnieuw.",
  "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.": "De weegschaal installeert de nieuwe firmware (gestart {0}). Hij herstart vanzelf, dat duurt ongeveer een minuut.",
  "The scale is not reachable right now": "De weegschaal is nu niet bereikbaar",
@@ -4073,5 +4072,6 @@
  "Is the scale empty?": "Is de weegschaal leeg?",
  "Yes, it is empty": "Ja, hij is leeg",
  "Add manually": "Handmatig toevoegen",
- "What do you want to install it on?": "Op welk apparaat komt de firmware?"
+ "What do you want to install it on?": "Op welk apparaat komt de firmware?",
+ "That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.": "Dat lukte niet: het gewicht was niet stabiel, er hangt niets aan de weegschaal, of er hing al iets aan bij het op nul zetten. Ga dan terug en zet hem opnieuw op nul."
 }
