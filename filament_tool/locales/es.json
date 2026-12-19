@@ -3955,7 +3955,6 @@
  "Hang a spool on {0} and turn it until it beeps.": "Cuelga una bobina en {0} y gírala hasta que pite.",
  "Hang something with a known weight on it": "Cuelga algo cuyo peso conozcas",
  "Install firmware": "Instalar firmware",
- "It is the external spool holder: PixxelSpool knows which spool hangs there and what is left.": "Es el soporte de bobina externo: PixxelSpool sabe qué bobina cuelga y cuánto queda.",
  "Its weight": "Su peso",
  "Lighter than its empty spool: check the empty spool weight of this filament, or zero the scale again.": "Más ligera que su bobina vacía: comprueba el peso de la bobina vacía de este filamento o vuelve a poner la báscula a cero.",
  "Load cell not connected": "Célula de carga no conectada",
@@ -3966,7 +3965,6 @@
  "No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later.": "Sin bobina. Los anillos y la tapa que siempre quedan en el eje deben estar puestos ahora, así no se pesan después.",
  "Nothing on it": "Nada colgado",
  "On its own": "Por separado",
- "On the table or the wall: hang a spool on it, it is weighed, then put it away again.": "En la mesa o la pared: cuelga una bobina, se pesa y la guardas de nuevo.",
  "Open the scale’s page": "Abrir la página de la báscula",
  "Pair a device": "Emparejar un dispositivo",
  "PixxelScale": "PixxelScale",
@@ -4086,5 +4084,8 @@
  "{0} is paired.": "{0} está vinculado.",
  "Search again, this device was not found any more.": "Busca de nuevo, el dispositivo ya no está en la lista.",
  "The device does not answer. Is it switched on?": "El dispositivo no responde. ¿Está encendido?",
- "The device got the code but did not report back. Can it reach this PixxelSpool?": "El dispositivo ha recibido el código, pero no ha respondido. ¿Puede acceder a este PixxelSpool?"
+ "The device got the code but did not report back. Can it reach this PixxelSpool?": "El dispositivo ha recibido el código, pero no ha respondido. ¿Puede acceder a este PixxelSpool?",
+ "Table or wall": "Mesa o pared",
+ "PixxelSpool then knows which spool hangs there and what is left.": "PixxelSpool sabe entonces qué bobina cuelga ahí y cuánto queda.",
+ "Hang a spool on it, it is weighed, then put it away again.": "Cuelga una bobina, se pesa y la vuelves a guardar."
 }

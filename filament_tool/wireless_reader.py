@@ -148,7 +148,12 @@ def current_code() -> str:
     return _code["code"] if code_active() else new_code()["code"]
 
 
-def pair(code: str, name: str = "", fw: str = "", hw: str = "") -> dict:
+def _dev(v) -> str:
+    """The name of the device in the network, unique by the end of its MAC (from firmware 0.5.5)."""
+    return re.sub(r"[^A-Za-z0-9-]", "", str(v or ""))[:63]
+
+
+def pair(code: str, name: str = "", fw: str = "", hw: str = "", dev: str = "") -> dict:
     """Called by the reader with the code it was given. Returns {"id", "token", "name"}."""
     code = re.sub(r"\D", "", str(code or ""))
     with _lock:
@@ -163,16 +168,25 @@ def pair(code: str, name: str = "", fw: str = "", hw: str = "") -> dict:
                 burned = True
         else:
             data = _load()
-            if len(data["readers"]) >= MAX_READERS:
-                raise PairError("Too many wireless readers")
-            rid = secrets.token_hex(4)
-            token = secrets.token_urlsafe(32)
-            n = len(data["readers"]) + 1
             scale = "pixxelscale" in str(hw or "").lower()      # the scale firmware says so in its board name
+            dev = _dev(dev)
+            # paired again: it stays the same reader, with its name, place and calibration
+            old = next((r for r in data["readers"] if dev and r.get("dev") == dev), None)
+            if old is None and len(data["readers"]) >= MAX_READERS:
+                raise PairError("Too many wireless readers")
+            rid = old["id"] if old else secrets.token_hex(4)
+            token = secrets.token_urlsafe(32)
+            names, n = {r["name"] for r in data["readers"]}, 1
+            while (f"PixxelScale {n}" if scale else f"Wireless reader {n}") in names:
+                n += 1
             entry = {"id": rid, "name": _clean_name(name, f"PixxelScale {n}" if scale else f"Wireless reader {n}"), "token": _hash(token),
                      "fw": str(fw or "")[:20], "hw": str(hw or "")[:60], "paired": int(time.time()),
-                     **({"kind": "scale"} if scale else {})}
-            data["readers"].append(entry)
+                     **({"kind": "scale"} if scale else {}), **({"dev": dev} if dev else {})}
+            if old:
+                entry = {**old, **entry, "name": old["name"]}
+                data["readers"][data["readers"].index(old)] = entry
+            else:
+                data["readers"].append(entry)
             _save(data)
             _code.update(code="", until=0.0, fails=0)
             _live[rid] = {"last_seen": time.time(), "fw": entry["fw"]}
@@ -251,6 +265,8 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
         changes["kind"] = kind
     if ip and ip != reader.get("ip"):
         changes["ip"] = ip
+    if _dev(payload.get("dev")) and reader.get("dev") != _dev(payload.get("dev")):
+        changes["dev"] = _dev(payload.get("dev"))
     # #104: keep the last battery reading, so a sleeping reader still shows it (saved only when it changes)
     if st["battery"] is not None and st["battery"] != reader.get("bat"):
         changes.update(bat=st["battery"], bat_ts=int(time.time()))

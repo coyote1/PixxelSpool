@@ -3955,7 +3955,6 @@
  "Hang a spool on {0} and turn it until it beeps.": "Hang een spoel op {0} en draai die tot het piept.",
  "Hang something with a known weight on it": "Hang er iets op waarvan je het gewicht kent",
  "Install firmware": "Firmware installeren",
- "It is the external spool holder: PixxelSpool knows which spool hangs there and what is left.": "Het is de externe spoelhouder: PixxelSpool weet welke spoel er hangt en wat er over is.",
  "Its weight": "Het gewicht ervan",
  "Lighter than its empty spool: check the empty spool weight of this filament, or zero the scale again.": "Lichter dan de lege spoel: controleer het gewicht van de lege spoel van dit filament of zet de weegschaal opnieuw op nul.",
  "Load cell not connected": "Weegcel niet verbonden",
@@ -3966,7 +3965,6 @@
  "No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later.": "Geen spoel erop. De ringen en de eindkap die altijd op de as blijven, horen er nu wel op, zodat ze later niet worden meegewogen.",
  "Nothing on it": "Niets erop",
  "On its own": "Op zichzelf",
- "On the table or the wall: hang a spool on it, it is weighed, then put it away again.": "Op tafel of aan de muur: hang er een spoel op, hij wordt gewogen, daarna leg je hem weer weg.",
  "Open the scale’s page": "Pagina van de weegschaal openen",
  "Pair a device": "Apparaat koppelen",
  "PixxelScale": "PixxelScale",
@@ -4086,5 +4084,8 @@
  "{0} is paired.": "{0} is gekoppeld.",
  "Search again, this device was not found any more.": "Zoek opnieuw, het apparaat staat niet meer in de lijst.",
  "The device does not answer. Is it switched on?": "Het apparaat antwoordt niet. Staat het aan?",
- "The device got the code but did not report back. Can it reach this PixxelSpool?": "Het apparaat heeft de code gekregen, maar meldt zich niet. Kan het deze PixxelSpool bereiken?"
+ "The device got the code but did not report back. Can it reach this PixxelSpool?": "Het apparaat heeft de code gekregen, maar meldt zich niet. Kan het deze PixxelSpool bereiken?",
+ "Table or wall": "Tafel of muur",
+ "PixxelSpool then knows which spool hangs there and what is left.": "PixxelSpool weet dan welke spoel daar hangt en wat er nog op zit.",
+ "Hang a spool on it, it is weighed, then put it away again.": "Hang er een spoel op, hij wordt gewogen, daarna ruim je hem weer op."
 }

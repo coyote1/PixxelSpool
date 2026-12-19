@@ -206,7 +206,7 @@ def pair(name: str, port: str = "") -> dict:
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:      # the address of this computer as the device sees it
         s.connect((d["ip"], 9))
         me = s.getsockname()[0]
-    before = {r["id"] for r in wireless_reader.entries()}
+    before = {r["token"] for r in wireless_reader.entries()}
     try:
         _set(d["ip"], "PixxelSpool address", f"http://{me}{port}")
         _set(d["ip"], "Pairing code", wireless_reader.current_code())
@@ -215,7 +215,7 @@ def pair(name: str, port: str = "") -> dict:
         raise FindError("The device does not answer. Is it switched on?")
     end = time.monotonic() + 10
     while time.monotonic() < end:
-        new = [r for r in wireless_reader.entries() if r["id"] not in before]
+        new = [r for r in wireless_reader.entries() if r["token"] not in before]
         if new:
             with _lock:
                 _found.pop(name, None)

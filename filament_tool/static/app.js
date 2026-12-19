@@ -14480,19 +14480,30 @@ function setupScale(id, at = "") {
   const stop = scaleWatch(id, (x) => { d = x; tick(); });
   sh.then(() => { stop(); drawWreaders(); });
   const where = (h) => h ? { printer: h.printer, slot: h.name } : null, same = (a, b) => (a?.printer || "") === (b?.printer || "") && (a?.slot || "") === (b?.slot || "");
-  const body = () => {
+  const body = (s) => {
     const now = (d || scaleOf(id))?.at || null;
-    if (steps[step] === "place") return `<h4>${L("Where does it stand?")}</h4><div class="scaleat" role="radiogroup">
-      ${holders.map((h, i) => `<button type="button" role="radio" data-sat="${i}" aria-checked="${same(now, where(h))}"><b>${esc(trayWhere(h))}</b><small>${esc(L("It is the external spool holder: PixxelSpool knows which spool hangs there and what is left."))}</small></button>`).join("")}
-      <button type="button" role="radio" data-sat="-1" aria-checked="${!now}"><b>${L("On its own")}</b><small>${esc(L("On the table or the wall: hang a spool on it, it is weighed, then put it away again."))}</small></button></div>`;
-    if (steps[step] === "zero") return `<h4>${L("Take everything off")}</h4><p>${esc(L("No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later."))}</p>`;
-    if (steps[step] === "cal") return `<h4>${L("Hang something with a known weight on it")}</h4><p>${esc(L("Best is a spool you weighed on a kitchen scale. The closer to a full spool, the better."))}</p><p class="sub">${esc(L("No scale at hand? An unopened 1 kg pack of sugar or flour, hung on it in a bag, works too. With its packaging that is about 1010 g."))}</p>
+    if (s === "place") return `<h4>${L("Where does it stand?")}</h4><div class="scaleat" role="radiogroup">
+      ${holders.map((h, i) => `<button type="button" role="radio" data-sat="${i}" aria-checked="${same(now, where(h))}"><span class="sapic">${printerPic(overview?.printers?.find((p) => p.id === h.printer))}</span><span><b>${esc(h.printer_name || L("Printer"))}</b><small>${esc(tr(h.name))}</small></span></button>`).join("")}
+      <button type="button" role="radio" data-sat="-1" aria-checked="${!now}"><span class="sapic">${icon("pixxelscale")}</span><span><b>${L("On its own")}</b><small>${L("Table or wall")}</small></span></button></div>
+      <p class="sub">${esc(now ? L("PixxelSpool then knows which spool hangs there and what is left.") : L("Hang a spool on it, it is weighed, then put it away again."))}</p>`;
+    if (s === "zero") return `<h4>${L("Take everything off")}</h4><p>${esc(L("No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later."))}</p>`;
+    if (s === "cal") return `<h4>${L("Hang something with a known weight on it")}</h4><p>${esc(L("Best is a spool you weighed on a kitchen scale. The closer to a full spool, the better."))}</p><p class="sub">${esc(L("No scale at hand? An unopened 1 kg pack of sugar or flour, hung on it in a bag, works too. With its packaging that is about 1010 g."))}</p>
       <label class="kpi scalecal"><span class="sub">${L("Its weight")}</span><span class="kin"><input id="scaleg" inputmode="decimal" value="${esc(inW(+grams))}"><span class="sub">${WSYM()}</span></span></label>`;
     return `<h4>${L("The scale is ready")}</h4><p>${esc((d || scaleOf(id))?.at ? L("Hang a spool on it and turn it slowly until it beeps. PixxelSpool then assigns it to the holder, enters what is left and reminds you to put it back once you take it off.") : L("Hang a spool on it and turn it slowly until it beeps. PixxelSpool then enters what is left."))}</p>`;
   };
+  let shown = -1;
   const draw = () => {
     w.querySelectorAll(".scalesteps li").forEach((li, i) => { li.className = i < step ? "ok" : i === step ? "on" : ""; });
-    q(".scalebody").innerHTML = body(); q(".scalelive").dataset.step = steps[step]; q("[data-sback]").hidden = !step || step === 3; tick();
+    // every step lies in the same place, the others unseen: the window keeps its size, the steps fade into each other
+    const box = q(".scalebody"), was = shown >= 0 && shown !== step ? box.querySelector(".sbnow") : null, dir = step > shown ? 1 : -1;
+    box.innerHTML = steps.filter((s) => s !== steps[step]).map((s) => `<div class="sbsize" aria-hidden="true" inert>${body(s).replace(/ (id|role|data-sat)="[^"]*"/g, "")}</div>`).join("") + `<div class="sbnow">${body(steps[step])}</div>`;
+    if (was && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      was.className = "sbold"; was.inert = true; was.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); box.append(was);
+      was.animate([{ opacity: 1 }, { opacity: 0, transform: `translateX(${-14 * dir}px)` }], { duration: 160, easing: "ease-in", fill: "forwards" }).onfinish = () => was.remove();
+      box.querySelector(".sbnow").animate([{ opacity: 0, transform: `translateX(${18 * dir}px)` }, { opacity: 1, transform: "none" }], { duration: 280, delay: 110, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
+      q(".scalenow").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
+    }
+    shown = step; q(".scalelive").dataset.step = steps[step]; q("[data-sback]").classList.toggle("gone", !step || step === 3); tick();
     q("#scaleg")?.addEventListener("input", (e) => { const v = outW(plainNum(e.target.value)); if (v) { grams = String(v); setPref("scaleCal", grams); } tick(); });
   };
   const tick = () => {

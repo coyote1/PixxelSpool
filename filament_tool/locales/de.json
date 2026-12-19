@@ -3955,7 +3955,6 @@
  "Hang a spool on {0} and turn it until it beeps.": "Häng eine Rolle auf {0} und dreh sie, bis es piept.",
  "Hang something with a known weight on it": "Häng etwas mit bekanntem Gewicht darauf",
  "Install firmware": "Firmware installieren",
- "It is the external spool holder: PixxelSpool knows which spool hangs there and what is left.": "Sie ist der externe Rollenhalter: PixxelSpool weiß, welche Rolle dort hängt und was noch drauf ist.",
  "Its weight": "Gewicht davon",
  "Lighter than its empty spool: check the empty spool weight of this filament, or zero the scale again.": "Leichter als die Leerspule: Prüfe das Leerspulengewicht dieses Filaments oder stell die Waage neu auf null.",
  "Load cell not connected": "Wägezelle nicht verbunden",
@@ -3966,7 +3965,6 @@
  "No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later.": "Keine Rolle darauf. Die Ringe und die Endkappe, die immer auf der Achse bleiben, gehören jetzt drauf, damit sie später nicht mitgewogen werden.",
  "Nothing on it": "Nichts darauf",
  "On its own": "Für sich allein",
- "On the table or the wall: hang a spool on it, it is weighed, then put it away again.": "Auf dem Tisch oder an der Wand: Rolle darauf, sie wird gewogen, dann räumst du sie wieder weg.",
  "Open the scale’s page": "Seite der Waage öffnen",
  "Pair a device": "Gerät koppeln",
  "PixxelScale": "PixxelScale",
@@ -4086,5 +4084,8 @@
  "{0} is paired.": "{0} ist gekoppelt.",
  "Search again, this device was not found any more.": "Such noch mal, das Gerät ist nicht mehr in der Liste.",
  "The device does not answer. Is it switched on?": "Das Gerät antwortet nicht. Ist es eingeschaltet?",
- "The device got the code but did not report back. Can it reach this PixxelSpool?": "Das Gerät hat den Code bekommen, sich aber nicht gemeldet. Erreicht es dieses PixxelSpool?"
+ "The device got the code but did not report back. Can it reach this PixxelSpool?": "Das Gerät hat den Code bekommen, sich aber nicht gemeldet. Erreicht es dieses PixxelSpool?",
+ "Table or wall": "Tisch oder Wand",
+ "PixxelSpool then knows which spool hangs there and what is left.": "PixxelSpool weiß dann, welche Rolle dort hängt und was noch drauf ist.",
+ "Hang a spool on it, it is weighed, then put it away again.": "Rolle darauf, sie wird gewogen, dann räumst du sie wieder weg."
 }

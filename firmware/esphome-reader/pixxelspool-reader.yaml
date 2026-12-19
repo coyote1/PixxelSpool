@@ -7,7 +7,7 @@
 #                    6-digit code from PixxelSpool (Options > NFC reader > Pair a device).
 #
 # What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
-#   POST /api/wreader/pair   {"code","fw","hw"}                 -> {"token","name"}
+#   POST /api/wreader/pair   {"code","fw","hw","dev"}           -> {"token","name"}   ("dev": its name in the network)
 #   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi","sleep_min","sleep_local","sleeping","nfc","shaky"} -> {"sleep_min","update"}
 #                            (0 = never sleep; "sleep_local": the sleep time was changed on this page; "sleeping": sent right
 #                            before deep sleep; "update": base URL of a new firmware to fetch over Wi-Fi; 401: token removed)
@@ -549,7 +549,7 @@ script:
                   if (!isnan(r)) n += snprintf(buf + n, sizeof buf - n, ",\"rssi\":%d", (int) r);
                   n += snprintf(buf + n, sizeof buf - n, ",\"nfc\":%s", id(reader).is_present() ? "true" : "false");
                   if (id(reader).is_shaky()) n += snprintf(buf + n, sizeof buf - n, ",\"shaky\":true");
-                  return std::string(buf) + id(hello_extra) + "}";
+                  return std::string(buf) + ",\"dev\":\"" + std::string(App.get_name().c_str()) + "\"" + id(hello_extra) + "}";
                 capture_response: true
                 on_error:
                   - lambda: |-
@@ -608,7 +608,7 @@ script:
             Content-Type: application/json
           body: !lambda |-
             return "{\"code\":\"" + id(pair_code).state + "\",\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}"
-                   + std::string(id(has_battery).state ? "" : ", no battery") + "\"}";
+                   + std::string(id(has_battery).state ? "" : ", no battery") + "\",\"dev\":\"" + std::string(App.get_name().c_str()) + "\"}";
           capture_response: true
           on_response:
             - lambda: |-

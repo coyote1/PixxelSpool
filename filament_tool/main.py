@@ -4699,7 +4699,7 @@ def wreader_remove(rid: str):
 @app.post("/api/wreader/pair")
 def wreader_pair(payload: dict = Body(...)):
     try:
-        return wireless_reader.pair(payload.get("code"), payload.get("name"), payload.get("fw"), payload.get("hw"))
+        return wireless_reader.pair(payload.get("code"), payload.get("name"), payload.get("fw"), payload.get("hw"), payload.get("dev"))
     except wireless_reader.PairError as e:
         return JSONResponse({"error": str(e)}, status_code=403)
 
