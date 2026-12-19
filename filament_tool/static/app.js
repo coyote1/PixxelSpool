@@ -2674,6 +2674,8 @@ const NEWS_PICS = {
   drop: () => Array.from({ length: 40 }, (_, i) => `<rect x="${112 + (i % 10) * 42}" y="${20 + Math.floor(i / 10) * 42}" width="34" height="34" rx="9" fill="${npCols[i % 10]}" fill-opacity="${[1, .82, .64, .46][Math.floor(i / 10)]}" class="np-sw" style="animation-delay:${(i % 10) * .09 + Math.floor(i / 10) * .12}s"/>`).join(""),
   spool: () => `<g class="np-old"><circle cx="250" cy="100" r="72" fill="#6a6c78"/><circle cx="250" cy="100" r="62" fill="#ffffff14"/><circle cx="250" cy="100" r="62" fill="#39b36b" class="np-empty"/><circle cx="250" cy="100" r="29" fill="#4b4d58"/><circle cx="250" cy="100" r="14" fill="#24252c"/></g><path d="M340 100h52m-16-14 16 14-16 14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" class="np-blink"/><g class="np-new">${npSpool(478, 100, 72, "#39b36b")}</g>`,
 };
+// the part of the picture that a large tile of the overview shows
+const NEWS_CROP = { pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
 const newsPic = (t) => `<div class="npic" data-np="${esc(t.icon)}" aria-hidden="true">${NEWS_PICS[t.icon] ? `<svg viewBox="84 0 472 200">${NEWS_PICS[t.icon]()}</svg>` : `<span class="npico">${icon(t.icon)}</span>`}</div>`;
 // the scale in its picture: the spool is hung on, the weight settles like on a real scale, then the print uses it up
 function npWeigh(root) {
@@ -2704,7 +2706,9 @@ async function newsWindow(r, seen) {
     v = await ask(esc(L(n.text || "")), { ...opt, block: false, html: true, title: L(n.title || ""), extra: b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [] });
   else {
     const tile = (t, i) => {
-      const inner = `<span class="bnico">${icon(t.icon)}</span><b>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</b><small>${esc(L(t.text))}</small>`, cls = `bn${t.size ? " bn-" + t.size : ""}`;
+      const pic = t.size && NEWS_PICS[t.icon];      // the larger ones show their moving picture, the small ones their icon
+      const inner = `${pic ? `<span class="bnpic" aria-hidden="true"><svg viewBox="${NEWS_CROP[t.icon] || "84 0 472 200"}">${pic()}</svg></span>` : `<span class="bnico">${icon(t.icon)}</span>`}<span class="bntx"><b>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</b><small>${esc(L(t.text))}</small></span>`;
+      const cls = `bn${t.size ? " bn-" + t.size : ""}${pic ? " haspic" : ""}" data-np="${esc(t.icon)}`;
       return t.more ? `<button type="button" class="${cls}" data-nt="${i}">${inner}<span class="bngo" aria-hidden="true">›</span></button>` : `<div class="${cls}">${inner}</div>`;
     };
     const early = r.early && (n.release || r.notes) ? `<p class="newsearly">${icon("bug")}<span>${esc(L("This is an early version. If something is wrong, please tell me."))} <a href="${esc($(".bugbtn")?.href || "")}" target="_blank" rel="noopener">${esc(L("Report a bug"))}</a></span></p>` : "";
@@ -2712,9 +2716,9 @@ async function newsWindow(r, seen) {
     const back = () => { const d = document.querySelector(".newsdlg.one"); if (!d) return false; d.classList.remove("one"); d.scrollTop = top; d.querySelector(`[data-nt="${last}"]`)?.focus({ preventScroll: true }); return true; };
     let top = 0, last = 0;
     const shown = ask(`<div class="newsover">${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
-      ${tiles.length ? `<div class="bento${tiles.filter((t) => !t.size).length % 2 ? " odd" : ""}">${tiles.map(tile).join("")}</div>${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}${early}${n.release ? `<p class="sub newslater">${esc(L("You find this again under Options › About."))}</p>` : ""}</div><div class="newsone"></div>`,
+      ${tiles.length ? `<div class="bento${tiles.filter((t) => !t.size).length % 2 ? " odd" : ""}" style="--rest:${1 + (4 - tiles.reduce((n, t) => n + ({ hero: 4, big: 2, tall: 2 }[t.size] || 1), 0) % 4) % 4}">${tiles.map(tile).join("")}</div>${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}${early}${n.release ? `<p class="sub newslater">${esc(L("You find this again under Options › About."))}</p>` : ""}</div><div class="newsone"></div>`,
       { ...opt, cls: "newsdlg", esc: back, extra: [...tiles.map((t) => ({ hidden: true, value: t.go })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
-    const dlg = [...document.querySelectorAll(".newsdlg")].pop();
+    const dlg = [...document.querySelectorAll(".newsdlg")].pop(); npWeigh(dlg);
     dlg.addEventListener("click", (e) => {
       if (e.target.closest("[data-nback]")) return back();
       const go = e.target.closest("[data-nt], [data-nto]"); if (go) open(+(go.dataset.nt ?? go.dataset.nto), go.dataset.nt != null);
@@ -2731,7 +2735,7 @@ async function newsWindow(r, seen) {
       const arrow = (d, label) => `<button type="button" class="nparrow" data-nto="${step(i, d)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d > 0 ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"}"/></svg></button>`;
       dlg.querySelector(".newsone").innerHTML = `<div class="nphead"><button type="button" class="small" data-nback>‹ ${esc(L("Overview"))}</button>${many.length > 1 ? `<span class="npcount">${many.indexOf(t) + 1} / ${many.length}</span>${arrow(-1, L("Previous"))}${arrow(1, L("Next"))}` : ""}</div>
         <div class="npstage">${many.filter((x) => x !== t).map((x) => `<div class="nptopic npsize" aria-hidden="true">${topic(x)}</div>`).join("")}<div class="nptopic">${topic(t, i)}</div></div>`;
-      npWeigh(dlg);
+      npWeigh(dlg.querySelector(".newsone"));
       if (t.site) api("api/wreader").then((d) => { const a = dlg.querySelector("[data-nsite]"); if (a) { a.href = `${d.installer}#device=${t.site}&lang=${LANG}`; a.hidden = false; } }).catch(() => {});
       dlg.classList.add("one"); dlg.scrollTop = 0; dlg.querySelector(first ? "[data-nback]" : "[data-nto]:last-child").focus({ preventScroll: true });
     };

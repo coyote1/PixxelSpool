@@ -3982,26 +3982,38 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 #upreturn button { white-space: nowrap; }
 .drywhy { display: block; margin-top: 1px; }
 /* messages after the start (app.js newsWindow): tiles, one per topic */
-.dlg.askdlg.newsdlg { width: min(680px, 100%); background: var(--card); }
+.dlg.askdlg.newsdlg { width: min(840px, 100%); background: var(--card); }
 .newsdlg h3 { font-size: 23px; line-height: 1.2; margin: 2px 0 4px; }
 .dlgwrap.in .newsdlg h3 .xx > span { animation: xxhop .6s cubic-bezier(.3, 1.4, .5, 1) .5s; }
 .dlgwrap.in .newsdlg h3 .xx > span + span { animation-delay: .62s; }
 .newsdlg .newslead { margin: 0 0 14px; color: var(--quiet); }
-.bento { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 0 0 10px; }
-.bento .bn { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 0; margin: 0; padding: 12px 14px; border: 0; border-radius: 20px; box-shadow: none;
-  background: color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); font: inherit; text-align: left; white-space: normal; }
-.bento button.bn { cursor: pointer; }
-.bento button.bn:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); }
-.bento .bn-big { grid-column: span 2; background: color-mix(in srgb, var(--accent) 14%, transparent); }
-.bento button.bn-big:hover { background: color-mix(in srgb, var(--accent) 20%, transparent); }
-.bento .bn-wide { grid-column: 1 / -1; }
-.bnico { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 6px; border-radius: 12px; background: var(--card); color: var(--accent); }
-.bnico .icon { width: 21px; height: 21px; }
-.bn b { font-size: 15.5px; font-weight: 650; line-height: 1.25; overflow-wrap: break-word; hyphens: manual; }
-.bn-big b { font-size: 21px; letter-spacing: -.01em; }
-.bn small { font-size: 13px; line-height: 1.4; color: var(--quiet); }
-.bn-big small { font-size: 14px; }
-.bngo { position: absolute; top: 14px; right: 16px; font-size: 20px; line-height: 1; color: var(--quiet); }
+/* four columns on a computer, two on a phone: hero is 2 × 2, big 2 wide, tall 2 high, the last one fills up its row */
+.bento { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); grid-auto-rows: minmax(138px, auto); grid-auto-flow: dense; gap: 10px; margin: 0 0 12px; }
+.bento .bn { position: relative; display: flex; flex-direction: column; align-items: stretch; justify-content: space-between; gap: 10px; min-width: 0; min-height: 0; margin: 0; padding: 14px; border: 0; border-radius: 22px; box-shadow: none; overflow: hidden;
+  background: radial-gradient(130% 120% at 100% 0%, color-mix(in srgb, var(--np) 20%, transparent), transparent 65%), color-mix(in srgb, var(--ink) 5%, transparent); color: var(--ink); font: inherit; text-align: left; white-space: normal; animation: npin .45s cubic-bezier(.2, .8, .3, 1) both; }
+.bento .bn:nth-child(2) { animation-delay: .04s; } .bento .bn:nth-child(3), .bento .bn:nth-child(4) { animation-delay: .08s; } .bento .bn:nth-child(5), .bento .bn:nth-child(6) { animation-delay: .12s; } .bento .bn:nth-child(n+7) { animation-delay: .16s; }
+.bento button.bn { cursor: pointer; transition: transform .25s cubic-bezier(.3, 1.3, .5, 1), filter .2s; }
+@media (hover: hover) { .bento button.bn:hover { transform: scale(1.015); filter: brightness(1.08); } }
+.bento button.bn:active { transform: scale(.985); }
+.bento .bn:last-child { grid-column: span var(--rest, 1); }
+.bento .bn-big { grid-column: span 2; } .bento .bn-tall { grid-row: span 2; } .bento .bn-hero { grid-column: span 2; grid-row: span 2; }
+.bnico { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: color-mix(in srgb, var(--np) 20%, transparent); color: color-mix(in srgb, var(--np) 72%, var(--ink)); }
+.bnico .icon { width: 20px; height: 20px; }
+.bntx { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.bn b { font-size: 15.5px; font-weight: 650; line-height: 1.22; overflow-wrap: break-word; hyphens: manual; }
+.bn small { font-size: 12.5px; line-height: 1.35; color: var(--quiet); }
+/* with a picture: dark in both designs, like the picture of the topic itself */
+.bento .bn.haspic { color: #fff; background: radial-gradient(120% 130% at 90% -10%, color-mix(in srgb, var(--np) 66%, #14151f), transparent 64%), radial-gradient(90% 110% at 0% 110%, color-mix(in srgb, var(--np) 36%, #14151f), transparent 60%), #171824; }
+.bn.haspic small { color: #ffffffc4; } .bn.haspic .bngo { color: #ffffffb0; } .bn.haspic .betatag { background: #ffffff2e; color: #fff; }
+.bnpic { position: relative; flex: 1; min-height: 0; pointer-events: none; } .bnpic svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bn-hero b { font-size: 25px; letter-spacing: -.02em; } .bn-hero small { font-size: 14.5px; }
+.bn-tall b, .bn-big b { font-size: 18px; letter-spacing: -.01em; }
+.bento .bn-hero { padding: 18px; } .bn-hero .bnpic { margin: -18px -18px 0; }
+/* what is longer than the picture fades out instead of running into the text or ending at an edge */
+.bnpic { -webkit-mask: linear-gradient(#000 80%, transparent); mask: linear-gradient(#000 80%, transparent); } .bn[data-np="film"] .bnpic, .bn[data-np="file"] .bnpic { -webkit-mask: linear-gradient(#000, #000); mask: linear-gradient(#000, #000); }
+.bento .bn-big.haspic { flex-direction: row-reverse; align-items: flex-end; justify-content: flex-end; gap: 12px; } .bn-big.haspic .bntx { flex: 0 1 46%; } .bn-big.haspic .bnpic { flex: 1; align-self: stretch; margin: -4px 6px -4px 0; }
+.bento .bn-big[data-np="home"] .bnpic { margin: -4px 6px -14px 0; }
+.bngo { position: absolute; top: 12px; right: 14px; font-size: 20px; line-height: 1; color: var(--quiet); }
 .newsone { display: none; }
 .newsdlg.one .newsover, .newsdlg.one > .actions { display: none; }
 .newsdlg.one .newsone { display: block; padding-bottom: 6px; }
@@ -4012,11 +4024,12 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .nparrow svg, .newsone li svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .betatag { display: inline-block; padding: 3px 8px; border-radius: 99px; background: color-mix(in srgb, #e72d72 18%, transparent); color: color-mix(in srgb, #e72d72 78%, var(--ink)); font-size: 11.5px; font-style: normal; font-weight: 700; line-height: 1.2; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
 /* the picture is dark in both designs, each topic has its own light */
-.npic { --np: #4c8dff; position: relative; height: 200px; margin: 0 0 18px; border-radius: 22px; overflow: hidden; contain: strict; display: grid; place-items: center; color: #fff;
+.npic, .bn { --np: #4c8dff; }
+.npic { position: relative; height: 210px; margin: 0 0 18px; border-radius: 22px; overflow: hidden; contain: strict; display: grid; place-items: center; color: #fff;
   background: radial-gradient(120% 150% at 85% -10%, color-mix(in srgb, var(--np) 62%, #14151f), transparent 62%), radial-gradient(90% 120% at 0% 110%, color-mix(in srgb, var(--np) 34%, #14151f), transparent 60%), #171824; animation: npin .45s cubic-bezier(.2, .8, .3, 1) both; }
 .npic > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .npico .icon { width: 72px; height: 72px; }
-.npic[data-np="pixxelscale"] { --np: #e72d72; } .npic[data-np="lock"] { --np: #1fa97c; } .npic[data-np="eye"] { --np: #5b7cff; } .npic[data-np="file"] { --np: #3f8cff; } .npic[data-np="home"] { --np: #12a5d8; }
-.npic[data-np="power"] { --np: #d99a12; } .npic[data-np="list"] { --np: #7b5be0; } .npic[data-np="drop"] { --np: #c2489b; } .npic[data-np="spool"] { --np: #2f9d5c; } .npic[data-np="film"] { --np: #e2603a; }
+.npic[data-np="pixxelscale"], .bn[data-np="pixxelscale"] { --np: #e72d72; } :is(.npic, .bn)[data-np="lock"] { --np: #1fa97c; } :is(.npic, .bn)[data-np="eye"] { --np: #5b7cff; } :is(.npic, .bn)[data-np="file"] { --np: #3f8cff; } :is(.npic, .bn)[data-np="home"] { --np: #12a5d8; }
+:is(.npic, .bn)[data-np="power"] { --np: #d99a12; } :is(.npic, .bn)[data-np="list"] { --np: #7b5be0; } :is(.npic, .bn)[data-np="drop"] { --np: #c2489b; } :is(.npic, .bn)[data-np="spool"] { --np: #2f9d5c; } :is(.npic, .bn)[data-np="film"] { --np: #e2603a; }
 .newsone h3, .newsone .newslead, .newsone ul, .npfoot { animation: npin .45s cubic-bezier(.2, .8, .3, 1) .06s both; }
 .newsone .newslead { font-size: 16px; line-height: 1.45; margin-bottom: 16px; }
 .newsone ul { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -4024,8 +4037,8 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .newsone li svg { box-sizing: border-box; width: 26px; height: 26px; padding: 5px; flex: none; border-radius: 50%; stroke-width: 3; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .npfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; } .npfoot [hidden] { display: none; }
 @media (max-width: 560px) { .npic { height: 148px; } .nparrow { width: 44px; height: 44px; } .newsone ul { grid-template-columns: minmax(0, 1fr); gap: 8px; } .newsone li { flex-direction: row; padding: 12px 14px; } }
-.npic text { fill: #fff; font-family: inherit; font-weight: 700; } .np-big { font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .np-mid { font-size: 16px; }
-.npic g, .npic rect, .npic circle { transform-box: fill-box; transform-origin: center; }
+.npic text, .bnpic text { fill: #fff; font-family: inherit; font-weight: 700; } .np-big { font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .np-mid { font-size: 16px; }
+.npic g, .npic rect, .npic circle, .bnpic g, .bnpic rect, .bnpic circle { transform-box: fill-box; transform-origin: center; }
 .np-turn { animation: npturn 14s linear infinite; } .np-hang { animation: nphang .55s cubic-bezier(.3, 1.35, .5, 1) both; } .np-thread { animation: npthread .4s ease-out .5s both; }
 .np-ring { fill: none; stroke: #ffffff55; stroke-width: 2; animation: npring 2.4s ease-out infinite; } .np-hit { animation: nphit 2.8s ease-in infinite; }
 .np-float { animation: npfloat 7s ease-in-out infinite; } .np-head { animation: nphead 1.6s ease-in-out infinite alternate; } .np-blink { animation: npblink 1.4s ease-in-out infinite alternate; }
@@ -4033,7 +4046,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .np-pop { animation: nppop .6s cubic-bezier(.3, 1.4, .5, 1) both; } .np-prog { fill: none; stroke: #5ad08a; stroke-width: 6; stroke-linecap: round; stroke-dasharray: 72 100; animation: npprog 1.6s ease-out .3s both; }
 .np-sw { animation: npsw 3.2s ease-in-out infinite; } .np-bar { transform-origin: center bottom !important; animation: npbar .9s cubic-bezier(.2, .9, .3, 1.1) both; } .np-pulse { animation: nppulse 1.6s ease-in-out infinite alternate; }
 .np-load { transform-origin: left center !important; animation: npload 5s ease-in-out infinite; } .np-empty { animation: npempty 5s ease-in infinite; } .np-new { animation: npnew 5s cubic-bezier(.3, 1.2, .5, 1) infinite; }
-.npic .np-plain { transform-box: view-box; transform-origin: 0 0; } .np-grow { animation: npgrow 5s ease-in-out infinite; } .np-rise { animation: nprise 5s ease-in-out infinite; } .np-rise .np-head { animation-duration: .5s; }
+.np-plain.np-plain.np-plain { transform-box: view-box; transform-origin: 0 0; } .np-grow { animation: npgrow 5s ease-in-out infinite; } .np-rise { animation: nprise 5s ease-in-out infinite; } .np-rise .np-head { animation-duration: .5s; }
 @keyframes npgrow { from { clip-path: inset(100% 0 0 0); } 85%, 100% { clip-path: inset(0); } } @keyframes nprise { 85%, 100% { transform: translateY(-84px); } }
 @keyframes npin { from { opacity: 0; transform: translateY(10px); } } @keyframes npturn { to { transform: rotate(360deg); } } @keyframes nphang { from { opacity: 0; transform: translateY(-60px); } } @keyframes npthread { from { opacity: 0; } }
 @keyframes npring { from { opacity: .7; transform: scale(.75); } to { opacity: 0; transform: scale(1.1); } } @keyframes nphit { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 70% { opacity: 1; transform: translateX(175px); } 85%, 100% { opacity: 0; transform: translate(120px, -22px) scale(.4); } }
@@ -4041,13 +4054,14 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 @keyframes npsheet { from { transform: rotate(-3deg); } to { transform: rotate(-1deg) translateY(-4px); } } @keyframes npflow { to { stroke-dashoffset: -24; } } @keyframes nppop { from { opacity: 0; transform: translateY(14px) scale(.94); } } @keyframes npprog { from { stroke-dasharray: 0 100; } }
 @keyframes npsw { 0%, 30%, 100% { transform: none; } 12% { transform: scale(1.16) translateY(-3px); } } @keyframes npbar { from { transform: scaleY(0); } } @keyframes nppulse { to { transform: scale(1.07); } } @keyframes npload { from { transform: scaleX(.05); } 85%, 100% { transform: none; } }
 @keyframes npempty { 0%, 8% { transform: none; } 60%, 100% { transform: scale(.48); } } @keyframes npnew { 0%, 58% { opacity: 0; transform: translateX(60px) rotate(50deg); } 74%, 94% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-:root.calm .npic *, :root.calm .npic, :root.calm .nptopic > * { animation: none !important; }
-@media (prefers-reduced-motion: reduce) { .npic *, .npic, .nptopic > * { animation: none !important; } }
+:root.calm .npic *, :root.calm .bnpic *, :root.calm .bento .bn, :root.calm .npic, :root.calm .nptopic > * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .npic *, .bnpic *, .bento .bn, .npic, .nptopic > * { animation: none !important; } }
 .newsdlg .newslater { margin: 4px 2px 0; font-size: 13px; }
 .newsall summary { padding: 8px 2px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .newsearly { display: flex; gap: 8px; align-items: flex-start; margin: 10px 2px 4px; font-size: 13px; line-height: 1.45; color: var(--quiet); }
 .newsearly .icon { width: 17px; height: 17px; margin-top: 1px; }
-@media (max-width: 560px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; } .bento.odd .bn:last-child { grid-column: 1 / -1; } .bento .bn { padding: 14px; } }
+@media (max-width: 700px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bento .bn:last-child { grid-column: auto; } .bento.odd .bn:last-child { grid-column: 1 / -1; } .bento .bn-hero { grid-row: auto; min-height: 270px; } .bento .bn-tall { grid-row: span 2; } }
+@media (max-width: 350px) { .bento { gap: 8px; } .bento .bn { padding: 12px 10px; } .bn-tall b, .bn-big b { font-size: 16px; } .bn small { font-size: 12px; } }
 :root.calm .newsdlg h3 .xx > span { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .dlgwrap.in .newsdlg h3 .xx > span { animation: none; } }
 /* greeting (app.js helloWindow): the picture is always a winter night, below it the normal window */
