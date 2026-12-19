@@ -143,6 +143,11 @@ def code_active() -> bool:
     return bool(_code["code"]) and time.time() < _code["until"]
 
 
+def current_code() -> str:
+    """The code shown right now, or a new one."""
+    return _code["code"] if code_active() else new_code()["code"]
+
+
 def pair(code: str, name: str = "", fw: str = "", hw: str = "") -> dict:
     """Called by the reader with the code it was given. Returns {"id", "token", "name"}."""
     code = re.sub(r"\D", "", str(code or ""))

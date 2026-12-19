@@ -308,12 +308,12 @@
   <section class="card noprint">
     <p class="eyebrow"><span data-if="!scale" data-t="e5">Step 5</span><span data-if="scale" data-t="e6">Step 6</span></p><h2 data-t="h5">Pair with PixxelSpool</h2>
     <ol class="steps">
-      <li><span data-t="p2">Open the device's page: <b>Visit device</b> in the install window, or the device's address in your browser. In your router, its name starts with</span> <code data-if="!scale">pixxelspool-reader</code><code data-if="scale">pixxelscale</code>.</li>
-      <li data-if="bat" data-t="pBatOn">Switch on <b>Battery fitted</b> there, so the reader shows its battery level and goes to sleep by itself.</li>
-      <li><span data-t="p1">In PixxelSpool, open <b>Options › NFC reader</b> and press <b>Pair a device</b>. You get a 6-digit code.</span>
+      <li><span data-t="p1">In PixxelSpool, open <b>Options › NFC reader</b> and press <b>Pair a device</b>. PixxelSpool finds the device by itself: press <b>Pair</b> there, done.</span>
         <div id="fromApp" class="hide"><p class="sub" data-t="fromApp">You came from PixxelSpool, so here is everything already (the code is valid for 10 minutes):</p><span class="copy"><code id="fServer"></code><button class="plain" data-copy="fServer" data-t="copy">Copy</button></span><span class="copy"><code id="fCode"></code><button class="plain" data-copy="fCode" data-t="copy">Copy</button></span></div></li>
-      <li data-t="p3">On the device's page, enter the <b>PixxelSpool address</b> and press Enter, then the <b>Pairing code</b> and press Enter.</li>
-      <li><span data-t="p4">Done when it says <b>Paired with PixxelSpool</b>.</span> <span data-if="bz" data-t="p4b">You also hear a rising melody.</span></li>
+      <li><span data-t="p2">If it is not found, open the device's page: <b>Visit device</b> in the install window, or the device's address in your browser. In your router, its name starts with</span> <code data-if="!scale">pixxelspool-reader</code><code data-if="scale">pixxelscale</code>.</li>
+      <li data-t="p3">Enter the address of PixxelSpool and the 6-digit code there (in PixxelSpool under <b>Enter it by hand</b>).</li>
+      <li><span data-t="p4">Done when it says <b>Connected to PixxelSpool</b>.</span> <span data-if="bz" data-t="p4b">You also hear a rising melody.</span></li>
+      <li data-if="bat" data-t="pBatOn">Switch on <b>Battery fitted</b> on the device's page, so the reader shows its battery level and goes to sleep by itself.</li>
     </ol>
     <p class="sub" data-if="bt" data-t="btHa">Home Assistant finds the reader by itself (ESPHome integration).</p>
   </section>

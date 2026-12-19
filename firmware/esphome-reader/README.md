@@ -74,16 +74,17 @@ Load cell to HX711: red E+, black E−, white A−, green A+. PN532 and buzzer a
 PixxelScale neo (`#device=scale`).
 
 Set up in PixxelSpool (Options › NFC reader, at the scale): where it hangs, zero, calibrate with a known weight. The
-scale does this by itself once the weight is steady; **Zero**, **Calibrate** and **Calibration weight** are also on its
+scale does this by itself once the weight is steady; **Zero**, **Calibrate** and **Known weight in grams** are also on its
 own page. It keeps the values, follows slow drift while empty, and never sleeps. To try PixxelSpool without the hardware:
 `tools/dev/fake_scale.py`.
 
 ## Pairing
 
-PixxelSpool: Options › NFC reader › Pair a device → 6-digit code (10 minutes). On the reader's own page
-(`http://<reader address>/`) enter **PixxelSpool address** and press Enter, then the **Pairing code** and press
-Enter. The reader gets its own token and
-keeps it. Hold the button for 10 s to forget the pairing.
+PixxelSpool: Options › NFC reader › Pair a device. PixxelSpool finds new devices in the network by itself (mDNS,
+`filament_tool/findreader.py`) and pairs one with a click: it puts its address and the pairing code into the two fields
+of the device. By hand: **Enter it by hand** shows the address and a 6-digit code (10 minutes) for the reader's own page
+(`http://<reader address>/`), in any order. The reader gets its own token and keeps it. Hold the button for 10 s to
+forget the pairing.
 
 ## Sounds
 
@@ -107,8 +108,10 @@ Wi-Fi coming back; firmware 0.5.3).
 - **Battery fitted** (XIAO only, off by default since 0.5.4, the setting survives updates): switch it on for a handheld
   reader. While it is off, the reader sends no battery values and reports itself as "no battery", so it never sleeps
   unless you set a time.
-- The reader's page shows **Status**: "Paired with PixxelSpool" or "Not paired". The page itself is ESPHome's and
-  only in English.
+- The reader's page is `device/page.js` (from 0.5.5): one file in five languages, part of the firmware (`js_include`),
+  nothing is loaded from the internet. It reads the event stream of ESPHome's `web_server` and changes values through its
+  REST paths, so a new entity needs a line there to show up. **Status** ("Paired…" or "Not paired…" plus the reason) is
+  what the page and PixxelSpool read: keep the first words.
 - Right before deep sleep the reader sends one more hello with `"sleeping": true`, so PixxelSpool shows "asleep" at
   once. Plugging in or pulling the charger is sent right away too (firmware 0.5.1).
 - `fw_version` in `pixxelspool-reader.yaml` and `FW_LATEST` in `filament_tool/wireless_reader.py` go together:

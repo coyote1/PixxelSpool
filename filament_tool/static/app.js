@@ -14568,12 +14568,13 @@ async function drawWreaders() {
   const box = $("#wrCode"), on = d.code_active && wrCodeShown;
   box.hidden = !on; $("#wrPair").hidden = on;
   if (on && !box.querySelector(`[data-code="${wrCodeShown}"]`)) {
-    box.innerHTML = `<div class="wrcodebox" data-code="${esc(wrCodeShown)}"><span class="sub">${L("Pairing code:")}</span> <b class="wrcode" translate="no">${esc(wrCodeShown)}</b> <button type="button" class="small" data-wrcopy>${L("Copy")}</button>
+    box.innerHTML = `<div class="wrcodebox" data-code="${esc(wrCodeShown)}"><div class="wrfind" role="status"></div><details class="wrhand"><summary>${L("Enter it by hand")}</summary><span class="sub">${L("Pairing code:")}</span> <b class="wrcode" translate="no">${esc(wrCodeShown)}</b> <button type="button" class="small" data-wrcopy>${L("Copy")}</button>
       <ol class="sub wrsteps"><li>${L("Open the reader's own page in the browser (the installer and your router show its address).")}</li>
         <li>${L("Enter the PixxelSpool address:")} ${d.addresses.map((a) => `<code translate="no">${esc(a)}</code>`).join(` <span class="sub">${L("or")}</span> `)}</li>
         <li>${L("Then enter this code. A rising melody means paired.")}</li></ol>
-      <p class="sub">${L("The code is valid for 10 minutes.")}</p><div class="actions"><button id="wrCancel">${L("Cancel")}</button></div></div>`;
+      <p class="sub">${L("The code is valid for 10 minutes.")}</p></details><div class="actions"><button id="wrCancel">${L("Cancel")}</button></div></div>`;
     box.querySelector("[data-wrcopy]").onclick = () => copyText(wrCodeShown);
+    findWreaders();
     $("#wrCancel").onclick = async () => { wrCodeShown = ""; await api("api/wreader/code", { method: "POST", body: { cancel: true } }).catch(() => {}); drawWreaders(); };
   } else if (!on) {
     if (wrCodeShown && d.code_burned) toast(L("The pairing code was entered wrong too often and no longer works. Make a new one."));   // SIC-5
@@ -14601,6 +14602,26 @@ async function drawWreaders() {
     const li = btn.closest("li"), name = await ask(L(scaleOf(li.dataset.wr) ? "New name for the scale:" : "New name for the reader:"), { input: { value: li.querySelector("b").textContent } });
     if (name == null || !name.trim()) return;
     try { await api(`api/wreader/${li.dataset.wr}`, { method: "PATCH", body: { name } }); drawWreaders(); } catch (e) { toast(e.message); }
+  });
+}
+// readers and scales in the home network: found by themselves, paired with one click
+async function findWreaders() {
+  const box = $("#wrCode .wrfind"); if (!box) return;
+  box.innerHTML = `<p class="wrseek"><span class="spin" aria-hidden="true"></span>${L("Looking for devices in your network …")}</p>`;
+  let list = []; try { list = (await api("api/wreader/find", { method: "POST", body: {} })).devices; } catch (e) { /* by hand, below */ }
+  if (!box.isConnected) return;
+  box.innerHTML = (list.length ? `<ul class="pklist wrfound">${list.map((d) => `<li data-found="${esc(d.name)}"><span class="scaleico">${icon(d.kind === "scale" ? "pixxelscale" : "nfc")}</span><div class="grow"><b translate="no">${d.kind === "scale" ? "PixxelScale neo" : esc(L("NFC reader"))}</b>
+      <span class="sub" translate="no">${esc(d.title.split(" ").pop())} · <span class="nb">${esc(d.ip)}</span></span>${d.paired ? `<span class="sub">${esc(L("paired with another PixxelSpool"))}</span>` : ""}</div><button type="button" class="${d.paired ? "" : "primary"}">${L("Pair")}</button></li>`).join("")}</ul>`
+    : `<p><b>${L("No new device found")}</b><br><span class="sub">${L("Is it switched on and in the same Wi-Fi? A reader on a battery sleeps: press its button first.")}</span></p>`)
+    + `<button type="button" class="small wragain">${L("Search again")}</button>`;
+  box.querySelector(".wragain").onclick = findWreaders;
+  if (!list.length) box.parentNode.querySelector(".wrhand").open = true;
+  box.querySelectorAll("[data-found] button").forEach((btn) => btn.onclick = async () => {
+    const d = list.find((x) => x.name === btn.closest("li").dataset.found);
+    if (d.paired && !await askConfirm(L("This device is paired with another PixxelSpool. Pair it here instead?"), { ok: L("Pair") })) return;
+    box.querySelectorAll("button").forEach((b) => (b.disabled = true)); btn.textContent = L("Pairing …");
+    try { const r = await api("api/wreader/find/pair", { method: "POST", body: { name: d.name } }); toast(L("{0} is paired.", r.name)); drawWreaders(); }
+    catch (e) { toast(tr(e.message)); if (box.isConnected) { box.querySelectorAll("button").forEach((b) => (b.disabled = false)); btn.textContent = L("Pair"); } }
   });
 }
 let wrCodeShown = "";

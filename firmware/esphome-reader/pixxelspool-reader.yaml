@@ -32,6 +32,7 @@ substitutions:
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
+  comment: "${fw_version}"     # shown on its page
   name_add_mac_suffix: true
   includes:
     - usb_power.h
@@ -45,8 +46,7 @@ esphome:
           id(last_activity) = millis();
           id(show_sleep).execute(id(sleep_min));
           id(ui_ready) = true;
-          id(pair_state).publish_state(id(token).state.empty()
-            ? "Not paired: enter the PixxelSpool address, then the pairing code" : "Paired with PixxelSpool");
+          id(show_state).execute("");
       - if:
           condition:
             lambda: 'return esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_UNDEFINED;'
@@ -84,20 +84,12 @@ captive_portal:
 improv_serial:
   next_url: "http://{{ip_address}}/"
 
-# its page: pairing comes first, in the order it has to be done (it used to be sorted by name: code before address)
+# its own page (device/page.js, in five languages), part of the firmware: nothing is loaded from the internet
 web_server:
   port: 80
   version: 3
-  sorting_groups:
-    - id: g_pair
-      name: "Pair with PixxelSpool: 1. address, 2. code"
-      sorting_weight: 10
-    - id: g_power
-      name: "Battery and sleep"
-      sorting_weight: 30
-    - id: g_check
-      name: "Checks"
-      sorting_weight: 40
+  js_url: ""
+  js_include: device/page.js
 
 # For Home Assistant users: the reader also shows up there. Without Home Assistant it must not reboot itself.
 api:
@@ -127,6 +119,9 @@ globals:
     initial_value: "false"
   - id: hello_extra      # more values for the hello: ",\"name\":value"
     type: std::string
+  - id: no_answer        # paired, but PixxelSpool does not answer at its address
+    type: bool
+    initial_value: "false"
   - id: hello_at         # millis() of the last hello, and whether PixxelSpool did not answer it
     type: uint32_t
     initial_value: "0"
@@ -177,7 +172,6 @@ text:
   - platform: template
     id: server
     name: "PixxelSpool address"
-    web_server: { sorting_group_id: g_pair, sorting_weight: 2 }
     icon: mdi:server
     mode: text
     optimistic: true
@@ -196,7 +190,6 @@ text:
   - platform: template
     id: pair_code
     name: "Pairing code"
-    web_server: { sorting_group_id: g_pair, sorting_weight: 3 }
     icon: mdi:numeric
     mode: text
     optimistic: true
@@ -219,16 +212,15 @@ text:
     restore_value: true
     max_length: 64
     on_value:
-      - lambda: |-
-          id(pair_state).publish_state(x.empty() ? "Not paired: enter the PixxelSpool address, then the pairing code"
-                                                 : "Paired with PixxelSpool");
+      - script.execute:
+          id: show_state
+          why: ""
 
 # #105: the sleep time can be set here and in PixxelSpool (Options > NFC reader); the newer change wins
 select:
   - platform: template
     id: sleep_select
     name: "Sleep after"
-    web_server: { sorting_group_id: g_power, sorting_weight: 5 }
     icon: mdi:sleep
     optimistic: true
     options: ["Never", "5 min", "10 min", "30 min", "60 min"]
@@ -249,7 +241,6 @@ switch:
   - platform: template
     id: has_battery
     name: "Battery fitted"
-    web_server: { sorting_group_id: g_power, sorting_weight: 4 }
     icon: mdi:battery
     optimistic: true
     restore_mode: ${battery_default}
@@ -329,13 +320,11 @@ binary_sensor:
   - platform: template
     id: charging
     name: "Charging"
-    web_server: { sorting_group_id: g_power, sorting_weight: 3 }
     device_class: battery_charging
   # the PN532 answers; lost on a loose contact and found again without a restart. PixxelSpool shows "NFC module not found"
   - platform: template
     id: nfc_ok
     name: "NFC module"
-    web_server: { sorting_group_id: g_check, sorting_weight: 1 }
     device_class: connectivity
     entity_category: diagnostic
     lambda: return id(reader).is_present();
@@ -345,7 +334,6 @@ binary_sensor:
   - platform: template
     id: nfc_shaky
     name: "Loose contact"
-    web_server: { sorting_group_id: g_check, sorting_weight: 2 }
     device_class: problem
     entity_category: diagnostic
     lambda: return id(reader).is_shaky();
@@ -354,7 +342,6 @@ binary_sensor:
   - platform: gpio
     id: wake_button
     name: "Button"
-    web_server: { sorting_group_id: g_check, sorting_weight: 5 }
     pin:
       number: ${pin_button}
       inverted: true
@@ -378,9 +365,16 @@ binary_sensor:
 # finds a loose wire: for 60 s the reader asks the NFC module many times a second and beeps at every dropout
 button:
   - platform: template
+    id: sound_test
+    name: "Sound test"
+    icon: mdi:music-note
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(last_activity) = millis();
+      - rtttl.play: "on:d=16,o=5,b=160:c,e,g"
+  - platform: template
     id: wire_test
     name: "Wiring test"
-    web_server: { sorting_group_id: g_check, sorting_weight: 3 }
     icon: mdi:connection
     entity_category: diagnostic
     on_press:
@@ -392,7 +386,6 @@ text_sensor:
   - platform: template
     id: wire_result
     name: "Wiring test result"
-    web_server: { sorting_group_id: g_check, sorting_weight: 4 }
     icon: mdi:connection
     entity_category: diagnostic
     update_interval: 1s
@@ -415,13 +408,11 @@ text_sensor:
   - platform: template
     id: pair_state
     name: "Status"
-    web_server: { sorting_group_id: g_pair, sorting_weight: 1 }
     icon: mdi:link-variant
     update_interval: never
   - platform: wifi_info
     ip_address:
       name: "IP address"
-      web_server: { sorting_group_id: g_check, sorting_weight: 7 }
       entity_category: diagnostic
       on_value:
         - logger.log:
@@ -433,7 +424,6 @@ sensor:
   - platform: adc
     id: battery_mv
     name: "Battery voltage"
-    web_server: { sorting_group_id: g_power, sorting_weight: 2 }
     pin: ${pin_battery}
     attenuation: 12db
     update_interval: 5s      # #127: often enough to see the charger being pulled within seconds
@@ -462,14 +452,12 @@ sensor:
   - platform: template
     id: battery_pct
     name: "Battery"
-    web_server: { sorting_group_id: g_power, sorting_weight: 1 }
     unit_of_measurement: "%"
     accuracy_decimals: 0
     update_interval: never
   - platform: wifi_signal
     id: rssi
     name: "Wi-Fi signal"
-    web_server: { sorting_group_id: g_check, sorting_weight: 6 }
     update_interval: 60s
 
 deep_sleep:
@@ -515,6 +503,16 @@ interval:
             - deep_sleep.enter: sleeper
 
 script:
+  - id: show_state       # the "Status" line; why: what went wrong while pairing. The page and PixxelSpool read the first word
+    mode: queued
+    parameters:
+      why: string
+    then:
+      - lambda: |-
+          std::string s = id(token).state.empty() ? (why.empty() ? "Not paired: enter the PixxelSpool address, then the pairing code" : "Not paired: " + why)
+                        : !why.empty() ? "Paired with PixxelSpool (pairing again: " + why + ")"
+                        : id(no_answer) ? "Paired, but PixxelSpool does not answer" : "Paired with PixxelSpool";
+          id(pair_state).publish_state(s);      // also when it is the same: the page waits for it after pairing again
   - id: show_sleep       # sleep_min (0 = never) in the "Sleep after" select, not counted as a change on this page
     mode: queued
     parameters:
@@ -554,10 +552,13 @@ script:
                   return std::string(buf) + id(hello_extra) + "}";
                 capture_response: true
                 on_error:
-                  - lambda: id(hello_failed) = true;
+                  - lambda: |-
+                      id(hello_failed) = true;
+                      if (!id(no_answer)) { id(no_answer) = true; id(show_state).execute(""); }
                 on_response:
                   - lambda: |-
                       id(hello_failed) = response->status_code != 200;
+                      if (id(no_answer) != (response->status_code >= 404)) { id(no_answer) = !id(no_answer); id(show_state).execute(""); }
                       if (response->status_code == 401) {        // removed in PixxelSpool: pair again
                         id(token).make_call().set_value("").perform();
                         return;
@@ -619,10 +620,18 @@ script:
                   });
                 }
                 id(pair_code).make_call().set_value("").perform();
-                if (tok.empty()) { id(buzzer).play("err:d=8,o=4,b=160:c,p,c"); return; }
+                if (tok.empty()) {
+                  id(show_state).execute(response->status_code == 403 ? "wrong code, or it has run out" : "no answer from PixxelSpool at this address");
+                  id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
+                  return;
+                }
+                id(no_answer) = false;
                 id(token).make_call().set_value(tok).perform();
                 id(hello_ok) = true;                       // the "paired" melody says it all
                 id(buzzer).play("paired:d=16,o=6,b=200:c,e,g,c7");
             - script.execute: say_hello
           on_error:
+            - lambda: |-
+                id(pair_code).make_call().set_value("").perform();
+                id(show_state).execute("no answer from PixxelSpool at this address");
             - rtttl.play: "err:d=8,o=4,b=160:c,p,c"

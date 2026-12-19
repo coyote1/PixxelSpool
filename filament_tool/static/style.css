@@ -2766,6 +2766,8 @@ body.hasdeliv main { padding-bottom: max(120px, calc(var(--barh, 0px) + 16px)); 
 .wrfw.ok { color: var(--good); }
 .wrfw.bad { color: var(--bad); }
 .wrcodebox { padding: 10px 14px; border-radius: 12px; background: var(--empty); margin: 8px 0; }
+.wrfind p { margin: 4px 0 8px; } .wrseek { display: flex; align-items: center; gap: 10px; } .wrfound { margin: 0 0 4px; } .wrfound li { align-items: center; } .wrcodebox .wrfound li { gap: 12px; flex-wrap: nowrap; padding: 8px 0; background: none; }
+.wrfound .scaleico { align-self: center; } .wrfound button { flex: none; } .wrhand { margin: 10px 0 4px; } .wrhand > summary { cursor: pointer; font-weight: 600; padding: 6px 0; }
 .wrsteps { margin: 8px 0 4px; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; }
 .wrsteps code { word-break: break-all; }
 /* a page outside of PixxelSpool worth reading: icon, name, one line about it, arrow out */

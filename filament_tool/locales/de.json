@@ -2589,7 +2589,7 @@
  "Timelapse": "Zeitraffer",
  "To buy": "Nachkaufen",
  "To control it, on the printer: {0}, then developer mode.": "Zum Steuern am Drucker: {0}, dann Entwicklermodus.",
- "To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout.": "So findest du das Kabel: Drück auf der Seite des Lesers „Wiring test“ und beweg ein Kabel nach dem anderen. Bei jedem Aussetzer piept er.",
+ "To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout.": "So findest du das Kabel: Drück auf der Seite des Lesers „Kabeltest“ und beweg ein Kabel nach dem anderen. Bei jedem Aussetzer piept er.",
  "To identify the spools, PixxelSpool uses an <b>NFC reader</b>.": "Zum Identifizieren der Rollen nutzt PixxelSpool einen <b>NFC-Leser</b>.",
  "To live stock": "In den Live-Bestand",
  "To live stock: hang the spool on <b>{0}</b>.": "In den Live-Bestand: Rolle auf <b>{0}</b> hängen.",
@@ -4074,5 +4074,17 @@
  "Add manually": "Manuell hinzufügen",
  "What do you want to install it on?": "Worauf kommt die Firmware?",
  "That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.": "Das hat nicht geklappt: Das Gewicht war nicht ruhig, es hängt nichts an der Waage, oder beim Nullstellen hing schon etwas dran. Dann geh zurück und stell sie noch einmal auf null.",
- "no note": "keine"
+ "no note": "keine",
+ "Enter it by hand": "Selbst eingeben",
+ "Looking for devices in your network …": "Suche Geräte in deinem Netzwerk …",
+ "paired with another PixxelSpool": "mit einem anderen PixxelSpool gekoppelt",
+ "Pairing …": "Kopple …",
+ "No new device found": "Kein neues Gerät gefunden",
+ "Is it switched on and in the same Wi-Fi? A reader on a battery sleeps: press its button first.": "Ist es eingeschaltet und im selben WLAN? Ein Leser mit Akku schläft: Drück zuerst seinen Knopf.",
+ "Search again": "Noch mal suchen",
+ "This device is paired with another PixxelSpool. Pair it here instead?": "Dieses Gerät ist mit einem anderen PixxelSpool gekoppelt. Stattdessen hier koppeln?",
+ "{0} is paired.": "{0} ist gekoppelt.",
+ "Search again, this device was not found any more.": "Such noch mal, das Gerät ist nicht mehr in der Liste.",
+ "The device does not answer. Is it switched on?": "Das Gerät antwortet nicht. Ist es eingeschaltet?",
+ "The device got the code but did not report back. Can it reach this PixxelSpool?": "Das Gerät hat den Code bekommen, sich aber nicht gemeldet. Erreicht es dieses PixxelSpool?"
 }

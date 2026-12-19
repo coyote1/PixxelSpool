@@ -66,6 +66,8 @@ EXTRA = [
     "PixxelSpool can't start",
     "Another service already uses port {0}. Stop that service or give it another port, then start PixxelSpool again.",
     "Another PixxelSpool already uses port {0}. Only one can run at a time: stop the other one, then start PixxelSpool again.",
+    "Search again, this device was not found any more.", "The device does not answer. Is it switched on?",
+    "The device got the code but did not report back. Can it reach this PixxelSpool?",
     "counts normally", "counts normally (humidity above the limit)", "counts half as fast (dry place)",
     "counts half as fast (in a container without desiccant)", "paused (humidity below the limit)",
     "paused (in a container with desiccant)", "paused (vacuum-sealed)", "paused (in the dryer)",

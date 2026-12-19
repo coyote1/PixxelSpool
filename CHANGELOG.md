@@ -92,7 +92,8 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **A spool tapped in “Plan a project”, “Check 3MF” or “Color from picture”:** its card opens in view instead of behind the window.
 - **Options › Appearance:** “Chosen spool pulses” and “Dim the other spools” are kept after a reload.
 - **Safari no longer slows down:** when PixxelSpool stayed open in Safari for hours during a print, its memory grew until the page was reloaded. In the camera mode Max, the small picture is now much lighter; the large window still shows every frame at full resolution.
-- **Pairing the NFC reader:** on the reader's page the address now comes before the pairing code, and pairing also works when you enter the code first (reader firmware 0.5.5).
+- **Pairing readers and the scale without typing:** PixxelSpool finds new devices in your network by itself, one click on “Pair” is enough.
+- **New device page:** readers and the PixxelScale have a clear page of their own in five languages, with plain messages when pairing goes wrong and a test for the buzzer (reader firmware 0.5.5).
 - **Camera in Safari:** after a few visits to the printer page on iPhone, iPad or Mac the app loaded nothing any more, because old camera pictures stayed connected.
 - **Keyboard on the iPhone:** the field you type in is no longer behind the keyboard. Numbers are selected when you tap them, and the page behind stays where it was.
 - **“Spools to put back” under “Today”** responds: with one spool its card opens, with several the list lights up.

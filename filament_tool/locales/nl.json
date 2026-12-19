@@ -2589,7 +2589,7 @@
  "Timelapse": "Timelapse",
  "To buy": "Bij te kopen",
  "To control it, on the printer: {0}, then developer mode.": "Om hem te bedienen, op de printer: {0}, dan de ontwikkelaarsmodus.",
- "To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout.": "Zo vind je de draad: druk op de pagina van de lezer op “Wiring test” en beweeg de draden een voor een. Bij elke onderbreking piept hij.",
+ "To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout.": "Zo vind je de draad: druk op de pagina van de lezer op “Kabeltest” en beweeg de draden een voor een. Bij elke onderbreking piept hij.",
  "To identify the spools, PixxelSpool uses an <b>NFC reader</b>.": "Om de spoelen te herkennen gebruikt PixxelSpool een <b>NFC-lezer</b>.",
  "To live stock": "Naar de actieve voorraad",
  "To live stock: hang the spool on <b>{0}</b>.": "Naar de actieve voorraad: hang de spoel op <b>{0}</b>.",
@@ -4074,5 +4074,17 @@
  "Add manually": "Handmatig toevoegen",
  "What do you want to install it on?": "Op welk apparaat komt de firmware?",
  "That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.": "Dat lukte niet: het gewicht was niet stabiel, er hangt niets aan de weegschaal, of er hing al iets aan bij het op nul zetten. Ga dan terug en zet hem opnieuw op nul.",
- "no note": "geen"
+ "no note": "geen",
+ "Enter it by hand": "Zelf invoeren",
+ "Looking for devices in your network …": "Apparaten in je netwerk zoeken …",
+ "paired with another PixxelSpool": "gekoppeld met een andere PixxelSpool",
+ "Pairing …": "Koppelen …",
+ "No new device found": "Geen nieuw apparaat gevonden",
+ "Is it switched on and in the same Wi-Fi? A reader on a battery sleeps: press its button first.": "Staat het aan en zit het in hetzelfde wifi-netwerk? Een lezer met accu slaapt: druk eerst op de knop.",
+ "Search again": "Opnieuw zoeken",
+ "This device is paired with another PixxelSpool. Pair it here instead?": "Dit apparaat is gekoppeld met een andere PixxelSpool. In plaats daarvan hier koppelen?",
+ "{0} is paired.": "{0} is gekoppeld.",
+ "Search again, this device was not found any more.": "Zoek opnieuw, het apparaat staat niet meer in de lijst.",
+ "The device does not answer. Is it switched on?": "Het apparaat antwoordt niet. Staat het aan?",
+ "The device got the code but did not report back. Can it reach this PixxelSpool?": "Het apparaat heeft de code gekregen, maar meldt zich niet. Kan het deze PixxelSpool bereiken?"
 }
