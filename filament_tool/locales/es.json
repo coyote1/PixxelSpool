@@ -695,7 +695,6 @@
  "Events": "Eventos",
  "Every color of the same line": "Cualquier color de la misma línea",
  "Every color of {0}": "Cualquier color de {0}",
- "Every field is a place in your storage. Tap one to store a spool without a reader or to look at it.": "Cada casilla es una posición de tu almacén. Tócala para guardar una bobina sin lector o para verla.",
  "Every level can have <b>its own number of slots</b>, and a single slot can become a <b>dry box</b>.": "Cada nivel puede tener <b>su propio número de sitios</b>, y un sitio suelto puede ser una <b>caja seca</b>.",
  "Every night at 3:30": "Cada noche a las 3:30",
  "Every night on a share as well, e.g. a NAS or a router with a USB drive": "Cada noche también en un recurso compartido, p. ej. un NAS o un router con disco USB",
@@ -4061,5 +4060,6 @@
  "There is already a color with this number. Choose it in the list.": "Ya hay un color con este número. Elígelo en la lista.",
  "Delete “{1}”? {0} spool lies inside.": "¿Eliminar “{1}”? Hay {0} bobina dentro.",
  "Delete “{1}”? {0} spools lie inside.": "¿Eliminar “{1}”? Hay {0} bobinas dentro.",
- "Meanwhile added on another device and deleted by applying: {0}": "Añadido entretanto en otro dispositivo y se elimina al aplicar: {0}"
+ "Meanwhile added on another device and deleted by applying: {0}": "Añadido entretanto en otro dispositivo y se elimina al aplicar: {0}",
+ "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Cada casilla es una posición de tu almacén. Toca una bobina para verla. Sin lector, añade bobinas en Opciones › Añadir bobina manualmente."
 }

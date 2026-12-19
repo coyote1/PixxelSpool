@@ -77,7 +77,7 @@ NEWS = [
           "more": ["Purchases from other shops, suppliers, parcels and complaints have their place here too.",
                    "Shipping, credits and gifts are shared out over the spools.",
                    "The PDF stays with the order. At the end of the year you download all receipts together."]},
-         {"icon": "eye", "title": "Camera in a small window", "go": "view:printerview",
+         {"icon": "eye", "title": "Camera in a small window", "go": "view:printerview", "needs": ["printer"],
           "text": "It stays in front on every page.",
           "more": ["A button on the camera picture takes it out of the printer card (computer and tablet).",
                    "Move it and make it as large as you need.",

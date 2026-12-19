@@ -3983,7 +3983,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .bento .bn-wide { grid-column: 1 / -1; }
 .bnico { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 6px; border-radius: 12px; background: var(--card); color: var(--accent); }
 .bnico .icon { width: 21px; height: 21px; }
-.bn b { font-size: 15.5px; font-weight: 650; line-height: 1.25; overflow-wrap: anywhere; hyphens: auto; }
+.bn b { font-size: 15.5px; font-weight: 650; line-height: 1.25; overflow-wrap: break-word; hyphens: manual; }
 .bn-big b { font-size: 21px; letter-spacing: -.01em; }
 .bn small { font-size: 13px; line-height: 1.4; color: var(--quiet); }
 .bn-big small { font-size: 14px; }

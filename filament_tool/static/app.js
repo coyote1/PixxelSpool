@@ -1516,7 +1516,7 @@ const CAT_HUES = ["white", "grey", "black", "red", "orange", "yellow", "green", 
 function drawCatalog() {
   if (!catalogData) return;
   // #81: one status filter (all / in stock / missing / on the list / on the way / below minimum), material, search
-  const onlyOwned = $("#onlyowned").checked, cst = catFilter.state, mat = catFilter.mat, q = catFilter.q.trim().toLowerCase(), hue = catFilter.view === "hue";
+  const onlyOwned = $("#onlyowned").checked && catalogData.some((l) => l.owned), cst = catFilter.state, mat = catFilter.mat, q = catFilter.q.trim().toLowerCase(), hue = catFilter.view === "hue";
   const showDisc = !!SET().show_discontinued; $("#showdisc").checked = showDisc;
   const mats = [...new Set(catalogData.map(catMat))].sort();
   const ms = $("#catmat"), mh = `<option value="">${esc(L("All materials"))}</option>` + mats.map((m) => `<option value="${esc(m)}"${m === mat ? " selected" : ""}>${esc(m)}</option>`).join("");
@@ -1528,7 +1528,7 @@ function drawCatalog() {
   // discontinued colors: hidden unless switched on (or you still have a spool of them)
   const cand = (l) => l.products.filter((p) => (!p.discontinued || showDisc || p.owned)
     && (!q || `${l.line} ${cname(p)} ${p.name_en || ""} ${p.bambu_no || ""}`.toLowerCase().includes(q)));
-  const linesFor = (c) => catalogData.filter((l) => (!onlyOwned || l.owned || q || c === "list" || c === "way") && (!mat || catMat(l) === mat));
+  const linesFor = (c) => catalogData.filter((l) => (!onlyOwned || l.owned || q || ["list", "way", "below"].includes(c)) && (!mat || catMat(l) === mat));
   document.querySelectorAll("#catstate [data-cst]").forEach((b) => {
     const c = b.dataset.cst, n = linesFor(c).reduce((a, l) => a + cand(l).filter(TEST[c]).length, 0);
     let s = b.querySelector(".ccnt"); if (!s) b.append(s = Object.assign(document.createElement("span"), { className: "ccnt" }));
@@ -11185,7 +11185,7 @@ function drawStatsView() {
     ${ovCards(d)}
     ${ordOverview()}
     ${pt.count || d.range?.custom ? `<div class="tool" data-sv="usage"><h3>${L("Usage per month")} <span class="sub">${L("from recorded prints")}</span></h3>${bars(d.months, "grams", gkg, true)}<p class="sub">${L("Tap a month to see its prints and remove a wrong value.")}</p></div>` : ""}
-    <div class="tool" data-sv="money"><h3>${withI(L("Cost of the filament used"), ihelp(L("Cost of the filament used: what the filament of your prints cost, from the grams used times the spool price.")))}</h3>${bars(d.months, "cost", (v, m) => (m?.unpriced ? "≥ " : "") + Math.round(v) + " " + CUR(), true)}
+    <div class="tool" data-sv="money"><h3>${withI(L("Cost of the filament used"), ihelp(L("Cost of the filament used: what the filament of your prints cost, from the grams used times the spool price.")))}</h3>${d.months.some((m) => m.prints) ? bars(d.months, "cost", (v, m) => (m?.unpriced ? "≥ " : "") + Math.round(v) + " " + CUR(), true) : `<p class="sub">${L("no data yet")}</p>`}
       <p class="sub">${L("Filament used times the spool price.")}${unpricedM ? " " + esc(noPrice(unpricedM)) + "." : ""}</p></div>
     ${pt.kwh != null ? `<div class="tool" data-sv="money"><h3>${L("Electricity of the prints")}</h3>${pt.power != null ? bars(d.months, "power", (v) => money(v)) : bars(d.months, "kwh", (v) => fmtKwh(v))}
       <p class="sub">${esc([fmtKwh(pt.kwh), pt.power != null ? money(pt.power) : "", Lp(pt.measured, "{0} print measured", "{0} prints measured")].filter(Boolean).join(" · "))}</p></div>` : ""}
@@ -15021,7 +15021,7 @@ document.addEventListener("keydown", (e) => { const n = e.target.closest?.(".job
 const TOUR = [
   { sel: ["#panel"], title: "Place a spool", text: "It all starts here: place a spool on the reader. PixxelSpool recognizes it and shows you where it belongs." },
   { sel: ["header .search"], title: "Search", text: "Type a color, number, line or place, and you instantly see where the matching spool is." },
-  { sel: ["#cabs .slot", "#cabs"], row: true, title: "Your storage", text: "Every field is a place in your storage. Tap one to store a spool without a reader or to look at it." },
+  { sel: ["#cabs .slot", "#cabs"], row: true, title: "Your storage", text: "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually." },
   { sel: ["#burger", "#nav", "#tabbar"], title: "Menu", text: "Switch here between Storage, Jobs, Colors, Statistics and Options." },
   { sel: ["#stats", "#bell"], multi: true, title: "Status and notices", text: "The status shows reader, printer and Home Assistant. The bell collects notices, for example when a spool is almost empty." },
 ];
@@ -15158,7 +15158,7 @@ async function batchHint() {
     <h3>${L("Many spools to put away?")}</h3>
     <p class="sub">${L("The bulk inventory saves you the work: scan all spools one after the other, PixxelSpool then suggests a slot for each.")}</p>
     <ol class="bhsteps">${step(1, L("Scan all spools"))}${step(2, L("Check the suggested slots"))}${step(3, L("Put them away"))}</ol>
-    <div class="bhtips"><p>💡 ${T("batchLogo")}</p><p>📦 ${T("batchTip")}</p></div>
+    <div class="bhtips"><p>${T("batchLogo")}</p><p>${T("batchTip")}</p></div>
     <p class="sub bhlater">${L("You find it later under Options › Bulk inventory.")}</p>
     ${allSpools().length ? "" : `<p class="sub bhimp">${L("Already listed in another program?")} <button type="button" class="linkbtn" data-dx="0">${L("Import data")}</button></p>`}</div>`,
     { block: true, ok: T("batchStart"), cancel: L("Later"), extra: [{ label: L("Import data"), value: "import", hidden: true }] });

@@ -695,7 +695,6 @@
  "Events": "Événements",
  "Every color of the same line": "Chaque couleur de la même gamme",
  "Every color of {0}": "Chaque couleur de {0}",
- "Every field is a place in your storage. Tap one to store a spool without a reader or to look at it.": "Chaque case est un emplacement de ton stockage. Touche-en une pour ranger une bobine sans lecteur ou pour la consulter.",
  "Every level can have <b>its own number of slots</b>, and a single slot can become a <b>dry box</b>.": "Chaque niveau peut avoir <b>son propre nombre d'emplacements</b>, et un seul emplacement peut devenir une <b>boîte de séchage</b>.",
  "Every night at 3:30": "Chaque nuit à 3 h 30",
  "Every night on a share as well, e.g. a NAS or a router with a USB drive": "Chaque nuit aussi sur un partage, p. ex. un NAS ou un routeur avec disque USB",
@@ -4061,5 +4060,6 @@
  "There is already a color with this number. Choose it in the list.": "Une couleur porte déjà ce numéro. Choisis-la dans la liste.",
  "Delete “{1}”? {0} spool lies inside.": "Supprimer « {1} » ? {0} bobine est dedans.",
  "Delete “{1}”? {0} spools lie inside.": "Supprimer « {1} » ? {0} bobines sont dedans.",
- "Meanwhile added on another device and deleted by applying: {0}": "Ajouté entre-temps sur un autre appareil et supprimé en appliquant : {0}"
+ "Meanwhile added on another device and deleted by applying: {0}": "Ajouté entre-temps sur un autre appareil et supprimé en appliquant : {0}",
+ "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Chaque case est un emplacement de ton stockage. Touche une bobine pour la voir. Sans lecteur, ajoute des bobines sous Options › Ajouter une bobine manuellement."
 }

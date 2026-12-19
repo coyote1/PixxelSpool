@@ -695,7 +695,6 @@
  "Events": "Gebeurtenissen",
  "Every color of the same line": "Elke kleur van dezelfde lijn",
  "Every color of {0}": "Elke kleur van {0}",
- "Every field is a place in your storage. Tap one to store a spool without a reader or to look at it.": "Elk vak is een plek in je opslag. Tik op een vak om een spoel zonder lezer op te bergen of te bekijken.",
  "Every level can have <b>its own number of slots</b>, and a single slot can become a <b>dry box</b>.": "Elk niveau kan <b>zijn eigen aantal plekken</b> hebben, en één plek kan een <b>droogbox</b> worden.",
  "Every night at 3:30": "Elke nacht om 3:30",
  "Every night on a share as well, e.g. a NAS or a router with a USB drive": "Elke nacht ook naar een share, bijv. een NAS of een router met USB-schijf",
@@ -4061,5 +4060,6 @@
  "There is already a color with this number. Choose it in the list.": "Er is al een kleur met dit nummer. Kies deze in de lijst.",
  "Delete “{1}”? {0} spool lies inside.": "“{1}” verwijderen? Er ligt {0} spoel in.",
  "Delete “{1}”? {0} spools lie inside.": "“{1}” verwijderen? Er liggen {0} spoelen in.",
- "Meanwhile added on another device and deleted by applying: {0}": "Intussen op een ander apparaat toegevoegd en wordt bij toepassen verwijderd: {0}"
+ "Meanwhile added on another device and deleted by applying: {0}": "Intussen op een ander apparaat toegevoegd en wordt bij toepassen verwijderd: {0}",
+ "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Elk vak is een plek in je opslag. Tik op een spoel om die te bekijken. Zonder lezer voeg je spoelen toe via Opties › Spoel handmatig toevoegen."
 }

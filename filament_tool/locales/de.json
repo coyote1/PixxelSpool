@@ -695,7 +695,6 @@
  "Events": "Ereignisse",
  "Every color of the same line": "Jede Farbe derselben Sorte",
  "Every color of {0}": "Jede Farbe von {0}",
- "Every field is a place in your storage. Tap one to store a spool without a reader or to look at it.": "Jedes Feld ist ein Platz in deinem Lager. Tippe darauf, um eine Rolle ohne Leser einzulagern oder sie dir anzusehen.",
  "Every level can have <b>its own number of slots</b>, and a single slot can become a <b>dry box</b>.": "Jede Ebene kann <b>unterschiedlich viele Plätze</b> haben, und ein einzelner Platz kann eine <b>Trockenbox</b> sein.",
  "Every night at 3:30": "Jede Nacht um 3:30 Uhr",
  "Every night on a share as well, e.g. a NAS or a router with a USB drive": "Jede Nacht auch auf eine Freigabe, z. B. NAS oder Router mit USB-Platte",
@@ -1273,7 +1272,7 @@
  "No matching color with this filter.": "Keine passende Farbe mit diesem Filter.",
  "No new spool to store.": "Keine neue Rolle zum Einlagern.",
  "No notifications. Finished prints, printer errors, low filament, humid storage and spools running low show up here.": "Keine Mitteilungen. Hier landen fertige Drucke, Druckerfehler, knappes Filament, zu feuchte Lager und Rollen, die bald leer sind.",
- "No orders yet. Record one from the shopping list in the catalog.": "Noch keine Bestellungen. Erfasse eine über die Einkaufsliste im Katalog.",
+ "No orders yet. Record one from the shopping list in the catalog.": "Noch keine Bestellungen. Erfasse eine über die Einkaufsliste unter „Farben“.",
  "No other brands yet.": "Noch keine eigenen Marken.",
  "No other {0} in storage. Another material needs slicing again in Bambu Studio.": "Kein anderes {0} im Lager. Ein anderes Material muss in Bambu Studio neu geslict werden.",
  "No pairing code active. Start pairing in PixxelSpool first.": "Kein Kopplungscode aktiv. Starte das Koppeln zuerst in PixxelSpool.",
@@ -2406,7 +2405,7 @@
  "The import has expired. Please load it again.": "Der Import ist abgelaufen. Bitte neu laden.",
  "The labels stay right, some numbers are missing.": "Die Etiketten stimmen weiter, es fehlen nur Nummern.",
  "The last command shows the address for your phone. It ends in .ts.net.": "Der letzte Befehl zeigt die Adresse für dein Handy. Sie endet auf .ts.net.",
- "The list is empty. Tap a color in the catalog to add it.": "Die Liste ist leer. Tippe im Katalog auf eine Farbe, um sie hinzuzufügen.",
+ "The list is empty. Tap a color in the catalog to add it.": "Die Liste ist leer. Tippe unter „Farben“ auf eine Farbe, um sie hinzuzufügen.",
  "The message could not be delivered": "Nachricht konnte nicht zugestellt werden",
  "The new reader firmware is still being published. Try again in a few minutes.": "Die neue Leser-Firmware wird gerade noch veröffentlicht. Versuch es in ein paar Minuten noch einmal.",
  "The new spools wait in the reserve. Arrange › Reorder puts them in their slots.": "Die neuen Rollen warten in der Reserve. Ordnen › Umsortieren bringt sie auf ihre Plätze.",
@@ -4061,5 +4060,6 @@
  "There is already a color with this number. Choose it in the list.": "Diese Nummer hat schon eine andere Farbe. Wähl sie oben in der Liste aus.",
  "Delete “{1}”? {0} spool lies inside.": "„{1}“ löschen? {0} Rolle liegt darin.",
  "Delete “{1}”? {0} spools lie inside.": "„{1}“ löschen? {0} Rollen liegen darin.",
- "Meanwhile added on another device and deleted by applying: {0}": "Inzwischen auf einem anderen Gerät angelegt und wird beim Übernehmen gelöscht: {0}"
+ "Meanwhile added on another device and deleted by applying: {0}": "Inzwischen auf einem anderen Gerät angelegt und wird beim Übernehmen gelöscht: {0}",
+ "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Jedes Feld ist ein Platz in deinem Lager. Tippe auf eine Rolle, um sie anzusehen. Ohne Leser legst du Rollen unter Optionen › Rolle manuell hinzufügen an."
 }
