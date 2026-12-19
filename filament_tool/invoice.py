@@ -344,8 +344,13 @@ def _positions(text: str, out: dict) -> dict:
     return out
 
 
+def mark(data: bytes) -> str:
+    """Which PDF it is: kept with the order, so that a restored backup finds the right one again (bring_back)."""
+    return hashlib.sha256(data).hexdigest()[:16]
+
+
 def read(data: bytes) -> dict:
-    return parse(text_of(data))
+    return {**parse(text_of(data)), "pdf": mark(data)}
 
 
 # --- the PDF files: a pending one under its hash until applied, then beside its order -------------------------------
@@ -429,17 +434,17 @@ def remove(oid: str) -> None:
             pass
 
 
-def bring_back(oids: list, other=()) -> None:
-    """After restoring a backup: the invoices of these orders that were removed since. other: orders whose invoice was
-    replaced by another one since; that one goes where removed invoices go."""
-    for oid in oids:
+def bring_back(orders: dict, other=()) -> None:
+    """After restoring a backup: the invoices of these orders ({id: mark of its PDF, empty when not known}) that were
+    removed since. other: orders whose invoice was replaced by another one since; that one goes where removed invoices go."""
+    for oid, want in orders.items():
         f = FOLDER / "removed" / f"{oid}.pdf"
         if not _OID.match(str(oid or "")) or not f.is_file():
             continue
         now = FOLDER / f.name
         if not now.exists():
             f.replace(now)
-        elif oid in other:
+        elif mark(now.read_bytes()) != want == mark(f.read_bytes()) if want else oid in other:
             swap = FOLDER / "removed" / f"{oid}.swap"
             now.replace(swap); f.replace(now); swap.replace(f)
 
@@ -450,7 +455,11 @@ def kept() -> list:
 
 
 def put_back(name: str, data: bytes) -> None:
-    """An invoice from a backup ZIP (invoices/<order>.pdf) back into place; the ones there stay."""
+    """An invoice from a backup ZIP (invoices/<order>.pdf) back into place; another one that is there goes where removed
+    invoices go, so restoring the state before brings it back."""
     if IN_ZIP.match(name) and data.startswith(b"%PDF") and len(data) <= MAX_BYTES:
         FOLDER.mkdir(parents=True, exist_ok=True)
+        old = path(Path(name).stem)
+        if old and old.read_bytes() != data:
+            remove(old.stem)
         (FOLDER / name.split("/", 1)[1]).write_bytes(data)

@@ -1019,7 +1019,7 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
             if it["id"] in free and not it.get("total"):
                 it["free"] = True               # given away by the store (marked on the invoice)
         order["shop_no"] = inv.get("order_no")
-        order["invoice"] = {"no": inv.get("invoice_no") or "", "added": datetime.now().strftime("%Y-%m-%d")}
+        order["invoice"] = _inv_meta(inv)
     settings.save({"shop_list": new, "orders": (st.get("orders") or []) + [order],
                    "credits": balance - order["credits_taken"]})     # #170: earned ones come later
     if inv is None:
@@ -2391,6 +2391,11 @@ def _inv_items(conn: sqlite3.Connection, inv: dict) -> dict:
     return {"items": list(items.values()), "other": other, "unknown": unknown, "shipping": ship, "credits_used": used}
 
 
+def _inv_meta(inv: dict) -> dict:
+    """What an order remembers about its invoice: its number, the day it was added and which PDF it is."""
+    return {"no": inv.get("invoice_no") or "", "added": datetime.now().strftime("%Y-%m-%d"), **({"pdf": inv["pdf"]} if inv.get("pdf") else {})}
+
+
 def _inv_summary(inv: dict) -> dict:
     return {k: inv.get(k) for k in ("order_no", "invoice_no", "date", "paid", "invoice_date", "currency", "subtotal", "discount", "credit", "shipping", "total")}
 
@@ -2739,7 +2744,7 @@ def invoice_remove(oid: str) -> None:
 
 
 @settings.changes
-def invoice_unread(oid: str) -> dict:
+def invoice_unread(oid: str, pdf: str = "") -> dict:
     """A PDF PixxelSpool cannot read (another shop, a delivery note …), attached to an order anyway: the order keeps it
     as its invoice, marked unread; nothing on the order changes. Its PDF is stored by the caller."""
     st = settings.load()
@@ -2748,7 +2753,7 @@ def invoice_unread(oid: str) -> dict:
         raise ValueError("Order not found")
     if o.get("invoice"):
         raise ValueError("This order has an invoice already. Remove it first.")
-    meta = {"no": "", "added": datetime.now().strftime("%Y-%m-%d"), "unread": True}
+    meta = {**_inv_meta({"pdf": pdf}), "unread": True}
     settings.save({"orders": [({**x, "invoice": meta} if isinstance(x, dict) and x.get("id") == oid else x) for x in st.get("orders") or []]})
     return meta
 
@@ -2820,7 +2825,7 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
     balance (the shop took and gave them long ago), and the spools listed (ids from the plan) get its price.
     Returns {"order": id, "spools": spools with a new price, "kept": spools that kept theirs}."""
     plan = invoice_plan(conn, inv, oid)
-    meta = {"no": inv.get("invoice_no") or "", "added": datetime.now().strftime("%Y-%m-%d")}
+    meta = _inv_meta(inv)
     if plan.get("kind") == "other":
         return _other_apply(conn, inv, plan, meta)
     if plan["order"]:

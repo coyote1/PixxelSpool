@@ -4440,7 +4440,7 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         keys = auth.passkeys_keep()
         with db.session() as conn:
             ids_was, top = stats.print_ids(conn)
-        inv_of = lambda: {o.get("id"): (o["invoice"].get("no"), o["invoice"].get("added")) for o in settings.load().get("orders") or []
+        inv_of = lambda: {o.get("id"): (o["invoice"].get("no"), o["invoice"].get("added"), o["invoice"].get("pdf")) for o in settings.load().get("orders") or []
                           if isinstance(o, dict) and isinstance(o.get("invoice"), dict)}
         inv_was = inv_of()
         chk = sqlite3.connect(tmp)                       # triggers and views of the file do not come along, PixxelSpool makes its own
@@ -4482,7 +4482,7 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
             (db.DATA_DIR / "job_names.json").write_bytes(files["job_names.json"])
         from . import invoice
         skipped, fresh = _restore_invoices(pdfs) if pdfs else (0, set())
-        invoice.bring_back(list(inv_of()), {i for i, v in inv_of().items() if i in inv_was and inv_was[i] != v and i not in fresh})
+        invoice.bring_back({i: "" if i in fresh else str(v[2] or "") for i, v in inv_of().items()}, {i for i, v in inv_of().items() if i in inv_was and inv_was[i] != v and i not in fresh})
         for name in remove:
             if name in _CRED_FILES and name not in files:
                 (db.DATA_DIR / name).unlink(missing_ok=True)
@@ -5701,7 +5701,7 @@ async def order_invoice_unread(oid: str, request: Request):
     if not data.startswith(b"%PDF") or len(data) > invoice.MAX_BYTES:
         raise logic.InventoryError("This is not a PDF file")
     try:
-        meta = insights.invoice_unread(oid[:20])
+        meta = insights.invoice_unread(oid[:20], invoice.mark(data))
     except ValueError as e:
         raise logic.InventoryError(str(e))
     invoice.put(oid[:20], data)
