@@ -23,7 +23,7 @@ const T = {   // en: [de, es, fr, nl]
   "Not calibrated yet, the weight is only a rough value.": ["Noch nicht kalibriert, das Gewicht stimmt nur grob.", "Aún sin calibrar: el peso es solo aproximado.", "Pas encore calibrée : le poids n'est qu'approximatif.", "Nog niet gekalibreerd, het gewicht klopt maar ongeveer."],
   "The load cell sends nothing: check the wires to the HX711.": ["Die Wägezelle sendet nichts: Prüf die Kabel zum HX711.", "La célula de carga no envía nada: revisa los cables del HX711.", "La cellule de pesée n'envoie rien : vérifie les câbles du HX711.", "De loadcell stuurt niets: controleer de kabels naar de HX711."],
   "Zero": ["Tarieren", "Poner a cero", "Remettre à zéro", "Op nul zetten"],
-  "Rings and cap on, no spool.": ["Mit Ringen und Kappe, ohne Rolle.", "Con anillos y tapa, sin bobina.", "Avec bagues et capuchon, sans bobine.", "Met ringen en kap, zonder spoel."],
+  "Nothing on the axle, nothing touches it.": ["Achse leer, nichts berührt sie.", "Eje vacío, nada lo toca.", "Axe vide, rien ne le touche.", "As leeg, niets raakt hem."],
   "Calibrate": ["Kalibrieren", "Calibrar", "Calibrer", "Kalibreren"],
   "Hang on a weight you know, such as a weighed spool.": ["Häng ein bekanntes Gewicht an, zum Beispiel eine gewogene Rolle.", "Cuelga un peso conocido, por ejemplo una bobina pesada.", "Accroche un poids connu, par exemple une bobine pesée.", "Hang er een bekend gewicht aan, bijvoorbeeld een gewogen spoel."],
   "Weight in grams": ["Gewicht in Gramm", "Peso en gramos", "Poids en grammes", "Gewicht in gram"],
@@ -111,7 +111,7 @@ function build() {
     <p class="sub">${t("Or enter both here:")}</p><form novalidate><label class="f">1. ${t("Address of PixxelSpool")}<input id="addr" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="http://192.168.1.20:8000"></label>
     <label class="f">2. ${t("Pairing code")}<input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000000"></label><button class="go">${t("Pair")}</button><p class="msg" role="status"></p></form></details></section>
   ${scale ? `<section id="scale"><h2>${t("Scale")}</h2><div class="big"><span id="g">–</span><small>g</small></div><p class="sub" id="gs"></p>
-    ${row("zero", "Zero", "Rings and cap on, no spool.", `<button>${t("Zero")}</button>`)}
+    ${row("zero", "Zero", "Nothing on the axle, nothing touches it.", `<button>${t("Zero")}</button>`)}
     ${row("cal", "Calibrate", "Hang on a weight you know, such as a weighed spool.", `<form class="cal" novalidate><input id="grams" inputmode="numeric" maxlength="4" aria-label="${t("Weight in grams")}"> g <button>${t("Calibrate")}</button></form>`)}
     <p class="msg ok" id="smsg" role="status"></p></section>` : ""}
   <section id="device"><h2>${t("Device")}</h2>${row("nfc", "NFC module")}${row("wifi", "Wi-Fi")}

@@ -140,9 +140,7 @@
       <rect x="182" y="32" width="56" height="80" rx="15" fill="var(--pcb)"/><rect x="194" y="46" width="32" height="32" rx="8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5"/><rect x="200" y="52" width="20" height="20" rx="5" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.5"/><circle cx="210" cy="96" r="4.5" fill="#3fb950"/>
     </svg>
     <svg viewBox="0 0 250 150" aria-hidden="true" data-if="scale">
-      <path d="M56 146 74 84h26l18 62z" fill="var(--pcb2)"/><circle cx="87" cy="72" r="58" fill="var(--pcb)"/>
-      <circle cx="87" cy="72" r="66" fill="var(--pcbline)"/><circle cx="87" cy="72" r="55" fill="var(--pink)"/><circle cx="87" cy="72" r="47" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="5"/><circle cx="87" cy="72" r="38" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="3"/><circle cx="87" cy="72" r="29" fill="var(--pcbline)"/><circle cx="87" cy="72" r="20" fill="var(--pcb)"/>
-      <path d="m78 65 8 14m0-14-8 14M88 65l8 14m0-14-8 14" fill="none" stroke="#ff4d9d" stroke-width="3.4" stroke-linecap="round"/>
+      <image href="neo.webp" x="26" y="0" width="117" height="150"/>
       <rect x="164" y="42" width="84" height="60" rx="16" fill="var(--strong)" stroke="var(--line)"/><text x="206" y="74" text-anchor="middle" style="font:700 21px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink)">742 g</text><rect x="178" y="84" width="56" height="6" rx="3" fill="var(--track)"/><rect x="178" y="84" width="41" height="6" rx="3" fill="var(--pink)"/>
     </svg>
     <h1 data-if="!scale" data-t="title">Build your own NFC reader.</h1>
@@ -153,7 +151,7 @@
 
   <div class="ways kinds noprint" role="group" aria-labelledby="hKind"><span id="hKind" hidden data-t="kH">What do you want to build?</span>
     <button type="button" data-kind="reader"><svg viewBox="0 0 38 38"><rect x="4" y="8" width="17" height="24" rx="5"/><path d="M26 15a7 7 0 0 1 0 10M30 11a13 13 0 0 1 0 18M9 14h7v7H9z"/></svg><span><b data-t="kR">NFC reader</b><span class="sub" data-t="kRs">Hold a spool to it, and PixxelSpool opens it. On a cable or with a battery.</span></span></button>
-    <button type="button" data-kind="scale"><svg viewBox="0 0 38 38"><circle cx="19" cy="17" r="13"/><circle cx="19" cy="17" r="5"/><path d="M13 29l-3 6h18l-3-6"/></svg><span><b>PixxelScale neo <i class="beta">Beta</i></b><span class="sub" data-t="kSs">A spool holder that reads the spool and weighs it. For the external spool of your printer.</span></span></button>
+    <button type="button" data-kind="scale"><svg viewBox="0 0 38 38"><circle cx="19" cy="15" r="12"/><circle cx="19" cy="15" r="4"/><path d="M16 27v4M22 27v4M16 30.5c-5 .3-9 1.3-9 2.6 0 1.5 5 2.7 12 2.7s12-1.2 12-2.7c0-1.3-4-2.3-9-2.6"/></svg><span><b>PixxelScale neo <i class="beta">Beta</i></b><span class="sub" data-t="kSs">A spool holder that reads the spool and weighs it. For the external spool of your printer.</span></span></button>
   </div>
 
   <p class="tip betanote" data-if="scale"><span><i class="beta">Beta</i> <span data-t="sBeta">The PixxelScale neo is brand new. Details of the parts, housing and firmware can still change. If something doesn't fit, tell me on GitHub.</span></span></p>
@@ -173,9 +171,9 @@
     <p class="eyebrow" data-t="e1">Step 1</p><h2 data-t="sP">Print the housing</h2>
     <p class="sub" data-t="sPs">This takes a few hours. Time enough to get the parts from step 2.</p>
     <div class="parts">
-      <div class="part"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="14"/><circle cx="19" cy="19" r="5"/><path d="M19 5v4M19 29v4"/></svg><div><b data-t="sP1">The scale</b><span class="sub" data-t="sP1s">Housing, front cover, axle, two clips and a pin. Housing with at least 4 walls.</span></div></div>
-      <div class="part"><svg viewBox="0 0 38 38"><path d="M7 8v26h25M7 26l8 8M7 16h7M29 16h4M33 13v6"/><rect x="14" y="4" width="4" height="24" rx="2"/><rect x="25" y="4" width="4" height="24" rx="2"/><path d="M18 8h7M18 24h7"/></svg><div><b data-t="sP2">A holder</b><span class="sub" data-t="sP2s">For the H2 series, as a stand for the table (spools up to 220 mm) or for the wall. Holders for more Bambu Lab printers will follow bit by bit. With 100 % infill, it carries the weight.</span></div></div>
-      <div class="part"><svg viewBox="0 0 38 38"><rect x="5" y="4" width="5" height="24" rx="2"/><rect x="28" y="4" width="5" height="24" rx="2"/><path d="M10 9h18M10 13.5h18M10 18h18M10 22.5h18M14 22.5c0 8 6 11.5 18 11.5"/></svg><div><b>PETG</b><span class="sub" data-t="sP3s">Holds better between the layers than PLA. Only the holder for the H2 series needs supports.</span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="14"/><circle cx="19" cy="19" r="5"/><path d="M19 5v4M19 29v4"/></svg><div><b data-t="sP1">The scale</b><span class="sub" data-t="sP1s">Housing, front cover, axle, two clips and a pin. Keep the walls and infill set in the print profile.</span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><path d="M7 8v26h25M7 26l8 8M7 16h7M29 16h4M33 13v6"/><rect x="14" y="4" width="4" height="24" rx="2"/><rect x="25" y="4" width="4" height="24" rx="2"/><path d="M18 8h7M18 24h7"/></svg><div><b data-t="sP2">A holder</b><span class="sub" data-t="sP2s">For the H2 series, as a stand for the table (spools up to 240 mm) or for the wall. Holders for more Bambu Lab printers will follow bit by bit.</span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><rect x="5" y="4" width="5" height="24" rx="2"/><rect x="28" y="4" width="5" height="24" rx="2"/><path d="M10 9h18M10 13.5h18M10 18h18M10 22.5h18M14 22.5c0 8 6 11.5 18 11.5"/></svg><div><b>PETG</b><span class="sub" data-t="sP3s">Holds better between the layers than PLA. The front cover and axle also work in PLA. Only the holder for the H2 series needs supports.</span></div></div>
     </div>
     <div class="install noprint"><a class="primary" id="printLink" target="_blank" rel="noopener" data-t="sPl">Get the print files</a><button type="button" class="plain printIt" data-t="printIt">Print parts and wiring</button></div>
     <p class="tip noprint" id="printSoon"><span data-t="sPn">The print files are coming soon, you'll find the link here. You can already get the parts below.</span></p>
@@ -284,7 +282,7 @@
       <li data-t="sA4">Clip the NFC module into the cover, with its parts to the inside. Seen from the front, the plugs are on the left.</li>
       <li data-t="sA5">It says ESP32 on the inside of the cover: that side goes in front of the ESP32. Slide the cover over the load cell and turn it clockwise until the notches line up. Push a clip into the tower from above until it sits flush. Then slide the axle onto the cell, its long slot facing up, until the holes line up, and push in the second clip.</li>
       <li data-t="sA6">Check the gap all around: the axle must not touch the housing or a wire anywhere, otherwise the weight is wrong.</li>
-      <li data-t="sA7">Slide the scale onto the holder from above. On the wall holder and the stand, push the pin in from below so it can't lift off.</li>
+      <li data-t="sA7">Slide the scale onto the holder from above. On the wall holder and the stand, push the pin in from below so it can't lift off. Press the xx into the foot of the stand.</li>
     </ol></div></div>
   </section>
 

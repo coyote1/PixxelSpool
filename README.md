@@ -302,6 +302,10 @@ dropout while you move the wires. Details: [`firmware/esphome-reader`](firmware/
 
 ### PixxelScale neo (beta)
 
+<p align="center">
+  <img src="docs/img/scale-14.webp" width="760" alt="PixxelScale neo on its table stand, with and without a spool">
+</p>
+
 A spool holder to print yourself, with a load cell and an NFC reader. Hang the external spool of your printer on it:
 PixxelSpool recognizes it by its tag and shows live what is left. After every print the rest is right without weighing.
 

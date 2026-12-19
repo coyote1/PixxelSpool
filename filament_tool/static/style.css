@@ -3919,7 +3919,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 @media (max-width: 560px) { .npic { height: 148px; } .nparrow { width: 44px; height: 44px; } .newsone ul { grid-template-columns: minmax(0, 1fr); gap: 8px; } .newsone li { flex-direction: row; padding: 12px 14px; } }
 .npic text, .bnpic text { fill: #fff; font-family: inherit; font-weight: 700; } .np-big { font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .np-mid { font-size: 16px; }
 .npic g, .npic rect, .npic circle, .bnpic g, .bnpic rect, .bnpic circle { transform-box: fill-box; transform-origin: center; }
-.np-turn { animation: npturn 14s linear infinite; } .np-hang { animation: nphang .55s cubic-bezier(.3, 1.35, .5, 1) both; } .np-thread { animation: npthread .4s ease-out .5s both; }
+.np-neo { animation: npneo .5s ease-out .35s both; }
 .np-ring { fill: none; stroke: #ffffff55; stroke-width: 2; animation: npring 2.4s ease-out infinite; } .np-hit { animation: nphit 2.8s ease-in infinite; }
 .np-float { animation: npfloat 7s ease-in-out infinite; } .np-head { animation: nphead 1.6s ease-in-out infinite alternate; } .np-blink { animation: npblink 1.4s ease-in-out infinite alternate; }
 .np-sheet { animation: npsheet 4s ease-in-out infinite alternate; } .np-flow { fill: none; stroke: #ffffff88; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 2 10; animation: npflow 1.2s linear infinite; }
@@ -3928,7 +3928,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .np-load { transform-origin: left center !important; animation: npload 5s ease-in-out infinite; } .np-empty { animation: npempty 5s ease-in infinite; } .np-new { animation: npnew 5s cubic-bezier(.3, 1.2, .5, 1) infinite; }
 .np-plain.np-plain.np-plain { transform-box: view-box; transform-origin: 0 0; } .np-grow { animation: npgrow 5s ease-in-out infinite; } .np-rise { animation: nprise 5s ease-in-out infinite; } .np-rise .np-head { animation-duration: .5s; }
 @keyframes npgrow { from { clip-path: inset(100% 0 0 0); } 85%, 100% { clip-path: inset(0); } } @keyframes nprise { 85%, 100% { transform: translateY(-84px); } }
-@keyframes npin { from { opacity: 0; transform: translateY(10px); } } @keyframes npturn { to { transform: rotate(360deg); } } @keyframes nphang { from { opacity: 0; transform: translateY(-60px); } } @keyframes npthread { from { opacity: 0; } }
+@keyframes npin { from { opacity: 0; transform: translateY(10px); } } @keyframes npneo { from { opacity: 0; } }
 @keyframes npring { from { opacity: .7; transform: scale(.75); } to { opacity: 0; transform: scale(1.1); } } @keyframes nphit { 0% { opacity: 0; transform: none; } 15% { opacity: 1; } 70% { opacity: 1; transform: translateX(175px); } 85%, 100% { opacity: 0; transform: translate(120px, -22px) scale(.4); } }
 @keyframes npfloat { 0%, 12% { transform: none; } 45%, 62% { transform: translate(140px, 10px) scale(.86); } 95%, 100% { transform: none; } } @keyframes nphead { from { transform: translateX(-14px); } to { transform: translateX(16px); } } @keyframes npblink { to { opacity: .25; } }
 @keyframes npsheet { from { transform: rotate(-3deg); } to { transform: rotate(-1deg) translateY(-4px); } } @keyframes npflow { to { stroke-dashoffset: -24; } } @keyframes nppop { from { opacity: 0; transform: translateY(14px) scale(.94); } } @keyframes npprog { from { stroke-dasharray: 0 100; } }
@@ -5598,17 +5598,9 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .scalesteps .on { font-weight: 600; }
 .scalesteps .on i, .scalesteps .ok i { background: var(--accent); }
 .scalelive { display: flex; align-items: center; gap: 18px; margin: 16px 0 4px; padding: 14px 18px; border-radius: 20px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
-.scalepic { flex: none; width: 132px; }
-.scalepic svg { display: block; width: 100%; overflow: visible; }
-.scalepic .scst { fill: color-mix(in srgb, var(--ink) 22%, var(--card)); }
-.scalepic .scrim { fill: none; stroke: #ffffff22; stroke-width: 2; }
-.scalepic .schub { fill: #2b2c34; stroke: #ffffff22; stroke-width: 1.5; }
-.scalepic .scxx path { fill: none; stroke: #e72d72; stroke-width: 4; stroke-linecap: round; }
-.scalepic .scfl { fill: color-mix(in srgb, var(--card) 55%, #9a9ca6); }
-.scalepic .scfil { fill: var(--accent); }
-.scalepic .scwind { fill: none; stroke: #00000026; stroke-width: 1.5; }
-.scalepic .scsp { transform-origin: 100px 74px; transition: transform .5s cubic-bezier(.3, 1.3, .5, 1), opacity .35s; }
-.scalelive[data-step="zero"] .scsp { transform: translate(60px, -20px) rotate(25deg); opacity: 0; }
+.scalepic { flex: none; position: relative; width: 92px; aspect-ratio: 499 / 640; }
+.scalepic img { position: absolute; inset: 0; width: 100%; height: 100%; } .scalepic .scsp { transition: opacity .35s; }
+.scalelive[data-step="zero"] .scsp { opacity: 0; }
 .scalenow { min-width: 0; }
 .scalenow b { display: block; font-size: 34px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; transition: opacity .2s; }
 .scalenow .sub { display: block; margin-top: 4px; }

@@ -2648,7 +2648,7 @@ const npSpool = (x, y, r, col, cls = "") => `<g class="${cls}"><circle cx="${x}"
 const npCols = ["#e72d72", "#ff7a3d", "#ffc53d", "#39b36b", "#2fb5c8", "#4c8dff", "#8d5bd6", "#f2f0ea", "#8b8e98", "#b0744a"];
 const npGlass = (x, y, w, h, r = 16, cls = "") => `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#ffffff1c" stroke="#ffffff2e"/>`;
 const NEWS_PICS = {
-  pixxelscale: () => `<path d="M163 300 222 120h56l59 180z" fill="#3b3d49"/><path d="M250 18C340 12 372 -30 384 -90" fill="none" stroke="#e72d72" stroke-width="3" class="np-thread"/><g class="np-hang">${npSpool(250, 98, 80, "#e72d72", "np-turn")}</g><circle cx="250" cy="98" r="19" fill="#24252c"/><path d="m241 91 8 14m0-14-8 14M251 91l8 14m0-14-8 14" fill="none" stroke="#ff4d9d" stroke-width="3.6" stroke-linecap="round"/>
+  pixxelscale: () => `<image href="static/neo-empty.webp" x="176" y="4" width="152" height="192"/><image href="static/neo.webp" x="176" y="4" width="152" height="192" class="np-neo"/>
     ${npGlass(372, 58, 170, 88, 24)}<text x="474" y="104" text-anchor="end" class="np-big" data-npg>742</text><text x="482" y="104" class="np-big">g</text><rect x="396" y="120" width="122" height="8" rx="4" fill="#ffffff26"/><rect x="396" y="120" width="90" height="8" rx="4" fill="#ff4d9d" data-npb/>`,
   lock: () => `${[66, 88, 110].map((r, i) => `<circle cx="320" cy="100" r="${r}" class="np-ring" style="animation-delay:${i * .5}s"/>`).join("")}<path d="M320 34 372 54v42c0 36-22 58-52 72-30-14-52-36-52-72V54z" fill="#ffffff1f" stroke="#ffffff55" stroke-width="2"/>
     <rect x="296" y="92" width="48" height="38" rx="9" fill="#fff"/><path d="M305 92V81a15 15 0 0 1 30 0v11" fill="none" stroke="#fff" stroke-width="7"/><circle cx="320" cy="109" r="5" fill="#1d5c48"/><path d="M320 110v9" stroke="#1d5c48" stroke-width="4" stroke-linecap="round"/>
@@ -10847,7 +10847,7 @@ const ICONS = {
   refresh: '<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>',
   file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
   power: '<path d="M12 3v9"/><path d="M6.5 7a8 8 0 1 0 11 0"/>',
-  pixxelscale: '<circle cx="12" cy="10" r="7.5"/><circle cx="12" cy="10" r="2.4"/><path d="m8.6 16.8-1.9 4.4h10.6l-1.9-4.4"/>',
+  pixxelscale: '<circle cx="12" cy="9.2" r="7.2"/><circle cx="12" cy="9.2" r="2.3"/><path d="M10.3 16.3v2.5m3.4-2.5v2.5m-3.4-.2c-2.7.2-4.8.8-4.8 1.5 0 .9 2.9 1.6 6.5 1.6s6.5-.7 6.5-1.6c0-.7-2.1-1.3-4.8-1.5"/>',
   scale: '<path d="M12 4v16M5 20h14M4 8h16"/><path d="m4 8-2 6a3 3 0 0 0 4 0zM20 8l-2 6a3 3 0 0 0 4 0z"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
   code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
@@ -15172,7 +15172,7 @@ function setupScale(id, at = "") {
       ${holders.map((h, i) => `<button type="button" role="radio" data-sat="${i}" aria-checked="${same(now, where(h))}"><span class="sapic">${printerPic((printerData?.printers || []).find((p) => p.id === h.printer))}</span><span><b>${esc(h.printer_name || overview?.printers?.find((p) => p.id === h.printer)?.name || L("Printer"))}</b><small>${esc(traySlot(h.name, h.printer))}</small></span></button>`).join("")}
       <button type="button" role="radio" data-sat="-1" aria-checked="${!now}"><span class="sapic">${icon("pixxelscale")}</span><span><b>${L("On its own")}</b><small>${L("Table or wall")}</small></span></button></div>
       <p class="sub">${esc(now ? L("PixxelSpool then knows which spool hangs there and what is left.") : L("Hang a spool on it, it is weighed, then put it away again."))}</p>`;
-    // the axle is pink in the pictures: only it is on the scale when it is zeroed
+    // the pictures: table stand, pink cover and the axle in one piece (from the CAD files)
     const pics = (...c) => `<div class="scalepics">${c.map(([f, t, n], i) => `<figure><img src="static/scale-${f}.webp" width="520" height="390" alt=""><figcaption><b><i>${i + 1}</i>${esc(t)}</b><small>${esc(n)}</small></figcaption></figure>`).join("")}</div>`;
     if (s === "zero") return `<h4>${L("Empty the scale")}</h4>${pics(["off", L("Take the spool off"), L("Lift it over the lip at the front.")], ["zero", L("Leave the axle empty"), L("Nothing hangs on it, nothing touches it.")])}
       <p class="sub">${esc(L("Do this again whenever you move the scale to another place."))}</p>`;
@@ -15242,10 +15242,7 @@ function setupScale(id, at = "") {
   draw();
 }
 // the neo from the front, drawn: housing, hub and the spool on it (the spool is hidden while it is zeroed)
-const SCALE_PIC = `<svg viewBox="0 0 200 150" aria-hidden="true"><defs><linearGradient id="scg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4b55"/><stop offset="1" stop-color="#2b2c34"/></linearGradient></defs>
-  <path class="scst" d="M62 146 84 78h32l22 68z"/><circle cx="100" cy="74" r="62" fill="url(#scg)"/><circle cx="100" cy="74" r="62" class="scrim"/>
-  <g class="scsp"><circle cx="100" cy="74" r="70" class="scfl"/><circle cx="100" cy="74" r="56" class="scfil"/><circle cx="100" cy="74" r="50" class="scwind"/><circle cx="100" cy="74" r="43" class="scwind"/><circle cx="100" cy="74" r="32" class="scfl"/></g>
-  <circle cx="100" cy="74" r="20" class="schub"/><g class="scxx"><path d="m91 67 8 14m0-14-8 14M101 67l8 14m0-14-8 14"/></g></svg>`;
+const SCALE_PIC = `<img src="static/neo-empty.webp" width="499" height="640" alt=""><img class="scsp" src="static/neo.webp" width="499" height="640" alt="">`;
 // wireless readers (ESP32 + PN532 over Wi-Fi): list, pairing code, rename, remove
 let wrCodeT = null;
 // the wiring test came with firmware 0.5.4

@@ -30,7 +30,7 @@ for NAME in pixxelspool-reader pixxelspool-reader-esp32 pixxelspool-reader-bt pi
 done
 cp web/index.html web/page.js web/lang.js web/out/
 # logo and font colours of PixxelSpool for the page
-cp ../../filament_tool/static/logo.svg web/out/logo.svg
+cp ../../filament_tool/static/logo.svg ../../filament_tool/static/neo.webp web/out/
 cat > web/out/manifest.json <<JSON
 {
   "name": "PixxelSpool wireless reader (ESPHome)",
