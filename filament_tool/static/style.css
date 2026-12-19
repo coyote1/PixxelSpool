@@ -1366,6 +1366,7 @@ body.railicons main, body.railicons .batchbar { padding-right: calc(var(--rail) 
 }
 /* the page is never wider than the screen: on iOS anything sticking out widens the page, it zooms out and the
    fixed bars (tab bar, sheets, header) drift while scrolling */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }      /* iPhone, held sideways or unfolded: Safari enlarged single paragraphs */
 html, body { overflow-x: clip; }
 /* a popup over the page (dialog, colour zoom, setup wizard, phone menu): the page behind it stays where it is;
    the gutter keeps the layout from jumping where the scrollbar takes room (Windows) */
@@ -1487,7 +1488,7 @@ aside#panel dd.fit.short .ago { display: none; }
 .capsec > p.sub { margin: 8px 0 0; font-size: 12px; }
 .statsbody ul.conns, #navstatus ul.conns { list-style: none; margin: 0; padding: 8px 0 4px; }
 ul.conns li.conn { display: flex; align-items: center; gap: 8px; padding: 4px 0; color: var(--ink); font-size: 13px; }
-ul.conns li.conn .sub { font-size: 12px; text-align: right; }
+ul.conns li.conn .sub { margin: 0; font-size: 12px; text-align: right; }
 ul.conns .dot, .statsfold .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); flex: none; }
 ul.conns .dot.ok { background: var(--good); } ul.conns .dot.bad { background: var(--bad); } ul.conns .dot.warn { background: var(--warn); }
 #navstatus .capsec { padding: 8px 0 10px; }
