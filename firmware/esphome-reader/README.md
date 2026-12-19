@@ -65,13 +65,14 @@ printer and keeps its rest right. During a print nothing is booked; shortly afte
 
 | HX711 | ESP32 DevKitC |
 |---|---|
-| VCC / GND | 3V3 / GND (not 5 V: the DT output would then be 5 V) |
+| VCC | GPIO4 (feeds it with 3.3 V; never 5 V: the DT output would then be 5 V) |
+| GND | GND |
 | DT | GPIO16 |
 | SCK | GPIO17 |
 
 Load cell to HX711: red E+, black E−, white A−, green A+. PN532 and buzzer as on the DevKitC reader. The board has one
-3V3 pin, so the red wires are joined. Wiring pictures, assembly and the print files: on the installer page, choose
-PixxelScale neo (`#device=scale`).
+3V3 pin: it is for the PN532, the HX711 gets its power from GPIO4 (firmware 0.9.1 and later). Wiring pictures, assembly
+and the print files: on the installer page, choose PixxelScale neo (`#device=scale`).
 
 Set up in PixxelSpool (Options › NFC reader, at the scale): where it hangs, zero, calibrate with a known weight. The
 scale does this by itself once the weight is steady; **Zero**, **Calibrate** and **Known weight in grams** are also on its

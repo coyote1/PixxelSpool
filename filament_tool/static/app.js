@@ -11326,7 +11326,7 @@ function bindStat(tab) {
   root.querySelectorAll("[data-stall]").forEach((b) => (b.onclick = () => { const k = b.dataset.stall; stAll.has(k) ? stAll.delete(k) : stAll.add(k); drawStatsView(); }));
   const tap = (sel, fn) => root.querySelectorAll(sel).forEach((b) => (b.onclick = b.onkeydown = (e) => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); fn(b.dataset, b); }));
   tap("[data-stfil]", (x) => openColor(+x.stfil));
-  tap("[data-stprn]", (x) => { statPrinter = statPrinter === x.stprn ? "" : x.stprn; setPref("statPrinter", statPrinter); loadStatsView(); });
+  tap("[data-stprn]", (x) => { statPrinter = x.stprn; setPref("statPrinter", statPrinter); loadStatsView(); window.scrollTo({ top: 0, behavior: calmOn() ? "auto" : "smooth" }); });      // the choice shows at the top
   tap("[data-stproj]", (x) => { arcPrn = ""; arcQ = x.stproj; openPrints("log"); const q = document.querySelector("[data-arcq]"); if (q) q.value = arcQ; loadPrnLog(false, true); });
   if (CH[statPick[tab]]) stRead(tab, statMonth[tab]);
 }
@@ -11352,7 +11352,7 @@ function drawStatsView() {
   }));
   // usage: filament, prints and electricity of the chosen time and printer
   const uk = ["grams", "prints", ...(pt.kwh != null ? ["kwh"] : [])], tile = (tab, k, val, note) => stTile({ ico: CH[k].ico, label: CH[k].label(), val, note, pick: k, on: statPick[tab] === k });
-  const used = d.months.filter((m) => m.prints).length, bp = d.by_printer, mg = Math.max(1, ...bp.map((b) => b.grams)), fl = d.filaments || [], mf = fl[0]?.grams || 1, pj = d.projects || [], mp = Math.max(1, ...pj.map((x) => x.grams));
+  const used = d.months.filter((m) => m.prints).length, bp = statPrinter ? [] : d.by_printer, mg = Math.max(1, ...bp.map((b) => b.grams)), fl = d.filaments || [], mf = fl[0]?.grams || 1, pj = d.projects || [], mp = Math.max(1, ...pj.map((x) => x.grams));
   const pic = (name) => { const p = printerData?.printers?.find((x) => (x.printer_name || x.name) === name); return `<span class="stpic">${printerPic(p)}</span>`; };
   if (!uk.includes(statPick.usage)) statPick.usage = "grams";
   setHtml($("#stusage"), !pa.count ? stCard(L("Usage"), `<p class="sub">${L("Recorded from your prints from now on.")}</p>`) : `<div class="shopkpis stkpis stpicks">

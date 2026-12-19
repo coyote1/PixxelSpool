@@ -6,7 +6,8 @@
 #   - while the spool hangs on it, its tag passing the reader is no new scan; PixxelSpool sees the weight live
 #
 #   PN532 V3 (SW1 ON, SW2 OFF = I2C):  SDA -> GPIO21, SCL -> GPIO22, VCC -> 3V3, GND -> GND
-#   HX711:  VCC -> 3V3 (not 5 V: its DT output would then be 5 V), GND -> GND, DT -> GPIO16, SCK -> GPIO17
+#   HX711:  VCC -> GPIO4 (the pin feeds it, about 5 mA with the load cell, so the only 3V3 pin stays free for the PN532),
+#           GND -> GND, DT -> GPIO16, SCK -> GPIO17.  VCC on 3V3 works as well; never 5 V: its DT output would then be 5 V
 #   load cell -> HX711:  red E+, black E-, green A+, white A-   (A- / A+ swapped does no harm: calibrating sorts it out)
 #   buzzer (passive, optional): GPIO25
 #
@@ -20,11 +21,12 @@
 substitutions:
   name: pixxelscale
   friendly_name: PixxelScale
-  fw_version: "0.9.0-esphome"     # keep FW_SCALE in filament_tool/wireless_reader.py in step
+  fw_version: "0.9.1-esphome"     # keep FW_SCALE in filament_tool/wireless_reader.py in step
   hw_name: "PixxelScale neo (ESP32 DevKitC, HX711)"
   ap_ssid: "PixxelScale"
   pin_hx_dout: GPIO16
   pin_hx_sck: GPIO17
+  pin_hx_vcc: GPIO4
 
 packages:
   reader: !include pixxelspool-reader-esp32.yaml
@@ -99,6 +101,17 @@ globals:
   - id: save_in          # seconds until the new calibration is written to the flash
     type: int
     initial_value: "0"
+
+# the HX711 gets its power from a pin: on before the sensor is set up, and always on
+switch:
+  - platform: gpio
+    id: hx_power
+    pin:
+      number: ${pin_hx_vcc}
+      drive_strength: 40mA
+    restore_mode: ALWAYS_ON
+    setup_priority: 900
+    internal: true
 
 sensor:
   - platform: hx711
