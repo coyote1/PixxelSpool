@@ -794,10 +794,10 @@ class Watcher(threading.Thread):
             # one of several orders of a day got its invoice (or was deleted): the reminder names those left
             for d, os_ in days.items():
                 one = len(os_) == 1
-                gone += conn.execute("UPDATE notices SET title = ?, args = ?, link = ? WHERE key = ? AND hidden = 0 AND args != ?",
+                gone += conn.execute("UPDATE notices SET title = ?, args = ?, link = ? WHERE key = ? AND hidden = 0 AND (args != ? OR link != ?)",
                                      ("Add the invoice for your order of {0}" if one else "Add the invoices for your {1} orders of {0}",
                                       json.dumps([d] if one else [d, len(os_)]), f"order:{os_[0]['id']}", f"invoice:{d}",
-                                      json.dumps([d] if one else [d, len(os_)]))).rowcount
+                                      json.dumps([d] if one else [d, len(os_)]), f"order:{os_[0]['id']}")).rowcount
         new = gone > 0
         if MORNING <= datetime.now().hour < EVENING:
             for d, os_ in days.items():
