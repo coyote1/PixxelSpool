@@ -9855,10 +9855,12 @@ function pfull(p) {
     ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
     : `<li class="${esc(m.level)}"><i class="nico ${esc(m.level)}">${NICON[m.level] || "!"}</i>
       <span class="grow">${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span></span></li>`).join("")}</ul>` : "";
+  // a hotend's line shows what kind it is, beside the color last printed with it; which filament that was comes on hover or tap
+  const nozKind = (n) => ({ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""));
   // which hotend sits on the nozzle: "from Rack 5"; its rack slot: "empty · on Nozzle R"
   const noz = (n) => n.empty ? `<li class="empty"><span class="rpos">${esc(tr(n.where))}</span><span class="sub">${L("empty")}${n.on ? " · " + esc(L("on {0}", tr(n.on))) : ""}</span></li>`
-    : `<li class="racktip" tabindex="0" data-tip="${esc([n.flow && tr(n.flow), n.material && tr(n.material), n.filament].filter(Boolean).map((x) => x.replace(/ /g, "\u00a0")).join("\u00a0· "))}"><span class="rpos">${esc(tr(n.where))}${n.from ? `<span class="sub">${esc(L("from {0}", n.from))}</span>` : ""}</span><b>${n.diameter != null ? n.diameter.toFixed(1).replace(".", DEC()) : "?"} mm${n.flow === "High Flow" ? ' <span class="sub">HF</span>' : ""}</b>
-      <span class="rfil">${n.color ? sw(n.color) : ""}<span class="sub">${esc(n.filament || "–")}</span></span>
+    : `<li class="racktip" tabindex="0" ${n.filament ? `data-tip="${esc(n.filament)}"` : ""}><span class="rpos">${esc(tr(n.where))}${n.from ? `<span class="sub">${esc(L("from {0}", n.from))}</span>` : ""}</span><b>${n.diameter != null ? n.diameter.toFixed(1).replace(".", DEC()) : "?"} mm${n.flow === "High Flow" ? ' <span class="sub">HF</span>' : ""}</b>
+      <span class="rfil">${n.color ? sw(n.color) : ""}<span class="sub">${esc(nozKind(n) || "–")}</span></span>
       <span class="rh">${n.hours != null ? (n.hours >= 100 ? Math.round(n.hours) : hrs1(n.hours)) + " h" : "–"}</span></li>`;
   const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${RACK_ICO}<span class="pgl">${L("Hotend-Rack")}</span></summary>
       <ul>${p.rack.map(noz).join("")}</ul></details>` : "";
@@ -9974,7 +9976,9 @@ function drawPrinter() {
   if (el.hidden) { el.innerHTML = ""; el.append(tg); if (!big) el.append(box); else camBig(false); return syncCam(); }
   const open = shownPrinter();
   el.classList.toggle("multi", multi);
-  el.innerHTML = list.map((p) => {
+  // only what changed is replaced: a new card with every message of the printer made an open note flash (hover starts anew)
+  el.querySelectorAll(".phead, .pminitiles, button, li, details").forEach((n) => { n.onclick = n.ontoggle = null; });
+  patchHtml(el, list.map((p) => {
     const isOpen = open && p.id === open.id;
     const title = multi ? esc(p.printer_name) + (p.model && p.model !== p.printer_name ? ` <span class="sub">${esc(p.model)}</span>` : "") : `Bambu Lab ${esc(p.model || L("Printer"))}`;
     const doneOld = p.job_done_old && (p.state === "finish" || p.state === "failed");   // hidden: the printer is just ready
@@ -9986,7 +9990,8 @@ function drawPrinter() {
     return `<div class="pcard ${isOpen ? "open" : ""} ${p.connected ? "" : "off"}" data-pid="${esc(p.id)}">
       <div class="phead ${p.connected ? "fold" : ""}">${printerPic(p)}<div class="grow"><b>${title}</b><div>${pill}</div></div>${plug}${light}${p.connected ? `<span class="chev">›</span>` : ""}</div>
       ${isOpen ? `<div class="pcamslot"></div><div class="pinfo">${pfull(p)}</div>` : pmini(p) + pams(p, false)}</div>`;
-  }).join("");
+  }).join(""));
+  el.querySelectorAll("select").forEach((s) => { const o = s.querySelector("option[selected]"); if (o && !o.selected) s.value = o.value; });   // a kept list shows the printer's value, not the last pick
   const slot = el.querySelector(".pcard.open .pcamslot");
   (slot || el).append(tg, box);
   el.querySelectorAll(".phead.fold").forEach((h) => (h.onclick = (e) => {
