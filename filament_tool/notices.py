@@ -42,6 +42,12 @@ def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str
     return new
 
 
+def known(like: str) -> bool:
+    """Is there a notice whose key looks like this (SQL LIKE)?"""
+    with db.session() as conn:
+        return conn.execute("SELECT 1 FROM notices WHERE key LIKE ? LIMIT 1", (like,)).fetchone() is not None
+
+
 def remember(kind: str, key: str, title: str, args: Optional[list] = None) -> bool:
     """DRU-9: note an event only to know it later (also after a restart), not shown in the bell. False if it was
     noted before."""
@@ -226,6 +232,17 @@ class Watcher(threading.Thread):
     def wake(self) -> None:
         self._wake.set()
 
+    def forget(self, pid: str) -> None:
+        """A printer was removed: a new one may get the same id and must not take over its print or its messages."""
+        with self._lock:
+            for d in (self._msgs, self._bad_at, self._paused, self._job_state, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
+                      self._last, self._seen, self._seats, self._task, self._saved, self._outs):
+                d.pop(pid, None)
+        with db.session() as conn:
+            conn.execute("DELETE FROM seats WHERE printer = ?", (pid,))
+            conn.execute("DELETE FROM energy WHERE printer = ?", (pid,))
+            conn.execute("UPDATE printer_msgs SET printer = '' WHERE printer = ?", (pid,))
+
     def look(self, pid: str, b) -> bool:
         """Every report of the printer: note when the print reached which progress. A weight holds all that was printed
         before it, so a print only takes off what came after (_due). Returns True when a print began or ended."""
@@ -347,6 +364,11 @@ class Watcher(threading.Thread):
             if m["ecode"] not in self._msgs.get(pid, ()):
                 saw_message(m, hms._dev(sn), pid, first=pid not in self._msgs)
         fresh = {m["ecode"] for m in msgs} - self._msgs[pid] if pid in self._msgs else set()
+        if gone := self._msgs.get(pid, set()) - {m["ecode"] for m in msgs}:
+            # a message without a print is told once while it stands; gone for good, it may come again (not a flickering one)
+            with db.session() as conn:
+                conn.executemany("UPDATE notices SET key = key || '#' || id WHERE key = ? AND ts < datetime('now', 'localtime', '-12 hours')",
+                                 [(f"hms:{pid}::{c}",) for c in gone])
         self._msgs[pid] = {m["ecode"] for m in msgs}
         off = muted() if msgs else set()
         loud = [m for m in msgs if m["ecode"] not in off]
@@ -362,7 +384,8 @@ class Watcher(threading.Thread):
             new |= self._missed(pid, was, pn)
             prev = "idle" if st in BUSY else "prepare"
         if st in BUSY and prev not in BUSY or other:
-            self._job_start[pid] = time.strftime("%Y-%m-%d %H:%M:%S")
+            # from the stored log of the print: the same time after a restart, so its messages are not told twice
+            self._job_start[pid] = next((x[0] for x in (run or {}).get("at") or []), "") or time.strftime("%Y-%m-%d %H:%M:%S")
             if prev is not None:        # not after a restart in the middle of a print
                 from . import stats
                 with db.session() as conn:
@@ -406,15 +429,17 @@ class Watcher(threading.Thread):
                        "Print paused on {2}: {3}. {1} ({0})" if pn else "Print paused: {2}. {1} ({0})",
                        [m["code"], m["text"], pn, name] if pn else [m["code"], m["text"], name], "bad", link(m))
             remember("printer", key, "")
+        # restarted after the end of a print without an id: its start is not known any more, its messages were told
+        lost = task.endswith("@")
         for m in loud:   # every message once per print
-            if hms.passing(m["ecode"]):
+            if hms.passing(m["ecode"]) or lost and known(f"hms:{task}%:{m['ecode']}"):
                 continue
             if m["text"]:
                 tpl, a = ("Printer error {0} ({2}): {1}", [m["code"], m["text"], pn]) if pn else ("Printer error {0}: {1}", [m["code"], m["text"]])
             else:
                 tpl, a = ("Printer error {0} ({1}) – please check the printer", [m["code"], pn]) if pn \
                     else ("Printer error {0} – please check the printer", [m["code"]])
-            if add("printer", f"hms:{task}:{m['ecode']}", tpl, a, m["level"], link(m)):
+            if add("printer", f"hms:{task or pid + ':'}:{m['ecode']}", tpl, a, m["level"], link(m)):
                 new = True
                 if m["level"] == "bad":
                     self._bad_at[pid] = (at, m["ecode"])

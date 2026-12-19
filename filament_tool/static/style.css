@@ -41,7 +41,7 @@ h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: v
            overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
 #results li { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 6px; cursor: pointer; }
 #results li:hover { background: var(--empty); }
-#results .loc { margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+#results .loc { flex: none; margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .stats { font-size: 13px; color: var(--quiet); order: 10; position: relative; }
 .tabs { order: 11; margin-left: auto; }
 header > #reader, header > #ha { display: none; }

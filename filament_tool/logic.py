@@ -1790,6 +1790,9 @@ RESET_WORD = "RESET"
 def reset_storage(conn: sqlite3.Connection) -> int:
     """Remove all spools. Catalog, tag mappings and slots stay."""
     n = conn.execute("SELECT COUNT(*) FROM spools").fetchone()[0]
+    for r in conn.execute("SELECT id FROM spools").fetchall():      # new spools start at number 1 again: old prints must not show them
+        _forget_in_prints(conn, get_spool(conn, r["id"]))
+    conn.execute("DELETE FROM usage")
     conn.execute("UPDATE events SET spool_id = NULL")
     conn.execute("DELETE FROM spools")
     conn.execute("DELETE FROM slot_locks")
@@ -2039,8 +2042,8 @@ def _no_tag_tray(tray: dict) -> bool:
 def assign_candidates(conn: sqlite3.Connection, tray: dict, refill: bool = False) -> list:
     """Spools from storage that may sit in this AMS slot: not empty, not in an AMS. Spools without a Bambu tag first,
     then the same material (AMS type vs. line name), then the closest color.
-    refill: put in during a print (the AMS reads a chip only afterwards): spools from the reserve first, oldest first,
-    the same color first; once the AMS reads the chip, PixxelSpool corrects a wrong guess by itself."""
+    refill: put in during a print (the AMS reads a chip only afterwards): the same material first, then spools from the
+    reserve, the same color first, oldest first; once the AMS reads the chip, PixxelSpool corrects a wrong guess by itself."""
     hexc = (tray.get("color") or "")[:7].lower()
     typ = (tray.get("type") or "").upper().split(" ")[0]
     rows = [dict(r) for r in conn.execute(
@@ -2053,7 +2056,7 @@ def assign_candidates(conn: sqlite3.Connection, tray: dict, refill: bool = False
     if refill:
         for r in rows:
             r["reserve"] = bool(r["slot_id"]) and not r["in_cabinet"]
-        rows.sort(key=lambda r: (not r["reserve"], r["dist"] > 3000 if hexc else False, not r["same"], r["received_at"] or "9999", r["id"]))
+        rows.sort(key=lambda r: (not r["same"], not r["reserve"], r["dist"] > 3000 if hexc else False, r["received_at"] or "9999", r["id"]))
     else:
         rows.sort(key=lambda r: (r["chip"], not r["same"], r["dist"], r["id"]))
     return [{k: r.get(k) for k in ("id", "line", "brand", "color_name", "name_en", "name_de", "hex", "colors", "slot_id",

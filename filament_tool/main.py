@@ -663,6 +663,8 @@ def _sync_printers(reload: str = "") -> None:
         if pid not in ids:
             _printers.pop(pid).stop()
             _cameras.pop(pid, None)
+            if _watch:
+                _watch.forget(pid)
             for r in wireless_reader.entries():     # a PixxelScale at its holder stands alone now; a new printer may get the same id
                 if (r.get("at") or {}).get("printer") == pid:
                     scales.place(r["id"], None)

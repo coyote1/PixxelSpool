@@ -2971,7 +2971,7 @@ function ago(ts) {
   if (m < 60 * 24) return L("{0} h ago", Math.round(m / 60));
   return fmtDayShort(d) + " " + fmtTime(d);
 }
-const ntext = (n) => L(n.title, ...(n.args || []).map((a) => (typeof a === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
+const ntext = (n) => ["print", "printer"].includes(n.kind) && !n.title.startsWith("Button at") ? L(n.title, ...(n.args || [])) : L(n.title, ...(n.args || []).map((a) => (typeof a === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
 async function loadBell(toastNew = false) {
   try { const r = await api("api/notices"); bell.items = r.items.filter((n) => !bell.gone.has(n.id)); } catch (e) { return; }
   // not when the same text shows already (with its own button, e.g. "Undo" after an automatic assignment)
@@ -9633,8 +9633,12 @@ async function manPrefill() {
   try { const r = await api(`api/prices/last/${pid}?standard=1`); inp.value = r.price != null ? priceStr(r.price) : ""; inp.dataset.auto = inp.value; }
   catch (e) { /* no suggestion */ }
 }
-$("#manAdd").onclick = async () => {
+$("#manAdd").onclick = async (ev) => {
   if (!$("#manColor").value) return toast(L("Please choose a color"));
+  const btn = ev.currentTarget; btn.disabled = true;      // a double tap adds one spool
+  try { await manAdd(); } finally { btn.disabled = false; }
+};
+async function manAdd() {
   const pid = Number($("#manColor").value), inp = $("#manPrice");
   let from, price = inp.value.trim();
   if (await openOrder(pid)) {
@@ -9647,7 +9651,7 @@ $("#manAdd").onclick = async () => {
     await refresh(); showView("storage");
     showSpool(sp, null, L("Added manually. Slot: <b>{0}</b>. Just scan it later and the tag will be linked.", esc(sp.slot_id)));
   } catch (e) { ask(e.message, { title: L("Spool not added"), noCancel: true, warn: true }); }
-};
+}
 // ------------------------------------------------------------ import from Spoolman: load, preview, take over
 let smData = null;   // { token, source, rows } from /api/spoolman/fetch or /api/spoolman/file
 const smPick = {};   // sid -> "product:<id>" | "custom" | "skip" (what the user chose in the preview)
@@ -12652,6 +12656,7 @@ async function monthPrints(month) {
   wrap.querySelector("[data-dok]").focus();
 }
 // ------------------------------------------------------------ prices (Options › Manage stock)
+const priceEdit = {};   // unsaved prices of lines: line id -> text
 const delivEdit = {};   // unsaved delivery prices: "day|line_id" -> text
 const dkey = (r) => `${r.day}|${r.line_id}|${r.refill ? 1 : 0}`;
 const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -13792,16 +13797,18 @@ async function loadPrices() {
 function drawPrices() {
   const pb = $("#pricebox"), db = $("#delivbox"); if (!pb || !db || !priceRows) return;
   const cur = esc(CUR());
-  pb.innerHTML = priceRows.length ? `<div class="optgrid prices">${priceRows.map((r) => `<span>${esc(r.name)} <span class="sub">${Lp(r.spools, "{0} spool", "{0} spools")}${r.paid ? " · " + L("paid avg. {0}", money(r.avg_paid)) : ""}</span></span><span class="inline"><input data-price="${r.id}" inputmode="decimal" data-money value="${priceStr(r.price)}" placeholder="–"> ${cur}</span>`).join("")}</div>
+  pb.innerHTML = priceRows.length ? `<div class="optgrid prices">${priceRows.map((r) => `<span>${esc(r.name)} <span class="sub">${Lp(r.spools, "{0} spool", "{0} spools")}${r.paid ? " · " + L("paid avg. {0}", money(r.avg_paid)) : ""}</span></span><span class="inline"><input data-price="${r.id}" inputmode="decimal" data-money value="${esc(priceEdit[r.id] ?? priceStr(r.price))}" placeholder="–"> ${cur}</span>`).join("")}</div>
       <div class="actions"><button class="primary" id="pricesave">${L("Save prices")}</button></div>` : `<p class="sub">${L("Lines appear here as soon as you have spools of them.")}</p>`;
   db.innerHTML = (delivRows || []).length ? `<div class="optgrid prices">${delivRows.slice(0, delivAll ? 999 : 8).map((r, i) => `<span>${esc(dateShort(r.day))} · ${esc(r.line)} <span class="sub"><span class="nobr">${Lp(r.spools, "{0} spool", "{0} spools")}</span>${r.mixed ? " · " + L("different prices") : ""}</span> <button class="small rfbtn${r.refill ? " on" : ""}" data-delrf="${i}" aria-pressed="${r.refill}" title="${esc(L("Bought as refills (without spool)? Refills are compared separately in the price history."))}">${L("Refill")}</button></span><span class="inline"><input data-deliv="${i}" inputmode="decimal" data-money value="${esc(delivEdit[dkey(r)] ?? priceStr(r.price))}" placeholder="${r.mixed ? "…" : r.line_price != null ? esc(priceStr(r.line_price)) : "–"}"> ${cur}</span>`).join("")}</div>
       <div class="actions"><button class="primary" id="delivsave" ${Object.keys(delivEdit).length ? "" : "disabled"}>${L("Save prices")}</button>${delivRows.length > 8 ? `<button class="small" id="delivall">${delivAll ? L("Show less") : L("Show all {0}", delivRows.length)}</button>` : ""}</div>`
     : `<p class="sub">${L("No spools with a received date yet.")}</p>`;
+  pb.querySelectorAll("[data-price]").forEach((inp) => (inp.oninput = () => { priceEdit[inp.dataset.price] = inp.value; }));
   const da = $("#delivall"); if (da) da.onclick = () => { delivAll = !delivAll; drawPrices(); };
   db.querySelectorAll("[data-delrf]").forEach((b) => (b.onclick = async () => {
     const r = delivRows[Number(b.dataset.delrf)];
     try { await api("api/deliveries", { method: "PUT", body: { day: r.day, line_id: r.line_id, refill: r.refill, set_refill: !r.refill } }); }
     catch (e) { toast(tr(e.message)); return; }
+    const k = dkey(r); if (k in delivEdit) { delivEdit[dkey({ ...r, refill: !r.refill })] = delivEdit[k]; delete delivEdit[k]; }      // a typed price goes along
     toast(r.refill ? L("Marked as spools") : L("Marked as refills"));
     [delivRows, priceRows] = await Promise.all([api("api/deliveries"), api("api/prices")]); drawPrices();
   }));
@@ -13829,7 +13836,7 @@ function drawPrices() {
   const ps = $("#pricesave");
   if (ps) ps.onclick = async () => {
     const items = [...pb.querySelectorAll("[data-price]")].map((i) => ({ id: Number(i.dataset.price), price: i.value.trim() }));
-    try { priceRows = await api("api/prices", { method: "PUT", body: { items } }); drawPrices(); drawOptSums(); toast(L("Saved")); }
+    try { priceRows = await api("api/prices", { method: "PUT", body: { items } }); Object.keys(priceEdit).forEach((k) => delete priceEdit[k]); drawPrices(); drawOptSums(); toast(L("Saved")); }
     catch (e) { toast(tr(e.message)); }
   };
 }
