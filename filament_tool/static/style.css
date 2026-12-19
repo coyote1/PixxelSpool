@@ -2579,12 +2579,6 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .barleg .b-way i { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--good) 75%, transparent) 0 2px, color-mix(in srgb, var(--good) 40%, transparent) 2px 4px); }
 /* #71: parcels of an order */
 .ordgrp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.parceldlg ul.shop { margin: 8px 0; }
-.pargrid { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin: 12px 0; }
-.pargrid label { display: flex; flex-direction: column; gap: 4px; margin: 0; } .pargrid input, .pargrid select { width: 100%; }
-@media (max-width: 520px) { .pargrid { grid-template-columns: 1fr; } }
-.parceldlg .ordchk { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; margin: 0; cursor: pointer; }
-.parceldlg .ordchk input { width: 18px; height: 18px; flex: none; }
 /* #73: running orders: a card of its own, each order folds */
 /* #115: slim order rows; the controls only in edit mode */
 .ordrows li.arrived > :not(.arrat):not(.arrok) { opacity: .6; }
@@ -2745,8 +2739,6 @@ a.golink small { display: block; font-size: 12.5px; line-height: 1.35; color: va
 a.golink .out { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--quiet); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; transition: transform .2s; }
 @media (hover: hover) { a.golink:hover { background: color-mix(in srgb, var(--ink) 9%, transparent); } a.golink:hover .out { transform: translate(2px, -2px); stroke: var(--accent); } }
 a.golink:active { transform: scale(.985); }
-/* #114 parcel dialog: tick or untick all spools */
-.pselall { display: flex; justify-content: flex-end; margin: 4px 0 -4px; }
 .pmsgs li.quiet { background: none; padding: 2px 0; }
 /* #104 battery of the wireless reader in the status pill */
 .pbat { font-variant-numeric: tabular-nums; white-space: nowrap; }
@@ -5126,9 +5118,6 @@ ul.shop li > .rflgap { display: inline-block; }
   background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .gico svg { width: 14px; height: 14px; }
 /* a color split over parcels: how many of its spools are in this parcel */
-.parceldlg ul.shop li { display: flex; align-items: center; gap: 10px; }
-.parceldlg .pqty { display: inline-flex; align-items: center; gap: 6px; flex: none; }
-.parceldlg .pqty b { min-width: 1.4em; text-align: center; font-variant-numeric: tabular-nums; }
 .parceldlg .pqty button { width: 28px; height: 28px; padding: 0; border-radius: 50%; }
 /* suppliers (Options › Shopping) */
 .suphid { opacity: .6; }
@@ -5466,7 +5455,6 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .ordtop .otitle > span:first-child { font-size: 16px; font-weight: 650; color: var(--ink); }
 .ordtop .otitle .sub { font-size: 13px; font-weight: 400; }
 .ordacts { flex: none; display: flex; align-items: center; gap: 8px; }
-.ordacts .morebtn { min-width: 40px; min-height: 34px; padding: 0 10px; }
 .ordbox .chev { margin: 0; transform: none; transition: transform .2s; }
 .ordbox.open > .ordtop .chev { transform: rotate(90deg); }
 .ordbox:not(.open) > .foldbody, .ordbox.open > .ordpeek { display: none; }
@@ -5503,7 +5491,30 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
   .dlg.listdlg:has(> #orders) { width: 100%; }
   .ordbox { padding: 14px 12px; }
   .ordtop { flex-wrap: wrap; row-gap: 10px; } .ordtop h4.fold { flex-basis: 100%; }
-  .ordacts { width: 100%; order: 3; } .ordacts > button { flex: 1; min-height: 40px; } .ordacts .morebtn { min-height: 40px; min-width: 48px; }
+  .ordacts { width: 100%; order: 3; } .ordacts > button { flex: 1; min-height: 40px; }
   .otiles { grid-template-columns: minmax(0, 1fr); }
   .ordpk .sub { display: block; }
+}
+/* the parcel window: tiles to tick, carriers to tap */
+.dlg.orderdlg.ordnew.parceldlg { width: min(640px, 100%); }
+.parceldlg .prnday { display: flex; align-items: baseline; gap: 8px; margin: 18px 2px 8px; }
+.parceldlg h3 + .prnday { margin-top: 12px; } .parceldlg .prnday .linkbtn { margin-left: auto; }
+.ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ptiles li { gap: 8px; padding: 0 10px 0 0; min-height: 52px; border: 1.5px solid transparent; transition: background .15s, border-color .15s; }
+.ptiles li:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ptiles li:not(:has(input:checked)) :is(.swatch, .otn) { opacity: .55; }
+.parceldlg .ptiles .ordchk { flex: 1 1 0; align-self: stretch; gap: 10px; padding: 8px 0 8px 12px; min-width: 0; display: flex; align-items: center; margin: 0; cursor: pointer; }
+.ptiles .ordchk input { width: 18px; height: 18px; flex: none; margin: 0; } .ptiles .swatch { flex: none; }
+.parceldlg .pqty { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.parceldlg .pqty b { min-width: 2em; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; } .parceldlg .pqty small { color: var(--quiet); font-weight: 500; }
+.carpick { display: flex; flex-wrap: wrap; gap: 6px; }
+.carpick button { min-height: 36px; padding: 0 14px; border-radius: 99px; font-size: 14px; border: 1.5px solid transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; }
+.carpick button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); font-weight: 650; }
+.partrk { display: block; margin: 0; }
+.partrk input { width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 14px; border: 1.5px solid transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; }
+.partrk input:focus { outline: none; border-color: var(--accent); }
+.parwhat { margin: 8px 2px 0; }
+@media (max-width: 560px) {
+  .ptiles { grid-template-columns: minmax(0, 1fr); }
+  .parceldlg > .actions:has([data-pdel]) > [data-px] { display: none; }      /* no room for three: the × closes too */
 }
