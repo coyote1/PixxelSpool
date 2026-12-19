@@ -10142,7 +10142,7 @@ function syncCam() {
   const away = !!cam.pip && card?.id === cam.pip, here = cam.open && !away, tg = $("#pcamtoggle");
   if (tg) {
     tg.hidden = !inCard; tg.classList.toggle("open", here); tg.title = L(away ? "Show here again" : here ? "Hide camera" : "Show camera"); tg.setAttribute("aria-expanded", here);
-    tg.querySelector(".camaway").textContent = away ? L("in the small window") : "";
+    tg.querySelector(".camaway").textContent = away ? L("Picture-in-picture") : "";
   }
   if (box) {
     // the control window shows its own picture meanwhile; behind a large window every picture would blur the page anew
@@ -10256,7 +10256,7 @@ function camBox() {
     }).catch(() => {});
     s.t = setTimeout(() => { s.want = false; syncCam(); }, 5000); };
   const pb = document.createElement("button"); pb.type = "button"; pb.className = "campipbtn"; pb.innerHTML = PIP_SVG;
-  pb.title = L("Small window that stays in front"); pb.setAttribute("aria-label", pb.title);
+  pb.title = L("Picture-in-picture"); pb.setAttribute("aria-label", pb.title);
   pb.onclick = (e) => { e.stopPropagation(); camPip(s.pid); };
   box.append(pb);
   box.onclick = () => { if (cam.pipBox !== box) camBig(true); };
@@ -10317,7 +10317,7 @@ function camBig(on, small = false) {      // small: from the small window
   const p = small ? pipPrinter() : shownPrinter();
   const wrap = document.createElement("div"); wrap.className = "dlgwrap camwrap"; wrap.id = "camdlg"; if (small) wrap.dataset.small = 1;
   wrap.innerHTML = `<div class="dlg camdlg" role="dialog" aria-modal="true"><div class="camhead"><h3>${esc(L("Camera"))}${p ? ` <span class="sub">${esc(p.printer_name || ("Bambu Lab " + (p.model || "")))}</span>` : ""}</h3>
-    <button class="camx camsmall" aria-label="${esc(L("Small window that stays in front"))}" title="${esc(L("Small window that stays in front"))}">${PIP_SVG}</button>
+    <button class="camx camsmall" aria-label="${esc(L("Picture-in-picture"))}" title="${esc(L("Picture-in-picture"))}">${PIP_SVG}</button>
     <button class="camx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="camhold"></div></div>`;
   wrap.querySelector(".camhold").append(box); cam.unzoom = camZoom(box);
   wrap.onclick = (e) => {

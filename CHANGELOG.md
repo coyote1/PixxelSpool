@@ -11,7 +11,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [1.4.0-beta.1] – 2026-12-19
 
 **This is the beta of 1.4, our biggest update so far, with a security update.** New are the **PixxelScale neo**, the scale to
-build yourself, **cards for Home Assistant**, the **camera in a small window**, **electricity per print** and everything around
+build yourself, **cards for Home Assistant**, **picture-in-picture** for the camera, **electricity per print** and everything around
 **orders and invoices**. Printer card, jobs, colors and storage are tidied up. Everything from the 1.3.1 alpha is included.
 Your spools, storages and settings stay; PixxelSpool makes a backup by itself before the update.
 
@@ -27,7 +27,7 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Pairing readers and the scale without typing:** PixxelSpool finds new devices in your network by itself, one click on “Pair” is enough.
 - **New device page:** readers and the PixxelScale have a clear page of their own in five languages, with plain messages when pairing goes wrong and a test for the buzzer (reader firmware 0.5.5).
 - **Cards for Home Assistant:** printers, AMS, your storage as a shelf of colors and what to buy on your dashboard, all together or each on its own. Plus small ones: Mini, Next print with a start button, Find a spool, Nearly empty and Usage. In the PixxelSpool look, the Bubble style or the colors of your theme. There is also a sensor “Spools in storage” with every spool as a list. Options › Home Assistant shows how to add them. Comes with the next version of the integration. Idea and first version: @mohoel, thank you!
-- **Camera in a small window** (computer and tablet): a button on the camera picture takes it out of the card. The window stays in front on every page; move it, and drag its corners to make it as large as you need. Every device remembers place and size.
+- **Picture-in-picture** for the camera (computer and tablet): start it with the PiP button in the camera picture. It stays in front on every page of PixxelSpool; position and size are up to you and saved per device.
 - **Watch timelapses:** Jobs › Prints › Timelapses shows the videos on the SD cards and USB sticks of your printers, with the name and date of the print. A click fetches the video and plays it, with speed, full screen, zoom (mouse wheel or two fingers) and download. In the card of a print its timelapse starts right on the picture. You can delete a video there too: after asking, it is gone on the printer as well.
 - **Electricity per print:** if the printer is on a measuring plug in Home Assistant, choose its meter there and enter your price per kWh. Every print then shows what it used and what that cost, and the statistics show the sum per month and project (thanks @mohoel for the idea).
 - **Empty spools:** when the printer reports that a spool ran out during a print, PixxelSpool offers it for checking out with one tap and splits the print between the old and the new spool, also when the AMS switches by itself. After three empty spools of a line it counts weighed and hand-assigned spools with the amount that was really printed.

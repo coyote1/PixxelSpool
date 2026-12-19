@@ -63,7 +63,7 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 
 - **Alles auf einer Karte:** Fortschritt, Restzeit, Kamera, Licht, Temperaturen und das AMS mit Restmenge und
   Luftfeuchte, dazu Track Switch, Hotend-Rack und Düse, wo der Drucker sie hat. Direkt über dein Heimnetz, ohne Cloud.
-- **Kamera im Blick:** als großes Bild mit Zoom oder am Computer und Tablet als kleines Fenster,
+- **Kamera im Blick:** als großes Bild mit Zoom oder am Computer und Tablet als Picture-in-Picture,
   das auf jeder Seite vorn bleibt.
 - **Reicht das Filament?** PixxelSpool sagt es vor dem Start und nennt den Platz einer Ersatzrolle.
 - **[PixxelScale neo](#pixxelscale-neo-beta) (Beta):** der Rollenhalter zum Selberbauen, der die externe Spule liest und wiegt.

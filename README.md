@@ -64,8 +64,8 @@ any browser and needs no account and no cloud.
 - **Everything on one card:** progress, remaining time, camera, light, temperatures and the AMS with remaining filament
   and humidity, plus Track Switch, hotend rack and nozzle where the printer has them. Directly over your local network,
   without a cloud.
-- **Camera in view:** as a large picture with zoom, or, on a computer or tablet, as a small window that
-  stays in front on every page.
+- **Camera in view:** as a large picture with zoom, or, on a computer or tablet, as picture-in-picture
+  that stays in front on every page.
 - **Enough filament?** PixxelSpool tells you before the start and names the slot of a spare spool.
 - **[PixxelScale neo](#pixxelscale-neo-beta) (beta):** the spool holder to build yourself that reads and weighs the external spool.
 - **Back to its place:** a spool you take out of the AMS finds its way home.

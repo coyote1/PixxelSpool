@@ -11,7 +11,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ## [1.4.0-beta.1] – 2026-12-19
 
 **Das ist die Beta von 1.4, unser bisher größtes Update, mit Sicherheitsupdate.** Neu sind die **PixxelScale neo**, die
-Waage zum Selberbauen, **Karten für Home Assistant**, die **Kamera im kleinen Fenster**, **Stromkosten je Druck** und alles
+Waage zum Selberbauen, **Karten für Home Assistant**, **Picture-in-Picture** für die Kamera, **Stromkosten je Druck** und alles
 rund um **Bestellungen und Rechnungen**. Druckerkarte, Aufträge, Farben und Lager sind aufgeräumt. Alles aus der Alpha 1.3.1
 ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht PixxelSpool selbst eine Sicherung.
 
@@ -27,7 +27,7 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Leser und Waage koppeln ohne Abtippen:** PixxelSpool findet neue Geräte in deinem Netzwerk selbst, ein Klick auf „Koppeln“ genügt.
 - **Neue Geräteseite:** Leser und PixxelScale haben eine eigene, übersichtliche Seite in fünf Sprachen, mit klaren Meldungen, wenn beim Koppeln etwas nicht stimmt, und einem Test für den Summer (Leser-Firmware 0.5.5).
 - **Karten für Home Assistant:** Drucker, AMS, dein Lager als Farbregal und der Einkauf auf dem Dashboard, alles zusammen oder einzeln. Dazu kleine Karten: Mini, Nächster Druck mit Startknopf, Rolle finden, Fast leer und Verbrauch. Im PixxelSpool-Look, im Bubble-Stil oder in den Farben deines Themas. Neu ist auch der Sensor „Rollen im Lager“ mit allen Rollen als Liste. Wie du sie anlegst, steht unter Optionen › Home Assistant. Kommt mit der nächsten Version der Integration. Idee und erste Fassung: @mohoel, danke!
-- **Kamera im kleinen Fenster** (Computer und Tablet): Ein Knopf auf dem Kamerabild löst es aus der Karte. Das Fenster bleibt auf jeder Seite vorn, du verschiebst es und ziehst es an den Ecken so groß, wie du es brauchst. Jedes Gerät merkt sich Platz und Größe.
+- **Picture-in-Picture** für die Kamera (Computer und Tablet): Du startest es mit dem PiP-Knopf im Kamerabild. Das Bild bleibt auf jeder Seite von PixxelSpool vorn, Position und Größe sind frei wählbar und werden pro Gerät gespeichert.
 - **Zeitraffer ansehen:** Unter Aufträge › Drucke › Zeitraffer siehst du die Videos von den Speicherkarten und USB-Sticks deiner Drucker, mit Namen und Datum des Drucks. Ein Klick holt das Video und spielt es ab, mit Tempo, Vollbild, Zoom (Mausrad oder zwei Finger) und Download. In der Karte eines Drucks startet sein Zeitraffer direkt im Bild. Löschen geht dort auch: nach einer Rückfrage ist das Video dann ebenfalls vom Drucker weg.
 - **Stromkosten je Druck:** Hängt der Drucker an einer Steckdose mit Messung in Home Assistant, wählst du dort ihren Zähler und trägst deinen Preis pro kWh ein. Jeder Druck zeigt dann Verbrauch und Kosten, die Statistik die Summe pro Monat und Projekt (danke an @mohoel für die Idee).
 - **Leere Rollen:** Meldet der Drucker, dass eine Rolle beim Drucken leer wurde, bietet PixxelSpool sie mit einem Tipp zum Austragen an und teilt den Druck auf die alte und die neue Rolle auf, auch wenn das AMS selbst wechselt. Nach drei leeren Rollen einer Linie rechnet es für gewogene und von Hand zugeordnete Rollen mit der Menge, die wirklich gedruckt wurde.
