@@ -142,18 +142,29 @@ def remove(conn: sqlite3.Connection, qid: int) -> None:
     conn.execute("DELETE FROM queue WHERE id = ?", (qid,))
 
 
-def started(conn: sqlite3.Connection, qid, sha: str, plate: int) -> bool:
+def started(conn: sqlite3.Connection, qid, sha: str, plate: int) -> Optional[dict]:
     """A copy of this entry went to a printer: counted; the last one takes the entry out of the queue. Only when the
-    file and plate printed are the entry's (an id from the page may be old or name another file). True if counted."""
+    file and plate printed are the entry's (an id from the page may be old or name another file). Returns the entry as it was (for back), None if not counted."""
     ensure(conn)
     try:
         qid = int(qid)
     except (TypeError, ValueError):
-        return False
-    if not conn.execute("UPDATE queue SET done = done + 1 WHERE id = ? AND sha = ? AND plate = ?", (qid, sha, int(plate))).rowcount:
-        return False
+        return None
+    row = conn.execute("SELECT * FROM queue WHERE id = ? AND sha = ? AND plate = ?", (qid, sha, int(plate))).fetchone()
+    if not row:
+        return None
+    conn.execute("UPDATE queue SET done = done + 1 WHERE id = ?", (qid,))
     conn.execute("DELETE FROM queue WHERE id = ? AND done >= copies", (qid,))
-    return True
+    return dict(row)
+
+
+def back(conn: sqlite3.Connection, row: dict) -> None:
+    """The copy counted last (started) was never printed: the start failed before the first layer. It waits again."""
+    ensure(conn)
+    if conn.execute("UPDATE queue SET done = MAX(done - 1, 0) WHERE id = ? AND sha = ?", (row["id"], row["sha"])).rowcount:
+        return
+    cols = list(row)
+    conn.execute(f"INSERT OR IGNORE INTO queue ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", [row[c] for c in cols])
 
 
 def plan(entries: list, printers: list) -> dict:

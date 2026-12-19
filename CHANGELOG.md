@@ -41,6 +41,7 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
 - **Switch off single printer messages:** Options › Alerts shows the last 10 messages of your printers and how often each came in 7 days. Switch off the ones you do not need, for example the open door, and on again whenever you like.
 - **Glass effect in switches** can be turned off (Options › Appearance, per device): the highlight then glides over without the drop of glass.
+- **Without a reader:** the card “Place a spool on the reader” has a button “Add manually”.
 
 ### Changed
 - **Starting a print:** slots with another material than in the print file are locked, because temperatures and speeds are fixed in the file. Other colors and kinds of the same material still work.
@@ -112,6 +113,9 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Printer switched off:** its card says why there is no connection instead of only “Error”. Notes of the printer are no longer called errors.
 - **Developer mode of the printer** switched on later is noticed with the next connection, without a restart.
 - **iPhone held sideways:** single paragraphs no longer appear far too large.
+- **Print queue:** a print that fails before it has begun no longer counts as printed, it waits in the queue again.
+- **Spool without a chip in the AMS:** assigned by hand, a new spool counts as full right away instead of “unknown” until its first print.
+- **Notifications on the phone:** a tap on “Weigh the leftovers” opens that print, with its amounts.
 
 ## [1.3.1-alpha.1] – 2026-12-13
 

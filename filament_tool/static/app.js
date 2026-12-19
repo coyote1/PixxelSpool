@@ -2805,6 +2805,8 @@ async function openSlotHash() {
     history.replaceState(null, "", location.pathname + location.search);
     return openOpt("vpopt");
   }
+  const go = location.hash.match(/^#go=(print|order|shop)%3A(.*)$/i);      // a push: opens what the bell entry opens
+  if (go && overview) { history.replaceState(null, "", location.pathname + location.search); return openLink(go[1].toLowerCase(), decodeURIComponent(go[2])); }
   const co = location.hash.match(/^#color=(\d+)$/);
   if (co && overview) {
     history.replaceState(null, "", location.pathname + location.search);
@@ -2835,6 +2837,7 @@ const notSetUp = (x) => !x || (x.status === "off" && (!x.detail || /not set up/.
 const hasPrinter = () => (overview?.printers || []).some((p) => !notSetUp(p));
 function drawStats() {
   const s = overview.stats;
+  if (!panel && !!$("#byhand") !== noReader() && !$("#panel")._leave) paint();      // a reader was connected or is gone: with or without "Add manually"
   // desktop: "Status" button with a popup (reader, HA, stock numbers); the dot shows whether everything runs
   const st = $("#stats"), rd = $("#reader"), ha = $("#ha");
   const bb = overview?.bambu || {};
@@ -3094,21 +3097,25 @@ function bindBell(body) {
     if (k === "url") { window.open(v, "_blank", "noopener"); return; }
     $("#bell").classList.remove("open");
     if (k === "spool") { showView("storage"); try { showSpool(await api(`api/spools/${v}`)); } catch (e) { toast(e.message); } }
-    if (k === "view") showView(v);
-    if (k === "opt") openOpt(v);
-    if (k === "dry") showDryList();
-    if (k === "queue") showQueue();
-    if (k === "shop") { showView("catalog"); drawInsights(); openListDlg("shopping"); }
-    // the order that waits for its invoice: open, with its "Add invoice"
-    if (k === "order") { ordAll = true; openOpt("ordertool"); await loadOrders(); orderView(v); }
-    // a cancelled print: its card, with the amounts open to enter the weighed leftovers
-    if (k === "print") {
-      const [id, month] = v.split(":"); let list;
-      try { list = await api(`api/prints?month=${month}`); } catch (e) { toast(tr(e.message)); return; }
-      const p = list.find((x) => String(x.id) === id); if (!p) { toast(L("Print not found")); return; }
-      openPrintSheet(p, list); printSheet?.el.querySelector('[data-ps="usage"]')?.click();
-    }
+    openLink(k, v);
   });
+}
+// what a notification is about: from the bell, and from a push (#go=…)
+async function openLink(k, v) {
+  if (k === "view") showView(v);
+  if (k === "opt") openOpt(v);
+  if (k === "dry") showDryList();
+  if (k === "queue") showQueue();
+  if (k === "shop") { showView("catalog"); drawInsights(); openListDlg("shopping"); }
+  // the order that waits for its invoice: open, with its "Add invoice"
+  if (k === "order") { ordAll = true; openOpt("ordertool"); await loadOrders(); orderView(v); }
+  // a cancelled print: its card, with the amounts open to enter the weighed leftovers
+  if (k === "print") {
+    const [id, month] = v.split(":"); let list;
+    try { list = await api(`api/prints?month=${month}`); } catch (e) { toast(tr(e.message)); return; }
+    const p = list.find((x) => String(x.id) === id); if (!p) { toast(L("Print not found")); return; }
+    openPrintSheet(p, list); printSheet?.el.querySelector('[data-ps="usage"]')?.click();
+  }
 }
 // "Report a bug": the GitHub form with version, platform, browser and printer models filled in (no names or addresses)
 async function bugInfo() {
@@ -5763,13 +5770,15 @@ function leaveCard(el) {
   anims[0] ? (anims[0].onfinish = end) : end();
   setTimeout(end, 450);   // never stay half gone (a hidden tab fires onfinish late)
 }
+const noReader = () => overview?.reader?.status === "missing" && !overview?.wreaders?.paired && !scales().length;
 function paint() {
   const p = panel, el = $("#panel");
   document.body.classList.toggle("sheet", !!p);
   if (!p) document.querySelectorAll(".panelgap").forEach((g) => g.remove());
   if (deliv) drawDelivery();      // a scanned spool of the delivery shows up there before it is stored
   if (!p) {
-    el.innerHTML = `<div class="idle"><span class="big" aria-hidden="true">◎</span><h3>${T("idleTitle")}</h3></div>`;
+    el.innerHTML = `<div class="idle"><span class="big" aria-hidden="true">◎</span><h3>${T("idleTitle")}</h3></div>${noReader() ? `<button type="button" class="small byhand" id="byhand">${esc(L("Add manually"))}</button>` : ""}`;
+    if ($("#byhand")) $("#byhand").onclick = () => openOpt("manualtool");
     return;
   }
   if (p.kind === "spool") { renderSpool(el, p); fitRows(el); }

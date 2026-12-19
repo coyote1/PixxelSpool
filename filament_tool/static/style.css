@@ -1429,6 +1429,7 @@ body:not([data-view="storage"]) .side #climate { display: none; }
 .idle .big { display: inline; font-size: 24px; line-height: 1; }
 .idle h3 { margin: 0; font-size: 16px; }
 aside#panel:has(> .idle) { padding-top: 14px; padding-bottom: 14px; }
+aside#panel > .byhand { align-self: center; display: block; margin: 6px auto 0; }
 body:not(.sheet) aside#panel:has(> .idle) { box-sizing: border-box; min-height: 64px; display: flex; flex-direction: column; justify-content: center; }
 /* × to close the spool card on every screen (phones keep their sticky bottom-sheet button) */
 @media (min-width: 701px) {
@@ -3962,7 +3963,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .optfoot[hidden] { display: none; }
 .orderdlg > .ordline { padding: 0 0 10px; }
 .ordel .actions { flex-wrap: wrap; }
-@media (max-width: 520px) { .ordel .actions { flex-direction: column-reverse; align-items: stretch; } .ordel .actions .grow { display: none; } }
+@media (max-width: 900px) { .ordel .actions { flex-direction: column-reverse; align-items: stretch; } .ordel .actions .grow { display: none; } }
 .orderdlg .ordf input:not([type=checkbox]), .orderdlg .ordgrid input { font: inherit; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); min-width: 0; }
 .orderdlg .ordf input.op { width: 5.4em; }
 #upreturn { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--sa-bottom)); display: flex; gap: 6px; padding: 6px; border-radius: 99px;
@@ -4892,6 +4893,12 @@ button.altchip:hover { border-color: var(--accent); }
 .bbcard:has(> ul[hidden]):has(> .optfoot[hidden]) + .vpcard { display: none; }    /* no printer yet: nothing to stand in for */
 /* print archive: the file a printer prints right now; the reprint dialog's title renames the file */
 .arcwhen.arcnow { color: var(--good); }
+/* not enough room for one row: the small buttons share their rows evenly, "Start print" gets its own over the whole width */
+@media (max-width: 1000px) {
+  .reprintdlg > .actions .grow { display: none; }
+  .reprintdlg > .actions > button { flex: 1 1 calc(50% - 4px); justify-content: center; }
+  .reprintdlg > .actions > [data-dok] { flex-basis: 100%; min-height: 46px; }
+}
 .reprintdlg h3 { overflow-wrap: anywhere; }
 .reprintdlg h3.rpname { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }
 
@@ -5086,7 +5093,7 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .orditems .ometa .rfl { background: transparent; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); color: var(--quiet); box-shadow: none; }
 .ordnew .orditems .ometa .rfl.on { border: 1px solid transparent; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .ordnew .orditems .ometa .rfl:disabled { opacity: 1; cursor: default; }
-#tools #ordertool.optfold .foldsum { flex: none; max-width: 55%; }   /* the short credits number stays whole, the title wraps instead */
+#tools :is(#ordertool, #hatool).optfold .foldsum { flex: none; max-width: 55%; }   /* the short credits number stays whole, the title wraps instead */
 /* with the wide date tile on top, count the tiles after it: the last one spans only when it would stand alone */
 .ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(odd):not(.odate) { grid-column: auto; }
 .ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(even):not(.odate) { grid-column: 1 / -1; }

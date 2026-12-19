@@ -4071,5 +4071,6 @@
  "Printer message {0}: {1}": "Druckermeldung {0}: {1}",
  "It still shows a weight. If something hangs on it while it is set to zero, every weight is wrong afterwards.": "Sie zeigt noch ein Gewicht an. Hängt beim Nullstellen etwas daran, stimmt danach kein Gewicht mehr.",
  "Is the scale empty?": "Ist die Waage leer?",
- "Yes, it is empty": "Ja, sie ist leer"
+ "Yes, it is empty": "Ja, sie ist leer",
+ "Add manually": "Manuell hinzufügen"
 }

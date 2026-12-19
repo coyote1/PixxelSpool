@@ -292,9 +292,10 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
     except (IndexError, KeyError, ValueError):
         text = title
     title, body = _split(kind, settings.unit_text(text), level, key)
-    # #191: a tap on the push opens what the bell entry opens (spool, drying list); the page reads the part after "#"
+    # #191: a tap on the push opens what the bell entry opens (spool, drying list, a print); the page reads the part after "#"
     url = ("/#slot=" + urllib.parse.quote(link[5:]) if link.startswith("slot:") else "/#spool=" + link[6:] if link.startswith("spool:")
-           else "/#dry" if link.startswith("dry:") else "/#queue" if link.startswith("queue:") else "/")
+           else "/#dry" if link.startswith("dry:") else "/#queue" if link.startswith("queue:")
+           else "/#go=" + urllib.parse.quote(link) if link.startswith(("print:", "order:", "shop:")) else "/")
     message = (title, body, url, key, "high" if level in ("bad", "warn") else "normal")
     if subs:
         threading.Thread(target=send, args=message, daemon=True, name="push").start()

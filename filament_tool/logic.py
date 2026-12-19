@@ -2080,9 +2080,13 @@ def assign_ams(conn: sqlite3.Connection, tray: dict, spool_id: int) -> dict:
         raise InventoryError("Spool is marked as empty")
     if s["ams_slot"]:
         raise InventoryError("This spool is already in the AMS")
-    # what it was before, with its slot ("stored@S-1-2"), for a wrong choice (unbind_back)
-    conn.execute("UPDATE spools SET ams_prev = (CASE WHEN needs_return = 1 THEN 'return' ELSE status END) || COALESCE('@' || slot_id, ''), "
-                 "status = 'in_use', ams_slot = ?, printer_id = ?, ams_bound = 1, ams_auto = 0, dryer_until = NULL, "
+    # what it was before, with its slot ("stored@S-1-2"), for a wrong choice (unbind_back). A new spool is opened now and full
+    # ("stored*@S-1-2"): the printer can't measure one without a chip
+    new = not s["opened_at"] and s["remain_pct"] is None
+    if new:
+        conn.execute("UPDATE spools SET opened_at = date('now','localtime'), remain_pct = 100 WHERE id = ?", (spool_id,))
+    conn.execute("UPDATE spools SET ams_prev = (CASE WHEN needs_return = 1 THEN 'return' ELSE status END) || "
+                 f"'{'*' if new else ''}' || COALESCE('@' || slot_id, ''), status = 'in_use', ams_slot = ?, printer_id = ?, ams_bound = 1, ams_auto = 0, dryer_until = NULL, "
                  "needs_return = 0, updated_at = datetime('now','localtime') WHERE id = ?", (tray["name"], pid, spool_id))
     if s["slot_id"] is None:
         slot, in_cab = propose_slot(conn, s["product_id"])
@@ -2096,6 +2100,9 @@ def unbind_back(conn: sqlite3.Connection, spool_id: int) -> None:
     """A spool assigned by hand to an AMS slot was the wrong one: it is where it was before, on its old slot too."""
     s = get_spool(conn, spool_id)
     prev, _, slot = str(s["ams_prev"] or "").partition("@")
+    if prev.endswith("*") and s["remain_pct"] == 100 and not s["weighed"]:      # nothing printed with it: still unopened
+        conn.execute("UPDATE spools SET opened_at = NULL, remain_pct = NULL WHERE id = ?", (spool_id,))
+    prev = prev.rstrip("*")
     prev = prev if prev in ("stored", "in_use", "return") else "stored"
     conn.execute("UPDATE spools SET status = ?, ams_slot = NULL, printer_id = NULL, needs_return = ?, ams_bound = 0, ams_prev = NULL, "
                  "updated_at = datetime('now','localtime') WHERE id = ?",

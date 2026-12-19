@@ -473,6 +473,11 @@ class Watcher(threading.Thread):
     def _closed(self, pid: str, task: str, name: str, st: str, progress: float, raw: str, pn: str, seen: bool, last: Optional[dict] = None) -> bool:
         """A print is over: book it, if it was seen running, and say so. last: see _missed."""
         rec, skipped = None, self._skipped.pop(pid, 0)
+        try:
+            from . import main
+            main.queue_tried(pid, st == "finish" or progress >= 1)
+        except Exception:
+            log.exception("Print queue: copy not given back")
         if seen:
             rec = self._record(pid, task, name, st, progress, raw, last)
             used = self._used_kwh.pop(pid, None)

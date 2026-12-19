@@ -1507,7 +1507,7 @@
  "Ordered on": "Commandé le",
  "Ordered? <b>Record the order</b> right from the shopping list, with shipping and credits. PixxelSpool tells you right away whether there are enough free slots.": "Commandé ? <b>Enregistre la commande</b> directement depuis la liste d'achats, avec livraison et crédits. PixxelSpool te dit tout de suite s'il y a assez d'emplacements libres.",
  "Orders": "Commandes",
- "Orders and Bambu Lab credits": "Commandes et crédits Bambu Lab",
+ "Orders and Bambu Lab credits": "Commandes et crédits Bambu",
  "Original printer.cer kept ({0}). To undo everything, put it back into the folder cert:": "printer.cer d'origine conservé ({0}). Pour tout annuler, remets-le dans le dossier cert :",
  "Other": "Autre",
  "Other (on the Raspberry Pi)": "Autres (sur le Raspberry Pi)",
@@ -4071,5 +4071,6 @@
  "Printer message {0}: {1}": "Message de l’imprimante {0} : {1}",
  "It still shows a weight. If something hangs on it while it is set to zero, every weight is wrong afterwards.": "Elle affiche encore un poids. Si quelque chose y est accroché pendant la mise à zéro, plus aucun poids ne sera juste.",
  "Is the scale empty?": "La balance est-elle vide ?",
- "Yes, it is empty": "Oui, elle est vide"
+ "Yes, it is empty": "Oui, elle est vide",
+ "Add manually": "Ajouter manuellement"
 }

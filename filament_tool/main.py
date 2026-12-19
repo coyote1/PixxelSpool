@@ -2070,7 +2070,9 @@ def archive_print(sha: str, payload: dict = Body(...)):
     if payload.get("queue") not in (None, ""):         # started from the print queue: one copy of it done
         # S9: only when it is this entry's file and plate (model and nozzle were checked above)
         with db.session(write=True) as conn:
-            printqueue.started(conn, payload["queue"], sha, pl["plate"])
+            row = printqueue.started(conn, payload["queue"], sha, pl["plate"])
+        if row:
+            _queue_tried[t.pid] = row
         broadcast({"type": "queue"})
     return {"ok": True}
 
@@ -4843,6 +4845,7 @@ def bambu_config_delete(printer: str = ""):
         if meters.pop(pid, None):
             settings.save({"meters": meters})
     _start_pending.pop(pid, None)
+    _queue_tried.pop(pid, None)
     _sync_printers()
     with db.session() as conn:
         for r in conn.execute("SELECT id FROM spools WHERE printer_id = ? AND ams_slot IS NOT NULL", (pid,)).fetchall():
@@ -5031,6 +5034,7 @@ def _ctl_printer(payload: dict, printing: bool = False):
 # Q4: a print just started: the printer takes a few seconds to report it (until then it still says "finish"), and in
 # that time nothing may start a second one (a double press, the queue's next entry)
 START_PENDING_S = 90
+_queue_tried: dict = {}         # printer id -> the queue entry whose copy was sent to it last, until that print ends
 _start_pending: dict = {}       # printer id -> {at: when a print was sent, state, task: the printer's job state and task then}
 
 
@@ -5045,8 +5049,20 @@ def _starting(pid: str) -> bool:
     # and a second start in that moment is what this marker prevents)
     if time.time() - sp["at"] > START_PENDING_S or (t and jb["state"] != sp["state"]):
         _start_pending.pop(pid, None)       # the printer took it up (or never will): its own state counts again
+        if t and jb["state"] == sp["state"]:
+            queue_tried(pid, False)
         return False
     return True
+
+
+def queue_tried(pid: str, printed: bool) -> None:
+    """The print started last on this printer is over. Not printed (it failed before the first layer, or the printer
+    never began): its copy goes back into the queue."""
+    row = _queue_tried.pop(pid, None)
+    if row and not printed:
+        with db.session(write=True) as conn:
+            printqueue.back(conn, row)
+        broadcast({"type": "queue"})
 
 
 def _slot_setting(conn, tray: dict) -> Optional[dict]:

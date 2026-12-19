@@ -41,6 +41,7 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Abgebrochene Drucke und übersprungene Objekte** erkennt PixxelSpool und fragt, ob du die Reste wiegen oder die Mengen prüfen willst.
 - **Drucker-Meldungen einzeln ausschalten:** Optionen › Hinweise zeigt die letzten 10 Meldungen deiner Drucker und wie oft sie in 7 Tagen kamen. Was dich nicht stört, zum Beispiel die offene Tür, schaltest du dort ab und jederzeit wieder an.
 - **Glaseffekt bei Umschaltern** lässt sich abschalten (Optionen › Darstellung, je Gerät): Die Markierung gleitet dann ohne Glastropfen weiter.
+- **Ohne Leser:** Die Karte „Rolle auf den Leser legen“ hat einen Knopf „Manuell hinzufügen“.
 
 ### Geändert
 - **Druck starten:** Plätze mit einem anderen Material als in der Druckdatei sind gesperrt, denn Temperaturen und Geschwindigkeit stehen fest in der Datei. Andere Farben und Sorten desselben Materials gehen weiterhin.
@@ -112,6 +113,9 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Drucker ausgeschaltet:** Seine Karte sagt, warum es keine Verbindung gibt, statt nur „Fehler“. Hinweise des Druckers heißen nicht mehr Druckerfehler.
 - **Entwicklermodus des Druckers:** Schaltest du ihn später ein, merkt PixxelSpool das bei der nächsten Verbindung, ohne Neustart.
 - **iPhone im Querformat:** Einzelne Absätze sind nicht mehr viel zu groß.
+- **Warteschlange:** Ein Druck, der schon vor dem Start scheitert, zählt nicht mehr als gedruckt und wartet wieder in der Warteschlange.
+- **Rolle ohne Chip im AMS:** Von Hand zugeordnet gilt eine neue Rolle gleich als voll, statt bis zum ersten Druck als „unbekannt“.
+- **Meldungen am Handy:** Ein Tipp auf „Reste wiegen“ öffnet den passenden Druck mit seinen Mengen.
 
 ## [1.3.1-alpha.1] – 2026-12-13
 
