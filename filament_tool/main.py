@@ -1352,15 +1352,18 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
 async def events(request: Request):
     q: asyncio.Queue = asyncio.Queue()
     _subscribers.add(q)
+    # (signed out or the password changed meanwhile: an open page gets nothing more either)
+    allowed = lambda: (not auth.enabled() or auth.valid(request.cookies.get(auth.COOKIE, ""))
+                       or sidebar_signed_in(request) or ha_key_ok(request))
 
     async def stream():
         try:
             yield f"data: {json.dumps({'type': 'reader', **_reader_state})}\n\n"
-            # (signed out or the password changed meanwhile: an open page gets nothing more either)
-            while not await request.is_disconnected() and (not auth.enabled() or auth.valid(request.cookies.get(auth.COOKIE, ""))
-                                                           or sidebar_signed_in(request) or ha_key_ok(request)):
+            while not await request.is_disconnected() and allowed():
                 try:
                     data = await asyncio.wait_for(q.get(), timeout=15)
+                    if not allowed():
+                        break
                     yield f"data: {data}\n\n"
                 except asyncio.TimeoutError:
                     yield ": ping\n\n"
