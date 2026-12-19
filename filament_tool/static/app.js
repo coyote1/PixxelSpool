@@ -2384,7 +2384,7 @@ function yearScene(box, old) {
     return [...Array.from({ length: 81 }, (_, k) => { const p = probe.getPointAtLength(len * k / 80); return [x + p.x, TOP + p.y, HALF]; }), ...TREE[c].flatMap((t) => bend(t).map((p) => [x + p.x, TOP + p.y, p.r]))]; });
   let end = 320;
   for (let i = 0; i < N; i++) {
-    const y = FOOT - (i + 1) * LAYER, xs = spots.filter((q) => q[1] + q[2] > y && q[1] - q[2] < y + LAYER), dur = 240 - 150 * i / (N - 1);
+    const y = FOOT - (i + 1) * LAYER, xs = spots.filter((q) => q[1] + q[2] > y && q[1] - q[2] < y + LAYER), dur = 85 + 185 * (1 - i / (N - 1)) ** 1.5;
     layers.push({ y, from: Math.min(...xs.map((q) => q[0] - q[2])) - 2, to: Math.max(...xs.map((q) => q[0] + q[2])) + 8, at: end, dur }); end += dur;
   }
   const line = (c, more, cls = "yl") => `<path class="${cls}" d="${GLYPH[c]}" ${more}/>`, spot = (i, html) => `<g transform="translate(${X0 + i * STEP} ${TOP})">${html}</g>`, clip = calm ? "" : ' clip-path="url(#yclip)"';
@@ -2419,8 +2419,8 @@ function yearScene(box, old) {
     for (const p of b.p) { const from = Math.max(0, t - .34); stroke(Array.from({ length: 6 }, (_, k) => pos(p, from + (t - from) * k / 5)), p.col, 3.4 - 1.5 * t / T, fade); const [x, y] = pos(p, t); ball(x, y, 1.5, "#fff", fade * .9); }
     return true; };
   // the pink xx: they pop up, hop in turns (a hop has its height and the squeeze on landing) and crumble
-  const XX = [-25, 25].flatMap((c) => [-1, 1].map((d) => [c, d])), XR = 19, HOP = .6, HOPS = [30, 24, 18];
-  const xx = (b, t) => { const T = 4, HOLD = 2.7; if (t > T) return false;
+  const XX = [-25, 25].flatMap((c) => [-1, 1].map((d) => [c, d])), XR = 19, HOP = .52, HOPS = [38, 32, 24];
+  const xx = (b, t) => { const T = 3.8, HOLD = 2.4; if (t > T) return false;
     burst({ ...b, p: b.p }, t);
     const z = t < .5 ? 1 + .28 * Math.sin(t / .5 * Math.PI) : 1, e = Math.min(1, 1 - Math.exp(-9 * t)) * z, fall = Math.max(0, t - HOLD), a = 1 - (fall / (T - HOLD)) ** 1.4;
     for (const [c, d] of XX) {
@@ -2441,16 +2441,27 @@ function yearScene(box, old) {
   }
   box.classList.remove("still");
   // what is finished shows, of the layer being laid only as far as the nozzle got; every other one goes back from right to left
-  const head = $y(".xhead"), feet = $y(".yfeet"), sups = $y(".ysups"), [done, row] = box.querySelectorAll("#yclip rect"), to = (x, y) => { rail.style.transform = `translateY(${y.toFixed(1)}px)`; head.style.transform = `translateX(${x.toFixed(1)}px)`; };
+  const head = $y(".xhead"), feet = $y(".yfeet"), sups = $y(".ysups"), [done, row] = box.querySelectorAll("#yclip rect"), to = (x, y) => { rail.style.transform = `translateY(${y.toFixed(1)}px)`; head.style.transform = `translateX(${x.toFixed(1)}px) rotate(${lean.toFixed(1)}deg)`; };
+  const $cam = $y(".xcam"), far = $y(".xfar"), cam = (z, x, y, r = 0) => `translate(320px, 165px) rotate(${r.toFixed(2)}deg) scale(${z.toFixed(3)}) translate(${(-x).toFixed(1)}px, ${(-y).toFixed(1)}px)`;
+  let lean = 0, eye = 250, was = null, seen = 0;
+  // the camera: close to the nozzle and after it from side to side, climbing with the print
+  const follow = (x, y, now) => {
+    const dt = Math.min(50, now - seen) || 16, v = was === null ? 0 : (x - was) / dt, k = 1 - Math.exp(-dt / 95), u = Math.min(1, now / end); was = x; seen = now;
+    lean += (Math.max(-13, Math.min(13, v * 4.5)) - lean) * k; eye += (320 + (x - 320) * (.5 - .22 * u) - eye) * k;
+    $cam.style.transform = cam(2.15 - .75 * u, eye, 236 - 42 * u, -lean * .16); far.style.transform = `translateX(${((320 - eye) * .35).toFixed(1)}px)`;
+  };
   const lay = (now) => {
     const i = layers.findIndex((l) => now < l.at + l.dur), l = layers[i < 0 ? N - 1 : i], right = !((i < 0 ? N - 1 : i) % 2), u = Math.min(1, Math.max(0, (now - l.at) / l.dur)), x = right ? l.from + (l.to - l.from) * u : l.to - (l.to - l.from) * u;
-    if (i < 0) { if (sups.hasAttribute("clip-path")) { box.querySelectorAll("[clip-path='url(#yclip)']").forEach((g) => g.removeAttribute("clip-path")); feet.style.opacity = 1; $y(".xcam").insertBefore(sups, rail); }
-      const k = Math.min(1, (now - end) / 620); return to(x + (320 - x) * k, l.y - 4 * Math.min(1, k * 5) - (l.y + 186) * Math.max(0, (k - .2) / .8) ** 2.2); }
+    if (i < 0) { if (sups.hasAttribute("clip-path")) { box.querySelectorAll("[clip-path='url(#yclip)']").forEach((g) => g.removeAttribute("clip-path")); feet.style.opacity = 1; $cam.insertBefore(sups, rail);
+      // done: back to the whole picture with a swing
+      for (const el of [$cam, far]) { const from = el.style.transform || "none"; el.style.transform = "none"; el.animate([{ transform: from }, { transform: el === $cam ? cam(1, 320, 165) : "translateX(0px)" }], { duration: 720, easing: "cubic-bezier(.25,1.45,.45,1)" }); } }
+      const k = Math.min(1, (now - end) / 620); return to(x + (320 - x) * k, l.y - 4 * Math.min(1, k * 5) - (l.y + 186) * Math.max(0, (k - .2) / .8) ** 2.2, lean *= .9); }
     done.setAttribute("y", l.y + LAYER); done.setAttribute("height", FOOT - l.y - LAYER); row.setAttribute("y", l.y); row.setAttribute("x", right ? -200 : x); row.setAttribute("width", right ? x + 200 : 840 - x);
-    feet.style.opacity = Math.min(1, (i + u) / 4); to(x, i || now >= l.at ? l.y : l.y - 60 * (1 - now / l.at));
+    feet.style.opacity = Math.min(1, (i + u) / 4); const yy = i || now >= l.at ? l.y : l.y - 60 * (1 - now / l.at); follow(x, yy, now); to(x, yy);
   };
-  const START = end + 880, alive = [], t0 = performance.now(), shine = $y(".yshine"), tint = $y("#yglow");
-  let next = START + 2900, pink = START, printing = true;
+  const START = end + 620, alive = [], t0 = performance.now(), shine = $y(".yshine"), tint = $y("#yglow");
+  let next = START + 2400, pink = START, printing = true;
+  const volley = [[168, 70, 260], [478, 62, 420], [110, 118, 640], [530, 112, 760]];      // right after the xx
   const flash = (col) => { tint.style.color = col; shine.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 0 }], { duration: 1300, easing: "ease-out" }); };
   const send = (x, y, now) => { const c = cols[Math.floor(Math.random() * cols.length)], c2 = cols[Math.floor(Math.random() * cols.length)]; alive.push({ f: rocket, t: now, x, y, dx: rnd(-26, 26), col: c, then: { f: burst, x, y, col: c, p: strands(Math.round(rnd(22, 32)), rnd(46, 74), c, c2) } }); };
   const tick = () => {
@@ -2461,7 +2472,8 @@ function yearScene(box, old) {
       if (pink === START) { flash(PINK); alive.push(b); } else alive.push({ f: rocket, t: now, x: b.x, y: b.y, dx: rnd(-26, 26), col: PINK, then: b });
       pink = now + 11000;
     }
-    if (now >= next) { send(rnd(120, 520), rnd(34, 112), now); next = now + (Math.random() < .25 ? 180 : rnd(650, 1500)); }
+    while (volley.length && now >= START + volley[0][2]) { const [x, y] = volley.shift(); send(x, y, now); }
+    if (now >= next) { send(rnd(120, 520), rnd(34, 112), now); next = now + (Math.random() < .35 ? 140 : rnd(450, 1150)); }
     for (const b of [...alive]) if (!b.f(b, (now - b.t) / 1000)) { alive.splice(alive.indexOf(b), 1); if (b.then) { alive.push({ ...b.then, t: now }); flash(b.col); } }
     requestAnimationFrame(tick);
   };
@@ -2472,16 +2484,15 @@ function yearScene(box, old) {
     if (alive.length < 12) send(x, Math.min(y, 150), performance.now() - t0);
   };
   box.parentElement.style.setProperty("--hop", `${START + 60}ms`);      // the xx in the text hops with the one in the sky
-  const cam = (z, x, y) => `translate(320px, 165px) scale(${z}) translate(${-x}px, ${-y}px)`, all = end + 620;
-  $y(".xcam").animate([{ offset: 0, transform: cam(1.7, 320, 232) }, { offset: end * .84 / all, transform: cam(1.4, 320, 196), easing: "cubic-bezier(.45,0,.1,1)" }, { offset: 1, transform: cam(1, 320, 165) }], { duration: all, fill: "both" });
-  // the supports break off and fall from the plate
-  box.querySelectorAll(".ysup").forEach((g, i) => { const m = i % 2 ? 1 : -1;
-    g.animate([{ transform: "none" }, { transform: `translate(${m * 2}px, 0) rotate(${m * 5}deg)`, offset: .12 }, { transform: `translate(${m * 7}px, -15px) rotate(${m * 14}deg)`, offset: .36, easing: "cubic-bezier(.5,0,.9,.6)" }, { transform: `translate(${m * 30}px, 150px) rotate(${m * 85}deg)` }], { duration: 760, delay: end + 140 + i * 70, fill: "forwards" }); });
+  // the supports break off and fly away to both sides
+  box.querySelectorAll(".ysup").forEach((g, i) => { const m = [-1, -.45, .5, 1][i % 4], w = m < 0 ? -1 : 1;
+    g.animate([{ transform: "none" }, { transform: `translate(${w * 2}px, 0) rotate(${w * 6}deg)`, offset: .1, easing: "cubic-bezier(.1,.7,.5,1)" }, { transform: `translate(${m * 70}px, -62px) rotate(${w * 110}deg)`, offset: .46, easing: "cubic-bezier(.5,0,.9,.6)" }, { transform: `translate(${m * 150}px, 190px) rotate(${w * 300}deg)` }], { duration: 880, delay: end + 70 + i * 45, fill: "forwards" }); });
   // the digits jump one after the other, then again every few seconds
   box.querySelectorAll(".ydig").forEach((d) => {
-    const i = +d.dataset.i, hop = (h) => [{ transform: "none" }, { transform: "scale(1.06, .9)", offset: .03 }, { transform: `translateY(${-h}px) scale(.97, 1.04)`, offset: .09 }, { transform: "scale(1.05, .93)", offset: .15 }, { transform: "none", offset: .2 }, { transform: "none" }];
-    d.animate(hop(26), { duration: 4600, delay: START + 60 + i * 110, easing: "ease-in-out" });
-    d.animate(hop(9), { duration: 4600, delay: START + 4660 + i * 110, easing: "ease-in-out", iterations: Infinity });
+    const i = +d.dataset.i, m = i % 2 ? 1 : -1;
+    const hop = (h, r) => [{ transform: "none" }, { transform: "scale(1.12, .8)", offset: .035 }, { transform: `translateY(${-h}px) rotate(${m * r}deg) scale(.94, 1.08)`, offset: .1 }, { transform: "scale(1.1, .84)", offset: .165 }, { transform: `translateY(${-h * .22}px) scale(.99, 1.02)`, offset: .2 }, { transform: "none", offset: .235 }, { transform: "none" }];
+    d.animate(hop(46, 9), { duration: 3600, delay: START + 40 + i * 85, easing: "ease-in-out" });
+    d.animate(hop(17, 4), { duration: 3600, delay: START + 3640 + i * 110, easing: "ease-in-out", iterations: Infinity });
   });
 }
 // A Christmas tree, printed in one spiral from rainbow filament: the head circles around it, seen slightly from above; its
