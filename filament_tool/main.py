@@ -4705,7 +4705,7 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
         _wlog.info("Wireless reader %s: unreadable scan (%s)", r["name"], e)
         broadcast({"type": "readerror", "detail": "Tag not readable (not a Bambu tag, or slipped)"})
         return {"ok": False, "result": "error"}
-    if r.get("at") and _known_for_scale(tag):       # hung on its printer: nobody looks for its slot, the weight follows
+    if r.get("at") and scales.ready(r) and _known_for_scale(tag):       # hung on its printer: nobody looks for its slot, the weight follows
         return {"ok": True, "result": "ok", "kind": "known"}
     before = _last_scan
     try:

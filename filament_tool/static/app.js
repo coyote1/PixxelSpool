@@ -2285,7 +2285,9 @@ async function syncPanelSpool() {
 // the loading screen goes for good once it has faded: hidden, its animations would keep running and hold memory
 function bootDone() { document.body.classList.remove("booting"); setTimeout(() => $("#boot")?.remove(), 800); }
 async function refresh() {
+  const first = !overview;
   overview = await api("api/overview");
+  if (first && scales().length) drawWreaders();      // drawn before the printers' names were known
   if (SORT.on && !SORT.before) sortReplay();   // planned sort changes stay visible while new data comes in
   applyLang(); fillSettings();
   drawJob(); checkFit();
@@ -3271,7 +3273,7 @@ function amsItem(t, short = false) {
     : !sp?.ams_bound && typeof t.remain === "number" && t.remain >= 0 ? t.remain : null;
   const setOnPrinter = isExt(t) && t.type && t.type !== "Empty" ? `<div class="sub">${esc(L("Set on the printer: {0}", t.type))}</div>` : "";
   const sc = t.scale && scaleOf(t.scale), live = sc?.online && sc.calibrated && sc.cell === "ok";      // a PixxelScale is this holder
-  const left = live && sc.on && sp && sc.spool === sp.id ? scaleRest(sc) : null;
+  const left = live && sc.on && sp && sc.spool === sp.id && sc.why !== "too heavy" ? scaleRest(sc) : null;
   const what = empty ? (sc ? `${esc(L(live && sc.on ? sc.spool_new ? "New spool: add it to storage" : "Which spool is this?" : "no spool on it"))}<div class="sub">${esc(!live ? `${sc.name}: ${scaleState(sc).textContent}`
         : sc.on ? L("Turn it slowly on the scale until it beeps, or assign it here.") : L("Hang a spool on {0} and turn it until it beeps.", sc.name))}</div>`
       : isExt(t) ? `<span title="${esc(L("The printer can't tell whether a spool hangs here."))}">${esc(L("no spool assigned"))}</span>${setOnPrinter}` : T("amsEmpty"))
@@ -6129,7 +6131,7 @@ async function spoolAction(s, act, sure = false) {
       // "With spool" (weighed, the empty spool weight is subtracted) or "Filament only" (what is left, e.g. from the slicer)
       let mode = pref("weighMode", "gross");
       const pr = ask(`<span class="seg on-always wmode" role="group"><button type="button" data-wm="gross">${L("With spool")}</button><button type="button" data-wm="net">${L("Filament only")}</button></span>
-        <span class="wm-gross">${esc(scales().some(scaleReady) ? L("Put the spool on a scale and enter the weight, or hang it on the PixxelScale.") : L("Put the spool on the scale and enter the weight."))}${scales().filter(scaleReady).map((c) => `<button type="button" class="scaletake" data-scaletake="${esc(c.id)}" hidden></button>`).join("")}<span class="dlgnote">${esc(L("The empty spool weight is subtracted: {0} g. Full spool: {1} g of filament.", tare, net))}</span>
+        <span class="wm-gross">${esc(scales().some(scaleReady) ? L("Put the spool on a scale and enter the weight, or hang it on the PixxelScale.") : L("Put the spool on the scale and enter the weight."))}${scales().filter(scaleReady).map((c) => `<button type="button" class="scaletake" data-scaletake="${esc(c.id)}" hidden></button>`).join("")}<span class="dlgnote">${esc(L("The empty spool weight is subtracted: {0} g. Full spool: {1} g of filament.", tare, net).replace(/(\d) g\b/g, "$1\u00a0g"))}</span>
         ${noTare ? `<span class="dlgnote warnnote">${esc(L("No empty spool weight is set for {0}, so {1} g is assumed. The result can be off by quite a bit.", s.line, tare))}</span>` : ""}</span>
         <span class="wm-net">${esc(L("Enter how much filament is left, e.g. as the slicer shows it."))}<span class="dlgnote">${esc(L("Full spool: {0} g of filament.", net))}</span></span>${amsTag(s) ? `<span class="dlgnote">${esc(L("From then on this weight counts instead of the rough reading of the AMS, and PixxelSpool subtracts every print."))}</span>` : ""}`,
         { title: `${s.line} ${cname(s)}`, html: true, ok: L("Apply"), input: { type: "number", inputmode: "numeric", placeholder: WUNIT() === "oz" ? "22.6" : L("e.g. 640"), suffix: WSYM() },
@@ -14398,11 +14400,13 @@ function scaleRow(r, when, fw) {
   const hangs = !ok ? "" : !r.on ? `<span class="sub">${esc(L("Nothing on it"))}</span>`
     : sp ? `<button type="button" class="scalesp" data-scalespool="${r.spool}">${sw(sp)}<span>${title(sp)}</span></button>`
     : `<span class="sub">${esc(L(r.spool_new ? "New spool: add it to storage, then it gets its weight." : r.at ? "Spool without a read tag: turn it until it beeps, or assign it at the external holder." : "Spool without a read tag: turn it until it beeps."))}</span>`;
-  const big = ok && r.on ? (sp && g != null ? `<b>${gkg(g)}</b><small>${esc(L("Remaining"))}</small>` : r.grams != null ? `<b>${gkg(r.grams)}</b><small>${esc(L("with spool"))}</small>` : "") : "";
+  const big = ok && r.on ? (sp && g != null && r.why !== "empty" && r.why !== "too heavy" ? `<b>${gkg(g)}</b><small>${esc(L("Remaining"))}</small>` : r.grams != null ? `<b>${gkg(r.grams)}</b><small>${esc(L("with spool"))}</small>` : "") : "";
   return `<li class="scalerow" data-wr="${esc(r.id)}"><span class="scaleico ${st.className}">${icon("pixxelscale")}</span><div class="grow"><b>${esc(r.name)}</b>
       <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span> · ${esc(scalePlace(r))}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${hangs}${st.title ? `<span class="sub wrfw bad">${esc(st.title)}</span>` : ""}
       ${r.why === "too light" ? `<span class="sub wrfw bad">${esc(L("Lighter than its empty spool: check the empty spool weight of this filament, or zero the scale again."))}</span>` : ""}
+      ${r.why === "too heavy" ? `<span class="sub wrfw bad">${esc(L("Heavier than a full spool: zero the scale again, or check the weights of this filament."))}</span>` : ""}
+      ${r.why === "empty" ? `<span class="sub wrfw">${esc(L("This spool is marked as empty, its weight was not taken."))}</span>` : ""}
       ${r.nfc_missing || r.nfc_shaky ? `<span class="sub wrfw bad">${esc(r.nfc_missing ? L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") : L("The wires to the NFC module (PN532) have a loose contact."))}</span>` : ""}
       ${fw}${r.online && r.calibrated === false && r.cell === "ok" ? `<button type="button" class="primary small scalego" data-scaleset="">${L("Set up the scale")}</button>` : ""}</div>
       ${big ? `<span class="scalebig${r.steady ? "" : " moving"}">${big}</span>` : ""}
@@ -14450,6 +14454,8 @@ function setupScale(id, at = "") {
       const ok = o.state === "ok"; err = ok ? "" : busy === "zero" ? L("That did not work: the weight was not steady. Leave the scale alone for a moment and try again.") : L("That did not work: the weight was not steady, or nothing hangs on the scale.");
       busy = ""; if (ok) { step++; return draw(); }
     }
+    // PixxelSpool was restarted meanwhile: the order is gone
+    if (busy && d && !o && Date.now() - sent > 4000) { busy = ""; err = L("That did not work. Please try again."); }
     // before it is calibrated its grams mean nothing yet
     const real = c.calibrated && step !== 2;
     num.textContent = !c.online || bad ? "–" : !step ? "✓" : real && c.grams != null ? fmtW(c.grams) : c.steady ? "✓" : "…"; num.classList.toggle("moving", !c.steady && step > 0);
@@ -14470,6 +14476,10 @@ function setupScale(id, at = "") {
     if (!e.target.closest("[data-snext]")) return;
     if (step === 3) return sh.close(true);
     if (!step) { if (at === "place") return sh.close(true); step = 1; return draw(); }
+    // it was set up before and still shows a weight (with a wrong zero point: not clearly less than nothing)
+    const c = d || scaleOf(id) || {};
+    if (step === 1 && (c.calibrated || c.zero_off) && c.grams > (c.zero_off ? -50 : 50) &&
+        !await askConfirm(L("Something still seems to hang on the scale. If you set it to zero like this, every weight is wrong afterwards."), { title: L("Take everything off"), ok: L("Set to zero anyway") })) return;
     busy = step === 1 ? "zero" : "calibrate"; err = ""; sent = Date.now(); tick();
     try { await api(`api/wreader/${id}/scale`, { method: "POST", body: { do: busy, ...(busy === "calibrate" ? { g: Math.round(outW(plainNum(q("#scaleg").value))) } : {}) } }); }
     catch (x) { busy = ""; err = tr(x.message); tick(); }

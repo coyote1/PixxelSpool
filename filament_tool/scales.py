@@ -25,6 +25,8 @@ QUIET_S = 15 * 60       # weighed again within this time: no new history entry a
 OFF_S = 15              # empty this long = the spool was taken off (shorter: only lifted)
 SETTLE_S = 60           # after a print: first its grams are counted off, then the scale has the last word
 OTHER_G = 25            # without a tag: this much heavier or lighter than before is another spool
+LOAD_G = 50             # zeroed with more than this on it: the zero point is wrong
+HEAVY_G = 200           # this much heavier than a full spool (or 20 %, if that is more): that weight is wrong
 ORDER_S = 60            # an order the scale did not carry out by then has failed
 WATCH_S = 20            # a window shows the live weight: the scale says hello every second (renewed while it is open)
 
@@ -83,8 +85,11 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = No
     quiet = quiet or time.time() - _last.get(sid, 0) < QUIET_S
     try:
         with db.session(write=True) as conn:
-            if logic.get_spool(conn, sid)["status"] == "empty":
+            sp = logic.get_spool(conn, sid)
+            if sp["status"] == "empty":
                 return {"weigh": "empty"}
+            if _too_heavy(sp, grams):
+                return {"weigh": "too heavy"}
             w = brands.weigh(conn, sid, int(round(grams)), quiet=quiet)
     except logic.InventoryError as e:       # lighter than its empty spool: that weight is wrong
         if not quiet:
@@ -100,14 +105,19 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = No
     return {"rest_g": w["rest_g"], "pct": w["pct"], "place": sp.get("slot_id") or sp.get("ams_slot") or ""}
 
 
-def _off_by(sid: int, grams: float) -> float:
-    """Grams between the rest in the books and the scale (0: nothing to correct)."""
+def _too_heavy(sp: dict, grams: float) -> bool:
+    net = brands.net_g(sp)
+    return grams - brands.tare_g(sp) - net > max(HEAVY_G, net / 5)
+
+
+def _off_by(sid: int, grams: float) -> Optional[float]:
+    """Grams between the rest in the books and the scale (0: nothing to correct, None: the spool is marked as empty)."""
     with db.session() as conn:
         sp = logic.get_spool(conn, sid)
     if sp["status"] == "empty":
-        return 0
+        return None
     net, tare = brands.net_g(sp), brands.tare_g(sp)
-    if sp["remain_pct"] is None:
+    if sp["remain_pct"] is None or _too_heavy(sp, grams):
         return net
     rest = max(0.0, min(float(net), grams - tare))
     off = abs(rest - net * float(sp["remain_pct"]) / 100)
@@ -115,6 +125,13 @@ def _off_by(sid: int, grams: float) -> float:
 
 
 # ---------------------------------------------------------------- calls from the scale
+
+def ready(r: dict) -> bool:
+    """Set up and its load cell answers, as far as known: only then it sends the weight of a scanned spool."""
+    st = wireless_reader.state(r["id"])
+    cal = st.get("calibrated")
+    return not r.get("zero_off") and st.get("cell") in (None, "ok") and (r.get("cal") if cal is None else cal) is not False
+
 
 def valid(grams) -> bool:
     return isinstance(grams, (int, float)) and not isinstance(grams, bool) and grams == grams and 0 <= grams <= 20000
@@ -141,6 +158,8 @@ def arrived(r: dict, uid: str, tag: dict, grams) -> dict:
     """The spool scanned before hangs on the scale and its weight is steady."""
     if not valid(grams):
         return {"weigh": "invalid"}
+    if r.get("zero_off"):
+        return {"weigh": "zero"}
     tray = tag.get("tray_uid") or ""
     with _lock:
         sid = _by_tag(tray)
@@ -164,8 +183,8 @@ def heard(r: dict, p: dict) -> dict:
     with _lock:
         st = _state(r["id"])
         before = _shown(r)
-        _order_result(st, p)
-        if settings.load().get("setup_done") and p.get("calibrated") is True and p.get("cell") == "ok":
+        _order_result(r, st, p)
+        if not r.get("zero_off") and settings.load().get("setup_done") and p.get("calibrated") is True and p.get("cell") == "ok":
             try:
                 _follow(r, st, p)
             except logic.InventoryError as e:       # the spool was deleted meanwhile
@@ -217,8 +236,10 @@ def _follow(r: dict, st: dict, p: dict) -> None:
         if sid:
             on = {"uid": "", "tray": "", "spool": sid, "g": g}
             _hang(r, sid, g)
-    elif on and on["spool"] and idle and _off_by(on["spool"], g):
-        if at and _not_here(at, on["spool"]):           # assigned elsewhere or put away by hand: that counts
+    elif on and on["spool"] and idle and (off := _off_by(on["spool"], g)) is not None:
+        if not off:
+            st.pop("why", None)
+        elif at and _not_here(at, on["spool"]):           # assigned elsewhere or put away by hand: that counts
             on = None
         else:
             st["why"] = weigh(r, on["spool"], g, quiet=True).get("weigh")
@@ -255,17 +276,25 @@ def order(rid: str, do: str, g=None) -> dict:
         st = _state(rid)
         if not wireless_reader.online(rid):
             raise ValueError("The scale is not reachable right now")
-        st["order"] = {"id": max(int(time.time()), (st.get("order") or {}).get("id", 0) + 1), "do": do, "g": int(round(g)) if do == "calibrate" else 0,
+        # a scale that was set up before still shows a weight: something hangs on it. With a wrong zero point it shows
+        # about 0 while that still hangs there, and far less once it is gone
+        g0, off = wireless_reader.state(rid).get("grams"), bool(r.get("zero_off"))
+        known = off or (r.get("cal") and g0 is not None)
+        loaded = bool(known) and (g0 is None or g0 > (-LOAD_G if off else LOAD_G))
+        st["order"] = {"loaded": loaded, "id": max(int(time.time()), (st.get("order") or {}).get("id", 0) + 1), "do": do, "g": int(round(g)) if do == "calibrate" else 0,
                        "at": time.time(), "state": "waiting"}
     return live(r["id"])
 
 
-def _order_result(st: dict, p: dict) -> None:
+def _order_result(r: dict, st: dict, p: dict) -> None:
     o = st.get("order")
     if not o or o["state"] != "waiting":
         return
     if p.get("ack") == o["id"]:
         o["state"] = "ok" if p.get("ack_ok") is True else "failed"
+        wrong = True if o["do"] == "zero" and o["loaded"] else None
+        if o["state"] == "ok" and r.get("zero_off") != wrong:      # not ready until it is zeroed empty or calibrated
+            wireless_reader.keep(r, zero_off=wrong)
     elif time.time() - o["at"] > ORDER_S:
         o["state"] = "failed"
 
@@ -314,7 +343,7 @@ def place(rid: str, at: Optional[dict]) -> None:
 
 
 def _shown(r: dict) -> tuple:
-    return (str(r.get("on")), _state(r["id"]).get("why"))
+    return (str(r.get("on")), _state(r["id"]).get("why"), r.get("zero_off"))
 
 
 # ---------------------------------------------------------------- for the pages
@@ -323,7 +352,7 @@ def about(r: dict) -> dict:
     """What the list of readers shows about a scale: where it stands, what hangs on it."""
     on = r.get("on") or {}
     out = {"at": r.get("at"), "spool": on.get("spool"), "spool_new": bool(on and not on.get("spool")), "why": _state(r["id"]).get("why"),
-           "rest_g": None, "spool_name": "", "hex": None}
+           "rest_g": None, "spool_name": "", "hex": None, **({"zero_off": True, "calibrated": False} if r.get("zero_off") else {})}
     if on.get("spool"):
         with db.session() as conn:
             try:
