@@ -417,7 +417,7 @@ function spoolLabel(it) {
     ${dot ? `<span class="sw2" style="width:${dot.toFixed(2)}mm;height:${dot.toFixed(2)}mm;background:${esc(swatchBg(it))}"></span>` : ""}
     <div class="txt" style="gap:${(h * 0.025).toFixed(2)}mm">
       ${top ? `<span class="k" style="font-size:${small.toFixed(2)}mm">${esc(top)}</span>` : ""}
-      ${name ? `<span class="c" style="font-size:${big.toFixed(2)}mm">${port && S.swatch && !S.black ? `<i class="sw3" style="background:${esc(swatchBg(it))}"></i>` : ""}${esc(name)}</span>` : ""}
+      ${name ? `<span class="c" style="font-size:${big.toFixed(2)}mm">${port && S.swatch && !S.black ? `<i class="sw3" style="background:${esc(swatchBg(it))}"></i>` : ""}${esc(name).replace(/\//g, "/<wbr>")}</span>` : ""}
       ${det ? `<span class="d" style="font-size:${small.toFixed(2)}mm">${esc(det)}</span>` : ""}
       ${place ? `<span class="p" style="font-size:${(small * 1.12).toFixed(2)}mm">${esc(place)}</span>` : ""}
       ${!top && !name && !det && !place ? `<span class="c" style="font-size:${big.toFixed(2)}mm">#${it.id}</span>` : ""}</div>

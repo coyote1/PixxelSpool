@@ -6924,7 +6924,7 @@ function orderDialog(ed = null) {
     <button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>
     <h3>${head}</h3>
     <p class="sub">${ed ? L("Change colors, numbers and prices. Tick a color from your shopping list to add it; an unticked color goes back on the list. The price per spool is worked out again, also for spools that have arrived.")
-      : L("Record your order at Bambu Lab. When you scan them, the new spools get their price, with their share of shipping and credits.")}</p>
+      : L("Record your Bambu Lab order. When you scan the new spools, they get their price, with their share of shipping and credits.")}</p>
     <div class="ordcols">
     <div class="oa-list">
     <ul class="shop orditems" id="oItems">${all.map(rowHtml).join("")}</ul>
@@ -8637,7 +8637,7 @@ async function applyCabs(quiet) {   // true when the layout was saved; quiet: in
     if (res.ok && TIDY && (res.renamed || res.removed)) { TIDY = null; TIDY_OPEN = TIDY_LIST = false; tidySave(); }
     if (!res.ok) {
       $("#cabmsg").innerHTML = `<div class="msg">${L("<b>Not possible yet:</b> these slots still hold spools and would be removed. Please move or remove these spools first:")}
-        <ul>${res.blockers.map((x) => `<li><b>${esc(tr(x.slot))}</b> · ${esc(x.what)}</li>`).join("")}</ul></div>`;
+        <ul>${res.blockers.sort((a, z) => a.slot.localeCompare(z.slot, undefined, { numeric: true })).map((x) => `<li><b>${esc(tr(x.slot))}</b> · ${esc(x.what)}</li>`).join("")}</ul></div>`;
       beep(false);
     } else {
       cabDraft = null; resDraft = null; await refresh(); drawCabEditor();
@@ -11047,6 +11047,11 @@ function brandTagHelp() {
 function drawBrands() {
   const box = $("#brandbox"), d = brandData; if (!box || !d) return;
   const f = brandEdit;
+  // saving or deleting a color redraws this list: what has been typed into the line's form stays
+  if (f && drawBrands.form === f && $("#bfBrand")) Object.assign(f, { brand: $("#bfBrand").value, material: $("#bfMat").value, extra: $("#bfExtra").value, look: $("#bfLook").value,
+    net_g: outW($("#bfNet").value) ?? "", spool_g: outW($("#bfSpool").value) ?? null, price: plainNum($("#bfPrice").value), dry_temp: outT($("#bfDryT").value) ?? null, dry_hours: $("#bfDryH").value,
+    shop_url: $("#bfShop").value, count_empty: $("#bfCount").checked });
+  drawBrands.form = f;
   const form = f ? `<div class="brandform">
       <div class="optgrid">
         <span class="sub">${L("Brand")}</span><input id="bfBrand" value="${esc(f.brand || "")}" placeholder="${esc(L("e.g. Sunlu, eSun, Polymaker …"))}">
@@ -13516,7 +13521,7 @@ async function partDialog(p) {
   const prs = partPrinters();
   const mounts = (p?.mounted || []).map((m) => `<li><span class="grow"><span class="oname">${esc(m.printer)}</span><span class="ometa"><span class="sub">${esc(L("since {0}", dateShort(m.since)))} · ${esc(L("{0} print hours", partHrs(m.hours)))}${+p.life && m.hours >= +p.life ? ` · <b class="warntxt">${esc(L("Replace"))}</b>` : ""}</span></span></span>
     <button type="button" class="small" data-pun="${esc(m.id)}">${L("Unmount")}</button></li>`).join("");
-  const sh = ordSheet(p ? p.name : L("Add part"), esc(L("Nozzles, build plates, fans, blades … with how many you have and when to reorder. Mounted on a printer, PixxelSpool counts its print hours.")),
+  const sh = ordSheet(p ? p.name : L("Add part"), esc(L("Nozzles, build plates, fans, blades … with how many you have and when to reorder. For parts mounted on a printer, PixxelSpool counts the print hours.")),
     `<div class="kpis ordkpis oa-kpis">
       ${field("ptName", L("Name"), `value="${esc(p?.name || "")}" autocomplete="off" placeholder="${esc(L("e.g. Hardened steel nozzle 0.4 mm"))}"`, "odate")}
       <label class="kpi"><span class="sub">${esc(L("Kind"))}</span><span class="kin"><select id="ptKind">${PART_KIND_NAMES.map(([k, t]) => `<option value="${k}"${k === (p?.kind || partKind(p?.name)) ? " selected" : ""}>${esc(L(t))}</option>`).join("")}</select></span></label>${field("ptLife", L("Lasts (print hours)"), `type="number" min="0" max="100000" value="${p?.life || ""}" placeholder="–" title="${esc(L("For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster."))}"`)}
