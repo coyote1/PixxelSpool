@@ -68,6 +68,19 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Options › About:** "Request a feature" next to "Report a bug".
 
 ### Fixed
+- **Weighing around a print:** if you weigh a spool during or right after a print, change the spool, or PixxelSpool restarts in the middle, what is left is right now. Corrected amounts no longer make up filament either.
+- **Prints canceled and started again quickly** are no longer missing from the history, and “Not enough filament” comes for every print, without a false alarm after changing a spool.
+- **Print costs** belong to the plate that was printed and follow the price you really paid, even when the invoice comes later.
+- **Invoices:** if the number of spools differs from your order, the invoice counts. Printers and accessories on a mixed invoice become an order of their own.
+- **Parcels:** spools that had arrived without a parcel are no longer counted in, and a double tap does not create a second parcel.
+- **Restoring a backup:** damaged or unsuitable backups are refused with a clear message and your data stays as it is. After that no print shows the picture of another one.
+- **Back to an earlier version:** PixxelSpool no longer installs the version you left on its own. What only that version knows is back after the next update.
+- **Tidying up** also works when one storage takes several spools per color and another only one.
+- **Search:** “PLA black” finds all black PLA spools, every word counts for itself.
+- **“Select all”** in the storage only selects what the list shows.
+- **Unknown tag:** no color is chosen beforehand anymore, the most similar ones come first.
+- **Shopping list:** a full spool in use counts as a spare, and the minimum stock of a single color can be set to 0.
+- **Warning before a print** also for PET-CF in the AMS, and for PLA Glow and ASA-CF in the AMS lite.
 - **Colors:** names in narrow tiles are no longer split in the middle of a word. The filter “Missing” no longer shows colors that are already ordered.
 - **Spool runs out during a print:** one notification instead of up to four, with the print and the slot.
 - **Deleting notifications:** the list is no longer drawn anew, the others move up smoothly.

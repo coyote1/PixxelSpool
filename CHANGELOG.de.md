@@ -68,6 +68,19 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“.
 
 ### Behoben
+- **Wiegen rund um einen Druck:** Wiegst du während oder direkt nach einem Druck, wechselst die Rolle oder startet PixxelSpool mittendrin neu, stimmt der Rest jetzt. Auch berichtigte Druckmengen erfinden kein Filament mehr.
+- **Schnell abgebrochene und neu gestartete Drucke** fehlen nicht mehr im Verlauf, und „Nicht genug Filament“ kommt bei jedem Druck, ohne Fehlalarm nach einem Rollenwechsel.
+- **Druckkosten** gehören zur gedruckten Platte und folgen dem Preis, den du wirklich bezahlt hast, auch wenn die Rechnung erst später kommt.
+- **Rechnungen:** Steht dort eine andere Anzahl als in der Bestellung, gilt die Rechnung. Drucker und Zubehör auf einer gemischten Rechnung werden eine eigene Bestellung.
+- **Pakete:** Rollen, die schon ohne Paket da waren, zählen nicht mehr mit, und doppeltes Tippen legt kein zweites Paket an.
+- **Sicherung zurückspielen:** Beschädigte oder unpassende Sicherungen werden mit klarer Meldung abgelehnt, deine Daten bleiben unverändert. Danach zeigt kein Druck mehr das Bild eines anderen.
+- **Zurück auf eine frühere Version:** PixxelSpool installiert die verlassene Version nicht mehr von selbst. Was nur sie kennt, ist nach dem nächsten Update wieder da.
+- **Aufräumen** klappt auch, wenn ein Lager mehrere Rollen je Farbe nimmt und ein anderes nur eine.
+- **Suche:** „PLA schwarz“ findet alle schwarzen PLA-Rollen, jedes Wort zählt für sich.
+- **„Alle auswählen“** im Lager wählt nur, was die Liste gerade zeigt.
+- **Unbekannter Tag:** Es ist keine Farbe mehr vorgewählt, die ähnlichsten stehen oben.
+- **Einkaufsliste:** Eine volle Rolle in Benutzung zählt als Ersatz, und der Mindestbestand einer einzelnen Farbe lässt sich auf 0 stellen.
+- **Warnung vor dem Druck** auch bei PET-CF im AMS sowie PLA Glow und ASA-CF im AMS lite.
 - **Farben:** Namen werden in schmalen Kacheln nicht mehr mitten im Wort getrennt. Der Filter „Fehlt“ zeigt keine Farben mehr, die schon bestellt sind.
 - **Rolle während des Drucks leer:** Aus bis zu vier Mitteilungen wird eine, mit Druck und Platz.
 - **Mitteilungen löschen:** Die Liste baut sich dabei nicht mehr neu auf, die übrigen rücken weich nach.
