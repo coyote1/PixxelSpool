@@ -67,8 +67,8 @@
   .stage .w.out .halo { stroke:var(--quiet); stroke-width:6.5; }
   .onlyprint { display:none; }
   /* parts */
-  .parts { display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:12px; margin-top:16px; }
-  .parts.two { grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); }
+  .parts { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(270px, 100%), 1fr)); gap:12px; margin-top:16px; }
+  .parts.two { grid-template-columns:repeat(auto-fit, minmax(min(290px, 100%), 1fr)); }
   .part { display:flex; gap:14px; padding:15px 16px; border-radius:18px; background:var(--strong); border:1px solid var(--edge); }
   .part svg { width:38px; height:38px; flex:none; fill:none; stroke:var(--pink); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
   .part b { display:block; font-weight:600; line-height:1.3; } .part .sub b { display:inline; color:var(--ink); } .part .sub { font-size:.89rem; line-height:1.4; }
@@ -110,6 +110,7 @@
   @media (max-width:780px) { .wiregrid { grid-template-columns:minmax(0, 1fr); gap:14px; } .stage { top:60px; z-index:2; max-width:520px; margin:0 auto; width:100%; position:static; } }
   @media (max-width:620px) { main { padding:0 12px 48px; } .card { padding:22px 18px; border-radius:22px; } .hero { padding:34px 8px 26px; } .bar > div { padding:9px 14px; }
     .ways, .kinds { grid-template-columns:minmax(0, 1fr); } .row { flex-direction:column; align-items:stretch; } .row .seg button { flex:1; padding:8px 8px; } h2 { font-size:1.45rem; } .lang button { padding:4px 9px; } }
+  @media (max-width:370px) { .bar img { display:none; } }
   /* one sheet for the workbench or the repair shop: choice, parts and wiring */
   @media print {
     :root { --bg:#fff; --ink:#111; --quiet:#555; --line:#ccc; --accent:#1f6feb; --pink:#d81b78; --warn:#b26b00; --fill:#fff; --strong:#fff; --edge:#ddd; --hi:transparent; --shade:transparent; --track:#f3f3f1; --knob:#fff; --stage:#fff;

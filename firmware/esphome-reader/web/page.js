@@ -12,7 +12,7 @@ const T = (k) => window.TEXT[lang][k] ?? EN[k] ?? k;
 
 function setLang(l) {
   lang = l; document.documentElement.lang = l;
-  $$("[data-t]").forEach((e) => { e.innerHTML = T(e.dataset.t); });
+  $$("[data-t]").forEach((e) => { e.innerHTML = T(e.dataset.t).replace(/Wi-Fi/g, "Wi\u2011Fi"); });   // no line break inside
   $$("[data-lang]").forEach((b) => { b.classList.toggle("on", b.dataset.lang === l); b.setAttribute("aria-pressed", b.dataset.lang === l); });
     draw();
 }
