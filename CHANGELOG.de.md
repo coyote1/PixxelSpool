@@ -35,6 +35,7 @@ PixxelSpool selbst eine Sicherung.
 - **Credits:** Verlauf aus dem Bambu-Lab-Shop einfügen, Stand abgleichen; Guthaben (Geschenkkarte, Empfehlung) ist ein eigenes Feld.
 - **Abgebrochene Drucke und übersprungene Objekte** erkennt PixxelSpool und fragt, ob du die Reste wiegen oder die Mengen prüfen willst.
 - **Drucker-Meldungen einzeln ausschalten:** Optionen › Hinweise zeigt die letzten 10 Meldungen deiner Drucker und wie oft sie in 7 Tagen kamen. Was dich nicht stört, zum Beispiel die offene Tür, schaltest du dort ab und jederzeit wieder an.
+- **Glaseffekt bei Umschaltern** lässt sich abschalten (Optionen › Darstellung, je Gerät): Die Markierung gleitet dann ohne Glastropfen weiter.
 - **Kamera im kleinen Fenster** (Computer und Tablet): Ein Knopf auf dem Kamerabild löst es aus der Karte. Das Fenster bleibt auf jeder Seite vorn, du verschiebst es und ziehst es an den Ecken so groß, wie du es brauchst. Jedes Gerät merkt sich Platz und Größe.
 - **Stromkosten je Druck:** Hängt der Drucker an einer Steckdose mit Messung in Home Assistant, wählst du dort ihren Zähler und trägst deinen Preis pro kWh ein. Jeder Druck zeigt dann Verbrauch und Kosten, die Statistik die Summe pro Monat und Projekt (danke an @mohoel für die Idee).
 

@@ -195,9 +195,17 @@ function applyCalm() {
   document.documentElement.classList.toggle("nodim", !dim);
   // with "Reduce motion" nothing pulses: that switch is greyed out and cannot be switched
   const p = document.getElementById("hlpulse");
-  if (p) { p.disabled = on; p.checked = !on && pulse; p.closest(".optrow")?.classList.toggle("off", on); p.closest(".tgl")?.classList.toggle("off", on); }
+  // the drop of glass in the switches (on unless switched off, per device): it does not move either then
+  let glass = true;
+  try { glass = localStorage.getItem("knobGlass") !== "0"; } catch (e) {}
+  document.documentElement.classList.toggle("noglass", !glass);
+  for (const [el, val] of [[p, pulse], [document.getElementById("knobglass"), glass]]) {
+    if (!el) continue;
+    el.disabled = on; el.checked = !on && val; el.closest(".optrow")?.classList.toggle("off", on); el.closest(".tgl")?.classList.toggle("off", on);
+  }
 }
 SYS_CALM.addEventListener?.("change", applyCalm);
+applyCalm();   // also right at the start: without it the choices of this device only counted after the next change
 // element.animate() (sheets, lens, notes, intro …) ends at once while calm; whoever waits for .finished goes on
 {
   const anim = Element.prototype.animate;
@@ -1196,6 +1204,17 @@ function lensFrames(from, to, lifted = false, up = LENS_UP) {   // up: how high 
     { ...at(1, 1), transform: "scale(1)" },
   ].map((f) => Object.fromEntries(Object.entries(f).filter(([k]) => keys.includes(k) || k === "transform" || k === "offset" || k === "easing")));
 }
+// the highlight goes from one place to the next: as a drop of glass, or, with "Glass effect in switches" off, it only
+// glides over. ago: continue a move that began so many ms before
+const lensOn = () => !document.documentElement.classList.contains("noglass");
+function knobGo(k, host, from, to, { lifted = false, up = LENS_UP, ago = 0 } = {}) {
+  k.getAnimations().forEach((a) => a.cancel());
+  const glass = lensOn(), ms = glass ? 440 : 300, px = (r) => Object.fromEntries(Object.keys(to).map((x) => [x, r[x] + "px"]));
+  const a = glass ? k.animate(lensFrames(from, to, lifted, up), { duration: ms })
+    : k.animate([px(from), px(to)], { duration: ms, easing: "cubic-bezier(.3,.8,.3,1)" });
+  if (ago) a.currentTime = Math.min(ago, ms - 1);
+  if (glass) lensRide(k, host, a);
+}
 // the lens behind the active tab of the capsule: slides over like a drop of water
 let barKnobAt = null;
 function moveBarKnob(animate = false) {
@@ -1210,8 +1229,7 @@ function moveBarKnob(animate = false) {
   // the lens jump in size for a moment
   if (lifted) { k.style.transition = "none"; k.classList.remove("drag"); void k.offsetWidth; k.style.transition = ""; }
   if (animate && barKnobAt && (lifted || barKnobAt.left !== to.left || barKnobAt.width !== to.width) && lensMotion()) {
-    k.getAnimations().forEach((a) => a.cancel());
-    lensRide(k, cap, k.animate(lensFrames(barKnobAt, to, lifted), { duration: 440 }));
+    knobGo(k, cap, barKnobAt, to, { lifted });
   }
   Object.assign(k.style, { left: to.left + "px", width: to.width + "px" });
   barKnobAt = to;
@@ -1298,12 +1316,13 @@ document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () =>
       if (Math.abs(e.clientX - d.x0) < 8) return;
       d.live = true; try { cap.setPointerCapture(e.pointerId); } catch (err) {}
       k.getAnimations().forEach((a) => a.cancel()); k._ride = (k._ride || 0) + 1;
-      d.copy = lensCopy(k, cap); k.classList.add("lift", "drag");
-      const dd = d, tick = () => { if (d !== dd) return; lensFollow(k, dd.copy); requestAnimationFrame(tick); }; tick();
+      k.classList.add("drag");
+      if (lensOn()) { d.copy = lensCopy(k, cap); k.classList.add("lift"); }
+      const dd = d, tick = () => { if (d !== dd) return; lensFollow(k, dd.copy); requestAnimationFrame(tick); }; if (d.copy) tick();
     }
     const r = cap.getBoundingClientRect(), w = k.offsetWidth;
     const left = Math.max(4, Math.min(cap.clientWidth - 4 - w, e.clientX - r.left - cap.clientLeft - w / 2));
-    k.style.left = left + "px"; barKnobAt = { left, width: w }; lensFollow(k, d.copy);
+    k.style.left = left + "px"; barKnobAt = { left, width: w }; if (d.copy) lensFollow(k, d.copy);
   });
   cap.addEventListener("pointerup", (e) => end(e, true));
   cap.addEventListener("pointercancel", (e) => end(e, false));
@@ -1327,8 +1346,7 @@ function moveTabKnob(animate = false) {
   const still = !animate || !knobAt || calmOn();
   if (!still) {
     // liquid glass: the highlight lifts into a lens, glides over (stretching like gel) and sinks back
-    tabKnob.getAnimations().forEach((a) => a.cancel());
-    lensRide(tabKnob, nav, tabKnob.animate(lensFrames(knobAt, to), { duration: 440 }));
+    knobGo(tabKnob, nav, knobAt, to);
   }
   Object.assign(tabKnob.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
   knobAt = to;
@@ -1428,8 +1446,7 @@ function placeSegKnob(g, b, animate) {
     if (m?.from && ago < 460) {    // the old switch was mid-slide: finish that slide here
       slideCls(g, true); const to = knobRect(b);
       Object.assign(k.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
-      const a = lensMotion() ? k.animate(lensFrames(m.from, to), { duration: 440 }) : null;
-      if (a) { a.currentTime = Math.min(ago, 439); lensRide(k, g, a); }
+      if (lensMotion()) knobGo(k, g, m.from, to, { ago });
       k._at = to; if (key) knobMem.set(key, { ...m, at: to }); return;
     }
   }
@@ -1442,7 +1459,7 @@ function placeSegKnob(g, b, animate) {
     // full lift it stuck out of the panel at both sides) and stays flat (see lensFollow)
     k._flat = g.id === "optnav" && getComputedStyle(g).flexDirection === "column";
     const up = k._flat ? 1 + Math.min(LENS_UP - 1, 12 / to.width) : LENS_UP;
-    k.getAnimations().forEach((a) => a.cancel()); lensRide(k, g, k.animate(lensFrames(k._at, to, false, up), { duration: 440 }));
+    knobGo(k, g, k._at, to, { up });
   }
   else if (animate) slideKnob(k, k._at, to);
   Object.assign(k.style, { left: to.left + "px", top: to.top + "px", width: to.width + "px", height: to.height + "px" });
@@ -1767,6 +1784,7 @@ $("#budgetIn").onchange = async () => {
   await saveSettings({ budget: +v || 0 }); loadOrders();
 };
 $("#calmset").onchange = () => { setPref("calm", $("#calmset").checked ? "1" : "0"); applyCalm(); };
+$("#knobglass").onchange = () => { setPref("knobGlass", $("#knobglass").checked ? "1" : "0"); applyCalm(); };
 $("#hlpulse").onchange = () => { setPref("hlPulse", $("#hlpulse").checked ? "1" : "0"); applyCalm(); };
 $("#hldim").onchange = () => { setPref("hlDim", $("#hldim").checked ? "1" : "0"); applyCalm(); };
 $("#v3ddetail").onchange = () => setPref("v3dDetail", $("#v3ddetail").value);
@@ -7397,6 +7415,7 @@ function fillSettings() {
   $("#hmsquiet").checked = !!st.hms_quiet; $("#exthide").checked = st.show_ext === false; $("#lanctl").checked = st.lan_control === true; set("#jobdoneh", String(st.job_done_h ?? 12));
   $("#arcon").checked = st.archive !== false; set("#arcgb", String(st.archive_gb ?? 5)); $("#arcbak").checked = !!st.archive_backup; $("#arcbakrow").hidden = hostKind() !== "haapp"; document.querySelectorAll("[data-amsview]").forEach((b) => b.classList.toggle("on", b.dataset.amsview === (st.ams_view === "card" ? "card" : "printer"))); $("#fitwarn").checked = st.fit_warn !== false; $("#askempty").checked = st.ask_empty !== false; $("#showreach").checked = st.show_reach !== false;
   $("#calmset").checked = pref("calm", "0") === "1";
+  $("#knobglass").checked = pref("knobGlass", "1") !== "0" && !$("#knobglass").disabled;
   $("#hlpulse").checked = pref("hlPulse", "1") !== "0" && !$("#hlpulse").disabled; $("#hldim").checked = pref("hlDim", "0") === "1";
   $("#v3ddetail").value = pref("v3dDetail", "auto");
   drawStoreOpts();

@@ -3160,6 +3160,7 @@ button.catbtn .chev { color: var(--quiet); font-size: 20px; }
 /* dragging along the phone bar: the lens stays lifted under the finger */
 #tabbar .tabcap { touch-action: none; }
 #tabbar .tabknob2.drag { transform: scale(1.28); transition: transform .2s cubic-bezier(.3,1.4,.5,1), background .15s, box-shadow .15s; }
+:root.noglass #tabbar .tabknob2.drag { transform: none; }   /* "Glass effect in switches" off: it only follows the finger */
 @media (prefers-reduced-motion: reduce) { .tabknob.lift, .tabknob2.lift, .segknob.lift { transform: none !important; } }
 
 /* Status and notification menus: they spring out of their button like a drop of glass (and shrink back into it)
