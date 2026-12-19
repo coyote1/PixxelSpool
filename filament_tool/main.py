@@ -3521,7 +3521,44 @@ def _ha_spool(sp: Optional[dict], lang: str) -> Optional[dict]:
     full = float(sp.get("weight_g") or sp.get("net_g") or 0) or None
     return {"id": sp.get("id"), "name": " ".join(x for x in (sp.get("line"), color) if x), "line": sp.get("line"),
             "color_name": color, "hex": sp.get("hex"), "bambu_no": sp.get("bambu_no"), "remain_pct": pct,
-            "remain_g": round(full * pct / 100) if full and pct is not None else None, "slot": sp.get("slot_id")}
+            "remain_g": round(full * pct / 100) if full and pct is not None else None, "slot": sp.get("slot_id"),
+            "colors": _ha_colors(sp), "refill": bool(sp.get("is_refill"))}
+
+
+def _ha_colors(sp: dict) -> Optional[list]:
+    """The colors of a multi-color spool, None for one color."""
+    try:
+        cs = [c for c in json.loads(sp.get("colors") or "[]") if isinstance(c, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", c)]
+    except (ValueError, TypeError):
+        return None
+    return cs if len(cs) > 1 else None
+
+
+def _ha_storage(ov: dict, lang: str) -> tuple[list, list]:
+    """Every spool that is not empty, in the order of the storage view, and the shelves it lies in (rows of slot codes,
+    the free ones too): the entity "Spools in storage" and the dashboard card of the integration (idea and first version: mohoel)."""
+    cfg = ov.get("settings") or {}
+    names = {c["key"]: " · ".join(x for x in (c.get("name"), c.get("label")) if x) or c.get("code") for c in cfg.get("cabinets") or []}
+    names.update({r["key"]: r.get("name") or r.get("code") for r in cfg.get("reserves") or []})
+    spools, shelves, seen = [], {}, set()
+
+    def add(sp: dict, where: str, cab) -> None:
+        if sp["id"] in seen:
+            return
+        seen.add(sp["id"])
+        spools.append({**_ha_spool(sp, lang), "brand": sp.get("brand") or "Bambu Lab", "material": db.material(sp.get("line") or "") or None,
+                       "cabinet": cab, "location": "ams" if sp.get("ams_slot") else where})
+
+    for s in ov.get("slots") or []:
+        key, where = s.get("cabinet"), "storage" if s.get("kind") == "cabinet" else "overflow"
+        name = names.get(key) or key
+        shelf = shelves.setdefault((where, key), {"name": name, "reserve": where == "overflow", "rows": {}})
+        shelf["rows"].setdefault(s.get("row"), []).append(s["id"])
+        for sp in s.get("spools") or []:
+            add(sp, where, name)
+    for sp in ov.get("loose") or []:
+        add(sp, "none", None)
+    return spools, [{**x, "rows": list(x["rows"].values())} for x in shelves.values()]
 
 
 @app.get("/api/ha/state")
@@ -3567,8 +3604,9 @@ def ha_state(request: Request):
                          "ready": bool(nxt and nxt.get("ready") == pid),
                          "next": {"id": nxt["id"], "name": nxt["name"], "plate": nxt.get("plate"), "grams": nxt.get("grams"),
                                   "minutes": nxt.get("minutes")} if nxt else None})
+    storage, shelves = _ha_storage(ov, lang)
     return {"version": __version__, "advanced": adv_allowed(), "currency": st.get("currency") or "EUR",
-            "off": st.get("ha_off") or [],
+            "off": st.get("ha_off") or [], "storage": storage, "shelves": shelves,
             "emptied": [{"id": r["id"], "name": nm(r), "hex": r.get("hex")} for r in gone],     # spools used up in the last day
             "stock": {"spools": stats.get("spools"), "slots": stats.get("cabinet_slots"), "used": stats.get("cabinet_used"),
                       "free": max(0, (stats.get("cabinet_slots") or 0) - (stats.get("cabinet_used") or 0)),

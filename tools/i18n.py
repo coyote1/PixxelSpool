@@ -35,6 +35,7 @@ EXTRA = [
     # Options › Entities in Home Assistant (HA_ENT in app.js)
     "Filament today",
     "Free storage slots",
+    "Spools in storage (list)",
     "To buy",
     "Filament cost today",
     "Time left",
