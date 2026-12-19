@@ -5850,11 +5850,12 @@ function reachText(pid) {
     : d < 60 ? Lp(Math.round(d / 7), "about {0} week", "about {0} weeks") : d < 730 ? Lp(Math.round(d / 30), "about {0} month", "about {0} months") : L("more than 2 years");
 }
 // remaining filament: grams of the full weight and percent; weighed = filament only (scale reading minus the
-// empty spool), used for the grams while the percent still matches
+// empty spool), used for the grams while the percent still matches (a weighed spool knows tenths: a small print counts, too)
 function restOf(s) {
   const full = s.weight_g || s.net_g || 1000, pct = spoolPct(s);   // an unopened spool counts as full
   const wnet = s.measured_g != null ? Math.max(0, s.measured_g - (s.spool_g ?? SET().spool_g_default ?? 250)) : null;
-  const g = pct == null ? null : wnet != null && pct === Math.max(0, Math.min(100, Math.round(wnet * 100 / full))) ? wnet : Math.round(full * (s.weighed && s.remain_pct != null ? s.remain_pct : pct) / 100);
+  const wpct = wnet == null ? null : Math.min(100, wnet * 100 / full), still = wpct != null && (s.weighed && s.remain_pct != null ? Math.abs(s.remain_pct - wpct) < .06 : pct === Math.round(wpct));
+  const g = pct == null ? null : still ? wnet : Math.round(full * (s.weighed && s.remain_pct != null ? s.remain_pct : pct) / 100);
   return { full, pct, wnet, g };
 }
 async function editPrice(s) {
@@ -5881,7 +5882,7 @@ function factRows(s) {
     reach ? detRow(L("Lasts"), `<span>${esc(reach)} <span class="sub" title="${esc(L("All spools of this color, at your usage of the last {0} days", insights.usage.rate_days))}">(${esc(L("this color"))})</span></span>`) : "",
     s.measured_at && r.wnet != null ? detRow(L("Weighed"), `<span>${fmtW(r.wnet)} · ${ageVal(s.measured_at)}</span>`) : "",
     // weighed: the weight counts, not the AMS. Only where the AMS could measure (a Bambu tag) there is something to choose
-    s.weighed && amsTag(s) ? detRow(L("Remaining amount"), esc(L("by weight")), { fit: true, mark: "pen", attr: 'data-act="amsvalue"' }) : "",
+    s.weighed && amsTag(s) && s.status !== "empty" ? detRow(L("Remaining amount"), esc(L("by weight")), { fit: true, mark: "pen", attr: 'data-act="amsvalue"' }) : "",
     detRow(L("Price"), price != null ? money(price) + (s.price == null ? ` <span class="sub" title="${esc(L("Price of the line, set for all its colors. Tap to enter what this spool cost."))}">(${L("list price")})</span>` : "") : `<span class="sub">${L("not set")}</span>`, { fit: true, mark: "pen", attr: 'data-act="price"' }),
     detRow(L("Minimum stock"), minStock(s.product_id) ? esc(Lp(minStock(s.product_id), "{0} spool", "{0} spools")) : `<span class="sub">${L("none")}</span>`, { fit: true, mark: "pen", attr: 'data-act="minstock"' }),
     // OPT-3: the note (e.g. storage place, batch and comment from an import); "manuell erfasst" was an old fixed text

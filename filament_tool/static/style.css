@@ -218,7 +218,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 
 /* Home Assistant / AMS */
 .slot.ams { outline: 2px solid var(--accent); outline-offset: -2px; }
-.slot.ams::before { content: attr(data-ams); position: absolute; bottom: 3px; right: 4px; font-size: 9px; font-weight: 700;
+.slot.ams::before { content: attr(data-ams); position: absolute; top: 18px; right: 4px; font-size: 9px; font-weight: 700;
   background: var(--accent); color: #fff; border-radius: 4px; padding: 0 3px; }
 .slot.toreturn { outline: 2px solid var(--warn); outline-offset: -2px; animation: blink 1.6s ease-in-out infinite; }
 @keyframes blink { 50% { outline-color: transparent; } }
@@ -284,9 +284,9 @@ header { padding-top: max(12px, var(--sa-top)); }
   .cabwide .slot .id, .cabwide .slot .nm { display: none; }
   .cabwide .slot .no { font-size: 9px; letter-spacing: -.02em; }
   .cabwide .slot.free::after { content: attr(data-slot); font-size: 7px; opacity: .6; }
-  .cabwide .slot.ams::before { content: ""; width: 6px; height: 6px; padding: 0; border-radius: 50%; bottom: 2px; right: 2px; }
+  .cabwide .slot.ams::before { content: ""; width: 6px; height: 6px; padding: 0; border-radius: 50%; top: auto; bottom: 2px; right: 2px; }
   /* phones: the "AMS" label covered the color name in the small tiles; a dot instead (the blue outline says the rest) */
-  .slot.ams::before { content: ""; width: 7px; height: 7px; padding: 0; border-radius: 50%; bottom: 4px; right: 4px; }
+  .slot.ams::before { content: ""; width: 7px; height: 7px; padding: 0; border-radius: 50%; top: auto; bottom: 4px; right: 4px; }
   .cabwide .slot.unscanned::after { top: 2px; right: 2px; width: 4px; height: 4px; }
   .cabnarrow .slot { min-height: 0; aspect-ratio: 1 / 1; font-size: 10px; }
   .zonesep { margin: 10px 0 2px; font-size: 11px; }
@@ -2188,7 +2188,7 @@ label.check.toggle:has(input:focus-visible) { outline: 2px solid var(--accent); 
   #cabs .grid.tight .slot .id, #cabs .grid.tight .slot .nm, #cabs .grid.tight .slot .mat { display: none; }
   #cabs .grid.tight .slot .no { font-size: 10px; letter-spacing: -.02em; }
   #cabs .grid.tight .slot.free::after { content: attr(data-slot); font-size: 8px; opacity: .6; }
-  #cabs .grid.tight .slot.ams::before { content: ""; width: 6px; height: 6px; padding: 0; border-radius: 50%; bottom: 3px; right: 3px; }
+  #cabs .grid.tight .slot.ams::before { content: ""; width: 6px; height: 6px; padding: 0; border-radius: 50%; top: auto; bottom: 3px; right: 3px; }
   #cabs .grid.tight .slot.unscanned::after { top: 3px; right: 3px; width: 5px; height: 5px; }
   #cabs .grid.tight .rowlabel { font-size: 11px; }
 }
