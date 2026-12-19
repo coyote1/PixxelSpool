@@ -958,7 +958,9 @@ def tidy_steps(conn: sqlite3.Connection, target: dict) -> tuple:
         for sid, t in sorted(pending.items(), key=lambda x: order.get(x[1], 0)):
             if t in occ:
                 continue
-            occ.pop(cur[sid], None); occ[t] = sid
+            occ.pop(cur[sid], None)
+            if t in order:      # a reserve is never full
+                occ[t] = sid
             steps.append({"spool": spools[sid], "from": cur[sid], "to": t, "hold": False, "ams": spools[sid]["status"] == "in_use"})
             cur[sid] = t; del pending[sid]; moved = True
         if moved:

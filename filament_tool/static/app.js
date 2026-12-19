@@ -11198,7 +11198,7 @@ function drawStatsView() {
       <div class="kpi"><span class="sub">${L("Spools in stock")}</span><b>${st.spools}</b></div>
       <div class="kpi"><span class="sub">${L("Filament in stock")}</span><b>${kg(st.grams)}</b></div>
       <div class="kpi"><span class="sub">${withI(L("Stock value"), ihelp(L("Stock value: what the filament still in stock is worth, from the price of each spool times what is left on it. Empty spools don't count. Example: a 20 € spool with 250 g left counts 5 €.")))}</span><b>${st.priced ? money(st.value) : "–"}</b>${st.priced < st.spools ? `<span class="sub">${L("{0} of {1} spools with a price", st.priced, st.spools)}</span>` : ""}</div>
-      <div class="kpi"><span class="sub">${L("Usage last 30 days")}</span><b>${gkg(costM.grams)}</b>${costM.cost ? `<span class="sub">${atLeast(costM, money(costM.cost))}</span>` : ""}</div>
+      <div class="kpi"><span class="sub">${L("Usage last 30 days").replace(/(\d) /, "$1\u00a0")}</span><b>${gkg(costM.grams)}</b>${costM.cost ? `<span class="sub">${atLeast(costM, money(costM.cost))}</span>` : ""}</div>
       <div class="kpi"><span class="sub">${L("Prints recorded")}</span><b>${pa.count}</b>${pa.cost != null ? `<span class="sub">${atLeast(pa, money(pa.cost))}</span>` : ""}</div>
       ${pa.kwh != null ? `<div class="kpi"><span class="sub">${L("Electricity")}</span><b>${fmtKwh(pa.kwh)}</b>${pa.power != null ? `<span class="sub">${money(pa.power)}</span>` : ""}</div>` : ""}
     </div>
