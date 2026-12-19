@@ -826,7 +826,6 @@ addEventListener("pointerdown", (e) => {
   if (!t.closest("#stats")) $("#stats")?.classList.remove("open");
   if (!t.closest("#bell")) $("#bell")?.classList.remove("open");
   document.querySelectorAll(".moremenu > .menu[data-on]").forEach((m) => { if (!m.parentElement.contains(t)) menuShow(m, false); });
-  if (!t.closest(".phpt")) document.querySelectorAll(".phtip:not([hidden])").forEach((x) => { x.hidden = true; x.parentElement.querySelectorAll(".phpt.on").forEach((g) => g.classList.remove("on")); });
 }, { capture: true, passive: true });
 document.addEventListener("click", (e) => {
   const b = e.target.closest?.(".ihelp"), open = $("#ihelpPop");
@@ -11380,8 +11379,7 @@ function drawStatsView() {
     <div class="ovgrid stgrid2">
       <div>${lines.length ? stCard(L("Spending per line"), stList("lines", lines.map((l) => ({ name: l.line, sub: [Lp(l.spools, "{0} spool", "{0} spools"), l.refills ? Lp(l.refills, "{0} refill", "{0} refills") : ""].filter(Boolean).map((x) => `<span class="nobr">${esc(x)}</span>`).join(" · "), val: money(l.total), val2: esc(perKg(l.per_kg)), pct: 100 * l.total / ml }))), { sub: esc(rangeName()) }) : ""}</div>
       <div>${facts.length ? stCard(L("In detail"), `<ul class="strows stfacts">${facts.map(([t, v]) => `<li><span class="grow">${esc(t)}</span><b>${v}</b></li>`).join("")}</ul><p class="sub">${L("From the price paid per spool (settings of the page Shopping, or filled in from a recorded order).")}${sp.unpriced ? " " + esc(Lp(sp.unpriced, "{0} spool has no price yet.", "{0} spools have no price yet.")) : ""}</p>`) : ""}
-      ${(d.price_history || []).length ? stCard(L("Price history"), `<div class="phhead"><select id="phline" aria-label="${esc(L("Line"))}">${d.price_history.map((h, i) => `<option value="${i}" ${i === phSel ? "selected" : ""}>${esc(h.line)}</option>`).join("")}</select>
-        <span class="sub">${L("Paid per spool, by delivery day.")}</span></div><div id="phchart"></div>`, { id: "pricehist" }) : ""}</div>
+      ${(d.price_history || []).length ? stCard(`<span>${withI(esc(L("Price history")), ihelp(L("Paid per spool, by delivery day.")))}</span><select id="phline" aria-label="${esc(L("Line"))}">${d.price_history.map((h, i) => `<option value="${i}" ${i === phSel ? "selected" : ""}>${esc(h.line)}</option>`).join("")}</select>`, `<div id="phchart"></div>`, { id: "pricehist" }) : ""}</div>
     </div>`);
   bindStat("usage"); bindStat("money");
   if ($("#phline")) { $("#phline").onchange = () => { phSel = +$("#phline").value; drawPriceChart(); }; drawPriceChart(); }
@@ -11538,43 +11536,65 @@ function setStatTab(t) {
 }
 document.querySelectorAll("#stattabs [data-st]").forEach((b) => (b.onclick = () => b.dataset.st === "prints" ? openPrints("log") : setStatTab(b.dataset.st)));
 applyStatTab();
-// price history of one line: one line through the delivery prices, the line price as a dashed reference
+// price history of one line: spools and refills as two soft curves through the delivery prices, the line price dashed.
+// Above the chart stand the latest prices, or those of the delivery you point at or tap
 let phSel = 0, phW = 0, phT;
 addEventListener("resize", () => { clearTimeout(phT); phT = setTimeout(() => { const w = $("#phchart")?.clientWidth; if (w && Math.abs(w - phW) > 8) drawPriceChart(); }, 150); });
+// a smooth line that never swings past a price (monotone cubic): [[x, y], …] -> path
+function softPath(p) {
+  if (p.length < 3) return p.map(([x, y], i) => `${i ? "L" : "M"}${x.toFixed(1)} ${y.toFixed(1)}`).join("");
+  const n = p.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((p[i + 1][1] - p[i][1]) / ((p[i + 1][0] - p[i][0]) || 1));
+  m[0] = d[0]; m[n - 1] = d[n - 2];
+  for (let i = 1; i < n - 1; i++) m[i] = d[i - 1] * d[i] <= 0 ? 0 : 2 * d[i - 1] * d[i] / (d[i - 1] + d[i]);
+  let o = `M${p[0][0].toFixed(1)} ${p[0][1].toFixed(1)}`;
+  for (let i = 0; i < n - 1; i++) { const h = (p[i + 1][0] - p[i][0]) / 3; o += `C${(p[i][0] + h).toFixed(1)} ${(p[i][1] + m[i] * h).toFixed(1)} ${(p[i + 1][0] - h).toFixed(1)} ${(p[i + 1][1] - m[i + 1] * h).toFixed(1)} ${p[i + 1][0].toFixed(1)} ${p[i + 1][1].toFixed(1)}`; }
+  return o;
+}
 function drawPriceChart() {
   const h = statsData?.price_history?.[phSel] || statsData?.price_history?.[0], el = $("#phchart"); if (!h || !el) return;
   // F13: spools and refills are two lines, so a cheaper refill does not look like a price drop
   const series = [{ key: "spool", name: L("Spool"), pts: h.points || [] }, { key: "refill", name: L("Refill"), pts: h.refill_points || [] }].filter((s) => s.pts.length);
   // drawn at its real width (a fixed viewBox stretched the text and dots on wide screens)
-  const all = series.flatMap((s) => s.pts), W = Math.max(280, Math.round(el.clientWidth || 640)), H = 200, pl = 48, pr = 12, pt = 12, pb = 28;
-  const t = (d) => new Date(d + "T12:00").getTime(), days = all.map((p) => t(p.day)), t0 = Math.min(...days), t1 = Math.max(...days);
-  const vals = all.map((p) => p.price).concat(h.line_price != null ? [h.line_price] : []);
-  let lo = Math.min(...vals), hi = Math.max(...vals); const pad = Math.max(1, (hi - lo) * 0.15); lo = Math.max(0, Math.floor(lo - pad)); hi = Math.ceil(hi + pad);
-  const x = (d) => pl + (t1 === t0 ? (W - pl - pr) / 2 : (t(d) - t0) / (t1 - t0) * (W - pl - pr)), y = (v) => pt + (hi - v) / (hi - lo || 1) * (H - pt - pb);
-  const ticks = [lo, (lo + hi) / 2, hi];
-  const cur = CUR();
-  const first = all.reduce((a, p) => (t(p.day) < t(a.day) ? p : a)), last = all.reduce((a, p) => (t(p.day) > t(a.day) ? p : a));
-  const rows = series.flatMap((s) => s.pts.map((p) => ({ ...p, kind: s.name }))).sort((a, b) => t(a.day) - t(b.day));
-  phW = W;
-  el.innerHTML = `${series.length > 1 ? `<div class="phlegend">${series.map((s) => `<span class="ph-${s.key}"><i></i>${esc(s.name)}</span>`).join("")}</div>` : ""}<svg class="phsvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(L("Price history"))} ${esc(h.line)}">
-    ${ticks.map((v) => `<line class="phgrid" x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}"/><text class="phax" x="${pl - 6}" y="${y(v) + 4}" text-anchor="end">${Math.round(v)} ${esc(cur)}</text>`).join("")}
-    ${h.line_price != null ? `<line class="phref" x1="${pl}" x2="${W - pr}" y1="${y(h.line_price)}" y2="${y(h.line_price)}"/><text class="phax" x="${W - pr}" y="${y(h.line_price) - 5}" text-anchor="end">${esc(L("Line price"))} ${esc(money(h.line_price))}</text>` : ""}
-    ${series.map((s, si) => `<g class="ph-${s.key}">${s.pts.length > 1 ? `<polyline class="phline" points="${s.pts.map((p) => `${x(p.day)},${y(p.price)}`).join(" ")}"/>` : ""}
-      ${s.pts.map((p, i) => `<g class="phpt" data-s="${si}" data-i="${i}"><circle class="phhit" cx="${x(p.day)}" cy="${y(p.price)}" r="14"/><circle class="phdot" cx="${x(p.day)}" cy="${y(p.price)}" r="4.5"/></g>`).join("")}</g>`).join("")}
-    <text class="phax" x="${pl}" y="${H - 8}">${esc(dateShort(first.day))}</text><text class="phax" x="${W - pr}" y="${H - 8}" text-anchor="end">${esc(dateShort(last.day))}</text>
-  </svg><div class="phtip" hidden></div>
-  <details class="phtable"><summary>${L("As a table")}</summary><table><tr><th>${L("Delivery")}</th>${series.length > 1 ? `<th></th>` : ""}<th>${L("Spools")}</th><th>${L("Price")}</th></tr>${rows.map((p) => `<tr><td>${esc(dateShort(p.day))}</td>${series.length > 1 ? `<td>${esc(p.kind)}</td>` : ""}<td>${p.spools}</td><td>${esc(money(p.price))}</td></tr>`).join("")}</table></details>`;
-  const tip = el.querySelector(".phtip"), svg = el.querySelector("svg");
-  el.querySelectorAll(".phpt").forEach((g) => {
-    const show = () => {
-      const s = series[+g.dataset.s], p = s.pts[+g.dataset.i], r = svg.getBoundingClientRect(), k = r.width / W;
-      tip.innerHTML = `<b>${esc(money(p.price))}</b>${series.length > 1 ? ` · ${esc(s.name)}` : ""}<br><span class="sub">${esc(dateShort(p.day))} · ${esc(Lp(p.spools, "{0} spool", "{0} spools"))}</span>`;
-      tip.hidden = false; tip.style.left = `${x(p.day) * k}px`; tip.style.top = `${y(p.price) * k}px`;
-      el.querySelectorAll(".phpt").forEach((o) => o.classList.toggle("on", o === g));
-    };
-    g.addEventListener("pointerenter", show); g.addEventListener("click", show);
-    g.addEventListener("pointerleave", () => { tip.hidden = true; g.classList.remove("on"); });
-  });
+  const all = series.flatMap((s) => s.pts), t = (d) => new Date(d + "T12:00").getTime(), days = [...new Set(all.map((p) => p.day))].sort(), t0 = t(days[0]), t1 = t(days[days.length - 1]);
+  const vals = all.map((p) => p.price).concat(h.line_price != null ? [h.line_price] : []), mn = Math.min(...vals), mx = Math.max(...vals);
+  // clean numbers on the axis, with a little room above and below
+  const raw = Math.max(mx - mn, mx * .1, .5) / 3, p10 = 10 ** Math.floor(Math.log10(raw)), step = [1, 2, 2.5, 5, 10].map((x) => x * p10).find((x) => x >= raw - 1e-9);
+  const lo = Math.max(0, Math.floor((mn - step * .15) / step) * step), hi = Math.ceil((mx + step * .15) / step) * step, ticks = Array.from({ length: Math.round((hi - lo) / step) + 1 }, (_, i) => lo + i * step);
+  const dig = step % 1 ? (step * 10 % 1 ? 2 : 1) : 0, lab = (v) => `${nfix(v, dig)} ${CUR()}`, W = Math.max(250, Math.round(el.clientWidth || 640)), H = 226;
+  const pl = Math.max(...ticks.map((v) => lab(v).length)) * 6.2 + 10, pr = 12, pt = 12, pb = 26;
+  const x = (d) => pl + (t1 === t0 ? (W - pl - pr) / 2 : 8 + (t(d) - t0) / (t1 - t0) * (W - pl - pr - 8)), y = (v) => pt + (hi - v) / (hi - lo || 1) * (H - pt - pb), base = H - pb;
+  // days below the chart: first, last and what fits between them
+  const nx = t1 === t0 ? 1 : Math.min(days.length, Math.max(2, Math.floor((W - pl) / 90))), yrs = new Date(t0).getFullYear() !== new Date(t1).getFullYear();
+  const xt = []; for (let i = 0; i < nx; i++) { const want = t0 + (t1 - t0) * i / (nx - 1 || 1), d = days.reduce((a, b) => (Math.abs(t(b) - want) < Math.abs(t(a) - want) ? b : a)); if (!xt.includes(d)) xt.push(d); }
+  const gap = yrs ? 66 : 44, show = xt.filter((d, i) => i === 0 || i === xt.length - 1 || (x(d) - x(xt[0]) > gap && x(xt[xt.length - 1]) - x(d) > gap)).filter((d, i, a) => i === 0 || i === a.length - 1 || x(d) - x(a[i - 1]) > gap);
+  const rows = series.flatMap((s) => s.pts.map((p) => ({ ...p, kind: s.name }))).sort((a, b) => t(b.day) - t(a.day));
+  const open = !!el.querySelector(".phtable[open]"), refY = h.line_price != null ? y(h.line_price) : 0;
+  phW = el.clientWidth;
+  el.innerHTML = `<div class="phread"></div><svg class="phsvg" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${esc(L("Price history"))} ${esc(h.line)}">
+    <defs>${series.map((s) => `<linearGradient id="phg-${s.key}" class="ph-${s.key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity=".22"/><stop offset="1" stop-opacity="0"/></linearGradient>`).join("")}</defs>
+    ${ticks.map((v, i) => `<line class="phgrid${i ? "" : " b"}" x1="${pl}" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="phax" x="${pl - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${esc(lab(v))}</text>`).join("")}
+    ${h.line_price != null ? `<line class="phref" x1="${pl}" x2="${W}" y1="${refY}" y2="${refY}"/>` : ""}
+    ${series.map((s, i) => { const p = s.pts.map((q) => [x(q.day), y(q.price)]), d = softPath(p); return p.length > 1 && i === 0 ? `<path class="phfill" fill="url(#phg-${s.key})" d="${d}L${p[p.length - 1][0].toFixed(1)} ${base}L${p[0][0].toFixed(1)} ${base}Z"/>` : ""; }).join("")}
+    <line class="phcross" y1="${pt}" y2="${base}" x1="0" x2="0" visibility="hidden"/>
+    ${series.map((s) => `<g class="ph-${s.key}">${s.pts.length > 1 ? `<path class="phline" d="${softPath(s.pts.map((q) => [x(q.day), y(q.price)]))}"/>` : ""}${s.pts.map((q) => `<circle class="phdot" data-d="${q.day}" cx="${x(q.day).toFixed(1)}" cy="${y(q.price).toFixed(1)}" r="4"/>`).join("")}</g>`).join("")}
+    ${h.line_price != null ? `<text class="phax phreft" x="${W}" y="${(refY - 6).toFixed(1)}" text-anchor="end">${esc(L("Line price"))} ${esc(money(h.line_price))}</text>` : ""}
+    ${show.map((d, i) => `<text class="phax" x="${x(d).toFixed(1)}" y="${H - 6}" text-anchor="${show.length === 1 ? "middle" : i === 0 ? "start" : i === show.length - 1 ? "end" : "middle"}"${show.length > 1 && i === 0 ? ` dx="-5"` : i && i === show.length - 1 ? ` dx="${pr}"` : ""}>${esc(yrs ? dateShort(d) : fmtDayShort(new Date(d + "T12:00")))}</text>`).join("")}
+  </svg>
+  <details class="phtable"${open ? " open" : ""}><summary>${L("As a table")}<span class="chev" aria-hidden="true">›</span></summary><table><thead><tr><th>${L("Delivery")}</th>${series.length > 1 ? `<th></th>` : ""}<th class="num">${L("Spools")}</th><th class="num">${L("Price")}</th></tr></thead><tbody>${rows.map((p) => `<tr><td>${esc(dateShort(p.day))}</td>${series.length > 1 ? `<td>${esc(p.kind)}</td>` : ""}<td class="num">${p.spools}</td><td class="num">${esc(money(p.price))}</td></tr>`).join("")}</tbody></table></details>`;
+  const svg = el.querySelector("svg"), cross = el.querySelector(".phcross"); let sel = "";
+  const show1 = (day) => {
+    el.querySelector(".phread").innerHTML = series.map((s) => { const p = day ? s.pts.find((q) => q.day === day) : s.pts[s.pts.length - 1];
+      return `<div class="ph-${s.key}"><span class="sub"><i></i>${esc(s.name)}</span><b>${p ? esc(money(p.price)) : "–"}</b><span class="sub">${p ? `<span class="nobr">${esc(dateShort(p.day))}</span> · <span class="nobr">${esc(Lp(p.spools, "{0} spool", "{0} spools"))}</span>` : esc(dateShort(day))}</span></div>`; }).join("");
+    cross.setAttribute("visibility", day ? "visible" : "hidden"); if (day) { cross.setAttribute("x1", x(day)); cross.setAttribute("x2", x(day)); }
+    el.querySelectorAll(".phdot").forEach((c) => c.classList.toggle("on", c.dataset.d === day));
+  };
+  const near = (e) => { const r = svg.getBoundingClientRect(), px = (e.clientX - r.left) * W / r.width; return days.reduce((a, b) => (Math.abs(x(b) - px) < Math.abs(x(a) - px) ? b : a)); };
+  svg.onpointermove = (e) => { if (e.pointerType === "mouse" || e.buttons) show1(near(e)); };
+  svg.onpointerleave = () => show1(sel);
+  svg.onclick = (e) => { const d = near(e); sel = sel === d ? "" : d; show1(sel || (matchMedia("(hover: hover)").matches ? d : "")); };
+  svg.onkeydown = (e) => { const k = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (!k && e.key !== "Escape") return; e.preventDefault(); const i = sel ? days.indexOf(sel) : days.length - (k > 0 ? 1 : 0); sel = k ? days[Math.max(0, Math.min(days.length - 1, i + k))] : ""; show1(sel); };
+  show1("");
 }
 // print archive (archive.py): the files of recorded prints, to print them again or open them in Bambu Studio
 let arcData = null;

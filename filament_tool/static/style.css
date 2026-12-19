@@ -2411,22 +2411,6 @@ body.locked .dlgwrap { z-index: 950; }   /* the new recovery code after "Forgot 
 /* beta.2: projects */
 .pprojtag { color: var(--accent); }
 /* beta.2: price history (statistics) */
-#pricehist .phhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
-#phchart { position: relative; }
-.phsvg { width: 100%; height: auto; display: block; overflow: visible; }
-.phsvg .phgrid { stroke: var(--line); stroke-width: 1; }
-.phsvg .phax { fill: var(--quiet); font-size: 11px; }
-.phsvg .phref { stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 4 4; }
-.phsvg .phline { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
-.phsvg .phdot { fill: var(--accent); stroke: var(--card); stroke-width: 2; }
-.phsvg .phhit { fill: transparent; cursor: pointer; }
-.phsvg .phpt.on .phdot { r: 6; }
-.phtip { position: absolute; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none; padding: 6px 10px; border-radius: 10px;
-  background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 16px rgba(0,0,0,.12); font-size: 13px; white-space: nowrap; color: var(--ink); }
-.phtable { margin-top: 6px; font-size: 13px; color: var(--quiet); }
-.phtable table { border-collapse: collapse; margin-top: 4px; }
-.phtable td, .phtable th { padding: 2px 12px 2px 0; text-align: left; font-weight: 400; }
-.phtable th { color: var(--quiet); }
 /* beta.2: drag and drop in the storage grid (computer with mouse) */
 .slot[draggable="true"] { cursor: grab; }
 .slot.dragging { opacity: .45; }
@@ -2507,12 +2491,6 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 :root { --phrefill: #d9730d; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --phrefill: #de8420; } }
 :root[data-theme="dark"] { --phrefill: #de8420; }
-.phsvg .ph-refill .phline { stroke: var(--phrefill); stroke-dasharray: 6 4; }
-.phsvg .ph-refill .phdot { fill: var(--phrefill); }
-.phlegend { display: flex; gap: 14px; font-size: 13px; color: var(--quiet); margin: 4px 0 2px; }
-.phlegend span { display: inline-flex; align-items: center; gap: 6px; }
-.phlegend i { display: inline-block; width: 18px; border-top: 2px solid var(--accent); }
-.phlegend .ph-refill i { border-top: 2px dashed var(--phrefill); }
 .rfbtn { padding: 1px 8px; font-size: 12px; margin-left: 4px; color: var(--quiet); }
 .rfbtn.on { background: var(--phrefill); border-color: var(--phrefill); color: #fff; }
 
@@ -6031,3 +6009,18 @@ button.stbar:hover { background: color-mix(in srgb, var(--ink) 4%, transparent);
 @media (max-width: 700px) { #statsview .ordov .ordsw .swatch:nth-child(n+6) { display: none; } }
 .stcol em.l { left: 0; transform: none; } .stcol em.r { left: auto; right: 0; transform: none; }
 .stkpi .ihn { white-space: normal; }
+/* price history */
+#pricehist > h3 { display: flex; align-items: center; justify-content: space-between; gap: 10px; } #pricehist > h3 > span { min-width: 0; }
+#pricehist select { width: auto; max-width: 62%; min-height: 34px; margin: 0; padding: 5px 30px 5px 14px; border-radius: 99px; font-size: 14px; font-weight: 500; text-overflow: ellipsis; }
+.ph-spool { --phc: var(--accent); } .ph-refill { --phc: var(--phrefill); }
+.phread { display: flex; flex-wrap: wrap; gap: 8px 28px; margin: 4px 0 10px; min-height: 60px; } .phread > div { min-width: 118px; } .phread b { display: block; font-size: 23px; font-weight: 650; line-height: 1.2; } .phread .sub { display: block; font-size: 12.5px; }
+.phread i { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 50%; background: var(--phc); }
+.phsvg { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; } .phsvg:focus:not(:focus-visible) { outline: none; }
+.phsvg .phgrid { stroke: color-mix(in srgb, var(--ink) 9%, transparent); stroke-width: 1; } .phsvg .phgrid.b { stroke: color-mix(in srgb, var(--ink) 22%, transparent); }
+.phsvg .phax { fill: var(--quiet); font-size: 11px; } .phsvg .phreft { paint-order: stroke; stroke: var(--card); stroke-width: 4px; stroke-linejoin: round; }
+.phsvg .phref { stroke: var(--quiet); stroke-width: 1.5; stroke-dasharray: 6 4; } .phsvg .phcross { stroke: color-mix(in srgb, var(--ink) 35%, transparent); stroke-width: 1; }
+.phsvg .phline { fill: none; stroke: var(--phc); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; } .phsvg stop { stop-color: var(--phc); }
+.phsvg .phdot { fill: var(--phc); stroke: var(--card); stroke-width: 2; transition: r .12s ease; } .phsvg .phdot.on { r: 6.5px; }
+.phtable { margin-top: 10px; border-top: 1px solid var(--line); font-size: 13.5px; } .phtable summary { display: flex; align-items: center; justify-content: space-between; padding: 10px 0 2px; min-height: 28px; color: var(--quiet); cursor: pointer; list-style: none; } .phtable summary::-webkit-details-marker { display: none; }
+.phtable summary .chev { transform: rotate(90deg); transition: transform .2s ease; } .phtable[open] summary .chev { transform: rotate(-90deg); }
+.phtable table { width: 100%; border-collapse: collapse; margin-top: 4px; } .phtable td, .phtable th { padding: 7px 10px 7px 0; text-align: left; font-weight: 400; } .phtable tbody tr { border-top: 1px solid var(--line); } .phtable th { color: var(--quiet); font-size: 12.5px; } .phtable .num { text-align: right; font-variant-numeric: tabular-nums; } .phtable :is(td, th):last-child { padding-right: 0; }
