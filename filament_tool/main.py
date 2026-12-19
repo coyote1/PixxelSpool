@@ -2006,7 +2006,9 @@ def archive_print(sha: str, payload: dict = Body(...)):
         picked = {}
     if any(picked.get(fe["id"]) not in trays for fe in pl["filaments"]):
         raise logic.InventoryError("Choose a loaded slot for every filament")
-    # ARC-2: a slot with another material only after the user said yes to it in the dialog (force)
+    if any(archive.wrong_material(fe["type"], trays[picked[fe["id"]]]["type"]) for fe in pl["filaments"]):
+        raise logic.InventoryError("A slot holds another material than the file was sliced for. Slice it again in Bambu Studio.")
+    # ARC-2: another kind of the material, or one nobody knows, only after the user said yes to it in the dialog (force)
     if not payload.get("force") and any(not archive._same_type(fe["type"], trays[picked[fe["id"]]]["type"]) for fe in pl["filaments"]):
         raise logic.InventoryError("A slot holds another material than the print file asks for")
     m1, m2 = archive.mapping(m.get("filaments") or 0, {fe["id"]: picked[fe["id"]] for fe in pl["filaments"]})

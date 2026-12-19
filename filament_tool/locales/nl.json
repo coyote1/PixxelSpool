@@ -3940,5 +3940,8 @@
  "Ran out during a print on {0}.": "Leeg geraakt tijdens een print: {0}.",
  "{0} spool used up:": "{0} spoel is leeg:",
  "{0} spools used up:": "{0} spoelen zijn leeg:",
- "ran out": "leeg geraakt"
+ "ran out": "leeg geraakt",
+ "Other material: slice again in Bambu Studio": "Ander materiaal: opnieuw slicen in Bambu Studio",
+ "The AMS only holds other materials. They need slicing again in Bambu Studio.": "In de AMS zitten alleen andere materialen. Daarvoor moet je opnieuw slicen in Bambu Studio.",
+ "A slot holds another material than the file was sliced for. Slice it again in Bambu Studio.": "Een slot bevat ander materiaal dan waarvoor het bestand is gesliced. Slice het opnieuw in Bambu Studio."
 }

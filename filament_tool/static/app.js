@@ -11527,6 +11527,13 @@ async function printAgain(sha, pre = {}) {
   // ARC-2: the same material as the server takes it (archive._same_type): PLA fits PLA Matte, PLA Matte not PLA Silk
   const sameType = (a, b) => { const x = String(a || "").toUpperCase().replace(/-/g, " ").split(/\s+/).filter(Boolean), y = String(b || "").toUpperCase().replace(/-/g, " ").split(/\s+/).filter(Boolean);
     return !!(x.length && y.length && x[0] === y[0] && (x.length === 1 || y.length === 1 || x.join(" ") === y.join(" "))); };
+  // another material altogether: its temperatures are fixed in the file, so it cannot be chosen (archive.wrong_material)
+  const wrongMat = (fe, s) => { const w = (x) => String(x || "").toUpperCase().split(/[-\s]+/).filter(Boolean)[0]; return !!s && !!w(fe.type) && !!w(s.type) && w(fe.type) !== w(s.type); };
+  const slotOpts = (p, fe) => {
+    const opt = (s, off) => `<option value="${s.gid}"${off ? " disabled" : String(st.slots[fe.id]) === String(s.gid) ? " selected" : ""}>${esc(tr(s.name))} · ${esc(slotName(p, s))}${!off && !sameType(fe.type, s.type) ? " – " + esc(L("other material")) : ""}</option>`;
+    const no = p.slots.filter((s) => wrongMat(fe, s));
+    return p.slots.filter((s) => !no.includes(s)).map((s) => opt(s)).join("") + (no.length ? `<optgroup label="${esc(L("Other material: slice again in Bambu Studio"))}">${no.map((s) => opt(s, true)).join("")}</optgroup>` : "");
+  };
   // RM: the default slot of each filament: (a) the spool of the last print of this file, when it is in this printer's
   // AMS; (b) else a loaded slot of the same material with the closest color (CIEDE2000), one with the product used last
   // time first; (c) only within RP_TOL – a clearly other color stays open (with a hint where a fitting spool lies).
@@ -11603,7 +11610,8 @@ async function printAgain(sha, pre = {}) {
     const lt = st.last[fe.id], sp = inStore(fe, lt);
     const listed = !sp && lt?.product_id && (insights?.shopping?.noted || []).some((x) => x.id === lt.product_id);
     return `<p class="rphint warnc"><span>⚠︎ ${esc(L("Not in the AMS"))} · ${esc(!sp ? L("Not in stock.") : sp.ams_slot ? L("{0} is in {1} – put it into the AMS of this printer.", `${sp.line} ${cname(sp)}`, amsWhere(sp))
-      : L("{0} lies in {1} – put it into the AMS.", `${sp.line} ${cname(sp)}`, sp.slot_id))}</span>${prn()?.slots?.length ? `<span class="sub rpalt">${esc(L("Or choose another filament from the AMS."))}</span>` : ""}${listed
+      : L("{0} lies in {1} – put it into the AMS.", `${sp.line} ${cname(sp)}`, sp.slot_id))}</span>${prn()?.slots?.length ? `<span class="sub rpalt">${esc(prn().slots.some((s) => !wrongMat(fe, s)) ? L("Or choose another filament from the AMS.")
+        : L("The AMS only holds other materials. They need slicing again in Bambu Studio."))}</span>` : ""}${listed
       ? `<span class="sub">${esc(L("It is on your shopping list."))}</span>` : !sp && lt?.product_id ? ` <button class="small" data-rpshop="${lt.product_id}">${esc(L("Put on the shopping list"))}</button>` : ""}</p>`;
   };
   const rpSpool = (fe) => { const p = prn(), s = p && slotOf(p, st.slots[fe.id]); return s ? traySpool(p, s) : null; };   // the spool a filament prints from
@@ -11667,7 +11675,10 @@ async function printAgain(sha, pre = {}) {
   const draw = () => {
     const p = prn(), plate = pl(), auto = autoPick(p, plate?.filaments || []);
     st.auto = auto.out; st.why = auto.why; st.last = auto.last;
-    for (const fe of plate?.filaments || []) if (!(fe.id in st.slots)) st.slots[fe.id] = auto.out[fe.id] ?? "";
+    for (const fe of plate?.filaments || []) {
+      if (!(fe.id in st.slots)) st.slots[fe.id] = auto.out[fe.id] ?? "";
+      if (p && wrongMat(fe, slotOf(p, st.slots[fe.id]))) { st.slots[fe.id] = ""; st.manual.delete(fe.id); }      // also when the spool in the chosen slot was changed
+    }
     drawShot();
     // ARC-4: the reason of the printer the file was sliced for, not of the first one
     const fit = plan.printers.find((x) => x.why !== "Sliced for another printer model") || plan.printers[0];
@@ -11691,7 +11702,7 @@ async function printAgain(sha, pre = {}) {
       ${!why && plan.model && !p.model ? `<p class="sub dnote">${esc(L("PixxelSpool does not know the model of this printer: check that the file was sliced for it."))}</p>` : ""}
       ${why ? adv || `<p class="sub dnote">${esc(why)}${fit?.why === "Not while the printer is printing" && !pre.queue ? ". " + esc(L("In the queue it is up as soon as the printer is free.")) : ""}${plan.printers.length ? "" : ` <a href="#" data-rpaddpr>${esc(L("Add printer"))}</a>`}</p>` : `<h4 class="rsec">${L("Filaments")}</h4>
       <dl class="dlist rpfils">${(plate?.filaments || []).map((fe) => `<div class="drow rpfil${st.slots[fe.id] === "" ? " rpmiss" : ""}" data-rpfil="${fe.id}"><dt data-rpwhat="${fe.id}">${rpWhat(fe)}</dt><dd>
-        <select data-rpslot="${fe.id}" aria-label="${esc(L("Slot"))}"><option value="">${L("Choose slot")}</option>${p.slots.map((s) => `<option value="${s.gid}"${String(st.slots[fe.id]) === String(s.gid) ? " selected" : ""}>${esc(tr(s.name))} · ${esc(slotName(p, s))}${!sameType(fe.type, s.type) ? " – " + esc(L("other material")) : ""}</option>`).join("")}</select></dd>${rpHint(fe)}</div>`).join("")}</dl>
+        <select data-rpslot="${fe.id}" aria-label="${esc(L("Slot"))}"><option value="">${L("Choose slot")}</option>${slotOpts(p, fe)}</select></dd>${rpHint(fe)}</div>`).join("")}</dl>
       ${detList([
         `<div class="drow tglrow"><label class="tgl"><input type="checkbox" role="switch" data-rp="level"${st.level ? " checked" : ""} aria-label="${esc(L("Bed leveling"))}"><span class="tglui" aria-hidden="true"></span>${L("Bed leveling")}</label></div>`,
         `<div class="drow tglrow"><label class="tgl"><input type="checkbox" role="switch" data-rp="lapse"${st.lapse ? " checked" : ""} aria-label="${esc(L("Timelapse"))}"><span class="tglui" aria-hidden="true"></span>${L("Timelapse")}</label></div>`,

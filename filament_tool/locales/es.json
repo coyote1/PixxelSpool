@@ -3940,5 +3940,8 @@
  "Ran out during a print on {0}.": "Se agotó durante una impresión: {0}.",
  "{0} spool used up:": "{0} bobina agotada:",
  "{0} spools used up:": "{0} bobinas agotadas:",
- "ran out": "agotada"
+ "ran out": "agotada",
+ "Other material: slice again in Bambu Studio": "Otro material: vuelve a laminar en Bambu Studio",
+ "The AMS only holds other materials. They need slicing again in Bambu Studio.": "En el AMS solo hay otros materiales. Para usarlos, vuelve a laminar en Bambu Studio.",
+ "A slot holds another material than the file was sliced for. Slice it again in Bambu Studio.": "Una ranura contiene un material distinto del que se usó al laminar el archivo. Vuelve a laminarlo en Bambu Studio."
 }

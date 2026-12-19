@@ -3940,5 +3940,8 @@
  "Ran out during a print on {0}.": "Vidée pendant une impression : {0}.",
  "{0} spool used up:": "{0} bobine vide :",
  "{0} spools used up:": "{0} bobines vides :",
- "ran out": "vidée"
+ "ran out": "vidée",
+ "Other material: slice again in Bambu Studio": "Autre matière : à retrancher dans Bambu Studio",
+ "The AMS only holds other materials. They need slicing again in Bambu Studio.": "L'AMS ne contient que d'autres matières. Pour les utiliser, retranche le fichier dans Bambu Studio.",
+ "A slot holds another material than the file was sliced for. Slice it again in Bambu Studio.": "Un emplacement contient une autre matière que celle prévue au tranchage. Retranche le fichier dans Bambu Studio."
 }

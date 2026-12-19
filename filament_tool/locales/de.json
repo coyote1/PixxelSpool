@@ -3940,5 +3940,8 @@
  "Ran out during a print on {0}.": "Beim Druck leer geworden: {0}.",
  "{0} spool used up:": "{0} Rolle ist leer:",
  "{0} spools used up:": "{0} Rollen sind leer:",
- "ran out": "leer geworden"
+ "ran out": "leer geworden",
+ "Other material: slice again in Bambu Studio": "Anderes Material: in Bambu Studio neu slicen",
+ "The AMS only holds other materials. They need slicing again in Bambu Studio.": "Im AMS liegen nur andere Materialien. Dafür musst du in Bambu Studio neu slicen.",
+ "A slot holds another material than the file was sliced for. Slice it again in Bambu Studio.": "Ein Platz enthält ein anderes Material, als für die Datei geslict wurde. Slice sie in Bambu Studio neu."
 }

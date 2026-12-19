@@ -566,6 +566,13 @@ def _same_type(a: str, b: str) -> bool:
     return bool(a and b and a[0] == b[0] and (len(a) == 1 or len(b) == 1 or a == b))
 
 
+def wrong_material(a: str, b: str) -> bool:
+    """Another material altogether (PLA file, PETG in the slot): its temperatures are fixed in the print file, so it has
+    to be sliced again. Not for what nobody knows, nor within one material (PLA, PLA-CF)."""
+    a, b = str(a or "").upper().replace("-", " ").split(), str(b or "").upper().replace("-", " ").split()
+    return bool(a and b and a[0] != b[0])
+
+
 def suggest(filaments: list, slots: list) -> dict:
     """A slot (gid) for each filament of a plate: one with the same material and the closest color.
     {filament id: gid or None}."""
