@@ -43,7 +43,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
   <div id="bell" class="bell"><button class="bellbtn" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><i class="badge" hidden></i></button><div class="bellbody"></div></div>
   <button id="burger" class="burger" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <span class="hbreak" aria-hidden="true"></span>
-  <nav class="tabs" id="nav"><button data-view="storage" class="on"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5 12 4l9.5 5.5"/><path d="M4.5 8.5V20h15V8.5"/><rect x="7.5" y="14" width="4" height="3.5" rx=".5"/><rect x="12.5" y="14" width="4" height="3.5" rx=".5"/><rect x="10" y="10" width="4" height="3.5" rx=".5"/></svg><span data-t="tabStorage"></span></button><button data-view="printerview" class="phoneonly" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3" width="17" height="18" rx="2.5"/><rect x="6.5" y="6" width="11" height="10" rx="1"/><path d="M10.5 6v2.2l1.5 1.3 1.5-1.3V6"/><path d="M8.5 14h7"/><path d="M7.5 18.5h3"/></svg><span>Printer</span></button><button data-view="print"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h15M4 11h8M4 16h6"/><path d="m14 12.2 6.5 4-6.5 4z"/></svg><span>Jobs</span></button><button data-view="catalog"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2.5" width="6" height="17" rx="1.6"/><rect x="4" y="2.5" width="6" height="17" rx="1.6" transform="rotate(28 7 17)"/><rect x="4" y="2.5" width="6" height="17" rx="1.6" transform="rotate(56 7 17)"/><circle cx="7" cy="17" r="1"/></svg><span data-t="tabCatalog"></span></button><button data-view="reorg" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16"/><path d="m3.5 7.5 3.5-3.5 3.5 3.5"/><path d="M17 20V4"/><path d="m20.5 16.5-3.5 3.5-3.5-3.5"/></svg><span data-t="tabReorg"></span> <span id="reorgcount"></span></button><button data-view="statsview"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx=".6"/><rect x="10.5" y="6.5" width="3" height="11" rx=".6"/><rect x="15.5" y="13.5" width="3" height="4" rx=".6"/></svg><span>Statistics</span></button><button data-view="tools"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span data-t="tabTools"></span></button><div class="navstatus" id="navstatus"></div></nav>
+  <nav class="tabs" id="nav"><button data-view="storage" class="on"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9.5 12 4l9.5 5.5"/><path d="M4.5 8.5V20h15V8.5"/><rect x="7.5" y="14" width="4" height="3.5" rx=".5"/><rect x="12.5" y="14" width="4" height="3.5" rx=".5"/><rect x="10" y="10" width="4" height="3.5" rx=".5"/></svg><span data-t="tabStorage"></span></button><button data-view="printerview" class="phoneonly" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3" width="17" height="18" rx="2.5"/><rect x="6.5" y="6" width="11" height="10" rx="1"/><path d="M10.5 6v2.2l1.5 1.3 1.5-1.3V6"/><path d="M8.5 14h7"/><path d="M7.5 18.5h3"/></svg><span>Printer</span></button><button data-view="print"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h15M4 11h8M4 16h6"/><path d="m14 12.2 6.5 4-6.5 4z"/></svg><span>Jobs</span></button><button data-view="shop"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h2.6l2.3 11h10.4l2.2-8H6"/><circle cx="8.6" cy="19" r="1.5"/><circle cx="16.6" cy="19" r="1.5"/></svg><span>Shopping</span></button><button data-view="catalog"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2.5" width="6" height="17" rx="1.6"/><rect x="4" y="2.5" width="6" height="17" rx="1.6" transform="rotate(28 7 17)"/><rect x="4" y="2.5" width="6" height="17" rx="1.6" transform="rotate(56 7 17)"/><circle cx="7" cy="17" r="1"/></svg><span data-t="tabCatalog"></span></button><button data-view="reorg" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16"/><path d="m3.5 7.5 3.5-3.5 3.5 3.5"/><path d="M17 20V4"/><path d="m20.5 16.5-3.5 3.5-3.5-3.5"/></svg><span data-t="tabReorg"></span> <span id="reorgcount"></span></button><button data-view="statsview"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16"/><rect x="5.5" y="11" width="3" height="6.5" rx=".6"/><rect x="10.5" y="6.5" width="3" height="11" rx=".6"/><rect x="15.5" y="13.5" width="3" height="4" rx=".6"/></svg><span>Statistics</span></button><button data-view="tools"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span data-t="tabTools"></span></button><div class="navstatus" id="navstatus"></div></nav>
   <div id="navdim" class="navdim" hidden></div>
   <div id="stats" class="stats"></div>
 </header>
@@ -79,6 +79,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="optwrap">
     <nav id="optnav" class="optnav" aria-label="Categories"></nav>
     <div id="optmain">
+    <div id="optelse" class="optelse" hidden></div>
     <div class="optcat" data-cat="stock" data-ico="box">
       <h2 class="optgroup">Storage</h2>
     <div class="tool" id="layouttool">
@@ -146,54 +147,6 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div id="brandbox"></div>
     </div>
     </div>
-    <div class="optcat" data-cat="shop" data-ico="store">
-      <h2 class="optgroup">Shopping</h2>
-    <div class="tool" id="ordertool">
-      <h3>Orders and Bambu Lab credits</h3>
-      <div class="optgroups">
-        <section id="ordertool">
-          <h4>Orders</h4>
-          <div id="orderbox"></div>
-          <div class="optcard"><div class="optrow"><span>After an order, say when the storage has too few free slots</span><label class="tgl"><input type="checkbox" role="switch" id="spacewarn" aria-label="After an order, say when the storage has too few free slots"><span class="tglui" aria-hidden="true"></span></label></div>
-            <div class="optrow"><span>Apply invoices without asking<small class="ohint">When everything on the invoice fits: the prices go to the order and its spools at once</small></span><label class="tgl"><input type="checkbox" role="switch" id="invauto" aria-label="Apply invoices without asking"><span class="tglui" aria-hidden="true"></span></label></div>
-            <label class="optrow"><span>Monthly budget<small class="ohint">For orders and purchases. Shows a bar above the orders and a notice at 90 %. Empty: no budget</small></span><span class="inline"><input id="budgetIn" inputmode="decimal" data-money placeholder="–" aria-label="Monthly budget"> <span class="cursym">€</span></span></label>
-            <div class="optrow"><span>Remind me to add the invoice<small class="ohint">A week after an order without its invoice, a notice in the bell</small></span><label class="tgl"><input type="checkbox" role="switch" id="invremind" aria-label="Remind me to add the invoice"><span class="tglui" aria-hidden="true"></span></label></div></div>
-        </section>
-        <section>
-          <h4>Bambu Lab credits</h4>
-          <div id="creditbox"></div>
-        </section>
-      </div>
-    </div>
-    <div class="tool" id="suptool">
-      <h3>Suppliers</h3>
-      <div id="supbox"></div>
-    </div>
-    <div class="tool" id="parttool">
-      <h3>Spare parts and accessories</h3>
-      <div id="partbox"></div>
-    </div>
-    <div class="tool" id="bulktool">
-      <h3>Volume discount</h3>
-      <p class="sub">Bambu Lab often gives a discount from 4 spools on during a sale. The steps change from sale to sale: switch it on while one runs and adjust the steps. Recording an order then suggests the discounted prices, and the shopping list shows how many spools are missing for the next step.</p>
-      <div id="bulkbox"></div>
-    </div>
-    <div class="tool" id="mintool">
-      <h3>Minimum stock</h3>
-      <div class="optrow"><span>Minimum stock for all colors <span class="sub">If you have fewer spools of a color than this, it goes on the shopping list. Applies to every color you have or had. A minimum you set for a single color counts instead.</span></span><span><input id="setMinAll" type="number" min="0" max="9" inputmode="numeric"> spools</span></div>
-      <div class="actions"><button class="primary" id="saveMin">Save</button></div>
-      <div class="optrow"><span>Show how long a color lasts<small class="ohint">Estimated from your usage</small></span><label class="tgl"><input type="checkbox" role="switch" id="showreach" aria-label="Show how long a color lasts"><span class="tglui" aria-hidden="true"></span></label></div>
-    </div>
-    <div class="tool" id="pricetool">
-      <h3>Prices</h3>
-      <h4>Standard price per line</h4>
-      <p class="sub">What one spool of a line normally costs. It is suggested when you add a spool by hand and is used for value and print costs wherever a spool has no price of its own. Bambu Lab lines start with the prices of the Bambu Lab shop (euro only); change them to what you usually pay. Next to each line: what you actually paid on average.</p>
-      <div id="pricebox"></div>
-      <h4 class="prsub">Prices per delivery</h4>
-      <p class="sub">What you paid per spool for a delivery. Applies to all spools of the line stored on that day.</p>
-      <div id="delivbox"></div>
-    </div>
-    </div>
     <div class="optcat" data-cat="alerts" data-ico="bell">
       <h2 class="optgroup">Alerts and notifications</h2>
     <div class="tool" id="warntool">
@@ -250,38 +203,16 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     
     <div class="optcat" data-cat="devices" data-ico="printer">
       <h2 class="optgroup">Devices and connections</h2>
-    <div class="tool" id="bambutool">
-      <h3>Printer</h3>
-      <p class="sub nowiz">Connects locally on your home network – no cloud, no Bambu account.</p>
-      <div class="optcard bbcard"><ul id="bbList" class="bblist"></ul><div class="optfoot" id="bbAddRow"><button class="small" id="bbAdd">+ Add printer</button></div></div>
-      <div class="optcard vpcard nowiz" id="vpopt">
-        <div class="optrow"><span><span class="vptitle">Virtual printer <span class="badge alpha" title="Alpha: for experienced users">α Alpha</span></span><small class="ohint" id="vpstate">Send from Bambu Studio straight into the print queue.</small></span><div class="vpact"><button type="button" class="small" id="vpsetup">Details</button><label class="tgl"><input type="checkbox" role="switch" id="vpon" aria-label="Virtual printer"><span class="tglui" aria-hidden="true"></span></label></div></div>
-      </div>
-      <div id="bbForm" class="bbform" hidden>
-        <b id="bbFormTitle"></b>
-        <div class="optrow"><span>Name</span><input id="bbName" type="text" maxlength="40" placeholder="e.g. H2C workshop" autocomplete="off"></div>
-        <div class="optrow"><span>IP address<button type="button" class="ihelp" data-ihelp="bbIp" data-fill="bb" data-bb="net" aria-label="Where do I find this?" title="Where do I find this?">ⓘ</button></span><input id="bbIp" type="text" inputmode="url" placeholder="192.168.1.50" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
-        <div class="optrow"><span>Serial number<button type="button" class="ihelp" data-ihelp="bbSerial" data-fill="bb" data-bb="sn" aria-label="Where do I find this?" title="Where do I find this?">ⓘ</button></span><input id="bbSerial" type="text" placeholder="e.g. 31B8BP…" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
-        <div class="optrow"><span>Access code<button type="button" class="ihelp" data-ihelp="bbCode" data-fill="bb" data-bb="net" aria-label="Where do I find this?" title="Where do I find this?">ⓘ</button></span><input id="bbCode" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div>
-        <p class="sub">The access code is only stored locally in PixxelSpool.</p>
-        <div class="actions"><button class="primary" id="bbSave">Test connection and save</button><button id="bbCancel">Cancel</button></div>
-      </div>
-      <div id="bbOut"></div>
-      <div class="optgroups nowiz">
+      <div id="devgrid" class="devgrid"></div>
+    <div class="tool" id="prnopts">
+      <h3>Printer card</h3>
+      <div class="optgroups">
         <section>
           <h4>Prints</h4>
           <div class="optcard">
             <div class="optrow"><span>Warn when a filament does not suit<small class="ohint">When a print starts with Bambu Lab filament that needs another nozzle, an enclosure or a spool holder.</small></span><label class="tgl"><input type="checkbox" role="switch" id="fitwarn" aria-label="Warn when a filament does not suit"><span class="tglui" aria-hidden="true"></span></label></div>
             <div class="optrow"><span>Show finished prints<small class="ohint">How long they stay in the printer card.</small></span><select id="jobdoneh"><option value="1">1 hour</option><option value="3">3 hours</option><option value="6">6 hours</option><option value="12">12 hours</option><option value="24">24 hours</option><option value="0">until the next print</option></select></div>
             <div class="optrow"><span>Also show notes without a description<small class="ohint">Codes Bambu Lab sends without any text, mostly harmless. They appear as a grey line in the printer card.</small></span><label class="tgl"><input type="checkbox" role="switch" id="hmsquiet" aria-label="Also show notes without a description"><span class="tglui" aria-hidden="true"></span></label></div>
-          </div>
-        </section>
-        <section>
-          <h4>Print archive</h4>
-          <div class="optcard">
-            <div class="optrow"><span>Keep print files<small class="ohint">To print them again or open them in Bambu Studio. Printing again needs the advanced control (LAN mode).</small></span><label class="tgl"><input type="checkbox" role="switch" id="arcon" aria-label="Keep print files"><span class="tglui" aria-hidden="true"></span></label></div>
-            <div class="optrow"><span>Room for print files<small class="ohint" id="arcuse"></small></span><select id="arcgb"><option value="1">1 GB</option><option value="2">2 GB</option><option value="5">5 GB</option><option value="10">10 GB</option><option value="20">20 GB</option><option value="50">50 GB</option></select></div>
-            <div class="optrow" id="arcbakrow"><span>In Home Assistant backups<small class="ohint">Makes every backup bigger by the print files.</small></span><label class="tgl"><input type="checkbox" role="switch" id="arcbak" aria-label="In Home Assistant backups"><span class="tglui" aria-hidden="true"></span></label></div>
           </div>
         </section>
         <section id="camopt">
@@ -298,16 +229,46 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
             <div class="optrow"><span>Hide external spools<small class="ohint">Turn on if you only print with the AMS. An assigned spool still shows.</small></span><label class="tgl"><input type="checkbox" role="switch" id="exthide" aria-label="Hide external spools"><span class="tglui" aria-hidden="true"></span></label></div>
           </div>
         </section>
-        <section>
-          <h4>LAN mode</h4>
-          <div class="optcard">
-            <div class="optrow"><span>Advanced control<small class="ohint">Only for printers in LAN-only mode with developer mode. PixxelSpool can then do more, e.g. read AMS slots again. The Bambu Handy app and the cloud don't work in this mode.</small><button type="button" class="linkbtn advlink" data-advguide>How to turn it on</button></span><label class="tgl"><input type="checkbox" role="switch" id="lanctl" aria-label="Advanced control"><span class="tglui" aria-hidden="true"></span></label></div>
-            <div id="lanprn" class="lanprn" hidden></div>
-          </div>
-        </section>
       </div>
     </div>
-    <div class="tool" id="readertool">
+    <div class="tool" id="arcopts">
+      <h3>Print archive</h3>
+          <div class="optcard">
+            <div class="optrow"><span>Keep print files<small class="ohint">To print them again or open them in Bambu Studio. Printing again needs the advanced control (LAN mode).</small></span><label class="tgl"><input type="checkbox" role="switch" id="arcon" aria-label="Keep print files"><span class="tglui" aria-hidden="true"></span></label></div>
+            <div class="optrow"><span>Room for print files<small class="ohint" id="arcuse"></small></span><select id="arcgb"><option value="1">1 GB</option><option value="2">2 GB</option><option value="5">5 GB</option><option value="10">10 GB</option><option value="20">20 GB</option><option value="50">50 GB</option></select></div>
+            <div class="optrow" id="arcbakrow"><span>In Home Assistant backups<small class="ohint">Makes every backup bigger by the print files.</small></span><label class="tgl"><input type="checkbox" role="switch" id="arcbak" aria-label="In Home Assistant backups"><span class="tglui" aria-hidden="true"></span></label></div>
+          </div>
+    </div>
+    <div class="tool" id="lanopts">
+      <h3>Advanced control</h3>
+          <div class="optcard">
+            <div class="optrow"><span>Use advanced control<small class="ohint">Only for printers in LAN-only mode with developer mode. PixxelSpool can then do more, e.g. read AMS slots again. The Bambu Handy app and the cloud don't work in this mode.</small><button type="button" class="linkbtn advlink" data-advguide>How to turn it on</button></span><label class="tgl"><input type="checkbox" role="switch" id="lanctl" aria-label="Advanced control"><span class="tglui" aria-hidden="true"></span></label></div>
+            <div id="lanprn" class="lanprn" hidden></div>
+          </div>
+    </div>
+    <div class="tool" id="vpopts">
+      <h3>Virtual printer <span class="badge alpha" title="Alpha: for experienced users">α Alpha</span></h3>
+      <div class="optcard vpcard" id="vpopt">
+        <div class="optrow"><span><span class="vptitle">Use the virtual printer</span><small class="ohint" id="vpstate">Send from Bambu Studio straight into the print queue.</small></span><div class="vpact"><button type="button" class="small" id="vpsetup">Details</button><label class="tgl"><input type="checkbox" role="switch" id="vpon" aria-label="Virtual printer"><span class="tglui" aria-hidden="true"></span></label></div></div>
+      </div>
+    </div>
+    <div class="optwins" hidden>
+    <div class="tool optwin" id="bambutool">
+      <h3>Printer</h3>
+      <p class="sub nowiz">Connects locally on your home network – no cloud, no Bambu account.</p>
+      <div class="optcard bbcard"><ul id="bbList" class="bblist"></ul><div class="optfoot" id="bbAddRow"><button class="small" id="bbAdd">+ Add printer</button></div></div>
+      <div id="bbForm" class="bbform" hidden>
+        <b id="bbFormTitle"></b>
+        <div class="optrow"><span>Name</span><input id="bbName" type="text" maxlength="40" placeholder="e.g. H2C workshop" autocomplete="off"></div>
+        <div class="optrow"><span>IP address<button type="button" class="ihelp" data-ihelp="bbIp" data-fill="bb" data-bb="net" aria-label="Where do I find this?" title="Where do I find this?">ⓘ</button></span><input id="bbIp" type="text" inputmode="url" placeholder="192.168.1.50" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <div class="optrow"><span>Serial number<button type="button" class="ihelp" data-ihelp="bbSerial" data-fill="bb" data-bb="sn" aria-label="Where do I find this?" title="Where do I find this?">ⓘ</button></span><input id="bbSerial" type="text" placeholder="e.g. 31B8BP…" autocomplete="off" autocapitalize="characters" spellcheck="false"></div>
+        <div class="optrow"><span>Access code<button type="button" class="ihelp" data-ihelp="bbCode" data-fill="bb" data-bb="net" aria-label="Where do I find this?" title="Where do I find this?">ⓘ</button></span><input id="bbCode" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false"></div>
+        <p class="sub">The access code is only stored locally in PixxelSpool.</p>
+        <div class="actions"><button class="primary" id="bbSave">Test connection and save</button><button id="bbCancel">Cancel</button></div>
+      </div>
+      <div id="bbOut"></div>
+    </div>
+    <div class="tool optwin" id="readertool">
       <h3>NFC reader</h3>
       <h4 class="rsec nowiz nohaapp">Reader on a cable</h4>
       <p class="sub nohaapp" id="readerinfo"></p>
@@ -355,8 +316,9 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         <p class="sub" id="srvhint"></p>
       </div>
     </div>
-    <div class="tool" id="hatool">
-      <h3>Home Assistant → PixxelSpool</h3>
+    <div class="tool optwin" id="hawin">
+      <h3>Home Assistant</h3>
+    <div class="wintab" id="hatool" data-tab="Sensors and plugs">
       <p class="sub nowiz">Home Assistant supplies temperature and humidity for your storage, the room air and the printers' plugs.</p>
       <div class="optcard hacard">
         <div class="optrow nowiz"><span>Use Home Assistant<small class="ohint" id="haInfo"></small></span><label class="tgl"><input type="checkbox" role="switch" id="haon" aria-label="Use Home Assistant"><span class="tglui" aria-hidden="true"></span></label></div>
@@ -387,8 +349,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         </div>
       </div>
     </div>
-    <div class="tool" id="haouttool">
-      <h3>PixxelSpool → Home Assistant <span class="badge">test</span></h3>
+    <div class="wintab" id="haouttool" data-tab="In Home Assistant">
       <p class="sub">The PixxelSpool integration brings printers, storage and the print queue into Home Assistant as entities, for your dashboards and automations.</p>
       <div class="optcard haint" id="haint">
         <ol class="haintsteps">
@@ -414,6 +375,8 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         <p class="sub">Example: a button starts the next print on the A1. Choose your button's event and the printer's button entity.</p>
         <pre class="cmd" translate="no" id="haintyaml"></pre>
       </details>
+    </div>
+    </div>
     </div>
     </div>
     <div class="optcat" data-cat="app" data-ico="sliders">
@@ -628,10 +591,59 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div id="spending" class="tool insight foldbox" data-sv="money" hidden></div>
     <div id="statsbox"><p class="sub">…</p></div>
   </section>
+  <section id="shop" hidden>
+    <div id="shopkpis" class="shopkpis"></div>
+    <div class="shopacts">
+      <button type="button" class="primary" id="shopNew"><span class="ico" data-ico="plus"></span><span>Record an order</span></button>
+      <button type="button" id="shopAdd"><span class="ico" data-ico="store"></span><span>Other shop</span></button>
+      <button type="button" id="invImport"><span class="ico" data-ico="file"></span><span>Import invoices</span></button>
+      <span class="moremenu" id="shopScan" hidden></span>
+    </div>
+    <div class="shopbar">
+    <div class="seg-chips shoptabs" id="shoptabs" role="radiogroup" aria-label="Show">
+      <button type="button" data-shp="orders">Orders</button><button type="button" data-shp="list">Shopping list</button><button type="button" data-shp="sups">Suppliers</button><button type="button" data-shp="parts">Spare parts</button>
+    </div>
+      <span class="grow"></span>
+      <button type="button" class="shopico" id="ordHelp" aria-label="How orders, credits and invoices work" title="How orders, credits and invoices work"><span class="ico" data-ico="info"></span></button>
+      <button type="button" class="shopico" id="shopGear" aria-label="Settings" title="Settings"><span class="ico" data-ico="sliders"></span></button>
+    </div>
+    <div class="shoppage" id="ordertool" data-shpage="orders">
+      <div id="orders" class="tool insight foldbox open" hidden></div>
+      <div id="orderbox"></div>
+    </div>
+    <div class="shoppage" data-shpage="list" hidden><div id="shopping" class="tool insight foldbox open"></div></div>
+    <div class="shoppage" id="suptool" data-shpage="sups" hidden><div id="supbox"></div></div>
+    <div class="shoppage" id="parttool" data-shpage="parts" hidden><div id="partbox"></div></div>
+    <div class="optwins" hidden>
+      <div class="tool optwin" id="credwin"><h3>Bambu Lab credits</h3><div id="creditbox"></div></div>
+      <div class="tool optwin" id="shopset" data-home="shop"><h3>Shopping settings</h3>
+        <section class="wintab" id="ordset" data-tab="Orders">
+          <div class="optcard"><div class="optrow"><span>After an order, say when the storage has too few free slots</span><label class="tgl"><input type="checkbox" role="switch" id="spacewarn" aria-label="After an order, say when the storage has too few free slots"><span class="tglui" aria-hidden="true"></span></label></div>
+            <div class="optrow"><span>Apply invoices without asking<small class="ohint">When everything on the invoice fits: the prices go to the order and its spools at once</small></span><label class="tgl"><input type="checkbox" role="switch" id="invauto" aria-label="Apply invoices without asking"><span class="tglui" aria-hidden="true"></span></label></div>
+            <label class="optrow"><span>Monthly budget<small class="ohint">For orders and purchases. Shows a bar above the orders and a notice at 90 %. Empty: no budget</small></span><span class="inline"><input id="budgetIn" inputmode="decimal" data-money placeholder="–" aria-label="Monthly budget"> <span class="cursym">€</span></span></label>
+            <div class="optrow"><span>Remind me to add the invoice<small class="ohint">A week after an order without its invoice, a notice in the bell</small></span><label class="tgl"><input type="checkbox" role="switch" id="invremind" aria-label="Remind me to add the invoice"><span class="tglui" aria-hidden="true"></span></label></div></div>
+        </section>
+        <section class="wintab" id="mintool" data-tab="Minimum stock">
+      <div class="optrow"><span>Minimum stock for all colors <span class="sub">If you have fewer spools of a color than this, it goes on the shopping list. Applies to every color you have or had. A minimum you set for a single color counts instead.</span></span><span><input id="setMinAll" type="number" min="0" max="9" inputmode="numeric"> spools</span></div>
+      <div class="actions"><button class="primary" id="saveMin">Save</button></div>
+      <div class="optrow"><span>Show how long a color lasts<small class="ohint">Estimated from your usage</small></span><label class="tgl"><input type="checkbox" role="switch" id="showreach" aria-label="Show how long a color lasts"><span class="tglui" aria-hidden="true"></span></label></div>
+        </section>
+        <section class="wintab" id="pricetool" data-tab="Prices">
+      <h4>Standard price per line</h4>
+      <p class="sub">What one spool of a line normally costs. It is suggested when you add a spool by hand and is used for value and print costs wherever a spool has no price of its own. Bambu Lab lines start with the prices of the Bambu Lab shop (euro only); change them to what you usually pay. Next to each line: what you actually paid on average.</p>
+      <div id="pricebox"></div>
+      <h4 class="prsub">Prices per delivery</h4>
+      <p class="sub">What you paid per spool for a delivery. Applies to all spools of the line stored on that day.</p>
+      <div id="delivbox"></div>
+        </section>
+        <section class="wintab" id="bulktool" data-tab="Volume discount">
+      <p class="sub">Bambu Lab often gives a discount from 4 spools on during a sale. The steps change from sale to sale: switch it on while one runs and adjust the steps. Recording an order then suggests the discounted prices, and the shopping list shows how many spools are missing for the next step.</p>
+      <div id="bulkbox"></div>
+        </section>
+      </div>
+    </div>
+  </section>
   <section id="catalog" hidden>
-    <div id="catbtns" class="catbtns"></div>
-    <div id="shopping" class="tool insight foldbox"></div>
-    <div id="orders" class="tool insight foldbox" hidden></div>
     <div class="cathead">
       <div class="cattop"><h2>Colors</h2>
         <div class="seg on-always" id="catview"><button type="button" data-cv="lines">Lines</button><button type="button" data-cv="hue">Color tone</button></div>

@@ -414,8 +414,8 @@ a.btn { display: inline-flex; align-items: center; font-size: 15px; padding: 10p
 
 /* phones: reader and AMS boxes only in the storage view (and during bulk inventory) */
 @media (max-width: 700px) {
-  body[data-view="catalog"]:not(.sheet) .side, body[data-view="tools"]:not(.batching):not(.sheet) .side { display: none; }
-  body[data-view="catalog"].sheet #ams, body[data-view="tools"].sheet:not(.batching) #ams { display: none; }
+  body[data-view="catalog"]:not(.sheet) .side, body[data-view="shop"]:not(.sheet) .side, body[data-view="tools"]:not(.batching):not(.sheet) .side { display: none; }
+  body[data-view="catalog"].sheet #ams, body[data-view="shop"].sheet #ams, body[data-view="tools"].sheet:not(.batching) #ams { display: none; }
 }
 
 /* ---------------------------------------------------------- shopping list, drying, usage */
@@ -2694,7 +2694,7 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .delivbar .dbt.last { opacity: 1; border-color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
 .delivbar .actions { margin-top: 10px; gap: 8px 16px; }
 .delivbar.done { border-color: var(--good); }
-body.hasdeliv main, body.hasdeliv #catalog { padding-bottom: 120px; }
+body.hasdeliv main, body.hasdeliv #catalog, body.hasdeliv #shop { padding-bottom: 120px; }
 body.hasdeliv main { padding-bottom: max(120px, calc(var(--barh, 0px) + 16px)); }   /* --barh: see barRoom in app.js */
 /* #79: share the list */
 .sharedlg textarea { width: 100%; font: 13px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; padding: 10px; border-radius: 12px;
@@ -2910,7 +2910,7 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
   body:not(.rail).navopen header .tabs { transform: none; opacity: 1; visibility: visible;
     transition: transform .45s cubic-bezier(.3,1.25,.5,1), opacity .2s ease-out; }
   /* the views that are in the bar already are left out of the menu */
-  body:not(.rail) header .tabs > button:is([data-view="storage"], [data-view="printerview"], [data-view="print"], [data-view="catalog"]) { display: none; }
+  body:not(.rail) header .tabs > button:is([data-view="storage"], [data-view="printerview"], [data-view="print"], [data-view="shop"]) { display: none; }
   body:not(.rail) header .tabs button { min-height: 46px; padding: 10px 14px; font-size: 16px; font-weight: 500; border-radius: 18px !important; }
   body:not(.rail) header .tabs button.on { background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--accent); }
   body:not(.rail) header .tabs button:active { background: color-mix(in srgb, var(--ink) 12%, transparent); }
@@ -2946,7 +2946,7 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
 #tools .optcat > .tool.optfold:nth-last-child(1 of .tool.optfold:not([hidden])) { border-bottom-width: 1px; border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; margin-bottom: 10px; }
 #tools .optcat > .tool.optfold > h3.fold .otitle { font-weight: 600; }   /* the same closed and open, or the title would grow on unfolding */
 @media (max-width: 700px) {   /* "More" lists only what the tab bar does not show */
-  body:not(.rail) header .tabs button:is([data-view="storage"], [data-view="printerview"], [data-view="print"], [data-view="catalog"]) { display: none; }
+  body:not(.rail) header .tabs button:is([data-view="storage"], [data-view="printerview"], [data-view="print"], [data-view="shop"]) { display: none; }
   body:not(.rail) header .tabs button[data-view="tools"] { margin-top: 0 !important; border-top: 0 !important; border-radius: 10px !important; }
 }
 /* "…" menu of the spool panel: an iOS-style pull-down list */
@@ -3130,8 +3130,6 @@ aside#panel details.serial { margin: -4px 0 4px; }
 /* color/print card: a "…" in the head sits right next to the ×, on the same line */
 .dlg.detsheet .dhead > .moremenu { position: absolute; top: 12px; right: 54px; }
 .dlg.detsheet .dhead:has(> .moremenu) { margin-right: 100px; }
-/* beta.19: Colors view: shopping list and running orders as buttons at the top, their cards open in a window */
-#catalog > #shopping, #catalog > #orders { display: none !important; }
 .catbtns { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; margin: 0 0 14px; }
 .catbtns:empty { display: none; }
 button.catbtn { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin: 0; padding: 10px 16px; border-radius: 22px; text-align: left; }
@@ -3691,10 +3689,10 @@ body:not(.rail):not(.railicons) header #stats .statsbody { transform-origin: 56p
 /* Home Assistant app: the setup assistant offers only the wireless reader (no reader on a cable inside HA) */
 .haapponly, #wizbody .haapponly { display: none; }
 .srvreader { display: none; }
-body[data-host="haapp"] #tools .srvreader { display: block; }     /* USB reader on the Home Assistant server: Options only, the wizard shows the wireless reader */
+body[data-host="haapp"] .dlg .srvreader { display: block; }     /* USB reader on the Home Assistant server: Options only, the wizard shows the wireless reader */
 body[data-host="haapp"] #wizbody .haapponly { display: block; }
 body[data-host="haapp"] #wizbody .nohaapp,
-body[data-host="haapp"] #wizbody #readertool .foldbody > :not(.wreaders) { display: none; }
+body[data-host="haapp"] #wizbody #readertool > :not(.wreaders) { display: none; }
 body[data-host="haapp"] #wizbody #wreaders { border-top: 0; margin-top: 0; padding-top: 0; }
 body[data-host="haapp"] #tools .nohaapp, body[data-host="haapp"] .nohaapp { display: none; }
 body[data-host="haapp"] #readertool .wreaders { border-top: 0; margin-top: 0; padding-top: 0; }
@@ -3934,7 +3932,6 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .crstats + .optrow:nth-child(2) { border-top: 1px solid var(--line); }
 .crnote { padding: 11px 14px; font-size: 13.5px; line-height: 1.45; color: var(--muted); margin: 0; }
 .crstats ~ .crnote { border-top: 1px solid var(--line); }
-#orderbox + .optcard { margin-top: 12px; }
 .ordrow + .ordrow { border-top: 1px solid var(--line); }
 .ordrow > summary { display: flex; align-items: center; gap: 12px; padding: 11px 14px; min-height: 48px; box-sizing: border-box; cursor: pointer; list-style: none; }
 .ordrow > summary::-webkit-details-marker { display: none; }
@@ -4913,7 +4910,6 @@ button.altchip:hover { border-color: var(--accent); }
 .vpsteps { padding-left: 22px; margin: 6px 0; }
 .vpsteps li { margin: 6px 0; }
 .vporig { margin: 2px 0 6px; }
-.bbcard:has(> ul[hidden]):has(> .optfoot[hidden]) + .vpcard { display: none; }    /* no printer yet: nothing to stand in for */
 /* print archive: the file a printer prints right now; the reprint dialog's title renames the file */
 .arcwhen.arcnow { color: var(--good); }
 /* not enough room for one row: the small buttons share their rows evenly, "Start print" gets its own over the whole width */
@@ -5116,7 +5112,6 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew .orditems .ometa .rfl { background: transparent; border: 1px dashed color-mix(in srgb, var(--ink) 30%, transparent); color: var(--quiet); box-shadow: none; }
 .ordnew .orditems .ometa .rfl.on { border: 1px solid transparent; color: var(--accent); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .ordnew .orditems .ometa .rfl:disabled { opacity: 1; cursor: default; }
-#tools :is(#ordertool, #hatool).optfold .foldsum { flex: none; max-width: 55%; }   /* the short credits number stays whole, the title wraps instead */
 /* with the wide date tile on top, count the tiles after it: the last one spans only when it would stand alone */
 .ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(odd):not(.odate) { grid-column: auto; }
 .ordnew .ordkpis > .kpi.odate:first-child ~ .kpi:last-child:nth-child(even):not(.odate) { grid-column: 1 / -1; }
@@ -5153,7 +5148,6 @@ button.altchip:hover { border-color: var(--accent); }
 /* a file name in a dialog: long names wrap instead of running out of the window */
 .askdlg .dlgfile { font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
 /* the "i" at Orders and its explanation */
-section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 .hinfo { display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; border-radius: 50%; border: 0;
   background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--quiet); box-shadow: none; cursor: pointer; }
 .hinfo .icon { width: 14px; height: 14px; }
@@ -5196,14 +5190,8 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 }
 @media (max-width: 900px) { .ordnew.ordshopdlg .ordcols { grid-template-columns: 1fr; gap: 6px; } }
 /* monthly budget */
-.budgetcard { padding: 12px 14px; margin-bottom: 10px; }
-.budgetcard .budgethead { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; flex-wrap: wrap; }
-.budgetcard .budgethead b { font-variant-numeric: tabular-nums; }
-.budgetcard .budgetbar { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); margin: 8px 0 6px; overflow: hidden; }
-.budgetcard .budgetbar i { display: block; height: 100%; border-radius: inherit; background: var(--good); transition: width .3s; }
-.budgetcard.near .budgetbar i { background: var(--warn); }
-.budgetcard.over .budgetbar i { background: var(--bad); }
-.budgetcard.over small { color: var(--bad); }
+.budgetbar { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--ink) 10%, transparent); overflow: hidden; }
+.budgetbar i { display: block; height: 100%; border-radius: inherit; background: var(--good); transition: width .3s; }
 .optcard .optrow :is(#budgetIn, #kwhPrice) { width: 7em; box-sizing: border-box; text-align: right; font: inherit; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--empty); color: var(--ink); }
 .ordarcdlg .oexplbl { margin-right: 2px; }
 .ordarcdlg select[data-oyear] { width: auto; min-width: 5.5em; }
@@ -5220,7 +5208,7 @@ section#ordertool > h4 { display: flex; align-items: center; gap: 6px; }
 .ordview .oclaimcard { margin-top: 10px; }
 .claimdlg .clitems { max-height: 34vh; overflow-y: auto; }
 @media (max-width: 480px) { .claimdlg button[data-ox]:not(.primary, .sheetx) { display: none; } }
-#ordertool > h3, .tool > h3 { hyphens: manual; overflow-wrap: break-word; word-break: normal; }
+.tool > h3 { hyphens: manual; overflow-wrap: break-word; word-break: normal; }
 /* spare parts */
 .partdlg .ptmount { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 .partdlg .ptmount select, .partdlg .ptmount input { width: auto; flex: 1 1 8em; }
@@ -5592,7 +5580,6 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .lineinfo .lisrc { margin: 12px 2px 0; font-size: 12.5px; }
 
 /* running orders: one calm card per order, its colors as small tiles */
-.dlg.listdlg:has(> #orders) { width: min(920px, calc(100vw - 48px)); }
 .ordbox { margin-top: 12px; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .ordtop { display: flex; align-items: center; gap: 10px; }
 .ordtop h4.fold { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0; }
@@ -5634,7 +5621,6 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .otiles .arrat { flex: none; padding: 3px 9px; min-height: 28px; font-size: 12px; color: var(--good); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ordnote { margin: 12px 2px 0; font-size: 12.5px; }
 @media (max-width: 700px) {
-  .dlg.listdlg:has(> #orders) { width: 100%; }
   .ordbox { padding: 14px 12px; }
   .ordtop { flex-wrap: wrap; row-gap: 10px; } .ordtop h4.fold { flex-basis: 100%; }
   .ordacts { width: 100%; order: 3; } .ordacts > button { flex: 1; min-height: 40px; }
@@ -5855,3 +5841,88 @@ input::-webkit-date-and-time-value { text-align: left; }
 @media (max-width: 480px) { .lapctl { flex-wrap: wrap; row-gap: 14px; } .lapctl input[type="range"] { order: -1; flex: 1 1 100%; } .laptime { margin-right: auto; text-align: left; }
   .lapfoot [data-lp="older"] span, .lapfoot [data-lp="newer"] span { display: none; } .lapfoot [data-lp="older"], .lapfoot [data-lp="newer"] { min-width: 44px; justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .lapstage video, .lapposter, .lapload, .lapgo, .lapplay { transition: none; } }
+
+/* page "Shopping": the numbers on top, the actions below, then orders, list, suppliers and spare parts as tabs */
+#shop { max-width: 1080px; width: 100%; }
+#shop[hidden], #shop [data-shpage][hidden], .optwins[hidden] { display: none; }
+.shopkpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
+button.shopkpi { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; min-width: 0; min-height: 0; margin: 0; padding: 13px 16px 12px; border-radius: 20px; text-align: left; white-space: normal; }
+.shopkpi > .sub:first-child { display: flex; align-items: center; gap: 7px; font-size: 13px; min-width: 0; }
+.shopkpi > .sub:first-child span { min-width: 0; overflow-wrap: anywhere; }
+.shopkpi .icon { flex: none; width: 17px; height: 17px; color: var(--accent); }
+.shopkpi b { font-size: 23px; font-weight: 650; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.shopkpi small { font-size: 12.5px; font-weight: 400; }
+.shopkpi .budgetbar { display: block; margin: 6px 0 4px; }
+.shopkpi.near .budgetbar i { background: var(--warn); } .shopkpi.over .budgetbar i { background: var(--bad); }
+.shopkpi.near small { color: var(--warn); } .shopkpi.over small { color: var(--bad); }
+.shopacts { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 14px; }
+.shopacts button:not([role]) { display: inline-flex; align-items: center; gap: 8px; margin: 0; }
+:is(.shopacts, .shopbar) .ico { display: inline-flex; }
+.shopacts .icon { width: 18px; height: 18px; flex: none; }
+.shopbar .shopico { width: 40px; height: 40px; min-height: 0; padding: 0; margin: 0; display: grid; place-items: center; border-radius: 50%; }
+.shopbar .shopico .icon { width: 20px; height: 20px; }
+.shopbar { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; } .shopbar .grow { flex: 1; }
+.shoptabs { margin: 0; min-width: 0; flex: 0 1 auto; } .shoptabs .ccnt { margin-left: 6px; }
+.shoppage .tool { margin: 0 0 14px; max-width: none; }
+#shop h3.fold { pointer-events: none; } #shop h3.fold .chev { display: none; }
+#supbox > .sub, #partbox > .sub { margin-top: 0; }
+.ordhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 4px 8px; min-height: 34px; }
+.ordhead h3 { margin: 0; font-size: 16px; }
+#orders[hidden] + #orderbox .ordhead { margin-top: 0; }
+@media (max-width: 700px) {
+  .shopkpis { gap: 8px; } .shopkpis:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .shopkpis > :first-child:nth-last-child(3) { grid-column: 1 / -1; }
+  button.shopkpi { padding: 11px 13px 10px; border-radius: 18px; } .shopkpi b { font-size: 20px; }
+  .shopacts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .shopacts .moremenu[hidden] { display: none; }
+  .shopacts button:not([role]) { width: 100%; justify-content: center; padding: 8px 10px; min-height: 44px; min-width: 0; line-height: 1.2; white-space: normal; }
+  .shopacts .moremenu { display: block; min-width: 0; }
+}
+/* windows with several parts: a row of chips under the title */
+.wintabs { margin: 0 0 14px; }
+.wintab[hidden] { display: none; }
+.dlg.listdlg > h3.wintitle { margin: 2px 44px 10px 0; font-size: 18px; overflow-wrap: anywhere; } .dlg.listdlg > h3.wintitle ~ .tool > h3 { display: none; }
+.dlg.listdlg:has(> .optwin) { width: min(720px, calc(100vw - 48px)); }
+.optwin .wintab > .sub:first-child, .optwin > h3 + .sub { margin-top: 0; }
+.optwin .optcard { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.optwin .wintab > .tool { padding: 0; }
+@media (max-width: 700px) { .dlg.listdlg:has(> .optwin) { width: 100%; } }
+/* one device in its window: only it, unfolded */
+.dlg.listdlg > h3.wintitle ~ #bambutool .ordrow > summary { pointer-events: none; } .dlg.listdlg > h3.wintitle ~ #bambutool .ordrow > summary .chev { display: none; }
+#readertool.one > :not(.wreaders), #readertool.one .wreaders > :not(#wrList), #readertool.one .wreaders > .actions { display: none !important; }
+#wrList [data-wr][hidden] { display: none; }
+#readertool.one .wreaders { margin: 0; padding: 0; border: 0; }
+#readertool.one .wrlist > li { flex-wrap: wrap; }      /* its "…" menu lies open as buttons: there is room for it */
+#readertool.one .wrlist .moremenu { flex: 1 1 100%; } #readertool.one .wrlist .morebtn { display: none; }
+#readertool.one .wrlist .menu { display: flex !important; flex-wrap: wrap; gap: 8px; position: static; width: auto; min-width: 0; max-width: none; margin: 10px 0 2px; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#readertool.one .wrlist .menu > * { width: auto; min-height: 36px; margin: 0; padding: 6px 14px; border: 1px solid var(--lg-edge, var(--line)); border-radius: 99px; font-size: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+/* Options › Devices and connections: a card per device */
+.devgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; margin: 0 0 16px; }
+button.devcard { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 4px 12px; margin: 0; padding: 14px; min-height: 92px; border-radius: 20px; text-align: left; white-space: normal; }
+.devpic { grid-row: 1 / span 2; width: 52px; height: 52px; display: grid; place-items: center; border-radius: 14px; color: var(--ink); background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.devpic .icon { width: 28px; height: 28px; }
+.devpic .printerpic { width: 42px; height: 42px; min-width: 0; min-height: 0; object-fit: contain; margin: 0; }
+.devtx { min-width: 0; align-self: end; } .devcard:not(:has(> .rtag)) .devtx { grid-row: 1 / span 2; align-self: center; }
+.devtx b { display: block; font-size: 15.5px; font-weight: 650; overflow-wrap: anywhere; } .devtx small { display: block; color: var(--quiet); font-size: 13px; font-weight: 400; line-height: 1.3; }
+.devcard > .rtag { grid-column: 2; justify-self: start; align-self: start; margin: 0; }
+.devnew { border-style: dashed; background: none; box-shadow: none; } .devnew .devpic { color: var(--accent); }
+.devadd { margin-bottom: 0; }
+.ordbody .actions + .ordline { margin-top: 12px; }
+#tools .optcat > .devgrid + .tool.optfold { border-top-left-radius: 18px; border-top-right-radius: 18px; }
+.optsearching .devgrid { display: none; }
+/* what the search finds elsewhere: a row each, it opens there */
+.optelse { margin: 0 0 16px; border-radius: 18px; overflow: hidden; border: 1px solid var(--lg-edge, var(--line)); background: var(--lg-fill, var(--card)); } .optelse[hidden] { display: none; }
+button.optgo { display: flex; align-items: center; gap: 12px; width: 100%; margin: 0; padding: 11px 16px; min-height: 52px; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; white-space: normal; }
+.optgo + .optgo { border-top: 1px solid var(--line) !important; } .optgo .grow { flex: 1; min-width: 0; } .optgo b { display: block; font-weight: 600; } .optgo small { font-weight: 400; } .optgo .chev { color: var(--quiet); }
+@media (max-width: 700px) {
+  .shopacts { align-items: stretch; }
+  .shopacts button:not([role]) { justify-content: flex-start; text-align: left; padding: 8px 14px; gap: 10px; min-height: 52px; border-radius: 18px; font-size: 14.5px; }
+  .shopacts .moremenu > button { height: 100%; }
+  /* a device is one line: its state stands on the right */
+  button.devcard { grid-template-columns: 46px minmax(0, 1fr) auto; min-height: 70px; padding: 11px 14px 11px 12px; }
+  .devcard .devtx { grid-row: 1 / span 2; align-self: center; }
+  .devcard > .rtag { grid-column: 3; grid-row: 1 / span 2; align-self: center; max-width: 34vw; white-space: normal; text-align: center; }
+  .devpic { width: 46px; height: 46px; } .devpic .printerpic { width: 38px; height: 38px; }
+  .devgrid { gap: 8px; }
+}
+.shopbar .shopico { flex: none; }
+#shop h3.fold { flex-wrap: wrap; row-gap: 2px; } #shop h3.fold .foldsum { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

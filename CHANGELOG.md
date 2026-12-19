@@ -12,7 +12,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 **This is the beta of 1.4, our biggest update so far, with a security update.** New are the **PixxelScale neo**, the scale to
 build yourself, **cards for Home Assistant**, **picture-in-picture** for the camera, **electricity per print** and everything around
-**orders and invoices**. Printer card, jobs, colors and storage are tidied up. Everything from the 1.3.1 alpha is included.
+**orders and invoices**, now with its own page **Shopping**. Printer card, jobs, colors and storage are tidied up. Everything from the 1.3.1 alpha is included.
 Your spools, storages and settings stay; PixxelSpool makes a backup by itself before the update.
 
 ### Security
@@ -47,6 +47,8 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Without a reader:** the card “Place a spool on the reader” has a button “Add manually”.
 
 ### Changed
+- **Shopping has its own page:** orders, shopping list, suppliers and spare parts in one place, on top what is on its way, the monthly budget and your credits. Prices, minimum stock and volume discount are behind the settings button there.
+- **Devices and connections** rebuilt: one card per printer, reader and scale with its status, and a click opens everything about this device. Home Assistant is one entry now.
 - **Starting a print:** slots with another material than in the print file are locked, because temperatures and speeds are fixed in the file. Other colors and kinds of the same material still work.
 - **Changing the page:** the new page fades in very softly.
 - **Printer card** tidied up: pause, cancel, speed and control sit together at the print. The large camera view zooms with the mouse wheel or two fingers, and nothing jumps any more when it opens and closes. The "Control" window shows everything without scrolling on a computer.

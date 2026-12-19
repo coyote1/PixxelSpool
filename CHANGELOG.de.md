@@ -12,7 +12,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 **Das ist die Beta von 1.4, unser bisher größtes Update, mit Sicherheitsupdate.** Neu sind die **PixxelScale neo**, die
 Waage zum Selberbauen, **Karten für Home Assistant**, **Picture-in-Picture** für die Kamera, **Stromkosten je Druck** und alles
-rund um **Bestellungen und Rechnungen**. Druckerkarte, Aufträge, Farben und Lager sind aufgeräumt. Alles aus der Alpha 1.3.1
+rund um **Bestellungen und Rechnungen**, jetzt mit eigenem Reiter **Einkauf**. Druckerkarte, Aufträge, Farben und Lager sind aufgeräumt. Alles aus der Alpha 1.3.1
 ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht PixxelSpool selbst eine Sicherung.
 
 ### Sicherheit
@@ -47,6 +47,8 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Ohne Leser:** Die Karte „Rolle auf den Leser legen“ hat einen Knopf „Manuell hinzufügen“.
 
 ### Geändert
+- **Einkauf hat einen eigenen Reiter:** Bestellungen, Einkaufsliste, Lieferanten und Ersatzteile an einem Ort, oben stehen Unterwegs, Monatsbudget und Credits. Preise, Mindestbestand und Mengenrabatt liegen dort hinter dem Einstellungsknopf.
+- **Geräte und Verbindungen** neu gebaut: eine Karte je Drucker, Leser und Waage mit Status, ein Klick öffnet alles zu diesem Gerät. Home Assistant ist jetzt ein Eintrag.
 - **Druck starten:** Plätze mit einem anderen Material als in der Druckdatei sind gesperrt, denn Temperaturen und Geschwindigkeit stehen fest in der Datei. Andere Farben und Sorten desselben Materials gehen weiterhin.
 - **Seitenwechsel:** Die neue Seite blendet ganz sanft ein.
 - **Druckerkarte** aufgeräumt: Pause, Abbrechen, Tempo und Steuerung stehen zusammen beim Druck. In der großen Kameraansicht zoomst du mit dem Mausrad oder zwei Fingern, und beim Öffnen und Schließen springt nichts mehr. Das Fenster „Steuerung“ zeigt am Computer alles ohne Scrollen.

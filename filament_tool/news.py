@@ -85,7 +85,7 @@ NEWS = [
                    "The large view zooms with the mouse wheel or a pinch."]},
          {"icon": "file", "title": "PixxelSpool reads your invoices", "size": "tall", "go": "ordertool",
           "text": "Add the PDF from Bambu Lab: shipping, credits and the real price end up on every spool.",
-          "more": ["Plus purchases from other shops, suppliers, parcel tracking and complaints.",
+          "more": ["All on the new page Shopping: orders, parcels, shopping list, suppliers and spare parts.",
                    "Shipping, credits and gifts are shared out over the spools.",
                    "Export all receipts of a year as a ZIP with a table."]},
          {"icon": "home", "title": "PixxelSpool in Home Assistant", "size": "big", "go": "haouttool",

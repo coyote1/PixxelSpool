@@ -6,7 +6,7 @@
 
 Source texts come from
   - static/app.js and static/intro.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS, TODAY_HINTS/TODAY_GROUPS and btn("…", "…")
-  - static/index.html: static text and placeholder/title/aria-label
+  - static/index.html: static text and placeholder/title/aria-label/data-tab
   - Python code: error and status messages (f-strings become {0}, {1} …)
   - news.py: title, text and button label of the messages after the start
   - EXTRA below: texts that only occur as data (history, printer state …)
@@ -59,7 +59,7 @@ EXTRA = [
     "Spool empty",
     "PixxelSpool",
     "Each printer",
-    "Only with advanced control on (Options › Printer).",
+    "Only with advanced control on (Options › Advanced control).",
     "Events",
     "For automations: one event entity, with these events.",
     "Button at {0}: {1}",
@@ -226,7 +226,7 @@ class _HTML(HTMLParser):
         if tag in ("script", "style", "code", "title", "svg"):
             self.skip += 1
         for k, v in attrs:
-            if k in ("placeholder", "title", "aria-label") and v:
+            if k in ("placeholder", "title", "aria-label", "data-tab") and v:
                 self.keys.add(v)
 
     def handle_endtag(self, tag):

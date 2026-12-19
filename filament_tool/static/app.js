@@ -198,7 +198,7 @@ const cname = (o) => (LANG === "de" ? o.name_de : o.name_en) || o.color_name || 
 const STATUS = new Proxy({}, { get: (_, k) => T(k) });
 
 let overview = null;   // data from /api/overview
-let insights = null, dryOpen = false, shopOpen = false, usageOpen = true, ordOpen = false, ordOpenIds = [], ordEdit = new Set();
+let insights = null, dryOpen = false, usageOpen = true, ordOpenIds = [], ordEdit = new Set();
 const SET = () => overview?.settings || { cabinets: [], low_remain_pct: 5 };
 // "Reduce motion" (Options › Appearance, per device) or the system's setting: the class "calm" on <html> stops
 // animations, transitions and the moving glass (style.css at the end; set before the first paint in index.html)
@@ -1096,15 +1096,13 @@ async function keepLang() {
 // ------------------------------------------------------------ views
 let view = "storage", catalogData = null;
 const pref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
-shopOpen = pref("shopFold", "0") === "1";   // shopping list: folded unless opened on this device
-ordOpen = pref("ordFold", "0") === "1";     // #69/#73: "Running orders" too, and each order in it
 try { ordOpenIds = JSON.parse(pref("ordOpenIds", "[]")) || []; } catch { ordOpenIds = []; }
 const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 let amsOpen = pref("amsOpen", "0") === "1", amsPageShut = pref("amsPageShut", "0") === "1", logOpen = pref("logOpen", "0") === "1", cabMode = pref("cabMode", "compact");
 // phones: an iOS-style tab bar with the main views at the bottom; the others are under "More" (the menu).
 // Liquid Glass as in iOS 26: a floating glass capsule with a sliding lens behind the active tab and "More" as
 // its own round glass button; scrolling down shrinks the capsule to the active tab, scrolling up brings it back
-const TABBAR = ["storage", "printerview", "print", "catalog"];
+const TABBAR = ["storage", "printerview", "print", "shop"];
 (() => {
   const bar = document.createElement("nav"); bar.id = "tabbar"; bar.className = "tabbar";
   const cap = document.createElement("div"); cap.className = "tabcap";
@@ -1505,21 +1503,21 @@ new MutationObserver(() => { if (!segRaf) segRaf = requestAnimationFrame(syncSeg
   .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden"] });
 addEventListener("resize", () => { if (!segRaf) segRaf = requestAnimationFrame(syncSegKnobs); });
 function showView(v) {
-  if (v === "shop") v = "catalog";   // the shopping list lives in the catalog since 1.0.0-alpha.6
   if (v === "prints") return openPrints();      // the window "Prints" on the page Jobs (also as a link: "view:prints")
   if (v === "timelapses") return openPrints("lapse");
   if (v !== view && !leaveOk && (cabOpenEdits() || sortOpenEdits())) { moveTabKnob(true); leaveAsk(() => showView(v)); return; }
   const other = view !== v; view = v;
-  if (v !== "catalog") closeListDlg(true);
+  closeListDlg(true);
   document.body.dataset.view = v;
   document.querySelectorAll("button[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
   moveTabKnob(true); syncTabbar();
-  for (const id of ["storage", "printerview", "print", "catalog", "statsview", "reorg", "tools"]) $("#" + id).hidden = v !== id;
+  for (const id of ["storage", "printerview", "print", "shop", "catalog", "statsview", "reorg", "tools"]) $("#" + id).hidden = v !== id;
   placePrinter();
   closeNav(); window.scrollTo(0, 0);
   if (v === "catalog") loadCatalog();
+  if (v === "shop") { drawShopTabs(); loadOrders(); loadPrices(); drawBulk(); }
   if (v === "reorg") drawReorg();
-  if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadPrices(); loadOrders(); drawBulk(); loadOffsite(); loadPush(); loadMsgs(); loadBambuCfg(); loadArchive(); }
+  if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadOffsite(); loadPush(); loadMsgs(); loadBambuCfg(); loadArchive(); }
   if (v === "statsview") loadStatsView();
   if (v === "print") loadQueue();
   drawBatch();
@@ -1676,7 +1674,7 @@ function drawVp() {
   $("#vpon").checked = d.on;
   const port = /^port:(\d+)$/.exec(d.error || "")?.[1];
   const refused = d.on && d.refused && !d.clients;
-  // the compact row in Options › Printer: on/off, what it does now, the details in a window
+  // the compact row in Options › Virtual printer: on/off, what it does now, the details in a window
   const st = $("#vpstate");
   st.textContent = !d.on ? L("Send from Bambu Studio straight into the print queue.")
     : port ? L("Port {0} is used by another app", port) : d.error ? L("Not running: {0}", d.error)
@@ -1765,7 +1763,7 @@ $("#vpinfo").addEventListener("change", (e) => { if (e.target.closest("#vpcer"))
 $("#vpinfo").addEventListener("dragover", (e) => { const z = e.target.closest("#vpcer"); if (z) { e.preventDefault(); z.classList.add("over"); } });
 $("#vpinfo").addEventListener("dragleave", (e) => e.target.closest("#vpcer")?.classList.remove("over"));
 $("#vpinfo").addEventListener("drop", (e) => { const z = e.target.closest("#vpcer"); if (!z) return; e.preventDefault(); z.classList.remove("over"); vpCombine(e.dataTransfer.files[0]); });
-// ------------------------------------------------------------ next-print button (habuttons.py): in each printer of Options › Printer
+// ------------------------------------------------------------ next-print button (habuttons.py): in the window of each printer
 let habData = null, habPoll = null;
 async function loadHab() {
   try { habData = await api("api/habuttons"); } catch { return; }
@@ -3143,9 +3141,9 @@ async function openLink(k, v) {
   if (k === "opt") openOpt(v);
   if (k === "dry") showDryList();
   if (k === "queue") showQueue();
-  if (k === "shop") { showView("catalog"); drawInsights(); openListDlg("shopping"); }
+  if (k === "shop") shopGo("list");
   // the order that waits for its invoice: open, with its "Add invoice"
-  if (k === "order") { ordAll = true; openOpt("ordertool"); await loadOrders(); orderView(v); }
+  if (k === "order") { shopGo("orders"); await loadOrders(); orderView(v); }
   // a cancelled print: its card, with the amounts open to enter the weighed leftovers
   if (k === "print") {
     const [id, month] = v.split(":"); let list;
@@ -3856,10 +3854,10 @@ $("#today").addEventListener("click", (e) => {
   if (go === "room") loadClimate().then(openClimate);
   if (go === "idle") { cabMode = "list"; listSort = "date"; listDesc = false; drawStorage(); }
   if (go === "gone") { const sp = allSpools().filter(usedUp); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else showReturns(); }
-  if (go === "wreader") { openOpt("readertool"); setTimeout(() => $("#wreaders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
-  if (go === "orders") { showView("catalog"); drawInsights(); openListDlg("orders"); }
+  if (go === "wreader") openOpt("wreaders");
+  if (go === "orders") shopGo("orders");
   if (go === "dry") { dryOpen = true; drawInsights(); $("#drynote").scrollIntoView({ behavior: "smooth", block: "center" }); }
-  if (go === "shop") { showView("catalog"); drawInsights(); openListDlg("shopping"); }
+  if (go === "shop") shopGo("list");
 });
 // the box is mostly in view already: it lights up, so the tap does something
 function showReturns() {
@@ -5647,7 +5645,7 @@ async function checkFit() {
   const off = await noteOnce(`<p>${esc(L("The print {0} uses filament that does not suit the nozzle or the printer:", j.name || L("Print job")))}</p><ul class="fitlist">${rows}</ul>`,
     { title: L("Check the filament"), warn: true });
   fitAsking = false;
-  if (off) { await saveSettings({ fit_warn: false }); toast(L("Switched off. You can switch it on again in Options › Printer.")); }
+  if (off) { await saveSettings({ fit_warn: false }); toast(L("Switched off. You can switch it on again in Options › Printer card.")); }
 }
 // one-time notes: the text, "Don't show again" and OK, the same everywhere; resolves true when "Don't show again" was ticked
 async function noteOnce(html, { title, warn } = {}) {
@@ -5676,7 +5674,7 @@ async function spaceInfo() {
   const off = await noteOnce(`<p>${esc(Lp(need, "{0} new color is on the way, it needs its own slot in the storage.", "{0} new colors are on the way, each needs its own slot in the storage."))}
     ${esc(free ? Lp(free, "Only {0} slot is free.", "Only {0} slots are free.") : L("No slot is free."))}</p>
     <p class="sub">${esc(L("Colors without a slot go to the reserve until you make room."))}</p>`, { title: L("Not enough room in the storage"), warn: true });
-  if (off) { await saveSettings({ space_warn: false }); toast(L("Switched off. You can switch it on again in Options › Shopping.")); }
+  if (off) { await saveSettings({ space_warn: false }); toast(L("Switched off. You can switch it on again in the settings of the page Shopping.")); }
 }
 
 function ask(text, o = {}) {
@@ -5907,7 +5905,7 @@ const dateShort = (v) => v ? fmtDay(toDate(v)) : "";
 const dateTimeShort = (v) => { if (!v) return ""; const d = toDate(v); return (d.getFullYear() === new Date().getFullYear() ? fmtDayShort(d) : fmtDay(d)) + " " + fmtTime(d); };
 // "lasts about …": filament left of this color (all spools) divided by the usage per day of the recent prints
 function reachText(pid) {
-  if (SET().show_reach === false) return "";   // switched off in Options › Shopping
+  if (SET().show_reach === false) return "";   // switched off in page Shopping
   const rate = insights?.usage?.rate?.[pid]; if (!rate) return "";
   const left = spoolsOf(pid).reduce((a, sp) => a + (gramsLeft(sp) ?? 0), 0); if (!left) return "";
   const d = left / rate;
@@ -6913,7 +6911,7 @@ document.addEventListener("click", (e) => {
 function foldHead(id, title, sum, open) {
   return `<h3 class="fold" id="${id}">${title} <span class="sub foldsum">${sum}</span><span class="chev">›</span></h3>`;
 }
-// #172: Bambu Lab volume discount (Options › Shopping): steps from n spools, counted per line or over all lines
+// #172: Bambu Lab volume discount (page Shopping): steps from n spools, counted per line or over all lines
 const bulkCfg = () => ({ on: false, per: "line", tiers: [], skip: [], add: [], ...(SET().bulk || {}) });
 // lines with the shop's volume discount (as listed in the store), changed by hand with skip/add
 const bulkLine = (line, c = bulkCfg()) => (insights?.shopping?.bulk_lines || []).includes(line) ? !c.skip.includes(line) : (c.add || []).includes(line);
@@ -7469,25 +7467,13 @@ function shareList() {
   setTimeout(() => { ta.focus(); ta.select(); }, 50);
 }
 // #69: "Ordered, on the way": folded (count in the heading), grouped by order
-// beta.19: shopping list and running orders as two buttons at the top of the Colors view; each opens its card
-// in a window (a sheet from the bottom on phones) instead of a long fold on the page. The card itself is moved
-// into the window, so everything that redraws it (drawInsights) keeps working while it is open.
+// a card of the page in a window (a sheet from the bottom on phones). The card itself is moved into the window, so
+// everything that redraws it keeps working while it is open.
 let listDlg = null;
-function drawCatBtns(nList, hasList, ordered, goods = []) {
-  const box = $("#catbtns"); if (!box) return;
-  const nOrd = ordered.reduce((a, p) => a + (p.qty || 1), 0);
-  const ordSub = nOrd ? Lp(nOrd, "{0} spool on the way", "{0} spools on the way") + (goods.length ? "\u00a0· " + Lp(goods.length, "{0} more order", "{0} more orders") : "")
-    : Lp(goods.length, "{0} order on the way", "{0} orders on the way");
-  const btn = (k, ico, t, sub, short) => `<button type="button" class="catbtn" data-listdlg="${k}">${ico}<span class="grow"><b>${short ? `<span class="wideonly">${esc(t)}</span><span class="thinonly">${esc(short)}</span>` : esc(t)}</b><span class="sub">${esc(sub)}</span></span>${CHEV}</button>`;
-  setHtml(box, btn("shopping", icon("list"), L("Shopping list"), hasList ? Lp(nList, "{0} spool", "{0} spools") : L("list is empty"))
-    + (ordered.length || goods.length ? btn("orders", icon("truck"), L("Running orders"), ordSub, L("Orders")) : ""));
-  box.querySelectorAll("[data-listdlg]").forEach((b) => (b.onclick = () => openListDlg(b.dataset.listdlg)));
-}
-function openListDlg(which) {
+function openListDlg(which, title = "") {
   closeListDlg(true);
   const el = $("#" + which); if (!el || el.hidden) return;
-  if (which === "shopping") shopOpen = true; else if (which === "orders") ordOpen = true;   // always open in the window (not remembered)
-  else if (which === "imgpick") { imgOpen = true; drawImgPick(); }
+  if (which === "imgpick") { imgOpen = true; drawImgPick(); }
   else if (which === "arctool") { prnCalm = performance.now() + 240; drawArchive(); loadArchive(); if (prnMode === "log") loadPrnLog(); else if (prnMode === "lapse") loadLapse(); }      // what is known already shows at once, the new comes when the window stands
   else if (which === "tmf") { $("#tmfout")._tmfHtml = ""; drawTmf(); }      // the empty view too (in the language now set)
   el.classList.add("open");
@@ -7495,7 +7481,8 @@ function openListDlg(which) {
   wrap.innerHTML = `<div class="dlg detsheet listdlg" role="dialog" aria-modal="true"><button class="sheetx" aria-label="${esc(L("Close"))}">×</button></div>`;
   const ph = document.createComment(which); el.before(ph);
   wrap.querySelector(".dlg").append(el);
-  wrap.querySelector(".dlg").setAttribute("aria-label", el.querySelector("h3")?.firstChild?.textContent.trim() || "");
+  if (title) { el.before(Object.assign(document.createElement("h3"), { className: "wintitle", textContent: title })); }      // one device of several: its name
+  wrap.querySelector(".dlg").setAttribute("aria-label", title || el.querySelector("h3")?.firstChild?.textContent.trim() || "");
   document.body.append(wrap);
   listDlg = { which, el, ph, wrap, prev: document.activeElement };
   wrap.onclick = (e) => {
@@ -7513,7 +7500,7 @@ let listDlgOut = null;   // a window still fading out: its card goes back to the
 function closeListDlg(now = false) {
   const back = () => { const o = listDlgOut; if (!o) return; listDlgOut = null; clearTimeout(o.t); o.d.ph.replaceWith(o.d.el); o.d.wrap.remove(); };
   if (now) back();
-  const d = listDlg; if (!d) return; listDlg = null; setTimeout(syncCam, 0);      // (another window may open right after)
+  const d = listDlg; if (!d) return; listDlg = null; setTimeout(syncCam, 0); devOnly("");      // (another window may open right after)
   document.removeEventListener("keydown", d.key, true);
   back(); listDlgOut = { d, t: 0 };
   if (now) back(); else { d.wrap.classList.remove("in"); listDlgOut.t = setTimeout(back, 180); }
@@ -7671,10 +7658,9 @@ function drawInsights() {
     <div class="sbcalc"><div class="sbeq">${terms.map((t) => `<span><b>${t[0]}</b> ${esc(t[1])}</span>`).join("<i>+</i>")}${terms.length > 1 ? `<i>=</i><span class="sum"><b>${rNeed}</b> ${esc(L("refills"))}</span>` : ` <span>${esc(L("refills"))}</span>`}</div>
       <div class="sub">${short > 0 ? esc(L("They need {0} empty spools, you have {1}.", rNeed, empt))
         : esc(L("They need {0} empty spools, you have {1}: {2} left over.", rNeed, empt, -short))}</div></div></div>`;   // the count in the heading: colors put on the list and below their minimum, not the suggestions
-  se.classList.toggle("open", shopOpen);
   setHtml(se, foldHead("shopfold", L("Shopping list"), onList ? Lp(spoolsOnList, "{0} spool", "{0} spools") : L("list is empty")) + `<div class="foldbody">` +
     balance +
-    (open.some((p) => p.state !== "soldout") || below.length ? `<div class="ordbar">${open.some((p) => p.state !== "soldout") ? `<button class="small primary" data-order>${L("Record an order")}</button>` : ""}<button class="small" data-share>${L("Share list")}</button>
+    (open.some((p) => p.state !== "soldout") || below.length ? `<div class="ordbar"><button class="small" data-share>${L("Share list")}</button>
       <span class="sub">${L("Bambu Lab credits: {0} ({1})", (+SET().credits || 0).toLocaleString(NUMLOC()), money((+SET().credits || 0) / 100))}${credPending() ? " · " + esc(L("+{0} pending", credPending().toLocaleString(NUMLOC()))) : ""}</span>${bulkHint(open)}</div>` : "") +
     (open.length ? `<h4>${L("Noted by you")}</h4><ul class="shop">${open.map((p) => chipP(p, "", true)).join("")}</ul>` : "") +
     (below.length ? `<h4>${L("Below your minimum stock")}</h4><ul class="shop">${below.map((p) => chipP(p, ` · <span class="nobr">${esc(L("{0} of {1} in stock", p.have, p.want))}</span>` + (p.noted ? " · " + L("{0} noted", p.noted) : "")).replace(/<\/li>$/,
@@ -7684,15 +7670,11 @@ function drawInsights() {
     (sh.used_up.length ? `<h4>${L("Used up")}</h4><ul class="shop">${sh.used_up.map((p) => chipP(p).replace(/<\/li>$/,
       `<button class="small" data-uphide="${p.id}" data-upat="${esc(p.emptied || "")}" title="${esc(L("Remove from the list"))}" aria-label="${esc(L("Remove from the list"))}">✕</button></li>`)).join("")}</ul>` : "") +
     (n ? "" : `<p class="sub">${L("The list is empty. Tap a color in the catalog to add it.")}</p>`) + `</div>`);
-  $("#shopfold").onclick = () => { shopOpen = !shopOpen; setPref("shopFold", shopOpen ? "1" : "0"); foldTo(se, shopOpen); };
-  // #73: running orders (card below the shopping list)
+  // #73: running orders
   const oe = $("#orders"), goods = sh.goods_orders || [];     // orders without filament on their way too
-  oe.hidden = !ordered.length && !goods.length; oe.classList.toggle("open", ordOpen);
+  oe.hidden = !ordered.length && !goods.length;
   setHtml(oe, !oe.hidden ? ordSection(ordered, goods) : "");
-  drawCatBtns(spoolsOnList, onList, ordered, goods);
-  if (listDlg?.which === "orders" && oe.hidden) closeListDlg();   // the last order came in
-  // the list is empty now (e.g. everything was just recorded as an order): an empty window has nothing to offer
-  if (listDlg?.which === "shopping" && !open.length && !below.length && !sh.low.length && !sh.used_up.length) closeListDlg();
+  shopCount = spoolsOnList; drawShopTabs(); drawShopKpis();
   const both = (q) => [...se.querySelectorAll(q), ...oe.querySelectorAll(q)];
   oe.querySelectorAll("[data-parcel]").forEach((b) => (b.onclick = () => parcelDialog(b.dataset.pord, b.dataset.parcel)));
   oe.querySelectorAll("[data-gpar]").forEach((b) => (b.onclick = () => { const o = goods.find((x) => x.id === b.dataset.gpar); if (o) goodsParcel(o, b.dataset.pid); }));
@@ -7703,7 +7685,6 @@ function drawInsights() {
   oe.querySelectorAll("[data-dscan]").forEach((b) => (b.onclick = () => startDelivery(b.dataset.pord, b.dataset.dscan, b.dataset.pname)));
   oe.querySelectorAll("[data-arrgo]").forEach((b) => (b.onclick = () => { showView("storage"); highlight(b.dataset.arrgo); }));
   drawDelivery();
-  const of = $("#ordfold"); if (of) of.onclick = () => { ordOpen = !ordOpen; setPref("ordFold", ordOpen ? "1" : "0"); foldTo(oe, ordOpen); };
   oe.querySelectorAll("[data-oedit]").forEach((b) => (b.onclick = () => {
     const id = b.dataset.oedit;
     ordEdit.has(id) ? ordEdit.delete(id) : ordEdit.add(id); oe._html = ""; drawInsights();
@@ -7728,7 +7709,6 @@ function drawInsights() {
     }
     catch (e) { toast(tr(e.message)); }
   };
-  const ob = se.querySelector("[data-order]"); if (ob) ob.onclick = () => orderDialog();
   const sb = se.querySelector("[data-share]"); if (sb) sb.onclick = () => shareList();
   both("[data-state]").forEach((sel) => (sel.onchange = async () => { await entry(+sel.dataset.state, { state: sel.value }, sel); if (sel.value === "ordered") spaceInfo(); }));
   both("[data-refill]").forEach((b) => (b.onclick = () => entry(+b.dataset.refill, { refill: !entryOf(+b.dataset.refill, b)?.refill }, b)));
@@ -7810,9 +7790,9 @@ const HA_ENT = [
     ["current_spool", "Current spool"], ["ams_slots", "AMS slots"], ["external_spools", "External spool holders"],
     ["not_enough_filament", "Not enough filament"], ["light", "Lamp"]]],
   // the queue starts prints only with advanced control: without it the integration leaves these out
-  ["Print queue", "Only with advanced control on (Options › Printer).", [["queue", "Print queue"], ["next_print", "Next print"],
+  ["Print queue", "Only with advanced control on (Options › Advanced control).", [["queue", "Print queue"], ["next_print", "Next print"],
     ["ready", "Ready for the next print"], ["start_next", "Start next print"], ["event_queue_ready", "Event “Next print waits”"]]],
-  ["Control", "Only with advanced control on (Options › Printer).", [["pause_resume", "Pause and resume"], ["stop", "Stop"], ["home", "Home axes"],
+  ["Control", "Only with advanced control on (Options › Advanced control).", [["pause_resume", "Pause and resume"], ["stop", "Stop"], ["home", "Home axes"],
     ["bed", "Move the bed or print head"], ["speed", "Print speed"]]],
   ["Events", "For automations: one event entity, with these events.", [["event_print_finished", "Print finished"], ["event_print_failed", "Print failed"],
     ["event_not_enough_filament", "Not enough filament"], ["event_spool_low", "Spool almost empty"],
@@ -7879,6 +7859,7 @@ async function drawHaLinks(live = false) {
     + (haCodeShown ? `<div class="optrow"><div class="wrcodebox halcode"><span class="sub">${L("Pairing code:")}</span> <b class="wrcode" translate="no">${esc(haCodeShown)}</b> <button type="button" class="small" data-hlcopy>${L("Copy")}</button>
         <p class="sub">${esc(L("Enter it in Home Assistant while you set up the integration. The code is valid for 10 minutes."))}</p>${d.code_locked ? `<p class="warnc">${esc(L("Entered wrong too often from Home Assistant: make a new code"))}</p>` : ""}<div class="actions">${d.code_locked ? `<button class="small primary" data-hlpair>${L("New code")}</button>` : ""}<button class="small" data-hlcancel>${L("Cancel")}</button></div></div></div>`
       : `<div class="optrow"><span>${L(d.links.length ? "Pair another Home Assistant" : "Pair Home Assistant")}<small class="ohint">${esc(L("Shows a code for the integration. Your app password never has to go into Home Assistant."))}</small></span><button class="small" data-hlpair>${L("Pair")}</button></div>`);
+  haPaired = d.links.length; drawDevs();
   if (box._h === html) return wasCode;      // unchanged: no redraw (it would swallow a click on its buttons)
   box._h = box.innerHTML = html;
   box.querySelector("[data-hlpair]")?.addEventListener("click", async () => {
@@ -10761,6 +10742,7 @@ const ICONS = {
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
   bulb: '<path d="M9 18h6M10 21h4"/><path d="M8.5 15c-1.6-1.2-2.5-3-2.5-5a6 6 0 0 1 12 0c0 2-.9 3.8-2.5 5z"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>',
+  upload: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M4 15v5h16v-5"/>',
   cash: '<rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/>',
   truck: '<path d="M2 6h12v10H2z"/><path d="M14 9h4l3 3.5V16h-7"/><circle cx="6" cy="17.5" r="2"/><circle cx="17" cy="17.5" r="2"/>',
   scan: '<path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M7 12h10"/>',
@@ -10777,14 +10759,14 @@ const ICONS = {
 };
 const icon = (k) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.info}</svg>`;
 const TOOL_ICONS = {
-  manualtool: "plus", spoolmantool: "download", brandtool: "tag", pricetool: "cash", ordertool: "truck", bulktool: "cash", mintool: "alert", batchtool: "scan", audittool: "check", spoolstool: "spool",
-  bambutool: "printer", readertool: "nfc", hatool: "home", remotetool: "globe", pushtool: "bell",
+  manualtool: "plus", spoolmantool: "download", brandtool: "tag", batchtool: "scan", audittool: "check", spoolstool: "spool",
+  prnopts: "printer", arcopts: "film", lanopts: "sliders", vpopts: "upload", remotetool: "globe", pushtool: "bell",
   layouttool: "grid", warntool: "alert", viewtool: "contrast", todaytool: "eye", scantool: "scan", langtool: "globe", helptool: "info",
-  suptool: "store", parttool: "box", backuptool: "save", offsitetool: "nas", authtool: "lock", updatetool: "download", logtool: "terminal", systool: "power", resettool: "trash",
-  abouttool: "info", legaltool: "scale", usedtool: "trash", haouttool: "home",
+  backuptool: "save", offsitetool: "nas", authtool: "lock", updatetool: "download", logtool: "terminal", systool: "power", resettool: "trash",
+  abouttool: "info", legaltool: "scale", usedtool: "trash",
 };
 $("#donatebtn")?.addEventListener("click", () => showDonate(false));
-document.querySelectorAll("#tools [data-ico]").forEach((el) => { if (el.classList.contains("ico")) el.innerHTML = icon(el.dataset.ico); });
+document.querySelectorAll("#tools [data-ico], #shop [data-ico]").forEach((el) => { if (el.classList.contains("ico")) el.innerHTML = icon(el.dataset.ico); });
 document.querySelectorAll("#tools .optcat > .tool").forEach((tool) => {
   const h = tool.querySelector(":scope > h3");
   if (!h || tool.parentElement.querySelectorAll(":scope > .tool").length === 1) return;   // alone in its category: always open
@@ -10834,9 +10816,10 @@ function filterOpts() {
     });
     c.hidden = q ? !any : c.dataset.cat !== optCat;
   });
-  $("#optnone").hidden = !q || hits > 0;
+  const more = optElse(q);
+  $("#optnone").hidden = !q || hits + more > 0;
   // a single hit opens right away
-  if (q && hits === 1) document.querySelector("#tools .optcat:not([hidden]) > .tool:not([hidden])")?.classList.add("open");
+  if (q && hits === 1 && !more) document.querySelector("#tools .optcat:not([hidden]) > .tool:not([hidden])")?.classList.add("open");
   $("#optnav").querySelectorAll("button").forEach((b) => b.classList.toggle("on", !q && b.dataset.cat === optCat));
   // phones: keep the active chip visible in the scrolling row
   chipInView($("#optnav"));
@@ -10848,10 +10831,41 @@ function resetOpts() {
   document.querySelectorAll("#tools .tool.optfold").forEach((t) => t.classList.remove("open"));
   $("#optq").value = ""; drawOptNav(); filterOpts();
 }
+// a window of the options or of the page "Shopping" (.optwin), with a row of chips when it has several parts (.wintab)
+function winTab(w, tab) {
+  const ts = [...w.querySelectorAll(".wintab")]; if (!ts.length) return;
+  tab = tab && ts.includes(tab) ? tab : ts[0];
+  let bar = w.querySelector(".wintabs");
+  if (!bar) { bar = Object.assign(document.createElement("div"), { className: "seg-chips wintabs" }); bar.setAttribute("role", "radiogroup"); ts[0].before(bar); }
+  bar.innerHTML = ts.map((t) => `<button type="button" role="radio" aria-checked="${t === tab}" class="${t === tab ? "on" : ""}" data-wt="${t.id}">${esc(L(t.dataset.tab))}</button>`).join("");
+  bar.querySelectorAll("[data-wt]").forEach((b) => (b.onclick = () => { if (b.classList.contains("on")) return; winTab(w, document.getElementById(b.dataset.wt)); fadeView(document.getElementById(b.dataset.wt)); }));
+  ts.forEach((t) => (t.hidden = t !== tab));
+}
+function openWin(w, t = w, title = "") {
+  const shop = ["shopset", "credwin"].includes(w.id), home = shop ? "shop" : "tools";
+  if (view !== home) showView(home);
+  if (!shop) { optCat = "devices"; $("#optq").value = ""; drawOptNav(); filterOpts(); }
+  winTab(w, t.closest(".wintab"));
+  openListDlg(w.id, title);
+  if (t !== w && !t.matches(".wintab")) requestAnimationFrame(() => t.scrollIntoView({ block: "center" }));
+}
+// what the search of the options finds in those windows and on the page "Shopping": a row each, it opens there
+const OPT_ELSE = [["bambutool", "printer"], ["readertool", "nfc"], ["hatool", "home"], ["haouttool", "home"], ["ordertool", "truck"], ["shopping", "list"], ["suptool", "store"], ["parttool", "box"], ["ordset", "sliders"], ["mintool", "alert"], ["pricetool", "cash"], ["bulktool", "cash"], ["credwin", "tag"]];
+function optElse(q) {
+  const box = $("#optelse"), name = (t) => t.dataset.tab ? L(t.dataset.tab) : t.dataset.shpage || t.id === "shopping" ? document.querySelector(`#shoptabs [data-shp="${t.dataset.shpage || "list"}"]`)?.firstChild.textContent : t.querySelector("h3")?.textContent || "";
+  const hits = !q ? [] : OPT_ELSE.filter(([id]) => { const t = document.getElementById(id); return (name(t) + " " + t.textContent + " " + (t.closest(".optwin")?.querySelector("h3").textContent || "")).toLowerCase().includes(q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)); });
+  box.hidden = !hits.length;
+  setHtml(box, hits.map(([id, ico]) => { const t = document.getElementById(id), shop = !!t.closest("#shop") || ["shopset", "credwin"].includes(t.closest(".optwin")?.id), w = t.closest(".optwin");
+    return `<button type="button" class="optgo" data-optgo="${id}"><span class="oico">${icon(ico)}</span><span class="grow"><b>${esc(name(t))}</b><small class="sub">${esc(shop ? L("Shopping") : t.classList.contains("wintab") ? w.querySelector("h3").textContent : L("Devices and connections"))}</small></span>${CHEV}</button>`; }).join(""));
+  return hits.length;
+}
+$("#optelse").addEventListener("click", (e) => { const b = e.target.closest("[data-optgo]"); if (b) openOpt(b.dataset.optgo); });
 // jump to one section (e.g. from a notification): its category, opened and scrolled into view
 function openOpt(id) {
   const t = document.getElementById(id);
   if (!t) return;
+  const pg = t.closest("[data-shpage]"); if (pg) return shopGo(pg.dataset.shpage);
+  const w = t.closest(".optwin"); if (w) return openWin(w, t);
   showView("tools");
   optCat = t.closest(".optcat")?.dataset.cat || optCat; drawOptNav(); filterOpts();
   (t.closest(".tool") || t).classList.add("open"); t.scrollIntoView({ block: "start" });      // also a part of a section, e.g. the network backup
@@ -11241,7 +11255,7 @@ async function loadSpending() {
       ${d.credits_used ? `<span><b>${money(d.credits_used / 100)}</b><span class="sub">${L("paid with credits")}</span></span>` : ""}
       ${d.shipping ? `<span><b>${money(d.shipping)}</b><span class="sub">${L("shipping")}</span></span>` : ""}</div>
     ${d.lines.length ? `<h4>${L("Per line")}</h4><ul class="shop spendlines">${d.lines.map((l) => `<li><span class="grow">${esc(l.line)} <span class="sub">· <span class="nobr">${esc(Lp(l.spools, "{0} spool", "{0} spools"))}</span>${l.refills ? ` · <span class="nobr">${esc(Lp(l.refills, "{0} refill", "{0} refills"))}</span>` : ""}</span></span><span class="sub">${esc(WUNIT() === "oz" ? L("{0}/lb", money(l.per_kg * 0.45359237)) : L("{0}/kg", money(l.per_kg)))}</span><b>${money(l.total)}</b></li>`).join("")}</ul>` : ""}
-    <p class="sub">${L("From the price paid per spool (Options › Prices per delivery, or filled in from a recorded order).")}${d.unpriced ? " " + esc(Lp(d.unpriced, "{0} spool has no price yet.", "{0} spools have no price yet.")) : ""}${d.credits_earned ? " " + esc(L("Credits earned: {0}.", d.credits_earned.toLocaleString(NUMLOC()))) : ""}</p></div>`;
+    <p class="sub">${L("From the price paid per spool (settings of the page Shopping, or filled in from a recorded order).")}${d.unpriced ? " " + esc(Lp(d.unpriced, "{0} spool has no price yet.", "{0} spools have no price yet.")) : ""}${d.credits_earned ? " " + esc(L("Credits earned: {0}.", d.credits_earned.toLocaleString(NUMLOC()))) : ""}</p></div>`;
   el.querySelectorAll(".months").forEach((m) => (m.scrollLeft = m.scrollWidth));     // STA-5/14: 12 bars, phones start at the latest month
   $("#spendfold").onclick = () => { spendOpen = !spendOpen; setPref("spendFold", spendOpen ? "1" : "0"); foldTo(el, spendOpen); };
 }
@@ -11375,7 +11389,7 @@ function ordGroups() {
 function bindOrdOv(root) {
   root.querySelectorAll("[data-goord]").forEach((b) => (b.onclick = () => {
     const id = b.dataset.goord; if (!ordOpenIds.includes(id)) { ordOpenIds = [...ordOpenIds.filter((x) => x !== "!" + id), id]; setPref("ordOpenIds", JSON.stringify(ordOpenIds)); }
-    showView("catalog"); drawInsights(); openListDlg("orders");
+    drawInsights(); shopGo("orders");
   }));
 }
 function ordOverview() {
@@ -11605,7 +11619,7 @@ function drawArchive() {
 }
 function drawPrnFiles(box) {
   const d = arcData, fs = d?.files || []; box._html = null;
-  if (!fs.length) { box.innerHTML = `<p class="sub">${esc(d?.on === false ? L("Keeping print files is off (Options › Printer).") : L("No print files yet: PixxelSpool keeps the file of every print from now on."))}</p>`; return; }
+  if (!fs.length) { box.innerHTML = `<p class="sub">${esc(d?.on === false ? L("Keeping print files is off (Options › Print archive).") : L("No print files yet: PixxelSpool keeps the file of every print from now on."))}</p>`; return; }
   const tot = fs.reduce((a, f) => a + (f.prints || 0), 0), top = [...fs].sort((a, b) => (b.prints || 0) - (a.prints || 0) || arcWhen(b).localeCompare(arcWhen(a)))[0];
   const pct = d.limit ? Math.min(100, 100 * d.bytes / d.limit) : 0;
   box.innerHTML = `<div class="kpis arckpis">
@@ -11639,7 +11653,7 @@ function drawLapse() {
   const d = lapData, vs = lapShown();
   if (!d) return setHtml(box, `<p class="sub lapnote">${esc(L("Asking the printers for their videos …"))}</p><div class="lapgrid" aria-hidden="true">${`<span class="lapcard ghost"><span class="lappic"></span><span class="lapbody"><i></i><i></i></span></span>`.repeat(8)}</div>`);
   const notes = d.printers.filter((p) => p.error && (!arcPrn || p.name === arcPrn)).map((p) => `<p class="sub lapnote">${esc(p.error !== "off" ? `${p.name}: ${tr(p.error)}` : p.count ? L("{0} is not connected: you see the videos known so far.", p.name) : L("{0} is not connected.", p.name))}</p>`).join("");
-  if (!vs.length) return setHtml(box, notes + `<p class="sub">${esc(d.videos.length ? L("Nothing found.") : d.printers.length ? L("No timelapses on your printers yet. Switch on “Timelapse” when you start a print.") : L("Timelapses need the direct printer connection (Options › Printer)."))}</p>`);
+  if (!vs.length) return setHtml(box, notes + `<p class="sub">${esc(d.videos.length ? L("Nothing found.") : d.printers.length ? L("No timelapses on your printers yet. Switch on “Timelapse” when you start a print.") : L("Timelapses need the direct printer connection (Options › Devices and connections)."))}</p>`);
   const many = d.printers.length > 1, months = new Map();
   for (const v of vs) { const k = v.ts ? toDate(v.ts).toLocaleDateString(LOCALE, { month: "long", year: "numeric" }) : L("Without a date"); months.set(k, [...(months.get(k) || []), v]); }
   const card = (v) => `<button type="button" class="lapcard" data-lap="${v.id}" aria-label="${esc(`${lapName(v)}, ${lapTime(v)}`)}">
@@ -13015,8 +13029,7 @@ function credHistory() {
 }
 // #170: credits earned with orders, not booked yet (Bambu Lab adds them 14 days after delivery)
 const credPending = () => (SET().orders || []).filter((o) => o.credits_booked === false).reduce((a, o) => a + (+o.credits_earned || 0), 0);
-// #64: orders and Bambu Lab credits (Options › Shopping and prices)
-let ordAll = false;
+// #64: orders and Bambu Lab credits (page Shopping)
 // correct a recorded order: day, price of each line, shipping, credits; the price per spool is shared out again
 // one line without filament to type in: name, count, price (order without filament, purchase from another shop)
 const gRow = (g = {}) => `<li class="gline"><span class="gico" aria-hidden="true">${icon("box")}</span><input class="gname" value="${esc(g.name || "")}" placeholder="${esc(L("e.g. camera, build plate"))}" aria-label="${esc(L("Name"))}" autocomplete="off">
@@ -13220,6 +13233,68 @@ async function invoiceRun(files, order, ordersList) {
   await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders();
   toast([Lp(n, "{0} invoice applied", "{0} invoices applied"), sp ? Lp(sp, "{0} spool has a new price", "{0} spools have a new price") : ""].filter(Boolean).join(" · "));
 }
+// ------------------------------------------------------------ page "Shopping": on top the numbers (on the way, budget,
+// credits) and what to do, below the orders, the shopping list, the suppliers and the spare parts. Its settings (minimum
+// stock, prices, volume discount, budget) are in a window behind the button on the right
+var ordData = null, shopCount = 0, shopTab = "";
+const shopWarn = () => (PARTS || []).filter((p) => p.low || p.worn).length;
+function drawShopTabs() {
+  if (!shopTab) shopTab = pref("shopTab", "orders");
+  if (!document.querySelector(`#shoptabs [data-shp="${CSS.escape(shopTab)}"]`)) shopTab = "orders";
+  const cnt = { list: shopCount, parts: shopWarn() };
+  document.querySelectorAll("#shoptabs [data-shp]").forEach((b) => {
+    const on = b.dataset.shp === shopTab, n = cnt[b.dataset.shp] || 0; b.classList.toggle("on", on); b.setAttribute("role", "radio"); b.setAttribute("aria-checked", on);
+    let c = b.querySelector(".ccnt"); if (!n) c?.remove(); else { if (!c) b.append(c = Object.assign(document.createElement("span"), { className: "ccnt" })); if (c.textContent !== String(n)) c.textContent = n; }
+  });
+  document.querySelectorAll("#shop [data-shpage]").forEach((p) => (p.hidden = p.dataset.shpage !== shopTab));
+  chipInView($("#shoptabs"));
+}
+function shopGo(tab) {
+  shopTab = tab; setPref("shopTab", tab);
+  if (view !== "shop") showView("shop"); else { closeListDlg(true); drawShopTabs(); }
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll("#shoptabs [data-shp]").forEach((b) => (b.onclick = () => {
+  if (shopTab === b.dataset.shp) return;
+  shopTab = b.dataset.shp; setPref("shopTab", shopTab); drawShopTabs();
+  const p = document.querySelector(`#shop [data-shpage="${shopTab}"]`); ordFitItems(p); fadeView(p);
+}));
+function drawShopKpis() {
+  const box = $("#shopkpis"); if (!box) return;
+  const sh = insights?.shopping || {}, ord = (sh.noted || []).filter((x) => x.state === "ordered"), goods = sh.goods_orders || [];
+  const n = ord.reduce((a, p) => a + (p.qty || 1), 0), parcels = new Set(ord.filter((x) => x.parcel).map((x) => x.parcel.id)).size + goods.reduce((a, o) => a + o.parcels.length, 0);
+  const orders = new Set(ord.map((x) => x.order || "")).size + goods.length;
+  const tile = (go, ico, label, val, note, cls = "", more = "") => `<button type="button" class="shopkpi ${cls}" data-kgo="${go}"><span class="sub">${icon(ico)}<span>${esc(label)}</span></span><b>${val}</b>${more}<small class="sub">${esc(note)}</small></button>`;
+  const way = tile("orders", "truck", L("Underway"), n ? esc(Lp(n, "{0} spool", "{0} spools")) : goods.length ? esc(Lp(goods.length, "{0} order", "{0} orders")) : "0",
+    n || goods.length ? [n ? Lp(orders, "{0} order", "{0} orders") : "", parcels ? Lp(parcels, "{0} parcel", "{0} parcels") : L("Not shipped yet")].filter(Boolean).join(" · ") : L("Nothing ordered"));
+  const b = ordData?.budget; let bud = "";
+  if (b) {
+    const lim = +b.budget > 0, pct = lim ? b.spent / b.budget * 100 : 0, left = b.budget - b.spent, month = new Date(b.month + "-01T12:00").toLocaleDateString(LANG, { month: "long" });
+    bud = tile("budget", "cash", lim ? L("Budget for {0}", month) : L("Spent in {0}", month), esc(money(b.spent)),
+      !lim ? L("Set a monthly budget") : (left >= 0 ? L("{0} left", money(left)) : L("{0} over budget", money(-left))), pct >= 100 ? "over" : pct >= 90 ? "near" : "",
+      lim ? `<span class="budgetbar" role="progressbar" aria-label="${esc(L("{0} of {1}", money(b.spent), money(b.budget)))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round(pct))}"><i style="width:${Math.min(100, pct).toFixed(1)}%"></i></span>` : "");
+  }
+  const cr = ordData ? ordData.credits : +SET().credits || 0, pend = ordData ? ordData.pending_sum : credPending();
+  setHtml(box, way + bud + tile("credits", "tag", L("Bambu Lab credits"), credNum(cr), pend ? L("+{0} pending", credNum(pend)) : money(cr / 100)));
+  // "Scan delivery": one order on its way starts right away, of several a menu lets you choose
+  const gs = ordGroups(), sc = $("#shopScan"), name = (g) => { const p = g.items[0]; return p.order_date ? L("Order of {0}", dateShort(p.order_date)) : L("Marked as ordered"); };
+  sc.hidden = !gs.length;
+  setHtml(sc, !gs.length ? "" : gs.length === 1 ? `<button type="button" data-scan="0">${icon("scan")}<span>${L("Scan delivery")}</span></button>`
+    : `<button type="button" class="morebtn" aria-haspopup="menu">${icon("scan")}<span>${L("Scan delivery")}</span></button><div class="menu" role="menu" hidden>${gs.map((g, i) => `<button type="button" role="menuitem" data-scan="${i}">${esc(name(g))}</button>`).join("")}</div>`);
+  sc.querySelectorAll("[data-scan]").forEach((x) => (x.onclick = () => { const g = ordGroups()[+x.dataset.scan]; if (g) startDelivery(g.id, "", name(g)); }));
+}
+$("#shopkpis").addEventListener("click", (e) => {
+  const go = e.target.closest("[data-kgo]")?.dataset.kgo;
+  if (go === "orders") shopGo("orders"); else if (go === "budget") openOpt("ordset"); else if (go === "credits") openOpt("credwin");
+});
+$("#shopNew").onclick = async () => {
+  if ((insights?.shopping?.noted || []).some((p) => p.state !== "ordered" && p.state !== "soldout")) return orderDialog();
+  if (await ask(L("An order is recorded from the shopping list, and it is empty. Put the colors on it first: tap + at a color."), { title: L("Record an order"), ok: L("To the colors") })) showView("catalog");
+};
+$("#shopAdd").onclick = () => shopDialog();
+$("#invImport").onclick = async () => { const f = await invoicePick(true); if (f.length) invoiceRun(f, "", ordData?.orders || []); };
+$("#ordHelp").onclick = () => ordHelp();
+$("#shopGear").onclick = () => openWin($("#shopset"));
 async function loadOrders() {
   const box = $("#orderbox"), cb = $("#creditbox"); if (!box) return;
   $("#spacewarn").checked = SET().space_warn !== false;
@@ -13241,10 +13316,13 @@ async function loadOrders() {
       <div class="optfoot"><button class="small${d.early ? " primary" : ""}" id="credCmp">${L("Compare with Bambu Lab")}</button><button class="small" id="credHist">${L("Paste history")}</button></div>
     </div><p class="sub">${L("100 credits = 1 {0}. What you earn with an order is added 14 days after delivery.", CUR())}</p>`;
   const row = ordRow;
-  const list = d.orders.slice(0, 6);
+  // what is still on its way stands above with its parcels, here the rest
+  const way = new Set([...(insights?.shopping?.noted || []).filter((x) => x.state === "ordered").map((x) => x.order || ""), ...(insights?.shopping?.goods_orders || []).map((x) => x.id)]);
+  const list = d.orders.filter((o) => !way.has(o.id)).slice(0, 8);
+  ordData = d; drawShopKpis();
   CLAIMS = d.claims || [];
-  box.innerHTML = `${budgetBar(d.budget)}${openClaims(d.orders)}<div class="optcard ordlist">${list.map(row).join("") || `<p class="sub crnote">${L("No orders yet. Record one from the shopping list in the catalog.")}</p>`}
-    <div class="optfoot">${d.orders.length > list.length ? `<button class="small" id="ordMore">${L("Show all ({0})", d.orders.length)}</button>` : ""}<button class="small" id="invImport">${L("Import invoices")}</button><button class="small" id="shopAdd">+ ${L("Other shop")}</button></div></div>`;
+  box.innerHTML = `${openClaims(d.orders)}<div class="ordhead"><h3>${L(way.size ? "Earlier orders" : "Orders")}</h3>${d.orders.length > list.length ? `<button class="small" id="ordMore">${L("Show all ({0})", d.orders.length)}</button>` : ""}</div>
+    <div class="optcard ordlist">${list.map(row).join("") || `<p class="sub crnote">${L(d.orders.length ? "All your orders are still on their way." : "No orders yet. Put colors on the shopping list and record the order, or import an invoice.")}</p>`}</div>`;
   if ($("#ordMore")) $("#ordMore").onclick = () => ordArchive(d);
   $("#credCmp").onclick = () => credReconcile(d);
   $("#credHist").onclick = () => credHistory();
@@ -13255,13 +13333,6 @@ async function loadOrders() {
   }));
   ordFitItems(box);
   if (ordArc) ordArcDraw(d);                  // the orders window, when open, shows the change too
-  $("#shopAdd").onclick = () => shopDialog();
-  $("#invImport").onclick = async () => { const f = await invoicePick(true); if (f.length) invoiceRun(f, "", d.orders); };
-  const h4 = document.querySelector("section#ordertool > h4");
-  if (h4 && !h4.querySelector(".hinfo")) {
-    h4.insertAdjacentHTML("beforeend", `<button type="button" class="hinfo" aria-label="${esc(L("How orders, credits and invoices work"))}">${icon("info")}</button>`);
-    h4.querySelector(".hinfo").onclick = ordHelp;
-  }
 }
 // the "i" at Orders: the whole system in five cards (recording, arrival, credits, invoices, search)
 function ordHelp() {
@@ -13669,14 +13740,13 @@ function projPick(inp) {
   menu.onmousedown = (e) => e.preventDefault();
   menu.onclick = (e) => { const b = e.target.closest("button"); if (b) take(b); };
 }
-// suppliers (Options › Shopping): Bambu Lab and the shops bought from, with website, usual carrier and shipping
+// suppliers (page Shopping): Bambu Lab and the shops bought from, with website, usual carrier and shipping
 let SUPS = [];
 const supHost = (u) => { try { return new URL(u).host.replace(/^www\./, ""); } catch (e) { return ""; } };
 async function loadSups() {
   const box = $("#supbox"); if (!box) return;
   try { SUPS = (await api("api/suppliers")).suppliers; } catch (e) { return; }
   const shown = SUPS.filter((s) => !s.hidden), hid = SUPS.length - shown.length;
-  optSum("#suptool", Lp(SUPS.length, "{0} supplier", "{0} suppliers"));
   const row = (s) => `<button type="button" class="ordrow${s.hidden ? " suphid" : ""}" data-sup="${esc(s.id)}"><span class="ohead"><b>${esc(s.name)}</b>${s.hidden ? `<span class="oinvtag">${esc(L("Hidden"))}</span>` : ""}${s.claims ? `<span class="oinvtag oclaim open">${esc(Lp(s.claims, "{0} complaint", "{0} complaints"))}</span>` : ""}
       <small class="ohint oxline"><span class="oitems">${esc([s.count ? Lp(s.count, "{0} purchase", "{0} purchases") : L("No purchases yet"), s.last ? L("last {0}", dateShort(s.last)) : "", supHost(s.url)].filter(Boolean).join(" · "))}</span></small></span>
       ${s.year ? `<b class="otot" title="${esc(L("This year"))}">${money(s.year)}</b>` : ""}${CHEV}</button>`;
@@ -13731,8 +13801,8 @@ function supDialog(s, name = "") {
     if (!s && matchMedia("(pointer: fine)").matches) requestAnimationFrame(() => $w("#suName")?.focus());
   });
 }
-// spare parts and accessories (Options › Shopping): stock, minimum, mounted on a printer with its print hours
-let PARTS = [], PART_KINDS = {};
+// spare parts and accessories (page Shopping): stock, minimum, mounted on a printer with its print hours
+var PARTS = [], PART_KINDS = {};
 // the kinds of part (insights.PART_KINDS: print hours a nozzle of it usually lasts) and the one a name most likely is
 const PART_KIND_NAMES = [["nozzle_hardened", "Nozzle, hardened steel"], ["nozzle_steel", "Nozzle, stainless steel"], ["nozzle_carbide", "Nozzle, tungsten carbide"],
   ["hotend", "Hotend"], ["plate", "Build plate"], ["fan", "Fan"], ["other", "Other"]];
@@ -13753,8 +13823,7 @@ const partPrinters = () => [...new Set((overview?.printers || []).map((p) => p.n
 async function loadParts() {
   const box = $("#partbox"); if (!box) return;
   let r; try { r = await api("api/parts"); PARTS = r.parts; PART_KINDS = r.kinds || {}; } catch (e) { return; }
-  const n = PARTS.length, low = PARTS.filter((p) => p.low || p.worn).length;
-  optSum("#parttool", n ? [Lp(n, "{0} part", "{0} parts"), low ? Lp(low, "{0} needs attention", "{0} need attention") : ""].filter(Boolean).join(" · ") : "");
+  drawShopTabs();
   box.innerHTML = `<div class="optcard ordlist">${PARTS.map((p) => {
     const tags = [p.low ? `<span class="oinvtag oclaim open">${esc(L("Low"))}</span>` : "", p.worn ? `<span class="oinvtag oclaim open">${esc(L("Replace"))}</span>` : ""].join("");
     const where = (p.mounted || []).map((m) => L("{0}: {1} h", m.printer, partHrs(m.hours))).join(" · ");
@@ -13944,24 +14013,21 @@ async function claimDialog(o, c = null) {
     });
   });
 }
-// the monthly budget: what this month's orders and purchases cost so far, as a bar (only with a budget set)
-function budgetBar(b) {
-  if (!b || !(+b.budget > 0)) return "";
-  const pct = b.spent / b.budget * 100, cls = pct >= 100 ? "over" : pct >= 90 ? "near" : "";
-  const month = new Date(b.month + "-01T12:00").toLocaleDateString(LANG, { month: "long" });
-  const left = b.budget - b.spent;
-  return `<div class="optcard budgetcard ${cls}"><div class="budgethead"><span>${esc(L("Budget for {0}", month))}</span><b>${esc(L("{0} of {1}", money(b.spent), money(b.budget)))}</b></div>
-    <div class="budgetbar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round(pct))}"><i style="width:${Math.min(100, pct).toFixed(1)}%"></i></div>
-    <small class="sub">${esc(left >= 0 ? L("{0} left", money(left)) : L("{0} over budget", money(-left)))}</small></div>`;
+// its shop invoice is still missing: the same rule as the reminder in the bell (notices.py _invoice)
+function noInvoice(o) {
+  if (SET().invoice_remind === false || o.kind === "other" || o.kind === "shop" || o.imported || o.invoice) return false;
+  const days = Math.floor((Date.now() - new Date(String(o.date).slice(0, 10) + "T00:00:00")) / 864e5);
+  return days >= 7 && days <= 45;
 }
-// one order in a list (Options › Orders and the orders window)
+const noInvTag = (o) => noInvoice(o) ? `<span class="oinvtag unread">${L("Invoice missing")}</span>` : "";
+// one order in a list (page Shopping and the orders window)
 function ordRow(o) {
   if (o.kind === "shop") return ordShopRow(o);
   const other = o.kind === "other", n = (o.items || []).reduce((a, i) => a + i.qty, 0), earned = +o.credits_earned || 0, used = +o.credits_used || 0;
   const cr = [used ? "−" + credNum(used) : "", earned ? "+" + credNum(earned) : ""].filter(Boolean).join(" / ");
   const ps = (o.items || []).map((i) => (products || []).find((p) => String(p.id) === String(i.id))).filter(Boolean);
   const bare = other && !(+o.subtotal);   // a credits entry: its credits stand where the sum stands in the other rows
-  return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b>${o.invoice ? `<span class="oinvtag${o.invoice.unread ? " unread" : ""}"${o.invoice.unread ? ` title="${esc(L("Attached, not read"))}"` : ""}>${L("Invoice")}</span>` : ""}${claimTag(o.id)}
+  return `<button type="button" class="ordrow" data-oopen="${esc(o.id)}"><span class="ohead"><b>${esc(dateShort(o.date))}</b>${o.invoice ? `<span class="oinvtag${o.invoice.unread ? " unread" : ""}"${o.invoice.unread ? ` title="${esc(L("Attached, not read"))}"` : ""}>${L("Invoice")}</span>` : noInvTag(o)}${claimTag(o.id)}
     ${other && o.name
       ? `<small class="ohint oxline"><span class="oitems" data-oitems="${esc(o.name)}">${esc(L("Other: {0}", o.name))}</span>${cr && !bare ? `<span class="ocr">&nbsp;· ${esc(L("{0} credits", cr))}</span>` : ""}</small>`
       : `<small class="ohint">${esc(other ? L("Without filament") : Lp(n, "{0} spool", "{0} spools"))}${cr && !bare ? " · " + esc(L("{0} credits", cr)) : ""}</small>`}</span>
@@ -14477,23 +14543,12 @@ async function loadUsedUp() {
 }
 function optSum(sel, text) { const el = document.querySelector(`${sel} .foldsum`); if (el) el.textContent = text || ""; }
 function drawOptSums() {
-  const st = SET(), r = overview?.reader || {}, bb = overview?.bambu || {}, ha = overview?.ha || {};
-  const off = (x) => x.detail === "ausgeschaltet";
-  const ps = overview?.printers || [];
-  optSum("#bambutool", ps.length > 1 ? L("{0} printers · {1} connected", ps.length, ps.filter((p) => p.status === "connected").length)
-    : L(bb.status === "connected" ? "connected" : bb.status === "error" ? "Error" : off(bb) ? "switched off" : "not set up"));
-  const wr = overview?.wreaders || {};
-  optSum("#readertool", hostKind() === "haapp" ? L(r.status === "ready" && !wr.online ? "ready" : !wr.paired ? "not set up" : scales().some((c) => c.online && c.calibrated === false) ? "Set up the scale" : wr.nfc_missing?.length ? "NFC module not found" : wr.nfc_shaky?.length ? "Loose contact" : wr.online ? "ready" : wr.asleep ? "asleep" : "disconnected") : `${RMODE[st.reader || "auto"]} · ${L(r.status === "ready" || wr.online ? "ready" : r.status === "starting" ? "starting" : "not found")}`);
-  optSum("#hatool", L(ha.status === "connected" ? "connected" : ha.status === "error" ? "Error" : off(ha) ? "switched off" : "off"));
+  const st = SET();
+  drawDevs();
+  optSum("#lanopts", L(st.lan_control === true ? "on" : "off")); optSum("#arcopts", L(st.archive !== false ? "on" : "off")); optSum("#vpopts", L(vpData?.on ? "on" : "off"));
   optSum("#remotetool", !remoteSt ? "" : !remoteSt.installed ? L("not installed") : remoteSt.state === "Running" ? (remoteSt.https ? L("on") + " · HTTPS" : L("on")) : remoteSt.state === "Stopped" ? L("off") : L("not set up"));
   optSum("#authtool", !authSt ? "" : L(authSt.enabled ? "on" : "off"));
   optSum("#pushtool", !pushSt ? "" : pushDevs() ? Lp(pushDevs(), "{0} device", "{0} devices") : L("off"));
-  if (priceRows) optSum("#pricetool", Lp(priceRows.length, "{0} line", "{0} lines"));
-  const nOrd = (st.orders || []).length;
-  optSum("#ordertool", [nOrd ? Lp(nOrd, "{0} order", "{0} orders") : "", L("{0} credits", (+st.credits || 0).toLocaleString(NUMLOC()))].filter(Boolean).join(" · "));
-  const bulkFrom = String(st.bulk?.tiers?.[0]?.pct ?? "–").replace(".", ",");
-  optSum("#bulktool", st.bulk?.on ? L("on · from {0} %", bulkFrom) : L("off"));
-  if (delivRows) optSum("#delivtool", delivRows.length ? Lp(delivRows.length, "{0} delivery", "{0} deliveries") : "");
   optSum("#backuptool", !offData?.host || !offData.on ? "" : offData.last?.ok === false ? L("Network backup: {0}", L("Error")) : L("Network backup: {0}", (offData.type || "").toUpperCase()));
   optSum("#brandtool", brandData ? Lp(brandData.lines.length, "{0} line", "{0} lines") : "");
   optSum("#updatetool", !updSt ? "" : updSt.job?.running ? L("running …") : updSt.check?.available && overview?.host?.kind !== "haapp" ? L("{0} available", updSt.check.latest) : updSt.current);
@@ -14514,14 +14569,69 @@ function bbStatus(p) {
   return !p.on ? L("switched off") : L(BBSTATE[st.status] || st.status || "–") + (st.detail && st.status === "error" ? " · " + tr(st.detail) : "");
 }
 const bbOpen = new Set();       // printers unfolded in the options
+// ------------------------------------------------------------ Options › Devices and connections: a card per device with its
+// picture and how it stands; a tap opens the window with everything about this one device
+var devOne = "", wrData = null, haPaired = null;      // devOne: the device the open window shows ("prn:…", "wr:…"), "" all
+function devOnly(k) {
+  if (devOne === k) return; const was = devOne; devOne = k;
+  if (was.startsWith("prn:") || k.startsWith("prn:")) { if (!wiz.open && (bbCfg.printers || []).length) bbEdit = null; $("#bbOut").innerHTML = ""; drawBambuCfg(); }
+  $("#readertool").classList.toggle("one", k.startsWith("wr:")); wrOnly();
+}
+const wrOnly = () => document.querySelectorAll("#wrList [data-wr]").forEach((li) => (li.hidden = devOne.startsWith("wr:") && "wr:" + li.dataset.wr !== devOne));
+// in the window of one printer: its plug and whether it can be controlled, each with the way to change it
+function devLines(p) {
+  const st = SET(), plug = (st.plugs || {})[p.id], pr = (printerData?.printers || []).find((x) => x.id === p.id), on = st.lan_control === true;
+  const line = (t, sub, go, label) => `<div class="ordline nowiz"><span>${esc(t)}<small class="ohint">${esc(sub)}</small></span><button type="button" class="small" data-devgo="${go}">${esc(label)}</button></div>`;
+  return line(L("Advanced control"), !on ? L("off") : pr?.locked ? L("Developer mode off") : pr?.connected ? L("Can be controlled") : L("Not connected"), "lanopts", L(on ? "Show" : "Set up"))
+    + line(L("Printer plug"), plug ? L("assigned") : L("not chosen yet"), "plugsec", L(plug ? "Change" : "Choose"));
+}
+function drawDevs() {
+  const g = $("#devgrid"); if (!g || !overview) return;
+  const ps = bbCfg.printers || [], wr = wrData?.readers || [], r = overview.reader || {}, ha = overview.ha || {}, ctl = SET().lan_control === true;
+  const card = (k, pic, name, sub, st, cls) => `<button type="button" class="devcard" data-dev="${esc(k)}"><span class="devpic">${pic}</span><span class="devtx"><b>${esc(name)}</b><small>${esc(sub)}</small></span>${st ? `<span class="rtag ${cls}">${esc(st)}</span>` : ""}</button>`;
+  const prn = ps.map((p) => { const s = p.state || {}, live = (printerData?.printers || []).find((x) => x.id === p.id);
+    return card("prn:" + p.id, printerPic(p), p.name, [p.model && p.model !== p.name ? p.model : "", ctl && live?.connected && !live.locked ? L("Can be controlled") : "", (SET().plugs || {})[p.id] ? L("Plug") : ""].filter(Boolean).join(" · ") || L("Printer"),
+      !p.on ? L("switched off") : s.status === "connected" ? L("connected") : s.status === "error" ? L("Error") : L("disconnected"), !p.on ? "" : s.status === "connected" ? "ok" : "bad"); });
+  const wl = wr.map((x) => { if (x.kind === "scale") { const s = scaleState(x); return card("wr:" + x.id, icon("pixxelscale"), x.name, L("Scale and reader"), s.textContent, s.className); }
+    return card("wr:" + x.id, icon("nfc"), x.name, [L("Wireless reader"), x.battery != null ? L("Battery {0} %", x.battery) : ""].filter(Boolean).join(" · "),
+      x.online ? (x.nfc_missing ? L("NFC module not found") : x.nfc_shaky ? L("Loose contact") : L("online")) : x.asleep ? L("asleep") : L("disconnected"), x.online ? (x.nfc_missing ? "bad" : x.nfc_shaky ? "warn" : "ok") : x.asleep ? "" : "bad"); });
+  // a reader on a cable: also without one as long as there is no other, "Options › NFC reader" is where the first one starts
+  const ready = r.status === "ready", cable = ready || !wr.length ? [card("reader", icon("nfc"), L("NFC reader"), ready ? (r.kind === "pn532" ? "PN532" : L("USB reader")) : L("On a cable or wireless"), ready ? L("ready") : L("not set up"), ready ? "ok" : "")] : [];
+  const on = ha.status === "connected", err = ha.status === "error", used = on || err || haPaired;
+  const hac = card("ha", icon("home"), "Home Assistant", [on ? L("Sensors and plugs") : "", haPaired ? L("Integration") : ""].filter(Boolean).join(" · ") || L("Climate, plugs, dashboards"), err ? L("Error") : used ? L("connected") : L("not set up"), err ? "bad" : used ? "ok" : "");
+  setHtml(g, prn.join("") + cable.join("") + wl.join("") + hac + `<button type="button" class="devcard devnew" data-dev="new"><span class="devpic">${icon("plus")}</span><span class="devtx"><b>${esc(L("Add a device"))}</b><small>${esc(L("Printer, reader or scale"))}</small></span></button>`);
+  $("#vpopts").classList.toggle("hostoff", !ps.length);      // no printer yet: nothing to stand in for
+}
+$("#devgrid").addEventListener("click", (e) => { const k = e.target.closest("[data-dev]")?.dataset.dev; if (k) openDev(k); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-devgo]"); if (b) { closeListDlg(true); openOpt(b.dataset.devgo); } });
+function openDev(k) {
+  if (k === "new") return addDev();
+  if (k === "reader") return openOpt("readertool");
+  if (k === "ha") return openOpt(overview?.ha?.status !== "connected" && haPaired ? "haouttool" : "hawin");
+  const p = (bbCfg.printers || []).find((x) => "prn:" + x.id === k), r = (wrData?.readers || []).find((x) => "wr:" + x.id === k);
+  if (!p && !r) return;
+  openWin($(p ? "#bambutool" : "#readertool"), undefined, (p || r).name); devOnly(k);
+}
+async function addDev() {
+  const opts = [["printer", "printer", L("Printer"), L("Bambu Lab, in your home network")], ["wreaders", "pixxelscale", L("Wireless reader or PixxelScale"), L("Pair a device or build one")],
+    ["readertool", "nfc", hostKind() === "haapp" ? L("USB reader on the server") : L("Reader on a cable"), L("Found by itself once it is plugged in")]];
+  const sh = ordSheet(L("Add a device"), "", `<div class="scaleat devadd">${opts.map(([k, i, t, s]) => `<button type="button" data-add="${k}"><span class="sapic">${icon(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`).join("")}</div>`, "", "devadddlg");
+  sh.wrap.onclick = (e) => {
+    const b = e.target.closest("[data-add]"); if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null); if (!b) return;
+    sh.close(null); const k = b.dataset.add;
+    if (k !== "printer") return openOpt(k === "readertool" && hostKind() === "haapp" ? "srvreader" : k);
+    openWin($("#bambutool"), undefined, L("Add printer")); devOnly("prn:"); $("#bbAdd").click();
+  };
+}
 function drawBambuCfg() {
-  const ps = bbCfg.printers || [];
-  if (!ps.length && !bbEdit) bbEdit = "new";
-  $("#bbList").innerHTML = ps.map((p) => `<li data-pid="${esc(p.id)}"><details class="ordrow"${bbOpen.has(p.id) ? " open" : ""}><summary><span class="bbpic">${printerPic(p)}</span><span><b>${esc(p.name)}</b>${p.model && p.model !== p.name ? ` <span class="sub">${esc(p.model)}</span>` : ""}
+  const all = bbCfg.printers || [], ps = devOne.startsWith("prn:") && !wiz.open ? all.filter((p) => "prn:" + p.id === devOne) : all;
+  drawDevs();
+  if (!all.length && !bbEdit) bbEdit = "new";
+  $("#bbList").innerHTML = ps.map((p) => `<li data-pid="${esc(p.id)}"><details class="ordrow"${bbOpen.has(p.id) || ps.length < all.length || devOne ? " open" : ""}><summary><span class="bbpic">${printerPic(p)}</span><span><b>${esc(p.name)}</b>${p.model && p.model !== p.name ? ` <span class="sub">${esc(p.model)}</span>` : ""}
       <small class="ohint">${esc(bbStatus(p))} · ${esc(p.ip)}</small></span>${CHEV}</summary>
       <div class="ordbody"><label class="ordline tgl"><span>${L("Use this printer")}</span><input type="checkbox" role="switch" data-bbon ${p.on ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>
       <div class="actions"><button class="small" data-bbedit>${L("Edit")}</button><button class="small" data-bbpic>${L("Change picture")}</button>${p.image ? `<button class="small" data-bbstd>${L("Standard picture")}</button>` : ""}<button class="small danger" data-bbdel>${L("Remove")}</button></div>
-      <div class="ordline habline nowiz" data-habfor="${esc(p.id)}" hidden></div></div></details></li>`).join("");
+      ${devLines(p)}<div class="ordline habline nowiz" data-habfor="${esc(p.id)}" hidden></div></div></details></li>`).join("");
   $("#bbList").hidden = !ps.length;
   drawHab();
   $("#bbList").querySelectorAll("li").forEach((li) => {
@@ -14539,13 +14649,14 @@ function drawBambuCfg() {
       if (!await askConfirm(L("Remove printer “{0}”? Spools in its AMS are marked to be put back.", p.name), { ok: L("Remove"), danger: true })) return;
       bbCfg = await api(`api/bambu/config?printer=${encodeURIComponent(p.id)}`, { method: "DELETE" });
       if (bbEdit === p.id) bbEdit = null;
+      if (devOne) closeListDlg();
       drawBambuCfg(); refresh(); loadPrinter(); toast(L("Removed"));
     };
   });
   $("#bbForm").hidden = !bbEdit;
-  $("#bbAddRow").hidden = !!bbEdit;
-  $("#bbCancel").hidden = !ps.length;
-  $("#bbFormTitle").textContent = bbEdit === "new" ? (ps.length ? L("Add another printer") : L("Set up printer")) : L("Edit printer");
+  $("#bbAddRow").hidden = !!bbEdit || !!devOne;
+  $("#bbCancel").hidden = !all.length;
+  $("#bbFormTitle").textContent = bbEdit === "new" ? (all.length ? L("Add another printer") : L("Set up printer")) : L("Edit printer");
 }
 // where the printer shows the three values. The menus differ: touch display (H2, X1, X2D, P2S …), the small display of
 // the P1 and the one of the A1 (wiki.bambulab.com: find-sn, enable-lan-mode). The serial number tells the model.
@@ -14811,6 +14922,7 @@ async function drawWreaders() {
     if (wrCodeShown && d.code_burned) toast(L("The pairing code was entered wrong too often and no longer works. Make a new one."));   // SIC-5
     wrCodeShown = ""; box.innerHTML = "";
   }
+  wrData = d; drawDevs(); wrOnly();
   if (!listChanged) return;
   $("#wrList").querySelectorAll("[data-scaleset]").forEach((btn) => btn.onclick = () => setupScale(btn.closest("li").dataset.wr, btn.dataset.scaleset));
   $("#wrList").querySelectorAll("[data-scalespool]").forEach((btn) => btn.onclick = async () => showSpool(await api(`api/spools/${btn.dataset.scalespool}`)));
@@ -14979,7 +15091,7 @@ async function showAdvancedGuide(printer) {
     const prn = st.g ? (ADV_STEPS[st.g] || ADV_STEPS.other)() : [];
     const studio = L("Bambu Studio: connect the printer again with its access code (Device › printer list). The printer shows the code where you turned on LAN Only mode.");
     const opt = on ? `<p class="advon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${esc(L("Advanced control is on."))}</p>${p?.locked ? `<p class="sub">${esc(L("{0} still refuses commands: check developer mode on the printer.", p.name))}</p>` : ""}`
-      : `<p>${esc(L("Options › Printer › Advanced control: turn it on and confirm."))}</p><div class="actions"><button type="button" class="primary" data-advopt>${esc(inWiz() ? L("Turn on advanced control") : L("Open this option"))}</button></div>`;
+      : `<p>${esc(L("Options › Advanced control: turn it on and confirm."))}</p><div class="actions"><button type="button" class="primary" data-advopt>${esc(inWiz() ? L("Turn on advanced control") : L("Open this option"))}</button></div>`;
     return !st.g ? `<p class="sub">${esc(L("Choose your printer model first."))}</p>` : `<h4>${esc(L("On the printer"))}</h4>
       <ol class="phsteps">${prn.map((t, i) => n(i + 1, esc(t))).join("")}${st.g === "other" ? `<li class="advwiki"><span class="bhn">i</span><div><p>${esc(L("The exact steps for each model are in Bambu Lab's guide:"))} <a href="${ADV_WIKI}" target="_blank" rel="noopener">Bambu Lab Wiki</a></p></div></li>` : ""}${n(prn.length + 1, esc(studio))}</ol>
       <h4>${esc(L("In PixxelSpool"))}</h4><ol class="phsteps"><li><span class="bhn">${prn.length + 2}</span><div>${opt}</div></li></ol>`;
@@ -15041,7 +15153,7 @@ document.addEventListener("click", (e) => {
   if (listDlg) closeListDlg(true);
   openOpt("authtool");
 });
-// the print archive is off (queue, Check 3MF): to its switch in Options › Printer
+// the print archive is off (queue, Check 3MF): to its switch in Options › Print archive
 document.addEventListener("click", (e) => {
   if (!e.target.closest("[data-arcopt]")) return;
   e.preventDefault();
@@ -15136,7 +15248,7 @@ const WIZ = [
     intro: () => wizHead("lock", L("App password (recommended)"), L("Without a password anyone in your network can open PixxelSpool. Advanced control and remote access need one. Each device stays signed in for 30 days.")) },
   // advanced control (optional): what it adds, what LAN-only and developer mode cost; "Later" goes on (advWizBody)
   { title: "Advanced control", tall: true, get next() { return SET().lan_control === true ? "Next" : "Later"; },
-    html: () => `${wizHead("adv", L("Advanced control (optional)"), L("With it PixxelSpool can also control your printer, not only watch it. Everything else works without it. You can turn it on or off at any time in Options › Printer."))}<div id="wizadv">${advWizBody()}</div>` },
+    html: () => `${wizHead("adv", L("Advanced control (optional)"), L("With it PixxelSpool can also control your printer, not only watch it. Everything else works without it. You can turn it on or off at any time in Options › Advanced control."))}<div id="wizadv">${advWizBody()}</div>` },
   { title: "Home Assistant", borrow: "#hatool", enter: () => { loadHaCfg(); loadSensors(); },
     // "Next" once connected or address and token are entered; it connects and saves the sensors (no separate save)
     ready: () => overview?.ha?.status === "connected" || !!haCfg?.managed || !!($("#haUrl").value.trim() && $("#haToken").value.trim()),
@@ -15236,6 +15348,7 @@ function drawWizPhone() {
 function wizBorrow(sel) {
   const el = $(sel);
   if (!wiz.homes.has(sel)) { const ph = document.createComment(sel); el.before(ph); wiz.homes.set(sel, ph); }
+  if (el.classList.contains("wintab")) el.hidden = false;      // one part of a window: shown whatever was chosen there
   $("#wizbody").append(el);
 }
 function wizGiveBack() { wiz.homes.forEach((ph, sel) => ph.replaceWith($(sel))); wiz.homes.clear(); }
@@ -15360,7 +15473,7 @@ const TOUR = [
   { sel: ["#panel"], title: "Place a spool", text: "It all starts here: place a spool on the reader. PixxelSpool recognizes it and shows you where it belongs." },
   { sel: ["header .search"], title: "Search", text: "Type a color, number, line or place, and you instantly see where the matching spool is." },
   { sel: ["#cabs .slot", "#cabs"], row: true, title: "Your storage", text: "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually." },
-  { sel: ["#burger", "#nav", "#tabbar"], title: "Menu", text: "Switch here between Storage, Jobs, Colors, Statistics and Options." },
+  { sel: ["#burger", "#nav", "#tabbar"], title: "Menu", text: "Switch here between Storage, Jobs, Shopping, Colors, Statistics and Options." },
   { sel: ["#stats", "#bell"], multi: true, title: "Status and notices", text: "The status shows reader, printer and Home Assistant. The bell collects notices, for example when a spool is almost empty." },
 ];
 let tour = null;

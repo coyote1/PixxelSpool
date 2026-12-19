@@ -942,7 +942,7 @@ class Watcher(threading.Thread):
         return add("minstock", f"mingrp:{_stamp()}", "Below the minimum stock: {0}" if len(fresh) == 1 else "{1} colors below the minimum stock: {0}",
                    [names, len(fresh)], "warn", "shop:")
 
-    # an order recorded by hand: a week later, remind to add the shop invoice (Options › Shopping › Orders, can be
+    # an order recorded by hand: a week later, remind to add the shop invoice (settings of the page Shopping, can be
     # switched off). The reminder goes away by itself once the invoice is added or the order is deleted.
     def _invoice(self) -> bool:
         st = settings.load()

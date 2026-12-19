@@ -364,11 +364,11 @@ def _queued() -> set:
 def prune_plan(lim: Optional[int] = None, keep_sha: str = "") -> list:
     """ARC-1: the files that go to fit into lim bytes (default: the limit set): the ones printed longest ago first,
     but only as many as needed: one an older file's removal made room for anyway stays. [(path, meta, bytes)],
-    printed longest ago first. The confirmation in Options › Printer lists exactly these."""
+    printed longest ago first. The confirmation in Options › Print archive lists exactly these."""
     lim = limit() if lim is None else lim
     queued = _queued()
     fs = sorted(((f, m, _room(f, m)) for f, m in _files()),
-                key=lambda x: (x[1].get("used") or x[1].get("added") or "", x[0].stem))     # as Options › Printer shows it
+                key=lambda x: (x[1].get("used") or x[1].get("added") or "", x[0].stem))     # as Options › Print archive shows it
     total = sum(x[2] for x in fs)
     gone = []
     for x in fs:

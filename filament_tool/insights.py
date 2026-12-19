@@ -1544,7 +1544,7 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
     return order
 
 
-# suppliers: the shops bought from (Options › Shopping). Bambu Lab is always there; the others are written once and
+# suppliers: the shops bought from (page Shopping). Bambu Lab is always there; the others are written once and
 # then chosen for a purchase from another shop. A purchase keeps the shop's name too, so exports stay as they were.
 BAMBU_SUP = "bambu"
 
