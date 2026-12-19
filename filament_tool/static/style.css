@@ -2579,10 +2579,6 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .barleg .b-way i { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--good) 75%, transparent) 0 2px, color-mix(in srgb, var(--good) 40%, transparent) 2px 4px); }
 /* #71: parcels of an order */
 .ordgrp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-.parcel { display: flex; align-items: center; gap: 8px; margin: 8px 0 0; padding: 6px 10px; border-radius: 10px; font-size: 13px;
-  background: color-mix(in srgb, var(--good) 9%, transparent); }
-.parcel.notyet { background: color-mix(in srgb, var(--quiet) 10%, transparent); }
-.parcel a, .parcel .track { font-variant-numeric: tabular-nums; word-break: break-all; }
 .parceldlg ul.shop { margin: 8px 0; }
 .pargrid { display: grid; grid-template-columns: 1fr 2fr; gap: 8px; margin: 12px 0; }
 .pargrid label { display: flex; flex-direction: column; gap: 4px; margin: 0; } .pargrid input, .pargrid select { width: 100%; }
@@ -2590,16 +2586,6 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 .parceldlg .ordchk { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; margin: 0; cursor: pointer; }
 .parceldlg .ordchk input { width: 18px; height: 18px; flex: none; }
 /* #73: running orders: a card of its own, each order folds */
-#orders .foldbody > p.sub { margin: 0 0 8px; }
-.ordbox { border: 1px solid var(--line); border-radius: 14px; padding: 4px 12px 8px; margin-top: 12px;
-  background: color-mix(in srgb, var(--quiet) 5%, transparent); }   /* #121: every order clearly a box of its own */
-.ordbox h4.fold { margin: 6px 0; font-size: 15px; }
-.ordbox h4.fold .sub { font-weight: 400; }
-.ordbox:not(.open) > .foldbody { display: none; }
-.open > .ordbox:not(.open) .chev, .ordbox:not(.open) > .fold .chev { transform: none; }
-.ordbox.open > .fold .chev { transform: rotate(90deg); }
-.ordbox .ordgrp { margin: 0 0 10px; }
-.ordbox .ordgrp:empty, .ordbox .ordgrp:has(> .grow:only-child) { display: none; }
 /* #115: slim order rows; the controls only in edit mode */
 .ordrows li.arrived > :not(.arrat):not(.arrok) { opacity: .6; }
 .ordrows li.arrived .arrat { flex: none; font-weight: 700; font-variant-numeric: tabular-nums; }
@@ -2612,41 +2598,7 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
   .ordrows li.arrived .grow { min-width: 9em; }
   .ordrows li.arrived .arrat { margin-left: auto; }
 }
-.parcel.came { background: color-mix(in srgb, var(--good) 10%, transparent); }
 .ordrows .oqty { flex: none; min-width: 2.2em; font-variant-numeric: tabular-nums; color: var(--quiet); font-weight: 600; }
-/* order cards: title and state on top, the spools grouped by line as small tiles */
-.ordbox h4.fold { display: flex; align-items: center; gap: 10px; }
-.ordbox .otitle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-.ordbox .otitle > span:first-child { font-size: 15.5px; font-weight: 650; color: var(--ink); }
-.ordbox .otitle .sub { font-size: 12.5px; }
-.ostat { flex: none; padding: 4px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap;
-  background: var(--lg-track); color: var(--quiet); }
-.ostat.ship { background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent); }
-.ostat.ok { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
-.ordbox .parcel { gap: 10px; margin: 4px 0 2px; padding: 9px 12px; border-radius: 14px; background: var(--lg-track); }
-.ordbox .parcel .grow { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
-.ordbox .parcel .sub { font-size: 12.5px; }
-.ordbox .parcel .pico { font-size: 18px; }
-.ordbox .parcel a { color: var(--accent); text-decoration: none; font-variant-numeric: tabular-nums; }
-.ordbox .parcel a:hover { text-decoration: underline; }
-.ordbox .parcel .pedit { width: 32px; height: 32px; padding: 0; display: grid; place-items: center; flex: none; }
-.ordbox .parcel .pedit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
-.oline { margin: 12px 0 4px; }
-.olhead { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 2px 6px; font-size: 13.5px; }
-.olhead .sub { font-size: 12.5px; }
-.otiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; }
-.otiles li { display: flex; align-items: center; gap: 8px; min-width: 0; padding: 7px 9px; border-radius: 12px;
-  background: var(--lg-strong); box-shadow: inset 0 0 0 1px var(--lg-edge); }
-.otiles li .swatch { flex: none; }
-.otn { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.25; }
-.otn b { font-size: 13.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.otn small { font-size: 11.5px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
-.otn .orf { color: var(--accent); font-weight: 600; }
-.oqn { flex: none; font-size: 12px; font-weight: 700; color: var(--quiet); font-variant-numeric: tabular-nums; }
-.otiles li.arrived { background: color-mix(in srgb, var(--good) 9%, var(--lg-strong)); }
-.otiles li.arrived .otn { opacity: .65; }
-.otiles .arrok { flex: none; color: var(--good); font-weight: 700; }
-.otiles .arrat { flex: none; padding: 3px 8px; font-size: 11.5px; color: var(--good); font-weight: 700; font-variant-numeric: tabular-nums; }
 .ordbox:not(.edit) .ordrows li { padding: 3px 0; flex-wrap: nowrap; }
 .ordbox:not(.edit) .ordrows li > :is(a.btn, .rfl, .rflgap, .stsel, .qty, .discmark) { display: none; }
 .ordrows li > :is(a.btn, .discmark) { display: none; }   /* #121: already ordered, no shop link */
@@ -5169,14 +5121,6 @@ ul.shop li > .rflgap { display: inline-block; }
 .lockhow .lhico .lockico { fill: currentColor; }
 .lockhow b { display: block; font-size: 14.5px; }
 .lockhow small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; color: var(--quiet); }
-/* running orders: the colors in the same rows as the order's own window */
-.ordlive { margin: 8px 0 4px; }
-.ordlive .orditems li { gap: 8px; }
-.ordlive .ordchk { display: flex; align-items: center; gap: 10px; min-width: 0; margin: 0; }
-.ordlive .ordchk .swatch { flex: none; }
-.ordlive .ordf { display: inline-flex; align-items: center; gap: 10px; margin-left: auto; }
-.ordlive .orditems li.arrived .ordchk { opacity: .75; }
-.ordlive .orditems .arrat { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
 /* running orders without filament: a box instead of a color */
 .gico { display: inline-grid; place-items: center; flex: none; width: 22px; height: 22px; border-radius: 7px; color: var(--quiet);
   background: color-mix(in srgb, var(--ink) 8%, transparent); }
@@ -5511,3 +5455,55 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .licards .liwarn { background: color-mix(in srgb, var(--warn) 12%, transparent); }
 .licards .liwarn li::before { content: "!"; flex: none; width: 17px; height: 17px; margin: 1px -1px 0 -2px; border-radius: 50%; font-size: 12px; line-height: 17px; text-align: center; color: var(--card); background: var(--warn); }
 .lineinfo .lisrc { margin: 12px 2px 0; font-size: 12.5px; }
+
+/* running orders: one calm card per order, its colors as small tiles */
+.dlg.listdlg:has(> #orders) { width: min(920px, calc(100vw - 48px)); }
+.ordbox { margin-top: 12px; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.ordtop { display: flex; align-items: center; gap: 10px; }
+.ordtop h4.fold { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0; }
+.ordtop h4.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.ordtop .otitle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ordtop .otitle > span:first-child { font-size: 16px; font-weight: 650; color: var(--ink); }
+.ordtop .otitle .sub { font-size: 13px; font-weight: 400; }
+.ordacts { flex: none; display: flex; align-items: center; gap: 8px; }
+.ordacts .morebtn { min-width: 40px; min-height: 34px; padding: 0 10px; }
+.ordbox .chev { margin: 0; transform: none; transition: transform .2s; }
+.ordbox.open > .ordtop .chev { transform: rotate(90deg); }
+.ordbox:not(.open) > .foldbody, .ordbox.open > .ordpeek { display: none; }
+.ordstat { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+.ordprog { display: flex; gap: 3px; height: 6px; }
+.ordprog i { flex: 1 1 0; min-width: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.ordprog .way { background: var(--accent); } .ordprog .ok { background: var(--good); }
+.ordleg { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.ordleg span { display: inline-flex; align-items: center; gap: 6px; }
+.ordleg span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 25%, transparent); }
+.ordleg .way { color: var(--ink); } .ordleg .way::before { background: var(--accent); } .ordleg .ok::before { background: var(--good); }
+.ordpeek { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; }
+.ordpeek .swatch { width: 20px; height: 20px; } .ordpeek .sub { font-size: 13px; margin: 0; }
+.ordpk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; min-height: 34px; }
+.ordpk > .icon { flex: none; width: 20px; height: 20px; color: var(--quiet); } .ordpk.way > .icon { color: var(--accent); } .ordpk.ok > .icon { color: var(--good); }
+.ordpk > .grow { flex: 1 1 8em; min-width: 0; line-height: 1.35; }
+.ordpa { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.ordpk b { font-size: 14px; font-weight: 650; } .ordpk .sub { font-size: 13px; } .ordpk .track { word-break: break-all; }
+.ordpk .pedit { width: 32px; height: 32px; min-height: 0; padding: 0; display: grid; place-items: center; flex: none; border-radius: 50%; }
+.ordpk .pedit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.otiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+.otiles li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.otiles li > :is(.swatch, .gico) { flex: none; }
+.otn { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.otn b { font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.otn small { font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.otn .orf { color: var(--accent); font-weight: 600; white-space: nowrap; }
+.oqn { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.otiles li.arrived > :is(.swatch, .otn, .oqn) { opacity: .55; }
+.otiles .arrok { flex: none; color: var(--good); font-weight: 700; }
+.otiles .arrat { flex: none; padding: 3px 9px; min-height: 28px; font-size: 12px; color: var(--good); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ordnote { margin: 12px 2px 0; font-size: 12.5px; }
+@media (max-width: 700px) {
+  .dlg.listdlg:has(> #orders) { width: 100%; }
+  .ordbox { padding: 14px 12px; }
+  .ordtop { flex-wrap: wrap; row-gap: 10px; } .ordtop h4.fold { flex-basis: 100%; }
+  .ordacts { width: 100%; order: 3; } .ordacts > button { flex: 1; min-height: 40px; } .ordacts .morebtn { min-height: 40px; min-width: 48px; }
+  .otiles { grid-template-columns: minmax(0, 1fr); }
+  .ordpk .sub { display: block; }
+}
