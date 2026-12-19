@@ -5771,10 +5771,18 @@ button.shopkpi { display: flex; flex-direction: column; align-items: stretch; ju
 #readertool.one > :not(.wreaders), #readertool.one .wreaders > :not(#wrList), #readertool.one .wreaders > .actions { display: none !important; }
 #wrList [data-wr][hidden] { display: none; }
 #readertool.one .wreaders { margin: 0; padding: 0; border: 0; }
-#readertool.one .wrlist > li { flex-wrap: wrap; }      /* its "…" menu lies open as buttons: there is room for it */
-#readertool.one .wrlist .moremenu { flex: 1 1 100%; } #readertool.one .wrlist .morebtn { display: none; }
-#readertool.one .wrlist .menu { display: flex !important; flex-wrap: wrap; gap: 8px; position: static; width: auto; min-width: 0; max-width: none; margin: 10px 0 2px; padding: 0; border: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-#readertool.one .wrlist .menu > * { width: auto; min-height: 36px; margin: 0; padding: 6px 14px; border: 1px solid var(--lg-edge, var(--line)); border-radius: 99px; font-size: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+/* its "…" menu lies open below as rows (icon, name, how it is set), its name is the title of the window */
+.scaleimg, .wrlist .menu > * > .icon { display: none; }
+#readertool.one .wrlist > li { flex-wrap: wrap; gap: 14px; padding: 16px 16px 0; overflow: hidden; }
+#readertool.one .wrlist > li > .grow { gap: 6px; } #readertool.one .wrlist > li > .grow > b { display: none; }
+#readertool.one .scaleico, #readertool.one .scpl { display: none; } #readertool.one .scaleimg { display: block; flex: none; width: 70px; height: auto; align-self: center; }
+#readertool.one .wrlist .moremenu { flex: 1 1 100%; margin: 0 -16px; order: 9; } #readertool.one .wrlist .morebtn { display: none; }
+#readertool.one .wrlist .menu { display: block !important; position: static; width: auto; min-width: 0; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+#readertool.one .wrlist .menu > :is(button, a.btn) { flex-direction: row; align-items: center; gap: 12px; min-height: 50px; padding: 8px 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; font-size: 15px; text-align: left; white-space: normal; }
+#readertool.one .wrlist .menu > :is(button, a.btn):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+#readertool.one .wrlist .menu > * > .icon { display: block; flex: none; width: 20px; height: 20px; color: var(--quiet); } #readertool.one .wrlist .menu > .danger > .icon { color: inherit; }
+#readertool.one .wrlist .menu small { margin-left: auto; text-align: right; font-size: 14px; }
+#readertool.one .wrlist .menu > :not(.danger)::after { content: "›"; flex: none; color: var(--quiet); font-size: 18px; line-height: 1; } #readertool.one .wrlist .menu > :not(:has(small))::after { margin-left: auto; }
 /* Options › Devices and connections: a card per device */
 .devgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; margin: 0 0 16px; }
 button.devcard { display: grid; grid-template-columns: 52px minmax(0, 1fr); align-items: center; gap: 4px 12px; margin: 0; padding: 14px; min-height: 92px; border-radius: 20px; text-align: left; white-space: normal; }
@@ -5841,7 +5849,6 @@ ul.shop li > select.stsel { margin: 0; }
 #bbFormTitle { display: block; margin: 2px 0 8px; } #bambutool:has(#bbList[hidden]) #bbFormTitle { display: none; }
 .optwin .bbform .optrow:first-of-type { border-top: 0; }
 #readertool .wrlist li { background: color-mix(in srgb, var(--ink) 5%, transparent); }
-#readertool.one .wrlist .menu { flex-direction: row; } #readertool.one .wrlist .menu > * { flex: 0 0 auto; background: var(--card); }
 #readertool .optcard + .readerhelp { margin-top: 10px; }
 #readertool .wreaders > .actions { margin-bottom: 4px; }
 .dlg a.golink { width: 100%; }

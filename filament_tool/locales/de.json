@@ -4199,5 +4199,6 @@
  "Unknown accuracy": "Unbekannte Genauigkeit",
  "Very calm": "Sehr ruhig",
  "Why not always to the gram?": "Warum nicht immer aufs Gramm?",
- "in steps of {0}": "in Schritten von {0}"
+ "in steps of {0}": "in Schritten von {0}",
+ "Update ordered, but the scale is disconnected. Check its power supply.": "Update angefordert, aber die Waage ist getrennt. Prüf ihre Stromversorgung."
 }

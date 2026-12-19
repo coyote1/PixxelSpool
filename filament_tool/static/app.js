@@ -15111,8 +15111,8 @@ function scaleRow(r, when, fw) {
     : sp ? `<button type="button" class="scalesp" data-scalespool="${r.spool}">${sw(sp)}<span>${title(sp)}</span></button>`
     : `<span class="sub">${esc(L(r.spool_new ? "New spool: add it to storage, then it gets its weight." : r.at ? "Spool without a read tag: turn it until it beeps, or assign it at the external holder." : "Spool without a read tag: turn it until it beeps."))}</span>`;
   const big = ok && r.on ? (sp && g != null && r.why !== "empty" && r.why !== "too heavy" ? `<b>${scaleKg(r, g)}</b><small>${esc(L("Remaining"))}</small>` : r.grams != null ? `<b>${scaleKg(r, scaleAll(r))}</b><small>${esc(L("with spool"))}</small>` : "") : "";
-  return `<li class="scalerow" data-wr="${esc(r.id)}"><span class="scaleico ${st.className}">${icon("pixxelscale")}</span><div class="grow"><b>${esc(r.name)}</b>
-      <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span> · ${esc(scalePlace(r))}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
+  return `<li class="scalerow" data-wr="${esc(r.id)}"><span class="scaleico ${st.className}">${icon("pixxelscale")}</span><img class="scaleimg" src="static/neo${ok && r.on ? "" : "-empty"}.webp" width="499" height="640" alt=""><div class="grow"><b>${esc(r.name)}</b>
+      <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span><span class="scpl"> · ${esc(scalePlace(r))}</span>${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${hangs}${st.title ? `<span class="sub wrfw bad">${esc(st.title)}</span>` : ""}
       ${r.why === "too light" ? `<span class="sub wrfw bad">${esc(L("Lighter than its empty spool: check the empty spool weight of this filament, or zero the scale again."))}</span>` : ""}
       ${r.why === "too heavy" ? `<span class="sub wrfw bad">${esc(L("Heavier than a full spool: zero the scale again, or check the weights of this filament."))}</span>` : ""}
@@ -15121,10 +15121,11 @@ function scaleRow(r, when, fw) {
       ${fw}${r.online && r.calibrated === false && r.cell === "ok" ? `<button type="button" class="primary small scalego" data-scaleset="">${L("Set up the scale")}</button>` : ""}</div>
       ${big ? `<span class="scalebig${r.steady ? "" : " moving"}">${big}</span>` : ""}
       <span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
-        <button type="button" role="menuitem" data-scaleset="place">${L("Where it stands")}</button><button type="button" role="menuitem" data-scaleset="zero">${L("Zero and calibrate")}</button>
-        <button type="button" role="menuitem" data-scaleprec>${L("Accuracy")}<small>${esc(L("in steps of {0}", fmtW(r.step || 5)))}</small></button>
-        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open the scale’s page")}</a>` : ""}
-        <button type="button" role="menuitem" data-wrren>${L("Rename")}</button><button type="button" role="menuitem" class="danger" data-wrdel>${L("Remove")}</button></div></span></li>`;
+        <button type="button" role="menuitem" data-scaleset="place">${icon("home")}<span>${L("Where it stands")}</span><small>${esc(scalePlace(r))}</small></button>
+        <button type="button" role="menuitem" data-scaleset="zero">${icon("sliders")}<span>${L("Zero and calibrate")}</span></button>
+        <button type="button" role="menuitem" data-scaleprec>${icon("scale")}<span>${L("Accuracy")}</span><small>${esc(L("in steps of {0}", fmtW(r.step || 5)))}</small></button>
+        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open the scale’s page")}</span></a>` : ""}
+        <button type="button" role="menuitem" data-wrren>${icon("tag")}<span>${L("Rename")}</span></button><button type="button" role="menuitem" class="danger" data-wrdel>${icon("trash")}<span>${L("Remove")}</span></button></div></span></li>`;
 }
 // its weight every second while a window shows it: fn(state or null); returns what ends it
 function scaleWatch(id, fn) {
@@ -15254,7 +15255,7 @@ async function drawWreaders() {
   $("#wrScale").href = `${d.installer}#device=scale&lang=${LANG}`;
   $("#wrWiring").href = `${d.installer}#device=reader&lang=${LANG}`;      // the page starts with the configurator (parts), wiring below
   const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
-  const fwLine = (r) => r.update_phase === "waiting" ? `<span class="sub wrfw">${esc(r.kind === "scale" ? L("Update ordered: the scale picks it up within a few seconds.") : L("Update ordered: the reader picks it up at its next check-in (within 30 s, or press its button)."))}</span>`
+  const fwLine = (r) => r.update_phase === "waiting" ? `<span class="sub wrfw">${esc(r.kind === "scale" ? L(r.online ? "Update ordered: the scale picks it up within a few seconds." : "Update ordered, but the scale is disconnected. Check its power supply.") : L("Update ordered: the reader picks it up at its next check-in (within 30 s, or press its button)."))}</span>`
     : r.update_phase ? `<span class="sub wrfw">${esc(L(r.kind === "scale" ? "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute." : "The reader is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.", when(r.update_since)))}</span>`
     : r.update_result === "ok" && !r.fw_update ? `<span class="sub wrfw ok">✓ ${esc(L("Firmware updated to v{0}.", r.fw))}</span>`
     : r.update_result === "failed" && r.fw_update && r.fw_ota ? `<span class="sub wrfw bad">${esc(L(r.kind === "scale" ? "The update did not arrive: the scale still runs v{0}." : "The update did not arrive: the reader still runs v{0}.", r.fw))} <button class="small" data-wrota>${L("Try again")}</button></span>`
@@ -15266,8 +15267,8 @@ async function drawWreaders() {
       ${fwLine(r)}
       <label class="wrsleep sub">${L("Sleep")} <select data-wrsleep>${sleepOpt(r)}</select></label></div>
       <span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
-        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open reader page")}${r.online || !r.asleep ? "" : `<small>${esc(L("The reader is asleep: press its button first, then its page opens."))}</small>`}</a>` : ""}
-        <button type="button" role="menuitem" data-wrren>${L("Rename")}</button><button type="button" role="menuitem" class="danger" data-wrdel>${L("Remove")}</button></div></span></li>`).join("")}</ul>` : "";
+        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open reader page")}</span>${r.online || !r.asleep ? "" : `<small>${esc(L("The reader is asleep: press its button first, then its page opens."))}</small>`}</a>` : ""}
+        <button type="button" role="menuitem" data-wrren>${icon("tag")}<span>${L("Rename")}</span></button><button type="button" role="menuitem" class="danger" data-wrdel>${icon("trash")}<span>${L("Remove")}</span></button></div></span></li>`).join("")}</ul>` : "";
   // only redraw what changed: live messages call this often, a redraw would close an open menu (see #50/#59)
   const listChanged = $("#wrList").dataset.h !== listHtml;
   if (listChanged) { $("#wrList").innerHTML = listHtml; $("#wrList").dataset.h = listHtml; }

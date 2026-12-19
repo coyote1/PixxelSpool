@@ -4199,5 +4199,6 @@
  "Unknown accuracy": "Onbekende nauwkeurigheid",
  "Very calm": "Heel rustig",
  "Why not always to the gram?": "Waarom niet altijd op de gram?",
- "in steps of {0}": "in stappen van {0}"
+ "in steps of {0}": "in stappen van {0}",
+ "Update ordered, but the scale is disconnected. Check its power supply.": "Update aangevraagd, maar de weegschaal is niet verbonden. Controleer de voeding."
 }
