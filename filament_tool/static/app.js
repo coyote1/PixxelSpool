@@ -11653,7 +11653,7 @@ function openLapse(v, list = [v]) {
       <input type="range" min="0" max="1000" value="0" step="1" disabled aria-label="${esc(L("Position"))}"><span class="laptime">0:00</span>
       <button class="lapspeed" data-lp="speed" aria-label="${esc(L("Speed"))}" title="${esc(L("Speed"))}"></button>
       <button class="camx" data-lp="full" disabled aria-label="${esc(L("Full screen"))}" title="${esc(L("Full screen"))}">${ar("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")}</button></div>
-    <div class="lapfoot"><button class="small" data-lp="older">${ar("m14 6-6 6 6 6")}<span>${esc(L("Older"))}</span></button><button class="small" data-lp="print" hidden>${esc(L("Show print"))}</button><button class="small" data-lp="newer"><span>${esc(L("Newer"))}</span>${ar("m10 6 6 6-6 6")}</button></div></div>`;
+    <div class="lapfoot"><button class="small" data-lp="older" aria-label="${esc(L("Older"))}">${ar("m14 6-6 6 6 6")}<span>${esc(L("Older"))}</span></button><button class="small" data-lp="print" hidden>${esc(L("Show print"))}</button><button class="small" data-lp="newer" aria-label="${esc(L("Newer"))}"><span>${esc(L("Newer"))}</span>${ar("m10 6 6 6-6 6")}</button></div></div>`;
   document.body.append(wrap);
   const st = lapSheet = { wrap, list, v: null, n: 0, prev: document.activeElement, vid: wrap.querySelector("video"), speed: [0.5, 1, 2, 4].includes(+pref("lapSpeed", "1")) ? +pref("lapSpeed", "1") : 1 };
   const vid = st.vid, bar = wrap.querySelector("input"), q = (k) => wrap.querySelector(`.lapctl [data-lp="${k}"]`);
@@ -11669,8 +11669,9 @@ function openLapse(v, list = [v]) {
     if (lapSheet === st && !vid.paused) requestAnimationFrame(tick);
   };
   st.state = state; st.tick = tick;
-  vid.onplay = () => { state(); tick(); }; vid.onpause = vid.onloadedmetadata = vid.onseeked = () => { state(); tick(); };
-  vid.onloadeddata = () => { if (st.v && !st.ready) { st.ready = true; wrap.querySelector(".lapstage").classList.add("ready"); vid.playbackRate = st.speed; for (const b of [q("play"), q("full"), bar]) b.disabled = false; vid.play().catch(state); state(); } };
+  vid.onplay = () => { state(); tick(); }; vid.onpause = vid.onseeked = () => { state(); tick(); };
+  // (the iPhone loads no pictures before playing starts, so the length has to be enough)
+  vid.onloadedmetadata = () => { if (st.v && !st.ready) { st.ready = true; wrap.querySelector(".lapstage").classList.add("ready"); vid.playbackRate = st.speed; for (const b of [q("play"), q("full"), bar]) b.disabled = false; vid.play().catch(state); state(); tick(); } };
   vid.onerror = () => { if (vid.getAttribute("src")) lapFail(st, L("The video cannot be played.")); };
   bar.oninput = () => { st.drag = true; if (vid.duration) vid.currentTime = bar.value / 1000 * vid.duration; bar.style.setProperty("--at", `${bar.value / 10}%`); };
   bar.onchange = () => { st.drag = false; };
@@ -11680,7 +11681,12 @@ function openLapse(v, list = [v]) {
     if (k === "close") closeLapse();
     else if (k === "play") toggle();
     else if (k === "speed") { st.speed = { 0.5: 1, 1: 2, 2: 4, 4: 0.5 }[st.speed]; setPref("lapSpeed", String(st.speed)); speed(); }
-    else if (k === "full") { const sg = wrap.querySelector(".lapstage"); if (document.fullscreenElement) document.exitFullscreen(); else if (sg.requestFullscreen) sg.requestFullscreen().catch(() => {}); else if (vid.webkitEnterFullscreen) vid.webkitEnterFullscreen(); }
+    else if (k === "full") {      // on a phone its own full screen (with controls to swipe it away), else the picture alone
+      const sg = wrap.querySelector(".lapstage"), own = () => { try { vid.webkitEnterFullscreen?.(); } catch (e) {} };
+      if (document.fullscreenElement) document.exitFullscreen();
+      else if (vid.webkitEnterFullscreen && matchMedia("(pointer: coarse)").matches || !sg.requestFullscreen) own();
+      else sg.requestFullscreen().catch(own);
+    }
     else if (k === "older" || k === "newer") { const i = st.list.indexOf(st.v) + (k === "older" ? 1 : -1); if (st.list[i]) showLapse(st, st.list[i]); }
     else if (k === "retry") showLapse(st, st.v);
     else if (k === "print") { const id = st.v.print?.id; closeLapse(); if (printSheet?.p.id !== id) api(`api/prints/list?id=${id}`).then((d) => d.prints[0] && openPrintSheet(d.prints[0])).catch((e) => toast(tr(e.message))); }
