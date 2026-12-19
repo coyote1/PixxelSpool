@@ -13310,8 +13310,8 @@ function pickList(sel) {
     document.removeEventListener("pointerdown", away, true); removeEventListener("resize", gone); document.removeEventListener("scroll", gone, true);
     if (back) btn.focus();
   };
-  const away = (e) => { if (!kpi.contains(e.target) && !menu.contains(e.target)) close(); };
-  const gone = (e) => { if (!menu.contains(e.target)) close(); };
+  const away = (e) => { if (!kpi.contains(e.target) && !(e.target instanceof Node && menu.contains(e.target))) close(); };
+  const gone = (e) => { if (!(e.target instanceof Node && menu.contains(e.target))) close(); };
   const open = () => {
     menu.innerHTML = [...sel.options].map((o, i) => `<button type="button" role="option" data-pi="${i}" aria-selected="${o.selected}"${o.selected ? ' class="on"' : ""}>${esc(o.textContent)}</button>`).join("");
     document.body.append(menu); menu.hidden = false; btn.setAttribute("aria-expanded", "true");
@@ -13351,7 +13351,7 @@ function projPick(inp) {
   api("api/projects").then((d) => { names = d; btn.hidden = !d.recent.length; if (document.activeElement === inp) open(); }).catch(() => {});
   const gone = new MutationObserver(() => { if (!inp.isConnected) close(); });      // the window closed under the list
   const close = () => { at = -1; gone.disconnect(); menu.remove(); inp.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); removeEventListener("resize", place); document.removeEventListener("scroll", place, true); };
-  const away = (e) => { if (!wrap.contains(e.target) && !menu.contains(e.target)) close(); };
+  const away = (e) => { if (!wrap.contains(e.target) && !(e.target instanceof Node && menu.contains(e.target))) close(); };
   const place = () => {
     if (!inp.isConnected) return close();
     const r = wrap.getBoundingClientRect(), vh = window.visualViewport?.height || innerHeight, h = Math.min(menu.scrollHeight, 240), below = vh - r.bottom - 12, dn = below >= h || below >= r.top;
