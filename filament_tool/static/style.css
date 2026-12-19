@@ -263,6 +263,7 @@ header { padding-top: max(12px, var(--sa-top)); }
 @media (pointer: coarse) {
   button { min-height: 44px; }
   .tabs button, .lang button { min-height: 40px; }
+  .nparrow { min-width: 44px; }      /* round ones stay round */
   .chip, .ams li, #results li { min-height: 40px; }
 }
 /* phone portrait (e.g. iPhone Pro Max, Surface Duo folded) */
@@ -4002,7 +4003,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .nphead { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; } .nphead [data-nback] { margin: 0 auto 0 0; }
 .npstage { display: grid; } .nptopic { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; } .npsize { visibility: hidden; pointer-events: none; } .nptopic > .npic { flex: none; } .nptopic > .npfoot { margin-top: auto; }
 .npcount { font-size: 13px; color: var(--quiet); font-variant-numeric: tabular-nums; margin-right: 4px; }
-.nparrow { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border-radius: 50%; }
+.nparrow { display: grid; place-items: center; width: 34px; height: 34px; flex: none; padding: 0; border-radius: 50%; }
 .nparrow svg, .newsone li svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .betatag { display: inline-block; padding: 3px 8px; border-radius: 99px; background: color-mix(in srgb, #e72d72 18%, transparent); color: color-mix(in srgb, #e72d72 78%, var(--ink)); font-size: 11.5px; font-style: normal; font-weight: 700; line-height: 1.2; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
 /* the picture is dark in both designs, each topic has its own light */
@@ -4253,7 +4254,8 @@ body.hasdeliv .tidypill { bottom: calc(var(--delivh, 0px) + 8px); }   /* above t
 .slot.ordered { border: 2px dashed var(--oc, var(--accent)); background: color-mix(in srgb, var(--oc, var(--accent)) 22%, transparent); }
 .slot.ordered .nm { font-style: italic; }
 /* the color on one line (cut with …), "ordered" on the next: never split into "be-stellt" */
-.slot.ordered .nm { display: flex; flex-direction: column; -webkit-line-clamp: unset; }
+.slot.ordered .nm { -webkit-line-clamp: unset; }      /* no display here: small tiles hide the text (only the frame shows) */
+.slot.ordered .nm .onm, .slot.ordered .nm .ost { display: block; }
 .slot.ordered .nm .onm { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .nobr { white-space: nowrap; }
 .nm .byhand { hyphens: manual; }
