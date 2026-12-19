@@ -4146,6 +4146,10 @@ def put_settings(payload: dict = Body(...)):
     if bool(payload.get("lan_control")) and not old.get("lan_control") and password_needed() and not auth.enabled():
         raise _adv_pw_error()
     cur = settings.save(payload)
+    if payload.get("kwh_price"):        # prints measured before it was entered
+        from . import energy
+        with db.session() as conn:
+            energy.fill(conn)
     if cur.get("lang") != old.get("lang"):
         _vp_refresh()           # its name in the slicer follows the language
     if cur.get("lan_control") and not old.get("lan_control"):     # switched on again: try every printer once more

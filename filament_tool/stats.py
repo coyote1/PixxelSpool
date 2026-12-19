@@ -259,6 +259,27 @@ def fill_costs(conn: sqlite3.Connection) -> int:
         else:
             conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (round(total, 2), json.dumps(detail), r["id"]))
             n += 1
+    return n + _paid_costs(conn)
+
+
+def _paid_costs(conn: sqlite3.Connection) -> int:
+    """The price really paid for a spool came or changed after its prints (an invoice, a delivery price): their cost
+    follows it. Spools without a price of their own keep the cost of the day, at the usual price of their line."""
+    paid, n = {}, 0
+    for s in conn.execute(SPOOL_SELECT + " WHERE s.price IS NOT NULL"):
+        paid[s["id"]] = float(s["price"]) / _net(dict(s))
+    for r in conn.execute("SELECT id, cost, detail FROM prints WHERE cost IS NOT NULL AND grams > 0").fetchall() if paid else ():
+        try:
+            detail = json.loads(r["detail"] or "[]")
+        except ValueError:
+            continue
+        new = [round(float(d.get("grams") or 0) * paid[d["spool_id"]], 2) if d.get("spool_id") in paid else d.get("cost") for d in detail]
+        if not detail or None in new or new == [d.get("cost") for d in detail]:
+            continue
+        for d, c in zip(detail, new):
+            d["cost"] = c
+        conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (round(sum(new), 2), json.dumps(detail), r["id"]))
+        n += 1
     return n
 
 

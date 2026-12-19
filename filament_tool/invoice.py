@@ -243,7 +243,7 @@ def guess(text: str) -> dict:
         out["date"] = next(filter(None, map(_date_of, re.finditer(f"{label}(?:{_DATE})", text, re.I))), "")
         if out["date"]:
             break
-    tot = [_amount(x) for x in re.findall(rf"^\s*(?:Gesamt\w*|Rechnungsbetrag|Endbetrag|Summe|Total\w*|Grand total|Montant total|Importe total|Totaal)[^\n\d]*?{_AMOUNT}", text, re.I | re.M)]
+    tot = [_amount(x) for x in re.findall(rf"^\s*(?!\w*(?:gewicht|menge|rabatt|weight|quantity))(?:Gesamt\w*|Rechnungsbetrag|Endbetrag|Summe|Total\w*|Grand total|Montant total|Importe total|Totaal)(?![^\n\d]*(?:gewicht|menge|rabatt|weight|quantity|discount|anzahl))[^\n\d]*?{_AMOUNT}(?!\s*(?:kg|g|Stk|pcs|%)\b)", text, re.I | re.M)]
     out["total"] = max(tot) if tot else None
     for ln in text.splitlines():
         m = re.search(rf"(?:Versand|Shipping|Porto|Livraison|Env[ií]o|Verzend)([^\n\d]*){_AMOUNT}", ln, re.I)
