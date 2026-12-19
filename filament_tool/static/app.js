@@ -7486,6 +7486,19 @@ $("#haentbtn").onclick = () => {
       await saveSettings({ ha_off }); drawHaEnt(); return true;
     } });
 };
+// the cards the integration brings: how to put them on a dashboard
+$("#hacardbtn").onclick = () => {
+  const step = (n, t, x) => `<li><span class="bhn">${n}</span><div><b>${esc(t)}</b><p class="sub">${esc(x)}</p></div></li>`;
+  const card = (ico, t, x) => `<li><span class="advico" aria-hidden="true">${icon(ico)}</span><div><b>${esc(t)}</b><span class="sub">${esc(x)}</span></div></li>`;
+  ask(`<ol class="phsteps">${step(1, L("Open a dashboard"), L("In Home Assistant, tap the pencil at the top right, then “Add card”."))}
+      ${step(2, L("Search for “PixxelSpool”"), L("The cards come with the integration. Each one shows a preview with your own spools."))}
+      ${step(3, L("Tap a card and save"), L("It finds your printers and your storage by itself."))}</ol>
+    <ul class="hacards">${card("grid", "PixxelSpool", L("Everything on one card"))}${card("printer", "PixxelSpool: " + L("Printers & AMS"), L("What is printing, when it is ready, and the colors in the AMS"))}
+      ${card("box", "PixxelSpool: " + L("Storage"), L("Your shelf as colors: tap one to see what is left"))}${card("list", "PixxelSpool: " + L("Shopping"), L("Colors to buy and colors on the way"))}</ul>
+    <p class="sub">${esc(L("No cards there? Update the PixxelSpool integration and restart Home Assistant, then reload the page."))}</p>`,
+    { block: true, cls: "hadlg", title: L("Cards for your dashboard"), noCancel: true, ok: L("Got it") });
+  document.querySelector(".hadlg").scrollTop = 0;
+};
 // Options › Home Assistant: the address to enter in the integration (this PixxelSpool, as seen in the home network)
 async function loadHaInt() {
   const li = $("#haintaddr"); if (!li) return;

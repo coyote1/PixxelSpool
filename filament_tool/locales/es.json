@@ -3947,5 +3947,20 @@
  "Collapse all": "Contraer todo",
  "Expand all": "Desplegar todo",
  "The colors of Bambu Lab, then your own brands. You set those up under Options › Other brands.": "Los colores de Bambu Lab y, debajo, tus otras marcas. Estas se configuran en Opciones › Otras marcas.",
- "Spools in storage (list)": "Bobinas en el almacén (lista)"
+ "Spools in storage (list)": "Bobinas en el almacén (lista)",
+ "Cards for your dashboard": "Tarjetas para tu panel",
+ "Printers, AMS, storage and shopping at a glance.": "Impresoras, AMS, almacén y compras de un vistazo.",
+ "Show how": "Cómo se hace",
+ "Open a dashboard": "Abre un panel",
+ "In Home Assistant, tap the pencil at the top right, then “Add card”.": "En Home Assistant, toca el lápiz arriba a la derecha y luego «Añadir tarjeta».",
+ "Search for “PixxelSpool”": "Busca «PixxelSpool»",
+ "The cards come with the integration. Each one shows a preview with your own spools.": "Las tarjetas vienen con la integración. Cada una muestra una vista previa con tus propias bobinas.",
+ "Tap a card and save": "Toca una tarjeta y guarda",
+ "It finds your printers and your storage by itself.": "Encuentra tus impresoras y tu almacén por sí sola.",
+ "Everything on one card": "Todo en una tarjeta",
+ "Printers & AMS": "Impresoras y AMS",
+ "What is printing, when it is ready, and the colors in the AMS": "Qué se imprime, cuándo termina y los colores del AMS",
+ "Your shelf as colors: tap one to see what is left": "Tu estante en colores: toca uno para ver cuánto queda",
+ "Colors to buy and colors on the way": "Colores por comprar y los que están en camino",
+ "No cards there? Update the PixxelSpool integration and restart Home Assistant, then reload the page.": "¿No aparecen? Actualiza la integración PixxelSpool, reinicia Home Assistant y vuelve a cargar la página."
 }

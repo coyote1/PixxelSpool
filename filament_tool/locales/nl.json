@@ -3947,5 +3947,20 @@
  "Collapse all": "Alles inklappen",
  "Expand all": "Alles uitklappen",
  "The colors of Bambu Lab, then your own brands. You set those up under Options › Other brands.": "De kleuren van Bambu Lab, daaronder je eigen merken. Die stel je in onder Opties › Eigen merken.",
- "Spools in storage (list)": "Spoelen in de opslag (lijst)"
+ "Spools in storage (list)": "Spoelen in de opslag (lijst)",
+ "Cards for your dashboard": "Kaarten voor je dashboard",
+ "Printers, AMS, storage and shopping at a glance.": "Printers, AMS, opslag en inkoop in één oogopslag.",
+ "Show how": "Zo werkt het",
+ "Open a dashboard": "Open een dashboard",
+ "In Home Assistant, tap the pencil at the top right, then “Add card”.": "Tik in Home Assistant rechtsboven op het potlood en dan op ‘Kaart toevoegen’.",
+ "Search for “PixxelSpool”": "Zoek naar ‘PixxelSpool’",
+ "The cards come with the integration. Each one shows a preview with your own spools.": "De kaarten komen met de integratie. Elke kaart toont een voorbeeld met je eigen spoelen.",
+ "Tap a card and save": "Tik op een kaart en sla op",
+ "It finds your printers and your storage by itself.": "Ze vindt je printers en je opslag vanzelf.",
+ "Everything on one card": "Alles op één kaart",
+ "Printers & AMS": "Printers & AMS",
+ "What is printing, when it is ready, and the colors in the AMS": "Wat er print, wanneer het klaar is en de kleuren in de AMS",
+ "Your shelf as colors: tap one to see what is left": "Je rek in kleuren: tik er een aan om te zien wat er over is",
+ "Colors to buy and colors on the way": "Kleuren om bij te kopen en wat er onderweg is",
+ "No cards there? Update the PixxelSpool integration and restart Home Assistant, then reload the page.": "Geen kaarten te zien? Werk de PixxelSpool-integratie bij, herstart Home Assistant en laad de pagina opnieuw."
 }

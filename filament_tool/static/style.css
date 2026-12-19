@@ -5593,3 +5593,9 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
   #catalog .color .discmark { grid-column: 1 / -1; }
   #catalog .color .cline + .soldicon { display: none; }
 }
+/* Options › Home Assistant: the cards of the integration */
+.hacards { list-style: none; margin: 0 0 12px; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px; }
+.hacards li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--lg-track, var(--empty)); }
+.hacards .advico { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: var(--card); color: var(--accent); }
+.hacards .advico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.hacards li > div { min-width: 0; } .hacards b, .hacards .sub { display: block; } .hacards b { font-size: 14px; } .hacards .sub { font-size: 12.5px; line-height: 1.35; }
