@@ -27,6 +27,7 @@ MIN_EVERY = 600         # seconds between two looks at the minimum stock
 ROOM_MINUTES = 10       # the room air has to be bad for this long
 INVOICE_AFTER = 7       # days after an order without its shop invoice: remind to add it
 INVOICE_UNTIL = 45      # older orders are not reminded of any more (also those from before this notice existed)
+BUSY, ENDS = ("prepare", "slicing", "running", "pause"), ("finish", "failed")
 
 
 def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "",
@@ -205,9 +206,15 @@ class Watcher(threading.Thread):
         self._job_start: dict = {}
         self._used_kwh: dict = {}    # printer -> electricity of the print that just ended, see _meter()
         self._skipped: dict = {}     # printer -> objects skipped in the running print (the most it reported)
+        self._lock = threading.RLock()
+        self._runs: dict = {}        # printer -> the print it reports: {"task", "at": [[when, progress]], "over"}, see look()
+        self._run: dict = {}         # printer -> the one of _runs this thread follows
+        self._last: dict = {}        # printer -> what the running print needs, as last seen (see _missed)
+        self._seen: dict = {}        # printer -> when it last reported anything
+        self._since = time.strftime("%Y-%m-%d %H:%M:%S")
         self._seats: dict = {}       # printer -> AMS slot -> the spools in it during the running print, see _seat()
         self._task: dict = {}        # printer -> the job _seats belongs to
-        self._saved: dict = {}       # printer -> _seats as last stored, see _save_seats()
+        self._saved: dict = {}       # printer -> (job, _seats, progress) as last stored, see _save_seats()
         self._outs: dict = {}        # printer -> codes "spool ran out" it shows right now, see _ran_out()
         self._gone: dict = {}        # code -> the spool that ran out last with it
         self._wake = threading.Event()
@@ -215,6 +222,68 @@ class Watcher(threading.Thread):
         self._fine: set = set()      # see _lasting()
         self._room_since: Optional[float] = None
         self._min_at = 0.0
+
+    def wake(self) -> None:
+        self._wake.set()
+
+    def look(self, pid: str, b) -> bool:
+        """Every report of the printer: note when the print reached which progress. A weight holds all that was printed
+        before it, so a print only takes off what came after (_due). Returns True when a print began or ended."""
+        if not b or b.state.get("status") != "connected" or not getattr(b, "fresh", True):
+            return False
+        j = bambu.job(b.snapshot())
+        st, task, now = j["state"], j["task"] or j["name"], time.strftime("%Y-%m-%d %H:%M:%S")
+        if not st or not task:
+            return False
+        p = 100 if st == "finish" else 0 if st in ("prepare", "slicing") else j["progress"] or 0
+        with self._lock:
+            seen, self._seen[pid] = self._seen.get(pid, self._since), now
+            run = self._runs.get(pid)
+            begun = st in BUSY and (run is None or bool(run["over"])) or run is not None and run["task"] != task and st in BUSY + ENDS
+            if begun:
+                at = self._load_seats(pid, task, p)[1] if run is None else []
+                # already under way: it began after the last report, a weight from between the two holds what was printed
+                run = self._runs[pid] = {"task": task, "at": at or ([[seen, p]] if p else []), "over": ""}
+            if run is None or run["over"] or st not in BUSY + ENDS:
+                return begun
+            at = list(run["at"])
+            if st == "failed" and at:
+                p = max(p, at[-1][1])
+            while at and at[-1][1] > p:
+                at.pop()
+            if len(at) > 1 and at[-1][1] == at[-2][1] == p:     # still there (a pause): from when to when
+                at.pop()
+            at.append([now, p])
+            run["at"] = at
+            if st in ENDS:
+                run["over"] = st
+            return begun or st in ENDS
+
+    @staticmethod
+    def _due(conn, spool_id: int, at: list, start: float, stop: float) -> float:
+        """The share of this stretch of the print that still has to come off the spool: not what was printed before it was
+        weighed. at: see look()."""
+        r = conn.execute("SELECT measured_at FROM spools WHERE id = ?", (spool_id,)).fetchone()
+        when = r["measured_at"] if r else None
+        n = sum(1 for x in at if when and x[0] <= when)
+        if not n:
+            return 1.0
+        done = at[n - 1][1]
+        if n < len(at):         # between two reports: in proportion
+            a, b, t = (datetime.fromisoformat(x) for x in (at[n - 1][0], at[n][0], when))
+            done += (at[n][1] - done) * ((t - a) / (b - a))
+        return 1.0 if done <= start else 0.0 if done >= stop else (stop - done) / (stop - start)
+
+    def taken(self, pid: str, task: str, rows: list, progress: float) -> dict:
+        """What the running print has taken from each spool and is not in its rest yet: {spool id: grams}.
+        rows: [{slot, spool_id, grams}] with the amounts of the whole print."""
+        run, saved = self._runs.get(pid), self._saved.get(pid)
+        seats = json.loads(saved[1]) if saved and saved[0] == task else {}
+        out: dict = {}
+        for r in self._shares([{**r, "grams": r["grams"] * progress / 100} for r in rows], progress, seats, run["at"] if run and run["task"] == task else []):
+            if r["spool_id"]:
+                out[r["spool_id"]] = out.get(r["spool_id"], 0) + r["grams"] * r.get("due", 1)
+        return out
 
     def run(self) -> None:
         while True:
@@ -258,8 +327,10 @@ class Watcher(threading.Thread):
     def _printer(self, pid: str, b) -> bool:
         if not b or b.state.get("status") != "connected":
             return False
-        from . import bambu
         j = bambu.job(b.snapshot())
+        if not j["state"]:      # connected, its first report is still to come
+            return False
+        self.look(pid, b)
         from . import jobnames
         st, task, raw = j["state"], j["task"] or j["name"], j["name"]
         name = jobnames.shown(raw) or "Druck"     # #192: readable, or the name the user gave it
@@ -285,24 +356,31 @@ class Watcher(threading.Thread):
             prev == "running" or at - self._paused.get(pid, (-TOGETHER, ""))[0] < TOGETHER) else None
         when, code = self._bad_at.get(pid, (-TOGETHER, ""))
         told = at - when < TOGETHER and any(m["ecode"] == code for m in loud)      # the error came a moment before the pause and still stands
-        if st in ("prepare", "slicing", "running") and prev not in ("prepare", "slicing", "running", "pause"):
-            self._job_start[pid] = time.strftime("%Y-%m-%d %H:%M")
+        run, was = self._runs.get(pid), self._run.get(pid)
+        other = prev in BUSY and st in BUSY + ENDS and was is not None and run is not was
+        if other:               # the print before ended between two looks
+            new |= self._missed(pid, was, pn)
+            prev = "idle" if st in BUSY else "prepare"
+        if st in BUSY and prev not in BUSY or other:
+            self._job_start[pid] = time.strftime("%Y-%m-%d %H:%M:%S")
             if prev is not None:        # not after a restart in the middle of a print
                 from . import stats
                 with db.session() as conn:
                     stats.missed_prints(conn, b.state.get("trays"))
-            self._seats[pid] = {}
-            self._task[pid] = task
+            self._seats[pid] = self._load_seats(pid, task, j.get("progress") or 0)[0] if prev is None else {}
+            self._task[pid], self._run[pid] = task, run
             self._skipped.pop(pid, None)
-        if st in ("prepare", "slicing", "running", "pause", "finish", "failed") and j.get("skipped"):
+        if st in BUSY + ENDS and j.get("skipped"):
             self._skipped[pid] = max(self._skipped.get(pid, 0), j["skipped"])
-        if st in ("prepare", "slicing", "running", "pause") or st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
-            if pid not in self._seats:      # restarted in the middle of the print
-                self._seats[pid], self._task[pid] = self._load_seats(pid, task), task
+        if st in BUSY:
+            v = self.get_job(pid) or {}
+            self._last[pid] = {"raw": raw, "at": time.monotonic(), "two_d": j.get("two_d"), "min": getattr(b, "total_min", None),
+                               "jv": {**v, "rows": [{**r, "need_g": (r.get("need_g") or 0) + (r.get("used_g") or 0)} for r in v.get("rows") or []]}}
+        if st in BUSY or st in ENDS and prev in BUSY:
             self._seat(pid, 100 if st == "finish" else j.get("progress") or 0)
             if st != "finish":
                 self._ran_out(pid, hms.ran_out(snap.get("hms")), j.get("progress") or 0, b.state.get("trays") or [], pn)
-            self._save_seats(pid, st not in ("finish", "failed"))
+            self._save_seats(pid, st in BUSY)
         self._meter(pid, task, st, prev, j)
         if task.startswith("local:"):
             # #189: a print started on the printer has no id of its own: its start tells two prints of one file apart
@@ -311,38 +389,13 @@ class Watcher(threading.Thread):
         if prev is not None and prev != st and not j.get("two_d"):    # laser and cutting jobs are not prints
             # only a print PixxelSpool saw running is booked: after a restart (e.g. an update) the printer still
             # reports the last finished job, which must not be booked a second time
-            rec = None
-            skipped = self._skipped.pop(pid, 0) if st in ("finish", "failed") else 0
-            if st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
-                rec = self._record(pid, task, name, st, j.get("progress") or 0, raw)
-                used = self._used_kwh.pop(pid, None)
-                if rec and used:
-                    from . import energy
-                    with db.session() as conn:
-                        energy.book(conn, rec["id"], used)
-                if rec and skipped:
-                    with db.session() as conn:
-                        conn.execute("UPDATE prints SET skipped = ? WHERE id = ?", (skipped, rec["id"]))
-            if st == "finish" and rec and skipped:
-                # objects were skipped: the amounts of the file are too high, the print can be weighed or corrected
-                tpl = ("Print on {1} finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?") if pn \
-                    else ("Print finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print finished, {2} objects skipped: {0}. Check the amounts?")
-                new |= add("print", f"skip:{task}", tpl, [name, pn or "", skipped], "warn", f"print:{rec['id']}:{rec['month']}")
-            elif st == "finish":
-                new |= add("print", f"finish:{task}", on("Print finished: {0}"), args, "ok")
-            elif st == "failed" and rec and (j.get("progress") or 0) >= 1:
-                # something was printed: the leftovers can be weighed and entered (a tap opens the print's amounts)
-                g = round(rec["grams"] or 0)
-                tpl = ("Print on {1} not finished: {0}. Weigh the leftovers and enter them?" if pn else "Print not finished: {0}. Weigh the leftovers and enter them?") \
-                    + (" Estimated: {2} g" if g else "")
-                new |= add("print", f"failed:{task}", tpl, [name, pn or "", g], "bad", f"print:{rec['id']}:{rec['month']}")
-            elif st == "failed":
-                new |= add("print", f"failed:{task}", on("Print failed: {0}"), args, "bad")
+            if st in ENDS:
+                new |= self._closed(pid, task, name, st, j.get("progress") or 0, raw, pn, prev in BUSY)
             elif st == "pause" and prev == "running" and (loud or not msgs) and not stopped and not told:      # not when only a message switched off stopped it (door open)
                 self._paused[pid] = (at, f"pause:{task}:{int(j['progress'] or 0)}")
                 new |= add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn")
             # a separate check: it must not swallow the "failed" notice above
-            if st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
+            if st in ENDS and prev in BUSY:
                 new |= self._queue_note(pid, task, pn)
         # a spool ran out: a tap opens it, to check it out
         link = lambda m: f"spool:{self._gone[m['ecode']]}" if m["ecode"] in self._gone and m["ecode"] in self._outs.get(pid, ()) else "url:" + m["url"]
@@ -366,6 +419,49 @@ class Watcher(threading.Thread):
                 if m["level"] == "bad":
                     self._bad_at[pid] = (at, m["ecode"])
         return new
+
+    def _closed(self, pid: str, task: str, name: str, st: str, progress: float, raw: str, pn: str, seen: bool, last: Optional[dict] = None) -> bool:
+        """A print is over: book it, if it was seen running, and say so. last: see _missed."""
+        rec, skipped = None, self._skipped.pop(pid, 0)
+        if seen:
+            rec = self._record(pid, task, name, st, progress, raw, last)
+            used = self._used_kwh.pop(pid, None)
+            if rec and used:
+                from . import energy
+                with db.session() as conn:
+                    energy.book(conn, rec["id"], used)
+            if rec and skipped:
+                with db.session() as conn:
+                    conn.execute("UPDATE prints SET skipped = ? WHERE id = ?", (skipped, rec["id"]))
+        link = f"print:{rec['id']}:{rec['month']}" if rec else ""
+        if st == "finish" and rec and skipped:
+            # objects were skipped: the amounts of the file are too high, the print can be weighed or corrected
+            tpl = ("Print on {1} finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?") if pn \
+                else ("Print finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print finished, {2} objects skipped: {0}. Check the amounts?")
+            return add("print", f"skip:{task}", tpl, [name, pn or "", skipped], "warn", link)
+        if st == "finish":
+            return add("print", f"finish:{task}", "Print finished on {1}: {0}" if pn else "Print finished: {0}", [name, pn] if pn else [name], "ok")
+        if rec and progress >= 1:
+            # something was printed: the leftovers can be weighed and entered (a tap opens the print's amounts)
+            g = round(rec["grams"] or 0)
+            tpl = ("Print on {1} not finished: {0}. Weigh the leftovers and enter them?" if pn else "Print not finished: {0}. Weigh the leftovers and enter them?") \
+                + (" Estimated: {2} g" if g else "")
+            return add("print", f"failed:{task}", tpl, [name, pn or "", g], "bad", link)
+        return add("print", f"failed:{task}", "Print failed on {1}: {0}" if pn else "Print failed: {0}", [name, pn] if pn else [name], "bad")
+
+    def _missed(self, pid: str, run: dict, pn: str) -> bool:
+        """The next print runs already, the end of the one before (run) fell between two looks: book it with what was last
+        seen of it. Nothing after a longer gap without the printer: how it ended is not known then."""
+        last, end = self._last.get(pid), run["at"][-1][1] if run["at"] else 0
+        if not last or last["two_d"] or end < 1:
+            return False
+        if not run["over"] and (time.monotonic() - last["at"] > TOGETHER or (self._runs[pid]["at"] or [[0, 0]])[-1][1] >= end):
+            return False
+        from . import energy, jobnames
+        with db.session() as conn:
+            self._used_kwh[pid] = energy.finish(conn, pid, run["task"])
+        task = run["task"] + ("@" + self._job_start.get(pid, "") if run["task"].startswith("local:") else "")
+        return self._closed(pid, task, jobnames.shown(last["raw"]) or "Druck", run["over"] or "failed", end, last["raw"], pn, True, {**last, "run": run})
 
     def _meter(self, pid: str, task: str, st: str, prev: Optional[str], j: dict) -> None:
         """The electricity of the print: the meter of the printer's plug is read at the start, while it runs and at the end."""
@@ -425,14 +521,17 @@ class Watcher(threading.Thread):
             if r["ams_bound"]:
                 segs[-1]["bound"] = True
 
-    def _load_seats(self, pid: str, task: str) -> dict:
+    def _load_seats(self, pid: str, task: str, progress: float) -> tuple:
+        """After a restart in the middle of a print: (its seats, its "at" of look()) as last stored."""
         try:
             with db.session() as conn:
-                r = conn.execute("SELECT data FROM seats WHERE printer = ? AND task = ?", (pid, task)).fetchone()
-            data = json.loads(r["data"]) if r else {}
+                r = conn.execute("SELECT data, log FROM seats WHERE printer = ? AND task = ?", (pid, task)).fetchone()
+            data, at = (json.loads(r["data"]), json.loads(r["log"] or "[]")) if r else ({}, [])
         except ValueError:
-            return {}
-        return data if isinstance(data, dict) else {}
+            return {}, []
+        if not isinstance(data, dict) or at and at[-1][1] > progress + 1:      # further than now: an earlier print of the same file
+            return {}, []
+        return data, at
 
     def _save_seats(self, pid: str, busy: bool) -> None:
         if not busy:            # over: another print of the same file must not find them
@@ -440,11 +539,14 @@ class Watcher(threading.Thread):
             with db.session() as conn:
                 conn.execute("DELETE FROM seats WHERE printer = ?", (pid,))
             return
-        data = json.dumps(self._seats.get(pid) or {})
-        if self._saved.get(pid) != (self._task.get(pid), data):
-            self._saved[pid] = (self._task.get(pid), data)
+        at = (self._run.get(pid) or {}).get("at") or []
+        if len(at) > 1 and at[-1][1] == at[-2][1]:      # nothing new since the last time: not stored again and again
+            at = at[:-1]
+        now = (self._task.get(pid) or "", json.dumps(self._seats.get(pid) or {}), json.dumps(at))
+        if self._saved.get(pid) != now:
+            self._saved[pid] = now
             with db.session() as conn:
-                conn.execute("INSERT OR REPLACE INTO seats (printer, task, data) VALUES (?, ?, ?)", (pid, self._task.get(pid) or "", data))
+                conn.execute("INSERT OR REPLACE INTO seats (printer, task, data, log) VALUES (?, ?, ?, ?)", (pid, *now))
 
     def _ran_out(self, pid: str, outs: dict, progress: float, trays: list, pn: str) -> None:
         """The printer says that a spool ran out: it is empty for sure. Remembered at the spool (it is offered for checking
@@ -507,12 +609,17 @@ class Watcher(threading.Thread):
             at, i = stop, i + 1
             if s.get("to"):         # the spool that sat there at that moment
                 slot, there = s["to"], seats.get(s["to"]) or []
-                i = next((n for n in range(len(there) - 1, -1, -1) if there[n]["from"] <= at and there[n].get("out", end + 1) > at), len(there))
+                i = next((n for n in range(len(there) - 1, -1, -1) if there[n]["from"] <= at), len(there))
+                if i < len(there) and there[i].get("out", end + 1) <= at:       # that one ran out as well: the next one there
+                    i += 1
+        if out and out[-1]["stop"] < end:
+            out.append({"spool_id": None, "from": out[-1]["stop"], "stop": end})
         return out
 
     @staticmethod
-    def _shares(rows: list, end: float, seats: dict) -> list:
-        """The amounts per slot, split over the spools that were in it one after the other. end: progress at the end."""
+    def _shares(rows: list, end: float, seats: dict, at: list = ()) -> list:
+        """The amounts per slot, split over the spools that were in it one after the other. end: progress at the end;
+        at: see look(). "due": the share of an amount that still has to come off the spool (_due)."""
         out = []
         used = {r.get("slot") for r in rows}
         with db.session() as conn:
@@ -531,7 +638,7 @@ class Watcher(threading.Thread):
             for r in rows:
                 slot = r.get("slot")
                 if not clean.get(slot):
-                    out.append(r)
+                    out.append({**r, "due": Watcher._due(conn, r["spool_id"], at, 0, end)} if r.get("spool_id") else r)
                     continue
                 # switched to this slot during the print, and the printer now names this one: it began in the other
                 for _ in range(len(clean)):
@@ -545,24 +652,27 @@ class Watcher(threading.Thread):
                     part = (s["stop"] - s["from"]) / end if end > 0 else float(s is segs[-1])
                     if part > 0 or len(segs) == 1:
                         out.append({**r, "spool_id": s["spool_id"], "grams": (r.get("grams") or 0) * (part if len(segs) > 1 else 1),
-                                    "bound": s.get("bound"), "until": s.get("until")})
+                                    "bound": s.get("bound"), "until": s.get("until"),
+                                    "due": Watcher._due(conn, s["spool_id"], at, s["from"], s["stop"]) if s["spool_id"] else 1})
         return out
 
-    def _record(self, pid: str, task: str, name: str, state: str, progress: float, raw: str = "") -> Optional[dict]:
-        """Record the print with usage and cost for the statistics (amount per AMS slot from the print file).
+    def _record(self, pid: str, task: str, name: str, state: str, progress: float, raw: str = "", last: Optional[dict] = None) -> Optional[dict]:
+        """Record the print with usage and cost for the statistics (amount per AMS slot from the print file; last: of a
+        print the printer no longer knows, see _missed).
         raw: the file name as the printer reports it; a project given to the running print (#192) is taken over."""
         from . import bambu, jobnames, stats
         try:
-            jv = self.get_job(pid) or {}
+            jv = last["jv"] if last else self.get_job(pid) or {}
             rows = [{"slot": r.get("slot"), "spool_id": (r.get("spool") or {}).get("id"), "grams": r.get("need_g"), "fils": r.get("fils")}
                     for r in jv.get("rows") or []]
             end = 100 if state == "finish" else progress or 0
             seats = self._seats.get(pid) or {}
-            rows = self._shares(rows, end, seats)
+            at = ((last["run"] if last else self._run.get(pid)) or {}).get("at") or []
+            rows = self._shares(rows, end, seats, at)
             key = f"{task}|{date.today().isoformat()}"
             # "copy": the print file was not readable, the amounts come from an earlier print of the same file
             # print time: the planned one, of a cancelled or failed print only the part it got to
-            plan = getattr(self.get_printers().get(pid), "total_min", None)
+            plan = last["min"] if last else getattr(self.get_printers().get(pid), "total_min", None)
             printed = plan if state == "finish" or not isinstance(plan, (int, float)) else round(plan * min(100, max(0, end)) / 100, 1)
             note = ("copy" if jv.get("from") else "") if rows else "file"
             with db.session() as conn:
@@ -573,7 +683,7 @@ class Watcher(threading.Thread):
                 self._link_archive(self.get_printers().get(pid), task.split("@", 1)[0] if task.startswith("local:") else task, key)
             if new and note in ("file", "copy"):
                 # with the spools of this print: one put in or assigned after it has nothing to do with it
-                threading.Thread(target=self._late, args=(pid, task, key, name, end, seats),
+                threading.Thread(target=self._late, args=(pid, task, key, name, end, seats, at),
                                  daemon=True, name="late-print-file").start()
             if new:
                 with db.session() as conn:
@@ -593,7 +703,7 @@ class Watcher(threading.Thread):
                 conn.execute("UPDATE prints SET archive = ?, plate = ? WHERE task = ?", (arc["sha"], arc["plate"], key))
             archive.touch(arc["sha"])
 
-    def _late(self, pid: str, task: str, key: str, name: str, end: float, seats: dict) -> None:
+    def _late(self, pid: str, task: str, key: str, name: str, end: float, seats: dict, at: list = ()) -> None:
         """A print recorded without amounts (or with those of an earlier print): read its file once more now that the
         printer is idle; tell only if that fails."""
         from . import stats
@@ -606,7 +716,7 @@ class Watcher(threading.Thread):
                     continue
                 self._link_archive(b, raw_task, key)
                 jv = self.get_job(pid) or {}
-                rows = self._shares([{"slot": r.get("slot"), "spool_id": None, "grams": r.get("need_g"), "fils": r.get("fils")} for r in jv.get("rows") or []], end, seats)
+                rows = self._shares([{"slot": r.get("slot"), "spool_id": None, "grams": r.get("need_g"), "fils": r.get("fils")} for r in jv.get("rows") or []], end, seats, at)
                 if rows and (jv.get("task") or raw_task) == raw_task:
                     with db.session() as conn:
                         stats.fill_print(conn, key, rows, max(0.0, min(1.0, end / 100)))
@@ -626,6 +736,9 @@ class Watcher(threading.Thread):
         if not jv or not jv.get("active"):
             return False
         new = False
+        task = str(jv.get("task") or jv.get("name"))
+        if task.startswith("local:"):       # no id of its own (see _printer): its start tells it apart, also after a restart
+            task += "@" + next((x[0] for x in (self._runs.get(pid) or {}).get("at") or []), "")
         for r in jv.get("rows") or []:
             if r["state"] not in ("tight", "short"):
                 continue
@@ -636,7 +749,7 @@ class Watcher(threading.Thread):
             if spare:
                 tpl += " – spare is at {2}"
             where = f"{jv['printer_name']} · {r['slot']}" if jv.get("printer_name") else r["slot"]
-            new |= add("job", f"job:{pid}:{jv.get('name')}:{r['slot']}:{r['state']}", tpl,
+            new |= add("job", f"job:{pid}:{task}:{r['slot']}:{r['state']}", tpl,
                        [what, where, (spare or {}).get("slot_id", "")], "bad" if r["state"] == "short" else "warn",
                        f"spool:{sp['id']}" if sp.get("id") else "")
         return new

@@ -1572,7 +1572,7 @@ def mark_empty(conn: sqlite3.Connection, spool_id: int) -> dict:
     if s["status"] == "empty" and not (s["slot_id"] or s["in_cabinet"] or s["ams_slot"]):
         return {"spool": s, "freed_slot": None, "successor": None}      # already empty (double tap, two screens): nothing again
     freed = s["slot_id"] if s["in_cabinet"] else None
-    conn.execute("UPDATE spools SET status = 'empty', in_cabinet = 0, slot_id = NULL, needs_return = 0, ams_slot = NULL, weighed = 0, "
+    conn.execute("UPDATE spools SET status = 'empty', in_cabinet = 0, slot_id = NULL, needs_return = 0, ams_slot = NULL, "
                  "updated_at = datetime('now','localtime') WHERE id = ?", (spool_id,))
     log(conn, spool_id, "empty", s["slot_id"] or "")
     conn.execute("UPDATE spools SET refill_ask = 0 WHERE id = ?", (spool_id,))
@@ -2121,18 +2121,19 @@ def taken_out(conn: sqlite3.Connection, spool_id: int) -> None:
     log(conn, spool_id, "from_ams", "to put back")
 
 
-def use_grams(conn: sqlite3.Connection, spool_id: int, grams: float) -> None:
+def use_grams(conn: sqlite3.Connection, spool_id: int, grams: float) -> float:
     """A print used this many grams of a spool the AMS can't measure (no Bambu tag): lower its remaining percent.
-    Unknown remaining amount counts as a full spool, like in the statistics."""
+    Unknown remaining amount counts as a full spool, like in the statistics. Returns by how many points it went down."""
     s = get_spool(conn, spool_id)
     if grams <= 0 or s["status"] == "empty":
-        return
+        return 0
     net = float(s["weight_g"] or s["net_g"] or 1000)
     base = float(s["remain_pct"]) if s["remain_pct"] is not None else 100.0
     pct = round(max(0.0, base - grams * 100 / net), 1)
     conn.execute("UPDATE spools SET remain_pct = ?, opened_at = COALESCE(opened_at, date('now','localtime')), "
                  "updated_at = datetime('now','localtime') WHERE id = ?", (pct, spool_id))
     conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
+    return round(base - pct, 2)
 
 
 def refill_on_spool(conn: sqlite3.Connection, spool_id: int, used_empty_spool: bool) -> dict:

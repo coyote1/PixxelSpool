@@ -6,8 +6,8 @@ put away again) or is the external spool holder of a printer ("at" in its entry)
 - a spool was scanned and hangs steady (/api/wreader/weight, arrived): its rest is entered. At a printer the spool is
   assigned to the external holder; the one that was there before is to be put back
 - with every hello (heard): taken off -> no longer at the holder, to put back; while it hangs there the rest in the
-  books follows the scale, but never during a print: a print is counted off as a whole at its end, so the scale only
-  corrects what is left a minute later
+  books follows the scale, but never during a print: a print is counted off at its end, so the scale only corrects what
+  is left a minute later
 - a spool without a tag, assigned by hand to the holder the scale stands at, gets the weight as well
 - orders from the setup window (zero, calibrate) and the live weight for it
 """
@@ -34,7 +34,6 @@ _last: dict = {}        # spool id -> when a scale last wrote a history entry fo
 # set by main.py
 broadcast: Callable[[dict], None] = lambda msg: None
 printing: Callable[[str], bool] = lambda pid: False                 # a print runs on this printer
-used_now: Callable[[int], float] = lambda spool_id: 0               # grams the running print already took from this spool
 on_assigned: Callable[[dict], None] = lambda tray: None             # tell the printer what hangs there
 on_hung: Callable[[int], None] = lambda spool_id: None              # a scan on the scale is not one for the AMS
 
@@ -82,12 +81,11 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = No
     """The weight of a scale as the rest of this spool, as if weighed by hand. {"rest_g", "pct", "place"} or
     {"weigh": why not}. at: it was just hung on this holder (the pages say so)."""
     quiet = quiet or time.time() - _last.get(sid, 0) < QUIET_S
-    used = used_now(sid)
     try:
         with db.session(write=True) as conn:
             if logic.get_spool(conn, sid)["status"] == "empty":
                 return {"weigh": "empty"}
-            w = brands.weigh(conn, sid, int(round(grams)), quiet=quiet, used=used)
+            w = brands.weigh(conn, sid, int(round(grams)), quiet=quiet)
     except logic.InventoryError as e:       # lighter than its empty spool: that weight is wrong
         if not quiet:
             log.info("Scale %s: weight not taken (%s)", r["name"], e)

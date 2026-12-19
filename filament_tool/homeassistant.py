@@ -206,6 +206,8 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
                 continue
             from .logic import _unempty, get_spool
             _unempty(conn, get_spool(conn, sp["id"]))
+            conn.execute("UPDATE spools SET weighed = 0 WHERE id = ?", (sp["id"],))     # what it weighed before is over
+            sp = {**sp, "weighed": 0}
         seen.add(sp["id"])
         measures = t.get("measures", True)
         if sp["weighed"]:       # its weight counts, the AMS only guesses. Noted once: how far apart the two are (stats.missed_prints)

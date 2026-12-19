@@ -921,13 +921,13 @@ async def startup() -> None:
     global _ha
     _ha = HAThread(lambda res: broadcast({"type": "changed"}))
     _ha.start()
-    _sync_printers()
-    if host.KIND != "pi":   # the Pi uses a systemd timer for this
-        threading.Thread(target=_daily_backups, daemon=True, name="daily-backup").start()
     global _watch
     _watch = notices.Watcher(lambda: dict(_printers), _pname, lambda: _ha, _job_view,
                              lambda: broadcast({"type": "notices", **notices.unread()}),
                              lambda: broadcast({"type": "changed"}))
+    _sync_printers()
+    if host.KIND != "pi":   # the Pi uses a systemd timer for this
+        threading.Thread(target=_daily_backups, daemon=True, name="daily-backup").start()
     _watch.start()
     password_hint()
     threading.Thread(target=_password_hint_watch, daemon=True, name="password-note").start()
@@ -1658,21 +1658,12 @@ def spool_price(spool_id: int, payload: dict = Body(...)):
 
 @app.post("/api/spools/{spool_id}/weigh")
 def spool_weigh(spool_id: int, payload: dict = Body(...)):
-    used = _used_now(spool_id)
+    for pid, t in list(_printers.items()) if _watch else []:
+        _watch.look(pid, t)         # how far the print is at this moment
     with db.session() as conn:
-        res = brands.weigh(conn, spool_id, payload.get("gross_g"), payload.get("net_g"), used=used)
+        res = brands.weigh(conn, spool_id, payload.get("gross_g"), payload.get("net_g"))
     broadcast({"type": "changed"})
     return res
-
-
-def _used_now(spool_id: int) -> float:
-    """Grams the running print has already taken from this spool (by its progress)."""
-    for pid in list(_printers):
-        jv = _job_view(pid)
-        for r in (jv or {}).get("rows") or []:
-            if jv["active"] and (r.get("spool") or {}).get("id") == spool_id:
-                return r["used_g"]
-    return 0
 
 
 @app.post("/api/spools/{spool_id}/ams-value")
@@ -2799,6 +2790,8 @@ def _bambu_changed(pid: str, res: dict) -> None:
     # DRU-2: the next print runs: the last finished one is forgotten now, not only when someone looks at the card
     # (the same file again from the printer has the same task "local::<file>" and would count as long finished)
     t = _printers.get(pid)
+    if _watch and _watch.look(pid, t):      # a print began or ended: booked right away, not at the next look
+        _watch.wake()
     if pid in _job_done and t is not None and ((getattr(t, "state", None) or {}).get("job") or {}).get("state") in ("prepare", "slicing", "running", "pause"):
         with _job_done_lock:
             _job_done.pop(pid, None)
@@ -3056,10 +3049,13 @@ def _job_view(pid: str) -> Optional[dict]:
     tight = 1 + settings.load().get("tight_pct", 15) / 100
     left = lambda grams: round(grams * (1 - min(max(prog, 0), 100) / 100), 1)
 
+    # counted along: taken off only when the print is over, but what it already used is gone
+    whole = [{"slot": slot, "spool_id": ((by_name.get(slot) or {}).get("spool") or {}).get("id"), "grams": g} for slot, g in job["weights"].items()]
+    taken = _watch.taken(pid, job.get("task") or job.get("file"), whole, prog) if _watch and prog else {}
+
     def have_of(t: dict) -> Optional[float]:
         g = _tray_left(t)
-        # counted along: taken off only when the print is over, but what it already used is gone
-        return g if g is None or not _counted(t) else round(max(0.0, g - used_of(t["name"])))
+        return g if g is None or not _counted(t) else round(max(0.0, g - taken.get(t["spool"]["id"], 0)))
 
     def used_of(slot: str) -> float:
         grams = job["weights"].get(slot, 0)
@@ -4747,7 +4743,6 @@ def _scale_hung(spool_id: int) -> None:
 
 scales.broadcast = lambda msg: broadcast(msg)
 scales.printing = _is_printing
-scales.used_now = lambda sid: _used_now(sid)
 scales.on_assigned = lambda tray: next((_send_slot(t) for t in _ams_view(tray["printer"]) if t.get("name") == tray["name"]), None)
 scales.on_hung = _scale_hung
 

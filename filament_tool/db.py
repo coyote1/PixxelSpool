@@ -876,6 +876,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "kwh" not in pcols:              # electricity from the printer's plug (energy.py), with the price of that day
         conn.execute("ALTER TABLE prints ADD COLUMN kwh REAL")
         conn.execute("ALTER TABLE prints ADD COLUMN power_cost REAL")
+    if "log" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # when the running print reached which progress (notices.look)
+        conn.execute("ALTER TABLE seats ADD COLUMN log TEXT")
     if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
         conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")
     _prints_autoincrement(conn)

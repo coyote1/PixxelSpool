@@ -50,6 +50,8 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
         detail.append({"slot": r.get("slot"), "spool_id": r.get("spool_id"), "grams": g, "cost": c})
         if r.get("until"):          # changed during the print: in the AMS only until then
             detail[-1]["until"] = r["until"]
+        if r.get("due", 1) < 1:     # weighed during the print: only this share still had to come off the spool
+            detail[-1]["due"] = round(r["due"], 4)
         if r.get("fils"):           # the filaments of the print file printed from this slot: [[id, colour sliced with]]
             detail[-1]["fils"] = r["fils"]
     return detail, round(grams, 1), (round(cost, 2) if known and rows else None)
@@ -59,7 +61,7 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
     """Spools the AMS doesn't measure are used up here by the print: the ones assigned by hand (no Bambu tag), all in
     an AMS lite and those that were weighed (their weight counts, not the AMS). ts: when the print ended (empty = now); whoever was weighed or went into the AMS lite after it has that
     print already in its remaining amount. also: spools that were assigned by hand during the print and may be out of the
-    AMS by now. Each row notes in "used" whether it was counted off, for a later correction."""
+    AMS by now. Each row notes in "used" whether it was counted off and in "off" how many points, for a later correction."""
     from .logic import get_spool, use_grams
     ts = ts or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for d in detail:
@@ -67,8 +69,9 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
             continue
         sp = conn.execute("SELECT s.ams_bound, s.counted_since, s.measured_at, s.weighed, p.line_id FROM spools s JOIN products p ON p.id = s.product_id "
                           "WHERE s.id = ?", (d["spool_id"],)).fetchone()
-        end = d.get("until") or ts
-        counts = bool(sp and not (sp["measured_at"] and sp["measured_at"] > end)
+        end = ts if "due" in d else d.get("until") or ts
+        due = d.get("due", 1)
+        counts = bool(sp and not (sp["measured_at"] and sp["measured_at"] >= end)
                       and (sp["ams_bound"] or sp["weighed"] or d["spool_id"] in also or sp["counted_since"] and sp["counted_since"] <= end))
         if sign > 0:
             d["used"] = int(counts)
@@ -79,13 +82,12 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
                 f = yield_of(conn, sp["line_id"])
                 if f != 1:
                     d["per"] = f
-                use_grams(conn, d["spool_id"], d["grams"] / f)
+                d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f)
             else:   # amounts changed by hand: give back what was booked before
                 s = get_spool(conn, d["spool_id"])
                 if s["remain_pct"] is not None:
-                    net = float(s["weight_g"] or s["net_g"] or 1000)
-                    conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?",
-                                 (round(min(100.0, float(s["remain_pct"]) + d["grams"] / (d.get("per") or 1) * 100 / net), 1), d["spool_id"]))
+                    off = d["off"] if d.get("off") is not None else d["grams"] / (d.get("per") or 1) * 100 / float(s["weight_g"] or s["net_g"] or 1000)
+                    conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?", (round(min(100.0, float(s["remain_pct"]) + off), 1), d["spool_id"]))
 
 
 YIELD_MIN = 3       # so many spools of a line must have run out before they count
@@ -145,7 +147,7 @@ def missed_prints(conn: sqlite3.Connection, trays: list) -> list:
         if not t.get("tray_uuid") or t.get("measures") is False or not isinstance(remain, (int, float)) or remain <= 0:
             continue
         sp = conn.execute("SELECT id, remain_pct, weighed_off FROM spools WHERE tray_uid = ? AND weighed = 1 AND weighed_off IS NOT NULL "
-                          "AND remain_pct IS NOT NULL", (t["tray_uuid"],)).fetchone()
+                          "AND remain_pct IS NOT NULL AND status != 'empty'", (t["tray_uuid"],)).fetchone()
         if sp and remain - sp["remain_pct"] < sp["weighed_off"] - MISSED:
             ams_counts(conn, sp["id"], remain)
             out.append(sp["id"])
@@ -153,10 +155,12 @@ def missed_prints(conn: sqlite3.Connection, trays: list) -> list:
 
 
 def ams_counts(conn: sqlite3.Connection, spool_id: int, remain: Optional[float] = None) -> None:
-    """The weight of this spool no longer counts, the reading of the AMS does. remain: what it says right now."""
+    """The weight of this spool no longer counts, the reading of the AMS does. remain: what it says right now (known from
+    now on: amounts corrected at an earlier print leave it alone)."""
     from .logic import log
     if conn.execute("UPDATE spools SET weighed = 0, weighed_off = NULL, remain_pct = COALESCE(?, remain_pct), "
-                    "updated_at = datetime('now','localtime') WHERE id = ? AND weighed = 1", (remain, spool_id)).rowcount:
+                    "measured_at = CASE WHEN ? THEN datetime('now','localtime') ELSE measured_at END, measured_g = CASE WHEN ? THEN NULL ELSE measured_g END, "
+                    "updated_at = datetime('now','localtime') WHERE id = ? AND weighed = 1", (remain, remain is not None, remain is not None, spool_id)).rowcount:
         log(conn, spool_id, "ams_value", f"{round(remain)} %" if remain is not None else "")
 
 
@@ -220,8 +224,10 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
         if sid is not None and not conn.execute("SELECT 1 FROM spools WHERE id = ?", (sid,)).fetchone():
             raise ValueError()
         if g > 0:
-            was = next((d for d in old if d.get("fils") and sid is not None and d.get("spool_id") == sid), None)
-            clean.append({"spool_id": sid, "grams": g, "slot": x.get("slot"), "fils": (was or {}).get("fils")})
+            same = sorted((d for d in old if sid is not None and d.get("spool_id") == sid), key=lambda d: d.get("slot") != x.get("slot"))
+            was = same[0] if same else {}
+            clean.append({"spool_id": sid, "grams": g, "slot": x.get("slot"), "fils": next((d["fils"] for d in same if d.get("fils")), None),
+                          **{k: was[k] for k in ("until", "due") if k in was}})
     _use_bound(conn, old, -1, r["ts"], _by_hand(old))
     detail, grams, cost = _book(conn, clean)
     _use_bound(conn, detail, 1, r["ts"], _by_hand(old))      # also when it is out of the AMS by now
