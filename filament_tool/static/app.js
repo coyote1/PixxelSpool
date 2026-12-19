@@ -8523,7 +8523,7 @@ const bkLabel = (b) => ({ nightly: () => L("Daily backup"), "before-update": () 
   "before-delete": () => L("Before deleting a spool"), "before-audit": () => L("Before the stock check"), "before-batch": () => L("Before storing many spools"),
   "before-reset": () => L("Before resetting the storage"), "before-tidy": () => L("Before tidying up"),
   "before-import": () => L("Before the import"), "before-batch-discard": () => L("Before discarding the scans") }[b.kind] || (() => L("Automatic backup")))();   // OPT-12
-const bkWhen = (t) => { const d = new Date(t); return `${dateShort(t)} · ${fmtTime(d)}`; };
+const bkWhen = (t, sec) => { const d = new Date(t); return `${dateShort(t)} · ${sec ? d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: HOUR12() }) : fmtTime(d)}`; };
 // after a restore: reload everything; started from the setup wizard, the wizard is done then
 async function afterRestore(left = 0) {
   cabDraft = null; panel = null; render(); await refresh();     // OPT-2: an open card showed the state before
@@ -8532,7 +8532,7 @@ async function afterRestore(left = 0) {
   keepCountry();        // a backup from before 1.2
 }
 async function restoreAuto(b) {
-  if (!await askConfirm(L("Restore the backup from {0}? All spools and settings will be replaced by that state. The current state is backed up first.", bkWhen(b.time)), { ok: L("Restore"), danger: true })) return;
+  if (!await askConfirm(L("Restore the backup from {0}? All spools and settings will be replaced by that state. The current state is backed up first.", bkWhen(b.time, b.sec)), { ok: L("Restore"), danger: true })) return;
   try { await api("api/backups/restore", { method: "POST", body: { name: b.name } }); await afterRestore(); }
   catch (e) { toast(tr(e.message)); }
 }
@@ -8540,8 +8540,10 @@ $("#bkrestore").onclick = async () => {
   let list = [];
   try { list = await api("api/backups"); } catch (e) { /* only the file choice then */ }
   let chosen = null;
+  const minute = (b) => String(b.time).slice(0, 16);      // several in one minute: told apart by the seconds
+  list.forEach((b) => (b.sec = list.some((x) => x !== b && minute(x) === minute(b))));
   const items = list.map((b, i) => `<li><button class="bkitem" data-bk="${i}"><span class="bkico">${icon(b.kind === "nightly" ? "save" : b.kind === "before-update" ? "download" : "refresh")}</span>
-      <span class="grow"><b>${esc(bkWhen(b.time))}</b><span class="sub">${esc(bkLabel(b))}</span></span><span class="chev">›</span></button></li>`).join("");
+      <span class="grow"><b>${esc(bkWhen(b.time, b.sec))}</b><span class="sub">${esc(bkLabel(b))}</span></span><span class="chev">›</span></button></li>`).join("");
   const p = ask(`<div class="cabhelp bkpick">
       <p class="sub">${L("Automatic backups made by PixxelSpool, newest first. Or choose a backup file you downloaded.")}</p>
       ${list.length ? `<ul class="bklist">${items}</ul>` : `<p class="sub">${L("No automatic backups yet.")}</p>`}

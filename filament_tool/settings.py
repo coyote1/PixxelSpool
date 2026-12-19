@@ -5,6 +5,7 @@ import copy
 import functools
 import json
 import logging
+import math
 import os
 import re
 import sqlite3
@@ -15,9 +16,9 @@ from typing import Optional
 from . import __version__, db
 
 PATH = db.DATA_DIR / "settings.json"
-
 # the settings as they were when somebody went back to an earlier version; with the backups, so a reset removes them too
 NEWER = db.DATA_DIR / "backups" / "settings-newer.json"
+
 
 # what the Home Assistant integration (pixxelspool-hacs) can offer; Options › Home Assistant switches each on or off
 HA_ENTITIES = ("queue", "spools", "storage", "free_slots", "shopping", "used_today", "cost_today",
@@ -145,7 +146,7 @@ def changes(fn):
     return run
 
 
-def _store(cur: dict) -> None:
+def _store(cur: dict, keep: bool = True) -> None:
     """Write the settings in one step: a power cut while saving must never leave half a file (the storages, orders and
     credits live here), and another thread never reads one. keep: keys in the file this version does not know stay, a
     newer version wrote them."""
@@ -168,7 +169,6 @@ def _store(cur: dict) -> None:
             time.sleep(0.02)
 
 
-def _read() -> dict:
 def _as_dict(path) -> dict:
     """A settings file as it is, {} when it can't be read."""
     try:
@@ -208,6 +208,7 @@ def take_back() -> None:
         _log.warning("Settings of the newer version not taken back: %s", e)
 
 
+def _read() -> dict:
     """The stored settings. A damaged file (older versions could leave one after a power cut) is replaced by the newest
     copy kept with the backups, instead of starting with an empty storage."""
     for n in range(20):
@@ -371,12 +372,21 @@ def _clean_backup_lists(data: dict) -> None:
         data["climate"] = {k: v for k, v in data["climate"].items() if isinstance(v, dict)}
 
 
+def _finite(v) -> bool:
+    """No Infinity or NaN anywhere: the pages could not be answered with them."""
+    if isinstance(v, (list, dict)):
+        return all(_finite(x) for x in (v.values() if isinstance(v, dict) else v))
+    return not isinstance(v, float) or math.isfinite(v)
+
+
 def check(blob: bytes) -> dict:
     """The settings of a backup, looked through before they replace anything: PixxelSpool would not start any more with
     storages it can't read. Raises ValueError when they are unusable; a single odd value falls back to its default."""
     data = json.loads(blob)
     if not isinstance(data, dict):
         raise _bad("settings")
+    if not _finite(data):
+        raise _bad("number")
     number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
     for k, dflt in DEFAULTS.items():
         v = data.get(k)

@@ -4276,7 +4276,7 @@ _IMG_IN_ZIP = re.compile(r"printer-images/[A-Za-z0-9_-]{1,40}\.img")
 
 def _restore_upload(path: Path, pw: str):
     """The uploaded file: a ZIP, the same protected with a password, or a database."""
-    import zipfile
+    import zipfile, zlib
     from urllib.parse import unquote
     with open(path, "rb") as fh:
         head = fh.read(16)
@@ -4307,9 +4307,10 @@ def _restore_upload(path: Path, pw: str):
                 for name in [n for n in names if _IMG_IN_ZIP.fullmatch(n)][:50]:
                     if z.getinfo(name).file_size <= 512 * 1024:
                         files[name] = z.read(name)
-            return _restore(files, pdfs=z)
-    except zipfile.BadZipFile:
+    except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError):     # (RuntimeError: packed with a ZIP password)
         raise logic.InventoryError("The ZIP file is damaged")
+    with zipfile.ZipFile(path) as z:
+        return _restore(files, pdfs=z)
 
 
 @app.get("/api/backups")
@@ -4393,6 +4394,15 @@ def _restore_invoices(z) -> tuple:
     return skipped, done
 
 
+def _check_restored() -> None:
+    """What the pages ask for first has to work with the restored data: numbers JSON does not know, or text where a
+    number belongs, would leave the app empty. Raises when it does not."""
+    from fastapi.encoders import jsonable_encoder
+    with db.session() as conn:
+        for part in (logic.overview(conn), stats.overview(conn), insights.budget_month(), insights.credits_view(conn)):
+            json.dumps(jsonable_encoder(part), allow_nan=False)
+
+
 def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
     """Replace database (and settings/credentials if given) with the files of a backup. The current state is backed up first.
     pdfs: the open ZIP with the shop invoices; they are taken out one at a time, after everything else was accepted.
@@ -4423,6 +4433,8 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         if remove or any(n in files for n in _CRED_FILES):
             _keep_cred_files(pre)
         keys = auth.passkeys_keep()
+        with db.session() as conn:
+            ids_was, top = stats.print_ids(conn)
         inv_of = lambda: {o.get("id"): (o["invoice"].get("no"), o["invoice"].get("added")) for o in settings.load().get("orders") or []
                           if isinstance(o, dict) and isinstance(o.get("invoice"), dict)}
         inv_was = inv_of()
@@ -4441,6 +4453,10 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
                 settings.save({"lan_control": False})       # no printer control without a password from a backup
         try:
             db.init()
+            _check_restored()
+            with db.session() as conn:      # ids of prints are never given out twice, and no print shows the picture of another
+                ids, _ = stats.print_ids(conn)
+                db.prints_counter(conn, top)
         except Exception as e:      # a backup PixxelSpool can't work with: everything as it was, instead of an app that does not start
             logging.getLogger("backup").warning("Restored backup not usable: %r", e, exc_info=e)
             srcc, dstc = sqlite3.connect(pre), db.connect()
@@ -4454,6 +4470,7 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
             db.init()
             auth.passkeys_put(keys)
             raise logic.InventoryError("The backup can't be used. Your data is unchanged.")
+        stats.drop_thumbs(ids_was, ids)
         auth.passkeys_put(keys)
         if "job_names.json" in files:
             (db.DATA_DIR / "job_names.json").write_bytes(files["job_names.json"])
@@ -4479,7 +4496,7 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
                 t.reload()
             _sync_printers()
         settings.note_version(__version__)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise logic.InventoryError("The settings in the backup are damaged")
     finally:
         os.unlink(tmp)

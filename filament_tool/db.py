@@ -549,7 +549,7 @@ def list_backups() -> list:
             if reason.startswith("before-update-"):
                 kind, detail = "before-update", reason[len("before-update-"):]
             out.append({"name": str(path.relative_to(DATA_DIR)), "kind": kind, "detail": detail,
-                        "time": ts.isoformat(timespec="minutes"), "size": path.stat().st_size})
+                        "time": ts.isoformat(timespec="seconds"), "size": path.stat().st_size})
             break
     out.sort(key=lambda b: b["time"], reverse=True)
     return out
@@ -932,6 +932,11 @@ def _prints_autoincrement(conn: sqlite3.Connection) -> None:
     conn.execute("INSERT INTO prints_new SELECT * FROM prints")
     conn.execute("DROP TABLE prints")
     conn.execute("ALTER TABLE prints_new RENAME TO prints")
+    prints_counter(conn, top)
+
+
+def prints_counter(conn: sqlite3.Connection, top: int) -> None:
+    """The next print gets an id above `top`."""
     conn.execute("UPDATE sqlite_sequence SET seq = MAX(seq, ?) WHERE name = 'prints'", (top,))
     if not conn.execute("SELECT 1 FROM sqlite_sequence WHERE name = 'prints'").fetchone():
         conn.execute("INSERT INTO sqlite_sequence (name, seq) VALUES ('prints', ?)", (top,))

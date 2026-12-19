@@ -517,6 +517,24 @@ def save_thumb(task: str, name: str, big: Optional[bytes], small: Optional[bytes
         pass
 
 
+def print_ids(conn: sqlite3.Connection) -> tuple:
+    """(which print has which id, removed ones in the trash included; the highest id given out so far)."""
+    rows = [dict(r) for r in conn.execute("SELECT id, task, ts FROM prints")]
+    rows += [{**json.loads(r["row"]), "id": r["id"]} for r in conn.execute("SELECT id, row FROM prints_trash")]
+    ids = {r["id"]: _tasked(r.get("task")) or r.get("ts") for r in rows}
+    seq = conn.execute("SELECT seq FROM sqlite_sequence WHERE name = 'prints'").fetchone()
+    return ids, max([seq[0] if seq else 0, *ids])
+
+
+def drop_thumbs(before: dict, after: dict) -> None:
+    """After a restore: the pictures kept under the id of a print (p-<id>.png) that is another print now."""
+    for f in THUMBS.glob("p-*.png"):
+        m = re.match(r"p-(\d+)", f.name)
+        i = int(m.group(1)) if m else 0
+        if i in after and before.get(i) != after[i]:
+            f.unlink(missing_ok=True)
+
+
 def thumb_file(row: dict, small: bool = True):
     """The picture of a recorded print (row: task, name, file), the small one if there is one; None if there is none."""
     task = _tasked(row.get("task"))
