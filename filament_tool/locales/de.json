@@ -4012,7 +4012,6 @@
  "Tidied up, easier to read on the phone.": "Aufgeräumt, am Handy besser zu lesen.",
  "Colors by line or by hue, with what you still have and a + for the shopping list.": "Farben nach Linie oder Farbton, mit dem, was noch da ist, und einem + für die Einkaufsliste.",
  "The storage as a list: sort by tapping the column, search right in the list.": "Das Lager als Liste: Ein Tipp auf die Spalte sortiert, die Suche sitzt direkt in der Liste.",
- "Spools of your own brands can have up to 8 colors.": "Rollen deiner eigenen Marken können bis zu 8 Farben haben.",
  "Noticed and checked out with one tap.": "Erkannt und mit einem Tipp ausgetragen.",
  "When a spool runs out during a print, PixxelSpool splits the print between the old and the new one.": "Wird eine Rolle beim Drucken leer, teilt PixxelSpool den Druck auf die alte und die neue auf.",
  "After a cancelled print it asks whether you want to weigh what is left.": "Nach einem abgebrochenen Druck fragt es, ob du die Reste wiegen willst.",
@@ -4136,6 +4135,7 @@
  "The brute-force protection of the sign-in can no longer be bypassed.": "Der Brute-Force-Schutz der Anmeldung lässt sich nicht mehr umgehen.",
  "Choose the energy entity of your printer and enter your price per kWh.": "Wähl die Energie-Entität deines Druckers und trag deinen Preis pro kWh ein.",
  "Download or delete videos. Deleting removes them from the printer, too.": "Videos herunterladen oder löschen. Gelöscht wird auch auf dem Drucker.",
- "The PDF is archived with the order. All receipts of a year are available as a ZIP export.": "Die PDF wird bei der Bestellung archiviert. Alle Belege eines Jahres gibt es als ZIP-Export.",
- "Plus purchases from other shops, suppliers, parcel tracking and complaints.": "Dazu Käufe aus anderen Shops, Lieferanten, Paketverfolgung und Reklamationen."
+ "Plus purchases from other shops, suppliers, parcel tracking and complaints.": "Dazu Käufe aus anderen Shops, Lieferanten, Paketverfolgung und Reklamationen.",
+ "Export all receipts of a year as a ZIP with a table.": "Alle Belege eines Jahres exportierst du als ZIP mit Tabelle.",
+ "Create your own color gradients with up to 8 colors, or take the ready-made “Rainbow”.": "Erstelle eigene Farbverläufe mit bis zu 8 Farben oder nimm den fertigen „Regenbogen“."
 }

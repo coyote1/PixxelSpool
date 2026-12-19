@@ -4012,7 +4012,6 @@
  "Tidied up, easier to read on the phone.": "Opgeruimd en beter leesbaar op je telefoon.",
  "Colors by line or by hue, with what you still have and a + for the shopping list.": "Kleuren per lijn of tint, met wat je nog hebt en een + voor de inkooplijst.",
  "The storage as a list: sort by tapping the column, search right in the list.": "De voorraad als lijst: tik op een kolom om te sorteren en zoek direct in de lijst.",
- "Spools of your own brands can have up to 8 colors.": "Spoelen van je eigen merken kunnen tot 8 kleuren hebben.",
  "Noticed and checked out with one tap.": "Herkend en met één tik uitgeboekt.",
  "When a spool runs out during a print, PixxelSpool splits the print between the old and the new one.": "Raakt een spoel tijdens het printen leeg, dan verdeelt PixxelSpool de print over de oude en de nieuwe.",
  "After a cancelled print it asks whether you want to weigh what is left.": "Na een afgebroken print vraagt het of je de resten wilt wegen.",
@@ -4136,6 +4135,7 @@
  "The brute-force protection of the sign-in can no longer be bypassed.": "De brute-forcebeveiliging van het aanmelden is niet meer te omzeilen.",
  "Choose the energy entity of your printer and enter your price per kWh.": "Kies de energie-entiteit van je printer en vul je prijs per kWh in.",
  "Download or delete videos. Deleting removes them from the printer, too.": "Video’s downloaden of verwijderen. Verwijderen geldt ook op de printer.",
- "The PDF is archived with the order. All receipts of a year are available as a ZIP export.": "De pdf wordt bij de bestelling gearchiveerd. Alle bonnen van een jaar exporteer je als zip.",
- "Plus purchases from other shops, suppliers, parcel tracking and complaints.": "Plus aankopen bij andere winkels, leveranciers, pakketten volgen en klachten."
+ "Plus purchases from other shops, suppliers, parcel tracking and complaints.": "Plus aankopen bij andere winkels, leveranciers, pakketten volgen en klachten.",
+ "Export all receipts of a year as a ZIP with a table.": "Exporteer alle bonnen van een jaar als zip met tabel.",
+ "Create your own color gradients with up to 8 colors, or take the ready-made “Rainbow”.": "Maak je eigen kleurverlopen met maximaal 8 kleuren of neem de kant-en-klare ‘Regenboog’."
 }
