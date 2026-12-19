@@ -4073,5 +4073,6 @@
  "Yes, it is empty": "Ja, hij is leeg",
  "Add manually": "Handmatig toevoegen",
  "What do you want to install it on?": "Op welk apparaat komt de firmware?",
- "That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.": "Dat lukte niet: het gewicht was niet stabiel, er hangt niets aan de weegschaal, of er hing al iets aan bij het op nul zetten. Ga dan terug en zet hem opnieuw op nul."
+ "That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.": "Dat lukte niet: het gewicht was niet stabiel, er hangt niets aan de weegschaal, of er hing al iets aan bij het op nul zetten. Ga dan terug en zet hem opnieuw op nul.",
+ "no note": "geen"
 }

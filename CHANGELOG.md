@@ -76,7 +76,7 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Parcels:** spools that had arrived without a parcel are no longer counted in, and a double tap does not create a second parcel.
 - **Restoring a backup:** damaged or unsuitable backups are refused with a clear message and your data stays as it is. After that no print shows the picture of another one.
 - **Back to an earlier version:** PixxelSpool no longer installs the version you left on its own. What only that version knows is back after the next update.
-- **Tidying up** also works when one storage takes several spools per color and another only one.
+- **Tidying up** also works when one storage takes several spools per color and another only one, or when you switch “Several spools of one color” off again. It can then be undone, too.
 - **Search:** “PLA black” finds all black PLA spools, every word counts for itself.
 - **“Select all”** in the storage only selects what the list shows.
 - **Unknown tag:** no color is chosen beforehand anymore, the most similar ones come first.
@@ -92,6 +92,9 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **A spool tapped in “Plan a project”, “Check 3MF” or “Color from picture”:** its card opens in view instead of behind the window.
 - **Options › Appearance:** “Chosen spool pulses” and “Dim the other spools” are kept after a reload.
 - **Safari no longer slows down:** when PixxelSpool stayed open in Safari for hours during a print, its memory grew until the page was reloaded. In the camera mode Max, the small picture is now much lighter; the large window still shows every frame at full resolution.
+- **Camera in Safari:** after a few visits to the printer page on iPhone, iPad or Mac the app loaded nothing any more, because old camera pictures stayed connected.
+- **Keyboard on the iPhone:** the field you type in is no longer behind the keyboard. Numbers are selected when you tap them, and the page behind stays where it was.
+- **“Spools to put back” under “Today”** responds: with one spool its card opens, with several the list lights up.
 - **Scrolling with the mouse wheel in Safari** now also works in windows while the mouse is over a card, for example in the print history.
 - **Virtual printers** show up in Bambu Studio with their name instead of the serial number.
 - **Phone:** the printer card and the AMS on the printer page fold with the arrow (thanks @mohoel).
@@ -107,12 +110,12 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Assigning a spool** during a print suggests the matching material first.
 - **Connection:** after a restart behind a proxy the page updates by itself again.
 - **Line infos** are also in French and Dutch.
-- **Stock check:** opened anew in the middle of a check, the page knows the spools right away and no longer shows every slot as empty.
+- **Stock check:** opened anew in the middle of a check, the page knows the spools right away and no longer shows every slot as empty. Unknown spools count in the step for free slots as well.
 - **Undoing a rearrangement:** several spools go back to the reserve one by one instead of all being held in the hand.
 - **Chamber temperature of the H2 series:** with a chamber target set, the printer card showed a huge number; now it shows both, the temperature and the target.
 - **Printer switched off:** its card says why there is no connection instead of only “Error”. Notes of the printer are no longer called errors.
 - **Developer mode of the printer** switched on later is noticed with the next connection, without a restart.
-- **iPhone held sideways:** single paragraphs no longer appear far too large.
+- **iPhone held sideways:** single paragraphs no longer appear far too large, and the storage has its full width.
 - **Print queue:** a print that fails before it has begun no longer counts as printed, it waits in the queue again.
 - **Spool without a chip in the AMS:** assigned by hand, a new spool counts as full right away instead of “unknown” until its first print.
 - **Notifications on the phone:** a tap on “Weigh the leftovers” opens that print, with its amounts.

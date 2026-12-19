@@ -4073,5 +4073,6 @@
  "Yes, it is empty": "Sí, está vacía",
  "Add manually": "Añadir manualmente",
  "What do you want to install it on?": "¿En qué dispositivo la instalas?",
- "That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.": "No ha funcionado: el peso no estaba quieto, no cuelga nada de la báscula o ya había algo en ella al ponerla a cero. En ese caso, vuelve atrás y ponla a cero otra vez."
+ "That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.": "No ha funcionado: el peso no estaba quieto, no cuelga nada de la báscula o ya había algo en ella al ponerla a cero. En ese caso, vuelve atrás y ponla a cero otra vez.",
+ "no note": "ninguna"
 }

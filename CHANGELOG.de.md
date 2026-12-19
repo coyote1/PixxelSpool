@@ -76,7 +76,7 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Pakete:** Rollen, die schon ohne Paket da waren, zählen nicht mehr mit, und doppeltes Tippen legt kein zweites Paket an.
 - **Sicherung zurückspielen:** Beschädigte oder unpassende Sicherungen werden mit klarer Meldung abgelehnt, deine Daten bleiben unverändert. Danach zeigt kein Druck mehr das Bild eines anderen.
 - **Zurück auf eine frühere Version:** PixxelSpool installiert die verlassene Version nicht mehr von selbst. Was nur sie kennt, ist nach dem nächsten Update wieder da.
-- **Aufräumen** klappt auch, wenn ein Lager mehrere Rollen je Farbe nimmt und ein anderes nur eine.
+- **Aufräumen** klappt auch, wenn ein Lager mehrere Rollen je Farbe nimmt und ein anderes nur eine, oder wenn du „Mehrere Rollen einer Farbe“ wieder ausschaltest. Es lässt sich dann auch zurücknehmen.
 - **Suche:** „PLA schwarz“ findet alle schwarzen PLA-Rollen, jedes Wort zählt für sich.
 - **„Alle auswählen“** im Lager wählt nur, was die Liste gerade zeigt.
 - **Unbekannter Tag:** Es ist keine Farbe mehr vorgewählt, die ähnlichsten stehen oben.
@@ -92,6 +92,9 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Rolle in „Projekt planen“, „3MF prüfen“ oder „Farbe aus Bild“ angetippt:** Die Rollenkarte öffnet sich sichtbar statt hinter dem Fenster.
 - **Optionen › Darstellung:** „Gewählte Rolle pulsiert“ und „Andere Rollen abdunkeln“ gelten auch nach dem Neuladen.
 - **Safari wird nicht mehr langsam:** Lief PixxelSpool während eines Drucks stundenlang in Safari, wuchs der Speicher, bis die Seite neu geladen wurde. Im Kameramodus „Max“ ist das kleine Bild jetzt viel sparsamer, das große Fenster zeigt weiter jedes Bild in voller Auflösung.
+- **Kamera in Safari:** Nach ein paar Besuchen der Druckerseite am iPhone, iPad oder Mac lud die App nichts mehr, weil alte Kamerabilder verbunden blieben.
+- **Tastatur am iPhone:** Das Feld, in das du tippst, liegt nicht mehr hinter der Tastatur. Zahlen sind beim Antippen markiert, und die Seite dahinter bleibt, wo sie war.
+- **„Rollen zurücklegen“ unter „Heute“** reagiert: Bei einer Rolle öffnet sich ihre Karte, bei mehreren leuchtet die Liste auf.
 - **Scrollen mit dem Mausrad in Safari** geht in Fenstern jetzt auch, wenn die Maus auf einer Karte steht, zum Beispiel im Druckverlauf.
 - **Virtuelle Drucker** stehen in Bambu Studio mit ihrem Namen statt mit der Seriennummer.
 - **Handy:** Druckerkarte und AMS auf der Druckerseite lassen sich über den Pfeil zuklappen (danke an @mohoel).
@@ -107,12 +110,12 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Rolle zuordnen** während eines Drucks schlägt zuerst das passende Material vor.
 - **Verbindung:** Nach einem Neustart hinter einem Proxy aktualisiert sich die Seite wieder von selbst.
 - **Linien-Infos** gibt es auch auf Französisch und Niederländisch.
-- **Inventur-Abgleich:** Öffnest du die Seite mitten im Abgleich neu, kennt sie die Rollen sofort und zeigt nicht mehr jeden Platz als leer.
+- **Inventur-Abgleich:** Öffnest du die Seite mitten im Abgleich neu, kennt sie die Rollen sofort und zeigt nicht mehr jeden Platz als leer. Unbekannte Rollen zählen auch beim Schritt für freie Plätze mit.
 - **Umräumen rückgängig:** Mehrere Rollen kommen einzeln zurück in die Reserve, statt dass du alle in der Hand halten sollst.
 - **Kammertemperatur der H2-Reihe:** Mit eingestellter Kammertemperatur zeigte die Druckerkarte eine riesige Zahl; jetzt stehen dort Temperatur und Ziel.
 - **Drucker ausgeschaltet:** Seine Karte sagt, warum es keine Verbindung gibt, statt nur „Fehler“. Hinweise des Druckers heißen nicht mehr Druckerfehler.
 - **Entwicklermodus des Druckers:** Schaltest du ihn später ein, merkt PixxelSpool das bei der nächsten Verbindung, ohne Neustart.
-- **iPhone im Querformat:** Einzelne Absätze sind nicht mehr viel zu groß.
+- **iPhone im Querformat:** Einzelne Absätze sind nicht mehr viel zu groß, und das Lager hat seine volle Breite.
 - **Warteschlange:** Ein Druck, der schon vor dem Start scheitert, zählt nicht mehr als gedruckt und wartet wieder in der Warteschlange.
 - **Rolle ohne Chip im AMS:** Von Hand zugeordnet gilt eine neue Rolle gleich als voll, statt bis zum ersten Druck als „unbekannt“.
 - **Meldungen am Handy:** Ein Tipp auf „Reste wiegen“ öffnet den passenden Druck mit seinen Mengen.

@@ -58,7 +58,9 @@ const $ = (s) => document.querySelector(s);
   const update = () => {
     raf = 0;
     const v = window.visualViewport;
-    const now = v && Math.abs(v.scale - 1) > 0.01 ? 0 : Math.round(-probe.getBoundingClientRect().top);   // not while zoomed in
+    // the keyboard is open: Safari moves the page so that the field shows above it, that must stay
+    const keys = v && v.offsetTop > 0 && innerHeight - v.height > 120 && document.activeElement?.matches("input, textarea, select, [contenteditable]");
+    const now = keys || v && Math.abs(v.scale - 1) > 0.01 ? 0 : Math.round(-probe.getBoundingClientRect().top);   // not while zoomed in
     if (!now && !lag) return;
     if (now && (stale || performance.now() - found > 1000)) {   // dialogs, sheets and menus come and go
       const next = fixedOnes();
@@ -76,6 +78,25 @@ const $ = (s) => document.querySelector(s);
   window.visualViewport?.addEventListener("resize", soon);
   window.visualViewport?.addEventListener("scroll", soon);
   new MutationObserver(() => { stale = true; soon(); }).observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] });
+})();
+// phones: the keyboard for a field in a window moves the page behind it along and leaves it there: back to where it was.
+// A number field is marked as a whole, so typing replaces the old number instead of landing in the middle of it.
+(function phoneFields() {
+  if (!matchMedia("(pointer: coarse)").matches) return;
+  let was = null;
+  addEventListener("focusin", (e) => {
+    const i = e.target; if (!i.matches?.("input, textarea")) return;
+    if (i.closest(".dlgwrap")) was ??= { y: scrollY, view: document.body.dataset.view };
+    if (i.value && i.matches("input[data-money], input[inputmode=numeric], input[inputmode=decimal]"))
+      setTimeout(() => { if (document.activeElement === i) try { i.setSelectionRange(0, i.value.length); } catch (_) { /* a field type without a selection */ } });
+  });
+  const back = () => {
+    if (!was || document.activeElement?.matches("input, textarea")) return;
+    const { y, view } = was; was = null;
+    if (document.body.dataset.view === view && Math.abs(scrollY - y) > 2) scrollTo(0, y);
+  };
+  addEventListener("focusout", () => setTimeout(back, 350));
+  visualViewport?.addEventListener("resize", () => setTimeout(back, 350));     // the window closed with the field in it
 })();
 // escape text for use inside HTML
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -3484,7 +3505,7 @@ function openCtl(pid) {
     if (!open) return;
     ac?.abort(); ac = new AbortController();
     const src = `api/camera/stream?printer=${encodeURIComponent(p.id)}&t=${Date.now()}`;
-    if (INGRESS) camRead(img, src, ac.signal).catch(() => {}); else img.src = src;
+    if (CAMREAD) camRead(img, src, ac.signal).catch(() => {}).then(() => { if (!ac.signal.aborted) img.onerror(); }); else img.src = src;
   };
   img.onload = () => img.parentElement.classList.add("live");
   const lb = img.parentElement.querySelector(".ctllight");   // a dark chamber shows nothing: the light right on the picture
@@ -3811,7 +3832,7 @@ $("#today").addEventListener("click", (e) => {
   const b = e.target.closest("[data-today]"); if (!b) return;
   const go = b.dataset.today;
   if (go === "prints") openPrints("log");
-  if (go === "returns") $("#returns").scrollIntoView({ behavior: "smooth", block: "center" });
+  if (go === "returns") { const sp = allSpools().filter((x) => x.needs_return && !usedUp(x)); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else showReturns(); }
   if (go.startsWith("humid:")) { const k = go.slice(6);
     if (k === "ams") {
       if (!amsInPrinter() || $("#ams").getClientRects().length) { amsOpen = true; drawAms(); $("#ams")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
@@ -3821,12 +3842,17 @@ $("#today").addEventListener("click", (e) => {
   if (go === "printer") { pPageShut = false; showView("printerview"); }
   if (go === "room") loadClimate().then(openClimate);
   if (go === "idle") { cabMode = "list"; listSort = "date"; listDesc = false; drawStorage(); }
-  if (go === "gone") { const sp = allSpools().filter(usedUp); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else $("#returns").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if (go === "gone") { const sp = allSpools().filter(usedUp); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else showReturns(); }
   if (go === "wreader") { openOpt("readertool"); setTimeout(() => $("#wreaders")?.scrollIntoView({ behavior: "smooth", block: "start" }), 200); }
   if (go === "orders") { showView("catalog"); drawInsights(); openListDlg("orders"); }
   if (go === "dry") { dryOpen = true; drawInsights(); $("#drynote").scrollIntoView({ behavior: "smooth", block: "center" }); }
   if (go === "shop") { showView("catalog"); drawInsights(); openListDlg("shopping"); }
 });
+// the box is mostly in view already: it lights up, so the tap does something
+function showReturns() {
+  const el = $("#returns"); el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.classList.remove("look"); void el.offsetWidth; el.classList.add("look"); el.onanimationend = () => el.classList.remove("look");
+}
 function drawReturns() {
   const all = allSpools(), gone = all.filter((sp) => usedUp(sp) && (sp.needs_return || sp.ran_out)), list = all.filter((sp) => sp.needs_return && !usedUp(sp));
   const el = $("#returns"); el.hidden = !list.length && !gone.length;
@@ -4200,7 +4226,7 @@ const tidyFam = (k) => k[0] === 0 ? "white" : k[0] === 1 ? "black" : k[0] === 2 
   : k[1] <= 1 ? "red" : k[1] <= 4 ? "orange" : k[1] <= 7 ? "yellow" : k[1] <= 16 ? "green" : k[1] <= 24 ? "blue" : k[1] <= 35 ? "purple" : "pink";
 const FAM_FIRST = ["white", "red", "yellow", "green", "blue", "purple", "orange", "pink", "black", "grey", "brown", "metal", "other"];
 // a color name on a small tile: "Kirsch-rosa", "Marine-blau" – the browser alone would break "Kirschro-sa", "Mari-neblau"
-const brkName = (n) => esc(n).replace(/(?<!\p{L})(\p{L}{3,})(schwarz|weiß|grau|rot|rosa|orange|gelb|grün|blau|violett|lila|braun|beige|silber|gold)(?!\p{L})/gu, '<span class="byhand">$1\u00ad$2</span>');
+const brkName = (n) => esc(n).replace(/(?<!\p{L})(\p{L}{3,})(schwarz|weiß|grau|rot|rosa|orange|gelb|grün|blau|violett|lila|braun|beige|silber|gold)(?!\p{L})/gu, (_, a, b) => `<span class="byhand">${a.replace(/^Kasta/, "Kasta\u00ad").replace(/^Schar/, "Schar\u00ad")}\u00ad${b}</span>`);
 const FAM_DOT = { white: "#fff", black: "#1a1a1a", grey: "#8e9196", red: "#d92b2b", orange: "#f58220", yellow: "#f5cf1b", green: "#2fa84f", blue: "#2374d8", purple: "#8449c6", pink: "#f06ea9", brown: "#7a4b2a" };
 const famName = (f) => ({ multi: L("Multi-color"), white: L("White"), black: L("Black"), grey: L("Grey"), brown: L("Brown"), metal: L("Metal"), other: L("Other"), red: L("Red"), orange: L("Orange"),
   yellow: L("Yellow"), green: L("Green"), blue: L("Blue"), purple: L("Purple"), pink: L("Pink") })[f] || "";
@@ -5151,7 +5177,7 @@ function drawStorage() {
     const shut = cabClosed.has(c.key), wide = c.per_row > 6;
     // every cabinet gets the same view switch (it changes all cabinets at once)
     // grid/list switch only next to open cabinets
-    return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : depthSeg(c) + `<button class="small selbtn">${L("Select")}</button>` + viewMenu(c) + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace('cabmode"', wide ? 'cabmode"' : 'cabmode nodetail"')}</span></div>` : "") +
+    return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : depthSeg(c) + `<button class="small selbtn">${L("Select")}</button>` + viewMenu(c) + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace(/cabmode(?=[ "])/, wide ? "cabmode" : "cabmode nodetail")}</span></div>` : "") +
       cabGrid(c, slots, c.depth === 2 ? depthView(c.key) : "front", `id="cab-${esc(c.key)}" ${shut ? "hidden" : ""}`);
   }).join(""));
   $("#overflow").innerHTML = overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
@@ -5241,7 +5267,7 @@ function fitNums() {
     // the same for the codes of empty slots (they are drawn by the style sheet, so their width is worked out)
     const free = [...g.querySelectorAll(".slot.free")].sort((a, b) => b.dataset.slot.length - a.dataset.slot.length)[0];
     if (free?.offsetWidth) g.classList.toggle("nocode", free.dataset.slot.length * .58 * parseFloat(getComputedStyle(free, "::after").fontSize) > free.offsetWidth - 2);
-    for (const n of g.querySelectorAll(".slot .no")) if (n.offsetWidth && n.scrollWidth > n.clientWidth + 1) { g.classList.add("nonum"); break; }
+    for (const n of g.querySelectorAll(".slot .no")) if (n.offsetWidth && (n.scrollWidth > n.clientWidth + 1 || n.offsetWidth > n.parentElement.clientWidth)) { g.classList.add("nonum"); break; }
   });
 }
 if (window.ResizeObserver) new ResizeObserver(() => fitCabs()).observe($("#cabs"));
@@ -5912,7 +5938,7 @@ function factRows(s) {
     detRow(L("Price"), price != null ? money(price) + (s.price == null ? ` <span class="sub" title="${esc(L("Price of the line, set for all its colors. Tap to enter what this spool cost."))}">(${L("list price")})</span>` : "") : `<span class="sub">${L("not set")}</span>`, { fit: true, mark: "pen", attr: 'data-act="price"' }),
     detRow(L("Minimum stock"), minStock(s.product_id) ? esc(Lp(minStock(s.product_id), "{0} spool", "{0} spools")) : `<span class="sub">${L("none")}</span>`, { fit: true, mark: "pen", attr: 'data-act="minstock"' }),
     // OPT-3: the note (e.g. storage place, batch and comment from an import); "manuell erfasst" was an old fixed text
-    detRow(L("Note"), spoolNote(s) ? `<span class="spnote">${esc(spoolNote(s))}</span>` : `<span class="sub">${L("none")}</span>`, { mark: "pen", attr: 'data-act="note"' }),
+    detRow(L("Note"), spoolNote(s) ? `<span class="spnote">${esc(spoolNote(s))}</span>` : `<span class="sub">${L("no note")}</span>`, { mark: "pen", attr: 'data-act="note"' }),
   ];
 }
 // what the Bambu tag says (or the brand of other spools), and the way to all spools of this color
@@ -10136,9 +10162,12 @@ function camStream(box, want, pid) {
 // stream in an <img>. There the page reads the stream itself (raw: Safari doesn't give scripts a multipart answer);
 // each part says how long its picture is.
 const INGRESS = location.pathname.startsWith("/api/hassio_ingress/");
+// Safari (and every browser on iPhone and iPad) never closes such a stream of an <img>, neither by another picture nor by
+// removing it: after a few visits all connections were taken and the page stood still. Read by the page it does close.
+const CAMREAD = INGRESS || "GestureEvent" in window;
 function camPlay(img, src) {
   img._ac?.abort(); img._ac = null;
-  if (!INGRESS || src.startsWith("data:")) { img.src = src; return; }
+  if (!CAMREAD || src.startsWith("data:")) { img.src = src; return; }
   const ac = img._ac = new AbortController();
   camRead(img, src, ac.signal).catch(() => {}).then(() => { if (img._ac === ac) { img._ac = null; img.onerror(); } });   // ended or failed: reconnects like a broken <img>
 }
@@ -12165,7 +12194,7 @@ async function loadQueue() {
 setInterval(() => { if (view === "print" && !document.hidden) loadQueue(); }, 60000);     // the times move on
 const qClock = (min) => {
   const d = new Date((queueData?.at || Date.now()) + (min || 0) * 60000);
-  return (d.toDateString() === new Date().toDateString() ? "" : d.toLocaleDateString(LOCALE, { weekday: "short" }) + " ") + fmtTime(d);
+  return (d.toDateString() === new Date().toDateString() ? "" : d.toLocaleDateString(LOCALE, { weekday: "short" }) + "\u00a0") + fmtTime(d);
 };
 // the nozzles the file was sliced for are on the printer (unknown on either side: allowed), as printqueue._noz_fits
 const qNoz = (fn, pn) => { const a = (fn || []).filter(Boolean), b = (pn || []).filter(Boolean); return !a.length || !b.length || a.every((x) => b.some((y) => Math.abs(x - y) < 0.01)); };
