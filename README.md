@@ -79,6 +79,8 @@ any browser and needs no account and no cloud.
   it and step through it layer by layer, in the color it was really printed in.
 - **Print again:** choose printer, plate and an AMS slot for each filament, and start (LAN-only mode with developer
   mode). Otherwise download the file and open it in Bambu Studio.
+- **Timelapses:** watch the videos from your printers' SD cards and USB sticks right in PixxelSpool, sorted to their prints,
+  with zoom, speed and download.
 - **Queue:** collect prints and start them one after the other. From Bambu Studio you send them straight there through
   the virtual printer.
 - **Check 3MF:** see before printing whether all colors are there, what the print costs and how long it takes.

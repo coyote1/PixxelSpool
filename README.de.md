@@ -79,6 +79,8 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
   drehen und Schicht für Schicht durchgehen, in der Farbe, in der wirklich gedruckt wurde.
 - **Erneut drucken:** Drucker, Platte und AMS-Platz für jedes Filament wählen und starten (LAN-Modus mit
   Entwicklermodus). Sonst lädst du die Datei herunter und öffnest sie in Bambu Studio.
+- **Zeitraffer:** die Videos von den SD-Karten und USB-Sticks deiner Drucker direkt in PixxelSpool ansehen, beim
+  passenden Druck, mit Zoom, Tempo und Download.
 - **Warteschlange:** Drucke sammeln und der Reihe nach starten. Aus Bambu Studio schickst du sie über den virtuellen
   Drucker direkt dorthin.
 - **3MF prüfen:** vor dem Drucken sehen, ob alle Farben da sind, was der Druck kostet und wie lange er dauert.
