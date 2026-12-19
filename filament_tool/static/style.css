@@ -4240,9 +4240,9 @@ body.sorting .slot.pinned::after { background-image: url("data:image/svg+xml,%3C
   white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); text-decoration: none; }
 .spno:focus { outline: none; }
 /* the same on a tile (a nozzle: filament and running time) */
-:is(.dtile, .racktip)[data-tip] { position: relative; cursor: default; }
-:is(.dtile, .racktip)[data-tip]:focus { outline: none; }
-:is(.dtile, .racktip)[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 240px;
+.dtile[data-tip] { position: relative; cursor: default; }
+.dtile[data-tip]:focus { outline: none; }
+.dtile[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 240px;
   padding: 8px 10px; border-radius: 10px; background: var(--card, #2a2a2a); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.35;
   white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); }
 .lockico.line { fill: none; }
@@ -5279,12 +5279,20 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .pgroup .pgl { flex: 1; min-width: 0; }
 .pgroup .chev, .printer .pgroup details.dfold > summary::after { margin: 0; color: var(--quiet); font-size: 18px; line-height: 1; }
 .printer .pgroup details.dfold { margin: 0; border-radius: 0; background: none; }
-/* the hotend rack's notes reach out of the list: its box must not cut them off */
-.pgroup:has(> details.rack), .printer .pgroup > details.rack { overflow: visible; }
-.printer .pgroup > details.rack > summary { border-radius: 14px; }
-.printer .pgroup > details.rack[open] > summary { border-radius: 14px 14px 0 0; }
-.printer .rack .racktip[data-tip]::after { top: calc(100% - 2px); left: auto; right: 0; box-sizing: border-box; max-width: 100%; }
-.printer .rack .racktip:is(:hover, :focus) { z-index: 31; }
+/* a hotend's line: its kind, on hover or tap the filament last printed with it, in the same place */
+.printer .rack .rtxt { display: grid; min-width: 0; }
+.printer .rack .rtxt > * { grid-area: 1 / 1; min-width: 0; transition: opacity .18s ease; }
+.printer .rack .rname { color: var(--ink); opacity: 0; }
+.printer .rack button.rcol { position: relative; display: grid; width: auto; min-width: 0; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; }
+.printer .rack button.rcol::before { content: ""; position: absolute; inset: -9px -5px -9px -8px; }   /* easier to hit */
+@media (hover: hover) { .printer .rack button.rcol:hover .swatch { box-shadow: 0 0 0 2px var(--card), 0 0 0 3.5px var(--accent); } }
+.printer .rack button.rcol:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.printer .rack .rswap { cursor: default; outline: none; }
+.printer .rack .rswap:is(:hover, :focus) .rtxt > :first-child { opacity: 0; }
+.printer .rack .rswap:is(:hover, :focus) .rname { opacity: 1; }
+.printer .rack .rh { transition: opacity .18s ease; }      /* a long name needs the room of the hours */
+.printer .rack .rlong .rname { overflow: visible; }
+.printer .rack .rlong:is(:hover, :focus) .rh { opacity: 0; }
 .pgroup select.pspeed { width: auto; margin: 0; min-height: 0; padding: 5px 28px 5px 12px; border-radius: 99px; font-size: 13px; }
 .printer .pcamslot:has(> .pcamtoggle:not([hidden])) { margin-top: 12px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .printer .pcamslot > .pcamtoggle { align-items: center; min-height: 44px; margin: 0; padding: 4px 12px; color: var(--ink); font-weight: 600; }
@@ -5343,10 +5351,10 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .camzoom { position: absolute; right: 12px; bottom: 12px; min-height: 0; padding: 5px 12px; border: 0; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: none; }
 /* short explanations fade in and out (and only after a moment, so crossing them with the mouse does not flash).
    scale 0 while hidden: an invisible one takes no room and never makes a card or window scroll */
-:is(.addon, .spno, .dtile, .amsdry, .racktip)[data-tip]::after { opacity: 0; visibility: hidden; scale: 0; translate: 0 -4px; pointer-events: none;
+:is(.addon, .spno, .dtile, .amsdry)[data-tip]::after { opacity: 0; visibility: hidden; scale: 0; translate: 0 -4px; pointer-events: none;
   transition: opacity .16s ease, translate .16s ease, visibility 0s .16s, scale 0s .16s; }
-:is(.addon, .spno, .dtile, .amsdry, .racktip)[data-tip]:is(:hover, :focus)::after { opacity: 1; visibility: visible; scale: 1; translate: none;
+:is(.addon, .spno, .dtile, .amsdry)[data-tip]:is(:hover, :focus)::after { opacity: 1; visibility: visible; scale: 1; translate: none;
   transition: opacity .22s ease .12s, translate .26s cubic-bezier(.2, .8, .3, 1) .12s, visibility 0s .12s, scale 0s .12s; }
-@media (prefers-reduced-motion: reduce) { :is(.addon, .spno, .dtile, .amsdry, .racktip)[data-tip]::after { translate: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.addon, .spno, .dtile, .amsdry)[data-tip]::after { translate: none; } }
 /* a print with its electricity: three tiles in one row */
 .printsheet .psinfo > .dtiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }

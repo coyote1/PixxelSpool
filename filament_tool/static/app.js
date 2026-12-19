@@ -9855,12 +9855,12 @@ function pfull(p) {
     ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
     : `<li class="${esc(m.level)}"><i class="nico ${esc(m.level)}">${NICON[m.level] || "!"}</i>
       <span class="grow">${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span></span></li>`).join("")}</ul>` : "";
-  // a hotend's line shows what kind it is, beside the color last printed with it; which filament that was comes on hover or tap
+  // a hotend's line shows what kind it is, beside the color last printed with it; on hover or tap the filament takes its place
   const nozKind = (n) => ({ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""));
   // which hotend sits on the nozzle: "from Rack 5"; its rack slot: "empty · on Nozzle R"
   const noz = (n) => n.empty ? `<li class="empty"><span class="rpos">${esc(tr(n.where))}</span><span class="sub">${L("empty")}${n.on ? " · " + esc(L("on {0}", tr(n.on))) : ""}</span></li>`
-    : `<li class="racktip" tabindex="0" ${n.filament ? `data-tip="${esc(n.filament)}"` : ""}><span class="rpos">${esc(tr(n.where))}${n.from ? `<span class="sub">${esc(L("from {0}", n.from))}</span>` : ""}</span><b>${n.diameter != null ? n.diameter.toFixed(1).replace(".", DEC()) : "?"} mm${n.flow === "High Flow" ? ' <span class="sub">HF</span>' : ""}</b>
-      <span class="rfil">${n.color ? sw(n.color) : ""}<span class="sub">${esc(nozKind(n) || "–")}</span></span>
+    : `<li class="${n.filament && nozKind(n) ? "rswap" + (n.filament.length > (n.flow === "High Flow" ? 7 : 10) ? " rlong" : "") : ""}"${n.filament && nozKind(n) ? ' tabindex="0"' : ""}><span class="rpos">${esc(tr(n.where))}${n.from ? `<span class="sub">${esc(L("from {0}", n.from))}</span>` : ""}</span><b>${n.diameter != null ? n.diameter.toFixed(1).replace(".", DEC()) : "?"} mm${n.flow === "High Flow" ? ' <span class="sub">HF</span>' : ""}</b>
+      <span class="rfil">${!n.color ? "" : n.product ? `<button type="button" class="rcol" data-rcol="${n.product}" aria-label="${esc([n.filament, L("Show")].filter(Boolean).join(": "))}">${sw(n.color)}</button>` : sw(n.color)}<span class="rtxt"><span class="sub">${esc(nozKind(n) || n.filament || "–")}</span>${n.filament && nozKind(n) ? `<span class="sub rname">${esc(n.filament)}</span>` : ""}</span></span>
       <span class="rh">${n.hours != null ? (n.hours >= 100 ? Math.round(n.hours) : hrs1(n.hours)) + " h" : "–"}</span></li>`;
   const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${RACK_ICO}<span class="pgl">${L("Hotend-Rack")}</span></summary>
       <ul>${p.rack.map(noz).join("")}</ul></details>` : "";
@@ -10058,6 +10058,15 @@ function drawPrinter() {
     e.stopPropagation(); b.disabled = true;
     try { await api(`api/printer/${encodeURIComponent(b.dataset.jobhide)}/job_done/hide`, { method: "POST" }); await loadPrinter(); }
     catch (err) { toast(tr(err.message)); b.disabled = false; }
+  }));
+  // the swatch of a hotend: the spool of that color (with several the one in this printer or taken out), else the color's card
+  el.querySelectorAll("[data-rcol]").forEach((b) => (b.onclick = async (e) => {
+    e.stopPropagation();
+    const id = +b.dataset.rcol, pid = b.closest(".pcard")?.dataset.pid, all = spoolsOf(id).filter((s) => s.status !== "empty");
+    const one = (f) => { const l = all.filter(f); return l.length === 1 ? l[0] : null; };
+    const sp = one(() => true) || one((s) => s.ams_slot && s.printer_id === pid) || one((s) => s.ams_slot || s.status === "in_use");
+    if (!sp) return openColor(id);
+    try { const full = await api(`api/spools/${sp.id}`); if (view !== "storage") showView("storage"); showSpool(full); } catch (err) { toast(tr(err.message)); }
   }));
   const d = el.querySelector("details.rack");
   if (d) d.ontoggle = () => { rackOpen = d.open; setPref("rackOpen", rackOpen ? "1" : "0"); };

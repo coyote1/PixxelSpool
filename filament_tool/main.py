@@ -5029,6 +5029,9 @@ def _printer_card(pid: str, t) -> dict:
                                  (fid,)).fetchone()
                 if r:
                     names[fid] = r["name"]
+            for n in pv["mounted"] + pv["rack"]:        # the color last printed with it, when it is in the catalog: its swatch opens it
+                if n.get("filament_id") and n.get("color"):
+                    n["product"] = next(iter(logic.ams_products(conn, n)), None)
         for n in pv["mounted"] + pv["rack"]:
             fid = n.get("filament_id") or ""
             n["filament"] = names.get(fid) or bambu.generic_name(fid) or fid
