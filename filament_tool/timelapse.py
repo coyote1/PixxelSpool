@@ -509,16 +509,18 @@ def local(ts: str, zone: str) -> str:
 
 def zone(videos: list, prints: list) -> str:
     """Which time a printer writes into the names. An H2C was seen to use Chinese time whatever is set on it, so: the one
-    of local, Chinese and universal time that fits the recorded prints best (start + duration = end). Never one that puts
-    a video into the future."""
-    ends = sorted((datetime.fromisoformat(p["ts"]), p["minutes"]) for p in prints if p["minutes"] and p["ts"])
+    of local, Chinese and universal time that fits the recorded prints best: the most prints with a video of their own (with
+    the wrong time several fall on one print), and start + duration = end. Never one that puts a video into the future."""
+    ends = [(datetime.fromisoformat(p["ts"]), p["minutes"]) for p in prints if (p["minutes"] or 0) >= 10 and p["ts"]]
     now, best = datetime.now() + timedelta(minutes=10), ("local", -1)
-    raw = [v["ts"] for v in videos if v["ts"]][:200]
+    raw = [{"id": i, "ts": v["ts"]} for i, v in enumerate(videos[:200]) if v["ts"]]
     for z in ZONES:
-        ts = [datetime.fromisoformat(local(t, z)) for t in raw]
+        vs = [{**v, "ts": local(v["ts"], z)} for v in raw]
+        ts = [datetime.fromisoformat(v["ts"]) for v in vs]
         if ts and max(ts) > now:
             continue
-        hits = sum(any(-5 <= (e - t).total_seconds() / 60 - m <= max(20, .15 * m) for e, m in ends) for t in ts)
+        # (a recording starts with the first layer, some minutes into the print)
+        hits = len(match(vs, prints)) + sum(any(abs((e - t).total_seconds() / 60 - m) <= max(15, .08 * m) for e, m in ends) for t in ts)
         if hits > best[1]:
             best = (z, hits)
     return best[0]
