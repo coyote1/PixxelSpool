@@ -3847,7 +3847,7 @@
  "Request a feature": "Functie aanvragen",
  "Drag sliced print files (.gcode.3mf) here, or add them from Prints.": "Sleep geslicete printbestanden (.gcode.3mf) hierheen of voeg ze toe vanuit ‘Prints’.",
  "Remove the print file of “{0}”? The print and its picture stay in the history.": "Printbestand van “{0}” verwijderen? De print en zijn afbeelding blijven in de geschiedenis.",
- "At most 8 colors per spool": "Maximaal 8 kleuren per rol",
+ "At most 8 colors per spool": "Maximaal 8 kleuren per spoel",
  "One color": "Eén kleur",
  "Several": "Meerdere",
  "Rainbow": "Regenboog",

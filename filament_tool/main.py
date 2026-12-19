@@ -2628,7 +2628,7 @@ def api_export(what: str):
             for r in conn.execute(logic.SPOOL_SELECT + " ORDER BY l.name, p.bambu_no, s.id"):
                 name = (r["name_de"] if settings.lang() == "de" else r["name_en"]) or r["color_name"]
                 w.writerow([r["id"], txt(r["brand"] or "Bambu Lab"), txt(r["line"]), txt(name), txt(r["bambu_no"]), r["status"],
-                            txt(r["slot_id"]), txt(r["ams_slot"]), "" if r["remain_pct"] is None else r["remain_pct"],
+                            txt(r["slot_id"]), txt(r["ams_slot"]), num(r["remain_pct"], 1),
                             num(r["price"]), r["received_at"] or "", r["opened_at"] or "",
                             1 if r["is_refill"] else 0, num(r["line_price"]), txt(r["note"])])
         elif what == "prints":
