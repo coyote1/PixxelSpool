@@ -3984,7 +3984,6 @@
  "The update did not arrive: the scale still runs v{0}.": "La mise à jour n’est pas arrivée : la balance est toujours en v{0}.",
  "This printer has no such spool holder": "Cette imprimante n’a pas ce support de bobine",
  "Turn it slowly on the scale until it beeps, or assign it here.": "Tourne-la lentement sur la balance jusqu’au bip ou attribue-la ici.",
- "Two minutes, then every spool on it is weighed by itself.": "Deux minutes, ensuite chaque bobine est pesée toute seule.",
  "Unknown order": "Commande inconnue",
  "Update ordered: the scale picks it up within a few seconds.": "Mise à jour demandée : la balance la récupère en quelques secondes.",
  "Waiting until the weight is steady …": "En attente d’un poids stable …",
@@ -4087,5 +4086,7 @@
  "The device got the code but did not report back. Can it reach this PixxelSpool?": "L'appareil a reçu le code mais ne s'est pas manifesté. Peut-il joindre ce PixxelSpool ?",
  "Table or wall": "Table ou mur",
  "PixxelSpool then knows which spool hangs there and what is left.": "PixxelSpool sait alors quelle bobine y est accrochée et ce qu'il en reste.",
- "Hang a spool on it, it is weighed, then put it away again.": "Accroche une bobine, elle est pesée, puis tu la ranges."
+ "Hang a spool on it, it is weighed, then put it away again.": "Accroche une bobine, elle est pesée, puis tu la ranges.",
+ "External spool left": "Bobine externe gauche",
+ "External spool right": "Bobine externe droite"
 }

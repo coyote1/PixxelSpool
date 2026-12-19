@@ -3984,7 +3984,6 @@
  "The update did not arrive: the scale still runs v{0}.": "De update is niet aangekomen: op de weegschaal draait nog v{0}.",
  "This printer has no such spool holder": "Deze printer heeft die spoelhouder niet",
  "Turn it slowly on the scale until it beeps, or assign it here.": "Draai hem langzaam op de weegschaal tot het piept of wijs hem hier toe.",
- "Two minutes, then every spool on it is weighed by itself.": "Twee minuten, daarna wordt elke spoel vanzelf gewogen.",
  "Unknown order": "Onbekende opdracht",
  "Update ordered: the scale picks it up within a few seconds.": "Update aangevraagd: de weegschaal haalt die binnen een paar seconden op.",
  "Waiting until the weight is steady …": "Wachten tot het gewicht stabiel is …",
@@ -4087,5 +4086,7 @@
  "The device got the code but did not report back. Can it reach this PixxelSpool?": "Het apparaat heeft de code gekregen, maar meldt zich niet. Kan het deze PixxelSpool bereiken?",
  "Table or wall": "Tafel of muur",
  "PixxelSpool then knows which spool hangs there and what is left.": "PixxelSpool weet dan welke spoel daar hangt en wat er nog op zit.",
- "Hang a spool on it, it is weighed, then put it away again.": "Hang er een spoel op, hij wordt gewogen, daarna ruim je hem weer op."
+ "Hang a spool on it, it is weighed, then put it away again.": "Hang er een spoel op, hij wordt gewogen, daarna ruim je hem weer op.",
+ "External spool left": "Externe spoel links",
+ "External spool right": "Externe spoel rechts"
 }

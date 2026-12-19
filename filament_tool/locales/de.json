@@ -3984,7 +3984,6 @@
  "The update did not arrive: the scale still runs v{0}.": "Das Update kam nicht an: Auf der Waage läuft weiter v{0}.",
  "This printer has no such spool holder": "Diesen Rollenhalter hat der Drucker nicht",
  "Turn it slowly on the scale until it beeps, or assign it here.": "Dreh sie auf der Waage langsam, bis es piept, oder ordne sie hier zu.",
- "Two minutes, then every spool on it is weighed by itself.": "Zwei Minuten, danach wird jede Rolle darauf von selbst gewogen.",
  "Unknown order": "Unbekannter Befehl",
  "Update ordered: the scale picks it up within a few seconds.": "Update angefordert: Die Waage holt es sich in ein paar Sekunden.",
  "Waiting until the weight is steady …": "Warte, bis das Gewicht ruhig ist …",
@@ -4087,5 +4086,7 @@
  "The device got the code but did not report back. Can it reach this PixxelSpool?": "Das Gerät hat den Code bekommen, sich aber nicht gemeldet. Erreicht es dieses PixxelSpool?",
  "Table or wall": "Tisch oder Wand",
  "PixxelSpool then knows which spool hangs there and what is left.": "PixxelSpool weiß dann, welche Rolle dort hängt und was noch drauf ist.",
- "Hang a spool on it, it is weighed, then put it away again.": "Rolle darauf, sie wird gewogen, dann räumst du sie wieder weg."
+ "Hang a spool on it, it is weighed, then put it away again.": "Rolle darauf, sie wird gewogen, dann räumst du sie wieder weg.",
+ "External spool left": "Externe Spule links",
+ "External spool right": "Externe Spule rechts"
 }
