@@ -1,4 +1,5 @@
-# Wireless reader firmware (ESPHome): build it for both chips (XIAO ESP32-C3 and plain ESP32) and publish the web
+# Wireless reader firmware (ESPHome): build it for both chips (XIAO ESP32-C3 and plain ESP32)
+# and the PixxelScale neo, and publish the web
 # installer (firmware/esphome-reader/web) on GitHub Pages at https://<owner>.github.io/<repo>/reader/.
 # Runs when the firmware changes on main, or by hand (Actions > Wireless reader firmware > Run workflow).
 # Not on tags: the github-pages environment only allows deployments from main.

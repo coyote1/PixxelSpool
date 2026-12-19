@@ -66,6 +66,7 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 - **Kamera im Blick:** als großes Bild mit Zoom oder am Computer und Tablet als kleines Fenster,
   das auf jeder Seite vorn bleibt.
 - **Reicht das Filament?** PixxelSpool sagt es vor dem Start und nennt den Platz einer Ersatzrolle.
+- **[PixxelScale neo](#pixxelscale-neo):** der Rollenhalter zum Selberbauen, der die externe Spule liest und wiegt.
 - **Zurück an den Platz:** Eine Rolle, die du aus dem AMS nimmst, findet wieder nach Hause.
 - **Meldungen** in der App und als Push-Nachricht. Was dich nicht stört, schaltest du einzeln aus.
 - **Erweiterte Steuerung:** Temperaturen, Lüfter, Achsen und Bett, Filament laden und entladen, im AMS trocknen. Das
@@ -105,7 +106,7 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 
 ### Außerdem
 
-[Funkleser](#funkleser) zum Selberbauen oder günstiger [USB-Leser](#nfc-leser) · Englisch, Deutsch, Spanisch,
+[Funkleser](#funkleser) und [Waage](#pixxelscale-neo) zum Selberbauen oder günstiger [USB-Leser](#nfc-leser) · Englisch, Deutsch, Spanisch,
 Französisch und Niederländisch · Preise in €, $, £, CHF oder mit eigenem Symbol · Gramm oder Unzen, °C oder °F ·
 Kennwort mit Passkeys · nächtliche Sicherungen · helles und dunkles Design
 
@@ -301,11 +302,20 @@ Ein ESP32 mit PN532, der den Tag liest und per WLAN an PixxelSpool schickt, mit 
 (Seeed XIAO ESP32-C3, unsere Empfehlung) oder **mit Akku** als Handleser, jeweils mit Teileliste, Verkabelung und
 Druckblatt. Ein bisschen löten musst du immer: Der PN532 kommt ohne angelötete Pins.
 
-Die Firmware installierst du im Browser unter **Optionen › NFC-Leser › Leser-Firmware installieren** (Chrome oder Edge
-am Computer), dann koppelst du den Leser mit dem 6-stelligen Code aus **Funkleser koppeln**. Spätere Updates kommen
+Die Firmware installierst du im Browser unter **Optionen › NFC-Leser › Firmware installieren** (Chrome oder Edge
+am Computer), dann koppelst du den Leser mit dem 6-stelligen Code aus **Gerät koppeln**. Spätere Updates kommen
 per WLAN. Fällt der Leser immer wieder aus, zeigt PixxelSpool „Wackelkontakt“, und der **Wiring test** auf der Seite
 des Lesers (nur auf Englisch) piept bei jedem Aussetzer, während du die Kabel bewegst. Details:
 [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
+
+### PixxelScale neo
+
+Ein Rollenhalter zum Selberdrucken mit Wägezelle und NFC-Leser. Häng die externe Spule deines Druckers daran: PixxelSpool
+erkennt sie am Tag und zeigt live, was noch drauf ist. Nach jedem Druck stimmt die Restmenge, ohne dass du wiegst.
+
+Auf der [Bauseite](https://pixxelhoff.github.io/PixxelSpool/reader/#device=scale) findest du Teileliste, Kabelplan, Zusammenbau
+und die Firmware. Nach dem Koppeln führt dich PixxelSpool durch Nullstellen und Kalibrieren; als Gewicht reicht eine
+ungeöffnete 1-kg-Packung Zucker oder Mehl.
 
 ## Updates und Sicherungen
 

@@ -2614,6 +2614,7 @@ function newsForModels() {
 // a tile opens its details inside the window (`more` in news.py), only the button there leads to the place itself
 async function newsWindow(r, seen) {
   const n = r.item || {}, tiles = n.tiles || [], b = n.button;
+  const ver = r.version.replace("-", "\u2011");      // not broken in the middle
   const goTo = (go) => { newsReturn(r, seen); go.startsWith("view:") ? showView(go.slice(5)) : openOpt(go); };
   const all = r.notes ? `<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>` : "";
   const opt = { block: true, noCancel: true, ok: L("Got it"), keep: true };
@@ -2626,7 +2627,7 @@ async function newsWindow(r, seen) {
       return t.more ? `<button type="button" class="${cls}" data-nt="${i}">${inner}<span class="bngo" aria-hidden="true">›</span></button>` : `<div class="${cls}">${inner}</div>`;
     };
     const early = r.early && (n.release || r.notes) ? `<p class="newsearly">${icon("bug")}<span>${esc(L("This is an early version. If something is wrong, please tell me."))} <a href="${esc($(".bugbtn")?.href || "")}" target="_blank" rel="noopener">${esc(L("Report a bug"))}</a></span></p>` : "";
-    const head = n.release || !n.title ? `<h3>${esc(L("New in PixxelSpool {0}", r.version)).replace("PixxelSpool", '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>')}</h3>` : `<h3>${esc(L(n.title))}</h3>`;
+    const head = n.release || !n.title ? `<h3>${esc(L("New in PixxelSpool {0}", ver)).replace("PixxelSpool", '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>')}</h3>` : `<h3>${esc(L(n.title))}</h3>`;
     const back = () => { const d = document.querySelector(".newsdlg.one"); if (!d) return false; d.classList.remove("one"); d.scrollTop = top; d.querySelector(`[data-nt="${last}"]`)?.focus({ preventScroll: true }); return true; };
     let top = 0, last = 0;
     const shown = ask(`<div class="newsover">${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
@@ -14356,7 +14357,7 @@ async function drawWreaders() {
   let d; try { d = await api("api/wreader"); } catch (e) { return; }
   const when = (ts) => ago(new Date(ts * 1000).toISOString());
   $("#wrScale").href = `${d.installer}#device=scale&lang=${LANG}`;
-  $("#wrWiring").href = `${d.installer}#lang=${LANG}`;      // the page starts with the configurator (parts), wiring below
+  $("#wrWiring").href = `${d.installer}#device=reader&lang=${LANG}`;      // the page starts with the configurator (parts), wiring below
   const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
   const fwLine = (r) => r.update_phase === "waiting" ? `<span class="sub wrfw">${esc(r.kind === "scale" ? L("Update ordered: the scale picks it up within a few seconds.") : L("Update ordered: the reader picks it up at its next check-in (within 30 s, or press its button)."))}</span>`
     : r.update_phase ? `<span class="sub wrfw">${esc(L(r.kind === "scale" ? "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute." : "The reader is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.", when(r.update_since)))}</span>`

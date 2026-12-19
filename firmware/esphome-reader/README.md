@@ -51,15 +51,15 @@ Keep the build files out of synced folders (iCloud Drive, OneDrive): they create
 the build. `export ESPHOME_DATA_DIR=~/.cache/pixxelspool-esphome` does that (web/build.sh sets it by itself).
 
 Browser install (no tools needed): open https://pixxelhoff.github.io/PixxelSpool/reader/ in Chrome or Edge (or press
-**Install reader firmware** in PixxelSpool), connect the reader with a USB data cable and click **Install**. The page
+**Install firmware** in PixxelSpool), connect the reader with a USB data cable and click **Install**. The page
 uses ESP Web Tools; Wi-Fi is set over the cable (Improv). It is built from `web/` by
 `.github/workflows/reader-firmware.yml`. To try it locally: `web/build.sh --serve`, then open http://localhost:8138.
 
-## PixxelScale (first build, preview)
+## PixxelScale neo
 
-`pixxelscale.yaml`: the DevKitC reader plus a load cell (5 kg bending beam) with an HX711. Lay a spool on it: the
-tag is read as always, and once the weight is steady PixxelSpool enters the rest of the spool. While the spool stays
-on it, a change of 5 g or more is sent again (at most every 2 minutes, without a new history entry).
+`pixxelscale.yaml`: the DevKitC reader plus a load cell (5 kg bending beam) with an HX711, inside a printed spool holder.
+A spool on it is read as always and weighed once it hangs still. PixxelSpool assigns it to the external spool of the
+printer and keeps its rest right. During a print nothing is booked; shortly after it, the weight is taken over.
 
 | HX711 | ESP32 DevKitC |
 |---|---|
@@ -67,14 +67,18 @@ on it, a change of 5 g or more is sent again (at most every 2 minutes, without a
 | DT | GPIO16 |
 | SCK | GPIO17 |
 
-Load cell to HX711: red E+, black E-, green A+, white A- (swapped A+/A-: the weight comes out negative). Screw one end
-of the bar to the base and let the other end carry the platter or the spool holder; the arrow on the bar points in the
-direction of the force. Once: empty scale → **Tare** on the scale's page, then a known weight on it, enter it under
-**Calibration weight** and press **Calibrate**.
+Load cell to HX711: red E+, black E−, white A−, green A+. PN532 and buzzer as on the DevKitC reader. The board has one
+3V3 pin, so the red wires are joined. Wiring pictures, assembly and the print files: on the installer page, choose
+PixxelScale neo (`#device=scale`).
+
+Set up in PixxelSpool (Options › NFC reader, at the scale): where it hangs, zero, calibrate with a known weight. The
+scale does this by itself once the weight is steady; **Zero**, **Calibrate** and **Calibration weight** are also on its
+own page. It keeps the values, follows slow drift while empty, and never sleeps. To try PixxelSpool without the hardware:
+`tools/dev/fake_scale.py`.
 
 ## Pairing
 
-PixxelSpool: Options › NFC reader › Pair wireless reader → 6-digit code (10 minutes). On the reader's own page
+PixxelSpool: Options › NFC reader › Pair a device → 6-digit code (10 minutes). On the reader's own page
 (`http://<reader address>/`) enter **PixxelSpool address** and press Enter, then the **Pairing code** and press
 Enter. The reader gets its own token and
 keeps it. Hold the button for 10 s to forget the pairing.

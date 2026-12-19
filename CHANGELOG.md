@@ -10,10 +10,10 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
 ## [1.4.0-beta.1] – 2026-12-19
 
-**This is the beta of 1.4, with a security update.** The focus: **orders and invoices**. PixxelSpool reads your Bambu Lab
-invoices and knows purchases from other shops, suppliers, parcels, complaints, spare parts and a monthly budget.
-Everything from the 1.3.1 alpha is included. Your spools, storages and settings stay; PixxelSpool makes a backup by
-itself before the update.
+**This is the beta of 1.4, our biggest update so far, with a security update.** New are the **PixxelScale neo**, the scale to
+build yourself, **cards for Home Assistant**, the **camera in a small window**, **electricity per print** and everything around
+**orders and invoices**. Printer card, jobs, colors and storage are tidied up. Everything from the 1.3.1 alpha is included.
+Your spools, storages and settings stay; PixxelSpool makes a backup by itself before the update.
 
 ### Security
 - **Crafted files** (3MF, PDF, backups) can no longer bring the app down; code inside someone else's backup is not run.
@@ -23,6 +23,10 @@ itself before the update.
 - **Virtual printer:** connections and log entries are limited.
 
 ### Added
+- **PixxelScale neo:** the spool holder to build yourself that reads the spool and weighs it. As the external spool of your printer, PixxelSpool knows which spool hangs there and shows live what is left. Setting it up (zero, calibrate) goes step by step in the app, and when weighing a spool you take over its weight with one tap. Parts, wiring and firmware are on the build page of the readers.
+- **Cards for Home Assistant:** printers, AMS, your storage as a shelf of colors and what to buy on your dashboard, all together or each on its own. Plus small ones: Mini, Next print with a start button, Find a spool, Nearly empty and Usage. In the PixxelSpool look, the Bubble style or the colors of your theme. There is also a sensor “Spools in storage” with every spool as a list. Options › Home Assistant shows how to add them. Comes with the next version of the integration. Idea and first version: @mohoel, thank you!
+- **Camera in a small window** (computer and tablet): a button on the camera picture takes it out of the card. The window stays in front on every page; move it, and drag its corners to make it as large as you need. Every device remembers place and size.
+- **Electricity per print:** if the printer is on a measuring plug in Home Assistant, choose its meter there and enter your price per kWh. Every print then shows what it used and what that cost, and the statistics show the sum per month and project (thanks @mohoel for the idea).
 - **Empty spools:** when the printer reports that a spool ran out during a print, PixxelSpool offers it for checking out with one tap and splits the print between the old and the new spool, also when the AMS switches by itself. After three empty spools of a line it counts weighed and hand-assigned spools with the amount that was really printed.
 - **Invoice import:** attach a Bambu Lab invoice (PDF) to an order, use it while recording one, or create a past order from it. Shipping, credits and gifts are shared out, and every spool gets its real price. The PDF stays with the order; if you like, the bell reminds you of missing invoices.
 - **Purchases from other shops** with spools, other items, shipping and receipt. PixxelSpool fills in what it recognizes on the receipt; any other receipt can be kept all the same.
@@ -37,9 +41,6 @@ itself before the update.
 - **Cancelled prints and skipped objects** are noticed, and PixxelSpool asks whether you want to weigh what is left or check the amounts.
 - **Switch off single printer messages:** Options › Alerts shows the last 10 messages of your printers and how often each came in 7 days. Switch off the ones you do not need, for example the open door, and on again whenever you like.
 - **Glass effect in switches** can be turned off (Options › Appearance, per device): the highlight then glides over without the drop of glass.
-- **Camera in a small window** (computer and tablet): a button on the camera picture takes it out of the card. The window stays in front on every page; move it, and drag its corners to make it as large as you need. Every device remembers place and size.
-- **Cards for Home Assistant:** printers, AMS, your storage as a shelf of colors and what to buy on your dashboard, all together or each on its own. Plus small ones: Mini, Next print with a start button, Find a spool, Nearly empty and Usage. In the PixxelSpool look, the Bubble style or the colors of your theme. There is also a sensor “Spools in storage” with every spool as a list. Options › Home Assistant shows how to add them. Comes with the next version of the integration. Idea and first version: @mohoel, thank you!
-- **Electricity per print:** if the printer is on a measuring plug in Home Assistant, choose its meter there and enter your price per kWh. Every print then shows what it used and what that cost, and the statistics show the sum per month and project (thanks @mohoel for the idea).
 
 ### Changed
 - **Starting a print:** slots with another material than in the print file are locked, because temperatures and speeds are fixed in the file. Other colors and kinds of the same material still work.

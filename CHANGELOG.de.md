@@ -10,10 +10,10 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ## [1.4.0-beta.1] – 2026-12-19
 
-**Das ist die Beta von 1.4, mit Sicherheitsupdate.** Der Schwerpunkt: **Bestellungen und Rechnungen**. PixxelSpool
-liest deine Bambu-Lab-Rechnungen, kennt Käufe aus anderen Shops, Lieferanten, Pakete, Reklamationen, Ersatzteile und ein
-Monatsbudget. Alles aus der Alpha 1.3.1 ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht
-PixxelSpool selbst eine Sicherung.
+**Das ist die Beta von 1.4, unser bisher größtes Update, mit Sicherheitsupdate.** Neu sind die **PixxelScale neo**, die
+Waage zum Selberbauen, **Karten für Home Assistant**, die **Kamera im kleinen Fenster**, **Stromkosten je Druck** und alles
+rund um **Bestellungen und Rechnungen**. Druckerkarte, Aufträge, Farben und Lager sind aufgeräumt. Alles aus der Alpha 1.3.1
+ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht PixxelSpool selbst eine Sicherung.
 
 ### Sicherheit
 - **Präparierte Dateien** (3MF, PDF, Sicherungen) können die App nicht mehr lahmlegen; Code aus einer fremden Sicherung wird nicht ausgeführt.
@@ -23,6 +23,10 @@ PixxelSpool selbst eine Sicherung.
 - **Virtueller Drucker:** Verbindungen und Protokolleinträge sind begrenzt.
 
 ### Neu
+- **PixxelScale neo:** der Rollenhalter zum Selberbauen, der die Rolle liest und wiegt. Als externe Spule am Drucker weiß PixxelSpool, welche Rolle dort hängt, und zeigt live, was noch drauf ist. Einrichten (Nullstellen, Kalibrieren) geht Schritt für Schritt in der App, und beim Wiegen übernimmst du das Gewicht mit einem Tipp. Teile, Kabelplan und Firmware stehen auf der Bauseite der Leser.
+- **Karten für Home Assistant:** Drucker, AMS, dein Lager als Farbregal und der Einkauf auf dem Dashboard, alles zusammen oder einzeln. Dazu kleine Karten: Mini, Nächster Druck mit Startknopf, Rolle finden, Fast leer und Verbrauch. Im PixxelSpool-Look, im Bubble-Stil oder in den Farben deines Themas. Neu ist auch der Sensor „Rollen im Lager“ mit allen Rollen als Liste. Wie du sie anlegst, steht unter Optionen › Home Assistant. Kommt mit der nächsten Version der Integration. Idee und erste Fassung: @mohoel, danke!
+- **Kamera im kleinen Fenster** (Computer und Tablet): Ein Knopf auf dem Kamerabild löst es aus der Karte. Das Fenster bleibt auf jeder Seite vorn, du verschiebst es und ziehst es an den Ecken so groß, wie du es brauchst. Jedes Gerät merkt sich Platz und Größe.
+- **Stromkosten je Druck:** Hängt der Drucker an einer Steckdose mit Messung in Home Assistant, wählst du dort ihren Zähler und trägst deinen Preis pro kWh ein. Jeder Druck zeigt dann Verbrauch und Kosten, die Statistik die Summe pro Monat und Projekt (danke an @mohoel für die Idee).
 - **Leere Rollen:** Meldet der Drucker, dass eine Rolle beim Drucken leer wurde, bietet PixxelSpool sie mit einem Tipp zum Austragen an und teilt den Druck auf die alte und die neue Rolle auf, auch wenn das AMS selbst wechselt. Nach drei leeren Rollen einer Linie rechnet es für gewogene und von Hand zugeordnete Rollen mit der Menge, die wirklich gedruckt wurde.
 - **Rechnungsimport:** Bambu-Lab-Rechnung (PDF) an eine Bestellung hängen, schon beim Erfassen nutzen oder eine alte Bestellung daraus anlegen. Versand, Credits und Geschenke werden verteilt, der echte Preis landet an jeder Rolle. Die PDF bleibt bei der Bestellung, auf Wunsch erinnert die Glocke an fehlende Rechnungen.
 - **Käufe aus anderen Shops** mit Rollen, sonstigen Posten, Versand und Beleg. Was PixxelSpool auf dem Beleg erkennt, füllt es vor; jeder andere Beleg lässt sich trotzdem ablegen.
@@ -37,9 +41,6 @@ PixxelSpool selbst eine Sicherung.
 - **Abgebrochene Drucke und übersprungene Objekte** erkennt PixxelSpool und fragt, ob du die Reste wiegen oder die Mengen prüfen willst.
 - **Drucker-Meldungen einzeln ausschalten:** Optionen › Hinweise zeigt die letzten 10 Meldungen deiner Drucker und wie oft sie in 7 Tagen kamen. Was dich nicht stört, zum Beispiel die offene Tür, schaltest du dort ab und jederzeit wieder an.
 - **Glaseffekt bei Umschaltern** lässt sich abschalten (Optionen › Darstellung, je Gerät): Die Markierung gleitet dann ohne Glastropfen weiter.
-- **Kamera im kleinen Fenster** (Computer und Tablet): Ein Knopf auf dem Kamerabild löst es aus der Karte. Das Fenster bleibt auf jeder Seite vorn, du verschiebst es und ziehst es an den Ecken so groß, wie du es brauchst. Jedes Gerät merkt sich Platz und Größe.
-- **Karten für Home Assistant:** Drucker, AMS, dein Lager als Farbregal und der Einkauf auf dem Dashboard, alles zusammen oder einzeln. Dazu kleine Karten: Mini, Nächster Druck mit Startknopf, Rolle finden, Fast leer und Verbrauch. Im PixxelSpool-Look, im Bubble-Stil oder in den Farben deines Themas. Neu ist auch der Sensor „Rollen im Lager“ mit allen Rollen als Liste. Wie du sie anlegst, steht unter Optionen › Home Assistant. Kommt mit der nächsten Version der Integration. Idee und erste Fassung: @mohoel, danke!
-- **Stromkosten je Druck:** Hängt der Drucker an einer Steckdose mit Messung in Home Assistant, wählst du dort ihren Zähler und trägst deinen Preis pro kWh ein. Jeder Druck zeigt dann Verbrauch und Kosten, die Statistik die Summe pro Monat und Projekt (danke an @mohoel für die Idee).
 
 ### Geändert
 - **Druck starten:** Plätze mit einem anderen Material als in der Druckdatei sind gesperrt, denn Temperaturen und Geschwindigkeit stehen fest in der Datei. Andere Farben und Sorten desselben Materials gehen weiterhin.

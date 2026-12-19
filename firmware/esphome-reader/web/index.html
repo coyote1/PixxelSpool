@@ -60,6 +60,10 @@
   .ways b { font-size:1.08rem; font-weight:650; } .ways .num { color:var(--quiet); font-size:.95rem; } .ways .num i { font-style:normal; font-size:2rem; font-weight:700; letter-spacing:-.03em; color:var(--ink); margin-right:6px; }
   .ways .tag { color:var(--pink); font-size:.84rem; font-weight:600; margin-top:auto; padding-top:8px; }
   .rsum { display:flex; flex-wrap:wrap; gap:12px 20px; align-items:center; justify-content:space-between; }
+  .kinds { grid-template-columns:repeat(2, minmax(0, 1fr)); margin:0 0 20px; } .kinds button { flex-direction:row; gap:16px; align-items:center; } .kinds button > span { flex:1; min-width:0; } .kinds b, .kinds .sub { display:block; }
+  .kinds svg { width:44px; height:44px; flex:none; fill:none; stroke:var(--pink); stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+  /* the four wires of the load cell, in the colours they really have */
+  .stage .w.out .halo { stroke:var(--quiet); stroke-width:6.5; }
   .onlyprint { display:none; }
   /* parts */
   .parts { display:grid; grid-template-columns:repeat(auto-fill, minmax(270px, 1fr)); gap:12px; margin-top:16px; }
@@ -103,7 +107,7 @@
   .hide { display:none !important; }
   @media (max-width:780px) { .wiregrid { grid-template-columns:minmax(0, 1fr); gap:14px; } .stage { top:60px; z-index:2; max-width:520px; margin:0 auto; width:100%; position:static; } }
   @media (max-width:620px) { main { padding:0 12px 48px; } .card { padding:22px 18px; border-radius:22px; } .hero { padding:34px 8px 26px; } .bar > div { padding:9px 14px; }
-    .ways { grid-template-columns:minmax(0, 1fr); } .row { flex-direction:column; align-items:stretch; } .row .seg button { flex:1; padding:8px 8px; } h2 { font-size:1.45rem; } .lang button { padding:4px 9px; } }
+    .ways, .kinds { grid-template-columns:minmax(0, 1fr); } .row { flex-direction:column; align-items:stretch; } .row .seg button { flex:1; padding:8px 8px; } h2 { font-size:1.45rem; } .lang button { padding:4px 9px; } }
   /* one sheet for the workbench or the repair shop: choice, parts and wiring */
   @media print {
     :root { --bg:#fff; --ink:#111; --quiet:#555; --line:#ccc; --accent:#1f6feb; --pink:#d81b78; --warn:#b26b00; --fill:#fff; --strong:#fff; --edge:#ddd; --hi:transparent; --shade:transparent; --track:#f3f3f1; --knob:#fff; --stage:#fff;
@@ -115,7 +119,7 @@
     .card { border:0; border-radius:0; padding:0; margin:0 0 12px; box-shadow:none; -webkit-backdrop-filter:none; backdrop-filter:none; }
     h1 { font-size:20px; margin:0 0 2px; } h2 { font-size:15px; } h3 { font-size:12.5px; margin:10px 0 4px; break-after:avoid; }
     .parts { grid-template-columns:repeat(4, 1fr); gap:5px; margin-top:5px; } .part { padding:5px 7px; gap:6px; border-radius:8px; break-inside:avoid; } .part .sub { line-height:1.25; } .part svg { width:22px; height:22px; }
-    .wiregrid { grid-template-columns:1.05fr 1fr; gap:14px; margin-top:6px; break-inside:avoid; } .tip .sub, .tip p { margin:2px 0; } .stage { position:static; border-radius:10px; padding:4px; } .stage.focus .w { opacity:1; } #dip { max-width:200px; } #btnfig { display:flex; gap:10px; align-items:center; margin-top:4px; } #btnfig .stage { flex:0 0 165px; } #batt { max-width:270px !important; } #meas { max-width:260px; margin:0 auto; } #wire { max-width:245px; margin:0 auto; } #batt { max-width:320px; margin:0 auto; }
+    .wiregrid { grid-template-columns:1.05fr 1fr; gap:14px; margin-top:6px; break-inside:avoid; } .tip .sub, .tip p { margin:2px 0; } .stage { position:static; border-radius:10px; padding:4px; } .stage.focus .w { opacity:1; } #dip { max-width:200px; } #btnfig { display:flex; gap:10px; align-items:center; margin-top:4px; } #btnfig .stage { flex:0 0 165px; } #batt { max-width:270px !important; } #meas { max-width:260px; margin:0 auto; } #wire { max-width:245px; margin:0 auto; } #cell { max-width:260px; margin:0 auto; } #batt { max-width:320px; margin:0 auto; }
     .conns button, .conns li > div { padding:4px 2px; } .conns button.on { background:none; box-shadow:none; } .conns .n { width:20px; height:20px; font-size:10px; }
     .tip { padding:6px 9px; margin-top:6px; border-radius:8px; break-inside:avoid; } .tip::before { width:15px; height:15px; font-size:9px; }
   }
@@ -127,26 +131,52 @@
   <div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-label="English">EN</button><button data-lang="de" aria-label="Deutsch">DE</button><button data-lang="es" aria-label="Español">ES</button><button data-lang="fr" aria-label="Français">FR</button><button data-lang="nl" aria-label="Nederlands">NL</button></div></div></div>
 <main>
   <div class="hero noprint">
-    <svg viewBox="0 0 250 150" aria-hidden="true">
+    <svg viewBox="0 0 250 150" aria-hidden="true" data-if="!scale">
       <circle cx="66" cy="72" r="56" fill="var(--pink)"/><circle cx="66" cy="72" r="56" fill="none" stroke="#fff" stroke-opacity=".25" stroke-width="10"/><circle cx="66" cy="72" r="36" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="3"/><circle cx="66" cy="72" r="21" fill="var(--bg)"/>
       <g fill="none" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"><path class="wave" d="M136 58a22 22 0 0 1 0 28"/><path class="wave" d="M147 48a38 38 0 0 1 0 48"/><path class="wave" d="M158 38a54 54 0 0 1 0 68"/></g>
       <rect x="182" y="32" width="56" height="80" rx="15" fill="var(--pcb)"/><rect x="194" y="46" width="32" height="32" rx="8" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="2.5"/><rect x="200" y="52" width="20" height="20" rx="5" fill="none" stroke="#fff" stroke-opacity=".3" stroke-width="2.5"/><circle cx="210" cy="96" r="4.5" fill="#3fb950"/>
     </svg>
-    <h1 data-t="title">Build your own NFC reader.</h1>
-    <p data-t="intro">Hold a spool to it, and PixxelSpool knows which one it is. Over Wi-Fi, with parts that cost little.</p>
+    <svg viewBox="0 0 250 150" aria-hidden="true" data-if="scale">
+      <path d="M56 146 74 84h26l18 62z" fill="var(--pcb2)"/><circle cx="87" cy="72" r="58" fill="var(--pcb)"/>
+      <circle cx="87" cy="72" r="66" fill="var(--pcbline)"/><circle cx="87" cy="72" r="55" fill="var(--pink)"/><circle cx="87" cy="72" r="47" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="5"/><circle cx="87" cy="72" r="38" fill="none" stroke="#fff" stroke-opacity=".16" stroke-width="3"/><circle cx="87" cy="72" r="29" fill="var(--pcbline)"/><circle cx="87" cy="72" r="20" fill="var(--pcb)"/>
+      <path d="m78 65 8 14m0-14-8 14M88 65l8 14m0-14-8 14" fill="none" stroke="#ff4d9d" stroke-width="3.4" stroke-linecap="round"/>
+      <rect x="164" y="42" width="84" height="60" rx="16" fill="var(--strong)" stroke="var(--line)"/><text x="206" y="74" text-anchor="middle" style="font:700 21px -apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;fill:var(--ink)">742 g</text><rect x="178" y="84" width="56" height="6" rx="3" fill="var(--track)"/><rect x="178" y="84" width="41" height="6" rx="3" fill="var(--pink)"/>
+    </svg>
+    <h1 data-if="!scale" data-t="title">Build your own NFC reader.</h1>
+    <h1 data-if="scale" data-t="sTitle">Build your own PixxelScale.</h1>
+    <p data-if="!scale" data-t="intro">Hold a spool to it, and PixxelSpool knows which one it is. Over Wi-Fi, with parts that cost little.</p>
+    <p data-if="scale" data-t="sIntro">Hang a spool on it, and PixxelSpool knows which one it is and how much is left. Even while you print.</p>
+  </div>
+
+  <div class="ways kinds noprint" role="group" aria-labelledby="hKind"><span id="hKind" hidden data-t="kH">What do you want to build?</span>
+    <button type="button" data-kind="reader"><svg viewBox="0 0 38 38"><rect x="4" y="8" width="17" height="24" rx="5"/><path d="M26 15a7 7 0 0 1 0 10M30 11a13 13 0 0 1 0 18M9 14h7v7H9z"/></svg><span><b data-t="kR">NFC reader</b><span class="sub" data-t="kRs">Hold a spool to it, and PixxelSpool opens it. On a cable or with a battery.</span></span></button>
+    <button type="button" data-kind="scale"><svg viewBox="0 0 38 38"><circle cx="19" cy="17" r="13"/><circle cx="19" cy="17" r="5"/><path d="M13 29l-3 6h18l-3-6"/></svg><span><b>PixxelScale neo</b><span class="sub" data-t="kSs">A spool holder that reads the spool and weighs it. For the external spool of your printer.</span></span></button>
   </div>
 
   <section class="card noprint" id="solder">
     <p class="eyebrow" data-t="e0">Good to know first</p><h2 data-t="h0">You'll need to solder a little</h2>
-    <p style="margin:8px 0 0" data-t="so1">The PN532 V3 comes without soldered pins, so it takes at least 4 small solder joints. How many more there are is up to you in step 1.</p>
+    <p style="margin:8px 0 0" data-if="scale" data-t="sSo">The modules often come without soldered pins, and the load cell has bare wires. Together that's about 17 small solder joints. The rest is only plugged in.</p>
+    <p style="margin:8px 0 0" data-if="!scale" data-t="so1">The PN532 V3 comes without soldered pins, so it takes at least 4 small solder joints. How many more there are is up to you in step 1.</p>
     <div class="parts two" style="margin-top:16px">
       <div class="part"><svg viewBox="0 0 38 38"><path d="M33 5 22 16M24 12l4 4-13 9-3-3zM13 24l-7 8M4 34h10"/></svg><div><b data-t="soA">Never soldered before?</b><span class="sub" data-t="soAN">Just try it. Solder two bits of leftover wire together first, before you start on the board. Open a window, and mind the hot tip.</span></div></div>
       <div class="part"><svg viewBox="0 0 38 38"><path d="M6 16v17h26V16M4 16l4-11h22l4 11zM15 33V23h8v10"/></svg><div><b data-t="soB">Would you rather have it soldered?</b><span class="sub" data-t="soBN">Take the parts and this guide to a phone or computer repair shop. Most can solder, and for so little work it shouldn't cost much. Ask for the price first.</span></div></div>
     </div>
   </section>
 
-  <div class="onlyprint"><h1>PixxelSpool <span data-t="docTitle">wireless reader</span></h1><p>pixxelhoff.github.io/PixxelSpool/reader</p></div>
-  <section class="card">
+  <div class="onlyprint"><h1><span data-if="!scale">PixxelSpool <span data-t="docTitle">wireless reader</span></span><span data-if="scale">PixxelScale neo</span></h1><p>pixxelhoff.github.io/PixxelSpool/reader</p></div>
+  <section class="card" data-if="scale" id="print">
+    <p class="eyebrow" data-t="e1">Step 1</p><h2 data-t="sP">Print the housing</h2>
+    <p class="sub" data-t="sPs">You can also start with the parts while the printer is running.</p>
+    <div class="parts">
+      <div class="part"><svg viewBox="0 0 38 38"><circle cx="19" cy="19" r="14"/><circle cx="19" cy="19" r="5"/><path d="M19 5v4M19 29v4"/></svg><div><b data-t="sP1">The scale</b><span class="sub" data-t="sP1s">Housing, front cover, axle sleeve, end cap and two hub rings. Housing with at least 4 walls.</span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><path d="M8 4v30M8 13h16a6 6 0 0 1 0 12H8M4 34h8"/></svg><div><b data-t="sP2">A holder</b><span class="sub" data-t="sP2s">For the wall or as a stand for the table (spools up to 220 mm). With 100 % infill, it carries the weight.</span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><path d="M19 4c7 8 10 12 10 17a10 10 0 0 1-20 0c0-5 3-9 10-17z"/></svg><div><b>PETG</b><span class="sub" data-t="sP3s">Holds better between the layers than PLA. Everything prints without supports.</span></div></div>
+    </div>
+    <div class="install noprint"><a class="primary" id="printLink" target="_blank" rel="noopener" data-t="sPl">Get the print files</a><button type="button" class="plain printIt" data-t="printIt">Print parts and wiring</button></div>
+    <p class="tip noprint" id="printSoon"><span data-t="sPn">The print files are coming soon, you'll find the link here. You can already get the parts below.</span></p>
+  </section>
+
+  <section class="card" data-if="!scale">
     <p class="eyebrow noprint" data-t="e1">Step 1</p><h2 class="noprint" data-t="h1">Choose your reader</h2>
     <p class="sub noprint" data-t="h1s">Parts and wiring below match your choice.</p>
     <div class="ways noprint" role="group" aria-labelledby="hWay"><span id="hWay" hidden data-t="h1">Choose your reader</span>
@@ -163,27 +193,31 @@
       <div class="row" data-if="bat"><div><b data-t="qSw">On/off switch</b><span class="sub" data-t="qSwS">Switched off, the reader uses no power at all. It only charges while switched on.</span></div>
         <div class="seg" data-q="sw"><button data-v="1" data-t="yes">Yes</button><button data-v="0" data-t="no">No</button></div></div>
     </div>
-    <div class="rsum"><div><span data-t="yourReader">Your reader:</span> <b id="rsum"></b></div><button type="button" class="plain noprint" id="printIt" data-t="printIt">Print parts and wiring</button></div>
+    <div class="rsum"><div><span data-t="yourReader">Your reader:</span> <b id="rsum"></b></div><button type="button" class="plain noprint printIt" data-t="printIt">Print parts and wiring</button></div>
   </section>
 
   <section class="card">
     <p class="eyebrow" data-t="e2">Step 2</p><h2 data-t="h2">Get the parts</h2>
     <div class="parts">
+      <div class="part" data-if="scale"><svg viewBox="0 0 38 38"><rect x="3" y="13" width="32" height="12" rx="2"/><circle cx="16" cy="19" r="3"/><circle cx="22" cy="19" r="3"/><path d="M8 13v12M30 13v12M3 22c-2 4 2 6 0 10"/></svg><div><b data-t="sCell">Load cell, 5 kg</b><span class="sub" data-t="sCellN">The straight aluminium bar: 12.7 × 12.7 mm and 74 to 80 mm long, with four M4 threads and four thin wires.</span></div></div>
+      <div class="part" data-if="scale"><svg viewBox="0 0 38 38"><rect x="9" y="4" width="20" height="30" rx="3"/><rect x="14" y="14" width="10" height="10" rx="1.5"/><path d="M13 8v.01M17 8v.01M21 8v.01M25 8v.01M13 30v.01M17 30v.01M21 30v.01M25 30v.01"/></svg><div><b data-t="sHx">HX711 module</b><span class="sub" data-t="sHxN">Reads the load cell. The small board of about 33 × 20 mm. If the pin headers are loose in the bag, solder them on.</span></div></div>
       <div class="part" data-if="xiao"><svg viewBox="0 0 38 38"><rect x="10" y="6" width="18" height="27" rx="4"/><path d="M15 6V3h8v3M14 14h10v9H14zM6 12h4M6 19h4M6 26h4M28 12h4M28 19h4M28 26h4"/></svg><div><b>Seeed XIAO ESP32-C3</b><span class="sub"><span data-if="easy" data-t="xPinsE"><b>The “Pre-Soldered” version</b>, with its pins already soldered on.</span><span data-if="!easy" data-t="xPins"><b>Without pin headers</b>, so not the “Pre-Soldered” version.</span> <span data-t="xAnt">Plug in the small antenna from the pack. Without it, Wi-Fi hardly reaches anywhere.</span></span></div></div>
-      <div class="part" data-if="dev"><svg viewBox="0 0 38 38"><rect x="10" y="4" width="18" height="30" rx="3"/><path d="M14 9h10v8H14zM15 34v-4h8v4M6 11h4M6 17h4M6 23h4M28 11h4M28 17h4M28 23h4"/></svg><div><b>ESP32 DevKitC</b><span class="sub"><span data-if="easy" data-t="dPinsE"><b>With soldered pin headers.</b></span> <span data-t="dBoard">Or a similar board with <b>ESP32-WROOM-32</b>. S3, C6 and H2 don't work, and the 32U needs an extra antenna.</span> <span data-if="!easy" data-t="dPins">If it has pin headers, solder the wires straight to the pins.</span></span></div></div>
-      <div class="part"><svg viewBox="0 0 38 38"><rect x="5" y="5" width="28" height="28" rx="5"/><rect x="13" y="10" width="15" height="18" rx="3"/><path d="M17 14h7v10h-7zM9 11v.01M9 16v.01M9 21v.01M9 26v.01"/></svg><div><b data-t="pPn">PN532 NFC module V3</b><span class="sub"><b data-if="!easy" data-t="noPins">Without pin headers.</b> <span data-t="pn">The square board with two tiny switches.</span> <span data-if="easy" data-t="pnE">The pin header is usually in the bag: solder it to GND, VCC, SDA and SCL.</span> <span data-if="easy&amp;xiao&amp;bz" data-t="pnE2">Plus a single pin, broken off a longer header, to the GND in the row of 8.</span> <span data-if="bat" data-t="pnLed">Optional: remove its power LED, then the battery lasts longer.</span></span></div></div>
+      <div class="part" data-if="dev"><svg viewBox="0 0 38 38"><rect x="10" y="4" width="18" height="30" rx="3"/><path d="M14 9h10v8H14zM15 34v-4h8v4M6 11h4M6 17h4M6 23h4M28 11h4M28 17h4M28 23h4"/></svg><div><b>ESP32 DevKitC</b><span class="sub"><span data-if="easy" data-t="dPinsE"><b>With soldered pin headers.</b></span> <span data-t="dBoard">Or a similar board with <b>ESP32-WROOM-32</b>. S3, C6 and H2 don't work, and the 32U needs an extra antenna.</span> <span data-if="!easy" data-t="dPins">If it has pin headers, solder the wires straight to the pins.</span> <span data-if="scale" data-t="sBoard">The one with Micro-USB, about 55 × 28 mm, fits the housing. Not a WROVER.</span></span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><rect x="5" y="5" width="28" height="28" rx="5"/><rect x="13" y="10" width="15" height="18" rx="3"/><path d="M17 14h7v10h-7zM9 11v.01M9 16v.01M9 21v.01M9 26v.01"/></svg><div><b data-t="pPn">PN532 NFC module V3</b><span class="sub"><b data-if="!easy" data-t="noPins">Without pin headers.</b> <span data-t="pn">The square board with two tiny switches.</span> <span data-if="scale" data-t="sPin">Solder an angled pin header (90°) to GND, VCC, SDA and SCL, so the plugs lie flat in the housing.</span> <span data-if="easy&amp;!scale" data-t="pnE">The pin header is usually in the bag: solder it to GND, VCC, SDA and SCL.</span> <span data-if="easy&amp;xiao&amp;bz" data-t="pnE2">Plus a single pin, broken off a longer header, to the GND in the row of 8.</span> <span data-if="bat" data-t="pnLed">Optional: remove its power LED, then the battery lasts longer.</span></span></div></div>
       <div class="part" data-if="bz"><svg viewBox="0 0 38 38"><circle cx="16" cy="19" r="10"/><circle cx="16" cy="19" r="2.5"/><path d="M29 13a9 9 0 0 1 0 12M33 9a15 15 0 0 1 0 20"/></svg><div><b data-t="pBz">Passive buzzer module</b><span class="sub"><span data-t="pBzN">Optional, for the beeps. It has to be a passive one, for example the KY-006. The KY-012 looks almost the same but is active.</span> <span data-if="easy" data-t="pBzE">Take one with pins, marked S and −.</span><span data-if="!easy" data-t="pBzP">If it has pins already, solder the wires straight to them.</span></span></div></div>
       <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="4" y="11" width="27" height="16" rx="4"/><path d="M34 16v6M10 19h6M13 16v6M21 19h5"/></svg><div><b data-t="pBat">LiPo battery 3.7 V</b><span class="sub" data-t="pBatN">With a protection circuit, e.g. 2000 mAh (103454). It charges over USB.</span></div></div>
       <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="11" y="13" width="16" height="12" rx="3"/><path d="M3 19h8M27 19h8M16 13v12M22 13v12"/></svg><div><b data-t="pRes">2 resistors 220 kΩ</b><span class="sub" data-t="pResN">To show the battery level in PixxelSpool.</span></div></div>
       <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="8" y="10" width="22" height="20" rx="4"/><circle cx="19" cy="20" r="5"/><path d="M12 10V6M26 10V6M12 34v-4M26 34v-4"/></svg><div><b data-t="pBtn">Push button 6×6 mm</b><span class="sub" data-t="pBtnN">Wakes the reader up.</span></div></div>
       <div class="part" data-if="sw"><svg viewBox="0 0 38 38"><rect x="4" y="12" width="30" height="14" rx="7"/><circle cx="27" cy="19" r="4"/></svg><div><b data-t="pSw">Slide switch</b><span class="sub" data-t="pSwN">Goes into the red battery wire.</span></div></div>
-      <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="10" y="13" width="18" height="12" rx="6"/><path d="M2 19h8M28 19h8"/></svg><div><b data-t="pShr">Heat-shrink tubing</b><span class="sub" data-t="pShrN">Insulates the solder joints at the battery and the resistors.</span></div></div>
-      <div class="part"><svg viewBox="0 0 38 38"><rect x="13" y="4" width="12" height="11" rx="2"/><path d="M11 15h16v7a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5zM19 27v7M17 9v.01M21 9v.01"/></svg><div><b data-t="pCable">USB data cable</b><span class="sub"><span data-t="pCableN">Charging-only cables don't work for the installation.</span> <span data-if="!bat" data-t="pPsuN">Plus a USB power supply (5 V, 1 A), or a power bank to carry the reader around. Some power banks switch off by themselves because the reader uses so little power.</span><span data-if="bat" data-t="pChg">Any USB power supply will do for charging.</span></span></div></div>
-      <div class="part"><svg viewBox="0 0 38 38"><path d="M4 12c9 0 9 14 18 14h12M4 19c7 0 9 0 12-3s6-4 10-4h8"/></svg><div><b data-if="easy" data-t="pJump">Jumper wires, female to female</b><b data-if="!easy" data-t="pWire">Thin, flexible wires</b><span class="sub"><span data-if="easy&amp;bz" data-t="pJump6">6 pieces (Dupont), with a socket on both ends.</span><span data-if="easy&amp;!bz" data-t="pJump4">4 pieces (Dupont), with a socket on both ends.</span><span data-if="!easy" data-t="pWireN">Stranded wire, AWG 26 to 28. It bends without breaking at the solder joint. Or take jumper wires (GPIO wires) and cut the plugs off.</span></span></div></div>
-      <div class="part" data-if="!easy"><svg viewBox="0 0 38 38"><path d="M14 4c0 8 3 11 5 15M24 4c0 8-3 11-5 15M19 19c-6 3-8 8-7 15M19 19c6 3 8 8 7 15"/><circle cx="19" cy="19" r="2"/></svg><div><b data-t="pCut">Wire cutters</b><span class="sub" data-t="pCutN">To cut the wires and strip their ends, or a wire stripper.</span></div></div>
+      <div class="part" data-if="bat|scale"><svg viewBox="0 0 38 38"><rect x="10" y="13" width="18" height="12" rx="6"/><path d="M2 19h8M28 19h8"/></svg><div><b data-t="pShr">Heat-shrink tubing</b><span class="sub" data-if="scale" data-t="sShrN">Insulates the joints on the wires of the load cell and on the distributor.</span><span class="sub" data-if="bat" data-t="pShrN">Insulates the solder joints at the battery and the resistors.</span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><rect x="13" y="4" width="12" height="11" rx="2"/><path d="M11 15h16v7a5 5 0 0 1-5 5h-6a5 5 0 0 1-5-5zM19 27v7M17 9v.01M21 9v.01"/></svg><div><b data-t="pCable">USB data cable</b><span class="sub"><span data-t="pCableN">Charging-only cables don't work for the installation.</span> <span data-if="scale" data-t="sPsu">Plus a USB power supply (5 V, 1 A): the scale stays plugged in.</span><span data-if="!bat&amp;!scale" data-t="pPsuN">Plus a USB power supply (5 V, 1 A), or a power bank to carry the reader around. Some power banks switch off by themselves because the reader uses so little power.</span><span data-if="bat" data-t="pChg">Any USB power supply will do for charging.</span></span></div></div>
+      <div class="part"><svg viewBox="0 0 38 38"><path d="M4 12c9 0 9 14 18 14h12M4 19c7 0 9 0 12-3s6-4 10-4h8"/></svg><div><b data-if="easy" data-t="pJump">Jumper wires, female to female</b><b data-if="!easy" data-t="pWire">Thin, flexible wires</b><span class="sub"><span data-if="scale" data-t="sJump">About 16 pieces (Dupont), 20 cm long, with a socket on both ends.</span><span data-if="easy&amp;bz&amp;!scale" data-t="pJump6">6 pieces (Dupont), with a socket on both ends.</span><span data-if="easy&amp;!bz" data-t="pJump4">4 pieces (Dupont), with a socket on both ends.</span><span data-if="!easy" data-t="pWireN">Stranded wire, AWG 26 to 28. It bends without breaking at the solder joint. Or take jumper wires (GPIO wires) and cut the plugs off.</span></span></div></div>
+      <div class="part" data-if="!easy|scale"><svg viewBox="0 0 38 38"><path d="M14 4c0 8 3 11 5 15M24 4c0 8-3 11-5 15M19 19c-6 3-8 8-7 15M19 19c6 3 8 8 7 15"/><circle cx="19" cy="19" r="2"/></svg><div><b data-t="pCut">Wire cutters</b><span class="sub" data-t="pCutN">To cut the wires and strip their ends, or a wire stripper.</span></div></div>
       <div class="part" data-if="bat"><svg viewBox="0 0 38 38"><rect x="10" y="3" width="18" height="30" rx="4"/><rect x="14" y="7" width="10" height="7" rx="1.5"/><circle cx="19" cy="22" r="4"/><path d="M19 22l2-2M15 33v2M23 33v2"/></svg><div><b data-t="pMeter">Multimeter</b><span class="sub" data-t="pMeterN">To check plus and minus, and that nothing is shorted. The cheapest one will do.</span></div></div>
       <div class="part"><svg viewBox="0 0 38 38"><path d="M33 5 22 16M24 12l4 4-13 9-3-3zM13 24l-7 8M4 34h10"/></svg><div><b data-t="pIron">Soldering iron and solder</b><span class="sub" data-t="pIronN">A fine tip, and solder for electronics with flux inside.</span></div></div>
       <div class="part"><svg viewBox="0 0 38 38"><path d="M8 33h22M19 33V21M19 21 8 14M19 21l11-7M4 10l5 5M34 10l-5 5"/><circle cx="19" cy="9" r="6"/></svg><div><b data-t="pHand">Soldering helping hands</b><span class="sub" data-t="pHandN">A stand with clamps and a magnifier. It holds the parts while you solder.</span></div></div>
+      <div class="part" data-if="scale"><svg viewBox="0 0 38 38"><path d="M8 6h12v6H8zM11 12v20l3 3 3-3V12M11 17h6M11 22h6M11 27h6M26 10h6M29 10v20"/></svg><div><b data-t="sScr">Screws</b><span class="sub" data-t="sScrN">4 × M4 × 12 for the load cell, not longer than 14 mm. 1 × M4 × 20 for the holder. For the wall, also 3 countersunk screws up to 4.5 mm.</span></div></div>
+      <div class="part" data-if="scale"><svg viewBox="0 0 38 38"><path d="M10 10h18l3 24H7zM14 10V7a5 5 0 0 1 10 0v3"/><path d="M14 23h10"/></svg><div><b data-t="sKg">A known weight</b><span class="sub" data-t="sKgN">To calibrate. An unopened 1 kg pack of sugar or flour will do.</span></div></div>
     </div>
   </section>
 
@@ -194,13 +228,22 @@
     <h3 data-t="dipH">First: the two switches on the PN532</h3>
     <div class="wiregrid">
       <div class="stage" style="position:static"><svg id="dip" viewBox="0 0 460 150" role="img"></svg></div>
-      <div><p><b data-t="dip1">Switch 1 to ON, switch 2 stays off.</b></p><p class="sub" data-t="dip2">The small table printed below the switches says so too: I2C is 1 0. The module only looks at them when it gets power. If you change them later, unplug the reader briefly.</p><p class="sub" data-if="sw" data-t="offSw">Switch it off as well.</p></div>
+      <div><p><b data-t="dip1">Switch 1 to ON, switch 2 stays off.</b></p><p class="sub" data-t="dip2">The small table printed below the switches says so too: I2C is 1 0. The module only looks at them when it gets power. If you change them later, unplug the device briefly.</p><p class="sub" data-if="sw" data-t="offSw">Switch it off as well.</p></div>
     </div>
-    <h3 data-t="wireH">Then: the wires</h3>
+    <div data-if="scale">
+      <h3 data-t="sWa">Then: the load cell and the HX711</h3>
+      <div class="wiregrid"><div class="stage"><svg id="cell" role="img"></svg></div><div><ol class="conns" id="cconns"></ol></div></div>
+      <p class="tip warn"><span data-t="s5v">Connect the HX711 only to 3V3, never to 5 V. Otherwise the ESP32 can be damaged.</span></p>
+      <p class="tip"><span data-t="sJoin">Load cell: cut a jumper wire in half for each of its wires and solder the half with the plug on. Slide the heat-shrink tubing on first.</span></p>
+      <p class="tip"><span data-t="sDist">The distributor: the ESP32 has only one 3V3 pin. Solder the red wires of the HX711, the NFC module and, if it has VCC, the buzzer to one jumper wire and insulate the joint.</span></p>
+      <h3 data-t="sWb">After that: the NFC module and the buzzer</h3>
+    </div>
+    <h3 data-if="!scale" data-t="wireH">Then: the wires</h3>
     <div class="wiregrid"><div class="stage"><svg id="wire" role="img"></svg></div><div><ol class="conns" id="conns"></ol>
       <div data-if="bat" id="btnfig"><div class="stage" style="position:static"><svg id="btn" role="img"></svg></div><p class="sub" data-t="btnTip">The button has four legs. The two on the same side save the most space, diagonally opposite works too. Legs facing each other are connected inside: the button would always be pressed.</p></div>
       <p class="tip" data-if="xiao&amp;bz|bat"><span data-t="gnd">The XIAO has only one GND pin, but the PN532 has two that are connected to each other. That's how GND gets to the other parts. If your PN532 has only one, join the GND wires.</span></p>
-      <p class="tip" data-if="bz"><span data-t="bzPlus">On most buzzers, S and − are enough and the middle pin stays free. If yours is marked VCC, I/O and GND, also connect its VCC to the VCC next to GND in the PN532's row of 8 pins.</span></p></div></div>
+      <p class="tip" data-if="scale"><span data-t="sBz">On most buzzers, S and − are enough. If yours is marked VCC, I/O and GND, its VCC goes to the distributor too.</span></p>
+      <p class="tip" data-if="bz&amp;!scale"><span data-t="bzPlus">On most buzzers, S and − are enough and the middle pin stays free. If yours is marked VCC, I/O and GND, also connect its VCC to the VCC next to GND in the PN532's row of 8 pins.</span></p></div></div>
     <p class="tip" data-if="easy"><span data-t="plugTip">Push every plug on all the way and pull it gently. A drop of hot glue keeps them from working loose.</span></p>
     <p class="tip" data-if="!easy"><span data-t="solTip">Push the bare end of the wire through the hole and solder it from the other side. That's flat and nothing wobbles.</span></p>
     <p class="sub" style="margin-top:14px"><span data-t="print">What counts is the name printed next to each pin: the order can differ from the picture.</span> <span data-if="dev" data-t="printD">Some boards print G21 or IO21 instead of 21.</span></p>
@@ -222,42 +265,68 @@
       <div class="wiregrid"><div class="stage" style="position:static"><svg id="meas" role="img"></svg></div><div><ol class="conns" id="mlist"></ol></div></div>
       <p class="tip warn"><span data-t="meW">Don't touch two points at once with a probe. If a value is far off, switch off, disconnect the battery and check the joints.</span></p>
     </div>
-    <p class="tip noprint"><span data-t="rewire">Only connecting it again? Then you're done here: firmware, Wi-Fi and pairing stay saved in the reader. Plug it in, and on the reader's page <b>NFC module</b> should have a tick.</span></p>
+    <p class="tip noprint"><span data-t="rewire">Only connecting it again? Then you're done here: firmware, Wi-Fi and pairing stay saved in the device. Plug it in, and on the device's page <b>NFC module</b> should have a tick.</span></p>
+  </section>
+
+  <section class="card noprint" data-if="scale">
+    <p class="eyebrow" data-t="e4">Step 4</p><h2 data-t="sAh">Put it together</h2>
+    <p class="tip"><span data-t="sA0">Test it on the table first: do steps 5 and 6 before you close the housing.</span></p>
+    <div class="wiregrid"><div class="stage"><svg id="inside" viewBox="0 0 460 400" role="img"></svg><p class="sub" style="margin:8px 6px 2px" data-t="inCap">The housing from the front, without its cover. The wires have the same colours as in step 3, turquoise are the cable channels.</p></div><div><ol class="steps" style="margin-top:0">
+      <li data-t="sA1">Clip the HX711 and the ESP32 into the housing. The USB port faces the opening.</li>
+      <li data-t="sA2">Put the load cell into the tower. The side where its wires come out faces the ESP32.</li>
+      <li data-t="sA3">Lay the wires into the cable channels one by one, then plug them in.</li>
+      <li data-t="sA4">Clip the NFC module into the cover, with its parts to the inside. Seen from the front, the plugs are on the right.</li>
+      <li data-t="sA5">Slide the cover over the load cell. Fasten the cell in the tower with two M4 × 12 screws, then the axle sleeve on it with the other two.</li>
+      <li data-t="sA6">Put the hub rings and the end cap on. The axle must not touch the housing anywhere, otherwise the weight is wrong.</li>
+      <li data-t="sA7">Slide the scale onto the holder from above and secure it with the M4 × 20 screw, only hand-tight.</li>
+    </ol></div></div>
   </section>
 
   <section class="card noprint">
-    <p class="eyebrow" data-t="e4">Step 4</p><h2 data-t="h4">Install the firmware</h2>
+    <p class="eyebrow"><span data-if="!scale" data-t="e4">Step 4</span><span data-if="scale" data-t="e5">Step 5</span></p><h2 data-t="h4">Install the firmware</h2>
     <ol class="steps">
-      <li data-t="i1">Connect the reader to your computer with the USB cable.</li>
+      <li data-t="i1">Connect the device to your computer with the USB cable.</li>
       <li><span data-t="i2">Click <b>Install</b> and choose its port:</span> <span data-if="xiao"><q>USB JTAG/serial debug unit</q>.</span><span data-if="dev" data-t="i2d">usually “CP2102”, “CH340” or “USB Serial”.</span></li>
-      <li data-t="i3">The same window then asks for your Wi-Fi. The reader needs 2.4 GHz.</li>
+      <li data-t="i3">The same window then asks for your Wi-Fi. The device needs 2.4 GHz.</li>
     </ol>
     <div id="nobrowser" class="hide"><p class="tip warn"><span data-t="nb">This step needs Chrome or Edge on a computer. Safari, Firefox and phones can't do it. Copy the link and open it there.</span></p><div class="install"><button class="plain" id="copyLink" data-t="copyLink">Copy link</button></div></div>
-    <div class="rows" id="fwopt" data-if="dev&amp;serial">
+    <div class="rows" id="fwopt" data-if="dev&amp;serial&amp;!scale">
       <div class="row"><div><b data-t="qBt">Bluetooth proxy for Home Assistant</b><span class="sub" data-t="qBtS">Also forwards Bluetooth devices nearby to Home Assistant.</span></div>
         <div class="seg" data-q="bt"><button data-v="0" data-t="no">No</button><button data-v="1" data-t="yes">Yes</button></div></div>
     </div>
     <div class="install" id="inst">
-      <esp-web-install-button manifest="manifest.json" data-if="!bt"><button slot="activate" data-t="install">Install</button></esp-web-install-button>
+      <esp-web-install-button manifest="manifest.json" data-if="!bt&amp;!scale"><button slot="activate" data-t="install">Install</button></esp-web-install-button>
+      <esp-web-install-button manifest="manifest-scale.json" data-if="scale"><button slot="activate" data-t="install">Install</button></esp-web-install-button>
       <esp-web-install-button manifest="manifest-bt.json" data-if="bt"><button slot="activate" data-t="install">Install</button></esp-web-install-button>
     </div>
     <p class="sub"><span data-t="bootH">No port to choose?</span> <span data-if="xiao" data-t="bootX">Hold the B button on the XIAO while you plug in the cable.</span><span data-if="dev" data-t="bootD">Hold BOOT on the board while you click Install.</span> <span data-t="bootA">Or try another cable.</span></p>
   </section>
 
   <section class="card noprint">
-    <p class="eyebrow" data-t="e5">Step 5</p><h2 data-t="h5">Pair with PixxelSpool</h2>
+    <p class="eyebrow"><span data-if="!scale" data-t="e5">Step 5</span><span data-if="scale" data-t="e6">Step 6</span></p><h2 data-t="h5">Pair with PixxelSpool</h2>
     <ol class="steps">
-      <li data-t="p2">Open the reader's page: <b>Visit device</b> in the install window, or the reader's address in your browser. In your router, its name starts with <code>pixxelspool-reader</code>.</li>
+      <li><span data-t="p2">Open the device's page: <b>Visit device</b> in the install window, or the device's address in your browser. In your router, its name starts with</span> <code data-if="!scale">pixxelspool-reader</code><code data-if="scale">pixxelscale</code>.</li>
       <li data-if="bat" data-t="pBatOn">Switch on <b>Battery fitted</b> there, so the reader shows its battery level and goes to sleep by itself.</li>
-      <li><span data-t="p1">In PixxelSpool, open <b>Options › NFC reader</b> and press <b>Pair wireless reader</b>. You get a 6-digit code.</span>
+      <li><span data-t="p1">In PixxelSpool, open <b>Options › NFC reader</b> and press <b>Pair a device</b>. You get a 6-digit code.</span>
         <div id="fromApp" class="hide"><p class="sub" data-t="fromApp">You came from PixxelSpool, so here is everything already (the code is valid for 10 minutes):</p><span class="copy"><code id="fServer"></code><button class="plain" data-copy="fServer" data-t="copy">Copy</button></span><span class="copy"><code id="fCode"></code><button class="plain" data-copy="fCode" data-t="copy">Copy</button></span></div></li>
-      <li data-t="p3">On the reader's page, enter the <b>PixxelSpool address</b> and press Enter, then the <b>Pairing code</b> and press Enter.</li>
+      <li data-t="p3">On the device's page, enter the <b>PixxelSpool address</b> and press Enter, then the <b>Pairing code</b> and press Enter.</li>
       <li><span data-t="p4">Done when it says <b>Paired with PixxelSpool</b>.</span> <span data-if="bz" data-t="p4b">You also hear a rising melody.</span></li>
     </ol>
     <p class="sub" data-if="bt" data-t="btHa">Home Assistant finds the reader by itself (ESPHome integration).</p>
   </section>
 
-  <section class="card noprint" id="case">
+  <section class="card noprint" data-if="scale">
+    <p class="eyebrow" data-t="e7">Step 7</p><h2 data-t="sCh">Set up the scale</h2>
+    <p class="sub" data-t="sCs">After pairing, PixxelSpool opens a window that guides you through it. Later you'll find it at the scale under <b>Options › NFC reader</b>.</p>
+    <ol class="steps">
+      <li data-t="sC1">Choose the printer whose external spool hangs on the scale.</li>
+      <li data-t="sC2"><b>Zero:</b> nothing hangs on the axle.</li>
+      <li data-t="sC3"><b>Calibrate:</b> hang something on it whose weight you know, and enter the weight.</li>
+    </ol>
+    <p class="tip"><span data-t="sC4">No scale at hand? Hang an unopened 1 kg pack of sugar or flour on it in a bag. With its packaging that is about 1010 g.</span></p>
+  </section>
+
+  <section class="card noprint" id="case" data-if="!scale">
     <h2 data-t="hCase">A case for your reader</h2>
     <p class="sub" data-t="case1">There is no official case to print yet, because the parts differ too much from one maker to the next.</p>
     <p style="margin:12px 0 0"><span data-t="case2">Have you designed one yourself? Publish it on MakerWorld and send us the link at</span> <a href="mailto:contact@pixxelhoff.com?subject=PixxelSpool%20reader%20case">contact@pixxelhoff.com</a>. <span data-t="case4">We'll then show it here.</span></p>
@@ -267,11 +336,16 @@
   <section class="card noprint">
     <h2 data-t="h6">If something doesn't work</h2>
     <div style="margin-top:14px">
-      <details id="loose"><summary data-t="f0">Loose contact: which wire is it?</summary><div><ol class="steps"><li data-t="f0a">Press <b>Wiring test</b> on the reader's page.</li><li data-t="f0b">For 60 seconds, move one wire after the other very slightly.</li><li data-t="f0c">If you hear a low note, the contact was lost: solder or plug in that wire again. Without a buzzer, <b>Wiring test result</b> shows the dropouts.</li></ol></div></details>
+      <details id="loose"><summary data-t="f0">Loose contact: which wire is it?</summary><div><ol class="steps"><li data-t="f0a">Press <b>Wiring test</b> on the device's page.</li><li data-t="f0b">For 60 seconds, move one wire after the other very slightly.</li><li data-t="f0c">If you hear a low note, the contact was lost: solder or plug in that wire again. Without a buzzer, <b>Wiring test result</b> shows the dropouts.</li></ol></div></details>
       <details><summary data-t="f1">NFC module not found</summary><div><ul>
-        <li data-t="f1a">Are SDA and SCL swapped? That's the most common mistake.</li><li><span data-t="f1b">Switch 1 ON, switch 2 off? Then unplug the reader briefly.</span> <span data-if="sw" data-t="offSw">Switch it off as well.</span></li><li data-t="f1c">Are 3V3 and GND connected firmly? The reader looks for the module again every few seconds.</li></ul></div></details>
+        <li data-t="f1a">Are SDA and SCL swapped? That's the most common mistake.</li><li><span data-t="f1b">Switch 1 ON, switch 2 off? Then unplug the device briefly.</span> <span data-if="sw" data-t="offSw">Switch it off as well.</span></li><li data-t="f1c">Are 3V3 and GND connected firmly? The device looks for the module again every few seconds.</li></ul></div></details>
+      <details data-if="scale"><summary data-t="x1">No weight is shown</summary><div><ul>
+        <li data-t="x1a">Is DT on 16 and SCK on 17? They are easily swapped.</li><li data-t="x1b">Is the HX711 getting power? Check the distributor and GND.</li><li data-t="x1c">Are the four wires of the load cell on E+, E−, A− and A+? Some makers use other colours, the product page shows which.</li></ul></div></details>
+      <details data-if="scale"><summary data-t="x2">The weight is wrong</summary><div><ul>
+        <li data-t="x2a">Does the axle or the spool touch the housing or a wire?</li><li data-t="x2b">Are the four screws of the load cell tight?</li><li data-t="x2c">Zero it and calibrate it again, best when it has been running for a few minutes.</li></ul></div></details>
+      <details data-if="scale"><summary data-t="x3">The spool is not recognised</summary><div data-t="x3a">Turn it slowly until it beeps, so its tag passes the NFC module. A spool without a tag: assign it in PixxelSpool to the external spool of the printer, the weight then follows by itself.</div></details>
       <details><summary data-t="f2">The code is not accepted (403)</summary><div data-t="f2a">Only the newest code counts. Get a new one in PixxelSpool, and copy it instead of typing it. It is valid for 10 minutes.</div></details>
-      <details><summary data-t="f3">The reader has no Wi-Fi</summary><div><ul><li data-if="xiao" data-t="f3a">Is the small antenna plugged in on the XIAO?</li><li data-t="f3b">Without Wi-Fi, the reader opens its own network called <b>PixxelSpool-Reader</b>. Join it with your phone and enter your Wi-Fi there.</li></ul></div></details>
+      <details><summary data-t="f3">The device has no Wi-Fi</summary><div><ul><li data-if="xiao" data-t="f3a">Is the small antenna plugged in on the XIAO?</li><li><span data-t="f3b">Without Wi-Fi, the device opens its own network. Join it with your phone and enter your Wi-Fi there. It is called</span> <b data-if="!scale">PixxelSpool-Reader</b><b data-if="scale">PixxelScale</b>.</li></ul></div></details>
       <details data-if="xiao&amp;!bat"><summary data-t="f4">The reader falls asleep on the power supply</summary><div data-t="f4a">Switch off <b>Battery fitted</b> on the reader's page. In PixxelSpool you can set sleep to “never” under <b>Options › NFC reader</b>.</div></details>
       <details data-if="bz"><summary data-t="f5">What the sounds mean</summary><div><dl>
         <dt data-t="s7">Three low rising notes</dt><dd data-t="s7d">Switched on</dd><dt data-t="s8">Two rising notes</dt><dd data-t="s8d">Connected to PixxelSpool</dd><dt data-t="s5">Rising melody</dt><dd data-t="s5d">Paired</dd>

@@ -67,6 +67,7 @@ any browser and needs no account and no cloud.
 - **Camera in view:** as a large picture with zoom, or, on a computer or tablet, as a small window that
   stays in front on every page.
 - **Enough filament?** PixxelSpool tells you before the start and names the slot of a spare spool.
+- **[PixxelScale neo](#pixxelscale-neo):** the spool holder to build yourself that reads and weighs the external spool.
 - **Back to its place:** a spool you take out of the AMS finds its way home.
 - **Messages** in the app and as push messages. Switch off the single ones you do not need.
 - **Advanced control:** temperatures, fans, axes and bed, loading and unloading filament, drying in the AMS. That needs
@@ -105,7 +106,7 @@ any browser and needs no account and no cloud.
 
 ### And also
 
-A [wireless reader](#wireless-reader) to build yourself or an inexpensive [USB reader](#nfc-readers) · English, German,
+A [wireless reader](#wireless-reader) and a [scale](#pixxelscale-neo) to build yourself or an inexpensive [USB reader](#nfc-readers) · English, German,
 Spanish, French and Dutch · prices in €, $, £, CHF or with a symbol of your own · grams or ounces, °C or °F · password
 with passkeys · nightly backups · light and dark design
 
@@ -292,10 +293,19 @@ An ESP32 with a PN532 that reads the tag and sends it to PixxelSpool over Wi-Fi,
 **compact** (Seeed XIAO ESP32-C3, our recommendation) or **with battery** as a handheld reader, each with parts list,
 wiring and a print sheet. A little soldering is always needed: the PN532 comes without soldered pins.
 
-Install the firmware from the browser under **Options › NFC reader › Install reader firmware** (Chrome or Edge on a
-computer), then pair it with the 6-digit code from **Pair wireless reader**. Later updates come over Wi-Fi. If the
+Install the firmware from the browser under **Options › NFC reader › Install firmware** (Chrome or Edge on a
+computer), then pair it with the 6-digit code from **Pair a device**. Later updates come over Wi-Fi. If the
 reader keeps dropping out, PixxelSpool shows "Loose contact", and **Wiring test** on the reader's page beeps at every
 dropout while you move the wires. Details: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
+
+### PixxelScale neo
+
+A spool holder to print yourself, with a load cell and an NFC reader. Hang the external spool of your printer on it:
+PixxelSpool recognizes it by its tag and shows live what is left. After every print the rest is right without weighing.
+
+The [build page](https://pixxelhoff.github.io/PixxelSpool/reader/#device=scale) has the parts list, wiring, assembly and
+firmware. After pairing, PixxelSpool guides you through zeroing and calibrating; an unopened 1 kg pack of sugar or flour
+is enough as a weight.
 
 ## Updates and backups
 

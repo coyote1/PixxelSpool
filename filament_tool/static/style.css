@@ -3995,7 +3995,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .newsall summary { padding: 8px 2px; font-size: 14px; font-weight: 600; cursor: pointer; }
 .newsearly { display: flex; gap: 8px; align-items: flex-start; margin: 10px 2px 4px; font-size: 13px; line-height: 1.45; color: var(--quiet); }
 .newsearly .icon { width: 17px; height: 17px; margin-top: 1px; }
-@media (max-width: 560px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } .bento.odd .bn:last-child { grid-column: 1 / -1; } .bento .bn { padding: 14px; } }
+@media (max-width: 560px) { .bento { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: dense; } .bento.odd .bn:last-child { grid-column: 1 / -1; } .bento .bn { padding: 14px; } }
 :root.calm .newsdlg h3 .xx > span { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .dlgwrap.in .newsdlg h3 .xx > span { animation: none; } }
 /* greeting (app.js helloWindow): the picture is always a winter night, below it the normal window */

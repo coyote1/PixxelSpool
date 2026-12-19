@@ -4,7 +4,7 @@
 # Build and flash:   esphome run pixxelspool-reader.yaml
 # Browser install:   see README.md (ESP Web Tools, Wi-Fi is set over the cable with Improv).
 # Pairing:           open the reader's page (http://<reader-ip>/), enter the PixxelSpool address and the
-#                    6-digit code from PixxelSpool (Options > NFC reader > Pair wireless reader).
+#                    6-digit code from PixxelSpool (Options > NFC reader > Pair a device).
 #
 # What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
 #   POST /api/wreader/pair   {"code","fw","hw"}                 -> {"token","name"}
