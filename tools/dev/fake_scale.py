@@ -36,8 +36,8 @@ def call(path, body=None, token=None, method=None):
 
 
 code = call("/api/wreader/code", {})[1]["code"]
-me = call("/api/wreader/pair", {"code": code, "fw": "0.9.1-esphome", "hw": "PixxelScale neo (ESP32 DevKitC, HX711)"})[1]
-st = {"kind": "scale", "fw": "0.9.1-esphome", "hw": "PixxelScale neo (ESP32 DevKitC, HX711)", "nfc": True, "rssi": -55,
+me = call("/api/wreader/pair", {"code": code, "fw": "0.9.2-esphome", "hw": "PixxelScale neo (ESP32 DevKitC, HX711)"})[1]
+st = {"kind": "scale", "fw": "0.9.2-esphome", "hw": "PixxelScale neo (ESP32 DevKitC, HX711)", "nfc": True, "rssi": -55,
       "cell": "ok", "calibrated": False, "on": False, "grams": 0, "steady": True}
 print("paired as", me["name"], flush=True)
 fast, last, due = 0.0, 0.0, None

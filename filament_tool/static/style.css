@@ -5624,10 +5624,12 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .scaleat button[aria-checked="true"] { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .scaleat b { display: block; }
 .scaleat small { display: block; margin-top: 2px; color: var(--quiet); font-weight: 400; line-height: 1.35; }
-.scaleoff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
-.scaleoff > div { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
-.scaleoff i { flex: none; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-weight: 700; color: var(--good, #3fb950); background: color-mix(in srgb, currentColor 16%, transparent); } .scaleoff i.off { color: var(--warn); }
-.scaleoff b, .scaleoff small { display: block; } .scaleoff small { margin-top: 2px; color: var(--quiet); line-height: 1.35; }
+.scalepics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0 12px; }
+.scalepics figure { margin: 0; min-width: 0; overflow: hidden; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.scalepics img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; box-sizing: border-box; padding: 12px 12px 4px; object-fit: contain; }
+.scalepics figcaption { padding: 4px 14px 14px; }
+.scalepics b { display: flex; gap: 8px; line-height: 1.3; } .scalepics b i { flex: none; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; font-style: normal; font-size: 12px; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.scalepics small { display: block; margin-top: 4px; color: var(--quiet); line-height: 1.35; }
 .scalecal { max-width: 220px; }
 .scaletake { display: flex; align-items: center; gap: 10px; width: 100%; margin: 10px 0 0; padding: 10px 14px; border-radius: 14px; text-align: left; background: color-mix(in srgb, var(--accent) 12%, transparent); border: 0; box-shadow: none; color: var(--ink); }
 .scaletake[hidden] { display: none; }
@@ -5635,8 +5637,8 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .scaletake span { flex: 1; min-width: 0; }
 .scaletake b { font-variant-numeric: tabular-nums; }
 @media (max-width: 560px) {
-  .scaleat button, .scaleoff > div { gap: 8px; padding: 10px; } .scaleat .sapic { width: 32px; height: 32px; } .scaleat .sapic .icon { width: 26px; height: 26px; }
-  .scalelive { gap: 14px; padding: 12px 14px; } .scalepic { width: 104px; } .scalenow b { font-size: 28px; }
+  .scaleat button { gap: 8px; padding: 10px; } .scalepics img { padding: 8px 8px 2px; } .scalepics figcaption { padding: 2px 10px 10px; } .scalepics { margin: 8px 0; } .scaleat .sapic { width: 32px; height: 32px; } .scaleat .sapic .icon { width: 26px; height: 26px; }
+  .scalelive { padding: 10px 16px; } .scaledlg .scalepic { display: none; } .scalenow { display: flex; align-items: center; gap: 12px; min-height: 34px; } .scalenow b { font-size: 26px; } .scalenow .sub { margin: 0; }
   .wrlist li.scalerow { flex-wrap: wrap; } .scalerow .scalebig { order: 5; width: 100%; flex-direction: row; align-items: baseline; gap: 6px; padding-left: 52px; } .scalerow > .grow { min-width: 60%; }
 }
 .wrlist li .sub > .rtag:first-child { margin-left: 0; }

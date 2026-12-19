@@ -6197,9 +6197,9 @@ async function spoolAction(s, act, sure = false) {
       show();
       dlg.querySelectorAll("[data-scaletake]").forEach((b) => {
         let d = scaleOf(b.dataset.scaletake);
-        const draw = () => { const ok = d?.online && d.on && d.steady && d.grams > 0; b.hidden = !d?.on; b.disabled = !ok; b.innerHTML = `${icon("pixxelscale")}<span>${esc(d?.name || "")}</span><b>${ok ? fmtW(d.grams) : "…"}</b>`; };
+        const draw = () => { const ok = d?.online && d.on && d.steady && d.grams > 0; b.hidden = !d?.on; b.disabled = !ok; b.innerHTML = `${icon("pixxelscale")}<span>${esc(d?.name || "")}</span><b>${ok ? fmtW(scaleStep(d.id + "+", d.grams)) : "…"}</b>`; };
         const stop = scaleWatch(b.dataset.scaletake, (x) => { d = x; draw(); }); draw(); pr.then(stop);
-        b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const f = dlg.querySelector("#dlginput"); f.value = inW(d.grams); f.focus(); };
+        b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const f = dlg.querySelector("#dlginput"); f.value = inW(scaleStep(d.id + "+", d.grams)); f.focus(); };
       });
       const v = await pr;
       if (v?.tare) { editBrandLine(s.line_id); return; }
@@ -15086,7 +15086,10 @@ $("#srvport").onchange = async () => { await saveSettings({ pn532_port: $("#srvp
 const scales = () => overview?.wreaders?.scales || [];
 const scaleOf = (id) => scales().find((c) => c.id === id);
 const scaleReady = (c) => c.online && c.calibrated && c.cell === "ok";
-const scaleRest = (c) => c.grams == null || c.tare_g == null ? null : Math.max(0, c.grams - c.tare_g);
+// shown in steps of 5 g, finer it is not (scales.py: STEP_G); a step only changes when the weight has clearly left it
+const scaleSteps = {};
+const scaleStep = (key, g) => { const was = scaleSteps[key]; return was != null && Math.abs(g - was) < 4 ? was : (scaleSteps[key] = Math.round(g / 5) * 5); };
+const scaleRest = (c) => c.grams == null || c.tare_g == null ? null : scaleStep(c.id, Math.max(0, c.grams - c.tare_g));
 const scaleState = (c) => !c.online ? { className: "bad", textContent: L("disconnected") }
   : c.cell === "none" ? { className: "bad", textContent: L("Weighing board not found"), title: L("Check the wires to the weighing board (HX711): VCC to 3V3, DT to 16, SCK to 17.") }
   : c.cell === "range" ? { className: "bad", textContent: L("Load cell not connected"), title: L("Check the four thin wires from the load cell to the weighing board (HX711).") }
@@ -15104,7 +15107,7 @@ function scaleRow(r, when, fw) {
   const hangs = !ok ? "" : !r.on ? `<span class="sub">${esc(L("Nothing on it"))}</span>`
     : sp ? `<button type="button" class="scalesp" data-scalespool="${r.spool}">${sw(sp)}<span>${title(sp)}</span></button>`
     : `<span class="sub">${esc(L(r.spool_new ? "New spool: add it to storage, then it gets its weight." : r.at ? "Spool without a read tag: turn it until it beeps, or assign it at the external holder." : "Spool without a read tag: turn it until it beeps."))}</span>`;
-  const big = ok && r.on ? (sp && g != null && r.why !== "empty" && r.why !== "too heavy" ? `<b>${gkg(g)}</b><small>${esc(L("Remaining"))}</small>` : r.grams != null ? `<b>${gkg(r.grams)}</b><small>${esc(L("with spool"))}</small>` : "") : "";
+  const big = ok && r.on ? (sp && g != null && r.why !== "empty" && r.why !== "too heavy" ? `<b>${gkg(g)}</b><small>${esc(L("Remaining"))}</small>` : r.grams != null ? `<b>${gkg(scaleStep(r.id + "+", r.grams))}</b><small>${esc(L("with spool"))}</small>` : "") : "";
   return `<li class="scalerow" data-wr="${esc(r.id)}"><span class="scaleico ${st.className}">${icon("pixxelscale")}</span><div class="grow"><b>${esc(r.name)}</b>
       <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span> · ${esc(scalePlace(r))}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${hangs}${st.title ? `<span class="sub wrfw bad">${esc(st.title)}</span>` : ""}
@@ -15143,12 +15146,13 @@ function setupScale(id, at = "") {
       ${holders.map((h, i) => `<button type="button" role="radio" data-sat="${i}" aria-checked="${same(now, where(h))}"><span class="sapic">${printerPic((printerData?.printers || []).find((p) => p.id === h.printer))}</span><span><b>${esc(h.printer_name || overview?.printers?.find((p) => p.id === h.printer)?.name || L("Printer"))}</b><small>${esc(traySlot(h.name, h.printer))}</small></span></button>`).join("")}
       <button type="button" role="radio" data-sat="-1" aria-checked="${!now}"><span class="sapic">${icon("pixxelscale")}</span><span><b>${L("On its own")}</b><small>${L("Table or wall")}</small></span></button></div>
       <p class="sub">${esc(now ? L("PixxelSpool then knows which spool hangs there and what is left.") : L("Hang a spool on it, it is weighed, then put it away again."))}</p>`;
-    if (s === "zero") return `<h4>${L("Take off only the spool")}</h4><div class="scaleoff">
-      <div><i class="off" aria-hidden="true">−</i><span><b>${L("Comes off")}</b><small>${L("Only the spool")}</small></span></div>
-      <div><i aria-hidden="true">✓</i><span><b>${L("Stays on")}</b><small>${L("Rings and end cap")}</small></span></div></div>
-      <p class="sub">${esc(L("What is on it now is not weighed later."))}</p>`;
-    if (s === "cal") return `<h4>${L("Hang something with a known weight on it")}</h4><p>${esc(L("Best is a spool you weighed on a kitchen scale. The closer to a full spool, the better."))}</p><p class="sub">${esc(L("No scale at hand? An unopened 1 kg pack of sugar or flour, hung on it in a bag, works too. With its packaging that is about 1010 g."))}</p>
-      <label class="kpi scalecal"><span class="sub">${L("Its weight")}</span><span class="kin"><input id="scaleg" inputmode="decimal" value="${esc(inW(+grams))}"><span class="sub">${WSYM()}</span></span></label>`;
+    // the axle is pink in the pictures: only it is on the scale when it is zeroed
+    const pics = (...c) => `<div class="scalepics">${c.map(([f, t, n], i) => `<figure><img src="static/scale-${f}.webp" width="520" height="390" alt=""><figcaption><b><i>${i + 1}</i>${esc(t)}</b><small>${esc(n)}</small></figcaption></figure>`).join("")}</div>`;
+    if (s === "zero") return `<h4>${L("Empty the scale")}</h4>${pics(["off", L("Take the spool off"), L("Lift it over the lip at the front.")], ["zero", L("Leave the axle empty"), L("Nothing hangs on it, nothing touches it.")])}
+      <p class="sub">${esc(L("Do this again whenever you move the scale to another place."))}</p>`;
+    if (s === "cal") return `<h4>${L("Hang up a weighed spool")}</h4>${pics(["weigh", L("Weigh only the spool"), L("On a kitchen scale.")], ["hang", L("Hang it on the scale"), L("It hangs freely and touches only the axle.")])}
+      <p class="sub">${esc(L("The fuller the spool, the better. No kitchen scale? Hang an unopened 1 kg pack of sugar or flour on it in a bag. With its packaging that is about 1010 g."))}</p>
+      <label class="kpi scalecal"><span class="sub">${L("Reference weight")}</span><span class="kin"><input id="scaleg" inputmode="decimal" value="${esc(inW(+grams))}"><span class="sub">${WSYM()}</span></span></label>`;
     return `<h4>${L("The scale is ready")}</h4><p>${esc((d || scaleOf(id))?.at ? L("Hang a spool on it and turn it slowly until it beeps. PixxelSpool then assigns it to the holder, enters what is left and reminds you to put it back once you take it off.") : L("Hang a spool on it and turn it slowly until it beeps. PixxelSpool then enters what is left."))}</p>`;
   };
   let shown = -1, moved = 0;
@@ -15175,11 +15179,13 @@ function setupScale(id, at = "") {
     }
     // PixxelSpool was restarted meanwhile: the order is gone
     if (busy && d && !o && Date.now() - sent > 4000) { busy = ""; err = L("That did not work. Please try again."); }
+    // lighter than at zero: something hung on it or touched it while it was zeroed
+    const lacks = c.online && !bad && c.steady && c.grams < -15 && step === 2;
     // before it is calibrated its grams mean nothing yet
     const real = c.calibrated && step !== 2;
-    num.textContent = !c.online || bad ? "–" : !step ? "✓" : real && c.grams != null ? fmtW(c.grams) : c.steady ? "✓" : "…"; num.classList.toggle("moving", !c.steady && step > 0);
-    note.textContent = !c.online ? L("The scale is not reachable right now") : bad ? `${st.textContent}. ${st.title}` : busy ? L("Waiting until the weight is steady …") : err || L(!step ? "connected" : c.steady ? "steady" : "moving");
-    note.classList.toggle("bad", bad || !!err && !busy || !c.online);
+    num.textContent = !c.online || bad ? "–" : lacks && !busy ? "!" : !step ? "✓" : real && c.grams != null ? fmtW(c.grams) : c.steady ? "✓" : "…"; num.classList.toggle("moving", !c.steady && step > 0);
+    note.textContent = !c.online ? L("The scale is not reachable right now") : bad ? `${st.textContent}. ${st.title}` : busy ? L("Waiting until the weight is steady …") : err || lacks && L("Lighter than at zero: go back and zero it again") || L(!step ? "connected" : c.steady ? "steady" : "moving");
+    note.classList.toggle("bad", bad || (!!err || lacks) && !busy || !c.online);
     const g = outW(plainNum(q("#scaleg")?.value ?? ""));
     next.textContent = [L("Next"), L("Set to zero"), L("Calibrate"), L("Done")][step]; next.classList.toggle("busy", !!busy);
     next.disabled = !!busy || (step === 1 || step === 2) && (!c.online || bad) || step === 2 && !(g >= 100 && g <= 5000);
@@ -15200,8 +15206,11 @@ function setupScale(id, at = "") {
     const c = d || scaleOf(id) || {};
     const asks = step === 1 && (c.calibrated || c.zero_off) && c.grams > (c.zero_off ? -50 : 50);
     if (asks && !await askConfirm(L("It still shows a weight. If something hangs on it while it is set to zero, every weight is wrong afterwards."), { title: L("Is the scale empty?"), ok: L("Yes, it is empty") })) return;
+    // far from the last calibration: mostly a wrong number, or the spool rubs somewhere
+    const g = Math.round(outW(plainNum(q("#scaleg")?.value ?? ""))), off = step === 2 && c.calibrated && !c.zero_off && c.steady && c.grams != null ? Math.round(Math.abs(c.grams - g) * 100 / g) : 0;
+    if (off >= 4 && !await askConfirm(L("This weight is {0} % away from the last calibration. Check the number, and that the spool hangs freely.", off), { title: L("Is the weight right?"), ok: L("Yes, calibrate") })) return;
     busy = step === 1 ? "zero" : "calibrate"; err = ""; sent = Date.now(); tick();
-    try { await api(`api/wreader/${id}/scale`, { method: "POST", body: { do: busy, ...(asks ? { empty: true } : {}), ...(busy === "calibrate" ? { g: Math.round(outW(plainNum(q("#scaleg").value))) } : {}) } }); }
+    try { await api(`api/wreader/${id}/scale`, { method: "POST", body: { do: busy, ...(asks ? { empty: true } : {}), ...(busy === "calibrate" ? { g } : {}) } }); }
     catch (x) { busy = ""; err = tr(x.message); tick(); }
   };
   draw();

@@ -21,7 +21,7 @@
 substitutions:
   name: pixxelscale
   friendly_name: PixxelScale
-  fw_version: "0.9.1-esphome"     # keep FW_SCALE in filament_tool/wireless_reader.py in step
+  fw_version: "0.9.2-esphome"     # keep FW_SCALE in filament_tool/wireless_reader.py in step
   hw_name: "PixxelScale neo (ESP32 DevKitC, HX711)"
   ap_ssid: "PixxelScale"
   pin_hx_dout: GPIO16
@@ -31,6 +31,14 @@ substitutions:
 packages:
   reader: !include pixxelspool-reader-esp32.yaml
 
+# a melody as soon as it is in the Wi-Fi. Once paired, PixxelSpool's first answer already plays "connected"
+wifi:
+  on_connect:
+    - if:
+        condition:
+          lambda: return id(token).state.empty();
+        then:
+          - rtttl.play: "wifi:d=16,o=6,b=180:g,c7,p,g,c7"
 
 globals:
   - id: scale_offset     # raw value with nothing on it

@@ -28,6 +28,7 @@ SETTLE_S = 60           # after a print: first its grams are counted off, then t
 OTHER_G = 25            # without a tag: this much heavier or lighter than before is another spool
 LOAD_G = 50             # zeroed with more than this on it: the zero point is wrong
 HEAVY_G = 200           # this much heavier than a full spool (or 20 %, if that is more): that weight is wrong
+STEP_G = 5              # it weighs to about this much: what is left is entered in these steps, smaller differences are no news
 ORDER_S = 60            # an order the scale did not carry out by then has failed
 WATCH_S = 20            # a window shows the live weight: the scale says hello every second (renewed while it is open)
 
@@ -91,6 +92,9 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = No
                 return {"weigh": "empty"}
             if _too_heavy(sp, grams):
                 return {"weigh": "too heavy"}
+            tare = brands.tare_g(sp)
+            if grams >= tare:
+                grams = tare + STEP_G * round((grams - tare) / STEP_G)
             w = brands.weigh(conn, sid, int(round(grams)), quiet=quiet)
     except logic.InventoryError as e:       # lighter than its empty spool: that weight is wrong
         if not quiet:
@@ -122,7 +126,7 @@ def _off_by(sid: int, grams: float) -> Optional[float]:
         return net
     rest = max(0.0, min(float(net), grams - tare))
     off = abs(rest - net * float(sp["remain_pct"]) / 100)
-    return off if off >= max(3, net / 400) else 0
+    return off if off >= max(STEP_G, net / 400) else 0
 
 
 # ---------------------------------------------------------------- calls from the scale

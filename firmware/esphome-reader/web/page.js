@@ -152,17 +152,17 @@ function drawWire(f) {
 // PixxelScale neo: load cell -> HX711 -> ESP32
 function drawCell(f) {
   const s = $("#cell"); if (!f.scale) { s.innerHTML = $("#cconns").innerHTML = ""; return; }
-  const cy = (i) => 62 + i * 30, hy = [62, 92, 122, 152], HX = 196, EX = 372;      // E+ E- A- A+; GND DT SCK VCC
+  // the HX711 lies on its side: its pins are on the two short edges, six for the load cell, four for the ESP32
+  const cy = (i) => 54.5 + i * 19, hy = [57, 87, 117, 147], HX = 160, HW = 180, EX = 396;      // E+ E- A- A+ B- B+; GND DT SCK VCC
   let b = `<rect x="14" y="22" width="46" height="200" rx="6" fill="#b9bcc2"/><circle cx="37" cy="112" r="13" fill="var(--stage)"/><circle cx="37" cy="132" r="13" fill="var(--stage)"/>`
     + [38, 58, 186, 206].map((y) => `<circle cx="37" cy="${y}" r="5" fill="var(--pcb2)"/>`).join("") + txt(37, 246, T("cell"), "", "middle");
-  b += board(HX, 30, 104, 180, 12) + `<rect x="${HX + 38}" y="88" width="28" height="52" rx="4" fill="var(--pcb2)"/>` + txt(HX + 52, 20, "HX711", "", "middle");
-  ["E+", "E−", "A−", "A+", "B−"].forEach((p, i) => { b += pad(HX, cy(i), i < 4) + txt(HX + 10, cy(i) + 5, p, i < 4 ? "in" : "off"); });
-  ["GND", "DT", "SCK", "VCC"].forEach((p, i) => { b += pad(HX + 104, hy[i], true) + txt(HX + 94, hy[i] + 4.5, p, "in pin", "end"); });
-  b += board(EX, 30, 74, 180, 12) + txt(EX + 37, 20, "ESP32", "", "middle");
-  [["GND", 62], ["16", 92], ["17", 122], ["4", 152]].forEach(([p, y]) => { b += pad(EX, y, true) + txt(EX + 12, y + 5, p, "in"); });
-  let w = [0, 1, 2, 3].map((i) => wire("c" + (i + 1), [[[60, 176 + i * 11], [84 + i * 18, 176 + i * 11], [84 + i * 18, cy(i)], [HX, cy(i)]]], [166, cy(i)])).reverse().join("");
-  w += wire("h2", [[[HX + 104, 62], [EX, 62]]], [336, 62]) + wire("h3", [[[HX + 104, 92], [EX, 92]]], [336, 92]) + wire("h4", [[[HX + 104, 122], [EX, 122]]], [336, 122])
-    + wire("h1", [[[HX + 104, 152], [EX, 152]]], [336, 152]);
+  b += board(HX, 42, HW, 120, 12) + `<rect x="${HX + 76}" y="76" width="28" height="52" rx="4" fill="var(--pcb2)"/>` + txt(HX + HW / 2, 30, "HX711", "", "middle");
+  ["E+", "E−", "A−", "A+", "B−", "B+"].forEach((p, i) => { b += pad(HX, cy(i), i < 4) + txt(HX + 10, cy(i) + 5, p, i < 4 ? "in" : "off"); });
+  ["GND", "DT", "SCK", "VCC"].forEach((p, i) => { b += pad(HX + HW, hy[i], true) + txt(HX + HW - 10, hy[i] + 4.5, p, "in pin", "end"); });
+  b += board(EX, 42, 56, 120, 12) + txt(EX + 28, 30, "ESP32", "", "middle");
+  [["GND", hy[0]], ["16", hy[1]], ["17", hy[2]], ["4", hy[3]]].forEach(([p, y]) => { b += pad(EX, y, true) + txt(EX + 12, y + 5, p, "in"); });
+  let w = [0, 1, 2, 3].map((i) => wire("c" + (i + 1), [[[60, 176 + i * 11], [72 + i * 11, 176 + i * 11], [72 + i * 11, cy(i)], [HX, cy(i)]]], [i % 2 ? 144 : 121, cy(i)])).reverse().join("");
+  w += ["h2", "h3", "h4", "h1"].map((n, i) => wire(n, [[[HX + HW, hy[i]], [EX, hy[i]]]], [368, hy[i]])).join("");
   s.setAttribute("viewBox", "0 0 460 258"); s.setAttribute("aria-label", T("cellAlt")); s.innerHTML = b + w;
   const to = (a, c) => `<b>${a}</b> → <b>${c}</b>`;
   list("#cconns", s, [["c1", to(T("cRed"), "HX711 E+")], ["c2", to(T("cBlack"), "HX711 E−")], ["c3", to(T("cWhite"), "HX711 A−")], ["c4", to(T("cGreen"), "HX711 A+")],
@@ -184,15 +184,15 @@ function drawInside(f) {
   b += `<path d="M${at(330, 1085)}H${at(110, 0)[0]}M${at(330, 1150)}H${at(125, 0)[0]}" stroke="var(--pcbline)" stroke-width="2" stroke-dasharray="4 4"/>` + name(225, 1128, "USB", "s");
   b += tile(153, 688, 28, 208, "#1a6b40", 3) + tile(65, 727, 88, 130, "#111", 5);                                // buzzer
   const ln = (n, pts) => { const d = path(pts.map((p) => at(...p))); return `<path d="${d}" fill="none" stroke="${n === "c2" ? "var(--quiet)" : n === "c3" ? "#8a8a88" : "var(--stage)"}" stroke-width="5"/><path d="${d}" fill="none" stroke="${color(n)}" stroke-width="3" stroke-linecap="round"/>`; };
-  let w = [["c1", 1217, 533, 980, 724], ["c2", 1189, 548, 993, 735], ["c3", 1161, 563, 1006, 746], ["c4", 1133, 578, 1019, 757]].map(([n, x, y, x2, y2]) => ln(n, [[x, 627], [x, y], [x2, y], [x2, y2], [777, y2]])).join("");
+  let w = [["c1", 1217, 533, 863, 775], ["c2", 1189, 548, 876, 786], ["c3", 1161, 563, 889, 797], ["c4", 1133, 578, 902, 808]].map(([n, x, y, x2, y2]) => ln(n, [[x, 627], [x, y], [x2, y], [x2, y2], [777, y2]])).join("");
   w += ln("h1", [[1105, 957], [1105, 1030], [1144, 1060], [1144, 1196], [573, 1196], [573, 978]]) + ln("h4", [[1133, 957], [1133, 1040], [1115, 1075], [1115, 1165], [630, 1165], [630, 978]])
     + ln("h3", [[1161, 957], [1161, 1030], [1130, 1070], [1130, 1180], [602, 1180], [602, 978]]) + ln("h2", [[1189, 957], [1189, 1015], [1100, 1080], [1100, 1150], [908, 1150], [908, 978]]);
   w += ln(2, [[385, 471], [338, 471], [338, 570], [571, 570], [571, 1030], [741, 1030], [741, 978]]) + ln(1, [[385, 443], [323, 443], [323, 585], [556, 585], [556, 1045], [880, 1045], [880, 1240], [908, 1240], [908, 1258]])
     + ln(3, [[385, 415], [308, 415], [308, 600], [541, 600], [541, 1060], [769, 1060], [769, 978]]) + ln(4, [[385, 387], [293, 387], [293, 615], [526, 615], [526, 1076], [853, 1076], [853, 978]]);
-  w += ln("g", [[188, 890], [451, 890], [451, 1229], [546, 1229], [546, 1258]]) + ln(5, [[188, 872], [466, 872], [466, 1214], [685, 1214], [685, 1258]]);
-  w += tile(480, 722, 101, 42, "#3fb0bd", 3) + tile(876, 720, 101, 42, "#3fb0bd", 3) + tile(1058, 1096, 128, 42, "#3fb0bd", 3);      // cable loops
+  w += ln("g", [[188, 871], [490, 871], [490, 1229], [546, 1229], [546, 1258]]) + ln(5, [[188, 856], [505, 856], [505, 1214], [685, 1214], [685, 1258]]);
+  w += tile(480, 722, 101, 42, "#3fb0bd", 3) + tile(1058, 1096, 128, 42, "#3fb0bd", 3) + tile(407, 815, 72, 97, "#3fb0bd", 3);      // cable loops
   // the NFC module sits in the cover, so it lies over everything
-  b = `<g>${b}</g>${w}${tile(472, 209, 470, 440, "var(--nfc)", 8, ' fill-opacity=".62" stroke="var(--nfc)" stroke-width="2"')}` + [387, 415, 443, 471].map((y) => tile(373, y - 12, 152, 24, "#111", 2)).join("");
+  b = `<g>${b}</g>${w}${tile(472, 209, 470, 440, "var(--nfc)", 8, ' fill-opacity=".62" stroke="var(--nfc)" stroke-width="2"')}` + [387, 415, 443, 471].map((y) => tile(373, y - 12, 152, 24, "#111", 2)).join("") + tile(836, 556, 95, 88, "#3fb0bd", 3);      // loop for the wires of the load cell, next to the NFC module
   b += name(735, 322, T("nfcIn")) + name(735, 386, T("nfcIn2")) + name(1147, 800, "HX711") + name(707, 1128, "ESP32") + `<text x="230" y="205" text-anchor="middle" style="font-size:11px;fill:#222">kg</text>`
     + name(62, 655, T("buzzer"), "pin", "start");
   s.setAttribute("aria-label", T("inCap")); s.innerHTML = b;
