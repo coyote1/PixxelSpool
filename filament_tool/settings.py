@@ -146,12 +146,15 @@ def changes(fn):
     return run
 
 
+GONE = ("tips_seen", "new_models_seen")      # keys of older versions, no longer used
+
+
 def _store(cur: dict, keep: bool = True) -> None:
     """Write the settings in one step: a power cut while saving must never leave half a file (the storages, orders and
     credits live here), and another thread never reads one. keep: keys in the file this version does not know stay, a
     newer version wrote them."""
     if keep:
-        cur = {**cur, **{k: v for k, v in _as_dict(PATH).items() if k not in DEFAULTS and k not in cur}}
+        cur = {**cur, **{k: v for k, v in _as_dict(PATH).items() if k not in DEFAULTS and k not in cur and k not in GONE}}
     PATH.parent.mkdir(parents=True, exist_ok=True)
     tmp = PATH.with_name("settings.json.tmp")
     # readable for this user only, like the other files in there (orders and prices are nobody else's business)
