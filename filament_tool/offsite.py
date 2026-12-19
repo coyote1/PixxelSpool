@@ -253,7 +253,10 @@ def run(force: bool = False) -> Optional[dict]:
         t = _connect(c)
         try:
             t.ensure_dir()
-            _upload(t, name, data)
+            try:
+                _upload(t, name, data)
+            except (ConnectionError, EOFError, TimeoutError):
+                raise ValueError("The connection broke off during the upload")
             mine = sorted((n for n in t.list() if n.startswith(PREFIX) and n.endswith((".zip", EXT_LOCKED))),
                           key=lambda n: n.rsplit(".", 1)[0])   # by date, whether protected or not
             removed = 0
@@ -264,8 +267,6 @@ def run(force: bool = False) -> Optional[dict]:
         result.update(ok=True, file=name, size=len(data), removed=removed)
     except ValueError as e:
         result["error"] = str(e)
-    except (ConnectionError, EOFError, TimeoutError):
-        result["error"] = "The connection broke off during the upload"
     except Exception as e:
         result["error"] = (str(e).strip().splitlines() or [e.__class__.__name__])[0][:200]
     c = load()
