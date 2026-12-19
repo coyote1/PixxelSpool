@@ -3962,7 +3962,6 @@
  "New name for the scale:": "Nouveau nom de la balance :",
  "New spool: add it to storage": "Nouvelle bobine : ajoute-la au stock",
  "New spool: add it to storage, then it gets its weight.": "Nouvelle bobine : ajoute-la au stock, elle reçoit ensuite son poids.",
- "No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later.": "Sans bobine. Les bagues et l’embout qui restent toujours sur l’axe doivent y être maintenant, pour ne pas être pesés ensuite.",
  "Nothing on it": "Rien dessus",
  "On its own": "Toute seule",
  "Open the scale’s page": "Ouvrir la page de la balance",
@@ -3975,7 +3974,6 @@
  "Spool without a read tag: turn it until it beeps, or assign it at the external holder.": "Bobine pas encore reconnue : tourne-la jusqu’au bip ou attribue-la au support externe.",
  "Spool without a read tag: turn it until it beeps.": "Bobine pas encore reconnue : tourne-la jusqu’au bip.",
  "Stands on its own": "toute seule",
- "Take everything off": "Retire tout",
  "That did not work: the weight was not steady. Leave the scale alone for a moment and try again.": "Cela n’a pas marché : le poids n’était pas stable. Laisse la balance tranquille un instant et réessaie.",
  "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.": "La balance installe le nouveau firmware (lancé {0}). Elle redémarre toute seule, cela prend environ une minute.",
  "The scale is not reachable right now": "La balance n’est pas joignable pour le moment",
@@ -4088,5 +4086,11 @@
  "PixxelSpool then knows which spool hangs there and what is left.": "PixxelSpool sait alors quelle bobine y est accrochée et ce qu'il en reste.",
  "Hang a spool on it, it is weighed, then put it away again.": "Accroche une bobine, elle est pesée, puis tu la ranges.",
  "External spool left": "Bobine externe gauche",
- "External spool right": "Bobine externe droite"
+ "External spool right": "Bobine externe droite",
+ "Take off only the spool": "Retire seulement la bobine",
+ "Comes off": "À retirer",
+ "Stays on": "Reste en place",
+ "Rings and end cap": "Bagues et capuchon",
+ "What is on it now is not weighed later.": "Ce qui est en place maintenant ne sera pas pesé ensuite.",
+ "Only the spool": "Seulement la bobine"
 }

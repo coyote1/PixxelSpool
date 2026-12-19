@@ -3962,7 +3962,6 @@
  "New name for the scale:": "Neuer Name für die Waage:",
  "New spool: add it to storage": "Neue Rolle: erst einlagern",
  "New spool: add it to storage, then it gets its weight.": "Neue Rolle: Lager sie ein, dann bekommt sie ihr Gewicht.",
- "No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later.": "Keine Rolle darauf. Die Ringe und die Endkappe, die immer auf der Achse bleiben, gehören jetzt drauf, damit sie später nicht mitgewogen werden.",
  "Nothing on it": "Nichts darauf",
  "On its own": "Für sich allein",
  "Open the scale’s page": "Seite der Waage öffnen",
@@ -3975,7 +3974,6 @@
  "Spool without a read tag: turn it until it beeps, or assign it at the external holder.": "Rolle noch nicht erkannt: Dreh sie, bis es piept, oder ordne sie beim externen Halter zu.",
  "Spool without a read tag: turn it until it beeps.": "Rolle noch nicht erkannt: Dreh sie, bis es piept.",
  "Stands on its own": "steht für sich allein",
- "Take everything off": "Nimm alles ab",
  "That did not work: the weight was not steady. Leave the scale alone for a moment and try again.": "Das hat nicht geklappt: Das Gewicht war nicht ruhig. Lass die Waage kurz in Ruhe und versuch es noch mal.",
  "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.": "Die Waage spielt die neue Firmware auf (gestartet {0}). Sie startet von selbst neu, das dauert etwa eine Minute.",
  "The scale is not reachable right now": "Die Waage ist gerade nicht erreichbar",
@@ -4088,5 +4086,11 @@
  "PixxelSpool then knows which spool hangs there and what is left.": "PixxelSpool weiß dann, welche Rolle dort hängt und was noch drauf ist.",
  "Hang a spool on it, it is weighed, then put it away again.": "Rolle darauf, sie wird gewogen, dann räumst du sie wieder weg.",
  "External spool left": "Externe Spule links",
- "External spool right": "Externe Spule rechts"
+ "External spool right": "Externe Spule rechts",
+ "Take off only the spool": "Nimm nur die Rolle ab",
+ "Comes off": "Kommt ab",
+ "Stays on": "Bleibt dran",
+ "Rings and end cap": "Ringe und Endkappe",
+ "What is on it now is not weighed later.": "Was jetzt dran ist, wird später nicht mitgewogen.",
+ "Only the spool": "Nur die Rolle"
 }

@@ -14489,7 +14489,10 @@ function setupScale(id, at = "") {
       ${holders.map((h, i) => `<button type="button" role="radio" data-sat="${i}" aria-checked="${same(now, where(h))}"><span class="sapic">${printerPic(overview?.printers?.find((p) => p.id === h.printer))}</span><span><b>${esc(h.printer_name || L("Printer"))}</b><small>${esc(slotName(h.name, h.printer))}</small></span></button>`).join("")}
       <button type="button" role="radio" data-sat="-1" aria-checked="${!now}"><span class="sapic">${icon("pixxelscale")}</span><span><b>${L("On its own")}</b><small>${L("Table or wall")}</small></span></button></div>
       <p class="sub">${esc(now ? L("PixxelSpool then knows which spool hangs there and what is left.") : L("Hang a spool on it, it is weighed, then put it away again."))}</p>`;
-    if (s === "zero") return `<h4>${L("Take everything off")}</h4><p>${esc(L("No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later."))}</p>`;
+    if (s === "zero") return `<h4>${L("Take off only the spool")}</h4><div class="scaleoff">
+      <div><i class="off" aria-hidden="true">−</i><span><b>${L("Comes off")}</b><small>${L("Only the spool")}</small></span></div>
+      <div><i aria-hidden="true">✓</i><span><b>${L("Stays on")}</b><small>${L("Rings and end cap")}</small></span></div></div>
+      <p class="sub">${esc(L("What is on it now is not weighed later."))}</p>`;
     if (s === "cal") return `<h4>${L("Hang something with a known weight on it")}</h4><p>${esc(L("Best is a spool you weighed on a kitchen scale. The closer to a full spool, the better."))}</p><p class="sub">${esc(L("No scale at hand? An unopened 1 kg pack of sugar or flour, hung on it in a bag, works too. With its packaging that is about 1010 g."))}</p>
       <label class="kpi scalecal"><span class="sub">${L("Its weight")}</span><span class="kin"><input id="scaleg" inputmode="decimal" value="${esc(inW(+grams))}"><span class="sub">${WSYM()}</span></span></label>`;
     return `<h4>${L("The scale is ready")}</h4><p>${esc((d || scaleOf(id))?.at ? L("Hang a spool on it and turn it slowly until it beeps. PixxelSpool then assigns it to the holder, enters what is left and reminds you to put it back once you take it off.") : L("Hang a spool on it and turn it slowly until it beeps. PixxelSpool then enters what is left."))}</p>`;

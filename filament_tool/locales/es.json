@@ -3962,7 +3962,6 @@
  "New name for the scale:": "Nuevo nombre de la báscula:",
  "New spool: add it to storage": "Bobina nueva: añádela al almacén",
  "New spool: add it to storage, then it gets its weight.": "Bobina nueva: añádela al almacén y recibirá su peso.",
- "No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later.": "Sin bobina. Los anillos y la tapa que siempre quedan en el eje deben estar puestos ahora, así no se pesan después.",
  "Nothing on it": "Nada colgado",
  "On its own": "Por separado",
  "Open the scale’s page": "Abrir la página de la báscula",
@@ -3975,7 +3974,6 @@
  "Spool without a read tag: turn it until it beeps, or assign it at the external holder.": "Bobina aún sin reconocer: gírala hasta que pite o asígnala en el soporte externo.",
  "Spool without a read tag: turn it until it beeps.": "Bobina aún sin reconocer: gírala hasta que pite.",
  "Stands on its own": "por separado",
- "Take everything off": "Quita todo",
  "That did not work: the weight was not steady. Leave the scale alone for a moment and try again.": "No ha funcionado: el peso no estaba estable. Deja la báscula quieta un momento y vuelve a intentarlo.",
  "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.": "La báscula está instalando el nuevo firmware (inicio: {0}). Se reinicia sola, tarda un minuto más o menos.",
  "The scale is not reachable right now": "La báscula no está accesible ahora mismo",
@@ -4088,5 +4086,11 @@
  "PixxelSpool then knows which spool hangs there and what is left.": "PixxelSpool sabe entonces qué bobina cuelga ahí y cuánto queda.",
  "Hang a spool on it, it is weighed, then put it away again.": "Cuelga una bobina, se pesa y la vuelves a guardar.",
  "External spool left": "Bobina externa izquierda",
- "External spool right": "Bobina externa derecha"
+ "External spool right": "Bobina externa derecha",
+ "Take off only the spool": "Quita solo la bobina",
+ "Comes off": "Se quita",
+ "Stays on": "Se queda",
+ "Rings and end cap": "Anillos y tapa",
+ "What is on it now is not weighed later.": "Lo que hay ahora no se pesará después.",
+ "Only the spool": "Solo la bobina"
 }

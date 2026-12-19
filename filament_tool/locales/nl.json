@@ -3962,7 +3962,6 @@
  "New name for the scale:": "Nieuwe naam voor de weegschaal:",
  "New spool: add it to storage": "Nieuwe spoel: leg hem eerst op voorraad",
  "New spool: add it to storage, then it gets its weight.": "Nieuwe spoel: leg hem op voorraad, dan krijgt hij zijn gewicht.",
- "No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later.": "Geen spoel erop. De ringen en de eindkap die altijd op de as blijven, horen er nu wel op, zodat ze later niet worden meegewogen.",
  "Nothing on it": "Niets erop",
  "On its own": "Op zichzelf",
  "Open the scale’s page": "Pagina van de weegschaal openen",
@@ -3975,7 +3974,6 @@
  "Spool without a read tag: turn it until it beeps, or assign it at the external holder.": "Spoel nog niet herkend: draai hem tot het piept of wijs hem toe bij de externe houder.",
  "Spool without a read tag: turn it until it beeps.": "Spoel nog niet herkend: draai hem tot het piept.",
  "Stands on its own": "staat op zichzelf",
- "Take everything off": "Haal alles eraf",
  "That did not work: the weight was not steady. Leave the scale alone for a moment and try again.": "Dat lukte niet: het gewicht was niet stabiel. Laat de weegschaal even met rust en probeer het opnieuw.",
  "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.": "De weegschaal installeert de nieuwe firmware (gestart {0}). Hij herstart vanzelf, dat duurt ongeveer een minuut.",
  "The scale is not reachable right now": "De weegschaal is nu niet bereikbaar",
@@ -4088,5 +4086,11 @@
  "PixxelSpool then knows which spool hangs there and what is left.": "PixxelSpool weet dan welke spoel daar hangt en wat er nog op zit.",
  "Hang a spool on it, it is weighed, then put it away again.": "Hang er een spoel op, hij wordt gewogen, daarna ruim je hem weer op.",
  "External spool left": "Externe spoel links",
- "External spool right": "Externe spoel rechts"
+ "External spool right": "Externe spoel rechts",
+ "Take off only the spool": "Haal alleen de spoel eraf",
+ "Comes off": "Gaat eraf",
+ "Stays on": "Blijft erop",
+ "Rings and end cap": "Ringen en eindkap",
+ "What is on it now is not weighed later.": "Wat er nu op zit, wordt later niet meegewogen.",
+ "Only the spool": "Alleen de spoel"
 }
