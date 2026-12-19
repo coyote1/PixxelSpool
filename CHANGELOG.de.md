@@ -27,7 +27,7 @@ PixxelSpool selbst eine Sicherung.
 - **Käufe aus anderen Shops** mit Rollen, sonstigen Posten, Versand und Beleg. Was PixxelSpool auf dem Beleg erkennt, füllt es vor; jeder andere Beleg lässt sich trotzdem ablegen.
 - **Lieferanten** mit Webseite, üblichem Versanddienst und Notiz, dazu Einkäufe und Summe.
 - **Alle Bestellungen in einem Fenster** mit Filtern und Suche nach Nummer, Datum, Farbe, Artikel oder Betrag.
-- **Pakete:** eine Bestellung oder Farbe auf mehrere Pakete verteilen; auch Bestellungen ohne Filament haben Sendungslink und „Angekommen“.
+- **Pakete:** eine Bestellung oder Farbe auf mehrere Pakete verteilen; das geht auch bei Bestellungen ohne Filament, mit Sendungslink und „Angekommen“.
 - **Reklamationen** mit Grund, Ticketnummer, Status und Erstattung.
 - **Ersatzteile und Zubehör:** Bestand, Mindestbestand, Preis und Lebensdauer. Eingebaute Teile zählen Druckstunden, die Glocke meldet, wenn eins fällig ist.
 - **Monatsbudget** mit Balken und Hinweis kurz vor der Grenze.

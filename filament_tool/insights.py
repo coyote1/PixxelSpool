@@ -1170,25 +1170,98 @@ def running_goods(st: dict) -> list:
         if str(o.get("date") or "")[:10] < since or not (o.get("name") or o.get("goods") or o.get("subtotal")):
             continue
         out.append({"id": o["id"], "kind": o.get("kind"), "shop": o.get("shop") or "", "date": str(o.get("date") or "")[:10],
-                    "total": o.get("total"), "goods": [{"name": g["name"], "qty": g.get("qty") or 1} for g in o["goods_lines"]] if isinstance(o.get("goods_lines"), list) and o["goods_lines"] else order_goods(o),
-                    "parcel": o.get("parcel"), "invoice": bool(o.get("invoice")), "supplier": o.get("supplier") or ""})
+                    "total": o.get("total"), "goods": [{"name": g["name"], "qty": g.get("qty") or 1} for g in goods_of(o)],
+                    "parcels": _goods_parcels(o, _running_list(o)), "invoice": bool(o.get("invoice")), "supplier": o.get("supplier") or ""})
     out.sort(key=lambda x: x["date"], reverse=True)
     return out
 
 
+def _goods_parcels(o: dict, goods: list) -> list:
+    """The parcels of an order without filament: [{id, carrier, tracking, date, items: {place in goods: how many}}].
+    A parcel remembers its things by name and place: one renamed later, or read anew from the invoice, stays in it."""
+    raw = [p for p in o.get("parcels") or [] if isinstance(p, dict)] if isinstance(o.get("parcels"), list) else \
+        [{**o["parcel"], "id": "p1"}] if isinstance(o.get("parcel"), dict) else []      # one for everything, as it was at first
+    left, out = [int(g.get("qty") or 1) for g in goods], []
+    for p in raw:
+        out.append({"id": str(p.get("id") or ""), "carrier": str(p.get("carrier") or ""), "tracking": str(p.get("tracking") or ""),
+                    "date": str(p.get("date") or "")[:10], "items": {}})
+    def take(k: int, i: int, want: int) -> int:
+        n = min(want, left[i])
+        if n > 0:
+            left[i] -= n
+            out[k]["items"][i] = out[k]["items"].get(i, 0) + n
+        return max(0, want - n)
+    todo = []
+    for k, p in enumerate(raw):
+        if not isinstance(p.get("goods"), list):
+            for i in range(len(goods)):
+                take(k, i, left[i])
+        else:
+            todo += [[k, g.get("i"), str(g.get("name") or ""), int(g.get("qty") or 1), p.get("of")] for g in p["goods"] if isinstance(g, dict)]
+    for same in (lambda t, i: t[1] == i and t[2] == goods[i]["name"], lambda t, i: t[2] == goods[i]["name"],
+                 lambda t, i: t[1] == i and t[4] == len(goods)):
+        for t in todo:
+            for i in range(len(goods)):
+                if t[3] and same(t, i):
+                    t[3] = take(t[0], i, t[3])
+    return out
+
+
+def _with_parcels(o: dict, goods: list, lst: list) -> dict:
+    """The order with these parcels (as _goods_parcels lists them), written with the names its things have now."""
+    o = {x: v for x, v in o.items() if x not in ("parcel", "parcels")}
+    if lst:
+        o["parcels"] = [{**{x: v for x, v in p.items() if x != "items"}, "of": len(goods),
+                         "goods": [{"i": i, "name": goods[i]["name"], "qty": n} for i, n in sorted(p["items"].items())]} for p in lst[:50]]
+    return o
+
+
+def _follow_parcels(old: dict, o: dict) -> dict:
+    """The order after its things were edited: what was in a parcel stays in it, what is new is not shipped yet."""
+    if not (old.get("parcels") or old.get("parcel")) or not _goods_only(o):
+        return o
+    was, now = _running_list(old), _running_list(o)
+    before = _with_parcels(old, was, _goods_parcels(old, was))
+    return _with_parcels(o, now, _goods_parcels({**o, "parcels": before.get("parcels")}, now))
+
+
+def _running_list(o: dict) -> list:
+    """The things of an order without filament; at least one, so that a parcel has something in it."""
+    return [{"name": str(g.get("name") or ""), "qty": int(g.get("qty") or 1)} for g in goods_of(o)] or [{"name": "", "qty": 1}]
+
+
 @settings.changes
-def order_parcel(oid: str, carrier: str = "", tracking: str = "") -> None:
-    """The parcel of an order without filament (carrier, tracking number); both empty: no parcel."""
+def order_parcel(oid: str, carrier: str = "", tracking: str = "", items: Optional[dict] = None, parcel: Optional[str] = None) -> None:
+    """A parcel of an order without filament: what is in it ({place in its goods: how many}), carrier and tracking
+    number. A new one without parcel id; nothing in it removes the parcel."""
     st = settings.load()
     orders = list(st.get("orders") or [])
     k = next((n for n, o in enumerate(orders) if isinstance(o, dict) and o.get("id") == oid), None)
     if k is None or not _goods_only(orders[k]):
         raise ValueError("Order not found")
-    carrier, tracking = str(carrier or "")[:20], " ".join(str(tracking or "").split())[:60]
-    o = {x: v for x, v in orders[k].items() if x != "parcel"}
-    if carrier or tracking:
-        o["parcel"] = {"carrier": carrier, "tracking": tracking, "date": (orders[k].get("parcel") or {}).get("date") or datetime.now().strftime("%Y-%m-%d")}
-    orders[k] = o
+    goods = _running_list(orders[k])
+    lst = _goods_parcels(orders[k], goods)
+    old = next((p for p in lst if p["id"] == parcel), None) if parcel else None
+    if parcel and not old:
+        raise ValueError("Parcel not found")
+    try:
+        want = {int(i): int(n) for i, n in (items or {}).items()}
+    except (TypeError, ValueError, AttributeError):
+        raise ValueError("Invalid request")
+    if any(not 0 <= i < len(goods) or n < 1 for i, n in want.items()):
+        raise ValueError("Invalid request")
+    others = [p for p in lst if p is not old]
+    want = {i: min(n, goods[i]["qty"] - sum(p["items"].get(i, 0) for p in others)) for i, n in want.items()}
+    want = {i: n for i, n in want.items() if n > 0}
+    if items and not want:
+        raise ValueError("This is in another parcel already")
+    if want:
+        p = {"id": old["id"] if old else "p" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:19], "carrier": carrier if carrier in CARRIERS else "",
+             "tracking": " ".join(str(tracking or "").split())[:60], "date": old["date"] if old else datetime.now().strftime("%Y-%m-%d"), "items": want}
+        lst = [p if x is old else x for x in lst] if old else lst + [p]
+    else:
+        lst = others
+    orders[k] = _with_parcels(orders[k], goods, lst)
     settings.save({"orders": orders})
 
 
@@ -1446,6 +1519,7 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
     base = sorders if sorders is not None and not isinstance(st.get("suppliers"), list) else (st.get("orders") or [])
     if old:     # the purchase changed: what else it has (receipt, complaints) stays
         order = {**{k: v for k, v in old.items() if k not in ("name", "goods", "goods_lines")}, **order}
+        order = _follow_parcels(old, order)
         settings.save({"orders": [order if isinstance(o, dict) and o.get("id") == oid else o for o in base], "suppliers": sups, **_claims_follow(st, oid, gl)})
     else:
         settings.save({"orders": base + [order], "suppliers": sups})
@@ -1811,6 +1885,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
             raise ValueError("Enter at least one item, or delete the order")
         o["goods_lines"] = gl
         o["name"] = _goods_name(gl)
+        o = _follow_parcels(old, o)
         if any(g["total"] is not None for g in gl) or priced:
             # a discount of the whole order (on the invoice) is not in its lines: it stays
             less = max(0.0, cost(was) - float(old.get("subtotal") or 0)) if priced and old.get("invoice") else 0.0

@@ -274,8 +274,13 @@ def _clean_order(o: dict) -> dict:
                     it[n] = None
             rows.append(it)
         o[k] = rows
-    if "invoice" in o and not isinstance(o["invoice"], dict):
-        o.pop("invoice")
+    for k in ("invoice", "parcel"):
+        if k in o and not isinstance(o[k], dict):
+            o.pop(k)
+    if "parcels" in o:
+        ok = [p for p in o["parcels"] if isinstance(p, dict) and re.fullmatch(r"[\w-]{1,20}", str(p.get("id") or ""))] if isinstance(o["parcels"], list) else []
+        o["parcels"] = [{**p, "goods": [{"i": _number(g.get("i"), True, 0, 9999), "name": str(g.get("name") or "")[:80], "qty": _number(g.get("qty"), True, 1, 9999) or 1}
+                                        for g in (p.get("goods") if isinstance(p.get("goods"), list) else []) if isinstance(g, dict)]} for p in ok[:50]]
     return o
 
 

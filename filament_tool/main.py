@@ -5463,9 +5463,11 @@ def order_other(payload: dict = Body(...)):
 
 @app.post("/api/orders/{oid}/parcel")
 def order_parcel(oid: str, payload: dict = Body(default={})):
-    """The parcel of an order without filament: {"carrier", "tracking"}, both empty removes it."""
+    """A parcel of an order without filament: {"items": {place in its goods: how many}, "carrier", "tracking",
+    "id": parcel to change}; no items removes it."""
     try:
-        insights.order_parcel(oid[:20], str(payload.get("carrier") or ""), str(payload.get("tracking") or ""))
+        insights.order_parcel(oid[:20], str(payload.get("carrier") or ""), str(payload.get("tracking") or ""),
+                              payload.get("items") or {}, str(payload.get("id") or "")[:20] or None)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})

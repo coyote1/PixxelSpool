@@ -101,8 +101,8 @@ def _text_of(data: bytes) -> str:
             if body is not None and len(body.get_data()) > PAGE_MAX or time.monotonic() > end:
                 raise InvoiceError("The file is too large for an invoice")
             for ln in (p.extract_text() or "").splitlines():
-                ln = ln.strip()[:1000]
-                if ln and size < 300000:
+                ln = ln[:1000]          # the space at its end stays: it marks a name that goes on in the next row
+                if ln.strip() and size < 300000:
                     out.append(ln)
                     size += len(ln) + 1
             if size >= 300000:
@@ -136,13 +136,14 @@ def parse(text: str) -> dict:
     if not order_no or "SKU:" not in text:
         raise InvoiceError("PixxelSpool cannot read this invoice of the Bambu Lab store")
     lines, name, cur = [], [], None
+    whole = False       # since the last line nothing but its successor's name: no page break with the rest of a variant
     raw = [x.lstrip() for x in text.splitlines()]   # a name the PDF wraps keeps a space at the end of its first row
     rows = [x.strip() for x in raw]
     i = 0
     while i < len(rows):
         row = rows[i]
         if _HEAD.match(row) or _STOP.match(row) or not row:
-            name, cur = [], None
+            name, cur, whole = [], None, whole and not row
             i += 1
             continue
         if row.startswith("SKU:"):
@@ -154,7 +155,7 @@ def parse(text: str) -> dict:
             # of the previous line's variant ("Nachfüllung / 1 kg") or a "Gift" mark
             title = name[-1].strip() if name else ""
             k = len(name) - 2               # rows before it that end in "-" or a space are the start of the same name
-            while k >= 0 and name[k].strip().lower() != "gift" and (name[k].endswith(" ") or name[k].rstrip().endswith("-")):
+            while k >= 0 and name[k].strip().lower() != "gift" and (whole or name[k].endswith(" ") or name[k].rstrip().endswith("-")):
                 title = name[k].strip() + " " + title
                 k -= 1
             # a spool the store gave away is marked "Gift" above its name
@@ -170,7 +171,7 @@ def parse(text: str) -> dict:
                 vals = [(-1 if s else 1) * _num(v) for s, _, v in money]
                 cur.update(qty=int(m.group(1)), list=vals[0], total=vals[-1], currency=money[0][1].strip())
                 lines.append(cur)
-                cur = None
+                cur, whole = None, True
             else:
                 cur["variant_text"] += (" " if cur["variant_text"] else "") + row
             i += 1

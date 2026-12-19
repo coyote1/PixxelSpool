@@ -6809,6 +6809,37 @@ function parcelSheet(title, body, pa, car, foot) {
   setTimeout(() => wrap.querySelector(matchMedia("(hover: hover)").matches ? "#pTrk" : ".sheetx")?.focus({ preventScroll: true }), 50);
   return { wrap, close, values: () => ({ carrier: wrap.querySelector("[data-car].on")?.dataset.car || "", tracking: wrap.querySelector("#pTrk").value.trim() }) };
 }
+// what is in a parcel, as tiles to tick: all = [{id, n, max, on, tile}] (of max, n are in it), unit(n, k): the sentence that counts them.
+// save(picked, values) gets the ticked ones, none = remove the parcel
+function parcelPick({ title, all, unit, each, pa, car, edit, save }) {
+  const cnt = (c) => c.max > 1 ? `<span class="pqty" role="group" aria-label="${esc(each)}"><button type="button" class="small" data-pq="${c.id}" data-d="-1" aria-label="${esc(L("One less"))}">−</button><b><span data-pn="${c.id}">${c.n}</span><small>/${c.max}</small></b><button type="button" class="small" data-pq="${c.id}" data-d="1" aria-label="${esc(L("One more"))}">+</button></span>` : "";
+  const { wrap, close, values } = parcelSheet(title,
+    `<div class="prnday"><span>${L("What is in it?")}</span><span class="sub" data-psum></span>${all.length > 1 ? `<button type="button" class="linkbtn" data-pall></button>` : ""}</div>
+    <ul class="otiles ptiles">${all.map((c) => `<li><label class="ordchk"><input type="checkbox" data-pi="${c.id}" ${c.on ? "checked" : ""}>${c.tile}</label>${cnt(c)}</li>`).join("")}</ul>`,
+    pa, car, edit ? `<button class="danger" data-pdel>${L("Remove parcel")}</button>` : "");
+  const on = (c) => wrap.querySelector(`[data-pi="${c.id}"]`).checked;
+  const done = async (picked) => { try { await save(picked, values()); close(); } catch (err) { toast(tr(err.message)); } };
+  // #114: one button ticks or unticks all ("Select none" while all are ticked)
+  const sync = () => {
+    wrap.querySelector("[data-pok]").disabled = !all.some(on);
+    const b = wrap.querySelector("[data-pall]");
+    if (b) b.textContent = all.every(on) ? L("Select none") : L("Select all");
+    wrap.querySelector("[data-psum]").textContent = unit(all.reduce((a, c) => a + (on(c) ? c.n : 0), 0), all.reduce((a, c) => a + c.max, 0));
+  };
+  wrap.onchange = sync;
+  sync();
+  wrap.onclick = (e) => {
+    if (e.target === wrap || e.target.closest("[data-px]")) return close();
+    if (e.target.closest("[data-pall]")) { const v = !all.every(on); wrap.querySelectorAll("[data-pi]").forEach((x) => (x.checked = v)); return sync(); }
+    const q = e.target.closest("[data-pq]");
+    if (q) {      // how many of it are in the parcel; setting a number ticks it
+      const c = all.find((x) => x.id === +q.dataset.pq); c.n = Math.max(1, Math.min(c.max, c.n + +q.dataset.d));
+      wrap.querySelector(`[data-pn="${c.id}"]`).textContent = c.n; wrap.querySelector(`[data-pi="${c.id}"]`).checked = true; return sync();
+    }
+    if (e.target.closest("[data-pdel]")) return done([]);
+    if (e.target.closest("[data-pok]")) return done(all.filter(on));
+  };
+}
 function parcelDialog(order, id) {
   const rows = (insights?.shopping?.noted || []).filter((x) => x.state === "ordered" && (x.order || "") === order);
   // per color: the spools in this parcel and those not shipped yet (a color can come in several parcels)
@@ -6821,40 +6852,15 @@ function parcelDialog(order, id) {
     if (mine) c.inThis += x.qty || 1; else c.free += x.qty || 1;
   }
   if (!all.length) return;
-  for (const c of all) { c.max = c.inThis + c.free; c.n = id ? c.inThis || c.max : c.max; c.on = !id || c.inThis > 0; }
+  for (const c of all) { c.max = c.inThis + c.free; c.n = id ? c.inThis || c.max : c.max; c.on = !id || c.inThis > 0;
+    c.tile = `${sw(c)}<span class="otn"><b>${esc(cname(c))}</b><small>${esc([c.line, c.bambu_no].filter(Boolean).join(" · "))}${c.refill ? ` · <span class="orf">${L("Refill")}</span>` : ""}</small></span>`; }
   const pa = id ? rows.find((x) => x.parcel?.id === id)?.parcel : null;
-  const cnt = (c) => c.max > 1 ? `<span class="pqty" role="group" aria-label="${esc(L("Spools in this parcel"))}"><button type="button" class="small" data-pq="${c.id}" data-d="-1" aria-label="${esc(L("One less"))}">−</button><b><span data-pn="${c.id}">${c.n}</span><small>/${c.max}</small></b><button type="button" class="small" data-pq="${c.id}" data-d="1" aria-label="${esc(L("One more"))}">+</button></span>` : "";
-  const { wrap, close, values } = parcelSheet(L(id ? "Edit parcel" : rows.some((x) => x.parcel) ? "Add another parcel" : "Add a parcel"),
-    `<div class="prnday"><span>${L("What is in it?")}</span><span class="sub" data-psum></span>${all.length > 1 ? `<button type="button" class="linkbtn" data-pall></button>` : ""}</div>
-    <ul class="otiles ptiles">${all.map((c) => `<li><label class="ordchk"><input type="checkbox" data-pi="${c.id}" ${c.on ? "checked" : ""}>${sw(c)}<span class="otn"><b>${esc(cname(c))}</b><small>${esc([c.line, c.bambu_no].filter(Boolean).join(" · "))}${c.refill ? ` · <span class="orf">${L("Refill")}</span>` : ""}</small></span></label>${cnt(c)}</li>`).join("")}</ul>`,
-    pa, pa?.carrier, id ? `<button class="danger" data-pdel>${L("Remove parcel")}</button>` : "");
-  const save = async (ids) => {
-    const counts = Object.fromEntries(all.filter((c) => c.max > 1 && ids.includes(c.id)).map((c) => [c.id, c.n]));
-    try { insights = await api("api/parcels", { method: "POST", body: { order, id: id || null, ids, counts, ...values() } });
-      close(); drawInsights(); drawCatalog(); }
-    catch (err) { toast(tr(err.message)); }
-  };
-  // #114: one button ticks or unticks all spools ("Select none" while all are ticked)
-  const sync = () => {
-    wrap.querySelector("[data-pok]").disabled = !wrap.querySelector("[data-pi]:checked");
-    const b = wrap.querySelector("[data-pall]");
-    if (b) b.textContent = wrap.querySelector("[data-pi]:not(:checked)") ? L("Select all") : L("Select none");
-    const on = (c) => wrap.querySelector(`[data-pi="${c.id}"]`).checked;
-    wrap.querySelector("[data-psum]").textContent = L("{0} of {1} spools", all.reduce((a, c) => a + (on(c) ? c.n : 0), 0), all.reduce((a, c) => a + c.max, 0));
-  };
-  wrap.onchange = sync;
-  sync();
-  wrap.onclick = (e) => {
-    if (e.target === wrap || e.target.closest("[data-px]")) return close();
-    if (e.target.closest("[data-pall]")) { const on = !!wrap.querySelector("[data-pi]:not(:checked)"); wrap.querySelectorAll("[data-pi]").forEach((x) => (x.checked = on)); return sync(); }
-    const q = e.target.closest("[data-pq]");
-    if (q) {      // how many spools of this color are in the parcel; setting a number ticks the color
-      const c = all.find((x) => x.id === +q.dataset.pq); c.n = Math.max(1, Math.min(c.max, c.n + +q.dataset.d));
-      wrap.querySelector(`[data-pn="${c.id}"]`).textContent = c.n; wrap.querySelector(`[data-pi="${c.id}"]`).checked = true; return sync();
-    }
-    if (e.target.closest("[data-pdel]")) return save([]);
-    if (e.target.closest("[data-pok]")) return save([...wrap.querySelectorAll("[data-pi]:checked")].map((x) => +x.dataset.pi));
-  };
+  parcelPick({ title: L(id ? "Edit parcel" : rows.some((x) => x.parcel) ? "Add another parcel" : "Add a parcel"), all, unit: (n, k) => L("{0} of {1} spools", n, k), each: L("Spools in this parcel"),
+    pa, car: pa?.carrier, edit: !!id, save: async (picked, v) => {
+      const counts = Object.fromEntries(picked.filter((c) => c.max > 1).map((c) => [c.id, c.n]));
+      insights = await api("api/parcels", { method: "POST", body: { order, id: id || null, ids: picked.map((c) => c.id), counts, ...v } });
+      drawInsights(); drawCatalog();
+    } });
 }
 // #76: scan a delivery: a bar at the bottom ticks off the spools of an order (or one parcel of it) as they are scanned.
 // The spools of an order count down by themselves when scanned; the bar remembers what was expected when it started.
@@ -7098,36 +7104,35 @@ const ordTrack = (pa) => { const url = trackUrl(pa); return url ? `<a class="btn
 const ordShipped = (pa) => esc(L("shipped {0}", dateShort(pa.date))) + (pa.tracking && !trackUrl(pa) ? ` · <span class="track">${esc(pa.tracking)}</span>` : "");
 // an order without filament: its things, as tiles
 const goodsOf = (o) => o.goods.length ? o.goods : [{ name: o.kind === "shop" ? L("Other things") : L("Order without filament"), qty: 1 }];
-const goodsTiles = (its) => `<ul class="otiles">${its.map((g) => `<li><span class="gico" aria-hidden="true">${icon("box")}</span><span class="otn"><b>${esc(g.name)}</b></span>${(g.qty || 1) > 1 ? `<span class="oqn">${g.qty}×</span>` : ""}</li>`).join("")}</ul>`;
-// one on its way (nozzles, plates, things from another shop): its things, its parcel, "Arrived"
+const goodsTile = (g) => `<span class="gico" aria-hidden="true">${icon("box")}</span><span class="otn"><b>${esc(g.name)}</b></span>`;
+const goodsTiles = (its) => `<ul class="otiles">${its.map((g) => `<li>${goodsTile(g)}${(g.qty || 1) > 1 ? `<span class="oqn">${g.qty}×</span>` : ""}</li>`).join("")}</ul>`;
+const goodsSum = (its) => its.reduce((a, g) => a + (g.qty || 1), 0);
+const goodsIn = (o, p) => goodsOf(o).map((g, i) => ({ ...g, qty: p.items[i] || 0 })).filter((g) => g.qty);      // what is in this parcel
+const goodsLeft = (o) => goodsOf(o).map((g, i) => ({ ...g, qty: (g.qty || 1) - o.parcels.reduce((a, p) => a + (p.items[i] || 0), 0) })).filter((g) => g.qty > 0);   // in none yet
+// one on its way (nozzles, plates, things from another shop): its things, parcel by parcel, "Arrived"
 function goodsBox(o, on) {
-  const k = o.goods.reduce((a, x) => a + (x.qty || 1), 0) || 1, pa = o.parcel;
-  const its = goodsOf(o);
-  return ordCard({ id: o.id, on, title: L("Order of {0}", dateShort(o.date)), sub: [o.kind === "shop" ? o.shop : "", Lp(k, "{0} item", "{0} items"), o.total != null ? money(o.total) : ""],
-    way: pa ? k : 0, rest: pa ? 0 : k,
-    main: `<button class="small${pa ? " primary" : ""}" data-garr="${esc(o.id)}">${L("Arrived")}</button>`, more: `<button class="small" data-gview="${esc(o.id)}">${L("Show order")}</button>`,
+  const its = goodsOf(o), k = goodsSum(its), rest = goodsLeft(o), way = k - goodsSum(rest), np = o.parcels.length;
+  const nOf = (list) => esc(Lp(goodsSum(list), "{0} item", "{0} items"));
+  return ordCard({ id: o.id, on, title: L("Order of {0}", dateShort(o.date)), sub: [o.kind === "shop" ? o.shop : "", Lp(k, "{0} item", "{0} items"), o.total != null ? money(o.total) : "", np > 1 ? Lp(np, "{0} parcel", "{0} parcels") : ""],
+    way, rest: k - way,
+    main: `<button class="small${way ? " primary" : ""}" data-garr="${esc(o.id)}">${L("Arrived")}</button>`, more: `<button class="small" data-gview="${esc(o.id)}">${L("Show order")}</button>`,
     peek: `<span class="sub">${its.map((g) => esc(g.name)).join(" · ")}</span>`,
-    body: (pa ? ordGroup("way", CARRIER_NAMES[pa.carrier] || L("Parcel"), ordShipped(pa), ordTrack(pa) + `<button class="small pedit" data-gpar="${esc(o.id)}" title="${esc(L("Edit parcel"))}" aria-label="${esc(L("Edit parcel"))}">${ORD_PEN}</button>`)
-      : ordGroup("", L("Not shipped yet"), "", `<button class="small" data-gpar="${esc(o.id)}">${L("Add a parcel")}</button>`))
-      + goodsTiles(its) });
+    body: o.parcels.map((pa, i) => { const cn = CARRIER_NAMES[pa.carrier] || "", list = goodsIn(o, pa);
+      return ordGroup("way", L("Parcel {0}", i + 1) + (cn ? " · " + cn : ""), `${nOf(list)} · ${ordShipped(pa)}`, ordTrack(pa)
+        + `<button class="small pedit" data-gpar="${esc(o.id)}" data-pid="${esc(pa.id)}" title="${esc(L("Edit parcel"))}" aria-label="${esc(L("Edit parcel"))}">${ORD_PEN}</button>`) + goodsTiles(list); }).join("")
+      + (rest.length ? ordGroup("", L("Not shipped yet"), nOf(rest), `<button class="small" data-gpar="${esc(o.id)}">${L(np ? "Add another parcel" : "Add a parcel")}</button>`) + goodsTiles(rest) : "") });
 }
-// the parcel of an order without filament: carrier and tracking number
-async function goodsParcel(o) {
-  const pa = o.parcel;
+// a parcel of an order without filament: what is in it, carrier and tracking number
+async function goodsParcel(o, id) {
+  const pa = id ? o.parcels.find((p) => p.id === id) : null; if (id && !pa) return;
   if (o.supplier && !SUPS.length) { try { SUPS = (await api("api/suppliers")).suppliers; } catch (e) { /* only a suggestion */ } }
-  const car = pa?.carrier || SUPS.find((s) => s.id === o.supplier)?.carrier || "";     // the supplier's usual carrier
-  const its = goodsOf(o);
-  const { wrap, close, values } = parcelSheet(L(pa ? "Edit parcel" : "Add a parcel"), `<div class="prnday"><span>${L("What is in it?")}</span><span class="sub">${esc(Lp(its.reduce((a, g) => a + (g.qty || 1), 0), "{0} item", "{0} items"))}</span></div>${goodsTiles(its)}`,
-    pa, car, pa ? `<button class="danger" data-pdel>${L("Remove parcel")}</button>` : "");
-  const save = async (car, trk) => {
-    try { await api(`api/orders/${encodeURIComponent(o.id)}/parcel`, { method: "POST", body: { carrier: car, tracking: trk } }); close(); insights = await api("api/insights"); drawInsights(); }
-    catch (err) { toast(tr(err.message)); }
-  };
-  wrap.onclick = (e) => {
-    if (e.target === wrap || e.target.closest("[data-px]")) return close();
-    if (e.target.closest("[data-pdel]")) return save("", "");
-    if (e.target.closest("[data-pok]")) { const v = values(); return save(v.carrier || "other", v.tracking); }
-  };
+  const all = goodsOf(o).map((g, i) => { const mine = pa?.items[i] || 0, free = (g.qty || 1) - o.parcels.reduce((a, p) => a + (p.items[i] || 0), 0);
+    return { id: i, max: mine + free, n: mine || free, on: !id || mine > 0, tile: goodsTile(g) }; }).filter((c) => c.max > 0);
+  parcelPick({ title: L(id ? "Edit parcel" : o.parcels.length ? "Add another parcel" : "Add a parcel"), all, unit: (n, k) => L("{0} of {1} items", n, k), each: L("Items in this parcel"),
+    pa, car: pa ? pa.carrier : SUPS.find((s) => s.id === o.supplier)?.carrier || "", edit: !!id, save: async (picked, v) => {     // a new one: the supplier's usual carrier
+      await api(`api/orders/${encodeURIComponent(o.id)}/parcel`, { method: "POST", body: { id: id || null, items: Object.fromEntries(picked.map((c) => [c.id, c.n])), ...v } });
+      insights = await api("api/insights"); drawInsights();
+    } });
 }
 function ordSection(ordered, goods = []) {
   const n = ordered.reduce((a, p) => a + (p.qty || 1), 0), groups = [];
@@ -7257,7 +7262,7 @@ function drawInsights() {
   if (listDlg?.which === "shopping" && !open.length && !below.length && !sh.low.length && !sh.used_up.length) closeListDlg();
   const both = (q) => [...se.querySelectorAll(q), ...oe.querySelectorAll(q)];
   oe.querySelectorAll("[data-parcel]").forEach((b) => (b.onclick = () => parcelDialog(b.dataset.pord, b.dataset.parcel)));
-  oe.querySelectorAll("[data-gpar]").forEach((b) => (b.onclick = () => { const o = goods.find((x) => x.id === b.dataset.gpar); if (o) goodsParcel(o); }));
+  oe.querySelectorAll("[data-gpar]").forEach((b) => (b.onclick = () => { const o = goods.find((x) => x.id === b.dataset.gpar); if (o) goodsParcel(o, b.dataset.pid); }));
   oe.querySelectorAll("[data-garr]").forEach((b) => (b.onclick = async () => {     // arrived today: off the list, its credits come in 14 days
     try { await api(`api/orders/${encodeURIComponent(b.dataset.garr)}/arrived`, { method: "POST", body: { day: todayIso() } }); insights = await api("api/insights"); drawInsights(); toast(L("Marked as arrived")); }
     catch (err) { toast(tr(err.message)); }
@@ -10908,9 +10913,9 @@ function ordOverview() {
     return `<li role="button" tabindex="0" data-goord="${esc(g.id)}"><span class="ordsw">${g.items.slice(0, 8).map((x) => sw(x)).join("")}</span><span class="grow"><b>${esc(t)}</b>
       <span class="sub">${esc(Lp(k, "{0} spool", "{0} spools"))}${openVal(g) != null ? " · " + money(openVal(g)) : ""} · ${sh ? esc(sh >= k ? L("all shipped") : L("{0} shipped", sh)) : esc(L("not shipped yet"))}</span></span><span class="chev">›</span></li>`; };
   const n = gs.reduce((a, g) => a + g.items.reduce((b, x) => b + (x.qty || 1), 0), 0), val = gs.reduce((a, g) => a + (openVal(g) || 0), 0);
-  const grow = (o) => { const k = o.goods.reduce((a, x) => a + (x.qty || 1), 0) || 1;
+  const grow = (o) => { const k = goodsSum(goodsOf(o)), way = k - goodsSum(goodsLeft(o));
     return `<li role="button" tabindex="0" data-goord="${esc(o.id)}"><span class="ordsw"><span class="gico" aria-hidden="true">${icon("box")}</span></span><span class="grow"><b>${esc(L("Order of {0}", dateShort(o.date)))}</b>
-      <span class="sub">${esc([o.kind === "shop" ? o.shop : "", Lp(k, "{0} item", "{0} items"), o.total != null ? money(o.total) : "", o.parcel ? L("all shipped") : L("not shipped yet")].filter(Boolean).join(" · "))}</span></span><span class="chev">›</span></li>`; };
+      <span class="sub">${esc([o.kind === "shop" ? o.shop : "", Lp(k, "{0} item", "{0} items"), o.total != null ? money(o.total) : "", way >= k ? L("all shipped") : way ? L("{0} shipped", way) : L("not shipped yet")].filter(Boolean).join(" · "))}</span></span><span class="chev">›</span></li>`; };
   const head = n ? Lp(n, "{0} spool on the way", "{0} spools on the way") + (val ? " · " + money(val) : "") + (goods.length ? " · " + Lp(goods.length, "{0} more order", "{0} more orders") : "")
     : Lp(goods.length, "{0} order on the way", "{0} orders on the way");
   return `<div class="tool ordtool" data-sv="overview"><h3>${L("Running orders")} <span class="sub">${esc(head)}</span></h3><ul class="shop ordov">${gs.map(row).join("")}${goods.map(grow).join("")}</ul></div>`;

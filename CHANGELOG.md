@@ -27,7 +27,7 @@ itself before the update.
 - **Purchases from other shops** with spools, other items, shipping and receipt. PixxelSpool fills in what it recognizes on the receipt; any other receipt can be kept all the same.
 - **Suppliers** with website, usual carrier and note, plus their purchases and total.
 - **All orders in one window** with filters and a search by number, date, color, item or amount.
-- **Parcels:** split an order or a color over several parcels; orders without filament have a tracking link and "Arrived", too.
+- **Parcels:** split an order or a color over several parcels; this works for orders without filament, too, with a tracking link and "Arrived".
 - **Complaints** with reason, ticket number, status and refund.
 - **Spare parts and accessories:** stock, minimum, price and lifetime. Mounted parts count print hours, and the bell tells you when one is due.
 - **Monthly budget** with a bar and a notice shortly before the limit.
