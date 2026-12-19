@@ -3956,11 +3956,18 @@
  "Search for “PixxelSpool”": "Nach „PixxelSpool“ suchen",
  "The cards come with the integration. Each one shows a preview with your own spools.": "Die Karten kommen mit der Integration. Jede zeigt eine Vorschau mit deinen eigenen Rollen.",
  "Tap a card and save": "Karte antippen und speichern",
- "It finds your printers and your storage by itself.": "Sie findet deine Drucker und dein Lager von selbst.",
  "Everything on one card": "Alles auf einer Karte",
  "Printers & AMS": "Drucker & AMS",
  "What is printing, when it is ready, and the colors in the AMS": "Was gerade druckt, wann es fertig ist und die Farben im AMS",
  "Your shelf as colors: tap one to see what is left": "Dein Regal als Farben: antippen zeigt, wie viel noch da ist",
  "Colors to buy and colors on the way": "Farben zum Nachkaufen und was unterwegs ist",
- "No cards there? Update the PixxelSpool integration and restart Home Assistant, then reload the page.": "Keine Karten da? Aktualisiere die PixxelSpool-Integration, starte Home Assistant neu und lade die Seite neu."
+ "No cards there? Update the PixxelSpool integration and restart Home Assistant, then reload the page.": "Keine Karten da? Aktualisiere die PixxelSpool-Integration, starte Home Assistant neu und lade die Seite neu.",
+ "It finds your printers and your storage by itself. The pencil on a card changes its look, also to the Bubble style.": "Sie findet deine Drucker und dein Lager von selbst. Über den Stift an der Karte änderst du ihr Aussehen, auch in den Bubble-Stil.",
+ "One line per printer": "Eine Zeile je Drucker",
+ "What comes next, with a button to start it": "Was als Nächstes dran ist, mit Knopf zum Starten",
+ "Find a spool": "Rolle finden",
+ "Type a color and its slot lights up": "Farbe eintippen, und das Fach leuchtet auf",
+ "Nearly empty": "Fast leer",
+ "The spools that run out soon": "Die Rollen, die bald ausgehen",
+ "Filament, cost and electricity of the last 7 days": "Filament, Kosten und Strom der letzten 7 Tage"
 }

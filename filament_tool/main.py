@@ -3534,6 +3534,26 @@ def _ha_colors(sp: dict) -> Optional[list]:
     return cs if len(cs) > 1 else None
 
 
+def _ha_print(e: dict) -> dict:
+    """A print of the queue as the integration shows it. held: the colors still have to be assigned by hand, so the button
+    "Start next print" can't start it."""
+    cols = [str(f.get("color") or "")[:7] for f in e.get("filaments") or []]
+    return {"id": e["id"], "name": e["name"], "plate": e.get("plate"), "grams": e.get("grams"), "minutes": e.get("minutes"),
+            "colors": [c for c in cols if re.fullmatch(r"#[0-9A-Fa-f]{6}", c)], "held": bool(e.get("held"))}
+
+
+def _ha_days(n: int = 7) -> list:
+    """Filament, cost and electricity of the last n days, today last (the card "Usage")."""
+    with db.session() as conn:
+        got = {r[0]: r for r in conn.execute(
+            "SELECT substr(ts, 1, 10), COUNT(*), SUM(grams), SUM(cost), SUM(kwh), SUM(power_cost) FROM prints "
+            "WHERE ts >= date('now', 'localtime', ?) GROUP BY 1", (f"-{n - 1} days",))}
+        days = [conn.execute("SELECT date('now', 'localtime', ?)", (f"-{i} days",)).fetchone()[0] for i in range(n - 1, -1, -1)]
+    rnd = lambda v, k: round(v, k) if v is not None else None
+    return [{"day": d, "prints": r[1] if r else 0, "grams": rnd(r[2] or 0, 1) if r else 0, "cost": rnd(r[3], 2) if r else None,
+             "kwh": rnd(r[4], 3) if r else None, "power": rnd(r[5], 2) if r else None} for d in days for r in [got.get(d)]]
+
+
 def _ha_storage(ov: dict, lang: str) -> tuple[list, list]:
     """Every spool that is not empty, in the order of the storage view, and the shelves it lies in (rows of slot codes,
     the free ones too): the entity "Spools in storage" and the dashboard card of the integration (idea and first version: mohoel)."""
@@ -3602,8 +3622,7 @@ def ha_state(request: Request):
                          "light": c.get("light"), "speed": (c.get("ctl") or {}).get("speed"), "locked": bool(c.get("locked")),
                          "plug": c.get("plug"), "current": cur, "slots": slots, "short": short,
                          "ready": bool(nxt and nxt.get("ready") == pid),
-                         "next": {"id": nxt["id"], "name": nxt["name"], "plate": nxt.get("plate"), "grams": nxt.get("grams"),
-                                  "minutes": nxt.get("minutes")} if nxt else None})
+                         "next": _ha_print(nxt) if nxt else None})
     storage, shelves = _ha_storage(ov, lang)
     return {"version": __version__, "advanced": adv_allowed(), "currency": st.get("currency") or "EUR",
             "off": st.get("ha_off") or [], "storage": storage, "shelves": shelves,
@@ -3613,9 +3632,9 @@ def ha_state(request: Request):
                       "overflow": stats.get("overflow"), "in_ams": stats.get("in_ams"), "unscanned": stats.get("unscanned")},
             "today": {"grams": (ov.get("used_today") or {}).get("grams"), "cost": (ov.get("used_today") or {}).get("cost"),
                       "prints": ov.get("prints_today")},
+            "days": _ha_days(),
             "shopping": buy,
-            "queue": [{"id": e["id"], "name": e["name"], "plate": e.get("plate"), "printer": e.get("printer"),
-                       "ready": e.get("ready"), "grams": e.get("grams"), "minutes": e.get("minutes")} for e in q["entries"]],
+            "queue": [{**_ha_print(e), "printer": e.get("printer"), "ready": e.get("ready")} for e in q["entries"]],
             "printers": printers}
 
 

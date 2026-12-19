@@ -3956,11 +3956,18 @@
  "Search for “PixxelSpool”": "Zoek naar ‘PixxelSpool’",
  "The cards come with the integration. Each one shows a preview with your own spools.": "De kaarten komen met de integratie. Elke kaart toont een voorbeeld met je eigen spoelen.",
  "Tap a card and save": "Tik op een kaart en sla op",
- "It finds your printers and your storage by itself.": "Ze vindt je printers en je opslag vanzelf.",
  "Everything on one card": "Alles op één kaart",
  "Printers & AMS": "Printers & AMS",
  "What is printing, when it is ready, and the colors in the AMS": "Wat er print, wanneer het klaar is en de kleuren in de AMS",
  "Your shelf as colors: tap one to see what is left": "Je rek in kleuren: tik er een aan om te zien wat er over is",
  "Colors to buy and colors on the way": "Kleuren om bij te kopen en wat er onderweg is",
- "No cards there? Update the PixxelSpool integration and restart Home Assistant, then reload the page.": "Geen kaarten te zien? Werk de PixxelSpool-integratie bij, herstart Home Assistant en laad de pagina opnieuw."
+ "No cards there? Update the PixxelSpool integration and restart Home Assistant, then reload the page.": "Geen kaarten te zien? Werk de PixxelSpool-integratie bij, herstart Home Assistant en laad de pagina opnieuw.",
+ "It finds your printers and your storage by itself. The pencil on a card changes its look, also to the Bubble style.": "Ze vindt je printers en je opslag vanzelf. Met het potlood op een kaart verander je het uiterlijk, ook in de Bubble-stijl.",
+ "One line per printer": "Eén regel per printer",
+ "What comes next, with a button to start it": "Wat er komt, met een knop om te starten",
+ "Find a spool": "Spoel vinden",
+ "Type a color and its slot lights up": "Typ een kleur en de plek licht op",
+ "Nearly empty": "Bijna leeg",
+ "The spools that run out soon": "De spoelen die bijna op zijn",
+ "Filament, cost and electricity of the last 7 days": "Filament, kosten en stroom van de laatste 7 dagen"
 }

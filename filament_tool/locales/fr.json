@@ -3956,11 +3956,18 @@
  "Search for “PixxelSpool”": "Cherche « PixxelSpool »",
  "The cards come with the integration. Each one shows a preview with your own spools.": "Les cartes sont fournies avec l'intégration. Chacune montre un aperçu avec tes propres bobines.",
  "Tap a card and save": "Touche une carte et enregistre",
- "It finds your printers and your storage by itself.": "Elle trouve toute seule tes imprimantes et ton stock.",
  "Everything on one card": "Tout sur une carte",
  "Printers & AMS": "Imprimantes et AMS",
  "What is printing, when it is ready, and the colors in the AMS": "Ce qui s'imprime, l'heure de fin et les couleurs de l'AMS",
  "Your shelf as colors: tap one to see what is left": "Ton étagère en couleurs : touche-en une pour voir ce qu'il reste",
  "Colors to buy and colors on the way": "Les couleurs à racheter et celles en route",
- "No cards there? Update the PixxelSpool integration and restart Home Assistant, then reload the page.": "Pas de cartes ? Mets à jour l'intégration PixxelSpool, redémarre Home Assistant, puis recharge la page."
+ "No cards there? Update the PixxelSpool integration and restart Home Assistant, then reload the page.": "Pas de cartes ? Mets à jour l'intégration PixxelSpool, redémarre Home Assistant, puis recharge la page.",
+ "It finds your printers and your storage by itself. The pencil on a card changes its look, also to the Bubble style.": "Elle trouve toute seule tes imprimantes et ton stock. Le crayon de la carte change son apparence, aussi en style Bubble.",
+ "One line per printer": "Une ligne par imprimante",
+ "What comes next, with a button to start it": "La suite, avec un bouton pour la lancer",
+ "Find a spool": "Trouver une bobine",
+ "Type a color and its slot lights up": "Tape une couleur et son emplacement s'allume",
+ "Nearly empty": "Presque vides",
+ "The spools that run out soon": "Les bobines bientôt finies",
+ "Filament, cost and electricity of the last 7 days": "Filament, coût et électricité des 7 derniers jours"
 }
