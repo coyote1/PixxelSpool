@@ -5448,6 +5448,8 @@ def order_record(payload: dict = Body(...)):
             raise logic.InventoryError(str(e))
         if inv is not None:
             invoice.attach(tok, order["id"])
+            if order.get("also"):           # the printer etc. of a mixed invoice: its order without filament, same PDF
+                invoice.copy(order["id"], order["also"])
         res = insights.all_insights(conn)
     broadcast({"type": "changed"})
     return {**res, "order": order}

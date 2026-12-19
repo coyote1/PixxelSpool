@@ -7057,7 +7057,9 @@ function orderDialog(ed = null) {
     if (d.earn_rate > 0 && (credInt($("#oEarn").value) === 0 || $("#oEarn").dataset.rate)) {    // a typed number stays
       $("#oEarn").dataset.rate = d.earn_rate; $("#oEarn").closest(".kpi").classList.add("est"); }
     const inv = d.invoice || {}, more = [], list = (xs) => xs.map((x) => `${x.qty}× ${x.name}`).join(LIST_SEP);
-    if (d.other?.length) more.push(L("Also on the invoice, not filament: {0}", list(d.other)));
+    if (d.other?.length) more.push(!d.part ? L("Also on the invoice, not filament: {0}", list(d.other)) : d.part.order
+      ? L("Not filament: {0}. It goes to your order without filament of {1} ({2}).", list(d.other), dateShort(d.part.date), money(d.part.total))
+      : L("Not filament: {0}. It becomes an order without filament of its own ({1}).", list(d.other), money(d.part.total)));
     if (d.other?.length) more.push(L("Printers and AMS have shipping of their own. The spools get their share of the shipping for filament and accessories and of the credits."));
     if (d.unknown?.length) more.push(L("Not in the catalog yet: {0}", list(d.unknown)));
     invMsg(`<b class="oinvok">${esc(L("Invoice {0} of {1}", inv.invoice_no || inv.order_no || "", dateShort(inv.date)))}</b>
@@ -12797,7 +12799,8 @@ async function invRead(file, order = "") {
 }
 // a PDF that is no invoice PixxelSpool can read: it can still go with an order, as an unread invoice
 const INV_UNREADABLE = new Set(["This invoice is not from the Bambu Lab store. PixxelSpool can only read invoices of the Bambu Lab store so far.",
-  "PixxelSpool cannot read this invoice of the Bambu Lab store", "PixxelSpool cannot read this PDF", "No lines found on this invoice"]);
+  "PixxelSpool cannot read this invoice of the Bambu Lab store", "PixxelSpool cannot read this PDF", "No lines found on this invoice",
+  "This invoice was imported already"]);       // (one shop order recorded as two: the second one can keep the PDF too)
 async function invoiceAttachUnread(order, buf) {
   const res = await fetch(`api/orders/${encodeURIComponent(order)}/invoice`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
   const d = await res.json().catch(() => ({}));
@@ -12851,7 +12854,7 @@ function invoiceDialog(p, ordersList) {
           ${tile(L("Shipping"), arrow(p.old.shipping, p.shipping), shipOk)}
           ${tile(L("Credits used"), (credOk ? "" : `<span class="sub">${credNum(p.old.credits_used)}</span> → `) + credNum(p.credits_used), credOk)}
           ${tot ? `<div class="kpi kview odate${tot[0] ? "" : " kdiff"}"><span class="sub">${L("Total")}</span><b>${arrow(tot[1], tot[2])}${tot[0] ? okMark : ""}</b></div>` : ""}
-        </div><p class="sub ordhint">${L("The price per spool is worked out again. Spools with the list price get the price you paid, prices you entered by hand stay.")}</p></div></div>`;
+        </div>${p.lines.some((l) => l.new != null && l.qty_invoice !== l.qty) ? `<p class="sub owarn ordhint">${L("The number of spools on the invoice is taken over.")}</p>` : ""}<p class="sub ordhint">${L("The price per spool is worked out again. Spools with the list price get the price you paid, prices you entered by hand stay.")}</p></div></div>`;
     } else {
       const miss = p.items.reduce((a, it) => a + Math.max(0, it.qty - it.spools.length), 0);
       body = `<p>${esc(L("A new order of {0} with the prices you paid. Tick the spools it came with:", dateShort(inv.date)))}</p>
@@ -12866,7 +12869,7 @@ function invoiceDialog(p, ordersList) {
     const rest = [...(p.unknown || []).map((x) => `${x.qty}× ${x.name}${x.code ? ` (${x.code})` : ""}`)];
     const left = rest.join(", ");
     body += `${rest.length ? `<p class="sub owarn ordhint">${esc(L("Not in the catalog yet: {0}", left))}</p>` : ""}
-      ${p.other.length && p.kind !== "other" ? `<p class="sub ordhint">${esc(!p.part ? `${L("Not filament, left out:")} ${goods}` : p.part.order
+      ${p.other.length && p.kind !== "other" ? `<p class="sub ordhint">${esc(p.rest_done ? L("Not filament: {0}. It is in your order without filament of {1} already.", goods, dateShort(p.rest_done)) : !p.part ? `${L("Not filament, left out:")} ${goods}` : p.part.order
         ? L("Not filament: {0}. It goes to your order without filament of {1} ({2}).", goods, dateShort(p.part.date), money(p.part.total))
         : L("Not filament: {0}. It becomes an order without filament of its own ({1}).", goods, money(p.part.total)))}</p>` : ""}`;
     const sh = ordSheet(L("Invoice for the order of {0}", dateShort(inv.date)), esc([L("Order {0}", inv.order_no || ""), inv.invoice_date && inv.invoice_date !== inv.date ? L("invoice of {0}", dateShort(inv.invoice_date)) : "",
