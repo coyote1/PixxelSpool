@@ -42,6 +42,11 @@ def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str
     return new
 
 
+def _unnamed() -> str:
+    """What a print without a name is called."""
+    return {"de": "Druck", "es": "Impresión", "fr": "Impression"}.get(settings.lang(), "Print")
+
+
 def known(like: str) -> bool:
     """Is there a notice whose key looks like this (SQL LIKE)?"""
     with db.session() as conn:
@@ -350,7 +355,7 @@ class Watcher(threading.Thread):
         self.look(pid, b)
         from . import jobnames
         st, task, raw = j["state"], j["task"] or j["name"], j["name"]
-        name = jobnames.shown(raw) or "Druck"     # #192: readable, or the name the user gave it
+        name = jobnames.shown(raw) or _unnamed()     # #192: readable, or the name the user gave it
         pn = self.get_pname(pid)
         # with several printers the texts name the printer: "Print finished on {1}: {0}"
         on = (lambda tpl: tpl.replace(": {0}", " on {1}: {0}")) if pn else (lambda tpl: tpl)
@@ -443,6 +448,8 @@ class Watcher(threading.Thread):
                 continue
             if m["text"]:
                 tpl, a = ("Printer error {0} ({2}): {1}", [m["code"], m["text"], pn]) if pn else ("Printer error {0}: {1}", [m["code"], m["text"]])
+                if m["level"] != "bad":
+                    tpl, a = ("Printer message {0} ({2}): {1}", [*a]) if pn else ("Printer message {0}: {1}", [*a])
             else:
                 tpl, a = ("Printer error {0} ({1}) – please check the printer", [m["code"], pn]) if pn \
                     else ("Printer error {0} – please check the printer", [m["code"]])
@@ -493,7 +500,7 @@ class Watcher(threading.Thread):
         with db.session() as conn:
             self._used_kwh[pid] = energy.finish(conn, pid, run["task"])
         task = run["task"] + ("@" + self._job_start.get(pid, "") if run["task"].startswith("local:") else "")
-        return self._closed(pid, task, jobnames.shown(last["raw"]) or "Druck", run["over"] or "failed", end, last["raw"], pn, True, {**last, "run": run})
+        return self._closed(pid, task, jobnames.shown(last["raw"]) or _unnamed(), run["over"] or "failed", end, last["raw"], pn, True, {**last, "run": run})
 
     def _meter(self, pid: str, task: str, st: str, prev: Optional[str], j: dict) -> None:
         """The electricity of the print: the meter of the printer's plug is read at the start, while it runs and at the end."""

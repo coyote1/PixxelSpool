@@ -10488,7 +10488,7 @@ function jobTiles(p) {
     detTile(L("Ends"), end, { foot }));
 }
 function pmini(p) {
-  if (!p.connected) return `<div class="sub">${esc(tr(p.status === "off" ? (p.detail || "off") : p.status === "error" ? "Error" : "not connected"))}</div>`;
+  if (!p.connected) return p.status === "error" && p.detail ? `<div class="sub">${esc(tr(p.detail))}</div>` : "";
   if (!PACTIVE.includes(p.state)) return "";
   const j = (overview?.jobs || []).find((x) => x.printer === p.id && x.active);
   const bad = j ? j.rows.filter((r) => r.state === "tight" || r.state === "short").length : 0;
@@ -10540,7 +10540,7 @@ function drawPrinter() {
     const isOpen = open && p.id === open.id;
     const title = multi ? esc(p.printer_name) + (p.model && p.model !== p.printer_name ? ` <span class="sub">${esc(p.model)}</span>` : "") : `Bambu Lab ${esc(p.model || L("Printer"))}`;
     const doneOld = p.job_done_old && (p.state === "finish" || p.state === "failed");   // hidden: the printer is just ready
-    const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(doneOld ? L("Ready") : tr(p.state_text))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : "";
+    const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(doneOld ? L("Ready") : tr(p.state_text))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : `<span class="pill">${esc(tr(p.status === "off" ? p.detail || "off" : "not connected"))}</span>`;
     const light = p.connected && p.light && (isOpen || !multi) && !PACTIVE.includes(p.state) ?   // hidden while printing: no accidental switch-off mid-print
        `<button class="plight ${p.light === "on" ? "on" : ""}" data-light="${esc(p.id)}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}<span class="vh">${L("Lamp")}</span></button>` : "";
     const pg = p.plug, pgOn = pg?.state === "on", pgOff = !pg || pg.state === "unavailable";

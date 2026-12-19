@@ -108,6 +108,8 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Line infos** are also in French and Dutch.
 - **Stock check:** opened anew in the middle of a check, the page knows the spools right away and no longer shows every slot as empty.
 - **Undoing a rearrangement:** several spools go back to the reserve one by one instead of all being held in the hand.
+- **Chamber temperature of the H2 series:** with a chamber target set, the printer card showed a huge number; now it shows both, the temperature and the target.
+- **Printer switched off:** its card says why there is no connection instead of only “Error”. Notes of the printer are no longer called errors.
 - **Developer mode of the printer** switched on later is noticed with the next connection, without a restart.
 - **iPhone held sideways:** single paragraphs no longer appear far too large.
 

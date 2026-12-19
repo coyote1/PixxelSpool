@@ -4068,5 +4068,7 @@
  "This spool is marked as empty, its weight was not taken.": "Cette bobine est marquée comme vide, son poids n’a pas été repris.",
  "That did not work. Please try again.": "Ça n’a pas marché. Réessaie.",
  "Something still seems to hang on the scale. If you set it to zero like this, every weight is wrong afterwards.": "Il semble y avoir encore quelque chose sur la balance. Si tu la mets à zéro ainsi, plus aucun poids ne sera juste.",
- "Set to zero anyway": "Mettre à zéro quand même"
+ "Set to zero anyway": "Mettre à zéro quand même",
+ "Printer message {0} ({2}): {1}": "Message de l’imprimante {0} ({2}) : {1}",
+ "Printer message {0}: {1}": "Message de l’imprimante {0} : {1}"
 }

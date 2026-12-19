@@ -108,6 +108,8 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Linien-Infos** gibt es auch auf Französisch und Niederländisch.
 - **Inventur-Abgleich:** Öffnest du die Seite mitten im Abgleich neu, kennt sie die Rollen sofort und zeigt nicht mehr jeden Platz als leer.
 - **Umräumen rückgängig:** Mehrere Rollen kommen einzeln zurück in die Reserve, statt dass du alle in der Hand halten sollst.
+- **Kammertemperatur der H2-Reihe:** Mit eingestellter Kammertemperatur zeigte die Druckerkarte eine riesige Zahl; jetzt stehen dort Temperatur und Ziel.
+- **Drucker ausgeschaltet:** Seine Karte sagt, warum es keine Verbindung gibt, statt nur „Fehler“. Hinweise des Druckers heißen nicht mehr Druckerfehler.
 - **Entwicklermodus des Druckers:** Schaltest du ihn später ein, merkt PixxelSpool das bei der nächsten Verbindung, ohne Neustart.
 - **iPhone im Querformat:** Einzelne Absätze sind nicht mehr viel zu groß.
 

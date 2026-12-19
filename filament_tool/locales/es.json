@@ -4068,5 +4068,7 @@
  "This spool is marked as empty, its weight was not taken.": "Esta bobina está marcada como vacía, su peso no se ha guardado.",
  "That did not work. Please try again.": "No ha funcionado. Inténtalo de nuevo.",
  "Something still seems to hang on the scale. If you set it to zero like this, every weight is wrong afterwards.": "Parece que todavía cuelga algo de la báscula. Si la pones a cero así, después ningún peso será correcto.",
- "Set to zero anyway": "Poner a cero de todos modos"
+ "Set to zero anyway": "Poner a cero de todos modos",
+ "Printer message {0} ({2}): {1}": "Mensaje de la impresora {0} ({2}): {1}",
+ "Printer message {0}: {1}": "Mensaje de la impresora {0}: {1}"
 }

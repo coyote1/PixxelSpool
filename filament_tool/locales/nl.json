@@ -4068,5 +4068,7 @@
  "This spool is marked as empty, its weight was not taken.": "Deze spoel is als leeg gemarkeerd, het gewicht is niet overgenomen.",
  "That did not work. Please try again.": "Dat is niet gelukt. Probeer het opnieuw.",
  "Something still seems to hang on the scale. If you set it to zero like this, every weight is wrong afterwards.": "Er lijkt nog iets aan de weegschaal te hangen. Als je hem zo op nul zet, klopt daarna geen enkel gewicht meer.",
- "Set to zero anyway": "Toch op nul zetten"
+ "Set to zero anyway": "Toch op nul zetten",
+ "Printer message {0} ({2}): {1}": "Printermelding {0} ({2}): {1}",
+ "Printer message {0}: {1}": "Printermelding {0}: {1}"
 }

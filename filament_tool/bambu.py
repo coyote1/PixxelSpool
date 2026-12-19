@@ -614,11 +614,11 @@ def printer_view(state: dict, printer: str = "") -> dict:
     else:
         temps.append({"label": "Nozzle", "cur": _f(p.get("nozzle_temper")), "tar": _f(p.get("nozzle_target_temper"))})
     temps.append({"label": "Bed", "cur": _f(p.get("bed_temper")), "tar": _f(p.get("bed_target_temper"))})
-    ch = ((dev.get("ctc") or {}).get("info") or {}).get("temp")
+    ch, tar = _temp(((dev.get("ctc") or {}).get("info") or {}).get("temp"))       # H2 series: the target is in the same number
     if ch is None:
-        ch = p.get("chamber_temper")
+        ch = _f(p.get("chamber_temper"), None)
     if ch is not None and printer not in NO_CHAMBER_SENSOR:
-        temps.append({"label": "Chamber", "cur": _f(ch), "tar": None})
+        temps.append({"label": "Chamber", "cur": ch, "tar": tar})
 
     def nozzle(n: dict) -> dict:
         # type code of the H2 series, e.g. "HS01": the first two letters are the flow (HS standard, HH high flow),

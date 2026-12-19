@@ -4068,5 +4068,7 @@
  "This spool is marked as empty, its weight was not taken.": "Diese Rolle ist als leer markiert, ihr Gewicht wurde nicht übernommen.",
  "That did not work. Please try again.": "Das hat nicht geklappt. Bitte versuch es noch mal.",
  "Something still seems to hang on the scale. If you set it to zero like this, every weight is wrong afterwards.": "Auf der Waage scheint noch etwas zu hängen. Wenn du sie so auf null stellst, stimmt danach kein Gewicht mehr.",
- "Set to zero anyway": "Trotzdem auf null stellen"
+ "Set to zero anyway": "Trotzdem auf null stellen",
+ "Printer message {0} ({2}): {1}": "Druckermeldung {0} ({2}): {1}",
+ "Printer message {0}: {1}": "Druckermeldung {0}: {1}"
 }
