@@ -100,6 +100,12 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Tidying up:** undo after clearing the storage restores it at once.
 - **Deleted custom colors:** a new color no longer takes over the price and minimum stock of a deleted one.
 - **Dutch:** credits and store credit no longer have the same name.
+- **Resetting the storage** works again; it stopped as soon as there were measured amounts.
+- **Backups:** a broken upload or a full disk no longer leaves half a backup that pushes out a good one. Shutting down from the app keeps backups as long as you set.
+- **Printer messages** do not come again after a restart, and each printer reports its own. A new printer no longer takes over the print of a removed one.
+- **Assigning a spool** during a print suggests the matching material first.
+- **Connection:** after a restart behind a proxy the page updates by itself again.
+- **Line infos** are also in French and Dutch.
 
 ## [1.3.1-alpha.1] – 2026-12-13
 

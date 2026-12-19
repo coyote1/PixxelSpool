@@ -100,6 +100,12 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Aufräumen:** Rückgängig nach dem Leerräumen stellt das Lager sofort wieder her.
 - **Gelöschte eigene Farben:** eine neue Farbe übernimmt nicht mehr Preis und Mindestbestand einer gelöschten.
 - **Niederländisch:** Credits und Guthaben heißen nicht mehr gleich.
+- **Lager zurücksetzen** geht wieder; es brach ab, sobald es Messungen der Restmenge gab.
+- **Sicherungen:** Ein abgebrochener Upload oder ein voller Speicher hinterlässt keine halbe Sicherung mehr, die eine gute verdrängt. Herunterfahren aus der App hält sich an deine Aufbewahrungszeit.
+- **Meldungen des Druckers** kommen nach einem Neustart nicht noch einmal, und jeder Drucker meldet für sich. Ein neuer Drucker übernimmt nicht mehr den Druck eines gelöschten.
+- **Rolle zuordnen** während eines Drucks schlägt zuerst das passende Material vor.
+- **Verbindung:** Nach einem Neustart hinter einem Proxy aktualisiert sich die Seite wieder von selbst.
+- **Linien-Infos** gibt es auch auf Französisch und Niederländisch.
 
 ## [1.3.1-alpha.1] – 2026-12-13
 
