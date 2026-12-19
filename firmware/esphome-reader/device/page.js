@@ -22,7 +22,7 @@ const T = {   // en: [de, es, fr, nl]
   "Scale": ["Waage", "Báscula", "Balance", "Weegschaal"],
   "Not calibrated yet, the weight is only a rough value.": ["Noch nicht kalibriert, das Gewicht stimmt nur grob.", "Aún sin calibrar: el peso es solo aproximado.", "Pas encore calibrée : le poids n'est qu'approximatif.", "Nog niet gekalibreerd, het gewicht klopt maar ongeveer."],
   "The load cell sends nothing: check the wires to the HX711.": ["Die Wägezelle sendet nichts: Prüf die Kabel zum HX711.", "La célula de carga no envía nada: revisa los cables del HX711.", "La cellule de pesée n'envoie rien : vérifie les câbles du HX711.", "De loadcell stuurt niets: controleer de kabels naar de HX711."],
-  "Zero": ["Nullstellen", "Poner a cero", "Remettre à zéro", "Op nul zetten"],
+  "Zero": ["Tarieren", "Poner a cero", "Remettre à zéro", "Op nul zetten"],
   "Rings and cap on, no spool.": ["Mit Ringen und Kappe, ohne Rolle.", "Con anillos y tapa, sin bobina.", "Avec bagues et capuchon, sans bobine.", "Met ringen en kap, zonder spoel."],
   "Calibrate": ["Kalibrieren", "Calibrar", "Calibrer", "Kalibreren"],
   "Hang on a weight you know, such as a weighed spool.": ["Häng ein bekanntes Gewicht an, zum Beispiel eine gewogene Rolle.", "Cuelga un peso conocido, por ejemplo una bobina pesada.", "Accroche un poids connu, par exemple une bobine pesée.", "Hang er een bekend gewicht aan, bijvoorbeeld een gewogen spoel."],
