@@ -44,6 +44,7 @@ itself before the update.
 - **Print archive and list of prints are one now:** under Jobs › Prints you switch between "History" (every print) and "Files", with one search and printer filter. Every print shows all other prints of the same file below. Statistics keeps the numbers and charts.
 - **Multi-color spools for your own brands:** one color, several (up to 8, as a gradient) or the ready "Rainbow". When tidying up they count as "Multi-color".
 - **Print archive and statistics in the real color:** if you choose another slot than in the slicer, the picture, the 3D view and the color dots show the color of the spool it was printed from. When printing again you already see it while choosing, and the printer's own screen shows the picture in that color, too.
+- **Storage as a list** tidied up: click a column head to sort, search right in the list, filters with numbers. New spools just say “full”, so opened ones stand out, and a phone shows many more spools at once.
 - **Record and edit an order** in the same new window: colors, number, refill, prices, date and shipping.
 - **Slots kept free** for ordered colors stay visible in the storage, and the spool goes there when you scan it.
 - **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.
@@ -59,6 +60,7 @@ itself before the update.
 - **Options › About:** "Request a feature" next to "Report a bug".
 
 ### Fixed
+- **Options › Appearance:** “Chosen spool pulses” and “Dim the other spools” are kept after a reload.
 - **Safari no longer slows down:** when PixxelSpool stayed open in Safari for hours during a print, its memory grew until the page was reloaded. In the camera mode Max, the small picture is now much lighter; the large window still shows every frame at full resolution.
 - **Scrolling with the mouse wheel in Safari** now also works in windows while the mouse is over a card, for example in the print history.
 - **Virtual printers** show up in Bambu Studio with their name instead of the serial number.
