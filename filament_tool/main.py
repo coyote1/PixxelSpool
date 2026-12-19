@@ -1470,7 +1470,9 @@ def news_due(since: str = "", got: str = "", show: str = ""):
     else:
         notes = updater.local_notes(since) if c["setup_done"] and since else ""
         item = news.pick(c, updater._ver, notes)
-    return {"version": c["version"], "early": updater._prerelease(updater._ver(c["version"])), "notes": notes,
+    # what follows a greeting: the version's news, or nothing (a new installation has nothing to catch up on)
+    more = bool(show or notes or (news.pick({**c, "seen": [*c["seen"], item["id"]]}, updater._ver) or {}).get("release")) if item and item.get("scene") else False
+    return {"more": more, "version": c["version"], "early": updater._prerelease(updater._ver(c["version"])), "notes": notes,
             "item": news.shown(item, c, updater._ver) if item else None}
 
 

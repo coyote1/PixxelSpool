@@ -19,6 +19,7 @@ An entry:
                 only for those who come from a version before this one, because the others know it already
     scene       "tree": a greeting with this animated picture on top (xmasScene in app.js), `lines` are its further
                 paragraphs ([words] link to PixxelSpool on GitHub, [words](wish) to the form for a wish). It comes on its own before everything else, what's new follows right after it
+                (if there is nothing new to show, for example on a new installation, its button says "Let's go")
     button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
 
 Conditions, all optional, all have to be met:
@@ -41,12 +42,12 @@ from typing import Optional
 FACTS = ("printer", "ha", "orders", "reader", "control")     # main._news_facts fills them in
 
 NEWS = [
-    {"id": "xmas-2026", "version": "1.4.0-beta.1", "who": "update", "end": "2026-12-26", "scene": "tree",
-     "title": "Merry Christmas!",
+    {"id": "xmas-2026", "version": "1.4.0-beta.1", "end": "2027-01-01", "scene": "tree",
+     "title": "Happy holidays!",
      "text": "What a start: PixxelSpool has already been downloaded more than 200 times. Thank you all for being part of it!",
      "lines": ["PixxelSpool is a hobby project, and your ideas keep making it better. What's still missing? Put it on the [wish list on GitHub](wish). Not everything happens right away, so thank you for your patience!",
                "The tree already has its star. PixxelSpool is still collecting some [on GitHub]. 😉",
-               "I wish you and your loved ones happy holidays!"],
+               "All the best to you and your loved ones, and a happy new year!"],
      "button": {"label": "See what's new"}},
     {"id": "1.4.0-beta.1", "version": "1.4.0-beta.1", "release": True,
      "text": "Orders and invoices are the focus this time.",

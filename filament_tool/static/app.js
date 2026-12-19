@@ -2322,19 +2322,35 @@ async function startNews() {
     };
     if (!n && !r.notes) return seen();
     while (busyForAsk() || document.body.classList.contains("wizopen")) await new Promise((go) => setTimeout(go, 2000));
-    if (n?.scene) { if (await helloWindow(n)) { await seen(); setTimeout(startNews, 260); } } else await newsWindow(r, seen);
+    if (n?.scene) { if (await helloWindow(n, r.more)) { await seen(); setTimeout(startNews, 260); } } else await newsWindow(r, seen);
   } catch (e) { /* offline: at the next start */ } finally { newsBusy = false; }
 }
 // a greeting: an animated picture, a few lines, one button
-async function helloWindow(n) {
+async function helloWindow(n, more) {
   const name = '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>';
   const p = [n.text, ...(n.lines || [])].map((t) => `<p>${esc(L(t))}</p>`).join("").replace("PixxelSpool", name)      // only the first one is pink and hops
     .replace(/\[([^\]]+)\](\(wish\))?/g, (_, t, w) => `<a href="${GH_REPO}${w ? "/issues/new?template=feature_request.yml" : ""}" target="_blank" rel="noopener">${t}</a>`);
   const shown = ask(`<div class="hellopic" aria-hidden="true"></div><div class="hellotext"><h3>${esc(L(n.title))}</h3>${p}<p class="hellosign" translate="no">pixxelhoff</p></div>`,
-    { block: true, noCancel: true, keep: true, ok: L(n.button.label), cls: "hellodlg" });
+    { block: true, noCancel: true, keep: true, ok: L(more ? n.button.label : "Let's go"), cls: "hellodlg" });
   const pic = [...document.querySelectorAll(".hellodlg .hellopic")].pop();
-  xmasScene(pic); pic.onclick = () => xmasScene(pic);      // a tap prints it once more
+  xmasScene(pic);
+  pic.onclick = (e) => { const b = e.target.closest(".xsail, .xroll"); if (b) nudge(b); else if (e.target.closest(".xtree")) xmasScene(pic); };      // a tap on the tree prints it once more
   return await shown;
+}
+// a tap on what stands under the tree: a boat rocks and lets off steam (or its hat hops), a spool jumps
+function nudge(g) {
+  if (calmOn()) return;
+  const go = (el, frames, duration, more = {}) => el.animate(frames, { duration, easing: "ease-in-out", ...more }), b = g.querySelector(".xb");
+  if (!b) return go(g.querySelector(".xjump"), [{ transform: "none" }, { transform: "translateY(1px) scale(1.06, .92)", offset: .14 }, { transform: "translateY(-15px) rotate(-7deg)", offset: .42 }, { transform: "translateY(0) scale(1.05, .93)", offset: .72 }, { transform: "none" }], 620);
+  go(b, [0, -11, 9, -7, 5, -3, 1.5, 0].map((r, i) => ({ transform: `translateY(${i % 2 ? -1.5 : 0}px) rotate(${r}deg)` })), 2200, { easing: "ease-out" });
+  const hat = b.querySelector(".xhat");
+  if (hat) return go(hat, [{ transform: "none" }, { transform: "translateY(-13px) rotate(-16deg)", offset: .3 }, { transform: "translateY(-11px) rotate(12deg)", offset: .5 }, { transform: "translateY(1px)", offset: .8 }, { transform: "none" }], 900);
+  for (let i = 0; i < 4; i++) {
+    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+    for (const [k, v] of Object.entries({ cx: -8.5, cy: -50, r: 3, fill: "#fff", opacity: 0, "pointer-events": "none", class: "xsteam" })) c.setAttribute(k, v);
+    b.append(c);
+    go(c, [{ opacity: .85, transform: "scale(.5)" }, { opacity: 0, transform: `translate(${-5 - i * 3}px, ${-20 - i * 3}px) scale(2.1)` }], 1100, { delay: i * 230, easing: "ease-out" }).onfinish = () => c.remove();
+  }
 }
 // A Christmas tree, printed in one spiral from rainbow filament: the head circles around it, seen slightly from above; its
 // presents are little spools. The camera starts at the nozzle and pulls back, a light winds up around the tree and
@@ -2360,22 +2376,22 @@ function xmasScene(box) {
     const w = r * .4, turn = -m * ((from / r * 57.3) % 360 - from / r * 57.3), e = (cx, k, more) => `<ellipse cx="${cx}" rx="${(r * k * .76).toFixed(1)}" ry="${(r * k).toFixed(1)}" ${more}/>`, g = r * .084;
     // a fine, even grid from the smooth ring in the middle almost to the rim: every dot is a line without length and with round ends
     const holes = Array.from({ length: 529 }, (_, k) => [(k % 23 - 11) * g, (Math.floor(k / 23) - 11) * g]).filter(([a, b]) => { const q = Math.hypot(a, b) / r; return q > .5 && q < .91; }).map(([a, b]) => `M${a.toFixed(2)} ${b.toFixed(2)}h0`).join("");
-    return `<ellipse class="xshadow" style="--d:${d + 700}ms" cx="${x}" cy="289" rx="${r * 1.15}" ry="${r * .17}"/><g class="xroll" style="--d:${d}ms;--x:${from}px;--r:${turn.toFixed(0)}deg" transform="translate(${x} ${(289 - r).toFixed(1)}) scale(${m} 1)">
+    return `<ellipse class="xshadow" style="--d:${d + 700}ms" cx="${x}" cy="289" rx="${r * 1.15}" ry="${r * .17}"/><g class="xroll" style="--d:${d}ms;--x:${from}px;--r:${turn.toFixed(0)}deg" transform="translate(${x} ${(289 - r).toFixed(1)}) scale(${m} 1)"><g class="xjump">
       ${e(-w, 1, `fill="${edge}"`)}${e(-w + r * .05, .98, `fill="${back}"`)}<rect x="${-w + r * .05}" y="${-r * .86}" width="${w * 2}" height="${r * 1.72}" fill="${c}"/>${e(-w + r * .08, .86, `fill="${c}"`)}${[0, .25, .5, .75, 1].map((k) => e((-w + r * .1 + k * w * 1.6).toFixed(1), .86, 'fill="none" stroke="rgba(0,0,0,.2)" stroke-width=".7"')).join("")}
       <g transform="translate(${w.toFixed(1)} 0) scale(.76 1)"><circle r="${r}" cx="${-r * .05}" fill="${edge}"/><circle r="${r * .98}" fill="${disc}"/><circle r="${r * .92}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width=".8"/><path class="xs" d="${holes}" stroke-width="${(r * .042).toFixed(2)}" stroke-linecap="round" style="stroke:color-mix(in srgb, ${c} ${hole === "#000" ? 12 : 22}%, ${hole})"/>
         <circle r="${r * .46}" fill="${edge}" opacity=".45"/><circle r="${r * .29}" fill="#3b3f48"/><ellipse cx="${-r * .11}" rx="${r * .15}" ry="${r * .24}" fill="#dde4f3"/></g>
-      <g class="xbow" fill="${rib}" stroke="rgba(0,0,0,.22)" stroke-width=".7" transform="translate(0 ${-r * .97}) scale(${r / 20})"><path d="M-1 0L-8 8L-4.6 8.2L-3.6 11L1 1ZM1 0L8 8L4.6 8.2L3.6 11L-1 1Z"/><path d="M0 0C-5 -9 -15 -10 -14 -3C-13.5 2 -5 2.500 0 0ZM0 0C5 -9 15 -10 14 -3C13.5 2 5 2.500 0 0Z"/><circle r="2.7"/></g></g>`;
+      <g class="xbow" fill="${rib}" stroke="rgba(0,0,0,.22)" stroke-width=".7" transform="translate(0 ${-r * .97}) scale(${r / 20})"><path d="M-1 0L-8 8L-4.6 8.2L-3.6 11L1 1ZM1 0L8 8L4.6 8.2L3.6 11L-1 1Z"/><path d="M0 0C-5 -9 -15 -10 -14 -3C-13.5 2 -5 2.500 0 0ZM0 0C5 -9 15 -10 14 -3C13.5 2 5 2.500 0 0Z"/><circle r="2.7"/></g></g></g>`;
   };
   // the little boat everybody prints first (its model is CC0; this one is drawn here), sailing in over the snow
   const boat = (x, k, c, d, from, hat = "") => {
     const fill = Array.isArray(c) ? c : [c, c], dark = "#10142e";
-    return `<ellipse class="xshadow" style="--d:${d + 900}ms" cx="${x}" cy="290" rx="${31 * k}" ry="${4.5 * k}"/><g class="xsail" style="--d:${d}ms;--x:${from}px" transform="translate(${x} 290) scale(${from > 0 ? -k : k} ${k})"><g class="xb"><g transform="translate(-29 0)">
+    return `<ellipse class="xshadow" style="--d:${d + 900}ms" cx="${x}" cy="290" rx="${31 * k}" ry="${4.5 * k}"/><g class="xsail" style="--d:${d}ms;--x:${from}px" transform="translate(${x} 290) scale(${from > 0 ? -k : k} ${k})"><rect x="-36" y="-54" width="72" height="60" fill="transparent"/><g class="xb"><g transform="translate(-29 0)">
       <path d="M17 -39L17.4 -47.500H23.6L24 -39Z" fill="${fill[1]}"/><path d="M17.400 -47.500H23.600V-45.200H17.200Z" fill="rgba(255,255,255,.35)"/>
       <path d="M13.500 -15V-36.500H34.500L38.500 -15Z" fill="${dark}" opacity=".62"/><path fill-rule="evenodd" d="M13 -14L13.400 -37H34.600L39 -14ZM16.200 -18V-30.500Q16.200 -33.500 19 -33.500T21.800 -30.500V-18ZM25 -33.300H32.400L34.300 -23.500H25Z" fill="${fill[1]}"/>
       <path d="M10 -38.500Q23.500 -42.300 37.600 -38L36.600 -35H11Z" fill="${fill[1]}"/><path d="M10 -38.500Q23.500 -42.300 37.600 -38L37.300 -37.100Q23.500 -40.800 9.900 -37.500Z" fill="rgba(255,255,255,.45)"/>
       <path d="M4 0H43C51 -.3 56.300 -5 57.800 -13C58.600 -17.500 59.300 -20.500 59.600 -23Q59.800 -26.400 56.500 -25.300C49.500 -22.500 43 -20.500 34 -19.300C22 -17.800 10 -17.200 .5 -18C.3 -10 1.500 -4 4 0Z" fill="${fill[0]}"/><path d="M56.500 -25.300C49.500 -22.500 43 -20.500 34 -19.300C22 -17.800 10 -17.200 .5 -18L.6 -15.300C10 -14.400 22 -15 34 -16.500C43 -17.700 51 -19.600 59.200 -21Q60.400 -26.600 56.500 -25.300Z" fill="rgba(255,255,255,.34)"/>
       <circle cx="50" cy="-14.500" r="2.300" fill="${dark}" opacity=".6"/><path d="M1.400 -8.300H56.300M1 -12H57.600M2.700 -4.500H53.300M13.500 -21H35.500M13.400 -25H24.600M13.400 -29H16M22 -29H25" stroke="rgba(0,0,0,.16)" stroke-width=".8" fill="none"/>
-      <path d="M4 0H43C51 -.3 56.300 -5 57.800 -13C55 -7 48.500 -4.800 38 -4.500L2.800 -4Z" fill="rgba(10,10,40,.2)"/>${hat ? `<g transform="translate(20.300 -47)"><path d="M-5 0C-5 -8 -1 -12.500 5 -11.500C9 -10.800 11 -7 11.500 -3.500L8.500 -3.800C7 -6 5.500 -6.500 5 -6C5.500 -4 5 -2 5 0Z" fill="#e2263d"/><rect x="-6.300" y="-1.800" width="12.600" height="4" rx="2" fill="#fff"/><circle cx="10.200" cy="-2.600" r="2.500" fill="#fff"/></g>` : ""}</g></g></g>`;
+      <path d="M4 0H43C51 -.3 56.300 -5 57.800 -13C55 -7 48.500 -4.800 38 -4.500L2.800 -4Z" fill="rgba(10,10,40,.2)"/>${hat ? `<g transform="translate(20.300 -47)"><g class="xhat"><path d="M-5 0C-5 -8 -1 -12.500 5 -11.500C9 -10.800 11 -7 11.500 -3.500L8.500 -3.800C7 -6 5.500 -6.500 5 -6C5.500 -4 5 -2 5 0Z" fill="#e2263d"/><rect x="-6.300" y="-1.800" width="12.600" height="4" rx="2" fill="#fff"/><circle cx="10.200" cy="-2.600" r="2.500" fill="#fff"/></g></g>` : ""}</g></g></g>`;
   };
   const lines = layers.map(([w0, w1, trunk], i) => { const d = (dy) => "M" + rounds[i].q.map(([a, b]) => `${a.toFixed(1)} ${(b - dy).toFixed(1)}`).join("L"), st = `pathLength="1" style="--d:${at[i].toFixed(0)}ms;--u:${dur[i].toFixed(0)}ms"`, w = (w0 + w1) / 2;
     return `<g class="xrow"><ellipse class="xtop" style="--d:${(at[i] + dur[i] * .55).toFixed(0)}ms" cx="320" cy="${y(i + .5)}" rx="${w.toFixed(1)}" ry="${(w * TILT).toFixed(1)}" fill="${trunk ? "#5d3f26" : "url(#xdeep)"}"/><path class="xl" ${st} d="${d(0)}" stroke="${trunk ? "#8a5f3a" : "url(#xrain)"}"/><path class="xl" ${st} d="${d(0)}" stroke="url(#xshade)"/><path class="xl shine" ${st} d="${d(2.4)}"/></g>`; }).join("");
@@ -2447,7 +2463,7 @@ function xmasScene(box) {
 // Options › About and the address with ?news=
 async function showNews(id) {
   let r; try { r = await api(`api/news?show=${encodeURIComponent(id)}`); } catch (e) { return toast(tr(e.message)); }
-  if (r.item?.scene) await helloWindow(r.item); else if (r.item || r.notes) await newsWindow(r); else toast(L("There is nothing new to show."));
+  if (r.item?.scene) await helloWindow(r.item, true); else if (r.item || r.notes) await newsWindow(r); else toast(L("There is nothing new to show."));
 }
 // a printer was added while PixxelSpool is open: there may be a note about its model
 function newsForModels() {
