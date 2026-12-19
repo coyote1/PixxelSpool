@@ -92,6 +92,7 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Rolle in „Projekt planen“, „3MF prüfen“ oder „Farbe aus Bild“ angetippt:** Die Rollenkarte öffnet sich sichtbar statt hinter dem Fenster.
 - **Optionen › Darstellung:** „Gewählte Rolle pulsiert“ und „Andere Rollen abdunkeln“ gelten auch nach dem Neuladen.
 - **Safari wird nicht mehr langsam:** Lief PixxelSpool während eines Drucks stundenlang in Safari, wuchs der Speicher, bis die Seite neu geladen wurde. Im Kameramodus „Max“ ist das kleine Bild jetzt viel sparsamer, das große Fenster zeigt weiter jedes Bild in voller Auflösung.
+- **NFC-Leser koppeln:** Auf der Seite des Lesers steht die Adresse jetzt vor dem Kopplungscode, und das Koppeln klappt auch, wenn du den Code zuerst eingibst (Leser-Firmware 0.5.5).
 - **Kamera in Safari:** Nach ein paar Besuchen der Druckerseite am iPhone, iPad oder Mac lud die App nichts mehr, weil alte Kamerabilder verbunden blieben.
 - **Tastatur am iPhone:** Das Feld, in das du tippst, liegt nicht mehr hinter der Tastatur. Zahlen sind beim Antippen markiert, und die Seite dahinter bleibt, wo sie war.
 - **„Rollen zurücklegen“ unter „Heute“** reagiert: Bei einer Rolle öffnet sich ihre Karte, bei mehreren leuchtet die Liste auf.

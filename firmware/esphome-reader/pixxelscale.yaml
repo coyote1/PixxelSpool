@@ -29,6 +29,12 @@ substitutions:
 packages:
   reader: !include pixxelspool-reader-esp32.yaml
 
+web_server:
+  sorting_groups:
+    - id: g_scale
+      name: "Scale: 1. zero (empty), 2. known weight, 3. calibrate"
+      sorting_weight: 20
+
 globals:
   - id: scale_offset     # raw value with nothing on it
     type: float
@@ -120,6 +126,7 @@ sensor:
   - platform: template
     id: scale_grams
     name: Weight
+    web_server: { sorting_group_id: g_scale, sorting_weight: 1 }
     unit_of_measurement: g
     device_class: weight
     accuracy_decimals: 0
@@ -134,6 +141,8 @@ number:
   - platform: template
     id: cal_weight
     name: Calibration weight
+    web_server: { sorting_group_id: g_scale, sorting_weight: 3 }
+    mode: box               # typed in: a slider does not hit 1010 g
     unit_of_measurement: g
     min_value: 100
     max_value: 5000
@@ -146,11 +155,13 @@ number:
 button:
   - platform: template
     name: Zero
+    web_server: { sorting_group_id: g_scale, sorting_weight: 2 }
     entity_category: config
     on_press:
       - lambda: id(cmd_do) = 1; id(cmd_at) = millis();
   - platform: template
     name: Calibrate
+    web_server: { sorting_group_id: g_scale, sorting_weight: 4 }
     entity_category: config
     on_press:
       - lambda: id(cmd_g) = id(cal_weight).state; id(cmd_do) = 2; id(cmd_at) = millis();

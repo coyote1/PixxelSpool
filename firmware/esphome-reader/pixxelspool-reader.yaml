@@ -17,7 +17,7 @@
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.5.4-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  fw_version: "0.5.5-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
   hw_name: "XIAO ESP32-C3 (ESPHome)"
   sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
   battery_default: RESTORE_DEFAULT_OFF  # "Battery fitted" on the reader's page (on: a handheld reader); kept over updates
@@ -84,9 +84,20 @@ captive_portal:
 improv_serial:
   next_url: "http://{{ip_address}}/"
 
+# its page: pairing comes first, in the order it has to be done (it used to be sorted by name: code before address)
 web_server:
   port: 80
   version: 3
+  sorting_groups:
+    - id: g_pair
+      name: "Pair with PixxelSpool: 1. address, 2. code"
+      sorting_weight: 10
+    - id: g_power
+      name: "Battery and sleep"
+      sorting_weight: 30
+    - id: g_check
+      name: "Checks"
+      sorting_weight: 40
 
 # For Home Assistant users: the reader also shows up there. Without Home Assistant it must not reboot itself.
 api:
@@ -166,6 +177,7 @@ text:
   - platform: template
     id: server
     name: "PixxelSpool address"
+    web_server: { sorting_group_id: g_pair, sorting_weight: 2 }
     icon: mdi:server
     mode: text
     optimistic: true
@@ -178,10 +190,13 @@ text:
           std::string s = x;
           while (!s.empty() && (s.back() == '/' || s.back() == ' ')) s.pop_back();
           if (!s.empty() && s.rfind("http", 0) != 0) s = "http://" + s;
-          if (s != x) id(server).make_call().set_value(s).perform();
+          if (s != x) { id(server).make_call().set_value(s).perform(); return; }
+          // the code was entered first (or the address was wrong before): it has waited, pair now
+          if (!s.empty() && id(pair_code).state.size() == 6) id(pair).execute();
   - platform: template
     id: pair_code
     name: "Pairing code"
+    web_server: { sorting_group_id: g_pair, sorting_weight: 3 }
     icon: mdi:numeric
     mode: text
     optimistic: true
@@ -193,6 +208,9 @@ text:
             lambda: 'return x.size() == 6 && !id(server).state.empty();'
           then:
             - script.execute: pair
+          else:
+            - lambda: |-
+                if (x.size() == 6) id(pair_state).publish_state("Code kept: now enter the PixxelSpool address");
   - platform: template
     id: token
     internal: true
@@ -210,6 +228,7 @@ select:
   - platform: template
     id: sleep_select
     name: "Sleep after"
+    web_server: { sorting_group_id: g_power, sorting_weight: 5 }
     icon: mdi:sleep
     optimistic: true
     options: ["Never", "5 min", "10 min", "30 min", "60 min"]
@@ -230,6 +249,7 @@ switch:
   - platform: template
     id: has_battery
     name: "Battery fitted"
+    web_server: { sorting_group_id: g_power, sorting_weight: 4 }
     icon: mdi:battery
     optimistic: true
     restore_mode: ${battery_default}
@@ -309,11 +329,13 @@ binary_sensor:
   - platform: template
     id: charging
     name: "Charging"
+    web_server: { sorting_group_id: g_power, sorting_weight: 3 }
     device_class: battery_charging
   # the PN532 answers; lost on a loose contact and found again without a restart. PixxelSpool shows "NFC module not found"
   - platform: template
     id: nfc_ok
     name: "NFC module"
+    web_server: { sorting_group_id: g_check, sorting_weight: 1 }
     device_class: connectivity
     entity_category: diagnostic
     lambda: return id(reader).is_present();
@@ -323,6 +345,7 @@ binary_sensor:
   - platform: template
     id: nfc_shaky
     name: "Loose contact"
+    web_server: { sorting_group_id: g_check, sorting_weight: 2 }
     device_class: problem
     entity_category: diagnostic
     lambda: return id(reader).is_shaky();
@@ -331,6 +354,7 @@ binary_sensor:
   - platform: gpio
     id: wake_button
     name: "Button"
+    web_server: { sorting_group_id: g_check, sorting_weight: 5 }
     pin:
       number: ${pin_button}
       inverted: true
@@ -356,6 +380,7 @@ button:
   - platform: template
     id: wire_test
     name: "Wiring test"
+    web_server: { sorting_group_id: g_check, sorting_weight: 3 }
     icon: mdi:connection
     entity_category: diagnostic
     on_press:
@@ -367,6 +392,7 @@ text_sensor:
   - platform: template
     id: wire_result
     name: "Wiring test result"
+    web_server: { sorting_group_id: g_check, sorting_weight: 4 }
     icon: mdi:connection
     entity_category: diagnostic
     update_interval: 1s
@@ -389,11 +415,13 @@ text_sensor:
   - platform: template
     id: pair_state
     name: "Status"
+    web_server: { sorting_group_id: g_pair, sorting_weight: 1 }
     icon: mdi:link-variant
     update_interval: never
   - platform: wifi_info
     ip_address:
       name: "IP address"
+      web_server: { sorting_group_id: g_check, sorting_weight: 7 }
       entity_category: diagnostic
       on_value:
         - logger.log:
@@ -405,6 +433,7 @@ sensor:
   - platform: adc
     id: battery_mv
     name: "Battery voltage"
+    web_server: { sorting_group_id: g_power, sorting_weight: 2 }
     pin: ${pin_battery}
     attenuation: 12db
     update_interval: 5s      # #127: often enough to see the charger being pulled within seconds
@@ -433,12 +462,14 @@ sensor:
   - platform: template
     id: battery_pct
     name: "Battery"
+    web_server: { sorting_group_id: g_power, sorting_weight: 1 }
     unit_of_measurement: "%"
     accuracy_decimals: 0
     update_interval: never
   - platform: wifi_signal
     id: rssi
     name: "Wi-Fi signal"
+    web_server: { sorting_group_id: g_check, sorting_weight: 6 }
     update_interval: 60s
 
 deep_sleep:
