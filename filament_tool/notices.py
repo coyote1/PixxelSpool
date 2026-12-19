@@ -364,7 +364,14 @@ class Watcher(threading.Thread):
             if m["ecode"] not in self._msgs.get(pid, ()):
                 saw_message(m, hms._dev(sn), pid, first=pid not in self._msgs)
         fresh = {m["ecode"] for m in msgs} - self._msgs[pid] if pid in self._msgs else set()
-        if gone := self._msgs.get(pid, set()) - {m["ecode"] for m in msgs}:
+        if pid in self._msgs:
+            gone = self._msgs[pid]
+        else:                   # after a restart: what was told before and may have gone meanwhile
+            start = f"hms:{pid}::"
+            with db.session() as conn:
+                gone = {r[0][len(start):] for r in conn.execute("SELECT key FROM notices WHERE substr(key, 1, ?) = ? AND key NOT LIKE '%#%'",
+                                                                (len(start), start)).fetchall()}
+        if gone := gone - {m["ecode"] for m in msgs}:
             # a message without a print is told once while it stands; gone for good, it may come again (not a flickering one)
             with db.session() as conn:
                 conn.executemany("UPDATE notices SET key = key || '#' || id WHERE key = ? AND ts < datetime('now', 'localtime', '-12 hours')",

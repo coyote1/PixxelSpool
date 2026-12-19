@@ -1630,6 +1630,7 @@ class BambuThread(threading.Thread):
             if not connected.wait(15):
                 raise ValueError(fail.get("msg") or "No response from the printer")
             self._mqtt, self._serial = c, serial
+            self.state.pop("locked", None)      # developer mode may be on by now: the next command tells
             self._status("connected", f"{cfg['ip']}")
             last_push = time.time()
             while not lost.is_set() and not self._reload.is_set() and not self._stop:
