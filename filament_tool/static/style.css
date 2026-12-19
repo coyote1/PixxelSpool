@@ -304,7 +304,6 @@ header { padding-top: max(12px, var(--sa-top)); }
   body.sheet .sheetclose { display: block; position: sticky; top: 0; float: right; margin: -4px -6px 0 8px; z-index: 2;
     width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; background: var(--empty); }
   #toast { bottom: calc(20px + var(--sa-bottom)); z-index: 970; }
-  .pickhint { top: 8px; }
   .reorg li { flex-wrap: wrap; }
   .tool { padding: 14px; }
 }
@@ -462,7 +461,7 @@ ul.shop li .grow { min-width: 10em; }
 .ams li button.small { margin-left: 6px; }
 .months { display: flex; gap: 6px; align-items: flex-end; height: 120px; margin: 8px 0 4px; }
 .mbar { flex: 1; max-width: 72px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; font-size: 11px; color: var(--quiet); }
-.mbar i { display: block; width: 100%; max-width: 36px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; }
+.mbar i { display: block; width: 100%; max-width: 36px; background: var(--accent); border-radius: 4px 4px 0 0; min-height: 2px; flex: none; }
 .mbar b { color: var(--ink); font-weight: 600; margin-top: 2px; }
 .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 0 12px; }
 .checks label.check { margin-top: 6px; }
@@ -1017,6 +1016,7 @@ pre.cmd { background: var(--empty); padding: 8px 10px; border-radius: 8px; font-
 .plainlist li { display: flex; align-items: center; gap: 10px; padding: 8px 6px; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); cursor: pointer; }
 .plainlist li:hover { background: var(--empty); }
 .plainlist .sub { display: block; }
+.plainlist li > .grow { flex: 1; min-width: 0; }
 #plainq { width: 100%; }
 /* statistics */
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 12px; }
@@ -1096,6 +1096,7 @@ ul.prints:not(.prncards):not(:has(img.pthumb)) .pthumb.none { display: none; }  
 .bcolors .chip.editing { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 8px; }
 .brandform { border: 1px dashed var(--line); border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
 .brandform .optgrid { grid-template-columns: auto 1fr; }
+.brandform .optgrid > span.sub:nth-child(n) { display: block; grid-column: auto; margin-top: 0; }
 .brandform select { width: 100%; font: inherit; padding: 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .brandform .inline input { width: 90px; }
 /* spool panel */
@@ -2261,6 +2262,9 @@ ul.prints li.prow:hover .grow, ul.prints li.prow[aria-expanded="true"] .grow { c
 .dlg.monthdlg { width: min(520px, 100%); }
 .dlg.monthdlg ul.prints { max-height: min(60vh, 480px); overflow-y: auto; margin: 6px 0 12px; padding: 0; }
 .dlg.monthdlg ul.prints .grow .sub { display: block; }
+.dlg.monthdlg ul.prints li.prow { flex-wrap: nowrap; }
+.dlg.monthdlg ul.prints li.prow .grow { min-width: 0; overflow-wrap: anywhere; }
+.dlg.monthdlg ul.prints li.prow .pcost { min-width: 0; width: auto; }
 
 /* app password: sign-in screen and options */
 body.locked > *:not(#login):not(.dlgwrap):not(#toast) { visibility: hidden; }
@@ -2716,7 +2720,7 @@ body.hasdeliv main { padding-bottom: max(120px, calc(var(--barh, 0px) + 16px)); 
 #statsview .svoff { display: none !important; }
 #statsview h3 .sub { font-weight: 400; font-size: 13px; }
 /* long option titles wrap instead of pushing the card wider than the phone */
-#tools .tool.optfold > h3.fold .otitle { min-width: 0; flex: 0 1 auto; overflow-wrap: break-word; }
+#tools .tool.optfold > h3.fold .otitle { min-width: 0; flex: 0 1 auto; overflow-wrap: break-word; hyphens: manual; }
 .today .t-truck, .today .t-upd { border-color: color-mix(in srgb, var(--accent) 50%, transparent); }
 /* #86: time range of the statistics */
 .statrange { margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
@@ -4241,6 +4245,8 @@ body.hasdeliv .tidypill { bottom: calc(var(--delivh, 0px) + 8px); }   /* above t
 /* the color on one line (cut with …), "ordered" on the next: never split into "be-stellt" */
 .slot.ordered .nm { display: flex; flex-direction: column; -webkit-line-clamp: unset; }
 .slot.ordered .nm .onm { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.nobr { white-space: nowrap; }
+.nm .byhand { hyphens: manual; }
 .slot.ordered .nm .ost { white-space: nowrap; hyphens: none; }
 body.sorting .shelf .chip.picked { outline: 3px solid var(--accent); outline-offset: 1px; }
 /* tidy up, preview: blocks (a line, or a material with its look) – a frame in the block's color */
@@ -4876,6 +4882,7 @@ button.altchip:hover { border-color: var(--accent); }
 .bbcard:has(> ul[hidden]):has(> .optfoot[hidden]) + .vpcard { display: none; }    /* no printer yet: nothing to stand in for */
 /* print archive: the file a printer prints right now; the reprint dialog's title renames the file */
 .arcwhen.arcnow { color: var(--good); }
+.reprintdlg h3 { overflow-wrap: anywhere; }
 .reprintdlg h3.rpname { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }
 
 /* Record an order, laid out like the print archive (tiles on a quiet surface); a model for the other windows */
@@ -5273,7 +5280,7 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .prnkpis { margin: 0 0 6px; }
 .prnday { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin: 18px 2px 8px; font-size: 15px; }
 .prnday .sub { margin: 0; font-weight: 400; font-variant-numeric: tabular-nums; text-align: right; }
-.prncards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 10px; }
+.prncards { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(290px, 100%), 1fr)); gap: 10px; }
 .prnbody .prncards { margin: 0; padding: 0; }
 .prncard { display: flex; align-items: stretch; min-width: 0; min-height: 92px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1px solid transparent; transition: background .15s, border-color .15s; }
 .prncard:not(.ghost):hover { background: color-mix(in srgb, var(--ink) 8%, transparent); border-color: var(--line); }
@@ -5306,6 +5313,7 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 @media (max-width: 700px) { .dlg.listdlg:has(> #arctool) { height: 88dvh; }
   .arckpis.prnkpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .prnkpis .kpi { padding: 8px 8px; } .prnkpis .kpi > .sub { font-size: 11px; } .prnkpis .kpi > b { font-size: 15px; white-space: nowrap; } .prnkpis .ihelp { display: none; }
   .prncards { gap: 8px; } }
+@media (max-width: 430px) { .arckpis.prnkpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .arcbar > .prnseg, .arcbar > .prnprn { flex: 1 1 100%; } .arcbar > .prnseg .seg, .arcbar > .prnprn .seg { display: flex; width: 100%; } .arcbar > span .seg button { flex: 1 1 auto; } }
 /* the open printer card: one look for everything in it. The job with its buttons, the filament check and the camera are
    tiles; speed, control and the hotend rack are rows of one group. Same gap everywhere */
@@ -5708,3 +5716,12 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
   .wrlist li.scalerow { flex-wrap: wrap; } .scalerow .scalebig { order: 5; width: 100%; flex-direction: row; align-items: baseline; gap: 6px; padding-left: 52px; } .scalerow > .grow { min-width: 60%; }
 }
 .wrlist li .sub > .rtag:first-child { margin-left: 0; }
+/* a ring card in a narrow column: a smaller ring, so name and amount fit beside it */
+.ovcard { container-type: inline-size; }
+@media (min-width: 701px) { @container (max-width: 400px) {
+  .ringrow { gap: 14px; }
+  .ringrow .ringbox { width: 140px; height: 140px; }
+  .ringmid b { font-size: 18px; }
+  .ringlegend li { grid-template-columns: 10px minmax(0, 1fr) auto 34px; gap: 6px; font-size: 13px; }
+} }
+@media (min-width: 900px) { .kpis[data-sv="overview"]:has(> .kpi:nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); } }

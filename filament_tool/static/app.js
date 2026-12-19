@@ -4178,6 +4178,9 @@ function tidyHue(hex, name = "") {
 const tidyFam = (k) => k[0] === 0 ? "white" : k[0] === 1 ? "black" : k[0] === 2 ? "grey" : k[0] === 5 ? "brown" : k[0] === 6 ? "metal" : k[0] === 7 ? "other"
   : k[1] <= 1 ? "red" : k[1] <= 4 ? "orange" : k[1] <= 7 ? "yellow" : k[1] <= 16 ? "green" : k[1] <= 25 ? "blue" : k[1] <= 35 ? "purple" : "pink";
 const FAM_FIRST = ["white", "red", "yellow", "green", "blue", "purple", "orange", "pink", "black", "grey", "brown", "metal", "other"];
+// a color name on a small tile: "Kirsch-rosa", "Marine-blau" – the browser alone would break "Kirschro-sa", "Mari-neblau"
+const brkName = (n) => esc(n).replace(/(?<!\p{L})(\p{L}{3,})(schwarz|weiß|grau|rot|rosa|orange|gelb|grün|blau|violett|lila|braun|beige|silber|gold)(?!\p{L})/gu, '<span class="byhand">$1\u00ad$2</span>');
+const FAM_DOT = { white: "#fff", black: "#1a1a1a", grey: "#8e9196", red: "#d92b2b", orange: "#f58220", yellow: "#f5cf1b", green: "#2fa84f", blue: "#2374d8", purple: "#8449c6", pink: "#f06ea9", brown: "#7a4b2a" };
 const famName = (f) => ({ multi: L("Multi-color"), white: L("White"), black: L("Black"), grey: L("Grey"), brown: L("Brown"), metal: L("Metal"), other: L("Other"), red: L("Red"), orange: L("Orange"),
   yellow: L("Yellow"), green: L("Green"), blue: L("Blue"), purple: L("Purple"), pink: L("Pink") })[f] || "";
 // a few colors of a sorted list for a picture: the runs of one family in their order, up to k runs (white and the
@@ -4908,7 +4911,8 @@ document.addEventListener("drop", (e) => {
       timer = null; const r = el.getBoundingClientRect();
       ghost = el.cloneNode(true); ghost.classList.add("tghost"); ghost.removeAttribute("data-slot"); ghost.removeAttribute("data-spool");
       Object.assign(ghost.style, { width: r.width + "px", height: r.height + "px", left: x0 - r.width / 2 + "px", top: y0 - r.height / 2 + "px" });
-      el.parentElement.append(ghost); el.classList.add("dragging");      // in its grid, so the tile looks the same document.body.classList.add("dnd"); navigator.vibrate?.(10);
+      el.parentElement.append(ghost); el.classList.add("dragging");      // in its grid, so the tile looks the same
+      document.body.classList.add("dnd"); navigator.vibrate?.(10);
     }, 350);
   }, { passive: true });
   document.addEventListener("touchmove", (e) => {
@@ -4998,7 +5002,7 @@ function slotHtml(sl) {
   if (!sp && k) {
     const hex = k.product?.hex;
     return `<div class="slot free locked${SORT.on && sortTouched().has(sl.id) ? " sorted" : ""}" data-slot="${sl.id}" data-locked${hex ? ` style="--lk:${esc(hex.slice(0, 7))}"` : ""} role="button" tabindex="0"
-      title="${esc(L("{0} is locked for {1}.", sl.id, lockName(k)))}">${lockIco(k)}<span class="id">${sl.id}</span><span class="nm">${esc(k.product ? cname(k.product) : k.line || "")}</span></div>`;
+      title="${esc(L("{0} is locked for {1}.", sl.id, lockName(k)))}">${lockIco(k)}<span class="id">${sl.id}</span><span class="nm">${brkName(k.product ? cname(k.product) : k.line || "")}</span></div>`;
   }
   // kept free for a color on the way: in the preview the plan's slots, otherwise the ones kept since the last tidying up
   const ord = !sp && (SORT.on && SORT.target && !SORT.before ? SORT.ordered?.[sl.id] : sl.keep);
@@ -5012,7 +5016,7 @@ locked ? "haslock" : "", contOf(sp) ? "hascont" : "", sp.ams_slot ? "ams" : "", 
   return `<div class="${cls}" style="${style}" data-slot="${sl.id}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}${sp.ams_slot ? ` data-ams="${/^AMS /.test(sp.ams_slot) ? "AMS" : esc(L("Ext."))}"` : ""}
     title="${title(sp)} (${esc(sp.bambu_no ?? "–")}) · ${STATUS[sp.status]}${sp.ams_slot ? " · " + esc(amsBadge(sp)) : ""}${sp.needs_return ? " · " + T("toReturn") : ""}${sp.is_refill ? " · " + L("Refill (no spool)") : ""}${k ? " · " + esc(L("locked for {0}", lockName(k))) : ""}${contOf(sp) ? " · " + esc(L("lies in {0}", contName(contOf(sp)))) : ""}">
     ${sp.is_refill ? `<span class="hatch"></span>` : ""}${locked ? lockIco(k) : ""}${contIco(contOf(sp))}<span class="id">${sl.id}</span><span class="no">${esc(sp.bambu_no ?? "")}</span>
-    ${matTag(sp.line)}<span class="nm">${esc(cname(sp))}</span></div>`;
+    ${matTag(sp.line)}<span class="nm">${brkName(cname(sp))}</span></div>`;
 }
 // collapsed cabinets (and the shelf with the spare spools), remembered per device
 let cabClosed; try { cabClosed = new Set(JSON.parse(pref("cabClosed", "[]"))); } catch (e) { cabClosed = new Set(); }
@@ -5357,7 +5361,12 @@ function markSel() {
   bar.querySelectorAll("[data-bulk]").forEach((b) => (b.onclick = () => bulkAct(b.dataset.bulk)));
 }
 async function bulkAct(act) {
-  if (act === "cab") { overview.slots.forEach((sl) => sl.spools.forEach((sp) => sel.add(String(sp.id)))); return markSel(); }
+  if (act === "cab") {      // in the list: what the filter and the search show, like the rows tapped by hand
+    const list = $("#spoollist");
+    if (list?.offsetParent) list.querySelectorAll("[data-spool]").forEach((e) => sel.add(e.dataset.spool));
+    else overview.slots.forEach((sl) => sl.spools.forEach((sp) => sel.add(String(sp.id))));
+    return markSel();
+  }
   if (act === "container") {      // several spools into a can, box or bag at once (or back to open)
     const ids = [...sel].map(Number);
     const v = await ask(L("Where do the {0} lie? Their storage slots stay the same.", Lp(ids.length, "{0} spool", "{0} spools")), { title: L("Lies in"),
@@ -11123,19 +11132,19 @@ async function loadSpending() {
   el.classList.toggle("open", spendOpen);
   const m12 = d.months.reduce((a, m) => a + (m.total || 0), 0), sp = d.months.reduce((a, m) => a + m.spools, 0), any = sp > 0;     // STA-5: empty months are 0 bars
   el.innerHTML = foldHead("spendfold", withI(L("Spending"), ihelp(L("Spending: what you paid for spools received in the chosen time (by the day they arrived), also for spools that are empty by now. Example: 12 spools this year for 230 €, even if 4 are used up."))), any ? (statRange.p === "12m" ? L("{0} in 12 months", money(m12)) : money(m12)) : L("no data yet")) + `<div class="foldbody">
-    ${any ? bars(d.months, "total", (v) => money(v).replace(/[,.]\d\d(?=\D*$)/, "")) : ""}
+    ${any ? bars(d.months, "total", (v) => money(Math.round(v)).replace(/[,.]\d\d(?=\D*$)/, "")) : ""}
     <div class="spendsum"><span><b>${money(m12)}</b><span class="sub">${esc(Lp(sp, "{0} spool", "{0} spools"))}</span></span>
       ${sp ? `<span><b>${money(m12 / sp)}</b><span class="sub">${L("per spool on average")}</span></span>` : ""}
-      ${d.credits_used ? `<span><b>${money(d.credits_used / 100)}</b><span class="sub">${L("saved with credits")}</span></span>` : ""}
+      ${d.credits_used ? `<span><b>${money(d.credits_used / 100)}</b><span class="sub">${L("paid with credits")}</span></span>` : ""}
       ${d.shipping ? `<span><b>${money(d.shipping)}</b><span class="sub">${L("shipping")}</span></span>` : ""}</div>
-    ${d.lines.length ? `<h4>${L("Per line")}</h4><ul class="shop spendlines">${d.lines.map((l) => `<li><span class="grow">${esc(l.line)} <span class="sub">· ${esc(Lp(l.spools, "{0} spool", "{0} spools"))}${l.refills ? " · " + esc(L("{0} refills", l.refills)) : ""}</span></span><span class="sub">${esc(WUNIT() === "oz" ? L("{0}/lb", money(l.per_kg * 0.45359237)) : L("{0}/kg", money(l.per_kg)))}</span><b>${money(l.total)}</b></li>`).join("")}</ul>` : ""}
+    ${d.lines.length ? `<h4>${L("Per line")}</h4><ul class="shop spendlines">${d.lines.map((l) => `<li><span class="grow">${esc(l.line)} <span class="sub">· <span class="nobr">${esc(Lp(l.spools, "{0} spool", "{0} spools"))}</span>${l.refills ? ` · <span class="nobr">${esc(Lp(l.refills, "{0} refill", "{0} refills"))}</span>` : ""}</span></span><span class="sub">${esc(WUNIT() === "oz" ? L("{0}/lb", money(l.per_kg * 0.45359237)) : L("{0}/kg", money(l.per_kg)))}</span><b>${money(l.total)}</b></li>`).join("")}</ul>` : ""}
     <p class="sub">${L("From the price paid per spool (Options › Prices per delivery, or filled in from a recorded order).")}${d.unpriced ? " " + esc(Lp(d.unpriced, "{0} spool has no price yet.", "{0} spools have no price yet.")) : ""}${d.credits_earned ? " " + esc(L("Credits earned: {0}.", d.credits_earned.toLocaleString(NUMLOC()))) : ""}</p></div>`;
   el.querySelectorAll(".months").forEach((m) => (m.scrollLeft = m.scrollWidth));     // STA-5/14: 12 bars, phones start at the latest month
   $("#spendfold").onclick = () => { spendOpen = !spendOpen; setPref("spendFold", spendOpen ? "1" : "0"); foldTo(el, spendOpen); };
 }
 function bars(rows, key, fmtv, pick = false) {
-  const max = Math.max(1, ...rows.map((m) => m[key] || 0));
-  return `<div class="months${pick ? " pick" : ""}">${rows.map((m) => `<div class="mbar"${pick && m.prints ? ` data-month="${m.month}" role="button" tabindex="0"` : ""}><i style="height:${(100 * (m[key] || 0) / max).toFixed(0)}%"></i><b>${m[key] ? fmtv(m[key], m) : ""}</b><span>${fmtMonth(m.month)}</span></div>`).join("")}</div>`;
+  const max = Math.max(0, ...rows.map((m) => m[key] || 0)) || 1;
+  return `<div class="months${pick ? " pick" : ""}">${rows.map((m) => `<div class="mbar"${pick && m.prints ? ` data-month="${m.month}" role="button" tabindex="0"` : ""}><i style="height:calc((100% - 33px) * ${((m[key] || 0) / max).toFixed(3)})"></i><b>${m[key] ? fmtv(m[key], m) : ""}</b><span>${fmtMonth(m.month)}</span></div>`).join("")}</div>`;
 }
 const fmtKwh = (v) => `${v.toLocaleString(NUMLOC(), { maximumFractionDigits: v < 0.1 ? 3 : 2 })} kWh`;
 function drawStatsView() {
@@ -11153,7 +11162,7 @@ function drawStatsView() {
       <div class="kpi"><span class="sub">${withI(L("Stock value"), ihelp(L("Stock value: what the filament still in stock is worth, from the price of each spool times what is left on it. Empty spools don't count. Example: a 20 € spool with 250 g left counts 5 €.")))}</span><b>${st.priced ? money(st.value) : "–"}</b>${st.priced < st.spools ? `<span class="sub">${L("{0} of {1} spools with a price", st.priced, st.spools)}</span>` : ""}</div>
       <div class="kpi"><span class="sub">${L("Usage last 30 days")}</span><b>${gkg(costM.grams)}</b>${costM.cost ? `<span class="sub">${atLeast(costM, money(costM.cost))}</span>` : ""}</div>
       <div class="kpi"><span class="sub">${L("Prints recorded")}</span><b>${pa.count}</b>${pa.cost != null ? `<span class="sub">${atLeast(pa, money(pa.cost))}</span>` : ""}</div>
-      ${pt.kwh != null ? `<div class="kpi"><span class="sub">${L("Electricity")}</span><b>${fmtKwh(pt.kwh)}</b>${pt.power != null ? `<span class="sub">${money(pt.power)}</span>` : ""}</div>` : ""}
+      ${pa.kwh != null ? `<div class="kpi"><span class="sub">${L("Electricity")}</span><b>${fmtKwh(pa.kwh)}</b>${pa.power != null ? `<span class="sub">${money(pa.power)}</span>` : ""}</div>` : ""}
     </div>
     ${ovCards(d)}
     ${ordOverview()}
@@ -11167,7 +11176,7 @@ function drawStatsView() {
       <span class="sub">${L("Paid per spool, by delivery day.")}</span></div><div id="phchart"></div></div>` : ""}
     ${d.by_printer.length ? `<div class="tool" data-sv="usage"><h3>${L("By printer")}</h3><ul class="shop">${d.by_printer.map((b) => `<li><span class="grow">${esc(b.printer)}<span class="sub">${Lp(b.count, "{0} print", "{0} prints")}</span></span><b>${kg(b.grams)}</b><span class="pcost">${b.cost != null ? atLeast(b, money(b.cost)) : "–"}</span></li>`).join("")}</ul></div>` : ""}
     ${(d.projects || []).length ? `<div class="tool" data-sv="usage"><h3>${L("Projects")}</h3><p class="sub">${L("Prints you put into a project (open a print in Jobs › Prints), added up.")}</p>
-      <ul class="shop projects">${d.projects.map((x) => `<li><span class="grow">${esc(x.name)}<span class="sub">${Lp(x.count, "{0} print", "{0} prints")} · ${esc(dateShort(x.first))}${x.first.slice(0, 10) !== x.last.slice(0, 10) ? " – " + esc(dateShort(x.last)) : ""}${x.kwh ? ` · ${esc(L("Electricity"))} ${x.power != null ? money(x.power) : fmtKwh(x.kwh)}` : ""}</span></span><b>${gkg(x.grams)}</b><span class="pcost">${x.cost != null ? money(x.cost) : "–"}</span></li>`).join("")}</ul></div>` : ""}
+      <ul class="shop projects">${d.projects.map((x) => `<li><span class="grow">${esc(x.name)}<span class="sub">${Lp(x.count, "{0} print", "{0} prints")} · ${esc(dateShort(x.first))}${x.first.slice(0, 10) !== x.last.slice(0, 10) ? " – " + esc(dateShort(x.last)) : ""}${x.kwh ? ` · <span class="nobr">${esc(L("Electricity"))} ${x.power != null ? money(x.power) : fmtKwh(x.kwh)}</span>` : ""}</span></span><b>${gkg(x.grams)}</b><span class="pcost">${x.cost != null ? money(x.cost) : "–"}</span></li>`).join("")}</ul></div>` : ""}
 `;
   box.querySelectorAll("[data-statprn]").forEach((b) => (b.onclick = () => { statPrinter = b.dataset.statprn; setPref("statPrinter", statPrinter); loadStatsView(); }));
   box.querySelectorAll(".months.pick [data-month]").forEach((b) => (b.onclick = b.onkeydown = (e) => {
@@ -11227,7 +11236,7 @@ function ovCards(d) {
   const famList = Object.values(fams).sort((a, b) => b.n - a.n || famName(a.f).localeCompare(famName(b.f))), distinct = new Set(cs.map(colKey)).size;
   // STA-13: at most 7 rows; beyond that the smallest families are one row, so the legend still adds up to 100 %
   const famRest = famList.length > 7 ? famList.slice(6) : [];
-  const famLegend = [...famList.slice(0, famRest.length ? 6 : 7).map((f) => ({ bg: swBg(f), name: famName(f.f), n: f.n })),
+  const famLegend = [...famList.slice(0, famRest.length ? 6 : 7).map((f) => ({ bg: FAM_DOT[f.f] ? `background:${FAM_DOT[f.f]}` : swBg(f), name: famName(f.f), n: f.n })),
     ...(famRest.length ? [{ bg: "background:var(--s0)", name: L("Other colors"), title: famRest.map((f) => famName(f.f)).join(", "), n: famRest.reduce((a, f) => a + f.n, 0) }] : [])];
   // spools of the very same color are one slice (no stripes of gaps through a run of black)
   const runs = [];
@@ -11321,7 +11330,7 @@ function applyStatTab() {
   document.querySelectorAll("#stattabs [data-st]").forEach((b) => { b.classList.toggle("on", b.dataset.st === statTab); b.setAttribute("aria-selected", b.dataset.st === statTab); });
   document.querySelectorAll("#statsview [data-sv]").forEach((el) => el.classList.toggle("svoff", el.dataset.sv !== statTab));
   if ($("#statrange")) $("#statrange").hidden = statTab === "overview";
-  document.querySelectorAll("#statsbox .months").forEach((m) => (m.scrollLeft = m.scrollWidth));     // STA-14: phones start at the latest month
+  document.querySelectorAll("#statsview .months").forEach((m) => (m.scrollLeft = m.scrollWidth));     // STA-14: phones start at the latest month
   if (statTab === "money" && $("#phchart") && Math.abs($("#phchart").clientWidth - phW) > 8) drawPriceChart();
 }
 document.querySelectorAll("#stattabs [data-st]").forEach((b) => (b.onclick = () => { if (b.dataset.st === "prints") return openPrints("log"); statTab = b.dataset.st; setPref("statTab", statTab); applyStatTab(); window.scrollTo(0, 0); }));
@@ -11422,7 +11431,7 @@ function prnLogHtml() {
   const last = [...days.keys()].pop(), all = d.prints.length >= d.count;
   const sum = (k, ps) => { if (k === last && !all) return "";      // the rest of this day is not loaded yet
     const g = ps.reduce((n, p) => n + (p.grams || 0), 0), c = ps.reduce((n, p) => n + (p.cost || 0), 0);
-    return `<span class="sub">${[Lp(ps.length, "{0} print", "{0} prints"), g ? gkg(g) : "", c ? money(c) : ""].filter(Boolean).map(esc).join(" · ")}</span>`; };
+    return `<span class="sub">${[Lp(ps.length, "{0} print", "{0} prints"), g ? gkg(g) : "", c ? (ps.some((p) => p.cost == null && p.grams) ? "≥ " : "") + money(c) : ""].filter(Boolean).map(esc).join(" · ")}</span>`; };
   return `${prnTiles(d)}${[...days].map(([k, ps]) => `<h4 class="prnday"><span>${esc(k)}</span>${sum(k, ps)}</h4><ul class="prints prncards">${ps.map(card).join("")}</ul>`).join("")}
     ${all ? "" : `<div class="actions"><button class="small" data-prnmore>${esc(L("Show more"))}</button></div>`}`;
 }
@@ -12637,7 +12646,7 @@ function ordSheet(head, intro, body, actions, cls = "") {
 const kTile = (label, val, cls = "", note = "") => `<div class="kpi kview ${cls}"><span class="sub">${esc(label)}</span><b>${val}</b>${note ? `<small class="sub">${esc(note)}</small>` : ""}</div>`;
 // an amount as typed ("1.234,50", "1,234.50", "19,99 €") as a plain number text with a point; like brands.plain_number
 function plainNum(v) {
-  const t = String(v ?? "").replace(/[\s\u00a0\u202f'’€$£]|CHF/g, "");
+  const t = String(v ?? "").replace(/[\s\u00a0\u202f'’€$£]|CHF|EUR|USD|GBP/gi, "");
   if (t.includes(",") && t.includes(".")) { const dec = t.lastIndexOf(",") > t.lastIndexOf(".") ? "," : "."; return t.split(dec === "," ? "." : ",").join("").replace(",", "."); }
   if (/^-?[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*$/.test(t)) return t.replace(/[.,]/g, "");
   return t.replace(",", ".");

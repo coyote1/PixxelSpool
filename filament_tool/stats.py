@@ -418,7 +418,7 @@ def projects(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999", print
     return [{"name": r["project"], "count": r["n"], "grams": round(r["g"] or 0), "cost": round(r["c"], 2) if r["c"] is not None and not r["unknown"] else None,
              "kwh": round(r["kwh"], 3) if r["kwh"] else None, "power": round(r["pw"], 2) if r["pw"] else None, "first": r["first"], "last": r["last"]}
             for r in conn.execute("SELECT project, COUNT(*) AS n, SUM(grams) AS g, SUM(cost) AS c, SUM(kwh) AS kwh, SUM(power_cost) AS pw, "
-                                  "SUM(CASE WHEN cost IS NULL THEN 1 ELSE 0 END) AS unknown, MIN(ts) AS first, MAX(ts) AS last "
+                                  "SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unknown, MIN(ts) AS first, MAX(ts) AS last "
                                   "FROM prints WHERE project IS NOT NULL AND ts >= ? AND ts <= ?" + w + " GROUP BY project ORDER BY MAX(ts) DESC", (lo, hi, *a))]
 
 
@@ -581,12 +581,12 @@ def period(frm: str = "", to: str = "") -> tuple:
 
 
 def _month_span(first: str, last: str) -> list:
-    """All months from first to last (YYYY-MM), at most 10 years."""
+    """All months from first to last (YYYY-MM), at most the last 10 years."""
     out, y, m = [], int(first[:4]), int(first[5:7])
-    while f"{y:04d}-{m:02d}" <= last and len(out) < 120:
+    while f"{y:04d}-{m:02d}" <= last:
         out.append(f"{y:04d}-{m:02d}")
         y, m = (y + 1, 1) if m == 12 else (y, m + 1)
-    return out
+    return out[-120:]
 
 
 def so_far(conn: sqlite3.Connection) -> dict:
@@ -725,7 +725,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
         "range": {"from": frm, "to": to, "custom": custom},
         "this_month": dict(conn.execute("SELECT COUNT(*) AS prints, COALESCE(SUM(grams), 0) AS grams, SUM(cost) AS cost, SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unpriced FROM prints "
                                         "WHERE ts >= datetime('now', 'localtime', '-30 days')" + w, a).fetchone()),
-        "prints_all": dict(conn.execute("SELECT COUNT(*) AS count, SUM(cost) AS cost, SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unpriced FROM prints WHERE 1" + w, a).fetchone()),
+        "prints_all": dict(conn.execute("SELECT COUNT(*) AS count, SUM(cost) AS cost, SUM(kwh) AS kwh, SUM(power_cost) AS power, SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unpriced FROM prints WHERE 1" + w, a).fetchone()),
         "trash": conn.execute("SELECT COUNT(*) FROM prints_trash WHERE ts >= datetime('now', 'localtime', ?)", (TRASH_DAYS,)).fetchone()[0],
         # two printers: printers that printed anything (for the filter), the first one also for prints without a name
         "printers": sorted({r[0] or first for r in conn.execute("SELECT DISTINCT printer FROM prints")} - {""}),

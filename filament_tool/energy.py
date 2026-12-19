@@ -51,10 +51,10 @@ def count(conn: sqlite3.Connection, pid: str, task: str, entity: str, value: Opt
         if begin:
             conn.execute("INSERT INTO energy (printer, task, entity, last, used, at) VALUES (?, ?, ?, ?, 0, ?)", (pid, task, entity, value, now))
         return
-    if value == r["last"]:
-        return
+    if value == r["last"] or r["last"] - 0.5 < value < r["last"] and value >= r["last"] * 0.5:
+        return          # nothing used; a small step back is an older reading that came late, or rounding
     d = value - r["last"]
-    if d < 0:           # a meter that began again at 0 (a new day, a power cut); a tiny step back is only rounding
+    if d < 0:           # a meter that began again at 0 (a new day, a power cut)
         d = value if value < r["last"] * 0.5 else 0.0
     if d > MAX_KW * max(0.0, now - r["at"]) / 3600 + 0.05:
         log.info("Meter of %s jumped by %.2f kWh: not counted", pid, d)

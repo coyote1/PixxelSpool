@@ -3130,7 +3130,6 @@
  "rough": "aproximado",
  "running low": "se está acabando",
  "running …": "en curso …",
- "saved with credits": "ahorrado con créditos",
  "saved ✓ – enter a new one to change it": "guardado ✓ – introduce uno nuevo para cambiarlo",
  "seconds": "segundos",
  "selected: tap the slot where it should go.": "elegida: toca el hueco donde debe ir.",
@@ -4047,5 +4046,7 @@
  "Our own scale to build yourself: it recognizes your spool and weighs it.": "Nuestra propia báscula para construir tú: reconoce tu bobina y la pesa.",
  "For the H2 series, as a table stand or for the wall. Holders for more Bambu Lab printers will follow bit by bit.": "Para la serie H2, de pie sobre la mesa o para la pared. Poco a poco llegarán soportes para más impresoras de Bambu Lab.",
  "Go back to {0}? The database stays as it is and is backed up first. What that version does not have yet, e.g. spare parts or the budget, is back after the next update.": "¿Volver a {0}? La base de datos se queda como está y antes se guarda una copia. Lo que esa versión aún no tiene, p. ej. los repuestos o el presupuesto, vuelve a estar ahí tras la próxima actualización.",
- "Spools, history, settings and invoices in one ZIP file. Not included: print archive, print pictures and paired readers.": "Bobinas, historial, ajustes y facturas en un archivo ZIP. No incluye: archivo de impresiones, imágenes de impresiones ni lectores vinculados."
+ "Spools, history, settings and invoices in one ZIP file. Not included: print archive, print pictures and paired readers.": "Bobinas, historial, ajustes y facturas en un archivo ZIP. No incluye: archivo de impresiones, imágenes de impresiones ni lectores vinculados.",
+ "{0} refill": "{0} recarga",
+ "paid with credits": "pagado con créditos"
 }

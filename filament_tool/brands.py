@@ -34,7 +34,7 @@ def _int(v, lo: int, hi: int) -> Optional[int]:
 
 def plain_number(s: str) -> str:
     """An amount as typed in any way ("1.234,50", "1,234.50", "1 234,50", "19,99"): with a point and no separators."""
-    s = re.sub(r"[\s\u00a0\u202f'’€$£]", "", str(s))
+    s = re.sub(r"[\s\u00a0\u202f'’€$£]|CHF|EUR|USD|GBP", "", str(s), flags=re.I)
     if "," in s and "." in s:
         dec = "," if s.rfind(",") > s.rfind(".") else "."
         return s.replace("." if dec == "," else ",", "").replace(",", ".")
@@ -315,7 +315,7 @@ def last_price(conn: sqlite3.Connection, product_id: int) -> Optional[float]:
     return r["price"] if r else None
 
 
-def deliveries(conn: sqlite3.Connection, limit: int = 40) -> list:
+def deliveries(conn: sqlite3.Connection, limit: int = 1000) -> list:
     """Spools grouped by day received, line and spool/refill, so the price of a delivery can be entered once."""
     out = []
     for r in conn.execute(

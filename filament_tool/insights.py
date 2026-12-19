@@ -2071,12 +2071,12 @@ def spending(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
         months = [have.get(m) or {"month": m, "spools": 0, "total": 0} for m in reversed(_month_span(first, hi[:7]))]
     lines = []
     for r in conn.execute(
-            "SELECT l.name AS line, l.net_g, COUNT(*) AS spools, ROUND(SUM(s.price), 2) AS total, AVG(s.price) AS avg, "
+            "SELECT l.name AS line, SUM(COALESCE(s.weight_g, l.net_g, 1000)) AS grams, COUNT(*) AS spools, ROUND(SUM(s.price), 2) AS total, "
             "SUM(CASE WHEN s.bought_refill = 1 THEN 1 ELSE 0 END) AS refills "
             "FROM spools s JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
             f"WHERE s.price IS NOT NULL AND {day} >= ? AND {day} <= ? GROUP BY l.id ORDER BY total DESC", (lo, hi)):
         d = dict(r)
-        d["per_kg"] = round(d.pop("avg") * 1000 / (d.pop("net_g") or 1000), 2)
+        d["per_kg"] = round(d["total"] * 1000 / (d.pop("grams") or 1000), 2)
         lines.append(d)
     unpriced = conn.execute("SELECT COUNT(*) FROM spools WHERE price IS NULL").fetchone()[0]
     orders = [o for o in settings.load().get("orders") or [] if lo <= str(o.get("date") or "") <= hi]
