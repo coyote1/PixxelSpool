@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/hero-13.webp" width="880" alt="PixxelSpool: Jede Rolle hat ihren Platz">
+  <img src="docs/img/hero-14.webp" width="880" alt="PixxelSpool: Jede Rolle hat ihren Platz">
 </p>
 
 <p align="center">
@@ -28,12 +28,12 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 </p>
 
 <p align="center">
-  <img src="docs/img/gal-13.webp" width="880" alt="Ansichten: Lager, Druckarchiv in 3D, Drucker mit AMS, Statistik">
+  <img src="docs/img/gal-14.webp" width="880" alt="Ansichten: Lager, Druckverlauf, Drucker mit AMS, Statistik">
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.0-beta.1). Neu: Rechnungsimport, Käufe aus allen Shops, Ersatzteile,
-> Monatsbudget und Stromkosten je Druck. PixxelSpool ist im täglichen Einsatz, trotzdem: Mach eine Sicherung und
+> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.0-beta.1). Neu: die Waage PixxelScale neo, Karten für Home Assistant,
+> Rechnungsimport, Käufe aus allen Shops und Stromkosten je Druck. PixxelSpool ist im täglichen Einsatz, trotzdem: Mach eine Sicherung und
 > [melde, was dir auffällt](../../issues/new/choose). Alle Änderungen stehen im [Changelog](CHANGELOG.de.md).
 
 ## Funktionen
@@ -101,8 +101,8 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 
 - **Als App:** PixxelSpool in der Seitenleiste und in den Sicherungen von Home Assistant, mit Klimasensoren für dein
   Lager und Nachrichten über die Home-Assistant-App auf deinem Handy.
-- **Als Integration** (Test): Drucker, Rollen, Lager und Warteschlange als Entitäten für Dashboards und Automationen,
-  mit jeder Variante. Füg dafür [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) im Marketplace hinzu.
+- **Als Integration** (Test): fertige Karten fürs Dashboard, dazu Drucker, Rollen, Lager und Warteschlange als
+  Entitäten für Automationen, mit jeder Variante. Füg dafür [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) im Marketplace hinzu.
 
 ### Außerdem
 
@@ -111,7 +111,7 @@ Französisch und Niederländisch · Preise in €, $, £, CHF oder mit eigenem S
 Kennwort mit Passkeys · nächtliche Sicherungen · helles und dunkles Design
 
 <p align="center">
-  <img src="docs/img/desk-13.webp" width="760" alt="PixxelSpool im Browser am Computer">
+  <img src="docs/img/desk-14.webp" width="760" alt="PixxelSpool im Browser am Computer">
 </p>
 
 ## Welche Variante passt zu dir?

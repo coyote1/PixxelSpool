@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/img/hero-13.webp" width="880" alt="PixxelSpool: every spool has its place">
+  <img src="docs/img/hero-14.webp" width="880" alt="PixxelSpool: every spool has its place">
 </p>
 
 <p align="center">
@@ -28,12 +28,12 @@ any browser and needs no account and no cloud.
 </p>
 
 <p align="center">
-  <img src="docs/img/gal-13.webp" width="880" alt="Screens: storage, print archive in 3D, printer with AMS, statistics">
+  <img src="docs/img/gal-14.webp" width="880" alt="Screens: storage, print history, printer with AMS, statistics">
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.4 is a beta version** (1.4.0-beta.1). New: invoice import, purchases from any shop, spare parts, a
-> monthly budget and electricity costs per print. It is in daily use, but keep a backup and please
+> **PixxelSpool 1.4 is a beta version** (1.4.0-beta.1). New: the PixxelScale neo scale, cards for Home Assistant,
+> invoice import, purchases from any shop and electricity costs per print. It is in daily use, but keep a backup and please
 > [report what you find](../../issues/new/choose). Everything that changed is in the [changelog](CHANGELOG.md).
 
 ## Features
@@ -101,8 +101,8 @@ any browser and needs no account and no cloud.
 
 - **As an app:** PixxelSpool in the Home Assistant sidebar and in its backups, with climate sensors for your storage and
   messages through the Home Assistant app on your phone.
-- **As an integration** (test): printers, spools, storage and queue as entities for dashboards and automations, with
-  every version. Add [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) in the Marketplace for it.
+- **As an integration** (test): ready-made cards for your dashboard, plus printers, spools, storage and queue as
+  entities for automations, with every version. Add [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) in the Marketplace for it.
 
 ### And also
 
@@ -111,7 +111,7 @@ Spanish, French and Dutch · prices in €, $, £, CHF or with a symbol of your 
 with passkeys · nightly backups · light and dark design
 
 <p align="center">
-  <img src="docs/img/desk-13.webp" width="760" alt="PixxelSpool on a desktop browser">
+  <img src="docs/img/desk-14.webp" width="760" alt="PixxelSpool on a desktop browser">
 </p>
 
 ## Which version is right for you?
