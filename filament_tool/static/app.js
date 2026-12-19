@@ -2315,7 +2315,7 @@ async function refresh() {
   if (first && scales().length) drawWreaders();      // drawn before the printers' names were known
   if (first) drawAudit();
   if (SORT.on && !SORT.before) sortReplay();   // planned sort changes stay visible while new data comes in
-  applyLang(); fillSettings();
+  syncLook(); applyLang(); fillSettings();
   drawJob(); checkFit();
   drawProject(); if (imgPts.length) drawImgPick(); if (tmf) drawTmf();
   api("api/insights").then((i) => { const first = !insights; insights = i; drawInsights(); drawProject(); if (first) drawBulk(); }).catch(() => {});
@@ -7739,12 +7739,33 @@ function applyTheme() {
 }
 // crossfade between light and dark instead of a hard switch (browsers without view transitions just switch)
 function switchTheme(fn) {
-  if (!document.startViewTransition || calmOn()) return fn();
+  if (!document.startViewTransition || document.hidden || calmOn()) return fn();
   document.startViewTransition(fn);
 }
-document.querySelectorAll("[data-theme-opt]").forEach((b) => (b.onclick = () => switchTheme(() => { setPref("theme", b.dataset.themeOpt); applyTheme(); })));
+document.querySelectorAll("[data-theme-opt]").forEach((b) => (b.onclick = () => switchTheme(() => setTheme(b.dataset.themeOpt))));
 applyTheme();
-// ---- accent color, like the color scheme for this device only. One chosen color gives three for light and three for
+// Color scheme and accent color are settings of PixxelSpool and the same on every device. The browser keeps a copy, so
+// the page has them before anything is loaded. saveLook: what was chosen goes to the server once it stays still (the
+// wheel gives many colors a second); until it is there, an older answer must not turn it back
+let lookNew = {}, lookT = 0, lookUntil = 0;
+function saveLook(patch) {
+  Object.assign(lookNew, patch); lookUntil = Infinity; clearTimeout(lookT);
+  lookT = setTimeout(async () => {
+    const p = lookNew; lookNew = {};
+    try { const st = await api("api/settings", { method: "PUT", body: p }); if (overview) overview.settings = st; } catch (e) { toast(e.message); }
+    if (Object.keys(lookNew).length) return;      // chosen again meanwhile: that one follows
+    lookUntil = Date.now() + 1200; setTimeout(syncLook, 1300);
+  }, 350);
+}
+// with every answer of the server: what another device has chosen
+function syncLook() {
+  if (Date.now() < lookUntil) return;
+  const { theme, accent: acc } = SET();
+  if (theme && theme !== pref("theme", "system")) { setPref("theme", theme); switchTheme(() => { applyTheme(); drawWizTheme(); }); }
+  if (acc && acc !== accent()) { setPref("accent", acc); applyAccent(); if (listDlg?.which === "accwin") { accHsv = hex2hsv(acc); drawAccWheel(); } }
+}
+function setTheme(t) { setPref("theme", t); applyTheme(); saveLook({ theme: t }); }
+// ---- accent color. One chosen color gives three for light and three for
 // dark: the color itself (areas, bars), the same as text (always readable on the card) and the writing on it
 const ACC_STD = "#1f6feb", ACC_PICK = [[ACC_STD, "Blue"], ["#e72d72", "Pink"], ["#7c4dff", "Purple"], ["#0e9aa7", "Cyan"], ["#2e9e4f", "Green"], ["#f5b301", "Yellow"], ["#f07316", "Orange"]];
 const rgb2hex = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
@@ -7783,7 +7804,7 @@ function drawAccPick() {
   setHtml($("#accpick"), ACC_PICK.map(([c, n]) => `<button type="button" data-acc="${c}" style="--c:${c}" class="${c === h ? "on" : ""}" aria-pressed="${c === h}" title="${esc(L(n))}" aria-label="${esc(L(n))}"></button>`).join("") +
     `<button type="button" data-acc="own" class="own${own ? " on" : ""}" aria-pressed="${own}" title="${esc(L("Color wheel"))}" aria-label="${esc(L("Color wheel"))}"></button>`);
 }
-function setAccent(h) { setPref("accent", h); applyAccent(); }
+function setAccent(h) { setPref("accent", h); applyAccent(); saveLook({ accent: h }); }
 // the window with the wheel: the angle is the hue, the way from the middle the saturation; everything follows at once
 let accHsv = hex2hsv(ACC_STD);
 function drawAccWheel(from = "") {
@@ -15618,10 +15639,10 @@ function drawWizTheme() {
   const b = $("#wiztheme"), d = isDark();
   b.classList.toggle("dark", d); b.setAttribute("aria-pressed", d ? "true" : "false");
 }
-$("#wiztheme").onclick = () => switchTheme(() => { setPref("theme", isDark() ? "light" : "dark"); applyTheme(); drawWizTheme(); });
+$("#wiztheme").onclick = () => switchTheme(() => { setTheme(isDark() ? "light" : "dark"); drawWizTheme(); });
 function openWizard(step = 0) {
   wiz.again = !!SET().setup_done;       // once more with the own data: it can be left at any time, and the look stays
-  if (!wiz.again && pref("theme", "") === "") { setPref("theme", "light"); applyTheme(); }
+  if (!wiz.again && !SET().theme && pref("theme", "") === "") setTheme("light");
   $("#wizclose").hidden = !wiz.again;
   if (hostKind() === "haapp") for (let k; (k = WIZ.findIndex((x) => x.not === "haapp")) >= 0;) WIZ.splice(k, 1);
   wiz.phone = ""; wiz.phoneLink = null; wiz.phoneErr = "";

@@ -205,7 +205,6 @@
  "Apply changes?": "Appliquer les modifications ?",
  "Apply invoices without asking": "Appliquer les factures sans demander",
  "Apply or discard your changes first.": "Applique ou abandonne d'abord tes modifications.",
- "Apply to all devices.": "Appliquer à tous les appareils.",
  "Archive contains invalid paths": "L'archive contient des chemins non valides",
  "Archive emptied": "Archive vidée",
  "Archived spools are taken over as used up. The Spoolman location, lot number and extra fields go into the note. Bambu Lab spools get their tag when you scan them the first time.": "Les bobines archivées sont reprises comme épuisées. L'emplacement Spoolman, le numéro de lot et les champs supplémentaires vont dans la note. Les bobines Bambu Lab reçoivent leur tag au premier scan.",

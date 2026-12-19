@@ -112,6 +112,8 @@ DEFAULTS = {
     "temp_unit": "c",         # c | f; stored in °C
     "decimal": "auto",        # auto (by language) | , | .
     "paper": "a4",            # paper of the label sheets: a4 | letter
+    "theme": "",              # look on every device: system | light | dark ("" = not chosen yet: each device keeps its own)
+    "accent": "",             # accent color "#rrggbb" ("" = not chosen yet)
     "shop_list": [],          # colors put on the shopping list by hand: [{"id": product id, "since": "YYYY-MM-DD HH:MM:SS", "qty": n, "state": "cart"|"ordered"|"soldout", "refill": true}]
     "parts": [],              # spare parts and accessories in stock (insights.save_part): qty, minimum, mounted on a printer
     "claims": [],             # complaints about orders (insights.save_claim): reason, ticket, status
@@ -860,6 +862,10 @@ def save(patch: dict) -> dict:
         for k, ok in (("store", STORES), ("weight_unit", ("g", "oz")), ("temp_unit", ("c", "f")), ("decimal", ("auto", ",", ".")), ("paper", ("a4", "letter"))):
             if patch.get(k) in ok:
                 cur[k] = patch[k]
+        if patch.get("theme") in ("system", "light", "dark"):
+            cur["theme"] = patch["theme"]
+        if re.fullmatch(r"#[0-9a-f]{6}", str(patch.get("accent") or "")):
+            cur["accent"] = patch["accent"]
         if patch.get("color_order") in ("hue", "number"):
             cur["color_order"] = patch["color_order"]
         if patch.get("ams_view") in ("printer", "card"):
