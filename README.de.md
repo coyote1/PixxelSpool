@@ -182,7 +182,7 @@ ein und zeigt am Ende die Adresse und einen QR-Code. Mit einem PN532 an I2C einm
 <details>
 <summary>Optionen von <code>install.sh</code></summary>
 
-`--lang en|de|es`, `--port 8080` (Standard 80, oder 8000, wenn belegt), `--no-i2c`, `--no-wifi-fix`, `--remote` /
+`--lang en|de|es|fr|nl`, `--port 8080` (Standard 80, oder 8000, wenn belegt), `--no-i2c`, `--no-wifi-fix`, `--remote` /
 `--no-remote` (Tailscale), `--no-os-updates`, `--plain` (ohne Assistent), `--yes` (Standardwerte, keine Fragen). Das
 Protokoll landet in `install.log`. Ein erneuter Aufruf behält Dienstname, Port und Daten. Fahr den Pi unter
 **Optionen › Raspberry Pi › Ausschalten** herunter, bevor du den Stecker ziehst.

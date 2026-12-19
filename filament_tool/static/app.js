@@ -2284,6 +2284,12 @@ async function syncPanelSpool() {
 }
 // the loading screen goes for good once it has faded: hidden, its animations would keep running and hold memory
 function bootDone() { document.body.classList.remove("booting"); setTimeout(() => $("#boot")?.remove(), 800); }
+// many changes in a row (a whole delivery, another device): one refresh runs, at most one more waits for it
+function liveRefresh() {
+  const r = liveRefresh;
+  if (r.now) return r.next ||= r.now.catch(() => {}).then(() => { r.next = null; return liveRefresh(); });
+  return r.now = refresh().finally(() => { r.now = null; });
+}
 async function refresh() {
   const first = !overview;
   overview = await api("api/overview");
@@ -6637,7 +6643,7 @@ function connectLive() {
           try { await api(`api/spools/${msg.spool.id}/unassign`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }   // DRU-3: say why
           await refresh(); } }, 30000);
     }
-    if (msg.type === "changed") { await refresh(); if (prnLogOpen()) loadPrnLog(); }      // also a print that ended
+    if (msg.type === "changed") { await liveRefresh(); if (prnLogOpen()) loadPrnLog(); }      // also a print that ended
     if (msg.type === "notices") { setBell(msg); if (view === "tools") loadMsgs(); }
     if (msg.type === "queue" && (view === "print" || queueData)) loadQueue();
     if (msg.type === "archive" && arcData) loadArchive();      // a file came in, or a print of one started or ended

@@ -102,7 +102,7 @@ NEWS = [
           "more": ["Colors by line or by hue, with what you still have and a + for the shopping list.",
                    "The storage as a list: sort by tapping the column, search right in the list.",
                    "Spools of your own brands can have up to 8 colors."]},
-         {"icon": "spool", "title": "Spool empty?", "go": "pushtool",
+         {"icon": "spool", "title": "Spool empty?", "go": "warntool",
           "text": "Noticed and checked out with one tap.",
           "more": ["When a spool runs out during a print, PixxelSpool splits the print between the old and the new one.",
                    "After a cancelled print it asks whether you want to weigh what is left.",

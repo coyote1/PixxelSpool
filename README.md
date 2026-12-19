@@ -180,7 +180,7 @@ and shows the address and a QR code at the end. With a PN532 on I2C, `sudo reboo
 <details>
 <summary><code>install.sh</code> options</summary>
 
-`--lang en|de|es`, `--port 8080` (default 80, or 8000 if taken), `--no-i2c`, `--no-wifi-fix`, `--remote` /
+`--lang en|de|es|fr|nl`, `--port 8080` (default 80, or 8000 if taken), `--no-i2c`, `--no-wifi-fix`, `--remote` /
 `--no-remote` (Tailscale), `--no-os-updates`, `--plain` (no assistant), `--yes` (defaults, no questions). The log is
 written to `install.log`. Running it again keeps service name, port and data. Shut the Pi down under **Options ›
 Raspberry Pi › Shut down** before unplugging it.
@@ -249,7 +249,7 @@ spool.
   `./install.sh --remote`), turn it on under **Options › Remote access** and open the shown `https://….ts.net` address
   on your phone. Never forward a port to PixxelSpool, and set a password.
 - **Push messages:** open PixxelSpool on the phone via the HTTPS address, then **Options › Push notifications › Turn
-  on for this device** (end-to-end encrypted). With Home Assistant connected you can also send them through the Home
+  on** (end-to-end encrypted). With Home Assistant connected you can also send them through the Home
   Assistant app on your phone.
 
 ## NFC readers

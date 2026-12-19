@@ -320,6 +320,19 @@ def listing() -> list:
     return out
 
 
+def _previews(d: Path) -> dict:
+    """File stem -> bytes of its 3D previews, for the whole folder at once."""
+    out: dict = {}
+    try:
+        for x in os.scandir(d):
+            m = re.fullmatch(r"(.+?)\.p.*\.bin", x.name)
+            if m:
+                out[m[1]] = out.get(m[1], 0) + x.stat().st_size
+    except OSError:
+        pass
+    return out
+
+
 def _room(f: Path, m: dict) -> int:
     """ARC-6: the room a file takes in the archive: the file and its 3D previews (they go with it)."""
     n = m.get("size") or 0
@@ -332,8 +345,10 @@ def _room(f: Path, m: dict) -> int:
 
 
 def usage() -> dict:
-    fs = _files()      # bytes: what counts against the limit (with the 3D previews), file_bytes: the print files alone
-    return {"count": len(fs), "bytes": sum(_room(f, m) for f, m in fs), "file_bytes": sum(m.get("size") or 0 for _, m in fs), "limit": limit()}
+    fs = _files()
+    pre = {d: _previews(d) for d in {f.parent for f, _ in fs}}
+    # bytes: what counts against the limit (with the 3D previews), file_bytes: the print files alone
+    return {"count": len(fs), "bytes": sum((m.get("size") or 0) + pre[f.parent].get(f.stem, 0) for f, m in fs), "file_bytes": sum(m.get("size") or 0 for _, m in fs), "limit": limit()}
 
 
 def _queued() -> set:
