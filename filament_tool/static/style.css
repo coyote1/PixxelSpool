@@ -2373,7 +2373,8 @@ body.locked .dlgwrap { z-index: 950; }   /* the new recovery code after "Forgot 
 .dlg .bhtips p + p { margin-top: 6px; }
 .dlg .bhint .bhlater { font-size: 12.5px; margin: 0 0 4px; }
 /* compact tiles too narrow for the spool number: colors only (set by fitNums) */
-#cabs .grid.nonum .slot .no, #cabs .grid.nonum .slot.free::after { display: none; }
+#cabs .slot.free::after { white-space: nowrap; letter-spacing: -.2px; }      /* never "L-2-" over "04" */
+#cabs .grid.nonum .slot .no, #cabs .grid.nonum .slot.free::after, #cabs .grid.nocode .slot.free::after { display: none; }
 /* small cabinets (up to 6 per row) look the same in compact and detail: grid / list only */
 .cabmode.nodetail [data-mode="detail"] { display: none; }
 

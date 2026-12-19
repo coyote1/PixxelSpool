@@ -4356,7 +4356,7 @@ async function tidyStart(cab = SORT.cab || "") {
       const pic = levels([
         ...(plain.length ? [{ cells: pp.runs.flatMap((r) => r.c.map((x) => ({ hex: x.hex, t: letter(x.line), fam: famName(r.f), g: r.i }))), more: pp.more }] : []),
         ...own.map(([t, xs]) => ({ cells: xs.slice(0, 4).map((x) => ({ hex: x.hex, t: letter(x.line), fam: t })), more: xs.length > 4 }))], 8, 3);
-      return `<span class="thpic">${dots(pic)}<span class="thleg" aria-hidden="true">${[...letters.values()].map(([t, n]) => `<i>${esc(t)}</i> ${esc(n)}`).join(" ")}</span></span>`;
+      return `<span class="thpic">${dots(pic)}<span class="thleg" aria-hidden="true">${[...letters.values()].map(([t, n]) => `<span class="nobr"><i>${esc(t)}</i> ${esc(n)}</span>`).join(" ")}</span></span>`;
     };
     return { left: `<span class="thpic">${dots(left)}</span>`, right: colorPic(false), mix: colorPic(true) };
   };
@@ -5220,8 +5220,11 @@ function fitCabs() {
 function fitNums() {
   const detail = document.body.classList.contains("cabdetail");
   document.querySelectorAll("#cabs .grid").forEach((g) => {
-    g.classList.remove("nonum");
+    g.classList.remove("nonum", "nocode");
     if (detail || g.hidden) return;
+    // the same for the codes of empty slots (they are drawn by the style sheet, so their width is worked out)
+    const free = [...g.querySelectorAll(".slot.free")].sort((a, b) => b.dataset.slot.length - a.dataset.slot.length)[0];
+    if (free?.offsetWidth) g.classList.toggle("nocode", free.dataset.slot.length * .58 * parseFloat(getComputedStyle(free, "::after").fontSize) > free.offsetWidth - 2);
     for (const n of g.querySelectorAll(".slot .no")) if (n.offsetWidth && n.scrollWidth > n.clientWidth + 1) { g.classList.add("nonum"); break; }
   });
 }
