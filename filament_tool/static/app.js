@@ -11753,7 +11753,9 @@ function viewer3d(box) {
 // the plate picture shows the colours of the slicer. When the print took other slots, the picture is dyed: each pixel
 // belongs to the file's colour it fits best, keeps its light and shade and gets the colour of the spool.
 // m: [[filament id, colour of the file, colour printed]] (stats.recolor); done when the picture has loaded
-const recolAttr = (m) => m?.length ? ` data-recol="${esc(JSON.stringify(m))}"` : "";
+// one color of the file printed in two: nobody can tell which part is which, the picture stays (as dye.py)
+const recolClear = (m) => new Set(m.map(([, a]) => a.toUpperCase())).size === new Set(m.map(([, a, b]) => (a + b).toUpperCase())).size;
+const recolAttr = (m) => m?.length && recolClear(m) ? ` data-recol="${esc(JSON.stringify(m))}"` : "";
 document.addEventListener("load", (e) => { if (e.target.dataset?.recol) dye(e.target); }, true);
 function dye(im) {
   const done = () => im.removeAttribute("data-recol");
@@ -11827,8 +11829,9 @@ function fileCost(fils, spoolFor = () => null) {
   }
   return known ? { cost, all: known === (fils || []).length } : null;
 }
-const costTile = (arc, fils, spoolFor) => {
-  if (arc?.cost != null) return detTile(L("Costs"), money(arc.cost), { foot: esc(L("Last print")), cls: "costtile" });
+const costTile = (arc, plate, spoolFor) => {
+  const was = arc?.plates?.find((x) => x.plate === plate?.plate)?.cost, fils = plate?.filaments;
+  if (was != null) return detTile(L("Costs"), money(was), { foot: esc(L("Last print")), cls: "costtile" });
   const e = fileCost(fils, spoolFor);
   return detTile(L("Costs"), e ? "≈ " + money(e.cost) : "–", { foot: e ? esc(e.all ? L("Estimate") : L("Estimate, not every price known")) : "", cls: "costtile" });
 };
@@ -11928,7 +11931,7 @@ async function printAgain(sha, pre = {}) {
     const cur = traySpool(p, s), spare = cur && allSpools().find((x) => x.product_id === cur.product_id && x.id !== cur.id && x.in_cabinet && x.status === "stored");
     return `<p class="rphint rpleft warnc"><span>⚠︎ ${esc(L(how === "tight" ? "Tight: {0}" : s.weighed ? "Not enough: {0}" : "Probably not enough: {0}", left) + then)}</span>${s.low && how === "tight"
       ? `<span class="sub rpalt">${esc(L("The AMS measures only roughly here. Weigh the spool to be sure."))}</span>` : ""}${spare
-      ? `<span class="sub rpalt">${esc(L("Spare:"))} ${esc(spare.slot_id)}</span>` : ""}</p>`;
+      ? `<span class="sub rpalt">${esc(L("Spare:"))} <span class="nobr">${esc(spare.slot_id)}</span></span>` : ""}</p>`;
   };
   const rpHint = (fe) => rpPlace(fe) + rpLeft(fe);
   const rpPlace = (fe) => {
@@ -11936,7 +11939,7 @@ async function printAgain(sha, pre = {}) {
     const lt = st.last[fe.id], sp = inStore(fe, lt);
     const listed = !sp && lt?.product_id && (insights?.shopping?.noted || []).some((x) => x.id === lt.product_id);
     return `<p class="rphint warnc"><span>⚠︎ ${esc(L("Not in the AMS"))} · ${esc(!sp ? L("Not in stock.") : sp.ams_slot ? L("{0} is in {1} – put it into the AMS of this printer.", `${sp.line} ${cname(sp)}`, amsWhere(sp))
-      : L("{0} lies in {1} – put it into the AMS.", `${sp.line} ${cname(sp)}`, sp.slot_id))}</span>${prn()?.slots?.length ? `<span class="sub rpalt">${esc(prn().slots.some((s) => !wrongMat(fe, s)) ? L("Or choose another filament from the AMS.")
+      : L("{0} lies in {1} – put it into the AMS.", `${sp.line} ${cname(sp)}`, String(sp.slot_id ?? "").replace(/-/g, "\u2011")))}</span>${prn()?.slots?.length ? `<span class="sub rpalt">${esc(prn().slots.some((s) => !wrongMat(fe, s)) ? L("Or choose another filament from the AMS.")
         : L("The AMS only holds other materials. They need slicing again in Bambu Studio."))}</span>` : ""}${listed
       ? `<span class="sub">${esc(L("It is on your shopping list."))}</span>` : !sp && lt?.product_id ? ` <button class="small" data-rpshop="${lt.product_id}">${esc(L("Put on the shopping list"))}</button>` : ""}</p>`;
   };
@@ -11994,7 +11997,7 @@ async function printAgain(sha, pre = {}) {
     if (key === shown) return;
     shown = key;
     const im = shot.querySelector("[data-shotimg]");
-    if (other) im.dataset.recol = JSON.stringify(other); else im.removeAttribute("data-recol");
+    if (other && recolClear(other)) im.dataset.recol = JSON.stringify(other); else im.removeAttribute("data-recol");
     im.src = `api/archive/${sha}/thumb?plate=${st.plate}&big=1`;
     bind3d(shot, st, `api/archive/${sha}/toolpath?plate=${st.plate}`, other);
   };
@@ -12019,7 +12022,7 @@ async function printAgain(sha, pre = {}) {
     const adv = blocked && typeof advancedMissingCard === "function" ? advancedMissingCard(blocked, { sha, plan, dlg, okBtn }) || "" : "";
     body.innerHTML = `<p class="sub rpline">${esc([String(plan.model || "").replace(/^Bambu Lab /, ""), nozLabel(plan.nozzles), arc?.prints ? Lp(arc.prints, "printed once", "printed {0} times") : "", arc?.last ? dateShort(arc.last) : ""].filter(Boolean).join(" · "))}</p>
       ${detTiles(detTile(L("Usage"), plate ? gkg(plate.grams) : "–", { foot: plate?.minutes ? esc(fmtMin(plate.minutes)) : "" }),
-        costTile(arc, plate?.filaments, rpSpool))}
+        costTile(arc, plate, rpSpool))}
       ${detList([
         plan.printers.length > 1 ? sel(L("Printer"), `<select data-rp="printer" aria-label="${esc(L("Printer"))}">${plan.printers.map((x) => `<option value="${esc(x.id)}"${x.why && !advBlocked(x) ? " disabled" : ""}${x.id === (st.printer || fit.id) ? " selected" : ""}>${esc(x.name)}${x.why && !advBlocked(x) && x.id !== (st.printer || fit.id) ? " – " + esc(tr(x.why)) : ""}</option>`).join("")}</select>`)
           : plan.printers.length ? detRow(L("Printer"), esc(plan.printers[0].name)) : "",
@@ -12061,7 +12064,7 @@ async function printAgain(sha, pre = {}) {
         r.querySelectorAll(".rphint").forEach((h) => h.remove()); r.classList.toggle("rpmiss", st.slots[x.id] === ""); r.insertAdjacentHTML("beforeend", rpHint(x));
         r.querySelector("[data-rpwhat]").innerHTML = rpWhat(x);
       }
-      body.querySelector(".costtile")?.insertAdjacentHTML("afterend", costTile((arcData?.files || []).find((x) => x.sha === sha), pl()?.filaments, rpSpool));      // the estimate follows the chosen spool
+      body.querySelector(".costtile")?.insertAdjacentHTML("afterend", costTile((arcData?.files || []).find((x) => x.sha === sha), pl(), rpSpool));      // the estimate follows the chosen spool
       body.querySelector(".costtile")?.remove();
     }
     ready();
@@ -12083,7 +12086,8 @@ async function printAgain(sha, pre = {}) {
   if (reprintAms === onAms) reprintAms = null;
   st.v3d?.dispose();
   if (v === "dl") { downloadArchived(sha); return true; }
-  if (v === "q") return queueAdd({ ...plan, sha }, { plate: st.plate, prefer: pre.prefer });
+  if (v === "q") return queueAdd({ ...plan, sha }, { plate: st.plate, prefer: { ...pre.prefer,      // the filaments chosen by hand stay chosen
+    ...Object.fromEntries([...st.manual].map((id) => [id, traySpool(prn(), slotOf(prn(), st.slots[id]) || {})?.product_id]).filter((x) => x[1])) } });
   if (v === "rm") return removeArchived(sha, name);
   if (v !== true) return st.busy;      // closed while the file is on its way to the printer: it is used
   toast(L("Print started")); loadArchive();
@@ -12355,7 +12359,7 @@ async function queueAdd(meta, o = {}) {
     bind3d(shot, st, `api/archive/${meta.sha}/toolpath?plate=${st.plate}`);
     body.innerHTML = `<p class="sub rpline">${esc([String(meta.model || "").replace(/^Bambu Lab /, ""), nozLabel(meta.nozzles), arc?.prints ? Lp(arc.prints, "printed once", "printed {0} times") : "", arc?.last ? dateShort(arc.last) : ""].filter(Boolean).join(" · "))}</p>
       ${detTiles(detTile(L("Usage"), plate ? gkg(plate.grams) : "–", { foot: plate?.minutes ? esc(fmtMin(plate.minutes)) : "" }),
-        costTile(arc, plate?.filaments))}
+        costTile(arc, plate))}
       ${detList([
         prs.length > 1 ? sel(L("Printer"), `<select data-qn="printer" aria-label="${esc(L("Printer"))}"><option value="">${esc(L("Next free printer"))}</option>${prs.map((p) => `<option value="${esc(p.id)}"${p.id === printer ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>`)
           : prs.length ? detRow(L("Printer"), esc(prs[0].name)) : "",

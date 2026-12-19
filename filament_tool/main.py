@@ -1759,8 +1759,13 @@ def print_delete(print_id: int):
 def print_thumb(print_id: int, big: int = 0):
     """The plate picture of a recorded print, from its print file (small unless big=1)."""
     with db.session() as conn:
-        row = conn.execute("SELECT id, task, name, file FROM prints WHERE id = ?", (print_id,)).fetchone()
-    p = stats.thumb_file(dict(row), small=not big) if row else None
+        row = conn.execute("SELECT id, task, name, file, archive, plate FROM prints WHERE id = ?", (print_id,)).fetchone()
+    p = stats.thumb_file({**row, "file": ""}, small=not big) if row else None
+    if row and not p and row["archive"] and row["plate"]:      # before the picture by file name: that one is the last plate's
+        r = archive_thumb(row["archive"], row["plate"], big)
+        if r.status_code == 200:
+            return r
+    p = p or (stats.thumb_file(dict(row), small=not big) if row else None)
     if not p:
         return JSONResponse({"detail": "No picture"}, status_code=404)
     return FileResponse(p, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
@@ -2121,13 +2126,13 @@ async def archive_checked(token: str, name: str = ""):
 async def _archive_blob(blob: bytes, name: str) -> dict:
     if not archive.on():
         raise logic.InventoryError("Turn on the print archive in the options first")
-    import hashlib, io, zipfile
+    import hashlib, io, zipfile, zlib
     from . import threemf
     try:
         info = await asyncio.to_thread(archive.describe, zipfile.ZipFile(io.BytesIO(blob)))
     except threemf.TooLarge:
         raise logic.InventoryError("The file is too large.")
-    except (zipfile.BadZipFile, ValueError):
+    except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError, ValueError):     # (RuntimeError: packed with a ZIP password)
         raise logic.InventoryError("This is not a valid 3MF file.")
     if not info["plates"]:
         raise logic.InventoryError("This file is not sliced yet: in Bambu Studio choose File › Export › Export plate sliced file and load the .gcode.3mf.")

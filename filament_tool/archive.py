@@ -275,13 +275,14 @@ def listing() -> list:
         for r in conn.execute("SELECT archive, SUM(CASE WHEN state = 'failed' THEN 0 ELSE 1 END) AS n, "
                               "SUM(CASE WHEN state = 'failed' THEN 1 ELSE 0 END) AS bad, MAX(ts) AS last FROM prints WHERE archive IS NOT NULL GROUP BY archive"):
             counts[r["archive"]] = (int(r["n"] or 0), r["last"], int(r["bad"] or 0))
-        # the archive view: the printers it was printed on (last first) and the cost of the last print with a price
-        for r in conn.execute("SELECT archive, printer, cost FROM prints WHERE archive IS NOT NULL ORDER BY ts DESC"):
-            w = who.setdefault(r["archive"], {"printers": [], "cost": None})
+        # the archive view: the printers it was printed on (last first) and what each plate cost the last time it was
+        # printed to its end
+        for r in conn.execute("SELECT archive, printer, cost, plate, state FROM prints WHERE archive IS NOT NULL ORDER BY ts DESC"):
+            w = who.setdefault(r["archive"], {"printers": [], "cost": {}})
             if r["printer"] and r["printer"] not in w["printers"]:
                 w["printers"].append(r["printer"])
-            if w["cost"] is None and r["cost"] is not None:
-                w["cost"] = r["cost"]
+            if r["cost"] is not None and r["state"] != "failed":
+                w["cost"].setdefault(r["plate"], r["cost"])
         # the colours of the last print of each plate, when other slots were chosen than in the slicer (stats.recolor)
         for r in conn.execute("SELECT archive, plate, detail, ts FROM prints WHERE archive IS NOT NULL AND grams > 0 ORDER BY ts DESC, id DESC"):
             if (r["archive"], r["plate"]) not in asked:
@@ -296,9 +297,10 @@ def listing() -> list:
     for f, m in _files():
         sha = f.stem
         n, last, bad = counts.get(sha, (0, None, 0))
-        w = who.get(sha) or {"printers": [], "cost": None}
+        w = who.get(sha) or {"printers": [], "cost": {}}
         pls = m.get("plates") or []
         for p in pls:
+            p["cost"] = w["cost"].get(p.get("plate"), w["cost"].get(None) if len(pls) == 1 else None)
             d, ts = asked.get((sha, p.get("plate"))) or (asked.get((sha, None)) if len(pls) == 1 else None) or (None, "")
             now = p.pop("ran", None)        # running, or cancelled before anything was recorded
             col = now["colors"] if now and now["ts"] > (ts or "") else stats.recolor(d, p.get("filaments")) if d else []
@@ -308,7 +310,8 @@ def listing() -> list:
                 blank.append((m, p))
             elif (last or m.get("used") or "") >= same.get(key(m, p), ("",))[0]:
                 same[key(m, p)] = (last or m.get("used") or "", col)
-        out.append({**m, "sha": sha, "prints": n, "failed": bad, "last": last, "printers": w["printers"], "cost": w["cost"]})
+        out.append({**m, "sha": sha, "prints": n, "failed": bad, "last": last, "printers": w["printers"],
+                    "cost": sum(p["cost"] for p in pls) if pls and all(p["cost"] is not None for p in pls) else None})
     # sent twice (e.g. cancelled and sent again): the same file without a print of its own looks like the other one
     for m, p in blank:
         if same.get(key(m, p), ("", []))[1]:

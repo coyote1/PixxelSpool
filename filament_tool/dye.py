@@ -91,7 +91,10 @@ def _encode(w: int, h: int, bpp: int, px) -> bytes:
 
 def picture(b: bytes, colors: list) -> bytes:
     """The plate picture b in other colors. colors: [[filament id, color of the file, color printed]]. Each pixel belongs
-    to the file's color it fits best, keeps its light and shade and gets the color of the spool (as app.js: dye)."""
+    to the file's color it fits best, keeps its light and shade and gets the color of the spool (as app.js: dye).
+    ValueError: one color of the file was printed in two, nobody can tell which part is which."""
+    if len({a.upper() for _, a, _ in colors}) < len({(a.upper(), t.upper()) for _, a, t in colors}):
+        raise ValueError("ambiguous")
     w, h, bpp, px = _decode(b)
     cs = []
     for _, a, t in colors:
