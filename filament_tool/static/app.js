@@ -3070,7 +3070,7 @@ function openCtl(pid) {
   const bed = `<div class="zcol"><span class="dlab">${esc(L(p.slinger ? "Z axis" : "Bed"))}</span>${zb(-10, "up2")}${zb(-1, "up")}${zb(1, "dn")}${zb(10, "dn2")}</div>`;
   const axes = active ? "" : `<div class="ctlmove"><div class="jog">${jb("Y", 10, 0, "t2")}${jb("Y", 1, 0, "t1")}${jb("Y", -1, 180, "b1")}${jb("Y", -10, 180, "b2")}${jb("X", -10, -90, "l2")}${jb("X", -1, -90, "l1")}${jb("X", 1, 90, "r1")}${jb("X", 10, 90, "r2")}
     <button type="button" class="jhome${p.home_z ? "" : " need"}" data-phome="${esc(p.id)}" title="${esc(L("Home all axes"))}" aria-label="${esc(L("Home all axes"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg></button></div>${bed}</div>`
-    + (p.home_z ? "" : `<p class="sub ctlnote">${esc(L("Press Home first so the printer knows where its axes are."))}</p>`);
+    + (p.home_z ? "" : `<p class="sub ctlnote">${esc(L("Please press Home first."))}</p>`);
   const ext = active ? "" : c.heat.filter((h) => h.part === "nozzle").map((h) => {
     const cold = (h.cur ?? 0) < 170, b = (v, ico, t) => `<button type="button" data-ctlext="${v}" data-nozzle="${h.nozzle}" ${cold ? "disabled" : ""} title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MOVE_ICO[ico]}"/></svg>10 mm</button>`;
     return `<div class="dtile ctltile"><span class="dlab">${esc(tr(h.label))}</span>${cold ? `<small class="sub">${esc(L("at least {0}", fmtT(170)))}</small>` : ""}<span class="ctlpair">${b(-10, "up", L("Retract 10 mm"))}${b(10, "dn", L("Extrude 10 mm"))}</span></div>`;

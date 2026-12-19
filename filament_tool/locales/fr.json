@@ -1709,7 +1709,7 @@
  "Position (level and slot)": "Position (niveau et emplacement)",
  "Power supply": "Alimentation",
  "Preparing": "Préparation",
- "Press Home first so the printer knows where its axes are.": "Appuie d'abord sur Home pour que l'imprimante sache où sont ses axes.",
+ "Please press Home first.": "Appuie d'abord sur Home.",
  "Press the button now …": "Appuie maintenant sur le bouton …",
  "Preview": "Aperçu",
  "Preview of the first label": "Aperçu de la première étiquette",
