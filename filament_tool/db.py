@@ -28,7 +28,8 @@ RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings
                "audit.json", "audit.tmp", "batch-undo.json", "batch.tmp")
 RESET_FILES += ("homeassistant.json.bak", "auth.tmp", "push.tmp", "offsite.tmp", "bambu.tmp", "homeassistant.tmp",
                 "wireless_readers.tmp", "job_names.json.tmp", "job_done.json.tmp",
-                "ha_links.json", "ha_links.tmp", "habuttons.json", "habuttons.tmp")      # pairing keys of Home Assistant
+                "ha_links.json", "ha_links.tmp", "habuttons.json", "habuttons.tmp",      # pairing keys of Home Assistant
+                "sent-files.json", "sent-files.tmp")
 # COD-1: the print archive (print files) and the plate pictures of prints (a new database gives out ids 1, 2, … again);
 # the owner's decision: the automatic backups and the printer pictures go too
 # and the shop invoices (name, address), the virtual printer (access code, key) and files uploaded for the check
