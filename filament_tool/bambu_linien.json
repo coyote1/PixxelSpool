@@ -62,22 +62,30 @@
     {
      "en": "Easy to print, good for beginners",
      "de": "Einfach zu drucken & anfängerfreundlich",
-     "es": "Fácil de imprimir, ideal para principiantes"
+     "es": "Fácil de imprimir, ideal para principiantes",
+     "fr": "Facile à imprimer, idéal pour débuter",
+     "nl": "Makkelijk te printen, ideaal voor beginners"
     },
     {
      "en": "Smooth surface",
      "de": "Glatte Oberfläche",
-     "es": "Superficie lisa"
+     "es": "Superficie lisa",
+     "fr": "Surface lisse",
+     "nl": "Glad oppervlak"
     },
     {
      "en": "Made from biodegradable PLA",
      "de": "Hergestellt aus biologisch abbaubarem PLA",
-     "es": "Fabricado con PLA biodegradable"
+     "es": "Fabricado con PLA biodegradable",
+     "fr": "À base de PLA biodégradable",
+     "nl": "Gemaakt van biologisch afbreekbaar PLA"
     },
     {
      "en": "Low emissions when printing indoors",
      "de": "Geringe Emissionen beim Drucken in Innenräumen",
-     "es": "Bajas emisiones al imprimir en interiores"
+     "es": "Bajas emisiones al imprimir en interiores",
+     "fr": "Faibles émissions à l'impression en intérieur",
+     "nl": "Weinig uitstoot bij binnen printen"
     }
    ],
    "dia": "0.03",
@@ -91,22 +99,30 @@
     {
      "en": "Easy to print, good for beginners",
      "de": "Einfach zu drucken & anfängerfreundlich",
-     "es": "Fácil de imprimir, ideal para principiantes"
+     "es": "Fácil de imprimir, ideal para principiantes",
+     "fr": "Facile à imprimer, idéal pour débuter",
+     "nl": "Makkelijk te printen, ideaal voor beginners"
     },
     {
      "en": "Matte surface",
      "de": "Matte Oberfläche",
-     "es": "Superficie mate"
+     "es": "Superficie mate",
+     "fr": "Surface mate",
+     "nl": "Mat oppervlak"
     },
     {
      "en": "Made from renewable PLA",
      "de": "Hergestellt aus erneuerbarem PLA",
-     "es": "Fabricado con PLA renovable"
+     "es": "Fabricado con PLA renovable",
+     "fr": "À base de PLA renouvelable",
+     "nl": "Gemaakt van hernieuwbaar PLA"
     },
     {
      "en": "Low emissions when printing indoors, UL GREENGUARD 2904 certified",
      "de": "Geringe Emissionen beim Drucken in Innenräumen, zertifiziert nach UL GREENGUARD 2904",
-     "es": "Bajas emisiones en interiores, certificado UL GREENGUARD 2904"
+     "es": "Bajas emisiones en interiores, certificado UL GREENGUARD 2904",
+     "fr": "Faibles émissions à l'impression en intérieur, certifié UL GREENGUARD 2904",
+     "nl": "Weinig uitstoot bij binnen printen, UL GREENGUARD 2904-gecertificeerd"
     }
    ],
    "dia": "0.03",
@@ -121,17 +137,23 @@
     {
      "en": "Strong and tough",
      "de": "Stark und robust",
-     "es": "Fuerte y resistente"
+     "es": "Fuerte y resistente",
+     "fr": "Solide et robuste",
+     "nl": "Sterk en taai"
     },
     {
      "en": "Affordable for outdoor use",
      "de": "Kostengünstig für den Außenbereich",
-     "es": "Económico para exteriores"
+     "es": "Económico para exteriores",
+     "fr": "Économique pour l'extérieur",
+     "nl": "Voordelig voor buitengebruik"
     },
     {
      "en": "Less stringing, excellent surface",
      "de": "Weniger Fadenbildung, hervorragende Oberfläche",
-     "es": "Menos hilos, superficie excelente"
+     "es": "Menos hilos, superficie excelente",
+     "fr": "Moins de fils, excellente surface",
+     "nl": "Minder draadvorming, uitstekend oppervlak"
     }
    ],
    "dia": "0.03",
@@ -146,27 +168,37 @@
     {
      "en": "Soft matte surface",
      "de": "Sanft matte Oberfläche",
-     "es": "Superficie mate suave"
+     "es": "Superficie mate suave",
+     "fr": "Surface mate et douce",
+     "nl": "Zacht mat oppervlak"
     },
     {
      "en": "Easy printing with less stringing",
      "de": "Einfaches Drucken mit weniger Fadenbildung",
-     "es": "Impresión fácil con menos hilos"
+     "es": "Impresión fácil con menos hilos",
+     "fr": "Impression facile avec moins de fils",
+     "nl": "Makkelijk printen met minder draadvorming"
     },
     {
      "en": "Supports come off easily",
      "de": "Stützstrukturen lassen sich leicht entfernen",
-     "es": "Los soportes se retiran fácilmente"
+     "es": "Los soportes se retiran fácilmente",
+     "fr": "Les supports se retirent facilement",
+     "nl": "Supports laten makkelijk los"
     },
     {
      "en": "Better moisture resistance",
      "de": "Verbesserte Feuchtigkeitsbeständigkeit",
-     "es": "Mejor resistencia a la humedad"
+     "es": "Mejor resistencia a la humedad",
+     "fr": "Meilleure résistance à l'humidité",
+     "nl": "Beter bestand tegen vocht"
     },
     {
      "en": "Low emissions when printing indoors",
      "de": "Geringe Emissionen beim Drucken in Innenräumen",
-     "es": "Bajas emisiones al imprimir en interiores"
+     "es": "Bajas emisiones al imprimir en interiores",
+     "fr": "Faibles émissions à l'impression en intérieur",
+     "nl": "Weinig uitstoot bij binnen printen"
     }
    ],
    "dia": "0.03",
@@ -180,22 +212,30 @@
     {
      "en": "Metallic texture and shine",
      "de": "Metallische Oberflächentextur und metallischer Glanz",
-     "es": "Textura y brillo metálicos"
+     "es": "Textura y brillo metálicos",
+     "fr": "Texture et éclat métalliques",
+     "nl": "Metaalachtige textuur en glans"
     },
     {
      "en": "No metal particles",
      "de": "Keine Metallpartikel-Füllung",
-     "es": "Sin partículas de metal"
+     "es": "Sin partículas de metal",
+     "fr": "Sans particules métalliques",
+     "nl": "Zonder metaaldeeltjes"
     },
     {
      "en": "Fairly high impact strength",
      "de": "Verhältnismäßig hohe Stoßfestigkeit",
-     "es": "Resistencia al impacto bastante alta"
+     "es": "Resistencia al impacto bastante alta",
+     "fr": "Assez bonne résistance aux chocs",
+     "nl": "Vrij hoge slagvastheid"
     },
     {
      "en": "Comes with a reusable Basic spool",
      "de": "Lieferung enthält eine wiederverwendbare Basic-Spule",
-     "es": "Incluye una bobina Basic reutilizable"
+     "es": "Incluye una bobina Basic reutilizable",
+     "fr": "Livré avec une bobine Basic réutilisable",
+     "nl": "Geleverd met een herbruikbare Basic-spoel"
     }
    ],
    "dia": "0.03",
@@ -208,17 +248,23 @@
     {
      "en": "Five ingredients, each certified to EU food contact tests",
      "de": "Fünf Inhaltsstoffe, jeweils nach EU-Lebensmittelkontaktprüfung zertifiziert",
-     "es": "Cinco ingredientes, cada uno certificado según las pruebas de contacto alimentario de la UE"
+     "es": "Cinco ingredientes, cada uno certificado según las pruebas de contacto alimentario de la UE",
+     "fr": "Cinq ingrédients, chacun certifié selon les tests de contact alimentaire de l'UE",
+     "nl": "Vijf ingrediënten, elk gecertificeerd volgens EU-tests voor voedselcontact"
     },
     {
      "en": "Low emissions when printing indoors",
      "de": "Geringe Emissionen beim Drucken in Innenräumen",
-     "es": "Bajas emisiones al imprimir en interiores"
+     "es": "Bajas emisiones al imprimir en interiores",
+     "fr": "Faibles émissions à l'impression en intérieur",
+     "nl": "Weinig uitstoot bij binnen printen"
     },
     {
      "en": "Made for toys, tested to the EU toy safety standard EN 71-3",
      "de": "Für Spielzeugmodelle, nach der EU-Spielzeugsicherheitsnorm EN 71-3 getestet",
-     "es": "Pensado para juguetes, probado según la norma europea EN 71-3"
+     "es": "Pensado para juguetes, probado según la norma europea EN 71-3",
+     "fr": "Conçu pour les jouets, testé selon la norme européenne de sécurité des jouets EN 71-3",
+     "nl": "Gemaakt voor speelgoed, getest volgens de EU-speelgoednorm EN 71-3"
     }
    ],
    "dia": "0.03",
@@ -233,17 +279,23 @@
     {
      "en": "Looks good from every angle",
      "de": "Aus jedem Blickwinkel ansprechend",
-     "es": "Atractivo desde cualquier ángulo"
+     "es": "Atractivo desde cualquier ángulo",
+     "fr": "Beau sous tous les angles",
+     "nl": "Mooi vanuit elke hoek"
     },
     {
      "en": "Elegant glossy surface",
      "de": "Elegante, glänzende Oberfläche",
-     "es": "Superficie brillante y elegante"
+     "es": "Superficie brillante y elegante",
+     "fr": "Surface brillante élégante",
+     "nl": "Elegant glanzend oppervlak"
     },
     {
      "en": "Effortless printing",
      "de": "Müheloses Drucken",
-     "es": "Impresión sin esfuerzo"
+     "es": "Impresión sin esfuerzo",
+     "fr": "Impression sans effort",
+     "nl": "Moeiteloos printen"
     }
    ],
    "dia": "0.03",
@@ -257,12 +309,16 @@
     {
      "en": "Tough and durable",
      "de": "Robust und langlebig",
-     "es": "Resistente y duradero"
+     "es": "Resistente y duradero",
+     "fr": "Robuste et durable",
+     "nl": "Taai en duurzaam"
     },
     {
      "en": "Good heat and frost resistance",
      "de": "Gute Hitze- und Frostbeständigkeit",
-     "es": "Buena resistencia al calor y a las heladas"
+     "es": "Buena resistencia al calor y a las heladas",
+     "fr": "Bonne résistance à la chaleur et au gel",
+     "nl": "Goed bestand tegen hitte en vorst"
     }
    ],
    "dia": "0.03",
@@ -276,22 +332,30 @@
     {
      "en": "5-color mix covering the whole color wheel",
      "de": "5-Farben-Mischung für den gesamten Farbkreis",
-     "es": "Mezcla de 5 colores que cubre todo el círculo cromático"
+     "es": "Mezcla de 5 colores que cubre todo el círculo cromático",
+     "fr": "Mélange de 5 couleurs couvrant tout le cercle chromatique",
+     "nl": "Mix van 5 kleuren voor de hele kleurencirkel"
     },
     {
      "en": "Rich, deep colors through precise control of translucency",
      "de": "Satte, tiefe Farbtöne durch präzise Steuerung der Lichtdurchlässigkeit",
-     "es": "Colores intensos gracias al control preciso de la translucidez"
+     "es": "Colores intensos gracias al control preciso de la translucidez",
+     "fr": "Couleurs riches et profondes grâce à une translucidité maîtrisée",
+     "nl": "Rijke, diepe kleuren dankzij nauwkeurig geregelde lichtdoorlatendheid"
     },
     {
      "en": "Clear, clean color borders",
      "de": "Klare, saubere Farbgrenzen",
-     "es": "Bordes de color nítidos"
+     "es": "Bordes de color nítidos",
+     "fr": "Limites de couleur nettes et propres",
+     "nl": "Scherpe, strakke kleurovergangen"
     },
     {
      "en": "Matches the color preview in Bambu Studio",
      "de": "Stimmt präzise mit der Farbvorschau in Bambu Studio überein",
-     "es": "Coincide con la vista previa de color de Bambu Studio"
+     "es": "Coincide con la vista previa de color de Bambu Studio",
+     "fr": "Fidèle à l'aperçu des couleurs dans Bambu Studio",
+     "nl": "Komt overeen met het kleurvoorbeeld in Bambu Studio"
     }
    ],
    "dia": "0.03",
@@ -308,22 +372,30 @@
     {
      "en": "Shiny like chrome, smooth like silk",
      "de": "Glänzend wie Chrom, glatt wie Seide",
-     "es": "Brillante como el cromo, suave como la seda"
+     "es": "Brillante como el cromo, suave como la seda",
+     "fr": "Brillant comme le chrome, lisse comme la soie",
+     "nl": "Glanzend als chroom, glad als zijde"
     },
     {
      "en": "Better layer adhesion",
      "de": "Verbesserte Schichthaftung",
-     "es": "Mejor adhesión entre capas"
+     "es": "Mejor adhesión entre capas",
+     "fr": "Meilleure adhérence entre les couches",
+     "nl": "Betere laaghechting"
     },
     {
      "en": "A whole spectrum of colors",
      "de": "Ein ganzes Spektrum an Farben",
-     "es": "Todo un espectro de colores"
+     "es": "Todo un espectro de colores",
+     "fr": "Tout un spectre de couleurs",
+     "nl": "Een heel spectrum aan kleuren"
     },
     {
      "en": "Effortless printing, flawless results",
      "de": "Müheloses Drucken, makellose Ergebnisse",
-     "es": "Impresión sin esfuerzo, resultados impecables"
+     "es": "Impresión sin esfuerzo, resultados impecables",
+     "fr": "Impression sans effort, résultats impeccables",
+     "nl": "Moeiteloos printen, vlekkeloos resultaat"
     }
    ],
    "dia": "0.03",
@@ -340,17 +412,23 @@
     {
      "en": "Comes off effortlessly",
      "de": "Mühelose Entfernung",
-     "es": "Se retira sin esfuerzo"
+     "es": "Se retira sin esfuerzo",
+     "fr": "Se retire sans effort",
+     "nl": "Laat moeiteloos los"
     },
     {
      "en": "Keeps every detail",
      "de": "Jedes Detail bewahren",
-     "es": "Conserva cada detalle"
+     "es": "Conserva cada detalle",
+     "fr": "Préserve chaque détail",
+     "nl": "Behoudt elk detail"
     },
     {
      "en": "Affordable choice",
      "de": "Preiswerte Wahl",
-     "es": "Opción económica"
+     "es": "Opción económica",
+     "fr": "Choix économique",
+     "nl": "Voordelige keuze"
     }
    ]
   },
@@ -368,22 +446,30 @@
     {
      "en": "Easy removal without tools",
      "de": "Einfache und werkzeuglose Entfernung",
-     "es": "Se retira fácilmente sin herramientas"
+     "es": "Se retira fácilmente sin herramientas",
+     "fr": "Retrait facile sans outils",
+     "nl": "Makkelijk te verwijderen zonder gereedschap"
     },
     {
      "en": "Smooth support interface",
      "de": "Glatte Stützstruktur-Schnittstelle",
-     "es": "Interfaz de soporte lisa"
+     "es": "Interfaz de soporte lisa",
+     "fr": "Interface de support lisse",
+     "nl": "Gladde support-interface"
     },
     {
      "en": "Recommended for PLA and PETG",
      "de": "Empfohlen für PLA & PETG",
-     "es": "Recomendado para PLA y PETG"
+     "es": "Recomendado para PLA y PETG",
+     "fr": "Recommandé pour le PLA et le PETG",
+     "nl": "Aanbevolen voor PLA en PETG"
     },
     {
      "en": "Transparent look",
      "de": "Transparentes Erscheinungsbild",
-     "es": "Aspecto transparente"
+     "es": "Aspecto transparente",
+     "fr": "Aspect transparent",
+     "nl": "Transparante uitstraling"
     }
    ]
   },
@@ -397,17 +483,23 @@
     {
      "en": "Tough yet flexible",
      "de": "Robust und dennoch flexibel",
-     "es": "Resistente y a la vez flexible"
+     "es": "Resistente y a la vez flexible",
+     "fr": "Robuste mais flexible",
+     "nl": "Taai en toch flexibel"
     },
     {
      "en": "Less stringing for TPU",
      "de": "Weniger Fadenbildung bei TPU",
-     "es": "Menos hilos para un TPU"
+     "es": "Menos hilos para un TPU",
+     "fr": "Moins de fils pour un TPU",
+     "nl": "Minder draadvorming voor TPU"
     },
     {
      "en": "Very fast TPU printing",
      "de": "Ultraschneller TPU-Druck",
-     "es": "Impresión de TPU muy rápida"
+     "es": "Impresión de TPU muy rápida",
+     "fr": "Impression TPU très rapide",
+     "nl": "Zeer snel TPU printen"
     }
    ],
    "uvp_refill": 35.99
@@ -422,22 +514,30 @@
     {
      "en": "Better strength and stiffness",
      "de": "Verbesserte Festigkeit und Steifigkeit",
-     "es": "Mayor resistencia y rigidez"
+     "es": "Mayor resistencia y rigidez",
+     "fr": "Meilleures résistance et rigidité",
+     "nl": "Betere sterkte en stijfheid"
     },
     {
      "en": "Higher dimensional stability",
      "de": "Höhere Dimensionsstabilität",
-     "es": "Mayor estabilidad dimensional"
+     "es": "Mayor estabilidad dimensional",
+     "fr": "Meilleure stabilité dimensionnelle",
+     "nl": "Hogere maatvastheid"
     },
     {
      "en": "Fine matte finish",
      "de": "Feines mattes Finish",
-     "es": "Acabado mate fino"
+     "es": "Acabado mate fino",
+     "fr": "Finition mate et fine",
+     "nl": "Fijne matte afwerking"
     },
     {
      "en": "Durable and water resistant",
      "de": "Haltbar und wasserbeständig",
-     "es": "Duradero y resistente al agua"
+     "es": "Duradero y resistente al agua",
+     "fr": "Durable et résistant à l'eau",
+     "nl": "Duurzaam en waterbestendig"
     }
    ],
    "dia": "0.03"
@@ -450,22 +550,30 @@
     {
      "en": "Exceptional UV resistance",
      "de": "Außergewöhnliche UV-Beständigkeit",
-     "es": "Resistencia UV excepcional"
+     "es": "Resistencia UV excepcional",
+     "fr": "Résistance exceptionnelle aux UV",
+     "nl": "Uitzonderlijk uv-bestendig"
     },
     {
      "en": "Exceptional temperature resistance",
      "de": "Außergewöhnliche Temperaturbeständigkeit",
-     "es": "Resistencia térmica excepcional"
+     "es": "Resistencia térmica excepcional",
+     "fr": "Résistance exceptionnelle à la température",
+     "nl": "Uitzonderlijk temperatuurbestendig"
     },
     {
      "en": "High impact strength and durability",
      "de": "Hohe Schlagfestigkeit und Haltbarkeit",
-     "es": "Alta resistencia al impacto y durabilidad"
+     "es": "Alta resistencia al impacto y durabilidad",
+     "fr": "Grande résistance aux chocs et durabilité",
+     "nl": "Hoge slagvastheid en duurzaamheid"
     },
     {
      "en": "For long-term outdoor use",
      "de": "Für langfristigen Außeneinsatz",
-     "es": "Para uso prolongado en exteriores"
+     "es": "Para uso prolongado en exteriores",
+     "fr": "Pour un usage prolongé en extérieur",
+     "nl": "Voor langdurig buitengebruik"
     }
    ],
    "dia": "0.03"
@@ -479,17 +587,23 @@
     {
      "en": "Tough with good impact strength",
      "de": "Robust mit guter Schlagfestigkeit",
-     "es": "Resistente y con buena resistencia al impacto"
+     "es": "Resistente y con buena resistencia al impacto",
+     "fr": "Robuste, avec une bonne résistance aux chocs",
+     "nl": "Taai met goede slagvastheid"
     },
     {
      "en": "Ultralight, low density",
      "de": "Ultraleicht & geringe Dichte",
-     "es": "Ultraligero, baja densidad"
+     "es": "Ultraligero, baja densidad",
+     "fr": "Ultraléger, faible densité",
+     "nl": "Ultralicht, lage dichtheid"
     },
     {
      "en": "Water and UV resistant",
      "de": "Wasser- & UV-beständig",
-     "es": "Resistente al agua y a los rayos UV"
+     "es": "Resistente al agua y a los rayos UV",
+     "fr": "Résistant à l'eau et aux UV",
+     "nl": "Water- en uv-bestendig"
     }
    ],
    "dia": "0.03"
@@ -508,22 +622,30 @@
     {
      "en": "Excellent outdoor durability",
      "de": "Hervorragende Haltbarkeit im Außenbereich",
-     "es": "Excelente durabilidad en exteriores"
+     "es": "Excelente durabilidad en exteriores",
+     "fr": "Excellente durabilité en extérieur",
+     "nl": "Uitstekend houdbaar buiten"
     },
     {
      "en": "Optimized for large models",
      "de": "Optimiert für große Modelle",
-     "es": "Optimizado para modelos grandes"
+     "es": "Optimizado para modelos grandes",
+     "fr": "Optimisé pour les grands modèles",
+     "nl": "Geoptimaliseerd voor grote modellen"
     },
     {
      "en": "Elegant matte finish",
      "de": "Elegantes mattes Finish",
-     "es": "Elegante acabado mate"
+     "es": "Elegante acabado mate",
+     "fr": "Finition mate élégante",
+     "nl": "Elegante matte afwerking"
     },
     {
      "en": "Higher stiffness for heavy-duty parts",
      "de": "Erhöhte Steifigkeit für hochbelastbare Anwendungen",
-     "es": "Mayor rigidez para piezas exigentes"
+     "es": "Mayor rigidez para piezas exigentes",
+     "fr": "Rigidité accrue pour les pièces très sollicitées",
+     "nl": "Hogere stijfheid voor zwaarbelaste onderdelen"
     }
    ],
    "dia": "0.03"
@@ -538,17 +660,23 @@
     {
      "en": "Superior strength and stiffness",
      "de": "Überlegene Festigkeit und Steifigkeit",
-     "es": "Resistencia y rigidez superiores"
+     "es": "Resistencia y rigidez superiores",
+     "fr": "Résistance et rigidité supérieures",
+     "nl": "Superieure sterkte en stijfheid"
     },
     {
      "en": "Tough and vibration resistant",
      "de": "Zäh & vibrationsbeständig",
-     "es": "Tenaz y resistente a las vibraciones"
+     "es": "Tenaz y resistente a las vibraciones",
+     "fr": "Robuste et résistant aux vibrations",
+     "nl": "Taai en trillingsbestendig"
     },
     {
      "en": "Exceptional heat resistance",
      "de": "Außergewöhnliche Hitzebeständigkeit",
-     "es": "Resistencia térmica excepcional"
+     "es": "Resistencia térmica excepcional",
+     "fr": "Résistance exceptionnelle à la chaleur",
+     "nl": "Uitzonderlijk hittebestendig"
     }
    ],
    "dia": "0.03",
@@ -564,27 +692,37 @@
     {
      "en": "Built to last",
      "de": "Langlebig gebaut",
-     "es": "Hecho para durar"
+     "es": "Hecho para durar",
+     "fr": "Conçu pour durer",
+     "nl": "Gemaakt om lang mee te gaan"
     },
     {
      "en": "Dimensionally accurate",
      "de": "Maßhaltig",
-     "es": "Precisión dimensional"
+     "es": "Precisión dimensional",
+     "fr": "Dimensions précises",
+     "nl": "Maatnauwkeurig"
     },
     {
      "en": "Exceptional thermal properties",
      "de": "Außergewöhnliche thermische Eigenschaften",
-     "es": "Propiedades térmicas excepcionales"
+     "es": "Propiedades térmicas excepcionales",
+     "fr": "Propriétés thermiques exceptionnelles",
+     "nl": "Uitzonderlijke thermische eigenschappen"
     },
     {
      "en": "Chemical resistance",
      "de": "Chemische Beständigkeit",
-     "es": "Resistencia química"
+     "es": "Resistencia química",
+     "fr": "Résistance aux produits chimiques",
+     "nl": "Bestand tegen chemicaliën"
     },
     {
      "en": "Smooth surface and more colors",
      "de": "Glatte Oberfläche und mehr Farben",
-     "es": "Superficie lisa y más colores"
+     "es": "Superficie lisa y más colores",
+     "fr": "Surface lisse et plus de couleurs",
+     "nl": "Glad oppervlak en meer kleuren"
     }
    ],
    "dia": "0.03"
@@ -604,17 +742,23 @@
     {
      "en": "Low moisture absorption",
      "de": "Geringe Feuchtigkeitsaufnahme",
-     "es": "Baja absorción de humedad"
+     "es": "Baja absorción de humedad",
+     "fr": "Faible absorption d'humidité",
+     "nl": "Lage vochtopname"
     },
     {
      "en": "Exceptional mechanical properties and layer adhesion",
      "de": "Außergewöhnliche mechanische Eigenschaften & Schichthaftung",
-     "es": "Propiedades mecánicas y adhesión entre capas excepcionales"
+     "es": "Propiedades mecánicas y adhesión entre capas excepcionales",
+     "fr": "Propriétés mécaniques et adhérence des couches exceptionnelles",
+     "nl": "Uitzonderlijke mechanische eigenschappen en laaghechting"
     },
     {
      "en": "High tensile strength",
      "de": "Hohe Zugfestigkeit",
-     "es": "Alta resistencia a la tracción"
+     "es": "Alta resistencia a la tracción",
+     "fr": "Haute résistance à la traction",
+     "nl": "Hoge treksterkte"
     }
    ],
    "dia": "0.03",
@@ -629,22 +773,30 @@
     {
      "en": "Exceptional heat resistance",
      "de": "Außergewöhnliche Wärmebeständigkeit",
-     "es": "Resistencia térmica excepcional"
+     "es": "Resistencia térmica excepcional",
+     "fr": "Résistance exceptionnelle à la chaleur",
+     "nl": "Uitzonderlijk hittebestendig"
     },
     {
      "en": "Excellent mechanical properties",
      "de": "Hervorragende mechanische Eigenschaften",
-     "es": "Excelentes propiedades mecánicas"
+     "es": "Excelentes propiedades mecánicas",
+     "fr": "Excellentes propriétés mécaniques",
+     "nl": "Uitstekende mechanische eigenschappen"
     },
     {
      "en": "High impact strength and durability",
      "de": "Hohe Schlagfestigkeit und Haltbarkeit",
-     "es": "Alta resistencia al impacto y durabilidad"
+     "es": "Alta resistencia al impacto y durabilidad",
+     "fr": "Grande résistance aux chocs et durabilité",
+     "nl": "Hoge slagvastheid en duurzaamheid"
     },
     {
      "en": "Suited for engineering parts",
      "de": "Für technische Zwecke geeignet",
-     "es": "Apto para piezas técnicas"
+     "es": "Apto para piezas técnicas",
+     "fr": "Adapté aux pièces techniques",
+     "nl": "Geschikt voor technische onderdelen"
     }
    ],
    "dia": "0.03"
@@ -657,12 +809,16 @@
     {
      "en": "UL 94-2023 V-0 flame retardant",
      "de": "UL 94-2023 V-0 Flammwidrigkeit",
-     "es": "Retardante de llama UL 94-2023 V-0"
+     "es": "Retardante de llama UL 94-2023 V-0",
+     "fr": "Ignifuge UL 94-2023 V-0",
+     "nl": "Vlamvertragend volgens UL 94-2023 V-0"
     },
     {
      "en": "Engineering-grade mechanical properties",
      "de": "Mechanische Eigenschaften auf technischem Niveau",
-     "es": "Propiedades mecánicas de nivel técnico"
+     "es": "Propiedades mecánicas de nivel técnico",
+     "fr": "Propriétés mécaniques de qualité technique",
+     "nl": "Mechanische eigenschappen op technisch niveau"
     }
    ],
    "dia": "0.03"
@@ -678,22 +834,30 @@
     {
      "en": "Very low moisture absorption",
      "de": "Sehr geringe Feuchtigkeitsaufnahme",
-     "es": "Absorción de humedad muy baja"
+     "es": "Absorción de humedad muy baja",
+     "fr": "Très faible absorption d'humidité",
+     "nl": "Zeer lage vochtopname"
     },
     {
      "en": "Excellent mechanical properties",
      "de": "Hervorragende mechanische Eigenschaften",
-     "es": "Excelentes propiedades mecánicas"
+     "es": "Excelentes propiedades mecánicas",
+     "fr": "Excellentes propriétés mécaniques",
+     "nl": "Uitstekende mechanische eigenschappen"
     },
     {
      "en": "High dimensional stability",
      "de": "Hohe Dimensionsstabilität",
-     "es": "Alta estabilidad dimensional"
+     "es": "Alta estabilidad dimensional",
+     "fr": "Haute stabilité dimensionnelle",
+     "nl": "Hoge maatvastheid"
     },
     {
      "en": "Exceptional heat resistance",
      "de": "Außergewöhnliche Hitzebeständigkeit",
-     "es": "Resistencia térmica excepcional"
+     "es": "Resistencia térmica excepcional",
+     "fr": "Résistance exceptionnelle à la chaleur",
+     "nl": "Uitzonderlijk hittebestendig"
     }
    ],
    "dia": "0.03"
@@ -710,17 +874,23 @@
     {
      "en": "Lets light through",
      "de": "Lichtdurchlässig",
-     "es": "Deja pasar la luz"
+     "es": "Deja pasar la luz",
+     "fr": "Laisse passer la lumière",
+     "nl": "Laat licht door"
     },
     {
      "en": "Strong under load",
      "de": "Stark belastbar",
-     "es": "Muy resistente"
+     "es": "Muy resistente",
+     "fr": "Résistant sous charge",
+     "nl": "Sterk onder belasting"
     },
     {
      "en": "Minimal warping",
      "de": "Minimales Verziehen",
-     "es": "Deformación mínima"
+     "es": "Deformación mínima",
+     "fr": "Warping minimal",
+     "nl": "Minimale warping"
     }
    ],
    "uvp_refill": 16.99,
@@ -736,17 +906,23 @@
     {
      "en": "Less clumping and stringing",
      "de": "Weniger Klumpen- und Fadenbildung",
-     "es": "Menos grumos e hilos"
+     "es": "Menos grumos e hilos",
+     "fr": "Moins d'amas et de fils",
+     "nl": "Minder klontjes en draadvorming"
     },
     {
      "en": "Excellent print surface",
      "de": "Erstklassige Druckoberfläche",
-     "es": "Superficie de impresión excelente"
+     "es": "Superficie de impresión excelente",
+     "fr": "Excellente surface d'impression",
+     "nl": "Uitstekend printoppervlak"
     },
     {
      "en": "Better mechanical properties and high flexibility",
      "de": "Verbesserte mechanische Eigenschaften & hohe Flexibilität",
-     "es": "Mejores propiedades mecánicas y alta flexibilidad"
+     "es": "Mejores propiedades mecánicas y alta flexibilidad",
+     "fr": "Meilleures propriétés mécaniques et grande flexibilité",
+     "nl": "Betere mechanische eigenschappen en hoge flexibiliteit"
     }
    ],
    "dia": "0.03",
@@ -761,22 +937,30 @@
     {
      "en": "Made for 3D-printed RC planes",
      "de": "Speziell für den Druck von 3D-RC-Flugzeugen",
-     "es": "Pensado para aviones RC impresos en 3D"
+     "es": "Pensado para aviones RC impresos en 3D",
+     "fr": "Conçu pour les avions RC imprimés en 3D",
+     "nl": "Gemaakt voor 3D-geprinte RC-vliegtuigen"
     },
     {
      "en": "Low density, light weight",
      "de": "Geringe Dichte und leichtes Gewicht",
-     "es": "Baja densidad, poco peso"
+     "es": "Baja densidad, poco peso",
+     "fr": "Faible densité, poids léger",
+     "nl": "Lage dichtheid, licht gewicht"
     },
     {
      "en": "Tough with good impact strength",
      "de": "Robust mit guter Schlagfestigkeit",
-     "es": "Resistente y con buena resistencia al impacto"
+     "es": "Resistente y con buena resistencia al impacto",
+     "fr": "Robuste, avec une bonne résistance aux chocs",
+     "nl": "Taai met goede slagvastheid"
     },
     {
      "en": "Matte finish, easy to paint",
      "de": "Mattes Finish für einfaches Bemalen",
-     "es": "Acabado mate, fácil de pintar"
+     "es": "Acabado mate, fácil de pintar",
+     "fr": "Finition mate, facile à peindre",
+     "nl": "Matte afwerking, makkelijk te verven"
     }
    ],
    "dia": "0.03"
@@ -788,17 +972,23 @@
     {
      "en": "Soft two-color gradient",
      "de": "Weicher zweifarbiger Farbverlauf",
-     "es": "Degradado suave de dos colores"
+     "es": "Degradado suave de dos colores",
+     "fr": "Dégradé doux de deux couleurs",
+     "nl": "Zacht verloop van twee kleuren"
     },
     {
      "en": "Fine surface",
      "de": "Feine Oberfläche",
-     "es": "Superficie fina"
+     "es": "Superficie fina",
+     "fr": "Surface fine",
+     "nl": "Fijn oppervlak"
     },
     {
      "en": "Comes with a reusable Basic spool",
      "de": "Lieferung enthält eine wiederverwendbare Basic-Spule",
-     "es": "Incluye una bobina Basic reutilizable"
+     "es": "Incluye una bobina Basic reutilizable",
+     "fr": "Livré avec une bobine Basic réutilisable",
+     "nl": "Geleverd met een herbruikbare Basic-spoel"
     }
    ],
    "dia": "0.03"
@@ -812,12 +1002,16 @@
     {
      "en": "Unique glow in low light",
      "de": "Einzigartiges Leuchten bei schwachen Lichtverhältnissen",
-     "es": "Brillo único con poca luz"
+     "es": "Brillo único con poca luz",
+     "fr": "Lueur unique dans la pénombre",
+     "nl": "Unieke gloed bij weinig licht"
     },
     {
      "en": "Comes with a reusable Basic spool",
      "de": "Lieferung enthält eine wiederverwendbare Basic-Spule",
-     "es": "Incluye una bobina Basic reutilizable"
+     "es": "Incluye una bobina Basic reutilizable",
+     "fr": "Livré avec une bobine Basic réutilisable",
+     "nl": "Geleverd met een herbruikbare Basic-spoel"
     }
    ],
    "dia": "0.03",
@@ -831,7 +1025,9 @@
     {
      "en": "Natural stone texture",
      "de": "Natursteinähnliche Textur",
-     "es": "Textura de piedra natural"
+     "es": "Textura de piedra natural",
+     "fr": "Texture de pierre naturelle",
+     "nl": "Textuur van natuursteen"
     }
    ],
    "dia": "0.03",
@@ -849,12 +1045,16 @@
     {
      "en": "Silky smooth surface with dynamic color changes",
      "de": "Seidig glatte Oberfläche mit dynamischen Farbwechseln",
-     "es": "Superficie sedosa con cambios de color dinámicos"
+     "es": "Superficie sedosa con cambios de color dinámicos",
+     "fr": "Surface soyeuse aux changements de couleur dynamiques",
+     "nl": "Zijdezacht oppervlak met dynamische kleurwisselingen"
     },
     {
      "en": "Adjustable shine",
      "de": "Regulierbarer Glanz",
-     "es": "Brillo ajustable"
+     "es": "Brillo ajustable",
+     "fr": "Brillance réglable",
+     "nl": "Regelbare glans"
     }
    ]
   },
@@ -866,12 +1066,16 @@
     {
      "en": "Special glitter look",
      "de": "Besondere Glitzer-Optik",
-     "es": "Aspecto brillante especial"
+     "es": "Aspecto brillante especial",
+     "fr": "Effet pailleté particulier",
+     "nl": "Bijzondere glitterlook"
     },
     {
      "en": "Fairly high impact strength",
      "de": "Relativ hohe Schlagfestigkeit",
-     "es": "Resistencia al impacto bastante alta"
+     "es": "Resistencia al impacto bastante alta",
+     "fr": "Assez bonne résistance aux chocs",
+     "nl": "Vrij hoge slagvastheid"
     }
    ],
    "dia": "0.03",
@@ -884,17 +1088,23 @@
     {
      "en": "Built to last",
      "de": "Ausgelegt auf Langlebigkeit",
-     "es": "Hecho para durar"
+     "es": "Hecho para durar",
+     "fr": "Conçu pour durer",
+     "nl": "Gemaakt om lang mee te gaan"
     },
     {
      "en": "Withstands repeated bending",
      "de": "Hält wiederholtem Biegen stand",
-     "es": "Resiste flexiones repetidas"
+     "es": "Resiste flexiones repetidas",
+     "fr": "Résiste aux flexions répétées",
+     "nl": "Bestand tegen herhaaldelijk buigen"
     },
     {
      "en": "Prints that last",
      "de": "Drucke, die lange halten",
-     "es": "Impresiones duraderas"
+     "es": "Impresiones duraderas",
+     "fr": "Des impressions qui durent",
+     "nl": "Prints die lang meegaan"
     }
    ],
    "dia": "0.03",
@@ -911,17 +1121,23 @@
     {
      "en": "Translucent look that scatters light",
      "de": "Transluzentes Aussehen, das Licht streut",
-     "es": "Aspecto translúcido que difumina la luz"
+     "es": "Aspecto translúcido que difumina la luz",
+     "fr": "Aspect translucide qui diffuse la lumière",
+     "nl": "Doorschijnende look die licht verstrooit"
     },
     {
      "en": "Bonds with all PLA filaments",
      "de": "Verbindet sich mit allen PLA-Filamenten",
-     "es": "Se une con todos los filamentos PLA"
+     "es": "Se une con todos los filamentos PLA",
+     "fr": "Adhère à tous les filaments PLA",
+     "nl": "Hecht aan alle PLA-filamenten"
     },
     {
      "en": "Durable for continuous use",
      "de": "Langlebig für den Dauereinsatz",
-     "es": "Duradero para uso continuo"
+     "es": "Duradero para uso continuo",
+     "fr": "Durable en usage continu",
+     "nl": "Duurzaam bij continu gebruik"
     }
    ],
    "dia": "0.03",
@@ -936,17 +1152,23 @@
     {
      "en": "Feels like real wood",
      "de": "Fühlt sich wie echtes Holz an",
-     "es": "Se siente como madera real"
+     "es": "Se siente como madera real",
+     "fr": "Au toucher, comme du vrai bois",
+     "nl": "Voelt als echt hout"
     },
     {
      "en": "Matte surface, fine texture",
      "de": "Matte Oberfläche, feine Textur",
-     "es": "Superficie mate, textura fina"
+     "es": "Superficie mate, textura fina",
+     "fr": "Surface mate, texture fine",
+     "nl": "Mat oppervlak, fijne textuur"
     },
     {
      "en": "Combines well with other PLA",
      "de": "Perfekte Integration mit anderen PLA",
-     "es": "Se combina bien con otros PLA"
+     "es": "Se combina bien con otros PLA",
+     "fr": "Se combine bien avec d'autres PLA",
+     "nl": "Goed te combineren met ander PLA"
     }
    ],
    "dia": "0.03",
@@ -962,17 +1184,23 @@
     {
      "en": "Carbon fiber texture, less visible layer lines",
      "de": "Kohlefaser-Textur & minimierte Schichtlinien",
-     "es": "Textura de fibra de carbono, capas menos visibles"
+     "es": "Textura de fibra de carbono, capas menos visibles",
+     "fr": "Texture fibre de carbone, lignes de couche moins visibles",
+     "nl": "Koolstofvezeltextuur, minder zichtbare laaglijnen"
     },
     {
      "en": "Better mechanical properties",
      "de": "Verbesserte mechanische Eigenschaften",
-     "es": "Mejores propiedades mecánicas"
+     "es": "Mejores propiedades mecánicas",
+     "fr": "Meilleures propriétés mécaniques",
+     "nl": "Betere mechanische eigenschappen"
     },
     {
      "en": "Stable print dimensions",
      "de": "Stabilisierte Druckabmessungen",
-     "es": "Dimensiones de impresión estables"
+     "es": "Dimensiones de impresión estables",
+     "fr": "Dimensions d'impression stables",
+     "nl": "Stabiele printafmetingen"
     }
    ],
    "dia": "0.03",
@@ -990,22 +1218,30 @@
     {
      "en": "Metal-like strength",
      "de": "Metallähnliche Festigkeit",
-     "es": "Resistencia similar al metal"
+     "es": "Resistencia similar al metal",
+     "fr": "Résistance proche du métal",
+     "nl": "Sterkte zoals metaal"
     },
     {
      "en": "Industrial-grade precision",
      "de": "Präzision in Industriequalität",
-     "es": "Precisión de nivel industrial"
+     "es": "Precisión de nivel industrial",
+     "fr": "Précision de qualité industrielle",
+     "nl": "Precisie van industriële kwaliteit"
     },
     {
      "en": "Stable in humid conditions",
      "de": "Stabile Leistung unter feuchten Bedingungen",
-     "es": "Estable en condiciones húmedas"
+     "es": "Estable en condiciones húmedas",
+     "fr": "Stable en milieu humide",
+     "nl": "Stabiel in vochtige omstandigheden"
     },
     {
      "en": "Unmatched performance at high temperatures",
      "de": "Unübertroffene Leistung bei hohen Temperaturen",
-     "es": "Rendimiento inigualable a altas temperaturas"
+     "es": "Rendimiento inigualable a altas temperaturas",
+     "fr": "Performances inégalées à haute température",
+     "nl": "Ongeëvenaarde prestaties bij hoge temperaturen"
     }
    ],
    "weight": "075"
@@ -1025,27 +1261,37 @@
     {
      "en": "Extremely high heat resistance",
      "de": "Extrem hohe Hitzebeständigkeit",
-     "es": "Resistencia térmica extremadamente alta"
+     "es": "Resistencia térmica extremadamente alta",
+     "fr": "Résistance extrême à la chaleur",
+     "nl": "Extreem hittebestendig"
     },
     {
      "en": "Top flame retardancy",
      "de": "Erstklassige Flammwidrigkeit",
-     "es": "Retardancia a la llama de primera"
+     "es": "Retardancia a la llama de primera",
+     "fr": "Excellente résistance au feu",
+     "nl": "Uitstekend vlamvertragend"
     },
     {
      "en": "Unique mechanical properties",
      "de": "Einzigartige mechanische Eigenschaften",
-     "es": "Propiedades mecánicas únicas"
+     "es": "Propiedades mecánicas únicas",
+     "fr": "Propriétés mécaniques uniques",
+     "nl": "Unieke mechanische eigenschappen"
     },
     {
      "en": "Resistant to solvents and chemicals",
      "de": "Lösungsmittel- und chemikalienbeständig",
-     "es": "Resistente a disolventes y químicos"
+     "es": "Resistente a disolventes y químicos",
+     "fr": "Résistant aux solvants et aux produits chimiques",
+     "nl": "Bestand tegen oplosmiddelen en chemicaliën"
     },
     {
      "en": "Extremely low water absorption",
      "de": "Extrem niedrige Wasseraufnahme",
-     "es": "Absorción de agua extremadamente baja"
+     "es": "Absorción de agua extremadamente baja",
+     "fr": "Absorption d'eau extrêmement faible",
+     "nl": "Extreem lage wateropname"
     }
    ],
    "weight": "075"
@@ -1064,12 +1310,16 @@
     {
      "en": "Smooth support interface",
      "de": "Glatte Stützstruktur-Schnittstelle",
-     "es": "Interfaz de soporte lisa"
+     "es": "Interfaz de soporte lisa",
+     "fr": "Interface de support lisse",
+     "nl": "Gladde support-interface"
     },
     {
      "en": "Recommended for PLA",
      "de": "Empfohlen für PLA",
-     "es": "Recomendado para PLA"
+     "es": "Recomendado para PLA",
+     "fr": "Recommandé pour le PLA",
+     "nl": "Aanbevolen voor PLA"
     }
    ],
    "dia": "0.03"
@@ -1086,12 +1336,16 @@
     {
      "en": "Supports come off easily",
      "de": "Einfaches Entfernen der Stützstrukturen",
-     "es": "Los soportes se retiran fácilmente"
+     "es": "Los soportes se retiran fácilmente",
+     "fr": "Les supports se retirent facilement",
+     "nl": "Supports laten makkelijk los"
     },
     {
      "en": "Excellent support interface",
      "de": "Hervorragende Qualität der Stützstruktur-Schnittstelle",
-     "es": "Excelente interfaz de soporte"
+     "es": "Excelente interfaz de soporte",
+     "fr": "Excellente interface de support",
+     "nl": "Uitstekende support-interface"
     }
    ]
   },
@@ -1105,27 +1359,37 @@
     {
      "en": "Ultra soft, ready for wearables",
      "de": "Ultra-weich, bereit für Wearables",
-     "es": "Ultrablando, listo para wearables"
+     "es": "Ultrablando, listo para wearables",
+     "fr": "Ultra souple, idéal pour les objets à porter",
+     "nl": "Ultrazacht, klaar voor wearables"
     },
     {
      "en": "2.85 mm: FlexFeed, reliable printing",
      "de": "2,85 mm: FlexFeed, zuverlässiger Druck",
-     "es": "2,85 mm: FlexFeed, impresión fiable"
+     "es": "2,85 mm: FlexFeed, impresión fiable",
+     "fr": "2,85 mm : FlexFeed, impression fiable",
+     "nl": "2,85 mm: FlexFeed, betrouwbaar printen"
     },
     {
      "en": "10 mm³/s flow rate",
      "de": "10 mm³/s Durchflussrate",
-     "es": "Caudal de 10 mm³/s"
+     "es": "Caudal de 10 mm³/s",
+     "fr": "Débit de 10 mm³/s",
+     "nl": "Doorstroming van 10 mm³/s"
     },
     {
      "en": "Naturally matte, no oily shine",
      "de": "Natürlich matt, kein öliger Glanz",
-     "es": "Mate natural, sin brillo aceitoso"
+     "es": "Mate natural, sin brillo aceitoso",
+     "fr": "Naturellement mat, sans brillance huileuse",
+     "nl": "Van nature mat, zonder vettige glans"
     },
     {
      "en": "Tested and certified for skin contact",
      "de": "Getestet und zertifiziert für Hautkontakt",
-     "es": "Probado y certificado para contacto con la piel"
+     "es": "Probado y certificado para contacto con la piel",
+     "fr": "Testé et certifié pour le contact avec la peau",
+     "nl": "Getest en gecertificeerd voor huidcontact"
     }
    ]
   },
@@ -1138,17 +1402,23 @@
     {
      "en": "Best choice for shock absorption",
      "de": "Die beste Wahl für Stoßdämpfung",
-     "es": "La mejor opción para absorber impactos"
+     "es": "La mejor opción para absorber impactos",
+     "fr": "Le meilleur choix pour absorber les chocs",
+     "nl": "De beste keuze voor schokdemping"
     },
     {
      "en": "Exceptionally low wear for lasting performance",
      "de": "Außergewöhnlich geringer Verschleiß für langanhaltende Leistung",
-     "es": "Desgaste excepcionalmente bajo, rendimiento duradero"
+     "es": "Desgaste excepcionalmente bajo, rendimiento duradero",
+     "fr": "Usure exceptionnellement faible pour des performances durables",
+     "nl": "Uitzonderlijk weinig slijtage voor langdurige prestaties"
     },
     {
      "en": "Multi-material printing with PLA / PETG",
      "de": "Multi-Material-Druck mit PLA / PETG",
-     "es": "Impresión multimaterial con PLA / PETG"
+     "es": "Impresión multimaterial con PLA / PETG",
+     "fr": "Impression multi-matériaux avec PLA / PETG",
+     "nl": "Multimateriaal-printen met PLA / PETG"
     }
    ]
   },
@@ -1161,17 +1431,23 @@
     {
      "en": "Best choice for shock absorption",
      "de": "Die beste Wahl für Stoßdämpfung",
-     "es": "La mejor opción para absorber impactos"
+     "es": "La mejor opción para absorber impactos",
+     "fr": "Le meilleur choix pour absorber les chocs",
+     "nl": "De beste keuze voor schokdemping"
     },
     {
      "en": "Exceptional wear resistance for lasting performance",
      "de": "Außergewöhnliche Verschleißfestigkeit für langanhaltende Leistung",
-     "es": "Resistencia al desgaste excepcional, rendimiento duradero"
+     "es": "Resistencia al desgaste excepcional, rendimiento duradero",
+     "fr": "Résistance exceptionnelle à l'usure pour des performances durables",
+     "nl": "Uitzonderlijk slijtvast voor langdurige prestaties"
     },
     {
      "en": "Multi-material printing with PLA / PETG",
      "de": "Multi-Material-Druck mit PLA / PETG",
-     "es": "Impresión multimaterial con PLA / PETG"
+     "es": "Impresión multimaterial con PLA / PETG",
+     "fr": "Impression multi-matériaux avec PLA / PETG",
+     "nl": "Multimateriaal-printen met PLA / PETG"
     }
    ]
   },
@@ -1183,17 +1459,23 @@
     {
      "en": "High-speed TPU printing",
      "de": "Hochgeschwindigkeits-TPU-Druck",
-     "es": "Impresión de TPU a alta velocidad"
+     "es": "Impresión de TPU a alta velocidad",
+     "fr": "Impression TPU à grande vitesse",
+     "nl": "TPU printen op hoge snelheid"
     },
     {
      "en": "Soft, flexible and tough",
      "de": "Weich, flexibel & robust",
-     "es": "Blando, flexible y resistente"
+     "es": "Blando, flexible y resistente",
+     "fr": "Souple, flexible et robuste",
+     "nl": "Zacht, flexibel en taai"
     },
     {
      "en": "Excellent impact strength and flexibility",
      "de": "Hervorragende Schlagfestigkeit und Flexibilität",
-     "es": "Excelente resistencia al impacto y flexibilidad"
+     "es": "Excelente resistencia al impacto y flexibilidad",
+     "fr": "Excellentes résistance aux chocs et flexibilité",
+     "nl": "Uitstekende slagvastheid en flexibiliteit"
     }
    ],
    "dia": "0.03"
