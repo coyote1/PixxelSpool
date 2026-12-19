@@ -5809,6 +5809,7 @@ input::-webkit-date-and-time-value { text-align: left; }
 .lapdlg .camhead h3 .sub { margin: 0; font-size: 13px; }
 .lapdlg a.camx { color: inherit; } .lapdlg [hidden] { display: none !important; }
 .lapstage { position: relative; aspect-ratio: var(--ar, 1.7778); border-radius: 14px; overflow: hidden; background: #000; color: #fff; }
+.lapstage { touch-action: none; } .lapstage video { transform-origin: 0 0; user-select: none; -webkit-user-select: none; } .lapstage.zoomed video { cursor: grab; } .lapstage.moving video { cursor: grabbing; }
 .lapstage:fullscreen { aspect-ratio: auto; border-radius: 0; }
 .lapstage video, .lapposter { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
 .lapstage video { opacity: 0; transition: opacity .3s; cursor: pointer; } .lapstage.ready video { opacity: 1; }

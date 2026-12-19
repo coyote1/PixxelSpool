@@ -10258,8 +10258,9 @@ function camCard() {
 }
 // the large camera picture: the mouse wheel (or two fingers) zooms where the pointer is, dragging moves it, a double
 // click zooms in and back; the node goes back to the card, so everything is undone when the window closes
-function camZoom(box) {
-  const img = box.querySelector("img"), off = new AbortController(), on = (t, f) => box.addEventListener(t, f, { signal: off.signal, passive: false });
+// (also for the timelapse player, there img is the video)
+function camZoom(box, img = box.querySelector("img")) {
+  const off = new AbortController(), on = (t, f) => box.addEventListener(t, f, { signal: off.signal, passive: false });
   const tag = document.createElement("button"); tag.type = "button"; tag.className = "camzoom"; tag.hidden = true; tag.title = L("Whole picture"); box.append(tag);
   const at = new Map(); let z = 1, x = 0, y = 0, gap = 0;
   const show = () => {
@@ -11671,7 +11672,7 @@ function openLapse(v, list = [v]) {
   st.state = state; st.tick = tick;
   vid.onplay = () => { state(); tick(); }; vid.onpause = vid.onseeked = () => { state(); tick(); };
   // (the iPhone loads no pictures before playing starts, so the length has to be enough)
-  vid.onloadedmetadata = () => { if (st.v && !st.ready) { lapShape(st, vid.videoWidth / vid.videoHeight); st.ready = true; wrap.querySelector(".lapstage").classList.add("ready"); vid.playbackRate = st.speed; for (const b of [q("play"), q("full"), bar]) b.disabled = false; vid.play().catch(state); state(); tick(); } };
+  vid.onloadedmetadata = () => { if (st.v && !st.ready) { lapShape(st, vid.videoWidth / vid.videoHeight); st.unzoom = camZoom(wrap.querySelector(".lapstage"), vid); st.ready = true; wrap.querySelector(".lapstage").classList.add("ready"); vid.playbackRate = st.speed; for (const b of [q("play"), q("full"), bar]) b.disabled = false; vid.play().catch(state); state(); tick(); } };
   vid.onerror = () => { if (vid.getAttribute("src")) lapFail(st, L("The video cannot be played.")); };
   bar.oninput = () => { st.drag = true; if (vid.duration) vid.currentTime = bar.value / 1000 * vid.duration; bar.style.setProperty("--at", `${bar.value / 10}%`); };
   bar.onchange = () => { st.drag = false; };
@@ -11691,7 +11692,11 @@ function openLapse(v, list = [v]) {
     else if (k === "retry") showLapse(st, st.v);
     else if (k === "print") { const id = st.v.print?.id; closeLapse(); if (printSheet?.p.id !== id) api(`api/prints/list?id=${id}`).then((d) => d.prints[0] && openPrintSheet(d.prints[0])).catch((e) => toast(tr(e.message))); }
   };
-  wrap.onclick = (e) => { if (e.target === wrap) return closeLapse(); const b = e.target.closest("[data-lp]"); if (b && b.dataset.lp !== "save") act(b.dataset.lp); else if (e.target === vid) toggle(); };
+  wrap.onclick = (e) => { if (e.target === wrap) return closeLapse(); const b = e.target.closest("[data-lp]"); if (b && b.dataset.lp !== "save") act(b.dataset.lp); else if (e.target.closest(".lapstage") && !e.target.closest("button") && !st.moved) toggle(); };
+  const stage = wrap.querySelector(".lapstage"); let from = null;      // a drag in the zoomed picture is no click
+  stage.addEventListener("pointerdown", (e) => { from = [e.clientX, e.clientY]; st.moved = false; });
+  stage.addEventListener("pointermove", (e) => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) st.moved = true; });
+  for (const t of ["pointerup", "pointercancel"]) stage.addEventListener(t, () => { from = null; });
   st.key = (e) => {
     if ([...document.querySelectorAll(".dlgwrap")].pop() !== wrap || e.altKey || e.ctrlKey || e.metaKey) return;
     const k = e.key, own = e.target.closest?.("button, a, input");
@@ -11713,7 +11718,7 @@ function closeLapse() {
   const st = lapSheet; if (!st) return; lapSheet = null; st.n++;
   document.removeEventListener("keydown", st.key, true);
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  st.vid.pause(); st.wrap.classList.remove("in"); setTimeout(() => { st.vid.removeAttribute("src"); st.vid.load(); st.wrap.remove(); }, 180);
+  st.vid.pause(); st.wrap.classList.remove("in"); setTimeout(() => { st.unzoom?.(); st.vid.removeAttribute("src"); st.vid.load(); st.wrap.remove(); }, 180);
   setTimeout(syncCam, 0); if (st.prev?.isConnected) st.prev.focus?.({ preventScroll: true });
 }
 function lapFail(st, text) {
@@ -11722,7 +11727,7 @@ function lapFail(st, text) {
 }
 async function showLapse(st, v) {
   const n = ++st.n, w = st.wrap, i = st.list.indexOf(v), alive = () => lapSheet === st && st.n === n;
-  st.v = v; st.ready = false; st.drag = false; lapShape(st);
+  st.v = v; st.ready = false; st.drag = false; lapShape(st); st.unzoom?.(); st.unzoom = null;
   st.vid.pause(); st.vid.removeAttribute("src"); st.vid.load();
   w.querySelector(".lapstage").classList.remove("ready"); w.querySelector(".lapload").classList.remove("bad"); w.querySelector('[data-lp="retry"]').hidden = true;
   for (const b of w.querySelectorAll('.lapctl [data-lp="play"], .lapctl [data-lp="full"], .lapctl input')) b.disabled = true;
@@ -11763,8 +11768,13 @@ async function printLapse(ps) {
       if (ps.lapFor === id) ps.lap = v || null;
     } catch (e) {}
   }
-  const shot = printSheet === ps && ps.p.id === id && ps.lap ? ps.el.querySelector(".pshot") : null;
-  if (!shot || shot.querySelector(".lapgo")) return;
+  if (printSheet !== ps || ps.p.id !== id || !ps.lap || ps.el.querySelector(".lapgo, [data-lapgo]")) return;
+  const shot = ps.el.querySelector(".pshot"), dl = ps.el.querySelector(".psinfo .dlist");
+  if (!shot) {      // a print without a picture: a row in the list
+    dl?.insertAdjacentHTML("beforeend", detRow(L("Timelapse"), esc(L("Play")), { mark: "chev", attr: "data-lapgo" }));
+    const r = dl?.querySelector("[data-lapgo]"); if (r) r.onclick = (e) => { e.stopPropagation(); openLapse(ps.lap); };
+    return;
+  }
   const b = document.createElement("button"); b.className = "lapgo"; b.innerHTML = `${PLAY_SVG}<span>${esc(L("Timelapse"))}</span>`;
   b.onclick = (e) => { e.stopPropagation(); openLapse(ps.lap); };
   shot.append(b); requestAnimationFrame(() => b.classList.add("in"));
