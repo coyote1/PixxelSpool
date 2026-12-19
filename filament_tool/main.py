@@ -1460,10 +1460,10 @@ def _news_facts(since: str = "", got: str = "") -> dict:
 
 
 @app.get("/api/news")
-def news_due(since: str = "", got: str = "", show: str = ""):
+def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = False):
     """The message to open after the start, if one is due. since: the version this device saw last, got: the ids it has
-    shown (those that come once per device). show: one message by its id or "latest", whatever its conditions say."""
-    c = _news_facts(since, got)
+    shown (those that come once per device). greeted: it has just shown a greeting. show: one message by its id or "latest", whatever its conditions say."""
+    c = {**_news_facts(since, got), "greeted": greeted}
     if show:
         item = news.find(show, c["version"], updater._ver)
         notes = updater.local_notes("") if show == "latest" or (item or {}).get("release") else ""
@@ -1471,9 +1471,12 @@ def news_due(since: str = "", got: str = "", show: str = ""):
         notes = updater.local_notes(since) if c["setup_done"] and since else ""
         item = news.pick(c, updater._ver, notes)
     # what follows a greeting: the version's news, or nothing (a new installation has nothing to catch up on)
-    more = bool(show or notes or (news.pick({**c, "seen": [*c["seen"], item["id"]]}, updater._ver) or {}).get("release")) if item and item.get("scene") else False
-    return {"more": more, "version": c["version"], "early": updater._prerelease(updater._ver(c["version"])), "notes": notes,
-            "item": news.shown(item, c, updater._ver) if item else None}
+    more = bool(show or notes or (news.pick({**c, "greeted": True}, updater._ver) or {}).get("release")) if item and item.get("scene") else False
+    out = news.shown(item, c, updater._ver) if item else None
+    if out and item.get("year"):
+        with db.session() as conn:
+            out["year"] = stats.year(conn, item["year"])
+    return {"more": more, "version": c["version"], "early": updater._prerelease(updater._ver(c["version"])), "notes": notes, "item": out}
 
 
 @app.post("/api/news/seen")

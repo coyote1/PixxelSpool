@@ -571,6 +571,25 @@ def _month_span(first: str, last: str) -> list:
     return out
 
 
+def year(conn: sqlite3.Connection, y: int) -> dict:
+    """A year in numbers, for the New Year greeting (news.py): prints, grams, and the filaments used most."""
+    rows = conn.execute("SELECT grams, detail FROM prints WHERE substr(ts, 1, 4) = ?", (str(y),)).fetchall()
+    per: dict = {}
+    for r in rows:
+        try:
+            detail = json.loads(r["detail"] or "[]")
+        except ValueError:
+            continue
+        for d in detail:
+            sp = conn.execute("SELECT product_id FROM spools WHERE id = ?", (d["spool_id"],)).fetchone() if d.get("spool_id") else None
+            pid = sp["product_id"] if sp else d.get("product_id")
+            if pid and (d.get("grams") or 0) > 0:
+                per[pid] = per.get(pid, 0) + d["grams"]
+    top = [conn.execute("SELECT p.color_name, p.name_en, p.name_de, p.hex, p.colors, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
+           for pid in sorted(per, key=lambda k: -per[k])[:8]]
+    return {"year": y, "prints": len(rows), "grams": round(sum(r["grams"] or 0 for r in rows)), "top": [dict(t) for t in top if t]}
+
+
 def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str = "") -> dict:
     """Data for the statistics tab: stock (now), and for the chosen time range (#86; default the last 12 months)
     usage/cost/spending per month, recent prints and totals. printer: usage, cost and prints of that printer only

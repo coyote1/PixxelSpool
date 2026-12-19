@@ -20,6 +20,8 @@ An entry:
     scene       "tree": a greeting with this animated picture on top (xmasScene in app.js), `lines` are its further
                 paragraphs ([words] link to PixxelSpool on GitHub, [words](wish) to the form for a wish). It comes on its own before everything else, what's new follows right after it
                 (if there is nothing new to show, for example on a new installation, its button says "Let's go")
+                "year": the same with fireworks (yearScene), and the year in numbers when anything was printed in `year`.
+                Two greetings never follow each other: the second one waits for the next start
     button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
 
 Conditions, all optional, all have to be met:
@@ -49,6 +51,11 @@ NEWS = [
                "The tree already has its star. PixxelSpool is still collecting some [on GitHub]. 😉",
                "All the best to you and your loved ones, and a happy new year!"],
      "button": {"label": "See what's new"}},
+    {"id": "year-2026", "version": "1.4.0-beta.1", "start": "2026-12-31", "end": "2027-01-04", "scene": "year", "year": 2026,
+     "title": "Here's to a great 2027!",
+     "text": "2026 is printed. Thank you for being part of PixxelSpool!",
+     "lines": ["Have fun printing in the new year!"],
+     "button": {"label": "Let's go"}},
     {"id": "1.4.0-beta.1", "version": "1.4.0-beta.1", "release": True,
      "text": "Orders and invoices are the focus this time.",
      "tiles": [
@@ -140,9 +147,10 @@ def pick(c: dict, ver, notes: str = "", items: Optional[list] = None) -> Optiona
     the list. c: version, since (what the device saw last), first_version, prev_version, setup_done, today, seen,
     device_seen, host, models, facts."""
     due = [n for n in (NEWS if items is None else items) if applies(n, c, ver)]
-    hello = next((n for n in due if n.get("scene")), None)
+    hello = None if c.get("greeted") else next((n for n in due if n.get("scene")), None)
     if hello:
         return hello
+    due = [n for n in due if not n.get("scene")]
     rel = [n for n in due if n.get("release")]
     if rel:
         return max(rel, key=lambda n: ver(n["version"]))

@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 from filament_tool.news import FACTS, NEWS, _day  # noqa: E402
 
-FIELDS = {"id", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines"}
+FIELDS = {"id", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines", "year"}
 TILE = {"icon", "title", "text", "more", "go", "size", "needs", "below"}
 HOSTS = {"haapp", "docker", "pi", "windows", "mac", "desktop"}
 VER = re.compile(r"\d+\.\d+\.\d+(-(alpha|beta|rc|patch)\.\d+)?")
@@ -68,8 +68,8 @@ def check() -> tuple:
         for g in [t.get("go") for t in n.get("tiles", [])] + [b.get("go")]:
             if g and g not in places:
                 say(f"place {g} does not exist")
-        if n.get("scene") not in (None, "tree") or (n.get("scene") and (n.get("release") or not b.get("label"))):
-            say("scene: only \"tree\", not for a release, and with a button label")
+        if n.get("scene") not in (None, "tree", "year") or bool(n.get("year")) != (n.get("scene") == "year") or (n.get("scene") and (n.get("release") or not b.get("label"))):
+            say("scene: \"tree\", or \"year\" with the field year, not for a release, and with a button label")
         for m in n.get("lines", []):
             for lang, d in words.items():
                 if not d.get(m):

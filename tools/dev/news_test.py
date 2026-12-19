@@ -67,6 +67,11 @@ H = {"id": "h", "version": "1.4.0", "scene": "tree", "end": "2027-02-10"}
 t("greeting before the release", "h", [R, A, H], "notes", since="1.3.1")
 t("greeting seen: the release follows", "r14", [R, A, H], "notes", since="1.3.1", seen=["h"])
 t("greeting: the day after its last one", "r14", [R, A, H], "notes", since="1.3.1", today=date(2027, 2, 11))
+H2 = {"id": "h2", "version": "1.4.0", "scene": "year", "year": 2026}
+t("two greetings: the first in the list", "h", [R, A, H, H2], "notes", since="1.3.1")
+t("two greetings: not one right after the other", "r14", [R, A, H, H2], "notes", since="1.3.1", seen=["h"], greeted=True)
+t("two greetings: nothing else is due", None, [H2], greeted=True)
+t("two greetings: the second one at the next start", "h2", [A, H, H2], seen=["h"])
 s = news.shown({**R, "tiles": [{"icon": "home", "title": "x", "text": "y", "needs": ["ha"]}, {"icon": "box", "title": "x", "text": "y"}]}, BASE, _ver)
 ok = len(s["tiles"]) == 1 and "needs" not in s["tiles"][0]
 bad += not ok

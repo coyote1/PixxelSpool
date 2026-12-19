@@ -2306,13 +2306,13 @@ async function refresh() {
 // which one is due, and for whom, is decided by the server (news.py, all messages are listed there). Here is the window.
 const newsIds = () => { try { return JSON.parse(pref("newsSeen", "[]")); } catch (e) { return []; } };
 let newsBusy = false, newsModels = null;
-async function startNews() {
+async function startNews(greeted = false) {
   const wish = new URLSearchParams(location.search).get("news");      // ?news=<id>: look at one, it does not count as seen
   if (wish) return showNews(wish);
   if (newsBusy || $("#upreturn")) return;
   newsBusy = true;
   try {
-    const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}`), n = r.item;
+    const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}${greeted ? "&greeted=1" : ""}`), n = r.item;
     // seen only once the window was closed with its button: who leaves through a tile finds it again at the next start
     const seen = () => {
       if (n?.scene) return api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});      // a greeting: the version's news still follows
@@ -2322,7 +2322,7 @@ async function startNews() {
     };
     if (!n && !r.notes) return seen();
     while (busyForAsk() || document.body.classList.contains("wizopen")) await new Promise((go) => setTimeout(go, 2000));
-    if (n?.scene) { if (await helloWindow(n, r.more)) { await seen(); setTimeout(startNews, 260); } } else await newsWindow(r, seen);
+    if (n?.scene) { if (await helloWindow(n, r.more)) { await seen(); setTimeout(() => startNews(true), 260); } } else await newsWindow(r, seen);
   } catch (e) { /* offline: at the next start */ } finally { newsBusy = false; }
 }
 // a greeting: an animated picture, a few lines, one button
@@ -2330,11 +2330,13 @@ async function helloWindow(n, more) {
   const name = '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>';
   const p = [n.text, ...(n.lines || [])].map((t) => `<p>${esc(L(t))}</p>`).join("").replace("PixxelSpool", name)      // only the first one is pink and hops
     .replace(/\[([^\]]+)\](\(wish\))?/g, (_, t, w) => `<a href="${GH_REPO}${w ? "/issues/new?template=feature_request.yml" : ""}" target="_blank" rel="noopener">${t}</a>`);
-  const shown = ask(`<div class="hellopic" aria-hidden="true"></div><div class="hellotext"><h3>${esc(L(n.title))}</h3>${p}<p class="hellosign" translate="no">pixxelhoff</p></div>`,
+  const y = n.year, best = y?.top[0], num = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
+  const year = !y?.prints ? "" : `<div class="helloyear"><h4>${L("Your {0} in numbers", y.year)}</h4>${num(y.prints.toLocaleString(NUMLOC()), L("Prints"))}${num(gkg(y.grams), L("Filament"))}${best ? `<p>${sw(best)}<span>${L("Favorite color")}<b>${title(best)}</b></span></p>` : ""}</div>`;
+  const shown = ask(`<div class="hellopic" aria-hidden="true"></div><div class="hellotext"><h3>${esc(L(n.title))}</h3>${year ? p.replace("</p>", "</p>" + year) : p}<p class="hellosign" translate="no">pixxelhoff</p></div>`,
     { block: true, noCancel: true, keep: true, ok: L(more ? n.button.label : "Let's go"), cls: "hellodlg" });
   const pic = [...document.querySelectorAll(".hellodlg .hellopic")].pop();
-  xmasScene(pic);
-  pic.onclick = (e) => { const b = e.target.closest(".xsail, .xroll"); if (b) nudge(b); else if (e.target.closest(".xtree")) xmasScene(pic); };      // a tap on the tree prints it once more
+  if (n.scene === "year") yearScene(pic, y); else xmasScene(pic);
+  if (n.scene === "tree") pic.onclick = (e) => { const b = e.target.closest(".xsail, .xroll"); if (b) nudge(b); else if (e.target.closest(".xtree")) xmasScene(pic); };      // a tap on the tree prints it once more
   return await shown;
 }
 // a tap on what stands under the tree: a boat rocks and lets off steam (or its hat hops), a spool jumps
@@ -2351,6 +2353,106 @@ function nudge(g) {
     b.append(c);
     go(c, [{ opacity: .85, transform: "scale(.5)" }, { opacity: 0, transform: `translate(${-5 - i * 3}px, ${-20 - i * 3}px) scale(2.1)` }], 1100, { delay: i * 230, easing: "ease-out" }).onfinish = () => c.remove();
   }
+}
+// parts of both pictures: stars, snow, and the print head (its nozzle is at 0, 0)
+const nightSky = () => Array.from({ length: 26 }, (_, k) => `<circle class="xsky" style="--t:${(k * 7) % 30 / 10}s" cx="${(k * 97 + 23) % 640}" cy="${(k * 53 + 11) % 170}" r="${k % 4 ? .9 : 1.5}"/>`).join("");
+const snowfall = (n) => Array.from({ length: n }, (_, k) => `<i style="left:${(k * 61 + 7) % 100}%;--s:${[3, 4, 6, 3, 5][k % 5]}px;--t:${5 + (k * 13) % 8}s;--w:${(k * 29) % 150 / 10}s;--x:${(k % 2 ? 1 : -1) * (12 + (k * 11) % 26)}px;opacity:${[.5, .75, .95, .6, .85][k % 5]}"></i>`).join("");
+const printHead = (feed) => `<g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="url(#${feed})" stroke-width="3.6"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
+        <path d="M-11 -32L-1 -20M-1 -32L-11 -20M1 -32L11 -20M11 -32L1 -20" stroke="#d81b78" stroke-width="3.4" stroke-linecap="round"/><path d="M-9 -14H9L3 -5H-3Z" fill="#b9853b"/><circle r="5" cy="-3" fill="#ffd98a" opacity=".8"/></g>`;
+// New Year: the head writes the year onto the plate in rainbow filament and shoots up out of the picture, then the sky fills
+// with fireworks made of filament. The first one is the pink xx, the others also take the colors printed most in the old
+// year. A tap into the sky sends one up there, a tap on the year prints it once more.
+function yearScene(box, old) {
+  const calm = calmOn(), RB = ["#ff4d5e", "#ff9838", "#ffd93b", "#3ccf6e", "#37a8ff", "#8a63ff", "#f04fc0"], PINK = "#ff3d97";
+  const bright = (h) => { const v = parseInt(String(h || "").replace("#", "").slice(0, 6), 16); return (v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11 > 95; };      // the others would not show at night
+  const cols = [...new Set([...(old?.top || []).map((t) => cssCol(colsOf(t)[0] || t.hex || "")).filter(bright), ...RB])];
+  const GLYPH = { 0: "M29 0C-9 0 -9 92 29 92S67 0 29 0", 2: "M2 25C2 -8 56 -9 56 24C56 45 30 62 2 92H57", 7: "M1 0H57C42 26 29 56 25 92" }, W = 58, STEP = 82, TOP = 168;
+  const digits = [...String((old?.year || 2026) + 1)], X0 = 320 - (STEP * (digits.length - 1) + W) / 2;
+  // how long each digit takes follows from the length of its line
+  const at = [], dur = [], probe = document.createElementNS("http://www.w3.org/2000/svg", "path"), dots = [];
+  let end = 300;
+  digits.forEach((c, i) => { probe.setAttribute("d", GLYPH[c]); const len = probe.getTotalLength(); at.push(end); dur.push(len * 3.4);
+    dots.push(Array.from({ length: 41 }, (_, k) => { const p = probe.getPointAtLength(len * k / 40); return [X0 + i * STEP + p.x, TOP + p.y]; })); end += len * 3.4 + 240; });
+  end -= 240;
+  const line = (i, more, cls = "yl") => `<path class="${cls}" pathLength="1" style="--d:${at[i].toFixed(0)}ms;--u:${dur[i].toFixed(0)}ms" d="${GLYPH[digits[i]]}" ${more}/>`;
+  const rain = (id, cs, off) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${off}" y1="0" x2="${off + 260}" y2="120" spreadMethod="repeat">${[...cs, cs[0]].map((c, k) => `<stop offset="${(k / 7).toFixed(3)}" stop-color="${c}"/>`).join("")}${calm ? "" : `<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="260 120" dur="9s" repeatCount="indefinite"/>`}</linearGradient>`;
+  const DEEP = ["#8c2436", "#8f5220", "#8c7620", "#1f7540", "#1d5d8f", "#4b348f", "#87286b"];
+  box.innerHTML = `<canvas></canvas><svg viewBox="0 0 640 310" preserveAspectRatio="xMidYMax slice"><defs>${digits.map((_, i) => rain(`yr${i}`, RB, -i * STEP) + rain(`yd${i}`, DEEP, -i * STEP)).join("")}
+      <radialGradient id="yglow"><stop offset="0" stop-color="currentColor" stop-opacity=".75"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+      <linearGradient id="yfeed" x1="0" y1="1" x2="1" y2="0">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
+    ${nightSky()}<g class="xfar"><path d="M-200 262H0Q120 226 260 258T640 244H840V420H-200Z" fill="#5a5f86"/></g>
+    <g class="xcam"><path d="M-200 284H0Q150 258 330 276T640 270H840V420H-200Z" fill="#eef3ff"/><ellipse class="yshine" cx="320" cy="290" rx="330" ry="42" fill="url(#yglow)"/>
+    <ellipse cx="320" cy="283" rx="196" ry="22" fill="#1b1e26"/><ellipse cx="320" cy="277" rx="196" ry="22" fill="#4a505e"/><ellipse cx="320" cy="277" rx="188" ry="19.500" fill="#333845"/>
+    <g class="yyear">${digits.map((_, i) => `<g transform="translate(${X0 + i * STEP} ${TOP})"><ellipse class="yfoot" style="--d:${at[i].toFixed(0)}ms" cx="32" cy="104" rx="42" ry="5"/><g class="ydig">${line(i, `stroke="url(#yd${i})" transform="translate(5 4.500)"`)}${line(i, `stroke="url(#yr${i})"`)}${line(i, 'stroke="rgba(10,5,40,.2)" transform="translate(0 4)"', "yl thin")}${line(i, 'stroke="rgba(255,255,255,.42)" transform="translate(0 -4)"', "yl thin")}<rect x="-12" y="-12" width="84" height="116" fill="transparent"/></g></g>`).join("")}</g>
+    <g class="xrail"><rect x="-200" y="-31" width="1040" height="5" rx="2.5" fill="#565d6d"/><rect x="-200" y="-31" width="1040" height="1.6" rx=".8" fill="#8b93a5"/>${printHead("yfeed")}</g></g>
+  </svg><div class="xsnow">${snowfall(16)}</div>`;
+  const $y = (c) => box.querySelector(c), cv = $y("canvas"), g = cv.getContext("2d"), rail = $y(".xrail"), rnd = (a, b) => a + Math.random() * (b - a);
+  // the sky is drawn in the units of the picture above it
+  const size = () => { const w = box.clientWidth, h = box.clientHeight, r = Math.min(2, devicePixelRatio || 1); return { w, h, r, s: Math.max(w / 640, h / 310) }; };
+  const clear = () => { const { w, h, r, s } = size(); if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(s * r, 0, 0, s * r, (w / 2 - 320 * s) * r, (h - 310 * s) * r); g.lineCap = g.lineJoin = "round"; };
+  const stroke = (pts, col, w, a) => { g.globalAlpha = Math.max(0, a); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+  const ball = (x, y, r, col, a) => { g.globalAlpha = Math.max(0, a); g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  // strands of filament fly apart, slow down, sink and fade
+  const strands = (n, R, col, col2) => Array.from({ length: n }, (_, i) => ({ a: (i + rnd(-.25, .25)) / n * Math.PI * 2, v: R * (i % 3 ? 1 : .58) * rnd(.9, 1.08), col: i % 3 ? col : col2 }));
+  const burst = (b, t) => { const T = 2; if (t > T) return false;
+    const pos = (p, u) => { const e = 1 - Math.exp(-3.1 * u); return [b.x + Math.cos(p.a) * p.v * e, b.y + Math.sin(p.a) * p.v * e + 17 * u * u]; }, fade = 1 - (t / T) ** 2.4;
+    if (t < .3) ball(b.x, b.y, 8 + t * 90, "#fff", .5 * (1 - t / .3));
+    for (const p of b.p) { const from = Math.max(0, t - .34); stroke(Array.from({ length: 6 }, (_, k) => pos(p, from + (t - from) * k / 5)), p.col, 3.4 - 1.5 * t / T, fade); const [x, y] = pos(p, t); ball(x, y, 1.5, "#fff", fade * .9); }
+    return true; };
+  const XX = [-25, 25].flatMap((c) => [-1, 1].map((d) => [c, d])), XR = 19;
+  const xx = (b, t) => { const T = 3.1, HOLD = 1.9; if (t > T) return false;
+    burst({ ...b, p: b.p }, t);
+    const z = t < .5 ? 1 + .28 * Math.sin(t / .5 * Math.PI) : 1, e = Math.min(1, 1 - Math.exp(-9 * t)) * z, fall = Math.max(0, t - HOLD), a = 1 - (fall / (T - HOLD)) ** 1.4;
+    for (const [c, d] of XX) {
+      const spot = (k) => [b.x + (c + k * XR) * e, b.y + d * k * XR * 1.16 * e];
+      if (!fall) { stroke([spot(-1), spot(1)], PINK, 10.5, 1); stroke([spot(-1), spot(1)].map(([x, y]) => [x - .6, y - 2.4]), "#ffb3d6", 1.8, .9); }      // and then it crumbles
+      else for (let k = -5; k <= 5; k++) { const [x, y] = spot(k / 5), w = Math.abs(Math.sin(k * 12.9 + c + d * 7)); ball(x + (w - .5) * 34 * fall, y + (20 + 60 * w) * fall * fall, 4.6 - 1.8 * fall, PINK, a); }
+    }
+    return true; };
+  const rocket = (b, t) => { const T = .7; if (t > T) return false;
+    const pos = (u) => { const e = 1 - (1 - u) ** 2; return [b.x + b.dx * (1 - e), 268 + (b.y - 268) * e]; }, u = t / T, from = Math.max(0, u - .3);
+    stroke(Array.from({ length: 8 }, (_, k) => pos(from + (u - from) * k / 7)), b.col, 2.6, .9); ball(...pos(u), 2, "#fff", 1); return true; };
+  if (calm) {
+    rail.remove(); box.classList.add("still"); box.onclick = null;
+    const set = [[150, 78, 60, 0], [496, 92, 54, 3], [430, 34, 34, 5]].map(([x, y, R, c]) => ({ x, y, p: strands(26, R, cols[c % cols.length], cols[(c + 2) % cols.length]) })), mid = { x: 320, y: 78, p: strands(30, 88, "#ffd257", "#fff1bf") };
+    const still = () => { if (!cv.isConnected) return seen.disconnect(); clear(); set.forEach((b) => burst(b, .85)); xx(mid, .9); }, seen = new ResizeObserver(still);
+    seen.observe(box); return;
+  }
+  box.classList.remove("still");
+  const START = end + 560, alive = [], t0 = performance.now(), shine = $y(".yshine"), tint = $y("#yglow");
+  let next = START + 2300, first = true;
+  const flash = (col) => { tint.style.color = col; shine.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 0 }], { duration: 1300, easing: "ease-out" }); };
+  const send = (x, y, now) => { const c = cols[Math.floor(Math.random() * cols.length)], c2 = cols[Math.floor(Math.random() * cols.length)]; alive.push({ f: rocket, t: now, x, y, dx: rnd(-26, 26), col: c, then: { f: burst, x, y, col: c, p: strands(Math.round(rnd(22, 32)), rnd(46, 74), c, c2) } }); };
+  const tick = () => {
+    if (!cv.isConnected) return;      // closed or printed once more
+    const now = performance.now() - t0; clear();
+    if (first && now >= START) { first = false; flash(PINK); alive.push({ f: xx, t: now, x: 320, y: 78, p: strands(34, 104, "#ffd257", "#fff1bf") }); }
+    if (now >= next) { send(rnd(120, 520), rnd(34, 112), now); next = now + (Math.random() < .25 ? 180 : rnd(650, 1500)); }
+    for (const b of [...alive]) if (!b.f(b, (now - b.t) / 1000)) { alive.splice(alive.indexOf(b), 1); if (b.then) { alive.push({ ...b.then, t: now }); flash(b.col); } }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  box.onclick = (e) => {
+    if (e.target.closest(".yyear")) return yearScene(box, old);
+    const { w, h, s } = size(), r = box.getBoundingClientRect(), k = w / r.width, x = ((e.clientX - r.left) * k - w / 2) / s + 320, y = 310 - (h - (e.clientY - r.top) * k) / s;
+    if (alive.length < 12) send(x, Math.min(y, 150), performance.now() - t0);
+  };
+  box.parentElement.style.setProperty("--hop", `${START + 60}ms`);      // the xx in the text hops with the one in the sky
+  // the head follows the lines, lifts a little on the way to the next digit, then shoots up
+  const total = end + 620, rk = [], hk = [], put = (ms, x, y, easing) => { const offset = Math.min(1, ms / total); rk.push({ offset, transform: `translateY(${y.toFixed(1)}px)`, ...easing && { easing } }); hk.push({ offset, transform: `translateX(${x.toFixed(1)}px)`, ...easing && { easing } }); };
+  put(0, dots[0][0][0], dots[0][0][1] - 30);
+  dots.forEach((q, i) => { q.forEach(([x, y], k) => put(at[i] + dur[i] * k / 40, x, y)); const nx = dots[i + 1]?.[0]; if (nx) put(at[i] + dur[i] + 120, (q[40][0] + nx[0]) / 2, Math.min(q[40][1], nx[1]) - 12); });
+  const [lx, ly] = dots[dots.length - 1][40]; put(end + 130, lx, ly + 3, "cubic-bezier(.6,0,.9,.5)"); put(total, 320, -190);
+  rail.animate(rk, { duration: total, fill: "both" }); $y(".xhead").animate(hk, { duration: total, fill: "both" });
+  const cam = (z, x, y) => `translate(320px, 165px) scale(${z}) translate(${-x}px, ${-y}px)`, all = end + 620;
+  $y(".xcam").animate([{ offset: 0, transform: cam(1.75, 235, 214) }, { offset: end * .86 / all, transform: cam(1.45, 385, 205), easing: "cubic-bezier(.45,0,.1,1)" }, { offset: 1, transform: cam(1, 320, 165) }], { duration: all, fill: "both" });
+  // the digits jump one after the other, then again every few seconds
+  box.querySelectorAll(".ydig").forEach((d, i) => {
+    const hop = (h) => [{ transform: "none" }, { transform: "scale(1.06, .9)", offset: .03 }, { transform: `translateY(${-h}px) scale(.97, 1.04)`, offset: .09 }, { transform: "scale(1.05, .93)", offset: .15 }, { transform: "none", offset: .2 }, { transform: "none" }];
+    d.animate(hop(26), { duration: 4600, delay: START + 60 + i * 110, easing: "ease-in-out" });
+    d.animate(hop(9), { duration: 4600, delay: START + 4660 + i * 110, easing: "ease-in-out", iterations: Infinity });
+  });
 }
 // A Christmas tree, printed in one spiral from rainbow filament: the head circles around it, seen slightly from above; its
 // presents are little spools. The camera starts at the nozzle and pulls back, a light winds up around the tree and
@@ -2411,8 +2513,6 @@ function xmasScene(box) {
   // snow that jumps off the tree when the star lights up
   const puff = Array.from({ length: 22 }, (_, k) => { const i = 3 + (k * 7) % (N - 4), side = k % 2 ? 1 : -1;
     return `<circle class="xpuff" style="--d:${STAR + 90 + (N - i) * 22}ms;--x:${side * (34 + (k * 17) % 46)}px;--y:${-14 - (k * 11) % 22}px" cx="${(320 + side * layers[i][0] * .95).toFixed(0)}" cy="${y(i) - 4}" r="${1.6 + k % 3 * .7}"/>`; }).join("");
-  const sky = Array.from({ length: 26 }, (_, k) => `<circle class="xsky" style="--t:${(k * 7) % 30 / 10}s" cx="${(k * 97 + 23) % 640}" cy="${(k * 53 + 11) % 170}" r="${k % 4 ? .9 : 1.5}"/>`).join("");
-  const snow = Array.from({ length: 34 }, (_, k) => `<i style="left:${(k * 61 + 7) % 100}%;--s:${[3, 4, 6, 3, 5][k % 5]}px;--t:${5 + (k * 13) % 8}s;--w:${(k * 29) % 150 / 10}s;--x:${(k % 2 ? 1 : -1) * (12 + (k * 11) % 26)}px;opacity:${[.5, .75, .95, .6, .85][k % 5]}"></i>`).join("");
   box.innerHTML = `<svg viewBox="0 0 640 310" preserveAspectRatio="xMidYMax slice"><defs>
       <radialGradient id="xglow"><stop offset="0" stop-color="#ffe08a" stop-opacity=".85"/><stop offset=".35" stop-color="#ffd36a" stop-opacity=".28"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>
       <radialGradient id="xwarm"><stop offset="0" stop-color="#ff7fb3" stop-opacity=".38"/><stop offset="1" stop-color="#ff7fb3" stop-opacity="0"/></radialGradient>
@@ -2420,15 +2520,14 @@ function xmasScene(box) {
       <linearGradient id="xboat" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="26" y2="-48">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient>
       <linearGradient id="xshade"><stop offset="0" stop-color="#12082e" stop-opacity=".4"/><stop offset=".26" stop-color="#12082e" stop-opacity="0"/><stop offset=".6" stop-color="#12082e" stop-opacity="0"/><stop offset="1" stop-color="#12082e" stop-opacity=".48"/></linearGradient>
       <linearGradient id="xfeed" x1="0" y1="1" x2="1" y2="0">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
-    ${sky}<g class="xfar"><ellipse cx="320" cy="262" rx="300" ry="130" fill="url(#xwarm)"/><path d="M-200 262H0Q120 226 260 258T640 244H840V420H-200Z" fill="#c9d6ef" opacity=".35"/></g>
+    ${nightSky()}<g class="xfar"><ellipse cx="320" cy="262" rx="300" ry="130" fill="url(#xwarm)"/><path d="M-200 262H0Q120 226 260 258T640 244H840V420H-200Z" fill="#c9d6ef" opacity=".35"/></g>
     <g class="xcam"><path d="M-200 284H0Q150 258 330 276T640 270H840V420H-200Z" fill="#eef3ff"/>
     <ellipse cx="320" cy="281" rx="136" ry="23" fill="#1b1e26"/><ellipse cx="320" cy="275" rx="136" ry="23" fill="#4a505e"/><ellipse cx="320" cy="275" rx="129" ry="20.5" fill="#333845"/>
     ${wind(false)}<g class="xtree">${lines}${lamps}
     <g transform="translate(320 60)"><circle class="xglow" style="--d:${STAR}ms" r="58" fill="url(#xglow)"/><circle class="xring" style="--d:${STAR + 60}ms" r="30"/><g class="xstar" style="--d:${STAR}ms"><polygon points="${star}" fill="#ffd257" stroke="#fff1bf" stroke-width="1.6" stroke-linejoin="round"/></g></g></g>${puff}${wind(true)}${gifts}
     <g class="xrail"><rect x="-200" y="-31" width="1040" height="5" rx="2.5" fill="#565d6d"/><rect x="-200" y="-31" width="1040" height="1.6" rx=".8" fill="#8b93a5"/>
-      <g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="url(#xfeed)" stroke-width="3.6"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
-        <path d="M-11 -32L-1 -20M-1 -32L-11 -20M1 -32L11 -20M11 -32L1 -20" stroke="#d81b78" stroke-width="3.4" stroke-linecap="round"/><path d="M-9 -14H9L3 -5H-3Z" fill="#b9853b"/><circle r="5" cy="-3" fill="#ffd98a" opacity=".8"/></g></g></g>
-  </svg><div class="xsnow">${snow}</div>`;
+      ${printHead("xfeed")}</g></g>
+  </svg><div class="xsnow">${snowfall(34)}</div>`;
   const $x = (c) => box.querySelector(c), rail = $x(".xrail"), head = $x(".xhead");
   if (calm) { rail.remove(); box.classList.add("still"); return; }
   box.classList.remove("still");
