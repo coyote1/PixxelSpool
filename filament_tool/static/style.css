@@ -4965,7 +4965,8 @@ button.altchip:hover { border-color: var(--accent); }
 .ordnew input[type="checkbox"] { accent-color: var(--accent); }
 @media (max-width: 600px) { .dlg.ordview .actions button { flex: 1 1 auto; } }
 /* long order windows scroll as a whole: the close button and the buttons below stay in view */
-.dlg.orderdlg.ordnew > .sheetx { position: sticky; top: -8px; float: right; margin: -8px -8px 0 10px; }
+.dlg.orderdlg.ordnew > .sheetx { position: sticky; top: -8px; right: auto; float: right; margin: -8px -8px 0 10px; }
+@media (max-width: 760px) { .dlg.orderdlg.ordnew > .sheetx { margin: -4px 0 0 10px; } }
 .dlg.orderdlg.ordnew > .actions { position: sticky; bottom: -18px; z-index: 4; background: var(--card); margin-bottom: -18px; padding-bottom: 18px; padding-top: 12px; }
 .ordlist .ordrow .otot.ocred { font-weight: 500; color: var(--quiet); white-space: nowrap; }
 /* the refill switch in the order window: on looks like the refill pill of the order view, off is an empty outline */
@@ -5499,7 +5500,7 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .dlg.orderdlg.ordnew.parceldlg { width: min(640px, 100%); }
 .parceldlg .prnday { display: flex; align-items: baseline; gap: 8px; margin: 18px 2px 8px; }
 .parceldlg h3 + .prnday { margin-top: 12px; } .parceldlg .prnday .linkbtn { margin-left: auto; }
-.ptiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.parceldlg .otiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .ptiles li { gap: 8px; padding: 0 10px 0 0; min-height: 52px; border: 1.5px solid transparent; transition: background .15s, border-color .15s; }
 .ptiles li:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
 .ptiles li:not(:has(input:checked)) :is(.swatch, .otn) { opacity: .55; }
@@ -5513,8 +5514,7 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .partrk { display: block; margin: 0; }
 .partrk input { width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 14px; border: 1.5px solid transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; }
 .partrk input:focus { outline: none; border-color: var(--accent); }
-.parwhat { margin: 8px 2px 0; }
 @media (max-width: 560px) {
-  .ptiles { grid-template-columns: minmax(0, 1fr); }
+  .parceldlg .otiles { grid-template-columns: minmax(0, 1fr); }
   .parceldlg > .actions:has([data-pdel]) > [data-px] { display: none; }      /* no room for three: the × closes too */
 }

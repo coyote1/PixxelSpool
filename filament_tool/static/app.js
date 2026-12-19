@@ -7096,25 +7096,28 @@ function ordCard({ id, title, sub, on, edit, arrived = 0, way = 0, rest = 0, mai
 const ordGroup = (cls, title, sub, acts) => `<div class="ordpk ${cls}">${icon(cls === "ok" ? "check" : cls === "way" ? "truck" : "box")}<span class="grow"><b>${esc(title)}</b> <span class="sub">${sub}</span></span>${acts ? `<span class="ordpa">${acts}</span>` : ""}</div>`;
 const ordTrack = (pa) => { const url = trackUrl(pa); return url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(pa.tracking)}">${L("Track parcel")}</a>` : ""; };
 const ordShipped = (pa) => esc(L("shipped {0}", dateShort(pa.date))) + (pa.tracking && !trackUrl(pa) ? ` · <span class="track">${esc(pa.tracking)}</span>` : "");
-// an order without filament on its way (nozzles, plates, things from another shop): its things, its parcel, "Arrived"
+// an order without filament: its things, as tiles
+const goodsOf = (o) => o.goods.length ? o.goods : [{ name: o.kind === "shop" ? L("Other things") : L("Order without filament"), qty: 1 }];
+const goodsTiles = (its) => `<ul class="otiles">${its.map((g) => `<li><span class="gico" aria-hidden="true">${icon("box")}</span><span class="otn"><b>${esc(g.name)}</b></span>${(g.qty || 1) > 1 ? `<span class="oqn">${g.qty}×</span>` : ""}</li>`).join("")}</ul>`;
+// one on its way (nozzles, plates, things from another shop): its things, its parcel, "Arrived"
 function goodsBox(o, on) {
   const k = o.goods.reduce((a, x) => a + (x.qty || 1), 0) || 1, pa = o.parcel;
-  const its = o.goods.length ? o.goods : [{ name: o.kind === "shop" ? L("Other things") : L("Order without filament"), qty: 1 }];
+  const its = goodsOf(o);
   return ordCard({ id: o.id, on, title: L("Order of {0}", dateShort(o.date)), sub: [o.kind === "shop" ? o.shop : "", Lp(k, "{0} item", "{0} items"), o.total != null ? money(o.total) : ""],
     way: pa ? k : 0, rest: pa ? 0 : k,
     main: `<button class="small${pa ? " primary" : ""}" data-garr="${esc(o.id)}">${L("Arrived")}</button>`, more: `<button class="small" data-gview="${esc(o.id)}">${L("Show order")}</button>`,
     peek: `<span class="sub">${its.map((g) => esc(g.name)).join(" · ")}</span>`,
     body: (pa ? ordGroup("way", CARRIER_NAMES[pa.carrier] || L("Parcel"), ordShipped(pa), ordTrack(pa) + `<button class="small pedit" data-gpar="${esc(o.id)}" title="${esc(L("Edit parcel"))}" aria-label="${esc(L("Edit parcel"))}">${ORD_PEN}</button>`)
       : ordGroup("", L("Not shipped yet"), "", `<button class="small" data-gpar="${esc(o.id)}">${L("Add a parcel")}</button>`))
-      + `<ul class="otiles">${its.map((g) => `<li><span class="gico" aria-hidden="true">${icon("box")}</span><span class="otn"><b>${esc(g.name)}</b></span>${(g.qty || 1) > 1 ? `<span class="oqn">${g.qty}×</span>` : ""}</li>`).join("")}</ul>` });
+      + goodsTiles(its) });
 }
 // the parcel of an order without filament: carrier and tracking number
 async function goodsParcel(o) {
   const pa = o.parcel;
   if (o.supplier && !SUPS.length) { try { SUPS = (await api("api/suppliers")).suppliers; } catch (e) { /* only a suggestion */ } }
   const car = pa?.carrier || SUPS.find((s) => s.id === o.supplier)?.carrier || "";     // the supplier's usual carrier
-  const its = o.goods.length ? o.goods : [{ name: o.kind === "shop" ? L("Other things") : L("Order without filament"), qty: 1 }];
-  const { wrap, close, values } = parcelSheet(L(pa ? "Edit parcel" : "Add a parcel"), `<p class="sub parwhat">${its.map((g) => esc((g.qty || 1) > 1 ? `${g.qty}× ${g.name}` : g.name)).join(" · ")}</p>`,
+  const its = goodsOf(o);
+  const { wrap, close, values } = parcelSheet(L(pa ? "Edit parcel" : "Add a parcel"), `<div class="prnday"><span>${L("What is in it?")}</span><span class="sub">${esc(Lp(its.reduce((a, g) => a + (g.qty || 1), 0), "{0} item", "{0} items"))}</span></div>${goodsTiles(its)}`,
     pa, car, pa ? `<button class="danger" data-pdel>${L("Remove parcel")}</button>` : "");
   const save = async (car, trk) => {
     try { await api(`api/orders/${encodeURIComponent(o.id)}/parcel`, { method: "POST", body: { carrier: car, tracking: trk } }); close(); insights = await api("api/insights"); drawInsights(); }
