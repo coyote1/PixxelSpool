@@ -14577,6 +14577,8 @@ $("#wrPair").onclick = async () => {
 // web installer (GitHub Pages, needs https for USB): flashes the reader and sets it up over the cable.
 // Address and a fresh pairing code go in the #fragment, which the browser does not send to GitHub.
 $("#wrInstall").onclick = async () => {
+  const device = await ask(L("What do you want to install it on?"), { title: L("Install firmware"), choices: [{ label: L("NFC reader"), value: "reader" }, { label: "PixxelScale neo", value: "scale" }] });
+  if (!device) return;
   const win = window.open("about:blank", "_blank");   // open now: a window opened after an await gets blocked
   try {
     if (!wrCodeShown) {
@@ -14584,7 +14586,7 @@ $("#wrInstall").onclick = async () => {
       clearTimeout(wrCodeT); wrCodeT = setTimeout(drawWreaders, 601000);
     }
     const d = await api("api/wreader");
-    const frag = new URLSearchParams({ server: d.addresses[0] || location.origin, code: wrCodeShown, lang: LANG });
+    const frag = new URLSearchParams({ server: d.addresses[0] || location.origin, code: wrCodeShown, lang: LANG, device });
     if (win) { win.opener = null; win.location = d.installer + "#" + frag; }
   } catch (e) { win?.close(); toast(e.message); }
   drawWreaders();

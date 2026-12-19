@@ -198,8 +198,8 @@ interval:
             bool ok = false;
             if (steady && id(cmd_do) == 1) { id(scale_offset) = mean; ok = true; }
             if (steady && id(cmd_do) == 2 && id(cmd_g) >= 100) {
-              float k = (mean - id(scale_offset)) / id(cmd_g);     // usual cells: 200 to 2200 counts per gram
-              ok = fabsf(k) >= 50 && fabsf(k) <= 6000;
+              float k = (mean - id(scale_offset)) / id(cmd_g);     // usual cells: 200 to 2200 counts per gram; less: zeroed with something on it
+              ok = fabsf(k) >= 180 && fabsf(k) <= 6000;
               if (ok) { id(scale_per_g) = k; id(scale_ready) = true; }
             }
             if (ok) { id(scale_drift) = 0; id(save_in) = 3; }

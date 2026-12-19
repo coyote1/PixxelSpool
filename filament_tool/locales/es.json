@@ -4072,5 +4072,6 @@
  "It still shows a weight. If something hangs on it while it is set to zero, every weight is wrong afterwards.": "Todavía muestra un peso. Si cuelga algo al ponerla a cero, después ningún peso será correcto.",
  "Is the scale empty?": "¿Está vacía la báscula?",
  "Yes, it is empty": "Sí, está vacía",
- "Add manually": "Añadir manualmente"
+ "Add manually": "Añadir manualmente",
+ "What do you want to install it on?": "¿En qué dispositivo la instalas?"
 }

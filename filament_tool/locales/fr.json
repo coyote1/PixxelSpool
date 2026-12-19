@@ -4072,5 +4072,6 @@
  "It still shows a weight. If something hangs on it while it is set to zero, every weight is wrong afterwards.": "Elle affiche encore un poids. Si quelque chose y est accroché pendant la mise à zéro, plus aucun poids ne sera juste.",
  "Is the scale empty?": "La balance est-elle vide ?",
  "Yes, it is empty": "Oui, elle est vide",
- "Add manually": "Ajouter manuellement"
+ "Add manually": "Ajouter manuellement",
+ "What do you want to install it on?": "Sur quel appareil l’installer ?"
 }

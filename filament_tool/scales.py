@@ -22,6 +22,7 @@ from . import brands, db, logic, settings, wireless_reader
 
 log = logging.getLogger("scale")
 QUIET_S = 15 * 60       # weighed again within this time: no new history entry and no note (only the rest changes)
+GONE_G = 60             # lighter than this nothing hangs on it (as in the firmware)
 OFF_S = 15              # empty this long = the spool was taken off (shorter: only lifted)
 SETTLE_S = 60           # after a print: first its grams are counted off, then the scale has the last word
 OTHER_G = 25            # without a tag: this much heavier or lighter than before is another spool
@@ -207,6 +208,11 @@ def _follow(r: dict, st: dict, p: dict) -> None:
     if at and printing(at["printer"]):
         st["printed_at"] = now
     if p.get("on") is not True:
+        # the printer pulling the filament lifts the spool for moments: empty only counts with a steady, light weight
+        g = p.get("grams")
+        if on and (p.get("steady") is not True or not isinstance(g, (int, float)) or g >= GONE_G):
+            st.pop("empty_since", None)
+            return
         st.setdefault("empty_since", now)
         if on and now - st["empty_since"] >= OFF_S:
             _taken_off(r)

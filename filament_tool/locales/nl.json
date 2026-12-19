@@ -4072,5 +4072,6 @@
  "It still shows a weight. If something hangs on it while it is set to zero, every weight is wrong afterwards.": "Hij toont nog een gewicht. Als er iets aan hangt tijdens het op nul zetten, klopt daarna geen enkel gewicht meer.",
  "Is the scale empty?": "Is de weegschaal leeg?",
  "Yes, it is empty": "Ja, hij is leeg",
- "Add manually": "Handmatig toevoegen"
+ "Add manually": "Handmatig toevoegen",
+ "What do you want to install it on?": "Op welk apparaat komt de firmware?"
 }
