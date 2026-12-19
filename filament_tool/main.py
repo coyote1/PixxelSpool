@@ -922,7 +922,8 @@ async def startup() -> None:
         threading.Thread(target=_daily_backups, daemon=True, name="daily-backup").start()
     global _watch
     _watch = notices.Watcher(lambda: dict(_printers), _pname, lambda: _ha, _job_view,
-                             lambda: broadcast({"type": "notices", **notices.unread()}))
+                             lambda: broadcast({"type": "notices", **notices.unread()}),
+                             lambda: broadcast({"type": "changed"}))
     _watch.start()
     password_hint()
     threading.Thread(target=_password_hint_watch, daemon=True, name="password-note").start()
@@ -2998,7 +2999,7 @@ def _tray_left(t: dict) -> Optional[int]:
         full = 1000.0
     if _counted(t):
         remain = sp["remain_pct"] if sp["remain_pct"] is not None else 100
-        full = float(sp["weight_g"] or sp["net_g"] or 1000)
+        full = float(sp["weight_g"] or sp["net_g"] or 1000) * (t.get("yield") or 1)     # in grams of the print files, like the need
     elif not remain and sp and sp["status"] != "empty" and sp["remain_pct"] is not None:
         remain = sp["remain_pct"]       # just put in, or the AMS does not know it right now: what it said last (homeassistant.settled)
     return round(full * remain / 100) if remain is not None else None
@@ -3128,6 +3129,8 @@ def _ams_view(only: str = "") -> list:
                                      "AND s.status != 'empty'", (tr["name"], pid)).fetchone()
                     sp = dict(r) if r else None
                     extra = {"assignable": sp is None}
+                if sp and _counted({**tr, "spool": sp}):
+                    extra["yield"] = stats.yield_of(conn, sp["line_id"])
                 mine.append({**tr, "spool": sp, "printer": pid, "printer_name": name, **extra})
             # #166: a loaded filament that does not suit the nozzle or the printer gets its reasons along (⚠ in the slot)
             try:

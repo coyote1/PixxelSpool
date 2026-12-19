@@ -192,11 +192,12 @@ class Watcher(threading.Thread):
     """Background thread: checks printer, stock and cabinet climate periodically and creates notifications."""
 
     def __init__(self, get_printers: Callable, get_pname: Callable, get_ha: Callable, get_job: Callable,
-                 on_new: Callable[[], None]):
+                 on_new: Callable[[], None], on_stock: Callable[[], None] = lambda: None):
         """get_printers() -> {id: BambuThread}; get_pname(id) -> printer name or "" with a single printer;
         get_job(id) -> filament check of that printer's job."""
         super().__init__(daemon=True, name="notices")
         self.get_printers, self.get_pname, self.get_ha, self.get_job, self.on_new = get_printers, get_pname, get_ha, get_job, on_new
+        self.on_stock = on_stock        # something about a spool changed: the pages load the stock again
         self._msgs: dict = {}        # printer -> codes of the messages it shows right now
         self._bad_at: dict = {}      # printer -> (when, code) of the error message that last came into the bell
         self._paused: dict = {}      # printer -> (when, key) of the last "Print paused"
@@ -205,6 +206,10 @@ class Watcher(threading.Thread):
         self._used_kwh: dict = {}    # printer -> electricity of the print that just ended, see _meter()
         self._skipped: dict = {}     # printer -> objects skipped in the running print (the most it reported)
         self._seats: dict = {}       # printer -> AMS slot -> the spools in it during the running print, see _seat()
+        self._task: dict = {}        # printer -> the job _seats belongs to
+        self._saved: dict = {}       # printer -> _seats as last stored, see _save_seats()
+        self._outs: dict = {}        # printer -> codes "spool ran out" it shows right now, see _ran_out()
+        self._gone: dict = {}        # code -> the spool that ran out last with it
         self._wake = threading.Event()
         self._last_daily = None
         self._fine: set = set()      # see _lasting()
@@ -286,12 +291,18 @@ class Watcher(threading.Thread):
                 from . import stats
                 with db.session() as conn:
                     stats.missed_prints(conn, b.state.get("trays"))
-            self._seats.pop(pid, None)
+            self._seats[pid] = {}
+            self._task[pid] = task
             self._skipped.pop(pid, None)
         if st in ("prepare", "slicing", "running", "pause", "finish", "failed") and j.get("skipped"):
             self._skipped[pid] = max(self._skipped.get(pid, 0), j["skipped"])
         if st in ("prepare", "slicing", "running", "pause") or st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
+            if pid not in self._seats:      # restarted in the middle of the print
+                self._seats[pid], self._task[pid] = self._load_seats(pid, task), task
             self._seat(pid, 100 if st == "finish" else j.get("progress") or 0)
+            if st != "finish":
+                self._ran_out(pid, hms.ran_out(snap.get("hms")), j.get("progress") or 0, b.state.get("trays") or [], pn)
+            self._save_seats(pid, st not in ("finish", "failed"))
         self._meter(pid, task, st, prev, j)
         if task.startswith("local:"):
             # #189: a print started on the printer has no id of its own: its start tells two prints of one file apart
@@ -333,12 +344,14 @@ class Watcher(threading.Thread):
             # a separate check: it must not swallow the "failed" notice above
             if st in ("finish", "failed") and prev in ("prepare", "slicing", "running", "pause"):
                 new |= self._queue_note(pid, task, pn)
+        # a spool ran out: a tap opens it, to check it out
+        link = lambda m: f"spool:{self._gone[m['ecode']]}" if m["ecode"] in self._gone and m["ecode"] in self._outs.get(pid, ()) else "url:" + m["url"]
         if stopped:     # can happen more than once in a print (a second spool runs out): the progress is in the key
             m, key = stopped, f"hms:{task}:{stopped['ecode']}"
             hide_key(self._paused.pop(pid, (0, ""))[1])
             new |= add("printer" if "printer" in push.kinds() else "print", f"hms:{task}@{int(j['progress'] or 0)}:{m['ecode']}",
                        "Print paused on {2}: {3}. {1} ({0})" if pn else "Print paused: {2}. {1} ({0})",
-                       [m["code"], m["text"], pn, name] if pn else [m["code"], m["text"], name], "bad", "url:" + m["url"])
+                       [m["code"], m["text"], pn, name] if pn else [m["code"], m["text"], name], "bad", link(m))
             remember("printer", key, "")
         for m in loud:   # every message once per print
             if hms.passing(m["ecode"]):
@@ -348,7 +361,7 @@ class Watcher(threading.Thread):
             else:
                 tpl, a = ("Printer error {0} ({1}) – please check the printer", [m["code"], pn]) if pn \
                     else ("Printer error {0} – please check the printer", [m["code"]])
-            if add("printer", f"hms:{task}:{m['ecode']}", tpl, a, m["level"], "url:" + m["url"]):
+            if add("printer", f"hms:{task}:{m['ecode']}", tpl, a, m["level"], link(m)):
                 new = True
                 if m["level"] == "bad":
                     self._bad_at[pid] = (at, m["ecode"])
@@ -407,18 +420,106 @@ class Watcher(threading.Thread):
             if not segs or segs[-1]["spool_id"] != r["id"]:
                 segs.append({"spool_id": r["id"], "from": progress if segs else 0, "at": now})
             if segs[-1].pop("until", None):
-                segs[-1]["at"] = now          # the same spool is back
+                segs[-1]["at"] = now          # the same spool is back (also one that "ran out": the filament had only broken)
+                segs[-1].pop("out", None); segs[-1].pop("to", None)
             if r["ams_bound"]:
                 segs[-1]["bound"] = True
+
+    def _load_seats(self, pid: str, task: str) -> dict:
+        try:
+            with db.session() as conn:
+                r = conn.execute("SELECT data FROM seats WHERE printer = ? AND task = ?", (pid, task)).fetchone()
+            data = json.loads(r["data"]) if r else {}
+        except ValueError:
+            return {}
+        return data if isinstance(data, dict) else {}
+
+    def _save_seats(self, pid: str, busy: bool) -> None:
+        if not busy:            # over: another print of the same file must not find them
+            self._saved.pop(pid, None)
+            with db.session() as conn:
+                conn.execute("DELETE FROM seats WHERE printer = ?", (pid,))
+            return
+        data = json.dumps(self._seats.get(pid) or {})
+        if self._saved.get(pid) != (self._task.get(pid), data):
+            self._saved[pid] = (self._task.get(pid), data)
+            with db.session() as conn:
+                conn.execute("INSERT OR REPLACE INTO seats (printer, task, data) VALUES (?, ?, ?)", (pid, self._task.get(pid) or "", data))
+
+    def _ran_out(self, pid: str, outs: dict, progress: float, trays: list, pn: str) -> None:
+        """The printer says that a spool ran out: it is empty for sure. Remembered at the spool (it is offered for checking
+        out, and what was printed from it counts for stats.learn) and for this print: the rest comes from the next spool
+        in the slot or, with the filament backup of the AMS, from the slot it switched to."""
+        from . import bambu
+        from .logic import log as event
+        old, self._outs[pid] = self._outs.get(pid), set(outs)
+        seats = self._seats.get(pid) or {}
+        look = {t.get("name"): f"{t.get('type')}|{t.get('color')}" for t in trays if t.get("type") not in (None, "", "Empty")}
+        for n, segs in seats.items():
+            if n in look and not {"out", "until"} & set(segs[-1]):
+                segs[-1]["look"] = look[n]
+        for code, (unit, slot, switched) in outs.items():
+            if unit is None:        # external: only when there is no doubt which holder is meant
+                names = [n for n, segs in seats.items() if n.startswith("External spool")]
+                if len(names) != 1:
+                    continue
+                name = names[0]
+            else:
+                name = bambu._slot_name(unit, slot)
+            seg = (seats.get(name) or [None])[-1]
+            if not seg:
+                continue
+            if code not in (old or ()):
+                self._gone[code] = seg["spool_id"]
+            # the AMS only switches to the same type and colour
+            to = next((t["name"] for t in trays if t.get("active") and t.get("name") != name and look.get(t.get("name")) == seg.get("look")), None) if switched else None
+            if "out" in seg:        # reported in steps: "please wait", then what came of it, then the other slot is loaded
+                if to and not seg.get("to"):
+                    seg["to"] = to
+                continue
+            if old is None or code in old:      # still the old message, the new spool may be in already (also after a restart)
+                continue
+            seg["out"] = progress
+            if to:
+                seg["to"] = to
+            with db.session() as conn:
+                conn.execute("UPDATE spools SET ran_out = datetime('now','localtime'), ran_g = NULL WHERE id = ? AND status != 'empty'", (seg["spool_id"],))
+                event(conn, seg["spool_id"], "ran_out", f"{pn} · {name}" if pn else name)
+            self.on_stock()
+
+    @staticmethod
+    def _walk(slot: str, seats: dict, end: float) -> list:
+        """The spools a filament was printed from, one after the other: [{..., from, stop}]. One that ran out is followed
+        by the next in its slot or by the one in the slot the AMS switched to; spool_id None: not known to PixxelSpool."""
+        out, i, at = [], 0, 0.0
+        for _ in range(50):
+            segs = seats.get(slot) or []
+            if i >= len(segs):
+                if at < end:
+                    out.append({"spool_id": None, "from": at, "stop": end})
+                break
+            s = segs[i]
+            nxt = segs[i + 1]["from"] if i + 1 < len(segs) else end
+            stop = min(end, max(at, s["out"] if "out" in s else nxt))
+            out.append({**s, "from": at, "stop": stop})
+            if "out" not in s and i + 1 >= len(segs) or stop >= end:
+                break
+            at, i = stop, i + 1
+            if s.get("to"):         # the spool that sat there at that moment
+                slot, there = s["to"], seats.get(s["to"]) or []
+                i = next((n for n in range(len(there) - 1, -1, -1) if there[n]["from"] <= at and there[n].get("out", end + 1) > at), len(there))
+        return out
 
     @staticmethod
     def _shares(rows: list, end: float, seats: dict) -> list:
         """The amounts per slot, split over the spools that were in it one after the other. end: progress at the end."""
         out = []
+        used = {r.get("slot") for r in rows}
         with db.session() as conn:
-            for r in rows:
+            clean = {}
+            for slot, all_segs in seats.items():
                 segs = []
-                for s in seats.get(r.get("slot")) or []:
+                for s in all_segs:
                     # a wrong guess, corrected since: it never was in there, the spool after it was
                     wrong = conn.execute(
                         "SELECT 1 FROM events WHERE spool_id = ? AND action = 'from_ams' AND ts >= ? "
@@ -426,13 +527,22 @@ class Watcher(threading.Thread):
                     if segs and segs[-1].get("wrong"):
                         s = {**s, "from": segs.pop()["from"]}
                     segs.append({**s, "wrong": True} if wrong else s)
-                segs = [s for s in segs if not s.get("wrong")]
-                if not segs:
+                clean[slot] = [s for s in segs if not s.get("wrong")]
+            for r in rows:
+                slot = r.get("slot")
+                if not clean.get(slot):
                     out.append(r)
                     continue
-                segs[0] = {**segs[0], "from": 0}
-                for s, stop in zip(segs, [x["from"] for x in segs[1:]] + [end]):
-                    part = (stop - s["from"]) / end if end > 0 else float(s is segs[-1])
+                # switched to this slot during the print, and the printer now names this one: it began in the other
+                for _ in range(len(clean)):
+                    was = None if any("out" in s for s in clean.get(slot) or []) and slot == r.get("slot") else next(
+                        (n for n, segs in clean.items() if n not in used and n != slot and any(s.get("to") == slot for s in segs)), None)
+                    if not was:
+                        break
+                    slot = was
+                segs = Watcher._walk(slot, clean, end)
+                for s in segs:
+                    part = (s["stop"] - s["from"]) / end if end > 0 else float(s is segs[-1])
                     if part > 0 or len(segs) == 1:
                         out.append({**r, "spool_id": s["spool_id"], "grams": (r.get("grams") or 0) * (part if len(segs) > 1 else 1),
                                     "bound": s.get("bound"), "until": s.get("until")})

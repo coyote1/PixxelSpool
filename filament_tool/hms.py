@@ -134,6 +134,25 @@ def passing(ecode: str) -> bool:
     return bool(r) and r[2] == 4
 
 
+def ran_out(hms: list) -> dict:
+    """The AMS slots whose spool just ran out, from the raw messages: {code: (AMS unit, slot, switched to another slot)};
+    (None, None, False) for an external spool. Messages without a slot are left out: they come with one that has it."""
+    out = {}
+    for h in hms or []:
+        try:
+            ecode = f"{int(h.get('attr', 0)):08X}{int(h.get('code', 0)):08X}"
+        except (TypeError, ValueError, AttributeError):
+            continue
+        r = _runout(ecode)
+        if not r:
+            continue
+        if ecode[2:4] in ("FE", "FF"):
+            out[ecode] = (None, None, False)
+        elif r[1]:
+            out[ecode] = ((128 if ecode[:2] == "18" else 0) + int(ecode[2:4], 16), int(r[1]), ecode.endswith("00030002"))
+    return out
+
+
 def _once(msgs: list) -> list:
     """The messages without those that say the same as another one: see _RUNOUT."""
     outs = {m["ecode"]: r for m in msgs if (r := _runout(m["ecode"]))}

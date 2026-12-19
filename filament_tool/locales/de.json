@@ -2962,7 +2962,6 @@
  "empty spools +1": "leere Spulen +1",
  "empty spools missing": "leere Spulen fehlen",
  "empty spools −1": "leere Spulen −1",
- "empty?": "leer?",
  "enough": "reicht",
  "enough empty spools": "Spulen reichen",
  "error": "Fehler",
@@ -3936,5 +3935,10 @@
  "What a start: PixxelSpool has already been downloaded more than 200 times. Thank you all for being part of it!": "Was für ein Start: PixxelSpool wurde schon über 200‑mal heruntergeladen. Danke, dass ihr dabei seid!",
  "See what's new": "Zu den Neuerungen",
  "I wish you and your loved ones happy holidays!": "Ich wünsche euch und euren Liebsten schöne Feiertage!",
- "PixxelSpool is a hobby project, and your ideas and reports make it better and better. Next year we carry on just like that.": "PixxelSpool ist ein Hobbyprojekt, und eure Ideen und Meldungen machen es immer besser. Im neuen Jahr geht es genauso weiter."
+ "PixxelSpool is a hobby project, and your ideas and reports make it better and better. Next year we carry on just like that.": "PixxelSpool ist ein Hobbyprojekt, und eure Ideen und Meldungen machen es immer besser. Im neuen Jahr geht es genauso weiter.",
+ "Printed from it": "Daraus gedruckt",
+ "Ran out during a print on {0}.": "Beim Druck leer geworden: {0}.",
+ "{0} spool used up:": "{0} Rolle ist leer:",
+ "{0} spools used up:": "{0} Rollen sind leer:",
+ "ran out": "leer geworden"
 }

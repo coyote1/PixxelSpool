@@ -1582,6 +1582,8 @@ def mark_empty(conn: sqlite3.Connection, spool_id: int) -> dict:
             _count_empty(conn, 1)   # the empty spool can now take a refill
         # still in the AMS: it keeps reporting the tag, the spool stays empty all the same (homeassistant.apply)
         conn.execute("UPDATE spools SET empty_counted = ?, empty_ams = ?, dryer_until = NULL WHERE id = ?", (1 if counted else 0, s["ams_slot"], spool_id))
+    from .stats import learn
+    learn(conn)
     successor = None
     if not freed and s["ams_slot"] and cabinet_spool(conn, s["product_id"]) is None:
         # it gave its slot free in the AMS: the next one from the reserve gets a free slot instead

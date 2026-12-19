@@ -23,6 +23,7 @@ itself before the update.
 - **Virtual printer:** connections and log entries are limited.
 
 ### Added
+- **Empty spools:** when the printer reports that a spool ran out during a print, PixxelSpool offers it for checking out with one tap and splits the print between the old and the new spool, also when the AMS switches by itself. After three empty spools of a line it counts weighed and hand-assigned spools with the amount that was really printed.
 - **Invoice import:** attach a Bambu Lab invoice (PDF) to an order, use it while recording one, or create a past order from it. Shipping, credits and gifts are shared out, and every spool gets its real price. The PDF stays with the order; if you like, the bell reminds you of missing invoices.
 - **Purchases from other shops** with spools, other items, shipping and receipt. PixxelSpool fills in what it recognizes on the receipt; any other receipt can be kept all the same.
 - **Suppliers** with website, usual carrier and note, plus their purchases and total.
@@ -40,6 +41,7 @@ itself before the update.
 - **Electricity per print:** if the printer is on a measuring plug in Home Assistant, choose its meter there and enter your price per kWh. Every print then shows what it used and what that cost, and the statistics show the sum per month and project (thanks @mohoel for the idea).
 
 ### Changed
+- **Changing the page:** the new page fades in very softly.
 - **Printer card** tidied up: pause, cancel, speed and control sit together at the print. The large camera view zooms with the mouse wheel or two fingers, and nothing jumps any more when it opens and closes. The "Control" window shows everything without scrolling on a computer.
 - **Print archive and list of prints are one now:** under Jobs › Prints you switch between "History" (every print) and "Files", with one search and printer filter. Every print shows all other prints of the same file below. Statistics keeps the numbers and charts.
 - **Multi-color spools for your own brands:** one color, several (up to 8, as a gradient) or the ready "Rainbow". When tidying up they count as "Multi-color".

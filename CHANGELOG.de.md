@@ -23,6 +23,7 @@ PixxelSpool selbst eine Sicherung.
 - **Virtueller Drucker:** Verbindungen und Protokolleinträge sind begrenzt.
 
 ### Neu
+- **Leere Rollen:** Meldet der Drucker, dass eine Rolle beim Drucken leer wurde, bietet PixxelSpool sie mit einem Tipp zum Austragen an und teilt den Druck auf die alte und die neue Rolle auf, auch wenn das AMS selbst wechselt. Nach drei leeren Rollen einer Linie rechnet es für gewogene und von Hand zugeordnete Rollen mit der Menge, die wirklich gedruckt wurde.
 - **Rechnungsimport:** Bambu-Lab-Rechnung (PDF) an eine Bestellung hängen, schon beim Erfassen nutzen oder eine alte Bestellung daraus anlegen. Versand, Credits und Geschenke werden verteilt, der echte Preis landet an jeder Rolle. Die PDF bleibt bei der Bestellung, auf Wunsch erinnert die Glocke an fehlende Rechnungen.
 - **Käufe aus anderen Shops** mit Rollen, sonstigen Posten, Versand und Beleg. Was PixxelSpool auf dem Beleg erkennt, füllt es vor; jeder andere Beleg lässt sich trotzdem ablegen.
 - **Lieferanten** mit Webseite, üblichem Versanddienst und Notiz, dazu Einkäufe und Summe.
@@ -40,6 +41,7 @@ PixxelSpool selbst eine Sicherung.
 - **Stromkosten je Druck:** Hängt der Drucker an einer Steckdose mit Messung in Home Assistant, wählst du dort ihren Zähler und trägst deinen Preis pro kWh ein. Jeder Druck zeigt dann Verbrauch und Kosten, die Statistik die Summe pro Monat und Projekt (danke an @mohoel für die Idee).
 
 ### Geändert
+- **Seitenwechsel:** Die neue Seite blendet ganz sanft ein.
 - **Druckerkarte** aufgeräumt: Pause, Abbrechen, Tempo und Steuerung stehen zusammen beim Druck. In der großen Kameraansicht zoomst du mit dem Mausrad oder zwei Fingern, und beim Öffnen und Schließen springt nichts mehr. Das Fenster „Steuerung“ zeigt am Computer alles ohne Scrollen.
 - **Druckarchiv und Druckliste sind jetzt eins:** Unter Aufträge › Drucke schaltest du zwischen „Verlauf“ (jeder Druck) und „Dateien“ um, mit gemeinsamer Suche und Druckerfilter. Jeder Druck zeigt darunter alle weiteren Drucke derselben Datei. Die Statistik behält Zahlen und Diagramme.
 - **Mehrfarbige Rollen für eigene Marken:** eine Farbe, mehrere (bis zu 8, als Verlauf) oder fertig „Regenbogen“. Sie zählen beim Ordnen als „Mehrfarbig“.

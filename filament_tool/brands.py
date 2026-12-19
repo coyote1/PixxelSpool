@@ -394,6 +394,9 @@ def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool 
                                  "Enter the filament alone (“Filament only”) or correct the empty spool weight.")
         rest = g - tare_g(sp)
     pct = max(0, min(100, round(rest * 100 / net_g(sp))))
+    if used:
+        from .stats import yield_of
+        used /= yield_of(conn, sp["line_id"])
     exact = max(0.0, min(100.0, round((rest + used) * 100 / net_g(sp), 1)))
     conn.execute("UPDATE spools SET remain_pct = ?, weighed = ?, weighed_off = NULL, measured_g = ?, measured_at = datetime('now', 'localtime'), "
                  "opened_at = CASE WHEN ? < 98 THEN COALESCE(opened_at, date('now', 'localtime')) ELSE opened_at END, "

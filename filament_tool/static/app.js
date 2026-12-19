@@ -1013,6 +1013,7 @@ const ageRows = (s) => [
   detRow(T("received"), ageVal(s.received_at) + penBtn('data-edit="received_at"'), { fit: true }),
   detRow(T("opened"), (s.opened_at ? ageVal(s.opened_at) : T("notOpened")) + penBtn('data-edit="opened_at"'), { fit: true }),
   s.last_used ? detRow(L("Last used"), ageVal(s.last_used) + PEN_PAD, { fit: true }) : "",
+  s.ran_g ? detRow(L("Printed from it"), gkg(s.ran_g) + PEN_PAD, { fit: true }) : "",
 ];
 // received / opened: its own window, like the other values of the card. Typed in the chosen format, or with the
 // calendar button in the browser's own picker; "Today" and "Unopened" save at once
@@ -1482,7 +1483,7 @@ function showView(v) {
   if (v === "shop") v = "catalog";   // the shopping list lives in the catalog since 1.0.0-alpha.6
   if (v === "prints") return openPrints();      // the window "Prints" on the page Jobs (also as a link: "view:prints")
   if (v !== view && !leaveOk && (cabOpenEdits() || sortOpenEdits())) { moveTabKnob(true); leaveAsk(() => showView(v)); return; }
-  view = v;
+  const other = view !== v; view = v;
   if (v !== "catalog") closeListDlg(true);
   document.body.dataset.view = v;
   document.querySelectorAll("button[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
@@ -1496,6 +1497,15 @@ function showView(v) {
   if (v === "statsview") loadStatsView();
   if (v === "print") loadQueue();
   drawBatch();
+  if (other) fadeView($("#" + v));
+}
+// changing the page: the new one comes up very softly, its parts and not the page itself (a faded parent switches the
+// blur of the glass off and it would pop in at the end); only the ones in sight, nothing moves
+function fadeView(el) {
+  if (CALM.matches || !el?.animate) return;
+  const soft = (x) => x.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
+  const h = innerHeight;
+  [...el.children].filter((x) => { const r = x.getBoundingClientRect(); return r.height && r.top < h; }).forEach(soft);
 }
 async function loadCatalog() { catalogData = await api("api/catalog"); drawCatalog(); }
 function drawCatalog() {
@@ -3518,13 +3528,21 @@ $("#today").addEventListener("click", (e) => {
   if (go === "shop") { showView("catalog"); drawInsights(); openListDlg("shopping"); }
 });
 function drawReturns() {
-  const list = allSpools().filter((sp) => sp.needs_return);
-  const el = $("#returns"); el.hidden = !list.length;
-  el.innerHTML = `<b>${T("returnsTitle", list.length)}</b> ` + list.map((sp) =>
-    `<span class="chip" data-spool="${sp.id}">${sw(sp)}${title(sp)} → <b>${usedUp(sp) ? esc(L("empty?")) : esc(sp.slot_id ?? "–")}</b></span>`).join("");
+  const all = allSpools(), gone = all.filter((sp) => usedUp(sp) && (sp.needs_return || sp.ran_out)), list = all.filter((sp) => sp.needs_return && !usedUp(sp));
+  const el = $("#returns"); el.hidden = !list.length && !gone.length;
+  const chip = (sp, end) => `<span class="chip" data-spool="${sp.id}">${sw(sp)}${title(sp)}${end}</span>`;
+  setHtml(el, (list.length ? `<div><b>${T("returnsTitle", list.length)}</b> ${list.map((sp) => chip(sp, ` → <b>${esc(sp.slot_id ?? "–")}</b>`)).join("")}</div>` : "")
+    + (gone.length ? `<div class="gonerow"><b>${esc(Lp(gone.length, "{0} spool used up:", "{0} spools used up:"))}</b> ${gone.map((sp) => chip(sp, `<button class="small" data-gone="${sp.id}">${esc(L("Empty – remove"))}</button>`)).join("")}</div>` : ""));
 }
+$("#returns").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-gone]"); if (!b) return;
+  e.stopPropagation(); b.disabled = true;
+  try { await spoolAction(await api(`api/spools/${b.dataset.gone}`), "empty"); } catch (err) { toast(tr(err.message)); }
+  b.disabled = false;
+});
 // #85: taken out of the AMS and the AMS last reported 0 % -> most likely used up, not to be put back
-function usedUp(sp) { return sp.status === "in_use" && sp.remain_pct === 0; }
+// or the printer said so: it ran out during a print
+function usedUp(sp) { return sp.status === "in_use" && (sp.remain_pct === 0 || !!sp.ran_out); }
 function matTag(line) {
   return line ? `<span class="mat">${esc(line)}</span>` : "";
 }
@@ -5137,11 +5155,11 @@ function markPick() {
 // history actions are stored as codes; these are their (English source) texts for the interface
 const ACTION_LABEL = { stored: "stored", taken_out: "taken out", put_back: "put back", empty: "empty", moved: "moved",
   swapped: "swapped", to_reserve: "to reserve", to_live: "to live stock", to_ams: "into AMS", from_ams: "out of AMS", linked: "linked",
-  assigned: "assignment", dried: "dried", weighed: "weighed", ams_value: "AMS reading counts again", deleted: "deleted", tag_released: "Tag removed",
+  assigned: "assignment", dried: "dried", weighed: "weighed", ams_value: "AMS reading counts again", ran_out: "ran out", deleted: "deleted", tag_released: "Tag removed",
   refill_on: "Refill on", refill_off: "Refill off", reset: "reset", import: "import", opened: "opened", container: "Lies in", dryer: "Dryer" };
 // history: one card per entry with the spool's color, what happened (colored tag) and where, grouped by day
 const ACTION_KIND = { stored: "in", put_back: "in", to_live: "in", import: "in", taken_out: "out", to_ams: "ams", from_ams: "ams",
-  empty: "bad", deleted: "bad", reset: "bad", tag_released: "bad", moved: "move", swapped: "move", to_reserve: "move", assigned: "move",
+  empty: "bad", ran_out: "bad", deleted: "bad", reset: "bad", tag_released: "bad", moved: "move", swapped: "move", to_reserve: "move", assigned: "move",
   weighed: "info", ams_value: "info", dried: "info", linked: "info", refill_on: "info", refill_off: "info", opened: "out", container: "info", dryer: "info" };
 // STA-9/OPT-6: what an entry says, in the user's language (the server writes internal words: hand, None, can, stopped)
 const logLabel = (e) => L(e.action === "container" && e.detail === "open" ? "Lies open" : ACTION_LABEL[e.action] || e.action);
@@ -5694,13 +5712,13 @@ function renderSpool(el, p) {
   const placeFoot = s.ams_slot ? esc(amsBadge(s)) : empty ? "" : s.in_cabinet ? T("cabinet") : s.slot_id ? T("overflow") : "";
   const tPlace = detTile(L("Place"), empty ? T("empty") : (lock ? lockIco(lock) : "") + esc(s.slot_id ?? "–"), { foot: lock && !s.ams_slot ? `<span title="${esc(L("locked for {0}", lockName(lock)))}">${esc(L("Locked"))}</span>` : placeFoot, ...(empty || moveMain ? {} : { attr: 'data-act="move"', mark: "pen" }), cls: "dplace" });
   const canWeigh = !empty && !s.is_refill;
-  const tRest = detTile(L("Remaining"), empty ? fmtW(0) : r.g != null ? `<span class="restnow ${remainCls(r.pct)}">${gkg(r.g)}</span>` : "–",
-    { foot: empty ? "" : r.pct != null ? `<span title="${esc(L("Full spool: {0}", gkg(r.full)))}">${r.pct} %</span><span class="dbar"><i class="${remainCls(r.pct)}" style="width:${r.pct}%"></i></span>` : esc(L("unknown")),
+  const tRest = detTile(L("Remaining"), empty || s.ran_out ? fmtW(0) : r.g != null ? `<span class="restnow ${remainCls(r.pct)}">${gkg(r.g)}</span>` : "–",
+    { foot: empty || s.ran_out ? "" : r.pct != null ? `<span title="${esc(L("Full spool: {0}", gkg(r.full)))}">${r.pct} %</span><span class="dbar"><i class="${remainCls(r.pct)}" style="width:${r.pct}%"></i></span>` : esc(L("unknown")),
       ...(canWeigh ? { attr: 'data-act="weigh"', mark: "pen" } : {}) });
   el.innerHTML = `${detHead(`<button class="swbtn" data-swzoom aria-label="${esc(L("Show colour large"))}">${sw(s, "lg")}</button>`, title(s),
       `<span class="spno" tabindex="0" data-tip="${esc(L("Number of this spool in PixxelSpool: tells spools of the same color apart. Also on the spool label."))}">#${s.id}</span> · ${s.brand ? esc(s.brand) + (s.sku ? " " + esc(s.sku) : "") : "Bambu " + esc(s.bambu_no ?? "–")}${other && other !== cname(s) ? ` · ${esc(other)}` : ""}`)}
     ${badges ? `<div class="dbadges">${badges}</div>` : ""}
-    ${used ? `<div class="msg">${L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
+    ${used ? `<div class="msg">${s.ran_out ? esc(L("Ran out during a print on {0}.", dateTimeShort(s.ran_out))) : L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
       : !empty && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${T("lowRemain")}</div>` : ""}
     ${s.dryer_until ? `<div class="msg">${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))} <div class="actions"><button data-act="dryerstop">${L("Take out now")}</button></div></div>`
       : (insights?.drying || []).some((d) => d.id === s.id) ? `<div class="msg">${L("Open for {0} days – drying recommended.", insights.drying.find((d) => d.id === s.id).open_days)} <div class="actions"><button data-act="dryer">${L("Dry now")}</button><button data-act="dried">${L("Dried")}</button></div></div>` : ""}

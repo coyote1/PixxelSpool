@@ -65,7 +65,8 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
     for d in detail:
         if not d.get("spool_id") or (d.get("grams") or 0) <= 0:
             continue
-        sp = conn.execute("SELECT ams_bound, counted_since, measured_at, weighed FROM spools WHERE id = ?", (d["spool_id"],)).fetchone()
+        sp = conn.execute("SELECT s.ams_bound, s.counted_since, s.measured_at, s.weighed, p.line_id FROM spools s JOIN products p ON p.id = s.product_id "
+                          "WHERE s.id = ?", (d["spool_id"],)).fetchone()
         end = d.get("until") or ts
         counts = bool(sp and not (sp["measured_at"] and sp["measured_at"] > end)
                       and (sp["ams_bound"] or sp["weighed"] or d["spool_id"] in also or sp["counted_since"] and sp["counted_since"] <= end))
@@ -75,13 +76,61 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
             counts = False
         if counts:
             if sign > 0:
-                use_grams(conn, d["spool_id"], d["grams"])
+                f = yield_of(conn, sp["line_id"])
+                if f != 1:
+                    d["per"] = f
+                use_grams(conn, d["spool_id"], d["grams"] / f)
             else:   # amounts changed by hand: give back what was booked before
                 s = get_spool(conn, d["spool_id"])
                 if s["remain_pct"] is not None:
                     net = float(s["weight_g"] or s["net_g"] or 1000)
                     conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?",
-                                 (round(min(100.0, float(s["remain_pct"]) + d["grams"] * 100 / net), 1), d["spool_id"]))
+                                 (round(min(100.0, float(s["remain_pct"]) + d["grams"] / (d.get("per") or 1) * 100 / net), 1), d["spool_id"]))
+
+
+YIELD_MIN = 3       # so many spools of a line must have run out before they count
+YIELD_OFF = 0.1     # further off than this, prints are missing (spool opened earlier, other slicer): not used
+
+
+def yield_of(conn: sqlite3.Connection, line_id) -> float:
+    """Grams by the print files per gram of filament, learned from the spools of this line that ran out during a print:
+    1.03 = a 1000 g spool lasts for prints of 1030 g. 1 while nothing is known."""
+    got = sorted(r["ran_g"] / _net(dict(r)) for r in conn.execute(
+        "SELECT s.ran_g, s.weight_g, l.net_g FROM spools s JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
+        "WHERE l.id = ? AND s.status = 'empty' AND s.ran_g IS NOT NULL ORDER BY s.ran_out DESC LIMIT 15", (line_id,)))
+    got = [x for x in got if abs(x - 1) <= YIELD_OFF]
+    if len(got) < YIELD_MIN:
+        return 1.0
+    n = len(got)
+    return round((got[(n - 1) // 2] + got[n // 2]) / 2, 3)
+
+
+def learn(conn: sqlite3.Connection) -> None:
+    """What was printed from the spools that ran out: summed up from the prints once they are checked out, and again when a
+    print is recorded or corrected. Nothing for a spool that was already used when it came to PixxelSpool, or while the
+    amounts of a print from its time are missing."""
+    want = {r["id"]: dict(r) for r in conn.execute(
+        "SELECT id, ran_out, opened_at FROM spools WHERE status = 'empty' AND ran_out IS NOT NULL "
+        "AND (ran_g IS NULL OR ran_out >= datetime('now', 'localtime', '-60 days'))")}
+    if not want:
+        return
+    sums, start = dict.fromkeys(want, 0.0), {}
+    unknown = []
+    for r in conn.execute("SELECT ts, note, detail FROM prints").fetchall():
+        if r["note"] == "file":
+            unknown.append(r["ts"])
+        try:
+            for d in json.loads(r["detail"] or "[]"):
+                if d.get("spool_id") in sums:
+                    sums[d["spool_id"]] += float(d.get("grams") or 0)
+                    start[d["spool_id"]] = min(r["ts"], start.get(d["spool_id"], r["ts"]))
+        except (ValueError, TypeError, AttributeError):
+            continue
+    for sid, sp in want.items():
+        # full at first: either the AMS or a weighing said so, or the first thing known of it is a print counted off
+        first = conn.execute("SELECT remain_pct, datetime(ts, '+5 seconds') AS ts FROM usage WHERE spool_id = ? ORDER BY id LIMIT 1", (sid,)).fetchone()
+        whole = sp["opened_at"] and (not first or first["remain_pct"] >= 97 or first["ts"] >= start.get(sid, "9")) and not any(sp["opened_at"] <= t <= sp["ran_out"] for t in unknown)
+        conn.execute("UPDATE spools SET ran_g = ? WHERE id = ?", (round(sums[sid], 1) if whole and sums[sid] > 0 else None, sid))
 
 
 MISSED = 12     # points the reading of the AMS may fall behind the counted rest before prints must be missing
@@ -132,6 +181,7 @@ def record_print(conn: sqlite3.Connection, task: str, name: str, state: str, row
     conn.execute("INSERT INTO prints (task, name, state, grams, cost, detail, printer, note, file, project, minutes) "
                  "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                  (task, name, state, grams, cost, json.dumps(detail), printer or None, note or None, file or None, project or None, minutes))
+    learn(conn)
     return True
 
 
@@ -147,6 +197,7 @@ def fill_print(conn: sqlite3.Connection, task: str, rows: list, share: float = 1
     _use_bound(conn, detail, 1, r["ts"], _by_hand(old) + _by_hand(rows))
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = NULL WHERE id = ?",
                  (json.dumps(detail), grams, cost, r["id"]))
+    learn(conn)
     return True
 
 
@@ -176,6 +227,7 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
     _use_bound(conn, detail, 1, r["ts"], _by_hand(old))      # also when it is out of the AMS by now
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = ? WHERE id = ?",
                  (json.dumps(detail), grams, cost, "hand" if clean else None, print_id))
+    learn(conn)
     return True
 
 

@@ -315,6 +315,12 @@ CREATE TABLE IF NOT EXISTS energy (
     used REAL NOT NULL DEFAULT 0,
     at REAL NOT NULL
 );
+-- which spools sat in the AMS slots during the running print (notices._seat), to go on after a restart
+CREATE TABLE IF NOT EXISTS seats (
+    printer TEXT PRIMARY KEY,
+    task TEXT NOT NULL,
+    data TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS prints (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     ts TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
@@ -838,6 +844,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
                       ("ams_from", "TEXT"),          # the slot it gave free in the AMS (option "ams_frees"), for switching the option off
                       ("counted_since", "TEXT"),      # in an AMS that can't measure (AMS lite) since then: prints are counted off here
                       ("weighed", "INTEGER NOT NULL DEFAULT 0"),  # its weight counts, not the AMS: prints are counted off it
+                      ("ran_out", "TEXT"),            # the printer reported that it ran out during a print (notices._ran_out)
+                      ("ran_g", "REAL"),              # printed from it until then, by the print files (stats.learn)
                       ("weighed_off", "REAL")):       # how far the AMS was off then (points), to notice prints nobody counted
         if name not in scols:
             conn.execute(f"ALTER TABLE spools ADD COLUMN {name} {typ}")
@@ -875,6 +883,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
                  "WHERE tray_uid IS NOT NULL AND received_at IS NULL")
     conn.execute("UPDATE products SET name_de = color_name WHERE name_de IS NULL")
     conn.execute("UPDATE products SET name_en = color_name WHERE name_en IS NULL")
+    # ran out, but put back into storage or into the AMS again: there was something left after all
+    conn.execute("CREATE TRIGGER IF NOT EXISTS spool_not_out AFTER UPDATE OF status, ams_slot ON spools WHEN NEW.ran_out IS NOT NULL "
+                 "AND (NEW.status = 'stored' OR NEW.ams_slot IS NOT NULL AND NEW.ams_slot IS NOT OLD.ams_slot) "
+                 "BEGIN UPDATE spools SET ran_out = NULL, ran_g = NULL WHERE id = NEW.id; END")
     # opening a spool shows up in the history, whichever way it happens (taken out, into the AMS, weighed, by hand)
     conn.execute("CREATE TRIGGER IF NOT EXISTS spool_opened AFTER UPDATE OF opened_at ON spools "
                  "WHEN OLD.opened_at IS NULL AND NEW.opened_at IS NOT NULL "
