@@ -260,12 +260,22 @@ def _with_split(e: dict, d: dict) -> dict:
     return e
 
 
+def _fit_split(d: dict, n: int) -> dict:
+    """Fewer spools ordered than before: at most n of them in parcels, the last parcel gives up its spools first."""
+    for k in reversed(list(d)):
+        d[k] -= max(0, min(d[k], sum(d.values()) - n))
+    return d
+
+
 def _parcel_parts(e: dict, got: int, parcels: dict) -> list:
     """The spools of an ordered color still on the way, per parcel ([(parcel id or None, n)]): the spools that came in
-    count for the parcel shipped first, then the next one, then for the ones not shipped yet."""
+    count for the parcel shipped first, then the next one, then for the ones not shipped yet. Those that were here
+    before the color went into a parcel ("loose") count for none."""
     want, d = int(e.get("qty") or 1), _split(e)
+    loose = min(got, int(e.get("loose") or 0))
+    got -= loose
     order = sorted(d, key=lambda k: ((parcels.get(k) or {}).get("date") or "", k))
-    parts = [(k, d[k]) for k in order] + [(None, max(0, want - sum(d.values())))]
+    parts = [(k, d[k]) for k in order] + [(None, max(0, want - loose - sum(d.values())))]
     out = []
     for k, n in parts:
         used = min(got, n)
@@ -324,7 +334,7 @@ def noted(conn: sqlite3.Connection, st: dict) -> list:
             for e in came:
                 o = next((o for o in orders_l if isinstance(o, dict) and o.get("id") == e.get("order")), None)
                 if o:
-                    o["items"] = [{**it, "parcel": e["parcel"], **({"parcels": e["split"]} if len(e["split"]) > 1 else {})} if it.get("id") == e["id"] and not it.get("parcel") else it
+                    o["items"] = [{**it, **({} if e.get("loose") else {"parcel": e["parcel"]}), **({"parcels": e["split"]} if len(e["split"]) > 1 or e.get("loose") else {})} if it.get("id") == e["id"] and not it.get("parcel") else it
                                   for it in o.get("items") or []]
             patch["orders"] = orders_l
         with settings._lock:        # st was read a moment ago: when another device changed the list since, the next look does it
@@ -354,6 +364,7 @@ def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
                 if p["state"] == "ordered" and (p["order"], p["id"]) == k and p.get("parcel"):
                     open_[p["parcel"]["id"]] = open_.get(p["parcel"]["id"], 0) + int(p.get("qty") or 0)
             split[k] = [(x, n - open_.get(x, 0)) for x, n in _split(e).items() if n > open_.get(x, 0)]
+    loose = {(e.get("order") or "", e["id"]) for e in st.get("shop_list") or [] if e.get("loose")}     # some came without a parcel
     used: dict = {}             # color -> spools already shown with an order: two orders never show the same one
 
     def where(o: dict, pid: int, n: int) -> list:
@@ -404,7 +415,7 @@ def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
                         parts.append((x, m, slots[first:first + m]))
                         first += m
                 if n > first:
-                    parts.append((it.get("parcel") or (None if parts else rest.get((o["id"], pid)) or guess), n - first, slots[first:]))
+                    parts.append((it.get("parcel") or (None if parts or (o["id"], pid) in loose else rest.get((o["id"], pid)) or guess), n - first, slots[first:]))
                 for parcel, m, sl in parts:
                     out.append({**dict(p), "qty": m, "order": o["id"], "refill": bool(it.get("refill")), "price": it.get("paid"), "slots": sl,
                                 "arrived": True, **({"parcel": parcels[parcel]} if parcel in parcels else {})})
@@ -429,10 +440,8 @@ def toggle_noted(conn: sqlite3.Connection, product_id: int, on: bool, qty: Optio
         e = dict(old) if old and qty is not None else {"id": product_id, "since": datetime.now().strftime("%Y-%m-%d %H:%M:%S")}
         if qty is not None and old:
             e["qty"] = min(99, qty + got)       # qty is what is still to buy
-            d = _split(old)                     # spools already in a parcel stay there, new ones are not shipped yet
-            for k in reversed(list(d)):
-                d[k] -= max(0, min(d[k], sum(d.values()) - e["qty"]))
-            e = _with_split(e, d)
+            # spools already in a parcel stay there, new ones are not shipped yet
+            e = _with_split(e, _fit_split(_split(old), e["qty"] - min(got, int(old.get("loose") or 0))))
         else:
             e["qty"] = min(99, qty or 1)
         if i is not None:
@@ -480,10 +489,14 @@ def _reshare(conn: sqlite3.Connection, oid: str, product_id: Optional[int] = Non
         for it in its:
             n = max(1, int(it.get("qty") or 1))
             qty = max(0, min(99, n + by))
-            per = float(it["price"]) if it.get("price") is not None else (float(it["total"]) / n if it.get("total") is not None else None)
+            total, per = it.get("total"), it.get("unit")        # the unrounded price, so that 3, 2 and 3 again cost the same
+            if total is None:
+                per = None
+            elif per is None or abs(per * n - float(total)) > 0.006:
+                per = round(float(total) / n, 6)
             by += n - qty
             if qty or len(items) == 1:
-                it.update(qty=qty or 1, total=round(per * (qty or 1), 2) if per is not None else None)
+                it.update(qty=qty or 1, total=round(per * (qty or 1), 2) if per is not None else None, unit=per)
             else:                               # none of this line is left
                 items = [x for x in items if x is not it]
             if by >= 0:
@@ -1788,11 +1801,10 @@ def _on_way(conn: sqlite3.Connection, lst: list, oid: str, pid: int, left: int, 
             i = len(lst) - 1
     d = _split(lst[i])
     lst[i] = {**lst[i], "refill": refill, "qty": 99}
-    lst[i]["qty"] = min(99, left + _got(conn, lst)[i])     # the entry counts the spools added since, like the list does
+    got = _got(conn, lst)[i]
+    lst[i]["qty"] = min(99, left + got)         # the entry counts the spools added since, like the list does
     if d:                                       # spools in a parcel stay there, new ones are not shipped yet
-        for k in reversed(list(d)):
-            d[k] -= max(0, min(d[k], sum(d.values()) - lst[i]["qty"]))
-        lst[i] = _with_split(lst[i], d)
+        lst[i] = _with_split(lst[i], _fit_split(d, lst[i]["qty"] - min(got, int(lst[i].get("loose") or 0))))
     return lst
 
 
@@ -2119,22 +2131,27 @@ def set_parcel(order: str, ids: list, carrier: str = "", tracking: str = "", par
     for i, e in enumerate(lst):
         if e.get("state") == "ordered" and (e.get("order") or "") == order:
             d, qty = _split(e), int(e.get("qty") or 1)
+            away = dict(_parcel_parts(e, got.get(i, 0), pmap))
+            here = {k: v - away.get(k, 0) for k, v in d.items()}        # what of each parcel came in already
+            loose = lambda: max(0, got.get(i, 0) - sum(here.get(k, 0) for k in d))      # … and what came without one
             if e["id"] in want:
-                others = sum(v for k, v in d.items() if k != pid)
-                n = qty - others
+                d.setdefault(pid, 0)
+                n = qty - loose() - sum(v for k, v in d.items() if k != pid)
                 if e["id"] in counts:       # what the page shows still on the way, plus what of this parcel came in already
-                    came = d.get(pid, 0) - dict(_parcel_parts(e, got.get(i, 0), pmap)).get(pid, 0)
-                    n = min(n, max(1, counts[e["id"]] + max(0, came)))
-                d[pid] = max(1, n)
-            else:       # taken out of the parcel: only what of it came in already stays with it
-                came = d.get(pid, 0) - dict(_parcel_parts(e, got.get(i, 0), pmap)).get(pid, 0) if want else 0
-                if came > 0:
-                    d[pid] = came
-                else:
-                    d.pop(pid, None)
-            e = _with_split(e, d)
+                    n = min(n, max(1, counts[e["id"]] + here.get(pid, 0)))
+                d[pid] = max(0, n)          # (none left: all of them are in another parcel already)
+            elif want and here.get(pid, 0) > 0:     # taken out of the parcel: only what of it came in already stays with it
+                d[pid] = here[pid]
+            else:
+                d.pop(pid, None)
+            n = loose() if d else 0
+            e = _with_split({k: v for k, v in e.items() if k != "loose"}, d)
+            if n and _split(e):
+                e["loose"] = n
         out.append(e)
     used = {k for e in out for k in _split(e)}
+    if want and not parcel and pid not in used:         # tapped twice, or recorded on another device a moment ago
+        raise ValueError("This is in another parcel already")
     running = {e.get("order") or "" for e in out if e.get("state") == "ordered"}
     used |= {x["id"] for x in parcels if x.get("order") in running}     # arrived parcels stay while their order runs
     if not want:                                # removed by hand

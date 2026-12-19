@@ -288,6 +288,8 @@ def _clean_shop_list(raw: list) -> list:
                         pass
             clean.append({"id": pid, "since": since, "qty": qty, **({"state": state} if state else {}), **({"parcel": parcel} if parcel and not split else {}),
                           **({"parcels": split} if split else {}),
+                          # spools of it that came in without a parcel
+                          **({"loose": min(99, e["loose"])} if split and isinstance(e.get("loose"), int) and e["loose"] > 0 else {}),
                           **({"refill": True} if e.get("refill") is True else {}),
                           **({"price": price} if price is not None else {}), **({"order": order} if order else {})})
     return clean[:300]
@@ -314,7 +316,7 @@ def _clean_order(o: dict) -> dict:
             if not isinstance(it, dict) or not isinstance(it.get("id", ""), (str, int)):
                 continue
             it = {**it, "qty": _number(it.get("qty"), True, 1, 9999) or 1}
-            for n in ("total", "price", "paid"):
+            for n in ("total", "price", "paid", "unit"):
                 if it.get(n) is not None and _number(it[n]) is None:
                     it[n] = None
             rows.append(it)

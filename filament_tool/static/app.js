@@ -7172,7 +7172,8 @@ function parcelPick({ title, all, unit, each, pa, car, edit, save }) {
     <ul class="otiles ptiles">${all.map((c) => `<li><label class="ordchk"><input type="checkbox" data-pi="${c.id}" ${c.on ? "checked" : ""}>${c.tile}</label>${cnt(c)}</li>`).join("")}</ul>`,
     pa, car, edit ? `<button class="danger" data-pdel>${L("Remove parcel")}</button>` : "");
   const on = (c) => wrap.querySelector(`[data-pi="${c.id}"]`).checked;
-  const done = async (picked) => { try { await save(picked, values()); close(); } catch (err) { toast(tr(err.message)); } };
+  let busy = false;       // tapped twice: one parcel, not two
+  const done = async (picked) => { if (busy) return; busy = true; try { await save(picked, values()); close(); } catch (err) { busy = false; toast(tr(err.message)); } };
   // #114: one button ticks or unticks all ("Select none" while all are ticked)
   const sync = () => {
     wrap.querySelector("[data-pok]").disabled = !all.some(on);
