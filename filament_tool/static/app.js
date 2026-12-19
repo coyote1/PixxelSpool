@@ -9856,11 +9856,10 @@ function pfull(p) {
       <span class="grow">${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}<span class="sub">${esc(m.code)} · <a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Look it up in the Bambu wiki")}</a></span></span></li>`).join("")}</ul>` : "";
   // which hotend sits on the nozzle: "from Rack 5"; its rack slot: "empty · on Nozzle R"
   const noz = (n) => n.empty ? `<li class="empty"><span class="rpos">${esc(tr(n.where))}</span><span class="sub">${L("empty")}${n.on ? " · " + esc(L("on {0}", tr(n.on))) : ""}</span></li>`
-    : `<li><span class="rpos">${esc(tr(n.where))}${n.from ? `<span class="sub">${esc(L("from {0}", n.from))}</span>` : ""}</span><b>${n.diameter != null ? n.diameter.toFixed(1).replace(".", DEC()) : "?"} mm</b>
-      <span class="sub">${esc([n.flow, n.material].filter(Boolean).map((x) => tr(x)).join(" · "))}</span>
+    : `<li class="racktip" tabindex="0" data-tip="${esc([n.flow && tr(n.flow), n.material && tr(n.material), n.filament].filter(Boolean).map((x) => x.replace(/ /g, "\u00a0")).join("\u00a0· "))}"><span class="rpos">${esc(tr(n.where))}${n.from ? `<span class="sub">${esc(L("from {0}", n.from))}</span>` : ""}</span><b>${n.diameter != null ? n.diameter.toFixed(1).replace(".", DEC()) : "?"} mm${n.flow === "High Flow" ? ' <span class="sub">HF</span>' : ""}</b>
       <span class="rfil">${n.color ? sw(n.color) : ""}<span class="sub">${esc(n.filament || "–")}</span></span>
-      <span class="rh">${n.hours != null ? hrs1(n.hours) + " h" : "–"}</span></li>`;
-  const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${RACK_ICO}<span class="pgl">${L("Hotend-Rack")}</span> <span class="sub">${L("{0} of {1} used", p.rack.filter((n) => !n.empty).length, p.rack.length)}</span></summary>
+      <span class="rh">${n.hours != null ? (n.hours >= 100 ? Math.round(n.hours) : hrs1(n.hours)) + " h" : "–"}</span></li>`;
+  const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${RACK_ICO}<span class="pgl">${L("Hotend-Rack")}</span></summary>
       <ul>${p.rack.map(noz).join("")}</ul></details>` : "";
   const showJob = active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old);
   // the job's name, the same tiles as the folded card, temperatures as small tiles, folds as lists

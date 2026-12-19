@@ -797,13 +797,13 @@ img.printerpic { object-fit: contain; border-radius: 6px; }
 .printer .rack { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
 .printer .rack summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .printer .rack ul { list-style: none; margin: 8px 0 4px; padding: 0; }
-.printer .rack li { display: grid; grid-template-columns: 78px auto 1fr auto; gap: 2px 8px; align-items: center; padding: 5px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-.printer .rack li > .sub:nth-child(3) { grid-column: 2 / 4; grid-row: 2; }
-.printer .rack li.empty { grid-template-columns: 78px 1fr; opacity: .6; }
+.printer .rack li { display: grid; grid-template-columns: 46px auto 1fr auto; gap: 2px 9px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.printer .rack li.empty { grid-template-columns: 46px 1fr; opacity: .6; }
 .printer .rack .rpos { color: var(--quiet); }
-.printer .rack .rpos { grid-row: 1 / 3; align-self: start; }
 .printer .rack .rpos .sub { display: block; font-size: 11px; }   /* "from Rack 5" under "Nozzle R" */
 .printer .rack .rfil { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
+.printer .rack .rfil .sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.printer .rack li b, .printer .rack .rh { white-space: nowrap; }
 .printer .rack .rfil .swatch { width: 14px; height: 14px; }
 .printer .rack .rh { text-align: right; font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) { .printer { padding: 10px 12px; } .printer .printerpic { width: 40px; height: 40px; } }
@@ -4224,9 +4224,9 @@ body.sorting .slot.pinned::after { background-image: url("data:image/svg+xml,%3C
   white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); text-decoration: none; }
 .spno:focus { outline: none; }
 /* the same on a tile (a nozzle: filament and running time) */
-.dtile[data-tip] { position: relative; cursor: default; }
-.dtile[data-tip]:focus { outline: none; }
-.dtile[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 240px;
+:is(.dtile, .racktip)[data-tip] { position: relative; cursor: default; }
+:is(.dtile, .racktip)[data-tip]:focus { outline: none; }
+:is(.dtile, .racktip)[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; width: max-content; max-width: 240px;
   padding: 8px 10px; border-radius: 10px; background: var(--card, #2a2a2a); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.35;
   white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); }
 .lockico.line { fill: none; }
@@ -5263,6 +5263,12 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .pgroup .pgl { flex: 1; min-width: 0; }
 .pgroup .chev, .printer .pgroup details.dfold > summary::after { margin: 0; color: var(--quiet); font-size: 18px; line-height: 1; }
 .printer .pgroup details.dfold { margin: 0; border-radius: 0; background: none; }
+/* the hotend rack's notes reach out of the list: its box must not cut them off */
+.pgroup:has(> details.rack), .printer .pgroup > details.rack { overflow: visible; }
+.printer .pgroup > details.rack > summary { border-radius: 14px; }
+.printer .pgroup > details.rack[open] > summary { border-radius: 14px 14px 0 0; }
+.printer .rack .racktip[data-tip]::after { top: calc(100% - 2px); left: auto; right: 0; box-sizing: border-box; max-width: 100%; }
+.printer .rack .racktip:is(:hover, :focus) { z-index: 31; }
 .pgroup select.pspeed { width: auto; margin: 0; min-height: 0; padding: 5px 28px 5px 12px; border-radius: 99px; font-size: 13px; }
 .printer .pcamslot:has(> .pcamtoggle:not([hidden])) { margin-top: 12px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .printer .pcamslot > .pcamtoggle { align-items: center; min-height: 44px; margin: 0; padding: 4px 12px; color: var(--ink); font-weight: 600; }
@@ -5321,10 +5327,10 @@ img[data-recol] { visibility: hidden; }   /* until it has the colours really pri
 .camzoom { position: absolute; right: 12px; bottom: 12px; min-height: 0; padding: 5px 12px; border: 0; border-radius: 99px; background: rgba(0,0,0,.6); color: #fff; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: none; }
 /* short explanations fade in and out (and only after a moment, so crossing them with the mouse does not flash).
    scale 0 while hidden: an invisible one takes no room and never makes a card or window scroll */
-:is(.addon, .spno, .dtile, .amsdry)[data-tip]::after { opacity: 0; visibility: hidden; scale: 0; translate: 0 -4px; pointer-events: none;
+:is(.addon, .spno, .dtile, .amsdry, .racktip)[data-tip]::after { opacity: 0; visibility: hidden; scale: 0; translate: 0 -4px; pointer-events: none;
   transition: opacity .16s ease, translate .16s ease, visibility 0s .16s, scale 0s .16s; }
-:is(.addon, .spno, .dtile, .amsdry)[data-tip]:is(:hover, :focus)::after { opacity: 1; visibility: visible; scale: 1; translate: none;
+:is(.addon, .spno, .dtile, .amsdry, .racktip)[data-tip]:is(:hover, :focus)::after { opacity: 1; visibility: visible; scale: 1; translate: none;
   transition: opacity .22s ease .12s, translate .26s cubic-bezier(.2, .8, .3, 1) .12s, visibility 0s .12s, scale 0s .12s; }
-@media (prefers-reduced-motion: reduce) { :is(.addon, .spno, .dtile, .amsdry)[data-tip]::after { translate: none; } }
+@media (prefers-reduced-motion: reduce) { :is(.addon, .spno, .dtile, .amsdry, .racktip)[data-tip]::after { translate: none; } }
 /* a print with its electricity: three tiles in one row */
 .printsheet .psinfo > .dtiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
