@@ -4605,7 +4605,7 @@ def wreader_rename(rid: str, payload: dict = Body(...)):
             if at is not None:
                 at = {"printer": str((at or {}).get("printer") or ""), "slot": str((at or {}).get("slot") or "")} if isinstance(at, dict) else {}
                 if not any(t["printer"] == at.get("printer") and t.get("name") == at.get("slot") and str(t.get("name")).startswith("External spool") for t in _ams_view()):
-                    return JSONResponse({"error": "This printer has no such spool holder"}, status_code=400)
+                    raise logic.InventoryError("This printer has no such spool holder")
             scales.place(rid, at)
         if "sleep_min" in payload:
             try:
@@ -4666,6 +4666,8 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
         _wlog.info("Wireless reader %s: unreadable scan (%s)", r["name"], e)
         broadcast({"type": "readerror", "detail": "Tag not readable (not a Bambu tag, or slipped)"})
         return {"ok": False, "result": "error"}
+    if r.get("at") and _known_for_scale(tag):       # hung on its printer: nobody looks for its slot, the weight follows
+        return {"ok": True, "result": "ok", "kind": "known"}
     before = _last_scan
     try:
         on_tag(tag)
@@ -4676,6 +4678,15 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
     kind = (res or {}).get("kind")
     out = {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain") else "ok", "kind": kind}
     return out
+
+
+def _known_for_scale(tag: dict) -> bool:
+    """A spool from the stock, and nothing is going on that wants the scan (inventory, a list, linking a sticker, the test)."""
+    now = time.time()
+    if _audit["active"] or _batch["active"] or now < _link_next["until"] or now < _reader_test["until"] or not settings.load().get("setup_done"):
+        return False
+    with db.session() as conn:
+        return conn.execute("SELECT 1 FROM spools WHERE tray_uid = ? AND status != 'empty'", (tag["tray_uid"],)).fetchone() is not None
 
 
 @app.post("/api/wreader/weight")

@@ -2792,12 +2792,14 @@ function drawStats() {
   const showWired = haOnly ? !["missing", "starting"].includes(rdr.status) : (!wr.paired || rdr.status !== "missing");     // only wireless readers: no red "no reader" line
   const wbat = wr.battery != null ? ` · ${wr.charging ? "⚡" : ""}${wr.battery} %` : "";
   const wmiss = wr.nfc_missing || [];   // firmware 0.5.2: awake, but its NFC module does not answer (loose contact)
-  const wrl = !wr.paired ? (haOnly ? { className: "", textContent: L("not set up") } : null) : wmiss.length ? { className: "bad", textContent: L("NFC module not found") + wbat, title: wmiss.join(", ") + " · " + L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") }
+  const scl = scales().map((c) => ({ name: c.name, ...scaleState(c) }));
+  const onlyScale = wr.paired && scl.length === wr.paired;       // a PixxelScale has its own line and reads tags as well
+  const wrl = onlyScale ? null : !wr.paired ? (haOnly ? { className: "", textContent: L("not set up") } : null) : wmiss.length ? { className: "bad", textContent: L("NFC module not found") + wbat, title: wmiss.join(", ") + " · " + L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") }
     : wr.nfc_shaky?.length ? { className: "warn", textContent: L("Loose contact") + wbat, title: wr.nfc_shaky.join(", ") + " · " + L("The wires to the NFC module (PN532) have a loose contact.") }
     : wr.online ? { className: "ok", textContent: L("ready") + wbat }
     : wr.asleep ? { className: "warn", textContent: L("asleep") + wbat } : { className: "bad", textContent: L("disconnected") };
   // the dot counts the readers together: one ready reader is enough (green), an asleep one is orange, red only when none works
-  const rank = { ok: 2, warn: 1 }, readers = [showWired ? wired : null, wrl].filter(Boolean);
+  const rank = { ok: 2, warn: 1 }, readers = [showWired ? wired : null, wrl, ...scl].filter(Boolean);
   const bestReader = readers.reduce((a, b) => (!a || (rank[b.className] || 0) > (rank[a.className] || 0) ? b : a), null);
   const lines = [bestReader, pr.className && hasPrinter() ? pr : null].filter(Boolean);
   const bad = lines.some((x) => x.className === "bad") || ha.classList.contains("bad");
@@ -2815,7 +2817,7 @@ function drawStats() {
   const body = `<div class="capsec"><div class="caprow"><b>${L("Storage")}</b><span class="sub">${L("{0} of {1} slots", s.cabinet_used, s.cabinet_slots)} · <b class="cap-${lvl}">${pct} %</b></span></div>${capBar("big")}${s.cabinet_locked ? `<p class="sub caplock">${LOCK_ICO}${esc(Lp(s.cabinet_locked, "{0} empty slot is locked", "{0} empty slots are locked"))}</p>` : ""}
       <div class="capnums">${nums.map(([n, t]) => `<span><b>${n}</b><span class="sub">${esc(t)}</span></span>`).join("")}</div>
       ${s.unscanned ? `<p class="sub"><a href="#" class="statlink" data-unscanned>${esc(Lp(s.unscanned, "{0} spool not scanned yet", "{0} spools not scanned yet"))} ›</a></p>` : ""}</div>
-    <ul class="conns">${hasPrinter() ? conn(L("Printer"), pr, onOff(pr)) : ""}${showWired ? conn(L("Reader on a cable"), wired) : ""}${wrl ? conn(L("NFC wireless reader"), wrl) : ""}${notSetUp(overview.ha) ? "" : conn("Home Assistant", ha)}${rm ? conn(L("Remote access"), rm, L(rm.className === "ok" ? "on" : rm.className === "bad" ? "Error" : "off") + (rs.https && rm.className === "ok" ? " · HTTPS" : "")) : ""}</ul>${verRow()}`;
+    <ul class="conns">${hasPrinter() ? conn(L("Printer"), pr, onOff(pr)) : ""}${showWired ? conn(L("Reader on a cable"), wired) : ""}${wrl ? conn(L("NFC wireless reader"), wrl) : ""}${scl.map((c) => conn(c.name, c)).join("")}${notSetUp(overview.ha) ? "" : conn("Home Assistant", ha)}${rm ? conn(L("Remote access"), rm, L(rm.className === "ok" ? "on" : rm.className === "bad" ? "Error" : "off") + (rs.https && rm.className === "ok" ? " · HTTPS" : "")) : ""}</ul>${verRow()}`;
   const wasOpen = st.classList.contains("open");
   st.innerHTML = `<button class="statsfold" aria-expanded="${wasOpen}"><i class="dot ${bad ? "bad" : ok ? "ok" : warn ? "warn" : ""}"></i>${L("Status")} <span class="chev">›</span></button>
     <div class="statsbody">${body}</div>`;
@@ -3210,15 +3212,19 @@ function amsItem(t, short = false) {
   const sp = t.spool, pct = empty ? null : sp && sp.status !== "empty" && sp.remain_pct != null ? shownPct(sp)
     : !sp?.ams_bound && typeof t.remain === "number" && t.remain >= 0 ? t.remain : null;
   const setOnPrinter = isExt(t) && t.type && t.type !== "Empty" ? `<div class="sub">${esc(L("Set on the printer: {0}", t.type))}</div>` : "";
-  const what = empty ? (isExt(t) ? `<span title="${esc(L("The printer can't tell whether a spool hangs here."))}">${esc(L("no spool assigned"))}</span>${setOnPrinter}` : T("amsEmpty"))
-    : sp ? `${title(sp)}<div class="sub">${sp.ams_bound ? esc(sp.ams_auto ? L("assigned by PixxelSpool") : L("assigned by hand")) : esc(sp.bambu_no ?? "")} · ${T("amsHome")} ${esc(sp.slot_id ?? "–")}</div>`
+  const sc = t.scale && scaleOf(t.scale), live = sc?.online && sc.calibrated && sc.cell === "ok";      // a PixxelScale is this holder
+  const left = live && sc.on && sp && sc.spool === sp.id ? scaleRest(sc) : null;
+  const what = empty ? (sc ? `${esc(L(live && sc.on ? sc.spool_new ? "New spool: add it to storage" : "Which spool is this?" : "no spool on it"))}<div class="sub">${esc(!live ? `${sc.name}: ${scaleState(sc).textContent}`
+        : sc.on ? L("Turn it slowly on the scale until it beeps, or assign it here.") : L("Hang a spool on {0} and turn it until it beeps.", sc.name))}</div>`
+      : isExt(t) ? `<span title="${esc(L("The printer can't tell whether a spool hangs here."))}">${esc(L("no spool assigned"))}</span>${setOnPrinter}` : T("amsEmpty"))
+    : sp ? `${title(sp)}<div class="sub">${sc ? `${esc(sc.name)} · ${live && !sc.on ? esc(L("taken off")) : left != null ? `<b data-scalerest="${esc(sc.id)}">${gkg(left)}</b>` : esc(scaleState(sc).textContent)}` : sp.ams_bound ? esc(sp.ams_auto ? L("assigned by PixxelSpool") : L("assigned by hand")) : esc(sp.bambu_no ?? "")} · ${T("amsHome")} ${esc(sp.slot_id ?? "–")}</div>`
     : t.match ? `${esc(t.match.line)} ${esc(cname(t.match))}<div class="sub">${esc(t.match.has_seed ? L("Unscanned spool on {0}", t.match.seed_slot ?? "–") : L("New spool, not in storage yet"))}</div>`
     : `${esc(t.state || t.type || L("Unknown spool"))}<div class="sub">${t.tray_uuid ? T("amsUnknown") : T("amsNoTag")}</div>`;
   // #111: the printer keeps reporting the last used slot after a print: only mark it while a print runs
   const busy = PACTIVE.includes((printerData?.printers || []).find((p) => p.id === t.printer)?.state);
   return `<li class="${empty ? "empty" : ""} ${t.active && busy ? "active" : ""}" ${sp ? `data-spool="${sp.id}"` : ""}>
     <span class="slotname">${esc(short ? tr(t.name).split(" · ").pop() : tr(t.name))}${!empty && t.fit?.length ? ` <button class="fitwarn${t.fit.some((i) => i.level === "no") ? " no" : ""}" data-fitinfo="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Does not suit the nozzle or the printer"))}" aria-label="${esc(L("Does not suit the nozzle or the printer"))}">⚠</button>` : ""}${!short && t.own_power && / · Slot 1$/.test(t.name) ? ` <span class="pwr" title="${esc(L("This AMS has its own power supply"))}" aria-label="${esc(L("This AMS has its own power supply"))}">⚡</span>` : ""}</span>${empty ? "" : sp ? sw(sp) : sw(col)}
-    <span class="what">${what}${pct != null ? `<div class="bar ${remainCls(pct)}"><i style="width:${pct}%"></i></div>` : ""}${!sp && t.assignable
+    <span class="what">${what}${pct != null ? `<div class="bar ${remainCls(pct)}"><i style="width:${pct}%"></i></div>` : ""}${!sp && t.assignable && (!live || sc.on && !sc.spool_new)
       ? `<button class="small assignbtn" data-assign="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Tell PixxelSpool which of your spools this is"))}">${L("Assign spool")}</button>` : ""}</span>
     ${pct != null ? `<span class="pct">${pct} %</span>` : ""}
     ${lanCtl(t.printer) && !busy && ((!isExt(t) && !empty) || sp?.ams_bound) ? `<button class="slotctl" data-slotctl="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Printer"))}" aria-label="${esc(L("Printer"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>` : ""}
@@ -3267,7 +3273,7 @@ const amsInPrinter = () => SET().ams_view !== "card";
 // external holders can be hidden (option): most with an AMS never use them; one with a spool assigned shows anyway
 // advanced control (option, printers in LAN-only mode with developer mode): not for a printer that refused it
 const lanCtl = (pid) => SET().lan_control === true && !(printerData?.printers || []).find((p) => p.id === pid)?.locked;
-const extShown = (t) => !isExt(t) || SET().show_ext !== false || !!t.spool;
+const extShown = (t) => !isExt(t) || SET().show_ext !== false || !!t.spool || !!t.scale;
 const amsInCard = (t) => !isExt(t) && amsInPrinter() && printersShown().some((p) => p.id === t.printer && p.connected);
 function pams(p, cardOpen) {
   const ts = (overview?.ams || []).filter((t) => !isExt(t) && t.printer === p.id);
@@ -3565,8 +3571,9 @@ async function assignTray(t) {
     <div class="field"><select id="assignpick">${grp(L("From the reserve (oldest first)"), res)}${grp(L("Same material"), same)}${grp(T("allOthers"), other)}${grp(L("With Bambu tag"), chip)}</select></div>
     ${r.printing ? `<p class="sub">${esc(L("Once the AMS has read the chip, PixxelSpool corrects a wrong choice by itself."))}</p>` : ""}
     <p class="sub">${esc(L("PixxelSpool then counts it as in the AMS until the slot is empty, and subtracts what finished prints use. Its storage slot stays free for it."))}</p>
-    ${isExt(t) ? `<p class="sub">${esc(L("The printer can't tell when a spool is taken off the external holder. When you change it, put it back in PixxelSpool."))}</p>` : ""}
-    <p class="sub">${esc(L("The AMS can't measure spools without a tag, so the remaining amount is an estimate from the print files. Weigh the spool now and then."))}</p>`;
+    ${t.scale ? `<p class="sub">${esc(L("{0} weighs it and notices when you take it off.", scaleOf(t.scale)?.name || "PixxelScale"))}</p>`
+    : `${isExt(t) ? `<p class="sub">${esc(L("The printer can't tell when a spool is taken off the external holder. When you change it, put it back in PixxelSpool."))}</p>` : ""}
+    <p class="sub">${esc(L("The AMS can't measure spools without a tag, so the remaining amount is an estimate from the print files. Weigh the spool now and then."))}</p>`}`;
   const ok = await ask(html, { block: true, html: true, title: L("Assign spool"), ok: L("Assign") });
   const sel = document.getElementById("assignpick");
   if (!ok || !sel) return false;
@@ -6046,7 +6053,7 @@ async function spoolAction(s, act, sure = false) {
       // "With spool" (weighed, the empty spool weight is subtracted) or "Filament only" (what is left, e.g. from the slicer)
       let mode = pref("weighMode", "gross");
       const pr = ask(`<span class="seg on-always wmode" role="group"><button type="button" data-wm="gross">${L("With spool")}</button><button type="button" data-wm="net">${L("Filament only")}</button></span>
-        <span class="wm-gross">${esc(L("Put the spool on the scale and enter the weight."))}<span class="dlgnote">${esc(L("The empty spool weight is subtracted: {0} g. Full spool: {1} g of filament.", tare, net))}</span>
+        <span class="wm-gross">${esc(scales().some(scaleReady) ? L("Put the spool on a scale and enter the weight, or hang it on the PixxelScale.") : L("Put the spool on the scale and enter the weight."))}${scales().filter(scaleReady).map((c) => `<button type="button" class="scaletake" data-scaletake="${esc(c.id)}" hidden></button>`).join("")}<span class="dlgnote">${esc(L("The empty spool weight is subtracted: {0} g. Full spool: {1} g of filament.", tare, net))}</span>
         ${noTare ? `<span class="dlgnote warnnote">${esc(L("No empty spool weight is set for {0}, so {1} g is assumed. The result can be off by quite a bit.", s.line, tare))}</span>` : ""}</span>
         <span class="wm-net">${esc(L("Enter how much filament is left, e.g. as the slicer shows it."))}<span class="dlgnote">${esc(L("Full spool: {0} g of filament.", net))}</span></span>${amsTag(s) ? `<span class="dlgnote">${esc(L("From then on this weight counts instead of the rough reading of the AMS, and PixxelSpool subtracts every print."))}</span>` : ""}`,
         { title: `${s.line} ${cname(s)}`, html: true, ok: L("Apply"), input: { type: "number", inputmode: "numeric", placeholder: WUNIT() === "oz" ? "22.6" : L("e.g. 640"), suffix: WSYM() },
@@ -6059,6 +6066,12 @@ async function spoolAction(s, act, sure = false) {
       };
       dlg.querySelectorAll("[data-wm]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); mode = b.dataset.wm; setPref("weighMode", mode); show(); }));
       show();
+      dlg.querySelectorAll("[data-scaletake]").forEach((b) => {
+        let d = scaleOf(b.dataset.scaletake);
+        const draw = () => { const ok = d?.online && d.on && d.steady && d.grams > 0; b.hidden = !d?.on; b.disabled = !ok; b.innerHTML = `${icon("pixxelscale")}<span>${esc(d?.name || "")}</span><b>${ok ? fmtW(d.grams) : "…"}</b>`; };
+        const stop = scaleWatch(b.dataset.scaletake, (x) => { d = x; draw(); }); draw(); pr.then(stop);
+        b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const f = dlg.querySelector("#dlginput"); f.value = inW(d.grams); f.focus(); };
+      });
       const v = await pr;
       if (v?.tare) { editBrandLine(s.line_id); return; }
       if (v == null || !String(v).trim()) return;
@@ -6508,13 +6521,23 @@ function connectLive() {
     const msg = JSON.parse(m.data);
     if (msg.type === "reader") setReader(msg);
     if (msg.type === "halinks") drawHaLinks(true);
-    if (msg.type === "wreaders") { if (overview) overview.wreaders = msg; setReader(overview?.reader || {}); drawWreaders(); drawToday(); }
+    if (msg.type === "wreaders") {
+      const had = new Set(scales().map((c) => c.id));
+      if (overview) overview.wreaders = msg;
+      setReader(overview?.reader || {}); drawWreaders(); drawToday();
+      if (had.size || scales().length) { if (scaleSig() !== scaleWas) { scaleWas = scaleSig(); drawAms(); drawPrinter(); } else scaleNums(); }
+      const fresh = scales().find((c) => !had.has(c.id));      // just paired: set it up right away
+      if (fresh && view === "tools" && !document.querySelector(".dlgwrap")) setupScale(fresh.id);
+    }
     if (msg.type === "scan") { beep(true); await refresh(); handleScan(msg.result); }
     if (msg.type === "readerror") { beep(false); if (readerTest.on) showTestScan(null, msg.detail); }
     if (msg.type === "testscan") { beep(true); showTestScan(msg.tag); }
     if (msg.type === "toast") { beep(false); toast(tr(msg.text)); }
     // PixxelScale: a known spool was weighed on a scale with a reader
-    if (msg.type === "weighed") toast(L("{0}: {1} left ({2} %)", msg.by || L("Scale"), gkg(msg.rest_g), msg.pct));
+    if (msg.type === "weighed") {
+      const sp = msg.spool, name = `${sp.line} ${cname(sp)}`;
+      toast(msg.at ? L("{0} now hangs on {1}: {2} left ({3} %)", name, scalePlace(msg), gkg(msg.rest_g), msg.pct) : L("{0}: {1} left ({2} %)", name, gkg(msg.rest_g), msg.pct));
+    }
     // a spool scanned just before went into an AMS slot without a Bambu tag: assigned there by itself
     if (msg.type === "autoassign") {
       toast(L("{0} assigned to {1}.", `${msg.spool.line} ${cname(msg.spool)}`, (msg.printer_name ? `${msg.printer_name} · ` : "") + tr(msg.slot)),   // DRU-5
@@ -10563,6 +10586,7 @@ const ICONS = {
   refresh: '<path d="M20 11a8 8 0 0 0-14-5L4 8M4 4v4h4M4 13a8 8 0 0 0 14 5l2-2M20 20v-4h-4"/>',
   file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 12h6M9 16h6"/>',
   power: '<path d="M12 3v9"/><path d="M6.5 7a8 8 0 1 0 11 0"/>',
+  pixxelscale: '<circle cx="12" cy="10" r="7.5"/><circle cx="12" cy="10" r="2.4"/><path d="m8.6 16.8-1.9 4.4h10.6l-1.9-4.4"/>',
   scale: '<path d="M12 4v16M5 20h14M4 8h16"/><path d="m4 8-2 6a3 3 0 0 0 4 0zM20 8l-2 6a3 3 0 0 0 4 0z"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14"/>',
   code: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 5l-4 14"/>',
@@ -14062,7 +14086,7 @@ function drawOptSums() {
   optSum("#bambutool", ps.length > 1 ? L("{0} printers · {1} connected", ps.length, ps.filter((p) => p.status === "connected").length)
     : L(bb.status === "connected" ? "connected" : bb.status === "error" ? "Error" : off(bb) ? "switched off" : "not set up"));
   const wr = overview?.wreaders || {};
-  optSum("#readertool", hostKind() === "haapp" ? L(r.status === "ready" && !wr.online ? "ready" : !wr.paired ? "not set up" : wr.nfc_missing?.length ? "NFC module not found" : wr.nfc_shaky?.length ? "Loose contact" : wr.online ? "ready" : wr.asleep ? "asleep" : "disconnected") : `${RMODE[st.reader || "auto"]} · ${L(r.status === "ready" ? "ready" : r.status === "starting" ? "starting" : "not found")}`);
+  optSum("#readertool", hostKind() === "haapp" ? L(r.status === "ready" && !wr.online ? "ready" : !wr.paired ? "not set up" : scales().some((c) => c.online && c.calibrated === false) ? "Set up the scale" : wr.nfc_missing?.length ? "NFC module not found" : wr.nfc_shaky?.length ? "Loose contact" : wr.online ? "ready" : wr.asleep ? "asleep" : "disconnected") : `${RMODE[st.reader || "auto"]} · ${L(r.status === "ready" ? "ready" : r.status === "starting" ? "starting" : "not found")}`);
   optSum("#hatool", L(ha.status === "connected" ? "connected" : ha.status === "error" ? "Error" : off(ha) ? "switched off" : "off"));
   optSum("#remotetool", !remoteSt ? "" : !remoteSt.installed ? L("not installed") : remoteSt.state === "Running" ? (remoteSt.https ? L("on") + " · HTTPS" : L("on")) : remoteSt.state === "Stopped" ? L("off") : L("not set up"));
   optSum("#authtool", !authSt ? "" : L(authSt.enabled ? "on" : "off"));
@@ -14219,6 +14243,111 @@ async function drawSrvPorts(force) {
   $("#srvhint").textContent = d.radio_sticks ? Lp(d.radio_sticks, "{0} Zigbee or Thread stick is not listed.", "{0} Zigbee or Thread sticks are not listed.") : "";
 }
 $("#srvport").onchange = async () => { await saveSettings({ pn532_port: $("#srvport").value }); drawSrvPorts(true); };
+// ------------------------------------------------------------ PixxelScale: a spool holder that weighs the spool and reads its tag
+const scales = () => overview?.wreaders?.scales || [];
+const scaleOf = (id) => scales().find((c) => c.id === id);
+const scaleReady = (c) => c.online && c.calibrated && c.cell === "ok";
+const scaleRest = (c) => c.grams == null || c.tare_g == null ? null : Math.max(0, c.grams - c.tare_g);
+const scaleState = (c) => !c.online ? { className: "bad", textContent: L("disconnected") }
+  : c.cell === "none" ? { className: "bad", textContent: L("Weighing board not found"), title: L("Check the wires to the weighing board (HX711): VCC to 3V3, DT to 16, SCK to 17.") }
+  : c.cell === "range" ? { className: "bad", textContent: L("Load cell not connected"), title: L("Check the four thin wires from the load cell to the weighing board (HX711).") }
+  : c.calibrated === false ? { className: "warn", textContent: L("not set up yet") }
+  : { className: "ok", textContent: L("ready") };
+// what the rows at the external holder are made of; only the weight itself is written into them in place
+let scaleWas = "";
+const scaleSig = () => JSON.stringify(scales().map((c) => [c.id, c.name, c.on, c.spool, c.spool_new, c.online, c.cell, c.calibrated, c.at, c.why]));
+const scaleNums = () => document.querySelectorAll("[data-scalerest]").forEach((el) => { const c = scaleOf(el.dataset.scalerest), g = c && scaleRest(c); if (g != null) el.textContent = gkg(g); });
+// where it stands: "External spool holder · H2C" or on its own
+const scalePlace = (c) => !c.at ? L("Stands on its own") : [overview?.printers?.length > 1 ? overview.printers.find((p) => p.id === c.at.printer)?.name : "", tr(c.at.slot)].filter(Boolean).join(" · ");
+function scaleRow(r, when, fw) {
+  const st = scaleState(r), ok = st.className === "ok", g = scaleRest(r);
+  const sp = r.spool ? { line: r.spool_name, hex: r.hex, ...(r.color || {}) } : null;
+  const hangs = !ok ? "" : !r.on ? `<span class="sub">${esc(L("Nothing on it"))}</span>`
+    : sp ? `<button type="button" class="scalesp" data-scalespool="${r.spool}">${sw(sp)}<span>${title(sp)}</span></button>`
+    : `<span class="sub">${esc(L(r.spool_new ? "New spool: add it to storage, then it gets its weight." : r.at ? "Spool without a read tag: turn it until it beeps, or assign it at the external holder." : "Spool without a read tag: turn it until it beeps."))}</span>`;
+  const big = ok && r.on ? (sp && g != null ? `<b>${gkg(g)}</b><small>${esc(L("Remaining"))}</small>` : r.grams != null ? `<b>${gkg(r.grams)}</b><small>${esc(L("with spool"))}</small>` : "") : "";
+  return `<li class="scalerow" data-wr="${esc(r.id)}"><span class="scaleico ${st.className}">${icon("pixxelscale")}</span><div class="grow"><b>${esc(r.name)}</b>
+      <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span> · ${esc(scalePlace(r))}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
+      ${hangs}${st.title ? `<span class="sub wrfw bad">${esc(st.title)}</span>` : ""}
+      ${r.why === "too light" ? `<span class="sub wrfw bad">${esc(L("Lighter than its empty spool: check the empty spool weight of this filament, or zero the scale again."))}</span>` : ""}
+      ${r.nfc_missing || r.nfc_shaky ? `<span class="sub wrfw bad">${esc(r.nfc_missing ? L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") : L("The wires to the NFC module (PN532) have a loose contact."))}</span>` : ""}
+      ${fw}${r.online && r.calibrated === false && r.cell === "ok" ? `<button type="button" class="primary small scalego" data-scaleset="">${L("Set up the scale")}</button>` : ""}</div>
+      ${big ? `<span class="scalebig${r.steady ? "" : " moving"}">${big}</span>` : ""}
+      <span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
+        <button type="button" role="menuitem" data-scaleset="place">${L("Where it stands")}</button><button type="button" role="menuitem" data-scaleset="zero">${L("Zero and calibrate")}</button>
+        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open the scale’s page")}</a>` : ""}
+        <button type="button" role="menuitem" data-wrren>${L("Rename")}</button><button type="button" role="menuitem" class="danger" data-wrdel>${L("Remove")}</button></div></span></li>`;
+}
+// its weight every second while a window shows it: fn(state or null); returns what ends it
+function scaleWatch(id, fn) {
+  let on = true;
+  (async () => { while (on) { let d = null; try { d = await api(`api/wreader/${id}/live`); } catch (e) {} if (on) fn(d); await new Promise((r) => setTimeout(r, 1000)); } })();
+  return () => { on = false; };
+}
+// the window to set it up: where it stands, zero, calibrate. at: open at this step ("place", "zero"), empty = from the start
+function setupScale(id, at = "") {
+  const holders = (overview?.ams || []).filter(isExt), steps = ["place", "zero", "cal", "done"], cur = scaleOf(id)?.at;
+  if (cur && !holders.some((h) => h.printer === cur.printer && h.name === cur.slot)) holders.push({ printer: cur.printer, name: cur.slot, printer_name: overview?.printers?.find((p) => p.id === cur.printer)?.name || "" });     // its printer is off
+  let step = at === "zero" || !at && !holders.length ? 1 : 0, d = null, busy = "", err = "", grams = pref("scaleCal", "1000"), sent = 0;
+  const sh = ordSheet(scaleOf(id)?.name || "PixxelScale", esc(L("Two minutes, then every spool on it is weighed by itself.")), `<ol class="scalesteps" aria-hidden="true">${[L("Place"), L("Zero"), L("Calibrate"), L("Done")].map((t) => `<li><i></i><span>${esc(t)}</span></li>`).join("")}</ol>
+      <div class="scalelive"><div class="scalepic">${SCALE_PIC}</div><div class="scalenow"><b>–</b><span class="sub"></span></div></div><div class="scalebody"></div>`,
+    `<button data-sback>${L("Back")}</button><span class="grow"></span><button class="primary" data-snext></button>`, "scaledlg");
+  const w = sh.wrap, q = (x) => w.querySelector(x);
+  const stop = scaleWatch(id, (x) => { d = x; tick(); });
+  sh.then(() => { stop(); drawWreaders(); });
+  const where = (h) => h ? { printer: h.printer, slot: h.name } : null, same = (a, b) => (a?.printer || "") === (b?.printer || "") && (a?.slot || "") === (b?.slot || "");
+  const body = () => {
+    const now = (d || scaleOf(id))?.at || null;
+    if (steps[step] === "place") return `<h4>${L("Where does it stand?")}</h4><div class="scaleat" role="radiogroup">
+      ${holders.map((h, i) => `<button type="button" role="radio" data-sat="${i}" aria-checked="${same(now, where(h))}"><b>${esc(trayWhere(h))}</b><small>${esc(L("It is the external spool holder: PixxelSpool knows which spool hangs there and what is left."))}</small></button>`).join("")}
+      <button type="button" role="radio" data-sat="-1" aria-checked="${!now}"><b>${L("On its own")}</b><small>${esc(L("On the table or the wall: hang a spool on it, it is weighed, then put it away again."))}</small></button></div>`;
+    if (steps[step] === "zero") return `<h4>${L("Take everything off")}</h4><p>${esc(L("No spool on it. The rings and the end cap that always stay on the axle belong on it now, so they are not weighed later."))}</p>`;
+    if (steps[step] === "cal") return `<h4>${L("Hang something with a known weight on it")}</h4><p>${esc(L("Best is a spool you weighed on a kitchen scale. The closer to a full spool, the better."))}</p><p class="sub">${esc(L("No scale at hand? An unopened 1 kg pack of sugar or flour, hung on it in a bag, works too. With its packaging that is about 1010 g."))}</p>
+      <label class="kpi scalecal"><span class="sub">${L("Its weight")}</span><span class="kin"><input id="scaleg" inputmode="decimal" value="${esc(inW(+grams))}"><span class="sub">${WSYM()}</span></span></label>`;
+    return `<h4>${L("The scale is ready")}</h4><p>${esc((d || scaleOf(id))?.at ? L("Hang a spool on it and turn it slowly until it beeps. PixxelSpool then assigns it to the holder, enters what is left and reminds you to put it back once you take it off.") : L("Hang a spool on it and turn it slowly until it beeps. PixxelSpool then enters what is left."))}</p>`;
+  };
+  const draw = () => {
+    w.querySelectorAll(".scalesteps li").forEach((li, i) => { li.className = i < step ? "ok" : i === step ? "on" : ""; });
+    q(".scalebody").innerHTML = body(); q(".scalelive").dataset.step = steps[step]; q("[data-sback]").hidden = !step || step === 3; tick();
+    q("#scaleg")?.addEventListener("input", (e) => { const v = outW(plainNum(e.target.value)); if (v) { grams = String(v); setPref("scaleCal", grams); } tick(); });
+  };
+  const tick = () => {
+    const c = d || scaleOf(id) || {}, st = scaleState(c), bad = st.className === "bad", o = d?.order, num = q(".scalenow b"), note = q(".scalenow .sub"), next = q("[data-snext]");
+    if (busy && o && o.do === busy && o.state !== "waiting" && Date.now() - sent > 1200) {
+      const ok = o.state === "ok"; err = ok ? "" : busy === "zero" ? L("That did not work: the weight was not steady. Leave the scale alone for a moment and try again.") : L("That did not work: the weight was not steady, or nothing hangs on the scale.");
+      busy = ""; if (ok) { step++; return draw(); }
+    }
+    // before it is calibrated its grams mean nothing yet
+    const real = c.calibrated && step !== 2;
+    num.textContent = !c.online || bad ? "–" : !step ? "✓" : real && c.grams != null ? fmtW(c.grams) : c.steady ? "✓" : "…"; num.classList.toggle("moving", !c.steady && step > 0);
+    note.textContent = !c.online ? L("The scale is not reachable right now") : bad ? `${st.textContent}. ${st.title}` : busy ? L("Waiting until the weight is steady …") : err || L(!step ? "connected" : c.steady ? "steady" : "moving");
+    note.classList.toggle("bad", bad || !!err && !busy || !c.online);
+    const g = outW(plainNum(q("#scaleg")?.value ?? ""));
+    next.textContent = [L("Next"), L("Set to zero"), L("Calibrate"), L("Done")][step]; next.classList.toggle("busy", !!busy);
+    next.disabled = !!busy || (step === 1 || step === 2) && (!c.online || bad) || step === 2 && !(g >= 100 && g <= 5000);
+  };
+  w.onclick = async (e) => {
+    if (e.target === w && !busy || e.target.closest("[data-ox]")) return sh.close(null);
+    const p = e.target.closest("[data-sat]");
+    if (p) {
+      try { await api(`api/wreader/${id}`, { method: "PATCH", body: { at: where(holders[+p.dataset.sat]) } }); if (d) d.at = where(holders[+p.dataset.sat]); await refresh(); } catch (x) { toast(tr(x.message)); }
+      return draw();
+    }
+    if (e.target.closest("[data-sback]")) { step--; err = busy = ""; return draw(); }
+    if (!e.target.closest("[data-snext]")) return;
+    if (step === 3) return sh.close(true);
+    if (!step) { if (at === "place") return sh.close(true); step = 1; return draw(); }
+    busy = step === 1 ? "zero" : "calibrate"; err = ""; sent = Date.now(); tick();
+    try { await api(`api/wreader/${id}/scale`, { method: "POST", body: { do: busy, ...(busy === "calibrate" ? { g: Math.round(outW(plainNum(q("#scaleg").value))) } : {}) } }); }
+    catch (x) { busy = ""; err = tr(x.message); tick(); }
+  };
+  draw();
+}
+// the neo from the front, drawn: housing, hub and the spool on it (the spool is hidden while it is zeroed)
+const SCALE_PIC = `<svg viewBox="0 0 200 150" aria-hidden="true"><defs><linearGradient id="scg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4a4b55"/><stop offset="1" stop-color="#2b2c34"/></linearGradient></defs>
+  <path class="scst" d="M62 146 84 78h32l22 68z"/><circle cx="100" cy="74" r="62" fill="url(#scg)"/><circle cx="100" cy="74" r="62" class="scrim"/>
+  <g class="scsp"><circle cx="100" cy="74" r="70" class="scfl"/><circle cx="100" cy="74" r="56" class="scfil"/><circle cx="100" cy="74" r="50" class="scwind"/><circle cx="100" cy="74" r="43" class="scwind"/><circle cx="100" cy="74" r="32" class="scfl"/></g>
+  <circle cx="100" cy="74" r="20" class="schub"/><g class="scxx"><path d="m91 67 8 14m0-14-8 14M101 67l8 14m0-14-8 14"/></g></svg>`;
 // wireless readers (ESP32 + PN532 over Wi-Fi): list, pairing code, rename, remove
 let wrCodeT = null;
 // the wiring test came with firmware 0.5.4
@@ -14226,17 +14355,19 @@ const wrTest = (fw) => { const v = (String(fw).match(/\d+/g) || []).slice(0, 3).
 async function drawWreaders() {
   let d; try { d = await api("api/wreader"); } catch (e) { return; }
   const when = (ts) => ago(new Date(ts * 1000).toISOString());
+  $("#wrScale").href = `${d.installer}#device=scale&lang=${LANG}`;
   $("#wrWiring").href = `${d.installer}#lang=${LANG}`;      // the page starts with the configurator (parts), wiring below
   const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
-  const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => `<li data-wr="${esc(r.id)}"><div class="grow"><b>${esc(r.name)}</b>${r.kind === "scale" ? ` <span class="rtag">${L("Scale")}</span>${r.grams != null ? ` <span class="sub">${esc(L("{0} on it", gkg(r.grams)))}</span>` : ""}` : ""}
+  const fwLine = (r) => r.update_phase === "waiting" ? `<span class="sub wrfw">${esc(r.kind === "scale" ? L("Update ordered: the scale picks it up within a few seconds.") : L("Update ordered: the reader picks it up at its next check-in (within 30 s, or press its button)."))}</span>`
+    : r.update_phase ? `<span class="sub wrfw">${esc(L(r.kind === "scale" ? "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute." : "The reader is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.", when(r.update_since)))}</span>`
+    : r.update_result === "ok" && !r.fw_update ? `<span class="sub wrfw ok">✓ ${esc(L("Firmware updated to v{0}.", r.fw))}</span>`
+    : r.update_result === "failed" && r.fw_update && r.fw_ota ? `<span class="sub wrfw bad">${esc(L(r.kind === "scale" ? "The update did not arrive: the scale still runs v{0}." : "The update did not arrive: the reader still runs v{0}.", r.fw))} <button class="small" data-wrota>${L("Try again")}</button></span>`
+    : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", r.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || !r.asleep ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
+    : r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install firmware”.", r.fw_latest))}</span>` : "";
+  const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => r.kind === "scale" ? scaleRow(r, when, fwLine(r)) : `<li data-wr="${esc(r.id)}"><div class="grow"><b>${esc(r.name)}</b>
       <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>${r.nfc_missing ? ` <span class="rtag bad" title="${esc(L("Check the wires to the NFC module (PN532). The reader keeps looking for it."))}">${L("NFC module not found")}</span>` : r.nfc_shaky ? ` <span class="rtag warn">${L("Loose contact")}</span>` : ""}` : r.asleep ? L("asleep") : L("disconnected")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${(r.nfc_missing || r.nfc_shaky) ? `<span class="sub wrfw bad">${esc(r.nfc_missing ? L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") : L("The wires to the NFC module (PN532) have a loose contact."))}${r.ip && wrTest(r.fw) ? ` ${esc(L("To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout."))} <a href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open reader page")}</a>` : ""}</span>` : ""}
-      ${r.update_phase === "waiting" ? `<span class="sub wrfw">${esc(L("Update ordered: the reader picks it up at its next check-in (within 30 s, or press its button)."))}</span>`
-        : r.update_phase ? `<span class="sub wrfw">${esc(L("The reader is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.", when(r.update_since)))}</span>`
-        : r.update_result === "ok" && !r.fw_update ? `<span class="sub wrfw ok">✓ ${esc(L("Firmware updated to v{0}.", r.fw))}</span>`
-        : r.update_result === "failed" && r.fw_update && r.fw_ota ? `<span class="sub wrfw bad">${esc(L("The update did not arrive: the reader still runs v{0}.", r.fw))} <button class="small" data-wrota>${L("Try again")}</button></span>`
-        : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", d.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || !r.asleep ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
-        : r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install reader firmware”.", d.fw_latest))}</span>` : ""}
+      ${fwLine(r)}
       <label class="wrsleep sub">${L("Sleep")} <select data-wrsleep>${sleepOpt(r)}</select></label></div>
       <span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
         ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open reader page")}${r.online || !r.asleep ? "" : `<small>${esc(L("The reader is asleep: press its button first, then its page opens."))}</small>`}</a>` : ""}
@@ -14259,13 +14390,15 @@ async function drawWreaders() {
     wrCodeShown = ""; box.innerHTML = "";
   }
   if (!listChanged) return;
+  $("#wrList").querySelectorAll("[data-scaleset]").forEach((btn) => btn.onclick = () => setupScale(btn.closest("li").dataset.wr, btn.dataset.scaleset));
+  $("#wrList").querySelectorAll("[data-scalespool]").forEach((btn) => btn.onclick = async () => showSpool(await api(`api/spools/${btn.dataset.scalespool}`)));
   $("#wrList").querySelectorAll("[data-wrsleep]").forEach((sel) => sel.onchange = async () => {
     try { await api(`api/wreader/${sel.closest("li").dataset.wr}`, { method: "PATCH", body: { sleep_min: +sel.value } }); } catch (e) { toast(e.message); }
     drawWreaders();
   });
   $("#wrList").querySelectorAll("[data-wrdel]").forEach((btn) => btn.onclick = async () => {
     const li = btn.closest("li"), name = li.querySelector("b").textContent;
-    if (!await askConfirm(L("Remove the wireless reader “{0}”? To use it again, pair it again.", name), { ok: L("Remove"), danger: true })) return;
+    if (!await askConfirm(L(scaleOf(li.dataset.wr) ? "Remove “{0}”? To use the scale again, pair it again." : "Remove the wireless reader “{0}”? To use it again, pair it again.", name), { ok: L("Remove"), danger: true })) return;
     try { await api(`api/wreader/${li.dataset.wr}`, { method: "DELETE" }); drawWreaders(); } catch (e) { toast(e.message); }
   });
   // #129: the reader fetches the new firmware itself with its next hello
@@ -14275,7 +14408,7 @@ async function drawWreaders() {
     catch (e) { btn.disabled = false; toast(tr(e.message)); }
   });
   $("#wrList").querySelectorAll("[data-wrren]").forEach((btn) => btn.onclick = async () => {
-    const li = btn.closest("li"), name = await ask(L("New name for the reader:"), { input: { value: li.querySelector("b").textContent } });
+    const li = btn.closest("li"), name = await ask(L(scaleOf(li.dataset.wr) ? "New name for the scale:" : "New name for the reader:"), { input: { value: li.querySelector("b").textContent } });
     if (name == null || !name.trim()) return;
     try { await api(`api/wreader/${li.dataset.wr}`, { method: "PATCH", body: { name } }); drawWreaders(); } catch (e) { toast(e.message); }
   });

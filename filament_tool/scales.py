@@ -78,9 +78,9 @@ def _seat_spool(conn, at: dict, sid: int) -> bool:
 
 # ---------------------------------------------------------------- weight -> rest
 
-def weigh(r: dict, sid: int, grams, quiet: bool = False) -> dict:
+def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = None) -> dict:
     """The weight of a scale as the rest of this spool, as if weighed by hand. {"rest_g", "pct", "place"} or
-    {"weigh": why not}."""
+    {"weigh": why not}. at: it was just hung on this holder (the pages say so)."""
     quiet = quiet or time.time() - _last.get(sid, 0) < QUIET_S
     used = used_now(sid)
     try:
@@ -95,7 +95,9 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False) -> dict:
     sp = w["spool"]
     if not quiet:
         _last[sid] = time.time()
-        broadcast({"type": "weighed", "spool": sp["id"], "rest_g": w["rest_g"], "pct": w["pct"], "by": r["name"]})
+    if at or not quiet:
+        broadcast({"type": "weighed", "spool": {k: sp.get(k) for k in ("id", "line", "brand", "color_name", "name_en", "name_de")},
+                   "rest_g": w["rest_g"], "pct": w["pct"], "by": r["name"], "at": at})
     broadcast({"type": "changed"})
     return {"rest_g": w["rest_g"], "pct": w["pct"], "place": sp.get("slot_id") or sp.get("ams_slot") or ""}
 
@@ -121,7 +123,7 @@ def valid(grams) -> bool:
 
 
 def _hang(r: dict, sid: int, grams, quiet: bool = False) -> dict:
-    at, st = r.get("at"), _state(r["id"])
+    at, st, news = r.get("at"), _state(r["id"]), False
     if at:
         try:
             with db.session(write=True) as conn:
@@ -132,7 +134,7 @@ def _hang(r: dict, sid: int, grams, quiet: bool = False) -> dict:
         except logic.InventoryError as e:
             log.info("Scale %s: spool not assigned (%s)", r["name"], e)
     on_hung(sid)
-    out = weigh(r, sid, grams, quiet)
+    out = weigh(r, sid, grams, quiet, at if news else None)
     st["why"] = out.get("weigh")
     return out
 
