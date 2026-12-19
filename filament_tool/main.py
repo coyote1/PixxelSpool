@@ -4777,7 +4777,8 @@ def wreader_find_pair(request: Request, payload: dict = Body(...)):
 @app.patch("/api/wreader/{rid}")
 def wreader_rename(rid: str, payload: dict = Body(...)):
     """{"name": "..."} renames a reader, {"sleep_min": 0|5|10|30|60} sets when it goes to sleep (0 = never),
-    {"at": {"printer", "slot"}} the external spool holder a PixxelScale is (null: it stands on its own)."""
+    {"at": {"printer", "slot"}} the external spool holder a PixxelScale is (null: it stands on its own),
+    {"step": 1|5|10} how finely it shows and enters the weight."""
     try:
         if "name" in payload:
             wireless_reader.rename(rid, str(payload.get("name") or ""))
@@ -4788,6 +4789,11 @@ def wreader_rename(rid: str, payload: dict = Body(...)):
                 if not any(t["printer"] == at.get("printer") and t.get("name") == at.get("slot") and str(t.get("name")).startswith("External spool") for t in _ams_view()):
                     raise logic.InventoryError("This printer has no such spool holder")
             scales.place(rid, at)
+        if "step" in payload:
+            try:
+                scales.set_step(rid, int(payload["step"]))
+            except (TypeError, ValueError):
+                return JSONResponse({"error": "Unknown accuracy"}, status_code=400)
         if "sleep_min" in payload:
             try:
                 wireless_reader.set_sleep(rid, int(payload["sleep_min"]))

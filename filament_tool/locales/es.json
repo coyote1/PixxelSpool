@@ -4184,5 +4184,20 @@
  "{0} spool in total": "{0} bobina en total",
  "Received from the slicer, but the print archive is switched off: {0}": "Recibido del laminador, pero el archivo de impresiones está desactivado: {0}",
  "Received from the slicer, but not added to the print queue: {0}": "Recibido del laminador, pero no añadido a la cola de impresión: {0}",
- "Hidden. If the printer reports it again, it shows up again.": "Oculto. Si la impresora lo vuelve a indicar, aparece de nuevo."
+ "Hidden. If the printer reports it again, it shows up again.": "Oculto. Si la impresora lo vuelve a indicar, aparece de nuevo.",
+ "Accuracy": "Precisión",
+ "Calm and fine enough.": "Estable y suficientemente fina.",
+ "In which steps should {0} show and enter the weight?": "¿En qué pasos debe {0} mostrar y anotar el peso?",
+ "On the scale now": "Ahora en la báscula",
+ "Only shows larger changes.": "Solo muestra cambios mayores.",
+ "Recommended": "Recomendado",
+ "Steps of 5 g keep the number calm, and you lose nothing: 5 g of PLA are only about 1.7 m of filament.": "Los pasos de 5 g mantienen estable el número y no pierdes nada: 5 g de PLA son solo unos 1,7 m de filamento.",
+ "The load cell can measure to the gram. But each time you hang up a spool, it and the printed parts settle a little differently, and warmth and vibrations add to that. The same spool can therefore show several grams more or less.": "La célula de carga puede medir al gramo. Pero cada vez que cuelgas una bobina, esta y las piezas impresas se asientan de forma un poco distinta, y se suman el calor y las vibraciones. Por eso la misma bobina puede mostrar varios gramos más o menos.",
+ "The number changes often.": "El número cambia a menudo.",
+ "This changes only what is shown and entered, not how the scale measures. If the values are further apart, check that the load cell is firmly in place and that the spool hangs freely.": "Esto solo cambia lo que se muestra y se anota, no cómo mide la báscula. Si los valores difieren más, comprueba que la célula de carga esté bien sujeta y que la bobina cuelgue libremente.",
+ "To the gram": "Al gramo",
+ "Unknown accuracy": "Precisión desconocida",
+ "Very calm": "Muy estable",
+ "Why not always to the gram?": "¿Por qué no siempre al gramo?",
+ "in steps of {0}": "en pasos de {0}"
 }

@@ -28,7 +28,8 @@ SETTLE_S = 60           # after a print: first its grams are counted off, then t
 OTHER_G = 25            # without a tag: this much heavier or lighter than before is another spool
 LOAD_G = 50             # zeroed with more than this on it: the zero point is wrong
 HEAVY_G = 200           # this much heavier than a full spool (or 20 %, if that is more): that weight is wrong
-STEP_G = 5              # it weighs to about this much: what is left is entered in these steps, smaller differences are no news
+STEPS = (1, 5, 10)      # per scale (reader["step"]): what is left is shown and entered in these steps, smaller differences are no news
+STEP_G = 5              # the default: the same spool hung up again is a few grams off, finer it only looks
 ORDER_S = 60            # an order the scale did not carry out by then has failed
 WATCH_S = 20            # a window shows the live weight: the scale says hello every second (renewed while it is open)
 
@@ -94,7 +95,7 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = No
                 return {"weigh": "too heavy"}
             tare = brands.tare_g(sp)
             if grams >= tare:
-                grams = tare + STEP_G * round((grams - tare) / STEP_G)
+                grams = tare + step_g(r) * round((grams - tare) / step_g(r))
             w = brands.weigh(conn, sid, int(round(grams)), quiet=quiet)
     except logic.InventoryError as e:       # lighter than its empty spool: that weight is wrong
         if not quiet:
@@ -115,7 +116,7 @@ def _too_heavy(sp: dict, grams: float) -> bool:
     return grams - brands.tare_g(sp) - net > max(HEAVY_G, net / 5)
 
 
-def _off_by(sid: int, grams: float) -> Optional[float]:
+def _off_by(sid: int, grams: float, step: int = STEP_G) -> Optional[float]:
     """Grams between the rest in the books and the scale (0: nothing to correct, None: the spool is marked as empty)."""
     with db.session() as conn:
         sp = logic.get_spool(conn, sid)
@@ -126,7 +127,7 @@ def _off_by(sid: int, grams: float) -> Optional[float]:
         return net
     rest = max(0.0, min(float(net), grams - tare))
     off = abs(rest - net * float(sp["remain_pct"]) / 100)
-    return off if off >= max(STEP_G, net / 400) else 0
+    return off if off >= max(3, step, net / 400) else 0
 
 
 # ---------------------------------------------------------------- calls from the scale
@@ -246,7 +247,7 @@ def _follow(r: dict, st: dict, p: dict) -> None:
         if sid:
             on = {"uid": "", "tray": "", "spool": sid, "g": g}
             _hang(r, sid, g)
-    elif on and on["spool"] and idle and (off := _off_by(on["spool"], g)) is not None:
+    elif on and on["spool"] and idle and (off := _off_by(on["spool"], g, step_g(r))) is not None:
         if not off:
             st.pop("why", None)
         elif at and _not_here(at, on["spool"]):           # assigned elsewhere or put away by hand: that counts
@@ -317,6 +318,19 @@ def _scale(rid: str) -> dict:
     return r
 
 
+def step_g(r: dict) -> int:
+    return r["step"] if r.get("step") in STEPS else STEP_G
+
+
+def set_step(rid: str, step: int) -> None:
+    """How finely this scale shows and enters what is left (STEPS); how it measures stays the same."""
+    if step not in STEPS:
+        raise ValueError("Unknown accuracy")
+    with _lock:
+        wireless_reader.keep(_scale(rid), step=step)
+    wireless_reader.changed()
+
+
 def live(rid: str) -> dict:
     """The weight right now, for a window that shows it; from now on the scale reports every second."""
     with _lock:
@@ -363,7 +377,7 @@ def about(r: dict) -> dict:
     """What the list of readers shows about a scale: where it stands, what hangs on it."""
     on = r.get("on") or {}
     out = {"at": r.get("at"), "spool": on.get("spool"), "spool_new": bool(on and not on.get("spool")), "why": _state(r["id"]).get("why"),
-           "rest_g": None, "spool_name": "", "hex": None, **({"zero_off": True, "calibrated": False} if r.get("zero_off") else {})}
+           "step": step_g(r), "rest_g": None, "spool_name": "", "hex": None, **({"zero_off": True, "calibrated": False} if r.get("zero_off") else {})}
     if on.get("spool"):
         with db.session() as conn:
             try:

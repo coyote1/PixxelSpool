@@ -3322,7 +3322,7 @@ function amsItem(t, short = false) {
   const what = empty ? (sc ? `${esc(L(live && sc.on ? sc.spool_new ? "New spool: add it to storage" : "Which spool is this?" : "no spool on it"))}<div class="sub">${esc(!live ? `${sc.name}: ${scaleState(sc).textContent}`
         : sc.on ? L("Turn it slowly on the scale until it beeps, or assign it here.") : L("Hang a spool on {0} and turn it until it beeps.", sc.name))}</div>`
       : isExt(t) ? `<span title="${esc(L("The printer can't tell whether a spool hangs here."))}">${esc(L("no spool assigned"))}</span>${setOnPrinter}` : T("amsEmpty"))
-    : sp ? `${title(sp)}<div class="sub">${sc ? `${esc(sc.name)} · ${live && !sc.on ? esc(L("taken off")) : left != null ? `<b data-scalerest="${esc(sc.id)}">${gkg(left)}</b>` : esc(scaleState(sc).textContent)}` : sp.ams_bound ? esc(sp.ams_auto ? L("assigned by PixxelSpool") : L("assigned by hand")) : esc(sp.bambu_no ?? "")} · ${T("amsHome")} ${esc(sp.slot_id ?? "–")}</div>`
+    : sp ? `${title(sp)}<div class="sub">${sc ? `${esc(sc.name)} · ${live && !sc.on ? esc(L("taken off")) : left != null ? `<b data-scalerest="${esc(sc.id)}">${scaleKg(sc, left)}</b>` : esc(scaleState(sc).textContent)}` : sp.ams_bound ? esc(sp.ams_auto ? L("assigned by PixxelSpool") : L("assigned by hand")) : esc(sp.bambu_no ?? "")} · ${T("amsHome")} ${esc(sp.slot_id ?? "–")}</div>`
     : t.match ? `${esc(t.match.line)} ${esc(cname(t.match))}<div class="sub">${esc(t.match.has_seed ? L("Unscanned spool on {0}", t.match.seed_slot ?? "–") : L("New spool, not in storage yet"))}</div>`
     : `${esc(t.state || t.type || L("Unknown spool"))}<div class="sub">${t.tray_uuid ? T("amsUnknown") : T("amsNoTag")}</div>`;
   // #111: the printer keeps reporting the last used slot after a print: only mark it while a print runs
@@ -6197,9 +6197,9 @@ async function spoolAction(s, act, sure = false) {
       show();
       dlg.querySelectorAll("[data-scaletake]").forEach((b) => {
         let d = scaleOf(b.dataset.scaletake);
-        const draw = () => { const ok = d?.online && d.on && d.steady && d.grams > 0; b.hidden = !d?.on; b.disabled = !ok; b.innerHTML = `${icon("pixxelscale")}<span>${esc(d?.name || "")}</span><b>${ok ? fmtW(scaleStep(d.id + "+", d.grams)) : "…"}</b>`; };
+        const draw = () => { const ok = d?.online && d.on && d.steady && d.grams > 0; b.hidden = !d?.on; b.disabled = !ok; b.innerHTML = `${icon("pixxelscale")}<span>${esc(d?.name || "")}</span><b>${ok ? fmtW(scaleAll(d)) : "…"}</b>`; };
         const stop = scaleWatch(b.dataset.scaletake, (x) => { d = x; draw(); }); draw(); pr.then(stop);
-        b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const f = dlg.querySelector("#dlginput"); f.value = inW(scaleStep(d.id + "+", d.grams)); f.focus(); };
+        b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const f = dlg.querySelector("#dlginput"); f.value = inW(scaleAll(d)); f.focus(); };
       });
       const v = await pr;
       if (v?.tare) { editBrandLine(s.line_id); return; }
@@ -15086,10 +15086,12 @@ $("#srvport").onchange = async () => { await saveSettings({ pn532_port: $("#srvp
 const scales = () => overview?.wreaders?.scales || [];
 const scaleOf = (id) => scales().find((c) => c.id === id);
 const scaleReady = (c) => c.online && c.calibrated && c.cell === "ok";
-// shown in steps of 5 g, finer it is not (scales.py: STEP_G); a step only changes when the weight has clearly left it
+// shown in the steps chosen for this scale (scales.py: STEPS); a step only changes when the weight has clearly left it
 const scaleSteps = {};
-const scaleStep = (key, g) => { const was = scaleSteps[key]; return was != null && Math.abs(g - was) < 4 ? was : (scaleSteps[key] = Math.round(g / 5) * 5); };
-const scaleRest = (c) => c.grams == null || c.tare_g == null ? null : scaleStep(c.id, Math.max(0, c.grams - c.tare_g));
+const scaleStep = (c, kind, g) => { const n = c.step || 5, key = `${c.id}/${kind}/${n}`, was = scaleSteps[key]; return was != null && Math.abs(g - was) < n * .8 ? was : (scaleSteps[key] = Math.round(g / n) * n); };
+const scaleRest = (c) => c.grams == null || c.tare_g == null ? null : scaleStep(c, "rest", Math.max(0, c.grams - c.tare_g));
+const scaleAll = (c) => scaleStep(c, "all", c.grams);      // with the spool
+const scaleKg = (c, g) => WUNIT() === "oz" || Math.round(g) < 1000 || c.step === 10 ? gkg(g) : nfix(g / 1000, 3) + " kg";
 const scaleState = (c) => !c.online ? { className: "bad", textContent: L("disconnected") }
   : c.cell === "none" ? { className: "bad", textContent: L("Weighing board not found"), title: L("Check the wires to the weighing board (HX711): VCC to 3V3, DT to 16, SCK to 17.") }
   : c.cell === "range" ? { className: "bad", textContent: L("Load cell not connected"), title: L("Check the four thin wires from the load cell to the weighing board (HX711).") }
@@ -15097,8 +15099,8 @@ const scaleState = (c) => !c.online ? { className: "bad", textContent: L("discon
   : { className: "ok", textContent: L("ready") };
 // what the rows at the external holder are made of; only the weight itself is written into them in place
 let scaleWas = "";
-const scaleSig = () => JSON.stringify(scales().map((c) => [c.id, c.name, c.on, c.spool, c.spool_new, c.online, c.cell, c.calibrated, c.at, c.why]));
-const scaleNums = () => document.querySelectorAll("[data-scalerest]").forEach((el) => { const c = scaleOf(el.dataset.scalerest), g = c && scaleRest(c); if (g != null) el.textContent = gkg(g); });
+const scaleSig = () => JSON.stringify(scales().map((c) => [c.id, c.name, c.on, c.spool, c.spool_new, c.online, c.cell, c.calibrated, c.at, c.why, c.step]));
+const scaleNums = () => document.querySelectorAll("[data-scalerest]").forEach((el) => { const c = scaleOf(el.dataset.scalerest), g = c && scaleRest(c); if (g != null) el.textContent = scaleKg(c, g); });
 // where it stands: "External spool holder · H2C" or on its own
 const scalePlace = (c) => !c.at ? L("Stands on its own") : [overview?.printers?.length > 1 ? overview.printers.find((p) => p.id === c.at.printer)?.name : "", traySlot(c.at.slot, c.at.printer)].filter(Boolean).join(" · ");
 function scaleRow(r, when, fw) {
@@ -15107,7 +15109,7 @@ function scaleRow(r, when, fw) {
   const hangs = !ok ? "" : !r.on ? `<span class="sub">${esc(L("Nothing on it"))}</span>`
     : sp ? `<button type="button" class="scalesp" data-scalespool="${r.spool}">${sw(sp)}<span>${title(sp)}</span></button>`
     : `<span class="sub">${esc(L(r.spool_new ? "New spool: add it to storage, then it gets its weight." : r.at ? "Spool without a read tag: turn it until it beeps, or assign it at the external holder." : "Spool without a read tag: turn it until it beeps."))}</span>`;
-  const big = ok && r.on ? (sp && g != null && r.why !== "empty" && r.why !== "too heavy" ? `<b>${gkg(g)}</b><small>${esc(L("Remaining"))}</small>` : r.grams != null ? `<b>${gkg(scaleStep(r.id + "+", r.grams))}</b><small>${esc(L("with spool"))}</small>` : "") : "";
+  const big = ok && r.on ? (sp && g != null && r.why !== "empty" && r.why !== "too heavy" ? `<b>${scaleKg(r, g)}</b><small>${esc(L("Remaining"))}</small>` : r.grams != null ? `<b>${scaleKg(r, scaleAll(r))}</b><small>${esc(L("with spool"))}</small>` : "") : "";
   return `<li class="scalerow" data-wr="${esc(r.id)}"><span class="scaleico ${st.className}">${icon("pixxelscale")}</span><div class="grow"><b>${esc(r.name)}</b>
       <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span> · ${esc(scalePlace(r))}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
       ${hangs}${st.title ? `<span class="sub wrfw bad">${esc(st.title)}</span>` : ""}
@@ -15119,6 +15121,7 @@ function scaleRow(r, when, fw) {
       ${big ? `<span class="scalebig${r.steady ? "" : " moving"}">${big}</span>` : ""}
       <span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
         <button type="button" role="menuitem" data-scaleset="place">${L("Where it stands")}</button><button type="button" role="menuitem" data-scaleset="zero">${L("Zero and calibrate")}</button>
+        <button type="button" role="menuitem" data-scaleprec>${L("Accuracy")}<small>${esc(L("in steps of {0}", fmtW(r.step || 5)))}</small></button>
         ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open the scale’s page")}</a>` : ""}
         <button type="button" role="menuitem" data-wrren>${L("Rename")}</button><button type="button" role="menuitem" class="danger" data-wrdel>${L("Remove")}</button></div></span></li>`;
 }
@@ -15127,6 +15130,29 @@ function scaleWatch(id, fn) {
   let on = true;
   (async () => { while (on) { let d = null; try { d = await api(`api/wreader/${id}/live`); } catch (e) {} if (on) fn(d); await new Promise((r) => setTimeout(r, 1000)); } })();
   return () => { on = false; };
+}
+// how finely it shows and enters the weight, and why not always to the gram; saved at once
+function scalePrecision(id) {
+  const c = scaleOf(id); if (!c) return;
+  const opts = [[1, L("To the gram"), L("The number changes often.")], [5, L("Recommended"), L("Calm and fine enough.")], [10, L("Very calm"), L("Only shows larger changes.")]];
+  const sh = ordSheet(L("Accuracy"), esc(L("In which steps should {0} show and enter the weight?", c.name)), `<div class="scaleat scaleprec" role="radiogroup" aria-label="${esc(L("Accuracy"))}">${opts.map(([n, t, s]) => `<button type="button" role="radio" data-step="${n}" aria-checked="${n === (c.step || 5)}"><b>${fmtW(n)}</b><span>${esc(t)}<small>${esc(s)}</small></span></button>`).join("")}</div>
+      <div class="scalenowline" hidden><span class="sub">${L("On the scale now")}</span><b></b></div>
+      <details class="scalewhy" open><summary>${L("Why not always to the gram?")}</summary><p>${esc(L("The load cell can measure to the gram. But each time you hang up a spool, it and the printed parts settle a little differently, and warmth and vibrations add to that. The same spool can therefore show several grams more or less."))}</p>
+      <p>${esc(L("Steps of 5 g keep the number calm, and you lose nothing: 5 g of PLA are only about 1.7 m of filament."))}</p>
+      <p>${esc(L("This changes only what is shown and entered, not how the scale measures. If the values are further apart, check that the load cell is firmly in place and that the spool hangs freely."))}</p></details>`,
+    `<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`, "scaledlg");
+  const w = sh.wrap, line = w.querySelector(".scalenowline");
+  let d = null;
+  const draw = () => { const on = d?.online && d.on && d.calibrated && d.grams != null; line.hidden = !on; if (on) line.querySelector("b").textContent = scaleKg(d, scaleAll(d)); };
+  const stop = scaleWatch(id, (x) => { d = x; draw(); });
+  sh.then(() => { stop(); drawWreaders(); });
+  w.onclick = async (e) => {
+    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
+    const b = e.target.closest("[data-step]"); if (!b) return;
+    try { await api(`api/wreader/${id}`, { method: "PATCH", body: { step: +b.dataset.step } }); } catch (x) { return toast(tr(x.message)); }
+    w.querySelectorAll("[data-step]").forEach((x) => x.setAttribute("aria-checked", x === b));
+    if (d) { d.step = +b.dataset.step; draw(); }
+  };
 }
 // the window to set it up: where it stands, zero, calibrate. at: open at this step ("place", "zero"), empty = from the start
 function setupScale(id, at = "") {
@@ -15265,6 +15291,7 @@ async function drawWreaders() {
   wrData = d; drawDevs(); wrOnly();
   if (!listChanged) return;
   $("#wrList").querySelectorAll("[data-scaleset]").forEach((btn) => btn.onclick = () => setupScale(btn.closest("li").dataset.wr, btn.dataset.scaleset));
+  $("#wrList").querySelectorAll("[data-scaleprec]").forEach((btn) => btn.onclick = () => scalePrecision(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-scalespool]").forEach((btn) => btn.onclick = async () => showSpool(await api(`api/spools/${btn.dataset.scalespool}`)));
   $("#wrList").querySelectorAll("[data-wrsleep]").forEach((sel) => sel.onchange = async () => {
     try { await api(`api/wreader/${sel.closest("li").dataset.wr}`, { method: "PATCH", body: { sleep_min: +sel.value } }); } catch (e) { toast(e.message); }

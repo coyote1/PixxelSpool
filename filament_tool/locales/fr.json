@@ -4184,5 +4184,20 @@
  "{0} spool in total": "{0} bobine au total",
  "Received from the slicer, but the print archive is switched off: {0}": "Reçu du trancheur, mais l’archive d’impression est désactivée : {0}",
  "Received from the slicer, but not added to the print queue: {0}": "Reçu du trancheur, mais pas ajouté à la file d’impression : {0}",
- "Hidden. If the printer reports it again, it shows up again.": "Masqué. Si l’imprimante le signale à nouveau, il réapparaît."
+ "Hidden. If the printer reports it again, it shows up again.": "Masqué. Si l’imprimante le signale à nouveau, il réapparaît.",
+ "Accuracy": "Précision",
+ "Calm and fine enough.": "Stable et assez fin.",
+ "In which steps should {0} show and enter the weight?": "Par quels pas {0} doit-elle afficher et enregistrer le poids ?",
+ "On the scale now": "Actuellement sur la balance",
+ "Only shows larger changes.": "N’affiche que les changements plus importants.",
+ "Recommended": "Recommandé",
+ "Steps of 5 g keep the number calm, and you lose nothing: 5 g of PLA are only about 1.7 m of filament.": "Des pas de 5 g gardent le chiffre stable, et tu n’y perds rien : 5 g de PLA ne font qu’environ 1,7 m de filament.",
+ "The load cell can measure to the gram. But each time you hang up a spool, it and the printed parts settle a little differently, and warmth and vibrations add to that. The same spool can therefore show several grams more or less.": "La cellule de pesée peut mesurer au gramme près. Mais à chaque accrochage, la bobine et les pièces imprimées se placent un peu différemment, et la chaleur et les vibrations s’y ajoutent. La même bobine peut donc afficher plusieurs grammes de plus ou de moins.",
+ "The number changes often.": "Le chiffre change souvent.",
+ "This changes only what is shown and entered, not how the scale measures. If the values are further apart, check that the load cell is firmly in place and that the spool hangs freely.": "Cela change seulement ce qui est affiché et enregistré, pas la façon dont la balance mesure. Si les valeurs s’écartent davantage, vérifie que la cellule de pesée est bien fixée et que la bobine pend librement.",
+ "To the gram": "Au gramme près",
+ "Unknown accuracy": "Précision inconnue",
+ "Very calm": "Très stable",
+ "Why not always to the gram?": "Pourquoi pas toujours au gramme près ?",
+ "in steps of {0}": "par pas de {0}"
 }

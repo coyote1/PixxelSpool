@@ -4184,5 +4184,20 @@
  "{0} spool in total": "{0} Rolle insgesamt",
  "Received from the slicer, but the print archive is switched off: {0}": "Vom Slicer empfangen, aber das Druckarchiv ist ausgeschaltet: {0}",
  "Received from the slicer, but not added to the print queue: {0}": "Vom Slicer empfangen, aber nicht in die Warteschlange gelegt: {0}",
- "Hidden. If the printer reports it again, it shows up again.": "Ausgeblendet. Meldet der Drucker sie neu, erscheint sie wieder."
+ "Hidden. If the printer reports it again, it shows up again.": "Ausgeblendet. Meldet der Drucker sie neu, erscheint sie wieder.",
+ "Accuracy": "Genauigkeit",
+ "Calm and fine enough.": "Ruhig und fein genug.",
+ "In which steps should {0} show and enter the weight?": "In welchen Schritten soll {0} das Gewicht anzeigen und eintragen?",
+ "On the scale now": "Gerade auf der Waage",
+ "Only shows larger changes.": "Zeigt nur größere Änderungen.",
+ "Recommended": "Empfohlen",
+ "Steps of 5 g keep the number calm, and you lose nothing: 5 g of PLA are only about 1.7 m of filament.": "Schritte von 5 g halten die Zahl ruhig, und dir fehlt dabei nichts: 5 g PLA sind nur etwa 1,7 m Filament.",
+ "The load cell can measure to the gram. But each time you hang up a spool, it and the printed parts settle a little differently, and warmth and vibrations add to that. The same spool can therefore show several grams more or less.": "Die Wägezelle kann aufs Gramm genau messen. Aber bei jedem Aufhängen setzen sich Rolle und gedruckte Teile etwas anders, dazu kommen Wärme und Erschütterungen. Dieselbe Rolle kann deshalb mehrere Gramm mehr oder weniger anzeigen.",
+ "The number changes often.": "Die Zahl ändert sich oft.",
+ "This changes only what is shown and entered, not how the scale measures. If the values are further apart, check that the load cell is firmly in place and that the spool hangs freely.": "Das ändert nur, was angezeigt und eingetragen wird, nicht wie die Waage misst. Liegen die Werte weiter auseinander, schau nach, ob die Wägezelle fest sitzt und die Rolle frei hängt.",
+ "To the gram": "Grammgenau",
+ "Unknown accuracy": "Unbekannte Genauigkeit",
+ "Very calm": "Sehr ruhig",
+ "Why not always to the gram?": "Warum nicht immer aufs Gramm?",
+ "in steps of {0}": "in Schritten von {0}"
 }
