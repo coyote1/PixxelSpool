@@ -2329,7 +2329,7 @@ async function startNews() {
 async function helloWindow(n) {
   const name = '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>';
   const p = [n.text, ...(n.lines || [])].map((t) => `<p>${esc(L(t))}</p>`).join("").replace("PixxelSpool", name)      // only the first one is pink and hops
-    .replace(/\[(.+?)\]/, `<a href="${GH_REPO}" target="_blank" rel="noopener">$1</a>`);
+    .replace(/\[([^\]]+)\](\(wish\))?/g, (_, t, w) => `<a href="${GH_REPO}${w ? "/issues/new?template=feature_request.yml" : ""}" target="_blank" rel="noopener">${t}</a>`);
   const shown = ask(`<div class="hellopic" aria-hidden="true"></div><div class="hellotext"><h3>${esc(L(n.title))}</h3>${p}<p class="hellosign" translate="no">pixxelhoff</p></div>`,
     { block: true, noCancel: true, keep: true, ok: L(n.button.label), cls: "hellodlg" });
   const pic = [...document.querySelectorAll(".hellodlg .hellopic")].pop();
