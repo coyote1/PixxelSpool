@@ -15,6 +15,8 @@ import xml.etree.ElementTree as ET
 from array import array
 from typing import Optional
 
+from . import zips
+
 MAX_UNZIPPED = 400 * 1024 * 1024
 
 
@@ -190,7 +192,7 @@ def _settings(z: zipfile.ZipFile) -> dict:
         if name in z.namelist():
             if z.getinfo(name).file_size > SETTINGS_MAX:
                 raise TooLarge("The file is too large.")
-            raw = z.read(name)
+            raw = zips.read(z, name)
             try:
                 return json.loads(raw)
             except ValueError:
@@ -284,7 +286,7 @@ def analyze(blob: bytes, progress=None) -> dict:
     sliced = False
     if "Metadata/slice_info.config" in names:
         try:
-            root = ET.fromstring(z.read("Metadata/slice_info.config"))
+            root = ET.fromstring(zips.read(z, "Metadata/slice_info.config"))
             for f in root.iter("filament"):
                 k = int(f.get("id", "0")) - 1
                 if 0 <= k < len(fil):
@@ -298,7 +300,7 @@ def analyze(blob: bytes, progress=None) -> dict:
     obj_ext, part_ext, obj_name = {}, {}, {}
     if "Metadata/model_settings.config" in names:
         try:
-            ms = ET.fromstring(z.read("Metadata/model_settings.config"))
+            ms = ET.fromstring(zips.read(z, "Metadata/model_settings.config"))
             for o in ms.iter("object"):
                 oid = o.get("id")
                 for md in o.findall("metadata"):
@@ -396,7 +398,7 @@ def analyze(blob: bytes, progress=None) -> dict:
     # sliced files (.gcode.3mf) usually carry no meshes: take the object names from slice_info.config
     if sliced and not parts_out:
         try:
-            root = ET.fromstring(z.read("Metadata/slice_info.config"))
+            root = ET.fromstring(zips.read(z, "Metadata/slice_info.config"))
             for o in root.iter("object"):
                 if o.get("skipped") != "true":
                     parts_out.append({"name": o.get("name") or "?", "filament": None, "volume_cm3": None, "est_g": None, "painted": False})

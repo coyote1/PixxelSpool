@@ -326,8 +326,8 @@ def passkeys_put(rows: list) -> None:
     (lost phone) would open the app again, and a foreign file could bring its own."""
     conn = db.connect()
     try:
-        for kind, name in conn.execute("SELECT type, name FROM sqlite_master WHERE name = 'passkeys'").fetchall():
-            conn.execute(f"DROP {'VIEW' if kind == 'view' else 'TABLE'} passkeys")
+        for kind, name in conn.execute("SELECT type, name FROM sqlite_master WHERE name = 'passkeys' COLLATE NOCASE").fetchall():
+            conn.execute(f"DROP {'VIEW' if kind == 'view' else 'TABLE'} passkeys")     # "PassKeys" is the same for SQLite
         conn.execute(_PK_TABLE)
         for r in rows:
             conn.execute(f"INSERT INTO passkeys ({','.join(r)}) VALUES ({','.join('?' * len(r))})", tuple(r.values()))

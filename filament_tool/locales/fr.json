@@ -706,7 +706,6 @@
  "Everything": "Tout",
  "Everything done?": "Tout est fait ?",
  "Everything else is up to you": "Le reste, c'est à toi de voir",
- "Everything in one ZIP file, e.g. for moving to another device": "Tout dans un seul fichier ZIP, p. ex. pour passer à un autre appareil",
  "Everything is already in order.": "Tout est déjà en ordre.",
  "Everything is back where it was.": "Tout est de nouveau à sa place.",
  "Everything is deleted: storage, history, statistics, print archive and pictures, settings, printer, Home Assistant, password, sign-ins, push, automatic backups and logs.": "Tout est supprimé : stock, historique, statistiques, archive d'impression et images, réglages, imprimante, Home Assistant, mot de passe, connexions, push, sauvegardes automatiques et journaux.",
@@ -836,7 +835,6 @@
  "Glass effect in switches": "Effet verre des sélecteurs",
  "Glow": "Glow",
  "Go back to an earlier version": "Revenir à une version antérieure",
- "Go back to {0}? The database stays as it is and is backed up first.": "Revenir à {0} ? La base de données reste telle quelle et est sauvegardée avant.",
  "Go on": "Continuer",
  "Good to know": "Bon à savoir",
  "Got it": "Compris",
@@ -4047,5 +4045,7 @@
  "Hang your spool on it, and PixxelSpool knows how much is left.": "Accroches-y ta bobine, et PixxelSpool sait ce qu’il reste.",
  "No more guessing: you see what is left live on the printer card.": "Fini de deviner : tu vois en direct ce qu’il reste sur la carte de l’imprimante.",
  "Our own scale to build yourself: it recognizes your spool and weighs it.": "Notre propre balance à construire toi-même : elle reconnaît ta bobine et la pèse.",
- "For the H2 series, as a table stand or for the wall. Holders for more Bambu Lab printers will follow bit by bit.": "Pour la série H2, sur pied ou au mur. Des supports pour d’autres imprimantes Bambu Lab suivront peu à peu."
+ "For the H2 series, as a table stand or for the wall. Holders for more Bambu Lab printers will follow bit by bit.": "Pour la série H2, sur pied ou au mur. Des supports pour d’autres imprimantes Bambu Lab suivront peu à peu.",
+ "Go back to {0}? The database stays as it is and is backed up first. What that version does not have yet, e.g. spare parts or the budget, is back after the next update.": "Revenir à {0} ? La base de données reste telle quelle et est sauvegardée avant. Ce que cette version n'a pas encore, p. ex. les pièces détachées ou le budget, est de retour après la prochaine mise à jour.",
+ "Spools, history, settings and invoices in one ZIP file. Not included: print archive, print pictures and paired readers.": "Bobines, historique, réglages et factures dans un seul fichier ZIP. Non inclus : archive d'impressions, images des impressions et lecteurs appairés."
 }

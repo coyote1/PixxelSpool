@@ -30,7 +30,7 @@ from . import db, jobnames, logic
 from .reader import ReaderThread
 from .homeassistant import HAThread
 from . import archive, auth, bambu, brands, camera, dye, habuttons, hms, host, logs, news, notices, offsite, printqueue, push, remote, stats, updater, vprinter
-from . import halink, scales, wireless_reader
+from . import halink, scales, wireless_reader, zips
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 logs.setup()
@@ -4302,11 +4302,11 @@ def _restore_upload(path: Path, pw: str):
                     # a tiny ZIP can unpack to gigabytes and take the device down: check the size first
                     if z.getinfo(name).file_size > (500 if name == "inventory.db" else 5) * 1024 * 1024:
                         raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
-                    files[name] = z.read(name)
+                    files[name] = zips.read(z, name)
             if "bambu.json" in files:      # #169: own printer pictures
                 for name in [n for n in names if _IMG_IN_ZIP.fullmatch(n)][:50]:
                     if z.getinfo(name).file_size <= 512 * 1024:
-                        files[name] = z.read(name)
+                        files[name] = zips.read(z, name)
     except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError):     # (RuntimeError: packed with a ZIP password)
         raise logic.InventoryError("The ZIP file is damaged")
     with zipfile.ZipFile(path) as z:
@@ -4338,9 +4338,9 @@ def backups_restore(payload: dict = Body(...)):
             with zipfile.ZipFile(kept) as z:
                 for name in z.namelist():
                     if name in _CRED_FILES or re.fullmatch(r"printer-images/[A-Za-z0-9_-]{1,40}\.img", name):
-                        files[name] = z.read(name)
+                        files[name] = zips.read(z, name)
                 if "absent.json" in z.namelist():
-                    remove = tuple(n for n in json.loads(z.read("absent.json")) if n in _CRED_FILES)
+                    remove = tuple(n for n in json.loads(zips.read(z, "absent.json")) if n in _CRED_FILES)
         except (zipfile.BadZipFile, OSError, ValueError) as e:
             logging.getLogger("backup").warning("Saved printer and Home Assistant files not usable: %s", e)
     return _restore(files, remove)
@@ -4384,7 +4384,7 @@ def _restore_invoices(z) -> tuple:
                 skipped += 1
                 continue
             try:
-                invoice.put_back(i.filename, z.read(i))
+                invoice.put_back(i.filename, zips.read(z, i))
                 done.add(Path(i.filename).stem)
             except (zipfile.BadZipFile, zlib.error, EOFError, OSError, NotImplementedError, RuntimeError) as e:
                 logging.getLogger("backup").warning("Invoice %s of the backup not usable: %s", i.filename, e)
@@ -4441,6 +4441,7 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         chk = sqlite3.connect(tmp)                       # triggers and views of the file do not come along, PixxelSpool makes its own
         for kind, name in chk.execute("SELECT type, name FROM sqlite_master WHERE type IN ('trigger', 'view')").fetchall():
             chk.execute(f'DROP {kind.upper()} IF EXISTS "{name.replace(chr(34), chr(34) * 2)}"')
+        chk.execute("DROP TABLE IF EXISTS passkeys")     # nor do its passkeys, not even for a moment
         chk.commit(); chk.close()
         srcc, dstc = sqlite3.connect(tmp), db.connect()
         try:

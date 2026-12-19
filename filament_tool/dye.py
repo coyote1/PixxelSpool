@@ -17,7 +17,7 @@ import zipfile
 import zlib
 from typing import Optional
 
-from . import db
+from . import db, zips
 
 MARK = "Metadata/pixxelspool.json"
 MAX_PIXELS = 1024 * 1024        # the slicer's pictures are 512 x 512 at most; anything far bigger is left alone
@@ -161,7 +161,7 @@ def copy(src, sha: str, plate: int, cols: list) -> Optional[str]:
                 n = "Metadata/" + n % plate
                 if n in names and z.getinfo(n).file_size <= 3 * 1024 * 1024:
                     try:
-                        done[n] = picture(z.read(n), cols)
+                        done[n] = picture(zips.read(z, n), cols)
                     except ValueError:
                         pass
         if not done:
@@ -197,7 +197,7 @@ def origin(z: zipfile.ZipFile) -> str:
     try:
         if z.getinfo(MARK).file_size > 1000:
             return ""
-        sha = json.loads(z.read(MARK)).get("sha")
+        sha = json.loads(zips.read(z, MARK)).get("sha")
         return sha if isinstance(sha, str) and _SHA.match(sha) else ""
     except (KeyError, OSError, ValueError, AttributeError, RuntimeError, EOFError, zipfile.BadZipFile, zlib.error):
         return ""

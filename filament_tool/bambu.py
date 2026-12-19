@@ -20,7 +20,7 @@ import threading
 import time
 from typing import Callable, Optional
 
-from . import db
+from . import db, zips
 
 log = logging.getLogger("bambu")
 CONFIG = db.DATA_DIR / "bambu.json"
@@ -949,7 +949,7 @@ def plate_pngs(z, plate) -> tuple:
         try:
             if z.getinfo(n).file_size > 3 * 1024 * 1024:
                 return None
-            b = z.read(n)
+            b = zips.read(z, n)
         except (KeyError, OSError, ValueError, RuntimeError, EOFError, zipfile.BadZipFile, zlib.error):    # ARC-9: damaged file
             return None
         return b if b.startswith(b"\x89PNG") else None
@@ -1142,7 +1142,7 @@ def print_file_plates(cfg: dict, path: str) -> list:
     try:
         if z.getinfo("Metadata/slice_info.config").file_size > 5 * 1024 * 1024:
             return []
-        root = ET.fromstring(z.read("Metadata/slice_info.config"))
+        root = ET.fromstring(zips.read(z, "Metadata/slice_info.config"))
     except (KeyError, ET.ParseError):
         return []
     out = []
@@ -1195,7 +1195,7 @@ def sliced_plate(z) -> int:
     import xml.etree.ElementTree as ET
     try:
         if z.getinfo("Metadata/slice_info.config").file_size <= 5 * 1024 * 1024:
-            ps = ET.fromstring(z.read("Metadata/slice_info.config")).findall("plate")
+            ps = ET.fromstring(zips.read(z, "Metadata/slice_info.config")).findall("plate")
             idx = [m.get("value") for p in ps for m in p.findall("metadata") if m.get("key") == "index"]
             if len(ps) == 1 and idx and str(idx[0]).isdigit():
                 return int(idx[0])
@@ -1212,7 +1212,7 @@ def real_plate(z, plate: int, jb: Optional[dict] = None, sent: int = 0) -> int:
     ps: dict = {}
     try:
         if z.getinfo("Metadata/slice_info.config").file_size <= 5 * 1024 * 1024:
-            for p in ET.fromstring(z.read("Metadata/slice_info.config")).findall("plate"):
+            for p in ET.fromstring(zips.read(z, "Metadata/slice_info.config")).findall("plate"):
                 meta = {m.get("key"): m.get("value") for m in p.findall("metadata")}
                 if str(meta.get("index") or "").isdigit():
                     ps[int(meta["index"])] = (_f(meta.get("prediction")) or 0) / 60
@@ -1254,7 +1254,7 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = F
         info["plate"] = plate
         info["png"] = plate_pngs(z, plate)
         info["data"] = buf          # for the print archive
-    root = ET.fromstring(z.read("Metadata/slice_info.config"))
+    root = ET.fromstring(zips.read(z, "Metadata/slice_info.config"))
     plates = root.findall("plate")
     pl = next((p for p in plates if any(m.get("key") == "index" and m.get("value") == str(plate) for m in p.findall("metadata"))),
               plates[0] if plates else None)

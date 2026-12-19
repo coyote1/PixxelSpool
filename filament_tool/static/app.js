@@ -1896,7 +1896,7 @@ const soldText = (p) => {
 };
 const SPOOL_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/></svg>`;
 const NOSPOOL_SVG = `<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="8" cy="8" r="2" fill="currentColor"/><path d="M2.5 13.5 13.5 2.5" stroke="currentColor" stroke-width="1.8"/></svg>`;
-const soldIcon = (p) => p.discontinued || !p.sold_as ? "" : `<span class="soldicon ${p.sold_as}" title="${esc(soldText(p))}" aria-label="${esc(soldText(p))}" role="img">${p.sold_as === "refill" ? NOSPOOL_SVG : SPOOL_SVG}</span>`;
+const soldIcon = (p) => p.discontinued || !p.sold_as ? "" : `<span class="soldicon ${esc(p.sold_as)}" title="${esc(soldText(p))}" aria-label="${esc(soldText(p))}" role="img">${p.sold_as === "refill" ? NOSPOOL_SVG : SPOOL_SVG}</span>`;
 // beta.15: line info (i): RRP, features and notes in the same order and wording for every line; warnings in red
 function lineNotes(i) {
   const n = [], ok = (t) => n.push([t, false]), warn = (t) => n.push([t, true]);
@@ -13376,7 +13376,7 @@ function supDialog(s, name = "") {
         ${field("suShip", L("Usual shipping"), `inputmode="decimal" data-money value="${s?.shipping != null ? esc(priceStr(s.shipping)) : ""}" placeholder="–"`)}`}
         ${field("suNote", L("Note"), `value="${esc(s?.note || "")}" autocomplete="off" placeholder="${esc(L("e.g. customer number, discount code"))}"`, "odate")}
       </div>${stats}${list}`,
-      `${s && !fixed ? (used ? `<button data-suhide>${L(s.hidden ? "Show again" : "Hide")}</button>` : `<button class="danger" data-sudel>${L("Delete")}</button>`) : ""}${s?.url ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener">${L("Open website")}</a>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-susave>${L("Save")}</button>`, "ordsmall supdlg");
+      `${s && !fixed ? (used ? `<button data-suhide>${L(s.hidden ? "Show again" : "Hide")}</button>` : `<button class="danger" data-sudel>${L("Delete")}</button>`) : ""}${/^https?:\/\//i.test(s?.url || "") ? `<a class="btn" href="${esc(s.url)}" target="_blank" rel="noopener">${L("Open website")}</a>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-susave>${L("Save")}</button>`, "ordsmall supdlg");
     sh.then(done);
     const w = sh.wrap, $w = (q) => w.querySelector(q);
     pickList($w("#suCar"));

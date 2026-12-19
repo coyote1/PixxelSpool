@@ -326,14 +326,27 @@ def _coarser(data: bytes, ends: list, k: int, merge: bool = True) -> tuple:
     return out, new_ends
 
 
+def _lines(text):
+    """The lines of a G-code file; one without an end (no G-code has that) must not fill the memory."""
+    rest = ""
+    while chunk := text.read(1 << 20):
+        lines = (rest + chunk).split("\n")
+        rest = lines.pop()
+        if len(rest) > 1 << 16:
+            rest = ""
+        yield from lines
+    if rest:
+        yield rest
+
+
 def build(f: Path, plate: int, detail: str = "std") -> tuple:
     """The preview of a plate of a print file (see above), not compressed, as head and segments (written one after
     the other, see cached). detail: the level (DETAIL), how many segments at most. KeyError: the plate has no G-code."""
     detail = detail if detail in DETAIL else "std"
-    from . import threemf
+    from . import threemf, zips
     name = f"Metadata/plate_{int(plate)}.gcode"
     with zipfile.ZipFile(f) as z:
-        info = z.getinfo(name)
+        info = zips.entry(z, name)
         st = threemf._settings(z)
         colors = st.get("filament_colour") or []
         colors = [str(c)[:7] for c in (colors if isinstance(colors, list) else [colors])]
@@ -342,7 +355,7 @@ def build(f: Path, plate: int, detail: str = "std") -> tuple:
         tol = next(t for mb, t in TOL if mb is None or info.file_size < mb * 1e6)
         p = _Paths(bed, origin, tol)
         with z.open(info) as raw:
-            p.run(io.TextIOWrapper(raw, encoding="utf-8", errors="replace"))
+            p.run(_lines(io.TextIOWrapper(raw, encoding="utf-8", errors="replace")))
     data, layers, thinned, hidden = p.result(DETAIL[detail])
     p.parts = None      # the segments by class are not needed any more (a Pi has little memory)
     zs = p.zs[:len(layers)]

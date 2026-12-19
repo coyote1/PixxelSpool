@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from . import db, dye, host, settings, toolpath
+from . import db, dye, host, settings, toolpath, zips
 
 log = logging.getLogger("archive")
 OUT, IN = db.DATA_DIR / "archive", db.DATA_DIR / "archive-backup"
@@ -78,7 +78,7 @@ def describe(z: zipfile.ZipFile) -> dict:
     plates = []
     try:
         if z.getinfo("Metadata/slice_info.config").file_size <= 5 * 1024 * 1024:
-            for p in ET.fromstring(z.read("Metadata/slice_info.config")).findall("plate"):
+            for p in ET.fromstring(zips.read(z, "Metadata/slice_info.config")).findall("plate"):
                 meta = {m.get("key"): m.get("value") for m in p.findall("metadata")}
                 if not str(meta.get("index") or "").isdigit():
                     continue

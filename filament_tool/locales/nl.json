@@ -706,7 +706,6 @@
  "Everything": "Alles",
  "Everything done?": "Alles klaar?",
  "Everything else is up to you": "De rest is aan jou",
- "Everything in one ZIP file, e.g. for moving to another device": "Alles in één ZIP-bestand, bijv. om naar een ander apparaat te verhuizen",
  "Everything is already in order.": "Alles is al op orde.",
  "Everything is back where it was.": "Alles ligt weer waar het was.",
  "Everything is deleted: storage, history, statistics, print archive and pictures, settings, printer, Home Assistant, password, sign-ins, push, automatic backups and logs.": "Alles wordt gewist: opslag, geschiedenis, statistieken, printarchief en afbeeldingen, instellingen, printer, Home Assistant, wachtwoord, aanmeldingen, push, automatische back-ups en logboeken.",
@@ -836,7 +835,6 @@
  "Glass effect in switches": "Glaseffect bij schakelaars",
  "Glow": "Glow",
  "Go back to an earlier version": "Terug naar een eerdere versie",
- "Go back to {0}? The database stays as it is and is backed up first.": "Terug naar {0}? De database blijft zoals ze is en er wordt eerst een back-up gemaakt.",
  "Go on": "Doorgaan",
  "Good to know": "Goed om te weten",
  "Got it": "Begrepen",
@@ -4047,5 +4045,7 @@
  "Hang your spool on it, and PixxelSpool knows how much is left.": "Hang je spoel eraan en PixxelSpool weet hoeveel er nog op zit.",
  "No more guessing: you see what is left live on the printer card.": "Nooit meer gokken: je ziet live op de printerkaart wat er nog over is.",
  "Our own scale to build yourself: it recognizes your spool and weighs it.": "Onze eigen weegschaal om zelf te bouwen: hij herkent je spoel en weegt hem.",
- "For the H2 series, as a table stand or for the wall. Holders for more Bambu Lab printers will follow bit by bit.": "Voor de H2-serie, als tafelstandaard of voor aan de muur. Houders voor meer printers van Bambu Lab volgen stap voor stap."
+ "For the H2 series, as a table stand or for the wall. Holders for more Bambu Lab printers will follow bit by bit.": "Voor de H2-serie, als tafelstandaard of voor aan de muur. Houders voor meer printers van Bambu Lab volgen stap voor stap.",
+ "Go back to {0}? The database stays as it is and is backed up first. What that version does not have yet, e.g. spare parts or the budget, is back after the next update.": "Terug naar {0}? De database blijft zoals ze is en er wordt eerst een back-up gemaakt. Wat die versie nog niet heeft, bijv. onderdelen of het budget, is na de volgende update weer terug.",
+ "Spools, history, settings and invoices in one ZIP file. Not included: print archive, print pictures and paired readers.": "Spoelen, geschiedenis, instellingen en facturen in één ZIP-bestand. Niet inbegrepen: printarchief, printafbeeldingen en gekoppelde lezers."
 }

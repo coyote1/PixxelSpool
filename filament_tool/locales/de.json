@@ -706,7 +706,6 @@
  "Everything": "Alles",
  "Everything done?": "Alles erledigt?",
  "Everything else is up to you": "Alles andere entscheidest du",
- "Everything in one ZIP file, e.g. for moving to another device": "Alles in einer ZIP-Datei, z. B. für den Umzug auf ein anderes Gerät",
  "Everything is already in order.": "Alles ist schon in Ordnung.",
  "Everything is back where it was.": "Alles ist wieder an seinem alten Platz.",
  "Everything is deleted: storage, history, statistics, print archive and pictures, settings, printer, Home Assistant, password, sign-ins, push, automatic backups and logs.": "Alles wird gelöscht: Lager, Verlauf, Statistik, Druckarchiv und Bilder, Einstellungen, Drucker, Home Assistant, Kennwort, Anmeldungen, Push, automatische Sicherungen und Protokolle.",
@@ -836,7 +835,6 @@
  "Glass effect in switches": "Glaseffekt bei Umschaltern",
  "Glow": "Leuchtend",
  "Go back to an earlier version": "Zurück auf eine frühere Version",
- "Go back to {0}? The database stays as it is and is backed up first.": "Zurück auf {0}? Die Datenbank bleibt, wie sie ist. Vorher wird automatisch gesichert.",
  "Go on": "Weitermachen",
  "Good to know": "Gut zu wissen",
  "Got it": "Alles klar",
@@ -4047,5 +4045,7 @@
  "Hang your spool on it, and PixxelSpool knows how much is left.": "Häng deine Rolle dran, und PixxelSpool weiß, was noch drauf ist.",
  "No more guessing: you see what is left live on the printer card.": "Nie wieder schätzen: Was noch drauf ist, siehst du live in der Druckerkarte.",
  "Our own scale to build yourself: it recognizes your spool and weighs it.": "Unsere eigene Waage zum Selberbauen: Sie erkennt deine Rolle und wiegt sie.",
- "For the H2 series, as a table stand or for the wall. Holders for more Bambu Lab printers will follow bit by bit.": "Für die H2-Reihe, als Tischständer oder für die Wand. Halter für weitere Drucker von Bambu Lab kommen nach und nach."
+ "For the H2 series, as a table stand or for the wall. Holders for more Bambu Lab printers will follow bit by bit.": "Für die H2-Reihe, als Tischständer oder für die Wand. Halter für weitere Drucker von Bambu Lab kommen nach und nach.",
+ "Go back to {0}? The database stays as it is and is backed up first. What that version does not have yet, e.g. spare parts or the budget, is back after the next update.": "Zurück auf {0}? Die Datenbank bleibt, wie sie ist. Vorher wird automatisch gesichert. Was es dort noch nicht gibt, z. B. Ersatzteile oder das Budget, ist nach dem nächsten Update wieder da.",
+ "Spools, history, settings and invoices in one ZIP file. Not included: print archive, print pictures and paired readers.": "Rollen, Verlauf, Einstellungen und Rechnungen in einer ZIP-Datei. Nicht dabei: Druckarchiv, Druckbilder und gekoppelte Leser."
 }
