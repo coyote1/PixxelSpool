@@ -1116,7 +1116,7 @@ const TABBAR = ["storage", "printerview", "print", "shop"];
   cap.addEventListener("click", (e) => { if (document.body.classList.contains("tabmin")) { e.stopPropagation(); e.preventDefault(); tabMin(false); } }, true);
   document.body.append(bar);
 })();
-const tabbarOn = () => matchMedia("(max-width: 700px)").matches && !document.body.classList.contains("rail");
+const tabbarOn = () => matchMedia("(max-width: 700px)").matches;
 function syncTabbar() {
   for (const b of document.querySelectorAll("#tabbar [data-view]")) {
     const s = document.querySelector(`#nav [data-view="${b.dataset.view}"]`);
@@ -1179,7 +1179,7 @@ function lensFollow(knob, c) {
     const flat = knob._flat, w = parseFloat(cs.width) || 100;
     const base = flat ? 1 / k : ring ? 1 - lift * 0.9 / k : 1;
     const d = flat ? (ring ? 7 : 2) / w * Math.min(1, lift / 0.04) : lift * (ring ? 0.26 : 0.05);
-    mv.querySelectorAll(":scope > .lenscopy").forEach((l, i) => { l.style.transformOrigin = o; l.style.setProperty("transform", `scale(${base * (1 + d * (i - 1))})`, "important"); });   // (the rail pins its transform with !important)
+    mv.querySelectorAll(":scope > .lenscopy").forEach((l, i) => { l.style.transformOrigin = o; l.style.setProperty("transform", `scale(${base * (1 + d * (i - 1))})`, "important"); });
   });
 }
 // the real labels are left out where the lens covers them: their blur behind the glass is not strong enough in the small
@@ -1204,7 +1204,7 @@ function lensRide(knob, host, anim) {
   anim.finished.catch(() => {}).then(() => { if (knob._ride === id) { knob._ride++; lensHide(knob, host, false); knob.classList.remove("lift"); setTimeout(() => { if (!knob.classList.contains("lift")) c.remove(); }, 320); } });
 }
 // keyframes: lift in place, glide over with a stretch along the way, overshoot a little, sink back.
-// rects with left/width (and top/height for the top bar and the rail); the stretch goes along the longer move
+// rects with left/width (and top/height for the top bar); the stretch goes along the longer move
 function lensFrames(from, to, lifted = false, up = LENS_UP) {   // up: how high the lens lifts (its scale)
   const keys = Object.keys(to), vert = "top" in to && Math.abs(to.top - from.top) > Math.abs(to.left - from.left);
   const at = (t, grow) => {
@@ -1356,7 +1356,7 @@ function closeNav() { document.body.classList.remove("navopen"); $("#navdim").hi
 $("#burger").onclick = () => (document.body.classList.contains("navopen") ? closeNav() : openNav());
 $("#navdim").onclick = closeNav;
 $("#tabmore").onclick = () => (document.body.classList.contains("navopen") ? closeNav() : openNav());
-// sliding glass knob behind the active tab (top bar, tab row and rail; the drawer menu keeps its plain highlight)
+// sliding glass knob behind the active tab (top bar and tab row; the drawer menu keeps its plain highlight)
 const tabKnob = Object.assign(document.createElement("span"), { className: "tabknob", ariaHidden: "true" });
 $("#nav").prepend(tabKnob);
 let knobAt = null;
@@ -1398,21 +1398,21 @@ headRO?.observe($("header"));
   if (window.ResizeObserver) new ResizeObserver(edges).observe(side); }
 // top bar: how narrow it has to be so that everything stays in one row (the steps are in style.css, data-fit)
 function fitHeader() {
-  const h = $("header"), bell = $("#bell"), b = document.body.classList, was = h.dataset.fit || "0";
-  if (innerWidth <= 700 || b.contains("rail") || b.contains("railicons")) { delete h.dataset.fit; return; }
+  const h = $("header"), bell = $("#bell"), was = h.dataset.fit || "0";
+  if (innerWidth <= 700) { delete h.dataset.fit; return; }
   const end = h.getBoundingClientRect().right - parseFloat(getComputedStyle(h).paddingRight) + 1;
   let n = 0;
   for (; n < 5; n++) { h.dataset.fit = n; if (bell.getBoundingClientRect().right <= end) break; }
   if (n > 4) h.dataset.fit = n = 4;
+  $("#nav").querySelectorAll("button[data-view]").forEach((x) => { if (n === 4) x.title = x.textContent.trim(); else x.removeAttribute("title"); });   // icons only: the name as a tooltip
   if (String(n) === was) return;
-  $("#nav").querySelectorAll("button[data-view]").forEach((x) => { if (n === 4) x.title = x.textContent.trim(); else x.removeAttribute("title"); });
   moveTabKnob(false); sizeSearch();
 }
 addEventListener("resize", fitHeader);
 if (window.ResizeObserver) { const r = new ResizeObserver(fitHeader); r.observe($("#nav")); r.observe($("#stats")); r.observe($("header")); }
 document.fonts?.ready.then(fitHeader);
 let knobT; addEventListener("resize", () => { clearTimeout(knobT); knobT = setTimeout(() => moveTabKnob(false), 160); });
-// the tabs can change size without a window resize (labels shown or hidden in the rail, Safari toolbars): the
+// the tabs can change size without a window resize (labels shown or hidden, Safari toolbars): the
 // highlight then stayed at the old size and position
 if (window.ResizeObserver) new ResizeObserver(() => { clearTimeout(knobT); knobT = setTimeout(() => moveTabKnob(false), 60); }).observe($("#nav"));
 document.fonts?.ready.then(() => moveTabKnob(false));
@@ -7746,33 +7746,7 @@ function switchTheme(fn) {
 }
 document.querySelectorAll("[data-theme-opt]").forEach((b) => (b.onclick = () => switchTheme(() => { setPref("theme", b.dataset.themeOpt); applyTheme(); })));
 applyTheme();
-// Navigation layout (rail on "auto"), after Apple's HIG:
-//  - iPhone Duo unfolded in landscape and phones in landscape (701px+): vertical controls at the side (rail)
-//  - iPad and other tablets: rail at the right in landscape, tab bar at the top in portrait
-//  - phones in portrait (also the iPhone Duo, folded and unfolded): tab bar at the bottom
-// The rail is off unless it is chosen in the options ("auto" or "on"). PCs never get it automatically.
-const UA = navigator.userAgent;
-const RAIL_AUTO = ["(horizontal-viewport-segments: 2)", "(orientation: landscape)", "(max-height: 560px)"].map((q) => matchMedia(q));
-const TOUCH_DEVICE = navigator.maxTouchPoints > 0 && !/Windows|CrOS|Linux x86_64/.test(UA) && /iPad|iPhone|Android|Macintosh/.test(UA);
-const PHONE = /iPhone|iPod/.test(UA) || /Android.*Mobile/.test(UA);
-function railWanted() {
-  if (RAIL_AUTO[0].matches) return true;
-  return TOUCH_DEVICE && RAIL_AUTO[1].matches && (!PHONE || innerWidth >= 701);
-}
-function applyRail() {
-  const p = pref("siderail", pref("navrail", "") === "on" ? "on" : "off");   // off unless chosen; "navrail": up to 1.1 "auto" was the default
-  const on = p === "on" || (p === "auto" && railWanted());
-  document.body.classList.toggle("rail", on);
-  document.body.classList.toggle("railicons", on && (TOUCH_DEVICE || PHONE || RAIL_AUTO[2].matches || innerWidth < 701));
-  if (on) document.body.classList.remove("navopen");
-  document.querySelectorAll("#nav [data-view]").forEach((b) => (b.title = b.querySelector("span")?.textContent.trim() || ""));
-  document.querySelectorAll("[data-rail-opt]").forEach((b) => b.classList.toggle("on", b.dataset.railOpt === p));
-  requestAnimationFrame(() => moveTabKnob(false));
-}
-RAIL_AUTO.forEach((m) => m.addEventListener?.("change", applyRail));
-let railT; addEventListener("resize", () => { clearTimeout(railT); railT = setTimeout(applyRail, 150); });
-document.querySelectorAll("[data-rail-opt]").forEach((b) => (b.onclick = () => { setPref("siderail", b.dataset.railOpt); applyRail(); }));
-applyRail();
+const PHONE = /iPhone|iPod/.test(navigator.userAgent) || /Android.*Mobile/.test(navigator.userAgent);
 $("#phoneopen") && ($("#phoneopen").onclick = phoneTip);
 $("#hamovebtn").onclick = haMove;
 $("#newsopen") && ($("#newsopen").onclick = () => showNews("latest"));
@@ -15656,7 +15630,7 @@ document.addEventListener("click", (e) => { const n = e.target.closest(".jobname
 document.addEventListener("keydown", (e) => { const n = e.target.closest?.(".jobname[data-file]"); if (n && n.dataset.file && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); renameJob(n); } });
 // ------------------------------------------------------------ short tour after the wizard
 // A few spotlights on the main parts of the screen. Each step names candidate elements; the first visible one is
-// highlighted, so the tour fits every navigation layout (hamburger, top bar, tab row, rail).
+// highlighted, so the tour fits every navigation layout (hamburger, top bar, tab row).
 const TOUR = [
   { sel: ["#panel"], title: "Place a spool", text: "It all starts here: place a spool on the reader. PixxelSpool recognizes it and shows you where it belongs." },
   { sel: ["header .search"], title: "Search", text: "Type a color, number, line or place, and you instantly see where the matching spool is." },

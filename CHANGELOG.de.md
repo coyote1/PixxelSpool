@@ -71,6 +71,7 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Neuigkeiten nach einem Update** als Kacheln mit dem Wichtigsten; alle Änderungen stehen darunter und jederzeit unter Optionen › Über. Das alte Willkommensfenster von 1.2 ist weg.
 - **Die Seite „Drucken“ heißt jetzt „Aufträge“** und hat ein eigenes Symbol: neben „Drucker“ war sie leicht zu verwechseln.
 - **Optionen aufgeräumt:** Auf jeder Seite steht das Wichtige offen oben, der Rest lässt sich aufklappen. Lager zeigt deine Regale als Bild, System hat Karten für Sicherung, Kennwort, Fernzugriff und Speicherplatz. „Drucker und Geräte“ heißt jetzt „Geräte und Verbindungen“.
+- **Menü am Rand entfernt:** Am Computer und Tablet steht die Navigation immer oben, am Handy unten.
 - **Home Assistant Marketplace:** die Anleitung zur Integration folgt dem neuen Weg ab Home Assistant 2026.11, früher HACS (danke an @mohoel).
 - **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“.
 
