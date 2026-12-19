@@ -4063,5 +4063,10 @@
  "Meanwhile added on another device and deleted by applying: {0}": "Inzwischen auf einem anderen Gerät angelegt und wird beim Übernehmen gelöscht: {0}",
  "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Jedes Feld ist ein Platz in deinem Lager. Tippe auf eine Rolle, um sie anzusehen. Ohne Leser legst du Rollen unter Optionen › Rolle manuell hinzufügen an.",
  "PixxelSpool is not reachable. Is it running, and is this device in the same network?": "PixxelSpool ist nicht erreichbar. Läuft es, und ist dieses Gerät im selben Netzwerk?",
- "The connection broke off during the upload": "Die Verbindung ist beim Hochladen abgebrochen"
+ "The connection broke off during the upload": "Die Verbindung ist beim Hochladen abgebrochen",
+ "Heavier than a full spool: zero the scale again, or check the weights of this filament.": "Schwerer als eine volle Rolle: Stell die Waage neu auf null oder prüfe die Gewichte dieses Filaments.",
+ "This spool is marked as empty, its weight was not taken.": "Diese Rolle ist als leer markiert, ihr Gewicht wurde nicht übernommen.",
+ "That did not work. Please try again.": "Das hat nicht geklappt. Bitte versuch es noch mal.",
+ "Something still seems to hang on the scale. If you set it to zero like this, every weight is wrong afterwards.": "Auf der Waage scheint noch etwas zu hängen. Wenn du sie so auf null stellst, stimmt danach kein Gewicht mehr.",
+ "Set to zero anyway": "Trotzdem auf null stellen"
 }

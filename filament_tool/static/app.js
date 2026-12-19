@@ -2288,6 +2288,7 @@ async function refresh() {
   const first = !overview;
   overview = await api("api/overview");
   if (first && scales().length) drawWreaders();      // drawn before the printers' names were known
+  if (first) drawAudit();
   if (SORT.on && !SORT.before) sortReplay();   // planned sort changes stay visible while new data comes in
   applyLang(); fillSettings();
   drawJob(); checkFit();
@@ -8906,6 +8907,7 @@ function drawAuditFree() {
 let auditAuto = false;   // set by a scan or a button on the current slot: when the slot is then complete, go on by itself
 let auditNext = null;    // the timer for that
 function drawAudit() {
+  if (!overview) return;       // the page was just opened: refresh() draws it once the spools are known
   const box = $("#auditbox");
   $("#auditstart").hidden = audit.active;
   document.body.classList.toggle("auditing", !!audit.active);
@@ -8994,7 +8996,7 @@ function drawAuditReport() {
       <button class="small" data-aelse="${sp.id}" title="${esc(L("It lies on another slot: tap that slot in the storage."))}">${L("Elsewhere …")}</button>
       <button class="small danger" data-aempty="${sp.id}">${L("Mark as empty")}</button>
       <button class="small danger" data-adel="${sp.id}" title="${esc(L("Lost or given away: the counter of empty spools stays as it is."))}">${L("Delete")}</button></span></li>`).join("")}</ul>` : ""}
-    ${!mis.length && !missing.length ? `<p>${L("Everything matches.")} 👍</p>` : ""}
+    ${ok && !mis.length && !missing.length && !audit.unknown ? `<p>${L("Everything matches.")}</p>` : ""}
     <div class="actions"><button id="aback">${L("Continue checking")}</button><button class="primary" id="astop">${L("Finish check")}</button></div></div>`;
   bindAudit();
 }

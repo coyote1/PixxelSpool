@@ -4063,5 +4063,10 @@
  "Meanwhile added on another device and deleted by applying: {0}": "Ajouté entre-temps sur un autre appareil et supprimé en appliquant : {0}",
  "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Chaque case est un emplacement de ton stockage. Touche une bobine pour la voir. Sans lecteur, ajoute des bobines sous Options › Ajouter une bobine manuellement.",
  "PixxelSpool is not reachable. Is it running, and is this device in the same network?": "PixxelSpool est injoignable. Est-il démarré, et cet appareil est-il sur le même réseau ?",
- "The connection broke off during the upload": "La connexion a été interrompue pendant l’envoi"
+ "The connection broke off during the upload": "La connexion a été interrompue pendant l’envoi",
+ "Heavier than a full spool: zero the scale again, or check the weights of this filament.": "Plus lourde qu’une bobine pleine : remets la balance à zéro ou vérifie les poids de ce filament.",
+ "This spool is marked as empty, its weight was not taken.": "Cette bobine est marquée comme vide, son poids n’a pas été repris.",
+ "That did not work. Please try again.": "Ça n’a pas marché. Réessaie.",
+ "Something still seems to hang on the scale. If you set it to zero like this, every weight is wrong afterwards.": "Il semble y avoir encore quelque chose sur la balance. Si tu la mets à zéro ainsi, plus aucun poids ne sera juste.",
+ "Set to zero anyway": "Mettre à zéro quand même"
 }

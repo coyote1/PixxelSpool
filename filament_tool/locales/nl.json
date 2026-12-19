@@ -4063,5 +4063,10 @@
  "Meanwhile added on another device and deleted by applying: {0}": "Intussen op een ander apparaat toegevoegd en wordt bij toepassen verwijderd: {0}",
  "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually.": "Elk vak is een plek in je opslag. Tik op een spoel om die te bekijken. Zonder lezer voeg je spoelen toe via Opties › Spoel handmatig toevoegen.",
  "PixxelSpool is not reachable. Is it running, and is this device in the same network?": "PixxelSpool is niet bereikbaar. Draait het, en zit dit apparaat in hetzelfde netwerk?",
- "The connection broke off during the upload": "De verbinding is verbroken tijdens het uploaden"
+ "The connection broke off during the upload": "De verbinding is verbroken tijdens het uploaden",
+ "Heavier than a full spool: zero the scale again, or check the weights of this filament.": "Zwaarder dan een volle spoel: zet de weegschaal opnieuw op nul of controleer de gewichten van dit filament.",
+ "This spool is marked as empty, its weight was not taken.": "Deze spoel is als leeg gemarkeerd, het gewicht is niet overgenomen.",
+ "That did not work. Please try again.": "Dat is niet gelukt. Probeer het opnieuw.",
+ "Something still seems to hang on the scale. If you set it to zero like this, every weight is wrong afterwards.": "Er lijkt nog iets aan de weegschaal te hangen. Als je hem zo op nul zet, klopt daarna geen enkel gewicht meer.",
+ "Set to zero anyway": "Toch op nul zetten"
 }
