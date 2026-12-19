@@ -24,6 +24,8 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 
 ### Added
 - **PixxelScale neo (beta):** the spool holder to build yourself that reads the spool and weighs it. As the external spool of your printer, PixxelSpool knows which spool hangs there and shows live what is left. Setting it up (zero, calibrate) goes step by step in the app, and when weighing a spool you take over its weight with one tap. Parts, wiring and firmware are on the build page of the readers. It comes for the H2 series, as a table stand and for the wall; holders for more Bambu Lab printers will follow bit by bit. Still a beta: parts, housing and firmware can change.
+- **Pairing readers and the scale without typing:** PixxelSpool finds new devices in your network by itself, one click on “Pair” is enough.
+- **New device page:** readers and the PixxelScale have a clear page of their own in five languages, with plain messages when pairing goes wrong and a test for the buzzer (reader firmware 0.5.5).
 - **Cards for Home Assistant:** printers, AMS, your storage as a shelf of colors and what to buy on your dashboard, all together or each on its own. Plus small ones: Mini, Next print with a start button, Find a spool, Nearly empty and Usage. In the PixxelSpool look, the Bubble style or the colors of your theme. There is also a sensor “Spools in storage” with every spool as a list. Options › Home Assistant shows how to add them. Comes with the next version of the integration. Idea and first version: @mohoel, thank you!
 - **Camera in a small window** (computer and tablet): a button on the camera picture takes it out of the card. The window stays in front on every page; move it, and drag its corners to make it as large as you need. Every device remembers place and size.
 - **Electricity per print:** if the printer is on a measuring plug in Home Assistant, choose its meter there and enter your price per kWh. Every print then shows what it used and what that cost, and the statistics show the sum per month and project (thanks @mohoel for the idea).
@@ -92,8 +94,6 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **A spool tapped in “Plan a project”, “Check 3MF” or “Color from picture”:** its card opens in view instead of behind the window.
 - **Options › Appearance:** “Chosen spool pulses” and “Dim the other spools” are kept after a reload.
 - **Safari no longer slows down:** when PixxelSpool stayed open in Safari for hours during a print, its memory grew until the page was reloaded. In the camera mode Max, the small picture is now much lighter; the large window still shows every frame at full resolution.
-- **Pairing readers and the scale without typing:** PixxelSpool finds new devices in your network by itself, one click on “Pair” is enough.
-- **New device page:** readers and the PixxelScale have a clear page of their own in five languages, with plain messages when pairing goes wrong and a test for the buzzer (reader firmware 0.5.5).
 - **Camera in Safari:** after a few visits to the printer page on iPhone, iPad or Mac the app loaded nothing any more, because old camera pictures stayed connected.
 - **Keyboard on the iPhone:** the field you type in is no longer behind the keyboard. Numbers are selected when you tap them, and the page behind stays where it was.
 - **“Spools to put back” under “Today”** responds: with one spool its card opens, with several the list lights up.

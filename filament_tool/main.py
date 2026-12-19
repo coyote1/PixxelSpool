@@ -2889,7 +2889,7 @@ def _auto_assign(pid: str) -> None:
         return
     broadcast({"type": "changed"})
     pname = _pname(pid)     # DRU-5: with several printers the toast and the bell say which one
-    broadcast({"type": "autoassign", "spool": sp, "slot": new[0]["name"], "printer_name": pname})
+    broadcast({"type": "autoassign", "spool": sp, "slot": new[0]["name"], "printer": pid, "printer_name": pname})
     # also in the bell (and as push): the note below goes after a few seconds; the spool's sheet can undo it
     what = f"{sp.get('line') or ''} {sp.get('color_name') or ''}".strip()
     if pname:

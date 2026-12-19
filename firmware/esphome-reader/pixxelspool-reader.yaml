@@ -510,8 +510,8 @@ script:
     then:
       - lambda: |-
           std::string s = id(token).state.empty() ? (why.empty() ? "Not paired: enter the PixxelSpool address, then the pairing code" : "Not paired: " + why)
-                        : !why.empty() ? "Paired with PixxelSpool (pairing again: " + why + ")"
-                        : id(no_answer) ? "Paired, but PixxelSpool does not answer" : "Paired with PixxelSpool";
+                        : std::string(id(no_answer) ? "Paired, but PixxelSpool does not answer" : "Paired with PixxelSpool")
+                          + (why.empty() ? "" : " (pairing again: " + why + ")");
           id(pair_state).publish_state(s);      // also when it is the same: the page waits for it after pairing again
   - id: show_sleep       # sleep_min (0 = never) in the "Sleep after" select, not counted as a change on this page
     mode: queued

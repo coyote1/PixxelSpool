@@ -3268,7 +3268,7 @@ function drawJob() {
       const spare = r.spare ? `<br><span class="sub">${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b>${r.spare.in_cabinet ? "" : " (" + L("reserve") + ")"}</span>`
         : isBad(r) && sp ? `<br><span class="sub">${L("No spare spool in storage")}</span>` : "";
       return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}><span class="jobst">${ST[r.state][0]}</span>
-        <span class="grow"><b>${esc(slotName(r.slot, j.printer))}</b> · ${what}<br><span class="sub">${L("needs {0} g", Math.round(r.need_g))}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " · " + L(r.weighed ? "{0} g left (weighed)" : "approx. {0} g left", r.have_g) : ""} · ${ST[r.state][1]}${r.backup?.length ? " · " + L("then {0}", backupNames(r)) : ""}</span>${spare}</span></li>`;
+        <span class="grow"><b>${esc(traySlot(r.slot, j.printer))}</b> · ${what}<br><span class="sub">${L("needs {0} g", Math.round(r.need_g))}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " · " + L(r.weighed ? "{0} g left (weighed)" : "approx. {0} g left", r.have_g) : ""} · ${ST[r.state][1]}${r.backup?.length ? " · " + L("then {0}", backupNames(r)) : ""}</span>${spare}</span></li>`;
     }).join("")}</ul></div>`;
   };
   const warn = shown.some((j) => j.rows.some(isBad));
@@ -3288,13 +3288,13 @@ function drawJob() {
 const amsBadge = (sp) => /^AMS /.test(sp.ams_slot || "") ? T("inAms", amsWhere(sp)) : amsWhere(sp);
 // DRU-5: an AMS slot with the printer's name in front when there are several printers (printer_name is empty with one)
 // printers with two nozzles have two external holders: 254 ("External spool") feeds the left nozzle, 255 the right one
-const slotName = (name, pid) => /^External spool( 2)?$/.test(name || "") && (overview?.ams || []).filter((t) => t.printer === pid && isExt(t)).length > 1
+const traySlot = (name, pid) => /^External spool( 2)?$/.test(name || "") && (overview?.ams || []).filter((t) => t.printer === pid && isExt(t)).length > 1
   ? (name.length > 14 ? L("External spool right") : L("External spool left")) : tr(name);
-const trayWhere = (t) => (t?.printer_name ? `${t.printer_name} · ` : "") + slotName(t?.name, t?.printer);
+const trayWhere = (t) => (t?.printer_name ? `${t.printer_name} · ` : "") + traySlot(t?.name, t?.printer);
 function amsWhere(sp) {
   if (!sp?.ams_slot) return "";
   const ps = overview?.printers || [], p = ps.length > 1 && ps.find((x) => x.id === sp.printer_id);
-  return p ? `${p.name} · ${slotName(sp.ams_slot, sp.printer_id)}` : slotName(sp.ams_slot, sp.printer_id);
+  return p ? `${p.name} · ${traySlot(sp.ams_slot, sp.printer_id)}` : traySlot(sp.ams_slot, sp.printer_id);
 }
 // external holder without a tag: the printer only reports the selected profile, not a real spool
 const isExt = (t) => !/^AMS /.test(t.name);
@@ -3321,7 +3321,7 @@ function amsItem(t, short = false) {
   // #111: the printer keeps reporting the last used slot after a print: only mark it while a print runs
   const busy = PACTIVE.includes((printerData?.printers || []).find((p) => p.id === t.printer)?.state);
   return `<li class="${empty ? "empty" : ""} ${t.active && busy ? "active" : ""}" ${sp ? `data-spool="${sp.id}"` : ""}>
-    <span class="slotname">${esc(short ? tr(t.name).split(" · ").pop() : slotName(t.name, t.printer))}${!empty && t.fit?.length ? ` <button class="fitwarn${t.fit.some((i) => i.level === "no") ? " no" : ""}" data-fitinfo="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Does not suit the nozzle or the printer"))}" aria-label="${esc(L("Does not suit the nozzle or the printer"))}">⚠</button>` : ""}${!short && t.own_power && / · Slot 1$/.test(t.name) ? ` <span class="pwr" title="${esc(L("This AMS has its own power supply"))}" aria-label="${esc(L("This AMS has its own power supply"))}">⚡</span>` : ""}</span>${empty ? "" : sp ? sw(sp) : sw(col)}
+    <span class="slotname">${esc(short ? tr(t.name).split(" · ").pop() : traySlot(t.name, t.printer))}${!empty && t.fit?.length ? ` <button class="fitwarn${t.fit.some((i) => i.level === "no") ? " no" : ""}" data-fitinfo="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Does not suit the nozzle or the printer"))}" aria-label="${esc(L("Does not suit the nozzle or the printer"))}">⚠</button>` : ""}${!short && t.own_power && / · Slot 1$/.test(t.name) ? ` <span class="pwr" title="${esc(L("This AMS has its own power supply"))}" aria-label="${esc(L("This AMS has its own power supply"))}">⚡</span>` : ""}</span>${empty ? "" : sp ? sw(sp) : sw(col)}
     <span class="what">${what}${pct != null ? `<div class="bar ${remainCls(pct)}"><i style="width:${pct}%"></i></div>` : ""}${!sp && t.assignable && (!live || sc.on && !sc.spool_new)
       ? `<button class="small assignbtn" data-assign="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Tell PixxelSpool which of your spools this is"))}">${L("Assign spool")}</button>` : ""}</span>
     ${pct != null ? `<span class="pct">${pct} %</span>` : ""}
@@ -3432,7 +3432,7 @@ async function amsSlotMenu(b) {
     : [{ label: L("Load"), value: "load" }];
   const choices = [...load, ams && t.loaded && { label: L("Unload"), value: "unload" },
     ams && { label: L("Read again"), value: "reread" }, t.spool?.ams_bound && { label: L("Send to the printer"), value: "slot_info" }].filter(Boolean);
-  const v = await ask(t.spool ? `${t.spool.line} ${cname(t.spool)}` : t.type || slotName(t.name, t.printer), { title: slotName(t.name, t.printer), cls: "stack", choices });
+  const v = await ask(t.spool ? `${t.spool.line} ${cname(t.spool)}` : t.type || traySlot(t.name, t.printer), { title: traySlot(t.name, t.printer), cls: "stack", choices });
   if (!v) return;
   try {
     if (v === "reread") await api("api/printer/reread", { method: "POST", body: { printer: t.printer, entity: t.entity } });
@@ -3578,9 +3578,9 @@ document.addEventListener("click", async (e) => {
   if (fi) {
     e.stopPropagation();
     const t = (overview?.ams || []).find((x) => x.entity === fi.dataset.fitinfo && (!fi.dataset.printer || x.printer === fi.dataset.printer));
-    if (t?.fit?.length) ask(`<p>${esc(L("{0} does not suit the nozzle or the printer:", [t.spool?.line || t.match?.line, t.spool ? cname(t.spool) : t.match ? cname(t.match) : ""].filter(Boolean).join(" ") || tr(t.name)))}</p>
+    if (t?.fit?.length) ask(`<p>${esc(L("{0} does not suit the nozzle or the printer:", [t.spool?.line || t.match?.line, t.spool ? cname(t.spool) : t.match ? cname(t.match) : ""].filter(Boolean).join(" ") || traySlot(t.name, t.printer)))}</p>
       <ul class="fitlist">${t.fit.map((i) => `<li><span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span></li>`).join("")}</ul>`,
-      { block: true, warn: true, noCancel: true, title: slotName(t.name, t.printer) });
+      { block: true, warn: true, noCancel: true, title: traySlot(t.name, t.printer) });
   } else if (as) {
     e.stopPropagation(); as.disabled = true;
     const t = (overview?.ams || []).find((x) => x.entity === as.dataset.assign && (!as.dataset.printer || x.printer === as.dataset.printer));
@@ -3679,7 +3679,7 @@ async function assignTray(t) {
   try {
     const sp = await api("api/ams/assign", { method: "POST", body: { entity: t.entity, printer: t.printer || "", spool_id: Number(sel.value) } });
     await refresh();
-    showSpool(sp, null, L("Assigned to <b>{0}</b>. When the slot is empty again, PixxelSpool reminds you to put it back on <b>{1}</b>.", esc(slotName(t.name, t.printer)), esc(sp.slot_id ?? "–")));
+    showSpool(sp, null, L("Assigned to <b>{0}</b>. When the slot is empty again, PixxelSpool reminds you to put it back on <b>{1}</b>.", esc(traySlot(t.name, t.printer)), esc(sp.slot_id ?? "–")));
     beep(true); return true;
   } catch (err) { toast(tr(err.message)); beep(false); return false; }
 }
@@ -5632,7 +5632,7 @@ async function checkFit() {
   if (!j) return;
   localStorage.setItem("fitSeen", JSON.stringify([...seen, `${j.printer}|${j.task || j.name}`].slice(-30)));
   const rows = j.fit.map((f) => `<li><span class="sw" style="background:${esc(f.hex || "#ccc")}"></span><div><b>${esc([f.line, f.color].filter(Boolean).join(" "))}</b>
-    <span class="sub">${esc(slotName(f.slot, j.printer))}</span><br>${f.issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div></li>`).join("");
+    <span class="sub">${esc(traySlot(f.slot, j.printer))}</span><br>${f.issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div></li>`).join("");
   fitAsking = true;
   const off = await noteOnce(`<p>${esc(L("The print {0} uses filament that does not suit the nozzle or the printer:", j.name || L("Print job")))}</p><ul class="fitlist">${rows}</ul>`,
     { title: L("Check the filament"), warn: true });
@@ -6667,7 +6667,7 @@ function connectLive() {
     }
     // a spool scanned just before went into an AMS slot without a Bambu tag: assigned there by itself
     if (msg.type === "autoassign") {
-      toast(L("{0} assigned to {1}.", `${msg.spool.line} ${cname(msg.spool)}`, (msg.printer_name ? `${msg.printer_name} · ` : "") + tr(msg.slot)),   // DRU-5
+      toast(L("{0} assigned to {1}.", `${msg.spool.line} ${cname(msg.spool)}`, (msg.printer_name ? `${msg.printer_name} · ` : "") + traySlot(msg.slot, msg.printer)),   // DRU-5
         { label: L("Undo"), run: async () => {
           try { await api(`api/spools/${msg.spool.id}/unassign`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }   // DRU-3: say why
           await refresh(); } }, 30000);
@@ -10113,7 +10113,7 @@ function pcheck(pid) {
     const sp = r.spool, bad = r.state === "tight" || r.state === "short";
     const spare = bad ? (r.spare ? `<span class="nb">${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b></span>` : sp ? `<span class="nb">${L("no spare spool")}</span>` : "") : "";
     const backup = r.backup?.length ? " · " + L("then {0}", backupNames(r, true)) : "";
-    return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}>${sp ? sw(sp) : ""}<span class="grow">${esc(slotName(r.slot, pid).replace("AMS 1 · ", ""))}<span class="sub">${fmtW(r.need_g)}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " " + L(r.weighed ? "of {0} g (weighed)" : "of approx. {0} g", r.have_g) : ""}${backup}${spare ? `<br>${spare}` : ""}</span></span>
+    return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}>${sp ? sw(sp) : ""}<span class="grow">${esc(traySlot(r.slot, pid).replace("AMS 1 · ", ""))}<span class="sub">${fmtW(r.need_g)}${r.low ? " · " + L("spool almost empty") : r.have_g != null ? " " + L(r.weighed ? "of {0} g (weighed)" : "of approx. {0} g", r.have_g) : ""}${backup}${spare ? `<br>${spare}` : ""}</span></span>
       <span class="jobst"><i aria-hidden="true">${ST[r.state][0]}</i> ${ST[r.state][1]}</span></li>`;
   }).join("")}</ul>`;
 }
@@ -11950,7 +11950,7 @@ async function printAgain(sha, pre = {}) {
   // another material altogether: its temperatures are fixed in the file, so it cannot be chosen (archive.wrong_material)
   const wrongMat = (fe, s) => { const w = (x) => String(x || "").toUpperCase().split(/[-\s]+/).filter(Boolean)[0]; return !!s && !!w(fe.type) && !!w(s.type) && w(fe.type) !== w(s.type); };
   const slotOpts = (p, fe) => {
-    const opt = (s, off) => `<option value="${s.gid}"${off ? " disabled" : String(st.slots[fe.id]) === String(s.gid) ? " selected" : ""}>${esc(tr(s.name))} · ${esc(slotName(p, s))}${!off && !sameType(fe.type, s.type) ? " – " + esc(L("other material")) : ""}</option>`;
+    const opt = (s, off) => `<option value="${s.gid}"${off ? " disabled" : String(st.slots[fe.id]) === String(s.gid) ? " selected" : ""}>${esc(traySlot(s.name, p.id))} · ${esc(slotName(p, s))}${!off && !sameType(fe.type, s.type) ? " – " + esc(L("other material")) : ""}</option>`;
     const no = p.slots.filter((s) => wrongMat(fe, s));
     return p.slots.filter((s) => !no.includes(s)).map((s) => opt(s)).join("") + (no.length ? `<optgroup label="${esc(L("Other material: slice again in Bambu Studio"))}">${no.map((s) => opt(s, true)).join("")}</optgroup>` : "");
   };
@@ -12017,7 +12017,7 @@ async function printAgain(sha, pre = {}) {
     if (!state(s.have_g)) return "";
     const left = s.low ? L("spool almost empty") : L(s.weighed ? "{0} left on the spool (weighed)" : "approx. {0} left on the spool", fmtW(s.have_g));
     const more = (s.same || []).map((g) => slotOf(p, g)).filter((o) => o?.have_g > needs(o.gid));      // the AMS goes on with the same filament there
-    const how = state(s.have_g + more.reduce((n, o) => n + o.have_g - needs(o.gid), 0)), names = more.map((o) => tr(o.name)).join(", "), then = names ? ` · ${L("then {0}", names)}` : "";
+    const how = state(s.have_g + more.reduce((n, o) => n + o.have_g - needs(o.gid), 0)), names = more.map((o) => traySlot(o.name, p.id)).join(", "), then = names ? ` · ${L("then {0}", names)}` : "";
     if (!how) return `<p class="sub rphint rpleft">${esc(left + then)}</p>`;
     const cur = traySpool(p, s), spare = cur && allSpools().find((x) => x.product_id === cur.product_id && x.id !== cur.id && x.in_cabinet && x.status === "stored");
     return `<p class="rphint rpleft warnc"><span>⚠︎ ${esc(L(how === "tight" ? "Tight: {0}" : s.weighed ? "Not enough: {0}" : "Probably not enough: {0}", left) + then)}</span>${s.low && how === "tight"
@@ -12041,10 +12041,10 @@ async function printAgain(sha, pre = {}) {
     const p = prn(), fils = pl()?.filaments || [], other = [], twice = new Map();
     for (const fe of fils) {
       const s = slotOf(p, st.slots[fe.id]); if (!s) continue;
-      if (!sameType(fe.type, s.type)) other.push(`${fe.type} → ${tr(s.name)} (${s.type})`);
+      if (!sameType(fe.type, s.type)) other.push(`${fe.type} → ${traySlot(s.name, p.id)} (${s.type})`);
       twice.set(s.gid, [...(twice.get(s.gid) || []), fe]);
     }
-    const shared = [...twice].filter(([, fs]) => new Set(fs.map((fe) => fe.color)).size > 1).map(([gid]) => tr(slotOf(p, gid).name));
+    const shared = [...twice].filter(([, fs]) => new Set(fs.map((fe) => fe.color)).size > 1).map(([gid]) => traySlot(slotOf(p, gid).name, p.id));
     if (other.length || shared.length) {
       const sep = ", ", oth = other.join(sep), shr = shared.join(sep);
       const t = [other.length ? L("Another material than the print file asks for: {0}.", oth) : "",
@@ -14443,7 +14443,7 @@ let scaleWas = "";
 const scaleSig = () => JSON.stringify(scales().map((c) => [c.id, c.name, c.on, c.spool, c.spool_new, c.online, c.cell, c.calibrated, c.at, c.why]));
 const scaleNums = () => document.querySelectorAll("[data-scalerest]").forEach((el) => { const c = scaleOf(el.dataset.scalerest), g = c && scaleRest(c); if (g != null) el.textContent = gkg(g); });
 // where it stands: "External spool holder · H2C" or on its own
-const scalePlace = (c) => !c.at ? L("Stands on its own") : [overview?.printers?.length > 1 ? overview.printers.find((p) => p.id === c.at.printer)?.name : "", slotName(c.at.slot, c.at.printer)].filter(Boolean).join(" · ");
+const scalePlace = (c) => !c.at ? L("Stands on its own") : [overview?.printers?.length > 1 ? overview.printers.find((p) => p.id === c.at.printer)?.name : "", traySlot(c.at.slot, c.at.printer)].filter(Boolean).join(" · ");
 function scaleRow(r, when, fw) {
   const st = scaleState(r), ok = st.className === "ok", g = scaleRest(r);
   const sp = r.spool ? { line: r.spool_name, hex: r.hex, ...(r.color || {}) } : null;
@@ -14486,7 +14486,7 @@ function setupScale(id, at = "") {
   const body = (s) => {
     const now = (d || scaleOf(id))?.at || null;
     if (s === "place") return `<h4>${L("Where does it stand?")}</h4><div class="scaleat" role="radiogroup">
-      ${holders.map((h, i) => `<button type="button" role="radio" data-sat="${i}" aria-checked="${same(now, where(h))}"><span class="sapic">${printerPic(overview?.printers?.find((p) => p.id === h.printer))}</span><span><b>${esc(h.printer_name || L("Printer"))}</b><small>${esc(slotName(h.name, h.printer))}</small></span></button>`).join("")}
+      ${holders.map((h, i) => `<button type="button" role="radio" data-sat="${i}" aria-checked="${same(now, where(h))}"><span class="sapic">${printerPic(overview?.printers?.find((p) => p.id === h.printer))}</span><span><b>${esc(h.printer_name || overview?.printers?.find((p) => p.id === h.printer)?.name || L("Printer"))}</b><small>${esc(traySlot(h.name, h.printer))}</small></span></button>`).join("")}
       <button type="button" role="radio" data-sat="-1" aria-checked="${!now}"><span class="sapic">${icon("pixxelscale")}</span><span><b>${L("On its own")}</b><small>${L("Table or wall")}</small></span></button></div>
       <p class="sub">${esc(now ? L("PixxelSpool then knows which spool hangs there and what is left.") : L("Hang a spool on it, it is weighed, then put it away again."))}</p>`;
     if (s === "zero") return `<h4>${L("Take off only the spool")}</h4><div class="scaleoff">
@@ -14497,7 +14497,7 @@ function setupScale(id, at = "") {
       <label class="kpi scalecal"><span class="sub">${L("Its weight")}</span><span class="kin"><input id="scaleg" inputmode="decimal" value="${esc(inW(+grams))}"><span class="sub">${WSYM()}</span></span></label>`;
     return `<h4>${L("The scale is ready")}</h4><p>${esc((d || scaleOf(id))?.at ? L("Hang a spool on it and turn it slowly until it beeps. PixxelSpool then assigns it to the holder, enters what is left and reminds you to put it back once you take it off.") : L("Hang a spool on it and turn it slowly until it beeps. PixxelSpool then enters what is left."))}</p>`;
   };
-  let shown = -1;
+  let shown = -1, moved = 0;
   const draw = () => {
     w.querySelectorAll(".scalesteps li").forEach((li, i) => { li.className = i < step ? "ok" : i === step ? "on" : ""; });
     // every step lies in the same place, the others unseen: the window keeps its size, the steps fade into each other
@@ -14509,13 +14509,14 @@ function setupScale(id, at = "") {
       box.querySelector(".sbnow").animate([{ opacity: 0, transform: `translateX(${18 * dir}px)` }, { opacity: 1, transform: "none" }], { duration: 280, delay: 110, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" });
       q(".scalenow").animate([{ opacity: 0 }, { opacity: 1 }], { duration: 320 });
     }
+    if (shown !== step) moved = Date.now();
     shown = step; q(".scalelive").dataset.step = steps[step]; q("[data-sback]").classList.toggle("gone", !step || step === 3); tick();
     q("#scaleg")?.addEventListener("input", (e) => { const v = outW(plainNum(e.target.value)); if (v) { grams = String(v); setPref("scaleCal", grams); } tick(); });
   };
   const tick = () => {
     const c = d || scaleOf(id) || {}, st = scaleState(c), bad = st.className === "bad", o = d?.order, num = q(".scalenow b"), note = q(".scalenow .sub"), next = q("[data-snext]");
     if (busy && o && o.do === busy && o.state !== "waiting" && Date.now() - sent > 1200) {
-      const ok = o.state === "ok"; err = ok ? "" : busy === "zero" ? L("That did not work: the weight was not steady. Leave the scale alone for a moment and try again.") : L("That did not work: the weight was not steady, nothing hangs on the scale, or a spool was on it when you set it to zero. Then go back and set it to zero again.");
+      const ok = o.state === "ok"; err = ok ? "" : busy === "zero" ? L("That did not work: the weight was not steady. Leave the scale alone for a moment and try again.") : L("That did not work. Is something hanging on it, and was it empty when you set it to zero?");
       busy = ""; if (ok) { step++; return draw(); }
     }
     // PixxelSpool was restarted meanwhile: the order is gone
@@ -14536,7 +14537,8 @@ function setupScale(id, at = "") {
       try { await api(`api/wreader/${id}`, { method: "PATCH", body: { at: where(holders[+p.dataset.sat]) } }); if (d) d.at = where(holders[+p.dataset.sat]); await refresh(); } catch (x) { toast(tr(x.message)); }
       return draw();
     }
-    if (e.target.closest("[data-sback]")) { step--; err = busy = ""; return draw(); }
+    if (shown >= 0 && Date.now() - moved < 450) return;      // the second click of a double click meant the step before
+    if (e.target.closest("[data-sback]")) { if (step) step--; err = busy = ""; return draw(); }
     if (!e.target.closest("[data-snext]")) return;
     if (step === 3) return sh.close(true);
     if (!step) { if (at === "place") return sh.close(true); step = 1; return draw(); }

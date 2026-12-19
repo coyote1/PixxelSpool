@@ -95,13 +95,14 @@ label.f{display:block;font-size:.88rem;color:var(--quiet);margin-bottom:12px}lab
 details{margin-top:4px}section>details:first-child{margin:0}summary{cursor:pointer;font-weight:600;padding:6px 0;list-style:none;display:flex;align-items:center;gap:8px}summary::-webkit-details-marker{display:none}summary::after{content:"";width:8px;height:8px;margin-left:auto;border:solid var(--quiet);border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);transition:transform .2s}[open]>summary::after{transform:rotate(225deg) translate(-2px,-2px)}details+details{border-top:1px solid var(--line);margin-top:8px;padding-top:8px}.paired #pair{order:1}.paired #more{order:2}.paired footer{order:3}#pair:has(details:not([open])),#more{padding:12px 20px}pre{margin:6px 0 0;max-height:240px;overflow:auto;font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--quiet)}
 .upd{display:flex;gap:8px;flex-wrap:wrap}.upd input{flex:1 1 200px;width:auto;min-width:0}footer{display:flex;justify-content:center}footer select{width:auto;border-radius:99px;font-size:.9rem;min-height:38px}
 [hidden]{display:none!important}.off section:not(#state){opacity:.45;pointer-events:none}
+@media(max-width:480px){.state{flex-wrap:wrap}.state>div{flex:1 1 200px}#open{flex:1 1 100%;text-align:center}}
 @media(max-width:430px){.row.act{flex-wrap:wrap}.row.act>div{flex:1 1 100%}}
 @media(prefers-reduced-motion:reduce){.xx i{animation:none}}`;
 const ICONS = { ok: '<path d="m5 12.5 4.5 4.5L19 7.5"/>', link: '<path d="M10 14a4 4 0 0 0 6 .4l2.600-2.600a4 4 0 0 0-5.700-5.700L11.500 7.500M14 10a4 4 0 0 0-6-.4l-2.600 2.600a4 4 0 0 0 5.700 5.700l1.400-1.400"/>', bad: '<path d="M12 7v6M12 17h.01"/>' };
 
 const row = (id, name, sub = "", right = "") => `<div class="row${right.includes("<form") ? " act" : ""}" id="${id}"><div><b>${t(name)}</b><span class="sub">${sub && t(sub)}</span></div>${right || '<span class="tag"></span>'}</div>`;
 function build() {
-  const scale = has("sensor/Weight"), bat = has("switch/Battery fitted"), keep = { a: $("#addr")?.value, c: $("#code")?.value, g: $("#grams")?.value };
+  const scale = has("sensor/Weight"), bat = has("switch/Battery fitted"), keep = { t: $("#addr")?.dataset.typed, a: $("#addr")?.value, c: $("#code")?.value, g: $("#grams")?.value };
   document.documentElement.lang = lang;
   document.title = scale ? "PixxelScale neo" : `PixxelSpool ${t("NFC reader")}`;
   $("esp-app").innerHTML = `<header><b translate="no">Pi<span class="xx"><i>x</i><i>x</i></span>el${scale ? "Scale neo" : "Spool"}<small id="name"></small></b></header>
@@ -123,7 +124,7 @@ function build() {
   <footer><select aria-label="Language">${Object.entries(LANGS).map(([k, n]) => `<option value="${k}"${k === lang ? " selected" : ""}>${n}</option>`).join("")}</select></footer>`;
   $("pre").textContent = log.join("\n");
   wire();
-  $("#addr").value = keep.a || val("text/PixxelSpool address") || ""; $("#code").value = keep.c || "";
+  $("#addr").value = keep.a || val("text/PixxelSpool address") || ""; if (keep.t) $("#addr").dataset.typed = "1"; $("#code").value = keep.c || "";
   if (scale) $("#grams").value = keep.g || val("text/Known weight in grams") || "1000";
   $("#pair details").open = !paired() || !!keep.c;
   draw();
@@ -138,6 +139,7 @@ function wire() {
   const press = (box, name, then) => { const b = $(`${box} button`); if (b) b.onclick = () => send(`button/${name}/press`).then(then, () => { b.disabled = false; }); };
   const still = () => { $("#smsg").textContent = t("Keep it still: a high tone means done."); clearTimeout(still.t); still.t = setTimeout(() => { if ($("#smsg")) $("#smsg").textContent = ""; }, 8000); };
   press("#zero", "Zero", still); press("#snd", "Sound test"); press("#wire", "Wiring test");
+  for (const x of [$("#addr"), $("#grams")]) if (x) x.oninput = () => { x.dataset.typed = "1"; };
   if ($("#cal")) $("#cal form").onsubmit = async (e) => {
     e.preventDefault(); const g = parseInt($("#grams").value, 10), m = $("#smsg"); m.className = "msg";
     if (!(g >= 100 && g <= 5000)) { m.textContent = t("Enter a weight from 100 to 5000 g."); return; }
@@ -164,23 +166,26 @@ function wire() {
 function answer(s) {
   if (!wait) return;
   const bad = /wrong code/i.test(s) ? "Wrong code, or it has run out. Make a new one in PixxelSpool." : /no answer/i.test(s) ? "No PixxelSpool answers at this address." : s === "failed" ? "That did not work." : "";
-  if (!bad && !s.startsWith("Paired")) return;
+  if (!bad && !s.startsWith("Paired with")) return;
   clearTimeout(wait); wait = null; $("#pair button").disabled = false;
   const m = $("#pair .msg"); m.className = bad ? "msg" : "msg ok"; m.textContent = bad ? t(bad) : "";
-  if (!bad) { $("#code").value = ""; $("#pair details").open = false; scrollTo({ top: 0, behavior: "smooth" }); }
+  if (!bad) { $("#code").value = ""; delete $("#addr").dataset.typed; $("#pair details").open = false; scrollTo({ top: 0, behavior: "smooth" }); }
 }
 const tag = (id, text, color, sub) => { const r = $(id); if (!r) return; const x = r.querySelector(".tag"); x.textContent = text; x.style.setProperty("--c", color ? `var(--${color})` : "var(--quiet)"); if (sub != null) r.querySelector(".sub").textContent = sub; };
 function draw() {
   if (!$("#state")) return;
   const s = status(), p = paired(), lost = p && /not answer/.test(s);
+  const fine = val("binary_sensor/NFC module") && !val("binary_sensor/Loose contact") && (!has("sensor/Weight") || typeof val("sensor/Weight") === "number" && val("binary_sensor/Calibrated") !== false);
   const [ico, col, head, sub] = !online ? ["bad", "warn", "No connection", has("sensor/Weight") ? "The device is switched off or restarting." : "The device is switched off, restarting or asleep. Press its button to wake it."]
     : lost ? ["bad", "warn", "PixxelSpool does not answer", "Is it running, and is the address still right? The device keeps trying."]
-    : p ? ["ok", "good", "Connected to PixxelSpool", "Everything is ready."] : ["link", "accent", "Pair with PixxelSpool", ""];
+    : p ? ["ok", "good", "Connected to PixxelSpool", fine ? "Everything is ready." : ""] : ["link", "accent", "Pair with PixxelSpool", ""];
   const addr = val("text/PixxelSpool address") || "", url = /^https?:\/\//.test(addr) ? addr : "";
   document.body.classList.toggle("off", !online);
   $("#state").hidden = online && !p; $("esp-app").classList.toggle("paired", p);
   $(".state").style.setProperty("--c", `var(--${col})`); $(".state svg").innerHTML = ICONS[ico];
   $(".state h2").textContent = t(head); $(".state .sub").textContent = sub && t(sub);
+  // set from PixxelSpool meanwhile: shown, unless somebody is typing there
+  for (const [id, v] of [["#addr", addr], ["#grams", val("text/Known weight in grams")]]) { const x = $(id); if (x && v && !x.dataset.typed && x !== document.activeElement) x.value = v; }
   $("#open").hidden = !online || !p || !url; if (url) $("#open").href = url;
   $("#pair summary").textContent = t(p ? "Pair again" : "Pair with PixxelSpool");
   $("#name").textContent = [String(info.title || "").replace(/^.* /, ""), val("text_sensor/IP address")].filter(Boolean).join(" · ");
@@ -219,7 +224,7 @@ function listen() {
     if (fresh) { clearTimeout(built); built = setTimeout(() => { if (need() || !$("#state")) build(); else draw(); }, 120); } else draw();
   });
   es.addEventListener("log", (e) => { alive(); log.push(String(e.data).replace(/\x1b\[[\d;]*m/g, "")); if (log.length > 200) log.shift(); const p = $("pre"); if (p?.offsetParent) { p.textContent = log.join("\n"); p.scrollTop = p.scrollHeight; } });
-  es.onerror = () => { online = false; draw(); };
+  es.onerror = () => { online = false; draw(); if (es.readyState === 2) { es.close(); clearTimeout(again); again = setTimeout(listen, 3000); } };     // 2: the browser has given up
 }
 let shown = "";
 const need = () => { const k = ["sensor/Weight", "switch/Battery fitted", "select/Sleep after", "button/Sound test"].filter(has).join(); const n = k !== shown; shown = k; return n; };

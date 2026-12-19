@@ -24,6 +24,8 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 
 ### Neu
 - **PixxelScale neo (Beta):** der Rollenhalter zum Selberbauen, der die Rolle liest und wiegt. Als externe Spule am Drucker weiß PixxelSpool, welche Rolle dort hängt, und zeigt live, was noch drauf ist. Einrichten (Tarieren, Kalibrieren) geht Schritt für Schritt in der App, und beim Wiegen übernimmst du das Gewicht mit einem Tipp. Teile, Kabelplan und Firmware stehen auf der Bauseite der Leser. Es gibt sie für die H2-Reihe, als Tischständer und für die Wand; Halter für weitere Drucker von Bambu Lab kommen nach und nach. Noch eine Beta: Teile, Gehäuse und Firmware können sich ändern.
+- **Leser und Waage koppeln ohne Abtippen:** PixxelSpool findet neue Geräte in deinem Netzwerk selbst, ein Klick auf „Koppeln“ genügt.
+- **Neue Geräteseite:** Leser und PixxelScale haben eine eigene, übersichtliche Seite in fünf Sprachen, mit klaren Meldungen, wenn beim Koppeln etwas nicht stimmt, und einem Test für den Summer (Leser-Firmware 0.5.5).
 - **Karten für Home Assistant:** Drucker, AMS, dein Lager als Farbregal und der Einkauf auf dem Dashboard, alles zusammen oder einzeln. Dazu kleine Karten: Mini, Nächster Druck mit Startknopf, Rolle finden, Fast leer und Verbrauch. Im PixxelSpool-Look, im Bubble-Stil oder in den Farben deines Themas. Neu ist auch der Sensor „Rollen im Lager“ mit allen Rollen als Liste. Wie du sie anlegst, steht unter Optionen › Home Assistant. Kommt mit der nächsten Version der Integration. Idee und erste Fassung: @mohoel, danke!
 - **Kamera im kleinen Fenster** (Computer und Tablet): Ein Knopf auf dem Kamerabild löst es aus der Karte. Das Fenster bleibt auf jeder Seite vorn, du verschiebst es und ziehst es an den Ecken so groß, wie du es brauchst. Jedes Gerät merkt sich Platz und Größe.
 - **Stromkosten je Druck:** Hängt der Drucker an einer Steckdose mit Messung in Home Assistant, wählst du dort ihren Zähler und trägst deinen Preis pro kWh ein. Jeder Druck zeigt dann Verbrauch und Kosten, die Statistik die Summe pro Monat und Projekt (danke an @mohoel für die Idee).
@@ -92,8 +94,6 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Rolle in „Projekt planen“, „3MF prüfen“ oder „Farbe aus Bild“ angetippt:** Die Rollenkarte öffnet sich sichtbar statt hinter dem Fenster.
 - **Optionen › Darstellung:** „Gewählte Rolle pulsiert“ und „Andere Rollen abdunkeln“ gelten auch nach dem Neuladen.
 - **Safari wird nicht mehr langsam:** Lief PixxelSpool während eines Drucks stundenlang in Safari, wuchs der Speicher, bis die Seite neu geladen wurde. Im Kameramodus „Max“ ist das kleine Bild jetzt viel sparsamer, das große Fenster zeigt weiter jedes Bild in voller Auflösung.
-- **Leser und Waage koppeln ohne Abtippen:** PixxelSpool findet neue Geräte in deinem Netzwerk selbst, ein Klick auf „Koppeln“ genügt.
-- **Neue Geräteseite:** Leser und PixxelScale haben eine eigene, übersichtliche Seite in fünf Sprachen, mit klaren Meldungen, wenn beim Koppeln etwas nicht stimmt, und einem Test für den Summer (Leser-Firmware 0.5.5).
 - **Kamera in Safari:** Nach ein paar Besuchen der Druckerseite am iPhone, iPad oder Mac lud die App nichts mehr, weil alte Kamerabilder verbunden blieben.
 - **Tastatur am iPhone:** Das Feld, in das du tippst, liegt nicht mehr hinter der Tastatur. Zahlen sind beim Antippen markiert, und die Seite dahinter bleibt, wo sie war.
 - **„Rollen zurücklegen“ unter „Heute“** reagiert: Bei einer Rolle öffnet sich ihre Karte, bei mehreren leuchtet die Liste auf.

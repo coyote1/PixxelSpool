@@ -7,6 +7,7 @@ usual way (wireless_reader.pair). Only devices found here a moment ago are ever 
 """
 from __future__ import annotations
 
+import http.client
 import ipaddress
 import json
 import logging
@@ -144,8 +145,11 @@ def _ask(seconds: float) -> dict:
 
 def _call(ip: str, path: str, post: bool = False, timeout: float = 4) -> str:
     req = urllib.request.Request(f"http://{ip}{path}", method="POST" if post else "GET", data=b"" if post else None)
+    end, out = time.monotonic() + timeout + 1, b""
     with _opener.open(req, timeout=timeout) as resp:
-        return resp.read(4000).decode("utf-8", "replace")
+        while len(out) < 4000 and time.monotonic() < end and (part := resp.read1(1000)):    # also when it answers drop by drop
+            out += part
+    return out.decode("utf-8", "replace")
 
 
 def _status(ip: str) -> str:
@@ -155,7 +159,20 @@ def _status(ip: str) -> str:
             return str(json.loads(_call(ip, f"/text_sensor/{name}")).get("state") or "")
         except urllib.error.HTTPError:
             continue
-        except (OSError, ValueError, AttributeError):
+        except (OSError, ValueError, AttributeError, http.client.HTTPException):
+            return ""
+    return ""
+
+
+def _address(ip: str) -> str:
+    """The PixxelSpool it talks to now, "" when unknown."""
+    for name in ("PixxelSpool%20address", "pixxelspool_address"):
+        try:
+            d = json.loads(_call(ip, f"/text/{name}"))
+            return str(d.get("value") or d.get("state") or "")
+        except urllib.error.HTTPError:
+            continue
+        except (OSError, ValueError, AttributeError, http.client.HTTPException):
             return ""
     return ""
 
@@ -177,16 +194,20 @@ def find(seconds: float = 2.2) -> list:
     except OSError as e:                          # no network, or multicast is not possible here (some containers)
         log.info("Search for wireless readers not possible: %s", e)
         return []
-    mine = {wireless_reader.state(r["id"]).get("ip") for r in wireless_reader.entries()} - {None, ""}
+    known = wireless_reader.entries()
+    here = [r for r in known if wireless_reader.online(r["id"])]        # talking to this PixxelSpool right now
+    names, ips = {r.get("dev") for r in here} - {None}, {r.get("ip") for r in here} - {None, ""}
     if devices:
         with ThreadPoolExecutor(max_workers=8) as pool:
             for d, s in zip(devices, pool.map(_status, [d["ip"] for d in devices])):
                 d["status"] = s
     out = []
     for d in devices:
-        paired = d.pop("status").startswith("Paired")
-        if paired and d["ip"] in mine:
+        status = d.pop("status")
+        if (status.startswith("Paired") or not status) and (d["name"] in names or d["ip"] in ips):
             continue
+        # one of ours that lost its way (another address of this computer) is just paired again
+        paired = status.startswith("Paired") and not ("not answer" in status and d["name"] in {r.get("dev") for r in known})
         out.append({**d, "kind": "scale" if d["name"].lower().startswith("pixxelscale") else "reader", "paired": paired})
     out.sort(key=lambda d: (d["paired"], d["name"]))
     with _lock:
@@ -207,18 +228,30 @@ def pair(name: str, port: str = "") -> dict:
         s.connect((d["ip"], 9))
         me = s.getsockname()[0]
     before = {r["token"] for r in wireless_reader.entries()}
+    old, said = _address(d["ip"]), _status(d["ip"])
     try:
         _set(d["ip"], "PixxelSpool address", f"http://{me}{port}")
         _set(d["ip"], "Pairing code", wireless_reader.current_code())
-    except (OSError, ValueError) as e:
+    except (OSError, ValueError, http.client.HTTPException) as e:
         log.info("Pairing %s: it does not answer (%s)", name, e)
         raise FindError("The device does not answer. Is it switched on?")
-    end = time.monotonic() + 10
-    while time.monotonic() < end:
+    start = time.monotonic()
+    while time.monotonic() < start + 10:
         new = [r for r in wireless_reader.entries() if r["token"] not in before]
         if new:
             with _lock:
                 _found.pop(name, None)
             return {"id": new[-1]["id"], "name": new[-1]["name"], "kind": new[-1].get("kind") or "reader"}
         time.sleep(0.3)
+        # it says itself that it did not work (the same words as before: maybe still from the last try, its limit is 5 s)
+        now = _status(d["ip"])
+        if any(x in now for x in ("wrong code", "no answer")) and (now != said or time.monotonic() > start + 7):
+            break
+    else:
+        raise FindError("The device got the code but did not report back. Can it reach this PixxelSpool?")
+    if old and old != f"http://{me}{port}":         # it goes on with the PixxelSpool it had before
+        try:
+            _set(d["ip"], "PixxelSpool address", old)
+        except (OSError, ValueError, http.client.HTTPException):
+            pass
     raise FindError("The device got the code but did not report back. Can it reach this PixxelSpool?")

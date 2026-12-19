@@ -5731,7 +5731,7 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .scaledlg [data-sback] { transition: opacity .25s; } .scaledlg [data-sback].gone { opacity: 0; visibility: hidden; }
 .scalebody h4 { margin: 16px 0 4px; font-size: 16px; }
 .scalebody p { margin: 0 0 10px; }
-.scaleat { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin: 10px 0; }
+.scaleat { display: grid; grid-template-columns: repeat(auto-fit, minmax(max(140px, 50% - 8px), 1fr)); gap: 8px; margin: 10px 0; }
 .scaleat .sapic { flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--quiet); } .scaleat .sapic > * { width: 100%; height: 100%; object-fit: contain; margin: 0; } .scaleat .sapic .icon { width: 30px; height: 30px; }
 .scaleat button > span:last-child { min-width: 0; } .scaleat button[aria-checked="true"] .sapic { color: var(--accent); }
 .scaleat button { display: flex; align-items: center; gap: 12px; text-align: left; padding: 10px 14px; border-radius: 16px; min-height: 0; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 1.5px solid transparent; box-shadow: none; white-space: normal; }
