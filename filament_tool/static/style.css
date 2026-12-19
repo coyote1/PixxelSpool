@@ -5989,3 +5989,6 @@ ul.shop li > select.stsel { margin: 0; }
 .dlg.orderdlg.ordnew.devadddlg { width: min(480px, 100%); }
 .ordnew .orditems.ordro .oname { hyphens: manual; -webkit-hyphens: manual; }
 @media (max-width: 600px) { .optwin .bbform .optrow { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; border-top: 0; padding: 6px 0; } .optwin .bbform .optrow input { width: 100%; max-width: none; box-sizing: border-box; } }
+.partdlg .ptmount { display: flex; align-items: center; justify-content: flex-start; } .partdlg .ptmount > button { justify-self: auto; } .partdlg .ptmount > .sub { margin: 0; font-size: 14px; } .partdlg .ptmount > [hidden] { display: none; }
+.mountdlg .sapic { background: none; } .mountdlg .devadd { margin-bottom: 8px; } .mountdlg input[type=date] { color-scheme: light dark; }
+.invdups { list-style: none; margin: 10px 0 0; padding: 0; text-align: left; max-height: 40vh; overflow: auto; } .invdups li { padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .invdups small { display: block; }

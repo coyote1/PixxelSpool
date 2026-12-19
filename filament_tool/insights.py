@@ -1146,13 +1146,13 @@ def printer_renamed(old: str, new: str) -> None:
 
 
 @settings.changes
-def unmount_part(pid: str, mid: str) -> dict:
-    """Take a mounted one off (worn out or swapped): it no longer counts."""
+def unmount_part(pid: str, mid: str, back: bool = False) -> dict:
+    """Take a mounted one off (worn out or swapped): it no longer counts. back: it is fine and goes back into stock."""
     parts = _parts()
     p = next((x for x in parts if x.get("id") == pid), None)
     if not p or not any(m.get("id") == mid for m in p.get("mounted") or []):
         raise ValueError("Part not found")
-    q = {**p, "mounted": [m for m in p.get("mounted") or [] if m.get("id") != mid]}
+    q = {**p, "qty": min(9999, int(p.get("qty") or 0) + (1 if back else 0)), "mounted": [m for m in p.get("mounted") or [] if m.get("id") != mid]}
     settings.save({"parts": [q if x is p else x for x in parts]})
     return q
 
@@ -2590,6 +2590,14 @@ def _other_name(got: dict) -> str:
             break
         out = f"{out}, {n}" if out else n[:200]
     return out
+
+
+def invoice_of(oid: str, unread: bool = False) -> Optional[dict]:
+    """The order {id, date, shop} when it has its invoice already; unread: one that could not be read counts too."""
+    o = next((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and o.get("id") == oid), None)
+    if not o or not o.get("invoice") or (o["invoice"].get("unread") and not unread):
+        return None
+    return {"id": o["id"], "date": o.get("date"), "shop": o.get("shop") or ""}
 
 
 def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None) -> dict:

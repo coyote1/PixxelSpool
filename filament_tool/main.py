@@ -5656,13 +5656,17 @@ def order_shop_spools(order: str = ""):
 async def order_shop_read(request: Request):
     """Good guesses from the receipt of another shop (raw PDF body) to fill in "Purchase from another shop"."""
     from . import invoice
+    data = await request.body()
+    known = {"known": k} if (k := _invoice_known(data)) else {}
     try:
-        text = await run_in_threadpool(invoice.text_of, await request.body())
+        text = await run_in_threadpool(invoice.text_of, data)
     except invoice.InvoiceError as e:
+        if known:
+            return known
         raise logic.InventoryError(str(e))
     if invoice.from_bambu(text):
-        return {"bambu": True}
-    return await run_in_threadpool(invoice.guess, text)
+        return {"bambu": True, **known}
+    return {**await run_in_threadpool(invoice.guess, text), **known}
 
 
 @app.post("/api/orders/shop")
@@ -5791,14 +5795,27 @@ async def invoice_read(request: Request, order: str = ""):
     order "draft": for an order being recorded ("Record an order"): its lines per color; the token goes with POST /api/orders."""
     from . import invoice
     data = await request.body()
+    # kept with an order already? ("known": the app says so instead of comparing it once more)
+    known = _invoice_known(data, order) if order not in ("draft", "new") else None
     try:
         inv = await run_in_threadpool(invoice.read, data)
         tok = invoice.stage(data)
         with db.session() as conn:
             plan = insights.invoice_draft(conn, inv) if order == "draft" else insights.invoice_plan(conn, inv, order[:20] or None)
     except ValueError as e:
+        if known:
+            return {"known": known}         # nothing to compare: an unread PDF, or an order it no longer fits
         raise logic.InventoryError(str(e))
-    return {"token": tok, **plan}
+    if not known and order not in ("draft", "new") and plan.get("same") and not plan.get("part"):      # the same invoice, downloaded once more
+        known = insights.invoice_of(plan["order"])
+    return {"token": tok, **plan, **({"known": known} if known else {})}
+
+
+def _invoice_known(data: bytes, order: str = "") -> Optional[dict]:
+    """The order this PDF is kept with ({id, date, shop}); order: only when it is this one."""
+    from . import invoice
+    ids = [i for i in invoice.holders(data) if not order or i == order]
+    return next((k for k in (insights.invoice_of(i, True) for i in ids) if k), None)
 
 
 @app.post("/api/invoice/apply")
@@ -5913,7 +5930,7 @@ def part_save(payload: dict = Body(...)):
         if payload.get("mount"):
             r = insights.mount_part(str(payload.get("id") or ""), payload.get("printer"), str(payload.get("day") or ""), payload.get("take") is not False)
         elif payload.get("unmount"):
-            r = insights.unmount_part(str(payload.get("id") or ""), str(payload.get("unmount")))
+            r = insights.unmount_part(str(payload.get("id") or ""), str(payload.get("unmount")), payload.get("back") is True)
         else:
             r = insights.save_part(payload)
     except ValueError as e:

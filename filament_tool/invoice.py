@@ -454,6 +454,18 @@ def kept() -> list:
     return sorted(f for f in FOLDER.glob("*.pdf") if not f.name.startswith("pending-") and _OID.match(f.stem)) if FOLDER.is_dir() else []
 
 
+def holders(data: bytes) -> list:
+    """The orders this very PDF is kept with already (their ids)."""
+    out = []
+    for f in kept():
+        try:
+            if f.stat().st_size == len(data) and f.read_bytes() == data:
+                out.append(f.stem)
+        except OSError:
+            pass
+    return out
+
+
 def put_back(name: str, data: bytes) -> None:
     """An invoice from a backup ZIP (invoices/<order>.pdf) back into place; another one that is there goes where removed
     invoices go, so restoring the state before brings it back."""

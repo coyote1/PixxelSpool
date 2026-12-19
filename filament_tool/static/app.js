@@ -13204,8 +13204,14 @@ function invoiceDialog(p, ordersList) {
   });
 }
 // one invoice: read, ask (or apply at once with the automatic setting), apply. Returns the result or null
-async function invoiceFlow(file, order = "", ordersList = []) {
+async function invoiceFlow(file, order = "", ordersList = [], dups = null) {
   let p = await invRead(file, order);
+  if (p.known) {
+    if (dups) { dups.push({ file, k: p.known }); return null; }      // several at once: told together at the end
+    const v = await invKnown(p.known, p.token ? L("Compare again") : "", !order);
+    if (v === "view") { orderView(p.known.id); return null; }
+    if (v !== "go") return null;
+  }
   if (!products) await loadProducts().catch(() => {});
   if (!p.items.length && !(p.unknown || []).length && !p.order && p.kind !== "other") { await ask(L("There is no filament of the catalog on this invoice."), { title: L("Invoice for the order of {0}", dateShort(p.invoice?.date)), info: true, ok: L("OK") }); return null; }
   const clean = p.kind === "other" ? !!p.same : !(p.unknown || []).length && (p.order ? p.same && !p.extra.length : p.items.every((it) => it.spools.length === it.qty));
@@ -13222,10 +13228,14 @@ function invoicePick(multi) {
     f.onchange = () => end([...f.files]); f.addEventListener("cancel", () => end([])); f.click();
   });
 }
+// an invoice or receipt that is kept with an order already: "view", "go" (use it anyway) or null
+const invKnown = (k, again, view = true) => ask(k.shop ? L("This receipt is already kept with your purchase at {0} of {1}.", k.shop, dateShort(k.date)) : L("This invoice is already kept with your order of {0}.", dateShort(k.date)),
+  { title: L("Already there"), cls: "stack", cancel: L("Close"), choices: [...(view ? [{ label: L("Show order"), value: "view" }] : []), ...(again ? [{ label: again, value: "go" }] : [])] });
 async function invoiceRun(files, order, ordersList) {
   let n = 0, sp = 0, attached = false;
+  const dups = files.length > 1 ? [] : null;
   for (const f of files) {
-    try { const r = await invoiceFlow(f, order, ordersList); if (r) { n++; sp += r.spools || 0; } }
+    try { const r = await invoiceFlow(f, order, ordersList, dups); if (r) { n++; sp += r.spools || 0; } }
     catch (e) {
       const can = !!(e.unreadable && order && order !== "draft");
       const go = await ask(`<p class="dlgfile">${esc(f.name)}</p><p>${esc(tr(e.message))}</p>${can ? `<p class="sub">${esc(L("You can attach the PDF to the order anyway. PixxelSpool does not read it: the order stays as it is, its invoice tag turns orange."))}</p>` : ""}`,
@@ -13233,6 +13243,8 @@ async function invoiceRun(files, order, ordersList) {
       if (can && go && await invoiceAttachUnread(order, e.buf)) attached = true;
     }
   }
+  if (dups?.length) await ask(`<p>${esc(Lp(dups.length, "{0} invoice was there already and has been left out:", "{0} invoices were there already and have been left out:"))}</p><ul class="invdups">${dups.map((d) => `<li>${esc(d.file.name)}<small class="sub">${esc([d.k.shop, dateShort(d.k.date)].filter(Boolean).join(" · "))}</small></li>`).join("")}</ul>`,
+    { title: L("Already there"), block: true, noCancel: true });
   if (attached) { await refresh(); loadOrders(); }
   if (!n) return;
   await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders();
@@ -13288,9 +13300,19 @@ function drawShopKpis() {
     : `<button type="button" class="morebtn" aria-haspopup="menu">${icon("scan")}<span>${L("Scan delivery")}</span></button><div class="menu" role="menu" hidden>${gs.map((g, i) => `<button type="button" role="menuitem" data-scan="${i}">${esc(name(g))}</button>`).join("")}</div>`);
   sc.querySelectorAll("[data-scan]").forEach((x) => (x.onclick = () => { const g = ordGroups()[+x.dataset.scan]; if (g) startDelivery(g.id, "", name(g)); }));
 }
+// "Underway": a single order opens, of several the running orders come into view and light up
+function shopWay() {
+  const ids = [...ordGroups(), ...(insights?.shopping?.goods_orders || [])].map((x) => x.id);
+  if (ids.length === 1 && ids[0]) return orderView(ids[0]);
+  shopGo("orders");
+  const box = $(ids.length ? "#orders" : "#orderbox"); if (!box || box.hidden) return;
+  const top = box.getBoundingClientRect().top - 84;
+  if (top > innerHeight * 0.35) window.scrollTo({ top: scrollY + top, behavior: CALM.matches ? "auto" : "smooth" });
+  box.animate([{ boxShadow: "0 0 0 0 transparent" }, { boxShadow: "0 0 0 3px var(--accent)", offset: 0.25 }, { boxShadow: "0 0 0 3px var(--accent)", offset: 0.6 }, { boxShadow: "0 0 0 0 transparent" }], { duration: 1500, easing: "ease-out" });
+}
 $("#shopkpis").addEventListener("click", (e) => {
   const go = e.target.closest("[data-kgo]")?.dataset.kgo;
-  if (go === "orders") shopGo("orders"); else if (go === "budget") openOpt("ordset"); else if (go === "credits") openOpt("credwin");
+  if (go === "orders") shopWay(); else if (go === "budget") openOpt("ordset"); else if (go === "credits") openOpt("credwin");
 });
 $("#shopNew").onclick = async () => {
   if ((insights?.shopping?.noted || []).some((p) => p.state !== "ordered" && p.state !== "soldout")) return orderDialog();
@@ -13588,6 +13610,10 @@ async function shopDialog(ed = null) {
       if (e.status !== 413) return unknown(false);
       pdf = null; $w("#shFile").textContent = L("An invoice or a receipt as a PDF"); toast(tr(e.message)); return;      // too large to keep as well
     }
+    if (rc.known && rc.known.id !== ed?.id) {
+      const k = rc.known, v = await invKnown(k, L("Use it anyway"));
+      if (v !== "go") { rc = null; pdf = null; $w("#shFile").textContent = L("An invoice or a receipt as a PDF"); if (v === "view") { sh.close(null); orderView(k.id); } return; }
+    }
     if (rc.bambu) { rc = null; toast(L("This is a Bambu Lab invoice. Use “Import invoices” for it.")); return; }
     if (!(rc.items || []).some((i) => i.name)) unknown(!!(rc.shop || rc.date || rc.total != null), rc.shop);   // nothing at all: no text in it
     const put = (sel, v) => { if (v != null && v !== "" && !$w(sel).value.trim()) $w(sel).value = v; };
@@ -13874,6 +13900,23 @@ async function partsPick(only = "") {
     } catch (err) { okp.disabled = false; toast(tr(err.message)); }
   });
 }
+// which printer gets the part, and since when: {printer, day}, or null
+function mountDialog(p) {
+  const prs = [...(printerData?.printers || []), ...(overview?.printers || [])], names = partPrinters(), has = (n) => (p.mounted || []).filter((m) => m.printer === n).length;
+  return new Promise((done) => {
+    let pick = names.length === 1 ? names[0] : "";
+    const sh = ordSheet(L("Mount on a printer"), esc(p.name), `<div class="scaleat devadd" role="radiogroup" aria-label="${esc(L("Printer"))}">${names.map((n) => `<button type="button" role="radio" data-mp="${esc(n)}" aria-checked="${n === pick}"><span class="sapic">${printerPic(prs.find((x) => x.name === n))}</span><span><b>${esc(n)}</b>${has(n) ? `<small>${esc(L("{0} mounted already", has(n)))}</small>` : ""}</span></button>`).join("")}</div>
+      <div class="kpis ordkpis oa-kpis"><label class="kpi odate"><span class="sub">${esc(L("Mounted since"))}</span><span class="kin"><input type="date" max="${todayIso()}" value="${todayIso()}"></span></label></div>`,
+      `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-mok${pick ? "" : " disabled"}>${L("Mount")}</button>`, "devadddlg mountdlg");
+    const end = (v) => { sh.close(null); done(v); };
+    sh.wrap.addEventListener("click", (e) => {
+      if (e.target === sh.wrap || e.target.closest("[data-ox]")) return end(null);
+      const b = e.target.closest("[data-mp]");
+      if (b) { pick = b.dataset.mp; sh.wrap.querySelectorAll("[data-mp]").forEach((x) => x.setAttribute("aria-checked", x === b)); sh.wrap.querySelector("[data-mok]").disabled = false; }
+      else if (e.target.closest("[data-mok]") && pick) end({ printer: pick, day: sh.wrap.querySelector("input[type=date]").value });
+    });
+  });
+}
 async function partDialog(p) {
   const field = (id, label, attrs, cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
   const prs = partPrinters();
@@ -13887,7 +13930,7 @@ async function partDialog(p) {
       ${field("ptNote", L("Note"), `value="${esc(p?.note || "")}" autocomplete="off"`, "odate")}
     </div>
     ${p ? `<p class="sub osec">${esc(L("Mounted"))}</p>${mounts ? `<ul class="shop orditems ordro">${mounts}</ul>` : `<p class="sub">${esc(L("Not mounted on a printer."))}</p>`}
-      ${prs.length ? `<div class="kpis ordkpis oa-kpis ptmount"><label class="kpi"><span class="sub">${esc(L("Printer"))}</span><span class="kin"><select id="ptPr">${prs.map((x) => `<option>${esc(x)}</option>`).join("")}</select></span></label><label class="kpi"><span class="sub">${esc(L("Since"))}</span><span class="kin"><input type="date" id="ptDay" max="${todayIso()}" value="${todayIso()}"></span></label><button type="button" class="small" data-pmount>${icon("plus")} ${L("Mount one")}</button></div>` : ""}` : ""}`,
+      ${prs.length ? `<div class="ptmount"><button type="button" class="small" data-pmount>${icon("plus")} ${L("Mount on a printer")}</button><p class="sub" data-pnone>${esc(L("None in stock. Raise the stock first, then you can mount one."))}</p></div>` : ""}` : ""}`,
     `${p ? `<button class="danger" data-pdel>${L("Delete")}</button>` : ""}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-psave>${L("Save")}</button>`, "ordsmall partdlg");
   const w = sh.wrap, $w = (q) => w.querySelector(q);
   const num = plainNum;
@@ -13900,7 +13943,10 @@ async function partDialog(p) {
   const kindLife = () => { if (lifeAuto) $w("#ptLife").value = PART_KINDS[$w("#ptKind").value] || ""; };
   $w("#ptName").addEventListener("input", () => { if (kindAuto) { $w("#ptKind").value = partKind($w("#ptName").value); $w("#ptKind").sync?.(); kindLife(); } });
   $w("#ptKind").addEventListener("change", () => { kindAuto = false; kindLife(); });
-  pickList($w("#ptKind")); pickList($w("#ptPr"));
+  pickList($w("#ptKind"));
+  // only what is in stock can be mounted; follows the number while typing
+  const stockUi = () => { const b = $w("[data-pmount]"); if (!b) return; b.hidden = !(+$w("#ptQty").value > 0); $w("[data-pnone]").hidden = !b.hidden; };
+  $w("#ptQty").addEventListener("input", stockUi); $w("#ptQty").addEventListener("change", stockUi); stockUi();
   const save = () => api("api/parts", { method: "POST", body: { id: p?.id, name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
     price: num($w("#ptPrice").value), life: $w("#ptLife").value, kind: $w("#ptKind").value, note: $w("#ptNote").value } });
   w.addEventListener("click", async (e) => {
@@ -13913,15 +13959,20 @@ async function partDialog(p) {
       const mb = e.target.closest("[data-pmount]");
       if (mb) {
         if (mb.disabled) return;
+        const to = await mountDialog(p); if (!to) return;
         mb.disabled = true;
         await save();                       // what was typed stays
-        await api("api/parts", { method: "POST", body: { id: p.id, mount: true, printer: $w("#ptPr").value, day: $w("#ptDay").value, take: +$w("#ptQty").value > 0 } });
+        await api("api/parts", { method: "POST", body: { id: p.id, mount: true, ...to } });
+        toast(L("Mounted on {0}", to.printer));
         sh.close(null); await loadParts(); return partDialog(PARTS.find((x) => x.id === p.id));
       }
       const un = e.target.closest("[data-pun]");
       if (un) {
+        const v = await ask(L("Does the part go back into stock?"), { title: L("Unmount"), cls: "stack", choices: [
+          { label: L("Back into stock"), value: "back" }, { label: L("Worn out or thrown away"), value: "gone" }] });
+        if (!v) return;
         await save();
-        await api("api/parts", { method: "POST", body: { id: p.id, unmount: un.dataset.pun } });
+        await api("api/parts", { method: "POST", body: { id: p.id, unmount: un.dataset.pun, back: v === "back" } });
         sh.close(null); await loadParts(); return partDialog(PARTS.find((x) => x.id === p.id));
       }
       const ok = e.target.closest("[data-psave]"); if (!ok || ok.disabled) return;
