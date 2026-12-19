@@ -70,7 +70,7 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Filament check:** near the end of a spool it no longer says “not enough” so quickly, because the AMS only measures roughly there.
 - **What's new after an update** as tiles with the highlights; all changes are below them and at any time under Options › About. The old welcome window of 1.2 is gone.
 - **The Print page is now called Jobs** and has its own symbol: next to Printer the two were easy to mix up.
-- **Options:** "Printer and devices" is now "Devices and connections".
+- **Options tidied up:** on every page the important things stand open on top, the rest folds out. Storage shows your shelves as pictures, System has cards for backup, password, remote access and disk space. "Printer and devices" is now "Devices and connections".
 - **Home Assistant Marketplace:** the guide for the integration follows the new way since Home Assistant 2026.11, formerly HACS (thanks @mohoel).
 - **Options › About:** "Request a feature" next to "Report a bug".
 

@@ -82,27 +82,52 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div id="optelse" class="optelse" hidden></div>
     <div class="optcat" data-cat="stock" data-ico="box">
       <h2 class="optgroup">Storage</h2>
-    <div class="tool" id="layouttool">
+    <div class="tool nofold" id="layouttool">
       <h3>Set up storage</h3>
       <button type="button" class="helpq cornerq" id="cabhelp" aria-label="Help and examples" title="Help and examples">?</button>
       <div id="cabeditor"></div>
       <div id="reseditor"></div>
       <div class="actions nowiz"><button class="primary nowiz" id="cabapply">Apply</button><button class="nowiz" id="cabreset">Discard</button><a class="btn nowiz" href="labels">Print labels</a></div>
       <div id="cabmsg"></div>
-      <div id="letedit" class="nowiz"></div>
-      <div id="storeopts" class="nowiz"></div>
     </div>
-    <div class="tool" id="manualtool">
-      <h3>Add spool manually</h3>
-      <p class="sub">For spools without a tag, e.g. from other brands, and for spools you can't scan right now, e.g. still packed or the reader doesn't recognize the tag. If you scan the spool later, PixxelSpool knows it's this one and doesn't add it twice.</p>
-      <div class="manrows">
-        <label class="optrow" id="manBrandRow" hidden><span>Brand</span><select id="manBrand" hidden></select></label>
-        <label class="optrow"><span>Line</span><select id="manLine"></select></label>
-        <label class="optrow"><span>Color</span><select id="manColor"></select></label>
-        <label class="optrow"><span>Where</span><select id="manWhere"><option value="auto">Automatic (rod, if the color isn't hanging yet)</option><option value="reserve">Reserve (shelf)</option></select></label>
-        <label class="optrow"><span>Price (optional)</span><span class="inline"><input id="manPrice" inputmode="decimal" data-money placeholder="e.g. 15.99"> <span class="cursym">€</span></span></label>
+    <div class="tool nofold" id="intool">
+      <h3>Add and check spools</h3>
+      <div class="optcard">
+        <div class="optrow"><span>Add spool manually<small class="ohint">For spools without a tag, or ones you can't scan right now.</small></span><button class="small" data-optgo="manualtool">Add</button></div>
+        <div id="batchtool">
+          <div class="optrow"><span><span data-t="batchTitle"></span><small class="ohint">Scan many new spools one after the other. Then PixxelSpool shows where each one goes.</small></span><button class="small" id="batchstart">Start</button></div>
+          <p class="sub auditbusy">A stock check is running right now. Finish or cancel it first, then you can start the bulk inventory.</p>
+        </div>
+        <div id="audittool">
+          <div class="optrow"><span>Stock check<small class="ohint">Go slot by slot and place each spool on the reader: you see what is missing or misplaced. Only what you confirm at the end is saved.</small></span><button class="small" id="auditstart">Start</button></div>
+          <div id="auditbox"></div>
+        </div>
       </div>
-      <div class="actions"><button class="primary" id="manAdd">Add</button></div>
+    </div>
+    <div class="tool" id="ordertidy">
+      <h3>Order and slot codes</h3>
+      <div id="storeopts"></div>
+      <div id="letedit"></div>
+    </div>
+    <div class="tool" id="contstool">
+      <h3>Cans and boxes</h3>
+      <div id="contsbox"></div>
+    </div>
+    <div class="tool" id="brandtool">
+      <h3>Other brands</h3>
+      <p class="sub">Add filament from other makers, e.g. Sunlu, eSun or Polymaker: a line with material, weight and price, plus its colors. They then appear under “Add spool manually”. With an NFC sticker you find them by placing them on the reader, just like Bambu spools.</p>
+      <div id="brandbox"></div>
+    </div>
+    <div class="tool" id="usedtool">
+      <h3>Used-up spools</h3>
+      <p class="sub">Tap a spool to see its details, or to put it back into storage if it was marked empty by mistake.</p>
+      <div class="optrow"><span>Ask before marking a spool as empty<small class="ohint">The question explains what happens. Undo is possible right after either way.</small></span><label class="tgl"><input type="checkbox" role="switch" id="askempty" aria-label="Ask before marking a spool as empty"><span class="tglui" aria-hidden="true"></span></label></div>
+      <div id="usedbox"></div>
+    </div>
+    <div class="tool" id="spoolstool">
+      <h3>Empty spools</h3>
+      <div class="optrow"><span>Empty Bambu spools for refills</span><span class="inline"><button class="small" data-spooldelta="-1">−</button><b id="spoolcount" class="bignum">0</b><button class="small" data-spooldelta="1">+</button></span></div>
+      <p class="sub">Counts automatically: spool marked empty → +1. Spool marked as refill using an empty spool → −1.</p>
     </div>
     <div class="tool" id="spoolmantool">
       <h3>Import from another program</h3>
@@ -116,62 +141,52 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div id="smout"></div>
       <div class="optrow"><span>Do you have a PixxelSpool backup?</span><button type="button" class="small" id="smBackup">Restore backup …</button></div>
     </div>
-    <div class="tool" id="batchtool">
-      <h3 data-t="batchTitle"></h3>
-      <p class="sub" data-t="batchIntro"></p>
-      <p class="sub"><span data-t="batchLogo"></span></p>
-      <p class="sub"><span data-t="batchTip"></span></p>
-      <div class="actions"><button class="primary" id="batchstart" data-t="batchStart"></button></div>
-      <p class="sub auditbusy">A stock check is running right now. Finish or cancel it first (Stock check below), then you can start the bulk inventory.</p>
+    <div class="optwins" hidden>
+    <div class="tool optwin" id="manualtool">
+      <h3>Add spool manually</h3>
+      <p class="sub">For spools without a tag, e.g. from other brands, and for spools you can't scan right now, e.g. still packed or the reader doesn't recognize the tag. If you scan the spool later, PixxelSpool knows it's this one and doesn't add it twice.</p>
+      <div class="manrows">
+        <label class="optrow" id="manBrandRow" hidden><span>Brand</span><select id="manBrand" hidden></select></label>
+        <label class="optrow"><span>Line</span><select id="manLine"></select></label>
+        <label class="optrow"><span>Color</span><select id="manColor"></select></label>
+        <label class="optrow"><span>Where</span><select id="manWhere"><option value="auto">Automatic (rod, if the color isn't hanging yet)</option><option value="reserve">Reserve (shelf)</option></select></label>
+        <label class="optrow"><span>Price (optional)</span><span class="inline"><input id="manPrice" inputmode="decimal" data-money placeholder="e.g. 15.99"> <span class="cursym">€</span></span></label>
+      </div>
+      <div class="actions"><button class="primary" id="manAdd">Add</button></div>
     </div>
-    <div class="tool" id="audittool">
-      <h3>Stock check</h3>
-      <p class="sub">Checks whether everything is where PixxelSpool thinks it is. Go slot by slot and briefly place each spool on the reader. At the end you see what's missing or misplaced. Only what you confirm at the end is saved.</p>
-      <div class="actions"><button class="primary" id="auditstart">Start check</button></div>
-      <div id="auditbox"></div>
-    </div>
-    <div class="tool" id="usedtool">
-      <h3>Used-up spools</h3>
-      <p class="sub">Tap a spool to see its details, or to put it back into storage if it was marked empty by mistake.</p>
-      <div class="optrow"><span>Ask before marking a spool as empty<small class="ohint">The question explains what happens. Undo is possible right after either way.</small></span><label class="tgl"><input type="checkbox" role="switch" id="askempty" aria-label="Ask before marking a spool as empty"><span class="tglui" aria-hidden="true"></span></label></div>
-      <div id="usedbox"></div>
-    </div>
-    <div class="tool" id="spoolstool">
-      <h3>Empty spools</h3>
-      <div class="optrow"><span>Empty Bambu spools for refills</span><span class="inline"><button class="small" data-spooldelta="-1">−</button><b id="spoolcount" class="bignum">0</b><button class="small" data-spooldelta="1">+</button></span></div>
-      <p class="sub">Counts automatically: spool marked empty → +1. Spool marked as refill using an empty spool → −1.</p>
-    </div>
-    <div class="tool" id="brandtool">
-      <h3>Other brands</h3>
-      <p class="sub">Add filament from other makers, e.g. Sunlu, eSun or Polymaker: a line with material, weight and price, plus its colors. They then appear under “Add spool manually”. With an NFC sticker you find them by placing them on the reader, just like Bambu spools.</p>
-      <div id="brandbox"></div>
     </div>
     </div>
     <div class="optcat" data-cat="alerts" data-ico="bell">
       <h2 class="optgroup">Alerts and notifications</h2>
-    <div class="tool" id="warntool">
-      <h3>Alerts</h3>
-      <p class="sub">When PixxelSpool shows a notice in the bell (and as a push message, if switched on). 0 means off.</p>
-      <div class="optgroups">
-        <section>
-          <h4>Filament</h4>
+    <div class="tool nofold" id="pushtool">
+      <h3>Push notifications</h3>
+      <p class="sub">What the bell shows, also as a message on your phone, even when PixxelSpool is closed. Encrypted and without an account, or through the Home Assistant app.</p>
+      <div id="pushbox"><p class="sub">…</p></div>
+    </div>
+    <div class="tool nofold" id="warntool">
+      <h3>Filament</h3>
+      <p class="sub">When PixxelSpool shows a notice in the bell. 0 means off.</p>
           <div class="optcard">
             <div class="optrow"><span>“Almost empty” alert from</span><span><input id="setLow" type="number" min="0" max="50" inputmode="numeric"> %</span></div>
             <div class="optrow"><span>Safety margin for prints<small class="ohint">If a spool has less left than the print needs plus this margin, the print check warns with “tight”.</small></span><span><input id="setTight" type="number" min="0" max="100" inputmode="numeric"> %</span></div>
             <div class="optrow"><span>Below the minimum stock<small class="ohint">Once a color has fewer spools than you want. You set the number under Shopping › Minimum stock.</small></span><label class="tgl"><input type="checkbox" role="switch" id="minnotice" aria-label="Below the minimum stock"><span class="tglui" aria-hidden="true"></span></label></div>
             <div class="optrow"><span>Spool from the AMS not put back after</span><span><input id="setReturn" type="number" min="0" max="1440" inputmode="numeric"> min</span></div>
           </div>
-        </section>
-        <section>
-          <h4>Humidity and room air</h4>
+    </div>
+    <div class="tool" id="pushkinds">
+      <h3>What comes as a push</h3>
+      <div id="pushkindbox"></div>
+    </div>
+    <div class="tool" id="airtool">
+      <h3>Humidity and room air</h3>
           <div class="optcard">
             <div class="optrow"><span>Humidity in the AMS too high</span><label class="tgl"><input type="checkbox" role="switch" id="amshumon" aria-label="Humidity in the AMS too high"><span class="tglui" aria-hidden="true"></span></label></div>
             <div id="amshumrow"><div class="optrow"><span>AMS humidity limit<small class="ohint">0 = automatic by the loaded material</small></span><span><input id="setAmsHum" type="number" min="0" max="90" inputmode="numeric"> %</span></div></div>
             <div class="optrow"><span>Room air too bad<small class="ohint">CO₂ or fine dust above the limit for 10 minutes. You choose sensors and limits under Home Assistant.</small></span><label class="tgl"><input type="checkbox" role="switch" id="roomnotice" aria-label="Room air too bad"><span class="tglui" aria-hidden="true"></span></label></div>
           </div>
-        </section>
-        <section id="drytool">
-          <h4>Drying</h4>
+    </div>
+    <div class="tool" id="drytool">
+      <h3>Drying</h3>
           <div class="optcard">
             <div class="optrow"><span>Recommend drying<small class="ohint">Reminds you to dry spools that have been open for a long time.</small></span><label class="tgl"><input type="checkbox" role="switch" id="dryon" aria-label="Recommend drying"><span class="tglui" aria-hidden="true"></span></label></div>
             <div id="dryfields">
@@ -179,28 +194,15 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
             <div class="optrow"><span>PLA</span><span><input id="setDryOther" type="number" min="1" max="104" inputmode="numeric"> weeks open</span></div>
             </div>
           </div>
-        </section>
-        <section id="msgsec">
-          <h4>Printer messages</h4>
-          <div class="optcard">
+    </div>
+    <div class="tool" id="msgsec">
+      <h3>Printer and reader</h3>
+      <div class="optcard">
             <div class="optrow"><span>Messages of your printers<small class="ohint">Switch off single ones, e.g. the open door.</small></span><span><span class="sub" id="msgsum"></span> <button class="small" id="msgopen">Show</button></span></div>
-          </div>
-        </section>
-        <section>
-          <h4>Wireless reader</h4>
-          <div class="optcard">
             <div class="optrow"><span>Battery of the wireless reader low from</span><span><input id="setReaderLow" type="number" min="0" max="50" inputmode="numeric"> %</span></div>
-          </div>
-        </section>
       </div>
     </div>
-    <div class="tool" id="pushtool">
-      <h3>Push notifications</h3>
-      <p class="sub">Bell notifications (print finished, printer errors, spool almost empty …) as messages on your phone, even when PixxelSpool is closed: directly, encrypted through your phone's push service and without an account, or through the Home Assistant app.</p>
-      <div id="pushbox"><p class="sub">…</p></div>
     </div>
-    </div>
-    
     <div class="optcat" data-cat="devices" data-ico="printer">
       <h2 class="optgroup">Devices and connections</h2>
       <div id="devgrid" class="devgrid"></div>
@@ -385,38 +387,80 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <h2 class="optgroup">App</h2>
     <div class="tool nofold" id="viewtool">
       <h3>Appearance</h3>
-      <div class="optrow"><span>Color scheme</span><div class="seg on-always" id="themeseg"><button data-theme-opt="system">System</button><button data-theme-opt="light">Light</button><button data-theme-opt="dark">Dark</button></div></div>
+      <div class="themepick" id="themeseg" role="group" aria-label="Color scheme"><button type="button" data-theme-opt="system"><span class="thpic" aria-hidden="true"><i></i><i></i><i></i></span><span>System</span></button><button type="button" data-theme-opt="light"><span class="thpic" aria-hidden="true"><i></i><i></i><i></i></span><span>Light</span></button><button type="button" data-theme-opt="dark"><span class="thpic" aria-hidden="true"><i></i><i></i><i></i></span><span>Dark</span></button></div>
+      <div class="optcard">
       <div class="optrow"><span title="Automatic: on phones, iPhone Duo and tablets in landscape; on a PC the bar at the top">Side menu</span><div class="seg on-always" id="railseg"><button data-rail-opt="auto">Automatic</button><button data-rail-opt="on">On</button><button data-rail-opt="off">Off</button></div></div>
+      <div class="optrow"><span>Storage view on iPhone</span><div class="seg on-always"><button data-mode="compact">Compact</button><button data-mode="detail">Detail</button></div></div>
+      </div>
+      <p class="sub">Only for this device.</p>
+    </div>
+    <div class="tool nofold" id="langtool">
+      <h3>Language and country</h3>
+      <div class="optcard">
+      <div class="optrow"><span>Language<small class="ohint">The translations are made with AI and may contain mistakes. Found one? Please report it on GitHub.</small></span><select id="langsel" aria-label="Language"><option value="de">Deutsch</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="nl">Nederlands</option></select></div>
+      <div id="regionbox"></div>
+      </div>
+      <p class="sub">Apply to all devices.</p>
+    </div>
+    <div class="tool" id="unittool">
+      <h3>Units and formats</h3>
+      <div id="unitbox"></div>
+    </div>
+    <div class="tool" id="movetool">
+      <h3>Motion and effects</h3>
+      <div class="optcard">
       <div class="optrow"><span>Reduce motion<small class="ohint">No animations, transitions or moving glass.</small></span><label class="tgl"><input type="checkbox" role="switch" id="calmset" aria-label="Reduce motion"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="optrow"><span>Glass effect in switches<small class="ohint">Off: the highlight still glides over, but without the drop of glass.</small></span><label class="tgl"><input type="checkbox" role="switch" id="knobglass" aria-label="Glass effect in switches"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="optrow"><span>Chosen spool pulses<small class="ohint">Its tile slowly gets a little smaller and back.</small></span><label class="tgl"><input type="checkbox" role="switch" id="hlpulse" aria-label="Chosen spool pulses"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="optrow"><span>Dim the other spools<small class="ohint">While a spool is chosen, the others step back.</small></span><label class="tgl"><input type="checkbox" role="switch" id="hldim" aria-label="Dim the other spools"><span class="tglui" aria-hidden="true"></span></label></div>
-      <div class="optrow"><span>Storage view on iPhone</span><div class="seg on-always"><button data-mode="compact">Compact</button><button data-mode="detail">Detail</button></div></div>
       <div class="optrow"><span>3D preview detail<small class="ohint">More detail shows the inside of big prints, but can stutter.</small></span><select id="v3ddetail" aria-label="3D preview detail"><option value="auto">Automatic</option><option value="std">Standard</option><option value="ext">Extended</option><option value="max">Maximum</option></select></div>
+      </div>
       <p class="sub">Only for this device.</p>
     </div>
-    <div class="tool nofold" id="todaytool">
+    <div class="tool" id="todaytool">
       <h3>“Today” bar</h3>
       <p class="sub">Which hints the bar above the storage shows.</p>
       <div id="todayopts" class="tdygrid"></div>
     </div>
-    <div class="tool nofold" id="scantool">
+    <div class="tool" id="scantool">
       <h3>Scanning and history</h3>
-      <div class="optrow"><span>Sound when scanning</span><span class="inline"><button class="small" id="soundtest">Run test</button><span class="seg on-always"><button data-sound="on">On</button><button data-sound="off">Off</button></span></span></div>
-      <p class="sub" id="soundinfo"></p>
+      <div class="optcard">
+      <div class="optrow"><span>Sound when scanning<small class="ohint">Only for this device.</small></span><span class="inline"><button class="small" id="soundtest">Run test</button><span class="seg on-always"><button data-sound="on">On</button><button data-sound="off">Off</button></span></span></div>
       <div class="optrow"><span>Entries in history</span><span><input id="setLogRows" type="number" min="1" max="50" inputmode="numeric" aria-label="Entries in history"></span></div>
-      <p class="sub">The sound only applies to this device.</p>
-    </div>
-    <div class="tool nofold" id="langtool">
-      <h3>Language, country and units</h3>
-      <div class="optrow"><span>Language<small class="ohint">The translations are made with AI and may contain mistakes. Found one? Please report it on GitHub.</small></span><select id="langsel" aria-label="Language"><option value="de">Deutsch</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="nl">Nederlands</option></select></div>
-      <div id="regionbox"></div>
-      <p class="sub">Apply to all devices.</p>
+      </div>
+      <p class="sub" id="soundinfo"></p>
     </div>
     </div>
     <div class="optcat" data-cat="system" data-ico="server">
       <h2 class="optgroup">System</h2>
-    <div class="tool" id="backuptool">
+      <div id="sysgrid" class="devgrid"></div>
+    <div class="tool" id="logtool">
+      <h3>Log</h3>
+      <p class="sub">PixxelSpool messages for troubleshooting, newest first. Access codes, tokens and passwords are redacted, in the export too.</p>
+      <div class="optrow"><span>Detailed log<small class="ohint">For troubleshooting: also records printer data, reader scans and every change. Switch it off again afterwards.</small></span><label class="tgl"><input type="checkbox" role="switch" id="logdet" aria-label="Detailed log"><span class="tglui" aria-hidden="true"></span></label></div>
+      <div class="logbar"><div class="seg on-always" id="loglvl"><button data-lvl="">All</button><button data-lvl="WARNING">Warnings and up</button><button data-lvl="ERROR">Error</button></div>
+        <input id="logq" type="search" placeholder="Filter…" autocomplete="off"><button class="small" id="logreload">Refresh</button><a class="btn small" id="logdl" href="api/logs/download" download>Export</a><a class="btn small bugbtn" href="https://github.com/__PM_REPO__/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Report a bug</a></div>
+      <p class="sub">Report a bug opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.</p>
+      <div id="logbox" class="logbox"></div>
+    </div>
+    <div class="tool" id="systool">
+      <h3 data-t="sysTitle"></h3>
+      <div id="sysinfo" class="pi-only"></div>
+      <p class="sub" data-t="sysIntro"></p>
+      <div class="actions"><button id="sysrestart">Restart PixxelSpool</button><button id="sysreboot" data-t="sysReboot"></button><button class="danger" id="syspoweroff" data-t="sysPoweroff"></button></div>
+    </div>
+    <div class="tool danger-zone" id="resettool">
+      <h3>Reset</h3>
+      <h4 data-t="resetTitle"></h4>
+      <p class="sub" data-t="resetIntro"></p>
+      <div class="field"><span data-t="resetType"></span><input id="resetword" autocomplete="off" autocapitalize="characters"></div>
+      <div class="actions"><button class="danger" id="resetbtn" disabled data-t="resetBtn"></button></div>
+      <h4>Reset to factory settings</h4>
+      <p class="sub">Deletes all data, including the automatic backups, and starts PixxelSpool like a new installation. Download a backup first if you might want your data back.</p>
+      <div class="actions"><button class="danger" id="factorybtn">Reset to factory settings …</button></div>
+    </div>
+    <div class="optwins" hidden>
+    <div class="tool optwin" id="backuptool">
       <h3>Backup</h3>
       <div class="optgroups">
         <section>
@@ -449,31 +493,18 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         </section>
       </div>
     </div>
-    <div class="tool" id="authtool">
+    <div class="tool optwin" id="authtool">
       <h3>Password</h3>
       <p class="sub">PixxelSpool only opens after entering a password. Useful if others in your network shouldn't change anything. Each device stays signed in for 30 days.</p>
       <div id="authbox"><p class="sub">…</p></div>
     </div>
-    <div class="tool" id="remotetool">
+    <div class="tool optwin" id="remotetool">
       <h3>Remote access</h3>
       <p class="sub">Open PixxelSpool on the go, securely via Tailscale: only your own devices get in, and nothing has to be opened on the router. Install the Tailscale app on your phone once and sign in with the same account.</p>
       <div id="remotebox"><p class="sub">…</p></div>
     </div>
-    <div class="tool" id="logtool">
-      <h3>Log</h3>
-      <p class="sub">PixxelSpool messages for troubleshooting, newest first. Access codes, tokens and passwords are redacted, in the export too.</p>
-      <div class="optrow"><span>Detailed log<small class="ohint">For troubleshooting: also records printer data, reader scans and every change. Switch it off again afterwards.</small></span><label class="tgl"><input type="checkbox" role="switch" id="logdet" aria-label="Detailed log"><span class="tglui" aria-hidden="true"></span></label></div>
-      <div class="logbar"><div class="seg on-always" id="loglvl"><button data-lvl="">All</button><button data-lvl="WARNING">Warnings and up</button><button data-lvl="ERROR">Error</button></div>
-        <input id="logq" type="search" placeholder="Filter…" autocomplete="off"><button class="small" id="logreload">Refresh</button><a class="btn small" id="logdl" href="api/logs/download" download>Export</a><a class="btn small bugbtn" href="https://github.com/__PM_REPO__/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Report a bug</a></div>
-      <p class="sub">Report a bug opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.</p>
-      <div id="logbox" class="logbox"></div>
-    </div>
-    <div class="tool" id="systool">
-      <h3 data-t="sysTitle"></h3>
-      <div id="sysinfo" class="pi-only"></div>
-      <p class="sub" data-t="sysIntro"></p>
-      <div class="actions"><button id="sysrestart">Restart PixxelSpool</button><button id="sysreboot" data-t="sysReboot"></button><button class="danger" id="syspoweroff" data-t="sysPoweroff"></button></div>
-      <h4>Disk space</h4>
+    <div class="tool optwin" id="spacetool">
+      <h3>Disk space</h3>
       <div class="optcard">
         <div class="optrow"><span>3D previews<small class="ohint" id="cache3d"></small></span><button class="small" id="cache3dclear">Delete</button></div>
         <div class="optrow"><span>Print archive<small class="ohint" id="cachearc"></small></span><button class="small" id="cachearcclear">Empty archive</button></div>
@@ -481,52 +512,52 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       </div>
       <p class="sub">3D previews are made again when you open a print in 3D. Deleting print files keeps your prints and their pictures.</p>
     </div>
-    <div class="tool danger-zone" id="resettool">
-      <h3 data-t="resetTitle"></h3>
-      <p class="sub" data-t="resetIntro"></p>
-      <div class="field"><span data-t="resetType"></span><input id="resetword" autocomplete="off" autocapitalize="characters"></div>
-      <div class="actions"><button class="danger" id="resetbtn" disabled data-t="resetBtn"></button></div>
-      <h4>Reset to factory settings</h4>
-      <p class="sub">Deletes all data, including the automatic backups, and starts PixxelSpool like a new installation. Download a backup first if you might want your data back.</p>
-      <div class="actions"><button class="danger" id="factorybtn">Reset to factory settings …</button></div>
     </div>
     </div>
     <div class="optcat" data-cat="about" data-ico="info">
       <h2 class="optgroup">About</h2>
-    <div class="tool nofold" id="abouttool">
-      <h3>About PixxelSpool</h3>
+    <div class="tool nofold" id="updatetool">
       <div class="about"><img class="logo" src="static/logo.svg?v=5" alt="">
-        <div><b translate="no">PixxelSpool</b> <span class="sub">Version __PM_RELEASE__</span><div class="sub" translate="no">by <a href="https://github.com/pixxelhoff" target="_blank" rel="noopener">pixxelhoff</a></div></div></div>
-      <div class="links">
-        <button type="button" class="btn" id="donatebtn"><span class="ico" data-ico="heart"></span>Support PixxelSpool</button>
-        <a class="btn" href="https://github.com/__PM_REPO__" target="_blank" rel="noopener"><span class="ico" data-ico="code"></span>Project on GitHub</a>
-        <a class="btn" href="https://github.com/__PM_REPO__/blob/main/CHANGELOG.md" target="_blank" rel="noopener"><span class="ico" data-ico="list"></span>Changelog</a>
-        <a class="btn bugbtn" href="https://github.com/__PM_REPO__/issues/new?template=bug_report.yml" target="_blank" rel="noopener"><span class="ico" data-ico="bug"></span>Report a bug</a>
-        <a class="btn" href="https://github.com/__PM_REPO__/issues/new?template=feature_request.yml" target="_blank" rel="noopener"><span class="ico" data-ico="bulb"></span>Request a feature</a>
-        <a class="btn" href="mailto:contact@pixxelhoff.com?subject=PixxelSpool"><span class="ico" data-ico="mail"></span>Contact</a>
+        <div><b translate="no">PixxelSpool</b><div class="sub"><span>Version __PM_RELEASE__</span> · <span translate="no">by <a href="https://github.com/pixxelhoff" target="_blank" rel="noopener">pixxelhoff</a></span></div></div></div>
+      <div id="updatebox"><p class="sub">…</p></div>
+    </div>
+    <div class="tool nofold" id="helptool">
+      <h3>Help</h3>
+      <div class="linkgrid">
+        <button type="button" class="linktile" id="newsopen"><span class="ico" data-ico="spark"></span><span>What's new?</span></button>
+        <button type="button" class="linktile" id="touropen"><span class="ico" data-ico="eye"></span><span>Short introduction</span></button>
+        <button type="button" class="linktile" id="wizopen"><span class="ico" data-ico="sliders"></span><span>Setup assistant</span></button>
+        <button type="button" class="linktile" id="phoneopen"><span class="ico" data-ico="phone"></span><span>PixxelSpool on your iPhone</span></button>
       </div>
-      <details class="legal"><summary><span class="ico" data-ico="scale"></span>Legal notice</summary>
+    </div>
+    <div class="tool nofold" id="abouttool">
+      <h3>Project</h3>
+      <div class="linkgrid three">
+        <button type="button" class="linktile" id="donatebtn"><span class="ico" data-ico="heart"></span><span>Support PixxelSpool</span></button>
+        <a class="linktile" href="https://github.com/__PM_REPO__" target="_blank" rel="noopener"><span class="ico" data-ico="code"></span><span>Project on GitHub</span></a>
+        <a class="linktile" href="https://github.com/__PM_REPO__/blob/main/CHANGELOG.md" target="_blank" rel="noopener"><span class="ico" data-ico="list"></span><span>Changelog</span></a>
+        <a class="linktile bugbtn" href="https://github.com/__PM_REPO__/issues/new?template=bug_report.yml" target="_blank" rel="noopener"><span class="ico" data-ico="bug"></span><span>Report a bug</span></a>
+        <a class="linktile" href="https://github.com/__PM_REPO__/issues/new?template=feature_request.yml" target="_blank" rel="noopener"><span class="ico" data-ico="bulb"></span><span>Request a feature</span></a>
+        <a class="linktile" href="mailto:contact@pixxelhoff.com?subject=PixxelSpool"><span class="ico" data-ico="mail"></span><span>Contact</span></a>
+      </div>
+    </div>
+    <div class="tool" id="updopts">
+      <h3>Update settings</h3>
+      <div class="optcard">
+      <div class="optrow noha"><span>Check for updates daily</span><label class="tgl"><input type="checkbox" role="switch" id="upcheck" aria-label="Check for updates daily"><span class="tglui" aria-hidden="true"></span></label></div>
+      <div class="optrow noha"><span>Offer pre-releases<small class="ohint">Beta: tested, shortly before the final version. Alpha: also the newest test versions. Both may contain bugs.</small></span><div class="seg on-always"><button data-upch="off">Off</button><button data-upch="beta">Beta</button><button data-upch="alpha">Alpha</button></div></div>
+      <div class="optrow pi-only"><span>Install security updates automatically<small class="ohint">Checked daily, only versions marked as security updates. The database is backed up first; if the new version does not start, PixxelSpool goes back to the old one by itself.</small></span><label class="tgl"><input type="checkbox" role="switch" id="upauto" aria-label="Install security updates automatically"><span class="tglui" aria-hidden="true"></span></label></div>
+        <div id="uprbbox"></div>
+      </div>
+      <p class="sub" id="updintro">New versions come straight from GitHub; PixxelSpool only installs a download whose checksum matches. Before every update it backs up the database and the current version; your data stays unchanged.</p>
+    </div>
+    <div class="tool" id="legaltool">
+      <h3>Legal notice</h3>
       <p class="sub">PixxelSpool is an independent hobby project by pixxelhoff. It is not affiliated with, endorsed by or sponsored by Bambu Lab.</p>
       <p class="sub">“Bambu Lab” and the names of Bambu Lab devices, filaments and colors are trademarks or designations of their respective owners. They are used here only to describe which spools and devices PixxelSpool works with. Color names, numbers and color values in the catalog are for identification only; the colors shown may differ from the real filament.</p>
       <p class="sub">PixxelSpool only reads the spools' NFC tags; it never writes or changes them. Amounts, remaining values and estimates (e.g. from 3MF files or the AMS) are approximate and without guarantee. Use at your own risk.</p>
       <p class="sub">All data stays on your own device, nothing goes to a cloud. Source code under the GNU AGPL-3.0 license; the name and logo “PixxelSpool by pixxelhoff” are excluded. Bambu tag layout based on the RFID Tag Guide by the Bambu Research Group.</p>
       <p class="sub">Other names mentioned, such as Raspberry Pi, Home Assistant, Tailscale, Apple, macOS and Windows, are trademarks of their respective owners.</p>
-      </details>
-    </div>
-    <div class="tool nofold" id="updatetool">
-      <h3>Updates</h3>
-      <p class="sub" id="updintro">New versions come straight from GitHub; PixxelSpool only installs a download whose checksum matches. Before every update it backs up the database and the current version; your data stays unchanged.</p>
-      <div id="updatebox"><p class="sub">…</p></div>
-      <div class="optrow noha"><span>Check for updates daily</span><label class="tgl"><input type="checkbox" role="switch" id="upcheck" aria-label="Check for updates daily"><span class="tglui" aria-hidden="true"></span></label></div>
-      <div class="optrow noha"><span>Offer pre-releases<small class="ohint">Beta: tested, shortly before the final version. Alpha: also the newest test versions. Both may contain bugs.</small></span><div class="seg on-always"><button data-upch="off">Off</button><button data-upch="beta">Beta</button><button data-upch="alpha">Alpha</button></div></div>
-      <div class="optrow pi-only"><span>Install security updates automatically<small class="ohint">Checked daily, only versions marked as security updates. The database is backed up first; if the new version does not start, PixxelSpool goes back to the old one by itself.</small></span><label class="tgl"><input type="checkbox" role="switch" id="upauto" aria-label="Install security updates automatically"><span class="tglui" aria-hidden="true"></span></label></div>
-    </div>
-    <div class="tool nofold" id="helptool">
-      <h3>Help</h3>
-      <div class="optrow"><span>Short introduction</span><button class="small" id="touropen">Show</button></div>
-      <div class="optrow"><span>Setup assistant</span><button class="small" id="wizopen">Start</button></div>
-      <div class="optrow"><span>PixxelSpool on your iPhone</span><button class="small" id="phoneopen">Show</button></div>
-      <div class="optrow"><span>What's new?</span><button class="small" id="newsopen">Show</button></div>
     </div>
     </div>
     <p class="sub optnone" id="optnone" hidden>No setting found.</p>

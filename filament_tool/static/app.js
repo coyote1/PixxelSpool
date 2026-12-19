@@ -177,7 +177,6 @@ const I18N = {
     reader: { ready: "Reader ready", simulated: "Simulation", disconnected: "Reader disconnected", missing: "No reader", starting: "Reader starting …" },
     tabTools: "Options", sysTitle: "Raspberry Pi", sysIntro: "Always shut down here before unplugging and wait until the green LED on the Pi is off. A backup is made first.", sysReboot: "Restart", sysPoweroff: "Shut down", sysConfirmPoweroff: "Shut down the Pi now? PixxelSpool will only be reachable again after replugging it.", sysConfirmReboot: "Restart the Pi now? This takes about a minute.", sysDone: "Working …", close: "Close",
     batchTitle: "Bulk inventory", batchStart: "Start bulk inventory", batchFinish: "Done – show slots", batchCancel: "Cancel",
-    batchIntro: "Scan all new spools one after the other. Then PixxelSpool shows in the storage where they go: only into free slots, or with the whole storage in a new order. To put them away, hold any spool to the reader and PixxelSpool shows its slot. In the storage: Arrange › Store many spools.",
     batchRunning: (n) => Lp(n, "Bulk inventory running · {0} spool scanned · place the next spool", "Bulk inventory running · {0} spools scanned · place the next spool"),
     batchTip: "Bambu Lab spools can also be scanned in their box.", batchLogo: "On Bambu Lab spools the NFC tag usually sits under the logo.",
     batchDup: "This spool is already on the list.", batchDone: (n) => L("{0} spools processed. Here's where they go:", n),
@@ -304,27 +303,29 @@ function regionFor(c, ha) {
   if (ha?.country === c) { if (ha.currency) d.currency = { EUR: "€", USD: "$", GBP: "£", CHF: "CHF" }[ha.currency] || COUNTRY_CUR[c] || ha.currency; if (ha.temp) d.temp_unit = ha.temp; }
   return d;
 }
-function regionHtml() {
+function regionHtml(part) {
   const s = SET(), c = s.country || "", names = STORE_NAMES();
   const now = regNow(), seg = (k, items) => `<div class="seg on-always" role="group">${items.map(([v, t]) => `<button type="button" data-rk="${k}" data-rv="${esc(v)}" class="${String(now[k]) === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
   const byName = (l) => l.map((k) => [k, cName(k)]).sort((a, b) => a[1].localeCompare(b[1], LOCALE));
   const copt = ([k, n]) => `<option value="${k}"${k === c ? " selected" : ""}>${esc(n)}</option>`;
   const dsamp = (f) => ({ "dmy.": "31.12.2026", "dmy/": "31/12/2026", "dmy-": "31-12-2026", "mdy/": "12/31/2026", "ymd-": "2026-12-31" }[f]);
-  return `<div class="optrow"><span>${L("Country")}</span><select data-rsel="country" aria-label="${esc(L("Country"))}">${c ? "" : `<option value="" selected>–</option>`}
+  const top = `<div class="optrow"><span>${L("Country")}</span><select data-rsel="country" aria-label="${esc(L("Country"))}">${c ? "" : `<option value="" selected>–</option>`}
       <optgroup label="${esc(L("Frequent"))}">${byName(COUNTRY_TOP).map(copt).join("")}</optgroup>
       <optgroup label="${esc(L("All countries"))}">${byName(COUNTRIES.filter((k) => !COUNTRY_TOP.includes(k))).map(copt).join("")}</optgroup></select></div>
     <div class="optrow"><span>${L("Currency")}<small class="ohint regcurh">${esc(regCurHint())}</small></span><div class="regcur">${curPick(CUR())}</div></div>
     <div class="optrow"><span>${L("Bambu Lab store")}<small class="ohint">${L("Shop links and the QR codes on color labels lead there.")}</small></span><select data-rsel="store" aria-label="${esc(L("Bambu Lab store"))}">${STORES.map((k) =>
-      `<option value="${k}"${k === STORE() ? " selected" : ""}>${esc(names[k])}</option>`).join("")}</select></div>
-    <h4 class="reghead">${L("Units")}</h4>
-    <div class="optrow"><span>${L("Weight")}</span>${seg("weight_unit", [["g", "g / kg"], ["oz", "oz / lb"]])}</div>
+      `<option value="${k}"${k === STORE() ? " selected" : ""}>${esc(names[k])}</option>`).join("")}</select></div>`;
+  const card = (h) => part ? `<div class="optcard">${h}</div>` : h;
+  const units = `<h4 class="reghead">${L("Units")}</h4>
+    ${card(`<div class="optrow"><span>${L("Weight")}</span>${seg("weight_unit", [["g", "g / kg"], ["oz", "oz / lb"]])}</div>
     <div class="optrow"><span>${L("Temperature")}</span>${seg("temp_unit", [["c", "°C"], ["f", "°F"]])}</div>
-    <div class="optrow"><span>${L("Label paper")}</span>${seg("paper", [["a4", "A4"], ["letter", "US Letter"]])}</div>
+    <div class="optrow"><span>${L("Label paper")}</span>${seg("paper", [["a4", "A4"], ["letter", "US Letter"]])}</div>`)}
     <h4 class="reghead">${L("Date and numbers")}</h4>
-    <div class="optrow"><span>${L("Date format")}</span><select data-rsel="date_fmt" aria-label="${esc(L("Date format"))}">${["dmy.", "dmy/", "dmy-", "mdy/", "ymd-"].map((f) =>
+    ${card(`<div class="optrow"><span>${L("Date format")}</span><select data-rsel="date_fmt" aria-label="${esc(L("Date format"))}">${["dmy.", "dmy/", "dmy-", "mdy/", "ymd-"].map((f) =>
       `<option value="${f}"${f === DATE_FMT() ? " selected" : ""}>${dsamp(f)}</option>`).join("")}</select></div>
     <div class="optrow"><span>${L("Time")}</span>${seg("time_fmt", [["24", "24 h"], ["12", "12 h"]])}</div>
-    <div class="optrow"><span>${L("Decimal mark")}</span>${seg("decimal", [[",", "12.345,67"], [".", "12,345.67"]])}</div>`;
+    <div class="optrow"><span>${L("Decimal mark")}</span>${seg("decimal", [[",", "12.345,67"], [".", "12,345.67"]])}</div>`)}`;
+  return part === "top" ? top : part === "units" ? units : top + units;
 }
 const regCurHint = () => euroOnly() ? L("Catalog prices are only there for the EU store in euro: your own prices count.") : L("Catalog prices are those of the EU store.");
 // what is chosen now, by setting
@@ -332,29 +333,31 @@ const regNow = () => ({ country: SET().country || "", store: STORE(), weight_uni
   date_fmt: DATE_FMT(), time_fmt: HOUR12() ? "12" : "24", decimal: DEC() });
 // draws the form into box and saves each change at once; after() redraws what shows units (Options: the whole app).
 // The form is built once, then only its values change: built again the glass switches lost their glide half-way
-function drawRegion(box, after) {
+// part: "top" (country, currency, store) or "units"; without it the whole form (assistant)
+function drawRegion(box, after, part = "") {
   if (!box) return;
   box._after = after;
   if (box._lang === LANG && box.firstElementChild) return syncRegion(box);
-  box._lang = LANG; box.innerHTML = regionHtml();
+  box._lang = LANG; box.innerHTML = regionHtml(part);
   const save = async (patch) => {
     try { overview.settings = await api("api/settings", { method: "PUT", body: patch }); if ("currency" in patch) await refresh(); }
     catch (e) { toast(tr(e.message)); }
     syncRegion(box); box._after?.();
   };
-  box.querySelector('[data-rsel="country"]').onchange = async (e) => { const c = e.target.value; save({ country: c, ...regionFor(c, await regionHint()) }); };
+  if (part !== "units") box.querySelector('[data-rsel="country"]').onchange = async (e) => { const c = e.target.value; save({ country: c, ...regionFor(c, await regionHint()) }); };
   box.querySelectorAll('[data-rsel]:not([data-rsel="country"])').forEach((x) => (x.onchange = () => save({ [x.dataset.rsel]: x.value })));
   box.querySelectorAll("[data-rk]").forEach((b) => (b.onclick = () => {
     b.parentElement.querySelectorAll("[data-rk]").forEach((x) => x.classList.toggle("on", x === b));      // at once, not only when it is saved
     save({ [b.dataset.rk]: b.dataset.rv });
   }));
-  curBind(box.querySelector(".regcur"), (c) => c && c !== CUR() && save({ currency: c }));
+  if (part !== "units") curBind(box.querySelector(".regcur"), (c) => c && c !== CUR() && save({ currency: c }));
 }
 // the saved values into the form; what another setting changed (a new country) glides over too
 function syncRegion(box) {
   const now = regNow(), glide = (b) => { const g = b.parentElement; if (b.classList.contains("on")) return; g.querySelectorAll(":scope > button").forEach((x) => x.classList.toggle("on", x === b)); placeSegKnob(g, b, true); };
   box.querySelectorAll("[data-rk]").forEach((b) => { if (String(now[b.dataset.rk]) === b.dataset.rv) glide(b); });
   box.querySelectorAll("[data-rsel]").forEach((x) => { if (x !== document.activeElement || x.value !== now[x.dataset.rsel]) x.value = now[x.dataset.rsel]; });
+  if (!box.querySelector(".regcur")) return;
   const cur = CUR(), inp = box.querySelector(".curother"), known = CURS.includes(cur);
   if (inp !== document.activeElement) {
     glide([...box.querySelectorAll("[data-cur]")].find((b) => b.dataset.cur === (known ? cur : "")));
@@ -376,20 +379,18 @@ async function setLetters(n, asked = false) {
     toast(moves ? L("Slot codes changed ({0})", r.renamed) : L("Saved")); return true;
   } catch (e) { toast(tr(e.message)); return false; }
 }
-// under Set up storage (also in the assistant): how spools in the AMS and containers are handled
+// Options › Order and slot codes: how spools in the AMS are handled and how colors are sorted
 function drawStoreOpts() {
   const box = $("#storeopts"); if (!box || box.contains(document.activeElement)) return;
   const s = SET();
-  box.innerHTML = `<h4>${L("Spools in the AMS")}</h4>
-    <label class="tgl cerow"><span class="cerowt"><span>${withI(L("Spools in the AMS give their slot free"), ihelp(L("Example: 20 slots, 24 spools. While 4 spools are in the AMS, 4 others use their slots. When a spool comes out of the AMS, PixxelSpool suggests a free slot, or the reserve."), "amsfree"))}</span><small>${esc(L("Why? If you have fewer slots than spools: while a spool is in the AMS, another one can use its slot. When it comes out, PixxelSpool suggests a free slot (if all are taken, the reserve). Without it each spool keeps its slot."))}</small></span>
-      <input type="checkbox" role="switch" id="amsfrees" ${s.ams_frees ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`;
+  box.innerHTML = `<div class="celist"><label class="tgl cerow"><span class="cerowt"><span>${withI(L("Spools in the AMS give their slot free"), ihelp(L("Example: 20 slots, 24 spools. While 4 spools are in the AMS, 4 others use their slots. When a spool comes out of the AMS, PixxelSpool suggests a free slot, or the reserve."), "amsfree"))}</span><small>${esc(L("Why? If you have fewer slots than spools: while a spool is in the AMS, another one can use its slot. When it comes out, PixxelSpool suggests a free slot (if all are taken, the reserve). Without it each spool keeps its slot."))}</small></span>
+      <input type="checkbox" role="switch" id="amsfrees" ${s.ams_frees ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`;
   $("#amsfrees").onchange = async (e) => {
     await saveSettings({ ams_frees: e.target.checked });
     const n = overview.settings?.slots_freed;        // counts at once for the spools that are in the AMS already
     if (n) toast(n === 1 ? L("Saved. 1 slot is free now.") : L("Saved. {0} slots are free now.", n));
   };
-  box.insertAdjacentHTML("beforeend", `<h4>${L("Order in the storage")}</h4>
-    <label class="cerow"><span class="cerowt">${L("Colors within a line")}<small>${L("For new spools and when tidying up. By color: white, then yellow, orange, red … blue, green, then grey to black. By number: as the Bambu number on the label.")}</small></span>
+  box.firstElementChild.insertAdjacentHTML("beforeend", `<label class="cerow letrow"><span class="cerowt">${L("Colors within a line")}<small>${L("For new spools and when tidying up. By color: white, then yellow, orange, red … blue, green, then grey to black. By number: as the Bambu number on the label.")}</small></span>
       <select id="colororder"><option value="hue"${s.color_order !== "number" ? " selected" : ""}>${L("By color")}</option><option value="number"${s.color_order === "number" ? " selected" : ""}>${L("By Bambu number")}</option></select></label>`);
   $("#colororder").onchange = (e) => saveSettings({ color_order: e.target.value });
   drawConts();
@@ -397,14 +398,13 @@ function drawStoreOpts() {
 // A–E: cans, dry boxes and vacuum bags. Saved right away (no "Apply" like the storages: they change no slot).
 let contsDraft = null;
 function drawConts() {
-  const box = $("#contsbox") || $("#storeopts")?.appendChild(Object.assign(document.createElement("div"), { id: "contsbox" }));
+  const box = $("#contsbox");
   // not while someone types; a button keeps the focus after a click (Chrome), there it has to be drawn again
   if (!box || (box.contains(document.activeElement) && document.activeElement.matches("input:not([type=checkbox]), select"))) return;
   const list = contsDraft || CONTS(), plan = insights?.containers || {};
   const used = Object.fromEntries((plan.list || []).map((c) => [c.id, c.used]));
   const name = (sp) => `${esc(sp.line)} ${esc(cname(sp))}${sp.slot_id ? ` <span class="sub">${esc(sp.slot_id)}</span>` : ""}`;
-  box.innerHTML = `<h4>${withI(L("Cans and boxes"), ihelp(L("An opened spool takes up moisture from the air and has to be dried at some point. In a closed can or box that takes longer. With desiccant (e.g. silica gel) or in a vacuum bag it stays dry. Enter here what you have, then PixxelSpool tells you which opened spools should go in first."), "cans"))}</h4>
-    <p class="sub">${esc(L("Do you use cans, dry boxes or vacuum bags? Then PixxelSpool knows which spools stay dry and which should go in."))}</p>
+  box.innerHTML = `<p class="sub">${withI(esc(L("Do you use cans, dry boxes or vacuum bags? Then PixxelSpool knows which spools stay dry and which should go in.")), ihelp(L("An opened spool takes up moisture from the air and has to be dried at some point. In a closed can or box that takes longer. With desiccant (e.g. silica gel) or in a vacuum bag it stays dry. Enter here what you have, then PixxelSpool tells you which opened spools should go in first."), "cans"))}</p>
     ${list.map((c, i) => `<div class="cabedit contedit" data-ci="${i}">
       <div class="cehead"><span class="cetitle"><b>${contIco(c)}${esc(contName(c))}</b><span class="sub">${c.name ? esc(contKind(c.kind)) + " · " : ""}${esc(c.count > 1 ? L("{0} × {1} spools", c.count, c.per) : Lp(c.per, "{0} spool", "{0} spools"))}${used[c.id] != null ? " · " + esc(L("{0} of {1} used", used[c.id], c.count * c.per)) : ""}</span></span>${ceDel(`data-cdel="${i}"`)}</div>
       <div class="cegrid">
@@ -5865,20 +5865,21 @@ function drawHost() {
   const h = overview?.host || {};
   if (!h.kind) return;
   $("#sysreboot").hidden = $("#syspoweroff").hidden = !h.power;
-  $("#sysrestart").hidden = !h.restart;
+  $("#sysrestart").hidden = !h.restart; $("#systool").classList.toggle("hostoff", !h.restart && !h.power); if (!h.restart && !h.power) $("#systool").hidden = true;
   if (h.kind === "haapp") $("#wreaders").after($("#amsreads"));      // no reader on a cable there: the wireless one comes first
   document.querySelectorAll('[data-rmode="pn532"]').forEach((b) => (b.hidden = !h.pn532));
   document.querySelectorAll(".pi-only").forEach((el) => (el.hidden = h.kind !== "pi"));
   if (h.kind === "haapp") try { const f = window.frameElement; if (f?.title) { f.setAttribute("aria-label", f.title); f.removeAttribute("title"); } } catch (e) {}      // Home Assistant's tooltip over the whole page
   document.body.dataset.host = h.kind;
   const t = $("#systool .otitle");
-  if (t && h.kind !== "pi") { t.textContent = L("PixxelSpool"); delete t.dataset.t; }
+  if (t && h.kind !== "pi") { t.textContent = L("Restart PixxelSpool"); delete t.dataset.t; }
   const intro = $("#systool .foldbody > p.sub");
   if (intro && h.kind !== "pi") delete intro.dataset.t;
   if (intro && h.kind !== "pi") intro.textContent = L("A restart helps when the reader or the printer stops responding.");
   // Home Assistant app: no Tailscale (HA has its own remote access); hostoff keeps the options search from showing it
   if (h.remote === false) { $("#remotetool").classList.add("hostoff"); $("#remotetool").hidden = true; }
-  document.querySelectorAll("#updatetool .noha").forEach((el) => (el.hidden = h.kind === "haapp"));
+  document.querySelectorAll("#updopts .noha").forEach((el) => (el.hidden = h.kind === "haapp"));
+  $("#updopts").classList.toggle("hostoff", h.kind === "haapp"); if (h.kind === "haapp") $("#updopts").hidden = true;
   const upd = $("#updintro");
   if (upd && h.self_update === false) upd.textContent = h.kind === "haapp"
     ? L("New versions come through Home Assistant: Settings › Apps › PixxelSpool. Your data stays unchanged.")
@@ -7893,7 +7894,8 @@ function fillSettings() {
   $("#hlpulse").checked = pref("hlPulse", "1") !== "0" && !$("#hlpulse").disabled; $("#hldim").checked = pref("hlDim", "0") === "1";
   $("#v3ddetail").value = pref("v3dDetail", "auto");
   drawStoreOpts();
-  drawRegion($("#regionbox"), () => { render(); drawPrinter?.(); toast(L("Saved")); });
+  const regAfter = () => { ["#regionbox", "#unitbox"].forEach((x) => syncRegion($(x))); drawOptSums(); render(); drawPrinter?.(); toast(L("Saved")); };
+  drawRegion($("#regionbox"), regAfter, "top"); drawRegion($("#unitbox"), regAfter, "units");
   document.querySelectorAll(".cursym").forEach((e) => (e.textContent = CUR()));
   drawLetEdit();
   if (pushHa && pushHa.on !== (st.ha_on !== false) && pushHa.why !== "not set up") loadPushHa();
@@ -10718,6 +10720,8 @@ const ICONS = {
   calendar: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
   drop: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/>',
   film: '<rect x="3" y="4.5" width="18" height="15" rx="3.5"/><path d="M10 8.800v6.400l5.200-3.200z"/>',
+  okay: '<circle cx="12" cy="12" r="9"/><path d="M8 12.4l2.8 2.8L16.2 9.6"/>',
+  spark: '<path d="M11 3.5l1.9 5.6 5.6 1.9-5.6 1.9L11 18.5l-1.9-5.6L3.5 11l5.6-1.9z"/><path d="M18.5 16v4.5M16.2 18.2h4.6"/>',
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
   save: '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v5h7V3M8 21v-7h8v7"/>',
   cloud: '<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19 10a4 4 0 0 1-1 8z"/>',
@@ -10754,9 +10758,10 @@ const icon = (k) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${
 const TOOL_ICONS = {
   manualtool: "plus", spoolmantool: "download", brandtool: "tag", batchtool: "scan", audittool: "check", spoolstool: "spool",
   prnopts: "printer", arcopts: "film", lanopts: "sliders", vpopts: "upload", remotetool: "globe", pushtool: "bell",
-  layouttool: "grid", warntool: "alert", viewtool: "contrast", todaytool: "eye", scantool: "scan", langtool: "globe", helptool: "info",
+  layouttool: "grid", intool: "scan", ordertidy: "list", contstool: "box", airtool: "drop", drytool: "heat", msgsec: "printer", pushkinds: "sliders",
+  unittool: "scale", movetool: "layers", updopts: "sliders", spacetool: "box", warntool: "spool", viewtool: "contrast", todaytool: "eye", scantool: "scan", langtool: "globe", helptool: "info",
   backuptool: "save", offsitetool: "nas", authtool: "lock", updatetool: "download", logtool: "terminal", systool: "power", resettool: "trash",
-  abouttool: "info", legaltool: "scale", usedtool: "trash",
+  abouttool: "heart", legaltool: "file", usedtool: "trash",
 };
 $("#donatebtn")?.addEventListener("click", () => showDonate(false));
 document.querySelectorAll("#tools [data-ico], #shop [data-ico]").forEach((el) => { if (el.classList.contains("ico")) el.innerHTML = icon(el.dataset.ico); });
@@ -10769,6 +10774,7 @@ document.querySelectorAll("#tools .optcat > .tool").forEach((tool) => {
     while (h.firstChild) t.append(h.firstChild);
     h.append(t); h.insertAdjacentHTML("afterbegin", `<span class="oico">${icon(TOOL_ICONS[tool.id])}</span>`);
     if (h.dataset.t) { t.dataset.t = h.dataset.t; delete h.dataset.t; }
+    const help = tool.querySelector(":scope > .cornerq"); if (help) h.append(help);
     return;
   }
   const body = document.createElement("div"); body.className = "foldbody";
@@ -10788,7 +10794,7 @@ document.querySelectorAll("#tools .optcat > .tool").forEach((tool) => {
   h.onclick = () => { const on = !tool.classList.contains("open"); foldTo(tool, on);
     if (on && tool.id === "logtool") loadLogs();
     if (on && tool.id === "usedtool") loadUsedUp();
-    if (on && tool.id === "systool") { loadSystem(); loadCache(); } };
+    if (on && tool.id === "systool") loadSystem(); };
 });
 let optCat = "stock";
 function drawOptNav() {
@@ -10804,7 +10810,7 @@ function filterOpts() {
   document.querySelectorAll("#tools .optcat").forEach((c) => {
     let any = false;
     c.querySelectorAll(":scope > .tool").forEach((t) => {
-      const hit = !t.classList.contains("hostoff") && (!q || t.textContent.toLowerCase().includes(q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)));
+      const hit = !t.classList.contains("hostoff") && (!q || t.textContent.replaceAll("\u00ad", "").toLowerCase().includes(q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)));
       t.hidden = !hit; any = any || hit; if (hit && q) hits++;
     });
     c.hidden = q ? !any : c.dataset.cat !== optCat;
@@ -10816,6 +10822,7 @@ function filterOpts() {
   $("#optnav").querySelectorAll("button").forEach((b) => b.classList.toggle("on", !q && b.dataset.cat === optCat));
   // phones: keep the active chip visible in the scrolling row
   chipInView($("#optnav"));
+  if (optCat === "system" && !q) loadSysCards();
 }
 $("#optq").oninput = filterOpts;
 $("#optq").onkeydown = (e) => { if (e.key === "Escape") { $("#optq").value = ""; filterOpts(); } };
@@ -10838,22 +10845,23 @@ function winTab(w, tab) {
 function openWin(w, t = w, title = "") {
   const shop = ["shopset", "credwin"].includes(w.id), home = shop ? "shop" : "tools";
   if (view !== home) showView(home);
-  if (!shop) { optCat = "devices"; $("#optq").value = ""; drawOptNav(); filterOpts(); }
+  if (!shop) { optCat = w.closest(".optcat")?.dataset.cat || optCat; $("#optq").value = ""; drawOptNav(); filterOpts(); }
+  if (w.id === "spacetool") loadCache();
   winTab(w, t.closest(".wintab"));
   openListDlg(w.id, title);
   if (t !== w && !t.matches(".wintab")) requestAnimationFrame(() => t.scrollIntoView({ block: "center" }));
 }
 // what the search of the options finds in those windows and on the page "Shopping": a row each, it opens there
-const OPT_ELSE = [["bambutool", "printer"], ["readertool", "nfc"], ["hatool", "home"], ["haouttool", "home"], ["ordertool", "truck"], ["shopping", "list"], ["suptool", "store"], ["parttool", "box"], ["ordset", "sliders"], ["mintool", "alert"], ["pricetool", "cash"], ["bulktool", "cash"], ["credwin", "tag"]];
+const OPT_ELSE = [["bambutool", "printer"], ["readertool", "nfc"], ["hatool", "home"], ["haouttool", "home"], ["ordertool", "truck"], ["shopping", "list"], ["suptool", "store"], ["parttool", "box"], ["manualtool", "plus"], ["backuptool", "save"], ["authtool", "lock"], ["remotetool", "globe"], ["spacetool", "box"], ["ordset", "sliders"], ["mintool", "alert"], ["pricetool", "cash"], ["bulktool", "cash"], ["credwin", "tag"]];
 function optElse(q) {
   const box = $("#optelse"), name = (t) => t.dataset.tab ? L(t.dataset.tab) : t.dataset.shpage || t.id === "shopping" ? document.querySelector(`#shoptabs [data-shp="${t.dataset.shpage || "list"}"]`)?.firstChild.textContent : t.querySelector("h3")?.textContent || "";
-  const hits = !q ? [] : OPT_ELSE.filter(([id]) => { const t = document.getElementById(id); return (name(t) + " " + t.textContent + " " + (t.closest(".optwin")?.querySelector("h3").textContent || "")).toLowerCase().includes(q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)); });
+  const hits = !q ? [] : OPT_ELSE.filter(([id]) => { const t = document.getElementById(id); return !t.classList.contains("hostoff") && (name(t) + " " + t.textContent + " " + (t.closest(".optwin")?.querySelector("h3").textContent || "")).toLowerCase().includes(q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)); });
   box.hidden = !hits.length;
   setHtml(box, hits.map(([id, ico]) => { const t = document.getElementById(id), shop = !!t.closest("#shop") || ["shopset", "credwin"].includes(t.closest(".optwin")?.id), w = t.closest(".optwin");
-    return `<button type="button" class="optgo" data-optgo="${id}"><span class="oico">${icon(ico)}</span><span class="grow"><b>${esc(name(t))}</b><small class="sub">${esc(shop ? L("Shopping") : t.classList.contains("wintab") ? w.querySelector("h3").textContent : L("Devices and connections"))}</small></span>${CHEV}</button>`; }).join(""));
+    return `<button type="button" class="optgo" data-optgo="${id}"><span class="oico">${icon(ico)}</span><span class="grow"><b>${esc(name(t))}</b><small class="sub">${esc(shop ? L("Shopping") : t.classList.contains("wintab") ? w.querySelector("h3").textContent : t.closest(".optcat")?.querySelector("h2").textContent || "")}</small></span>${CHEV}</button>`; }).join(""));
   return hits.length;
 }
-$("#optelse").addEventListener("click", (e) => { const b = e.target.closest("[data-optgo]"); if (b) openOpt(b.dataset.optgo); });
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-optgo]"); if (b) openOpt(b.dataset.optgo); });
 // jump to one section (e.g. from a notification): its category, opened and scrolled into view
 function openOpt(id) {
   const t = document.getElementById(id);
@@ -10864,7 +10872,7 @@ function openOpt(id) {
   optCat = t.closest(".optcat")?.dataset.cat || optCat; drawOptNav(); filterOpts();
   (t.closest(".tool") || t).classList.add("open"); t.scrollIntoView({ block: "start" });      // also a part of a section, e.g. the network backup
   if (id === "logtool") loadLogs();
-  if (id === "systool") { loadSystem(); loadCache(); }
+  if (id === "systool") loadSystem();
   if (id === "vpopt") openVp();       // the notice "add the certificate again": the steps
 }
 resetOpts();
@@ -11938,6 +11946,7 @@ $("#arcclear").onclick = emptyArchive;
 // Options › System › Disk space: the 3D previews and the print files, how many and how big, each to delete
 async function loadCache() {
   let d; try { d = await api("api/cache"); } catch (e) { return; }
+  cacheSt = d; drawSysCards();
   const use = (x) => x.count ? `${Lp(x.count, "{0} file", "{0} files")} · ${fmtSize(x.bytes).replace(" ", "\u00a0")}` : L("Empty");
   $("#cache3d").textContent = use(d.previews); $("#cache3dclear").disabled = !d.previews.count;
   $("#cachearc").textContent = use({ ...d.archive, bytes: d.archive.file_bytes ?? d.archive.bytes }); $("#cachearcclear").disabled = !d.archive.count;
@@ -14434,8 +14443,9 @@ function drawPush() {
   box.innerHTML = `${block && !haWay ? `<div class="msg">${block}</div>` : ""}<div class="optgroups">${ha}
     <section class="wide"><h4>${L("Registered devices")}</h4><div class="optcard">
       ${block ? "" : `<div class="optrow"><span>${L("On this device")}</span><label class="tgl"><input type="checkbox" role="switch" id="pushhere" aria-label="${esc(L("On this device"))}" ${pushMine ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`}
-      ${devs || (block ? `<p class="sub crnote">${L("No device registered yet.")}${haWay ? " " + block : ""}</p>` : "")}</div></section>
-    ${PUSH_GROUPS.map(([g, ks]) => `<section><h4>${esc(L(g))}</h4><div class="optcard">${kinds.filter(([k]) => ks.includes(k)).map(([k, t]) =>
+      ${devs || (block ? `<p class="sub crnote">${L("No device registered yet.")}${haWay ? " " + block : ""}</p>` : "")}</div></section></div>`;
+  const what = $("#pushkindbox");
+  what.innerHTML = `<div class="optgroups">${PUSH_GROUPS.map(([g, ks]) => `<section><h4>${esc(L(g))}</h4><div class="optcard">${kinds.filter(([k]) => ks.includes(k)).map(([k, t]) =>
       `<div class="optrow"><span>${esc(L(t))}</span><label class="tgl"><input type="checkbox" role="switch" data-pkind="${k}" aria-label="${esc(L(t))}" ${st.kinds.includes(k) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`).join("")}</div></section>`).join("")}</div>`;
   const here = $("#pushhere"); if (here) here.onchange = () => here.checked ? pushEnable() : pushDisable();
   box.querySelectorAll("[data-ptest]").forEach((b) => (b.onclick = async () => {
@@ -14460,9 +14470,9 @@ function drawPush() {
     try { pushHa = await api("api/push/ha/test", { method: "POST", body: { id: b.dataset.hatest } }); toast(L("Test message sent")); drawPush(); }
     catch (e) { toast(tr(e.message)); loadPush(); }
   }));
-  box.querySelectorAll("[data-pkind]").forEach((c) => (c.onchange = async () => {
-    const kinds = [...box.querySelectorAll("[data-pkind]")].filter((x) => x.checked).map((x) => x.dataset.pkind);
-    try { pushSt = await api("api/push/kinds", { method: "PUT", body: { kinds } }); toast(L("Saved")); } catch (e) { toast(tr(e.message)); }
+  what.querySelectorAll("[data-pkind]").forEach((c) => (c.onchange = async () => {
+    const kinds = [...what.querySelectorAll("[data-pkind]")].filter((x) => x.checked).map((x) => x.dataset.pkind);
+    try { pushSt = await api("api/push/kinds", { method: "PUT", body: { kinds } }); toast(L("Saved")); drawOptSums(); } catch (e) { toast(tr(e.message)); }
   }));
 }
 function deviceName() {
@@ -14628,11 +14638,12 @@ function copyText(text) {
 function drawUpdate() {
   const box = $("#updatebox"), u = updSt; if (!box) return;
   if (!u) { box.innerHTML = `<p class="sub">${L("Status: {0}", L("Error"))}</p>`; return; }
-  if (overview?.host?.kind === "haapp") { box.innerHTML = `<div class="optrow uprow"><span>${L("Installed")} <b>${esc(u.current)}</b></span></div>`; return; }
+  if (overview?.host?.kind === "haapp") { box.innerHTML = `<p class="sub upstate">${L("New versions come through Home Assistant: Settings › Apps › PixxelSpool. Your data stays unchanged.")}</p>`; return; }
   const c = u.check, j = u.job || {};
   const idle = !j.running && !j.done;
-  // installed version with the check button on the same row; the result goes right below it
-  let h = `<div class="optrow uprow"><span>${L("Installed")} <b>${esc(u.current)}</b></span>${idle ? `<button class="small" data-ua="check">${L("Check for updates")}</button>` : ""}</div>`;
+  // how it stands, with the check button on the same row
+  const latest = idle && !j.error && c && !c.error && !c.available, rb = idle && u.self_update !== false && u.rollback?.length;
+  let h = `<div class="optrow uprow"><span>${latest ? `<b class="upok">${icon("okay")}${L("You have the latest version.")}</b><small class="ohint">${L("checked {0}", dateTimeShort(new Date(c.ts * 1000).toISOString()))}</small>` : `${L("Installed")} <b>${esc(u.current)}</b>`}</span>${idle ? `<button class="small" data-ua="check">${L("Check for updates")}</button>` : ""}</div>`;
   if (j.running) {
     h += `<p class="upbusy"><span class="spin"></span> ${L("Updating to {0}: {1}", esc(j.target || ""), L(j.phase || ""))}</p><p class="sub">${L("Please keep this page open. PixxelSpool restarts afterwards.")}</p>`;
   } else if (j.done) {
@@ -14644,7 +14655,7 @@ function drawUpdate() {
     else if (c && c.available) {
       h += `<div class="optrow"><span>${L("New on GitHub")}</span><span>${c.security ? `<span class="upsec">${L("Security update")}</span> ` : ""}<b class="upnew">${esc(c.latest)}</b></span></div>` +
         (c.notes ? `<details class="upnotes" open><summary>${L("What's new?")}</summary><div class="upnotesbody">${mdNotes(c.notes)}</div></details>` : "");
-    } else if (c) h += `<p class="sub">${L("You have the latest version.")} · ${L("checked {0}", dateTimeShort(new Date(c.ts * 1000).toISOString()))}</p>`;
+    }
     if (c && c.available && (u.self_update !== false || c.download))
       h += `<div class="actions">` + (u.self_update !== false ? `<button class="primary" data-ua="install">${L("Install update to {0}", esc(c.latest))}</button>` : "") +
         // Windows / Mac app: download the new installer or disk image instead
@@ -14652,11 +14663,10 @@ function drawUpdate() {
     // Docker: the image is replaced from outside
     if (c && c.available && overview?.host?.kind === "docker")
       h += `<p class="sub">${L("Update in the folder with your docker-compose.yml:")}</p><code class="cmd">docker compose pull && docker compose up -d</code>`;
-    if (u.self_update !== false && u.rollback && u.rollback.length)
-      h += `<div class="optrow"><span>${L("Go back to an earlier version")}</span><span class="inline"><select id="uprb">${u.rollback.map((v) => `<option>${esc(v)}</option>`).join("")}</select><button class="small" data-ua="rollback">${L("Back")}</button></span></div>`;
   }
   box.innerHTML = h;
-  box.querySelectorAll("[data-ua]").forEach((b) => (b.onclick = async () => {
+  $("#uprbbox").innerHTML = rb ? `<div class="optrow"><span>${L("Go back to an earlier version")}</span><span class="inline"><select id="uprb">${u.rollback.map((v) => `<option>${esc(v)}</option>`).join("")}</select><button class="small" data-ua="rollback">${L("Back")}</button></span></div>` : "";
+  [...box.querySelectorAll("[data-ua]"), ...$("#uprbbox").querySelectorAll("[data-ua]")].forEach((b) => (b.onclick = async () => {
     const a = b.dataset.ua;
     if (a === "install" && !await askConfirm(L("Install the update to {0} now? PixxelSpool will be unavailable for about half a minute.", c.latest), { ok: L("Install") })) return;
     if (a === "rollback") {
@@ -14698,17 +14708,39 @@ async function loadUsedUp() {
   if ($("#usedq")) $("#usedq").oninput = (e) => { usedQ = e.target.value; draw(); }; else usedQ = "";
 }
 function optSum(sel, text) { const el = document.querySelector(`${sel} .foldsum`); if (el) el.textContent = text || ""; }
+// Options › System: how backup, password, remote access and disk space stand; a tap opens the window
+var cacheSt = null, bkLast = null;
+async function loadSysCards() {
+  if (loadSysCards.at > Date.now() - 15000) return; loadSysCards.at = Date.now();
+  loadCache(); try { bkLast = (await api("api/backups"))[0] || null; } catch (e) { return; }
+  drawSysCards();
+}
+function drawSysCards() {
+  const g = $("#sysgrid"); if (!g || !overview) return;
+  const card = (id, ico, sub, st = "", cls = "") => `<button type="button" class="devcard" data-optgo="${id}"><span class="devpic">${icon(ico)}</span><span class="devtx"><b>${esc($(`#${id} > h3`)?.textContent || "")}</b><small>${esc(sub)}</small></span>${st ? `<span class="rtag ${cls}">${esc(st)}</span>` : ""}</button>`;
+  const r = remoteSt, off = offData?.host && offData.on, bad = off && offData.last?.ok === false, sum = (d) => ["previews", "archive", "timelapse"].reduce((n, k) => n + (d[k].file_bytes ?? d[k].bytes ?? 0), 0);
+  const run = r?.installed && r.state === "Running";
+  setHtml(g, card("backuptool", "save", bkLast ? L("Last one: {0}", bkWhen(bkLast.time)) : L("Every night at 3:30"), bad ? L("Network backup: {0}", L("Error")) : off ? L("Also on the network") : L("automatic"), bad ? "bad" : "ok")
+    + card("authtool", "lock", L("Who can open PixxelSpool"), !authSt ? "" : L(authSt.enabled ? "on" : "off"), authSt?.enabled ? "ok" : "")
+    + ($("#remotetool").classList.contains("hostoff") ? "" : card("remotetool", "globe", L("On the go via Tailscale"), !r ? "" : !r.installed ? L("not installed") : run ? L("on") + (r.https ? " · HTTPS" : "") : r.state === "Stopped" ? L("off") : L("not set up"), run ? "ok" : ""))
+    + card("spacetool", "box", L("Print files, previews, timelapses"), cacheSt ? (sum(cacheSt) ? fmtSize(sum(cacheSt)).replace(" ", "\u00a0") : L("Empty")) : ""));
+}
 function drawOptSums() {
   const st = SET();
   drawDevs();
   optSum("#lanopts", L(st.lan_control === true ? "on" : "off")); optSum("#arcopts", L(st.archive !== false ? "on" : "off")); optSum("#vpopts", L(vpData?.on ? "on" : "off"));
-  optSum("#remotetool", !remoteSt ? "" : !remoteSt.installed ? L("not installed") : remoteSt.state === "Running" ? (remoteSt.https ? L("on") + " · HTTPS" : L("on")) : remoteSt.state === "Stopped" ? L("off") : L("not set up"));
-  optSum("#authtool", !authSt ? "" : L(authSt.enabled ? "on" : "off"));
-  optSum("#pushtool", !pushSt ? "" : pushDevs() ? Lp(pushDevs(), "{0} device", "{0} devices") : L("off"));
-  optSum("#backuptool", !offData?.host || !offData.on ? "" : offData.last?.ok === false ? L("Network backup: {0}", L("Error")) : L("Network backup: {0}", (offData.type || "").toUpperCase()));
+  drawSysCards();
+  const onOff = (v) => L(v ? "on" : "off"), all = TODAY_HINTS.map((h) => h[0]);
+  optSum("#ordertidy", L(st.color_order === "number" ? "By Bambu number" : "By color"));
+  optSum("#contstool", CONTS().length ? `${CONTS().reduce((n, c) => n + (c.count || 1), 0)}` : L("none yet"));
+  optSum("#airtool", onOff(st.ams_hum_on !== false || st.room_notice !== false)); optSum("#drytool", onOff(st.dry_on !== false));
+  optSum("#msgsec", msgItems?.some((m) => m.off) ? L("{0} switched off", msgItems.filter((m) => m.off).length) : "");
+  if (pushSt) { const k = PUSH_KINDS.filter(([x]) => x !== "dry" || st.dry_on !== false); optSum("#pushkinds", L("{0} of {1} on", k.filter(([x]) => pushSt.kinds.includes(x)).length, k.length)); }
+  optSum("#todaytool", L("{0} of {1} on", all.filter(todayOn).length, all.length));
+  optSum("#unittool", [WUNIT() === "oz" ? "oz" : "g", TUNIT() === "f" ? "°F" : "°C", HOUR12() ? "12 h" : "24 h"].join(" · "));
+  optSum("#logtool", st.log_detail ? L("Detailed log") : "");
+  optSum("#updopts", st.update_channel && st.update_channel !== "off" ? L(st.update_channel === "alpha" ? "Alpha" : "Beta") : "");
   optSum("#brandtool", brandData ? Lp(brandData.lines.length, "{0} line", "{0} lines") : "");
-  optSum("#updatetool", !updSt ? "" : updSt.job?.running ? L("running …") : updSt.check?.available && overview?.host?.kind !== "haapp" ? L("{0} available", updSt.check.latest) : updSt.current);
-  optSum("#layouttool", Lp((st.cabinets || []).length, "{0} storage unit", "{0} storage units"));
   optSum("#spoolstool", `${st.empty_spools ?? 0}`);
 }
 
