@@ -3608,6 +3608,7 @@ body:not(.rail):not(.railicons) header #stats .statsbody { transform-origin: 56p
 .jobname[data-file] { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }
 .jobname .pprojtag { font-weight: 400; }
 .jnfield { display: flex; flex-direction: column; gap: 4px; margin: 10px 0 0; text-align: left; }
+.dlg .sub.jnfile { margin: 12px 0 10px; font-size: 13px; overflow-wrap: anywhere; }
 .jnfield > span { font-size: 13px; color: var(--quiet); }
 .jnfield input { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 .projin { position: relative; display: block; min-width: 0; }

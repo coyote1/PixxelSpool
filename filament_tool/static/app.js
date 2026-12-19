@@ -14302,10 +14302,10 @@ function fitJobNames() {}
 async function renameJob(n) {
   const file = n.dataset.file; if (!file) return;
   const cur = n.firstChild?.textContent?.trim() || "";
-  const pr = ask(`<p class="sub">${esc(L("PixxelSpool remembers the name for this print file: the statistics take it over, and the next print of the same file gets it too."))}</p>
+  const pr = ask(`<p class="sub">${esc(L("Give the print a name you will recognize. If you print the file again, it is already filled in."))}</p>
     <label class="jnfield"><span>${L("Name")}</span><input id="jnname" value="${esc(cur)}" maxlength="120" autocomplete="off"></label>
     <label class="jnfield"><span>${L("Project")}</span><input id="jnproj" value="${esc(n.dataset.project || "")}" maxlength="80" autocomplete="off" placeholder="${esc(L("e.g. Gift for Sam"))}"></label>
-    <p class="sub">${esc(L("File: {0}", file))}</p>`, { block: true, title: L("Name this print"), ok: L("Save") });
+    <p class="sub jnfile">${esc(L("File: {0}", file))}</p>`, { block: true, title: L("Name this print"), ok: L("Save") });
   const v = { name: cur, project: n.dataset.project || "" }, ni = $("#jnname"), pi = $("#jnproj");
   if (ni) { ni.oninput = () => (v.name = ni.value); setTimeout(() => ni.select(), 50); }
   if (pi) { pi.oninput = () => (v.project = pi.value); projPick(pi); }
