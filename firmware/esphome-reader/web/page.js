@@ -171,28 +171,33 @@ function drawCell(f) {
     ["h1", to("HX711 VCC", T("dist")), T("hVcc")], ["h2", to("HX711 GND", "ESP32 GND"), T("hGnd")], ["h3", to("HX711 DT", "ESP32 16"), T("cData")], ["h4", to("HX711 SCK", "ESP32 17"), T("cClock")]]);
 }
 
-// PixxelScale neo: the open housing from the front, every part and wire where it really is
+// PixxelScale neo: the open housing from the front, every part and wire where it really is. The places are those of the
+// wiring picture of the CAD model (2414 px wide, center of the housing at 707, 792), at() brings them into this picture
 function drawInside(f) {
   const s = $("#inside"); if (!f.scale) { s.innerHTML = ""; return; }
-  const tile = (x, y, w, h, fill, r = 5) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}"/>`, dots = (x, y, n, d) => Array.from({ length: n }, (_, i) => `<circle cx="${x + i * d}" cy="${y}" r="2" fill="var(--pin)"/>`).join("");
+  const K = .2815, at = (x, y) => [+(230 + (x - 707) * K).toFixed(1), +(200 + (y - 792) * K).toFixed(1)];
+  const tile = (x, y, w, h, fill, r = 5, more = "") => `<rect x="${at(x, y)[0]}" y="${at(x, y)[1]}" width="${(w * K).toFixed(1)}" height="${(h * K).toFixed(1)}" rx="${r}" fill="${fill}"${more}/>`;
+  const dots = (x, y, n) => Array.from({ length: n }, (_, i) => `<circle cx="${at(x + i * 27.9, y)[0]}" cy="${at(x, y)[1]}" r="2" fill="var(--pin)"/>`).join("");
+  const name = (x, y, t, cls = "in pin", a = "middle") => txt(...at(x, y), t, cls, a);
   let b = `<circle cx="230" cy="200" r="192" fill="var(--pcbline)"/><circle cx="230" cy="200" r="178" fill="var(--track)"/><circle cx="230" cy="200" r="178" fill="var(--stage)" fill-opacity=".72"/>`;
-  b += tile(206, 172, 48, 58, "var(--pcbline)") + tile(211, 180, 38, 42, "#b9bcc2", 3);                        // tower and load cell
-  b += tile(80, 150, 62, 102, "#1f6b45") + dots(91, 156, 6, 7.6) + dots(98.6, 245, 4, 7.6);                    // HX711
-  b += tile(160, 247, 168, 85, "var(--pcb)").replace("/>", ' stroke="var(--pcbline)" stroke-width="1.5"/>') + dots(175, 252, 19, 7.6) + dots(175, 327, 19, 7.6) + tile(316, 277, 18, 24, "#b9bcc2", 4);      // ESP32
-  b += `<path d="M336 280h62M336 298h60" stroke="var(--pcbline)" stroke-width="2" stroke-dasharray="4 4"/>` + txt(366, 293, "USB", "s", "middle");
-  b += tile(372, 172, 8, 58, "#1a6b40", 3) + tile(380, 184, 24, 34, "#111", 5);                                   // buzzer
-  const ln = (n, pts) => `<path d="${path(pts)}" fill="none" stroke="${n === "c2" ? "var(--quiet)" : n === "c3" ? "#8a8a88" : "var(--stage)"}" stroke-width="5"/><path d="${path(pts)}" fill="none" stroke="${color(n)}" stroke-width="3" stroke-linecap="round"/>`;
-  let w = [["c1", 129, 142, 181, 246, 236], ["c2", 121.5, 138, 185, 242, 232], ["c3", 114, 134, 189, 238, 228], ["c4", 106.5, 130, 193, 234, 224]].map(([n, x, y, x2, y2, x3]) => ln(n, [[x, 156], [x, y], [x2, y], [x2, y2], [x3, y2], [x3, 222]])).join("");
-  w += ln("h2", [[121.5, 245], [121.5, 327], [175, 327]]) + ln("h4", [[113.8, 245], [113.8, 258], [107, 258], [107, 338], [251, 338], [251, 327]]) + ln("h3", [[106.2, 245], [106.2, 262], [100, 262], [100, 343], [258.6, 343], [258.6, 327]]) + ln("h1", [[98.6, 245], [98.6, 262], [186, 262]]);
-  w += ln(2, [[274, 90], [344, 90], [344, 152], [279, 152], [279, 275], [221, 275], [221, 327]]) + ln(3, [[274, 106], [336, 106], [336, 148], [275, 148], [275, 271], [213, 271], [213, 327]]) + ln(4, [[274, 114], [332, 114], [332, 144], [271, 144], [271, 267], [190, 267], [190, 327]]) + ln(1, [[274, 98], [340, 98], [340, 140], [267, 140], [267, 262], [200, 262]]);
-  w += ln(5, [[236, 252], [236, 238], [300, 238], [300, 222], [372, 222]]) + ln("g", [[274, 252], [274, 243], [306, 243], [306, 227], [372, 227]]) + ln("h1", [[175, 252], [175, 262], [186, 262]]);
-  w += tile(181, 256, 26, 12, "#8d1b15", 4);                                                                      // distributor
-  const ch = (x, y, v, g) => tile(x, y, v, g, "#3fb0bd", 3);
-  w += ch(167, 206, 32, 13) + ch(263, 180, 32, 13) + ch(95, 284, 34, 13);                                          // cable channels
+  b += tile(582, 668, 250, 248, "var(--pcbline)") + tile(638, 722, 139, 140, "#b9bcc2", 3);                      // tower and load cell
+  b += tile(1035, 606, 225, 372, "#1f6b45") + dots(1077, 627, 6) + dots(1105, 957, 4);                           // HX711
+  b += tile(352, 965, 612, 307, "var(--pcb)", 5, ' stroke="var(--pcbline)" stroke-width="1.5"') + dots(406, 978, 19) + dots(406, 1258, 19) + tile(334, 1075, 59, 86, "#b9bcc2", 4);      // ESP32
+  b += `<path d="M${at(330, 1085)}H${at(110, 0)[0]}M${at(330, 1150)}H${at(125, 0)[0]}" stroke="var(--pcbline)" stroke-width="2" stroke-dasharray="4 4"/>` + name(225, 1128, "USB", "s");
+  b += tile(153, 688, 28, 208, "#1a6b40", 3) + tile(65, 727, 88, 130, "#111", 5);                                // buzzer
+  const ln = (n, pts) => { const d = path(pts.map((p) => at(...p))); return `<path d="${d}" fill="none" stroke="${n === "c2" ? "var(--quiet)" : n === "c3" ? "#8a8a88" : "var(--stage)"}" stroke-width="5"/><path d="${d}" fill="none" stroke="${color(n)}" stroke-width="3" stroke-linecap="round"/>`; };
+  let w = [["c1", 1217, 533, 842, 928, 730], ["c2", 1189, 548, 857, 939, 715], ["c3", 1161, 563, 872, 950, 700], ["c4", 1133, 578, 887, 961, 685]].map(([n, x, y, x2, y2, x3]) => ln(n, [[x, 627], [x, y], [x2, y], [x2, y2], [x3, y2], [x3, 882]])).join("");
+  w += ln("h1", [[1105, 957], [1105, 1030], [1144, 1060], [1144, 1196], [884, 1196]]) + ln("h4", [[1133, 957], [1133, 1040], [1115, 1075], [1115, 1165], [630, 1165], [630, 978]])
+    + ln("h3", [[1161, 957], [1161, 1030], [1130, 1070], [1130, 1180], [602, 1180], [602, 978]]) + ln("h2", [[1189, 957], [1189, 1015], [1100, 1080], [1100, 1150], [908, 1150], [908, 978]]);
+  w += ln(2, [[385, 471], [338, 471], [338, 570], [571, 570], [571, 1030], [741, 1030], [741, 978]]) + ln(1, [[385, 443], [323, 443], [323, 585], [556, 585], [556, 1045], [823, 1045], [823, 1190]])
+    + ln(3, [[385, 415], [308, 415], [308, 600], [541, 600], [541, 1060], [769, 1060], [769, 978]]) + ln(4, [[385, 387], [293, 387], [293, 615], [526, 615], [526, 1076], [853, 1076], [853, 978]]);
+  w += ln("g", [[188, 890], [451, 890], [451, 1229], [546, 1229], [546, 1258]]) + ln(5, [[188, 872], [466, 872], [466, 1214], [685, 1214], [685, 1258]]) + ln("h1", [[880, 1214], [908, 1214], [908, 1258]]);
+  w += tile(797, 1184, 88, 40, "#8d1b15", 4);                                                                     // distributor
+  w += tile(480, 722, 101, 42, "#3fb0bd", 3) + tile(833, 821, 101, 42, "#3fb0bd", 3) + tile(1058, 1096, 128, 42, "#3fb0bd", 3);      // cable loops
   // the NFC module sits in the cover, so it lies over everything
-  b = `<g>${b}</g>${w}<rect x="166" y="42" width="128" height="120" rx="8" fill="var(--nfc)" fill-opacity=".62" stroke="var(--nfc)" stroke-width="2"/>` + [90, 98, 106, 114].map((y) => tile(279, y - 3, 40, 6, "#111", 2)).join("");
-  b += txt(222, 72, T("nfcIn"), "in pin", "middle") + txt(222, 90, T("nfcIn2"), "in pin", "middle") + txt(111, 206, "HX711", "in pin", "middle") + txt(292, 308, "ESP32", "in pin", "middle") + `<text x="230" y="205" text-anchor="middle" style="font-size:11px;fill:#222">kg</text>`
-    + txt(404, 246, T("buzzer"), "pin", "end") + `<path d="M194 268V372" stroke="var(--quiet)" stroke-width="1.5" stroke-dasharray="3 3"/>` + txt(200, 368, T("dist"), "pin");
+  b = `<g>${b}</g>${w}${tile(472, 209, 470, 440, "var(--nfc)", 8, ' fill-opacity=".62" stroke="var(--nfc)" stroke-width="2"')}` + [387, 415, 443, 471].map((y) => tile(373, y - 12, 152, 24, "#111", 2)).join("");
+  b += name(735, 322, T("nfcIn")) + name(735, 386, T("nfcIn2")) + name(1147, 800, "HX711") + name(707, 1128, "ESP32") + `<text x="230" y="205" text-anchor="middle" style="font-size:11px;fill:#222">kg</text>`
+    + name(62, 655, T("buzzer"), "pin", "start") + `<path d="M${at(841, 1226)}V${at(0, 1400)[1]}" stroke="var(--quiet)" stroke-width="1.5" stroke-dasharray="3 3"/>` + name(820, 1395, T("dist"), "pin", "end");
   s.setAttribute("aria-label", T("inCap")); s.innerHTML = b;
 }
 

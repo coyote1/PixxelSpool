@@ -2682,13 +2682,15 @@ async function newsWindow(r, seen) {
     dlg.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && dlg.classList.contains("one")) { e.preventDefault(); open(step(last, d)); } });
     // from one topic to the next, round and round (only those with details)
     const step = (i, d) => { do i = (i + d + tiles.length) % tiles.length; while (!tiles[i].more); return i; };
+    // one topic; without its number only as a blank that takes the same room: the window is as high as the longest topic
+    const topic = (t, i) => `${i == null ? `<div class="npic"></div>` : newsPic(t)}<h3>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</h3><p class="newslead">${esc(L(t.text))}</p>
+        <ul>${t.more.map((x) => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
+        <div class="npfoot">${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite${i == null ? "" : " hidden"}>${esc(L("To the build page"))}</a>` : ""}${t.go ? `<button type="button" class="primary"${i == null ? "" : ` data-dx="${i}"`}>${esc(L("Open it"))}</button>` : ""}</div>`;
     const open = (i, first) => {
       const t = tiles[i], many = tiles.filter((x) => x.more); if (first) top = dlg.scrollTop; last = i;
       const arrow = (d, label) => `<button type="button" class="nparrow" data-nto="${step(i, d)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d > 0 ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"}"/></svg></button>`;
       dlg.querySelector(".newsone").innerHTML = `<div class="nphead"><button type="button" class="small" data-nback>‹ ${esc(L("Overview"))}</button>${many.length > 1 ? `<span class="npcount">${many.indexOf(t) + 1} / ${many.length}</span>${arrow(-1, L("Previous"))}${arrow(1, L("Next"))}` : ""}</div>
-        ${newsPic(t)}<h3>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</h3><p class="newslead">${esc(L(t.text))}</p>
-        <ul>${t.more.map((x) => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
-        <div class="npfoot">${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite hidden>${esc(L("To the build page"))}</a>` : ""}${t.go ? `<button type="button" class="primary" data-dx="${i}">${esc(L("Open it"))}</button>` : ""}</div>`;
+        <div class="npstage">${many.filter((x) => x !== t).map((x) => `<div class="nptopic npsize" aria-hidden="true">${topic(x)}</div>`).join("")}<div class="nptopic">${topic(t, i)}</div></div>`;
       npWeigh(dlg);
       if (t.site) api("api/wreader").then((d) => { const a = dlg.querySelector("[data-nsite]"); if (a) { a.href = `${d.installer}#device=${t.site}&lang=${LANG}`; a.hidden = false; } }).catch(() => {});
       dlg.classList.add("one"); dlg.scrollTop = 0; dlg.querySelector(first ? "[data-nback]" : "[data-nto]:last-child").focus({ preventScroll: true });

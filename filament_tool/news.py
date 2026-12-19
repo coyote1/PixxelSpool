@@ -64,9 +64,9 @@ NEWS = [
      "tiles": [
          {"icon": "pixxelscale", "title": "PixxelScale neo", "tag": "Beta", "size": "big", "go": "readertool", "site": "scale",
           "text": "Hang your spool on it, and PixxelSpool knows how much is left.",
-          "more": ["Our own scale: a spool holder that recognizes your spool and weighs it.",
+          "more": ["Our own scale to build yourself: it recognizes your spool and weighs it.",
                    "No more guessing: you see what is left live on the printer card.",
-                   "To build yourself, with a parts list, wiring and step-by-step instructions."]},
+                   "For the H2 series, as a table stand or for the wall. Holders for more Bambu Lab printers will follow bit by bit."]},
          {"icon": "lock", "title": "More secure",
           "text": "Gaps in sign-in, files and backups are closed.",
           "more": ["Crafted print files, invoices and backups can no longer bring the app down.",

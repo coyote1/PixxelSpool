@@ -303,6 +303,8 @@ dropout while you move the wires. Details: [`firmware/esphome-reader`](firmware/
 A spool holder to print yourself, with a load cell and an NFC reader. Hang the external spool of your printer on it:
 PixxelSpool recognizes it by its tag and shows live what is left. After every print the rest is right without weighing.
 
+It comes for the H2 series, as a table stand and for the wall. Holders for more Bambu Lab printers will follow bit by bit.
+
 The [build page](https://pixxelhoff.github.io/PixxelSpool/reader/#device=scale) has the parts list, wiring, assembly and
 firmware. After pairing, PixxelSpool guides you through zeroing and calibrating; an unopened 1 kg pack of sugar or flour
 is enough as a weight. The scale is still a beta: parts, housing and firmware can change.
