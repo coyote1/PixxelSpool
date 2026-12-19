@@ -2354,9 +2354,28 @@ function xmasScene(box) {
     return { q, len: len.map((v) => v / len[M]) };
   });
   const WIND = end + 40, TURN = 1250, STAR = WIND + TURN - 60;      // the light's way up, then the star
-  const spool = (x, cy, r, c, cls, d, rib = "", hub = "#23262e", more = "") => `<g class="${cls}" style="--d:${d}ms;${more}" transform="translate(${x} ${cy})"><g class="xs"><circle r="${r}" fill="${c}"/><circle r="${r * .74}" fill="none" stroke="rgba(0,0,0,.16)" stroke-width="${r * .12}"/>
-      <circle r="${r * .46}" fill="${hub}"/><circle r="${r * .18}" fill="rgba(0,0,0,.45)"/><path d="M${-r * .62} ${-r * .5}A${r * .8} ${r * .8} 0 0 1 ${-r * .1} ${-r * .79}" fill="none" stroke="rgba(255,255,255,.65)" stroke-width="${r * .13}" stroke-linecap="round"/></g>${rib}</g>`;
-  const bow = (r) => `<g class="xbow"><path d="M0 ${-r}C${-r * .75} ${-r * 1.75} ${-r * 1.05} ${-r * .95} 0 ${-r}C${r * .75} ${-r * 1.75} ${r * 1.05} ${-r * .95} 0 ${-r}Z" fill="#fff" stroke="#e6dff0" stroke-width="1"/></g>`;
+  // a present: a spool seen a little from the side, its discs grey with a grid of small holes where the filament shows, and
+  // a bow; m = -1: seen from the other side
+  const gift = (x, r, c, rib, d, from, m = 1, [disc, edge, back] = ["#a7abb1", "#d3d6db", "#7d8188"]) => {
+    const w = r * .4, turn = -m * ((from / r * 57.3) % 360 - from / r * 57.3), e = (cx, k, more) => `<ellipse cx="${cx}" rx="${(r * k * .76).toFixed(1)}" ry="${(r * k).toFixed(1)}" ${more}/>`, g = r * .155;
+    const holes = Array.from({ length: 169 }, (_, k) => [(k % 13 - 6) * g, (Math.floor(k / 13) - 6) * g]).filter(([a, b]) => { const q = Math.hypot(a, b) / r; return q > .52 && q < .87; }).map(([a, b]) => `<circle cx="${a.toFixed(1)}" cy="${b.toFixed(1)}" r="${(r * .05).toFixed(2)}"/>`).join("");
+    return `<ellipse class="xshadow" style="--d:${d + 700}ms" cx="${x}" cy="289" rx="${r * 1.15}" ry="${r * .17}"/><g class="xroll" style="--d:${d}ms;--x:${from}px;--r:${turn.toFixed(0)}deg" transform="translate(${x} ${(289 - r).toFixed(1)}) scale(${m} 1)">
+      ${e(-w, 1, `fill="${edge}"`)}${e(-w + r * .05, .98, `fill="${back}"`)}<rect x="${-w + r * .05}" y="${-r * .86}" width="${w * 2}" height="${r * 1.72}" fill="${c}"/>${e(-w + r * .08, .86, `fill="${c}"`)}${[0, .25, .5, .75, 1].map((k) => e((-w + r * .1 + k * w * 1.6).toFixed(1), .86, 'fill="none" stroke="rgba(0,0,0,.2)" stroke-width=".7"')).join("")}
+      <g transform="translate(${w.toFixed(1)} 0) scale(.76 1)"><circle r="${r}" cx="${-r * .05}" fill="${edge}"/><circle r="${r * .98}" fill="${disc}"/><circle r="${r * .92}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width=".8"/><g class="xs" fill="${c}">${holes}</g>
+        <circle r="${r * .46}" fill="${edge}" opacity=".45"/><circle r="${r * .29}" fill="#3b3f48"/><ellipse cx="${-r * .11}" rx="${r * .15}" ry="${r * .24}" fill="#dde4f3"/></g>
+      <g class="xbow" fill="${rib}" stroke="rgba(0,0,0,.22)" stroke-width=".7" transform="translate(0 ${-r * .97}) scale(${r / 20})"><path d="M-1 0L-8 8L-4.6 8.2L-3.6 11L1 1ZM1 0L8 8L4.6 8.2L3.6 11L-1 1Z"/><path d="M0 0C-5 -9 -15 -10 -14 -3C-13.5 2 -5 2.500 0 0ZM0 0C5 -9 15 -10 14 -3C13.5 2 5 2.500 0 0Z"/><circle r="2.7"/></g></g>`;
+  };
+  // the little boat everybody prints first (its model is CC0; this one is drawn here), sailing in over the snow
+  const boat = (x, k, c, d, from, hat = "") => {
+    const fill = Array.isArray(c) ? c : [c, c], dark = "#10142e";
+    return `<ellipse class="xshadow" style="--d:${d + 900}ms" cx="${x}" cy="290" rx="${31 * k}" ry="${4.5 * k}"/><g class="xsail" style="--d:${d}ms;--x:${from}px" transform="translate(${x} 290) scale(${from > 0 ? -k : k} ${k})"><g class="xb"><g transform="translate(-29 0)">
+      <path d="M17 -39L17.4 -47.500H23.6L24 -39Z" fill="${fill[1]}"/><path d="M17.400 -47.500H23.600V-45.200H17.200Z" fill="rgba(255,255,255,.35)"/>
+      <path d="M13.500 -15V-36.500H34.500L38.500 -15Z" fill="${dark}" opacity=".62"/><path fill-rule="evenodd" d="M13 -14L13.400 -37H34.600L39 -14ZM16.200 -18V-30.500Q16.200 -33.500 19 -33.500T21.800 -30.500V-18ZM25 -33.300H32.400L34.300 -23.500H25Z" fill="${fill[1]}"/>
+      <path d="M10 -38.500Q23.500 -42.300 37.600 -38L36.600 -35H11Z" fill="${fill[1]}"/><path d="M10 -38.500Q23.500 -42.300 37.600 -38L37.300 -37.100Q23.500 -40.800 9.900 -37.500Z" fill="rgba(255,255,255,.45)"/>
+      <path d="M4 0H39C50 -1.500 57.500 -11 60.500 -27C51 -22 43 -20 34 -19C22 -17.600 10 -17 .5 -18C.3 -10 1.500 -4 4 0Z" fill="${fill[0]}"/><path d="M60.500 -27C51 -22 43 -20 34 -19C22 -17.600 10 -17 .5 -18L.6 -15.300C10 -14.300 22 -14.900 34 -16.300C43 -17.300 51 -19.200 59.800 -23.800Z" fill="rgba(255,255,255,.34)"/>
+      <circle cx="50" cy="-14.500" r="2.300" fill="${dark}" opacity=".6"/><path d="M1.400 -8.300H50.800M1 -12H54.500M2.700 -4.500H46.800M13.500 -21H35.500M13.400 -25H24.600M13.400 -29H16M22 -29H25" stroke="rgba(0,0,0,.16)" stroke-width=".8" fill="none"/>
+      <path d="M4 0H39C50 -1.500 57.500 -11 60.500 -27C56 -10 47 -5 36 -4.500L2.800 -4Z" fill="rgba(10,10,40,.2)"/>${hat ? `<g transform="translate(20.300 -47)"><path d="M-5 0C-5 -8 -1 -12.500 5 -11.500C9 -10.800 11 -7 11.500 -3.500L8.500 -3.800C7 -6 5.500 -6.500 5 -6C5.500 -4 5 -2 5 0Z" fill="#e2263d"/><rect x="-6.300" y="-1.800" width="12.600" height="4" rx="2" fill="#fff"/><circle cx="10.200" cy="-2.600" r="2.500" fill="#fff"/></g>` : ""}</g></g></g>`;
+  };
   const lines = layers.map(([w0, w1, trunk], i) => { const d = (dy) => "M" + rounds[i].q.map(([a, b]) => `${a.toFixed(1)} ${(b - dy).toFixed(1)}`).join("L"), st = `pathLength="1" style="--d:${at[i].toFixed(0)}ms;--u:${dur[i].toFixed(0)}ms"`, w = (w0 + w1) / 2;
     return `<g class="xrow"><ellipse class="xtop" style="--d:${(at[i] + dur[i] * .55).toFixed(0)}ms" cx="320" cy="${y(i + .5)}" rx="${w.toFixed(1)}" ry="${(w * TILT).toFixed(1)}" fill="${trunk ? "#5d3f26" : "url(#xdeep)"}"/><path class="xl" ${st} d="${d(0)}" stroke="${trunk ? "#8a5f3a" : "url(#xrain)"}"/><path class="xl" ${st} d="${d(0)}" stroke="url(#xshade)"/><path class="xl shine" ${st} d="${d(2.4)}"/></g>`; }).join("");
   // what hangs on the tree appears when the light passes
@@ -2368,9 +2387,9 @@ function xmasScene(box) {
   const P = 120, spot = (k) => { const u = Math.min(1, k / P), a = -Math.PI * .7 - u * Math.PI * 7, r = 128 * (1 - u) ** .85 + 3; return [320 + r * Math.cos(a), 256 - 196 * u + r * TILT * Math.sin(a), Math.sin(a) > 0]; };
   const wind = (front) => Array.from({ length: P }, (_, k) => { const a = spot(k), b = spot(k + 1.15); if (a[2] !== front) return "";
     return `<path class="xwind" style="--d:${(WIND + TURN * k / P).toFixed(0)}ms" d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/>`; }).join("");
-  // the presents roll in from both sides and get their bow when they stand
-  const gift = (x, cy, r, c, d, from) => spool(x, cy, r, c, "xroll", d, bow(r), "#23262e", `--x:${from}px;--r:${(from / r * 57.3 - (from / r * 57.3) % 360).toFixed(0)}deg`);
-  const gifts = gift(212, 270, 19, "#d81b78", end + 500, -300) + gift(160, 272, 14, "#37a8ff", end + 720, -280) + gift(430, 269, 20, "#f5b93a", end + 600, 300) + gift(483, 271, 14, "#3ccf6e", end + 820, 280);
+  // the presents roll in from both sides and get their bow when they stand, the boats follow
+  const gifts = gift(168, 23, "#e0237f", "#ffd257", end + 500, -300) + gift(474, 24, "#f7b52c", "#e2263d", end + 600, 300, -1, ["#3f434a", "#6b7079", "#2a2d33"]) + gift(526, 16, "#32c06a", "#ffffff", end + 800, 280, -1)
+    + boat(118, .62, ["#22b8c9", "#f4f7ff"], end + 900, -260) + boat(243, .86, ["#ff7a2f", "#ff7a2f"], end + 1050, -380, "hat") + boat(398, .86, ["url(#xboat)", "url(#xboat)"], end + 1200, 380);
   const star = Array.from({ length: 10 }, (_, k) => { const r = k % 2 ? 7 : 16, a = Math.PI * k / 5 - Math.PI / 2; return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`; }).join(" ");
   // snow that jumps off the tree when the star lights up
   const puff = Array.from({ length: 22 }, (_, k) => { const i = 3 + (k * 7) % (N - 4), side = k % 2 ? 1 : -1;
@@ -2381,6 +2400,7 @@ function xmasScene(box) {
       <radialGradient id="xglow"><stop offset="0" stop-color="#ffe08a" stop-opacity=".85"/><stop offset=".35" stop-color="#ffd36a" stop-opacity=".28"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>
       <radialGradient id="xwarm"><stop offset="0" stop-color="#ff7fb3" stop-opacity=".38"/><stop offset="1" stop-color="#ff7fb3" stop-opacity="0"/></radialGradient>
       ${[["xrain", RB], ["xdeep", ["#8c2436", "#8f5220", "#8c7620", "#1f7540", "#1d5d8f", "#4b348f", "#87286b"]]].map(([id, cs]) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="255" y1="262" x2="385" y2="52" spreadMethod="repeat">${[...cs, cs[0]].map((c, k) => `<stop offset="${(k / 7).toFixed(3)}" stop-color="${c}"/>`).join("")}${calm ? "" : `<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="130 -210" dur="8s" repeatCount="indefinite"/>`}</linearGradient>`).join("")}
+      <linearGradient id="xboat" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="26" y2="-48">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient>
       <linearGradient id="xshade"><stop offset="0" stop-color="#12082e" stop-opacity=".4"/><stop offset=".26" stop-color="#12082e" stop-opacity="0"/><stop offset=".6" stop-color="#12082e" stop-opacity="0"/><stop offset="1" stop-color="#12082e" stop-opacity=".48"/></linearGradient>
       <linearGradient id="xfeed" x1="0" y1="1" x2="1" y2="0">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
     ${sky}<g class="xfar"><ellipse cx="320" cy="262" rx="300" ry="130" fill="url(#xwarm)"/><path d="M-200 262H0Q120 226 260 258T640 244H840V420H-200Z" fill="#c9d6ef" opacity=".35"/></g>

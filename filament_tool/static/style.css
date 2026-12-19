@@ -4029,6 +4029,12 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .hellopic .xroll { animation: xin .95s cubic-bezier(.2, .75, .3, 1) var(--d) backwards; }
 .hellopic .xroll .xs { animation: xturn .95s cubic-bezier(.2, .75, .3, 1) var(--d) backwards; }
 .hellopic .xroll .xbow { animation: xpop .4s cubic-bezier(.3, 2.2, .5, 1) calc(var(--d) + .85s) backwards; transform-box: fill-box; transform-origin: 50% 100%; }
+.hellopic .xbow { paint-order: stroke; }
+.hellopic .xshadow { fill: #1a1440; opacity: .28; animation: xshadow .4s ease-out var(--d) backwards; }
+@keyframes xshadow { from { opacity: 0; } }
+.hellopic .xsail { animation: xin 1.5s cubic-bezier(.2, .7, .3, 1) var(--d) backwards; }
+.hellopic .xsail .xb { transform-origin: 0 0; animation: xboat 2.5s ease-out var(--d) backwards; }
+@keyframes xboat { 0% { transform: rotate(-9deg); } 18% { transform: translateY(-2px) rotate(6deg); } 36% { transform: rotate(-5deg); } 56% { transform: translateY(-1px) rotate(3.5deg); } 74% { transform: rotate(-2deg); } 88% { transform: rotate(1deg); } to { transform: none; } }
 @keyframes xin { from { translate: var(--x) 0; } to { translate: 0 0; } }
 @keyframes xturn { from { transform: rotate(var(--r)); } to { transform: none; } }
 .hellopic .xlamp { animation: xon .3s ease-out var(--d) both, xtwinkle 2.4s ease-in-out calc(var(--d) + .4s + var(--t)) infinite; }
