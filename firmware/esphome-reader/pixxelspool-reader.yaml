@@ -12,8 +12,7 @@
 #                            (0 = never sleep; "sleep_local": the sleep time was changed on this page; "sleeping": sent right
 #                            before deep sleep; "update": base URL of a new firmware to fetch over Wi-Fi; 401: token removed)
 #   POST /api/wreader/scan   {"uid","blocks":{"0":"<hex>",...}} -> {"result":"ok"|"attention"|"error"}
-#   PixxelScale (pixxelscale.yaml): hello also has "kind":"scale" and "grams" (what lies on it now);
-#   POST /api/wreader/weight {"uid","blocks",...,"grams"} -> {"rest_g","pct","place"} once the weight is steady
+#   PixxelScale (pixxelscale.yaml) is built on this file: it adds its weight to the hello and reads orders from the answer
 
 substitutions:
   name: pixxelspool-reader
@@ -28,7 +27,7 @@ substitutions:
   pin_button: GPIO3     # XIAO D1, to GND; wakes the reader
   pin_buzzer: GPIO5     # XIAO D3
   pin_battery: GPIO2    # XIAO D0: BAT+ - 220k - D0 - 220k - GND
-  device_kind: reader   # "scale": a PixxelScale (pixxelscale.yaml), it also sends what it weighs
+  ap_ssid: "PixxelSpool-Reader"         # the Wi-Fi it opens until it knows yours
 
 esphome:
   name: ${name}
@@ -74,7 +73,7 @@ logger:
 
 wifi:
   ap:
-    ssid: "PixxelSpool-Reader"
+    ssid: "${ap_ssid}"
   on_connect:
     - script.execute: say_hello
   on_disconnect:
@@ -102,11 +101,27 @@ http_request:
   verify_ssl: false
 
 globals:
-  - id: scale_g          # PixxelScale: grams on the scale now (NAN: no scale, or no steady reading yet)
-    type: float
-    initial_value: "NAN"
-  - id: last_scan_body   # PixxelScale: the last scan PixxelSpool took, sent again with the steady weight
+  # for the PixxelScale (pixxelscale.yaml), without effect on a reader
+  - id: last_scan_body   # the last scan PixxelSpool took, sent again with the steady weight
     type: std::string
+  - id: scan_uid         # its chip, and millis() of that scan
+    type: std::string
+  - id: scan_at
+    type: uint32_t
+    initial_value: "0"
+  - id: skip_uid         # this chip is no new scan: its spool hangs on the scale and passes the reader while it turns
+    type: std::string
+  - id: quiet_errors     # a chip that passes too fast to be read is no reason to beep
+    type: bool
+    initial_value: "false"
+  - id: hello_extra      # more values for the hello: ",\"name\":value"
+    type: std::string
+  - id: hello_at         # millis() of the last hello, and whether PixxelSpool did not answer it
+    type: uint32_t
+    initial_value: "0"
+  - id: hello_failed
+    type: bool
+    initial_value: "false"
   - id: last_activity
     type: uint32_t
     initial_value: "0"
@@ -243,7 +258,10 @@ bambu_pn532:
           lambda: return id(token).state.empty();
         then:
           - rtttl.play: "notpaired:d=8,o=5,b=160:c,p,c"
-        else:
+    - if:
+        condition:
+          lambda: return !id(token).state.empty() && (id(skip_uid).empty() || uid != id(skip_uid));
+        then:
           - http_request.post:
               url: !lambda return id(server).state + "/api/wreader/scan";
               request_headers:
@@ -251,12 +269,14 @@ bambu_pn532:
                 Content-Type: application/json
               body: !lambda |-
                 id(last_scan_body) = "{\"uid\":\"" + uid + "\"" + (blocks.empty() ? std::string("") : ",\"blocks\":" + blocks) + "}";
+                id(scan_uid) = uid;
+                id(scan_at) = millis();
                 return id(last_scan_body);
               capture_response: true
               on_response:
                 - lambda: |-
                     std::string result = "error";
-                    if (response->status_code != 200) id(last_scan_body) = "";   // PixxelScale: nothing to weigh
+                    if (response->status_code != 200) id(last_scan_body) = "";
                     if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
                     if (response->status_code == 200) {
                       json::parse_json(body, [&](JsonObject root) -> bool {
@@ -268,9 +288,10 @@ bambu_pn532:
                     else if (result == "attention") id(buzzer).play("attn:d=16,o=6,b=200:c7,p,c7");
                     else id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
               on_error:
+                - lambda: id(last_scan_body) = "";
                 - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
   on_read_error:
-    - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
+    - lambda: 'if (!id(quiet_errors)) id(buzzer).play("err:d=8,o=4,b=160:c,p,c");'
   # wiring test: a low note for every dropout, a high one when the contact is back
   on_contact:
     - lambda: 'id(buzzer).play(ok ? "back:d=16,o=6,b=200:c7" : "drop:d=8,o=4,b=200:c");'
@@ -487,6 +508,7 @@ script:
                   Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
                   Content-Type: application/json
                 body: !lambda |-
+                  id(hello_at) = millis();
                   char buf[400];
                   float mv = id(battery_mv).state, pct = id(battery_pct).state, r = id(rssi).state;
                   bool bat = id(has_battery).state;
@@ -498,15 +520,13 @@ script:
                   if (!isnan(r)) n += snprintf(buf + n, sizeof buf - n, ",\"rssi\":%d", (int) r);
                   n += snprintf(buf + n, sizeof buf - n, ",\"nfc\":%s", id(reader).is_present() ? "true" : "false");
                   if (id(reader).is_shaky()) n += snprintf(buf + n, sizeof buf - n, ",\"shaky\":true");
-                  if (std::string("${device_kind}") == "scale") {
-                    n += snprintf(buf + n, sizeof buf - n, ",\"kind\":\"scale\"");
-                    if (!isnan(id(scale_g))) n += snprintf(buf + n, sizeof buf - n, ",\"grams\":%ld", lroundf(id(scale_g)));
-                  }
-                  snprintf(buf + n, sizeof buf - n, "}");
-                  return std::string(buf);
+                  return std::string(buf) + id(hello_extra) + "}";
                 capture_response: true
+                on_error:
+                  - lambda: id(hello_failed) = true;
                 on_response:
                   - lambda: |-
+                      id(hello_failed) = response->status_code != 200;
                       if (response->status_code == 401) {        // removed in PixxelSpool: pair again
                         id(token).make_call().set_value("").perform();
                         return;
@@ -519,12 +539,19 @@ script:
                           if (!up.empty() && !id(updating) && !id(going_to_sleep)) id(fw_update).execute(up);
                           return true;
                         });
+                        id(hello_answer).execute(body);
                         id(sleep_local) = false;          // PixxelSpool has it now
                         if (!id(hello_ok) && !id(going_to_sleep)) {   // connected to PixxelSpool: ready to scan
                           id(hello_ok) = true;
                           id(buzzer).play("conn:d=16,o=6,b=200:e,g");
                         }
                       }
+  - id: hello_answer     # what else the answer holds: pixxelscale.yaml adds to it, a reader needs nothing from it
+    mode: queued
+    parameters:
+      body: string
+    then:
+      - lambda: return;
   - id: fw_update        # #129: fetch the new firmware over Wi-Fi (from the installer page), then restart
     mode: single
     parameters:

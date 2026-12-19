@@ -2110,6 +2110,14 @@ def unassign_ams(conn: sqlite3.Connection, spool_id: int) -> dict:
     return get_spool(conn, spool_id)
 
 
+def taken_out(conn: sqlite3.Connection, spool_id: int) -> None:
+    """Taken out of its AMS slot or off the external holder: to be put back (the AMS, or a scale there, noticed it)."""
+    conn.execute("UPDATE spools SET ams_slot = NULL, printer_id = NULL, needs_return = 1 WHERE id = ?", (spool_id,))
+    ams_back_slot(conn, spool_id)     # it gave its slot free while in the AMS: a free slot, else the reserve
+    rare_back(conn, spool_id)         # from the reserve for rarely used colors: back into storage if there is room
+    log(conn, spool_id, "from_ams", "to put back")
+
+
 def use_grams(conn: sqlite3.Connection, spool_id: int, grams: float) -> None:
     """A print used this many grams of a spool the AMS can't measure (no Bambu tag): lower its remaining percent.
     Unknown remaining amount counts as a full spool, like in the statistics."""

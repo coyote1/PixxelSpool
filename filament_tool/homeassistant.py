@@ -267,13 +267,8 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             changed.append(sp["id"])
             removed.append(sp["id"])
             _zero.pop(sp["id"], None)         # back in later, the waiting time for a 0 % starts anew
-            conn.execute("UPDATE spools SET ams_slot = NULL, printer_id = NULL, needs_return = 1 WHERE id = ?", (sp["id"],))
-            from .logic import ams_back_slot
-            ams_back_slot(conn, sp["id"])     # it gave its slot free while in the AMS: a free slot, else the reserve
-            from .logic import rare_back
-            rare_back(conn, sp["id"])         # from the reserve for rarely used colors: back into storage if there is room
-            conn.execute("INSERT INTO events (spool_id, action, detail) VALUES (?, 'from_ams', 'to put back')",
-                         (sp["id"],))
+            from .logic import taken_out
+            taken_out(conn, sp["id"])
     return {"matched": len(seen), "changed": changed, "removed": removed}
 
 

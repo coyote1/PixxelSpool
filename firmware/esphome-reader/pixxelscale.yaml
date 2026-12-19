@@ -1,23 +1,28 @@
-# PixxelScale - first build: the wireless reader on an ESP32 DevKitC plus a load cell with an HX711.
-# Same firmware as pixxelspool-reader-esp32.yaml (pairing, scans, updates, its own page), plus the weight:
-#   - lay a spool on it: the reader reads its tag as always (PixxelSpool puts it away, shows it ...)
-#   - as soon as the weight is steady, PixxelSpool gets it and enters the rest of the spool (as if weighed by hand)
-#   - while the spool stays on it (PixxelScale neo on the printer while printing) the weight goes again whenever it
-#     changed by 5 g or more, at most every 2 minutes; PixxelSpool then only updates the rest (no new history entry)
+# PixxelScale neo - a spool holder that weighs the spool on it and reads its tag: the wireless reader on an
+# ESP32 DevKitC plus a load cell with an HX711. Same firmware as pixxelspool-reader-esp32.yaml (pairing, scans,
+# updates, its own page), plus the weight:
+#   - hang a spool on it and turn it until it beeps: the tag is read as on every reader
+#   - as soon as the weight is steady, PixxelSpool gets it and enters the rest of the spool
+#   - while the spool hangs on it, its tag passing the reader is no new scan; PixxelSpool sees the weight live
 #
 #   PN532 V3 (SW1 ON, SW2 OFF = I2C):  SDA -> GPIO21, SCL -> GPIO22, VCC -> 3V3, GND -> GND
 #   HX711:  VCC -> 3V3 (not 5 V: its DT output would then be 5 V), GND -> GND, DT -> GPIO16, SCK -> GPIO17
-#   load cell -> HX711:  red E+, black E-, green A+, white A-   (A- / A+ swapped: the weight comes out negative)
-#   button: BOOT (GPIO0), buzzer (optional): GPIO25
+#   load cell -> HX711:  red E+, black E-, green A+, white A-   (A- / A+ swapped does no harm: calibrating sorts it out)
+#   buzzer (passive, optional): GPIO25
 #
-# Once after building: empty scale -> "Tare" on the scale's page; then a known weight (e.g. 1000 g) on it, enter it
-# under "Calibration weight" and press "Calibrate". Both are kept over restarts and updates.
+# Set up from PixxelSpool (Options > NFC reader > Set up): empty scale -> zero, then a known weight -> calibrate.
+# The same two buttons are on the scale's own page. Both values are kept over restarts and updates.
+#
+# Added to the hello:   "kind":"scale", "cell":"ok"|"none" (HX711 does not answer)|"range" (load cell not connected),
+#   "calibrated", "grams", "steady", "on" (a spool hangs on it), "uid" (its tag), "ack"/"ack_ok" (the last order)
+# Read from the answer: "scale":{"id","do":"zero"|"calibrate","g"}, "fast": seconds to say hello often (setup window open)
 
 substitutions:
   name: pixxelscale
   friendly_name: PixxelScale
-  hw_name: "PixxelScale (ESP32 DevKitC, HX711)"
-  device_kind: scale
+  fw_version: "1.0.0-esphome"     # keep FW_SCALE in filament_tool/wireless_reader.py in step
+  hw_name: "PixxelScale neo (ESP32 DevKitC, HX711)"
+  ap_ssid: "PixxelScale"
   pin_hx_dout: GPIO16
   pin_hx_sck: GPIO17
 
@@ -25,34 +30,89 @@ packages:
   reader: !include pixxelspool-reader-esp32.yaml
 
 globals:
-  - id: scale_offset     # raw value with nothing on it (Tare)
+  - id: scale_offset     # raw value with nothing on it
     type: float
     restore_value: true
     initial_value: "0"
-  - id: scale_per_g      # raw counts per gram (Calibrate); about 420 for a 5 kg cell at gain 128 until calibrated
+  - id: scale_per_g      # raw counts per gram, negative when the cell is wired or mounted the other way round
     type: float
     restore_value: true
     initial_value: "420"
-  - id: scale_hist       # the last readings in grams, one per second: steady when they lie within 3 g
-    type: std::vector<float>
-  - id: scale_sent       # grams last sent for the spool on it (NAN: not sent yet)
+  - id: scale_ready      # calibrated: before that its weights mean nothing
+    type: bool
+    restore_value: true
+    initial_value: "false"
+  - id: scale_drift      # grams the empty scale has crept since it was zeroed (temperature), not stored
     type: float
-    initial_value: "NAN"
-  - id: scale_sent_ms
+    initial_value: "0"
+  - id: raw_at           # millis() of the last value from the HX711
     type: uint32_t
     initial_value: "0"
-  - id: scale_first      # the weight now being sent is the first for this spool: a short note when PixxelSpool took it
+  - id: raw_hist         # the last five values, one per second: steady when they lie within 3 g
+    type: std::vector<float>
+  - id: spool_on
     type: bool
     initial_value: "false"
+  - id: spool_g          # its last steady weight
+    type: float
+    initial_value: "0"
+  - id: spool_off_at     # millis() when the scale became empty (0: since the start)
+    type: uint32_t
+    initial_value: "0"
+  - id: spool_on_at
+    type: uint32_t
+    initial_value: "0"
+  - id: sent_for         # the scan (scan_at) whose weight PixxelSpool already has
+    type: uint32_t
+    initial_value: "0"
+  - id: sent_try
+    type: uint32_t
+    initial_value: "0"
+  - id: told_g           # weight in the last hello
+    type: float
+    initial_value: "0"
+  - id: tell_now
+    type: bool
+    initial_value: "false"
+  - id: fast_at          # say hello often from here on, for fast_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: fast_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: cmd_do           # an order waiting for a steady weight: 1 zero, 2 calibrate
+    type: int
+    initial_value: "0"
+  - id: cmd_id
+    type: int
+    initial_value: "0"
+  - id: cmd_g
+    type: float
+    initial_value: "0"
+  - id: cmd_at
+    type: uint32_t
+    initial_value: "0"
+  - id: cmd_ok
+    type: bool
+    initial_value: "false"
+  - id: save_in          # seconds until the new calibration is written to the flash
+    type: int
+    initial_value: "0"
 
 sensor:
   - platform: hx711
     id: hx_raw
-    dout_pin: ${pin_hx_dout}
+    dout_pin:
+      number: ${pin_hx_dout}
+      mode:
+        input: true
+        pullup: true           # without an HX711 the line stays high: "no value", not a random one
     clk_pin: ${pin_hx_sck}
     gain: 128
     update_interval: 200ms
     internal: true
+    on_raw_value:
+      - lambda: id(raw_at) = millis() | 1;
     filters:
       - median:
           window_size: 5
@@ -61,11 +121,14 @@ sensor:
     id: scale_grams
     name: Weight
     unit_of_measurement: g
+    device_class: weight
     accuracy_decimals: 0
-    update_interval: 1s
-    lambda: |-
-      if (isnan(id(hx_raw).state) || id(scale_per_g) == 0) return NAN;
-      return (id(hx_raw).state - id(scale_offset)) / id(scale_per_g);
+    update_interval: never
+
+# it hangs on a cable and never sleeps
+select:
+  - id: !extend sleep_select
+    internal: true
 
 number:
   - platform: template
@@ -82,49 +145,118 @@ number:
 
 button:
   - platform: template
-    name: Tare
+    name: Zero
     entity_category: config
     on_press:
-      - lambda: |-
-          if (!isnan(id(hx_raw).state)) id(scale_offset) = id(hx_raw).state;
-          id(scale_hist).clear();
+      - lambda: id(cmd_do) = 1; id(cmd_at) = millis();
   - platform: template
     name: Calibrate
     entity_category: config
     on_press:
+      - lambda: id(cmd_g) = id(cal_weight).state; id(cmd_do) = 2; id(cmd_at) = millis();
+
+script:
+  - id: !extend hello_answer
+    then:
       - lambda: |-
-          float w = id(cal_weight).state, d = id(hx_raw).state - id(scale_offset);
-          if (!isnan(d) && w > 0 && fabsf(d) > w) id(scale_per_g) = d / w;   // at least 1 count per gram, else nothing is on it
-          id(scale_hist).clear();
+          json::parse_json(body, [&](JsonObject root) -> bool {
+            int f = root["fast"] | 0;
+            if (f > 0 && f <= 600) { id(fast_at) = millis(); id(fast_ms) = f * 1000; }
+            JsonObject c = root["scale"].as<JsonObject>();
+            int n = c.isNull() ? 0 : (c["id"] | 0);
+            if (n == 0 || n == id(cmd_id)) return true;        // nothing new
+            std::string what = c["do"] | "";
+            id(cmd_id) = n;
+            id(cmd_ok) = false;
+            id(cmd_g) = c["g"] | 0.0f;
+            id(cmd_do) = what == "zero" ? 1 : what == "calibrate" ? 2 : 0;
+            id(cmd_at) = millis();
+            return true;
+          });
 
 interval:
   - interval: 1s
     then:
       - lambda: |-
-          float g = id(scale_grams).state;
-          auto &h = id(scale_hist);
-          if (isnan(g)) { h.clear(); id(scale_g) = NAN; return; }
-          h.push_back(g);
-          if (h.size() > 5) h.erase(h.begin());
-          float lo = *std::min_element(h.begin(), h.end()), hi = *std::max_element(h.begin(), h.end());
-          bool steady = h.size() == 5 && hi - lo < 3.0f;
-          id(scale_g) = steady ? g : NAN;
-          if (steady && g < 30.0f) {          // empty: the spool was taken off, the next one is a new scan
-            id(last_scan_body) = "";
-            id(scale_sent) = NAN;
+          uint32_t now = millis();
+          auto &h = id(raw_hist);
+          float raw = id(hx_raw).state;
+          // 1. does the load cell answer? Exactly 0 or -1: DT hangs on a fixed level; at the end of the range: no load cell
+          const char *cell = id(raw_at) == 0 || now - id(raw_at) > 3000 || isnan(raw) || raw == 0.0f || raw == -1.0f ? "none"
+                             : fabsf(raw) > 8300000.0f ? "range" : "ok";
+          bool cell_ok = cell[0] == 'o';
+          if (cell_ok) { h.push_back(raw); if (h.size() > 5) h.erase(h.begin()); } else h.clear();
+          float lo = 0, hi = 0, mean = 0;
+          if (!h.empty()) {
+            lo = *std::min_element(h.begin(), h.end()); hi = *std::max_element(h.begin(), h.end());
+            for (float v : h) mean += v / h.size();
+          }
+          bool steady = h.size() == 5 && hi - lo < 3.0f * fabsf(id(scale_per_g));
+
+          // 2. an order (PixxelSpool or a button on this page): carried out as soon as the weight is steady
+          if (id(cmd_do) != 0 && (steady || now - id(cmd_at) > 15000)) {
+            bool ok = false;
+            if (steady && id(cmd_do) == 1) { id(scale_offset) = mean; ok = true; }
+            if (steady && id(cmd_do) == 2 && id(cmd_g) >= 100) {
+              float k = (mean - id(scale_offset)) / id(cmd_g);     // usual cells: 200 to 2200 counts per gram
+              ok = fabsf(k) >= 50 && fabsf(k) <= 6000;
+              if (ok) { id(scale_per_g) = k; id(scale_ready) = true; }
+            }
+            if (ok) { id(scale_drift) = 0; id(save_in) = 3; }
+            id(cmd_ok) = ok;
+            id(cmd_do) = 0;
+            id(tell_now) = true;
+            id(buzzer).play(ok ? "ok:d=16,o=6,b=200:c7" : "err:d=8,o=4,b=160:c,p,c");
+          }
+          if (id(save_in) > 0 && --id(save_in) == 0) global_preferences->sync();    // not lost when it is unplugged right away
+
+          // 3. the weight, and whether a spool hangs on it
+          float g = h.empty() ? NAN : ((steady ? mean : h.back()) - id(scale_offset)) / id(scale_per_g) - id(scale_drift);
+          id(scale_grams).publish_state(g);
+          bool ready = id(scale_ready) && cell_ok;
+          if (!ready) id(spool_on) = false;
+          else if (id(spool_on) && !isnan(g) && g < 60.0f) {          // off at once, on only with a steady weight
+            id(spool_on) = false; id(spool_off_at) = now | 1; id(tell_now) = true;
+          } else if (!id(spool_on) && steady && g >= 60.0f) {
+            // taken off and something else hung on it, without its tag being read yet: the old one is gone
+            if (id(spool_off_at) != 0 && (int32_t) (id(scan_at) - id(spool_off_at)) < 0 && fabsf(g - id(spool_g)) > 15) id(last_scan_body) = "";
+            id(spool_on) = true; id(spool_on_at) = now; id(tell_now) = true;
+          }
+          if (id(spool_on) && steady) id(spool_g) = g;
+          if (ready && !id(spool_on) && steady && fabsf(g) < 8.0f)    // empty: creeps back to zero
+            id(scale_drift) = clamp(id(scale_drift) + g * 0.1f, -40.0f, 40.0f);
+          // gone for 20 s: hung on again it is a new scan
+          bool away = !id(spool_on) && now - id(spool_off_at) > 20000;
+          if (ready && away && now - id(scan_at) > 20000) id(last_scan_body) = "";
+          if (id(last_scan_body).empty()) id(scan_uid) = "";
+          // not calibrated yet it works like a reader
+          id(skip_uid) = ready && !away ? id(scan_uid) : std::string("");
+          id(quiet_errors) = id(spool_on) && (!id(scan_uid).empty() || now - id(spool_on_at) > 90000);
+
+          // 4. the hello: at once when something happened, every 10 s otherwise, all the time while it is being set up
+          char b[260];
+          int n = snprintf(b, sizeof b, ",\"kind\":\"scale\",\"cell\":\"%s\",\"calibrated\":%s,\"on\":%s", cell,
+                           id(scale_ready) ? "true" : "false", id(spool_on) ? "true" : "false");
+          if (!isnan(g)) n += snprintf(b + n, sizeof b - n, ",\"grams\":%ld,\"steady\":%s", lroundf(clamp(g, -20000.0f, 20000.0f)), steady ? "true" : "false");
+          if (id(spool_on) && !id(scan_uid).empty()) n += snprintf(b + n, sizeof b - n, ",\"uid\":\"%s\"", id(scan_uid).c_str());
+          if (id(cmd_id) != 0 && id(cmd_do) == 0) snprintf(b + n, sizeof b - n, ",\"ack\":%d,\"ack_ok\":%s", id(cmd_id), id(cmd_ok) ? "true" : "false");
+          id(hello_extra) = b;
+          uint32_t since = now - id(hello_at);
+          bool fast = id(fast_ms) != 0 && now - id(fast_at) < id(fast_ms);
+          bool news = since > 3000 && steady && fabsf(g - id(told_g)) >= 2.0f;
+          if (!id(say_hello).is_running() && !id(updating) &&
+              (id(hello_failed) ? since > 30000 : id(tell_now) || news || since > (fast ? 900 : 10000))) {
+            id(tell_now) = false;
+            if (!isnan(g)) id(told_g) = g;
+            id(say_hello).execute();
           }
       - if:
           condition:
             lambda: |-
-              float g = id(scale_g);
-              if (isnan(g) || g < 30.0f || id(last_scan_body).empty() || id(token).state.empty()) return false;
-              if (isnan(id(scale_sent))) return true;                       // first steady weight after the scan
-              return fabsf(g - id(scale_sent)) >= 5.0f && millis() - id(scale_sent_ms) >= 120000;
+              return id(spool_on) && !id(last_scan_body).empty() && id(sent_for) != id(scan_at) && !id(token).state.empty() &&
+                     !isnan(id(scale_grams).state) && fabsf(id(scale_grams).state - id(spool_g)) < 1.0f && millis() - id(sent_try) > 8000;
           then:
-            - lambda: |-
-                id(scale_first) = isnan(id(scale_sent));
-                id(scale_sent) = id(scale_g);
-                id(scale_sent_ms) = millis();
+            - lambda: id(sent_try) = millis();
             - http_request.post:
                 url: !lambda return id(server).state + "/api/wreader/weight";
                 request_headers:
@@ -133,15 +265,14 @@ interval:
                 body: !lambda |-
                   std::string b = id(last_scan_body);
                   char g[24];
-                  snprintf(g, sizeof g, ",\"grams\":%ld}", lroundf(id(scale_sent)));
+                  snprintf(g, sizeof g, ",\"grams\":%ld}", lroundf(id(spool_g)));
                   return b.substr(0, b.size() - 1) + g;
                 capture_response: true
                 on_response:
                   - lambda: |-
                       if (response->status_code == 401) { id(token).make_call().set_value("").perform(); return; }
+                      if (response->status_code != 200) return;       // tried again
+                      id(sent_for) = id(scan_at);
                       bool took = false;
-                      if (response->status_code == 200) {
-                        json::parse_json(body, [&](JsonObject root) -> bool { took = !root["rest_g"].isNull(); return true; });
-                      }
-                      // a short high note: PixxelSpool took the weight (the first time only, not on every update)
-                      if (took && id(scale_first)) id(buzzer).play("w:d=32,o=7,b=200:e");
+                      json::parse_json(body, [&](JsonObject root) -> bool { took = !root["rest_g"].isNull(); return true; });
+                      if (took) id(buzzer).play("w:d=32,o=7,b=200:e");      // a short high note: PixxelSpool took the weight

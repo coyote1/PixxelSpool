@@ -30,7 +30,7 @@ from . import db, jobnames, logic
 from .reader import ReaderThread
 from .homeassistant import HAThread
 from . import archive, auth, bambu, brands, camera, dye, habuttons, hms, host, logs, news, notices, offsite, printqueue, push, remote, stats, updater, vprinter
-from . import halink, wireless_reader
+from . import halink, scales, wireless_reader
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 logs.setup()
@@ -3115,6 +3115,7 @@ def _ams_match(conn, tray: dict) -> Optional[dict]:
 def _ams_view(only: str = "") -> list:
     """AMS slots of all connected printers (or only one), each with the spool from the stock if known."""
     out = []
+    scale_at = {(r["at"]["printer"], r["at"]["slot"]): r["id"] for r in wireless_reader.entries() if r.get("at")}
     with db.session() as conn:
         for pid, t in list(_printers.items()):
             if (only and pid != only) or not _direct(pid):
@@ -3136,6 +3137,8 @@ def _ams_view(only: str = "") -> list:
                                      "AND s.status != 'empty'", (tr["name"], pid)).fetchone()
                     sp = dict(r) if r else None
                     extra = {"assignable": sp is None}
+                if (pid, tr.get("name")) in scale_at:       # a PixxelScale is this external holder
+                    extra["scale"] = scale_at[(pid, tr["name"])]
                 if sp and _counted({**tr, "spool": sp}):
                     extra["yield"] = stats.yield_of(conn, sp["line_id"])
                 mine.append({**tr, "spool": sp, "printer": pid, "printer_name": name, **extra})
@@ -4592,10 +4595,18 @@ def wreader_code(payload: dict = Body(default={})):
 
 @app.patch("/api/wreader/{rid}")
 def wreader_rename(rid: str, payload: dict = Body(...)):
-    """{"name": "..."} renames a reader, {"sleep_min": 0|5|10|30|60} sets when it goes to sleep (0 = never)."""
+    """{"name": "..."} renames a reader, {"sleep_min": 0|5|10|30|60} sets when it goes to sleep (0 = never),
+    {"at": {"printer", "slot"}} the external spool holder a PixxelScale is (null: it stands on its own)."""
     try:
         if "name" in payload:
             wireless_reader.rename(rid, str(payload.get("name") or ""))
+        if "at" in payload:
+            at = payload["at"]
+            if at is not None:
+                at = {"printer": str((at or {}).get("printer") or ""), "slot": str((at or {}).get("slot") or "")} if isinstance(at, dict) else {}
+                if not any(t["printer"] == at.get("printer") and t.get("name") == at.get("slot") and str(t.get("name")).startswith("External spool") for t in _ams_view()):
+                    return JSONResponse({"error": "This printer has no such spool holder"}, status_code=400)
+            scales.place(rid, at)
         if "sleep_min" in payload:
             try:
                 wireless_reader.set_sleep(rid, int(payload["sleep_min"]))
@@ -4635,7 +4646,10 @@ def wreader_pair(payload: dict = Body(...)):
 @app.post("/api/wreader/hello")
 def wreader_hello(request: Request, payload: dict = Body(default={})):
     r, err = _wreader_auth(request)
-    return err or wireless_reader.hello(r, payload, request.client.host if request.client else "")
+    if err:
+        return err
+    out = wireless_reader.hello(r, payload, request.client.host if request.client else "")
+    return {**out, **scales.heard(r, payload)} if payload.get("kind") == "scale" else out
 
 
 @app.post("/api/wreader/scan")
@@ -4661,17 +4675,13 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
     res = _last_scan if _last_scan is not before else None
     kind = (res or {}).get("kind")
     out = {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain") else "ok", "kind": kind}
-    w = _scale_weigh(r, payload, res)
-    if w:
-        out.update(w)
     return out
 
 
 @app.post("/api/wreader/weight")
 def wreader_weight(request: Request, payload: dict = Body(...)):
-    """PixxelScale: the spool scanned before still lies on the scale and its weight is steady now (or changed while it
-    lies there, the neo on the printer while printing). Same body as a scan plus "grams"; nothing else happens to the
-    spool (no putting away, no AMS)."""
+    """PixxelScale: the spool scanned before hangs on the scale and its weight is steady now. Same body as a scan plus
+    "grams" (spool and filament); what happens then: scales.py."""
     r, err = _wreader_auth(request)
     if err:
         return err
@@ -4680,45 +4690,45 @@ def wreader_weight(request: Request, payload: dict = Body(...)):
         tag = wireless_reader.parse_scan(payload)
     except Exception:
         return {"ok": False, "weigh": "unreadable"}
-    with db.session() as conn:
-        row = conn.execute("SELECT id FROM spools WHERE tray_uid = ?", (tag.get("tray_uid"),)).fetchone() if tag.get("tray_uid") else None
-    return {"ok": True, **(_scale_weigh(r, payload, {"kind": "known", "spool": {"id": row["id"]}} if row else None) or {"weigh": "no weight"})}
+    if not settings.load().get("setup_done"):
+        return {"ok": True, "weigh": "setup"}
+    return {"ok": True, **scales.arrived(r, str(payload.get("uid") or "").upper(), tag, payload.get("grams"))}
 
 
-# PixxelScale: a spool weighed by a scale again within this time gets no new history entry (only its rest changes)
-SCALE_QUIET_S = 15 * 60
-_scale_last: dict = {}      # spool id -> when a scale last wrote a history entry for it
+def _is_printing(pid: str) -> bool:
+    return _direct(pid) and ((_printers[pid].state.get("job") or {}).get("state") or "") in ACTIVE_JOB
 
 
-def _scale_weigh(r: dict, payload: dict, res: Optional[dict]) -> Optional[dict]:
-    """PixxelScale: a reader with a load cell sends the weight it measured with the spool on it ("grams", the spool
-    with its empty spool; only a steady reading). A spool PixxelSpool knows gets it as its rest, as if weighed by hand
-    (brands.weigh). A new spool, a test scan, a batch or an audit are left alone: they have no spool yet, or do not
-    change the stock. Returns what the scale may show: {"rest_g", "pct", "place"} or {"weigh": why not}."""
-    g = payload.get("grams")
-    if g is None:
-        return None
-    if isinstance(g, bool) or not isinstance(g, (int, float)) or g != g or not 0 <= g <= 20000:
-        return {"weigh": "invalid"}
-    sp = (res or {}).get("spool") if (res or {}).get("kind") in ("known", "linked") else None
-    if not sp or not sp.get("id"):
-        return {"weigh": "no spool"}
-    sid = int(sp["id"])
-    quiet = time.time() - _scale_last.get(sid, 0) < SCALE_QUIET_S
+def _scale_hung(spool_id: int) -> None:
+    if _recent_plain["spool_id"] == spool_id:       # scanned to be weighed, not to go into an AMS slot
+        _recent_plain.update(spool_id=None)
+
+
+scales.broadcast = lambda msg: broadcast(msg)
+scales.printing = _is_printing
+scales.used_now = lambda sid: _used_now(sid)
+scales.on_assigned = lambda tray: next((_send_slot(t) for t in _ams_view(tray["printer"]) if t.get("name") == tray["name"]), None)
+scales.on_hung = _scale_hung
+
+
+@app.get("/api/wreader/{rid}/live")
+def wreader_live(rid: str):
+    """PixxelScale: its weight right now; while this is asked, the scale reports every second."""
     try:
-        with db.session(write=True) as conn:
-            # a spool that prints while it stands on the scale is weighed again and again: nothing to count off there
-            w = brands.weigh(conn, sid, int(round(g)), quiet=quiet, count=not logic.get_spool(conn, sid)["ams_slot"])
-        if not quiet:
-            _scale_last[sid] = time.time()
-    except logic.InventoryError as e:       # lighter than the empty spool: nothing on it, or the empty spool weight is wrong
-        _wlog.info("Scale %s: weight not taken (%s)", r["name"], e)
-        return {"weigh": "too light"}
-    s2 = w["spool"]
-    if not quiet:       # the first weighing shows a note; later ones (neo while printing) only update the numbers
-        broadcast({"type": "weighed", "spool": s2["id"], "rest_g": w["rest_g"], "pct": w["pct"], "by": r["name"]})
-    broadcast({"type": "changed"})
-    return {"rest_g": w["rest_g"], "pct": w["pct"], "place": s2.get("slot_id") or s2.get("ams_slot") or ""}
+        return scales.live(rid)
+    except KeyError:
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+
+
+@app.post("/api/wreader/{rid}/scale")
+def wreader_scale(rid: str, payload: dict = Body(...)):
+    """PixxelScale: {"do": "zero"} with nothing on it, {"do": "calibrate", "g": 1000} with a known weight on it."""
+    try:
+        return scales.order(rid, str(payload.get("do") or ""), payload.get("g"))
+    except KeyError:
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
 
 
 @app.post("/api/setup/done")
