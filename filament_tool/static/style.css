@@ -4636,8 +4636,8 @@ button.altchip:hover { border-color: var(--accent); }
 .qrow.ready { border-color: color-mix(in srgb, var(--good) 60%, var(--line)); background: color-mix(in srgb, var(--good) 6%, var(--card)); }
 .qrow.qwait { opacity: .75; }
 .qrow.qdragging { opacity: .4; }
-.qrow.qover-a { box-shadow: 0 -3px 0 var(--accent); }
-.qrow.qover-b { box-shadow: 0 3px 0 var(--accent); }
+.qrow.qdragging { border-style: dashed; border-color: var(--accent); }
+.qrow.fliplift { position: relative; z-index: 2; box-shadow: 0 12px 30px 4px rgba(0,0,0,.22); }
 .qgrip { color: var(--quiet); cursor: grab; flex: none; display: flex; }
 .qgrip svg { width: 10px; height: 16px; fill: currentColor; }
 .qthumb { width: 56px; height: 56px; flex: none; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, transparent); overflow: hidden; }

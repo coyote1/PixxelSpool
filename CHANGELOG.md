@@ -64,6 +64,7 @@ Your spools, storages and settings stay; PixxelSpool makes a backup by itself be
 - **Running orders** are easier to read: each order shows as a bar what has arrived, what is on the way and what is not shipped yet, below it the colors as small tiles by parcel, with “Track parcel”. Prices, invoice and “Edit” are under “Show order”. The window of a parcel is new too: tap the spools and the carrier.
 - **Record and edit an order** in the same new window: colors, number, refill, prices, date and shipping.
 - **Slots kept free** for ordered colors stay visible in the storage, and the spool goes there when you scan it.
+- **Print queue:** prints glide to their new place when you move them, and while you drag one with the mouse the others already make room.
 - **Print archive and queue:** rename files; the queue shows sending and starting and names the nozzle when a print does not fit.
 - **Projects:** when you name a print you choose its project from a list. It shows the projects of the last 3 months; older ones come up as you type.
 - **Laser and cutting jobs** no longer count as prints.

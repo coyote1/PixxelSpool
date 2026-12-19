@@ -6821,21 +6821,23 @@ const chipP = (p, extra = "", unnote = false, note = false) => `<li${unnote ? ` 
 // FLIP: remember where keyed rows are before a redraw, then let them glide from there to their new place;
 // the row that travels furthest is lifted above the others, new rows fade in
 function flipKeep(root, sel) { const m = new Map(); root?.querySelectorAll(sel).forEach((el) => m.set(el.dataset.k, el.getBoundingClientRect())); return m; }
-function flipPlay(root, sel, before) {
+// lead: the key of the row the user moved, it is the one that is lifted
+function flipPlay(root, sel, before, lead = null) {
   if (CALM.matches || !before.size || !root) return;
   const moves = [];
+  root.querySelectorAll(sel).forEach((el) => el.getAnimations().forEach((a) => a.id === "flip" && a.cancel()));
   root.querySelectorAll(sel).forEach((el) => {
     const a = before.get(el.dataset.k);
-    if (!a) return el.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: 1, transform: "none" }], { duration: 320, easing: "ease-out" });
+    if (!a) return el.animate([{ opacity: 0, transform: "scale(.97)" }, { opacity: getComputedStyle(el).opacity, transform: "none" }], { duration: 320, easing: "ease-out" });
     const b = el.getBoundingClientRect(), dx = a.left - b.left, dy = a.top - b.top;
     if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) moves.push({ el, dx, dy });
   });
   const far = moves.reduce((m, x) => (!m || Math.abs(x.dy) > Math.abs(m.dy) ? x : m), null);
   for (const { el, dx, dy } of moves) {
-    const lift = el === far.el && Math.abs(dy) > el.offsetHeight * 1.2;
+    const lift = lead != null ? el.dataset.k === String(lead) : el === far.el && Math.abs(dy) > el.offsetHeight * 1.2;
     if (lift) { el.classList.add("fliplift"); setTimeout(() => el.classList.remove("fliplift"), 560); }
     el.animate(lift ? [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: `translate(${dx / 2}px, ${dy / 2}px) scale(1.025)`, offset: .45 }, { transform: "none" }]
-      : [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { duration: lift ? 560 : 420, easing: "cubic-bezier(.25,.8,.25,1)" });
+      : [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { id: "flip", duration: lift ? 560 : 420, easing: "cubic-bezier(.25,.8,.25,1)" });
   }
 }
 const isNoted = (pid) => !!insights?.shopping?.noted?.some((p) => p.id === pid);
@@ -12623,7 +12625,7 @@ async function printAgain(sha, pre = {}) {
 // Sliced print files waiting for a printer, worked through from the top: each goes to the next free printer of the
 // model it was sliced for (or to the one chosen). Nothing starts by itself – something may still be on the build
 // plate: a free printer shows "Start", which opens the usual "Print again" dialog with "The build plate is empty".
-let queueData = null, queueDrag = null;
+let queueData = null, queueDrag = null, queueLead = null;      // queueDrag: the entry being dragged; queueLead: the one just moved
 async function loadQueue() {
   try { queueData = await api("api/queue"); } catch (e) { return; }
   if (!vpData) vpData = await api("api/vprinter").catch(() => null);     // the refresh button is for files the virtual printer received
@@ -12675,7 +12677,7 @@ function queueFilament(entries) {
   return out;
 }
 function drawQueue() {
-  const box = $("#pqueue"); if (!box) return;
+  const box = $("#pqueue"); if (!box || queueDrag != null) return;      // while dragging the list stays as it is, it is drawn at the end
   // starting needs the advanced control: without it a quiet note, and the queue can be hidden (it comes back with it)
   const adv = SET().lan_control === true;
   box.hidden = !adv && SET().queue_hide === true;
@@ -12702,7 +12704,7 @@ function drawQueue() {
     const warn = [miss.length ? L("Not in storage: {0}", names(miss)) : "", low.length ? L("May not be enough: {0}", names(low)) : ""].filter(Boolean);
     const shop = miss.filter((x) => x.prod && !(insights?.shopping?.noted || []).some((y) => y.id === x.prod.id));
     const opts = q.printers.filter((p) => qFits(e.model, p.model) || p.id === e.printer);
-    return `<li class="qrow${e.ready ? " ready" : ""}${e.gone || e.why ? " qwait" : ""}" data-q="${e.id}" draggable="true">
+    return `<li class="qrow${e.ready ? " ready" : ""}${e.gone || e.why ? " qwait" : ""}" data-q="${e.id}" data-k="${e.id}" draggable="true">
       <span class="qgrip" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg></span>
       <span class="qthumb">${e.gone ? "" : `<img src="api/archive/${esc(e.sha)}/thumb?plate=${e.plate}" alt="" loading="lazy">`}</span>
       <span class="grow qmain"><span class="qname"><b>${esc(fileStem(e.name) || L("Print job"))}</b>${left(e) > 1 ? ` <span class="qcount">${left(e)}×</span>` : ""}</span>
@@ -12717,6 +12719,9 @@ function drawQueue() {
         <span class="qbtns"><button type="button" class="small icon" data-qa="up" aria-label="${esc(L("Move up"))}"${i ? "" : " disabled"}>↑</button><button type="button" class="small icon" data-qa="down" aria-label="${esc(L("Move down"))}"${i < es.length - 1 ? "" : " disabled"}>↓</button><button type="button" class="small icon" data-qa="more" aria-label="${esc(L("More"))}">…</button></span>
       </span></li>`;
   };
+  // the rows glide to their new places; their pictures are kept (loading them again flickered), and so is the focus of an arrow
+  const was = box.offsetHeight ? flipKeep(box, ".qrow") : new Map(), pics = new Map([...box.querySelectorAll(".qthumb img")].filter((i) => i.complete && i.naturalWidth).map((i) => [i.closest("[data-q]").dataset.q + i.getAttribute("src"), i]));
+  const foc = document.activeElement?.closest?.('#pqueue [data-qa="up"], #pqueue [data-qa="down"]'), at = foc && [foc.closest("[data-q]").dataset.q, foc.dataset.qa];
   setHtml(box, `<div class="qhead"><h3>${L("Print queue")}</h3>${es.length ? `<span class="sub">${esc([Lp(es.reduce((s, e) => s + left(e), 0), "{0} print", "{0} prints"), mins ? fmtMin(mins) : ""].filter(Boolean).join(" · "))}</span>` : ""}
       ${vpData?.on ? `<button type="button" class="small icon qrefresh" data-qrefresh title="${esc(L("Refresh"))}" aria-label="${esc(L("Refresh"))}">${RELOAD_SVG}</button>` : ""}
       <label class="btn small filebtn">${L("Add print file")}<input type="file" id="qfile" accept=".3mf" multiple hidden></label></div>
@@ -12724,8 +12729,12 @@ function drawQueue() {
       : `<p class="sub qadv">${esc(L("Prints start from the queue only with the advanced control."))} <a href="#" data-advguide>${esc(L("How to turn it on"))}</a> · <a href="#" data-qhide>${esc(L("Hide"))}</a></p>`}
     ${SET().archive === false ? `<p class="sub qadv">${esc(L("The queue keeps its print files in the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></p>` : ""}
     ${es.length ? `${prs}<ol class="qlist">${es.map(row).join("")}</ol>` : `<p class="sub qempty">${L("Drag sliced print files (.gcode.3mf) here, or add them from Prints.")}<br>${L("They are printed from the top. When a printer is free, PixxelSpool lets you know and you confirm the start.")}</p>`}`);
-  box.querySelectorAll(".qthumb img").forEach((i) => (i.onerror = () => i.remove()));
+  box.querySelectorAll(".qthumb img").forEach((i) => { const p = pics.get(i.closest("[data-q]").dataset.q + i.getAttribute("src")); if (p && p !== i) i.replaceWith(p); else i.onerror = () => i.remove(); });
+  if (at && !foc.isConnected) { const b = ["up", "down"].map((x) => box.querySelector(`[data-q="${at[0]}"] [data-qa="${x}"]:enabled`)); (at[1] === "up" ? b[0] || b[1] : b[1] || b[0])?.focus({ preventScroll: true }); }
+  flipPlay(box, ".qrow", was, queueLead);
 }
+let queueLeadT = 0;
+function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT = setTimeout(() => (queueLead = null), 700); }      // the list is drawn twice: with the answer and with the news to all devices
 // one handler for the whole card (it is drawn anew often)
 {
   const box = $("#pqueue");
@@ -12756,7 +12765,7 @@ function drawQueue() {
     if (b.dataset.qa === "start") return printAgain(en.sha, { printerId: en.ready || en.held, plate: en.plate, prefer: en.prefer, queue: id });
     if (b.dataset.qa === "up" || b.dataset.qa === "down") {
       const j = i + (b.dataset.qa === "up" ? -1 : 1); if (j < 0 || j >= ids.length) return;
-      [ids[i], ids[j]] = [ids[j], ids[i]];
+      [ids[i], ids[j]] = [ids[j], ids[i]]; queueMoved(id);
       return qSave(api("api/queue/order", { method: "PUT", body: { ids } }));
     }
     if (b.dataset.qa === "shop") {
@@ -12775,9 +12784,17 @@ function drawQueue() {
       return queueAdd({ ...m, sha: en.sha }, { entry: en, plate: en.plate, printer: en.printer || "", copies: en.copies, prefer: en.prefer });
     }
   };
-  // move by dragging (computer); on a phone with the arrows
-  box.addEventListener("dragstart", (e) => { const li = e.target.closest?.("[data-q]"); if (!li) return; queueDrag = +li.dataset.q; li.classList.add("qdragging"); e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", li.dataset.q); });
-  box.addEventListener("dragend", () => { queueDrag = null; box.querySelectorAll(".qdragging, .qover-a, .qover-b").forEach((x) => x.classList.remove("qdragging", "qover-a", "qover-b")); });
+  // move by dragging (computer); on a phone with the arrows. The others make room while it is dragged
+  const qIds = () => [...box.querySelectorAll(".qrow")].map((x) => +x.dataset.q);
+  box.addEventListener("dragstart", (e) => {
+    const li = e.target.closest?.("[data-q]"); if (!li) return;
+    queueDrag = +li.dataset.q; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", li.dataset.q);
+    setTimeout(() => { if (queueDrag != null) li.classList.add("qdragging"); });      // after the picture at the pointer was taken
+  });
+  box.addEventListener("dragend", () => {      // after a drop it is over already; let go elsewhere or Escape: back to where it was
+    if (queueDrag == null) return;
+    queueDrag = null; box.querySelector(".qdragging")?.classList.remove("qdragging"); box._html = null; drawQueue();
+  });
   // print files dragged onto the card (e.g. from the slicer's export)
   const files = (e) => queueDrag == null && [...(e.dataTransfer?.types || [])].includes("Files");
   box.addEventListener("dragenter", (e) => { if (files(e)) { e.preventDefault(); box.classList.add("qdropfile"); } });
@@ -12789,18 +12806,20 @@ function drawQueue() {
     qUpload([...e.dataTransfer.files]);
   });
   box.addEventListener("dragover", (e) => {
-    const li = e.target.closest?.("[data-q]"); if (queueDrag == null || !li) return;
+    const li = queueDrag != null && box.querySelector(`.qrow[data-q="${queueDrag}"]`); if (!li) return;
     e.preventDefault(); e.dataTransfer.dropEffect = "move";
-    const r = li.getBoundingClientRect(), below = e.clientY > r.top + r.height / 2;
-    box.querySelectorAll(".qover-a, .qover-b").forEach((x) => x.classList.remove("qover-a", "qover-b"));
-    if (+li.dataset.q !== queueDrag) li.classList.add(below ? "qover-b" : "qover-a");
+    // by the places in the layout: a row that still glides does not count where it is seen
+    const ul = li.parentElement, y = e.clientY - ul.getBoundingClientRect().top + ul.offsetTop, rest = [...ul.children].filter((x) => x !== li);
+    const to = rest.filter((x) => y > x.offsetTop + x.offsetHeight / 2).length;
+    if ([...ul.children].indexOf(li) === to) return;
+    const was = flipKeep(ul, ".qrow"); ul.insertBefore(li, rest[to] || null); flipPlay(ul, ".qrow", was, "");
   });
   box.addEventListener("drop", (e) => {
-    const li = e.target.closest?.("[data-q]"); if (queueDrag == null || !li) return;
+    if (queueDrag == null) return;
     e.preventDefault();
-    const below = li.classList.contains("qover-b"), ids = queueData.entries.map((x) => x.id).filter((x) => x !== queueDrag), at = ids.indexOf(+li.dataset.q);
-    if (at < 0) return;
-    ids.splice(at + (below ? 1 : 0), 0, queueDrag);
+    const ids = qIds(), old = queueData.entries; queueDrag = null; box.querySelector(".qdragging")?.classList.remove("qdragging");
+    if (ids.length !== old.length || ids.every((x, i) => x === old[i].id)) { box._html = null; return drawQueue(); }
+    queueData.entries = ids.map((x) => old.find((y) => y.id === x)).filter(Boolean);
     qSave(api("api/queue/order", { method: "PUT", body: { ids } }));
   });
 }

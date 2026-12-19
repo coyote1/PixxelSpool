@@ -64,6 +64,7 @@ ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht Pix
 - **Laufende Bestellungen** übersichtlicher: Jede Bestellung zeigt als Balken, was angekommen, unterwegs und noch nicht versendet ist, darunter die Farben als kleine Kacheln nach Paketen, mit „Paket verfolgen“. Preise, Rechnung und „Bearbeiten“ stehen unter „Bestellung ansehen“. Auch das Fenster für ein Paket ist neu: Rollen und Versanddienst zum Antippen.
 - **Bestellung erfassen und bearbeiten** im selben neuen Fenster: Farben, Anzahl, Refill, Preise, Datum und Versand.
 - **Freigehaltene Plätze** für bestellte Farben bleiben im Lager sichtbar, die Rolle kommt beim Scannen dorthin.
+- **Druckwarteschlange:** Drucke gleiten beim Verschieben an ihren neuen Platz, und beim Ziehen mit der Maus machen die anderen schon Platz.
 - **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.
 - **Projekte:** Beim Benennen eines Drucks wählst du das Projekt aus einer Liste. Sie zeigt die Projekte der letzten 3 Monate, ältere findest du beim Tippen.
 - **Laser- und Schneideaufträge** zählen nicht mehr als Druck.
