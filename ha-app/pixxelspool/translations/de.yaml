@@ -1,0 +1,18 @@
+configuration:
+  direct_access:
+    name: Direkter Zugriff im Heimnetz
+    description: >-
+      PixxelSpool antwortet zusätzlich auf Port 8000 in deinem Heimnetz: für das Handy, die QR-Codes auf Etiketten und
+      den Funkleser. Lege in PixxelSpool ein App-Kennwort fest (Optionen › System › Kennwort). Ausgeschaltet öffnet sich
+      PixxelSpool nur in der Seitenleiste von Home Assistant.
+  reset_password:
+    name: Kennwort zurücksetzen
+    description: >-
+      App-Kennwort vergessen? Schalte das ein und starte die App neu: Das Kennwort wird entfernt, deine Daten bleiben
+      unverändert. Die Option schaltet sich danach selbst wieder aus.
+  sidebar_icon:
+    name: Symbol in der Seitenleiste
+    description: >-
+      Ein Symbolname aus Home Assistant, z. B. mdi:printer-3d oder mdi:printer-3d-nozzle (Standard). Leer =
+      Standard. Gilt nach einem Neustart der App und dem Neuladen der Seite. Das PixxelSpool-Logo in einer Farbe
+      (pixxelspool:logo) braucht vorher eine kleine Datei, siehe Reiter Dokumentation.

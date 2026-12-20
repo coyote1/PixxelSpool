@@ -1,0 +1,18 @@
+configuration:
+  direct_access:
+    name: Acceso directo en la red doméstica
+    description: >-
+      PixxelSpool también responde en el puerto 8000 de tu red doméstica: para el móvil, los códigos QR de las
+      etiquetas y el lector inalámbrico. Pon una contraseña en PixxelSpool (Opciones › Sistema › Contraseña).
+      Desactivado, PixxelSpool solo se abre en la barra lateral de Home Assistant.
+  reset_password:
+    name: Restablecer contraseña
+    description: >-
+      ¿Olvidaste la contraseña de la app? Actívalo y reinicia la app: la contraseña se elimina y tus datos no cambian.
+      La opción se vuelve a desactivar sola.
+  sidebar_icon:
+    name: Icono en la barra lateral
+    description: >-
+      Un nombre de icono de Home Assistant, p. ej. mdi:printer-3d o mdi:printer-3d-nozzle (el estándar). Vacío =
+      estándar. Se aplica tras reiniciar la app y recargar la página. El logo de PixxelSpool en un solo color
+      (pixxelspool:logo) necesita antes un pequeño archivo, consulta la pestaña Documentación.

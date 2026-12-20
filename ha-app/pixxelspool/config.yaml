@@ -1,0 +1,51 @@
+# PixxelSpool (fork coyote1/PixxelSpool) as a Home Assistant app. The image is built from this repository by
+# .github/workflows/ha-app.yml; this folder only packs it. Repository for Home Assistant: https://github.com/coyote1/PixxelSpool
+name: PixxelSpool (Fork)
+# = image tag on GHCR (ghcr.io/coyote1/pixxelspool-ha). Written by the workflow ha-app.yml once the image is pushed.
+version: "1.4.0-beta.1-fork.0"   # set by .github/workflows/ha-app.yml after each image build
+slug: pixxelspool
+description: Companion for Bambu Lab printers – filament storage, NFC, AMS sync, print archive
+url: https://github.com/coyote1/PixxelSpool
+image: ghcr.io/coyote1/pixxelspool-ha
+arch:
+  - aarch64
+  - amd64
+stage: experimental
+startup: application
+boot: auto
+init: false            # the image brings its own init (tini)
+timeout: 30
+
+# sidebar
+ingress: true
+ingress_port: 8000     # also the direct port in the home network (phone, label QR codes, wireless reader)
+ingress_stream: true   # large uploads (backups, 3MF files)
+panel_icon: mdi:printer-3d-nozzle
+panel_title: PixxelSpool
+panel_admin: true
+
+# host network: finds the printers in the home network, and phone and wireless reader reach port 8000
+host_network: true
+homeassistant_api: true   # sensor states for the storage climate, messages to phones, sidebar icon, notice when the port is in use
+# NFC reader on a USB cable plugged into the server: "usb" for card readers (PC/SC, found by themselves), "uart" for a
+# PN532 board. Serial ports on a Home Assistant server are mostly Zigbee/Thread sticks, and probing them for a PN532
+# took Zigbee and Thread down: PixxelSpool never searches them here, only the port chosen in the options is opened.
+usb: true
+uart: true
+
+# backups: the app stops for a few seconds, so the database is saved whole (also when the app is not running)
+backup: cold
+backup_exclude:
+  - "*.tmp"
+  - "logs/*"
+  - "factory-reset.pending"   # a backup must never bring back a pending factory reset
+  - "archive/*"               # print archive: only with the option "In Home Assistant backups" (then in archive-backup/)
+
+options:
+  direct_access: true
+  reset_password: false
+  sidebar_icon: ""
+schema:
+  direct_access: bool
+  reset_password: bool
+  sidebar_icon: "match(^$|^[a-z0-9-]+:[a-z0-9-]+$)?"     # set over Home Assistant's WebSocket API at the start

@@ -1,0 +1,18 @@
+configuration:
+  direct_access:
+    name: Direct access in the home network
+    description: >-
+      PixxelSpool also answers on port 8000 in your home network: for the phone, the QR codes on labels and the
+      wireless reader. Set an app password in PixxelSpool (Options › System › Password). Switched off, PixxelSpool
+      only opens in the Home Assistant sidebar.
+  reset_password:
+    name: Reset password
+    description: >-
+      Forgot the app password? Switch this on and restart the app: the password is removed, your data stays as it is.
+      The option switches itself off again.
+  sidebar_icon:
+    name: Sidebar icon
+    description: >-
+      An icon name from Home Assistant, e.g. mdi:printer-3d or mdi:printer-3d-nozzle (the standard). Empty =
+      standard. Takes effect after restarting the app and reloading the page. The PixxelSpool mark in one color
+      (pixxelspool:logo) needs a small file first, see the Documentation tab.
