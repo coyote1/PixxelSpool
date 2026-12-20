@@ -24,6 +24,7 @@ CONFIG = db.DATA_DIR / "offsite.json"
 PREFIX = "pixxelspool-"
 TYPES = ("smb", "ftp", "ftps")
 EXT_LOCKED = ".pspbackup"     # password-protected upload
+PART = ".part"          # while it is uploading
 
 
 def load() -> dict:
@@ -110,6 +111,9 @@ def make_zip() -> tuple:
                 z.write(settings.PATH, "settings.json")
             if (db.DATA_DIR / "job_names.json").exists():
                 z.write(db.DATA_DIR / "job_names.json", "job_names.json")
+            from . import invoice
+            for f in invoice.kept():            # shop invoices kept with orders
+                z.write(f, f"invoices/{f.name}")
             z.writestr("pixxelspool.json", json.dumps({"app": "PixxelSpool", "created": datetime.now().isoformat(timespec="seconds"),
                                                       "with_ha": False}))
     finally:
@@ -149,6 +153,9 @@ class _Smb:
     def put(self, name: str, data: bytes) -> None:
         self.conn.storeFile(self.share, self._p(name), io.BytesIO(data))
 
+    def rename(self, old: str, new: str) -> None:
+        self.conn.rename(self.share, self._p(old), self._p(new))
+
     def list(self) -> list:
         return [f.filename for f in self.conn.listPath(self.share, self._p() or "/") if not f.isDirectory]
 
@@ -180,6 +187,9 @@ class _Ftp:
     def put(self, name: str, data: bytes) -> None:
         self.ftp.storbinary(f"STOR {name}", io.BytesIO(data))
 
+    def rename(self, old: str, new: str) -> None:
+        self.ftp.rename(old, new)
+
     def list(self) -> list:
         return [PurePosixPath(n).name for n in self.ftp.nlst()]
 
@@ -207,6 +217,38 @@ def _connect(c: dict):
         raise ValueError(f"Sign-in failed: {msg}")
 
 
+def _upload(t, name: str, data: bytes) -> None:
+    """Under its own name only when complete: an upload that broke off must not count as a backup and push out a good one."""
+    part = name + PART
+    try:
+        there = t.list()
+    except Exception:           # some FTP servers refuse to list an empty folder
+        there = []
+    for old in there:           # what uploads that broke off left
+        if old.startswith(PREFIX) and old.endswith(PART):
+            _drop(t, old)
+    try:
+        t.put(part, data)
+    except Exception:
+        _drop(t, part)          # a full share gets its room back
+        raise
+    if name in there:           # one of the same minute
+        _drop(t, name)
+    try:
+        t.rename(part, name)
+    except Exception:           # a server that does not rename
+        t.put(name, data)
+        _drop(t, part)
+
+
+def _drop(t, name: str) -> bool:
+    try:
+        t.remove(name)
+        return True
+    except Exception:
+        return False
+
+
 def run(force: bool = False) -> Optional[dict]:
     """Upload a backup and prune old ones. Returns None when not configured or switched off (unless forced)."""
     c = load()
@@ -221,16 +263,15 @@ def run(force: bool = False) -> Optional[dict]:
         t = _connect(c)
         try:
             t.ensure_dir()
-            t.put(name, data)
+            try:
+                _upload(t, name, data)
+            except (ConnectionError, EOFError, TimeoutError):
+                raise ValueError("The connection broke off during the upload")
             mine = sorted((n for n in t.list() if n.startswith(PREFIX) and n.endswith((".zip", EXT_LOCKED))),
                           key=lambda n: n.rsplit(".", 1)[0])   # by date, whether protected or not
             removed = 0
             for old in mine[:-int(c.get("keep") or 14)]:
-                try:
-                    t.remove(old)
-                    removed += 1
-                except Exception:
-                    pass
+                removed += _drop(t, old)
         finally:
             t.close()
         result.update(ok=True, file=name, size=len(data), removed=removed)

@@ -5,6 +5,7 @@ import copy
 import functools
 import json
 import logging
+import math
 import os
 import re
 import sqlite3
@@ -15,10 +16,12 @@ from typing import Optional
 from . import __version__, db
 
 PATH = db.DATA_DIR / "settings.json"
+# the settings as they were when somebody went back to an earlier version; with the backups, so a reset removes them too
+NEWER = db.DATA_DIR / "backups" / "settings-newer.json"
 
 
 # what the Home Assistant integration (pixxelspool-hacs) can offer; Options › Home Assistant switches each on or off
-HA_ENTITIES = ("queue", "spools", "spool_entities", "free_slots", "shopping", "used_today", "cost_today",
+HA_ENTITIES = ("queue", "spools", "spool_entities", "storage", "free_slots", "shopping", "used_today", "cost_today",
                "status", "progress", "time_left", "next_print", "current_spool", "ams_slots", "external_spools", "ready",
                "not_enough_filament", "start_next", "light",
                "pause_resume", "stop", "home", "bed", "speed",
@@ -35,8 +38,9 @@ DEFAULTS = {
     # first saved (printed labels carry them). None: German (Ü/H/V) once set up, else by the chosen language
     "slot_letters": None,
     "app_version": "",        # the version that ran on this data last
-    "tips_seen": [],          # one-time notes already shown (on any device), e.g. "reserves"
-    "new_models_seen": [],    # printer models just out (NEW_MODELS in app.js) whose note "not tested yet" was shown
+    "prev_version": "",       # the version before the last update
+    "first_version": "",      # the version this installation was set up with ("" = before 1.4.0-beta.1, not remembered then)
+    "news_seen": [],          # messages after the start that were shown once for the installation (news.py)
     "nopw_hint": {"n": 0, "at": 0},     # the bell note "no app password": how often shown (twice at most) and when last
     "low_remain_pct": 5,
     "tight_pct": 15,          # print check: "tight" when less than the need plus this many percent is left
@@ -67,6 +71,8 @@ DEFAULTS = {
     "climate": {},            # per cabinet: {"temp": entity_id, "hum": entity_id, "max_hum": 50}
     "ha_off": ["external_spools"],   # entities the Home Assistant integration leaves out (keys of HA_ENTITIES)
     "plugs": {},              # a plug of Home Assistant per printer: {printer id: "switch.…"}
+    "meters": {},             # its energy sensor per printer, for the electricity of the prints: {printer id: "sensor.…"}
+    "kwh_price": 0,           # price of a kWh in the currency (0 = not entered: only kWh are shown)
     "room": {},               # #175: room air sensors {"temp", "hum", "co2", "pm25", "air": entity_id, "co2_max": 1000, "pm25_max": 25}
     "camera": "off",          # camera in the printer card: off | eco (1 fps) | smooth (5 fps) | max (all frames)
     "update_check": True,
@@ -79,6 +85,9 @@ DEFAULTS = {
     "ams_frees": False,       # spools in the AMS give their storage slot free; back out of the AMS they get a slot proposed
     "containers": [],         # cans, boxes, vacuum bags: see clean_containers()
     "space_warn": True,       # beta.18: after an order, say when the storage has too few free slots for the new colors
+    "invoice_auto": False,    # shop invoices: apply without asking when everything on it fits
+    "budget": 0,              # monthly budget for orders and purchases (0 = none): a bar under Orders, a notice near it
+    "invoice_remind": True,   # a week after an order without its shop invoice: a reminder in the bell
     # #172: Bambu Lab volume discount while a sale runs: steps (from n spools pct %), counted per line or over all lines, lines without discount
     "bulk": {"on": False, "per": "all", "tiers": [{"n": 4, "pct": 25}, {"n": 6, "pct": 35}, {"n": 10, "pct": 43}, {"n": 14, "pct": 47}], "skip": [], "add": []},
     # #173: which hints the "Today" bar shows ({hint id: on/off}; missing = its default)
@@ -103,11 +112,18 @@ DEFAULTS = {
     "temp_unit": "c",         # c | f; stored in °C
     "decimal": "auto",        # auto (by language) | , | .
     "paper": "a4",            # paper of the label sheets: a4 | letter
+    "theme": "",              # look on every device: system | light | dark ("" = not chosen yet: each device keeps its own)
+    "accent": "",             # accent color "#rrggbb" ("" = not chosen yet)
     "shop_list": [],          # colors put on the shopping list by hand: [{"id": product id, "since": "YYYY-MM-DD HH:MM:SS", "qty": n, "state": "cart"|"ordered"|"soldout", "refill": true}]
+    "parts": [],              # spare parts and accessories in stock (insights.save_part): qty, minimum, mounted on a printer
+    "claims": [],             # complaints about orders (insights.save_claim): reason, ticket, status
+    "suppliers": None,        # shops bought from (insights.save_supplier); None = not set up yet: made from the shops typed so far
     "orders": [],             # #64: shop orders: date, items with prices, shipping, credits used / earned
     "credits": 0,             # #64: Bambu Lab credits you have (100 credits = 1 €)
     "credits_used_before": 0, # credits redeemed in orders that are not recorded here
+    "credits_checked": "",    # when the credits were last compared with Bambu Lab's page (YYYYMMDDHHMMSS)
     "parcels": [],            # #71: parcels of an order: [{"id", "order", "carrier", "tracking", "date"}]; shop_list entries point to one
+    "used_up_hidden": {},     # "used up" colors removed from the shopping list: {"product id": time of the last empty spool}
     "min_stock": {},          # minimum number of spools per color: {"product id": n}; below it the color goes on the shopping list
     "shop_prices": "",        # date of the Bambu shop prices filled in as standard prices ("" = not yet)
     "donate_use_min": 0,      # minutes the app was open and visible (counted until the donation note was shown)
@@ -132,9 +148,15 @@ def changes(fn):
     return run
 
 
-def _store(cur: dict) -> None:
+GONE = ("tips_seen", "new_models_seen")      # keys of older versions, no longer used
+
+
+def _store(cur: dict, keep: bool = True) -> None:
     """Write the settings in one step: a power cut while saving must never leave half a file (the storages, orders and
-    credits live here), and another thread never reads one."""
+    credits live here), and another thread never reads one. keep: keys in the file this version does not know stay, a
+    newer version wrote them."""
+    if keep:
+        cur = {**cur, **{k: v for k, v in _as_dict(PATH).items() if k not in DEFAULTS and k not in cur and k not in GONE}}
     PATH.parent.mkdir(parents=True, exist_ok=True)
     tmp = PATH.with_name("settings.json.tmp")
     # readable for this user only, like the other files in there (orders and prices are nobody else's business)
@@ -150,6 +172,45 @@ def _store(cur: dict) -> None:
             if n == 19:
                 raise
             time.sleep(0.02)
+
+
+def _as_dict(path) -> dict:
+    """A settings file as it is, {} when it can't be read."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def keep_for_newer() -> None:
+    """Going back to an earlier version: up to 1.3 it drops every setting it does not know (spare parts, complaints,
+    budget …) with its first start. A copy waits for the next update, see take_back()."""
+    try:
+        with _lock:
+            NEWER.parent.mkdir(parents=True, exist_ok=True)
+            with open(os.open(str(NEWER), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "wb") as f:
+                f.write(PATH.read_bytes())
+    except OSError as e:
+        _log.warning("Settings not kept for the next update: %s", e)
+
+
+def take_back() -> None:
+    """The first start after keep_for_newer(): what the earlier version dropped comes back. Only keys that are missing
+    now, what it changed meanwhile stays (app_version: versions before 1.2 do not write it, and it was not this one that
+    ran last). Has to run before anything is stored, which would fill in the defaults."""
+    if not NEWER.exists():
+        return
+    try:
+        with _lock:
+            cur = _read()
+            gone = {k: v for k, v in _as_dict(NEWER).items() if k not in cur and k != "app_version"}
+            if gone:
+                _store({**cur, **gone})
+                _log.info("Settings back after going back to an earlier version: %s", ", ".join(sorted(gone)))
+            NEWER.unlink()
+    except OSError as e:
+        _log.warning("Settings of the newer version not taken back: %s", e)
 
 
 def _read() -> dict:
@@ -196,12 +257,143 @@ def _bad(what: str) -> ValueError:
     return ValueError(what)
 
 
+def _clean_shop_list(raw: list) -> list:
+    """The shopping list as PixxelSpool writes it: from the page as well as from a backup."""
+    clean, seen = [], set()
+    for e in raw:
+        try:
+            pid, since = int(e["id"]), str(e.get("since") or "")[:19]
+        except (TypeError, ValueError, KeyError):
+            continue
+        try:
+            qty = max(1, min(99, int(e.get("qty") or 1)))
+        except (TypeError, ValueError):
+            qty = 1
+        # state: "" = noted, "cart" = in the shop cart, "ordered" = on the way; refill = buy as refill
+        state = e.get("state") if e.get("state") in ("cart", "ordered", "soldout") else ("cart" if e.get("cart") is True else "")
+        # #69: a color can be on the list once not ordered yet and once per order
+        key = (pid, str(e.get("order") or "")[:20] if state == "ordered" else None)
+        if key not in seen and re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", since):
+            seen.add(key)
+            # #64: price per spool from a recorded order (shipping and credits included) and the order's id
+            try:
+                price = round(float(e["price"]), 2) if e.get("price") is not None and 0 <= float(e["price"]) <= 10000 else None
+            except (TypeError, ValueError):
+                price = None
+            order = str(e.get("order") or "")[:20]
+            parcel = str(e.get("parcel") or "")[:20] if state == "ordered" else ""    # #71: shipped in this parcel
+            # the color split over several parcels: how many of its spools are in which parcel
+            split = {}
+            if state == "ordered" and isinstance(e.get("parcels"), dict):
+                for k, v in list(e["parcels"].items())[:20]:
+                    try:
+                        if 1 <= int(v) <= 999:
+                            split[str(k)[:20]] = int(v)
+                    except (TypeError, ValueError):
+                        pass
+            clean.append({"id": pid, "since": since, "qty": qty, **({"state": state} if state else {}), **({"parcel": parcel} if parcel and not split else {}),
+                          **({"parcels": split} if split else {}),
+                          # spools of it that came in without a parcel
+                          **({"loose": min(99, e["loose"])} if split and isinstance(e.get("loose"), int) and e["loose"] > 0 else {}),
+                          **({"refill": True} if e.get("refill") is True else {}),
+                          **({"price": price} if price is not None else {}), **({"order": order} if order else {})})
+    return clean[:300]
+
+
+def _number(v, whole: bool = False, lo: float = -1e7, hi: float = 1e7):
+    """v when it is a usable number, else None."""
+    if not isinstance(v, (int, float)) or isinstance(v, bool) or not lo <= v <= hi:
+        return None
+    return int(v) if whole else v
+
+
+def _clean_order(o: dict) -> dict:
+    """Numbers stay numbers (the page shows and adds them), lists stay lists of entries; the rest stays as written."""
+    o = dict(o)
+    for k in ("total", "shipping", "subtotal", "goods", "gift", "credits_used", "credits_taken", "credits_earned", "credits_added", "redeemed_cut"):
+        if o.get(k) is not None and _number(o[k]) is None or k in o and o[k] is None and k not in ("goods", "gift", "subtotal"):
+            o.pop(k)
+    for k in ("items", "goods_lines"):
+        if k not in o:
+            continue
+        rows = []
+        for it in o[k] if isinstance(o[k], list) else []:
+            if not isinstance(it, dict) or not isinstance(it.get("id", ""), (str, int)):
+                continue
+            it = {**it, "qty": _number(it.get("qty"), True, 1, 9999) or 1}
+            for n in ("total", "price", "paid", "unit"):
+                if it.get(n) is not None and _number(it[n]) is None:
+                    it[n] = None
+            rows.append(it)
+        o[k] = rows
+    for k in ("invoice", "parcel"):
+        if k in o and not isinstance(o[k], dict):
+            o.pop(k)
+    if "parcels" in o:
+        ok = [p for p in o["parcels"] if isinstance(p, dict) and re.fullmatch(r"[\w-]{1,20}", str(p.get("id") or ""))] if isinstance(o["parcels"], list) else []
+        o["parcels"] = [{**p, "goods": [{"i": _number(g.get("i"), True, 0, 9999), "name": str(g.get("name") or "")[:80], "qty": _number(g.get("qty"), True, 1, 9999) or 1}
+                                        for g in (p.get("goods") if isinstance(p.get("goods"), list) else []) if isinstance(g, dict)]} for p in ok[:50]]
+    return o
+
+
+def _clean_backup_lists(data: dict) -> None:
+    """Orders, shopping list, parts, complaints and suppliers of a backup: what the page could not work with, or what
+    would end up in it as more than text (a prepared file), is left out."""
+    text = lambda v: isinstance(v, str) and bool(v)
+    if "shop_list" in data:
+        data["shop_list"] = _clean_shop_list(data["shop_list"])
+    if "orders" in data:
+        data["orders"] = [_clean_order(o) for o in data["orders"] if text(o.get("id"))]
+        for o in data["orders"]:
+            for k in ("date", "credits_due", "arrived"):
+                if o.get(k) is not None and not re.fullmatch(r"\d{4}-\d\d-\d\d.*", str(o[k])):
+                    o[k] = "2020-01-01" if k == "date" else None
+    if "parcels" in data:
+        data["parcels"] = [p for p in data["parcels"] if text(p.get("id")) and isinstance(p.get("order", ""), str)]
+    if "parts" in data:
+        out = []
+        for p in data["parts"]:
+            if not text(p.get("id")) or not text(p.get("name")):
+                continue
+            p = {**p, "qty": _number(p.get("qty"), True, 0, 9999) or 0}
+            for k in ("min", "life", "price"):
+                if p.get(k) is not None and _number(p[k]) is None:
+                    p.pop(k)
+            p["mounted"] = [m for m in (p.get("mounted") if isinstance(p.get("mounted"), list) else []) if isinstance(m, dict) and text(m.get("id"))]
+            out.append(p)
+        data["parts"] = out
+    if "claims" in data:
+        out = []
+        for c in data["claims"]:
+            if not text(c.get("id")) or not text(c.get("order")):
+                continue
+            c = {**c, "items": [{**i, "qty": _number(i.get("qty"), True, 1, 9999) or 1} for i in (c.get("items") if isinstance(c.get("items"), list) else [])
+                                if isinstance(i, dict) and isinstance(i.get("id"), (str, int))]}
+            if "refund" in c and _number(c["refund"]) is None:
+                c.pop("refund")
+            out.append(c)
+        data["claims"] = out
+    if data.get("suppliers"):
+        data["suppliers"] = [x for x in data["suppliers"] if text(x.get("id")) and text(x.get("name"))]
+    if "climate" in data:
+        data["climate"] = {k: v for k, v in data["climate"].items() if isinstance(v, dict)}
+
+
+def _finite(v) -> bool:
+    """No Infinity or NaN anywhere: the pages could not be answered with them."""
+    if isinstance(v, (list, dict)):
+        return all(_finite(x) for x in (v.values() if isinstance(v, dict) else v))
+    return not isinstance(v, float) or math.isfinite(v)
+
+
 def check(blob: bytes) -> dict:
     """The settings of a backup, looked through before they replace anything: PixxelSpool would not start any more with
     storages it can't read. Raises ValueError when they are unusable; a single odd value falls back to its default."""
     data = json.loads(blob)
     if not isinstance(data, dict):
         raise _bad("settings")
+    if not _finite(data):
+        raise _bad("number")
     number = lambda v: isinstance(v, (int, float)) and not isinstance(v, bool)
     for k, dflt in DEFAULTS.items():
         v = data.get(k)
@@ -210,7 +402,7 @@ def check(blob: bytes) -> dict:
         if isinstance(dflt, (list, dict)):
             raise _bad(k)
         data.pop(k)
-    for k in ("cabinets", "reserves", "orders", "shop_list", "parcels", "containers"):
+    for k in ("cabinets", "reserves", "orders", "shop_list", "parcels", "containers", "claims", "parts", "suppliers"):
         if not all(isinstance(x, dict) for x in data.get(k) or []):
             raise _bad(k)
     for c in list(data.get("cabinets") or []) + list(data.get("reserves") or []):
@@ -225,6 +417,7 @@ def check(blob: bytes) -> dict:
         raise _bad("cabinets")
     if any(not str(e.get("id", "")).isdigit() for e in data.get("shop_list") or []):
         raise _bad("shop_list")
+    _clean_backup_lists(data)
     if "containers" in data:
         data["containers"] = clean_containers(data["containers"])
     if data.get("min_stock"):
@@ -239,15 +432,29 @@ def restore(blob: bytes) -> None:
     """Take over the settings file of a backup."""
     data = check(blob)
     with _lock:
-        _store(data)
+        _store(data, keep=False)
 
 
 def note_version(version: str) -> None:
-    """Remember which version ran on this data last (main.startup backs up before another one touches it)."""
+    """Remember which version ran on this data last (main.startup backs up before another one touches it), which one
+    before the last update and which one the installation began with: news.py tells by them who has updated."""
     with _lock:
         cur = load()
         if cur.get("app_version") != version:
+            if cur.get("app_version"):
+                cur["prev_version"] = cur["app_version"]
+            elif not cur.get("setup_done"):
+                cur["first_version"] = version
             cur["app_version"] = version
+            _store(cur)
+
+
+def mark_news(nid: str, known) -> None:
+    """A message after the start was shown; ids that are no longer in the list are dropped."""
+    with _lock:
+        cur = load()
+        if nid in known and nid not in cur["news_seen"]:
+            cur["news_seen"] = [x for x in cur["news_seen"] if x in known] + [nid]
             _store(cur)
 
 
@@ -257,8 +464,10 @@ def load() -> dict:
     out = copy.deepcopy(DEFAULTS)
     if "update_channel" not in data and data.get("update_pre"):
         data = {**data, "update_channel": "alpha"}      # before beta.1 the switch offered alpha and beta together
+    if "news_seen" not in data and isinstance(data.get("new_models_seen"), list):
+        data = {**data, "news_seen": [f"model-{m}" for m in data["new_models_seen"]]}     # its own list before 1.4.0-beta.1
     for k, v in data.items():
-        if k in out and k not in ("climate", "min_stock", "today", "room", "plugs") and isinstance(out[k], dict) and isinstance(v, dict):
+        if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs", "meters") and isinstance(out[k], dict) and isinstance(v, dict):
             out[k].update({kk: vv for kk, vv in v.items() if kk in out[k]})
         elif k in out:
             out[k] = v
@@ -653,13 +862,17 @@ def save(patch: dict) -> dict:
         for k, ok in (("store", STORES), ("weight_unit", ("g", "oz")), ("temp_unit", ("c", "f")), ("decimal", ("auto", ",", ".")), ("paper", ("a4", "letter"))):
             if patch.get(k) in ok:
                 cur[k] = patch[k]
+        if patch.get("theme") in ("system", "light", "dark"):
+            cur["theme"] = patch["theme"]
+        if re.fullmatch(r"#[0-9a-f]{6}", str(patch.get("accent") or "")):
+            cur["accent"] = patch["accent"]
         if patch.get("color_order") in ("hue", "number"):
             cur["color_order"] = patch["color_order"]
         if patch.get("ams_view") in ("printer", "card"):
             cur["ams_view"] = patch["ams_view"]
         if patch.get("update_channel") in ("off", "beta", "alpha"):
             cur["update_channel"] = patch["update_channel"]
-        for k in ("show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice", "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "show_reach", "queue_hide", "ams_frees", "ask_empty", "archive", "archive_backup"):
+        for k in ("show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice", "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "invoice_auto", "invoice_remind", "show_reach", "queue_hide", "ams_frees", "ask_empty", "archive", "archive_backup"):
             if k in patch:
                 cur[k] = bool(patch[k])
         if isinstance(patch.get("bulk"), dict):
@@ -676,6 +889,11 @@ def save(patch: dict) -> dict:
                            "tiers": sorted(tiers, key=lambda x: x["n"])[:10],
                            "skip": [str(x)[:60] for x in b.get("skip") or [] if isinstance(x, str)][:200],
                            "add": [str(x)[:60] for x in b.get("add") or [] if isinstance(x, str)][:200]}
+        if "budget" in patch:
+            try:
+                cur["budget"] = round(min(100000.0, max(0.0, float(str(patch["budget"] or 0).replace(",", ".")))), 2)
+            except ValueError:
+                pass
         if "currency" in patch:     # € $ £ CHF or any short symbol (kr, zł …)
             c = re.sub(r"\s+", " ", re.sub(r"[<>&\"'`\\]", "", str(patch["currency"] or ""))).strip()[:4]
             if c.upper() in ("EUR", "EURO"):
@@ -684,13 +902,9 @@ def save(patch: dict) -> dict:
                 cur["currency"] = c
         if "containers" in patch:
             cur["containers"] = clean_containers(patch["containers"])
-        if isinstance(patch.get("new_models_seen"), list):
-            cur["new_models_seen"] = sorted({str(m)[:20] for m in patch["new_models_seen"] if isinstance(m, str)})[:20]
         if isinstance(patch.get("nopw_hint"), dict):
             h = patch["nopw_hint"]
             cur["nopw_hint"] = {"n": _clamp(h.get("n", 0), 0, 9, 0), "at": max(0, int(h.get("at") or 0))}
-        if isinstance(patch.get("tips_seen"), list):
-            cur["tips_seen"] = [str(x)[:30] for x in patch["tips_seen"] if isinstance(x, str)][:50]
         if isinstance(patch.get("today"), dict):
             cur["today"] = {str(k)[:20]: bool(v) for k, v in patch["today"].items() if re.fullmatch(r"[a-z]{2,20}", str(k))}
         if isinstance(patch.get("climate"), dict):
@@ -709,6 +923,15 @@ def save(patch: dict) -> dict:
         if isinstance(patch.get("plugs"), dict):
             cur["plugs"] = {str(k)[:20]: v for k, v in patch["plugs"].items()
                             if re.fullmatch(r"p\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"switch\.[\w.]{1,120}", v)}
+        if isinstance(patch.get("meters"), dict):
+            cur["meters"] = {str(k)[:20]: v for k, v in patch["meters"].items()
+                             if re.fullmatch(r"p\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"sensor\.[\w.]{1,120}", v)}
+        if "kwh_price" in patch:
+            from .brands import InventoryError, plain_number
+            try:
+                cur["kwh_price"] = round(min(1000.0, max(0.0, float(plain_number(patch["kwh_price"] or 0)))), 4)
+            except ValueError:
+                raise InventoryError("Please enter a number")
         if isinstance(patch.get("room"), dict):
             r = patch["room"]
             ent = lambda x: x if isinstance(x, str) and re.fullmatch(r"sensor\.[\w.]+", x or "") else ""
@@ -727,47 +950,21 @@ def save(patch: dict) -> dict:
         if isinstance(patch.get("shop_prices"), str):
             cur["shop_prices"] = patch["shop_prices"][:16]
         if isinstance(patch.get("shop_list"), list):
-            clean, seen = [], set()
-            for e in patch["shop_list"]:
-                try:
-                    pid, since = int(e["id"]), str(e.get("since") or "")[:19]
-                except (TypeError, ValueError, KeyError):
-                    continue
-                try:
-                    qty = max(1, min(99, int(e.get("qty") or 1)))
-                except (TypeError, ValueError):
-                    qty = 1
-                # state: "" = noted, "cart" = in the shop cart, "ordered" = on the way; refill = buy as refill
-                state = e.get("state") if e.get("state") in ("cart", "ordered", "soldout") else ("cart" if e.get("cart") is True else "")
-                # #69: a color can be on the list once not ordered yet and once per order
-                key = (pid, str(e.get("order") or "")[:20] if state == "ordered" else None)
-                if key not in seen and re.fullmatch(r"\d{4}-\d\d-\d\d \d\d:\d\d:\d\d", since):
-                    seen.add(key)
-                    # #64: price per spool from a recorded order (shipping and credits included) and the order's id
-                    try:
-                        price = round(float(e["price"]), 2) if e.get("price") is not None and 0 <= float(e["price"]) <= 10000 else None
-                    except (TypeError, ValueError):
-                        price = None
-                    order = str(e.get("order") or "")[:20]
-                    parcel = str(e.get("parcel") or "")[:20] if state == "ordered" else ""    # #71: shipped in this parcel
-                    clean.append({"id": pid, "since": since, "qty": qty, **({"state": state} if state else {}), **({"parcel": parcel} if parcel else {}),
-                                  **({"refill": True} if e.get("refill") is True else {}),
-                                  **({"price": price} if price is not None else {}), **({"order": order} if order else {})})
-            cur["shop_list"] = clean[:300]
+            cur["shop_list"] = _clean_shop_list(patch["shop_list"])
         # #64: recorded shop orders (written by insights.record_order) and the Bambu Lab credits balance
+        if isinstance(patch.get("suppliers"), list):  # written by insights.save_supplier / record_shop
+            cur["suppliers"] = [dict(c) for c in patch["suppliers"] if isinstance(c, dict)][:500]
+        if isinstance(patch.get("parts"), list):      # written by insights.save_part / mount_part
+            cur["parts"] = [dict(c) for c in patch["parts"] if isinstance(c, dict)][:1000]
+        if isinstance(patch.get("claims"), list):     # written by insights.save_claim
+            cur["claims"] = [dict(c) for c in patch["claims"] if isinstance(c, dict)][:1000]
         if isinstance(patch.get("orders"), list):
-            def _order(o: dict) -> dict:     # numbers stay numbers (the page shows them), the rest stays as written
-                o = dict(o)
-                for k in ("total", "shipping", "credits_used", "credits_taken", "credits_earned"):
-                    if k in o and not (isinstance(o[k], (int, float)) and not isinstance(o[k], bool) and abs(o[k]) < 1e7):
-                        o.pop(k)
-                if not isinstance(o.get("items", []), list):
-                    o["items"] = []
-                return o
-            cur["orders"] = [_order(o) for o in patch["orders"] if isinstance(o, dict)][-100:]
+            cur["orders"] = [_clean_order(o) for o in patch["orders"] if isinstance(o, dict)][-10000:]     # never drop a recorded purchase
         for k in ("credits", "credits_used_before"):
             if k in patch:
                 cur[k] = _clamp(patch.get(k), 0, 10 ** 7, 0)
+        if "credits_checked" in patch and re.fullmatch(r"\d{14}|", str(patch["credits_checked"] or "")):
+            cur["credits_checked"] = str(patch["credits_checked"] or "")
         if isinstance(patch.get("parcels"), list):
             cur["parcels"] = [{"id": str(x.get("id") or "")[:20], "order": str(x.get("order") or "")[:20],
                                "carrier": str(x.get("carrier") or "")[:20], "tracking": str(x.get("tracking") or "").strip()[:60],
@@ -779,9 +976,18 @@ def save(patch: dict) -> dict:
                     k, v = str(int(k)), int(v)
                 except (TypeError, ValueError):
                     continue
-                if 1 <= v <= 99:
+                if 0 <= v <= 99:
                     ms[k] = v
             cur["min_stock"] = dict(list(ms.items())[:500])
+        if isinstance(patch.get("used_up_hidden"), dict):
+            uh = dict(cur.get("used_up_hidden") or {})
+            for k, v in patch["used_up_hidden"].items():
+                if str(k).isdigit():
+                    if v:
+                        uh[str(k)] = str(v)[:25]
+                    else:
+                        uh.pop(str(k), None)
+            cur["used_up_hidden"] = dict(list(uh.items())[-500:])
         _store(cur)
         return cur
 

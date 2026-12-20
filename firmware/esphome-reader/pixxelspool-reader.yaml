@@ -4,19 +4,20 @@
 # Build and flash:   esphome run pixxelspool-reader.yaml
 # Browser install:   see README.md (ESP Web Tools, Wi-Fi is set over the cable with Improv).
 # Pairing:           open the reader's page (http://<reader-ip>/), enter the PixxelSpool address and the
-#                    6-digit code from PixxelSpool (Options > NFC reader > Pair wireless reader).
+#                    6-digit code from PixxelSpool (Options > NFC reader > Pair a device).
 #
 # What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
-#   POST /api/wreader/pair   {"code","fw","hw"}                 -> {"token","name"}
+#   POST /api/wreader/pair   {"code","fw","hw","dev"}           -> {"token","name"}   ("dev": its name in the network)
 #   POST /api/wreader/hello  {"fw","hw","mv","battery","charging","rssi","sleep_min","sleep_local","sleeping","nfc","shaky"} -> {"sleep_min","update"}
 #                            (0 = never sleep; "sleep_local": the sleep time was changed on this page; "sleeping": sent right
 #                            before deep sleep; "update": base URL of a new firmware to fetch over Wi-Fi; 401: token removed)
 #   POST /api/wreader/scan   {"uid","blocks":{"0":"<hex>",...}} -> {"result":"ok"|"attention"|"error"}
+#   PixxelScale (pixxelscale.yaml) is built on this file: it adds its weight to the hello and reads orders from the answer
 
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.5.4-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  fw_version: "0.5.5-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
   hw_name: "XIAO ESP32-C3 (ESPHome)"
   sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
   battery_default: RESTORE_DEFAULT_OFF  # "Battery fitted" on the reader's page (on: a handheld reader); kept over updates
@@ -26,10 +27,12 @@ substitutions:
   pin_button: GPIO3     # XIAO D1, to GND; wakes the reader
   pin_buzzer: GPIO5     # XIAO D3
   pin_battery: GPIO2    # XIAO D0: BAT+ - 220k - D0 - 220k - GND
+  ap_ssid: "PixxelSpool-Reader"         # the Wi-Fi it opens until it knows yours
 
 esphome:
   name: ${name}
   friendly_name: ${friendly_name}
+  comment: "${fw_version}"     # shown on its page
   name_add_mac_suffix: true
   includes:
     - usb_power.h
@@ -43,8 +46,7 @@ esphome:
           id(last_activity) = millis();
           id(show_sleep).execute(id(sleep_min));
           id(ui_ready) = true;
-          id(pair_state).publish_state(id(token).state.empty()
-            ? "Not paired: enter the PixxelSpool address, then the pairing code" : "Paired with PixxelSpool");
+          id(show_state).execute("");
       - if:
           condition:
             lambda: 'return esp_sleep_get_wakeup_cause() != ESP_SLEEP_WAKEUP_UNDEFINED;'
@@ -71,7 +73,7 @@ logger:
 
 wifi:
   ap:
-    ssid: "PixxelSpool-Reader"
+    ssid: "${ap_ssid}"
   on_connect:
     - script.execute: say_hello
   on_disconnect:
@@ -82,9 +84,12 @@ captive_portal:
 improv_serial:
   next_url: "http://{{ip_address}}/"
 
+# its own page (device/page.js, in five languages), part of the firmware: nothing is loaded from the internet
 web_server:
   port: 80
   version: 3
+  js_url: ""
+  js_include: device/page.js
 
 # For Home Assistant users: the reader also shows up there. Without Home Assistant it must not reboot itself.
 api:
@@ -99,6 +104,30 @@ http_request:
   verify_ssl: false
 
 globals:
+  # for the PixxelScale (pixxelscale.yaml), without effect on a reader
+  - id: last_scan_body   # the last scan PixxelSpool took, sent again with the steady weight
+    type: std::string
+  - id: scan_uid         # its chip, and millis() of that scan
+    type: std::string
+  - id: scan_at
+    type: uint32_t
+    initial_value: "0"
+  - id: skip_uid         # this chip is no new scan: its spool hangs on the scale and passes the reader while it turns
+    type: std::string
+  - id: quiet_errors     # a chip that passes too fast to be read is no reason to beep
+    type: bool
+    initial_value: "false"
+  - id: hello_extra      # more values for the hello: ",\"name\":value"
+    type: std::string
+  - id: no_answer        # paired, but PixxelSpool does not answer at its address
+    type: bool
+    initial_value: "false"
+  - id: hello_at         # millis() of the last hello, and whether PixxelSpool did not answer it
+    type: uint32_t
+    initial_value: "0"
+  - id: hello_failed
+    type: bool
+    initial_value: "false"
   - id: last_activity
     type: uint32_t
     initial_value: "0"
@@ -155,7 +184,9 @@ text:
           std::string s = x;
           while (!s.empty() && (s.back() == '/' || s.back() == ' ')) s.pop_back();
           if (!s.empty() && s.rfind("http", 0) != 0) s = "http://" + s;
-          if (s != x) id(server).make_call().set_value(s).perform();
+          if (s != x) { id(server).make_call().set_value(s).perform(); return; }
+          // the code was entered first (or the address was wrong before): it has waited, pair now
+          if (!s.empty() && id(pair_code).state.size() == 6) id(pair).execute();
   - platform: template
     id: pair_code
     name: "Pairing code"
@@ -170,6 +201,9 @@ text:
             lambda: 'return x.size() == 6 && !id(server).state.empty();'
           then:
             - script.execute: pair
+          else:
+            - lambda: |-
+                if (x.size() == 6) id(pair_state).publish_state("Code kept: now enter the PixxelSpool address");
   - platform: template
     id: token
     internal: true
@@ -178,9 +212,9 @@ text:
     restore_value: true
     max_length: 64
     on_value:
-      - lambda: |-
-          id(pair_state).publish_state(x.empty() ? "Not paired: enter the PixxelSpool address, then the pairing code"
-                                                 : "Paired with PixxelSpool");
+      - script.execute:
+          id: show_state
+          why: ""
 
 # #105: the sleep time can be set here and in PixxelSpool (Options > NFC reader); the newer change wins
 select:
@@ -235,18 +269,25 @@ bambu_pn532:
           lambda: return id(token).state.empty();
         then:
           - rtttl.play: "notpaired:d=8,o=5,b=160:c,p,c"
-        else:
+    - if:
+        condition:
+          lambda: return !id(token).state.empty() && (id(skip_uid).empty() || uid != id(skip_uid));
+        then:
           - http_request.post:
               url: !lambda return id(server).state + "/api/wreader/scan";
               request_headers:
                 Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
                 Content-Type: application/json
               body: !lambda |-
-                return "{\"uid\":\"" + uid + "\"" + (blocks.empty() ? std::string("") : ",\"blocks\":" + blocks) + "}";
+                id(last_scan_body) = "{\"uid\":\"" + uid + "\"" + (blocks.empty() ? std::string("") : ",\"blocks\":" + blocks) + "}";
+                id(scan_uid) = uid;
+                id(scan_at) = millis();
+                return id(last_scan_body);
               capture_response: true
               on_response:
                 - lambda: |-
                     std::string result = "error";
+                    if (response->status_code != 200) id(last_scan_body) = "";
                     if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
                     if (response->status_code == 200) {
                       json::parse_json(body, [&](JsonObject root) -> bool {
@@ -258,9 +299,10 @@ bambu_pn532:
                     else if (result == "attention") id(buzzer).play("attn:d=16,o=6,b=200:c7,p,c7");
                     else id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
               on_error:
+                - lambda: id(last_scan_body) = "";
                 - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
   on_read_error:
-    - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
+    - lambda: 'if (!id(quiet_errors)) id(buzzer).play("err:d=8,o=4,b=160:c,p,c");'
   # wiring test: a low note for every dropout, a high one when the contact is back
   on_contact:
     - lambda: 'id(buzzer).play(ok ? "back:d=16,o=6,b=200:c7" : "drop:d=8,o=4,b=200:c");'
@@ -322,6 +364,14 @@ binary_sensor:
 
 # finds a loose wire: for 60 s the reader asks the NFC module many times a second and beeps at every dropout
 button:
+  - platform: template
+    id: sound_test
+    name: "Sound test"
+    icon: mdi:music-note
+    entity_category: diagnostic
+    on_press:
+      - lambda: id(last_activity) = millis();
+      - rtttl.play: "on:d=16,o=5,b=160:c,e,g"
   - platform: template
     id: wire_test
     name: "Wiring test"
@@ -453,6 +503,16 @@ interval:
             - deep_sleep.enter: sleeper
 
 script:
+  - id: show_state       # the "Status" line; why: what went wrong while pairing. The page and PixxelSpool read the first word
+    mode: queued
+    parameters:
+      why: string
+    then:
+      - lambda: |-
+          std::string s = id(token).state.empty() ? (why.empty() ? "Not paired: enter the PixxelSpool address, then the pairing code" : "Not paired: " + why)
+                        : std::string(id(no_answer) ? "Paired, but PixxelSpool does not answer" : "Paired with PixxelSpool")
+                          + (why.empty() ? "" : " (pairing again: " + why + ")");
+          id(pair_state).publish_state(s);      // also when it is the same: the page waits for it after pairing again
   - id: show_sleep       # sleep_min (0 = never) in the "Sleep after" select, not counted as a change on this page
     mode: queued
     parameters:
@@ -477,7 +537,8 @@ script:
                   Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
                   Content-Type: application/json
                 body: !lambda |-
-                  char buf[340];
+                  id(hello_at) = millis();
+                  char buf[400];
                   float mv = id(battery_mv).state, pct = id(battery_pct).state, r = id(rssi).state;
                   bool bat = id(has_battery).state;
                   int n = snprintf(buf, sizeof buf, "{\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}%s\"", bat ? "" : ", no battery");
@@ -488,11 +549,16 @@ script:
                   if (!isnan(r)) n += snprintf(buf + n, sizeof buf - n, ",\"rssi\":%d", (int) r);
                   n += snprintf(buf + n, sizeof buf - n, ",\"nfc\":%s", id(reader).is_present() ? "true" : "false");
                   if (id(reader).is_shaky()) n += snprintf(buf + n, sizeof buf - n, ",\"shaky\":true");
-                  snprintf(buf + n, sizeof buf - n, "}");
-                  return std::string(buf);
+                  return std::string(buf) + ",\"dev\":\"" + std::string(App.get_name().c_str()) + "\"" + id(hello_extra) + "}";
                 capture_response: true
+                on_error:
+                  - lambda: |-
+                      id(hello_failed) = true;
+                      if (!id(no_answer)) { id(no_answer) = true; id(show_state).execute(""); }
                 on_response:
                   - lambda: |-
+                      id(hello_failed) = response->status_code != 200;
+                      if (id(no_answer) != (response->status_code >= 404)) { id(no_answer) = !id(no_answer); id(show_state).execute(""); }
                       if (response->status_code == 401) {        // removed in PixxelSpool: pair again
                         id(token).make_call().set_value("").perform();
                         return;
@@ -505,12 +571,19 @@ script:
                           if (!up.empty() && !id(updating) && !id(going_to_sleep)) id(fw_update).execute(up);
                           return true;
                         });
+                        id(hello_answer).execute(body);
                         id(sleep_local) = false;          // PixxelSpool has it now
                         if (!id(hello_ok) && !id(going_to_sleep)) {   // connected to PixxelSpool: ready to scan
                           id(hello_ok) = true;
                           id(buzzer).play("conn:d=16,o=6,b=200:e,g");
                         }
                       }
+  - id: hello_answer     # what else the answer holds: pixxelscale.yaml adds to it, a reader needs nothing from it
+    mode: queued
+    parameters:
+      body: string
+    then:
+      - lambda: return;
   - id: fw_update        # #129: fetch the new firmware over Wi-Fi (from the installer page), then restart
     mode: single
     parameters:
@@ -535,7 +608,7 @@ script:
             Content-Type: application/json
           body: !lambda |-
             return "{\"code\":\"" + id(pair_code).state + "\",\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}"
-                   + std::string(id(has_battery).state ? "" : ", no battery") + "\"}";
+                   + std::string(id(has_battery).state ? "" : ", no battery") + "\",\"dev\":\"" + std::string(App.get_name().c_str()) + "\"}";
           capture_response: true
           on_response:
             - lambda: |-
@@ -547,10 +620,18 @@ script:
                   });
                 }
                 id(pair_code).make_call().set_value("").perform();
-                if (tok.empty()) { id(buzzer).play("err:d=8,o=4,b=160:c,p,c"); return; }
+                if (tok.empty()) {
+                  id(show_state).execute(response->status_code == 403 ? "wrong code, or it has run out" : "no answer from PixxelSpool at this address");
+                  id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
+                  return;
+                }
+                id(no_answer) = false;
                 id(token).make_call().set_value(tok).perform();
                 id(hello_ok) = true;                       // the "paired" melody says it all
                 id(buzzer).play("paired:d=16,o=6,b=200:c,e,g,c7");
             - script.execute: say_hello
           on_error:
+            - lambda: |-
+                id(pair_code).make_call().set_value("").perform();
+                id(show_state).execute("no answer from PixxelSpool at this address");
             - rtttl.play: "err:d=8,o=4,b=160:c,p,c"

@@ -4,7 +4,7 @@ It is a wireless reader (wireless_reader.py) that can also weigh: it pairs the s
 token. On top of hello and scan it may only
 
   - page through the spools, a few at a time, to pick one on its display      GET  /api/wreader/spools
-  - find one spool by its id or by the tag on it                               POST /api/wreader/find
+  - find one spool by its id or by the tag on it                               POST /api/wreader/lookup
   - report the weight of a spool on the scale (spool plus filament, gross)     POST /api/wreader/weigh
 
 Everything it shows comes from here, so the display never needs new firmware for new spools. Answers are small on

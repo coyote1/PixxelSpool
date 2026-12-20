@@ -21,6 +21,7 @@ from pathlib import Path
 from typing import Optional
 
 from fastapi import Body, FastAPI, HTTPException, Query, Request
+from fastapi.concurrency import run_in_threadpool
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -28,8 +29,8 @@ from . import settings, insights
 from . import db, jobnames, logic
 from .reader import ReaderThread
 from .homeassistant import HAThread
-from . import archive, auth, bambu, brands, camera, habuttons, hms, host, logs, notices, offsite, printqueue, push, remote, stats, updater, vprinter
-from . import halink, scale, wireless_reader
+from . import archive, auth, bambu, brands, camera, dye, habuttons, hms, host, logs, news, notices, offsite, printqueue, push, remote, stats, timelapse, updater, vprinter
+from . import findreader, halink, scale, scales, wireless_reader, zips
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(message)s")
 logs.setup()
@@ -92,8 +93,8 @@ def sidebar_signed_in(request: Request) -> bool:
     remembers that user. Without a password the sidebar is open, like the home network."""
     return from_ha_sidebar(request) and (not auth.enabled() or auth.ha_user_trusted(ha_user(request)))
 # calls of wireless readers: they bring their own token (or the pairing code) instead of the login cookie
-_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan",
-                 "/api/wreader/spools", "/api/wreader/find", "/api/wreader/weigh")     # the last three: scale.py
+_READER_PATHS = ("/api/wreader/pair", "/api/wreader/hello", "/api/wreader/scan", "/api/wreader/weight",
+                 "/api/wreader/spools", "/api/wreader/lookup", "/api/wreader/weigh")     # the last three: scale.py (CYD scale)
 _HA_PAIR = "/api/ha/pair"     # Home Assistant sends the pairing code here, before it has its key (halink.py)
 # what the paired integration may reach with its key (pixxelspool-hacs api.py), nothing more: a leaked key must not be a
 # full login (backups with the printers' access codes, settings, factory reset, new pairing codes)
@@ -208,8 +209,12 @@ async def same_origin_only(request: Request, call_next):
 # Size of a request body: files only where files are uploaded, everything else is small JSON. Checked by the
 # Content-Length and while reading (a body sent in chunks has none), so nobody can fill the Pi's memory.
 _BODY_MAX = 8 * 1024 * 1024
-_UPLOADS = ((re.compile(r"^/api/(3mf(/jobs)?|archive/upload)$"), 150 * 1024 * 1024), (re.compile(r"^/api/backup/restore$"), 200 * 1024 * 1024),
-            (re.compile(r"^/api/printer/[^/]+/image$"), 2 * 1024 * 1024))
+_UPLOADS = ((re.compile(r"^/api/(3mf(/jobs)?|archive/upload)$"), 150 * 1024 * 1024), (re.compile(r"^/api/backup/restore$"), 2048 * 1024 * 1024),
+            (re.compile(r"^/api/printer/[^/]+/image$"), 2 * 1024 * 1024),
+            (re.compile(r"^/api/(orders/shop/read|invoice/read|orders/[^/]+/invoice)$"), 20 * 1024 * 1024))        # invoice.MAX_BYTES
+# without a login only a few KB are ever needed (password, passkey, pairing code, a scanned tag): many big requests at
+# the sign-in would fill the memory, the password lock comes after reading them
+_BODY_OPEN = 64 * 1024
 # content types a foreign web page can send without asking the browser first (CORS "simple" requests)
 _SIMPLE_TYPES = ("text/plain", "multipart/form-data", "application/x-www-form-urlencoded")
 
@@ -227,10 +232,12 @@ class BodyGuard:
             return await self.app(scope, receive, send)
         path = scope.get("path", "")
         limit, upload = next(((n, True) for pat, n in _UPLOADS if pat.match(path)), (_BODY_MAX, False))
+        if path.startswith("/api/auth") or path in _READER_PATHS or path == _HA_PAIR:
+            limit, upload = _BODY_OPEN, False
         headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
         ctype = headers.get("content-type", "").split(";")[0].strip().lower()
         error = None
-        if upload and (not ctype or ctype in _SIMPLE_TYPES):
+        if upload and scope["method"] != "DELETE" and (not ctype or ctype in _SIMPLE_TYPES):
             error = (415, str(logic.InventoryError("Unsupported file upload")))      # (InventoryError: for i18n.py)
         try:
             if int(headers.get("content-length") or 0) > limit:
@@ -261,7 +268,7 @@ async def require_login(request: Request, call_next):
     if _ha_key_path(request) and re.match(r"\s*Bearer\s+psk_", request.headers.get("authorization", "")) \
             and not halink.authenticate(request.headers.get("authorization", "")):
         # a key no link has (any more): also without an app password, so the integration notices and asks to pair again
-        return JSONResponse({"error": "Pair Home Assistant again: Options › PixxelSpool → Home Assistant", "pair": True}, status_code=401)
+        return JSONResponse({"error": "Pair Home Assistant again: Options › Devices and connections › Home Assistant", "pair": True}, status_code=401)
     if path in ("/", "/sw.js", "/favicon.ico") or path in _READER_PATHS or path == _HA_PAIR or path.startswith(_OPEN_PATHS) \
             or sidebar_signed_in(request) or ha_key_ok(request):
         return await call_next(request)
@@ -284,9 +291,14 @@ def _client_key(request: Request) -> str:
         return "ha:" + ha_user(request)
     peer = request.client.host if request.client else ""
     fwd = (request.headers.get("x-forwarded-for") or "").split(",")[-1].strip()
-    if fwd and peer in ("127.0.0.1", "::1"):
-        return fwd[:64]
-    return peer
+    who = fwd[:64] if fwd and peer in ("127.0.0.1", "::1") else peer
+    try:                                # IPv6: a line has a whole /64 network, each address would get its own tries
+        ip = ipaddress.ip_address(who.split("%")[0].strip("[]"))
+        if ip.version == 6:
+            return str(ip.ipv4_mapped or ipaddress.ip_network(f"{ip}/64", strict=False))
+    except ValueError:
+        pass
+    return who
 
 
 def _login_cookie(request: Request, resp, remember: bool = True):
@@ -394,10 +406,10 @@ def password_hint() -> bool:
         return False
     adv, sfx = st.get("lan_control"), "-2" if n else ""
     if adv:
-        new = notices.add("system", "nopassword-adv" + sfx, "Advanced control is on without an app password: anyone in your network can control your printers. Set a password in Options › System.",
+        new = notices.add("system", "nopassword-adv" + sfx, str(logic.InventoryError("Advanced control is paused until you set an app password: otherwise anyone in your network could control your printers. Set one in Options › System.")),
                           level="warn", link="opt:authtool", push_too=False)
     else:
-        new = notices.add("system", "nopassword" + sfx, "No app password set: anyone in your network can open PixxelSpool. Set one in Options › System if others use your network.",
+        new = notices.add("system", "nopassword" + sfx, str(logic.InventoryError("No app password set: anyone in your network can open PixxelSpool. Set one in Options › System if others use your network.")),
                           level="info", link="opt:authtool", push_too=False)
     settings.save({"nopw_hint": {"n": n + 1, "at": now}})     # also when the key was there already (shown before)
     return new
@@ -445,7 +457,7 @@ def auth_recovery_code(request: Request, payload: dict = Body(...)):
 @app.post("/api/auth/off")
 def auth_off(request: Request, payload: dict = Body(...)):
     if settings.load().get("lan_control") and password_needed():
-        raise logic.InventoryError("Turn off advanced control first (Options › Printer): without a password anyone in your network could control your printers.")
+        raise logic.InventoryError("Turn off advanced control first (Options › Advanced control): without a password anyone in your network could control your printers.")
     if _remote_serving():
         raise logic.InventoryError("Turn off remote access first (Options › System): without a password anyone with its address could open PixxelSpool.")
     _auth_change_allowed(request, payload)
@@ -652,6 +664,11 @@ def _sync_printers(reload: str = "") -> None:
         if pid not in ids:
             _printers.pop(pid).stop()
             _cameras.pop(pid, None)
+            if _watch:
+                _watch.forget(pid)
+            for r in wireless_reader.entries():     # a PixxelScale at its holder stands alone now; a new printer may get the same id
+                if (r.get("at") or {}).get("printer") == pid:
+                    scales.place(r["id"], None)
     for pid in ids:
         if pid not in _printers:
             t = (bambu.MockPrinter if MOCK else bambu.BambuThread)(pid, _bambu_changed)
@@ -765,7 +782,7 @@ def _audit_done(conn: sqlite3.Connection, slot: Optional[str]) -> bool:
     """Every spool expected on this slot (not in the AMS, not taken out) is checked already."""
     ids = [r["id"] for r in conn.execute("SELECT id FROM spools WHERE slot_id = ? AND status = 'stored' AND ams_slot IS NULL",
                                          (slot,))]
-    return bool(ids) and all(str(i) in _audit["seen"] for i in ids)
+    return all(str(i) in _audit["seen"] for i in ids)
 
 
 def _audit_unknown(uid) -> None:
@@ -784,12 +801,14 @@ def _audit_scan(tag: dict) -> None:
     with db.session() as conn:
         r = conn.execute(logic.SPOOL_SELECT + " WHERE s.tray_uid = ?", (tag.get("tray_uid"),)).fetchone()
         linked = r is None and not free and _audit_link(conn, tag, here)
-        r = r or linked
+        r = r or linked or None
         if r is None and _audit.get("guess"):
             g = _audit["guess"]
             guess = [dict(x) for i in (g.get("spool_ids") or [g["spool_id"]])
                      for x in [conn.execute(logic.SPOOL_SELECT + " WHERE s.id = ?", (i,)).fetchone()] if x]
         nxt = _audit["idx"] + 1
+        while nxt < len(_audit["order"]) and _audit["order"][nxt] != (r and r["slot_id"]) and _audit_done(conn, _audit["order"][nxt]):
+            nxt += 1        # slots whose spools are all taken out or in the AMS: nothing to scan there
         if (not free and r is not None and r["slot_id"] != here and nxt < len(_audit["order"]) and _audit["order"][nxt] == r["slot_id"]
                 and _audit_done(conn, here)):
             # this slot is complete and the spool belongs on the next one: the walk was on its way there already
@@ -882,6 +901,11 @@ def on_status(status: str, detail: str) -> None:
 
 @app.on_event("startup")
 async def startup() -> None:
+    for f in db.DATA_DIR.glob("restore-*.upload"):       # a restore cut off by a power cut: a whole backup copy
+        f.unlink(missing_ok=True)
+    settings.take_back()
+    timelapse.start()
+    timelapse.on_change = lambda: broadcast({"type": "timelapse"})
     threading.Thread(target=vprinter.start, daemon=True, name="vprinter-start").start()
     if habuttons.load():
         habuttons.start()
@@ -904,12 +928,13 @@ async def startup() -> None:
     global _ha
     _ha = HAThread(lambda res: broadcast({"type": "changed"}))
     _ha.start()
+    global _watch
+    _watch = notices.Watcher(lambda: dict(_printers), _pname, lambda: _ha, _job_view,
+                             lambda: broadcast({"type": "notices", **notices.unread()}),
+                             lambda: broadcast({"type": "changed"}))
     _sync_printers()
     if host.KIND != "pi":   # the Pi uses a systemd timer for this
         threading.Thread(target=_daily_backups, daemon=True, name="daily-backup").start()
-    global _watch
-    _watch = notices.Watcher(lambda: dict(_printers), _pname, lambda: _ha, _job_view,
-                             lambda: broadcast({"type": "notices", **notices.unread()}))
     _watch.start()
     password_hint()
     threading.Thread(target=_password_hint_watch, daemon=True, name="password-note").start()
@@ -922,7 +947,32 @@ async def startup() -> None:
     power.check_and_start()
     threading.Thread(target=archive.settle, daemon=True, name="print-archive").start()
     if not MOCK:
+        threading.Thread(target=_plates_fix, daemon=True, name="print-plates").start()
         threading.Thread(target=_thumbs_backfill, daemon=True, name="print-pictures").start()
+
+
+def _plates_fix() -> None:
+    """Prints of a printer that does not name the plate (A1) were recorded as plate 1, with its picture: where the
+    archived file holds only one sliced plate, that is the one printed."""
+    import zipfile
+    with db.session() as conn:
+        rows = [dict(r) for r in conn.execute("SELECT id, task, file, archive, plate FROM prints WHERE archive IS NOT NULL")]
+    n = 0
+    for r in rows:
+        pls = [p["plate"] for p in (archive.meta(r["archive"]) or {}).get("plates") or []]
+        if len(pls) != 1 or r["plate"] == pls[0]:
+            continue
+        try:
+            with zipfile.ZipFile(archive.path(r["archive"])) as z:
+                big, small = bambu.plate_pngs(z, pls[0])
+        except (OSError, TypeError, zipfile.BadZipFile, ValueError):
+            continue
+        stats.save_thumb("", "", big, small, print_id=r["id"])
+        with db.session(write=True) as conn:
+            conn.execute("UPDATE prints SET plate = ? WHERE id = ?", (pls[0], r["id"]))
+        n += 1
+    if n:
+        logging.getLogger("bambu").info("Print history: the plate of %d prints corrected", n)
 
 
 def _thumbs_backfill() -> None:
@@ -1051,13 +1101,15 @@ def _confirm_update() -> None:
 def _daily_backups() -> None:
     """Nightly backup without systemd (Windows app, desktop): at 3:30, or soon after start when today's is missing."""
     from datetime import datetime, timedelta
-    from . import daily_backup
+    from . import daily_backup, invoice
     time.sleep(120)
     while True:
         try:
-            if not (db.DATA_DIR / "backups" / f"inventory-{datetime.now():%Y-%m-%d}.db").exists():
+            today = db.DATA_DIR / "backups" / f"inventory-{datetime.now():%Y-%m-%d}.db"
+            if not today.exists() or not today.stat().st_size:
                 daily_backup.run(settings.load()["backup_keep_days"])
                 offsite.run()
+            invoice.tidy(settings.load()["backup_keep_days"])
         except Exception as e:
             logging.getLogger("backup").warning("Daily backup failed: %s", e)
         now = datetime.now()
@@ -1311,13 +1363,18 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
 async def events(request: Request):
     q: asyncio.Queue = asyncio.Queue()
     _subscribers.add(q)
+    # (signed out or the password changed meanwhile: an open page gets nothing more either)
+    allowed = lambda: (not auth.enabled() or auth.valid(request.cookies.get(auth.COOKIE, ""))
+                       or sidebar_signed_in(request) or ha_key_ok(request))
 
     async def stream():
         try:
             yield f"data: {json.dumps({'type': 'reader', **_reader_state})}\n\n"
-            while not await request.is_disconnected():
+            while not await request.is_disconnected() and allowed():
                 try:
                     data = await asyncio.wait_for(q.get(), timeout=15)
+                    if not allowed():
+                        break
                     yield f"data: {data}\n\n"
                 except asyncio.TimeoutError:
                     yield ": ping\n\n"
@@ -1341,7 +1398,7 @@ def overview():
             "s.opened_at, s.created_at) < datetime('now', 'localtime', '-180 days')").fetchone()[0]
     data["reader"] = _reader_state
     data["wreaders"] = wireless_reader.summary()
-    data["ha"] = {k: v for k, v in (_ha.state if _ha else {}).items() if k not in ("sensors",)}
+    data["ha"] = {k: v for k, v in (_ha.state if _ha else {}).items() if k not in ("sensors", "switches", "meters", "energy")}
     data["printers"] = [{"id": pid, "name": bambu.name_of(pid), "status": t.state.get("status"), "detail": t.state.get("detail")}
                         for pid, t in _printers.items()]
     # summary for the status menu: connected if any printer is
@@ -1404,25 +1461,43 @@ def remote_action(request: Request, payload: dict = Body(...)):
     raise logic.InventoryError("Unknown action")
 
 
-@app.get("/api/whatsnew")
-def whatsnew(since: str = ""):
-    """Release notes between the version a device saw last and the running one."""
-    from . import __version__
-    return {"version": __version__, "notes": updater.local_notes(since)}
-
-
-@app.get("/api/upgrade")
-def upgrade_info():
-    """For the welcome after the step to 1.2: what was taken over and when the copy of the old state was made."""
+def _news_facts(since: str = "", got: str = "") -> dict:
+    """What the conditions of the messages after the start are checked against (news.py)."""
+    from datetime import date
     from . import __version__
     st = settings.load()
-    with db.session() as conn:
-        one = lambda q: conn.execute(q).fetchone()[0]
-        spools, prints = one("SELECT COUNT(*) FROM spools WHERE status != 'empty'"), one("SELECT COUNT(*) FROM prints")
-    copy = next((b for b in db.list_backups() if b["kind"] == "before-update" and b["detail"] == __version__), None)
-    return {"version": __version__, "spools": spools, "prints": prints, "storages": len(st["cabinets"]), "reserves": len(st.get("reserves") or []),
-            "orders": len(st.get("orders") or []), "backup": copy["time"] if copy else "",
-            "credits": any(int(o.get("credits_earned") or 0) for o in st.get("orders") or []) or bool(st.get("credits"))}
+    prs = bambu.printers()
+    has = {"printer": prs, "ha": _ha is not None and _ha.state.get("status") == "connected", "orders": st.get("orders"),
+           "reader": _reader_state.get("kind") or wireless_reader.listing()["readers"], "control": st.get("lan_control")}
+    return {"version": __version__, "since": since, "first_version": st["first_version"], "prev_version": st["prev_version"],
+            "setup_done": bool(st["setup_done"]), "today": date.today(), "seen": st["news_seen"], "device_seen": got[:2000].split(","),
+            "host": host.KIND, "models": [bambu.model_name(p.get("serial") or "") for p in prs], "facts": {k for k, v in has.items() if v}}
+
+
+@app.get("/api/news")
+def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = False):
+    """The message to open after the start, if one is due. since: the version this device saw last, got: the ids it has
+    shown (those that come once per device). greeted: it has just shown a greeting. show: one message by its id or "latest", whatever its conditions say."""
+    c = {**_news_facts(since, got), "greeted": greeted}
+    if show:
+        item = news.find(show, c["version"], updater._ver)
+        notes = updater.local_notes("") if show == "latest" or (item or {}).get("release") else ""
+    else:
+        notes = updater.local_notes(since) if c["setup_done"] and since else ""
+        item = news.pick(c, updater._ver, notes)
+    # what follows a greeting: the version's news, or nothing (a new installation has nothing to catch up on)
+    more = bool(show or notes or (news.pick({**c, "greeted": True}, updater._ver) or {}).get("release")) if item and item.get("scene") else False
+    out = news.shown(item, c, updater._ver) if item else None
+    if out and item.get("year"):
+        with db.session() as conn:
+            out["year"] = {"year": item["year"], **stats.so_far(conn)}
+    return {"more": more, "version": c["version"], "early": updater._prerelease(updater._ver(c["version"])), "notes": notes, "item": out}
+
+
+@app.post("/api/news/seen")
+def news_seen(payload: dict = Body(...)):
+    settings.mark_news(str(payload.get("id") or ""), {n["id"] for n in news.NEWS})
+    return {"ok": True}
 
 
 @app.get("/api/system")
@@ -1591,10 +1666,26 @@ def spool_price(spool_id: int, payload: dict = Body(...)):
 
 @app.post("/api/spools/{spool_id}/weigh")
 def spool_weigh(spool_id: int, payload: dict = Body(...)):
+    for pid, t in list(_printers.items()) if _watch else []:
+        _watch.look(pid, t)         # how far the print is at this moment
     with db.session() as conn:
         res = brands.weigh(conn, spool_id, payload.get("gross_g"), payload.get("net_g"))
     broadcast({"type": "changed"})
     return res
+
+
+@app.post("/api/spools/{spool_id}/ams-value")
+def spool_ams_value(spool_id: int):
+    """A weighed spool: use the reading of the AMS again."""
+    with db.session() as conn:
+        sp = logic.get_spool(conn, spool_id)
+        remain = next((t["remain"] for p in list(_printers.values()) for t in p.state.get("trays") or []
+                       if sp["tray_uid"] and t.get("tray_uuid") == sp["tray_uid"] and t.get("measures", True)
+                       and isinstance(t.get("remain"), (int, float)) and t["remain"] > 0), None)
+        stats.ams_counts(conn, spool_id, remain)
+        out = logic.get_spool(conn, spool_id)
+    broadcast({"type": "changed"})
+    return out
 
 
 @app.get("/api/stats")
@@ -1614,11 +1705,18 @@ def job_name(payload: dict = Body(...)):
     return r
 
 
+@app.get("/api/projects")
+def projects_get():
+    """Project names to choose from for a print (stats.project_names)."""
+    with db.session() as conn:
+        return stats.project_names(conn, jobnames.projects())
+
+
 @app.get("/api/prints")
-def prints_get(month: str = "", printer: str = ""):
+def prints_get(month: str = "", printer: str = "", frm: str = Query("", alias="from"), to: str = ""):
     """Recorded prints of one month (YYYY-MM), e.g. to remove a wrong value from the statistics."""
     with db.session() as conn:
-        return stats.prints_of(conn, month, printer[:80])
+        return stats.prints_of(conn, month, printer[:80], frm, to)
 
 
 @app.patch("/api/prints/{print_id}")
@@ -1642,6 +1740,10 @@ def print_usage(print_id: int, payload: dict = Body(...)):
             raise logic.InventoryError("Invalid amounts")
         if not ok:
             raise logic.InventoryError("Print not found")
+        r = conn.execute("SELECT task FROM prints WHERE id = ?", (print_id,)).fetchone()
+    if r and r["task"]:     # a cancelled print (or one with skipped objects) asked for its amounts: answered
+        for k in ("failed:", "skip:"):
+            notices.hide_key(k + str(r["task"]).split("|", 1)[0])
     return {"ok": True}
 
 
@@ -1659,8 +1761,13 @@ def print_delete(print_id: int):
 def print_thumb(print_id: int, big: int = 0):
     """The plate picture of a recorded print, from its print file (small unless big=1)."""
     with db.session() as conn:
-        row = conn.execute("SELECT id, task, name, file FROM prints WHERE id = ?", (print_id,)).fetchone()
-    p = stats.thumb_file(dict(row), small=not big) if row else None
+        row = conn.execute("SELECT id, task, name, file, archive, plate FROM prints WHERE id = ?", (print_id,)).fetchone()
+    p = stats.thumb_file({**row, "file": ""}, small=not big) if row else None
+    if row and not p and row["archive"] and row["plate"]:      # before the picture by file name: that one is the last plate's
+        r = archive_thumb(row["archive"], row["plate"], big)
+        if r.status_code == 200:
+            return r
+    p = p or (stats.thumb_file(dict(row), small=not big) if row else None)
     if not p:
         return JSONResponse({"detail": "No picture"}, status_code=404)
     return FileResponse(p, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
@@ -1672,8 +1779,25 @@ def print_thumb(print_id: int, big: int = 0):
 def archive_list(fit: int = 0):
     """fit (GB, ARC-1): also the files that would go with this much room ("gone"), as the confirmation lists them"""
     out = {"files": archive.listing(), **archive.usage(), "on": archive.on()}
+    now = _archive_printing()
+    for f in out["files"]:
+        if f["sha"] in now:
+            f["printing"] = now[f["sha"]]
     if fit > 0:
         out["gone"] = [{"sha": f.stem, "name": m.get("name"), "size": n} for f, m, n in archive.prune_plan(fit * 1024 ** 3)]
+    return out
+
+
+def _archive_printing() -> dict:
+    """Archived files a printer is printing right now: {sha: [printer names]} (its job is the one archived)."""
+    out: dict = {}
+    for pid, t in list(_printers.items()):
+        arc = getattr(t, "archived", None) or {}
+        if not arc.get("sha"):
+            continue
+        jb = bambu.job(t.snapshot())
+        if jb["state"] in ("prepare", "running", "pause") and jb["task"] == arc.get("task"):
+            out.setdefault(arc["sha"], []).append(bambu.name_of(pid))
     return out
 
 
@@ -1684,13 +1808,105 @@ def archive_clear():
 
 @app.get("/api/cache")
 def cache_usage():
-    """Options › System: what PixxelSpool keeps besides the data, each to delete: 3D previews and print files."""
-    return {"previews": archive.previews(), "archive": archive.usage()}
+    """Options › System: what PixxelSpool keeps besides the data, each to delete: 3D previews, print files, timelapses."""
+    return {"previews": archive.previews(), "archive": archive.usage(), "timelapse": timelapse.usage()}
 
 
 @app.delete("/api/cache/previews")
 def cache_clear_previews():
     return {"removed": archive.clear_previews()}
+
+
+@app.delete("/api/cache/timelapse")
+def cache_clear_timelapse():
+    """Only the copies here: on the printers nothing is deleted."""
+    return {"removed": timelapse.clear()}
+
+
+# ---------------------------------------------------------------- timelapse videos of the printers
+
+def _lapse_cfg(pid: str) -> Optional[dict]:
+    """The connection data of a printer that can be reached now, else None."""
+    t = _printers.get(pid)
+    return bambu.get(pid) if t and t.state.get("status") == "connected" else None
+
+
+def _lapse_prints(conn, pid: str) -> list:
+    first = next(iter(_printers), "")
+    return [dict(r) for r in conn.execute("SELECT id, ts, minutes, name, state FROM prints WHERE printer = ? OR (? AND printer IS NULL)",
+                                          (bambu.name_of(pid), pid == first))]
+
+
+@app.get("/api/timelapse")
+def timelapse_list(fresh: int = 1):
+    """The videos of all printers, newest first, each with the print it shows (when that is clear)."""
+    out = {"printers": [], "videos": []}
+    for p in timelapse.listing({pid: _lapse_cfg(pid) for pid in list(_printers)}, bool(fresh)):
+        pid, name = p["printer"], bambu.name_of(p["printer"])
+        with db.session() as conn:
+            prints = {r["id"]: r for r in _lapse_prints(conn, pid)} if p["videos"] else {}
+        z = timelapse.zone(p["videos"], list(prints.values()))
+        for v in p["videos"]:
+            v["ts"] = v["ts"] and timelapse.local(v["ts"], z)
+        of = timelapse.match(p["videos"], list(prints.values()))
+        out["printers"].append({"id": pid, "name": name, "error": p["error"], "count": len(p["videos"]), "at": p["at"]})
+        for v in p["videos"]:
+            r = prints.get(of.get(v["id"]))
+            out["videos"].append({**v, "printer": name, "print": {k: r[k] for k in ("id", "name", "state")} if r else None})
+    out["videos"].sort(key=lambda v: v["ts"] or "", reverse=True)
+    return out
+
+
+@app.get("/api/timelapse/{vid}/picture")
+def timelapse_picture(vid: str):
+    p = timelapse.picture(vid)
+    if not p:
+        return JSONResponse({"detail": "No picture"}, status_code=404)
+    with open(p, "rb") as f:
+        kind = "image/png" if f.read(4) == b"\x89PNG" else "image/jpeg"
+    return FileResponse(p, media_type=kind, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.get("/api/timelapse/{vid}/video")
+def timelapse_video(vid: str, download: int = 0):
+    """The video itself, in parts as the browser asks for them (Range)."""
+    p = timelapse.video(vid)
+    if not p:
+        return JSONResponse({"detail": "No video"}, status_code=404)
+    name = None
+    if download:
+        try:
+            name = timelapse.find(vid, list(_printers))[1]["name"].rsplit(".", 1)[0] + ".mp4"
+        except timelapse.LapseError:
+            name = "timelapse.mp4"
+    return FileResponse(p, media_type="video/mp4", filename=name, headers={"Cache-Control": "private, max-age=86400"})
+
+
+@app.get("/api/timelapse/{vid}")
+def timelapse_state(vid: str):
+    return timelapse.state(vid)
+
+
+@app.delete("/api/timelapse/{vid}")
+def timelapse_remove(vid: str):
+    """Delete a video for good, on the printer too."""
+    try:
+        pid, v = timelapse.find(vid, list(_printers))
+        timelapse.remove(vid, pid, v, _lapse_cfg(pid))
+    except timelapse.LapseError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "timelapse"})
+    return {"ok": True}
+
+
+@app.post("/api/timelapse/{vid}")
+def timelapse_load(vid: str):
+    """Fetch a video from its printer (the page then asks for its state until it is ready)."""
+    try:
+        pid, v = timelapse.find(vid, list(_printers))
+        return timelapse.load(vid, pid, v, _lapse_cfg(pid))
+    except timelapse.LapseError as e:
+        raise logic.InventoryError(str(e))
 
 
 def _archived(sha: str) -> dict:
@@ -1744,15 +1960,44 @@ def archive_toolpath(sha: str, plate: int = 0, gz: int = 0, detail: str = "std")
                     headers={"Cache-Control": "no-cache"})
 
 
-@app.delete("/api/archive/{sha}")
-def archive_remove(sha: str):
+@app.patch("/api/archive/{sha}")
+def archive_rename(sha: str, payload: dict = Body(...)):
+    """{"name"}: another name for an archived file (its ending stays)."""
     _archived(sha)
-    return {"ok": archive.remove(sha)}
+    try:
+        name = archive.rename(sha, payload.get("name"))
+    except ValueError:
+        raise logic.InventoryError("Enter a name")
+    if not name:
+        raise logic.InventoryError("The print file is no longer in the archive")
+    return {"name": name}
+
+
+@app.delete("/api/archive/{sha}")
+def archive_remove(sha: str, unused: int = 0):
+    """unused: just uploaded and then cancelled. It only goes when nothing uses it by now (another window may have
+    queued or started it)."""
+    _archived(sha)
+    if unused:
+        with db.session() as conn:
+            used = sha in printqueue.shas(conn) or conn.execute("SELECT 1 FROM prints WHERE archive = ? LIMIT 1", (sha,)).fetchone()
+        if used or sha in _archive_printing() or _reprinting or any(_starting(pid) for pid in list(_printers)):
+            return {"ok": False}
+    ok = archive.remove(sha)
+    if unused:
+        broadcast({"type": "archive"})
+    return {"ok": ok}
 
 
 def _noz_fits(m: dict, t) -> bool:
     """The nozzle(s) the file was sliced for are on the printer (mounted, or in the H2C's hotend rack)."""
     return printqueue._noz_fits(m.get("nozzles"), bambu.nozzle_sizes(t.snapshot()))
+
+
+def _noz_why(m: dict) -> str:
+    """Why a file does not fit the printer's nozzle, with the size it was sliced for (as the queue says it)."""
+    noz = " / ".join(sorted({f"{n:g}" for n in m.get("nozzles") or [] if n}))
+    return f"Sliced for a {noz} mm nozzle" if noz else str(logic.InventoryError("Sliced for another nozzle size"))
 
 
 def _model_fits(model: str, cfg: dict) -> bool:
@@ -1774,7 +2019,7 @@ def archive_plan(sha: str):
         if not _model_fits(m.get("model"), cfg):
             why = "Sliced for another printer model"
         elif t and not _noz_fits(m, t):
-            why = str(logic.InventoryError("Sliced for another nozzle size"))
+            why = _noz_why(m)
         elif _adv_why():
             why = _adv_why()
         elif not t or t.state.get("status") != "connected":
@@ -1793,6 +2038,14 @@ def archive_plan(sha: str):
                 if x.get("type") and x["type"] != "Empty":
                     slots.append({"gid": int(x["entity"].split(":", 1)[1]), "name": x["name"], "type": x["type"],
                                   "color": x["color"], "label": x.get("label") or "", "fid": x.get("filament_id") or ""})
+            # what is left in each slot, so the dialog warns before the start when it may not be enough
+            view = {x["name"]: x for x in _ams_view(pid)} if slots else {}
+            for s in slots:
+                v = view.get(s["name"])
+                if v:
+                    s.update(have_g=_tray_left(v), slack=_tray_slack(v), low=_tray_low(v), weighed=bool((v.get("spool") or {}).get("weighed")),
+                             same=[o["gid"] for o in slots if o is not s and v.get("ams") and (view.get(o["name"]) or {}).get("ams")
+                                   and _same_filament(v, view[o["name"]])])
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "why": why,
                     "slots": slots, "pick": {p["plate"]: archive.suggest(p["filaments"], slots) for p in m.get("plates") or []} if slots else {}})
     # RM: per plate the spools of the last print of this file (with their product), so the dialog maps each filament
@@ -1822,9 +2075,11 @@ def archive_plan(sha: str):
                 fe = dict(fe)
                 if fe.get("fid"):
                     best = min(((archive._cdist(fe["color"], r["hex"]), r) for r in conn.execute(
-                        "SELECT id, bambu_no, hex FROM products WHERE material_id = ? AND hex IS NOT NULL", (fe["fid"],))), default=None, key=lambda t: t[0])
+                        "SELECT p.id, p.bambu_no, p.hex, p.color_name, p.name_en, p.name_de, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id "
+                        "WHERE p.material_id = ? AND p.hex IS NOT NULL", (fe["fid"],))), default=None, key=lambda t: t[0])
                     if best and best[0] <= 24:
-                        fe.update(product_id=best[1]["id"], bambu_no=best[1]["bambu_no"])
+                        fe.update(product_id=best[1]["id"], bambu_no=best[1]["bambu_no"],
+                                  name={k: best[1][k] for k in ("line", "color_name", "name_en", "name_de")})      # shown next to the one it is printed with
                 fils.append(fe)
             plates.append({**p, "filaments": fils})
     return {**m, "plates": plates, "printers": out, "last": last}
@@ -1847,7 +2102,7 @@ def archive_print(sha: str, payload: dict = Body(...)):
     if not _model_fits(m.get("model"), cfg):
         raise logic.InventoryError("Sliced for another printer model")
     if not _noz_fits(m, t):
-        raise logic.InventoryError("Sliced for another nozzle size")
+        raise logic.InventoryError(_noz_why(m))
     pl = next((p for p in m.get("plates") or [] if p["plate"] == int(str(plate).removesuffix(".0"))), None)
     if not pl:
         raise logic.InventoryError("This plate is not in the print file")
@@ -1859,7 +2114,9 @@ def archive_print(sha: str, payload: dict = Body(...)):
         picked = {}
     if any(picked.get(fe["id"]) not in trays for fe in pl["filaments"]):
         raise logic.InventoryError("Choose a loaded slot for every filament")
-    # ARC-2: a slot with another material only after the user said yes to it in the dialog (force)
+    if any(archive.wrong_material(fe["type"], trays[picked[fe["id"]]]["type"]) for fe in pl["filaments"]):
+        raise logic.InventoryError("A slot holds another material than the file was sliced for. Slice it again in Bambu Studio.")
+    # ARC-2: another kind of the material, or one nobody knows, only after the user said yes to it in the dialog (force)
     if not payload.get("force") and any(not archive._same_type(fe["type"], trays[picked[fe["id"]]]["type"]) for fe in pl["filaments"]):
         raise logic.InventoryError("A slot holds another material than the print file asks for")
     m1, m2 = archive.mapping(m.get("filaments") or 0, {fe["id"]: picked[fe["id"]] for fe in pl["filaments"]})
@@ -1869,9 +2126,22 @@ def archive_print(sha: str, payload: dict = Body(...)):
         if t.pid in _reprinting or _starting(t.pid):    # _starting: checked again here, a second request may have waited
             raise logic.InventoryError("A print file is on its way to this printer already")
         _reprinting.add(t.pid)
+        if payload.get("queue") not in (None, ""):
+            _sending_q[t.pid] = payload["queue"]      # the queue shows "sending" at this entry
+    if t.pid in _sending_q:
+        broadcast({"type": "queue"})
     try:
         try:
-            remote = bambu.upload_print_file(cfg, archive.path(sha), m["name"], sha[:6])
+            # printed with other colors than in the file: the printer's screen shows the picture in those (dye.py)
+            cols = dye.colors(pl["filaments"], {fe["id"]: trays[picked[fe["id"]]].get("color") for fe in pl["filaments"]})
+            own = dye.copy(archive.path(sha), sha, pl["plate"], cols) if cols else None
+            try:
+                local = own or archive.path(sha)
+                remote = bambu.upload_print_file(cfg, local, m["name"], sha[:6], dye.sent(t.pid, sha))
+                dye.sent(t.pid, sha, os.path.getsize(local))
+            finally:
+                if own:
+                    dye.remove(own)
         except Exception as e:
             logging.getLogger("bambu").warning("Print file %s not sent to the printer: %s", m["name"], e)
             raise logic.InventoryError("The print file could not be sent to the printer")
@@ -1885,6 +2155,9 @@ def archive_print(sha: str, payload: dict = Body(...)):
     finally:
         with _reprint_lock:
             _reprinting.discard(t.pid)
+            sent = _sending_q.pop(t.pid, None) is not None
+        if sent:
+            broadcast({"type": "queue"})
     if not r["ok"]:
         logging.getLogger("bambu").warning("Printer refused to print %s: %s", remote, r["reason"])
         if r.get("locked"):
@@ -1894,12 +2167,15 @@ def archive_print(sha: str, payload: dict = Body(...)):
     if payload.get("queue") not in (None, ""):         # started from the print queue: one copy of it done
         # S9: only when it is this entry's file and plate (model and nozzle were checked above)
         with db.session(write=True) as conn:
-            printqueue.started(conn, payload["queue"], sha, pl["plate"])
+            row = printqueue.started(conn, payload["queue"], sha, pl["plate"])
+        if row:
+            _queue_tried[t.pid] = row
         broadcast({"type": "queue"})
     return {"ok": True}
 
 
 _reprint_lock, _reprinting = threading.Lock(), set()
+_sending_q: dict = {}       # printer id -> the queue entry whose file is on its way to it right now
 
 
 # ---------------------------------------------------------------- print queue (printqueue.py)
@@ -1946,21 +2222,24 @@ async def archive_checked(token: str, name: str = ""):
 async def _archive_blob(blob: bytes, name: str) -> dict:
     if not archive.on():
         raise logic.InventoryError("Turn on the print archive in the options first")
-    import io, zipfile
+    import hashlib, io, zipfile, zlib
     from . import threemf
     try:
         info = await asyncio.to_thread(archive.describe, zipfile.ZipFile(io.BytesIO(blob)))
     except threemf.TooLarge:
         raise logic.InventoryError("The file is too large.")
-    except (zipfile.BadZipFile, ValueError):
+    except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError, ValueError):     # (RuntimeError: packed with a ZIP password)
         raise logic.InventoryError("This is not a valid 3MF file.")
     if not info["plates"]:
         raise logic.InventoryError("This file is not sliced yet: in Bambu Studio choose File › Export › Export plate sliced file and load the .gcode.3mf.")
+    mine = await asyncio.to_thread(lambda: hashlib.sha256(blob).hexdigest())
+    known = archive.path(mine) is not None
     sha = await asyncio.to_thread(archive.keep, blob, str(name or "print")[:200])
     if not sha:
         raise logic.InventoryError("There is no room left in the print archive for this file")
     broadcast({"type": "archive"})
-    return archive.meta(sha)
+    # new: not there before. The page drops it again when its window is cancelled (archive_remove, unused)
+    return {**(archive.meta(sha) or {}), "new": sha == mine and not known}
 
 
 def _queue_printers() -> list:
@@ -1973,7 +2252,7 @@ def _queue_printers() -> list:
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "nozzles": noz,
                     "online": bool(t and t.state.get("status") == "connected"), "state": jb.get("state") or "",
                     "left_min": jb.get("remaining_min") or 0, "job": jb.get("name") or "",
-                    "pending": _starting(pid), "known": bool(t and bambu.startable(t))})
+                    "pending": _starting(pid) or pid in _reprinting, "known": bool(t and bambu.startable(t))})
     return out
 
 
@@ -2004,7 +2283,8 @@ def _queue_view() -> dict:
                     "plates": len(m.get("plates") or []), "grams": plate.get("grams"), "minutes": plate.get("minutes"),
                     "filaments": plate.get("filaments") or []})
     return {"entries": out, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"],
-                                          "state": p["state"], "job": p["job"], **pl["printers"][p["id"]]} for p in prs]}
+                                          "state": p["state"], "job": p["job"], **pl["printers"][p["id"]],
+                                          "sending": _sending_q.get(p["id"]), "starting": p["id"] not in _sending_q and p["pending"]} for p in prs]}
 
 
 @app.get("/api/queue")
@@ -2049,6 +2329,9 @@ def queue_order(payload: dict = Body(...)):
 def queue_remove(qid: int):
     with db.session(write=True) as conn:
         printqueue.remove(conn, qid)
+    for pid, row in list(_queue_tried.items()):     # removed while its print starts: it does not come back when that fails
+        if row["id"] == qid:
+            _queue_tried.pop(pid, None)
     broadcast({"type": "queue"})
     return _queue_view()
 
@@ -2063,6 +2346,15 @@ def _vp_file(path: str, name: str, plate) -> None:
     """A print file sent from the slicer to the virtual printer: into the archive and the queue."""
     with _vp_one:
         _vp_file_one(path, name, plate)
+
+
+def _vp_lost(name: str, off: bool = False) -> None:
+    """Received, but it cannot be printed from here: the slicer said "sent", so it has to be said."""
+    key, args = f"vprinter-lost:{int(time.time())}:{name[:80]}", [name.rsplit(".gcode.3mf", 1)[0].rsplit(".3mf", 1)[0]]
+    if off:
+        notices.add("print", key, "Received from the slicer, but the print archive is switched off: {0}", args, "warn", "opt:arcopts")
+    else:
+        notices.add("print", key, "Received from the slicer, but not added to the print queue: {0}", args, "warn", "opt:vpopt")
 
 
 def _vp_file_one(path: str, name: str, plate) -> None:
@@ -2080,15 +2372,18 @@ def _vp_file_one(path: str, name: str, plate) -> None:
             pass
     if raw is None:
         vprinter._event(f"{name}: too large ({size // 2 ** 20} MB, at most {_VP_MAX // 2 ** 20} MB) or not readable, not queued")
+        _vp_lost(name)
         return
     try:
         zipfile.ZipFile(io.BytesIO(raw)).testzip()
     except Exception:
         vprinter._event(f"{name}: the file arrived incomplete ({len(raw) // 1024} KB), not queued")
+        _vp_lost(name)
         return
     sha = archive.keep(raw, name)
     if not sha:
         vprinter._event(f"{name}: not sliced, the print archive is off or has no room, not queued")
+        _vp_lost(name, off=not archive.on())
         return
     m = archive.meta(sha) or {}
     plates = [p["plate"] for p in m.get("plates") or []]
@@ -2097,6 +2392,7 @@ def _vp_file_one(path: str, name: str, plate) -> None:
             printqueue.add(conn, sha, plate if plate in plates else (plates[0] if plates else 1), None, 1)
     except ValueError as e:
         vprinter._event(f"{name}: {e}")
+        _vp_lost(name)
         return
     vprinter._event(f"{name} is in the print queue")
     notices.add("print", f"vprinter:{sha[:12]}:{int(time.time())}", "Received from the slicer: {0} – it is in the print queue",
@@ -2296,9 +2592,16 @@ def queue_next(pid: str) -> Optional[str]:
     return e["name"] if e else None     # printers a print file is being sent to right now (archive_print)
 
 
+@app.get("/api/prints/list")
+def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, offset: int = 0, limit: int = 60):
+    """The history of prints (Jobs › Prints), in parts, also for one print file (sha) or one print (id)."""
+    with db.session() as conn:
+        return stats.history(conn, printer[:80], q[:120], sha[:80], id, offset, limit)
+
+
 @app.get("/api/prints/trash")
 def prints_trash():
-    """Removed prints of the last 30 days (Statistics › Recent prints › Deleted)."""
+    """Removed prints of the last 30 days (Jobs › Prints › Deleted)."""
     with db.session() as conn:
         return stats.trash(conn)
 
@@ -2364,6 +2667,67 @@ def _diag() -> dict:
             "update_channel": st.get("update_channel"), "ha": bool(st.get("ha_on")), "mock": MOCK}
 
 
+@app.get("/api/orders/export/{year}.zip")
+def orders_export(year: str):
+    """The receipts of a year for your records: every invoice or receipt PDF (named by day, shop and number) and a
+    table of all orders and purchases of that year, as one ZIP."""
+    import csv
+    import io
+    from fastapi.responses import Response
+    from . import invoice
+    if not re.fullmatch(r"\d{4}", year or ""):
+        return JSONResponse({"error": "Not found"}, status_code=404)
+    de = settings.decimal_sep() == ","
+    num = (lambda v: "" if v is None else (f"{float(v):.2f}".replace(".", ",") if de else f"{float(v):.2f}"))
+
+    def txt(v) -> str:
+        v = "" if v is None else str(v)
+        return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
+
+    def safe(v: str) -> str:
+        return re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", str(v or ""))).strip()[:60]
+    # credits on their own (rewards, vouchers) cost nothing and have no receipt: not in the list
+    orders = sorted((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and str(o.get("date") or "")[:4] == year
+                     and not (o.get("kind") == "other" and not float(o.get("subtotal") or 0) and not float(o.get("total") or 0) and not o.get("invoice"))),
+                    key=lambda o: (str(o.get("date") or ""), str(o.get("id"))))
+    out, buf, files = io.StringIO(), io.BytesIO(), {}
+    w = csv.writer(out, delimiter=";" if de or settings.load().get("country") in ("CH", "LI") else ",")
+    w.writerow(["date", "shop", "kind", "order_no", "invoice_no", "items", "spools", "subtotal", "shipping", "credits_used",
+                "credits_value", "store_credit", "total", "credits_earned", "receipt"])
+    import hashlib
+
+    def key(o):         # one invoice can belong to two orders; two shops can use the same number
+        pdf = invoice.path(o.get("id")) if o.get("invoice") else None
+        return hashlib.sha256(pdf.read_bytes()).hexdigest() if pdf else o.get("id")
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+        for o in orders:
+            pdf = invoice.path(o.get("id")) if o.get("invoice") else None
+            if pdf and key(o) not in files:
+                base = safe(f"{str(o.get('date'))[:10]} {o.get('shop') or 'Bambu Lab'} {(o.get('invoice') or {}).get('no') or o.get('shop_no') or ''}")
+                name, n = f"{base}.pdf", 2
+                while name in files.values():
+                    name, n = f"{base} ({n}).pdf", n + 1
+                files[key(o)] = name
+                z.write(pdf, name)
+        for o in orders:
+            inv = o.get("invoice") or {}
+            shop = o.get("shop") or "Bambu Lab"
+            name = files.get(key(o), "") if inv else ""
+            items = [f"{i.get('qty')}× {i.get('name')}" if int(i.get("qty") or 1) > 1 else str(i.get("name")) for i in o.get("items") or []]
+            if o.get("name") and (o.get("kind") in ("other", "shop")):
+                items += [f"{g.get('qty')}× {g.get('name')}" if int(g.get("qty") or 1) > 1 else str(g.get("name")) for g in insights.goods_of(o)] \
+                    if isinstance(o.get("goods_lines"), list) and o["goods_lines"] else [o["name"]]
+            kind = {"other": "other", "shop": "other shop"}.get(o.get("kind") or "", "filament")
+            used = int(o.get("credits_used") or 0)
+            w.writerow([str(o.get("date") or "")[:10], txt(shop), kind, txt(o.get("shop_no") or ""), txt(inv.get("no") or ""),
+                        txt(", ".join(items)), sum(int(i.get("qty") or 0) for i in o.get("items") or []),
+                        num(o.get("subtotal")), num(o.get("shipping") or 0), used, num(used / insights.CREDITS_PER_UNIT),
+                        num(o.get("gift") or 0), num(o.get("total")), int(o.get("credits_earned") or 0), txt(name)])
+        z.writestr(f"orders-{year}.csv", "\ufeff" + out.getvalue())
+    return Response(buf.getvalue(), media_type="application/zip",
+                    headers={"Content-Disposition": f'attachment; filename="pixxelspool-receipts-{year}.zip"'})
+
+
 @app.get("/api/export/{what}.csv")
 def api_export(what: str):
     """Spools or prints as a CSV file for Excel / Numbers (semicolon, decimal comma for German, UTF-8 with BOM)."""
@@ -2371,29 +2735,30 @@ def api_export(what: str):
     import io
     from fastapi.responses import Response
     de = settings.decimal_sep() == ","     # OPT-9: the decimal separator from the options (then ";" between cells)
-    num = (lambda v: "" if v is None else (f"{v:.2f}".replace(".", ",") if de else f"{v:.2f}"))
+    num = (lambda v, n=2: "" if v is None else (f"{v:.{n}f}".replace(".", ",") if de else f"{v:.{n}f}"))
 
     def txt(v) -> str:      # SIC-3/OPT-10: a text cell starting like a formula is shown as text in Excel/Numbers
         v = "" if v is None else str(v)
         return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
     out = io.StringIO()
-    w = csv.writer(out, delimiter=";" if de else ",")
+    w = csv.writer(out, delimiter=";" if de or settings.load().get("country") in ("CH", "LI") else ",")
+    lang = settings.lang()
     with db.session() as conn:
         if what == "spools":
             # price = the price paid (entered); list_price = the line's list price (OPT-9), note at the end (OPT-3)
             w.writerow(["id", "brand", "line", "color", "bambu_no", "status", "slot", "ams", "remaining_pct", "price", "received", "opened",
                         "refill", "list_price", "note"])
             for r in conn.execute(logic.SPOOL_SELECT + " ORDER BY l.name, p.bambu_no, s.id"):
-                name = (r["name_de"] if settings.lang() == "de" else r["name_en"]) or r["color_name"]
+                name = (r["name_de"] if lang == "de" else r["name_en"]) or r["color_name"]
                 w.writerow([r["id"], txt(r["brand"] or "Bambu Lab"), txt(r["line"]), txt(name), txt(r["bambu_no"]), r["status"],
-                            txt(r["slot_id"]), txt(r["ams_slot"]), "" if r["remain_pct"] is None else r["remain_pct"],
+                            txt(r["slot_id"]), txt(r["ams_slot"]), num(r["remain_pct"], 1),
                             num(r["price"]), r["received_at"] or "", r["opened_at"] or "",
                             1 if r["is_refill"] else 0, num(r["line_price"]), txt(r["note"])])
         elif what == "prints":
-            w.writerow(["id", "date", "name", "state", "printer", "project", "grams", "cost"])
+            w.writerow(["id", "date", "name", "state", "printer", "project", "grams", "cost", "kwh", "power_cost"])
             for r in conn.execute("SELECT * FROM prints ORDER BY ts"):
                 w.writerow([r["id"], r["ts"], txt(r["name"]), txt(r["state"]), txt(r["printer"]), txt(r["project"]),
-                            num(r["grams"]), num(r["cost"])])
+                            num(r["grams"]), num(r["cost"]), num(r["kwh"], 3), num(r["power_cost"])])
         else:
             return JSONResponse({"error": "Not found"}, status_code=404)
     name = f"pixxelspool-{what}-{time.strftime('%Y%m%d')}.csv"
@@ -2506,6 +2871,31 @@ def read_notices(payload: dict = Body(default={})):
     return notices.unread()
 
 
+@app.get("/api/printer/messages")
+def printer_messages():
+    """The last messages of the printers, to switch single ones off."""
+    return {"items": [{**m, "printer": bambu.name_of(m["printer"]) if m["printer"] else ""} for m in notices.messages()]}
+
+
+@app.post("/api/printer/messages")
+def printer_message_off(payload: dict = Body(...)):
+    if not notices.set_muted(str(payload.get("ecode") or ""), bool(payload.get("off"))):
+        raise logic.InventoryError("Message not found")
+    broadcast({"type": "changed"})
+    return printer_messages()
+
+
+@app.post("/api/printer/messages/hide")
+def printer_message_hide(payload: dict = Body(...)):
+    """{"printer", "ecode", "on"}: not on the printer's card any more until the printer takes the message back."""
+    pid, ecode = str(payload.get("printer") or ""), str(payload.get("ecode") or "")
+    if pid not in _printers or not re.fullmatch(r"[0-9A-F]{8}(?:[0-9A-F]{8})?", ecode):
+        raise logic.InventoryError("Message not found")
+    notices.set_hidden(pid, ecode, payload.get("on") is not False)
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
 @app.delete("/api/notices")
 def clear_notices():
     notices.clear()
@@ -2534,6 +2924,8 @@ def _bambu_changed(pid: str, res: dict) -> None:
     # DRU-2: the next print runs: the last finished one is forgotten now, not only when someone looks at the card
     # (the same file again from the printer has the same task "local::<file>" and would count as long finished)
     t = _printers.get(pid)
+    if _watch and _watch.look(pid, t):      # a print began or ended: booked right away, not at the next look
+        _watch.wake()
     if pid in _job_done and t is not None and ((getattr(t, "state", None) or {}).get("job") or {}).get("state") in ("prepare", "slicing", "running", "pause"):
         with _job_done_lock:
             _job_done.pop(pid, None)
@@ -2551,7 +2943,41 @@ def _bambu_changed(pid: str, res: dict) -> None:
             _auto_assign(pid)
         except Exception as e:
             logging.getLogger("bambu").warning("Stock sync (%s): %s", pid, e)
+    global _arc_now
+    now = _archive_printing()      # the archive shows which file is printing: a print started or ended
+    try:
+        dyed = _remember_colors(pid)
+    except Exception as e:
+        dyed = False
+        logging.getLogger("bambu").warning("Colours of the print (%s): %s", pid, e)
+    if now != _arc_now or dyed:
+        _arc_now = now
+        broadcast({"type": "archive"})
     broadcast({"type": "changed"})
+
+
+_arc_now: dict = {}
+_ran_key: dict = {}      # printer -> the running print and its slots, as last looked at
+
+
+def _remember_colors(pid: str) -> bool:
+    """The running print's file keeps the colours it is really printed in (archive.ran). Only looked at again when
+    the print, its slots or what lies in them changed."""
+    from . import archive
+    t = _printers.get(pid)
+    arc = getattr(t, "archived", None) or {}
+    job = _current_job(pid) if arc.get("sha") else None
+    if not job or not job["fils"] or job["status"] not in ACTIVE_JOB or job["task"] != arc.get("task"):
+        return False
+    key = (arc["sha"], arc.get("plate"), json.dumps(job["fils"], sort_keys=True), json.dumps([(x.get("name"), x.get("color")) for x in t.state.get("trays") or []]),
+           json.dumps(sorted(job["weights"])))
+    if _ran_key.get(pid) == key:
+        return False
+    tint = {x.get("name"): x.get("color") for x in t.state.get("trays") or []}
+    hx = lambda c: "#" + str(c or "").lstrip("#")[:6].upper()
+    rows = [{"grams": r["need_g"] + r["used_g"], "hex": (r.get("spool") or {}).get("hex") or hx(tint.get(r["slot"])), "fils": r["fils"]} for r in (_job_view(pid) or {}).get("rows") or []]
+    _ran_key[pid] = key
+    return archive.ran(arc["sha"], arc.get("plate"), stats.recolor(rows))
 
 
 REMOVED_PUSH_DELAY = 30   # seconds: a spool only moved to another AMS slot is back (and its tag read) before that
@@ -2584,7 +3010,7 @@ def _auto_assign(pid: str) -> None:
         return
     broadcast({"type": "changed"})
     pname = _pname(pid)     # DRU-5: with several printers the toast and the bell say which one
-    broadcast({"type": "autoassign", "spool": sp, "slot": new[0]["name"], "printer_name": pname})
+    broadcast({"type": "autoassign", "spool": sp, "slot": new[0]["name"], "printer": pid, "printer_name": pname})
     # also in the bell (and as push): the note below goes after a few seconds; the spool's sheet can undo it
     what = f"{sp.get('line') or ''} {sp.get('color_name') or ''}".strip()
     if pname:
@@ -2638,7 +3064,7 @@ def _current_job(pid: str) -> Optional[dict]:
     weights = st.get("weights") or {}
     if not weights or st.get("weights_task") != j.get("task"):
         return None
-    return {"weights": weights, "from": st.get("weights_from"), "status": j.get("state"), "progress": j.get("progress"), "task": j.get("task"),
+    return {"weights": weights, "fils": st.get("weights_fils") or {}, "from": st.get("weights_from"), "status": j.get("state"), "progress": j.get("progress"), "task": j.get("task"),
             "name": jobnames.shown(j.get("name")), "file": j.get("name"), "remaining_min": j.get("remaining_min"), "layer": j.get("layer"), "layers": j.get("layers")}
 
 
@@ -2656,11 +3082,11 @@ def _line_issues(li: dict, cand: list, model: str, slot: Optional[str] = None) -
         issues.append({"code": "encl", "level": "no"})
     if slot is not None and slot.startswith("AMS"):
         ams = li.get("ams")
-        if ams in ("external", "none"):
+        if ams in ("external", "external_all", "none"):
             issues.append({"code": "ams", "level": "no"})
         elif ams == "ht" and not slot.startswith("AMS HT"):
             issues.append({"code": "ht", "level": "no"})
-        elif ams == "nolite" and model in bambu.AMS_LITE:
+        elif ams in ("nolite", "glow", "limited") and model in bambu.AMS_LITE:
             issues.append({"code": "lite", "level": "no"})
     return issues
 
@@ -2693,6 +3119,58 @@ def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
     return out
 
 
+AMS_SLACK = 30      # grams
+
+
+def _tray_remain(t: dict) -> Optional[float]:
+    """The percent the AMS reports for this slot, None when it does not know. Near the end of a spool its reading jumps
+    by a few points and also goes below zero: -2 and less is a reading ("as good as empty"), only -1 says "not known"."""
+    r = t.get("remain")
+    return None if not isinstance(r, (int, float)) or -2 < r < 0 else max(0, r)
+
+
+def _counted(t: dict) -> bool:
+    """PixxelSpool counts along for the spool in this slot: weighed, assigned by hand or in an AMS lite (can't measure)."""
+    sp = t.get("spool") or {}
+    return bool(sp) and sp["status"] != "empty" and bool(sp.get("weighed") or _tray_remain(t) is None and (sp["ams_bound"] or t.get("measures") is False))
+
+
+def _tray_left(t: dict) -> Optional[int]:
+    """Grams of filament left in this AMS slot (a tray of _ams_view), None when nobody knows."""
+    sp = t.get("spool") or {}
+    remain = _tray_remain(t)
+    try:
+        full = float(t.get("tray_weight") or 0) or 1000.0
+    except (TypeError, ValueError):
+        full = 1000.0
+    if _counted(t):
+        remain = sp["remain_pct"] if sp["remain_pct"] is not None else 100
+        full = float(sp["weight_g"] or sp["net_g"] or 1000) * (t.get("yield") or 1)     # in grams of the print files, like the need
+    elif not remain and sp and sp["status"] != "empty" and sp["remain_pct"] is not None:
+        remain = sp["remain_pct"]       # just put in, or the AMS does not know it right now: what it said last (homeassistant.settled)
+    return round(full * remain / 100) if remain is not None else None
+
+
+def _tray_slack(t: dict) -> int:
+    """The AMS tells whole percents only (10 g on a 1 kg spool) and its reading jumps by up to 3 points: up to this many
+    grams missing by it are "tight", not "not enough" (an almost empty spool often still had enough on it)."""
+    return 0 if _counted(t) or _tray_left(t) is None else AMS_SLACK
+
+
+def _tray_low(t: dict) -> bool:
+    """Almost empty by the reading of the AMS, which is too rough there to name grams."""
+    g = _tray_left(t)
+    return g is not None and not _counted(t) and g <= AMS_SLACK
+
+
+def _same_filament(a: dict, b: dict) -> bool:
+    """The AMS switches to another slot with the same filament when one runs out (AMS filament backup)."""
+    pa, pb = (a.get("spool") or {}).get("product_id"), (b.get("spool") or {}).get("product_id")
+    if pa and pb:
+        return pa == pb
+    return bool(a.get("material_id")) and a.get("material_id") == b.get("material_id") and a.get("color") == b.get("color")
+
+
 def _job_view(pid: str) -> Optional[dict]:
     """Check this printer's job against the filament left in its AMS and suggest a replacement spool when short."""
     job = _current_job(pid)
@@ -2705,31 +3183,21 @@ def _job_view(pid: str) -> Optional[dict]:
     tight = 1 + settings.load().get("tight_pct", 15) / 100
     left = lambda grams: round(grams * (1 - min(max(prog, 0), 100) / 100), 1)
 
+    # counted along: taken off only when the print is over, but what it already used is gone
+    whole = [{"slot": slot, "spool_id": ((by_name.get(slot) or {}).get("spool") or {}).get("id"), "grams": g} for slot, g in job["weights"].items()]
+    taken = _watch.taken(pid, job.get("task") or job.get("file"), whole, prog) if _watch and prog else {}
+
     def have_of(t: dict) -> Optional[float]:
-        remain = t.get("remain") if isinstance(t.get("remain"), (int, float)) and t.get("remain") >= 0 else None
-        try:
-            full = float(t.get("tray_weight") or 0) or 1000.0
-        except (TypeError, ValueError):
-            full = 1000.0
-        sp = t.get("spool") or {}
-        if sp and sp["status"] != "empty":
-            if remain is None and (sp["ams_bound"] or t.get("measures") is False):
-                # assigned by hand or in an AMS lite: the AMS can't measure it, PixxelSpool counts along
-                remain = sp["remain_pct"] if sp["remain_pct"] is not None else 100
-                full = float(sp["weight_g"] or sp["net_g"] or 1000)
-            elif remain == 0 and sp["remain_pct"]:      # just put in and not measured yet (homeassistant.settled)
-                remain = sp["remain_pct"]
-        return round(full * remain / 100) if remain is not None else None
+        g = _tray_left(t)
+        return g if g is None or not _counted(t) else round(max(0.0, g - taken.get(t["spool"]["id"], 0)))
 
-    def same_filament(a: dict, b: dict) -> bool:
-        """The AMS switches to another slot with the same filament when one runs out (AMS filament backup)."""
-        pa, pb = (a.get("spool") or {}).get("product_id"), (b.get("spool") or {}).get("product_id")
-        if pa and pb:
-            return pa == pb
-        return bool(a.get("material_id")) and a.get("material_id") == b.get("material_id") and a.get("color") == b.get("color")
+    def used_of(slot: str) -> float:
+        grams = job["weights"].get(slot, 0)
+        return round(grams - left(grams), 1)
 
-    def state_of(have, need) -> str:
-        return "unknown" if have is None else "ok" if have >= need * tight + 5 else "tight" if have >= need else "short"
+    def state_of(have, need, t) -> str:
+        slack = _tray_slack(t)
+        return "unknown" if have is None else "ok" if have >= need * tight + 5 else "tight" if have + slack >= need else "short"
 
     rows = []
     with db.session() as conn:
@@ -2737,12 +3205,12 @@ def _job_view(pid: str) -> Optional[dict]:
             t = by_name.get(slot) or {}
             need = left(grams)
             have = own = have_of(t)
-            state = state_of(have, need)
+            state = state_of(have, need, t)
             backup = []
             if state in ("tight", "short") and t.get("ams"):
                 # filament backup: same filament in another AMS slot takes over, minus what the job needs from it itself
                 for o in trays:
-                    if o is t or not o.get("ams") or not same_filament(t, o):
+                    if o is t or not o.get("ams") or not _same_filament(t, o):
                         continue
                     oh = have_of(o)
                     if oh is None:
@@ -2751,15 +3219,19 @@ def _job_view(pid: str) -> Optional[dict]:
                     if spare_g > 0:
                         backup.append(o["name"]); have += spare_g
                 if backup:
-                    state = state_of(have, need)
+                    state = state_of(have, need, t)
+            if job.get("status") == "finish":
+                state = "ok"        # it is done: there was enough, however little is left now
             sp = t.get("spool")
             spare = None
             if sp and state in ("tight", "short"):
                 r = conn.execute(logic.SPOOL_SELECT + " WHERE s.product_id = ? AND s.id != ? AND s.status = 'stored' "
                                  "ORDER BY s.in_cabinet DESC, s.id LIMIT 1", (sp["product_id"], sp["id"])).fetchone()
                 spare = dict(r) if r else None
-            rows.append({"slot": slot, "need_g": need, "have_g": own, "state": state,
-                         "spool": sp, "label": t.get("label"), "spare": spare, "backup": backup})
+            rows.append({"slot": slot, "need_g": need, "have_g": own, "state": state, "used_g": used_of(slot), "low": _tray_low(t),
+                         "weighed": bool(sp and sp["status"] != "empty" and sp.get("weighed")),
+                         "spool": sp, "label": t.get("label"), "spare": spare, "backup": backup,
+                         "fils": (job.get("fils") or {}).get(slot) or []})
     return {"printer": pid, "printer_name": _pname(pid), "status": job.get("status"), "progress": job.get("progress"),
             "active": active, "rows": rows, "task": job.get("task"), "fit": _fit_issues(pid, list(job["weights"]), by_name), "name": job.get("name"), "remaining_min": job.get("remaining_min"),
             "layer": job.get("layer"), "layers": job.get("layers"), "from": job.get("from"), "file": job.get("file"),
@@ -2785,6 +3257,7 @@ def _ams_match(conn, tray: dict) -> Optional[dict]:
 def _ams_view(only: str = "") -> list:
     """AMS slots of all connected printers (or only one), each with the spool from the stock if known."""
     out = []
+    scale_at = {(r["at"]["printer"], r["at"]["slot"]): r["id"] for r in wireless_reader.entries() if r.get("at")}
     with db.session() as conn:
         for pid, t in list(_printers.items()):
             if (only and pid != only) or not _direct(pid):
@@ -2806,6 +3279,10 @@ def _ams_view(only: str = "") -> list:
                                      "AND s.status != 'empty'", (tr["name"], pid)).fetchone()
                     sp = dict(r) if r else None
                     extra = {"assignable": sp is None}
+                if (pid, tr.get("name")) in scale_at:       # a PixxelScale is this external holder
+                    extra["scale"] = scale_at[(pid, tr["name"])]
+                if sp and _counted({**tr, "spool": sp}):
+                    extra["yield"] = stats.yield_of(conn, sp["line_id"])
                 mine.append({**tr, "spool": sp, "printer": pid, "printer_name": name, **extra})
             # #166: a loaded filament that does not suit the nozzle or the printer gets its reasons along (⚠ in the slot)
             try:
@@ -3039,7 +3516,7 @@ def _unlock_arg(payload: dict) -> list:
 def move(spool_id: int, payload: dict = Body(...)):
     un = _unlock_arg(payload)
     if not un:
-        return _action(logic.move, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")))
+        return _action(logic.move, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")), payload.get("back") is True)
     with db.session(write=True) as conn:
         logic.lock_slots(conn, un, None)
         res = logic.move(conn, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")))
@@ -3055,6 +3532,31 @@ def slots_lock(payload: dict = Body(...)):
         raise logic.InventoryError("Invalid request")
     with db.session() as conn:
         n = logic.lock_slots(conn, [str(x) for x in ids], what)
+    broadcast({"type": "changed"})
+    return {"ok": True, "count": n}
+
+
+@app.post("/api/slots/keep")
+def slots_keep(payload: dict = Body(...)):
+    """Tidied up with "colors on order": {"slots": {slot id: product id}} stay free for those colors (replaces the ones before);
+    {"remove": [slot ids]} lets these go."""
+    gone = payload.get("remove")
+    if gone is not None:            # {"remove": [slot ids]}: these slots are free for every color again
+        if not isinstance(gone, list) or len(gone) > 2000:
+            raise logic.InventoryError("Invalid request")
+        with db.session() as conn:
+            n = logic.unkeep(conn, [str(x) for x in gone])
+        broadcast({"type": "changed"})
+        return {"ok": True, "count": n}
+    raw = payload.get("slots")
+    if not isinstance(raw, dict) or len(raw) > 2000:
+        raise logic.InventoryError("Invalid request")
+    try:
+        slots = {str(k): int(v) for k, v in raw.items()}
+    except (TypeError, ValueError):
+        raise logic.InventoryError("Invalid request")
+    with db.session() as conn:
+        n = logic.keep_ordered(conn, slots)
     broadcast({"type": "changed"})
     return {"ok": True, "count": n}
 
@@ -3170,7 +3672,8 @@ def _ha_spool(sp: Optional[dict], lang: str) -> Optional[dict]:
     return {"id": sp.get("id"), "name": " ".join(x for x in (sp.get("line"), color) if x), "line": sp.get("line"),
             "color_name": color, "hex": sp.get("hex"), "bambu_no": sp.get("bambu_no"), "remain_pct": pct,
             "remain_g": round(full * pct / 100) if full and pct is not None else None, "slot": sp.get("slot_id"),
-            "material": db.material(sp.get("line") or "") or None, "brand": sp.get("brand") or "Bambu Lab", "full_g": full}
+            "material": db.material(sp.get("line") or "") or None, "brand": sp.get("brand") or "Bambu Lab", "full_g": full,
+            "colors": _ha_colors(sp), "refill": bool(sp.get("is_refill"))}
 
 
 def _ha_spools(conn, lang: str, trays: list) -> list:
@@ -3193,6 +3696,62 @@ def _ha_spools(conn, lang: str, trays: list) -> list:
     return out
 
 
+def _ha_colors(sp: dict) -> Optional[list]:
+    """The colors of a multi-color spool, None for one color."""
+    try:
+        cs = [c for c in json.loads(sp.get("colors") or "[]") if isinstance(c, str) and re.fullmatch(r"#[0-9A-Fa-f]{6}", c)]
+    except (ValueError, TypeError):
+        return None
+    return cs if len(cs) > 1 else None
+
+
+def _ha_print(e: dict) -> dict:
+    """A print of the queue as the integration shows it. held: the colors still have to be assigned by hand, so the button
+    "Start next print" can't start it."""
+    cols = [str(f.get("color") or "")[:7] for f in e.get("filaments") or []]
+    return {"id": e["id"], "name": e["name"], "plate": e.get("plate"), "grams": e.get("grams"), "minutes": e.get("minutes"),
+            "colors": [c for c in cols if re.fullmatch(r"#[0-9A-Fa-f]{6}", c)], "held": bool(e.get("held"))}
+
+
+def _ha_days(n: int = 7) -> list:
+    """Filament, cost and electricity of the last n days, today last (the card "Usage")."""
+    with db.session() as conn:
+        got = {r[0]: r for r in conn.execute(
+            "SELECT substr(ts, 1, 10), COUNT(*), SUM(grams), SUM(cost), SUM(kwh), SUM(power_cost) FROM prints "
+            "WHERE ts >= date('now', 'localtime', ?) GROUP BY 1", (f"-{n - 1} days",))}
+        days = [conn.execute("SELECT date('now', 'localtime', ?)", (f"-{i} days",)).fetchone()[0] for i in range(n - 1, -1, -1)]
+    rnd = lambda v, k: round(v, k) if v is not None else None
+    return [{"day": d, "prints": r[1] if r else 0, "grams": rnd(r[2] or 0, 1) if r else 0, "cost": rnd(r[3], 2) if r else None,
+             "kwh": rnd(r[4], 3) if r else None, "power": rnd(r[5], 2) if r else None} for d in days for r in [got.get(d)]]
+
+
+def _ha_storage(ov: dict, lang: str) -> tuple[list, list]:
+    """Every spool that is not empty, in the order of the storage view, and the shelves it lies in (rows of slot codes,
+    the free ones too): the entity "Spools in storage" and the dashboard card of the integration (idea and first version: mohoel)."""
+    cfg = ov.get("settings") or {}
+    names = {c["key"]: " · ".join(x for x in (c.get("name"), c.get("label")) if x) or c.get("code") for c in cfg.get("cabinets") or []}
+    names.update({r["key"]: r.get("name") or r.get("code") for r in cfg.get("reserves") or []})
+    spools, shelves, seen = [], {}, set()
+
+    def add(sp: dict, where: str, cab) -> None:
+        if sp["id"] in seen:
+            return
+        seen.add(sp["id"])
+        spools.append({**_ha_spool(sp, lang), "brand": sp.get("brand") or "Bambu Lab", "material": db.material(sp.get("line") or "") or None,
+                       "cabinet": cab, "location": "ams" if sp.get("ams_slot") else where})
+
+    for s in ov.get("slots") or []:
+        key, where = s.get("cabinet"), "storage" if s.get("kind") == "cabinet" else "overflow"
+        name = names.get(key) or key
+        shelf = shelves.setdefault((where, key), {"name": name, "reserve": where == "overflow", "rows": {}})
+        shelf["rows"].setdefault(s.get("row"), []).append(s["id"])
+        for sp in s.get("spools") or []:
+            add(sp, where, name)
+    for sp in ov.get("loose") or []:
+        add(sp, "none", None)
+    return spools, [{**x, "rows": list(x["rows"].values())} for x in shelves.values()]
+
+
 @app.get("/api/ha/state")
 def ha_state(request: Request):
     """Everything the Home Assistant integration shows, in one answer (it asks every 30 s and when something changed).
@@ -3200,7 +3759,7 @@ def ha_state(request: Request):
     from . import __version__
     if halink.any_link() and not halink.authenticate(request.headers.get("authorization", "")) \
             and not (auth.enabled() and (sidebar_signed_in(request) or auth.valid(request.cookies.get(auth.COOKIE, "")))):
-        return JSONResponse({"error": "Pair Home Assistant again: Options › PixxelSpool → Home Assistant", "pair": True}, status_code=401)
+        return JSONResponse({"error": "Pair Home Assistant again: Options › Devices and connections › Home Assistant", "pair": True}, status_code=401)
     st, lang = settings.load(), settings.lang()
     ov = overview()
     stats = ov.get("stats") or {}
@@ -3210,10 +3769,11 @@ def ha_state(request: Request):
         spools = _ha_spools(conn, lang, ov.get("ams") or []) if "spool_entities" not in (st.get("ha_off") or []) else []
         gone = [r for r in logic.used_up(conn, 10) if (r.get("emptied_at") or r.get("updated_at") or "") >= time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))]
     nm = lambda p: " ".join(x for x in (p.get("line"), (p.get("name_de") if lang == "de" else p.get("name_en")) or p.get("color_name")) if x)
-    buy = [{"name": nm(p), "hex": p.get("hex"), "why": "below_min"} for p in shop.get("below_min") or []] \
-        + [{"name": nm(p), "hex": p.get("hex"), "why": "low"} for p in shop.get("low") or []] \
-        + [{"name": nm(p), "hex": p.get("hex"), "why": "used_up"} for p in shop.get("used_up") or []] \
-        + [{"name": nm(p), "hex": p.get("hex"), "why": "ordered" if p.get("state") == "ordered" else "noted", "qty": p.get("qty")}
+    col = lambda p: {"name": nm(p), "hex": p.get("hex"), "product": p.get("product_id") or p.get("id")}      # "low" lists spools, the others colors
+    buy = [{**col(p), "why": "below_min"} for p in shop.get("below_min") or []] \
+        + [{**col(p), "why": "low"} for p in shop.get("low") or []] \
+        + [{**col(p), "why": "used_up"} for p in shop.get("used_up") or []] \
+        + [{**col(p), "why": "ordered" if p.get("state") == "ordered" else "noted", "qty": p.get("qty")}
            for p in shop.get("noted") or []]       # on the shopping list by hand (Shop › Shopping list)
     cards = {c["id"]: c for c in printer_status()["printers"]}
     jobs = {j.get("printer"): j for j in ov.get("jobs") or []}
@@ -3223,7 +3783,8 @@ def ha_state(request: Request):
         trays = [t for t in ov.get("ams") or [] if t.get("printer") == pid]
         slots = [{"key": str(t.get("entity") or "").split(":", 1)[-1], "name": t.get("name"), "external": not t.get("ams"),
                   "type": t.get("type") if t.get("type") not in (None, "", "Empty") else None, "color": (t.get("color") or "")[:7] or None,
-                  "active": bool(t.get("active")), "spool": _ha_spool(t.get("spool"), lang)} for t in trays]
+                  "active": bool(t.get("active")), "occupied": t.get("occupied") is True,      # a spool is in it, also without a known material
+                  "spool": _ha_spool(t.get("spool"), lang)} for t in trays]
         cur = next((x for x in slots if x["active"]), None)
         nxt = next((e for e in q["entries"] if e["id"] == qp.get("next")), None)
         job = jobs.get(pid) or {}
@@ -3235,21 +3796,27 @@ def ha_state(request: Request):
                          "light": c.get("light"), "speed": (c.get("ctl") or {}).get("speed"), "locked": bool(c.get("locked")),
                          "plug": c.get("plug"), "current": cur, "slots": slots, "short": short,
                          "ready": bool(nxt and nxt.get("ready") == pid),
-                         "next": {"id": nxt["id"], "name": nxt["name"], "plate": nxt.get("plate"), "grams": nxt.get("grams"),
-                                  "minutes": nxt.get("minutes")} if nxt else None})
+                         "next": _ha_print(nxt) if nxt else None})
+    storage, shelves = _ha_storage(ov, lang)
     return {"version": __version__, "advanced": adv_allowed(), "currency": st.get("currency") or "EUR",
-            "off": st.get("ha_off") or [],
+            "off": st.get("ha_off") or [], "storage": storage, "shelves": shelves,
             "emptied": [{"id": r["id"], "name": nm(r), "hex": r.get("hex")} for r in gone],     # spools used up in the last day
             "stock": {"spools": stats.get("spools"), "slots": stats.get("cabinet_slots"), "used": stats.get("cabinet_used"),
                       "free": max(0, (stats.get("cabinet_slots") or 0) - (stats.get("cabinet_used") or 0)),
                       "overflow": stats.get("overflow"), "in_ams": stats.get("in_ams"), "unscanned": stats.get("unscanned")},
             "today": {"grams": (ov.get("used_today") or {}).get("grams"), "cost": (ov.get("used_today") or {}).get("cost"),
                       "prints": ov.get("prints_today")},
+            "days": _ha_days(),
             "shopping": buy,
             "spools": spools,           # one entity per spool (Options › Entities in Home Assistant › Each spool)
-            "queue": [{"id": e["id"], "name": e["name"], "plate": e.get("plate"), "printer": e.get("printer"),
-                       "ready": e.get("ready"), "grams": e.get("grams"), "minutes": e.get("minutes")} for e in q["entries"]],
+            "queue": [{**_ha_print(e), "printer": e.get("printer"), "printer_now": e.get("printer_now"), "ready": e.get("ready")} for e in q["entries"]],
             "printers": printers}
+
+
+@app.get("/api/ha/meters")
+def ha_meters():
+    """Energy sensors from Home Assistant, for the electricity of a printer's prints (energy.py)."""
+    return (_ha.state.get("meters") if _ha else None) or []
 
 
 @app.get("/api/ha/switches")
@@ -3710,7 +4277,7 @@ def system_action(payload: dict = Body(...)):
         raise logic.InventoryError("Only works on the Raspberry Pi")
     try:
         from . import daily_backup
-        daily_backup.run()
+        daily_backup.run(settings.load()["backup_keep_days"])
     except Exception:
         pass
     subprocess.Popen(["systemctl", action])
@@ -3732,10 +4299,16 @@ def get_settings():
 @app.put("/api/settings")
 def put_settings(payload: dict = Body(...)):
     old = settings.load()
+    # written by their own functions only, which check them (insights.record_order, save_part …)
+    payload = {k: v for k, v in payload.items() if k not in ("orders", "parts", "suppliers", "claims", "credits_checked", "credits_used_before")}
     # bool(): settings.save stores bool(value), so 1 or "yes" switch it on as well
     if bool(payload.get("lan_control")) and not old.get("lan_control") and password_needed() and not auth.enabled():
         raise _adv_pw_error()
     cur = settings.save(payload)
+    if payload.get("kwh_price"):        # prints measured before it was entered
+        from . import energy
+        with db.session() as conn:
+            energy.fill(conn)
     if cur.get("lang") != old.get("lang"):
         _vp_refresh()           # its name in the slicer follows the language
     if cur.get("lan_control") and not old.get("lan_control"):     # switched on again: try every printer once more
@@ -3757,7 +4330,7 @@ def put_settings(payload: dict = Body(...)):
     if cur.get("log_detail") != old.get("log_detail"):
         logs.set_detail(bool(cur.get("log_detail")))
         logging.getLogger("logs").info("Detailed log %s", "on" if cur.get("log_detail") else "off")
-    if _ha and any(cur.get(k) != old.get(k) for k in ("ha_on", "climate", "room", "plugs", "ha_poll_seconds")):
+    if _ha and any(cur.get(k) != old.get(k) for k in ("ha_on", "climate", "room", "plugs", "meters", "ha_poll_seconds")):
         _ha.reload()
     if _reader and any(cur.get(k) != old.get(k) for k in ("reader", "pn532_bus", "pn532_addr", "pn532_port")):
         _reader_state.update(status="starting", detail="Switching reader …")
@@ -3802,21 +4375,38 @@ def _backup_name(now, ext: str) -> str:
 
 def _backup_zip(ha: int) -> str:
     """Write the backup ZIP to a temporary file and return its path."""
-    import sqlite3, tempfile, zipfile
-    from datetime import datetime
+    import sqlite3, tempfile
     fd, tmpdb = tempfile.mkstemp(suffix=".db"); os.close(fd)
-    src, dst = db.connect(), sqlite3.connect(tmpdb)
+    tmpzip = ""
     try:
-        src.backup(dst)
+        src, dst = db.connect(), sqlite3.connect(tmpdb)
+        try:
+            src.backup(dst)
+        finally:
+            dst.close(); src.close()
+        fd, tmpzip = tempfile.mkstemp(suffix=".zip"); os.close(fd)
+        _fill_backup_zip(tmpzip, tmpdb, ha)
+        return tmpzip
+    except BaseException:               # e.g. no space left: no half file stays behind
+        if tmpzip:
+            Path(tmpzip).unlink(missing_ok=True)
+        raise
     finally:
-        dst.close(); src.close()
-    fd, tmpzip = tempfile.mkstemp(suffix=".zip"); os.close(fd)
+        os.unlink(tmpdb)
+
+
+def _fill_backup_zip(tmpzip: str, tmpdb: str, ha: int) -> None:
+    import zipfile
+    from datetime import datetime
     with zipfile.ZipFile(tmpzip, "w", zipfile.ZIP_DEFLATED) as z:
         z.write(tmpdb, "inventory.db")
         if settings.PATH.exists():
             z.write(settings.PATH, "settings.json")
         if (db.DATA_DIR / "job_names.json").exists():
             z.write(db.DATA_DIR / "job_names.json", "job_names.json")
+        from . import invoice
+        for f in invoice.kept():                # shop invoices kept with orders
+            z.write(f, f"invoices/{f.name}")
         ha_file = db.DATA_DIR / "homeassistant.json"
         if ha and ha_file.exists():
             z.write(ha_file, "homeassistant.json")
@@ -3826,45 +4416,68 @@ def _backup_zip(ha: int) -> str:
                 z.write(img, f"printer-images/{img.name}")
         z.writestr("pixxelspool.json", json.dumps({"app": "PixxelSpool", "created": datetime.now().isoformat(timespec="seconds"),
                                                   "with_ha": bool(ha and ha_file.exists())}))
-    os.unlink(tmpdb)
-    return tmpzip
 
 
 @app.post("/api/backup/restore")
 async def backup_restore(request: Request):
     """Restore a backup (ZIP from above, its password-protected form or a single .db). The current state is backed up first."""
-    import io, zipfile
+    import tempfile
+    from fastapi.concurrency import run_in_threadpool
+    # to a file in the data folder: with many shop invoices a backup can be larger than the memory of a small Pi
+    fd, tmp = tempfile.mkstemp(prefix="restore-", suffix=".upload", dir=db.DATA_DIR)
+    try:
+        size = 0
+        with os.fdopen(fd, "wb") as fh:
+            async for chunk in request.stream():
+                size += len(chunk)
+                fh.write(chunk)
+        if not size:
+            raise logic.InventoryError("No file or file too large")
+        return await run_in_threadpool(_restore_upload, Path(tmp), request.headers.get("x-backup-password", ""))
+    finally:
+        os.unlink(tmp)
+
+
+_IMG_IN_ZIP = re.compile(r"printer-images/[A-Za-z0-9_-]{1,40}\.img")
+
+
+def _restore_upload(path: Path, pw: str):
+    """The uploaded file: a ZIP, the same protected with a password, or a database."""
+    import zipfile, zlib
     from urllib.parse import unquote
-    blob = await request.body()
-    if not blob or len(blob) > 200 * 1024 * 1024:
-        raise logic.InventoryError("No file or file too large")
-    files = {}
-    if blob[:8] == auth.MAGIC:                     # password-protected backup
-        pw = request.headers.get("x-backup-password", "")
+    with open(path, "rb") as fh:
+        head = fh.read(16)
+    if head[:8] == auth.MAGIC:                     # password-protected backup
         if not pw:
             return JSONResponse({"error": "This backup is protected with a password.", "need_password": True}, status_code=409)
         try:
-            blob = auth.decrypt_file(blob, unquote(pw))
+            path.write_bytes(auth.decrypt_file(path.read_bytes(), unquote(pw)))
         except ValueError as e:
             raise logic.InventoryError(str(e))
-    if blob[:4] == b"PK\x03\x04":
-        try:
-            with zipfile.ZipFile(io.BytesIO(blob)) as z:
-                for name in ("inventory.db", "settings.json", "homeassistant.json", "bambu.json", "job_names.json"):
-                    if name in z.namelist():
-                        # a tiny ZIP can unpack to gigabytes and take the device down: check the size first
-                        if z.getinfo(name).file_size > (500 if name == "inventory.db" else 5) * 1024 * 1024:
-                            raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
-                        files[name] = z.read(name)
-                if "bambu.json" in files:      # #169: own printer pictures
-                    for name in z.namelist():
-                        if re.fullmatch(r"printer-images/[A-Za-z0-9_-]{1,40}\.img", name) and z.getinfo(name).file_size <= 512 * 1024:
-                            files[name] = z.read(name)
-        except zipfile.BadZipFile:
-            raise logic.InventoryError("The ZIP file is damaged")
-    elif blob[:16] == b"SQLite format 3\x00":
-        files["inventory.db"] = blob
-    return _restore(files)
+        with open(path, "rb") as fh:
+            head = fh.read(16)
+    if head == b"SQLite format 3\x00":
+        return _restore({"inventory.db": path.read_bytes()})
+    if head[:4] != b"PK\x03\x04":
+        return _restore({})
+    files = {}
+    try:
+        with zipfile.ZipFile(path) as z:
+            names = z.namelist()
+            for name in ("inventory.db", "settings.json", "homeassistant.json", "bambu.json", "job_names.json"):
+                if name in names:
+                    # a tiny ZIP can unpack to gigabytes and take the device down: check the size first
+                    if z.getinfo(name).file_size > (500 if name == "inventory.db" else 5) * 1024 * 1024:
+                        raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
+                    files[name] = zips.read(z, name)
+            if "bambu.json" in files:      # #169: own printer pictures
+                for name in [n for n in names if _IMG_IN_ZIP.fullmatch(n)][:50]:
+                    if z.getinfo(name).file_size <= 512 * 1024:
+                        files[name] = zips.read(z, name)
+    except (zipfile.BadZipFile, zlib.error, EOFError, NotImplementedError, RuntimeError):     # (RuntimeError: packed with a ZIP password)
+        raise logic.InventoryError("The ZIP file is damaged")
+    with zipfile.ZipFile(path) as z:
+        return _restore(files, pdfs=z)
 
 
 @app.get("/api/backups")
@@ -3892,9 +4505,9 @@ def backups_restore(payload: dict = Body(...)):
             with zipfile.ZipFile(kept) as z:
                 for name in z.namelist():
                     if name in _CRED_FILES or re.fullmatch(r"printer-images/[A-Za-z0-9_-]{1,40}\.img", name):
-                        files[name] = z.read(name)
+                        files[name] = zips.read(z, name)
                 if "absent.json" in z.namelist():
-                    remove = tuple(n for n in json.loads(z.read("absent.json")) if n in _CRED_FILES)
+                    remove = tuple(n for n in json.loads(zips.read(z, "absent.json")) if n in _CRED_FILES)
         except (zipfile.BadZipFile, OSError, ValueError) as e:
             logging.getLogger("backup").warning("Saved printer and Home Assistant files not usable: %s", e)
     return _restore(files, remove)
@@ -3926,8 +4539,40 @@ def _keep_cred_files(pre: Path) -> None:
         logging.getLogger("backup").warning("Printer and Home Assistant files not saved with the backup: %s", e)
 
 
-def _restore(files: dict, remove: tuple = ()) -> dict:
+def _restore_invoices(z) -> tuple:
+    """The shop invoices of a backup ZIP, one after another. Returns how many could not be taken over (no space left, or
+    damaged in the ZIP: the rest of the backup is in place already then) and the orders that got theirs."""
+    import shutil, zipfile, zlib
+    from . import invoice
+    skipped, done = 0, set()
+    for i in z.infolist():
+        if invoice.IN_ZIP.match(i.filename) and i.file_size <= invoice.MAX_BYTES:
+            if shutil.disk_usage(db.DATA_DIR).free < i.file_size + 200 * 1024 * 1024:
+                skipped += 1
+                continue
+            try:
+                invoice.put_back(i.filename, zips.read(z, i))
+                done.add(Path(i.filename).stem)
+            except (zipfile.BadZipFile, zlib.error, EOFError, OSError, NotImplementedError, RuntimeError) as e:
+                logging.getLogger("backup").warning("Invoice %s of the backup not usable: %s", i.filename, e)
+                skipped += 1
+    if skipped:
+        logging.getLogger("backup").warning("%d invoices of the backup not restored", skipped)
+    return skipped, done
+
+
+def _check_restored() -> None:
+    """What the pages ask for first has to work with the restored data: numbers JSON does not know, or text where a
+    number belongs, would leave the app empty. Raises when it does not."""
+    from fastapi.encoders import jsonable_encoder
+    with db.session() as conn:
+        for part in (logic.overview(conn), stats.overview(conn), insights.budget_month(), insights.credits_view(conn)):
+            json.dumps(jsonable_encoder(part), allow_nan=False)
+
+
+def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
     """Replace database (and settings/credentials if given) with the files of a backup. The current state is backed up first.
+    pdfs: the open ZIP with the shop invoices; they are taken out one at a time, after everything else was accepted.
     remove: files of _CRED_FILES that did not exist in the state restored (OPT-4, "before restore" copies)."""
     import sqlite3, tempfile
     from . import __version__
@@ -3937,9 +4582,13 @@ def _restore(files: dict, remove: tuple = ()) -> dict:
     Path(tmp).write_bytes(files["inventory.db"])
     try:
         chk = sqlite3.connect(tmp)
-        tables = {r[0] for r in chk.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-        ok = chk.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
-        chk.close()
+        try:
+            tables = {r[0] for r in chk.execute("SELECT name FROM sqlite_master WHERE type='table'")}
+            ok = chk.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+        except sqlite3.DatabaseError:                    # cut off or no database at all
+            tables, ok = set(), False
+        finally:
+            chk.close()
         if not {"spools", "slots", "products"} <= tables or not ok:
             raise logic.InventoryError("The database in the backup is incomplete or damaged")
         for name in ("settings.json", "homeassistant.json", "bambu.json", "job_names.json"):
@@ -3950,6 +4599,17 @@ def _restore(files: dict, remove: tuple = ()) -> dict:
         pre = db.backup("before-restore")
         if remove or any(n in files for n in _CRED_FILES):
             _keep_cred_files(pre)
+        keys = auth.passkeys_keep()
+        with db.session() as conn:
+            ids_was, top = stats.print_ids(conn)
+        inv_of = lambda: {o.get("id"): (o["invoice"].get("no"), o["invoice"].get("added"), o["invoice"].get("pdf")) for o in settings.load().get("orders") or []
+                          if isinstance(o, dict) and isinstance(o.get("invoice"), dict)}
+        inv_was = inv_of()
+        chk = sqlite3.connect(tmp)                       # triggers and views of the file do not come along, PixxelSpool makes its own
+        for kind, name in chk.execute("SELECT type, name FROM sqlite_master WHERE type IN ('trigger', 'view')").fetchall():
+            chk.execute(f'DROP {kind.upper()} IF EXISTS "{name.replace(chr(34), chr(34) * 2)}"')
+        chk.execute("DROP TABLE IF EXISTS passkeys")     # nor do its passkeys, not even for a moment
+        chk.commit(); chk.close()
         srcc, dstc = sqlite3.connect(tmp), db.connect()
         try:
             srcc.backup(dstc)
@@ -3959,8 +4619,32 @@ def _restore(files: dict, remove: tuple = ()) -> dict:
             settings.restore(files["settings.json"])
             if settings.load().get("lan_control") and password_needed() and not auth.enabled():
                 settings.save({"lan_control": False})       # no printer control without a password from a backup
+        try:
+            db.init()
+            _check_restored()
+            with db.session() as conn:      # ids of prints are never given out twice, and no print shows the picture of another
+                ids, _ = stats.print_ids(conn)
+                db.prints_counter(conn, top)
+        except Exception as e:      # a backup PixxelSpool can't work with: everything as it was, instead of an app that does not start
+            logging.getLogger("backup").warning("Restored backup not usable: %r", e, exc_info=e)
+            srcc, dstc = sqlite3.connect(pre), db.connect()
+            try:
+                srcc.backup(dstc)
+            finally:
+                srcc.close(); dstc.close()
+            kept = pre.with_name(pre.stem + "-settings.json")
+            if "settings.json" in files and kept.exists():
+                settings.PATH.write_bytes(kept.read_bytes())
+            db.init()
+            auth.passkeys_put(keys)
+            raise logic.InventoryError("The backup can't be used. Your data is unchanged.")
+        stats.drop_thumbs(ids_was, ids)
+        auth.passkeys_put(keys)
         if "job_names.json" in files:
             (db.DATA_DIR / "job_names.json").write_bytes(files["job_names.json"])
+        from . import invoice
+        skipped, fresh = _restore_invoices(pdfs) if pdfs else (0, set())
+        invoice.bring_back({i: "" if i in fresh else str(v[2] or "") for i, v in inv_of().items()}, {i for i, v in inv_of().items() if i in inv_was and inv_was[i] != v and i not in fresh})
         for name in remove:
             if name in _CRED_FILES and name not in files:
                 (db.DATA_DIR / name).unlink(missing_ok=True)
@@ -3979,22 +4663,8 @@ def _restore(files: dict, remove: tuple = ()) -> dict:
             for t in _printers.values():
                 t.reload()
             _sync_printers()
-        try:
-            db.init()
-        except Exception as e:      # a backup PixxelSpool can't work with: everything as it was, instead of an app that does not start
-            logging.getLogger("backup").warning("Restored backup not usable: %r", e, exc_info=e)
-            srcc, dstc = sqlite3.connect(pre), db.connect()
-            try:
-                srcc.backup(dstc)
-            finally:
-                srcc.close(); dstc.close()
-            kept = pre.with_name(pre.stem + "-settings.json")
-            if "settings.json" in files and kept.exists():
-                settings.PATH.write_bytes(kept.read_bytes())
-            db.init()
-            raise logic.InventoryError("The backup can't be used. Your data is unchanged.")
         settings.note_version(__version__)
-    except ValueError:
+    except (ValueError, RecursionError):
         raise logic.InventoryError("The settings in the backup are damaged")
     finally:
         os.unlink(tmp)
@@ -4007,7 +4677,7 @@ def _restore(files: dict, remove: tuple = ()) -> dict:
             _batch_set(active=False, tags=[], items=[])
         _BATCH_UNDO.unlink(missing_ok=True)
     broadcast({"type": "changed"})
-    return {"ok": True, "restored": sorted(n for n in files if "/" not in n), "previous": pre.name}
+    return {"ok": True, "restored": sorted(n for n in files if "/" not in n), "previous": pre.name, **({"skipped_invoices": skipped} if skipped else {})}
 
 
 @app.get("/api/setup")
@@ -4112,12 +4782,42 @@ def wreader_code(payload: dict = Body(default={})):
     return wireless_reader.new_code()
 
 
+@app.post("/api/wreader/find")
+def wreader_find():
+    """Readers and scales in the home network that are not paired here yet (takes about 2 seconds)."""
+    return {"devices": findreader.find()}
+
+
+@app.post("/api/wreader/find/pair")
+def wreader_find_pair(request: Request, payload: dict = Body(...)):
+    """{"name"}: one of the devices found before; it gets the address and the code from here and pairs itself."""
+    port = (request.scope.get("server") or (None, None))[1]
+    try:
+        return findreader.pair(str(payload.get("name") or ""), f":{port}" if port and str(port) != "80" else "")
+    except findreader.FindError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
+
+
 @app.patch("/api/wreader/{rid}")
 def wreader_rename(rid: str, payload: dict = Body(...)):
-    """{"name": "..."} renames a reader, {"sleep_min": 0|5|10|30|60} sets when it goes to sleep (0 = never)."""
+    """{"name": "..."} renames a reader, {"sleep_min": 0|5|10|30|60} sets when it goes to sleep (0 = never),
+    {"at": {"printer", "slot"}} the external spool holder a PixxelScale is (null: it stands on its own),
+    {"step": 1|5|10} how finely it shows and enters the weight."""
     try:
         if "name" in payload:
             wireless_reader.rename(rid, str(payload.get("name") or ""))
+        if "at" in payload:
+            at = payload["at"]
+            if at is not None:
+                at = {"printer": str((at or {}).get("printer") or ""), "slot": str((at or {}).get("slot") or "")} if isinstance(at, dict) else {}
+                if not any(t["printer"] == at.get("printer") and t.get("name") == at.get("slot") and str(t.get("name")).startswith("External spool") for t in _ams_view()):
+                    raise logic.InventoryError("This printer has no such spool holder")
+            scales.place(rid, at)
+        if "step" in payload:
+            try:
+                scales.set_step(rid, int(payload["step"]))
+            except (TypeError, ValueError):
+                return JSONResponse({"error": "Unknown accuracy"}, status_code=400)
         if "sleep_min" in payload:
             try:
                 wireless_reader.set_sleep(rid, int(payload["sleep_min"]))
@@ -4149,7 +4849,7 @@ def wreader_remove(rid: str):
 @app.post("/api/wreader/pair")
 def wreader_pair(payload: dict = Body(...)):
     try:
-        return wireless_reader.pair(payload.get("code"), payload.get("name"), payload.get("fw"), payload.get("hw"))
+        return wireless_reader.pair(payload.get("code"), payload.get("name"), payload.get("fw"), payload.get("hw"), payload.get("dev"))
     except wireless_reader.PairError as e:
         return JSONResponse({"error": str(e)}, status_code=403)
 
@@ -4157,7 +4857,10 @@ def wreader_pair(payload: dict = Body(...)):
 @app.post("/api/wreader/hello")
 def wreader_hello(request: Request, payload: dict = Body(default={})):
     r, err = _wreader_auth(request)
-    return err or wireless_reader.hello(r, payload, request.client.host if request.client else "")
+    if err:
+        return err
+    out = wireless_reader.hello(r, payload, request.client.host if request.client else "")
+    return {**out, **scales.heard(r, payload)} if payload.get("kind") == "scale" else out
 
 
 @app.post("/api/wreader/scan")
@@ -4174,6 +4877,8 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
         _wlog.info("Wireless reader %s: unreadable scan (%s)", r["name"], e)
         broadcast({"type": "readerror", "detail": "Tag not readable (not a Bambu tag, or slipped)"})
         return {"ok": False, "result": "error"}
+    if r.get("at") and scales.ready(r) and _known_for_scale(tag):       # hung on its printer: nobody looks for its slot, the weight follows
+        return {"ok": True, "result": "ok", "kind": "known"}
     before = _last_scan
     try:
         on_tag(tag)
@@ -4182,7 +4887,69 @@ def wreader_scan(request: Request, payload: dict = Body(...)):
         return {"ok": False, "result": "error"}
     res = _last_scan if _last_scan is not before else None
     kind = (res or {}).get("kind")
-    return {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain") else "ok", "kind": kind}
+    out = {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain", "duplicate") else "ok", "kind": kind}
+    return out
+
+
+def _known_for_scale(tag: dict) -> bool:
+    """A spool from the stock, and nothing is going on that wants the scan (inventory, a list, linking a sticker, the test)."""
+    now = time.time()
+    if _audit["active"] or _batch["active"] or now < _link_next["until"] or now < _reader_test["until"] or not settings.load().get("setup_done"):
+        return False
+    with db.session() as conn:
+        return conn.execute("SELECT 1 FROM spools WHERE tray_uid = ? AND status != 'empty'", (tag["tray_uid"],)).fetchone() is not None
+
+
+@app.post("/api/wreader/weight")
+def wreader_weight(request: Request, payload: dict = Body(...)):
+    """PixxelScale: the spool scanned before hangs on the scale and its weight is steady now. Same body as a scan plus
+    "grams" (spool and filament); what happens then: scales.py."""
+    r, err = _wreader_auth(request)
+    if err:
+        return err
+    wireless_reader.seen(r)
+    try:
+        tag = wireless_reader.parse_scan(payload)
+    except Exception:
+        return {"ok": False, "weigh": "unreadable"}
+    if not settings.load().get("setup_done"):
+        return {"ok": True, "weigh": "setup"}
+    return {"ok": True, **scales.arrived(r, str(payload.get("uid") or "").upper(), tag, payload.get("grams"))}
+
+
+def _is_printing(pid: str) -> bool:
+    return _direct(pid) and ((_printers[pid].state.get("job") or {}).get("state") or "") in ACTIVE_JOB
+
+
+def _scale_hung(spool_id: int) -> None:
+    if _recent_plain["spool_id"] == spool_id:       # scanned to be weighed, not to go into an AMS slot
+        _recent_plain.update(spool_id=None)
+
+
+scales.broadcast = lambda msg: broadcast(msg)
+scales.printing = _is_printing
+scales.on_assigned = lambda tray: next((_send_slot(t) for t in _ams_view(tray["printer"]) if t.get("name") == tray["name"]), None)
+scales.on_hung = _scale_hung
+
+
+@app.get("/api/wreader/{rid}/live")
+def wreader_live(rid: str):
+    """PixxelScale: its weight right now; while this is asked, the scale reports every second."""
+    try:
+        return scales.live(rid)
+    except KeyError:
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+
+
+@app.post("/api/wreader/{rid}/scale")
+def wreader_scale(rid: str, payload: dict = Body(...)):
+    """PixxelScale: {"do": "zero"} with nothing on it ("empty": true: the user looked), {"do": "calibrate", "g": 1000} with a known weight on it."""
+    try:
+        return scales.order(rid, str(payload.get("do") or ""), payload.get("g"), payload.get("empty") is True)
+    except KeyError:
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=400)
 
 
 # ---------------------------------------------------------------- wireless scale (scale.py): a reader that also weighs
@@ -4198,9 +4965,10 @@ def wreader_spools(request: Request, page: int = 1, per: int = scale.PER_DEFAULT
         return {**scale.page(conn, page, per, material, sort), "materials": scale.materials(conn)}
 
 
-@app.post("/api/wreader/find")
-def wreader_find(request: Request, payload: dict = Body(...)):
-    """{"id": 12} or a scan as for /api/wreader/scan ({"uid", "blocks"}) -> {"spool": {...} | null}. Only looks."""
+@app.post("/api/wreader/lookup")
+def wreader_lookup(request: Request, payload: dict = Body(...)):
+    """{"id": 12} or a scan as for /api/wreader/scan ({"uid", "blocks"}) -> {"spool": {...} | null}. Only looks.
+    Was /api/wreader/find until 1.4, which PixxelSpool now uses to search the network for readers."""
     r, err = _wreader_auth(request)
     if err:
         return err
@@ -4230,15 +4998,10 @@ def wreader_weigh(request: Request, payload: dict = Body(...)):
     return res
 
 
-UPGRADE_TIPS = ("up12",)      # the welcome in app.js (welcome12): only for installations from before
-
-
 @app.post("/api/setup/done")
 def setup_done():
     settings.fix_slot_letters()     # before setup_done: unsaved letters would fall back to the German ones after it
-    # notes about a change are for people who used an older version: a new installation has never seen the old way
-    seen = list(settings.load().get("tips_seen") or [])
-    cur = settings.save({"setup_done": True, "tips_seen": seen + [t for t in UPGRADE_TIPS if t not in seen]})
+    cur = settings.save({"setup_done": True})
     password_hint()
     broadcast({"type": "changed"})
     return cur
@@ -4257,11 +5020,14 @@ def bambu_config_get():
 @app.put("/api/bambu/config")
 def bambu_config_put(payload: dict = Body(...)):
     """Add a printer (no "id") or change one: {"id"?, "name", "ip", "serial", "code"}. The connection is tested first."""
+    before = bambu.name_of(payload["id"]) if payload.get("id") else None
     try:
         res = bambu.save_printer(payload.get("id") or None, payload.get("name") or "", payload.get("ip"),
                                  payload.get("serial"), payload.get("code"), test=not MOCK)
     except ValueError as e:
         raise logic.InventoryError(str(e))
+    if before:
+        insights.printer_renamed(before, bambu.name_of(res["id"]))
     _cameras.pop(res["id"], None)
     _sync_printers(reload=res["id"])
     _vp_refresh()
@@ -4285,18 +5051,24 @@ def bambu_config_delete(printer: str = ""):
     bambu.delete_printer(pid)
     _vp_refresh()
     _pimg_path(pid).unlink(missing_ok=True)     # #169: a new printer may get the same id
+    timelapse.forget(pid)
     # Q8: ids are used again: its button, its plug and queue entries fixed to it must not pass to the next printer
     habuttons.remove(pid)
-    plugs = dict(settings.load().get("plugs") or {})
-    if plugs.pop(pid, None):
-        settings.save({"plugs": plugs})
+    with settings._lock:
+        plugs = dict(settings.load().get("plugs") or {})
+        if plugs.pop(pid, None):
+            settings.save({"plugs": plugs})
+        meters = dict(settings.load().get("meters") or {})
+        if meters.pop(pid, None):
+            settings.save({"meters": meters})
     _start_pending.pop(pid, None)
+    _queue_tried.pop(pid, None)
+    _sync_printers()
     with db.session() as conn:
-        conn.execute("UPDATE spools SET ams_slot = NULL, printer_id = NULL, needs_return = 1 "
-                     "WHERE printer_id = ? AND ams_slot IS NOT NULL", (pid,))
+        for r in conn.execute("SELECT id FROM spools WHERE printer_id = ? AND ams_slot IS NOT NULL", (pid,)).fetchall():
+            logic.taken_out(conn, r["id"])
         printqueue.ensure(conn)
         conn.execute("UPDATE queue SET printer = NULL WHERE printer = ?", (pid,))
-    _sync_printers()
     broadcast({"type": "changed"})
     return {"ok": True, **bambu.public_config()}
 
@@ -4329,10 +5101,10 @@ def camera_info(printer: str = ""):
 def camera_snapshot(printer: str = ""):
     from fastapi.responses import Response
     cam = _cam(_pid(printer))
-    seq, jpg = cam.seq, cam.frame
-    end = time.time() + 12
+    hd = cam.get_mode() == "max"      # a single picture: at full resolution there
+    jpg, end = None if hd else cam.frame, time.time() + 12
     while not jpg and time.time() < end:
-        seq, jpg = cam.wait(seq, timeout=2)
+        jpg = cam.wait(cam.seq_hd if hd else cam.seq, timeout=2, hd=hd)[1]
     if not jpg:
         return JSONResponse({"error": cam.detail or "No camera image"}, status_code=503)
     return Response(jpg, media_type="image/jpeg", headers={"Cache-Control": "no-store"})
@@ -4479,6 +5251,7 @@ def _ctl_printer(payload: dict, printing: bool = False):
 # Q4: a print just started: the printer takes a few seconds to report it (until then it still says "finish"), and in
 # that time nothing may start a second one (a double press, the queue's next entry)
 START_PENDING_S = 90
+_queue_tried: dict = {}         # printer id -> the queue entry whose copy was sent to it last, until that print ends
 _start_pending: dict = {}       # printer id -> {at: when a print was sent, state, task: the printer's job state and task then}
 
 
@@ -4493,8 +5266,20 @@ def _starting(pid: str) -> bool:
     # and a second start in that moment is what this marker prevents)
     if time.time() - sp["at"] > START_PENDING_S or (t and jb["state"] != sp["state"]):
         _start_pending.pop(pid, None)       # the printer took it up (or never will): its own state counts again
+        if t and jb["state"] == sp["state"] and jb["task"] == sp["task"]:
+            queue_tried(pid, False)
         return False
     return True
+
+
+def queue_tried(pid: str, printed: bool) -> None:
+    """The print started last on this printer is over. Not printed (it failed before the first layer, or the printer
+    never began): its copy goes back into the queue."""
+    row = _queue_tried.pop(pid, None)
+    if row and not printed:
+        with db.session(write=True) as conn:
+            printqueue.back(conn, row)
+        broadcast({"type": "queue"})
 
 
 def _slot_setting(conn, tray: dict) -> Optional[dict]:
@@ -4655,6 +5440,9 @@ def _printer_card(pid: str, t) -> dict:
     pv = bambu.printer_view(snap, bambu.model_name(t._serial))
     pr = snap.get("print") or {}
     pv["messages"] = hms.decode(pr.get("hms"), pr.get("print_error"), t._serial, settings.lang(), bool(settings.load().get("hms_quiet")))
+    if pv["messages"]:       # without those switched off under Options > Alerts
+        off = notices.muted() | notices.hidden(pid)
+        pv["messages"] = [m for m in pv["messages"] if m["ecode"] not in off]
     ids = {n["filament_id"] for n in pv["mounted"] + pv["rack"] if n.get("filament_id")}
     if ids:
         with db.session() as conn:
@@ -4664,6 +5452,9 @@ def _printer_card(pid: str, t) -> dict:
                                  (fid,)).fetchone()
                 if r:
                     names[fid] = r["name"]
+            for n in pv["mounted"] + pv["rack"]:        # the color last printed with it, when it is in the catalog: its swatch opens it
+                if n.get("filament_id") and n.get("color"):
+                    n["product"] = next(iter(logic.ams_products(conn, n)), None)
         for n in pv["mounted"] + pv["rack"]:
             fid = n.get("filament_id") or ""
             n["filament"] = names.get(fid) or bambu.generic_name(fid) or fid
@@ -4881,13 +5672,28 @@ def shoplist_toggle(payload: dict = Body(...)):
 
 @app.post("/api/orders")
 def order_record(payload: dict = Body(...)):
-    """#64: record a shop order for colors on the shopping list (prices, shipping, Bambu Lab credits)."""
+    """#64: record a shop order for colors on the shopping list (prices, shipping, Bambu Lab credits).
+    "invoice": token of a shop invoice read with /api/invoice/read?order=draft: kept with the order."""
+    from . import invoice
+    tok, inv = str(payload.get("invoice") or ""), None
+    if tok:
+        data = invoice.staged(tok)
+        if data is None:
+            raise logic.InventoryError("Please choose the invoice again")
+        try:
+            inv = invoice.read(data)
+        except ValueError as e:
+            raise logic.InventoryError(str(e))
     with db.session() as conn:
         try:
             order = insights.record_order(conn, payload.get("items") or [], payload.get("shipping"),
-                                          payload.get("credits_used"), payload.get("credits_earned"))
+                                          payload.get("credits_used"), payload.get("credits_earned"), inv, payload.get("gift"))
         except ValueError as e:
             raise logic.InventoryError(str(e))
+        if inv is not None:
+            invoice.attach(tok, order["id"])
+            if order.get("also"):           # the printer etc. of a mixed invoice: its order without filament, same PDF
+                invoice.copy(order["id"], order["also"])
         res = insights.all_insights(conn)
     broadcast({"type": "changed"})
     return {**res, "order": order}
@@ -4897,8 +5703,10 @@ def order_record(payload: dict = Body(...)):
 def parcel_set(payload: dict = Body(...)):
     """#71: a parcel of an order: {"order": order id, "ids": product ids in it, "carrier", "tracking", "id": parcel to change}."""
     try:
-        insights.set_parcel(payload.get("order") or "", payload.get("ids") or [], str(payload.get("carrier") or ""),
-                            str(payload.get("tracking") or ""), str(payload["id"]) if payload.get("id") else None)
+        counts = payload.get("counts") if isinstance(payload.get("counts"), dict) else None
+        with db.session() as conn:
+            insights.set_parcel(payload.get("order") or "", payload.get("ids") or [], str(payload.get("carrier") or ""),
+                                str(payload.get("tracking") or ""), str(payload["id"]) if payload.get("id") else None, counts, conn)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     with db.session() as conn:
@@ -4928,6 +5736,84 @@ def order_again(oid: str):
     return {**res, "added": n}
 
 
+@app.get("/api/orders/shop/spools")
+def order_shop_spools(order: str = ""):
+    """Spools that can go to a purchase from another shop: every one that belongs to no order (also empty ones); with
+    order, those of that purchase too (mine: true)."""
+    with db.session() as conn:
+        rows = conn.execute("SELECT s.id, s.product_id, s.status, s.slot_id, s.order_id, COALESCE(s.received_at, substr(s.created_at, 1, 10)) AS got, "
+                            "p.bambu_no, p.name_de, p.name_en, p.color_name, l.name AS line, l.brand FROM spools s "
+                            "JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
+                            "ORDER BY got DESC, s.id DESC").fetchall()
+        gone = insights._gone_orders(conn, settings.load())        # spools of a deleted order can go to another one
+        rows = [r for r in rows if not r["order_id"] or r["order_id"] in gone or r["order_id"] == order]
+        spoken = insights._spoken_for(conn, settings.load())        # spools of a Bambu Lab order from before they knew it themselves
+        rows = [r for r in rows if r["id"] not in spoken or (order and r["order_id"] == order)]
+    return {"spools": [{"id": r["id"], "product_id": r["product_id"], "bambu_no": r["bambu_no"], "got": r["got"], "line": r["line"], "brand": r["brand"] or "",
+                        "name_de": r["name_de"], "name_en": r["name_en"], "color_name": r["color_name"],
+                        "empty": r["status"] == "empty", "slot": r["slot_id"] or "", "mine": bool(order) and r["order_id"] == order} for r in rows]}
+
+
+@app.post("/api/orders/shop/read")
+async def order_shop_read(request: Request):
+    """Good guesses from the receipt of another shop (raw PDF body) to fill in "Purchase from another shop"."""
+    from . import invoice
+    data = await request.body()
+    known = {"known": k} if (k := _invoice_known(data)) else {}
+    try:
+        text = await run_in_threadpool(invoice.text_of, data)
+    except invoice.InvoiceError as e:
+        if known:
+            return known
+        raise logic.InventoryError(str(e))
+    if invoice.from_bambu(text):
+        return {"bambu": True, **known}
+    return {**await run_in_threadpool(invoice.guess, text), **known}
+
+
+@app.post("/api/orders/shop")
+def order_shop(payload: dict = Body(...)):
+    """A purchase from another shop for spools that are here: {shop, date, shipping, lines}."""
+    try:
+        with db.session(write=True) as conn:
+            o = insights.record_shop(conn, payload.get("shop"), str(payload.get("date") or ""),
+                                     payload.get("lines") if isinstance(payload.get("lines"), list) else [], payload.get("shipping"),
+                                     str(payload.get("name") or ""), payload.get("goods"), str(payload.get("supplier") or ""),
+                                     payload.get("goods_lines") if isinstance(payload.get("goods_lines"), list) else None,
+                                     str(payload.get("edit") or ""))
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return o
+
+
+@app.get("/api/suppliers")
+def suppliers_get():
+    """The suppliers (Bambu Lab first) with their purchases."""
+    return {"suppliers": insights.suppliers_view()}
+
+
+@app.post("/api/suppliers")
+def supplier_save(payload: dict = Body(...)):
+    """A supplier: {id?, name, url, carrier, shipping, note, hidden}."""
+    try:
+        s = insights.save_supplier(payload)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return s
+
+
+@app.delete("/api/suppliers/{sid}")
+def supplier_delete(sid: str):
+    try:
+        insights.delete_supplier(sid)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
 @app.post("/api/orders/other")
 def order_other(payload: dict = Body(...)):
     """#171: record an order without filament (for the credits and the spending)."""
@@ -4940,6 +5826,19 @@ def order_other(payload: dict = Body(...)):
     return o
 
 
+@app.post("/api/orders/{oid}/parcel")
+def order_parcel(oid: str, payload: dict = Body(default={})):
+    """A parcel of an order without filament: {"items": {place in its goods: how many}, "carrier", "tracking",
+    "id": parcel to change}; no items removes it."""
+    try:
+        insights.order_parcel(oid[:20], str(payload.get("carrier") or ""), str(payload.get("tracking") or ""),
+                              payload.get("items") or {}, str(payload.get("id") or "")[:20] or None)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
 @app.post("/api/orders/{oid}/arrived")
 def order_arrived(oid: str, payload: dict = Body(default={})):
     try:
@@ -4950,14 +5849,27 @@ def order_arrived(oid: str, payload: dict = Body(default={})):
     return {"ok": True}
 
 
+@app.get("/api/orders/{oid}/lines")
+def order_lines(oid: str):
+    """The colors of a recorded order for "Edit order", with how many of each have arrived."""
+    with db.session() as conn:
+        try:
+            return insights.order_lines(conn, oid[:20])
+        except ValueError as e:
+            raise logic.InventoryError(str(e))
+
+
 @app.patch("/api/orders/{oid}")
 def order_edit(oid: str, payload: dict = Body(...)):
-    """Correct a recorded order: {"date", "totals": [price of each line], "shipping", "credits_used", "credits_earned"}."""
+    """Correct a recorded order: {"date", "totals": [price of each line], "shipping", "credits_used", "credits_earned",
+    "gift": store credit or gift card redeemed (money), "items": the colors [{id, qty, total, refill}] as the dialog lists them}."""
     totals = payload.get("totals")
     with db.session() as conn:
         try:
             res = insights.edit_order(conn, oid[:20], payload.get("date"), totals if isinstance(totals, list) else None, payload.get("shipping"),
-                                      payload.get("credits_used"), payload.get("credits_earned"))
+                                      payload.get("credits_used"), payload.get("credits_earned"), gift=payload.get("gift"),
+                                      lines=payload.get("items") if isinstance(payload.get("items"), list) else None,
+                                      goods=payload.get("goods") if isinstance(payload.get("goods"), list) else None)
         except ValueError as e:
             raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})
@@ -4972,8 +5884,112 @@ def order_delete(oid: str, keep: bool = False):
             n = insights.delete_order(conn, oid[:20], keep)
         except ValueError as e:
             raise logic.InventoryError(str(e))
+    from . import invoice
+    invoice.remove(oid[:20])
     broadcast({"type": "changed"})
     return {"ok": True, "open": n}
+
+
+@app.post("/api/invoice/read")
+async def invoice_read(request: Request, order: str = ""):
+    """A shop invoice (PDF) for an order: what it would change. order: the recorded order to add it to (empty: the one
+    with its shop order number, else a new past order). Returns the plan and a token for /api/invoice/apply.
+    order "draft": for an order being recorded ("Record an order"): its lines per color; the token goes with POST /api/orders."""
+    from . import invoice
+    data = await request.body()
+    # kept with an order already? ("known": the app says so instead of comparing it once more)
+    known = _invoice_known(data, order) if order not in ("draft", "new") else None
+    try:
+        inv = await run_in_threadpool(invoice.read, data)
+        tok = invoice.stage(data)
+        with db.session() as conn:
+            plan = insights.invoice_draft(conn, inv) if order == "draft" else insights.invoice_plan(conn, inv, order[:20] or None)
+    except ValueError as e:
+        if known:
+            return {"known": known}         # nothing to compare: an unread PDF, or an order it no longer fits
+        raise logic.InventoryError(str(e))
+    if not known and order not in ("draft", "new") and plan.get("same") and not plan.get("part"):      # the same invoice, downloaded once more
+        known = insights.invoice_of(plan["order"])
+    return {"token": tok, **plan, **({"known": known} if known else {})}
+
+
+def _invoice_known(data: bytes, order: str = "") -> Optional[dict]:
+    """The order this PDF is kept with ({id, date, shop}); order: only when it is this one."""
+    from . import invoice
+    ids = [i for i in invoice.holders(data) if not order or i == order]
+    return next((k for k in (insights.invoice_of(i, True) for i in ids) if k), None)
+
+
+@app.post("/api/invoice/apply")
+def invoice_apply(payload: dict = Body(...)):
+    """Apply a read invoice: {"token", "order": order to add it to (empty as above), "spools": spool ids of a new order}."""
+    from . import invoice
+    data = invoice.staged(str(payload.get("token") or ""))
+    if data is None:
+        raise logic.InventoryError("Please choose the invoice again")
+    spools = payload.get("spools") if isinstance(payload.get("spools"), list) else []
+    try:
+        inv = invoice.read(data)
+        with db.session(write=True) as conn:
+            res = insights.invoice_apply(conn, inv, str(payload.get("order") or "")[:20] or None, spools)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    invoice.attach(str(payload.get("token")), res["order"])
+    if res.get("also"):                     # the printer etc. of a mixed invoice: its order without filament, same PDF
+        invoice.copy(res["order"], res["also"])
+    broadcast({"type": "changed"})
+    return res
+
+
+@app.delete("/api/orders/{oid}/invoice")
+def order_invoice_remove(oid: str):
+    """Take the invoice off an order (PDF and shop order number); prices, shipping and credits stay."""
+    from . import invoice
+    try:
+        insights.invoice_remove(oid[:20])
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    invoice.remove(oid[:20])
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
+@app.post("/api/orders/{oid}/invoice")
+async def order_invoice_unread(oid: str, request: Request):
+    """Attach a PDF PixxelSpool cannot read (body: the PDF) to an order anyway; the order shows it as an unread invoice."""
+    from . import invoice
+    data = await request.body()
+    if not data.startswith(b"%PDF") or len(data) > invoice.MAX_BYTES:
+        raise logic.InventoryError("This is not a PDF file")
+    try:
+        meta = insights.invoice_unread(oid[:20], invoice.mark(data))
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    invoice.put(oid[:20], data)
+    broadcast({"type": "changed"})
+    return {"ok": True, "invoice": meta}
+
+
+@app.get("/api/orders/{oid}/goods")
+def order_goods_lines(oid: str):
+    """What an order without filament brought, line by line (count, price when its invoice says it)."""
+    try:
+        with db.session() as conn:
+            return {"lines": insights.goods_lines(conn, oid[:20])}
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+
+
+@app.get("/api/orders/{oid}/invoice")
+def order_invoice(oid: str):
+    """The invoice (PDF) kept with an order."""
+    from . import invoice
+    f = invoice.path(oid[:20])
+    if not f:
+        raise HTTPException(404, "No invoice")
+    o = next((x for x in settings.load().get("orders") or [] if isinstance(x, dict) and x.get("id") == oid[:20]), {})
+    name = re.sub(r"[^0-9A-Za-z_-]", "", str(o.get("shop_no") or oid))[:40] or "invoice"
+    return FileResponse(f, media_type="application/pdf", filename=f"invoice-{name}.pdf", content_disposition_type="inline")
 
 
 @app.get("/api/spending")
@@ -4990,7 +6006,81 @@ def orders_get():
     with db.session() as conn:
         # newest first by their date (an older one can be added later)
         orders = sorted(reversed(settings.load().get("orders") or []), key=lambda o: str(o.get("date") or ""), reverse=True)
-        return {"orders": orders, **insights.credits_view(conn)}
+        ids = {o.get("id") for o in settings.load().get("orders") or [] if isinstance(o, dict)}     # (older versions left those of deleted orders)
+        claims = [c for c in settings.load().get("claims") or [] if isinstance(c, dict) and c.get("order") in ids]
+        st = settings.load()
+        orders = [{**o, "cred_fixed": insights._checked(st, o), "cred_late": bool(insights._late(st, o))} if isinstance(o, dict) else o for o in orders]     # compared since: edits leave the balance alone
+        return {"orders": orders, "budget": insights.budget_month(), "claims": claims, **insights.credits_view(conn)}
+
+
+@app.get("/api/parts")
+def parts_get():
+    with db.session() as conn:
+        orders = [{"id": o["id"], "date": o.get("date"), "shop": o.get("shop") or "", "goods": [{"name": g["name"], "qty": g.get("qty") or 1} for g in insights.goods_of(o)]}
+                  for o in settings.load().get("orders") or [] if isinstance(o, dict) and o.get("kind") in ("other", "shop") and o.get("name")
+                  and (float(o.get("subtotal") or 0) or float(o.get("goods") or 0))]       # not rewards and vouchers (credits only)
+        return {"parts": insights.parts_view(conn), "orders": sorted(orders, key=lambda o: str(o["date"]), reverse=True), "kinds": insights.PART_KINDS}
+
+
+@app.post("/api/parts")
+def part_save(payload: dict = Body(...)):
+    try:
+        if payload.get("from_order"):
+            n = insights.parts_from_order(str(payload["from_order"]), payload["pick"] if isinstance(payload.get("pick"), list) else None)
+            broadcast({"type": "changed"})
+            return {"added": n}
+        if payload.get("mount"):
+            r = insights.mount_part(str(payload.get("id") or ""), payload.get("printer"), str(payload.get("day") or ""), payload.get("take") is not False)
+        elif payload.get("unmount"):
+            r = insights.unmount_part(str(payload.get("id") or ""), str(payload.get("unmount")), payload.get("back") is True)
+        else:
+            r = insights.save_part(payload)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return r
+
+
+@app.delete("/api/parts/{pid}")
+def part_delete(pid: str):
+    try:
+        insights.delete_part(pid)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
+@app.post("/api/claims")
+def claim_save(payload: dict = Body(...)):
+    """A complaint about an order: new (without id) or changed."""
+    try:
+        c = insights.save_claim(payload)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return c
+
+
+@app.delete("/api/claims/{cid}")
+def claim_delete(cid: str):
+    try:
+        insights.delete_claim(cid)
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return {"ok": True}
+
+
+@app.post("/api/credits/history")
+def credits_history(payload: dict = Body(...)):
+    """The credit history copied from the credits page of the Bambu Lab shop: credits per order, rewards, coupons."""
+    try:
+        res = insights.apply_credit_history(str(payload.get("text") or "")[:200000])
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+    broadcast({"type": "changed"})
+    return res
 
 
 @app.post("/api/credits")
@@ -5063,10 +6153,11 @@ def spool_dryer(spool_id: int, payload: dict = Body(...)):
 def container_checked(cid: str):
     """E: the desiccant of these cans or boxes was checked or renewed today."""
     from datetime import date
-    conts = settings.load().get("containers") or []
-    if not any(c["id"] == cid for c in conts):
-        raise logic.InventoryError("Container not found")
-    settings.save({"containers": [{**c, "checked_at": date.today().isoformat()} if c["id"] == cid else c for c in conts]})
+    with settings._lock:                # two at the same moment: both are kept
+        conts = settings.load().get("containers") or []
+        if not any(c["id"] == cid for c in conts):
+            raise logic.InventoryError("Container not found")
+        settings.save({"containers": [{**c, "checked_at": date.today().isoformat()} if c["id"] == cid else c for c in conts]})
     broadcast({"type": "changed"})
     return {"ok": True}
 
@@ -5259,7 +6350,7 @@ def spools_bulk(payload: dict = Body(...)):
 def spools_moves(payload: dict = Body(...)):
     """Several moves in one go and in this order, e.g. "All done" after tidying up: {"moves": [{"id", "slot_id"}]}
     ({"id", "reserve": true}: into the reserve; {"id", "hold": true}: held in the hand, no slot until its next move;
-    "manual": true with a slot: put there on purpose, as for one move). All or none: when one cannot be made, the others are undone as well. One backup before, one refresh after.
+    "manual": true with a slot: put there on purpose, "back": true: it lay there before, as for one move). All or none: when one cannot be made, the others are undone as well. One backup before, one refresh after.
     A plan made earlier may name spools used up or deleted since: they are left out, never brought back ("skipped")."""
     items = payload.get("moves")
     if not isinstance(items, list) or not items or len(items) > 5000 \
@@ -5279,7 +6370,7 @@ def spools_moves(payload: dict = Body(...)):
             elif x.get("reserve") is True:
                 logic.to_reserve(conn, sid)
             else:
-                logic.move(conn, sid, str(x["slot_id"]), x.get("manual") is True)
+                logic.move(conn, sid, str(x["slot_id"]), x.get("manual") is True, back=x.get("back") is True)
     broadcast({"type": "changed"})
     return {"ok": True, "count": len(items), "skipped": len(skipped)}
 

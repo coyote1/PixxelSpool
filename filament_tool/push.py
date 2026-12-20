@@ -249,8 +249,8 @@ def _tr(text: str) -> str:
     return text
 
 
-KINDS = ["print", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "room", "reader", "backup", "update"]
-DEFAULT_OFF = {"removed", "newspool", "minstock", "room"}   # new kinds that start switched off
+KINDS = ["print", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "invoice", "budget", "parts", "room", "reader", "backup", "update"]
+DEFAULT_OFF = {"removed", "newspool", "minstock", "room", "invoice", "budget", "parts"}   # new kinds that start switched off
 ADDED_ON = {"backup", "reader"}            # new kinds that are on although an older choice does not know them
 
 
@@ -271,19 +271,31 @@ def set_kinds(k: list) -> list:
     return d["kinds"]
 
 
+def _day(iso: str) -> str:
+    """A day in a push text as the people of the language write it (the bell does this in the browser)."""
+    y, m, d = iso.split("-")
+    f = settings.load().get("date_fmt") or "auto"
+    f = f if f != "auto" else {"de": "dmy.", "nl": "dmy-"}.get(settings.lang(), "dmy/")      # as DATE_FMT in app.js
+    return f[3].join({"d": d, "m": m, "y": y}[c] for c in f[:3])
+
+
 def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "") -> None:
     """Send a bell notification as push in the background, if devices are registered and the kind is enabled."""
     subs, phones = _load().get("subs"), ha_load().get("phones")
     if not (subs or phones) or kind not in kinds():
         return
+    # names of prints and printers stay as they are, also when one is a word of the app ("Lamp", "Box")
+    plain = kind in ("print", "printer") and not title.startswith("Button at")
     try:
-        text = _tr(title).format(*[_tr(a) if isinstance(a, str) else a for a in (args or [])])
+        text = _tr(title).format(*(args or [])) if plain else _tr(title).format(*[_day(a) if isinstance(a, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", a) else _tr(a) if isinstance(a, str) else a
+                                   for a in (args or [])])
     except (IndexError, KeyError, ValueError):
         text = title
     title, body = _split(kind, settings.unit_text(text), level, key)
-    # #191: a tap on the push opens what the bell entry opens (spool, drying list); the page reads the part after "#"
+    # #191: a tap on the push opens what the bell entry opens (spool, drying list, a print); the page reads the part after "#"
     url = ("/#slot=" + urllib.parse.quote(link[5:]) if link.startswith("slot:") else "/#spool=" + link[6:] if link.startswith("spool:")
-           else "/#dry" if link.startswith("dry:") else "/#queue" if link.startswith("queue:") else "/")
+           else "/#dry" if link.startswith("dry:") else "/#queue" if link.startswith("queue:")
+           else "/#go=" + urllib.parse.quote(link) if link.startswith(("print:", "order:", "shop:")) else "/")
     message = (title, body, url, key, "high" if level in ("bad", "warn") else "normal")
     if subs:
         threading.Thread(target=send, args=message, daemon=True, name="push").start()
@@ -294,7 +306,7 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
 
 # symbol in front of the headline; the operating system already shows the app name next to it
 ICONS = {"finish": "✅", "queue": "⏭️", "failed": "❌", "pause": "⏸️", "printer": "⚠️", "job": "🧵", "stock": "📦", "newspool": "🆕", "removed": "📤",
-         "climate": "💧", "dry": "♨️", "minstock": "🛒", "room": "🌬️", "reader": "🪫", "backup": "💾", "update": "⬆️"}
+         "climate": "💧", "dry": "♨️", "minstock": "🛒", "invoice": "🧾", "room": "🌬️", "reader": "🪫", "backup": "💾", "update": "⬆️"}
 
 
 def _split(kind: str, text: str, level: str = "info", key: str = "") -> tuple:

@@ -149,6 +149,24 @@ def fetch_states(cfg: dict) -> list:
         return json.load(r)
 
 
+def read_energy(entity: str, timeout: float = 5) -> Optional[float]:
+    """The meter's reading right now in kWh (start and end of a print), None when Home Assistant does not answer."""
+    from . import energy
+    cfg = load_config()
+    if not cfg or not re.fullmatch(r"sensor\.[\w.]{1,120}", entity or ""):
+        return None
+    try:
+        if cfg.get("managed"):
+            from . import supervisor
+            return energy.kwh(supervisor.core_get("/api/states/" + entity, timeout))
+        req = urllib.request.Request(cfg["url"].rstrip("/") + "/api/states/" + entity, headers={"Authorization": "Bearer " + cfg["token"]})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            return energy.kwh(json.load(r))
+    except Exception as e:      # the reading of the last poll is used instead
+        log.debug("Meter %s: %s", entity, e)
+        return None
+
+
 EMPTY_BACK_PCT = 5     # a spool marked empty that comes back into the AMS with more than this was not empty
 REMAIN_STEP = 3        # the AMS value goes up and down by a few points while printing: smaller changes are not taken over
 ZERO_FROM = 10         # 0 % for a spool that had more than this is usually an AMS that has not measured yet ...
@@ -176,7 +194,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
     for t in trays:
         if not t["tray_uuid"]:
             continue
-        sp = conn.execute("SELECT id, status, ams_slot, remain_pct, printer_id, is_refill, empty_ams FROM spools WHERE tray_uid = ?",
+        sp = conn.execute("SELECT id, status, ams_slot, remain_pct, printer_id, is_refill, empty_ams, weighed, weighed_off FROM spools WHERE tray_uid = ?",
                           (t["tray_uuid"],)).fetchone()
         if sp is None or sp["id"] in seen:   # the same spool in two slots: keep the first
             continue
@@ -188,9 +206,16 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
                 continue
             from .logic import _unempty, get_spool
             _unempty(conn, get_spool(conn, sp["id"]))
+            conn.execute("UPDATE spools SET weighed = 0 WHERE id = ?", (sp["id"],))     # what it weighed before is over
+            sp = {**sp, "weighed": 0}
         seen.add(sp["id"])
         measures = t.get("measures", True)
-        remain = settled(sp["id"], sp["remain_pct"], remain)
+        if sp["weighed"]:       # its weight counts, the AMS only guesses. Noted once: how far apart the two are (stats.missed_prints)
+            if sp["weighed_off"] is None and remain and measures and sp["remain_pct"] is not None:
+                conn.execute("UPDATE spools SET weighed_off = ? WHERE id = ?", (round(remain - sp["remain_pct"], 1), sp["id"]))
+            remain = None
+        else:
+            remain = settled(sp["id"], sp["remain_pct"], remain)
         if remain is not None and remain != sp["remain_pct"]:
             conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (sp["id"], int(remain)))
         if sp["ams_slot"] != t["name"] or sp["status"] != "in_use" or sp["printer_id"] != printer_id:
@@ -244,13 +269,8 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             changed.append(sp["id"])
             removed.append(sp["id"])
             _zero.pop(sp["id"], None)         # back in later, the waiting time for a 0 % starts anew
-            conn.execute("UPDATE spools SET ams_slot = NULL, printer_id = NULL, needs_return = 1 WHERE id = ?", (sp["id"],))
-            from .logic import ams_back_slot
-            ams_back_slot(conn, sp["id"])     # it gave its slot free while in the AMS: a free slot, else the reserve
-            from .logic import rare_back
-            rare_back(conn, sp["id"])         # from the reserve for rarely used colors: back into storage if there is room
-            conn.execute("INSERT INTO events (spool_id, action, detail) VALUES (?, 'from_ams', 'to put back')",
-                         (sp["id"],))
+            from .logic import taken_out
+            taken_out(conn, sp["id"])
     return {"matched": len(seen), "changed": changed, "removed": removed}
 
 
@@ -395,16 +415,16 @@ class HAThread(threading.Thread):
         self._wake.set()
 
     def run(self) -> None:
-        from . import settings
+        from . import energy, settings
         while True:
             self._wake.clear()
             before = (self.state["status"], json.dumps([self.state.get("climate"), self.state.get("room"), self.state.get("plugs")], sort_keys=True))
             st = settings.load()
             cfg = load_config()
             if cfg is None:
-                self.state.update(status="off", detail="not set up (optional)", climate={}, sensors=[], room={}, switches=[], plugs={})
+                self.state.update(status="off", detail="not set up (optional)", climate={}, sensors=[], room={}, switches=[], plugs={}, meters=[], energy={})
             elif not st.get("ha_on", True):
-                self.state.update(status="off", detail="switched off", climate={}, sensors=[], room={}, switches=[], plugs={})
+                self.state.update(status="off", detail="switched off", climate={}, sensors=[], room={}, switches=[], plugs={}, meters=[], energy={})
             else:
                 try:
                     states = fetch_states(cfg)
@@ -417,7 +437,8 @@ class HAThread(threading.Thread):
                     sens = sensors(states)
                     self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens,
                                       room=room(by_id, st.get("room") or {}), switches=switches(states),
-                                      plugs=plugs(by_id, st.get("plugs") or {}))
+                                      plugs=plugs(by_id, st.get("plugs") or {}), meters=energy.meters(states),
+                                      energy={k: energy.kwh(by_id.get(v)) for k, v in (st.get("meters") or {}).items()})
                     seen = (len(sens), repr(climate))     # #184: only when something changed, not every 30 s
                     if seen != getattr(self, "_logged", None):
                         self._logged = seen
@@ -431,7 +452,7 @@ class HAThread(threading.Thread):
                                          (f"-{CLIMATE_KEEP_DAYS} days",))
                 except Exception as e:  # network, token, ...
                     log.warning("Home Assistant: %s", e)
-                    self.state.update(status="error", detail=str(e)[:200])
+                    self.state.update(status="error", detail=str(e)[:200], energy={})
             self.state["polled"] = time.time()
             if (self.state["status"], json.dumps([self.state.get("climate"), self.state.get("room"), self.state.get("plugs")], sort_keys=True)) != before:
                 self.on_change({"changed": []})

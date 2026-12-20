@@ -85,12 +85,89 @@ def _dev(serial: str) -> str:
     return s or "0"
 
 
+# messages of the laser and cutting modules (H2 series), found by the English text of the code: PixxelSpool is about
+# filament, it never shows them. The filament cutter of the extruders and the fire safety stay.
+_TOOL = re.compile(r"laser|cutting (?:module|mat|platform|protection|mode)|cutting module|laser/cutting|blade|birdseye|"
+                   r"module connector|engrav|2D production|crafttool|grip cutting mat", re.I)
+
+
+# … but these stay: fire safety, the filament cutter, the camera's foreign object check, the homing laser and height
+# probe of the printer itself, and why a 3D print cannot start while a module is on the toolhead
+_KEEP = re.compile(r"fire|flame|extinguish|filament cutter|foreign object|horizontal laser|laser height probe|"
+                   r"3D printing task|This is a printing task", re.I)
+
+
+def text_of(ecode: str, dev: str, lang: str) -> str:
+    """The text of one code in this language ("" while the list is still loading)."""
+    return _texts(dev, LANGS.get(lang, "en"))["hms" if len(ecode) == 16 else "err"].get(ecode, "")
+
+
+def for_tool(ecode: str, dev: str) -> bool:
+    """A message of the laser or cutting module (decode leaves those out)."""
+    return _tool_msg(_texts(dev, "en"), "hms" if len(ecode) == 16 else "err", ecode)
+
+
+def _tool_msg(en: dict, sec: str, ecode: str) -> bool:
+    txt = en[sec].get(ecode, "")
+    return bool(txt) and bool(_TOOL.search(txt)) and not _KEEP.search(txt)
+
+
+# a spool that ran out: the printer reports it in up to three ways at once, and in steps (wait while the rest is purged,
+# then "insert a new one" or "switched to another slot"). Per slot (or AMS) only the most telling one is shown
+_RUNOUT = re.compile(r"^(07|12|18)(\w\w)(?:2(\d)000002000[15]|2(\d)0000030002|(70)0000020007|(8011|[8C]030)|2(\d)0000030001)$")
+
+
+def _runout(ecode: str) -> Optional[tuple]:
+    """(AMS, slot or "", rank) of a message "filament ran out", the lowest rank says the most; None for others."""
+    if ecode == "03008015":         # external spool of the A1
+        return "", "", 3
+    m = _RUNOUT.match(ecode)
+    if not m:
+        return None
+    ams = m[1] if m[1] == "12" else m[1] + m[2]
+    return (ams, m[3] or m[4], 0) if m[3] or m[4] else (ams, "", 2) if m[5] else (ams, "", 3) if m[6] else (ams, m[7], 4)
+
+
+def passing(ecode: str) -> bool:
+    """Only a step on the way ("filament ran out, please wait"): what comes of it follows within a minute."""
+    r = _runout(ecode)
+    return bool(r) and r[2] == 4
+
+
+def ran_out(hms: list) -> dict:
+    """The AMS slots whose spool just ran out, from the raw messages: {code: (AMS unit, slot, switched to another slot)};
+    (None, None, False) for an external spool. Messages without a slot are left out: they come with one that has it."""
+    out = {}
+    for h in hms or []:
+        try:
+            ecode = f"{int(h.get('attr', 0)):08X}{int(h.get('code', 0)):08X}"
+        except (TypeError, ValueError, AttributeError):
+            continue
+        r = _runout(ecode)
+        if not r:
+            continue
+        if ecode[2:4] in ("FE", "FF"):
+            out[ecode] = (None, None, False)
+        elif r[1]:
+            out[ecode] = ((128 if ecode[:2] == "18" else 0) + int(ecode[2:4], 16), int(r[1]), ecode.endswith("00030002"))
+    return out
+
+
+def _once(msgs: list) -> list:
+    """The messages without those that say the same as another one: see _RUNOUT."""
+    outs = {m["ecode"]: r for m in msgs if (r := _runout(m["ecode"]))}
+    def told(a: tuple) -> bool:
+        return any(b[2] < a[2] and (b[0] == a[0] or not a[0]) and (not a[1] or not b[1] or a[1] == b[1]) for b in outs.values())
+    return [m for m in msgs if m["ecode"] not in outs or not told(outs[m["ecode"]])]
+
+
 def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = False) -> list:
     """Current messages as a list of {code, ecode, text, level, area, quiet, url}. Codes without a text that are only
     "common" or "info", or in SILENT, are left out unless `quiet` (Options: show them as a quiet line)."""
     lang = LANGS.get(lang, "en")
     dev = _dev(serial)
     t = _texts(dev, lang)
+    en = t if lang == "en" else _texts(dev, "en")
     out, seen = [], set()
     for h in hms or []:
         try:
@@ -98,7 +175,7 @@ def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = Fa
         except (TypeError, ValueError, AttributeError):
             continue
         ecode = f"{attr:08X}{code:08X}"
-        if ecode in seen:
+        if ecode in seen or _tool_msg(en, "hms", ecode):
             continue
         seen.add(ecode)
         text, level = t["hms"].get(ecode, ""), LEVEL.get(code >> 16, "bad")
@@ -113,8 +190,11 @@ def decode(hms: list, print_error: int, serial: str, lang: str, quiet: bool = Fa
         pe = 0
     if pe:
         ecode = f"{pe:08X}"
-        if not any(e["ecode"].startswith(ecode[:4]) and e["ecode"].endswith(ecode[4:]) for e in out):
+        if _tool_msg(en, "err", ecode):
+            pass
+        elif not any(e["ecode"].startswith(ecode[:4]) and e["ecode"].endswith(ecode[4:]) for e in out):
             out.append({"code": f"{ecode[:4]}_{ecode[4:]}", "ecode": ecode, "text": t["err"].get(ecode, ""),
                         "level": "bad", "area": AREA.get(ecode[:2], ""), "quiet": False,
                         "url": LINK.format(ecode=ecode, dev=dev, lang=lang)})
+    out = _once(out)
     return out if quiet else [m for m in out if not m["quiet"]]

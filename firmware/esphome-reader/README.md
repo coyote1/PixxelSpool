@@ -51,16 +51,41 @@ Keep the build files out of synced folders (iCloud Drive, OneDrive): they create
 the build. `export ESPHOME_DATA_DIR=~/.cache/pixxelspool-esphome` does that (web/build.sh sets it by itself).
 
 Browser install (no tools needed): open https://pixxelhoff.github.io/PixxelSpool/reader/ in Chrome or Edge (or press
-**Install reader firmware** in PixxelSpool), connect the reader with a USB data cable and click **Install**. The page
+**Install firmware** in PixxelSpool), connect the reader with a USB data cable and click **Install**. The page
 uses ESP Web Tools; Wi-Fi is set over the cable (Improv). It is built from `web/` by
 `.github/workflows/reader-firmware.yml`. To try it locally: `web/build.sh --serve`, then open http://localhost:8138.
 
+## PixxelScale neo (beta)
+
+Brand new: parts, housing and firmware can still change.
+
+`pixxelscale.yaml`: the DevKitC reader plus a load cell (5 kg bending beam) with an HX711, inside a printed spool holder.
+A spool on it is read as always and weighed once it hangs still. PixxelSpool assigns it to the external spool of the
+printer and keeps its rest right. During a print nothing is booked; shortly after it, the weight is taken over.
+
+| HX711 | ESP32 DevKitC |
+|---|---|
+| VCC | GPIO4 (feeds it with 3.3 V; never 5 V: the DT output would then be 5 V) |
+| GND | GND |
+| DT | GPIO16 |
+| SCK | GPIO17 |
+
+Load cell to HX711: red E+, black E−, white A−, green A+. PN532 and buzzer as on the DevKitC reader. The board has one
+3V3 pin: it is for the PN532, the HX711 gets its power from GPIO4 (firmware 0.9.1 and later). Wiring pictures, assembly
+and the print files: on the installer page, choose PixxelScale neo (`#device=scale`).
+
+Set up in PixxelSpool (Options › NFC reader, at the scale): where it hangs, zero, calibrate with a known weight. The
+scale does this by itself once the weight is steady; **Zero**, **Calibrate** and **Known weight in grams** are also on its
+own page. It keeps the values, follows slow drift while empty, and never sleeps. To try PixxelSpool without the hardware:
+`tools/dev/fake_scale.py`.
+
 ## Pairing
 
-PixxelSpool: Options › NFC reader › Pair wireless reader → 6-digit code (10 minutes). On the reader's own page
-(`http://<reader address>/`) enter **PixxelSpool address** and press Enter, then the **Pairing code** and press
-Enter. The reader gets its own token and
-keeps it. Hold the button for 10 s to forget the pairing.
+PixxelSpool: Options › NFC reader › Pair a device. PixxelSpool finds new devices in the network by itself (mDNS,
+`filament_tool/findreader.py`) and pairs one with a click: it puts its address and the pairing code into the two fields
+of the device. By hand: **Enter it by hand** shows the address and a 6-digit code (10 minutes) for the reader's own page
+(`http://<reader address>/`), in any order. The reader gets its own token and keeps it. Hold the button for 10 s to
+forget the pairing.
 
 ## Sounds
 
@@ -84,8 +109,10 @@ Wi-Fi coming back; firmware 0.5.3).
 - **Battery fitted** (XIAO only, off by default since 0.5.4, the setting survives updates): switch it on for a handheld
   reader. While it is off, the reader sends no battery values and reports itself as "no battery", so it never sleeps
   unless you set a time.
-- The reader's page shows **Status**: "Paired with PixxelSpool" or "Not paired". The page itself is ESPHome's and
-  only in English.
+- The reader's page is `device/page.js` (from 0.5.5): one file in five languages, part of the firmware (`js_include`),
+  nothing is loaded from the internet. It reads the event stream of ESPHome's `web_server` and changes values through its
+  REST paths, so a new entity needs a line there to show up. **Status** ("Paired…" or "Not paired…" plus the reason) is
+  what the page and PixxelSpool read: keep the first words.
 - Right before deep sleep the reader sends one more hello with `"sleeping": true`, so PixxelSpool shows "asleep" at
   once. Plugging in or pulling the charger is sent right away too (firmware 0.5.1).
 - `fw_version` in `pixxelspool-reader.yaml` and `FW_LATEST` in `filament_tool/wireless_reader.py` go together:

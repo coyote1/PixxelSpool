@@ -35,6 +35,11 @@ def get(raw: str) -> dict:
     return {k: str(d.get(k) or "") for k in ("name", "project")} if isinstance(d, dict) else {}
 
 
+def projects(last: int = 10) -> list:
+    """Projects of the files named last, newest first (a print only counts in the statistics once it is over)."""
+    return [p for p in (str(d.get("project") or "") for d in list(_load().values())[::-1][:last] if isinstance(d, dict)) if p]
+
+
 def shown(raw: str) -> str:
     """Name to show for a print of this file."""
     return (get(raw).get("name") or "").strip() or pretty(raw)

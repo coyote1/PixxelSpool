@@ -82,8 +82,8 @@ Landen Taps an der falschen Stelle, ändere in den `substitutions` die Werte `to
 | Aufruf | Zweck |
 |---|---|
 | `GET /api/wreader/spools?page=1&per=6[&material=PLA][&sort=id]` | eine Seite Rollen und die vorhandenen Materialien |
-| `POST /api/wreader/find` `{"id": 12}` oder `{"uid", "blocks"}` | eine Rolle per ID oder per Tag finden, ohne etwas zu ändern |
+| `POST /api/wreader/lookup` `{"id": 12}` oder `{"uid", "blocks"}` | eine Rolle per ID oder per Tag finden, ohne etwas zu ändern |
 | `POST /api/wreader/weigh` `{"spool_id": 12, "gross_g": 650}` | Bruttogewicht speichern, PixxelSpool zieht das Leergewicht ab |
 
-Dazu kommen `pair` und `hello` wie beim WLAN-Leser. `tools/dev/fake_scale.py` spielt eine Waage gegen den
+Dazu kommen `pair` und `hello` wie beim WLAN-Leser. `tools/dev/fake_cyd_scale.py` spielt eine Waage gegen den
 Mock-Server (`tools/dev/mock.sh`).

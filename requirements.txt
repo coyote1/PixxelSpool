@@ -4,10 +4,11 @@ fastapi==0.162.5
 starlette==1.7.0
 uvicorn==0.54.0
 h11==0.16.0
-# Printer (MQTT), camera, QR codes, network backup, encryption, serial NFC readers
+# Printer (MQTT), camera, QR codes, network backup, encryption, serial NFC readers, shop invoices (PDF)
 paho-mqtt==2.2.0
 av==17.1.0
 segno==1.6.6
+pypdf==7.3.1
 pysmb==1.2.15
 cryptography==50.0.2
 pyserial==3.5

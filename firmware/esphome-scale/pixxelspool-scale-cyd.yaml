@@ -16,13 +16,13 @@
 #   POST /api/wreader/pair   {"code","fw","hw"}               -> {"token"}
 #   POST /api/wreader/hello  {"fw","hw","nfc"}                -> keeps the scale "online" in PixxelSpool
 #   GET  /api/wreader/spools?page=N&per=6[&material=PLA]      -> {"page","pages","total","spools":[...],"materials":[...]}
-#   POST /api/wreader/find   {"id"} or {"uid","blocks"}       -> {"spool": {...} | null}
+#   POST /api/wreader/lookup {"id"} or {"uid","blocks"}       -> {"spool": {...} | null}
 #   POST /api/wreader/weigh  {"spool_id","gross_g"}           -> {"spool": {...}, "rest_g"} or 409 {"error"}
 
 substitutions:
   name: pixxelspool-scale
   friendly_name: PixxelSpool scale
-  fw_version: "0.1.0-scale"
+  fw_version: "0.2.0-scale"
   hw_name: "CYD ESP32-2432S028R scale (ESPHome), no battery"   # "no battery": PixxelSpool shows no battery and never puts it to sleep
   # CYD with USB-C and micro-USB ("CYD2USB"): ESP32-2432S028-7789 (ST7789), if the picture stays wrong try
   # ESP32-2432S028-9342. Only micro-USB: ESP32-2432S028 (ILI9341).
@@ -769,7 +769,7 @@ script:
       scan: string        # not "body": that is the answer's name in on_response
     then:
       - http_request.post:
-          url: !lambda return id(server).state + "/api/wreader/find";
+          url: !lambda return id(server).state + "/api/wreader/lookup";     // /find until PixxelSpool 1.4 (now its network search)
           request_headers:
             Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
             Content-Type: application/json

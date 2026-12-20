@@ -12,6 +12,7 @@ import esphome.config_validation as cv
 from esphome.const import CONF_ID, CONF_TRIGGER_ID
 
 DEPENDENCIES = ["i2c"]
+AUTO_LOAD = ["hmac_sha256"]
 
 CONF_ON_SPOOL = "on_spool"
 CONF_ON_READ_ERROR = "on_read_error"

@@ -14,6 +14,7 @@ from __future__ import annotations
 import csv
 import io
 import json
+import math
 import re
 import secrets
 import sqlite3
@@ -121,14 +122,17 @@ def parse_file(blob: bytes) -> list:
     if text[:1] in "[{":
         try:
             data = json.loads(text)
-        except ValueError:
+        except (ValueError, RecursionError):
             raise InventoryError("The file is not a Spoolman export (JSON could not be read)")
         if isinstance(data, dict):
             data = data.get("spools") or data.get("items") or []
         if not isinstance(data, list):
             raise InventoryError("The file is not a Spoolman export")
         return [_unflatten(x) if any("." in str(k) for k in x) else x for x in data if isinstance(x, dict)]
-    rows = list(csv.DictReader(io.StringIO(text)))
+    try:
+        rows = list(csv.DictReader(io.StringIO(text)))
+    except csv.Error:
+        rows = []
     if not rows or "id" not in rows[0]:
         raise InventoryError("The file is not a Spoolman export")
     out = []
@@ -148,7 +152,8 @@ def _num(v) -> Optional[float]:
     if v in (None, ""):
         return None
     try:
-        return float(str(v).replace(",", "."))
+        n = float(str(v).replace(",", "."))
+        return n if math.isfinite(n) else None
     except ValueError:
         return None
 
@@ -204,7 +209,7 @@ def normalize(raw: dict) -> Optional[dict]:
     """One Spoolman spool in a fixed shape; None when it has no id."""
     sid = raw.get("id")
     try:
-        sid = int(float(sid))
+        sid = int(_num(sid))
     except (TypeError, ValueError):
         return None
     fil = raw.get("filament") if isinstance(raw.get("filament"), dict) else {}
@@ -421,9 +426,9 @@ def _ensure_custom(conn: sqlite3.Connection, tgt: dict, it: dict) -> int:
                            (tgt["brand"], tgt["line"], spool_g, net, it["fil_price"], db.DEFAULT_ZONE))
         lid = cur.lastrowid
     colors = json.dumps(it["colors"]) if len(it["colors"]) > 1 else None
-    cur = conn.execute("INSERT INTO products (line_id, color_name, name_de, name_en, hex, sku, colors, kind, in_catalog) "
-                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)",
-                       (lid, tgt["color"], tgt["color"], tgt["color"], tgt["hex"], it["article"] or None,
+    cur = conn.execute("INSERT INTO products (id, line_id, color_name, name_de, name_en, hex, sku, colors, kind, in_catalog) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0)",
+                       (db.next_product(conn), lid, tgt["color"], tgt["color"], tgt["color"], tgt["hex"], it["article"] or None,
                         colors, "multi" if colors else None))
     return cur.lastrowid
 

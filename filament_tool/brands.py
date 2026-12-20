@@ -24,22 +24,33 @@ def _int(v, lo: int, hi: int) -> Optional[int]:
     if v in (None, ""):
         return None
     try:
-        n = int(float(v))
-    except (TypeError, ValueError):
+        n = int(float(plain_number(v)) + 0.5)
+    except (TypeError, ValueError, OverflowError):
         raise InventoryError("Please enter a number")
     if not lo <= n <= hi:
         raise InventoryError("Value out of range")
     return n
 
 
+def plain_number(s: str) -> str:
+    """An amount as typed in any way ("1.234,50", "1,234.50", "1 234,50", "19,99"): with a point and no separators."""
+    s = re.sub(r"[\s\u00a0\u202f'’€$£]|CHF|EUR|USD|GBP", "", str(s), flags=re.I)
+    if "," in s and "." in s:
+        dec = "," if s.rfind(",") > s.rfind(".") else "."
+        return s.replace("." if dec == "," else ",", "").replace(",", ".")
+    if re.fullmatch(r"-?[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*", s):
+        return re.sub(r"[.,]", "", s)
+    return s.replace(",", ".")
+
+
 def _price(v) -> Optional[float]:
     if v in (None, ""):
         return None
     try:
-        n = round(float(str(v).replace(",", ".")), 2)
+        n = round(float(plain_number(v) if isinstance(v, str) else v), 2)
     except ValueError:
         raise InventoryError("Please enter a price like 19.99")
-    if not 0 <= n <= 10000:
+    if not 0 <= n <= 10000:     # (also not a number)
         raise InventoryError("Value out of range")
     return n
 
@@ -61,7 +72,7 @@ def custom_lines(conn: sqlite3.Connection) -> list:
     for r in conn.execute("SELECT * FROM lines WHERE brand IS NOT NULL ORDER BY brand, name"):
         ln = dict(r)
         ln["colors"] = [dict(c) for c in conn.execute(
-            "SELECT p.id, p.color_name, p.hex, p.sku, p.look, "
+            "SELECT p.id, p.color_name, p.hex, p.colors, p.kind, p.sku, p.look, "
             "  (SELECT COUNT(*) FROM spools s WHERE s.product_id = p.id) AS spools "
             "FROM products p WHERE p.line_id = ? ORDER BY p.color_name", (ln["id"],))]
         out.append(ln)
@@ -112,12 +123,29 @@ def delete_line(conn: sqlite3.Connection, line_id: int) -> None:
     if conn.execute("SELECT 1 FROM spools s JOIN products p ON p.id = s.product_id WHERE p.line_id = ?",
                     (line_id,)).fetchone():
         raise InventoryError("There are still spools of this line")
+    conn.execute("DELETE FROM tag_map WHERE product_id IN (SELECT id FROM products WHERE line_id = ?)", (line_id,))
     conn.execute("DELETE FROM products WHERE line_id = ?", (line_id,))
     conn.execute("DELETE FROM lines WHERE id = ?", (line_id,))
 
 
+MAX_COLORS = 8
+
+
+def _colors(v) -> list:
+    """The colors of a multi-color spool as the dialog sends them: ["#RRGGBB", ...]; [] for a spool with one color."""
+    if not isinstance(v, list) or len(v) < 2:
+        return []
+    if len(v) > MAX_COLORS:
+        raise InventoryError("At most 8 colors per spool")
+    out = [str(c or "").strip().upper() for c in v]
+    if not all(HEX.match(c) for c in out):
+        raise InventoryError("Invalid color")
+    return out
+
+
 def save_color(conn: sqlite3.Connection, data: dict) -> dict:
-    """Create (with line_id) or update (with id) a color of a custom line. Returns the product row."""
+    """Create (with line_id) or update (with id) a color of a custom line. Returns the product row.
+    colors: 2 to 8 colors of a multi-color spool, shown as a gradient; the first one is its "hex"."""
     name = _text(data.get("name"), 40)
     hexv = str(data.get("hex") or "").strip()
     sku = _text(data.get("sku"), 40) or None
@@ -125,12 +153,17 @@ def save_color(conn: sqlite3.Connection, data: dict) -> dict:
         raise InventoryError("Please enter a color name")
     if hexv and not HEX.match(hexv):
         raise InventoryError("Invalid color")
+    many = _colors(data.get("colors"))
+    if many:
+        hexv = many[0]
     pid = data.get("id")
     if pid:
         row = conn.execute("SELECT p.line_id FROM products p JOIN lines l ON l.id = p.line_id "
                            "WHERE p.id = ? AND l.brand IS NOT NULL", (pid,)).fetchone()
         if not row:
             raise InventoryError("Color not found")
+        if conn.execute("SELECT 1 FROM products WHERE line_id = ? AND color_name = ? AND id != ?", (row["line_id"], name, pid)).fetchone():
+            raise InventoryError("This color already exists in the line")
         conn.execute("UPDATE products SET color_name = ?, name_de = ?, name_en = ?, hex = ?, sku = ? WHERE id = ?",
                      (name, name, name, hexv or None, sku, pid))
         if "look" in data:
@@ -141,9 +174,12 @@ def save_color(conn: sqlite3.Connection, data: dict) -> dict:
             raise InventoryError("Line not found")
         if conn.execute("SELECT 1 FROM products WHERE line_id = ? AND color_name = ?", (lid, name)).fetchone():
             raise InventoryError("This color already exists in the line")
-        cur = conn.execute("INSERT INTO products (line_id, color_name, name_de, name_en, hex, sku, look, in_catalog) "
-                           "VALUES (?, ?, ?, ?, ?, ?, ?, 0)", (lid, name, name, name, hexv or None, sku, _look_val(data.get("look"))))
+        cur = conn.execute("INSERT INTO products (id, line_id, color_name, name_de, name_en, hex, sku, look, in_catalog) "
+                           "VALUES (?, ?, ?, ?, ?, ?, ?, ?, 0)", (db.next_product(conn), lid, name, name, name, hexv or None, sku, _look_val(data.get("look"))))
         pid = cur.lastrowid
+    if "colors" in data:
+        conn.execute("UPDATE products SET colors = ?, kind = ? WHERE id = ?",
+                     (json.dumps(many) if many else None, "multi" if many else None, pid))
     return dict(conn.execute("SELECT * FROM products WHERE id = ?", (pid,)).fetchone())
 
 
@@ -154,6 +190,7 @@ def delete_color(conn: sqlite3.Connection, product_id: int) -> None:
         raise InventoryError("Color not found")
     if conn.execute("SELECT 1 FROM spools WHERE product_id = ?", (product_id,)).fetchone():
         raise InventoryError("There are still spools of this color")
+    conn.execute("DELETE FROM tag_map WHERE product_id = ?", (product_id,))
     conn.execute("DELETE FROM products WHERE id = ?", (product_id,))
 
 
@@ -246,13 +283,20 @@ def currency_changed(conn: sqlite3.Connection, old: str, new: str) -> int:
             for d in detail if isinstance(detail, list) else []:
                 if isinstance(d, dict) and d.get("spool_id") and d.get("cost") is not None and conn.execute(
                         "SELECT 1 FROM spools WHERE id = ? AND price IS NULL", (d["spool_id"],)).fetchone():
-                    d["cost"], hit = None, True
+                    d["eur"], d["cost"], hit = d["cost"], None, True       # kept for the way back
             if hit:
                 conn.execute("UPDATE prints SET cost = NULL, detail = ? WHERE id = ?", (json.dumps(detail), r["id"]))
         for name, price in SHOP_PRICES.items():
             n += conn.execute("UPDATE lines SET price = NULL WHERE name = ? AND brand IS NULL AND price = ?",
                               (name, price)).rowcount
     elif euro(new) and not euro(old):
+        for r in conn.execute("SELECT id, detail FROM prints WHERE detail LIKE '%\"eur\"%'").fetchall():      # the cost of the day again
+            detail = json.loads(r["detail"])
+            for d in detail:
+                if d.get("eur") is not None:
+                    d["cost"] = d.pop("eur")
+            total = None if any(d.get("cost") is None for d in detail) else round(sum(d["cost"] for d in detail), 2)
+            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (total, json.dumps(detail), r["id"]))
         for name, price in SHOP_PRICES.items():
             n += conn.execute("UPDATE lines SET price = ? WHERE name = ? AND brand IS NULL AND price IS NULL",
                               (price, name)).rowcount
@@ -282,7 +326,7 @@ def last_price(conn: sqlite3.Connection, product_id: int) -> Optional[float]:
     return r["price"] if r else None
 
 
-def deliveries(conn: sqlite3.Connection, limit: int = 40) -> list:
+def deliveries(conn: sqlite3.Connection, limit: int = 1000) -> list:
     """Spools grouped by day received, line and spool/refill, so the price of a delivery can be entered once."""
     out = []
     for r in conn.execute(
@@ -340,9 +384,12 @@ def tare_g(sp: dict) -> int:
     return int(settings.load().get("spool_g_default", BAMBU_SPOOL_G))
 
 
-def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None) -> dict:
+def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool = False, count: bool = True) -> dict:
     """Spool weighed including the empty spool: rest = gross - tare, stored as percent of the net weight. net: the
-    filament left, entered directly (e.g. from the slicer) instead of the weight with the spool."""
+    filament left, entered directly (e.g. from the slicer) instead of the weight with the spool. quiet: a scale that
+    weighs the spool again and again (PixxelScale neo while printing) only updates the rest, without a history entry.
+    count: from now on this weight counts instead of the reading of the AMS, and prints are counted off it (stats._use_bound);
+    of a print that runs right now only what comes after this weight (notices._due)."""
     sp = get_spool(conn, spool_id)
     if net not in (None, ""):
         rest = _int(net, 0, 20000)
@@ -358,9 +405,13 @@ def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None) -> dict:
                                  "Enter the filament alone (“Filament only”) or correct the empty spool weight.")
         rest = g - tare_g(sp)
     pct = max(0, min(100, round(rest * 100 / net_g(sp))))
-    conn.execute("UPDATE spools SET remain_pct = ?, measured_g = ?, measured_at = datetime('now', 'localtime'), "
+    exact = max(0.0, min(100.0, round(rest * 100 / net_g(sp), 1)))
+    conn.execute("UPDATE spools SET remain_pct = ?, weighed = ?, weighed_off = NULL, measured_g = ?, measured_at = datetime('now', 'localtime'), "
                  "opened_at = CASE WHEN ? < 98 THEN COALESCE(opened_at, date('now', 'localtime')) ELSE opened_at END, "
-                 "updated_at = datetime('now', 'localtime') WHERE id = ?", (pct, g, pct, spool_id))
-    conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
-    log(conn, spool_id, "weighed", f"{g} g · {rest} g left")
+                 "updated_at = datetime('now', 'localtime') WHERE id = ?", (exact, int(count), g, pct, spool_id))
+    if rest >= 10:      # the printer said it ran out, but there is filament on it
+        conn.execute("UPDATE spools SET ran_out = NULL, ran_g = NULL WHERE id = ? AND status != 'empty'", (spool_id,))
+    if not quiet:
+        conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
+        log(conn, spool_id, "weighed", f"{g} g · {rest} g left")
     return {"spool": get_spool(conn, spool_id), "rest_g": rest, "pct": pct, "tare_g": tare_g(sp)}

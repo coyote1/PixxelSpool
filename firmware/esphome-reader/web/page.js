@@ -12,18 +12,20 @@ const T = (k) => window.TEXT[lang][k] ?? EN[k] ?? k;
 
 function setLang(l) {
   lang = l; document.documentElement.lang = l;
-  $$("[data-t]").forEach((e) => { e.innerHTML = T(e.dataset.t); });
+  $$("[data-t]").forEach((e) => { e.innerHTML = T(e.dataset.t).replace(/Wi-Fi/g, "Wi\u2011Fi"); });   // no line break inside
   $$("[data-lang]").forEach((b) => { b.classList.toggle("on", b.dataset.lang === l); b.setAttribute("aria-pressed", b.dataset.lang === l); });
-  document.title = "PixxelSpool " + T("docTitle");
-  draw();
+    draw();
 }
 
 // configurator: three ways to build it. "easy" = plugged wires, "small" = soldered on, "bat" = soldered on, with a battery
 const BOARD = { easy: "dev", small: "xiao", bat: "xiao" };       // where each way starts
-let C = { way: "small", board: "xiao", bz: 1, sw: 1, bt: 0 };
+let C = { kind: "reader", way: "small", board: "xiao", bz: 1, sw: 1, bt: 0 };
 try { C = { ...C, ...JSON.parse(store.get("readerCfg3") || "{}") }; } catch (e) {}
 if (!BOARD[C.way]) C.way = "small";
+if (["reader", "scale"].includes(FROM.get("device"))) C.kind = FROM.get("device");      // PixxelSpool knows what is being built
 function facts(c = C) {
+  // the PixxelScale neo: always an ESP32 DevKitC with plugged wires and a buzzer, the same as a reader like that
+  if (c.kind === "scale") return { scale: true, easy: true, small: false, bat: false, dev: true, xiao: false, sw: false, bt: false, bz: true, serial: "serial" in navigator };
   const bat = c.way === "bat", dev = !bat && c.board === "dev";
   return { easy: c.way === "easy", small: c.way === "small", bat, dev, xiao: !dev, sw: bat && !!c.sw, bt: dev && !!c.bt, bz: !!c.bz, serial: "serial" in navigator };
 }
@@ -52,11 +54,13 @@ function path(pts) {
 }
 // one connection: lines, joints and its number
 let NUM = {};      // wire -> number in the list ("g": the ground wire to the buzzer)
-const color = (n) => `var(--w${n === "g" ? 2 : n})`;
+const CELL = { c1: "#e0352b", c2: "#1b1b1d", c3: "#ffffff", c4: "#1a8f4a", h1: "var(--w1)", h2: "var(--w2)", h3: "var(--w4)", h4: "var(--w3)" };      // PixxelScale: load cell, HX711
+const color = (n) => CELL[n] || `var(--w${n === "g" ? 2 : n})`;
+const ink = (n) => n === "c3" ? ' style="fill:#111"' : "";
 function wire(n, lines, num, dots = []) {
   const col = color(n);
-  return `<g class="w" data-w="${n}">${lines.map((l) => `<path class="halo" d="${path(l)}"/>`).join("")}${lines.map((l) => `<path class="core" stroke="${col}" d="${path(l)}"/>`).join("")}
-    ${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${col}"/>`).join("")}<circle cx="${num[0]}" cy="${num[1]}" r="11" fill="${col}"/>${txt(num[0], num[1] + 4.6, NUM[n], "num", "middle")}</g>`;
+  return `<g class="w${/^c/.test(n) ? " out" : ""}" data-w="${n}">${lines.map((l) => `<path class="halo" d="${path(l)}"/>`).join("")}${lines.map((l) => `<path class="core" stroke="${col}" d="${path(l)}"/>`).join("")}
+    ${dots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${col}"/>`).join("")}<circle cx="${num[0]}" cy="${num[1]}" r="11" fill="${col}"${/^c[23]/.test(n) ? ' stroke="#8a8a88"' : ""}/>${txt(num[0], num[1] + 4.6, NUM[n], "num", "middle").replace("<text", "<text" + ink(n))}</g>`;
 }
 const board = (x, y, w, h, r = 12) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="var(--pcb)"/>`;
 
@@ -99,7 +103,7 @@ function buzzer(y) {     // S, +, − at y, y + 22, y + 44
 function drawWire(f) {
   const Y = f.dev ? 354 : 272, X = PX + 30, n = (p) => Y + NFC[p];      // top edge of the PN532, its 4 pins
   const two = f.xiao && (f.bz || f.bat);
-  NUM = Object.fromEntries([1, 2, 3, 4, (f.bz || f.bat) && "g", f.bz && 5, f.bat && 6, 7, 8, 9].filter(Boolean).map((k, i) => [k, i + 1]));
+  NUM = Object.fromEntries([...(f.scale ? Object.keys(CELL) : []), 1, 2, 3, 4, (f.bz || f.bat) && "g", f.bz && 5, f.bat && 6, 7, 8, 9].filter(Boolean).map((k, i) => [k, i + 1]));
   let b = pn532(Y, two), w = "";
   if (f.xiao) {
     b += `<rect x="246" y="10" width="48" height="26" rx="6" fill="var(--pcbline)"/>${txt(302, 20, "USB", "s")}${board(215, 24, 110, 172, 16)}<rect x="247" y="62" width="46" height="54" rx="6" fill="var(--pcb2)"/>`;
@@ -120,12 +124,12 @@ function drawWire(f) {
     if (f.bat) { b += button(73); w += wire(6, [[[215, 73], [104, 73]]], [160, 73]); }
   } else {
     b += `<rect x="246" y="266" width="48" height="20" rx="5" fill="var(--pcbline)"/>${txt(302, 290, "USB", "s")}${board(215, 14, 110, 260, 10)}<rect x="237" y="20" width="66" height="62" rx="5" fill="var(--pcb2)"/><path d="M244 30h52M244 30v10h10V30M264 30v10h10V30M284 30v10h12V30" fill="none" stroke="var(--pcbline)" stroke-width="2.5"/>`;
-    const L = { 0: "3V3", 8: f.bz ? "25" : "", 13: f.bz ? "GND" : "" }, R = { 0: "GND", 2: "22", 5: "21" };
+    const L = { 0: "3V3", 8: f.bz ? "25" : "", 13: f.bz ? "GND" : "" }, R = f.scale ? { 2: "22", 5: "21", 6: "GND" } : { 0: "GND", 2: "22", 5: "21" };
     for (let i = 0; i < 19; i++) { const y = 34 + i * 12; b += pad(215, y, L[i]) + pad(325, y, R[i]); }
     for (const i of [8, 13]) if (L[i]) b += txt(226, 34 + i * 12 + 5, L[i], "in");
-    b += txt(204, 26, "3V3", "", "end") + txt(338, 26, "GND") + txt(334, 52, "22") + txt(316, 99, "21", "in", "end");
+    b += txt(204, 26, "3V3", "", "end") + (f.scale ? txt(316, 113, "GND", "in pin", "end") : txt(338, 26, "GND")) + txt(334, 52, "22") + txt(316, 98, "21", f.scale ? "in pin" : "in", "end");
     b += `<rect x="280" y="238" width="18" height="18" rx="4" fill="var(--pcb2)"/><circle cx="289" cy="247" r="5" fill="var(--pin)"/>${txt(289, 230, "BOOT", "in", "middle")}` + txt(16, 28, "ESP32") + txt(16, 46, "DevKitC", "s");
-    w += wire(2, [[[325, 34], [396, 34], [396, 336], [230, 336], [230, n("GND")], [X, n("GND")]]], [396, 210]);
+    w += wire(2, [[[325, f.scale ? 106 : 34], [396, f.scale ? 106 : 34], [396, 336], [230, 336], [230, n("GND")], [X, n("GND")]]], [396, 210]);
     if (f.bz) { b += buzzer(130); w += wire("g", [[[215, 190], [134, 190], [134, 174], [104, 174]]], [154, 190]) + wire(5, [[[215, 130], [104, 130]]], [154, 130]); }
     w += wire(3, [[[325, 94], [346, 94], [346, 300], [194, 300], [194, n("SDA")], [X, n("SDA")]]], [346, 170]);
     w += wire(4, [[[325, 58], [371, 58], [371, 318], [212, 318], [212, n("SCL")], [X, n("SCL")]]], [371, 140]);
@@ -142,6 +146,55 @@ function drawWire(f) {
     (f.bz || f.bat) && ["g", to(f.dev ? "ESP32 GND" : "PN532 GND", f.bz ? `${T("buzzer")} −` : T("button")), f.dev ? T("cGndDev") : T("cGnd2") + (f.bz && f.bat ? ", " + T("cGndBtn") : "")],
     f.bz && [5, to(f.dev ? "ESP32 25" : "XIAO D3", `${T("buzzer")} S`), T("cSignal")],
     f.bat && [6, to("XIAO D1", T("button")), T("cBtn")]]);
+}
+
+// PixxelScale neo: load cell -> HX711 -> ESP32
+function drawCell(f) {
+  const s = $("#cell"); if (!f.scale) { s.innerHTML = $("#cconns").innerHTML = ""; return; }
+  // the HX711 lies on its side: its pins are on the two short edges, six for the load cell, four for the ESP32
+  const cy = (i) => 54.5 + i * 19, hy = [57, 87, 117, 147], HX = 160, HW = 180, EX = 396;      // E+ E- A- A+ B- B+; GND DT SCK VCC
+  let b = `<rect x="14" y="22" width="46" height="200" rx="6" fill="#b9bcc2"/><circle cx="37" cy="112" r="13" fill="var(--stage)"/><circle cx="37" cy="132" r="13" fill="var(--stage)"/>`
+    + [38, 58, 186, 206].map((y) => `<circle cx="37" cy="${y}" r="5" fill="var(--pcb2)"/>`).join("") + txt(37, 246, T("cell"), "", "middle");
+  b += board(HX, 42, HW, 120, 12) + `<rect x="${HX + 76}" y="76" width="28" height="52" rx="4" fill="var(--pcb2)"/>` + txt(HX + HW / 2, 30, "HX711", "", "middle");
+  ["E+", "E−", "A−", "A+", "B−", "B+"].forEach((p, i) => { b += pad(HX, cy(i), i < 4) + txt(HX + 10, cy(i) + 5, p, i < 4 ? "in" : "off"); });
+  ["GND", "DT", "SCK", "VCC"].forEach((p, i) => { b += pad(HX + HW, hy[i], true) + txt(HX + HW - 10, hy[i] + 4.5, p, "in pin", "end"); });
+  b += board(EX, 42, 56, 120, 12) + txt(EX + 28, 30, "ESP32", "", "middle");
+  [["GND", hy[0]], ["16", hy[1]], ["17", hy[2]], ["4", hy[3]]].forEach(([p, y]) => { b += pad(EX, y, true) + txt(EX + 12, y + 5, p, "in"); });
+  let w = [0, 1, 2, 3].map((i) => wire("c" + (i + 1), [[[60, 176 + i * 11], [72 + i * 11, 176 + i * 11], [72 + i * 11, cy(i)], [HX, cy(i)]]], [i % 2 ? 144 : 121, cy(i)])).reverse().join("");
+  w += ["h2", "h3", "h4", "h1"].map((n, i) => wire(n, [[[HX + HW, hy[i]], [EX, hy[i]]]], [368, hy[i]])).join("");
+  s.setAttribute("viewBox", "0 0 460 258"); s.setAttribute("aria-label", T("cellAlt")); s.innerHTML = b + w;
+  const to = (a, c) => `<b>${a}</b> → <b>${c}</b>`;
+  list("#cconns", s, [["c1", to(T("cRed"), "HX711 E+")], ["c2", to(T("cBlack"), "HX711 E−")], ["c3", to(T("cWhite"), "HX711 A−")], ["c4", to(T("cGreen"), "HX711 A+")],
+    ["h1", to("HX711 VCC", "ESP32 4"), T("hVcc")], ["h2", to("HX711 GND", "ESP32 GND"), T("hGnd")], ["h3", to("HX711 DT", "ESP32 16"), T("cData")], ["h4", to("HX711 SCK", "ESP32 17"), T("cClock")]]);
+}
+
+// PixxelScale neo: the open housing from the front, every part and wire where it really is. The places are those of the
+// wiring picture of the CAD model (2414 px wide, center of the housing at 707, 792), at() brings them into this picture
+function drawInside(f) {
+  const s = $("#inside"); if (!f.scale) { s.innerHTML = ""; return; }
+  const K = .2815, at = (x, y) => [+(230 + (x - 707) * K).toFixed(1), +(200 + (y - 792) * K).toFixed(1)];
+  const tile = (x, y, w, h, fill, r = 5, more = "") => `<rect x="${at(x, y)[0]}" y="${at(x, y)[1]}" width="${(w * K).toFixed(1)}" height="${(h * K).toFixed(1)}" rx="${r}" fill="${fill}"${more}/>`;
+  const dots = (x, y, n) => Array.from({ length: n }, (_, i) => `<circle cx="${at(x + i * 27.9, y)[0]}" cy="${at(x, y)[1]}" r="2" fill="var(--pin)"/>`).join("");
+  const name = (x, y, t, cls = "in pin", a = "middle") => txt(...at(x, y), t, cls, a);
+  let b = `<circle cx="230" cy="200" r="192" fill="var(--pcbline)"/><circle cx="230" cy="200" r="178" fill="var(--track)"/><circle cx="230" cy="200" r="178" fill="var(--stage)" fill-opacity=".72"/>`;
+  b += tile(582, 668, 250, 248, "var(--pcbline)") + tile(638, 722, 139, 140, "#b9bcc2", 3);                      // tower and load cell
+  b += tile(1035, 606, 225, 372, "#1f6b45") + dots(1077, 627, 6) + dots(1105, 957, 4);                           // HX711
+  b += tile(352, 965, 612, 307, "var(--pcb)", 5, ' stroke="var(--pcbline)" stroke-width="1.5"') + dots(406, 978, 19) + dots(406, 1258, 19) + tile(334, 1075, 59, 86, "#b9bcc2", 4);      // ESP32
+  b += `<path d="M${at(330, 1085)}H${at(110, 0)[0]}M${at(330, 1150)}H${at(125, 0)[0]}" stroke="var(--pcbline)" stroke-width="2" stroke-dasharray="4 4"/>` + name(225, 1128, "USB", "s");
+  b += tile(153, 688, 28, 208, "#1a6b40", 3) + tile(65, 727, 88, 130, "#111", 5);                                // buzzer
+  const ln = (n, pts) => { const d = path(pts.map((p) => at(...p))); return `<path d="${d}" fill="none" stroke="${n === "c2" ? "var(--quiet)" : n === "c3" ? "#8a8a88" : "var(--stage)"}" stroke-width="5"/><path d="${d}" fill="none" stroke="${color(n)}" stroke-width="3" stroke-linecap="round"/>`; };
+  let w = [["c1", 1217, 533, 863, 775], ["c2", 1189, 548, 876, 786], ["c3", 1161, 563, 889, 797], ["c4", 1133, 578, 902, 808]].map(([n, x, y, x2, y2]) => ln(n, [[x, 627], [x, y], [x2, y], [x2, y2], [777, y2]])).join("");
+  w += ln("h1", [[1105, 957], [1105, 1030], [1144, 1060], [1144, 1196], [573, 1196], [573, 978]]) + ln("h4", [[1133, 957], [1133, 1040], [1115, 1075], [1115, 1165], [630, 1165], [630, 978]])
+    + ln("h3", [[1161, 957], [1161, 1030], [1130, 1070], [1130, 1180], [602, 1180], [602, 978]]) + ln("h2", [[1189, 957], [1189, 1015], [1100, 1080], [1100, 1150], [908, 1150], [908, 978]]);
+  w += ln(2, [[385, 471], [338, 471], [338, 570], [571, 570], [571, 1030], [741, 1030], [741, 978]]) + ln(1, [[385, 443], [323, 443], [323, 585], [556, 585], [556, 1045], [880, 1045], [880, 1240], [908, 1240], [908, 1258]])
+    + ln(3, [[385, 415], [308, 415], [308, 600], [541, 600], [541, 1060], [769, 1060], [769, 978]]) + ln(4, [[385, 387], [293, 387], [293, 615], [526, 615], [526, 1076], [853, 1076], [853, 978]]);
+  w += ln("g", [[188, 871], [490, 871], [490, 1229], [546, 1229], [546, 1258]]) + ln(5, [[188, 856], [505, 856], [505, 1214], [685, 1214], [685, 1258]]);
+  w += tile(480, 722, 101, 42, "#3fb0bd", 3) + tile(1058, 1096, 128, 42, "#3fb0bd", 3) + tile(407, 815, 72, 97, "#3fb0bd", 3);      // cable loops
+  // the NFC module sits in the cover, so it lies over everything
+  b = `<g>${b}</g>${w}${tile(472, 209, 470, 440, "var(--nfc)", 8, ' fill-opacity=".62" stroke="var(--nfc)" stroke-width="2"')}` + [387, 415, 443, 471].map((y) => tile(373, y - 12, 152, 24, "#111", 2)).join("") + tile(836, 556, 95, 88, "#3fb0bd", 3);      // loop for the wires of the load cell, next to the NFC module
+  b += name(735, 322, T("nfcIn")) + name(735, 386, T("nfcIn2")) + name(1147, 800, "HX711") + name(707, 1128, "ESP32") + `<text x="230" y="205" text-anchor="middle" style="font-size:11px;fill:#222">kg</text>`
+    + name(62, 655, T("buzzer"), "pin", "start");
+  s.setAttribute("aria-label", T("inCap")); s.innerHTML = b;
 }
 
 // the switch block of the PN532: ON is on the right, 1 on top is ON, 2 is off
@@ -190,7 +243,7 @@ function drawMeasure(f) {
 function list(sel, svg, rows) {
   const el = $(sel), stage = svg.parentElement;
   stage.classList.remove("focus");
-  el.innerHTML = rows.filter(Boolean).map(([n, head, sub]) => `<li><button type="button" data-n="${n}" aria-pressed="false"><span class="n" style="background:${color(n)}">${NUM[n]}</span><span>${head}<span class="sub">${sub}</span></span></button></li>`).join("");
+  el.innerHTML = rows.filter(Boolean).map(([n, head, sub]) => `<li><button type="button" data-n="${n}" aria-pressed="false"><span class="n" style="background:${color(n)}${n === "c3" ? ";color:#111" : ""}${/^c[23]/.test(n) ? ";box-shadow:inset 0 0 0 1px #8a8a88" : ""}">${NUM[n]}</span><span>${head}${sub ? `<span class="sub">${sub}</span>` : ""}</span></button></li>`).join("");
   el.querySelectorAll("button").forEach((b) => (b.onclick = () => {
     const on = !b.classList.contains("on");
     el.querySelectorAll("button").forEach((o) => { o.classList.toggle("on", on && o === b); o.setAttribute("aria-pressed", on && o === b); });
@@ -202,16 +255,19 @@ function list(sel, svg, rows) {
 // ------------------------------------------------------------------------------------------
 function draw() {
   const f = facts();
+  document.title = f.scale ? "PixxelScale neo" : "PixxelSpool " + T("docTitle");
+  $$("[data-kind]").forEach((b) => { const on = C.kind === b.dataset.kind; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   $$("[data-if]").forEach((e) => e.classList.toggle("hide", !test(e.dataset.if, f)));
   $$("[data-q]").forEach((g) => g.querySelectorAll("button").forEach((b) => { const on = String(C[g.dataset.q]) === b.dataset.v; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); }));
   $("#rsum").textContent = [f.xiao ? "XIAO ESP32-C3" : "ESP32 DevKitC", T(f.bat ? "sumBat" : f.easy ? "sumPlug" : "sumCable"), f.sw && T("sumSw"), T(f.bz ? "sumBz" : "sumNoBz"), `${joints(f)} ${T("joints")}`].filter(Boolean).join(", ");
   $$("[data-way]").forEach((b) => { const w = b.dataset.way, on = C.way === w; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); b.querySelector("i").textContent = joints(facts(on ? C : { ...C, way: w, board: BOARD[w] })); });
-  drawDip(); drawWire(f); drawBtn(f); drawBattery(f); drawMeasure(f);
+  drawDip(); drawWire(f); drawCell(f); drawInside(f); drawBtn(f); drawBattery(f); drawMeasure(f);
 }
 $$("[data-lang]").forEach((b) => (b.onclick = () => { store.set("readerLang2", b.dataset.lang); setLang(b.dataset.lang); }));
 const save = () => { store.set("readerCfg3", JSON.stringify(C)); draw(); };
 $$("[data-way]").forEach((b) => (b.onclick = () => { if (C.way !== b.dataset.way) { C.way = b.dataset.way; C.board = BOARD[C.way]; } save(); }));
-$("#printIt").onclick = () => window.print();
+$$("[data-kind]").forEach((b) => (b.onclick = () => { C.kind = b.dataset.kind; save(); }));
+$$(".printIt").forEach((b) => (b.onclick = () => window.print()));
 $$("[data-q] button").forEach((b) => (b.onclick = () => {
   const v = b.dataset.v; C[b.parentElement.dataset.q] = /^\d+$/.test(v) ? +v : v;
   save();

@@ -87,11 +87,12 @@ def slot_multi(conn: sqlite3.Connection, slot_id: str) -> bool:
 
 def color_blocks(conn: sqlite3.Connection, product_id: int, slot_id: str, skip: tuple = ()) -> Optional[dict]:
     """The spool of the same color that keeps this one off slot_id: a storage with one spool per color takes a color
-    only while no other spool of it has a slot; a storage with several per color takes it always."""
+    only while no other spool of it has a slot; a storage with several per color takes it always, and its spools keep
+    none out of the others."""
     if slot_multi(conn, slot_id):
         return None
     same = [r for r in conn.execute(SPOOL_SELECT + " WHERE s.product_id = ? AND s.in_cabinet = 1", (product_id,))
-            if r["id"] not in skip]
+            if r["id"] not in skip and not slot_multi(conn, r["slot_id"])]
     return dict(same[0]) if same else None
 
 
@@ -125,7 +126,7 @@ def fitting_free_slots(conn: sqlite3.Connection, line: str, product_id: int) -> 
     """Free storage slots this color may go on: slots that name its material first (in their storage), none that exclude
     it and none locked for another color."""
     opts, may = db.slot_opts_by_id(), _open_slots(conn, product_id, line)
-    free = [s for s in free_cabinet_slots(conn) if s in may]
+    free = _not_kept(conn, product_id, [s for s in free_cabinet_slots(conn) if s in may])
     return sorted(free, key=lambda s: -(db.slot_takes(opts.get(s), line) == 2))  # stable: storage order stays
 
 
@@ -182,8 +183,51 @@ def ams_back_slot(conn: sqlite3.Connection, spool_id: int) -> None:
     conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = ?, ams_from = NULL WHERE id = ?", (slot, in_cab, spool_id))
 
 
+def keep_ordered(conn: sqlite3.Connection, slots: dict) -> int:
+    """Tidied up with "colors on order": the slots the plan kept free ({slot id: product id}) stay kept for those colors
+    until a spool comes there (db: keep_new/keep_move) or the color is no longer on order. Replaces the ones before."""
+    conn.execute("DELETE FROM slot_keep")
+    n = 0
+    for sid, pid in slots.items():
+        # also a slot whose spool moves away while tidying up: it shows (and counts) once it is free
+        free = conn.execute("SELECT cabinet, row, pos FROM slots WHERE id = ? AND kind = 'cabinet'", (sid,)).fetchone()
+        if free and conn.execute("SELECT 1 FROM products WHERE id = ?", (pid,)).fetchone():
+            conn.execute("INSERT OR REPLACE INTO slot_keep VALUES (?, ?, ?, ?)", (*tuple(free), pid))
+            n += 1
+    return n
+
+
+def unkeep(conn: sqlite3.Connection, slot_ids: list) -> int:
+    """These slots are no longer kept free for a color on the way."""
+    return sum(conn.execute("DELETE FROM slot_keep WHERE (cabinet, row, pos) = (SELECT cabinet, row, pos FROM slots WHERE id = ?)", (sid,)).rowcount
+               for sid in dict.fromkeys(slot_ids))
+
+
+def clean_keeps(conn: sqlite3.Connection) -> None:
+    """Slots kept for colors on the way: gone once the color is no longer on order (shopping list) or has its slot."""
+    if not conn.execute("SELECT 1 FROM slot_keep LIMIT 1").fetchone():
+        return
+    from . import settings
+    on_way = {int(e["id"]) for e in settings.load().get("shop_list") or [] if e.get("state") == "ordered" and str(e.get("id", "")).isdigit()}
+    for sid, pid in db.slot_keeps(conn).items():
+        placed = conn.execute("SELECT 1 FROM spools WHERE product_id = ? AND in_cabinet = 1 AND slot_id IS NOT NULL", (pid,)).fetchone()
+        if pid not in on_way or placed:
+            conn.execute("DELETE FROM slot_keep WHERE (cabinet, row, pos) = (SELECT cabinet, row, pos FROM slots WHERE id = ?)", (sid,))
+
+
+def _not_kept(conn: sqlite3.Connection, product_id: int, slots: list) -> list:
+    """Without the slots kept free for other colors on the way, unless nothing else is left (a soft hold)."""
+    keeps = db.slot_keeps(conn)
+    rest = [x for x in slots if keeps.get(x, product_id) == product_id]
+    return rest or slots
+
+
 def _kept(conn: sqlite3.Connection, product_id: int, free: list) -> list:
-    """Of these free slots the ones locked for this color, else those locked for its line (of one storage)."""
+    """Of these free slots the one kept free for this color on the way, else the ones locked for this color, else those
+    locked for its line (of one storage)."""
+    mine = [x for x, pid in db.slot_keeps(conn).items() if pid == product_id and x in free]
+    if mine:
+        return mine[:1]
     locks, lid = db.slot_locks(conn), _line_id(conn, product_id)
     for want in (3, 2):
         mine = [x for x in free if lock_fit(locks.get(x), product_id, lid) == want]
@@ -313,14 +357,15 @@ TIDY_GROUPS = ["clear", "silk", "sparkle", "metal", "multi", "glow", "wood"]
 def _look(s: dict) -> str:
     """The look of a spool for the color order: clear (translucent), silk, sparkle (glitter, galaxy), metal, multi
     (several colors, gradient), glow, wood; "" for a plain color."""
-    own = s.get("look_p") or s.get("look_l")      # other brands: set for the color or its line
+    several = (s.get("kind") or "single") != "single"
+    own = s.get("look_p") or (None if several else s.get("look_l"))      # other brands: set for the color or its line
     if own in TIDY_GROUPS or own == "plain":
         return "" if own == "plain" else own
     line, name = (s.get("line") or ""), (s.get("name_en") or s.get("color_name") or "")
     low = (line + " " + name).lower()
     if "translucent" in low or "transparent" in low or re.search(r"\bclear\b", low):
         return "clear"
-    if (s.get("kind") or "single") != "single" or "multi-color" in low or "gradient" in low or "dynamic" in low:
+    if several or "multi-color" in low or "gradient" in low or "dynamic" in low:
         return "multi"
     if "silk" in low:
         return "silk"
@@ -489,6 +534,7 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
     orders = _on_order(conn) if how.get("orders") else []
     opts, locks = db.slot_opts_by_id(), db.slot_locks(conn)
     target: dict = {}
+    seen: set = set()       # the colors that have their slot, over all storages with one spool per color (color_blocks)
     per: dict = {}          # every storage: its slots, the ones to fill in order, what moves, the free kept slots, the room
     for c in db.cabinets():
         slots = [r["id"] for r in conn.execute("SELECT id FROM slots WHERE kind = 'cabinet' AND cabinet = ? ORDER BY "
@@ -501,7 +547,6 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
         taken = {s["slot_id"] for s in here}
         out: dict = {}      # one spool per color (option switched off later): the further ones go to the reserve
         if not c.get("multi"):
-            seen = set()
             for s in sorted(here, key=lambda s: (s["slot_id"] not in fixed and s["id"] not in pin, slots.index(s["slot_id"]) if s["slot_id"] in slots else 0)):
                 if s["product_id"] in seen and s["id"] not in pin and s["slot_id"] not in fixed:
                     try:
@@ -892,7 +937,7 @@ def tidy_steps(conn: sqlite3.Connection, target: dict) -> tuple:
     the slot is free; a ring (each spool waits for the next one's slot) is opened by holding one spool in the hand.
     Also takes the spools back when tidying up is stopped (target: where they were). (steps, spools by id)"""
     spools = {r["id"]: dict(r) for r in conn.execute(SPOOL_SELECT + " WHERE s.in_cabinet = 1 OR s.slot_id IS NOT NULL "
-                                                     "OR (s.status = 'stored' AND s.slot_id IS NULL)")}     # held in the hand (lift)
+                                                     "OR (s.status IN ('stored', 'in_use') AND s.slot_id IS NULL)")}     # held in the hand (lift)
     target = {sid: t for sid, t in target.items() if sid in spools}
     cur = {sid: s["slot_id"] for sid, s in spools.items()}
     order = {x: i for i, x in enumerate(free_slots_ordered(conn))}
@@ -913,7 +958,9 @@ def tidy_steps(conn: sqlite3.Connection, target: dict) -> tuple:
         for sid, t in sorted(pending.items(), key=lambda x: order.get(x[1], 0)):
             if t in occ:
                 continue
-            occ.pop(cur[sid], None); occ[t] = sid
+            occ.pop(cur[sid], None)
+            if t in order:      # a reserve is never full
+                occ[t] = sid
             steps.append({"spool": spools[sid], "from": cur[sid], "to": t, "hold": False, "ams": spools[sid]["status"] == "in_use"})
             cur[sid] = t; del pending[sid]; moved = True
         if moved:
@@ -1131,7 +1178,7 @@ def ideal_layout(conn: sqlite3.Connection) -> dict:
         multi = multi_cabs()
         one = {r["id"] for r in conn.execute("SELECT id, cabinet FROM slots WHERE kind = 'cabinet'") if r["cabinet"] not in multi}
         may = _open_slots(conn, s["product_id"], s["line"])
-        cand = [x for x in free_slots_ordered(conn) if x not in used and not (taken and x in one) and x in may]
+        cand = _not_kept(conn, s["product_id"], [x for x in free_slots_ordered(conn) if x not in used and not (taken and x in one) and x in may])
         pick = next((x for x in cand if x.startswith(db.cab_prefix(home))), cand[0] if cand else s["slot_id"])
         target[s["id"]] = pick; used.add(pick)
     return target
@@ -1192,6 +1239,8 @@ def reorg_plan(conn: sqlite3.Connection) -> list:
     occupied = {s["slot_id"] for s in spools if s["in_cabinet"]}
     target = {}
     opts, locks = db.slot_opts_by_id(), db.slot_locks(conn)
+    home = {ln: db.cab_prefix(db.home_cabinet(ln)) for ln in {s["line"] for s in spools}}      # once per line: each call reads the settings
+    order = free_slots_ordered(conn)
     for s in spools:
         if not s["in_cabinet"] or s["status"] == "in_use" or s.get("manual_place"):
             continue
@@ -1199,10 +1248,9 @@ def reorg_plan(conn: sqlite3.Connection) -> list:
             continue        # its slot is kept for this material
         if s["slot_id"] in locks:
             continue        # locked: it stays there
-        if not s["slot_id"].startswith(db.cab_prefix(db.home_cabinet(s["line"]))):
-            home = db.home_cabinet(s["line"])
+        if not s["slot_id"].startswith(home[s["line"]]):
             may = _open_slots(conn, s["product_id"], s["line"])
-            bs_free = [x for x in free_slots_ordered(conn) if x.startswith(db.cab_prefix(home)) and x in may and x not in occupied
+            bs_free = [x for x in order if x.startswith(home[s["line"]]) and x in may and x not in occupied
                        and x not in target.values()]
             if bs_free:
                 target[s["id"]] = bs_free[0]
@@ -1314,7 +1362,7 @@ def unlink_new(conn: sqlite3.Connection, spool_id: int, tag: dict) -> dict:
                  "updated_at = datetime('now', 'localtime') WHERE id = ?",
                  (b["tag_uid"], b["weight_g"], b["production"], b["tag_json"], b["received_at"], spool_id))
     log(conn, spool_id, "tag_released", tag["tray_uid"][:8])
-    new, _ = store_auto(conn, tag, s["product_id"])
+    new, _ = store_auto(conn, tag, s["product_id"], ordered=False)      # "I had it already" was the answer before
     _LINKED.pop(spool_id, None)
     return new
 
@@ -1353,14 +1401,16 @@ def create_product(conn: sqlite3.Connection, line: str, color_name: str,
     bambu_no = (bambu_no or "").strip() or None
     if bambu_no and not re.fullmatch(r"[0-9A-Za-z-]{1,16}", bambu_no):
         raise InventoryError("Please enter the Bambu Lab number as on the label (digits)")
+    if bambu_no and conn.execute("SELECT 1 FROM products WHERE bambu_no = ?", (bambu_no,)).fetchone():
+        raise InventoryError("There is already a color with this number. Choose it in the list.")
     if hex_color and not re.fullmatch(r"#[0-9A-Fa-f]{6}", hex_color):
         hex_color = None
     conn.execute("INSERT OR IGNORE INTO lines (name, zone) VALUES (?, ?)",
                  (line, ZONES.get(line, DEFAULT_ZONE)))
     line_id = conn.execute("SELECT id FROM lines WHERE name = ?", (line,)).fetchone()["id"]
-    cur = conn.execute("INSERT INTO products (line_id, color_name, name_de, name_en, bambu_no, hex) "
-                       "VALUES (?, ?, ?, ?, ?, ?)",
-                       (line_id, color_name, color_name, color_name, bambu_no or None, hex_color))
+    cur = conn.execute("INSERT INTO products (id, line_id, color_name, name_de, name_en, bambu_no, hex) "
+                       "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                       (db.next_product(conn), line_id, color_name, color_name, color_name, bambu_no or None, hex_color))
     return cur.lastrowid
 
 
@@ -1381,20 +1431,20 @@ def store_new(conn: sqlite3.Connection, tag: dict, product_id: int, slot_id: str
     return get_spool(conn, cur.lastrowid)
 
 
-def store_auto(conn: sqlite3.Connection, tag: dict, product_id: int, reserve: bool = False, prefer: str = "") -> tuple:
+def store_auto(conn: sqlite3.Connection, tag: dict, product_id: int, reserve: bool = False, prefer: str = "", ordered: bool = True) -> tuple:
     """Store a scanned spool without asking (spool, newly stored). The slot is chosen now, not when it was scanned: two spools
-    scanned quickly one after the other would get the same one. prefer: the order being scanned, before all others."""
+    scanned quickly one after the other would get the same one. prefer: the order being scanned, before all others. ordered: False for a spool that came with none."""
     old = conn.execute(SPOOL_SELECT + " WHERE s.tray_uid = ?", (tag["tray_uid"],)).fetchone()
     if old is not None:         # scanned twice (both sides of a spool), or another screen was faster
         return dict(old), False
     from . import insights
-    o = (insights.next_order(conn, product_id, prefer) if prefer else None) or insights.next_order(conn, product_id) or {}
+    o = ordered and ((insights.next_order(conn, product_id, prefer) if prefer else None) or insights.next_order(conn, product_id)) or {}
     slot = reserve_for(conn, _line_of(conn, product_id)) if reserve else propose_slot(conn, product_id)[0]
-    return store_new(conn, tag, product_id, slot, bool(o.get("refill")), o.get("price"), order=o.get("order") or ""), True
+    return store_new(conn, tag, product_id, slot, bool(o.get("refill")), o.get("price"), not_ordered=not ordered, order=o.get("order") or ""), True
 
 
 def _check_target(conn: sqlite3.Connection, product_id: int, slot_id: str,
-                  spool_id: Optional[int], force: bool = False) -> int:
+                  spool_id: Optional[int], force: bool = False, back: bool = False) -> int:
     slot = conn.execute("SELECT * FROM slots WHERE id = ?", (slot_id,)).fetchone()
     if slot is None:
         raise InventoryError(f"Slot {slot_id} doesn't exist")
@@ -1404,10 +1454,10 @@ def _check_target(conn: sqlite3.Connection, product_id: int, slot_id: str,
                           (slot_id,)).fetchone()
     if holder is not None and holder["id"] != spool_id:
         raise InventoryError(f"Slot {slot_id} is occupied")
-    same = color_blocks(conn, product_id, slot_id, (spool_id,))
+    same = None if back else color_blocks(conn, product_id, slot_id, (spool_id,))
     if same is not None:
         raise InventoryError(f"This filament is already in the cabinet ({same['slot_id']}). Further spools belong on the shelves.")
-    if not force:
+    if not force and not back:
         _check_lock(conn, product_id, slot_id)
     return 1
 
@@ -1516,6 +1566,8 @@ def _unempty(conn: sqlite3.Connection, s: dict) -> None:
 def _still_in_ams(conn: sqlite3.Connection, s: dict) -> None:
     """Undo of "empty" for a spool (s: as it was while empty) that never left the AMS: it is in its AMS slot again."""
     if s["status"] == "empty" and s["empty_ams"]:
+        if conn.execute("SELECT 1 FROM spools WHERE ams_slot = ? AND printer_id IS ? AND id != ?", (s["empty_ams"], s["printer_id"], s["id"])).fetchone():
+            return          # another spool sits there by now
         hand = not s["tray_uid"] or s["tray_uid"].startswith("NFC-")      # assigned by hand, the AMS can't read it
         conn.execute("UPDATE spools SET status = 'in_use', ams_slot = ?, ams_bound = ? WHERE id = ?", (s["empty_ams"], 1 if hand else 0, s["id"]))
         ams_free_slot(conn, s["id"])
@@ -1538,6 +1590,8 @@ def mark_empty(conn: sqlite3.Connection, spool_id: int) -> dict:
             _count_empty(conn, 1)   # the empty spool can now take a refill
         # still in the AMS: it keeps reporting the tag, the spool stays empty all the same (homeassistant.apply)
         conn.execute("UPDATE spools SET empty_counted = ?, empty_ams = ?, dryer_until = NULL WHERE id = ?", (1 if counted else 0, s["ams_slot"], spool_id))
+    from .stats import learn
+    learn(conn)
     successor = None
     if not freed and s["ams_slot"] and cabinet_spool(conn, s["product_id"]) is None:
         # it gave its slot free in the AMS: the next one from the reserve gets a free slot instead
@@ -1555,11 +1609,12 @@ def mark_empty(conn: sqlite3.Connection, spool_id: int) -> dict:
     return {"spool": get_spool(conn, spool_id), "freed_slot": freed, "successor": successor}
 
 
-def move(conn: sqlite3.Connection, spool_id: int, slot_id: str, manual: bool = False, force: bool = False) -> dict:
+def move(conn: sqlite3.Connection, spool_id: int, slot_id: str, manual: bool = False, force: bool = False, back: bool = False) -> dict:
     """Move a spool to another slot (the target must be free or a shelf). manual: the user picked the slot
-    on purpose, so "Reorganize" does not suggest moving it away again. force: also onto a slot locked for something else."""
+    on purpose, so "Reorganize" does not suggest moving it away again. force: also onto a slot locked for something else.
+    back: tidying up is undone, it lay there before (also with a second one of its color, from before that was switched off)."""
     s = get_spool(conn, spool_id)
-    in_cab = _check_target(conn, s["product_id"], slot_id, spool_id, force)
+    in_cab = _check_target(conn, s["product_id"], slot_id, spool_id, force, back)
     locks = db.slot_locks(conn)
     _unempty(conn, s)
     conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = ?, manual_place = ?, "
@@ -1636,6 +1691,12 @@ def overview(conn: sqlite3.Connection) -> dict:
             if k:
                 sl["lock"] = {"auto": k["auto"], "line_id": k["line_id"], "line": lines.get(k["line_id"]),
                               "product": names.get(k["product_id"])}
+    clean_keeps(conn)
+    for sid, pid in db.slot_keeps(conn).items():     # kept free for a color on the way: an empty one shows it
+        sl = next((x for x in slots if x["id"] == sid and not x["spools"]), None)
+        r = sl and conn.execute("SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (pid,)).fetchone()
+        if r:
+            sl["keep"] = dict(r)
     stats = {
         "cabinet_slots": sum(1 for s in slots if s["kind"] == "cabinet"),
         "cabinet_used": sum(1 for s in spools if s["in_cabinet"]),
@@ -1660,17 +1721,19 @@ def search(conn: sqlite3.Connection, q: str) -> dict:
         return {"spools": [dict(sp)] if sp else [], "missing": []}
     # BES-9: compared case-folded in Python (SQLite's LIKE folds ASCII only: "ü-s1", "GRÜN"); % and _ are plain characters
     conn.create_function("fold", 1, lambda v: str(v).casefold() if v is not None else None, deterministic=True)
-    like = "%" + re.sub(r"([\\%_])", r"\\\1", q.strip().casefold()) + "%"
-    lk = lambda x: f"fold({x}) LIKE ? ESCAPE '\\'"
-    match = "(" + " OR ".join(lk(x) for x in ("p.name_de", "p.name_en", "p.bambu_no", "l.name",
-                                              "(l.name || ' ' || p.name_de)", "(l.name || ' ' || p.name_en)")) + ")"
+    # every word counts for itself: "PLA black" finds PLA Basic Black too
+    words = ["%" + re.sub(r"([\\%_])", r"\\\1", w) + "%" for w in q.casefold().split()[:8]] or ["%"]
+    prod = ("p.name_de", "p.name_en", "p.color_name", "p.bambu_no", "l.name")
+    hit = lambda cols: " AND ".join("(" + " OR ".join(f"fold({x}) LIKE ? ESCAPE '\\'" for x in cols) + ")" for _ in words)
+    args = lambda cols: [w for w in words for _ in cols]
+    own = prod + ("s.slot_id", "s.note")     # OPT-3: the note
     spools = [dict(r) for r in conn.execute(
-        SPOOL_SELECT + f" WHERE s.status != 'empty' AND ({match} OR {lk('s.slot_id')} OR {lk('s.note')}) "     # OPT-3: the note
-        "ORDER BY s.in_cabinet DESC, l.name, p.bambu_no", (like,) * 8)]
+        SPOOL_SELECT + f" WHERE s.status != 'empty' AND {hit(own)} "
+        "ORDER BY s.in_cabinet DESC, l.name, p.bambu_no", args(own))]
     missing = [dict(r) for r in conn.execute(
         "SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id "
-        f"WHERE {match} AND NOT EXISTS (SELECT 1 FROM spools s WHERE s.product_id = p.id "
-        "AND s.status != 'empty') ORDER BY l.name, p.bambu_no LIMIT 30", (like,) * 6)]
+        f"WHERE {hit(prod)} AND NOT EXISTS (SELECT 1 FROM spools s WHERE s.product_id = p.id "
+        "AND s.status != 'empty') ORDER BY l.name, p.bambu_no LIMIT 30", args(prod))]
     return {"spools": spools, "missing": missing}
 
 
@@ -1682,8 +1745,8 @@ def catalog(conn: sqlite3.Connection) -> list:
         "  (SELECT COUNT(*) FROM spools s WHERE s.product_id = p.id AND s.status != 'empty') AS owned, "
         "  (SELECT slot_id FROM spools s WHERE s.product_id = p.id AND s.in_cabinet = 1) AS cabinet_slot, "
         "  EXISTS (SELECT 1 FROM spools s WHERE s.product_id = p.id) AS ever "      # had a spool once: default minimum applies
-        "FROM products p JOIN lines l ON l.id = p.line_id WHERE COALESCE(l.brand, '') = '' "   # Bambu Lab lines only
-        "ORDER BY l.name, p.bambu_no").fetchall()
+        "FROM products p JOIN lines l ON l.id = p.line_id "
+        "ORDER BY l.name, p.bambu_no, p.color_name").fetchall()
     lines: dict = {}
     for r in rows:
         lines.setdefault(r["line"], []).append(dict(r))
@@ -1694,11 +1757,12 @@ def catalog(conn: sqlite3.Connection) -> list:
         # colours Bambu Lab no longer sells do not count as missing (only shown when switched on in the options)
         active = [p for p in products if not p["discontinued"]]
         owned = sum(1 for p in active if p["owned"])
-        out.append({"line": name, "total": len(active), "owned": owned,
+        out.append({"line": name, "brand": products[0]["brand"], "total": len(active), "owned": owned,
                     "complete": owned == len(active), "products": products,
                     "info": {**info["lines"][name], "as_of": info.get("as_of")} if name in info.get("lines", {}) else None})
-    # beta.15: material groups (PLA, PETG, ABS/ASA, TPU, engineering, supports), lines Bambu Lab no longer sells last in their group
-    out.sort(key=lambda x: (order.get(x["line"], len(order)), x["line"]))
+    # beta.15: material groups (PLA, PETG, ABS/ASA, TPU, engineering, supports), lines Bambu Lab no longer sells last in their group;
+    # the user's own brands after them
+    out.sort(key=lambda x: (bool(x["brand"]), order.get(x["line"], len(order)), x["line"]))
     return out
 
 
@@ -1732,6 +1796,9 @@ RESET_WORD = "RESET"
 def reset_storage(conn: sqlite3.Connection) -> int:
     """Remove all spools. Catalog, tag mappings and slots stay."""
     n = conn.execute("SELECT COUNT(*) FROM spools").fetchone()[0]
+    for r in conn.execute("SELECT id FROM spools").fetchall():      # new spools start at number 1 again: old prints must not show them
+        _forget_in_prints(conn, get_spool(conn, r["id"]))
+    conn.execute("DELETE FROM usage")
     conn.execute("UPDATE events SET spool_id = NULL")
     conn.execute("DELETE FROM spools")
     conn.execute("DELETE FROM slot_locks")
@@ -1884,7 +1951,7 @@ def ams_candidates(conn: sqlite3.Connection, tray: dict, limit: int = 30) -> lis
     """Products to pick from when the AMS color is not in the catalog: same material first, then by color."""
     hexc = (tray.get("color") or "")[:7].lower()
     rows = [dict(r) for r in conn.execute(
-        "SELECT p.id, p.color_name, p.name_en, p.name_de, p.bambu_no, p.hex, p.material_id, l.name AS line "
+        "SELECT p.id, p.color_name, p.name_en, p.name_de, p.bambu_no, p.hex, p.colors, p.material_id, l.name AS line "
         "FROM products p JOIN lines l ON l.id = p.line_id WHERE p.in_catalog = 1 OR EXISTS "
         "(SELECT 1 FROM spools s WHERE s.product_id = p.id)").fetchall()]
     same = tray.get("filament_id") or ""
@@ -1897,7 +1964,7 @@ def ams_candidates(conn: sqlite3.Connection, tray: dict, limit: int = 30) -> lis
         for r in rows:
             r["same"] = (r["line"] or "").upper().split(" ")[0] == typ.split(" ")[0]
     rows.sort(key=lambda r: (not r["same"], r["dist"]))
-    return [{k: r[k] for k in ("id", "color_name", "name_en", "name_de", "bambu_no", "hex", "line", "same")}
+    return [{k: r[k] for k in ("id", "color_name", "name_en", "name_de", "bambu_no", "hex", "colors", "line", "same")}
             for r in rows[:limit]]
 
 
@@ -1981,8 +2048,8 @@ def _no_tag_tray(tray: dict) -> bool:
 def assign_candidates(conn: sqlite3.Connection, tray: dict, refill: bool = False) -> list:
     """Spools from storage that may sit in this AMS slot: not empty, not in an AMS. Spools without a Bambu tag first,
     then the same material (AMS type vs. line name), then the closest color.
-    refill: put in during a print (the AMS reads a chip only afterwards): spools from the reserve first, oldest first,
-    the same color first; once the AMS reads the chip, PixxelSpool corrects a wrong guess by itself."""
+    refill: put in during a print (the AMS reads a chip only afterwards): the same material first, then spools from the
+    reserve, the same color first, oldest first; once the AMS reads the chip, PixxelSpool corrects a wrong guess by itself."""
     hexc = (tray.get("color") or "")[:7].lower()
     typ = (tray.get("type") or "").upper().split(" ")[0]
     rows = [dict(r) for r in conn.execute(
@@ -1995,7 +2062,7 @@ def assign_candidates(conn: sqlite3.Connection, tray: dict, refill: bool = False
     if refill:
         for r in rows:
             r["reserve"] = bool(r["slot_id"]) and not r["in_cabinet"]
-        rows.sort(key=lambda r: (not r["reserve"], r["dist"] > 3000 if hexc else False, not r["same"], r["received_at"] or "9999", r["id"]))
+        rows.sort(key=lambda r: (not r["same"], not r["reserve"], max(r["dist"], 3000) if hexc else 0, r["received_at"] or "9999", r["id"]))
     else:
         rows.sort(key=lambda r: (r["chip"], not r["same"], r["dist"], r["id"]))
     return [{k: r.get(k) for k in ("id", "line", "brand", "color_name", "name_en", "name_de", "hex", "colors", "slot_id",
@@ -2017,9 +2084,13 @@ def assign_ams(conn: sqlite3.Connection, tray: dict, spool_id: int) -> dict:
         raise InventoryError("Spool is marked as empty")
     if s["ams_slot"]:
         raise InventoryError("This spool is already in the AMS")
-    # what it was before, with its slot ("stored@S-1-2"), for a wrong choice (unbind_back)
-    conn.execute("UPDATE spools SET ams_prev = (CASE WHEN needs_return = 1 THEN 'return' ELSE status END) || COALESCE('@' || slot_id, ''), "
-                 "status = 'in_use', ams_slot = ?, printer_id = ?, ams_bound = 1, ams_auto = 0, dryer_until = NULL, "
+    # what it was before, with its slot ("stored@S-1-2"), for a wrong choice (unbind_back). A new spool is opened now and full
+    # ("stored*@S-1-2"): the printer can't measure one without a chip
+    new = not s["opened_at"] and s["remain_pct"] is None
+    if new:
+        conn.execute("UPDATE spools SET opened_at = date('now','localtime'), remain_pct = 100 WHERE id = ?", (spool_id,))
+    conn.execute("UPDATE spools SET ams_prev = (CASE WHEN needs_return = 1 THEN 'return' ELSE status END) || "
+                 f"'{'*' if new else ''}' || COALESCE('@' || slot_id, ''), status = 'in_use', ams_slot = ?, printer_id = ?, ams_bound = 1, ams_auto = 0, dryer_until = NULL, "
                  "needs_return = 0, updated_at = datetime('now','localtime') WHERE id = ?", (tray["name"], pid, spool_id))
     if s["slot_id"] is None:
         slot, in_cab = propose_slot(conn, s["product_id"])
@@ -2033,6 +2104,9 @@ def unbind_back(conn: sqlite3.Connection, spool_id: int) -> None:
     """A spool assigned by hand to an AMS slot was the wrong one: it is where it was before, on its old slot too."""
     s = get_spool(conn, spool_id)
     prev, _, slot = str(s["ams_prev"] or "").partition("@")
+    if prev.endswith("*") and s["remain_pct"] == 100 and not s["weighed"]:      # nothing printed with it: still unopened
+        conn.execute("UPDATE spools SET opened_at = NULL, remain_pct = NULL WHERE id = ?", (spool_id,))
+    prev = prev.rstrip("*")
     prev = prev if prev in ("stored", "in_use", "return") else "stored"
     conn.execute("UPDATE spools SET status = ?, ams_slot = NULL, printer_id = NULL, needs_return = ?, ams_bound = 0, ams_prev = NULL, "
                  "updated_at = datetime('now','localtime') WHERE id = ?",
@@ -2057,18 +2131,27 @@ def unassign_ams(conn: sqlite3.Connection, spool_id: int) -> dict:
     return get_spool(conn, spool_id)
 
 
-def use_grams(conn: sqlite3.Connection, spool_id: int, grams: float) -> None:
+def taken_out(conn: sqlite3.Connection, spool_id: int) -> None:
+    """Taken out of its AMS slot or off the external holder: to be put back (the AMS, or a scale there, noticed it)."""
+    conn.execute("UPDATE spools SET ams_slot = NULL, printer_id = NULL, needs_return = 1 WHERE id = ?", (spool_id,))
+    ams_back_slot(conn, spool_id)     # it gave its slot free while in the AMS: a free slot, else the reserve
+    rare_back(conn, spool_id)         # from the reserve for rarely used colors: back into storage if there is room
+    log(conn, spool_id, "from_ams", "to put back")
+
+
+def use_grams(conn: sqlite3.Connection, spool_id: int, grams: float) -> float:
     """A print used this many grams of a spool the AMS can't measure (no Bambu tag): lower its remaining percent.
-    Unknown remaining amount counts as a full spool, like in the statistics."""
+    Unknown remaining amount counts as a full spool, like in the statistics. Returns by how many points it went down."""
     s = get_spool(conn, spool_id)
     if grams <= 0 or s["status"] == "empty":
-        return
+        return 0
     net = float(s["weight_g"] or s["net_g"] or 1000)
     base = float(s["remain_pct"]) if s["remain_pct"] is not None else 100.0
     pct = round(max(0.0, base - grams * 100 / net), 1)
     conn.execute("UPDATE spools SET remain_pct = ?, opened_at = COALESCE(opened_at, date('now','localtime')), "
                  "updated_at = datetime('now','localtime') WHERE id = ?", (pct, spool_id))
     conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
+    return round(base - pct, 2)
 
 
 def refill_on_spool(conn: sqlite3.Connection, spool_id: int, used_empty_spool: bool) -> dict:
@@ -2207,11 +2290,11 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
         try:
             if action in ("price", "dried", "reserve"):
                 before = get_spool(conn, sid)
-                undo.append({"id": sid, "price": before.get("price"), "dried_at": before.get("dried_at"),
+                undo.append({"id": sid, "price": before.get("price"), "price_own": before.get("price_own"), "dried_at": before.get("dried_at"),
                              "slot_id": before.get("slot_id"), "in_cabinet": before.get("in_cabinet")})
             if action == "price":
                 get_spool(conn, sid)
-                conn.execute("UPDATE spools SET price = ? WHERE id = ?", (price, sid))
+                conn.execute("UPDATE spools SET price = ?, price_own = 1 WHERE id = ?", (price, sid))
             elif action == "empty":
                 mark_empty(conn, sid)
             elif action == "reserve":
@@ -2242,7 +2325,7 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
             skipped.append({"id": sid, "error": "Spool not found"})
             continue
         if action == "price":
-            conn.execute("UPDATE spools SET price = ? WHERE id = ?", (it["price"], sid))
+            conn.execute("UPDATE spools SET price = ?, price_own = ? WHERE id = ?", (it["price"], it.get("price_own") or 0, sid))
         elif action == "dried":
             conn.execute("UPDATE spools SET dried_at = ? WHERE id = ?", (it["dried_at"], sid))
             conn.execute("DELETE FROM events WHERE id > ? AND spool_id = ? AND action = 'dried'", (after, sid))

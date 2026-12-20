@@ -3,7 +3,6 @@
 Writes a consistent copy to data/backups/inventory-YYYY-MM-DD.db, deletes copies older than --keep days and then
 uploads to the network share if one is configured (see offsite.py). Run by the systemd timer from install.sh."""
 import argparse
-import sqlite3
 from datetime import date, timedelta
 
 from . import db
@@ -14,19 +13,16 @@ def run(keep: int = 30) -> str:
     folder = db.DATA_DIR / "backups"
     folder.mkdir(exist_ok=True)
     target = folder / f"inventory-{date.today():%Y-%m-%d}.db"
-    src = db.connect()
-    dst = sqlite3.connect(str(target))
-    try:
-        src.backup(dst)
-    finally:
-        dst.close(); src.close()
-    db._keep_settings(target)
+    with db._copying:
+        db.copy_to(target)
     db.prune_backups(keep)                          # backups before actions (deleting, stock check …)
     day = f"{date.today() - timedelta(days=keep):%Y-%m-%d}"
     for old in folder.glob("inventory-????-??-??.db"):
         if old.name < f"inventory-{day}.db":
             old.unlink()
             old.with_name(old.stem + "-settings.json").unlink(missing_ok=True)
+    from . import invoice
+    invoice.tidy(keep)
     return target.name
 
 
