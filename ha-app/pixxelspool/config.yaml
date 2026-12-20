@@ -2,7 +2,7 @@
 # .github/workflows/ha-app.yml; this folder only packs it. Repository for Home Assistant: https://github.com/coyote1/PixxelSpool
 name: PixxelSpool (Fork)
 # = image tag on GHCR (ghcr.io/coyote1/pixxelspool-ha). Written by the workflow ha-app.yml once the image is pushed.
-version: "1.4.0-beta.1-fork.0"   # set by .github/workflows/ha-app.yml after each image build
+version: "1.4.0-beta.1-fork.2"   # set by .github/workflows/ha-app.yml after each image build
 slug: pixxelspool
 description: Companion for Bambu Lab printers – filament storage, NFC, AMS sync, print archive
 url: https://github.com/coyote1/PixxelSpool
