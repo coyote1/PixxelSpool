@@ -1,0 +1,38 @@
+# Wireless scale firmware (ESPHome, CYD): compile it and keep the binaries as a download of the run
+# (Actions > Wireless scale firmware > the run > Artifacts). Flash factory.bin with https://web.esphome.io the first
+# time, later updates go over Wi-Fi with "esphome run" or the ESPHome dashboard.
+name: Wireless scale firmware
+
+on:
+  push:
+    paths:
+      - "firmware/esphome-scale/**"
+      - "firmware/esphome-reader/components/**"
+      - ".github/workflows/scale-firmware.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - name: ESPHome
+        run: pip install esphome==2026.11.1
+      - name: Compile
+        run: esphome compile firmware/esphome-scale/pixxelspool-scale-cyd.yaml
+      - name: Collect
+        run: |
+          mkdir out
+          b=firmware/esphome-scale/.esphome/build/pixxelspool-scale/build
+          cp "$b/firmware.factory.bin" out/pixxelspool-scale-cyd.factory.bin
+          cp "$b/firmware.ota.bin" out/pixxelspool-scale-cyd.ota.bin
+      - uses: actions/upload-artifact@v7
+        with:
+          name: pixxelspool-scale-cyd
+          path: out
