@@ -1,0 +1,18 @@
+configuration:
+  direct_access:
+    name: Directe toegang in je thuisnetwerk
+    description: >-
+      PixxelSpool antwoordt ook op poort 8000 in je thuisnetwerk: voor je telefoon, de QR-codes op etiketten en de
+      draadloze lezer. Stel in PixxelSpool een app-wachtwoord in (Opties › Systeem › Wachtwoord). Uitgeschakeld opent
+      PixxelSpool alleen in de zijbalk van Home Assistant.
+  reset_password:
+    name: Wachtwoord resetten
+    description: >-
+      App-wachtwoord vergeten? Zet dit aan en start de app opnieuw: het wachtwoord wordt verwijderd, je gegevens
+      blijven ongewijzigd. De optie zet zichzelf daarna weer uit.
+  sidebar_icon:
+    name: Pictogram in de zijbalk
+    description: >-
+      Een pictogramnaam uit Home Assistant, bijv. mdi:printer-3d of mdi:printer-3d-nozzle (standaard). Leeg =
+      standaard. Geldt na een herstart van de app en het opnieuw laden van de pagina. Het PixxelSpool-logo in één
+      kleur (pixxelspool:logo) heeft eerst een klein bestand nodig, zie het tabblad Documentatie.

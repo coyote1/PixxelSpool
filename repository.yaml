@@ -1,0 +1,5 @@
+# Home Assistant app repository: add https://github.com/coyote1/PixxelSpool under Settings › Apps › App store ›
+# ⋮ › Repositories. The app is in ha-app/pixxelspool; its image is built by .github/workflows/ha-app.yml.
+name: PixxelSpool (Fork coyote1)
+url: https://github.com/coyote1/PixxelSpool
+maintainer: coyote1
