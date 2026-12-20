@@ -309,7 +309,7 @@ dropout while you move the wires. Details: [`firmware/esphome-reader`](firmware/
 A spool holder to print yourself, with a load cell and an NFC reader. Hang the external spool of your printer on it:
 PixxelSpool recognizes it by its tag and shows live what is left. After every print the rest is right without weighing.
 
-It comes as a table stand and for the wall, the print files are on [MakerWorld](https://makerworld.com/en/@pixxelhoff). The holder for the H2 series is
+It comes as a table stand and for the wall, the print files are on [MakerWorld](https://makerworld.com/en/models/3860877). The holder for the H2 series is
 still to come, more Bambu Lab printers follow bit by bit.
 
 The [build page](https://pixxelhoff.github.io/PixxelSpool/reader/#device=scale) has the parts list, wiring, assembly and
