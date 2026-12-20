@@ -1,4 +1,4 @@
-"""Pairing with the PixxelSpool integration in Home Assistant (HACS).
+"""Pairing with the PixxelSpool integration in Home Assistant (installed from its Marketplace).
 
 The options show a 6-digit code (valid for 10 minutes). Home Assistant sends it once, while the integration is set up,
 to /api/ha/pair and gets its own long key back. Only a hash of the key is stored (data/ha_links.json). The integration

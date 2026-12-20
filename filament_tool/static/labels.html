@@ -4,7 +4,7 @@
 <link rel="icon" href="static/favicon-32.png">
 <style>
 :root { --accent: #d81b78; --ink: #1d1d1b; --quiet: #6b6a65; --line: #dddad3; --bg: #eceae5; --card: #fff; --blue: #1f6feb; }
-* { box-sizing: border-box; }
+* { box-sizing: border-box; } html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
 body { margin: 0; font-family: -apple-system, system-ui, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
 .app { display: grid; grid-template-columns: 330px 1fr; min-height: 100vh; }
 .side { background: var(--card); border-right: 1px solid var(--line); padding: 18px 18px 30px; position: sticky; top: 0; height: 100vh; overflow-y: auto; }
@@ -417,7 +417,7 @@ function spoolLabel(it) {
     ${dot ? `<span class="sw2" style="width:${dot.toFixed(2)}mm;height:${dot.toFixed(2)}mm;background:${esc(swatchBg(it))}"></span>` : ""}
     <div class="txt" style="gap:${(h * 0.025).toFixed(2)}mm">
       ${top ? `<span class="k" style="font-size:${small.toFixed(2)}mm">${esc(top)}</span>` : ""}
-      ${name ? `<span class="c" style="font-size:${big.toFixed(2)}mm">${port && S.swatch && !S.black ? `<i class="sw3" style="background:${esc(swatchBg(it))}"></i>` : ""}${esc(name)}</span>` : ""}
+      ${name ? `<span class="c" style="font-size:${big.toFixed(2)}mm">${port && S.swatch && !S.black ? `<i class="sw3" style="background:${esc(swatchBg(it))}"></i>` : ""}${esc(name).replace(/\//g, "/<wbr>")}</span>` : ""}
       ${det ? `<span class="d" style="font-size:${small.toFixed(2)}mm">${esc(det)}</span>` : ""}
       ${place ? `<span class="p" style="font-size:${(small * 1.12).toFixed(2)}mm">${esc(place)}</span>` : ""}
       ${!top && !name && !det && !place ? `<span class="c" style="font-size:${big.toFixed(2)}mm">#${it.id}</span>` : ""}</div>

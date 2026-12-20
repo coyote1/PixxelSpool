@@ -35,7 +35,8 @@ SLEEP_MIN = max(1, int(os.environ.get("PIXXELSPOOL_WREADER_SLEEP_MIN") or 10))  
 SLEEP_CHOICES = (0, 5, 10, 30, 60)   # per reader in the options; 0 = never sleep (reader on a cable, no wake button)
 LOW_BATTERY = 20            # % at or below which "Today" warns while the notice is off (settings.reader_low_pct = 0)
 # newest reader firmware in firmware/esphome-reader (fw_version there); keep both in step, tools/i18n.py does not check it
-FW_LATEST = "0.5.4-esphome"
+FW_LATEST = "0.5.5-esphome"
+FW_SCALE = "0.9.2-esphome"  # the same for the PixxelScale (pixxelscale.yaml)
 FW_OTA_SINCE = (0, 5, 1)    # #129: from this version on a reader can update itself over Wi-Fi
 # where the reader fetches its update (the browser installer's folder, built by .github/workflows/reader-firmware.yml)
 FW_BASE = os.environ.get("PIXXELSPOOL_READER_FW_BASE") or "https://pixxelhoff.github.io/PixxelSpool/reader/"
@@ -46,6 +47,7 @@ _lock = threading.Lock()
 _code: dict = {"code": "", "until": 0.0, "fails": 0}
 _live: dict = {}            # id -> {"last_seen": time, "battery": %, "mv": ..., "rssi": ..., "fw": ...} (not saved)
 _on_change: Callable[[], None] = lambda: None
+scale_about: Callable[[dict], dict] = lambda r: {}      # what hangs on a scale (scales.py)
 
 
 class PairError(ValueError):
@@ -60,6 +62,41 @@ def set_listener(fn: Callable[[], None]) -> None:
     """fn() is called when the list or the state of a reader changes (main.py broadcasts it to the open pages)."""
     global _on_change
     _on_change = fn
+
+
+def changed() -> None:
+    _on_change()
+
+
+def latest(reader: dict) -> str:
+    """The newest firmware for this kind of device."""
+    return FW_SCALE if reader.get("kind") == "scale" else FW_LATEST
+
+
+def entries() -> list:
+    return _load()["readers"]
+
+
+def entry(rid: str) -> Optional[dict]:
+    return next((r for r in _load()["readers"] if r["id"] == rid), None)
+
+
+def state(rid: str) -> dict:
+    """What its last hello said (empty: none since the start)."""
+    return _live.get(rid, {})
+
+
+def keep(reader: dict, **changes) -> None:
+    """Save these fields of a reader (None removes one)."""
+    with _lock:
+        data = _load()
+        for r in data["readers"]:
+            if r["id"] == reader["id"]:
+                for x in (r, reader):
+                    x.update(changes)
+                    for k in [k for k in changes if changes[k] is None]:
+                        x.pop(k)
+        _save(data)
 
 
 def _load() -> dict:
@@ -106,7 +143,17 @@ def code_active() -> bool:
     return bool(_code["code"]) and time.time() < _code["until"]
 
 
-def pair(code: str, name: str = "", fw: str = "", hw: str = "") -> dict:
+def current_code() -> str:
+    """The code shown right now, or a new one."""
+    return _code["code"] if code_active() else new_code()["code"]
+
+
+def _dev(v) -> str:
+    """The name of the device in the network, unique by the end of its MAC (from firmware 0.5.5)."""
+    return re.sub(r"[^A-Za-z0-9-]", "", str(v or ""))[:63]
+
+
+def pair(code: str, name: str = "", fw: str = "", hw: str = "", dev: str = "") -> dict:
     """Called by the reader with the code it was given. Returns {"id", "token", "name"}."""
     code = re.sub(r"\D", "", str(code or ""))
     with _lock:
@@ -121,14 +168,25 @@ def pair(code: str, name: str = "", fw: str = "", hw: str = "") -> dict:
                 burned = True
         else:
             data = _load()
-            if len(data["readers"]) >= MAX_READERS:
+            scale = "pixxelscale" in str(hw or "").lower()      # the scale firmware says so in its board name
+            dev = _dev(dev)
+            # paired again: it stays the same reader, with its name, place and calibration
+            old = next((r for r in data["readers"] if dev and r.get("dev") == dev), None)
+            if old is None and len(data["readers"]) >= MAX_READERS:
                 raise PairError("Too many wireless readers")
-            rid = secrets.token_hex(4)
+            rid = old["id"] if old else secrets.token_hex(4)
             token = secrets.token_urlsafe(32)
-            n = len(data["readers"]) + 1
-            entry = {"id": rid, "name": _clean_name(name, f"Wireless reader {n}"), "token": _hash(token),
-                     "fw": str(fw or "")[:20], "hw": str(hw or "")[:60], "paired": int(time.time())}
-            data["readers"].append(entry)
+            names, n = {r["name"] for r in data["readers"]}, 1
+            while (f"PixxelScale {n}" if scale else f"Wireless reader {n}") in names:
+                n += 1
+            entry = {"id": rid, "name": _clean_name(name, f"PixxelScale {n}" if scale else f"Wireless reader {n}"), "token": _hash(token),
+                     "fw": str(fw or "")[:20], "hw": str(hw or "")[:60], "paired": int(time.time()),
+                     **({"kind": "scale"} if scale else {}), **({"dev": dev} if dev else {})}
+            if old:
+                entry = {**old, **entry, "name": old["name"]}
+                data["readers"][data["readers"].index(old)] = entry
+            else:
+                data["readers"].append(entry)
             _save(data)
             _code.update(code="", until=0.0, fails=0)
             _live[rid] = {"last_seen": time.time(), "fw": entry["fw"]}
@@ -173,7 +231,11 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
     rid = reader["id"]
     st = _live.setdefault(rid, {})
     was_online = online(rid)
-    old = (st.get("battery"), st.get("charging"), st.get("nfc"), st.get("shaky"))
+    def told() -> tuple:
+        return tuple(st.get(k) for k in ("battery", "charging", "nfc", "shaky", "on", "steady", "cell", "calibrated"))
+    old, old_g = told(), st.get("grams")
+    grams = payload.get("grams")
+    grams = _num(grams, -20000, 20000) if isinstance(grams, (int, float)) and not isinstance(grams, bool) and grams == grams else None
     pct, mv, rssi = _num(payload.get("battery"), 0, 100), _num(payload.get("mv"), 0, 6000), _num(payload.get("rssi"), -120, 0)
     # #127 (firmware 0.5.1): the reader says goodbye right before it goes to sleep: show "asleep" at once
     sleeping = payload.get("sleeping") is True
@@ -183,24 +245,35 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
               # firmware 0.5.2: false = the NFC module (PN532) does not answer (loose contact); None = older firmware
               nfc=payload["nfc"] if isinstance(payload.get("nfc"), bool) else None,
               # firmware 0.5.4: it answers, but with dropouts (loose contact)
-              shaky=payload.get("shaky") is True)
+              shaky=payload.get("shaky") is True,
+              # PixxelScale: what hangs on it now, and whether its load cell answers ("none" = no HX711, "range" = no cell)
+              grams=None if grams is None else int(round(grams)), steady=payload.get("steady") is True, on=payload.get("on") is True,
+              cell=payload["cell"] if payload.get("cell") in ("ok", "none", "range") else None,
+              calibrated=payload["calibrated"] if isinstance(payload.get("calibrated"), bool) else None)
+    kind = "scale" if payload.get("kind") == "scale" else "reader"
     hw = str(payload.get("hw") or "")[:60]       # sent since firmware 0.4.0 (board can change after reflashing)
     ip = _ip(payload.get("ip")) or _ip(client_ip)   # #106: link to the reader's own page
     # #105 (firmware 0.5.0): the sleep time was changed on the reader's own page: that change is the newest
     local = _num(payload.get("sleep_min"), 0, 240) if payload.get("sleep_local") is True else None
     local = int(local) if local is not None and int(local) in SLEEP_CHOICES else None
-    changes = {}
+    changes, r_cal = {}, reader.get("cal")
     if st["fw"] != reader.get("fw"):
         changes["fw"] = st["fw"]
     if hw and hw != reader.get("hw"):
         changes["hw"] = hw
+    if kind != (reader.get("kind") or "reader"):
+        changes["kind"] = kind
     if ip and ip != reader.get("ip"):
         changes["ip"] = ip
+    if _dev(payload.get("dev")) and reader.get("dev") != _dev(payload.get("dev")):
+        changes["dev"] = _dev(payload.get("dev"))
     # #104: keep the last battery reading, so a sleeping reader still shows it (saved only when it changes)
     if st["battery"] is not None and st["battery"] != reader.get("bat"):
         changes.update(bat=st["battery"], bat_ts=int(time.time()))
     if local is not None and local != reader.get("sleep_min"):
         changes["sleep_min"] = local
+    if st["calibrated"] is not None and st["calibrated"] != r_cal:
+        changes["cal"] = st["calibrated"]        # kept over a restart of PixxelSpool, like the battery
     if changes:
         with _lock:
             data = _load()
@@ -213,7 +286,7 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
         st["off_told"] = st["last_seen"]
         st.pop("charging", None)
     ota = st.get("ota_until", 0) > time.time() and not st.get("ota_sent")
-    if st.get("ota_until") and st["fw"] == FW_LATEST:      # updated: done
+    if st.get("ota_until") and st["fw"] == latest(reader):      # updated: done
         st.pop("ota_until", None); st.pop("ota_sent", None)
         st["ota_result"] = ("ok", time.time())
         log.info("wireless reader %s: firmware updated to %s", rid, st["fw"])
@@ -225,7 +298,7 @@ def hello(reader: dict, payload: dict, client_ip: str = "") -> dict:
         st["ota_result"] = ("failed", time.time())
         log.warning("wireless reader %s: firmware update did not arrive, still %s", rid, st["fw"])
         _on_change()
-    elif sleeping or not was_online or old != (st.get("battery"), st.get("charging"), st.get("nfc"), st.get("shaky")) or "sleep_min" in changes or "ip" in changes or "hw" in changes:
+    elif sleeping or not was_online or old != told() or abs((st["grams"] or 0) - (old_g or 0)) >= 2 or "sleep_min" in changes or "ip" in changes or "hw" in changes:
         _on_change()
     out = {"ok": True, "name": reader["name"], "sleep_min": sleep_minutes(reader)}
     if ota and not sleeping:
@@ -263,29 +336,30 @@ def request_update(rid: str) -> None:
         raise ValueError("This reader can only be updated over the USB cable")
     # the new firmware is built and published after the release: until then the installer page still has the old
     # one, and the reader would only install that again
-    pub = _published_version()
-    if pub and pub != FW_LATEST:
+    pub = _published_version("manifest-scale.json" if r.get("kind") == "scale" else "manifest.json")
+    if pub and pub != latest(r):
         raise ValueError("The new reader firmware is still being published. Try again in a few minutes.")
     st.update(ota_until=time.time() + OTA_SECONDS, ota_sent=False, ota_at=time.time())
     st.pop("ota_result", None)
     _on_change()
 
 
-_pub_cache = {"at": 0.0, "version": None}
+_pub_cache: dict = {}       # manifest -> (when, version)
 
 
-def _published_version() -> Optional[str]:
-    """Version of the firmware on the installer page (manifest.json), None when it can't be read (no internet:
+def _published_version(manifest: str) -> Optional[str]:
+    """Version of the firmware on the installer page, None when it can't be read (no internet:
     then the update is ordered anyway, the reader may still reach it)."""
-    if time.time() - _pub_cache["at"] < 60:
-        return _pub_cache["version"]
+    at, version = _pub_cache.get(manifest, (0.0, None))
+    if time.time() - at < 60:
+        return version
     import urllib.request
     try:
-        with urllib.request.urlopen(FW_BASE + "manifest.json", timeout=5) as resp:
+        with urllib.request.urlopen(FW_BASE + manifest, timeout=5) as resp:
             version = json.loads(resp.read(65536).decode("utf-8")).get("version") or None
     except Exception:
         version = None
-    _pub_cache.update(at=time.time(), version=version)
+    _pub_cache[manifest] = (time.time(), version)
     return version
 
 
@@ -306,9 +380,9 @@ def _fw_tuple(v: str) -> tuple:
     return tuple(int(x) for x in re.findall(r"\d+", (v or "").split("-")[0])[:3])
 
 
-def fw_outdated(fw: str) -> bool:
+def fw_outdated(fw: str, newest: str = FW_LATEST) -> bool:
     """True when the reader runs an ESPHome firmware older than the one in this PixxelSpool version."""
-    return bool(fw) and "esphome" in fw and _fw_tuple(fw) < _fw_tuple(FW_LATEST)
+    return bool(fw) and "esphome" in fw and _fw_tuple(fw) < _fw_tuple(newest)
 
 
 def parse_scan(payload: dict) -> dict:
@@ -390,7 +464,10 @@ def listing() -> dict:
         on = online(r["id"])
         # #104: while it sleeps the last known value (also kept over a restart of PixxelSpool)
         bat = None if _no_battery(r) else st.get("battery") if on and st.get("battery") is not None else r.get("bat")
-        out.append({"id": r["id"], "name": r["name"], "fw": fw, "hw": r.get("hw", ""),
+        out.append({"id": r["id"], "name": r["name"], "fw": fw, "hw": r.get("hw", ""), "kind": r.get("kind") or "reader",
+                    **({"grams": st.get("grams") if on else None, "steady": on and bool(st.get("steady")), "on": on and bool(st.get("on")),
+                        "cell": st.get("cell") if on else None, "calibrated": st["calibrated"] if st.get("calibrated") is not None else r.get("cal"),
+                        **scale_about(r)} if r.get("kind") == "scale" else {}),
                     "online": on, "last_seen": int(st["last_seen"]) if st.get("last_seen") else None,
                     "battery": bat, "battery_old": bat is not None and not (on and st.get("battery") is not None),
                     "charging": bool(st.get("charging")) and on and not _no_battery(r),
@@ -398,7 +475,7 @@ def listing() -> dict:
                     # gone quiet: asleep if it is set to sleep (also a reader on a power supply with a wake button),
                     # else really offline (unplugged, battery empty)
                     "asleep": not on and sleep_minutes(r) > 0,
-                    "ip": r.get("ip", ""), "fw_update": fw_outdated(fw), "fw_ota": ota_capable(fw),
+                    "ip": r.get("ip", ""), "fw_update": fw_outdated(fw, latest(r)), "fw_latest": latest(r), "fw_ota": ota_capable(fw),
                     "updating": st.get("ota_until", 0) > time.time(), "nfc_missing": on and st.get("nfc") is False,
                     "nfc_shaky": on and st.get("nfc") is not False and st.get("shaky") is True,
                     # "waiting" until the reader picked the order up, then "installing" (since ota_sent)
@@ -430,6 +507,9 @@ def summary() -> dict:
             "battery_old": not bats and bool(old), "charging": any(r["charging"] for r in on), "low": low,
             "nfc_missing": [r["name"] for r in on if r["nfc_missing"]],
             "nfc_shaky": [r["name"] for r in on if r["nfc_shaky"]],
+            # PixxelScale: for the external holder, the weigh window and the status line
+            "scales": [{k: r.get(k) for k in ("id", "name", "online", "grams", "steady", "on", "cell", "calibrated", "at", "spool", "spool_new",
+                                              "spool_name", "hex", "color", "tare_g", "net_g", "why", "step")} for r in rs if r["kind"] == "scale"],
             # beta.18: a newer firmware can be installed (shown under "Today"); not while an update runs
             "fw_update": [r["name"] for r in rs if r["fw_update"] and not r["updating"]]}
 

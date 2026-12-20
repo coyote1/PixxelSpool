@@ -5,10 +5,12 @@ Only runs while someone is watching: every call to latest() keeps the stream ali
 viewers the connection to the printer is closed. Two modes:
   "eco"    decode key frames only (about 1 frame per second, hardly any CPU)
   "smooth" decode every frame, output up to 5 frames per second (roughly one CPU core on a Pi)
-  "max"    every frame the printer sends at its full resolution in high quality (up to 30 per second,
-           several CPU cores on a Pi and much more network traffic)
-In "eco" and "smooth" the preview is WIDTH pixels wide. While the large camera window is open (a viewer asks for
-"hd"), those frames are also encoded at full resolution in high quality, as often as the mode allows.
+  "max"    every frame the printer sends (up to 30 per second) in the large window, up to 15 per second in the preview
+           (several CPU cores on a Pi and much more network traffic)
+The preview is WIDTH pixels wide ("max": WIDTH_MAX). While the large camera window is open (a viewer asks for
+"hd"), the frames are also encoded at full resolution in high quality, as often as the mode allows. The preview never
+gets them: 10 MB a second for a picture as small as a stamp made scrolling jerky in Safari, which unpacks every
+picture where it also moves the page.
 The access code is part of the stream URL and is never logged or returned.
 """
 from __future__ import annotations
@@ -26,7 +28,7 @@ try:
 except ImportError:  # pragma: no cover
     av = None
 
-WIDTH = 640
+WIDTH, WIDTH_MAX = 640, 960
 IDLE = 20  # seconds without viewers before disconnecting
 HD_IDLE = 6  # seconds without a full-resolution viewer before those frames are no longer encoded
 
@@ -69,8 +71,6 @@ class Camera:
 
     def wait(self, seq: int, timeout: float = 5, hd: bool = False) -> tuple:
         """Wait for a frame newer than seq. Returns (seq, jpeg or None). hd: full resolution (large window)."""
-        if hd and self.get_mode() == "max":
-            hd = False   # every frame is full resolution already
         if hd:
             self._seen_hd = time.time()
         self.touch()
@@ -119,13 +119,15 @@ class Camera:
                 vs.codec_context.skip_frame = "NONKEY"
             else:
                 vs.thread_type = "AUTO"
-            enc, enc_hd, gap, last, last_hd = None, None, {"eco": 0, "smooth": 0.2}.get(mode, 0), 0.0, 0.0
+            enc, enc_hd, last, last_hd = None, None, 0.0, 0.0
+            gap, gap_hd = {"smooth": 0.2, "max": 0.06}.get(mode, 0), {"smooth": 0.2}.get(mode, 0)
+            width = WIDTH_MAX if mode == "max" else WIDTH
             fails = fails_hd = 0   # JPEG encoding errors in a row (preview and full size count apart)
             for fr in ct.decode(vs):
                 if time.time() - self._seen > IDLE or self.get_mode() != mode or self.get_cfg() != cfg:
                     return
                 now = time.time()
-                if mode != "max" and now - self._seen_hd < HD_IDLE and now - last_hd >= gap:
+                if now - self._seen_hd < HD_IDLE and now - last_hd >= gap_hd:
                     last_hd = now
                     if enc_hd is None or (enc_hd.width, enc_hd.height) != (fr.width // 2 * 2, fr.height // 2 * 2):
                         enc_hd = _Jpeg(fr.width // 2 * 2, fr.height // 2 * 2, 3)
@@ -146,12 +148,9 @@ class Camera:
                 if now - last < gap:
                     continue
                 last = now
-                if mode == "max":   # the printer's full resolution, quality pinned high
-                    w, h, q = fr.width // 2 * 2, fr.height // 2 * 2, 3
-                else:
-                    w, h, q = WIDTH, int(fr.height * WIDTH / fr.width) // 2 * 2, None
+                w, h = width, int(fr.height * width / fr.width) // 2 * 2
                 if enc is None or (enc.width, enc.height) != (w, h):
-                    enc = _Jpeg(w, h, q)
+                    enc = _Jpeg(w, h, 5 if mode == "max" else None)
                 try:
                     jpg = enc.encode(fr)
                     fails = 0

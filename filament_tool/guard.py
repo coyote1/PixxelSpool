@@ -160,7 +160,13 @@ def mark_seen() -> None:
         _write(RESULT, r)
 
 
+def went_back(old: str, skip: str) -> None:
+    """Somebody went back to `old` by hand: recorded like a way back of the guard, so that `old` does not install the
+    security release `skip` again by itself (earlier versions read this file too)."""
+    _write(RESULT, {"from": old, "to": skip, "ts": time.time(), "ok": True, "seen": True, "manual": True})
+
+
 def failed_version() -> str:
-    """The version that had to be rolled back: automatic security updates skip it."""
+    """The version that had to be rolled back or was left by hand: automatic security updates skip it."""
     r = _read(RESULT)
     return str(r.get("to") or "") if r else ""

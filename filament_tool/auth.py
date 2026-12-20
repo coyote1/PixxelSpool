@@ -312,6 +312,30 @@ def _pk_db():
     return conn
 
 
+def passkeys_keep() -> list:
+    """All passkeys as they are, before a backup replaces the database (passkeys_put)."""
+    conn = _pk_db()
+    try:
+        return [dict(r) for r in conn.execute("SELECT * FROM passkeys")] if enabled() else []
+    finally:
+        conn.close()
+
+
+def passkeys_put(rows: list) -> None:
+    """After restoring a backup: the passkeys of this device stay, those in the backup do not come along. A removed one
+    (lost phone) would open the app again, and a foreign file could bring its own."""
+    conn = db.connect()
+    try:
+        for kind, name in conn.execute("SELECT type, name FROM sqlite_master WHERE name = 'passkeys' COLLATE NOCASE").fetchall():
+            conn.execute(f"DROP {'VIEW' if kind == 'view' else 'TABLE'} passkeys")     # "PassKeys" is the same for SQLite
+        conn.execute(_PK_TABLE)
+        for r in rows:
+            conn.execute(f"INSERT INTO passkeys ({','.join(r)}) VALUES ({','.join('?' * len(r))})", tuple(r.values()))
+        conn.commit()
+    finally:
+        conn.close()
+
+
 def passkeys_list() -> list:
     conn = _pk_db()
     try:

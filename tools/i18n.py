@@ -6,8 +6,9 @@
 
 Source texts come from
   - static/app.js and static/intro.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS, TODAY_HINTS/TODAY_GROUPS and btn("…", "…")
-  - static/index.html: static text and placeholder/title/aria-label
+  - static/index.html: static text and placeholder/title/aria-label/data-tab
   - Python code: error and status messages (f-strings become {0}, {1} …)
+  - news.py: title, text and button label of the messages after the start
   - EXTRA below: texts that only occur as data (history, printer state …)
 An empty or missing entry means the English text is shown. English is the source language, so there is no en.json.
 """
@@ -24,6 +25,10 @@ LOCALES = ROOT / "locales"
 
 # Texts that are not literals in the code (values from the database or the printer)
 EXTRA = [
+    # main._adv_pw_error in the Home Assistant app (a choice the scan does not see)
+    "Advanced control needs an app password, or direct access switched off in the app's configuration in Home Assistant.",
+    # timelapse.py: why a list or a video did not come
+    "The printer did not answer. Is it switched on?", "The video could not be fetched from the printer.",
     # print queue: why an entry cannot be planned (printqueue.plan, shown with tr / L)
     "No fitting printer is connected",
     "This printer is no longer set up",
@@ -32,6 +37,7 @@ EXTRA = [
     # Options › Entities in Home Assistant (HA_ENT in app.js)
     "Filament today",
     "Free storage slots",
+    "Spools in storage (list)",
     "To buy",
     "Filament cost today",
     "Time left",
@@ -53,7 +59,7 @@ EXTRA = [
     "Spool empty",
     "PixxelSpool",
     "Each printer",
-    "Only with advanced control on (Options › Printer).",
+    "Only with advanced control on (Options › Advanced control).",
     "Events",
     "For automations: one event entity, with these events.",
     "Button at {0}: {1}",
@@ -62,17 +68,20 @@ EXTRA = [
     "PixxelSpool can't start",
     "Another service already uses port {0}. Stop that service or give it another port, then start PixxelSpool again.",
     "Another PixxelSpool already uses port {0}. Only one can run at a time: stop the other one, then start PixxelSpool again.",
+    "Search again, this device was not found any more.", "The device does not answer. Is it switched on?",
+    "The device got the code but did not report back. Can it reach this PixxelSpool?",
     "counts normally", "counts normally (humidity above the limit)", "counts half as fast (dry place)",
     "counts half as fast (in a container without desiccant)", "paused (humidity below the limit)",
     "paused (in a container with desiccant)", "paused (vacuum-sealed)", "paused (in the dryer)",
     "Check the desiccant: {0}", "Drying finished: {0}",
-    "Print file of {0} could not be read: amounts unknown. Add them in Statistics › Recent prints.",
+    "Print file of {0} could not be read: amounts unknown. Add them in Jobs › Prints.",
+    "Print file of {0} could not be read: amounts unknown. Add them in Statistics › Recent prints.",     # still in the bell from before 1.4
     "{0} {1} · slot {2}", "{0} {1} · slot {2} · back", "Level", "Rod", "No reader found",
     "(switch set to HSU/UART?)", "Error {0}", "Labels", "Network backup:", "No response from the printer", "PN532 not responding ({0})", "Reserve", "Tag not readable (not a Bambu tag, or slipped)", "The place has been taken in the meantime", "all", "{0} g · {1} g left", "{0} labels · QR opens {1}", "{0} products from {1}",
     "stored", "deleted", "taken out", "put back", "empty", "moved", "swapped", "to reserve", "to live stock", "into AMS", "out of AMS",
-    "linked", "assignment", "assignment undone", "reset", "dried", "import", "opened", "Tag {0}", "{0} -> product {1}", "{0} spools removed",
+    "linked", "assignment", "assignment undone", "reset", "dried", "AMS reading counts again", "ran out", "import", "opened", "Tag {0}", "{0} -> product {1}", "{0} spools removed",
     "{0} (taken over from AMS)", "{0} (manual, not scanned yet)", "Rod", "Level", "connected", "error", "off", "Error",
-    "Automatic", "USB reader", "PN532 board", "✓ connected", "not set up", "Ready", "Preparing", "Printing", "Paused",
+    "Automatic", "USB reader", "PN532 board", "✓ connected", "not set up", "Ready", "Preparing", "Printing", "Job running", "Paused",
     "Finished", "Failed", "Starting", "Offline", "Nozzle", "Nozzle {0}", "Nozzle L", "Nozzle R", "Bed", "Chamber",
     "hardened steel", "stainless steel", "Standard", "High Flow", "Silent", "Sport", "Turbo", "External spool",
     "External spool {0}", "Extruder {0}", "Rack {0}", "Wrong access code", "Access code rejected",
@@ -84,7 +93,7 @@ EXTRA = [
     "Spool taken out of the AMS (with its storage slot)", "Taken out of the AMS: {0} goes back to slot {1}",
     "Taken out of the AMS: {0} has no storage slot yet",
     "New Bambu Lab spool in the AMS", "New spool in the AMS: {0} in {1}. Add it to storage?",
-    "Humidity in storage or AMS", "Spools to dry", "Color below the minimum stock", "Room air too bad", "Reader battery low", "New version", "Push works", "This is how PixxelSpool messages look.",
+    "Humidity in storage or AMS", "Spools to dry", "Color below the minimum stock", "Invoice of an order still missing", "Add the invoice for your order of {0}", "Add the invoices for your {1} orders of {0}", "Monthly budget used up: {0} of {1}", "Spare part running low: {0} ({1} left)", "Time to replace {0} on {1}: {2} print hours", "90 % of your monthly budget used: {0} of {1}", "Room air too bad", "Reader battery low", "New version", "Push works", "This is how PixxelSpool messages look.",
     "Downloading", "Checking", "Backing up the database", "Backing up the current version", "Installing dependencies",
     "Replacing files", "Restarting", "Update source not found (repository private or renamed?)",
     "GitHub reported too many requests. Please check again in an hour.", "GitHub responded with error {0}",
@@ -104,6 +113,11 @@ EXTRA = [
     "Version {0} did not start. PixxelSpool went back to {1} by itself; your data is unchanged.",
     "Version {0} had trouble starting and going back to {1} did not work. Please check the log.",
     "Print finished: {0}", "Print failed: {0}", "Print paused: {0}",
+    "Print paused on {2}: {3}. {1} ({0})", "Print paused: {2}. {1} ({0})",
+    "Print finished, {2} object skipped: {0}. Check the amounts?", "Print finished, {2} objects skipped: {0}. Check the amounts?",
+    "Print on {1} finished, {2} object skipped: {0}. Check the amounts?", "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?",
+    "Print not finished: {0}. Weigh the leftovers and enter them?", "Print on {1} not finished: {0}. Weigh the leftovers and enter them?",
+    "Print not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g", "Print on {1} not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g",
     "Printer reports {0} error(s) – please check the printer", "Printer error {0}: {1}",
     "Printer error {0} – please check the printer", "Cooling", "Heating", "Exhaust", "Full cooling", "weighed", "Support",
     "Other", "Please enter a number", "Value out of range", "Please enter a price like 19.99", "Please enter the brand",
@@ -120,8 +134,9 @@ EXTRA = [
     "Filament running low: {0} ({1}) – spare is at {2}", "Refill on", "Refill off", "empty spools −1", "empty spools +1",
     "Next in the queue: {0} – clear the build plate, then start it", "Next in the queue on {1}: {0} – clear the build plate, then start it",
     "Received from the slicer: {0} – it is in the print queue",
+    "Received from the slicer, but the print archive is switched off: {0}", "Received from the slicer, but not added to the print queue: {0}",
     "Bambu Studio does not trust the virtual printer – add its certificate again (an update of Bambu Studio removes it)",
-    "Print finished on {1}: {0}", "Print failed on {1}: {0}", "Print paused on {1}: {0}", "Printer error {0} ({2}): {1}",
+    "Print finished on {1}: {0}", "Print failed on {1}: {0}", "Print paused on {1}: {0}", "Printer error {0} ({2}): {1}", "Printer message {0} ({2}): {1}", "Printer message {0}: {1}",
     "Printer error {0} ({1}) – please check the printer", "Cabinet {0}: humidity {1} % (limit {2} %)",
     "Spool almost empty: {0} ({1} %), no spare in storage", "Drying recommended: {0}",
     "Not put back yet: {0} belongs on slot {1}", "Tailscale is not answering. Open the Tailscale app, sign in there and check again.", "{3}: humidity {0} % (limit {1} %) – check the desiccant",
@@ -131,7 +146,7 @@ EXTRA = [
     "Last restart of the Home Assistant server", "Last restart of the Mac", "Last restart of the PC", "Last restart of the server",
 ]
 # Texts that stay the same in every language
-SKIP = {"%", "%s", "+", ",", "0", "19,99", "192.168.1.50", "2-digit", "55", "8", "ABS", "ACS ACR122U", "ACS ACR1252U",
+SKIP = {"by", "pixxelhoff", "%", "%s", "+", ",", "0", "19,99", "192.168.1.50", "2-digit", "55", "8", "ABS", "ACS ACR122U", "ACS ACR1252U",
         "ACS ACR1552U", "Abhängigkeiten ließen sich nicht installieren: ", "Anmeldung fehlgeschlagen: ", "Bambu Lab", "DE",
         "Deutsch", "EN", "ES", "English", "Español", "FR", "Français", "NL", "Nederlands", "FTP", "FTPS", "Filament-Check", "HA", "HA …",
         "HID Omnikey 5022 / 5427 CK", "HIPS", "High Flow", "Home Assistant", "Hotend-Rack", "Identiv uTrust 3700 F", "NFC",
@@ -185,7 +200,7 @@ def js_keys() -> set:
     w = src.index("const WIZ = [")
     for sm in re.finditer(r'\b(?:title|next): ' + STR, src[w:src.index("\n];", w)]):
         keys.add(_unesc(sm.group(1)))
-    for name in ("TOUR", "LIST_SORTS", "LIST_FLAGS", "TODAY_HINTS", "ROOM_KINDS"):
+    for name in ("TOUR", "LIST_SORTS", "LIST_FLAGS", "TODAY_HINTS", "ROOM_KINDS", "CLAIM_REASONS", "CLAIM_STATES", "PART_KIND_NAMES"):
         a = src.index("const %s = [" % name)
         blk = src[a:src.index("\n];" if name == "TOUR" else ";\n", a)]
         pat = r'\b(?:title|text): ' + STR if name == "TOUR" else r'\["\w+", ' + STR
@@ -212,7 +227,7 @@ class _HTML(HTMLParser):
         if tag in ("script", "style", "code", "title", "svg"):
             self.skip += 1
         for k, v in attrs:
-            if k in ("placeholder", "title", "aria-label") and v:
+            if k in ("placeholder", "title", "aria-label", "data-tab") and v:
                 self.keys.add(v)
 
     def handle_endtag(self, tag):
@@ -240,7 +255,7 @@ def _fstr(parts: str) -> str:
 
 def py_keys() -> set:
     keys = set()
-    pat = re.compile(r'(?:Error|NoReader|InventoryError)\(\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)|detail=((?:f?"(?:[^"\\]|\\.)*"\s*))|'
+    pat = re.compile(r'(?:Error|NoReader|InventoryError|LapseError)\(\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)|detail=((?:f?"(?:[^"\\]|\\.)*"\s*))|'
                      r'_set\("\w+",\s*[^"\n]*((?:f?"(?:[^"\\]|\\.)*"))')
     import ast
     lt = re.search(r"^LABEL_TEXTS = (\[.*?\])\n\n", (ROOT / "main.py").read_text(encoding="utf-8"), re.S | re.M)
@@ -255,8 +270,16 @@ def py_keys() -> set:
     return keys
 
 
+def news_keys() -> set:
+    """Titles, texts and buttons of the messages after the start."""
+    sys.path.insert(0, str(ROOT.parent))
+    from filament_tool.news import NEWS
+    return {x[k] for n in NEWS for x in (n, *n.get("tiles", []), n.get("button") or {}) for k in ("title", "text", "label") if x.get(k)} | {
+        m for n in NEWS for x in n.get("tiles", []) for m in x.get("more", [])} | {m for n in NEWS for m in n.get("lines", [])}
+
+
 def all_keys() -> set:
-    return {k for k in (js_keys() | html_keys() | py_keys() | set(EXTRA)) if k not in SKIP and k.strip()}
+    return {k for k in (js_keys() | html_keys() | py_keys() | news_keys() | set(EXTRA)) if k not in SKIP and k.strip()}
 
 
 def main():

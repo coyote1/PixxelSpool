@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/img/hero-13.webp" width="880" alt="PixxelSpool: Jede Rolle hat ihren Platz">
+  <img src="docs/img/hero-14.webp" width="880" alt="PixxelSpool: Jede Rolle hat ihren Platz">
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1f6feb" alt="Lizenz AGPL-3.0"></a>
-  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.3_beta-d81b78" alt="Status: 1.3 Beta"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.4_beta-d81b78" alt="Status: 1.4 Beta"></a>
   <img src="https://img.shields.io/badge/runs_on-Windows_·_Mac_·_Home_Assistant_·_Raspberry_Pi_·_Docker-1d1d1b" alt="Windows, Mac, Home Assistant, Raspberry Pi, Docker">
   <img src="https://img.shields.io/badge/languages-EN_·_DE_·_ES_·_FR_·_NL-6b6a65" alt="Englisch, Deutsch, Spanisch, Französisch, Niederländisch">
 </p>
@@ -28,64 +28,92 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 </p>
 
 <p align="center">
-  <img src="docs/img/gal-13.webp" width="880" alt="Ansichten: Lager, Druckarchiv in 3D, Drucker mit AMS, Statistik">
+  <img src="docs/img/gal-14.webp" width="880" alt="Ansichten: Lager, Druckverlauf, Drucker mit AMS, Statistik">
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.3 ist eine Beta-Version** (1.3.0-beta.1). Neu: Aufräumen in drei Schritten, eine überarbeitete
-> Masseninventur, ein Druckarchiv mit 3D-Vorschau und „Erneut drucken“, erweiterte Druckersteuerung, ein USB-Leser am
-> Home-Assistant-Server sowie Französisch und Niederländisch. PixxelSpool ist im täglichen Einsatz, trotzdem: Mach
-> eine Sicherung und [melde, was dir auffällt](../../issues/new/choose). Alle Änderungen stehen im
-> [Changelog](CHANGELOG.de.md).
+> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.0-beta.1). Neu: die Waage PixxelScale neo, Karten für Home Assistant,
+> Rechnungsimport, Käufe aus allen Shops und Stromkosten je Druck. PixxelSpool ist im täglichen Einsatz, trotzdem: Mach eine Sicherung und
+> [melde, was dir auffällt](../../issues/new/choose). Alle Änderungen stehen im [Changelog](CHANGELOG.de.md).
 
 ## Funktionen
 
-**Lager und Aufräumen.** PixxelSpool liest Material, Farbe und Seriennummer vom Bambu-Lab-Tag und schlägt einen Platz
-vor. Schränke, Regale, Stangen und Boxen richtest du in Bildern ein, mit festen Plätzen, gesperrten Plätzen, Material
-pro Lager und einer Reserve für Ersatzrollen und selten genutzte Farben. Aufräumen geht in drei Schritten: Ordnung
-wählen (Linie für Linie, nach Farbe oder nur nach Farbe), vorher sehen, wie das Lager danach aussieht, dann direkt im
-Lager umräumen.
+| | |
+| --- | --- |
+| **[Lager](#lager)** | Jede Rolle hat ihren Platz: scannen, einlagern, aufräumen, Inventur |
+| **[Drucker und AMS](#drucker-und-ams)** | Status, Kamera und Steuerung für einen oder mehrere Bambu-Lab-Drucker |
+| **[Drucken](#drucken)** | Druckarchiv mit 3D-Ansicht, erneut drucken, Warteschlange, 3MF prüfen |
+| **[Einkauf](#einkauf)** | Einkaufsliste, Bestellungen, Rechnungen, Lieferanten, Ersatzteile, Budget |
+| **[Statistik und Kosten](#statistik-und-kosten)** | Verbrauch, Filament- und Stromkosten, Projekte, Reichweite |
+| **[Home Assistant](#mit-home-assistant)** | App in der Seitenleiste und Integration für Dashboards und Automationen |
 
-**Masseninventur.** Scann erst alle Rollen, dann entscheidest du: Neue Rollen kommen in die Lücken, oder das ganze
-Lager wird neu geordnet, so wie es gerade sortiert ist. Ungescannte Rollen lassen sich im Lager hervorheben.
+### Lager
 
-**Inventur-Abgleich.** Geh Platz für Platz durch und leg jede Rolle kurz auf den Leser. Am Ende siehst du, was fehlt
-oder falsch liegt, und gespeichert wird nur, was du bestätigst.
+- **Rollen erkennen:** Material, Farbe und Seriennummer kommen vom Bambu-Lab-Tag. Für andere Marken legst du eigene
+  Linien an, auch mehrfarbig, und klebst einen günstigen NFC-Aufkleber auf die Rolle.
+- **Dein Lager in Bildern:** Schränke, Regale, Stangen und Boxen mit festen und gesperrten Plätzen, Material pro Lager
+  und einer Reserve für Ersatzrollen und selten genutzte Farben.
+- **Aufräumen:** Ordnung wählen, vorher sehen, wie das Lager danach aussieht, dann Schritt für Schritt umräumen.
+- **Masseninventur und Inventur-Abgleich:** viele Rollen auf einmal aufnehmen oder Platz für Platz prüfen, ob alles
+  dort liegt, wo es soll.
+- **Restmenge:** aus dem AMS oder genauer nach Gewicht. Nach dem Wiegen zieht PixxelSpool jeden Druck davon ab.
+- **Trocknen und Etiketten:** Erinnerungen für Dosen, Trockenboxen und Vakuumbeutel, dazu Etiketten mit QR-Code.
 
-**Lieferungen und Bestellungen.** Einkaufsliste mit Mindestbestand, Bestellungen mit Preisen, Versand und
-Bambu-Lab-Credits und „Lieferung scannen“: Mit „Automatisch einlagern“ kommt jede gescannte Rolle ohne Tippen auf
-ihren Platz.
+### Drucker und AMS
 
-**Drucker und AMS.** Fortschritt, Restzeit, Gramm pro Filament, Kamerabild und Licht für einen oder mehrere Drucker,
-direkt über dein Heimnetz oder über Home Assistant. Die Druckerkarte zeigt das AMS mit Restmenge und Luftfeuchte,
-dazu Track Switch, Hotend-Rack und Düse, wo der Drucker sie hat. Eine Rolle, die du herausnimmst, findet mit
-PixxelSpool zurück auf ihren Platz. Im LAN-Modus mit Entwicklermodus kommt die **Erweiterte Steuerung** dazu:
-Temperaturen, Lüfter, Achsen und Bett, Filament laden und entladen, im AMS trocknen und einen AMS-Platz neu einlesen
-(auf eigene Gefahr; die Bambu-Handy-App und die Cloud funktionieren in diesem Modus nicht).
+- **Alles auf einer Karte:** Fortschritt, Restzeit, Kamera, Licht, Temperaturen und das AMS mit Restmenge und
+  Luftfeuchte, dazu Track Switch, Hotend-Rack und Düse, wo der Drucker sie hat. Direkt über dein Heimnetz, ohne Cloud.
+- **Kamera im Blick:** als großes Bild mit Zoom oder am Computer und Tablet als Picture-in-Picture,
+  das auf jeder Seite vorn bleibt.
+- **Reicht das Filament?** PixxelSpool sagt es vor dem Start und nennt den Platz einer Ersatzrolle.
+- **[PixxelScale neo](#pixxelscale-neo-beta) (Beta):** der Rollenhalter zum Selberbauen, der die externe Spule liest und wiegt.
+- **Zurück an den Platz:** Eine Rolle, die du aus dem AMS nimmst, findet wieder nach Hause.
+- **Meldungen** in der App und als Push-Nachricht. Was dich nicht stört, schaltest du einzeln aus.
+- **Erweiterte Steuerung:** Temperaturen, Lüfter, Achsen und Bett, Filament laden und entladen, im AMS trocknen. Das
+  braucht den LAN-Modus mit Entwicklermodus, auf eigene Gefahr; die Bambu-Handy-App und die Cloud funktionieren in
+  diesem Modus nicht.
 
-**Druckarchiv.** PixxelSpool bewahrt die Datei jedes Drucks auf (bis 5 GB). Jeden Druck kannst du dir als 3D-Modell
-ansehen, drehen, zoomen und Schicht für Schicht durchgehen. **Erneut drucken** startet ihn noch einmal, mit Drucker,
-Platte, AMS-Platz für jedes Filament, Nivellieren und Zeitraffer. Das braucht den LAN-Modus mit Entwicklermodus;
-sonst lädst du die Datei herunter und öffnest sie in Bambu Studio.
+### Drucken
 
-**Statistik.** Überblick über Materialien, Farben und wie lange dein Bestand reicht, Verbrauch und Kosten pro Monat,
-Lagerwert und jeder Druck mit Bild, Gramm und Kosten, auch nach Drucker gefiltert.
+- **Druckarchiv:** jeder Druck mit Bild, Verbrauch und Kosten, dazu seine Datei (bis 5 GB). Als 3D-Modell ansehen,
+  drehen und Schicht für Schicht durchgehen, in der Farbe, in der wirklich gedruckt wurde.
+- **Erneut drucken:** Drucker, Platte und AMS-Platz für jedes Filament wählen und starten (LAN-Modus mit
+  Entwicklermodus). Sonst lädst du die Datei herunter und öffnest sie in Bambu Studio.
+- **Zeitraffer:** die Videos von den SD-Karten und USB-Sticks deiner Drucker direkt in PixxelSpool ansehen, beim
+  passenden Druck, mit Zoom, Tempo und Download.
+- **Warteschlange:** Drucke sammeln und der Reihe nach starten. Aus Bambu Studio schickst du sie über den virtuellen
+  Drucker direkt dorthin.
+- **3MF prüfen:** vor dem Drucken sehen, ob alle Farben da sind, was der Druck kostet und wie lange er dauert.
 
-**Home-Assistant-App.** PixxelSpool in der Seitenleiste und in den Sicherungen von Home Assistant, mit Klimasensoren
-für dein Lager, Benachrichtigungen über die Home-Assistant-App auf deinem Handy und einem USB-Leser am Server.
+### Einkauf
 
-**Funkleser und USB-Leser.** Ein [Funkleser](#funkleser) zum Selberbauen, den du mit jeder Variante direkt am Regal
-nutzt, oder ein günstiger [USB-Leser](#nfc-leser).
+- **Einkaufsliste** mit Mindestbestand, **Bestellungen** mit Preisen, Versand, Credits und Paketverfolgung.
+- **Rechnungsimport:** Zieh die PDF deiner Bambu-Lab-Rechnung hinein, und jede Rolle bekommt ihren echten Preis. Auch
+  Käufe aus anderen Shops und ihre Belege haben hier ihren Platz.
+- **Lieferung scannen:** Jede gescannte Rolle kommt auf ihren Platz, auf Wunsch ohne einen Tipp.
+- **Lieferanten, Reklamationen, Ersatzteile** mit Lebensdauer und ein **Monatsbudget**.
+- **Belege eines Jahres** als ZIP mit Tabelle.
 
-**Sprachen und Währungen.** Englisch, Deutsch, Spanisch, Französisch und Niederländisch. Preise in €, $, £, CHF oder
-mit eigenem Symbol, dazu Datumsformat, Einheiten (auch oz/lb und °F) und Etikettenpapier deines Landes.
+### Statistik und Kosten
 
-Außerdem dabei: Trocknungs-Erinnerungen für Dosen, Trockenboxen und Vakuumbeutel, Benachrichtigungen in der App und
-als Push-Nachricht, eigene Linien anderer Marken mit NFC-Aufklebern, druckbare Etiketten mit QR-Codes, ein optionales
-Kennwort mit Passkeys, nächtliche Sicherungen und ein helles und ein dunkles Design.
+- **Verbrauch und Kosten** pro Monat, Drucker und Projekt, Lagerwert, Preisverlauf und wie lange dein Bestand reicht.
+- **Stromkosten je Druck** mit einer messenden Steckdose in Home Assistant.
+
+### Mit Home Assistant
+
+- **Als App:** PixxelSpool in der Seitenleiste und in den Sicherungen von Home Assistant, mit Klimasensoren für dein
+  Lager und Nachrichten über die Home-Assistant-App auf deinem Handy.
+- **Als Integration** (Test): fertige Karten fürs Dashboard, dazu Drucker, Rollen, Lager und Warteschlange als
+  Entitäten für Automationen, mit jeder Variante. Füg dafür [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) im Marketplace hinzu.
+
+### Außerdem
+
+[Funkleser](#funkleser) und [Waage](#pixxelscale-neo-beta) zum Selberbauen oder günstiger [USB-Leser](#nfc-leser) · Englisch, Deutsch, Spanisch,
+Französisch und Niederländisch · Preise in €, $, £, CHF oder mit eigenem Symbol · Gramm oder Unzen, °C oder °F ·
+Kennwort mit Passkeys · nächtliche Sicherungen · helles und dunkles Design
 
 <p align="center">
-  <img src="docs/img/desk-13.webp" width="760" alt="PixxelSpool im Browser am Computer">
+  <img src="docs/img/desk-14.webp" width="760" alt="PixxelSpool im Browser am Computer">
 </p>
 
 ## Welche Variante passt zu dir?
@@ -134,7 +162,7 @@ Home Assistant.
 
 Der Funkleser spricht mit `http://<dein-home-assistant>:8000`, lass also *Direkter Zugriff im Heimnetz* an und
 setz ein App-Kennwort. Ein USB-Leser funktioniert, wenn er am Home-Assistant-Server steckt: Kartenleser werden von selbst
-gefunden, für eine PN532-Platine wählst du den Anschluss unter **Optionen › Drucker und Geräte › NFC-Leser ›
+gefunden, für eine PN532-Platine wählst du den Anschluss unter **Optionen › Geräte und Verbindungen › NFC-Leser ›
 USB-Leser am Server**. Du ziehst von einer anderen Variante um? **Optionen › Sicherung › Zu Home Assistant umziehen**
 zeigt dir jeden Schritt. Details: [pixxelspool-ha](https://github.com/pixxelhoff/pixxelspool-ha).
 
@@ -156,7 +184,7 @@ ein und zeigt am Ende die Adresse und einen QR-Code. Mit einem PN532 an I2C einm
 <details>
 <summary>Optionen von <code>install.sh</code></summary>
 
-`--lang en|de|es`, `--port 8080` (Standard 80, oder 8000, wenn belegt), `--no-i2c`, `--no-wifi-fix`, `--remote` /
+`--lang en|de|es|fr|nl`, `--port 8080` (Standard 80, oder 8000, wenn belegt), `--no-i2c`, `--no-wifi-fix`, `--remote` /
 `--no-remote` (Tailscale), `--no-os-updates`, `--plain` (ohne Assistent), `--yes` (Standardwerte, keine Fragen). Das
 Protokoll landet in `install.log`. Ein erneuter Aufruf behält Dienstname, Port und Daten. Fahr den Pi unter
 **Optionen › Raspberry Pi › Ausschalten** herunter, bevor du den Stecker ziehst.
@@ -212,7 +240,7 @@ Experimentell und für den Betrieb ohne USB-Leser gedacht (der Funkleser funktio
 2. **Dem Einrichtungsassistenten folgen:** Sprache und Land, Leser, dein Lager, der Drucker (IP-Adresse,
    Seriennummer und Zugangscode vom Display des Druckers) und, wenn du magst, dein Handy.
 3. **Rollen aufnehmen:** Im Lager unter **Ordnen › Viele Rollen aufnehmen** scannst du alle auf einmal, oder du legst
-   neue Rollen einzeln auf den Leser. Du führst deine Rollen schon in einem anderen Programm wie Spoolman? Dann nimm
+   neue Rollen einzeln auf den Leser. Du führst deine Rollen schon in einem anderen Programm? Dann nimm
    **Optionen › Aus anderem Programm importieren**.
 4. **Später:** Ein **Inventur-Abgleich** ab und zu zeigt, ob alles dort liegt, wo PixxelSpool es vermutet.
 
@@ -276,11 +304,27 @@ Ein ESP32 mit PN532, der den Tag liest und per WLAN an PixxelSpool schickt, mit 
 (Seeed XIAO ESP32-C3, unsere Empfehlung) oder **mit Akku** als Handleser, jeweils mit Teileliste, Verkabelung und
 Druckblatt. Ein bisschen löten musst du immer: Der PN532 kommt ohne angelötete Pins.
 
-Die Firmware installierst du im Browser unter **Optionen › NFC-Leser › Leser-Firmware installieren** (Chrome oder Edge
-am Computer), dann koppelst du den Leser mit dem 6-stelligen Code aus **Funkleser koppeln**. Spätere Updates kommen
-per WLAN. Fällt der Leser immer wieder aus, zeigt PixxelSpool „Wackelkontakt“, und der **Wiring test** auf der Seite
-des Lesers (nur auf Englisch) piept bei jedem Aussetzer, während du die Kabel bewegst. Details:
+Die Firmware installierst du im Browser unter **Optionen › NFC-Leser › Firmware installieren** (Chrome oder Edge
+am Computer), dann koppelst du den Leser mit dem 6-stelligen Code aus **Gerät koppeln**. Spätere Updates kommen
+per WLAN. Fällt der Leser immer wieder aus, zeigt PixxelSpool „Wackelkontakt“, und der **Kabeltest** auf der Seite
+des Lesers piept bei jedem Aussetzer, während du die Kabel bewegst. Details:
 [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
+
+### PixxelScale neo (Beta)
+
+<p align="center">
+  <img src="docs/img/scale-14.webp" width="760" alt="PixxelScale neo auf dem Tischständer, mit und ohne Rolle">
+</p>
+
+Ein Rollenhalter zum Selberdrucken mit Wägezelle und NFC-Leser. Häng die externe Spule deines Druckers daran: PixxelSpool
+erkennt sie am Tag und zeigt live, was noch drauf ist. Nach jedem Druck stimmt die Restmenge, ohne dass du wiegst.
+
+Es gibt sie als Tischständer und für die Wand, die Druckdateien liegen auf [MakerWorld](https://makerworld.com/en/models/3860877). Der Halter für die
+H2-Reihe kommt noch, weitere Drucker von Bambu Lab folgen nach und nach.
+
+Auf der [Bauseite](https://pixxelhoff.github.io/PixxelSpool/reader/#device=scale) findest du Teileliste, Kabelplan, Zusammenbau
+und die Firmware. Nach dem Koppeln führt dich PixxelSpool durch Tarieren und Kalibrieren; als Gewicht reicht eine
+ungeöffnete 1-kg-Packung Zucker oder Mehl. Die Waage ist noch eine Beta: Teile, Gehäuse und Firmware können sich ändern.
 
 ## Updates und Sicherungen
 
@@ -331,15 +375,21 @@ FILAMENT_MOCK=1 .venv/bin/python run.py      # ohne Leser und Drucker, http://lo
 FastAPI-Backend in `filament_tool/`, schlichtes HTML/JS/CSS in `filament_tool/static/` (kein Build-Schritt),
 Übersetzungen in `filament_tool/locales/`. Siehe [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**Du willst etwas ändern oder ergänzen?** PixxelSpool entwickelt sich noch schnell. Am besten
+[fragst du kurz nach](https://github.com/pixxelhoff/pixxelspool/discussions), bevor du loslegst: Vielleicht ist es schon in
+Arbeit. Eigene Versionen, die du veröffentlichst, brauchen einen eigenen Namen und ein eigenes Logo, siehe [NOTICE](NOTICE).
+
 ## Unterstützung und Kontakt
 
 PixxelSpool ist kostenlos. Wenn es dir hilft, kannst du es über [GitHub Sponsors](https://github.com/sponsors/pixxelhoff)
 oder [Ko-fi](https://ko-fi.com/pixxelhoff) unterstützen. Unterstützer werden im
 [Supporters-Thread](https://github.com/pixxelhoff/PixxelSpool/discussions/5) bedankt.
 
-Fehler und Ideen: [Issues](https://github.com/pixxelhoff/pixxelspool/issues/new/choose) oder **Optionen › Über ›
-Fehler melden**, auch Fehler in Übersetzungen. Alles andere: [contact@pixxelhoff.com](mailto:contact@pixxelhoff.com).
-Sicherheitslücken bitte vertraulich, siehe [SECURITY.md](SECURITY.md).
+Fehler: [Fehler melden](https://github.com/pixxelhoff/pixxelspool/issues/new?template=bug_report.yml) oder **Optionen › Über ›
+Fehler melden**, auch Fehler in Übersetzungen. Wünsche: Schau in die
+[Wunschliste](https://github.com/pixxelhoff/pixxelspool/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22feature%20request%22%20sort%3Areactions-%2B1-desc)
+und gib ein 👍, was du auch haben willst, oder [wünsch dir eine Funktion](https://github.com/pixxelhoff/pixxelspool/issues/new?template=feature_request.yml).
+Alles andere: [contact@pixxelhoff.com](mailto:contact@pixxelhoff.com). Sicherheitslücken bitte vertraulich, siehe [SECURITY.md](SECURITY.md).
 
 ## Lizenz und Haftungsausschluss
 

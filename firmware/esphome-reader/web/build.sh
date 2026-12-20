@@ -12,10 +12,12 @@ else echo "ESPHome not found: install uv (https://docs.astral.sh/uv/) or ESPHome
 # build files outside the repo: a synced folder (iCloud "Documents") makes "file 2.cpp" copies that break the build
 export ESPHOME_DATA_DIR="${ESPHOME_DATA_DIR:-$HOME/.cache/pixxelspool-esphome}"
 VER=$(grep -m1 'fw_version:' pixxelspool-reader.yaml | sed 's/.*"\(.*\)".*/\1/')
+SCALE_VER=$(grep -m1 'fw_version:' pixxelscale.yaml | sed 's/.*"\(.*\)".*/\1/')
 mkdir -p web/out
 # one firmware per chip: XIAO ESP32-C3 (main reader) and plain ESP32 dev boards; the page picks the right one.
 # A second button installs the ESP32 variant with a Bluetooth proxy for Home Assistant (manifest-bt.json).
-for NAME in pixxelspool-reader pixxelspool-reader-esp32 pixxelspool-reader-bt; do
+# The PixxelScale neo has its own firmware and version (manifest-scale.json).
+for NAME in pixxelspool-reader pixxelspool-reader-esp32 pixxelspool-reader-bt pixxelscale; do
   "${ESPHOME_CMD[@]}" compile "$NAME.yaml"
   BIN=$(find "$ESPHOME_DATA_DIR/build/$NAME" -name firmware.factory.bin | head -1)
   [ -n "$BIN" ] || { echo "firmware.factory.bin for $NAME not found"; exit 1; }
@@ -28,7 +30,7 @@ for NAME in pixxelspool-reader pixxelspool-reader-esp32 pixxelspool-reader-bt; d
 done
 cp web/index.html web/page.js web/lang.js web/out/
 # logo and font colours of PixxelSpool for the page
-cp ../../filament_tool/static/logo.svg web/out/logo.svg
+cp ../../filament_tool/static/logo.svg ../../filament_tool/static/neo.webp web/out/
 cat > web/out/manifest.json <<JSON
 {
   "name": "PixxelSpool wireless reader (ESPHome)",
@@ -54,7 +56,19 @@ cat > web/out/manifest-bt.json <<JSON
   ]
 }
 JSON
-echo "ready: web/out ($VER)"
+cat > web/out/manifest-scale.json <<JSON
+{
+  "name": "PixxelScale neo Beta (ESPHome)",
+  "version": "$SCALE_VER",
+  "home_assistant_domain": "esphome",
+  "new_install_prompt_erase": true,
+  "new_install_improv_wait_time": 15,
+  "builds": [
+    {"chipFamily": "ESP32", "improv": true, "parts": [{"path": "pixxelscale.factory.bin", "offset": 0}]}
+  ]
+}
+JSON
+echo "ready: web/out (reader $VER, PixxelScale $SCALE_VER)"
 if [ "${1:-}" = "--serve" ]; then
   echo "open http://localhost:8138/ in Chrome or Edge"
   cd web/out && python3 -m http.server 8138 --bind 127.0.0.1

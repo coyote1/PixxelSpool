@@ -59,6 +59,7 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   uint8_t fails_{0};
   uint8_t retries_{4};
   uint8_t missed_{0};            // polls without a tag (the tag counts as gone after 5)
+  char fw_[16]{"?"};             // firmware as read at setup, for the diagnosis log
   bool present_{false};
   uint32_t last_init_{0};        // millis() of the last attempt to find the PN532
   uint8_t poll_fails_{0};        // polls in a row the PN532 did not take or answer

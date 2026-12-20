@@ -20,7 +20,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from . import db, host, settings, toolpath
+from . import db, dye, host, settings, toolpath, zips
 
 log = logging.getLogger("archive")
 OUT, IN = db.DATA_DIR / "archive", db.DATA_DIR / "archive-backup"
@@ -78,7 +78,7 @@ def describe(z: zipfile.ZipFile) -> dict:
     plates = []
     try:
         if z.getinfo("Metadata/slice_info.config").file_size <= 5 * 1024 * 1024:
-            for p in ET.fromstring(z.read("Metadata/slice_info.config")).findall("plate"):
+            for p in ET.fromstring(zips.read(z, "Metadata/slice_info.config")).findall("plate"):
                 meta = {m.get("key"): m.get("value") for m in p.findall("metadata")}
                 if not str(meta.get("index") or "").isdigit():
                     continue
@@ -130,6 +130,12 @@ def keep(data, name: str, model: str = "") -> Optional[str]:
     raw = data.getvalue() if isinstance(data, io.BytesIO) else bytes(data)
     sha = hashlib.sha256(raw).hexdigest()
     with _lock:
+        try:            # the copy with dyed pictures PixxelSpool sent to the printer: the file it was made from
+            first = dye.origin(zipfile.ZipFile(io.BytesIO(raw)))
+        except (zipfile.BadZipFile, ValueError):
+            return None
+        if first and path(first):
+            return first
         d = folder()
         f = d / f"{sha}.3mf"
         if f.exists() and _meta_path(f).exists():
@@ -221,6 +227,21 @@ def touch(sha: str) -> None:
             _write_meta(f, m)
 
 
+def ran(sha: str, plate, colors: list) -> bool:
+    """The colours a print of this plate runs with right now (stats.recolor, [] = those of the file): a print is only
+    recorded when it is over, and one cancelled at the start not at all. True when something new was written."""
+    with _lock:
+        f = path(sha)
+        m = _read_meta(f) if f else None
+        pls = (m or {}).get("plates") or []
+        p = next((x for x in pls if x.get("plate") == plate), pls[0] if len(pls) == 1 else None)
+        if not p or (p.get("ran") or {}).get("colors", None) == colors:
+            return False
+        p["ran"] = {"ts": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "colors": colors}
+        _write_meta(f, m)
+    return True
+
+
 def _files() -> list:
     out = []
     for d in {OUT, IN}:
@@ -247,24 +268,68 @@ def intact(sha: str) -> bool:
 def listing() -> list:
     """All archived files, last printed first: sha, name, size, model, plates, added, used and how often they were
     printed (recorded prints linked to them)."""
-    counts, who = {}, {}
+    from . import stats
+    counts, who, asked = {}, {}, {}
     with db.session() as conn:
-        for r in conn.execute("SELECT archive, COUNT(*) AS n, MAX(ts) AS last FROM prints WHERE archive IS NOT NULL GROUP BY archive"):
-            counts[r["archive"]] = (r["n"], r["last"])
-        # the archive view: the printers it was printed on (last first) and the cost of the last print with a price
-        for r in conn.execute("SELECT archive, printer, cost FROM prints WHERE archive IS NOT NULL ORDER BY ts DESC"):
-            w = who.setdefault(r["archive"], {"printers": [], "cost": None})
+        # printed: the prints that finished; the cancelled ones are counted on their own
+        for r in conn.execute("SELECT archive, SUM(CASE WHEN state = 'failed' THEN 0 ELSE 1 END) AS n, "
+                              "SUM(CASE WHEN state = 'failed' THEN 1 ELSE 0 END) AS bad, MAX(ts) AS last FROM prints WHERE archive IS NOT NULL GROUP BY archive"):
+            counts[r["archive"]] = (int(r["n"] or 0), r["last"], int(r["bad"] or 0))
+        # the archive view: the printers it was printed on (last first) and what each plate cost the last time it was
+        # printed to its end
+        for r in conn.execute("SELECT archive, printer, cost, plate, state FROM prints WHERE archive IS NOT NULL ORDER BY ts DESC"):
+            w = who.setdefault(r["archive"], {"printers": [], "cost": {}})
             if r["printer"] and r["printer"] not in w["printers"]:
                 w["printers"].append(r["printer"])
-            if w["cost"] is None and r["cost"] is not None:
-                w["cost"] = r["cost"]
-    out = []
+            if r["cost"] is not None and r["state"] != "failed":
+                w["cost"].setdefault(r["plate"], r["cost"])
+        # the colours of the last print of each plate, when other slots were chosen than in the slicer (stats.recolor)
+        for r in conn.execute("SELECT archive, plate, detail, ts FROM prints WHERE archive IS NOT NULL AND grams > 0 ORDER BY ts DESC, id DESC"):
+            if (r["archive"], r["plate"]) not in asked:
+                try:
+                    d = stats._named(conn, json.loads(r["detail"] or "[]"))
+                except ValueError:
+                    continue
+                if any(x.get("hex") for x in d):
+                    asked[(r["archive"], r["plate"])] = (d, r["ts"])
+    out, blank, same = [], [], {}
+    key = lambda m, p: (m.get("name"), p.get("plate"), tuple((x.get("id"), x.get("type"), x.get("color")) for x in p.get("filaments") or []))
     for f, m in _files():
         sha = f.stem
-        n, last = counts.get(sha, (0, None))
-        w = who.get(sha) or {"printers": [], "cost": None}
-        out.append({**m, "sha": sha, "prints": n, "last": last, "printers": w["printers"], "cost": w["cost"]})
+        n, last, bad = counts.get(sha, (0, None, 0))
+        w = who.get(sha) or {"printers": [], "cost": {}}
+        pls = m.get("plates") or []
+        for p in pls:
+            p["cost"] = w["cost"].get(p.get("plate"), w["cost"].get(None) if len(pls) == 1 else None)
+            d, ts = asked.get((sha, p.get("plate"))) or (asked.get((sha, None)) if len(pls) == 1 else None) or (None, "")
+            now = p.pop("ran", None)        # running, or cancelled before anything was recorded
+            col = now["colors"] if now and now["ts"] > (ts or "") else stats.recolor(d, p.get("filaments")) if d else []
+            if col:
+                p["recolor"] = col
+            if not d and not now:
+                blank.append((m, p))
+            elif (last or m.get("used") or "") >= same.get(key(m, p), ("",))[0]:
+                same[key(m, p)] = (last or m.get("used") or "", col)
+        out.append({**m, "sha": sha, "prints": n, "failed": bad, "last": last, "printers": w["printers"],
+                    "cost": sum(p["cost"] for p in pls) if pls and all(p["cost"] is not None for p in pls) else None})
+    # sent twice (e.g. cancelled and sent again): the same file without a print of its own looks like the other one
+    for m, p in blank:
+        if same.get(key(m, p), ("", []))[1]:
+            p["recolor"] = same[key(m, p)][1]
     out.sort(key=lambda x: x.get("used") or x.get("added") or "", reverse=True)
+    return out
+
+
+def _previews(d: Path) -> dict:
+    """File stem -> bytes of its 3D previews, for the whole folder at once."""
+    out: dict = {}
+    try:
+        for x in os.scandir(d):
+            m = re.fullmatch(r"(.+?)\.p.*\.bin", x.name)
+            if m:
+                out[m[1]] = out.get(m[1], 0) + x.stat().st_size
+    except OSError:
+        pass
     return out
 
 
@@ -280,8 +345,10 @@ def _room(f: Path, m: dict) -> int:
 
 
 def usage() -> dict:
-    fs = _files()      # bytes: what counts against the limit (with the 3D previews), file_bytes: the print files alone
-    return {"count": len(fs), "bytes": sum(_room(f, m) for f, m in fs), "file_bytes": sum(m.get("size") or 0 for _, m in fs), "limit": limit()}
+    fs = _files()
+    pre = {d: _previews(d) for d in {f.parent for f, _ in fs}}
+    # bytes: what counts against the limit (with the 3D previews), file_bytes: the print files alone
+    return {"count": len(fs), "bytes": sum((m.get("size") or 0) + pre[f.parent].get(f.stem, 0) for f, m in fs), "file_bytes": sum(m.get("size") or 0 for _, m in fs), "limit": limit()}
 
 
 def _queued() -> set:
@@ -297,11 +364,11 @@ def _queued() -> set:
 def prune_plan(lim: Optional[int] = None, keep_sha: str = "") -> list:
     """ARC-1: the files that go to fit into lim bytes (default: the limit set): the ones printed longest ago first,
     but only as many as needed: one an older file's removal made room for anyway stays. [(path, meta, bytes)],
-    printed longest ago first. The confirmation in Options › Printer lists exactly these."""
+    printed longest ago first. The confirmation in Options › Print archive lists exactly these."""
     lim = limit() if lim is None else lim
     queued = _queued()
     fs = sorted(((f, m, _room(f, m)) for f, m in _files()),
-                key=lambda x: (x[1].get("used") or x[1].get("added") or "", x[0].stem))     # as Options › Printer shows it
+                key=lambda x: (x[1].get("used") or x[1].get("added") or "", x[0].stem))     # as Options › Print archive shows it
     total = sum(x[2] for x in fs)
     gone = []
     for x in fs:
@@ -315,6 +382,24 @@ def prune_plan(lim: Optional[int] = None, keep_sha: str = "") -> list:
             gone.remove(x)
             total += x[2]
     return gone
+
+
+def rename(sha: str, name) -> Optional[str]:
+    """Give an archived file another name (shown everywhere, and the name it gets on the printer). The ending
+    (.gcode.3mf / .3mf) stays. Returns the new name, None when the file is not there; ValueError for an empty name."""
+    stem = re.sub(r'[\x00-\x1f/\\:*?"<>|]', "", str(name or "")).strip()
+    stem = re.sub(r"(\.gcode)?\.3mf$", "", stem, flags=re.I).strip()[:120]
+    if not stem:
+        raise ValueError
+    with _lock:
+        f = path(sha)
+        m = _read_meta(f) if f else None
+        if not m:
+            return None
+        old = str(m.get("name") or "")
+        m["name"] = stem + (".3mf" if old.lower().endswith(".3mf") and not old.lower().endswith(".gcode.3mf") else ".gcode.3mf")
+        _write_meta(f, m)
+        return m["name"]
 
 
 def remove(sha: str) -> bool:
@@ -497,6 +582,13 @@ def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None) -> Op
 def _same_type(a: str, b: str) -> bool:
     a, b = str(a or "").upper().replace("-", " ").split(), str(b or "").upper().replace("-", " ").split()
     return bool(a and b and a[0] == b[0] and (len(a) == 1 or len(b) == 1 or a == b))
+
+
+def wrong_material(a: str, b: str) -> bool:
+    """Another material altogether (PLA file, PETG in the slot): its temperatures are fixed in the print file, so it has
+    to be sliced again. Not for what nobody knows, nor within one material (PLA, PLA-CF)."""
+    a, b = str(a or "").upper().replace("-", " ").split(), str(b or "").upper().replace("-", " ").split()
+    return bool(a and b and a[0] != b[0])
 
 
 def suggest(filaments: list, slots: list) -> dict:

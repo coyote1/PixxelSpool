@@ -372,7 +372,8 @@ def main() -> None:
     log = logging.getLogger("app")
     log.info("PixxelSpool app starting, data in %s", host.data_dir())
 
-    server = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=a.port, log_config=None, access_log=False))
+    server = uvicorn.Server(uvicorn.Config(app, host="0.0.0.0", port=a.port, log_config=None, access_log=False,
+                                           timeout_keep_alive=75))     # see run.py
     t = threading.Thread(target=server.run, daemon=True, name="server")
     t.start()
     if not a.no_browser and not a.restarted:

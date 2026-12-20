@@ -401,6 +401,7 @@ ExecStart=$DIR/.venv/bin/python run.py --lan --port $PORT --no-browser
 Restart=always
 RestartSec=5
 TimeoutStopSec=8
+LimitNOFILE=8192
 
 [Install]
 WantedBy=default.target

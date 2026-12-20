@@ -1,10 +1,10 @@
 <p align="center">
-  <img src="docs/img/hero-13.webp" width="880" alt="PixxelSpool: every spool has its place">
+  <img src="docs/img/hero-14.webp" width="880" alt="PixxelSpool: every spool has its place">
 </p>
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1f6feb" alt="AGPL-3.0 license"></a>
-  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.3_beta-d81b78" alt="Status: 1.3 beta"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.4_beta-d81b78" alt="Status: 1.4 beta"></a>
   <img src="https://img.shields.io/badge/runs_on-Windows_·_Mac_·_Home_Assistant_·_Raspberry_Pi_·_Docker-1d1d1b" alt="Windows, Mac, Home Assistant, Raspberry Pi, Docker">
   <img src="https://img.shields.io/badge/languages-EN_·_DE_·_ES_·_FR_·_NL-6b6a65" alt="English, German, Spanish, French, Dutch">
 </p>
@@ -28,61 +28,92 @@ any browser and needs no account and no cloud.
 </p>
 
 <p align="center">
-  <img src="docs/img/gal-13.webp" width="880" alt="Screens: storage, print archive in 3D, printer with AMS, statistics">
+  <img src="docs/img/gal-14.webp" width="880" alt="Screens: storage, print history, printer with AMS, statistics">
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.3 is a beta version** (1.3.0-beta.1). New: tidying up in three steps, a reworked bulk inventory,
-> a print archive with 3D preview and "Print again", extended printer control, a USB reader on the Home Assistant
-> server, and French and Dutch. It is in daily use, but keep a backup and please
+> **PixxelSpool 1.4 is a beta version** (1.4.0-beta.1). New: the PixxelScale neo scale, cards for Home Assistant,
+> invoice import, purchases from any shop and electricity costs per print. It is in daily use, but keep a backup and please
 > [report what you find](../../issues/new/choose). Everything that changed is in the [changelog](CHANGELOG.md).
 
 ## Features
 
-**Storage and tidying up.** PixxelSpool reads material, color and serial number from the Bambu Lab tag and suggests a
-slot. Cabinets, shelves, rods and boxes are set up in pictures, with fixed slots, locked slots, materials per storage
-and a reserve for spare and rarely used colors. Tidying up takes three steps: choose the order (line by line, by color
-or by color only), see how the storage will look, then move the spools right in the storage.
+| | |
+| --- | --- |
+| **[Storage](#storage)** | Every spool has its place: scan, store, tidy up, take stock |
+| **[Printers and AMS](#printers-and-ams)** | Status, camera and control for one or several Bambu Lab printers |
+| **[Printing](#printing)** | Print archive with 3D view, print again, queue, check 3MF files |
+| **[Shopping](#shopping)** | Shopping list, orders, invoices, suppliers, spare parts, budget |
+| **[Statistics and costs](#statistics-and-costs)** | Usage, filament and electricity costs, projects, how long your stock lasts |
+| **[Home Assistant](#with-home-assistant)** | App in the sidebar and integration for dashboards and automations |
 
-**Bulk inventory.** Scan all your spools first, then choose: new spools go into the gaps, or the whole storage is
-reordered the way it is sorted now. Unscanned spools can be highlighted in the storage.
+### Storage
 
-**Stock check.** Go slot by slot and briefly place each spool on the reader. At the end you see what is missing or in
-the wrong place, and only what you confirm is saved.
+- **Recognizing spools:** material, color and serial number come from the Bambu Lab tag. For other brands you create
+  your own lines, multi-color ones too, and put an inexpensive NFC sticker on the spool.
+- **Your storage in pictures:** cabinets, shelves, rods and boxes with fixed and locked slots, materials per storage
+  and a reserve for spare and rarely used colors.
+- **Tidying up:** choose the order, see how the storage will look, then move the spools step by step.
+- **Bulk inventory and stock check:** add many spools at once, or check slot by slot that everything is where it
+  should be.
+- **What is left:** from the AMS, or more exactly by weight. After weighing, PixxelSpool subtracts every print.
+- **Drying and labels:** reminders for cans, dry boxes and vacuum bags, and labels with a QR code.
 
-**Deliveries and orders.** Shopping list with minimum stock, orders with prices, shipping and Bambu Lab credits, and
-"Scan delivery": with "Store automatically" every scanned spool goes to its slot without a tap.
+### Printers and AMS
 
-**Printers and AMS.** Progress, remaining time, grams per filament, camera image and light for one or several printers,
-directly over your local network or through Home Assistant. The printer card shows the AMS with remaining filament and
-humidity, plus Track Switch, hotend rack and nozzle where the printer has them. A spool you take out is guided back to
-its slot. In LAN-only mode with developer mode, **Advanced control** adds temperatures, fans, axes and bed, loading and
-unloading filament, drying in the AMS and reading an AMS slot again (at your own risk; the Bambu Handy app and the
-cloud don't work in that mode).
+- **Everything on one card:** progress, remaining time, camera, light, temperatures and the AMS with remaining filament
+  and humidity, plus Track Switch, hotend rack and nozzle where the printer has them. Directly over your local network,
+  without a cloud.
+- **Camera in view:** as a large picture with zoom, or, on a computer or tablet, as picture-in-picture
+  that stays in front on every page.
+- **Enough filament?** PixxelSpool tells you before the start and names the slot of a spare spool.
+- **[PixxelScale neo](#pixxelscale-neo-beta) (beta):** the spool holder to build yourself that reads and weighs the external spool.
+- **Back to its place:** a spool you take out of the AMS finds its way home.
+- **Messages** in the app and as push messages. Switch off the single ones you do not need.
+- **Advanced control:** temperatures, fans, axes and bed, loading and unloading filament, drying in the AMS. That needs
+  LAN-only mode with developer mode, at your own risk; the Bambu Handy app and the cloud don't work in that mode.
 
-**Print archive.** PixxelSpool keeps the file of every print (up to 5 GB). Look at any print as a 3D model, turn and
-zoom it and step through it layer by layer. **Print again** starts it once more, with printer, plate, an AMS slot for
-each filament, bed leveling and timelapse. That needs LAN-only mode with developer mode; otherwise download the file
-and open it in Bambu Studio.
+### Printing
 
-**Statistics.** Overview of materials, colors and how long your stock lasts, usage and cost per month, stock value,
-and every print with picture, grams and cost, filterable by printer.
+- **Print archive:** every print with picture, usage and cost, and its file (up to 5 GB). Look at it as a 3D model, turn
+  it and step through it layer by layer, in the color it was really printed in.
+- **Print again:** choose printer, plate and an AMS slot for each filament, and start (LAN-only mode with developer
+  mode). Otherwise download the file and open it in Bambu Studio.
+- **Timelapses:** watch the videos from your printers' SD cards and USB sticks right in PixxelSpool, sorted to their prints,
+  with zoom, speed and download.
+- **Queue:** collect prints and start them one after the other. From Bambu Studio you send them straight there through
+  the virtual printer.
+- **Check 3MF:** see before printing whether all colors are there, what the print costs and how long it takes.
 
-**Home Assistant app.** PixxelSpool in the Home Assistant sidebar and in its backups, with climate sensors for your
-storage, notifications through the Home Assistant app on your phone, and a USB reader plugged into the server.
+### Shopping
 
-**Wireless and USB readers.** A [wireless reader](#wireless-reader) to build yourself, usable at the shelf with every
-version, or an inexpensive [USB reader](#nfc-readers).
+- **Shopping list** with minimum stock, **orders** with prices, shipping, credits and parcel tracking.
+- **Invoice import:** drop in the PDF of your Bambu Lab invoice, and every spool gets its real price. Purchases from
+  other shops and their receipts have their place here, too.
+- **Scan delivery:** every scanned spool goes to its slot, without a tap if you like.
+- **Suppliers, complaints, spare parts** with their lifetime, and a **monthly budget**.
+- **Receipts of a year** as a ZIP with a table.
 
-**Languages and currencies.** English, German, Spanish, French and Dutch. Prices in €, $, £, CHF or a symbol of your
-own, with the date format, units (also oz/lb and °F) and label paper of your country.
+### Statistics and costs
 
-Also included: drying reminders for cans, dry boxes and vacuum bags, notifications in the app and as push messages,
-your own lines from other brands with NFC stickers, printable labels with QR codes, an optional password with
-passkeys, nightly backups and a light and a dark design.
+- **Usage and costs** per month, printer and project, stock value, price history and how long your stock lasts.
+- **Electricity costs per print** with a measuring plug in Home Assistant.
+
+### With Home Assistant
+
+- **As an app:** PixxelSpool in the Home Assistant sidebar and in its backups, with climate sensors for your storage and
+  messages through the Home Assistant app on your phone.
+- **As an integration** (test): ready-made cards for your dashboard, plus printers, spools, storage and queue as
+  entities for automations, with every version. Add [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) in the Marketplace for it.
+
+### And also
+
+A [wireless reader](#wireless-reader) and a [scale](#pixxelscale-neo-beta) to build yourself or an inexpensive [USB reader](#nfc-readers) · English, German,
+Spanish, French and Dutch · prices in €, $, £, CHF or with a symbol of your own · grams or ounces, °C or °F · password
+with passkeys · nightly backups · light and dark design
 
 <p align="center">
-  <img src="docs/img/desk-13.webp" width="760" alt="PixxelSpool on a desktop browser">
+  <img src="docs/img/desk-14.webp" width="760" alt="PixxelSpool on a desktop browser">
 </p>
 
 ## Which version is right for you?
@@ -129,7 +160,7 @@ PixxelSpool runs as an app in Home Assistant OS, opens in the sidebar and is par
 
 The wireless reader talks to `http://<your-home-assistant>:8000`, so leave *Direct access* on and set an app password.
 A USB reader works when it is plugged into the Home Assistant server: card readers are found by themselves, for a
-PN532 board choose its port under **Options › Printer and devices › NFC reader › USB reader on the server**. Moving
+PN532 board choose its port under **Options › Devices and connections › NFC reader › USB reader on the server**. Moving
 from another version: **Options › Backup › Move to Home Assistant** shows each step. Details:
 [pixxelspool-ha](https://github.com/pixxelhoff/pixxelspool-ha).
 
@@ -151,7 +182,7 @@ and shows the address and a QR code at the end. With a PN532 on I2C, `sudo reboo
 <details>
 <summary><code>install.sh</code> options</summary>
 
-`--lang en|de|es`, `--port 8080` (default 80, or 8000 if taken), `--no-i2c`, `--no-wifi-fix`, `--remote` /
+`--lang en|de|es|fr|nl`, `--port 8080` (default 80, or 8000 if taken), `--no-i2c`, `--no-wifi-fix`, `--remote` /
 `--no-remote` (Tailscale), `--no-os-updates`, `--plain` (no assistant), `--yes` (defaults, no questions). The log is
 written to `install.log`. Running it again keeps service name, port and data. Shut the Pi down under **Options ›
 Raspberry Pi › Shut down** before unplugging it.
@@ -202,7 +233,7 @@ Experimental and meant for use without a USB reader (the wireless reader works).
 2. **Follow the setup assistant:** language and country, reader, your storage, the printer (IP address, serial number
    and access code from the printer's display) and, if you like, your phone.
 3. **Bring in your spools:** in the storage under **Arrange › Store many spools** scan them all at once, or put new
-   ones on the reader one by one. Already keeping a list in another program such as Spoolman? Use
+   ones on the reader one by one. Already keeping a list in another program? Use
    **Options › Import from another program**.
 4. **Later:** a **Stock check** now and then shows whether everything is where PixxelSpool thinks it is.
 
@@ -220,7 +251,7 @@ spool.
   `./install.sh --remote`), turn it on under **Options › Remote access** and open the shown `https://….ts.net` address
   on your phone. Never forward a port to PixxelSpool, and set a password.
 - **Push messages:** open PixxelSpool on the phone via the HTTPS address, then **Options › Push notifications › Turn
-  on for this device** (end-to-end encrypted). With Home Assistant connected you can also send them through the Home
+  on** (end-to-end encrypted). With Home Assistant connected you can also send them through the Home
   Assistant app on your phone.
 
 ## NFC readers
@@ -264,10 +295,26 @@ An ESP32 with a PN532 that reads the tag and sends it to PixxelSpool over Wi-Fi,
 **compact** (Seeed XIAO ESP32-C3, our recommendation) or **with battery** as a handheld reader, each with parts list,
 wiring and a print sheet. A little soldering is always needed: the PN532 comes without soldered pins.
 
-Install the firmware from the browser under **Options › NFC reader › Install reader firmware** (Chrome or Edge on a
-computer), then pair it with the 6-digit code from **Pair wireless reader**. Later updates come over Wi-Fi. If the
+Install the firmware from the browser under **Options › NFC reader › Install firmware** (Chrome or Edge on a
+computer), then pair it with the 6-digit code from **Pair a device**. Later updates come over Wi-Fi. If the
 reader keeps dropping out, PixxelSpool shows "Loose contact", and **Wiring test** on the reader's page beeps at every
 dropout while you move the wires. Details: [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
+
+### PixxelScale neo (beta)
+
+<p align="center">
+  <img src="docs/img/scale-14.webp" width="760" alt="PixxelScale neo on its table stand, with and without a spool">
+</p>
+
+A spool holder to print yourself, with a load cell and an NFC reader. Hang the external spool of your printer on it:
+PixxelSpool recognizes it by its tag and shows live what is left. After every print the rest is right without weighing.
+
+It comes as a table stand and for the wall, the print files are on [MakerWorld](https://makerworld.com/en/models/3860877). The holder for the H2 series is
+still to come, more Bambu Lab printers follow bit by bit.
+
+The [build page](https://pixxelhoff.github.io/PixxelSpool/reader/#device=scale) has the parts list, wiring, assembly and
+firmware. After pairing, PixxelSpool guides you through zeroing and calibrating; an unopened 1 kg pack of sugar or flour
+is enough as a weight. The scale is still a beta: parts, housing and firmware can change.
 
 ## Updates and backups
 
@@ -315,15 +362,21 @@ FILAMENT_MOCK=1 .venv/bin/python run.py      # without reader and printer, http:
 FastAPI backend in `filament_tool/`, plain HTML/JS/CSS in `filament_tool/static/` (no build step), translations in
 `filament_tool/locales/`. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+**Want to change or add something?** PixxelSpool is still changing fast. It's best to
+[ask](https://github.com/pixxelhoff/pixxelspool/discussions) before you start: it may already be in the works. Versions of your
+own that you publish need their own name and logo, see [NOTICE](NOTICE).
+
 ## Support and contact
 
 PixxelSpool is free. If it helps you, you can support it on [GitHub Sponsors](https://github.com/sponsors/pixxelhoff)
 or [Ko-fi](https://ko-fi.com/pixxelhoff). Supporters are thanked in the
 [Supporters thread](https://github.com/pixxelhoff/PixxelSpool/discussions/5).
 
-Bugs and ideas: [issues](https://github.com/pixxelhoff/pixxelspool/issues/new/choose) or **Options › About › Report a
-bug**. Translation mistakes, too. Everything else: [contact@pixxelhoff.com](mailto:contact@pixxelhoff.com). Security
-issues privately, see [SECURITY.md](SECURITY.md).
+Bugs: [report a bug](https://github.com/pixxelhoff/pixxelspool/issues/new?template=bug_report.yml) or **Options › About ›
+Report a bug**. Translation mistakes, too. Wishes: look at the
+[wish list](https://github.com/pixxelhoff/pixxelspool/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22feature%20request%22%20sort%3Areactions-%2B1-desc)
+and give a 👍 to what you want as well, or [request a feature](https://github.com/pixxelhoff/pixxelspool/issues/new?template=feature_request.yml).
+Everything else: [contact@pixxelhoff.com](mailto:contact@pixxelhoff.com). Security issues privately, see [SECURITY.md](SECURITY.md).
 
 ## License and disclaimer
 

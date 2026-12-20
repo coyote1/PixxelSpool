@@ -35,11 +35,15 @@ from . import db
 log = logging.getLogger("vprinter")
 DIR = db.DATA_DIR / "vprinter"
 CONF = DIR / "vprinter.json"
+KNOWN = DIR / "slicers.json"      # address of a slicer -> {serial: when it last used this virtual printer}
 MQTT_PORT, FTP_PORT, SSDP_PORT = 8883, 990, 2021
+ASK_PAIR, ASK_GAP = 0.3, 2.5      # seconds: two "detect" at once, and the pause that ends one round (see who)
+SLICER_KEEP = 600         # seconds a slicer gets the announcement directly after it was last heard
 MAX_UPLOAD = 150 * 1024 * 1024      # like the web upload
 _BAD, _BIG = "bad packet length", "file too large"      # log only
 # MQTT: a connection must log in within LOGIN_WAIT s; packets before the login stay small
 LOGIN_WAIT, MQTT_MAX_PRE, MQTT_MAX = 10, 64 * 1024, 4 * 1024 * 1024
+FTP_LOGIN_WAIT, FTP_CONNS, FTP_PER_IP = 30, 32, 8
 MQTT_CONNS, MQTT_PER_IP = 16, 4      # open MQTT connections, in all and per address
 PENDING_TTL, PENDING_MAX = 600, 64   # plates of print commands whose file has not come (yet)
 # wrong access codes (FTP and MQTT): FAIL_MAX within FAIL_WINDOW s refuse that address for FAIL_BLOCK s
@@ -161,6 +165,18 @@ def base_name(c: dict) -> str:
     return n if n and n not in OLD_NAMES else NAMES.get(settings.load().get("lang") or "en", NAMES["en"])
 
 
+def _named(base: str, model: str, own: bool, several: bool) -> str:
+    """The model comes first ("PS: H2C Queue"): the slicer cuts off what is too long at the end. A name of one's own
+    gets the model only when there are several printers to tell apart."""
+    if own and not several:
+        return base[:40]
+    return (f"PS: {model} {base[4:]}" if base.startswith("PS: ") else f"{model} {base}")[:40]
+
+
+def _own(c: dict) -> bool:
+    return bool(c.get("name")) and c.get("name") not in OLD_NAMES
+
+
 def _codes(c: dict) -> list:
     """The models to show up as: one virtual printer per model of the printers set up (the slicer sends a file only
     to a printer of the model it was sliced for), else the model chosen in the options."""
@@ -179,7 +195,7 @@ def devices(c: dict) -> list:
     codes, base = _codes(c), base_name(c)
     ser = c.get("serials") or {}
     return [{"code": k, "model": MODELS[k][0], "serial": ser.get(k, ""),
-             "name": (base if len(codes) == 1 else f"{base} {MODELS[k][0]}")[:40]} for k in codes]
+             "name": _named(base, MODELS[k][0], _own(c), len(codes) > 1)} for k in codes]
 
 
 def save(payload: dict) -> dict:
@@ -215,7 +231,7 @@ def save(payload: dict) -> dict:
 
 def public() -> dict:
     c = load()
-    return {"on": bool(c.get("on")), "name": base_name(c), "name_own": bool(c.get("name")) and c.get("name") not in OLD_NAMES,
+    return {"on": bool(c.get("on")), "name": base_name(c) if _own(c) else devices(c)[0]["name"], "name_own": _own(c),
             "model": c.get("model") or "N2S", "models": {k: v[0] for k, v in MODELS.items()}, "devices": devices(c),
             "serial": c.get("serial") or "", "code": c.get("code") or "",
             "ip": local_ip(), "running": _state["running"], "clients": _state["clients"], "last": _state["last"],
@@ -365,6 +381,7 @@ def _contexts(devs: list, ip: str) -> dict:
     first = out[devs[0]["serial"]]
 
     def pick(sslobj, name, _ctx):
+        _state["hellos"] = _state.get("hellos", 0) + 1
         if name:
             _state["sni"] = name
             if name in out and out[name] is not first:
@@ -467,6 +484,7 @@ def _run(c: dict, ready: threading.Event) -> None:
             sv.close()
         if srv:
             srv.flush()
+            srv._udp.close()
         try:
             for t in asyncio.all_tasks(loop):
                 t.cancel()
@@ -488,6 +506,16 @@ async def _listen(handler, port: int, ctx=None, tries: int = 15):
 
 
 # ------------------------------------------------------------------ the printer
+
+def _known_load() -> dict:
+    """slicers.json, only what has the right shape."""
+    try:
+        d = json.loads(KNOWN.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    d = {ip: {sn: t for sn, t in v.items() if isinstance(t, (int, float))} for ip, v in d.items() if isinstance(v, dict)} if isinstance(d, dict) else {}
+    return {ip: v for ip, v in d.items() if v}
+
 
 def nozzle_mapping(cmd: dict, seq) -> dict:
     """The answer to the slicer's "which nozzle prints which filament": only for its send dialog (the queue maps the
@@ -528,12 +556,80 @@ class _Printer:
         self.pending: dict = {}        # file name -> (plate from the print command, when)
         self._done: dict = {}          # file name -> received file, until it goes into the queue
         self.conns: dict = {}          # ip -> open MQTT connections
+        self.ftps: dict = {}           # ip -> open FTP connections
+        self.asked: dict = {}          # (ip, port) -> when its "who is there" was logged last
         self._capped = 0.0             # when a connection over the limit was logged last
+        self.rounds: dict = {}         # ip -> the "detect" questions of one start of its slicer (see who)
+        self.known = _known_load()
+        self.slicers: dict = {}        # ip of a slicer that asked or connected -> when (see tell)
+        self._udp = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        self._udp.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        self._udp.setblocking(False)
+
+    # --- which printer a "detect" means
+    def used(self, ip: str, sn: str) -> None:
+        """A slicer opened this virtual printer: remembered for who(), also over a restart."""
+        mine = self.known.setdefault(ip, {})
+        last = max(mine, key=mine.get, default="")
+        if last == sn and time.time() - mine[sn] < 86400:
+            return
+        mine[sn] = time.time()
+        for old in sorted(self.known, key=lambda i: max(self.known[i].values()))[:-16]:
+            del self.known[old]
+        try:
+            KNOWN.write_text(json.dumps(self.known), encoding="utf-8")
+        except OSError:
+            pass
+
+    async def who(self, ip: str, order: int) -> dict:
+        """The virtual printers share one address, and "detect" does not say which one it means; a wrong answer makes
+        the slicer list that printer by its serial number. But the questions come in a fixed order when Bambu Studio
+        starts: the printer used last and, at the same moment, the first of all it remembers; then the others, one a
+        second, sorted by serial number. When the last one is at another address only the sorted ones come.
+        order: a running number of the connections, the first two may be read in the wrong order."""
+        if len(self.devs) == 1:
+            return self.devs[0]
+        now = time.monotonic()
+        b = self.rounds.get(ip)
+        if not b or now - b["last"] > ASK_GAP:
+            if len(self.rounds) > 64:
+                self.rounds.clear()
+            b = self.rounds[ip] = {"start": now, "asked": [], "pair": False}
+        b["asked"].append(order)
+        b["last"], n = now, len(b["asked"])
+        if n == 2:
+            b["pair"] = now - b["start"] < ASK_PAIR
+        if n == 1 or (n == 2 and b["pair"]):       # wait whether a second one comes along
+            await asyncio.sleep(max(0.0, b["start"] + ASK_PAIR - time.monotonic()))
+            n = sorted(b["asked"][:2]).index(order) + 1 if b["pair"] else n
+        mine = {sn: t for sn, t in self.known.get(ip, {}).items() if sn in self.by_sn}
+        last = self.by_sn[max(mine, key=mine.get)] if mine else self.devs[0]
+        if b["pair"]:
+            if n == 1:
+                return last
+            row = sorted(mine if len(mine) > 1 else self.by_sn)
+            n -= 1
+        else:
+            row = sorted(mine) or [last["serial"]]
+        return self.by_sn[row[n - 1]] if n <= len(row) else last
 
     # --- announcement (what the slicer's device list shows)
     async def announce(self) -> None:
-        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-        s.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+        while True:
+            now = time.time()
+            self.slicers = {ip: t for ip, t in self.slicers.items() if now - t < SLICER_KEEP or self.conns.get(ip)}
+            self._send_out([("255.255.255.255", SSDP_PORT), ("239.255.255.250", 1990)] + [(ip, SSDP_PORT) for ip in self.slicers])
+            await asyncio.sleep(5)
+
+    def tell(self, ip: str) -> None:
+        """A slicer asked who is there or connected: it gets the announcement directly as well. A broadcast does not
+        reach every network, and some slicers do not listen for it at all (then only who() gives them the names)."""
+        if ip not in self.slicers and len(self.slicers) >= 16:
+            return
+        self.slicers[ip] = time.time()
+        self._send_out([(ip, SSDP_PORT)])
+
+    def _send_out(self, to: list) -> None:
         msgs = [("NOTIFY * HTTP/1.1\r\nHOST: 239.255.255.250:1900\r\nServer: UPnP/1.0\r\n"
                  f"Location: {self.ip}\r\nNT: urn:bambulab-com:device:3dprinter:1\r\nUSN: {d['serial']}\r\n"
                  "Cache-Control: max-age=1800\r\n"
@@ -541,14 +637,12 @@ class _Printer:
                  "DevSignal.bambu.com: -40\r\nDevConnect.bambu.com: lan\r\nDevBind.bambu.com: free\r\n"
                  "Devseclink.bambu.com: secure\r\nDevVersion.bambu.com: 01.04.00.00\r\nDevCap.bambu.com: 1\r\n\r\n").encode()
                 for d in self.devs]
-        while True:
-            for msg in msgs:
-                for dst in (("255.255.255.255", SSDP_PORT), ("239.255.255.250", 1990)):
-                    try:
-                        s.sendto(msg, dst)
-                    except OSError:
-                        pass
-            await asyncio.sleep(5)
+        for msg in msgs:
+            for dst in to:
+                try:
+                    self._udp.sendto(msg, dst)
+                except OSError:
+                    pass
 
     # --- state the slicer asks for
     def status(self, full: bool = True, sn: str = "") -> dict:
@@ -591,6 +685,7 @@ class _Printer:
             p["nozzle_diameter"] = "0.4"
         if not p.get("nozzle_type"):        # without it the slicer reports invalid nozzle information
             p["nozzle_type"] = "stainless_steel"
+        _unsigned(p)
         if real:        # the real printer's serial may be anywhere in what is mirrored: the virtual one's instead
             p = _swap(p, real, dev0["serial"])
         return {"print": p}
@@ -637,12 +732,14 @@ class _Printer:
             return
         self.conns[peer] = self.conns.get(peer, 0) + 1
         try:
-            try:
-                await asyncio.wait_for(w.start_tls(self.ctx), 15)
+            hellos = _state.get("hellos", 0)
+            try:        # the time limit inside start_tls: around it (wait_for), Python 3.11 lost the first TLS message at times
+                await w.start_tls(self.ctx, ssl_handshake_timeout=15)
             except (ssl.SSLError, ConnectionError, OSError, asyncio.TimeoutError) as e:
                 text = str(e).lower()
-                # Bambu Studio just drops the connection (no TLS alert) when it does not know the CA
-                if isinstance(e, ConnectionResetError) or any(k in text for k in ("unknown ca", "certificate unknown", "bad certificate", "unsupported certificate")):
+                # Bambu Studio just drops the connection (no TLS alert) when it does not know the CA; a port check that
+                # never says hello is none of it
+                if (isinstance(e, ConnectionResetError) and _state.get("hellos", 0) != hellos) or any(k in text for k in ("unknown ca", "certificate unknown", "bad certificate", "unsupported certificate")):
                     _cert_refused(peer)
                 else:
                     _event(f"MQTT from {peer}: TLS failed ({type(e).__name__})")
@@ -650,6 +747,7 @@ class _Printer:
                 return
             sni = _state.pop("sni", None)       # which printer the slicer asked for (none: the first certificate)
             _event(f"MQTT from {peer}: TLS ok, for {self.by_sn[sni]['name'] if sni in self.by_sn else (sni or 'no name')}")
+            self.tell(peer)
             await self.mqtt(r, w)
         finally:
             self.conns[peer] -= 1
@@ -708,6 +806,7 @@ class _Printer:
                         m = re.fullmatch(r"device/([^/]+)/report", t)
                         if m and m.group(1) in self.by_sn:
                             self.conn_sn[w] = m.group(1)
+                            self.used(ip, m.group(1))
                     out = pid + (b"\x00" if lvl == 5 else b"") + b"\x00" * len(topics)
                     w.write(b"\x90" + _varint(len(out)) + out)
                     self._send(w, lvl, self.status(sn=self.conn_sn.get(w, "")))
@@ -806,21 +905,37 @@ class _Printer:
         peer = w.get_extra_info("peername")
         ip = peer[0] if peer else "?"
         say = lambda t: w.write((t + "\r\n").encode())
-        user, authed, prot, pasv, cwd, tries = "", False, False, None, "/", 0
         if _is_blocked(ip):
             _login_blocked(ip, "FTP")
             say("421 Too many wrong access codes, try again later")
             w.close()
             return
+        if sum(self.ftps.values()) >= FTP_CONNS or self.ftps.get(ip, 0) >= FTP_PER_IP:
+            w.close()
+            return
+        self.ftps[ip] = self.ftps.get(ip, 0) + 1
+        try:
+            await self._ftp(r, w, ip)
+        finally:
+            self.ftps[ip] -= 1
+            if not self.ftps[ip]:
+                del self.ftps[ip]
+
+    async def _ftp(self, r: asyncio.StreamReader, w: asyncio.StreamWriter, ip: str) -> None:
+        say = lambda t: w.write((t + "\r\n").encode())
+        user, authed, prot, pasv, cwd, tries = "", False, False, None, "/", 0
+        began = time.monotonic()
         say("220 PixxelSpool")
         try:
             while True:
-                line = (await asyncio.wait_for(r.readline(), 300)).decode(errors="replace").strip()
+                # before the login: little time in all, and nothing in the log but the result
+                left = 300 if authed else FTP_LOGIN_WAIT - (time.monotonic() - began)
+                line = (await asyncio.wait_for(r.readline(), max(0.1, left))).decode(errors="replace").strip()
                 if not line:
                     break
                 cmd, _, arg = line.partition(" ")
                 cmd = cmd.upper()
-                if cmd != "PASS":
+                if cmd != "PASS" and authed:
                     _event(f"FTP {cmd} {arg}"[:200])
                 if cmd == "USER":
                     user = arg
@@ -940,7 +1055,8 @@ class _Printer:
         (2 bytes, little-endian, all of it), JSON, A7 A7."""
         async def handle(r: asyncio.StreamReader, w: asyncio.StreamWriter) -> None:
             peer = w.get_extra_info("peername")
-            buf = b""
+            buf, frames = b"", 0
+            self._order = order = getattr(self, "_order", 0) + 1
             try:
                 while True:
                     chunk = await asyncio.wait_for(r.read(4096), 30)
@@ -961,14 +1077,25 @@ class _Printer:
                             d = None
                         cmd = d.get("login") if isinstance(d, dict) else None
                         cmd = cmd if isinstance(cmd, dict) else {}
-                        _event(f"port {port} from {peer[0]}: {cmd.get('command')}")
+                        frames += 1
+                        now = time.time()
+                        if now - self.asked.get((peer[0], port), 0) > 60:       # (anyone can ask: the log must not fill up)
+                            if len(self.asked) > 256:
+                                self.asked.clear()
+                            self.asked[(peer[0], port)] = now
+                            _event(f"port {port} from {peer[0]}: {str(cmd.get('command'))[:40]!r}")
+                        if frames > 20:
+                            return
                         if cmd.get("command") == "detect":
+                            dev = await self.who(peer[0], order)
+                            log.info("port %s from %s: detect, answered as %s", port, peer[0], dev["name"])
                             out = json.dumps({"login": {"command": "detect", "sequence_id": cmd.get("sequence_id", "0"),
-                                                        "id": self.sn, "model": self.devs[0]["code"], "name": self.devs[0]["name"],
+                                                        "id": dev["serial"], "model": dev["code"], "name": dev["name"],
                                                         "version": "01.04.00.00", "bind": "free", "connect": "lan",
                                                         "dev_cap": 1}}, separators=(",", ":")).encode()
                             w.write(b"\xa5\xa5" + (len(out) + 6).to_bytes(2, "little") + out + b"\xa7\xa7")
                             await w.drain()
+                            self.tell(peer[0])
                     if len(buf) > 65536 or (len(buf) >= 2 and buf[:2] != b"\xa5\xa5"):
                         break
             except Exception as e:
@@ -1072,6 +1199,23 @@ def _buffered(w) -> int:
         return w.transport.get_write_buffer_size()
     except Exception:
         return 0
+
+
+def _unsigned(p: dict) -> None:
+    """The virtual printer never wants commands signed by Bambu: the mirrored "fun" bit 29 and "flag3" bit 4 (the real
+    printer's authorization control, developer mode off) cleared. With them set, the slicer first asks for certificates
+    (security.app_cert_list) it cannot get from here, and its send dialog fails (nozzle mapping, code -4)."""
+    fun = p.get("fun")
+    if isinstance(fun, str) and fun:
+        try:
+            v = int(fun, 16)
+        except ValueError:
+            v = None
+        if v is not None and v >> 29 & 1:
+            out = format(v & ~(1 << 29), "x").rjust(len(fun), "0")
+            p["fun"] = out.upper() if fun.isupper() else out
+    if type(p.get("flag3")) is int:
+        p["flag3"] &= ~(1 << 4)
 
 
 def _upgrade_state(real) -> dict:

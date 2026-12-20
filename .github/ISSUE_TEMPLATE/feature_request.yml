@@ -1,13 +1,17 @@
-name: Suggest an idea / Wunsch oder Idee
-description: A new feature or an improvement. / Eine neue Funktion oder Verbesserung.
-labels: ["enhancement"]
+name: Feature request / Funktionswunsch
+description: Something is missing or could be better. / Etwas fehlt oder könnte besser sein.
+labels: ["feature request"]
 body:
   - type: markdown
     attributes:
       value: |
         Thank you for your idea! Please write in English or German.
 
+        **Please look at the [wish list](https://github.com/pixxelhoff/pixxelspool/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22feature%20request%22%20sort%3Areactions-%2B1-desc) first.** If your wish is already there, give its first post a 👍: that shows how many people want it.
+
         Danke für deine Idee! Du kannst auf Englisch oder Deutsch schreiben.
+
+        **Schau bitte zuerst in die [Wunschliste](https://github.com/pixxelhoff/pixxelspool/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22feature%20request%22%20sort%3Areactions-%2B1-desc).** Steht dein Wunsch schon da, gib dem ersten Beitrag ein 👍: So sehe ich, wie viele ihn haben wollen.
   - type: textarea
     id: idea
     attributes:

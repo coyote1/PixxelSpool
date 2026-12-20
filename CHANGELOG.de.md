@@ -8,6 +8,133 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.4.0-beta.1] – 2026-12-20
+
+**Das ist die Beta von 1.4, unser bisher größtes Update, mit Sicherheitsupdate.** Neu sind die **PixxelScale neo**, die
+Waage zum Selberbauen, **Karten für Home Assistant**, **Picture-in-Picture** für die Kamera, **Stromkosten je Druck** und alles
+rund um **Bestellungen und Rechnungen**, jetzt mit eigenem Reiter **Einkauf**. Druckerkarte, Aufträge, Farben und Lager sind aufgeräumt. Alles aus der Alpha 1.3.1
+ist enthalten. Rollen, Lager und Einstellungen bleiben, vor dem Update macht PixxelSpool selbst eine Sicherung.
+
+### Sicherheit
+- **Präparierte Dateien** (3MF, PDF, Sicherungen) können die App nicht mehr lahmlegen; Code aus einer fremden Sicherung wird nicht ausgeführt.
+- **Anmeldung:** große Anfragen ohne Anmeldung werden abgewiesen, die Sperre nach falschen Kennwörtern lässt sich nicht mehr über wechselnde IPv6-Adressen umgehen, und beim Abmelden enden auch offene Live-Verbindungen.
+- **Passkeys** gehören zum Gerät: eine Sicherung bringt keine fremden oder gelöschten Passkeys mehr mit.
+- **Werksreset** löscht auch die Schlüssel der Kopplung mit Home Assistant und die Daten des virtuellen Druckers.
+- **Virtueller Drucker:** Verbindungen und Protokolleinträge sind begrenzt.
+
+### Neu
+- **PixxelScale neo (Beta):** der Rollenhalter zum Selberbauen, der die Rolle liest und wiegt. Als externe Spule am Drucker weiß PixxelSpool, welche Rolle dort hängt, und zeigt live, was noch drauf ist. Einrichten (Tarieren, Kalibrieren) geht Schritt für Schritt in der App, und beim Wiegen übernimmst du das Gewicht mit einem Tipp. Die Genauigkeit wählst du je Waage (1, 5 oder 10 g). Teile, Kabelplan und Firmware stehen auf der Bauseite der Leser. Es gibt sie als Tischständer und für die Wand, die Druckdateien liegen auf [MakerWorld](https://makerworld.com/en/@pixxelhoff); der Halter für die H2-Reihe kommt noch, weitere Drucker von Bambu Lab folgen nach und nach. Noch eine Beta: Teile, Gehäuse und Firmware können sich ändern.
+- **Leser und Waage koppeln ohne Abtippen:** PixxelSpool findet neue Geräte in deinem Netzwerk selbst, ein Klick auf „Koppeln“ genügt.
+- **Neue Geräteseite:** Leser und PixxelScale haben eine eigene, übersichtliche Seite in fünf Sprachen, mit klaren Meldungen, wenn beim Koppeln etwas nicht stimmt, und einem Test für den Summer (Leser-Firmware 0.5.5).
+- **Karten für Home Assistant:** Drucker, AMS, dein Lager als Farbregal und der Einkauf auf dem Dashboard, alles zusammen oder einzeln. Dazu kleine Karten: Mini, Nächster Druck mit Startknopf, Rolle finden, Fast leer und Verbrauch. Im PixxelSpool-Look, im Bubble-Stil oder in den Farben deines Themas. Neu ist auch der Sensor „Rollen im Lager“ mit allen Rollen als Liste. Wie du sie anlegst, steht unter Optionen › Home Assistant. Idee und erste Fassung: @mohoel, danke!
+- **Picture-in-Picture** für die Kamera (Computer und Tablet): Du startest es mit dem PiP-Knopf im Kamerabild. Das Bild bleibt auf jeder Seite von PixxelSpool vorn, Position und Größe sind frei wählbar und werden pro Gerät gespeichert.
+- **Zeitraffer ansehen:** Unter Aufträge › Drucke › Zeitraffer siehst du die Videos von den Speicherkarten und USB-Sticks deiner Drucker, mit Namen und Datum des Drucks. Ein Klick holt das Video und spielt es ab, mit Tempo, Vollbild, Zoom (Mausrad oder zwei Finger) und Download. In der Karte eines Drucks startet sein Zeitraffer direkt im Bild. Löschen geht dort auch: nach einer Rückfrage ist das Video dann ebenfalls vom Drucker weg.
+- **Statistik neu gestaltet:** Kacheln schalten das Diagramm zwischen Filament, Drucken, Strom und Kosten um, ein Tipp auf einen Monat zeigt seinen Wert und seine Drucke. Die meistgenutzten Filamente richten sich jetzt nach Zeitraum und Drucker.
+- **Akzentfarbe wählen:** Unter Optionen › App stellst du statt Blau deine eigene Farbe ein, aus sieben fertigen oder frei mit dem Farbrad. Knöpfe, Diagramme und alles Ausgewählte übernehmen sie, im hellen und im dunklen Design. Farbe und Hell/Dunkel gelten jetzt auf allen deinen Geräten.
+- **Stromkosten je Druck:** Hängt der Drucker an einer Steckdose mit Messung in Home Assistant, wählst du dort ihren Zähler und trägst deinen Preis pro kWh ein. Jeder Druck zeigt dann Verbrauch und Kosten, die Statistik die Summe pro Monat und Projekt (danke an @mohoel für die Idee).
+- **Leere Rollen:** Meldet der Drucker, dass eine Rolle beim Drucken leer wurde, bietet PixxelSpool sie mit einem Tipp zum Austragen an und teilt den Druck auf die alte und die neue Rolle auf, auch wenn das AMS selbst wechselt. Nach drei leeren Rollen einer Linie rechnet es für gewogene und von Hand zugeordnete Rollen mit der Menge, die wirklich gedruckt wurde.
+- **Rechnungsimport:** Bambu-Lab-Rechnung (PDF) an eine Bestellung hängen, schon beim Erfassen nutzen oder eine alte Bestellung daraus anlegen. Versand, Credits und Geschenke werden verteilt, der echte Preis landet an jeder Rolle. Die PDF bleibt bei der Bestellung, auf Wunsch erinnert die Glocke an fehlende Rechnungen. Eine schon hinterlegte Rechnung wird erkannt.
+- **Käufe aus anderen Shops** mit Rollen, sonstigen Posten, Versand und Beleg. Was PixxelSpool auf dem Beleg erkennt, füllt es vor; jeder andere Beleg lässt sich trotzdem ablegen.
+- **Lieferanten** mit Webseite, üblichem Versanddienst und Notiz, dazu Einkäufe und Summe.
+- **Alle Bestellungen in einem Fenster** mit Filtern und Suche nach Nummer, Datum, Farbe, Artikel oder Betrag.
+- **Pakete:** eine Bestellung oder Farbe auf mehrere Pakete verteilen; das geht auch bei Bestellungen ohne Filament, mit Sendungslink und „Angekommen“.
+- **Reklamationen** mit Grund, Ticketnummer, Status und Erstattung.
+- **Ersatzteile und Zubehör:** Bestand, Mindestbestand, Preis und Lebensdauer. Eingebaute Teile zählen Druckstunden, die Glocke meldet, wenn eins fällig ist.
+- **Monatsbudget** mit Balken und Hinweis kurz vor der Grenze.
+- **Belege eines Jahres** als ZIP mit Tabelle herunterladen.
+- **Credits:** Verlauf aus dem Bambu-Lab-Shop einfügen, Stand abgleichen; Guthaben (Geschenkkarte, Empfehlung) ist ein eigenes Feld.
+- **Abgebrochene Drucke und übersprungene Objekte** erkennt PixxelSpool und fragt, ob du die Reste wiegen oder die Mengen prüfen willst.
+- **Druckermeldungen ausblenden:** Eine Meldung, die hängen bleibt, obwohl sie erledigt ist, lässt sich in der Druckerkarte ausblenden. Meldet der Drucker sie neu, erscheint sie wieder.
+- **Meldung 0500_0300_0001_000A** („Systemstatus ist anormal, Werkseinstellungen“): PixxelSpool zeigt jetzt ein Fenster mit dem Tipp, den Drucker erst einmal neu zu starten.
+- **Drucker-Meldungen einzeln ausschalten:** Optionen › Hinweise zeigt die letzten 10 Meldungen deiner Drucker und wie oft sie in 7 Tagen kamen. Was dich nicht stört, zum Beispiel die offene Tür, schaltest du dort ab und jederzeit wieder an.
+- **Glaseffekt bei Umschaltern** lässt sich abschalten (Optionen › App › Bewegung und Effekte, je Gerät): Die Markierung gleitet dann ohne Glastropfen weiter.
+- **Ohne Leser:** Die Karte „Rolle auf den Leser legen“ hat einen Knopf „Manuell hinzufügen“.
+
+### Geändert
+- **Einkauf hat einen eigenen Reiter:** Bestellungen, Einkaufsliste, Lieferanten und Ersatzteile an einem Ort, oben stehen Unterwegs, Monatsbudget und Credits. Preise, Mindestbestand und Mengenrabatt liegen dort hinter dem Einstellungsknopf.
+- **Geräte und Verbindungen** neu gebaut: eine Karte je Drucker, Leser und Waage mit Status, ein Klick öffnet alles zu diesem Gerät. Home Assistant ist jetzt ein Eintrag.
+- **Druck starten:** Plätze mit einem anderen Material als in der Druckdatei sind gesperrt, denn Temperaturen und Geschwindigkeit stehen fest in der Datei. Andere Farben und Sorten desselben Materials gehen weiterhin.
+- **Seitenwechsel:** Die neue Seite blendet ganz sanft ein.
+- **Druckerkarte** aufgeräumt: Pause, Abbrechen, Tempo und Steuerung stehen zusammen beim Druck. In der großen Kameraansicht zoomst du mit dem Mausrad oder zwei Fingern, und beim Öffnen und Schließen springt nichts mehr. Das Fenster „Steuerung“ zeigt am Computer alles ohne Scrollen.
+- **Druckarchiv und Druckliste sind jetzt eins:** Unter Aufträge › Drucke schaltest du zwischen „Verlauf“ (jeder Druck) und „Dateien“ um, mit gemeinsamer Suche und Druckerfilter. Jeder Druck zeigt darunter alle weiteren Drucke derselben Datei. Die Statistik behält Zahlen und Diagramme.
+- **Mehrfarbige Rollen für eigene Marken:** eine Farbe, mehrere (bis zu 8, als Verlauf) oder fertig „Regenbogen“. Sie zählen beim Ordnen als „Mehrfarbig“.
+- **Druckarchiv und Statistik in der echten Farbe:** Wählst du beim Start einen anderen Platz als im Slicer, zeigen Bild, 3D-Ansicht und Farbpunkte die Farbe der Rolle, aus der gedruckt wurde. Beim erneuten Drucken siehst du sie schon bei der Auswahl, und auch das Display des Druckers zeigt das Bild in dieser Farbe.
+- **Farben** aufgeräumt: nach Linien oder nach Farbton, Linien einklappbar, deine eigenen Marken stehen mit dabei. Jede Kachel zeigt, wie viel noch da ist, ein „+“ setzt fehlende Farben auf die Einkaufsliste, und am Handy stehen zwei Farben nebeneinander.
+- **Lager als Liste** aufgeräumt: Ein Klick auf den Spaltenkopf sortiert, die Suche sitzt direkt in der Liste, und die Filter zeigen Anzahlen. Neue Rollen haben eine blasse Leiste, so fallen angebrochene auf, und am Handy siehst du deutlich mehr Rollen auf einmal.
+- **Projekt planen, 3MF prüfen und Farbe aus Bild** im neuen Stil: Farben als Karten, erst was im Lager ist, dann was fehlt; beim Bild stehen Foto und Treffer nebeneinander, jede Farbe direkt neben der aus dem Foto, und auch viele Punkte bleiben übersichtlich. Auch die Infos zu jeder Filament-Linie (Farben › i) sind übersichtlicher.
+- **Laufende Bestellungen** übersichtlicher: Jede Bestellung zeigt als Balken, was angekommen, unterwegs und noch nicht versendet ist, darunter die Farben als kleine Kacheln nach Paketen, mit „Paket verfolgen“. Preise, Rechnung und „Bearbeiten“ stehen unter „Bestellung ansehen“. Auch das Fenster für ein Paket ist neu: Rollen und Versanddienst zum Antippen.
+- **Bestellung erfassen und bearbeiten** im selben neuen Fenster: Farben, Anzahl, Refill, Preise, Datum und Versand.
+- **Freigehaltene Plätze** für bestellte Farben bleiben im Lager sichtbar, die Rolle kommt beim Scannen dorthin.
+- **Druckwarteschlange:** Drucke gleiten beim Verschieben an ihren neuen Platz, und beim Ziehen mit der Maus machen die anderen schon Platz.
+- **Druckarchiv und Warteschlange:** Dateien umbenennen; die Warteschlange zeigt Senden und Starten und nennt die Düse, wenn ein Druck nicht passt.
+- **Projekte:** Beim Benennen eines Drucks wählst du das Projekt aus einer Liste. Sie zeigt die Projekte der letzten 3 Monate, ältere findest du beim Tippen.
+- **Laser- und Schneideaufträge** zählen nicht mehr als Druck.
+- **Reicht das Filament?** Das steht jetzt schon im Fenster „Druck starten“, wenn es knapp wird, mit dem Platz einer Ersatzrolle. Druckst du mit einem anderen Filament als in der Datei, siehst du beide nebeneinander.
+- **Gewogene Rollen:** Nach dem Wiegen zählt das Gewicht statt des groben AMS-Werts, und PixxelSpool zieht jeden Druck davon ab. In der Rollenkarte kannst du zurück zum AMS-Wert wechseln.
+- **Filament-Check:** Am Ende einer Rolle heißt es nicht mehr so schnell „reicht nicht“, denn das AMS misst dort nur ungefähr.
+- **Neuigkeiten nach einem Update** als Kacheln mit dem Wichtigsten; alle Änderungen stehen darunter und jederzeit unter Optionen › Über. Das alte Willkommensfenster von 1.2 ist weg.
+- **Die Seite „Drucken“ heißt jetzt „Aufträge“** und hat ein eigenes Symbol: neben „Drucker“ war sie leicht zu verwechseln.
+- **Optionen aufgeräumt:** Auf jeder Seite steht das Wichtige offen oben, der Rest lässt sich aufklappen. Lager zeigt deine Regale als Bild, System hat Karten für Sicherung, Kennwort, Fernzugriff und Speicherplatz. „Drucker und Geräte“ heißt jetzt „Geräte und Verbindungen“.
+- **Menü am Rand entfernt:** Am Computer und Tablet steht die Navigation immer oben, am Handy unten.
+- **Home Assistant Marketplace:** die Anleitung zur Integration folgt dem neuen Weg ab Home Assistant 2026.11, früher HACS (danke an @mohoel).
+- **Optionen › Über:** „Funktion wünschen“ neben „Fehler melden“.
+
+### Behoben
+- **Wiegen rund um einen Druck:** Wiegst du während oder direkt nach einem Druck, wechselst die Rolle oder startet PixxelSpool mittendrin neu, stimmt der Rest jetzt. Auch berichtigte Druckmengen erfinden kein Filament mehr.
+- **Schnell abgebrochene und neu gestartete Drucke** fehlen nicht mehr im Verlauf, und „Nicht genug Filament“ kommt bei jedem Druck, ohne Fehlalarm nach einem Rollenwechsel.
+- **Druckkosten** gehören zur gedruckten Platte und folgen dem Preis, den du wirklich bezahlt hast, auch wenn die Rechnung erst später kommt.
+- **Rechnungen:** Steht dort eine andere Anzahl als in der Bestellung, gilt die Rechnung. Drucker und Zubehör auf einer gemischten Rechnung werden eine eigene Bestellung.
+- **Pakete:** Rollen, die schon ohne Paket da waren, zählen nicht mehr mit, und doppeltes Tippen legt kein zweites Paket an.
+- **Sicherung zurückspielen:** Beschädigte oder unpassende Sicherungen werden mit klarer Meldung abgelehnt, deine Daten bleiben unverändert. Danach zeigt kein Druck mehr das Bild eines anderen.
+- **Zurück auf eine frühere Version:** PixxelSpool installiert die verlassene Version nicht mehr von selbst. Was nur sie kennt, ist nach dem nächsten Update wieder da.
+- **Aufräumen** klappt auch, wenn ein Lager mehrere Rollen je Farbe nimmt und ein anderes nur eine, oder wenn du „Mehrere Rollen einer Farbe“ wieder ausschaltest. Es lässt sich dann auch zurücknehmen.
+- **Suche:** „PLA schwarz“ findet alle schwarzen PLA-Rollen, jedes Wort zählt für sich.
+- **„Alle auswählen“** im Lager wählt nur, was die Liste gerade zeigt.
+- **Unbekannter Tag:** Es ist keine Farbe mehr vorgewählt, die ähnlichsten stehen oben.
+- **Einkaufsliste:** Eine volle Rolle in Benutzung zählt als Ersatz, und der Mindestbestand einer einzelnen Farbe lässt sich auf 0 stellen.
+- **Warnung vor dem Druck** auch bei PET-CF im AMS sowie PLA Glow und ASA-CF im AMS lite.
+- **Farben:** Namen werden in schmalen Kacheln nicht mehr mitten im Wort getrennt. Der Filter „Fehlt“ zeigt keine Farben mehr, die schon bestellt sind.
+- **Rolle während des Drucks leer:** Aus bis zu vier Mitteilungen wird eine, mit Druck und Platz.
+- **Mitteilungen löschen:** Die Liste baut sich dabei nicht mehr neu auf, die übrigen rücken weich nach.
+- **Aufträge in schmalen Fenstern:** Die vier Kacheln sind flach, und in der Warteschlange hat der Name wieder Platz.
+- **Druckverlauf:** Bei mehreren Platten zeigt der Verlauf Bild und 3D-Ansicht der gedruckten Platte, auch wenn der Drucker sie nicht nennt (A1). Ältere Drucke werden berichtigt, soweit die Datei im Archiv liegt.
+- **Druckdatei hochgeladen, dann abgebrochen:** Die Datei bleibt nicht mehr im Archiv liegen.
+- **Druckdateien in der echten Farbe** schon während des Drucks, nicht erst danach.
+- **Rolle in „Projekt planen“, „3MF prüfen“ oder „Farbe aus Bild“ angetippt:** Die Rollenkarte öffnet sich sichtbar statt hinter dem Fenster.
+- **Optionen › App › Bewegung und Effekte:** „Gewählte Rolle pulsiert“ und „Andere Rollen abdunkeln“ gelten auch nach dem Neuladen.
+- **Safari wird nicht mehr langsam:** Lief PixxelSpool während eines Drucks stundenlang in Safari, wuchs der Speicher, bis die Seite neu geladen wurde. Im Kameramodus „Max“ ist das kleine Bild jetzt viel sparsamer, das große Fenster zeigt weiter jedes Bild in voller Auflösung.
+- **Kamera in Safari:** Nach ein paar Besuchen der Druckerseite am iPhone, iPad oder Mac lud die App nichts mehr, weil alte Kamerabilder verbunden blieben.
+- **Tastatur am iPhone:** Das Feld, in das du tippst, liegt nicht mehr hinter der Tastatur. Zahlen sind beim Antippen markiert, und die Seite dahinter bleibt, wo sie war.
+- **„Rollen zurücklegen“ unter „Heute“** reagiert: Bei einer Rolle öffnet sich ihre Karte, bei mehreren leuchtet die Liste auf.
+- **Scrollen mit dem Mausrad in Safari** geht in Fenstern jetzt auch, wenn die Maus auf einer Karte steht, zum Beispiel im Druckverlauf.
+- **Virtuelle Drucker** stehen in Bambu Studio mit ihrem Namen statt mit der Seriennummer.
+- **Handy:** Druckerkarte und AMS auf der Druckerseite lassen sich über den Pfeil zuklappen (danke an @mohoel).
+- **Virtueller Drucker:** Bambu Studio sendet auch dann, wenn der echte Drucker signierte Befehle verlangt.
+- **Aus Bambu Studio gesendet, aber nicht in der Warteschlange:** Das sagt dir jetzt eine Mitteilung, zum Beispiel wenn das Druckarchiv aus ist.
+- **Bestandsaufnahme** bleibt nicht mehr an einem Platz stehen, dessen Rolle im AMS oder entnommen ist.
+- **„Mengen ändern“ bei einem Druck** behält eine Rolle, die inzwischen leer ist, samt ihren Kosten.
+- **„PixxelSpool ist nicht erreichbar“ in Safari**, obwohl alles lief: Ein Tippen nach kurzer Pause kommt jetzt an.
+- **Virtueller Drucker:** Bei mehreren Druckern zeigte Bambu Studio statt des Namens manchmal die Seriennummer. Das Modell steht jetzt vorn („PS: H2C Warteschlange“), damit es nicht abgeschnitten wird.
+- **Meldungen am Handy** nutzen die volle Breite statt schmal über vier Zeilen zu laufen.
+- **Aufräumen:** Rückgängig nach dem Leerräumen stellt das Lager sofort wieder her.
+- **Gelöschte eigene Farben:** eine neue Farbe übernimmt nicht mehr Preis und Mindestbestand einer gelöschten.
+- **Niederländisch:** Credits und Guthaben heißen nicht mehr gleich.
+- **Lager zurücksetzen** geht wieder; es brach ab, sobald es Messungen der Restmenge gab.
+- **Sicherungen:** Ein abgebrochener Upload oder ein voller Speicher hinterlässt keine halbe Sicherung mehr, die eine gute verdrängt. Herunterfahren aus der App hält sich an deine Aufbewahrungszeit.
+- **Meldungen des Druckers** kommen nach einem Neustart nicht noch einmal, und jeder Drucker meldet für sich. Ein neuer Drucker übernimmt nicht mehr den Druck eines gelöschten.
+- **Rolle zuordnen** während eines Drucks schlägt zuerst das passende Material vor.
+- **Verbindung:** Nach einem Neustart hinter einem Proxy aktualisiert sich die Seite wieder von selbst.
+- **Linien-Infos** gibt es auch auf Französisch und Niederländisch.
+- **Inventur-Abgleich:** Öffnest du die Seite mitten im Abgleich neu, kennt sie die Rollen sofort und zeigt nicht mehr jeden Platz als leer. Unbekannte Rollen zählen auch beim Schritt für freie Plätze mit.
+- **Umräumen rückgängig:** Mehrere Rollen kommen einzeln zurück in die Reserve, statt dass du alle in der Hand halten sollst.
+- **Kammertemperatur der H2-Reihe:** Mit eingestellter Kammertemperatur zeigte die Druckerkarte eine riesige Zahl; jetzt stehen dort Temperatur und Ziel.
+- **Drucker ausgeschaltet:** Seine Karte sagt, warum es keine Verbindung gibt, statt nur „Fehler“. Hinweise des Druckers heißen nicht mehr Druckerfehler.
+- **Entwicklermodus des Druckers:** Schaltest du ihn später ein, merkt PixxelSpool das bei der nächsten Verbindung, ohne Neustart.
+- **iPhone im Querformat:** Einzelne Absätze sind nicht mehr viel zu groß, und das Lager hat seine volle Breite.
+- **Warteschlange:** Ein Druck, der schon vor dem Start scheitert, zählt nicht mehr als gedruckt und wartet wieder in der Warteschlange.
+- **Rolle ohne Chip im AMS:** Von Hand zugeordnet gilt eine neue Rolle gleich als voll, statt bis zum ersten Druck als „unbekannt“.
+- **Meldungen am Handy:** Ein Tipp auf „Reste wiegen“ öffnet den passenden Druck mit seinen Mengen.
+
 ## [1.3.1-alpha.1] – 2026-12-13
 
 **Das ist die Alpha von 1.3.1.** Die große Neuerung: **PixxelSpool in Home Assistant**, mit eigener Integration.
@@ -16,7 +143,7 @@ Drucker für Bambu Studio. Rollen, Lager und Einstellungen bleiben, vor dem Upda
 Sicherung. Nach einer Woche folgt die Beta mit den Korrekturen, die bis dahin anfallen.
 
 ### Im Mittelpunkt: Home Assistant
-- **PixxelSpool-Integration für Home Assistant (über HACS):** Druckerstatus, Rollen, AMS-Plätze, Lager und Kosten als Entitäten, Ereignisse für deine Automationen. In HACS als benutzerdefiniertes Repository installieren (`pixxelhoff/pixxelspool-hacs`) und mit einem 6-stelligen Code aus Optionen › Home Assistant koppeln; sie bekommt einen eigenen Schlüssel. Warteschlange, „Nächsten Druck starten“ und Druckersteuerung nur mit erweiterter Steuerung.
+- **PixxelSpool-Integration für Home Assistant (über den Marketplace):** Druckerstatus, Rollen, AMS-Plätze, Lager und Kosten als Entitäten, Ereignisse für deine Automationen. Im Marketplace von Home Assistant über „Add from link“ hinzufügen (`https://github.com/pixxelhoff/pixxelspool-hacs`) und mit einem 6-stelligen Code aus Optionen › Home Assistant koppeln; sie bekommt einen eigenen Schlüssel. Warteschlange, „Nächsten Druck starten“ und Druckersteuerung nur mit erweiterter Steuerung.
 - **Optionen › Home Assistant neu aufgeteilt:** „Home Assistant → PixxelSpool“ und „PixxelSpool → Home Assistant“; Entitäten lassen sich einzeln ein- und ausschalten.
 - **„Nächster Druck“-Knopf:** ein Funkknopf aus Home Assistant startet beim jeweiligen Drucker den nächsten Druck der Warteschlange. Anlernen in Optionen › Drucker. Nur drücken, wenn die Druckplatte leer ist.
 - **Steckdose je Drucker:** eine Steckdose aus Home Assistant dem Drucker zuordnen und in der Druckerkarte neben dem Licht schalten (danke an @mohoel).

@@ -7,7 +7,7 @@
 Only the newest release (alpha or beta) gets security fixes. Please update before reporting.
 
 Security fixes are released as versions with a "Security" part in the changelog. On the Raspberry Pi they are
-installed automatically (Options › System › Updates, on by default); the Windows and Mac app show a notification.
+installed automatically (Options › About › Updates, on by default); the Windows and Mac app show a notification.
 Security updates of the Python packages (found by Dependabot) are tested, released and rolled out the same way.
 
 ## Reporting a vulnerability
