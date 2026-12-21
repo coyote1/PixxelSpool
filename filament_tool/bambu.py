@@ -1699,7 +1699,13 @@ class BambuThread(threading.Thread):
             return logic.InventoryError("The printer allows this only in LAN-only mode with developer mode")
         if "ERROR STATE" in str(r.get("reason") or "").upper():
             return logic.InventoryError("A message is still open on the printer. Confirm it on the printer's screen, or switch the printer off and on again. Then try once more.")
-        return logic.InventoryError("The printer refused the command")
+        m = re.search(r'"err_code": ?([1-9]\d*)', str(r.get("reason") or ""))        # its reason, as one of Bambu Lab's codes
+        if not m:
+            return logic.InventoryError("The printer refused the command")
+        from . import hms, settings
+        ecode = f"{int(m[1]):08X}"
+        text = hms.text_of(ecode, hms._dev(r.get("serial") or ""), settings.lang()) if r.get("serial") else ""
+        return logic.InventoryError(f"The printer refused the command: {text or ecode[:4] + '-' + ecode[4:]}")
 
     def request(self, payload: dict, wait: float = 4) -> dict:
         """Send a control command and wait for the printer's answer to it (matched by sequence_id): {"ok", "reason",
@@ -1721,7 +1727,7 @@ class BambuThread(threading.Thread):
                 locked = "verify" in r[2].lower()
                 if locked:
                     self.state["locked"] = True
-                return {"ok": False, "reason": r[2], "locked": locked}
+                return {"ok": False, "reason": r[2], "locked": locked, "serial": self._serial}
             time.sleep(0.2)
         return {"ok": True, "reason": ""}
 

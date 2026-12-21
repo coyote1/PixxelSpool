@@ -435,7 +435,8 @@ document.addEventListener("click", async (e) => {
     + (steps.includes("bed_hot") ? " " + L("For the high-temperature bed leveling, unload the filament first.") : "");
   if (!await ask(msg, { title: L("Start calibration?"), ok: L("Start calibration") })) return;
   b.disabled = true;
-  try { await ctl(b.dataset.ctlcal, "calibrate", { steps }); toast(L("The printer calibrates.")); } catch (err) { toast(tr(err.message)); }
+  try { await ctl(b.dataset.ctlcal, "calibrate", { steps }); toast(L("The printer calibrates.")); }
+  catch (err) { ask(tr(err.message), { title: L("The calibration did not start"), warn: true, noCancel: true }); }
   b.disabled = false;
 });
 // while printing: pause or resume, cancel, the speed level

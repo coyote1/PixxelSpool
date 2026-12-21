@@ -4541,5 +4541,7 @@
  "The whole print, filmed by the printer. These files are large.": "De hele print, gefilmd door de printer. Deze bestanden zijn groot.",
  "The recording is still on the printer.": "De opname staat nog op de printer.",
  "The video is still on the printer.": "De video staat nog op de printer.",
- "Load ({0})": "Laden ({0})"
+ "Load ({0})": "Laden ({0})",
+ "The calibration did not start": "De kalibratie is niet gestart",
+ "The printer refused the command: {0}": "De printer heeft het commando geweigerd: {0}"
 }

@@ -4541,5 +4541,7 @@
  "The whole print, filmed by the printer. These files are large.": "Toute l’impression, filmée par l’imprimante. Ces fichiers sont volumineux.",
  "The recording is still on the printer.": "L’enregistrement est encore sur l’imprimante.",
  "The video is still on the printer.": "La vidéo est encore sur l’imprimante.",
- "Load ({0})": "Charger ({0})"
+ "Load ({0})": "Charger ({0})",
+ "The calibration did not start": "Le calibrage n'a pas démarré",
+ "The printer refused the command: {0}": "L'imprimante a refusé la commande : {0}"
 }

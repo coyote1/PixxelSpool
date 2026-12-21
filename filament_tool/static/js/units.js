@@ -9,7 +9,7 @@ function toast(text, action = null, ms = 0) {   // action: { label, run } adds a
     b.onclick = () => { t.hidden = true; clearTimeout(toast.t); action.run(); };
     t.append(b);
   }
-  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms || (action ? 10000 : 2600));
+  clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms || (action ? 10000 : Math.min(12000, Math.max(2600, `${text}`.length * 55))));      // a long text stays long enough to read
 }
 function textOn(hex) {
   if (!hex) return "";
