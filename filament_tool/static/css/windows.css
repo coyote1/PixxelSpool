@@ -49,14 +49,14 @@ button.shopkpi { display: flex; flex-direction: column; align-items: stretch; ju
 #wrList [data-wr][hidden] { display: none; }
 #readertool.one .wreaders { margin: 0; padding: 0; border: 0; }
 /* its "…" menu lies open below as rows (icon, name, how it is set), its name is the title of the window */
-.scaleimg, .wrlist .menu > * > .icon { display: none; }
+.wrlist .menu > * > .icon { display: none; }
 #readertool.one .wrlist > li { flex-wrap: wrap; gap: 14px; padding: 16px 16px 0; overflow: hidden; }
-#readertool.one .wrlist > li > .grow { flex: 1 1 60%; gap: 6px; } #readertool.one .wrlist > li > .grow > b { display: none; }
-#readertool.one .scaleico, #readertool.one .scpl { display: none; } #readertool.one .scaleimg { display: block; flex: none; width: 70px; height: auto; align-self: center; }
+#readertool.one .wrlist > li > .grow { flex: 1 1 0; min-width: 45%; gap: 6px; } #readertool.one .wrlist > li > .grow > b { display: none; }
+#readertool.one .scpl { display: none; } #readertool.one .wrpic:not(.wrclock, .wrico) { width: 78px; height: 100px; background: none; } #readertool.one .wrpic:not(.wrclock) .scaleimg { height: 96px; }
 #readertool.one .wrlist .moremenu { flex: 1 1 100%; margin: 0 -16px; order: 9; } #readertool.one .wrlist .morebtn { display: none; }
 #readertool.one .wrlist .menu { display: block !important; position: static; width: auto; min-width: 0; max-width: none; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 #readertool.one .wrlist .menu > :is(button, a.btn) { flex-direction: row; align-items: center; gap: 12px; min-height: 50px; padding: 8px 16px; border: 0; border-top: 1px solid var(--line); border-radius: 0; background: none; box-shadow: none; font-size: 15px; text-align: left; white-space: normal; }
 #readertool.one .wrlist .menu > :is(button, a.btn):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 #readertool.one .wrlist .menu > * > .icon { display: block; flex: none; width: 20px; height: 20px; color: var(--quiet); } #readertool.one .wrlist .menu > .danger > .icon { color: inherit; }
-#readertool.one .wrlist .menu small { margin-left: auto; text-align: right; font-size: 14px; }
-#readertool.one .wrlist .menu > :not(.danger)::after { content: "›"; flex: none; color: var(--quiet); font-size: 18px; line-height: 1; } #readertool.one .wrlist .menu > :not(:has(small))::after { margin-left: auto; }
+#readertool.one .wrver { padding: 10px 16px; } #readertool.one .wrlist .menu small { margin-left: auto; text-align: right; font-size: 14px; }
+#readertool.one .wrlist .menu > :not(.danger, .wrver)::after { content: "›"; flex: none; color: var(--quiet); font-size: 18px; line-height: 1; } #readertool.one .wrlist .menu > :not(:has(small))::after { margin-left: auto; }

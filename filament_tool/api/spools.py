@@ -146,6 +146,11 @@ def put_back(spool_id: int):
     return _action(actions.put_back, spool_id)
 
 
+@router.post("/api/spools/{spool_id}/return/undo")
+def put_back_undo(spool_id: int):
+    return _action(actions.put_back_undo, spool_id)
+
+
 @router.post("/api/spools/{spool_id}/empty")
 def empty(spool_id: int):
     return _action(actions.mark_empty, spool_id)

@@ -40,6 +40,16 @@ def put_back(conn: sqlite3.Connection, spool_id: int) -> dict:
     return s
 
 
+def put_back_undo(conn: sqlite3.Connection, spool_id: int) -> dict:
+    """It was not put back after all (scales.py had assumed so): it is out again and waits for it."""
+    s = logic.get_spool(conn, spool_id)
+    if s["status"] != "stored":
+        raise InventoryError("The spool has changed since, nothing was undone")
+    conn.execute("UPDATE spools SET status = 'in_use', needs_return = 1, updated_at = datetime('now','localtime') WHERE id = ?", (spool_id,))
+    conn.execute("DELETE FROM events WHERE id = (SELECT MAX(id) FROM events WHERE spool_id = ?) AND action = 'put_back'", (spool_id,))
+    return logic.get_spool(conn, spool_id)
+
+
 def count_empty(conn: sqlite3.Connection, n: int) -> None:
     """Change the count of empty spools (settings) once the action is saved: an action that fails changes nothing."""
     from . import settings

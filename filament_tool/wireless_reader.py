@@ -544,7 +544,7 @@ def summary() -> dict:
             "nfc_missing": [r["name"] for r in on if r["nfc_missing"]],
             "nfc_shaky": [r["name"] for r in on if r["nfc_shaky"]],
             # PixxelScale: for the external holder, the weigh window and the status line
-            "scales": [{k: r.get(k) for k in ("id", "name", "online", "grams", "steady", "on", "cell", "calibrated", "at", "auto", "popup", "ask_g", "asks", "pending", "spool", "spool_new",
+            "scales": [{k: r.get(k) for k in ("id", "name", "online", "grams", "steady", "on", "cell", "calibrated", "at", "auto", "popup", "ask_g", "asks", "seat_s", "seats", "back_min", "backs", "pending", "spool", "spool_new",
                                               "spool_name", "hex", "color", "tare_g", "net_g", "why", "step")} for r in rs if r["kind"] == "scale"],
             "clocks": [{"id": r["id"], "name": r["name"], "online": r["online"]} for r in every if r["kind"] == "clock"],
             # beta.18: a newer firmware can be installed (shown under "Today"); not while an update runs

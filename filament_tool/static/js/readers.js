@@ -60,6 +60,11 @@ const scaleSig = () => JSON.stringify(scales().map((c) => [c.id, c.name, c.on, c
 const scaleNums = () => document.querySelectorAll("[data-scalerest]").forEach((el) => { const c = scaleOf(el.dataset.scalerest), g = c && scaleRest(c); if (g != null) el.textContent = scaleKg(c, g); });
 // where it stands: "External spool holder · H2C" or on its own
 const scalePlace = (c) => !c.at ? L("Stands on its own") : [overview?.printers?.length > 1 ? overview.printers.find((p) => p.id === c.at.printer)?.name : "", traySlot(c.at.slot, c.at.printer)].filter(Boolean).join(" · ");
+// a device in the list: what is wrong with it or waits for an answer, in a box of its own below; its menu, last its firmware
+const wrNote = (cls, head, text, acts = "") => `<div class="wrwarn ${cls}">${icon(cls ? "alert" : "info")}<div>${head ? `<strong>${esc(head)}</strong>` : ""}<span>${esc(text)}</span>${acts ? `<div class="wracts">${acts}</div>` : ""}</div></div>`;
+const wrNfc = (r) => r.nfc_missing ? [L("NFC module not found"), L("Check the wires to the NFC module (PN532). The reader keeps looking for it.")] : [L("Loose contact"), L("The wires to the NFC module (PN532) have a loose contact.")];
+const wrMenu = (r, items) => `<span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
+        ${items}<button type="button" role="menuitem" data-wrren>${icon("tag")}<span>${L("Rename")}</span></button><button type="button" role="menuitem" class="danger" data-wrdel>${icon("trash")}<span>${L("Remove")}</span></button>${r.fw ? `<span class="wrver" translate="no">${r.via ? "AWTRIX NG " : "Firmware "}${esc(r.fw.replace(/-esphome$/, ""))}</span>` : ""}</div></span>`;
 function scaleRow(r, when, fw) {
   const st = scaleState(r), ok = st.className === "ok", g = scaleRest(r);
   const sp = r.spool ? { line: r.spool_name, hex: r.hex, ...(r.color || {}) } : null;
@@ -67,25 +72,23 @@ function scaleRow(r, when, fw) {
     : sp ? `<button type="button" class="scalesp" data-scalespool="${r.spool}">${sw(sp)}<span>${title(sp)}</span></button>`
     : `<span class="sub">${esc(L(r.spool_new ? "New spool: add it to storage, then it gets its weight." : r.at ? "Spool without a read tag: turn it until it beeps, or assign it at the external holder." : "Spool without a read tag: turn it until it beeps."))}</span>`;
   const big = ok && r.on ? (sp && g != null && r.why !== "empty" && r.why !== "too heavy" ? `<b>${scaleKg(r, g)}</b><small>${esc(L("Remaining"))}</small>` : r.grams != null ? `<b>${scaleKg(r, scaleAll(r))}</b><small>${esc(L("with spool"))}</small>` : "") : "";
-  return `<li class="scalerow" data-wr="${esc(r.id)}"><span class="scaleico ${st.className}">${icon("pixxelscale")}</span><img class="scaleimg" src="static/neo${ok && r.on ? "" : "-empty"}.webp" width="499" height="640" alt=""><div class="grow"><b>${esc(r.name)}</b>
-      <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span><span class="scpl"> · ${esc(scalePlace(r))}</span>${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
-      ${hangs}${st.title ? `<span class="sub wrfw bad">${esc(st.title)}</span>` : ""}
-      ${r.why === "too light" ? `<span class="sub wrfw bad">${esc(L("Lighter than its empty spool: check the empty spool weight of this filament, or zero the scale again."))}</span>` : ""}
-      ${r.why === "too heavy" ? `<span class="sub wrfw bad">${esc(L("Heavier than a full spool: zero the scale again, or check the weights of this filament."))}</span>` : ""}
-      ${r.why === "empty" ? `<span class="sub wrfw">${esc(L("This spool is marked as empty, its weight was not taken."))}</span>` : ""}
-      ${r.pending ? `<span class="sub wrfw${r.pending.why === "heavier" ? " bad" : ""}">${esc(r.pending.why === "heavier" ? L("Heavier than in your stock: {0} instead of {1}. A spool only gets lighter.", gkg(r.pending.rest_g), gkg(r.pending.before_g)) : L("Not in your stock yet: {0} left on the scale.", gkg(r.pending.rest_g)))}</span>
-        <span class="scalepend"><button type="button" class="small" data-scalewt="keep">${L(r.pending.why === "heavier" ? "Keep the stock" : "Don't take it")}</button><button type="button" class="small primary" data-scalewt="take">${L(r.pending.why === "heavier" ? "Take the weight" : "Take it")}</button></span>` : ""}
-      ${r.why === "loaded" ? `<span class="sub wrfw">${esc(L("Filament loaded: the printer pulls on the spool, so the scale shows a little less. Your stock counts the prints off and takes the weight again a minute after unloading."))}</span>` : ""}
-      ${r.nfc_missing || r.nfc_shaky ? `<span class="sub wrfw bad">${esc(r.nfc_missing ? L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") : L("The wires to the NFC module (PN532) have a loose contact."))}</span>` : ""}
-      ${fw}${r.online && r.calibrated === false && r.cell === "ok" ? `<button type="button" class="primary small scalego" data-scaleset="">${L("Set up the scale")}</button>` : ""}</div>
-      ${big ? `<span class="scalebig${r.steady ? "" : " moving"}">${big}</span>` : ""}
-      <span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
-        <button type="button" role="menuitem" data-scaleset="place">${icon("home")}<span>${L("Where it stands")}</span><small>${esc(scalePlace(r))}</small></button>
+  const why = r.why === "too light" ? L("Lighter than its empty spool: check the empty spool weight of this filament, or zero the scale again.")
+    : r.why === "too heavy" ? L("Heavier than a full spool: zero the scale again, or check the weights of this filament.") : "";
+  const quiet = r.why === "empty" ? L("This spool is marked as empty, its weight was not taken.")
+    : r.why === "loaded" ? L("Filament loaded: the printer pulls on the spool, so the scale shows a little less. Your stock counts the prints off and takes the weight again a minute after unloading.") : "";
+  const btn = (what, t, cls = "") => `<button type="button" class="small ${cls}" data-scalewt="${what}">${L(t)}</button>`, heavy = r.pending?.why === "heavier";
+  return `<li class="wrdev scalerow" data-wr="${esc(r.id)}"><span class="wrpic"><img class="scaleimg" src="static/neo${ok && r.on ? "" : "-empty"}.webp" width="499" height="640" alt=""></span><div class="grow"><b>${esc(r.name)}</b>
+      <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span><span class="scpl"> · ${esc(scalePlace(r))}</span>${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}</span>
+      ${hangs}${quiet ? `<span class="sub">${esc(quiet)}</span>` : ""}${fw}</div>
+      ${big || r.online && r.calibrated === false && r.cell === "ok" ? `<div class="wrend">${big ? `<span class="scalebig${r.steady ? "" : " moving"}">${big}</span>` : `<button type="button" class="primary small" data-scaleset="">${L("Set up the scale")}</button>`}</div>` : ""}
+      ${wrMenu(r, `<button type="button" role="menuitem" data-scaleset="place">${icon("home")}<span>${L("Where it stands")}</span><small>${esc(scalePlace(r))}</small></button>
         <button type="button" role="menuitem" data-scaleset="zero">${icon("sliders")}<span>${L("Zero and calibrate")}</span></button>
         <button type="button" role="menuitem" data-scalewg>${icon("pixxelscale")}<span>${L("Weighing")}</span><small>${esc(L(r.auto === false ? "Take the weight yourself" : "Takes the weight automatically"))}</small></button>
         <button type="button" role="menuitem" data-scaleprec>${icon("scale")}<span>${L("Accuracy")}</span><small>${esc(L("in steps of {0}", fmtW(r.step || 5)))}</small></button>
-        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open the scale’s page")}</span></a>` : ""}
-        <button type="button" role="menuitem" data-wrren>${icon("tag")}<span>${L("Rename")}</span></button><button type="button" role="menuitem" class="danger" data-wrdel>${icon("trash")}<span>${L("Remove")}</span></button></div></span></li>`;
+        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open the scale’s page")}</span></a>` : ""}`)}
+      ${st.title ? wrNote("bad", st.textContent, st.title) : ""}${why ? wrNote("bad", "", why) : ""}
+      ${r.pending ? wrNote(heavy ? "warn" : "", L(heavy ? "Heavier than expected" : "Not in your stock yet"), heavy ? L("{0} instead of {1}. A spool only gets lighter.", gkg(r.pending.rest_g), gkg(r.pending.before_g)) : L("{0} left on the scale.", gkg(r.pending.rest_g)), btn("keep", heavy ? "Keep the stock" : "Don't take it") + btn("take", heavy ? "Take the weight" : "Take it", heavy ? "" : "primary")) : ""}
+      ${r.nfc_missing || r.nfc_shaky ? wrNote("bad", ...wrNfc(r)) : ""}</li>`;
 }
 // its weight every second while a window shows it: fn(state or null); returns what ends it
 function scaleWatch(id, fn) {
@@ -126,9 +129,11 @@ async function scaleWeight(id, what, spool = 0) {
 // a spool was weighed (live.js, "weighed"): taken, waiting (auto off) or heavier than in the books
 const wgSigned = (g) => `${g > 0 ? "+" : g < 0 ? "−" : "±"}${gkg(Math.abs(g))}`;
 function scaleWeighed(msg) {
-  const sp = msg.spool, c = scaleOf(msg.scale) || { name: msg.by, at: msg.at }, heavy = msg.state === "heavier", taken = msg.state === "taken";
+  const sp = msg.spool, c = scaleOf(msg.scale) || { name: msg.by, at: msg.at }, heavy = msg.state === "heavier", used = msg.state === "used", taken = used || msg.state === "taken";
+  const gone = async () => { try { await spoolAction(await api(`api/spools/${sp.id}`), "empty"); } catch (e) { toast(tr(e.message)); } };
   if (msg.popup === false) {
     const name = `${sp.line} ${cname(sp)}`;
+    if (used) return toast(L("{0}: nothing left on it. Is it empty?", name), { label: L("Mark as empty"), run: gone }, 30000);
     if (taken) return toast(msg.at ? L("{0} now hangs on {1}: {2} left ({3} %)", name, scalePlace(msg), gkg(msg.rest_g), msg.pct) : L("{0}: {1} left ({2} %)", name, gkg(msg.rest_g), msg.pct),
       msg.undo ? { label: L("Undo"), run: () => scaleWeight(msg.scale, "undo", sp.id) } : undefined);
     return toast(L(heavy ? "{0}: {1} on the scale, heavier than in your stock." : "{0}: {1} on the scale, not in your stock yet.", name, gkg(msg.rest_g)), { label: L("Take it"), run: () => scaleWeight(msg.scale, "take", sp.id) }, 30000);
@@ -138,13 +143,15 @@ function scaleWeighed(msg) {
   const tiles = (heavy ? kTile(L("Scale"), gkg(msg.rest_g), "wgbig wgup", L("Remaining")) : kTile(L("Remaining"), gkg(msg.rest_g), "wgbig", `${msg.pct} %`))
     + (msg.before_g == null ? "" : kTile(L(taken ? "Before" : "In your stock"), gkg(msg.before_g), "", taken ? L("in your stock") : L("Remaining")))
     + (diff == null ? "" : kTile(L("Difference"), wgSigned(diff), diff > 0 ? "wgup" : diff < 0 ? "wgdown" : "", diff < 0 ? L("used") : diff > 0 ? L("more") : ""));
-  const note = taken ? `<div class="wgst ok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/></svg><div><b>${esc(L("Taken into your stock"))}</b></div></div>${msg.undo ? `<div class="wgbar"><i></i></div>` : ""}`
+  const note = used ? `<div class="wgst warn">${icon("info")}<div><b>${esc(L("It weighs as much as the empty spool"))}</b><p class="sub">${esc(L("Marked as empty it no longer counts as stock and its slot becomes free."))}</p></div></div>`
+    : taken ? `<div class="wgst ok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/></svg><div><b>${esc(L("Taken into your stock"))}</b></div></div>${msg.undo ? `<div class="wgbar"><i></i></div>` : ""}`
     : heavy ? `<div class="wgst warn">${icon("alert")}<div><b>${esc(L("A spool only gets lighter"))}</b><p class="sub">${esc(L("Does the spool rub, is an end cap missing or does something hang on it? If all is fine, take the weight."))}</p></div></div>`
     : `<div class="wgst">${icon("info")}<div><b>${esc(L("Not in your stock yet"))}</b><p class="sub">${esc(L("With this scale you take the weight yourself."))}</p></div></div>`;
-  const acts = taken ? `${msg.undo ? `<button data-wg="undo">${L("Undo")}</button>` : ""}<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`
+  const acts = used ? `<button ${msg.undo ? `data-wg="undo"` : "data-ox"}>${L("Not empty")}</button><span class="grow"></span><button class="primary" data-wg="gone">${L("Mark as empty")}</button>`
+    : taken ? `${msg.undo ? `<button data-wg="undo">${L("Undo")}</button>` : ""}<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`
     : heavy ? `<button data-wg="take">${L("Take the weight")}</button><span class="grow"></span><button class="primary" data-wg="keep">${L("Keep the stock")}</button>`
     : `<button data-wg="keep">${L("Don't take it")}</button><span class="grow"></span><button class="primary" data-wg="take">${L("Take it")}</button>`;
-  const sh = ordSheet(L(heavy ? "Heavier than expected" : "Spool weighed"), "", `<div class="wgtop"><img src="static/neo.webp" width="499" height="640" alt=""><div><b>${esc(c.name || "PixxelScale")}</b><span class="sub">${esc(scalePlace(c))}</span></div></div>
+  const sh = ordSheet(L(used ? "Is the spool empty?" : heavy ? "Heavier than expected" : "Spool weighed"), "", `<div class="wgtop"><img src="static/neo.webp" width="499" height="640" alt=""><div><b>${esc(c.name || "PixxelScale")}</b><span class="sub">${esc(scalePlace(c))}</span></div></div>
       <div class="wgsp">${sw(sp)}<div><b>${esc(sp.line)}</b><span class="sub">${esc([cname(sp), slot ? `${T("amsHome")} ${slot}` : ""].filter(Boolean).join(" · "))}</span></div></div>
       <div class="kpis ordkpis wgk">${tiles}</div>${note}`, acts, "scaledlg scalewg");
   const w = sh.wrap;
@@ -152,26 +159,31 @@ function scaleWeighed(msg) {
   w.onclick = async (e) => {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     const b = e.target.closest("[data-wg]"); if (!b) return;
+    if (b.dataset.wg === "gone") { sh.close(null); return gone(); }
     b.disabled = true;
     if (await scaleWeight(msg.scale, b.dataset.wg, sp.id)) sh.close(null); else b.disabled = false;
   };
 }
-// per scale: take the weight by itself, the window when weighed, from how much heavier it asks; saved at once
+// per scale: take the weight by itself, the window when weighed, from how much heavier it asks, when a spool counts as the
+// printer's and when as put back; saved at once
 function scaleWeighing(id) {
   const c = scaleOf(id); if (!c) return;
   const row = (k, t, s, on) => `<label class="optrow"><span>${esc(t)}<small>${esc(s)}</small></span><span class="tgl"><input type="checkbox" role="switch" data-wgset="${k}"${on ? " checked" : ""}><span class="tglui" aria-hidden="true"></span></span></label>`;
+  const pick = (k, t, s, all, now, txt) => `<label class="optrow"><span>${esc(t)}<small>${esc(s)}</small></span><select data-wgset="${k}" aria-label="${esc(t)}">${all.map((n) => `<option value="${n}"${n === now ? " selected" : ""}>${esc(txt(n))}</option>`).join("")}</select></label>`;
   const sh = ordSheet(L("Weighing"), "", `<div class="wgtop"><img src="static/neo.webp" width="499" height="640" alt=""><div><b>${esc(c.name)}</b><span class="sub">${esc(scalePlace(c))}</span></div></div>
       <div class="optcard wgopt">${row("auto", L("Take the weight automatically"), L("Off: the scale only shows the weight. It goes into your stock with “Take it”."), c.auto !== false)}
       ${row("popup", L("Show a window when weighed"), L("Off: only a short note at the bottom."), c.popup !== false)}
-      <label class="optrow"><span>${esc(L("Ask from"))}<small>${esc(L("This much heavier than in your stock before PixxelSpool asks."))}</small></span><select data-wgset="ask_g" aria-label="${esc(L("Ask from"))}">${(c.asks || [10, 15, 25, 50]).map((n) => `<option value="${n}"${n === (c.ask_g || 15) ? " selected" : ""}>+${esc(gkg(n))}</option>`).join("")}</select></label></div>`,
+      <label class="optrow"><span>${esc(L("Ask from"))}<small>${esc(L("This much heavier than in your stock before PixxelSpool asks."))}</small></span><select data-wgset="ask_g" aria-label="${esc(L("Ask from"))}">${(c.asks || [10, 15, 25, 50]).map((n) => `<option value="${n}"${n === (c.ask_g || 15) ? " selected" : ""}>+${esc(gkg(n))}</option>`).join("")}</select></label></div>
+      <div class="optcard wgopt">${c.at ? pick("seat_s", L("Hangs at the printer"), L("So long after the scan a spool counts as loaded there. Before that it is only weighed. Loading its filament counts at once."), c.seats || [0, 15, 30, 60, 120, 300], c.seat_s ?? 15, (n) => !n ? L("at once") : n < 60 ? L("after {0} s", n) : L("after {0} min", n / 60)) : ""}
+      ${pick("back_min", L("Put back"), L("So long after you took a spool off, it counts as put back in its slot, unless it is in an AMS by then."), c.backs || [0, 2, 5, 10, 30], c.back_min ?? 5, (n) => n ? L("after {0} min", n) : L("only by hand"))}</div>`,
     `<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`, "scaledlg scalewgset");
   const w = sh.wrap;
   sh.then(() => drawWreaders());
   w.onclick = (e) => { if (e.target === w || e.target.closest("[data-ox]")) sh.close(null); };
   w.onchange = async (e) => {
     const x = e.target.closest("[data-wgset]"); if (!x) return;
-    const k = x.dataset.wgset, v = k === "ask_g" ? +x.value : x.checked;
-    try { await api(`api/wreader/${id}`, { method: "PATCH", body: { [k]: v } }); } catch (err) { toast(tr(err.message)); if (k !== "ask_g") x.checked = !v; return; }
+    const k = x.dataset.wgset, num = x.matches("select"), v = num ? +x.value : x.checked;
+    try { await api(`api/wreader/${id}`, { method: "PATCH", body: { [k]: v } }); } catch (err) { toast(tr(err.message)); if (!num) x.checked = !v; return; }
     await refresh();
   };
 }
@@ -275,35 +287,41 @@ async function drawWreaders() {
   const when = (ts) => ago(new Date(ts * 1000).toISOString());
   $("#wrScale").href = `${d.installer}#device=scale&lang=${LANG}`;
   $("#wrWiring").href = `${d.installer}#device=reader&lang=${LANG}`;      // the page starts with the configurator (parts), wiring below
-  const sleepOpt = (r) => d.sleep_choices.map((m) => `<option value="${m}" ${r.sleep_min === m ? "selected" : ""}>${m ? esc(L("after {0} min", m)) : esc(L("never"))}</option>`).join("");
+  const sleepTxt = (m) => m ? L("after {0} min", m) : L("never");
   const fwLine = (r) => r.update_phase === "waiting" ? `<span class="sub wrfw">${esc(r.kind === "scale" ? L(r.online ? "Update ordered: the scale picks it up within a few seconds." : "Update ordered, but the scale is disconnected. Check its power supply.") : L("Update ordered: the reader picks it up at its next check-in (within 30 s, or press its button)."))}</span>`
     : r.update_phase ? `<span class="sub wrfw">${esc(L(r.kind === "scale" ? "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute." : "The reader is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.", when(r.update_since)))}</span>`
     : r.update_result === "ok" && !r.fw_update ? `<span class="sub wrfw ok">✓ ${esc(L("Firmware updated to v{0}.", r.fw))}</span>`
     : r.update_result === "failed" && r.fw_update && r.fw_ota ? `<span class="sub wrfw bad">${esc(L(r.kind === "scale" ? "The update did not arrive: the scale still runs v{0}." : "The update did not arrive: the reader still runs v{0}.", r.fw))} <button class="small" data-wrota>${L("Try again")}</button></span>`
     : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", r.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || !r.asleep ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
     : r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install firmware”.", r.fw_latest))}</span>` : "";
-  const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => r.kind === "clock" ? clockRow(r, when, fwLine(r)) : r.kind === "scale" ? scaleRow(r, when, fwLine(r)) : `<li data-wr="${esc(r.id)}"><span class="scaleico">${icon("nfc")}</span><div class="grow"><b>${esc(r.name)}</b>
-      <span class="sub">${r.online ? `<span class="rtag ok">${L("online")}</span>${r.nfc_missing ? ` <span class="rtag bad" title="${esc(L("Check the wires to the NFC module (PN532). The reader keeps looking for it."))}">${L("NFC module not found")}</span>` : r.nfc_shaky ? ` <span class="rtag warn">${L("Loose contact")}</span>` : ""}` : r.asleep ? L("asleep") : L("disconnected")}${r.battery != null ? ` · <span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : ""}${r.charging ? " · " + L("charging") : ""}${r.no_battery ? " · " + L("on a power supply") : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">v${esc(r.fw)}</span>` : ""}</span>
-      ${(r.nfc_missing || r.nfc_shaky) ? `<span class="sub wrfw bad">${esc(r.nfc_missing ? L("Check the wires to the NFC module (PN532). The reader keeps looking for it.") : L("The wires to the NFC module (PN532) have a loose contact."))}${r.ip && wrTest(r.fw) ? ` ${esc(L("To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout."))} <a href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${L("Open reader page")}</a>` : ""}</span>` : ""}
-      ${fwLine(r)}
-      <label class="wrsleep sub">${L("Sleep")} <select data-wrsleep>${sleepOpt(r)}</select></label></div>
-      <span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
-        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open reader page")}</span>${r.online || !r.asleep ? "" : `<small>${esc(L("The reader is asleep: press its button first, then its page opens."))}</small>`}</a>` : ""}
-        <button type="button" role="menuitem" data-wrren>${icon("tag")}<span>${L("Rename")}</span></button><button type="button" role="menuitem" class="danger" data-wrdel>${icon("trash")}<span>${L("Remove")}</span></button></div></span></li>`).join("")}</ul>` : "";
+  const readerRow = (r) => { const nfc = r.nfc_missing || r.nfc_shaky, page = r.ip ? `http://${esc(r.ip)}/` : "";
+    const facts = [r.battery != null ? `<span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : "",
+      r.charging ? L("charging") : "", r.no_battery ? L("on a power supply") : "", !r.online && r.last_seen ? esc(L("last seen {0}", when(r.last_seen))) : ""].filter(Boolean).join(" · ");
+    const [head, text] = nfc ? wrNfc(r) : [], test = nfc && r.ip && wrTest(r.fw);
+    return `<li class="wrdev" data-wr="${esc(r.id)}"><span class="wrpic wrico">${icon("nfc")}</span><div class="grow"><b>${esc(r.name)}</b>
+      <span class="sub"><span class="rtag ${r.online ? "ok" : r.asleep ? "" : "bad"}">${L(r.online ? "online" : r.asleep ? "asleep" : "disconnected")}</span>${facts ? " · " + facts : ""}</span>${fwLine(r)}</div>
+      ${wrMenu(r, `<button type="button" role="menuitem" data-wrsleep="${r.sleep_min}">${icon("power")}<span>${L("Sleep")}</span><small>${esc(sleepTxt(r.sleep_min))}</small></button>
+        ${page ? `<a class="btn" role="menuitem" href="${page}" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open reader page")}</span>${r.online || !r.asleep ? "" : `<small>${esc(L("The reader is asleep: press its button first, then its page opens."))}</small>`}</a>` : ""}`)}
+      ${nfc ? wrNote("bad", head, text + (test ? " " + L("To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout.") : ""), test ? `<a class="btn small" href="${page}" target="_blank" rel="noopener">${L("Open reader page")}</a>` : "") : ""}</li>`; };
+  const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => r.kind === "clock" ? clockRow(r, when, fwLine(r)) : r.kind === "scale" ? scaleRow(r, when, fwLine(r)) : readerRow(r)).join("")}</ul>` : "";
   // only redraw what changed: live messages call this often, a redraw would close an open menu (see #50/#59)
   const listChanged = $("#wrList").dataset.h !== listHtml;
   if (listChanged) { $("#wrList").innerHTML = listHtml; $("#wrList").dataset.h = listHtml; }
   const box = $("#wrCode"), on = d.code_active && wrCodeShown;
-  box.hidden = !on; $("#wrAuto").hidden = $("#wrActions").hidden = $("#wrClock").hidden = on;
-  $("#wrNew").textContent = d.readers.length ? L("Another device") : L("No device paired yet"); $("#wrPair").classList.toggle("primary", !d.readers.length);
+  box.hidden = !on; $("#wrAuto").hidden = $("#wrActions").hidden = on;
+  const any = d.readers.length > 0, tool = $("#readertool");
+  $("#wrNew").textContent = any ? L("Another device") : L("No device paired yet");
+  if (tool.classList.contains("has") !== any || !drawWreaders.seen) { drawWreaders.seen = true; tool.classList.toggle("has", any); $("#wrBuild").open = !any; }     // with a device the rest is folded away
+  $("#wrPair").classList.toggle("primary", !any);
   if (on && !box.querySelector(`[data-code="${wrCodeShown}"]`)) {
     box.innerHTML = `<div class="wrcodebox" data-code="${esc(wrCodeShown)}"><div class="wrfind" role="status"></div><div class="wrfoot"><details class="wrhand"><summary>${L("Enter it by hand")}</summary><span class="sub">${L("Pairing code:")}</span> <b class="wrcode" translate="no">${esc(wrCodeShown)}</b> <button type="button" class="small" data-wrcopy>${L("Copy")}</button>
       <ol class="sub wrsteps"><li>${L("Open the reader's own page in the browser (the installer and your router show its address).")}</li>
         <li>${L("Enter the PixxelSpool address:")} ${d.addresses.map((a) => `<code translate="no">${esc(a)}</code>`).join(` <span class="sub">${L("or")}</span> `)}</li>
         <li>${L("Then enter this code. A rising melody means paired.")}</li></ol>
-      <p class="sub">${L("The code is valid for 10 minutes.")}</p></details><button type="button" class="small" id="wrCancel">${L("Cancel")}</button></div></div>`;
+      <p class="sub">${L("The code is valid for 10 minutes.")}</p></details><button type="button" class="small nowiz" id="wrNg">${L("Clock by its address")}</button><button type="button" class="small" id="wrCancel">${L("Cancel")}</button></div></div>`;
     box.querySelector("[data-wrcopy]").onclick = () => copyText(wrCodeShown);
     $("#wrAuto").innerHTML = ""; findWreaders();
+    $("#wrNg").onclick = () => addNgClock();
     $("#wrCancel").onclick = async () => { wrCodeShown = ""; await api("api/wreader/code", { method: "POST", body: { cancel: true } }).catch(() => {}); drawWreaders(); };
   } else if (!on) {
     if (wrCodeShown && d.code_burned) toast(L("The pairing code was entered wrong too often and no longer works. Make a new one."));   // SIC-5
@@ -320,8 +338,10 @@ async function drawWreaders() {
   $("#wrList").querySelectorAll("[data-scalewg]").forEach((btn) => btn.onclick = () => scaleWeighing(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-scalewt]").forEach((btn) => btn.onclick = () => scaleWeight(btn.closest("li").dataset.wr, btn.dataset.scalewt));
   $("#wrList").querySelectorAll("[data-scalespool]").forEach((btn) => btn.onclick = async () => showSpool(await api(`api/spools/${btn.dataset.scalespool}`)));
-  $("#wrList").querySelectorAll("[data-wrsleep]").forEach((sel) => sel.onchange = async () => {
-    try { await api(`api/wreader/${sel.closest("li").dataset.wr}`, { method: "PATCH", body: { sleep_min: +sel.value } }); } catch (e) { toast(e.message); }
+  $("#wrList").querySelectorAll("[data-wrsleep]").forEach((btn) => btn.onclick = async () => {
+    const id = btn.closest("li").dataset.wr, m = await ask(L("When does the reader go to sleep? That saves its battery; its button wakes it."), { title: L("Sleep"), choices: d.sleep_choices.map((x) => ({ label: sleepTxt(x), value: String(x), on: x === +btn.dataset.wrsleep })) });
+    if (m == null || m === false) return;
+    try { await api(`api/wreader/${id}`, { method: "PATCH", body: { sleep_min: +m } }); } catch (e) { toast(tr(e.message)); }
     drawWreaders();
   });
   $("#wrList").querySelectorAll("[data-wrdel]").forEach((btn) => btn.onclick = async () => {
@@ -376,7 +396,6 @@ async function findWreaders(box = $("#wrCode .wrfind"), { quiet = false, only = 
   });
 }
 let wrCodeShown = "";
-$("#wrNg").onclick = () => addNgClock();
 $("#wrPair").onclick = async () => {
   try { const r = await api("api/wreader/code", { method: "POST", body: {} }); wrCodeShown = r.code; } catch (e) { toast(e.message); return; }
   clearTimeout(wrCodeT); wrCodeT = setTimeout(drawWreaders, 601000);    // hide the code once it has run out

@@ -156,6 +156,7 @@ function openWin(w, t = w, title = "") {
   if (w.id === "manualtool") drawMan();
   if (w.id === "readertool") findWreaders($("#wrAuto"), { quiet: true });
   winTab(w, t.closest(".wintab"));
+  const fold = t !== w && t.querySelector(":scope > .readerhelp"); if (fold) fold.open = true;
   openListDlg(w.id, title);
   if (t !== w && !t.matches(".wintab")) requestAnimationFrame(() => t.scrollIntoView({ block: "center" }));
 }

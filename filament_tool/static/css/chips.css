@@ -43,21 +43,29 @@
 #readertool .rsec { margin: 24px 0 8px; font-size: 16px; } #readertool .rsec + .sub { margin-top: -4px; }
 #readertool .rsec:first-of-type { margin-top: 4px; } #readertool .srvreader .rsec { margin-top: 24px; }
 .wreaders { border-top: 1px solid var(--line); padding-top: 6px; margin-top: 18px; }
-.wrlist li { align-items: flex-start; flex-wrap: nowrap; }
-.wrlist li > div.grow { flex: 1; gap: 2px; }
-.wrlist li > .moremenu { flex: none; align-self: flex-start; }
+/* a paired device: its picture, name and state, on the right its weight or what to set, below what needs attention */
+.wrlist .wrdev { display: flex; flex-wrap: wrap; align-items: center; }
+.wrdev > .grow { flex: 1 1 0; min-width: 55%; gap: 3px; } .wrdev > .grow > b { font-size: 16px; }
+.wrdev > .moremenu, .wrend { flex: none; }
+.wrpic { flex: none; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 16px; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.wrpic .scaleimg { display: block; height: 56px; width: auto; } .wrico { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 14%, transparent); } .wrico .icon { width: 30px; height: 30px; }
+.wrclock { background: #0c0c0e; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .1); } .wrclock .clockimg { width: 54px; height: auto; }
+.wrlist .wrdev > .wrwarn { flex: 1 1 100%; box-sizing: border-box; display: flex; flex-direction: row; align-items: flex-start; gap: 10px; color: var(--ink); font-weight: 400; padding: 11px 14px; border-radius: 14px; font-size: 14px; line-height: 1.4; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.wrwarn > .icon { flex: none; width: 20px; height: 20px; color: var(--accent-ink); } .wrwarn > div { flex: 1; min-width: 0; } .wrwarn strong { display: block; font-weight: 600; }
+.wrlist .wrdev > .wrwarn.bad { background: color-mix(in srgb, var(--bad) 11%, transparent); } .wrwarn.bad > .icon { color: var(--bad); }
+.wrlist .wrdev > .wrwarn.warn { background: color-mix(in srgb, var(--warn, #b26a00) 13%, transparent); } .wrwarn.warn > .icon { color: var(--warn, #b26a00); }
+.wracts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.menu .wrver { display: block; padding: 8px 14px 4px; font-size: 12.5px; color: var(--quiet); border-top: 1px solid var(--line); }
 .wrlist .sub [translate="no"] { white-space: nowrap; }
-.wrsleep { display: flex; align-items: center; gap: 6px; white-space: nowrap; margin-top: 4px; align-self: flex-start; }
 #readertool .readermode { flex-wrap: wrap; row-gap: 6px; }
 #readertool .readermode .seg { flex-wrap: wrap; margin-top: 0; }
-.wrsleep select { font: inherit; font-size: 13px; padding: 2px 6px; border-radius: 8px; width: auto; min-width: 130px; }
 .wrfw { color: var(--warn, #b26a00); }
 .wrfw.ok { color: var(--good); }
 .wrfw.bad { color: var(--bad); }
 /* the devices in one card: what is paired, what was found in the network, and the row to pair another one */
-.wrcard { overflow: visible; } .wrcard .pklist { gap: 0; margin: 0; } .wrcard .pklist li { padding: 12px 14px; gap: 12px; border-radius: 0; background: none; }
+.wrcard { overflow: visible; } .wrcard .pklist { gap: 0; margin: 0; } .wrcard .pklist li { padding: 14px; gap: 12px 14px; border-radius: 0; background: none; }
 #readertool:not(.one) .wrcard .pklist li { background: none; } #readertool:not(.one) .wrcard .pklist li + li, .wrcard > #wrList:has(li) ~ * { border-top: 1px solid var(--line); }
-.wrrow + .wrrow, #wrAuto:has(li) ~ .wrrow { border-top: 1px solid var(--line); } #wrAuto:empty { display: none; } .ngfind .wrfhead:only-child { padding-bottom: 10px; }
+#wrAuto:has(li) ~ .wrrow { border-top: 1px solid var(--line); } #wrAuto:empty { display: none; } .ngfind .wrfhead:only-child { padding-bottom: 10px; }
 .wrrow { display: flex; align-items: center; gap: 12px; padding: 12px 14px; } .wrrow[hidden] { display: none; } .wrrow .grow { flex: 1; min-width: 0; } .wrrow button { flex: none; } .wrrow .scaleico, .wrfound .scaleico { align-self: center; }
 .wrrow b, .wrcard li b { display: block; font-weight: 600; line-height: 1.3; } .wrrow small { display: block; margin-top: 1px; font-size: 13px; line-height: 1.35; color: var(--quiet); }
 @media (max-width: 520px) { .wrrow { flex-wrap: wrap; } .wrrow > .grow { flex-basis: 60%; } .wrrow > button { flex: 1 1 100%; } }

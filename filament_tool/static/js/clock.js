@@ -31,14 +31,12 @@ const clockSources = (r) => (wrData?.readers || []).filter((x) => x.kind !== "cl
 const clockShows = (r) => { const all = clockSources(r), on = all.filter(([id]) => !r.clock.of || r.clock.of.includes(id)), names = on.map((x) => x[1]).join(", "); return !r.clock.of || all.length && on.length === all.length ? L("Shows every reader and scale") : on.length ? L("Shows {0}", names) : L("Shows no reader"); };
 function clockRow(r, when, fw) {
   const st = clockState(r), page = r.via ? r.host : r.ip, room = r.online && (r.room.temp != null || r.room.hum != null) ? [r.room.temp != null ? fmtT1(r.room.temp) : "", r.room.hum != null ? fmt1(r.room.hum) + " %" : ""].filter(Boolean).join(" · ") : "";
-  return `<li class="scalerow clockrow" data-wr="${esc(r.id)}"><span class="scaleico ${st.className}">${icon("pixelclock")}</span><canvas class="scaleimg clockimg" width="256" height="64" aria-hidden="true"></canvas><div class="grow"><b>${esc(r.name)}</b>
-      <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span>${room ? ` · ${esc(room)}` : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}${r.fw ? ` · <span translate="no">${r.via ? "AWTRIX NG " : ""}v${esc(r.fw)}</span>` : ""}</span>
-      <span class="sub">${esc(clockShows(r))}</span>${fw}<button type="button" class="primary small scalego" data-clockset>${L("Choose what it shows")}</button></div>
-      <span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
-        <button type="button" role="menuitem" data-clocktest ${r.online ? "" : "disabled"}>${icon("eye")}<span>${L("Test the display")}</span></button>
+  return `<li class="wrdev clockrow" data-wr="${esc(r.id)}"><span class="wrpic wrclock"><canvas class="scaleimg clockimg" width="256" height="64" aria-hidden="true"></canvas></span><div class="grow"><b>${esc(r.name)}</b>
+      <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span>${room ? ` · ${esc(room)}` : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}</span>
+      <span class="sub">${esc(clockShows(r))}</span>${fw}</div><div class="wrend"><button type="button" class="small" data-clockset>${L("Choose what it shows")}</button></div>
+      ${wrMenu(r, `<button type="button" role="menuitem" data-clocktest ${r.online ? "" : "disabled"}>${icon("eye")}<span>${L("Test the display")}</span></button>
         ${page ? `<a class="btn" role="menuitem" href="http://${esc(page)}/" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open the clock’s page")}</span></a>` : ""}
-        ${r.via ? `<button type="button" role="menuitem" data-ngedit>${icon("wrench")}<span>${L("Address and sign-in")}</span></button>` : ""}
-        <button type="button" role="menuitem" data-wrren>${icon("tag")}<span>${L("Rename")}</span></button><button type="button" role="menuitem" class="danger" data-wrdel>${icon("trash")}<span>${L("Remove")}</span></button></div></span></li>`;
+        ${r.via ? `<button type="button" role="menuitem" data-ngedit>${icon("wrench")}<span>${L("Address and sign-in")}</span></button>` : ""}`)}</li>`;
 }
 async function testClock(id, view = "") {
   try { const r = await api(`api/wreader/${id}/test`, { method: "POST", body: view ? { view } : {} }); if (!view) toast(L("The clock now shows every view once, that takes {0} s.", r.seconds)); }

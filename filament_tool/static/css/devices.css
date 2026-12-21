@@ -67,6 +67,10 @@ ul.shop li > select.stsel { margin: 0; }
 #readertool .wrlist li { background: color-mix(in srgb, var(--ink) 5%, transparent); }
 #readertool .optcard + .readerhelp { margin-top: 10px; }
 #readertool .wreaders > .actions { margin-bottom: 4px; }
+#readertool .srvreader > .readerhelp, #readertool .srvreader + .readerhelp { margin-top: 8px; } #readertool summary > .sub { margin: 0 0 0 auto; font-weight: 400; } #readertool summary:has(.sub)::after { margin-left: 0; }
+.dlg #readertool .readerhelp > .wrlinks { margin: 10px -14px -12px; border-radius: 0 0 14px 14px; background: none; box-shadow: none; } .dlg #wrBuild > .wrlinks > :first-child { border-top: 1px solid var(--line); }
+/* with a device in the list: no heading above it, and the way without a reader is no longer needed */
+.dlg #readertool.has .wrhead, .dlg #readertool.has #amsreads { display: none; } body[data-host="haapp"] .dlg #readertool .wreaders { margin-top: 0; padding-top: 0; border-top: 0; }
 #hatool .hahint { margin: 0; padding: 0 14px 12px; color: var(--quiet); font-size: 13px; }
 .haint code { display: inline-block; max-width: 100%; box-sizing: border-box; word-break: normal; overflow-wrap: anywhere; padding: 3px 8px; margin: 3px 0; border-radius: 8px; user-select: all; -webkit-user-select: all; }
 .haint > .sub { font-size: 13px; margin-bottom: 2px; }

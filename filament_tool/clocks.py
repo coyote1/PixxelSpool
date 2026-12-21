@@ -297,7 +297,8 @@ def _weighed(scale: dict, p: dict) -> dict:
     st, key, g, now = _scale.setdefault(scale["id"], {}), f"w:{scale['id']}", p.get("grams"), time.monotonic()
     if p.get("on") is not True or not scales.valid(g) or not scales.ready(scale):
         if st.pop("on", False):
-            view = None if scale.get("at") else _spool_view((scale.get("on") or {}).get("spool"))
+            hung = scale.get("on") or {}        # at a printer: only one that was just weighed, else it may be lifted by the filament (_look_events)
+            view = None if scale.get("at") and not hung.get("seat") else _spool_view(hung.get("spool"))
             for r in clocks:
                 _drop(r["id"], lambda m: m["key"] == key or _weighing(scale)(m))
                 if view and view["k"] == "spool":        # taken off: where does it go now?
@@ -318,7 +319,9 @@ def _weighed(scale: dict, p: dict) -> dict:
     oz = settings.load().get("weight_unit") == "oz"
     view = {"k": "weight", "c": _hex((about.get("color") or {}).get("colors"), about.get("hex")), "g": round(rest / OZ) if oz else rest,
             "t": "oz" if oz else "g", "st": p.get("steady") is True, **({"n": _plain(about["spool_name"], 30)} if about.get("spool_name") else {}), **({"p": round(min(100, rest * 100 / net), 1)} if net and tare is not None else {})}
-    full = {**view, "s": str(about["slot"])} if about.get("slot") else view        # in turn with its slot, where the clock shows slots
+    if tare is not None and about.get("why") != "loaded" and p.get("steady") is True and scales.used_up(tare, g):
+        view = {"k": "empty", "c": view["c"], "t": word("empty"), **({"n": view["n"]} if "n" in view else {})}
+    full = view if view["k"] == "empty" else {**view, "s": str(about["slot"])} if about.get("slot") else view        # in turn with its slot, where the clock shows slots
     for r in clocks:
         cst, view = _state(r["id"]), full if config(r)["scan"] else {k: v for k, v in full.items() if k != "s"}
         with _lock:

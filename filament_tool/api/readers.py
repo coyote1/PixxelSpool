@@ -77,8 +77,8 @@ def wreader_find_pair(request: Request, payload: dict = Body()):
 def wreader_rename(rid: str, payload: dict = Body()):
     """{"name": "..."} renames a reader, {"sleep_min": 0|5|10|30|60} sets when it goes to sleep (0 = never),
     {"at": {"printer", "slot"}} the external spool holder a PixxelScale is (null: it stands on its own),
-    {"step": 1|5|10} how finely it shows and enters the weight, {"auto": bool, "popup": bool, "ask_g": 10|15|25|50} how it
-    enters it (scales.set_weighing), {"clock": {...}} the settings of a pixel clock (clocks.DEFAULTS)."""
+    {"step": 1|5|10} how finely it shows and enters the weight, {"auto": bool, "popup": bool, "ask_g": 10|15|25|50, "seat_s", "back_min"} how
+    it enters it and when a spool counts as the printer's and as put back (scales.set_weighing), {"clock": {...}} the settings of a pixel clock (clocks.DEFAULTS)."""
     try:
         if "name" in payload:
             wireless_reader.rename(rid, str(payload.get("name") or ""))
@@ -94,10 +94,11 @@ def wreader_rename(rid: str, payload: dict = Body()):
                 scales.set_step(rid, int(payload["step"]))
             except (TypeError, ValueError):
                 return JSONResponse({"error": "Unknown accuracy"}, status_code=400)
-        if any(k in payload for k in ("auto", "popup", "ask_g")):
+        if any(k in payload for k in ("auto", "popup", "ask_g", "seat_s", "back_min")):
             try:
                 flag = lambda k: bool(payload[k]) if k in payload else None
-                scales.set_weighing(rid, flag("auto"), flag("popup"), int(payload["ask_g"]) if "ask_g" in payload else None)
+                num = lambda k: int(payload[k]) if k in payload else None
+                scales.set_weighing(rid, flag("auto"), flag("popup"), num("ask_g"), num("seat_s"), num("back_min"))
             except (TypeError, ValueError):
                 return JSONResponse({"error": "Unknown limit"}, status_code=400)
         if "clock" in payload:
@@ -213,6 +214,8 @@ def wreader_scan(request: Request, payload: dict = Body()):
         broadcast({"type": "readerror", "detail": "Tag not readable (not a Bambu tag, or slipped)"})
         clocks.scanned(r["id"], None)
         return {"ok": False, "result": "error"}
+    if r.get("kind") == "scale":
+        scales.scanned(r["id"])
     if r.get("at") and scales.ready(r) and (sp := _known_for_scale(tag)):       # hung on its printer: no window with its slot, the weight follows
         if not _is_printing(r["at"]["printer"]):        # else its tag was only read again
             clocks.scanned(r["id"], {"kind": "known", "spool": sp})
@@ -271,8 +274,16 @@ def _is_loaded(at: dict):
 
 
 def _scale_hung(spool_id: int) -> None:
-    if machines.recent_plain["spool_id"] == spool_id:       # scanned to be weighed, not to go into an AMS slot
+    if machines.recent_plain["spool_id"] == spool_id:       # it hangs on the scale: not the one in an AMS slot
         machines.recent_plain.update(spool_id=None)
+
+
+def _scale_off(spool_id: int, secs: float) -> None:
+    """Taken off the scale: with a sticker tag it may go into an AMS slot now, which can't read it."""
+    with db.session() as conn:
+        row = conn.execute("SELECT 1 FROM spools WHERE id = ? AND tray_uid LIKE 'NFC-%' AND status != 'empty'", (spool_id,)).fetchone()
+    if row:
+        machines.may_go_in(spool_id, secs)
 
 
 scales.broadcast = lambda msg: broadcast(msg)
@@ -280,6 +291,7 @@ scales.printing = _is_printing
 scales.loaded = _is_loaded
 scales.on_assigned = lambda tray: next((control.send_slot(t) for t in ams.view(tray["printer"]) if t.get("name") == tray["name"]), None)
 scales.on_hung = _scale_hung
+scales.on_off = _scale_off
 clocks.get_printers = lambda: printers
 
 

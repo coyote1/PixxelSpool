@@ -78,7 +78,7 @@ def _plain_scan(tag: dict, source: str) -> None:
             result = scanning.plain_scan(conn, tag)
     last_scan = result
     if result["kind"] in ("known", "linked") and result.get("spool"):
-        machines.recent_plain.update(spool_id=result["spool"]["id"], at=time.time())
+        machines.may_go_in(result["spool"]["id"])
     broadcast({"type": "scan", "result": result})
     clocks.scanned(source, result)
     if result["kind"] == "linked":
