@@ -17,7 +17,7 @@
 substitutions:
   name: pixxelspool-reader
   friendly_name: PixxelSpool reader
-  fw_version: "0.5.6-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
+  fw_version: "0.5.7-esphome"     # keep FW_LATEST in filament_tool/wireless_reader.py in step
   hw_name: "XIAO ESP32-C3 (ESPHome)"
   sleep_default: "10"   # idle minutes before deep sleep until PixxelSpool sends its value (0 = never)
   battery_default: RESTORE_DEFAULT_OFF  # "Battery fitted" on the reader's page (on: a handheld reader); kept over updates
@@ -291,11 +291,19 @@ bambu_pn532:
                     std::string result = "error";
                     if (response->status_code != 200) id(last_scan_body) = "";
                     if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
+                    std::string link;
                     if (response->status_code == 200) {
                       json::parse_json(body, [&](JsonObject root) -> bool {
                         result = root["result"] | "error";
+                        link = root["write"] | "";
+                        // a sticker on a color sample: nothing a scale has to remember
+                        if (std::string(root["kind"] | "") == "sample") id(last_scan_body) = "";
                         return true;
                       });
+                    }
+                    if (!link.empty()) {        // the beep comes when it is on the sticker
+                      id(reader).write_tag(id(scan_uid), link);
+                      return;
                     }
                     if (result == "ok") id(buzzer).play("ok:d=16,o=6,b=200:c7");
                     else if (result == "attention") id(buzzer).play("attn:d=16,o=6,b=200:c7,p,c7");
@@ -303,6 +311,22 @@ bambu_pn532:
               on_error:
                 - lambda: id(last_scan_body) = "";
                 - rtttl.play: "err:d=8,o=4,b=160:c,p,c"
+  # a link was written onto a sticker (or not): PixxelSpool shows it
+  on_written:
+    - lambda: |-
+        id(last_activity) = millis();
+        if (result == "ok") id(buzzer).play("ok:d=16,o=6,b=200:c7,e7");
+        else if (result != "gone") id(buzzer).play("err:d=8,o=4,b=160:c,p,c");
+    - if:
+        condition:
+          lambda: return !id(token).state.empty() && network::is_connected();
+        then:
+          - http_request.post:
+              url: !lambda return id(server).state + "/api/wreader/scan";
+              request_headers:
+                Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
+                Content-Type: application/json
+              body: !lambda 'return "{\"uid\":\"" + uid + "\",\"written\":\"" + result + "\"}";'
   on_read_error:
     - lambda: 'if (!id(quiet_errors)) id(buzzer).play("err:d=8,o=4,b=160:c,p,c");'
   # wiring test: a low note for every dropout, a high one when the contact is back
@@ -570,6 +594,8 @@ script:
                           int m = root["sleep_min"] | -1;
                           if (m >= 0 && m <= 240) { id(sleep_min) = m; id(show_sleep).execute(m); }
                           std::string up = root["update"] | "";
+                          std::string link = root["write"] | "";       // for the sticker that lies here
+                          if (!link.empty()) id(reader).write_tag(root["write_uid"] | "", link);
                           if (!up.empty() && !id(updating) && !id(going_to_sleep)) id(fw_update).execute(up);
                           return true;
                         });

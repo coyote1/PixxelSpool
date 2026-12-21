@@ -128,4 +128,8 @@ Wi-Fi coming back; firmware 0.5.3).
   every dropout, a high one when the contact is back, the count under **Wiring test result**.
 - **Several tries per poll** (0.5.6, PixxelScale 0.9.3): each poll tries up to three times to wake a tag, as some PN532 boards miss the
   first try. `ACTIVATION_RETRIES` in `bambu_pn532.cpp`; an empty poll has to answer within the 500 ms in `update()`.
+- **Links on stickers** (0.5.7, PixxelScale 0.9.4): the answer to a scan (or to a hello: `"write_uid"`) can hold `"write"`, the
+  hex of an NDEF link for the user memory of an NTAG213/215/216 (from page 4 on). The reader writes it while the sticker lies
+  there, reads it back and posts `{"uid", "written": "ok"}` to `/api/wreader/scan`, or why not: `"moved"`, `"gone"`,
+  `"locked"`, `"size"`, `"format"`. Lock bits and password are never touched, so a sticker can always be written again.
 - Home Assistant users see the reader there as well (`api:`); it never reboots for a missing Home Assistant.

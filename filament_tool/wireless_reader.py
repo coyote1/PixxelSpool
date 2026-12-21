@@ -35,12 +35,13 @@ SLEEP_MIN = max(1, int(os.environ.get("PIXXELSPOOL_WREADER_SLEEP_MIN") or 10))  
 SLEEP_CHOICES = (0, 5, 10, 30, 60)   # per reader in the options; 0 = never sleep (reader on a cable, no wake button)
 LOW_BATTERY = 20            # % at or below which "Today" warns while the notice is off (settings.reader_low_pct = 0)
 # newest reader firmware in firmware/esphome-reader (fw_version there); keep both in step, tools/i18n.py does not check it
-FW_LATEST = "0.5.6-esphome"
-FW_SCALE = "0.9.3-esphome"  # the same for the PixxelScale (pixxelscale.yaml)
+FW_LATEST = "0.5.7-esphome"
+FW_SCALE = "0.9.4-esphome"  # the same for the PixxelScale (pixxelscale.yaml)
 KINDS = {"reader": "Wireless reader", "scale": "PixxelScale", "clock": "Pixel clock"}       # and how a new one is called
 FW_OTA_SINCE = (0, 5, 1)    # #129: from this version on a reader can update itself over Wi-Fi
 # where the reader fetches its update (the browser installer's folder, built by .github/workflows/reader-firmware.yml)
 FW_BASE = os.environ.get("PIXXELSPOOL_READER_FW_BASE") or "https://pixxelhoff.github.io/PixxelSpool/reader/"
+FW_WRITES = {"reader": (0, 5, 7), "scale": (0, 9, 4)}     # from this version on it writes links onto stickers (stickers.py)
 OTA_SECONDS = 300           # an update counts as running this long after the reader got the order
 OTA_RESULT_SECONDS = 900    # how long the options show "updated" or "did not arrive"
 MAX_READERS = 20
@@ -358,6 +359,11 @@ def sleep_minutes(reader: dict) -> int:
 
 def ota_capable(fw: str) -> bool:
     return bool(fw) and _fw_tuple(fw) >= FW_OTA_SINCE
+
+
+def writes_stickers(reader: dict) -> bool:
+    fw = str(reader.get("fw") or "")
+    return "esphome" in fw and _fw_tuple(fw) >= FW_WRITES.get(reader.get("kind") or "reader", (99,))
 
 
 def request_update(rid: str) -> None:

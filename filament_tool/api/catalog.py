@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from starlette.requests import Request
 
-from .. import brands, db, logic, queries, scanning
+from .. import brands, db, logic, queries, scanning, stickers
 from ..live import broadcast
 from ..web import Body, Router
+from . import pages
 
 router = Router()
 
@@ -141,3 +142,31 @@ def used_up():
     """Spools marked as empty, newest first (Options › Used-up spools)."""
     with db.session() as conn:
         return queries.used_up(conn)
+
+
+# ---------------------------------------------------------------- NFC stickers on color samples (stickers.py)
+
+def _color_stickers(request: Request, product_id: int) -> dict:
+    url = pages.label_bases(request, "")[1] + f"#color={product_id}"
+    with db.session() as conn:
+        return {"url": url, "stickers": stickers.of_color(conn, product_id)}
+
+
+@router.get("/api/products/{product_id}/stickers")
+def color_stickers(request: Request, product_id: int):
+    """The stickers on samples of this color and the link that belongs on them."""
+    return _color_stickers(request, product_id)
+
+
+@router.post("/api/products/{product_id}/stickers")
+def color_sticker_add(request: Request, product_id: int):
+    """The next sticker placed on a reader within 90 s is a sample of this color, and gets the link."""
+    return stickers.expect("color", product_id, _color_stickers(request, product_id)["url"])
+
+
+@router.delete("/api/products/{product_id}/stickers/{uid}")
+def color_sticker_remove(request: Request, product_id: int, uid: str):
+    with db.session() as conn:
+        if uid in [s["uid"] for s in stickers.of_color(conn, product_id)]:
+            stickers.forget(conn, uid)
+    return _color_stickers(request, product_id)

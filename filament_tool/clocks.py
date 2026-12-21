@@ -155,6 +155,8 @@ def _scan_view(res: dict) -> dict:
     c = _hex(sp.get("colors"), sp.get("hex"), product.get("colors"), product.get("hex"), tag.get("color_rgba"))
     if kind in ("new", "duplicate"):
         return {"k": "new", "c": c, "t": word("new"), "t2": str((res.get("proposal") or {}).get("slot_id") or "")}
+    if kind == "sample":        # of a color: where a spool of it is
+        return {"k": "spool", "c": c, "t": place(res["at"])} if res.get("at") else {"k": "empty", "c": c, "t": word("empty")}
     if not sp:
         return {"k": "unknown", "c": c, "t": word("unknown")}
     n = {"n": _plain(sp["line"], 30)} if sp.get("line") else {}       # its line, below on a wide clock (clock_wide.py)

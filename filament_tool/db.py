@@ -355,6 +355,13 @@ CREATE TABLE IF NOT EXISTS print_marks (
     star INTEGER NOT NULL DEFAULT 0,
     tags TEXT NOT NULL DEFAULT '[]'
 );
+-- NFC stickers (stickers.py): product_id = the color it is the sample of (a sticker on a spool has none: it is found by
+-- spools.tray_uid), url = the link for phones that is written on it
+CREATE TABLE IF NOT EXISTS stickers (
+    uid TEXT PRIMARY KEY,
+    product_id INTEGER,
+    url TEXT NOT NULL DEFAULT ''
+);
 -- print queue (printqueue.py): archived print files waiting for a printer, worked through by pos
 CREATE TABLE IF NOT EXISTS queue (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

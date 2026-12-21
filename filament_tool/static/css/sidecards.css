@@ -113,6 +113,11 @@ pre.cmd { background: var(--empty); padding: 8px 10px; border-radius: 8px; font-
 .upnew { color: var(--good); }
 .upsec { font-size: .8em; font-weight: 600; padding: .1em .5em; border-radius: 99px; background: var(--warn-bg, rgba(240, 160, 40, .18)); color: var(--warn, #c77700); }
 .uperr { color: var(--bad); }
+/* NFC sticker on a color sample (stickers.js) */
+.stickdlg { max-width: 460px; }
+.dlg.stickdlg .msg { margin: 12px 0 0; }
+.dlg.stickdlg .actions { margin: 14px 0; }
+.stickdlg .drow button { margin-left: 10px; }
 .upbusy { display: flex; align-items: center; gap: 8px; }
 .spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }

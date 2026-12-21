@@ -1,0 +1,205 @@
+"""NFC stickers (NTAG213, 215, 216) that open something in PixxelSpool, on a reader and with a phone.
+
+A sticker belongs to a spool (without a Bambu tag: spools.tray_uid is "NFC-<UID>") or to a color sample (table stickers,
+product_id). Readers know it by its fixed UID. For phones a link is written onto it, the same one as in the QR codes of
+the labels: #spool=12 or #color=5. The reader the sticker lies on writes it (fetch), and says how it went (written).
+"""
+from __future__ import annotations
+
+import logging
+import re
+import sqlite3
+import threading
+import time
+from typing import Callable, Optional
+
+from . import db, logic, wireless_reader
+from .live import broadcast
+
+log = logging.getLogger("stickers")
+WAIT_S = 90             # how long the next sticker belongs to what was asked for, and a link waits for its sticker
+AGAIN_S = 9             # a reader tries for 8 s: not handed out again before
+SEEN_S = 600            # a sticker read this long ago may still lie there
+MAX_URL = 130           # an NTAG213 holds 144 bytes
+
+_lock = threading.Lock()
+_order: dict = {}       # the next sticker placed belongs to this: {"what": "spool"|"color", "id", "url", "until"}
+_jobs: dict = {}        # UID -> its link that is to be written: the same, plus "sent" and "src"
+_seen: dict = {}        # reader ("usb" or the id of a wireless one) -> (UID, when) of the sticker read last
+
+
+# ---------------------------------------------------------------- what is on the sticker
+
+_PREFIX = {"http://www.": 1, "https://www.": 2, "http://": 3, "https://": 4}
+
+
+def ndef(url: str) -> bytes:
+    """The user memory of an NTAG from page 4 on: one NDEF message with one link, filled up to whole pages."""
+    code, rest = next(((c, url[len(p):]) for p, c in _PREFIX.items() if url.startswith(p)), (0, url))
+    body = bytes([code]) + rest.encode("utf-8")
+    if len(body) > MAX_URL:
+        raise ValueError(len(body))
+    record = bytes([0xD1, 0x01, len(body), 0x55]) + body       # one short record, well known type "U"
+    out = bytes([0x03, len(record)]) + record + b"\xFE"
+    return out + bytes(-len(out) % 4)
+
+
+def write(data: bytes, read: Callable[[int], bytes], put: Callable[[int, bytes], None]) -> str:
+    """Write it with a reader on this computer: read(page) gives 16 bytes, put(page, 4 bytes) raises when it is refused.
+    The same as in the firmware (bambu_pn532.cpp): only the user memory, its first page last, then read again."""
+    head = read(0)
+    if head[12] != 0xE1:
+        return "format"
+    if len(data) > head[14] * 8:
+        return "size"
+    if head[10] or head[11] or head[15] & 0x0F:
+        return "locked"
+    put(4, b"\x03\x00\xFE\x00")
+    for i in range(4, len(data), 4):
+        put(4 + i // 4, data[i:i + 4])
+    put(4, data[:4])
+    back = b"".join(read(4 + i // 4) for i in range(0, len(data), 16))
+    return "ok" if back[:len(data)] == data else "moved"
+
+
+# ---------------------------------------------------------------- the next sticker
+
+def expect(what: str, ref: int, url: str) -> dict:
+    """The next sticker placed on a reader belongs to this spool or color."""
+    with _lock:
+        _order.clear()
+        _order.update(what=what, id=ref, url=url, until=time.time() + WAIT_S)
+    return {"waiting": True, "seconds": WAIT_S}
+
+
+def cancel() -> None:
+    with _lock:
+        _order.clear()
+
+
+def waiting(uid: str = "") -> bool:
+    """A sticker is expected (this one: also when only its link is to be written)."""
+    now = time.time()
+    return now < _order.get("until", 0) or bool(uid) and now < _jobs.get(uid, {}).get("until", 0)
+
+
+def take() -> Optional[dict]:
+    with _lock:
+        o = dict(_order) if time.time() < _order.get("until", 0) else None
+        _order.clear()
+    return o
+
+
+# ---------------------------------------------------------------- color samples
+
+def sample(conn: sqlite3.Connection, uid: str) -> Optional[dict]:
+    """The color this sticker is the sample of, and where its spools are."""
+    r = conn.execute("SELECT p.*, l.name AS line, l.brand FROM stickers t JOIN products p ON p.id = t.product_id "
+                     "JOIN lines l ON l.id = p.line_id WHERE t.uid = ?", (uid,)).fetchone()
+    if r is None:
+        return None
+    rows = conn.execute(logic.SPOOL_SELECT + " WHERE s.product_id = ? AND s.status != 'empty' ORDER BY s.id", (r["id"],)).fetchall()
+    return {"kind": "sample", "tag": None, "product": dict(r), "count": len(rows),
+            "at": next(({k: x[k] for k in ("ams_slot", "slot_id")} for x in rows if x["ams_slot"] or x["slot_id"]), None)}
+
+
+def bind_color(conn: sqlite3.Connection, uid: str, product_id: int) -> None:
+    if conn.execute("SELECT 1 FROM spools WHERE tray_uid = ?", ("NFC-" + uid,)).fetchone():
+        raise logic.InventoryError("This tag already belongs to another spool")
+    if conn.execute("SELECT 1 FROM products WHERE id = ?", (product_id,)).fetchone() is None:
+        raise logic.InventoryError("Color not found")
+    conn.execute("INSERT INTO stickers (uid, product_id) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET "
+                 "product_id = excluded.product_id, url = ''", (uid, product_id))
+
+
+def forget(conn: sqlite3.Connection, uid: str) -> None:
+    with _lock:
+        _jobs.pop(uid, None)
+    conn.execute("DELETE FROM stickers WHERE uid = ?", (uid,))
+
+
+def of_color(conn: sqlite3.Connection, product_id: int) -> list:
+    return [dict(r) for r in conn.execute("SELECT uid, url FROM stickers WHERE product_id = ? ORDER BY rowid", (product_id,))]
+
+
+def link_of(conn: sqlite3.Connection, uid: str) -> str:
+    r = conn.execute("SELECT url FROM stickers WHERE uid = ?", (uid,)).fetchone()
+    return r["url"] if r else ""
+
+
+# ---------------------------------------------------------------- the link for phones
+
+def queue(uid: str, what: str, ref: int, url: str) -> None:
+    """This link belongs on this sticker: written as soon as it lies on a reader (or right away, if it still does)."""
+    with _lock:
+        _jobs[uid] = {"what": what, "id": ref, "url": url, "until": time.time() + WAIT_S, "sent": 0.0, "src": ""}
+
+
+def _tell(job: dict, state: str) -> None:
+    broadcast({"type": "sticker", "what": job["what"], "id": job["id"], "state": state})
+
+
+def placed(source: str, uid: str) -> None:
+    _seen[source] = (uid, time.time())
+
+
+def fetch(source: str, uid: str = "", able: bool = True) -> Optional[tuple]:
+    """(UID, what to write) for the sticker on this reader; uid: just read, else the one it read last. able: this reader
+    can write (a wireless one with older firmware can't)."""
+    now = time.time()
+    if not uid:
+        last, at = _seen.get(source, ("", 0.0))
+        uid = last if now - at < SEEN_S else ""
+    with _lock:
+        for k in [k for k, j in _jobs.items() if now >= j["until"]]:
+            _jobs.pop(k)
+        job = _jobs.get(uid)
+        if not job or now - job["sent"] < AGAIN_S:
+            return None
+        if able:
+            job.update(sent=now, src=source)
+        else:
+            _jobs.pop(uid)
+    if not able:
+        _tell(job, "old")
+        return None
+    try:
+        return uid, ndef(job["url"])
+    except ValueError:
+        written(source, uid, "size")
+        return None
+
+
+def written(source: str, uid: str, result: str) -> None:
+    """How it went. Moved or taken away: it stays in the queue, the next try comes with the next scan."""
+    with _lock:
+        job = _jobs.get(uid)
+        if not job or job["src"] != source:
+            return
+        if result in ("moved", "gone"):
+            job["sent"] = 0.0
+        else:
+            _jobs.pop(uid)
+    if result == "ok":
+        with db.session(write=True) as conn:
+            if job["what"] == "color":
+                conn.execute("UPDATE stickers SET url = ? WHERE uid = ? AND product_id = ?", (job["url"], uid, job["id"]))
+            elif conn.execute("SELECT 1 FROM spools WHERE id = ? AND tray_uid = ?", (job["id"], "NFC-" + uid)).fetchone():
+                conn.execute("INSERT INTO stickers (uid, url) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET product_id = NULL, "
+                             "url = excluded.url", (uid, job["url"]))
+    log.info("Sticker %s: %s", uid, result)
+    if result != "gone":
+        _tell(job, result if result in ("ok", "moved") else "refused")
+
+
+def for_wireless(reader: dict, uid: str = "") -> dict:
+    """What the answer to a scan (uid) or a hello of this reader holds."""
+    got = fetch(reader["id"], uid, wireless_reader.writes_stickers(reader))
+    return {"write_uid": got[0], "write": got[1].hex()} if got else {}
+
+
+def valid(uid) -> str:
+    uid = str(uid or "").upper()
+    if not re.fullmatch(r"[0-9A-F]{14}|[0-9A-F]{20}", uid):
+        raise logic.InventoryError("Invalid tag")
+    return uid

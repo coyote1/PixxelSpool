@@ -31,7 +31,8 @@ function drawCatSheetNew() {
     ${sps.length ? detList(sps.map((s) => detRow(`${sw(s)}<span>${esc(where(s))}${s.in_cabinet || s.ams_slot ? "" : ` <span class="sub nobr">· ${L("reserve")}</span>`}</span>`,
         `${spoolPct(s) != null ? `${spoolPct(s)} %` : ""}${s.is_refill ? `<span class="sub">${T("refill")}</span>` : ""}`, { mark: "chev", attr: `data-cs="show" data-id="${s.id}" title="${esc(L("Show in storage"))}"` })))
       : `<p class="sub">${L(p.owned ? "In use or in the AMS." : "Not in your storage.")}</p>`}
-    ${detList([li?.uvp != null && !euroOnly() ? detRow(L("Price"), esc(li.uvp_refill != null ? L("RRP {0}, refill {1}", eur(li.uvp), eur(li.uvp_refill)) : L("RRP {0}", eur(li.uvp)))) : "", shopRow])}
+    ${detList([li?.uvp != null && !euroOnly() ? detRow(L("Price"), esc(li.uvp_refill != null ? L("RRP {0}, refill {1}", eur(li.uvp), eur(li.uvp_refill)) : L("RRP {0}", eur(li.uvp)))) : "", shopRow,
+      detRow(L("Color sample"), esc(L("NFC sticker")), { mark: "chev", attr: 'data-cs="stick"' })])}
     <p class="sub csmail"><a class="catmail" href="mailto:contact@pixxelhoff.com" data-pid="${p.id}">${L("Something wrong with this color? Let us know")}</a></p>`;
 }
 async function catSheetAct(b) {
@@ -40,6 +41,7 @@ async function catSheetAct(b) {
   try {
     if (a === "close") return closeCatSheet();
     if (a === "lineinfo") return openLineInfo(p.line);
+    if (a === "stick") return openStickers(p.id, p);
     if (a === "show") { const id = +b.dataset.id; closeCatSheet(); showView("storage"); return showSpool(await api(`api/spools/${id}`)); }
     if (a === "min+" || a === "min-") {
       const n = Math.max(0, Math.min(99, wantOf(p) + (a === "min+" ? 1 : -1)));

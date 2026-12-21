@@ -7,10 +7,12 @@ import time
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from .. import actions, amsmatch, brands, db, live, logic, orderbook, reserves, scanning, settings, shelves, stats, tidying
+from starlette.requests import Request
+
+from .. import actions, amsmatch, brands, db, live, logic, orderbook, reserves, scanning, settings, shelves, stats, stickers, tidying
 from ..live import broadcast, printers
 from ..web import Body, Router
-from . import scans
+from . import pages
 
 router = Router()
 
@@ -299,23 +301,31 @@ def spool_live(spool_id: int):
 
 
 @router.post("/api/spools/{spool_id}/linktag")
-def link_tag(spool_id: int, payload: dict = Body({})):
-    """With "tag": link this sticker. Without: the next sticker placed within 90 s belongs to the spool."""
+def link_tag(request: Request, spool_id: int, payload: dict = Body({})):
+    """With "tag": link this sticker. Without: the next sticker placed within 90 s belongs to the spool. With "phone": only
+    write the link for phones onto the sticker it already has. The link is also written after linking."""
+    url = pages.label_bases(request, "")[1] + f"#spool={spool_id}"
     with db.session() as conn:
         if payload.get("tag"):
             sp = scanning.link_plain(conn, spool_id, payload["tag"])
-            broadcast({"type": "changed"})
-            return {"spool": sp}
-        sp = logic.get_spool(conn, spool_id)
-        if sp["tray_uid"]:
-            raise logic.InventoryError("This spool already has a tag")
-    scans.link_next.update(spool_id=spool_id, until=time.time() + 90)
-    return {"waiting": True, "seconds": 90}
+        else:
+            sp = logic.get_spool(conn, spool_id)
+            if payload.get("phone"):
+                if not str(sp["tray_uid"] or "").startswith("NFC-"):
+                    raise logic.InventoryError("This spool has no sticker tag")
+            elif sp["tray_uid"]:
+                raise logic.InventoryError("This spool already has a tag")
+            else:
+                return stickers.expect("spool", spool_id, url)
+    stickers.queue(sp["tray_uid"][4:], "spool", spool_id, url)
+    if payload.get("tag"):
+        broadcast({"type": "changed"})
+    return {"spool": sp, "waiting": True, "seconds": stickers.WAIT_S}
 
 
 @router.post("/api/linktag/cancel")
 def link_tag_cancel():
-    scans.link_next.update(spool_id=None, until=0.0)
+    stickers.cancel()
     return {"ok": True}
 
 

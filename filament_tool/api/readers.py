@@ -9,7 +9,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from .. import clock_ng, clocks, db, findreader, halink, host, logic, scales, settings, wireless_reader
+from .. import clock_ng, clocks, db, findreader, halink, host, logic, scales, settings, stickers, wireless_reader
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, audit, control, machines, scans
@@ -184,7 +184,7 @@ def wreader_hello(request: Request, payload: dict = Body({})):
     r, err = _wreader_auth(request)
     if err:
         return err
-    out = wireless_reader.hello(r, payload, request.client.host if request.client else "")
+    out = {**wireless_reader.hello(r, payload, request.client.host if request.client else ""), **stickers.for_wireless(r)}
     return {**out, **scales.heard(r, payload), **clocks.weighed(r, payload)} if payload.get("kind") == "scale" else out
 
 
@@ -214,6 +214,9 @@ def wreader_scan(request: Request, payload: dict = Body()):
         broadcast({"type": "readerror", "detail": "Tag not readable (not a Bambu tag, or slipped)"})
         clocks.scanned(r["id"], None)
         return {"ok": False, "result": "error"}
+    if tag.get("plain") and payload.get("written"):       # no scan: how writing the link onto this sticker went
+        stickers.written(r["id"], tag["uid"], str(payload["written"])[:12])
+        return {"ok": True, "result": "ok", "kind": "written"}
     if r.get("kind") == "scale":
         scales.scanned(r["id"])
     if r.get("at") and scales.ready(r) and (sp := _known_for_scale(tag)):       # hung on its printer: no window with its slot, the weight follows
@@ -229,13 +232,13 @@ def wreader_scan(request: Request, payload: dict = Body()):
     res = scans.last_scan if scans.last_scan is not before else None
     kind = (res or {}).get("kind")
     out = {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain", "duplicate") else "ok", "kind": kind}
-    return out
+    return {**out, **stickers.for_wireless(r, tag["uid"])} if tag.get("plain") else out
 
 
 def _known_for_scale(tag: dict) -> Optional[dict]:
     """A spool from the stock, and nothing is going on that wants the scan (inventory, a list, linking a sticker, the test)."""
     now = time.time()
-    if audit.walk["active"] or scans.batch["active"] or now < scans.link_next["until"] or now < scans.testing["until"] or not settings.load().get("setup_done"):
+    if audit.walk["active"] or scans.batch["active"] or stickers.waiting(tag["uid"] if tag.get("plain") else "") or now < scans.testing["until"] or not settings.load().get("setup_done"):
         return None
     with db.session() as conn:
         row = conn.execute("SELECT id FROM spools WHERE tray_uid = ? AND status != 'empty'", (tag["tray_uid"],)).fetchone()

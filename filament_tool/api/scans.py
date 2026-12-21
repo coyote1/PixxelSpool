@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.responses import JSONResponse
 
-from .. import clocks, db, live, logic, scanning, settings, tidying
+from .. import clocks, db, live, logic, scanning, settings, stickers, tidying
 from ..live import MOCK, broadcast
 from ..web import Body, Router
 from . import audit, machines
@@ -57,25 +57,29 @@ def batch_load() -> None:
 
 
 testing = {"until": 0.0}
-link_next = {"spool_id": None, "until": 0.0}   # "retrofit tag": the next sticker placed belongs to this spool
 
 
 def _plain_scan(tag: dict, source: str) -> None:
-    """Retrofitted tag (NTAG sticker): show the linked spool, or offer to link it."""
+    """Retrofitted tag (NTAG sticker): show the linked spool or the color it is the sample of, or offer to link it."""
     global last_scan
+    uid = tag["uid"]
     if batch["active"]:
         broadcast({"type": "toast", "text": "Sticker tags don't work while storing several spools"})
         return
     with db.session() as conn:
-        sid = link_next["spool_id"] if time.time() < link_next["until"] else None
-        link_next.update(spool_id=None, until=0.0)
-        if sid is not None:
-            try:
-                result = {"kind": "linked", "tag": None, "spool": scanning.link_plain(conn, sid, tag)}
-            except logic.InventoryError as e:
-                result = {**scanning.plain_scan(conn, tag), "msg": str(e)}
-        else:
-            result = scanning.plain_scan(conn, tag)
+        o = stickers.take()
+        try:
+            if o and o["what"] == "color":
+                stickers.bind_color(conn, uid, o["id"])
+                result = {**stickers.sample(conn, uid), "fresh": True}
+            elif o:
+                result = {"kind": "linked", "tag": None, "spool": scanning.link_plain(conn, o["id"], tag)}
+            else:
+                result = stickers.sample(conn, uid) or scanning.plain_scan(conn, tag)
+        except logic.InventoryError as e:
+            o, result = None, {**scanning.plain_scan(conn, tag), "msg": str(e)}
+    if o:
+        stickers.queue(uid, o["what"], o["id"], o["url"])
     last_scan = result
     if result["kind"] in ("known", "linked") and result.get("spool"):
         machines.may_go_in(result["spool"]["id"])
@@ -85,15 +89,25 @@ def _plain_scan(tag: dict, source: str) -> None:
         broadcast({"type": "changed"})
 
 
+def _own_way(uid: str) -> bool:
+    """During a stock check: a sticker being linked, or one on a color sample. Neither is a spool on the slot."""
+    if stickers.waiting(uid):
+        return True
+    with db.session() as conn:
+        return stickers.sample(conn, uid) is not None
+
+
 def on_tag(tag: dict, source: str = "usb") -> None:
     """source: the id of a wireless reader (for the clocks that show what it reads)."""
     global last_scan
+    if tag.get("plain"):
+        stickers.placed(source, tag["uid"])
     if time.time() < testing["until"] or not settings.load().get("setup_done"):
         # read test (options / setup): only show the result, do not touch the stock
         broadcast({"type": "testscan", "tag": tag})
         clocks.scanned(source, {"kind": "test"})
         return
-    if audit.walk["active"] and not (tag.get("plain") and time.time() < link_next["until"]):   # a sticker being linked goes on
+    if audit.walk["active"] and not (tag.get("plain") and _own_way(tag["uid"])):
         audit.scan(tag)
         clocks.scanned(source, audit.walk["last"])
         return

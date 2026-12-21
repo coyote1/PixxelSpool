@@ -10,6 +10,7 @@
   "js/catalog.js",
   "js/printersettings.js",
   "js/colorcard.js",
+  "js/stickers.js",
   "js/batch.js",
   "js/news.js",
   "js/status.js",

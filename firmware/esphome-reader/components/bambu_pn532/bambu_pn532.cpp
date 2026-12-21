@@ -18,6 +18,8 @@ static const uint8_t CMD_IN_RELEASE = 0x52;
 static const uint8_t ACTIVATION_RETRIES = 0x02;  // as in filament_tool/reader.py, which asks the same module over USB
 static const uint8_t MIFARE_AUTH_A = 0x60;
 static const uint8_t MIFARE_READ = 0x30;
+static const uint8_t NTAG_WRITE = 0xA2;
+static const uint32_t WRITE_MS = 8000;           // a sticker that does not lie still this long is given up
 
 static std::string to_hex(const std::vector<uint8_t> &b) {
   static const char *d = "0123456789ABCDEF";
@@ -174,6 +176,8 @@ void BambuPN532::dump_config() {
 void BambuPN532::update() {
   if (this->is_testing())
     return;
+  if (!this->write_uid_.empty() && int32_t(millis() - this->write_until_) >= 0)
+    this->write_done_(this->write_seen_ ? "moved" : "gone");
   if (!this->present_) {
     if (millis() - this->last_init_ < RETRY_MS)
       return;
@@ -280,6 +284,16 @@ void BambuPN532::handle_target_(const std::vector<uint8_t> &resp) {
   }
   this->missed_ = 0;
   std::vector<uint8_t> uid(resp.begin() + 6, resp.begin() + 6 + resp[5]);
+  if (!this->write_uid_.empty() && to_hex(uid) == this->write_uid_) {
+    this->write_seen_ = true;
+    std::string result = this->write_pages_();
+    std::vector<uint8_t> w;
+    this->command_({CMD_IN_RELEASE, 0x01}, w);
+    if (result != "moved" || ++this->write_tries_ >= 6)
+      this->write_done_(result);
+    this->current_uid_ = uid;
+    return;  // "moved": the next poll selects it again
+  }
   if (uid == this->current_uid_)
     return;  // still on the reader
   std::string blocks;
@@ -344,6 +358,69 @@ bool BambuPN532::read_bambu_(const std::vector<uint8_t> &uid, std::string &json)
   }
   json += "}";
   return true;
+}
+
+// ------------------------------------------------------------------------------------------------ NTAG stickers
+
+void BambuPN532::write_tag(const std::string &uid, const std::string &data) {
+  std::vector<uint8_t> raw;
+  if (uid.size() != 14 || data.empty() || data.size() % 8 != 0 || !parse_hex(data, raw, data.size() / 2)) {
+    this->on_written_.call(uid, "format");
+    return;
+  }
+  this->write_data_ = raw;
+  this->write_uid_ = uid;
+  this->write_tries_ = 0;
+  this->write_seen_ = false;
+  this->write_until_ = millis() + WRITE_MS;
+}
+
+void BambuPN532::write_done_(const std::string &result) {
+  std::string uid = this->write_uid_;
+  this->write_uid_.clear();
+  this->write_data_.clear();
+  ESP_LOGI(TAG, "Sticker %s: %s", uid.c_str(), result == "ok" ? "link written" : ("not written, " + result).c_str());
+  this->on_written_.call(uid, result);
+}
+
+bool BambuPN532::write_page_(uint8_t page, const uint8_t *d) {
+  std::vector<uint8_t> r;
+  return this->command_({CMD_IN_DATA_EXCHANGE, 0x01, NTAG_WRITE, page, d[0], d[1], d[2], d[3]}, r) && !r.empty() &&
+         (r[0] & 0x3F) == 0x00;
+}
+
+// The sticker is selected. Nothing but its user memory (from page 4 on) is touched: no lock bits, no password, so it can
+// be written again at any time. The first page goes last: torn off in between, the sticker reads as empty, not as garbage.
+std::string BambuPN532::write_pages_() {
+  const std::vector<uint8_t> &d = this->write_data_;
+  std::vector<uint8_t> head;
+  if (!this->read_block_(0, head))        // pages 0-3: serial number, lock bytes, capability container
+    return "moved";
+  if (head[12] != 0xE1)
+    return "format";
+  if (d.size() > size_t(head[14]) * 8)
+    return "size";
+  if (head[10] != 0x00 || head[11] != 0x00 || (head[15] & 0x0F) != 0x00)
+    return "locked";
+  static const uint8_t EMPTY[4] = {0x03, 0x00, 0xFE, 0x00};
+  if (!this->write_page_(4, EMPTY))
+    return this->write_tries_ >= 5 ? "locked" : "moved";
+  for (size_t i = 4; i < d.size(); i += 4) {
+    if (!this->write_page_(4 + i / 4, &d[i]))
+      return "moved";
+  }
+  if (!this->write_page_(4, d.data()))
+    return "moved";
+  for (size_t i = 0; i < d.size(); i += 16) {      // read again: 4 pages at a time
+    std::vector<uint8_t> back;
+    if (!this->read_block_(4 + i / 4, back))
+      return "moved";
+    for (size_t k = 0; k < 16 && i + k < d.size(); k++) {
+      if (back[k] != d[i + k])
+        return "moved";
+    }
+  }
+  return "ok";
 }
 
 bool BambuPN532::power_down() {

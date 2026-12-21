@@ -222,7 +222,7 @@ function renderSpool(el, p) {
   if (!empty) more.push(`<a class="btn" href="labels?mode=spools&spool=${s.id}">${L("Print label")}</a>`);
   more.push(`<button data-act="card">${L("Share profile card")}</button>`);
   if (s.ams_bound && s.ams_slot) more.push(`<button data-act="unassign" title="${esc(L("Assigned to the wrong AMS slot? This undoes it."))}">${L("Undo AMS assignment")}</button>`);
-  if (String(s.tray_uid || "").startsWith("NFC-")) more.push(`<button data-act="unlinktag">${L("Remove sticker tag")}</button>`);
+  if (String(s.tray_uid || "").startsWith("NFC-")) more.push(`<button data-act="phonetag" title="${esc(L("Hold a phone to the sticker and this spool opens"))}">${L("Sticker for phones")}</button>`, `<button data-act="unlinktag">${L("Remove sticker tag")}</button>`);
   if (s.status === "stored") more.push(`<button data-act="take" title="${L("Only needed if the spool doesn't go into the AMS")}">${L("Take out without AMS")}</button>`);
   more.push(`<button class="danger" data-act="delete" title="${esc(L("Removes the spool for good, without counting an empty spool"))}">${L("Delete spool")}</button>`);
   const other = LANG === "de" ? s.name_en : s.name_de;
@@ -386,6 +386,11 @@ async function spoolAction(s, act, sure = false) {
       panel = { kind: "spool", spool: s, msg, after }; render();
       clearTimeout(spoolAction.t);
       spoolAction.t = setTimeout(() => { if (panel?.kind === "spool" && panel.spool.id === s.id && panel.msg === msg) { panel.msg = L("No sticker detected. Please try again."); render(); } }, 90000);
+      return;
+    }
+    if (act === "phonetag") {      // stickers linked before 1.4.2, or a new address of PixxelSpool
+      const r = await api(`api/spools/${s.id}/linktag`, { method: "POST", body: { phone: true } });
+      showSpool(r.spool, null, () => esc(L("Now place the sticker on the reader. It writes a link onto it, then this spool opens when you hold your phone to the sticker.")));
       return;
     }
     if (act === "unassign") {
@@ -632,6 +637,7 @@ function showScan(r) {
     if (view !== "storage") showView("storage");
     drawStorage(); drawSortBar(); tidyShow(); return;
   }
+  if (r.kind === "sample") return sampleScanned(r);
   if (view !== "storage") showView("storage");
   if (r.kind === "known") showSpool(r.spool, r.tag, r.msg ? () => esc(tr(r.msg)) : "", "known");
   else if (r.kind === "linked") showSpool(r.spool, r.tag, () => esc(T("linked")), "linkedNote");

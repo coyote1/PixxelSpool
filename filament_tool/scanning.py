@@ -374,6 +374,7 @@ def link_plain(conn: sqlite3.Connection, spool_id: int, tag: dict) -> dict:
         raise InventoryError("This tag already belongs to another spool")
     conn.execute("UPDATE spools SET tray_uid = ?, tag_uid = ?, updated_at = datetime('now', 'localtime') WHERE id = ?",
                  (tag["tray_uid"], uid, spool_id))
+    conn.execute("DELETE FROM stickers WHERE uid = ?", (uid,))      # what was on it before: a color sample, another spool
     logic.log(conn, spool_id, "linked", f"Tag {uid[:8]}")
     return logic.get_spool(conn, spool_id)
 
@@ -385,5 +386,6 @@ def unlink_plain(conn: sqlite3.Connection, spool_id: int) -> dict:
         raise InventoryError("Only added sticker tags can be removed")
     conn.execute("UPDATE spools SET tray_uid = NULL, tag_uid = NULL, updated_at = datetime('now', 'localtime') WHERE id = ?",
                  (spool_id,))
+    conn.execute("DELETE FROM stickers WHERE uid = ?", (sp["tray_uid"][4:],))
     logic.log(conn, spool_id, "tag_released", sp["tray_uid"][4:12])
     return logic.get_spool(conn, spool_id)
