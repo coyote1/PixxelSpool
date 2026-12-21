@@ -4543,5 +4543,11 @@
  "The video is still on the printer.": "El vídeo todavía está en la impresora.",
  "Load ({0})": "Cargar ({0})",
  "The calibration did not start": "La calibración no se ha iniciado",
- "The printer refused the command: {0}": "La impresora rechazó el comando: {0}"
+ "The printer refused the command: {0}": "La impresora rechazó el comando: {0}",
+ "Read hotends again": "Volver a leer los hotends",
+ "Read hotends again?": "¿Volver a leer los hotends?",
+ "The toolhead and the hotend rack move. Keep your hands out of the printer.": "El cabezal y el soporte de hotends se mueven. No metas las manos en la impresora.",
+ "The printer reads the hotends again.": "La impresora vuelve a leer los hotends.",
+ "The hotend rack is busy or empty. Try again in a moment.": "El soporte de hotends está ocupado o vacío. Inténtalo de nuevo en un momento.",
+ "reading {0}/{1}": "leyendo {0}/{1}"
 }

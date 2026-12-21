@@ -4543,5 +4543,11 @@
  "The video is still on the printer.": "De video staat nog op de printer.",
  "Load ({0})": "Laden ({0})",
  "The calibration did not start": "De kalibratie is niet gestart",
- "The printer refused the command: {0}": "De printer heeft het commando geweigerd: {0}"
+ "The printer refused the command: {0}": "De printer heeft het commando geweigerd: {0}",
+ "Read hotends again": "Hotends opnieuw inlezen",
+ "Read hotends again?": "Hotends opnieuw inlezen?",
+ "The toolhead and the hotend rack move. Keep your hands out of the printer.": "De printkop en het hotendrek bewegen. Houd je handen uit de printer.",
+ "The printer reads the hotends again.": "De printer leest de hotends opnieuw in.",
+ "The hotend rack is busy or empty. Try again in a moment.": "Het hotendrek is bezig of leeg. Probeer het zo nog eens.",
+ "reading {0}/{1}": "leest {0}/{1}"
 }

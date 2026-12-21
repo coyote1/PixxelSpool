@@ -436,9 +436,19 @@ document.addEventListener("click", async (e) => {
   if (!await ask(msg, { title: L("Start calibration?"), ok: L("Start calibration") })) return;
   b.disabled = true;
   try { await ctl(b.dataset.ctlcal, "calibrate", { steps }); toast(L("The printer calibrates.")); }
-  catch (err) { ask(tr(err.message), { title: L("The calibration did not start"), warn: true, noCancel: true }); }
+  catch (err) {      // 0502-C025, 0502-4023: it wants its hotends read again first
+    const again = ["0502C025", "05024023"].includes(err.code) && (printerData?.printers || []).find((x) => x.id === b.dataset.ctlcal)?.ctl?.hotends;
+    const v = await ask(tr(err.message), { title: L("The calibration did not start"), warn: true, noCancel: true, extra: again ? [{ label: L("Read again"), value: "read" }] : [] });
+    if (v === "read") readHotends(b.dataset.ctlcal);
+  }
   b.disabled = false;
 });
+// the H2C reads all hotends of its rack again, as "Read All" in Bambu Studio
+async function readHotends(pid) {
+  if (!await ask(L("The toolhead and the hotend rack move. Keep your hands out of the printer."), { title: L("Read hotends again?"), ok: L("Read again") })) return;
+  try { await ctl(pid, "hotends"); toast(L("The printer reads the hotends again.")); } catch (err) { toast(tr(err.message)); }
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-hotends]"); if (b && !b.disabled) readHotends(b.dataset.hotends); });
 // while printing: pause or resume, cancel, the speed level
 const PRINT_ICO = { pause: "M8 5v14M16 5v14", resume: "M7 4.5v15l12-7.5z", stop: "M6 6h12v12H6z" };
 const pspeed = (p) => `<select class="pspeed" data-pspeed data-printer="${esc(p.id)}" aria-label="${esc(L("Speed"))}">${[[1, "Silent"], [2, "Standard"], [3, "Sport"], [4, "Turbo"]].map(([n, s]) => `<option value="${n}"${p.ctl.speed === n ? " selected" : ""}>${esc(tr(s))}</option>`).join("")}</select>`;

@@ -43,8 +43,9 @@ function pfull(p) {
     : `<li class="${n.filament && nozKind(n) ? "rswap" + (n.filament.length > (n.flow === "High Flow" ? 7 : 10) ? " rlong" : "") : ""}"${n.filament && nozKind(n) ? ' tabindex="0"' : ""}><span class="rpos">${esc(tr(n.where))}${n.from ? `<span class="sub">${esc(L("from {0}", n.from))}</span>` : ""}</span><b>${n.diameter != null ? n.diameter.toFixed(1).replace(".", DEC()) : "?"} mm${n.flow === "High Flow" ? ' <span class="sub">HF</span>' : ""}</b>
       <span class="rfil">${!n.color ? "" : n.product ? `<button type="button" class="rcol" data-rcol="${n.product}" aria-label="${esc([n.filament, L("Show")].filter(Boolean).join(": "))}">${sw(n.color)}</button>` : sw(n.color)}<span class="rtxt"><span class="sub">${esc(nozKind(n) || n.filament || "–")}</span>${n.filament && nozKind(n) ? `<span class="sub rname">${esc(n.filament)}</span>` : ""}</span></span>
       <span class="rh">${n.hours != null ? (n.hours >= 100 ? Math.round(n.hours) : hrs1(n.hours)) + " h" : "–"}</span></li>`;
-  const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${RACK_ICO}<span class="pgl">${L("Hotend-Rack")}</span></summary>
-      <ul>${p.rack.map(noz).join("")}</ul></details>` : "";
+  const hr = lanCtl(p.id) && p.ctl?.hotends, reading = hr?.of ? L("reading {0}/{1}", hr.n, hr.of) : "";
+  const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${RACK_ICO}<span class="pgl">${L("Hotend-Rack")}</span>${reading ? `<span class="sub">${esc(reading)}</span>` : ""}</summary>
+      <ul>${p.rack.map(noz).join("")}</ul>${hr && !active ? `<button type="button" class="rackread" data-hotends="${esc(p.id)}"${hr.ok ? "" : " disabled"}>${esc(L("Read hotends again"))}</button>` : ""}</details>` : "";
   const showJob = active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old);
   // the job's name, the same tiles as the folded card, temperatures as small tiles, folds as lists
   const can = lanCtl(p.id) && p.ctl, btns = active ? pprint(p) : "";      // with advanced control the speed has a row of its own below

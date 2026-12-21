@@ -119,7 +119,8 @@ def _daily_backups() -> None:
 
 @app.on_error(logic.InventoryError)
 async def inventory_error(_: Request, exc: logic.InventoryError):
-    return JSONResponse({"error": str(exc)}, status_code=409)
+    code = getattr(exc, "code", "")        # the printer's own code, when it refused a command
+    return JSONResponse({"error": str(exc), **({"code": code} if code else {})}, status_code=409)
 
 
 # a request body with a missing field or a wrong type (e.g. {"slot_id": "x"}) is the caller's mistake: answer 400

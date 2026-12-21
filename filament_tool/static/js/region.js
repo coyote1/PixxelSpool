@@ -326,6 +326,6 @@ async function api(path, opts = {}) {
     body: opts.body ? JSON.stringify(opts.body) : undefined }).catch((e) => { throw e.name === "AbortError" ? e : new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")); });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }   // signed out: stop here, the page reloads after sign-in
-  if (!res.ok) throw new Error(tr(data.error || data.detail || res.statusText));
+  if (!res.ok) throw Object.assign(new Error(tr(data.error || data.detail || res.statusText)), { code: data.code });
   return data;
 }

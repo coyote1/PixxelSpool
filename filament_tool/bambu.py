@@ -745,7 +745,22 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
     return {"heat": heat, "fans": fans, "air_modes": modes, "air_mode": duct.get("modeCur") if modes else None,
             "speed": int(_f(p.get("spd_lvl"), 0) or 0), "dry": {m: v[:4] for m, v in DRY_PRESETS.items()},
             "options": print_options(p, printer), "calib": calib_steps(p, printer), "kvals": one_nozzle(p),
-            "skip": can_skip(p)}
+            "skip": can_skip(p), "hotends": hotend_read(p)}
+
+
+def hotend_read(p: dict) -> Optional[dict]:
+    """Reading the hotends of the rack again (H2C), as "Read All" in Bambu Studio: {"ok": possible now, "n", "of": how far
+    a reading that runs is (0 of 0: none)}. None without a rack. Whether it prints is checked where the command is sent."""
+    dev = p.get("device") or {}
+    noz, holder = dev.get("nozzle") or {}, dev.get("holder")
+    if not isinstance(holder, dict) or not isinstance(noz, dict):
+        return None
+    st = int(_f(noz.get("state"), 0) or 0)
+    of, n = st >> 4 & 15, st >> 8 & 15
+    ok = not of and int(_f(holder.get("stat"), -1)) == 0 and int(_f(p.get("ams_status"), 0) or 0) >> 8 != 1 \
+        and int(_f((p.get("upgrade_state") or {}).get("dis_state"), 0) or 0) != 2 \
+        and any(int(_f(x.get("id"), -1)) == 0 or int(_f(x.get("id"), -1)) >= 16 for x in noz.get("info") or [])
+    return {"ok": ok, "n": n, "of": of}
 
 
 def can_skip(p: dict) -> bool:
@@ -1502,7 +1517,7 @@ class BambuThread(threading.Thread):
         """Advanced control, with the commands Bambu Studio's device tab sends (JSON on newer firmware, G-code
         before). action: pause/resume/stop, speed {level 1-4}, temp {part nozzle/bed/chamber, nozzle, value},
         fan {fan 1-3, value 0-100}, airduct {mode}, extrude {nozzle, value -10/10}, load/unload {gid},
-        dry {ams, filament, temp, hours, soft}, dry_stop {ams}, slot_info {gid, + filament_setting()}."""
+        dry {ams, filament, temp, hours, soft}, dry_stop {ams}, slot_info {gid, + filament_setting()}, hotends."""
         with self._lock:
             p = dict(self.raw.get("print") or {})
         dev = p.get("device") or {}
@@ -1610,6 +1625,10 @@ class BambuThread(threading.Thread):
             if not isinstance(steps, list) or not steps or any(s not in can for s in steps):
                 raise ValueError("Invalid request")
             return cmd(command="calibration", option=sum(1 << CALIB_BITS[s] for s in set(steps)))
+        if action == "hotends":     # read all hotends of the rack again
+            if not (hotend_read(p) or {}).get("ok"):
+                raise ValueError("The hotend rack is busy or empty. Try again in a moment.")
+            return cmd(command="holder_nozzle_refresh", id=0xFF, mode=1)
         if action == "ksel":        # flow dynamics profile of a slot: one of the printer's for its filament, or -1 (default)
             gid, idx = num("gid"), num("cali_idx")
             if not (0 <= gid < 16 or HT_BASE <= gid <= HT_BASE + 7 or gid in (254, 255)):
@@ -1705,7 +1724,9 @@ class BambuThread(threading.Thread):
         from . import hms, settings
         ecode = f"{int(m[1]):08X}"
         text = hms.text_of(ecode, hms._dev(r.get("serial") or ""), settings.lang()) if r.get("serial") else ""
-        return logic.InventoryError(f"The printer refused the command: {text or ecode[:4] + '-' + ecode[4:]}")
+        exc = logic.InventoryError(f"The printer refused the command: {text or ecode[:4] + '-' + ecode[4:]}")
+        exc.code = ecode
+        return exc
 
     def request(self, payload: dict, wait: float = 4) -> dict:
         """Send a control command and wait for the printer's answer to it (matched by sequence_id): {"ok", "reason",
@@ -1876,6 +1897,7 @@ class BambuThread(threading.Thread):
             pwr = [_own_power(u) for u in _units(a)]
             # drying: on/off and the time left in steps of 5 minutes (not every minute: each change redraws the slots)
             pwr += [(d["min"] + 4) // 5 if (d := _drying(u)) else 0 for u in _units(a)]
+            pwr += list((hotend_read(pr) or {}).values())     # reading the hotends again: how far it is
             pwr += sorted(_loaded(pr)) + sorted(ext_loaded(pr))       # the slot whose filament sits in a nozzle (load/unload)
         if bits != self._bits:
             log.debug("AMS bits (exist, read done, reading, bambu): %s", bits)
