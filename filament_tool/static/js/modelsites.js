@@ -10,7 +10,7 @@ const modelSitesHelp = () => `<p>${esc(L("The sites open in a window of their ow
     <li>${esc(L("Slice it in Bambu Studio and send it to your printer: PixxelSpool takes the print into the print archive, with filament and costs. Or send it to the virtual printer: then it goes into the print queue."))}</li>
     <li>${esc(L("Without Bambu Studio: download the sliced file and add it to the print queue with “Add print file”."))}</li></ol>`;
 const EXT_ICO = '<svg class="extico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></svg>';
-const modelSitesWhy = () => [L("MakerWorld forbids automated access to the site in its terms of use. Neither MakerWorld nor Printables has an official interface."),
+const modelSitesWhy = () => [L("MakerWorld forbids automated access in its terms of use and has no official interface. Printables only offers a service for AI assistants, which needs a Prusa account."),
   L("Programs that load models directly anyway use rebuilt access and mostly your Bambu account. That can be blocked at any time."),
   L("So PixxelSpool sticks to links: allowed, without an account and without a cloud. Once printed, every model still ends up in the print archive.")].map((t) => `<p>${esc(t)}</p>`).join("");
 function drawModelSites() {

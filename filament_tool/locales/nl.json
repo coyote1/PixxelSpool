@@ -4360,7 +4360,7 @@
  "Opens in a new window": "Opent in een nieuw venster",
  "How a model gets to PixxelSpool": "Zo komt een model in PixxelSpool",
  "Why not directly in PixxelSpool?": "Waarom niet direct in PixxelSpool?",
- "MakerWorld forbids automated access to the site in its terms of use. Neither MakerWorld nor Printables has an official interface.": "MakerWorld verbiedt in zijn gebruiksvoorwaarden geautomatiseerde toegang tot de site. Noch MakerWorld noch Printables heeft een officiële interface.",
+ "MakerWorld forbids automated access in its terms of use and has no official interface. Printables only offers a service for AI assistants, which needs a Prusa account.": "MakerWorld verbiedt in zijn gebruiksvoorwaarden geautomatiseerde toegang en heeft geen officiële interface. Printables biedt alleen een dienst voor AI-assistenten, waarvoor een Prusa-account nodig is.",
  "Programs that load models directly anyway use rebuilt access and mostly your Bambu account. That can be blocked at any time.": "Programma's die modellen toch direct laden, gebruiken nagebouwde toegangen en meestal je Bambu-account. Dat kan op elk moment worden geblokkeerd.",
  "So PixxelSpool sticks to links: allowed, without an account and without a cloud. Once printed, every model still ends up in the print archive.": "Daarom blijft PixxelSpool bij links: toegestaan, zonder account en zonder cloud. Eenmaal geprint komt elk model toch in het printarchief.",
  "Choose what it shows": "Kiezen wat hij toont",
