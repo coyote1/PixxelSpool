@@ -27,6 +27,7 @@ CONFIG = db.DATA_DIR / "bambu.json"
 PORT = 8883
 USER = "bblp"
 PUSHALL = {"pushing": {"sequence_id": "0", "command": "pushall", "version": 1, "push_target": 1}}
+VERSION = {"info": {"sequence_id": "0", "command": "get_version"}}        # asks for the firmware (firmware.py), changes nothing
 PUSHALL_EVERY = 300   # seconds: request the full state every now and then
 
 
@@ -1000,6 +1001,7 @@ def track_switch(p: dict):
 
 
 def summarize(state: dict) -> dict:
+    from . import firmware
     p = state.get("print") or {}
     ts = trays(state)
     return {
@@ -1008,7 +1010,7 @@ def summarize(state: dict) -> dict:
         "trays": len([t for t in ts if t["ams"]]),
         "ams_units": len((p.get("ams") or {}).get("ams") or []),
         "nozzle": f"{p.get('nozzle_diameter', '')} {p.get('nozzle_type', '')}".strip(),
-        "firmware": (state.get("info") or {}).get("module", [{}])[0].get("sw_ver", "") if state.get("info") else "",
+        "firmware": firmware.installed(state),
     }
 
 
@@ -1831,6 +1833,7 @@ class BambuThread(threading.Thread):
             log.debug("MQTT connected, subscribing")
             c.subscribe(f"device/{serial}/report")
             c.publish(f"device/{serial}/request", json.dumps(PUSHALL))
+            c.publish(f"device/{serial}/request", json.dumps(VERSION))
             connected.set()
 
         def on_disconnect(*_a):

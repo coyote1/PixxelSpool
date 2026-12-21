@@ -4585,5 +4585,9 @@
  "This tag already exists": "Diesen Tag gibt es schon",
  "This tag is no longer there": "Diesen Tag gibt es nicht mehr",
  "Too many tags": "Zu viele Tags",
- "With a star": "Mit Stern"
+ "With a star": "Mit Stern",
+ "Newer firmware for {0}: {1} (installed: {2})": "Neuere Firmware für {0}: {1} (installiert: {2})",
+ "Firmware": "Firmware",
+ "Newer: {0}": "Neuer: {0}",
+ "as of {0}": "Stand {0}"
 }

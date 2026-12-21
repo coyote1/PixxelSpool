@@ -13,7 +13,7 @@ from pathlib import Path
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import (amsmatch, bambu, db, habuttons, hms, jobnames, kvalues, live, logic, notices, printqueue, push, scales, settings,
+from .. import (amsmatch, bambu, db, firmware, habuttons, hms, jobnames, kvalues, live, logic, notices, printqueue, push, scales, settings,
                 spareparts, stats, timelapse, wireless_reader)
 from ..live import MOCK, broadcast, printer_id, printer_label, printers
 from ..web import Body, Router
@@ -230,6 +230,7 @@ def bambu_config_get():
     for p in cfg["printers"]:
         st = printers[p["id"]].state if p["id"] in printers else {}
         p["state"] = {k: v for k, v in st.items() if k in ("status", "detail")}
+        p["firmware"] = firmware.check(printers[p["id"]].snapshot(), p["model"]) if p["id"] in printers else None
     return cfg
 
 

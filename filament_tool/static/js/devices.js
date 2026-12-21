@@ -77,6 +77,7 @@ function drawBambuCfg() {
       <small class="ohint">${esc(bbStatus(p))} · ${esc(p.ip)}</small></span>${CHEV}</summary>
       <div class="ordbody"><label class="ordline tgl"><span>${L("Use this printer")}</span><input type="checkbox" role="switch" data-bbon ${p.on ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>
       <div class="actions"><button class="small" data-bbedit>${L("Edit")}</button><button class="small" data-bbpic>${L("Change picture")}</button>${p.image ? `<button class="small" data-bbstd>${L("Standard picture")}</button>` : ""}<button class="small danger" data-bbdel>${L("Remove")}</button></div>
+      ${p.firmware ? `<div class="ordline nowiz"><span>${L("Firmware")}</span><span class="fwver">${esc(p.firmware.now)}${p.firmware.new ? `<small class="ohint">${esc(L("Newer: {0}", p.firmware.new))}${p.firmware.asof ? " · " + esc(L("as of {0}", dateShort(p.firmware.asof))) : ""}</small>` : ""}</span></div>` : ""}
       ${devLines(p)}<div class="ordline habline nowiz" data-habfor="${esc(p.id)}" hidden></div></div></details></li>`).join("");
   $("#bbList").hidden = !ps.length;
   drawHab();

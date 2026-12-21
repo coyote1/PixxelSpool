@@ -4585,5 +4585,9 @@
  "This tag already exists": "Dit label bestaat al",
  "This tag is no longer there": "Dit label bestaat niet meer",
  "Too many tags": "Te veel labels",
- "With a star": "Met ster"
+ "With a star": "Met ster",
+ "Newer firmware for {0}: {1} (installed: {2})": "Nieuwere firmware voor {0}: {1} (geïnstalleerd: {2})",
+ "Firmware": "Firmware",
+ "Newer: {0}": "Nieuwer: {0}",
+ "as of {0}": "stand {0}"
 }

@@ -366,6 +366,7 @@ class Watcher(threading.Thread):
         new |= self._rollback()
         new |= self._offsite()
         new |= self._setup()
+        new |= self._firmware()
         today = date.today().isoformat()
         if self._last_daily != today or new:
             new |= self._stock()
@@ -1147,6 +1148,23 @@ class Watcher(threading.Thread):
                        [info["latest"]], "warn", "opt:updatetool")
         return add("update", f"update:{info['latest']}", "Update available: PixxelSpool {0}", [info["latest"]],
                    "info", "opt:updatetool")
+
+    # --- newer firmware for a printer (firmware.py): one entry per version, also for several printers of a model
+    def _firmware(self) -> bool:
+        from . import firmware
+        if not settings.load().get("update_check", True):
+            return False
+        firmware.refresh()
+        found: dict = {}
+        for pid, t in list(self.get_printers().items()):
+            f = firmware.check(t.snapshot(), bambu.model_name((bambu.get(pid) or {}).get("serial") or ""))
+            if f and f["new"]:
+                found.setdefault(f["new"], []).append((bambu.name_of(pid), f["now"]))
+        new = False
+        for v, ps in found.items():
+            names, now = ", ".join(sorted(n for n, _ in ps)), ", ".join(sorted({x for _, x in ps}))
+            new |= add("update", f"fw:{v}:{names[:150]}", "Newer firmware for {0}: {1} (installed: {2})", [names, v, now], "info", "opt:bambutool")
+        return new
 
     # --- a new version needs a new system step from install.sh (host.SETUP_LEVEL)
     def _setup(self) -> bool:

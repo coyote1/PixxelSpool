@@ -4585,5 +4585,9 @@
  "This tag already exists": "Esta etiqueta ya existe",
  "This tag is no longer there": "Esta etiqueta ya no existe",
  "Too many tags": "Demasiadas etiquetas",
- "With a star": "Con estrella"
+ "With a star": "Con estrella",
+ "Newer firmware for {0}: {1} (installed: {2})": "Firmware más reciente para {0}: {1} (instalado: {2})",
+ "Firmware": "Firmware",
+ "Newer: {0}": "Más reciente: {0}",
+ "as of {0}": "a fecha de {0}"
 }
