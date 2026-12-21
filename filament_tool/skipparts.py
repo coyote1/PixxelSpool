@@ -31,10 +31,6 @@ class SkipError(ValueError):
     pass
 
 
-def supported(p: dict) -> bool:
-    return bambu._fun_bit(p, 49)
-
-
 def _read(z: zipfile.ZipFile, plate: int) -> dict:
     if z.getinfo("Metadata/slice_info.config").file_size > 5 * 1024 * 1024:     # a few KB normally: no zip bomb
         raise SkipError("Print file not readable")
@@ -113,7 +109,7 @@ def objects(t) -> dict:
     p, jb = snap.get("print") or {}, bambu.job(snap)
     if jb["state"] not in BUSY or jb["calibration"]:
         raise SkipError("Only while a print runs")
-    if not supported(p):
+    if not bambu.can_skip(p):
         raise SkipError("This printer cannot skip objects")
     d = _file(t, jb)
     if not d["labelled"] or len(d["objects"]) < 2:

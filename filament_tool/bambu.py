@@ -745,7 +745,13 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
     return {"heat": heat, "fans": fans, "air_modes": modes, "air_mode": duct.get("modeCur") if modes else None,
             "speed": int(_f(p.get("spd_lvl"), 0) or 0), "dry": {m: v[:4] for m, v in DRY_PRESETS.items()},
             "options": print_options(p, printer), "calib": calib_steps(p, printer), "kvals": one_nozzle(p),
-            "skip": _fun_bit(p, 49)}
+            "skip": can_skip(p)}
+
+
+def can_skip(p: dict) -> bool:
+    """Can the printer skip objects of a running print? Bit 49 of "fun", as in Bambu Studio. Firmware that reports no "fun"
+    (A1) does not say so, but it takes the command (tried on an A1) and lists what it skipped in "s_obj"."""
+    return _fun_bit(p, 49) if p.get("fun") else isinstance(p.get("s_obj"), list)
 
 
 # --- print options and calibration, as Bambu Studio's "Print options" and "Calibration" (DevPrintOptions, Calibration.cpp)
