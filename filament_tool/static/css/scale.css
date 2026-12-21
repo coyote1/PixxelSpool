@@ -100,7 +100,7 @@ input::-webkit-date-and-time-value { text-align: left; }
   .cabhead { flex-wrap: wrap; row-gap: 8px; } .cabhead h2 { white-space: nowrap; } .cabtools button { white-space: nowrap; }
 }
 /* PixxelScale: the window when a spool was weighed (taken, waiting, heavier than in the books) and its settings */
-.scalewg.dlg.orderdlg.ordnew, .scalewgset.dlg.orderdlg.ordnew { width: min(480px, 100%); }
+.scalewg.dlg.orderdlg.ordnew, .scalewgset.dlg.orderdlg.ordnew, .scalelearn.dlg.orderdlg.ordnew { width: min(480px, 100%); }
 .wgtop { display: flex; gap: 14px; align-items: center; margin: 12px 0; }
 .wgtop img { width: 56px; height: auto; flex: none; }
 .wgtop b, .wgtop .sub, .wgsp b, .wgsp .sub { display: block; }
@@ -168,3 +168,8 @@ input::-webkit-date-and-time-value { text-align: left; }
 /* the TC002: square pixels without gaps, the picture to the edge */
 .clockface.wide { padding: 0; border-radius: 4px; overflow: hidden; box-shadow: none; } .clockface.wide canvas { width: 100%; }
 .clockpick canvas.wide, #readertool.one .clockimg.wide { padding: 0; border-radius: 2px; }
+.scalelearn h4 { margin: 18px 0 4px; }
+.scalelearn h4 + .sub { margin: 0 0 10px; }
+.scalelearn .learnnow { margin: 0; font-weight: 600; }
+.scalelearn .learnnow.bad { color: var(--warn-ink, var(--ink)); }
+.scalelearn .optcard { margin-top: 10px; }

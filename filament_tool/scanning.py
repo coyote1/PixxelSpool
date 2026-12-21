@@ -215,7 +215,8 @@ def reset_storage(conn: sqlite3.Connection) -> int:
     n = conn.execute("SELECT COUNT(*) FROM spools").fetchone()[0]
     for r in conn.execute("SELECT id FROM spools").fetchall():      # new spools start at number 1 again: old prints must not show them
         actions.forget_in_prints(conn, logic.get_spool(conn, r["id"]))
-    conn.execute("DELETE FROM usage")
+    for t in ("usage", "weighings", "yields"):
+        conn.execute(f"DELETE FROM {t}")
     conn.execute("UPDATE events SET spool_id = NULL")
     conn.execute("DELETE FROM spools")
     conn.execute("DELETE FROM slot_locks")

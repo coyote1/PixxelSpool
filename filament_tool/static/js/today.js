@@ -5,14 +5,14 @@ const SEP = " · ";
 const TODAY_HINTS = [["prints", "Prints today", true], ["used", "Filament used today", true], ["humid", "Humidity too high (storage, AMS)", true],
   ["gone", "Spools empty according to the AMS", true], ["returns", "Spools to put back", true], ["low", "Colors almost used up", true],
   ["dry", "Spools to dry", true], ["list", "Shopping list", true], ["orders", "Spools on the way", true], ["reader", "Reader battery low", true],
-  ["rupdate", "Reader firmware update available", true],
+  ["rupdate", "Reader firmware update available", true], ["scale", "Scale needs calibrating", true],
   ["running", "Print running", false], ["fit", "Filament does not suit the nozzle or the printer", false], ["hms", "Printer messages", false],
   ["bulk", "Volume discount: spools to the next step", false], ["idle", "Spools unused for half a year", false],
   ["air", "Room air: CO₂ or fine dust too high", true], ["room", "Room air: current values", false]];
 const todayOn = (id) => (SET().today || {})[id] ?? TODAY_HINTS.find((h) => h[0] === id)?.[2] ?? true;
 // in Options the hints are grouped by what they are about, each with a switch
 const TODAY_GROUPS = [["Prints and printers", ["prints", "used", "running", "hms", "fit"]], ["Storage", ["humid", "gone", "returns", "dry", "idle"]],
-  ["Shopping", ["low", "list", "orders", "bulk"]], ["Reader", ["reader", "rupdate"]], ["Room air", ["air", "room"]]];
+  ["Shopping", ["low", "list", "orders", "bulk"]], ["Reader", ["reader", "rupdate", "scale"]], ["Room air", ["air", "room"]]];
 const unprefix = (t, g) => (t.startsWith(g + ": ") ? t.slice(g.length + 2).replace(/^./, (c) => c.toUpperCase()) : t);   // "Room air: …" under "Room air"
 function drawTodayOpts() {
   const box = $("#todayopts"); if (!box) return;
@@ -71,6 +71,7 @@ function drawToday() {
     on("rupdate") && overview.wreaders?.fw_update?.length && ["wreader", "upd", overview.wreaders.fw_update.length === 1
       ? esc(L("Reader update available: {0}", overview.wreaders.fw_update[0]))
       : Lp(overview.wreaders.fw_update.length, "{0} reader update available", "{0} reader updates available")],
+    ...(on("scale") ? scales() : []).filter((c) => c.check?.state === "off").map((c) => ["wreader", "warn", esc(L("{0} should be calibrated again", c.name))]),
   ].filter(Boolean);
   el.innerHTML = chips.length ? `<b>${L("Today")}</b>` + chips.map(([go, ic, t]) => `<button class="tchip t-${ic}" data-today="${go}">${icon(TODAY_ICO[ic])}<span>${t}</span></button>`).join("") : "";
   el.hidden = !chips.length;

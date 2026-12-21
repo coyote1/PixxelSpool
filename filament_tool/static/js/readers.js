@@ -65,6 +65,11 @@ const wrNote = (cls, head, text, acts = "") => `<div class="wrwarn ${cls}">${ico
 const wrNfc = (r) => r.nfc_missing ? [L("NFC module not found"), L("Check the wires to the NFC module (PN532). The reader keeps looking for it.")] : [L("Loose contact"), L("The wires to the NFC module (PN532) have a loose contact.")];
 const wrMenu = (r, items) => `<span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
         ${items}<button type="button" role="menuitem" data-wrren>${icon("tag")}<span>${L("Rename")}</span></button><button type="button" role="menuitem" class="danger" data-wrdel>${icon("trash")}<span>${L("Remove")}</span></button>${r.fw ? `<span class="wrver" translate="no">${r.via ? "AWTRIX NG " : "Firmware "}${esc(r.fw.replace(/-esphome$/, ""))}</span>` : ""}</div></span>`;
+// what the empty spools say about the scale (learning.verdict): it is off, or the empty spool of one line weighs something else
+const scaleOffText = (ch) => ch.off < 0 ? L("On {0} empty spools it showed about {1} too little.", ch.n, fmtW(-ch.off)) : L("On {0} empty spools it showed about {1} too much.", ch.n, fmtW(ch.off));
+const scaleCheckNote = (r) => { const ch = r.check || {}, later = `<button type="button" class="small" data-scalecheck="later">${L("Not now")}</button>`;
+  return ch.state === "off" ? wrNote("warn", L("Calibrate the scale again"), scaleOffText(ch), later + `<button type="button" class="small primary" data-scaleset="zero">${L("Calibrate")}</button>`)
+    : ch.state === "line" ? wrNote("", L("Empty spool of {0}", ch.name), L("It weighs about {0}, in your data it is {1}.", fmtW(Math.max(0, ch.tare + ch.off)), fmtW(ch.tare)), later + `<button type="button" class="small primary" data-scalecheck="tare">${L("Take it over")}</button>`) : ""; };
 function scaleRow(r, when, fw) {
   const st = scaleState(r), ok = st.className === "ok", g = scaleRest(r);
   const sp = r.spool ? { line: r.spool_name, hex: r.hex, ...(r.color || {}) } : null;
@@ -84,9 +89,10 @@ function scaleRow(r, when, fw) {
       ${wrMenu(r, `<button type="button" role="menuitem" data-scaleset="place">${icon("home")}<span>${L("Where it stands")}</span><small>${esc(scalePlace(r))}</small></button>
         <button type="button" role="menuitem" data-scaleset="zero">${icon("sliders")}<span>${L("Zero and calibrate")}</span></button>
         <button type="button" role="menuitem" data-scalewg>${icon("pixxelscale")}<span>${L("Weighing")}</span><small>${esc(L(r.auto === false ? "Take the weight yourself" : "Takes the weight automatically"))}</small></button>
+        <button type="button" role="menuitem" data-scalelearn>${icon("spark")}<span>${L("What it has learned")}</span></button>
         <button type="button" role="menuitem" data-scaleprec>${icon("scale")}<span>${L("Accuracy")}</span><small>${esc(L("in steps of {0}", fmtW(r.step || 5)))}</small></button>
         ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open the scale’s page")}</span></a>` : ""}`)}
-      ${st.title ? wrNote("bad", st.textContent, st.title) : ""}${why ? wrNote("bad", "", why) : ""}
+      ${st.title ? wrNote("bad", st.textContent, st.title) : ""}${why ? wrNote("bad", "", why) : ""}${ok ? scaleCheckNote(r) : ""}
       ${r.pending ? wrNote(heavy ? "warn" : "", L(heavy ? "Heavier than expected" : "Not in your stock yet"), heavy ? L("{0} instead of {1}. A spool only gets lighter.", gkg(r.pending.rest_g), gkg(r.pending.before_g)) : L("{0} left on the scale.", gkg(r.pending.rest_g)), btn("keep", heavy ? "Keep the stock" : "Don't take it") + btn("take", heavy ? "Take the weight" : "Take it", heavy ? "" : "primary")) : ""}
       ${r.nfc_missing || r.nfc_shaky ? wrNote("bad", ...wrNfc(r)) : ""}</li>`;
 }
@@ -186,6 +192,27 @@ function scaleWeighing(id) {
     try { await api(`api/wreader/${id}`, { method: "PATCH", body: { [k]: v } }); } catch (err) { toast(tr(err.message)); if (!num) x.checked = !v; return; }
     await refresh();
   };
+}
+// what it has learned: how much really is used per line, and whether it is right on empty spools (learning.py)
+async function scaleLearned(id) {
+  const c = scaleOf(id); if (!c) return;
+  let y; try { y = await api("api/yields"); } catch (e) { return toast(tr(e.message)); }
+  const ch = c.check || { n: 0, need: 3, state: "few" }, pct = (f) => (Math.abs(100 / f - 100)).toLocaleString(NUMLOC(), { maximumFractionDigits: 1 });
+  const says = (f) => Math.abs(100 / f - 100) < .5 ? L("As much as in the print file") : f > 1 ? L("{0} % less than in the print file", pct(f)) : L("{0} % more than in the print file", pct(f));
+  const rows = y.lines.map((l) => detRow(esc(l.brand && !l.line.startsWith(l.brand) ? `${l.brand} ${l.line}` : l.line),
+    l.factor ? esc(says(l.factor)) : `<span class="sub">${esc(L("still learning: {0} of {1}", gkg(Math.min(l.grams, y.need)), gkg(y.need)))}</span>`));
+  const state = ch.state === "off" ? scaleOffText(ch) : ch.state === "ok" ? L("It is right: checked on {0} empty spools.", ch.n) : ch.state === "line" ? L("The empty spool of {0} weighs something else than in your data.", ch.name)
+    : L("{0} of {1} empty spools so far.", Math.min(ch.n, ch.need), ch.need);
+  const sh = ordSheet(L("What it has learned"), "", `<div class="wgtop"><img src="static/neo.webp" width="499" height="640" alt=""><div><b>${esc(c.name)}</b><span class="sub">${esc(scalePlace(c))}</span></div></div>
+      <h4>${L("Is the scale right?")}</h4><p class="sub">${esc(L("What an empty spool weighs is known. Hang your empty spools on the scale before you mark them as empty, then PixxelSpool notices when it has to be calibrated again."))}</p>
+      <p class="learnnow${ch.state === "off" ? " bad" : ""}">${esc(state)}</p>
+      <h4>${L("What is really used")}</h4><p class="sub">${esc(L("PixxelSpool compares what a spool weighs less after printing with the amounts in the print files. That makes what is left more accurate between two weighings."))}</p>
+      ${rows.length ? detList(rows) : `<p class="sub">${esc(L("Nothing yet. Weigh a spool now and then while you use it up."))}</p>`}
+      <div class="optcard wgopt"><label class="optrow"><span>${esc(L("Count prints off with it"))}<small>${esc(L("Off: the amounts of the print files count as they are."))}</small></span><span class="tgl"><input type="checkbox" role="switch" data-learnon${y.on ? " checked" : ""}><span class="tglui" aria-hidden="true"></span></span></label></div>`,
+    `${ch.state === "off" ? `<button data-learncal>${L("Calibrate")}</button>` : ""}<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`, "scaledlg scalelearn");
+  const w = sh.wrap;
+  w.onclick = (e) => { if (e.target.closest("[data-learncal]")) { sh.close(null); return setupScale(id, "zero"); } if (e.target === w || e.target.closest("[data-ox]")) sh.close(null); };
+  w.querySelector("[data-learnon]").onchange = (e) => saveSettings({ weigh_learn: e.target.checked });
 }
 // the window to set it up: where it stands, zero, calibrate. at: open at this step ("place", "zero"), empty = from the start
 function setupScale(id, at = "") {
@@ -335,6 +362,12 @@ async function drawWreaders() {
   $("#wrList").querySelectorAll("[data-clocktest]").forEach((btn) => btn.onclick = () => testClock(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-ngedit]").forEach((btn) => btn.onclick = () => addNgClock(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-scaleprec]").forEach((btn) => btn.onclick = () => scalePrecision(btn.closest("li").dataset.wr));
+  $("#wrList").querySelectorAll("[data-scalelearn]").forEach((btn) => btn.onclick = () => scaleLearned(btn.closest("li").dataset.wr));
+  $("#wrList").querySelectorAll("[data-scalecheck]").forEach((btn) => btn.onclick = async () => {
+    btn.disabled = true;
+    try { await api(`api/wreader/${btn.closest("li").dataset.wr}/check/${btn.dataset.scalecheck}`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }
+    await refresh(); drawWreaders();
+  });
   $("#wrList").querySelectorAll("[data-scalewg]").forEach((btn) => btn.onclick = () => scaleWeighing(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-scalewt]").forEach((btn) => btn.onclick = () => scaleWeight(btn.closest("li").dataset.wr, btn.dataset.scalewt));
   $("#wrList").querySelectorAll("[data-scalespool]").forEach((btn) => btn.onclick = async () => showSpool(await api(`api/spools/${btn.dataset.scalespool}`)));

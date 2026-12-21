@@ -355,6 +355,19 @@ CREATE TABLE IF NOT EXISTS print_marks (
     star INTEGER NOT NULL DEFAULT 0,
     tags TEXT NOT NULL DEFAULT '[]'
 );
+-- what a spool weighed with its empty spool, to the gram, and what was learned from it (learning.py): [[factor, grams]]
+CREATE TABLE IF NOT EXISTS weighings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    spool_id INTEGER NOT NULL,
+    g REAL NOT NULL,
+    src TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS weighings_spool ON weighings (spool_id, id);
+CREATE TABLE IF NOT EXISTS yields (
+    spool_id INTEGER PRIMARY KEY,
+    data TEXT NOT NULL
+);
 -- NFC stickers (stickers.py): product_id = the color it is the sample of (a sticker on a spool has none: it is found by
 -- spools.tray_uid), url = the link for phones that is written on it
 CREATE TABLE IF NOT EXISTS stickers (

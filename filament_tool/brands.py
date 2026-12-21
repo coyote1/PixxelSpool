@@ -386,12 +386,14 @@ def tare_g(sp: dict) -> int:
     return int(settings.load().get("spool_g_default", BAMBU_SPOOL_G))
 
 
-def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool = False, count: bool = True) -> dict:
+def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool = False, count: bool = True,
+          exact_g: Optional[float] = None, src: str = "hand") -> dict:
     """Spool weighed including the empty spool: rest = gross - tare, stored as percent of the net weight. net: the
     filament left, entered directly (e.g. from the slicer) instead of the weight with the spool. quiet: a scale that
     weighs the spool again and again (PixxelScale neo while printing) only updates the rest, without a history entry.
     count: from now on this weight counts instead of the reading of the AMS, and prints are counted off it (stats._use_bound);
-    of a print that runs right now only what comes after this weight (notices._due)."""
+    of a print that runs right now only what comes after this weight (notices._due). exact_g, src: the weight before it was
+    rounded, and the scale it is from, for learning.py."""
     sp = get_spool(conn, spool_id)
     if net not in (None, ""):
         rest = _int(net, 0, 20000)
@@ -413,6 +415,9 @@ def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool 
                  "updated_at = datetime('now', 'localtime') WHERE id = ?", (exact, int(count), g, pct, spool_id))
     if rest >= 10:      # the printer said it ran out, but there is filament on it
         conn.execute("UPDATE spools SET ran_out = NULL, ran_g = NULL WHERE id = ? AND status != 'empty'", (spool_id,))
+    if net in (None, ""):
+        from .learning import note
+        note(conn, spool_id, g if exact_g is None else exact_g, src)
     if not quiet:
         conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
         log(conn, spool_id, "weighed", f"{g} g · {rest} g left")

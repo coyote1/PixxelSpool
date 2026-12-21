@@ -13,7 +13,7 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from . import db
+from . import db, learning, settings
 from .brands import DEFAULT_NET_G
 from .logic import SPOOL_SELECT
 
@@ -96,22 +96,29 @@ YIELD_OFF = 0.1     # further off than this, prints are missing (spool opened ea
 
 
 def yield_of(conn: sqlite3.Connection, line_id) -> float:
-    """Grams by the print files per gram of filament, learned from the spools of this line that ran out during a print:
-    1.03 = a 1000 g spool lasts for prints of 1030 g. 1 while nothing is known."""
+    """Grams by the print files per gram of filament, learned from the spools of this line that ran out during a print and
+    from those weighed again and again (learning.py): 1.03 = a 1000 g spool lasts for prints of 1030 g. 1 while nothing is known."""
+    if settings.load().get("weigh_learn") is False:
+        return 1.0
+    got, enough = known_yields(conn, line_id)
+    return round(learning.middle(got), 3) if enough else 1.0
+
+
+def known_yields(conn: sqlite3.Connection, line_id) -> tuple:
+    """([(factor, grams)], whether that is enough to count on)."""
     got = sorted(r["ran_g"] / _net(dict(r)) for r in conn.execute(
         "SELECT s.ran_g, s.weight_g, l.net_g FROM spools s JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
         "WHERE l.id = ? AND s.status = 'empty' AND s.ran_g IS NOT NULL ORDER BY s.ran_out DESC LIMIT 15", (line_id,)))
-    got = [x for x in got if abs(x - 1) <= YIELD_OFF]
-    if len(got) < YIELD_MIN:
-        return 1.0
-    n = len(got)
-    return round((got[(n - 1) // 2] + got[n // 2]) / 2, 3)
+    got = [(x, 1000) for x in got if abs(x - 1) <= YIELD_OFF]
+    weighed = learning.stretches(conn, line_id)
+    return got + weighed, len(got) >= YIELD_MIN or len(weighed) >= learning.NEED_N and sum(g for _, g in weighed) >= learning.NEED_G
 
 
 def learn(conn: sqlite3.Connection) -> None:
     """What was printed from the spools that ran out: summed up from the prints once they are checked out, and again when a
     print is recorded or corrected. Nothing for a spool that was already used when it came to PixxelSpool, or while the
     amounts of a print from its time are missing."""
+    learning.refresh(conn)
     want = {r["id"]: dict(r) for r in conn.execute(
         "SELECT id, ran_out, opened_at FROM spools WHERE status = 'empty' AND ran_out IS NOT NULL "
         "AND (ran_g IS NULL OR ran_out >= datetime('now', 'localtime', '-60 days'))")}

@@ -75,6 +75,9 @@ def _still_in_ams(conn: sqlite3.Connection, s: dict) -> None:
         shelves.ams_free_slot(conn, s["id"])
 
 
+on_empty = lambda sp: None         # set by scales.py: it may have been weighed just before
+
+
 def mark_empty(conn: sqlite3.Connection, spool_id: int) -> dict:
     """Spool used up: its slot becomes free. Returns a successor suggestion from the reserve."""
     s = logic.get_spool(conn, spool_id)
@@ -92,6 +95,7 @@ def mark_empty(conn: sqlite3.Connection, spool_id: int) -> dict:
             count_empty(conn, 1)   # the empty spool can now take a refill
         # still in the AMS: it keeps reporting the tag, the spool stays empty all the same (homeassistant.apply)
         conn.execute("UPDATE spools SET empty_counted = ?, empty_ams = ?, dryer_until = NULL WHERE id = ?", (1 if counted else 0, s["ams_slot"], spool_id))
+        on_empty(s)
     from .stats import learn
     learn(conn)
     successor = None
@@ -268,7 +272,8 @@ def forget_in_prints(conn: sqlite3.Connection, s: dict) -> None:
 def delete_spool(conn: sqlite3.Connection, spool_id: int) -> None:
     """Delete a spool completely (e.g. added by mistake). History entries are kept as text."""
     s = logic.get_spool(conn, spool_id)
-    conn.execute("DELETE FROM usage WHERE spool_id = ?", (spool_id,))
+    for t in ("usage", "weighings", "yields"):
+        conn.execute(f"DELETE FROM {t} WHERE spool_id = ?", (spool_id,))
     conn.execute("UPDATE events SET spool_id = NULL WHERE spool_id = ?", (spool_id,))
     forget_in_prints(conn, s)
     conn.execute("DELETE FROM spools WHERE id = ?", (spool_id,))

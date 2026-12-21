@@ -9,7 +9,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from .. import clock_ng, clocks, db, findreader, halink, host, logic, scales, settings, stickers, wireless_reader
+from .. import clock_ng, clocks, db, findreader, halink, host, learning, logic, scales, settings, stickers, wireless_reader
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, audit, control, machines, scans
@@ -131,6 +131,25 @@ def wreader_weigh(rid: str, what: str, spool: int = 0):
             scales.undo(rid, spool or None)
         else:
             return JSONResponse({"error": "Not found"}, status_code=404)
+    except KeyError:
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+    except ValueError as e:
+        return JSONResponse({"error": str(e)}, status_code=409)
+    return wireless_reader.listing()
+
+
+@router.get("/api/yields")
+def yields():
+    """What was learned from weighing about the consumption, per filament line."""
+    with db.session() as conn:
+        return {"lines": learning.overview(conn), "need": learning.NEED_G, "on": settings.load().get("weigh_learn") is not False}
+
+
+@router.post("/api/wreader/{rid}/check/{what}")
+def wreader_check(rid: str, what: str):
+    """PixxelScale: the answer to what the empty spools say about it (scales.check)."""
+    try:
+        scales.check(rid, what)
     except KeyError:
         return JSONResponse({"error": "Reader not found"}, status_code=404)
     except ValueError as e:

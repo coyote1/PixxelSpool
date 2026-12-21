@@ -19,6 +19,7 @@ put away again) or is the external spool holder of a printer ("at" in its entry)
   "ask_g" or more = PixxelSpool asks first (a spool only gets lighter: it rubs, an end cap is missing, something hangs on
   it). "popup": the pages show a window when a spool was weighed, else a short note. A weight taken can be undone
 - a spool without a tag, assigned by hand to the holder the scale stands at, gets the weight as well
+- it learns: what a spool lost between two weights against the print files, and how far off it is on empty spools (learning.py)
 - orders from the setup window (zero, calibrate) and the live weight for it
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ import threading
 import time
 from typing import Callable, Optional
 
-from . import actions, amsmatch, brands, db, logic, settings, wireless_reader
+from . import actions, amsmatch, brands, db, learning, logic, settings, wireless_reader
 
 log = logging.getLogger("scale")
 QUIET_S = 15 * 60       # weighed again within this time: no new history entry and no note (only the rest changes)
@@ -51,6 +52,7 @@ BACKS = (0, 2, 5, 10, 30)               # per scale (reader["back_min"]): minute
 BACK_MIN = 5            # the default
 USED_G = 10             # not more than this on it: used up
 USED_UNDER_G = 15       # an empty spool may be this much lighter than in its data
+EMPTIED_S = 12 * 3600    # a spool marked as empty this long after it hung here: its weight counts for checking the scale
 PENDING_S = 5 * 60       # a weight that waits can still be taken this long after the spool was taken off
 UNDO_S = 15 * 60        # a weight taken can be undone this long (as long as nothing else changed the spool)
 
@@ -139,6 +141,49 @@ def _spool_brief(sp: dict) -> dict:
 _UNDO_COLS = ("remain_pct", "weighed", "weighed_off", "measured_g", "measured_at", "opened_at", "ran_out", "ran_g", "updated_at")
 
 
+def _src(r: dict) -> str:
+    """This scale as it is set up now: weights from before it was zeroed or calibrated are not compared with those after."""
+    return f"{r['id']}:{r.get('cal_at', 0)}"
+
+
+def _empty_seen(r: dict, sp: dict, grams: float) -> None:
+    s = learning.empty_sample(sp, grams, brands.tare_g(sp))
+    seen = r.get("empties") or []
+    if s and not any(x["spool"] == s["spool"] for x in seen):
+        wireless_reader.keep(r, empties=(seen + [s])[-learning.EMPTIES:])
+
+
+def _emptied(sp: dict) -> None:
+    """A spool was marked as empty: weighed on a scale just before, it says how far off that scale is. No lock here: the
+    caller already writes to the database."""
+    for rid, st in list(_st.items()):
+        raw, r = st.get("raw"), wireless_reader.entry(rid)
+        if r and raw and raw["spool"] == sp["id"] and time.time() - raw["at"] < EMPTIED_S:
+            _empty_seen(r, sp, raw["g"])
+
+
+actions.on_empty = _emptied
+
+
+def check(rid: str, what: str) -> None:
+    """The user's answer to what the empty spools say: "later" (it starts over), or "tare": their weight goes into the data
+    of the line."""
+    r = _scale(rid)
+    v = learning.verdict(r.get("empties"))
+    if what == "tare":
+        if v["state"] != "line":
+            raise ValueError("There is nothing to take over")
+        with db.session(write=True) as conn:
+            conn.execute("UPDATE lines SET spool_g = MAX(0, spool_g + ?) WHERE id = ? AND spool_g IS NOT NULL", (v["off"], v["line"]))
+        wireless_reader.keep(r, empties=[x for x in r["empties"] if x["line"] != v["line"]] or None)
+        broadcast({"type": "changed"})
+    elif what == "later":
+        wireless_reader.keep(r, empties=None)
+    else:
+        raise ValueError("Not found")
+    wireless_reader.changed()
+
+
 def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = None, force: bool = False, show: bool = False) -> dict:
     """The weight of a scale as the rest of this spool, as if weighed by hand. {"rest_g", "pct", "place"} or
     {"weigh": why not}. at: it was just hung on this holder (the pages say so). Not taken while "auto" is off for this
@@ -150,8 +195,11 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = No
     try:
         with db.session(write=True) as conn:
             sp = logic.get_spool(conn, sid)
+            exact = grams
             if sp["status"] == "empty":
+                _empty_seen(r, sp, exact)
                 return {"weigh": "empty"}
+            st["raw"] = {"spool": sid, "g": exact, "at": time.time()}
             if _too_heavy(sp, grams):
                 return {"weigh": "too heavy"}
             tare, net = brands.tare_g(sp), brands.net_g(sp)
@@ -176,9 +224,9 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = No
                                "pct": st["pending"]["pct"], "before_g": before, "by": r["name"], "at": at, "popup": r.get("popup") is not False})
                 return {"weigh": why}
             old = None if quiet and not show else dict(conn.execute(f"SELECT {', '.join(_UNDO_COLS)} FROM spools WHERE id = ?", (sid,)).fetchone())
-            last = lambda: [conn.execute(f"SELECT COALESCE(MAX(id), 0) FROM {t}").fetchone()[0] for t in ("usage", "events")]
+            last = lambda: [conn.execute(f"SELECT COALESCE(MAX(id), 0) FROM {t}").fetchone()[0] for t in ("usage", "events", "weighings")]
             was = last() if old else None
-            w = brands.weigh(conn, sid, grams, quiet=quiet)
+            w = brands.weigh(conn, sid, grams, quiet=quiet, exact_g=exact, src=_src(r))
             if old:
                 st["undo"] = {"spool": sid, "cols": old, "after": was, "upto": last(), "until": time.time() + UNDO_S, "rest_g": w["rest_g"]}
     except logic.InventoryError as e:       # lighter than its empty spool: that weight is wrong
@@ -243,9 +291,9 @@ def undo(rid: str, sid: Optional[int] = None) -> dict:
             cols = u["cols"]
             conn.execute(f"UPDATE spools SET {', '.join(k + ' = ?' for k in cols)} WHERE id = ?", (*cols.values(), u["spool"]))
             # its history entries, also "opened" (a trigger writes it when a spool gets its first weight below 98 %)
-            for t, extra in (("usage", ""), ("events", " AND action IN ('weighed', 'opened')")):
-                i = ("usage", "events").index(t)
+            for i, (t, extra) in enumerate((("usage", ""), ("events", " AND action IN ('weighed', 'opened')"), ("weighings", ""))):
                 conn.execute(f"DELETE FROM {t} WHERE spool_id = ? AND id > ? AND id <= ?{extra}", (u["spool"], u["after"][i], u["upto"][i]))
+            learning.refresh(conn, u["spool"])
         st.pop("undo")
         st["kept"] = {"spool": u["spool"], "g": int(round(u["rest_g"] + brands.tare_g(sp)))}
         _last.pop(u["spool"], None)
@@ -474,6 +522,9 @@ def _follow(r: dict, st: dict, p: dict) -> None:
         if not off:
             st.pop("why", None)
             st.pop("pending", None)
+            if at:          # the books are right: also worth knowing
+                with db.session(write=True) as conn:
+                    learning.note(conn, on["spool"], g, _src(r))
         elif at and _not_here(at, on["spool"]):           # assigned elsewhere or put away by hand: that counts
             on = None
         else:
@@ -571,6 +622,8 @@ def _order_result(r: dict, st: dict, p: dict) -> None:
         wrong = True if o["do"] == "zero" and o["loaded"] else None
         if o["state"] == "ok" and r.get("zero_off") != wrong:      # not ready until it is zeroed empty or calibrated
             wireless_reader.keep(r, zero_off=wrong)
+        if o["state"] == "ok":          # it measures anew
+            wireless_reader.keep(r, empties=None, cal_at=int(time.time()))
     elif time.time() - o["at"] > ORDER_S:
         o["state"] = "failed"
 
@@ -640,6 +693,17 @@ def _shown(r: dict) -> tuple:
 
 # ---------------------------------------------------------------- for the pages
 
+def _check(r: dict) -> dict:
+    v = learning.verdict(r.get("empties"))
+    if v["state"] == "line":
+        with db.session() as conn:
+            ln = conn.execute("SELECT name, brand, spool_g FROM lines WHERE id = ?", (v["line"],)).fetchone()
+        if ln is None or ln["spool_g"] is None:
+            return {**v, "state": "few"}
+        v.update(name=f"{ln['brand']} {ln['name']}" if ln["brand"] and not ln["name"].startswith(ln["brand"]) else ln["name"], tare=ln["spool_g"])
+    return v
+
+
 def about(r: dict) -> dict:
     """What the list of readers shows about a scale: where it stands, what hangs on it."""
     on = r.get("on") or {}
@@ -649,7 +713,7 @@ def about(r: dict) -> dict:
            "auto": auto(r), "popup": r.get("popup") is not False, "ask_g": ask_g(r), "asks": list(ASKS),
            "seat_s": seat_s(r), "seats": list(SEATS), "back_min": back_min(r), "backs": list(BACKS),
            "pending": {k: pend[k] for k in ("rest_g", "pct", "before_g", "why")} if pend else None,
-           "step": step_g(r), "rest_g": None, "spool_name": "", "hex": None, **({"zero_off": True, "calibrated": False} if r.get("zero_off") else {})}
+           "check": _check(r), "step": step_g(r), "rest_g": None, "spool_name": "", "hex": None, **({"zero_off": True, "calibrated": False} if r.get("zero_off") else {})}
     if on.get("spool"):
         with db.session() as conn:
             try:
