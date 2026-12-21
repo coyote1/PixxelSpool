@@ -243,6 +243,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
             <div class="optrow"><span>Keep print files<small class="ohint">To print them again or open them in Bambu Studio. Printing again needs the advanced control (LAN mode).</small></span><label class="tgl"><input type="checkbox" role="switch" id="arcon" aria-label="Keep print files"><span class="tglui" aria-hidden="true"></span></label></div>
             <div class="optrow"><span>Room for print files<small class="ohint" id="arcuse"></small></span><select id="arcgb"><option value="1">1 GB</option><option value="2">2 GB</option><option value="5">5 GB</option><option value="10">10 GB</option><option value="20">20 GB</option><option value="50">50 GB</option></select></div>
             <div class="optrow" id="arcbakrow"><span>In Home Assistant backups<small class="ohint">Makes every backup bigger by the print files.</small></span><label class="tgl"><input type="checkbox" role="switch" id="arcbak" aria-label="In Home Assistant backups"><span class="tglui" aria-hidden="true"></span></label></div>
+            <div class="optrow tagrow"><span>Tags<small class="ohint">Mark prints and find them again under Jobs › Prints. Tap a tag to rename it.</small></span><div class="tagbar" id="tagopts"></div></div>
           </div>
     </div>
     <div class="tool" id="lanopts">

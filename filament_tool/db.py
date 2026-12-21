@@ -345,6 +345,16 @@ CREATE TABLE IF NOT EXISTS prints_trash (
     ts TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     row TEXT NOT NULL
 );
+-- star and tags of prints (marks.py). key: the print file (prints.archive), or "print:<id>" for a print without one
+CREATE TABLE IF NOT EXISTS print_tags (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE
+);
+CREATE TABLE IF NOT EXISTS print_marks (
+    key TEXT PRIMARY KEY,
+    star INTEGER NOT NULL DEFAULT 0,
+    tags TEXT NOT NULL DEFAULT '[]'
+);
 -- print queue (printqueue.py): archived print files waiting for a printer, worked through by pos
 CREATE TABLE IF NOT EXISTS queue (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

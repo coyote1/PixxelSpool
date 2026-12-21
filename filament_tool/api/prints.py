@@ -7,7 +7,7 @@ import zipfile
 
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import archive, bambu, db, jobnames, logic, notices, stats
+from .. import archive, bambu, db, jobnames, logic, marks, notices, stats
 from ..live import broadcast, printers
 from ..web import Body, Query, Router
 from . import printfiles
@@ -230,10 +230,48 @@ def print_thumb(print_id: int, big: int = 0):
 
 
 @router.get("/api/prints/list")
-def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, offset: int = 0, limit: int = 60):
+def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, offset: int = 0, limit: int = 60, star: int = 0, tags: str = ""):
     """The history of prints (Jobs › Prints), in parts, also for one print file (sha) or one print (id)."""
     with db.session() as conn:
-        return stats.history(conn, printer[:80], q[:120], sha[:80], id, offset, limit)
+        return stats.history(conn, printer[:80], q[:120], sha[:80], id, offset, limit, bool(star), [int(t) for t in tags.split(",") if t.isdigit()][:20])
+
+
+@router.put("/api/prints/mark/{key}")
+def print_mark(key: str, payload: dict = Body()):
+    """Star and tags of a print file (its id) or of a print without one ("print:<id>"): {"star"?, "tags"?: [ids]}."""
+    with db.session() as conn:
+        t = payload.get("tags")
+        out = marks.put(conn, key, payload.get("star"), t if isinstance(t, list) else None)
+    broadcast({"type": "archive"})
+    return out
+
+
+@router.get("/api/print-tags")
+def print_tags():
+    with db.session() as conn:
+        return marks.tags(conn)
+
+
+@router.post("/api/print-tags")
+def print_tag_add(payload: dict = Body()):
+    with db.session() as conn:
+        new = marks.add(conn, payload.get("name"))
+        return {"id": new, "tags": marks.tags(conn)}
+
+
+@router.patch("/api/print-tags/{tag}")
+def print_tag_rename(tag: int, payload: dict = Body()):
+    with db.session() as conn:
+        if not marks.rename(conn, tag, payload.get("name")):
+            raise logic.InventoryError("This tag is no longer there")
+        return {"tags": marks.tags(conn)}
+
+
+@router.delete("/api/print-tags/{tag}")
+def print_tag_remove(tag: int):
+    with db.session() as conn:
+        marks.remove(conn, tag)
+        return {"tags": marks.tags(conn)}
 
 
 @router.get("/api/prints/trash")

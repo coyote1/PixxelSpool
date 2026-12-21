@@ -131,6 +131,7 @@ function drawPrintSheet() {
       detRow(L("Status"), p.state === "failed" ? `<span class="badge bad">${L("Not successful · cancelled")}</span>`
         : p.skipped ? `<span class="badge warn">${esc(L("Finished") + " · " + skipTxt(p))}</span>` : `<span class="badge ok">${L("Finished")}</span>`),
       `<div class="drow pprojrow"><dt>${L("Project")}</dt><dd><input data-pproj value="${esc(p.project || "")}" placeholder="${esc(L("e.g. Gift for Sam"))}" maxlength="80" autocomplete="off" aria-label="${esc(L("Project"))}"><button class="small" data-ps="project">${L("Save")}</button></dd></div>`,
+      p.mark ? markRow(p.mark, p) : "",
     ])}
     ${rows.length ? `${p.skipped && p.note !== "hand" ? `<p class="sub dnote">${L("Objects were skipped: the amounts of the print file are too high. Weigh the print or correct the amounts.")}</p>` : ""}${p.note === "hand" ? `<p class="sub dnote">${p.state === "failed" ? L("The print was not successful: the amounts were entered by hand, e.g. the weighed leftovers.") : L("Amounts entered by hand.")}</p>` : p.note === "copy" ? `<p class="sub dnote">${L("The print file could not be read: amounts taken from an earlier print of the same file.")}</p>` : ""}${detList(fil)}`
       : `<p class="sub dnote">${esc(p.grams ? L("The amount is not split among the spools.") : L("No amounts were read from the print file, so usage and cost are unknown."))}</p>`}</div><div class="pssame"></div></div>`;
@@ -141,6 +142,7 @@ function drawPrintSheet() {
 // below: every print of the same file, when there is more than this one; a tap shows that one here
 function drawSamePrints() {
   const ps = printSheet, box = ps?.el.querySelector(".pssame"); if (!box) return;
+  if (ps.p.archive && ps.same?.design && !ps.el.querySelector("[data-design]")) ps.el.querySelector(".markrow")?.insertAdjacentHTML("afterend", designRows(ps.same.design));
   const all = ps.p.archive ? (ps.same?.prints || []).map((x) => x.id === ps.p.id ? ps.p : x) : [];
   if (all.length < 2) { box.innerHTML = ""; return; }
   const some = ps.sameAll ? all : all.slice(0, 6), plates = new Set(all.map((x) => x.plate || 0)).size > 1;

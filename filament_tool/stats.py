@@ -372,33 +372,43 @@ def _print(conn: sqlite3.Connection, r) -> dict:
     return p
 
 
-def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str = "", pid: int = 0, offset: int = 0, limit: int = 60) -> dict:
+def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str = "", pid: int = 0, offset: int = 0, limit: int = 60,
+            star: bool = False, tags: Optional[list] = None) -> dict:
     """The history (Jobs › Prints): recorded prints, newest first, in parts of limit, with the sums of all that match.
-    q: every word has to be in the name, project, printer or a filament; sha: the prints of one file; pid: one print."""
+    q: every word has to be in the name, project, printer, a tag or a filament; sha: the prints of one file; pid: one
+    print; star, tags (ids): only those marked like that (marks.py)."""
+    from . import archive, marks
     w, a = _pf(printer)
     if sha:
         w, a = w + " AND archive = ?", (*a, sha)
     if pid:
         w, a = w + " AND id = ?", (*a, pid)
     rows = conn.execute("SELECT * FROM prints WHERE 1 = 1" + w + " ORDER BY ts DESC, id DESC", a).fetchall()
+    mark, named = marks.every(conn), marks.tags(conn)
+    if star or tags:
+        rows = [r for r in rows if marks.fits(mark.get(marks.key_of(r)), star, tags or [])]
     first, words = _first_printer(), str(q or "").lower().split()
     if words:
         text = {r["id"]: " ".join(str(r[k] or "") for k in ("brand", "line", "color_name", "name_en", "name_de")) for r in conn.execute(SPOOL_SELECT)}
+
+        tag = {t["id"]: t["name"] for t in named}
 
         def hit(r) -> bool:
             try:
                 fil = [text.get(d.get("spool_id"), "") for d in json.loads(r["detail"] or "[]")]
             except (ValueError, AttributeError):
                 fil = []
-            t = " ".join([str(r["name"] or ""), str(r["project"] or ""), str(r["printer"] or first), *fil]).lower()
+            t = " ".join([str(r["name"] or ""), str(r["project"] or ""), str(r["printer"] or first), *fil,
+                          *(tag.get(i, "") for i in (mark.get(marks.key_of(r)) or {"tags": []})["tags"])]).lower()
             return all(x in t for x in words)
         rows = [r for r in rows if hit(r)]
     cost = [r["cost"] for r in rows if r["cost"] is not None]
-    out = [_print(conn, r) for r in rows[max(0, offset):max(0, offset) + max(1, min(limit, 500))]]
+    part = rows[max(0, offset):max(0, offset) + max(1, min(limit, 500))]
+    out = [{**_print(conn, r), "mark": marks.key_of(r), **(mark.get(marks.key_of(r)) or {"star": False, "tags": []})} for r in part]
     for p in out:
         p["printer"] = p["printer"] or first
     names = [r[0] for r in conn.execute("SELECT COALESCE(printer, ?) AS p FROM prints GROUP BY p ORDER BY p", (first,)) if r[0]]
-    return {"prints": out, "count": len(rows), "failed": sum(1 for r in rows if r["state"] == "failed"), "grams": round(sum(r["grams"] or 0 for r in rows), 1), "cost": round(sum(cost), 2) if cost else None,
+    return {"prints": out, "tags": named, "stars": any(m["star"] for m in mark.values()), "design": (archive.meta(sha) or {}).get("design") if sha else None, "count": len(rows), "failed": sum(1 for r in rows if r["state"] == "failed"), "grams": round(sum(r["grams"] or 0 for r in rows), 1), "cost": round(sum(cost), 2) if cost else None,
             "unpriced": sum(1 for r in rows if r["cost"] is None and (r["grams"] or 0) > 0), "printers": names,
             "projects": [r[0] for r in conn.execute("SELECT project FROM prints WHERE project IS NOT NULL GROUP BY project ORDER BY MAX(ts) DESC")],
             "trash": conn.execute("SELECT COUNT(*) FROM prints_trash WHERE ts >= datetime('now', 'localtime', ?)", (TRASH_DAYS,)).fetchone()[0]}

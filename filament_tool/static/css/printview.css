@@ -205,3 +205,30 @@
 .dlg.listdlg > #project .projsearch { margin-top: 4px; }
 .dlg.listdlg .projsearch .sico { top: 19px; }   /* the hits sit under the field: centre on the field, not on the whole box */
 .dlg.listdlg .projsearch #projres { position: static; margin-top: 8px; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; background: color-mix(in srgb, var(--card) 70%, transparent); }   /* in the window the hits push the list down instead of hanging out of it */
+/* star and tags of prints (marks.js) */
+.starbtn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--quiet); }
+.starbtn svg, .starmini svg, .tagchip.star svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+.starbtn.on, .starmini { color: #e0a100; }
+.starbtn.on svg, .starmini svg, .tagchip.star.on svg { fill: currentColor; }
+.starmini { display: inline-block; margin-right: 4px; vertical-align: -2px; line-height: 0; } .starmini svg { width: 15px; height: 15px; }
+.arccard { position: relative; }
+.arccard > .starbtn { position: absolute; top: 8px; right: 8px; background: color-mix(in srgb, var(--card) 82%, transparent); }
+.tagminis { display: flex; flex-wrap: wrap; gap: 4px; min-width: 0; }
+.tagminis > span { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; line-height: 1.5; padding: 0 7px; border-radius: 999px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.tagbar { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; min-width: 0; }
+.prnmarks .tagbar { margin: 0 0 12px; }
+.tagchip { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; max-width: 100%; padding: 4px 12px; border-radius: 999px; border: 1px solid var(--line); background: none; color: inherit; font-size: 13px; overflow-wrap: anywhere; }
+.tagchip.star svg { width: 15px; height: 15px; }
+.tagchip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
+.tagchip.own { padding: 0; } .tagchip.own button { min-height: 32px; padding: 4px 4px 4px 12px; border: 0; background: none; color: inherit; font-size: 13px; } .tagchip.own .tagx { padding: 4px 11px 4px 5px; font-size: 16px; color: var(--quiet); }
+.tagnew { display: flex; gap: 8px; margin: 14px 0 0; } .tagnew input { flex: 1; min-width: 0; }
+.tagrow { flex-wrap: wrap !important; } .tagrow > span { flex: 1 1 100%; } .tagrow .tagbar:empty { display: none; } .tagrow .tagbar { flex: 1 1 100%; } .tagrow .tagnew { flex: 1 1 100%; margin: 0; max-width: 340px; }
+.markrow dd { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
+.tagedit { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 34px; padding: 2px 0 2px 6px; border: 0; background: none; color: inherit; }
+.tagedit .tagminis { justify-content: flex-end; }
+@media (max-width: 600px) {
+  .arccard > .starbtn { top: 6px; right: 6px; background: none; } .arccard .arcname { padding-right: 30px; }
+  .prnmarks .tagbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; } .prnmarks .tagchip { flex: none; white-space: nowrap; }
+}
+.liconly { display: block; font-weight: 400; }
+.prnbody .prncard > .prnbox, .prnbody .prncard > .pthumb { align-self: stretch; }

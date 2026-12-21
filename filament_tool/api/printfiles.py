@@ -17,7 +17,7 @@ import zlib
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, dye, logic, printqueue, startcmd, timelapse
+from .. import archive, bambu, db, dye, logic, marks, printqueue, startcmd, timelapse
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, check3mf, control, signin
@@ -34,6 +34,8 @@ def archive_list(fit: int = 0):
     for f in out["files"]:
         if f["sha"] in now:
             f["printing"] = now[f["sha"]]
+    with db.session() as conn:
+        out["tags"] = marks.tags(conn)
     if fit > 0:
         out["gone"] = [{"sha": f.stem, "name": m.get("name"), "size": n} for f, m, n in archive.prune_plan(fit * 1024 ** 3)]
     return out

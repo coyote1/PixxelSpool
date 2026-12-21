@@ -75,7 +75,7 @@ function connectLive() {
     if (msg.type === "notices") { setBell(msg); if (view === "tools") loadMsgs(); }
     if (msg.type === "queue" && (view === "print" || queueData)) loadQueue();
     if (msg.type === "timelapse" && lapData) loadLapse(0);      // a picture or a video came from a printer
-    if (msg.type === "archive" && arcData) loadArchive();      // a file came in, or a print of one started or ended
+    if (msg.type === "archive") { if (arcData) loadArchive(); if (prnLogOpen()) loadPrnLog(); }      // a file came in, or a print of one started or ended
     if (msg.type === "audit") {
       if (msg.last && JSON.stringify(msg.last) !== JSON.stringify(audit.last)) beep(msg.last.kind === "ok");
       // a new scan: a "next slot" still waiting is dropped (the scan decides, the server goes on by itself if it belongs there)

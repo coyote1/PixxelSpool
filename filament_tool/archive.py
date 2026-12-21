@@ -8,6 +8,7 @@ backups take the files (option "archive_backup"): "archive" is left out of them 
 from __future__ import annotations
 
 import hashlib
+import html
 import io
 import json
 import logging
@@ -16,6 +17,7 @@ import re
 import shutil
 import threading
 import zipfile
+import zlib
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
@@ -102,7 +104,26 @@ def describe(z: zipfile.ZipFile) -> dict:
                 count = max([count] + [x["id"] for x in fils])
     except (KeyError, ET.ParseError):
         pass
-    return {"model": model, "filaments": count, "plates": plates, "nozzles": noz}
+    return {"model": model, "filaments": count, "plates": plates, "nozzles": noz, "design": design(z)}
+
+
+_MD = re.compile(r'<metadata\s+name="(Title|Designer|License)"[^>]*>([^<]{1,2000})</metadata>')
+
+
+def design(z: zipfile.ZipFile) -> dict:
+    """Who designed the model and under which licence, as MakerWorld and other sites write it into the file: {title, by,
+    license}, only what is there. It stands at the top of the model file, which can be very large: only that is read."""
+    try:
+        with z.open("3D/3dmodel.model") as f:
+            head = f.read(512 * 1024).decode("utf-8", "replace").split("<resources", 1)[0]
+    except (KeyError, OSError, ValueError, RuntimeError, NotImplementedError, EOFError, zipfile.BadZipFile, zlib.error):
+        return {}
+    out = {}
+    for k, v in _MD.findall(head):
+        v = " ".join(re.sub(r"<[^>]*>", " ", html.unescape(html.unescape(v))).split())[:120]      # escaped twice by Bambu Studio
+        if v:
+            out[{"Title": "title", "Designer": "by", "License": "license"}[k]] = v
+    return out if "by" in out or "license" in out else {}
 
 
 def _meta_path(f: Path) -> Path:
@@ -158,7 +179,7 @@ def keep(data, name: str, model: str = "") -> Optional[str]:
             if not base.lower().endswith(".3mf"):
                 base += ".gcode.3mf"
             _write_meta(f, {"name": base, "size": len(raw), "model": info["model"] or model, "filaments": info["filaments"],
-                            "plates": info["plates"], "nozzles": info["nozzles"], "added": _now(), "used": _now(),
+                            "plates": info["plates"], "nozzles": info["nozzles"], "design": info["design"], "added": _now(), "used": _now(),
                             "costs_read": True})       # describe() took the slicer's prices already
         except OSError as e:
             log.warning("Print archive: %s not kept: %s", name, e)
@@ -184,6 +205,8 @@ def meta(sha: str) -> Optional[dict]:
     m = _read_meta(f) if f else None
     if m and ("nozzles" not in m or ("costs_read" not in m and m.get("plates"))):
         m = _add_nozzles(f, m)
+    if m and "design" not in m:
+        m = _add_design(f, m)
     return {**m, "sha": sha} if m else None
 
 
@@ -213,6 +236,25 @@ def _add_nozzles(f: Path, m: dict) -> dict:
         try:
             _write_meta(f, cur)
         except OSError as e:       # a full disk must not break the queue or Home Assistant's state: read again next time
+            log.info("Print archive: %s not updated: %s", f.name, e)
+    return cur
+
+
+def _add_design(f: Path, m: dict) -> dict:
+    """Files archived before 1.4.2: designer and licence, read once and kept with the file."""
+    try:
+        with zipfile.ZipFile(f) as z:
+            d = design(z)
+    except (OSError, ValueError, zipfile.BadZipFile):
+        d = {}
+    with _lock:
+        cur = _read_meta(f)
+        if not cur:         # removed meanwhile
+            return {**m, "design": d}
+        cur["design"] = d
+        try:
+            _write_meta(f, cur)
+        except OSError as e:
             log.info("Print archive: %s not updated: %s", f.name, e)
     return cur
 
@@ -254,7 +296,6 @@ def _files() -> list:
 
 def intact(sha: str) -> bool:
     """Every part of the file reads back as it was written (zip checksums), not only its directory (ARC-9)."""
-    import zlib
     f = path(sha)
     if not f:
         return False
@@ -268,9 +309,10 @@ def intact(sha: str) -> bool:
 def listing() -> list:
     """All archived files, last printed first: sha, name, size, model, plates, added, used and how often they were
     printed (recorded prints linked to them)."""
-    from . import stats
+    from . import marks, stats
     counts, who, asked = {}, {}, {}
     with db.session() as conn:
+        mark = marks.every(conn)
         # printed: the prints that finished; the cancelled ones are counted on their own
         for r in conn.execute("SELECT archive, SUM(CASE WHEN state = 'failed' THEN 0 ELSE 1 END) AS n, "
                               "SUM(CASE WHEN state = 'failed' THEN 1 ELSE 0 END) AS bad, MAX(ts) AS last FROM prints WHERE archive IS NOT NULL GROUP BY archive"):
@@ -310,7 +352,7 @@ def listing() -> list:
                 blank.append((m, p))
             elif (last or m.get("used") or "") >= same.get(key(m, p), ("",))[0]:
                 same[key(m, p)] = (last or m.get("used") or "", col)
-        out.append({**m, "sha": sha, "prints": n, "failed": bad, "last": last, "printers": w["printers"],
+        out.append({**m, "sha": sha, **(mark.get(sha) or {"star": False, "tags": []}), "prints": n, "failed": bad, "last": last, "printers": w["printers"],
                     "cost": sum(p["cost"] for p in pls) if pls and all(p["cost"] is not None for p in pls) else None})
     # sent twice (e.g. cancelled and sent again): the same file without a print of its own looks like the other one
     for m, p in blank:
@@ -361,14 +403,24 @@ def _queued() -> set:
         return set()
 
 
+def _starred() -> set:
+    """Files with a star go last when room is needed."""
+    from . import marks
+    try:
+        with db.session() as conn:
+            return {k for k, m in marks.every(conn).items() if m["star"]}
+    except Exception:
+        return set()
+
+
 def prune_plan(lim: Optional[int] = None, keep_sha: str = "") -> list:
     """ARC-1: the files that go to fit into lim bytes (default: the limit set): the ones printed longest ago first,
     but only as many as needed: one an older file's removal made room for anyway stays. [(path, meta, bytes)],
     printed longest ago first. The confirmation in Options › Print archive lists exactly these."""
     lim = limit() if lim is None else lim
-    queued = _queued()
+    queued, star = _queued(), _starred()
     fs = sorted(((f, m, _room(f, m)) for f, m in _files()),
-                key=lambda x: (x[1].get("used") or x[1].get("added") or "", x[0].stem))     # as Options › Print archive shows it
+                key=lambda x: (x[0].stem in star, x[1].get("used") or x[1].get("added") or "", x[0].stem))     # as Options › Print archive shows it
     total = sum(x[2] for x in fs)
     gone = []
     for x in fs:
@@ -450,7 +502,8 @@ def _prune(keep_sha: str = "") -> None:
     for f, m, _n in prune_plan(keep_sha=keep_sha):
         remove(f.stem)
         log.info("Print archive: %s removed (room for newer ones)", m.get("name"))
-    for f, m in sorted(_files(), key=lambda x: (x[1].get("used") or x[1].get("added") or "", x[0].stem)):
+    star = _starred()
+    for f, m in sorted(_files(), key=lambda x: (x[0].stem in star, x[1].get("used") or x[1].get("added") or "", x[0].stem)):
         try:
             short = shutil.disk_usage(f.parent).free < MIN_FREE
         except OSError:
@@ -486,6 +539,9 @@ def settle() -> None:
                     or x.suffix == ".bin" and not x.name.endswith(f".v{toolpath.VERSION}.bin"):
                 x.unlink(missing_ok=True)
         _prune()
+    for f, m in _files():       # not under the lock: many large files take a while on a Raspberry Pi
+        if "design" not in m:
+            _add_design(f, m)
 
 
 # ---------------------------------------------------------------- printing again

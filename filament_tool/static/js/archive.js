@@ -61,7 +61,7 @@ const fileStem = (n) => String(n || "").replace(/(\.gcode)?\.3mf$/i, "");
 const fmtSize = (b) => b >= 2 ** 30 ? L("{0} GB", (b / 2 ** 30).toLocaleString(LOCALE, { maximumFractionDigits: 1 }))
   : b >= 2 ** 20 ? L("{0} MB", Math.round(b / 2 ** 20).toLocaleString(LOCALE)) : L("{0} KB", Math.max(1, Math.round((b || 0) / 2 ** 10)).toLocaleString(LOCALE));
 async function loadArchive() {
-  try { arcData = await api("api/archive"); } catch (e) { arcData = null; }
+  try { arcData = await api("api/archive"); setPrintTags(arcData.tags); } catch (e) { arcData = null; }
   drawArchive(); drawPrintBtns();
   if ($("#arcuse")) $("#arcuse").textContent = arcData ? L("{0} of {1} used", fmtSize(arcData.bytes), fmtSize(arcData.limit)) : "";
 }
@@ -80,12 +80,12 @@ function openPrints(mode) {
 // more: the next part; else from the start, as many as are shown now
 // more: the next part; anew: another search or printer, from the first part (what is there stays until the answer comes)
 async function loadPrnLog(more = false, anew = false) {
-  const n = ++prnAsk, have = prnLog?.prints || [], q = new URLSearchParams({ printer: arcPrn, q: arcQ.trim(), offset: more ? have.length : 0, limit: more || anew ? PRN_PART : Math.max(PRN_PART, have.length) });
+  const n = ++prnAsk, have = prnLog?.prints || [], q = new URLSearchParams({ printer: arcPrn, q: arcQ.trim(), offset: more ? have.length : 0, limit: more || anew ? PRN_PART : Math.max(PRN_PART, have.length), ...markQuery() });
   let d; try { d = await api(`api/prints/list?${q}`); } catch (e) { if (n === prnAsk) toast(tr(e.message)); return; }
   const rest = prnCalm - performance.now(); if (rest > 0) await new Promise((r) => setTimeout(r, rest));
   if (n !== prnAsk) return;      // typed on meanwhile
   if (more) { const ids = new Set(have.map((p) => p.id)); d.prints = [...have, ...d.prints.filter((p) => !ids.has(p.id))]; }
-  prnLog = d; drawArchive();
+  prnLog = d; setPrintTags(d.tags); drawArchive();
 }
 // after a change to a print: everything that shows it
 function printsChanged() {
@@ -104,11 +104,11 @@ const prnTiles = (d) => `<div class="kpis arckpis prnkpis">${[[L("Prints"), d ? 
 function prnLogHtml() {
   const d = prnLog;
   if (!d) return `${prnTiles(d)}<ul class="prncards" aria-hidden="true">${`<li class="prncard ghost"><span class="pthumb none"></span><span class="prnbox"><i></i><i></i></span></li>`.repeat(12)}</ul>`;
-  if (!d.prints.length) return `<p class="sub">${esc(arcPrn || arcQ.trim() ? L("Nothing found.") : L("From now on every finished print is recorded with usage and cost (needs the direct printer connection)."))}</p>`;
+  if (!d.prints.length) return `<p class="sub">${esc(arcPrn || arcQ.trim() || markFiltered() ? L("Nothing found.") : L("From now on every finished print is recorded with usage and cost (needs the direct printer connection)."))}</p>`;
   const days = new Map(); for (const p of d.prints) { const k = logDay(p.ts); days.set(k, [...(days.get(k) || []), p]); }
   const card = (p) => `<li data-print="${p.id}" class="prow prncard" tabindex="0" role="button">${p.thumb ? printThumb(p) : `<span class="pthumb none" aria-hidden="true">${icon("file")}</span>`}<span class="prnbox">
-      <b class="prnname" title="${esc(p.name || "")}">${esc(p.name || L("Print job"))}</b>
-      <span class="sub">${[esc(fmtTime(toDate(p.ts))), d.printers.length > 1 && p.printer ? esc(p.printer) : "", prnState(p), p.project ? `<span class="pprojtag">${esc(p.project)}</span>` : ""].filter(Boolean).join(" · ")}</span>
+      <b class="prnname" title="${esc(p.name || "")}">${p.star ? `<span class="starmini" role="img" aria-label="${esc(L("With a star"))}">${MARK_STAR}</span>` : ""}${esc(p.name || L("Print job"))}</b>
+      <span class="sub">${[esc(fmtTime(toDate(p.ts))), d.printers.length > 1 && p.printer ? esc(p.printer) : "", prnState(p), p.project ? `<span class="pprojtag">${esc(p.project)}</span>` : ""].filter(Boolean).join(" · ")}</span>${tagMinis(p.tags)}
       <span class="prnfoot">${prnDots(p)}${prnSums(p)}</span></span></li>`;
   const last = [...days.keys()].pop(), all = d.prints.length >= d.count;
   const sum = (k, ps) => { if (k === last && !all) return "";      // the rest of this day is not loaded yet
@@ -126,10 +126,10 @@ function arcCard(f) {
   const facts = [grams ? gkg(grams) : "", mins ? fmtMin(mins) : "", f.cost != null ? money(f.cost) : "", pl.length > 1 ? Lp(pl.length, "{0} plate", "{0} plates") : ""].filter(Boolean);
   const stem = fileStem(f.name), now = (f.printing || []).join(", ");
   return `<div class="arccard" data-arc="${esc(f.sha)}" role="button" tabindex="0" aria-label="${esc(stem)}">
-    <span class="arcpic"><img${recolAttr(pl[0]?.recolor)} src="api/archive/${esc(f.sha)}/thumb?big=1" loading="lazy" alt=""></span>
+    <span class="arcpic"><img${recolAttr(pl[0]?.recolor)} src="api/archive/${esc(f.sha)}/thumb?big=1" loading="lazy" alt=""></span>${starBtn(f.sha, f.star)}
     <span class="arcbody"><b class="arcname">${esc(stem)}</b>${who ? `<span class="sub">${esc(who)}</span>` : ""}
       ${cols.length ? `<span class="arcdots">${cols.slice(0, 8).map((c) => sw(c)).join("")}${cols.length > 8 ? `<span class="sub">+${cols.length - 8}</span>` : ""}</span>` : ""}
-      ${facts.length ? `<span class="arcfacts">${facts.map((x) => `<span>${esc(x)}</span>`).join("")}</span>` : ""}
+      ${facts.length ? `<span class="arcfacts">${facts.map((x) => `<span>${esc(x)}</span>`).join("")}</span>` : ""}${tagMinis(f.tags)}
       ${f.printing?.length ? `<span class="sub arcwhen arcnow">${esc(L("Printing now · {0}", now))}</span>`
         : `<span class="sub arcwhen">${[f.prints ? esc(Lp(f.prints, "printed once", "printed {0} times")) : f.failed ? "" : esc(L("Not printed yet")),
           f.failed ? `<span class="badc">${esc(Lp(f.failed, "cancelled once", "cancelled {0} times"))}</span>` : "", esc(dateShort(arcWhen(f)))].filter(Boolean).join(" · ")}</span>`}</span></div>`;
@@ -137,14 +137,14 @@ function arcCard(f) {
 function drawArcGrid() {
   const box = $("#arclist"), grid = box?.querySelector(".arcgrid"); if (!grid) return;
   const q = arcQ.trim().toLowerCase();
-  const fs = (arcData?.files || []).filter((f) => (!arcPrn || (f.printers || []).includes(arcPrn))
-    && (!q || [fileStem(f.name), f.model, ...(f.printers || []), ...(f.plates || []).flatMap((x) => (x.filaments || []).map((fe) => fe.type))].join(" ").toLowerCase().includes(q)))
+  const fs = (arcData?.files || []).filter((f) => (!arcPrn || (f.printers || []).includes(arcPrn)) && markFits(f)
+    && (!q || [fileStem(f.name), f.model, f.design?.by, f.design?.title, ...(f.tags || []).map(tagName), ...(f.printers || []), ...(f.plates || []).flatMap((x) => (x.filaments || []).map((fe) => fe.type))].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => arcWhen(b).localeCompare(arcWhen(a)));
   grid.innerHTML = fs.map(arcCard).join("") || `<p class="sub">${esc(L("Nothing found."))}</p>`;
   // ARC-11: a file without a plate picture gets an empty frame, not a broken image
   grid.querySelectorAll(".arcpic img").forEach((i) => (i.onerror = () => { const f = i.closest(".arcpic"); f.classList.add("none"); f.innerHTML = icon("file"); }));
   grid.querySelectorAll("[data-arc]").forEach((c) => (c.onclick = c.onkeydown = (e) => {
-    if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
+    if (e.target.closest("button") || e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return;
     e.preventDefault(); openFile(c.dataset.arc);
   }));
 }
@@ -164,17 +164,19 @@ function drawArchive() {
   const seg = (name, vals, on, attr) => `<span class="seg on-always" role="radiogroup" aria-label="${esc(name)}">${vals.map(([v, t]) => `<button type="button" class="${on === v ? "on" : ""}" role="radio" aria-checked="${on === v}" ${attr}="${esc(v)}">${esc(t)}</button>`).join("")}</span>`;
   if (!box.querySelector(".prnbody")) {
     box.innerHTML = `<div class="arcbar"><span class="prnseg"></span><span class="prnprn"></span>
-      <label class="arcsearch">${icon("search")}<input type="search" data-arcq value="${esc(arcQ)}" placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label></div><div class="prnbody"></div>`;
+      <label class="arcsearch">${icon("search")}<input type="search" data-arcq value="${esc(arcQ)}" placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label></div><div class="prnmarks"></div><div class="prnbody"></div>`;
     box.querySelector("[data-arcq]").oninput = (e) => { arcQ = e.target.value; clearTimeout(prnWait); if (prnMode === "log") prnWait = setTimeout(() => loadPrnLog(false, true), 220); else if (prnMode === "lapse") drawLapse(); else drawArcGrid(); };
     box.onclick = (e) => {
       const m = e.target.closest("[data-prnmode]"), p = e.target.closest("[data-arcprn]");
       if (m && m.dataset.prnmode !== prnMode) { prnMode = m.dataset.prnmode; setPref("prnMode", prnMode); drawArchive(); if (prnMode === "log") loadPrnLog(); else if (prnMode === "lapse") loadLapse(); else loadArchive(); }
       if (p && p.dataset.arcprn !== arcPrn) { arcPrn = p.dataset.arcprn; drawArchive(); if (prnMode === "log") loadPrnLog(false, true); }
+      if (markFilterClick(e)) return;
       const more = e.target.closest("[data-prnmore]"); if (more) { more.disabled = true; loadPrnLog(true); }
     };
   }
   setHtml(box.querySelector(".prnseg"), seg(L("View"), [["log", L("History")], ["files", L("Files")], ["lapse", lapData?.videos.some(lapRec) ? L("Videos") : L("Timelapses")]], prnMode, "data-prnmode"));
   setHtml(box.querySelector(".prnprn"), prns.length > 1 ? seg(L("Printer"), ["", ...prns].map((p) => [p, p || L("All printers")]), arcPrn, "data-arcprn") : "");
+  setHtml(box.querySelector(".prnmarks"), lapse ? "" : markBar(prnLog?.stars || fs.some((f) => f.star)));
   const body = box.querySelector(".prnbody");
   if (log) {
     const tr0 = prnLog?.trash ? `<p class="ptrash"><button type="button" data-ptrash>${esc(L("Deleted ({0})", prnLog.trash))}</button></p>` : "";
