@@ -1842,7 +1842,7 @@ class BambuThread(threading.Thread):
             except ValueError:
                 return
             # (the flow dynamics table is only an answer: it carries the nozzle somebody asked for, not the one in the printer)
-            if not (isinstance(data, dict) and isinstance(data.get("print"), dict) and str(data["print"].get("command") or "").startswith("extrusion_cali")):
+            if not (isinstance(data, dict) and isinstance(data.get("print"), dict) and str(data["print"].get("command") or "").startswith(("extrusion_cali", "get_auto_nozzle"))):
                 with self._lock:
                     merge(self.raw, data)
             # the answer to a command: in "print", or in "xcam" / "camera" for those of the camera
@@ -1851,7 +1851,7 @@ class BambuThread(threading.Thread):
                        and (data[k].get("result") or data[k].get("command") == "extrusion_cali_get")), None) if isinstance(data, dict) else None
             if isinstance(pr, dict) and pr.get("command") not in (None, "push_status"):
                 self._replies[str(pr.get("sequence_id", ""))] = (str(pr.get("result") or "SUCCESS").upper(), str(pr.get("reason") or json.dumps(
-                {k: v for k, v in pr.items() if k not in ("command", "sequence_id", "result")})[:300]), pr if pr.get("command") == "extrusion_cali_get" else None)
+                {k: v for k, v in pr.items() if k not in ("command", "sequence_id", "result")})[:300]), pr if pr.get("command") in ("extrusion_cali_get", "get_auto_nozzle_mapping") else None)
                 while len(self._replies) > 50:      # answers nobody waits for (other apps' commands, late ones)
                     self._replies.pop(next(iter(self._replies)), None)
             if isinstance(data, dict) and isinstance(data.get("print"), dict) and data["print"].get("ams_mapping"):
@@ -2015,30 +2015,29 @@ class BambuThread(threading.Thread):
         """The plate PixxelSpool started this job with, 0 when it was started elsewhere."""
         return self._sent[1] if self._sent and self._sent[0] == jb["name"] else 0
     def start_print(self, remote: str, name: str, plate: int, ams_mapping: list, ams_mapping2: list,
-                    bed_leveling: bool = True, timelapse: bool = False) -> dict:
-        """Print a file on the printer's SD card (remote: its path there), as Bambu Studio does in the LAN: plate,
-        the slot of each filament (see archive.mapping), bed leveling and timelapse. {"ok", "reason", "locked"}.
-        The A1 and P1 series take the file as file:///sdcard/…, the others (X1, H2 …) as ftp:///… (0500_4002
-        "unsupported file path or name" otherwise); the H2 series takes the calibration switches as 0/1. An error the
-        printer still shows (e.g. of a print that did not start) is cleared first, else it answers "ERROR STATE"."""
-        model = model_name(self._serial or "")
-        h2 = model.startswith("H2")
+                    level="auto", timelapse: bool = False, flow="auto", info: Optional[dict] = None, picked: Optional[dict] = None) -> dict:
+        """Print a file on the printer's SD card (remote: its path there), as Bambu Studio does in the LAN (startcmd):
+        plate, the slot of each filament (see archive.mapping), calibration before the print ("auto", "on", "off") and
+        timelapse. info: startcmd.plate() of the file, picked: {filament id: slot}. {"ok", "reason", "locked"}.
+        An error the printer still shows (e.g. of a print that did not start) is cleared first, else it answers "ERROR STATE"."""
+        from . import startcmd
+        model, info = model_name(self._serial or ""), info or {}
+        level, flow = startcmd.mode(level, model), startcmd.mode(flow, model)
         with self._lock:
-            err = int(_f((self.raw.get("print") or {}).get("print_error"), 0) or 0)
+            state = json.loads(json.dumps(self.raw.get("print") or {}))
+        err = int(_f(state.get("print_error"), 0) or 0)
         if err:
             self.command({"print": {"sequence_id": "0", "command": "clean_print_error", "subtask_id": "", "print_error": err}})
             self.command({"system": {"sequence_id": "0", "command": "uiop", "name": "print_error", "action": "close",
                                      "source": 1, "type": "dialog", "err": "%08X" % err}})
             time.sleep(1.5)
-        flag = (lambda v: int(bool(v))) if h2 else bool
-        payload = {"print": {
-            "command": "project_file", "param": f"Metadata/plate_{int(plate)}.gcode",
-            "url": ("file:///sdcard" if model.startswith(("A1", "P1")) else "ftp://") + remote, "file": remote,
-            "subtask_name": name, "project_id": "0", "profile_id": "0", "task_id": "0", "subtask_id": "0", "md5": "",
-            "bed_type": "auto", "bed_leveling": flag(bed_leveling), "timelapse": bool(timelapse), "flow_cali": flag(True),
-            "vibration_cali": flag(True), "layer_inspect": flag(True),
-            "use_ams": any(m >= 0 and m not in (254, 255) for m in ams_mapping),
-            "ams_mapping": ams_mapping, "ams_mapping2": ams_mapping2}}
+        nozzles = None
+        ask = startcmd.question(state, info, picked or {}, startcmd.MODES[flow])
+        if ask:
+            r = self.request(ask, 8)
+            nozzles = startcmd.answer(r.get("data"), state, info) if r["ok"] else None
+            log.info("Printer %s: hotend of each filament: %s", self.pid, nozzles or "no usable answer (%s), the printer chooses" % (r["reason"] or r.get("data")))
+        payload = startcmd.command(model, remote, name, plate, ams_mapping, ams_mapping2, level, flow, timelapse, info, nozzles)
         log.info("Printer %s: print %s, plate %d, slots %s%s", self.pid, payload["print"]["url"], plate, ams_mapping,
                  ", error %08X cleared first" % err if err else "")
         self._sent = (name, int(plate), time.time())      # the A1 does not say which plate it prints

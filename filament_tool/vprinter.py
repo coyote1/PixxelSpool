@@ -856,7 +856,7 @@ class _Printer:
                 log.debug("MQTT %s.%s", part, name)
                 _state["asks"] = _state.get("asks", 0) + 1
             else:
-                _event(f"MQTT {part}.{name}: {json.dumps(shown)[:1500 if name == 'get_auto_nozzle_mapping' else 300]}")
+                _event(f"MQTT {part}.{name}: {json.dumps(shown)[:3000 if name in ('get_auto_nozzle_mapping', 'project_file') else 300]}")
             sn = self.conn_sn.get(w, "")
             if not sn:
                 m = re.fullmatch(r"device/([^/]+)/request", topic)

@@ -4564,5 +4564,6 @@
  "{0} left on the scale.": "{0} Rest auf der Waage.",
  "Clock by its address": "Uhr per Adresse",
  "Switch on a reader, a PixxelScale or a clock with AWTRIX NG: PixxelSpool finds it in your network.": "Leser, PixxelScale oder Uhr mit AWTRIX NG einschalten: PixxelSpool findet sie in deinem Netzwerk.",
- "When does the reader go to sleep? That saves its battery; its button wakes it.": "Wann geht der Leser in Standby? Das schont den Akku, der Knopf weckt ihn."
+ "When does the reader go to sleep? That saves its battery; its button wakes it.": "Wann geht der Leser in Standby? Das schont den Akku, der Knopf weckt ihn.",
+ "Auto": "Auto"
 }

@@ -151,7 +151,7 @@ def start_next(pid: str) -> str:
     if pick is None:
         raise logic.InventoryError(why)
     printfiles.archive_print(e["sha"], {"printer": pid, "plate": e["plate"], "slots": {str(k): v for k, v in pick.items()},
-                                        "bed_leveling": True, "timelapse": False, "queue": e["id"]})
+                                        "bed_leveling": "auto", "timelapse": False, "queue": e["id"]})
     return e["name"]
 
 

@@ -17,7 +17,7 @@ import zlib
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, dye, logic, printqueue, timelapse
+from .. import archive, bambu, db, dye, logic, printqueue, startcmd, timelapse
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, check3mf, control, signin
@@ -200,6 +200,7 @@ def archive_plan(sha: str):
                              same=[o["gid"] for o in slots if o is not s and v.get("ams") and (view.get(o["name"]) or {}).get("ams")
                                    and ams.same_filament(v, view[o["name"]])])
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "why": why,
+                    "auto": startcmd.knows_auto(bambu.model_name(cfg.get("serial") or "")),
                     "slots": slots, "pick": {p["plate"]: archive.suggest(p["filaments"], slots) for p in m.get("plates") or []} if slots else {}})
     # RM: per plate the spools of the last print of this file (with their product), so the dialog maps each filament
     # to the spool used last time (in the AMS) or says where it lies in the storage
@@ -240,7 +241,8 @@ def archive_plan(sha: str):
 
 @router.post("/api/archive/{sha}/print")
 def archive_print(sha: str, payload: dict = Body()):
-    """Print an archived file again: {printer, plate, slots: {filament id: slot gid}, bed_leveling, timelapse}.
+    """Print an archived file again: {printer, plate, slots: {filament id: slot gid}, bed_leveling, flow
+    ("auto", "on" or "off"), timelapse}.
     The file goes onto the printer's SD card first (unless it is there already)."""
     m = _archived(sha)
     plate, slots = payload.get("plate"), payload.get("slots") or {}
@@ -301,7 +303,8 @@ def archive_print(sha: str, payload: dict = Body()):
         base = remote.rsplit("/", 1)[-1]
         name = base[:-len(".gcode.3mf")] if base.lower().endswith(".gcode.3mf") else base.rsplit(".", 1)[0]
         jb = bambu.job(t.snapshot())       # the state and task before the start: any change of them is the printer's answer
-        r = t.start_print(remote, name, pl["plate"], m1, m2, payload.get("bed_leveling") is not False, bool(payload.get("timelapse")))
+        r = t.start_print(remote, name, pl["plate"], m1, m2, payload.get("bed_leveling", "auto"), bool(payload.get("timelapse")),
+                          payload.get("flow", "auto"), startcmd.plate(archive.path(sha), pl["plate"]), {fe["id"]: picked[fe["id"]] for fe in pl["filaments"]})
         if r["ok"]:
             # Q4: busy until the printer reports the print (see _starting)
             control.start_pending[t.pid] = {"at": time.time(), "state": jb["state"], "task": jb["task"]}

@@ -4564,5 +4564,6 @@
  "{0} left on the scale.": "Nog {0} op de weegschaal.",
  "Clock by its address": "Klok via het adres",
  "Switch on a reader, a PixxelScale or a clock with AWTRIX NG: PixxelSpool finds it in your network.": "Zet een lezer, een PixxelScale of een klok met AWTRIX NG aan: PixxelSpool vindt hem in je netwerk.",
- "When does the reader go to sleep? That saves its battery; its button wakes it.": "Wanneer gaat de lezer in de slaapstand? Dat spaart de accu; de knop wekt hem."
+ "When does the reader go to sleep? That saves its battery; its button wakes it.": "Wanneer gaat de lezer in de slaapstand? Dat spaart de accu; de knop wekt hem.",
+ "Auto": "Auto"
 }

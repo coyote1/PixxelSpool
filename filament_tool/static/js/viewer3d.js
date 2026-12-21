@@ -299,7 +299,7 @@ async function printAgain(sha, pre = {}) {
   plan.printers.forEach((x) => { if (/^Sliced for a [\d. /]+ mm nozzle$/.test(x.why)) x.why = x.why.replace(/\./g, DEC()); });
   const can = plan.printers.filter((p) => !p.why), plates = plan.plates || [];
   const st = { printer: (can.find((p) => p.id === pre.printerId) || can.find((p) => p.name === pre.printer) || can[0])?.id || "", plate: plates.some((x) => x.plate === pre.plate) ? pre.plate : plates[0]?.plate,
-    slots: {}, level: true, lapse: false, empty: false, manual: new Set(), last: {} };
+    slots: {}, level: "auto", flow: "auto", lapse: false, empty: false, manual: new Set(), last: {} };
   const name = fileStem(plan.name);
   let closed = false;
   // as the print card of the history: the picture (or 3D) big on the left, the info on the right
@@ -421,7 +421,7 @@ async function printAgain(sha, pre = {}) {
     }
     st.busy = true; say(L("Sending the file to the printer …"));
     try {
-      await api(`api/archive/${sha}/print`, { method: "POST", body: { printer: st.printer, plate: st.plate, slots: st.slots, bed_leveling: st.level, timelapse: st.lapse, force: other.length > 0, queue: pre.queue ?? null } });
+      await api(`api/archive/${sha}/print`, { method: "POST", body: { printer: st.printer, plate: st.plate, slots: st.slots, bed_leveling: st.level, flow: st.flow, timelapse: st.lapse, force: other.length > 0, queue: pre.queue ?? null } });
     } catch (e) {
       st.busy = false; say(tr(e.message), true); ready();
       if (closed) toast(tr(e.message), null, 10000);
@@ -473,6 +473,9 @@ async function printAgain(sha, pre = {}) {
     const why = !plan.printers.length ? L("No printer is set up.") : !p ? tr(fit.why) : "";
     // the archived file: cost of its last print, how often and when (from the archive list, when it is loaded)
     const arc = (arcData?.files || []).find((x) => x.sha === sha);
+    // printers that decide themselves whether to calibrate again: "Auto", as in Bambu Studio
+    const calMode = (k, label) => sel(label, `<select data-rp="${k}" aria-label="${esc(label)}">${[["auto", L("Auto")], ["on", L("On")], ["off", L("Off")]].map(([v, t]) =>
+      `<option value="${v}"${st[k] === v ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`);
     const sel = (label, html) => `<div class="drow rpsel"><dt>${label}</dt><dd>${html}</dd></div>`;
     // AR-HOOK advanced control: the printer cannot print yet (e.g. advanced control / developer mode missing).
     // advancedMissingCard(printer, ctx) – from the advanced-control guide, when it exists – may return its own card
@@ -492,7 +495,8 @@ async function printAgain(sha, pre = {}) {
       <dl class="dlist rpfils">${(plate?.filaments || []).map((fe) => `<div class="drow rpfil${st.slots[fe.id] === "" ? " rpmiss" : ""}" data-rpfil="${fe.id}"><dt data-rpwhat="${fe.id}">${rpWhat(fe)}</dt><dd>
         <select data-rpslot="${fe.id}" aria-label="${esc(L("Slot"))}"><option value="">${L("Choose slot")}</option>${slotOpts(p, fe)}</select></dd>${rpHint(fe)}</div>`).join("")}</dl>
       ${detList([
-        `<div class="drow tglrow"><label class="tgl"><input type="checkbox" role="switch" data-rp="level"${st.level ? " checked" : ""} aria-label="${esc(L("Bed leveling"))}"><span class="tglui" aria-hidden="true"></span>${L("Bed leveling")}</label></div>`,
+        ...(p.auto ? [calMode("level", L("Bed leveling")), calMode("flow", L("Flow dynamics"))]
+          : [`<div class="drow tglrow"><label class="tgl"><input type="checkbox" role="switch" data-rp="level"${st.level !== "off" ? " checked" : ""} aria-label="${esc(L("Bed leveling"))}"><span class="tglui" aria-hidden="true"></span>${L("Bed leveling")}</label></div>`]),
         `<div class="drow tglrow"><label class="tgl"><input type="checkbox" role="switch" data-rp="lapse"${st.lapse ? " checked" : ""} aria-label="${esc(L("Timelapse"))}"><span class="tglui" aria-hidden="true"></span>${L("Timelapse")}</label></div>`,
       ])}
       <label class="check rpempty"><input type="checkbox" data-rp="empty"${st.empty ? " checked" : ""}> ${L("The build plate is empty")}</label>`}`;
@@ -512,9 +516,9 @@ async function printAgain(sha, pre = {}) {
   };
   body.onchange = (e) => {
     const t = e.target, k = t.dataset.rp;
-    if (k === "printer") { st.printer = t.value; st.slots = {}; st.manual.clear(); return draw(); }
+    if (k === "printer") { st.printer = t.value; st.level = st.flow = "auto"; st.slots = {}; st.manual.clear(); return draw(); }
     if (k === "plate") { st.plate = +t.value; st.slots = {}; st.manual.clear(); return draw(); }
-    if (k === "level") st.level = t.checked; else if (k === "lapse") st.lapse = t.checked; else if (k === "empty") st.empty = t.checked;
+    if (k === "level" || k === "flow") st[k] = t.type === "checkbox" ? t.checked ? "on" : "off" : t.value; else if (k === "lapse") st.lapse = t.checked; else if (k === "empty") st.empty = t.checked;
     else if (t.dataset.rpslot) {
       const id = t.dataset.rpslot;
       st.slots[id] = t.value === "" ? "" : +t.value; st.manual.add(+id); drawShot();
