@@ -4549,5 +4549,8 @@
  "The toolhead and the hotend rack move. Keep your hands out of the printer.": "La tête et le support de hotends bougent. Ne mets pas les mains dans l'imprimante.",
  "The printer reads the hotends again.": "L'imprimante relit les hotends.",
  "The hotend rack is busy or empty. Try again in a moment.": "Le support de hotends est occupé ou vide. Réessaie dans un instant.",
- "reading {0}/{1}": "lecture {0}/{1}"
+ "reading {0}/{1}": "lecture {0}/{1}",
+ "No filament of the external spool is loaded": "Aucun filament de la bobine externe n'est chargé",
+ "The printer heats up. Push the filament in when it asks for it.": "L'imprimante chauffe. Insère le filament quand elle le demande.",
+ "The printer heats up. Pull the filament out when it asks for it.": "L'imprimante chauffe. Retire le filament quand elle le demande."
 }

@@ -399,7 +399,8 @@ def ext_loaded(p: dict) -> set:
         s = int(_f(e.get("snow"), 0xFFFF) or 0)
         if s >> 8 in (254, 255) and s & 0xFF != 0xFF:
             out.add(_ext_name(s >> 8))
-    return out
+    one = _ext_trays(p)
+    return {_ext_name(one[0].get("id"))} if out and len(one) == 1 else out      # a single holder: whatever number the nozzle names
 
 
 def _drying(unit: dict):
@@ -1580,8 +1581,8 @@ class BambuThread(threading.Thread):
             return cmd(command="set_extrusion_length", extruder_index=n, length=v) if np else self.move_axis("E", v)
         if action in ("load", "unload", "slot_info"):
             gid = num("gid")
-            # DRU-7: AMS slots 0-15, AMS HT 128-135, the external holders (254/255) only for the slot's filament
-            if not (0 <= gid < 16 or HT_BASE <= gid <= HT_BASE + 7 or gid in (254, 255) and action == "slot_info"):
+            # DRU-7: AMS slots 0-15, AMS HT 128-135, the external holders 254/255
+            if not (0 <= gid < 16 or HT_BASE <= gid <= HT_BASE + 7 or gid in (254, 255)):
                 raise ValueError("Only AMS slots")
             uid, tid = (gid, 0) if gid >= HT_BASE or gid >= 254 else (gid // 4, gid % 4)
             tray = next((t for u in _units(p.get("ams") or {}) if int(_f(u.get("id"), -1)) == uid
@@ -1591,14 +1592,24 @@ class BambuThread(threading.Thread):
                 keys = ("tray_type", "tray_info_idx", "tray_color", "nozzle_temp_min", "nozzle_temp_max")
                 return cmd(command="ams_filament_setting", ams_id=uid, slot_id=tid, tray_id=254 if gid >= 254 else tid,
                            setting_id="", **{k: a[k] for k in keys})
-            if gid >= 254:
-                raise ValueError("Only AMS slots")
+            ext = a.get("extruder")
+            if ext is not None and (num("extruder") not in ext_ids):   # COD-4: an extruder the printer reports
+                raise ValueError("Invalid request")
+            if gid >= 254:      # an external holder, as Bambu Studio: a single one (vt_tray) is 255 in the newer protocol, 254 before
+                tray = tray_at(p, gid)
+                if not tray:
+                    raise ValueError("Invalid request")
+                if action == "unload" and _ext_name(gid) not in ext_loaded(p):
+                    raise ValueError("No filament of the external spool is loaded")
+                holder, t = gid if p.get("vir_slot") else 255 if np or action == "unload" else 254, mid(tray)
+                if action == "unload":
+                    return cmd(command="ams_change_filament", ams_id=holder, target=255, slot_id=255,
+                               curr_temp=t if t > 0 else 210, tar_temp=t if t > 0 else 210)
+                return cmd(command="ams_change_filament", ams_id=holder, target=holder, slot_id=0, curr_temp=t, tar_temp=t,
+                           **({"extruder_id": int(ext)} if ext is not None else {}))
             if action == "load":
                 # with a Filament Track Switch the printer needs the nozzle to feed (extruder 0 right, 1 left), as
                 # Bambu Studio asks for it; the temperature of what sits in the nozzle now (-1 unknown), as there
-                ext = a.get("extruder")
-                if ext is not None and (num("extruder") not in ext_ids):   # COD-4: an extruder the printer reports
-                    raise ValueError("Invalid request")
                 now = next((x for x in ((dev.get("extruder") or {}).get("info") or []) if ext is not None and int(x.get("id", -1)) == int(ext)), None)
                 s = int(_f((now or {}).get("snow"), 0xFFFF) or 0)
                 cur = next((t for u in _units(p.get("ams") or {}) if int(_f(u.get("id"), -1)) == s >> 8

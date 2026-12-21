@@ -249,6 +249,11 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .swzoom .swshare { font: inherit; padding: 8px 16px; }
 /* "Assign spool" under the name of the unknown spool, in line with its text */
 .ams li .what .assignbtn { display: block; margin: 6px 0 0; }
+/* an external spool in the printer card: its long name in a line of its own with the button, the spool below over the full width */
+.pext li.extli { gap: 4px 10px; padding: 9px 0; } .pext li.extli > * { order: 2; }
+.pext li.extli > .slotname { order: 0; width: auto; flex: 1 0 100%; min-width: 0; }
+.pext li.extli:has(> .slotctl) > .slotname { flex-basis: calc(100% - 40px); }
+.pext li.extli > .slotctl { order: 1; margin: -4px 0; } .ams li .what .nw { white-space: nowrap; }
 /* print options and calibration in the control: rows in a card, a sensitivity beside its switch */
 .ctlopts { display: grid; gap: 10px; } .ctlopts .optcard { margin: 0; } .ctlopts .optrow { gap: 10px; min-height: 52px; }
 .ctlopts .optrow > span:first-child { flex: 1; min-width: 0; } .ctlopts .optrow select { flex: none; width: auto; margin: 0; min-height: 32px; padding: 4px 26px 4px 10px; font-size: 13px; }

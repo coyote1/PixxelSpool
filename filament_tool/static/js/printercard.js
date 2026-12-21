@@ -96,7 +96,7 @@ function pext(p) {
   const ext = (overview?.ams || []).filter((t) => isExt(t) && t.printer === p.id && extShown(t));
   // #119: folds like the hotend rack; most with an AMS never use the external holder (open by default only when a spool is assigned)
   const used = ext.filter((t) => t.spool).length, open = extOpen === "" ? used > 0 : extOpen === "1";
-  return ext.length ? `<div class="ams open pext pextnew"><details class="pextd dfold" data-o="${open ? 1 : 0}" ${open ? "open" : ""}><summary>${L("External spools")} <span class="sub">${L("{0} of {1} used", used, ext.length)}</span></summary><ul>${ext.map(amsItem).join("")}</ul></details></div>` : "";
+  return ext.length ? `<div class="ams open pext pextnew"><details class="pextd dfold" data-o="${open ? 1 : 0}" ${open ? "open" : ""}><summary>${L("External spools")} <span class="sub">${L("{0} of {1} used", used, ext.length)}</span></summary><ul>${ext.map((t) => amsItem(t)).join("")}</ul></details></div>` : "";
 }
 // the new design: progress and finishing time as two tiles (folded card and open card alike)
 function jobTiles(p) {

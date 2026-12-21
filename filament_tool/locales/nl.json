@@ -4549,5 +4549,8 @@
  "The toolhead and the hotend rack move. Keep your hands out of the printer.": "De printkop en het hotendrek bewegen. Houd je handen uit de printer.",
  "The printer reads the hotends again.": "De printer leest de hotends opnieuw in.",
  "The hotend rack is busy or empty. Try again in a moment.": "Het hotendrek is bezig of leeg. Probeer het zo nog eens.",
- "reading {0}/{1}": "leest {0}/{1}"
+ "reading {0}/{1}": "leest {0}/{1}",
+ "No filament of the external spool is loaded": "Er is geen filament van de externe spoel geladen",
+ "The printer heats up. Push the filament in when it asks for it.": "De printer warmt op. Schuif het filament erin als hij erom vraagt.",
+ "The printer heats up. Pull the filament out when it asks for it.": "De printer warmt op. Trek het filament eruit als hij erom vraagt."
 }
