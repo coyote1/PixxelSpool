@@ -38,6 +38,14 @@
 .qname { display: flex; gap: 6px; min-width: 0; white-space: nowrap; } .qname > b { overflow: hidden; text-overflow: ellipsis; } .qname > .qcount { flex: none; }
 .qcount { font-weight: 700; color: var(--accent-ink); }
 .qwhen { font-size: 14px; }
+.qplan { white-space: nowrap; font-weight: 600; } .qplan .icon { width: 15px; height: 15px; vertical-align: -2.5px; margin-right: 4px; }
+.qrow.qplanned { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.qbtns button .icon { width: 16px; height: 16px; display: block; } .qbtns button.on { color: var(--accent-ink); }
+.planat { display: flex; gap: 10px; margin: 12px 0 8px; } .planat > * { flex: 1 1 0; min-width: 0; min-height: 46px; font-size: 17px; }
+.planat :is(select, input) { margin: 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--card); color: var(--ink); font-family: inherit; box-shadow: none; }
+.planat input { font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; text-align: left; }
+.planat input::-webkit-datetime-edit { font-family: inherit; } .planat input::-webkit-date-and-time-value { text-align: left; }
+.planinfo { margin: 0 0 6px; font-weight: 600; } .plannote { margin: 0; }
 .qdots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .qdot { position: relative; display: inline-flex; }
 .qdot.none::after, .qdot.low::after { content: "!"; position: absolute; right: -4px; top: -5px; font-size: 10px; font-weight: 800; line-height: 13px; width: 13px; text-align: center; border-radius: 50%; color: #fff; background: var(--warn); }

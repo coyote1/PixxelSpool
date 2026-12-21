@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from typing import Optional
 
-from .. import archive, bambu, db, logic, printqueue, settings
+from .. import archive, bambu, db, logic, planned, printqueue, settings
 from ..live import broadcast, printers
 from ..web import Body, Router
-from . import ams, control, printfiles
+from . import ams, control, printfiles, signin
 
 router = Router()
 
@@ -41,9 +41,14 @@ def view() -> dict:
     for e in rows:
         info = pl["entries"][e["id"]]
         if info.get("ready"):
-            why = _queue_pick(e, info["ready"])[1]
-            if why in _QUEUE_HOLD:
+            why = pick_slots(e, info["ready"])[1]
+            if why in HOLD:
                 info.update(ready=None, held=info["ready"], why=why)
+        elif e["start_at"] and info["printer_now"]:       # planned: what stands in its way as things are now
+            p = next(x for x in prs if x["id"] == info["printer_now"])
+            info["occupied"] = p["state"] in printqueue.BUSY or p["pending"]
+            info["clear"] = e["clear"] is not None and not info["occupied"] and planned.mark(p["id"]) in ("", e["clear"])
+            info["mismatch"] = pick_slots(e, p["id"])[1] in HOLD
     out = []
     for e in rows:
         m = e.pop("meta") or {}
@@ -75,11 +80,38 @@ def queue_add(payload: dict = Body()):
     return {"id": qid, **view()}
 
 
+def _plan(conn, qid: int, payload: dict) -> None:
+    if payload["start_at"] is None:
+        printqueue.unplan(conn, qid)
+        return
+    signin.adv_check()          # as for every other way to start a print
+    e = next((r for r in printqueue.rows(conn) if r["id"] == qid), None)
+    pid = str(payload.get("on") or (e or {}).get("printer") or "")
+    if not e:
+        raise ValueError("No longer in the queue")
+    if pid not in printers:
+        raise ValueError("Printer is not connected")
+    if pid not in printqueue.plan([{**e, "meta": archive.meta(e["sha"]), "printer": None}], _queue_printers())["entries"][qid]["fits"]:
+        raise ValueError("Sliced for another printer model")
+    printqueue.plan_at(conn, qid, payload["start_at"], pid, planned.mark(pid) if payload.get("clear") is True and planned.free(pid) else None)
+
+
 @router.patch("/api/queue/{qid}")
 def queue_change(qid: int, payload: dict = Body()):
+    """{printer, copies, prefer}; {start_at: seconds since 1970, on: printer, clear: the build plate is empty}: it starts by
+    itself then (start_at null: no more); {clear: true}: the build plate of a planned print is empty again."""
     try:
         with db.session(write=True) as conn:
             printqueue.change(conn, qid, payload)
+            if "start_at" in payload:
+                _plan(conn, qid, payload)
+            elif payload.get("clear") is True:
+                row = next((r for r in printqueue.planned(conn) if r["id"] == qid), None)
+                if row and not planned.free(row["printer"]):
+                    raise ValueError("The printer is still printing" if planned.busy(row["printer"]) else "Printer is not connected")
+                if row:
+                    signin.adv_check()
+                    printqueue.set_clear(conn, qid, planned.mark(row["printer"]))
     except ValueError as e:
         raise logic.InventoryError(str(e))
     broadcast({"type": "queue"})
@@ -106,11 +138,11 @@ def queue_remove(qid: int):
 
 
 # why the button cannot start an entry that is next: a person has to pick the slots ("Start" in the queue)
-_QUEUE_HOLD = (str(logic.InventoryError("No loaded slot with the right material for every filament: start it in PixxelSpool")),
+HOLD = (str(logic.InventoryError("No loaded slot with the right material for every filament: start it in PixxelSpool")),
                str(logic.InventoryError("Start it in PixxelSpool: the colours do not match the AMS")))
 
 
-def _queue_pick(e: dict, pid: str) -> tuple:
+def pick_slots(e: dict, pid: str) -> tuple:
     """The slots for a queue entry on this printer without asking anyone: ({filament id: gid}, "") or (None, why)."""
     try:
         p = next((x for x in printfiles.archive_plan(e["sha"])["printers"] if x["id"] == pid), None)
@@ -120,12 +152,12 @@ def _queue_pick(e: dict, pid: str) -> tuple:
     if not p or p["why"]:
         return None, p["why"] if p else "Printer is not connected"
     if not plate or any(not any(archive._same_type(fe["type"], s["type"]) for s in p["slots"]) for fe in plate.get("filaments") or []):
-        return None, _QUEUE_HOLD[0]
+        return None, HOLD[0]
     # Q3: as the "Print again" dialog picks: the replacement colours chosen for the entry, else the same material in a
     # close colour, one colour per slot. Anything less sure is left to a person.
     spools = {x.get("name"): (x.get("spool") or {}).get("product_id") for x in ams.view(pid)}
     pick = archive.auto_pick(plate.get("filaments") or [], [{**x, "product_id": spools.get(x["name"])} for x in p["slots"]], e.get("prefer"))
-    return (pick, "") if pick is not None else (None, _QUEUE_HOLD[1])
+    return (pick, "") if pick is not None else (None, HOLD[1])
 
 
 def start_next(pid: str) -> str:
@@ -147,12 +179,16 @@ def start_next(pid: str) -> str:
         if not bambu.startable(printers.get(pid)):
             raise logic.InventoryError("The printer has not reported its state yet")
         raise logic.InventoryError("Nothing in the queue for this printer")
-    pick, why = _queue_pick(e, pid)
+    start_entry(e, pid)
+    return e["name"]
+
+
+def start_entry(e: dict, pid: str) -> None:
+    pick, why = pick_slots(e, pid)
     if pick is None:
         raise logic.InventoryError(why)
     printfiles.archive_print(e["sha"], {"printer": pid, "plate": e["plate"], "slots": {str(k): v for k, v in pick.items()},
                                         "bed_leveling": "auto", "timelapse": False, "queue": e["id"]})
-    return e["name"]
 
 
 @router.post("/api/queue/next")

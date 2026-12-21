@@ -52,6 +52,7 @@ DEFAULTS = {
     "reader_low_pct": 20,     # wireless reader: notice (and "Today") at or below this battery level (0 = no notice)
     "min_notice": True,       # notice when a color falls below its minimum stock
     "weigh_learn": True,      # prints are counted off with what was learned from weighing (learning.py, stats.yield_of)
+    "plan_ask": True,         # planning a print asks whether the build plate is empty ("Don't show this again" switches it off)
     "ask_empty": True,        # "Mark as empty" for one spool asks first ("Don't ask again" switches it off)
     "room_notice": True,      # #175: notice when CO₂ or fine dust in the room stay above their limit
     "return_min": 0,          # remind after this many minutes that a spool taken out of the AMS is not back yet (0 = off)
@@ -877,7 +878,7 @@ def save(patch: dict) -> dict:
             cur["ams_view"] = patch["ams_view"]
         if patch.get("update_channel") in ("off", "beta", "alpha"):
             cur["update_channel"] = patch["update_channel"]
-        for k in ("show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice", "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "invoice_auto", "invoice_remind", "show_reach", "queue_hide", "ams_frees", "ask_empty", "weigh_learn", "archive", "archive_backup"):
+        for k in ("show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice", "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "invoice_auto", "invoice_remind", "show_reach", "queue_hide", "ams_frees", "ask_empty", "plan_ask", "weigh_learn", "archive", "archive_backup"):
             if k in patch:
                 cur[k] = bool(patch[k])
         if isinstance(patch.get("bulk"), dict):

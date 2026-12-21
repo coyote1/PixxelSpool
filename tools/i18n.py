@@ -66,6 +66,9 @@ EXTRA = [
     "For automations: one event entity, with these events.",
     "Button at {0}: {1}",
     "Started with the button on {1}: {0}",
+    # planned.py: a print with a set time
+    "Planned print started: {0}", "Planned print not started: {0}. {1}", "The build plate was not confirmed as empty after the last print",
+    "The loaded filament does not match the print file", "PixxelSpool was not running at that time",
     "The option “Reset password” is still on in Home Assistant. Please switch it off under Settings › Apps › PixxelSpool › Configuration.",
     "PixxelSpool can't start",
     "Another service already uses port {0}. Stop that service or give it another port, then start PixxelSpool again.",

@@ -19,7 +19,7 @@ function ago(ts) {
   if (m < 60 * 24) return L("{0} h ago", Math.round(m / 60));
   return fmtDayShort(d) + " " + fmtTime(d);
 }
-const ntext = (n) => ["print", "printer"].includes(n.kind) && !n.title.startsWith("Button at") ? L(n.title, ...(n.args || [])) : L(n.title, ...(n.args || []).map((a) => (typeof a === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
+const ntext = (n) => ["print", "printer"].includes(n.kind) && !/^(Button at|Planned print not)/.test(n.title) ? L(n.title, ...(n.args || [])) : L(n.title, ...(n.args || []).map((a) => (typeof a === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
 async function loadBell(toastNew = false) {
   try { const r = await api("api/notices"); bell.items = r.items.filter((n) => !bell.gone.has(n.id)); } catch (e) { return; }
   // not when the same text shows already (with its own button, e.g. "Undo" after an automatic assignment)

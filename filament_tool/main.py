@@ -14,8 +14,8 @@ from datetime import datetime, timedelta
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, live, logic, notices, offsite, settings, timelapse, vprinter,
-               wireless_reader)
+from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, live, logic, notices, offsite, planned, settings, timelapse,
+               vprinter, wireless_reader)
 from .api import (access, ams, audit, backups, catalog, check3mf, control, exports, hass, machines, messages, orders, pages, printfiles,
                   prints, queue, readers, scans, signin, spools, storage, system, videos, virtualprinter)
 from .homeassistant import HAThread
@@ -64,6 +64,7 @@ async def startup() -> None:
     if host.KIND != "pi":   # the Pi uses a systemd timer for this
         threading.Thread(target=_daily_backups, daemon=True, name="daily-backup").start()
     live.watch.start()
+    planned.start()
     signin.password_hint()
     threading.Thread(target=signin.password_hint_watch, daemon=True, name="password-note").start()
     wireless_reader.start_watch()

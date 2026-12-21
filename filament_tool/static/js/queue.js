@@ -3,6 +3,7 @@
 // Sliced print files waiting for a printer, worked through from the top: each goes to the next free printer of the
 // model it was sliced for (or to the one chosen). Nothing starts by itself – something may still be on the build
 // plate: a free printer shows "Start", which opens the usual "Print again" dialog with "The build plate is empty".
+// Only an entry with a time starts by itself (planned.py), after the user said that its build plate is empty.
 let queueData = null, queueDrag = null, queueLead = null;      // queueDrag: the entry being dragged; queueLead: the one just moved
 async function loadQueue() {
   try { queueData = await api("api/queue"); } catch (e) { return; }
@@ -14,6 +15,57 @@ const qClock = (min) => {
   const d = new Date((queueData?.at || Date.now()) + (min || 0) * 60000);
   return (d.toDateString() === new Date().toDateString() ? "" : d.toLocaleDateString(LOCALE, { weekday: "short" }) + "\u00a0") + fmtTime(d);
 };
+// the day and time a planned print starts: "today 22:00", "Thu 06:30"
+const planWhen = (sec) => {
+  const d = new Date(sec * 1000), t = fmtTime(d), n = new Date(), day = Math.round((new Date(d).setHours(12, 0, 0, 0) - new Date(n).setHours(12, 0, 0, 0)) / 864e5);
+  return day === 0 ? L("today {0}", t) : day === 1 ? L("tomorrow {0}", t) : `${d.toLocaleDateString(LOCALE, day < 7 ? { weekday: "short" } : { weekday: "short", day: "numeric", month: "numeric" })} ${t}`;
+};
+// its end: the time alone when that is the same day
+const planEnd = (at, min) => { const a = new Date(at * 1000), b = new Date((at + min * 60) * 1000); return a.toDateString() === b.toDateString() ? fmtTime(b) : planWhen(b / 1000); };
+// the time a print starts by itself: printer, day, time; then once the question whether the build plate is empty
+function planAsk(en) {
+  const prs = queueData.printers.filter((p) => (en.fits || []).includes(p.id));
+  if (!prs.length) return toast(tr(en.why || "No fitting printer is connected"));
+  const p2 = (n) => String(n).padStart(2, "0"), dayOf = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
+  const first = prs.find((p) => p.id === (en.printer || en.printer_now)) || prs[0];
+  const was = en.start_at ? new Date(en.start_at * 1000) : new Date(Math.ceil((Date.now() + Math.max(60, (first.busy ? first.idle_in || 0 : 0) + 20) * 60000) / 18e5) * 18e5);
+  const days = [...Array(8)].map((_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
+  if (!days.some((d) => dayOf(d) === dayOf(was))) days.push(was);
+  const label = (d, i) => i === 0 ? L("Today") : i === 1 ? L("Tomorrow") : d.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "numeric" });
+  const sh = ordSheet(en.start_at ? L("Change the time") : L("Start at a set time"), esc(fileStem(en.name) || L("Print job")),
+    `${prs.length > 1 ? `<div class="optcard planpr"><label class="optrow"><span>${esc(L("Printer"))}</span><select data-ppr>${prs.map((p) => `<option value="${esc(p.id)}"${p === first ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label></div>` : ""}
+     <div class="planat"><select data-pday aria-label="${esc(L("Day"))}">${days.map((d, i) => `<option value="${dayOf(d)}"${dayOf(d) === dayOf(was) ? " selected" : ""}>${esc(label(d, i))}</option>`).join("")}</select>
+       <input type="time" data-ptime required value="${p2(was.getHours())}:${p2(was.getMinutes())}" aria-label="${esc(L("Time"))}"></div>
+     <p class="planinfo" role="status"></p>
+     <p class="sub plannote">${esc(L("It only starts when the printer is free, nothing else was printed on it since and the loaded filament matches. Otherwise PixxelSpool lets you know."))}</p>`,
+    `${en.start_at ? `<button data-pdel>${L("Remove the time")}</button><span class="grow"></span>` : `<span class="grow"></span><button data-ox>${L("Cancel")}</button>`}<button class="primary" data-pok>${en.start_at ? L("Save") : L("Plan")}</button>`, "ordsmall plandlg");
+  const w = sh.wrap, q = (s) => w.querySelector(s), pr = () => prs.find((p) => p.id === q("[data-ppr]")?.value) || first;
+  const at = () => { const d = new Date(`${q("[data-pday]").value}T${q("[data-ptime]").value}`); return isNaN(d) ? null : d.getTime() / 1000; };
+  const show = () => {
+    const t = at(), p = pr(), busy = p.online && p.busy, info = q(".planinfo"), free = (queueData.at || Date.now()) + (p.idle_in || 0) * 60000;
+    const past = t != null && t * 1000 <= Date.now(), over = t != null && busy && t * 1000 < free;
+    info.classList.toggle("warnc", past || over);
+    info.textContent = t == null ? "" : past ? L("This time is over already") : over ? L("{0} is still printing then, until about {1}.", p.name, qClock(p.idle_in))
+      : [L("Starts {0}", planWhen(t)), en.minutes ? L("done about {0}", planEnd(t, en.minutes)) : ""].filter(Boolean).join(" · ") + (busy ? ". " + L("Confirm after the running print that the build plate is empty.") : "");
+    q("[data-pok]").disabled = t == null || past;
+  };
+  show(); w.addEventListener("input", show);
+  const send = (body, ok) => { sh.close(null); return qSave(api(`api/queue/${en.id}`, { method: "PATCH", body }), ok); };
+  w.onclick = async (e) => {
+    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
+    if (e.target.closest("[data-pdel]")) return send({ start_at: null }, L("The time was removed"));
+    if (!e.target.closest("[data-pok]")) return;
+    const t = at(), p = pr(), can = p.online && !p.busy;
+    if (can && SET().plan_ask !== false) {
+      const ok = await ask(`<p>${esc(L("The print starts by itself {0} on {1}. Nobody looks at the build plate before.", planWhen(t), p.name))}</p>${NOASK_PLAN()}`,
+        { title: L("Is the build plate empty and clean?"), ok: L("Yes, plan it"), warn: true, html: true, block: true });
+      if (!ok) return;
+      if (document.querySelector("#noaskplan")?.checked) await saveSettingsQuiet({ plan_ask: false });
+    }
+    send({ start_at: t, on: p.id, clear: can }, L("Planned: {0}", planWhen(t)));
+  };
+}
+const NOASK_PLAN = () => `<label class="noask"><input type="checkbox" id="noaskplan"> ${L("Don't show this again")}</label>`;
 // the nozzles the file was sliced for are on the printer (unknown on either side: allowed), as printqueue._noz_fits
 const qNoz = (fn, pn) => { const a = (fn || []).filter(Boolean), b = (pn || []).filter(Boolean); return !a.length || !b.length || a.every((x) => b.some((y) => Math.abs(x - y) < 0.01)); };
 // the nozzle(s) a file was sliced for, as "0.2 mm nozzle" (H2 files name both nozzles: each size once)
@@ -75,26 +127,31 @@ function drawQueue() {
     const when = sending ? `<span class="okc">${esc(L("Sending the print file to {0} …", sending.name))}</span>`
       : e.gone ? `<span class="warnc">${esc(L("The print file is no longer in the archive"))}</span>`
       : e.why ? `<span class="warnc">${esc(e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why))}</span>`
+      : e.start_at ? `<b class="qplan">${icon("clock")}${esc(L("Starts by itself {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}${e.minutes ? ` · ${esc(L("done about {0}", planEnd(e.start_at, e.minutes)))}` : ""}`
       : e.ready ? `<span class="okc">${esc(pname(e.ready))} · ${esc(L("free – clear the build plate, then start"))}</span>`
       : `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`;
     const dots = fs.map((x) => `<span class="qdot ${x.state}" title="${esc(`${x.name} · ${gkg(x.need)}${x.state === "none" ? " · " + L("not in storage") : x.state === "low" ? " · " + L("may not be enough") : ""}`)}">${sw(x.prod?.hex || x.fe.color)}</span>`).join("");
     const names = (xs) => xs.map((x) => x.name).join(", ");
     const warn = [miss.length ? L("Not in storage: {0}", names(miss)) : "", low.length ? L("May not be enough: {0}", names(low)) : ""].filter(Boolean);
+    const plan = !e.start_at || e.gone || sending ? "" : e.late ? esc(L("The printer is still printing then"))
+      : !e.clear ? esc(e.occupied ? L("Confirm after the running print that the build plate is empty.") : L("Is the build plate empty? Without your confirmation it does not start.")) + (e.occupied ? "" : ` <button type="button" class="small" data-qa="clear">${L("It is empty")}</button>`)
+      : e.mismatch ? esc(L("The loaded filament does not match. Load the right one before then.")) : "";
     const shop = miss.filter((x) => x.prod && !(insights?.shopping?.noted || []).some((y) => y.id === x.prod.id));
     const opts = q.printers.filter((p) => qFits(e.model, p.model) || p.id === e.printer);
-    return `<li class="qrow${e.ready ? " ready" : ""}${e.gone || e.why ? " qwait" : ""}" data-q="${e.id}" data-k="${e.id}" draggable="true">
+    return `<li class="qrow${e.ready ? " ready" : ""}${e.gone || e.why ? " qwait" : ""}${e.start_at ? " qplanned" : ""}" data-q="${e.id}" data-k="${e.id}" draggable="true">
       <span class="qgrip" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg></span>
       <span class="qthumb">${e.gone ? "" : `<img src="api/archive/${esc(e.sha)}/thumb?plate=${e.plate}" alt="" loading="lazy">`}</span>
       <span class="grow qmain"><span class="qname"><b>${esc(fileStem(e.name) || L("Print job"))}</b>${left(e) > 1 ? ` <span class="qcount">${left(e)}×</span>` : ""}</span>
         <span class="sub qmeta">${[e.plates > 1 ? L("Plate {0}", e.plate) : "", nozLabel(e.nozzles), e.grams ? gkg(e.grams) : "", e.minutes ? fmtMin(e.minutes) : "", e.done ? L("{0} printed", e.done) : ""].filter(Boolean).map(esc).join(" · ")}</span>
         <span class="qwhen">${when}</span>
+        ${plan ? `<span class="qwarn warnc">${plan}</span>` : ""}
         ${dots ? `<span class="qdots">${dots}</span>` : ""}
         ${warn.length ? `<span class="qwarn warnc">⚠︎ ${esc(warn.join(" · "))}${shop.length ? ` <button type="button" class="small" data-qa="shop">${L("Put on the shopping list")}</button>` : ""}</span>` : ""}
       </span>
       <span class="qside">
         ${(e.ready || e.held) && !sending ? `<button type="button" class="${e.ready ? "primary " : ""}small" data-qa="start">${L("Start")}</button>` : ""}
-        ${q.printers.length > 1 && !e.gone ? `<select data-qa="printer" aria-label="${esc(L("Printer"))}"><option value="">${esc(L("Next free printer"))}</option>${opts.map((p) => `<option value="${esc(p.id)}"${p.id === e.printer ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}
-        <span class="qbtns"><button type="button" class="small icon" data-qa="up" aria-label="${esc(L("Move up"))}"${i ? "" : " disabled"}>↑</button><button type="button" class="small icon" data-qa="down" aria-label="${esc(L("Move down"))}"${i < es.length - 1 ? "" : " disabled"}>↓</button><button type="button" class="small icon" data-qa="more" aria-label="${esc(L("More"))}">…</button></span>
+        ${q.printers.length > 1 && !e.gone && !e.start_at ? `<select data-qa="printer" aria-label="${esc(L("Printer"))}"><option value="">${esc(L("Next free printer"))}</option>${opts.map((p) => `<option value="${esc(p.id)}"${p.id === e.printer ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}
+        <span class="qbtns">${adv && !advPwMissing() && !sending && (e.start_at || !e.gone && e.fits?.length) ? `<button type="button" class="small icon${e.start_at ? " on" : ""}" data-qa="plan" title="${esc(e.start_at ? L("Change the time") : L("Start at a set time"))}" aria-label="${esc(e.start_at ? L("Change the time") : L("Start at a set time"))}">${icon("clock")}</button>` : ""}<button type="button" class="small icon" data-qa="up" aria-label="${esc(L("Move up"))}"${i ? "" : " disabled"}>↑</button><button type="button" class="small icon" data-qa="down" aria-label="${esc(L("Move down"))}"${i < es.length - 1 ? "" : " disabled"}>↓</button><button type="button" class="small icon" data-qa="more" aria-label="${esc(L("More"))}">…</button></span>
       </span></li>`;
   };
   // the rows glide to their new places; their pictures are kept (loading them again flickered), and so is the focus of an arrow
@@ -106,7 +163,7 @@ function drawQueue() {
     ${adv ? advPwMissing() ? `<p class="sub qadv">${esc(L("Prints start from the queue only with an app password."))} <a href="#" data-pwset>${esc(L("Set password"))}</a></p>` : ""
       : `<p class="sub qadv">${esc(L("Prints start from the queue only with the advanced control."))} <a href="#" data-advguide>${esc(L("How to turn it on"))}</a> · <a href="#" data-qhide>${esc(L("Hide"))}</a></p>`}
     ${SET().archive === false ? `<p class="sub qadv">${esc(L("The queue keeps its print files in the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></p>` : ""}
-    ${es.length ? `${prs}<ol class="qlist">${es.map(row).join("")}</ol>` : `<p class="sub qempty">${L("Drag sliced print files (.gcode.3mf) here, or add them from Prints.")}<br>${L("They are printed from the top. When a printer is free, PixxelSpool lets you know and you confirm the start.")}</p>`}`);
+    ${es.length ? `${prs}<ol class="qlist">${es.map(row).join("")}</ol>` : `<p class="sub qempty">${L("Drag sliced print files (.gcode.3mf) here, or add them from Prints.")}<br>${L("They are printed from the top. When a printer is free, PixxelSpool lets you know and you confirm the start.")} ${adv ? L("With the clock you set a time at which a print starts by itself.") : ""}</p>`}`);
   box.querySelectorAll(".qthumb img").forEach((i) => { const p = pics.get(i.closest("[data-q]").dataset.q + i.getAttribute("src")); if (p && p !== i) i.replaceWith(p); else i.onerror = () => i.remove(); });
   if (at && !foc.isConnected) { const b = ["up", "down"].map((x) => box.querySelector(`[data-q="${at[0]}"] [data-qa="${x}"]:enabled`)); (at[1] === "up" ? b[0] || b[1] : b[1] || b[0])?.focus({ preventScroll: true }); }
   flipPlay(box, ".qrow", was, queueLead);
@@ -141,6 +198,8 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
     const id = +li.dataset.q, en = queueData.entries.find((x) => x.id === id); if (!en) return;
     const ids = queueData.entries.map((x) => x.id), i = ids.indexOf(id);
     if (b.dataset.qa === "start") return printAgain(en.sha, { printerId: en.ready || en.held, plate: en.plate, prefer: en.prefer, queue: id });
+    if (b.dataset.qa === "plan") return planAsk(en);
+    if (b.dataset.qa === "clear") return qSave(api(`api/queue/${id}`, { method: "PATCH", body: { clear: true } }), L("Confirmed"));
     if (b.dataset.qa === "up" || b.dataset.qa === "down") {
       const j = i + (b.dataset.qa === "up" ? -1 : 1); if (j < 0 || j >= ids.length) return;
       [ids[i], ids[j]] = [ids[j], ids[i]]; queueMoved(id);

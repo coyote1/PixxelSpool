@@ -333,6 +333,8 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         for kind, name in chk.execute("SELECT type, name FROM sqlite_master WHERE type IN ('trigger', 'view')").fetchall():
             chk.execute(f'DROP {kind.upper()} IF EXISTS "{name.replace(chr(34), chr(34) * 2)}"')
         chk.execute("DROP TABLE IF EXISTS passkeys")     # nor do its passkeys, not even for a moment
+        if "start_at" in {r[1] for r in chk.execute("PRAGMA table_info(queue)")}:       # nor planned prints: a printer must not start because of a backup
+            chk.execute("UPDATE queue SET start_at = NULL, clear = NULL")
         chk.commit(); chk.close()
         srcc, dstc = sqlite3.connect(tmp), db.connect()
         try:

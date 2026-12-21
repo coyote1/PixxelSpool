@@ -385,7 +385,9 @@ CREATE TABLE IF NOT EXISTS queue (
     copies INTEGER NOT NULL DEFAULT 1,
     done INTEGER NOT NULL DEFAULT 0,
     prefer TEXT NOT NULL DEFAULT '{}',
-    added TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    added TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    start_at REAL,
+    clear TEXT
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY,
