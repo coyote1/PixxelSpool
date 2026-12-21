@@ -236,7 +236,7 @@ function fillSettings() {
   $("#upauto").checked = st.auto_security !== false;
   if (!$("#haclim").contains(document.activeElement)) drawClimateCfg();
   $("#spoolcount").textContent = st.empty_spools ?? 0; drawReaderTool(); drawBambuInfo(); drawOptSums(); drawHost();
-  set("#setTight", st.tight_pct ?? 15); set("#setMinAll", st.min_stock_all ?? 0); set("#setAmsHum", st.ams_hum_max ?? 0); set("#setReturn", st.return_min ?? 0);
+  set("#setTight", st.tight_pct ?? 15); set("#setMinAll", st.min_stock_all ?? 0); set("#setAmsHum", st.ams_hum_max || ""); set("#setReturn", st.return_min ?? 0);
   set("#setDryDry", st.dry_weeks_dry); set("#setDryOther", st.dry_weeks_other);
   $("#dryon").checked = st.dry_on !== false;
   $("#minnotice").checked = st.min_notice !== false; $("#roomnotice").checked = st.room_notice !== false; $("#amshumon").checked = st.ams_hum_on !== false;

@@ -7,7 +7,6 @@
  "+{0} 14 days after delivery": "+{0} s’ajoutent 14 jours après la livraison",
  "+{0} pending": "+{0} en attente",
  "+{0} to the shopping list": "+{0} sur la liste d'achats",
- "0 = automatic by the loaded material": "0 = automatique selon le matériau chargé",
  "0.2 mm nozzle not recommended": "Buse de 0,2 mm déconseillée",
  "0.6 mm nozzle recommended": "Buse de 0,6 mm recommandée",
  "1 GB": "1 Go",
@@ -76,7 +75,6 @@
  "A4 sheet": "Feuille A4",
  "Access on the go (optional)": "Accès en déplacement (facultatif)",
  "AMS": "AMS",
- "AMS humidity limit": "Limite d'humidité de l'AMS",
  "AMS slot not found": "Emplacement AMS introuvable",
  "AMS slots": "Emplacements AMS",
  "AMS: load and unload, read a slot again, tell the printer which spool is in it, start and stop drying": "AMS : charger et décharger, relire un emplacement, indiquer à l'imprimante quelle bobine s'y trouve, lancer et arrêter le séchage",
@@ -4589,5 +4587,8 @@
  "Newer firmware for {0}: {1} (installed: {2})": "Firmware plus récent pour {0} : {1} (installé : {2})",
  "Firmware": "Firmware",
  "Newer: {0}": "Plus récent : {0}",
- "as of {0}": "au {0}"
+ "as of {0}": "au {0}",
+ "Notify me from": "Prévenir à partir de",
+ "Leave it empty and the material in the AMS decides: 50 % for PLA, 30 % for PETG, ABS and ASA, 20 % for nylon, PC, TPU and PVA. With mixed filaments the most sensitive one counts. Or enter your own limit.": "Laisse vide, et c’est la matière dans l’AMS qui décide : 50 % pour le PLA, 30 % pour le PETG, l’ABS et l’ASA, 20 % pour le nylon, le PC, le TPU et le PVA. Avec plusieurs filaments, c’est le plus sensible qui compte. Ou indique ta propre limite.",
+ "Humidity limit in the AMS": "Limite d’humidité dans l’AMS"
 }

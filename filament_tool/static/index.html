@@ -78,7 +78,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
   <section id="tools" hidden>
     <div class="opthead"><div class="search optsearch"><input id="optq" type="search" placeholder="Search" aria-label="Search settings" autocomplete="off"></div></div>
     <div class="optwrap">
-    <nav id="optnav" class="optnav" aria-label="Categories"></nav>
+    <div class="optnavbox"><nav id="optnav" class="optnav" aria-label="Categories"></nav></div>
     <div id="optmain">
     <div id="optelse" class="optelse" hidden></div>
     <div class="optcat" data-cat="stock" data-ico="box">
@@ -185,7 +185,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <h3>Humidity and room air</h3>
           <div class="optcard">
             <div class="optrow"><span>Humidity in the AMS too high</span><label class="tgl"><input type="checkbox" role="switch" id="amshumon" aria-label="Humidity in the AMS too high"><span class="tglui" aria-hidden="true"></span></label></div>
-            <div id="amshumrow"><div class="optrow"><span>AMS humidity limit<small class="ohint">0 = automatic by the loaded material</small></span><span><input id="setAmsHum" type="number" min="0" max="90" inputmode="numeric"> %</span></div></div>
+            <div id="amshumrow"><div class="optrow"><span>Notify me from<small class="ohint">Leave it empty and the material in the AMS decides: 50 % for PLA, 30 % for PETG, ABS and ASA, 20 % for nylon, PC, TPU and PVA. With mixed filaments the most sensitive one counts. Or enter your own limit.</small></span><span class="nobr"><input id="setAmsHum" type="number" min="0" max="90" inputmode="numeric" placeholder="Auto" aria-label="Humidity limit in the AMS"> %</span></div></div>
             <div class="optrow"><span>Room air too bad<small class="ohint">CO₂ or fine dust above the limit for 10 minutes. You choose sensors and limits under Home Assistant.</small></span><label class="tgl"><input type="checkbox" role="switch" id="roomnotice" aria-label="Room air too bad"><span class="tglui" aria-hidden="true"></span></label></div>
           </div>
     </div>

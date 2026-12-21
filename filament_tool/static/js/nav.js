@@ -366,8 +366,8 @@ function chipFade(g) {
   g.classList.toggle("fade-l", max > 1 && g.scrollLeft > 1);
   g.classList.toggle("fade-r", max > 1 && g.scrollLeft < max - 1);
 }
-document.addEventListener("scroll", (e) => { if (e.target.classList?.contains("seg-chips")) chipFade(e.target); }, { capture: true, passive: true });
-if (window.ResizeObserver) { const ro = new ResizeObserver((es) => es.forEach((x) => chipFade(x.target))); document.querySelectorAll(".seg-chips").forEach((g) => ro.observe(g)); }
+document.addEventListener("scroll", (e) => { if (e.target.classList?.contains("seg-chips") || e.target.id === "optnav") chipFade(e.target); }, { capture: true, passive: true });
+if (window.ResizeObserver) { const ro = new ResizeObserver((es) => es.forEach((x) => chipFade(x.target))); document.querySelectorAll(".seg-chips, #optnav").forEach((g) => ro.observe(g)); }
 // not the copy of a row inside the lens itself: it got a second knob of its own, a pale pill under the glass
 const KNOB_GROUPS = [".seg", "#optnav", ".seg-chips", ".rangeseg"].map((x) => x + ":not(.lenscopy)").join(", "), knobMem = new Map();
 function knobRect(b) { return { left: b.offsetLeft, top: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight }; }

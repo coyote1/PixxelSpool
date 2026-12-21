@@ -124,7 +124,7 @@ function amsItem(t, short = false) {
     ${!sp && t.tray_uuid ? `<i class="lbreak"></i><button class="primary small" data-adopt="${esc(t.entity)}" data-printer="${esc(t.printer || "")}">${t.match?.has_seed ? L("Link") : L("Add to storage")}</button>` : ""}
     </li>`;
 }
-// humidity limit for an AMS by the loaded material: nylon/PC/TPU/PVA 20 %, PETG/ABS/ASA 30 %, PLA and others 40 %;
+// humidity limit for an AMS by the loaded material: nylon/PC/TPU/PVA 20 %, PETG/ABS/ASA 30 %, PLA and others 50 %;
 // an own limit from the options wins
 function amsHumLimit(ams) {
   const need = (t) => { const m = `${t.type || ""} ${t.spool?.line || ""}`.toUpperCase();

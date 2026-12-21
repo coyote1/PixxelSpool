@@ -116,9 +116,10 @@ async function applyCabs(quiet) {   // true when the layout was saved; quiet: in
 }
 $("#cabapply").onclick = () => applyCabs();
 // Options › Alerts: every change counts right away
-[["setLow", "low_remain_pct"], ["setTight", "tight_pct"], ["setAmsHum", "ams_hum_max"], ["setReturn", "return_min"], ["setReaderLow", "reader_low_pct"],
+[["setLow", "low_remain_pct"], ["setTight", "tight_pct"], ["setReturn", "return_min"], ["setReaderLow", "reader_low_pct"],
   ["setDryDry", "dry_weeks_dry"], ["setDryOther", "dry_weeks_other"]].forEach(([id, key]) => ($("#" + id).onchange = (e) => { if (e.target.value !== "") saveSettings({ [key]: e.target.value }).then(() => refresh()); }));
 [["minnotice", "min_notice"], ["amshumon", "ams_hum_on"], ["roomnotice", "room_notice"]].forEach(([id, key]) => ($("#" + id).onchange = (e) => saveSettings({ [key]: e.target.checked })));
+$("#setAmsHum").onchange = (e) => saveSettings({ ams_hum_max: e.target.value || 0 }).then(() => refresh());      // empty: the loaded material decides
 $("#setMinAll").onchange = () => saveSettings({ min_stock_all: $("#setMinAll").value }).then(() => refresh());   // #83: own card under Shopping
 $("#setKeep").onchange = () => saveSettings({ backup_keep_days: $("#setKeep").value });
 document.querySelectorAll("[data-spooldelta]").forEach((b) => (b.onclick = () => saveSettings({ empty_spools_delta: +b.dataset.spooldelta })));

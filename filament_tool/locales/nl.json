@@ -7,7 +7,6 @@
  "+{0} 14 days after delivery": "+{0} komen 14 dagen na levering erbij",
  "+{0} pending": "+{0} in afwachting",
  "+{0} to the shopping list": "+{0} op de inkooplijst",
- "0 = automatic by the loaded material": "0 = automatisch op basis van het geladen materiaal",
  "0.2 mm nozzle not recommended": "0,2 mm-nozzle niet aanbevolen",
  "0.6 mm nozzle recommended": "0,6 mm-nozzle aanbevolen",
  "1 GB": "1 GB",
@@ -76,7 +75,6 @@
  "A4 sheet": "A4-vel",
  "Access on the go (optional)": "Toegang onderweg (optioneel)",
  "AMS": "AMS",
- "AMS humidity limit": "Vochtigheidslimiet AMS",
  "AMS slot not found": "AMS-plek niet gevonden",
  "AMS slots": "AMS-sleuven",
  "AMS: load and unload, read a slot again, tell the printer which spool is in it, start and stop drying": "AMS: laden en ontladen, een sleuf opnieuw lezen, de printer vertellen welke spoel erin zit, drogen starten en stoppen",
@@ -4589,5 +4587,8 @@
  "Newer firmware for {0}: {1} (installed: {2})": "Nieuwere firmware voor {0}: {1} (geïnstalleerd: {2})",
  "Firmware": "Firmware",
  "Newer: {0}": "Nieuwer: {0}",
- "as of {0}": "stand {0}"
+ "as of {0}": "stand {0}",
+ "Notify me from": "Melden vanaf",
+ "Leave it empty and the material in the AMS decides: 50 % for PLA, 30 % for PETG, ABS and ASA, 20 % for nylon, PC, TPU and PVA. With mixed filaments the most sensitive one counts. Or enter your own limit.": "Laat leeg, dan beslist het materiaal in de AMS: 50 % bij PLA, 30 % bij PETG, ABS en ASA, 20 % bij nylon, PC, TPU en PVA. Bij gemengde filamenten telt het gevoeligste. Of vul je eigen grens in.",
+ "Humidity limit in the AMS": "Vochtgrens in de AMS"
 }

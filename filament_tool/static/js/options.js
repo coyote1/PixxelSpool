@@ -127,7 +127,7 @@ function filterOpts() {
   if (q && hits === 1 && !more) document.querySelector("#tools .optcat:not([hidden]) > .tool:not([hidden])")?.classList.add("open");
   $("#optnav").querySelectorAll("button").forEach((b) => b.classList.toggle("on", !q && b.dataset.cat === optCat));
   // phones: keep the active chip visible in the scrolling row
-  chipInView($("#optnav"));
+  chipInView($("#optnav")); chipFade($("#optnav"));
   if (optCat === "system" && !q) loadSysCards();
 }
 $("#optq").oninput = filterOpts;

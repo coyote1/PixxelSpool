@@ -52,7 +52,7 @@ img.printerpic { object-fit: contain; border-radius: 6px; }
 .optnav { position: sticky; top: calc(var(--headh, 64px) + 12px); display: flex; flex-direction: column; gap: 2px; }
 .optnav button { display: flex; align-items: center; gap: 10px; text-align: left; background: transparent; border: 0; border-radius: 8px;
                  padding: 9px 12px; font-size: 15px; color: var(--quiet); }
-.optnav button:hover { background: var(--empty); color: var(--ink); }
+@media (hover: hover) { .optnav button:hover { background: var(--empty); color: var(--ink); } }
 .optnav button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px var(--line); }
 .optnav button.on .icon { color: var(--accent-ink); }
 #tools h2.optgroup { margin: 0 0 10px; }
