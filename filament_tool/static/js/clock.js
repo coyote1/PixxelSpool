@@ -78,7 +78,7 @@ function setupClock(id) {
   const PAGES = [[0, L("off")], ...[3, 5, 8, 10, 15, 20, 30].map((s) => [s, L("{0} s", s)]), [60, L("{0} min", 1)]];
   const opts = (list, cur) => list.map(([v, t]) => `<option value="${v}"${v === cur ? " selected" : ""}>${esc(t)}</option>`).join("");
   // notices of PixxelSpool: once when they come, or in turn while unread; dragged (or with the arrow) from one side to the other
-  const still1 = (k) => k === "attention" ? 6 : k === "done" ? 12 : 30;        // the picture in the list: the tick, running text from its start
+  const still1 = (k) => k === "attention" ? 6 : k === "weight" ? 14 : k === "done" ? 12 : 30;        // the picture in the list: the tick, running text from its start
   const DONE = [["name", L("Name")], ["project", L("Project")], ["time", L("Duration")], ["grams", L("Used in {0}", WUNIT())], ["cost", L("Cost")], ["printer", L("Printer")]];
   // notices of PixxelSpool: once when they come, or in turn while unread; dragged (or with the arrow) from one side to the other
   const MOV = [["attention", L("Printer needs you"), L("Error, filament short, clear the plate")], ["air", L("Moisture"), L("Too humid, dried, open a window")],
@@ -109,7 +109,7 @@ function setupClock(id) {
   const prs = overview?.printers || [], src = clockSources(r0);
   const body = `<div class="clockface"><canvas width="640" height="160" role="img" aria-label="${esc(L("Preview"))}"></canvas></div>
     <div class="clockcols"><section><h4>${L("When something happens")}</h4><p class="sub">${esc(L("How long it stays on the display."))}</p>
-      ${line("scan", L("Spool scanned"), L("Color and slot, or new, unknown"), HOLDS)}${line("weight", L("Spool on the scale"), L("What is left, live"), HOLDS)}
+      ${line("scan", L("Spool scanned"), L("Color and slot, or new, unknown"), HOLDS)}${line("weight", L("Spool on the scale"), L("First its slot, then what is left and the slot in turn"), HOLDS)}
       ${line("back", L("Put back"), L("It came out of the AMS"), HOLDS)}${line("empty", L("Spool empty"), L("Marked as empty"), HOLDS)}
       ${line("done", L("Print finished"), L("Also a pause or stop"), HOLDS)}
       ${chips(L("Then"), DONE.map(([k, t]) => chip(`data-cd="${k}"`, cfg.done_show?.includes(k), t)).join(""))}

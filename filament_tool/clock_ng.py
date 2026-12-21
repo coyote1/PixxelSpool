@@ -52,7 +52,7 @@ TONES = {"ok": "ok:d=16,o=5,b=180:g",                      # a spool scanned, on
 
 def tone(k: str) -> dict:
     """The tone of a view of clocks.py."""
-    kind = ("ok" if k in ("spool", "weight") else "done" if k in ("done", "dried") else "err" if k == "error"
+    kind = ("ok" if k in ("spool", "weight", "weighing") else "done" if k in ("done", "dried") else "err" if k == "error"
             else k if k in ("back", "new", "empty") else "attn")
     return {"rtttl": TONES[kind]}
 QUIET_VIEWS = ("weight", "print", "climate", "clock")      # they come by themselves, no sound
@@ -167,9 +167,16 @@ def _lzw(px: list, index: dict, bits: int) -> bytes:
     return bytes(out + b"\x00")
 
 
+def _changed(a: list, b: list) -> tuple:
+    """The smallest part of picture b that is not as in a: x0, y0, x1, y1."""
+    at = [(x, y) for y, (p, q) in enumerate(zip(a, b)) for x, (c, d) in enumerate(zip(p, q)) if c != d] or [(0, 0)]
+    xs, ys = [x for x, _ in at], [y for _, y in at]
+    return min(xs), min(ys), max(xs) + 1, max(ys) + 1
+
+
 def gif(px: list, more: Optional[list] = None, ms=100) -> str:
     """A data URL of a GIF with these pixels (rows of (r, g, b)); more: further pictures, ms each (or a list, one per
-    picture), again and again."""
+    picture), again and again. Of each only what is different from the one before (NG takes 8 KB per message on a TC001)."""
     frames = [px] + (more or [])
     colors = sorted({c for f in frames for row in f for c in row})
     bits = max(2, (len(colors) - 1).bit_length())
@@ -184,7 +191,8 @@ def gif(px: list, more: Optional[list] = None, ms=100) -> str:
         if more:
             each = ms[i] if isinstance(ms, (list, tuple)) else ms
             out += b"\x21\xf9\x04\x04" + struct.pack("<H", max(2, int(each) // 10)) + b"\x00\x00"
-        out += b"\x2c" + struct.pack("<HHHHB", 0, 0, w, h, 0) + _lzw(f, index, bits)
+        x0, y0, x1, y1 = (0, 0, w, h) if not i else _changed(frames[i - 1], f)
+        out += b"\x2c" + struct.pack("<HHHHB", x0, y0, x1 - x0, y1 - y0, 0) + _lzw([row[x0:x1] for row in f[y0:y1]], index, bits)
     out += b"\x3b"
     return "data:image/gif;base64," + base64.b64encode(bytes(out)).decode()
 
@@ -251,6 +259,37 @@ def _wide(view: dict) -> Optional[dict]:
     return {"icon": gif(frames[0], frames[1:], ms if len(frames) > 1 else clock_wide.MS)}
 
 
+def _fits(s: str) -> Optional[tuple]:
+    """Font and first row of a text next to the spool on 32 x 8, None: too long for one picture."""
+    if s and clock_wide.plain(s) == s.upper():
+        for font, y in ((clock_wide.BIG, 0), (clock_wide.SMALL, 1)):
+            if clock_wide.width(font, s) <= 24:
+                return font, y
+    return None
+
+
+def _narrow(colors: list, pages: list, ms: int) -> dict:
+    """One GIF for the whole display of 32 x 8: per page a text next to the turning spool, its unit (small)
+    and what draws the line below."""
+    out, small = [], clock_wide.SMALL
+    for text, unit, below in pages:
+        font, y = _fits(text)
+        w = clock_wide.width(font, text) + (1 + clock_wide.width(small, unit) if unit else 0)
+        for i in range(PAGE):
+            s = clock_wide.Screen(32, 8)
+            for j, row in enumerate(_spool(colors, i * 2 * math.pi / PAGE)):
+                s.px[j][:8] = row
+            x = s.text(font, 8 + max(0, 24 - w) // 2, y, text, WHITE)
+            s.text(small, x, 2, unit, QUIET, 32)
+            if below:
+                below(s, i)
+            out.append(s.px)
+    return {"icon": gif(out[0], out[1:], ms)}
+
+
+PAGE = 16               # pictures of a page
+
+
 def _payload(view: dict) -> Optional[dict]:
     k, c, t = view.get("k"), view.get("c") or [], str(view.get("t") or "")
     if k == "spool":        # with "p": what is left of it, as a bar (a running-out spool)
@@ -263,11 +302,22 @@ def _payload(view: dict) -> Optional[dict]:
         return {"icon": _turning(c), "text": [{"text": t, "color": _hex(GREEN)}] + ([{"text": " " + str(view["t2"]), "color": _hex(WHITE)}] if view.get("t2") else [])}
     if k == "unknown":
         return {"icon": gif(_shape(ASK, AMBER, 1)), "text": t, "textColor": _hex(AMBER)}
+    if k == "weighing":     # its slot, below it a light runs to and fro until the weight is there
+        if _fits(t):
+            return _narrow(c, [(t, "", lambda s, i: s.runner(9, 7, 23, i / PAGE, AMBER, 6))], 100)
+        return {"icon": _turning(c), "text": t, "textColor": _hex(WHITE)}
+    slot = str(view.get("s") or "") if k == "weight" and view.get("st") else ""
+    if slot:                # the weight is there: in turn with the slot
+        p, g = view.get("p"), str(view.get("g", ""))
+        unit = "" if str(view.get("t") or "g") == "g" else str(view["t"]).upper()
+        if _fits(g) and _fits(slot):
+            bar = None if p is None else lambda s, i: s.bar(9, 7, 23, p, RED if p <= 10 else _main(c))
+            return _narrow(c, [(g, unit, bar), (slot, "", None)], 130)
     if k == "weight":
         p = view.get("p")
         unit = "" if str(view.get("t") or "g") == "g" else str(view["t"])        # grams: the number alone, like in the preview of its window
         return {"icon": _turning(c), "text": [{"text": str(view.get("g", "")), "color": _hex(WHITE if view.get("st") else QUIET)}]
-                + ([{"text": unit, "color": _hex(QUIET)}] if unit else []),
+                + ([{"text": unit, "color": _hex(QUIET)}] if unit else []) + ([{"text": "  " + slot, "color": _hex(WHITE)}] if slot else []),
                 **({"progress": int(round(p)), "progressColor": _hex(RED if p <= 10 else _main(c)), "progressTrackColor": _hex(TRACK)} if p is not None else {})}
     if k == "dried":            # the spool in its color
         return {"icon": _turning(c), "text": t, "textColor": _hex(GREEN)}
@@ -528,7 +578,8 @@ def _sync(r: dict, st: dict) -> None:
 
 def _run() -> None:
     while True:
-        time.sleep(1)
+        clocks.wake.wait(1)         # a new message goes out at once
+        clocks.wake.clear()
         try:
             mine = [r for r in clocks._clocks() if r.get("via") == "ng"]
             for r in mine:

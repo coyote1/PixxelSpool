@@ -3,7 +3,7 @@
 To PixxelSpool it is a wireless reader (wireless_reader.py) without a reader; clock_ng.py talks to it over its HTTP API.
 What it shows:
 
-- messages: a scanned spool with its slot, the weight on a PixxelScale, what to put back, an empty spool, a finished print,
+- messages: a scanned spool with its slot, the weight on a PixxelScale (its slot while it is weighed, then both in turn), what to put back, an empty spool, a finished print,
   and the notices of PixxelSpool that are put there. Each has a time of its own, after that the next one comes
 - in between, in turn with the apps of the clock: the print, the climate of the room, the notices put there
 
@@ -49,7 +49,8 @@ DEFAULTS = {"of": None,         # whose scans and weights: None = all, else ids 
             "sound": False,
             "temp_off": -6.0,   # its sensor sits next to the warm display
             "temp_auto": False}     # temp_off learnt from a room sensor of Home Assistant (_learn)
-FIRST_S = 5             # a spool on a scale: that long its slot, then the weight
+FIRST_S = 5             # a new or unknown spool on a scale: that long what it is, then the weight
+WEIGH_S = 20            # a known one: its slot and that it is being weighed until the weight is there, at most this long
 QUEUE = 16              # messages waiting at most (the test of every view fits)
 NEWS_G = 15             # this much heavier or lighter on the scale: somebody does something there
 ROOM_S = 180            # its climate values count this long
@@ -64,6 +65,7 @@ WORDS = {"new": {"de": "NEU", "en": "NEW", "es": "NUEVA", "fr": "NEUF", "nl": "N
          "error": {"de": "FEHLER", "en": "ERROR", "es": "ERROR", "fr": "ERREUR", "nl": "FOUT"},
          "stop": {"de": "STOPP", "en": "STOP", "es": "PARADO", "fr": "STOP", "nl": "STOP"},
          "pause": {"de": "PAUSE", "en": "PAUSE", "es": "PAUSA", "fr": "PAUSE", "nl": "PAUZE"},
+         "weighing": {"de": "WIEGT", "en": "WEIGHING", "es": "PESANDO", "fr": "PESEE", "nl": "WEEGT"},
          "known": {"de": "BEKANNT", "en": "KNOWN", "es": "CONOCIDA", "fr": "CONNUE", "nl": "BEKEND"},
          "short": {"de": "ZU WENIG", "en": "TOO LITTLE", "es": "FALTA", "fr": "MANQUE", "nl": "TE WEINIG"},
          "tight": {"de": "KNAPP", "en": "TIGHT", "es": "JUSTO", "fr": "JUSTE", "nl": "KRAP"},
@@ -78,6 +80,7 @@ WORDS = {"new": {"de": "NEU", "en": "NEW", "es": "NUEVA", "fr": "NEUF", "nl": "N
 BUSY = {"prepare", "running", "pause", "slicing", "init"}
 
 _lock = threading.RLock()
+wake = threading.Event()        # another message is on the display: clock_ng.py sends it at once
 _st: dict = {}          # clock id -> {"rev", "id", "msgs", "told", "temp", "hum", "at"} (not saved)
 _scale: dict = {}       # scale id -> {"on", "g", "news": when somebody last did something there}
 _jobs: dict = {}        # printer id -> state seen last
@@ -193,6 +196,7 @@ def _changed(st: dict) -> None:
         m = st["msgs"][0]
         m["until"] = math.inf if m["hold"] < 0 else time.monotonic() + m["hold"]
     st["rev"] += 1
+    wake.set()
 
 
 def _drop(rid: str, gone: Callable[[dict], bool]) -> None:
@@ -240,15 +244,41 @@ def scanned(source: str, res: Optional[dict]) -> None:
         sid = ((res or {}).get("spool") or {}).get("id")
         src = wireless_reader.entry(source)
         weighs = bool(src and src.get("kind") == "scale" and scales.ready(src))
+        slot = str(((res or {}).get("spool") or {}).get("slot_id") or "")       # where it belongs, not the holder it hangs on
+        weighing = {"k": "weighing", "c": view.get("c"), "t": slot or view["t"], "w": word("weighing")} if weighs and sid and view["k"] in ("spool", "back", "done") else None
         for r in clocks:
             hold = config(r)["scan"]
             if weighs and hold and config(r)["weight"]:         # its weight comes next, the slot once more when it is taken off
+                if weighing:        # until arrived()
+                    _drop(r["id"], lambda m: m["spool"] == sid and m["what"] == "back")
+                    _push(r, "scan", weighing, WEIGH_S, sid, live=True, src=source)
+                    continue
                 hold = FIRST_S if hold < 0 else min(hold, FIRST_S)
             if sid:         # it is in somebody's hand: no need to ask for it any longer
                 _drop(r["id"], lambda m: m["spool"] == sid and m["what"] == "back")
             _push(r, "scan", view, hold, sid, live=True, src=source)
     except Exception:       # a display must never stop a scan
         log.exception("scan not shown")
+
+
+def _weighing(scale: dict) -> Callable[[dict], bool]:
+    """The message that a spool is being weighed on this scale."""
+    return lambda m: m["view"]["k"] == "weighing" and m["src"] == scale["id"]
+
+
+def arrived(scale: dict, grams) -> None:
+    """The weight of the spool scanned last is there (the scale beeps now): it takes over from "being weighed"."""
+    try:
+        with _lock:
+            waits = [r["id"] for r in _clocks() if any(map(_weighing(scale), _state(r["id"])["msgs"]))]
+        if not waits:
+            return
+        _scale.setdefault(scale["id"], {})["on"] = False        # news, even if the same spool hung there before
+        _weighed(scale, {"on": True, "grams": grams, "steady": True})
+        for rid in waits:
+            _drop(rid, _weighing(scale))
+    except Exception:
+        log.exception("weight not shown")
 
 
 def weighed(scale: dict, p: dict) -> dict:
@@ -269,7 +299,7 @@ def _weighed(scale: dict, p: dict) -> dict:
         if st.pop("on", False):
             view = None if scale.get("at") else _spool_view((scale.get("on") or {}).get("spool"))
             for r in clocks:
-                _drop(r["id"], lambda m: m["key"] == key)
+                _drop(r["id"], lambda m: m["key"] == key or _weighing(scale)(m))
                 if view and view["k"] == "spool":        # taken off: where does it go now?
                     _push(r, "scan", view, spool=scale["on"]["spool"], live=True)
         return {}
@@ -288,8 +318,9 @@ def _weighed(scale: dict, p: dict) -> dict:
     oz = settings.load().get("weight_unit") == "oz"
     view = {"k": "weight", "c": _hex((about.get("color") or {}).get("colors"), about.get("hex")), "g": round(rest / OZ) if oz else rest,
             "t": "oz" if oz else "g", "st": p.get("steady") is True, **({"n": _plain(about["spool_name"], 30)} if about.get("spool_name") else {}), **({"p": round(min(100, rest * 100 / net), 1)} if net and tare is not None else {})}
+    full = {**view, "s": str(about["slot"])} if about.get("slot") else view        # in turn with its slot, where the clock shows slots
     for r in clocks:
-        cst = _state(r["id"])
+        cst, view = _state(r["id"]), full if config(r)["scan"] else {k: v for k, v in full.items() if k != "s"}
         with _lock:
             m = next((m for m in cst["msgs"] if m["key"] == key), None)
             told = cst.setdefault("told", {})
@@ -851,7 +882,8 @@ def test(rid: str, what: str = "") -> int:
     views = [("scan", {"k": "spool", "c": c1, "t": str(s["one"]["slot_id"]), **n1}),
              ("scan", {"k": "new", "c": c2, "t": word("new"), "t2": str(s["two"]["slot_id"])}),
              ("scan", {"k": "unknown", "t": word("unknown")}),
-             ("weight", {"k": "weight", "c": c1, "g": 26 if oz else 742, "t": "oz" if oz else "g", "p": 74.2, "st": True, **n1}),
+             ("weight", {"k": "weighing", "c": c1, "t": str(s["one"]["slot_id"]), "w": word("weighing")}),
+             ("weight", {"k": "weight", "s": str(s["one"]["slot_id"]), "c": c1, "g": 26 if oz else 742, "t": "oz" if oz else "g", "p": 74.2, "st": True, **n1}),
              ("back", {"k": "back", "c": c2, "t": str(s["two"]["slot_id"]), **n2}),
              ("empty", {"k": "empty", "c": c1, "t": word("empty"), **n1}),
              ("done", {"k": "done", "c": c1, "t": "", "more": _done_more(cfg["done_show"], {
@@ -863,7 +895,7 @@ def test(rid: str, what: str = "") -> int:
     views = [(k, v) for k, v in views if (k == what if what else cfg[k])]
     if what and not views:
         raise ValueError("Unknown view")
-    sec = lambda v: 4 if v["k"] == "climate" else 8 if v["k"] == "print" else 5 if v["k"] == "new" else DEMO_S + 5 * len(v.get("more") or [])       # several pictures in one
+    sec = lambda v: 4 if v["k"] == "climate" else 8 if v["k"] == "print" else 5 if v["k"] == "new" or v.get("s") else DEMO_S + 5 * len(v.get("more") or [])       # several pictures in one
     with _lock:
         _drop(rid, lambda m: m["what"] == "test")
         for i, (k, v) in enumerate(views):

@@ -99,11 +99,12 @@ def plain(s: str) -> str:
 
 
 class Screen:
-    def __init__(self) -> None:
-        self.px = [[(0, 0, 0)] * W for _ in range(H)]
+    def __init__(self, w: int = W, h: int = H) -> None:
+        self.w, self.h = w, h
+        self.px = [[(0, 0, 0)] * w for _ in range(h)]
 
     def set(self, x: int, y: int, c: tuple) -> None:
-        if 0 <= x < W and 0 <= y < H:
+        if 0 <= x < self.w and 0 <= y < self.h:
             self.px[y][x] = c
 
     def rows(self, x: int, y: int, rows, c: tuple, k: int = 1) -> None:
@@ -134,6 +135,12 @@ class Screen:
         n = round(w * max(0.0, min(100.0, pct)) / 100)
         for i in range(w):
             self.set(x + i, y, c if i < n else TRACK)
+
+    def runner(self, x: int, y: int, w: int, at: float, c: tuple, n: int = 7) -> None:
+        """A light that runs to and fro on a line (at 0..1: once there and back): something is going on."""
+        p = (w - n) * (0.5 - 0.5 * math.cos(2 * math.pi * at))
+        for i in range(w):
+            self.set(x + i, y, c if p - 0.5 <= i < p + n - 0.5 else TRACK)
 
     def spool(self, x0: int, y0: int, size: int, colors: list, turn: float, f: float = 1.0) -> None:
         """A spool from the front in the square x0, y0, size: its colors go round, one color gets a glint that runs around."""
@@ -207,6 +214,13 @@ def frames(view: dict) -> Optional[list]:
                 if isinstance(view.get("p"), (int, float)):
                     s.bar(X, 15, W - X, view["p"], RED if view["p"] <= 10 else _rgb(c[0]) if c else WHITE)
         return _frames(draw)
+    if k == "weighing":         # its slot, and that it is being weighed
+        def draw(s, i):
+            s.arc(c, TURN(i))
+            s.line(X, 0, t, WHITE)
+            s.text(SMALL, X, 9, plain(view.get("w") or ""), AMBER)
+            s.runner(X, 15, W - X, i / WEIGHING, AMBER, 9)
+        return _frames(draw, WEIGHING)
     if k == "back":
         def draw(s, i):
             s.arc(c, TURN(i), pulse(i))
@@ -230,7 +244,7 @@ def frames(view: dict) -> Optional[list]:
                 s.text(SMALL, x + 1, 2, unit, SUB)
             if isinstance(view.get("p"), (int, float)):
                 s.text(SMALL, W - width(SMALL, f"{round(view['p'])}%"), 2, f"{round(view['p'])}%", SUB)
-                s.bar(X, 15, W - X, view["p"], _rgb(c[0]) if c else WHITE)
+                s.bar(X, 15, W - X, view["p"], _rgb(c[0]) if c and sum(_rgb(c[0])) >= 90 else WHITE)       # black filament: a white one
             s.text(SMALL, X, 9, sub, SUB)
         return _frames(draw)
     if k in ("done", "error", "warn", "drop", "time", "printer", "project", "note"):
@@ -286,6 +300,9 @@ def pages(view: dict) -> tuple:
     """All pictures of a view and how long each stays (ms): a finished print shows its tick, then what it tells ("more"),
     one after the other, each page for PAGE_MS."""
     first = frames(view) or []
+    if view.get("k") == "weight" and view.get("s") and view.get("st"):       # the weight is there: in turn with the slot
+        both = first + (frames({**view, "k": "spool", "t": view["s"], "p": None}) or [])
+        return both, [TURN_MS // FRAMES] * len(both)
     if view.get("k") == "error":
         return first, [BLINK_MS] * len(first)
     if view.get("k") != "done" or not view.get("more"):
@@ -299,6 +316,8 @@ def pages(view: dict) -> tuple:
     return out, ms
 
 
+WEIGHING = 24           # pictures of "it is being weighed": two turns of the spool, the light once there and back
+TURN_MS = 2040          # weight and slot take turns, each so long (12 pictures of 170 ms)
 BLINK_MS = 500          # an error blinks
 TICK_MS = 2000          # the tick of a finished print
 PAGE_MS = 2500          # then each thing it tells

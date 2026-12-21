@@ -32,7 +32,8 @@ static void pictures() {
   auto note = [](Sign s, const char *w) { View v; v.kind = NOTE; v.sign = s; v.text = w; return v; };
   film("scan", 4, [&](uint32_t) { return make(SPOOL, {BLUE}, "A-2-3"); }, 0);
   film("back", 4, [&](uint32_t) { return make(PUT_BACK, {GRN}, "A-1-4"); }, 0);
-  film("weight", 4, [&](uint32_t t) { View v = make(WEIGHT, {ORANGE}); v.grams = 742; v.steady = t > 600; v.pct = 74; return v; }, 0);
+  // on the scale: the weight and the slot in turn
+  film("weight", 4, [&](uint32_t t) { if (t >= 2000) return make(SPOOL, {ORANGE}, "A-2-3"); View v = make(WEIGHT, {ORANGE}); v.grams = 742; v.steady = t > 600; v.pct = 74; return v; }, 0);
   film("clock", 4, [](uint32_t) { return make(CLOCK, {}, "13:42"); }, 0);
   film("line", 4, [](uint32_t) { View v = make(CLOCK, {}, "13:42"); v.pct = 47; return v; }, 0);
   film("print", 8, [&](uint32_t) { View v = make(PRINT, {PINK}, "01:23"); v.pct = 47; return v; }, 0);

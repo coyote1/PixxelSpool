@@ -4,6 +4,7 @@ from __future__ import annotations
 import logging
 import os
 import time
+from typing import Optional
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse
@@ -212,7 +213,9 @@ def wreader_scan(request: Request, payload: dict = Body()):
         broadcast({"type": "readerror", "detail": "Tag not readable (not a Bambu tag, or slipped)"})
         clocks.scanned(r["id"], None)
         return {"ok": False, "result": "error"}
-    if r.get("at") and scales.ready(r) and _known_for_scale(tag):       # hung on its printer: nobody looks for its slot, the weight follows
+    if r.get("at") and scales.ready(r) and (sp := _known_for_scale(tag)):       # hung on its printer: no window with its slot, the weight follows
+        if not _is_printing(r["at"]["printer"]):        # else its tag was only read again
+            clocks.scanned(r["id"], {"kind": "known", "spool": sp})
         return {"ok": True, "result": "ok", "kind": "known"}
     before = scans.last_scan
     try:
@@ -226,13 +229,14 @@ def wreader_scan(request: Request, payload: dict = Body()):
     return out
 
 
-def _known_for_scale(tag: dict) -> bool:
+def _known_for_scale(tag: dict) -> Optional[dict]:
     """A spool from the stock, and nothing is going on that wants the scan (inventory, a list, linking a sticker, the test)."""
     now = time.time()
     if audit.walk["active"] or scans.batch["active"] or now < scans.link_next["until"] or now < scans.testing["until"] or not settings.load().get("setup_done"):
-        return False
+        return None
     with db.session() as conn:
-        return conn.execute("SELECT 1 FROM spools WHERE tray_uid = ? AND status != 'empty'", (tag["tray_uid"],)).fetchone() is not None
+        row = conn.execute("SELECT id FROM spools WHERE tray_uid = ? AND status != 'empty'", (tag["tray_uid"],)).fetchone()
+        return logic.get_spool(conn, row["id"]) if row else None
 
 
 @router.post("/api/wreader/weight")
@@ -249,7 +253,10 @@ def wreader_weight(request: Request, payload: dict = Body()):
         return {"ok": False, "weigh": "unreadable"}
     if not settings.load().get("setup_done"):
         return {"ok": True, "weigh": "setup"}
-    return {"ok": True, **scales.arrived(r, str(payload.get("uid") or "").upper(), tag, payload.get("grams"))}
+    out = scales.arrived(r, str(payload.get("uid") or "").upper(), tag, payload.get("grams"))
+    if out.get("weigh") not in ("invalid", "zero"):
+        clocks.arrived(r, payload["grams"])
+    return {"ok": True, **out}
 
 
 def _is_printing(pid: str) -> bool:

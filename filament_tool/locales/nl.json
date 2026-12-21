@@ -4391,7 +4391,6 @@
  "This temperature is too far from what the clock measures": "Deze temperatuur ligt te ver van wat de klok meet",
  "Unknown setting": "Onbekende instelling",
  "Unknown view": "Onbekende weergave",
- "What is left, live": "Wat er over is, live",
  "When something happens": "Als er iets gebeurt",
  "Whose spools it shows": "Van welke lezers hij spoelen toont",
  "the one that is done next": "degene die het eerst klaar is",
@@ -4552,5 +4551,6 @@
  "reading {0}/{1}": "leest {0}/{1}",
  "No filament of the external spool is loaded": "Er is geen filament van de externe spoel geladen",
  "The printer heats up. Push the filament in when it asks for it.": "De printer warmt op. Schuif het filament erin als hij erom vraagt.",
- "The printer heats up. Pull the filament out when it asks for it.": "De printer warmt op. Trek het filament eruit als hij erom vraagt."
+ "The printer heats up. Pull the filament out when it asks for it.": "De printer warmt op. Trek het filament eruit als hij erom vraagt.",
+ "First its slot, then what is left and the slot in turn": "Eerst de plek, dan om en om de rest en de plek"
 }

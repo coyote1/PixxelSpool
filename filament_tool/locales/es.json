@@ -4391,7 +4391,6 @@
  "This temperature is too far from what the clock measures": "Esta temperatura está demasiado lejos de lo que mide el reloj",
  "Unknown setting": "Ajuste desconocido",
  "Unknown view": "Vista desconocida",
- "What is left, live": "Lo que queda, en directo",
  "When something happens": "Cuando pasa algo",
  "Whose spools it shows": "De quién muestra las bobinas",
  "the one that is done next": "la que termina antes",
@@ -4552,5 +4551,6 @@
  "reading {0}/{1}": "leyendo {0}/{1}",
  "No filament of the external spool is loaded": "No hay filamento de la bobina externa cargado",
  "The printer heats up. Push the filament in when it asks for it.": "La impresora se calienta. Introduce el filamento cuando lo pida.",
- "The printer heats up. Pull the filament out when it asks for it.": "La impresora se calienta. Saca el filamento cuando lo pida."
+ "The printer heats up. Pull the filament out when it asks for it.": "La impresora se calienta. Saca el filamento cuando lo pida.",
+ "First its slot, then what is left and the slot in turn": "Primero su lugar, luego el resto y el lugar por turnos"
 }

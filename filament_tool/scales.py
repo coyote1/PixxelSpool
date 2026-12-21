@@ -556,7 +556,7 @@ def about(r: dict) -> dict:
                 sp = logic.get_spool(conn, on["spool"])
             except logic.InventoryError:
                 return {**out, "spool": None}
-        out.update(tare_g=brands.tare_g(sp), net_g=brands.net_g(sp), spool_name=sp["line"], hex=sp["hex"],
+        out.update(tare_g=brands.tare_g(sp), net_g=brands.net_g(sp), spool_name=sp["line"], slot=sp.get("slot_id") or "", hex=sp["hex"],
                    color={k: sp.get(k) for k in ("color_name", "name_en", "name_de", "brand", "colors")})
     return out
 

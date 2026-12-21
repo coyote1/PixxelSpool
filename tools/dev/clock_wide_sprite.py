@@ -42,7 +42,7 @@ def clock() -> list:
 
 films = {"scan": view({"k": "spool", "c": [BLUE], "t": "A-2-3", "n": "PLA BASIC"}),
          "back": view({"k": "back", "c": [GRN], "t": "A-1-4", "n": "PLA MATTE"}),
-         "weight": view({"k": "weight", "c": [ORANGE], "g": 742, "t": "g", "p": 74, "n": "PLA BASIC"}),
+         "weight": view({"k": "weight", "c": [ORANGE], "g": 742, "t": "g", "p": 74, "n": "PLA BASIC", "s": "A-2-3", "st": True}),
          "clock": clock(), "line": clock(),
          "print": film(cw.frames({"k": "print", "p": 47, "t": "01:23"}), [cw.MS]),
          "climate": film(cw.climate("21,5°", "47%"), [cw.MS]),
