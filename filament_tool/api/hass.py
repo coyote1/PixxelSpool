@@ -196,11 +196,16 @@ def ha_state(request: Request):
         cur = next((x for x in slots if x["active"]), None)
         nxt = next((e for e in q["entries"] if e["id"] == qp.get("next")), None)
         job = jobs.get(pid) or {}
+        # a calibration is no print: when it is over the printer is just ready. As "finish" the integration (any version)
+        # would tell automations that a print has finished
+        cal, st_now = bool(c.get("calibration")), c.get("state") or ("offline" if not c.get("connected") else "idle")
+        if cal and st_now in ("finish", "failed"):
+            st_now = "idle"
         short = [{"slot": r["slot"], "need_g": r["need_g"], "have_g": r["have_g"], "spool": (_ha_spool(r.get("spool"), lang) or {}).get("name")}
                  for r in job.get("rows") or [] if r.get("state") == "short"] if job.get("active") else []
         devices.append({"id": pid, "name": qp["name"], "model": qp["model"], "connected": bool(c.get("connected")),
-                         "state": c.get("state") or ("offline" if not c.get("connected") else "idle"), "progress": c.get("progress"),
-                         "remaining_min": c.get("remaining_min"), "job": (push._tr("Calibrating") if c.get("calibration") and c.get("state") in ("prepare", "slicing", "running", "pause") else c.get("name")) or None, "layer": c.get("layer"), "layers": c.get("layers"),
+                         "state": st_now, "progress": c.get("progress"),
+                         "remaining_min": c.get("remaining_min"), "job": (("" if st_now == "idle" else push._tr("Calibrating")) if cal else c.get("name")) or None, "layer": c.get("layer"), "layers": c.get("layers"),
                          "light": c.get("light"), "speed": (c.get("ctl") or {}).get("speed"), "locked": bool(c.get("locked")),
                          "plug": c.get("plug"), "current": cur, "slots": slots, "short": short,
                          "ready": bool(nxt and nxt.get("ready") == pid),

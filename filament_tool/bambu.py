@@ -13,6 +13,7 @@ import copy
 import itertools
 import json
 import logging
+import math
 import os
 import re
 import ssl
@@ -1495,6 +1496,7 @@ class BambuThread(threading.Thread):
         self._map_at = 0.0           # when the printer last sent ams_mapping
         self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when)
         self._cali: Optional[dict] = None        # what it reported last while calibrating (CALIB_LOG)
+        self._cali_left: Optional[dict] = None   # see _calib_left()
         self.archived: Optional[dict] = None     # the running print's file in the print archive (task, name, sha, plate)
         self._mqtt = None        # active client while connected
         self._serial = ""
@@ -1919,6 +1921,8 @@ class BambuThread(threading.Thread):
                 # on the printer itself): better none than the wrong slots
                 pr.pop("ams_mapping")
             ts, jb, ht = trays(self.raw), job(self.raw), ha_trays(self.raw, model_name(self._serial))
+            if (left := self._calib_left()) is not None:
+                jb["remaining_min"] = left
             a = (self.raw.get("print") or {}).get("ams") or {}
             bits = [a.get(k) for k in ("tray_exist_bits", "tray_read_done_bits", "tray_reading_bits", "tray_is_bbl_bits")]
             # an AMS's own power supply plugged in or out later: the slots must be sent again, nothing else changes there
@@ -1941,7 +1945,7 @@ class BambuThread(threading.Thread):
             self._soon = [now + 1.5, now + 6, now + 15]
         self._bits = bits
         sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["type"], t["color"], t["cali_idx"], t["k"])
-                           for t in ts], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"]])
+                           for t in ts], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], left])
         active = jb["state"] in ("prepare", "running", "pause")
         if active and not self._was_active:
             # a new print: read its file again even if it has the same id as the last one (#189: a local print of the
@@ -2132,7 +2136,27 @@ class BambuThread(threading.Thread):
 
     def snapshot(self) -> dict:
         with self._lock:
-            return copy.deepcopy(self.raw)
+            raw = copy.deepcopy(self.raw)
+            left = self._calib_left()
+        if left is not None:
+            raw["print"]["mc_remaining_time"] = left
+        return raw
+
+    def _calib_left(self) -> Optional[int]:
+        """Minutes left of a running calibration, None when none runs: the printer (seen on an A1) reports the whole time
+        from the first to the last minute, so it is counted down here until it reports another one. At least 1 while it runs."""
+        jb, now = job(self.raw), time.monotonic()
+        said = jb["remaining_min"]
+        if not jb["calibration"] or jb["state"] not in ("prepare", "slicing", "running", "pause") or not said:
+            self._cali_left = None
+            return None
+        c = self._cali_left
+        if c is None or c["said"] != said:
+            c = self._cali_left = {"said": said, "left": float(said), "at": now}
+        if jb["state"] == "running":
+            c["left"] -= (now - c["at"]) / 60
+        c["at"] = now
+        return max(1, math.ceil(c["left"]))
 
 
 class MockPrinter(BambuThread):
