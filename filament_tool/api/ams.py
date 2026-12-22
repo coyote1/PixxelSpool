@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from .. import amsmatch, bambu, db, jobnames, live, logic, notices, queries, settings, stats, wireless_reader
+from .. import amsmatch, bambu, db, jobnames, live, logic, notices, queries, scales, settings, stats, wireless_reader
 from ..live import broadcast, printer_label, printers
 from ..web import Body, Router
 from . import control, machines, spools
@@ -214,7 +214,7 @@ def _ams_match(conn, tray: dict) -> Optional[dict]:
 def view(only: str = "") -> list:
     """AMS slots of all connected printers (or only one), each with the spool from the stock if known."""
     out = []
-    scale_at = {(r["at"]["printer"], r["at"]["slot"]): r["id"] for r in wireless_reader.entries() if r.get("at")}
+    scale_at = {(r["at"]["printer"], r["at"]["slot"]): r for r in wireless_reader.entries() if r.get("at")}
     with db.session() as conn:
         for pid, t in list(printers.items()):
             if (only and pid != only) or not machines.direct(pid):
@@ -237,7 +237,10 @@ def view(only: str = "") -> list:
                     sp = dict(r) if r else None
                     extra = {"assignable": sp is None}
                 if (pid, tr.get("name")) in scale_at:       # a PixxelScale is this external holder
-                    extra["scale"] = scale_at[(pid, tr["name"])]
+                    sc = scale_at[(pid, tr["name"])]
+                    extra["scale"] = sc["id"]
+                    if sp is None and scales.holder_empty(sc):      # the printer still names what hung there last
+                        extra.update(type="Empty", label="Empty", state="Empty", color="#00000000", material_id="", filament_id="")
                 if sp and _counted({**tr, "spool": sp}):
                     extra["yield"] = stats.yield_of(conn, sp["line_id"])
                 mine.append({**tr, "spool": sp, "printer": pid, "printer_name": name, **extra})

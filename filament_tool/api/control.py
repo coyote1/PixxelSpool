@@ -263,6 +263,27 @@ def send_slot(tray: dict) -> None:
     threading.Thread(target=run, daemon=True).start()
 
 
+def clear_slot(tray: dict) -> None:
+    """Nothing hangs at this external holder any more (a PixxelScale says so): with advanced control on, the printer (and so
+    Bambu Studio and Home Assistant) no longer names the filament that was there. Never while it prints (scales.py)."""
+    t = printers.get(tray.get("printer") or "")
+    if not signin.adv_allowed() or not t or not str(tray.get("entity", "")).startswith("bambu:") \
+            or bambu.signed(t.snapshot().get("print") or {}):
+        return
+
+    def run():
+        try:
+            gid = int(tray["entity"].split(":")[1])
+            if not bambu.tray_at(t.snapshot().get("print") or {}, gid).get("tray_type"):
+                return      # nothing set there
+            r = t.control("slot_info", {"gid": gid, **bambu.NO_FILAMENT})
+            if not r["ok"]:
+                logging.getLogger("bambu").info("Printer did not clear %s: %s", tray["name"], r["reason"])
+        except Exception as e:     # noqa: BLE001 - only a convenience
+            logging.getLogger("bambu").info("Could not clear %s: %s", tray["name"], e)
+    threading.Thread(target=run, daemon=True).start()
+
+
 # what may be sent while a print runs (moving, the extruder and loading may not)
 CTL_PRINTING = ("pause", "resume", "stop", "speed", "temp", "fan", "airduct", "dry", "dry_stop", "option")
 

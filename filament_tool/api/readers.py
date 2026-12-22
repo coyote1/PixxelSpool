@@ -312,6 +312,7 @@ scales.broadcast = lambda msg: broadcast(msg)
 scales.printing = _is_printing
 scales.loaded = _is_loaded
 scales.on_assigned = lambda tray: next((control.send_slot(t) for t in ams.view(tray["printer"]) if t.get("name") == tray["name"]), None)
+scales.on_cleared = lambda tray: next((control.clear_slot(t) for t in ams.view(tray["printer"]) if t.get("name") == tray["name"]), None)
 scales.on_hung = _scale_hung
 scales.on_off = _scale_off
 clocks.get_printers = lambda: printers

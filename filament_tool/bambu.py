@@ -928,6 +928,12 @@ def filament_setting(material: str, hex_: str, material_id: str = "") -> dict:
     return {"tray_type": m if m in GENERIC else "PLA", "tray_info_idx": material_id or fid,
             "tray_color": ((hex_ or "#FFFFFF").lstrip("#")[:6].upper() or "FFFFFF") + "FF",
             "nozzle_temp_min": lo, "nozzle_temp_max": hi}
+
+
+# the same for a holder nothing hangs on, as "Reset" in Bambu Studio sends it
+NO_FILAMENT = {"tray_type": "", "tray_info_idx": "", "tray_color": "FFFFFF00", "nozzle_temp_min": 0, "nozzle_temp_max": 0}
+
+
 # no temperature sensor in the chamber: they send a fixed 5 °C
 NO_CHAMBER_SENSOR = ("A1", "A1 mini", "P1P", "P1S")
 
