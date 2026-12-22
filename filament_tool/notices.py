@@ -387,7 +387,7 @@ class Watcher(threading.Thread):
         self.look(pid, b)
         from . import jobnames
         st, task, raw = j["state"], j["task"] or j["name"], j["name"]
-        name = jobnames.shown(raw) or _unnamed()     # #192: readable, or the name the user gave it
+        name = jobnames.of_job(j) or _unnamed()     # #192: readable, or the name the user gave it
         pn = self.get_pname(pid)
         # with several printers the texts name the printer: "Print finished on {1}: {0}"
         on = (lambda tpl: tpl.replace(": {0}", " on {1}: {0}")) if pn else (lambda tpl: tpl)

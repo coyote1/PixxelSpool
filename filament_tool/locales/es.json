@@ -4670,5 +4670,12 @@
  "Starts by itself {0}": "Empieza sola {0}",
  "today {0}": "hoy {0}",
  "tomorrow {0}": "mañana {0}",
- "{0} is still printing then, until about {1}.": "{0} aún estará imprimiendo, hasta las {1} aprox."
+ "{0} is still printing then, until about {1}.": "{0} aún estará imprimiendo, hasta las {1} aprox.",
+ "Calibrating": "Calibrando",
+ "Calibration cancelled": "Calibración cancelada",
+ "Calibration finished": "Calibración terminada",
+ "Cancel the calibration": "Cancelar la calibración",
+ "Cancel the calibration?": "¿Cancelar la calibración?",
+ "It has to start from the beginning then.": "Después habrá que empezar desde el principio.",
+ "Keep calibrating": "Seguir calibrando"
 }

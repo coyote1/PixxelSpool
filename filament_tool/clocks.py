@@ -377,7 +377,7 @@ def _look_printers(clocks: list) -> bool:
                 _drop(r["id"], lambda m: m["key"] == f"p:{pid}")
                 if now == "finish":
                     from . import bambu, jobnames
-                    given = jobnames.get(job.get("name") or "")      # the name and project given to this file before
+                    given = {"name": jobnames.of_job(job)} if job.get("calibration") else jobnames.get(job.get("name") or "")      # the name and project given to this file before
                     info = {"name": given.get("name") or job.get("name") or "", "project": given.get("project") or "",
                             "min": getattr(t, "total_min", None), "printer": bambu.name_of(pid)}
                     show = config(r)["done_show"]

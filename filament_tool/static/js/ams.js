@@ -29,9 +29,9 @@ function drawJob() {
   // printers that print without amounts (print file not readable), also next to another printer's check (#193)
   const withAmounts = new Set(jobs.filter((j) => j.active).map((j) => j.printer));
   const all = (printerData?.printers || []).filter((p) => PACTIVE.includes(p.state) && !withAmounts.has(p.id));
-  const running = all.filter((p) => !p.two_d), twoD = all.filter((p) => p.two_d);    // laser and cutting jobs use no filament
+  const running = all.filter((p) => !p.two_d && !p.calibration), twoD = all.filter((p) => p.two_d || p.calibration);    // laser and cutting jobs and calibrations use no filament that counts
   if (twoD.length && !running.length && !withAmounts.size) {
-    jp.innerHTML = `${twoD.map((p) => `<h3>${esc(L("Job running: {0}", p.name || L("Job")))}</h3>`).join("")}`;
+    jp.innerHTML = `${twoD.map((p) => `<h3>${esc(p.calibration ? `${p.printer_name ? p.printer_name + ": " : ""}${L("Calibrating")}${p.remaining_min ? " · " + L("{0} left", fmtMin(p.remaining_min)) : ""}` : L("Job running: {0}", p.name || L("Job")))}</h3>`).join("")}`;
     jp.classList.remove("warn"); el.hidden = true; lastJobAlert = ""; return;
   }
   if (running.length && !withAmounts.size) {     // prints run, but the amounts from their print files are missing (file not readable on the printer)
@@ -457,7 +457,7 @@ const pspeed = (p) => `<select class="pspeed" data-pspeed data-printer="${esc(p.
 function pprint(p) {
   if (!lanCtl(p.id) || !p.ctl) return "";
   const go = p.state === "pause" ? "resume" : "pause", b = (a, t) => `<button type="button" data-pctl="${a}" data-printer="${esc(p.id)}" title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PRINT_ICO[a]}"/></svg></button>`;
-  return `<span class="pctl pjobbtns"><span class="pctlbtns">${b(go, L(go === "pause" ? "Pause" : "Resume"))}${b("stop", L("Cancel print"))}</span></span>`;
+  return `<span class="pctl pjobbtns"><span class="pctlbtns">${b(go, L(go === "pause" ? "Pause" : "Resume"))}${b("stop", p.calibration ? L("Cancel the calibration") : L("Cancel print"))}</span></span>`;
 }
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-slotctl], [data-amsdry], [data-pctlmore], [data-pskip], [data-pctl], [data-ctlair], [data-ctlext]"); if (!b || b.disabled) return;
@@ -469,7 +469,9 @@ document.addEventListener("click", async (e) => {
   const pid = b.dataset.printer || b.closest("[data-printer]")?.dataset.printer;
   try {
     if (b.dataset.pctl === "stop") {
-      if (!await ask(L("The print stops and cannot be continued."), { title: L("Cancel print?"), ok: L("Cancel print"), danger: true, cancel: L("Keep printing") })) return;
+      const cal = (printerData?.printers || []).find((x) => x.id === pid)?.calibration;
+      if (cal ? !await ask(L("It has to start from the beginning then."), { title: L("Cancel the calibration?"), ok: L("Cancel the calibration"), danger: true, cancel: L("Keep calibrating") })
+        : !await ask(L("The print stops and cannot be continued."), { title: L("Cancel print?"), ok: L("Cancel print"), danger: true, cancel: L("Keep printing") })) return;
     }
     b.disabled = true;
     if (b.dataset.pctl) await ctl(pid, b.dataset.pctl);

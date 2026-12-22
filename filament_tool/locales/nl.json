@@ -4670,5 +4670,12 @@
  "Starts by itself {0}": "Start vanzelf {0}",
  "today {0}": "vandaag {0}",
  "tomorrow {0}": "morgen {0}",
- "{0} is still printing then, until about {1}.": "{0} is dan nog aan het printen, tot ongeveer {1}."
+ "{0} is still printing then, until about {1}.": "{0} is dan nog aan het printen, tot ongeveer {1}.",
+ "Calibrating": "Kalibreert",
+ "Calibration cancelled": "Kalibratie geannuleerd",
+ "Calibration finished": "Kalibratie klaar",
+ "Cancel the calibration": "Kalibratie annuleren",
+ "Cancel the calibration?": "Kalibratie annuleren?",
+ "It has to start from the beginning then.": "Ze moet dan opnieuw beginnen.",
+ "Keep calibrating": "Doorgaan met kalibreren"
 }

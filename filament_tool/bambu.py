@@ -571,9 +571,14 @@ def job(state: dict) -> dict:
         "task": _task_id(p), "plate": int(_f(p.get("plate_idx"), 1) or 1), "plate_known": bool(_f(p.get("plate_idx"))),
         "mapping": [m for m in _mapping(p) if isinstance(m, (int, float))],
         "slots": [_map_name(int(m)) for m in _mapping(p) if isinstance(m, (int, float)) and int(m) >= 0 and int(m) != 65535],
-        "two_d": two_d(p), "calibration": "auto_cali_for_user" in str(p.get("gcode_file") or ""),      # started in PixxelSpool or Studio: no print
+        "two_d": two_d(p), "calibration": calibrates(p),
         "skipped": len(p["s_obj"]) if isinstance(p.get("s_obj"), list) else 0,    # objects skipped on the printer
     }
+
+
+def calibrates(p: dict) -> bool:
+    """A calibration started in PixxelSpool, Bambu Studio or at the printer: it runs as a job of its own file, but is no print."""
+    return any("auto_cali_for_user" in str(p.get(k) or "") for k in ("gcode_file", "subtask_name"))
 
 
 def two_d(p: dict) -> bool:
@@ -705,8 +710,8 @@ def printer_view(state: dict, printer: str = "") -> dict:
     duct = dev.get("airduct") or {}
     air = AIR_MODES.get(duct.get("modeCur")) if isinstance(duct, dict) and duct.get("modeList") else None
     return {
-        "model": model, "state": jb["state"], "two_d": jb["two_d"],
-        "state_text": "Job running" if jb["two_d"] and jb["state"] == "running" else STATE_TEXT.get(jb["state"], jb["state"] or "–"),
+        "model": model, "state": jb["state"], "two_d": jb["two_d"], "calibration": jb["calibration"],
+        "state_text": "Calibrating" if jb["calibration"] and jb["state"] in ("prepare", "slicing", "running") else "Job running" if jb["two_d"] and jb["state"] == "running" else STATE_TEXT.get(jb["state"], jb["state"] or "–"),
         "name": jb["name"], "progress": jb["progress"], "remaining_min": jb["remaining_min"],
         "layer": jb["layer"], "layers": jb["layers"], "temps": temps,
         "errors": len(hms), "print_error": jb["print_error"], "wifi": p.get("wifi_signal") or "",
@@ -781,6 +786,8 @@ XCAM_MODULES = {"ai": "printing_monitor", "spaghetti": "spaghetti_detector", "pi
                 "airprint": "airprint_detector", "fod": "fod_check", "displacement": "model_movement_check",
                 "first_layer": "first_layer_inspector", "plate": "buildplate_marker_detector", "plate_align": "plate_offset_switch"}
 PRINT_OPTIONS = {"sound": "sound_enable", "tangle": "filament_tangle_detect", "blob": "nozzle_blob_detect"}
+# written to the log during a calibration
+CALIB_LOG = ("gcode_state", "gcode_file", "subtask_name", "subtask_id", "task_id", "job_id", "print_type", "stg_cur", "mc_percent", "mc_remaining_time", "print_error")
 # calibration steps: their bit in the "calibration" command
 CALIB_BITS = {"lidar": 0, "bed": 1, "vibration": 2, "motor_noise": 3, "nozzle": 4, "bed_hot": 5, "clump": 6}
 
@@ -1481,6 +1488,7 @@ class BambuThread(threading.Thread):
         self._again = False          # read it once more
         self._map_at = 0.0           # when the printer last sent ams_mapping
         self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when)
+        self._cali: Optional[dict] = None        # what it reported last while calibrating (CALIB_LOG)
         self.archived: Optional[dict] = None     # the running print's file in the print archive (task, name, sha, plate)
         self._mqtt = None        # active client while connected
         self._serial = ""
@@ -1913,6 +1921,11 @@ class BambuThread(threading.Thread):
             pwr += [(d["min"] + 4) // 5 if (d := _drying(u)) else 0 for u in _units(a)]
             pwr += list((hotend_read(pr) or {}).values())     # reading the hotends again: how far it is
             pwr += sorted(_loaded(pr)) + sorted(ext_loaded(pr))       # the slot whose filament sits in a nozzle (load/unload)
+        if jb["calibration"]:       # what the printer reports while it calibrates, whenever something of it changes
+            says = {k: pr.get(k) for k in CALIB_LOG}
+            if says != self._cali:
+                self._cali = says
+                log.info("Printer %s calibrates: %s", self.pid, ", ".join(f"{k}={v}" for k, v in says.items()))
         if bits != self._bits:
             log.debug("AMS bits (exist, read done, reading, bambu): %s", bits)
         if bits != self._bits and self._bits is not None and self._mqtt is not None:

@@ -4670,5 +4670,12 @@
  "Starts by itself {0}": "Startet von selbst {0}",
  "today {0}": "heute {0}",
  "tomorrow {0}": "morgen {0}",
- "{0} is still printing then, until about {1}.": "{0} druckt dann noch, bis etwa {1}."
+ "{0} is still printing then, until about {1}.": "{0} druckt dann noch, bis etwa {1}.",
+ "Calibrating": "Kalibriert",
+ "Calibration cancelled": "Kalibrierung abgebrochen",
+ "Calibration finished": "Kalibrierung fertig",
+ "Cancel the calibration": "Kalibrierung abbrechen",
+ "Cancel the calibration?": "Kalibrierung abbrechen?",
+ "It has to start from the beginning then.": "Sie muss dann von vorn beginnen.",
+ "Keep calibrating": "Weiter kalibrieren"
 }

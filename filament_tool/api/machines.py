@@ -372,6 +372,8 @@ def _printer_card(pid: str, t) -> dict:
     # #192: readable name, or the one given while it ran; "file" is what the printer reports (renaming is keyed by it)
     pv["file"] = pv.get("name") or ""
     pv["name"], pv["project"] = jobnames.shown(pv["file"]), jobnames.get(pv["file"]).get("project", "")
+    if pv["calibration"]:       # no print: nothing to rename
+        pv.update(name=jobnames.of_job(pv), project="", layer=None, layers=None)
     # a finished or cancelled print stays on the printer until the next one starts; hide it after a while (Options ›
     # Printer › Show finished prints) or at once with its × until the next print. Its end counts, not the moment
     # someone looked: the time the print was booked (prints.ts), else when it was first seen like this.

@@ -50,7 +50,10 @@ function pfull(p) {
   // the job's name, the same tiles as the folded card, temperatures as small tiles, folds as lists
   const can = lanCtl(p.id) && p.ctl, btns = active ? pprint(p) : "";      // with advanced control the speed has a row of its own below
   const meta = active ? [p.layers ? L("Layer {0}/{1}", Math.round(p.layer || 0), Math.round(p.layers)) : "", can ? "" : tr(p.speed)].filter(Boolean).join(" · ")
-    : L(p.state === "finish" ? "Print finished" : "Print cancelled");
+    : p.calibration ? "" : L(p.state === "finish" ? "Print finished" : "Print cancelled");
+  // a calibration is no print: its own words instead of the name of its file, nothing to rename
+  const jname = p.calibration ? `<b class="grow">${esc(L(active ? "Calibrating" : p.state === "finish" ? "Calibration finished" : "Calibration cancelled"))}</b>`
+    : `<b class="grow jobname" role="button" tabindex="0" data-file="${esc(p.file || "")}" data-project="${esc(p.project || "")}" title="${esc(L("Tap to rename"))}">${esc(p.name || L("Print job"))}${p.project ? ` <span class="pprojtag">${esc(p.project)}</span>` : ""}</b>`;
   const tv = (t) => `${Math.round(tconv(t.cur))}°${t.tar ? `<small>/${Math.round(tconv(t.tar))}°</small>` : ""}`;
   // a nozzle's tile: its diameter and kind below the temperature, the filament and running time on hover or tap
   const nozOf = (t) => (p.mounted || []).find((n) => n.where === t.label);
@@ -61,8 +64,8 @@ function pfull(p) {
   const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t), { foot: nozFoot(nozOf(t)), tip: nozTip(nozOf(t)) })), p.air ? detTile(L("Air"), esc(tr(p.air))) : "", addonTile(p)].filter(Boolean);
   // what the user operates hangs together: the name with pause and cancel, right below it speed and control; the hotend
   // rack comes after the nozzles' tiles
-  const ctl = can ? `<div class="pgroup pctlgroup">${active ? `<label class="pgrow">${SPEED_ICO}<span class="pgl">${esc(L("Speed"))}</span>${pspeed(p)}</label>` : ""}<button type="button" class="pctlmore" data-pctlmore="${esc(p.id)}">${CTL_ICO}<span class="pgl">${esc(L("Control"))}</span><span class="chev">›</span></button>${active && p.ctl?.skip && ["running", "pause"].includes(p.state) ? `<button type="button" class="pctlmore" data-pskip="${esc(p.id)}">${SKIP_ICO}<span class="pgl">${esc(L("Skip objects"))}</span><span class="chev">›</span></button>` : ""}</div>` : "";
-  return `${showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}"><b class="grow jobname" role="button" tabindex="0" data-file="${esc(p.file || "")}" data-project="${esc(p.project || "")}" title="${esc(L("Tap to rename"))}">${esc(p.name || L("Print job"))}${p.project ? ` <span class="pprojtag">${esc(p.project)}</span>` : ""}</b>${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`}</div>
+  const ctl = can ? `<div class="pgroup pctlgroup">${active ? `<label class="pgrow">${SPEED_ICO}<span class="pgl">${esc(L("Speed"))}</span>${pspeed(p)}</label>` : ""}<button type="button" class="pctlmore" data-pctlmore="${esc(p.id)}">${CTL_ICO}<span class="pgl">${esc(L("Control"))}</span><span class="chev">›</span></button>${active && p.ctl?.skip && !p.calibration && ["running", "pause"].includes(p.state) ? `<button type="button" class="pctlmore" data-pskip="${esc(p.id)}">${SKIP_ICO}<span class="pgl">${esc(L("Skip objects"))}</span><span class="chev">›</span></button>` : ""}</div>` : "";
+  return `${showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}">${jname}${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`}</div>
     ${ctl}${active ? jobTiles(p) : ""}</div>` : ctl}
     ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${rack ? `<div class="pgroup">${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
 }

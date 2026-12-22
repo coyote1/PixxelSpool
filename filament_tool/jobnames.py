@@ -45,6 +45,14 @@ def shown(raw: str) -> str:
     return (get(raw).get("name") or "").strip() or pretty(raw)
 
 
+def of_job(jb: dict) -> str:
+    """Name to show for the printer's job (bambu.job): a calibration is called that, not by the name of its file."""
+    if jb.get("calibration"):
+        from . import push
+        return push._tr("Calibration")
+    return shown(jb.get("name") or "")
+
+
 def put(raw: str, name: str, project: str = "") -> dict:
     """Remember a name and project for this file ("" name = back to the file name)."""
     raw = str(raw or "").strip()

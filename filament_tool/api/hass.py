@@ -11,7 +11,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from .. import auth, bambu, clocks, db, habuttons, halink, insights, live, logic, notices, queries, settings
+from .. import auth, bambu, clocks, db, habuttons, halink, insights, live, logic, notices, push, queries, settings
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import access, machines, queue, signin, system
@@ -200,7 +200,7 @@ def ha_state(request: Request):
                  for r in job.get("rows") or [] if r.get("state") == "short"] if job.get("active") else []
         devices.append({"id": pid, "name": qp["name"], "model": qp["model"], "connected": bool(c.get("connected")),
                          "state": c.get("state") or ("offline" if not c.get("connected") else "idle"), "progress": c.get("progress"),
-                         "remaining_min": c.get("remaining_min"), "job": c.get("name") or None, "layer": c.get("layer"), "layers": c.get("layers"),
+                         "remaining_min": c.get("remaining_min"), "job": (push._tr("Calibrating") if c.get("calibration") and c.get("state") in ("prepare", "slicing", "running", "pause") else c.get("name")) or None, "layer": c.get("layer"), "layers": c.get("layers"),
                          "light": c.get("light"), "speed": (c.get("ctl") or {}).get("speed"), "locked": bool(c.get("locked")),
                          "plug": c.get("plug"), "current": cur, "slots": slots, "short": short,
                          "ready": bool(nxt and nxt.get("ready") == pid),
