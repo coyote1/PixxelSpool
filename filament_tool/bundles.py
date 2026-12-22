@@ -7,6 +7,7 @@ in the styles a later rule wins over an earlier one.
 from __future__ import annotations
 
 import json
+import mimetypes
 import threading
 from email.utils import formatdate
 from hashlib import sha1
@@ -17,6 +18,7 @@ from starlette.responses import Response
 from starlette.staticfiles import NotModifiedResponse, StaticFiles
 
 STATIC = Path(__file__).parent / "static"
+mimetypes.add_type("model/stl", ".stl")      # static/parts; some systems take it for a certificate list
 _lock = threading.Lock()
 _ready: dict = {}        # name -> (date of the newest file, bytes)
 

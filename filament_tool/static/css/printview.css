@@ -232,3 +232,37 @@
 }
 .liconly { display: block; font-weight: 400; }
 .prnbody .prncard > .prnbox, .prnbody .prncard > .pthumb { align-self: stretch; }
+
+/* use up leftovers: the spools as a row to choose from, below what their rest is enough for */
+.dlg.leftdlg { width: min(860px, 100%); }
+.leftbar { display: flex; gap: 8px; overflow-x: auto; margin: 4px -4px 14px; padding: 4px; scrollbar-width: none; }
+.leftbar::-webkit-scrollbar { display: none; }
+.leftsp { flex: 0 0 auto; display: flex; align-items: center; gap: 9px; max-width: 190px; padding: 8px 12px 8px 9px; border-radius: 14px; text-align: left; border: 1px solid transparent; background: var(--empty); }
+.leftsp > span:last-child { display: grid; min-width: 0; line-height: 1.25; }
+.leftsp .sub { font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leftsp.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 10%, var(--card)); }
+.leftbody h4 { margin: 18px 0 8px; }
+.leftbody h4 + .sub { margin: -4px 0 10px; }
+.lefthead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lefthead > span { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
+.lefthead + .sub { margin: 8px 0 0; }
+.leftgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
+.leftcard { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 12px 8px 8px; border: 1px solid transparent; border-radius: 14px; text-align: left; text-decoration: none; color: inherit; background: var(--empty); font: inherit; cursor: pointer; }
+.leftcard:hover { border-color: var(--line); }
+.leftcard:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.leftpic { flex: 0 0 76px; height: 64px; display: flex; align-items: center; justify-content: center; }
+.leftpic img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.leftpic.none .icon { width: 28px; height: 28px; color: var(--quiet); opacity: .6; }
+.leftinfo { flex: 1; min-width: 0; display: grid; gap: 1px; line-height: 1.3; }
+.leftinfo b { overflow-wrap: anywhere; }
+.leftinfo .sub { font-size: 12.5px; }
+.leftcard > .icon { flex: 0 0 auto; width: 18px; height: 18px; color: var(--quiet); }
+/* its button on the print page: a flat one across the whole width below the four others, not a fifth tile with a gap beside it */
+@container printpage (min-width: 500px) { #printbtns:has([data-listdlg="leftovers"]) { grid-auto-rows: auto; } #printbtns [data-listdlg="leftovers"] { grid-column: 1 / -1; } }
+@container printpage (min-width: 820px) {
+  #printbtns button.catbtn[data-listdlg="leftovers"] { grid-template-columns: auto 1fr auto auto; grid-template-rows: auto; align-items: center; gap: 14px; min-height: 0; padding: 14px 20px; }
+  #printbtns button.catbtn[data-listdlg="leftovers"] .icon { padding: 9px; }
+  #printbtns button.catbtn[data-listdlg="leftovers"] .grow { grid-area: 1 / 2; gap: 1px; }
+  #printbtns [data-listdlg="leftovers"] .peek { grid-area: 1 / 3; align-self: center; }
+  #printbtns button.catbtn[data-listdlg="leftovers"] .chev { grid-area: 1 / 4; }
+}

@@ -50,6 +50,7 @@
   "js/viewer3d.js",
   "js/modelsites.js",
   "js/queue.js",
+  "js/leftovers.js",
   "js/prints.js",
   "js/prices.js",
   "js/shopping.js",

@@ -26,6 +26,14 @@ STATIC = ROOT / "static"
 
 # Texts that are not literals in the code (values from the database or the printer)
 EXTRA = [
+    # leftovers.js: the small parts
+    "Color swatch", "Shows color and coverage, with room for an NFC sticker",
+    "Swatch holder, thin rod", "For the color swatch on the 16 mm rod of IKEA RÄCKA",
+    "Swatch holder, thick rod", "For the color swatch on the 19 mm rod of IKEA RÄCKA",
+    "Spool clip", "Goes on the rim of the spool and holds the end of the filament",
+    "Cable clip", "To stick on, for cables up to 6 mm",
+    "Bag clip", "Closes bags up to 12 cm wide",
+    "NFC tag holder", "Holds a 25 mm NFC sticker, with an eyelet",
     # signin.adv_pw_error in the Home Assistant app (a choice the scan does not see)
     "Advanced control needs an app password, or direct access switched off in the app's configuration in Home Assistant.",
     # timelapse.py: why a list or a video did not come

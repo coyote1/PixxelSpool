@@ -218,6 +218,7 @@ function renderSpool(el, p) {
   if (!empty && s.in_cabinet && overview.slots.some((x) => x.kind === "overflow")) more.push(`<button data-act="reserve" title="${L("Moves to the reserve, frees the fixed slot")}">${L("Move to reserve")}</button>`);
   if (!empty && s.opened_at && !s.dryer_until && SET().dry_on !== false) more.push(`<button data-act="dryer" title="${esc(L("PixxelSpool keeps the time and marks the spool as dried when it is over"))}">${L("Dry now")}</button>`);
   if (!empty && !s.is_refill) more.push(`<button data-act="weigh" title="${L("Weigh the spool to find out what's left")}">${L("Weigh")}</button>`);
+  if (!empty && isLeft(s)) more.push(`<button data-act="leftover" title="${esc(L("What the rest is still enough for"))}">${L("Use up leftovers")}</button>`);
   if (!s.tray_uid && !empty) more.push(`<button data-act="linktag" title="${L("Stick an NFC sticker on the spool and link it here")}">${L("Add tag")}</button>`);
   if (!empty) more.push(`<a class="btn" href="labels?mode=spools&spool=${s.id}">${L("Print label")}</a>`);
   more.push(`<button data-act="card">${L("Share profile card")}</button>`);
@@ -291,6 +292,7 @@ async function spoolAction(s, act, sure = false) {
   // beta.2: marking empty happens right away; the message offers "Undo" for a few seconds instead of asking first
   try {
     if (act === "card") return shareCard(s);
+    if (act === "leftover") return openLeft(s.id);
     if (act === "color") return openColor(s.product_id);
     if (act === "lock") { if (await lockDialog([s])) showSpool(await api(`api/spools/${s.id}`)); return; }
     if (act === "minstock") { if (await askMinStock(s.product_id, `${s.line} ${cname(s)}`)) render(); return; }
