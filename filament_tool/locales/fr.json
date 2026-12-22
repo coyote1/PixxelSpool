@@ -4677,5 +4677,9 @@
  "Cancel the calibration": "Annuler la calibration",
  "Cancel the calibration?": "Annuler la calibration ?",
  "It has to start from the beginning then.": "Il faudra alors la recommencer depuis le début.",
- "Keep calibrating": "Poursuivre la calibration"
+ "Keep calibrating": "Poursuivre la calibration",
+ "“Print finished” only when the bed has cooled down": "« Impression terminée » seulement quand le plateau a refroidi",
+ "Down to 35 °C, but after 2 hours at the latest. The bell shows it right away.": "À 35 °C, mais au plus tard après 2 heures. La cloche l’affiche tout de suite.",
+ "Print finished, bed cooled down: {0}": "Impression terminée, plateau refroidi : {0}",
+ "Print finished on {1}, bed cooled down: {0}": "Impression terminée sur {1}, plateau refroidi : {0}"
 }

@@ -271,6 +271,55 @@ def set_kinds(k: list) -> list:
     return d["kinds"]
 
 
+# ------------------------------------------------------------------ "print finished" only once the bed has cooled down
+
+def cooled() -> bool:
+    return bool(_load().get("cool"))
+
+
+def set_cooled(on: bool) -> None:
+    with _lock:
+        d = _load()
+        d["cool"] = bool(on)
+        _save(d)
+
+
+def hold(printer: str, *message) -> None:
+    """Keep a push back until release(), also over a restart. message: what notify() takes, from kind to key."""
+    if not (_load().get("subs") or ha_load().get("phones")):
+        return
+    with _lock:
+        d = _load()
+        d["held"] = [*(d.get("held") or []), {"printer": printer, "at": time.time(), "message": list(message)}]
+        _save(d)
+
+
+def held() -> dict:
+    """Since when messages of which printer are kept back: {printer id: time of the oldest}."""
+    out: dict = {}
+    for h in _load().get("held") or []:
+        out[h["printer"]] = min(h["at"], out.get(h["printer"], h["at"]))
+    return out
+
+
+def release(printer: str, cool: bool = False, picture_too: bool = True, only: tuple = ()) -> None:
+    """Send what was kept back for this printer. cool: its bed has cooled down, the message says so.
+    only: the notices that still make sense (first part of their key), the others are dropped."""
+    with _lock:
+        d = _load()
+        mine = [h for h in d.get("held") or [] if h["printer"] == printer]
+        d["held"] = [h for h in d.get("held") or [] if h["printer"] != printer]
+        _save(d)
+    for h in mine:
+        kind, title, args, level, link, key = h["message"]
+        if only and key.split(":", 1)[0] not in only:
+            continue
+        if cool:
+            title = {"Print finished: {0}": "Print finished, bed cooled down: {0}",
+                     "Print finished on {1}: {0}": "Print finished on {1}, bed cooled down: {0}"}.get(title, title)
+        notify(kind, title, args, level, link, key, printer if picture_too and not key.startswith("queue:") else "")
+
+
 def _day(iso: str) -> str:
     """A day in a push text as the people of the language write it (the bell does this in the browser)."""
     y, m, d = iso.split("-")

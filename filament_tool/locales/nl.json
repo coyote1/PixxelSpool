@@ -4677,5 +4677,9 @@
  "Cancel the calibration": "Kalibratie annuleren",
  "Cancel the calibration?": "Kalibratie annuleren?",
  "It has to start from the beginning then.": "Ze moet dan opnieuw beginnen.",
- "Keep calibrating": "Doorgaan met kalibreren"
+ "Keep calibrating": "Doorgaan met kalibreren",
+ "“Print finished” only when the bed has cooled down": "“Print klaar” pas als het bed is afgekoeld",
+ "Down to 35 °C, but after 2 hours at the latest. The bell shows it right away.": "Tot 35 °C, maar uiterlijk na 2 uur. In de bel staat het meteen.",
+ "Print finished, bed cooled down: {0}": "Print klaar, bed afgekoeld: {0}",
+ "Print finished on {1}, bed cooled down: {0}": "Print klaar op {1}, bed afgekoeld: {0}"
 }

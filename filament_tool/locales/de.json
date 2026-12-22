@@ -4677,5 +4677,9 @@
  "Cancel the calibration": "Kalibrierung abbrechen",
  "Cancel the calibration?": "Kalibrierung abbrechen?",
  "It has to start from the beginning then.": "Sie muss dann von vorn beginnen.",
- "Keep calibrating": "Weiter kalibrieren"
+ "Keep calibrating": "Weiter kalibrieren",
+ "“Print finished” only when the bed has cooled down": "„Druck fertig“ erst, wenn das Bett abgekühlt ist",
+ "Down to 35 °C, but after 2 hours at the latest. The bell shows it right away.": "Auf 35 °C, spätestens aber nach 2 Stunden. In der Glocke steht es sofort.",
+ "Print finished, bed cooled down: {0}": "Druck fertig, Bett abgekühlt: {0}",
+ "Print finished on {1}, bed cooled down: {0}": "Druck fertig auf {1}, Bett abgekühlt: {0}"
 }

@@ -92,9 +92,11 @@ function drawPush() {
     <section class="wide"><h4>${L("Registered devices")}</h4><div class="optcard">
       ${block ? "" : `<div class="optrow"><span>${L("On this device")}</span><label class="tgl"><input type="checkbox" role="switch" id="pushhere" aria-label="${esc(L("On this device"))}" ${pushMine ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`}
       ${devs || (block ? `<p class="sub crnote">${L("No device registered yet.")}${haWay ? " " + block : ""}</p>` : "")}</div></section></div>`;
-  const what = $("#pushkindbox");
+  const what = $("#pushkindbox"), coolT = esc(L("“Print finished” only when the bed has cooled down"));
+  // 35 °C and 2 hours: COOL_C and COOL_MAX_S in notices.py
+  const cool = `<div class="optrow"><span>${coolT}<small class="ohint">${esc(L("Down to 35 °C, but after 2 hours at the latest. The bell shows it right away."))}</small></span><label class="tgl"><input type="checkbox" role="switch" id="pushcool" aria-label="${coolT}" ${st.cool ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`;
   what.innerHTML = `<div class="optgroups">${PUSH_GROUPS.map(([g, ks]) => `<section><h4>${esc(L(g))}</h4><div class="optcard">${kinds.filter(([k]) => ks.includes(k)).map(([k, t]) =>
-      `<div class="optrow"><span>${esc(L(t))}</span><label class="tgl"><input type="checkbox" role="switch" data-pkind="${k}" aria-label="${esc(L(t))}" ${st.kinds.includes(k) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`).join("")}</div></section>`).join("")}</div>`;
+      `<div class="optrow"><span>${esc(L(t))}</span><label class="tgl"><input type="checkbox" role="switch" data-pkind="${k}" aria-label="${esc(L(t))}" ${st.kinds.includes(k) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>${k === "print" && st.kinds.includes(k) ? cool : ""}`).join("")}</div></section>`).join("")}</div>`;
   const here = $("#pushhere"); if (here) here.onchange = () => here.checked ? pushEnable() : pushDisable();
   box.querySelectorAll("[data-ptest]").forEach((b) => (b.onclick = async () => {
     try { pushSt = await api("api/push/test", { method: "POST", body: { id: b.dataset.ptest } }); toast(L("Test message sent")); }
@@ -120,8 +122,12 @@ function drawPush() {
   }));
   what.querySelectorAll("[data-pkind]").forEach((c) => (c.onchange = async () => {
     const kinds = [...what.querySelectorAll("[data-pkind]")].filter((x) => x.checked).map((x) => x.dataset.pkind);
-    try { pushSt = await api("api/push/kinds", { method: "PUT", body: { kinds } }); toast(L("Saved")); drawOptSums(); } catch (e) { toast(tr(e.message)); }
+    try { pushSt = await api("api/push/kinds", { method: "PUT", body: { kinds } }); toast(L("Saved")); drawOptSums(); if (c.dataset.pkind === "print") drawPush(); } catch (e) { toast(tr(e.message)); }
   }));
+  const pc = $("#pushcool");
+  if (pc) pc.onchange = async () => {
+    try { pushSt = await api("api/push/kinds", { method: "PUT", body: { cool: pc.checked } }); toast(L("Saved")); } catch (e) { toast(tr(e.message)); pc.checked = !pc.checked; }
+  };
 }
 function deviceName() {
   const ua = navigator.userAgent;
