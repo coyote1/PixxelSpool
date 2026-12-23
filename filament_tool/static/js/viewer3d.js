@@ -53,14 +53,16 @@ function viewer3d(box) {
       o = vec4((.08 + .92 * col) * (.32 + .68 * dif) + .12 * spec, 1.);
       if (ghost.a > 0.) o = vec4(mix(o.rgb, ghost.rgb, .45), ghost.a);
     }`);
-  // the nozzle: a small brass cone
+  // the nozzle: a brass tip on a steel shaft that fades out upwards, so it does not hide the print
   const Z = program(`#version 300 es
-    layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 mvp; uniform mat3 rot; uniform vec4 at; out vec3 nrm;
-    void main() { nrm = rot * n; gl_Position = mvp * vec4(p * at.w + at.xyz, 1.); }`, `#version 300 es
-    precision mediump float; in vec3 nrm; out vec4 o;
+    layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 mvp; uniform mat3 rot; uniform vec4 at; out vec3 nrm; out float h;
+    void main() { nrm = rot * n; h = p.z; gl_Position = mvp * vec4(p * at.w + at.xyz, 1.); }`, `#version 300 es
+    precision mediump float; in vec3 nrm; in float h; out vec4 o;
     void main() {
-      vec3 N = normalize(nrm), L = normalize(vec3(-.35, .55, .75));
-      o = vec4(vec3(.86, .66, .3) * (.4 + .6 * max(dot(N, L), 0.)) + .35 * pow(max(dot(reflect(-L, N), vec3(0., 0., 1.)), 0.), 20.), 1.);
+      vec3 N = normalize(nrm), L = normalize(vec3(-.45, .5, .75)), R = reflect(vec3(0., 0., -1.), N);
+      vec3 base = mix(vec3(.93, .70, .32), vec3(.60, .63, .68), smoothstep(1.28, 1.32, h));
+      float dif = .42 + .58 * max(dot(N, L), 0.), sky = smoothstep(-.3, .9, R.y) * .28, spec = pow(max(dot(R, L), 0.), 28.) * .75, edge = pow(1. - abs(N.z), 3.) * .18;
+      o = vec4(base * (dif + sky - edge) + spec, 1. - smoothstep(2.2, 4.6, h));
     }`);
   const G = program(`#version 300 es
     layout(location=0) in vec3 p; uniform mat4 mvp; void main() { gl_Position = mvp * vec4(p, 1.); }`, `#version 300 es
@@ -88,7 +90,8 @@ function viewer3d(box) {
   const gvao = gl.createVertexArray(), grid = gl.createBuffer(); gl.bindVertexArray(gvao);
   gl.bindBuffer(gl.ARRAY_BUFFER, grid); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
   // rings of the nozzle from its tip up: [radius, height], the slope between them gives the normals
-  const nvao = gl.createVertexArray(), cone = [], RING = [[0, 0], [0.12, 0], [0.55, 0.7], [0.55, 1.5], [0, 1.5]], SIDES = 20;
+  const nvao = gl.createVertexArray(), cone = [], SIDES = 40;
+  const RING = [[0, 0], [0.1, 0], [0.14, 0.05], [0.5, 0.62], [0.56, 0.72], [0.56, 1.22], [0.5, 1.3], [0.36, 1.3], [0.36, 1.62], [0.62, 1.7], [0.62, 2.2], [0.62, 4.6]];
   for (let r = 0; r + 1 < RING.length; r++) for (let i = 0; i < SIDES; i++) {
     const [r0, z0] = RING[r], [r1, z1] = RING[r + 1], l = Math.hypot(r1 - r0, z1 - z0) || 1, a = i / SIDES * 2 * Math.PI, b = (i + 1) / SIDES * 2 * Math.PI;
     const v = (q, z, w) => cone.push(q * Math.cos(w), q * Math.sin(w), z, (z1 - z0) / l * Math.cos(w), (z1 - z0) / l * Math.sin(w), (r0 - r1) / l);
@@ -138,10 +141,14 @@ function viewer3d(box) {
     gl.bindVertexArray(vao); gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_BYTE, 0, upto);
     if (lv) {
       const tip = !lv.hold && lv.st.run && lv.st.layer > 0 && upto > 0 && tipAt(upto - 1);
-      if (tip) {
+      if (tip) {       // before what is still to come, which would hide it; where it fades out it hides nothing itself
         gl.useProgram(Z); gl.uniformMatrix4fv(uZ.mvp, false, mvp); gl.uniformMatrix3fv(uZ.rot, false, [v[0], v[1], v[2], v[4], v[5], v[6], v[8], v[9], v[10]]);
-        gl.uniform4f(uZ.at, tip[0], tip[1], tip[2], Math.max(1, Math.min(8, cam.r * 0.14)));
-        gl.bindVertexArray(nvao); gl.drawArrays(gl.TRIANGLES, 0, cone.length / 6); gl.useProgram(P); gl.bindVertexArray(vao);
+        gl.uniform4f(uZ.at, tip[0], tip[1], tip[2], Math.max(0.8, Math.min(8, cam.r * 0.09)));
+        const n = cone.length / 6, solid = n - SIDES * 6;
+        gl.enable(gl.CULL_FACE); gl.bindVertexArray(nvao); gl.drawArrays(gl.TRIANGLES, 0, solid);
+        gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+        gl.drawArrays(gl.TRIANGLES, solid, SIDES * 6); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
+        gl.useProgram(P); gl.bindVertexArray(vao);
       }
       if (upto < head.count) {       // still to come: only its nearest surface, see-through (first its depth, then its colour)
         from(upto); const rest = () => gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_BYTE, 0, head.count - upto);
