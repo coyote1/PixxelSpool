@@ -40,6 +40,10 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Commands the printer refuses** show its own reason, and a calibration that does not start says so.
 - **Home Assistant** no longer gets “Print finished” for a calibration.
 - **Find models:** the explanation about Printables was out of date.
+- **A print that ends while PixxelSpool restarts** (an update, for example) is booked when it is back, up to a day later.
+- **Wrong spool guessed for a refill:** if the AMS reads the chip only after the print, the amount now moves to the right spool.
+- **H2 with two external spools:** what is printed from the left one comes off its spool.
+- **A cancelled print** counts what was printed, also when the printer then reports 0 %.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

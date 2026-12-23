@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import logging
 import re
+import sqlite3
 import threading
 import time
 from datetime import date, datetime
@@ -23,6 +24,7 @@ BACK_S = 60      # a hidden printer message gone this long shows up again when i
 HAND_S = 15 * 60         # steps of loading a spool by hand this close belong together: one note
 HAND_GONE_S = 60         # ... and it goes when the printer has not asked for this long
 AWAY_S = 12 * 3600      # a printer message gone this long may be told again
+UNSEEN_H = 24           # a print that ended while PixxelSpool was off is booked when it is back within this time
 TOGETHER = 90           # seconds: an error message and a pause this close belong together
 LATE_WAITS = (30, 120, 600)     # seconds before each attempt to read a print file after the print
 MORNING = 8             # what went wrong at night is reported from this hour on
@@ -244,6 +246,7 @@ class Watcher(threading.Thread):
         self._paused: dict = {}      # printer -> (when, key) of the last "Print paused"
         self._hand: dict = {}        # printer -> [key of the notice, its text, when it last asked, still in the bell, pushed], see _by_hand()
         self._job_state: dict = {}
+        self._before: dict = {}      # printer -> its state at the look before, see check()
         self._job_start: dict = {}
         self._used_kwh: dict = {}    # printer -> electricity of the print that just ended, see _meter()
         self._dry = amsdry.Watch(lambda key: ((ha.state.get("energy") if (ha := self.get_ha()) else None) or {}).get(key), homeassistant.read_energy)
@@ -272,7 +275,7 @@ class Watcher(threading.Thread):
     def forget(self, pid: str) -> None:
         """A printer was removed: a new one may get the same id and must not take over its print or its messages."""
         with self._lock:
-            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._task, self._saved, self._outs):
                 d.pop(pid, None)
         with db.session() as conn:
@@ -356,8 +359,15 @@ class Watcher(threading.Thread):
         """Run all checks once. Returns True if any new notification was created."""
         new = False
         for pid, b in self.get_printers().items():
-            new |= self._printer(pid, b)
-            new |= self._job(pid)
+            try:
+                self._before.pop(pid, None)
+                new |= self._printer(pid, b)
+                self._before.pop(pid, None)
+                new |= self._job(pid)
+            except Exception as e:      # the other printers are still looked at
+                log.warning("Notifications: %s", e)
+                if isinstance(e, sqlite3.OperationalError) and self._before.get(pid):      # e.g. locked: the next look does it again
+                    self._job_state[pid] = self._before[pid]
         self._beds()
         new |= self._climate()
         new |= self._returns()
@@ -407,6 +417,10 @@ class Watcher(threading.Thread):
         args = [name, pn] if pn else [name]
         new = False
         prev, self._job_state[pid] = self._job_state.get(pid), st
+        gap = 0.0
+        if prev is None and st in ENDS and not j.get("two_d") and (gap := self._ended_unseen(pid, task, st, j.get("progress") or 0)):
+            prev = "running"
+        self._before[pid] = prev
         from . import hms
         snap, sn = b.snapshot().get("print") or {}, getattr(b, "_serial", "")
         msgs = hms.decode(snap.get("hms"), snap.get("print_error"), sn, settings.lang())
@@ -479,7 +493,7 @@ class Watcher(threading.Thread):
         with db.session() as conn:      # before the print is added up: a drying at the same meter takes its share off
             self._dry.look(conn, pid, bambu.name_of(pid), snap, st in BUSY)
         new |= self._dried()
-        self._meter(pid, task, st, prev, j)
+        self._meter(pid, task, st, None if gap > TOGETHER * 10 else prev, j)      # after a long gap the meter counted more than the print
         if task.startswith("local:"):
             # #189: a print started on the printer has no id of its own: its start tells two prints of one file apart
             # (statistics, and the notices "finished", "failed", "file not readable" of each print)
@@ -488,7 +502,7 @@ class Watcher(threading.Thread):
             # only a print PixxelSpool saw running is booked: after a restart (e.g. an update) the printer still
             # reports the last finished job, which must not be booked a second time
             if st in ENDS:
-                new |= self._closed(pid, task, name, st, j.get("progress") or 0, raw, pn, prev in BUSY)
+                new |= self._closed(pid, task, name, st, max(j.get("progress") or 0, self._reached(pid)) if st == "failed" else 100, raw, pn, prev in BUSY)
             elif st == "pause" and prev == "running" and (loud or not msgs) and not stopped and not told:      # not when only a message switched off stopped it (door open)
                 self._paused[pid] = (at, f"pause:{task}:{int(j['progress'] or 0)}")
                 h = self._hand.get(pid)
@@ -496,6 +510,7 @@ class Watcher(threading.Thread):
                 new |= add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn", push_too=not asked, printer=pid)
             elif st not in BUSY and prev in BUSY:       # cancelled, and the printer only says "idle"
                 self._tried(pid, (self._last.get(pid) or {}).get("pct", 0) >= 1)
+                self._save_seats(pid, False)
             # a separate check: it must not swallow the "failed" notice above
             if st in ENDS and prev in BUSY:
                 new |= self._queue_note(pid, task, pn)
@@ -529,6 +544,27 @@ class Watcher(threading.Thread):
                 if m["level"] == "bad":
                     self._bad_at[pid] = (at, m["ecode"])
         return new
+
+    def _reached(self, pid: str) -> float:
+        """How far the print got: some report 0 % once they have stopped."""
+        at = (self._run.get(pid) or {}).get("at") or []
+        return at[-1][1] if at else 0
+
+    def _ended_unseen(self, pid: str, task: str, st: str, progress: float) -> float:
+        """At the first look after a restart: seconds since this print, now over, was last seen running, 0 if it was not (or
+        is booked: its seats are gone then). It is taken up again as if it had just ended."""
+        end = 100 if st == "finish" else progress
+        seats, at = self._load_seats(pid, task, 100)
+        try:
+            gap = max(1.0, (datetime.now() - datetime.fromisoformat(at[-1][0])).total_seconds()) if at else 0
+        except (ValueError, TypeError):
+            return 0
+        if not gap or gap > UNSEEN_H * 3600:
+            return 0
+        with self._lock:
+            run = self._runs[pid] = {"task": task, "at": [*at, [time.strftime("%Y-%m-%d %H:%M:%S"), max(end, at[-1][1])]], "over": st}
+        self._seats[pid], self._task[pid], self._run[pid], self._job_start[pid] = seats, task, run, at[0][0]
+        return gap
 
     def _by_hand(self, pid: str, m: Optional[dict], st: str, pn: str, first: bool) -> bool:
         """The external spool is loaded by hand and the printer asks for each step: one note in the bell with the step it
@@ -849,6 +885,8 @@ class Watcher(threading.Thread):
                 with db.session() as conn:
                     r = conn.execute("SELECT id, grams, ts FROM prints WHERE task = ?", (key,)).fetchone()
                 return {"id": r["id"], "grams": r["grams"], "month": str(r["ts"])[:7]} if r else None
+        except sqlite3.OperationalError:       # the look at the end comes again, see check()
+            raise
         except Exception as e:
             log.warning("Print not recorded for statistics: %s", e)
         return None

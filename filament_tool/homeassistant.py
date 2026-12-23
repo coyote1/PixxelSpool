@@ -253,7 +253,8 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             # refilled during a print and guessed: the AMS has now read the chip of another spool. The guessed one
             # goes back to where it was (no "put back" reminder), the read one counts
             from .amsmatch import unbind_back
-            unbind_back(conn, sp["id"])
+            real = conn.execute("SELECT id FROM spools WHERE tray_uid = ? AND status != 'empty' AND id != ?", (t["tray_uuid"], sp["id"])).fetchone()
+            unbind_back(conn, sp["id"], real and real["id"])
             conn.execute("INSERT INTO events (spool_id, action, detail) VALUES (?, 'from_ams', 'corrected: the AMS read another spool')", (sp["id"],))
             # DRU-3: an automatic assignment taken back: its "assigned to" note in the bell goes, too
             conn.execute("UPDATE spools SET ams_auto = 0 WHERE id = ?", (sp["id"],))

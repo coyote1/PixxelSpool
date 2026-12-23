@@ -40,6 +40,10 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Befehle, die der Drucker ablehnt,** zeigen seinen eigenen Grund, und eine Kalibrierung, die nicht startet, sagt das.
 - **Home Assistant** bekommt bei einer Kalibrierung kein „Druck fertig“ mehr.
 - **Modelle finden:** Die Erklärung zu Printables war überholt.
+- **Ein Druck, der endet, während PixxelSpool neu startet** (etwa bei einem Update), wird danach gebucht, bis zu einem Tag später.
+- **Falsche Rolle beim Nachlegen geraten:** Liest das AMS den Chip erst nach dem Druck, wandert die Menge jetzt zur richtigen Rolle.
+- **H2 mit zwei externen Rollen:** Was von der linken gedruckt wird, geht jetzt von ihrer Rolle ab.
+- **Ein abgebrochener Druck** zählt, was gedruckt wurde, auch wenn der Drucker danach 0 % meldet.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

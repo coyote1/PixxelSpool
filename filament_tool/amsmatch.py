@@ -179,12 +179,16 @@ def assign_ams(conn: sqlite3.Connection, tray: dict, spool_id: int) -> dict:
     return logic.get_spool(conn, spool_id)
 
 
-def unbind_back(conn: sqlite3.Connection, spool_id: int) -> None:
-    """A spool assigned by hand to an AMS slot was the wrong one: it is where it was before, on its old slot too."""
+def unbind_back(conn: sqlite3.Connection, spool_id: int, right: Optional[int] = None) -> None:
+    """A spool assigned by hand to an AMS slot was the wrong one: it is where it was before, on its old slot too.
+    right: the spool that really is in there, if known."""
+    from . import stats
+    stats.swap_spool(conn, logic.get_spool(conn, spool_id)["ams_slot"] or "", spool_id, right)
     s = logic.get_spool(conn, spool_id)
     prev, _, slot = str(s["ams_prev"] or "").partition("@")
     if prev.endswith("*") and s["remain_pct"] == 100 and not s["weighed"]:      # nothing printed with it: still unopened
         conn.execute("UPDATE spools SET opened_at = NULL, remain_pct = NULL WHERE id = ?", (spool_id,))
+        conn.execute("DELETE FROM usage WHERE spool_id = ?", (spool_id,))
     prev = prev.rstrip("*")
     prev = prev if prev in ("stored", "in_use", "return") else "stored"
     conn.execute("UPDATE spools SET status = ?, ams_slot = NULL, printer_id = NULL, needs_return = ?, ams_bound = 0, ams_prev = NULL, "

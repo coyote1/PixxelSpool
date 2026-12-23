@@ -408,13 +408,15 @@ def _ctl_answer(r: dict) -> dict:
 
 
 @router.post("/api/printer/move")
-def printer_move(payload: dict = Body()):
+def printer_move(request: Request, payload: dict = Body()):
     """Move an axis (advanced control): {"printer": id, "axis": "X" | "Y" | "Z" (default, the bed), "step": -10 | -1 | 1 | 10}
     (the bed: minus is up, as in Bambu Studio)."""
     t = ctl_printer(payload)
     step, axis = payload.get("step"), payload.get("axis") or "Z"
     if step not in (-10, -1, 1, 10) or axis not in ("X", "Y", "Z"):
         raise logic.InventoryError("Invalid request")
+    if getattr(request.state, "ha_key", False) and (axis != "Z" or abs(step) != 10):       # all the integration sends
+        return JSONResponse({"error": "Not with the key of Home Assistant"}, status_code=403)
     try:
         return _ctl_answer(t.move_axis(axis, float(step)))
     except ValueError as e:

@@ -86,9 +86,35 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
                 d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f)
             else:   # amounts changed by hand: give back what was booked before
                 s = get_spool(conn, d["spool_id"])
-                if s["remain_pct"] is not None:
+                if s["remain_pct"] is not None and s["status"] != "empty":      # checked out as empty: it stays so
                     off = d["off"] if d.get("off") is not None else d["grams"] / (d.get("per") or 1) * 100 / float(s["weight_g"] or s["net_g"] or 1000)
                     conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?", (round(min(100.0, float(s["remain_pct"]) + off), 1), d["spool_id"]))
+
+
+def swap_spool(conn: sqlite3.Connection, slot: str, wrong: int, right: Optional[int]) -> None:
+    """A spool put in during a print was guessed wrong, and that came out only after the print was booked: its share goes to
+    the right one (None: not known). Only this one print: what was printed from it later, as the spool a print began with, is no guess."""
+    since = conn.execute("SELECT MAX(ts) FROM events WHERE spool_id = ? AND action = 'to_ams'", (wrong,)).fetchone()[0]
+    found = []
+    for r in conn.execute("SELECT id, ts, detail FROM prints WHERE ts >= ?", (since or "9",)).fetchall():
+        try:
+            detail = json.loads(r["detail"] or "[]")
+            found += [(r, detail, i) for i, d in enumerate(detail) if d.get("spool_id") == wrong]
+        except (ValueError, TypeError, AttributeError):
+            continue
+    if len(found) != 1:
+        return
+    r, detail, i = found[0]
+    d = detail[i]
+    if d.get("slot") != slot or not any(x.get("slot") == slot for x in detail[:i]):
+        return
+    _use_bound(conn, [d], -1, r["ts"], _by_hand([d]))
+    new = _book(conn, [{**d, "spool_id": right}])[0]
+    _use_bound(conn, new, 1, r["ts"])
+    detail[i] = new[0]
+    costs = [x.get("cost") for x in detail]
+    conn.execute("UPDATE prints SET detail = ?, cost = ? WHERE id = ?", (json.dumps(detail), None if None in costs else round(sum(costs), 2), r["id"]))
+    learn(conn)
 
 
 YIELD_MIN = 3       # so many spools of a line must have run out before they count

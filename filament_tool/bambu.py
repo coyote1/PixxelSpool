@@ -479,12 +479,14 @@ def _map_name(m: int) -> str:
     (unit << 8) + slot, see _split_slot)."""
     if m in (254, 255):
         return _ext_name(m)
+    if m >> 8 == 255 and m & 0xFF != 0xFF:      # 65280: the left external holder of an H2
+        return _ext_name(255)
     if m >= 256:
         us = _split_slot(m)
         if us is None:
             return ""
         u, t = us
-        return _ext_name(u) if u in (254, 255) else _slot_name(u, t)
+        return _ext_name(u) if u == 254 else _slot_name(u, t)
     return _slot_name(m, 0) if m >= HT_BASE else _slot_name(m // 4, m % 4)
 
 
