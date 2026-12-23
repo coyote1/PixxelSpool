@@ -367,7 +367,7 @@ const npWord = (t, x, y, col) => npDots([...t].flatMap((ch, i) => NP_PIX[ch].fla
 const npRing = (col) => npDots([[2, 0], [3, 0], [4, 0], [1, 1], [5, 1], [0, 2], [3, 2, "#b9bcc6"], [6, 2], [0, 3], [2, 3, "#b9bcc6"], [4, 3, "#b9bcc6"], [6, 3], [0, 4], [3, 4, "#b9bcc6"], [6, 4], [1, 5], [5, 5], [2, 6], [3, 6], [4, 6]], col);
 const NEWS_PICS = {
   // the print grows layer by layer, the nozzle above it, what it laid down last still glows
-  live3d: () => `<path d="M176 176h288" stroke="#ffffff38" stroke-width="4" stroke-linecap="round"/>${Array.from({ length: 9 }, (_, i) => `<rect class="np-l3" style="--i:${i}" x="${222 + (i > 5 ? (i - 5) * 9 : 0)}" y="${161 - i * 13}" width="${196 - (i > 5 ? (i - 5) * 18 : 0)}" height="12" rx="6"/>`).join("")}
+  live3d: () => `<path d="M176 176h288" stroke="#ffffff38" stroke-width="4" stroke-linecap="round"/><g>${Array.from({ length: 9 }, (_, i) => `<rect class="np-l3" x="${222 + (i > 5 ? (i - 5) * 9 : 0)}" y="${161 - i * 13}" width="${196 - (i > 5 ? (i - 5) * 18 : 0)}" height="12" rx="6"/>`).join("")}</g>
     <g class="np-l3n"><g class="np-l3x"><rect x="308" y="126" width="24" height="26" rx="5" fill="#8b93a1"/><path d="M306 150h28v7l-9 11h-10l-9-11z" fill="#edb352"/></g></g>`,
   // three views take turns: a scanned spool with its slot, its weight, the print
   pixelclock: () => `<rect x="142" y="36" width="356" height="126" rx="22" fill="#0b0c12" stroke="#ffffff38" stroke-width="2"/><path d="M190 162v14M450 162v14" stroke="#ffffff38" stroke-width="10" stroke-linecap="round"/>${npDots(Array.from({ length: 256 }, (_, i) => [i % 32, i >> 5]), "#ffffff0d")}
@@ -450,6 +450,7 @@ async function newsWindow(r, seen) {
   if (!tiles.length && !n.release && !r.notes)      // a short note
     v = await ask(esc(L(n.text || "")), { ...opt, block: false, html: true, title: L(n.title || ""), extra: b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [] });
   else {
+    const end = tiles[tiles.length - 1] || {};
     const tile = (t, i) => {
       const pic = t.size && NEWS_PICS[npKey(t)];      // the larger ones show their moving picture, the small ones their icon
       const inner = `${pic ? `<span class="bnpic" aria-hidden="true"><svg viewBox="${NEWS_CROP[npKey(t)] || "84 0 472 200"}">${pic()}</svg></span>` : `<span class="bnico">${icon(t.icon)}</span>`}<span class="bntx"><b>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</b><small>${esc(L(t.text))}</small></span>`;
@@ -464,7 +465,7 @@ async function newsWindow(r, seen) {
     const back = () => { const d = document.querySelector(".newsdlg.one"); if (!d) return false; d.classList.remove("one"); d.scrollTop = top; d.querySelector(`[data-nt="${last}"]`)?.focus({ preventScroll: true }); return true; };
     let top = 0, last = 0;
     const shown = ask(`<button type="button" class="newsx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">×</button><div class="newsover">${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
-      ${tiles.length ? `<div class="bento${tiles.filter((t) => !t.size).length % 2 ? " odd" : ""}" style="--rest:${1 + (4 - tiles.reduce((n, t) => n + ({ hero: 4, big: 2, tall: 2 }[t.size] || 1), 0) % 4) % 4}">${tiles.map(tile).join("")}</div>${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}${thanks}${early}${n.release ? `<p class="sub newslater">${esc(L("You find this again under Options › About."))}</p>` : ""}</div><div class="newsone"></div>`,
+      ${tiles.length ? `<div class="bento${end.size || tiles.filter((t) => !t.size).length % 2 ? " odd" : ""}" style="--rest:${(end.size === "big" ? 2 : 1) + (4 - tiles.reduce((n, t) => n + ({ hero: 4, big: 2, tall: 2 }[t.size] || 1), 0) % 4) % 4}">${tiles.map(tile).join("")}</div>${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}${thanks}${early}${n.release ? `<p class="sub newslater">${esc(L("You find this again under Options › About."))}</p>` : ""}</div><div class="newsone"></div>`,
       { ...opt, cls: "newsdlg", esc: back, extra: [...tiles.map((t) => ({ hidden: true, value: t.go })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
     const dlg = [...document.querySelectorAll(".newsdlg")].pop(); npWeigh(dlg);
     const nx = dlg.querySelector(".newsx"); nx.onclick = () => dlg.querySelector("[data-dok]").click(); nx.focus({ preventScroll: true });
