@@ -87,6 +87,9 @@ EXTRA = [
     "counts half as fast (in a container without desiccant)", "paused (humidity below the limit)",
     "paused (in a container with desiccant)", "paused (vacuum-sealed)", "paused (in the dryer)",
     "Check the desiccant: {0}", "Drying finished: {0}",
+    "Drying finished in {0}. Dried: {1}", "Drying finished in {0}. Too short or too cool for: {1}",
+    "Drying finished in {0}. Dried: {1}. Too short or too cool for: {2}", "No drying before the planned print: {0}. {1}",
+    "There was no time left", "The AMS is still drying",
     "Print file of {0} could not be read: amounts unknown. Add them in Jobs › Prints.",
     "Print file of {0} could not be read: amounts unknown. Add them in Statistics › Recent prints.",     # still in the bell from before 1.4
     "{0} {1} · slot {2}", "{0} {1} · slot {2} · back", "Level", "Rod", "No reader found",

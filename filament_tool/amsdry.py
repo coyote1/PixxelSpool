@@ -5,15 +5,20 @@ of its own has a meter of its own (option "ams_meters": {"p1:0": "sensor.…"}).
 printer's meter: what the printer uses idle (learned while it does nothing, table "energy_idle") is taken off. While a
 print runs on the same meter the two cannot be told apart: the drying counts with its usual power then (est = 1), and the
 print gets that much less.
+
+The spools that lay in it the whole time (the first minutes may still change them) count as dried afterwards when it was
+hot and long enough for their material (bambu.dried).
 """
 from __future__ import annotations
 
+import json
 import logging
 import sqlite3
 import time
 from typing import Callable, Optional
 
-from . import bambu, energy, settings
+from . import bambu, db, energy, settings
+from .logic import SPOOL_SELECT
 
 log = logging.getLogger("amsdry")
 STEP_S = 60             # how often a running drying is written down
@@ -23,6 +28,7 @@ GAP_S = 900             # not seen for longer: how it went on meanwhile is not k
 IDLE_H, IDLE_KEEP_H = 3, 72     # hours until the idle use counts, and how many it looks back
 IDLE_MAX_KW = 0.1
 MIN_MIN = 3             # shorter: switched on and off again
+LOAD_S = 600            # so long after its start a spool may still be put in
 
 
 def _stamp(t: float) -> str:
@@ -43,6 +49,11 @@ def usual_kw(conn: sqlite3.Connection, r: sqlite3.Row) -> Optional[float]:
     return k["k"] / k["h"] if k["h"] and k["h"] >= 0.5 else None
 
 
+def _inside(conn: sqlite3.Connection, pid: str, ams: str) -> list:
+    return [r[0] for r in conn.execute("SELECT id FROM spools WHERE printer_id = ? AND status != 'empty' AND (ams_slot = ? OR substr(ams_slot, 1, ?) = ?) ORDER BY ams_slot",
+                                       (pid, ams, len(ams) + 3, ams + " · "))]
+
+
 class Watch:
     """Follows the dryings of all printers; look() at every pass of the notices thread."""
 
@@ -53,6 +64,12 @@ class Watch:
         self._print: dict = {}      # printer -> it printed then
         self._at: dict = {}         # printer -> when that was written
         self._busy: dict = {}       # printer -> when it last did anything
+        self._done: list = []       # the dryings that ended, for the notices (take)
+
+    def take(self) -> list:
+        """The dryings with spools in them that ended since: {"id", "ams", "printer", "dried": [spool], "not": [spool]}."""
+        out, self._done = self._done, []
+        return out
 
     def forget(self, conn: sqlite3.Connection, pid: str) -> None:
         for d in (self._on, self._print, self._at, self._busy):
@@ -95,7 +112,9 @@ class Watch:
         for r in rows:
             r = conn.execute("SELECT * FROM dryings WHERE id = ?", (r["id"],)).fetchone()
             if r["unit"] in on:
-                conn.execute("UPDATE dryings SET seen = ?, left_min = ? WHERE id = ?", (now, units[r["unit"]]["drying"]["min"], r["id"]))
+                ids, had = _inside(conn, pid, r["ams"]), json.loads(r["spools"])
+                conn.execute("UPDATE dryings SET seen = ?, left_min = ?, spools = ? WHERE id = ?",
+                             (now, units[r["unit"]]["drying"]["min"], json.dumps(ids if now - r["start"] <= LOAD_S else [i for i in had if i in ids]), r["id"]))
             else:
                 self._end(conn, r, now if now - r["seen"] <= GAP_S else min(now, r["seen"] + r["left_min"] * 60))
                 new = True
@@ -104,9 +123,9 @@ class Watch:
             d = u["drying"]
             # seen from its start: it did not run at the last look, or hardly any of the time set is over
             late = before is None and not (d.get("set") and d["set"] - d["min"] <= 5)
-            conn.execute("INSERT INTO dryings (ts, start, seen, pid, printer, unit, ams, temp, filament, left_min, entity, last, at, printing, late) "
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                         (_stamp(now), now, now, pid, name, uid, u["name"], d["temp"], d["filament"][:40], d["min"], ent, v, now, int(printing), int(late)))
+            conn.execute("INSERT INTO dryings (ts, start, seen, pid, printer, unit, ams, temp, filament, left_min, entity, last, at, printing, late, spools) "
+                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                         (_stamp(now), now, now, pid, name, uid, u["name"], d["temp"], d["filament"][:40], d["min"], ent, v, now, int(printing), int(late), json.dumps(_inside(conn, pid, u["name"]))))
             new = True
         if not on and main and now - self._busy.get(pid, self._busy.setdefault(pid, now)) > REST_S:
             self._idle(conn, pid, main, value(pid, main), now)
@@ -156,6 +175,21 @@ class Watch:
         used, p = round(r["used"], 4) if r["entity"] and r["used"] > 0 else None, energy.price()
         conn.execute("UPDATE dryings SET ended = ?, minutes = ?, kwh = ?, power_cost = ? WHERE id = ?",
                      (_stamp(at), round((at - r["start"]) / 60), used, round(used * p, 4) if used and p else None, r["id"]))
+        self._dried(conn, r, at)
+
+    def _dried(self, conn: sqlite3.Connection, r: sqlite3.Row, at: float) -> None:
+        out: dict = {True: [], False: []}
+        for sid in json.loads(r["spools"]):
+            sp = conn.execute(SPOOL_SELECT + " WHERE s.id = ? AND s.status != 'empty'", (sid,)).fetchone()
+            if not sp:
+                continue
+            ok = bambu.dried(db.material(sp["line"]), r["unit"] >= bambu.HT_BASE, r["temp"], (at - r["start"]) / 60)
+            out[ok].append(dict(sp))
+            if ok:
+                conn.execute("UPDATE spools SET dried_at = ? WHERE id = ?", (_stamp(at)[:10], sid))
+                conn.execute("INSERT INTO events (spool_id, action, detail) VALUES (?, 'dried', ?)", (sid, r["ams"]))
+        if out[True] or out[False]:
+            self._done.append({"id": r["id"], "ams": r["ams"], "printer": r["printer"], "dried": out[True], "not": out[False]})
 
     def _idle(self, conn: sqlite3.Connection, pid: str, ent: str, v: Optional[float], now: float) -> None:
         if v is None:

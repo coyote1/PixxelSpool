@@ -37,6 +37,7 @@ function planAsk(en) {
      <div class="planat"><select data-pday aria-label="${esc(L("Day"))}">${days.map((d, i) => `<option value="${dayOf(d)}"${dayOf(d) === dayOf(was) ? " selected" : ""}>${esc(label(d, i))}</option>`).join("")}</select>
        <input type="time" data-ptime required value="${p2(was.getHours())}:${p2(was.getMinutes())}" aria-label="${esc(L("Time"))}"></div>
      <p class="planinfo" role="status"></p>
+     <div class="optcard plandry" hidden><label class="optrow"><span>${esc(L("Dry in the AMS before"))}<small class="ohint" data-pdryhint></small></span><select data-pdry></select></label></div>
      <p class="sub plannote">${esc(L("It only starts when the printer is free, nothing else was printed on it since and the loaded filament matches. Otherwise PixxelSpool lets you know."))}</p>`,
     `${en.start_at ? `<button data-pdel>${L("Remove the time")}</button><span class="grow"></span>` : `<span class="grow"></span><button data-ox>${L("Cancel")}</button>`}<button class="primary" data-pok>${en.start_at ? L("Save") : L("Plan")}</button>`, "ordsmall plandlg");
   const w = sh.wrap, q = (s) => w.querySelector(s), pr = () => prs.find((p) => p.id === q("[data-ppr]")?.value) || first;
@@ -48,8 +49,23 @@ function planAsk(en) {
     info.textContent = t == null ? "" : past ? L("This time is over already") : over ? L("{0} is still printing then, until about {1}.", p.name, qClock(p.idle_in))
       : [L("Starts {0}", planWhen(t)), en.minutes ? L("done about {0}", planEnd(t, en.minutes)) : ""].filter(Boolean).join(" · ") + (busy ? ". " + L("Confirm after the running print that the build plate is empty.") : "");
     q("[data-pok]").disabled = t == null || past;
+    drySay();
   };
-  show(); w.addEventListener("input", show);
+  // drying before: only on a printer with an AMS that can, for as long as there is time (it is over 10 minutes before)
+  let dry = null, dryH = en.dry_h || 0;
+  const dryMax = () => { const t = at(); return t == null ? 0 : Math.min(24, Math.floor((t - Date.now() / 1000 - 600) / 3600)); };
+  const drySay = () => {
+    const box = q(".plandry"); box.hidden = !dry?.can || !dry.units.length && !dryH; if (box.hidden) return;
+    const best = Math.max(0, ...dry.units.map((u) => u.hours)), max = dryMax(), t = at();
+    const hs = [...new Set([4, 6, 8, 12, best, dryH])].filter((h) => h > 0 && h <= max).sort((a, b) => a - b), on = hs.includes(dryH) ? dryH : 0;
+    setHtml(q("[data-pdry]"), `<option value="0">${esc(L("No"))}</option>${hs.map((h) => `<option value="${h}"${h === on ? " selected" : ""}>${esc(h === best ? L("{0} h (recommended)", h) : `${h} h`)}</option>`).join("")}`);
+    q("[data-pdry]").value = String(on); q("[data-pdry]").disabled = !hs.length;
+    q("[data-pdryhint]").textContent = !hs.length ? L("Not enough time until then.") : !dry.units.length ? tr(dry.why)
+      : [...new Set(dry.units.map((u) => `${tr(u.name)}: ${fmtT(u.temp)}`))].join(", ") + (on ? " · " + L("begins {0}", planWhen(t - on * 3600 - 600)) : "");
+  };
+  const dryLoad = async () => { const p = pr(); dry = null; try { const d = await api(`api/queue/${en.id}/drying?on=${encodeURIComponent(p.id)}`); if (p === pr()) dry = d; } catch (e) {} drySay(); };
+  show(); dryLoad();
+  w.addEventListener("input", (e) => { if (e.target.closest("[data-pdry]")) dryH = +e.target.value; if (e.target.closest("[data-ppr]")) dryLoad(); show(); });
   const send = (body, ok) => { sh.close(null); return qSave(api(`api/queue/${en.id}`, { method: "PATCH", body }), ok); };
   w.onclick = async (e) => {
     if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
@@ -62,9 +78,13 @@ function planAsk(en) {
       if (!ok) return;
       if (document.querySelector("#noaskplan")?.checked) await saveSettingsQuiet({ plan_ask: false });
     }
-    send({ start_at: t, on: p.id, clear: can }, L("Planned: {0}", planWhen(t)));
+    const dh = q(".plandry").hidden ? 0 : +q("[data-pdry]").value;
+    send({ start_at: t, on: p.id, clear: can, dry: dh || null }, L("Planned: {0}", planWhen(t)));
   };
 }
+// what the AMS does before a planned print
+const dryLine = (d) => !d ? "" : `<br><span class="${d.no ? "warnc" : ""}">${esc(d.no ? L("Not dried before: {0}", tr(d.no)) : d.from ? L("The AMS dries from {0} for {1} h", planWhen(d.from), d.hours)
+  : d.on ? L("The AMS is drying, {0} left", fmtMin(d.min)) : L("Dried in the AMS"))}</span>`;
 const NOASK_PLAN = () => `<label class="noask"><input type="checkbox" id="noaskplan"> ${L("Don't show this again")}</label>`;
 // the nozzles the file was sliced for are on the printer (unknown on either side: allowed), as printqueue._noz_fits
 const qNoz = (fn, pn) => { const a = (fn || []).filter(Boolean), b = (pn || []).filter(Boolean); return !a.length || !b.length || a.every((x) => b.some((y) => Math.abs(x - y) < 0.01)); };
@@ -127,7 +147,7 @@ function drawQueue() {
     const when = sending ? `<span class="okc">${esc(L("Sending the print file to {0} …", sending.name))}</span>`
       : e.gone ? `<span class="warnc">${esc(L("The print file is no longer in the archive"))}</span>`
       : e.why ? `<span class="warnc">${esc(e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why))}</span>`
-      : e.start_at ? `<b class="qplan">${icon("clock")}${esc(L("Starts by itself {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}${e.minutes ? ` · ${esc(L("done about {0}", planEnd(e.start_at, e.minutes)))}` : ""}`
+      : e.start_at ? `<b class="qplan">${icon("clock")}${esc(L("Starts by itself {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}${e.minutes ? ` · ${esc(L("done about {0}", planEnd(e.start_at, e.minutes)))}` : ""}${dryLine(e.dry)}`
       : e.ready ? `<span class="okc">${esc(pname(e.ready))} · ${esc(L("free – clear the build plate, then start"))}</span>`
       : `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`;
     const dots = fs.map((x) => `<span class="qdot ${x.state}" title="${esc(`${x.name} · ${gkg(x.need)}${x.state === "none" ? " · " + L("not in storage") : x.state === "low" ? " · " + L("may not be enough") : ""}`)}">${sw(x.prod?.hex || x.fe.color)}</span>`).join("");

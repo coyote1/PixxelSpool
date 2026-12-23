@@ -4727,5 +4727,20 @@
  "{0} time": "{0} fois",
  "{0} times": "{0} fois",
  "≈ partly estimated: something was printed at the same time, or what the printer uses idle is not known yet (after about 3 hours).": "≈ en partie estimé : une impression tournait en même temps, ou la consommation au repos de l’imprimante n’est pas encore connue (après environ 3 heures).",
- "≥ PixxelSpool did not see the beginning.": "≥ PixxelSpool n’a pas vu le début."
+ "≥ PixxelSpool did not see the beginning.": "≥ PixxelSpool n’a pas vu le début.",
+ "Back to live": "Revenir au direct",
+ "Dry in the AMS before": "Sécher avant dans l’AMS",
+ "Live in 3D": "En direct en 3D",
+ "Not dried before: {0}": "Pas séché avant : {0}",
+ "Not enough time until then.": "Pas assez de temps d’ici là.",
+ "The AMS dries from {0} for {1} h": "L’AMS sèche à partir de {0} pendant {1} h",
+ "The AMS is drying, {0} left": "L’AMS sèche, encore {0}",
+ "{0} h (recommended)": "{0} h (recommandé)",
+ "Drying finished in {0}. Dried: {1}": "Séchage terminé dans {0}. Séché : {1}",
+ "Drying finished in {0}. Too short or too cool for: {1}": "Séchage terminé dans {0}. Trop court ou pas assez chaud pour : {1}",
+ "Drying finished in {0}. Dried: {1}. Too short or too cool for: {2}": "Séchage terminé dans {0}. Séché : {1}. Trop court ou pas assez chaud pour : {2}",
+ "No drying before the planned print: {0}. {1}": "Pas de séchage avant l’impression planifiée : {0}. {1}",
+ "There was no time left": "Il ne restait plus assez de temps",
+ "The AMS is still drying": "L’AMS sèche encore",
+ "begins {0}": "commence {0}"
 }

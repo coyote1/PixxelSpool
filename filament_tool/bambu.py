@@ -425,7 +425,7 @@ def dry_units(p: dict) -> list:
         if d:
             hours = _f((u.get("dry_setting") or {}).get("dry_duration")) if isinstance(u.get("dry_setting"), dict) else None
             d = {**d, "filament": str(d["filament"]), "set": hours * 60 if hours and hours > 0 else None}
-        out.append({"unit": uid, "name": _slot_name(uid, 0).split(" · ")[0], "own": _own_power(u), "drying": d})
+        out.append({"unit": uid, "name": unit_name(uid), "own": _own_power(u), "drying": d})
     return out
 
 
@@ -439,6 +439,10 @@ def heating(p: dict) -> bool:
 
 def _slot_name(uid: int, tid: int) -> str:
     return f"AMS HT {uid - HT_BASE + 1}" if uid >= HT_BASE else f"AMS {uid + 1} · Slot {tid + 1}"
+
+
+def unit_name(uid: int) -> str:
+    return _slot_name(uid, 0).split(" · ")[0]
 
 
 def tray_at(p: dict, gid: int) -> dict:
@@ -928,6 +932,27 @@ def dry_preset(material: str, ht: bool) -> dict:
     m = "PA" if m.startswith("PA") else m
     t2, tht, h2, hht, soft = DRY_PRESETS.get(m, (45, 45, 8, 8, 50))
     return {"temp": tht if ht else t2, "hours": hht if ht else h2, "soft": soft, "max": DRY_MAX[ht]}
+
+
+def dried(material: str, ht: bool, temp: Optional[float], minutes: float) -> bool:
+    """This long at this temperature dried the material: up to 5 °C below its preset, and at least two thirds of its time
+    (an AMS HT may as well do it as an AMS 2 Pro does: less hot, longer)."""
+    return any(temp is not None and temp >= p["temp"] - 5 and minutes >= p["hours"] * 40 for p in (dry_preset(material, h) for h in {False, ht}))
+
+
+def dry_plan(p: dict, uid: int, materials: list) -> Optional[dict]:
+    """How this AMS dries everything that lies in it (materials) without softening any of it: the lowest temperature of
+    their presets, the longest time. None: it cannot dry from afar."""
+    unit = next((u for u in _units(p.get("ams") or {}) if int(_f(u.get("id"), -1)) == uid), None)
+    if not unit or not _can_dry(p, unit):
+        return None
+    ht = uid >= HT_BASE
+    ps = [(dry_preset(m, ht), m) for m in materials or [""]]
+    low = min(ps, key=lambda x: (x[0]["temp"], x[0]["soft"]))
+    m = low[1].upper().split("-")[0].split(" ")[0]
+    m = "PA" if m.startswith("PA") else m
+    return {"ams": uid, "name": unit_name(uid), "temp": low[0]["temp"], "hours": max(x[0]["hours"] for x in ps),
+            "filament": m if m in DRY_PRESETS else "PLA"}
 
 
 # a spool for an AMS slot that has no Bambu Lab tag: the filament as the printer knows it. Bambu Lab's generic

@@ -204,3 +204,4 @@
 .reprintdlg h3 { overflow-wrap: anywhere; }
 .reprintdlg h3.rpname { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }
 
+.plandry { margin: 0 0 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); } .plandry[hidden] { display: none; } .plandry select { width: auto; max-width: 55%; }

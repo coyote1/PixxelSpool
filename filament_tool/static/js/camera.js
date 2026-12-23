@@ -9,7 +9,7 @@ const PLUG_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" str
 const LIGHT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg>`;
 async function loadPrinter() {
   try { printerData = await api("api/printer"); } catch (e) { printerData = null; }
-  drawPrinter(); wizSync(); drawLanPrinters();
+  drawPrinter(); live3dSync(); wizSync(); drawLanPrinters();
   if (overview) { drawAms(); drawJob(); }   // external spools move between AMS card and printer card; the job card needs the print state
   newsForModels(); restartTip();
 }

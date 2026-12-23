@@ -4727,5 +4727,20 @@
  "{0} time": "{0} keer",
  "{0} times": "{0} keer",
  "≈ partly estimated: something was printed at the same time, or what the printer uses idle is not known yet (after about 3 hours).": "≈ deels geschat: er werd tegelijk geprint, of het rustverbruik van de printer is nog niet bekend (na ongeveer 3 uur).",
- "≥ PixxelSpool did not see the beginning.": "≥ PixxelSpool heeft het begin niet gezien."
+ "≥ PixxelSpool did not see the beginning.": "≥ PixxelSpool heeft het begin niet gezien.",
+ "Back to live": "Terug naar live",
+ "Dry in the AMS before": "Vooraf drogen in de AMS",
+ "Live in 3D": "Live in 3D",
+ "Not dried before: {0}": "Vooraf niet gedroogd: {0}",
+ "Not enough time until then.": "Tot dan is er niet genoeg tijd.",
+ "The AMS dries from {0} for {1} h": "De AMS droogt vanaf {0}, {1} uur lang",
+ "The AMS is drying, {0} left": "De AMS droogt, nog {0}",
+ "{0} h (recommended)": "{0} uur (aanbevolen)",
+ "Drying finished in {0}. Dried: {1}": "Drogen klaar in {0}. Gedroogd: {1}",
+ "Drying finished in {0}. Too short or too cool for: {1}": "Drogen klaar in {0}. Te kort of te koel voor: {1}",
+ "Drying finished in {0}. Dried: {1}. Too short or too cool for: {2}": "Drogen klaar in {0}. Gedroogd: {1}. Te kort of te koel voor: {2}",
+ "No drying before the planned print: {0}. {1}": "Niet gedroogd voor de geplande print: {0}. {1}",
+ "There was no time left": "Er was geen tijd meer",
+ "The AMS is still drying": "De AMS droogt nog",
+ "begins {0}": "begint {0}"
 }

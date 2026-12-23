@@ -502,6 +502,7 @@ class Watcher(threading.Thread):
             self._save_seats(pid, st in BUSY)
         with db.session() as conn:      # before the print is added up: a drying at the same meter takes its share off
             self._dry.look(conn, pid, bambu.name_of(pid), snap, st in BUSY)
+        new |= self._dried()
         self._meter(pid, task, st, prev, j)
         if task.startswith("local:"):
             # #189: a print started on the printer has no id of its own: its start tells two prints of one file apart
@@ -1131,6 +1132,16 @@ class Watcher(threading.Thread):
         for sp in done:
             new |= add("dry", f"dryerdone:{sp['id']}:{sp['dryer_until']}", "Drying finished: {0}", [_spool_name(sp)], "ok", f"spool:{sp['id']}",
                        push_too=False)   # no immediate action needed, so only in the bell
+        return new
+
+    # a drying in the AMS is over: which spools count as dried now (only in the bell)
+    def _dried(self) -> bool:
+        new = False
+        for d in self._dry.take():
+            yes, no = (", ".join(_spool_name(sp) for sp in d[k]) for k in ("dried", "not"))
+            title, args = ("Drying finished in {0}. Dried: {1}. Too short or too cool for: {2}", [d["ams"], yes, no]) if yes and no else \
+                ("Drying finished in {0}. Dried: {1}", [d["ams"], yes]) if yes else ("Drying finished in {0}. Too short or too cool for: {1}", [d["ams"], no])
+            new |= add("dry", f"amsdried:{d['id']}", title, args, "ok" if yes else "info", f"spool:{(d['dried'] or d['not'])[0]['id']}", push_too=False)
         return new
 
     # --- stock: spools almost empty, drying recommended (once per spool)

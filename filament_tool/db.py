@@ -349,7 +349,8 @@ CREATE TABLE IF NOT EXISTS dryings (
     clean_kwh REAL NOT NULL DEFAULT 0,
     clean_h REAL NOT NULL DEFAULT 0,
     kwh REAL,
-    power_cost REAL
+    power_cost REAL,
+    spools TEXT NOT NULL DEFAULT '[]'
 );
 -- what a printer uses while it does nothing (amsdry.py), learned from its meter
 CREATE TABLE IF NOT EXISTS energy_idle (

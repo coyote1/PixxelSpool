@@ -4,6 +4,10 @@ The user says when they plan it that the build plate is empty. That holds until 
 on it has to be said again (queue.clear, the button in the queue). At its time the print only starts when everything is as
 it should be; otherwise it stays in the queue without a time and a notice says why. It never starts late: only a printer
 that is out of reach for a moment is waited for.
+
+It can have its filament dried in the AMS before: every AMS the print takes filament from, so that it is done COOL_S before
+the start. It dries at what everything lying in it stands (bambu.dry_plan). A printer busy at that time is waited for, the
+drying gets shorter then. Whatever comes of it, the print starts at its time.
 """
 from __future__ import annotations
 
@@ -16,13 +20,17 @@ from . import bambu, db, jobnames, logic, notices, printqueue
 log = logging.getLogger("planned")
 TICK_S = 15
 WAIT_S = 10 * 60         # so long a printer that cannot be reached right now is waited for
+COOL_S = 10 * 60         # the drying is over so long before the start
+_stopped: dict = {}      # entry -> the start for which an AMS still drying was told to stop
 _seen: dict = {}         # entry -> why it did not start yet, since it is due
+_dry_seen: dict = {}     # entry -> why its drying did not begin yet
 _stop = threading.Event()
 
 NOT_CLEAR = "The build plate was not confirmed as empty after the last print"
 NO_MATCH = "The loaded filament does not match the print file"
 MISSED = "PixxelSpool was not running at that time"
-_BRIEF = ("Printer is not connected", "The printer has not reported its state yet", "A print file is on its way to this printer already")
+DRYING = "The AMS is still drying"
+_BRIEF = (DRYING, "Printer is not connected", "The printer has not reported its state yet", "A print file is on its way to this printer already")
 
 
 def busy(pid: str) -> bool:
@@ -59,7 +67,110 @@ def _why(e: dict) -> str:
     if e["clear"] is None or mark(pid) not in ("", e["clear"]):
         return NOT_CLEAR
     why = queue.pick_slots(e, pid)[1]
+    if not why and _still_drying(e, t):
+        return DRYING
     return NO_MATCH if why in queue.HOLD else why
+
+
+def _drying_now(t) -> set:
+    return {u["unit"] for u in bambu.dry_units(t.snapshot().get("print") or {}) if u["drying"]}
+
+
+def _still_drying(e: dict, t) -> bool:
+    """The drying before this print is not over at its start: stopped, and waited for."""
+    on = {u["ams"] for u in (e["dry_st"] or {}).get("units") or []} & _drying_now(t)
+    if on and _stopped.get(e["id"]) != e["start_at"]:
+        _stopped[e["id"]] = e["start_at"]
+        for uid in on:
+            try:
+                t.control("dry_stop", {"ams": uid})
+            except Exception as ex:
+                log.info("Drying not stopped: %s", ex)
+    return bool(on)
+
+
+def dry_from(e: dict) -> float:
+    return e["start_at"] - e["dry_h"] * 3600 - COOL_S
+
+
+def dry_view(e: dict) -> dict:
+    """For the queue: {"from", "hours"}, once it began {"on": it still runs, "min": minutes left}, else {"no": why}."""
+    from .live import printers
+    st, t = e["dry_st"], printers.get(e["printer"])
+    if not st:
+        return {"from": dry_from(e), "hours": e["dry_h"]}
+    if "no" in st:
+        return {"no": st["no"]}
+    ids = {u["ams"] for u in st["units"]}
+    left = [u["drying"]["min"] for u in (bambu.dry_units(t.snapshot().get("print") or {}) if t else []) if u["drying"] and u["unit"] in ids]
+    return {"on": bool(left) or time.time() < st["at"] + 120, "min": max(left, default=st["hours"] * 60), "hours": st["hours"]}
+
+
+def dry_units(e: dict, pid: str) -> tuple:
+    """How the AMS units this entry prints from would dry on this printer: ([bambu.dry_plan], why not). A unit that cannot
+    dry is left out; no unit at all on this printer can: None instead of the list."""
+    from .api import ams, queue
+    from .live import printers
+    t = printers.get(pid)
+    if not t:
+        return [], "Printer is not connected"
+    p = t.snapshot().get("print") or {}
+    if not any(bambu.dry_plan(p, u["unit"], []) for u in bambu.dry_units(p)):
+        return None, "This AMS cannot dry"
+    pick, why = queue.pick_slots(e, pid)
+    if pick is None:
+        return [], NO_MATCH if why in queue.HOLD else why
+    out, inside = [], ams.view(pid)
+    for uid in sorted({g if g >= bambu.HT_BASE else g // 4 for g in map(int, pick.values()) if g < 254}):
+        name = bambu.unit_name(uid)
+        mats = [db.material((x.get("spool") or {}).get("line") or "") or ("" if x.get("type") == "Empty" else x.get("type") or "")
+                for x in inside if (x["name"] == name or x["name"].startswith(name + " ·")) and (x.get("spool") or x.get("occupied") or x.get("type") not in ("", None, "Empty"))]
+        d = bambu.dry_plan(p, uid, mats)
+        if d:
+            out.append(d)
+    return out, "" if out else "This AMS cannot dry"
+
+
+def _dry(e: dict, now: float) -> bool:
+    """The time to dry before this print has come. True when it is settled."""
+    from .api import signin
+    from .live import printers
+    pid, t, st, why = e["printer"], printers.get(e["printer"]), None, ""
+    hours = min(e["dry_h"], int((e["start_at"] - COOL_S - now + 120) // 3600))
+    if hours < 1:
+        why = _dry_seen.pop(e["id"], None) or "There was no time left"
+    elif not t or t.state.get("status") != "connected":
+        _dry_seen[e["id"]] = "Printer is not connected"
+        return False
+    elif busy(pid) or not bambu.startable(t):
+        _dry_seen[e["id"]] = "The printer is still printing"
+        return False
+    elif not signin.adv_allowed() or bambu.signed(t.snapshot().get("print") or {}):
+        why = "The printer allows this only in LAN-only mode with developer mode"
+    else:
+        units, no = dry_units(e, pid)
+        if units == []:         # the filament for it can still be put in
+            _dry_seen[e["id"]] = no
+            return False
+        on, got = _drying_now(t), []
+        for u in units or []:
+            try:
+                r = {"ok": True} if u["ams"] in on else t.control("dry", {**{k: u[k] for k in ("ams", "temp", "filament")}, "hours": hours})
+            except Exception as ex:
+                r = {"ok": False, "why": str(ex)}
+            if r.get("ok"):
+                got.append(u)
+            else:
+                no = r.get("why") or str(bambu.BambuThread.refusal(r))
+        why = "" if got else no
+        st = {"at": now, "hours": hours, "units": got}
+        log.info("Drying before planned print %s: %s", e["id"], why or ", ".join(f"{u['name']} {u['temp']} °C {hours} h" for u in got))
+    _dry_seen.pop(e["id"], None)
+    with db.session(write=True) as conn:
+        printqueue.set_dry(conn, e, {"no": why} if why else st)
+    if why:
+        notices.add("dry", f"planneddry:{e['id']}:{int(e['start_at'])}", "No drying before the planned print: {0}. {1}", [_name(e), why], "warn", "queue:")
+    return True
 
 
 def _name(e: dict) -> str:
@@ -104,6 +215,8 @@ def tick() -> None:
                 printqueue.unclear(conn, e["printer"])
             told = True
         if now < e["start_at"]:
+            if e["dry_h"] and not e["dry_st"] and now >= dry_from(e):
+                told |= _dry(e, now)
             continue
         late = now > e["start_at"] + WAIT_S
         why = _seen.get(e["id"]) or MISSED if late else _why(e)

@@ -9,6 +9,7 @@ import sqlite3
 import threading
 import time
 from pathlib import Path
+from typing import Optional
 
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
@@ -339,6 +340,14 @@ def printer_image_delete(pid: str):
     return {"ok": True}
 
 
+def _live3d(arc: dict) -> Optional[dict]:
+    """The archived file of a running print, its plate and the colours it is printed in, for the live 3D view."""
+    from .. import archive
+    m = archive.meta(arc["sha"])
+    p = next((x for x in (m or {}).get("plates") or [] if x.get("plate") == arc.get("plate")), None)
+    return {"sha": arc["sha"], "plate": p["plate"], "colors": (p.get("ran") or {}).get("colors") or None} if p else None
+
+
 def _printer_card(pid: str, t) -> dict:
     head = {"id": pid, "printer_name": bambu.name_of(pid), "status": t.state.get("status", "off"), "detail": t.state.get("detail", ""),
             "image": bambu.image_version(pid)}
@@ -377,6 +386,9 @@ def _printer_card(pid: str, t) -> dict:
     pv["name"], pv["project"] = jobnames.shown(pv["file"]), jobnames.get(pv["file"]).get("project", "")
     if pv["calibration"]:       # no print: nothing to rename
         pv.update(name=jobnames.of_job(pv), project="", layer=None, layers=None)
+    arc = getattr(t, "archived", None) or {}
+    if arc.get("sha") and pv["state"] in ACTIVE_JOB and not pv["calibration"] and arc.get("task") == bambu.job(snap)["task"]:
+        pv["live3d"] = _live3d(arc)      # its paths are there: it can be watched growing in 3D
     # a finished or cancelled print stays on the printer until the next one starts; hide it after a while (Options ›
     # Printer › Show finished prints) or at once with its × until the next print. Its end counts, not the moment
     # someone looked: the time the print was booked (prints.ts), else when it was first seen like this.

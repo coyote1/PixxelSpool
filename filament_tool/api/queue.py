@@ -49,9 +49,12 @@ def view() -> dict:
             info["occupied"] = p["state"] in printqueue.BUSY or p["pending"]
             info["clear"] = e["clear"] is not None and not info["occupied"] and planned.mark(p["id"]) in ("", e["clear"])
             info["mismatch"] = pick_slots(e, p["id"])[1] in HOLD
+            if e["dry_h"]:
+                info["dry"] = planned.dry_view(e)
     out = []
     for e in rows:
         m = e.pop("meta") or {}
+        e.pop("dry_st")
         plate = next((x for x in m.get("plates") or [] if x["plate"] == e["plate"]), {})
         out.append({**e, **pl["entries"][e["id"]], "name": m.get("name") or "", "model": m.get("model") or "", "nozzles": m.get("nozzles") or [], "gone": not m,
                     "plates": len(m.get("plates") or []), "grams": plate.get("grams"), "minutes": plate.get("minutes"),
@@ -93,13 +96,25 @@ def _plan(conn, qid: int, payload: dict) -> None:
         raise ValueError("Printer is not connected")
     if pid not in printqueue.plan([{**e, "meta": archive.meta(e["sha"]), "printer": None}], _queue_printers())["entries"][qid]["fits"]:
         raise ValueError("Sliced for another printer model")
-    printqueue.plan_at(conn, qid, payload["start_at"], pid, planned.mark(pid) if payload.get("clear") is True and planned.free(pid) else None)
+    printqueue.plan_at(conn, qid, payload["start_at"], pid, planned.mark(pid) if payload.get("clear") is True and planned.free(pid) else None,
+                       payload.get("dry"))
+
+
+@router.get("/api/queue/{qid}/drying")
+def queue_drying(qid: int, on: str = ""):
+    """How the AMS would dry before this print starts by itself on this printer: {can, units: [{name, temp, hours}], why}."""
+    with db.session() as conn:
+        e = next((r for r in printqueue.rows(conn) if r["id"] == qid), None)
+    if not e:
+        raise logic.InventoryError("No longer in the queue")
+    units, why = planned.dry_units(e, on)
+    return {"can": units is not None, "units": units or [], "why": why}
 
 
 @router.patch("/api/queue/{qid}")
 def queue_change(qid: int, payload: dict = Body()):
-    """{printer, copies, prefer}; {start_at: seconds since 1970, on: printer, clear: the build plate is empty}: it starts by
-    itself then (start_at null: no more); {clear: true}: the build plate of a planned print is empty again."""
+    """{printer, copies, prefer}; {start_at: seconds since 1970, on: printer, clear: the build plate is empty,
+    dry: hours the AMS dries before}: it starts by itself then (start_at null: no more); {clear: true}: the build plate of a planned print is empty again."""
     try:
         with db.session(write=True) as conn:
             printqueue.change(conn, qid, payload)

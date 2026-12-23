@@ -49,6 +49,7 @@
   "js/marks.js",
   "js/timelapse.js",
   "js/viewer3d.js",
+  "js/live3d.js",
   "js/modelsites.js",
   "js/queue.js",
   "js/leftovers.js",
