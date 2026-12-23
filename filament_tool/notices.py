@@ -856,11 +856,13 @@ class Watcher(threading.Thread):
     @staticmethod
     def _link_archive(thread, task: str, key: str) -> None:
         """The recorded print (key) gets its file in the print archive, if the printer kept that of this job."""
-        from . import archive
+        from . import archive, marks as printmarks
         arc = getattr(thread, "archived", None) or {}
         if arc.get("sha") and arc.get("task") == task and archive.on() and archive.path(arc["sha"]):
             with db.session() as conn:
                 conn.execute("UPDATE prints SET archive = ?, plate = ? WHERE task = ?", (arc["sha"], arc["plate"], key))
+                for r in conn.execute("SELECT id FROM prints WHERE task = ?", (key,)).fetchall():
+                    printmarks.move(conn, r["id"], arc["sha"])
             archive.touch(arc["sha"])
 
     def _late(self, pid: str, task: str, key: str, name: str, end: float, seats: dict, at: list = ()) -> None:

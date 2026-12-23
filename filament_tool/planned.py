@@ -19,7 +19,7 @@ from . import bambu, db, jobnames, logic, notices, printqueue
 
 log = logging.getLogger("planned")
 TICK_S = 15
-GAP_S = 3 * 60          # out of sight for longer: something may have been printed that nobody saw
+GAP_S = 4 * 60          # out of sight for longer: something may have been printed that nobody saw
 STOP_S = 60             # an AMS that goes on drying is told again to stop
 WAIT_S = 10 * 60         # so long a printer that cannot be reached right now is waited for
 COOL_S = 10 * 60         # the drying is over so long before the start
@@ -67,7 +67,7 @@ def _why(e: dict) -> str:
         return "Printer is not connected"
     if not bambu.startable(t):
         return "The printer has not reported its state yet"
-    if e["clear"] is None or mark(pid) != e["clear"]:
+    if e["clear"] is None or mark(pid) != e["clear"] or _unseen(pid, e["seen"], time.time()):
         return NOT_CLEAR
     pick, why = queue.pick_slots(e, pid)
     if not why and _still_drying(e, t, _units(pick)):
@@ -222,14 +222,20 @@ def _tell() -> None:
     broadcast({"type": "notices", **notices.unread()})
 
 
+def _unseen(pid: str, seen, now: float) -> bool:
+    """Something may have been printed that nobody saw: without an id of its own the last print looks the same after another
+    one of this file, and after the printer was off."""
+    m = mark(pid)
+    return (not m or m.startswith("local:")) and now - (seen or 0) > GAP_S
+
+
 def _look(pid: str, rows: list, now: float) -> bool:
     """Is the build plate still as it was said? True when it has to be said again."""
-    b, m = busy(pid), mark(pid)
+    b = busy(pid)
     if not b and not free(pid):     # out of sight
         return False
-    # without an id of its own the last print looks the same after another one of this file, and after the printer was off
-    weak, seen = not m or m.startswith("local:"), min((e["seen"] or 0 for e in rows if e["clear"] is not None), default=now)
-    lost = b or weak and now - seen > GAP_S
+    seen = min((e["seen"] or 0 for e in rows if e["clear"] is not None), default=now)
+    lost = b or _unseen(pid, seen, now)
     if not lost and now - seen < 60:
         return False
     with db.session(write=True) as conn:
@@ -241,6 +247,9 @@ def _look(pid: str, rows: list, now: float) -> bool:
 
 
 def tick() -> None:
+    from .api import control
+    for pid in list(control.start_pending):     # what became of the last start command, also when no page asks
+        control.starting(pid)
     with db.session() as conn:
         rows = printqueue.planned(conn)
     now, told, begun = time.time(), False, set()

@@ -115,6 +115,8 @@ def queue_drying(qid: int, on: str = ""):
 def queue_change(qid: int, payload: dict = Body()):
     """{printer, copies, prefer}; {start_at: seconds since 1970, on: printer, clear: the build plate is empty,
     dry: hours the AMS dries before}: it starts by itself then (start_at null: no more); {clear: true}: the build plate of a planned print is empty again."""
+    for pid in list(control.start_pending):     # it may write to the database itself, not within the session below
+        control.starting(pid)
     try:
         with db.session(write=True) as conn:
             printqueue.change(conn, qid, payload)

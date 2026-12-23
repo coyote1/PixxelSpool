@@ -167,11 +167,11 @@ class Watch:
                 elif ent == main:
                     idle = idle_kw(conn, pid, ent)
                     est, part, clean = int(est or idle is None), max(0.0, part - (idle or 0) * hours) / n, not est
-                    if now - r["seen"] > GAP_S:      # what else ran meanwhile is not known
-                        kw = usual_kw(conn, r)
-                        part = min(part, kw * ran) if kw else part * (ran / hours if hours else 0)
                 else:
                     part, clean = part / n, not est
+                if now - r["seen"] > GAP_S and not (ent == main and r["printing"]):      # what else ran meanwhile is not known
+                    kw = usual_kw(conn, r)
+                    part = min(part, kw * ran) if kw else part * (ran / hours if hours else 0)
                 conn.execute("UPDATE dryings SET used = used + ?, last = ?, at = ?, printing = ?, est = MAX(est, ?), clean_kwh = clean_kwh + ?, clean_h = clean_h + ? WHERE id = ?",
                              (part, r["last"] if d is None else v, now, int(printing), est, part if clean else 0, hours if clean else 0, r["id"]))
 
