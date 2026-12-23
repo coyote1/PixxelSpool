@@ -107,14 +107,14 @@ def describe(z: zipfile.ZipFile) -> dict:
     return {"model": model, "filaments": count, "plates": plates, "nozzles": noz, "design": design(z)}
 
 
-_MD = re.compile(r'<metadata\s+name="(Title|Designer|License)"[^>]*>([^<]{1,2000})</metadata>')
+_MD = re.compile(r'<metadata\s+name="(Title|Designer|License)"[^<>]{0,200}>([^<]{1,2000})</metadata>')
 
 
 def design(z: zipfile.ZipFile) -> dict:
     """Who designed the model and under which licence, as MakerWorld and other sites write it into the file: {title, by,
     license}, only what is there. It stands at the top of the model file, which can be very large: only that is read."""
     try:
-        with z.open("3D/3dmodel.model") as f:
+        with z.open(zips.entry(z, "3D/3dmodel.model")) as f:
             head = f.read(512 * 1024).decode("utf-8", "replace").split("<resources", 1)[0]
     except (KeyError, OSError, ValueError, RuntimeError, NotImplementedError, EOFError, zipfile.BadZipFile, zlib.error):
         return {}

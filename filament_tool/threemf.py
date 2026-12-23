@@ -326,13 +326,13 @@ def analyze(blob: bytes, progress=None) -> dict:
             else:
                 base = read_before[0]
                 cb = (lambda n: progress(min(1.0, (base + n) / total_bytes))) if progress else None
-                with z.open(path) as fh:
+                with z.open(zips.entry(z, path)) as fh:
                     cache[path] = _mesh_stats(fh, cb)
                 read_before[0] += models.get(path, 0)
         return cache[path]
 
     struct: dict = {}
-    with z.open("3D/3dmodel.model") as fh:
+    with z.open(zips.entry(z, "3D/3dmodel.model")) as fh:
         main_stats = _mesh_stats(fh, (lambda n: progress(min(1.0, n / total_bytes))) if progress else None, struct)
     cache["3D/3dmodel.model"] = main_stats
     read_before[0] += models.get("3D/3dmodel.model", 0)
