@@ -5,7 +5,7 @@
 // Dragging turns it, pinching or the wheel zooms, two fingers or the right mouse button move it, a double click
 // resets the view; the slider shows the print up to a layer. viewer3d(box) → { load(url), colors(m), live(st), dispose() }.
 // live(st) (live3d.js): the print grows with the printer. What is still to come stays see-through, a nozzle stands where it
-// prints. The printer only tells the layer: how far it is within that one is reckoned from the time left.
+// prints and what it has just laid down glows. The printer only tells the layer: how far it is within that one is reckoned from the time left.
 // how much of a big print the 3D view shows (Options › Appearance, per device): std, ext or max (toolpath.DETAIL);
 // "auto": phones std, computers and tablets ext
 const v3dDetail = () => {
@@ -34,8 +34,8 @@ function viewer3d(box) {
   // corner of the box: along (0 start, 1 end), side (-1/1), up (0 bottom, 1 top), face (0 top, 1 side, 2 bottom, 3 end)
   const P = program(`#version 300 es
     layout(location=0) in vec4 c; layout(location=1) in vec4 s; layout(location=2) in vec2 zl; layout(location=3) in vec4 m;
-    uniform mat4 mvp; uniform mat3 rot; uniform vec2 org; uniform vec3 cols[32];
-    out vec3 col; out vec3 nrm;
+    uniform mat4 mvp; uniform mat3 rot; uniform vec2 org; uniform vec3 cols[32]; uniform vec2 fresh;
+    out vec3 col; out vec3 nrm; out float hot;
     void main() {
       vec2 a = s.xy * .01 + org, b = s.zw * .01 + org, d = b - a;
       float l = length(d); d = l > 1e-5 ? d / l : vec2(1., 0.);
@@ -43,14 +43,16 @@ function viewer3d(box) {
       float w = max(m.x, 10.) * .01, h = max(m.y, 4.) * .01;
       vec2 p = mix(a - d * w * .5, b + d * w * .5, c.x) + n * c.y * w * .5;
       vec3 N = c.w < .5 ? vec3(0., 0., 1.) : c.w < 1.5 ? vec3(n * c.y, 0.) : c.w < 2.5 ? vec3(0., 0., -1.) : vec3(d * (c.x * 2. - 1.), 0.);
+      hot = fresh.y > 0. ? clamp((float(gl_InstanceID) + c.x - fresh.x) / fresh.y, 0., 1.) : 0.;
       nrm = rot * N; col = cols[int(min(m.z, 31.))];
       gl_Position = mvp * vec4(p, zl.x * .01 - h + c.z * h, 1.);
     }`, `#version 300 es
-    precision mediump float; in vec3 col; in vec3 nrm; uniform vec4 ghost; out vec4 o;
+    precision mediump float; in vec3 col; in vec3 nrm; in float hot; uniform vec4 ghost; out vec4 o;
     void main() {
       vec3 N = normalize(nrm), L = normalize(vec3(-.35, .55, .75));
       float dif = max(dot(N, L), 0.), spec = pow(max(dot(reflect(-L, N), vec3(0., 0., 1.)), 0.), 24.);
       o = vec4((.08 + .92 * col) * (.32 + .68 * dif) + .12 * spec, 1.);
+      o.rgb = mix(o.rgb, mix(vec3(1., .27, .06), vec3(1., .94, .62), hot * hot) * (.85 + .15 * dif), smoothstep(0., .4, hot));
       if (ghost.a > 0.) o = vec4(mix(o.rgb, ghost.rgb, .45), ghost.a);
     }`);
   // the nozzle: a brass tip on a steel shaft that fades out upwards, so it does not hide the print
@@ -68,7 +70,7 @@ function viewer3d(box) {
     layout(location=0) in vec3 p; uniform mat4 mvp; void main() { gl_Position = mvp * vec4(p, 1.); }`, `#version 300 es
     precision mediump float; uniform vec4 k; out vec4 o; void main() { o = k; }`);
   const u = (p, n) => gl.getUniformLocation(p, n);
-  const uP = { mvp: u(P, "mvp"), rot: u(P, "rot"), org: u(P, "org"), cols: u(P, "cols"), ghost: u(P, "ghost") }, uZ = { mvp: u(Z, "mvp"), rot: u(Z, "rot"), at: u(Z, "at") }, uG = { mvp: u(G, "mvp"), k: u(G, "k") };
+  const uP = { mvp: u(P, "mvp"), rot: u(P, "rot"), org: u(P, "org"), cols: u(P, "cols"), ghost: u(P, "ghost"), fresh: u(P, "fresh") }, uZ = { mvp: u(Z, "mvp"), rot: u(Z, "rot"), at: u(Z, "at") }, uG = { mvp: u(G, "mvp"), k: u(G, "k") };
   const T = [], I = [];
   const face = (w, pts) => { const b = T.length / 4; pts.forEach((q) => T.push(q[0], q[1], q[2], w)); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   face(0, [[0, -1, 1], [1, -1, 1], [1, 1, 1], [0, 1, 1]]);
@@ -138,9 +140,10 @@ function viewer3d(box) {
     gl.uniformMatrix3fv(uP.rot, false, [v[0], v[1], v[2], v[4], v[5], v[6], v[8], v[9], v[10]]);
     gl.uniform2f(uP.org, head.origin[0], head.origin[1]); gl.uniform3fv(uP.cols, cols);
     gl.uniform4f(uP.ghost, 0, 0, 0, 0);
+    const tip = lv && !lv.hold && lv.st.run && lv.st.layer > 0 && upto > 0 && tipAt(upto - 1), warm = tip ? freshFrom() : upto;
+    gl.uniform2f(uP.fresh, warm, upto - warm);       // the first path that still glows, and how many do
     gl.bindVertexArray(vao); gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_BYTE, 0, upto);
     if (lv) {
-      const tip = !lv.hold && lv.st.run && lv.st.layer > 0 && upto > 0 && tipAt(upto - 1);
       if (tip) {       // before what is still to come, which would hide it; where it fades out it hides nothing itself
         gl.useProgram(Z); gl.uniformMatrix4fv(uZ.mvp, false, mvp); gl.uniformMatrix3fv(uZ.rot, false, [v[0], v[1], v[2], v[4], v[5], v[6], v[8], v[9], v[10]]);
         gl.uniform4f(uZ.at, tip[0], tip[1], tip[2], Math.max(0.8, Math.min(8, cam.r * 0.09)));
@@ -152,7 +155,7 @@ function viewer3d(box) {
       }
       if (upto < head.count) {       // still to come: only its nearest surface, see-through (first its depth, then its colour)
         from(upto); const rest = () => gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_BYTE, 0, head.count - upto);
-        gl.uniform4f(uP.ghost, ink[0] / 255, ink[1] / 255, ink[2] / 255, 0.2);
+        gl.uniform4f(uP.ghost, ink[0] / 255, ink[1] / 255, ink[2] / 255, 0.2); gl.uniform2f(uP.fresh, 0, 0);
         gl.colorMask(false, false, false, false); rest(); gl.colorMask(true, true, true, true);
         gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
         rest(); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); from(0);
@@ -172,6 +175,12 @@ function viewer3d(box) {
   // following a running print: st { layer, layers (as the printer counts them), left (seconds), run (it prints right now), done }
   let lv = null, xy = null, far = null, loop = 0;
   const tipAt = (i) => xy && [xy[i * 8 + 2] * 0.01 + head.origin[0], xy[i * 8 + 3] * 0.01 + head.origin[1], xy[i * 8 + 4] * 0.01];
+  // what was laid down last glows: a few times across the print, within this layer
+  const freshFrom = () => {
+    let first = 0, i = upto, left = cam.r * 4; for (const e of head.layers) { if (e >= upto) break; first = e; }
+    while (i > first && left > 0) { i--; left -= Math.hypot(xy[i * 8 + 2] - xy[i * 8], xy[i * 8 + 3] - xy[i * 8 + 1]) * 0.01; }
+    return i;
+  };
   const fileLayer = () => { const n = head.layers.length, { layer, layers } = lv.st; return Math.max(0, Math.min(n, Math.abs((layers || n) - n) > 2 ? Math.round(layer * n / layers) : layer)); };
   const measure = () => {       // how far the nozzle travels up to the end of each layer
     let sum = 0, i = 0;
