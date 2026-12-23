@@ -22,6 +22,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
+      - name: Test the automatic zero
+        run: |
+          g++ -std=c++17 -Wall -Wextra -o /tmp/zero_track_test firmware/esphome-scale/test/zero_track_test.cpp
+          /tmp/zero_track_test
       - name: ESPHome
         run: pip install esphome==2026.11.1
       - name: Compile
