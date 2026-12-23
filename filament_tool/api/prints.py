@@ -129,6 +129,7 @@ def thumbs_backfill() -> None:
                     if sha:
                         with db.session() as conn:
                             conn.execute("UPDATE prints SET archive = ?, plate = ? WHERE id = ?", (sha, plate, r["id"]))
+                            marks.move(conn, r["id"], sha)
                         kept += 1
                 time.sleep(2)
             log.info("Print pictures, %s: %d pictures, %d print files kept, of %d prints (%d print files on the printer)%s",

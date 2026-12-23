@@ -72,14 +72,17 @@ function planAsk(en) {
     if (e.target.closest("[data-pdel]")) return send({ start_at: null }, L("The time was removed"));
     if (!e.target.closest("[data-pok]")) return;
     const t = at(), p = pr(), can = p.online && !p.busy;
+    // only the time changed: the plate stays as it was said, without the question it is not said anew
+    const kept = !!en.start_at && p.id === en.printer, before = kept ? !!en.clear : true;
     if (can && SET().plan_ask !== false) {
       const ok = await ask(`<p>${esc(L("The print starts by itself {0} on {1}. Nobody looks at the build plate before.", planWhen(t), p.name))}</p>${NOASK_PLAN()}`,
         { title: L("Is the build plate empty and clean?"), ok: L("Yes, plan it"), warn: true, html: true, block: true });
       if (!ok) return;
       if (document.querySelector("#noaskplan")?.checked) await saveSettingsQuiet({ plan_ask: false });
     }
-    const dh = q(".plandry").hidden ? 0 : +q("[data-pdry]").value;
-    send({ start_at: t, on: p.id, clear: can, dry: dh || null }, L("Planned: {0}", planWhen(t)));
+    // nothing to choose from (the printer is off, no answer yet): the drying stays as it was planned
+    const dh = dry?.can ? (q(".plandry").hidden ? 0 : +q("[data-pdry]").value) : kept ? en.dry_h || 0 : 0;
+    send({ start_at: t, on: p.id, clear: can && (SET().plan_ask !== false || before), dry: dh || null }, L("Planned: {0}", planWhen(t)));
   };
 }
 // what the AMS does before a planned print

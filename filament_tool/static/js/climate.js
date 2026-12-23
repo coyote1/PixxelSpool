@@ -33,7 +33,8 @@ $("#haclim").addEventListener("change", (e) => {
     return saveSettings({ meters }).then(drawPlugCfg);
   }
   if (e.target.dataset.ameter) {      // an AMS with a power supply of its own
-    const ams_meters = Object.fromEntries([...document.querySelectorAll("#plugcfg [data-ameter]")].filter((x) => x.value).map((x) => [x.dataset.ameter, x.value]));
+    const ams_meters = { ...(SET().ams_meters || {}) };       // a printer that is off is not in the list: its meters stay
+    if (e.target.value) ams_meters[e.target.dataset.ameter] = e.target.value; else delete ams_meters[e.target.dataset.ameter];
     return saveSettings({ ams_meters }).then(drawPlugCfg);
   }
   if (e.target.id === "kwhPrice") return saveSettings({ kwh_price: e.target.value || 0 }).then(drawPlugCfg);

@@ -98,6 +98,16 @@ def put(conn: sqlite3.Connection, key: str, star: Optional[bool] = None, tags: O
     return cur
 
 
+def move(conn: sqlite3.Connection, print_id: int, sha: str) -> None:
+    """A print got its file only later: its own mark becomes one of the file."""
+    old = f"print:{print_id}"
+    all_ = every(conn)
+    if old in all_:
+        m, to = all_[old], all_.get(sha) or {"star": False, "tags": []}
+        put(conn, sha, m["star"] or to["star"], to["tags"] + m["tags"])
+        conn.execute("DELETE FROM print_marks WHERE key = ?", (old,))
+
+
 def fits(mark: Optional[dict], star: bool, want: list) -> bool:
     """The filter: with a star (when asked) and with every tag asked for."""
     m = mark or {"star": False, "tags": []}

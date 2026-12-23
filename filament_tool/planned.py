@@ -19,9 +19,12 @@ from . import bambu, db, jobnames, logic, notices, printqueue
 
 log = logging.getLogger("planned")
 TICK_S = 15
+GAP_S = 3 * 60          # out of sight for longer: something may have been printed that nobody saw
+STOP_S = 60             # an AMS that goes on drying is told again to stop
 WAIT_S = 10 * 60         # so long a printer that cannot be reached right now is waited for
 COOL_S = 10 * 60         # the drying is over so long before the start
-_stopped: dict = {}      # entry -> the start for which an AMS still drying was told to stop
+_stopped: dict = {}      # entry -> when an AMS still drying was last told to stop
+_sent: dict = {}         # printer -> the planned print it was sent last
 _seen: dict = {}         # entry -> why it did not start yet, since it is due
 _dry_seen: dict = {}     # entry -> why its drying did not begin yet
 _stop = threading.Event()
@@ -64,10 +67,10 @@ def _why(e: dict) -> str:
         return "Printer is not connected"
     if not bambu.startable(t):
         return "The printer has not reported its state yet"
-    if e["clear"] is None or mark(pid) not in ("", e["clear"]):
+    if e["clear"] is None or mark(pid) != e["clear"]:
         return NOT_CLEAR
-    why = queue.pick_slots(e, pid)[1]
-    if not why and _still_drying(e, t):
+    pick, why = queue.pick_slots(e, pid)
+    if not why and _still_drying(e, t, _units(pick)):
         return DRYING
     return NO_MATCH if why in queue.HOLD else why
 
@@ -76,11 +79,16 @@ def _drying_now(t) -> set:
     return {u["unit"] for u in bambu.dry_units(t.snapshot().get("print") or {}) if u["drying"]}
 
 
-def _still_drying(e: dict, t) -> bool:
-    """The drying before this print is not over at its start: stopped, and waited for."""
-    on = {u["ams"] for u in (e["dry_st"] or {}).get("units") or []} & _drying_now(t)
-    if on and _stopped.get(e["id"]) != e["start_at"]:
-        _stopped[e["id"]] = e["start_at"]
+def _units(pick: dict) -> set:
+    """The AMS units these slots are in ({filament id: gid})."""
+    return {g if g >= bambu.HT_BASE else g // 4 for g in map(int, pick.values()) if g < 254}
+
+
+def _still_drying(e: dict, t, units: set) -> bool:
+    """An AMS this print takes filament from still dries at its start: stopped, and waited for."""
+    on = units & _drying_now(t)
+    if on and time.time() - _stopped.get(e["id"], 0) >= STOP_S:
+        _stopped[e["id"]] = time.time()
         for uid in on:
             try:
                 t.control("dry_stop", {"ams": uid})
@@ -121,7 +129,7 @@ def dry_units(e: dict, pid: str) -> tuple:
     if pick is None:
         return [], NO_MATCH if why in queue.HOLD else why
     out, inside = [], ams.view(pid)
-    for uid in sorted({g if g >= bambu.HT_BASE else g // 4 for g in map(int, pick.values()) if g < 254}):
+    for uid in sorted(_units(pick)):
         name = bambu.unit_name(uid)
         mats = [db.material((x.get("spool") or {}).get("line") or "") or ("" if x.get("type") == "Empty" else x.get("type") or "")
                 for x in inside if (x["name"] == name or x["name"].startswith(name + " ·")) and (x.get("spool") or x.get("occupied") or x.get("type") not in ("", None, "Empty"))]
@@ -179,23 +187,33 @@ def _name(e: dict) -> str:
     return jobnames.shown(n.rsplit(".gcode.3mf", 1)[0].rsplit(".3mf", 1)[0]) or n or "Print job"
 
 
-def _not_started(e: dict, why: str) -> None:
+def _not_started(e: dict, why: str, key: str = "") -> None:
     log.info("Planned print %s not started: %s", e["id"], why)
-    notices.add("print", f"planned:{e['id']}:{int(e['start_at'])}", "Planned print not started: {0}. {1}", [_name(e), why], "warn", "queue:", printer=e["printer"])
+    notices.add("print", f"planned:{e['id']}:{int(e['start_at'])}{key}", "Planned print not started: {0}. {1}", [_name(e), why], "warn", "queue:", printer=e["printer"])
 
 
 def _start(e: dict) -> None:
     from .api import queue
+    _sent[e["printer"]] = e
     try:
         queue.start_entry(e, e["printer"])
     except logic.InventoryError as ex:
+        _sent.pop(e["printer"], None)
         _not_started(e, str(ex))
     except Exception:
+        _sent.pop(e["printer"], None)
         log.exception("planned print")
         _not_started(e, "The printer refused the command")
     else:
         notices.add("print", f"planned:{e['id']}:{int(e['start_at'])}", "Planned print started: {0}", [_name(e)], "info", "queue:", push_too=False)
     _tell()
+
+
+def answered(pid: str, began: bool) -> None:
+    """What the printer did after the start command (api/control.starting). Nothing: the notice said it had started."""
+    e = _sent.pop(pid, None)
+    if e and not began and time.time() - e["start_at"] < 3600:
+        _not_started(e, "The printer did not begin to print", ":none")
 
 
 def _tell() -> None:
@@ -204,16 +222,33 @@ def _tell() -> None:
     broadcast({"type": "notices", **notices.unread()})
 
 
+def _look(pid: str, rows: list, now: float) -> bool:
+    """Is the build plate still as it was said? True when it has to be said again."""
+    b, m = busy(pid), mark(pid)
+    if not b and not free(pid):     # out of sight
+        return False
+    # without an id of its own the last print looks the same after another one of this file, and after the printer was off
+    weak, seen = not m or m.startswith("local:"), min((e["seen"] or 0 for e in rows if e["clear"] is not None), default=now)
+    lost = b or weak and now - seen > GAP_S
+    if not lost and now - seen < 60:
+        return False
+    with db.session(write=True) as conn:
+        printqueue.unclear(conn, pid) if lost else printqueue.watched(conn, pid, now)
+    if lost:
+        for e in rows:
+            e["clear"] = None
+    return lost
+
+
 def tick() -> None:
     with db.session() as conn:
         rows = printqueue.planned(conn)
-    now, told = time.time(), False
+    now, told, begun = time.time(), False, set()
+    for pid in {e["printer"] for e in rows if e["clear"] is not None}:
+        told |= _look(pid, [e for e in rows if e["printer"] == pid], now)
     for e in rows:
-        if e["clear"] is not None and busy(e["printer"]):       # something prints: the plate is not empty afterwards
-            e["clear"] = None
-            with db.session(write=True) as conn:
-                printqueue.unclear(conn, e["printer"])
-            told = True
+        if e["printer"] in begun:       # one start at a time: the next look says that it prints
+            continue
         if now < e["start_at"]:
             if e["dry_h"] and not e["dry_st"] and now >= dry_from(e):
                 told |= _dry(e, now)
@@ -232,6 +267,7 @@ def tick() -> None:
             _not_started(e, why)
             _tell()
         else:
+            begun.add(e["printer"])
             threading.Thread(target=_start, args=(e,), daemon=True, name="planned-print").start()
     if told:
         _tell()

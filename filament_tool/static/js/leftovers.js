@@ -46,7 +46,7 @@ function leftParts(s) {
 const LEFT_SHOW = 6;
 async function openLeft(id) {
   if (!arcData) await loadArchive();
-  try { leftYield = Object.fromEntries((await api("api/yields")).lines.filter((x) => x.factor).map((x) => [x.line, x.factor])); } catch (e) { leftYield = {}; }
+  try { const y = await api("api/yields"); leftYield = Object.fromEntries((y.on ? y.lines : []).filter((x) => x.factor).map((x) => [x.line, x.factor])); } catch (e) { leftYield = {}; }
   const sh = ordSheet(L("Use up leftovers"), "", `<div class="leftbar" role="radiogroup" aria-label="${esc(L("Spool"))}"></div><div class="leftbody"></div>`, "", "leftdlg");
   const w = sh.wrap; let cur = id, all = false;
   const draw = () => {

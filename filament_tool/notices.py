@@ -1198,11 +1198,16 @@ class Watcher(threading.Thread):
         for pid, t in list(self.get_printers().items()):
             f = firmware.check(t.snapshot(), bambu.model_name((bambu.get(pid) or {}).get("serial") or ""))
             if f and f["new"]:
-                found.setdefault(f["new"], []).append((bambu.name_of(pid), f["now"]))
+                found.setdefault(f["new"], []).append((pid, bambu.name_of(pid), f["now"]))
         new = False
         for v, ps in found.items():
-            names, now = ", ".join(sorted(n for n, _ in ps)), ", ".join(sorted({x for _, x in ps}))
-            new |= add("update", f"fw:{v}:{names[:150]}", "Newer firmware for {0}: {1} (installed: {2})", [names, v, now], "info", "opt:bambutool")
+            with db.session() as conn:      # each printer once per version: the key names those the notice was about
+                told = {x for r in conn.execute("SELECT key FROM notices WHERE substr(key, 1, ?) = ?", (len(v) + 4, f"fw:{v}:")) for x in r["key"][len(v) + 4:].split("+")}
+            ps = [x for x in ps if x[0] not in told]
+            if not ps:
+                continue
+            names, now = ", ".join(sorted(n for _, n, _ in ps)), ", ".join(sorted({x for _, _, x in ps}))
+            new |= add("update", f"fw:{v}:" + "+".join(sorted(x[0] for x in ps)), "Newer firmware for {0}: {1} (installed: {2})", [names, v, now], "info", "opt:bambutool")
         return new
 
     # --- a new version needs a new system step from install.sh (host.SETUP_LEVEL)

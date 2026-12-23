@@ -177,7 +177,7 @@ def empty_sample(sp: dict, grams: float, tare: float) -> Optional[dict]:
         if off > 10:
             return None
         off = 0
-    return {"spool": sp["id"], "line": sp["line_id"] if sp.get("brand") else 0, "off": round(off, 1), "at": int(time.time())}
+    return {"spool": sp["id"], "line": sp["line_id"] if sp.get("brand") else 0, "off": round(off, 1), "tare": tare, "at": int(time.time())}
 
 
 def _median(v: list) -> float:

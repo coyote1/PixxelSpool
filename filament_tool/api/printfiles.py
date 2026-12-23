@@ -282,6 +282,8 @@ def archive_print(sha: str, payload: dict = Body()):
     with _reprint_lock:         # ARC-3: the same printer is not sent a second file while the first one is still on its way
         if t.pid in reprinting or control.starting(t.pid):    # _starting: checked again here, a second request may have waited
             raise logic.InventoryError("A print file is on its way to this printer already")
+        if bambu.job(t.snapshot())["state"] in printqueue.BUSY:     # another start was quicker
+            raise logic.InventoryError("The printer is still printing")
         reprinting.add(t.pid)
         if payload.get("queue") not in (None, ""):
             sending_q[t.pid] = payload["queue"]      # the queue shows "sending" at this entry
@@ -305,6 +307,8 @@ def archive_print(sha: str, payload: dict = Body()):
         base = remote.rsplit("/", 1)[-1]
         name = base[:-len(".gcode.3mf")] if base.lower().endswith(".gcode.3mf") else base.rsplit(".", 1)[0]
         jb = bambu.job(t.snapshot())       # the state and task before the start: any change of them is the printer's answer
+        if jb["state"] in printqueue.BUSY:      # started at its screen while the file was on its way
+            raise logic.InventoryError("The printer is still printing")
         r = t.start_print(remote, name, pl["plate"], m1, m2, payload.get("bed_leveling", "auto"), bool(payload.get("timelapse")),
                           payload.get("flow", "auto"), startcmd.plate(archive.path(sha), pl["plate"]), {fe["id"]: picked[fe["id"]] for fe in pl["filaments"]})
         if r["ok"]:

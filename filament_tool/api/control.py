@@ -212,7 +212,10 @@ def starting(pid: str) -> bool:
     # and a second start in that moment is what this marker prevents)
     if time.time() - sp["at"] > START_PENDING_S or (t and jb["state"] != sp["state"]):
         start_pending.pop(pid, None)       # the printer took it up (or never will): its own state counts again
-        if t and jb["state"] == sp["state"] and jb["task"] == sp["task"] and not sp.get("calibration"):
+        none = bool(t) and jb["state"] == sp["state"] and jb["task"] == sp["task"] and not sp.get("calibration")
+        from .. import planned
+        planned.answered(pid, not none)
+        if none:
             queue_tried(pid, False)
         return False
     return True

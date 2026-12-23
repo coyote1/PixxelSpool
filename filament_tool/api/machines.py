@@ -239,6 +239,7 @@ def bambu_config_get():
 def bambu_config_put(payload: dict = Body()):
     """Add a printer (no "id") or change one: {"id"?, "name", "ip", "serial", "code"}. The connection is tested first."""
     before = bambu.name_of(payload["id"]) if payload.get("id") else None
+    was = (bambu.get(payload["id"]) or {}).get("serial") if before else None
     try:
         res = bambu.save_printer(payload.get("id") or None, payload.get("name") or "", payload.get("ip"),
                                  payload.get("serial"), payload.get("code"), test=not MOCK)
@@ -246,6 +247,10 @@ def bambu_config_put(payload: dict = Body()):
         raise logic.InventoryError(str(e))
     if before:
         spareparts.printer_renamed(before, bambu.name_of(res["id"]))
+    if was and was != (bambu.get(res["id"]) or {}).get("serial"):       # another printer: its build plate was never said to be empty
+        with db.session(write=True) as conn:
+            printqueue.ensure(conn)
+            printqueue.unclear(conn, res["id"])
     control.cameras.pop(res["id"], None)
     sync_printers(reload=res["id"])
     virtualprinter.refresh()
@@ -288,8 +293,7 @@ def bambu_config_delete(printer: str = ""):
     with db.session() as conn:
         for r in conn.execute("SELECT id FROM spools WHERE printer_id = ? AND ams_slot IS NOT NULL", (pid,)).fetchall():
             amsmatch.taken_out(conn, r["id"])
-        printqueue.ensure(conn)
-        conn.execute("UPDATE queue SET printer = NULL WHERE printer = ?", (pid,))
+        printqueue.printer_gone(conn, pid)
     broadcast({"type": "changed"})
     return {"ok": True, **bambu.public_config()}
 

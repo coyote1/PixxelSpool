@@ -2,6 +2,7 @@
 let stickSheet = null;      // the window for the samples of one color: { pid, p, sh, data, wait }
 async function openStickers(pid, p) {
   let data; try { data = await api(`api/products/${pid}/stickers`); } catch (e) { return toast(tr(e.message)); }
+  if (stickSheet) return;       // a double click
   const sh = ordSheet(L("Color sample with NFC"), "", `<div id="stickbox"></div>`, "", "stickdlg");
   const me = stickSheet = { pid, p, sh, data, wait: false, note: "" };
   sh.then(() => { clearTimeout(me.t); if (me.wait) api("api/linktag/cancel", { method: "POST" }).catch(() => {}); if (stickSheet === me) stickSheet = null; });

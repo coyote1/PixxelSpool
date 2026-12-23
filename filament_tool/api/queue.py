@@ -47,14 +47,14 @@ def view() -> dict:
         elif e["start_at"] and info["printer_now"]:       # planned: what stands in its way as things are now
             p = next(x for x in prs if x["id"] == info["printer_now"])
             info["occupied"] = p["state"] in printqueue.BUSY or p["pending"]
-            info["clear"] = e["clear"] is not None and not info["occupied"] and planned.mark(p["id"]) in ("", e["clear"])
+            info["clear"] = e["clear"] is not None and not info["occupied"] and planned.mark(p["id"]) == e["clear"]
             info["mismatch"] = pick_slots(e, p["id"])[1] in HOLD
             if e["dry_h"]:
                 info["dry"] = planned.dry_view(e)
     out = []
     for e in rows:
         m = e.pop("meta") or {}
-        e.pop("dry_st")
+        e.pop("dry_st"); e.pop("seen")
         plate = next((x for x in m.get("plates") or [] if x["plate"] == e["plate"]), {})
         out.append({**e, **pl["entries"][e["id"]], "name": m.get("name") or "", "model": m.get("model") or "", "nozzles": m.get("nozzles") or [], "gone": not m,
                     "plates": len(m.get("plates") or []), "grams": plate.get("grams"), "minutes": plate.get("minutes"),

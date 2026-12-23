@@ -365,7 +365,7 @@ async function drawWreaders() {
   $("#wrList").querySelectorAll("[data-scalelearn]").forEach((btn) => btn.onclick = () => scaleLearned(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-scalecheck]").forEach((btn) => btn.onclick = async () => {
     btn.disabled = true;
-    try { await api(`api/wreader/${btn.closest("li").dataset.wr}/check/${btn.dataset.scalecheck}`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }
+    try { await api(`api/wreader/${btn.closest("li").dataset.wr}/check/${btn.dataset.scalecheck}`, { method: "POST" }); } catch (e) { btn.disabled = false; return toast(tr(e.message)); }
     await refresh(); drawWreaders();
   });
   $("#wrList").querySelectorAll("[data-scalewg]").forEach((btn) => btn.onclick = () => scaleWeighing(btn.closest("li").dataset.wr));

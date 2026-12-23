@@ -52,6 +52,7 @@ SEATS = (0, 15, 30, 60, 120, 300)       # per scale (reader["seat_s"]): seconds 
 SEAT_S = 15             # the default
 BACKS = (0, 2, 5, 10, 30)               # per scale (reader["back_min"]): minutes until a spool taken off counts as put back, 0 = never
 BACK_MIN = 5            # the default
+BACK_LATE_S = 300       # so late a spool taken off may still go back to storage by itself
 USED_G = 10             # not more than this on it: used up
 USED_UNDER_G = 15       # an empty spool may be this much lighter than in its data
 EMPTIED_S = 12 * 3600    # a spool marked as empty this long after it hung here: its weight counts for checking the scale
@@ -79,6 +80,12 @@ def _state(rid: str) -> dict:
 def _pulled(at: Optional[dict]) -> bool:
     """The printer pulls on the spool at this holder: it prints, or the filament is loaded."""
     return bool(at) and (printing(at["printer"]) or loaded(at) is True)
+
+
+def _fed(at: Optional[dict]) -> bool:
+    """It prints with the spool at this holder, as far as the printer says: a print from the AMS does not pull on it."""
+    ld = loaded(at) if at else None
+    return bool(at) and (ld is True or ld is None and printing(at["printer"]))
 
 
 def _seat(at: Optional[dict]) -> Optional[dict]:
@@ -156,13 +163,28 @@ def _empty_seen(r: dict, sp: dict, grams: float) -> None:
         wireless_reader.keep(r, empties=(seen + [s])[-learning.EMPTIES:])
 
 
+def _verdict(r: dict) -> dict:
+    """What the empty spools say, against the weights in the data as they are now: one may have been corrected since."""
+    out = []
+    with db.session() as conn:
+        for x in r.get("empties") or []:
+            if x.get("tare") is not None:
+                ln = conn.execute("SELECT spool_g FROM lines WHERE id = ?", (x["line"],)).fetchone() if x["line"] else None
+                if x["line"] and (ln is None or ln["spool_g"] is None):
+                    continue
+                x = {**x, "off": round(x["off"] + x["tare"] - brands.tare_g({"spool_g": ln and ln["spool_g"]}), 1)}
+            out.append(x)
+    return learning.verdict(out)
+
+
 def _emptied(sp: dict) -> None:
     """A spool was marked as empty: weighed on a scale just before, it says how far off that scale is. No lock here: the
     caller already writes to the database."""
     for rid, st in list(_st.items()):
         raw, r = st.get("raw"), wireless_reader.entry(rid)
         if r and raw and raw["spool"] == sp["id"] and time.time() - raw["at"] < EMPTIED_S:
-            _empty_seen(r, sp, raw["g"])
+            after = sp.get("ran_out") and str(sp["ran_out"]) > time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(raw["at"]))
+            _empty_seen(r, {**sp, "ran_out": None} if after else sp, raw["g"])      # weighed before it ran out: that was filament
 
 
 actions.on_empty = _emptied
@@ -172,7 +194,7 @@ def check(rid: str, what: str) -> None:
     """The user's answer to what the empty spools say: "later" (it starts over), or "tare": their weight goes into the data
     of the line."""
     r = _scale(rid)
-    v = learning.verdict(r.get("empties"))
+    v = _verdict(r)
     if what == "tare":
         if v["state"] != "line":
             raise ValueError("There is nothing to take over")
@@ -383,7 +405,7 @@ def _hang(r: dict, sid: int, grams, quiet: bool = False, show: bool = True, stay
     at, st, news = r.get("at"), _state(r["id"]), False
     if at:
         due = st.get("scan_at", time.time()) + seat_s(r)
-        if stays or _pulled(at) or time.time() >= due or not _not_here(at, sid):
+        if stays or _fed(at) or time.time() >= due or not _not_here(at, sid):
             news = _to_printer(r, sid)
         else:
             wireless_reader.keep(r, on={**r["on"], "seat": int(due)})
@@ -409,7 +431,7 @@ def arrived(r: dict, uid: str, tag: dict, grams) -> dict:
         sid = _by_tag(tray)
         _state(r["id"]).pop("empty_since", None)
         at, on = r.get("at"), r.get("on") or {}
-        if at and sid and on.get("uid") == uid and on.get("spool") == sid and _pulled(at):
+        if at and sid and on.get("uid") == uid and on.get("spool") == sid and _fed(at):
             return {"weigh": "loaded"}          # read again while the filament is loaded: its pull is no weight, a print is counted off at its end
         fresh = on.get("uid") != uid or on.get("spool") != sid      # else its tag was only read again while it hangs there
         if on.get("spool") and on["spool"] != sid:      # swapped faster than the empty scale was noticed
@@ -458,10 +480,10 @@ def _follow(r: dict, st: dict, p: dict) -> None:
     now, at, on = time.time(), r.get("at"), r.get("on")
     if at and printing(at["printer"]):
         st["printed_at"] = now
-    pulled, ld = _pulled(at), loaded(at) if at else None
+    pulled, fed, ld = _pulled(at), _fed(at), loaded(at) if at else None
     # unloaded_at: None while the filament is loaded, then when it was unloaded, until the scale has corrected the books.
     # Only where the printer says what is loaded: elsewhere the filament may still be loaded after a print
-    if pulled and st.pop("pending", None):      # a weight from before the print is no longer what is left: asked anew once unloaded
+    if fed and st.pop("pending", None):      # a weight from before the print is no longer what is left: asked anew once unloaded
         if st.get("why") in ("manual", "heavier"):
             st.pop("why")
     if ld is True:
@@ -494,7 +516,7 @@ def _follow(r: dict, st: dict, p: dict) -> None:
     st.pop("empty_since", None)
     st.pop("cleared", None)
     g, uid = p.get("grams"), str(p.get("uid") or "").upper()
-    if at and on and on.get("spool") and on.get("seat") and (pulled or now >= on["seat"]) and uid in ("", on.get("uid")):
+    if at and on and on.get("spool") and on.get("seat") and (fed or now >= on["seat"]) and uid in ("", on.get("uid")):
         _to_printer(r, on["spool"])         # it stays, or the printer pulls on it already
         on = r.get("on")
     if p.get("steady") is not True or not valid(g):
@@ -591,7 +613,15 @@ def look_off() -> None:
 
 def _put_back(r: dict) -> None:
     """Spools taken off a while ago that did not turn up in an AMS slot are back in storage."""
-    due = [b["spool"] for b in r.get("back") or [] if b["until"] <= time.time()]
+    back = r.get("back") or []
+    if not back:
+        return
+    with db.session() as conn:      # in an AMS meanwhile, or the scale was away when its time came: that does not count any more
+        in_ams = {x[0] for x in conn.execute(f"SELECT id FROM spools WHERE ams_slot IS NOT NULL AND id IN ({','.join('?' * len(back))})", [b["spool"] for b in back])}
+    keep = [b for b in back if b["spool"] not in in_ams and time.time() - b["until"] < BACK_LATE_S]
+    if len(keep) != len(back):
+        wireless_reader.keep(r, back=keep or None)
+    due = [b["spool"] for b in keep if b["until"] <= time.time()]
     if not due:
         return
     wireless_reader.keep(r, back=[b for b in r["back"] if b["spool"] not in due] or None)
@@ -646,6 +676,7 @@ def _order_result(r: dict, st: dict, p: dict) -> None:
             wireless_reader.keep(r, zero_off=wrong)
         if o["state"] == "ok":          # it measures anew
             wireless_reader.keep(r, empties=None, cal_at=int(time.time()))
+            st.pop("raw", None)
     elif time.time() - o["at"] > ORDER_S:
         o["state"] = "failed"
 
@@ -717,7 +748,7 @@ def _shown(r: dict) -> tuple:
 # ---------------------------------------------------------------- for the pages
 
 def _check(r: dict) -> dict:
-    v = learning.verdict(r.get("empties"))
+    v = _verdict(r)
     if v["state"] == "line":
         with db.session() as conn:
             ln = conn.execute("SELECT name, brand, spool_g FROM lines WHERE id = ?", (v["line"],)).fetchone()

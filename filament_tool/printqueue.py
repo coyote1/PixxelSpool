@@ -29,7 +29,8 @@ TABLE = """CREATE TABLE IF NOT EXISTS queue (
     start_at REAL,
     clear TEXT,
     dry_h INTEGER,
-    dry_st TEXT
+    dry_st TEXT,
+    seen REAL
 )"""
 PLAN_DAYS = 14           # so far ahead a print can be planned
 MAX_ENTRIES, MAX_COPIES = 200, 99
@@ -45,6 +46,8 @@ def ensure(conn: sqlite3.Connection) -> None:
     if "dry_h" not in {r[1] for r in conn.execute("PRAGMA table_info(queue)")}:
         conn.execute("ALTER TABLE queue ADD COLUMN dry_h INTEGER")
         conn.execute("ALTER TABLE queue ADD COLUMN dry_st TEXT")
+    if "seen" not in {r[1] for r in conn.execute("PRAGMA table_info(queue)")}:
+        conn.execute("ALTER TABLE queue ADD COLUMN seen REAL")
 
 
 def _norm(model) -> str:
@@ -143,13 +146,13 @@ def plan_at(conn: sqlite3.Connection, qid: int, at, printer: str, clear: Optiona
     ensure(conn)
     try:
         at = float(at)
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise ValueError("Invalid request")
     if not time.time() < at <= time.time() + PLAN_DAYS * 86400:       # also false for NaN
         raise ValueError("Choose a time in the next two weeks")
     if dry is not None and (type(dry) is not int or not 1 <= dry <= 24):
         raise ValueError("Please enter 1 to 24 hours")
-    if not conn.execute("UPDATE queue SET start_at = ?, clear = ?, printer = ?, dry_h = ?, dry_st = NULL WHERE id = ?", (at, clear, printer, dry, qid)).rowcount:
+    if not conn.execute("UPDATE queue SET start_at = ?, clear = ?, printer = ?, dry_h = ?, dry_st = NULL, seen = ? WHERE id = ?", (at, clear, printer, dry, time.time(), qid)).rowcount:
         raise ValueError("No longer in the queue")
 
 
@@ -161,7 +164,7 @@ def unplan(conn: sqlite3.Connection, qid: int, at=None) -> bool:
 
 def set_clear(conn: sqlite3.Connection, qid: int, clear: str) -> None:
     ensure(conn)
-    conn.execute("UPDATE queue SET clear = ? WHERE id = ? AND start_at IS NOT NULL", (clear, qid))
+    conn.execute("UPDATE queue SET clear = ?, seen = ? WHERE id = ? AND start_at IS NOT NULL", (clear, time.time(), qid))
 
 
 def set_dry(conn: sqlite3.Connection, e: dict, st: dict) -> None:
@@ -172,6 +175,16 @@ def set_dry(conn: sqlite3.Connection, e: dict, st: dict) -> None:
 def unclear(conn: sqlite3.Connection, printer: str) -> None:
     """Something prints on this printer: nobody knows any more that its build plate is empty."""
     conn.execute("UPDATE queue SET clear = NULL WHERE printer = ?", (printer,))
+
+
+def watched(conn: sqlite3.Connection, printer: str, now: float) -> None:
+    """The printer was in view until now, nothing was printed on it since the build plate was said to be empty."""
+    conn.execute("UPDATE queue SET seen = ? WHERE printer = ? AND clear IS NOT NULL", (now, printer))
+
+
+def printer_gone(conn: sqlite3.Connection, printer: str) -> None:
+    ensure(conn)
+    conn.execute("UPDATE queue SET printer = NULL, start_at = NULL, clear = NULL, dry_h = NULL, dry_st = NULL WHERE printer = ?", (printer,))
 
 
 def planned(conn: sqlite3.Connection) -> list:

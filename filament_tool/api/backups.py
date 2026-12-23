@@ -335,6 +335,8 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         chk.execute("DROP TABLE IF EXISTS passkeys")     # nor do its passkeys, not even for a moment
         if "start_at" in {r[1] for r in chk.execute("PRAGMA table_info(queue)")}:       # nor planned prints: a printer must not start because of a backup
             chk.execute("UPDATE queue SET start_at = NULL, clear = NULL")
+        if chk.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cooldowns'").fetchone():
+            chk.execute("DELETE FROM cooldowns WHERE secs IS NULL")      # the bed that cooled down then has long been told
         chk.commit(); chk.close()
         srcc, dstc = sqlite3.connect(tmp), db.connect()
         try:

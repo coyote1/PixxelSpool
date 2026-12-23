@@ -4778,5 +4778,7 @@
  "Printer firmware": "Firmware de l’imprimante",
  "See what is installed and what is new.": "Vois ce qui est installé et ce qui est nouveau.",
  "New things to watch, to plan and to save:": "Du nouveau à regarder, planifier et économiser :",
- "You update on the printer itself or in Bambu Studio.": "La mise à jour se fait sur l’imprimante ou dans Bambu Studio."
+ "You update on the printer itself or in Bambu Studio.": "La mise à jour se fait sur l’imprimante ou dans Bambu Studio.",
+ "The printer did not begin to print": "L’imprimante n’a pas commencé à imprimer",
+ "Another print is running now. Its 3D view is not available yet.": "Une autre impression est en cours. Sa vue 3D n’est pas encore disponible."
 }

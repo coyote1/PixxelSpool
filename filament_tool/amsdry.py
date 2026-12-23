@@ -108,21 +108,25 @@ class Watch:
             ent = own.get(key) or ("" if (units.get(uid) or {}).get("own") else main)
             meter[uid] = (ent, value(key if own.get(key) else pid, ent) if ent else None)
         self._count(conn, pid, rows, meter, main, printing, now)
-        new = False
+        new, stale = False, set()
         for r in rows:
             r = conn.execute("SELECT * FROM dryings WHERE id = ?", (r["id"],)).fetchone()
-            if r["unit"] in on:
+            over = r["seen"] + r["left_min"] * 60
+            if r["unit"] in on and now - r["seen"] > GAP_S and now > over + GAP_S:      # its time ran out unseen: what dries now is another one
+                self._end(conn, r, over)
+                stale.add(r["unit"])
+            elif r["unit"] in on:
                 ids, had = _inside(conn, pid, r["ams"]), json.loads(r["spools"])
                 conn.execute("UPDATE dryings SET seen = ?, left_min = ?, spools = ? WHERE id = ?",
                              (now, units[r["unit"]]["drying"]["min"], json.dumps(ids if now - r["start"] <= LOAD_S else [i for i in had if i in ids]), r["id"]))
             else:
-                self._end(conn, r, now if now - r["seen"] <= GAP_S else min(now, r["seen"] + r["left_min"] * 60))
+                self._end(conn, r, now if now - r["seen"] <= GAP_S else min(now, over))
                 new = True
-        for uid in on - {r["unit"] for r in rows}:
+        for uid in on - {r["unit"] for r in rows} | stale:
             u, (ent, v) = units[uid], meter[uid]
             d = u["drying"]
             # seen from its start: it did not run at the last look, or hardly any of the time set is over
-            late = before is None and not (d.get("set") and d["set"] - d["min"] <= 5)
+            late = (before is None or uid in stale) and not (d.get("set") and d["set"] - d["min"] <= 5)
             conn.execute("INSERT INTO dryings (ts, start, seen, pid, printer, unit, ams, temp, filament, left_min, entity, last, at, printing, late, spools) "
                          "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                          (_stamp(now), now, now, pid, name, uid, u["name"], d["temp"], d["filament"][:40], d["min"], ent, v, now, int(printing), int(late), json.dumps(_inside(conn, pid, u["name"]))))
@@ -153,16 +157,19 @@ class Watch:
                 d = energy.grown(r["last"], v, secs, r["ams"])
                 if d is None and bool(r["printing"]) == printing:
                     continue        # not moved yet
-                part, hours, n = d or 0.0, secs / 3600, sum(1 for x in same if x["at"] == r["at"])
+                part, hours, n = d or 0.0, secs / 3600, len(same)
                 est, clean = int(now - r["seen"] > GAP_S), False
+                ran = min(hours, (r["seen"] - r["at"]) / 3600 + r["left_min"] / 60)      # not after its end
                 if ent == main and r["printing"]:
                     kw, est = usual_kw(conn, r), 1
-                    ran = min(hours, (r["seen"] - r["at"]) / 3600 + r["left_min"] / 60)      # not after its end
                     part = min(part / n, max(0.0, (kw or 0) * ran))
                     conn.execute("UPDATE energy SET used = used - ? WHERE printer = ?", (part, pid))
                 elif ent == main:
                     idle = idle_kw(conn, pid, ent)
                     est, part, clean = int(est or idle is None), max(0.0, part - (idle or 0) * hours) / n, not est
+                    if now - r["seen"] > GAP_S:      # what else ran meanwhile is not known
+                        kw = usual_kw(conn, r)
+                        part = min(part, kw * ran) if kw else part * (ran / hours if hours else 0)
                 else:
                     part, clean = part / n, not est
                 conn.execute("UPDATE dryings SET used = used + ?, last = ?, at = ?, printing = ?, est = MAX(est, ?), clean_kwh = clean_kwh + ?, clean_h = clean_h + ? WHERE id = ?",
