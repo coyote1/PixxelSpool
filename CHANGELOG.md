@@ -8,6 +8,39 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [1.4.2-beta.1] – 2026-12-24
+
+**This is the beta of 1.4.2: new things to watch, to plan and to save.** The running print grows **live in 3D**, prints start **at a set time** and can have their filament dried right before,
+nearly empty spools are **used up**, and the statistics show what **electricity** costs. Your spools, storages and settings stay.
+
+### Added
+- **Live in 3D:** the running print grows layer by layer in its colors, with the nozzle above it. What it has just laid down glows and cools. The print has to be in PixxelSpool's archive.
+- **Prints at a set time:** a print from the queue starts by itself when you say so. PixxelSpool asks you before whether the build plate is empty. It does not start when something else was printed since, the printer is busy or the loaded filament does not match, and tells you why.
+- **Dry first, then print:** a planned print can have its filament dried in the AMS right before. Dryings in the AMS that were long and warm enough now count for the spools in it.
+- **Use up leftovers:** for a spool with little left you see which prints from your archive it is still enough for, and seven small parts as STL files.
+- **Statistics › Electricity:** prints and dryings in the AMS per month, with kWh and cost. An AMS with its own power supply can have its own meter.
+- **PixxelScale learns:** from what spools weigh less after printing, PixxelSpool sees how much your prints really use, and whether the scale has to be calibrated again. It only suggests a correction.
+- **Push when the bed has cooled down:** a second message says when the print can be taken off. After a few prints PixxelSpool knows how long that takes and tells you with “Print finished”. Switch it on in the push options.
+- **Stars and tags for prints** to filter and search by. The card of a print shows designer and license, with a note when it may not be sold.
+- **NFC stickers open the spool on your phone:** readers and the PixxelScale write a link onto NTAG stickers when you link them. It needs the new firmware: reader 0.5.7, PixxelScale neo 0.9.4.
+- **Printer firmware:** Options › Devices shows what is installed and tells you when there is a newer one.
+- **External spool:** load and unload the filament from the printer card.
+- **H2C:** read the hotends in the rack again, also when a calibration needs it.
+
+### Changed
+- **Start of a print** as Bambu Studio sends it: calibration on Auto and the build plate of the file. On the H2C the printer decides which hotend prints which filament.
+- **PixxelScale at a printer:** hanging a spool on only weighs it. It becomes the external spool after 15 seconds or once loaded, and both times can be set. When it is taken off, the holder is empty within seconds.
+- **Scale and pixel clock** show the slot at once with the scan, then the weight and the slot in turn.
+- **A calibration** shows as “Calibrating” with its time left, on the printer card, the pixel clock and in Home Assistant.
+- **The window “NFC reader”** has pictures of the devices and less text.
+- **Humidity limit of the AMS:** the field explains itself. Empty means the loaded material decides.
+
+### Fixed
+- **Skip objects** works on the A1, too.
+- **Commands the printer refuses** show its own reason, and a calibration that does not start says so.
+- **Home Assistant** no longer gets “Print finished” for a calibration.
+- **Find models:** the explanation about Printables was out of date.
+
 ## [1.4.1-beta.3] – 2026-12-21
 
 ### Fixed

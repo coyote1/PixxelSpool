@@ -63,6 +63,44 @@ NEWS = [
      "text": "2026 is printed. Thank you for being part of PixxelSpool!",
      "lines": ["Have fun printing in the new year!"],
      "button": {"label": "Let's go"}},
+    {"id": "1.4.2-beta.1", "version": "1.4.2-beta.1", "release": True,
+     "text": "New things to watch, to plan and to save:", "support": True,
+     "tiles": [
+         {"icon": "layers", "pic": "live3d", "title": "Live in 3D", "size": "hero", "go": "view:printerview", "needs": ["printer"],
+          "text": "Watch your print grow, layer by layer.",
+          "more": ["In the colors you print with, on the printer card.",
+                   "What the nozzle has just laid down glows and cools.",
+                   "The print has to be in PixxelSpool's archive."]},
+         {"icon": "calendar", "title": "Prints at a set time", "size": "big", "go": "view:print", "needs": ["control"],
+          "text": "Say when, and PixxelSpool starts the print.",
+          "more": ["Leave the build plate empty: PixxelSpool asks you once.",
+                   "If something is wrong, it does not start and tells you why."]},
+         {"icon": "heat", "title": "Dry first, then print", "go": "view:print", "needs": ["control"],
+          "text": "The AMS dries right before a planned print.",
+          "more": ["Dryings in the AMS now also count for the spools in it."]},
+         {"icon": "power", "title": "What electricity costs", "go": "view:statsview",
+          "text": "Prints and dryings, month by month.",
+          "more": ["An AMS with its own power supply can have its own meter."]},
+         {"icon": "spool", "title": "Use up leftovers", "go": "view:storage",
+          "text": "What a nearly empty spool is still enough for.",
+          "more": ["Prints from your archive and small parts as STL files."]},
+         {"icon": "pixxelscale", "title": "The scale learns", "go": "readertool",
+          "text": "How much your prints really use.",
+          "more": ["It only suggests a correction, you decide."]},
+         {"icon": "bell", "pic": "push", "title": "When the bed is cool", "go": "pushkinds", "needs": ["printer"],
+          "text": "A second push: take off the print.",
+          "more": ["Switch it on under “What comes as a push”.",
+                   "After a few prints you also see how long it will take."]},
+         {"icon": "tag", "title": "Stars and tags", "go": "view:prints",
+          "text": "Find your prints again faster.",
+          "more": ["The card of a print also shows designer and license."]},
+         {"icon": "nfc", "title": "Tap a sticker", "go": "readertool", "needs": ["reader"],
+          "text": "Your phone opens the spool.",
+          "more": ["For NTAG stickers linked with a reader or the PixxelScale."]},
+         {"icon": "download", "title": "Printer firmware", "go": "bambutool", "needs": ["printer"],
+          "text": "See what is installed and what is new.",
+          "more": ["You update on the printer itself or in Bambu Studio."]},
+     ]},
     {"id": "1.4.1-beta.1", "version": "1.4.1-beta.1", "release": True,
      "text": "More control over your printer, and a clock that joins in:", "support": True,
      "tiles": [
@@ -177,6 +215,11 @@ NEWS = [
 _beta = {t["icon"]: t for t in next(n for n in NEWS if n["id"] == "1.4.0-beta.1")["tiles"]}
 next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"] += [{**_beta[i], "size": size, "below": "1.4.0-beta.1"}
                                                          for i, size in (("pixxelscale", "big"), ("file", "big"), ("home", "big"), ("power", ""), ("list", ""))]
+# ... and who has not seen those gets the biggest ones of both with 1.4.2-beta.1
+_old = {t["title"]: t for t in next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"]}
+next(n for n in NEWS if n["id"] == "1.4.2-beta.1")["tiles"] += [{"below": "1.4.1-beta.1", **_old[title], "size": size}
+                                                         for title, size in (("Pixel clock", "big"), ("Skip objects", "big"), ("Print options", ""), ("Print recordings", ""),
+                                                                             ("PixxelScale neo", "big"), ("PixxelSpool in Home Assistant", "big"), ("PixxelSpool reads your invoices", "big"))]
 
 
 # versions that open no window after the update, for those who had at least the version behind them (small fixes)

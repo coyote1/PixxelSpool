@@ -8,6 +8,39 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.4.2-beta.1] – 2026-12-24
+
+**Das ist die Beta von 1.4.2: Neues zum Zuschauen, Planen und Sparen.** Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,
+fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** kostet. Rollen, Lager und Einstellungen bleiben.
+
+### Neu
+- **Live in 3D:** Der laufende Druck wächst Schicht für Schicht in seinen Farben, mit der Düse darüber. Was sie gerade gelegt hat, glüht und kühlt ab. Der Druck muss im Archiv von PixxelSpool sein.
+- **Drucke zur Wunschzeit:** Ein Druck aus der Warteschlange startet von selbst, wann du willst. Vorher fragt PixxelSpool, ob die Druckplatte leer ist. Er startet nicht, wenn seitdem etwas anderes gedruckt wurde, der Drucker beschäftigt ist oder das geladene Filament nicht passt, und du erfährst den Grund.
+- **Erst trocknen, dann drucken:** Vor einem geplanten Druck trocknet das AMS auf Wunsch das Filament. Trocknungen im AMS, die lang und warm genug waren, zählen jetzt für die Rollen darin.
+- **Reste verwerten:** Bei einer Rolle mit wenig Rest siehst du, für welche Drucke aus deinem Archiv sie noch reicht, dazu sieben kleine Teile als STL-Dateien.
+- **Statistik › Strom:** Drucke und Trocknungen im AMS je Monat, mit kWh und Kosten. Ein AMS mit eigenem Netzteil bekommt auf Wunsch einen eigenen Zähler.
+- **Die PixxelScale lernt mit:** Daran, wie viel leichter Rollen nach dem Drucken sind, erkennt PixxelSpool, was deine Drucke wirklich verbrauchen und ob die Waage neu kalibriert werden muss. Eine Korrektur schlägt es nur vor.
+- **Push, wenn das Bett abgekühlt ist:** Eine zweite Mitteilung sagt, wann du den Druck entnehmen kannst. Nach ein paar Drucken weiß PixxelSpool, wie lange das dauert, und sagt es schon bei „Druck fertig“. Einschalten kannst du sie in den Push-Optionen.
+- **Sterne und Schlagwörter für Drucke** zum Filtern und Suchen. Die Karte eines Drucks zeigt Designer und Lizenz, mit einem Hinweis, wenn er nicht verkauft werden darf.
+- **NFC-Aufkleber öffnen die Rolle am Handy:** Leser und PixxelScale schreiben beim Verknüpfen einen Link auf NTAG-Aufkleber. Dafür brauchst du die neue Firmware: Leser 0.5.7, PixxelScale neo 0.9.4.
+- **Drucker-Firmware:** Optionen › Geräte zeigt, was installiert ist, und meldet, wenn es eine neuere gibt.
+- **Externe Spule:** Filament lädst und entlädst du direkt auf der Druckerkarte.
+- **H2C:** Hotends im Rack neu einlesen, auch wenn eine Kalibrierung das braucht.
+
+### Geändert
+- **Druckstart** wie aus Bambu Studio: Kalibrierung auf Auto und die Druckplatte der Datei. Beim H2C entscheidet der Drucker, welches Hotend welches Filament druckt.
+- **PixxelScale am Drucker:** Eine aufgelegte Rolle wird erst nur gewogen. Zur externen Spule wird sie nach 15 Sekunden oder sobald sie geladen ist, beide Zeiten lassen sich einstellen. Nimmst du sie ab, ist der Halter nach Sekunden leer.
+- **Waage und Pixeluhr** zeigen den Platz sofort beim Scannen, danach Gewicht und Platz im Wechsel.
+- **Eine Kalibrierung** heißt jetzt „Kalibriert“ und zeigt ihre Restzeit, auf der Druckerkarte, der Pixeluhr und in Home Assistant.
+- **Das Fenster „NFC-Leser“** hat Bilder der Geräte und weniger Text.
+- **Feuchte-Grenze des AMS:** Das Feld erklärt sich selbst. Leer heißt, das geladene Material entscheidet.
+
+### Behoben
+- **Objekte überspringen** geht auch am A1.
+- **Befehle, die der Drucker ablehnt,** zeigen seinen eigenen Grund, und eine Kalibrierung, die nicht startet, sagt das.
+- **Home Assistant** bekommt bei einer Kalibrierung kein „Druck fertig“ mehr.
+- **Modelle finden:** Die Erklärung zu Printables war überholt.
+
 ## [1.4.1-beta.3] – 2026-12-21
 
 ### Behoben

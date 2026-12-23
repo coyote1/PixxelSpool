@@ -366,6 +366,9 @@ const npDots = (list, col) => list.map(([x, y, c]) => `<rect x="${166.5 + x * 9.
 const npWord = (t, x, y, col) => npDots([...t].flatMap((ch, i) => NP_PIX[ch].flatMap((row, r) => [4, 2, 1].flatMap((bit, c) => row & bit ? [[x + i * 4 + c, y + r]] : []))), col);
 const npRing = (col) => npDots([[2, 0], [3, 0], [4, 0], [1, 1], [5, 1], [0, 2], [3, 2, "#b9bcc6"], [6, 2], [0, 3], [2, 3, "#b9bcc6"], [4, 3, "#b9bcc6"], [6, 3], [0, 4], [3, 4, "#b9bcc6"], [6, 4], [1, 5], [5, 5], [2, 6], [3, 6], [4, 6]], col);
 const NEWS_PICS = {
+  // the print grows layer by layer, the nozzle above it, what it laid down last still glows
+  live3d: () => `<path d="M176 176h288" stroke="#ffffff38" stroke-width="4" stroke-linecap="round"/>${Array.from({ length: 9 }, (_, i) => `<rect class="np-l3" style="--i:${i}" x="${222 + (i > 5 ? (i - 5) * 9 : 0)}" y="${161 - i * 13}" width="${196 - (i > 5 ? (i - 5) * 18 : 0)}" height="12" rx="6"/>`).join("")}
+    <g class="np-l3n"><g class="np-l3x"><rect x="308" y="126" width="24" height="26" rx="5" fill="#8b93a1"/><path d="M306 150h28v7l-9 11h-10l-9-11z" fill="#edb352"/></g></g>`,
   // three views take turns: a scanned spool with its slot, its weight, the print
   pixelclock: () => `<rect x="142" y="36" width="356" height="126" rx="22" fill="#0b0c12" stroke="#ffffff38" stroke-width="2"/><path d="M190 162v14M450 162v14" stroke="#ffffff38" stroke-width="10" stroke-linecap="round"/>${npDots(Array.from({ length: 256 }, (_, i) => [i % 32, i >> 5]), "#ffffff0d")}
     <g class="np-v1">${npRing("#ff7a3d")}${npWord("S-2-3", 10, 1, "#fff")}</g><g class="np-v2">${npRing("#ff7a3d")}${npWord("742g", 12, 1, "#fff")}</g><g class="np-v3">${npDots([[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [1, 2], [2, 2], [3, 2], [4, 2], [2, 3], [3, 3]], "#b9bcc6")}${npDots([[2, 4], [3, 4], [2, 5], [3, 5]], "#ff7a3d")}${npWord("64%", 12, 1, "#fff")}${npDots(Array.from({ length: 32 }, (_, i) => [i, 7, i < 20 ? "#5ad08a" : "#ffffff2e"]))}</g>`,
