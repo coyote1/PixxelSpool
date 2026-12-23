@@ -32,6 +32,10 @@ $("#haclim").addEventListener("change", (e) => {
     const meters = Object.fromEntries([...document.querySelectorAll("#plugcfg [data-meter]")].filter((x) => x.value).map((x) => [x.dataset.meter, x.value]));
     return saveSettings({ meters }).then(drawPlugCfg);
   }
+  if (e.target.dataset.ameter) {      // an AMS with a power supply of its own
+    const ams_meters = Object.fromEntries([...document.querySelectorAll("#plugcfg [data-ameter]")].filter((x) => x.value).map((x) => [x.dataset.ameter, x.value]));
+    return saveSettings({ ams_meters }).then(drawPlugCfg);
+  }
   if (e.target.id === "kwhPrice") return saveSettings({ kwh_price: e.target.value || 0 }).then(drawPlugCfg);
   climLimits();
   saveSettings({ ha_poll_seconds: $("#setPoll").value || 30, climate: readClimateCfg(), room: readRoomCfg() }).then(() => setTimeout(refresh, 1500));
@@ -81,19 +85,21 @@ function drawPlugCfg() {
   const prs = printerData?.printers || [], cur = SET().plugs || {}, list = haSwitches || [];
   $("#plugsec").hidden = !prs.length; $("#plughead").textContent = L(prs.length === 1 ? "Printer plug" : "Printer plugs");
   // the meter of a measuring plug: the one of the chosen plug (switch.a1 → sensor.a1_energy) is offered first
-  const met = SET().meters || {}, ms = haMeters || [], anyMet = prs.some((p) => met[p.id]);
-  const meterRow = (p) => {
-    const base = (cur[p.id] || "").split(".")[1], mine = base ? ms.filter((x) => x.entity.split(".")[1].startsWith(base)) : [], rest = ms.filter((x) => !mine.includes(x));
-    const opt = (x) => `<option value="${esc(x.entity)}"${x.entity === met[p.id] ? " selected" : ""}>${esc(x.name)} (${esc(x.state)} ${esc(x.unit)})</option>`;
-    return `<label class="optrow hapick"><span>${esc(L("Electricity meter"))}${prs.length > 1 ? `<small class="ohint">${esc(p.printer_name || p.id)}</small>` : ""}</span><select data-meter="${esc(p.id)}"><option value="">${L("none")}</option>`
+  const met = SET().meters || {}, ms = haMeters || [], own = SET().ams_meters || {}, anyMet = prs.some((p) => met[p.id]) || Object.keys(own).length > 0;
+  // the units with a power supply of their own: their drying does not run over the printer's meter
+  const amsOf = (p) => [...new Map((overview?.ams || []).filter((t) => t.printer === p.id && t.ams && (t.own_power || own[`${p.id}:${t.ams - 1}`])).map((t) => [`${p.id}:${t.ams - 1}`, tr(unitOf(t))]))];
+  const meterRow = (p, akey = "", aname = "") => {
+    const now = akey ? own[akey] : met[p.id], base = akey ? "" : (cur[p.id] || "").split(".")[1], mine = base ? ms.filter((x) => x.entity.split(".")[1].startsWith(base)) : [], rest = ms.filter((x) => !mine.includes(x));
+    const opt = (x) => `<option value="${esc(x.entity)}"${x.entity === now ? " selected" : ""}>${esc(x.name)} (${esc(x.state)} ${esc(x.unit)})</option>`;
+    return `<label class="optrow hapick"><span>${esc(L("Electricity meter"))}${akey || prs.length > 1 ? `<small class="ohint">${esc([aname, prs.length > 1 ? p.printer_name || p.id : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><select ${akey ? `data-ameter="${esc(akey)}"` : `data-meter="${esc(p.id)}"`}><option value="">${L("none")}</option>`
       + (mine.length ? `<optgroup label="${esc(L("Of this plug"))}">${mine.map(opt).join("")}</optgroup><optgroup label="${esc(L("Other meters"))}">${rest.map(opt).join("")}</optgroup>` : rest.map(opt).join(""))
-      + (met[p.id] && !ms.some((x) => x.entity === met[p.id]) ? `<option value="${esc(met[p.id])}" selected>${esc(L("not found"))}: ${esc(met[p.id])}</option>` : "") + `</select></label>`;
+      + (now && !ms.some((x) => x.entity === now) ? `<option value="${esc(now)}" selected>${esc(L("not found"))}: ${esc(now)}</option>` : "") + `</select></label>`;
   };
   box.innerHTML = prs.map((p) => `<label class="optrow hapick"><span>${esc(p.printer_name || p.id)}</span><select data-plug="${esc(p.id)}"><option value="">${L("none")}</option>`
     + [[L("Plugs"), list.filter((x) => x.outlet)], [L("Other switches"), list.filter((x) => !x.outlet)]].filter(([, xs]) => xs.length).map(([g, xs]) => `<optgroup label="${esc(g)}">`
       + xs.map((x) => `<option value="${esc(x.entity)}"${x.entity === cur[p.id] ? " selected" : ""}>${esc(x.name)}${x.outlet ? "" : ` (${esc(x.entity)})`}</option>`).join("") + `</optgroup>`).join("")
     + (cur[p.id] && !list.some((x) => x.entity === cur[p.id]) ? `<option value="${esc(cur[p.id])}" selected>${esc(L("not found"))}: ${esc(cur[p.id])}</option>` : "")
-    + `</select></label>` + (ms.length || met[p.id] ? meterRow(p) : "")).join("")
+    + `</select></label>` + (ms.length || met[p.id] ? meterRow(p) : "") + amsOf(p).filter(([k]) => ms.length || own[k]).map(([k, n]) => meterRow(p, k, n)).join("")).join("")
     + (anyMet ? `<label class="optrow"><span>${esc(L("Price per kWh"))}</span><span class="inline"><input id="kwhPrice" inputmode="decimal" placeholder="–" value="${SET().kwh_price ? esc(String(SET().kwh_price).replace(".", DEC())) : ""}" aria-label="${esc(L("Price per kWh"))}"> <span>${esc(CUR())}</span></span></label>` : "")
     + (haSwitches && !list.length && prs.length ? `<p class="sub optrow">${esc(L("No plugs or switches found in Home Assistant."))}</p>` : "");
 }

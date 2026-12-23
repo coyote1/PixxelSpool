@@ -437,7 +437,7 @@ class HAThread(threading.Thread):
                     self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens,
                                       room=room(by_id, st.get("room") or {}), switches=switches(states),
                                       plugs=plugs(by_id, st.get("plugs") or {}), meters=energy.meters(states),
-                                      energy={k: energy.kwh(by_id.get(v)) for k, v in (st.get("meters") or {}).items()})
+                                      energy={k: energy.kwh(by_id.get(v)) for k, v in {**(st.get("meters") or {}), **(st.get("ams_meters") or {})}.items()})
                     seen = (len(sens), repr(climate))     # #184: only when something changed, not every 30 s
                     if seen != getattr(self, "_logged", None):
                         self._logged = seen

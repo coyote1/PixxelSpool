@@ -70,3 +70,7 @@ button.stbar:hover { background: color-mix(in srgb, var(--ink) 4%, transparent);
 .phtable summary .chev { transform: rotate(90deg); transition: transform .2s ease; } .phtable[open] summary .chev { transform: rotate(-90deg); }
 .phtable table { width: 100%; border-collapse: collapse; margin-top: 4px; } .phtable td, .phtable th { padding: 7px 10px 7px 0; text-align: left; font-weight: 400; } .phtable tbody tr { border-top: 1px solid var(--line); } .phtable th { color: var(--quiet); font-size: 12.5px; } .phtable .num { text-align: right; font-variant-numeric: tabular-nums; } .phtable :is(td, th):last-child { padding-right: 0; }
 
+/* electricity: a month of two parts, prints below and drying above (2 px between them); the same colors on the page "Electricity" */
+#stpower .stcol i { background: var(--s1); } .stcol i.up, .stchart[data-k="dry_kwh"] .stcol i { background: var(--s2) !important; }
+.stcol i.two { background: linear-gradient(to bottom, var(--s2) calc(var(--p) - 1px), var(--card) calc(var(--p) - 1px) calc(var(--p) + 1px), var(--s1) calc(var(--p) + 1px)) !important; }
+.stlegend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; } .stlegend span { display: inline-flex; align-items: center; gap: 6px; }

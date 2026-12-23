@@ -323,6 +323,43 @@ CREATE TABLE IF NOT EXISTS energy (
     used REAL NOT NULL DEFAULT 0,
     at REAL NOT NULL
 );
+-- dryings in an AMS (amsdry.py), the running ones without "ended": used, last, at as in "energy"; est: partly estimated,
+-- late: its start was not seen; clean_*: the part without a print, for what this AMS usually takes
+CREATE TABLE IF NOT EXISTS dryings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    ended TEXT,
+    start REAL NOT NULL,
+    seen REAL NOT NULL,
+    pid TEXT NOT NULL,
+    printer TEXT,
+    unit INTEGER NOT NULL,
+    ams TEXT NOT NULL,
+    temp REAL,
+    filament TEXT,
+    left_min REAL NOT NULL DEFAULT 0,
+    minutes INTEGER,
+    entity TEXT NOT NULL DEFAULT '',
+    last REAL,
+    used REAL NOT NULL DEFAULT 0,
+    at REAL NOT NULL,
+    printing INTEGER NOT NULL DEFAULT 0,
+    est INTEGER NOT NULL DEFAULT 0,
+    late INTEGER NOT NULL DEFAULT 0,
+    clean_kwh REAL NOT NULL DEFAULT 0,
+    clean_h REAL NOT NULL DEFAULT 0,
+    kwh REAL,
+    power_cost REAL
+);
+-- what a printer uses while it does nothing (amsdry.py), learned from its meter
+CREATE TABLE IF NOT EXISTS energy_idle (
+    printer TEXT PRIMARY KEY,
+    entity TEXT NOT NULL,
+    kwh REAL NOT NULL,
+    hours REAL NOT NULL,
+    last REAL NOT NULL,
+    at REAL NOT NULL
+);
 -- which spools sat in the AMS slots during the running print (notices._seat), to go on after a restart
 CREATE TABLE IF NOT EXISTS seats (
     printer TEXT PRIMARY KEY,

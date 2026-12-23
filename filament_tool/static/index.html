@@ -360,7 +360,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
           <section id="plugsec">
             <h4 id="plughead">Printer plugs</h4>
             <div class="optcard" id="plugcfg"></div>
-            <p class="sub">You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print.</p>
+            <p class="sub">You switch it in the printer card, next to the light. If the plug also measures, choose its meter: PixxelSpool then notes the electricity of every print and of every drying in the AMS. An AMS with its own power supply needs a meter of its own.</p>
           </section>
         </div>
       </div>
@@ -647,10 +647,10 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
   </section>
   <section id="statsview" hidden>
     <div class="seg-chips stattabs" id="stattabs" role="tablist">
-      <button data-st="overview" role="tab">Overview</button><button data-st="usage" role="tab">Usage</button><button data-st="money" role="tab">Costs</button><button data-st="prints" class="stgo">Prints</button>
+      <button data-st="overview" role="tab">Overview</button><button data-st="usage" role="tab">Usage</button><button data-st="money" role="tab">Costs</button><button data-st="power" role="tab" hidden>Electricity</button><button data-st="prints" class="stgo">Prints</button>
     </div>
     <div id="statbar" class="statbar" hidden><div id="statrange" class="statrange"></div><div id="statprn" class="statprn"></div></div>
-    <div id="statsbox"><div data-sv="overview" id="stoverview"><p class="sub">…</p></div><div data-sv="usage" id="stusage" hidden></div><div data-sv="money" id="stmoney" hidden></div></div>
+    <div id="statsbox"><div data-sv="overview" id="stoverview"><p class="sub">…</p></div><div data-sv="usage" id="stusage" hidden></div><div data-sv="money" id="stmoney" hidden></div><div data-sv="power" id="stpower" hidden></div></div>
   </section>
   <section id="shop" hidden>
     <div id="shopkpis" class="shopkpis"></div>

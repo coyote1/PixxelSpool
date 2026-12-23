@@ -683,7 +683,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     """Data for the statistics tab: stock (now), and for the chosen time range (#86; default the last 12 months)
     usage/cost/spending per month, recent prints and totals. printer: usage, cost and prints of that printer only
     (stock and spending belong to no printer; this_month and prints_all of the overview are always of all)."""
-    from . import energy
+    from . import amsdry, energy
     energy.fill(conn)
     w, a = _pf(printer)
     custom = bool(_day(frm) or _day(to))
@@ -712,10 +712,11 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     # weighing, corrections and values reported when a spool is loaded would count as printed filament.
     # Months before PixxelSpool was used (no print recorded, no spool received yet) are left out, so a new
     # installation does not show a year of empty bars.
-    first = [str(r[0])[:7] for r in conn.execute("SELECT MIN(ts) FROM prints UNION ALL SELECT MIN(received_at) FROM spools") if r[0]]
+    first = [str(r[0])[:7] for r in conn.execute("SELECT MIN(ts) FROM prints UNION ALL SELECT MIN(received_at) FROM spools UNION ALL SELECT MIN(ts) FROM dryings") if r[0]]
     start = min(first) if first else date.today().strftime("%Y-%m")
     span = _month_span(max(start, frm[:7]) if frm else start, to[:7]) if custom else [m for m in _months() if m >= start]
     months = {m: {"month": m, "grams": 0.0, "cost": 0.0, "spent": 0.0, "prints": 0, "unpriced": 0, "kwh": 0.0, "power": 0.0} for m in span}
+    dry = amsdry.overview(conn, lo, hi, w, a)       # drying in the AMS: electricity of its own
     # STA-7: unpriced = prints with filament but without a cost (a spool without a price): the cost is more than shown
     for r in conn.execute("SELECT substr(ts, 1, 7) AS m, COALESCE(SUM(grams), 0) AS g, COALESCE(SUM(cost), 0) AS c, "
                           "SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS u, COALESCE(SUM(kwh), 0) AS kwh, COALESCE(SUM(power_cost), 0) AS pw FROM prints WHERE ts >= ? AND ts <= ?" + w + " GROUP BY m", (lo, hi, *a)):
@@ -725,6 +726,9 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
             months[r["m"]]["unpriced"] += r["u"] or 0
             months[r["m"]]["kwh"] += r["kwh"]
             months[r["m"]]["power"] += r["pw"]
+    for k, v in dry.pop("months").items():
+        if k in months:
+            months[k].update(dry_kwh=round(v["kwh"], 3), dry_power=round(v["power"], 2), dryings=v["count"])
     # Spending: spool prices by month received
     for s in spools:
         d = str(s.get("received_at") or "")
@@ -790,6 +794,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
         "prints_total": {"count": tot["n"], "ok": tot["ok"] or 0, "grams": round(tot["g"]), "cost": round(tot["c"], 2) if tot["c"] is not None else None,
                          # electricity: of the prints that were measured (energy.py), None when there is none
                          "kwh": round(tot["kwh"], 3) if tot["nk"] else None, "power": round(tot["pw"], 2) if tot["pw"] is not None else None, "measured": tot["nk"]},
+        "dry": dry, "dry_all": amsdry.total(conn),
         "used_month": round(used30),
         "projects": projects(conn, lo, hi, printer),
         "filaments": filaments(conn, lo, hi, printer),
@@ -800,7 +805,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
         "prints_all": dict(conn.execute("SELECT COUNT(*) AS count, SUM(cost) AS cost, SUM(kwh) AS kwh, SUM(power_cost) AS power, SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unpriced FROM prints").fetchone()),
         "trash": conn.execute("SELECT COUNT(*) FROM prints_trash WHERE ts >= datetime('now', 'localtime', ?)", (TRASH_DAYS,)).fetchone()[0],
         # two printers: printers that printed anything (for the filter), the first one also for prints without a name
-        "printers": sorted({r[0] or first for r in conn.execute("SELECT DISTINCT printer FROM prints")} - {""}),
+        "printers": sorted({r[0] or first for r in conn.execute("SELECT printer FROM prints UNION SELECT printer FROM dryings")} - {""}),
         "printer": printer,
         "by_printer": sorted(({**b, "grams": round(b["grams"])} for b in by_printer.values()), key=lambda b: -b["grams"])
         if len(by_printer) > 1 else [],

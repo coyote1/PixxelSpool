@@ -13,7 +13,7 @@ import time
 from datetime import date, datetime
 from typing import Callable, Optional
 
-from . import bambu, db, drying, insights, logic, push, settings, shoplist, spareparts
+from . import amsdry, bambu, db, drying, homeassistant, insights, logic, push, settings, shoplist, spareparts
 
 log = logging.getLogger(__name__)
 
@@ -253,6 +253,7 @@ class Watcher(threading.Thread):
         self._job_state: dict = {}
         self._job_start: dict = {}
         self._used_kwh: dict = {}    # printer -> electricity of the print that just ended, see _meter()
+        self._dry = amsdry.Watch(lambda key: ((ha.state.get("energy") if (ha := self.get_ha()) else None) or {}).get(key), homeassistant.read_energy)
         self._skipped: dict = {}     # printer -> objects skipped in the running print (the most it reported)
         self._lock = threading.RLock()
         self._runs: dict = {}        # printer -> the print it reports: {"task", "at": [[when, progress]], "over"}, see look()
@@ -286,6 +287,7 @@ class Watcher(threading.Thread):
         with db.session() as conn:
             conn.execute("DELETE FROM seats WHERE printer = ?", (pid,))
             conn.execute("DELETE FROM energy WHERE printer = ?", (pid,))
+            self._dry.forget(conn, pid)
             conn.execute("UPDATE printer_msgs SET printer = '' WHERE printer = ?", (pid,))
             conn.execute("DELETE FROM printer_msgs_hidden WHERE printer = ?", (pid,))
 
@@ -498,6 +500,8 @@ class Watcher(threading.Thread):
             if st != "finish":
                 self._ran_out(pid, hms.ran_out(snap.get("hms")), j.get("progress") or 0, b.state.get("trays") or [], pn)
             self._save_seats(pid, st in BUSY)
+        with db.session() as conn:      # before the print is added up: a drying at the same meter takes its share off
+            self._dry.look(conn, pid, bambu.name_of(pid), snap, st in BUSY)
         self._meter(pid, task, st, prev, j)
         if task.startswith("local:"):
             # #189: a print started on the printer has no id of its own: its start tells two prints of one file apart
@@ -634,7 +638,7 @@ class Watcher(threading.Thread):
         busy = ("prepare", "slicing", "running", "pause")
         if st not in busy and not (st in ("finish", "failed") and prev in busy):
             return
-        from . import energy, homeassistant
+        from . import energy
         ent = (settings.load().get("meters") or {}).get(pid)
         if not ent or not task or j.get("two_d"):
             return

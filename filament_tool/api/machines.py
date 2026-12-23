@@ -278,6 +278,9 @@ def bambu_config_delete(printer: str = ""):
         meters = dict(settings.load().get("meters") or {})
         if meters.pop(pid, None):
             settings.save({"meters": meters})
+        own = dict(settings.load().get("ams_meters") or {})
+        if any(k.startswith(pid + ":") for k in own):
+            settings.save({"ams_meters": {k: v for k, v in own.items() if not k.startswith(pid + ":")}})
     control.start_pending.pop(pid, None)
     control.sent_entry.pop(pid, None)
     sync_printers()

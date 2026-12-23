@@ -416,6 +416,27 @@ def _drying(unit: dict):
     return {"min": int(left), "temp": t if t and t > 0 else None, "filament": ds.get("dry_filament") or ""}
 
 
+def dry_units(p: dict) -> list:
+    """Every AMS unit for amsdry.py: its number and name, whether it has its own power supply, and the drying running in
+    it ("set": the minutes it was set to, when the printer says so)."""
+    out = []
+    for u in _units(p.get("ams") or {}):
+        uid, d = int(_f(u.get("id"), 0)), _drying(u)
+        if d:
+            hours = _f((u.get("dry_setting") or {}).get("dry_duration")) if isinstance(u.get("dry_setting"), dict) else None
+            d = {**d, "filament": str(d["filament"]), "set": hours * 60 if hours and hours > 0 else None}
+        out.append({"unit": uid, "name": _slot_name(uid, 0).split(" · ")[0], "own": _own_power(u), "drying": d})
+    return out
+
+
+def heating(p: dict) -> bool:
+    """The bed or a nozzle is being heated (also without a print): the printer does not stand idle."""
+    ext = (((p.get("device") or {}).get("extruder") or {}).get("info")) or []
+    tar = [_f(p.get("bed_target_temper"), 0), _f(p.get("nozzle_target_temper"), 0)]
+    tar += [int(_f(e.get("temp"), 0)) >> 16 for e in ext if isinstance(e, dict)]
+    return any((t or 0) > 0 for t in tar)
+
+
 def _slot_name(uid: int, tid: int) -> str:
     return f"AMS HT {uid - HT_BASE + 1}" if uid >= HT_BASE else f"AMS {uid + 1} · Slot {tid + 1}"
 
