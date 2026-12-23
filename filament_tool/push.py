@@ -249,8 +249,8 @@ def _tr(text: str) -> str:
     return text
 
 
-KINDS = ["print", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "invoice", "budget", "parts", "room", "reader", "backup", "update"]
-DEFAULT_OFF = {"removed", "newspool", "minstock", "room", "invoice", "budget", "parts"}   # new kinds that start switched off
+KINDS = ["print", "takeoff", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "invoice", "budget", "parts", "room", "reader", "backup", "update"]
+DEFAULT_OFF = {"takeoff", "removed", "newspool", "minstock", "room", "invoice", "budget", "parts"}   # new kinds that start switched off
 ADDED_ON = {"backup", "reader"}            # new kinds that are on although an older choice does not know them
 
 
@@ -271,55 +271,6 @@ def set_kinds(k: list) -> list:
     return d["kinds"]
 
 
-# ------------------------------------------------------------------ "print finished" only once the bed has cooled down
-
-def cooled() -> bool:
-    return bool(_load().get("cool"))
-
-
-def set_cooled(on: bool) -> None:
-    with _lock:
-        d = _load()
-        d["cool"] = bool(on)
-        _save(d)
-
-
-def hold(printer: str, *message) -> None:
-    """Keep a push back until release(), also over a restart. message: what notify() takes, from kind to key."""
-    if not (_load().get("subs") or ha_load().get("phones")):
-        return
-    with _lock:
-        d = _load()
-        d["held"] = [*(d.get("held") or []), {"printer": printer, "at": time.time(), "message": list(message)}]
-        _save(d)
-
-
-def held() -> dict:
-    """Since when messages of which printer are kept back: {printer id: time of the oldest}."""
-    out: dict = {}
-    for h in _load().get("held") or []:
-        out[h["printer"]] = min(h["at"], out.get(h["printer"], h["at"]))
-    return out
-
-
-def release(printer: str, cool: bool = False, picture_too: bool = True, only: tuple = ()) -> None:
-    """Send what was kept back for this printer. cool: its bed has cooled down, the message says so.
-    only: the notices that still make sense (first part of their key), the others are dropped."""
-    with _lock:
-        d = _load()
-        mine = [h for h in d.get("held") or [] if h["printer"] == printer]
-        d["held"] = [h for h in d.get("held") or [] if h["printer"] != printer]
-        _save(d)
-    for h in mine:
-        kind, title, args, level, link, key = h["message"]
-        if only and key.split(":", 1)[0] not in only:
-            continue
-        if cool:
-            title = {"Print finished: {0}": "Print finished, bed cooled down: {0}",
-                     "Print finished on {1}: {0}": "Print finished on {1}, bed cooled down: {0}"}.get(title, title)
-        notify(kind, title, args, level, link, key, printer if picture_too and not key.startswith("queue:") else "")
-
-
 def _day(iso: str) -> str:
     """A day in a push text as the people of the language write it (the bell does this in the browser)."""
     y, m, d = iso.split("-")
@@ -329,20 +280,22 @@ def _day(iso: str) -> str:
 
 
 def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "",
-           printer: str = "") -> None:
+           printer: str = "", more: Optional[list] = None) -> None:
     """Send a bell notification as push in the background, if devices are registered and the kind is enabled.
-    printer: through Home Assistant with a picture of its camera (Web Push carries no pictures)."""
+    printer: through Home Assistant with a picture of its camera (Web Push carries no pictures).
+    more: what else to say below it, texts with their arguments [(template, …)]."""
     subs, phones = _load().get("subs"), ha_load().get("phones")
     if not (subs or phones) or kind not in kinds():
         return
     # names of prints and printers stay as they are, also when one is a word of the app ("Lamp", "Box")
-    plain = kind in ("print", "printer") and not title.startswith(("Button at", "Planned print not"))
+    plain = kind in ("print", "printer", "takeoff") and not title.startswith(("Button at", "Planned print not"))
     try:
         text = _tr(title).format(*(args or [])) if plain else _tr(title).format(*[_day(a) if isinstance(a, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", a) else _tr(a) if isinstance(a, str) else a
                                    for a in (args or [])])
     except (IndexError, KeyError, ValueError):
         text = title
     title, body = _split(kind, settings.unit_text(text), level, key)
+    body = " · ".join([*([body] if body else []), *(_tr(m[0]).format(*m[1:]) for m in more or [])])
     # #191: a tap on the push opens what the bell entry opens (spool, drying list, a print); the page reads the part after "#"
     url = ("/#slot=" + urllib.parse.quote(link[5:]) if link.startswith("slot:") else "/#spool=" + link[6:] if link.startswith("spool:")
            else "/#dry" if link.startswith("dry:") else "/#queue" if link.startswith("queue:")
@@ -360,7 +313,7 @@ picture = lambda pid: None
 
 
 # symbol in front of the headline; the operating system already shows the app name next to it
-ICONS = {"finish": "✅", "queue": "⏭️", "failed": "❌", "pause": "⏸️", "printer": "⚠️", "job": "🧵", "stock": "📦", "newspool": "🆕", "removed": "📤",
+ICONS = {"finish": "✅", "queue": "⏭️", "failed": "❌", "pause": "⏸️", "takeoff": "❄️", "printer": "⚠️", "job": "🧵", "stock": "📦", "newspool": "🆕", "removed": "📤",
          "climate": "💧", "dry": "♨️", "minstock": "🛒", "invoice": "🧾", "room": "🌬️", "reader": "🪫", "backup": "💾", "update": "⬆️"}
 
 

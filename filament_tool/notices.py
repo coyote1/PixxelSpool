@@ -13,7 +13,7 @@ import time
 from datetime import date, datetime
 from typing import Callable, Optional
 
-from . import amsdry, bambu, db, drying, homeassistant, insights, logic, push, settings, shoplist, spareparts
+from . import amsdry, bambu, bedcool, db, drying, homeassistant, insights, logic, push, settings, shoplist, spareparts
 
 log = logging.getLogger(__name__)
 
@@ -23,10 +23,6 @@ BACK_S = 60      # a hidden printer message gone this long shows up again when i
 HAND_S = 15 * 60         # steps of loading a spool by hand this close belong together: one note
 HAND_GONE_S = 60         # ... and it goes when the printer has not asked for this long
 AWAY_S = 12 * 3600      # a printer message gone this long may be told again
-COOL_C = 35              # °C: a print comes off the plate by itself
-COOL_MAX_S = 2 * 3600    # the push for a finished print waits no longer than this for the bed
-COOL_OFF_S = 120         # ... nor for a printer that is off
-COOL_OLD_S = 12 * 3600   # PixxelSpool was off for that long: too late for a push, the bell has it
 TOGETHER = 90           # seconds: an error message and a pause this close belong together
 LATE_WAITS = (30, 120, 600)     # seconds before each attempt to read a print file after the print
 MORNING = 8             # what went wrong at night is reported from this hour on
@@ -39,19 +35,16 @@ BUSY, ENDS = ("prepare", "slicing", "running", "pause"), ("finish", "failed")
 
 
 def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "",
-        push_too: bool = True, printer: str = "", cool: str = "") -> bool:
+        push_too: bool = True, printer: str = "", more: Optional[list] = None) -> bool:
     """Store a new notification. Returns False if the key already exists. push_too=False: only in the bell.
     printer: the push through Home Assistant shows what its camera sees now.
-    cool: the push waits until the bed of this printer has cooled down, if that is switched on (Watcher._cooling)."""
+    more: what only the push says as well, see push.notify."""
     with db.session() as conn:
         cur = conn.execute("INSERT OR IGNORE INTO notices (kind, key, level, title, args, link) VALUES (?, ?, ?, ?, ?, ?)",
                            (kind, key, level, title, json.dumps(args or [], ensure_ascii=False), link))
         new = cur.rowcount > 0
     if new and push_too:
-        if cool and push.cooled():
-            push.hold(cool, kind, title, args, level, link, key)
-        else:
-            push.notify(kind, title, args, level, link, key, printer)
+        push.notify(kind, title, args, level, link, key, printer, more)
     if new:
         try:
             from . import clocks
@@ -271,7 +264,7 @@ class Watcher(threading.Thread):
         self._fine: set = set()      # see _lasting()
         self._room_since: Optional[float] = None
         self._min_at = 0.0
-        self._cool_off: dict = {}    # see _cooling(): since when a printer is not connected
+        self._bed = bedcool.Beds(self._next_job)
 
     def wake(self) -> None:
         self._wake.set()
@@ -279,15 +272,14 @@ class Watcher(threading.Thread):
     def forget(self, pid: str) -> None:
         """A printer was removed: a new one may get the same id and must not take over its print or its messages."""
         with self._lock:
-            for d in (self._cool_off, self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._task, self._saved, self._outs):
                 d.pop(pid, None)
-        if pid in push.held():
-            push.release(pid, picture_too=False)
         with db.session() as conn:
             conn.execute("DELETE FROM seats WHERE printer = ?", (pid,))
             conn.execute("DELETE FROM energy WHERE printer = ?", (pid,))
             self._dry.forget(conn, pid)
+            self._bed.forget(conn, pid)
             conn.execute("UPDATE printer_msgs SET printer = '' WHERE printer = ?", (pid,))
             conn.execute("DELETE FROM printer_msgs_hidden WHERE printer = ?", (pid,))
 
@@ -366,7 +358,7 @@ class Watcher(threading.Thread):
         for pid, b in self.get_printers().items():
             new |= self._printer(pid, b)
             new |= self._job(pid)
-        self._cooling()
+        self._beds()
         new |= self._climate()
         new |= self._returns()
         new |= self._ams_humidity()
@@ -390,28 +382,12 @@ class Watcher(threading.Thread):
                 conn.execute("DELETE FROM notices WHERE ts < datetime('now', 'localtime', ?)", (f"-{KEEP_DAYS} days",))
         return new
 
-    def _cooling(self) -> None:
-        """Send the push of a finished print that waits for the bed to cool down; at once when it makes no sense to wait longer."""
-        now = time.time()
-        for pid, since in push.held().items():
-            b = self.get_printers().get(pid)
-            if now - since > COOL_OLD_S:
-                push.release(pid, only=("-",))
-                continue
-            if not b or b.state.get("status") != "connected" or not getattr(b, "fresh", True):
-                if time.monotonic() - self._cool_off.setdefault(pid, time.monotonic()) > COOL_OFF_S:
-                    self._cool_off.pop(pid, None)
-                    push.release(pid, picture_too=False)
-                continue
-            self._cool_off.pop(pid, None)
-            snap = b.snapshot()
-            if bambu.job(snap)["state"] in BUSY:        # the next print runs: the plate is clear, no camera picture of the old one
-                push.release(pid, picture_too=False, only=("finish", "skip"))
-                continue
-            bed = (snap.get("print") or {}).get("bed_temper")
-            cool = isinstance(bed, (int, float)) and bed <= COOL_C
-            if cool or bed is None or now - since > COOL_MAX_S or not push.cooled():
-                push.release(pid, cool=cool)
+    def _beds(self) -> None:
+        """The bed of a finished print cools down: the second push, see bedcool.py."""
+        for pid, b in self.get_printers().items():
+            on = b and b.state.get("status") == "connected" and getattr(b, "fresh", True)
+            snap = b.snapshot() if on else None
+            self._bed.look(pid, snap and (snap.get("print") or {}), bool(on) and bambu.job(snap)["state"] in BUSY)
 
     # --- printer: print finished / failed, error messages
     def _printer(self, pid: str, b) -> bool:
@@ -522,7 +498,7 @@ class Watcher(threading.Thread):
                 self._tried(pid, (self._last.get(pid) or {}).get("pct", 0) >= 1)
             # a separate check: it must not swallow the "failed" notice above
             if st in ENDS and prev in BUSY:
-                new |= self._queue_note(pid, task, pn, st == "finish")
+                new |= self._queue_note(pid, task, pn)
         # a spool ran out: a tap opens it, to check it out
         link = lambda m: f"spool:{self._gone[m['ecode']]}" if m["ecode"] in self._gone and m["ecode"] in self._outs.get(pid, ()) else "url:" + m["url"]
         if stopped:     # can happen more than once in a print (a second spool runs out): the progress is in the key
@@ -605,13 +581,13 @@ class Watcher(threading.Thread):
                     conn.execute("UPDATE prints SET skipped = ? WHERE id = ?", (skipped, rec["id"]))
         link = f"print:{rec['id']}:{rec['month']}" if rec else ""
         cam = "" if last else pid       # the camera picture in the push: not when the next print runs already
-        if st == "finish" and rec and skipped:
-            # objects were skipped: the amounts of the file are too high, the print can be weighed or corrected
-            tpl = ("Print on {1} finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?") if pn \
-                else ("Print finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print finished, {2} objects skipped: {0}. Check the amounts?")
-            return add("print", f"skip:{task}", tpl, [name, pn or "", skipped], "warn", link, printer=cam, cool=cam)
         if st == "finish":
-            return add("print", f"finish:{task}", "Print finished on {1}: {0}" if pn else "Print finished: {0}", [name, pn] if pn else [name], "ok", printer=cam, cool=cam)
+            b = None if last else self.get_printers().get(pid)
+            bed = (b.snapshot().get("print") or {}).get("bed_temper") if b else None
+            new = self._finished(task, name, pn, rec, skipped, link, cam, bedcool.eta_text(pid, bed) if b else [])
+            if new and b:
+                self._bed.ended(pid, name, pn, task, bed)
+            return new
         if rec and progress >= 1:
             # something was printed: the leftovers can be weighed and entered (a tap opens the print's amounts)
             g = round(rec["grams"] or 0)
@@ -619,6 +595,15 @@ class Watcher(threading.Thread):
                 + (" Estimated: {2} g" if g else "")
             return add("print", f"failed:{task}", tpl, [name, pn or "", g], "bad", link, printer=cam)
         return add("print", f"failed:{task}", "Print failed on {1}: {0}" if pn else "Print failed: {0}", [name, pn] if pn else [name], "bad", printer=cam)
+
+    @staticmethod
+    def _finished(task: str, name: str, pn: str, rec: Optional[dict], skipped: int, link: str, cam: str, more: list) -> bool:
+        if rec and skipped:
+            # objects were skipped: the amounts of the file are too high, the print can be weighed or corrected
+            tpl = ("Print on {1} finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?") if pn \
+                else ("Print finished, {2} object skipped: {0}. Check the amounts?" if skipped == 1 else "Print finished, {2} objects skipped: {0}. Check the amounts?")
+            return add("print", f"skip:{task}", tpl, [name, pn or "", skipped], "warn", link, printer=cam, more=more)
+        return add("print", f"finish:{task}", "Print finished on {1}: {0}" if pn else "Print finished: {0}", [name, pn] if pn else [name], "ok", printer=cam, more=more)
 
     def _missed(self, pid: str, run: dict, pn: str) -> bool:
         """The next print runs already, the end of the one before (run) fell between two looks: book it with what was last
@@ -656,21 +641,25 @@ class Watcher(threading.Thread):
             if st not in busy:
                 self._used_kwh[pid] = energy.finish(conn, pid, task)
 
-    def _queue_note(self, pid: str, task: str, pn: str, done: bool = False) -> bool:
-        """The printer is free and the print queue has something for it: say what, to start it once the plate is
-        cleared (never started by itself: something is still on the build plate)."""
+    def _next_job(self, pid: str) -> str:
+        """The name of what is next in the print queue for this printer, "" if there is nothing."""
         try:
             from .api import queue
             nxt = queue.queue_next(pid)
         except Exception:
-            return False
-        if not nxt:
-            return False
+            return ""
         from . import jobnames
-        name = jobnames.shown(nxt.rsplit(".gcode.3mf", 1)[0].rsplit(".3mf", 1)[0]) or nxt
-        if pn:
-            return add("print", f"queue:{task}", "Next in the queue on {1}: {0} – clear the build plate, then start it", [name, pn], "info", "queue:", cool=pid if done else "")
-        return add("print", f"queue:{task}", "Next in the queue: {0} – clear the build plate, then start it", [name], "info", "queue:", cool=pid if done else "")
+        return nxt and (jobnames.shown(nxt.rsplit(".gcode.3mf", 1)[0].rsplit(".3mf", 1)[0]) or nxt) or ""
+
+    def _queue_note(self, pid: str, task: str, pn: str) -> bool:
+        """The printer is free and the print queue has something for it: say what, to start it once the plate is
+        cleared (never started by itself: something is still on the build plate). The push says it later if one comes
+        when the bed has cooled down."""
+        name = self._next_job(pid)
+        if not name:
+            return False
+        tpl = "Next in the queue on {1}: {0} – clear the build plate, then start it" if pn else "Next in the queue: {0} – clear the build plate, then start it"
+        return add("print", f"queue:{task}", tpl, [name, pn] if pn else [name], "info", "queue:", push_too=not self._bed.waits(pid))
 
     def _seat(self, pid: str, progress: float) -> None:
         """Remember which spool sits in which AMS slot while printing: a spool changed during the print only used its share."""

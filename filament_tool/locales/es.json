@@ -4677,10 +4677,6 @@
  "Cancel the calibration?": "¿Cancelar la calibración?",
  "It has to start from the beginning then.": "Después habrá que empezar desde el principio.",
  "Keep calibrating": "Seguir calibrando",
- "“Print finished” only when the bed has cooled down": "«Impresión terminada» solo cuando la cama se haya enfriado",
- "Down to 35 °C, but after 2 hours at the latest. The bell shows it right away.": "A 35 °C, pero como máximo después de 2 horas. En la campana aparece enseguida.",
- "Print finished, bed cooled down: {0}": "Impresión terminada, cama fría: {0}",
- "Print finished on {1}, bed cooled down: {0}": "Impresión terminada en {1}, cama fría: {0}",
  "Use up leftovers": "Aprovechar restos",
  "What the rest is still enough for": "Para qué alcanza todavía el resto",
  "{0} spool with a small rest": "{0} bobina con poco resto",
@@ -4742,5 +4738,12 @@
  "No drying before the planned print: {0}. {1}": "Sin secado antes de la impresión planificada: {0}. {1}",
  "There was no time left": "Ya no quedaba tiempo",
  "The AMS is still drying": "El AMS todavía está secando",
- "begins {0}": "empieza {0}"
+ "begins {0}": "empieza {0}",
+ "Take off the print, the bed has cooled down": "Retirar la impresión, la cama se ha enfriado",
+ "A second message, at 35 °C. PixxelSpool learns how long the bed takes and tells the time with “Print finished”.": "Un segundo aviso, a 35 °C. PixxelSpool aprende cuánto tarda la cama e indica el tiempo en «Impresión terminada».",
+ "Take off the print: {0}": "Retira la impresión: {0}",
+ "Take the print off {1}: {0}": "Retira la impresión ({1}): {0}",
+ "The bed has cooled down": "La cama se ha enfriado",
+ "Bed cool in about {0} min": "Cama fría en unos {0} min",
+ "Next in the queue: {0}": "A continuación: {0}"
 }

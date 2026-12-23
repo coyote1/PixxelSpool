@@ -11,7 +11,7 @@ router = Router()
 
 
 def _push_state() -> dict:
-    return {"key": push.public_key(), "devices": push.devices(), "kinds": push.kinds(), "cool": push.cooled(), "ha_phones": len(push.ha_load().get("phones") or [])}
+    return {"key": push.public_key(), "devices": push.devices(), "kinds": push.kinds(), "ha_phones": len(push.ha_load().get("phones") or [])}
 
 
 @router.get("/api/push")
@@ -72,10 +72,7 @@ def push_ha_test(payload: dict = Body()):
 
 @router.put("/api/push/kinds")
 def push_kinds(payload: dict = Body()):
-    if "cool" in payload:       # "Print finished" only once the bed has cooled down
-        push.set_cooled(payload["cool"] is True)
-    if "kinds" in payload or "cool" not in payload:
-        push.set_kinds(payload.get("kinds") or [])
+    push.set_kinds(payload.get("kinds") or [])
     return _push_state()
 
 

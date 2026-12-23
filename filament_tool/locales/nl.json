@@ -4677,10 +4677,6 @@
  "Cancel the calibration?": "Kalibratie annuleren?",
  "It has to start from the beginning then.": "Ze moet dan opnieuw beginnen.",
  "Keep calibrating": "Doorgaan met kalibreren",
- "“Print finished” only when the bed has cooled down": "“Print klaar” pas als het bed is afgekoeld",
- "Down to 35 °C, but after 2 hours at the latest. The bell shows it right away.": "Tot 35 °C, maar uiterlijk na 2 uur. In de bel staat het meteen.",
- "Print finished, bed cooled down: {0}": "Print klaar, bed afgekoeld: {0}",
- "Print finished on {1}, bed cooled down: {0}": "Print klaar op {1}, bed afgekoeld: {0}",
  "Use up leftovers": "Restjes opmaken",
  "What the rest is still enough for": "Waar de rest nog genoeg voor is",
  "{0} spool with a small rest": "{0} spoel met een kleine rest",
@@ -4742,5 +4738,12 @@
  "No drying before the planned print: {0}. {1}": "Niet gedroogd voor de geplande print: {0}. {1}",
  "There was no time left": "Er was geen tijd meer",
  "The AMS is still drying": "De AMS droogt nog",
- "begins {0}": "begint {0}"
+ "begins {0}": "begint {0}",
+ "Take off the print, the bed has cooled down": "Print eraf halen, bed is afgekoeld",
+ "A second message, at 35 °C. PixxelSpool learns how long the bed takes and tells the time with “Print finished”.": "Een tweede melding, bij 35 °C. PixxelSpool leert hoelang het bed nodig heeft en noemt de tijd bij “Print klaar”.",
+ "Take off the print: {0}": "Print eraf halen: {0}",
+ "Take the print off {1}: {0}": "Print eraf halen ({1}): {0}",
+ "The bed has cooled down": "Bed is afgekoeld",
+ "Bed cool in about {0} min": "Bed koel over ongeveer {0} min",
+ "Next in the queue: {0}": "Hierna: {0}"
 }

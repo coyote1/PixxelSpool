@@ -323,6 +323,17 @@ CREATE TABLE IF NOT EXISTS energy (
     used REAL NOT NULL DEFAULT 0,
     at REAL NOT NULL
 );
+-- how long the bed takes to cool down after a print (bedcool.py): without "secs" it is still warm
+CREATE TABLE IF NOT EXISTS cooldowns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pid TEXT NOT NULL,
+    printer TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL DEFAULT '',
+    task TEXT NOT NULL DEFAULT '',
+    at REAL NOT NULL,
+    start REAL,
+    secs REAL
+);
 -- dryings in an AMS (amsdry.py), the running ones without "ended": used, last, at as in "energy"; est: partly estimated,
 -- late: its start was not seen; clean_*: the part without a print, for what this AMS usually takes
 CREATE TABLE IF NOT EXISTS dryings (
