@@ -70,6 +70,10 @@ gehen danach ohne Kabel: Webseite der Waage öffnen (`http://pixxelspool-scale.l
 - **Rolle ohne Tag:** *Rollen* tippen, mit `<` und `>` blättern, oben rechts nach Material filtern und die Kachel
   antippen.
 - **Null:** setzt die leere Waage auf 0 g.
+- **Automatische Null:** Wägezelle und Befestigung kriechen, die leere Waage wandert dadurch über Stunden. Liegt die
+  Anzeige 10 s lang ruhig innerhalb von ±30 g, setzt die Waage sie selbst auf 0. Alles unter 30 g zählt also als Drift.
+  Weicht die leere Waage weiter ab, drück einmal *Null*. Drift, während eine Rolle aufliegt, wird erst nach dem
+  Abnehmen ausgeglichen.
 - **Speichern:** schickt das Gewicht an PixxelSpool. Das klappt erst, wenn das Gewicht ruhig ist (±2 g).
 
 ## Touch passt nicht

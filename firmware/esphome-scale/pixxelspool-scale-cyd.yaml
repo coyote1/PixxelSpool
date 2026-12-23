@@ -22,7 +22,7 @@
 substitutions:
   name: pixxelspool-scale
   friendly_name: PixxelSpool scale
-  fw_version: "0.2.0-scale"
+  fw_version: "0.2.1-scale"
   hw_name: "CYD ESP32-2432S028R scale (ESPHome), no battery"   # "no battery": PixxelSpool shows no battery and never puts it to sleep
   # CYD with USB-C and micro-USB ("CYD2USB"): ESP32-2432S028-7789 (ST7789), if the picture stays wrong try
   # ESP32-2432S028-9342. Only micro-USB: ESP32-2432S028 (ILI9341).
@@ -133,6 +133,11 @@ globals:
   - id: last_raw
     type: float
     initial_value: "0"
+  - id: zero_tracker        # keeps the empty scale at 0 g (components/scale_ui/zero_track.h)
+    type: scale_ui::ZeroTracker
+  - id: shown_g             # weight on the display, moves in steps of 1 g or more so it does not flicker
+    type: float
+    initial_value: "NAN"
   - id: recent_g            # last readings, to see when the weight has settled
     type: std::vector<float>
   - id: stored_now          # the weight on the display was just saved
@@ -213,7 +218,7 @@ number:
     name: "Calibration weight"
     icon: mdi:weight-gram
     unit_of_measurement: g
-    min_value: 10
+    min_value: 50          # the automatic zero would take less than 30 g for drift
     max_value: 3000
     step: 1
     initial_value: 500
@@ -245,6 +250,7 @@ button:
           if (fabsf(d) < 1000) { id(message) = "Kalibrieren: erst nullen, dann Gewicht auflegen"; }
           else {
             id(g_per_count) = id(cal_weight).state / d;
+            id(shown_g) = NAN;
             id(message) = "Kalibriert";
             ESP_LOGI("scale", "calibrated: %.6f g per count", id(g_per_count));
           }
@@ -298,6 +304,10 @@ sensor:
       - lambda: |-
           id(last_raw) = x;
           if (id(g_per_count) == 0) return;
+          if (id(zero_tracker).add(x, id(g_per_count), id(zero_raw))) {
+            id(shown_g) = NAN;
+            ESP_LOGI("scale", "empty scale drifted, new zero: %.0f", id(zero_raw));
+          }
           id(weight).publish_state((x - id(zero_raw)) * id(g_per_count));
   - platform: template
     id: weight
@@ -314,6 +324,7 @@ sensor:
           auto &h = id(recent_g);
           h.push_back(x);
           if (h.size() > 6) h.erase(h.begin());
+          if (isnan(id(shown_g)) || fabsf(x - id(shown_g)) >= 1.0f) id(shown_g) = x;
           if (fabsf(x - (h.size() > 1 ? h[h.size() - 2] : x)) > 5) id(stored_now) = false;
       - script.execute: ui_weight
 
@@ -632,7 +643,7 @@ script:
     then:
       - lambda: |-
           char buf[40];
-          float g = id(weight).state;
+          float g = id(shown_g);
           if (id(g_per_count) == 0 || isnan(g)) snprintf(buf, sizeof buf, "-- g");
           else snprintf(buf, sizeof buf, "%d g", (int) roundf(g));
           lv_label_set_text(id(lbl_weight), buf);
@@ -663,6 +674,8 @@ script:
     then:
       - lambda: |-
           id(zero_raw) = id(last_raw);
+          id(zero_tracker).reset();
+          id(shown_g) = NAN;
           id(recent_g).clear();
           id(stored_now) = false;
           id(message) = "Genullt";
@@ -868,7 +881,7 @@ script:
                   Content-Type: application/json
                 body: !lambda |-
                   char buf[64];
-                  snprintf(buf, sizeof buf, "{\"spool_id\":%d,\"gross_g\":%d}", id(cur).id, (int) roundf(id(weight).state));
+                  snprintf(buf, sizeof buf, "{\"spool_id\":%d,\"gross_g\":%d}", id(cur).id, (int) roundf(id(shown_g)));
                   return std::string(buf);
                 capture_response: true
                 max_response_buffer_size: 2kB
