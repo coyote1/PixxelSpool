@@ -119,9 +119,9 @@ function drawStats() {
   // desktop: "Status" button with a popup (reader, HA, stock numbers); the dot shows whether everything runs
   const st = $("#stats"), rd = $("#reader"), ha = $("#ha");
   const bb = overview?.bambu || {};
-  const pr = { className: bb.status === "connected" ? "ok" : bb.status === "error" ? "bad" : "",
-    textContent: L(bb.status === "connected" ? "Printer connected locally" : bb.status === "error" ? "Printer: error" : "Printer off"),
-    title: bb.status !== "connected" && bb.detail ? tr(bb.detail) : "" };
+  const pr = { className: bb.status === "connected" ? "ok" : bb.status === "error" && !bb.offline ? "bad" : "",
+    textContent: L(bb.status === "connected" ? "Printer connected locally" : bb.offline ? "Printer offline" : bb.status === "error" ? "Printer: error" : "Printer off"),
+    title: bb.status !== "connected" && bb.detail ? [bb.offline && bb.seen ? L("last seen {0}", seenAt(bb.seen)) : "", tr(bb.detail)].filter(Boolean).join(" · ") : "" };
   const rs = remoteSt;   // remote access (Tailscale), only when installed
   const rm = !rs || !rs.installed ? null : rs.state === "Running"
     ? { className: "ok", textContent: L("Remote access on") + (rs.https ? " · HTTPS" : ""), title: rs.host || "" }

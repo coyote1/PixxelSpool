@@ -230,7 +230,7 @@ def bambu_config_get():
     cfg = bambu.public_config()
     for p in cfg["printers"]:
         st = printers[p["id"]].state if p["id"] in printers else {}
-        p["state"] = {k: v for k, v in st.items() if k in ("status", "detail")}
+        p["state"] = {k: v for k, v in st.items() if k in ("status", "detail", "offline", "seen")}
         p["firmware"] = firmware.check(printers[p["id"]].snapshot(), p["model"]) if p["id"] in printers else None
     return cfg
 
@@ -354,6 +354,7 @@ def _live3d(arc: dict) -> Optional[dict]:
 
 def _printer_card(pid: str, t) -> dict:
     head = {"id": pid, "printer_name": bambu.name_of(pid), "status": t.state.get("status", "off"), "detail": t.state.get("detail", ""),
+            "offline": bool(t.state.get("offline")), "seen": t.state.get("seen"),
             "image": bambu.image_version(pid)}
     plug = ((live.ha.state.get("plugs") if live.ha else None) or {}).get(pid)
     if plug:        # its plug in Home Assistant: switchable also while the printer is off
@@ -384,7 +385,6 @@ def _printer_card(pid: str, t) -> dict:
         for n in pv["mounted"] + pv["rack"]:
             fid = n.get("filament_id") or ""
             n["filament"] = names.get(fid) or bambu.generic_name(fid) or fid
-    pv["model"] = pv.get("model") or bambu.model_name(t._serial)
     # #192: readable name, or the one given while it ran; "file" is what the printer reports (renaming is keyed by it)
     pv["file"] = pv.get("name") or ""
     pv["name"], pv["project"] = jobnames.shown(pv["file"]), jobnames.get(pv["file"]).get("project", "")

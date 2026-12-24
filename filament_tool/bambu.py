@@ -47,6 +47,38 @@ def model_name(serial: str) -> str:
     return MODELS.get((serial or "")[:3].upper(), "")
 
 
+class Offline(ValueError):
+    """The printer does not answer at its address: switched off or not in the network. Nothing to repair in PixxelSpool."""
+
+
+# printer id -> when it was last connected (time). In data/printer_seen.json, so it is still known after a restart
+_SEEN = db.DATA_DIR / "printer_seen.json"
+_seen_lock = threading.Lock()
+
+
+def seen(pid: str) -> Optional[int]:
+    try:
+        v = json.loads(_SEEN.read_text(encoding="utf-8")).get(pid)
+        return int(v) if v else None
+    except (OSError, ValueError, TypeError, AttributeError):
+        return None
+
+
+def _seen_save(pid: str) -> None:
+    with _seen_lock:
+        try:
+            try:
+                d = json.loads(_SEEN.read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                d = {}
+            d = {k: v for k, v in (d if isinstance(d, dict) else {}).items() if k != pid and get(k)}
+            tmp = _SEEN.with_suffix(".json.tmp")
+            tmp.write_text(json.dumps({**d, pid: int(time.time())}), encoding="utf-8")
+            tmp.replace(_SEEN)
+        except OSError as e:
+            log.warning("Last contact of printer %s not saved: %s", pid, e)
+
+
 def _read() -> list:
     try:
         raw = json.loads(CONFIG.read_text(encoding="utf-8"))
@@ -678,7 +710,8 @@ def printer_view(state: dict, printer: str = "") -> dict:
     noz = ((dev.get("nozzle") or {}).get("info")) or []
     rack_ids = sorted(int(n.get("id", -1)) for n in noz if int(n.get("id", -1)) >= 16)
     has_rack = bool(rack_ids)
-    model = "H2C" if has_rack else "H2D" if len(ext) > 1 else ""
+    # the serial number knows it; what it reports is only a guess (an H2C without its rack looks like an H2D)
+    model = printer or ("H2C" if has_rack else "H2D" if len(ext) > 1 else "")
     temps = []
     if ext:
         # H2 series: extruder 0 is the right nozzle, 1 the left one; show left first
@@ -1855,9 +1888,9 @@ class BambuThread(threading.Thread):
         self._stop = True
         self._reload.set()
 
-    def _status(self, status: str, detail: str = "") -> None:
+    def _status(self, status: str, detail: str = "", offline: bool = False) -> None:
         if (status, detail) != (self.state.get("status"), self.state.get("detail")):
-            self.state.update(status=status, detail=detail)
+            self.state.update(status=status, detail=detail, offline=offline, seen=seen(self.pid) if offline else None)
             self.on_change({"status": status})
 
     def run(self) -> None:
@@ -1878,7 +1911,7 @@ class BambuThread(threading.Thread):
                 self._session(cfg)
             except Exception as e:
                 log.warning("Bambu: %s", e)
-                self._status("error", str(e)[:200])
+                self._status("error", str(e)[:200], isinstance(e, Offline))
             if self._reload.wait(15):
                 continue
 
@@ -1931,7 +1964,8 @@ class BambuThread(threading.Thread):
         try:
             c.connect(cfg["ip"], PORT, keepalive=30)
         except OSError as e:
-            raise ValueError(f"Printer at {cfg['ip']} not reachable ({e.strerror or e})")
+            # "connection refused" comes from a device that is on: perhaps the wrong address
+            raise (ValueError if isinstance(e, ConnectionRefusedError) else Offline)(f"Printer at {cfg['ip']} not reachable ({e.strerror or e})")
         c.loop_start()
         try:
             if not connected.wait(15):
@@ -1939,7 +1973,8 @@ class BambuThread(threading.Thread):
             self._mqtt, self._serial = c, serial
             self.state.pop("locked", None)      # developer mode may be on by now: the next command tells
             self._status("connected", f"{cfg['ip']}")
-            last_push = time.time()
+            _seen_save(self.pid)
+            last_push = noted = time.time()
             while not lost.is_set() and not self._reload.is_set() and not self._stop:
                 time.sleep(1)
                 due = [x for x in self._soon if x <= time.time()]
@@ -1947,10 +1982,14 @@ class BambuThread(threading.Thread):
                     self._soon = [x for x in self._soon if x > time.time()]
                     c.publish(f"device/{serial}/request", json.dumps(PUSHALL))
                     last_push = time.time()
+                if time.time() - noted > 900:       # in case PixxelSpool itself is switched off meanwhile
+                    noted = time.time()
+                    _seen_save(self.pid)
+            _seen_save(self.pid)
             if fail:
                 raise ValueError(fail["msg"])
             if lost.is_set():
-                raise ValueError("Connection to the printer lost (switched off?)")
+                raise Offline("Connection to the printer lost (switched off?)")
         finally:
             self._mqtt = None
             self.fresh = False

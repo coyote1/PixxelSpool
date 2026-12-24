@@ -37,12 +37,13 @@ def overview():
     data["wreaders"] = wireless_reader.summary()
     data["ha"] = {k: v for k, v in (live.ha.state if live.ha else {}).items() if k not in ("sensors", "switches", "meters", "energy")}
     data["ha"]["room"] = clocks.room(data["ha"].get("room"))
-    data["printers"] = [{"id": pid, "name": bambu.name_of(pid), "status": t.state.get("status"), "detail": t.state.get("detail")}
+    data["printers"] = [{"id": pid, "name": bambu.name_of(pid), "status": t.state.get("status"), "detail": t.state.get("detail"),
+                         "offline": bool(t.state.get("offline")), "seen": t.state.get("seen")}
                         for pid, t in printers.items()]
     # summary for the status menu: connected if any printer is
     conn_ = [p for p in data["printers"] if p["status"] == "connected"]
     data["bambu"] = {"status": "connected", "detail": ", ".join(p["detail"] for p in conn_)} if conn_ else \
-        {k: v for k, v in (data["printers"][0] if data["printers"] else {"status": "off"}).items() if k in ("status", "detail")}
+        {k: v for k, v in (data["printers"][0] if data["printers"] else {"status": "off"}).items() if k in ("status", "detail", "offline", "seen")}
     data["ams"] = ams.view()
     data["jobs"] = [j for j in (ams.job_view(pid) for pid in printers) if j]
     data["job"] = next((j for j in data["jobs"] if j["active"]), data["jobs"][0] if data["jobs"] else None)

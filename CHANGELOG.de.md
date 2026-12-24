@@ -44,6 +44,8 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Falsche Rolle beim Nachlegen geraten:** Liest das AMS den Chip erst nach dem Druck, wandert die Menge jetzt zur richtigen Rolle.
 - **H2 mit zwei externen Rollen:** Was von der linken gedruckt wird, geht jetzt von ihrer Rolle ab.
 - **Ein abgebrochener Druck** zählt, was gedruckt wurde, auch wenn der Drucker danach 0 % meldet.
+- **Ein ausgeschalteter Drucker** heißt jetzt „Drucker offline“ mit „zuletzt gesehen“ statt einer technischen Fehlermeldung. Die Uhrzeit erscheint, sobald er einmal mit dieser Version verbunden war.
+- **Modell des Druckers:** Die Seriennummer entscheidet, ein H2C heißt nicht mehr „H2C H2D“.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

@@ -9,7 +9,7 @@ async function loadBambuCfg() {
 }
 function bbStatus(p) {
   const st = p.state || {};
-  return !p.on ? L("switched off") : L(BBSTATE[st.status] || st.status || "–") + (st.detail && st.status === "error" ? " · " + tr(st.detail) : "");
+  return !p.on ? L("switched off") : st.offline && st.seen ? `${L("Printer offline")} · ${L("last seen {0}", seenAt(st.seen))}` : L(BBSTATE[st.status] || st.status || "–") + (st.detail && st.status === "error" ? " · " + tr(st.detail) : "");
 }
 const bbOpen = new Set();       // printers unfolded in the options
 // ------------------------------------------------------------ Options › Devices and connections: a card per device with its

@@ -44,6 +44,8 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Wrong spool guessed for a refill:** if the AMS reads the chip only after the print, the amount now moves to the right spool.
 - **H2 with two external spools:** what is printed from the left one comes off its spool.
 - **A cancelled print** counts what was printed, also when the printer then reports 0 %.
+- **A printer that is switched off** is “Printer offline” with the time it was last seen, not a technical error. The time is there once it was connected with this version.
+- **Model of a printer:** its serial number decides, so an H2C is no longer shown as “H2C H2D”.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

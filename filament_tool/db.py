@@ -23,12 +23,12 @@ DB_PATH = DATA_DIR / DB_NAME
 # (install.sh), options.json (Home Assistant), the update guard, the app's lock and window profile, a catalog put here.
 RESET_MARKER = DATA_DIR / "factory-reset.pending"
 RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings.json", "bambu.json",
-               "homeassistant.json", "auth.json", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json",
+               "homeassistant.json", "auth.json", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json", "printer_seen.json",
                "settings.json.tmp", "settings.damaged.json", "batch.json",
                # COD-1/OPT-1: a running stock check, the bulk inventory's undo list and their unfinished writes
                "audit.json", "audit.tmp", "batch-undo.json", "batch.tmp")
 RESET_FILES += ("homeassistant.json.bak", "auth.tmp", "push.tmp", "offsite.tmp", "bambu.tmp", "homeassistant.tmp",
-                "wireless_readers.tmp", "job_names.json.tmp", "job_done.json.tmp",
+                "wireless_readers.tmp", "job_names.json.tmp", "job_done.json.tmp", "printer_seen.json.tmp",
                 "ha_links.json", "ha_links.tmp", "habuttons.json", "habuttons.tmp",      # pairing keys of Home Assistant
                 "sent-files.json", "sent-files.tmp")
 # COD-1: the print archive (print files) and the plate pictures of prints (a new database gives out ids 1, 2, … again);

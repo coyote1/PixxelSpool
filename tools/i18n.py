@@ -272,7 +272,7 @@ def _fstr(parts: str) -> str:
 
 def py_keys() -> set:
     keys = set()
-    pat = re.compile(r'(?:Error|NoReader|InventoryError|LapseError)\(\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)|detail=((?:f?"(?:[^"\\]|\\.)*"\s*))|'
+    pat = re.compile(r'(?:Error|Offline|NoReader|InventoryError|LapseError)\(\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)|detail=((?:f?"(?:[^"\\]|\\.)*"\s*))|'
                      r'_set\("\w+",\s*[^"\n]*((?:f?"(?:[^"\\]|\\.)*"))')
     import ast
     lt = re.search(r"^LABEL_TEXTS = (\[.*?\])\n\n", (ROOT / "api" / "pages.py").read_text(encoding="utf-8"), re.S | re.M)

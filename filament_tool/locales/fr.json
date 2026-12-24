@@ -4819,5 +4819,6 @@
  "Options › Devices and connections shows the version of each printer.": "Options › Appareils et connexions indique la version de chaque imprimante.",
  "What is new": "Ce qui est nouveau",
  "When there is a newer one, PixxelSpool tells you.": "S’il en existe une plus récente, PixxelSpool te prévient.",
- "You install it on the printer or in Bambu Studio.": "Tu l’installes sur l’imprimante ou dans Bambu Studio."
+ "You install it on the printer or in Bambu Studio.": "Tu l’installes sur l’imprimante ou dans Bambu Studio.",
+ "Printer offline": "Imprimante hors ligne"
 }
