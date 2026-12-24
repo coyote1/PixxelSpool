@@ -1,9 +1,8 @@
 // Printer data and camera
 // ------------------------------------------------------------ printer card (direct connection)
 const PRINTER_SVG = `<svg class="printerpic" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-  <rect x="8" y="6" width="48" height="52" rx="4"/><path d="M8 14h48"/><rect x="13" y="18" width="38" height="30" rx="2"/>
-  <path d="M16 24h32"/><rect x="27" y="22" width="10" height="7" rx="1.2"/><path d="M32 29v3"/>
-  <path d="M18 43h28"/><path d="M26 43v-4h12v4"/><circle cx="14" cy="53" r="1.4"/><path d="M20 53h12"/></svg>`;
+  <rect x="8" y="6" width="48" height="52" rx="9"/><path d="M8 17h48"/>
+  <rect x="26" y="17" width="12" height="9" rx="2.5"/><path d="M32 26v3.5"/><path d="M18 45h28"/><path d="M26 45v-5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5"/><path d="M15 11.5h.01M21 11.5h7"/></svg>`;
 let printerData = null, rackOpen = pref("rackOpen", "0") === "1", extOpen = pref("extOpen", "");
 const PLUG_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>`;
 const LIGHT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg>`;
