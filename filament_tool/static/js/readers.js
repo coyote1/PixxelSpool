@@ -475,7 +475,7 @@ function showTestScan(tag, err) {
   const box = $("#readertest"); box.hidden = false;
   if (!tag) { box.classList.remove("hit"); box.innerHTML = `<b>${L("Tag detected but not readable.")}</b> <span class="sub">${esc(tr(err || ""))} ${L("Place the spool steadily and centered.")} ${T("tagUnderLogo")}</span>`; return; }
   box.classList.add("hit");
-  if (tag.plain) { box.innerHTML = `<p>✓ <b>${L("NFC sticker detected")}</b> <span class="sub">${L("ID {0}", esc(tag.uid))}</span></p><p class="sub">${L("The reader works.")}${wiz.open ? "" : " " + L("Link stickers in a spool's view with “Add tag”.")}</p>`; return; }
+  if (tag.plain) { box.innerHTML = `<p>✓ <b>${L("NFC sticker detected")}</b> <span class="sub">${L("ID {0}", esc(tag.uid))}</span></p><p class="sub">${L("The reader works.")}${wiz.open ? "" : " " + L("Link stickers in a spool's view with “NFC sticker”.")}</p>`; return; }
   const hex = "#" + String(tag.color_rgba || "888888").slice(0, 6);
   box.innerHTML = `<div class="optrow"><span><span class="swatch" style="background:${esc(hex)};display:inline-block;vertical-align:middle"></span>
     <b>${esc(tag.detailed_type || tag.filament_type || L("Spool"))}</b> ${esc(hex.toUpperCase())}</span><span class="sub">${fmtW(tag.weight_g)} · ${esc(tag.variant_id || "")}</span></div>

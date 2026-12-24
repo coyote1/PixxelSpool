@@ -1,10 +1,12 @@
 // NFC stickers (stickers.py): on a color sample one opens the color, on a spool the spool, at a reader and with a phone
-let stickSheet = null;      // the window for the samples of one color: { pid, p, sh, data, wait }
-async function openStickers(pid, p) {
-  let data; try { data = await api(`api/products/${pid}/stickers`); } catch (e) { return toast(tr(e.message)); }
+let stickSheet = null;      // the window for the stickers of one color or spool: { what, id, p, sh, data, wait }
+const stickApi = (c) => `api/${c.what === "color" ? "products" : "spools"}/${c.id}/stickers`;
+async function openStickers(what, id, p) {
+  const me = { what, id, p, wait: false, note: "" };
+  try { me.data = await api(stickApi(me)); } catch (e) { return toast(tr(e.message)); }
   if (stickSheet) return;       // a double click
-  const sh = ordSheet(L("Color sample with NFC"), "", `<div id="stickbox"></div>`, "", "stickdlg");
-  const me = stickSheet = { pid, p, sh, data, wait: false, note: "" };
+  stickSheet = me;
+  const sh = me.sh = ordSheet(L(what === "color" ? "Color sample with NFC" : "NFC sticker"), "", `<div id="stickbox"></div>`, "", "stickdlg");
   sh.then(() => { clearTimeout(me.t); if (me.wait) api("api/linktag/cancel", { method: "POST" }).catch(() => {}); if (stickSheet === me) stickSheet = null; });
   sh.wrap.addEventListener("click", (e) => {
     if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close();
@@ -14,43 +16,58 @@ async function openStickers(pid, p) {
 }
 function drawStickers() {
   const c = stickSheet; if (!c) return;
-  const box = c.sh.wrap.querySelector("#stickbox"), { url, stickers } = c.data;
+  const box = c.sh.wrap.querySelector("#stickbox"), { url, stickers, bambu } = c.data, color = c.what === "color", some = stickers.length > 0;
+  const intro = color ? L("Hold your phone to the sample and this color opens: how many spools you have and where they are. At the reader it works the same way.")
+    : bambu ? L("The spool's Bambu tag is write-protected. With a sticker beside it, the spool opens on your phone too. Place the sticker on the reader first, then stick it on, close to the outer edge.")
+    : some ? L("Hold your phone to the sticker and this spool opens. At the reader it works the same way.")
+    : L("With an NFC sticker, the reader, the PixxelScale and your phone recognize this spool.");
+  const btn = (act, text, uid) => `<button type="button" class="small" data-stick="${act}" data-uid="${esc(uid)}">${esc(L(text))}</button>`;
   box.innerHTML = `<div class="head">${sw(c.p, "lg")}<div><b>${esc(cname(c.p))}</b><div class="sub">${esc(c.p.line || "")}</div></div></div>
-    <p>${L("Hold your phone to the sample and this color opens: how many spools you have and where they are. At the reader it works the same way.")}</p>
-    ${stickers.length ? detList(stickers.map((s) => detRow(esc(L("Sticker {0}", s.uid.slice(-6))),
-      `<span class="sub">${esc(!s.url ? L("Only at the reader") : s.url === url ? L("Reader and phone") : L("Old address, write it again"))}</span><button type="button" class="small" data-stick="del" data-uid="${esc(s.uid)}" aria-label="${esc(L("Unlink"))}" title="${esc(L("Unlink"))}">×</button>`))) : ""}
+    <p>${esc(intro)}</p>
+    ${stickers.map((s) => `<div class="stickrow"><div><b>${esc(L("Sticker {0}", s.uid.slice(-6)))}</b><span class="sub">${esc(!s.url ? L("Only at the reader") : s.url === url ? L("Reader and phone") : L("Old address, write it again"))}</span></div>${c.wait ? "" : btn("again", "Write again", s.uid) + btn("del", "Unlink", s.uid)}</div>`).join("")}
     ${c.note ? `<div class="msg${c.bad ? " err" : ""}">${esc(c.note)}</div>` : ""}
     ${c.wait ? `<div class="msg"><span class="upbusy"><span class="spin"></span> ${L("Now place the sticker on the reader …")}</span></div>` : ""}
-    <div class="actions">${c.wait ? `<button data-stick="cancel">${L("Cancel")}</button>` : `<button class="primary" data-stick="add">${L(stickers.length ? "Another sticker" : "Write a sticker")}</button>`}</div>
+    <div class="actions">${c.wait ? `<button data-stick="cancel">${L("Cancel")}</button>` : some && !color && !bambu ? "" : `<button class="primary" data-stick="add">${L(some ? "Another sticker" : color ? "Write a sticker" : "Attach a sticker")}</button>`}</div>
     <p class="sub">${L("NTAG213, NTAG215 or NTAG216. The link leads to {0}. Your phone must be able to open this address.", `<b>${esc(url.replace(/\/#.*/, ""))}</b>`)}</p>`;
 }
 async function stickAct(b) {
-  const c = stickSheet, a = b.dataset.stick; if (!c) return;
+  const c = stickSheet, a = b.dataset.stick, uid = b.dataset.uid; if (!c) return;
+  if (a === "del" && c.what === "spool" && !await askConfirm(L("Remove the sticker tag from this spool? The sticker can then be used for another spool."), { ok: L("Unlink") })) return;
   b.disabled = true; c.note = ""; c.bad = false;
   try {
-    if (a === "add") {
-      const r = await api(`api/products/${c.pid}/stickers`, { method: "POST", body: {} });
+    if (a === "add" || a === "again") {
+      const r = await api(stickApi(c), { method: "POST", body: a === "again" ? { uid } : {} });
       c.wait = true; clearTimeout(c.t);
-      c.t = setTimeout(() => { if (c.wait) { c.wait = false; c.note = L("No sticker detected. Please try again."); c.bad = true; if (c === stickSheet) drawStickers(); } }, r.seconds * 1000);
+      c.t = setTimeout(() => { if (c.wait) stickNote(c, L("No sticker detected. Please try again."), true); }, r.seconds * 1000);
     }
     if (a === "cancel") { c.wait = false; clearTimeout(c.t); await api("api/linktag/cancel", { method: "POST" }); }
-    if (a === "del") c.data = await api(`api/products/${c.pid}/stickers/${b.dataset.uid}`, { method: "DELETE" });
+    if (a === "del") {
+      c.data = await api(`${stickApi(c)}/${uid}`, { method: "DELETE" });
+      if (c.what === "spool") { await refresh(); const s = allSpools().find((x) => x.id === c.id); if (s && panel?.kind === "spool" && panel.spool.id === c.id) showSpool(s); }
+    }
   } catch (e) { c.wait = false; c.note = tr(e.message); c.bad = true; }
   drawStickers();
 }
-async function stickReload() {
-  const c = stickSheet; if (!c) return;
-  try { c.data = await api(`api/products/${c.pid}/stickers`); } catch (e) { /* the list stays as it was */ }
-  drawStickers();
+// waiting is over: what to say, and the list as it is now
+async function stickNote(c, note, bad = false) {
+  c.wait = false; clearTimeout(c.t); c.note = note; c.bad = bad;
+  try { c.data = await api(stickApi(c)); } catch (e) { /* the list stays as it was */ }
+  if (c === stickSheet) drawStickers();
+}
+// something was placed on a reader while the window is open: true = that is all there is to do
+function stickScanned(r) {
+  const c = stickSheet; if (!c) return false;
+  if (c.wait && r.msg && ["known", "plain", "sample"].includes(r.kind)) { stickNote(c, tr(r.msg), true); return true; }     // it belongs to another spool
+  const own = r.kind === "sample" ? c.what === "color" && r.product.id === c.id : c.what === "spool" && r.spool?.id === c.id;
+  if (!own) { c.sh.close(); return false; }
+  if (r.tag) return true;       // the spool's Bambu tag, the sticker is still to come
+  if (c.wait) stickNote(c, L("Sticker recognized. Leave it on the reader for a moment."));
+  if (r.spool) showSpool(r.spool);
+  return true;
 }
 // a sticker of a color sample was placed on a reader
 function sampleScanned(r) {
-  if (stickSheet?.pid === r.product.id) {
-    if (r.fresh) { stickSheet.wait = false; clearTimeout(stickSheet.t); stickSheet.note = L("Sticker recognized. Leave it on the reader for a moment."); stickSheet.bad = false; }
-    return stickReload();
-  }
   if (audit.active || batch.active) return toast(L("Color sample: {0}", `${r.product.line} ${cname(r.product)}`));
-  stickSheet?.sh.close();
   openColor(r.product.id);
 }
 // how writing the link for phones onto a sticker went
@@ -61,6 +78,6 @@ function stickerState(m) {
     : m.state === "old" ? L("The sticker works at the reader. To write the link for phones, the reader needs its new firmware: Options › NFC reader.")
     : m.state === "used" ? L("This tag holds data of its maker, so PixxelSpool doesn't write on it. It works at the reader, but not with a phone.")
     : L("This sticker can't be written. It works at the reader, but not with a phone.");
-  if (color && stickSheet?.pid === m.id) { stickSheet.note = text; stickSheet.bad = !ok; return stickReload(); }
+  if (stickSheet?.what === m.what && stickSheet.id === m.id) return stickNote(stickSheet, text, !ok);
   toast(text, null, ok ? 5000 : 9000);
 }

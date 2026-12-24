@@ -159,9 +159,10 @@ def color_stickers(request: Request, product_id: int):
 
 
 @router.post("/api/products/{product_id}/stickers")
-def color_sticker_add(request: Request, product_id: int):
-    """The next sticker placed on a reader within 90 s is a sample of this color, and gets the link."""
-    return stickers.expect("color", product_id, _color_stickers(request, product_id)["url"])
+def color_sticker_add(request: Request, product_id: int, payload: dict = Body({})):
+    """The next sticker placed on a reader within 90 s is a sample of this color, and gets the link. With "uid": write this one again."""
+    d = _color_stickers(request, product_id)
+    return stickers.again(payload["uid"], d, "color", product_id) if payload.get("uid") else stickers.expect("color", product_id, d["url"])
 
 
 @router.delete("/api/products/{product_id}/stickers/{uid}")

@@ -41,7 +41,7 @@ async function catSheetAct(b) {
   try {
     if (a === "close") return closeCatSheet();
     if (a === "lineinfo") return openLineInfo(p.line);
-    if (a === "stick") return openStickers(p.id, p);
+    if (a === "stick") return openStickers("color", p.id, p);
     if (a === "show") { const id = +b.dataset.id; closeCatSheet(); showView("storage"); return showSpool(await api(`api/spools/${id}`)); }
     if (a === "min+" || a === "min-") {
       const n = Math.max(0, Math.min(99, wantOf(p) + (a === "min+" ? 1 : -1)));

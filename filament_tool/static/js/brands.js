@@ -70,7 +70,7 @@ function brandTagHelp() {
       <li>${L("<b>Add colors:</b> add the colors you have to the line you just created.")}</li>
       <li>${L("<b>Add the spool:</b> under “Add spool manually” choose brand, line and color. The spool gets its slot.")}</li>
       <li>${L("<b>Stick on a sticker:</b> put an NFC sticker on the spool, e.g. on the side.")}</li>
-      <li>${L("<b>Link it:</b> place the sticker on the reader and pick the spool from the list. Or open the spool and tap “Add tag”.")}</li>
+      <li>${L("<b>Link it:</b> place the sticker on the reader and pick the spool from the list. Or open the spool and tap “NFC sticker”.")}</li>
     </ol>
     <p class="sub">${L("From then on it's like a Bambu spool: place it on the reader to store it, take it out or see its details. Without a sticker, spools are simply managed by hand.")}</p>
   </div>`, { title: L("Own spools with NFC stickers"), block: true, noCancel: true, ok: L("Got it") });

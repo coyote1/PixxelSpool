@@ -219,12 +219,10 @@ function renderSpool(el, p) {
   if (!empty && s.opened_at && !s.dryer_until && SET().dry_on !== false) more.push(`<button data-act="dryer" title="${esc(L("PixxelSpool keeps the time and marks the spool as dried when it is over"))}">${L("Dry now")}</button>`);
   if (!empty && !s.is_refill) more.push(`<button data-act="weigh" title="${L("Weigh the spool to find out what's left")}">${L("Weigh")}</button>`);
   if (!empty && isLeft(s)) more.push(`<button data-act="leftover" title="${esc(L("What the rest is still enough for"))}">${L("Use up leftovers")}</button>`);
-  if (!s.tray_uid && !empty) more.push(`<button data-act="linktag" title="${L("Stick an NFC sticker on the spool and link it here")}">${L("Add tag")}</button>`);
+  if (!empty || (s.tray_uid && !amsTag(s))) more.push(`<button data-act="sticker">${L("NFC sticker")}</button>`);
   if (!empty) more.push(`<a class="btn" href="labels?mode=spools&spool=${s.id}">${L("Print label")}</a>`);
   more.push(`<button data-act="card">${L("Share profile card")}</button>`);
   if (s.ams_bound && s.ams_slot) more.push(`<button data-act="unassign" title="${esc(L("Assigned to the wrong AMS slot? This undoes it."))}">${L("Undo AMS assignment")}</button>`);
-  if (s.tray_uid && !(empty && amsTag(s))) more.push(`<button data-act="phonetag" title="${esc(L("Hold a phone to the sticker and this spool opens"))}">${L("Sticker for phones")}</button>`);
-  if (s.tray_uid && !amsTag(s)) more.push(`<button data-act="unlinktag">${L("Remove sticker tag")}</button>`);
   if (s.status === "stored") more.push(`<button data-act="take" title="${L("Only needed if the spool doesn't go into the AMS")}">${L("Take out without AMS")}</button>`);
   more.push(`<button class="danger" data-act="delete" title="${esc(L("Removes the spool for good, without counting an empty spool"))}">${L("Delete spool")}</button>`);
   const other = LANG === "de" ? s.name_en : s.name_de;
@@ -382,21 +380,7 @@ async function spoolAction(s, act, sure = false) {
       return;
     }
     if (act === "price") return editPrice(s);
-    if (act === "linktag") {
-      await api(`api/spools/${s.id}/linktag`, { method: "POST", body: {} });
-      const msg = () => `<span class="upbusy"><span class="spin"></span> ${L("Now place the sticker on the reader …")}</span><div class="actions"><button id="linkcancel">${L("Cancel")}</button></div>`;
-      const after = () => { const b = $("#linkcancel"); if (b) b.onclick = async () => { await api("api/linktag/cancel", { method: "POST" }); showSpool(s); }; };
-      panel = { kind: "spool", spool: s, msg, after }; render();
-      clearTimeout(spoolAction.t);
-      spoolAction.t = setTimeout(() => { if (panel?.kind === "spool" && panel.spool.id === s.id && panel.msg === msg) { panel.msg = L("No sticker detected. Please try again."); render(); } }, 90000);
-      return;
-    }
-    if (act === "phonetag") {      // stickers linked before 1.4.2, or a new address of PixxelSpool
-      const r = await api(`api/spools/${s.id}/linktag`, { method: "POST", body: { phone: true } });
-      if (r.beside) return showSpool(r.spool, null, () => esc(L("Bambu tags are write-protected, so take an NFC sticker for this spool: place it on the reader first, then stick it on, close to the outer edge.")));
-      showSpool(r.spool, null, () => esc(L("Now place the sticker on the reader. It writes a link onto it, then this spool opens when you hold your phone to the sticker.")));
-      return;
-    }
+    if (act === "sticker") return openStickers("spool", s.id, s);
     if (act === "unassign") {
       const r = await api(`api/spools/${s.id}/unassign`, { method: "POST" });
       await refresh(); showSpool(r.spool, null, () => esc(L("Assignment undone.")));
@@ -405,12 +389,6 @@ async function spoolAction(s, act, sure = false) {
     if (act === "notmine") {      // linked with the unscanned spool in the reserve, but it is a new one: that one keeps no tag
       const r = await api(`api/spools/${s.id}/notmine`, { method: "POST", body: { tag: panel.tag } });
       await refresh(); showSpool(r, null, () => esc(L("Stored as a new spool on {0}.", tr(r.slot_id || "–"))));
-      return;
-    }
-    if (act === "unlinktag") {
-      if (!await askConfirm(L("Remove the sticker tag from this spool? The sticker can then be used for another spool."), { ok: L("Unlink") })) return;
-      const r = await api(`api/spools/${s.id}/unlinktag`, { method: "POST" });
-      await refresh(); showSpool(r.spool, null, () => esc(L("Tag removed.")));
       return;
     }
     // what "empty" does, before it happens (it can be undone right after, in the message at the bottom)
@@ -641,6 +619,7 @@ function showScan(r) {
     if (view !== "storage") showView("storage");
     drawStorage(); drawSortBar(); tidyShow(); return;
   }
+  if (stickScanned(r)) return;
   if (r.kind === "sample") return sampleScanned(r);
   if (view !== "storage") showView("storage");
   if (r.kind === "known") showSpool(r.spool, r.tag, r.msg ? () => esc(tr(r.msg)) : "", "known");

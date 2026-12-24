@@ -110,7 +110,7 @@ NEWS = [
           "text": "Your NFC stickers now work with your phone too.",
           "more": [["For all other brands", "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool and see at once what is left."],
                    ["Already have stickers?", "Place the spool on the reader once. Done."],
-                   ["And Bambu spools?", "Their own tag is write-protected. Just stick an NFC sticker on as well: open the spool and tap “Sticker for phones”."]],
+                   ["And Bambu spools?", "Their own tag is write-protected. Just stick an NFC sticker on as well: open the spool and tap “NFC sticker”."]],
           "need": "You need NTAG stickers and a reader from 0.5.7 or a PixxelScale neo from 0.9.4."},
          {"icon": "download", "pic": "firmware", "title": "Printer firmware", "go": "bambutool", "needs": ["printer"],
           "text": "You will not miss an update any more.",

@@ -22,7 +22,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **PixxelScale learns:** from what spools weigh less after printing, PixxelSpool sees how much your prints really use, and whether the scale has to be calibrated again. It only suggests a correction.
 - **Push when the bed has cooled down:** a second message says when the print can be taken off. After a few prints PixxelSpool knows how long that takes and tells you with “Print finished”. Switch it on in the push options.
 - **Stars and tags for prints** to filter and search by. The card of a print shows designer and license, with a note when it may not be sold.
-- **NFC stickers open the spool on your phone:** readers and the PixxelScale write a link onto NTAG stickers when you link them. Stickers you already use get theirs the next time you place the spool. A Bambu spool can have a sticker as well (**Sticker for phones** in its card). Bambu tags and tags with a maker's own data stay as they are. It needs the new firmware: reader 0.5.7, PixxelScale neo 0.9.4.
+- **NFC stickers open the spool on your phone:** readers and the PixxelScale write a link onto NTAG stickers when you link them. Stickers you already use get theirs the next time you place the spool. A Bambu spool can have a sticker as well (**NFC sticker** in its menu, where everything about a spool's sticker is now). Bambu tags and tags with a maker's own data stay as they are. It needs the new firmware: reader 0.5.7, PixxelScale neo 0.9.4.
 - **Printer firmware:** Options › Devices shows what is installed and tells you when there is a newer one.
 - **External spool:** load and unload the filament from the printer card.
 - **H2C:** read the hotends in the rack again, also when a calibration needs it.

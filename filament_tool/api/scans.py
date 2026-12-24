@@ -75,7 +75,7 @@ def _plain_scan(tag: dict, source: str) -> None:
             elif o and str(logic.get_spool(conn, o["id"])["tray_uid"] or "NFC-").startswith("NFC-"):
                 result = {"kind": "linked", "tag": None, "spool": scanning.link_plain(conn, o["id"], {**tag, "tray_uid": "NFC-" + uid})}
             elif o:
-                result = {"kind": "known", "tag": None, "spool": stickers.bind_spool(conn, uid, o["id"])}
+                result = {"kind": "known", "tag": None, "spool": stickers.bind_spool(conn, uid, o["id"])}      # beside its Bambu tag
             else:
                 result = stickers.sample(conn, uid) or scanning.plain_scan(conn, tag)
         except logic.InventoryError as e:

@@ -157,13 +157,20 @@ def forget(conn: sqlite3.Connection, uid: str) -> None:
 
 
 def of_color(conn: sqlite3.Connection, product_id: int) -> list:
-    return [{"uid": r["uid"], "url": "" if r["url"] == NO_LINK else r["url"]}
-            for r in conn.execute("SELECT uid, url FROM stickers WHERE product_id = ? ORDER BY rowid", (product_id,))]
+    return [{"uid": r["uid"], "url": link_of(conn, r["uid"])}
+            for r in conn.execute("SELECT uid FROM stickers WHERE product_id = ? ORDER BY rowid", (product_id,)).fetchall()]
 
 
 def link_of(conn: sqlite3.Connection, uid: str) -> str:
     r = conn.execute("SELECT url FROM stickers WHERE uid = ?", (uid,)).fetchone()
-    return r["url"] if r else ""
+    return r["url"] if r and r["url"] != NO_LINK else ""
+
+
+def of_spool(conn: sqlite3.Connection, sp: dict) -> list:
+    tray = sp["tray_uid"] or ""
+    uids = [tray[4:]] if tray.startswith("NFC-") else [r["uid"] for r in conn.execute(
+        "SELECT uid FROM stickers WHERE spool_id = ? ORDER BY rowid", (sp["id"],))]
+    return [{"uid": u, "url": link_of(conn, u)} for u in uids]
 
 
 # ---------------------------------------------------------------- the link for phones
@@ -172,6 +179,14 @@ def queue(uid: str, what: str, ref: int, url: str) -> None:
     """This link belongs on this sticker: written as soon as it lies on a reader (or right away, if it still does)."""
     with _lock:
         _jobs[uid] = {"what": what, "id": ref, "url": url, "until": time.time() + WAIT_S, "sent": 0.0, "src": ""}
+
+
+def again(uid: str, has: dict, what: str, ref: int) -> dict:
+    """Write a sticker of this spool or color again (has: api, "url" and "stickers")."""
+    if uid not in [s["uid"] for s in has["stickers"]]:
+        raise logic.InventoryError("Invalid tag")
+    queue(uid, what, ref, has["url"])
+    return {"waiting": True, "seconds": WAIT_S}
 
 
 def _base(conn: sqlite3.Connection, seen_at: str) -> str:

@@ -300,30 +300,52 @@ def spool_live(spool_id: int):
     return res
 
 
-@router.post("/api/spools/{spool_id}/linktag")
-def link_tag(request: Request, spool_id: int, payload: dict = Body({})):
-    """With "tag": link this sticker. Without: the next sticker placed within 90 s belongs to the spool. With "phone": only
-    write the link for phones onto the sticker it already has; a spool with a Bambu tag gets the next sticker placed for
-    that. The link is also written after linking."""
+def _spool_stickers(request: Request, spool_id: int) -> dict:
     url = pages.label_bases(request, "")[1] + f"#spool={spool_id}"
     with db.session() as conn:
-        if payload.get("tag"):
-            sp = scanning.link_plain(conn, spool_id, payload["tag"])
-        else:
-            sp = logic.get_spool(conn, spool_id)
-            if payload.get("phone"):
-                if sp["tray_uid"] and not sp["tray_uid"].startswith("NFC-"):
-                    return {"spool": sp, "beside": True, **stickers.expect("spool", spool_id, url)}
-                if not sp["tray_uid"]:
-                    raise logic.InventoryError("This spool has no sticker tag")
-            elif sp["tray_uid"]:
-                raise logic.InventoryError("This spool already has a tag")
+        sp = logic.get_spool(conn, spool_id)
+        return {"url": url, "bambu": bool(sp["tray_uid"]) and not sp["tray_uid"].startswith("NFC-"), "stickers": stickers.of_spool(conn, sp)}
+
+
+@router.get("/api/spools/{spool_id}/stickers")
+def spool_stickers(request: Request, spool_id: int):
+    """The NFC stickers of a spool and the link that belongs on them."""
+    return _spool_stickers(request, spool_id)
+
+
+@router.post("/api/spools/{spool_id}/stickers")
+def spool_sticker_add(request: Request, spool_id: int, payload: dict = Body({})):
+    """The next sticker placed on a reader within 90 s belongs to this spool. With "uid": write this one of its again."""
+    d = _spool_stickers(request, spool_id)
+    if payload.get("uid"):
+        return stickers.again(payload["uid"], d, "spool", spool_id)
+    if d["stickers"] and not d["bambu"]:
+        raise logic.InventoryError("This spool already has a tag")
+    return stickers.expect("spool", spool_id, d["url"])
+
+
+@router.delete("/api/spools/{spool_id}/stickers/{uid}")
+def spool_sticker_remove(request: Request, spool_id: int, uid: str):
+    d = _spool_stickers(request, spool_id)
+    if uid in [s["uid"] for s in d["stickers"]]:
+        with db.session() as conn:
+            if d["bambu"]:
+                stickers.forget(conn, uid)
             else:
-                return stickers.expect("spool", spool_id, url)
-    stickers.queue(sp["tray_uid"][4:], "spool", spool_id, url)
-    if payload.get("tag"):
+                scanning.unlink_plain(conn, spool_id)
         broadcast({"type": "changed"})
-    return {"spool": sp, "waiting": True, "seconds": stickers.WAIT_S}
+    return _spool_stickers(request, spool_id)
+
+
+@router.post("/api/spools/{spool_id}/linktag")
+def link_tag(request: Request, spool_id: int, payload: dict = Body()):
+    """Link the sticker that was just read ("tag"). The link for phones is written after that."""
+    url = pages.label_bases(request, "")[1] + f"#spool={spool_id}"
+    with db.session() as conn:
+        sp = scanning.link_plain(conn, spool_id, payload.get("tag") or {})
+    stickers.queue(sp["tray_uid"][4:], "spool", spool_id, url)
+    broadcast({"type": "changed"})
+    return {"spool": sp}
 
 
 @router.post("/api/linktag/cancel")
@@ -344,14 +366,6 @@ def not_mine(spool_id: int, payload: dict = Body()):
         sp = scanning.unlink_new(conn, spool_id, tag)
     broadcast({"type": "changed"})
     return sp
-
-
-@router.post("/api/spools/{spool_id}/unlinktag")
-def unlink_tag(spool_id: int):
-    with db.session() as conn:
-        sp = scanning.unlink_plain(conn, spool_id)
-    broadcast({"type": "changed"})
-    return {"spool": sp}
 
 
 @router.post("/api/spools/bulk")

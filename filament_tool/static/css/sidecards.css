@@ -117,7 +117,9 @@ pre.cmd { background: var(--empty); padding: 8px 10px; border-radius: 8px; font-
 .stickdlg { max-width: 460px; }
 .dlg.stickdlg .msg { margin: 12px 0 0; }
 .dlg.stickdlg .actions { margin: 14px 0; }
-.stickdlg .drow button { margin-left: 10px; }
+.stickrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0; border-top: 1px solid var(--line); }
+.stickrow > div { flex: 1 1 130px; }
+.stickrow .sub { display: block; }
 .upbusy { display: flex; align-items: center; gap: 8px; }
 .spin { width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; display: inline-block; animation: spin .8s linear infinite; flex: none; }
 @keyframes spin { to { transform: rotate(360deg); } }
