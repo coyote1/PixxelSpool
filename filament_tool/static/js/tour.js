@@ -4,6 +4,7 @@
 // highlighted, so the tour fits every navigation layout (hamburger, top bar, tab row).
 const TOUR = [
   { sel: ["#stripbar .srreader", `#strip [data-strip="${SR_READER}"]`, "#panel"], title: "Place a spool", text: "It all starts here: place a spool on the reader. PixxelSpool recognizes it and shows you where it belongs." },
+  { sel: ["#stripbar .srprinter", "#strip .srprinter"], title: "Your printers", text: "The ring shows how far the print is. Tap it for the print, the camera and the AMS." },      // only with a printer
   { sel: ["header .search"], title: "Search", text: "Type a color, number, line or place, and you instantly see where the matching spool is." },
   { sel: ["#cabs .slot", "#cabs"], row: true, title: "Your storage", text: "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually." },
   { sel: ["#burger", "#nav", "#tabbar"], title: "Menu", text: "Switch here between Storage, Jobs, Shopping, Colors, Statistics and Options." },
@@ -47,9 +48,11 @@ function startTour(afterWizard = false) {
   addEventListener("resize", placeTour); addEventListener("scroll", placeTour, true);
   addEventListener("keydown", tourKey);
   tourGo(0);
+  tour?.box.querySelector(".tournext").focus({ preventScroll: true });
 }
 function tourKey(e) {
   if (e.key === "Escape") endTour();
+  else if (e.key === "Enter" && e.target.closest?.("#tour button")) return;      // the button under the focus does its own thing
   else if (e.key === "ArrowRight" || e.key === "Enter") { e.preventDefault(); tourGo(1); }
   else if (e.key === "ArrowLeft") tourGo(-1);
 }

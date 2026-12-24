@@ -9,11 +9,16 @@ const WIZICON = {   // stroke icons for the step headers
   privacy: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
   phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 18.5h3"/>',
   adv: ADV_ICO,
+  home: '<path d="M4 11l8-6.5L20 11v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5V14h4v6.5"/>',
+  hidden: '<path d="M4 4l16 16M9.9 5.6A9.6 9.6 0 0 1 12 5.4c5 0 8.3 4 9.5 6.6a13 13 0 0 1-2.7 3.6M6.4 7.4A13.4 13.4 0 0 0 2.5 12c1.2 2.6 4.5 6.6 9.5 6.6 1.6 0 3-.4 4.3-1"/>',
+  cloud: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.4A3.8 3.8 0 0 1 17.5 18.5z"/>',
+  hand: '<rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="8" cy="12" r="2.3"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
 };
-const wizHead = (ico, title, text) => `<div class="wizicon"><svg viewBox="0 0 24 24" aria-hidden="true">${WIZICON[ico]}</svg></div>
-  <h2>${title}</h2><p class="sub">${text}</p>`;   // title, text already translated
+const wizIco = (ico) => `<svg viewBox="0 0 24 24" aria-hidden="true">${WIZICON[ico]}</svg>`;
+const wizHead = (ico, title, text) => `<div class="wizintro"><div class="wizicon">${wizIco(ico)}</div>
+  <h2>${title}</h2><p class="sub">${text}</p></div>`;   // title, text already translated
 const WIZ = [
   { title: "Welcome", enter: () => {
       $("#wizbody").querySelectorAll("[data-wlang]").forEach((b) => (b.onclick = () => setLang(b.dataset.wlang)));
@@ -28,15 +33,22 @@ const WIZ = [
       <p class="sub legal">${L("PixxelSpool is an independent hobby project and is not affiliated with Bambu Lab. “Bambu Lab” is a trademark of its owner. More under Options › Legal notice.")}</p>
       <button class="linkbtn wizrestore" data-wrestore>${L("Restore from a backup")}</button></div>` },
   // country and units: a fresh installation gets the guessed country's values at once, so "Next" is already right
-  { title: "Country and units", tall: true, html: () => `${wizHead("globe", L("Where are you at home?"), L("So PixxelSpool shows weights, temperatures, prices and dates the way you are used to."))}
-      <div id="wizregion" class="wizregion"></div>`,
+  { title: "Country and units", html: () => `${wizHead("globe", L("Where are you at home?"), L("So PixxelSpool shows weights, temperatures, prices and dates the way you are used to."))}
+      <div id="wizregion" class="wizregion"></div>
+      <details class="wizunits"><summary><b>${L("Units and formats")}</b><span class="sub" id="wizunitsum"></span></summary><div id="wizunits" class="wizregion"></div></details>`,
     enter: async () => {
       const box = $("#wizregion");
       if (!SET().country) {
         const ha = await regionHint(), c = countryGuess(ha);
         try { overview.settings = await api("api/settings", { method: "PUT", body: { country: c, ...regionFor(c, ha) } }); } catch (e) {}
       }
-      if (box.isConnected) { drawRegion(box, () => wizMore()); wizMore(); }
+      const both = () => {      // a new country sets the units too
+        const u = $("#wizunits"); if (!u) return;
+        drawRegion(u, both, "units");
+        $("#wizunitsum").textContent = [WUNIT() === "oz" ? "oz" : "g", TUNIT() === "f" ? "°F" : "°C", HOUR12() ? "12 h" : "24 h"].join(" · ");
+        wizMore();
+      };
+      if (box.isConnected) { drawRegion(box, both, "top"); both(); }
     } },
   // the film about the principle (static/film); stopped when the step is left or redrawn
   { title: "How it works", wide: true, html: () => `<div id="wizintro"></div>`,
@@ -47,30 +59,23 @@ const WIZ = [
       wiz.introStop = Film.mount(h, "intro");
     }, leave: () => { stopIntro(); $("#wiznext").classList.remove("glow"); } },
   { title: "Privacy", html: () => `${wizHead("privacy", L("Your data stays with you"), L("PixxelSpool runs entirely in your home."))}
-      <ul class="wizpoints">
-        <li><b>${L("Everything stays local")}</b><span>${{ pi: L("Storage, settings and credentials stay on your Raspberry Pi only. No account, no cloud."), mac: L("Storage, settings and credentials stay on your Mac only. No account, no cloud."),
+      <ul class="wizpoints wizrows">
+        <li><i>${wizIco("home")}</i><b>${L("Everything stays local")}</b><span>${{ pi: L("Storage, settings and credentials stay on your Raspberry Pi only. No account, no cloud."), mac: L("Storage, settings and credentials stay on your Mac only. No account, no cloud."),
           windows: L("Storage, settings and credentials stay on your Windows PC only. No account, no cloud."), haapp: L("Storage, settings and credentials stay in your Home Assistant only. No account, no cloud."),
           docker: L("Storage, settings and credentials stay in the Docker volume on your server only. No account, no cloud.") }[hostKind()] || L("Storage, settings and credentials stay on this device only. No account, no cloud.")}</span></li>
-        <li><b>${L("No data collection")}</b><span>${L("No tracking, no ads, no usage statistics. No data about you or your storage is sent anywhere.")}</span></li>
-        <li><b>${L("Online only when needed")}</b><span>${hostKind() === "haapp" ? L("You get updates through Home Assistant. With a connected printer PixxelSpool loads the texts for printer error codes from Bambu Lab once a week.")
+        <li><i>${wizIco("hidden")}</i><b>${L("No data collection")}</b><span>${L("No tracking, no ads, no usage statistics. No data about you or your storage is sent anywhere.")}</span></li>
+        <li><i>${wizIco("cloud")}</i><b>${L("Online only when needed")}</b><span>${hostKind() === "haapp" ? L("You get updates through Home Assistant. With a connected printer PixxelSpool loads the texts for printer error codes from Bambu Lab once a week.")
           : hostKind() === "docker" ? L("PixxelSpool asks GitHub whether there is a new image (you can turn this off). With a connected printer it loads the texts for printer error codes from Bambu Lab once a week.")
           : L("PixxelSpool asks GitHub for updates (you can turn this off). With a connected printer it loads the texts for printer error codes from Bambu Lab once a week.")}</span></li>
-        <li><b>${L("Everything else is up to you")}</b><span>${L("Push notifications and remote access stay off until you turn them on.")}</span></li>
+        <li><i>${wizIco("hand")}</i><b>${L("Everything else is up to you")}</b><span>${L("Push notifications and remote access stay off until you turn them on.")}</span></li>
       </ul>` },
-  { title: "NFC reader", borrow: "#readertool", ready: () => overview?.reader?.status === "ready" || !!overview?.wreaders?.online,
-    skipAsk: () => hostKind() === "haapp"
-      ? ask(L("PixxelSpool also works with the AMS alone: it recognizes Bambu Lab spools as soon as they go into the AMS. You can pair a wireless reader later under Options › NFC reader."),
-        { title: L("No wireless reader yet?"), ok: L("Not yet"), cancel: L("Back") })
-      : ask(L("PixxelSpool also works with the AMS alone: it recognizes Bambu Lab spools as soon as they go into the AMS. An NFC reader is still recommended: place a spool on it and PixxelSpool knows it right away and suggests a place in storage."),
-      { title: L("Continue without a reader?"), ok: L("Next"), cancel: L("Back") }), enter: () => { setReaderTest(true); $("#readertool").querySelectorAll("details").forEach((d) => (d.open = false)); }, leave: () => setReaderTest(false),
-    intro: () => hostKind() === "haapp" ? wizHead("reader", L("NFC reader"), L("Bambu Lab spools have an NFC chip, usually under the logo. In Home Assistant PixxelSpool reads it with a wireless reader: an ESP32 with an NFC board. Hold a spool to it and PixxelSpool shows you its place right away."))
-      : wizHead("reader", L("NFC reader"), L("Bambu Lab spools have an NFC chip, usually under the logo. An NFC reader reads it: material, color and weight. Hold a spool to it and PixxelSpool shows you its place right away. Plug in your reader and put a spool on it to test.")) },
   { title: "Storage", borrow: "#layouttool", wide: true, help: () => $("#cabhelp").click(),
     enter: () => {
-      cedOpen = null; if (!cabDraft) blankCabDraft(); drawCabEditor();      // back from a later step: what was entered stays; all closed: the overview with "Add another storage"
+      if (!cabDraft) blankCabDraft();      // back from a later step: what was entered stays
+      cedOpen = cabDraft?.length === 1 && !cabFilled(cabDraft[0]) ? "c0" : null; drawCabEditor();      // the first one is open at once with its question; else the overview with "Add another storage"
       if (!wiz.cabHelpSeen) { wiz.cabHelpSeen = true; setTimeout(() => WIZ[wiz.i] === WIZ.find((x) => x.borrow === "#layouttool") && $("#cabhelp").click(), 450); }  // the explanation opens by itself the first time
     },
-    intro: () => wizHead("storage", L("Set up your storage"), L("Tell PixxelSpool where your spools are. It then knows a slot for each one. Tap ? for the short film.")),
+    intro: () => wizHead("storage", L("Set up your storage"), L("Tell PixxelSpool where your spools are. It then knows a slot for each one.")),
     check: async () => {
       if (!cabDraft) return true;
       if (!cabDraft.every(cabFilled)) { await cabMissingAsk(); return false; }
@@ -78,13 +83,21 @@ const WIZ = [
     } },   // "Weiter" applies unsaved changes
   { title: "Printer", borrow: "#bambutool", enter: () => loadBambuCfg(),
     ready: () => overview?.bambu?.status === "connected" || !!printerData?.printers?.some((p) => p.connected),
-    intro: () => wizHead("printer", L("Connect your printer"), L("Connect your Bambu Lab printer: PixxelSpool then sees which spool is in which AMS slot, how much is left and whether it's enough for the running print.")) },
+    intro: () => wizHead("printer", L("Connect your printer"), L("PixxelSpool then sees which spool is in which AMS slot, how much is left and whether it is enough for the print.")) },
+  { title: "NFC reader", borrow: "#readertool", ready: () => overview?.reader?.status === "ready" || !!overview?.wreaders?.online,
+    skipAsk: () => hostKind() === "haapp"
+      ? ask(L("PixxelSpool also works with the AMS alone: it recognizes Bambu Lab spools as soon as they go into the AMS. You can pair a wireless reader later under Options › NFC reader."),
+        { title: L("No wireless reader yet?"), ok: L("Not yet"), cancel: L("Back") })
+      : ask(L("PixxelSpool also works with the AMS alone: it recognizes Bambu Lab spools as soon as they go into the AMS. An NFC reader is still recommended: place a spool on it and PixxelSpool knows it right away and suggests a place in storage."),
+      { title: L("Continue without a reader?"), ok: L("Next"), cancel: L("Back") }), enter: () => { setReaderTest(true); $("#readertool").querySelectorAll("details").forEach((d) => (d.open = false)); }, leave: () => setReaderTest(false),
+    intro: () => hostKind() === "haapp" ? wizHead("reader", L("NFC reader"), L("Bambu Lab spools carry an NFC chip. Hold a spool to a wireless reader and PixxelSpool shows you its place right away."))
+      : wizHead("reader", L("NFC reader"), L("Bambu Lab spools carry an NFC chip. Hold a spool to the reader and PixxelSpool shows you its place right away.")) },
   // app password (recommended): advanced control and remote access need it. Not in the Home Assistant app (signed in by Home Assistant)
   { title: "Password", not: "haapp", borrow: "#authtool", enter: () => loadAuth(), get next() { return authSt?.enabled ? "Next" : "Later"; },
-    intro: () => wizHead("lock", L("App password (recommended)"), L("Without a password anyone in your network can open PixxelSpool. Advanced control and remote access need one. Each device stays signed in for 30 days.")) },
+    intro: () => wizHead("lock", L("App password (recommended)"), L("Without one, anyone in your network can open PixxelSpool. Advanced control and remote access need it.")) },
   // advanced control (optional): what it adds, what LAN-only and developer mode cost; "Later" goes on (advWizBody)
-  { title: "Advanced control", tall: true, get next() { return SET().lan_control === true ? "Next" : "Later"; },
-    html: () => `${wizHead("adv", L("Advanced control (optional)"), L("With it PixxelSpool can also control your printer, not only watch it. Everything else works without it. You can turn it on or off at any time in Options › Advanced control."))}<div id="wizadv">${advWizBody()}</div>` },
+  { title: "Advanced control", when: () => !!printerData?.printers?.length || !["off", undefined].includes(overview?.bambu?.status), get next() { return SET().lan_control === true ? "Next" : "Later"; },
+    html: () => `${wizHead("adv", L("Advanced control (optional)"), L("With it PixxelSpool can also control your printer, not only watch it. You can turn it on or off at any time in the options."))}<div id="wizadv">${advWizBody()}</div>` },
   { title: "Home Assistant", borrow: "#hatool", enter: () => { loadHaCfg(); loadSensors(); },
     // "Next" once connected or address and token are entered; it connects and saves the sensors (no separate save)
     ready: () => overview?.ha?.status === "connected" || !!haCfg?.managed || !!($("#haUrl").value.trim() && $("#haToken").value.trim()),
@@ -95,11 +108,11 @@ const WIZ = [
       return true;
     },
     intro: () => wizHead("ha", "Home Assistant", haCfg?.managed
-      ? L("PixxelSpool runs inside Home Assistant and is already connected. If you have sensors in your storage, assign them here: PixxelSpool then shows temperature and humidity and warns when it gets too damp. Otherwise just tap “Next”.")
-      : L("Only if you use Home Assistant with sensors in your storage: PixxelSpool then shows temperature and humidity and warns when it gets too damp. Otherwise just tap “Skip”.")) },
+      ? L("Already connected. If you have sensors in your storage, choose them here: PixxelSpool then warns you when it gets too damp.")
+      : L("With sensors in your storage PixxelSpool shows temperature and humidity and warns you when it gets too damp.")) },
   // the phone: at home only, or on the go too (then Tailscale is set up right here). Not in the Home Assistant app,
   // there the phone uses Home Assistant's own app (openWizard)
-  { title: "Phone", not: "haapp", tall: true, ready: () => wiz.phone === "home" || (wiz.phone === "away" && (hostKind() === "docker" ? !!wiz.phoneLink && !wiz.phoneLink.local : !!remoteSt?.https)),
+  { title: "Phone", not: "haapp", ready: () => wiz.phone === "home" || (wiz.phone === "away" && (hostKind() === "docker" ? !!wiz.phoneLink && !wiz.phoneLink.local : !!remoteSt?.https)),
     html: () => `${wizHead("phone", L("PixxelSpool on your phone"), L("It opens there like an app. Where do you want to use it?"))}<div id="wizphone"></div>`,
     enter: () => { loadRemote().then(() => {
         if (!wiz.phone && (remoteSt?.https || (hostKind() === "pi" && remoteSt?.installed))) setWizPhone("away"); });      // already set up or chosen in the installer
@@ -107,17 +120,17 @@ const WIZ = [
     leave: () => clearTimeout(drawWizPhone.t) },
   { title: "Finished", next: "Let's go", html: () => {
       const r = overview?.reader || {}, away = !!remoteSt?.https || (wiz.phone === "away" && !!wiz.phoneLink);
-      const row = (ok, label, value) => `<li class="${ok ? "ok" : ""}"><span class="dot"></span><b>${label}</b><span>${value}</span></li>`;
+      const conn = L("connected"), parts = [      // [set up, name, how]
+        [true, L("Storage"), L("ready")],
+        [overview?.bambu?.status === "connected", L("Printer"), conn],
+        [r.status === "ready" || !!overview?.wreaders?.online, L("Reader"), r.status === "ready" ? L("ready") : L("wireless, connected")],
+        [SET().lan_control === true, L("Advanced control"), L("on")],
+        [overview?.ha?.status === "connected", "Home Assistant", conn],
+        ...(hostKind() === "haapp" ? [] : [[away, L("Remote access"), L("on")]])], later = parts.filter((x) => !x[0]).map((x) => x[1]).join(", ");
       return `<div class="wizdone"><div class="check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
         <h2>${L("All set up")}</h2>
-        <ul class="wizsum">
-        ${row(r.status === "ready" || !!overview?.wreaders?.online, L("Reader"), r.status === "ready" ? L("ready") : overview?.wreaders?.online ? L("wireless, connected") : L("not detected yet"))}
-        ${row(true, L("Storage"), `<svg class="wizok" viewBox="0 0 24 24" role="img" aria-label="${esc(L("ready"))}"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`)}
-        ${row(overview?.bambu?.status === "connected", L("Printer"), L(overview?.bambu?.status === "connected" ? "connected" : "not connected"))}
-        ${row(SET().lan_control === true, L("Advanced control"), L(SET().lan_control === true ? "on" : "off"))}
-        ${row(overview?.ha?.status === "connected", "Home Assistant", L(overview?.ha?.status === "connected" ? "connected" : "not connected"))}
-        ${hostKind() === "haapp" ? "" : row(away, L("Remote access"), L(away ? "on" : "not set up"))}
-        </ul></div>`; },
+        <ul class="wizsum">${parts.filter((x) => x[0]).map(([, label, value]) => `<li><svg class="wizok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>${label}</b><span>${value}</span></li>`).join("")}</ul>
+        ${later ? `<p class="sub">${esc(L("Whenever you like, in the options: {0}.", later))}</p>` : ""}</div>`; },
     finish: async () => { await api("api/setup/done", { method: "POST" }); } },
 ];
 // ---- the phone step: "only at home" is just the QR code; "also on the go" leads through Tailscale (install, sign in,
@@ -189,25 +202,41 @@ function wizBorrow(sel) {
 }
 function wizGiveBack() { wiz.homes.forEach((ph, sel) => ph.replaceWith($(sel))); wiz.homes.clear(); }
 function stopIntro() { wiz.introStop?.(); wiz.introStop = null; }
+// the steps that count here (without a printer there is nothing to control)
+const wizSteps = () => WIZ.filter((x, k) => k === wiz.i || !x.when || x.when());
 function drawWizard() {
-  const st = WIZ[wiz.i], body = $("#wizbody");
+  const st = WIZ[wiz.i], body = $("#wizbody"), shown = wizSteps(), at = shown.indexOf(st);
   stopIntro();
   wizGiveBack();
-  $("#wizstep").textContent = L("Step {0} of {1}: {2}", wiz.i + 1, WIZ.length, L(st.title));
-  $("#wizdots").innerHTML = WIZ.map((_, k) => `<span class="${k === wiz.i ? "on" : k < wiz.i ? "done" : ""}"></span>`).join("");
+  $("#wizstep").textContent = L("Step {0} of {1}: {2}", at + 1, shown.length, L(st.title));
+  $("#wizdots").innerHTML = shown.map((_, k) => `<span class="${k === at ? "on" : k < at ? "done" : ""}"></span>`).join("");
   $(".wizbox").classList.toggle("first", wiz.i === 0);
   body.innerHTML = st.html ? st.html() : st.intro ? st.intro() : "";
   if (st.borrow) { wizBorrow(st.borrow); $(st.borrow).classList.add("open"); }
   $("#wizback").style.visibility = wiz.i ? "visible" : "hidden";
   $("#wizskip").hidden = true;
   $("#wizhelp").hidden = !st.help; $("#wizhelp").onclick = () => st.help?.();      // "?" in the top right corner
-  $(".wizbox").classList.toggle("tall", !!st.tall); $(".wizbox").classList.toggle("wide", !!st.wide);                                 // big steps use the room a large screen has
+  body.classList.toggle("wide", !!st.wide);      // the film and the storages use the whole width
   wizSync();
   st.enter?.();
   body.scrollTop = 0; wizMore(); setTimeout(wizMore, 600);
-  body.classList.remove("in-fwd", "in-back"); void body.offsetWidth;    // restart the slide-in
-  body.classList.add(wiz.dir < 0 ? "in-back" : "in-fwd");
+  wizSlide(body, wiz.dir);
   drawWizTheme();
+  if (wiz.open && !wiz.again) wizKeep(wiz.i);
+}
+// a page loaded again in the middle of the first setup goes on at the same step (refresh in news.js reads it)
+function wizKeep(i) { try { if (i == null) sessionStorage.removeItem("wizStep"); else sessionStorage.setItem("wizStep", String(i)); } catch (e) {} }
+// the new step comes in from its side, one part after the other; the old one leaves first (wizStep)
+function wizSlide(body, dir) {
+  const parts = [...body.children].flatMap((x) => x.matches(".wizintro, .wizwelcome, .wizdone") ? [...x.children] : x).filter((x) => x.offsetWidth);
+  parts.slice(0, 9).forEach((x, i) => {
+    motion.run(x, [{ transform: `translateX(${dir < 0 ? -36 : 36}px)` }, { transform: "none" }], motion.S.soft, { delay: i * 28 });
+    motion.run(x, [{ opacity: 0 }, { opacity: 1 }], motion.ease(240), { delay: i * 28 });
+  });
+}
+async function wizLeave(dir) {
+  const a = motion.run($("#wizbody"), [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${dir < 0 ? 20 : -20}px)` }], { duration: 130, easing: "ease-in" }, { fill: "both" });
+  if (a) { await a.finished.catch(() => {}); return () => a.cancel(); }
 }
 // light/dark switch in the wizard's corner; a fresh install starts light
 const isDark = () => document.documentElement.dataset.theme === "dark" ||
@@ -226,7 +255,7 @@ function openWizard(step = 0) {
   wiz.open = true; wiz.cabHelpSeen = false; wiz.i = Math.max(0, Math.min(WIZ.length - 1, step)); wiz.dir = 1; $("#wizard").hidden = false; document.body.classList.add("wizopen"); drawWizard();
 }
 function closeWizard(animate = false) {
-  wiz.open = false; const w = $("#wizard");
+  wiz.open = false; const w = $("#wizard"); wizKeep(null);
   stopIntro();
   document.body.classList.remove("wizopen");
   if (!animate) { wizGiveBack(); w.hidden = true; return; }
@@ -252,9 +281,12 @@ async function wizStep(d, skip) {
     if (wiz.again) { document.body.classList.remove("hintdue"); return; }      // knows the app already: no tour
     setTimeout(() => startTour(true), 900); return;
   }
-  wiz.dir = d; wiz.i = Math.max(0, Math.min(WIZ.length - 1, wiz.i + d)); drawWizard();
+  const to = wizSteps(), k = to.indexOf(st) + d;
+  if (!to[k]) return;
+  const shown = await wizLeave(d);
+  wiz.dir = d; wiz.i = WIZ.indexOf(to[k]); drawWizard(); shown?.();
 }
-function wizMore() { const b = $("#wizbody"); b.classList.toggle("more", b.scrollHeight - b.scrollTop - b.clientHeight > 4); }
+function wizMore() { const b = $("#wizbody"); b.classList.toggle("more", b.scrollHeight - b.scrollTop - b.clientHeight > 4); b.classList.toggle("less", b.scrollTop > 4); }
 $("#wizbody").addEventListener("scroll", wizMore, { passive: true });
 $("#wizbody").addEventListener("toggle", () => setTimeout(wizMore, 50), true);   // opened or closed <details>
 addEventListener("resize", () => wiz.open && wizMore());
@@ -262,7 +294,9 @@ addEventListener("resize", () => wiz.open && wizMore());
 function wizSync() {
   if (!wiz.open) return;
   const st = WIZ[wiz.i], ready = st.ready ? st.ready() : true;
-  $("#wiznext").textContent = L(st.ready ? (ready ? "Next" : "Skip") : st.next || "Next");
+  const next = st.ready ? (ready ? "Next" : "Skip") : st.next || "Next";
+  $("#wiznext").textContent = L(next);
+  $("#wiznext").classList.toggle("quiet", next === "Skip" || next === "Later");      // leaving a step out is not the main thing to do here
   $("#wiznext").dataset.skip = ready ? "" : "1";
 }
 $("#wiznext").onclick = async () => {
@@ -280,7 +314,11 @@ $("#wizclose").onclick = async () => {
   if ((cabDraft || resDraft) && !await askConfirm(L("Your changes to the storage are not applied yet."), { title: L("Discard the changes?"), ok: L("Discard"), cancel: L("Keep editing") })) return;
   WIZ[wiz.i].leave?.(); cabDraft = resDraft = null; closeWizard(); drawCabEditor(); refresh();
 };
+$("#wizstep").setAttribute("aria-live", "polite");
 $("#wizback").onclick = () => wizGo(-1);
+document.addEventListener("keydown", (e) => {      // opened once more from the options: Esc closes it, as every window
+  if (e.key === "Escape" && wiz.open && wiz.again && !document.querySelector(".dlgwrap") && !e.defaultPrevented) $("#wizclose").click();
+});
 $("#wizskip").onclick = () => wizGo(1, true);
 $("#wizopen").onclick = () => { closeNav?.(); openWizard(); };
 // #192: the running print's name (readable file name, up to two lines): a tap renames it and puts it in a project.

@@ -128,31 +128,29 @@ ul.compat details.wiring p { margin: 4px 0 0; }
 .wizpoints { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
 .wizpoints li { display: flex; flex-direction: column; gap: 2px; padding: 12px 14px; border-radius: 16px; background: var(--wiz-chip); }
 .wizpoints li span { color: var(--quiet); font-size: 14px; line-height: 1.45; }
-.wizdone > .sub { max-width: 380px; margin: 0 auto 14px; }
-.wizsum { list-style: none; margin: 0 auto; padding: 4px 14px; width: min(360px, 100%); border-radius: 16px; background: var(--wiz-chip); text-align: left; }
+.wizdone > .sub { max-width: 340px; margin: 16px auto 0; font-size: 14px; text-wrap: balance; }
+.wizsum { list-style: none; margin: 14px auto 0; padding: 4px 14px; width: min(360px, 100%); border-radius: 16px; background: var(--wiz-chip); text-align: left; }
 .wizsum li { display: flex; align-items: center; gap: 10px; padding: 9px 0; font-size: 14px; }
 .wizsum li + li { border-top: 1px solid var(--line); }
 .wizsum li b { flex: 1; font-weight: 600; color: var(--ink); }
 .wizsum li span:last-child { color: var(--quiet); text-align: right; }
-.wizok { display: block; width: 19px; height: 19px; fill: none; stroke: var(--quiet); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
-.wizsum .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); flex: none; }
-.wizsum li.ok .dot { background: var(--good); }
-/* low screens (phones in landscape): full-screen sheet, compact header and footer, next button beside the dots */
+.wizok { flex: none; display: block; width: 19px; height: 19px; fill: none; stroke: var(--good); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+/* low screens (phones in landscape): full-screen sheet, the button beside the dots */
 @media (max-height: 560px) {
   #wizard { padding: 0; }
   .wizbox { width: 100%; height: 100dvh; border-radius: 0; border: 0; display: grid;
-            grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto 1fr auto; }
-  .wiztop { grid-column: 1 / -1; padding: max(8px, var(--sa-top)) max(16px, var(--sa-right)) 0 max(20px, var(--sa-left)); min-height: 40px; }
-  #wizbody { grid-column: 1 / -1; padding: 4px max(28px, var(--sa-right)) 8px max(28px, var(--sa-left)); }
-  .wizfoot { padding: 4px 8px max(8px, var(--sa-bottom)) max(16px, var(--sa-left)); }
+            grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; }
+  .wiztop { grid-area: 1 / 1 / 2 / -1; height: 48px; padding: max(0px, var(--sa-top)) max(14px, var(--sa-right)) 0 14px !important; pointer-events: none; } .wiztop > * { pointer-events: auto; }
+  .wizside:not(.end) { top: max(6px, var(--sa-top)); left: max(12px, var(--sa-left)); }
+  #wizbody, #wizbody.wide { grid-area: 1 / 1 / 3 / -1; padding: 10px max(64px, var(--sa-right)) 8px max(64px, var(--sa-left)); }
+  .wizfoot { justify-content: flex-start; align-items: center; padding: 4px 8px max(8px, var(--sa-bottom)) max(20px, var(--sa-left)); }
   .wiznext { padding: 4px max(16px, var(--sa-right)) max(8px, var(--sa-bottom)) 0; align-items: center; }
-  .wiznext #wiznext { min-width: 160px; padding: 10px 22px; font-size: 15px; }
-  .wizicon { width: 40px; height: 40px; border-radius: 12px; margin-bottom: 6px; }
-  .wizicon svg { width: 22px; height: 22px; }
+  .wiznext #wiznext { width: auto; min-width: 180px; min-height: 42px; padding: 8px 22px; font-size: 15px; }
+  .wizicon { width: 40px; height: 40px; border-radius: 12px; margin-bottom: 8px; } .wizicon svg { width: 22px; height: 22px; }
+  .wizintro { padding-bottom: 12px; }
   #wizbody h2 { font-size: 22px; margin: 0 0 6px; }
   .wizwelcome .hero { width: 72px; height: 72px; border-radius: 18px; }
-  .wizwelcome h1 { font-size: 24px; margin: 12px 0 6px; }
-  .wizwelcome .wizlang { margin-top: 10px; }
+  .wizwelcome h1 { font-size: 24px; margin: 12px 0 6px; } .wizwelcome .wizlang { margin-top: 8px; } .wizwelcome .legal { padding-top: 10px; }
   .wizdone .check { width: 60px; height: 60px; margin-bottom: 8px; }
   .wizdone .check svg { width: 30px; height: 30px; }
 }
