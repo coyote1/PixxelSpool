@@ -1,5 +1,5 @@
 // The moving picture of "When the bed is cool" (news.js): a warm bed cools down, then the print comes off by itself. A small 3D scene with a soft shadow and a floor that mirrors.
-// newsCool(box) shows it and gives false when the browser has no WebGL. z goes up, the camera looks from -y.
+// newsCool(box) shows it and gives { dispose() }, or null when the browser has no WebGL. z goes up, the camera looks from -y.
 function newsCool(box) {
   // matrices and shapes: { p: points, n: normals, i: corners of the triangles }
   const mul = (a, b) => { const o = new Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) o[c * 4 + r] = a[r] * b[c * 4] + a[4 + r] * b[c * 4 + 1] + a[8 + r] * b[c * 4 + 2] + a[12 + r] * b[c * 4 + 3]; return o; };
@@ -20,7 +20,7 @@ function newsCool(box) {
   const LIGHT = `const vec3 KEY = vec3(.44, -.56, .70), RIM = vec3(-.72, .62, .31);
   vec3 tone(vec3 c) { c = max(mix(vec3(dot(c, vec3(.3, .59, .11))), c, 1.16), 0.) * .82; return pow(clamp(c * (2.51 * c + .03) / (c * (2.43 * c + .59) + .14), 0., 1.), vec3(1. / 2.2)); }`;
   const cv = document.createElement("canvas"), gl = cv.getContext("webgl2", { antialias: true, alpha: true, premultipliedAlpha: true });
-  if (!gl) return false;
+  if (!gl) return null;
   const shader = (t, s) => { const x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); return x; };
   const program = (v, f) => { const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, `#version 300 es\n${v}`)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, `#version 300 es\nprecision highp float; precision highp sampler2DShadow;\n${f}`)); gl.linkProgram(p);
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error([...gl.getAttachedShaders(p).map((x) => gl.getShaderInfoLog(x)), gl.getProgramInfoLog(p)].join(" ")); const u = {}; for (let k = 0; k < gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); k++) { const n = gl.getActiveUniform(p, k).name; u[n] = gl.getUniformLocation(p, n); } return { p, u }; };
@@ -102,14 +102,19 @@ function newsCool(box) {
     gl.depthMask(true);
   }
   const fit = () => { w = box.clientWidth || 1; h = box.clientHeight || 1; };
-  const size = new ResizeObserver(() => { fit(); if (calm && !gl.isContextLost()) frame(STILL); }); size.observe(box); fit();
-  const end = () => { size.disconnect(); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
-  if (calm) { const still = frame; frame = () => still(STILL); requestAnimationFrame(() => frame()); return true; }
+  // it stands still while nobody sees it. A lost graphics card that comes back gets a new scene
+  let raf = 0, seen = true, dead = false, again = null;
+  const wake = () => { if (!raf && !dead && seen && box.clientWidth && !gl.isContextLost()) { last = 0; raf = requestAnimationFrame(tick); } };
+  const size = new ResizeObserver(() => { fit(); wake(); }), sight = new IntersectionObserver((es) => { seen = es.at(-1).isIntersecting; wake(); }, { rootMargin: "80px" });
+  const end = () => { if (dead) return again?.dispose(); dead = true; cancelAnimationFrame(raf); size.disconnect(); sight.disconnect(); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
+  cv.addEventListener("webglcontextlost", (e) => { if (!dead) e.preventDefault(); });
+  cv.addEventListener("webglcontextrestored", () => { if (dead) return; end(); cv.remove(); hud.remove(); try { again = newsCool(box); } catch (e) { /* the tile stays without its picture */ } });
   let t0 = 0; const tick = (now) => {
-    if (!cv.isConnected) return end(); if (gl.isContextLost()) return;
+    raf = 0; if (!cv.isConnected) return end(); if (!seen || !box.clientWidth || gl.isContextLost()) return;
+    if (calm) return frame(STILL);
     if (!t0) t0 = now; const t = (now - t0) / 1000 % LEN, dim = Math.min(1, t / .45, (LEN - t) / .45); frame(t); cv.style.opacity = hud.style.opacity = dim.toFixed(2);
     // a slow device gets a coarser picture instead of a stuttering one
     if (last && now - last > 40) slow++; else if (slow) slow -= .25; last = now; if (slow > 12 && dpr > .8) { dpr *= .75; slow = 0; }
-    requestAnimationFrame(tick); };
-  requestAnimationFrame(tick); return true;
+    raf = requestAnimationFrame(tick); };
+  size.observe(box); sight.observe(box); fit(); wake(); return { dispose: end };
 }

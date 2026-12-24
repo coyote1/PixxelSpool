@@ -2627,7 +2627,6 @@
  "Unpair “{0}”? Its PixxelSpool entities stop working until you pair it again.": "Dissocier « {0} » ? Ses entités PixxelSpool ne fonctionnent plus jusqu'à un nouvel appairage.",
  "Unscanned spool on {0}": "Bobine non scannée sur {0}",
  "Unsupported file upload": "Envoi de fichier non pris en charge",
- "Until drying": "Jusqu'au séchage",
  "Up {0} mm": "Monter de {0} mm",
  "Update available: PixxelSpool {0}": "Mise à jour disponible : PixxelSpool {0}",
  "Update failed: {0}": "Échec de la mise à jour : {0}",
@@ -2990,7 +2989,6 @@
  "not enough": "pas assez",
  "not every filament has a price": "tous les filaments n'ont pas de prix",
  "not found": "introuvable",
- "not in stock": "pas en stock",
  "not in storage": "pas en stockage",
  "not in storage – scan it once": "pas en stockage – scanne-la une fois",
  "not installed": "non installé",
@@ -3238,7 +3236,6 @@
  "{0} of your sensors no longer exist in Home Assistant under their old name. Please pick them again.": "{0} de tes capteurs n'existent plus dans Home Assistant sous leur ancien nom. Sélectionne-les à nouveau.",
  "{0} of {1}": "{0} sur {1}",
  "{0} of {1} colors": "{0} couleurs sur {1}",
- "{0} of {1} days": "{0} jours sur {1}",
  "{0} of {1} done": "{0} sur {1} terminés",
  "{0} of {1} in stock": "{0} sur {1} en stock",
  "{0} of {1} on": "{0} sur {1} activées",
@@ -4892,5 +4889,12 @@
  "In its slot": "En place",
  "Message": "Message",
  "Heard nothing? Check your device's volume and whether it is muted.": "Rien entendu ? Vérifie le volume et le mode silencieux de ton appareil.",
- "Sounds and history": "Sons et historique"
+ "Sounds and history": "Sons et historique",
+ "Next drying": "Prochain séchage",
+ "in {0} day": "dans {0} jour",
+ "in {0} days": "dans {0} jours",
+ "due for {0} day": "en retard de {0} jour",
+ "due for {0} days": "en retard de {0} jours",
+ "due now": "à faire maintenant",
+ "Not in stock": "Pas dans ton stock"
 }

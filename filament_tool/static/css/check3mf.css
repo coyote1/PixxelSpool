@@ -8,8 +8,7 @@
 .tmfringc { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; pointer-events: none; font-variant-numeric: tabular-nums; }
 .tmfringc b { font-size: 20px; line-height: 1.1; }
 .tmfringc span { font-size: 14px; color: var(--quiet); font-weight: 600; }
-.tmfheadr { min-width: 0; flex: 1; display: grid; gap: 6px; }
-.tmfcopies { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 14px; }
+
 .stepper { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
 .stepper button { border: 0; background: none; min-width: 32px; min-height: 30px; padding: 0 8px; font-size: 17px; color: var(--ink); cursor: pointer; }
 .stepper button:disabled { opacity: .35; cursor: default; }
@@ -31,6 +30,7 @@ button.altchip:hover { border-color: var(--accent); }
   border: 2px dashed color-mix(in srgb, var(--ink) 18%, transparent); border-radius: 16px; transition: border-color .15s, background .15s; }
 .tmfdrop .icon { width: 30px; height: 30px; color: var(--accent-ink); }
 .tmfdrop b { font-size: 16px; }
+@media (hover: none) { .tmfdrop .t-desk { display: none; } .tmfdrop { gap: 10px; padding: 22px 16px; } .tmfdrop > button { min-height: 44px; padding-inline: 22px; } }      /* nothing to drag on a phone */
 .tmfdrop .sub { font-size: 13px; }
 .tmfdrop:hover, .tmfdrop.dropping { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 7%, transparent); }
 .tmfdrop.busy { opacity: .5; pointer-events: none; }

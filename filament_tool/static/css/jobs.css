@@ -2,10 +2,13 @@
 /* Jobs: "Plan a project", "Check 3MF" and "Color from picture" look like "Prints" */
 .dlg.listdlg:has(> #project) { width: min(980px, calc(100vw - 48px)); }
 .dlg.listdlg:has(> #imgpick) { width: min(720px, calc(100vw - 48px)); }
-.dlg.listdlg:has(> #imgpick #imgwrap:not([hidden])) { width: min(1080px, calc(100vw - 48px)); }
+@media (min-width: 701px) { .dlg.listdlg:has(> #imgpick #imgwrap:not([hidden])) { width: min(1080px, calc(100vw - 48px)); } }      /* on phones the window stays a full-width sheet */
 .jobempty { list-style: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 34px 16px; text-align: center; border-radius: 16px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .jobempty .icon { width: 30px; height: 30px; margin-bottom: 4px; color: var(--accent-ink); }
-.jobempty .sub { margin: 0; font-size: 13px; }
+.jobempty .sub { margin: 0; max-width: 62ch; font-size: 13.5px; line-height: 1.4; text-wrap: balance; }
+.jobempty > :is(button, .btn) { margin-top: 12px; }
+.prnbody > .jobempty, .arcgrid > .jobempty { grid-column: 1 / -1; padding: 56px 16px; }
+@media (max-width: 700px) { .jobempty > :is(button, .btn) { min-height: 44px; } }
 #projlist { margin-top: 12px; }
 #projlist .prncards { margin: 0; padding: 0; }
 #projlist .dtiles { margin: 0; }
@@ -113,3 +116,4 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
 .licards .liwarn li::before { content: "!"; flex: none; width: 17px; height: 17px; margin: 1px -1px 0 -2px; border-radius: 50%; font-size: 12px; line-height: 17px; text-align: center; color: var(--card); background: var(--warn); }
 .lineinfo .lisrc { margin: 12px 2px 0; font-size: 12.5px; }
 
+@media (max-width: 700px) { button.projdel::before { content: ""; position: absolute; inset: -8px; } }      /* a finger needs more than the small cross */

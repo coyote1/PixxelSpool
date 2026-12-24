@@ -67,7 +67,7 @@ async function keptSlot(sl) {
   try { await api("api/slots/keep", { method: "POST", body: { remove: [sl.id] } }); await refresh(); toast(L("The slot is free for every color again.")); }
   catch (e) { toast(tr(e.message)); }
 }
-document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-locked], [data-kept]")) { e.preventDefault(); e.target.click(); } });
+document.addEventListener("keydown", (e) => { if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("#cabs .slot, #overflow .chip, #overflow .shelf")) { e.preventDefault(); e.target.click(); } });
 
 let searchT, searchN = 0;
 $("#q").addEventListener("input", () => {
@@ -80,18 +80,20 @@ $("#q").addEventListener("input", () => {
     const own = res.spools.map((s) => `<li data-id="${s.id}">${sw(s)}<span>${title(s)}
       <span class="sub">${esc(s.bambu_no ?? "")}${s.status === "in_use" ? " · " + T("in_use") : ""}</span></span>
       <span class="loc">${esc(s.slot_id ?? "–")}</span></li>`);
-    const miss = res.missing.map((p) => `<li class="miss">${sw(p)}<span>${title(p)}
-      <span class="sub">${esc(p.bambu_no ?? "")}</span></span><span class="loc sub">${T("notOwned")}</span></li>`);
-    ul.innerHTML = own.concat(miss).join("") || `<li class="sub">${T("nothing")}</li>`;
+    const miss = res.missing.map((p) => `<li class="miss" data-pid="${p.id}">${sw(p)}<span>${title(p)}
+      <span class="sub">${esc(p.bambu_no ?? "")}</span></span><span class="loc sub" aria-hidden="true">›</span></li>`);
+    const head = (t) => `<li class="rhead" role="presentation">${esc(t)}</li>`;
+    ul.innerHTML = (own.length ? (miss.length ? [head(L("Your spools"))] : []).concat(own) : []).concat(miss.length ? [head(L("Not in stock"))] : [], miss).join("") || `<li class="rnone sub">${T("nothing")}</li>`;
     ul.hidden = false;
     // only one hit: jump to its slot; several: the user picks one from the list
     if (res.spools.length === 1) highlight(res.spools[0].slot_id, true, res.spools[0].id); else highlight(null);
   }, 150);
 });
 $("#results").addEventListener("click", async (e) => {
-  const li = e.target.closest("li[data-id]");
+  const li = e.target.closest("li[data-id], li[data-pid]");
   if (!li) return;
   $("#results").hidden = true;
+  if (li.dataset.pid) { clearSearch(); return openColor(+li.dataset.pid); }
   if (view !== "storage") showView("storage");
   showSpool(await api(`api/spools/${li.dataset.id}`));
 });
@@ -125,7 +127,7 @@ $("#q").addEventListener("keydown", (e) => {
   const ul = $("#results"); if (ul.hidden || !["ArrowDown", "ArrowUp", "Enter"].includes(e.key)) return;
   const items = [...ul.querySelectorAll("li[data-id], li.miss")]; if (!items.length) return;
   let i = items.findIndex((li) => li.classList.contains("kbd"));
-  if (e.key === "Enter") { if (i >= 0 && items[i].dataset.id) { e.preventDefault(); items[i].click(); } return; }
+  if (e.key === "Enter") { if (i >= 0) { e.preventDefault(); items[i].click(); } return; }
   e.preventDefault();
   i = e.key === "ArrowDown" ? (i + 1) % items.length : (i <= 0 ? items.length - 1 : i - 1);
   items.forEach((li, k) => li.classList.toggle("kbd", k === i));

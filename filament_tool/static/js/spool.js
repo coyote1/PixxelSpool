@@ -414,7 +414,6 @@ async function spoolAction(s, act, sure = false) {
     const res = await api(`api/spools/${s.id}/${act}`, { method: "POST" });
     if (act === "reserve") { await refresh(); showSpool(res.spool, null, L("To reserve: put the spool on <b>{0}</b>. Slot <b>{1}</b> is now free.", esc(tidyTo(res.spool.slot_id)), esc(res.freed))); return; }
     if (act === "live") { await refresh(); showSpool(res.spool, null, L("To live stock: hang the spool on <b>{0}</b>.", esc(tidyTo(res.spool.slot_id))) + (res.other ? " " + L("The spool that was there goes to <b>{0}</b>.", esc(tidyTo(res.other.slot_id))) : "")); return; }
-    if (act === "swap") { await refresh(); showSpool(res.spool, null, L("Swapped: this spool now belongs on <b>{0}</b>, the other one on <b>{1}</b>.", esc(tidyTo(res.spool.slot_id)), esc(tidyTo(res.other.slot_id)))); return; }
     if (act === "empty") {
       // its storage slot, or its reserve: undo puts it back there, not onto a storage slot it had left (AMS)
       const before = s.slot_id && (s.in_cabinet || slotById(s.slot_id)?.kind !== "cabinet") ? s.slot_id : null;

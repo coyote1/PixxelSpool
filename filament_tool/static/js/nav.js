@@ -436,7 +436,7 @@ function showView(v) {
   moveTabKnob(true); syncTabbar();
   for (const id of ["storage", "print", "shop", "catalog", "statsview", "reorg", "tools"]) $("#" + id).hidden = v !== id;
   closeNav(); window.scrollTo(0, 0);
-  if (v === "catalog") loadCatalog();
+  if (v === "catalog") orSay(loadCatalog());
   if (v === "shop") { drawShopTabs(); loadOrders(); loadPrices(); drawBulk(); }
   if (v === "reorg") drawReorg();
   if (v === "tools") { resetOpts(); loadOptsLive(); loadRemote(); loadUpdate(); loadBrands(); loadOffsite(); loadPush(); loadMsgs(); loadBambuCfg(); loadArchive(); }

@@ -178,16 +178,17 @@ function drawQueue() {
         <span class="qbtns">${adv && !advPwMissing() && !sending && (e.start_at || !e.gone && e.fits?.length) ? `<button type="button" class="small icon${e.start_at ? " on" : ""}" data-qa="plan" title="${esc(e.start_at ? L("Change the time") : L("Start at a set time"))}" aria-label="${esc(e.start_at ? L("Change the time") : L("Start at a set time"))}">${icon("clock")}</button>` : ""}<button type="button" class="small icon" data-qa="up" aria-label="${esc(L("Move up"))}"${i ? "" : " disabled"}>↑</button><button type="button" class="small icon" data-qa="down" aria-label="${esc(L("Move down"))}"${i < es.length - 1 ? "" : " disabled"}>↓</button><button type="button" class="small icon" data-qa="more" aria-label="${esc(L("More"))}">…</button></span>
       </span></li>`;
   };
+  const addBtn = (c) => `<label class="btn ${c} filebtn">${esc(L("Add print file"))}<input type="file" id="qfile" accept=".3mf" multiple hidden></label>`;
   // the rows glide to their new places; their pictures are kept (loading them again flickered), and so is the focus of an arrow
   const was = box.offsetHeight ? flipKeep(box, ".qrow") : new Map(), pics = new Map([...box.querySelectorAll(".qthumb img")].filter((i) => i.complete && i.naturalWidth).map((i) => [i.closest("[data-q]").dataset.q + i.getAttribute("src"), i]));
   const foc = document.activeElement?.closest?.('#pqueue [data-qa="up"], #pqueue [data-qa="down"]'), at = foc && [foc.closest("[data-q]").dataset.q, foc.dataset.qa];
   setHtml(box, `<div class="qhead"><h3>${L("Print queue")}</h3>${es.length ? `<span class="sub">${esc([Lp(es.reduce((s, e) => s + left(e), 0), "{0} print", "{0} prints"), mins ? fmtMin(mins) : ""].filter(Boolean).join(" · "))}</span>` : ""}
       ${vpData?.on ? `<button type="button" class="small icon qrefresh" data-qrefresh title="${esc(L("Refresh"))}" aria-label="${esc(L("Refresh"))}">${RELOAD_SVG}</button>` : ""}
-      <label class="btn small filebtn">${L("Add print file")}<input type="file" id="qfile" accept=".3mf" multiple hidden></label></div>
+      ${es.length ? addBtn("small") : ""}</div>
     ${adv ? advPwMissing() ? `<p class="sub qadv">${esc(L("Prints start from the queue only with an app password."))} <a href="#" data-pwset>${esc(L("Set password"))}</a></p>` : ""
       : `<p class="sub qadv">${esc(L("Prints start from the queue only with the advanced control."))} <a href="#" data-advguide>${esc(L("How to turn it on"))}</a> · <a href="#" data-qhide>${esc(L("Hide"))}</a></p>`}
     ${SET().archive === false ? `<p class="sub qadv">${esc(L("The queue keeps its print files in the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></p>` : ""}
-    ${es.length ? `${prs}<ol class="qlist">${es.map(row).join("")}</ol>` : `<p class="sub qempty">${L("Drag sliced print files (.gcode.3mf) here, or add them from Prints.")}<br>${L("They are printed from the top. When a printer is free, PixxelSpool lets you know and you confirm the start.")} ${adv ? L("With the clock you set a time at which a print starts by itself.") : ""}</p>`}`);
+    ${es.length ? `${prs}<ol class="qlist">${es.map(row).join("")}</ol>` : jobEmpty("list", L("The queue is empty"), L("Sliced print files (.gcode.3mf) wait here for a free printer. PixxelSpool lets you know, and you confirm the start."), addBtn("primary"))}`);
   box.querySelectorAll(".qthumb img").forEach((i) => { const p = pics.get(i.closest("[data-q]").dataset.q + i.getAttribute("src")); if (p && p !== i) i.replaceWith(p); else i.onerror = () => i.remove(); });
   if (at && !foc.isConnected) { const b = ["up", "down"].map((x) => box.querySelector(`[data-q="${at[0]}"] [data-qa="${x}"]:enabled`)); (at[1] === "up" ? b[0] || b[1] : b[1] || b[0])?.focus({ preventScroll: true }); }
   flipPlay(box, ".qrow", was, queueLead);

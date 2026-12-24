@@ -15,9 +15,8 @@ function ordSheet(head, intro, body, actions, cls = "") {
   document.body.append(wrap);
   requestAnimationFrame(() => wrap.classList.add("in"));
   let after = null;
-  const key = (e) => { if (e.key === "Escape" && !document.querySelector("body > .pickmenu") && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); close(null); } };
-  const close = (v) => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); after?.(v); };
-  document.addEventListener("keydown", key, true);
+  const release = winOpen(wrap, wrap.firstElementChild, { esc: () => close(null) });
+  const close = (v) => { wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); release(); after?.(v); };
   return { wrap, close, then: (f) => { after = f; } };
 }
 const kTile = (label, val, cls = "", note = "") => `<div class="kpi kview ${cls}"><span class="sub">${esc(label)}</span><b>${val}</b>${note ? `<small class="sub">${esc(note)}</small>` : ""}</div>`;

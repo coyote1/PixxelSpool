@@ -84,9 +84,6 @@ button[data-act="live"] small { font-size: 11px; color: var(--quiet); font-weigh
 .swzoom .swatch { width: min(64vw, 64vh, 360px) !important; height: min(64vw, 64vh, 360px) !important; border-radius: 50%; box-shadow: 0 20px 60px rgba(0,0,0,.45);
   transform: scale(.6); transition: transform .32s cubic-bezier(.3,1.3,.5,1); }
 .swzoom.in .swatch { transform: none; }
-.swzoom .swcap { text-align: center; color: #fff; text-shadow: 0 1px 4px rgba(0,0,0,.5); }
-.swzoom .swcap b { display: block; font-size: 20px; }
-.swzoom .swcap span { font-size: 14px; opacity: .85; }
 .swzoom .swx { position: absolute; top: max(16px, var(--sa-top)); right: 16px; width: 44px; height: 44px; border-radius: 50%; font-size: 24px;
   background: rgba(255,255,255,.15) !important; color: #fff; border: 1px solid rgba(255,255,255,.3) !important; display: flex; align-items: center; justify-content: center; padding: 0; }
 /* date editor: text field in the chosen format plus a calendar button (the native picker stays hidden behind it) */

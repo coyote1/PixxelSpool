@@ -2627,7 +2627,6 @@
  "Unpair “{0}”? Its PixxelSpool entities stop working until you pair it again.": "„{0}” ontkoppelen? De PixxelSpool-entiteiten werken pas weer als je opnieuw koppelt.",
  "Unscanned spool on {0}": "Ongescande spoel op {0}",
  "Unsupported file upload": "Bestandsupload niet ondersteund",
- "Until drying": "Tot het drogen",
  "Up {0} mm": "{0} mm omhoog",
  "Update available: PixxelSpool {0}": "Update beschikbaar: PixxelSpool {0}",
  "Update failed: {0}": "Update mislukt: {0}",
@@ -2990,7 +2989,6 @@
  "not enough": "niet genoeg",
  "not every filament has a price": "niet elk filament heeft een prijs",
  "not found": "niet gevonden",
- "not in stock": "niet op voorraad",
  "not in storage": "niet in opslag",
  "not in storage – scan it once": "niet in opslag – scan hem één keer",
  "not installed": "niet geïnstalleerd",
@@ -3238,7 +3236,6 @@
  "{0} of your sensors no longer exist in Home Assistant under their old name. Please pick them again.": "{0} van je sensoren bestaat niet meer onder de oude naam in Home Assistant. Kies ze opnieuw.",
  "{0} of {1}": "{0} van {1}",
  "{0} of {1} colors": "{0} van {1} kleuren",
- "{0} of {1} days": "{0} van {1} dagen",
  "{0} of {1} done": "{0} van {1} klaar",
  "{0} of {1} in stock": "{0} van {1} op voorraad",
  "{0} of {1} on": "{0} van {1} aan",
@@ -4892,5 +4889,12 @@
  "In its slot": "Op zijn plek",
  "Message": "Melding",
  "Heard nothing? Check your device's volume and whether it is muted.": "Niets gehoord? Controleer het volume en of je apparaat gedempt is.",
- "Sounds and history": "Geluiden en geschiedenis"
+ "Sounds and history": "Geluiden en geschiedenis",
+ "Next drying": "Volgende droging",
+ "in {0} day": "over {0} dag",
+ "in {0} days": "over {0} dagen",
+ "due for {0} day": "al {0} dag nodig",
+ "due for {0} days": "al {0} dagen nodig",
+ "due now": "nu nodig",
+ "Not in stock": "Niet op voorraad"
 }

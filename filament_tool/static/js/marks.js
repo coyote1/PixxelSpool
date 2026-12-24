@@ -14,11 +14,17 @@ function setPrintTags(list) {
 const markHolders = (key) => [...(arcData?.files || []).filter((f) => f.sha === key), ...(prnLog?.prints || []).filter((p) => p.mark === key),
   ...(printSheet ? [printSheet.p, ...(printSheet.same?.prints || [])].filter((p) => p.mark === key) : [])];
 const markOf = (key) => { const h = markHolders(key)[0]; return { star: !!h?.star, tags: h?.tags || [] }; };
+// the same button stays, with the focus on it
+function markDraw(el, html) {
+  const t = document.createElement("template"); t.innerHTML = html; const x = t.content.firstElementChild;
+  for (const { name, value } of x.attributes) el.setAttribute(name, value);
+  patchHtml(el, x.innerHTML);
+}
 async function setMark(key, patch) {
   let m; try { m = await api(`api/prints/mark/${encodeURIComponent(key)}`, { method: "PUT", body: patch }); } catch (e) { toast(tr(e.message)); return null; }
   for (const h of markHolders(key)) Object.assign(h, m);
-  document.querySelectorAll("[data-markrow]").forEach((r) => { if (r.dataset.markrow === key) r.outerHTML = markRow(key, m); });
-  document.querySelectorAll("[data-star]").forEach((b) => { if (b.dataset.star === key && b.classList.contains("on") !== m.star) b.outerHTML = starBtn(key, m.star); });
+  document.querySelectorAll("[data-markrow]").forEach((r) => { if (r.dataset.markrow === key) markDraw(r, markRow(key, m)); });
+  document.querySelectorAll("[data-star]").forEach((b) => { if (b.dataset.star === key && b.classList.contains("on") !== !!m.star) markDraw(b, starBtn(key, m.star)); });
   if (listDlg?.which === "arctool") drawArchive();
   return m;
 }

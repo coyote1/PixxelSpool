@@ -15,11 +15,13 @@
     later(S.fly.duration + 150, () => X.turn === me && el.card.classList.remove("air"));
   };
   X.stopAll = stopAll;
+  let cameFrom = null;      // the tile a spool was opened from gets the focus back
   X.hide = () => {
     const focus = el.card.contains(document.activeElement);
     X.shown = null; X.full = false; el.card.hidden = true; el.card.classList.remove("tall", "air", "fresh");
     body.classList.remove("cardopen", "cardup", "cardfull"); X.lend(null);
-    if (focus) X.button(X.last)?.focus({ preventScroll: true });
+    const back = cameFrom; cameFrom = null;
+    if (focus) (back && winAgain(back) || X.button(X.last))?.focus({ preventScroll: true });
   };
   // a spool that is leaving, or is pushed away by something else, has to leave the app, too
   let leaving = null;
@@ -27,9 +29,9 @@
     if (leaving) { const f = leaving; leaving = null; f(); }
     else if (X.phone() && X.shown === SR_SPOOL && panel) { panel = null; $("#panel")._card = false; paintPanel(); highlight(null); }
   };
-  let tapped = null, before = null;      // the slot a spool is opened from: its color travels. before: the card that was open when the tap came
-  addEventListener("click", (e) => { before = X.want; const t = e.target.closest?.(".slot, .scslot"); if (t) tapped = t; }, true);
-  X.tapped = () => { const t = tapped; tapped = null; return t?.isConnected ? t : null; };
+  let tapped = null, tapAt = 0, before = null;      // the slot a spool is opened from: its color travels. before: the card that was open when the tap came
+  addEventListener("click", (e) => { before = X.want; const t = e.target.closest?.(".slot, .scslot"); if (t) { tapped = t; tapAt = performance.now(); } }, true);
+  X.tapped = () => { const t = tapped; tapped = null; return t?.isConnected && performance.now() - tapAt < 4000 ? t : null; };
 
   // full: all details. fill: draws what the card borrows (the spool). Turned back halfway it goes on from where it is
   X.openCard = (id, full = false, fill = null) => {
@@ -45,6 +47,9 @@
     if (X.phone()) { X.lend(id === SR_SPOOL ? $("#panel") : full ? $("#printer") : null); if (full && id !== SR_SPOOL) drawPrinter(); }
     if (id === SR_SPOOL && was !== id) el.host.scrollTop = 0;
     fill?.(); X.draw(); X.place(); syncCam();
+    // a spool opened in the card: the focus goes along (without a ring), unless somebody is typing or a window is open
+    const at = document.activeElement;
+    if (id === SR_SPOOL && was !== id && !winTop() && !winField(at)) { if (!el.card.contains(at)) { cameFrom = at?.matches(".slot, .chip") ? at : null; el.card.focus({ preventScroll: true }); } }
     const b = X.button(id), R = rect(el.card), start = r0 || rect(b), round = r0 ? 28 : X.phone() ? 23 : 24;
     if (!b || !start?.width || calmOn()) return;
     run(el.cardbg, [box(start, R, round), box(R, R, 28)], S.open); run(el.inner, [{ clipPath: cut(start, R, round) }, { clipPath: cut(R, R, 28) }], S.open); flight(me, true);
@@ -159,8 +164,8 @@
   el.card.addEventListener("pointerdown", (e) => {      // a narrow window with a mouse
     if (e.pointerType !== "mouse" || e.button || !grip(e.target)) return;
     down(e.clientX, e.clientY, e.target, true); if (!drag) return;
-    const go = (x) => move(x.clientX, x.clientY), end = () => { removeEventListener("pointermove", go); removeEventListener("pointerup", end); up(); };
-    addEventListener("pointermove", go); addEventListener("pointerup", end);
+    const go = (x) => move(x.clientX, x.clientY), end = () => { removeEventListener("pointermove", go); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); up(); };
+    addEventListener("pointermove", go); addEventListener("pointerup", end); addEventListener("pointercancel", end);
   });
 
   // ---- taps and keys
@@ -175,7 +180,12 @@
     }
     if (t.closest("[data-scclose]")) return X.away();
     if (t.closest("[data-scbyhand]")) { X.closeCard(); return openOpt("manualtool"); }
-    if (t.closest("[data-scfull]")) return X.phone() ? X.openCard(X.shown, !X.full) : X.unfold(X.shown);
+    if (t.closest("[data-scfull]")) {
+      const id = X.shown; X.phone() ? X.openCard(id, !X.full) : X.unfold(id);
+      // with the keyboard: go on where the details are now
+      if (!e.detail) (X.phone() ? one("[data-scfull]", el.parts) || one(".scx", el.parts) : one(".pcard.open :is(button, [tabindex='0'])", $("#printer")))?.focus({ preventScroll: true });
+      return;
+    }
     if (sp) { try { showSpool(await api(`api/spools/${sp.dataset.scspool}`)); } catch (err) { toast(tr(err.message)); } return; }
     // beside the card: another spool on the shelf opens at once, everything else closes it
     if (t === el.dim) {

@@ -55,14 +55,17 @@ function openParts() {
     leftSpools().length ? `<button type="button" class="small" data-toleft>${esc(L("Use up leftovers"))}</button>` : "", "leftdlg");
   sh.wrap.onclick = (e) => { const go = e.target.closest("[data-toleft]"); if (go || e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); if (go) openLeft(); };
 }
+let leftOpen = null;      // its window, true while it is on the way
 async function openLeft(id) {
-  if (!arcData) await loadArchive();
+  if (leftOpen === true || leftOpen?.isConnected) return;      // a double click
+  leftOpen = true;
+  if (!arcData) await loadArchive().catch(() => {});      // then only the parts from PixxelSpool
   try { const y = await api("api/yields"); leftYield = Object.fromEntries((y.on ? y.lines : []).filter((x) => x.factor).map((x) => [x.line, x.factor])); } catch (e) { leftYield = {}; }
-  const sh = ordSheet(L("Use up leftovers"), "", `<div class="leftbar" role="radiogroup" aria-label="${esc(L("Spool"))}"></div><div class="leftbody"></div>`, "", "leftdlg");
+  const sh = ordSheet(L("Use up leftovers"), "", `<div class="leftbar" role="radiogroup" aria-label="${esc(L("Spool"))}"></div><div class="leftbody"></div>`, "", "leftdlg"); leftOpen = sh.wrap; sh.then(() => { leftOpen = null; });
   const w = sh.wrap; let cur = id, all = false;
   const draw = () => {
     const list = leftSpools(), s = list.find((x) => x.id === cur) || list[0];
-    if (!s) { w.querySelector(".leftbar").innerHTML = ""; w.querySelector(".leftbody").innerHTML = `<p class="sub">${esc(L("No spool with a small rest right now."))}</p><h4>${L("Designed by PixxelSpool")}</h4><p class="sub">${esc(L("STL files to slice in Bambu Studio. They print without supports."))}</p>${leftAllParts()}`; return; }
+    if (!s) { w.querySelector(".leftbar").innerHTML = ""; w.querySelector(".leftbody").innerHTML = `${jobEmpty("spool", L("No spool with a small rest right now."))}<h4>${L("Designed by PixxelSpool")}</h4><p class="sub">${esc(L("STL files to slice in Bambu Studio. They print without supports."))}</p>${leftAllParts()}`; return; }
     cur = s.id;
     setHtml(w.querySelector(".leftbar"), list.map((x) => `<button type="button" role="radio" aria-checked="${x === s}" class="leftsp${x === s ? " on" : ""}" data-left="${x.id}">${sw(x)}<span><b>${esc(gkg(leftG(x)))}</b><span class="sub">${esc(`${x.line} ${cname(x)}`)}</span></span></button>`).join(""));
     const pr = leftPrints(s), parts = leftParts(s), hex = /^#[0-9a-f]{6}/i.test(s.hex || "") ? s.hex.slice(0, 7) : "";
@@ -86,7 +89,7 @@ async function openLeft(id) {
     const s = leftSpools().find((x) => x.id === cur), b = e.target.closest("[data-left]"), p = e.target.closest("[data-leftprint]");
     if (b) { cur = +b.dataset.left; all = false; draw(); w.querySelector(".leftsp.on")?.focus({ preventScroll: true }); }
     else if (e.target.closest("[data-leftall]")) { all = true; draw(); }
-    else if (e.target.closest("[data-leftweigh]")) { await spoolAction(await api(`api/spools/${s.id}`), "weigh"); await refresh(); if (w.isConnected) draw(); }
+    else if (e.target.closest("[data-leftweigh]")) return orSay(api(`api/spools/${s.id}`).then((x) => spoolAction(x, "weigh")).then(refresh).then(() => { if (w.isConnected) draw(); }));
     // the spool is chosen there when it is loaded; else the window says where it lies
     else if (p) printAgain(p.dataset.leftprint, { plate: +p.dataset.plate, prefer: { [p.dataset.fil]: s.product_id } });
   };

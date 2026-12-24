@@ -85,7 +85,7 @@
 }
 @media (max-width: 700px) {
   /* narrow tiles: one line for the color name (two lines did not fit and were cut off) */
-  .cabnarrow .slot .nm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cabnarrow .slot .nm { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; hyphens: none; -webkit-hyphens: none; overflow-wrap: normal; -webkit-line-clamp: none; }   /* Safari hyphenates even here */
 }
 @media (max-width: 700px) {
   body[data-view="tools"] header .search { display: none; }   /* Options has its own search */

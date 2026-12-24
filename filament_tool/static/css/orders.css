@@ -16,11 +16,6 @@
 .orderdlg .oinvtag.new { background: color-mix(in srgb, var(--accent) 14%, transparent); color: var(--accent-ink); }
 .orderdlg .oinvtag.no { background: color-mix(in srgb, currentColor 10%, transparent); opacity: .75; }
 .orderdlg.drop { outline: 2px dashed var(--accent); outline-offset: -6px; }
-.orderdlg .ordgrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 12px 0; }
-.orderdlg .ordgrid:has(> :nth-child(4)) { grid-template-columns: 1fr 1fr; }
-.orderdlg .ordgrid label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
-.orderdlg .ordgrid input { width: 100%; }
-.orderdlg .ordgrid .inline { display: flex; align-items: center; gap: 6px; }
 .orderdlg .ordsum { display: grid; grid-template-columns: 1fr auto; gap: 2px 12px; padding: 10px 12px; border-radius: 12px; margin-bottom: 12px;
   background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: 14px; font-variant-numeric: tabular-nums; }
 .orderdlg .ordsum b { text-align: right; }
@@ -35,14 +30,7 @@
 /* #171: "Add credits": two fields side by side, the checkbox below */
 .noagain { display: flex; align-items: center; gap: 8px; margin: 12px 0 2px; cursor: pointer; }
 .noagain input { width: 18px; height: 18px; margin: 0; }
-.otherord { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 4px; }
-.otherord label { display: flex; flex-direction: column; gap: 4px; margin: 0; }
-.otherord input:not([type=checkbox]) { width: 100%; box-sizing: border-box; font: inherit; font-size: 16px; padding: 9px 12px; border-radius: 12px;
-  border: 1px solid var(--lg-edge); background: var(--lg-strong); color: var(--ink); }
-.otherord .chk { grid-column: 1 / -1; flex-direction: row; align-items: flex-start; gap: 10px; }
-.otherord .chk input { width: 18px; height: 18px; margin-top: 2px; flex: none; }
-.otherord .chk .sub { display: block; font-size: 13px; }
-@media (max-width: 520px) { .orderdlg .ordgrid { grid-template-columns: 1fr 1fr; } .orderdlg .ordf { margin-left: 26px; } }
+@media (max-width: 520px) { .orderdlg .ordf { margin-left: 26px; } }
 #shopping h4 .sub { font-weight: 400; }
 .orderdlg .ordgrip { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 36px; flex: none; margin-left: 2px;
   color: var(--quiet); cursor: grab; touch-action: none; border-radius: 8px; user-select: none; -webkit-user-select: none; }
@@ -51,7 +39,6 @@
 .orderdlg .orditems li.dragging { background: color-mix(in srgb, var(--accent) 12%, var(--card)); border-radius: 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .25); position: relative; z-index: 1; }
 .orderdlg .orditems li.dragging .ordgrip { cursor: grabbing; color: var(--accent-ink); }
 /* #69: "Ordered, on the way" folds and groups by order */
-.ordgrp { margin: 10px 0 2px; font-size: 14px; }
 /* #70: catalog: status per color (tile tag and border) and the bar in stock / on the way / on the list */
 .color { --sc: var(--accent); }
 .color.s-cart { --sc: var(--accent); } .color.s-ordered, .color.s-shipped { --sc: var(--good); } .color.s-soldout { --sc: var(--warn); }
@@ -71,7 +58,6 @@
 .barleg .b-stock i { background: var(--good); } .barleg .b-list i { background: color-mix(in srgb, var(--accent) 75%, transparent); }
 .barleg .b-way i { background: repeating-linear-gradient(-45deg, color-mix(in srgb, var(--good) 75%, transparent) 0 2px, color-mix(in srgb, var(--good) 40%, transparent) 2px 4px); }
 /* #71: parcels of an order */
-.ordgrp { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
 /* #73: running orders: a card of its own, each order folds */
 /* #115: slim order rows; the controls only in edit mode */
 .ordrows li.arrived > :not(.arrat):not(.arrok) { opacity: .6; }

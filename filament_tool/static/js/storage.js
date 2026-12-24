@@ -153,7 +153,7 @@ function drawStorage() {
   });
   // "Select" next to every open cabinet and the open reserve, so nobody has to scroll up for it
   $("#selmode").hidden = !cabs[0] || cabClosed.has(cabs[0].key);
-  $("#ovhead .selbtn").hidden = cabClosed.has("overflow");
+  $("#ovhead .selbtn").hidden = cabClosed.has("overflow") || !ovN;
   markPick(); markSel();
   if (panel?.kind === "spool") highlight(panel.spool.slot_id, false, panel.spool.id);
   fitCabs(); markBlocks(); markTidy(); markLocks(); markUnscanned(); tileStops();

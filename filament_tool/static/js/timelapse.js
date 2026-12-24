@@ -5,9 +5,13 @@ const LAP_BIG = 80 * 1024 ** 2;      // from this size on a video is only fetche
 async function loadLapse(fresh = 1) {
   const n = ++lapAsk;
   if (fresh && !lapData) api("api/timelapse?fresh=0").then((d) => { if (n === lapAsk && !lapData && d.videos.length) { lapData = { ...d, asking: true }; drawArchive(); } }).catch(() => {});      // what was there last time, until the printers answer
-  let d; try { d = await api(`api/timelapse?fresh=${fresh}`); } catch (e) { if (fresh) toast(tr(e.message)); return; }
+  let d; try { d = await api(`api/timelapse?fresh=${fresh}`); } catch (e) {
+    if (n !== lapAsk) return;
+    if (!lapData) { prnFail.lapse = tr(e.message); drawArchive(); } else if (fresh) toast(tr(e.message));
+    return;
+  }
   if (n !== lapAsk) return;
-  lapData = d; drawArchive();
+  lapData = d; prnFail.lapse = ""; drawArchive();
 }
 const lapRec = (v) => v.kind === "recording";
 const lapAsks = (v) => !v.here && (lapRec(v) || v.size > LAP_BIG);
@@ -41,12 +45,15 @@ function lapShown() {
 function drawLapse() {
   const box = $("#arclist")?.querySelector(".prnbody"); if (!box || prnMode !== "lapse") return;
   const d = lapData, vs = lapShown();
+  $("#arclist .arcsearch").hidden = !prnFiltered() && (d ? !d.videos.length : !!prnFail.lapse);
+  if (!d && prnFail.lapse) return setHtml(box, prnFailed());
   if (!d) return setHtml(box, `<p class="sub lapnote">${esc(L("Asking the printers for their videos …"))}</p><div class="lapgrid" aria-hidden="true">${`<span class="lapcard ghost"><span class="lappic"></span><span class="lapbody"><i></i><i></i></span></span>`.repeat(8)}</div>`);
   const notes = d.printers.filter((p) => p.error && (!arcPrn || p.name === arcPrn)).map((p) => `<p class="sub lapnote">${esc(p.error !== "off" ? `${p.name}: ${tr(p.error)}` : p.count ? L("{0} is not connected: you see the videos known so far.", p.name) : L("{0} is not connected.", p.name))}</p>`).join("");
   const all = d.videos, both = all.some(lapRec) && !all.every(lapRec), kind = lapOne();
   const top = both ? `<div class="lapkinds"><span class="seg on-always" role="radiogroup" aria-label="${esc(L("Videos"))}">${[["lapse", L("Timelapses")], ["rec", L("Recordings")]].map(([k, t]) => `<button type="button" class="${k === kind ? "on" : ""}" role="radio" aria-checked="${k === kind}" data-lapkind="${k}">${esc(t)}</button>`).join("")}</span>${kind === "rec" ? `<span class="sub">${esc(L("The whole print, filmed by the printer. These files are large."))}</span>` : ""}</div>` : "";
   const kinds = () => box.querySelectorAll("[data-lapkind]").forEach((b) => (b.onclick = () => { lapKind = b.dataset.lapkind; drawLapse(); }));
-  if (!vs.length) return setHtml(box, top + notes + `<p class="sub">${esc(d.videos.length ? L("Nothing found.") : d.printers.length ? L("No timelapses on your printers yet. Switch on “Timelapse” when you start a print.") : L("Timelapses need the direct printer connection (Options › Devices and connections)."))}</p>`), kinds();
+  if (!vs.length) return setHtml(box, top + notes + (d.videos.length ? prnNone() : d.printers.length ? jobEmpty("video", L("No timelapses yet"), L("Switch on “Timelapse” when you start a print."))
+    : jobEmpty("video", L("No timelapses yet"), L("They need the direct connection to a printer."), `<button type="button" class="primary" data-prnaddpr>${esc(L("Add printer"))}</button>`))), kinds();
   const many = d.printers.length > 1, months = new Map(), gs = lapGroups(vs);
   for (const g of gs) { const v = g.at(-1), k = v.ts ? toDate(v.ts).toLocaleDateString(LOCALE, { month: "long", year: "numeric" }) : L("Without a date"); months.set(k, [...(months.get(k) || []), g]); }
   const card = (g) => { const v = g.at(-1), rec = lapRec(v), size = g.reduce((a, x) => a + x.size, 0);

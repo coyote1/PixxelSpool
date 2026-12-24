@@ -67,7 +67,7 @@
   transition-duration: .01ms !important; transition-delay: 0s !important; scroll-behavior: auto !important; }
 :root.calm .spin { animation: spin .8s linear infinite !important; }
 :root.calm .verchk.spin svg { animation: verspin .7s linear infinite !important; }
-:root.calm .slot.toreturn, :root.calm .donate .dnheart, :root.calm .pi-aura { animation: none !important; }
+:root.calm .slot.toreturn, :root.calm .donate .dnheart { animation: none !important; }
 :root.calm header .logo:hover + h1 .xx > span, :root.calm header h1:hover .xx > span { transform: none; }
 :root.calm .tabknob.lift, :root.calm .tabknob2.lift, :root.calm .segknob.lift { transform: none !important; }
 :root.calm .statsbody, :root.calm .bellbody, :root.calm .statsbody > *, :root.calm .bellbody > * { transform: none !important; filter: none !important; }

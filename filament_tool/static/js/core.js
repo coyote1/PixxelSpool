@@ -168,7 +168,7 @@ const I18N = {
     unknownColor: "I don't know this color yet. Which filament is it? I'll remember it for all future spools.",
     allOthers: "All others", alreadyMapped: "already assigned", assign: "Assign",
     orNew: "… or create a new filament", colorName: "Color name", bambuNo: "Bambu number", create: "Create",
-    needName: "Please enter a color name", nothing: "Nothing found", notOwned: "not in stock",
+    needName: "Please enter a color name", nothing: "Nothing found",
     colorsOf: (o, t) => L("{0} of {1} colors", o, t), complete: "complete", missing: "missing", spools: (n) => Lp(n, "{0} spool", "{0} spools"),
     ha: { off: "HA off", connected: "HA connected", error: "HA error" },
     inAms: (x) => L("in AMS: {0}", x), toReturn: "to put back", remain: (n) => L("{0} % left", n),

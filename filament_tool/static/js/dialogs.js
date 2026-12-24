@@ -98,9 +98,64 @@ async function spaceInfo() {
   if (off) { await saveSettings({ space_warn: false }); toast(L("Switched off. You can switch it on again in the settings of the page Shopping.")); }
 }
 
+// What every window has in common (ask, ordSheet, the page of a spool): it says its title, the focus goes in without
+// scrolling or opening the keyboard of a phone, Tab stays inside, Escape closes the top window only, and closing gives
+// the focus back to where it came from, also when that part was drawn anew in the meantime.
+// o.esc: what Escape does; o.key: the other keys while it is on top; o.focus: false = the window chooses itself
+const winTop = () => { const all = [...document.querySelectorAll(".dlgwrap, .spage")].filter((w) => !w._gone); return all.filter((w) => w.matches(".dlgwrap")).pop() || all.pop(); };
+const winField = (el) => !!el?.matches?.("input:not([type=checkbox], [type=radio], [type=range], [type=button]), textarea, select");
+const winAside = (el) => !!el?.closest?.("body > .pickmenu, #ihelpPop, #toast");      // lies over a window and belongs to it
+function winStops(box) {
+  const radios = new Set();
+  return [...box.querySelectorAll("a[href], button, input, select, textarea, summary, video[controls], [tabindex], [contenteditable=true]")].filter((x) => {
+    if (x.tabIndex < 0 || x.disabled || x.closest("[inert]") || !x.getClientRects().length || getComputedStyle(x).visibility === "hidden") return false;
+    if (x.type !== "radio" || !x.name) return true;
+    const on = [...box.querySelectorAll(`input[type=radio][name="${CSS.escape(x.name)}"]:checked`)][0];      // a group is one stop
+    if (on ? on !== x : radios.has(x.name)) return false;
+    return radios.add(x.name);
+  });
+}
+// the same button again after its part of the page was drawn anew: by its id or its data attributes
+function winAgain(el) {
+  if (!el || el === document.body) return null;
+  if (el.isConnected && el.getClientRects().length) return el;
+  const marks = [...el.attributes].filter((a) => a.name.startsWith("data-") && !/^data-(tip|b)$/.test(a.name)).map((a) => `[${a.name}="${CSS.escape(a.value)}"]`).join("");
+  if (!el.id && !marks) return null;
+  return [...document.querySelectorAll(el.id ? `#${CSS.escape(el.id)}` : el.localName + marks)].find((x) => x.getClientRects().length) || null;
+}
+let winN = 0;
+function winOpen(wrap, box, o = {}) {
+  const from = o.from || document.activeElement; let tabbed = null;
+  const title = box.querySelector("h2, h3") || box.querySelector("p");
+  if (title) { title.id ||= `win${++winN}`; box.setAttribute("aria-labelledby", title.id); }
+  box.tabIndex = -1;
+  if (o.focus !== false) box.focus({ preventScroll: true });
+  const off = () => { document.removeEventListener("keydown", key, true); document.removeEventListener("focusin", strayed, true); };
+  const key = (e) => {
+    if (!wrap.isConnected) return off();
+    if (winTop() !== wrap) return;      // a window on top of this one has the keys
+    if (e.key === "Escape") { if (!document.querySelector("body > .pickmenu")) { e.preventDefault(); e.stopPropagation(); o.esc?.(); } return; }
+    if (e.key !== "Tab") return o.key?.(e);
+    const at = document.activeElement; if (e.altKey || e.ctrlKey || e.metaKey || winAside(at)) return;
+    const stops = winStops(box), way = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    tabbed = e.shiftKey ? stops.at(-1) : stops[0]; setTimeout(() => { tabbed = null; });
+    if (box.contains(at) && stops.some((x) => at.compareDocumentPosition(x) & way)) return;
+    e.preventDefault(); (tabbed || box).focus();
+  };
+  // Safari leaves buttons out when Tab moves on: from there it would go to the page behind
+  const strayed = (e) => { if (tabbed && !box.contains(e.target) && !winAside(e.target) && winTop() === wrap) tabbed.focus(); };
+  document.addEventListener("keydown", key, true); document.addEventListener("focusin", strayed, true);
+  return () => {
+    off(); wrap._gone = true;
+    const at = document.activeElement; if (at && at !== document.body && !wrap.contains(at) && !o.back) return;      // it already went on elsewhere
+    let to = winAgain(from); const top = winTop();
+    if (top && !top.contains(to)) { to = top.querySelector("[role=dialog]") || top; to.tabIndex = -1; }
+    if (to && !(winField(to) && !o.back && matchMedia("(pointer: coarse)").matches)) to.focus({ preventScroll: true });
+    else if (wrap.contains(at)) at.blur();
+  };
+}
 function ask(text, o = {}) {
   return new Promise((resolve) => {
-    const prev = document.activeElement;
     const wrap = document.createElement("div"); wrap.className = "dlgwrap";
     const inp = o.input ? `<div class="dlgin"><input id="dlginput" type="${o.input.type || "text"}" ${o.input.inputmode ? `inputmode="${o.input.inputmode}"` : ""}${o.input.money ? " data-money" : ""} value="${esc(o.input.value ?? "")}" placeholder="${esc(o.input.placeholder ?? "")}" autocomplete="${o.input.type === "password" ? "current-password" : "off"}">${o.input.suffix ? `<span>${esc(o.input.suffix)}</span>` : ""}</div>` : "";
     const warnIco = o.warn ? `<span class="dlgwarn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.5"/><path d="M12 17.5h.01"/></svg></span>` : "";
@@ -115,9 +170,11 @@ function ask(text, o = {}) {
       const tick = () => { okBtn.disabled = wait > 0; okBtn.textContent = (o.ok || L("OK")) + (wait > 0 ? ` (${wait})` : ""); if (wait-- > 0) waitT = setTimeout(tick, 1000); };
       tick();
     }
+    const release = winOpen(wrap, wrap.firstElementChild, { focus: false, back: true, esc: () => { if (!o.esc?.()) done(nov); },
+      key: (e) => { if (e.key === "Enter" && (field || document.activeElement === okBtn)) { e.preventDefault(); submit(); } } });
     // a long dialog opens at its top: the button at the bottom gets the focus without scrolling there
     (field || (wait > 0 ? wrap.querySelector("[data-dc]") : okBtn) || okBtn || wrap.querySelector(".dlgpick .on, .dlgpick button")).focus({ preventScroll: !field }); field?.select();
-    const done = (v) => { clearTimeout(waitT); document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); prev?.focus?.({ preventScroll: true }); resolve(v); };
+    const done = (v) => { clearTimeout(waitT); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); release(); resolve(v); };
     const okv = () => (o.input ? field.value : true), nov = o.input ? null : false;
     // o.before: run on OK while the dialog stays open (the button waits); the dialog closes only when it gives true
     const submit = async () => {
@@ -128,9 +185,6 @@ function ask(text, o = {}) {
       okBtn.classList.remove("busy"); okBtn.disabled = false;
       if (ok) done(okv());
     };
-    const key = (e) => { if ([...document.querySelectorAll(".dlgwrap")].pop() !== wrap) return;      // a window on top of this one has the keys
-      if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); if (!o.esc?.()) done(nov); } else if (e.key === "Enter" && (field || document.activeElement === wrap.querySelector("[data-dok]"))) { e.preventDefault(); submit(); } };
-    document.addEventListener("keydown", key, true);
     wrap.onclick = (e) => {
       if ((e.target === wrap && !o.keep) || e.target.closest("[data-dc]")) return done(nov);      // o.keep: a tap beside it does not close it
       if (e.target.closest("[data-dok]")) return submit();

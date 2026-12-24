@@ -9,8 +9,7 @@
   .kpi b { font-size: 19px; }
   .kpis .kpi:last-child:nth-child(odd) { grid-column: 1 / -1; }
   /* monthly bars: six months fit a phone, older ones are scrolled to sideways (STA-14: not hidden, still tappable) */
-  .matbars li { grid-template-columns: 62px 1fr auto; gap: 8px; }
-  .matbars li .sub { display: none; }
+
   .optgrid.prices { grid-template-columns: minmax(0, 1fr) auto; }
   .optgrid.prices > span:first-child { display: inline; }
   .optgrid.prices input { width: 76px; }
@@ -40,8 +39,7 @@
 .tgl .tglui.was-on::after { transform: translateX(16px) !important; }
 /* weighing form in the spool panel: field, unit and buttons wrap instead of running out of the box */
 .weigh .inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-.weigh #wgross { width: 110px; flex: none; -moz-appearance: textfield; }
-.weigh #wgross::-webkit-outer-spin-button, .weigh #wgross::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
 .weigh .inline button { flex: 0 1 auto; }
 /* release notes in the update section */
 .upnotesbody { max-height: 320px; overflow-y: auto; overflow-wrap: anywhere; font-size: 13px; line-height: 1.45; padding: 4px 12px 8px; margin-top: 6px; border-radius: 10px; background: var(--empty); }

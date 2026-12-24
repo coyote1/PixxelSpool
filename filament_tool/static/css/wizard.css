@@ -13,13 +13,13 @@ ul.compat .tag { font-size: 12px; color: var(--quiet); margin-left: 4px; }
 ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
 /* setup wizard: a liquid-glass window over the blurred app */
 :root { --glass: rgba(255,255,255,.58); --glass-hi: rgba(255,255,255,.9); --glass-edge: rgba(255,255,255,.65);
-        --veil: rgba(246,245,242,.38); --wiz-chip: rgba(0,0,0,.05); --wiz-knob: #fff; --wiz-track: rgba(0,0,0,.08); }
+ --wiz-chip: rgba(0,0,0,.05); --wiz-knob: #fff; --wiz-track: rgba(0,0,0,.08); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --glass: rgba(40,40,37,.62); --glass-hi: rgba(255,255,255,.16); --glass-edge: rgba(255,255,255,.12);
-          --veil: rgba(22,22,21,.45); --wiz-chip: rgba(255,255,255,.07); --wiz-knob: #5b5a54; --wiz-track: rgba(255,255,255,.1); }
+ --wiz-chip: rgba(255,255,255,.07); --wiz-knob: #5b5a54; --wiz-track: rgba(255,255,255,.1); }
 }
 :root[data-theme="dark"] { --glass: rgba(40,40,37,.62); --glass-hi: rgba(255,255,255,.16); --glass-edge: rgba(255,255,255,.12);
-          --veil: rgba(22,22,21,.45); --wiz-chip: rgba(255,255,255,.07); --wiz-knob: #5b5a54; --wiz-track: rgba(255,255,255,.1); }
+ --wiz-chip: rgba(255,255,255,.07); --wiz-knob: #5b5a54; --wiz-track: rgba(255,255,255,.1); }
 #wizard { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; padding: 16px; }
 /* one size for every step: the window stands still, only what is in it changes */
 .wizbox { position: relative; width: min(760px, 100%); height: min(820px, calc(100dvh - 32px)); display: flex; flex-direction: column;

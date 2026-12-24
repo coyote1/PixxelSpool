@@ -42,6 +42,9 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **The window “NFC reader”** has pictures of the devices and less text.
 - **New start animation and new sounds:** warm, short tones for scanned, weighed, in its slot, print finished, message and error. You can listen to them under Options › App.
 - **Everything moves more smoothly:** lists and sections fold without a jump, selected spools get a check mark, and empty pages say what comes there and how to begin.
+- **Jobs:** all tools in one list on the phone, a large Start button in the queue and proper hints while a list is empty or cannot be loaded.
+- **Search** puts your spools first, then the colors you do not have. A tap opens the color.
+- **With the keyboard:** arrow keys move through the storage, Tab stays inside an open window, and closing it brings you back to where you were.
 - **Setup wizard:** one clear step at a time, storage and printer first. After a reload it goes on where you were.
 - **Options on the phone** show all six areas at a glance, and shopping, colors and statistics fit every width. “Today” shows the two most important notes on the phone, the rest with one tap.
 - **Humidity limit of the AMS:** the field explains itself. Empty means the loaded material decides.

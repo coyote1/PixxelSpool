@@ -265,8 +265,8 @@ $("#tmffile").onchange = () => { const f = $("#tmffile").files[0]; $("#tmffile")
 // nothing loaded yet: a place to drop the file, and what PixxelSpool does with each kind of file
 function tmfEmpty() {
   const li = (t) => `<li>${esc(t)}</li>`;
-  return `<label class="tmfdrop">${icon("download")}<b>${esc(L("Drop a 3MF file here"))}</b><span class="sub">${esc(L("or"))}</span>
-      <button type="button" class="primary small" data-tmfpick>${esc(L("Choose 3MF file"))}</button><input type="file" accept=".3mf" hidden></label>
+  return `<label class="tmfdrop">${icon("download")}<b class="t-desk">${esc(L("Drop a 3MF file here"))}</b><span class="sub t-desk">${esc(L("or"))}</span>
+      <button type="button" class="primary" data-tmfpick>${esc(L("Choose 3MF file"))}</button><input type="file" accept=".3mf" hidden></label>
     <div class="tmfkinds">
       <div class="tmfkind"><h4>${esc(L("Project file"))} <code>.3mf</code></h4><p class="sub">${esc(L("Saved in Bambu Studio, not sliced yet."))}</p>
         <ul>${li(L("Filaments and colors of the file"))}${li(L("Amounts estimated from the model"))}${li(L("Compared with your storage, with replacement colors"))}${li(L("Material costs for any number of copies"))}</ul></div>

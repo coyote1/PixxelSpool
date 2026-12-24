@@ -11,6 +11,8 @@ function fitFor(key, body, redraw) {
   return {};
 }
 const fitHint = (issues) => issues?.length ? `<div class="fithint">⚠︎ ${issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div>` : "";
+// nothing there yet: a picture, one sentence, and what to do about it (more: a button)
+const jobEmpty = (ico, title, sub = "", more = "") => `<div class="jobempty">${icon(ico)}<b>${esc(title)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ""}${more}</div>`;
 // 1.1: the print page shows "Plan a project", "Check 3MF" and "Color from picture" as buttons; each card opens in a window
 function drawPrintBtns() {
   const box = $("#printbtns"); if (!box) return;
@@ -75,10 +77,10 @@ function drawProject() {
   };
   const miss = items.filter((p) => !spoolsOf(p.id).length), there = items.filter((p) => spoolsOf(p.id).length), all = there.flatMap((p) => spoolsOf(p.id));
   const group = (t, ps) => ps.length ? `<h4 class="prnday"><span>${esc(t)}</span><span class="sub">${esc(Lp(ps.length, "{0} color", "{0} colors"))}</span></h4><ul class="prncards">${ps.map(card).join("")}</ul>` : "";
-  setHtml($("#projlist"), !items.length ? `<div class="jobempty">${icon("layers")}<b>${esc(L("No colors chosen yet."))}</b><span class="sub">${esc(L("Search above for a color by its name or number."))}</span></div>`
+  setHtml($("#projlist"), !items.length ? jobEmpty("layers", L("No colors chosen yet."), L("Search above for a color by its name or number."))
     : `<span class="projpal" aria-hidden="true">${[...there, ...miss].map((p) => sw(p)).join("")}</span>${detTiles(
       detTile(L("In storage"), `<span class="${miss.length ? "warnc" : "okc"}">${miss.length ? "" : "✓ "}${have} / ${items.length}</span>`, { foot: esc(miss.length ? Lp(miss.length, "{0} color missing", "{0} colors missing") : L("every color is there")) }),
-      detTile(L("Remaining"), all.length ? esc(gText(all.reduce((a, s) => a + (gramsLeft(s) ?? 0), 0))) : "–", { foot: all.length ? esc(T("spools", all.length)) : "" }))}${group(L("In storage"), there)}${group(L("Missing"), miss)}`);
+      detTile(L("Remaining"), all.length ? esc(gkg(all.reduce((a, s) => a + (gramsLeft(s) ?? 0), 0))) : "–", { foot: all.length ? esc(T("spools", all.length)) : "" }))}${group(L("In storage"), there)}${group(L("Missing"), miss)}`);
 }
 $("#projlist").addEventListener("click", async (e) => {
   const del = e.target.closest("[data-projdel]"), note = e.target.closest("[data-projnote]"), li = e.target.closest("[data-spool]");

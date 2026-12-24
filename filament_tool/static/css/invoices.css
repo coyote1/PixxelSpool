@@ -226,10 +226,7 @@
 /* a file name in a dialog: long names wrap instead of running out of the window */
 .askdlg .dlgfile { font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }
 /* the "i" at Orders and its explanation */
-.hinfo { display: inline-grid; place-items: center; width: 22px; height: 22px; min-height: 0; padding: 0; margin: 0; border-radius: 50%; border: 0;
-  background: color-mix(in srgb, var(--ink) 9%, transparent); color: var(--quiet); box-shadow: none; cursor: pointer; }
-.hinfo .icon { width: 14px; height: 14px; }
-.hinfo:hover { color: var(--ink); }
+
 .dlg.orderdlg.ordnew.ordhelpdlg { width: min(820px, 100%); }
 .ordhelp { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 14px 0 4px; }
 .ordhelp .ordhelpc { margin: 0; align-items: flex-start; gap: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); border: 0; }

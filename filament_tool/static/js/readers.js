@@ -293,7 +293,7 @@ async function drawWreaders() {
     : r.update_phase ? `<span class="sub wrfw">${esc(L(r.kind === "scale" ? "The scale is installing the new firmware (started {0}). It restarts by itself, this takes about a minute." : "The reader is installing the new firmware (started {0}). It restarts by itself, this takes about a minute.", when(r.update_since)))}</span>`
     : r.update_result === "ok" && !r.fw_update ? `<span class="sub wrfw ok">✓ ${esc(L("Firmware updated to v{0}.", r.fw))}</span>`
     : r.update_result === "failed" && r.fw_update && r.fw_ota ? `<span class="sub wrfw bad">${esc(L(r.kind === "scale" ? "The update did not arrive: the scale still runs v{0}." : "The update did not arrive: the reader still runs v{0}.", r.fw))} <button class="small" data-wrota>${L("Try again")}</button></span>`
-    : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", r.fw_latest))} <button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || !r.asleep ? "" : ` ${esc(L("(press its button first)"))}`}</span>`
+    : r.fw_update && r.fw_ota ? `<span class="sub wrfw">${esc(L("New firmware {0} available.", r.fw_latest))}<span class="wrfwgo"><button class="small" data-wrota>${L("Update over Wi-Fi")}</button>${r.online || !r.asleep ? "" : `<small>${esc(L("(press its button first)"))}</small>`}</span></span>`
     : r.fw_update ? `<span class="sub wrfw">${esc(L("New firmware {0} available: install it again with “Install firmware”.", r.fw_latest))}</span>` : "";
   const readerRow = (r) => { const nfc = r.nfc_missing || r.nfc_shaky, page = r.ip ? `http://${esc(r.ip)}/` : "";
     const facts = [r.battery != null ? `<span class="pbat ${r.battery_old ? "old" : ""} ${r.battery <= 20 && !r.charging ? "low" : ""}" ${r.battery_old ? `title="${esc(L("last known value"))}"` : ""}>${esc(L("Battery {0} %", r.battery))}</span>` : "",
@@ -344,7 +344,7 @@ async function drawWreaders() {
   });
   $("#wrList").querySelectorAll("[data-scalewg]").forEach((btn) => btn.onclick = () => scaleWeighing(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-scalewt]").forEach((btn) => btn.onclick = () => scaleWeight(btn.closest("li").dataset.wr, btn.dataset.scalewt));
-  $("#wrList").querySelectorAll("[data-scalespool]").forEach((btn) => btn.onclick = async () => showSpool(await api(`api/spools/${btn.dataset.scalespool}`)));
+  $("#wrList").querySelectorAll("[data-scalespool]").forEach((btn) => btn.onclick = () => orSay(api(`api/spools/${btn.dataset.scalespool}`).then(showSpool)));
   $("#wrList").querySelectorAll("[data-wrsleep]").forEach((btn) => btn.onclick = async () => {
     const id = btn.closest("li").dataset.wr, m = await ask(L("When does the reader go to sleep? That saves its battery; its button wakes it."), { title: L("Sleep"), choices: d.sleep_choices.map((x) => ({ label: sleepTxt(x), value: String(x), on: x === +btn.dataset.wrsleep })) });
     if (m == null || m === false) return;

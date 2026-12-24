@@ -42,6 +42,9 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Das Fenster „NFC-Leser“** hat Bilder der Geräte und weniger Text.
 - **Neue Startanimation und neue Töne:** warme, kurze Klänge für gescannt, gewogen, eingelegt, Druck fertig, Hinweis und Fehler. Anhören kannst du sie unter Optionen › App.
 - **Alles gleitet ruhiger:** Listen und Abschnitte klappen ohne Sprung, ausgewählte Rollen bekommen einen Haken, und leere Seiten sagen, was dort erscheint und wie du anfängst.
+- **Aufträge:** am Handy alle Werkzeuge in einer Liste, ein großer Knopf zum Starten in der Warteschlange und klare Hinweise, wenn eine Liste leer ist oder nicht lädt.
+- **Die Suche** zeigt zuerst deine Rollen, danach die Farben, die du nicht hast. Ein Tipp öffnet die Farbe.
+- **Mit der Tastatur:** Pfeiltasten gehen durchs Lager, Tab bleibt im offenen Fenster, und nach dem Schließen bist du wieder an derselben Stelle.
 - **Einrichtungsassistent:** Schritt für Schritt, zuerst Lager und Drucker. Nach einem Neuladen geht es dort weiter, wo du warst.
 - **Optionen am Handy** zeigen alle sechs Bereiche auf einen Blick, Einkauf, Farben und Statistik passen in jede Breite. „Heute“ zeigt am Handy die zwei wichtigsten Hinweise, den Rest mit einem Tipp.
 - **Feuchte-Grenze des AMS:** Das Feld erklärt sich selbst. Leer heißt, das geladene Material entscheidet.

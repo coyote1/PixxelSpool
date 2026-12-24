@@ -49,8 +49,8 @@ function drawImgPick() {
   const none = $("#imgempty"); none.hidden = !!imgEl;
   if (!imgEl && none._lang !== LANG) {      // nothing loaded yet: a place to drop the picture, as "Check 3MF"
     none._lang = LANG;
-    none.innerHTML = `<label class="tmfdrop">${icon("download")}<b>${esc(L("Drop a photo here"))}</b><span class="sub">${esc(L("or"))}</span>
-        <button type="button" class="primary small">${esc(L("Choose picture"))}</button></label>
+    none.innerHTML = `<label class="tmfdrop">${icon("download")}<b class="t-desk">${esc(L("Drop a photo here"))}</b><span class="sub t-desk">${esc(L("or"))}</span>
+        <button type="button" class="primary">${esc(L("Choose picture"))}</button></label>
       <div class="tmfkinds"><div class="tmfkind best"><h4>${esc(L("How it works"))}</h4><p class="sub">${esc(L("Load a picture and tap the spots whose color you are looking for. For each point PixxelSpool shows the closest Bambu filaments."))}</p></div>
         <div class="tmfkind"><h4>${esc(L("Good to know"))}</h4><p class="sub">${esc(L("Only the color is compared: a picture can't tell whether e.g. a translucent, metal or silk filament fits better. The results are only a guide."))}</p></div></div>`;
     const z = none.querySelector(".tmfdrop");

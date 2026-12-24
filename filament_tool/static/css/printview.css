@@ -31,6 +31,7 @@
 .arcbody { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; min-width: 0; }
 .arcname { font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
 .arcbody > .sub { font-size: 12px; }
+.arcbody > .arcwhen { margin-top: auto; padding-top: 2px; }
 .arcdots { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin-top: 2px; }
 .arcdots .swatch { width: 16px; height: 16px; }
 .arcfacts { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
@@ -39,6 +40,7 @@
   .arckpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .arcgrid { grid-template-columns: 1fr; gap: 8px; }
   .arccard { flex-direction: row; }
+  .arcbody > .arcwhen { margin-top: 0; }
   .arcpic { flex: 0 0 108px; width: 108px; aspect-ratio: auto; min-height: 108px; }
   .arcbody { padding: 10px 12px; }
 }
@@ -59,7 +61,13 @@
 }
 .reprint .pshot { margin: 0 0 8px; }
 .pshot:has(.v3dbtn) { position: relative; flex-direction: column; align-items: center; }
-.pshot.is3d img { display: none; }
+.pshot.is3d img, .pshot > img[hidden] { display: none; }
+.pshot > .shotnone { display: none; place-items: center; width: 100%; min-height: clamp(130px, 24vh, 220px); color: var(--quiet); }
+@media (max-width: 700px) { .pshot > .shotnone { min-height: 112px; } }      /* no picture: the buttons below stay in sight */
+.pshot > .shotnone .icon { width: 44px; height: 44px; opacity: .5; }
+.pshot:not(.is3d):not(:has(> img:not([hidden]))) > .shotnone { display: grid; }
+/* the printer is printing: the queue comes first, "Start print" makes room for it */
+.reprintdlg.rpqueue > .actions > [data-dok] { display: none; }
 .v3dhost { width: 100%; }
 .v3dbtn { position: absolute; top: 8px; right: 8px; min-height: 0; padding: 3px 10px; font-size: 13px; font-weight: 600; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
 .v3dbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
@@ -160,15 +168,38 @@
 .reprint .rphint .small { min-height: 0; padding: 3px 10px; font-size: 12.5px; }
 .reprint .rsec { margin: 12px 0 4px; }
 .reprint .check { margin-top: 12px; }
-#print #printbtns { margin-top: 0; }
 #printbtns .peek { display: none; }
 /* the four buttons of the print page: two by two and flat while the page is narrow (the queue below needs the room), with
    room for all four in a row tall tiles (icon on top, a glimpse of their content below) */
 #print { container: printpage / inline-size; }
-@container printpage (min-width: 500px) { #printbtns { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; gap: 10px; } }
+/* the tiles and "Find models" (a menu, so in a box of its own) share one grid */
+.jobtiles { display: grid; margin: 0 0 14px; }
+#print #printbtns, #print #printbar { display: contents; }
+.jobtiles .qfind { display: flex; min-width: 0; }
+.jobtiles .findbtn { font-weight: inherit; letter-spacing: normal; }
+.jobtiles .findbtn b { font-weight: 700; }
+.jobtiles .findbtn .chev { transform: rotate(90deg); transition: transform .25s; }
+.jobtiles .findbtn:has(+ .menu:not([hidden])) .chev { transform: rotate(-90deg); }
+@container printpage (max-width: 819.9px) {
+  .jobtiles button.catbtn .icon { box-sizing: border-box; width: 36px; height: 36px; padding: 7px; border-radius: 10px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+}
+/* narrow: one list, a row each (as the settings of a phone), its icons on a tinted square */
+@container printpage (max-width: 499.9px) {
+  .jobtiles { border-radius: 22px; background: var(--lg-strong); box-shadow: inset 0 0 0 1px var(--lg-edge), inset 0 1px 0 var(--lg-hi), 0 6px 18px var(--lg-shade); }
+  .jobtiles button.catbtn { min-height: 62px; padding: 9px 16px 9px 14px; gap: 14px; border: 0; border-radius: 0; background: none; box-shadow: none; filter: none; transform: none; position: relative; }
+  .jobtiles button.catbtn::after { content: ""; position: absolute; left: 64px; right: 0; bottom: 0; height: 1px; background: var(--line); }
+  .jobtiles #printbtns > button.catbtn:first-child { border-radius: 22px 22px 0 0; }
+  .jobtiles .findbtn { border-radius: 0 0 22px 22px !important; } .jobtiles button.catbtn.findbtn::after { display: none; }
+  .jobtiles button.catbtn:active { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+}
+@container printpage (min-width: 500px) {
+  .jobtiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .jobtiles:not(:has([data-listdlg="leftovers"])) .qfind { grid-column: 1 / -1; }
+}
 #printbtns button.catbtn.dropping { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 8%, var(--card)); }
 @container printpage (min-width: 820px) {
-  #printbtns { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .jobtiles { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .jobtiles [data-listdlg="leftovers"], .jobtiles .qfind { grid-column: span 2; }
   #printbtns button.catbtn { display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto 1fr; align-items: start;
     gap: 14px 8px; min-height: 180px; padding: 20px; border-radius: 22px; }
   #printbtns button.catbtn .icon { grid-area: 1 / 1; width: 26px; height: 26px; padding: 12px; box-sizing: content-box; border-radius: 16px;
@@ -223,6 +254,7 @@
 .tagchip.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); font-weight: 600; }
 .tagchip.own { padding: 0; } .tagchip.own button { min-height: 32px; padding: 4px 4px 4px 12px; border: 0; background: none; color: inherit; font-size: 13px; } .tagchip.own .tagx { padding: 4px 11px 4px 5px; font-size: 16px; color: var(--quiet); }
 .tagnew { display: flex; gap: 8px; margin: 14px 0 0; } .tagnew input { flex: 1; min-width: 0; }
+.tagdlg .tagnew input { min-height: 40px; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); color: var(--ink); font: inherit; font-size: 16px; } .tagdlg .tagnew button { min-height: 40px; }
 .tagrow { flex-wrap: wrap !important; } .tagrow > span { flex: 1 1 100%; } .tagrow .tagbar:empty { display: none; } .tagrow .tagbar { flex: 1 1 100%; } .tagrow .tagnew { flex: 1 1 100%; margin: 0; max-width: 340px; }
 .markrow dd { display: flex; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
 .tagedit { display: inline-flex; align-items: center; gap: 6px; min-width: 0; min-height: 34px; padding: 2px 0 2px 6px; border: 0; background: none; color: inherit; }
@@ -247,6 +279,8 @@
 .lefthead { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .lefthead > span { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; min-width: 0; }
 .lefthead + .sub { margin: 8px 0 0; }
+.lefthead > button { flex: none; background: color-mix(in srgb, var(--ink) 5%, transparent); border-color: transparent; box-shadow: none; }
+@media (max-width: 700px) { .lefthead > button { min-height: 44px; padding-inline: 16px; } }
 .leftgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 250px), 1fr)); gap: 10px; }
 .leftcard { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 8px 12px 8px 8px; border: 1px solid transparent; border-radius: 14px; text-align: left; text-decoration: none; color: inherit; background: var(--empty); font: inherit; cursor: pointer; }
 .leftcard:hover { border-color: var(--line); }
@@ -259,14 +293,14 @@
 .leftinfo .sub { font-size: 12.5px; }
 .leftmore { display: grid; place-items: center; min-height: 64px; margin: 0; padding: 8px; border: 1.5px dashed var(--line); border-radius: 14px; font-weight: 600; color: var(--quiet); }
 .leftcard > .icon { flex: 0 0 auto; width: 18px; height: 18px; color: var(--quiet); }
-/* its button on the print page: a flat one across the whole width below the four others, not a fifth tile with a gap beside it */
-@container printpage (min-width: 500px) { #printbtns:has([data-listdlg="leftovers"]) { grid-auto-rows: auto; } #printbtns [data-listdlg="leftovers"] { grid-column: 1 / -1; } }
+/* below the four tiles: two flat ones, side by side */
 @container printpage (min-width: 820px) {
-  #printbtns button.catbtn[data-listdlg="leftovers"] { grid-template-columns: auto 1fr auto auto; grid-template-rows: auto; align-items: center; gap: 14px; min-height: 0; padding: 14px 20px; }
-  #printbtns button.catbtn[data-listdlg="leftovers"] .icon { padding: 9px; }
-  #printbtns button.catbtn[data-listdlg="leftovers"] .grow { grid-area: 1 / 2; gap: 1px; }
+  #print .jobtiles button.catbtn:is([data-listdlg="leftovers"], .findbtn) { display: grid; grid-template-columns: auto 1fr auto auto; grid-template-rows: auto; align-items: center; gap: 14px; min-height: 0; padding: 14px 20px; }
+  #print .jobtiles button.catbtn:is([data-listdlg="leftovers"], .findbtn) .icon { grid-area: 1 / 1; width: 26px; height: 26px; padding: 9px; box-sizing: content-box; border-radius: 16px; background: color-mix(in srgb, var(--accent) 14%, transparent); }
+  #print .jobtiles button.catbtn:is([data-listdlg="leftovers"], .findbtn) .grow { grid-area: 1 / 2; gap: 1px; }
+  #print .jobtiles button.catbtn:is([data-listdlg="leftovers"], .findbtn) b { font-size: 18px; } .jobtiles .findbtn .sub { font-size: 14px; line-height: 1.35; }
   #printbtns [data-listdlg="leftovers"] .peek { grid-area: 1 / 3; align-self: center; }
-  #printbtns button.catbtn[data-listdlg="leftovers"] .chev { grid-area: 1 / 4; }
+  #print .jobtiles button.catbtn:is([data-listdlg="leftovers"], .findbtn) .chev { grid-area: 1 / 4; align-self: center; }
 }
 /* the running print, live in 3D (live3d.js) */
 .dlg.orderdlg.live3ddlg { width: min(860px, calc(100vw - 32px)); }

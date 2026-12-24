@@ -46,11 +46,7 @@ ul.prints:not(.prncards):not(:has(img.pthumb)) .pthumb.none { display: none; }  
   .ringrow { flex-direction: column; align-items: stretch; }
   .ringbox { margin: 0 auto; }
 }
-.matbars { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-.matbars li { display: grid; grid-template-columns: 80px 1fr auto auto; gap: 10px; align-items: center; }
-.matbars li.matempty { display: block; color: var(--quiet); font-size: 14px; padding: 2px 0; }
-.matbars .mb { height: 10px; background: var(--empty); border-radius: 5px; overflow: hidden; }
-.matbars .mb i { display: block; height: 100%; background: var(--accent); border-radius: 5px; }
+
 .pcost { min-width: 70px; text-align: right; }
 .optgrid.prices { grid-template-columns: 1fr auto; }
 .optgrid.prices input { width: 90px; }
@@ -86,7 +82,6 @@ dl.facts .linkbtn { margin-left: 6px; }
 /* price field when storing a spool */
 .pricein { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
 .pricein input { width: 110px; font: inherit; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-
 
 /* statistics on the phone: five tabs in one row; a last tile on its own is one line, values of a row stand at one height */
 @media (max-width: 700px) {

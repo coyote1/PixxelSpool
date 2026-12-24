@@ -35,4 +35,9 @@ body.selecting #storage [data-spool] { cursor: copy; }
 /* a note on the spool card: the same corners as the tiles below it */
 #panel .msg { padding: 12px 14px; border-radius: 16px; line-height: 1.4; }
 /* the dot of the AMS sits beside the code, not on the name */
-@media (max-width: 700px) { .cabnarrow .slot.ams::before { inset: 5px 5px auto auto; } .cabnarrow .slot.ams.unscanned::after { right: 15px; } }
+@media (max-width: 700px) { .cabnarrow .slot.ams::before { inset: 5px 5px auto auto; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); } .cabnarrow .slot.ams.unscanned::after { right: 15px; } }
+/* narrow tiles on a tablet, beside an open card: the label lay on the number, the dot is enough */
+@media (min-width: 700.02px) {
+  .cabnarrow .slot.ams { container-type: inline-size; }
+  @container (max-width: 66px) { .cabnarrow .slot.ams::before { content: ""; width: 7px; height: 7px; padding: 0; border-radius: 50%; inset: 6px 6px auto auto; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); } }
+}

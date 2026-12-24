@@ -81,11 +81,11 @@
 #catfoldall { display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; color: var(--muted); flex: none; }
 #catfoldall[hidden] { display: none; } #catfoldall .icon { width: 18px; height: 18px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #catfoldall .un, #catfoldall.shut .icon { display: none; } #catfoldall.shut .un { display: block; }
-#catbtns .sub { text-wrap: balance; } #catbtns .thinonly { display: none; }
+#catbtns .sub { text-wrap: balance; }
 @media (max-width: 600px) {
   #catbtns { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
   #catbtns .catbtn { min-height: 0; padding: 9px 12px; gap: 9px; border-radius: 18px; align-items: flex-start; }
-  #catbtns .wideonly { display: none; } #catbtns .thinonly { display: inline; }
+
   #catbtns .catbtn .icon { width: 20px; height: 20px; }
   #catbtns .catbtn b { font-size: 14px; line-height: 1.25; letter-spacing: -.1px; } #catbtns .catbtn .sub { font-size: 12px; line-height: 1.3; } #catbtns .catbtn .chev { display: none; }
   #catalog .cathead { margin-bottom: 8px; } #catalog .cathead .cattop { gap: 8px 10px; margin-bottom: 8px; }

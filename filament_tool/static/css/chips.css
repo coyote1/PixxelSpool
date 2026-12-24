@@ -13,7 +13,7 @@
 .catmore { align-items: center; }
 .catmore select { width: auto; min-height: 36px; border-radius: 99px; padding: 6px 30px 6px 14px; }
 .catfoot { margin: 18px 0 8px; text-align: center; }
-.catempty { padding: 24px 0; text-align: center; }
+
 @media (max-width: 600px) { .cathead .catsearch { flex: 1 1 100%; } .seg-chips button { padding: 6px 13px; } }
 /* #82: statistics tabs */
 #statsview .stattabs { margin: 0 0 14px; }

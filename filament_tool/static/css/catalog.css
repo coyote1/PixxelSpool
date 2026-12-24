@@ -38,7 +38,6 @@ label.check.toggle:has(input:focus-visible) { outline: 2px solid var(--accent); 
 .bellbody li .grow { flex: 1; }
 
 /* 1.0.0-alpha.9: weighing without an empty spool weight */
-.msg.warnmsg { background: color-mix(in srgb, var(--warn) 14%, transparent); }
 
 /* 1.0.0-alpha.12: notification center */
 .bellbody { padding: 10px; overflow-x: hidden; }

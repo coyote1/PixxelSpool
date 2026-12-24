@@ -3,11 +3,7 @@
 .qhead { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .qhead h3 { margin: 0; }
 .qhead .filebtn { margin-left: auto; }
-/* "Find models": a small button above the tiles of the print page, its menu with the bookmarks */
-#printbar { display: flex; justify-content: flex-end; margin: 0 0 10px; }
-#printbar:empty { display: none; }
-.qfind > .findbtn { letter-spacing: normal; font-weight: inherit; display: inline-flex; align-items: center; gap: 6px; }
-.qfind > .findbtn .icon { width: 16px; height: 16px; }
+/* "Find models": the last tile of the print page (printview.css), its menu with the bookmarks */
 .qfind > .menu { min-width: min(280px, 86vw); }
 .qfind > .menu > :is(a.site, .sitehelp) { flex-direction: row !important; align-items: center !important; gap: 12px; text-decoration: none; }
 .qfind > .menu > a.site .grow { display: flex; flex-direction: column; min-width: 0; }
@@ -19,12 +15,13 @@
 .qfind > .menu > a.site + .sitehelp { border-top: 1px solid var(--line) !important; }
 .mwsteps { margin: 0 0 18px; padding-left: 20px; display: grid; gap: 8px; text-align: left; }
 .qcard > p.sub { margin: 8px 0 0; }
+.qcard > .jobempty { padding: 12px 16px 16px; background: none; }
 .qprinters { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 10px 0 2px; font-size: 14px; }
 .qpr { display: inline-flex; align-items: center; gap: 6px; }
 .qpr i { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); }
 .qpr.free i { background: var(--good); } .qpr.busy i { background: var(--accent); } .qpr.off i { background: var(--line); }
 .qlist { list-style: none; padding: 0; margin: 10px 0 0; display: grid; gap: 8px; }
-.qrow { display: flex; gap: 10px; align-items: center; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.qrow { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--card); }
 .qrow.ready { border-color: color-mix(in srgb, var(--good) 60%, var(--line)); background: color-mix(in srgb, var(--good) 6%, var(--card)); }
 .qrow.qwait { opacity: .75; }
 .qrow.qdragging { opacity: .4; }
@@ -32,15 +29,15 @@
 .qrow.fliplift { position: relative; z-index: 2; box-shadow: 0 12px 30px 4px rgba(0,0,0,.22); }
 .qgrip { color: var(--quiet); cursor: grab; flex: none; display: flex; }
 .qgrip svg { width: 10px; height: 16px; fill: currentColor; }
-.qthumb { width: 56px; height: 56px; flex: none; border-radius: 8px; background: color-mix(in srgb, var(--ink) 5%, transparent); overflow: hidden; }
+.qthumb { width: 56px; height: 56px; flex: none; border-radius: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); overflow: hidden; }
 .qthumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
-.qmain { min-width: 0; display: grid; gap: 2px; flex: 1 1 auto; }
+.qmain { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; flex: 1 1 auto; }
 .qname { display: flex; gap: 6px; min-width: 0; white-space: nowrap; } .qname > b { overflow: hidden; text-overflow: ellipsis; } .qname > .qcount { flex: none; }
 .qcount { font-weight: 700; color: var(--accent-ink); }
 .qwhen { font-size: 14px; }
-.qplan { white-space: nowrap; font-weight: 600; } .qplan .icon { width: 15px; height: 15px; vertical-align: -2.5px; margin-right: 4px; }
+.qplan { font-weight: 600; } .qplan .icon { width: 15px; height: 15px; vertical-align: -2.5px; margin-right: 4px; }
 .qrow.qplanned { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
-.qbtns button .icon { width: 16px; height: 16px; display: block; } .qbtns button.on { color: var(--accent-ink); }
+.qbtns button .icon { width: 16px; height: 16px; display: block; margin: 0 auto; } .qbtns button.on { color: var(--accent-ink); }
 .planat { display: flex; gap: 10px; margin: 12px 0 8px; } .planat > * { flex: 1 1 0; min-width: 0; min-height: 46px; font-size: 17px; }
 .planat :is(select, input) { margin: 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--card); color: var(--ink); font-family: inherit; box-shadow: none; }
 .planat input { font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; text-align: left; }
@@ -60,11 +57,24 @@
   .qrow { flex-wrap: wrap; }
   .qgrip { display: none; }
   .qmain { flex: 1 1 calc(100% - 70px); }
+  .qthumb { align-self: flex-start; }
   .qside { flex: 1 1 100%; justify-content: flex-end; flex-wrap: wrap; }
-  .qside select { max-width: none; flex: 1; }
+  .qrow .qside select { width: auto; max-width: none; flex: 10 1 64%; min-width: 0; min-height: 44px; margin: 0; }
+  .qrow .qside > [data-qa="start"] { flex: 1 1 26%; padding-inline: 10px; min-height: 44px; margin: 0; font-size: 16px; }
+  /* the small buttons as one bar at the bottom of the entry, each wide enough for a finger */
+  .qbtns { flex: 1 1 100%; gap: 0; margin: 2px -12px -10px; border-top: 1px solid var(--line); }
+  .qrow .qbtns button.small { flex: 1; min-height: 46px; margin: 0; border: 0; border-radius: 0; background: none; box-shadow: none; }
+  .qrow .qbtns button.small + button.small { border-left: 1px solid var(--line); }
+  .qrow .qbtns button.small:active { background: color-mix(in srgb, var(--ink) 8%, transparent); transform: none; }
+  .qbtns button.small:first-child { border-bottom-left-radius: 15px; } .qbtns button.small:last-child { border-bottom-right-radius: 15px; }
+  .qwarn button { min-height: 36px; margin: 6px 0 2px; }
 }
+/* white on white in the light look: what can be tapped in an entry stands out a little */
+.qrow .qside select { margin: 0; }
+.qrow :is(.qside select, .qbtns button.small, .qwarn button.small) { background-color: color-mix(in srgb, var(--ink) 5%, transparent); border-color: transparent; box-shadow: none; }
+@media (min-width: 701px) and (pointer: coarse) { .qrow .qside :is(select, button.small) { min-height: 44px; } .qbtns { gap: 6px; } .qbtns button.small { min-width: 44px; } .qwarn button { min-height: 38px; } }
 /* beside the side column the queue is narrow on a wide window, too: printer and buttons go below the text */
-@container printpage (max-width: 720px) {
+@container printpage (max-width: 820px) {
   .qrow { flex-wrap: wrap; }
   .qmain { flex: 1 1 calc(100% - 100px); }
   .qside { flex: 1 1 100%; justify-content: flex-end; }
@@ -199,9 +209,12 @@
 @media (max-width: 1000px) {
   .reprintdlg > .actions .grow { display: none; }
   .reprintdlg > .actions > button { flex: 1 1 calc(50% - 4px); justify-content: center; }
-  .reprintdlg > .actions > [data-dok] { flex-basis: 100%; min-height: 46px; }
+  .reprintdlg > .actions > :is([data-dok], .primary) { flex-basis: 100%; min-height: 46px; order: 3; }      /* the main one at the bottom, near the thumb */
+  .qadddlg > .actions > .danger { flex-basis: 100%; }
 }
 .reprintdlg h3 { overflow-wrap: anywhere; }
 .reprintdlg h3.rpname { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }
 
 .plandry { margin: 0 0 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); } .plandry[hidden] { display: none; } .plandry select { width: auto; max-width: 55%; }
+/* planning on phones: the two answers share the width */
+@media (max-width: 700px) { .plandlg .actions > .grow { display: none; } .plandlg .actions > button { flex: 1 1 auto; min-height: 46px; justify-content: center; } }

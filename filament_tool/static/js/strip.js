@@ -15,7 +15,7 @@ const strip = (() => {
   el.rail = make("strip", "", el.back, el.mark, el.list); el.rail.hidden = el.bar.hidden = true;
   el.bar.append(el.barmark, el.barlist);
   el.inner = make("", "scin", make("", "scgrab"), el.parts, el.host);
-  el.card = make("stripcard", "", el.cardbg, el.inner); el.card.hidden = true; el.card.setAttribute("role", "group");
+  el.card = make("stripcard", "", el.cardbg, el.inner); el.card.hidden = true; el.card.setAttribute("role", "group"); el.card.tabIndex = -1;
   side.prepend(el.rail); body.append(make("stripfloor"), el.fx, el.dim, el.card, el.bar);
 
   const X = { el, body, want: null, shown: null, full: false, turn: 0 };      // want: the open card, shown: the drawn one (a card that leaves is drawn until it is gone)
@@ -56,7 +56,8 @@ const strip = (() => {
       if (X.full && p && !p.connected) { X.full = false; X.lend(null); body.classList.remove("cardfull"); el.card.classList.remove("tall"); }
       patchHtml(el.parts, X.shown === SR_SPOOL ? scX(" own") : p ? scPrinter(p, X.full) : scReader(phone));
       el.card.style.setProperty("--cardw", p ? (srUnits(p).filter(([, ts]) => ts.length >= 4).length > 1 ? "640px" : "344px") : "316px");
-      el.card.setAttribute("aria-label", p ? srName(p) : L("Reader"));
+      const sp = X.shown === SR_SPOOL && panel?.spool;
+      el.card.setAttribute("aria-label", p ? srName(p) : sp ? `${sp.line} ${cname(sp)}` : L("Reader"));
       if (!motion.live.size) X.place();
     }
     X.mark();

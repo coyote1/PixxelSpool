@@ -24,7 +24,7 @@ const weighing = (() => {
   const later = (ms, f) => { const me = w; me.timers.push(setTimeout(() => { if (w === me) f(); }, ms)); };
   const say = (small, big, sub) => { q("small").textContent = small; if (big != null) q(".wgltext b").textContent = big; q(".wgltext .sub").innerHTML = sub; };
   // said aloud: only what came out, once, not the number while it runs (a moment later, when the part is in the page)
-  const tell = (g) => later(350, () => { const t = (s) => q(s)?.textContent.trim(); q(".vh").textContent = [`${t("small")} ${scaleKg(scaleOf(w.scale) || {}, Math.round(g))}`, t(".wgltext .sub"), t(".wglnote p")].filter(Boolean).join(". "); });
+  const tell = (g) => later(350, () => { const t = (s) => q(s)?.textContent.trim() || "", ok = t(".wglok"); q(".vh").textContent = [`${t("small")} ${scaleKg(scaleOf(w.scale) || {}, Math.round(g))}`, t(".wgltext .sub").replace(ok, ""), ok, t(".wglnote p")].filter(Boolean).join(". "); });
   const step = (s) => { w.step = s; w.el.dataset.step = s; };
   // the number runs from what was shown to g, the ring with it
   function count(g, ms = 900) {

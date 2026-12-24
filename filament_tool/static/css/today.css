@@ -94,7 +94,7 @@ body.dnd .slot.dropok { outline: 3px dashed var(--accent); outline-offset: -3px;
 .sortbar .selacts button.on { background: var(--ink); color: var(--bg); border-color: transparent !important; }
 body.moving #ordmenu, body.moving #selmode, body.moving .cabtools .selbtn, body.moving .cabtools .moremenu { display: none !important; }
 .sortbar .grow { flex: 1 1 220px; }
-.sortbtn.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+
 body.sorting .slot[draggable] { cursor: grab; }
 body.sorting .slot.sorted { outline: 3px solid var(--accent); outline-offset: -3px; }
 .slot.tidyto { outline: 3px dashed var(--accent); outline-offset: -3px; }
