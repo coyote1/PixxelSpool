@@ -142,7 +142,8 @@ function drawStatsView() {
   setHtml(pe, ps.length < 2 ? "" : `<span class="seg-chips on-always" role="radiogroup" aria-label="${esc(L("Printer"))}">${["", ...ps].map((p) => `<button type="button" class="${statPrinter === p ? "on" : ""}" role="radio" aria-checked="${statPrinter === p}" data-statprn="${esc(p)}">${esc(p || L("All printers"))}</button>`).join("")}</span>`);
   pe.querySelectorAll("[data-statprn]").forEach((b) => (b.onclick = () => { statPrinter = b.dataset.statprn; setPref("statPrinter", statPrinter); loadStatsView(); }));
   // overview: the stock and the last 30 days, always of everything
-  setHtml($("#stoverview"), `<div class="shopkpis stkpis">${[
+  const fresh = !st.spools && !st.empty_total && !pa.count;      // nothing in storage and nothing printed: no tiles full of zeros
+  setHtml($("#stoverview"), fresh ? `<div class="tool stcard">${blankCard("shelf", L("No numbers yet"), L("Put your first spools into storage. Stock, usage and costs then appear here by themselves."), "storage", L("To the storage"))}</div>${ordOverview()}` : `<div class="shopkpis stkpis">${[
     { ico: "shelf", go: "storage", label: L("Spools in stock"), val: st.spools, note: st.empty_total ? esc(L("{0} used up so far", st.empty_total)) : "" },
     { ico: "scale", go: "storage", label: L("Filament in stock"), val: gkg(st.grams), note: st.spools ? esc(L("{0} per spool on average", gkg(st.grams / st.spools)).replace(/^Ø /, "Ø\u00a0")) : "" },
     { ico: "cash", label: L("Stock value"), val: st.priced ? money(st.value) : "–", note: st.priced < st.spools ? esc(L("{0} of {1} spools with a price", st.priced, st.spools)) : "", info: L("Stock value: what the filament still in stock is worth, from the price of each spool times what is left on it. Empty spools don't count. Example: a 20 € spool with 250 g left counts 5 €.") },
@@ -159,7 +160,7 @@ function drawStatsView() {
   const used = d.months.filter((m) => m.prints).length, bp = statPrinter ? [] : d.by_printer, mg = Math.max(1, ...bp.map((b) => b.grams)), fl = d.filaments || [], mf = fl[0]?.grams || 1, pj = d.projects || [], mp = Math.max(1, ...pj.map((x) => x.grams));
   const pic = (name) => { const p = printerData?.printers?.find((x) => (x.printer_name || x.name) === name); return `<span class="stpic">${printerPic(p)}</span>`; };
   if (!uk.includes(statPick.usage)) statPick.usage = "grams";
-  setHtml($("#stusage"), !pa.count ? stCard(L("Usage"), `<p class="sub">${L("Recorded from your prints from now on.")}</p>`) : `<div class="shopkpis stkpis stpicks">
+  setHtml($("#stusage"), !pa.count ? `<div class="tool stcard">${blankCard("layers", L("No prints yet"), L("Every print is recorded by itself, with its filament and its cost."))}</div>` : `<div class="shopkpis stkpis stpicks">
       ${tile("usage", "grams", gkg(pt.grams), used > 1 ? esc(L("{0} per month on average", gkg(pt.grams / used))) : "")}
       ${tile("usage", "prints", pt.count.toLocaleString(NUMLOC()), pt.count ? esc(L("{0} successful", pctFloor(pt.ok, pt.count))) : "")}</div>
     ${stChartCard("usage", uk)}
@@ -175,7 +176,7 @@ function drawStatsView() {
   if (!mk.includes(statPick.money)) statPick.money = "total";
   const facts = [n ? [L("Price per spool on average"), money(spent / n)] : 0, sp?.shipping ? [L("Shipping"), money(sp.shipping)] : 0, sp?.credits_used ? [L("Paid with credits"), money(sp.credits_used / 100)] : 0,
     sp?.other ? [L("Other things"), money(sp.other)] : 0, sp?.credits_earned ? [L("Credits earned"), sp.credits_earned.toLocaleString(NUMLOC())] : 0].filter(Boolean);
-  setHtml($("#stmoney"), `<div class="shopkpis stkpis stpicks">
+  setHtml($("#stmoney"), !spent && !n && !pa.count && !lines.length && !facts.length && !(d.price_history || []).length ? `<div class="tool stcard">${blankCard("cash", L("No costs yet"), L("Record what you buy: every spool gets its price, and every print its cost."), "orders", L("Shopping"))}</div>` : `<div class="shopkpis stkpis stpicks">
       ${tile("money", "total", money(spent), esc(Lp(n, "{0} spool", "{0} spools")))}
       ${tile("money", "cost", (un ? "≥ " : "") + money(pt.cost ?? 0), un ? esc(noPrice(un)) : pt.count ? esc(L("{0} per print on average", money((pt.cost || 0) / pt.count))) : "")}
       ${stPowerSum("power") != null ? tile("money", "power", money(stPowerSum("power")), esc(fmtKwh(stPowerSum("eall")))) : ""}</div>
@@ -225,7 +226,7 @@ function matParts(mats) {
 }
 const pctOf = (v, tot) => { const x = 100 * v / (tot || 1); return (x > 0 && x < 1 ? "<1" : Math.round(x)) + " %"; };
 function ovCards(d) {
-  const st = d.stock; if (!st.spools) return `<div class="tool stcard"><p class="sub">${L("No spools in stock.")}</p></div>`;
+  const st = d.stock; if (!st.spools) return `<div class="tool stcard">${blankCard("shelf", L("No spools in stock."), L("Materials, colors and how long your filament lasts appear here with your spools."), "storage", L("To the storage"))}</div>`;
   // material
   const mp = matParts(st.materials), tot = st.grams;
   const mat = stCard(L("Stock by material"), `<div class="stseg" aria-hidden="true">${mp.filter((m) => m.grams > 0).map((m) => `<i style="flex:${m.grams} 1 0;background:${m.col}" title="${esc(`${m.material}: ${gkg(m.grams)}`)}"></i>`).join("")}</div>

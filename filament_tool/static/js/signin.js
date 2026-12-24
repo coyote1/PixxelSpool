@@ -65,17 +65,18 @@ function showLogin(recover = false) {
       ${recover ? `<p class="sub">${L("Enter the recovery code you wrote down when you set the password, and choose a new password.")}</p>
         <label class="lgfield"><span>${L("Recovery code")}</span><input id="lgcode" autocomplete="off" autocapitalize="characters" spellcheck="false"></label>
         <label class="lgfield"><span>${L("New password")}</span><input id="lgpw" type="password" autocomplete="new-password"></label>
+        <p class="msg err" id="lgmsg" role="alert" hidden></p>
         <button class="primary" type="submit">${L("Set new password")}</button>
         <details class="lgpi"><summary>${L("No code at hand?")}</summary>
           <div id="lgreset">${resetHelp()}</div></details>
         <button type="button" class="linkbtn" id="lgback">${L("Back to sign-in")}</button>`
       : `<p class="sub">${L("Please enter the password.")}</p>
         <input id="lgpw" type="password" autocomplete="current-password" aria-label="${esc(L("Password"))}">
+        <p class="msg err" id="lgmsg" role="alert" hidden></p>
         <label class="check"><input type="checkbox" id="lgkeep" checked> ${L("Stay signed in on this device")}</label>
         <button class="primary" type="submit">${L("Sign in")}</button>
         <div id="lgpk" hidden></div>
         <button type="button" class="linkbtn" id="lgforgot">${L("Forgot password?")}</button>`}
-      <p class="msg err" id="lgmsg" hidden></p>
     </form>`;
   const f = el.querySelector("form"), msg = $("#lgmsg");
   setTimeout(() => (recover ? $("#lgcode") : $("#lgpw")).focus(), 50);
@@ -118,7 +119,10 @@ function showLogin(recover = false) {
       if (!r.ok) throw new Error(tr(d.error || r.statusText));
       if (recover && d.code) await showRecoveryCode(d.code);
       location.reload();
-    } catch (err) { msg.textContent = err.message; msg.hidden = false; btn.disabled = false; $("#lgpw").select(); }
+    } catch (err) {      // the card shakes its head, as at the lock screen
+      msg.textContent = err.message; msg.hidden = false; btn.disabled = false; $("#lgpw").select();
+      if (!calmOn()) f.animate([0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: "ease-out" });
+    }
   };
 }
 // the recovery code is shown exactly once: copy it, write it down, print it

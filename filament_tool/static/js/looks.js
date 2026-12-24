@@ -7,7 +7,7 @@ function applyTheme() {
 }
 // crossfade between light and dark instead of a hard switch (browsers without view transitions just switch)
 function switchTheme(fn) {
-  if (!document.startViewTransition || document.hidden || calmOn()) return fn();
+  if (!document.startViewTransition || document.hidden || calmOn() || $("#boot")) return fn();
   document.startViewTransition(fn);
 }
 document.querySelectorAll("[data-theme-opt]").forEach((b) => (b.onclick = () => switchTheme(() => setTheme(b.dataset.themeOpt))));

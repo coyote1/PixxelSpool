@@ -27,6 +27,9 @@
   .today .tchip::after { content: "›"; flex: none; color: var(--quiet); font-size: 20px; line-height: 1; }
   .today .tchip:active { transform: none; background: color-mix(in srgb, var(--ink) 6%, var(--card)); }
   .today .t-warn, .today .t-undo, .today .t-low { border-color: var(--lg-edge); background: color-mix(in srgb, var(--tc) 7%, color-mix(in srgb, var(--card) 82%, transparent)); }
+  .today:not(.all) .tless { display: none; }
+  .today .tmore { display: flex; justify-content: center; min-height: 42px; color: var(--accent-ink); font-size: 14px; font-weight: 500; }
+  .today .tmore > span { flex: none; } .today .tmore::after { content: "›"; transform: rotate(90deg); color: inherit; font-size: 17px; margin-left: -4px; } .today.all .tmore::after { transform: rotate(-90deg); }
   .today .grow { display: none; }
   .today #sortmode { display: block; margin: 10px 0 0 auto; }
   .today #sortmode[hidden] { display: none; }
@@ -68,8 +71,6 @@
 :root.calm header .logo:hover + h1 .xx > span, :root.calm header h1:hover .xx > span { transform: none; }
 :root.calm .tabknob.lift, :root.calm .tabknob2.lift, :root.calm .segknob.lift { transform: none !important; }
 :root.calm .statsbody, :root.calm .bellbody, :root.calm .statsbody > *, :root.calm .bellbody > * { transform: none !important; filter: none !important; }
-:root.calm #boot .bootbar > i { width: 100%; opacity: .6; }
-:root.calm body:not(.booting) > #boot .bootbox { transform: none; filter: none; }
 :root.calm .dlg.askdlg { transform: none; }
 /* phone: the search no longer takes a row of its own. It rests as a round magnifier next to the bell (same size and
    look) and springs open to the left over the logo when tapped (stays open while it has text or shows results). */

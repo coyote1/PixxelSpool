@@ -50,7 +50,11 @@ function pcheck(pid) {
       <span class="jobst"><i aria-hidden="true">${ST[r.state][0]}</i> ${ST[r.state][1]}</span></li>`;
   }).join("")}</ul>`;
 }
-function fmtMin(m) { return m == null ? "" : m >= 60 ? `${Math.floor(m / 60)} h ${Math.round(m % 60)} min` : `${Math.round(m)} min`; }
+function fmtMin(m) {
+  if (m == null) return "";
+  m = Math.round(m); const h = Math.floor(m / 60);
+  return !h ? `${m} min` : m % 60 ? `${h} h ${m % 60} min` : `${h} h`;
+}
 // camera image: its own element so the 10-second redraw does not interrupt the stream
 // shown whenever the printer card is unfolded, unless closed with its × (remembered on this device until opened again)
 const camOff = () => pref("camOff", "") === "1";

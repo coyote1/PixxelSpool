@@ -47,7 +47,7 @@
   #tools .optcard .optrow:has(> .regcur), #tools .optcard .optrow:has(> .seg):has(.ohint), #storeopts .letrow { flex-wrap: wrap; row-gap: 8px; }
   #tools .optrow:has(> .regcur) > span:first-child, #tools .optcard .optrow:has(> .seg):has(.ohint) > span:first-child, #storeopts .letrow > .cerowt { flex: 1 1 100%; }
 }
-#tools .optcard .optrow > select { max-width: 50%; min-height: 36px; padding: 6px 30px 6px 12px; border-radius: 12px; }
+#tools .optcard .optrow > select { width: auto; max-width: 50%; min-height: 36px; padding: 6px 30px 6px 12px; border-radius: 12px; }
 #updatetool .about a { color: var(--accent-ink); text-decoration: none; } #resettool .foldbody > h4:first-child { margin-top: 0; }
 .contplan .controw > button { flex: none; white-space: nowrap; }
 @media (max-width: 480px) { #msgsec .optrow:has(#msgopen) { flex-wrap: wrap; row-gap: 8px; } #msgsec .optrow:has(#msgopen) > span:first-child { flex: 1 1 100%; } }
@@ -113,3 +113,65 @@
   .catline h3 > span:first-child { flex: 0 1 auto; min-width: 0; }
 }
 @media (max-width: 480px) { .optrow:has(> #vpname) { flex-wrap: wrap; } .optrow:has(> #vpname) > span { flex: 1 0 100%; } }
+
+/* the categories: on small screens all six in sight, on the phone the icon above a short name */
+.optnav .osh { display: none; }
+@media (max-width: 900px) { .optnav .ofu { display: none; } .optnav .osh { display: inline; } }
+@media (min-width: 701px) and (max-width: 900px) { .optnavbox { width: 100%; } .optnav button { flex: 1 0 auto; justify-content: center; } }
+@media (max-width: 700px) {
+  .optnavbox { width: 100%; border-radius: 22px; }
+  .optnav { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0; overflow: hidden; }
+  .optnav button { flex-direction: column; justify-content: center; gap: 3px; min-height: 50px; padding: 5px 1px 4px; border-radius: 19px; font-size: 10.5px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; text-align: center; }
+  .optnav button .osh { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .optnav button .icon { width: 20px; height: 20px; }
+  .optnav button.on { color: var(--accent-ink); }
+  #optnav.slide > .segknob { border-radius: 19px; }
+}
+/* small buttons in a row: on the white of a card they stood white on white, so they are tinted, their word in the accent color */
+:is(#tools, .dlg.listdlg) .optcard :is(button, a.btn, label.btn).small:not(.primary) { border-color: transparent; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; color: var(--accent-ink); font-weight: 600; }
+:is(#tools, .dlg.listdlg) .optcard :is(button, a.btn).small.danger:not(.primary) { color: var(--bad); background: color-mix(in srgb, var(--bad) 9%, transparent); }
+:is(#tools, .dlg.listdlg) .optcard button.small:disabled { color: var(--quiet); }
+#tools .tool .actions > :is(button, a.btn):not(.primary, .danger, .linkbtn), #tools .logbar > :is(button, a.btn) { border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; }
+#tools .tool input:is(:not([type]), [type=text], [type=url], [type=search], [type=password], [type=number]) { border: 1px solid var(--line); }
+/* cards one below the other in an unfolded section, notes in small print below their card */
+#tools .foldbody > .sub:first-child { margin-top: 0; }
+#tools .foldbody > :is(.optcard, .optfaq, #usedbox) + *:not(.sub):not(:empty) { margin-top: 12px; }
+#tools .foldbody > .optcard + .sub { margin: 8px 4px 0; }
+.spoolstep { align-items: center; } #tools .spoolstep button.small { width: 36px; min-width: 0; height: 36px; padding: 0; font-size: 18px; }
+.optfaq { margin-top: 12px; padding: 0 14px; border-radius: 14px; background: var(--lg-strong); box-shadow: inset 0 0 0 1px var(--lg-edge); } .optfaq summary { padding: 13px 0; font-weight: 400; } .optfaq[open] { padding-bottom: 12px; }
+.optfaq p { margin: 0 0 6px; font-size: 13px; color: var(--quiet); } .optfaq code { overflow-wrap: anywhere; }
+#tools .smrow > .smurl { flex: 0 1 62%; flex-wrap: nowrap; } #tools .smrow .smurl input { flex: 1; max-width: none; min-width: 0; padding: 8px 12px; border-radius: 12px; background: var(--card); font: inherit; font-size: 14px; }
+@media (max-width: 700px) {
+  #tools .smrow { flex-wrap: wrap; row-gap: 8px; } #tools .smrow > span:first-child, #tools .smrow > .smurl { flex: 1 1 100%; } #tools .smrow input { font-size: 16px; }
+  :is(#tools, .dlg.listdlg) .optcard :is(button, a.btn, label.btn).small { min-height: 36px; padding-inline: 14px; }
+}
+/* the password, remote access: notes in the same small print as everywhere */
+#authbox .authform + .actions { margin-top: 14px; } :is(#authbox, #remotebox) > .sub { font-size: 13px; line-height: 1.45; margin: 10px 2px 0; }
+.dlg #vpinfo a:not(.btn) { color: var(--accent-ink); }
+/* new firmware of a reader: the button in a line of its own, what to do first next to it */
+.wrfwgo { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; margin-top: 6px; } .wrfwgo small { font-size: 12px; color: var(--quiet); }
+/* cards in a section: the same soft tint as in the windows; whole rows as switches; text fields and lists look alike */
+#tools .tool .optcard, #tools .optfaq, #tools #storeopts .celist { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.tgl.optrow { display: flex; width: 100%; justify-content: space-between; }
+.optcard .tgl.optrow > .tglui { flex: none; }
+#storeopts select, #letedit select { min-height: 38px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+#storeopts .cerow + .cerow { border-top: 1px solid var(--line); }
+#tools .foldbody > .optfaq + .optcard { margin-top: 12px; }
+@media (max-width: 420px) { #tools .optcard .optrow:has(> #smBackup) { flex-wrap: wrap; row-gap: 8px; } #tools .optrow:has(> #smBackup) > span { flex: 1 1 100%; } #storeopts .letrow { flex-wrap: nowrap; } }
+#tools #letedit .celist, #tools #letedit .cegrid.lets { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+#tools .optfaq { margin-bottom: 12px; }
+#unitbox .reghead { margin-bottom: 8px; padding-left: 2px; }
+@media (hover: none) { :is(#tools, .dlg.listdlg) .optcard :is(button, a.btn, label.btn).small { position: relative; } :is(#tools, .dlg.listdlg) .optcard :is(button, a.btn, label.btn).small::after { content: ""; position: absolute; inset: -6px -2px; } }      /* 48 px to touch */
+.brandform :is(select, input:not([type=checkbox])) { min-height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.dlg.listdlg .optcard { background: color-mix(in srgb, var(--ink) 4%, transparent); } .dlg.listdlg .optcard input:is([type=text], :not([type])) { border: 1px solid var(--line); background: var(--card); }
+@media (max-width: 350px) {
+  .optnav button { font-size: 9.5px; letter-spacing: -.02em; }
+  #tools .smrow .smurl input, .tagrow .tagnew input { width: 0; min-width: 0; } #tools .smrow > .smurl { box-sizing: border-box; min-width: 0; max-width: 100%; }
+  .tagrow .tagnew { min-width: 0; max-width: 100%; } .tagrow .tagnew button.small { padding-inline: 10px; }
+  #tools .optcard .optrow:has(> .nobr):not(:has(.ohint)) > span:first-child { flex: 1 1 120px; } #tools .optcard .optrow:has(> .nobr):not(:has(.ohint)) { flex-wrap: wrap; row-gap: 6px; }
+}
+@media (min-width: 701px) and (max-width: 790px) { .optnav button { padding: 7px 8px; gap: 6px; font-size: 13px; } }
+@media (min-width: 1700px) { #tools .optcat { max-width: 1320px; } }      /* very wide screens: a switch stays near its name */
+.bellbody > ul:empty:last-child { min-height: 90px; }
+@media (max-width: 420px) { :is(.optrow, .ordline):has(> .fwver) > span:first-child { flex: none; } :is(.optrow, .ordline) > .fwver { flex: 1 1 auto; min-width: 0; } }
+@media (max-width: 360px) { #tools .optcard .optrow:has(#setDryDry) { flex-wrap: wrap; row-gap: 6px; } #tools .optcard .optrow:has(#setDryDry) > span:first-child { flex: 1 1 100%; } }

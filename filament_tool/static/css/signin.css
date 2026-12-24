@@ -20,14 +20,18 @@ body.locked > *:not(#login):not(.dlgwrap):not(#toast) { visibility: hidden; }
 .logincard .lgfield > span { font-size: 13px; color: var(--quiet); padding-left: 4px; }
 .logincard .check { justify-content: center; font-size: 14px; }
 .logincard button.primary { padding: 12px; font-size: 16px; }
-.logincard .linkbtn { background: none; border: 0; color: var(--accent-ink); font: inherit; font-size: 14px; cursor: pointer; padding: 4px; }
+.logincard .linkbtn { background: none; border: 0; color: var(--accent-ink); font: inherit; font-size: 15px; text-decoration: none; cursor: pointer; padding: 8px 4px; min-height: 40px; }
+.logincard > .sub { margin: 0; font-size: 14px; line-height: 1.4; }
 .logincard .lgpi { text-align: left; font-size: 14px; }
+.logincard .lgpi summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 4px; cursor: pointer; list-style: none; } .logincard .lgpi summary::-webkit-details-marker { display: none; }
+.logincard .lgpi summary::after { content: "›"; color: var(--quiet); font-size: 18px; line-height: 1; transition: transform .2s; } .logincard .lgpi[open] summary::after { transform: rotate(90deg); }
 .logincard .lgpi code { display: block; padding: 8px 10px; border-radius: 10px; background: var(--empty); font-size: 12px; overflow-wrap: anywhere; user-select: all; }
-.logincard .msg { margin: 0; }
+.logincard .msg { margin: 0; padding: 9px 12px; border-radius: 12px; }
 body.locked .dlgwrap { z-index: 950; }   /* the new recovery code after "Forgot password?" must show above the sign-in screen */
 .logincard #lgcode { text-transform: uppercase; letter-spacing: .06em; }
 .authform { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 4px; }
 .authform input { flex: 1 1 200px; font: inherit; padding: 9px 12px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
+.dlg:has(.rcode) .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .dlg:has(.rcode) .actions .grow { display: none; } .dlg:has(.rcode) .actions > .primary { grid-column: 1 / -1; min-height: 46px; }
 .rcode { font: 700 22px ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: .06em; text-align: center; padding: 14px; margin: 10px 0;
   border-radius: 14px; background: var(--empty); user-select: all; }
 
@@ -71,3 +75,5 @@ body.locked .dlgwrap { z-index: 950; }   /* the new recovery code after "Forgot 
 /* color chip in the "choose color" dialog for an AMS spool the catalog doesn't know */
 .amscol { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px; vertical-align: -2px;
   box-shadow: inset 0 0 0 1px rgba(0, 0, 0, .15); }
+.logincard .check { text-align: left; }
+@media (max-height: 480px) { .logincard { gap: 9px; padding: 16px 24px; } .logincard .lgbrand { flex-direction: row; justify-content: center; } .logincard .logo { width: 36px; height: 36px; border-radius: 9px; } .logincard h1 { font-size: 22px; } }

@@ -356,8 +356,9 @@ function openCtl(pid) {
   const heat = c.heat.filter((h) => h.cur != null).map((h) => `<div class="dtile ctltile${h.tar > 0 ? " heating" : ""}"><span class="dlab">${esc(tr(h.label))}</span><b>${Math.round(tconv(h.cur))}°</b>
     <span class="ctlstep"><button type="button" data-tstep="-5" aria-label="−5">−</button><input type="number" inputmode="numeric" min="0" max="${inT(max[h.part])}" step="5" value="${h.tar > 0 ? inT(h.tar) : ""}" placeholder="${esc(L("Off").length > 5 ? "0°" : L("Off"))}" data-ctltemp="${h.part}" data-nozzle="${h.nozzle ?? 0}" aria-label="${esc(tr(h.label))}"><button type="button" data-tstep="5" aria-label="+5">+</button></span></div>`).join("");
   const air = c.air_modes.length ? `<div class="seg on-always ctlseg" role="group">${c.air_modes.map((m) => `<button type="button" data-ctlair="${m.id}" class="${m.id === c.air_mode ? "on" : ""}">${esc(tr(m.name))}</button>`).join("")}</div>` : "";
-  const fans = c.fans.map((f) => `<label class="dtile ctltile"><span class="dlab">${esc({ 1: L("Part cooling fan"), 2: L("Auxiliary fan"), 3: L("Chamber fan") }[f.id] || f.name)}</span><b><output>${f.pct}</output> %</b>
-    <input type="range" min="0" max="100" step="10" value="${f.pct}" style="--v:${f.pct}%" data-ctlfan="${f.id}"></label>`).join("");
+  const fanName = (f) => esc({ 1: L("Part cooling fan"), 2: L("Auxiliary fan"), 3: L("Chamber fan") }[f.id] || f.name);
+  const fans = c.fans.map((f) => `<label class="dtile ctltile"><span class="dlab">${fanName(f)}</span><b><output>${f.pct}</output> %</b>
+    <input type="range" min="0" max="100" step="10" value="${f.pct}" style="--v:${f.pct}%" aria-label="${fanName(f)}" data-ctlfan="${f.id}"></label>`).join("");
   // X and Y on a round pad as in Bambu Studio: inner ring 1 mm, outer ring 10 mm, Home in the middle
   const jb = (ax, s, rot, pos) => `<button type="button" class="j${pos}" data-pmove="${s}" data-axis="${ax}" data-printer="${esc(p.id)}" ${p.home_z ? "" : "disabled"} title="${ax} ${s > 0 ? "+" : "−"}${Math.abs(s)} mm" aria-label="${ax} ${s > 0 ? "+" : "−"}${Math.abs(s)} mm"><svg viewBox="0 0 24 24" aria-hidden="true" style="transform:rotate(${rot}deg)"><path d="${MOVE_ICO[Math.abs(s) === 10 ? "up2" : "up"]}"/></svg></button>`;
   const zb = (s, ico) => `<button type="button" data-pmove="${s}" data-axis="Z" data-printer="${esc(p.id)}" ${p.home_z ? "" : "disabled"} title="${esc(L(s < 0 ? "Up {0} mm" : "Down {0} mm", Math.abs(s)))}" aria-label="${esc(L(s < 0 ? "Up {0} mm" : "Down {0} mm", Math.abs(s)))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MOVE_ICO[ico]}"/></svg><small>${Math.abs(s)}</small></button>`;
@@ -565,7 +566,7 @@ async function adoptTray(t, productId = null, fromOrder = undefined) {
     showSpool(sp, null, sp.linked
       ? L("Linked with your spool on slot <b>{0}</b>. From now on PixxelSpool recognizes it in the AMS.", esc(sp.slot_id ?? "–"))
       : L("Added to storage. Its slot: <b>{0}</b>. It stays free while the spool is in the AMS; when you take the spool out, put it there.", esc(sp.slot_id ?? "–")));
-    beep(true); return true;
+    beep("place"); return true;
   } catch (err) {
     toast(tr(err.message)); beep(false); return false;
   }
@@ -633,7 +634,7 @@ async function assignTray(t) {
     const sp = await api("api/ams/assign", { method: "POST", body: { entity: t.entity, printer: t.printer || "", spool_id: Number(sel.value) } });
     await refresh();
     showSpool(sp, null, L("Assigned to <b>{0}</b>. When the slot is empty again, PixxelSpool reminds you to put it back on <b>{1}</b>.", esc(traySlot(t.name, t.printer)), esc(sp.slot_id ?? "–")));
-    beep(true); return true;
+    beep("place"); return true;
   } catch (err) { toast(tr(err.message)); beep(false); return false; }
 }
 async function pickAmsColor(t) {

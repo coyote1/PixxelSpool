@@ -94,8 +94,19 @@ function pageUnits(trays, heads = true) {
 }
 const pageTrays = () => (spoolPage?.data?.trays || []).filter(extShown);
 const pageWhere = (s) => s.ams_slot ? amsWhere(s) : s.slot_id || "–";
+// the same step again (every live update comes by here): only what is different changes, so the focus and a finger on a
+// button stay where they are. Another step is drawn anew and says its title
+function pageShow(c, body, html) {
+  const same = html.replace(/\bsp([gd])\d+/g, "sp$1");      // the gradients get new ids every time
+  if (c.drawn === c.step) { if (c.html !== same) { patchHtml(body, html); c.html = same; } return; }
+  const first = !c.drawn, lost = body.contains(document.activeElement) || !c.el.contains(document.activeElement);
+  body.innerHTML = html; c.html = same; c.drawn = c.step;
+  const h = body.querySelector("h2"); h.id = "sptitle"; h.tabIndex = -1;
+  if (!first && lost && winTop() === c.el) h.focus({ preventScroll: true });
+}
 function drawSpoolPage() {
   const c = spoolPage; if (!c) return;
+  if (c.drawn !== c.step) c.turns = !c.drawn && !pageStill();
   const s = c.s, r = restOf(s), empty = s.status === "empty", gone = usedUp(s), body = c.el.querySelector(".spbody"), top = body.scrollTop;
   c.el.style.setProperty("--spcol", cssCol(s.hex || colsOf(s)[0] || "#888"));
   c.el.querySelector("[data-pageback]").hidden = c.step === "spool";
@@ -108,46 +119,44 @@ function drawSpoolPage() {
     if (!empty && s.opened_at && SET().dry_on !== false) acts.push(big(s.dryer_until ? "dryerstop" : "dryer", "heat", L(s.dryer_until ? "Take out now" : "Dry now")));
     if (!empty && !(s.is_refill && !s.ams_slot && !s.opened_at)) acts.push(big("empty", "trash", T("markEmpty")));
     const rest = empty || s.ran_out ? fmtW(0) : r.g != null ? gkg(r.g) : L("unknown");
-    body.innerHTML = `<div class="sphero${c.turned || pageStill() ? "" : " turns"}">${pageBig(s, empty || gone ? 0 : r.pct)}</div>
-      <h2>${esc(cname(s))}</h2><p class="sub spline">${esc([s.brand, s.line].filter(Boolean).join(" · "))} · #${s.id}</p>
+    pageShow(c, body, `<div class="sphero${c.turns ? " turns" : ""}">${pageBig(s, empty || gone ? 0 : r.pct)}</div>
+      <h2 id="sptitle" tabindex="-1">${esc(cname(s))}</h2><p class="sub spline">${esc([s.brand, s.line].filter(Boolean).join(" · "))} · #${s.id}</p>
       <div class="spfacts"><div><span class="sub">${L("Remaining")}</span><b>${rest}</b>${r.pct != null && !empty ? `<span class="dbar"><i class="${remainCls(r.pct)}" style="width:${r.pct}%"></i></span>` : ""}</div>
         <div><span class="sub">${L(s.ams_slot ? "Is in" : "Place")}</span><b>${esc(empty ? T("empty") : pageWhere(s))}</b></div></div>
       ${s.dryer_until ? `<div class="msg">${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))}</div>` : ""}
       ${!empty && anyAms ? `<button type="button" class="primary spmain" data-pageact="ams">${PAGE_AMS}<span>${L(s.ams_slot ? "Another AMS slot" : "Assign to the AMS")}</span></button>` : ""}
       <div class="spacts">${acts.join("")}</div>
-      <button type="button" class="plain spall" data-pageact="all">${L("All details")}</button>`;
+      <button type="button" class="plain spall" data-pageact="all">${L("All details")}</button>`);
   } else {
     const chip = c.data?.chip, where = c.slot ? traySlot(c.slot.name, c.slot.printer) : "", ht = c.slot?.kind === "ht";
     const full = c.step === "wait" && c.slot && !isEmptyTray(c.slot);
-    body.innerHTML = c.step === "in" ? `<div class="spdone">${pageUnits(pageTrays().filter((t) => { const m = pageTrays().find(pageMine); return m && t.printer === m.printer && (isExt(m) ? t.name === m.name : unitOf(t) === unitOf(m)); }), false) || `<div class="sphero">${pageBig(s, r.pct)}</div>`}</div>
-        <h2>${esc(amsWhere(s))}</h2><p class="spline">${esc(L("{0} is assigned.", `${s.line} ${cname(s)}`))}</p>
+    pageShow(c, body, c.step === "in" ? `<div class="spdone">${pageUnits(pageTrays().filter((t) => { const m = pageTrays().find(pageMine); return m && t.printer === m.printer && (isExt(m) ? t.name === m.name : unitOf(t) === unitOf(m)); }), false) || `<div class="sphero">${pageBig(s, r.pct)}</div>`}</div>
+        <h2 id="sptitle" tabindex="-1">${esc(amsWhere(s))}</h2><p class="spline">${esc(L("{0} is assigned.", `${s.line} ${cname(s)}`))}</p>
         <button type="button" class="primary spmain" data-pageact="done"><span>${L("Done")}</span></button>
         ${s.ams_bound ? `<button type="button" class="plain spall" data-pageact="undo">${L("Undo")}</button>` : ""}`
-      : `${small}<h2 class="spq">${L("Which slot?")}</h2>${chip && c.step === "ams" ? `<p class="sub spline">${esc(L("This spool has a Bambu tag. Just put it into the AMS: it recognizes the slot by itself."))}</p>` : ""}
+      : `${small}<h2 class="spq" id="sptitle" tabindex="-1">${L("Which slot?")}</h2>${chip && c.step === "ams" ? `<p class="sub spline">${esc(L("This spool has a Bambu tag. Just put it into the AMS: it recognizes the slot by itself."))}</p>` : ""}
         ${pageUnits(pageTrays())}
         ${c.step === "wait" ? `<div class="spwait" role="status"><b>${esc(L("Now put the spool into {0}.", where))}</b><span class="sub">${esc(full ? L("Take out the spool that is in there first.") : ht && !chip ? L("The AMS HT reports a spool without a Bambu tag once its material is set on the printer.") : L("PixxelSpool notices when it is in, in another slot too."))}</span>
-          <button type="button" data-pageact="stop">${L("Cancel")}</button></div>` : ""}`;
+          <button type="button" data-pageact="stop">${L("Cancel")}</button></div>` : ""}`);
   }
-  c.turned = true; body.scrollTop = top;
+  if (body.scrollTop !== top) body.scrollTop = top;
 }
 async function openSpoolPage(id) {
   const me = spoolPage && spoolPage.id === id ? spoolPage : null;
   if (me) return pageLoad();
   closeSpoolPage();
-  const el = document.createElement("div"); el.className = "spage"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", L("Spool")); el.tabIndex = -1;
+  const from = document.activeElement, el = document.createElement("div"); el.className = "spage"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", L("Spool"));
   el.innerHTML = `<div class="sptop"><button type="button" class="spback" data-pageback hidden aria-label="${esc(L("Back"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="sheetx" data-pagex aria-label="${esc(L("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="spbody"></div>`;
   const c = spoolPage = { id, s: null, el, step: "spool", data: null, slot: null };
   try { c.s = await api(`api/spools/${id}`); } catch (e) { if (spoolPage === c) spoolPage = null; return toast(L("This spool doesn't exist any more.")); }
   if (spoolPage !== c) return;
-  document.body.append(el); document.body.classList.add("spopen"); drawSpoolPage(); requestAnimationFrame(() => el.classList.add("in")); el.focus({ preventScroll: true });
+  document.body.append(el); document.body.classList.add("spopen"); drawSpoolPage(); requestAnimationFrame(() => el.classList.add("in"));
+  c.release = winOpen(el, el, { from, esc: () => (c.step === "spool" ? closeSpoolPage() : pageStep("spool")) });
   el.addEventListener("click", pageClick);
-  el.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") { e.preventDefault(); c.step === "spool" ? closeSpoolPage() : pageStep("spool"); }
-  });
 }
 function closeSpoolPage() {
   const c = spoolPage; if (!c) return;
-  pageStop(); spoolPage = null; document.body.classList.remove("spopen"); c.el.classList.remove("in"); setTimeout(() => c.el.remove(), 220);
+  pageStop(); spoolPage = null; document.body.classList.remove("spopen"); c.el.classList.remove("in"); setTimeout(() => c.el.remove(), 220); c.release?.();
 }
 function pageStop() {
   const c = spoolPage; if (!c || c.step !== "wait") return;
@@ -157,18 +166,17 @@ function pageStep(step) { pageStop(); spoolPage.step = step; drawSpoolPage(); sp
 // what the server knows now; a spool that came into the AMS meanwhile: done
 async function pageLoad() {
   const c = spoolPage; if (!c?.s) return;
-  const was = c.s.ams_slot;
-  try {
-    if (c.step === "ams" || c.step === "wait") { c.data = await api(`api/spools/${c.id}/ams`); c.s = c.data.spool; } else c.s = await api(`api/spools/${c.id}`);
-  } catch (e) { return; }
-  if (spoolPage !== c) return;
+  const was = c.s.ams_slot, mine = inTurn(c), ams = c.step === "ams" || c.step === "wait"; let a;
+  try { a = await api(`api/spools/${c.id}${ams ? "/ams" : ""}`); } catch (e) { return; }
+  if (spoolPage !== c || !mine()) return;
+  if (ams) { c.data = a; c.s = a.spool; } else c.s = a;
   if (c.step === "wait" && c.s.ams_slot && (c.s.ams_slot !== was || c.s.ams_slot === c.slot?.name)) return pageIn();
   if (c.slot) c.slot = c.data?.trays.find((t) => t.entity === c.slot.entity && t.printer === c.slot.printer) || c.slot;
   drawSpoolPage();
 }
 async function pageIn() {
-  const c = spoolPage; clearTimeout(c.t); c.step = "in"; c.slot = null; beep(true);
-  try { c.data = await api(`api/spools/${c.id}/ams`); c.s = c.data.spool; } catch (e) { /* it is in, the picture stays the spool */ }
+  const c = spoolPage; clearTimeout(c.t); c.step = "in"; c.slot = null; beep("place"); const mine = inTurn(c);
+  try { const a = await api(`api/spools/${c.id}/ams`); if (mine()) { c.data = a; c.s = a.spool; } } catch (e) { /* it is in, the picture stays the spool */ }
   if (spoolPage === c) { drawSpoolPage(); c.el.querySelector(".spbody").scrollTop = 0; }
 }
 async function pagePick(g) {
@@ -179,9 +187,9 @@ async function pagePick(g) {
     if (no.length && !await askConfirm(`${no.join(". ")}.`, { title: traySlot(t.name, t.printer), ok: L("Assign anyway") })) return;
     if (isExt(t) && t.spool && !await askConfirm(L("{0} still counts as there. Put it back and assign this one?", `${t.spool.line} ${cname(t.spool)}`), { title: traySlot(t.name, t.printer), ok: L("Assign") })) return;
     if (spoolPage !== c) return;
-    const r = await api(`api/spools/${c.id}/ams`, { method: "POST", body: { entity: t.entity, printer: t.printer } });
+    const mine = inTurn(c), r = await api(`api/spools/${c.id}/ams`, { method: "POST", body: { entity: t.entity, printer: t.printer } });
     if (spoolPage !== c) return;
-    if (r.spool) { c.s = r.spool; pageIn(); refresh(); return; }
+    if (r.spool) { if (mine()) c.s = r.spool; pageIn(); refresh(); return; }
     clearTimeout(c.t); c.step = "wait"; c.slot = t;
     c.t = setTimeout(() => { if (spoolPage === c && c.step === "wait") { pageStep("ams"); toast(L("No spool noticed in the AMS.")); } }, r.seconds * 1000);
     drawSpoolPage(); c.el.querySelector(".spslot.wait")?.closest(".spunit").scrollIntoView({ block: "center", behavior: pageStill() ? "auto" : "smooth" });
@@ -194,7 +202,7 @@ async function pageClick(e) {
   const g = e.target.closest("[data-pageslot]"); if (g) return pagePick(g);
   const b = e.target.closest("[data-pageact]"), a = b?.dataset.pageact; if (!a) return;
   if (a === "all") { const s = c.s; closeSpoolPage(); return showSpool(s); }
-  if (a === "ams") { b.disabled = true; try { c.data = await api(`api/spools/${c.id}/ams`); if (spoolPage === c) pageStep("ams"); } catch (err) { b.disabled = false; toast(tr(err.message)); } return; }
+  if (a === "ams") { b.disabled = true; const mine = inTurn(c); try { const d = await api(`api/spools/${c.id}/ams`); if (mine() || !c.data) c.data = d; if (spoolPage === c) pageStep("ams"); } catch (err) { b.disabled = false; toast(tr(err.message)); } return; }
   if (a === "stop") return pageStep("ams");
   if (a === "done") return pageStep("spool");
   if (a === "undo") { try { await api(`api/spools/${c.id}/unassign`, { method: "POST" }); toast(L("Undone")); } catch (err) { toast(tr(err.message)); } await pageLoad(); return pageStep("spool"); }

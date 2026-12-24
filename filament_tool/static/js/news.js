@@ -4,9 +4,9 @@
 // while something is being typed into it. A spool that is gone closes the card.
 async function syncPanelSpool() {
   const p = panel; if (p?.kind !== "spool" || !p.spool?.id) return;
-  let r; try { r = await fetch(`api/spools/${p.spool.id}`, { cache: "no-store" }); } catch (e) { return; }
+  const mine = inTurn(p); let r; try { r = await fetch(`api/spools/${p.spool.id}`, { cache: "no-store" }); } catch (e) { return; }
   if (panel !== p) return;
-  const s = await r.json().catch(() => null); if (!s || panel !== p) return;
+  const s = await r.json().catch(() => null); if (!s || panel !== p || !mine()) return;
   if (!r.ok) { if (s.error === "Spool not found") { panel = null; render(); highlight(null); } return; }
   const keys = ["slot_id", "status", "ams_slot", "printer_id", "price", "remain_pct", "updated_at", "opened_at", "received_at", "note", "container", "ams_auto", "is_refill"];
   if (keys.every((k) => JSON.stringify(s[k] ?? null) === JSON.stringify(p.spool[k] ?? null))) return;
@@ -14,29 +14,33 @@ async function syncPanelSpool() {
   if (typing) return;
   p.spool = { ...p.spool, ...s }; render();
 }
-// the loading screen goes for good once it has faded: hidden, its animations would keep running and hold memory
-function bootDone() { document.body.classList.remove("booting"); setTimeout(() => $("#boot")?.remove(), 800); }
 // many changes in a row (a whole delivery, another device): one refresh runs, at most one more waits for it
 function liveRefresh() {
   const r = liveRefresh;
   if (r.now) return r.next ||= r.now.catch(() => {}).then(() => { r.next = null; return liveRefresh(); });
   return r.now = refresh().finally(() => { r.now = null; });
 }
+// answers can overtake each other on a slow line: mine() is false when that of a later question (about o) was shown already
+function inTurn(o) { const no = o._asked = (o._asked || 0) + 1; return () => no >= (o._shown || 0) && !!(o._shown = no); }
+// what runs beside the page (nobody waits for it): a failure is said, it does not get lost
+const orSay = (p) => p.catch((e) => toast(tr(e.message)));
 async function refresh() {
-  const first = !overview;
-  const now = await api("api/overview"); await strip.settled(); overview = now;
+  const first = !overview, mine = inTurn(refresh);
+  const now = await api("api/overview"); await strip.settled(); if (!mine()) return;
+  overview = now;
   if (first && scales().length) drawWreaders();      // drawn before the printers' names were known
   if (first) drawAudit();
   if (SORT.on && !SORT.before) sortReplay();   // planned sort changes stay visible while new data comes in
   syncLook(); applyLang(); fillSettings();
   drawJob(); checkFit();
   drawProject(); if (imgPts.length) drawImgPick(); if (tmf) drawTmf();
-  api("api/insights").then((i) => { const first = !insights; insights = i; drawInsights(); drawProject(); if (first) drawBulk(); }).catch(() => {});
+  const mineToo = inTurn(drawInsights);
+  api("api/insights").then((i) => { if (!mineToo()) return; const first = !insights; insights = i; drawInsights(); drawProject(); if (first) drawBulk(); }).catch(() => {});
   loadPrinter(); loadClimate(); drawClimWarn();
   if (haSensors === null && overview.ha?.status === "connected") loadSensors();
   setBell(overview.notices);
   drawStorage(); drawStats(); drawReturns(); drawToday(); drawAms(); setReader(overview.reader); setHa(overview.ha); drawLog(); loadReorg(); wizSync();
-  if (view === "catalog") loadCatalog();
+  if (view === "catalog") orSay(loadCatalog());
   syncPanelSpool(); pageLoad();
   if ($("#usedtool")?.classList.contains("open")) loadUsedUp();   // a spool put back leaves the used-up list right away
   let resume = null;
@@ -450,10 +454,14 @@ const npKey = (t) => t.pic || t.icon;      // which picture and light a topic ha
 // three are no drawings: "live3d" is the 3D view itself (viewer3d.js) with a print of its own, "cool" and "layout" have scenes of their own (newscool.js, newslayout.js)
 const NEWS_FILM = `<div class="npfilm" data-npfilm></div>`, NEWS_COOL = `<div class="nfilm" data-nfilm></div>`, NEWS_LAYOUT = `<div class="nlbox"></div>`;
 const NEWS_OWN = { live3d: NEWS_FILM, cool: NEWS_COOL, layout: NEWS_LAYOUT };
+let newsRun = [];      // the 3D pictures: one that left the page gives its graphics memory back (browsers allow only a few)
 function newsFilms(root) {
+  newsRun = newsRun.filter(([x, v]) => x.isConnected || v.dispose());
+  if (!root) return;
+  const keep = (x, v) => { if (v) newsRun.push([x, v]); return v; };
   root.querySelectorAll(".nlbox:empty").forEach(newsLayout);
-  root.querySelectorAll("[data-npfilm]:empty").forEach((x) => { let v = null; try { v = viewer3d(x, { film: true }); } catch (e) { } if (!v) x.outerHTML = `<span class="npico">${icon("layers")}</span>`; });
-  root.querySelectorAll("[data-nfilm]:empty").forEach((x) => { let ok = false; try { ok = newsCool(x); } catch (e) { } if (!ok) x.outerHTML = `<span class="npico">${icon("bell")}</span>`; });
+  root.querySelectorAll("[data-npfilm]:empty").forEach((x) => { let v = null; try { v = keep(x, viewer3d(x, { film: true })); } catch (e) { } if (!v) x.outerHTML = `<span class="npico">${icon("layers")}</span>`; });
+  root.querySelectorAll("[data-nfilm]:empty").forEach((x) => { let v = null; try { v = keep(x, newsCool(x)); } catch (e) { } if (!v) x.outerHTML = `<span class="npico">${icon("bell")}</span>`; });
 }
 const newsPic = (t) => `<div class="npic" data-np="${esc(npKey(t))}" aria-hidden="true">${NEWS_OWN[npKey(t)] ? NEWS_OWN[npKey(t)] : NEWS_PICS[npKey(t)] ? `<svg viewBox="84 0 472 200">${NEWS_PICS[npKey(t)]()}</svg>` : `<span class="npico">${icon(t.icon)}</span>`}</div>`;
 // the scale in its picture: the spool is hung on, the weight settles like on a real scale, then the print uses it up
@@ -527,7 +535,7 @@ async function newsWindow(r, seen) {
       if (t.site) api("api/wreader").then((d) => { const a = dlg.querySelector("[data-nsite]"); if (a) { a.href = `${d.installer}#device=${t.site}&lang=${LANG}`; a.hidden = false; } }).catch(() => {});
       dlg.classList.add("one"); dlg.scrollTop = 0; dlg.querySelector(first ? "[data-nback]" : "[data-nto]:last-child").focus({ preventScroll: true });
     };
-    v = await shown;
+    v = await shown; setTimeout(newsFilms, 260);
   }
   if (typeof v !== "string" || v === "mail") seen?.();
   if (v === "mail") location.href = `mailto:contact@pixxelhoff.com?subject=${encodeURIComponent(b.mail)}`;

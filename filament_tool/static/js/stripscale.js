@@ -15,14 +15,16 @@ const weighing = (() => {
 
   function begin(scale, sp) {
     end(true);
-    const el = document.createElement("div"); el.className = "wgl"; el.setAttribute("role", "status");
+    const el = document.createElement("div"); el.className = "wgl";
     el.innerHTML = `<div class="wglin"><div class="wglrow"><span class="wglring" aria-hidden="true"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="35"/><circle class="wglarc" cx="40" cy="40" r="35" pathLength="100"/></svg><span class="wglroll">${sw(sp, "lg")}</span></span>
-      <div class="wgltext"><small></small><b></b><span class="sub"></span></div></div><div class="wglnote"></div></div>`;
+      <div class="wgltext"><small></small><b></b><span class="sub"></span></div></div><div class="wglnote"></div></div><span class="vh" role="status"></span>`;
     w = { scale, sid: sp.id, sp, el, step: "", g: null, timers: [] };
     el.onclick = click; return w;
   }
   const later = (ms, f) => { const me = w; me.timers.push(setTimeout(() => { if (w === me) f(); }, ms)); };
   const say = (small, big, sub) => { q("small").textContent = small; if (big != null) q(".wgltext b").textContent = big; q(".wgltext .sub").innerHTML = sub; };
+  // said aloud: only what came out, once, not the number while it runs (a moment later, when the part is in the page)
+  const tell = (g) => later(350, () => { const t = (s) => q(s)?.textContent.trim(); q(".vh").textContent = [`${t("small")} ${scaleKg(scaleOf(w.scale) || {}, Math.round(g))}`, t(".wgltext .sub"), t(".wglnote p")].filter(Boolean).join(". "); });
   const step = (s) => { w.step = s; w.el.dataset.step = s; };
   // the number runs from what was shown to g, the ring with it
   function count(g, ms = 900) {
@@ -85,14 +87,14 @@ const weighing = (() => {
     if (c.pending) return result({ scale: c.id, state: c.pending.why, spool: w.sp, ...c.pending });
     w.stop?.(); step(bad ? "ask" : "done");
     fit(() => { say(L("Remaining"), null, `${Math.min(100, Math.round(g * 100 / fullOf(w.sp)))} %`); note(bad ? "warn" : "", bad || "", ""); });
-    count(g); later(bad ? 30000 : 5000, () => end());
+    count(g); tell(g); later(bad ? 30000 : 5000, () => end());
   }
   const note = (cls, text, acts, bar = false) => { q(".wglnote").innerHTML = (text ? `<p class="${cls}">${icon(cls === "warn" ? "alert" : "info")}<span>${text}</span></p>` : "") + (acts ? `<div class="wglacts">${acts}</div>` : "") + (bar ? `<div class="wglbar"><i></i></div>` : ""); };
   const btn = (what, t, cls = "") => `<button type="button" class="${cls}" data-wg="${what}">${esc(t)}</button>`;
 
   function result(msg) {
     const used = msg.state === "used", heavy = msg.state === "heavier", taken = used || msg.state === "taken", diff = msg.before_g == null ? null : msg.rest_g - msg.before_g;
-    w.stop?.(); w.msg = msg; step(taken && !used ? "done" : "ask"); w.el.classList.toggle("warn", heavy || used);
+    w.stop?.(); w.msg = msg; step(taken && !used ? "done" : "ask"); w.el.classList.toggle("warn", heavy || used); beep(taken && !used ? "weigh" : "note");
     const change = !diff ? "" : diff < 0 ? L("{0} less than before", gkg(-diff)) : L("{0} more than before", gkg(diff));
     fit(() => {
       say(L("Remaining"), null, `${msg.pct} %${change ? ` · <span class="${diff < 0 ? "wgdown" : "wgup"}">${esc(change)}</span>` : ""}${taken && !used ? `<span class="wglok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>${esc(L("Taken into your stock"))}</span>` : ""}`);
@@ -101,7 +103,7 @@ const weighing = (() => {
       else if (heavy) note("warn", `<b>${esc(L("Heavier than expected"))}</b> ${esc(L("In your stock: {0}. A spool only gets lighter: does it rub, or does something hang on it?", gkg(msg.before_g)))}`, btn("take", L("Take the weight")) + btn("keep", L("Keep the stock"), "primary"));
       else note("", `<b>${esc(L("Not in your stock yet"))}</b>${msg.before_g == null ? "" : " " + esc(L("In your stock: {0}.", gkg(msg.before_g)))}`, btn("keep", L("Don't take it")) + btn("take", L("Take it"), "primary"));
     });
-    count(msg.rest_g);
+    count(msg.rest_g); tell(msg.rest_g);
     if (!calm()) q(".wglring").animate([{ transform: "scale(1)" }, { transform: "scale(1.07)" }, { transform: "scale(1)" }], { ...motion.S.nudge, delay: 620 });
     if (!taken || used) return;
     const bar = q(".wglbar i"); if (!bar) return later(6000, () => end());

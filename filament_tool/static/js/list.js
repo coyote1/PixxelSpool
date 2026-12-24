@@ -115,6 +115,8 @@ function drawSpoolList() {
 document.addEventListener("click", (e) => {
   const h = e.target.closest("#storage .cabfold"); if (!h || e.target.closest("button, a, .climchip")) return;
   const k = h.dataset.fold; if (!k) return;
-  cabClosed.has(k) ? cabClosed.delete(k) : cabClosed.add(k);
-  setPref("cabClosed", JSON.stringify([...cabClosed])); drawStorage();
+  const open = cabClosed.has(k);
+  open ? cabClosed.delete(k) : cabClosed.add(k);
+  setPref("cabClosed", JSON.stringify([...cabClosed])); h.classList.toggle("open", open);
+  foldSection(() => document.getElementById(k === "overflow" ? "overflow" : "cab-" + k), open, drawStorage);
 });

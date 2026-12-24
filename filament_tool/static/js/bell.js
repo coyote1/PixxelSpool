@@ -5,7 +5,7 @@ const NICON = { ok: "✓", bad: "!", warn: "!", info: "i" };
 function setBell(n) {
   if (!n) return;
   const first = bell.last === null;
-  if (!first && n.last > bell.last && n.unread > bell.unread) { beep("note"); loadBell(true); }
+  if (!first && n.last > bell.last && n.unread > bell.unread) loadBell(true);
   bell.unread = n.unread; bell.last = n.last;
   const b = $("#bell .badge");
   b.hidden = !n.unread; b.textContent = n.unread > 9 ? "9+" : n.unread;
@@ -21,7 +21,8 @@ function ago(ts) {
 }
 const ntext = (n) => ["print", "printer"].includes(n.kind) && !/^(Button at|Planned print not)/.test(n.title) ? L(n.title, ...(n.args || [])) : L(n.title, ...(n.args || []).map((a) => (typeof a === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
 async function loadBell(toastNew = false) {
-  try { const r = await api("api/notices"); bell.items = r.items.filter((n) => !bell.gone.has(n.id)); } catch (e) { return; }
+  try { const r = await api("api/notices"); bell.items = r.items.filter((n) => !bell.gone.has(n.id)); } catch (e) { if (toastNew) beep("note"); return; }
+  if (toastNew) beep(bell.items[0]?.kind === "print" && /^Print finished/.test(bell.items[0].title) ? "done" : "note");
   // not when the same text shows already (with its own button, e.g. "Undo" after an automatic assignment)
   const n = bell.items[0], shown = $("#toast");
   if (toastNew && n && !n.read && spoolPage?.step !== "in" && (shown.hidden || !shown.textContent.startsWith(ntext(n)))) toast(ntext(n));
@@ -215,6 +216,7 @@ $("#bell .bellbtn").onclick = async (e) => {
   if (open) $("#stats").classList.remove("open");      // one menu at a time
   if (!open) return;
   const bb = el.querySelector(".bellbody");
+  if (!bb.firstChild) { bb.innerHTML = `<div class="bellhead"></div><ul></ul>`; bindBell(bb); bellHead(); }      // the heading at once, not an empty strip until the list is there
   fitPop(bb); bb.classList.add("fresh"); clearTimeout(bb.freshT); bb.freshT = setTimeout(() => bb.classList.remove("fresh"), 700);
   await loadBell();
   fitPop(el.querySelector(".bellbody"));

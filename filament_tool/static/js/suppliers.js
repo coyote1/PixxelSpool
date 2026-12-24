@@ -393,13 +393,14 @@ async function loadParts() {
   const box = $("#partbox"); if (!box) return;
   let r; try { r = await api("api/parts"); PARTS = r.parts; PART_KINDS = r.kinds || {}; } catch (e) { return; }
   drawShopTabs();
+  const from = (r.orders || []).length ? `<button type="button" class="small" id="partFrom">${L("From orders")}</button>` : "";
   box.innerHTML = `<div class="optcard ordlist">${PARTS.map((p) => {
     const tags = [p.low ? `<span class="oinvtag oclaim open">${esc(L("Low"))}</span>` : "", p.worn ? `<span class="oinvtag oclaim open">${esc(L("Replace"))}</span>` : ""].join("");
-    const where = (p.mounted || []).map((m) => L("{0}: {1} h", m.printer, partHrs(m.hours))).join(" · ");
+    const where = (p.mounted || []).map((m) => L("{0}: {1} h", m.printer, partHrs(m.hours)).replace(/ (\S+)$/, "\u00a0$1")).join(" · ");
     return `<button type="button" class="ordrow" data-part="${esc(p.id)}"><span class="ohead"><b>${esc(p.name)}</b>${tags}
       <small class="ohint oxline"><span class="oitems">${esc([L("{0} in stock", p.qty), +p.min ? L("minimum {0}", p.min) : "", where].filter(Boolean).join(" · "))}</span></small></span>
-      ${p.price != null ? `<b class="otot">${money(p.price)}</b>` : ""}${CHEV}</button>`; }).join("") || `<p class="sub crnote">${esc(L("No spare parts yet. Add nozzles, build plates or other parts, or take them over from an order without filament."))}</p>`}
-    <div class="optfoot"><button class="small" id="partAdd">+ ${L("Add part")}</button>${(r.orders || []).length ? `<button class="small" id="partFrom">${L("From orders")}</button>` : ""}</div></div>`;
+      ${p.price != null ? `<b class="otot">${money(p.price)}</b>` : ""}${CHEV}</button>`; }).join("") || blankCard("wrench", L("No spare parts yet"), L("Nozzles, build plates, fans: how many you have, and a notice before you run out."), "", "", `<button type="button" class="primary" id="partAdd">${L("Add part")}</button>${from}`)}
+    ${PARTS.length ? `<div class="optfoot"><button class="small" id="partAdd">+ ${L("Add part")}</button>${from}</div>` : ""}</div>`;
   box.querySelectorAll("[data-part]").forEach((b) => (b.onclick = () => partDialog(PARTS.find((p) => p.id === b.dataset.part))));
   $("#partAdd").onclick = () => partDialog(null);
   if ($("#partFrom")) $("#partFrom").onclick = () => partsPick();

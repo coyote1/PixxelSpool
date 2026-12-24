@@ -25,6 +25,16 @@ document.querySelectorAll("#shoptabs [data-shp]").forEach((b) => (b.onclick = ()
   shopTab = b.dataset.shp; setPref("shopTab", shopTab); drawShopTabs();
   const p = document.querySelector(`#shop [data-shpage="${shopTab}"]`); ordFitItems(p); fadeView(p);
 }));
+// nothing there yet: a quiet picture, what it is, one sentence and the way on. go: "catalog", "storage" or a tab of this page
+const blankCard = (ico, title, text, go = "", label = "", more = "") => `<div class="blank">${icon(ico)}<b>${esc(title)}</b><p class="sub">${esc(text)}</p>${go || more ? `<div class="blankgo">${go ? `<button type="button" class="primary" data-blankgo="${go}">${esc(label)}</button>` : ""}${more}</div>` : ""}</div>`;
+document.addEventListener("click", (e) => {
+  const go = e.target.closest?.("[data-blankgo]")?.dataset.blankgo; if (!go) return;
+  if (["catalog", "storage"].includes(go)) showView(go); else shopGo(go);
+});
+// phone: help and settings stand beside "Record an order", so that the four tabs have the whole row
+const shopSlim = matchMedia("(max-width: 700px)");
+const shopIcons = () => $(shopSlim.matches ? ".shopacts" : ".shopbar")?.append($("#ordHelp"), $("#shopGear"));
+shopSlim.addEventListener("change", () => { shopIcons(); chipInView($("#shoptabs")); }); shopIcons();
 function drawShopKpis() {
   const box = $("#shopkpis"); if (!box) return;
   const sh = insights?.shopping || {}, ord = (sh.noted || []).filter((x) => x.state === "ordered"), goods = sh.goods_orders || [];
@@ -33,15 +43,17 @@ function drawShopKpis() {
   const tile = (go, ico, label, val, note, cls = "", more = "") => `<button type="button" class="shopkpi ${cls}" data-kgo="${go}"><span class="sub">${icon(ico)}<span>${esc(label)}</span></span><b>${val}</b>${more}<small class="sub">${esc(note)}</small></button>`;
   const way = tile("orders", "truck", L("Underway"), n ? esc(Lp(n, "{0} spool", "{0} spools")) : goods.length ? esc(Lp(goods.length, "{0} order", "{0} orders")) : "0",
     n || goods.length ? [n ? Lp(orders, "{0} order", "{0} orders") : "", parcels ? Lp(parcels, "{0} parcel", "{0} parcels") : L("Not shipped yet")].filter(Boolean).join(" · ") : L("Nothing ordered"));
-  const b = ordData?.budget; let bud = "";
-  if (b) {
+  const b = ordData?.budget || { budget: SET().budget, spent: null, month: isoDay(new Date()).slice(0, 7) }; let bud = "";      // the tile is there before its numbers, so nothing jumps
+  {
     const lim = +b.budget > 0, pct = lim ? b.spent / b.budget * 100 : 0, left = b.budget - b.spent, month = new Date(b.month + "-01T12:00").toLocaleDateString(LANG, { month: "long" });
-    bud = tile("budget", "cash", lim ? L("Budget for {0}", month) : L("Spent in {0}", month), esc(money(b.spent)),
-      !lim ? L("Set a monthly budget") : (left >= 0 ? L("{0} left", money(left)) : L("{0} over budget", money(-left))), pct >= 100 ? "over" : pct >= 90 ? "near" : "",
+    bud = tile("budget", "cash", lim ? L("Budget for {0}", month) : L("Spent in {0}", month), b.spent == null ? "–" : esc(money(b.spent)),
+      b.spent == null ? "\u00a0" : !lim ? L("Set a monthly budget") : (left >= 0 ? L("{0} left", money(left)) : L("{0} over budget", money(-left))), pct >= 100 ? "over" : pct >= 90 ? "near" : "",
       lim ? `<span class="budgetbar" role="progressbar" aria-label="${esc(L("{0} of {1}", money(b.spent), money(b.budget)))}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.min(100, Math.round(pct))}"><i style="width:${Math.min(100, pct).toFixed(1)}%"></i></span>` : "");
   }
   const cr = ordData ? ordData.credits : +SET().credits || 0, pend = ordData ? ordData.pending_sum : credPending();
-  setHtml(box, way + bud + tile("credits", "tag", L("Bambu Lab credits"), credNum(cr), pend ? L("+{0} pending", credNum(pend)) : money(cr / 100)));
+  setHtml(box, way + bud + tile("credits", "tag", L("Bambu Lab credits"), credNum(cr), pend ? L("+{0} pending", credNum(pend)) : cr ? money(cr / 100) : L("Compare with Bambu Lab")));
+  // nothing bought yet: no row of zeros, the tiles only say what they are for
+  box.classList.toggle("bare", !!ordData && !ordData.orders.length && !n && !goods.length && !+b.budget && !+b.spent && !cr && !pend);
   // "Scan delivery": one order on its way starts right away, of several a menu lets you choose
   const gs = ordGroups(), sc = $("#shopScan"), name = (g) => { const p = g.items[0]; return p.order_date ? L("Order of {0}", dateShort(p.order_date)) : L("Marked as ordered"); };
   sc.hidden = !gs.length;
@@ -97,8 +109,8 @@ async function loadOrders() {
   const list = d.orders.filter((o) => !way.has(o.id)).slice(0, 8);
   ordData = d; drawShopKpis();
   CLAIMS = d.claims || [];
-  box.innerHTML = `${openClaims(d.orders)}<div class="ordhead"><h3>${L(way.size ? "Earlier orders" : "Orders")}</h3>${d.orders.length > list.length ? `<button class="small" id="ordMore">${L("Show all ({0})", d.orders.length)}</button>` : ""}</div>
-    <div class="optcard ordlist">${list.map(row).join("") || `<p class="sub crnote">${L(d.orders.length ? "All your orders are still on their way." : "No orders yet. Put colors on the shopping list and record the order, or import an invoice.")}</p>`}</div>`;
+  box.innerHTML = `${openClaims(d.orders)}<div class="ordhead"${d.orders.length ? "" : " hidden"}><h3>${L(way.size ? "Earlier orders" : "Orders")}</h3>${d.orders.length > list.length ? `<button class="small" id="ordMore">${L("Show all ({0})", d.orders.length)}</button>` : ""}</div>
+    <div class="optcard ordlist">${list.map(row).join("") || (d.orders.length ? `<p class="sub crnote">${L("All your orders are still on their way.")}</p>` : blankCard("box", L("No orders yet"), L("Put colors on the shopping list and record the order, or import an invoice."), "catalog", L("To the colors")))}</div>`;
   if ($("#ordMore")) $("#ordMore").onclick = () => ordArchive(d);
   $("#credCmp").onclick = () => credReconcile(d);
   $("#credHist").onclick = () => credHistory();

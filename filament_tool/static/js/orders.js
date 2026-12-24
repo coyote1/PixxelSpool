@@ -68,56 +68,6 @@ async function askMinStock(pid, name) {
   try { insights = await api("api/minstock", { method: "POST", body: { product_id: pid, n } }); await refresh(); toast(L("Saved")); return true; }
   catch (e) { toast(e.message); return false; }
 }
-// folds glide open and shut instead of jumping: the box's height follows, the new content fades in.
-// While it shrinks the content stays; a fold tapped again mid-way first jumps to the end of the last glide.
-// beta.1: no height animation any more. Animating the height moves every glass card below the fold on each
-// frame, and WebKit (the Mac app, Safari) has to blur them again each time: the fold stuttered. Now the box
-// takes its new size at once; opening fades the new content in (fadeInParts), closing first fades the
-// content out (parts) and then collapses.
-function slideHeight(el, h0, h1, done, parts = []) {
-  el._foldEnd?.();
-  const list = parts.filter((x) => x?.animate);
-  if (h1 >= h0 - 2 || CALM.matches || !el.isConnected || !list.length) { done?.(); return; }
-  const anims = list.map((x) => x.animate([{ opacity: 1, transform: "none" }, { opacity: 0, transform: "translateY(-4px)" }],
-    { duration: 140, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
-  const end = () => { if (el._foldEnd !== end) return; el._foldEnd = null; done?.(); anims.forEach((x) => x.cancel()); };
-  el._foldEnd = end; anims[0].onfinish = end;
-}
-function fadeInParts(parts) {
-  if (CALM.matches) return;
-  parts.forEach((x, i) => x?.animate?.([{ opacity: 0, transform: "translateY(-6px)" }, { opacity: 1, transform: "none" }],
-    { duration: 300, delay: 40 + i * 30, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" }));
-}
-// a box that shows its body with a class (AMS, climate, shopping list, options …)
-function foldTo(box, open, cls = "open") {
-  if (!box) return;
-  box._foldEnd?.();
-  if (box.classList.contains(cls) === open) return;
-  if (CALM.matches || !box.getClientRects().length) { box.classList.toggle(cls, open); return; }
-  const h0 = box.getBoundingClientRect().height;
-  box.classList.toggle(cls, open);
-  const h1 = box.getBoundingClientRect().height;
-  if (!open) box.classList.add(cls);
-  const parts = [...box.querySelectorAll(":scope > .foldbody, :scope > ul, :scope > #log")];
-  slideHeight(box, h0, h1, () => { if (!open) box.classList.remove(cls); }, parts);
-  if (open) fadeInParts(parts);
-}
-// <details> the same way (hotend rack, external spools, serial number, help texts …)
-document.addEventListener("click", (e) => {
-  const sm = e.target.closest("summary"), d = sm?.parentElement;
-  if (!d || d.tagName !== "DETAILS" || d.querySelector(":scope > summary") !== sm || CALM.matches) return;
-  const ctl = e.target.closest("a, button, input, select, label");
-  if (ctl && sm.contains(ctl)) return;
-  e.preventDefault();
-  d._foldEnd?.();
-  const h0 = d.getBoundingClientRect().height, open = !d.open;
-  d.open = open;
-  const h1 = d.getBoundingClientRect().height;
-  if (!open) d.open = true;
-  const parts = [...d.children].filter((x) => x !== sm);
-  slideHeight(d, h0, h1, () => { if (!open) d.open = false; }, parts);
-  if (open) fadeInParts(parts);
-});
 function foldHead(id, title, sum, open) {
   return `<h3 class="fold" id="${id}">${title} <span class="sub foldsum">${sum}</span><span class="chev">›</span></h3>`;
 }
@@ -862,11 +812,14 @@ function drawInsights() {
   if ($("#contsbox")) drawConts();      // the suggestions for cans come with the insights
   // drying (storage view)
   const dry = insights.drying, dn = $("#drynote");
-  dn.hidden = !dry.length;
+  dn.hidden = !dry.length || todayOn("dry") && !dryOpen;      // "Today" says it already: the list only opens from there
   dn.classList.toggle("open", dryOpen);
   setHtml(dn, foldHead("dryfold", L("Drying recommended"), T("spools", dry.length)) +
     `<div class="foldbody">` + dry.map((sp) => `<span class="chip" data-spool="${sp.id}">${sw(sp)}${title(sp)} · ${L("open for {0} days", sp.open_days)}</span>`).join("") + `</div>`);
-  $("#dryfold").onclick = () => { dryOpen = !dryOpen; foldTo(dn, dryOpen); };
+  $("#dryfold").onclick = () => {
+    dryOpen = !dryOpen; if (!todayOn("dry")) return foldTo(dn, dryOpen);
+    slideHeight(dn, dn.offsetHeight, 0, () => { dn.hidden = true; }, [dn]);
+  };
   // shopping list (colors view)
   const sh = insights.shopping, noted = sh.noted || [], below = sh.below_min || [], n = noted.length + below.length + sh.low.length + sh.used_up.length, se = $("#shopping");
   const onList = noted.filter((p) => p.state !== "ordered").length + below.length;   // #73: orders have a card of their own
@@ -897,7 +850,7 @@ function drawInsights() {
 
     (sh.used_up.length ? `<h4>${L("Used up")}</h4><ul class="shop">${sh.used_up.map((p) => chipP(p).replace(/<\/li>$/,
       `<button class="small" data-uphide="${p.id}" data-upat="${esc(p.emptied || "")}" title="${esc(L("Remove from the list"))}" aria-label="${esc(L("Remove from the list"))}">✕</button></li>`)).join("")}</ul>` : "") +
-    (n ? "" : `<p class="sub">${L("The list is empty. Tap a color in the catalog to add it.")}</p>`) + `</div>`);
+    (n ? "" : blankCard("list", L("Nothing on the shopping list"), L("Tap + at a color to put it on the list."), "catalog", L("To the colors"))) + `</div>`);
   // #73: running orders
   const oe = $("#orders"), goods = sh.goods_orders || [];     // orders without filament on their way too
   oe.hidden = !ordered.length && !goods.length;

@@ -7,7 +7,7 @@
 :root { --sa-top: max(0px, env(safe-area-inset-top, 0px) - var(--fr-top, 0px)); --sa-right: max(0px, env(safe-area-inset-right, 0px) - var(--fr-right, 0px));
   --sa-bottom: max(0px, env(safe-area-inset-bottom, 0px) - var(--fr-bottom, 0px)); --sa-left: max(0px, env(safe-area-inset-left, 0px) - var(--fr-left, 0px)); }
 :root {
-  --bg: #f6f5f2; --card: #fff; --ink: #1d1d1b; --quiet: #6b6a65; --line: #dddad3;
+  --muted: var(--quiet); --bg: #f6f5f2; --card: #fff; --ink: #1d1d1b; --quiet: #6b6a65; --line: #dddad3;
   --accent: #1f6feb; --accent-ink: var(--accent); --on-accent: #fff;   /* the color itself, as text, and the writing on it (own accent color: accentCss in app.js) */
   --good: #1a7f37; --warn: #b26b00; --bad: #c62828; --empty: #ecebe7;
 }

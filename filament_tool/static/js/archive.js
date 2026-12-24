@@ -30,6 +30,11 @@ function drawPriceChart() {
   const rows = series.flatMap((s) => s.pts.map((p) => ({ ...p, kind: s.name }))).sort((a, b) => t(b.day) - t(a.day));
   const open = !!el.querySelector(".phtable[open]"), refY = h.line_price != null ? y(h.line_price) : 0;
   phW = el.clientWidth;
+  // the name of the dashed line: at the end and on the side of it where no point is near
+  const dots = all.map((p) => [x(p.day), y(p.price)]), refAt = [["end", -6], ["end", 15], ["start", -6], ["start", 15]].map(([a, dy]) => {
+    const cx = a === "end" ? W - 60 : pl + 64, cy = refY + dy - 4;
+    return { a, dy, free: cy > pt && cy < base - 4 ? Math.min(99, ...dots.map((d) => Math.max(Math.abs(d[0] - cx) / 6, Math.abs(d[1] - cy)))) : -1 };
+  }).reduce((m, c) => (c.free > m.free + 4 ? c : m));
   el.innerHTML = `<div class="phread"></div><svg class="phsvg" viewBox="0 0 ${W} ${H}" tabindex="0" role="img" aria-label="${esc(L("Price history"))} ${esc(h.line)}">
     <defs>${series.map((s) => `<linearGradient id="phg-${s.key}" class="ph-${s.key}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity=".22"/><stop offset="1" stop-opacity="0"/></linearGradient>`).join("")}</defs>
     ${ticks.map((v, i) => `<line class="phgrid${i ? "" : " b"}" x1="${pl}" x2="${W}" y1="${y(v).toFixed(1)}" y2="${y(v).toFixed(1)}"/><text class="phax" x="${pl - 8}" y="${(y(v) + 4).toFixed(1)}" text-anchor="end">${esc(lab(v))}</text>`).join("")}
@@ -37,7 +42,7 @@ function drawPriceChart() {
     ${series.map((s, i) => { const p = s.pts.map((q) => [x(q.day), y(q.price)]), d = softPath(p); return p.length > 1 && i === 0 ? `<path class="phfill" fill="url(#phg-${s.key})" d="${d}L${p[p.length - 1][0].toFixed(1)} ${base}L${p[0][0].toFixed(1)} ${base}Z"/>` : ""; }).join("")}
     <line class="phcross" y1="${pt}" y2="${base}" x1="0" x2="0" visibility="hidden"/>
     ${series.map((s) => `<g class="ph-${s.key}">${s.pts.length > 1 ? `<path class="phline" d="${softPath(s.pts.map((q) => [x(q.day), y(q.price)]))}"/>` : ""}${s.pts.map((q) => `<circle class="phdot" data-d="${q.day}" cx="${x(q.day).toFixed(1)}" cy="${y(q.price).toFixed(1)}" r="4"/>`).join("")}</g>`).join("")}
-    ${h.line_price != null ? `<text class="phax phreft" x="${W}" y="${(refY - 6).toFixed(1)}" text-anchor="end">${esc(L("Line price"))} ${esc(money(h.line_price))}</text>` : ""}
+    ${h.line_price != null ? `<text class="phax phreft" x="${refAt.a === "end" ? W : pl + 4}" y="${(refY + refAt.dy).toFixed(1)}" text-anchor="${refAt.a}">${esc(L("Line price"))} ${esc(money(h.line_price))}</text>` : ""}
     ${show.map((d, i) => `<text class="phax" x="${x(d).toFixed(1)}" y="${H - 6}" text-anchor="${show.length === 1 ? "middle" : i === 0 ? "start" : i === show.length - 1 ? "end" : "middle"}"${show.length > 1 && i === 0 ? ` dx="-5"` : i && i === show.length - 1 ? ` dx="${pr}"` : ""}>${esc(yrs ? dateShort(d) : fmtDayShort(new Date(d + "T12:00")))}</text>`).join("")}
   </svg>
   <details class="phtable"${open ? " open" : ""}><summary>${L("As a table")}<span class="chev" aria-hidden="true">›</span></summary><table><thead><tr><th>${L("Delivery")}</th>${series.length > 1 ? `<th></th>` : ""}<th class="num">${L("Spools")}</th><th class="num">${L("Price")}</th></tr></thead><tbody>${rows.map((p) => `<tr><td>${esc(dateShort(p.day))}</td>${series.length > 1 ? `<td>${esc(p.kind)}</td>` : ""}<td class="num">${p.spools}</td><td class="num">${esc(money(p.price))}</td></tr>`).join("")}</tbody></table></details>`;
@@ -61,7 +66,7 @@ const fileStem = (n) => String(n || "").replace(/(\.gcode)?\.3mf$/i, "");
 const fmtSize = (b) => b >= 2 ** 30 ? L("{0} GB", (b / 2 ** 30).toLocaleString(LOCALE, { maximumFractionDigits: 1 }))
   : b >= 2 ** 20 ? L("{0} MB", Math.round(b / 2 ** 20).toLocaleString(LOCALE)) : L("{0} KB", Math.max(1, Math.round((b || 0) / 2 ** 10)).toLocaleString(LOCALE));
 async function loadArchive() {
-  try { arcData = await api("api/archive"); setPrintTags(arcData.tags); } catch (e) { arcData = null; }
+  try { arcData = await api("api/archive"); prnFail.files = ""; setPrintTags(arcData.tags); } catch (e) { arcData = null; prnFail.files = tr(e.message); }
   drawArchive(); drawPrintBtns();
   if ($("#arcuse")) $("#arcuse").textContent = arcData ? L("{0} of {1} used", fmtSize(arcData.bytes), fmtSize(arcData.limit)) : "";
 }
@@ -72,6 +77,9 @@ let arcPrn = "", arcQ = "";
 // file once, and "lapse", the timelapse videos of the printers. Printer and search count for all of them
 let prnMode = ["files", "lapse"].includes(pref("prnMode", "log")) ? pref("prnMode", "log") : "log", prnLog = null, prnAsk = 0, prnWait = 0, prnCalm = 0;
 const PRN_PART = 60;
+// a list that could not be loaded says so and offers to try again (the reason, by view)
+const prnFail = { log: "", files: "", lapse: "" };
+const prnFailed = () => jobEmpty("alert", L("The list could not be loaded."), prnFail[prnMode], `<button type="button" data-prnretry>${esc(L("Try again"))}</button>`);
 const prnLogOpen = () => listDlg?.which === "arctool" && prnMode === "log";
 function openPrints(mode) {
   if (mode) { prnMode = mode; setPref("prnMode", mode); }
@@ -81,11 +89,11 @@ function openPrints(mode) {
 // more: the next part; anew: another search or printer, from the first part (what is there stays until the answer comes)
 async function loadPrnLog(more = false, anew = false) {
   const n = ++prnAsk, have = prnLog?.prints || [], q = new URLSearchParams({ printer: arcPrn, q: arcQ.trim(), offset: more ? have.length : 0, limit: more || anew ? PRN_PART : Math.max(PRN_PART, have.length), ...markQuery() });
-  let d; try { d = await api(`api/prints/list?${q}`); } catch (e) { if (n === prnAsk) toast(tr(e.message)); return; }
+  let d; try { d = await api(`api/prints/list?${q}`); } catch (e) { if (n === prnAsk) { if (prnLog) toast(tr(e.message)); else { prnFail.log = tr(e.message); drawArchive(); } } return; }
   const rest = prnCalm - performance.now(); if (rest > 0) await new Promise((r) => setTimeout(r, rest));
   if (n !== prnAsk) return;      // typed on meanwhile
   if (more) { const ids = new Set(have.map((p) => p.id)); d.prints = [...have, ...d.prints.filter((p) => !ids.has(p.id))]; }
-  prnLog = d; setPrintTags(d.tags); drawArchive();
+  prnLog = d; prnFail.log = ""; setPrintTags(d.tags); drawArchive();
 }
 // after a change to a print: everything that shows it
 function printsChanged() {
@@ -100,11 +108,14 @@ const prnSums = (p) => `<span class="prnsums"><b${!p.grams ? ` title="${esc(L("N
 const prnTiles = (d) => `<div class="kpis arckpis prnkpis">${[[L("Prints"), d ? d.count : "–"], [L("Usage"), d?.grams ? gkg(d.grams) : "–"],
   [L("Costs"), d?.cost != null && d.grams ? (d.unpriced ? "≥ " : "") + money(d.cost) : "–", ihelp(L("Costs are estimates from the information available (filament used and spool prices). Electricity, purge waste (flushing) and the prime tower are not included."))],
   [L("Successful"), d?.count ? `${Math.floor(100 * (d.count - (d.failed || 0)) / d.count)} %` : "–"]].map(([l, v, i]) => `<div class="kpi"><span class="sub">${i ? withI(esc(l), i) : esc(l)}</span><b>${esc(String(v))}</b></div>`).join("")}</div>`;
+const prnFiltered = () => !!(arcPrn || arcQ.trim() || markFiltered());
+const prnNone = () => jobEmpty("search", L("Nothing found."));
 // the history: a block per day with its sums, each print a small card (picture, name, when and where, colors, amount)
 function prnLogHtml() {
   const d = prnLog;
+  if (!d && prnFail.log) return prnFailed();
   if (!d) return `${prnTiles(d)}<ul class="prncards" aria-hidden="true">${`<li class="prncard ghost"><span class="pthumb none"></span><span class="prnbox"><i></i><i></i></span></li>`.repeat(12)}</ul>`;
-  if (!d.prints.length) return `<p class="sub">${esc(arcPrn || arcQ.trim() || markFiltered() ? L("Nothing found.") : L("From now on every finished print is recorded with usage and cost (needs the direct printer connection)."))}</p>`;
+  if (!d.prints.length) return prnFiltered() ? prnNone() : jobEmpty("list", L("No prints yet"), L("From now on every finished print is recorded with usage and cost (needs the direct printer connection)."), hasPrinter() ? "" : `<button type="button" class="primary" data-prnaddpr>${esc(L("Add printer"))}</button>`);
   const days = new Map(); for (const p of d.prints) { const k = logDay(p.ts); days.set(k, [...(days.get(k) || []), p]); }
   const card = (p) => `<li data-print="${p.id}" class="prow prncard" tabindex="0" role="button">${p.thumb ? printThumb(p) : `<span class="pthumb none" aria-hidden="true">${icon("file")}</span>`}<span class="prnbox">
       <b class="prnname" title="${esc(p.name || "")}">${p.star ? `<span class="starmini" role="img" aria-label="${esc(L("With a star"))}">${MARK_STAR}</span>` : ""}${esc(p.name || L("Print job"))}</b>
@@ -140,7 +151,7 @@ function drawArcGrid() {
   const fs = (arcData?.files || []).filter((f) => (!arcPrn || (f.printers || []).includes(arcPrn)) && markFits(f)
     && (!q || [fileStem(f.name), f.model, f.design?.by, f.design?.title, ...(f.tags || []).map(tagName), ...(f.printers || []), ...(f.plates || []).flatMap((x) => (x.filaments || []).map((fe) => fe.type))].join(" ").toLowerCase().includes(q)))
     .sort((a, b) => arcWhen(b).localeCompare(arcWhen(a)));
-  grid.innerHTML = fs.map(arcCard).join("") || `<p class="sub">${esc(L("Nothing found."))}</p>`;
+  grid.innerHTML = fs.map(arcCard).join("") || prnNone();
   // ARC-11: a file without a plate picture gets an empty frame, not a broken image
   grid.querySelectorAll(".arcpic img").forEach((i) => (i.onerror = () => { const f = i.closest(".arcpic"); f.classList.add("none"); f.innerHTML = icon("file"); }));
   grid.querySelectorAll("[data-arc]").forEach((c) => (c.onclick = c.onkeydown = (e) => {
@@ -157,7 +168,7 @@ function drawArchive() {
   const box = $("#arclist"); if (!box) return;
   const log = prnMode === "log", lapse = prnMode === "lapse", fs = arcData?.files || [];
   $("#arcnote").textContent = "";
-  $("#arcclear").closest(".actions").hidden = log || lapse || !fs.length;
+  $("#arcclear").closest(".actions").hidden = log || lapse || !fs.length || prnFiltered();      // a filtered view shows a part, the button would empty all
   const prns = [...new Set([...(prnLog?.printers || []), ...fs.flatMap((f) => f.printers || []), ...(lapData?.printers || []).map((p) => p.name)])].sort((a, b) => a.localeCompare(b));
   if (arcPrn && prnLog && arcData && !prns.includes(arcPrn)) { arcPrn = ""; if (log) loadPrnLog(); }
   // the bar stays as it is (the search keeps its focus), only what is below changes
@@ -171,12 +182,16 @@ function drawArchive() {
       if (m && m.dataset.prnmode !== prnMode) { prnMode = m.dataset.prnmode; setPref("prnMode", prnMode); drawArchive(); if (prnMode === "log") loadPrnLog(); else if (prnMode === "lapse") loadLapse(); else loadArchive(); }
       if (p && p.dataset.arcprn !== arcPrn) { arcPrn = p.dataset.arcprn; drawArchive(); if (prnMode === "log") loadPrnLog(false, true); }
       if (markFilterClick(e)) return;
+      if (e.target.closest("[data-prnretry]")) { prnFail[prnMode] = ""; drawArchive(); return void (prnMode === "log" ? loadPrnLog() : prnMode === "files" ? loadArchive() : loadLapse()); }
+      if (e.target.closest("[data-prnaddpr]")) { closeListDlg(true); openOpt("bambutool"); $("#bbAdd").click(); return; }
       const more = e.target.closest("[data-prnmore]"); if (more) { more.disabled = true; loadPrnLog(true); }
     };
   }
   setHtml(box.querySelector(".prnseg"), seg(L("View"), [["log", L("History")], ["files", L("Files")], ["lapse", lapData?.videos.some(lapRec) ? L("Videos") : L("Timelapses")]], prnMode, "data-prnmode"));
   setHtml(box.querySelector(".prnprn"), prns.length > 1 ? seg(L("Printer"), ["", ...prns].map((p) => [p, p || L("All printers")]), arcPrn, "data-arcprn") : "");
   setHtml(box.querySelector(".prnmarks"), lapse ? "" : markBar(prnLog?.stars || fs.some((f) => f.star)));
+  // nothing at all in this view: nothing to search
+  box.querySelector(".arcsearch").hidden = !prnFiltered() && (log ? prnLog ? !prnLog.prints.length : !!prnFail.log : lapse ? lapData ? !lapData.videos.length : !!prnFail.lapse : arcData ? !fs.length : !!prnFail.files);
   const body = box.querySelector(".prnbody");
   if (log) {
     const tr0 = prnLog?.trash ? `<p class="ptrash"><button type="button" data-ptrash>${esc(L("Deleted ({0})", prnLog.trash))}</button></p>` : "";
@@ -186,7 +201,8 @@ function drawArchive() {
 }
 function drawPrnFiles(box) {
   const d = arcData, fs = d?.files || []; box._html = null;
-  if (!fs.length) { box.innerHTML = `<p class="sub">${esc(d?.on === false ? L("Keeping print files is off (Options › Print archive).") : L("No print files yet: PixxelSpool keeps the file of every print from now on."))}</p>`; return; }
+  if (!fs.length) { box.innerHTML = !d ? prnFail.files ? prnFailed() : "" : d.on === false ? jobEmpty("file", L("Print files are not kept"), L("The print archive is off."), `<button type="button" class="primary" data-arcopt>${esc(L("Turn it on"))}</button>`)
+    : jobEmpty("file", L("No print files yet"), L("PixxelSpool keeps the file of every print from now on.")); return; }
   const tot = fs.reduce((a, f) => a + (f.prints || 0), 0), top = [...fs].sort((a, b) => (b.prints || 0) - (a.prints || 0) || arcWhen(b).localeCompare(arcWhen(a)))[0];
   const pct = d.limit ? Math.min(100, 100 * d.bytes / d.limit) : 0;
   box.innerHTML = `<div class="kpis arckpis">

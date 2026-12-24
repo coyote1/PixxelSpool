@@ -1,14 +1,9 @@
 /* Appearance, printer card in the new look, today */
-/* Options › App: settings that only apply to this device carry a small note under their name; the "Today" hints in groups */
+/* Options › App: settings that only apply to this device carry a small note under their name */
 .ohint { display: block; font-size: 12px; font-weight: 400; color: var(--quiet); margin-top: 2px; }
 .optrow > span:first-child:has(.ohint) { line-height: 1.3; flex: 1 1 160px; min-width: 0; }
 .optrow > .tgl { flex: none; }
 #viewtool .optrow .tgl { flex: none; }
-.tdygrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 100%), 1fr)); gap: 18px 32px; margin-top: 10px; }
-.tdygrp h4 { margin: 0 0 4px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--quiet); }
-.tgl.tdyrow { display: flex; width: 100%; justify-content: space-between; gap: 14px; padding: 9px 0; border-top: 1px solid var(--line); line-height: 1.3; }
-.tdygrp h4 + .tdyrow { border-top: 0; }
-.tdyrow > span:first-child { flex: 1; min-width: 0; }
 .optrow > span:first-child:has(.ohint) ~ select { flex: none; width: auto; max-width: 50%; }
 
 /* the open printer card in the new design: same tiles as the folded card, temperatures as small tiles, folds as lists */
@@ -49,6 +44,7 @@
   border: 1px solid var(--lg-edge); background: var(--lg-fill); color: var(--ink); font-size: 13px; font-weight: 500; --tc: var(--accent);
   -webkit-backdrop-filter: blur(18px) saturate(180%); backdrop-filter: blur(18px) saturate(180%);
   box-shadow: inset 0 1px 0 var(--lg-hi), 0 2px 8px rgba(0,0,0,.06); transition: transform .2s cubic-bezier(.3,1.3,.5,1), background .15s; }
+.today .tmore { display: none; }
 .today .tchip .icon { width: 17px; height: 17px; color: var(--tc); stroke-width: 2; }
 .today .tchip:hover { border-color: var(--lg-edge); background: var(--lg-strong); }
 .today .tchip:active { transform: scale(.96); }

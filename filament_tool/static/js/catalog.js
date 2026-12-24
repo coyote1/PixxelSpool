@@ -55,7 +55,7 @@ function drawCatalog() {
       canFold ? `<button type="button" class="catchev" aria-expanded="${open}" aria-label="${esc(g.title)}">${CHEV}</button>` : ""}</h3>
       <div class="bar segbar" title="${esc(leg.map((x) => x[0] + " " + x[2]).join(" · "))}"><i class="b-stock" style="width:${pc(g.owned)}"></i><i class="b-way" style="width:${pc(way)}"></i><i class="b-list" style="width:${pc(lst)}"></i></div>${
       !open ? "" : `${way || lst ? `<div class="barleg">${leg.map((x) => `<span class="${x[1]}"><i></i>${x[0]} ${esc(x[2])}</span>`).join("")}</div>` : ""}<div class="colors">${g.show.map(tile).join("")}</div>`}</div>`;
-  }).join("") || `<p class="sub catempty">${L("No colors match this filter.")}</p>`);
+  }).join("") || blankCard("search", L("No colors match this filter."), L("Try another word or show all colors again."), "", "", `<button type="button" data-catreset>${L("Reset")}</button>`));
   const fa = $("#catfoldall"), allShut = groups.every(shut); fa.hidden = !canFold || groups.length < 2;
   fa.title = L(allShut ? "Expand all" : "Collapse all"); fa.setAttribute("aria-label", fa.title); fa.classList.toggle("shut", allShut); fa._ids = groups.map((g) => g.id); fa._open = allShut;
 }
@@ -73,6 +73,10 @@ const saveCatFilter = () => setPref("catFilter", JSON.stringify({ ...catFilter, 
 $("#onlyowned").checked = catFilter.own !== false;
 document.querySelectorAll("#catstate [data-cst]").forEach((b) => (b.onclick = () => { catFilter.state = b.dataset.cst; saveCatFilter(); drawCatalog(); }));
 $("#catmat").onchange = () => { catFilter.mat = $("#catmat").value; saveCatFilter(); drawCatalog(); };
+$("#catlines").addEventListener("click", (e) => {      // nothing found: search and filters back to all colors
+  if (!e.target.closest("[data-catreset]")) return;
+  Object.assign(catFilter, { state: "", mat: "", q: "" }); $("#catq").value = ""; saveCatFilter(); drawCatalog();
+});
 $("#catq").oninput = () => { catFilter.q = $("#catq").value; drawCatalog(); };
 $("#onlyowned").onchange = () => { catFilter.own = $("#onlyowned").checked; saveCatFilter(); drawCatalog(); };
 document.querySelectorAll("#catview [data-cv]").forEach((b) => (b.onclick = () => { if (catFilter.view === b.dataset.cv) return; catFilter.view = b.dataset.cv; saveCatFilter(); drawCatalog(); fadeView($("#catlines")); }));

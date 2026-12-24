@@ -4,20 +4,21 @@ function slotHtml(sl) {
   const k = sl.lock, locked = k && !(k.auto && sp && lockFits(k, sp));      // a storage with fixed slots: the lock only shows on empty ones
   if (!sp && k) {
     const hex = k.product?.hex;
-    return `<div class="slot free locked${SORT.on && sortTouched().has(sl.id) ? " sorted" : ""}" data-slot="${sl.id}" data-locked${hex ? ` style="--lk:${esc(hex.slice(0, 7))}"` : ""} role="button" tabindex="0"
+    return `<div class="slot free locked${SORT.on && sortTouched().has(sl.id) ? " sorted" : ""}" data-slot="${sl.id}" data-locked${hex ? ` style="--lk:${esc(hex.slice(0, 7))}"` : ""} role="button" tabindex="-1"
       title="${esc(L("{0} is locked for {1}.", sl.id, lockName(k)))}">${lockIco(k)}<span class="id">${sl.id}</span><span class="nm">${brkName(k.product ? cname(k.product) : k.line || "")}</span></div>`;
   }
   // kept free for a color on the way: in the preview the plan's slots, otherwise the ones kept since the last tidying up
   const ord = !sp && (SORT.on && SORT.target && !SORT.before ? SORT.ordered?.[sl.id] : sl.keep);
-  if (ord) return `<div class="slot free ordered" data-slot="${sl.id}"${ord === sl.keep ? ` data-kept role="button" tabindex="0"` : ""}${ord?.hex ? ` style="--oc:${esc(ord.hex.slice(0, 7))}"` : ""} title="${esc(L("Kept free for a color on the way") + ": " + ord.line + " " + cname(ord))}"><span class="id">${sl.id}</span><span class="no">${esc(ord.bambu_no ?? "")}</span><span class="nm"><span class="onm">${esc(cname(ord))}</span><span class="ost">${esc(L("ordered"))}</span></span></div>`;
+  if (ord) return `<div class="slot free ordered" data-slot="${sl.id}"${ord === sl.keep ? ` data-kept role="button" tabindex="-1"` : ""}${ord?.hex ? ` style="--oc:${esc(ord.hex.slice(0, 7))}"` : ""} title="${esc(L("Kept free for a color on the way") + ": " + ord.line + " " + cname(ord))}"><span class="id">${sl.id}</span><span class="no">${esc(ord.bambu_no ?? "")}</span><span class="nm"><span class="onm">${esc(cname(ord))}</span><span class="ost">${esc(L("ordered"))}</span></span></div>`;
   if (!sp) return `<div class="slot free${SORT.on && sortTouched().has(sl.id) ? " sorted" : ""}" data-slot="${sl.id}"><span class="id">${sl.id}</span><span class="nm"></span></div>`;
   const cls = ["slot", SORT.on && sortTouched().has(sl.id) ? "sorted" : "", SORT.sel === sp.id ? "picked" : "",
     SORT.target && ((SORT.hold || []).includes(sp.id) || SORT.pin?.[sp.id]) ? "pinned" : "", sp.status === "in_use" ? "inuse" : "", sp.tray_uid ? "" : "unscanned",
 locked ? "haslock" : "", contOf(sp) ? "hascont" : "", sp.ams_slot ? "ams" : "", sp.needs_return ? "toreturn" : "", sp.is_refill ? "refill" : ""].join(" ");
   const style = sp.hex ? `${swBg(sp)};${textOnSp(sp)}` : "";
+  const tip = `${title(sp)} (${esc(sp.bambu_no ?? "–")}) · ${STATUS[sp.status]}${sp.ams_slot ? " · " + esc(amsBadge(sp)) : ""}${sp.needs_return ? " · " + T("toReturn") : ""}${sp.is_refill ? " · " + L("Refill (no spool)") : ""}${k ? " · " + esc(L("locked for {0}", lockName(k))) : ""}${contOf(sp) ? " · " + esc(L("lies in {0}", contName(contOf(sp)))) : ""}`;
   // a spool on the external holder is marked "Ext." instead of "AMS"
   return `<div class="${cls}" style="${style}" data-slot="${sl.id}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}${sp.ams_slot ? ` data-ams="${/^AMS /.test(sp.ams_slot) ? "AMS" : esc(L("Ext."))}"` : ""}
-    title="${title(sp)} (${esc(sp.bambu_no ?? "–")}) · ${STATUS[sp.status]}${sp.ams_slot ? " · " + esc(amsBadge(sp)) : ""}${sp.needs_return ? " · " + T("toReturn") : ""}${sp.is_refill ? " · " + L("Refill (no spool)") : ""}${k ? " · " + esc(L("locked for {0}", lockName(k))) : ""}${contOf(sp) ? " · " + esc(L("lies in {0}", contName(contOf(sp)))) : ""}">
+    role="button" tabindex="-1" aria-label="${esc(sl.id)}: ${tip}" title="${tip}">
     ${sp.is_refill ? `<span class="hatch"></span>` : ""}${locked ? lockIco(k) : ""}${contIco(contOf(sp))}<span class="id">${sl.id}</span><span class="no">${esc(sp.bambu_no ?? "")}</span>
     ${matTag(sp.line)}<span class="nm">${brkName(cname(sp))}</span></div>`;
 }
@@ -117,7 +118,7 @@ function drawStorage() {
     markPick(); markSel();
     return;
   }
-  $("#cabtitle0").innerHTML = cabs[0] ? esc(cabTitle(cabs[0].key)) + climChip(cabs[0].key) + foldBits(cabs[0].key, cabCount(cabs[0].key)) : "";
+  patchHtml($("#cabtitle0"), cabs[0] ? esc(cabTitle(cabs[0].key)) + climChip(cabs[0].key) + foldBits(cabs[0].key, cabCount(cabs[0].key)) : "");
   if (cabs[0] && !cabClosed.has(cabs[0].key) && cabs[0].depth === 2) $("#selmode").insertAdjacentHTML("beforebegin", depthSeg(cabs[0]).replace('class="seg', 'id="depth0" class="seg'));
   if (cabs[0] && !cabClosed.has(cabs[0].key)) $("#selmode").insertAdjacentHTML("afterend", viewMenu(cabs[0]).replace('class="moremenu', 'id="view0" class="moremenu'));
   $("#cabtitle0").className = "cabfold" + (cabs[0] && !cabClosed.has(cabs[0].key) ? " open" : "");
@@ -134,11 +135,11 @@ function drawStorage() {
     return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : depthSeg(c) + `<button class="small selbtn">${L("Select")}</button>` + viewMenu(c) + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace(/cabmode(?=[ "])/, wide ? "cabmode" : "cabmode nodetail")}</span></div>` : "") +
       cabGrid(c, slots, c.depth === 2 ? depthView(c.key) : "front", `id="cab-${esc(c.key)}" ${shut ? "hidden" : ""}`);
   }).join(""));
-  $("#overflow").innerHTML = overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
+  patchHtml($("#overflow"), overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
     `<div class="shelf" data-slot="${sl.id}"><b><span>${T("shelf", sl.cabinet, sl.row)}</span><span class="sub">${T("spools", sl.spools.length)}</span></b>` +
-    sl.spools.map((sp) => `<div class="chip${SORT.on && SORT.start.has(sp.id) && SORT.start.get(sp.id) !== sl.id ? " sorted" : ""}${SORT.sel === sp.id ? " picked" : ""}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}>${sw(sp)}${title(sp)}
+    sl.spools.map((sp) => `<div class="chip${SORT.on && SORT.start.has(sp.id) && SORT.start.get(sp.id) !== sl.id ? " sorted" : ""}${SORT.sel === sp.id ? " picked" : ""}" data-spool="${sp.id}" role="button" tabindex="-1"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}>${sw(sp)}${title(sp)}
       <span class="sub">${esc(sp.bambu_no ?? "")}${sp.is_refill ? " · " + T("refill") : ""}</span></div>`).join("") +
-    `</div>`).join("");
+    `</div>`).join(""));
   const ovN = overview.slots.filter((s) => s.kind === "overflow").reduce((n, s) => n + s.spools.length, 0);
   $("#overflow").hidden = cabClosed.has("overflow");
   $("#overflown").textContent = cabClosed.has("overflow") ? Lp(ovN, "{0} spool", "{0} spools") : "";
@@ -155,8 +156,40 @@ function drawStorage() {
   $("#ovhead .selbtn").hidden = cabClosed.has("overflow");
   markPick(); markSel();
   if (panel?.kind === "spool") highlight(panel.spool.slot_id, false, panel.spool.id);
-  fitCabs(); markBlocks(); markTidy(); markLocks(); markUnscanned();
+  fitCabs(); markBlocks(); markTidy(); markLocks(); markUnscanned(); tileStops();
 }
+// the tiles with the keyboard: each storage (and the reserve) is one stop for Tab, the arrow keys go from tile to tile,
+// Enter opens (search.js). While a place is being chosen they go through the places that can be taken
+const tileAt = {};      // where each one was left
+const tileKey = (x) => x.matches(".chip") ? "s" + x.dataset.spool : x.dataset.slot;
+const tileBoxes = () => [...document.querySelectorAll('#cabs > [id^="cab-"], #overflow')].filter((g) => !g.hidden);
+const tilesOf = (g) => [...g.querySelectorAll(pick ? ".target" : ".slot[role=button], .chip[data-spool]")];
+function tileStops() {
+  for (const g of tileBoxes()) {
+    const all = tilesOf(g), at = all.find((x) => x === document.activeElement) || all.find((x) => tileKey(x) === tileAt[g.id]) || all[0];
+    g.querySelectorAll('[tabindex="0"]').forEach((x) => { if (x !== at) x.tabIndex = -1; });
+    if (at) at.tabIndex = 0;
+  }
+}
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Tab" && view === "storage" && overview) return tileStops();
+  if (e.altKey || e.ctrlKey || e.metaKey || !/^(Arrow|Home$|End$)/.test(e.key) || !e.target.matches?.("#cabs .slot, #overflow .chip, #overflow .shelf")) return;
+  const g = tileBoxes().find((x) => x.contains(e.target)); if (!g) return;
+  const all = tilesOf(g).filter((x) => x.getClientRects().length), i = all.indexOf(e.target), r = e.target.getBoundingClientRect(); let to = null;
+  if (e.key === "Home") to = all[0]; else if (e.key === "End") to = all.at(-1);
+  else if (e.key === "ArrowLeft") to = all[i - 1]; else if (e.key === "ArrowRight") to = all[i + 1];
+  else {      // the next row with a tile, there the one closest to straight above or below
+    const down = e.key === "ArrowDown", mid = r.left + r.width / 2;
+    const far = all.map((x) => { const q = x.getBoundingClientRect(); return { x, dy: down ? q.top - r.bottom : r.top - q.bottom, dx: Math.abs(q.left + q.width / 2 - mid) }; }).filter((q) => q.dy > -4 && q.x !== e.target);
+    const row = Math.min(...far.map((q) => q.dy)); to = far.filter((q) => q.dy < row + 12).sort((a, b) => a.dx - b.dx)[0]?.x;
+  }
+  e.preventDefault(); if (!to) return;
+  tileAt[g.id] = tileKey(to); to.tabIndex = -1; to.focus({ preventScroll: true }); tileStops();
+  const q = to.getBoundingClientRect(); if (q.top < 90 || q.bottom > innerHeight - 90) to.scrollIntoView({ block: "center", behavior: calmOn() ? "auto" : "smooth" });
+});
+document.addEventListener("focusin", (e) => {
+  const t = e.target.matches?.("#cabs .slot, #overflow .chip") && e.target, g = t && t.closest('#cabs > [id^="cab-"], #overflow'); if (g) tileAt[g.id] = tileKey(t);
+});
 // the preview of tidying up: where each block (a line, or a material with its look) starts and ends: every tile of a
 // block gets a frame in the block's color (six colors taking turns), its name is in the tooltip.
 // Storing many spools only into free slots orders nothing: there just the new spools get a frame.

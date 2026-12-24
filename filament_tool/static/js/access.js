@@ -12,7 +12,7 @@ function drawAuth() {
   const pw = (id, ph, ac = "new-password") => `<input id="${id}" type="password" autocomplete="${ac}" placeholder="${esc(ph)}">`;
   const sb = !!authSt.sidebar;     // opened in Home Assistant's sidebar: signed in by HA, no cookie (no sign-out, no passkeys)
   box.innerHTML = authSt.enabled
-    ? `<div class="optrow"><span>${L("Password")}</span><b>${L("On")}</b></div>
+    ? `<div class="optcard"><div class="optrow"><span>${L("Password")}</span><b>${L("On")}</b></div></div>
        ${sb ? `<p class="sub">${L("Opened in Home Assistant: each Home Assistant user signs in here once, then PixxelSpool remembers them. Changing or turning off the password asks for the current one; if you forgot it, switch on “Reset password” in the app's configuration in Home Assistant.")}</p>` : ""}
        <div class="actions"><button id="auCode">${L("New recovery code")}</button>
          ${sb ? "" : `<button id="auOut">${L("Sign out")}</button>`}<button class="danger" id="auOff">${L("Turn off")}</button></div>
@@ -145,7 +145,7 @@ function drawRemote() {
   drawWizPhone();
   const box = $("#remotebox"), r = remoteSt; if (!box || !r) return;
   const btn = (a, t, cls = "") => `<button class="${cls}" data-ra="${a}">${L(t)}</button>`;
-  const sw = (on) => `<div class="optrow"><span>${L("Remote access")}</span><label class="tgl"><input type="checkbox" role="switch" data-rasw ${on ? "checked" : ""} aria-label="${esc(L("Remote access"))}"><span class="tglui" aria-hidden="true"></span></label></div>`;
+  const sw = (on) => `<div class="optcard"><div class="optrow"><span>${L("Remote access")}</span><label class="tgl"><input type="checkbox" role="switch" data-rasw ${on ? "checked" : ""} aria-label="${esc(L("Remote access"))}"><span class="tglui" aria-hidden="true"></span></label></div></div>`;
   let h = "";
   if (!r.installed) {
     h = overview?.host?.kind === "docker" ? dockerTs() : overview?.host?.kind === "windows"

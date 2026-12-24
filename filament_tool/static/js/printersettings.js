@@ -181,7 +181,7 @@ function drawHab() {
       : learning ? `<button class="small" data-habstop>${esc(L("Cancel"))}</button>`
       : `<button class="small" data-hablearn="${esc(pid)}">${esc(b ? L("Teach another") : L("Teach a button"))}</button>`
         + (b ? `<button class="small ghost" data-habdel="${esc(pid)}">${esc(L("Remove"))}</button>` : "");
-    const html = `<span><span class="habtitle">${esc(L("Next-print button"))}</span><small class="ohint">${what}${noHa ? " " + esc(L("Connect Home Assistant first to teach one.")) : ""}</small>${warn}${adv}${err}</span><div class="habact">${act}</div>`;
+    const html = `<span><span class="habtitle">${esc(L("Next-print button"))}</span><small class="ohint">${what}${noHa ? " " + esc(L("Connect Home Assistant first to teach one.")) : ""}</small>${noHa ? "" : warn + adv}${err}</span><div class="habact">${act}</div>`;
     if (row._h !== html) { row._h = html; row.innerHTML = html; }
   });
   clearTimeout(habPoll);

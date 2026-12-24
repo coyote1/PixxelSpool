@@ -109,3 +109,66 @@
   #catalog .color .discmark { grid-column: 1 / -1; }
   #catalog .color .cline + .soldicon { display: none; }
 }
+
+/* nothing there yet: a quiet picture, one sentence, one button (blankCard) */
+.blank { display: grid; justify-items: center; gap: 4px; padding: 34px 20px 32px; text-align: center; }
+.blank > .icon { width: 46px; height: 46px; margin: 0 0 8px; fill: none; stroke: var(--quiet); stroke-width: 1.3; opacity: .75; }
+.blank > b { font-size: 18px; font-weight: 650; line-height: 1.25; text-wrap: balance; }
+.blank > .sub { max-width: 34em; margin: 0; font-size: 14.5px; line-height: 1.45; text-wrap: balance; }
+.blankgo { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.blankgo button { min-height: 44px; margin: 0; padding: 8px 20px; border-radius: 99px; font-size: 15px; }
+#catlines > .blank { padding: 48px 20px; }
+#statsview:has(#stmoney:not([hidden]) > .tool:first-child > .blank, #stusage:not([hidden]) > .tool:first-child > .blank) .statbar { display: none; }      /* no period to choose while there is nothing */
+.ordhead[hidden] { display: none; }
+
+/* Shopping: numbers and what to do */
+#shopkpis.bare > .shopkpi { gap: 5px; } #shopkpis.bare > .shopkpi > b { display: none; }      /* nothing bought yet: no row of zeros */
+.ordlist .ordrow { transition: background .15s; } .ordlist .ordrow:active { transform: none; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+@media (max-width: 700px) {
+  /* what is on its way: number and note on one line */
+  #shopkpis:not(.bare) > :first-child:nth-last-child(3) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: baseline; }
+  #shopkpis:not(.bare) > :first-child:nth-last-child(3) > .sub:first-child { grid-column: 1 / -1; }
+  #shopkpis:not(.bare) > :first-child:nth-last-child(3) > small { text-align: right; }
+  #shopkpis.bare { grid-template-columns: repeat(3, minmax(0, 1fr)); } #shopkpis.bare > .shopkpi { grid-column: auto !important; padding: 11px 10px; }
+  #shopkpis.bare > .shopkpi > .sub:first-child { flex-direction: column; align-items: flex-start; gap: 5px; font-size: 12.5px; line-height: 1.25; color: var(--ink); } #shopkpis.bare > .shopkpi > small { font-size: 12px; line-height: 1.3; }
+  /* one clear action over the whole row (beside it help and settings), below it the others, two or three */
+  #shop .shopacts { display: flex; flex-wrap: wrap; gap: 8px; }
+  #shop .shopacts > * { flex: 1 1 28%; min-width: 0; }
+  #shop .shopacts > #shopNew { order: -2; flex: 1 1 calc(100% - 112px); justify-content: center; min-height: 48px; padding: 8px 12px; gap: 8px; border-radius: 99px; font-size: 15.5px; letter-spacing: -.1px; }
+  #shop .shopacts > .shopico { order: -1; flex: 0 0 48px; width: 48px; height: 48px; min-height: 0; padding: 0; display: grid; place-content: center; border-radius: 50%; } #shop .shopacts > .shopico .icon { width: 21px; height: 21px; }
+  #shop .shopacts > :is(#shopAdd, #invImport), #shop #shopScan > button { flex-direction: column; justify-content: center; gap: 4px; min-height: 52px; padding: 9px 6px; font-size: 13px; line-height: 1.2; text-align: center; hyphens: auto; }
+  #shop #shopScan > button { height: 100%; }
+  #shoptabs { width: 100%; justify-content: space-between; } #shoptabs button { flex: 1 0 auto; min-height: 40px; padding: 6px 5px; font-size: 13px; letter-spacing: -.1px; } #shoptabs .ccnt { margin-left: 3px; font-size: 11.5px; }
+  .shopbar > .grow { display: none; }
+  /* shopping list: state and number below the name, big enough for a thumb */
+  #shopping ul.shop li { gap: 8px; padding: 10px 0; }
+  #shopping ul.shop li .grow { min-width: 8em; }
+  #shopping ul.shop li > select.stsel { min-height: 40px; margin-left: 32px; }
+  #shopping ul.shop .qty { margin-left: auto; gap: 2px; } #shopping ul.shop .qty button { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; font-size: 17px; }
+  #shopping ul.shop li > :is(button, a.btn), .ordbar > button { position: relative; min-height: 36px; } #shopping ul.shop li > :is(button, a.btn)::after, .ordbar > button::after { content: ""; position: absolute; inset: -5px -3px; }
+  /* empty spools: the answer first, how it adds up small below it */
+  .spoolbal { flex-direction: column; align-items: stretch; gap: 6px; border-radius: 16px; }
+  .spoolbal .sbres { flex-direction: row; align-items: baseline; gap: 8px; min-width: 0; text-align: left; } .spoolbal .sbres b { font-size: 24px; } .spoolbal .sbres span { font-size: 15px; }
+  .spoolbal .sbcalc { padding: 0; border: 0; } .spoolbal .sbcalc > .sub { order: -1; }
+  .spoolbal .sbeq { gap: 1px 5px; font-size: 12.5px; color: var(--quiet); } .spoolbal .sbeq b { font-size: 12.5px; }
+  /* what does not fit into a row goes to the next line instead of ending in "…" */
+  :is(#supbox, #partbox) .ordrow .ohint.oxline { white-space: normal; }
+}
+@media (max-width: 359px) { #shopkpis.bare { grid-template-columns: minmax(0, 1fr); } #shopkpis.bare > .shopkpi { flex-direction: row; justify-content: space-between; align-items: center; } #shopkpis.bare > .shopkpi > .sub:first-child { flex-direction: row; align-items: center; } }
+.claimlist > .osec { margin: 0; padding: 12px 14px 2px; }
+:is(#supbox, #partbox) > .sub { margin: 0 4px 10px; }
+/* windows of the page: a badge below the date starts at the edge, small choices are big enough for a thumb */
+.orderdlg .ordrow .oinvtag { margin-left: 0; }
+.kpi.haspick .kpick::before { content: ""; position: absolute; inset: 0; }      /* the whole tile opens the list */
+@media (max-width: 700px) {
+  .ordarc .arcbar .seg button { min-height: 38px; }
+  .ordnew .orditems .ometa button.rfl, #delivbox .rfbtn { position: relative; height: auto; min-height: 28px; padding: 0 11px; } .ordnew .orditems .ometa button.rfl::after, #delivbox .rfbtn::after { content: ""; position: absolute; inset: -8px -4px; }
+}
+/* tablet: the four actions stay on one row, long names break instead of the last button */
+@media (min-width: 701px) and (max-width: 960px) {
+  #shop .shopacts { flex-wrap: nowrap; } #shop .shopacts > * { flex: 0 1 auto; min-width: 0; } #shop .shopacts > #shopNew { flex: none; }
+  #shop .shopacts > :is(#shopAdd, #invImport), #shop #shopScan > button { height: 100%; min-height: 40px; padding: 6px 14px; font-size: 14px; line-height: 1.15; white-space: normal; text-wrap: balance; text-align: center; justify-content: center; } #shop .shopacts > :is(#shopAdd, #invImport) { height: auto; align-self: stretch; }
+}
+@media (min-width: 701px) and (max-width: 860px) { #shop .shopacts > :is(#shopAdd, #invImport) .ico, #shop #shopScan > button .icon { display: none; } #shoptabs button { padding: 6px 9px; font-size: 13.5px; } #shoptabs .ccnt { margin-left: 4px; } }
+@media (max-width: 359px) { #shop .shopacts > #shopNew { flex-basis: calc(100% - 104px); padding: 8px 6px; font-size: 15px; gap: 6px; } #shop .shopacts > .shopico { flex-basis: 44px; width: 44px; height: 44px; align-self: center; } }
+@media (hover: none) { .dtile .qty button { position: relative; } .dtile .qty button::after { content: ""; position: absolute; inset: -9px -5px; } }

@@ -86,28 +86,16 @@ dl.facts .linkbtn { margin-left: 6px; }
 /* price field when storing a spool */
 .pricein { display: flex; align-items: center; gap: 8px; margin: 6px 0 2px; }
 .pricein input { width: 110px; font: inherit; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
-/* multi-select */
-.cabtools { display: inline-flex; gap: 8px; align-items: center; }
-.selbtn.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-/* below the header (z-index 5) and its menu: scrolled up it sticks right under the header instead of covering the
-   search, and the opened menu is never covered by it */
-.selbar { position: sticky; top: calc(var(--headh, 64px) + 8px); z-index: 4; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; justify-content: space-between;
-  background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; margin-bottom: 12px; box-shadow: 0 4px 14px rgba(0,0,0,.08); }
-.selbar .selacts { display: flex; flex-wrap: wrap; gap: 6px; }
-.selbar button { font: inherit; padding: 6px 10px; }
-/* phones: the bar keeps one height whether spools are selected or not (it grew by three rows of buttons with the
-   first spool and pushed the storage down under the next tap): the count on top, the buttons in one row that
-   scrolls sideways, "Cancel" stays at its right end */
-@media (max-width: 820px) {
-  .selbar { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
-  .selbar > b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .selbar .selacts { flex-wrap: nowrap; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-  .selbar .selacts::-webkit-scrollbar { display: none; }
-  .selbar .selacts button { flex: none; white-space: nowrap; }
-  .selbar .selacts .selbtn { position: sticky; right: 0; margin-left: auto; box-shadow: -8px 0 10px 4px var(--bg); }
-}
-body.selecting #storage [data-spool] { cursor: copy; }
-#storage .sel { outline: 3px solid #d81b78; outline-offset: -3px; box-shadow: 0 0 0 3px rgba(216,27,120,.25); }
-#storage .chip.sel:not(.shelf .chip) { outline-offset: 2px; border-radius: 6px; box-shadow: none; }   /* a spool in a line of text: the frame stays clear of the words */
-#storage .chip.sel { outline-offset: -3px; box-shadow: none; }   /* inside the chip: the reserve card has only 2px around it, an outer frame ran into its border */
 
+
+/* statistics on the phone: five tabs in one row; a last tile on its own is one line, values of a row stand at one height */
+@media (max-width: 700px) {
+  #stattabs { width: 100%; } #stattabs button { flex: 1 0 auto; min-height: 40px; padding: 6px 8px; font-size: 13px; } #stattabs .stgo::after { margin-left: 3px; }
+  #statrange, .statprn .seg-chips { max-width: 100%; } :is(#statrange, .statprn) button { min-height: 38px; }
+  #stoverview .stkpi { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 3px; align-content: start; } #stoverview .stkpi > b { align-self: end; }
+  #stoverview .stkpis > :last-child:nth-child(odd) { grid-row: auto; grid-template: auto auto / minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+  #stoverview .stkpis > :last-child:nth-child(odd) > .sub:first-child { grid-row: 1 / span 2; }
+  #stoverview .stkpis > :last-child:nth-child(odd) > :is(b, small) { grid-column: 2; text-align: right; } #stoverview .stkpis > :last-child:nth-child(odd) > b:last-child { grid-row: 1 / span 2; }
+  .stmore { min-height: 40px; }
+}
+.strows li[role=button] { -webkit-tap-highlight-color: transparent; transition: opacity .15s; } .strows li[role=button]:active { opacity: .55; }

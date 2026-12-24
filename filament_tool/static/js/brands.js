@@ -104,7 +104,7 @@ function drawBrands() {
       ${colorRow(ln)}
     </div>`).join("");
   box.innerHTML = (d.lines.length ? lines : `<p class="sub">${L("No other brands yet.")}</p>`) + form +
-    (f ? "" : `<div class="actions"><button id="bfNew">+ ${L("Add line")}</button><button class="small" id="bfHelp">${L("How do NFC stickers work?")}</button></div>`);
+    (f ? "" : `<div class="actions"><button id="bfNew">+ ${L("Add line")}</button><button id="bfHelp">${L("How do NFC stickers work?")}</button></div>`);
   const bh = $("#bfHelp"); if (bh) bh.onclick = brandTagHelp;
   const nb = $("#bfNew"); if (nb) nb.onclick = () => { brandEdit = { net_g: 1000, material: "PLA" }; drawBrands(); $("#bfBrand").focus(); };
   if (f) {

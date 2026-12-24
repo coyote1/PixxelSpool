@@ -1,0 +1,34 @@
+/* Loading screen (boot.js): the spool rolls in and becomes the bowl of the P. Once the data is there the icon flies
+   to its place in the header while the page opens behind it */
+#boot { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; overflow: hidden; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }
+body.booting > #boot, #boot.fly { opacity: 1; visibility: visible; transition: none; }
+#boot .bootbg { position: absolute; inset: 0; background: var(--bg, #fff); }
+#boot .bootbg::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60vmax 44vmax at 0 0, var(--lg-wash1), transparent 70%), radial-gradient(70vmax 50vmax at 100% 100%, var(--lg-wash2), transparent 70%); }
+#boot .bootbox { position: relative; display: grid; justify-items: center; gap: 20px; margin-top: -3vh; }
+#boot .booticon { position: relative; width: 104px; height: 104px; animation: bootin .62s cubic-bezier(.2,.9,.25,1) both; }
+/* the light of six filaments behind the icon */
+#boot .bootglow { position: absolute; inset: -34px; border-radius: 50%; opacity: .5; background: conic-gradient(#ff3c8c, #ff8a3c, #ffc928, #3ce6a0, #2896ff, #aa50ff, #ff3c8c); filter: blur(30px); animation: bootglow 1.1s ease-out .1s both, bootspin 7s linear infinite; }
+#boot .bootcase { position: absolute; inset: 0; border-radius: 21.875%; overflow: hidden; background: linear-gradient(135deg, #ff5c7a, #d81b78); box-shadow: 0 14px 34px rgb(216 27 120 / .3); }
+#boot .bootcase::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 1px 0 rgb(255 255 255 / .35); transition: opacity .3s; }
+#boot.fly .bootcase::after { opacity: 0; }
+#boot .bootstem { position: absolute; left: 19.867%; top: 14.883%; width: 13.594%; height: 72.5%; border-radius: 99px; background: #fff; transform-origin: 50% 100%; animation: bootstem .5s cubic-bezier(.2,.9,.25,1) .1s both, bootnudge .4s ease-out .74s; }
+#boot .bootroll { position: absolute; left: 25.758%; top: 12.617%; width: 54.375%; height: 54.375%; animation: bootroll .74s cubic-bezier(.22,.8,.3,1) .16s both; }
+#boot .bootroll svg { display: block; width: 100%; height: 100%; animation: bootturn .74s cubic-bezier(.22,.8,.3,1) .16s both, bootwind 1.9s cubic-bezier(.6,0,.3,1) 1.15s infinite; }
+#boot .bootname { font-weight: 700; font-size: 25px; line-height: 1.2; letter-spacing: -.02em; color: var(--ink); animation: bootrise .6s cubic-bezier(.2,.8,.3,1) .3s both; }
+#boot .bootname .xx { color: #d81b78; background: linear-gradient(135deg, #ff5c7a, #d81b78); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+/* only when it takes longer */
+#boot .bootbar { position: absolute; top: calc(100% + 22px); width: 84px; height: 4px; border-radius: 99px; overflow: hidden; background: color-mix(in srgb, var(--ink) 9%, transparent); animation: bootrise .5s ease 1.5s both; }
+#boot .bootbar > i { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, #ff3c8c, #ffc928, #3ce6a0, #2896ff); animation: bootrun 1.5s cubic-bezier(.5,0,.5,1) infinite; }
+#boot.fly .bootbar { opacity: 0; animation: none; }
+body.landing > header img.logo { visibility: hidden; transition: none; }
+@keyframes bootin { from { opacity: 0; transform: scale(.78); } }
+@keyframes bootglow { from { opacity: 0; } }
+@keyframes bootstem { from { transform: scaleY(.19); } }
+@keyframes bootnudge { 30% { transform: translateX(-3.5%) rotate(-1.6deg); } }
+@keyframes bootroll { from { transform: translateX(150%); } }
+@keyframes bootturn { from { transform: rotate(172deg); } }
+@keyframes bootwind { to { transform: rotate(-360deg); } }
+@keyframes bootspin { to { transform: rotate(360deg); } }
+@keyframes bootrise { from { opacity: 0; transform: translateY(8px); } }
+@keyframes bootrun { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+:root.calm #boot .bootbar > i { transform: none; opacity: .6; }

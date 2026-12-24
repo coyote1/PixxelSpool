@@ -105,8 +105,10 @@ document.querySelectorAll("#tools .optcat > .tool").forEach((tool) => {
 });
 let optCat = "stock";
 function drawOptNav() {
-  $("#optnav").innerHTML = [...document.querySelectorAll("#tools .optcat")].map((c) =>
-    `<button data-cat="${c.dataset.cat}" class="${c.dataset.cat === optCat ? "on" : ""}">${icon(c.dataset.ico)}<span>${esc(c.querySelector("h2").textContent)}</span></button>`).join("");
+  // .osh: a short name for the row of chips on small screens, so that all six fit without swiping
+  const short = { alerts: L("Alerts"), devices: L("Devices") };
+  $("#optnav").innerHTML = [...document.querySelectorAll("#tools .optcat")].map((c) => { const t = c.querySelector("h2").textContent, s = short[c.dataset.cat] || t;
+    return `<button data-cat="${c.dataset.cat}" class="${c.dataset.cat === optCat ? "on" : ""}">${icon(c.dataset.ico)}<span class="ofu">${esc(t)}</span><span class="osh">${esc(s)}</span></button>`; }).join("");
   $("#optnav").querySelectorAll("button").forEach((b) => (b.onclick = () => { optCat = b.dataset.cat; $("#optq").value = ""; filterOpts(); window.scrollTo(0, 0); }));
 }
 // Search: matches section titles, descriptions, labels and button texts across all categories.

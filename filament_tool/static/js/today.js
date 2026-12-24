@@ -19,8 +19,8 @@ function drawTodayOpts() {
   const lab = Object.fromEntries(TODAY_HINTS.map(([id, label]) => [id, label]));
   const left = TODAY_HINTS.map((h) => h[0]).filter((id) => !TODAY_GROUPS.some((g) => g[1].includes(id)));   // a new hint without a group
   const groups = left.length ? [...TODAY_GROUPS, ["More", left]] : TODAY_GROUPS;
-  box.innerHTML = groups.map(([g, ids]) => `<div class="tdygrp"><h4>${esc(L(g))}</h4>${ids.map((id) =>
-    `<label class="tgl tdyrow"><span>${esc(unprefix(L(lab[id]), L(g)))}</span><input type="checkbox" role="switch" data-tdy="${id}" ${todayOn(id) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`).join("")}</div>`).join("");
+  box.innerHTML = groups.map(([g, ids]) => `<section><h4>${esc(L(g))}</h4><div class="optcard">${ids.map((id) =>
+    `<label class="tgl optrow"><span>${esc(unprefix(L(lab[id]), L(g)))}</span><input type="checkbox" role="switch" data-tdy="${id}" ${todayOn(id) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`).join("")}</div></section>`).join("");
   box.querySelectorAll("[data-tdy]").forEach((c) => (c.onchange = () => saveSettings({ today: { ...(SET().today || {}), [c.dataset.tdy]: c.checked } }).then(() => { drawToday(); drawClimWarn(); })));
 }
 const TODAY_ICO = { print: "printer", warn: "alert", air: "drop", low: "spool", undo: "refresh", dry: "heat", cart: "list", truck: "truck", upd: "download" };
@@ -73,12 +73,18 @@ function drawToday() {
       : Lp(overview.wreaders.fw_update.length, "{0} reader update available", "{0} reader updates available")],
     ...(on("scale") ? scales() : []).filter((c) => c.check?.state === "off").map((c) => ["wreader", "warn", esc(L("{0} should be calibrated again", c.name))]),
   ].filter(Boolean);
-  el.innerHTML = chips.length ? `<b>${L("Today")}</b>` + chips.map(([go, ic, t]) => `<button class="tchip t-${ic}" data-today="${go}">${icon(TODAY_ICO[ic])}<span>${t}</span></button>`).join("") : "";
+  // the phone shows the two that matter most, the others unfold (the computer has room for all of them)
+  const rank = (c) => ["warn", "undo", "low", "print", "dry", "truck", "cart", "air", "upd"].indexOf(c[1]);
+  const less = chips.length > 3 ? [...chips].sort((a, b) => rank(a) - rank(b)).slice(2) : [];
+  el.innerHTML = chips.length ? `<b>${L("Today")}</b>` + chips.map((c) => `<button class="tchip t-${c[1]}${less.includes(c) ? " tless" : ""}" data-today="${c[0]}">${icon(TODAY_ICO[c[1]])}<span>${c[2]}</span></button>`).join("")
+    + (less.length ? `<button class="tchip tmore" data-today="more" aria-expanded="${!!drawToday.all}"><span>${drawToday.all ? L("Show less") : Lp(less.length, "{0} more", "{0} more")}</span></button>` : "") : "";
+  el.classList.toggle("all", !!drawToday.all);
   el.hidden = !chips.length;
 }
 $("#today").addEventListener("click", (e) => {
   const b = e.target.closest("[data-today]"); if (!b) return;
   const go = b.dataset.today;
+  if (go === "more") { const el = $("#today"), h = el.offsetHeight; drawToday.all = !drawToday.all; drawToday(); glideBelow(el, h - el.offsetHeight); if (drawToday.all) fadeInParts([...el.querySelectorAll(".tless")]); return; }
   if (go === "prints") openPrints("log");
   if (go === "returns") { const sp = allSpools().filter((x) => x.needs_return && !usedUp(x)); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else showReturns(); }
   if (go.startsWith("humid:")) { const k = go.slice(6);
@@ -92,7 +98,9 @@ $("#today").addEventListener("click", (e) => {
   if (go === "gone") { const sp = allSpools().filter(usedUp); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else showReturns(); }
   if (go === "wreader") openOpt("wreaders");
   if (go === "orders") shopGo("orders");
-  if (go === "dry") { dryOpen = true; drawInsights(); $("#drynote").scrollIntoView({ behavior: "smooth", block: "center" }); }
+  if (go === "dry") { const dn = $("#drynote"), was = dn.hidden; dryOpen = true; drawInsights();
+    if (was) { slideHeight(dn, 0, dn.offsetHeight); fadeInParts([dn]); }
+    dn.scrollIntoView({ behavior: "smooth", block: "nearest" }); }
   if (go === "shop") shopGo("list");
 });
 // the box is mostly in view already: it lights up, so the tap does something

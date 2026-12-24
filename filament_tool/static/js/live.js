@@ -54,7 +54,7 @@ function connectLive() {
       const clock = clocks().find((c) => !hadClock.has(c.id));
       if (clock && view === "tools") drawWreaders().then(() => { if (!document.querySelector(".dlgwrap > .dlg:not(.listdlg)")) setupClock(clock.id); });
     }
-    if (msg.type === "scan") { beep(true); await refresh(); handleScan({ ...msg.result, scale: msg.scale }); }
+    if (msg.type === "scan") { beep(true); await orSay(refresh()); handleScan({ ...msg.result, scale: msg.scale }); }
     if (msg.type === "readerror") { beep(false); if (readerTest.on) showTestScan(null, msg.detail); }
     if (msg.type === "testscan") { beep(true); showTestScan(msg.tag); }
     if (msg.type === "sticker") { beep(msg.state === "ok"); stickerState(msg); }
@@ -62,17 +62,18 @@ function connectLive() {
     // PixxelScale: a known spool was weighed on a scale with a reader
     if (msg.type === "weighed") scaleWeighed(msg);
     // a spool taken off the scale a while ago counts as put back
-    if (msg.type === "autoback") toast(L("{0} is back on {1}.", `${msg.spool.line} ${cname(msg.spool)}`, msg.spool.slot_id), { label: L("Undo"), run: async () => {
+    if (msg.type === "autoback") beep("place"), toast(L("{0} is back on {1}.", `${msg.spool.line} ${cname(msg.spool)}`, msg.spool.slot_id), { label: L("Undo"), run: async () => {
       try { await api(`api/spools/${msg.spool.id}/return/undo`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }
       await refresh(); } }, 15000);
     // a spool scanned just before went into an AMS slot without a Bambu tag: assigned there by itself
     if (msg.type === "autoassign" && spoolPage?.id !== msg.spool.id) {      // that page shows it itself
+      beep("place");
       toast(L("{0} assigned to {1}.", `${msg.spool.line} ${cname(msg.spool)}`, (msg.printer_name ? `${msg.printer_name} · ` : "") + traySlot(msg.slot, msg.printer)),   // DRU-5
         { label: L("Undo"), run: async () => {
           try { await api(`api/spools/${msg.spool.id}/unassign`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }   // DRU-3: say why
           await refresh(); } }, 30000);
     }
-    if (msg.type === "changed") { await liveRefresh(); if (prnLogOpen()) loadPrnLog(); }      // also a print that ended
+    if (msg.type === "changed") { await liveRefresh().catch(() => {}); if (prnLogOpen()) loadPrnLog(); }      // also a print that ended
     if (msg.type === "notices") { setBell(msg); if (view === "tools") loadMsgs(); }
     if (msg.type === "queue" && (view === "print" || queueData)) loadQueue();
     if (msg.type === "timelapse" && lapData) loadLapse(0);      // a picture or a video came from a printer
@@ -117,62 +118,7 @@ document.addEventListener("click", (e) => { const b = e.target.closest(".cabmode
   // "Grid" next to a small cabinet keeps the compact/detail choice of the wide cabinets
   cabMode = b.dataset.mode === "compact" && b.closest(".nodetail") ? (cabMode === "list" ? pref("cabGrid", "compact") : cabMode) : b.dataset.mode; setPref("cabMode", cabMode); if (cabMode !== "list") setPref("cabGrid", cabMode); drawStorage();
   if (panel?.kind === "spool") highlight(panel.spool.slot_id, true, panel.spool.id); } });   // the chosen spool stays chosen, scrolled into view
-// ------------------------------------------------------------ scan sound
-// played as an <audio> WAV so iOS plays it even with the mute switch on and after locking.
-// Small synth: each note is a soft sine with a few partials, a 3 ms attack, an exponential decay and a light echo.
-function toneWav(notes, { len, gain = 0.9, echo = 0.12, echoGain = 0.22 }) {
-  const rate = 44100, n = Math.ceil(rate * len), buf = new Float32Array(n);
-  for (const { f, t, d, decay = 9, parts = [[1, 1]], glide = 0, drive = 0, amp = 1 } of notes) {
-    const s0 = Math.floor(t * rate), m = Math.floor(d * rate);
-    let ph = 0;
-    for (let i = 0; i < m && s0 + i < n; i++) {
-      const x = i / rate, env = Math.min(1, x / 0.003) * Math.exp(-x * decay) * Math.min(1, (m - i) / (rate * 0.02));
-      ph += 2 * Math.PI * f * (1 + glide * Math.exp(-x * 60)) / rate;     // a tiny pitch drop at the start: a soft "tap"
-      let v = 0; for (const [k, a] of parts) v += a * Math.sin(ph * k);
-      if (drive) v = Math.tanh(v * (1 + drive)) / Math.tanh(1 + drive);    // a little warmth, so small speakers carry low notes
-      buf[s0 + i] += amp * env * v;
-    }
-  }
-  const e = Math.floor(echo * rate);
-  if (echoGain) for (let i = n - 1; i >= e; i--) buf[i] += buf[i - e] * echoGain;
-  const peak = Math.max(...buf.map(Math.abs)) || 1, data = new DataView(new ArrayBuffer(44 + n * 2));
-  const str = (o, t) => [...t].forEach((c, i) => data.setUint8(o + i, c.charCodeAt(0)));
-  str(0, "RIFF"); data.setUint32(4, 36 + n * 2, true); str(8, "WAVEfmt "); data.setUint32(16, 16, true);
-  data.setUint16(20, 1, true); data.setUint16(22, 1, true); data.setUint32(24, rate, true); data.setUint32(28, rate * 2, true);
-  data.setUint16(32, 2, true); data.setUint16(34, 16, true); str(36, "data"); data.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) data.setInt16(44 + i * 2, Math.max(-1, Math.min(1, buf[i] / peak * gain)) * 32767, true);
-  return URL.createObjectURL(new Blob([data], { type: "audio/wav" }));
-}
-const BELL = [[1, 1], [2, 0.18], [3.01, 0.06]];   // bright, glassy
-const MARIMBA = [[1, 1], [3.93, 0.22], [9.9, 0.04]];   // warm, wooden
-const SOUND = {
-  // read ok: two quick rising notes, D6 – A6, like a modern "done"
-  ok: () => toneWav([{ f: 1175, t: 0, d: 0.22, decay: 16, parts: BELL, glide: 0.02 }, { f: 1760, t: 0.07, d: 0.45, decay: 9, parts: BELL, glide: 0.02 }], { len: 0.62 }),
-  // error: two short, round falling notes, no buzz
-  err: () => toneWav([{ f: 466, t: 0, d: 0.16, decay: 14, parts: [[1, 1], [2, 0.35], [3, 0.12]], drive: 0.8 },
-    { f: 349, t: 0.13, d: 0.32, decay: 10, parts: [[1, 1], [2, 0.35], [3, 0.12]], drive: 0.8 }], { len: 0.55, gain: 0.85, echoGain: 0 }),
-  // notification: a warm wooden double knock on one note (A5), lower and rounder than "ok", neither rising nor falling
-  note: () => toneWav([{ f: 880, t: 0, d: 0.4, decay: 11, parts: MARIMBA }, { f: 880, t: 0.17, d: 0.5, decay: 9, amp: 0.8, parts: MARIMBA }],
-    { len: 0.85, gain: 0.8, echo: 0.21, echoGain: 0.18 }),
-};
-const sounds = { ok: new Audio(SOUND.ok()), err: new Audio(SOUND.err()), note: new Audio(SOUND.note()) };
-Object.values(sounds).forEach((a) => { a.preload = "auto"; a.setAttribute("playsinline", ""); });
-try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
-let audioUnlocked = false;
-function unlockAudio() {   // iOS only allows sound after a touch – play it muted once
-  if (audioUnlocked) return;
-  audioUnlocked = true;
-  for (const a of Object.values(sounds)) {
-    a.muted = true;
-    a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; audioUnlocked = false; });
-  }
-}
-["pointerdown", "touchend", "click", "keydown"].forEach((ev) => document.addEventListener(ev, unlockAudio, { passive: true }));
-function beep(ok, force = false) {
-  if (!force && pref("sound", "on") !== "on") return Promise.resolve();
-  const a = sounds[ok === "note" ? "note" : ok ? "ok" : "err"];   // true, false or "note"
-  try { a.pause(); a.currentTime = 0; a.volume = 1; a.muted = false; return a.play(); } catch (e) { return Promise.reject(e); }
-}
+// ------------------------------------------------------------ sound switch (the sounds: sound.js)
 $("#soundtest").onclick = () => {
   beep(true, true).then(() => { $("#soundinfo").textContent = L("Sound played. Heard nothing? Check your device's volume and whether it is muted."); })
     .catch((e) => { $("#soundinfo").textContent = L("The browser blocks the sound:") + " " + (e && (e.name + " " + e.message)); });

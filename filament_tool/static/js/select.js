@@ -10,12 +10,13 @@ function markSel() {
   if (!selMode) { fadeHide(bar); return; }
   fadeShow(bar);
   for (const id of sel) document.querySelectorAll(`#storage [data-spool="${id}"]`).forEach((e) => e.classList.add("sel"));
-  const n = sel.size, h0 = bar.offsetHeight;
+  const n = sel.size, h0 = bar.offsetHeight, x = bar.querySelector(".selacts")?.scrollLeft || 0;
   bar.innerHTML = `<b>${n ? Lp(n, "{0} spool selected", "{0} spools selected") : L("Tap spools to select them")}</b>
-    <span class="selacts">${n ? `<button data-bulk="price">${L("Price")}</button><button data-bulk="dried">${L("Dried")}</button>
+    <button class="selbtn on">${L("Cancel")}</button><span class="selacts">${n ? `<button data-bulk="price">${L("Price")}</button><button data-bulk="dried">${L("Dried")}</button>
       <button data-bulk="lock">${L("Lock slot")}</button>${CONTS().length ? `<button data-bulk="container">${L("Lies in …")}</button>` : ""}<button data-bulk="reserve">${L("To reserve")}</button><button data-bulk="empty">${L("Empty")}</button>
       <button class="danger" data-bulk="delete">${L("Delete")}</button>` : ""}
-      <button data-bulk="cab">${L("Select all")}</button><button class="selbtn on">${L("Cancel")}</button></span>`;
+      <button data-bulk="cab">${L("Select all")}</button></span>`;
+  bar.querySelector(".selacts").scrollLeft = x;
   if (h0) keepPlace(bar, bar.offsetHeight - h0);
   bar.querySelectorAll("[data-bulk]").forEach((b) => (b.onclick = () => bulkAct(b.dataset.bulk)));
 }

@@ -205,7 +205,6 @@ document.addEventListener("click", async (e) => {
   const md = e.target.closest("[data-bmode]"); if (md && SORT.batch && SORT.batch.mode !== md.dataset.bmode) return manyPlan(md.dataset.bmode);
   if (e.target.closest("[data-bdone]")) { if (manyWaiting().length) return manyLater(); const b = SORT.batch; SORT.batch = null; manyForget(); await sortEnd(false); return manyDone(b); }
 });
-$("#resetword").addEventListener("input", (e) => ($("#resetbtn").disabled = e.target.value.trim() !== "RESET"));
 $("#factorybtn").onclick = async () => {
   const ok = await ask(`<p><b>${esc(L("Everything is deleted: storage, history, statistics, print archive and pictures, settings, printer, Home Assistant, password, sign-ins, push, automatic backups and logs."))}</b></p>
     <p>${esc(L("No backup is kept. PixxelSpool then starts like a new installation with the setup assistant. We recommend downloading a backup first under Options › Backup."))}</p>
@@ -221,9 +220,12 @@ $("#factorybtn").onclick = async () => {
   } catch (e) { toast(tr(e.message)); }
 };
 $("#resetbtn").onclick = async () => {
+  const ok = await ask(`<p>${esc(T("resetIntro"))}</p><p>${esc(T("resetType"))}</p>`, { block: true, warn: true, red: true, title: T("resetTitle"), ok: T("resetBtn"), input: { placeholder: "RESET" } });
+  if (ok == null) return;
+  if (ok.trim().toUpperCase() !== "RESET") { toast(L("Please type {0} to confirm", "RESET")); return; }
   try {
-    const r = await api("api/reset", { method: "POST", body: { confirm: $("#resetword").value.trim() } });
-    $("#resetword").value = ""; $("#resetbtn").disabled = true; panel = null; render();
+    const r = await api("api/reset", { method: "POST", body: { confirm: "RESET" } });
+    panel = null; render();
     toast(T("resetDone", r.removed, r.backup));
   } catch (e) { toast(e.message); }
 };

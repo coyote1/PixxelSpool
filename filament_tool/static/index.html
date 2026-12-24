@@ -27,8 +27,8 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
 <link rel="stylesheet" href="static/style.css?v=VERSION">
 </head>
 <body class="booting">
-<div id="boot" aria-hidden="true"><i class="bootorb o1"></i><i class="bootorb o2"></i><i class="bootorb o3"></i><div class="bootbox">
-  <div class="bootdrop"><i class="bootrim"></i><img src="static/logo-round.svg" alt=""></div>
+<div id="boot" aria-hidden="true"><i class="bootbg"></i><div class="bootbox">
+  <div class="booticon"><i class="bootglow"></i><div class="bootcase"><i class="bootstem"></i><div class="bootroll"><svg viewBox="-120 -120 240 240"><defs><linearGradient id="bd" gradientUnits="userSpaceOnUse" x1="-233.7" y1="-175.7" x2="207.7" y2="265.7"><stop stop-color="#ff5c7a"/><stop offset="1" stop-color="#d81b78"/></linearGradient><linearGradient id="bx" gradientUnits="userSpaceOnUse" x1="60" y1="120" x2="452" y2="392"><stop stop-color="#ff5c7a"/><stop offset="1" stop-color="#d81b78"/></linearGradient></defs><circle r="120" fill="#fff"/><g fill="none" stroke="url(#bd)" stroke-width="6.8" stroke-linecap="round"><circle r="86" stroke-dasharray="0 12.5664" stroke-dashoffset="-0.000"/><circle r="95" stroke-dasharray="0 12.7001" stroke-dashoffset="-6.301"/><circle r="104" stroke-dasharray="0 12.5664" stroke-dashoffset="-0.000"/></g><g transform="scale(0.31) translate(-256 -256)" fill="none"><g stroke="url(#bx)" stroke-width="46" stroke-linecap="round"><path d="M88 148L304 364" /><path d="M88 364L304 148" /><path d="M208 148L424 364" /><path d="M208 364L424 148" /></g><path d="M174.787 234.787L217.213 277.213" stroke="#fff" stroke-width="72"/><path d="M171.605 231.605L220.395 280.395" stroke="url(#bx)" stroke-width="46"/><path d="M294.787 234.787L337.213 277.213" stroke="#fff" stroke-width="72"/><path d="M291.605 231.605L340.395 280.395" stroke="url(#bx)" stroke-width="46"/><path d="M234.787 217.213L277.213 174.787" stroke="#fff" stroke-width="72"/><path d="M231.605 220.395L280.395 171.605" stroke="url(#bx)" stroke-width="46"/><path d="M234.787 337.213L277.213 294.787" stroke="#fff" stroke-width="72"/><path d="M231.605 340.395L280.395 291.605" stroke="url(#bx)" stroke-width="46"/></g></svg></div></div></div>
   <div class="bootname" translate="no">Pi<span class="xx">xx</span>elSpool</div>
   <i class="bootbar"><i></i></i></div></div>
 <header>
@@ -122,25 +122,25 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="tool" id="usedtool">
       <h3>Used-up spools</h3>
       <p class="sub">Tap a spool to see its details, or to put it back into storage if it was marked empty by mistake.</p>
-      <div class="optrow"><span>Ask before marking a spool as empty<small class="ohint">The question explains what happens. Undo is possible right after either way.</small></span><label class="tgl"><input type="checkbox" role="switch" id="askempty" aria-label="Ask before marking a spool as empty"><span class="tglui" aria-hidden="true"></span></label></div>
+      <div class="optcard"><div class="optrow"><span>Ask before marking a spool as empty<small class="ohint">The question explains what happens. Undo is possible right after either way.</small></span><label class="tgl"><input type="checkbox" role="switch" id="askempty" aria-label="Ask before marking a spool as empty"><span class="tglui" aria-hidden="true"></span></label></div></div>
       <div id="usedbox"></div>
     </div>
     <div class="tool" id="spoolstool">
       <h3>Empty spools</h3>
-      <div class="optrow"><span>Empty Bambu spools for refills</span><span class="inline"><button class="small" data-spooldelta="-1">−</button><b id="spoolcount" class="bignum">0</b><button class="small" data-spooldelta="1">+</button></span></div>
+      <div class="optcard"><div class="optrow"><span>Empty Bambu spools for refills</span><span class="inline spoolstep"><button class="small" data-spooldelta="-1">−</button><b id="spoolcount" class="bignum">0</b><button class="small" data-spooldelta="1">+</button></span></div></div>
       <p class="sub">Counts automatically: spool marked empty → +1. Spool marked as refill using an empty spool → −1.</p>
     </div>
     <div class="tool" id="spoolmantool">
       <h3>Import from another program</h3>
       <p class="sub">PixxelSpool reads your spools there (nothing is changed there) and first shows a preview. Only what you confirm is taken over; a backup is made before.</p>
-      <div class="optrow"><span>Source</span><div class="seg on-always" role="group"><button type="button" class="on" aria-pressed="true">Spoolman</button></div></div>
-      <div class="optgrid manual">
-        <span class="sub">Spoolman address</span><span class="inline smurl"><input id="smUrl" placeholder="e.g. http://192.168.1.20:7912" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary small" id="smLoad">Load</button></span>
-        <span class="sub">or export file</span><span class="inline"><label class="btn small filebtn">Choose file<input type="file" id="smFile" accept=".json,.csv,application/json,text/csv" hidden></label></span>
+      <div class="optcard">
+        <div class="optrow"><span>Source</span><span class="sub" translate="no">Spoolman</span></div>
+        <div class="optrow smrow"><span>Spoolman address</span><span class="inline smurl"><input id="smUrl" type="url" aria-label="Spoolman address" placeholder="e.g. http://192.168.1.20:7912" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="primary small" id="smLoad">Load</button></span></div>
+        <div class="optrow"><span>or export file</span><label class="btn small filebtn">Choose file<input type="file" id="smFile" accept=".json,.csv,application/json,text/csv" hidden></label></div>
       </div>
-      <details class="tmfinfo"><summary>Where do I get the export file? ⓘ</summary><p>Open this address in the browser (with your Spoolman address) and save the page as a file:</p><p><code translate="no">http://192.168.1.20:7912/api/v1/export/spools?fmt=json&amp;allow_archived=true</code></p><p>A CSV export (fmt=csv) works too.</p></details>
+      <details class="readerhelp optfaq"><summary>Where do I get the export file?</summary><p>Open this address in the browser (with your Spoolman address) and save the page as a file:</p><p><code translate="no">http://192.168.1.20:7912/api/v1/export/spools?fmt=json&amp;allow_archived=true</code></p><p>A CSV export (fmt=csv) works too.</p></details>
       <div id="smout"></div>
-      <div class="optrow"><span>Do you have a PixxelSpool backup?</span><button type="button" class="small" id="smBackup">Restore backup …</button></div>
+      <div class="optcard"><div class="optrow"><span>Do you have a PixxelSpool backup?</span><button type="button" class="small" id="smBackup">Restore backup …</button></div></div>
     </div>
     <div class="optwins" hidden>
     <div class="tool optwin" id="manualtool">
@@ -185,7 +185,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <h3>Humidity and room air</h3>
           <div class="optcard">
             <div class="optrow"><span>Humidity in the AMS too high</span><label class="tgl"><input type="checkbox" role="switch" id="amshumon" aria-label="Humidity in the AMS too high"><span class="tglui" aria-hidden="true"></span></label></div>
-            <div id="amshumrow"><div class="optrow"><span>Notify me from<small class="ohint">Leave it empty and the material in the AMS decides: 50 % for PLA, 30 % for PETG, ABS and ASA, 20 % for nylon, PC, TPU and PVA. With mixed filaments the most sensitive one counts. Or enter your own limit.</small></span><span class="nobr"><input id="setAmsHum" type="number" min="0" max="90" inputmode="numeric" placeholder="Auto" aria-label="Humidity limit in the AMS"> %</span></div></div>
+            <div id="amshumrow"><div class="optrow"><span>Notify me from<button type="button" class="ihelp" data-ihelp="" id="amshumi" aria-label="Explanation">ⓘ</button><small class="ohint">Empty: matches the material in the AMS</small></span><span class="nobr"><input id="setAmsHum" type="number" min="0" max="90" inputmode="numeric" placeholder="Auto" aria-label="Humidity limit in the AMS"> %</span></div></div>
             <div class="optrow"><span>Room air too bad<small class="ohint">CO₂ or fine dust above the limit for 10 minutes. You choose sensors and limits under Home Assistant.</small></span><label class="tgl"><input type="checkbox" role="switch" id="roomnotice" aria-label="Room air too bad"><span class="tglui" aria-hidden="true"></span></label></div>
           </div>
     </div>
@@ -407,9 +407,10 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="tool nofold" id="langtool">
       <h3>Language and country</h3>
       <div class="optcard">
-      <div class="optrow"><span>Language<small class="ohint">The translations are made with AI and may contain mistakes. Found one? Please report it on GitHub.</small></span><select id="langsel" aria-label="Language"><option value="de">Deutsch</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="nl">Nederlands</option></select></div>
+      <div class="optrow"><span>Language</span><select id="langsel" aria-label="Language"><option value="de">Deutsch</option><option value="en">English</option><option value="es">Español</option><option value="fr">Français</option><option value="nl">Nederlands</option></select></div>
       <div id="regionbox"></div>
       </div>
+      <p class="sub">The translations are made with AI and may contain mistakes. Found one? Please report it on GitHub.</p>
     </div>
     <div class="tool" id="unittool">
       <h3>Units and formats</h3>
@@ -429,7 +430,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="tool" id="todaytool">
       <h3>“Today” bar</h3>
       <p class="sub">Which hints the bar above the storage shows.</p>
-      <div id="todayopts" class="tdygrid"></div>
+      <div id="todayopts" class="optgroups"></div>
     </div>
     <div class="tool" id="scantool">
       <h3>Scanning and history</h3>
@@ -461,7 +462,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="tool" id="logtool">
       <h3>Log</h3>
       <p class="sub">PixxelSpool messages for troubleshooting, newest first. Access codes, tokens and passwords are redacted, in the export too.</p>
-      <div class="optrow"><span>Detailed log<small class="ohint">For troubleshooting: also records printer data, reader scans and every change. Switch it off again afterwards.</small></span><label class="tgl"><input type="checkbox" role="switch" id="logdet" aria-label="Detailed log"><span class="tglui" aria-hidden="true"></span></label></div>
+      <div class="optcard"><div class="optrow"><span>Detailed log<small class="ohint">For troubleshooting: also records printer data, reader scans and every change. Switch it off again afterwards.</small></span><label class="tgl"><input type="checkbox" role="switch" id="logdet" aria-label="Detailed log"><span class="tglui" aria-hidden="true"></span></label></div></div>
       <div class="logbar"><div class="seg on-always" id="loglvl"><button data-lvl="">All</button><button data-lvl="WARNING">Warnings and up</button><button data-lvl="ERROR">Error</button></div>
         <input id="logq" type="search" placeholder="Filter…" autocomplete="off"><button class="small" id="logreload">Refresh</button><a class="btn small" id="logdl" href="api/logs/download" download>Export</a><a class="btn small bugbtn" href="https://github.com/__PM_REPO__/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Report a bug</a></div>
       <p class="sub">Report a bug opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.</p>
@@ -475,13 +476,10 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     </div>
     <div class="tool danger-zone" id="resettool">
       <h3>Reset</h3>
-      <h4 data-t="resetTitle"></h4>
-      <p class="sub" data-t="resetIntro"></p>
-      <div class="field"><span data-t="resetType"></span><input id="resetword" autocomplete="off" autocapitalize="characters"></div>
-      <div class="actions"><button class="danger" id="resetbtn" disabled data-t="resetBtn"></button></div>
-      <h4>Reset to factory settings</h4>
-      <p class="sub">Deletes all data, including the automatic backups, and starts PixxelSpool like a new installation. Download a backup first if you might want your data back.</p>
-      <div class="actions"><button class="danger" id="factorybtn">Reset to factory settings …</button></div>
+      <div class="optcard">
+        <div class="optrow"><span><span data-t="resetTitle"></span><small class="ohint">Removes all spools, everything else stays. A backup is made first.</small></span><button class="small danger" id="resetbtn">Reset …</button></div>
+        <div class="optrow"><span>Reset to factory settings<small class="ohint">Deletes everything, including the automatic backups.</small></span><button class="small danger" id="factorybtn">Reset …</button></div>
+      </div>
     </div>
     <div class="optwins" hidden>
     <div class="tool optwin" id="backuptool">
@@ -594,8 +592,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     </div>
   </section>
   <section id="print" hidden>
-    <div id="printbar"></div>
-    <div id="printbtns" class="catbtns"></div>
+    <div class="jobtiles"><div id="printbtns" class="catbtns"></div><div id="printbar"></div></div>
     <div id="jobprint" class="tool jobnote"></div>
     <div id="pqueue" class="tool qcard"></div>
     <div id="project" class="tool insight foldbox open">
