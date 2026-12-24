@@ -14,7 +14,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** kostet. Rollen, Lager und Einstellungen bleiben.
 
 ### Neu
-- **Live in 3D:** Der laufende Druck wächst Schicht für Schicht in seinen Farben, mit der Düse darüber. Was sie gerade gelegt hat, glüht und kühlt ab. Eine Gradient-Rolle zeigt ihren Farbverlauf. Die 3D-Ansicht im Archiv sieht genauso aus: runde Bahnen, Licht und Druckplatte. Der Druck muss im Archiv von PixxelSpool sein.
+- **Live in 3D:** Der laufende Druck wächst Schicht für Schicht in seinen Farben, mit der Düse darüber. Was sie gerade gelegt hat, glüht und kühlt ab. Eine Gradient-Rolle zeigt ihren Farbverlauf. Die 3D-Ansicht im Archiv sieht genauso aus: runde Bahnen, Licht und Druckplatte. Die Druckdatei holt sich PixxelSpool selbst vom Drucker, solange „Druckdateien aufbewahren“ an ist (Standard).
 - **Drucke zur Wunschzeit:** Ein Druck aus der Warteschlange startet von selbst, wann du willst. Vorher fragt PixxelSpool, ob die Druckplatte leer ist. Er startet nicht, wenn seitdem etwas anderes gedruckt wurde, der Drucker beschäftigt ist oder das geladene Filament nicht passt, und du erfährst den Grund.
 - **Erst trocknen, dann drucken:** Vor einem geplanten Druck trocknet das AMS auf Wunsch das Filament. Trocknungen im AMS, die lang und warm genug waren, zählen jetzt für die Rollen darin.
 - **Reste verwerten:** Bei einer Rolle mit wenig Rest siehst du, für welche Drucke aus deinem Archiv sie noch reicht, dazu sieben kleine Teile als STL-Dateien.

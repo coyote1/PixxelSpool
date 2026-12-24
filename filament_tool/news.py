@@ -72,7 +72,7 @@ NEWS = [
           "more": [["From every side", "Turn the model and zoom in as close as you like."],
                    ["In your colors", "It has the colors the printer is printing with right now."],
                    ["Always up to date", "The view keeps up, from the first layer to the last."]],
-          "need": "The print has to be in PixxelSpool’s archive."},
+          "need": "PixxelSpool gets the file from the printer by itself. Only “Keep print files” has to be on, as it is from the start."},
          {"icon": "calendar", "pic": "plan", "title": "Prints at a set time", "size": "big", "go": "view:print", "needs": ["control"],
           "text": "Plan it in the evening, done in the morning.",
           "more": [["Choose a time", "In the queue you set when the print starts."],

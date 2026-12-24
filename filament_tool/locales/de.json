@@ -4765,7 +4765,7 @@
  "It has the colors the printer is printing with right now.": "Es hat die Farben, mit denen der Drucker gerade druckt.",
  "Always up to date": "Immer aktuell",
  "The view keeps up, from the first layer to the last.": "Die Ansicht läuft mit, von der ersten bis zur letzten Schicht.",
- "The print has to be in PixxelSpool’s archive.": "Der Druck muss im Archiv von PixxelSpool liegen.",
+ "PixxelSpool gets the file from the printer by itself. Only “Keep print files” has to be on, as it is from the start.": "PixxelSpool holt sich die Datei selbst vom Drucker. Nur „Druckdateien aufbewahren“ muss an sein, und das ist es von Anfang an.",
  "Plan it in the evening, done in the morning.": "Abends planen, morgens fertig.",
  "Choose a time": "Uhrzeit wählen",
  "In the queue you set when the print starts.": "In der Warteschlange legst du fest, wann der Druck startet.",

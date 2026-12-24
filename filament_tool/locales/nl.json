@@ -4765,7 +4765,7 @@
  "It has the colors the printer is printing with right now.": "Het heeft de kleuren waarmee de printer nu print.",
  "Always up to date": "Altijd actueel",
  "The view keeps up, from the first layer to the last.": "De weergave loopt mee, van de eerste tot de laatste laag.",
- "The print has to be in PixxelSpool’s archive.": "De print moet in het archief van PixxelSpool staan.",
+ "PixxelSpool gets the file from the printer by itself. Only “Keep print files” has to be on, as it is from the start.": "PixxelSpool haalt het bestand zelf van de printer. Alleen “Printbestanden bewaren” moet aan staan, en dat is het vanaf het begin.",
  "Plan it in the evening, done in the morning.": "’s Avonds plannen, ’s ochtends klaar.",
  "Choose a time": "Tijd kiezen",
  "In the queue you set when the print starts.": "In de wachtrij bepaal je wanneer de print start.",
