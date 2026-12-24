@@ -372,8 +372,10 @@ function openCtl(pid) {
     ? `<select data-ctloptlv="${o.key}" aria-label="${esc(L("Pause sensitivity"))}"${o.on ? "" : " disabled"}>${o.levels.map((v) => `<option value="${v}"${v === o.level ? " selected" : ""}>${esc(L(OPT_LEVEL[v]))}</option>`).join("")}</select>` : ""}<label class="tgl"><input type="checkbox" role="switch" data-ctlopt="${o.key}"${o.on ? " checked" : ""} aria-label="${esc(L(PRINT_OPT[o.key][0]))}"><span class="tglui" aria-hidden="true"></span></label></div>`;
   const opts = [["ai"], ["plate", "general"]].map((g) => (c.options || []).filter((o) => g.includes(o.group) && PRINT_OPT[o.key])).filter((l) => l.length)
     .map((l) => `<div class="optcard">${l.map(opt).join("")}</div>`).join("");
-  const cal = active || !(c.calib || []).length ? "" : `<div class="optcard">${c.calib.map((s) => `<label class="optrow"><span>${esc(L(CALIB[s]))}</span><span class="tgl"><input type="checkbox" role="switch" data-calstep="${s}"${s === "bed_hot" ? "" : " checked"}><span class="tglui" aria-hidden="true"></span></span></label>`).join("")}</div>
-    <button type="button" class="ctlcalgo" data-ctlcal="${esc(p.id)}">${esc(L("Start calibration"))}</button>`;
+  // the calibration is one run: its steps are chosen with check marks (the switches above apply at once), the button right
+  // below them in the same card starts it
+  const cal = active || !(c.calib || []).length ? "" : `<div class="optcard calcard"><p class="calask">${esc(L("What should the printer calibrate?"))}</p>${c.calib.map((s) => `<label class="calrow"><input type="checkbox" data-calstep="${s}"${s === "bed_hot" ? "" : " checked"}><span>${esc(L(CALIB[s][0]))}<small class="ohint">${esc(L(CALIB[s][1]))}</small></span></label>`).join("")}
+    <button type="button" class="primary ctlcalgo" data-ctlcal="${esc(p.id)}">${esc(L("Start calibration"))}</button></div>`;
   const sec = (t, h, cls = "") => h ? `<section class="ctlsec"><h4 class="ctlh">${esc(t)}</h4>${cls ? `<div class="${cls}">${h}</div>` : h}</section>` : "";
   // on a computer both columns end at about the same height: the calibration below the moves, the options below the
   // extruder; while it prints there are no moves, then the options take their place. In one column (as wide as in
@@ -418,8 +420,17 @@ const PRINT_OPT = {
   tangle: ["Filament tangle detection", "Pauses when the filament is tangled"], blob: ["Nozzle blob detection", "Pauses when filament sticks to the nozzle"],
 };
 const OPT_LEVEL = { never_halt: "Only notify", low: "Low sensitivity", medium: "Medium sensitivity", high: "High sensitivity" };
-const CALIB = { lidar: "Micro lidar calibration", bed: "Auto bed leveling", vibration: "Vibration compensation", motor_noise: "Motor noise cancellation",
-  nozzle: "Nozzle offset calibration", bed_hot: "High-temperature bed leveling", clump: "Nozzle clumping detection calibration" };
+// the steps of a calibration (bambu.calib_steps): name and what the printer does
+const CALIB = {
+  lidar: ["Micro lidar calibration", "Aligns the lidar at the toolhead"], bed: ["Auto bed leveling", "Measures how even the build plate is"],
+  vibration: ["Vibration compensation", "Measures the vibrations of the axes"], motor_noise: ["Motor noise cancellation", "Tunes the motors so that they run quieter"],
+  nozzle: ["Nozzle offset calibration", "Measures how the nozzles sit to each other"], bed_hot: ["High-temperature bed leveling", "Measures the plate again while it is hot"],
+  clump: ["Nozzle clumping detection calibration", "Sets up the detection of clumps"],
+};
+document.addEventListener("change", (e) => {      // nothing chosen, nothing to start
+  const card = e.target.matches("[data-calstep]") && e.target.closest(".calcard");
+  if (card) card.querySelector("[data-ctlcal]").disabled = !card.querySelector("[data-calstep]:checked");
+});
 document.addEventListener("change", async (e) => {
   const sw = e.target.closest("[data-ctlopt], [data-ctloptlv]"); if (!sw) return;
   const row = sw.closest(".optrow"), on = row.querySelector("[data-ctlopt]"), lv = row.querySelector("[data-ctloptlv]");
@@ -432,7 +443,7 @@ document.addEventListener("change", async (e) => {
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-ctlcal]"); if (!b) return;
   const steps = [...b.closest(".ctlsec").querySelectorAll("[data-calstep]:checked")].map((x) => x.dataset.calstep);
-  if (!steps.length) return toast(L("Choose at least one step."));
+  if (!steps.length) return;
   const msg = L("Take everything off the build plate first. The printer moves, heats up and makes noise; it takes a few minutes up to half an hour.")
     + (steps.includes("bed_hot") ? " " + L("For the high-temperature bed leveling, unload the filament first.") : "");
   if (!await ask(msg, { title: L("Start calibration?"), ok: L("Start calibration") })) return;

@@ -4309,7 +4309,6 @@
  "Nozzle clumping detection calibration": "Klontdetectie kalibreren",
  "Start calibration": "Kalibratie starten",
  "Start calibration?": "Kalibratie starten?",
- "Choose at least one step.": "Kies minstens één stap.",
  "Take everything off the build plate first. The printer moves, heats up and makes noise; it takes a few minutes up to half an hour.": "Haal eerst alles van de printplaat. De printer beweegt, warmt op en maakt lawaai; dat duurt een paar minuten tot een half uur.",
  "For the high-temperature bed leveling, unload the filament first.": "Ontlaad voor het heet nivelleren eerst het filament.",
  "The printer calibrates.": "De printer kalibreert.",
@@ -4834,5 +4833,13 @@
  "PixxelSpool notices when it is in, in another slot too.": "PixxelSpool merkt het als hij erin zit, ook op een andere plek.",
  "{0} still counts as there. Put it back and assign this one?": "Volgens PixxelSpool hangt daar nog {0}. Terugleggen en deze toewijzen?",
  "No spool noticed in the AMS.": "Geen nieuwe spoel in het AMS gemerkt.",
- "{0} assigned to {1} ({2}).": "{0} is nu aan {1} toegewezen ({2})."
+ "{0} assigned to {1} ({2}).": "{0} is nu aan {1} toegewezen ({2}).",
+ "What should the printer calibrate?": "Wat moet de printer kalibreren?",
+ "Aligns the lidar at the toolhead": "Stelt de lidar op de printkop af",
+ "Measures how even the build plate is": "Meet hoe vlak de printplaat is",
+ "Measures the vibrations of the axes": "Meet de trillingen van de assen",
+ "Tunes the motors so that they run quieter": "Stemt de motoren af zodat ze stiller lopen",
+ "Measures how the nozzles sit to each other": "Meet hoe de nozzles ten opzichte van elkaar staan",
+ "Measures the plate again while it is hot": "Meet de plaat nog eens als die heet is",
+ "Sets up the detection of clumps": "Stelt de detectie van klonten in"
 }

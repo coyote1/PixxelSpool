@@ -4309,7 +4309,6 @@
  "Nozzle clumping detection calibration": "Klumpenerkennung kalibrieren",
  "Start calibration": "Kalibrierung starten",
  "Start calibration?": "Kalibrierung starten?",
- "Choose at least one step.": "Wähle mindestens einen Schritt.",
  "Take everything off the build plate first. The printer moves, heats up and makes noise; it takes a few minutes up to half an hour.": "Nimm zuerst alles von der Druckplatte. Der Drucker bewegt sich, heizt und ist laut; das dauert ein paar Minuten bis eine halbe Stunde.",
  "For the high-temperature bed leveling, unload the filament first.": "Für das heiße Ausrichten des Betts entlade vorher das Filament.",
  "The printer calibrates.": "Der Drucker kalibriert.",
@@ -4834,5 +4833,13 @@
  "PixxelSpool notices when it is in, in another slot too.": "PixxelSpool merkt, wenn sie drin ist, auch auf einem anderen Platz.",
  "{0} still counts as there. Put it back and assign this one?": "Dort hängt laut PixxelSpool noch {0}. Zurücklegen und diese Rolle zuweisen?",
  "No spool noticed in the AMS.": "Keine neue Rolle im AMS erkannt.",
- "{0} assigned to {1} ({2}).": "{0} ist jetzt {1} zugewiesen ({2})."
+ "{0} assigned to {1} ({2}).": "{0} ist jetzt {1} zugewiesen ({2}).",
+ "What should the printer calibrate?": "Was soll der Drucker kalibrieren?",
+ "Aligns the lidar at the toolhead": "Richtet das Lidar am Druckkopf aus",
+ "Measures how even the build plate is": "Misst, wie eben die Druckplatte ist",
+ "Measures the vibrations of the axes": "Misst die Schwingungen der Achsen",
+ "Tunes the motors so that they run quieter": "Stimmt die Motoren ab, damit sie leiser laufen",
+ "Measures how the nozzles sit to each other": "Misst, wie die Düsen zueinander stehen",
+ "Measures the plate again while it is hot": "Misst die Platte noch mal, wenn sie heiß ist",
+ "Sets up the detection of clumps": "Stellt die Erkennung von Klumpen ein"
 }
