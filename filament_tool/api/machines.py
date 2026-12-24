@@ -138,7 +138,7 @@ def _remember_colors(pid: str) -> bool:
         return False
     tint = {x.get("name"): x.get("color") for x in t.state.get("trays") or []}
     hx = lambda c: "#" + str(c or "").lstrip("#")[:6].upper()
-    rows = [{"grams": r["need_g"] + r["used_g"], "hex": (r.get("spool") or {}).get("hex") or hx(tint.get(r["slot"])), "fils": r["fils"]} for r in (ams.job_view(pid) or {}).get("rows") or []]
+    rows = [{"grams": r["need_g"] + r["used_g"], "hex": (r.get("spool") or {}).get("hex") or hx(tint.get(r["slot"])), "fils": r["fils"], **{k: (r.get("spool") or {}).get(k) for k in ("line", "colors")}} for r in (ams.job_view(pid) or {}).get("rows") or []]
     _ran_key[pid] = key
     return archive.ran(arc["sha"], arc.get("plate"), stats.recolor(rows))
 

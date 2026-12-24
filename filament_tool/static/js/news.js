@@ -366,9 +366,13 @@ const npDots = (list, col) => list.map(([x, y, c]) => `<rect x="${166.5 + x * 9.
 const npWord = (t, x, y, col) => npDots([...t].flatMap((ch, i) => NP_PIX[ch].flatMap((row, r) => [4, 2, 1].flatMap((bit, c) => row & bit ? [[x + i * 4 + c, y + r]] : []))), col);
 const npRing = (col) => npDots([[2, 0], [3, 0], [4, 0], [1, 1], [5, 1], [0, 2], [3, 2, "#b9bcc6"], [6, 2], [0, 3], [2, 3, "#b9bcc6"], [4, 3, "#b9bcc6"], [6, 3], [0, 4], [3, 4, "#b9bcc6"], [6, 4], [1, 5], [5, 5], [2, 6], [3, 6], [4, 6]], col);
 const NEWS_PICS = {
-  // the print grows layer by layer, the nozzle above it, what it laid down last still glows
-  live3d: () => `<path d="M176 176h288" stroke="#ffffff38" stroke-width="4" stroke-linecap="round"/><g>${Array.from({ length: 9 }, (_, i) => `<rect class="np-l3" x="${222 + (i > 5 ? (i - 5) * 9 : 0)}" y="${161 - i * 13}" width="${196 - (i > 5 ? (i - 5) * 18 : 0)}" height="12" rx="6"/>`).join("")}</g>
-    <g class="np-l3n"><g class="np-l3x"><rect x="308" y="126" width="24" height="26" rx="5" fill="#8b93a1"/><path d="M306 150h28v7l-9 11h-10l-9-11z" fill="#edb352"/></g></g>`,
+  // a night: dried first, then printed, done in the morning (the sky is the background, css/news.css)
+  plan: () => `${[[112, 26], [168, 52], [205, 22], [268, 44], [322, 18], [356, 58], [404, 30], [240, 76], [138, 84]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${0.9 + i % 3 * 0.4}" fill="#fff" opacity="${0.5 + i % 3 * 0.2}"/>`).join("")}
+    <path d="M196 34a18 18 0 1 0 17 25 15 15 0 0 1-17-25z" fill="#f4ecd4"/><circle cx="500" cy="76" r="23" fill="#fff1c9"/>
+    <rect x="124" y="112" width="116" height="36" rx="11" fill="#ffffff24"/><rect x="246" y="112" width="254" height="36" rx="11" fill="#ffffff24"/>
+    <g class="np-night2"><rect x="124" y="112" width="116" height="36" rx="11" fill="#e0993a"/><rect x="246" y="112" width="254" height="36" rx="11" fill="#e8467a"/></g>
+    <text x="136" y="135" class="np-sm2">${esc(L("Dry"))}</text><text x="258" y="135" class="np-sm2">${esc(L("Print"))}</text>
+    <g class="np-hours"><text x="124" y="172">22:00</text><text x="243" y="172">02:00</text><text x="500" y="172">07:00</text></g><g class="np-clock"><path d="M0 106v48" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cy="102" r="5" fill="#fff"/></g>`,
   // three views take turns: a scanned spool with its slot, its weight, the print
   pixelclock: () => `<rect x="142" y="36" width="356" height="126" rx="22" fill="#0b0c12" stroke="#ffffff38" stroke-width="2"/><path d="M190 162v14M450 162v14" stroke="#ffffff38" stroke-width="10" stroke-linecap="round"/>${npDots(Array.from({ length: 256 }, (_, i) => [i % 32, i >> 5]), "#ffffff0d")}
     <g class="np-v1">${npRing("#ff7a3d")}${npWord("S-2-3", 10, 1, "#fff")}</g><g class="np-v2">${npRing("#ff7a3d")}${npWord("742g", 12, 1, "#fff")}</g><g class="np-v3">${npDots([[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [1, 2], [2, 2], [3, 2], [4, 2], [2, 3], [3, 3]], "#b9bcc6")}${npDots([[2, 4], [3, 4], [2, 5], [3, 5]], "#ff7a3d")}${npWord("64%", 12, 1, "#fff")}${npDots(Array.from({ length: 32 }, (_, i) => [i, 7, i < 20 ? "#5ad08a" : "#ffffff2e"]))}</g>`,
@@ -418,9 +422,14 @@ const NEWS_PICS = {
   spool: () => `<g class="np-old"><circle cx="250" cy="100" r="72" fill="#6a6c78"/><circle cx="250" cy="100" r="62" fill="#ffffff14"/><circle cx="250" cy="100" r="62" fill="#39b36b" class="np-empty"/><circle cx="250" cy="100" r="29" fill="#4b4d58"/><circle cx="250" cy="100" r="14" fill="#24252c"/></g><path d="M340 100h52m-16-14 16 14-16 14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" class="np-blink"/><g class="np-new">${npSpool(478, 100, 72, "#39b36b")}</g>`,
 };
 // the part of the picture that a large tile of the overview shows
-const NEWS_CROP = { pixelclock: "132 12 376 176", layers: "180 0 280 200", pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
+const NEWS_CROP = { plan: "98 6 428 178", pixelclock: "132 12 376 176", layers: "180 0 280 200", pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
 const npKey = (t) => t.pic || t.icon;      // which picture and light a topic has
-const newsPic = (t) => `<div class="npic" data-np="${esc(npKey(t))}" aria-hidden="true">${NEWS_PICS[npKey(t)] ? `<svg viewBox="84 0 472 200">${NEWS_PICS[npKey(t)]()}</svg>` : `<span class="npico">${icon(t.icon)}</span>`}</div>`;
+// "live3d" is no drawing but the 3D view itself (viewer3d.js), with a print of its own
+const NEWS_FILM = `<div class="npfilm" data-npfilm></div>`;
+function newsFilms(root) {
+  root.querySelectorAll("[data-npfilm]:empty").forEach((x) => { let v = null; try { v = viewer3d(x, { film: true }); } catch (e) { } if (!v) x.outerHTML = `<span class="npico">${icon("layers")}</span>`; });
+}
+const newsPic = (t) => `<div class="npic" data-np="${esc(npKey(t))}" aria-hidden="true">${npKey(t) === "live3d" ? NEWS_FILM : NEWS_PICS[npKey(t)] ? `<svg viewBox="84 0 472 200">${NEWS_PICS[npKey(t)]()}</svg>` : `<span class="npico">${icon(t.icon)}</span>`}</div>`;
 // the scale in its picture: the spool is hung on, the weight settles like on a real scale, then the print uses it up
 function npWeigh(root) {
   const num = root.querySelector("[data-npg]"), bar = root.querySelector("[data-npb]");
@@ -452,8 +461,8 @@ async function newsWindow(r, seen) {
   else {
     const end = tiles[tiles.length - 1] || {};
     const tile = (t, i) => {
-      const pic = t.size && NEWS_PICS[npKey(t)];      // the larger ones show their moving picture, the small ones their icon
-      const inner = `${pic ? `<span class="bnpic" aria-hidden="true"><svg viewBox="${NEWS_CROP[npKey(t)] || "84 0 472 200"}">${pic()}</svg></span>` : `<span class="bnico">${icon(t.icon)}</span>`}<span class="bntx"><b>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</b><small>${esc(L(t.text))}</small></span>`;
+      const film = t.size && npKey(t) === "live3d", pic = t.size && (film || NEWS_PICS[npKey(t)]);      // the larger ones show their moving picture, the small ones their icon
+      const inner = `${film ? `<span class="bnpic" aria-hidden="true">${NEWS_FILM}</span>` : pic ? `<span class="bnpic" aria-hidden="true"><svg viewBox="${NEWS_CROP[npKey(t)] || "84 0 472 200"}">${pic()}</svg></span>` : `<span class="bnico">${icon(t.icon)}</span>`}<span class="bntx"><b>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</b><small>${esc(L(t.text))}</small></span>`;
       const cls = `bn${t.size ? " bn-" + t.size : ""}${pic ? " haspic" : ""}" data-np="${esc(npKey(t))}`;
       return t.more ? `<button type="button" class="${cls}" data-nt="${i}">${inner}<span class="bngo" aria-hidden="true">›</span></button>` : `<div class="${cls}">${inner}</div>`;
     };
@@ -467,7 +476,7 @@ async function newsWindow(r, seen) {
     const shown = ask(`<button type="button" class="newsx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">×</button><div class="newsover">${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
       ${tiles.length ? `<div class="bento${end.size || tiles.filter((t) => !t.size).length % 2 ? " odd" : ""}" style="--rest:${(end.size === "big" ? 2 : 1) + (4 - tiles.reduce((n, t) => n + ({ hero: 4, big: 2, tall: 2 }[t.size] || 1), 0) % 4) % 4}">${tiles.map(tile).join("")}</div>${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}${thanks}${early}${n.release ? `<p class="sub newslater">${esc(L("You find this again under Options › About."))}</p>` : ""}</div><div class="newsone"></div>`,
       { ...opt, cls: "newsdlg", esc: back, extra: [...tiles.map((t) => ({ hidden: true, value: t.go })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
-    const dlg = [...document.querySelectorAll(".newsdlg")].pop(); npWeigh(dlg);
+    const dlg = [...document.querySelectorAll(".newsdlg")].pop(); npWeigh(dlg); newsFilms(dlg);
     const nx = dlg.querySelector(".newsx"); nx.onclick = () => dlg.querySelector("[data-dok]").click(); nx.focus({ preventScroll: true });
     dlg.addEventListener("click", (e) => {
       if (e.target.closest("[data-nback]")) return back();
@@ -478,14 +487,14 @@ async function newsWindow(r, seen) {
     const step = (i, d) => { do i = (i + d + tiles.length) % tiles.length; while (!tiles[i].more); return i; };
     // one topic; without its number only as a blank that takes the same room: the window is as high as the longest topic
     const topic = (t, i) => `${i == null ? `<div class="npic"></div>` : newsPic(t)}<h3>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</h3><p class="newslead">${esc(L(t.text))}</p>
-        <ul>${t.more.map((x) => `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
-        <div class="npfoot">${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite${i == null ? "" : " hidden"}>${esc(L("To the build page"))}</a>` : ""}${t.maker ? `<a class="btn" target="_blank" rel="noopener" href="https://makerworld.com/en/models/${+t.maker}">${esc(L("Print files on MakerWorld"))}</a>` : ""}${t.go ? `<button type="button" class="primary"${i == null ? "" : ` data-dx="${i}"`}>${esc(L("Open it"))}</button>` : ""}</div>`;
+        <ul${t.more.length === 2 ? ` class="two"` : ""}>${t.more.map((x) => Array.isArray(x) ? `<li><b>${esc(L(x[0]))}</b><span>${esc(L(x[1]))}</span></li>` : `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
+        <div class="npfoot">${t.need ? `<p class="npneed">${esc(L(t.need))}</p>` : ""}${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite${i == null ? "" : " hidden"}>${esc(L("To the build page"))}</a>` : ""}${t.maker ? `<a class="btn" target="_blank" rel="noopener" href="https://makerworld.com/en/models/${+t.maker}">${esc(L("Print files on MakerWorld"))}</a>` : ""}${t.go ? `<button type="button" class="primary"${i == null ? "" : ` data-dx="${i}"`}>${esc(L("Open it"))}</button>` : ""}</div>`;
     const open = (i, first) => {
       const t = tiles[i], many = tiles.filter((x) => x.more); if (first) top = dlg.scrollTop; last = i;
       const arrow = (d, label) => `<button type="button" class="nparrow" data-nto="${step(i, d)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d > 0 ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"}"/></svg></button>`;
       dlg.querySelector(".newsone").innerHTML = `<div class="nphead"><button type="button" class="small" data-nback>‹ ${esc(L("Overview"))}</button>${many.length > 1 ? `<span class="npcount">${many.indexOf(t) + 1} / ${many.length}</span>${arrow(-1, L("Previous"))}${arrow(1, L("Next"))}` : ""}</div>
         <div class="npstage">${many.filter((x) => x !== t).map((x) => `<div class="nptopic npsize" aria-hidden="true">${topic(x)}</div>`).join("")}<div class="nptopic">${topic(t, i)}</div></div>`;
-      npWeigh(dlg.querySelector(".newsone"));
+      npWeigh(dlg.querySelector(".newsone")); newsFilms(dlg.querySelector(".newsone"));
       if (t.site) api("api/wreader").then((d) => { const a = dlg.querySelector("[data-nsite]"); if (a) { a.href = `${d.installer}#device=${t.site}&lang=${LANG}`; a.hidden = false; } }).catch(() => {});
       dlg.classList.add("one"); dlg.scrollTop = 0; dlg.querySelector(first ? "[data-nback]" : "[data-nto]:last-child").focus({ preventScroll: true });
     };

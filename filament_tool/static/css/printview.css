@@ -63,7 +63,8 @@
 .v3dhost { width: 100%; }
 .v3dbtn { position: absolute; top: 8px; right: 8px; min-height: 0; padding: 3px 10px; font-size: 13px; font-weight: 600; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
 .v3dbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
-.v3d { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 55vh; }
+/* a small stage, dark in both designs: hot filament glows on it, and dark filament stands out from its light */
+.v3d { --ink: #f1f0ea; --quiet: #b3b5b0; position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 55vh; overflow: hidden; border-radius: 14px; color: var(--ink); background: radial-gradient(120% 130% at 72% 12%, #3b4a63 0, #1b2230 42%, #0c0e13 100%); }
 .v3d canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; border-radius: 14px; }
 .v3d canvas:active { cursor: grabbing; }
 .v3d canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -268,7 +269,9 @@
 }
 /* the running print, live in 3D (live3d.js) */
 .dlg.orderdlg.live3ddlg { width: min(860px, calc(100vw - 32px)); }
-.live3ddlg .v3d { aspect-ratio: 4 / 3; max-height: 58vh; background: var(--empty); border-radius: 14px; }
+.live3ddlg .v3d { aspect-ratio: 4 / 3; max-height: 58vh; }
 .live3ddlg .v3dbar { padding-top: 6px; }
 .v3dnow { align-self: center; margin-top: 6px; } .v3dnow[hidden] { display: none; }
 .live3ddlg .l3state { margin: 10px 0 0; text-align: center; font-weight: 600; }
+/* the picture of the news about it: only the stage, no controls */
+.v3dfilm > :not(.v3d) { display: none; } .v3dfilm > .v3d { position: absolute; inset: 0; aspect-ratio: auto; max-height: none; border-radius: 0; } .v3dfilm canvas { pointer-events: none; }

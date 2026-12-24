@@ -330,11 +330,24 @@ def _named(conn: sqlite3.Connection, detail: list) -> list:
     return out
 
 
+def _gradient(d: dict) -> list:
+    """[the colours] of a spool whose colour changes along the filament, else []."""
+    if "gradient" not in (d.get("line") or "").lower():
+        return []
+    try:
+        cs = d["colors"] if isinstance(d.get("colors"), list) else json.loads(d.get("colors") or "[]")
+    except ValueError:
+        return []
+    cs = [c for c in cs if re.fullmatch(r"#[0-9A-Fa-f]{6}", str(c))]
+    return [cs] if len(cs) > 1 else []
+
+
 def recolor(detail: list, fils: Optional[list] = None) -> list:
     """The colours a print really has, when another slot was chosen than in the slicer: [[filament id, colour of the
     print file, colour of the spool]] for all its filaments, or [] when nothing differs (or it cannot be told).
     detail: rows of _named. fils: the plate's filaments in the print file, for prints recorded before the rows
-    kept them; several filaments are then told apart by their amounts, only when there is no doubt."""
+    kept them; several filaments are then told apart by their amounts, only when there is no doubt.
+    A gradient spool ("PLA Basic Gradient") adds its colours as a fourth value, for the 3D view."""
     from . import archive
     rows = sorted((d for d in detail if (d.get("grams") or 0) > 0 and d.get("hex")), key=lambda d: -d["grams"])
     if not rows:
@@ -342,19 +355,19 @@ def recolor(detail: list, fils: Optional[list] = None) -> list:
     got: dict = {}
     for d in rows:                      # changed during the print: the spool with the larger part
         for fid, col in d.get("fils") or []:
-            got.setdefault(fid, [fid, col, d["hex"]])
+            got.setdefault(fid, [fid, col, d["hex"], *_gradient(d)])
     if not got:
         need = sorted((f for f in fils or [] if (f.get("grams") or 0) > 0), key=lambda f: -f["grams"])
         if len(need) == 1:
-            got = {need[0]["id"]: [need[0]["id"], need[0]["color"], rows[0]["hex"]]}
+            got = {need[0]["id"]: [need[0]["id"], need[0]["color"], rows[0]["hex"], *_gradient(rows[0])]}
         elif need and len(need) == len(rows):
             k = sum(d["grams"] for d in rows) / sum(f["grams"] for f in need)
             near = all(abs(d["grams"] - f["grams"] * k) <= max(0.3, f["grams"] * k * 0.04) for d, f in zip(rows, need))
             apart = all(a["grams"] - b["grams"] > max(0.6, a["grams"] * 0.1) for a, b in zip(need, need[1:]))
             if near and apart:
-                got = {f["id"]: [f["id"], f["color"], d["hex"]] for d, f in zip(rows, need)}
+                got = {f["id"]: [f["id"], f["color"], d["hex"], *_gradient(d)] for d, f in zip(rows, need)}
     out = [x for x in got.values() if re.fullmatch(r"#[0-9A-Fa-f]{6}", x[1] or "") and re.fullmatch(r"#[0-9A-Fa-f]{6}", x[2] or "")]
-    return out if any(archive.de00(x[1], x[2]) > 2 for x in out) else []
+    return out if any(len(x) > 3 or archive.de00(x[1], x[2]) > 2 for x in out) else []
 
 
 def _recolored(row: dict, detail: list) -> dict:

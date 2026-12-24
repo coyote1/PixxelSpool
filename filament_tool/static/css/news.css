@@ -43,7 +43,7 @@
 .betatag { display: inline-block; padding: 3px 8px; border-radius: 99px; background: color-mix(in srgb, #e72d72 18%, transparent); color: color-mix(in srgb, #e72d72 78%, var(--ink)); font-size: 11.5px; font-style: normal; font-weight: 700; line-height: 1.2; letter-spacing: 0; vertical-align: middle; white-space: nowrap; }
 /* the picture is dark in both designs, each topic has its own light */
 .npic, .bn { --np: #4c8dff; }
-.npic { position: relative; height: 210px; margin: 0 0 18px; border-radius: 22px; overflow: hidden; contain: strict; display: grid; place-items: center; color: #fff;
+.npic { position: relative; height: 250px; margin: 0 0 18px; border-radius: 22px; overflow: hidden; contain: strict; display: grid; place-items: center; color: #fff;
   background: radial-gradient(120% 150% at 85% -10%, color-mix(in srgb, var(--np) 62%, #14151f), transparent 62%), radial-gradient(90% 120% at 0% 110%, color-mix(in srgb, var(--np) 34%, #14151f), transparent 60%), #171824; animation: npin .45s cubic-bezier(.2, .8, .3, 1) both; }
 .npic > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .npico .icon { width: 72px; height: 72px; }
 .npic[data-np="pixxelscale"], .bn[data-np="pixxelscale"] { --np: #e72d72; } :is(.npic, .bn)[data-np="lock"] { --np: #1fa97c; } :is(.npic, .bn)[data-np="eye"] { --np: #5b7cff; } :is(.npic, .bn)[data-np="file"] { --np: #3f8cff; } :is(.npic, .bn)[data-np="home"] { --np: #12a5d8; }
@@ -52,26 +52,16 @@
 .newsone .newslead { font-size: 16px; line-height: 1.45; margin-bottom: 16px; }
 .newsone ul { list-style: none; margin: 0 0 18px; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .newsone li { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: 14px; line-height: 1.45; }
+.newsone ul.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.newsone li > b { font-size: 15px; } .newsone li > b + span { color: var(--quiet); margin-top: -7px; } .npneed { flex: 1 1 240px; align-self: center; margin: 0; font-size: 13px; color: var(--quiet); }
 .newsone li svg { box-sizing: border-box; width: 26px; height: 26px; padding: 5px; flex: none; border-radius: 50%; stroke-width: 3; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 15%, transparent); }
 .npfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; } .npfoot [hidden] { display: none; }
 /* on a phone the longest topic must not make a shorter one scroll */
-@media (max-width: 560px) { .npsize { max-height: calc(100dvh - 148px); overflow: hidden; } .npic { height: 148px; } .nparrow { width: 44px; height: 44px; } .newsone ul { grid-template-columns: minmax(0, 1fr); gap: 8px; } .newsone li { flex-direction: row; padding: 12px 14px; } }
+@media (max-width: 560px) { .npsize { max-height: calc(100dvh - 148px); overflow: hidden; } .npic { height: 176px; } .nparrow { width: 44px; height: 44px; } .newsone ul, .newsone ul.two { grid-template-columns: minmax(0, 1fr); gap: 8px; } .newsone li { flex-direction: row; padding: 12px 14px; } .newsone li:has(> b) { flex-direction: column; } }
 :is(.npic, .bn)[data-np="pixelclock"] { --np: #7a5cff; } :is(.npic, .bn)[data-np="layers"] { --np: #1b9fb3; } :is(.npic, .bn)[data-np="options"] { --np: #4c8dff; } :is(.npic, .bn)[data-np="flow"] { --np: #c2489b; } :is(.npic, .bn)[data-np="push"] { --np: #e2603a; } :is(.npic, .bn)[data-np="sensor"] { --np: #12a5d8; } :is(.npic, .bn)[data-np="models"] { --np: #2f9d5c; } :is(.npic, .bn)[data-np="films"] { --np: #6a5be0; }
 .np-sm { font-size: 13px; } .np-off { opacity: 0; animation: npoff .45s ease-out both; } .np-knob { animation: npknob .45s cubic-bezier(.3, 1.4, .5, 1) both; } .np-wide { transform-origin: left center !important; animation-name: npwide; } .np-night { opacity: 0; animation: npnight 9s ease-in-out infinite; }
 @keyframes npoff { from { opacity: 1; } } @keyframes npknob { from { transform: translateX(-20px); } } @keyframes npwide { from { transform: scaleX(0); } } @keyframes npnight { 0%, 35% { opacity: 0; } 50%, 85% { opacity: 1; } 100% { opacity: 0; } }
 /* live in 3D: nine layers appear one after the other, each glows first; the nozzle rises with them, then it starts again */
-.np-l3 { fill: #2fb5c8; animation: 9s linear infinite; }
-.np-l3:nth-of-type(1) { animation-name: npl30; } @keyframes npl30 { 0% { opacity: 0; fill: #ff9a4a; } 0.1%, 6.0% { opacity: 1; fill: #ff9a4a; } 14.0%, 100% { opacity: 1; } }
-.np-l3:nth-of-type(2) { animation-name: npl31; } @keyframes npl31 { 0%, 8.9% { opacity: 0; fill: #ff9a4a; } 9.0%, 14.9% { opacity: 1; fill: #ff9a4a; } 22.9%, 100% { opacity: 1; } }
-.np-l3:nth-of-type(3) { animation-name: npl32; } @keyframes npl32 { 0%, 17.8% { opacity: 0; fill: #ff9a4a; } 17.9%, 23.8% { opacity: 1; fill: #ff9a4a; } 31.8%, 100% { opacity: 1; } }
-.np-l3:nth-of-type(4) { animation-name: npl33; } @keyframes npl33 { 0%, 26.7% { opacity: 0; fill: #ff9a4a; } 26.8%, 32.7% { opacity: 1; fill: #ff9a4a; } 40.7%, 100% { opacity: 1; } }
-.np-l3:nth-of-type(5) { animation-name: npl34; } @keyframes npl34 { 0%, 35.6% { opacity: 0; fill: #ff9a4a; } 35.7%, 41.6% { opacity: 1; fill: #ff9a4a; } 49.6%, 100% { opacity: 1; } }
-.np-l3:nth-of-type(6) { animation-name: npl35; } @keyframes npl35 { 0%, 44.5% { opacity: 0; fill: #ff9a4a; } 44.6%, 50.5% { opacity: 1; fill: #ff9a4a; } 58.5%, 100% { opacity: 1; } }
-.np-l3:nth-of-type(7) { animation-name: npl36; } @keyframes npl36 { 0%, 53.4% { opacity: 0; fill: #ff9a4a; } 53.5%, 59.4% { opacity: 1; fill: #ff9a4a; } 67.4%, 100% { opacity: 1; } }
-.np-l3:nth-of-type(8) { animation-name: npl37; } @keyframes npl37 { 0%, 62.3% { opacity: 0; fill: #ff9a4a; } 62.4%, 68.3% { opacity: 1; fill: #ff9a4a; } 76.3%, 100% { opacity: 1; } }
-.np-l3:nth-of-type(9) { animation-name: npl38; } @keyframes npl38 { 0%, 71.2% { opacity: 0; fill: #ff9a4a; } 71.3%, 77.2% { opacity: 1; fill: #ff9a4a; } 85.2%, 100% { opacity: 1; } }
-.np-l3n { animation: npl3n 9s steps(1) infinite; } @keyframes npl3n { 0.0% { transform: translateY(-8px); } 8.9% { transform: translateY(-21px); } 17.8% { transform: translateY(-34px); } 26.7% { transform: translateY(-47px); } 35.6% { transform: translateY(-60px); } 44.5% { transform: translateY(-73px); } 53.4% { transform: translateY(-86px); } 62.3% { transform: translateY(-99px); } 71.2% { transform: translateY(-112px); } 80%, 100% { transform: translateY(-122px); } }
-.np-l3x { animation: npl3x .8s ease-in-out infinite alternate; } @keyframes npl3x { from { transform: translateX(-52px); } to { transform: translateX(52px); } }
 .np-v2, .np-v3 { opacity: 0; } .np-v1, .np-v2, .np-v3 { animation: npview 9s linear infinite; } .np-v2 { animation-delay: 3s; } .np-v3 { animation-delay: 6s; } @keyframes npview { 0%, 31% { opacity: 1; } 33.3%, 98% { opacity: 0; } 100% { opacity: 1; } }
 .npic text, .bnpic text { fill: #fff; font-family: inherit; font-weight: 700; } .np-big { font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .np-mid { font-size: 16px; }
 .npic g, .npic rect, .npic circle, .bnpic g, .bnpic rect, .bnpic circle { transform-box: fill-box; transform-origin: center; }
@@ -191,3 +181,11 @@
 .hadlg > .actions { position: sticky; bottom: 0; margin: 4px -20px 0; padding: 12px 20px 14px; background: var(--card); }
 .dlg.askdlg.hadlg { background: var(--card); }
 
+/* "Live in 3D": the stage of the 3D view, "Prints at a set time": a sky from evening to morning */
+.npfilm { position: absolute; inset: 0; } :is(.npic, .bento .bn.haspic)[data-np="live3d"] { background: radial-gradient(120% 130% at 72% 12%, #3b4a63 0, #1b2230 42%, #0c0e13 100%); } .npfilm .v3d { background: none; }
+:is(.npic, .bento .bn.haspic)[data-np="plan"] { background: linear-gradient(90deg, #2a1f4d, #121a3a 22%, #16234a 62%, #c25a6a 84%, #ffb45e); }
+.bento .bn[data-np="plan"] { background: linear-gradient(90deg, #121a3a, #16234a 55%, #c25a6a 86%, #ffb45e); }
+.np-sm2 { font-size: 13px; } .np-hours text { font-size: 11.5px; font-weight: 600; text-anchor: middle; opacity: .8; }
+.np-clock { animation: npclock 9s linear infinite; transform: translateX(500px); } @keyframes npclock { 0%, 8% { transform: translateX(124px); } 80%, 100% { transform: translateX(500px); } }
+.np-night2 { animation: npnight2 9s linear infinite; } @keyframes npnight2 { 0%, 8% { clip-path: inset(0 100% 0 0); } 80%, 100% { clip-path: inset(0); } }
+.npic .np-clock, .bnpic .np-clock { transform-box: view-box; transform-origin: 0 0; }

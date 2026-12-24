@@ -14,7 +14,7 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 nearly empty spools are **used up**, and the statistics show what **electricity** costs. Your spools, storages and settings stay.
 
 ### Added
-- **Live in 3D:** the running print grows layer by layer in its colors, with the nozzle above it. What it has just laid down glows and cools. The print has to be in PixxelSpool's archive.
+- **Live in 3D:** the running print grows layer by layer in its colors, with the nozzle above it. What it has just laid down glows and cools, and a Gradient spool shows its color change. The 3D view of the archive looks the same: round lines, light and a build plate. The print has to be in PixxelSpool's archive.
 - **Prints at a set time:** a print from the queue starts by itself when you say so. PixxelSpool asks you before whether the build plate is empty. It does not start when something else was printed since, the printer is busy or the loaded filament does not match, and tells you why.
 - **Dry first, then print:** a planned print can have its filament dried in the AMS right before. Dryings in the AMS that were long and warm enough now count for the spools in it.
 - **Use up leftovers:** for a spool with little left you see which prints from your archive it is still enough for, and seven small parts as STL files.

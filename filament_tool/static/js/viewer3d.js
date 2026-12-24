@@ -6,6 +6,8 @@
 // resets the view; the slider shows the print up to a layer. viewer3d(box) → { load(url), colors(m), live(st), dispose() }.
 // live(st) (live3d.js): the print grows with the printer. What is still to come stays see-through, a nozzle stands where it
 // prints and what it has just laid down glows. The printer only tells the layer: how far it is within that one is reckoned from the time left.
+// It opens close to the nozzle, draws back while the print grows up to now, and turns slowly until someone takes hold of it.
+// viewer3d(box, { film }) shows a print made up here instead (v3dVase), over and over: the picture of the news about it.
 // how much of a big print the 3D view shows (Options › Appearance, per device): std, ext or max (toolpath.DETAIL);
 // "auto": phones std, computers and tablets ext
 const v3dDetail = () => {
@@ -13,7 +15,7 @@ const v3dDetail = () => {
   if (["std", "ext", "max"].includes(v)) return v;
   return matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600 ? "std" : "ext";
 };
-function viewer3d(box) {
+function viewer3d(box, { film = false } = {}) {
   box.innerHTML = `<div class="v3d"><canvas tabindex="0" role="img" aria-label="${esc(L("3D view: drag to turn, scroll or pinch to zoom."))}"></canvas><p class="v3dmsg sub"></p></div>
     <div class="v3dbar" hidden><input type="range" min="1" step="1" aria-label="${esc(L("Layer"))}"><span class="sub"></span><button type="button" class="small v3dnow" hidden>${esc(L("Back to live"))}</button></div>
     <p class="v3dthin sub" role="status" hidden><span></span> <button type="button" class="linkbtn">${esc(L("Show everything"))}</button><small hidden>${esc(L("May stutter on a phone."))}</small></p>`;
@@ -24,6 +26,8 @@ function viewer3d(box) {
     <b><svg viewBox="0 0 14 17"><rect x="1" y="0" width="12" height="7.5" rx="2.2" fill="currentColor"/><rect x="4" y="7" width="6" height="3" fill="currentColor" opacity=".8"/><path d="M4.3 10h5.4l-1.9 6.2H6.2z" fill="currentColor"/></svg></b></span>`;
   const say = (t, busy) => { msg.innerHTML = t ? `${busy ? LOAD : ""}<span>${esc(t)}</span>` : ""; msg.hidden = !t; };
   const gl = cv.getContext("webgl2", { antialias: true });
+  if (film) { box.classList.add("v3dfilm"); cv.tabIndex = -1; }
+  if (!gl && film) { box.innerHTML = ""; return null; }
   if (!gl) { say(L("This browser cannot show the 3D view.")); return { load() {}, colors() {}, live() {}, dispose() {} }; }
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const program = (vs, fs) => {
@@ -31,46 +35,84 @@ function viewer3d(box) {
     if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
     return p;
   };
-  // corner of the box: along (0 start, 1 end), side (-1/1), up (0 bottom, 1 top), face (0 top, 1 side, 2 bottom, 3 end)
+  // the light, in the space of the camera: it goes along when the print is turned. fire: what is still hot, tone: keeps bright spots from burning out
+  const LIGHT = `const vec3 KEY = vec3(.5, .6, .62), RIM = vec3(-.89, .26, -.37);
+    vec3 fire(float h) { return mix(vec3(1., .16, .02), vec3(1., .86, .45), h * h); }
+    vec3 tone(vec3 c) { c = c * (1. + c * .12) / (1. + c * .55); return pow(clamp(c * 1.32, 0., 1.), vec3(.86)); }`;
+  // corner of the box: along (0 start, 1 end), side (-1/1), up (0 bottom, 1 top), face (0 top, 1 side, 2 bottom, 3 end).
+  // pal: a row for each filament, from the bottom of the print to its top (one color, or those of a gradient spool)
   const P = program(`#version 300 es
-    layout(location=0) in vec4 c; layout(location=1) in vec4 s; layout(location=2) in vec2 zl; layout(location=3) in vec4 m;
-    uniform mat4 mvp; uniform mat3 rot; uniform vec2 org; uniform vec3 cols[32]; uniform vec2 fresh;
-    out vec3 col; out vec3 nrm; out float hot;
+    layout(location=0) in vec4 c; layout(location=1) in vec4 s; layout(location=2) in vec2 zl; layout(location=3) in vec4 m; layout(location=4) in vec4 s0; layout(location=5) in vec4 s1;
+    uniform mat4 mv, pr; uniform vec2 org, fresh; uniform sampler2D pal; uniform float high, mir, part; uniform int last;
+    out vec3 col, side, along, E; out vec2 q; out float hot; flat out float face;
     void main() {
       vec2 a = s.xy * .01 + org, b = s.zw * .01 + org, d = b - a;
       float l = length(d); d = l > 1e-5 ? d / l : vec2(1., 0.);
-      vec2 n = vec2(-d.y, d.x);
-      float w = max(m.x, 10.) * .01, h = max(m.y, 4.) * .01;
-      vec2 p = mix(a - d * w * .5, b + d * w * .5, c.x) + n * c.y * w * .5;
-      vec3 N = c.w < .5 ? vec3(0., 0., 1.) : c.w < 1.5 ? vec3(n * c.y, 0.) : c.w < 2.5 ? vec3(0., 0., -1.) : vec3(d * (c.x * 2. - 1.), 0.);
+      if (gl_InstanceID == last) b = mix(a, b, part);
+      // where the path before or after goes on from this one, both meet in the middle of the bend: curves are smooth
+      vec2 o = c.x < .5 ? s0.zw - s0.xy : s1.zw - s1.xy, gap = c.x < .5 ? s0.zw - s.xy : s1.xy - s.zw; float ol = length(o); o = ol > 0. ? o / ol : -d;
+      bool join = dot(gap, gap) < 9. && dot(o, d) > .3 && !(gl_InstanceID == last && c.x > .5);
+      vec2 dn = join ? normalize(d + o) : d, n = vec2(-dn.y, dn.x);
+      float w = max(m.x, 10.) * .01, h = max(m.y, 4.) * .01, z = zl.x * .01 - h + c.z * h;
+      vec2 p = mix(a, b, c.x) + (join ? n / dot(dn, d) : n + d * (c.x * 2. - 1.) * c.y) * c.y * w * .5;
       hot = fresh.y > 0. ? clamp((float(gl_InstanceID) + c.x - fresh.x) / fresh.y, 0., 1.) : 0.;
-      nrm = rot * N; col = cols[int(min(m.z, 31.))];
-      gl_Position = mvp * vec4(p, zl.x * .01 - h + c.z * h, 1.);
+      side = mat3(mv) * vec3(n * c.y, 0.); along = mat3(mv) * vec3(d * (c.x * 2. - 1.), 0.); q = vec2(c.y, c.z * 2. - 1.); face = c.w;
+      col = textureLod(pal, vec2((clamp(zl.x * .01 / high, 0., 1.) * 63. + .5) / 64., (min(m.z, 31.) + .5) / 32.), 0.).rgb;
+      vec4 e = mv * vec4(p, z * mir, 1.); E = e.xyz; gl_Position = pr * e;
     }`, `#version 300 es
-    precision mediump float; in vec3 col; in vec3 nrm; in float hot; uniform vec4 ghost; out vec4 o;
+    precision highp float; in vec3 col, side, along, E; in vec2 q; in float hot; flat in float face;
+    uniform vec4 ghost, tip; uniform vec3 up; uniform float glow, heat; out vec4 o; ${LIGHT}
     void main() {
-      vec3 N = normalize(nrm), L = normalize(vec3(-.35, .55, .75));
-      float dif = max(dot(N, L), 0.), spec = pow(max(dot(reflect(-L, N), vec3(0., 0., 1.)), 0.), 24.);
-      o = vec4((.08 + .92 * col) * (.32 + .68 * dif) + .12 * spec, 1.);
-      o.rgb = mix(o.rgb, mix(vec3(1., .27, .06), vec3(1., .94, .62), hot * hot) * (.85 + .15 * dif), smoothstep(0., .4, hot));
-      if (ghost.a > 0.) o = vec4(mix(o.rgb, ghost.rgb, .45), ghost.a);
+      // a path is round: its faces are shaded like that, with a groove to the next one, as long as it is wide enough on the screen
+      float x = face < .5 ? q.x : q.y, k = face < 1.5 ? 1. - smoothstep(.3, 1.1, fwidth(x)) : 0., r = x * .82 * k;
+      vec3 sd = normalize(side), N = face < .5 ? (abs(q.x) > .001 ? normalize(side / abs(q.x)) * r * sign(q.x) + up * sqrt(1. - r * r) : up) : face < 1.5 ? sd * sqrt(1. - r * r) + up * r : face < 2.5 ? -up : normalize(along);
+      N = normalize(N);
+      float ao = mix(.9, 1. - .42 * smoothstep(.4, 1., abs(x)), k), w = .5 + .5 * dot(N, up);
+      vec3 V = normalize(-E), K = normalize(KEY), R = normalize(RIM), a = mix(vec3(.034), vec3(1.), pow(col, vec3(1.6)));
+      vec3 c = a * (vec3(.27, .29, .33) * (.6 + .8 * w) + vec3(1.0, .97, .91) * max(dot(N, K), 0.) + vec3(.20, .32, .55) * max(dot(N, R), 0.)) * ao;
+      c += (vec3(1., .96, .9) * pow(max(dot(N, normalize(K + V)), 0.), 40.) * .34 + vec3(.45, .62, 1.) * pow(max(dot(N, normalize(R + V)), 0.), 28.) * .25) * ao;
+      c += (a + .10) * vec3(.25, .33, .5) * pow(1. - max(dot(N, V), 0.), 3.) * .5;
+      // dark filament would drown on the dark stage: it shines softly, as black plastic does
+      float dark = 1. - smoothstep(.034, .16, dot(a, vec3(.3, .59, .11)));
+      c += dark * .5 * ao * (vec3(.115, .125, .15) * (.25 + .75 * w * w) + vec3(.21, .22, .24) * pow(max(dot(N, normalize(K + V)), 0.), 5.) + vec3(.10, .15, .25) * pow(max(dot(N, normalize(R + V)), 0.), 4.));
+      if (ghost.a > 0.) { o = vec4(mix(tone(c), ghost.rgb, .5) * ghost.a, ghost.a); return; }
+      vec3 L = tip.xyz - E; float d = dot(L, L) * tip.w;
+      c += (a + .05) * vec3(1., .42, .12) * glow * 2.4 / (1. + d * 26.) * (.35 + .65 * max(dot(N, normalize(L)), 0.));
+      float h = exp((hot - 1.) * 4.) * heat * step(.0001, hot);
+      o = vec4(tone(mix(c, fire(h) * 2.6, smoothstep(.02, .75, h))), 1.);
     }`);
-  // the nozzle: a brass tip on a steel shaft that fades out upwards, so it does not hide the print
+  // the build plate: a grid every 10 mm that ends in the dark, the light of the nozzle on it, darker around the print
+  const F = program(`#version 300 es
+    layout(location=0) in vec2 c; uniform mat4 mv, pr; uniform vec4 at; out vec2 p; void main() { p = at.xy + c * at.z; gl_Position = pr * mv * vec4(p, 0., 1.); }`, `#version 300 es
+    precision highp float; in vec2 p; uniform vec4 at, tip, foot; uniform float glow, below; out vec4 o; ${LIGHT}
+    float line(vec2 x) { vec2 g = abs(fract(x + .5) - .5), w = fwidth(x) * 1.1; return max((1. - smoothstep(0., w.x + .008, g.x)) * (1. - smoothstep(.2, .6, w.x)), (1. - smoothstep(0., w.y + .008, g.y)) * (1. - smoothstep(.2, .6, w.y))); }
+    void main() {
+      float r = length(p - at.xy) / at.w, near = length(max(abs(p - at.xy) - foot.xy, 0.)) / at.w;
+      vec3 c = vec3(.055, .062, .078) + line(p / 10.) * .03 + line(p / 50.) * .02;
+      c += vec3(.30, .36, .48) * pow(max(0., 1. - r / 3.4), 2.) * .3; c *= 1. - .6 * smoothstep(.55, .0, near);
+      vec3 q = tip.xyz - vec3(p, 0.); c += vec3(1., .40, .10) * glow * .34 / (1. + dot(q, q) * tip.w * 3.2);
+      float a = smoothstep(4.2, 1.2, r) * (below > .5 ? .3 : mix(.80, .96, smoothstep(.5, 1.8, r)));
+      o = vec4(tone(c) * a, a);
+    }`);
+  // the nozzle: a brass tip under a dark heater block; its heat sink fades out upwards, so it does not hide the print
   const Z = program(`#version 300 es
-    layout(location=0) in vec3 p; layout(location=1) in vec3 n; uniform mat4 mvp; uniform mat3 rot; uniform vec4 at; out vec3 nrm; out float h;
-    void main() { nrm = rot * n; h = p.z; gl_Position = mvp * vec4(p * at.w + at.xyz, 1.); }`, `#version 300 es
-    precision mediump float; in vec3 nrm; in float h; out vec4 o;
+    layout(location=0) in vec3 p; layout(location=1) in vec3 n; layout(location=2) in float k; uniform mat4 mv, pr; uniform vec4 at; out vec3 N, E; out float kk, h;
+    void main() { N = mat3(mv) * n; kk = k; h = p.z; vec4 e = mv * vec4(p * at.w + at.xyz, 1.); E = e.xyz; gl_Position = pr * e; }`, `#version 300 es
+    precision highp float; in vec3 N, E; in float kk, h; uniform vec3 up; uniform float al, glow; out vec4 o; ${LIGHT}
     void main() {
-      vec3 N = normalize(nrm), L = normalize(vec3(-.45, .5, .75)), R = reflect(vec3(0., 0., -1.), N);
-      vec3 base = mix(vec3(.93, .70, .32), vec3(.60, .63, .68), smoothstep(1.28, 1.32, h));
-      float dif = .42 + .58 * max(dot(N, L), 0.), sky = smoothstep(-.3, .9, R.y) * .28, spec = pow(max(dot(R, L), 0.), 28.) * .75, edge = pow(1. - abs(N.z), 3.) * .18;
-      o = vec4(base * (dif + sky - edge) + spec, 1. - smoothstep(2.2, 4.6, h));
+      vec3 n = normalize(N), v = normalize(-E), r = reflect(-v, n), b = kk < .5 ? vec3(.80, .52, .20) : kk < 1.5 ? vec3(.055, .058, .066) : vec3(.40, .42, .47);
+      float shine = kk < .5 ? 1. : kk < 1.5 ? .16 : .9, u = dot(r, up);
+      float sky = smoothstep(-.2, .95, u) * .55 + pow(max(dot(r, normalize(KEY)), 0.), 14.) * 2.2 + pow(max(dot(r, normalize(vec3(-.8, .3, .4))), 0.), 10.) * .8 + smoothstep(.12, 0., abs(u - .12)) * .25;
+      vec3 c = b * (.16 + .75 * max(dot(n, normalize(KEY)), 0.)) + mix(vec3(.6), b * 1.5, step(kk, .5)) * sky * shine + (b + .06) * vec3(1., .42, .12) * glow * 1.7 * exp(-h * 4.2);
+      float a = al * (1. - smoothstep(1.35, 2.5, h)); o = vec4(tone(c) * a, a);
     }`);
-  const G = program(`#version 300 es
-    layout(location=0) in vec3 p; uniform mat4 mvp; void main() { gl_Position = mvp * vec4(p, 1.); }`, `#version 300 es
-    precision mediump float; uniform vec4 k; out vec4 o; void main() { o = k; }`);
-  const u = (p, n) => gl.getUniformLocation(p, n);
-  const uP = { mvp: u(P, "mvp"), rot: u(P, "rot"), org: u(P, "org"), cols: u(P, "cols"), ghost: u(P, "ghost"), fresh: u(P, "fresh") }, uZ = { mvp: u(Z, "mvp"), rot: u(Z, "rot"), at: u(Z, "at") }, uG = { mvp: u(G, "mvp"), k: u(G, "k") };
+  // the light around its tip
+  const H = program(`#version 300 es
+    uniform mat4 mv, pr; uniform vec3 at; uniform float px; void main() { vec4 e = mv * vec4(at, 1.); e.xyz *= .985; gl_Position = pr * e; gl_PointSize = px; }`, `#version 300 es
+    precision highp float; uniform float glow; out vec4 o;
+    void main() { float d = length(gl_PointCoord - .5) * 2.; o = vec4(vec3(1., .45, .13) * (pow(max(0., 1. - d), 2.6) * .5 + pow(max(0., 1. - d * 3.4), 2.) * .6) * glow, 0.); }`);
+  const at = (p) => { const m = {}; return (n) => (m[n] ??= gl.getUniformLocation(p, n)); };
+  const uP = at(P), uF = at(F), uZ = at(Z), uH = at(H);
   const T = [], I = [];
   const face = (w, pts) => { const b = T.length / 4; pts.forEach((q) => T.push(q[0], q[1], q[2], w)); I.push(b, b + 1, b + 2, b, b + 2, b + 3); };
   face(0, [[0, -1, 1], [1, -1, 1], [1, 1, 1], [0, 1, 1]]);
@@ -84,23 +126,27 @@ function viewer3d(box) {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 4, gl.FLOAT, false, 0, 0);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint8Array(I), gl.STATIC_DRAW);
   const segs = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, segs);
-  const from = (first) => {      // draw from this segment on
+  const from = (first) => {      // draw from this segment on; one empty segment lies before the first and one after the last (each looks at its neighbours)
     gl.bindBuffer(gl.ARRAY_BUFFER, segs);
-    [[1, 4, gl.UNSIGNED_SHORT, 0], [2, 2, gl.UNSIGNED_SHORT, 8], [3, 4, gl.UNSIGNED_BYTE, 12]].forEach(([loc, n, type, off]) => gl.vertexAttribPointer(loc, n, type, false, 16, off + first * 16));
+    [[1, 4, gl.UNSIGNED_SHORT, 16], [2, 2, gl.UNSIGNED_SHORT, 24], [3, 4, gl.UNSIGNED_BYTE, 28], [4, 4, gl.UNSIGNED_SHORT, 0], [5, 4, gl.UNSIGNED_SHORT, 32]].forEach(([loc, n, type, off]) => gl.vertexAttribPointer(loc, n, type, false, 16, off + first * 16));
   };
-  [1, 2, 3].forEach((loc) => { gl.enableVertexAttribArray(loc); gl.vertexAttribDivisor(loc, 1); }); from(0);
-  const gvao = gl.createVertexArray(), grid = gl.createBuffer(); gl.bindVertexArray(gvao);
-  gl.bindBuffer(gl.ARRAY_BUFFER, grid); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 0, 0);
-  // rings of the nozzle from its tip up: [radius, height], the slope between them gives the normals
-  const nvao = gl.createVertexArray(), cone = [], SIDES = 40;
-  const RING = [[0, 0], [0.1, 0], [0.14, 0.05], [0.5, 0.62], [0.56, 0.72], [0.56, 1.22], [0.5, 1.3], [0.36, 1.3], [0.36, 1.62], [0.62, 1.7], [0.62, 2.2], [0.62, 4.6]];
-  for (let r = 0; r + 1 < RING.length; r++) for (let i = 0; i < SIDES; i++) {
-    const [r0, z0] = RING[r], [r1, z1] = RING[r + 1], l = Math.hypot(r1 - r0, z1 - z0) || 1, a = i / SIDES * 2 * Math.PI, b = (i + 1) / SIDES * 2 * Math.PI;
-    const v = (q, z, w) => cone.push(q * Math.cos(w), q * Math.sin(w), z, (z1 - z0) / l * Math.cos(w), (z1 - z0) / l * Math.sin(w), (r0 - r1) / l);
+  [1, 2, 3, 4, 5].forEach((loc) => { gl.enableVertexAttribArray(loc); gl.vertexAttribDivisor(loc, 1); }); from(0);
+  const fvao = gl.createVertexArray(); gl.bindVertexArray(fvao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  // rings of the nozzle from its tip up: [radius, height], the slope between them gives the normals; brass, heater block, steel
+  const nvao = gl.createVertexArray(), cone = [], SIDES = 48;
+  const RINGS = [[[0, 0], [0.062, 0], [0.07, 0.012], [0.27, 0.24], [0.27, 0.42]], [[0.27, 0.34], [0.44, 0.36], [0.47, 0.39], [0.47, 0.86], [0.44, 0.89], [0.15, 0.89]],
+    [[0.15, 0.89], [0.15, 1.02], ...[0, 1, 2, 3, 4, 5].flatMap((i) => [[0.42, 1.02 + i * 0.2], [0.42, 1.1 + i * 0.2], [0.15, 1.1 + i * 0.2], [0.15, 1.22 + i * 0.2]])]];
+  RINGS.forEach((R, part) => { for (let r = 0; r + 1 < R.length; r++) for (let i = 0; i < SIDES; i++) {
+    const [r0, z0] = R[r], [r1, z1] = R[r + 1], l = Math.hypot(r1 - r0, z1 - z0) || 1, a = i / SIDES * 2 * Math.PI, b = (i + 1) / SIDES * 2 * Math.PI;
+    const v = (q, z, w) => cone.push(q * Math.cos(w), q * Math.sin(w), z, (z1 - z0) / l * Math.cos(w), (z1 - z0) / l * Math.sin(w), (r0 - r1) / l, part);
     v(r0, z0, a); v(r0, z0, b); v(r1, z1, b); v(r0, z0, a); v(r1, z1, b); v(r1, z1, a);
-  }
+  } });
   gl.bindVertexArray(nvao); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(cone), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+  [[0, 3, 0], [1, 3, 12], [2, 1, 24]].forEach(([loc, n, off]) => { gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, gl.FLOAT, false, 28, off); });
+  const pal = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, pal);
+  for (const [k, v] of [[gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, k, v);
   gl.bindVertexArray(null);
 
   const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -108,14 +154,15 @@ function viewer3d(box) {
   const unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
   const mul = (a, b) => { const o = []; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; };
   const FOV = 0.6;
-  let head = null, upto = 0, gridN = 0, cols = new Float32Array(96), raf = 0, token = 0, dead = false;
+  let head = null, upto = 0, part = 1, raf = 0, token = 0, dead = false, eco = 0;      // part: how much of the last path is there; eco: this device is slow
   const cam = { t: [0, 0, 0], d: 100, yaw: -2.1, pitch: 0.55, r: 50 };
   const reset = () => {
     const b = head?.box; if (!b) return;
     cam.t = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2];
     cam.r = Math.max(5, Math.hypot(b[3] - b[0], b[4] - b[1], b[5] - b[2]) / 2);
-    cam.d = cam.r / Math.sin(FOV / 2) * 1.05; cam.yaw = -2.1; cam.pitch = 0.55;
+    cam.d = cam.r / Math.sin(FOV / 2) * (film ? 0.82 : 1.05); cam.yaw = -2.1; cam.pitch = film ? 0.36 : 0.55;
   };
+  const calm = () => calmOn() || matchMedia("(prefers-reduced-motion: reduce)").matches;
   const view = () => {
     const cp = Math.cos(cam.pitch), e = [cam.t[0] + cam.d * cp * Math.cos(cam.yaw), cam.t[1] + cam.d * cp * Math.sin(cam.yaw), cam.t[2] + cam.d * Math.sin(cam.pitch)];
     const z = unit(sub(e, cam.t)), x = unit(cross([0, 0, 1], z)), y = cross(z, x);
@@ -123,95 +170,138 @@ function viewer3d(box) {
   };
   const render = () => {
     raf = 0; if (dead) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
+    const dpr = Math.min(window.devicePixelRatio || 1, eco > 1 ? 1.25 : 2), w = Math.round(cv.clientWidth * dpr), h = Math.round(cv.clientHeight * dpr);
     if (!w || !h) return;
     if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
     gl.viewport(0, 0, w, h); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (!head?.count) return;
-    const v = view(), n = cam.d * 0.02, f = cam.d + cam.r * 6, t = 1 / Math.tan(FOV / 2);
-    const mvp = mul([t * h / w, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0], v);
-    gl.enable(gl.DEPTH_TEST);
-    gl.useProgram(G); gl.uniformMatrix4fv(uG.mvp, false, mvp);
-    const ink = getComputedStyle(box).color.match(/\d+(\.\d+)?/g)?.map(Number) || [128, 128, 128];
-    gl.uniform4f(uG.k, ink[0] / 255, ink[1] / 255, ink[2] / 255, 0.16);
-    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-    gl.bindVertexArray(gvao); gl.drawArrays(gl.LINES, 0, gridN); gl.disable(gl.BLEND);
-    gl.useProgram(P); gl.uniformMatrix4fv(uP.mvp, false, mvp);
-    gl.uniformMatrix3fv(uP.rot, false, [v[0], v[1], v[2], v[4], v[5], v[6], v[8], v[9], v[10]]);
-    gl.uniform2f(uP.org, head.origin[0], head.origin[1]); gl.uniform3fv(uP.cols, cols);
-    gl.uniform4f(uP.ghost, 0, 0, 0, 0);
-    const tip = lv && !lv.hold && lv.st.run && lv.st.layer > 0 && upto > 0 && tipAt(upto - 1), warm = tip ? freshFrom() : upto;
-    gl.uniform2f(uP.fresh, warm, upto - warm);       // the first path that still glows, and how many do
-    gl.bindVertexArray(vao); gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_BYTE, 0, upto);
+    const v = view(), n = cam.d * 0.02, f = cam.d + cam.r * 9, t = 1 / Math.tan(FOV / 2), below = cam.t[2] + cam.d * Math.sin(cam.pitch) < 0;
+    const pr = [t * h / w, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) / (n - f), -1, 0, 0, 2 * f * n / (n - f), 0], up = [v[8], v[9], v[10]];
+    const use = (p, q) => { gl.useProgram(p); gl.uniformMatrix4fv(q("mv"), false, v); gl.uniformMatrix4fv(q("pr"), false, pr); };
+    const on = lv && !lv.hold, tip = on && lv.noz > 0.01 && tipNow() || null, glow = on ? lv.heat * 0.9 : 0, warm = on && lv.heat > 0.01 && upto ? freshFrom() : upto;
+    const lit = glow > 0.01 && tipNow() || [0, 0, 0], reach = 1 / Math.max(0.01, (cam.d * 0.17) ** 2);      // how far its light goes: 1 / mm²
+    const eye = [0, 1, 2].map((i) => v[i] * lit[0] + v[4 + i] * lit[1] + v[8 + i] * lit[2] + v[12 + i]);
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    const body = (mir, to) => {
+      use(P, uP); gl.uniform2f(uP("org"), head.origin[0], head.origin[1]); gl.uniform1f(uP("high"), Math.max(0.1, head.box[5])); gl.uniform1f(uP("mir"), mir);
+      gl.uniform3f(uP("up"), up[0] * mir, up[1] * mir, up[2] * mir); gl.uniform4f(uP("ghost"), 0, 0, 0, 0); gl.uniform4f(uP("tip"), ...eye, reach);
+      gl.uniform1f(uP("glow"), mir > 0 ? glow : 0); gl.uniform1f(uP("heat"), on ? lv.heat : 0); gl.uniform1i(uP("last"), upto - 1); gl.uniform1f(uP("part"), part);
+      gl.uniform2f(uP("fresh"), warm, upto - warm);       // the first path that still glows, and how many do
+      gl.bindVertexArray(vao); gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_BYTE, 0, to);
+    };
+    // the plate mirrors the lowest part of the print
+    if (!below && !eco) body(-1, Math.min(upto, head.low));
+    use(F, uF); gl.uniform4f(uF("at"), mid[0], mid[1], cam.r * 4.3, cam.r); gl.uniform4f(uF("foot"), mid[3], mid[4], 0, 0); gl.uniform4f(uF("tip"), ...lit, reach * 0.4);
+    gl.uniform1f(uF("glow"), glow); gl.uniform1f(uF("below"), below ? 1 : 0);
+    gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(fvao); gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.clear(gl.DEPTH_BUFFER_BIT);
+    body(1, upto);
     if (lv) {
       if (tip) {       // before what is still to come, which would hide it; where it fades out it hides nothing itself
-        gl.useProgram(Z); gl.uniformMatrix4fv(uZ.mvp, false, mvp); gl.uniformMatrix3fv(uZ.rot, false, [v[0], v[1], v[2], v[4], v[5], v[6], v[8], v[9], v[10]]);
-        gl.uniform4f(uZ.at, tip[0], tip[1], tip[2], Math.max(0.8, Math.min(8, cam.r * 0.09)));
-        const n = cone.length / 6, solid = n - SIDES * 6;
-        gl.enable(gl.CULL_FACE); gl.bindVertexArray(nvao); gl.drawArrays(gl.TRIANGLES, 0, solid);
-        gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
-        gl.drawArrays(gl.TRIANGLES, solid, SIDES * 6); gl.depthMask(true); gl.disable(gl.BLEND); gl.disable(gl.CULL_FACE);
-        gl.useProgram(P); gl.bindVertexArray(vao);
+        use(Z, uZ); const size = Math.hypot(head.wide / (film ? 0.073 : 0.1), cam.d * (film ? 0.1 : 0.075));        // as big as a real one close up, still to be seen from afar
+        gl.uniform4f(uZ("at"), tip[0], tip[1], tip[2] + (1 - lv.noz) * cam.r * 0.9, size); gl.uniform3f(uZ("up"), ...up); gl.uniform1f(uZ("al"), lv.noz); gl.uniform1f(uZ("glow"), glow);
+        gl.enable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.bindVertexArray(nvao); gl.drawArrays(gl.TRIANGLES, 0, cone.length / 7); gl.disable(gl.CULL_FACE);
+        use(H, uH); gl.uniform3f(uH("at"), ...tip); gl.uniform1f(uH("px"), Math.min(700, h * 0.42)); gl.uniform1f(uH("glow"), glow * lv.noz);
+        if (!below) gl.disable(gl.DEPTH_TEST); gl.drawArrays(gl.POINTS, 0, 1); gl.enable(gl.DEPTH_TEST);
+        gl.disable(gl.BLEND);
       }
-      if (upto < head.count) {       // still to come: only its nearest surface, see-through (first its depth, then its colour)
+      if (upto < head.count && !film && lv.ghost > 0.01) {       // still to come: only its nearest surface, see-through (first its depth, then its colour)
+        use(P, uP); gl.bindVertexArray(vao);
         from(upto); const rest = () => gl.drawElementsInstanced(gl.TRIANGLES, 36, gl.UNSIGNED_BYTE, 0, head.count - upto);
-        gl.uniform4f(uP.ghost, ink[0] / 255, ink[1] / 255, ink[2] / 255, 0.2); gl.uniform2f(uP.fresh, 0, 0);
+        gl.uniform4f(uP("ghost"), 0.72, 0.8, 0.95, 0.13 * lv.ghost); gl.uniform1i(uP("last"), -1); gl.uniform2f(uP("fresh"), 0, 0);
         gl.colorMask(false, false, false, false); rest(); gl.colorMask(true, true, true, true);
-        gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthFunc(gl.LEQUAL);
-        rest(); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); from(0);
+        gl.enable(gl.BLEND); gl.depthFunc(gl.LEQUAL); rest(); gl.depthFunc(gl.LESS); gl.disable(gl.BLEND); from(0);
       }
     }
     gl.bindVertexArray(null);
   };
   const draw = () => { if (!raf && !dead) raf = requestAnimationFrame(render); };
   const showLayer = (k) => {
-    const ls = head.layers; k = Math.max(1, Math.min(ls.length, k)); rng.value = k; upto = ls[k - 1] || 0; if (lv) lv.at = upto;
+    const ls = head.layers; k = Math.max(1, Math.min(ls.length, k)); rng.value = k; upto = ls[k - 1] || 0; part = 1; if (lv && far) lv.at = upTo(upto);
     layerText(k); draw();
   };
   const layerText = (k) => { const z = head.z?.[k - 1]; lab.textContent = L("Layer {0}/{1}", k, head.layers.length) + (z != null ? ` · ${nfix(z, 2)} mm` : ""); };
   const nowBtn = bar.querySelector(".v3dnow");
-  rng.oninput = () => { if (lv) { lv.hold = true; nowBtn.hidden = false; } showLayer(+rng.value); };
+  rng.oninput = () => { if (lv) { mine(); lv.hold = true; nowBtn.hidden = false; } showLayer(+rng.value); };
   nowBtn.onclick = (e) => { e.stopPropagation(); if (lv) lv.hold = false; nowBtn.hidden = true; };
+  const mine = () => { if (lv) { lv.mine = true; lv.intro = 0; } };       // someone takes hold of the view
   // following a running print: st { layer, layers (as the printer counts them), left (seconds), run (it prints right now), done }
-  let lv = null, xy = null, far = null, loop = 0;
-  const tipAt = (i) => xy && [xy[i * 8 + 2] * 0.01 + head.origin[0], xy[i * 8 + 3] * 0.01 + head.origin[1], xy[i * 8 + 4] * 0.01];
-  // what was laid down last glows: a few times across the print, within this layer
+  // far: how far the nozzle has travelled (mm) at the end of each path; lv.at counts in it, so it moves evenly also along a long path
+  let lv = null, xy = null, far = null, loop = 0, mid = [0, 0, 0, 0, 0];
+  const upTo = (i) => i > 0 ? far[i - 1] : 0;
+  const seek = (mm) => {
+    if (mm <= 0) { upto = 0; part = 1; return; }
+    let a = 0, b = head.count - 1; while (a < b) { const m = (a + b) >> 1; if (far[m] < mm) a = m + 1; else b = m; }
+    const len = far[a] - upTo(a); upto = a + 1; part = len > 0 ? Math.min(1, (mm - upTo(a)) / len) : 1;
+  };
+  const tipNow = () => { const i = (upto - 1) * 8; return xy && upto > 0 && [(xy[i] + (xy[i + 2] - xy[i]) * part) * 0.01 + head.origin[0], (xy[i + 1] + (xy[i + 3] - xy[i + 1]) * part) * 0.01 + head.origin[1], xy[i + 4] * 0.01]; };
+  // what was laid down last glows: a few times across the print, within this layer; less from close by
   const freshFrom = () => {
-    let first = 0, i = upto, left = cam.r * 4; for (const e of head.layers) { if (e >= upto) break; first = e; }
-    while (i > first && left > 0) { i--; left -= Math.hypot(xy[i * 8 + 2] - xy[i * 8], xy[i * 8 + 3] - xy[i * 8 + 1]) * 0.01; }
-    return i;
+    let first = 0, i = upto - 1; for (const e of head.layers) { if (e >= upto) break; first = e; }
+    if (film) first = 0;
+    const stop = upTo(upto) - Math.min(cam.r * 4, cam.d * 1.6); while (i > first && far[i - 1] > stop) i--;
+    return Math.max(0, i);
   };
   const fileLayer = () => { const n = head.layers.length, { layer, layers } = lv.st; return Math.max(0, Math.min(n, Math.abs((layers || n) - n) > 2 ? Math.round(layer * n / layers) : layer)); };
-  const measure = () => {       // how far the nozzle travels up to the end of each layer
-    let sum = 0, i = 0;
-    far = head.layers.map((to) => { for (; i < to; i++) sum += Math.hypot(xy[i * 8 + 2] - xy[i * 8], xy[i * 8 + 3] - xy[i * 8 + 1]); return sum; });
+  const measure = () => {
+    let sum = 0; far = new Float32Array(head.count);
+    for (let i = 0; i < head.count; i++) far[i] = sum += Math.hypot(xy[i * 8 + 2] - xy[i * 8], xy[i * 8 + 3] - xy[i * 8 + 1]) * 0.01;
   };
   const goal = (now) => {
-    if (lv.st.done) return head.count;
+    if (lv.st.done) return far[head.count - 1];
     const k = fileLayer(); if (!k) return 0;
     if (lv.k !== k) { lv.k = k; lv.spent = 0; lv.t = now; }
     if (lv.st.run) lv.spent += now - lv.t;
     lv.t = now;
-    const a = head.layers[k - 2] || 0, b = head.layers[k - 1], len = far[k - 1] - (far[k - 2] || 0), rest = far[far.length - 1] - (far[k - 2] || 0);
+    const a = upTo(head.layers[k - 2] || 0), len = upTo(head.layers[k - 1]) - a, rest = far[head.count - 1] - a;
     const secs = lv.st.left > 0 && rest > 0 ? Math.max(3, lv.st.left * len / rest) : 60;
-    return a + Math.floor((b - a) * Math.min(0.97, lv.spent / 1000 / secs));
+    return a + len * Math.min(0.97, lv.spent / 1000 / secs);
+  };
+  // the opening: NEAR seconds close to the nozzle at a lower layer, then back to the whole print, which grows up to now until WHOLE
+  const NEAR = 2.8, WHOLE = 7, ease = (a, b, x) => { x = Math.max(0, Math.min(1, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, mix = (a, b, k) => a + (b - a) * k;
+  const opening = (now) => {
+    const k = lv.st.done ? head.layers.length : fileLayer(); lv.intro = 0; lv.turn = 0;
+    if (calm() || !(lv.st.run || film) || k < 4) return;
+    reset(); const s0 = upTo(head.layers[Math.max(0, Math.round(k * (film ? 0.22 : 0.35)) - 1)]); seek(s0 + 0.01); const p = tipNow();
+    lv.intro = now; lv.at = lv.s0 = s0; lv.aim = [...p]; lv.end = { t: [...cam.t], d: cam.d, pitch: cam.pitch }; lv.near = Math.min(cam.d * 0.5, head.wide * 28);
+    lv.yaw = Math.atan2(p[1] - mid[1], p[0] - mid[0]) + 0.95; lv.noz = lv.heat = 1; lv.ghost = 0;
   };
   const follow = (now) => {
     loop = 0; if (dead || !lv) return;
-    if (head?.count && far && !lv.hold) {
-      const to = goal(now), dt = Math.min(0.1, (now - (lv.last || now)) / 1000); lv.last = now;
-      const off = to - lv.at, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-      lv.at = calm || Math.abs(off) < 2 ? to : lv.at + off * Math.min(1, dt * 3);
-      const show = Math.round(lv.at), quick = Math.abs(off) > 40;
-      if (show !== upto && (quick || now - (lv.drawn || 0) > 66) || lv.redo) {
-        lv.redo = false; lv.drawn = now; upto = show; let k = head.layers.findIndex((e) => e >= show) + 1; if (!k) k = head.layers.length;
-        rng.value = lv.st.done || quick ? k : fileLayer() || 1; layerText(+rng.value); draw();
+    if (film && !cv.isConnected) return stop();
+    const raw = (now - (lv.last || now)) / 1000, dt = Math.min(0.1, raw); lv.last = now;
+    if (head?.count && far && !lv.hold && cv.clientWidth) {
+      if (lv.fresh) { lv.fresh = false; opening(now); }
+      const to = goal(now), t = lv.intro ? (now - lv.intro) / 1000 : 0, off = to - lv.at, quick = lv.intro && t > NEAR || !lv.intro && Math.abs(off) > cam.r * 3;
+      if (lv.intro) {
+        const v = lv.near * 0.95, x = Math.max(0, Math.min(1, (t - NEAR) / (WHOLE - NEAR))), s = lv.s0 + v * Math.min(t, NEAR);
+        lv.at = s + (to - s) * (0.55 * ease(0, 1, x) + 0.45 * x * x * x) + Math.min(v * Math.max(0, t - NEAR), v * 0.9) * (1 - x);
+      } else lv.at = calm() || Math.abs(off) < 0.05 ? to : lv.at + off * Math.min(1, dt * 3);
+      seek(Math.min(lv.at, far[head.count - 1]));
+      if (lv.intro) {
+        const k = ease(NEAR - 0.4, WHOLE - 0.2, t), p = tipNow(), e = lv.end, g = 1 - Math.exp(-dt * 7);
+        if (t < NEAR + 0.6) lv.aim = lv.aim.map((x, i) => x + (p[i] - x) * g);
+        cam.t = [mix(lv.aim[0], e.t[0], k), mix(lv.aim[1], e.t[1], k), mix(lv.aim[2] + lv.near * 0.06, e.t[2], k)];
+        cam.d = Math.exp(mix(Math.log(lv.near), Math.log(e.d), k)); cam.pitch = mix(film ? 0.3 : 0.42, e.pitch, k); cam.yaw = lv.yaw += dt * (0.12 + 0.5 * k * (1 - k) * 4);
+        if (film ? t > WHOLE + 5 : t > WHOLE) { if (film) opening(now); else lv.intro = 0; }
+        if (film) cv.style.opacity = Math.min(1, t / 0.5, Math.max(0, (WHOLE + 5 - t) / 0.6));
+      } else if (!lv.mine && !calm() && (lv.st.run || lv.st.done)) cam.yaw += dt * 0.12;
+      // while it grows quickly the nozzle is out of the way
+      const near = (x, goal, speed) => Math.abs(goal - x) < 0.004 ? goal : x + (goal - x) * Math.min(1, dt * speed);
+      const prints = lv.st.run && upto > 0 && fileLayer() > 0, noz = lv.noz, heat = lv.heat;
+      lv.noz = near(lv.noz, (film ? t < NEAR + 0.3 : prints && !(lv.intro && t > NEAR + 0.3 && t < WHOLE - 0.5) && !(quick && !lv.intro)) ? 1 : 0, 3);
+      lv.heat = near(lv.heat, (film ? t < WHOLE : prints) ? 1 : 0, 2); lv.ghost = near(lv.ghost ?? 1, lv.intro && t < NEAR ? 0 : 1, 1.5);
+      // a big print, a phone: fewer pictures a second, and less around it once they come late
+      const every = head.count > 350000 ? 60 : head.count > 120000 ? 28 : 0, turns = lv.intro || !lv.mine && (lv.st.run || lv.st.done);
+      if (now - (lv.drawn || 0) > every && (turns || Math.abs(off) > 0.02 || noz !== lv.noz || heat !== lv.heat || lv.redo)) {
+        if (raw > 0.05 && raw < 0.5) { if (++lv.late > 25) { eco = Math.min(2, eco + 1); lv.late = 0; } } else if (lv.late) lv.late -= 0.25;
+        lv.redo = false; lv.drawn = now; let k = head.layers.findIndex((e) => e >= upto) + 1; if (!k) k = head.layers.length;
+        rng.value = lv.st.done || quick || lv.intro ? k : fileLayer() || 1; if (!film) layerText(+rng.value); cancelAnimationFrame(raf); render();
       }
-    } else lv.last = now;
+    }
     loop = requestAnimationFrame(follow);
   };
   const live = (st) => {
-    if (!lv) lv = { at: 0, spent: 0, t: performance.now(), hold: false };
+    if (!lv) lv = { at: 0, spent: 0, t: performance.now(), hold: false, noz: 0, heat: 0, ghost: 1, late: 0, fresh: true };
     if (lv.st?.run !== st.run) lv.redo = true;
     lv.st = st; if (!loop && !dead) loop = requestAnimationFrame(follow);
   };
@@ -223,7 +313,7 @@ function viewer3d(box) {
     for (let i = 0; i < 3; i++) cam.t[i] += (-dx * v[i * 4] + dy * v[i * 4 + 1]) * s;
   };
   const zoom = (k) => { cam.d = Math.max(cam.r * 0.05, Math.min(cam.r * 12, cam.d * k)); };
-  cv.onpointerdown = (e) => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey }); };
+  cv.onpointerdown = (e) => { mine(); cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.button === 2 || e.shiftKey || e.ctrlKey || e.metaKey }); };
   cv.onpointermove = (e) => {
     const p = pts.get(e.pointerId); if (!p) return;
     const dx = e.clientX - p.x, dy = e.clientY - p.y;
@@ -239,12 +329,12 @@ function viewer3d(box) {
   };
   cv.onpointerup = cv.onpointercancel = (e) => pts.delete(e.pointerId);
   cv.oncontextmenu = (e) => e.preventDefault();
-  cv.ondblclick = () => { reset(); draw(); };
-  cv.addEventListener("wheel", (e) => { e.preventDefault(); zoom(Math.exp(e.deltaY * (e.deltaMode ? 0.12 : 0.0035))); draw(); }, { passive: false });
+  cv.ondblclick = () => { reset(); if (lv) lv.mine = false; draw(); };
+  cv.addEventListener("wheel", (e) => { e.preventDefault(); mine(); zoom(Math.exp(e.deltaY * (e.deltaMode ? 0.12 : 0.0035))); draw(); }, { passive: false });
   cv.onkeydown = (e) => {
     const k = { ArrowLeft: () => (cam.yaw += 0.15), ArrowRight: () => (cam.yaw -= 0.15), ArrowUp: () => (cam.pitch = Math.min(1.5, cam.pitch + 0.15)),
       ArrowDown: () => (cam.pitch = Math.max(-1.5, cam.pitch - 0.15)), "+": () => zoom(0.75), "=": () => zoom(0.75), "-": () => zoom(1.33), 0: reset }[e.key];
-    if (k) { e.preventDefault(); e.stopPropagation(); k(); draw(); }
+    if (k) { e.preventDefault(); e.stopPropagation(); mine(); k(); draw(); }
   };
   // a big print leaves out what is hidden inside (toolpath.py, "thinned"): say what, "Show everything" loads it all
   let base = "";
@@ -258,14 +348,33 @@ function viewer3d(box) {
       : L("Some details are left out so the 3D view stays smooth."));
   };
   thinBtn.onclick = (e) => { e.stopPropagation(); load(base, true); };
-  // the colours of the file, or those really printed (recol: [[filament id, from, to]]; T0 is filament 1)
+  // the colours of the file, or those really printed (recol: [[filament id, from, to, the colours of a gradient spool]]; T0 is filament 1).
+  // Nobody can tell where on a gradient spool a print begins: it goes through its colours once, from the plate to the top
   let recol = null;
   const setCols = (hd) => {
-    const want = [...(hd.colors || [])]; for (const [id, , to] of recol || []) want[id - 1] = to;
-    cols = new Float32Array(96).fill(0.6);
-    want.slice(0, 32).forEach((c, i) => { const m = /^#?([0-9a-f]{6})/i.exec(c || ""); if (m) for (let j = 0; j < 3; j++) cols[i * 3 + j] = parseInt(m[1].slice(j * 2, j * 2 + 2), 16) / 255; });
+    const want = (hd.colors || []).map((c) => [c]); for (const [id, , to, all] of recol || []) want[id - 1] = all?.length > 1 ? all : [to];
+    const px = new Uint8Array(64 * 32 * 4).fill(153), rgb = (c) => { const m = /^#?([0-9a-f]{6})/i.exec(c || ""); return m ? [0, 2, 4].map((j) => parseInt(m[1].slice(j, j + 2), 16)) : [153, 153, 153]; };
+    want.slice(0, 32).forEach((cs, i) => { const c = (cs || [""]).map(rgb); for (let x = 0; x < 64; x++) {
+      const t = x / 63 * (c.length - 1), k = Math.min(Math.floor(t), c.length - 2), a = c[Math.max(0, k)], b = c[Math.max(0, k) + 1] || a, f = c.length > 1 ? t - k : 0;
+      for (let j = 0; j < 3; j++) px[(i * 64 + x) * 4 + j] = a[j] + (b[j] - a[j]) * f;
+    } });
+    gl.bindTexture(gl.TEXTURE_2D, pal); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
   };
   const colors = (m) => { recol = m || null; if (head) { setCols(head); draw(); } };
+  // the paths of a print (toolpath.py) from `off` on in buf
+  const put = (hd, buf, off, full, keep) => {
+    gl.getError(); gl.bindBuffer(gl.ARRAY_BUFFER, segs); gl.bufferData(gl.ARRAY_BUFFER, buf.byteLength - off + 32, gl.STATIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 16, new Uint8Array(buf, off));
+    if (full && gl.getError() === gl.OUT_OF_MEMORY) throw new Error(L("This device has too little memory to show everything."));
+    setCols(hd); const b = hd.box, by = new Uint8Array(buf, off), ws = Array.from({ length: 99 }, (_, i) => by[Math.floor(i / 99 * hd.count) * 16 + 12]).sort((x, y) => x - y);
+    hd.wide = Math.max(0.2, ws[49] / 100);       // how wide a path is, mostly
+    mid = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2, (b[3] - b[0]) / 2, (b[4] - b[1]) / 2];
+    const high = Math.max(6, Math.hypot(b[3] - b[0], b[4] - b[1]) * 0.35), li = (hd.z || []).findIndex((z) => z > high); hd.low = li > 0 ? hd.layers[li] : hd.count;       // what the plate mirrors
+    eco = hd.count > 250000 && matchMedia("(pointer: coarse)").matches ? 1 : 0;
+    head = hd; if (!keep) reset(); say("");
+    if (lv) { xy = new Uint16Array(buf, off, hd.count * 8); measure(); lv.k = 0; }
+    rng.max = hd.layers.length; bar.hidden = film || hd.layers.length < 2; showLayer(keep || hd.layers.length);
+    if (lv && !lv.hold) { lv.at = upto = 0; lv.redo = lv.fresh = !keep; }       // it grows up to where the printer is
+  };
   async function load(url, full) {
     const keep = full && head ? +rng.value : 0;     // "Show everything": the same layer and view as before
     if (!full) base = url;
@@ -280,18 +389,7 @@ function viewer3d(box) {
       if (my !== token || dead) return;
       const hl = new DataView(buf).getUint32(0, true), hd = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hl)));
       if (!hd.count) { say(L("No paths found in this print file.")); return; }
-      gl.getError(); gl.bindBuffer(gl.ARRAY_BUFFER, segs); gl.bufferData(gl.ARRAY_BUFFER, new Uint8Array(buf, 4 + hl), gl.STATIC_DRAW);
-      if (full && gl.getError() === gl.OUT_OF_MEMORY) throw new Error(L("This device has too little memory to show everything."));
-      setCols(hd);
-      // the grid under the print: every 10 mm, a little past it
-      const b = hd.box, g = [], x0 = Math.floor((b[0] - 10) / 10) * 10, x1 = Math.ceil((b[3] + 10) / 10) * 10, y0 = Math.floor((b[1] - 10) / 10) * 10, y1 = Math.ceil((b[4] + 10) / 10) * 10;
-      for (let x = x0; x <= x1; x += 10) g.push(x, y0, -0.05, x, y1, -0.05);
-      for (let y = y0; y <= y1; y += 10) g.push(x0, y, -0.05, x1, y, -0.05);
-      gl.bindBuffer(gl.ARRAY_BUFFER, grid); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(g), gl.STATIC_DRAW); gridN = g.length / 3;
-      head = hd; if (!keep) reset(); say("");
-      if (lv) { xy = new Uint16Array(buf, 4 + hl, hd.count * 8); measure(); lv.k = 0; }
-      rng.max = hd.layers.length; bar.hidden = hd.layers.length < 2; showLayer(keep || hd.layers.length); hint(hd);
-      if (lv && !lv.hold) { lv.at = upto = 0; lv.redo = true; }       // it grows up to where the printer is
+      put(hd, buf, 4 + hl, full, keep); hint(hd);
     } catch (e) {
       if (my !== token || dead) return;
       const m = e.name === "TimeoutError" ? L("The 3D view could not be loaded.") : e.message || L("The 3D view could not be loaded.");
@@ -300,7 +398,23 @@ function viewer3d(box) {
       if (head && !dead) hint(head, m);
     } finally { clearTimeout(slow); }
   }
-  return { load, colors, live, dispose() { dead = true; cancelAnimationFrame(loop); token++; ro.disconnect(); gl.getExtension("WEBGL_lose_context")?.loseContext(); } };
+  const stop = () => { dead = true; cancelAnimationFrame(loop); cancelAnimationFrame(raf); token++; ro.disconnect(); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
+  if (film) {
+    const v = v3dVase(); recol = v.recol; if (!calm()) live({ layer: v.head.layers.length, layers: v.head.layers.length, left: 0, run: false, done: true });
+    put(v.head, v.buf, 0);
+  }
+  return { load, colors, live, dispose: stop };
+}
+// a print for the picture of the news: a twisted vase in one gradient filament, in the shape toolpath.py gives (16 bytes a path)
+function v3dVase() {
+  const R = 22, H = 58, N = 120, W = 1.6, TAU = 2 * Math.PI, rows = [], layers = [], z = [], put = (a, b, h, k) => rows.push([a[0], a[1], b[0], b[1], h, k]);
+  const rad = (h, a) => { const t = h / H; return R * (0.8 + 0.34 * Math.sin(t * 3.5 + 0.25) + 0.2 * t * t) * (1 + 0.085 * Math.cos(6 * a + 3.4 * t)); }, pt = (h, i, k = 1) => { const a = i / N * TAU, r = rad(h, a) * k; return [r * Math.cos(a), r * Math.sin(a)]; };
+  for (let k = 1; k <= 14; k++) for (let i = 0; i < N; i += 2) put(pt(0, i, k / 14.4), pt(0, i + 2, k / 14.4), 1, 0);
+  for (let k = 0; k < H; k++) { for (let i = 0; i < N; i++) put(pt(k + i / N, i), pt(k + (i + 1) / N, i + 1), 1 + k + i / N, k); layers.push(rows.length); z.push(k + 1); }
+  const buf = new ArrayBuffer(rows.length * 16), w = new Uint16Array(buf), by = new Uint8Array(buf), O = 60;
+  rows.forEach((q, i) => { for (let j = 0; j < 4; j++) w[i * 8 + j] = Math.round((q[j] + O) * 100); w[i * 8 + 4] = Math.round(q[4] * 100); w[i * 8 + 5] = q[5]; by.set([W * 100, 104, 0, 0], i * 16 + 12); });
+  const m = Math.max(...rows.map((q) => Math.hypot(q[0], q[1])));
+  return { head: { count: rows.length, layers, z, box: [-m, -m, 0, m, m, H + 1], origin: [-O, -O], colors: ["#FF6A8B"] }, buf, recol: [[1, "", "", ["#FF3D7F", "#FF6A6B", "#FF9A4D", "#FFD05A"]]] };
 }
 // the plate picture shows the colours of the slicer. When the print took other slots, the picture is dyed: each pixel
 // belongs to the file's colour it fits best, keeps its light and shade and gets the colour of the spool.

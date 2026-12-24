@@ -20,7 +20,7 @@ from filament_tool.news import FACTS, NEWS, _day  # noqa: E402
 
 STATIC = ROOT / "filament_tool/static"
 FIELDS = {"id", "support", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines", "year"}
-TILE = {"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker"}
+TILE = {"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker", "need"}
 HOSTS = {"haapp", "docker", "pi", "windows", "mac", "desktop"}
 VER = re.compile(r"\d+\.\d+\.\d+(-(alpha|beta|rc|patch)\.\d+)?")
 
@@ -60,7 +60,7 @@ def check() -> tuple:
         for t in n.get("tiles", []):
             if t.get("go") and not t.get("more"):
                 say(f"{t.get('title')}: without `more` the tile cannot be opened, so its place is never reached")
-            for m in t.get("more", []):
+            for m in [w for x in t.get("more", []) for w in ([x] if isinstance(x, str) else x)] + [t[k] for k in ("need",) if t.get(k)]:
                 for lang, d in words.items():
                     if not d.get(m):
                         say(f"not translated ({lang}): {m[:60]}")
