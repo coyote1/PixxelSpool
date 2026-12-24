@@ -1,5 +1,5 @@
 // The page of one spool on the phone: opened by its NFC sticker or its label. The spool large, a few big buttons, and
-// "Assign to the AMS" with every AMS drawn as it looks (AMS, AMS 2 Pro, AMS lite, AMS HT, external holder).
+// "Assign to the AMS" with every AMS drawn as it looks (AMS, AMS 2 Pro, AMS lite, AMS HT, the holder at the back or on top).
 let spoolPage = null;      // { id, s, el, step: "spool" | "ams" | "wait" | "in", data, slot, t }
 const PAGE_KIND = { ams: "AMS", pro: "AMS 2 Pro", lite: "AMS lite", ht: "AMS HT" };
 let pageGrad = 0;
@@ -31,18 +31,19 @@ function pageDots(R, pitch, f, label) {
     return Object.entries(by).map(([s, d]) => [(pitch * R * .74 * (.24 + .7 * s / 5)).toFixed(2), ...d]);
   })();
 }
-// a spool turned a little to the side: the filament between two flanges, as thick as what is left
-function pageDisc(o, pct, x, y, R, fine) {
-  const g = PAGE_GREY[+pageHeat(o)], d = R * .36, f = R * (.42 + .47 * pageWound(pct)), p = pagePaint(o, -R - d, R), id = `spd${++pageGrad}`, C = (cx, r, more) => `<circle cx="${cx.toFixed(1)}" r="${r.toFixed(1)}" ${more}/>`, n = fine ? 13 : 6;
+// a spool turned a little to the side: the filament between two flanges, as thick as what is left.
+// turn: [how wide the flange is seen, how deep the spool, both for a radius of 1]; a negative width shows the flange on the left
+function pageDisc(o, pct, x, y, R, fine, turn = [.93, .36], cls = "") {
+  const g = PAGE_GREY[+pageHeat(o)], d = R * turn[1], e = turn[1] > .5 ? .055 : .03, f = R * (.42 + .47 * pageWound(pct)), p = pagePaint(o, -R - d, R), id = `spd${++pageGrad}`, C = (cx, r, more) => `<circle cx="${cx.toFixed(1)}" r="${r.toFixed(1)}" ${more}/>`, n = fine ? 13 : 6;
   const dots = pageDots(R, fine ? .0525 : .115, f, fine), at = (k, paint) => dots.map((q) => q[k] ? `<path d="${q[k]}" stroke="${paint}" stroke-width="${q[0]}"/>` : "").join(""), name = o?.line || "", cut = name.length > 11 ? name.lastIndexOf(" ") : 0, lines = cut > 0 ? [name.slice(0, cut), name.slice(cut + 1)] : [name];      // the label: two lines for a long name
-  return `<g class="sprol"><defs>${p.defs}<linearGradient id="${id}f" x1=".15" y1="0" x2=".8" y2="1">${pageStops([[0, g[0]], [1, g[1]]])}</linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1">${pageStops([[0, g[1]], [1, g[2]]])}</linearGradient>
+  return `<g class="sprol ${cls}"><defs>${p.defs}<linearGradient id="${id}f" x1=".15" y1="0" x2=".8" y2="1">${pageStops([[0, g[0]], [1, g[1]]])}</linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1">${pageStops([[0, g[1]], [1, g[2]]])}</linearGradient>
       <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1">${pageStops([[0, "#fff", .1], [.22, "#fff", .26], [.5, "#fff", 0], [1, "#000", .3]])}</linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1">${pageStops([[0, g[3]], [1, g[0]]])}</linearGradient><linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1">${pageStops([[0, g[2], .8], [1, "#fff", pageHeat(o) ? .12 : .55]])}</linearGradient>
-      <clipPath id="${id}c"><circle r="${(R * .262).toFixed(1)}"/></clipPath><mask id="${id}m" maskUnits="userSpaceOnUse" x="${-2 * R}" y="${-1.2 * R}" width="${3.4 * R}" height="${2.4 * R}"><rect x="${-2 * R}" y="${-1.2 * R}" width="${3.4 * R}" height="${2.4 * R}" fill="#fff"/><g clip-path="url(#${id}c)">${C(-d, R * .262, 'fill="#000"')}</g></mask></defs>
-    <g transform="translate(${x} ${y}) scale(.93 1)"><g mask="url(#${id}m)">
-      ${C(-d - R * .03, R, `fill="${g[2]}"`)}${C(-d, R, `fill="url(#${id}b)"`)}
+      <clipPath id="${id}c"><circle r="${(R * .262).toFixed(1)}"/></clipPath><mask id="${id}m" maskUnits="userSpaceOnUse" x="${-3 * R}" y="${-1.2 * R}" width="${4.4 * R}" height="${2.4 * R}"><rect x="${-3 * R}" y="${-1.2 * R}" width="${4.4 * R}" height="${2.4 * R}" fill="#fff"/><g clip-path="url(#${id}c)">${C(-d, R * .262, 'fill="#000"')}</g></mask></defs>
+    <g transform="translate(${x} ${y}) scale(${turn[0]} 1)"><g mask="url(#${id}m)">
+      ${C(-d - R * e, R, `fill="${g[2]}"`)}${C(-d, R, `fill="url(#${id}b)"`)}
       <path d="M${-d} ${-f}H0V${f}H${-d}A${f} ${f} 0 0 1 ${-d} ${-f}z" fill="${p.fill}"/>${[...Array(n)].map((_, i) => `<path d="M${(-d + d * (i + .5) / n).toFixed(1)} ${(-f).toFixed(1)}a${f.toFixed(1)} ${f.toFixed(1)} 0 0 0 0 ${(2 * f).toFixed(1)}" fill="none" stroke="#000" stroke-opacity=".1" stroke-width="${(R * .012).toFixed(2)}"/>`).join("")}
       <path d="M${-d} ${-f}H0V${f}H${-d}A${f} ${f} 0 0 1 ${-d} ${-f}z" fill="url(#${id}s)"/>${C(-R * .07, R, 'fill="#000" fill-opacity=".13"')}
-      ${C(-R * .03, R, `fill="${g[2]}"`)}${C(0, R, `fill="url(#${id}f)"`)}${C(0, R - .6, `fill="none" stroke="#fff" stroke-opacity="${pageHeat(o) ? .18 : .45}" stroke-width="1.2"`)}
+      ${C(-R * e, R, `fill="${g[2]}"`)}${C(0, R, `fill="url(#${id}f)"`)}${C(0, R - .6, `fill="none" stroke="#fff" stroke-opacity="${pageHeat(o) ? .18 : .45}" stroke-width="1.2"`)}
       <g class="spface" fill="none" stroke-linecap="round">${at(2, g[3])}${at(1, g[3])}<g transform="translate(0 ${(R * .0075).toFixed(2)})">${at(1, p.fill)}</g>
         ${fine ? `${[[.155, .93], [-.155, .93], [.155, -.93], [-.155, -.93], [.93, .155], [.93, -.155], [-.93, .155], [-.93, -.155]].map(([a, b]) => `<path d="M${a * R} ${b * R}h0" stroke="${g[3]}" stroke-width="${R * .036}"/>`).join("")}
         <g stroke="none" class="spprint"><rect x="${-R * .875}" y="${-R * .1}" width="${R * .43}" height="${R * .2}" rx="${R * .1}" fill="${g[0]}" stroke="${g[2]}" stroke-width=".6"/>${lines.map((q, i) => `<text x="${-R * .66}" y="${(R * (lines.length > 1 ? -.01 + i * .062 : .026)).toFixed(1)}" font-size="${(R * Math.min(lines.length > 1 ? .058 : .078, .58 / q.length)).toFixed(2)}" text-anchor="middle" fill="${pageHeat(o) ? "#eee" : "#222"}">${esc(q)}</text>`).join("")}</g>` : ""}</g>
@@ -68,7 +69,7 @@ const pagePct = (t, o) => o === t ? 85 : restOf(o).pct ?? 100;
 function pageSlot(t, i, { hit: [x, y, w, h, r = 14], mark, plus, num, mat, off }) {
   const mine = pageMine(t), wait = pageWaits(t), o = pageRollOf(t), at = (p) => `translate(${p[0]} ${p[1]})`, bad = !mine && (t.against || []).some((e) => e.level === "no");
   const what = mine ? L("this spool") : !o || wait ? L("free") : t.spool ? `${t.spool.line} ${cname(t.spool)}` : t.type || L("unknown");
-  return `<g class="spslot${mine ? " mine" : ""}${wait ? " wait" : ""}" role="button" tabindex="0" data-pageslot="${esc(t.entity)}" data-printer="${esc(t.printer)}" aria-label="${esc(`${traySlot(t.name, t.printer)}: ${what}`)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="sphit"/>
+  return `<g class="spslot${mine ? " mine" : ""}${wait ? " wait" : ""}${off ? " plain" : ""}" role="button" tabindex="0" data-pageslot="${esc(t.entity)}" data-printer="${esc(t.printer)}" aria-label="${esc(`${traySlot(t.name, t.printer)}: ${what}`)}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="sphit"/>
     ${!o ? `<g class="spplus" transform="${at(plus)}"><circle r="15"/><path d="M-6 0h12M0-6v12"/></g>` : ""}${num ? `<text x="${num[0]}" y="${num[1]}" class="spnumt${off ? " off" : ""}">${esc(pageNo(t) || String(i + 1))}</text>` : ""}
     ${mat && o ? `<text x="${mat[0]}" y="${mat[1]}" class="spmat${off ? " off" : ""}">${esc(String((o === t ? t.type : o.material || o.line) || "?").slice(0, 9))}</text>` : ""}
     ${mine ? `<g transform="${at(mark)}"><circle r="10" class="spok"/><path d="M-4.5 .2l3 3.2 6-6.4" class="spokt"/></g>` : bad ? `<g transform="${at(mark)}"><path d="M0-10 10 8H-10z" class="spbad"/><path d="M0-4v6M0 5v.6" class="spbadt"/></g>` : ""}</g>`;
@@ -90,23 +91,36 @@ const PAGE_ART = {
   ams: (ts) => pageBox(ts, 340, [54, 131.3, 208.7, 286]),
   pro: (ts) => pageBox(ts, 340, [54, 131.3, 208.7, 286], true),
   ht: (ts) => pageBox(ts, 118, [59], true),
-  // the open stand from the front: a spool on its edge at each side of the column, 2 and 3 low in front, 1 and 4 high behind them, the feeders between
+  // the open stand as in Bambu Lab's pictures, seen from the side: two spools at each end of a light beam, 2 and 3 low in front, 1 and 4 high behind, the feeders over them, a dark foot
   lite(ts) {
-    const id = `spl${++pageGrad}`, X = [113, 113, 227, 227], Y = [74, 214, 214, 74], feed = (x) => `<rect x="${x - 25}" y="131" width="50" height="30" rx="10" fill="url(#${id}d)"/><circle cx="${x}" cy="146" r="4.5" fill="#f2a33a"/>`;
-    const roll = (i) => { const t = ts[i], o = t && pageRollOf(t); return o ? pageRoll(o, pagePct(t, o), X[i], Y[i], 120, 58, pageWaits(t) ? "drops" : "") : `<rect x="${X[i] - (i < 2 ? 22 : 28)}" y="${Y[i] - 17}" width="50" height="34" rx="11" fill="url(#${id}p)"/><rect x="${X[i] < 170 ? X[i] - 26 : X[i] + 16}" y="${Y[i] - 14}" width="10" height="28" rx="5" fill="#8d8f95"/>`; };
-    return `<svg viewBox="0 0 340 292" class="spams"><defs><linearGradient id="${id}c" x1="0" x2="1" y1="0" y2="0">${pageStops([[0, "#c9cacd"], [.35, "#f4f4f5"], [1, "#bdbec2"]])}</linearGradient><linearGradient id="${id}d" x1="0" x2="1" y1="0" y2="0">${pageStops([[0, "#4b4d52"], [.4, "#6d6f75"], [1, "#3c3e42"]])}</linearGradient><linearGradient id="${id}p" x1="0" x2="0" y1="0" y2="1">${pageStops([[0, "#f0f0f1"], [1, "#bcbdc1"]])}</linearGradient></defs>
-      <ellipse cx="170" cy="281" rx="118" ry="6" class="spshade"/><path d="M160 214h20l40 58a5 5 0 0 1-4 8H124a5 5 0 0 1-4-8z" fill="url(#${id}d)"/>
-      <rect x="153" y="22" width="34" height="150" rx="17" fill="url(#${id}c)"/><rect x="153" y="22" width="34" height="150" rx="17" fill="#000" fill-opacity=".14"/>${roll(0)}${roll(3)}${feed(124)}${feed(216)}<rect x="149" y="112" width="42" height="156" rx="21" fill="url(#${id}c)"/>${roll(1)}${roll(2)}
-      ${ts.slice(0, 4).map((t, i) => { const l = i < 2, up = i === 0 || i === 3, tx = l ? 42 : 298; return pageSlot(t, i, { hit: [l ? 6 : 194, up ? 8 : 148, 140, up ? 132 : 132], mark: [X[i] + (l ? -29 : 29), Y[i] - 54], plus: [X[i], Y[i]], num: [tx, Y[i] - 1], mat: [tx, Y[i] + 18], off: true }); }).join("")}</svg>`;
+    const id = `spl${++pageGrad}`, P = [[92, 82], [152, 180], [222, 175], [162, 77]], T = [-.55, 1.12], E = [[136, 82, 92], [196, 176, 150], [204, 172, 262], [140, 80, 196]];      // E: the arm of an empty slot, it points outwards
+    const feed = (x, y) => `<rect x="${x - 14}" y="${y - 21}" width="28" height="42" rx="7" fill="url(#${id}d)"/><ellipse cx="${x}" cy="${y - 17}" rx="13" ry="5" fill="#85878d"/><rect x="${x + 8}" y="${y - 2}" width="15" height="24" rx="5" fill="#5b5d62"/><circle cx="${x + 15.5}" cy="${y + 5}" r="4.6" fill="#f2a93b"/>`;
+    const roll = (i) => { const t = ts[i], [x, y] = P[i], o = t && pageRollOf(t); return o ? pageDisc(o, pagePct(t, o), x, y, 52, false, T, pageWaits(t) ? "drops" : "") : `<path d="M${E[i][0]} ${E[i][1]}H${E[i][2]}" stroke="url(#${id}p)" stroke-width="25" stroke-linecap="round"/><ellipse cx="${E[i][2]}" cy="${E[i][1]}" rx="9" ry="12.5" fill="#6d6f75"/>`; };
+    return `<svg viewBox="0 0 340 262" class="spams"><defs><linearGradient id="${id}c" gradientUnits="userSpaceOnUse" x1="140" y1="150" x2="196" y2="112">${pageStops([[0, "#c3c4c8"], [.45, "#f5f5f6"], [1, "#d4d5d8"]])}</linearGradient><linearGradient id="${id}d" x1="0" x2="1" y1="0" y2="0">${pageStops([[0, "#3f4145"], [.4, "#6b6d73"], [1, "#404246"]])}</linearGradient><linearGradient id="${id}f" x1="0" x2="1" y1="0" y2="1">${pageStops([[0, "#696b70"], [1, "#3b3d41"]])}</linearGradient><linearGradient id="${id}p" gradientUnits="userSpaceOnUse" x1="0" x2="0" y1="60" y2="200">${pageStops([[0, "#eeeeef"], [1, "#c6c7ca"]])}</linearGradient></defs>
+      <ellipse cx="190" cy="250" rx="112" ry="6" class="spshade"/>
+      <path d="M150 112L172 108 196 226 284 236Q290 238 288 246H262L176 240 160 250H116Q108 249 111 242z" fill="url(#${id}f)" stroke="#3b3d41" stroke-width="2" stroke-linejoin="round"/>
+      ${roll(3)}${roll(2)}<path d="M138 82L198 172" stroke="url(#${id}c)" stroke-width="37" stroke-linecap="round"/>${feed(214, 104)}${roll(0)}${roll(1)}${feed(160, 110)}
+      ${ts.slice(0, 4).map((t, i) => pageSlot(t, i, { hit: [[2, 22, 150, 100], [66, 122, 140, 118], [206, 122, 132, 118], [152, 18, 156, 104]][i], mark: [[66, 42], [126, 140], [276, 134], [213, 38]][i], plus: [E[i][2] + (i < 2 ? -8 : 8), E[i][1]], num: [[30, 78], [92, 190], [313, 172], [250, 62]][i], mat: [[30, 97], [92, 209], [313, 191], [250, 81]][i], off: true })).join("")}</svg>`;
   },
-  // the holder of a single spool
+  // the holder of a single spool. At the back of the housing: a dark arm at its edge, the tube goes up to the inlet
   ext(ts) {
-    const o = pageRollOf(ts[0]), id = `spe${++pageGrad}`;
-    return `<svg viewBox="0 0 118 214" class="spone"><defs><linearGradient id="${id}" x1="0" x2="0" y1="0" y2="1">${pageStops([[0, "#e6e7e9"], [1, "#b4b5ba"]])}</linearGradient></defs><ellipse cx="59" cy="203" rx="44" ry="5" class="spshade"/>
-      <rect x="53" y="106" width="16" height="92" rx="6" fill="url(#${id})"/><rect x="24" y="190" width="70" height="12" rx="6" fill="url(#${id})"/><rect x="34" y="96" width="50" height="24" rx="10" fill="url(#${id})"/>${o ? pageDisc(o, pagePct(ts[0], o), 66, 108, 47) : ""}
-      ${pageSlot(ts[0], 0, { hit: [2, 48, 114, 158, 20], mark: [100, 68], plus: [59, 108] })}</svg>`;
+    const id = `spe${++pageGrad}`;
+    return pageHolder(ts[0], `<defs><linearGradient id="${id}w" x1="0" x2="1" y1="0" y2="0">${pageStops([[0, "#5a5c61", 0], [.45, "#515358", 1], [1, "#36383c", 1]])}</linearGradient></defs><path d="M0 12H36a12 12 0 0 1 12 12V200H0z" fill="url(#${id}w)"/><rect x="28" y="30" width="16" height="9" rx="4.5" fill="#f2a93b"/><rect x="28" y="46" width="16" height="9" rx="4.5" fill="#f2a93b"/>
+      <path d="M40 34.5C74 38 66 78 57 112" class="sptube"/><path d="M34 122H56L68 134H76" fill="none" stroke="#26272a" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/><path d="M42 114H58" stroke="#3a3c40" stroke-width="7" stroke-linecap="round"/>`, "#26272a", "#4a4c51");
+  },
+  // on an A1: a light arm on top of the frame
+  top(ts) {
+    const id = `spt${++pageGrad}`;
+    return pageHolder(ts[0], `<defs><linearGradient id="${id}a" x1="0" x2="0" y1="0" y2="1">${pageStops([[0, "#f1f1f2"], [1, "#bfc0c4"]])}</linearGradient></defs><rect x="6" y="182" width="106" height="15" rx="4" fill="url(#${id}a)"/><rect x="6" y="182" width="12" height="15" rx="4" fill="#55575c"/><rect x="100" y="182" width="12" height="15" rx="4" fill="#55575c"/>
+      <path d="M36 184L44 134H76" fill="none" stroke="#cfd0d3" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><rect x="26" y="174" width="24" height="12" rx="4" fill="#dcdde0"/>`, "#cfd0d3", "#8d8f95");
   },
 };
+// back: what is behind the spool; the end of the arm sticks out of it
+function pageHolder(t, back, arm, end) {
+  const o = pageRollOf(t);
+  return `<svg viewBox="0 0 118 214" class="spone"><ellipse cx="66" cy="203" rx="46" ry="4" class="spshade"/>${back}${o ? pageDisc(o, pagePct(t, o), 78, 134, 47, false, [.55, 1.12]) : ""}
+    <path d="M${o ? 80 : 74} 134H98" stroke="${arm}" stroke-width="${o ? 11 : 12}" stroke-linecap="round"/><ellipse cx="101" cy="134" rx="4" ry="6.5" fill="${end}"/>${pageSlot(t, 0, { hit: [2, 6, 114, 202, 20], mark: [100, 86], plus: [82, 104] })}</svg>`;
+}
 const pageArt = (kind, ts) => PAGE_ART[kind](ts.slice(0, 4));
 const pageBig = (s, pct) => `<svg viewBox="0 0 220 220" aria-hidden="true">${pageDisc(s, pct, 126, 108, 96, true)}</svg>`;
 const pageStill = () => calmOn() || SYS_CALM.matches;
@@ -117,7 +131,7 @@ function pageUnits(trays, heads = true) {
     const mine = trays.filter((t) => t.printer === pid), units = [...new Set(mine.map((t) => isExt(t) ? t.name : unitOf(t)))];
     // the AMS first, the external holders last
     const card = (u) => {
-      const ts = mine.filter((t) => (isExt(t) ? t.name : unitOf(t)) === u), kind = isExt(ts[0]) ? "ext" : PAGE_ART[ts[0].kind] ? ts[0].kind : "ams", one = kind === "ht" || kind === "ext";
+      const ts = mine.filter((t) => (isExt(t) ? t.name : unitOf(t)) === u), kind = isExt(ts[0]) ? (ts[0].kind === "top" ? "top" : "ext") : PAGE_ART[ts[0].kind] ? ts[0].kind : "ams", one = kind === "ht" || kind === "ext" || kind === "top";
       const name = isExt(ts[0]) ? traySlot(u, pid) : tr(u), type = PAGE_KIND[kind];
       return `<div class="spunit${one ? " one" : ""}"><div class="spunith"><b>${esc(name)}</b>${type && !u.startsWith(type) ? `<span class="sub">${esc(type)}</span>` : ""}</div>${pageArt(kind, ts)}</div>`;
     };
