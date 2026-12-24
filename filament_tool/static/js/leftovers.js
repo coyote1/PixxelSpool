@@ -44,6 +44,17 @@ function leftParts(s) {
   return LEFT_PARTS.filter((x) => base !== "TPU" || x.soft).map((x) => ({ ...x, g: x.cm3 * LEFT_DENSITY[base] })).map((x) => ({ ...x, n: Math.floor(have / x.g) })).filter((x) => x.n > 0);
 }
 const LEFT_SHOW = 6;
+// the card of a part: a tap downloads its file. n: how many the rest is enough for, img: its color
+const leftPart = (x, img = "") => `<a class="leftcard" href="static/parts/${x.id}.stl" download="PixxelSpool ${esc(L(x.name))}.stl" title="${esc(L("Download the STL file"))}">
+    <span class="leftpic"><img${img} src="static/parts/${x.id}.webp" loading="lazy" alt=""></span>
+    <span class="leftinfo"><b>${esc(L(x.name))}</b><span class="sub">${esc(L(x.text))}</span><span class="sub">${esc([L("about {0}", gkg(Math.max(1, Math.round(x.g)))), x.n ? Lp(x.n, "enough for one", "enough for {0}") : ""].filter(Boolean).join(" · "))}</span></span>${icon("download")}</a>`;
+const leftAllParts = () => `<div class="leftgrid">${LEFT_PARTS.map((x) => leftPart({ ...x, g: x.cm3 * LEFT_DENSITY.PLA })).join("")}<p class="leftmore">${esc(L("More designs will follow."))}</p></div>`;
+// all of them, whatever is left on the spools (from "What's new")
+function openParts() {
+  const sh = ordSheet(L("Designed by PixxelSpool"), esc(L("STL files to slice in Bambu Studio. They print without supports.")), `<div class="leftbody">${leftAllParts()}</div>`,
+    leftSpools().length ? `<button type="button" class="small" data-toleft>${esc(L("Use up leftovers"))}</button>` : "", "leftdlg");
+  sh.wrap.onclick = (e) => { const go = e.target.closest("[data-toleft]"); if (go || e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); if (go) openLeft(); };
+}
 async function openLeft(id) {
   if (!arcData) await loadArchive();
   try { const y = await api("api/yields"); leftYield = Object.fromEntries((y.on ? y.lines : []).filter((x) => x.factor).map((x) => [x.line, x.factor])); } catch (e) { leftYield = {}; }
@@ -51,7 +62,7 @@ async function openLeft(id) {
   const w = sh.wrap; let cur = id, all = false;
   const draw = () => {
     const list = leftSpools(), s = list.find((x) => x.id === cur) || list[0];
-    if (!s) { w.querySelector(".leftbar").innerHTML = ""; w.querySelector(".leftbody").innerHTML = `<p class="sub">${esc(L("No spool with a small rest right now."))}</p>`; return; }
+    if (!s) { w.querySelector(".leftbar").innerHTML = ""; w.querySelector(".leftbody").innerHTML = `<p class="sub">${esc(L("No spool with a small rest right now."))}</p><h4>${L("Designed by PixxelSpool")}</h4><p class="sub">${esc(L("STL files to slice in Bambu Studio. They print without supports."))}</p>${leftAllParts()}`; return; }
     cur = s.id;
     setHtml(w.querySelector(".leftbar"), list.map((x) => `<button type="button" role="radio" aria-checked="${x === s}" class="leftsp${x === s ? " on" : ""}" data-left="${x.id}">${sw(x)}<span><b>${esc(gkg(leftG(x)))}</b><span class="sub">${esc(`${x.line} ${cname(x)}`)}</span></span></button>`).join(""));
     const pr = leftPrints(s), parts = leftParts(s), hex = /^#[0-9a-f]{6}/i.test(s.hex || "") ? s.hex.slice(0, 7) : "";
@@ -60,16 +71,13 @@ async function openLeft(id) {
     const print = ({ f, p, g }) => `<button type="button" class="leftcard" data-leftprint="${esc(f.sha)}" data-plate="${p.plate}" data-fil="${p.filaments[0].id}">
         <span class="leftpic"><img${dyed(p.filaments[0].color)} src="api/archive/${esc(f.sha)}/thumb?big=1&plate=${p.plate}" loading="lazy" alt=""></span>
         <span class="leftinfo"><b>${f.star ? `<span class="starmini" role="img" aria-label="${esc(L("With a star"))}">${MARK_STAR}</span>` : ""}${esc(fileStem(f.name))}</b><span class="sub">${[(f.plates || []).length > 1 ? L("Plate {0}", p.plate) : "", gkg(g), p.minutes ? fmtMin(p.minutes) : ""].filter(Boolean).map(esc).join(" · ")}</span></span></button>`;
-    const part = (x) => `<a class="leftcard" href="static/parts/${x.id}.stl" download="PixxelSpool ${esc(L(x.name))}.stl" title="${esc(L("Download the STL file"))}">
-        <span class="leftpic"><img${dyed("#A8A8A8")} src="static/parts/${x.id}.webp" loading="lazy" alt=""></span>
-        <span class="leftinfo"><b>${esc(L(x.name))}</b><span class="sub">${esc(L(x.text))}</span><span class="sub">${esc(`${L("about {0}", gkg(Math.max(1, Math.round(x.g))))} · ${Lp(x.n, "enough for one", "enough for {0}")}`)}</span></span>${icon("download")}</a>`;
     setHtml(w.querySelector(".leftbody"), `<div class="lefthead"><span>${sw(s)}<b>${esc(`${s.line} ${cname(s)}`)}</b> <span class="sub">${[gkg(leftG(s)), place].filter(Boolean).map(esc).join(" · ")}</span></span>
         ${s.is_refill ? "" : `<button type="button" class="small" data-leftweigh>${L("Weigh")}</button>`}</div>
       ${s.weighed ? "" : `<p class="sub">${esc(amsTag(s) ? L("This is what the AMS says, and it is only a rough value. Weigh the spool before you start a print.") : L("The rest is only estimated. Weigh the spool before you start a print."))}</p>`}
       <h4>${L("From your prints")}</h4>
       ${pr.length ? `<div class="leftgrid">${pr.slice(0, all ? pr.length : LEFT_SHOW).map(print).join("")}</div>${!all && pr.length > LEFT_SHOW ? `<div class="actions"><button type="button" class="small" data-leftall>${esc(L("Show all {0}", pr.length))}</button></div>` : ""}`
         : `<p class="sub">${esc(arcData?.on === false ? L("Keeping print files is off (Options › Print archive).") : L("No print in the archive fits: it has to be a single color, of the same material and small enough."))}</p>`}
-      ${parts.length ? `<h4>${L("Small parts from PixxelSpool")}</h4><p class="sub">${esc(L("STL files to slice in Bambu Studio. They print without supports."))}</p><div class="leftgrid">${parts.map(part).join("")}</div>` : ""}`);
+      ${parts.length ? `<h4>${L("Designed by PixxelSpool")}</h4><p class="sub">${esc(L("STL files to slice in Bambu Studio. They print without supports."))}</p><div class="leftgrid">${parts.map((x) => leftPart(x, dyed("#A8A8A8"))).join("")}</div>` : ""}`);
     w.querySelectorAll(".leftpic img").forEach((i) => (i.onerror = () => { const b = i.closest(".leftpic"); b.classList.add("none"); b.innerHTML = icon("file"); }));
   };
   draw(); w.querySelector(".leftsp.on")?.scrollIntoView({ block: "nearest", inline: "center" });

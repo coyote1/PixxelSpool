@@ -472,7 +472,7 @@ const STAR_SVG = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path
 async function newsWindow(r, seen) {
   const n = r.item || {}, tiles = n.tiles || [], b = n.button;
   const ver = r.version.replace("-", "\u2011");      // not broken in the middle
-  const goTo = (go) => { newsReturn(r, seen); go.startsWith("view:") ? showView(go.slice(5)) : openOpt(go); };
+  const goTo = (go) => { newsReturn(r, seen); go.startsWith("view:") ? showView(go.slice(5)) : go === "parts" ? openParts() : openOpt(go); };
   const all = r.notes ? `<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>` : "";
   const opt = { block: true, noCancel: true, ok: L("Got it"), keep: true };
   let v;
