@@ -26,6 +26,8 @@ STATIC = ROOT / "static"
 
 # Texts that are not literals in the code (values from the database or the printer)
 EXTRA = [
+    # api/check3mf.py: a broken file
+    "Could not read the file ({0})",
     # planned.py: why a planned print did not start
     "The printer shows an error", "Something went wrong, the log says more", "Connection lost when the planned print started: {0}. Please check the printer.",
     # leftovers.js: the small parts

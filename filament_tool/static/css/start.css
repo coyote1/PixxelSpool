@@ -175,3 +175,5 @@
 .bellbody > ul:empty:last-child { min-height: 90px; }
 @media (max-width: 420px) { :is(.optrow, .ordline):has(> .fwver) > span:first-child { flex: none; } :is(.optrow, .ordline) > .fwver { flex: 1 1 auto; min-width: 0; } }
 @media (max-width: 360px) { #tools .optcard .optrow:has(#setDryDry) { flex-wrap: wrap; row-gap: 6px; } #tools .optcard .optrow:has(#setDryDry) > span:first-child { flex: 1 1 100%; } }
+.soundtry { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+@media (max-width: 700px) { .soundrow { flex-direction: column; align-items: stretch !important; gap: 8px; } .soundtry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .soundtry button { padding-left: 4px !important; padding-right: 4px !important; } }

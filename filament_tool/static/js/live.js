@@ -119,8 +119,10 @@ document.addEventListener("click", (e) => { const b = e.target.closest(".cabmode
   cabMode = b.dataset.mode === "compact" && b.closest(".nodetail") ? (cabMode === "list" ? pref("cabGrid", "compact") : cabMode) : b.dataset.mode; setPref("cabMode", cabMode); if (cabMode !== "list") setPref("cabGrid", cabMode); drawStorage();
   if (panel?.kind === "spool") highlight(panel.spool.slot_id, true, panel.spool.id); } });   // the chosen spool stays chosen, scrolled into view
 // ------------------------------------------------------------ sound switch (the sounds: sound.js)
-$("#soundtest").onclick = () => {
-  beep(true, true).then(() => { $("#soundinfo").textContent = L("Sound played. Heard nothing? Check your device's volume and whether it is muted."); })
+$("#soundtry").onclick = (e) => {
+  const b = e.target.closest("[data-try]"); if (!b) return;
+  b.animate?.([{ scale: 1 }, { scale: 1.07 }, { scale: 1 }], CALM.matches ? 0 : motion.S.snap);
+  beep(b.dataset.try, true).then(() => { $("#soundinfo").textContent = L("Heard nothing? Check your device's volume and whether it is muted."); })
     .catch((e) => { $("#soundinfo").textContent = L("The browser blocks the sound:") + " " + (e && (e.name + " " + e.message)); });
 };
 document.querySelectorAll("[data-sound]").forEach((b) => (b.onclick = () => {

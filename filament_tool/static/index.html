@@ -433,9 +433,10 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div id="todayopts" class="optgroups"></div>
     </div>
     <div class="tool" id="scantool">
-      <h3>Scanning and history</h3>
+      <h3>Sounds and history</h3>
       <div class="optcard">
-      <div class="optrow"><span>Sound when scanning<small class="ohint">Only for this device.</small></span><span class="inline"><button class="small" id="soundtest">Run test</button><span class="seg on-always"><button data-sound="on">On</button><button data-sound="off">Off</button></span></span></div>
+      <div class="optrow"><span>Sounds<small class="ohint">When scanning, weighing and when a print is finished. Only for this device.</small></span><span class="seg on-always"><button data-sound="on">On</button><button data-sound="off">Off</button></span></div>
+      <div class="optrow soundrow"><span>Listen</span><span class="soundtry" id="soundtry"><button class="small" data-try="ok">Scanned</button><button class="small" data-try="weigh">Weighed</button><button class="small" data-try="place">In its slot</button><button class="small" data-try="done">Print finished</button><button class="small" data-try="note">Message</button><button class="small" data-try="err">Error</button></span></div>
       <div class="optrow"><span>Entries in history</span><span><input id="setLogRows" type="number" min="1" max="50" inputmode="numeric" aria-label="Entries in history"></span></div>
       </div>
       <p class="sub" id="soundinfo"></p>

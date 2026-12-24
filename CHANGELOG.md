@@ -40,6 +40,10 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Scale and pixel clock** show the slot at once with the scan, then the weight and the slot in turn.
 - **A calibration** shows as “Calibrating” with its time left, on the printer card, the pixel clock and in Home Assistant.
 - **The window “NFC reader”** has pictures of the devices and less text.
+- **New start animation and new sounds:** warm, short tones for scanned, weighed, in its slot, print finished, message and error. You can listen to them under Options › App.
+- **Everything moves more smoothly:** lists and sections fold without a jump, selected spools get a check mark, and empty pages say what comes there and how to begin.
+- **Setup wizard:** one clear step at a time, storage and printer first. After a reload it goes on where you were.
+- **Options on the phone** show all six areas at a glance, and shopping, colors and statistics fit every width. “Today” shows the two most important notes on the phone, the rest with one tap.
 - **Humidity limit of the AMS:** the field explains itself. Empty means the loaded material decides.
 
 ### Fixed
