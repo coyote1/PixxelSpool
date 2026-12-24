@@ -71,7 +71,7 @@ const weighing = (() => {
     const me = w, t0 = Date.now(); let on = false;      // its weight every second, until it is steady
     me.stop = scaleWatch(id, (d) => {
       if (w !== me || me.step !== "wait" || !d) return;
-      if (d.on) on = true; else if (on) return end();      // taken off too early
+      if (d.on) on = true; else if (on || me.g != null && d.grams < 30) return end();      // taken off too early, also between two looks
       if (d.grams >= 60) { if (me.g == null) fit(() => say(c.name || "PixxelScale", null, esc(L("Weighing …")))); count(Math.max(0, scaleStep(c, "rest", d.grams - tareOf(sp))), 800); }
       if (d.on && d.steady && Date.now() - t0 > 6000) quiet(scaleOf(id), d);
     });
