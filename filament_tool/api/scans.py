@@ -72,8 +72,10 @@ def _plain_scan(tag: dict, source: str) -> None:
             if o and o["what"] == "color":
                 stickers.bind_color(conn, uid, o["id"])
                 result = {**stickers.sample(conn, uid), "fresh": True}
+            elif o and str(logic.get_spool(conn, o["id"])["tray_uid"] or "NFC-").startswith("NFC-"):
+                result = {"kind": "linked", "tag": None, "spool": scanning.link_plain(conn, o["id"], {**tag, "tray_uid": "NFC-" + uid})}
             elif o:
-                result = {"kind": "linked", "tag": None, "spool": scanning.link_plain(conn, o["id"], tag)}
+                result = {"kind": "known", "tag": None, "spool": stickers.bind_spool(conn, uid, o["id"])}
             else:
                 result = stickers.sample(conn, uid) or scanning.plain_scan(conn, tag)
         except logic.InventoryError as e:
@@ -81,7 +83,7 @@ def _plain_scan(tag: dict, source: str) -> None:
     if o:
         stickers.queue(uid, o["what"], o["id"], o["url"])
     last_scan = result
-    if result["kind"] in ("known", "linked") and result.get("spool"):
+    if result["kind"] in ("known", "linked") and result.get("spool") and str(result["spool"]["tray_uid"]).startswith("NFC-"):     # the AMS can't read it
         machines.may_go_in(result["spool"]["id"])
     broadcast({"type": "scan", "result": result})
     clocks.scanned(source, result)
@@ -102,11 +104,14 @@ def on_tag(tag: dict, source: str = "usb") -> None:
     global last_scan
     if tag.get("plain"):
         stickers.placed(source, tag["uid"])
+        tag = stickers.own_tag(tag)
     if time.time() < testing["until"] or not settings.load().get("setup_done"):
         # read test (options / setup): only show the result, do not touch the stock
         broadcast({"type": "testscan", "tag": tag})
         clocks.scanned(source, {"kind": "test"})
         return
+    if tag.get("plain") and source == "usb":        # wireless ones: api/readers.py
+        stickers.renew(tag["uid"])
     if audit.walk["active"] and not (tag.get("plain") and _own_way(tag["uid"])):
         audit.scan(tag)
         clocks.scanned(source, audit.walk["last"])

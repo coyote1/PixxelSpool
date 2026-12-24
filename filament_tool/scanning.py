@@ -218,6 +218,7 @@ def reset_storage(conn: sqlite3.Connection) -> int:
     for t in ("usage", "weighings", "yields"):
         conn.execute(f"DELETE FROM {t}")
     conn.execute("UPDATE events SET spool_id = NULL")
+    conn.execute("DELETE FROM stickers WHERE spool_id IS NOT NULL")
     conn.execute("DELETE FROM spools")
     conn.execute("DELETE FROM slot_locks")
     logic.log(conn, None, "reset", f"{n} spools removed")

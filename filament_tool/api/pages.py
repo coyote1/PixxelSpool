@@ -10,7 +10,7 @@ from urllib.parse import quote
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 
-from .. import auth, bundles, db, host, live, logic, push, remote, settings, updater
+from .. import auth, bundles, db, host, live, logic, push, remote, settings, stickers, updater
 from ..web import Router
 from . import access
 
@@ -225,6 +225,7 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
 
 @router.get("/api/events")
 async def events(request: Request):
+    stickers.port = (request.scope.get("server") or (None, 0))[1] or 0
     q: asyncio.Queue = asyncio.Queue()
     live.subscribers.add(q)
     # (signed out or the password changed meanwhile: an open page gets nothing more either)

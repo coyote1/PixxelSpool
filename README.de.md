@@ -398,6 +398,7 @@ Copyright (C) 2026 pixxelhoff. Veröffentlicht unter der [GNU Affero General Pub
 
 PixxelSpool ist ein unabhängiges Hobbyprojekt, nicht mit Bambu Lab verbunden und nicht von Bambu Lab unterstützt.
 „Bambu Lab“ und die Namen seiner Geräte und Filamente sind Marken oder Bezeichnungen ihrer Inhaber und beschreiben nur
-die Kompatibilität. PixxelSpool liest Tags von Rollen nur, es beschreibt sie nie. Nutzung auf eigene Gefahr.
+die Kompatibilität. PixxelSpool verändert Bambu-Tags nie, es liest sie nur. Auf NFC-Aufkleber,
+die du verknüpfst, schreibt es nur einen Link. Nutzung auf eigene Gefahr.
 Schlüsselableitung und Tag-Aufbau basieren auf dem
 [RFID Tag Guide der Bambu Research Group](https://github.com/Bambu-Research-Group/RFID-Tag-Guide).

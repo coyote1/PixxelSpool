@@ -428,12 +428,12 @@ def arrived(r: dict, uid: str, tag: dict, grams) -> dict:
         return {"weigh": "zero"}
     tray = tag.get("tray_uid") or ""
     with _lock:
-        sid = _by_tag(tray)
+        sid = _by_tag(tray, uid if tray.startswith("NFC-") else "")
         _state(r["id"]).pop("empty_since", None)
         at, on = r.get("at"), r.get("on") or {}
-        if at and sid and on.get("uid") == uid and on.get("spool") == sid and _fed(at):
+        if at and sid and on.get("spool") == sid and _fed(at):
             return {"weigh": "loaded"}          # read again while the filament is loaded: its pull is no weight, a print is counted off at its end
-        fresh = on.get("uid") != uid or on.get("spool") != sid      # else its tag was only read again while it hangs there
+        fresh = on.get("spool") != sid or not sid and on.get("uid") != uid      # else its tag (or the sticker beside it) was only read again while it hangs there
         if on.get("spool") and on["spool"] != sid:      # swapped faster than the empty scale was noticed
             _taken_off(r)
         _state(r["id"]).pop("cleared", None)
@@ -447,7 +447,8 @@ def _by_tag(tray: str, uid: str = "") -> Optional[int]:
     if not (tray or uid):
         return None
     with db.session() as conn:
-        row = conn.execute("SELECT id FROM spools WHERE tray_uid = ? OR ? != '' AND (tag_uid = ? OR tray_uid = 'NFC-' || ?)", (tray, uid, uid, uid)).fetchone()
+        row = conn.execute("SELECT id FROM spools WHERE tray_uid = ? OR ? != '' AND (tag_uid = ? OR tray_uid = 'NFC-' || ? "
+                           "OR id = (SELECT spool_id FROM stickers WHERE uid = ?))", (tray, uid, uid, uid, uid)).fetchone()
     return row["id"] if row else None
 
 

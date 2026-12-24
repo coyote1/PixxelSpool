@@ -276,6 +276,7 @@ def delete_spool(conn: sqlite3.Connection, spool_id: int) -> None:
         conn.execute(f"DELETE FROM {t} WHERE spool_id = ?", (spool_id,))
     conn.execute("UPDATE events SET spool_id = NULL WHERE spool_id = ?", (spool_id,))
     forget_in_prints(conn, s)
+    conn.execute("DELETE FROM stickers WHERE spool_id = ?", (spool_id,))
     conn.execute("DELETE FROM spools WHERE id = ?", (spool_id,))
     logic.log(conn, None, "deleted", f"{s['line']} {s.get('color_name') or ''} ({s['slot_id'] or '–'})".strip())
 

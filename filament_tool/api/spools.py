@@ -303,7 +303,8 @@ def spool_live(spool_id: int):
 @router.post("/api/spools/{spool_id}/linktag")
 def link_tag(request: Request, spool_id: int, payload: dict = Body({})):
     """With "tag": link this sticker. Without: the next sticker placed within 90 s belongs to the spool. With "phone": only
-    write the link for phones onto the sticker it already has. The link is also written after linking."""
+    write the link for phones onto the sticker it already has; a spool with a Bambu tag gets the next sticker placed for
+    that. The link is also written after linking."""
     url = pages.label_bases(request, "")[1] + f"#spool={spool_id}"
     with db.session() as conn:
         if payload.get("tag"):
@@ -311,7 +312,9 @@ def link_tag(request: Request, spool_id: int, payload: dict = Body({})):
         else:
             sp = logic.get_spool(conn, spool_id)
             if payload.get("phone"):
-                if not str(sp["tray_uid"] or "").startswith("NFC-"):
+                if sp["tray_uid"] and not sp["tray_uid"].startswith("NFC-"):
+                    return {"spool": sp, "beside": True, **stickers.expect("spool", spool_id, url)}
+                if not sp["tray_uid"]:
                     raise logic.InventoryError("This spool has no sticker tag")
             elif sp["tray_uid"]:
                 raise logic.InventoryError("This spool already has a tag")

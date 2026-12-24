@@ -236,11 +236,16 @@ def wreader_scan(request: Request, payload: dict = Body()):
     if tag.get("plain") and payload.get("written"):       # no scan: how writing the link onto this sticker went
         stickers.written(r["id"], tag["uid"], str(payload["written"])[:12])
         return {"ok": True, "result": "ok", "kind": "written"}
+    tag = stickers.own_tag(tag)
     if r.get("kind") == "scale":
         scales.scanned(r["id"])
     if r.get("at") and scales.ready(r) and (sp := _known_for_scale(tag)):       # hung on its printer: no window with its slot, the weight follows
         if not _is_printing(r["at"]["printer"]):        # else its tag was only read again
             clocks.scanned(r["id"], {"kind": "known", "spool": sp})
+            if tag.get("plain"):
+                stickers.placed(r["id"], tag["uid"])
+                stickers.renew(tag["uid"], _seen_at(request))
+                return {"ok": True, "result": "ok", "kind": "known", **stickers.for_wireless(r, tag["uid"])}
         return {"ok": True, "result": "ok", "kind": "known"}
     before = scans.last_scan
     try:
@@ -251,7 +256,16 @@ def wreader_scan(request: Request, payload: dict = Body()):
     res = scans.last_scan if scans.last_scan is not before else None
     kind = (res or {}).get("kind")
     out = {"ok": True, "result": "attention" if kind in ("new", "unmapped", "plain", "duplicate") else "ok", "kind": kind}
-    return {**out, **stickers.for_wireless(r, tag["uid"])} if tag.get("plain") else out
+    if not tag.get("plain"):
+        return out
+    stickers.renew(tag["uid"], _seen_at(request))
+    return {**out, **stickers.for_wireless(r, tag["uid"])}
+
+
+def _seen_at(request: Request) -> str:
+    """The address this reader reaches PixxelSpool on."""
+    at = request.headers.get("host") or ""
+    return f"{request.headers.get('x-forwarded-proto') or request.url.scheme}://{at}/" if at else ""
 
 
 def _known_for_scale(tag: dict) -> Optional[dict]:

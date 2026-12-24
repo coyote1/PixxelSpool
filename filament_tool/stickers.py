@@ -1,8 +1,11 @@
 """NFC stickers (NTAG213, 215, 216) that open something in PixxelSpool, on a reader and with a phone.
 
-A sticker belongs to a spool (without a Bambu tag: spools.tray_uid is "NFC-<UID>") or to a color sample (table stickers,
-product_id). Readers know it by its fixed UID. For phones a link is written onto it, the same one as in the QR codes of
+A sticker belongs to a spool or to a color sample (table stickers, product_id). It is the only tag of a spool without a
+Bambu tag (spools.tray_uid is "NFC-<UID>"); one with a Bambu tag, which nobody can write on, can have it as well, for
+phones (stickers.spool_id, own_tag). Readers know it by its fixed UID. For phones a link is written onto it, the same one as in the QR codes of
 the labels: #spool=12 or #color=5. The reader the sticker lies on writes it (fetch), and says how it went (written).
+A sticker linked before there were links gets its own the next time it is placed (renew). What a maker stored on the tag
+of a spool stays (foreign).
 """
 from __future__ import annotations
 
@@ -13,18 +16,20 @@ import threading
 import time
 from typing import Callable, Optional
 
-from . import db, logic, wireless_reader
+from . import db, host, logic, settings, wireless_reader
 from .live import broadcast
 
 log = logging.getLogger("stickers")
 WAIT_S = 90             # how long the next sticker belongs to what was asked for, and a link waits for its sticker
 AGAIN_S = 9             # a reader tries for 8 s: not handed out again before
 SEEN_S = 600            # a sticker read this long ago may still lie there
+NO_LINK = "-"           # stickers.url: it can't be written, not tried again by itself
 MAX_URL = 130           # an NTAG213 holds 144 bytes
 
 _lock = threading.Lock()
 _order: dict = {}       # the next sticker placed belongs to this: {"what": "spool"|"color", "id", "url", "until"}
 _jobs: dict = {}        # UID -> its link that is to be written: the same, plus "sent" and "src"
+port = 0                # PixxelSpool's own, once a page was opened (api/live.py): for the link when only a USB reader is there
 _seen: dict = {}        # reader ("usb" or the id of a wireless one) -> (UID, when) of the sticker read last
 
 
@@ -44,6 +49,17 @@ def ndef(url: str) -> bytes:
     return out + bytes(-len(out) % 4)
 
 
+def foreign(first: bytes) -> bool:
+    """Pages 4 to 7 hold something that is neither nothing nor a link: what a maker stored for its own devices."""
+    if not any(first):
+        return False
+    at = 5 if first[:2] == b"\x01\x03" else 0       # a new NTAG213 begins with a lock control entry
+    kind, size, head, typelen, letter = first[at], first[at + 1], first[at + 2], first[at + 3], first[at + 5]
+    if kind == 0xFE or kind == 0x03 and (size == 0 or head == 0xD0):
+        return False
+    return not (kind == 0x03 and head & 0x17 == 0x11 and typelen == 1 and letter == 0x55)
+
+
 def write(data: bytes, read: Callable[[int], bytes], put: Callable[[int, bytes], None]) -> str:
     """Write it with a reader on this computer: read(page) gives 16 bytes, put(page, 4 bytes) raises when it is refused.
     The same as in the firmware (bambu_pn532.cpp): only the user memory, its first page last, then read again."""
@@ -54,6 +70,8 @@ def write(data: bytes, read: Callable[[int], bytes], put: Callable[[int, bytes],
         return "size"
     if head[10] or head[11] or head[15] & 0x0F:
         return "locked"
+    if foreign(read(4)):
+        return "used"
     put(4, b"\x03\x00\xFE\x00")
     for i in range(4, len(data), 4):
         put(4 + i // 4, data[i:i + 4])
@@ -80,7 +98,8 @@ def cancel() -> None:
 def waiting(uid: str = "") -> bool:
     """A sticker is expected (this one: also when only its link is to be written)."""
     now = time.time()
-    return now < _order.get("until", 0) or bool(uid) and now < _jobs.get(uid, {}).get("until", 0)
+    job = _jobs.get(uid) or {}
+    return now < _order.get("until", 0) or not job.get("auto") and now < job.get("until", 0)
 
 
 def take() -> Optional[dict]:
@@ -88,6 +107,25 @@ def take() -> Optional[dict]:
         o = dict(_order) if time.time() < _order.get("until", 0) else None
         _order.clear()
     return o
+
+
+# ---------------------------------------------------------------- a sticker beside a Bambu tag
+
+def bind_spool(conn: sqlite3.Connection, uid: str, spool_id: int) -> dict:
+    if conn.execute("SELECT 1 FROM spools WHERE tray_uid = ?", ("NFC-" + uid,)).fetchone():
+        raise logic.InventoryError("This tag already belongs to another spool")
+    sp = logic.get_spool(conn, spool_id)
+    conn.execute("INSERT OR REPLACE INTO stickers (uid, spool_id) VALUES (?, ?)", (uid, spool_id))
+    return sp
+
+
+def own_tag(tag: dict) -> dict:
+    """Read beside a Bambu tag: goes on as the tag of its spool."""
+    if not tag.get("plain"):
+        return tag
+    with db.session() as conn:
+        r = conn.execute("SELECT s.tray_uid FROM stickers t JOIN spools s ON s.id = t.spool_id WHERE t.uid = ?", (tag["uid"],)).fetchone()
+    return {**tag, "tray_uid": r["tray_uid"]} if r and r["tray_uid"] else tag
 
 
 # ---------------------------------------------------------------- color samples
@@ -109,7 +147,7 @@ def bind_color(conn: sqlite3.Connection, uid: str, product_id: int) -> None:
     if conn.execute("SELECT 1 FROM products WHERE id = ?", (product_id,)).fetchone() is None:
         raise logic.InventoryError("Color not found")
     conn.execute("INSERT INTO stickers (uid, product_id) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET "
-                 "product_id = excluded.product_id, url = ''", (uid, product_id))
+                 "product_id = excluded.product_id, spool_id = NULL, url = ''", (uid, product_id))
 
 
 def forget(conn: sqlite3.Connection, uid: str) -> None:
@@ -119,7 +157,8 @@ def forget(conn: sqlite3.Connection, uid: str) -> None:
 
 
 def of_color(conn: sqlite3.Connection, product_id: int) -> list:
-    return [dict(r) for r in conn.execute("SELECT uid, url FROM stickers WHERE product_id = ? ORDER BY rowid", (product_id,))]
+    return [{"uid": r["uid"], "url": "" if r["url"] == NO_LINK else r["url"]}
+            for r in conn.execute("SELECT uid, url FROM stickers WHERE product_id = ? ORDER BY rowid", (product_id,))]
 
 
 def link_of(conn: sqlite3.Connection, uid: str) -> str:
@@ -133,6 +172,34 @@ def queue(uid: str, what: str, ref: int, url: str) -> None:
     """This link belongs on this sticker: written as soon as it lies on a reader (or right away, if it still does)."""
     with _lock:
         _jobs[uid] = {"what": what, "id": ref, "url": url, "until": time.time() + WAIT_S, "sent": 0.0, "src": ""}
+
+
+def _base(conn: sqlite3.Connection, seen_at: str) -> str:
+    """The address for a link nobody asked for: as in the link written last, else where the reader reaches PixxelSpool."""
+    r = conn.execute("SELECT url FROM stickers WHERE url LIKE 'http%#%' ORDER BY rowid DESC LIMIT 1").fetchone()
+    if r:
+        return r["url"].partition("#")[0]
+    if not seen_at and port and not (ip := host.lan_ip()).startswith("127."):
+        seen_at = f"http://{ip}" + (f":{port}" if port != 80 else "") + "/"
+    return seen_at
+
+
+def renew(uid: str, seen_at: str = "") -> None:
+    """A sticker of a spool or color that has no link for phones yet lies on a reader: it gets one now.
+    seen_at: the address this reader reaches PixxelSpool on."""
+    if time.time() < _jobs.get(uid, {}).get("until", 0) or not settings.load().get("setup_done"):
+        return
+    with db.session() as conn:
+        t = conn.execute("SELECT product_id, spool_id, url FROM stickers WHERE uid = ?", (uid,)).fetchone()
+        if t and t["url"]:
+            return
+        s = conn.execute("SELECT id FROM spools WHERE (tray_uid = ? OR id = ?) AND status != 'empty'",
+                         ("NFC-" + uid, t["spool_id"] if t else None)).fetchone()
+        what, ref = ("spool", s["id"]) if s else ("color", t["product_id"] if t else None)
+        base = _base(conn, seen_at) if ref else ""
+    if base:
+        queue(uid, what, ref, f"{base}#{what}={ref}")
+        _jobs[uid]["auto"] = True
 
 
 def _tell(job: dict, state: str) -> None:
@@ -161,7 +228,8 @@ def fetch(source: str, uid: str = "", able: bool = True) -> Optional[tuple]:
         else:
             _jobs.pop(uid)
     if not able:
-        _tell(job, "old")
+        if not job.get("auto"):
+            _tell(job, "old")
         return None
     try:
         return uid, ndef(job["url"])
@@ -180,16 +248,21 @@ def written(source: str, uid: str, result: str) -> None:
             job["sent"] = 0.0
         else:
             _jobs.pop(uid)
-    if result == "ok":
+    if result not in ("moved", "gone"):
         with db.session(write=True) as conn:
-            if job["what"] == "color":
+            if result != "ok":
+                conn.execute("UPDATE stickers SET url = ? WHERE uid = ? AND url = ''", (NO_LINK, uid))
+                if job["what"] == "spool":
+                    conn.execute("INSERT OR IGNORE INTO stickers (uid, url) VALUES (?, ?)", (uid, NO_LINK))
+            elif job["what"] == "color":
                 conn.execute("UPDATE stickers SET url = ? WHERE uid = ? AND product_id = ?", (job["url"], uid, job["id"]))
+            elif conn.execute("UPDATE stickers SET url = ? WHERE uid = ? AND spool_id = ?", (job["url"], uid, job["id"])).rowcount:
+                pass
             elif conn.execute("SELECT 1 FROM spools WHERE id = ? AND tray_uid = ?", (job["id"], "NFC-" + uid)).fetchone():
-                conn.execute("INSERT INTO stickers (uid, url) VALUES (?, ?) ON CONFLICT(uid) DO UPDATE SET product_id = NULL, "
-                             "url = excluded.url", (uid, job["url"]))
+                conn.execute("INSERT OR REPLACE INTO stickers (uid, url) VALUES (?, ?)", (uid, job["url"]))     # the last one (_base)
     log.info("Sticker %s: %s", uid, result)
-    if result != "gone":
-        _tell(job, result if result in ("ok", "moved") else "refused")
+    if result != "gone" and not (result == "moved" and job.get("auto")):
+        _tell(job, result if result in ("ok", "moved", "used") else "refused")
 
 
 def for_wireless(reader: dict, uid: str = "") -> dict:

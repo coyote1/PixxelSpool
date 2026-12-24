@@ -51,7 +51,7 @@ class BambuPN532 : public PollingComponent, public i2c::I2CDevice {
   bool read_block_(uint8_t block, std::vector<uint8_t> &data);
   bool read_bambu_(const std::vector<uint8_t> &uid, std::string &json);
   bool write_page_(uint8_t page, const uint8_t *data);
-  std::string write_pages_();    // "ok", "moved", "size", "locked" or "format"
+  std::string write_pages_();    // "ok", "moved", "size", "locked", "used" or "format"
   void write_done_(const std::string &result);
   void handle_target_(const std::vector<uint8_t> &resp);
   bool init_();                  // find the PN532 and set it up

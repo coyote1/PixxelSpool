@@ -389,6 +389,19 @@ bool BambuPN532::write_page_(uint8_t page, const uint8_t *d) {
          (r[0] & 0x3F) == 0x00;
 }
 
+// What a maker stored on the tag of its spool stays: only an empty sticker or one with a link is written.
+static bool foreign(const std::vector<uint8_t> &p) {      // pages 4 to 7
+  bool empty = true;
+  for (size_t i = 0; i < 16; i++)
+    empty = empty && p[i] == 0;
+  if (empty)
+    return false;
+  const uint8_t *t = &p[p[0] == 0x01 && p[1] == 0x03 ? 5 : 0];      // a new NTAG213 begins with a lock control entry
+  if (t[0] == 0xFE || (t[0] == 0x03 && (t[1] == 0 || t[2] == 0xD0)))
+    return false;
+  return !(t[0] == 0x03 && (t[2] & 0x17) == 0x11 && t[3] == 1 && t[5] == 0x55);
+}
+
 // The sticker is selected. Nothing but its user memory (from page 4 on) is touched: no lock bits, no password, so it can
 // be written again at any time. The first page goes last: torn off in between, the sticker reads as empty, not as garbage.
 std::string BambuPN532::write_pages_() {
@@ -402,6 +415,11 @@ std::string BambuPN532::write_pages_() {
     return "size";
   if (head[10] != 0x00 || head[11] != 0x00 || (head[15] & 0x0F) != 0x00)
     return "locked";
+  std::vector<uint8_t> first;
+  if (!this->read_block_(4, first))
+    return "moved";
+  if (foreign(first))
+    return "used";
   static const uint8_t EMPTY[4] = {0x03, 0x00, 0xFE, 0x00};
   if (!this->write_page_(4, EMPTY))
     return this->write_tries_ >= 5 ? "locked" : "moved";

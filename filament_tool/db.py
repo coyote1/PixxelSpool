@@ -417,12 +417,13 @@ CREATE TABLE IF NOT EXISTS yields (
     spool_id INTEGER PRIMARY KEY,
     data TEXT NOT NULL
 );
--- NFC stickers (stickers.py): product_id = the color it is the sample of (a sticker on a spool has none: it is found by
--- spools.tray_uid), url = the link for phones that is written on it
+-- NFC stickers (stickers.py): product_id = the color it is the sample of, spool_id = the spool with a Bambu tag it is stuck
+-- on for phones (the sticker of a spool without a tag has neither: it is found by spools.tray_uid), url = the link for phones that is written on it
 CREATE TABLE IF NOT EXISTS stickers (
     uid TEXT PRIMARY KEY,
     product_id INTEGER,
-    url TEXT NOT NULL DEFAULT ''
+    url TEXT NOT NULL DEFAULT '',
+    spool_id INTEGER
 );
 -- print queue (printqueue.py): archived print files waiting for a printer, worked through by pos
 CREATE TABLE IF NOT EXISTS queue (
@@ -986,6 +987,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE seats ADD COLUMN log TEXT")
     if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
         conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")
+    if "spool_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(stickers)")}:
+        conn.execute("ALTER TABLE stickers ADD COLUMN spool_id INTEGER")
     _prints_autoincrement(conn)
     # spools scanned before: received = day of the first scan
     conn.execute("UPDATE spools SET received_at = date(updated_at) "
