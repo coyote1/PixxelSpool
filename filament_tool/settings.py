@@ -406,6 +406,11 @@ def check(blob: bytes) -> dict:
         raise _bad("cabinets")
     if any(not str(e.get("id", "")).isdigit() for e in data.get("shop_list") or []):
         raise _bad("shop_list")
+    good = simple(data)
+    for k in ("currency", "accent", "country", *CHOICES):       # not one of them: its default counts
+        if k in data and k not in good:
+            data.pop(k)
+    data.update(good)
     _clean_backup_lists(data)
     if "containers" in data:
         data["containers"] = clean_containers(data["containers"])
@@ -808,62 +813,52 @@ def _clamp(v, lo: int, hi: int, fallback: int) -> int:
         return fallback
 
 
+# values that stand on their own, see simple(): key -> lowest, highest, instead of what is no number
+RANGES = {
+    "low_remain_pct": (0, 50, 5), "tight_pct": (0, 100, 15), "ams_hum_max": (0, 90, 0), "return_min": (0, 1440, 0),
+    "min_stock_all": (0, 9, 0), "reader_low_pct": (0, 50, 20), "backup_keep_days": (3, 365, 30), "ha_poll_seconds": (10, 600, 30),
+    "dry_weeks_dry": (1, 104, 4), "dry_weeks_other": (1, 104, 12), "empty_spools": (0, 999, 0), "pn532_bus": (0, 20, 1),
+    "pn532_addr": (0x08, 0x77, 0x24), "scan_pause_ms": (0, 5000, 500), "log_rows": (1, 50, 5),
+}
+CHOICES = {
+    "reader": ("auto", "usb", "pn532"), "date_fmt": ("auto", "dmy.", "dmy/", "dmy-", "mdy/", "ymd-"), "time_fmt": ("auto", "24", "12"),
+    "store": STORES, "weight_unit": ("g", "oz"), "temp_unit": ("c", "f"), "decimal": ("auto", ",", "."), "paper": ("a4", "letter"),
+    "theme": ("system", "light", "dark"), "color_order": ("hue", "number"), "ams_view": ("printer", "card"),
+    "update_channel": ("off", "beta", "alpha"),
+}
+SWITCHES = (
+    "show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice",
+    "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "invoice_auto",
+    "invoice_remind", "show_reach", "queue_hide", "ams_frees", "ask_empty", "plan_ask", "weigh_learn", "archive",
+    "archive_backup")
+
+
+def simple(patch: dict) -> dict:
+    """The values of a change that stand on their own, those that are usable: a number is moved into its range, something
+    unknown is left out."""
+    out = {k: _clamp(patch[k], *r) for k, r in RANGES.items() if k in patch}
+    out.update({k: str(patch[k]) for k, ok in CHOICES.items() if str(patch.get(k)) in ok})
+    out.update({k: bool(patch[k]) for k in SWITCHES if k in patch})
+    if "pn532_port" in patch:
+        port = str(patch["pn532_port"] or "").strip()[:64]
+        out["pn532_port"] = port if re.fullmatch(r"[\w./\\:-]*", port) else ""
+    if "country" in patch and re.fullmatch(r"[A-Z]{2}|", str(patch["country"] or "")):
+        out["country"] = str(patch["country"] or "")
+    if re.fullmatch(r"#[0-9a-f]{6}", str(patch.get("accent") or "")):
+        out["accent"] = patch["accent"]
+    # € $ £ CHF or any short symbol (kr, zł …)
+    c = re.sub(r"\s+", " ", re.sub(r"[<>&\"'`\\]", "", str(patch.get("currency") or ""))).strip()[:4].strip()
+    if c:
+        out["currency"] = "€" if c.upper() in ("EUR", "EURO") else c
+    return out
+
+
 def save(patch: dict) -> dict:
     with _lock:
         cur = load()
-        if "low_remain_pct" in patch:
-            cur["low_remain_pct"] = _clamp(patch["low_remain_pct"], 0, 50, 5)
-        for k, lo, hi, d in (("tight_pct", 0, 100, 15), ("ams_hum_max", 0, 90, 0), ("return_min", 0, 1440, 0), ("min_stock_all", 0, 9, 0),
-                             ("reader_low_pct", 0, 50, 20)):
-            if k in patch:
-                cur[k] = _clamp(patch[k], lo, hi, d)
-        if "backup_keep_days" in patch:
-            cur["backup_keep_days"] = _clamp(patch["backup_keep_days"], 3, 365, 30)
-        if "ha_poll_seconds" in patch:
-            cur["ha_poll_seconds"] = _clamp(patch["ha_poll_seconds"], 10, 600, 30)
-        if "dry_weeks_dry" in patch:
-            cur["dry_weeks_dry"] = _clamp(patch["dry_weeks_dry"], 1, 104, 4)
-        if "dry_weeks_other" in patch:
-            cur["dry_weeks_other"] = _clamp(patch["dry_weeks_other"], 1, 104, 12)
-        if "empty_spools" in patch:
-            cur["empty_spools"] = _clamp(patch["empty_spools"], 0, 999, 0)
+        cur.update(simple(patch))
         if "empty_spools_delta" in patch:
             cur["empty_spools"] = _clamp(cur["empty_spools"] + int(patch["empty_spools_delta"]), 0, 999, 0)
-        if patch.get("reader") in ("auto", "usb", "pn532"):
-            cur["reader"] = patch["reader"]
-        if "pn532_bus" in patch:
-            cur["pn532_bus"] = _clamp(patch["pn532_bus"], 0, 20, 1)
-        if "pn532_addr" in patch:
-            cur["pn532_addr"] = _clamp(patch["pn532_addr"], 0x08, 0x77, 0x24)
-        if "scan_pause_ms" in patch:
-            cur["scan_pause_ms"] = _clamp(patch["scan_pause_ms"], 0, 5000, 500)
-        if "log_rows" in patch:
-            cur["log_rows"] = _clamp(patch["log_rows"], 1, 50, 5)
-        if "pn532_port" in patch:
-            port = str(patch["pn532_port"] or "").strip()[:64]
-            cur["pn532_port"] = port if re.fullmatch(r"[\w./\\:-]*", port) else ""
-        if patch.get("date_fmt") in ("auto", "dmy.", "dmy/", "dmy-", "mdy/", "ymd-"):
-            cur["date_fmt"] = patch["date_fmt"]
-        if str(patch.get("time_fmt")) in ("auto", "24", "12"):
-            cur["time_fmt"] = str(patch["time_fmt"])
-        if "country" in patch and re.fullmatch(r"[A-Z]{2}|", str(patch["country"] or "")):
-            cur["country"] = str(patch["country"] or "")
-        for k, ok in (("store", STORES), ("weight_unit", ("g", "oz")), ("temp_unit", ("c", "f")), ("decimal", ("auto", ",", ".")), ("paper", ("a4", "letter"))):
-            if patch.get(k) in ok:
-                cur[k] = patch[k]
-        if patch.get("theme") in ("system", "light", "dark"):
-            cur["theme"] = patch["theme"]
-        if re.fullmatch(r"#[0-9a-f]{6}", str(patch.get("accent") or "")):
-            cur["accent"] = patch["accent"]
-        if patch.get("color_order") in ("hue", "number"):
-            cur["color_order"] = patch["color_order"]
-        if patch.get("ams_view") in ("printer", "card"):
-            cur["ams_view"] = patch["ams_view"]
-        if patch.get("update_channel") in ("off", "beta", "alpha"):
-            cur["update_channel"] = patch["update_channel"]
-        for k in ("show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice", "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "invoice_auto", "invoice_remind", "show_reach", "queue_hide", "ams_frees", "ask_empty", "plan_ask", "weigh_learn", "archive", "archive_backup"):
-            if k in patch:
-                cur[k] = bool(patch[k])
         if isinstance(patch.get("bulk"), dict):
             b = patch["bulk"]
             tiers = []
@@ -883,12 +878,6 @@ def save(patch: dict) -> dict:
                 cur["budget"] = round(min(100000.0, max(0.0, float(str(patch["budget"] or 0).replace(",", ".")))), 2)
             except ValueError:
                 pass
-        if "currency" in patch:     # € $ £ CHF or any short symbol (kr, zł …)
-            c = re.sub(r"\s+", " ", re.sub(r"[<>&\"'`\\]", "", str(patch["currency"] or ""))).strip()[:4]
-            if c.upper() in ("EUR", "EURO"):
-                c = "€"
-            if c:
-                cur["currency"] = c
         if "containers" in patch:
             cur["containers"] = clean_containers(patch["containers"])
         if isinstance(patch.get("nopw_hint"), dict):
