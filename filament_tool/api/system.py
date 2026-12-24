@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-import os
 import platform
 import re
 import subprocess
@@ -288,25 +287,6 @@ def put_settings(payload: dict = Body()):
         live.reader.reload()
     broadcast({"type": "changed"})
     return {**cur, "slot_letters": settings.slot_letters(cur), **({"slots_freed": freed} if freed else {})}
-
-
-@router.get("/api/setup")
-def setup_info():
-    """For the setup wizard: what is connected and what is configured."""
-    usb = []
-    try:
-        from smartcard.System import readers
-        from ..reader import usable_readers
-        usb = usable_readers([str(r) for r in readers()])
-    except Exception:
-        pass
-    cfg = settings.load()
-    from ..homeassistant import public_config
-    return {
-        "setup_done": cfg["setup_done"], "reader": cfg["reader"], "state": live.reader_state,
-        "usb_readers": usb, "i2c": os.path.exists(f"/dev/i2c-{cfg['pn532_bus']}"),
-        "ha": public_config(),
-    }
 
 
 @router.post("/api/setup/done")

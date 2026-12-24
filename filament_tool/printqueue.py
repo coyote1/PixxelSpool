@@ -14,7 +14,7 @@ import sqlite3
 import time
 from typing import Optional
 
-from . import archive
+from . import archive, bambu
 
 TABLE = """CREATE TABLE IF NOT EXISTS queue (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -37,7 +37,6 @@ TABLE = """CREATE TABLE IF NOT EXISTS queue (
 TRY = "CREATE TABLE IF NOT EXISTS queue_try (printer TEXT PRIMARY KEY, data TEXT NOT NULL)"
 PLAN_DAYS = 14           # so far ahead a print can be planned
 MAX_ENTRIES, MAX_COPIES = 200, 99
-BUSY = ("prepare", "slicing", "running", "pause")
 
 
 def ensure(conn: sqlite3.Connection) -> None:
@@ -277,7 +276,7 @@ def plan(entries: list, printers: list) -> dict:
     holding anything up. Returns {"entries": {id: {...}}, "printers": {id: {...}}}."""
     free, nxt = {}, {}
     for p in printers:
-        busy = p.get("state") in BUSY or bool(p.get("pending"))
+        busy = p.get("state") in bambu.BUSY or bool(p.get("pending"))
         free[p["id"]] = max(0.0, float(p.get("left_min") or 0)) if busy and p.get("online") else 0.0
     idle = dict(free)        # when each printer is done with what it prints now
     out = {}
@@ -335,7 +334,7 @@ def plan(entries: list, printers: list) -> dict:
             info["end_in"] = round(start + minutes)
     pout = {p["id"]: {"next": nxt.get(p["id"]), "free_in": round(free.get(p["id"], 0)) if p.get("online") else None,
                       "idle_in": round(idle.get(p["id"], 0)) if p.get("online") else None,
-                      "busy": p.get("state") in BUSY or bool(p.get("pending"))} for p in printers}
+                      "busy": p.get("state") in bambu.BUSY or bool(p.get("pending"))} for p in printers}
     # the first entry of a printer that is free now can be started (after the plate is cleared); not while its state
     # is unknown (just reconnected, nothing reported yet)
     known = {p["id"]: p.get("known", True) for p in printers}

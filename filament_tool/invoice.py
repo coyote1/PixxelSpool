@@ -14,8 +14,6 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
-from pypdf import PdfReader, apply_configuration
-
 from . import db, settings
 
 log = logging.getLogger("invoice")
@@ -89,6 +87,7 @@ def _text_of(data: bytes) -> str:
         raise InvoiceError("The file is too large for an invoice")
     if not data.startswith(b"%PDF"):
         raise InvoiceError("This is not a PDF file")
+    from pypdf import PdfReader, apply_configuration      # only here: it takes over 50 MB of memory, and most never read an invoice
     try:
         r = PdfReader(io.BytesIO(data))
         if r.is_encrypted:

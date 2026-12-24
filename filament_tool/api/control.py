@@ -142,7 +142,7 @@ def printer_plug(payload: dict = Body()):
     # S10: off without asking only while the printer surely does not print: connected, its state reported since then
     # and idle, finished or failed. Not connected or not known yet: it could be printing, so the page asks first.
     if not on and not payload.get("force") and not (t and bambu.startable(t)):
-        if t and t.state.get("status") == "connected" and bambu.job(t.snapshot())["state"] in ("prepare", "running", "pause", "slicing"):
+        if t and t.state.get("status") == "connected" and bambu.job(t.snapshot())["state"] in bambu.BUSY:
             raise logic.InventoryError("The printer is printing")
         raise logic.InventoryError("The printer's state is unknown: switch it off anyway?")
     from .. import homeassistant
@@ -196,7 +196,7 @@ def ctl_printer(payload: dict, printing: bool = False):
     if bambu.signed(t.snapshot().get("print") or {}):
         raise logic.InventoryError("The printer allows this only in LAN-only mode with developer mode")
     if not printing:
-        if bambu.job(t.snapshot())["state"] in ("prepare", "running", "pause", "slicing"):
+        if bambu.job(t.snapshot())["state"] in bambu.BUSY:
             raise logic.InventoryError("Not while the printer is printing")
         if t.state.get("status") != "connected":
             raise logic.InventoryError("Printer is not connected")
@@ -280,7 +280,7 @@ def send_slot(tray: dict) -> None:
         # not during a print (that could change what the running print uses): afterwards, checked every minute
         try:
             for _ in range(24 * 60):
-                if bambu.job(t.snapshot())["state"] not in ("prepare", "running", "pause", "slicing") and not starting(t.pid):
+                if bambu.job(t.snapshot())["state"] not in bambu.BUSY and not starting(t.pid):
                     break
                 time.sleep(60)
                 if printers.get(t.pid) is not t:

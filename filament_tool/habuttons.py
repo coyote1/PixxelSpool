@@ -21,7 +21,7 @@ import time
 import urllib.parse
 from typing import Callable, Optional
 
-from . import db
+from . import db, jsonfile
 
 log = logging.getLogger("habuttons")
 CONF = db.DATA_DIR / "habuttons.json"
@@ -49,19 +49,12 @@ on_tap: Optional[Callable[[str], None]] = None              # set by api/hass.py
 # ------------------------------------------------------------------ stored buttons
 
 def load() -> list:
-    try:
-        b = json.loads(CONF.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
-    return [x for x in b if isinstance(x, dict) and x.get("printer") and x.get("command") not in ("attribute_updated", "attribute_report", "checkin")] \
-        if isinstance(b, list) else []
+    return [x for x in jsonfile.load(CONF, list)
+            if isinstance(x, dict) and x.get("printer") and x.get("command") not in ("attribute_updated", "attribute_report", "checkin")]
 
 
 def _save(items: list) -> None:
-    CONF.parent.mkdir(parents=True, exist_ok=True)
-    tmp = CONF.with_suffix(".tmp")
-    tmp.write_text(json.dumps(items, ensure_ascii=False), encoding="utf-8")
-    tmp.replace(CONF)
+    jsonfile.save(CONF, items)
 
 
 def remove(printer: str) -> None:

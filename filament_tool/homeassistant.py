@@ -18,7 +18,7 @@ import urllib.parse
 import urllib.request
 from typing import Callable, Optional
 
-from . import db, host
+from . import db, host, jsonfile
 
 log = logging.getLogger("homeassistant")
 CONFIG = db.DATA_DIR / "homeassistant.json"
@@ -28,10 +28,7 @@ POLL_SECONDS = 30
 def load_config() -> Optional[dict]:
     if host.HAAPP:
         return {"managed": True}
-    try:
-        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+    cfg = jsonfile.load(CONFIG)
     if not cfg.get("token") or not cfg.get("url"):
         return None
     return cfg
@@ -41,10 +38,7 @@ def public_config() -> dict:
     """For the UI: address and whether a token is stored – never the token itself."""
     if host.HAAPP:
         return {"url": "", "has_token": False, "managed": True}
-    try:
-        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        cfg = {}
+    cfg = jsonfile.load(CONFIG)
     return {"url": cfg.get("url") or "", "has_token": bool(cfg.get("token"))}
 
 
@@ -64,10 +58,7 @@ def save_config(url: Optional[str], token: Optional[str]) -> dict:
     """Check and save address/token. An empty token keeps the stored one."""
     if host.HAAPP:
         raise ValueError("Connected through Home Assistant: nothing to set up")
-    try:
-        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        cfg = {}
+    cfg = jsonfile.load(CONFIG)
     new_url = (url or cfg.get("url") or "").strip()
     if new_url and not re.match(r"^https?://", new_url, re.I):
         new_url = "http://" + new_url                      # "192.168.1.100:8123" without http:// is meant the same way
@@ -97,10 +88,7 @@ def save_config(url: Optional[str], token: Optional[str]) -> dict:
         bak.write_bytes(CONFIG.read_bytes())
         bak.chmod(0o600)
     cfg.update(url=new_url.rstrip("/"), token=new_token)
-    tmp = CONFIG.with_suffix(".tmp")
-    tmp.write_text(json.dumps(cfg, indent=2), encoding="utf-8")
-    tmp.chmod(0o600)
-    tmp.replace(CONFIG)
+    jsonfile.save(CONFIG, cfg, indent=2)
     return public_config()
 
 

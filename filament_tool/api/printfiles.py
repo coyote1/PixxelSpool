@@ -182,7 +182,7 @@ def archive_plan(sha: str):
             why = "Printer is not connected"
         elif bambu.signed(t.snapshot().get("print") or {}) or t.state.get("locked"):
             why = "The printer allows this only in LAN-only mode with developer mode"
-        elif bambu.job(t.snapshot())["state"] in ("prepare", "running", "pause", "slicing"):
+        elif bambu.job(t.snapshot())["state"] in bambu.BUSY:
             why = "Not while the printer is printing"
         elif control.starting(pid):
             why = str(logic.InventoryError("A print file is on its way to this printer already"))
@@ -289,7 +289,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
     with _reprint_lock:         # ARC-3: the same printer is not sent a second file while the first one is still on its way
         if t.pid in reprinting or control.starting(t.pid):    # _starting: checked again here, a second request may have waited
             raise logic.InventoryError("A print file is on its way to this printer already")
-        if bambu.job(t.snapshot())["state"] in printqueue.BUSY:     # another start was quicker
+        if bambu.job(t.snapshot())["state"] in bambu.BUSY:     # another start was quicker
             raise logic.InventoryError("The printer is still printing")
         before = _printed_last(t, plan)
         reprinting.add(t.pid)
@@ -317,7 +317,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
         base = remote.rsplit("/", 1)[-1]
         name = base[:-len(".gcode.3mf")] if base.lower().endswith(".gcode.3mf") else base.rsplit(".", 1)[0]
         jb = bambu.job(t.snapshot())       # the state and task before the start: any change of them is the printer's answer
-        if jb["state"] in printqueue.BUSY:      # started at its screen while the file was on its way
+        if jb["state"] in bambu.BUSY:      # started at its screen while the file was on its way
             raise logic.InventoryError("The printer is still printing")
         if not bambu.startable(t):      # the connection was lost on the way: what is known of it is old
             raise logic.InventoryError("Printer is not connected")

@@ -21,7 +21,7 @@ import threading
 import time
 from typing import Callable, Optional
 
-from . import db, zips
+from . import db, jsonfile, zips
 
 log = logging.getLogger("bambu")
 CONFIG = db.DATA_DIR / "bambu.json"
@@ -52,40 +52,30 @@ class Offline(ValueError):
 
 
 # printer id -> when it was last connected (time). In data/printer_seen.json, so it is still known after a restart
+BUSY = ("prepare", "slicing", "running", "pause")       # states of a job (job()) while the printer has something to do
 _SEEN = db.DATA_DIR / "printer_seen.json"
 _seen_lock = threading.Lock()
 
 
 def seen(pid: str) -> Optional[int]:
     try:
-        v = json.loads(_SEEN.read_text(encoding="utf-8")).get(pid)
-        return int(v) if v else None
-    except (OSError, ValueError, TypeError, AttributeError):
+        return int(jsonfile.load(_SEEN).get(pid) or 0) or None
+    except (ValueError, TypeError):
         return None
 
 
 def _seen_save(pid: str) -> None:
     with _seen_lock:
         try:
-            try:
-                d = json.loads(_SEEN.read_text(encoding="utf-8"))
-            except (OSError, ValueError):
-                d = {}
-            d = {k: v for k, v in (d if isinstance(d, dict) else {}).items() if k != pid and get(k)}
-            tmp = _SEEN.with_suffix(".json.tmp")
-            tmp.write_text(json.dumps({**d, pid: int(time.time())}), encoding="utf-8")
-            tmp.replace(_SEEN)
+            d = {k: v for k, v in jsonfile.load(_SEEN).items() if k != pid and get(k)}
+            jsonfile.save(_SEEN, {**d, pid: int(time.time())})
         except OSError as e:
             log.warning("Last contact of printer %s not saved: %s", pid, e)
 
 
 def _read() -> list:
-    try:
-        raw = json.loads(CONFIG.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return []
     out = []
-    for p in (raw.get("printers") if isinstance(raw, dict) else None) or []:
+    for p in jsonfile.load(CONFIG).get("printers") or []:
         if isinstance(p, dict) and p.get("id"):
             p.setdefault("on", True)
             p["name"] = (p.get("name") or "").strip() or model_name(p.get("serial") or "") or "Printer"
@@ -94,11 +84,7 @@ def _read() -> list:
 
 
 def _write(printers: list) -> None:
-    CONFIG.parent.mkdir(parents=True, exist_ok=True)
-    tmp = CONFIG.with_suffix(".tmp")
-    tmp.write_text(json.dumps({"printers": printers}, indent=2, ensure_ascii=False), encoding="utf-8")
-    os.chmod(tmp, 0o600)
-    tmp.replace(CONFIG)
+    jsonfile.save(CONFIG, {"printers": printers}, indent=2, sync=True)
 
 
 def printers() -> list:
@@ -207,15 +193,19 @@ def delete_printer(pid: str) -> None:
 
 # ---------------------------------------------------------------- MQTT
 
+def tls() -> ssl.SSLContext:
+    """For a connection to a printer: its certificate is signed by itself."""
+    ctx = ssl.create_default_context()
+    ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE
+    return ctx
+
+
 def _client(serial: str, code: str, on_message, on_connect=None, on_disconnect=None):
     import paho.mqtt.client as mqtt
     c = mqtt.Client(mqtt.CallbackAPIVersion.VERSION2, client_id=f"pixxelspool-{os.getpid()}-{int(time.time()) % 10000}",
                     protocol=mqtt.MQTTv311)
     c.username_pw_set(USER, code)
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE   # the printer uses a self-signed certificate
-    c.tls_set_context(ctx)
+    c.tls_set_context(tls())
     c.on_message = on_message
     if on_connect:
         c.on_connect = on_connect
@@ -709,7 +699,7 @@ def startable(t) -> bool:
     if st in ("idle", "finish", "failed"):
         return True
     key = (getattr(t, "pid", ""), st)
-    if st and st not in ("prepare", "running", "pause", "slicing") and key not in _odd_states:
+    if st and st not in BUSY and key not in _odd_states:
         _odd_states.add(key)     # a state this firmware reports that we do not know: once per printer and state
         log.info("Printer %s reports the job state %r: not taken as free", key[0], st)
     return False
@@ -1185,10 +1175,7 @@ class _ImplicitFTP(ftplib.FTP_TLS):
 
 
 def _ftp(cfg: dict):
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
-    f = _ImplicitFTP(context=ctx, timeout=60)
+    f = _ImplicitFTP(context=tls(), timeout=60)
     f.connect(cfg["ip"], 990)
     f.login(USER, cfg["code"])
     f.prot_p()
@@ -2321,7 +2308,7 @@ class BambuThread(threading.Thread):
         from the first to the last minute, so it is counted down here until it reports another one. At least 1 while it runs."""
         jb, now = job(self.raw), time.monotonic()
         said = jb["remaining_min"]
-        if not jb["calibration"] or jb["state"] not in ("prepare", "slicing", "running", "pause") or not said:
+        if not jb["calibration"] or jb["state"] not in BUSY or not said:
             self._cali_left = None
             return None
         c = self._cali_left

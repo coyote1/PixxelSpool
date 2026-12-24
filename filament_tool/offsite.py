@@ -18,7 +18,7 @@ from datetime import datetime
 from pathlib import PurePosixPath
 from typing import Optional
 
-from . import db, host, settings
+from . import db, host, jsonfile, settings
 
 CONFIG = db.DATA_DIR / "offsite.json"
 PREFIX = "pixxelspool-"
@@ -28,10 +28,7 @@ PART = ".part"          # while it is uploading
 
 
 def load() -> dict:
-    try:
-        return json.loads(CONFIG.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    return jsonfile.load(CONFIG)
 
 
 def public() -> dict:
@@ -86,11 +83,7 @@ def delete() -> None:
 
 
 def _write(c: dict) -> None:
-    CONFIG.parent.mkdir(parents=True, exist_ok=True)
-    tmp = CONFIG.with_suffix(".tmp")
-    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        json.dump(c, f, ensure_ascii=False, indent=2)
-    tmp.replace(CONFIG)
+    jsonfile.save(CONFIG, c, indent=2)
 
 
 def make_zip() -> tuple:

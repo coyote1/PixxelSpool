@@ -3,9 +3,9 @@ from __future__ import annotations
 
 import hashlib
 import re
-from datetime import date, datetime, timedelta
+from datetime import datetime
 
-from . import creditbook, orderbook, settings
+from . import orderbook, settings
 
 # suppliers: the shops bought from (page Shopping). Bambu Lab is always there; the others are written once and
 # then chosen for a purchase from another shop. A purchase keeps the shop's name too, so exports stay as they were.
@@ -115,34 +115,3 @@ def delete_supplier(sid: str) -> None:
     if _sup_orders({**st, "orders": orders if orders is not None else st.get("orders")}, s):
         raise ValueError("This supplier has purchases. Hide it instead.")
     settings.save({"suppliers": [x for x in sups if x is not s], **({"orders": orders} if orders is not None else {})})
-
-
-@settings.changes
-def record_other(name: str, day: str = "", amount=0, shipping=0, credits_used=0, credits_earned=0, arrived: str = "") -> dict:
-    """#171: credits of an order without filament (nozzles, plates …), added by hand (the form only asks for the credits).
-    arrived (YYYY-MM-DD, empty = still on the way) starts the 14 days until the earned credits are booked."""
-    name = " ".join(str(name or "").split())[:80]
-    amt, ship = orderbook.number(amount, 0, 100000, "amount"), orderbook.number(shipping, 0, 1000, "shipping")
-    used, earned = int(orderbook.number(credits_used, 0, 10 ** 7, "credits")), int(orderbook.number(credits_earned, 0, 10 ** 7, "credits"))
-    if not used and not earned:
-        raise ValueError("Please enter the credits")
-    valid = lambda d: bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", str(d or "")))
-    day = day if valid(day) else datetime.now().strftime("%Y-%m-%d")
-    if valid(arrived) and arrived < day:
-        raise ValueError("That day is before the order date")
-    if max(day, arrived if valid(arrived) else "") > datetime.now().strftime("%Y-%m-%d"):
-        raise ValueError("The date is in the future")
-    st = settings.load()
-    taken = {str(x.get("id")) for x in st.get("orders") or [] if isinstance(x, dict)}
-    oid, n = "x" + datetime.now().strftime("%Y%m%d%H%M%S"), 1
-    while oid in taken:                     # two in the same second
-        oid, n = "x" + datetime.now().strftime("%Y%m%d%H%M%S") + str(n), n + 1
-    balance = int(st.get("credits") or 0)
-    o = {"id": oid, "kind": "other", "name": name, "date": day,
-         "shipping": round(ship, 2), "credits_used": used, "credits_taken": min(balance, used), "credits_earned": earned, "credits_booked": earned == 0,
-         "subtotal": round(amt, 2), "total": creditbook.due(amt, ship - used / creditbook.CREDITS_PER_UNIT), "items": []}
-    if valid(arrived) and earned:
-        o["credits_due"] = (date.fromisoformat(arrived) + timedelta(days=creditbook.CREDITS_DELAY_DAYS)).isoformat()
-    settings.save({"orders": (st.get("orders") or []) + [o], "credits": balance - o["credits_taken"]})
-    creditbook.book_credits()
-    return o

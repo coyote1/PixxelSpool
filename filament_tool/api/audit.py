@@ -1,12 +1,11 @@
 """Stock check: walking through the slots and scanning every spool."""
 from __future__ import annotations
 
-import json
 import logging
 import sqlite3
 from typing import Optional
 
-from .. import db, logic, scanning
+from .. import db, jsonfile, logic, scanning
 from ..live import broadcast
 from ..web import Body, Router
 from . import scans
@@ -32,9 +31,7 @@ def changed() -> None:
     """Keep the stock check on disk and tell every open page."""
     try:
         if walk["active"]:
-            tmp = _AUDIT_FILE.with_suffix(".tmp")
-            tmp.write_text(json.dumps(walk, ensure_ascii=False, default=str), encoding="utf-8")
-            tmp.replace(_AUDIT_FILE)
+            jsonfile.save(_AUDIT_FILE, walk)
         elif _AUDIT_FILE.exists():
             _AUDIT_FILE.unlink()
     except OSError as e:
@@ -43,11 +40,8 @@ def changed() -> None:
 
 
 def load() -> None:
-    try:
-        data = json.loads(_AUDIT_FILE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return
-    if isinstance(data, dict) and data.get("active") and isinstance(data.get("order"), list):
+    data = jsonfile.load(_AUDIT_FILE)
+    if data.get("active") and isinstance(data.get("order"), list):
         fresh(True, data["order"])
         walk.update({k: data[k] for k in ("idx", "reached", "seen", "unknown", "skipped", "uids", "free") if k in data})
 

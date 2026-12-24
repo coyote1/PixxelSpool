@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.responses import JSONResponse
 
-from .. import clocks, db, live, logic, scales, scanning, settings, stickers, tidying, wireless_reader
+from .. import clocks, db, jsonfile, live, logic, scales, scanning, settings, stickers, tidying, wireless_reader
 from ..live import MOCK, broadcast
 from ..web import Body, Router
 from . import audit, machines
@@ -27,9 +27,7 @@ BATCH_UNDO = db.DATA_DIR / "batch-undo.json"     # the list stored last, to disc
 def _batch_save() -> None:
     try:
         if batch["active"]:
-            tmp = _BATCH_FILE.with_suffix(".tmp")
-            tmp.write_text(json.dumps({"active": True, "tags": batch["tags"]}, ensure_ascii=False, default=str), encoding="utf-8")
-            tmp.replace(_BATCH_FILE)
+            jsonfile.save(_BATCH_FILE, {"active": True, "tags": batch["tags"]})
         elif _BATCH_FILE.exists():
             _BATCH_FILE.unlink()
     except OSError as e:
@@ -44,13 +42,10 @@ def batch_set(**kw) -> None:
 
 
 def batch_load() -> None:
-    try:
-        data = json.loads(_BATCH_FILE.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+    data = jsonfile.load(_BATCH_FILE)
+    if not data.get("active"):
         return
-    tags = [t for t in (data.get("tags") or []) if isinstance(t, dict) and t.get("tray_uid")] if isinstance(data, dict) else []
-    if not (isinstance(data, dict) and data.get("active")):
-        return
+    tags = [t for t in (data.get("tags") or []) if isinstance(t, dict) and t.get("tray_uid")]
     with db.session() as conn:      # read again: the storage may have changed since
         items = [scanning.batch_preview(conn, t, tags[:i]) for i, t in enumerate(tags)]
     batch.update(active=True, tags=tags, items=items)
@@ -204,8 +199,7 @@ def batch_finish(payload: dict = Body({})):
             result = scanning.batch_commit(conn, batch["tags"], reserve, bool((payload or {}).get("from_order")), restore)
         batch_set(active=False, tags=[], items=[])
         try:
-            BATCH_UNDO.write_text(json.dumps([x for x in result if x["action"] in ("new", "linked", "restored")],
-                                             ensure_ascii=False, default=str), encoding="utf-8")
+            jsonfile.save(BATCH_UNDO, [x for x in result if x["action"] in ("new", "linked", "restored")])
         except OSError as e:
             logging.getLogger("batch").warning("Stored list not kept for discarding: %s", e)
     broadcast({"type": "changed"})

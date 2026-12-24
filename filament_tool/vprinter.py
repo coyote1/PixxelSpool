@@ -30,7 +30,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from . import db
+from . import db, jsonfile
 
 log = logging.getLogger("vprinter")
 DIR = db.DATA_DIR / "vprinter"
@@ -147,11 +147,7 @@ def _cert_refused(peer: str) -> None:
 # ------------------------------------------------------------------ settings
 
 def load() -> dict:
-    try:
-        c = json.loads(CONF.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        c = {}
-    return c if isinstance(c, dict) else {}
+    return jsonfile.load(CONF)
 
 
 def _clean(name: str) -> str:
@@ -221,11 +217,7 @@ def save(payload: dict) -> dict:
     c["serial"] = ser[_codes(c)[0]]
     if not re.fullmatch(r"\d{8}", str(c.get("code") or "")):
         c["code"] = "".join(secrets.choice("0123456789") for _ in range(8))
-    DIR.mkdir(parents=True, exist_ok=True)
-    tmp = CONF.with_suffix(".tmp")
-    tmp.write_text(json.dumps(c), encoding="utf-8")
-    os.chmod(tmp, 0o600)
-    tmp.replace(CONF)
+    jsonfile.save(CONF, c)
     return c
 
 
@@ -414,11 +406,6 @@ def start() -> None:
         ready.wait(40)     # until it listens (or gave up), so a stop right after finds its loop
 
 
-def stop() -> None:
-    with _lock:
-        _stop()
-
-
 def _stop() -> None:
     global _loop, _thread
     lp, th = _loop, _thread
@@ -509,11 +496,7 @@ async def _listen(handler, port: int, ctx=None, tries: int = 15):
 
 def _known_load() -> dict:
     """slicers.json, only what has the right shape."""
-    try:
-        d = json.loads(KNOWN.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    d = {ip: {sn: t for sn, t in v.items() if isinstance(t, (int, float))} for ip, v in d.items() if isinstance(v, dict)} if isinstance(d, dict) else {}
+    d = {ip: {sn: t for sn, t in v.items() if isinstance(t, (int, float))} for ip, v in jsonfile.load(KNOWN).items() if isinstance(v, dict)}
     return {ip: v for ip, v in d.items() if v}
 
 

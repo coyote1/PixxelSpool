@@ -33,7 +33,7 @@ MIN_EVERY = 600         # seconds between two looks at the minimum stock
 ROOM_MINUTES = 10       # the room air has to be bad for this long
 INVOICE_AFTER = 7       # days after an order without its shop invoice: remind to add it
 INVOICE_UNTIL = 45      # older orders are not reminded of any more (also those from before this notice existed)
-BUSY, ENDS = ("prepare", "slicing", "running", "pause"), ("finish", "failed")
+BUSY, ENDS = bambu.BUSY, ("finish", "failed")
 
 
 def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "",
@@ -50,7 +50,7 @@ def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str
     if new:
         try:
             from . import clocks
-            clocks.noticed(kind, key, title, args or [], level, link)
+            clocks.noticed(kind, key, args or [], level, link)
         except Exception:
             log.exception("clock notice")
     return new
@@ -669,7 +669,7 @@ class Watcher(threading.Thread):
 
     def _meter(self, pid: str, task: str, st: str, prev: Optional[str], j: dict) -> None:
         """The electricity of the print: the meter of the printer's plug is read at the start, while it runs and at the end."""
-        busy = ("prepare", "slicing", "running", "pause")
+        busy = BUSY
         if st not in busy and not (st in ("finish", "failed") and prev in busy):
             return
         from . import energy

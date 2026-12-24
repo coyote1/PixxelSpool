@@ -276,14 +276,6 @@ def swap_with(spool_id: int, body: dict = Body()):
     return res
 
 
-@router.post("/api/spools/{spool_id}/swap")
-def swap(spool_id: int):
-    with db.session(write=True) as conn:
-        res = actions.swap_with_cabinet(conn, spool_id)
-    broadcast({"type": "changed"})
-    return res
-
-
 @router.post("/api/spools/{spool_id}/reserve")
 def reserve(spool_id: int):
     with db.session(write=True) as conn:

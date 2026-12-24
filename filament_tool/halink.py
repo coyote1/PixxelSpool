@@ -13,16 +13,14 @@ from __future__ import annotations
 
 import hashlib
 import hmac
-import json
 import logging
-import os
 import re
 import secrets
 import threading
 import time
 from typing import Callable
 
-from . import db
+from . import db, jsonfile
 
 log = logging.getLogger("halink")
 PATH = db.DATA_DIR / "ha_links.json"
@@ -47,19 +45,12 @@ def set_listener(fn: Callable[[], None]) -> None:
 
 
 def _load() -> dict:
-    try:
-        data = json.loads(PATH.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) and isinstance(data.get("links"), list) else {"links": []}
-    except (OSError, ValueError):
-        return {"links": []}
+    data = jsonfile.load(PATH)
+    return data if isinstance(data.get("links"), list) else {"links": []}
 
 
 def _save(data: dict) -> None:
-    PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PATH.with_suffix(".tmp")
-    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=1)
-    os.replace(tmp, PATH)
+    jsonfile.save(PATH, data, indent=1)
 
 
 def _hash(key: str) -> str:

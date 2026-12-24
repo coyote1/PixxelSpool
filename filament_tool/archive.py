@@ -22,7 +22,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from . import db, dye, host, settings, toolpath, zips
+from . import db, dye, host, jsonfile, settings, toolpath, zips
 
 log = logging.getLogger("archive")
 OUT, IN = db.DATA_DIR / "archive", db.DATA_DIR / "archive-backup"
@@ -131,16 +131,11 @@ def _meta_path(f: Path) -> Path:
 
 
 def _read_meta(f: Path) -> Optional[dict]:
-    try:
-        return json.loads(_meta_path(f).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+    return jsonfile.load(_meta_path(f)) or None
 
 
 def _write_meta(f: Path, meta: dict) -> None:
-    tmp = _meta_path(f).with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, _meta_path(f))
+    jsonfile.save(_meta_path(f), meta)
 
 
 def keep(data, name: str, model: str = "") -> Optional[str]:

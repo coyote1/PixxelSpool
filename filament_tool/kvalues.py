@@ -71,7 +71,7 @@ def look(pid: str, t, give: bool = True) -> None:
 def _look(pid: str, t, give: bool = True) -> None:
     try:
         p = _print(t)
-        printing = bambu.job(t.snapshot())["state"] in ("prepare", "running", "pause", "slicing")
+        printing = bambu.job(t.snapshot())["state"] in bambu.BUSY
         with db.session() as conn:
             spools = {r["ams_slot"]: dict(r) for r in conn.execute(
                 "SELECT id, ams_slot, k_profile FROM spools WHERE printer_id = ? AND ams_slot IS NOT NULL AND status = 'in_use'", (pid,))}

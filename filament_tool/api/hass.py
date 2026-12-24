@@ -86,11 +86,6 @@ def habuttons_remove(pid: str):
     return habuttons.public()
 
 
-@router.get("/api/ha")
-def ha_status():
-    return live.ha.state if live.ha else {"status": "off", "trays": []}
-
-
 @router.post("/api/ha/sync")
 def ha_sync():
     """Poll Home Assistant now instead of waiting for the next interval."""

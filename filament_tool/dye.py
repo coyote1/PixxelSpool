@@ -17,7 +17,7 @@ import zipfile
 import zlib
 from typing import Optional
 
-from . import db, zips
+from . import db, jsonfile, zips
 
 MARK = "Metadata/pixxelspool.json"
 MAX_PIXELS = 1024 * 1024        # the slicer's pictures are 512 x 512 at most; anything far bigger is left alone
@@ -209,20 +209,14 @@ def origin(z: zipfile.ZipFile) -> str:
 # which files PixxelSpool put onto a printer: {"printer/file id": [sizes]}. One of them there under the same name may be
 # written over, a file of the user's never
 def sent(pid: str, sha: str, size: Optional[int] = None) -> list:
-    try:
-        d = json.loads(SENT.read_text(encoding="utf-8"))
-        d = d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        d = {}
+    d = jsonfile.load(SENT)
     key = f"{pid}/{sha}"
     sizes = [x for x in d.get(key) or [] if isinstance(x, int)]
     if size and size not in sizes:
         d.pop(key, None)
         d[key] = sizes = (sizes + [size])[-8:]
         try:
-            tmp = SENT.with_suffix(".tmp")
-            tmp.write_text(json.dumps(dict(list(d.items())[-500:])), encoding="utf-8")
-            os.replace(tmp, SENT)
+            jsonfile.save(SENT, dict(list(d.items())[-500:]))
         except OSError:
             pass
     return sizes

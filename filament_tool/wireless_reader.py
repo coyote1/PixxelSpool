@@ -22,7 +22,7 @@ import threading
 import time
 from typing import Callable, Optional
 
-from . import db
+from . import db, jsonfile
 from .bambu_tag import decode
 from .reader import BLOCKS, plain_tag
 
@@ -105,19 +105,12 @@ def keep(reader: dict, **changes) -> None:
 
 
 def _load() -> dict:
-    try:
-        data = json.loads(PATH.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) and isinstance(data.get("readers"), list) else {"readers": []}
-    except (OSError, ValueError):
-        return {"readers": []}
+    data = jsonfile.load(PATH)
+    return data if isinstance(data.get("readers"), list) else {"readers": []}
 
 
 def _save(data: dict) -> None:
-    PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PATH.with_suffix(".tmp")
-    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=1)
-    os.replace(tmp, PATH)
+    jsonfile.save(PATH, data, indent=1)
 
 
 def _hash(token: str) -> str:

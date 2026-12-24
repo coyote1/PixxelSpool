@@ -43,7 +43,7 @@ def busy(pid: str) -> bool:
     from .api import control, printfiles
     from .live import printers
     t = printers.get(pid)
-    return bool(t and bambu.job(t.snapshot())["state"] in printqueue.BUSY) or control.starting(pid) or pid in printfiles.reprinting
+    return bool(t and bambu.job(t.snapshot())["state"] in bambu.BUSY) or control.starting(pid) or pid in printfiles.reprinting
 
 
 def mark(pid: str) -> str:

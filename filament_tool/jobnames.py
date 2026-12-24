@@ -3,11 +3,10 @@ it readable ("Medaille 2 Platz v6") and remembers a name and project the user gi
 printed again later gets that name again. Kept in data/job_names.json: {file name: {"name", "project"}}."""
 from __future__ import annotations
 
-import json
 import re
 import threading
 
-from . import db
+from . import db, jsonfile
 
 PATH = db.DATA_DIR / "job_names.json"
 KEEP = 300              # remembered files (oldest go first)
@@ -22,11 +21,7 @@ def pretty(raw: str) -> str:
 
 
 def _load() -> dict:
-    try:
-        d = json.loads(PATH.read_text(encoding="utf-8"))
-        return d if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return jsonfile.load(PATH)
 
 
 def get(raw: str) -> dict:
@@ -66,7 +61,5 @@ def put(raw: str, name: str, project: str = "") -> dict:
             d[raw] = {"name": name, "project": project}
         while len(d) > KEEP:
             d.pop(next(iter(d)))
-        tmp = PATH.with_suffix(".json.tmp")     # a power cut while writing must not cost the names
-        tmp.write_text(json.dumps(d, ensure_ascii=False, indent=1), encoding="utf-8")
-        tmp.replace(PATH)
+        jsonfile.save(PATH, d, indent=1)
     return {"name": shown(raw), "project": project}

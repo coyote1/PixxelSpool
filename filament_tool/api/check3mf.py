@@ -1,7 +1,6 @@
 """Checking a 3MF file: colors, amounts, what is missing."""
 from __future__ import annotations
 
-import asyncio
 import base64
 import gzip
 import io
@@ -22,22 +21,6 @@ from ..web import Body, Router
 from . import ams, machines
 
 router = Router()
-
-
-@router.post("/api/3mf")
-async def threemf_analyze(request: Request):
-    from .. import threemf
-    blob = await request.body()
-    if not blob:
-        raise logic.InventoryError("No file received")
-    if len(blob) > 150 * 1024 * 1024:
-        raise logic.InventoryError("The file is too large (max. 150 MB)")
-    try:
-        return await asyncio.to_thread(threemf.analyze, blob)
-    except threemf.ThreeMFError as e:
-        raise logic.InventoryError(str(e))
-    except Exception as e:  # broken or unusual file
-        raise logic.InventoryError(f"Could not read the file ({type(e).__name__})")
 
 
 # --- 3MF analysis as a background job with progress (large models take a while, above all on a Pi)

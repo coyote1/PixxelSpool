@@ -22,13 +22,12 @@ import hashlib
 import hmac
 import importlib.util
 import json
-import os
 import secrets
 import sys
 import threading
 import time
 
-from . import db
+from . import db, jsonfile
 
 PATH = db.DATA_DIR / "auth.json"
 SPARE = db.DATA_DIR / "auth.bak"         # the same password, for a file that broke (power cut while it was written)
@@ -78,13 +77,7 @@ def _load() -> dict:
 
 
 def _write(path, data: dict) -> None:
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(".tmp")
-    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        json.dump(data, f)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+    jsonfile.save(path, data, sync=True)
 
 
 def _save(data: dict) -> None:

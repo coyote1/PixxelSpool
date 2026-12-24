@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
 
-from . import db, settings
+from . import db, jsonfile, settings
 
 log = logging.getLogger(__name__)
 
@@ -54,18 +54,11 @@ def _hmac(key: bytes, data: bytes) -> bytes:
 # ------------------------------------------------------------------ storage
 
 def _load() -> dict:
-    try:
-        return json.loads(PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    return jsonfile.load(PATH)
 
 
 def _save(d: dict) -> None:
-    PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PATH.with_suffix(".tmp")
-    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    tmp.replace(PATH)
+    jsonfile.save(PATH, d, indent=1)
 
 
 def ha_load() -> dict:

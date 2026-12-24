@@ -13,7 +13,7 @@ import threading
 import time
 from typing import Optional
 
-from . import __version__, db
+from . import __version__, db, jsonfile
 
 PATH = db.DATA_DIR / "settings.json"
 # the settings as they were when somebody went back to an earlier version; with the backups, so a reset removes them too
@@ -164,30 +164,12 @@ def _store(cur: dict, keep: bool = True) -> None:
     newer version wrote them."""
     if keep:
         cur = {**cur, **{k: v for k, v in _as_dict(PATH).items() if k not in DEFAULTS and k not in cur and k not in GONE}}
-    PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PATH.with_name("settings.json.tmp")
-    # readable for this user only, like the other files in there (orders and prices are nobody else's business)
-    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        f.write(json.dumps(cur, ensure_ascii=False, indent=2))
-        f.flush()
-        os.fsync(f.fileno())
-    for n in range(20):
-        try:
-            os.replace(tmp, PATH)
-            return
-        except PermissionError:         # Windows: another thread is reading the file right now
-            if n == 19:
-                raise
-            time.sleep(0.02)
+    jsonfile.save(PATH, cur, indent=2, sync=True)
 
 
 def _as_dict(path) -> dict:
     """A settings file as it is, {} when it can't be read."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-        return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return jsonfile.load(path)
 
 
 def keep_for_newer() -> None:

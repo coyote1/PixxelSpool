@@ -46,7 +46,7 @@ def view() -> dict:
                 info.update(ready=None, held=info["ready"], why=why)
         elif e["start_at"] and info["printer_now"]:       # planned: what stands in its way as things are now
             p = next(x for x in prs if x["id"] == info["printer_now"])
-            info["occupied"] = p["state"] in printqueue.BUSY or p["pending"]
+            info["occupied"] = p["state"] in bambu.BUSY or p["pending"]
             info["clear"] = e["clear"] is not None and not info["occupied"] and planned.mark(p["id"]) == e["clear"]
             info["mismatch"] = pick_slots(e, p["id"])[1] in HOLD
             if e["dry_h"]:

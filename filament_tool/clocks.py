@@ -563,7 +563,7 @@ def _note_view(kind: str, key: str, args: list, level: str, link: str) -> Option
     return None
 
 
-def noticed(kind: str, key: str, title: str, args: list, level: str, link: str) -> None:
+def noticed(kind: str, key: str, args: list, level: str, link: str) -> None:
     """A new notice in the bell (notices.add): once on the clocks that have its topic with the messages."""
     topic = _topic(kind, key)
     clocks = _clocks() if topic else []
@@ -664,10 +664,6 @@ def start() -> None:
 
 
 # ---------------------------------------------------------------- the answer for the clock
-
-def rev(rid: str) -> int:
-    return _state(rid)["rev"]
-
 
 def _running(r: dict) -> Optional[dict]:
     want = config(r)["printer"]

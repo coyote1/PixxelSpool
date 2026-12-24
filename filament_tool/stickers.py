@@ -10,7 +10,6 @@ of a spool stays (foreign).
 from __future__ import annotations
 
 import logging
-import re
 import sqlite3
 import threading
 import time
@@ -284,10 +283,3 @@ def for_wireless(reader: dict, uid: str = "") -> dict:
     """What the answer to a scan (uid) or a hello of this reader holds."""
     got = fetch(reader["id"], uid, wireless_reader.writes_stickers(reader))
     return {"write_uid": got[0], "write": got[1].hex()} if got else {}
-
-
-def valid(uid) -> str:
-    uid = str(uid or "").upper()
-    if not re.fullmatch(r"[0-9A-F]{14}|[0-9A-F]{20}", uid):
-        raise logic.InventoryError("Invalid tag")
-    return uid

@@ -635,7 +635,7 @@ class ReaderThread(threading.Thread):
                 self._wait(10)
                 continue
             try:
-                self._loop(backends, cfg.get("reader", "auto"))
+                self._loop(backends)
             except Exception as e:     # never let the thread die: the status would stay "ready" until a restart
                 log.exception("Reader loop crashed, starting again: %s", e)
                 self.kind = None
@@ -647,7 +647,7 @@ class ReaderThread(threading.Thread):
                 except Exception:
                     pass
 
-    def _loop(self, backends: list, mode: str) -> None:
+    def _loop(self, backends: list) -> None:
         # a spool that lay on the reader before a reload (e.g. switching the reader in the options) is not scanned again
         keep = getattr(self, "_last_uid", None) if time.monotonic() - getattr(self, "_seen", 0.0) < 5 else None
         last_uid, active, seen = keep, None, time.monotonic() if keep else 0.0

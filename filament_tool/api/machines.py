@@ -14,7 +14,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import (amsmatch, bambu, db, firmware, habuttons, hms, jobnames, kvalues, live, logic, notices, printqueue, push, scales, settings,
+from .. import (amsmatch, bambu, db, firmware, habuttons, hms, jobnames, jsonfile, kvalues, live, logic, notices, printqueue, push, scales, settings,
                 spareparts, stats, timelapse, wireless_reader)
 from ..live import MOCK, broadcast, printer_id, printer_label, printers
 from ..web import Body, Router
@@ -30,18 +30,12 @@ _job_done_lock = threading.Lock()
 
 
 def _job_done_load() -> dict:
-    try:
-        d = json.loads(_JOB_DONE.read_text(encoding="utf-8"))
-        return {k: v for k, v in d.items() if isinstance(v, dict)} if isinstance(d, dict) else {}
-    except (OSError, ValueError):
-        return {}
+    return {k: v for k, v in jsonfile.load(_JOB_DONE).items() if isinstance(v, dict)}
 
 
 def _job_done_save() -> None:
     try:
-        tmp = _JOB_DONE.with_suffix(".json.tmp")
-        tmp.write_text(json.dumps(_job_done), encoding="utf-8")
-        tmp.replace(_JOB_DONE)
+        jsonfile.save(_JOB_DONE, _job_done)
     except OSError as e:
         logging.getLogger("printer").warning("Finished print not saved: %s", e)
 
@@ -88,7 +82,7 @@ def _bambu_changed(pid: str, res: dict) -> None:
     t = printers.get(pid)
     if live.watch and live.watch.look(pid, t):      # a print began or ended: booked right away, not at the next look
         live.watch.wake()
-    if pid in _job_done and t is not None and ((getattr(t, "state", None) or {}).get("job") or {}).get("state") in ("prepare", "slicing", "running", "pause"):
+    if pid in _job_done and t is not None and ((getattr(t, "state", None) or {}).get("job") or {}).get("state") in bambu.BUSY:
         with _job_done_lock:
             _job_done.pop(pid, None)
             _job_done_save()
@@ -417,7 +411,7 @@ def _printer_card(pid: str, t) -> dict:
                 _job_done_save()
         hide_h = settings.load().get("job_done_h", 12)   # 0 = keep it until the next print
         pv["job_done_old"] = bool(seen.get("hidden")) or (bool(hide_h) and time.time() - float(seen.get("since") or 0) > hide_h * 3600)
-    elif st in ("prepare", "slicing", "running", "pause") and pid in _job_done:   # the next print runs: forget the last one (not on a gap in the data)
+    elif st in bambu.BUSY and pid in _job_done:   # the next print runs: forget the last one (not on a gap in the data)
         with _job_done_lock:
             _job_done.pop(pid, None)
             _job_done_save()

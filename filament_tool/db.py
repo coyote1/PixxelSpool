@@ -24,13 +24,10 @@ DB_PATH = DATA_DIR / DB_NAME
 RESET_MARKER = DATA_DIR / "factory-reset.pending"
 RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings.json", "bambu.json",
                "homeassistant.json", "auth.json", "auth.bak", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json", "printer_seen.json",
-               "settings.json.tmp", "settings.damaged.json", "batch.json",
-               # COD-1/OPT-1: a running stock check, the bulk inventory's undo list and their unfinished writes
-               "audit.json", "audit.tmp", "batch-undo.json", "batch.tmp")
-RESET_FILES += ("homeassistant.json.bak", "auth.tmp", "push.tmp", "offsite.tmp", "bambu.tmp", "homeassistant.tmp",
-                "wireless_readers.tmp", "job_names.json.tmp", "job_done.json.tmp", "printer_seen.json.tmp",
-                "ha_links.json", "ha_links.tmp", "habuttons.json", "habuttons.tmp",      # pairing keys of Home Assistant
-                "sent-files.json", "sent-files.tmp")
+               "settings.damaged.json", "homeassistant.json.bak", "sent-files.json",
+               "ha_links.json", "habuttons.json",      # pairing keys of Home Assistant
+               # COD-1/OPT-1: a running stock check, the bulk inventory and its undo list
+               "audit.json", "batch.json", "batch-undo.json")
 # COD-1: the print archive (print files) and the plate pictures of prints (a new database gives out ids 1, 2, … again);
 # the owner's decision: the automatic backups and the printer pictures go too
 # and the shop invoices (name, address), the virtual printer (access code, key) and files uploaded for the check
@@ -53,8 +50,9 @@ def _factory_reset() -> None:
         return
     try:
         for name in RESET_FILES:
-            if (DATA_DIR / name).exists():
-                (DATA_DIR / name).unlink()
+            # with what an interrupted write left (jsonfile.py; before 1.4.2 without the .json)
+            for f in (DATA_DIR / name, DATA_DIR / (name + ".tmp"), (DATA_DIR / name).with_suffix(".tmp")):
+                f.unlink(missing_ok=True)
         import shutil
         for name in RESET_DIRS:
             if (DATA_DIR / name).is_dir():

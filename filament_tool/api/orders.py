@@ -212,18 +212,6 @@ def supplier_delete(sid: str):
     return {"ok": True}
 
 
-@router.post("/api/orders/other")
-def order_other(payload: dict = Body()):
-    """#171: record an order without filament (for the credits and the spending)."""
-    try:
-        o = suppliers.record_other(payload.get("name"), str(payload.get("date") or ""), payload.get("amount"), payload.get("shipping"),
-                                   payload.get("credits_used"), payload.get("credits_earned"), str(payload.get("arrived") or ""))
-    except ValueError as e:
-        raise logic.InventoryError(str(e))
-    broadcast({"type": "changed"})
-    return o
-
-
 @router.post("/api/orders/{oid}/parcel")
 def order_parcel(oid: str, payload: dict = Body({})):
     """A parcel of an order without filament: {"items": {place in its goods: how many}, "carrier", "tracking",
