@@ -141,6 +141,13 @@ function amsHum(ts) {
   return `<span class="amshum ${cls}" title="${esc(L("{0} % humidity", Math.round(hu.humidity)) + " · " + L("Target for the loaded material: at most {0} %", limit))}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.drop}</svg>${Math.round(hu.humidity)}&nbsp;%</span>${hu.ams_temp != null ? `<span class="amstemp sub">${fmtT(Math.round(hu.ams_temp))}</span>` : ""}`;
 }
 // #112: Filament Track Switch: which slot sits in each of its two inputs and which nozzle it feeds
+// the AMS dries: rising heat waves, what and how long on hover or tap; else the button that starts it
+function amsDry(pid, u, us) {
+  const key = `${pid}|${u}`;
+  const dr = us.find((t) => t.drying)?.drying, canDry = lanCtl(us[0].printer) && us.some((t) => t.can_dry);
+  return !dr && canDry ? `<button type="button" class="amsdry off" data-amsdry="${esc(key)}" title="${esc(L("Dry"))}" aria-label="${esc(L("Dry"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M12 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M17 20c-2-3 2-5 0-8s2-5 0-8"/></svg></button>`
+    : dr ? `<span class="amsdry" tabindex="0" ${canDry ? `data-amsdry="${esc(key)}" role="button"` : 'role="img"'} aria-label="${esc(L("Drying"))}" data-tip="${esc([L("Drying"), dr.temp ? Math.round(tconv(dr.temp)) + "°" : "", dr.filament, L("{0} left", fmtMin(dr.min))].filter(Boolean).join(" · "))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M12 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M17 20c-2-3 2-5 0-8s2-5 0-8"/></svg></span>` : "";
+}
 // each AMS unit (AMS 1, AMS HT …) in its own frame: a head with its humidity, folded a row of color dots;
 // folds on its own, remembered per printer and unit (unset: open in an open card and the AMS card, folded in a folded card)
 let amsUnitOpen = {};
@@ -149,19 +156,15 @@ function amsUnits(ts, dflt) {
   return [...new Set(ts.map(unitOf))].map((u) => {
     const us = ts.filter((t) => unitOf(t) === u), key = `${us[0].printer}|${u}`, open = amsUnitOpen[key] ?? dflt;
     const used = us.filter((t) => !isEmptyTray(t)).length;
-    // the AMS dries: rising heat waves, what and how long on hover or tap
-    const dr = us.find((t) => t.drying)?.drying, canDry = lanCtl(us[0].printer) && us.some((t) => t.can_dry);
-    const dry = !dr && canDry ? `<button type="button" class="amsdry off" data-amsdry="${esc(key)}" title="${esc(L("Dry"))}" aria-label="${esc(L("Dry"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M12 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M17 20c-2-3 2-5 0-8s2-5 0-8"/></svg></button>`
-      : dr ? `<span class="amsdry" tabindex="0" ${canDry ? `data-amsdry="${esc(key)}" role="button"` : 'role="img"'} aria-label="${esc(L("Drying"))}" data-tip="${esc([L("Drying"), dr.temp ? Math.round(tconv(dr.temp)) + "°" : "", dr.filament, L("{0} left", fmtMin(dr.min))].filter(Boolean).join(" · "))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M12 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M17 20c-2-3 2-5 0-8s2-5 0-8"/></svg></span>` : "";
     const dot = (t) => isEmptyTray(t) ? '<span class="swatch none"></span>' : t.spool ? sw(t.spool)
       : t.color && !/^#?0{6}00$/i.test(t.color) ? sw(t.color.slice(0, 7)) : '<span class="swatch unknown"></span>';
     return `<div class="amsunit ${open ? "open" : ""}" data-unit="${esc(key)}">
-      <div class="amsuh" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(tr(u))}</b>${amsHum(us)}${dry}<span class="amsgap"></span><span class="amsdots" aria-hidden="true">${us.map(dot).join("")}</span><span class="sub amsn">${T("amsSummary", used)}</span><span class="chev">›</span></div>
+      <div class="amsuh" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(tr(u))}</b>${amsHum(us)}${amsDry(us[0].printer, u, us)}<span class="amsgap"></span><span class="amsdots" aria-hidden="true">${us.map(dot).join("")}</span><span class="sub amsn">${T("amsSummary", used)}</span><span class="chev">›</span></div>
       <ul>${us.map((t) => amsItem(t, true)).join("")}</ul></div>`;
   }).join("");
 }
 // Options › Devices and connections › "Show the AMS": in the printer card (standard) or in its own card as before
-const amsInPrinter = () => SET().ams_view !== "card";
+const amsInPrinter = () => SET().ams_view !== "card" || strip.phone();      // phones have no room for a card of its own
 // external holders can be hidden (option): most with an AMS never use them; one with a spool assigned shows anyway
 // advanced control (option, printers in LAN-only mode with developer mode): not for a printer that refused it
 const lanCtl = (pid) => SET().lan_control === true && !(printerData?.printers || []).find((p) => p.id === pid)?.locked;
@@ -199,7 +202,7 @@ function drawAms() {
     : fn(list);
   const ams = list.filter((t) => !isExt(t)), ext = list.filter(isExt);
   const extUsed = ext.some((t) => !isEmpty(t));
-  el.classList.toggle("open", view === "printerview" ? !amsPageShut : amsOpen);      // the printers' own page starts unfolded
+  el.classList.toggle("open", amsOpen);
   // several printers: each in its own tinted block with its picture and name, so they don't run into each other
   const units = groups.map((g) => { const ts = ams.filter((t) => t.printer === g); if (!ts.length) return "";
     const body = amsUnits(ts, true);
@@ -211,7 +214,7 @@ function drawAms() {
     `</div>`;
   $("#amsfold").onclick = () => {
     const open = !el.classList.contains("open");
-    if (view === "printerview") { amsPageShut = !open; setPref("amsPageShut", open ? "0" : "1"); } else { amsOpen = open; setPref("amsOpen", open ? "1" : "0"); }
+    amsOpen = open; setPref("amsOpen", open ? "1" : "0");
     foldTo(el, open);
   };
 }

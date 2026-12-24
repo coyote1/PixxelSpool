@@ -32,11 +32,8 @@
 .ams li > .lbreak { flex: 1 0 100%; height: 0; margin: -5px 0; }
 .ams li > button { margin-left: auto; }
 .ams .pct { white-space: nowrap; }
-/* cabinet climate in the left column, styled like the AMS box */
-.side #climate { margin: 0; max-width: none; padding: 14px 16px; }
-/* phones: the climate card sits below the reserve shelves, with the same gap as between the other blocks */
-#storage > #climate { margin: 16px 0; max-width: none; }
-body:not([data-view="storage"]) .side #climate { display: none; }
+/* cabinet climate: below the reserve shelves, with the same gap as between the other blocks */
+#storage > #climate { margin: 16px 0; max-width: none; padding: 14px 16px; }
 .foldsum .nw { white-space: nowrap; }
 .side, .printer, .pcard, .pinfo, .pjob { min-width: 0; }
 /* idle hint: one compact line, icon next to the text */
@@ -46,14 +43,10 @@ body:not([data-view="storage"]) .side #climate { display: none; }
 aside#panel:has(> .idle) { padding-top: 14px; padding-bottom: 14px; }
 aside#panel > .byhand { align-self: center; display: block; margin: 6px auto 0; }
 body:not(.sheet) aside#panel:has(> .idle) { box-sizing: border-box; min-height: 64px; display: flex; flex-direction: column; justify-content: center; }
-/* × to close the spool card on every screen (phones keep their sticky bottom-sheet button) */
-@media (min-width: 701px) {
-  aside#panel { position: relative; }
-  aside#panel > .sheetclose { display: grid; place-items: center; position: absolute; top: 12px; right: 12px; z-index: 2;
-    width: 32px; height: 32px; min-height: 0; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; color: var(--quiet); }
-  aside#panel > .sheetclose:hover { color: var(--ink); }
-  aside#panel > .sheetclose + * { padding-right: 36px; }
-}
+/* × to close the spool card; it stays in sight while the column scrolls. On phones the card has its own (stripcard.css) */
+aside#panel { position: relative; }
+.sheetclose { position: sticky; top: 0; float: right; z-index: 2; width: 34px; height: 34px; min-height: 34px; margin: 0 0 0 8px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; color: var(--quiet); background: var(--empty); }
+.sheetclose:hover { color: var(--ink); }
 /* text links styled as buttons: never get the glass button look (frame, shadow, blur) */
 button.linkbtn, button.linkbtn:hover, button.linkbtn:active { background: none !important; border: 0 !important; box-shadow: none !important;
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }

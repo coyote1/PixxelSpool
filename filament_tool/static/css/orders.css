@@ -97,7 +97,7 @@
 .catsheet .csmail a, .catnote a.catmail { color: var(--quiet); text-decoration: underline; text-underline-offset: 2px; }
 .catsheet .csmail a:hover, .catnote a.catmail:hover { color: var(--accent-ink); }
 /* #76/#80: scanning a delivery: a compact sheet at the bottom; tap the head to fold it to a small bar */
-.delivbar { position: fixed; left: 50%; bottom: calc(14px + var(--sa-bottom)); transform: translateX(-50%); z-index: 60; width: min(560px, calc(100vw - 24px));
+.delivbar { position: fixed; left: 50%; bottom: calc(14px + var(--sa-bottom)); transform: translateX(-50%); z-index: 29; width: min(560px, calc(100vw - 24px));
   border-radius: 20px; background: color-mix(in srgb, var(--card) 92%, transparent); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
   border: 1px solid color-mix(in srgb, var(--good) 45%, var(--line)); box-shadow: 0 12px 34px rgba(0, 0, 0, .38); overflow: hidden; }
 .delivbar .dbhead { display: flex; align-items: center; gap: 12px; padding: 10px 14px; cursor: pointer; user-select: none; }

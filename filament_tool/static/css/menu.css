@@ -34,9 +34,6 @@
 }
 @media (max-width: 700px) {
   header .tabs { flex: none; }
-  body[data-view="storage"] .side #printer, body[data-view="storage"] .side #ams { display: none; }
-  body[data-view="printerview"]:not(.sheet) .side, body[data-view="print"]:not(.sheet) .side, body[data-view="reorg"]:not(.sheet) .side,
-  body[data-view="statsview"]:not(.sheet) .side { display: none; }   /* printer and AMS only on the printer page */
 }
 
 .imgctl { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 8px 0; }

@@ -80,10 +80,12 @@ function highlight(slotId, scroll = true, spoolId = null) {
   const list = !$("#spoollist").hidden;   // list view: mark the spool's row instead of the slot in the grid
   const el = list ? (spoolId != null && $("#spoollist").querySelector(`[data-spool="${spoolId}"]`)) || (slotId && $("#spoollist").querySelector(`[data-lslot="${CSS.escape(slotId)}"]`))
     : slotId && document.querySelector(`[data-slot="${CSS.escape(slotId)}"]`);
-  // a tile already in view stays where it is (tapping one did not move the page each time); the sheet on a phone covers the
-  // lower half, there it is always brought to the middle
-  const inView = (r) => r.top >= (parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headh")) || 64) && r.bottom <= innerHeight - 8;
-  if (el) { el.classList.add("hl"); if (scroll && view === "storage" && (sheetMode($("#panel")) || !inView(el.getBoundingClientRect()))) el.scrollIntoView({ behavior: "smooth", block: "center" }); }
+  // a tile already in view stays where it is (tapping one did not move the page each time); the card on a phone covers the
+  // lower part, there the tile goes right below the header, above the card
+  if (!el) return; el.classList.add("hl"); if (!scroll || view !== "storage") return;
+  const r = el.getBoundingClientRect(), head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headh")) || 64;
+  if (sheetMode()) { const card = strip.el.card.hidden ? innerHeight * .3 : strip.el.card.offsetTop; if (r.top < head || r.bottom > card) scrollBy({ top: r.top - head - Math.max(8, (card - head - r.height) / 2), behavior: "smooth" }); }
+  else if (r.top < head || r.bottom > innerHeight - 8) el.scrollIntoView({ behavior: "smooth", block: "center" });
   // shelves hold several spools: mark the spool itself, not only the shelf
   if (!list && spoolId != null) $("#overflow").querySelector(`.chip[data-spool="${spoolId}"]`)?.classList.add("hl");
 }

@@ -60,14 +60,17 @@ header > #reader, header > #ha { display: none; }
 .statsbody ul + ul { border-top: 1px solid var(--line); }
 .statsbody li { padding: 3px 0; color: var(--ink); }
 .statsbody li .sub { display: block; font-size: 12px; margin-top: 2px; }
-main { display: grid; grid-template-columns: 340px minmax(0, 1fr); gap: 20px; padding: 20px; align-items: start; }
+/* the strip with the printers and the page beside it; unfolded, or with an open spool, the strip is a column (strip.css) */
+main { display: grid; grid-template-columns: 60px minmax(0, 1fr); gap: 20px; padding: 20px; align-items: start; }
+body:is(.sideopen, .sheet) main { grid-template-columns: clamp(286px, 29vw, 340px) minmax(0, 1fr); }
 /* grid columns never grow past the screen because of long unbreakable text (print file names): on the iPhone this
    widened the page, cut off the printer card and switched the navigation between tab bar and menu */
 main > * { min-width: 0; }
-@media (max-width: 900px) { main { grid-template-columns: minmax(0, 1fr); } }
-.side { position: sticky; top: calc(var(--headh, 64px) + 12px); display: flex; flex-direction: column; gap: 14px;
-  /* beta.2: the left column scrolls on its own (mouse over it), the storage on the right with the page */
-  max-height: calc(100dvh - var(--headh, 64px) - 32px); overflow-y: auto; scrollbar-width: none;   /* no bar: it would take width and the cards would jump */
+.side { position: sticky; top: calc(var(--headh, 64px) + 12px); display: flex; flex-direction: column; gap: 12px;
+  /* the column scrolls on its own, the page beside it with the window */
+  max-height: calc(100dvh - var(--headh, 64px) - 24px); overflow-y: auto; scrollbar-width: none;   /* no bar: it would take width and the cards would jump */
+  margin: -6px; padding: 6px; }
+.side::-webkit-scrollbar { display: none; }
 /* a column that fits on the screen lets the wheel through to the page */
 .side.fadeb, .side.fadet { overscroll-behavior: contain; }
 /* where the column goes on (above or below), its edge fades out instead of ending in a hard cut (classes from app.js) */
@@ -75,7 +78,6 @@ main > * { min-width: 0; }
 .side.fadet { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px); mask-image: linear-gradient(to bottom, transparent, #000 28px); }
 .side.fadet.fadeb { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 40px), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 28px, #000 calc(100% - 40px), transparent); }
-  margin: -6px; padding: 6px; }
 aside { background: var(--card); border: 1px solid var(--line);
         border-radius: 12px; padding: 18px; }
 aside h3 { margin: 0 0 4px; font-size: 18px; }
@@ -213,7 +215,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
   .batchlist li:has(> .tgl) > .tgl { grid-column: 3 / 5; justify-self: start; }
 }
 @media print {
-  header, aside, .batchbar, #tools .danger-zone, #tools .actions, #bprint { display: none !important; }
+  header, .side, #stripbar, #stripcard, .batchbar, #tools .danger-zone, #tools .actions, #bprint { display: none !important; }
   main { display: block; padding: 0; } .tool { border: 0; }
 }
 .slot.free .nm { font-size: 10px; opacity: .8; }

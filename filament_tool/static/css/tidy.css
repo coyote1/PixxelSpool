@@ -120,7 +120,7 @@ body.sorting .slot.picked { outline: 4px solid var(--ink); outline-offset: -4px;
 .tidypill[hidden] { display: none; }
 .tidypill .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--warn); }
 .tidypill .chev { color: var(--quiet); font-size: 18px; line-height: 1; }
-@media (max-width: 700px) { .tidypill { bottom: calc(var(--sa-bottom) + 92px); } }
+@media (max-width: 700px) { .tidypill { bottom: var(--floor); transition: bottom var(--spring-fly); } }
 body.hasdeliv .tidypill { bottom: calc(var(--delivh, 0px) + 8px); }   /* above the delivery bar (barRoom in app.js), not on it */
 /* "Arrange" in the storage head */
 .ordmenu .menu > button small { margin-top: 2px; }

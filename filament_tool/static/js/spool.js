@@ -184,7 +184,7 @@ document.addEventListener("click", (e) => {
 // one layout for spools, colors and prints (the classic view of beta.19 is gone since 1.1)
 try { localStorage.removeItem("detailView"); } catch (e) { /* private mode */ }
 function renderSpool(el, p) {
-  const s = p.spool, empty = s.status === "empty", used = usedUp(s), r = restOf(s);
+  const held = weighing.focused(), s = p.spool, empty = s.status === "empty", used = usedUp(s), r = restOf(s);
   const badges = [
     s.status === "in_use" && !s.ams_slot ? `<span class="badge warn">${STATUS.in_use}</span>` : "",
     s.is_refill ? `<span class="badge">${T("refill")}</span>` : "",
@@ -234,7 +234,7 @@ function renderSpool(el, p) {
     { foot: empty || s.ran_out ? "" : r.pct != null ? `<span title="${esc(L("Full spool: {0}", gkg(r.full)))}">${r.pct} %</span><span class="dbar"><i class="${remainCls(r.pct)}" style="width:${r.pct}%"></i></span>` : esc(L("unknown")),
       ...(canWeigh ? { attr: 'data-act="weigh"', mark: "pen" } : {}) });
   el.innerHTML = `${detHead(`<button class="swbtn" data-swzoom aria-label="${esc(L("Show colour large"))}">${sw(s, "lg")}</button>`, title(s),
-      `<span class="spno" tabindex="0" data-tip="${esc(L("Number of this spool in PixxelSpool: tells spools of the same color apart. Also on the spool label."))}">#${s.id}</span> · ${s.brand ? esc(s.brand) + (s.sku ? " " + esc(s.sku) : "") : "Bambu " + esc(s.bambu_no ?? "–")}${other && other !== cname(s) ? ` · ${esc(other)}` : ""}`)}
+      `<span class="spno" tabindex="0" data-tip="${esc(L("Number of this spool in PixxelSpool: tells spools of the same color apart. Also on the spool label."))}">#${s.id}</span> · ${s.brand ? esc(s.brand) + (s.sku ? " " + esc(s.sku) : "") : "Bambu " + esc(s.bambu_no ?? "–")}${other && other !== cname(s) ? ` · ${esc(other)}` : ""}`)}${weighing.hole(s.id)}
     ${badges ? `<div class="dbadges">${badges}</div>` : ""}
     ${used ? `<div class="msg">${s.ran_out ? esc(L("Ran out during a print on {0}.", dateTimeShort(s.ran_out))) : L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
       : !empty && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${amsTag(s) && !s.weighed ? T("lowRemain") : L("Spool almost empty")}</div>` : ""}
@@ -255,6 +255,7 @@ function renderSpool(el, p) {
     ${detList(factRows(s))}
     ${s.opened_at && !s.is_refill ? "" : `<div class="dlist"><div class="drow tglrow">${refillSwitch(s.is_refill)}</div></div>`}
     ${detList(infoRows(s, p.tag))}`;
+  weighing.put(el); held?.focus({ preventScroll: true });
   highlight(s.slot_id, true, s.id);
   document.querySelectorAll(".tidyto").forEach((x) => x.classList.remove("tidyto"));
   if (tidyStepOf(s.id) >= 0 && !TIDY.steps[tidyStepOf(s.id)].hold) document.querySelector(`.slot[data-slot="${CSS.escape(TIDY.steps[tidyStepOf(s.id)].to)}"]`)?.classList.add("tidyto");
@@ -582,7 +583,7 @@ async function autoStore(tag, product) {
 let delivLast = null;
 function delivStored(s, tag) {
   if (deliv) delivLast = { id: s.id, slot: s.slot_id, name: cname(s), hex: s.hex, colors: s.colors };
-  if (deliv && sheetMode($("#panel"))) { panel = null; render(); highlight(s.slot_id); drawDelivery(); } else showSpool(s, tag);
+  if (deliv && tabbarOn()) { panel = null; render(); highlight(s.slot_id); drawDelivery(); } else showSpool(s, tag);
 }
 const delivMissing = (pid) => (insights?.shopping?.noted || []).some((x) => x.id === pid && x.state === "ordered" && (x.order || "") === deliv?.order);
 // the next spool was scanned before this one was stored: it must not get lost without a word
@@ -628,5 +629,6 @@ function showScan(r) {
   else if (r.kind === "duplicate") { panel = null; render(); ask(tr(r.msg), { title: title(r.product), noCancel: true, warn: true }); }
   else if (r.kind === "unmapped") { panel = { kind: "unmapped", tag: r.tag, candidates: r.candidates }; render(); }
   else if (r.kind === "plain") { panel = { kind: "plain", tag: r.tag, unlinked: r.unlinked, msg: r.msg ? tr(r.msg) : "" }; render(); }
+  if (r.scale && (r.kind === "known" || r.kind === "linked") && r.spool.status !== "empty") weighing.scanned(r.scale, r.spool);
 }
 

@@ -8,6 +8,15 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
+## [Unreleased]
+
+**One layout on every device.** Printers, AMS and reader always stand in the same place and no longer cover the page.
+
+### Changed
+- **Printers at the left (computer, tablet):** a narrow strip shows progress and colors of every printer. A click opens a small card, the button at the top unfolds the full column. The page moves along smoothly.
+- **Printers on the phone:** one bar above the menu instead of a page of its own. Printer, details, spool and reader open as the same card and can be swiped away.
+- **Weighing on the spool card:** put on the PixxelScale, the spool opens with its slot. The card then grows and shows the weight live, what is left and the difference. A window no longer pops up.
+
 ## [1.4.2-beta.1] – 2026-12-24
 
 **This is the beta of 1.4.2: new things to watch, to plan and to save.** The running print grows **live in 3D**, prints start **at a set time** and can have their filament dried right before,

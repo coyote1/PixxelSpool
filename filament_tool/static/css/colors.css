@@ -19,8 +19,6 @@ a.btn { display: inline-flex; align-items: center; font-size: 15px; padding: 10p
 
 /* phones: reader and AMS boxes only in the storage view (and during bulk inventory) */
 @media (max-width: 700px) {
-  body[data-view="catalog"]:not(.sheet) .side, body[data-view="shop"]:not(.sheet) .side, body[data-view="tools"]:not(.batching):not(.sheet) .side { display: none; }
-  body[data-view="catalog"].sheet #ams, body[data-view="shop"].sheet #ams, body[data-view="tools"].sheet:not(.batching) #ams { display: none; }
 }
 
 /* ---------------------------------------------------------- shopping list, drying, usage */

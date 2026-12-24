@@ -3,7 +3,7 @@
 // A few spotlights on the main parts of the screen. Each step names candidate elements; the first visible one is
 // highlighted, so the tour fits every navigation layout (hamburger, top bar, tab row).
 const TOUR = [
-  { sel: ["#panel"], title: "Place a spool", text: "It all starts here: place a spool on the reader. PixxelSpool recognizes it and shows you where it belongs." },
+  { sel: ["#stripbar .srreader", `#strip [data-strip="${SR_READER}"]`, "#panel"], title: "Place a spool", text: "It all starts here: place a spool on the reader. PixxelSpool recognizes it and shows you where it belongs." },
   { sel: ["header .search"], title: "Search", text: "Type a color, number, line or place, and you instantly see where the matching spool is." },
   { sel: ["#cabs .slot", "#cabs"], row: true, title: "Your storage", text: "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually." },
   { sel: ["#burger", "#nav", "#tabbar"], title: "Menu", text: "Switch here between Storage, Jobs, Shopping, Colors, Statistics and Options." },
@@ -69,7 +69,7 @@ function tourGo(d) {
   b.querySelector(".tournext").textContent = last ? L("Finished") : L("Next");
   const el = tourTarget(st), r = el.getBoundingClientRect(), head = tourHead(el);
   if (r.height > innerHeight - head - 24) scrollBy({ top: r.top - head - 16, behavior: "smooth" });      // taller than the page: from its top
-  else if (r.top < head || r.bottom > innerHeight) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  else if (r.top < head || r.bottom > (strip.phone() && !el.closest("#stripbar, .tabbar, header") ? strip.el.bar.offsetTop - 8 : innerHeight)) el.scrollIntoView({ block: "center", behavior: "smooth" });
   placeTour(); setTimeout(placeTour, 400);
 }
 // the storage scrolls under the header: its frame ends there

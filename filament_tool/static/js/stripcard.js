@@ -1,0 +1,190 @@
+// Strip: its card opens, closes and follows the finger
+(() => {
+  const X = strip, { el, body } = X, { S, run, fly, appear, ease, later, stop, rect, px, inset, box } = motion;
+  const one = (s, r) => r?.querySelector(s), all = (s, r) => [...r.querySelectorAll(s)];
+  const SPOOL_PARTS = "#panel > *:not(.sheetclose)";
+  // what the card is cut to while it grows; wide its shadow and the lifted slots may stand out at the top and left
+  const cut = (r, R, round) => X.phone() ? inset(r, R, round) : `inset(-300px ${px(R.right - r.right)} ${px(R.bottom - r.bottom)} -300px round ${px(round)})`;
+  const slotsOf = (root) => new Map(all("[data-tray]", root).map((e) => [e.dataset.tray, rect(e)]));
+  const texts = () => all(".schead .grow, .plight, .scx, .scmsg, .scjob, .scunit h5, .scslot small, .sctext, .sctemps, .scacts, .screader > b, .screader > .sub", el.parts).concat(X.lent() ? el.host : []);
+  const stopAll = () => { stop(); all(":scope > .gone", el.card).forEach((e) => e.remove()); };
+  // while it flies nothing is clipped at its own edges; fresh: the slots are not there yet, no frame around the active one
+  const flight = (me, fresh) => {
+    el.card.classList.add("air"); el.card.classList.toggle("fresh", fresh);
+    later(330, () => X.turn === me && el.card.classList.remove("fresh"));
+    later(S.fly.duration + 150, () => X.turn === me && el.card.classList.remove("air"));
+  };
+  X.stopAll = stopAll;
+  X.hide = () => {
+    const focus = el.card.contains(document.activeElement);
+    X.shown = null; X.full = false; el.card.hidden = true; el.card.classList.remove("tall", "air", "fresh");
+    body.classList.remove("cardopen", "cardup", "cardfull"); X.lend(null);
+    if (focus) X.button(X.last)?.focus({ preventScroll: true });
+  };
+  // a spool that is leaving, or is pushed away by something else, has to leave the app, too
+  let leaving = null;
+  const dropSpool = () => {
+    if (leaving) { const f = leaving; leaving = null; f(); }
+    else if (X.phone() && X.shown === SR_SPOOL && panel) { panel = null; $("#panel")._card = false; paintPanel(); highlight(null); }
+  };
+  let tapped = null, before = null;      // the slot a spool is opened from: its color travels. before: the card that was open when the tap came
+  addEventListener("click", (e) => { before = X.want; const t = e.target.closest?.(".slot, .scslot"); if (t) tapped = t; }, true);
+  X.tapped = () => { const t = tapped; tapped = null; return t?.isConnected ? t : null; };
+
+  // full: all details. fill: draws what the card borrows (the spool). Turned back halfway it goes on from where it is
+  X.openCard = (id, full = false, fill = null) => {
+    if (!X.phone() && !X.folded()) return;
+    const me = ++X.turn, was = X.shown, r0 = was && !el.card.hidden ? rect(el.cardbg) : null, again = was === id && X.full === full, grown = was === id && !again;
+    const old = r0 && !again && !calmOn() ? el.inner.cloneNode(true) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
+    const mid = was === id && r0 ? { ring: rect(one(".srring", el.parts)), name: rect(one(".schead .grow", el.parts)), slots: slotsOf(el.parts) } : null;
+    const from = X.tapped(), tap = from && el.card.contains(from) ? rect(one(".scv", from)) : null;
+    stopAll(); pulled(0); if (was !== id) dropSpool(); else leaving = null;
+    X.want = X.shown = X.last = id; X.full = full; el.card.hidden = false; el.card.classList.toggle("tall", full);
+    body.classList.add("cardopen", "cardup"); body.classList.toggle("cardfull", full && id[0] !== "~");
+    if (id[0] !== "~") { if (full && pOpen !== id) cam.open = !camOff(); pOpen = id; setPref("pOpen", id); }
+    if (X.phone()) { X.lend(id === SR_SPOOL ? $("#panel") : full ? $("#printer") : null); if (full && id !== SR_SPOOL) drawPrinter(); }
+    if (id === SR_SPOOL && was !== id) el.host.scrollTop = 0;
+    fill?.(); X.draw(); X.place(); syncCam();
+    const b = X.button(id), R = rect(el.card), start = r0 || rect(b), round = r0 ? 28 : X.phone() ? 23 : 24;
+    if (!b || !start?.width || calmOn()) return;
+    run(el.cardbg, [box(start, R, round), box(R, R, 28)], S.open); run(el.inner, [{ clipPath: cut(start, R, round) }, { clipPath: cut(R, R, 28) }], S.open); flight(me, true);
+    if (old && !(grown && id === SR_SPOOL)) {      // what was in it before fades out on top
+      dropCam(old); old.inert = true; old.className = "scin gone";
+      old.style.cssText = `position:absolute;left:${px(oldAt.left - R.left)};top:${px(oldAt.top - R.top + pulledBy)};width:${px(oldAt.width)};height:${px(oldAt.height)};max-height:none;pointer-events:none`;
+      el.card.append(old); one(".schost", old).scrollTop = scrolled[0]; if (one(".scmid", old)) one(".scmid", old).scrollTop = scrolled[1];
+      if (grown && one(".schead", old)) one(".schead", old).style.visibility = "hidden";
+      run(old, [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(6px)" }], ease(150), { fill: "both" }); later(170, () => old.remove());
+    }
+    if (grown) {      // the same one, only taller or shorter: its head glides along, the rest is exchanged
+      if (id === SR_SPOOL) return run(el.host, [{ transform: `translateY(${px(r0.top - R.top)})` }, { transform: "none" }], S.open);
+      const name = one(".schead .grow", el.parts), n = rect(name); fly(one(".srring", el.parts), mid.ring, S.open);
+      if (n && mid.name?.width) run(name, [{ transform: `translate(${px(mid.name.left - n.left)},${px(mid.name.top - n.top)})` }, { transform: "none" }], S.open);
+      return appear([...all(".scmsg, .scjob, .scunit, .sctemps", el.parts), X.lent() ? el.host : null], 50, 22, 12);
+    }
+    // ring and colors come from the button, the slots fill up on arrival
+    const src = mid?.slots || slotsOf(b), ring = rect(one(".srring", b)), icon = rect(one("svg", b)), dot = ring && { left: ring.left + ring.width / 2 - 3, top: ring.bottom - 6, width: 6, height: 6 };
+    fly(one(".srring", el.parts), mid?.ring || ring, S.fly); fly(one(".scbig", el.parts), icon, S.fly);
+    const sw = id === SR_SPOOL && !again && one("#panel .swatch", el.host);
+    if (sw) fly(sw, tap?.width ? tap : { left: icon.left + icon.width / 2 - 5, top: icon.top + icon.height / 2 - 5, width: 10, height: 10 }, S.fly);
+    all(".scv", el.parts).forEach((v, i) => {
+      fly(v, src.get(v.dataset.tray)?.width ? src.get(v.dataset.tray) : dot, S.fly, { delay: again ? 0 : 20 + i * 26 });
+      if (again) return;
+      const level = one("i", v); if (level) run(level, [{ height: "100%" }, { height: level.style.height }], S.fill, { delay: 210 + i * 50 });
+      run(one("em", v), [{ opacity: 0 }, { opacity: 1 }], ease(220), { delay: 330 + i * 40 });
+    });
+    if (!again) appear(id === SR_SPOOL ? [one(".scx", el.parts), ...all(SPOOL_PARTS, el.host).slice(0, 9)] : texts(), 70, 20);
+  };
+  // gone: called when it is back in its button (or something else took its place)
+  X.closeCard = (gone = null) => {
+    if (!X.shown) return gone?.();
+    const me = ++X.turn, id = X.shown, pulledBy = pull, at = rect(el.cardbg), ringAt = rect(one(".srring", el.parts)), bigAt = rect(one(".scbig", el.parts)), slotsAt = slotsOf(el.parts);
+    const sw = id === SR_SPOOL && one("#panel .swatch", el.host), swAt = sw && rect(sw);
+    X.want = null; leaving = gone; stopAll(); pulled(0); body.classList.remove("cardup"); X.draw();
+    const b = X.button(id), to = rect(b), R = rect(el.card);
+    if (!to?.width || calmOn()) { X.hide(); return dropSpool(); }
+    const both = { fill: "both" }, icon = rect(one("svg", b)), ring = rect(one(".srring", b)), slots = slotsOf(b);
+    run(el.cardbg, [{ ...box(at, R, 28), opacity: 1 }, { opacity: 1, offset: .93 }, { ...box(to, R, X.phone() ? 23 : 24), opacity: 0 }], S.close, both);
+    run(el.inner, [{ clipPath: cut(at, R, 28) }, { clipPath: cut(to, R, 24) }], S.close, both); flight(me, false);
+    // everything that is only read fades out first, of a spool everything but its color
+    const around = (x) => (x.contains(sw) ? all("*", x).filter((y) => y !== sw && !y.contains(sw) && !sw.contains(y)) : [x]), moved = pulledBy ? { translate: `0px ${px(pulledBy)}` } : {};
+    const fading = [...(sw ? [one(".scx", el.parts), ...all("#panel > *", el.host).flatMap(around)] : texts()), ...all(".scv em, .scplus", el.parts)].filter(Boolean);
+    fading.forEach((e) => run(e, [{ opacity: getComputedStyle(e).opacity, ...moved }, { opacity: 0, ...moved }], ease(110), both));
+    // the rest travels from where it is to its place in the button
+    const back = (e, now, there, delay = 0) => {
+      const r = rect(e); if (!r?.width || !now?.width || !there?.width) return;
+      run(e, [{ transformOrigin: "0 0", transform: motion.shift(r, now) }, { transformOrigin: "0 0", transform: motion.shift(r, there) }], S.close, { delay, fill: "both" });
+    };
+    if (sw && icon) {
+      back(sw, swAt, { left: icon.left + icon.width / 2 - 4.5, top: icon.top + icon.height / 2 - 4.5, width: 9, height: 9 * swAt.height / swAt.width });
+      run(one("svg", b), [{ transform: "scale(1)" }, { transform: "scale(1.22)" }, { transform: "scale(1)" }], S.nudge, { delay: S.close.duration * .62 });
+    }
+    back(one(".srring", el.parts), ringAt, ring); back(one(".scbig", el.parts), bigAt, icon);
+    const bars = all(".scv", el.parts);
+    bars.forEach((v, i) => {
+      const level = one("i", v), there = slots.get(v.dataset.tray); if (level) run(level, [{ height: level.style.height }, { height: "100%" }], ease(140), both);
+      back(v, slotsAt.get(v.dataset.tray), there?.width ? there : ring, (bars.length - 1 - i) * 10);
+    });
+    run(el.inner, [{ opacity: 1 }, { opacity: 1, offset: .97 }, { opacity: 0 }], S.close, both);
+    later(S.close.duration * .82, () => { if (X.turn === me) { stopAll(); X.hide(); dropSpool(); } });
+  };
+  // the open card goes: a spool the way its × does it
+  X.away = () => (X.shown === SR_SPOOL ? $("#panel .sheetclose")?.click() : X.closeCard());
+  // a copy that fades out never opens a second camera stream
+  const dropCam = X.dropCam = (copy) => all(".pcam img, .camstill", copy).forEach((x) => x.remove());
+
+  // ---- the finger: the card follows it, down into the bar, up to all details
+  let pull = 0, drag = null;
+  function pulled(y) {
+    pull = y;
+    const bg = el.cardbg.style, inner = el.inner.style, dim = el.dim.style;
+    bg.top = bg.height = inner.transform = inner.clipPath = dim.opacity = dim.transition = ""; if (!y) return;
+    bg.top = px(y); bg.height = px(el.card.offsetHeight - y); inner.transform = `translateY(${px(y)})`;
+    if (y > 0) { inner.clipPath = `inset(0 0 ${px(y)} 0 round 28px)`; dim.transition = "none"; dim.opacity = Math.max(0, 1 - y / el.card.offsetHeight); }
+  }
+  const spring = () => {      // let go too early: back to its place
+    const y = pull, h = el.card.offsetHeight; pulled(0); if (!y) return;
+    run(el.cardbg, [{ top: px(y), height: px(h - y) }, { top: "0px", height: px(h) }], S.open);
+    run(el.inner, [{ transform: `translateY(${px(y)})`, clipPath: `inset(0 0 ${px(Math.max(0, y))} 0 round 28px)` }, { transform: "translateY(0px)", clipPath: "inset(0 0 0 0 round 28px)" }], S.open);
+  };
+  const grows = () => !X.full && X.shown !== SR_READER && (X.shown === SR_SPOOL || printersShown().find((p) => p.id === X.shown)?.connected);
+  // free: at the grip and the head it moves at once; on the content only down, and only once that is scrolled to its top
+  const down = (x, y, t, free) => {
+    drag = null; if (!X.phone() || el.card.hidden || !X.want || t.closest("input, select, textarea, [role=slider]") || free && t.closest("button, a")) return;
+    drag = { x, y, free, on: false, speed: 0, ly: y, lt: performance.now(), scroll: t.closest(".scmid, .schost") };
+  };
+  const move = (x, y) => {
+    if (!drag) return false;
+    const dy = y - drag.y, now = performance.now();
+    if (!drag.on) {
+      if (Math.abs(dy) < 6 && Math.abs(x - drag.x) < 6) return false;
+      if (Math.abs(x - drag.x) > Math.abs(dy) || !drag.free && (dy < 0 || (drag.scroll?.scrollTop || 0) > 0)) { drag = null; return false; }
+      drag.on = true; drag.y = y; stopAll(); return true;
+    }
+    if (now > drag.lt) drag.speed = drag.speed * .4 + (y - drag.ly) / (now - drag.lt) * .6;
+    drag.ly = y; drag.lt = now;
+    const more = grows(); pulled(dy > 0 ? dy : -(more ? 90 : 26) * (1 - Math.exp(dy / (more ? 160 : 90))));      // upwards it gives way less and less
+    return true;
+  };
+  const up = () => {
+    const d = drag; drag = null; if (!d?.on) return;
+    const h = el.card.offsetHeight, far = pull + (performance.now() - d.lt > 80 ? 0 : d.speed) * 160;
+    if (pull > 0 && far > Math.min(150, h * .3)) { if (X.full && X.shown !== SR_SPOOL && far < h * .62) X.openCard(X.shown); else X.away(); }
+    else if (pull < 0 && far < -44 && grows()) X.openCard(X.shown, true);
+    else spring();
+  };
+  const grip = (t) => !!t.closest(".scgrab, .schead");
+  el.card.addEventListener("touchstart", (e) => { if (e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY, e.target, grip(e.target)); else if (drag?.on) up(); }, { passive: true });
+  el.card.addEventListener("touchmove", (e) => { if (move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, { passive: false });
+  for (const n of ["touchend", "touchcancel"]) el.card.addEventListener(n, up);
+  el.card.addEventListener("pointerdown", (e) => {      // a narrow window with a mouse
+    if (e.pointerType !== "mouse" || e.button || !grip(e.target)) return;
+    down(e.clientX, e.clientY, e.target, true); if (!drag) return;
+    const go = (x) => move(x.clientX, x.clientY), end = () => { removeEventListener("pointermove", go); removeEventListener("pointerup", end); up(); };
+    addEventListener("pointermove", go); addEventListener("pointerup", end);
+  });
+
+  // ---- taps and keys
+  document.addEventListener("click", async (e) => {
+    const t = e.target, b = t.closest("[data-strip]"), sp = t.closest("[data-scspool]");
+    if (t.closest("[data-stripfold]")) { setPref("sideOpen", X.unfolded() ? "0" : "1"); return X.unfolded() ? X.fold() : X.unfold(); }
+    if (b) {
+      const id = b.dataset.strip, own = X.want === id || X.want === SR_SPOOL && id === SR_READER;
+      if (own) return X.away();
+      X.openCard(id); if (!e.detail) one(".scx", el.parts)?.focus({ preventScroll: true });      // opened with the keyboard: go on in the card
+      return;
+    }
+    if (t.closest("[data-scclose]")) return X.away();
+    if (t.closest("[data-scbyhand]")) { X.closeCard(); return openOpt("manualtool"); }
+    if (t.closest("[data-scfull]")) return X.phone() ? X.openCard(X.shown, !X.full) : X.unfold(X.shown);
+    if (sp) { try { showSpool(await api(`api/spools/${sp.dataset.scspool}`)); } catch (err) { toast(tr(err.message)); } return; }
+    // beside the card: another spool on the shelf opens at once, everything else closes it
+    if (t === el.dim) {
+      el.dim.style.pointerEvents = "none"; const below = document.elementFromPoint(e.clientX, e.clientY)?.closest(".slot:not(.free)"); el.dim.style.pointerEvents = "";
+      return below ? below.click() : X.away();
+    }
+    if (X.want && X.want === before && t.isConnected && e.isTrusted && !t.closest("#stripcard, #stripbar, .side, .dlgwrap, .swzoom, #toast, .ihelppop, .pickmenu, #tour")) X.away();
+  });
+  document.addEventListener("keydown", (e) => {      // a spool has its own Escape (dialogs.js)
+    if (e.key === "Escape" && X.want && X.want !== SR_SPOOL && !e.defaultPrevented && !document.querySelector(".dlgwrap, #tour, .swzoom, #wizard:not([hidden])")) X.away();
+  });
+})();

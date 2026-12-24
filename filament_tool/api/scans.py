@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.responses import JSONResponse
 
-from .. import clocks, db, live, logic, scanning, settings, stickers, tidying
+from .. import clocks, db, live, logic, scales, scanning, settings, stickers, tidying, wireless_reader
 from ..live import MOCK, broadcast
 from ..web import Body, Router
 from . import audit, machines
@@ -59,6 +59,12 @@ def batch_load() -> None:
 testing = {"until": 0.0}
 
 
+def _on_scale(source: str) -> dict:
+    """Scanned on a scale that weighs it next: the card of the spool says so (static/js/stripscale.js)."""
+    r = wireless_reader.entry(source)
+    return {"scale": source} if r and r.get("kind") == "scale" and r.get("popup") is not False and scales.ready(r) else {}
+
+
 def _plain_scan(tag: dict, source: str) -> None:
     """Retrofitted tag (NTAG sticker): show the linked spool or the color it is the sample of, or offer to link it."""
     global last_scan
@@ -85,7 +91,7 @@ def _plain_scan(tag: dict, source: str) -> None:
     last_scan = result
     if result["kind"] in ("known", "linked") and result.get("spool") and str(result["spool"]["tray_uid"]).startswith("NFC-"):     # the AMS can't read it
         machines.may_go_in(result["spool"]["id"])
-    broadcast({"type": "scan", "result": result})
+    broadcast({"type": "scan", "result": result, **_on_scale(source)})
     clocks.scanned(source, result)
     if result["kind"] == "linked":
         broadcast({"type": "changed"})
@@ -134,7 +140,7 @@ def on_tag(tag: dict, source: str = "usb") -> None:
     with db.session(write=True) as conn:
         result = scanning.handle_scan(conn, tag, ask_order=True)
     last_scan = result
-    broadcast({"type": "scan", "result": result})
+    broadcast({"type": "scan", "result": result, **_on_scale(source)})
     clocks.scanned(source, result)
 
 

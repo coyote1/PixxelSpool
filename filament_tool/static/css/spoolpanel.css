@@ -19,7 +19,6 @@
 /* selected spool on a shelf */
 .shelf .chip { padding: 4px 8px; margin: 0 -8px; border-radius: 8px; transition: background .2s; }
 .shelf .chip.hl { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: inset 0 0 0 2px var(--accent); }
-@media (min-width: 701px) { #nav .phoneonly { display: none !important; } }
 #nav button[hidden] { display: none !important; }
 /* spool panel: refill switch and the quiet text actions in one row */
 .spoolopts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 12px; }

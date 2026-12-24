@@ -83,11 +83,10 @@ $("#today").addEventListener("click", (e) => {
   if (go === "returns") { const sp = allSpools().filter((x) => x.needs_return && !usedUp(x)); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else showReturns(); }
   if (go.startsWith("humid:")) { const k = go.slice(6);
     if (k === "ams") {
-      if (!amsInPrinter() || $("#ams").getClientRects().length) { amsOpen = true; drawAms(); $("#ams")?.scrollIntoView({ behavior: "smooth", block: "start" }); }
-      else if (!$("#printer").getClientRects().length) { pPageShut = false; showView("printerview"); }
-      else $("#printer").scrollIntoView({ behavior: "smooth", block: "start" }); }
+      if (amsInPrinter()) showPrinter();
+      else { amsOpen = true; strip.unfold(); drawAms(); $("#ams").scrollIntoView({ behavior: "smooth", block: "nearest" }); } }
     else { cabClosed.delete(k); drawStorage(); document.getElementById(`cab-${k}`)?.scrollIntoView({ behavior: "smooth", block: "start" }); } }
-  if (go === "printer") { pPageShut = false; showView("printerview"); }
+  if (go === "printer") showPrinter();
   if (go === "room") loadClimate().then(openClimate);
   if (go === "idle") { cabMode = "list"; listSort = "date"; listDesc = false; drawStorage(); }
   if (go === "gone") { const sp = allSpools().filter(usedUp); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else showReturns(); }

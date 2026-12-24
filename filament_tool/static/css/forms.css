@@ -12,7 +12,6 @@
 .optrow:has(> span:last-child > input[type=number]) { flex-wrap: nowrap; }
 .optrow:has(> span:last-child > input[type=number]) > span:first-child { flex: 1 1 0; min-width: 0; }
 .optrow > span:last-child:has(> input[type=number]) { flex: none; white-space: nowrap; }
-@media (min-width: 701px) { .panelgap { display: none; } }   /* the place keeper only matters while the panel is a bottom sheet */
 /* 1.1: phones show "Today" as one glass list (icon in a tinted square, text, chevron) instead of chips of every width */
 @media (max-width: 700px) {
   .today { display: block; margin: 0 0 16px; }

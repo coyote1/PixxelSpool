@@ -1,6 +1,5 @@
 /* Columns for every screen size */
 /* ---------------------------------------------------------- phones / touch */
-.sheetclose { display: none; }
 @media (max-width: 700px) { body { padding-left: var(--sa-left); padding-right: var(--sa-right); } }    /* wider: header and main keep clear themselves */
 header { padding-top: max(12px, var(--sa-top)); }
 @media (pointer: coarse) {
@@ -19,7 +18,8 @@ header { padding-top: max(12px, var(--sa-top)); }
   .tabs button { flex: 1 0 auto; }
   .stats { order: 8; flex: 1 1 100%; font-size: 12px; }
   main { padding: 10px 10px calc(20px + var(--sa-bottom)); gap: 12px; }
-  .side { position: static; max-height: none; overflow: visible; }
+  main { display: block; }
+  .side { display: none; }      /* the bar above the tab bar and its card take its place */
   h2 { margin: 18px 0 6px; font-size: 12px; }
   /* compact cabinet grid: only color and number, details on tap */
   .grid { grid-template-columns: 16px repeat(var(--cols), minmax(0, 1fr)); gap: 3px; max-width: none; }
@@ -37,41 +37,18 @@ header { padding-top: max(12px, var(--sa-top)); }
   .shelves { grid-template-columns: 1fr; }
   .ams .slotname { width: 92px; }
   .where { font-size: 34px; }
-  /* panel: small when idle, a bottom sheet when something is selected */
-  .idle { padding: 6px 0; } .idle .big { display: none; } .idle h3 { font-size: 15px; } .idle p { margin: 4px 0 0; font-size: 13px; }
   aside { padding: 12px 14px; }
-  body.sheet aside#panel { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; max-height: 72vh; overflow: auto;
-    border-radius: 18px 18px 0 0; padding: 14px 16px calc(16px + var(--sa-bottom));
-    box-shadow: 0 -10px 40px rgba(0,0,0,.25); overscroll-behavior: contain; }
-  body.sheet main { padding-bottom: 72vh; }
-  body.sheet .sheetclose { display: block; position: sticky; top: 0; float: right; margin: -4px -6px 0 8px; z-index: 2;
-    width: 36px; height: 36px; min-height: 36px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; background: var(--empty); }
   #toast { bottom: calc(20px + var(--sa-bottom)); z-index: 970; }
   .reorg li { flex-wrap: wrap; }
   .tool { padding: 14px; }
 }
-/* Duo unfolded / phone landscape: two columns from about 760 pt */
+/* phone in landscape, Duo unfolded, small windows */
 @media (min-width: 701px) and (max-width: 1100px) {
-  main { grid-template-columns: minmax(260px, 300px) minmax(0, 1fr); padding: 14px; gap: 14px; }
-  .side { top: calc(var(--headh, 64px) + 6px); max-height: calc(100dvh - var(--headh, 64px) - 20px); }
+  main { padding: 14px; gap: 14px; }
   .grid { max-width: none; gap: 4px; }
   .cabwide .slot { min-height: 0; font-size: 10px; }
   .cabwide .slot .nm { -webkit-line-clamp: 1; }
 }
-@media (min-width: 701px) and (max-width: 760px) { main { grid-template-columns: minmax(0, 1fr); } .side { position: static; max-height: none; overflow: visible; } }
-/* one column (e.g. iPad mini upright): printers and AMS on the left, climate on the right, so the storage is not pushed down that far */
-@media (min-width: 701px) and (max-width: 760px) {
-  body[data-view="storage"] .side { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; align-items: start; }
-  body[data-view="storage"] .side > #panel { grid-column: 1 / -1; }
-  body[data-view="storage"] .side > #printer { grid-column: 1; grid-row: 2; margin-top: 0 !important; }
-  body[data-view="storage"] .side > #ams { grid-column: 1; grid-row: 3; margin-top: 0 !important; }
-  body[data-view="storage"] .side > #climate { grid-column: 2; grid-row: 2 / span 2; }
-  body[data-view="storage"] .side:has(> #climate[hidden]) > #ams { grid-column: 2; grid-row: 2; }
-  body[data-view="storage"] .side:has(> #printer[hidden]):has(> #ams[hidden]) > #climate { grid-column: 1 / -1; }
-}
-/* touch screens with two columns (Duo unfolded, iPad): no scrolling of its own, the left column moves with the page
-   and stops once its end is in view (--sidetop from app.js); under the header, not behind it */
-@media (pointer: coarse) and (min-width: 761px) { .side { max-height: none; overflow: visible; top: var(--sidetop, 76px); } }
 /* phone: language switch in the first row next to title and status */
 @media (max-width: 700px) {
   h1 { font-size: 16px; white-space: nowrap; }

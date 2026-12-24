@@ -134,41 +134,15 @@ async function scaleWeight(id, what, spool = 0) {
 }
 // a spool was weighed (live.js, "weighed"): taken, waiting (auto off) or heavier than in the books
 const wgSigned = (g) => `${g > 0 ? "+" : g < 0 ? "−" : "±"}${gkg(Math.abs(g))}`;
-function scaleWeighed(msg) {
+async function scaleWeighed(msg) {
   const sp = msg.spool, c = scaleOf(msg.scale) || { name: msg.by, at: msg.at }, heavy = msg.state === "heavier", used = msg.state === "used", taken = used || msg.state === "taken";
   const gone = async () => { try { await spoolAction(await api(`api/spools/${sp.id}`), "empty"); } catch (e) { toast(tr(e.message)); } };
-  if (msg.popup === false) {
-    const name = `${sp.line} ${cname(sp)}`;
-    if (used) return toast(L("{0}: nothing left on it. Is it empty?", name), { label: L("Mark as empty"), run: gone }, 30000);
-    if (taken) return toast(msg.at ? L("{0} now hangs on {1}: {2} left ({3} %)", name, scalePlace(msg), gkg(msg.rest_g), msg.pct) : L("{0}: {1} left ({2} %)", name, gkg(msg.rest_g), msg.pct),
-      msg.undo ? { label: L("Undo"), run: () => scaleWeight(msg.scale, "undo", sp.id) } : undefined);
-    return toast(L(heavy ? "{0}: {1} on the scale, heavier than in your stock." : "{0}: {1} on the scale, not in your stock yet.", name, gkg(msg.rest_g)), { label: L("Take it"), run: () => scaleWeight(msg.scale, "take", sp.id) }, 30000);
-  }
-  document.querySelectorAll(".scalewg").forEach((x) => x.closest(".dlgwrap")?.remove());
-  const diff = msg.before_g == null ? null : msg.rest_g - msg.before_g, slot = sp.slot_id || "";
-  const tiles = (heavy ? kTile(L("Scale"), gkg(msg.rest_g), "wgbig wgup", L("Remaining")) : kTile(L("Remaining"), gkg(msg.rest_g), "wgbig", `${msg.pct} %`))
-    + (msg.before_g == null ? "" : kTile(L(taken ? "Before" : "In your stock"), gkg(msg.before_g), "", taken ? L("in your stock") : L("Remaining")))
-    + (diff == null ? "" : kTile(L("Difference"), wgSigned(diff), diff > 0 ? "wgup" : diff < 0 ? "wgdown" : "", diff < 0 ? L("used") : diff > 0 ? L("more") : ""));
-  const note = used ? `<div class="wgst warn">${icon("info")}<div><b>${esc(L("It weighs as much as the empty spool"))}</b><p class="sub">${esc(L("Marked as empty it no longer counts as stock and its slot becomes free."))}</p></div></div>`
-    : taken ? `<div class="wgst ok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m8 12.5 2.8 2.8L16.5 9"/></svg><div><b>${esc(L("Taken into your stock"))}</b></div></div>${msg.undo ? `<div class="wgbar"><i></i></div>` : ""}`
-    : heavy ? `<div class="wgst warn">${icon("alert")}<div><b>${esc(L("A spool only gets lighter"))}</b><p class="sub">${esc(L("Does the spool rub, is an end cap missing or does something hang on it? If all is fine, take the weight."))}</p></div></div>`
-    : `<div class="wgst">${icon("info")}<div><b>${esc(L("Not in your stock yet"))}</b><p class="sub">${esc(L("With this scale you take the weight yourself."))}</p></div></div>`;
-  const acts = used ? `<button ${msg.undo ? `data-wg="undo"` : "data-ox"}>${L("Not empty")}</button><span class="grow"></span><button class="primary" data-wg="gone">${L("Mark as empty")}</button>`
-    : taken ? `${msg.undo ? `<button data-wg="undo">${L("Undo")}</button>` : ""}<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`
-    : heavy ? `<button data-wg="take">${L("Take the weight")}</button><span class="grow"></span><button class="primary" data-wg="keep">${L("Keep the stock")}</button>`
-    : `<button data-wg="keep">${L("Don't take it")}</button><span class="grow"></span><button class="primary" data-wg="take">${L("Take it")}</button>`;
-  const sh = ordSheet(L(used ? "Is the spool empty?" : heavy ? "Heavier than expected" : "Spool weighed"), "", `<div class="wgtop"><img src="static/neo.webp" width="499" height="640" alt=""><div><b>${esc(c.name || "PixxelScale")}</b><span class="sub">${esc(scalePlace(c))}</span></div></div>
-      <div class="wgsp">${sw(sp)}<div><b>${esc(sp.line)}</b><span class="sub">${esc([cname(sp), slot ? `${T("amsHome")} ${slot}` : ""].filter(Boolean).join(" · "))}</span></div></div>
-      <div class="kpis ordkpis wgk">${tiles}</div>${note}`, acts, "scaledlg scalewg");
-  const w = sh.wrap;
-  w.querySelector(".wgbar i")?.addEventListener("animationend", () => sh.close(null));      // taken: it closes by itself (paused while pointed at)
-  w.onclick = async (e) => {
-    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
-    const b = e.target.closest("[data-wg]"); if (!b) return;
-    if (b.dataset.wg === "gone") { sh.close(null); return gone(); }
-    b.disabled = true;
-    if (await scaleWeight(msg.scale, b.dataset.wg, sp.id)) sh.close(null); else b.disabled = false;
-  };
+  if (msg.popup !== false) try { if (await weighing.weighed(msg)) return; } catch (e) { /* deleted meanwhile */ }
+  const name = `${sp.line} ${cname(sp)}`;
+  if (used) return toast(L("{0}: nothing left on it. Is it empty?", name), { label: L("Mark as empty"), run: gone }, 30000);
+  if (taken) return toast(msg.at ? L("{0} now hangs on {1}: {2} left ({3} %)", name, scalePlace(msg), gkg(msg.rest_g), msg.pct) : L("{0}: {1} left ({2} %)", name, gkg(msg.rest_g), msg.pct),
+    msg.undo ? { label: L("Undo"), run: () => scaleWeight(msg.scale, "undo", sp.id) } : undefined);
+  return toast(L(heavy ? "{0}: {1} on the scale, heavier than in your stock." : "{0}: {1} on the scale, not in your stock yet.", name, gkg(msg.rest_g)), { label: L("Take it"), run: () => scaleWeight(msg.scale, "take", sp.id) }, 30000);
 }
 // per scale: take the weight by itself, the window when weighed, from how much heavier it asks, when a spool counts as the
 // printer's and when as put back; saved at once
@@ -178,7 +152,7 @@ function scaleWeighing(id) {
   const pick = (k, t, s, all, now, txt) => `<label class="optrow"><span>${esc(t)}<small>${esc(s)}</small></span><select data-wgset="${k}" aria-label="${esc(t)}">${all.map((n) => `<option value="${n}"${n === now ? " selected" : ""}>${esc(txt(n))}</option>`).join("")}</select></label>`;
   const sh = ordSheet(L("Weighing"), "", `<div class="wgtop"><img src="static/neo.webp" width="499" height="640" alt=""><div><b>${esc(c.name)}</b><span class="sub">${esc(scalePlace(c))}</span></div></div>
       <div class="optcard wgopt">${row("auto", L("Take the weight automatically"), L("Off: the scale only shows the weight. It goes into your stock with “Take it”."), c.auto !== false)}
-      ${row("popup", L("Show a window when weighed"), L("Off: only a short note at the bottom."), c.popup !== false)}
+      ${row("popup", L("Show the weighing on the spool card"), L("Off: only a short note at the bottom."), c.popup !== false)}
       <label class="optrow"><span>${esc(L("Ask from"))}<small>${esc(L("This much heavier than in your stock before PixxelSpool asks."))}</small></span><select data-wgset="ask_g" aria-label="${esc(L("Ask from"))}">${(c.asks || [10, 15, 25, 50]).map((n) => `<option value="${n}"${n === (c.ask_g || 15) ? " selected" : ""}>+${esc(gkg(n))}</option>`).join("")}</select></label></div>
       <div class="optcard wgopt">${c.at ? pick("seat_s", L("Hangs at the printer"), L("So long after the scan a spool counts as loaded there. Before that it is only weighed. Loading its filament counts at once."), c.seats || [0, 15, 30, 60, 120, 300], c.seat_s ?? 15, (n) => !n ? L("at once") : n < 60 ? L("after {0} s", n) : L("after {0} min", n / 60)) : ""}
       ${pick("back_min", L("Put back"), L("So long after you took a spool off, it counts as put back in its slot, unless it is in an AMS by then."), c.backs || [0, 2, 5, 10, 30], c.back_min ?? 5, (n) => n ? L("after {0} min", n) : L("only by hand"))}</div>`,

@@ -3,6 +3,7 @@
 #shop { width: 100%; }
 #shop[hidden], #shop [data-shpage][hidden], .optwins[hidden] { display: none; }
 .shopkpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 12px; }
+@media (min-width: 701px) and (max-width: 960px) { body:is(.sideopen, .sheet) .shopkpis:has(> :nth-child(3)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } body:is(.sideopen, .sheet) .shopkpis > :first-child:nth-last-child(3) { grid-column: 1 / -1; } }
 button.shopkpi { display: flex; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; min-width: 0; min-height: 0; margin: 0; padding: 13px 16px 12px; border-radius: 20px; text-align: left; white-space: normal; }
 .shopkpi > .sub:first-child { display: flex; align-items: center; gap: 7px; font-size: 13px; min-width: 0; }
 .shopkpi > .sub:first-child span { min-width: 0; overflow-wrap: anywhere; }

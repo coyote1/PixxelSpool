@@ -24,7 +24,7 @@ function liveRefresh() {
 }
 async function refresh() {
   const first = !overview;
-  overview = await api("api/overview");
+  const now = await api("api/overview"); await strip.settled(); overview = now;
   if (first && scales().length) drawWreaders();      // drawn before the printers' names were known
   if (first) drawAudit();
   if (SORT.on && !SORT.before) sortReplay();   // planned sort changes stay visible while new data comes in

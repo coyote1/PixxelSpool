@@ -4,7 +4,6 @@ let pOpen = pref("pOpen", "");
 // a single printer: collapsible too; open by default on large screens (iPad, Mac), closed on phones
 const SMALL_SCREEN = matchMedia("(max-width: 700px), (max-height: 500px)").matches;
 let pSingleOpen = pref("pSingleOpen", SMALL_SCREEN ? "0" : "1") === "1";
-let pPageShut = pref("pPageShut", "0") === "1";     // phones: the printers' own page starts unfolded, the arrow folds it
 const PACTIVE = ["running", "prepare", "pause", "slicing"];
 function printersShown() {
   const all = printerData?.printers || [];
@@ -14,7 +13,7 @@ function printersShown() {
 }
 function shownPrinter() {
   const list = printersShown().filter((p) => p.connected);
-  if (view === "printerview") return pPageShut ? null : list.find((p) => p.id === pOpen) || list[0] || null;   // its own page
+  if (document.body.classList.contains("cardfull")) return list.find((p) => p.id === pOpen) || null;      // all details in the card of the phone
   return list.length === 1 ? (pSingleOpen ? list[0] : null) : list.find((p) => p.id === pOpen) || null;
 }
 // #110: the worst printer message decides the colour; quiet codes (no text, only a note) don't count
@@ -152,16 +151,50 @@ async function pickPrinterPic(p) {
   };
   inp.click();
 }
+// what it is doing, in words
+const printerState = (p) => !p.connected ? p.offline ? L("Printer offline") : tr(p.status === "off" ? p.detail || "off" : "not connected")
+  : p.job_done_old && (p.state === "finish" || p.state === "failed") ? L("Ready") : tr(p.state_text);      // hidden: the printer is just ready
+// its plug in Home Assistant and its light (not while it prints: no switching off by accident)
+function printerSwitches(p, lamp = true) {
+  const light = p.connected && p.light && lamp && !PACTIVE.includes(p.state)
+    ? `<button type="button" class="plight ${p.light === "on" ? "on" : ""}" data-light="${esc(p.id)}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}<span class="vh">${L("Lamp")}</span></button>` : "";
+  const pg = p.plug, on = pg?.state === "on", off = !pg || pg.state === "unavailable";
+  return (pg ? `<button type="button" class="plight pplug ${on ? "on" : ""}" data-plug="${esc(p.id)}"${off ? " disabled" : ""} title="${esc(off ? L("Plug not reachable") : L(on ? "Switch plug off" : "Switch plug on"))} · ${esc(pg.name)}" aria-pressed="${on}">${PLUG_SVG}<span class="vh">${L("Plug")}</span></button>` : "") + light;
+}
+document.addEventListener("click", async (e) => {
+  const lb = e.target.closest("[data-light]"), pb = e.target.closest("[data-plug]"), b = lb || pb; if (!b || b.disabled) return;
+  const p = (printerData?.printers || []).find((x) => x.id === (lb ? b.dataset.light : b.dataset.plug)); if (!p) return;
+  b.disabled = true;
+  if (lb) {
+    const on = p.light !== "on";
+    try { await api("api/printer/light", { method: "POST", body: { on, printer: p.id } }); p.light = on ? "on" : "off"; drawPrinter(); setTimeout(loadPrinter, 2500); }
+    catch (err) { toast(err.message); } finally { b.disabled = false; }
+    return;
+  }
+  // the printer's plug in Home Assistant (Options › Home Assistant); off while it prints only after asking
+  const on = p.plug?.state !== "on", send = (force) => api("api/printer/plug", { method: "POST", body: { printer: p.id, on, force } });
+  try {
+    // the server knows whether it prints: only then it asks back, and off goes through after a yes
+    await send(false).catch(async (err) => {
+      const printing = err.message === tr("The printer is printing");
+      if (!printing && err.message !== tr("The printer's state is unknown: switch it off anyway?")) throw err;
+      const q = printing ? L("{0} is printing. Switch its plug off anyway? The print will be lost.", p.printer_name)
+        : L("The state of {0} is unknown: it could be printing. Switch its plug off anyway?", p.printer_name);
+      if (!await ask(q, { warn: true, title: L("Switch plug off"), ok: L("Switch off") })) throw null;
+      return send(true);
+    });
+    p.plug.state = on ? "on" : "off"; drawPrinter(); setTimeout(loadPrinter, 3000);
+  } catch (err) { if (err) toast(err.message); } finally { b.disabled = false; }
+});
 function drawPrinter() {
   const el = $("#printer"), list = printersShown(), multi = (printerData?.printers || []).length > 1;
   el.hidden = !list.length;
-  const nb = document.querySelector('#nav [data-view="printerview"]'); if (nb) { nb.hidden = el.hidden; syncTabbar(); }
   // keep the camera nodes alive across redraws (moving them does not interrupt the stream)
   if (!cam.back && overview && printerData && PIP_ROOM.matches) { cam.back = true; const id = pipKept(); if (id && printerData.printers?.some((p) => p.id === id) && (SET().camera || "off") !== "off") camPip(id); }   // still there after a reload
   const tg = $("#pcamtoggle") || camToggle(), big = $("#camdlg:not([data-small])");
   const box = big ? cam.hold || document.createElement("div") : camCard();   // the large camera dialog keeps the real one
   tg.remove(); box.remove();
-  if (el.hidden) { el.innerHTML = ""; el.append(tg); if (!big) el.append(box); else camBig(false); return syncCam(); }
+  if (el.hidden) { el.innerHTML = ""; el.append(tg); if (!big) el.append(box); else camBig(false); strip.draw(); return syncCam(); }
   const open = shownPrinter();
   el.classList.toggle("multi", multi);
   // only what changed is replaced: a new card with every message of the printer made an open note flash (hover starts anew)
@@ -169,14 +202,9 @@ function drawPrinter() {
   patchHtml(el, list.map((p) => {
     const isOpen = open && p.id === open.id;
     const title = multi ? esc(p.printer_name) + (p.model && p.model !== p.printer_name ? ` <span class="sub">${esc(p.model)}</span>` : "") : `Bambu Lab ${esc(p.model || L("Printer"))}`;
-    const doneOld = p.job_done_old && (p.state === "finish" || p.state === "failed");   // hidden: the printer is just ready
-    const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(doneOld ? L("Ready") : tr(p.state_text))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : `<span class="pill">${esc(p.offline ? L("Printer offline") : tr(p.status === "off" ? p.detail || "off" : "not connected"))}</span>${p.offline && p.seen ? `<div class="sub">${esc(L("last seen {0}", seenAt(p.seen)))}</div>` : ""}`;
-    const light = p.connected && p.light && (isOpen || !multi) && !PACTIVE.includes(p.state) ?   // hidden while printing: no accidental switch-off mid-print
-       `<button class="plight ${p.light === "on" ? "on" : ""}" data-light="${esc(p.id)}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}<span class="vh">${L("Lamp")}</span></button>` : "";
-    const pg = p.plug, pgOn = pg?.state === "on", pgOff = !pg || pg.state === "unavailable";
-    const plug = pg ? `<button class="plight pplug ${pgOn ? "on" : ""}" data-plug="${esc(p.id)}"${pgOff ? " disabled" : ""} title="${esc(pgOff ? L("Plug not reachable") : L(pgOn ? "Switch plug off" : "Switch plug on"))} · ${esc(pg.name)}" aria-pressed="${pgOn}">${PLUG_SVG}<span class="vh">${L("Plug")}</span></button>` : "";
+    const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(printerState(p))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : `<span class="pill">${esc(printerState(p))}</span>${p.offline && p.seen ? `<div class="sub">${esc(L("last seen {0}", seenAt(p.seen)))}</div>` : ""}`;
     return `<div class="pcard ${isOpen ? "open" : ""} ${p.connected ? "" : "off"}" data-pid="${esc(p.id)}">
-      <div class="phead ${p.connected ? "fold" : ""}">${printerPic(p)}<div class="grow"><b>${title}</b><div>${pill}</div></div>${plug}${light}${p.connected ? `<span class="chev">›</span>` : ""}</div>
+      <div class="phead ${p.connected ? "fold" : ""}">${printerPic(p)}<div class="grow"><b>${title}</b><div>${pill}</div></div>${printerSwitches(p, isOpen || !multi)}${p.connected ? `<span class="chev">›</span>` : ""}</div>
       ${isOpen ? `<div class="pcamslot"></div><div class="pinfo">${pfull(p)}</div>` : pmini(p) + pams(p, false)}</div>`;
   }).join(""));
   el.querySelectorAll("select").forEach((s) => { const o = s.querySelector("option[selected]"); if (o && !o.selected) s.value = o.value; });   // a kept list shows the printer's value, not the last pick
@@ -185,9 +213,8 @@ function drawPrinter() {
   el.querySelectorAll(".phead.fold").forEach((h) => (h.onclick = (e) => {
     if (e.target.closest("[data-light], [data-plug]")) return;
     const id = h.parentElement.dataset.pid, opening = !h.parentElement.classList.contains("open");
-    if (view === "printerview") { pPageShut = !opening; setPref("pPageShut", opening ? "0" : "1"); }
     if (multi) { pOpen = opening ? id : ""; setPref("pOpen", pOpen); }
-    else if (view !== "printerview") { pSingleOpen = !pSingleOpen; setPref("pSingleOpen", pSingleOpen ? "1" : "0"); }
+    else { pSingleOpen = !pSingleOpen; setPref("pSingleOpen", pSingleOpen ? "1" : "0"); }
     if (opening) cam.open = !camOff();   // an unfolded card shows the camera, unless it was closed with its ×
     // the cards take their new height, the unfolded one fades its content in
     const before = new Map([...el.querySelectorAll(".pcard")].map((c) => [c.dataset.pid, c.getBoundingClientRect().height]));
@@ -215,31 +242,6 @@ function drawPrinter() {
   }));
   // the tiles of a folded card open it, like its head
   el.querySelectorAll(".pminitiles").forEach((t) => (t.onclick = () => t.closest(".pcard")?.querySelector(".phead.fold")?.click()));
-  el.querySelectorAll("[data-light]").forEach((lb) => (lb.onclick = async (e) => {
-    e.stopPropagation();
-    const p = list.find((x) => x.id === lb.dataset.light), on = p.light !== "on"; lb.disabled = true;
-    try { await api("api/printer/light", { method: "POST", body: { on, printer: p.id } }); p.light = on ? "on" : "off"; drawPrinter(); setTimeout(loadPrinter, 2500); }
-    catch (err) { toast(err.message); lb.disabled = false; }
-  }));
-  // the printer's plug in Home Assistant (Options › Home Assistant); off while it prints only after asking
-  el.querySelectorAll("[data-plug]").forEach((pb) => (pb.onclick = async (e) => {
-    e.stopPropagation();
-    const p = list.find((x) => x.id === pb.dataset.plug), on = p.plug?.state !== "on";
-    pb.disabled = true;
-    const send = (force) => api("api/printer/plug", { method: "POST", body: { printer: p.id, on, force } });
-    try {
-      // the server knows whether it prints: only then it asks back, and off goes through after a yes
-      await send(false).catch(async (err) => {
-        const printing = err.message === tr("The printer is printing");
-        if (!printing && err.message !== tr("The printer's state is unknown: switch it off anyway?")) throw err;
-        const q = printing ? L("{0} is printing. Switch its plug off anyway? The print will be lost.", p.printer_name)
-          : L("The state of {0} is unknown: it could be printing. Switch its plug off anyway?", p.printer_name);
-        if (!await ask(q, { warn: true, title: L("Switch plug off"), ok: L("Switch off") })) throw null;
-        return send(true);
-      });
-      p.plug.state = on ? "on" : "off"; drawPrinter(); setTimeout(loadPrinter, 3000);
-    } catch (err) { if (err) toast(err.message); pb.disabled = false; }
-  }));
   el.querySelectorAll(".pcheck li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`api/spools/${li.dataset.spool}`))));
   // the × on a finished or failed print: hidden until the next print starts (the server remembers it)
   el.querySelectorAll("[data-jobhide]").forEach((b) => (b.onclick = async (e) => {
@@ -269,43 +271,8 @@ function drawPrinter() {
   if (d) d.ontoggle = () => { rackOpen = d.open; setPref("rackOpen", rackOpen ? "1" : "0"); };
   el.querySelectorAll("details.pextd").forEach((x) => (x.ontoggle = () => { if (x.open !== (x.dataset.o === "1")) { x.dataset.o = x.open ? 1 : 0; extOpen = x.open ? "1" : "0"; setPref("extOpen", extOpen); } }));
   fitJobNames();
-  syncCam();
+  syncCam(); strip.draw();
 }
-setInterval(() => { if (!document.hidden && (view === "storage" || view === "printerview" || cam.pip)) loadPrinter(); }, 10000);
-// phones: the printer card has its own page in the menu instead of sitting in the storage view
-// there everything is unfolded (card, camera, AMS); the camera stops again when the page is left
-function placePrinter() {
-  const el = $("#printer"), ams = $("#ams"), page = $("#printerview");
-  if (view === "printerview") {
-    if (el.parentElement !== page) { page.append(el, ams); cam.open = !camOff(); }
-  } else if (el.parentElement === page) $("#panel").after(el, ams);   // the camera stops by itself while its card is out of sight
-  if (printerData) drawPrinter();
-  if (overview) drawAms();
-}
-// to the printer card, unfolded: on phones its own page, wide the card in the storage view. ctl: and its window "Control",
-// of a printer that can be controlled (also as links: "view:printerview", "view:control")
-function showPrinter(ctl = false) {
-  const list = printersShown().filter((p) => p.connected), can = (p) => lanCtl(p.id) && p.ctl, page = NARROW_STORAGE.matches ? "printerview" : "storage";
-  const mine = list.filter((p) => !ctl || can(p)), p = mine.find((x) => x.id === pOpen) || mine[0] || list[0];
-  if (p) { if (shownPrinter()?.id !== p.id) cam.open = !camOff(); pOpen = p.id; pSingleOpen = true; pPageShut = false; }
-  showView(page); if (view !== page) return;       // something is still being edited: asked first
-  const r = $("#printer").getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight / 2) $("#printer").scrollIntoView({ block: "start" });
-  if (ctl && p && can(p)) openCtl(p.id);
-}
-// wide (turned, unfolded) the printer sits in the storage view; narrow again, its own page comes back if nothing else was opened meanwhile
-let printerBack = null;
-NARROW_STORAGE.addEventListener?.("change", (e) => {
-  if (!e.matches && view === "printerview") { printerBack = scrollY; showView("storage"); }
-  else if (e.matches && printerBack != null && view === "storage") { const y = printerBack; printerBack = null; showView("printerview"); requestAnimationFrame(() => window.scrollTo(0, y)); }
-  else printerBack = null;
-  placeClimate();
-});
-// phones: the climate card sits below the cabinets instead of above them
-function placeClimate() {
-  const c = $("#climate");
-  if (NARROW_STORAGE.matches) { if (c.parentElement !== $("#storage")) $("#logwrap").before(c); }
-  else if (c.parentElement !== $(".side")) $(".side").append(c);
-}
-placeClimate();
+setInterval(() => { if (!document.hidden) loadPrinter(); }, 10000);      // the strip shows the printers on every page
 loadPrinter();
 

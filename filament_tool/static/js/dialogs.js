@@ -156,7 +156,7 @@ const askConfirm = (text, o) => ask(text, o);
     if (e.touches.length > 1) return;
     const t = e.target, b = document.body.classList;
     if (t.closest?.("#tabbar")) return e.preventDefault();   // a swipe on the tab bar scrolled the page behind it
-    const box = t.closest?.(".dlgwrap, .swzoom, #wizard") || (b.contains("sheet") && t.closest?.("aside#panel")) || (b.contains("navopen") && t.closest?.("#nav, #navdim"));
+    const box = t.closest?.(".dlgwrap, .swzoom, #wizard") || t.closest?.("#stripcard") || (b.contains("navopen") && t.closest?.("#nav, #navdim"));
     if (!box || getComputedStyle(box).position !== "fixed") return;
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
     if (Math.abs(dy) <= Math.abs(dx)) return;   // sideways: rows of chips and the like scroll as before
@@ -174,16 +174,14 @@ const askConfirm = (text, o) => ask(text, o);
     e.preventDefault();
   }, { passive: false });
 }
-// 1.1: the spool card comes and goes with a movement. Phones: the sheet glides up from the bottom and back down
-// (a gap keeps the place of the small panel, so the page does not jump). Wider screens: the panel takes its new size
-// at once and only its content fades (animating the height made every glass card below re-blur each frame and stutter
-// in WebKit). Redraws of an open card (refresh, edits) stay still.
+// 1.1: the spool card comes and goes with a movement. Phones: it is the card above the bar (stripcard.js), wide the column
+// opens (stripfold.js). Redraws of an open card (refresh, edits) stay still, another spool fades over.
 function render() {
   const el = $("#panel");
   if (el._leave) { if (!panel) return; el._leave(); }   // a card is leaving: let it, unless a new one opens
   const had = !!el._card, calm = CALM.matches || !el.getClientRects().length;
   if (had && !panel && !calm) return leaveCard(el);
-  const r0 = el.getBoundingClientRect(), cs0 = getComputedStyle(el), inFlow = cs0.position !== "fixed";
+  const cs0 = getComputedStyle(el);
   // another spool (scanned, or tapped) while a card is open: its content fades in instead of jumping
   const key = panel ? [panel.kind, panel.spool?.id, panel.product?.id, panel.tag?.tray_uid].join("|") : "", swap = had && panel && el._key !== key && !calm;
   // the old card stays as a copy on top and fades out, the new one fades in: only opacity, which the graphics chip does
@@ -192,9 +190,9 @@ function render() {
   if (ghost) ghost.append(...[...el.children].filter((x) => !x.matches(".sheetclose")).map((x) => x.cloneNode(true)));
   const top0 = el.scrollTop;
   paint(); el._card = !!panel; el._key = key;
-  if (!had && panel && inFlow && sheetMode(el)) holdPlace(el, r0.height, cs0);
   if (!had && panel && !calm) enterCard(el);
   else if (swap) {
+    if (strip.phone()) strip.el.host.scrollTop = 0;
     ghost.style.cssText = `position:absolute;inset:0;overflow:hidden;padding:${cs0.padding};pointer-events:none;z-index:2`;
     if (getComputedStyle(el).position === "static") ghost.style.cssText = "display:none";
     el.append(ghost); ghost.scrollTop = top0;
@@ -204,44 +202,24 @@ function render() {
       x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 200, delay: 40, easing: "ease-out", fill: "backwards" }));
   }
 }
-const sheetMode = (el) => getComputedStyle(el).position === "fixed";
-// the small panel became the sheet: an empty block of its size stays where it was (removed when the sheet closes)
-function holdPlace(el, h, cs) {
-  const gap = document.createElement("div"); gap.className = "panelgap"; gap.setAttribute("aria-hidden", "true");
-  Object.assign(gap.style, { height: h + "px", marginTop: cs.marginTop, marginBottom: cs.marginBottom });
-  el.after(gap);
-}
+// phones: the card covers the lower half of the page
+const sheetMode = () => tabbarOn() && !!panel;
+const panelParts = (el) => [...el.children].filter((x) => !x.matches(".sheetclose"));
 function enterCard(el) {
-  if (sheetMode(el)) { el.animate([{ transform: "translateY(105%)" }, { transform: "none" }], { duration: 440, easing: "cubic-bezier(.32,.72,0,1)" }); return; }
-  const parts = [...el.children].filter((x) => !x.matches(".sheetclose"));
-  parts.forEach((x) => x.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.3,1)" }));
+  panelParts(el).forEach((x) => x.animate([{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { duration: 220, easing: "cubic-bezier(.2,.8,.3,1)" }));
 }
 function leaveCard(el) {
-  el._card = false; el.style.pointerEvents = "none";
-  const sheet = sheetMode(el), anims = [];
-  let live = true;
-  const done = (now) => {
-    if (!live) return; live = false; el._leave = null;
-    anims.forEach((a) => a.cancel()); el.style.pointerEvents = "";
-    if (now) return;                                   // a new card takes over (render goes on)
-    paint();
-    if (!sheet) [...el.children].forEach((x) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: "ease-out" }));
-  };
-  el._leave = () => done(true);
-  if (sheet) anims.push(el.animate([{ transform: "none" }, { transform: "translateY(105%)" }], { duration: 280, easing: "cubic-bezier(.4,0,1,1)", fill: "forwards" }));
-  else [...el.children].forEach((x) => anims.push(x.animate([{ opacity: 1 }, { opacity: 0, transform: "translateY(-4px)" }], { duration: 120, easing: "ease-in", fill: "forwards" })));
-  const end = () => done(false);
-  anims[0] ? (anims[0].onfinish = end) : end();
-  setTimeout(end, 450);   // never stay half gone (a hidden tab fires onfinish late)
+  if (strip.phone()) return strip.leave(el);
+  el._card = false; paint();      // the column closes at once, a copy of the card fades out in it (stripfold.js)
 }
 const noReader = () => ["missing", "disconnected"].includes(overview?.reader?.status) && !overview?.wreaders?.paired && !scales().length;
-function paint() {
+const paint = () => strip.paint();      // calls paintPanel, with the movement around it
+function paintPanel() {
   const p = panel, el = $("#panel");
   document.body.classList.toggle("sheet", !!p);
-  if (!p) document.querySelectorAll(".panelgap").forEach((g) => g.remove());
   if (deliv) drawDelivery();      // a scanned spool of the delivery shows up there before it is stored
   if (!p) {
-    el.innerHTML = `<div class="idle"><span class="big" aria-hidden="true">◎</span><h3>${T("idleTitle")}</h3></div>${noReader() ? `<button type="button" class="small byhand" id="byhand">${esc(L("Add manually"))}</button>` : ""}`;
+    el.innerHTML = `<div class="idle"><span class="big" aria-hidden="true">◎</span><h3>${weighing.loose() ? esc(L("Turn the spool until it beeps")) : T("idleTitle")}</h3></div>${noReader() ? `<button type="button" class="small byhand" id="byhand">${esc(L("Add manually"))}</button>` : ""}`;
     if ($("#byhand")) $("#byhand").onclick = () => openOpt("manualtool");
     return;
   }
@@ -249,10 +227,8 @@ function paint() {
   else if (p.kind === "new") renderNew(el, p);
   else if (p.kind === "unmapped") renderUnmapped(el, p);
   else if (p.kind === "plain") renderPlain(el, p);
-  // on phones the panel is a bottom sheet, closed with ×
   el.insertAdjacentHTML("afterbegin", `<button class="sheetclose" aria-label="${T("close")}">×</button>`);
   el.querySelector(".sheetclose").onclick = () => { panel = null; render(); highlight(null); };
-  if (matchMedia("(max-width: 700px)").matches) el.scrollTop = 0;
 }
 addEventListener("keydown", (e) => {   // Esc closes the spool card like the ×
   if (e.key !== "Escape" || !panel || tour || document.body.classList.contains("wizopen") || e.target.closest?.("input, textarea, select")) return;

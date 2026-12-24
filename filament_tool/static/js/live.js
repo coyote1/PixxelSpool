@@ -48,13 +48,13 @@ function connectLive() {
       const had = new Set(scales().map((c) => c.id)), clocks = () => overview?.wreaders?.clocks || [], hadClock = new Set(clocks().map((c) => c.id));
       if (overview) overview.wreaders = msg;
       setReader(overview?.reader || {}); drawWreaders(); drawToday();
-      if (had.size || scales().length) { if (scaleSig() !== scaleWas) { scaleWas = scaleSig(); drawAms(); drawPrinter(); } else scaleNums(); }
+      if (had.size || scales().length) { if (scaleSig() !== scaleWas) { scaleWas = scaleSig(); drawAms(); drawPrinter(); } else scaleNums(); weighing.live(); }
       const fresh = scales().find((c) => !had.has(c.id));      // just paired: set it up right away
       if (fresh && view === "tools" && !document.querySelector(".dlgwrap > .dlg:not(.listdlg)")) setupScale(fresh.id);
       const clock = clocks().find((c) => !hadClock.has(c.id));
       if (clock && view === "tools") drawWreaders().then(() => { if (!document.querySelector(".dlgwrap > .dlg:not(.listdlg)")) setupClock(clock.id); });
     }
-    if (msg.type === "scan") { beep(true); await refresh(); handleScan(msg.result); }
+    if (msg.type === "scan") { beep(true); await refresh(); handleScan({ ...msg.result, scale: msg.scale }); }
     if (msg.type === "readerror") { beep(false); if (readerTest.on) showTestScan(null, msg.detail); }
     if (msg.type === "testscan") { beep(true); showTestScan(msg.tag); }
     if (msg.type === "sticker") { beep(msg.state === "ok"); stickerState(msg); }

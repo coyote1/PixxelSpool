@@ -31,18 +31,18 @@ let view = "storage", catalogData = null;
 const pref = (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } };
 try { ordOpenIds = JSON.parse(pref("ordOpenIds", "[]")) || []; } catch { ordOpenIds = []; }
 const setPref = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-let amsOpen = pref("amsOpen", "0") === "1", amsPageShut = pref("amsPageShut", "0") === "1", logOpen = pref("logOpen", "0") === "1", cabMode = pref("cabMode", "compact");
+let amsOpen = pref("amsOpen", "0") === "1", logOpen = pref("logOpen", "0") === "1", cabMode = pref("cabMode", "compact");
 // phones: an iOS-style tab bar with the main views at the bottom; the others are under "More" (the menu).
 // Liquid Glass as in iOS 26: a floating glass capsule with a sliding lens behind the active tab and "More" as
 // its own round glass button; scrolling down shrinks the capsule to the active tab, scrolling up brings it back
-const TABBAR = ["storage", "printerview", "print", "shop"];
+const TABBAR = ["storage", "print", "shop"];      // the printers have a bar of their own above it (strip.js)
 (() => {
   const bar = document.createElement("nav"); bar.id = "tabbar"; bar.className = "tabbar";
   const cap = document.createElement("div"); cap.className = "tabcap";
   cap.innerHTML = '<span class="tabknob2" aria-hidden="true"></span>';
   for (const v of TABBAR) {
     const src = document.querySelector(`#nav [data-view="${v}"]`); if (!src) continue;
-    const b = src.cloneNode(true); b.classList.remove("phoneonly"); b.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); cap.append(b);
+    const b = src.cloneNode(true); b.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); cap.append(b);
   }
   bar.append(cap);
   bar.insertAdjacentHTML("beforeend", `<button id="tabmore" type="button" aria-expanded="false"><svg class="ico dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><svg class="ico xmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg><span>More</span></button>`);
@@ -311,18 +311,7 @@ function moveTabKnob(animate = false) {
 // header height as a CSS variable (the selection bar sticks right under it; the header wraps on narrow screens)
 const headRO = window.ResizeObserver && new ResizeObserver(() => document.documentElement.style.setProperty("--headh", $("header").offsetHeight + "px"));
 headRO?.observe($("header"));
-// touch screens with two columns (Duo unfolded, iPad): the left column scrolls with the page instead of on its own;
-// once its end is in view it stays there (sticky with a negative top), a short column stays right under the header
-{ const touchCols = matchMedia("(pointer: coarse) and (min-width: 761px)");
-  const sideTop = () => {
-    const side = $(".side"); if (!side || !touchCols.matches) return;
-    const head = $("header").offsetHeight + 12;
-    document.documentElement.style.setProperty("--sidetop", Math.min(head, innerHeight - side.offsetHeight - 6) + "px");
-  };
-  const sideRO = window.ResizeObserver && new ResizeObserver(sideTop);
-  sideRO?.observe($(".side")); sideRO?.observe($("header"));
-  addEventListener("resize", sideTop); touchCols.addEventListener?.("change", sideTop); }
-// the left column scrolls on its own (computer, no bar): its edges fade where more follows, so it does not look cut off
+// the unfolded column scrolls on its own (no bar): its edges fade where more follows, so it does not look cut off
 { const side = $(".side");
   const edges = () => {
     const rest = side.scrollHeight - side.clientHeight - side.scrollTop;
@@ -438,15 +427,14 @@ addEventListener("resize", () => { if (!segRaf) segRaf = requestAnimationFrame(s
 function showView(v) {
   if (v === "prints") return openPrints();      // the window "Prints" on the page Jobs (also as a link: "view:prints")
   if (v === "timelapses" || v === "recordings") { lapKind = v === "recordings" ? "rec" : "lapse"; return openPrints("lapse"); }
-  if (v === "control" || (v === "printerview" && !NARROW_STORAGE.matches)) return showPrinter(v === "control");
+  if (v === "control" || v === "printerview") return showPrinter(v === "control");      // no pages of their own
   if (v !== view && !leaveOk && (cabOpenEdits() || sortOpenEdits())) { moveTabKnob(true); leaveAsk(() => showView(v)); return; }
   const other = view !== v; view = v;
   closeListDlg(true);
   document.body.dataset.view = v;
   document.querySelectorAll("button[data-view]").forEach((b) => b.classList.toggle("on", b.dataset.view === v));
   moveTabKnob(true); syncTabbar();
-  for (const id of ["storage", "printerview", "print", "shop", "catalog", "statsview", "reorg", "tools"]) $("#" + id).hidden = v !== id;
-  placePrinter();
+  for (const id of ["storage", "print", "shop", "catalog", "statsview", "reorg", "tools"]) $("#" + id).hidden = v !== id;
   closeNav(); window.scrollTo(0, 0);
   if (v === "catalog") loadCatalog();
   if (v === "shop") { drawShopTabs(); loadOrders(); loadPrices(); drawBulk(); }
