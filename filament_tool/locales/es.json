@@ -4841,5 +4841,6 @@
  "Tunes the motors so that they run quieter": "Ajusta los motores para que hagan menos ruido",
  "Measures how the nozzles sit to each other": "Mide la posición de una boquilla respecto a la otra",
  "Measures the plate again while it is hot": "Vuelve a medir la placa en caliente",
- "Sets up the detection of clumps": "Ajusta la detección de grumos"
+ "Sets up the detection of clumps": "Ajusta la detección de grumos",
+ "Home": "Home"
 }

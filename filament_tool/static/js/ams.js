@@ -360,8 +360,7 @@ function openCtl(pid) {
   const zb = (s, ico) => `<button type="button" data-pmove="${s}" data-axis="Z" data-printer="${esc(p.id)}" ${p.home_z ? "" : "disabled"} title="${esc(L(s < 0 ? "Up {0} mm" : "Down {0} mm", Math.abs(s)))}" aria-label="${esc(L(s < 0 ? "Up {0} mm" : "Down {0} mm", Math.abs(s)))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MOVE_ICO[ico]}"/></svg><small>${Math.abs(s)}</small></button>`;
   const bed = `<div class="zcol"><span class="dlab">${esc(L(p.slinger ? "Z axis" : "Bed"))}</span>${zb(-10, "up2")}${zb(-1, "up")}${zb(1, "dn")}${zb(10, "dn2")}</div>`;
   const axes = active ? "" : `<div class="ctlmove"><div class="jog">${jb("Y", 10, 0, "t2")}${jb("Y", 1, 0, "t1")}${jb("Y", -1, 180, "b1")}${jb("Y", -10, 180, "b2")}${jb("X", -10, -90, "l2")}${jb("X", -1, -90, "l1")}${jb("X", 1, 90, "r1")}${jb("X", 10, 90, "r2")}
-    <button type="button" class="jhome${p.home_z ? "" : " need"}" data-phome="${esc(p.id)}" title="${esc(L("Home all axes"))}" aria-label="${esc(L("Home all axes"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg></button></div>${bed}</div>`
-    + (p.home_z ? "" : `<p class="sub ctlnote">${esc(L("Please press Home first."))}</p>`);
+    <button type="button" class="jhome${p.home_z ? "" : " need"}" data-phome="${esc(p.id)}" title="${esc(L(p.home_z ? "Home all axes" : "Please press Home first."))}" aria-label="${esc(L("Home all axes"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6 9.5V20h12V9.5"/></svg><span>${esc(L("Home"))}</span></button></div>${bed}</div>`;
   const ext = active ? "" : c.heat.filter((h) => h.part === "nozzle").map((h) => {
     const cold = (h.cur ?? 0) < 170, b = (v, ico, t) => `<button type="button" data-ctlext="${v}" data-nozzle="${h.nozzle}" ${cold ? "disabled" : ""} title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${MOVE_ICO[ico]}"/></svg>10 mm</button>`;
     return `<div class="dtile ctltile"><span class="dlab">${esc(tr(h.label))}</span>${cold ? `<small class="sub">${esc(L("at least {0}", fmtT(170)))}</small>` : ""}<span class="ctlpair">${b(-10, "up", L("Retract 10 mm"))}${b(10, "dn", L("Extrude 10 mm"))}</span></div>`;
@@ -377,16 +376,24 @@ function openCtl(pid) {
   const cal = active || !(c.calib || []).length ? "" : `<div class="optcard calcard"><p class="calask">${esc(L("What should the printer calibrate?"))}</p>${c.calib.map((s) => `<label class="calrow"><input type="checkbox" data-calstep="${s}"${s === "bed_hot" ? "" : " checked"}><span>${esc(L(CALIB[s][0]))}<small class="ohint">${esc(L(CALIB[s][1]))}</small></span></label>`).join("")}
     <button type="button" class="primary ctlcalgo" data-ctlcal="${esc(p.id)}">${esc(L("Start calibration"))}</button></div>`;
   const sec = (t, h, cls = "") => h ? `<section class="ctlsec"><h4 class="ctlh">${esc(t)}</h4>${cls ? `<div class="${cls}">${h}</div>` : h}</section>` : "";
-  // on a computer both columns end at about the same height: the calibration below the moves, the options below the
-  // extruder; while it prints there are no moves, then the options take their place. In one column (as wide as in
-  // control.css) both come last
-  const narrow = matchMedia("(max-width: 899px)").matches, optsec = sec(L("Print options"), opts, "ctlopts"), calsec = sec(L("Calibration"), cal, "ctlopts");
   // the live picture on top, the moves right below it: what the printer does is in sight
   const camOn = (SET().camera || "off") !== "off" && p.connected;
   // on a computer two columns: picture and moves on the left, temperatures, fans and extruder on the right
   const two = !!(camOn || axes), name = `${L("Control")} · ${p.printer_name || p.model || ""}`;
-  const done = ask(`<div class="ctldlg${two ? " two" : ""}" data-printer="${esc(p.id)}"><div class="ctlhead"><h3>${esc(name)}</h3><button type="button" class="sheetx" data-dc aria-label="${esc(L("Close"))}">×</button></div><div class="ctlcol">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}${narrow ? "" : active ? optsec : calsec}</div><div class="ctlcol">${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles temps")}${narrow ? optsec + calsec : active ? "" : optsec}</div></div>`, { block: true, noCancel: true, cls: `ctlwide${two ? " two" : ""}` });
+  // on a computer the calibration and the options stand side by side below both columns, their headings on one line; while
+  // it prints there are no moves, then the options take their place. In one column (as wide as in control.css) both come last
+  const one = !two || matchMedia("(max-width: 899px)").matches, optsec = sec(L("Print options"), opts, "ctlopts"), calsec = sec(L("Calibration"), cal, "ctlopts");
+  const below = active && !one ? "" : (one ? [optsec, calsec] : [calsec, optsec]).map((h) => h && `<div class="ctlcol ctlbelow">${h}</div>`).join("");
+  const done = ask(`<div class="ctldlg${two ? " two" : ""}" data-printer="${esc(p.id)}"><div class="ctlhead"><h3>${esc(name)}</h3><button type="button" class="sheetx" data-dc aria-label="${esc(L("Close"))}">×</button></div><div class="ctlcol">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}${active && !one ? optsec : ""}</div><div class="ctlcol">${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles temps")}</div>${below}</div>`, { block: true, noCancel: true, cls: `ctlwide${two ? " two" : ""}` });
   [...document.querySelectorAll(".ctlwide .sheetx")].pop()?.focus({ preventScroll: true });
+  if (axes && !p.home_z) {      // once it knows where its axes are, the arrows work
+    const move = [...document.querySelectorAll(".ctlwide .ctlmove")].pop(), look = setInterval(() => {
+      if (!(printerData?.printers || []).find((x) => x.id === pid)?.home_z) return;
+      clearInterval(look); move.querySelectorAll("[data-pmove]").forEach((x) => { x.disabled = false; });
+      const h = move.querySelector(".jhome"); h.classList.remove("need"); h.title = L("Home all axes");
+    }, 1000);
+    done.then(() => clearInterval(look));
+  }
   const img = [...document.querySelectorAll(".ctlwide .ctlcam img")].pop(); if (!img) return;
   cam.dlg = p.id; syncCam();   // the card's picture pauses: one stream is enough
   let ac = null, open = true;

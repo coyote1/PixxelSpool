@@ -4841,5 +4841,6 @@
  "Tunes the motors so that they run quieter": "Stemt de motoren af zodat ze stiller lopen",
  "Measures how the nozzles sit to each other": "Meet hoe de nozzles ten opzichte van elkaar staan",
  "Measures the plate again while it is hot": "Meet de plaat nog eens als die heet is",
- "Sets up the detection of clumps": "Stelt de detectie van klonten in"
+ "Sets up the detection of clumps": "Stelt de detectie van klonten in",
+ "Home": "Home"
 }
