@@ -53,6 +53,12 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **A cancelled print** counts what was printed, also when the printer then reports 0 %.
 - **A printer that is switched off** is “Printer offline” with the time it was last seen, not a technical error. The time is there once it was connected with this version.
 - **Model of a printer:** its serial number decides, so an H2C is no longer shown as “H2C H2D”.
+- **Planned prints:** a printer that shows an error is not started, neither is one that printed something else in the meantime. If PixxelSpool restarts at that very moment, the print is not lost without a word.
+- **Drying before a planned print** follows the more delicate material when the booked spool and the printer disagree, and it ends when the print is taken out of the queue.
+- **An AMS that was unplugged** disappears after two minutes, and a new printer at the same entry no longer shows what the old one had loaded.
+- **Weighed amounts** of a failed print come off the spool exactly as entered.
+- **Spool taken out while PixxelSpool did not see it:** its prints stay booked on it.
+- **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

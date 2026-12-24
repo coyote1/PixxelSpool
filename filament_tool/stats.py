@@ -57,11 +57,12 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
     return detail, round(grams, 1), (round(cost, 2) if known and rows else None)
 
 
-def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = "", also: tuple = ()) -> None:
+def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = "", also: tuple = (), real: bool = False) -> None:
     """Spools the AMS doesn't measure are used up here by the print: the ones assigned by hand (no Bambu tag), all in
     an AMS lite and those that were weighed (their weight counts, not the AMS). ts: when the print ended (empty = now); whoever was weighed or went into the AMS lite after it has that
     print already in its remaining amount. also: spools that were assigned by hand during the print and may be out of the
-    AMS by now. Each row notes in "used" whether it was counted off and in "off" how many points, for a later correction."""
+    AMS by now. Each row notes in "used" whether it was counted off and in "off" how many points, for a later correction.
+    real: the amounts were weighed (learning.weighed), they come off as they are."""
     from .amsmatch import use_grams
     from .logic import get_spool
     ts = ts or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -80,7 +81,7 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
             counts = False
         if counts:
             if sign > 0:
-                f = yield_of(conn, sp["line_id"])
+                f = 1 if real else yield_of(conn, sp["line_id"])
                 if f != 1:
                     d["per"] = f
                 d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f)
@@ -96,7 +97,7 @@ def swap_spool(conn: sqlite3.Connection, slot: str, wrong: int, right: Optional[
     the right one (None: not known). Only this one print: what was printed from it later, as the spool a print began with, is no guess."""
     since = conn.execute("SELECT MAX(ts) FROM events WHERE spool_id = ? AND action = 'to_ams'", (wrong,)).fetchone()[0]
     found = []
-    for r in conn.execute("SELECT id, ts, detail FROM prints WHERE ts >= ?", (since or "9",)).fetchall():
+    for r in conn.execute("SELECT id, ts, state, note, skipped, detail FROM prints WHERE ts >= ?", (since or "9",)).fetchall():
         try:
             detail = json.loads(r["detail"] or "[]")
             found += [(r, detail, i) for i, d in enumerate(detail) if d.get("spool_id") == wrong]
@@ -110,7 +111,7 @@ def swap_spool(conn: sqlite3.Connection, slot: str, wrong: int, right: Optional[
         return
     _use_bound(conn, [d], -1, r["ts"], _by_hand([d]))
     new = _book(conn, [{**d, "spool_id": right}])[0]
-    _use_bound(conn, new, 1, r["ts"])
+    _use_bound(conn, new, 1, r["ts"], real=learning.weighed(r))
     detail[i] = new[0]
     costs = [x.get("cost") for x in detail]
     conn.execute("UPDATE prints SET detail = ?, cost = ? WHERE id = ?", (json.dumps(detail), None if None in costs else round(sum(costs), 2), r["id"]))
@@ -150,22 +151,24 @@ def learn(conn: sqlite3.Connection) -> None:
         "AND (ran_g IS NULL OR ran_out >= datetime('now', 'localtime', '-60 days'))")}
     if not want:
         return
-    sums, start = dict.fromkeys(want, 0.0), {}
+    sums, real, start = dict.fromkeys(want, 0.0), dict.fromkeys(want, 0.0), {}
     unknown = []
-    for r in conn.execute("SELECT ts, note, detail FROM prints").fetchall():
+    for r in conn.execute("SELECT ts, state, note, skipped, detail FROM prints").fetchall():
         if r["note"] == "file":
             unknown.append(r["ts"])
         try:
             for d in json.loads(r["detail"] or "[]"):
                 if d.get("spool_id") in sums:
                     sums[d["spool_id"]] += float(d.get("grams") or 0)
+                    real[d["spool_id"]] += float(d.get("grams") or 0) if learning.weighed(r) else 0
                     start[d["spool_id"]] = min(r["ts"], start.get(d["spool_id"], r["ts"]))
         except (ValueError, TypeError, AttributeError):
             continue
     for sid, sp in want.items():
         # full at first: either the AMS or a weighing said so, or the first thing known of it is a print counted off
         first = conn.execute("SELECT remain_pct, datetime(ts, '+5 seconds') AS ts FROM usage WHERE spool_id = ? ORDER BY id LIMIT 1", (sid,)).fetchone()
-        whole = sp["opened_at"] and (not first or first["remain_pct"] >= 97 or first["ts"] >= start.get(sid, "9")) and not any(sp["opened_at"] <= t <= sp["ran_out"] for t in unknown)
+        whole = sp["opened_at"] and (not first or first["remain_pct"] >= 97 or first["ts"] >= start.get(sid, "9")) and not any(sp["opened_at"] <= t <= sp["ran_out"] for t in unknown) \
+            and real[sid] <= sums[sid] * learning.FAILED      # weighed by hand: says nothing about the print files
         conn.execute("UPDATE spools SET ran_g = ? WHERE id = ?", (round(sums[sid], 1) if whole and sums[sid] > 0 else None, sid))
 
 
@@ -242,7 +245,7 @@ def fill_print(conn: sqlite3.Connection, task: str, rows: list, share: float = 1
 def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
     """Amounts entered by hand (or taken from a .gcode.3mf) for a print whose file could not be read.
     rows: [{spool_id, grams}]. Spools the AMS doesn't measure are used up by the difference to what was booked before."""
-    r = conn.execute("SELECT ts, detail FROM prints WHERE id = ?", (print_id,)).fetchone()
+    r = conn.execute("SELECT ts, state, skipped, detail FROM prints WHERE id = ?", (print_id,)).fetchone()
     if not r:
         return False
     try:
@@ -264,7 +267,7 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
                           **{k: was[k] for k in ("until", "due") if k in was}})
     _use_bound(conn, old, -1, r["ts"], _by_hand(old))
     detail, grams, cost = _book(conn, clean)
-    _use_bound(conn, detail, 1, r["ts"], _by_hand(old))      # also when it is out of the AMS by now
+    _use_bound(conn, detail, 1, r["ts"], _by_hand(old), learning.weighed({**dict(r), "note": "hand"}))      # also when it is out of the AMS by now
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = ? WHERE id = ?",
                  (json.dumps(detail), grams, cost, "hand" if clean else None, print_id))
     learn(conn)
@@ -724,12 +727,13 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     (stock and spending belong to no printer; this_month and prints_all of the overview are always of all)."""
     from . import amsdry, energy
     energy.fill(conn)
+    fill_costs(conn)
+    conn.commit()       # from here on it only reads: adding everything up takes a while, nobody has to wait for it to write
     w, a = _pf(printer)
     custom = bool(_day(frm) or _day(to))
     frm, to = period(frm, to)
     # prints.ts is "YYYY-MM-DD HH:MM:SS". STA-4: the default range is the 12 months of the bars, for the lists and totals too
     lo, hi = frm or ("0000-00-00" if custom else _months()[0] + "-01"), to + " 99"
-    fill_costs(conn)
     spools = [dict(r) for r in conn.execute(SPOOL_SELECT)]
     active = [s for s in spools if s["status"] != "empty"]
     by_mat: dict = {}

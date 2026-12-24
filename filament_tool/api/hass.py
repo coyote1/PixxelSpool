@@ -215,7 +215,7 @@ def ha_state(request: Request):
     stats = ov.get("stats") or {}
     q = queue.view()
     with db.session() as conn:
-        shop = insights.all_insights(conn)["shopping"]
+        shop = insights.shop_view(conn)
         gone = [r for r in queries.used_up(conn, 500) if (r.get("emptied_at") or r.get("updated_at") or "") >= time.strftime("%Y-%m-%d", time.localtime(time.time() - 86400))]
     nm = lambda p: " ".join(x for x in (p.get("line"), (p.get("name_de") if lang == "de" else p.get("name_en")) or p.get("color_name")) if x)
     col = lambda p: {"name": nm(p), "hex": p.get("hex"), "product": p.get("product_id") or p.get("id")}      # "low" lists spools, the others colors

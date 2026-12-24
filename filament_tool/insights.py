@@ -81,7 +81,8 @@ def consumption(conn: sqlite3.Connection) -> dict:
     per60: dict = {}        # grams per color in the last REACH_DAYS days, for "lasts about …"
     since30 = (datetime.now() - timedelta(days=30)).strftime("%Y-%m-%d")
     since60 = (datetime.now() - timedelta(days=REACH_DAYS)).strftime("%Y-%m-%d")
-    for r in conn.execute("SELECT ts, grams, detail FROM prints ORDER BY ts"):
+    of = {r[0]: r[1] for r in conn.execute("SELECT id, product_id FROM spools")}
+    for r in conn.execute("SELECT ts, grams, CASE WHEN ts >= ? THEN detail END AS detail FROM prints ORDER BY ts", (since60,)):
         months[r["ts"][:7]] = months.get(r["ts"][:7], 0) + (r["grams"] or 0)
         if r["ts"][:10] < since60:
             continue
@@ -90,12 +91,11 @@ def consumption(conn: sqlite3.Connection) -> dict:
         except ValueError:
             continue
         for d in detail:
-            sp = conn.execute("SELECT product_id FROM spools WHERE id = ?", (d.get("spool_id"),)).fetchone() if d.get("spool_id") \
-                else {"product_id": d["product_id"]} if d.get("product_id") else None      # a deleted spool: its color (STA-2)
-            if sp:
-                per60[sp["product_id"]] = per60.get(sp["product_id"], 0) + (d.get("grams") or 0)
+            pid = of.get(d["spool_id"]) if d.get("spool_id") else d.get("product_id")      # a deleted spool: its color (STA-2)
+            if pid:
+                per60[pid] = per60.get(pid, 0) + (d.get("grams") or 0)
                 if r["ts"][:10] >= since30:
-                    per_product[sp["product_id"]] = per_product.get(sp["product_id"], 0) + (d.get("grams") or 0)
+                    per_product[pid] = per_product.get(pid, 0) + (d.get("grams") or 0)
     top = []
     for pid, g in sorted(per_product.items(), key=lambda x: -x[1])[:10]:
         p = conn.execute("SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?",
@@ -118,7 +118,8 @@ def consumption(conn: sqlite3.Connection) -> dict:
             "top30": top, "grams30": round(grams30), "since": first, "rate": rate, "rate_days": days}
 
 
-def all_insights(conn: sqlite3.Connection) -> dict:
+def shop_view(conn: sqlite3.Connection) -> dict:
+    """The shopping list as the pages show it."""
     st = settings.load()
     shop, mine = shoplist.shopping(conn, st), shoplist.noted(conn, st)
     if creditbook.book_credits():                      # #170: after noted(): arrived orders have left the list by now
@@ -143,5 +144,10 @@ def all_insights(conn: sqlite3.Connection) -> dict:
     refills = conn.execute("SELECT COUNT(*) FROM spools WHERE is_refill = 1 AND status = 'stored'").fetchone()[0]
     from .queries import line_info
     bulk_lines = sorted(k for k, v in (line_info().get("lines") or {}).items() if v.get("bulk"))   # lines with the shop's volume discount
-    return {"shopping": {**shop, "noted": mine, "arrived": shoplist.arrived(conn, st, mine), "refills_stored": refills, "bulk_lines": bulk_lines,
-                         "goods_orders": orderbook.running_goods(st)}, "drying": drying.drying(conn, st), "containers": drying.containers(conn, st), "usage": consumption(conn)}
+    return {**shop, "noted": mine, "arrived": shoplist.arrived(conn, st, mine), "refills_stored": refills, "bulk_lines": bulk_lines,
+            "goods_orders": orderbook.running_goods(st)}
+
+
+def all_insights(conn: sqlite3.Connection) -> dict:
+    shop, st = shop_view(conn), settings.load()
+    return {"shopping": shop, "drying": drying.drying(conn, st), "containers": drying.containers(conn, st), "usage": consumption(conn)}

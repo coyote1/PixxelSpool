@@ -90,6 +90,7 @@ def book(conn: sqlite3.Connection, print_id: int, used: float) -> None:
 def fill(conn: sqlite3.Connection) -> None:
     """Prints and dryings measured before a price was entered get their cost with the first one."""
     p = price()
-    if p:
-        conn.execute("UPDATE prints SET power_cost = ROUND(kwh * ?, 4) WHERE kwh IS NOT NULL AND power_cost IS NULL", (p,))
-        conn.execute("UPDATE dryings SET power_cost = ROUND(kwh * ?, 4) WHERE kwh IS NOT NULL AND power_cost IS NULL", (p,))
+    for t in ("prints", "dryings") if p else ():
+        # looked for first: an UPDATE takes the write lock, also when there is nothing to do
+        if conn.execute(f"SELECT 1 FROM {t} WHERE kwh IS NOT NULL AND power_cost IS NULL LIMIT 1").fetchone():
+            conn.execute(f"UPDATE {t} SET power_cost = ROUND(kwh * ?, 4) WHERE kwh IS NOT NULL AND power_cost IS NULL", (p,))

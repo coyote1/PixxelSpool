@@ -83,7 +83,7 @@ def queue_add(payload: dict = Body()):
     return {"id": qid, **view()}
 
 
-def _plan(conn, qid: int, payload: dict) -> None:
+def _plan(conn, qid: int, payload: dict, prs: list, marks: dict) -> None:
     if payload["start_at"] is None:
         printqueue.unplan(conn, qid)
         return
@@ -94,9 +94,9 @@ def _plan(conn, qid: int, payload: dict) -> None:
         raise ValueError("No longer in the queue")
     if pid not in printers:
         raise ValueError("Printer is not connected")
-    if pid not in printqueue.plan([{**e, "meta": archive.meta(e["sha"]), "printer": None}], _queue_printers())["entries"][qid]["fits"]:
+    if pid not in printqueue.plan([{**e, "meta": archive.meta(e["sha"]), "printer": None}], prs)["entries"][qid]["fits"]:
         raise ValueError("Sliced for another printer model")
-    printqueue.plan_at(conn, qid, payload["start_at"], pid, planned.mark(pid) if payload.get("clear") is True and planned.free(pid) else None,
+    printqueue.plan_at(conn, qid, payload["start_at"], pid, marks.get(pid) if payload.get("clear") is True else None,
                        payload.get("dry"))
 
 
@@ -115,22 +115,31 @@ def queue_drying(qid: int, on: str = ""):
 def queue_change(qid: int, payload: dict = Body()):
     """{printer, copies, prefer}; {start_at: seconds since 1970, on: printer, clear: the build plate is empty,
     dry: hours the AMS dries before}: it starts by itself then (start_at null: no more); {clear: true}: the build plate of a planned print is empty again."""
-    for pid in list(control.start_pending):     # it may write to the database itself, not within the session below
-        control.starting(pid)
+    # looked at before the session below: control.starting may write to the database itself. The mark first: a print that begins
+    # after it makes it an old one
+    prs, marks, busy = _queue_printers(), {}, set()
+    for pid in list(printers):
+        m = planned.mark(pid)
+        if planned.free(pid):
+            marks[pid] = m
+        elif planned.busy(pid):
+            busy.add(pid)
     try:
         with db.session(write=True) as conn:
+            was = next((r for r in printqueue.planned(conn) if r["id"] == qid), None)
             printqueue.change(conn, qid, payload)
             if "start_at" in payload:
-                _plan(conn, qid, payload)
+                _plan(conn, qid, payload, prs, marks)
             elif payload.get("clear") is True:
                 row = next((r for r in printqueue.planned(conn) if r["id"] == qid), None)
-                if row and not planned.free(row["printer"]):
-                    raise ValueError("The printer is still printing" if planned.busy(row["printer"]) else "Printer is not connected")
+                if row and row["printer"] not in marks:
+                    raise ValueError("The printer is still printing" if row["printer"] in busy else "Printer is not connected")
                 if row:
                     signin.adv_check()
-                    printqueue.set_clear(conn, qid, planned.mark(row["printer"]))
+                    printqueue.set_clear(conn, qid, marks[row["printer"]])
     except ValueError as e:
         raise logic.InventoryError(str(e))
+    planned.dropped(was)
     broadcast({"type": "queue"})
     return view()
 
@@ -146,10 +155,12 @@ def queue_order(payload: dict = Body()):
 @router.delete("/api/queue/{qid}")
 def queue_remove(qid: int):
     with db.session(write=True) as conn:
+        was = next((r for r in printqueue.planned(conn) if r["id"] == qid), None)
         printqueue.remove(conn, qid)
     for pid, row in list(control.sent_entry.items()):     # removed while its print starts: it does not come back when that fails
         if row["id"] == qid:
             control.sent_entry.pop(pid, None)
+    planned.dropped(was)
     broadcast({"type": "queue"})
     return view()
 
@@ -200,12 +211,13 @@ def start_next(pid: str) -> str:
     return e["name"]
 
 
-def start_entry(e: dict, pid: str) -> None:
+def start_entry(e: dict, pid: str, plan: bool = False) -> None:
+    """plan: it starts by itself at its time (planned.py)."""
     pick, why = pick_slots(e, pid)
     if pick is None:
         raise logic.InventoryError(why)
-    printfiles.archive_print(e["sha"], {"printer": pid, "plate": e["plate"], "slots": {str(k): v for k, v in pick.items()},
-                                        "bed_leveling": "auto", "timelapse": False, "queue": e["id"]})
+    printfiles.send_print(e["sha"], {"printer": pid, "plate": e["plate"], "slots": {str(k): v for k, v in pick.items()},
+                                     "bed_leveling": "auto", "timelapse": False, "queue": e["id"]}, auto=True, plan=e if plan else None)
 
 
 @router.post("/api/queue/next")

@@ -45,8 +45,14 @@ def note(conn: sqlite3.Connection, spool_id: int, g: float, src: str) -> None:
     refresh(conn, spool_id)
 
 
+def weighed(r) -> bool:
+    """The amounts of this print were weighed: the page asks for that when a print failed or objects were skipped. Real
+    grams, not those of a print file. (Entered by hand for a print that was finished, they come from the slicer.)"""
+    return r["note"] == "hand" and (r["state"] != "finish" or bool(r["skipped"]))
+
+
 def _prints(conn: sqlite3.Connection, ids: set, since: str) -> tuple:
-    """({spool: [(start, end, grams, failed, weighed during it)]}, when prints without amounts ran [(start, end)])."""
+    """({spool: [(start, end, grams, failed, the spool was weighed during it, its amounts were weighed)]}, when prints without amounts ran [(start, end)])."""
     by: dict = {}
     unknown = []
     for r in conn.execute("SELECT ts, state, note, minutes, skipped, detail FROM prints WHERE ts >= ?", (since,)):
@@ -59,16 +65,17 @@ def _prints(conn: sqlite3.Connection, ids: set, since: str) -> tuple:
             unknown.append((start, r["ts"]))
         for d in rows if isinstance(rows, list) else []:
             if isinstance(d, dict) and d.get("spool_id") in ids:
-                by.setdefault(d["spool_id"], []).append((start, r["ts"], float(d.get("grams") or 0), r["state"] != "finish" or bool(r["skipped"]), "due" in d))
+                by.setdefault(d["spool_id"], []).append((start, r["ts"], float(d.get("grams") or 0), r["state"] != "finish" or bool(r["skipped"]), "due" in d, weighed(r)))
     return by, unknown
 
 
-def _stretch(a, b, times: list, prints: list, unknown: list) -> Optional[float]:
-    """Grams by the print files between two weights a and b, None when that is not known for sure. times: all its weights."""
+def _stretch(a, b, times: list, prints: list, unknown: list) -> Optional[tuple]:
+    """(grams by the print files, grams weighed by hand) between two weights a and b, None when that is not known for sure.
+    times: all its weights."""
     if any(s < b and e > a for s, e in unknown):
         return None
-    got = failed = 0.0
-    for start, end, grams, bad, during in prints:
+    got = failed = real = 0.0
+    for start, end, grams, bad, during, scaled in prints:
         if during:      # it was weighed while this one ran: before the last weight in it (it may have paused, so longer than announced)
             at = max((t for t in times if t < end), default="")
             if at in (a, b):
@@ -78,9 +85,12 @@ def _stretch(a, b, times: list, prints: list, unknown: list) -> Optional[float]:
             continue
         if start < a or end > b:
             return None
+        if scaled:
+            real += grams
+            continue
         got += grams
         failed += grams if bad else 0
-    return None if got <= 0 or failed > got * FAILED else got
+    return None if got <= 0 or failed > got * FAILED else (got, real)
 
 
 def _stretches(weights: list, prints: list, unknown: list) -> list:
@@ -94,8 +104,9 @@ def _stretches(weights: list, prints: list, unknown: list) -> list:
                 base = w
             elif base[1] - w[1] >= DROP_G:
                 got = _stretch(base[0], w[0], [x[0] for x in weights], prints, unknown)
-                if got is not None and abs(got / (base[1] - w[1]) - 1) <= OFF:
-                    out.append([round(got / (base[1] - w[1]), 4), round(base[1] - w[1])])
+                lost = base[1] - w[1] - (got[1] if got else 0)      # what was weighed by hand says nothing about the print files
+                if got and lost >= DROP_G and abs(got[0] / lost - 1) <= OFF:
+                    out.append([round(got[0] / lost, 4), round(lost)])
                 base = w
     return out
 

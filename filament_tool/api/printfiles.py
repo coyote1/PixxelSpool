@@ -13,11 +13,12 @@ import threading
 import time
 import zipfile
 import zlib
+from typing import Optional
 
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, dye, logic, marks, printqueue, startcmd, timelapse
+from .. import archive, bambu, db, dye, logic, marks, planned, printqueue, startcmd, timelapse
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, check3mf, control, signin
@@ -195,6 +196,7 @@ def archive_plan(sha: str):
                                   "color": x["color"], "label": x.get("label") or "", "fid": x.get("filament_id") or ""})
             # what is left in each slot, so the dialog warns before the start when it may not be enough
             view = {x["name"]: x for x in ams.view(pid)} if slots else {}
+            slots = [s for s in slots if (view.get(s["name"]) or {}).get("type") != "Empty"]        # a PixxelScale there knows better than the printer
             for s in slots:
                 v = view.get(s["name"])
                 if v:
@@ -246,6 +248,11 @@ def archive_print(sha: str, payload: dict = Body()):
     """Print an archived file again: {printer, plate, slots: {filament id: slot gid}, bed_leveling, flow
     ("auto", "on" or "off"), timelapse}.
     The file goes onto the printer's SD card first (unless it is there already)."""
+    return send_print(sha, payload)
+
+
+def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict] = None) -> dict:
+    """See archive_print. auto: started from the queue without the dialog, plan: by itself, as this planned entry."""
     m = _archived(sha)
     plate, slots = payload.get("plate"), payload.get("slots") or {}
     # ARC-13: wrong types are a plain "Invalid request", not a traceback; a plate number with a fraction is not taken
@@ -284,12 +291,15 @@ def archive_print(sha: str, payload: dict = Body()):
             raise logic.InventoryError("A print file is on its way to this printer already")
         if bambu.job(t.snapshot())["state"] in printqueue.BUSY:     # another start was quicker
             raise logic.InventoryError("The printer is still printing")
+        before = _printed_last(t, plan)
         reprinting.add(t.pid)
         if payload.get("queue") not in (None, ""):
             sending_q[t.pid] = payload["queue"]      # the queue shows "sending" at this entry
     if t.pid in sending_q:
         broadcast({"type": "queue"})
+    row, r = None, {"ok": False}
     try:
+        there = auto or _queued(payload.get("queue"), sha, pl["plate"])
         try:
             # printed with other colors than in the file: the printer's screen shows the picture in those (dye.py)
             cols = dye.colors(pl["filaments"], {fe["id"]: trays[picked[fe["id"]]].get("color") for fe in pl["filaments"]})
@@ -309,8 +319,30 @@ def archive_print(sha: str, payload: dict = Body()):
         jb = bambu.job(t.snapshot())       # the state and task before the start: any change of them is the printer's answer
         if jb["state"] in printqueue.BUSY:      # started at its screen while the file was on its way
             raise logic.InventoryError("The printer is still printing")
-        r = t.start_print(remote, name, pl["plate"], m1, m2, payload.get("bed_leveling", "auto"), bool(payload.get("timelapse")),
-                          payload.get("flow", "auto"), startcmd.plate(archive.path(sha), pl["plate"]), {fe["id"]: picked[fe["id"]] for fe in pl["filaments"]})
+        if not bambu.startable(t):      # the connection was lost on the way: what is known of it is old
+            raise logic.InventoryError("Printer is not connected")
+        if control.starting(t.pid):     # a calibration was started
+            raise logic.InventoryError("A print file is on its way to this printer already")
+        if _printed_last(t, plan) != before:      # something was printed while the file was on its way: it may lie on the build plate
+            raise logic.InventoryError(planned.NOT_CLEAR)
+        if plan and (why := planned.not_now(plan)):
+            raise logic.InventoryError(why)
+        if payload.get("queue") not in (None, ""):         # started from the print queue: one copy of it done
+            # S9: only when it is this entry's file and plate (model and nozzle were checked above). Counted before the command
+            # goes out: the printer may fail at once, the copy then has to be known already (control.queue_tried)
+            with db.session(write=True) as conn:
+                row = printqueue.started(conn, payload["queue"], sha, pl["plate"])
+            if not row and there:       # removed while the file was on its way
+                raise logic.InventoryError("No longer in the queue")
+            if row:
+                control.sent_entry[t.pid] = row
+        if plan:
+            planned.sending(plan, jb, row)
+        try:
+            r = t.start_print(remote, name, pl["plate"], m1, m2, payload.get("bed_leveling", "auto"), bool(payload.get("timelapse")),
+                              payload.get("flow", "auto"), startcmd.plate(archive.path(sha), pl["plate"]), {fe["id"]: picked[fe["id"]] for fe in pl["filaments"]})
+        except ValueError as e:
+            raise logic.InventoryError(str(e))
         if r["ok"]:
             # Q4: busy until the printer reports the print (see _starting)
             control.start_pending[t.pid] = {"at": time.time(), "state": jb["state"], "task": jb["task"]}
@@ -318,20 +350,30 @@ def archive_print(sha: str, payload: dict = Body()):
         with _reprint_lock:
             reprinting.discard(t.pid)
             sent = sending_q.pop(t.pid, None) is not None
+        if row and not r["ok"] and control.sent_entry.get(t.pid) is row:        # not sent: the copy waits again
+            control.sent_entry.pop(t.pid, None)
+            with db.session(write=True) as conn:
+                printqueue.unsent(conn, row)
         if sent:
             broadcast({"type": "queue"})
     if not r["ok"]:
         logging.getLogger("bambu").warning("Printer refused to print %s: %s", remote, r["reason"])
         raise t.refusal(r)
     archive.touch(sha)
-    if payload.get("queue") not in (None, ""):         # started from the print queue: one copy of it done
-        # S9: only when it is this entry's file and plate (model and nozzle were checked above)
-        with db.session(write=True) as conn:
-            row = printqueue.started(conn, payload["queue"], sha, pl["plate"])
-        if row:
-            control.sent_entry[t.pid] = row
+    if row:
         broadcast({"type": "queue"})
     return {"ok": True}
+
+
+def _printed_last(t, plan) -> tuple:
+    """Changes when something is printed: the task, and the count of prints seen (the same file again can have the same task).
+    plan: nobody looks at the build plate, so a new connection counts, too: what happened before it was not seen."""
+    return bambu.job(t.snapshot())["task"], t.print_no, t._mqtt if plan else None
+
+
+def _queued(qid, sha: str, plate: int) -> bool:
+    with db.session() as conn:
+        return any(str(r["id"]) == str(qid) and r["sha"] == sha and r["plate"] == plate for r in printqueue.rows(conn))
 
 
 _reprint_lock, reprinting = threading.Lock(), set()

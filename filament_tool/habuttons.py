@@ -35,6 +35,7 @@ FRESH_LOCAL_SECONDS = 120    # the same against our own clock (no time of the ev
 _lock = threading.Lock()
 _learn: dict = {}            # printer id -> until when the next press is taken for it
 _learned: dict = {}          # printer id -> the button just taught (for the options to show)
+_naming: set = set()         # printer ids whose button was just taught, its name is still being asked for
 _last: dict = {}             # binding key -> time of the last press
 _last_ts: dict = {}          # event entity -> timestamp of the last press taken from it
 _state = {"connected": False, "error": ""}
@@ -73,7 +74,7 @@ def remove(printer: str) -> None:
 def public() -> dict:
     now = time.time()
     return {"connected": _state["connected"], "error": _state["error"], "buttons": load(),
-            "learning": [p for p, t in _learn.items() if t > now]}
+            "learning": [p for p, t in _learn.items() if t > now] + list(_naming)}
 
 
 def learn(printer: str) -> None:
@@ -181,6 +182,20 @@ def _device_name(dev: str) -> str:
     return ""
 
 
+def _add_name(p: dict) -> None:
+    """The name of the button just taught, asked for without the lock: Home Assistant may take seconds to answer."""
+    try:
+        name = _device_name(p["device"])
+        with _lock:
+            items = load()
+            for b in items:
+                if name and b["printer"] == p["printer"] and _key(b) == _key(p):       # not removed meanwhile
+                    b["name"] = p["name"] = name
+                    _save(items)
+    finally:
+        _naming.discard(p["printer"])
+
+
 def handle(ev: dict) -> None:
     if ev.get("event_type") == TAPPED:
         act = (ev.get("data") or {}).get("action")
@@ -196,19 +211,23 @@ def handle(ev: dict) -> None:
         if who:
             log.info("Button event while teaching: %s %s", ev.get("event_type"),
                      json.dumps({k: v for k, v in (ev.get("data") or {}).items() if k in ("command", "args", "params", "endpoint_id", "cluster_id", "type", "subtype", "event")})[:300])
-            _learn.clear()
-            if p["kind"] == "event":
-                p["name"] = _device_name(p["device"])
             p["printer"] = who
+            if p["kind"] == "event":
+                _naming.add(who)
+            _learn.clear()
             _save([b for b in load() if b["printer"] != who and not _same(b, p)] + [p])
             _learned[who] = p
             _last[_key(p)] = now
-            log.info("Button taught for %s: %s", who, p.get("name") or p.get("entity_id") or p.get("device"))
-            return
-        b = next((b for b in load() if _same(b, p)), None)
-        if not b or now - _last.get(_key(b), 0) < REPEAT_SECONDS:
-            return
-        _last[_key(b)] = now
+            log.info("Button taught for %s: %s", who, p.get("entity_id") or p.get("device"))
+        else:
+            b = next((b for b in load() if _same(b, p)), None)
+            if not b or now - _last.get(_key(b), 0) < REPEAT_SECONDS:
+                return
+            _last[_key(b)] = now
+    if who:
+        if p["kind"] == "event":
+            _add_name(p)
+        return
     log.info("Button pressed for %s", b["printer"])
     if on_press:
         threading.Thread(target=on_press, args=(b["printer"], b), daemon=True).start()
@@ -331,11 +350,12 @@ def _command(cmd: dict) -> dict:
         raise OSError("Home Assistant is not connected")
     ws = _WS(ep)
     try:
-        i = ws.send(cmd)
-        while True:
+        i, end = ws.send(cmd), time.time() + 15
+        while time.time() < end:
             a = ws.recv()
             if a.get("id") == i and a.get("type") == "result":
                 return a
+        raise OSError("Home Assistant is not connected")
     finally:
         ws.close()
 

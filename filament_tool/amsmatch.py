@@ -179,11 +179,23 @@ def assign_ams(conn: sqlite3.Connection, tray: dict, spool_id: int) -> dict:
     return logic.get_spool(conn, spool_id)
 
 
-def unbind_back(conn: sqlite3.Connection, spool_id: int, right: Optional[int] = None) -> None:
-    """A spool assigned by hand to an AMS slot was the wrong one: it is where it was before, on its old slot too.
-    right: the spool that really is in there, if known."""
-    from . import stats
-    stats.swap_spool(conn, logic.get_spool(conn, spool_id)["ams_slot"] or "", spool_id, right)
+READ_MIN = 30       # minutes after a print in which the AMS has read the chip of a spool put in during it
+
+
+def proven(conn: sqlite3.Connection, spool_id: int) -> bool:
+    """A spool assigned by hand was printed with, and the AMS had the time to read a chip after it: it was the right one.
+    A chip read in its slot now is that of a spool put in since (nobody saw it, e.g. the printer was off)."""
+    return conn.execute("SELECT 1 FROM prints WHERE ts >= (SELECT MAX(ts) FROM events WHERE spool_id = ? AND action = 'to_ams') "
+                        "AND ts < datetime('now', 'localtime', ?) AND detail GLOB ?",
+                        (spool_id, f"-{READ_MIN} minutes", f'*"spool_id": {int(spool_id)}[,}}]*')).fetchone() is not None
+
+
+def unbind_back(conn: sqlite3.Connection, spool_id: int, right: Optional[int] = None, wrong: bool = False) -> None:
+    """A spool assigned by hand to an AMS slot is not there (any more): it is where it was before, on its old slot too.
+    wrong: it never was in there, so a print booked on it belongs to another one (right: that spool, if known)."""
+    if wrong:
+        from . import stats
+        stats.swap_spool(conn, logic.get_spool(conn, spool_id)["ams_slot"] or "", spool_id, right)
     s = logic.get_spool(conn, spool_id)
     prev, _, slot = str(s["ams_prev"] or "").partition("@")
     if prev.endswith("*") and s["remain_pct"] == 100 and not s["weighed"]:      # nothing printed with it: still unopened
@@ -209,7 +221,7 @@ def unassign_ams(conn: sqlite3.Connection, spool_id: int) -> dict:
     s = logic.get_spool(conn, spool_id)
     if not s["ams_bound"] or not s["ams_slot"]:
         raise InventoryError("This spool was not assigned by hand")
-    unbind_back(conn, spool_id)
+    unbind_back(conn, spool_id, wrong=True)
     logic.log(conn, spool_id, "from_ams", "assignment undone")
     return logic.get_spool(conn, spool_id)
 

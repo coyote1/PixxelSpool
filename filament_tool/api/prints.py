@@ -240,7 +240,7 @@ def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, o
 @router.put("/api/prints/mark/{key}")
 def print_mark(key: str, payload: dict = Body()):
     """Star and tags of a print file (its id) or of a print without one ("print:<id>"): {"star"?, "tags"?: [ids]}."""
-    with db.session() as conn:
+    with db.session(write=True) as conn:        # star and tags tapped at the same moment: none is lost
         t = payload.get("tags")
         out = marks.put(conn, key, payload.get("star"), t if isinstance(t, list) else None)
     broadcast({"type": "archive"})

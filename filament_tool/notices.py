@@ -496,9 +496,10 @@ class Watcher(threading.Thread):
             self._last[pid] = {"raw": raw, "at": time.monotonic(), "pct": j.get("progress") or 0, "two_d": j.get("two_d"), "min": getattr(b, "total_min", None),
                                "jv": {**v, "rows": [{**r, "need_g": (r.get("need_g") or 0) + (r.get("used_g") or 0)} for r in v.get("rows") or []]}}
         if st in BUSY or st in ENDS and prev in BUSY:
-            self._seat(pid, 100 if st == "finish" else j.get("progress") or 0)
+            far = 100 if st == "finish" else max(j.get("progress") or 0, self._reached(pid) if st == "failed" else 0)
+            self._seat(pid, far)
             if st != "finish":
-                self._ran_out(pid, hms.ran_out(snap.get("hms")), j.get("progress") or 0, b.state.get("trays") or [], pn)
+                self._ran_out(pid, hms.ran_out(snap.get("hms")), far, b.state.get("trays") or [], pn)
             self._save_seats(pid, st in BUSY)
         with db.session() as conn:      # before the print is added up: a drying at the same meter takes its share off
             self._dry.look(conn, pid, bambu.name_of(pid), snap, st in BUSY)
@@ -660,8 +661,9 @@ class Watcher(threading.Thread):
         if not run["over"] and (time.monotonic() - last["at"] > TOGETHER or (self._runs[pid]["at"] or [[0, 0]])[-1][1] >= end):
             return False
         from . import energy, jobnames
-        with db.session() as conn:
-            self._used_kwh[pid] = energy.finish(conn, pid, run["task"])
+        if pid not in self._used_kwh:       # else this look is repeated, see _meter()
+            with db.session() as conn:
+                self._used_kwh[pid] = energy.finish(conn, pid, run["task"])
         task = run["task"] + ("@" + self._job_start.get(pid, "") if run["task"].startswith("local:") else "")
         return self._closed(pid, task, jobnames.shown(last["raw"]) or _unnamed(), run["over"] or "failed", end, last["raw"], pn, True, {**last, "run": run})
 
@@ -683,8 +685,9 @@ class Watcher(threading.Thread):
             if prev is not None and prev not in busy and st in busy:      # a new print, also of the same file
                 conn.execute("DELETE FROM energy WHERE printer = ?", (pid,))
             energy.count(conn, pid, task, ent, v, st in busy and (j.get("progress") or 0) <= energy.START_PCT)
-            self._used_kwh.pop(pid, None)
-            if st not in busy:
+            if st in busy:
+                self._used_kwh.pop(pid, None)
+            elif pid not in self._used_kwh:     # else the print could not be booked at the last look (database locked): added up then
                 self._used_kwh[pid] = energy.finish(conn, pid, task)
 
     def _next_job(self, pid: str) -> str:
@@ -881,7 +884,7 @@ class Watcher(threading.Thread):
             plan = last["min"] if last else getattr(self.get_printers().get(pid), "total_min", None)
             printed = plan if state == "finish" or not isinstance(plan, (int, float)) else round(plan * min(100, max(0, end)) / 100, 1)
             note = ("copy" if jv.get("from") else "") if rows else "file"
-            with db.session() as conn:
+            with db.session(write=True) as conn:        # two prints of one spool can end at the same moment
                 new = stats.record_print(conn, key, name, state, rows, progress, bambu.name_of(pid), note,
                                          raw, jobnames.get(raw).get("project", ""),
                                          printed)
@@ -928,7 +931,7 @@ class Watcher(threading.Thread):
                 jv = self.get_job(pid) or {}
                 rows = self._shares([{"slot": r.get("slot"), "spool_id": None, "grams": r.get("need_g"), "fils": r.get("fils")} for r in jv.get("rows") or []], end, seats, at)
                 if rows and (jv.get("task") or raw_task) == raw_task:
-                    with db.session() as conn:
+                    with db.session(write=True) as conn:
                         stats.fill_print(conn, key, rows, max(0.0, min(1.0, end / 100)))
                     return
         except Exception as e:

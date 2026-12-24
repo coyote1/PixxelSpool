@@ -249,6 +249,8 @@ def test_connection(ip: str, serial: str, code: str, timeout: float = 12) -> dic
             data = json.loads(msg.payload)
         except ValueError:
             return
+        if not isinstance(data, dict):
+            return
         merge(got, data)
         if "print" in got and (got["print"].get("ams") or got["print"].get("gcode_state")):
             done.set()
@@ -299,6 +301,33 @@ def merge(dst: dict, src: dict) -> dict:
         else:
             dst[k] = copy.deepcopy(v)
     return dst
+
+
+GONE_S = 120      # an AMS missing in the reports for so long was unplugged (after the printer was switched on they come up one by one)
+
+
+def drop_gone(state: dict, data: dict, since: dict) -> None:
+    """After merge(state, data): an AMS that was unplugged goes away. Only when a report with the job state lists the AMS units
+    without it and its own bit in ams_exist_bits is off, too (AMS 0-3: bit 0-3, AMS HT 128-135: bit 4-11, as in Bambu Studio's
+    DevFilaSystem), and again after GONE_S; a report that leaves one of these out removes nothing. since: {unit: missing since}."""
+    ams = data["print"].get("ams") if pr_has_state(data) else None
+    if not isinstance(ams, dict) or not isinstance(ams.get("ams"), list) or ams.get("ams_exist_bits") in (None, ""):
+        return
+    try:
+        bits = int(str(ams["ams_exist_bits"]), 16)
+    except ValueError:
+        return
+    listed = {str(u.get("id")) for u in ams["ams"] if isinstance(u, dict)}
+
+    def gone(u) -> bool:
+        uid = int(_f(u.get("id"), -1)) if isinstance(u, dict) else -1
+        bit = uid if 0 <= uid <= 3 else uid - HT_BASE + 4 if HT_BASE <= uid <= HT_BASE + 7 else None
+        return bit is not None and str(u.get("id")) not in listed and not bits >> bit & 1
+    have, now = state["print"]["ams"], time.time()
+    out = {str(u["id"]) for u in have["ams"] if gone(u)}
+    for uid in set(since) - out:
+        del since[uid]
+    have["ams"] = [u for u in have["ams"] if not (gone(u) and now - since.setdefault(str(u["id"]), now) >= GONE_S)]
 
 
 # ---------------------------------------------------------------- interpretation
@@ -1602,6 +1631,8 @@ class BambuThread(threading.Thread):
         self._soon: list = []    # times at which to ask for the full state again (after a spool change)
         self._replies: dict = {}  # COD-5: the printer's answers to commands of ours: sequence_id -> (result, reason, data)
         self._ktab = None         # flow dynamics profiles: ((cali_version, nozzle diameter), rows), k_table()
+        self._gone: dict = {}     # AMS unit -> since when the reports miss it, drop_gone()
+        self._logged: dict = {}   # error -> when it was written to the log last, _failed()
         # the job state came in since this connection began: until then the state kept from before the (re)connect
         # may be old (a print may have started meanwhile), so nothing is started on it
         self.fresh = False
@@ -1612,7 +1643,14 @@ class BambuThread(threading.Thread):
         if c is None or self.state.get("status") != "connected":
             raise ValueError("Printer is not connected")
         info = c.publish(f"device/{self._serial}/request", json.dumps(payload))
-        info.wait_for_publish(5)
+        try:
+            info.wait_for_publish(5)
+            sent = info.is_published()
+        except RuntimeError:        # the connection is gone
+            sent = False
+        if not sent:        # it hangs: the connection is ended, so that the command does not go out later on its own
+            self._reload.set()
+            raise ValueError("Printer is not connected")
 
     def reread_slot(self, gid: int) -> dict:
         """Read the tag of an AMS slot again, as "re-read" in Bambu Studio. Printers with the newer protocol (their report
@@ -1895,7 +1933,25 @@ class BambuThread(threading.Thread):
         self._changed()
 
     def on_change(self, res: dict) -> None:
-        self._notify(self.pid, res)
+        try:
+            self._notify(self.pid, res)
+        except Exception as e:      # must not end the thread that receives the reports: tried again with the next one
+            self._sig = None
+            self._failed("change not passed on", e)
+
+    def _failed(self, what: str, e: Exception) -> None:
+        """An error while a report is taken in, for the log: the same one at most every 10 minutes (reports come every second)."""
+        if time.time() - self._logged.get(repr(e), 0) > 600:
+            self._logged = {**({} if len(self._logged) > 50 else self._logged), repr(e): time.time()}
+            log.error("Printer %s: %s", self.pid, what, exc_info=e)
+
+    def _forget(self) -> None:
+        """Another printer at this entry (its serial number changed): nothing of the one before counts for it."""
+        with self._lock:
+            self.raw, self._replies, self._gone, self._used, self._soon = {}, {}, {}, set(), []
+            self._sig = self._bits = self._ktab = self._sent = self._cali = self._cali_left = self.archived = self.total_min = None
+            self._was_active, self._jstate, self._map_at, self._wtry = False, "", 0.0, (None, 0, 0.0)
+        self.state = {k: self.state[k] for k in ("status", "detail", "offline") if k in self.state}
 
     def reload(self) -> None:
         self._reload.set()
@@ -1935,6 +1991,9 @@ class BambuThread(threading.Thread):
     def _session(self, cfg: dict) -> None:
         serial = cfg["serial"]
         self.fresh = False
+        if self._serial and serial != self._serial:
+            self._forget()
+            self._serial = serial
         connected = threading.Event()
         lost = threading.Event()
         fail: dict = {}
@@ -1958,20 +2017,31 @@ class BambuThread(threading.Thread):
                 data = json.loads(msg.payload)
             except ValueError:
                 return
+            if not isinstance(data, dict) or not isinstance(data.get("print", {}), dict):
+                return
+            try:
+                take(data)
+            except Exception as e:      # paho would end the receiving thread, the printer then looked connected with its old state
+                self.fresh, self._sig = False, None     # not known what it does now: nothing starts until a report says it
+                self._soon = [time.time() + 10]
+                self._failed("report not understood", e)
+
+        def take(data: dict) -> None:
             # (the flow dynamics table is only an answer: it carries the nozzle somebody asked for, not the one in the printer)
-            if not (isinstance(data, dict) and isinstance(data.get("print"), dict) and str(data["print"].get("command") or "").startswith(("extrusion_cali", "get_auto_nozzle"))):
+            if not str((data.get("print") or {}).get("command") or "").startswith(("extrusion_cali", "get_auto_nozzle")):
                 with self._lock:
                     merge(self.raw, data)
+                    drop_gone(self.raw, data, self._gone)
             # the answer to a command: in "print", or in "xcam" / "camera" for those of the camera
             # (the list of flow dynamics profiles comes without a result, its data is kept for request())
             pr = next((data[k] for k in ("print", "xcam", "camera") if isinstance(data.get(k), dict)
-                       and (data[k].get("result") or data[k].get("command") == "extrusion_cali_get")), None) if isinstance(data, dict) else None
+                       and (data[k].get("result") or data[k].get("command") == "extrusion_cali_get")), None)
             if isinstance(pr, dict) and pr.get("command") not in (None, "push_status"):
                 self._replies[str(pr.get("sequence_id", ""))] = (str(pr.get("result") or "SUCCESS").upper(), str(pr.get("reason") or json.dumps(
                 {k: v for k, v in pr.items() if k not in ("command", "sequence_id", "result")})[:300]), pr if pr.get("command") in ("extrusion_cali_get", "get_auto_nozzle_mapping") else None)
                 while len(self._replies) > 50:      # answers nobody waits for (other apps' commands, late ones)
                     self._replies.pop(next(iter(self._replies)), None)
-            if isinstance(data, dict) and isinstance(data.get("print"), dict) and data["print"].get("ams_mapping"):
+            if (data.get("print") or {}).get("ams_mapping"):
                 self._map_at = time.time()
             if pr_has_state(data):
                 self.fresh = True

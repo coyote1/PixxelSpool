@@ -12,14 +12,14 @@ from .logic import SPOOL_SELECT
 
 def shopping(conn: sqlite3.Connection, st: dict) -> dict:
     """Shopping list: spools running low without a spare, used-up colors and colors below their minimum stock."""
-    low = []
+    low, seen = [], set()
+    # a spare is another spool of the color that is not running low itself, also one in use
+    spare = {r[0] for r in conn.execute("SELECT product_id FROM spools WHERE status != 'empty' AND (remain_pct IS NULL OR remain_pct > ?)", (st["low_remain_pct"],))}
     for r in conn.execute(SPOOL_SELECT + " WHERE s.status != 'empty' AND s.remain_pct IS NOT NULL AND s.remain_pct <= ? ORDER BY s.remain_pct",
                           (st["low_remain_pct"],)):
         sp = dict(r)
-        # a spare is another spool of the color that is not running low itself, also one in use; a color is listed once
-        spare = conn.execute("SELECT 1 FROM spools WHERE product_id = ? AND status != 'empty' AND (remain_pct IS NULL OR remain_pct > ?)",
-                             (sp["product_id"], st["low_remain_pct"])).fetchone()
-        if not spare and all(x["product_id"] != sp["product_id"] for x in low):
+        if sp["product_id"] not in spare and sp["product_id"] not in seen:        # a color is listed once
+            seen.add(sp["product_id"])
             low.append(sp)
     used_up = [dict(r) for r in conn.execute(
         "SELECT p.*, l.name AS line, l.brand, l.shop_url, MAX(s.updated_at) AS emptied FROM spools s JOIN products p ON p.id = s.product_id "

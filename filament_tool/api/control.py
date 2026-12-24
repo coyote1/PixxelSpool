@@ -198,10 +198,10 @@ def ctl_printer(payload: dict, printing: bool = False):
     if not printing:
         if bambu.job(t.snapshot())["state"] in ("prepare", "running", "pause", "slicing"):
             raise logic.InventoryError("Not while the printer is printing")
-        if starting(t.pid):
-            raise logic.InventoryError("A print file is on its way to this printer already")
         if t.state.get("status") != "connected":
             raise logic.InventoryError("Printer is not connected")
+        if starting(t.pid):
+            raise logic.InventoryError("A print file is on its way to this printer already")
         if not bambu.startable(t):
             raise logic.InventoryError("The printer has not reported its state yet")
     return t
@@ -210,6 +210,7 @@ def ctl_printer(payload: dict, printing: bool = False):
 # Q4: a print just started: the printer takes a few seconds to report it (until then it still says "finish"), and in
 # that time nothing may start a second one (a double press, the queue's next entry)
 START_PENDING_S = 90
+BACK_S = 15         # after the connection was lost meanwhile: so long the printer has to say what it does, once it is back
 sent_entry: dict = {}         # printer id -> the queue entry whose copy was sent to it last, until that print ends
 start_pending: dict = {}       # printer id -> {at: when a print was sent, state, task: the printer's job state and task then}
 
@@ -219,16 +220,24 @@ def starting(pid: str) -> bool:
     if sp is None:
         return False
     t = printers.get(pid)
+    if t and not (t.state.get("status") == "connected" and t.fresh):
+        # out of sight right after the start: it may well print. What it did is decided once it reports again
+        sp.update(lost=True, at=max(sp["at"], time.time() - START_PENDING_S + BACK_S))
+        return True
     jb = bambu.job(t.snapshot()) if t else {}
     # any change of the state after the start (also to failed, finish or idle: the printer refused it or was done at
     # once) is the printer's answer; a new task id alone is not (some firmware reports it while still showing "finish",
     # and a second start in that moment is what this marker prevents)
     if time.time() - sp["at"] > START_PENDING_S or (t and jb["state"] != sp["state"]):
-        start_pending.pop(pid, None)       # the printer took it up (or never will): its own state counts again
+        if start_pending.pop(pid, None) is None:       # the printer took it up (or never will): its own state counts again
+            return False        # another request has just decided it
         none = bool(t) and jb["state"] == sp["state"] and jb["task"] == sp["task"] and not sp.get("calibration")
+        # out of sight meanwhile, and without an id of its own the same file printed again looks like the print before: it may
+        # be over by now. Not given back then (it would be printed twice), the notice asks to look
+        unsure = none and bool(sp.get("lost")) and (not jb["task"] or jb["task"].startswith("local:"))
         from .. import planned
-        planned.answered(pid, not none)
-        if none:
+        planned.answered(pid, None if unsure else not none)
+        if none and not unsure:
             queue_tried(pid, False)
         return False
     return True
@@ -252,6 +261,9 @@ def _slot_setting(conn, tray: dict) -> Optional[dict]:
     return bambu.filament_setting(db.material(r["line"]) or "PLA", r["hex"], r["material_id"] or "") if r else None
 
 
+_slot_waits: set = set()        # (printer, slot) a thread already waits for with send_slot
+
+
 def send_slot(tray: dict) -> None:
     """A spool assigned by hand: with advanced control on, the printer (and so Bambu Studio) is told what it is,
     instead of showing an unknown filament. In the background, a refusal only goes to the log."""
@@ -259,13 +271,24 @@ def send_slot(tray: dict) -> None:
     if not signin.adv_allowed() or not t or not str(tray.get("entity", "")).startswith("bambu:") \
             or bambu.signed(t.snapshot().get("print") or {}):
         return
+    key = (t.pid, tray["entity"])
+    if key in _slot_waits:      # that thread sends what is assigned when the print is over
+        return
+    _slot_waits.add(key)
 
     def run():
         # not during a print (that could change what the running print uses): afterwards, checked every minute
-        for _ in range(24 * 60):
-            if bambu.job(t.snapshot())["state"] not in ("prepare", "running", "pause", "slicing"):
-                break
-            time.sleep(60)
+        try:
+            for _ in range(24 * 60):
+                if bambu.job(t.snapshot())["state"] not in ("prepare", "running", "pause", "slicing") and not starting(t.pid):
+                    break
+                time.sleep(60)
+                if printers.get(t.pid) is not t:
+                    return
+            else:
+                return
+        finally:
+            _slot_waits.discard(key)        # before the look at what is assigned: a change from now on has a thread of its own
         with db.session() as conn:
             s = _slot_setting(conn, tray)     # still assigned there?
         if not s or not signin.adv_allowed():
@@ -332,10 +355,18 @@ def printer_ctl(request: Request, payload: dict = Body()):
         if act == "ksel":
             return _ksel(t, a)
         if act == "calibrate":      # until the printer reports it, nothing else may start
-            jb = bambu.job(t.snapshot())
-            out = _ctl_answer(t.control(act, a))
-            start_pending[t.pid] = {"at": time.time(), "state": jb["state"], "task": jb["task"], "calibration": True}
-            return out
+            from . import printfiles
+            with printfiles._reprint_lock:      # marked before it is sent: a planned print must not start in between
+                if t.pid in printfiles.reprinting or starting(t.pid):
+                    raise ValueError("A print file is on its way to this printer already")
+                jb = bambu.job(t.snapshot())
+                mine = start_pending[t.pid] = {"at": time.time(), "state": jb["state"], "task": jb["task"], "calibration": True}
+            try:
+                return _ctl_answer(t.control(act, a))
+            except Exception:
+                if start_pending.get(t.pid) is mine:
+                    start_pending.pop(t.pid, None)
+                raise
         return _ctl_answer(t.control(act, a))     # "dry": the softening point comes from the preset (COD-4)
     except ValueError as e:
         raise logic.InventoryError(str(e))

@@ -213,8 +213,7 @@ RESET_WORD = "RESET"
 def reset_storage(conn: sqlite3.Connection) -> int:
     """Remove all spools. Catalog, tag mappings and slots stay."""
     n = conn.execute("SELECT COUNT(*) FROM spools").fetchone()[0]
-    for r in conn.execute("SELECT id FROM spools").fetchall():      # new spools start at number 1 again: old prints must not show them
-        actions.forget_in_prints(conn, logic.get_spool(conn, r["id"]))
+    actions.forget_in_prints(conn, [dict(r) for r in conn.execute(logic.SPOOL_SELECT)])      # new spools start at number 1 again: old prints must not show them
     for t in ("usage", "weighings", "yields"):
         conn.execute(f"DELETE FROM {t}")
     conn.execute("UPDATE events SET spool_id = NULL")

@@ -53,6 +53,12 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Ein abgebrochener Druck** zählt, was gedruckt wurde, auch wenn der Drucker danach 0 % meldet.
 - **Ein ausgeschalteter Drucker** heißt jetzt „Drucker offline“ mit „zuletzt gesehen“ statt einer technischen Fehlermeldung. Die Uhrzeit erscheint, sobald er einmal mit dieser Version verbunden war.
 - **Modell des Druckers:** Die Seriennummer entscheidet, ein H2C heißt nicht mehr „H2C H2D“.
+- **Geplante Drucke:** Ein Drucker mit einer Fehlermeldung wird nicht gestartet, auch keiner, der inzwischen etwas anderes gedruckt hat. Startet PixxelSpool genau in dem Moment neu, geht der Druck nicht still verloren.
+- **Trocknen vor einem geplanten Druck** richtet sich nach dem empfindlicheren Material, wenn gebuchte Rolle und Drucker sich widersprechen, und endet, wenn du den Druck aus der Warteschlange nimmst.
+- **Ein abgestecktes AMS** verschwindet nach zwei Minuten, und ein neuer Drucker am selben Eintrag zeigt nicht mehr, was im alten geladen war.
+- **Gewogene Mengen** eines Fehldrucks gehen genau so von der Rolle ab, wie du sie einträgst.
+- **Rolle entnommen, ohne dass PixxelSpool es sah:** Ihre Drucke bleiben auf ihr gebucht.
+- **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

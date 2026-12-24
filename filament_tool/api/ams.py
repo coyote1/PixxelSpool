@@ -299,7 +299,7 @@ def ams_assign(payload: dict = Body()):
                  and (not payload.get("printer") or t["printer"] == payload["printer"])), None)
     if tray is None:
         raise logic.InventoryError("AMS slot not found")
-    with db.session() as conn:
+    with db.session(write=True) as conn:        # one spool per slot, also when two devices tap at once
         sp = amsmatch.assign_ams(conn, tray, int(payload.get("spool_id") or 0))
     broadcast({"type": "changed"})
     control.send_slot(tray)
@@ -342,7 +342,7 @@ def spool_into_slot(spool_id: int, payload: dict = Body()):
         raise logic.InventoryError("AMS slot not found")
     ext = not tray["name"].startswith("AMS ")
     there = tray.get("spool")
-    with db.session() as conn:
+    with db.session(write=True) as conn:
         sp = logic.get_spool(conn, spool_id)
         if sp["status"] == "empty":
             raise logic.InventoryError("Spool is marked as empty")

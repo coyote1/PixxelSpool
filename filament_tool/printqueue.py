@@ -32,6 +32,9 @@ TABLE = """CREATE TABLE IF NOT EXISTS queue (
     dry_st TEXT,
     seen REAL
 )"""
+# a planned print on its way to its printer (planned.py): its time is used up and what comes of it not known yet. Kept here so
+# that a restart in this moment does not lose it without a word. data: {e: the entry, sent: see planned.sending}
+TRY = "CREATE TABLE IF NOT EXISTS queue_try (printer TEXT PRIMARY KEY, data TEXT NOT NULL)"
 PLAN_DAYS = 14           # so far ahead a print can be planned
 MAX_ENTRIES, MAX_COPIES = 200, 99
 BUSY = ("prepare", "slicing", "running", "pause")
@@ -40,6 +43,7 @@ BUSY = ("prepare", "slicing", "running", "pause")
 def ensure(conn: sqlite3.Connection) -> None:
     """The table, also in a database restored from a backup made before the queue existed."""
     conn.execute(TABLE)
+    conn.execute(TRY)
     if "start_at" not in {r[1] for r in conn.execute("PRAGMA table_info(queue)")}:
         conn.execute("ALTER TABLE queue ADD COLUMN start_at REAL")
         conn.execute("ALTER TABLE queue ADD COLUMN clear TEXT")
@@ -71,7 +75,11 @@ def _row(r) -> dict:
         d["prefer"] = {str(k): int(v) for k, v in json.loads(d["prefer"] or "{}").items()}
     except (TypeError, ValueError, AttributeError):
         d["prefer"] = {}
-    d["dry_st"] = json.loads(d["dry_st"]) if d.get("dry_st") else None
+    try:
+        st = json.loads(d["dry_st"] or "null")
+    except (TypeError, ValueError):     # one damaged entry must not hold up the whole queue
+        st = None
+    d["dry_st"] = st if isinstance(st, dict) and ("no" in st or {"at", "hours", "units"} <= set(st)) else None
     return d
 
 
@@ -167,9 +175,23 @@ def set_clear(conn: sqlite3.Connection, qid: int, clear: str) -> None:
     conn.execute("UPDATE queue SET clear = ?, seen = ? WHERE id = ? AND start_at IS NOT NULL", (clear, time.time(), qid))
 
 
-def set_dry(conn: sqlite3.Connection, e: dict, st: dict) -> None:
-    """What came of the drying before this planned print, unless it was planned anew meanwhile."""
-    conn.execute("UPDATE queue SET dry_st = ? WHERE id = ? AND start_at = ? AND dry_h = ?", (json.dumps(st), e["id"], e["start_at"], e["dry_h"]))
+def set_dry(conn: sqlite3.Connection, e: dict, st: dict) -> bool:
+    """What came of the drying before this planned print, unless it was planned anew (or removed) meanwhile: False then."""
+    return conn.execute("UPDATE queue SET dry_st = ? WHERE id = ? AND start_at = ? AND dry_h = ?", (json.dumps(st), e["id"], e["start_at"], e["dry_h"])).rowcount > 0
+
+
+def set_try(conn: sqlite3.Connection, printer: str, data: Optional[dict]) -> None:
+    """The planned print on its way to this printer, None: it is known what came of it."""
+    ensure(conn)
+    if data is None:
+        conn.execute("DELETE FROM queue_try WHERE printer = ?", (printer,))
+    else:
+        conn.execute("INSERT OR REPLACE INTO queue_try (printer, data) VALUES (?, ?)", (printer, json.dumps(data)))
+
+
+def tries(conn: sqlite3.Connection) -> dict:
+    ensure(conn)
+    return {r["printer"]: json.loads(r["data"]) for r in conn.execute("SELECT * FROM queue_try")}
 
 
 def unclear(conn: sqlite3.Connection, printer: str) -> None:
@@ -237,6 +259,14 @@ def back(conn: sqlite3.Connection, row: dict) -> None:
     row = {**row, "done": max(row["copies"] - 1, 0), "start_at": None, "clear": None, "dry_h": None, "dry_st": None}       # it was gone because every copy counted: just this one waits again
     cols = list(row)
     conn.execute(f"INSERT OR IGNORE INTO queue ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", [row[c] for c in cols])
+
+
+def unsent(conn: sqlite3.Connection, row: dict) -> None:
+    """The start command was refused or did not go out: the copy waits again, one planned for later with its time (its build
+    plate has to be confirmed again)."""
+    back(conn, row)
+    if row["start_at"]:
+        conn.execute("UPDATE queue SET start_at = ?, dry_h = ?, dry_st = ? WHERE id = ?", (row["start_at"], row["dry_h"], row["dry_st"], row["id"]))
 
 
 def plan(entries: list, printers: list) -> dict:

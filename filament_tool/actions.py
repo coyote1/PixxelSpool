@@ -238,27 +238,28 @@ def swap_spools(conn: sqlite3.Connection, spool_id: int, other_id: int, force: b
 _KEEP_IN_PRINT = ("product_id", "line", "brand", "color_name", "name_en", "name_de", "hex", "colors", "swatch", "bambu_no")
 
 
-def forget_in_prints(conn: sqlite3.Connection, s: dict) -> None:
+def forget_in_prints(conn: sqlite3.Connection, spools: list) -> None:
     """Prints that used a spool being deleted keep its line and color as text (like the history does) instead of its id:
-    a new spool may later get the same id and the old prints would show it, its price and its color (STA-2)."""
-    like = f'%"spool_id": {int(s["id"])}%'
-    keep = {k: s.get(k) for k in _KEEP_IN_PRINT}
+    a new spool may later get the same id and the old prints would show it, its price and its color (STA-2).
+    All spools in one go: the prints are looked through once, the database is locked meanwhile."""
+    keep = {s["id"]: {k: s.get(k) for k in _KEEP_IN_PRINT} for s in spools}
+    find = '*"spool_id": ' + (f'{next(iter(keep))}[,}}]*' if len(keep) == 1 else "[0-9]*")
 
     def forget(detail: list) -> bool:
         hit = False
         for d in detail:
-            if isinstance(d, dict) and d.get("spool_id") == s["id"]:
-                d.update(keep, spool_id=None)
+            if isinstance(d, dict) and d.get("spool_id") in keep:
+                d.update(keep[d["spool_id"]], spool_id=None)
                 hit = True
         return hit
-    for r in conn.execute("SELECT id, detail FROM prints WHERE detail LIKE ?", (like,)).fetchall():
+    for r in conn.execute("SELECT id, detail FROM prints WHERE detail GLOB ?", (find,)).fetchall():
         try:
             detail = json.loads(r["detail"] or "[]")
         except ValueError:
             continue
         if forget(detail):
             conn.execute("UPDATE prints SET detail = ? WHERE id = ?", (json.dumps(detail), r["id"]))
-    for r in conn.execute("SELECT id, row FROM prints_trash WHERE row LIKE ?", (like.replace('"', '\\"'),)).fetchall():
+    for r in conn.execute("SELECT id, row FROM prints_trash WHERE row GLOB ?", (find.replace('"', '\\"'),)).fetchall():
         try:
             row = json.loads(r["row"])
             detail = json.loads(row.get("detail") or "[]")
@@ -269,13 +270,17 @@ def forget_in_prints(conn: sqlite3.Connection, s: dict) -> None:
             conn.execute("UPDATE prints_trash SET row = ? WHERE id = ?", (json.dumps(row), r["id"]))
 
 
-def delete_spool(conn: sqlite3.Connection, spool_id: int) -> None:
-    """Delete a spool completely (e.g. added by mistake). History entries are kept as text."""
+def delete_spool(conn: sqlite3.Connection, spool_id: int, several: Optional[list] = None) -> None:
+    """Delete a spool completely (e.g. added by mistake). History entries are kept as text.
+    several: one of many, it is only added to this list; forget_in_prints() is then up to the caller, once for all."""
     s = logic.get_spool(conn, spool_id)
     for t in ("usage", "weighings", "yields"):
         conn.execute(f"DELETE FROM {t} WHERE spool_id = ?", (spool_id,))
     conn.execute("UPDATE events SET spool_id = NULL WHERE spool_id = ?", (spool_id,))
-    forget_in_prints(conn, s)
+    if several is None:
+        forget_in_prints(conn, [s])
+    else:
+        several.append(s)
     conn.execute("DELETE FROM stickers WHERE spool_id = ?", (spool_id,))
     conn.execute("DELETE FROM spools WHERE id = ?", (spool_id,))
     logic.log(conn, None, "deleted", f"{s['line']} {s.get('color_name') or ''} ({s['slot_id'] or '–'})".strip())
@@ -292,6 +297,7 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
         from .brands import _price
         price = _price(price)
     done, skipped = 0, []
+    gone: list = []     # deleted ones
     undo = []           # what the action overwrote, so it can be taken back (price, dried, reserve)
     first_event = conn.execute("SELECT COALESCE(MAX(id), 0) FROM events").fetchone()[0]
     for sid in dict.fromkeys(int(i) for i in ids or []):
@@ -312,12 +318,14 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
                 conn.execute("UPDATE spools SET dried_at = date('now','localtime') WHERE id = ?", (sid,))
                 logic.log(conn, sid, "dried", "")
             elif action == "delete":
-                delete_spool(conn, sid)
+                delete_spool(conn, sid, gone)
             done += 1
         except InventoryError as e:
             if undo and undo[-1]["id"] == sid:
                 undo.pop()
             skipped.append({"id": sid, "error": str(e)})
+    if gone:
+        forget_in_prints(conn, gone)
     return {"done": done, "skipped": skipped, "undo": {"action": action, "items": undo, "after_event": first_event} if undo else None}
 
 

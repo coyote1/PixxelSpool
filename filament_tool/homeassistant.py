@@ -250,11 +250,13 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
             continue
         t = by_name.get(sp["ams_slot"]) or {}
         if t.get("tray_uuid"):
+            if amsmatch.proven(conn, sp["id"]):
+                continue        # it was right and has been taken out since: to be put back, like any other (below)
             # refilled during a print and guessed: the AMS has now read the chip of another spool. The guessed one
             # goes back to where it was (no "put back" reminder), the read one counts
             from .amsmatch import unbind_back
             real = conn.execute("SELECT id FROM spools WHERE tray_uid = ? AND status != 'empty' AND id != ?", (t["tray_uuid"], sp["id"])).fetchone()
-            unbind_back(conn, sp["id"], real and real["id"])
+            unbind_back(conn, sp["id"], real and real["id"], wrong=True)
             conn.execute("INSERT INTO events (spool_id, action, detail) VALUES (?, 'from_ams', 'corrected: the AMS read another spool')", (sp["id"],))
             # DRU-3: an automatic assignment taken back: its "assigned to" note in the bell goes, too
             conn.execute("UPDATE spools SET ams_auto = 0 WHERE id = ?", (sp["id"],))
