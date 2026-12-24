@@ -43,7 +43,7 @@ body.spopen { overflow: hidden; }
 .spdone .spslot { pointer-events: none; }
 .spunit svg { display: block; width: 100%; height: auto; overflow: visible; } .spunit .spone { max-width: 132px; margin: 0 auto; }
 .splid { fill: color-mix(in srgb, var(--ink) 7%, transparent); stroke: color-mix(in srgb, var(--ink) 11%, transparent); }
-.sprail { fill: color-mix(in srgb, var(--ink) var(--sprail), var(--card)); } .light .spnumt { fill: #2b2c2f; } .light .spmat { fill: #55575c; }
+.sprail { fill: color-mix(in srgb, var(--ink) var(--sprail), var(--card)); } .beside .spnumt { fill: var(--ink); font-size: 19px; } .beside .spmat { fill: var(--quiet); } .beside.wait .spnumt { fill: var(--accent-ink); } .beside.mine .spnumt { fill: var(--good); } .spslot.beside:not(:active, :focus-visible) .sphit { stroke: transparent; }
 .spshade { fill: #000; fill-opacity: .13; filter: blur(4px); }
 .spams.open :is(.splid, .spglass), .spone.open :is(.splid, .spglass) { opacity: 0; animation: splid .35s ease-out; } @keyframes splid { from { opacity: 1; } to { opacity: 0; transform: translateY(-16px); } }
 .spslot { cursor: pointer; outline: 0; -webkit-tap-highlight-color: transparent; }
