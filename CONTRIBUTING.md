@@ -18,9 +18,22 @@ reported privately, see [SECURITY.md](SECURITY.md). Pull requests are welcome to
 | `filament_tool/locales/` | translations, English is the source; check with `python3 tools/i18n.py` |
 | `firmware/` | wireless reader and PixxelScale (ESPHome) |
 | `tools/dev/mock.sh` | test server with made-up data, no printer needed |
+| `tests/` | the tests, one file per topic |
 
 New packages only if there is no way without them: they also have to be listed in Options › About (`tools/thirdparty.py`,
 `tools/licenses.py`).
+
+## Tests
+
+```
+pip install -r requirements.txt      # pyscard can be left out
+python3 tests/run.py                 # everything, about half a minute
+python3 tests/run.py queue scale     # only the tests with one of these words in their name
+```
+
+They need no printer, no network and no browser and never touch your own data. GitHub runs them for every push and pull request.
+A new test is a file `tests/test_<topic>.py`: import `helper` first (it makes a data folder of its own), call `ok(name, result)` for
+each check and `done()` at the end. If you fix a bug, add a check that fails without your change.
 
 ## License of your contribution
 
@@ -66,9 +79,23 @@ bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md). Pull Requests sind e
 | `filament_tool/locales/` | Übersetzungen, Ausgangssprache ist Englisch; prüfen mit `python3 tools/i18n.py` |
 | `firmware/` | Funk-Lesegerät und PixxelScale (ESPHome) |
 | `tools/dev/mock.sh` | Testserver mit erfundenen Daten, ohne Drucker |
+| `tests/` | die Tests, eine Datei je Thema |
 
 Neue Pakete nur, wenn es nicht ohne geht: Sie müssen auch unter Optionen › Über stehen (`tools/thirdparty.py`,
 `tools/licenses.py`).
+
+## Tests
+
+```
+pip install -r requirements.txt      # pyscard kann fehlen
+python3 tests/run.py                 # alles, etwa eine halbe Minute
+python3 tests/run.py queue scale     # nur Tests, die eines dieser Wörter im Namen haben
+```
+
+Sie brauchen keinen Drucker, kein Netz und keinen Browser und rühren deine eigenen Daten nie an. GitHub führt sie bei jedem Push und
+Pull Request aus. Ein neuer Test ist eine Datei `tests/test_<thema>.py`: zuerst `helper` importieren (das legt einen eigenen
+Datenordner an), für jede Prüfung `ok(name, ergebnis)` aufrufen und am Ende `done()`. Wenn du einen Fehler behebst, ergänze eine
+Prüfung, die ohne deine Änderung fehlschlägt.
 
 ## Lizenz deines Beitrags
 

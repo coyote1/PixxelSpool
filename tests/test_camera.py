@@ -1,0 +1,58 @@
+"""The camera of printers that send video: small and full pictures, only while someone watches, and no access code in an error."""
+import io, time
+from helper import DATA, done, ok
+from filament_tool import camera
+
+av = camera.av
+if av is None:
+    ok("without PyAV: says so", not camera.available())
+    done()
+FILE = DATA + "/video.mp4"
+with av.open(FILE, "w") as f:
+    v = f.add_stream("mpeg4", rate=10)
+    v.width, v.height, v.pix_fmt = 320, 240, "yuv420p"
+    for i in range(30):
+        frame = av.VideoFrame(320, 240, "yuv420p")
+        for p in frame.planes:
+            p.update(bytes([i * 8 % 256]) * p.buffer_size)
+        f.mux(v.encode(frame))
+    f.mux(v.encode())
+CFG = {"id": "p1", "ip": "192.0.2.1", "code": "secret99", "serial": ""}
+asked = []
+real_open = av.open
+
+
+def fake_open(url, **k):
+    asked.append(url)
+    return real_open(FILE)
+
+
+av.open = fake_open
+cam = camera.Camera(lambda: CFG, lambda: "max")
+cam._seen = cam._seen_hd = time.time()
+cam._stream(CFG, "max")
+size = lambda jpeg: next((f.width, f.height) for f in real_open(io.BytesIO(jpeg), format="mjpeg").decode(video=0))
+ok("asks the printer", asked == ["rtsps://bblp:secret99@192.0.2.1:322/streaming/live/1"], asked)
+ok("pictures come", cam.status == "on" and cam.seq >= 1 and cam.frame.startswith(b"\xff\xd8"), (cam.status, cam.seq))
+ok("preview and full size", size(cam.frame) == (camera.WIDTH_MAX, 720) and size(cam.frame_hd) == (320, 240),
+   (size(cam.frame), size(cam.frame_hd)))
+cam = camera.Camera(lambda: CFG, lambda: "eco")
+cam._seen = time.time() - camera.IDLE - 1
+cam._stream(CFG, "eco")
+ok("nobody watches: no picture", cam.seq == 0)
+
+
+def broken(url, **k):
+    raise OSError("cannot open " + url)
+
+
+av.open = broken
+camera.time = type("T", (), {"time": staticmethod(time.time), "sleep": staticmethod(lambda s: setattr(cam, "_seen", 0))})
+cam = camera.Camera(lambda: CFG, lambda: "eco")
+cam._seen = time.time()
+cam._run()
+ok("an error is told, without the access code", "cannot open" in cam.last_error and "secret99" not in cam.last_error,
+   cam.last_error)
+ok("switched off at the end", cam.status == "off" and cam.frame is None)
+
+done()
