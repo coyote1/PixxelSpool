@@ -10,7 +10,7 @@ import time
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
 
-from .. import auth, halink, host, logic
+from .. import auth, halink, host, logic, push
 
 
 async def no_stale_cache(request: Request, call_next):
@@ -76,7 +76,8 @@ HA_PAIR = "/api/ha/pair"     # Home Assistant sends the pairing code here, befor
 # what the paired integration may reach with its key (pixxelspool-hacs api.py), nothing more: a leaked key must not be a
 # full login (backups with the printers' access codes, settings, factory reset, new pairing codes)
 _HA_KEY_PATHS = {"/api/ha/state": "GET", "/api/events": "GET", "/api/auth": "GET", "/api/printer/ctl": "POST",
-                 "/api/printer/move": "POST", "/api/printer/home": "POST", "/api/printer/light": "POST", "/api/queue/next": "POST"}
+                 "/api/printer/move": "POST", "/api/printer/home": "POST", "/api/printer/light": "POST", "/api/queue/next": "POST",
+                 "/api/camera/snapshot": "GET", "/api/camera/stream": "GET", "/api/ha/picture": "GET"}
 api_log = logging.getLogger("api")
 
 
@@ -251,8 +252,19 @@ async def require_login(request: Request, call_next):
     return RedirectResponse(ingress_prefix(request) + "/")
 
 
+async def closed_without_password_file(request: Request, call_next):
+    """There is a password, but its file cannot be read (auth.Unreadable): nothing is answered, not even the page."""
+    try:
+        return await call_next(request)
+    except auth.Unreadable:
+        api_log.error("%s", auth.UNREADABLE)
+        if request.url.path.startswith("/api/"):
+            return JSONResponse({"error": auth.UNREADABLE}, status_code=503)
+        return PlainTextResponse(push._tr(auth.UNREADABLE), status_code=503)
+
+
 def install(app) -> None:
     """Every request passes these, from the last one to the first."""
-    for check in (no_stale_cache, log_calls, local_names_only, ha_direct_access, same_origin_only, require_login):
+    for check in (no_stale_cache, log_calls, local_names_only, ha_direct_access, same_origin_only, require_login, closed_without_password_file):
         app.check(check)
     app.add_middleware(BodyGuard)

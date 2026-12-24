@@ -127,7 +127,7 @@ function drawTmf() {
   const allPlG = plates.reduce((s, x) => s + (x.grams || 0), 0), share = many && plate?.grams > 0 && allPlG > 0 ? plate.grams / allPlG : null;
   const plateSeg = many ? `<div class="seg on-always tmfplates" role="group" aria-label="${esc(L("Plate"))}">${plates.map((x) => `<button type="button" data-tplate="${x.plate}"${x === plate ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"'}>${esc(L("Plate {0}", x.plate))}</button>`).join("")}</div>` : "";
   const pic = tmf.keep ? shot3d(tmfFile?.name || "", `api/3mf/kept/${tmf.keep}/thumb?plate=${plate?.plate || 1}&big=1`)
-    : tmf.thumb ? `<div class="pshot"><img src="${tmf.thumb}" alt=""></div>` : "";
+    : tmf.thumb ? `<div class="pshot"><img src="${esc(tmf.thumb)}" alt=""></div>` : "";
   const bar = pic && segs.length > 1 ? `<span class="tmfbar" role="img" aria-label="${esc(L("Share of each color"))}">${segs.map((x) => `<i data-seg="${x.idx}" style="flex:${x.g} 1 0;background:${esc(cssCol(x.hex))}" title="${esc(x.title)}"></i>`).join("")}</span>` : "";
   const prName = String(tmf.printer || "").replace(/^Bambu Lab /, "");
   $("#tmfsub").textContent = [prName, nozLabel((tmf.nozzles || []).map((x) => x?.diameter ?? x))].filter(Boolean).join(" · ");

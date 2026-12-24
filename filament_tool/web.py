@@ -18,6 +18,7 @@ import re
 import typing
 from contextlib import asynccontextmanager
 
+from anyio import to_thread
 from starlette.applications import Starlette
 from starlette.concurrency import run_in_threadpool
 from starlette.exceptions import HTTPException
@@ -26,6 +27,7 @@ from starlette.requests import ClientDisconnect, Request
 from starlette.responses import JSONResponse, Response
 from starlette.routing import Route
 
+THREADS = 80        # requests worked on at once; a live camera picture (api/control.py) keeps one busy as long as it is open
 _NONE = object()
 _BOOL = {"1": True, "true": True, "on": True, "yes": True, "0": False, "false": False, "off": False, "no": False}
 
@@ -173,6 +175,7 @@ class App(Starlette):
 
         @asynccontextmanager
         async def lifespan(_app):
+            to_thread.current_default_thread_limiter().total_tokens = THREADS
             for f in self._start:
                 await f()
             yield

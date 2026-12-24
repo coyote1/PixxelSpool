@@ -5,6 +5,8 @@ PixxelSpool listens to Home Assistant's events itself (WebSocket API), so nothin
 taught: "press it now", and the next button event that comes is stored for the printer:
 - ZHA, Hue, deCONZ: their events (zha_event, hue_event, deconz_event) with the device and the command;
 - Zigbee2MQTT and Matter buttons: their event entities (event.*), a change of state is a press.
+
+The same connection hears when somebody taps a button in a message on the phone or the watch (hapush.py).
 """
 from __future__ import annotations
 
@@ -24,6 +26,7 @@ from . import db
 log = logging.getLogger("habuttons")
 CONF = db.DATA_DIR / "habuttons.json"
 EVENTS = ("zha_event", "hue_event", "deconz_event")
+TAPPED = "mobile_app_notification_action"      # a button in a message of the companion app
 LEARN_SECONDS = 60
 REPEAT_SECONDS = 5           # a second press within this time is the same press (some buttons send several events)
 FRESH_SECONDS = 10           # an event entity's timestamp older than this is a restored state, not a press
@@ -39,6 +42,7 @@ _thread: Optional[threading.Thread] = None
 _ws = None                   # the listening connection
 _stop = threading.Event()
 on_press: Optional[Callable[[str, dict], None]] = None      # set by main: on_press(printer id, binding)
+on_tap: Optional[Callable[[str], None]] = None              # set by api/hass.py: on_tap(name of the button in the message)
 
 
 # ------------------------------------------------------------------ stored buttons
@@ -178,6 +182,11 @@ def _device_name(dev: str) -> str:
 
 
 def handle(ev: dict) -> None:
+    if ev.get("event_type") == TAPPED:
+        act = (ev.get("data") or {}).get("action")
+        if on_tap and isinstance(act, str) and act.upper().startswith("PIXXELSPOOL_"):
+            threading.Thread(target=on_tap, args=(act.upper(),), daemon=True).start()
+        return
     now = time.time()
     with _lock:
         who = next((pid for pid, t in _learn.items() if t > now), None)
@@ -208,7 +217,7 @@ def handle(ev: dict) -> None:
 # ------------------------------------------------------------------ the connection to Home Assistant
 
 def start() -> None:
-    """Listen while there are buttons (or one is being taught) and Home Assistant is connected."""
+    """Listen while there are buttons (or one is being taught, or messages have some) and Home Assistant is connected."""
     global _thread
     if _thread and _thread.is_alive():
         return
@@ -217,8 +226,9 @@ def start() -> None:
     _thread.start()
 
 
-def _wanted() -> bool:
-    return bool(load()) or any(t > time.time() for t in _learn.values())
+def wanted() -> bool:
+    from . import hapush
+    return bool(load()) or any(t > time.time() for t in _learn.values()) or hapush.has_buttons()
 
 
 def _endpoint() -> Optional[dict]:
@@ -333,10 +343,10 @@ def _command(cmd: dict) -> dict:
 def _run() -> None:
     wait = 5
     while not _stop.is_set():
-        if not _wanted():
+        if not wanted():
             _state.update(connected=False)
             time.sleep(3)
-            if not _wanted():
+            if not wanted():
                 return            # started again when a button is taught
             continue
         ep = _endpoint()
@@ -350,7 +360,7 @@ def _run() -> None:
         try:
             ws = _WS(ep)
             ws.s.settimeout(None)
-            for t in EVENTS:
+            for t in (*EVENTS, TAPPED):
                 ws.send({"type": "subscribe_events", "event_type": t})
             learning = any(t > time.time() for t in _learn.values())
             entities = sorted({b["entity_id"] for b in load() if b.get("kind") == "entity"})
@@ -384,7 +394,7 @@ def _run() -> None:
                         log.exception("button event")
                     if learning and not any(t > time.time() for t in _learn.values()):
                         break               # taught: listen without the flood again
-                if not _wanted():
+                if not wanted():
                     break
         except Exception as e:      # Home Assistant restarting, network … or closed on purpose (_renew)
             if renewed:

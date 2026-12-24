@@ -439,6 +439,15 @@ async function spoolAction(s, act, sure = false) {
       panel = { kind: "spool", spool: res.spool, msg, after }; render();
       return;
     }
+    if (act === "return" && s.needs_return) {      // several came out of the AMS: straight on to the next one, as when unpacking a delivery
+      await refresh();
+      const left = toPutBack().filter((x) => x.id !== s.id);
+      if (left.length) {      // said in the notice at the top, so that the button stays where it is
+        const undo = async () => { try { const sp = await api(`api/spools/${s.id}/return/undo`, { method: "POST" }); await refresh(); showSpool(sp); } catch (e) { toast(tr(e.message)); } };
+        showSpool(left[0]);
+        return toast(`${L("{0} is back on {1}.", `${s.line} ${cname(s)}`, tidyTo(res.slot_id || "–"))} ${L("{0} more to put back.", left.length)}`, { label: L("Undo"), run: undo });
+      }
+    }
     showSpool(res); toast(act === "take" ? T("taken") : act === "dried" ? L("Marked as dried") : T("putBack"));
   } catch (e) { toast(e.message); }
 }

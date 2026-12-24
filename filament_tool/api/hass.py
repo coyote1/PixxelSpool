@@ -9,9 +9,9 @@ import time
 from typing import Optional
 
 from starlette.requests import Request
-from starlette.responses import JSONResponse
+from starlette.responses import FileResponse, JSONResponse
 
-from .. import auth, bambu, clocks, db, habuttons, halink, insights, live, logic, notices, push, queries, settings
+from .. import actions, auth, bambu, camera, clocks, db, habuttons, halink, insights, live, logic, notices, push, queries, settings, stats
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import access, machines, queue, signin, system
@@ -37,7 +37,25 @@ def _button_press(pid: str, b: dict) -> None:
     broadcast({"type": "queue"})
 
 
+def _message_button(name: str) -> None:
+    """"Put back" was tapped below a message on the phone or the watch (hapush.py)."""
+    m = re.fullmatch(r"PIXXELSPOOL_BACK_(\d{1,12})_(\d{1,12})", name)
+    if not m:
+        return
+    sid = int(m[1])
+    try:
+        with db.session(write=True) as conn:
+            r = conn.execute("SELECT needs_return, ams_slot FROM spools WHERE id = ?", (sid,)).fetchone()
+            if not r or not r["needs_return"] or r["ams_slot"] or notices.back_button(conn, sid) != [(name, notices.BACK)]:
+                return      # put back already, in an AMS again, or an old message
+            actions.put_back(conn, sid)
+    except logic.InventoryError as e:
+        return logging.getLogger("habuttons").warning("Put back from a message: %s", e)
+    broadcast({"type": "changed"})
+
+
 habuttons.on_press = _button_press
+habuttons.on_tap = _message_button
 
 
 @router.get("/api/habuttons")
@@ -99,6 +117,29 @@ def _ha_spool(sp: Optional[dict], lang: str) -> Optional[dict]:
             "color_name": color, "hex": sp.get("hex"), "bambu_no": sp.get("bambu_no"), "remain_pct": pct,
             "remain_g": round(full * pct / 100) if full and pct is not None else None, "slot": sp.get("slot_id"),
             "colors": _ha_colors(sp), "refill": bool(sp.get("is_refill"))}
+
+
+def _ha_camera(pid: str) -> bool:
+    """Does this printer's camera give pictures (Options › Printer)? Then Home Assistant gets it as an entity."""
+    cfg = bambu.get(pid)
+    return bool(cfg and cfg.get("on", True) and settings.load().get("camera", "off") != "off" and (camera.jpeg_camera(cfg) or camera.available()))
+
+
+def _ha_picture(pid: str):
+    """The plate picture of the print that runs on this printer or ran last (a file), None without one."""
+    t = printers.get(pid)
+    if not t or bambu.calibrates(t.snapshot().get("print") or {}):
+        return None
+    jb = bambu.job(t.snapshot())
+    return stats.thumb_file({"task": jb.get("task") or jb.get("name"), "file": jb.get("name")}, small=False) if jb.get("name") or jb.get("task") else None
+
+
+@router.get("/api/ha/picture")
+def ha_picture(printer: str = ""):
+    p = _ha_picture(printer)
+    if not p:
+        return JSONResponse({"error": "No picture"}, status_code=404)
+    return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
 def _ha_colors(sp: dict) -> Optional[list]:
@@ -195,7 +236,7 @@ def ha_state(request: Request):
                   "spool": _ha_spool(t.get("spool"), lang)} for t in trays]
         cur = next((x for x in slots if x["active"]), None)
         nxt = next((e for e in q["entries"] if e["id"] == qp.get("next")), None)
-        job = jobs.get(pid) or {}
+        job, pic = jobs.get(pid) or {}, _ha_picture(pid)
         # a calibration is no print: when it is over the printer is just ready. As "finish" the integration (any version)
         # would tell automations that a print has finished
         cal, st_now = bool(c.get("calibration")), c.get("state") or ("offline" if not c.get("connected") else "idle")
@@ -208,6 +249,7 @@ def ha_state(request: Request):
                          "remaining_min": c.get("remaining_min"), "job": (("" if st_now == "idle" else push._tr("Calibrating")) if cal else c.get("name")) or None, "layer": c.get("layer"), "layers": c.get("layers"),
                          "light": c.get("light"), "speed": (c.get("ctl") or {}).get("speed"), "locked": bool(c.get("locked")),
                          "plug": c.get("plug"), "current": cur, "slots": slots, "short": short,
+                         "camera": _ha_camera(pid), "picture": f"{pic.stem}-{int(pic.stat().st_mtime)}" if pic else None,      # picture: changes with the print
                          "ready": bool(nxt and nxt.get("ready") == pid),
                          "next": _ha_print(nxt) if nxt else None})
     storage, shelves = _ha_storage(ov, lang)

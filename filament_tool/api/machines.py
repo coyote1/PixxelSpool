@@ -229,7 +229,7 @@ def _push_removed(ids: list) -> None:
             name = " ".join(x for x in (r["line"], color) if x)
             if r["slot_id"]:
                 push.notify("removed", "Taken out of the AMS: {0} goes back to slot {1}", [name, r["slot_id"]],
-                            link="slot:" + r["slot_id"], key=f"removed:{sid}")
+                            link="slot:" + r["slot_id"], key=f"removed:{sid}", buttons=notices.back_button(conn, sid))
             else:
                 push.notify("removed", "Taken out of the AMS: {0} has no storage slot yet", [name], key=f"removed:{sid}")
 

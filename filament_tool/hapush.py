@@ -20,6 +20,7 @@ import unicodedata
 import urllib.error
 import urllib.request
 from datetime import datetime
+from typing import Optional
 
 from . import host
 
@@ -175,6 +176,12 @@ def message(title: str, body: str, url: str, tag: str, high: bool, origin: str =
     return {"title": title, "message": body, "data": data}
 
 
+def has_buttons() -> bool:
+    """Do messages with a button go out (a spool to put back)? Then habuttons.py listens for the taps."""
+    from . import push
+    return bool(push.ha_load().get("phones")) and "removed" in push.kinds()
+
+
 def _picture(pid: str) -> str:
     """A printer's camera picture now, put into Home Assistant's media folder (media/pixxelspool/<printer>-<0 to 9>.jpg: ten
     per printer take turns, as phones keep pictures; no "?" behind the name, the iPhone app up to 2026.12 breaks it). Returns the address the companion app loads it from
@@ -202,8 +209,9 @@ def _picture(pid: str) -> str:
 
 
 def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str = "normal", only: str = "",
-         retry: tuple = (), printer: str = "") -> dict:
-    """Send to the chosen phones (or only one of them). printer: with a picture of its camera."""
+         retry: tuple = (), printer: str = "", buttons: Optional[list] = None) -> dict:
+    """Send to the chosen phones (or only one of them). printer: with a picture of its camera.
+    buttons: [(name, text)] below the message, also on the watch; a tap comes back through habuttons.py."""
     from . import push
     ha = push.ha_load()
     todo = [p for p in ha.get("phones") or [] if not only or p == only]
@@ -212,6 +220,10 @@ def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str
     pic = _picture(printer) if printer and todo else ""
     if pic:
         msg["data"]["image"] = pic
+    if buttons and todo:
+        from . import habuttons
+        msg["data"]["actions"] = [{"action": a, "title": text} for a, text in buttons]
+        habuttons.start()
     for wait in (0, *retry):
         if not todo:
             break
@@ -239,5 +251,5 @@ def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str
     return {"sent": total - len(todo), "failed": len(todo)}
 
 
-def send_later(*args, printer: str = "") -> None:
-    threading.Thread(target=send, args=args, kwargs={"retry": RETRY, "printer": printer}, daemon=True, name="ha-push").start()
+def send_later(*args, printer: str = "", buttons: Optional[list] = None) -> None:
+    threading.Thread(target=send, args=args, kwargs={"retry": RETRY, "printer": printer, "buttons": buttons}, daemon=True, name="ha-push").start()

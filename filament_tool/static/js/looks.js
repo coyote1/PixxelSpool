@@ -110,7 +110,7 @@ const HA_ENT = [
     ["used_today", "Filament today"], ["cost_today", "Filament cost today"]]],
   ["Each printer", "", [["status", "Status"], ["progress", "Progress"], ["time_left", "Time left"],
     ["current_spool", "Current spool"], ["ams_slots", "AMS slots"], ["external_spools", "External spool holders"],
-    ["not_enough_filament", "Not enough filament"], ["light", "Lamp"]]],
+    ["not_enough_filament", "Not enough filament"], ["light", "Lamp"], ["camera", "Camera"], ["print_picture", "Picture of the print"]]],
   // the queue starts prints only with advanced control: without it the integration leaves these out
   ["Print queue", "Only with advanced control on (Options › Advanced control).", [["queue", "Print queue"], ["next_print", "Next print"],
     ["ready", "Ready for the next print"], ["start_next", "Start next print"], ["event_queue_ready", "Event “Next print waits”"]]],

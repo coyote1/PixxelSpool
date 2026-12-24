@@ -174,7 +174,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
             <div class="optrow"><span>“Almost empty” alert from</span><span><input id="setLow" type="number" min="0" max="50" inputmode="numeric"> %</span></div>
             <div class="optrow"><span>Safety margin for prints<small class="ohint">If a spool has less left than the print needs plus this margin, the print check warns with “tight”.</small></span><span><input id="setTight" type="number" min="0" max="100" inputmode="numeric"> %</span></div>
             <div class="optrow"><span>Below the minimum stock<small class="ohint">Once a color has fewer spools than you want. You set the number under Shopping › Minimum stock.</small></span><label class="tgl"><input type="checkbox" role="switch" id="minnotice" aria-label="Below the minimum stock"><span class="tglui" aria-hidden="true"></span></label></div>
-            <div class="optrow"><span>Spool from the AMS not put back after</span><span><input id="setReturn" type="number" min="0" max="1440" inputmode="numeric"> min</span></div>
+            <div class="optrow"><span>Spool from the AMS not put back after<small class="ohint">Through Home Assistant, the push has a button to confirm it, on the Apple Watch too.</small></span><span><input id="setReturn" type="number" min="0" max="1440" inputmode="numeric"> min</span></div>
           </div>
     </div>
     <div class="tool" id="pushkinds">

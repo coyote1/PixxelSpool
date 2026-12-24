@@ -4852,5 +4852,18 @@
  "On the phone": "Am Handy",
  "One bar above the menu, one card for everything. Swipe it away when you are done.": "Eine Leiste über dem Menü, eine Karte für alles. Wenn du fertig bist, wischst du sie weg.",
  "Weighing in the card": "Wiegen in der Karte",
- "Put a spool on the PixxelScale: its card opens, grows and shows the weight live.": "Leg eine Rolle auf die PixxelScale: Ihre Karte geht auf, wächst und zeigt das Gewicht live."
+ "Put a spool on the PixxelScale: its card opens, grows and shows the weight live.": "Leg eine Rolle auf die PixxelScale: Ihre Karte geht auf, wächst und zeigt das Gewicht live.",
+ "Back in its slot": "Zurückgelegt",
+ "Picture of the print": "Bild des Drucks",
+ "Through Home Assistant, the push has a button to confirm it, on the Apple Watch too.": "Über Home Assistant hat der Push einen Knopf zum Bestätigen, auch auf der Apple Watch.",
+ "{0} more to put back.": "Noch {0} zurückzulegen.",
+ "Camera in Home Assistant": "Kamera in Home Assistant",
+ "Live on your dashboard, next to the running print.": "Live auf deinem Dashboard, gleich beim laufenden Druck.",
+ "Camera and print picture": "Kamera und Druckbild",
+ "Both are entities now, for your cards, icons and messages.": "Beide sind jetzt Entitäten, für deine Karten, Symbole und Mitteilungen.",
+ "Put back from your wrist": "Zurücklegen vom Handgelenk",
+ "The push for a spool from the AMS has a button to confirm it, on the Apple Watch too.": "Der Push zu einer Rolle aus dem AMS hat einen Knopf zum Bestätigen, auch auf der Apple Watch.",
+ "You need version 0.6.0 of the integration.": "Dafür brauchst du die Integration ab Version 0.6.0.",
+ "The file with the password cannot be read. Restart PixxelSpool or reset the password on the device.": "Die Datei mit dem Kennwort lässt sich nicht lesen. Starte PixxelSpool neu oder setze das Kennwort am Gerät zurück.",
+ "Too many camera pictures are open at once": "Zu viele Kamerabilder sind gleichzeitig offen"
 }

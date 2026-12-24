@@ -100,8 +100,10 @@ function showReturns() {
   const el = $("#returns"); el.scrollIntoView({ behavior: "smooth", block: "center" });
   el.classList.remove("look"); void el.offsetWidth; el.classList.add("look"); el.onanimationend = () => el.classList.remove("look");
 }
+// spools that came out of the AMS and wait to be put back
+const toPutBack = () => allSpools().filter((sp) => sp.needs_return && !usedUp(sp));
 function drawReturns() {
-  const all = allSpools(), gone = all.filter((sp) => usedUp(sp) && (sp.needs_return || sp.ran_out) || sp.status === "stored" && sp.weighed && sp.remain_pct === 0), list = all.filter((sp) => sp.needs_return && !usedUp(sp));
+  const all = allSpools(), gone = all.filter((sp) => usedUp(sp) && (sp.needs_return || sp.ran_out) || sp.status === "stored" && sp.weighed && sp.remain_pct === 0), list = toPutBack();
   const el = $("#returns"); el.hidden = !list.length && !gone.length;
   const chip = (sp, end) => `<span class="chip" data-spool="${sp.id}">${sw(sp)}${title(sp)}${end}</span>`;
   setHtml(el, (list.length ? `<div><b>${T("returnsTitle", list.length)}</b> ${list.map((sp) => chip(sp, ` → <b>${esc(sp.slot_id ?? "–")}</b>`)).join("")}</div>` : "")

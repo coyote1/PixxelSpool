@@ -39,7 +39,7 @@ async def startup() -> None:
     timelapse.start()
     timelapse.on_change = lambda: broadcast({"type": "timelapse"})
     threading.Thread(target=vprinter.start, daemon=True, name="vprinter-start").start()
-    if habuttons.load():
+    if habuttons.wanted():
         habuttons.start()
     live.loop = asyncio.get_running_loop()
     host.secure_data_dir()

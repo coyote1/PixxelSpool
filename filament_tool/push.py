@@ -280,10 +280,11 @@ def _day(iso: str) -> str:
 
 
 def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "",
-           printer: str = "", more: Optional[list] = None) -> None:
+           printer: str = "", more: Optional[list] = None, buttons: Optional[list] = None) -> None:
     """Send a bell notification as push in the background, if devices are registered and the kind is enabled.
     printer: through Home Assistant with a picture of its camera (Web Push carries no pictures).
-    more: what else to say below it, texts with their arguments [(template, …)]."""
+    more: what else to say below it, texts with their arguments [(template, …)].
+    buttons: through Home Assistant only (the iPhone shows none in Web Push): [(name, text)], see hapush.send."""
     subs, phones = _load().get("subs"), ha_load().get("phones")
     if not (subs or phones) or kind not in kinds():
         return
@@ -305,7 +306,7 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
         threading.Thread(target=send, args=message, daemon=True, name="push").start()
     if phones:
         from . import hapush
-        hapush.send_later(*message, printer=printer)
+        hapush.send_later(*message, printer=printer, buttons=[(a, _tr(t)) for a, t in buttons or []])
 
 
 # a picture of a printer's camera now (JPEG) or None; set by api/control.py, which keeps the cameras

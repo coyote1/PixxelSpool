@@ -4852,5 +4852,18 @@
  "On the phone": "Op de telefoon",
  "One bar above the menu, one card for everything. Swipe it away when you are done.": "Eén balk boven het menu, één kaart voor alles. Klaar? Veeg hem weg.",
  "Weighing in the card": "Wegen in de kaart",
- "Put a spool on the PixxelScale: its card opens, grows and shows the weight live.": "Leg een spoel op de PixxelScale: de kaart gaat open, groeit en toont het gewicht live."
+ "Put a spool on the PixxelScale: its card opens, grows and shows the weight live.": "Leg een spoel op de PixxelScale: de kaart gaat open, groeit en toont het gewicht live.",
+ "Back in its slot": "Teruggelegd",
+ "Picture of the print": "Afbeelding van de print",
+ "Through Home Assistant, the push has a button to confirm it, on the Apple Watch too.": "Via Home Assistant heeft de push een knop om het te bevestigen, ook op de Apple Watch.",
+ "{0} more to put back.": "Nog {0} terug te leggen.",
+ "Camera in Home Assistant": "Camera in Home Assistant",
+ "Live on your dashboard, next to the running print.": "Live op je dashboard, bij de lopende print.",
+ "Camera and print picture": "Camera en printafbeelding",
+ "Both are entities now, for your cards, icons and messages.": "Beide zijn nu entiteiten, voor je kaarten, pictogrammen en meldingen.",
+ "Put back from your wrist": "Terugleggen vanaf je pols",
+ "The push for a spool from the AMS has a button to confirm it, on the Apple Watch too.": "De push voor een spoel uit het AMS heeft een knop om het te bevestigen, ook op de Apple Watch.",
+ "You need version 0.6.0 of the integration.": "Je hebt versie 0.6.0 van de integratie nodig.",
+ "The file with the password cannot be read. Restart PixxelSpool or reset the password on the device.": "Het bestand met het wachtwoord kan niet worden gelezen. Start PixxelSpool opnieuw of stel het wachtwoord op het apparaat opnieuw in.",
+ "Too many camera pictures are open at once": "Er zijn te veel camerabeelden tegelijk open"
 }

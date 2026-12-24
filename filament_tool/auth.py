@@ -31,6 +31,7 @@ import time
 from . import db
 
 PATH = db.DATA_DIR / "auth.json"
+SPARE = db.DATA_DIR / "auth.bak"         # the same password, for a file that broke (power cut while it was written)
 COOKIE = "pixxelspool_auth"
 DAYS = 30                     # "stay signed in": this long per device
 _lock = threading.Lock()
@@ -49,19 +50,49 @@ class Locked(ValueError):
     pass
 
 
+UNREADABLE = "The file with the password cannot be read. Restart PixxelSpool or reset the password on the device."
+
+
+class Unreadable(Exception):
+    """There is a password, but its file cannot be read: everything stays closed (api/access.py answers 503)."""
+
+
 def _load() -> dict:
+    """{} without a password. A file that is there but broken or not readable is never "no password": its spare copy
+    counts, else nothing is answered."""
     try:
-        return json.loads(PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
+        data = json.loads(PATH.read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+    except FileNotFoundError:
         return {}
+    except (OSError, ValueError):
+        pass
+    try:
+        data = json.loads(SPARE.read_text(encoding="utf-8"))
+        if isinstance(data, dict) and data.get("password"):
+            return data
+    except (OSError, ValueError):
+        pass
+    raise Unreadable()
+
+
+def _write(path, data: dict) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_suffix(".tmp")
+    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
+        json.dump(data, f)
+        f.flush()
+        os.fsync(f.fileno())
+    os.replace(tmp, path)
 
 
 def _save(data: dict) -> None:
-    PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PATH.with_suffix(".tmp")
-    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        json.dump(data, f)
-    os.replace(tmp, PATH)
+    _write(PATH, data)
+    try:
+        _write(SPARE, data)
+    except OSError:         # a full disk: the spare copy is only a help
+        pass
 
 
 def _hash(text: str, salt: str) -> str:
@@ -270,10 +301,11 @@ def recover(code: str, password: str, client: str = "") -> str:
 def disable() -> None:
     """Password off (also the reset on the device): the passkeys go too, so nothing is left that opens the app."""
     with _lock:
-        try:
-            PATH.unlink()
-        except FileNotFoundError:
-            pass
+        for p in (PATH, SPARE):
+            try:
+                p.unlink()
+            except FileNotFoundError:
+                pass
     try:
         passkeys_clear()
     except Exception:   # database not there yet / locked: the password is off anyway

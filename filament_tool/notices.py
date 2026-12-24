@@ -37,16 +37,16 @@ BUSY, ENDS = ("prepare", "slicing", "running", "pause"), ("finish", "failed")
 
 
 def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "",
-        push_too: bool = True, printer: str = "", more: Optional[list] = None) -> bool:
+        push_too: bool = True, printer: str = "", more: Optional[list] = None, buttons: Optional[list] = None) -> bool:
     """Store a new notification. Returns False if the key already exists. push_too=False: only in the bell.
     printer: the push through Home Assistant shows what its camera sees now.
-    more: what only the push says as well, see push.notify."""
+    more: what only the push says as well, buttons: below it on the phone, see push.notify."""
     with db.session() as conn:
         cur = conn.execute("INSERT OR IGNORE INTO notices (kind, key, level, title, args, link) VALUES (?, ?, ?, ?, ?, ?)",
                            (kind, key, level, title, json.dumps(args or [], ensure_ascii=False), link))
         new = cur.rowcount > 0
     if new and push_too:
-        push.notify(kind, title, args, level, link, key, printer, more)
+        push.notify(kind, title, args, level, link, key, printer, more, buttons)
     if new:
         try:
             from . import clocks
@@ -226,6 +226,16 @@ def ams_hum_limit(trays: list) -> int:
 
 def _spool_name(sp: dict) -> str:
     return " ".join(x for x in (sp.get("line"), sp.get("name_de") or sp.get("color_name") or sp.get("name_en")) if x)
+
+
+BACK = "Back in its slot"      # the button below a message, on the phone and the watch
+
+
+def back_button(conn, spool_id: int) -> list:
+    """The button of a message about a spool that came out of the AMS. Its name says which time it came out:
+    an old message on a phone does nothing once the spool was put back and used again."""
+    r = conn.execute("SELECT MAX(id) FROM events WHERE spool_id = ? AND action = 'from_ams'", (spool_id,)).fetchone()
+    return [(f"PIXXELSPOOL_BACK_{spool_id}_{r[0]}", BACK)] if r and r[0] else []
 
 
 class Watcher(threading.Thread):
@@ -981,10 +991,11 @@ class Watcher(threading.Thread):
                 "WHERE s.needs_return = 1 AND s.ams_slot IS NULL GROUP BY s.id "
                 "HAVING MAX(e.ts) < datetime('now', 'localtime', ?)", (f"-{mins} minutes",))]
             sps = {r["id"]: dict(conn.execute(logic.SPOOL_SELECT + " WHERE s.id = ?", (r["id"],)).fetchone()) for r in rows}
+            back = {r["id"]: back_button(conn, r["id"]) for r in rows}
         for r in rows:
             sp = sps[r["id"]]
             new |= add("removed", f"ret:{sp['id']}:{r['since']}", "Not put back yet: {0} belongs on slot {1}",
-                       [_spool_name(sp), sp.get("slot_id") or "–"], "info", f"spool:{sp['id']}")
+                       [_spool_name(sp), sp.get("slot_id") or "–"], "info", f"spool:{sp['id']}", buttons=back[sp["id"]] if sp.get("slot_id") else None)
         return new
 
     # something that lasts (too humid, battery low …): reported when it starts, again only after `days`, and at once when

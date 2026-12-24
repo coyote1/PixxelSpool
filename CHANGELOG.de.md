@@ -24,6 +24,9 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Sterne und Schlagwörter für Drucke** zum Filtern und Suchen. Die Karte eines Drucks zeigt Designer und Lizenz, mit einem Hinweis, wenn er nicht verkauft werden darf.
 - **NFC-Aufkleber öffnen die Rolle am Handy:** Leser und PixxelScale schreiben beim Verknüpfen einen Link auf NTAG-Aufkleber. Aufkleber, die du schon nutzt, bekommen ihn beim nächsten Auflegen. Auch eine Bambu-Rolle kann zusätzlich einen Aufkleber bekommen (**NFC-Aufkleber** in ihrem Menü, dort ist jetzt alles rund um den Aufkleber einer Rolle). Bambu-Tags und Tags mit eigenen Daten des Herstellers bleiben, wie sie sind. Dafür brauchst du die neue Firmware: Leser 0.5.7, PixxelScale neo 0.9.4.
 - **Eine eigene Seite am Handy:** Ein angetippter Aufkleber oder ein gescanntes Etikett öffnet die Rolle groß, mit Rest, Platz und großen Knöpfen. **AMS zuweisen** zeigt jeden Platz deines AMS in der Farbe der Rolle, so hoch gefüllt, wie noch drauf ist: Platz antippen und Rolle einlegen.
+- **Mehrere Rollen aus dem AMS:** Nach „Zurücklegen“ öffnet sich gleich die nächste. Ein Klick je Rolle, wie beim Auspacken einer Bestellung.
+- **Zurücklegen aus der Mitteilung:** Der Push über Home Assistant zu einer Rolle aus dem AMS hat einen Knopf zum Bestätigen, auch auf der Apple Watch.
+- **Kamera und Bild des Drucks in Home Assistant:** Beide sind Entitäten und zeigen sich auf den Dashboard-Karten (Integration 0.6.0). Danke an mohoel für diese Ideen!
 - **Drucker-Firmware:** Optionen › Geräte zeigt, was installiert ist, und meldet, wenn es eine neuere gibt.
 - **Externe Spule:** Filament lädst und entlädst du direkt auf der Druckerkarte.
 - **H2C:** Hotends im Rack neu einlesen, auch wenn eine Kalibrierung das braucht.

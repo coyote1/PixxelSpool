@@ -18,6 +18,8 @@ from . import ams, signin
 router = Router()
 
 # ------------------------------------------------------------ camera (opt-in, Options › Printer)
+MAX_STREAMS = 24         # live pictures at once, of all printers: each one keeps a thread busy (web.THREADS)
+_streams, _streams_lock = [0], threading.Lock()
 cameras: dict = {}       # printer id -> camera.Camera, created on first use
 
 
@@ -67,8 +69,19 @@ def camera_stream(printer: str = "", hd: int = 0, raw: int = 0):
     if settings.load().get("camera", "off") == "off" or not cfg or not cfg.get("on", True):
         return JSONResponse({"error": "Camera is switched off"}, status_code=404)
     cam = _cam(pid)
+    if _streams[0] >= MAX_STREAMS:
+        return JSONResponse({"error": "Too many camera pictures are open at once"}, status_code=503)
 
     def gen():
+        with _streams_lock:         # counted here: a generator that never starts never ends either
+            _streams[0] += 1
+        try:
+            yield from pictures()
+        finally:
+            with _streams_lock:
+                _streams[0] -= 1
+
+    def pictures():
         start = last = time.time()
         seq = -1
         while time.time() < start + 600:

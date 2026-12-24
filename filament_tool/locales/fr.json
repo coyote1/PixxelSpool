@@ -4852,5 +4852,18 @@
  "On the phone": "Sur le téléphone",
  "One bar above the menu, one card for everything. Swipe it away when you are done.": "Une barre au-dessus du menu, une carte pour tout. Quand tu as fini, fais-la glisser pour la fermer.",
  "Weighing in the card": "La pesée dans la carte",
- "Put a spool on the PixxelScale: its card opens, grows and shows the weight live.": "Pose une bobine sur la PixxelScale : sa carte s’ouvre, s’agrandit et montre le poids en direct."
+ "Put a spool on the PixxelScale: its card opens, grows and shows the weight live.": "Pose une bobine sur la PixxelScale : sa carte s’ouvre, s’agrandit et montre le poids en direct.",
+ "Back in its slot": "Remise en place",
+ "Picture of the print": "Image de l’impression",
+ "Through Home Assistant, the push has a button to confirm it, on the Apple Watch too.": "Via Home Assistant, la notification a un bouton pour le confirmer, aussi sur l’Apple Watch.",
+ "{0} more to put back.": "Encore {0} à remettre en place.",
+ "Camera in Home Assistant": "La caméra dans Home Assistant",
+ "Live on your dashboard, next to the running print.": "En direct sur ton tableau de bord, avec l’impression en cours.",
+ "Camera and print picture": "Caméra et image de l’impression",
+ "Both are entities now, for your cards, icons and messages.": "Les deux sont maintenant des entités, pour tes cartes, icônes et messages.",
+ "Put back from your wrist": "Remettre en place depuis le poignet",
+ "The push for a spool from the AMS has a button to confirm it, on the Apple Watch too.": "La notification d’une bobine de l’AMS a un bouton pour confirmer, aussi sur l’Apple Watch.",
+ "You need version 0.6.0 of the integration.": "Il te faut la version 0.6.0 de l’intégration.",
+ "The file with the password cannot be read. Restart PixxelSpool or reset the password on the device.": "Le fichier du mot de passe est illisible. Redémarre PixxelSpool ou réinitialise le mot de passe sur l’appareil.",
+ "Too many camera pictures are open at once": "Trop d’images de caméra sont ouvertes en même temps"
 }

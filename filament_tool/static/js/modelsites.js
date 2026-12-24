@@ -16,7 +16,7 @@ const modelSitesWhy = () => [L("MakerWorld forbids automated access in its terms
 function drawModelSites() {
   const box = $("#printbar"); if (!box || box.firstChild) return;
   setHtml(box, `<span class="moremenu qfind"><button type="button" class="small morebtn findbtn" aria-haspopup="menu">${icon("search")}${esc(L("Find models"))}</button><div class="menu" role="menu" hidden>${MODEL_SITES.map((m) =>
-    `<a class="btn site" role="menuitem" href="${m.url}" target="_blank" rel="noopener" data-site="${m.id}">${icon("globe")}<span class="grow"><b>${esc(m.name)}</b><small>${esc(L("Opens in a new window"))}</small></span>${EXT_ICO}</a>`).join("")}
+    `<a class="btn site" role="menuitem" href="${esc(m.url)}" target="_blank" rel="noopener" data-site="${m.id}">${icon("globe")}<span class="grow"><b>${esc(m.name)}</b><small>${esc(L("Opens in a new window"))}</small></span>${EXT_ICO}</a>`).join("")}
     <button type="button" role="menuitem" class="sitehelp" data-sitehelp="how">${icon("info")}<span>${esc(L("How a model gets to PixxelSpool"))}</span></button>
     <button type="button" role="menuitem" class="sitehelp" data-sitehelp="why">${icon("info")}<span>${esc(L("Why not directly in PixxelSpool?"))}</span></button></div></span>`);
 }

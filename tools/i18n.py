@@ -45,7 +45,12 @@ EXTRA = [
     "This printer is no longer set up",
     "Sliced for {0}",
     "Sliced for a {0} mm nozzle",
+    # access.py, api/control.py
+    "The file with the password cannot be read. Restart PixxelSpool or reset the password on the device.", "Too many camera pictures are open at once",
+    # button below a message on the phone (notices.BACK)
+    "Back in its slot",
     # Options › Entities in Home Assistant (HA_ENT in js/looks.js)
+    "Picture of the print",
     "Filament today",
     "Free storage slots",
     "Spools in storage (list)",

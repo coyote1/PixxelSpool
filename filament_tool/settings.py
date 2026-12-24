@@ -23,7 +23,7 @@ NEWER = db.DATA_DIR / "backups" / "settings-newer.json"
 # what the Home Assistant integration (pixxelspool-hacs) can offer; Options › Home Assistant switches each on or off
 HA_ENTITIES = ("queue", "spools", "storage", "free_slots", "shopping", "used_today", "cost_today",
                "status", "progress", "time_left", "next_print", "current_spool", "ams_slots", "external_spools", "ready",
-               "not_enough_filament", "start_next", "light",
+               "not_enough_filament", "start_next", "light", "camera", "print_picture",
                "pause_resume", "stop", "home", "bed", "speed",
                "event_print_finished", "event_print_failed", "event_queue_ready", "event_not_enough_filament",
                "event_spool_low", "event_spool_empty", "event_below_min")
