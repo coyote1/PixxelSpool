@@ -1,5 +1,5 @@
 /* The PixxelScale weighs a spool: a part of its card, below the name (stripscale.js) */
-.wgl { overflow: hidden; margin-top: 14px; border-radius: 22px; background: color-mix(in srgb, var(--accent) 9%, transparent); transition: background .4s; }
+.wgl { container-type: inline-size; overflow: hidden; margin-top: 14px; border-radius: 22px; background: color-mix(in srgb, var(--accent) 9%, transparent); transition: background .4s; }
 .wgl.warn { background: color-mix(in srgb, var(--warn) 13%, transparent); }
 .wglin { padding: 14px; } .wglrow { display: flex; align-items: center; gap: 15px; }
 .wglring { position: relative; width: 78px; height: 78px; flex: none; } .wglring svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; transform: rotate(-90deg); }
@@ -23,5 +23,7 @@
 .scscale { position: relative; width: 84px; height: 108px; margin-bottom: 8px; } .scscale img { position: relative; width: 100%; height: 100%; object-fit: contain; animation: scsway 2.6s ease-in-out infinite; transform-origin: 50% 40%; }
 .scscale i { position: absolute; left: 50%; top: 42%; width: 120px; height: 120px; margin: -60px; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 34%, transparent), transparent); animation: scglow 2.6s ease-in-out infinite; }
 @keyframes scsway { 0%, 100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } } @keyframes scglow { 50% { opacity: .35; } }
+/* the narrow column: a smaller ring, so what changed stays on one line */
+@container (max-width: 275px) { .wglin { padding: 13px 12px; } .wglrow { gap: 11px; } .wglring { width: 60px; height: 60px; } .wglroll { inset: 10px; } .wglroll::after { width: 12px; height: 12px; } .wgltext b { font-size: 27px; } .wgltext .sub { font-size: 13px; } }
 :root.calm :is(.wgl .wglring::after, .wglroll, .scscale img, .scscale i) { animation: none !important; }
 :root.calm .wglarc { transition: none; }
