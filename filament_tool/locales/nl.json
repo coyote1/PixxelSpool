@@ -4844,5 +4844,13 @@
  "Turn the spool until it beeps": "Draai de spoel tot het piept",
  "{0} has not read its tag yet.": "{0} heeft de tag nog niet gelezen.",
  "On the scale: {0} with spool": "Op de weegschaal: {0} met spoel",
- "Show the weighing on the spool card": "Wegen op de kaart van de spoel tonen"
+ "Show the weighing on the spool card": "Wegen op de kaart van de spoel tonen",
+ "Everything in its place": "Alles op zijn plek",
+ "Printers, AMS and reader, the same on every device.": "Printers, AMS en lezer, op elk apparaat hetzelfde.",
+ "On the computer": "Op de computer",
+ "A narrow strip at the left shows all printers. One click unfolds it, and the page glides along.": "Een smalle balk links toont alle printers. Eén klik klapt hem uit en de pagina schuift mee.",
+ "On the phone": "Op de telefoon",
+ "One bar above the menu, one card for everything. Swipe it away when you are done.": "Eén balk boven het menu, één kaart voor alles. Klaar? Veeg hem weg.",
+ "Weighing in the card": "Wegen in de kaart",
+ "Put a spool on the PixxelScale: its card opens, grows and shows the weight live.": "Leg een spoel op de PixxelScale: de kaart gaat open, groeit en toont het gewicht live."
 }

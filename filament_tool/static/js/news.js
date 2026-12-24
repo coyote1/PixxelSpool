@@ -443,13 +443,15 @@ const NEWS_PICS = {
 // the part of the picture that a large tile of the overview shows
 const NEWS_CROP = { plan: "98 6 428 178", pixelclock: "132 12 376 176", layers: "180 0 280 200", pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
 const npKey = (t) => t.pic || t.icon;      // which picture and light a topic has
-// two are no drawings: "live3d" is the 3D view itself (viewer3d.js) with a print of its own, "cool" has its own small scene (newscool.js)
-const NEWS_FILM = `<div class="npfilm" data-npfilm></div>`, NEWS_COOL = `<div class="nfilm" data-nfilm></div>`;
+// three are no drawings: "live3d" is the 3D view itself (viewer3d.js) with a print of its own, "cool" and "layout" have scenes of their own (newscool.js, newslayout.js)
+const NEWS_FILM = `<div class="npfilm" data-npfilm></div>`, NEWS_COOL = `<div class="nfilm" data-nfilm></div>`, NEWS_LAYOUT = `<div class="nlbox"></div>`;
+const NEWS_OWN = { live3d: NEWS_FILM, cool: NEWS_COOL, layout: NEWS_LAYOUT };
 function newsFilms(root) {
+  root.querySelectorAll(".nlbox:empty").forEach(newsLayout);
   root.querySelectorAll("[data-npfilm]:empty").forEach((x) => { let v = null; try { v = viewer3d(x, { film: true }); } catch (e) { } if (!v) x.outerHTML = `<span class="npico">${icon("layers")}</span>`; });
   root.querySelectorAll("[data-nfilm]:empty").forEach((x) => { let ok = false; try { ok = newsCool(x); } catch (e) { } if (!ok) x.outerHTML = `<span class="npico">${icon("bell")}</span>`; });
 }
-const newsPic = (t) => `<div class="npic" data-np="${esc(npKey(t))}" aria-hidden="true">${npKey(t) === "live3d" ? NEWS_FILM : npKey(t) === "cool" ? NEWS_COOL : NEWS_PICS[npKey(t)] ? `<svg viewBox="84 0 472 200">${NEWS_PICS[npKey(t)]()}</svg>` : `<span class="npico">${icon(t.icon)}</span>`}</div>`;
+const newsPic = (t) => `<div class="npic" data-np="${esc(npKey(t))}" aria-hidden="true">${NEWS_OWN[npKey(t)] ? NEWS_OWN[npKey(t)] : NEWS_PICS[npKey(t)] ? `<svg viewBox="84 0 472 200">${NEWS_PICS[npKey(t)]()}</svg>` : `<span class="npico">${icon(t.icon)}</span>`}</div>`;
 // the scale in its picture: the spool is hung on, the weight settles like on a real scale, then the print uses it up
 function npWeigh(root) {
   const num = root.querySelector("[data-npg]"), bar = root.querySelector("[data-npb]");
@@ -481,8 +483,8 @@ async function newsWindow(r, seen) {
   else {
     const end = tiles[tiles.length - 1] || {};
     const tile = (t, i) => {
-      const film = t.size && npKey(t) === "live3d", pic = t.size && (film || NEWS_PICS[npKey(t)]);      // the larger ones show their moving picture, the small ones their icon
-      const inner = `${film ? `<span class="bnpic" aria-hidden="true">${NEWS_FILM}</span>` : pic ? `<span class="bnpic" aria-hidden="true"><svg viewBox="${NEWS_CROP[npKey(t)] || "84 0 472 200"}">${pic()}</svg></span>` : `<span class="bnico">${icon(t.icon)}</span>`}<span class="bntx"><b>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</b><small>${esc(L(t.text))}</small></span>`;
+      const film = t.size && NEWS_OWN[npKey(t)], pic = t.size && (film || NEWS_PICS[npKey(t)]);      // the larger ones show their moving picture, the small ones their icon
+      const inner = `${film ? `<span class="bnpic" aria-hidden="true">${film}</span>` : pic ? `<span class="bnpic" aria-hidden="true"><svg viewBox="${NEWS_CROP[npKey(t)] || "84 0 472 200"}">${pic()}</svg></span>` : `<span class="bnico">${icon(t.icon)}</span>`}<span class="bntx"><b>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</b><small>${esc(L(t.text))}</small></span>`;
       const cls = `bn${t.size ? " bn-" + t.size : ""}${pic ? " haspic" : ""}" data-np="${esc(npKey(t))}`;
       return t.more ? `<button type="button" class="${cls}" data-nt="${i}">${inner}<span class="bngo" aria-hidden="true">›</span></button>` : `<div class="${cls}">${inner}</div>`;
     };

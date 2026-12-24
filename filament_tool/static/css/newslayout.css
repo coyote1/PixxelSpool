@@ -1,0 +1,31 @@
+/* What's new: the picture of the new layout (newslayout.js), drawn on 496 × 292 and scaled to its place */
+.nlbox { position: absolute; inset: 0; overflow: hidden; }
+:is(.npic, .bento .bn.haspic)[data-np="layout"] { --np: #6a5cff; background: radial-gradient(90% 90% at 88% 4%, #ff7eb0 0, transparent 62%), radial-gradient(90% 110% at 4% 0, #5fb2ff 0, transparent 64%), linear-gradient(160deg, #5a7dff, #5b3fd0 58%, #2a1b66); }
+/* the tile shows a little more of it before it fades: the bars of the phone are the point */
+.bn[data-np="layout"] .bnpic { -webkit-mask: linear-gradient(#000 89%, transparent); mask: linear-gradient(#000 89%, transparent); }
+.nl { position: absolute; left: 0; top: 0; width: 496px; height: 292px; transform-origin: 0 0; font: 700 9px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing: -.01em; }
+.nl i { position: absolute; display: block; box-sizing: border-box; font-style: normal; }
+.nlpc { left: 20px; top: 24px; width: 378px; height: 256px; border-radius: 16px; background: linear-gradient(170deg, #fdf7f6, #f4f3ef); box-shadow: 0 24px 50px -12px #14083f99, 0 2px 8px #14083f33; overflow: hidden; }
+.nltop { inset: 0 0 auto; height: 29px; background: #ffffffa8; border-bottom: .5px solid #0000001a; } .nllogo { left: 11px; top: 8px; width: 13px; height: 13px; border-radius: 4px; background: linear-gradient(140deg, #ff5f9e, #e0246a); }
+.nltabs { right: 12px; top: 8px; width: 168px; height: 13px; border-radius: 9px; background: #00000012; } .nltabs i { left: 1.5px; top: 1.5px; width: 38px; height: 10px; border-radius: 6px; background: #fff; box-shadow: 0 1px 2px #0000001f; }
+.nlstrip { left: 10px; top: 38px; border-radius: 17px; background: #fff; box-shadow: 0 5px 16px #2a1b6626, 0 0 0 .5px #00000012; }
+.nlprn { width: 34px; height: 40px; }
+.nlring { width: 24px; height: 24px; } .nlring svg { display: block; width: 100%; height: 100%; transform: rotate(-90deg); } .nlring circle { fill: none; stroke: #0000001c; stroke-width: 4; } .nlring circle:last-child { stroke: #2ea653; stroke-linecap: round; stroke-dasharray: 100 200; }
+.nlring:not(.wide) circle:last-child[style*=":100"] { stroke: none; }
+.nlnum { width: 24px; height: 24px; line-height: 24px; text-align: center; font-size: 8.5px; color: #1c1c1e; } .nlname { font-size: 11.5px; color: #1c1c1e; }
+.nl .nldots { display: flex; justify-content: center; gap: 2px; } .nl .nldots i { position: static; width: 5px; height: 5px; border-radius: 50%; box-shadow: 0 0 0 .5px #0000002e; } .nldots i:only-child { width: 12px; border-radius: 3px; }
+.nlbar { width: 88px; height: 4px; border-radius: 3px; background: #00000017; overflow: hidden; } .nlbar i { inset: 0 auto 0 0; border-radius: 3px; background: #2f7bff; }
+.nltile { width: 47px; height: 47px; border-radius: 9px; transform-origin: 0 0; background: var(--c); box-shadow: inset 0 0 0 .5px #00000024; } .nltile.no { background: none; box-shadow: none; border: 1px dashed #00000026; }
+.nltile:not(.no)::after { content: ""; position: absolute; left: 6px; bottom: 7px; width: 20px; height: 3.5px; border-radius: 2px; background: var(--l); }
+.nlphone { left: 340px; top: 14px; width: 124px; height: 246px; border-radius: 25px; background: linear-gradient(#26232a, #141418); border: 4px solid #0b0b0e; box-shadow: 0 22px 46px -8px #0b0430b8, 0 0 0 1px #ffffff40; overflow: hidden; }
+.nlphone .nltile { width: 23px; height: 23px; border-radius: 6px; } .nlphone .nltile::after { display: none; } .nlphone .nltile.no { border-color: #ffffff2e; }
+.nlphone::before { content: ""; position: absolute; left: 41px; top: 6px; width: 34px; height: 9px; border-radius: 6px; background: #000; }
+.nldim { inset: 0; background: #08080c8f; }
+.nlpill { left: 6px; right: 6px; border-radius: 14px; background: #34343cf2; box-shadow: 0 3px 10px #0006, inset 0 0 0 .5px #ffffff2b; } .nlphone .nlring { width: 20px; height: 20px; } .nlphone .nlring circle:first-of-type { stroke: #ffffff2e; } .nlphone .nlring circle:last-child { stroke: #34c25e; }
+.nlmark { left: -6px; top: 2px; width: 24px; height: 22px; border-radius: 11px; background: #ffffff2b; } .nldisc { right: 9px; top: 7px; width: 12px; height: 12px; border-radius: 50%; border: 1.6px solid #ffffffb8; box-shadow: inset 0 0 0 1.8px #34343c, inset 0 0 0 3px #ffffffb8; }
+.nltab { left: 14px; top: 8px; width: 10px; height: 6px; border-radius: 3px; background: #ffffff70; } .nltab.on { background: #5b95ff; } .nltab:nth-child(2) { left: 38px; } .nltab:nth-child(3) { left: 62px; } .nltab:nth-child(4) { left: 86px; }
+.nlcard { left: 5px; right: 5px; bottom: 65px; height: 98px; border-radius: 17px; background: linear-gradient(160deg, #3d3b45, #2a2a31); box-shadow: 0 10px 26px #0009, inset 0 0 0 .5px #ffffff38; transform-origin: 40% 108%; overflow: hidden; }
+.nlin { inset: 0; } .nlcard .nlring { width: 26px; height: 26px; } .nlcard .nlnum { width: 26px; height: 26px; line-height: 26px; color: #fff; } .nlcard .nlname { color: #fff; } .nlcard .nlbar { background: #ffffff26; } .nlcard .nlbar i { background: #34c25e; }
+.nlslot { top: 46px; width: 20px; height: 42px; border-radius: 6px; background: #ffffff1c; overflow: hidden; } .nlslot i { left: 0; right: 0; bottom: 0; transform-origin: 50% 100%; } .nlslot.now { box-shadow: 0 0 0 1.500px #34c25e; }
+.nlcard .nlring.wide { width: 42px; height: 42px; } .nlroll { inset: 8px; border-radius: 50%; background: radial-gradient(circle, #2a2a31 0 17%, #0003 18%, #00ae42 24%); }
+.nlgram { left: 60px; top: 33px; font-size: 14px; letter-spacing: -.03em; color: #fff; font-variant-numeric: tabular-nums; } .nlok { left: 60px; top: 51px; width: 14px; height: 14px; border-radius: 50%; background: #34c25e; } .nlok svg { display: block; width: 100%; height: 100%; fill: none; stroke: #fff; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }

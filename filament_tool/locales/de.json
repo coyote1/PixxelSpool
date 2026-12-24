@@ -4844,5 +4844,13 @@
  "Turn the spool until it beeps": "Rolle drehen, bis es piept",
  "{0} has not read its tag yet.": "{0} hat ihren Tag noch nicht gelesen.",
  "On the scale: {0} with spool": "Auf der Waage: {0} mit Spule",
- "Show the weighing on the spool card": "Wiegen auf der Karte der Rolle zeigen"
+ "Show the weighing on the spool card": "Wiegen auf der Karte der Rolle zeigen",
+ "Everything in its place": "Alles an seinem Platz",
+ "Printers, AMS and reader, the same on every device.": "Drucker, AMS und Leser, auf jedem Gerät gleich.",
+ "On the computer": "Am Computer",
+ "A narrow strip at the left shows all printers. One click unfolds it, and the page glides along.": "Eine schmale Leiste links zeigt alle Drucker. Ein Klick klappt sie auf, und die Seite gleitet mit.",
+ "On the phone": "Am Handy",
+ "One bar above the menu, one card for everything. Swipe it away when you are done.": "Eine Leiste über dem Menü, eine Karte für alles. Wenn du fertig bist, wischst du sie weg.",
+ "Weighing in the card": "Wiegen in der Karte",
+ "Put a spool on the PixxelScale: its card opens, grows and shows the weight live.": "Leg eine Rolle auf die PixxelScale: Ihre Karte geht auf, wächst und zeigt das Gewicht live."
 }

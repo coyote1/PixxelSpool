@@ -4844,5 +4844,13 @@
  "Turn the spool until it beeps": "Gira la bobina hasta que pite",
  "{0} has not read its tag yet.": "{0} aún no ha leído su etiqueta.",
  "On the scale: {0} with spool": "En la báscula: {0} con bobina",
- "Show the weighing on the spool card": "Mostrar el pesaje en la ficha de la bobina"
+ "Show the weighing on the spool card": "Mostrar el pesaje en la ficha de la bobina",
+ "Everything in its place": "Todo en su sitio",
+ "Printers, AMS and reader, the same on every device.": "Impresoras, AMS y lector, igual en todos los dispositivos.",
+ "On the computer": "En el ordenador",
+ "A narrow strip at the left shows all printers. One click unfolds it, and the page glides along.": "Una barra estrecha a la izquierda muestra todas las impresoras. Un clic la despliega y la página se desliza con ella.",
+ "On the phone": "En el móvil",
+ "One bar above the menu, one card for everything. Swipe it away when you are done.": "Una barra sobre el menú, una tarjeta para todo. Cuando termines, deslízala para cerrarla.",
+ "Weighing in the card": "Pesar en la tarjeta",
+ "Put a spool on the PixxelScale: its card opens, grows and shows the weight live.": "Pon una bobina en la PixxelScale: su tarjeta se abre, crece y muestra el peso en directo."
 }
