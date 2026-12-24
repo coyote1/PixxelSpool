@@ -37,7 +37,7 @@ async function refresh() {
   setBell(overview.notices);
   drawStorage(); drawStats(); drawReturns(); drawToday(); drawAms(); setReader(overview.reader); setHa(overview.ha); drawLog(); loadReorg(); wizSync();
   if (view === "catalog") loadCatalog();
-  syncPanelSpool();
+  syncPanelSpool(); pageLoad();
   if ($("#usedtool")?.classList.contains("open")) loadUsedUp();   // a spool put back leaves the used-up list right away
   let resume = null;
   try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep"); } catch (e) {}
@@ -54,7 +54,7 @@ let newsBusy = false, newsModels = null;
 async function startNews(greeted = false) {
   const wish = new URLSearchParams(location.search).get("news");      // ?news=<id>: look at one, it does not count as seen
   if (wish) return showNews(wish);
-  if (newsBusy || $("#upreturn")) return;
+  if (newsBusy || $("#upreturn") || spoolPage) return;      // opened by a sticker: the spool first, the news next time
   newsBusy = true;
   try {
     const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}${greeted ? "&greeted=1" : ""}`), n = r.item;

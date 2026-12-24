@@ -1,0 +1,64 @@
+/* The page of one spool on the phone (js/spoolpage.js) and the drawn AMS units */
+.spage { position: fixed; inset: 0; z-index: 190; display: flex; flex-direction: column; background: var(--bg); color: var(--ink); outline: 0;
+  opacity: 0; transform: translateY(24px); transition: opacity .2s, transform .25s cubic-bezier(.2,.8,.3,1); }
+.spage.in { opacity: 1; transform: none; }
+.spage::before { content: ""; position: absolute; inset: 0 0 auto; height: 380px; pointer-events: none;
+  background: linear-gradient(color-mix(in srgb, var(--spcol) 34%, transparent), transparent); }
+body.spopen { overflow: hidden; }
+.sptop { position: relative; z-index: 1; display: flex; align-items: center; padding: calc(10px + var(--sa-top)) 16px 0; min-height: calc(54px + var(--sa-top)); }
+.sptop .sheetx { position: static; flex: none; width: 40px; height: 40px; min-height: 0; margin: 0 0 0 auto; }
+.spback { width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; box-shadow: none; display: grid; place-items: center; margin-left: -10px; }
+.spback svg { width: 26px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.spbody { position: relative; flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 14px 18px calc(26px + var(--sa-bottom)); -webkit-mask-image: linear-gradient(transparent, #000 12px); mask-image: linear-gradient(transparent, #000 12px); width: 100%; max-width: 520px; margin: 0 auto; }
+.spunit { scroll-margin: 70px 0 190px; }
+.spage h2 { margin: 14px 0 2px; font-size: 27px; line-height: 1.15; letter-spacing: -.01em; text-transform: none; text-align: center; color: var(--ink); overflow-wrap: anywhere; }
+.spline { margin: 0; text-align: center; }
+.sphero { display: grid; place-items: center; }
+.sphero :is(svg, canvas) { width: min(68vw, 32vh, 290px); aspect-ratio: 1; } .sphero svg { overflow: visible; filter: drop-shadow(0 12px 20px rgba(0,0,0,.24)); }
+.spdone { padding-top: 5vh; } .spdone .spunit { background: none; } .spdone .spunit.one { flex-basis: 100%; } .spdone .spunit.one .spshot { max-width: 210px; } .spdone .spunith { display: none; }
+.spfacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 14px; }
+.spfacts > div { padding: 12px 14px; border-radius: 16px; background: var(--card); min-width: 0; }
+.spfacts b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.spfacts .dbar { display: block; height: 6px; margin-top: 8px; border-radius: 3px; overflow: hidden; background: var(--empty); }
+.spfacts .dbar i { display: block; height: 100%; border-radius: 3px; background: var(--good); } .spfacts .dbar i.rwarn { background: var(--warn); } .spfacts .dbar i.rbad { background: var(--bad); }
+.spage .spmain { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 58px; border-radius: 18px; font-size: 18px; font-weight: 600; margin: 14px 0 0; }
+.spage .spmain .icon { width: 22px; height: 22px; }
+.spacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+.spacts button { display: flex; align-items: center; gap: 10px; min-height: 58px; padding: 8px 14px; border: 0; border-radius: 16px; background: var(--card); box-shadow: none; color: var(--ink); font-size: 16px; font-weight: 500; text-align: left; }
+.spacts button:last-child:nth-child(odd) { grid-column: 1 / -1; }
+.spacts .icon { flex: none; width: 22px; height: 22px; color: var(--accent-ink); }
+.spage .spall { display: block; margin: 10px auto 0; min-height: 44px; padding: 0 18px; border: 0; background: none; box-shadow: none; color: var(--accent-ink); font-size: 16px; }
+.spsmall { display: flex; align-items: center; justify-content: center; gap: 10px; }
+.spsmall b { display: block; line-height: 1.2; } .spsmall .sub { font-size: 13px; }
+.spage .spq { margin: 10px 0 6px; font-size: 24px; }
+.spprn { margin-top: 16px; }
+.spprn h3 { margin: 0 0 8px 4px; font-size: 16px; }
+.spunits { display: flex; flex-wrap: wrap; gap: 10px; }
+.spunit { flex: 1 1 100%; padding: 12px 12px 10px; border-radius: 20px; background: var(--card); min-width: 0; }
+.spunit.one { flex: 0 1 calc(50% - 5px); display: flex; flex-direction: column; } .spunits.three .spunit.one { flex-basis: calc((100% - 20px) / 3); padding: 10px 8px; }
+.spunit.one svg { margin-top: auto; } .spunit.one .spunith { flex-wrap: wrap; } .spunits.three .spunith b { font-size: 14px; line-height: 1.25; }
+.spunith { display: flex; align-items: baseline; gap: 8px; margin: 0 4px 6px; } .spunith .sub { font-size: 13px; }
+.spshot { position: relative; width: 100%; } .spshot canvas { position: absolute; inset: 0; width: 100%; height: 100%; } .spunit .spshot svg { position: absolute; inset: 0; height: 100%; max-width: none; }
+.spshot:has(.wait) canvas { -webkit-mask-image: linear-gradient(transparent, #000 20%); mask-image: linear-gradient(transparent, #000 20%); }
+.spdone .spslot { pointer-events: none; } .spdone .spfree2 { display: none; }
+.spfree2 circle { fill: color-mix(in srgb, var(--card) 88%, transparent); } .spfree2 path { fill: none; stroke: var(--accent-ink); stroke-width: 2.4; stroke-linecap: round; }
+.spunit svg { display: block; width: 100%; height: auto; overflow: visible; } .spunit .spone { max-width: 132px; margin: 0 auto; }
+.splid { fill: color-mix(in srgb, var(--ink) 7%, transparent); stroke-width: 2.5; }
+.spshine { fill: none; stroke: #fff; stroke-opacity: .55; stroke-width: 4; stroke-linecap: round; }
+.spslot { cursor: pointer; outline: 0; -webkit-tap-highlight-color: transparent; }
+.sphit { fill: transparent; stroke: transparent; stroke-width: 2.5; }
+.spslot:active .sphit, .spslot:focus-visible .sphit { stroke: var(--accent); }
+.spslot.mine { cursor: default; } .spslot.mine .sphit { stroke: var(--good); }
+.spfree { fill: color-mix(in srgb, var(--ink) 9%, var(--card)); stroke: color-mix(in srgb, var(--ink) 42%, var(--card)); stroke-width: 1.8; stroke-dasharray: 5 5; }
+.spplus { fill: none; stroke: color-mix(in srgb, var(--ink) 62%, var(--card)); stroke-width: 2.4; stroke-linecap: round; }
+.spnum { fill: #55585e; } .spnumt { fill: #fff; font: 600 13px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-anchor: middle; }
+.spnumt.on { font-size: 15px; } .spnumt.off { fill: var(--quiet); font-size: 17px; }
+.spmat { fill: #d6d7da; font: 500 12.5px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; text-anchor: middle; }
+.spok { fill: var(--good); } .spokt { fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; } .spokt.big { stroke-width: 6; }
+.spbad { fill: var(--warn); stroke: var(--warn); stroke-width: 2; stroke-linejoin: round; } .spbadt { fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; }
+.spslot.wait .sphit { stroke: var(--accent); }
+.spslot.wait .sprol { animation: spdrop 1.8s cubic-bezier(.3,.9,.4,1) infinite; }
+@keyframes spdrop { 0% { transform: translateY(-34px); opacity: 0; } 45%, 80% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+.spwait { position: sticky; bottom: 0; display: grid; gap: 4px; margin-top: 14px; padding: 16px; border-radius: 20px; text-align: center; background: var(--card); box-shadow: 0 8px 30px rgba(0,0,0,.22); }
+.spwait b { font-size: 18px; } .spwait button { min-height: 46px; margin-top: 8px; border-radius: 14px; }
+@media (prefers-reduced-motion: reduce) { .spage, .spslot.wait .sprol { animation: none; transition: none; } }

@@ -327,6 +327,22 @@ def _measures(unit: dict, model: str) -> bool:
     return not (kind == 2 or model in AMS_LITE)
 
 
+def unit_kind(unit: dict, model: str = "") -> str:
+    """Which AMS this is: "ams", "pro" (AMS 2 Pro), "lite" or "ht". The lowest 4 bits of "info" name the type (3 seen on
+    an H2C with AMS 2 Pro), an AMS HT also shows by its number; without a type its heater or its printer tells."""
+    if int(_f(unit.get("id"), 0)) >= HT_BASE:
+        return "ht"
+    try:
+        kind = int(str(unit.get("info") or "0"), 16) & 0xF
+    except ValueError:
+        kind = 0
+    if kind in (3, 4):
+        return "pro" if kind == 3 else "ht"
+    if kind == 2 or not _measures(unit, model):
+        return "lite"
+    return "pro" if kind != 1 and isinstance(unit.get("dry_setting"), dict) else "ams"
+
+
 def trays(state: dict) -> list:
     """AMS slots (and external spools) in one uniform shape."""
     p = state.get("print") or {}
@@ -590,7 +606,8 @@ def ha_trays(state: dict, model: str = "") -> list:
             hum, temp = _unit_climate(unit)
             d.update(humidity=hum, humidity_level=int(_f(unit.get("humidity"), 0)) or None,
                      ams_temp=temp, own_power=_own_power(unit), drying=_drying(unit),
-                     can_dry=_can_dry(p, unit), loaded=gid in _loaded(p), measures=_measures(unit, model))
+                     can_dry=_can_dry(p, unit), loaded=gid in _loaded(p), measures=_measures(unit, model),
+                     kind=unit_kind(unit, model))
             if not d["measures"]:
                 d["remain"] = -1        # an AMS lite says 100 % whatever is left: not known
         return d

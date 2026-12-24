@@ -88,6 +88,7 @@ async function openSlotHash(link) {
   if (co) { showView("catalog"); return openColor(+co[1]); }
   const sp = hash.match(/^#spool=(\d+)$/);
   if (sp) {
+    if (tabbarOn()) return openSpoolPage(+sp[1]);      // on the phone a page of its own
     showView("storage");
     try { showSpool(await api(`api/spools/${sp[1]}`)); } catch (e) { toast(L("This spool doesn't exist any more.")); }
     return;

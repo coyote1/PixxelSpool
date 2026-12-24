@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Optional
 
-from .. import amsmatch, bambu, db, jobnames, live, logic, notices, queries, scales, settings, stats, wireless_reader
+from .. import actions, amsmatch, bambu, db, jobnames, live, logic, notices, queries, scales, settings, stats, wireless_reader
 from ..live import broadcast, printer_label, printers
 from ..web import Body, Router
 from . import control, machines, spools
@@ -312,6 +312,69 @@ def ams_unassign(spool_id: int):
         sp = amsmatch.unassign_ams(conn, spool_id)
     broadcast({"type": "changed"})
     return {"spool": sp}
+
+
+@router.get("/api/spools/{spool_id}/ams")
+def spool_slots(spool_id: int):
+    """The slots of every AMS and the external holders for the page of one spool on the phone: what lies in each, and
+    what speaks against this spool there ("against")."""
+    with db.session() as conn:
+        sp = logic.get_spool(conn, spool_id)
+    trays = view()
+    for t in trays:
+        issues = _fit_issues(t["printer"], [t["name"]], {t["name"]: {**t, "spool": sp}})
+        t["against"] = issues[0]["issues"] if issues else []
+    return {"spool": sp, "trays": trays, "chip": bool(_chip(sp)), "waiting": machines.waits_for(spool_id)}
+
+
+def _chip(sp: dict) -> bool:
+    """The AMS recognizes the spool by its Bambu tag."""
+    return bool(sp["tray_uid"]) and not str(sp["tray_uid"]).startswith("NFC-")
+
+
+@router.post("/api/spools/{spool_id}/ams")
+def spool_into_slot(spool_id: int, payload: dict = Body()):
+    """A slot tapped on the phone. A spool without a Bambu tag that already lies there is this one: assigned at once.
+    Otherwise it is put in now: the AMS slot that fills up next gets it (machines.may_go_in), whichever it is."""
+    tray = next((t for t in view() if t.get("entity") == payload.get("entity")
+                 and (not payload.get("printer") or t["printer"] == payload["printer"])), None)
+    if tray is None:
+        raise logic.InventoryError("AMS slot not found")
+    ext = not tray["name"].startswith("AMS ")
+    there = tray.get("spool")
+    with db.session() as conn:
+        sp = logic.get_spool(conn, spool_id)
+        if sp["status"] == "empty":
+            raise logic.InventoryError("Spool is marked as empty")
+        if there and there["id"] == spool_id:
+            return {"spool": sp}
+        direct = amsmatch.no_tag_tray(tray) and (ext or not there) and not tray.get("reading")      # DRU-3: still being read
+        if direct:
+            if ext and there:       # no sensor there: the one that hung there goes back into the storage
+                actions.put_back(conn, there["id"])
+                tray = {**tray, "spool": None}
+            if sp["ams_slot"] and sp["ams_bound"]:      # the other slot was a mistake, or it moved
+                amsmatch.unbind_back(conn, spool_id)
+            sp = amsmatch.assign_ams(conn, tray, spool_id)
+        elif not ext and sp["ams_bound"] and str(sp["ams_slot"] or "").startswith("External"):      # taken off, nothing notices that
+            amsmatch.unbind_back(conn, spool_id)
+    if direct:
+        machines.not_waiting(spool_id)
+        broadcast({"type": "changed"})
+        control.send_slot(tray)
+        return {"spool": sp}
+    if ext:
+        raise logic.InventoryError("Only a spool without a Bambu tag in an AMS slot can be assigned")
+    if _chip(sp):       # the AMS says itself where it is
+        return {"seconds": machines.SCAN_FOR_AMS}
+    machines.may_go_in(spool_id)
+    return {"seconds": machines.SCAN_FOR_AMS}
+
+
+@router.delete("/api/spools/{spool_id}/ams")
+def spool_into_slot_stop(spool_id: int):
+    machines.not_waiting(spool_id)
+    return {"ok": True}
 
 
 @router.get("/api/ams/candidates")

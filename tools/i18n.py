@@ -36,6 +36,8 @@ EXTRA = [
     "NFC tag holder", "Holds a 25 mm NFC sticker, with an eyelet",
     # signin.adv_pw_error in the Home Assistant app (a choice the scan does not see)
     "Advanced control needs an app password, or direct access switched off in the app's configuration in Home Assistant.",
+    # api/machines.py: assigned by itself, with several printers
+    "{0} assigned to {1} ({2}).",
     # timelapse.py: why a list or a video did not come
     "The printer did not answer. Is it switched on?", "The video could not be fetched from the printer.",
     # print queue: why an entry cannot be planned (printqueue.plan, shown with tr / L)

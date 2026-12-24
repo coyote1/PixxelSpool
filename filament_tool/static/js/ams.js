@@ -636,7 +636,7 @@ const amsAsked = new Set();
 let amsAsking = false;
 // a question waits while another window is open, during the tour after the wizard and until the hint that follows it
 // (a new install sees its screen first, then the questions about the spools the AMS found)
-const busyForAsk = () => !!document.querySelector(".dlgwrap, .wnwrap, #tour") || document.body.classList.contains("hintdue");
+const busyForAsk = () => !!document.querySelector(".dlgwrap, .wnwrap, .spage, #tour") || document.body.classList.contains("hintdue");
 async function askNewAmsSpools() {
   if (amsAsking || document.body.classList.contains("wizopen") || document.body.classList.contains("locked")) return;
   if (busyForAsk()) { setTimeout(askNewAmsSpools, 3000); return; }   // another dialog first

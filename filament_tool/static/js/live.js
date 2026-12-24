@@ -66,7 +66,7 @@ function connectLive() {
       try { await api(`api/spools/${msg.spool.id}/return/undo`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }
       await refresh(); } }, 15000);
     // a spool scanned just before went into an AMS slot without a Bambu tag: assigned there by itself
-    if (msg.type === "autoassign") {
+    if (msg.type === "autoassign" && spoolPage?.id !== msg.spool.id) {      // that page shows it itself
       toast(L("{0} assigned to {1}.", `${msg.spool.line} ${cname(msg.spool)}`, (msg.printer_name ? `${msg.printer_name} · ` : "") + traySlot(msg.slot, msg.printer)),   // DRU-5
         { label: L("Undo"), run: async () => {
           try { await api(`api/spools/${msg.spool.id}/unassign`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }   // DRU-3: say why

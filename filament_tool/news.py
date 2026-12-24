@@ -107,7 +107,7 @@ NEWS = [
                    ["Find them", "Filter and search all your prints by them."],
                    ["Designer and license", "You see who made the model and what you may do with it."]]},
          {"icon": "nfc", "pic": "tap", "title": "Tap your phone, open the spool", "go": "readertool", "needs": ["reader"],
-          "text": "Your NFC stickers now work with your phone too.",
+          "text": "Your NFC stickers now work with your phone too. Assign the spool to the AMS right there.",
           "more": [["For all other brands", "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool and see at once what is left."],
                    ["Already have stickers?", "Place the spool on the reader once. Done."],
                    ["And Bambu spools?", "Their own tag is write-protected. Just stick an NFC sticker on as well: open the spool and tap “NFC sticker”."]],

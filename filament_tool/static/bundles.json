@@ -25,6 +25,8 @@
   "js/select.js",
   "js/dialogs.js",
   "js/spool.js",
+  "js/rollstudio.js",
+  "js/spoolpage.js",
   "js/search.js",
   "js/live.js",
   "js/orders.js",
@@ -117,6 +119,7 @@
   "css/windows.css",
   "css/devices.css",
   "css/statspage.css",
+  "css/spoolpage.css",
   "css/start.css"
  ],
  "film.js": [

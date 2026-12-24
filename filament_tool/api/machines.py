@@ -159,6 +159,16 @@ def may_go_in(spool_id: int, secs: float = SCAN_FOR_AMS) -> None:
     recent_plain.update(spool_id=spool_id, until=time.time() + secs)
 
 
+def waits_for(spool_id: int) -> int:
+    """Seconds left in which the next AMS slot that fills up gets this spool, 0 = not waiting for it."""
+    return max(0, round(recent_plain["until"] - time.time())) if recent_plain["spool_id"] == spool_id else 0
+
+
+def not_waiting(spool_id: int) -> None:
+    if recent_plain["spool_id"] == spool_id:
+        recent_plain.update(spool_id=None)
+
+
 def _auto_assign(pid: str) -> None:
     view = [t for t in ams.view(pid) if str(t.get("name", "")).startswith("AMS ")]
     occ = {t["entity"] for t in view if amsmatch.no_tag_tray(t) and not t.get("reading")}    # DRU-3: tag still being read

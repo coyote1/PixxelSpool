@@ -24,7 +24,7 @@ async function loadBell(toastNew = false) {
   try { const r = await api("api/notices"); bell.items = r.items.filter((n) => !bell.gone.has(n.id)); } catch (e) { return; }
   // not when the same text shows already (with its own button, e.g. "Undo" after an automatic assignment)
   const n = bell.items[0], shown = $("#toast");
-  if (toastNew && n && !n.read && (shown.hidden || !shown.textContent.startsWith(ntext(n)))) toast(ntext(n));
+  if (toastNew && n && !n.read && spoolPage?.step !== "in" && (shown.hidden || !shown.textContent.startsWith(ntext(n)))) toast(ntext(n));
   drawBell();
 }
 const CALM = { get matches() { return calmOn(); } };
