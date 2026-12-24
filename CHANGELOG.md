@@ -23,7 +23,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Push when the bed has cooled down:** a second message says when the print can be taken off. After a few prints PixxelSpool knows how long that takes and tells you with “Print finished”. Switch it on in the push options.
 - **Stars and tags for prints** to filter and search by. The card of a print shows designer and license, with a note when it may not be sold.
 - **NFC stickers open the spool on your phone:** readers and the PixxelScale write a link onto NTAG stickers when you link them. Stickers you already use get theirs the next time you place the spool. A Bambu spool can have a sticker as well (**NFC sticker** in its menu, where everything about a spool's sticker is now). Bambu tags and tags with a maker's own data stay as they are. It needs the new firmware: reader 0.5.7, PixxelScale neo 0.9.4.
-- **A page of its own on the phone:** a tapped sticker or a scanned label opens the spool large, with what is left, where it is and big buttons. **Assign to the AMS** shows your AMS, AMS 2 Pro, AMS lite and AMS HT with the spools in them: tap the slot and put the spool in.
+- **A page of its own on the phone:** a tapped sticker or a scanned label opens the spool large, with what is left, where it is and big buttons. **Assign to the AMS** shows every slot of your AMS in the color of its spool, filled as far as what is left: tap the slot and put the spool in.
 - **Printer firmware:** Options › Devices shows what is installed and tells you when there is a newer one.
 - **External spool:** load and unload the filament from the printer card.
 - **H2C:** read the hotends in the rack again, also when a calibration needs it.

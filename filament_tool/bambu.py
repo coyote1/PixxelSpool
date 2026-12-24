@@ -616,8 +616,6 @@ def ha_trays(state: dict, model: str = "") -> list:
     for i, ext in enumerate(_ext_trays(p)):
         out.append(one(ext, _ext_name(ext.get("id"), i), str(ext.get("id", 254 + i))))
         out[-1]["loaded"] = out[-1]["name"] in pulled       # a PixxelScale there: the printer pulls on the spool
-        if model in AMS_LITE:
-            out[-1]["kind"] = "top"     # how it is drawn: on top of the frame, not at the back of the housing
     for unit in _units(ams):
         uid = int(_f(unit.get("id"), 0))
         for t in unit.get("tray") or []:
