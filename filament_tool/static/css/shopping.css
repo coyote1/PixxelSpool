@@ -1,8 +1,8 @@
 /* Running orders, parcels, color list */
 /* running orders: one calm card per order, its colors as small tiles */
 .ordbox { margin-top: 12px; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
-.ordtop { display: flex; align-items: center; gap: 10px; }
-.ordtop h4.fold { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0; }
+.ordtop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ordtop h4.fold { flex: 1 1 230px; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0; }
 .ordtop h4.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
 .ordtop .otitle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
 .ordtop .otitle > span:first-child { font-size: 16px; font-weight: 650; color: var(--ink); }
@@ -23,7 +23,7 @@
 .ordpeek .swatch { width: 20px; height: 20px; } .ordpeek .sub { font-size: 13px; margin: 0; }
 .ordpk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; min-height: 34px; }
 .ordpk > .icon { flex: none; width: 20px; height: 20px; color: var(--quiet); } .ordpk.way > .icon { color: var(--accent-ink); } .ordpk.ok > .icon { color: var(--good); }
-.ordpk > .grow { flex: 1 1 8em; min-width: 0; line-height: 1.35; }
+.ordpk > .grow { flex: 1 1 13em; min-width: 0; line-height: 1.35; }
 .ordpa { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .ordpk b { font-size: 14px; font-weight: 650; } .ordpk .sub { font-size: 13px; } .ordpk .track { word-break: break-all; }
 .ordpk .pedit { width: 32px; height: 32px; min-height: 0; padding: 0; display: grid; place-items: center; flex: none; border-radius: 50%; }
@@ -165,10 +165,10 @@
   .ordarc .arcbar .seg button { min-height: 38px; }
   .ordnew .orditems .ometa button.rfl, #delivbox .rfbtn { position: relative; height: auto; min-height: 28px; padding: 0 11px; } .ordnew .orditems .ometa button.rfl::after, #delivbox .rfbtn::after { content: ""; position: absolute; inset: -8px -4px; }
 }
-/* tablet: the four actions stay on one row, long names break instead of the last button */
+/* tablet: compact, so all four fit on one row; beside the open printer column they take two */
 @media (min-width: 701px) and (max-width: 960px) {
-  #shop .shopacts { flex-wrap: nowrap; } #shop .shopacts > * { flex: 0 1 auto; min-width: 0; } #shop .shopacts > #shopNew { flex: none; }
-  #shop .shopacts > :is(#shopAdd, #invImport), #shop #shopScan > button { height: 100%; min-height: 40px; padding: 6px 14px; font-size: 14px; line-height: 1.15; white-space: normal; text-wrap: balance; text-align: center; justify-content: center; } #shop .shopacts > :is(#shopAdd, #invImport) { height: auto; align-self: stretch; }
+  #shop .shopacts { flex-wrap: wrap; } #shop .shopacts > * { flex: 0 1 auto; min-width: 0; } #shop .shopacts button { white-space: nowrap; } #shop .shopacts > #shopNew { flex: none; }
+  #shop .shopacts > :is(#shopAdd, #invImport), #shop #shopScan > button { height: 100%; min-height: 40px; padding: 6px 14px; font-size: 14px; line-height: 1.15; text-align: center; justify-content: center; } #shop .shopacts > :is(#shopAdd, #invImport) { height: auto; align-self: stretch; }
 }
 @media (min-width: 701px) and (max-width: 860px) { #shop .shopacts > :is(#shopAdd, #invImport) .ico, #shop #shopScan > button .icon { display: none; } #shoptabs button { padding: 6px 9px; font-size: 13.5px; } #shoptabs .ccnt { margin-left: 4px; } }
 @media (max-width: 359px) { #shop .shopacts > #shopNew { flex-basis: calc(100% - 104px); padding: 8px 6px; font-size: 15px; gap: 6px; } #shop .shopacts > .shopico { flex-basis: 44px; width: 44px; height: 44px; align-self: center; } }

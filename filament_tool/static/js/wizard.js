@@ -97,7 +97,7 @@ const WIZ = [
     intro: () => wizHead("lock", L("App password (recommended)"), L("Without one, anyone in your network can open PixxelSpool. Advanced control and remote access need it.")) },
   // advanced control (optional): what it adds, what changes with LAN-only and developer mode; "Later" goes on (advWizBody)
   { title: "Advanced control", when: () => !!printerData?.printers?.length || !["off", undefined].includes(overview?.bambu?.status), get next() { return SET().lan_control === true ? "Next" : "Later"; },
-    wide: true, html: () => `${wizHead("adv", L("Your printer listens to you"), `${esc(L("With advanced control it obeys PixxelSpool directly in your home network, without a cloud and without an account."))}<small class="advopt">${esc(L("Optional, on or off at any time."))}</small>`)}<div id="wizadv">${advWizBody()}</div>` },
+    wide: true, html: () => `${wizHead("adv", L("Your printer listens to you"), `${esc(L("With advanced control you operate it directly in your home network, without a cloud and without an account."))}<small class="advopt">${esc(L("Optional, on or off at any time."))}</small>`)}<div id="wizadv">${advWizBody()}</div>` },
   { title: "Home Assistant", borrow: "#hatool", enter: () => { loadHaCfg(); loadSensors(); },
     // "Next" once connected or address and token are entered; it connects and saves the sensors (no separate save)
     ready: () => overview?.ha?.status === "connected" || !!haCfg?.managed || !!($("#haUrl").value.trim() && $("#haToken").value.trim()),

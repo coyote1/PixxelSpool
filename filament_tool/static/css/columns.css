@@ -73,7 +73,7 @@ details.serial { margin-top: 10px; font-size: 13px; color: var(--quiet); }
 details.serial summary { cursor: pointer; }
 details.serial code { display: block; margin-top: 4px; overflow-wrap: anywhere; font-size: 12px; color: var(--ink); }
 /* compact/detail switch: phones only */
-.cabhead { display: flex; align-items: center; gap: 10px; }
+.cabhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .cabhead h2 { margin-right: auto; }
 .seg { display: none; }
 .seg button { min-height: 28px; padding: 3px 10px; font-size: 13px; border-radius: 0; }
