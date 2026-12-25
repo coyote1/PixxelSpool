@@ -1,6 +1,6 @@
 """A printer that answers late, twice or not at all, refuses, loses the connection in the middle of a command: what the page shows then, and
 that nothing is sent twice or undone. Over MQTT and TLS, see fake_printer.py."""
-import copy, threading, time
+import copy, json, threading, time
 from helper import begin, done, ok
 from printer_reports import a1, h2c
 from fake_printer import connect, until
@@ -61,6 +61,28 @@ ok("both switched", ctl("ams_option", key="insert", on=True) == ctl("ams_option"
 ok("both shown at once", [o["on"] for o in card()["ctl"]["ams"]][:2] == [True, True], card()["ctl"]["ams"])
 until(lambda: t.raw["print"]["ams"]["power_on_flag"])
 ok("the first stays on", f.report["ams"]["insert_flag"] and f.report["ams"]["power_on_flag"], f.report["ams"])
+
+# the light is not answered: ignored, it does not stay on in the view
+f.how["ledctrl"] = {"answer": None}
+f.say(lights_report=[{"node": "chamber_light", "mode": "off"}])
+until(lambda: t.raw["print"].get("lights_report"))
+t.set_light(True)
+light = lambda: t.raw["print"]["lights_report"][0]["mode"]
+ok("shown at once, then what it reports", light() == "on" and until(lambda: light() == "off", 6), light())
+
+# connected, but it takes nothing in: what is reported as not sent must not go out later
+f.stuck = True
+t.command({"print": {"command": "a"}})
+time.sleep(.3)
+t._mqtt.publish(f"device/{t._serial}/request", json.dumps({"print": {"command": "b", "x": "x" * 12_000_000}}))
+try:
+    t.start_print("/cache/New.gcode.3mf", "New", 1, [0], [{"ams_id": 0, "slot_id": 0}])
+    said = ""
+except ValueError as e:
+    said = str(e)
+f.stuck = False
+time.sleep(2.5)
+ok("a print that did not go out does not start later", "not connected" in said and "project_file" not in f.names(), (said, f.names()))
 
 # the hotend rack
 f, t = connect("31BTESTA", h2c())

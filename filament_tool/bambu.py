@@ -16,6 +16,7 @@ import logging
 import math
 import os
 import re
+import socket
 import ssl
 import threading
 import time
@@ -1353,9 +1354,14 @@ class BambuThread(threading.Thread):
             sent = info.is_published()
         except RuntimeError:        # the connection is gone
             sent = False
-        if not sent:        # it hangs: the connection is ended, so that the command does not go out later on its own
+        if not sent:        # it hangs: the connection is ended here and now, or the command goes out later on its own (when paho closes it)
+            try:
+                c.socket().shutdown(socket.SHUT_RDWR)
+            except (OSError, AttributeError):
+                pass
             self._reload.set()
-            raise ValueError("Printer is not connected")
+            if not info.is_published():     # it went at the last moment: request() sees the connection end
+                raise ValueError("Printer is not connected")
 
     def reread_slot(self, gid: int) -> dict:
         """Read the tag of an AMS slot again, as "re-read" in Bambu Studio. Printers with the newer protocol (their report
@@ -1840,6 +1846,7 @@ class BambuThread(threading.Thread):
             for l in reps:
                 if l.get("node") in nodes:
                     l["mode"] = mode
+        self._soon = self._soon + [time.time() + 3]      # it does not answer: its full report says whether it did it
         self._changed()
 
     def on_change(self, res: dict) -> None:

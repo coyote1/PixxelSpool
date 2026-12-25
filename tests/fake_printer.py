@@ -27,7 +27,7 @@ class Fake:
     "does": what its report says then (a dict or a function of the command), "in": seconds until it does, "cut": the connection ends first}"""
 
     def __init__(self, serial: str, report: dict):
-        self.serial, self.report, self.how, self.got, self.conns, self.deaf = serial, copy.deepcopy(report), {}, [], [], False
+        self.serial, self.report, self.how, self.got, self.conns, self.deaf, self.stuck = serial, copy.deepcopy(report), {}, [], [], False, False
         self.lock, self.ctx, self.srv = threading.RLock(), _tls(), socket.create_server(("127.0.0.1", 0))
         self.port = self.srv.getsockname()[1]
         threading.Thread(target=self._accept, daemon=True).start()
@@ -45,6 +45,8 @@ class Fake:
             c = self.ctx.wrap_socket(c, server_side=True)
             f = c.makefile("rb")
             while True:
+                while self.stuck:       # connected, but takes nothing in
+                    time.sleep(.05)
                 head, n, shift = f.read(1)[0], 0, 0
                 while True:
                     b = f.read(1)[0]
@@ -53,6 +55,8 @@ class Fake:
                     if b < 128:
                         break
                 body = f.read(n)
+                if len(body) < n:       # cut off in the middle
+                    break
                 kind = head >> 4
                 if kind == 1:
                     c.sendall(b"\x20\x02\x00\x00")
