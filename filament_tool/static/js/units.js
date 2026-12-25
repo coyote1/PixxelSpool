@@ -90,10 +90,6 @@ function fmtDayShort(d) {
   const p2 = (n) => String(n).padStart(2, "0"), D = p2(d.getDate()), M = p2(d.getMonth() + 1);
   return { "dmy.": `${D}.${M}.`, "dmy/": `${D}/${M}`, "dmy-": `${D}-${M}`, "mdy/": `${M}/${D}`, "ymd-": `${M}-${D}` }[DATE_FMT()];
 }
-function fmtMonth(ym) {
-  const Y = String(ym).slice(2, 4), M = String(ym).slice(5, 7);
-  return { "dmy.": `${M}.${Y}`, "ymd-": `${Y}-${M}` }[DATE_FMT()] || `${M}/${Y}`;
-}
 // text in the chosen format -> "YYYY-MM-DD" (or "" when it cannot be read)
 function parseFmtDay(t) {
   const n = String(t || "").match(/\d+/g); if (!n || n.length < 3) return "";

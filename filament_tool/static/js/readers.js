@@ -133,7 +133,6 @@ async function scaleWeight(id, what, spool = 0) {
   return true;
 }
 // a spool was weighed (live.js, "weighed"): taken, waiting (auto off) or heavier than in the books
-const wgSigned = (g) => `${g > 0 ? "+" : g < 0 ? "−" : "±"}${gkg(Math.abs(g))}`;
 async function scaleWeighed(msg) {
   const sp = msg.spool, c = scaleOf(msg.scale) || { name: msg.by, at: msg.at }, heavy = msg.state === "heavier", used = msg.state === "used", taken = used || msg.state === "taken";
   const gone = async () => { try { await spoolAction(await api(`api/spools/${sp.id}`), "empty"); } catch (e) { toast(tr(e.message)); } };

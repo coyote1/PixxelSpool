@@ -69,7 +69,6 @@ function pushHaBox() {
   return `<section class="wide"><h4>${L("Through the Home Assistant app")}</h4><div class="optcard">${rows}${note ? `<p class="sub crnote">${note}</p>` : ""}</div>
     <p class="sub">${L("The Home Assistant app on your phone shows the messages, no HTTPS address needed. They go through Home Assistant's push service and are not end-to-end encrypted.")}</p></section>`;
 }
-const pushDevs = () => pushSt.devices.length + (pushHa ? pushHa.phones.filter((p) => p.on).length : pushSt.ha_phones || 0);
 function pushBlocker() {
   if (!window.isSecureContext) {
     const url = remoteSt?.https && remoteSt.url;

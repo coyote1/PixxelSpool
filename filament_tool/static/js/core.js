@@ -177,11 +177,10 @@ const I18N = {
     lowRemain: "According to the AMS the spool is almost empty. When it's empty, tap “Empty”.",
     reader: { ready: "Reader ready", simulated: "Simulation", disconnected: "Reader disconnected", missing: "No reader", starting: "Reader starting …" },
     tabTools: "Options", sysTitle: "Raspberry Pi", sysIntro: "Always shut down here before unplugging and wait until the green LED on the Pi is off. A backup is made first.", sysReboot: "Restart", sysPoweroff: "Shut down", sysConfirmPoweroff: "Shut down the Pi now? PixxelSpool will only be reachable again after replugging it.", sysConfirmReboot: "Restart the Pi now? This takes about a minute.", sysDone: "Working …", close: "Close",
-    batchTitle: "Bulk inventory", batchStart: "Start bulk inventory", batchFinish: "Done – show slots", batchCancel: "Cancel",
-    batchRunning: (n) => Lp(n, "Bulk inventory running · {0} spool scanned · place the next spool", "Bulk inventory running · {0} spools scanned · place the next spool"),
+    batchTitle: "Bulk inventory", batchStart: "Start bulk inventory",
     batchTip: "Bambu Lab spools can also be scanned in their box.", batchLogo: "On Bambu Lab spools the NFC tag usually sits under the logo.",
-    batchDup: "This spool is already on the list.", batchDone: (n) => L("{0} spools processed. Here's where they go:", n),
-    bNew: "new", bSpare: "spare spool → reserve", bLinked: "from stock", bKnown: "already registered", bUnknown: "unknown color – scan individually", bDuplicate: "already in storage – no reserve", bPrint: "Print",
+    batchDup: "This spool is already on the list.",
+    bNew: "new", bSpare: "spare spool → reserve", bLinked: "from stock", bKnown: "already registered", bUnknown: "unknown color – scan individually", bDuplicate: "already in storage – no reserve",
     resetTitle: "Reset storage", resetBtn: "Remove all spools",
     resetIntro: "Removes all spools from storage. Color catalog, assignments and slots are kept. A database backup is made first.",
     resetType: "Type RESET to confirm", resetDone: (n, f) => L("{0} spools removed. Backup: {1}", n, f),
@@ -238,8 +237,6 @@ applyCalm();   // also right at the start: without it the choices of this device
 // letters in slot codes: reserve prefix, back row, front row (German Ü/H/V, English RE/B/F, Spanish RE/T/D, French RE/A/D,
 // Dutch RE/A/V)
 const LET = () => SET().slot_letters || { res: "Ü", back: "H", front: "V" };
-const LET_SETS = { de: { res: "Ü", back: "H", front: "V" }, en: { res: "RE", back: "B", front: "F" }, es: { res: "RE", back: "T", front: "D" },
-  fr: { res: "RE", back: "A", front: "D" }, nl: { res: "RE", back: "A", front: "V" } };
 // each letter can be picked on its own under Options › Set up storage (same list as settings.SLOT_CHOICES)
 const LET_CHOICES = { res: ["Ü", "R", "RE", "RS"], back: ["H", "B", "T", "R", "A"], front: ["V", "F", "D"] };
 const letSample = (l) => `${l.res}-S1 · S-1-3${l.back}`;

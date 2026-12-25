@@ -50,7 +50,6 @@ function flipPlay(root, sel, before, lead = null) {
       : [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { id: "flip", duration: lift ? 560 : 420, easing: "cubic-bezier(.25,.8,.25,1)" });
   }
 }
-const isNoted = (pid) => !!insights?.shopping?.noted?.some((p) => p.id === pid);
 async function setNoted(pid, on) {
   try { insights = await api("api/shoplist", { method: "POST", body: { product_id: pid, on } }); drawInsights(); drawCatalog();
         toast(L(on ? "Added to the shopping list" : "Removed from the shopping list")); }
