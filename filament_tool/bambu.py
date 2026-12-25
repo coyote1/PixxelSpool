@@ -56,6 +56,17 @@ def reply_of(data: dict) -> Optional[tuple]:
             pr if pr["command"] in ("extrusion_cali_get", "get_auto_nozzle_mapping") else None)
 
 
+def state_in(data: dict) -> dict:
+    """A message of the printer without what is only the answer to a command: it repeats the command, so an error just cleared
+    or a file it refused would look like its state. The start of a print (also from Bambu Studio) says the slots only there."""
+    pr = data.get("print") or {}
+    if pr.get("command") in (None, "", "push_status") or "result" not in pr:
+        return data
+    keep = {k: pr[k] for k in ("ams_mapping", "plate_idx", "file") if k in pr} \
+        if pr["command"] == "project_file" and not str(pr["result"]).upper().startswith("FAIL") else {}
+    return {**{k: v for k, v in data.items() if k != "print"}, **({"print": keep} if keep else {})}
+
+
 def model_name(serial: str) -> str:
     return MODELS.get((serial or "")[:3].upper(), "")
 
@@ -333,6 +344,17 @@ def drop_gone(state: dict, data: dict, since: dict) -> None:
     for uid in set(since) - out:
         del since[uid]
     have["ams"] = [u for u in have["ams"] if not (gone(u) and now - since.setdefault(str(u["id"]), now) >= GONE_S)]
+
+
+def drop_hotends(state: dict, data: dict) -> None:
+    """After merge(state, data): a hotend that is no longer where it was (H2C: taken out of the rack, or on the nozzle now) is
+    missing in the list, its bit in "exist" is off."""
+    dev = (data.get("print") or {}).get("device")
+    if not isinstance(dev, dict) or not isinstance(dev.get("nozzle"), dict):
+        return
+    noz = state["print"]["device"]["nozzle"]
+    if type(noz.get("exist")) is int and isinstance(noz.get("info"), list):
+        noz["info"] = [n for n in noz["info"] if not isinstance(n, dict) or not 0 <= (i := int(_f(n.get("id"), -1))) < 32 or noz["exist"] >> i & 1]
 
 
 # ---------------------------------------------------------------- interpretation
@@ -965,6 +987,8 @@ PRINT_OPTIONS = {"sound": "sound_enable", "tangle": "filament_tangle_detect", "b
 DOOR = {1: "tell", 2: "pause", 3: "slow"}       # what the printer does when its door is opened during a print
 KEEPS_FILES = ("X1 Carbon", "X1E", "H2D", "H2C", "H2S", "H2D Pro", "P2S", "X2D")      # those that keep sent print files on their storage
 RACK_S = 10                 # so long after a command for the hotend rack no other one goes out
+RACK_MOVE_S = 30            # … after a move, unless it has arrived (seen on an H2C: 5 to 24 s)
+HOLD_S = 8                  # so long after a change the printer may take to report it (seen on an H2C: 4 s for the air duct)
 ANSWER_S = 10               # so long a print error takes no second answer
 NOZZLE_WAITS = (1, 2, 3)    # so long after it was told its nozzle the printer may take to report it
 K_WAITS = (.5, 1.5, 3)      # so long after a change of a flow dynamics profile its table is read again
@@ -1311,6 +1335,7 @@ class BambuThread(threading.Thread):
         self._ktab = None         # flow dynamics profiles: ((cali_version, nozzle diameter), rows), k_table()
         self._answered = (0, 0.0)  # the print error answered last and when, answer()
         self._rack_until, self._rack_to = 0.0, None     # no other command for the hotend rack before, unless it is there: _rack_once()
+        self._held: dict = {}     # what was changed here and is not reported yet: key -> (value, until when), _hold()
         self._gone: dict = {}     # AMS unit -> since when the reports miss it, drop_gone()
         self._logged: dict = {}   # error -> when it was written to the log last, _failed()
         # the job state came in since this connection began: until then the state kept from before the (re)connect
@@ -1374,7 +1399,7 @@ class BambuThread(threading.Thread):
         if action == "speed":
             if num("level") not in (1, 2, 3, 4):
                 raise ValueError("Invalid request")
-            return cmd(command="print_speed", param=str(num("level")))
+            return self._hold(cmd(command="print_speed", param=str(num("level"))), "speed", num("level"))
         if action == "temp":
             v, part = num("value"), a.get("part")
             if not 0 <= v <= {"nozzle": 350, "bed": 120, "chamber": 65}.get(part, -1):
@@ -1402,7 +1427,7 @@ class BambuThread(threading.Thread):
             modes = (duct.get("modeList") or []) if isinstance(duct, dict) else []
             if num("mode") not in {m.get("modeId") for m in modes if isinstance(m, dict)}:
                 raise ValueError("Invalid request")     # COD-4: only the modes the printer offers
-            return cmd(command="set_airduct", modeId=num("mode"), submode=-1)
+            return self._hold(cmd(command="set_airduct", modeId=num("mode"), submode=-1), "air_mode", num("mode"))
         if action == "extrude":
             v, n = num("value"), (num("nozzle") if a.get("nozzle") is not None else 0)
             ext = ((dev.get("extruder") or {}).get("info")) or []
@@ -1457,29 +1482,8 @@ class BambuThread(threading.Thread):
             opt = next((o for o in print_options(p, model_name(self._serial or "")) if o["key"] == a.get("key")), None)
             if not opt or not isinstance(a.get("on"), bool) or "levels" in opt and a.get("level", opt["level"]) not in opt["levels"]:
                 raise ValueError("Invalid request")
-            on = a["on"]
-            if opt["key"] in XCAM_MODULES:
-                lv = {"halt_print_sensitivity": a.get("level", opt["level"])} if "levels" in opt else {}
-                want = (opt["key"], on, a.get("level", opt.get("level")) if on else None)
-                return self.request({"xcam": {"command": "xcam_control_set", "module_name": XCAM_MODULES[opt["key"]], "control": on,
-                                              "enable": on, "print_halt": True, **lv}}, 4,
-                                    lambda q: any((o["key"], o["on"], o.get("level") if on else None) == want for o in print_options(q, model_name(self._serial or ""))))
-            if opt["key"] == "recording":
-                return self.request({"camera": {"command": "ipcam_record_set", "control": "enable" if on else "disable"}})
-            if opt["key"] == "auto_recovery":
-                return cmd(command="print_option", option=int(on), auto_recovery=on)
-            lv = a.get("level", opt.get("level"))
-            if opt["key"] == "door":
-                return self.request({"system": {"command": "set_door_stat", "config": {v: k for k, v in DOOR.items()}[lv] if on else 0}})
-            if opt["key"] == "keep_files":
-                return self.request({"system": {"command": "print_cache_set", "config": on}})
-            if opt["key"] == "idle_heat":
-                return cmd(command="set_against_continued_heating_mode", enable=on)
-            if opt["key"] == "purify":
-                return cmd(command="print_option", air_purification=(2 if lv == "out" else 1) if on else 0)
-            if opt["key"] == "blob_smart":
-                return cmd(command="print_option", nozzle_blob_detect_v2=(1 if lv == "always" else 2) if on else 0)
-            return cmd(command="print_option", **{PRINT_OPTIONS[opt["key"]]: on})
+            return self._hold(self._option(opt, a["on"], a.get("level", opt.get("level"))), "options:" + opt["key"],
+                              {"on": a["on"], **({"level": a.get("level", opt["level"])} if "levels" in opt and a["on"] else {})})
         if action == "ams_option":  # a setting of the AMS: only one it reports; the first three go together, the others as they are
             key, on = a.get("key"), a.get("on")
             if not isinstance(on, bool) or key not in {o["key"] for o in ams_settings(p, model_name(self._serial or ""))}:
@@ -1487,13 +1491,14 @@ class BambuThread(threading.Thread):
             if key in ("refill", "air"):
                 r = cmd(command="print_option", **{{"refill": "auto_switch_filament", "air": "air_print_detect"}[key]: on})
             else:
-                now = {**_ams_state(p), key: on}
+                # one changed a moment ago is perhaps not in its report yet: it must not go back with this
+                now = {**_ams_state(p), **{k[4:]: v["on"] for k, v in self._holds().items() if k.startswith("ams:")}, key: on}
                 if now["insert"] is None or now["power_on"] is None:
                     raise ValueError("The printer has not reported its state yet")
                 r = cmd(command="ams_user_setting", ams_id=-1, startup_read_option=bool(now["power_on"]),
                         tray_read_option=bool(now["insert"]), calibrate_remain_flag=bool(now["remain"]))
             self._soon = [time.time() + 1.5]        # its next full report says what applies now
-            return r
+            return self._hold(r, "ams:" + key, {"on": on})
         if action == "answer":
             return self.answer(a.get("error"), a.get("answer"))
         if action == "nozzle":      # which nozzle is in: only what its report says afterwards counts
@@ -1518,7 +1523,7 @@ class BambuThread(threading.Thread):
             if not (hotend_read(p) or {}).get("ok"):
                 raise ValueError("The hotend rack is busy or empty. Try again in a moment.")
             self._rack_once()
-            return cmd(command="holder_nozzle_refresh", id=0xFF, mode=1)
+            return self._rack_send(command="holder_nozzle_refresh", id=0xFF, mode=1)
         if action == "rack":        # raise a row of the hotend rack, or back to the middle
             now, to = rack_place(p), a.get("to")
             if not now or not isinstance(to, str) or to not in RACK_POS or to == now["at"]:
@@ -1526,7 +1531,7 @@ class BambuThread(threading.Thread):
             if not now["ok"]:
                 raise ValueError("The hotend rack is busy. Try again in a moment.")
             self._rack_once(now["at"], to)
-            return cmd(command="nozzle_holder_ctrl", action=RACK_POS[to])
+            return self._rack_send(command="nozzle_holder_ctrl", action=RACK_POS[to])
         if action == "ksel":        # flow dynamics profile of a slot: one of the printer's for its filament, or -1 (default)
             gid, idx = num("gid"), num("cali_idx")
             if not (0 <= gid < 16 or HT_BASE <= gid <= HT_BASE + 7 or gid in (254, 255)):
@@ -1561,14 +1566,79 @@ class BambuThread(threading.Thread):
                        close_power_conflict=False)
         raise ValueError("Invalid request")
 
+    def _option(self, opt: dict, on: bool, lv) -> dict:
+        """Switch a print option (opt: its entry of print_options()); lv: its level."""
+        cmd = lambda **kw: self.request({"print": kw})
+        if opt["key"] in XCAM_MODULES:
+            how = {"halt_print_sensitivity": lv} if "levels" in opt else {}
+            want = (opt["key"], on, lv if on else None)
+            return self.request({"xcam": {"command": "xcam_control_set", "module_name": XCAM_MODULES[opt["key"]], "control": on,
+                                          "enable": on, "print_halt": True, **how}}, 4,
+                                lambda q: any((o["key"], o["on"], o.get("level") if on else None) == want for o in print_options(q, model_name(self._serial or ""))))
+        if opt["key"] == "recording":
+            return self.request({"camera": {"command": "ipcam_record_set", "control": "enable" if on else "disable"}})
+        if opt["key"] == "auto_recovery":
+            return cmd(command="print_option", option=int(on), auto_recovery=on)
+        if opt["key"] == "door":
+            return self.request({"system": {"command": "set_door_stat", "config": {v: k for k, v in DOOR.items()}[lv] if on else 0}})
+        if opt["key"] == "keep_files":
+            return self.request({"system": {"command": "print_cache_set", "config": on}})
+        if opt["key"] == "idle_heat":
+            return cmd(command="set_against_continued_heating_mode", enable=on)
+        if opt["key"] == "purify":
+            return cmd(command="print_option", air_purification=(2 if lv == "out" else 1) if on else 0)
+        if opt["key"] == "blob_smart":
+            return cmd(command="print_option", nozzle_blob_detect_v2=(1 if lv == "always" else 2) if on else 0)
+        return cmd(command="print_option", **{PRINT_OPTIONS[opt["key"]]: on})
+
     def _rack_once(self, at: Optional[str] = None, to: Optional[str] = None) -> None:
         """One command for the hotend rack at a time: its report needs a moment to say that it moves. at: where it stands
         now, idle; where the last command (to) sent it: that one is done."""
         with self._lock:
             if time.monotonic() < self._rack_until and not (at and at == self._rack_to):
                 raise ValueError("The hotend rack is busy. Try again in a moment.")
-            self._rack_until, self._rack_to = time.monotonic() + RACK_S, to
+            self._rack_until, self._rack_to = time.monotonic() + (RACK_MOVE_S if to else RACK_S), to
             self._soon = [time.time() + 1.5, time.time() + RACK_S]
+
+    def _rack_send(self, **kw) -> dict:
+        """The command for the rack; one that was refused or did not go out blocks no other."""
+        r = {"ok": False}
+        try:
+            r = self.request({"print": kw})
+        finally:
+            if not r["ok"]:
+                self._rack_until = 0.0
+        return r
+
+    def _hold(self, r: dict, key: str, value) -> dict:
+        """Accepted (r): it counts until the printer reports it, for HOLD_S at most. A page opened anew in between showed the old one."""
+        if r["ok"] and not r.get("lost"):
+            self._held[key] = (value, time.monotonic() + HOLD_S)
+        return r
+
+    def _holds(self) -> dict:
+        now = time.monotonic()
+        return {k: v for k, (v, end) in list(self._held.items()) if now < end}
+
+    def held(self, ctl: dict) -> None:
+        """What was just changed, into the view of the control (_ctl_view)."""
+        for key, v in self._holds().items():
+            kind, _, name = key.partition(":")
+            if kind in ("speed", "air_mode"):
+                now = ctl.get(kind)
+                ctl[kind] = v if now is not None else now
+            else:
+                o = next((o for o in ctl[kind] if o["key"] == name), None)
+                now = o and {k: o[k] for k in v if k in o}
+                if o:
+                    o.update({k: v[k] for k in now})
+            if now == v:        # reported: from now on its report counts alone
+                self._held.pop(key, None)
+        rack = ctl.get("rack")
+        if time.monotonic() < self._rack_until and not (rack and rack["at"] == self._rack_to):      # on its way: see _rack_once()
+            for k in ("rack", "hotends"):
+                if ctl.get(k):
+                    ctl[k]["ok"] = False
 
     def _close_error(self, err: int) -> None:
         """The window of a print error on the printer goes away, as when it is closed in Bambu Studio."""
@@ -1580,6 +1650,8 @@ class BambuThread(threading.Thread):
         hms.answers() gives, as the buttons of Bambu Studio's error window do. Once: a second tap is refused for a while."""
         from . import hms
         p, jb = self.snapshot().get("print") or {}, job(self.snapshot())
+        if not self.fresh:      # just back: the error is from before, another print may run by now
+            raise ValueError("The printer has not reported its state yet")
         with self._lock:
             if type(err) is not int or not err or int(_f(p.get("print_error"), 0) or 0) != err:
                 raise ValueError("The printer does not ask this any more")
@@ -1603,6 +1675,8 @@ class BambuThread(threading.Thread):
         except ValueError:
             self._answered = (0, 0.0)
             raise
+        if r.get("lost"):
+            return r
         if r["ok"]:
             self._close_error(err)
             self._soon = [time.time() + 1.5, time.time() + 5]
@@ -1690,13 +1764,18 @@ class BambuThread(threading.Thread):
         self._ktab = None
         if not r["ok"]:
             raise self.refusal(r)
+        unread = None
         for wait in K_WAITS:        # it takes a moment
             time.sleep(wait)
             self._ktab = None
-            now = [x for x in self.k_table() if x["filament_id"] == fid]
+            try:
+                now, unread = [x for x in self.k_table() if x["filament_id"] == fid], None
+            except ValueError as e:     # that answer got lost: asked again
+                unread = e
+                continue
             if not any(x["cali_idx"] == idx for x in now) if delete else any(x["name"] == name and abs(x["k"] - k) < .0006 for x in now):
                 return old or {}
-        raise ValueError("The printer did not take the change over")
+        raise unread or ValueError("The printer did not take the change over")
 
     @staticmethod
     def refusal(r: dict) -> Exception:
@@ -1722,10 +1801,12 @@ class BambuThread(threading.Thread):
         "locked"}. No answer within `wait` seconds counts as ok (not every command is answered). The ground for all
         advanced control (option "lan_control"): Bambu's authorization control refuses it unless the printer runs in
         LAN-only mode with developer mode ("failed" / "mqtt message verify failed"); that is kept in state["locked"].
+        "lost": the connection ended before the answer, nobody knows whether the printer took it.
         shown: for commands the H2 series carries out without an answer: True once its report says what was asked for."""
         seq = str(next(_SEQ) % 1000000000)        # COD-5: unique per command, also for two in the same millisecond
         body = next(iter(payload.values()))
         body["sequence_id"] = seq
+        c = self._mqtt
         self.command(payload)
         end = time.time() + wait
         while time.time() < end:
@@ -1739,6 +1820,8 @@ class BambuThread(threading.Thread):
                 if locked:
                     self.state["locked"] = True
                 return {"ok": False, "reason": r[2], "locked": locked, "serial": self._serial}
+            if self._mqtt is not c:
+                return {"ok": True, "reason": "", "lost": True}
             time.sleep(0.2)
             if shown and time.time() > end - wait + .6 and shown(self.snapshot().get("print") or {}):      # .6: a refusal comes first
                 break
@@ -1775,7 +1858,7 @@ class BambuThread(threading.Thread):
     def _forget(self) -> None:
         """Another printer at this entry (its serial number changed): nothing of the one before counts for it."""
         with self._lock:
-            self.raw, self._replies, self._gone, self._used, self._soon = {}, {}, {}, set(), []
+            self.raw, self._replies, self._gone, self._used, self._soon, self._held = {}, {}, {}, set(), [], {}
             self._sig = self._bits = self._ktab = self._sent = self._cali = self._cali_left = self.archived = self.total_min = None
             self._was_active, self._jstate, self._map_at, self._wtry = False, "", 0.0, (None, 0, 0.0)
         self.state = {k: self.state[k] for k in ("status", "detail", "offline") if k in self.state}
@@ -1857,8 +1940,9 @@ class BambuThread(threading.Thread):
             # (the flow dynamics table is only an answer: it carries the nozzle somebody asked for, not the one in the printer)
             if not str((data.get("print") or {}).get("command") or "").startswith(("extrusion_cali", "get_auto_nozzle")):
                 with self._lock:
-                    merge(self.raw, data)
-                    drop_gone(self.raw, data, self._gone)
+                    merge(self.raw, says := state_in(data))
+                    drop_gone(self.raw, says, self._gone)
+                    drop_hotends(self.raw, says)
             if r := reply_of(data):
                 self._replies[r[0]] = r[1:]
                 while len(self._replies) > 50:      # answers nobody waits for (other apps' commands, late ones)

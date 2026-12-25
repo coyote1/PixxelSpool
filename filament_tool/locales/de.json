@@ -5051,5 +5051,6 @@
  "Not now?": "Gerade nicht?",
  "Close it. The device waits under Options › Devices and connections.": "Schließ sie. Das Gerät wartet unter Optionen › Geräte und Verbindungen.",
  "Never in the way": "Nie im Weg",
- "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool sucht nur, solange es offen ist, und wartet, bis du mit dem Rest fertig bist."
+ "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool sucht nur, solange es offen ist, und wartet, bis du mit dem Rest fertig bist.",
+ "The connection to the printer was lost just now. Check whether it took the command.": "Die Verbindung zum Drucker ist gerade abgebrochen. Sieh nach, ob er den Befehl angenommen hat."
 }

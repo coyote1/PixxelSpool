@@ -283,6 +283,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
     # ARC-2: another kind of the material, or one nobody knows, only after the user said yes to it in the dialog (force)
     if not payload.get("force") and any(not archive._same_type(fe["type"], trays[picked[fe["id"]]]["type"]) for fe in pl["filaments"]):
         raise logic.InventoryError("A slot holds another material than the print file asks for")
+    inside = _inside(t, picked.values())
     m1, m2 = archive.mapping(m.get("filaments") or 0, {fe["id"]: picked[fe["id"]] for fe in pl["filaments"]})
     if not archive.intact(sha):     # ARC-9: a damaged file is not sent to the printer
         raise logic.InventoryError("The print file is damaged")
@@ -325,6 +326,8 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             raise logic.InventoryError("A print file is on its way to this printer already")
         if _printed_last(t, plan) != before:      # something was printed while the file was on its way: it may lie on the build plate
             raise logic.InventoryError(planned.NOT_CLEAR)
+        if _inside(t, picked.values()) != inside or not _noz_fits(m, t):      # a spool or the nozzle was changed meanwhile
+            raise logic.InventoryError(planned.NO_MATCH)
         if plan and (why := planned.not_now(plan)):
             raise logic.InventoryError(why)
         if payload.get("queue") not in (None, ""):         # started from the print queue: one copy of it done
@@ -338,6 +341,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
                 control.sent_entry[t.pid] = row
         if plan:
             planned.sending(plan, jb, row)
+        was_on = t._mqtt
         try:
             r = t.start_print(remote, name, pl["plate"], m1, m2, payload.get("bed_leveling", "auto"), bool(payload.get("timelapse")),
                               payload.get("flow", "auto"), startcmd.plate(archive.path(sha), pl["plate"]), {fe["id"]: picked[fe["id"]] for fe in pl["filaments"]})
@@ -345,7 +349,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             raise logic.InventoryError(str(e))
         if r["ok"]:
             # Q4: busy until the printer reports the print (see _starting)
-            control.start_pending[t.pid] = {"at": time.time(), "state": jb["state"], "task": jb["task"]}
+            control.start_pending[t.pid] = {"at": time.time(), "state": jb["state"], "task": jb["task"], "conn": was_on}
     finally:
         with _reprint_lock:
             reprinting.discard(t.pid)
@@ -365,6 +369,12 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             planned.dropped(printqueue.entry(row), row["printer"] == t.pid)
         broadcast({"type": "queue"})
     return {"ok": True}
+
+
+def _inside(t, gids) -> list:
+    """What lies in these slots, as far as it matters for a print."""
+    p = t.snapshot().get("print") or {}
+    return [[bambu.tray_at(p, g).get(k) for k in ("tray_type", "tray_color", "tray_info_idx", "tray_uuid")] for g in sorted(set(gids))]
 
 
 def _printed_last(t, plan) -> tuple:

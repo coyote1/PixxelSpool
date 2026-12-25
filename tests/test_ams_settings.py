@@ -25,7 +25,10 @@ t.control("ams_option", {"key": "insert", "on": True})
 t.control("ams_option", {"key": "remain", "on": False})
 three = lambda start, put, remain: {"print": {"command": "ams_user_setting", "ams_id": -1, "startup_read_option": start,
                                               "tray_read_option": put, "calibrate_remain_flag": remain}}
-ok("the others stay as they are", sent == [three(True, True, True), three(True, False, False)], sent)
+ok("the others stay as they are, also one changed a moment ago", sent == [three(True, True, True), three(True, True, False)], sent)
+t._held.clear()
+t.control("ams_option", {"key": "power_on", "on": False})
+ok("long after that its report counts", sent[-1] == three(False, False, True), sent[-1])
 t, sent = printer("A1", a1())
 t.control("ams_option", {"key": "refill", "on": False})
 t.control("ams_option", {"key": "air", "on": False})

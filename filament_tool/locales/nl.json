@@ -5051,5 +5051,6 @@
  "Not now?": "Nu even niet?",
  "Close it. The device waits under Options › Devices and connections.": "Sluit hem. Het apparaat wacht onder Opties › Apparaten en verbindingen.",
  "Never in the way": "Nooit in de weg",
- "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool zoekt alleen zolang het open is en wacht tot je klaar bent met waar je mee bezig bent."
+ "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool zoekt alleen zolang het open is en wacht tot je klaar bent met waar je mee bezig bent.",
+ "The connection to the printer was lost just now. Check whether it took the command.": "De verbinding met de printer is zojuist verbroken. Kijk of hij de opdracht heeft aangenomen."
 }
