@@ -148,7 +148,8 @@
   "css/spoolpage.css",
   "css/start.css",
   "css/a11y.css",
-  "css/rows.css"
+  "css/rows.css",
+    "css/sheets.css"
  ],
  "film.js": [
   "film/stage.js",

@@ -78,12 +78,6 @@ aside#panel details.serial { margin: -4px 0 4px; }
 .dlg.detsheet .dlist a.drow { color: inherit; text-decoration: none; }
 .dlg.detsheet .dlist dt > span { min-width: 0; }
 .dlg.detsheet .dlist .drow > dd .sub { margin-left: 6px; }
-/* phones: the color and print cards come up from the bottom like the spool card */
-@media (max-width: 700px) {
-  .dlgwrap:has(> .dlg.detsheet) { align-items: flex-end; padding: 0; }
-  .dlg.detsheet { width: 100%; max-height: 88dvh; border-radius: 22px 22px 0 0; border-bottom: 0;
-    padding: 16px 16px calc(16px + var(--sa-bottom)); transform: translateY(40px); }
-}
 .dlg.detsheet .psedit:empty { display: none; }
 /* computer: the print card in two columns, the picture or the print in 3D big on the left (it stays while the right
    side scrolls); the "Print again" dialog a little wider */
