@@ -118,6 +118,23 @@ def swap_spool(conn: sqlite3.Connection, slot: str, wrong: int, right: Optional[
     learn(conn)
 
 
+def late_spool(conn: sqlite3.Connection, spool_id: int, pid: str, slot: str, measures: bool = True) -> None:
+    """A new spool put in during a print and added only after it: its share, booked without a spool, is its own.
+    Only the last print of this printer, not longer than a day ago, and only a slot that was changed during it."""
+    from . import bambu
+    from .amsmatch import use_grams
+    r = conn.execute("SELECT id, detail FROM prints WHERE (printer = ? OR printer IS NULL) AND ts >= datetime('now','localtime','-1 day') ORDER BY id DESC LIMIT 1", (bambu.name_of(pid),)).fetchone()
+    detail = json.loads(r["detail"] or "[]") if r else []
+    at = [i for i, d in enumerate(detail) if d.get("slot") == slot]
+    if len(at) < 2 or detail[at[-1]].get("spool_id"):
+        return
+    d = detail[at[-1]] = {**_book(conn, [{**detail[at[-1]], "spool_id": spool_id}])[0][0], "used": 0}
+    if not measures:        # AMS lite: nobody else takes it off
+        d.update(used=1, off=use_grams(conn, spool_id, d["grams"]))
+    costs = [x.get("cost") for x in detail]
+    conn.execute("UPDATE prints SET detail = ?, cost = ? WHERE id = ?", (json.dumps(detail), None if None in costs else round(sum(costs), 2), r["id"]))
+
+
 YIELD_MIN = 3       # so many spools of a line must have run out before they count
 YIELD_OFF = 0.1     # further off than this, prints are missing (spool opened earlier, other slicer): not used
 

@@ -760,6 +760,17 @@ def _task_id(p: dict) -> str:
     return f"local:{jid if jid not in (None, '', 0, '0') else ''}:{p['subtask_name']}"
 
 
+def _other_print(old: tuple, new: tuple) -> bool:
+    """(task id, name) of two reports of a running print: do they belong to different prints? The id may arrive in steps while
+    a print starts (none, the name only, then the real one): that is still the same one."""
+    if not old[0] or not new[0] or old[0] == new[0]:
+        return False
+    local = [t.startswith("local:") for t, _ in (old, new)]
+    if old[1] != new[1] or not any(local):
+        return True
+    return all(local) and not any(t.startswith("local::") for t, _ in (old, new))
+
+
 STATE_TEXT = {"idle": "Ready", "prepare": "Preparing", "slicing": "Preparing", "running": "Printing", "pause": "Paused",
             "finish": "Finished", "failed": "Failed", "init": "Starting", "offline": "Offline"}
 
@@ -1329,6 +1340,7 @@ class BambuThread(threading.Thread):
         self._fetching = False
         self._wtry = (None, 0, 0.0)  # print file: (task, failed attempts, next attempt not before)
         self._was_active = False     # the last report showed a print running
+        self._jnow = ("", "")        # its task and name
         self.print_no = 0            # counts the prints seen: the same file again has the same task id
         self._used: set = set()      # slots seen feeding the nozzle in the running (or last) print
         self.total_min: Optional[float] = None      # duration of the whole print, as the printer announced it
@@ -1913,7 +1925,8 @@ class BambuThread(threading.Thread):
             try:
                 self._session(cfg)
             except Exception as e:
-                log.warning("Bambu: %s", e)
+                again = (self.state.get("status"), self.state.get("detail")) == ("error", str(e)[:200])
+                log.log(logging.DEBUG if again else logging.WARNING, "Bambu: %s", e)      # a printer that is off: once, not every 15 seconds
                 self._status("error", str(e)[:200], isinstance(e, Offline))
             if self._reload.wait(15):
                 continue
@@ -2015,6 +2028,8 @@ class BambuThread(threading.Thread):
     def _changed(self) -> None:
         with self._lock:
             pr = self.raw.get("print") or {}
+            if self._was_active and _other_print(self._jnow, (_task_id(pr), pr.get("subtask_name") or "")):
+                self._was_active = False        # another print since the connection was lost: its beginning was not seen
             if not self._was_active and pr.get("ams_mapping") and time.time() - self._map_at > MAP_FRESH \
                     and (pr.get("gcode_state") or "").lower() in ("prepare", "running", "pause"):
                 # sent once at the start of a print, so this one belongs to an earlier print (the new one was started
@@ -2059,7 +2074,7 @@ class BambuThread(threading.Thread):
             if self._sent and time.time() - self._sent[2] > 900:
                 self._sent = None       # that one is long over: the same name again came from elsewhere
             self.archived = None        # COD-3: the file of the last print is not this one's (same name, not archived)
-        self._was_active = active
+        self._was_active, self._jnow = active, (_task_id(pr), pr.get("subtask_name") or "")
         if jb["state"] == "running" and self._jstate in ("prepare", "slicing") and not self._sure:
             # a file of the same name from an earlier print may have been on the printer until the new one had arrived
             self._again, self._wtry = True, (None, 0, 0.0)
@@ -2116,10 +2131,10 @@ class BambuThread(threading.Thread):
                 self._earlier(jb)    # meanwhile the amounts of an earlier print of the same file (even for a short print)
             if n <= len(WEIGHT_WAITS):
                 self._wtry = (jb["task"], n, time.time() + WEIGHT_WAITS[n - 1])
-                log.info("Print file %s (attempt %d): %s, trying again", jb["name"], n, e)
+                log.info("Print file %s (attempt %d): %s, trying again", jb["name"], n, e or repr(e))
             else:
                 self._wtry = (jb["task"], n, 0.0)
-                log.warning("Print file %s: %s", jb["name"], e)
+                log.warning("Print file %s: %s", jb["name"], e or repr(e))
         finally:
             self._fetching = False
 

@@ -48,10 +48,8 @@ def get_spool(conn: sqlite3.Connection, spool_id: int) -> dict:
 def last_used(conn: sqlite3.Connection, spool_id: Optional[int] = None) -> dict:
     """When a spool was last used: the last time its remaining filament went down (reported by the AMS
     or found by weighing). {spool_id: "YYYY-MM-DD HH:MM:SS"}; spools never used are missing."""
-    where = "WHERE spool_id = ?" if spool_id is not None else ""
-    rows = conn.execute(
-        "SELECT spool_id, MAX(ts) FROM (SELECT spool_id, ts, remain_pct, "
-        "LAG(remain_pct) OVER (PARTITION BY spool_id ORDER BY id) AS prev FROM usage " + where + ") "
-        "WHERE prev IS NOT NULL AND remain_pct < prev GROUP BY spool_id",
-        (spool_id,) if spool_id is not None else ()).fetchall()
-    return {r[0]: r[1] for r in rows}
+    rows = conn.execute(        # from the newest entry back to the first drop: does not get slower with the years
+        "SELECT s.id, (SELECT u.ts FROM usage u WHERE u.spool_id = s.id AND u.remain_pct < (SELECT p.remain_pct FROM usage p "
+        "WHERE p.spool_id = u.spool_id AND p.id < u.id ORDER BY p.id DESC LIMIT 1) ORDER BY u.id DESC LIMIT 1) FROM spools s"
+        + (" WHERE s.id = ?" if spool_id is not None else ""), (spool_id,) if spool_id is not None else ()).fetchall()
+    return {r[0]: r[1] for r in rows if r[1]}

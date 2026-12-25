@@ -62,6 +62,9 @@ def _fetch(dev: str, lang: str) -> None:
         log.info("HMS texts not loaded: %s", e)
     finally:
         with _lock:
+            at, had = _mem.get((dev, lang)) or (0, {"hms": {}, "err": {}})
+            if time.time() - at > REFRESH:      # nothing came: tried again in an hour, not at every question
+                _mem[(dev, lang)] = (time.time() - REFRESH + 3600, had)
             _loading.discard((dev, lang))
 
 

@@ -119,6 +119,9 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Many open tabs:** the seventh stayed white. Now only the visible ones keep a connection.
 - **Queue:** when a print fails before its first layer, its copy safely comes back.
 - **A print around midnight** is no longer booked twice in rare cases.
+- **Lost connection between two prints:** when one print ends and the next begins while the printer cannot be reached, the next one is booked with its own slots, amounts and duration.
+- **New spool during a print, added only after it:** its share of the print now goes to it, so the costs of the print are complete.
+- **Log:** a printer that is switched off is in it once instead of every 15 seconds.
 - **Deleted spools** take their messages along, so a new spool with the same number tells you again when it runs low. After another import from Spoolman a sticker opens the right spool.
 - **Faster, also on the go:** the first load sends about a fifth of the data. With 1,000 spools the page runs much smoother on a phone, and the moves for reorganizing are there right away.
 - **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
