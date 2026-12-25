@@ -9,7 +9,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from .. import clock_ng, clocks, db, findreader, halink, host, learning, logic, scales, settings, stickers, wireless_reader
+from .. import clock_ng, clocks, db, findreader, halink, host, learning, logic, newdevices, scales, settings, stickers, wireless_reader
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, audit, control, machines, scans
@@ -22,10 +22,12 @@ _wlog = logging.getLogger("wreader")
 
 
 def _wreader_changed() -> None:
+    newdevices.changed()
     broadcast({"type": "wreaders", **wireless_reader.summary()})
 
 
 wireless_reader.set_listener(_wreader_changed)
+newdevices.broadcast = broadcast
 halink.set_listener(lambda: broadcast({"type": "halinks"}))
 
 
@@ -67,10 +69,28 @@ def wreader_find_pair(request: Request, payload: dict = Body()):
     """{"name"}: one of the devices found before; it gets the address and the code from here and pairs itself
     (a clock is added with its address)."""
     port = (request.scope.get("server") or (None, None))[1]
+    name = str(payload.get("name") or "")
     try:
-        return findreader.pair(str(payload.get("name") or ""), f":{port}" if port and str(port) != "80" else "")
+        out = findreader.pair(name, f":{port}" if port and str(port) != "80" else "")
     except findreader.FindError as e:
         return JSONResponse({"error": str(e)}, status_code=400)
+    newdevices.paired(name)
+    return out
+
+
+@router.post("/api/wreader/new")
+def wreader_new(payload: dict = Body({})):
+    """An open page in front of somebody asks for this every 20 seconds: only then new devices are looked for
+    ({"quick": true}: more often). They come as {"devices"} and, as soon as one shows up, as the event "newdevices"."""
+    return {"devices": newdevices.watch(payload.get("quick") is True)}
+
+
+@router.post("/api/wreader/new/close")
+def wreader_new_close(payload: dict = Body()):
+    """{"names"}: the card with these new devices was closed, they do not come by themselves again (on any device)."""
+    names = payload.get("names")
+    newdevices.close([str(n) for n in names[:20]] if isinstance(names, list) else [])
+    return {"devices": newdevices.view()}
 
 
 @router.patch("/api/wreader/{rid}")
@@ -187,6 +207,8 @@ def wreader_remove(rid: str):
     if r and r.get("via"):
         clock_ng.forget(r)
     wireless_reader.remove(rid)
+    if r:
+        newdevices.removed(r)
     return wireless_reader.listing()
 
 

@@ -65,6 +65,7 @@ DEFAULTS = {
     "dry_on": True,           # False: no drying hints at all (notices, spool details, storage view)
     "empty_spools": 0,        # empty Bambu spools available for refills
     "reader": "auto",         # auto | usb | pn532
+    "find_new": True,         # new readers, scales and pixel clocks show up by themselves (newdevices.py)
     "pn532_bus": 1,
     "pn532_addr": 0x24,
     "scan_pause_ms": 500,     # the reader rests this long after a scan (no double read, no error beep)
@@ -869,7 +870,7 @@ SWITCHES = (
     "show_ext", "lan_control", "ha_on", "update_check", "auto_security", "dry_on", "ams_hum_on", "min_notice",
     "room_notice", "log_detail", "show_discontinued", "hms_quiet", "fit_warn", "space_warn", "invoice_auto",
     "invoice_remind", "show_reach", "queue_hide", "ams_frees", "ask_empty", "plan_ask", "weigh_learn", "archive",
-    "archive_backup")
+    "archive_backup", "find_new")
 
 
 def simple(patch: dict) -> dict:
