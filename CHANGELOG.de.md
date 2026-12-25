@@ -11,7 +11,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ## [1.4.2-beta.1] – 2026-12-24
 
 **Das ist die Beta von 1.4.2: ein Aufbau auf allen Geräten und Neues zum Zuschauen, Planen und Sparen.** Drucker, AMS und Leser stehen immer **an derselben Stelle**. Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,
-fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** kostet. Rollen, Lager und Einstellungen bleiben.
+fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkosten** deiner Drucke. Rollen, Lager und Einstellungen bleiben.
 
 ### Neu
 - **Live in 3D:** Der laufende Druck wächst Schicht für Schicht in seinen Farben, mit der Düse darüber. Was sie gerade gelegt hat, glüht und kühlt ab. Eine Gradient-Rolle zeigt ihren Farbverlauf. Die 3D-Ansicht im Archiv sieht genauso aus: runde Bahnen, Licht und Druckplatte.
@@ -27,7 +27,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Mehrere Rollen aus dem AMS:** Nach „Zurücklegen“ öffnet sich gleich die nächste. Ein Klick je Rolle, wie beim Auspacken einer Bestellung.
 - **Zurücklegen aus der Mitteilung:** Der Push über Home Assistant zu einer Rolle aus dem AMS hat einen Knopf zum Bestätigen, auch auf der Apple Watch.
 - **Kamera und Bild des Drucks in Home Assistant:** Beide sind Entitäten und zeigen sich auf den Dashboard-Karten (Integration 0.6.0). Danke an mohoel für diese Ideen!
-- **Drucker-Firmware:** Optionen › Geräte zeigt, was installiert ist, und meldet, wenn es eine neuere gibt.
+- **Drucker-Firmware:** Optionen › Geräte und Verbindungen zeigt, was installiert ist, und meldet, wenn es eine neuere gibt.
 - **Externe Spule:** Filament lädst und entlädst du direkt auf der Druckerkarte.
 - **H2C:** Hotends im Hotend-Halter neu einlesen, auch wenn eine Kalibrierung das braucht.
 
@@ -64,14 +64,14 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Falsche Rolle beim Nachlegen geraten:** Liest das AMS den Chip erst nach dem Druck, wandert die Menge jetzt zur richtigen Rolle.
 - **H2 mit zwei externen Rollen:** Was von der linken gedruckt wird, geht jetzt von ihrer Rolle ab.
 - **Ein abgebrochener Druck** zählt, was gedruckt wurde, auch wenn der Drucker danach 0 % meldet.
-- **Ein ausgeschalteter Drucker** heißt jetzt „Drucker offline“ mit „zuletzt gesehen“ statt einer technischen Fehlermeldung. Die Uhrzeit erscheint, sobald er einmal mit dieser Version verbunden war.
+- **Ein ausgeschalteter Drucker** zeigt jetzt, wann er zuletzt gesehen wurde, statt einer technischen Fehlermeldung. Die Uhrzeit erscheint, sobald er einmal mit dieser Version verbunden war.
 - **Modell des Druckers:** Die Seriennummer entscheidet, ein H2C heißt nicht mehr „H2C H2D“.
 - **Geplante Drucke:** Ein Drucker mit einer Fehlermeldung wird nicht gestartet, auch keiner, der inzwischen etwas anderes gedruckt hat. Startet PixxelSpool genau in dem Moment neu, geht der Druck nicht still verloren.
 - **Trocknen vor einem geplanten Druck** richtet sich nach dem empfindlicheren Material, wenn gebuchte Rolle und Drucker sich widersprechen, und endet, wenn du den Druck aus der Warteschlange nimmst.
 - **Ein abgestecktes AMS** verschwindet nach zwei Minuten, und ein neuer Drucker am selben Eintrag zeigt nicht mehr, was im alten geladen war.
 - **Gewogene Mengen** eines Fehldrucks gehen genau so von der Rolle ab, wie du sie einträgst.
 - **Rolle entnommen, ohne dass PixxelSpool es sah:** Ihre Drucke bleiben auf ihr gebucht.
-- **Gewogen, während der Drucker nicht erreichbar war:** Der fertige Druck geht nicht mehr zum Teil ein zweites Mal ab.
+- **Gewogen, während der Drucker nicht erreichbar war:** Der fertige Druck wird nicht mehr teilweise doppelt abgezogen.
 - **Trocknen vor einem geplanten Druck, das zu früh endet,** meldet PixxelSpool jetzt. Hat ein anderer geplanter Druck es unterbrochen, trocknet das AMS danach weiter, solange Zeit ist.
 - **PixxelScale:** Nach dem Löschen von Rollen oder dem Zurücksetzen des Lagers landet ihr Gewicht nicht mehr auf einer fremden neuen Rolle.
 - **Strom eines Drucks** und die Frage nach den Resten fehlen nicht mehr, wenn die Datenbank am Ende eines Drucks kurz gesperrt ist.
