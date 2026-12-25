@@ -1324,6 +1324,7 @@ class BambuThread(threading.Thread):
         self.raw: dict = {}
         self._reload = threading.Event()
         self._lock = threading.Lock()
+        self._ams_lock = threading.Lock()       # one change of the AMS settings after the other: see "ams_option"
         self._sig = None
         self._fetching = False
         self._wtry = (None, 0, 0.0)  # print file: (task, failed attempts, next attempt not before)
@@ -1505,17 +1506,18 @@ class BambuThread(threading.Thread):
             key, on = a.get("key"), a.get("on")
             if not isinstance(on, bool) or key not in {o["key"] for o in ams_settings(p, model_name(self._serial or ""))}:
                 raise ValueError("Invalid request")
-            if key in ("refill", "air"):
-                r = cmd(command="print_option", **{{"refill": "auto_switch_filament", "air": "air_print_detect"}[key]: on})
-            else:
-                # one changed a moment ago is perhaps not in its report yet: it must not go back with this
-                now = {**_ams_state(p), **{k[4:]: v["on"] for k, v in self._holds().items() if k.startswith("ams:")}, key: on}
-                if now["insert"] is None or now["power_on"] is None:
-                    raise ValueError("The printer has not reported its state yet")
-                r = cmd(command="ams_user_setting", ams_id=-1, startup_read_option=bool(now["power_on"]),
-                        tray_read_option=bool(now["insert"]), calibrate_remain_flag=bool(now["remain"]))
-            self._soon = [time.time() + 1.5]        # its next full report says what applies now
-            return self._hold(r, "ams:" + key, {"on": on})
+            with self._ams_lock:        # two switched at once: the second has to know what became of the first
+                if key in ("refill", "air"):
+                    r = cmd(command="print_option", **{{"refill": "auto_switch_filament", "air": "air_print_detect"}[key]: on})
+                else:
+                    # one changed a moment ago is perhaps not in its report yet: it must not go back with this
+                    now = {**_ams_state(self.snapshot().get("print") or {}), **{k[4:]: v["on"] for k, v in self._holds().items() if k.startswith("ams:")}, key: on}
+                    if now["insert"] is None or now["power_on"] is None:
+                        raise ValueError("The printer has not reported its state yet")
+                    r = cmd(command="ams_user_setting", ams_id=-1, startup_read_option=bool(now["power_on"]),
+                            tray_read_option=bool(now["insert"]), calibrate_remain_flag=bool(now["remain"]))
+                self._soon = [time.time() + 1.5]        # its next full report says what applies now
+                return self._hold(r, "ams:" + key, {"on": on})
         if action == "answer":
             return self.answer(a.get("error"), a.get("answer"))
         if action == "nozzle":      # which nozzle is in: only what its report says afterwards counts

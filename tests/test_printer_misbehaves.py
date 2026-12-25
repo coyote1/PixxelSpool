@@ -62,6 +62,12 @@ ok("both switched", ctl("ams_option", key="insert", on=True) == ctl("ams_option"
 ok("both shown at once", [o["on"] for o in card()["ctl"]["ams"]][:2] == [True, True], card()["ctl"]["ams"])
 until(lambda: t.raw["print"]["ams"]["power_on_flag"])
 ok("the first stays on", f.report["ams"]["insert_flag"] and f.report["ams"]["power_on_flag"], f.report["ams"])
+both = [threading.Thread(target=ctl, args=("ams_option",), kwargs={"key": k, "on": False}) for k in ("insert", "power_on")]
+for x in both:
+    x.start()
+for x in both:
+    x.join()
+ok("tapped in the same moment: both are off", until(lambda: not f.report["ams"]["insert_flag"] and not f.report["ams"]["power_on_flag"]), f.report["ams"])
 
 # the light is not answered: ignored, it does not stay on in the view
 f.how["ledctrl"] = {"answer": None}
