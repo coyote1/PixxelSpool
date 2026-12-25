@@ -13,7 +13,8 @@ def rows(sql, *a):
 
 
 def add(ordered=True):
-    return c.post("/api/spools/manual", json={"product_id": 1, "reserve": True, "from_order": ordered}).json()["id"]
+    """ordered: True or False as the user said, None: PixxelSpool did not ask (nothing was on order)"""
+    return c.post("/api/spools/manual", json={"product_id": 1, "reserve": True, **({} if ordered is None else {"from_order": ordered})}).json()["id"]
 
 
 def note(qty):
@@ -39,8 +40,8 @@ ok("shipping added later: also", rows("SELECT ROUND(SUM(price), 2) FROM spools")
 
 # the delivery is put away first, the order written down after it on the same day: its spools count
 clear()
-settings.save({"shop_list": []})
-add(False)
+settings.save({"shop_list": [], "orders": []})
+add(None)
 note(1)
 o = c.post("/api/orders", json={"items": [{"id": 1, "qty": 1, "total": 20}], "shipping": 0}).json()["order"]
 c.patch(f"/api/orders/{o['id']}", json={"shipping": 5})
@@ -48,7 +49,7 @@ ok("recorded after the delivery: the price of the order", rows("SELECT price FRO
 
 # a spool added by mistake before the order is deleted: the order does not wait for one more
 clear()
-settings.save({"shop_list": []})
+settings.save({"shop_list": [], "orders": []})
 note(1)
 wrong = add(False)
 c.post("/api/orders", json={"items": [{"id": 1, "qty": 1, "total": 20}]})
