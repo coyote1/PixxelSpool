@@ -567,13 +567,14 @@ document.addEventListener("click", async (e) => {
   if (b.dataset.pctlmore) return openCtl(b.dataset.pctlmore);
   const pid = b.dataset.printer || b.closest("[data-printer]")?.dataset.printer;
   try {
+    const body = {};
     if (b.dataset.pctl === "stop") {
-      const cal = (printerData?.printers || []).find((x) => x.id === pid)?.calibration;
+      const pr = (printerData?.printers || []).find((x) => x.id === pid), cal = pr?.calibration; body.task = pr?.task || "";
       if (cal ? !await ask(L("It has to start from the beginning then."), { title: L("Cancel the calibration?"), ok: L("Cancel the calibration"), danger: true, cancel: L("Keep calibrating") })
         : !await ask(L("The print stops and cannot be continued."), { title: L("Cancel print?"), ok: L("Cancel print"), danger: true, cancel: L("Keep printing") })) return;
     }
     b.disabled = true;
-    if (b.dataset.pctl) await ctl(pid, b.dataset.pctl);
+    if (b.dataset.pctl) await ctl(pid, b.dataset.pctl, body);
     else if (b.dataset.ctlair) { await ctl(pid, "airduct", { mode: +b.dataset.ctlair }); const c = ctlOf(pid); if (c) c.air_mode = +b.dataset.ctlair; b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); }
     else await ctl(pid, "extrude", { nozzle: +b.dataset.nozzle, value: +b.dataset.ctlext });
   } catch (err) { toast(tr(err.message)); }

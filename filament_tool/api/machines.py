@@ -395,6 +395,7 @@ def _printer_card(pid: str, t) -> dict:
             n["filament"] = names.get(fid) or bambu.generic_name(fid) or fid
     # #192: readable name, or the one given while it ran; "file" is what the printer reports (renaming is keyed by it)
     pv["file"] = pv.get("name") or ""
+    pv["task"] = bambu.job(snap)["task"]        # "Cancel print?" is about this one (api/control.py)
     pv["name"], pv["project"] = jobnames.shown(pv["file"]), jobnames.get(pv["file"]).get("project", "")
     if pv["calibration"]:       # no print: nothing to rename
         pv.update(name=jobnames.of_job(pv), project="", layer=None, layers=None)

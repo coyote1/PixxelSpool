@@ -5101,5 +5101,6 @@
  "This message is out of date. Please look in PixxelSpool.": "Ce message n’est plus à jour. Regarde dans PixxelSpool.",
  "Confirmed. Starts at {1}: {0}": "Confirmé. Démarre à {1} : {0}",
  "Planned for {1}: {0}. Is the build plate empty?": "Planifiée à {1} : {0}. Le plateau est-il vide ?",
- "The connection to the printer was lost just now. Check whether it took the command.": "La connexion avec l’imprimante vient d’être coupée. Vérifie si elle a pris la commande."
+ "The connection to the printer was lost just now. Check whether it took the command.": "La connexion avec l’imprimante vient d’être coupée. Vérifie si elle a pris la commande.",
+ "This print is over already": "Cette impression est déjà terminée"
 }

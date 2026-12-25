@@ -157,7 +157,7 @@ async function printAgain(sha, pre = {}) {
     }
     st.busy = true; say(L("Sending the file to the printer …"));
     try {
-      await api(`api/archive/${sha}/print`, { method: "POST", body: { printer: st.printer, plate: st.plate, slots: st.slots, bed_leveling: st.level, flow: st.flow, timelapse: st.lapse, force: other.length > 0, queue: pre.queue ?? null } });
+      await api(`api/archive/${sha}/print`, { method: "POST", body: { printer: st.printer, plate: st.plate, slots: st.slots, bed_leveling: st.level, flow: st.flow, timelapse: st.lapse, force: other.length > 0, queue: pre.queue ?? null, mark: st.mark } });
     } catch (e) {
       st.busy = false; say(tr(e.message), true); ready();
       if (closed) toast(tr(e.message), null, 10000);
@@ -252,9 +252,9 @@ async function printAgain(sha, pre = {}) {
   };
   body.onchange = (e) => {
     const t = e.target, k = t.dataset.rp;
-    if (k === "printer") { st.printer = t.value; st.level = st.flow = "auto"; st.slots = {}; st.manual.clear(); return draw(); }
+    if (k === "printer") { st.printer = t.value; st.empty = false; st.level = st.flow = "auto"; st.slots = {}; st.manual.clear(); return draw(); }
     if (k === "plate") { st.plate = +t.value; st.slots = {}; st.manual.clear(); return draw(); }
-    if (k === "level" || k === "flow") st[k] = t.type === "checkbox" ? t.checked ? "on" : "off" : t.value; else if (k === "lapse") st.lapse = t.checked; else if (k === "empty") st.empty = t.checked;
+    if (k === "level" || k === "flow") st[k] = t.type === "checkbox" ? t.checked ? "on" : "off" : t.value; else if (k === "lapse") st.lapse = t.checked; else if (k === "empty") { st.empty = t.checked; st.mark = prn()?.mark; }
     else if (t.dataset.rpslot) {
       const id = t.dataset.rpslot;
       st.slots[id] = t.value === "" ? "" : +t.value; st.manual.add(+id); drawShot();
@@ -277,6 +277,7 @@ async function printAgain(sha, pre = {}) {
     let np; try { np = await api(`api/archive/${sha}/plan`); } catch (e) { return; }
     if (closed || st.busy) return;
     plan.printers = prsOf(np.printers); plan.last = np.last;
+    if (st.empty && prn()?.mark !== st.mark) st.empty = false;      // something was printed since: it was said about the build plate before that
     const now = rpSig(); if (now === sig) return; sig = now;
     if (!plan.printers.some((x) => x.id === st.printer)) st.printer = plan.printers.find((x) => !x.why)?.id || "";      // none was free when the window opened
     for (const k of Object.keys(st.slots)) if (!st.manual.has(+k) || !slotOf(prn(), st.slots[k])) { delete st.slots[k]; st.manual.delete(+k); }

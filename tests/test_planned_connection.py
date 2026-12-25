@@ -1,7 +1,7 @@
 """Planned prints when something gets in between: the connection is lost, the printer shows an error, somebody prints or calibrates meanwhile."""
 from types import SimpleNamespace as NS
 from helper import done, ok
-from plans import add, by_hand, fresh, go, machine, notes, plan, planned, row, tray, why
+from plans import FILE, add, by_hand, fresh, go, machine, notes, plan, planned, row, tray, why
 from filament_tool import bambu, logic, printerfiles, scales
 from filament_tool.api import control, printfiles, queue
 
@@ -225,6 +225,14 @@ def removed():
     t = machine()
     by_hand(99999)
     ok("by hand with an old number: prints", len(t.sent) == 1)
+    fresh()
+    t = machine()
+    try:
+        printfiles.send_print(FILE, {"printer": "p2", "plate": 1, "slots": {"1": 0}, "mark": "before"})
+    except logic.InventoryError as e:
+        ok("“empty” was said before the last print: does not start", str(e) == planned.NOT_CLEAR and not t.sent, e)
+    else:
+        ok("“empty” was said before the last print: does not start", False)
 
 
 def atonce():

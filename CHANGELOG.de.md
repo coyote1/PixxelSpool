@@ -68,6 +68,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt ein Fehler: mit zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- **Steuerung des Druckers:** Hängt die Verbindung beim Start, läuft ein Druck nicht mehr doppelt. Wechselst du Rolle oder Düse, während die Datei noch unterwegs ist, startet er nicht mit dem Falschen. Schalter zeigen sofort, was gilt, und eine lange offene Rückfrage trifft nie einen späteren Druck.
 - **Wenn PixxelSpool nicht speichern kann:** Bei einem schreibgeschützten Ordner sagt eine klare Meldung, woran es liegt. Fehlt vor einem Update der Platz für die Sicherung, steht es in der Glocke.
 - **Objekte überspringen** geht auch am A1.
 - **Befehle, die der Drucker ablehnt,** zeigen seinen eigenen Grund, und eine Kalibrierung, die nicht startet, sagt das.

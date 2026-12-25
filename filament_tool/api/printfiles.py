@@ -210,6 +210,7 @@ def archive_plan(sha: str):
             why = str(logic.InventoryError("The printer has not reported its state yet"))
         slots = loaded(pid) if t and not why else []
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "why": why,
+                    "mark": planned.mark(pid),        # what it printed last: "the build plate is empty" counts until the next print
                     "auto": startcmd.knows_auto(bambu.model_name(cfg.get("serial") or "")),
                     "slots": slots, "pick": {p["plate"]: archive.suggest(p["filaments"], slots) for p in m.get("plates") or []} if slots else {}})
     # RM: per plate the spools of the last print of this file (with their product), so the dialog maps each filament
@@ -298,6 +299,8 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             raise logic.InventoryError("A print file is on its way to this printer already")
         if bambu.job(t.snapshot())["state"] in bambu.BUSY:     # another start was quicker
             raise logic.InventoryError("The printer is still printing")
+        if payload.get("mark") and payload["mark"] != planned.mark(t.pid):      # the window stood open while something else was printed
+            raise logic.InventoryError(planned.NOT_CLEAR)
         before = _printed_last(t, plan)
         reprinting.add(t.pid)
         if payload.get("queue") not in (None, ""):

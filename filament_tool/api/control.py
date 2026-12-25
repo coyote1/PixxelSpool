@@ -349,6 +349,8 @@ def printer_ctl(request: Request, payload: dict = Body()):
         return JSONResponse({"error": "Not with the key of Home Assistant"}, status_code=403)
     t = ctl_printer(payload, printing=act in CTL_PRINTING)
     a = dict(payload)
+    if act == "stop" and payload.get("task") and bambu.job(t.snapshot())["task"] != payload["task"]:      # the question was open for long
+        raise logic.InventoryError("This print is over already")
     try:
         if act in ("load", "unload", "slot_info", "ksel", "kset", "kdel"):
             ent = str(payload.get("entity") or "")

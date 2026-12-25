@@ -30,6 +30,7 @@ f.how["clean_print_error"] = {"after": .5}
 threading.Timer(.2, lambda: f.say(print_error=0)).start()
 ok("answered", ctl("answer", error=0x03009999, answer="close") == "")
 ok("the error stays gone, the job is the same", not t.raw["print"]["print_error"] and not card()["messages"] and bambu.job(t.raw)["task"] == "88", t.raw["print"]["print_error"])
+ok("“Cancel print?” answered when another print runs already: not that one", ctl("stop", task="87") == "This print is over already" and card()["task"] == "88" and not any("stop" in str(x) for x in f.got), f.got)
 f.how["project_file"] = {"answer": "fail"}
 r = t.start_print("/cache/New.gcode.3mf", "New", 1, [0], [{"ams_id": 0, "slot_id": 0}])
 ok("a refused print is not the job", not r["ok"] and (bambu.job(t.raw)["name"], bambu.job(t.raw)["task"]) == ("Vase", "88") and "ams_mapping" not in t.raw["print"], bambu.job(t.raw))

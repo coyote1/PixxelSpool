@@ -68,6 +68,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **A printer that is switched off** is “Not reachable” now instead of an error: with two hints on what to check and a button “Connect again”.
 
 ### Fixed
+- **Printer control:** when the connection hangs at the start, a print no longer runs twice. Change a spool or the nozzle while the file is on its way, and it does not start with the wrong one. Switches show at once what applies, and a question left open for long never hits a later print.
 - **When PixxelSpool cannot save:** with a folder that can only be read, a clear message says why. If there is no room for the backup before an update, the bell says so.
 - **Skip objects** works on the A1, too.
 - **Commands the printer refuses** show its own reason, and a calibration that does not start says so.
