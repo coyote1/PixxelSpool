@@ -57,7 +57,7 @@ def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
     if not t:
         return []
     model = bambu.model_name(t._serial)
-    noz = bambu.slot_nozzles(t.state)
+    noz = bambu.slot_nozzles(t.snapshot())
     out = []
     for slot in slots:
         tr = by_name.get(slot) or {}

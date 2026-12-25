@@ -599,17 +599,19 @@ COLOR_TOL = 15      # RP_TOL in static/js/viewer3d.js: a slot further off in col
 SAME_COLOR = 3      # two filaments this close may share one slot (as the "Print again" dialog allows)
 
 
-def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None) -> Optional[dict]:
+def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides: Optional[dict] = None) -> Optional[dict]:
     """A slot for each filament of a plate without asking anyone (the button at the printer), as the "Print again"
     dialog picks by default: a replacement colour chosen for the entry (prefer: {filament id: product id}) takes the
     slot holding that product, else a slot of the same material within COLOR_TOL, closest first, never one already
     given to another colour. slots: [{gid, type, color, fid, product_id}]. {filament id: gid}, or None when a filament
-    has no such slot (then a person has to choose)."""
+    has no such slot (then a person has to choose). sides: {filament id: 1 left, 2 right}, the nozzle it was sliced for:
+    a slot of an AMS on the other nozzle ("side") is not for it."""
+    fits = lambda fe, s: not (sides or {}).get(fe["id"]) or not s.get("side") or s["side"] == sides[fe["id"]]
     prefer = {str(k): v for k, v in (prefer or {}).items()}
     out, taken = {}, {}         # taken: gid -> colour of the filament it was given to
     for fe in filaments:
         pp = prefer.get(str(fe["id"]))
-        s = next((x for x in slots if pp and x.get("product_id") == pp and x["gid"] not in taken), None)
+        s = next((x for x in slots if pp and x.get("product_id") == pp and x["gid"] not in taken and fits(fe, x)), None)
         if s:
             out[fe["id"]] = s["gid"]
             taken[s["gid"]] = fe["color"]
@@ -618,7 +620,7 @@ def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None) -> Op
         if fe["id"] in out:
             continue
         for s in slots:
-            d = de00(fe["color"], s.get("color")) if _same_type(fe["type"], s.get("type")) else 99.0
+            d = de00(fe["color"], s.get("color")) if fits(fe, s) and _same_type(fe["type"], s.get("type")) else 99.0
             if d <= COLOR_TOL:      # a tie: the slot with a known spool, and the same filament line as in the file
                 pairs.append((d + (0 if s.get("product_id") else 0.01) - (0.5 if fe.get("fid") and s.get("fid") == fe["fid"] else 0), fe, s))
     pairs.sort(key=lambda x: x[0])

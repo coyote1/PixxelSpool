@@ -95,7 +95,7 @@ class Watcher(threading.Thread):
         self._task: dict = {}        # printer -> the job _seats belongs to
         self._saved: dict = {}       # printer -> (job, _seats, progress) as last stored, see _save_seats()
         self._outs: dict = {}        # printer -> codes "spool ran out" it shows right now, see _ran_out()
-        self._gone: dict = {}        # code -> the spool that ran out last with it
+        self._gone: dict = {}        # (printer, code) -> the spool that ran out last with it
         self._wake = threading.Event()
         self._last_daily = None
         self._fine: set = set()      # see _lasting()
@@ -248,8 +248,8 @@ class Watcher(threading.Thread):
 
     # --- printer: print finished / failed, error messages
     def _printer(self, pid: str, b) -> bool:
-        if not b or b.state.get("status") != "connected":
-            return False
+        if not b or b.state.get("status") != "connected" or not getattr(b, "fresh", True):
+            return False        # not fresh: what is known is from before the connection was lost
         j = bambu.job(b.snapshot())
         j["two_d"] = j["two_d"] or j["calibration"]        # a calibration is no print either
         if not j["state"]:      # connected, its first report is still to come
@@ -363,7 +363,7 @@ class Watcher(threading.Thread):
             if st in ENDS and prev in BUSY:
                 new |= self._queue_note(pid, task, pn)
         # a spool ran out: a tap opens it, to check it out
-        link = lambda m: f"spool:{self._gone[m['ecode']]}" if m["ecode"] in self._gone and m["ecode"] in self._outs.get(pid, ()) else "url:" + m["url"]
+        link = lambda m: f"spool:{self._gone[pid, m['ecode']]}" if (pid, m["ecode"]) in self._gone and m["ecode"] in self._outs.get(pid, ()) else "url:" + m["url"]
         if stopped:     # can happen more than once in a print (a second spool runs out): the progress is in the key
             m, key = stopped, f"hms:{task}:{stopped['ecode']}"
             notices.hide_key(self._paused.pop(pid, (0, ""))[1])
@@ -611,10 +611,12 @@ class Watcher(threading.Thread):
             else:
                 name = bambu._slot_name(unit, slot)
             seg = (seats.get(name) or [None])[-1]
+            if code not in (old or ()):
+                self._gone.pop((pid, code), None)
             if not seg:
                 continue
             if code not in (old or ()):
-                self._gone[code] = seg["spool_id"]
+                self._gone[pid, code] = seg["spool_id"]
             # the AMS only switches to the same type and colour
             to = next((t["name"] for t in trays if t.get("active") and t.get("name") != name and look.get(t.get("name")) == seg.get("look")), None) if switched else None
             if "out" in seg:        # reported in steps: "please wait", then what came of it, then the other slot is loaded

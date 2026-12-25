@@ -99,6 +99,8 @@ def _bambu_changed(pid: str, res: dict) -> None:
             kvalues.look(pid, printers.get(pid), give=signin.adv_allowed())
         except Exception as e:
             logging.getLogger("bambu").warning("Stock sync (%s): %s", pid, e)
+            if isinstance(e, sqlite3.OperationalError) and pid in printers:
+                printers[pid]._sig = None       # locked: again with the next report
     global _arc_now
     now = printfiles.archive_printing()      # the archive shows which file is printing: a print started or ended
     try:

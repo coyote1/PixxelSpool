@@ -288,6 +288,8 @@ def merge(dst: dict, src: dict) -> dict:
                     merge(by_id[x["id"]], x)
                 else:
                     dst[k].append(copy.deepcopy(x))
+        elif k == "ams" and v == [] and isinstance(dst.get(k), list) and dst[k]:
+            pass        # just switched on, the units are not up yet: unplugged ones go in drop_gone()
         else:
             dst[k] = copy.deepcopy(v)
     return dst
@@ -578,9 +580,11 @@ def _active(p: dict) -> set:
 def _present(ams: dict, gid: int) -> bool:
     """Does the printer report a spool in this AMS slot? tray_exist_bits is a hex bit mask (bit = uid * 4 + slot);
     without it every slot counts as present."""
-    bits = ams.get("tray_exist_bits")
+    bits, units = ams.get("tray_exist_bits"), ams.get("ams_exist_bits")
     if gid >= HT_BASE:      # the bit mask only covers the 4-slot units: an AMS HT slot counts by its tray data
         return True
+    if units not in (None, "") and not _bit(units, gid // 4):
+        return True         # this AMS is not up (yet): the mask says nothing about its slots, see drop_gone()
     try:
         return bool(int(str(bits), 16) >> gid & 1) if bits not in (None, "") else True
     except ValueError:
@@ -1100,6 +1104,24 @@ def slot_nozzles(state: dict) -> dict:
             n = by_ext.get(ext) if ext in (0, 1) else lanes.get((uid, tid))
             if n:
                 out[_slot_name(uid, tid)] = [n]
+    return out
+
+
+def slot_sides(state: dict) -> dict:
+    """{AMS unit: 1 left, 2 right} on a printer with two nozzles, as startcmd.plate names the sides; a unit that
+    feeds both (Filament Track Switch) or does not say is left out."""
+    p = state.get("print") or {}
+    noz = ((p.get("device") or {}).get("nozzle") or {}).get("info") or []
+    if not {0, 1} <= {int(_f(n.get("id"), -1)) for n in noz if isinstance(n, dict)}:
+        return {}
+    out = {}
+    for u in _units(p.get("ams") or {}):
+        try:
+            ext = (int(str(u.get("info") or "0"), 16) >> 8) & 0xF if u.get("info") else None
+        except ValueError:
+            ext = None
+        if ext in (0, 1):
+            out[int(_f(u.get("id"), 0))] = 2 - ext
     return out
 
 
@@ -1705,7 +1727,7 @@ class BambuThread(threading.Thread):
                 and not (self._wtry[0] == jb["task"] and time.time() < self._wtry[2]):
             self._fetching, self._again = True, False
             threading.Thread(target=self._fetch_weights, args=(dict(jb),), daemon=True).start()
-        if sig != self._sig:
+        if self.fresh and sig != self._sig:      # a change that came before the first full report lacks the other slots
             log.debug("Printer %s: job %s %s %%, trays %s", self.pid, jb["state"], int(jb["progress"] or 0),
                       "; ".join(f'{t["name"]} {t["type"] or "-"} {t["color"] or ""} {t["remain"]} % uuid {(t["tray_uuid"] or "")[:8]}' for t in ts))
             self._sig = sig

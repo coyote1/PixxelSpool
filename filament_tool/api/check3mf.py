@@ -188,7 +188,7 @@ def fit_check(payload: dict = Body()):
                 cand.append({"diameter": d, "material": str(n.get("material") or "")})
         targets = [(model, cand)]
     else:
-        targets = [(bambu.model_name(t._serial), bambu.slot_nozzles(t.state).get("*") or [])
+        targets = [(bambu.model_name(t._serial), bambu.slot_nozzles(t.snapshot()).get("*") or [])
                    for pid, t in list(printers.items()) if machines.direct(pid)]
     out = {}
     for name in lines:

@@ -373,6 +373,10 @@ def _run() -> None:
         try:
             ws = _WS(ep)
             ws.s.settimeout(None)
+            ws.s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)      # Home Assistant gone without a goodbye (power, network)
+            for opt, v in (("TCP_KEEPIDLE", 60), ("TCP_KEEPALIVE", 60), ("TCP_KEEPINTVL", 20), ("TCP_KEEPCNT", 3)):
+                if hasattr(socket, opt) and ws.s.family != getattr(socket, "AF_UNIX", None):
+                    ws.s.setsockopt(socket.IPPROTO_TCP, getattr(socket, opt), v)
             for t in (*EVENTS, TAPPED):
                 ws.send({"type": "subscribe_events", "event_type": t})
             learning = any(t > time.time() for t in _learn.values())

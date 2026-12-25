@@ -68,6 +68,12 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Modell des Druckers:** Die Seriennummer entscheidet, ein H2C heißt nicht mehr „H2C H2D“.
 - **Geplante Drucke:** Ein Drucker mit einer Fehlermeldung wird nicht gestartet, auch keiner, der inzwischen etwas anderes gedruckt hat. Startet PixxelSpool genau in dem Moment neu, geht der Druck nicht still verloren.
 - **Trocknen vor einem geplanten Druck** richtet sich nach dem empfindlicheren Material, wenn gebuchte Rolle und Drucker sich widersprechen, und endet, wenn du den Druck aus der Warteschlange nimmst.
+- **Drucker eingeschaltet:** Bis sich alle AMS gemeldet haben, behalten die Rollen ihren Platz. Von Hand zugeordnete konnten ihn dabei verlieren, dann ging der nächste Druck von keiner Rolle ab. Dasselbe konnte passieren, wenn PixxelSpool neu startet.
+- **Drucker mit zwei Düsen:** Warteschlange, Taster und geplante Drucke nehmen nur noch ein AMS an der Düse, für die die Datei gemacht ist.
+- **Düse und Filament passen nicht zusammen:** Die Warnung bei Edelstahl- und 0,2-mm-Düsen erscheint jetzt auch wirklich.
+- **Taster am Drucker** gehen wieder, nachdem Home Assistant ohne Vorwarnung ausgefallen war, etwa nach einem Stromausfall.
+- **„Rolle leer“ als Nachricht** öffnet bei mehreren Druckern immer die richtige Rolle.
+- **Drucker lange nicht erreichbar:** Ein alter Druck wird danach nicht mehr mit einem veralteten Stand als abgebrochen gebucht.
 - **Ein abgestecktes AMS** verschwindet nach zwei Minuten, und ein neuer Drucker am selben Eintrag zeigt nicht mehr, was im alten geladen war.
 - **Gewogene Mengen** eines Fehldrucks gehen genau so von der Rolle ab, wie du sie einträgst.
 - **Rolle entnommen, ohne dass PixxelSpool es sah:** Ihre Drucke bleiben auf ihr gebucht.

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from .. import archive, bambu, db, logic, planned, printqueue, settings
+from .. import archive, bambu, db, logic, planned, printqueue, settings, startcmd
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, control, printfiles, signin
@@ -184,7 +184,10 @@ def pick_slots(e: dict, pid: str) -> tuple:
     # Q3: as the "Print again" dialog picks: the replacement colours chosen for the entry, else the same material in a
     # close colour, one colour per slot. Anything less sure is left to a person.
     spools = {x.get("name"): (x.get("spool") or {}).get("product_id") for x in ams.view(pid)}
-    pick = archive.auto_pick(plate.get("filaments") or [], [{**x, "product_id": spools.get(x["name"])} for x in p["slots"]], e.get("prefer"))
+    sides = bambu.slot_sides(printers[pid].snapshot()) if pid in printers else {}
+    need = {f["id"]: f["side"] for f in startcmd.plate(archive.path(e["sha"]), e["plate"])["fils"]} if sides else {}
+    pick = archive.auto_pick(plate.get("filaments") or [], [{**x, "product_id": spools.get(x["name"]), "side": sides.get(x["gid"] if x["gid"] >= bambu.HT_BASE else x["gid"] // 4)}
+                                                            for x in p["slots"]], e.get("prefer"), need)
     return (pick, "") if pick is not None else (None, HOLD[1])
 
 

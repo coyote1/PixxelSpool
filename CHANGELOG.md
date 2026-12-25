@@ -68,6 +68,12 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Model of a printer:** its serial number decides, so an H2C is no longer shown as “H2C H2D”.
 - **Planned prints:** a printer that shows an error is not started, neither is one that printed something else in the meantime. If PixxelSpool restarts at that very moment, the print is not lost without a word.
 - **Drying before a planned print** follows the more delicate material when the booked spool and the printer disagree, and it ends when the print is taken out of the queue.
+- **Printer switched on:** until every AMS has reported, the spools keep their slot. Spools assigned by hand could lose it, and the next print then came off no spool. The same could happen when PixxelSpool starts again.
+- **Printers with two nozzles:** the queue, buttons and planned prints only take an AMS at the nozzle the file was made for.
+- **Nozzle and filament do not go together:** the warning for stainless steel and 0.2 mm nozzles now really appears.
+- **Buttons at the printer** work again after Home Assistant went away without a warning, for example in a power cut.
+- **“Spool ran out” as a message** always opens the right spool with several printers.
+- **Printer out of reach for long:** an old print is no longer booked as failed with an outdated progress.
 - **An AMS that was unplugged** disappears after two minutes, and a new printer at the same entry no longer shows what the old one had loaded.
 - **Weighed amounts** of a failed print come off the spool exactly as entered.
 - **Spool taken out while PixxelSpool did not see it:** its prints stay booked on it.
