@@ -911,6 +911,7 @@ XCAM_MODULES = {"ai": "printing_monitor", "spaghetti": "spaghetti_detector", "pi
                 "airprint": "airprint_detector", "fod": "fod_check", "displacement": "model_movement_check",
                 "first_layer": "first_layer_inspector", "plate": "buildplate_marker_detector", "plate_align": "plate_offset_switch"}
 PRINT_OPTIONS = {"sound": "sound_enable", "tangle": "filament_tangle_detect", "blob": "nozzle_blob_detect"}
+K_WAITS = (.5, 1.5, 3)      # so long after a change of a flow dynamics profile its table is read again
 # written to the log during a calibration
 CALIB_LOG = ("gcode_state", "gcode_file", "subtask_name", "subtask_id", "task_id", "job_id", "print_type", "stg_cur", "mc_percent", "mc_remaining_time", "print_error")
 # calibration steps: their bit in the "calibration" command
@@ -1467,9 +1468,51 @@ class BambuThread(threading.Thread):
             k = _f(f.get("k_value") if isinstance(f, dict) else None, -1)
             if isinstance(f, dict) and 0 <= k <= 10 and str(f.get("cali_idx", "")).lstrip("-").isdigit():
                 rows.append({"cali_idx": int(f["cali_idx"]), "name": str(f.get("name") or "")[:80],
-                             "filament_id": str(f.get("filament_id") or ""), "k": round(k, 4)})
+                             "filament_id": str(f.get("filament_id") or ""), "k": round(k, 4),
+                             # sent back as they are when the profile is changed or deleted
+                             **{x: f[x] for x in ("setting_id", "n_coef", "extruder_id", "nozzle_id") if f.get(x) is not None}})
         self._ktab = (key, rows)
         return rows
+
+    def k_change(self, fid: str, idx: Optional[int], name: str = "", k: float = 0, delete: bool = False) -> dict:
+        """Create (idx None), change or delete a flow dynamics profile for a filament, as Bambu Studio's list of calibration
+        results does. Printers with one nozzle only. The printer's table is read again afterwards: only what it says then
+        counts. Returns the profile as it was before ({} for a new one)."""
+        p = self.snapshot().get("print") or {}
+        rows = [r for r in self.k_table() if r["filament_id"] == fid]
+        old = next((r for r in rows if r["cali_idx"] == idx), None)
+        if not one_nozzle(p) or not fid or idx is not None and (idx < 0 or not old):
+            raise ValueError("Invalid request")
+        dia = nozzle_dia(p)
+        like = old or next((r for r in rows if r.get("setting_id")), {})
+        noz = {"extruder_id": int(_f((old or {}).get("extruder_id"), 0) or 0), "nozzle_id": str((old or {}).get("nozzle_id") or f"HS00-{float(dia):.1f}")}
+        if delete:
+            msg = {"command": "extrusion_cali_del", **noz, "filament_id": fid, "cali_idx": idx, "nozzle_diameter": dia}
+        else:
+            name, k = " ".join(str(name or "").split()), round(k, 3)
+            if not name:
+                raise ValueError("Give the profile a name")
+            if len(name) > 40:
+                raise ValueError("The name can have 40 characters at most")
+            if not 0 < k < 2:
+                raise ValueError("K has to be between 0.001 and 1.999")
+            if any(r["name"] == name and r is not old for r in rows):
+                raise ValueError("There is a profile with this name already")
+            msg = {"command": "extrusion_cali_set", "nozzle_diameter": dia, "filaments": [{
+                **({"cali_idx": idx} if old else {}), "tray_id": -1, **noz, "nozzle_diameter": dia, "ams_id": 0, "slot_id": 0, "filament_id": fid,
+                "setting_id": str(like.get("setting_id") or ""), "name": name, "k_value": f"{k:.6f}",
+                "n_coef": f"{_f((old or {}).get('n_coef'), 0) or 0:.6f}"}]}
+        r = self.request({"print": msg})
+        self._ktab = None
+        if not r["ok"]:
+            raise self.refusal(r)
+        for wait in K_WAITS:        # it takes a moment
+            time.sleep(wait)
+            self._ktab = None
+            now = [x for x in self.k_table() if x["filament_id"] == fid]
+            if not any(x["cali_idx"] == idx for x in now) if delete else any(x["name"] == name and abs(x["k"] - k) < .0006 for x in now):
+                return old or {}
+        raise ValueError("The printer did not take the change over")
 
     @staticmethod
     def refusal(r: dict) -> Exception:

@@ -335,12 +335,39 @@ async function kvalDialog(t, busy) {
   const choices = [{ label: L("Default of the filament"), sub: d.cali_idx === -1 && d.k != null ? k3(d.k) : "", value: "-1", on: d.cali_idx === -1 },
     ...d.profiles.map((r) => ({ label: r.name || k3(r.k), sub: k3(r.k), value: String(r.cali_idx), on: r.cali_idx === d.cali_idx }))];
   const mem = d.remembered && t.spool ? ` ${L("This spool printed with “{0}” before: it gets it back each time it goes into the AMS.", d.remembered.name)}` : "";
-  const text = (d.profiles.length ? L("Profiles on the printer for this filament, nozzle {0} mm.", d.nozzle) : L("No profiles on the printer for this filament yet. Calibrate it in Bambu Studio first."))
+  const text = (d.profiles.length ? L("Profiles on the printer for this filament, nozzle {0} mm.", d.nozzle) : L("No profiles on the printer for this filament yet. Calibrate it in Bambu Studio, or enter a K value yourself."))
     + (busy ? ` ${L("It can be changed when the printer is not printing.")}` : "") + mem;
-  const v = await ask(text, { title: `${L("Flow dynamics")} · ${traySlot(t.name, t.printer)}`, cls: "stack mid", choices: busy ? undefined : choices, ok: busy ? L("OK") : undefined, noCancel: busy });
-  if (busy || v == null || +v === d.cali_idx) return;
+  const v = await ask(text, { title: `${L("Flow dynamics")} · ${traySlot(t.name, t.printer)}`, cls: "stack mid", choices: busy ? undefined : choices, ok: busy ? L("OK") : undefined, noCancel: busy,
+    extra: busy ? [] : [{ label: L("New profile"), value: "new" }, ...(d.profiles.length ? [{ label: L("Edit"), value: "edit" }] : [])] });
+  if (busy || !v || v === true) return;
+  if (v === "new" || v === "edit") {
+    const i = v === "new" ? "" : await ask(L("Which profile do you want to change?"), { title: L("Edit profiles"), cls: "stack mid", choices: d.profiles.map((r) => ({ label: r.name || k3(r.k), sub: k3(r.k), value: String(r.cali_idx) })) });
+    if (typeof i === "string") await kvalEdit(t, d, d.profiles.find((r) => String(r.cali_idx) === i));
+    return kvalDialog(t, busy);
+  }
+  if (+v === d.cali_idx) return;
   try { await ctl(t.printer, "ksel", { entity: t.entity, cali_idx: +v }); toast(t.spool ? L("The spool keeps this profile.") : L("The printer uses this profile now.")); }
   catch (err) { toast(tr(err.message)); }
+}
+// one profile: a name and its K value, new (no r) or changed, or deleted
+async function kvalEdit(t, d, r) {
+  const send = async (action, body) => { try { await ctl(t.printer, action, { entity: t.entity, ...body }); return true; } catch (err) { toast(tr(err.message)); return false; } };
+  let w; const dec = (v) => String(v).replace(".", DEC()), k0 = r ? dec((+r.k).toFixed(3)) : "", dia = dec(d.nozzle), often = dec(.02);
+  const done = ask(`<div class="ctldlg drydlg kvaldlg"><label class="ctlrow"><span>${esc(L("Name"))}</span><input type="text" data-kname maxlength="40" autocomplete="off" value="${esc(r?.name || "")}"></label>
+    <label class="ctlrow"><span>${esc(L("K value"))}</span><input type="text" inputmode="decimal" data-kval autocomplete="off" value="${k0}" placeholder="${often}"></label>
+    <p class="sub">${esc(L("For {0} and the {1} mm nozzle. K often lies around {2}.", t.spool?.line || t.type, dia, often))}</p></div>`,
+    { block: true, title: L(r ? "Edit profile" : "New profile"), ok: L("Save"), cls: r ? "stack" : "", extra: r ? [{ label: L("Delete"), value: "del", danger: true }] : [],
+      before: () => {
+        const name = w.querySelector("[data-kname]").value.trim(), k = parseFloat(w.querySelector("[data-kval]").value.replace(",", "."));
+        if (!name) { toast(L("Give the profile a name")); return false; }
+        if (!(k >= .001 && k < 2)) { toast(L("K has to be between 0.001 and 1.999")); return false; }
+        return send("kset", { ...(r ? { cali_idx: r.cali_idx } : {}), name, k });
+      } });
+  w = [...document.querySelectorAll(".kvaldlg")].pop(); w.querySelector("[data-kname]").focus();
+  const v = await done;
+  if (v === "del") {
+    if (await ask(L("“{0}” is deleted from the printer and cannot be brought back.", r.name), { title: L("Delete profile?"), ok: L("Delete"), danger: true }) && await send("kdel", { cali_idx: r.cali_idx })) toast(L("Profile deleted."));
+  } else if (v) toast(L("Profile saved on the printer."));
 }
 // drying in an AMS 2 Pro or AMS HT: start with the values for the loaded material (Bambu Lab's), or stop
 async function dryDialog(key) {
