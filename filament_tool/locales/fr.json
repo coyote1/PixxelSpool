@@ -4972,5 +4972,20 @@
  "Which nozzle is in the printer?": "Quelle buse est montée sur l’imprimante ?",
  "Choose the nozzle that is really in it. The printer goes by it when it prints.": "Choisis la buse réellement montée. L’imprimante s’y fie pour imprimer.",
  "The printer knows its new nozzle.": "L’imprimante connaît maintenant sa nouvelle buse.",
- "The printer did not take the change over. Set the nozzle on its screen.": "L’imprimante n’a pas pris en compte la modification. Règle la buse sur son écran."
+ "The printer did not take the change over. Set the nozzle on its screen.": "L’imprimante n’a pas pris en compte la modification. Règle la buse sur son écran.",
+ "Continue": "Continuer",
+ "Continue, the print is fine": "Continuer, l’impression est bonne",
+ "Solved, continue": "Résolu, continuer",
+ "Filament comes out, continue": "Le filament sort, continuer",
+ "Filament is in, continue": "Le filament est en place, continuer",
+ "Don't remind me again": "Ne plus me le rappeler",
+ "Ignore from now on": "Ignorer désormais",
+ "Ignore and continue": "Ignorer et continuer",
+ "Solved, try again": "Résolu, réessayer",
+ "Stop this step": "Arrêter cette étape",
+ "Stop this step?": "Arrêter cette étape ?",
+ "The printer stops what it is doing with the filament now.": "L’imprimante arrête ce qu’elle fait avec le filament.",
+ "Turn off air purification": "Désactiver la purification de l’air",
+ "The printer does not ask this any more": "L’imprimante ne le demande plus",
+ "The printer is already on it. Give it a moment.": "L’imprimante s’en occupe déjà. Laisse-lui un moment."
 }

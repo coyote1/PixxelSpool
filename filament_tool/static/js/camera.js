@@ -10,6 +10,7 @@ async function loadPrinter() {
   try { printerData = await api("api/printer"); } catch (e) { printerData = null; }
   drawPrinter(); live3dSync(); wizSync(); drawLanPrinters();
   if (overview) { drawAms(); drawJob(); }   // external spools move between AMS card and printer card; the job card needs the print state
+  if ($("#bell").classList.contains("open") && bell.last !== null) drawBell();      // a message may take other answers now
   newsForModels(); restartTip();
 }
 // Messages of the printer that go away with a restart, although its text asks for more: 0500_0300_0001_000A wants a factory

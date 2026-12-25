@@ -25,6 +25,26 @@ const hrs1 = (h) => String(Math.round(h * 10) / 10).replace(".", DEC());
 // the icon of a printer message: its color says how serious it is, the card itself stays as calm as the tiles
 const PM_ALERT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17v.01"/></svg>';
 const PM_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>';
+// what a message of the printer can be answered with (hms.answers): the numbers are those of Bambu Lab's list
+const ANSWERS = {
+  2: "Continue", 3: "Continue, the print is fine", 4: "Solved, continue", 5: "Cancel print", 7: "Filament comes out, continue", 8: "Try again", 9: "Continue", 11: "OK",
+  12: "Filament is in, continue", 23: "Don't remind me again", 24: "Check again", 25: "Ignore from now on", 27: "Ignore and continue", 28: "Solved, continue",
+  34: "Solved, try again", 35: "Stop drying", 51: "Stop this step", 54: "Turn off air purification",
+  done: "Filament comes out, continue", retry: "Try again", resume: "Continue", stop: "Cancel print", close: "Close", hide: "Close",
+};
+const pmAnswers = (p, m) => lanCtl(p.id) && m.answers?.length ? `<span class="pmask">${m.answers.filter((a) => ANSWERS[a]).map((a, i) =>
+  `<button type="button" class="small${[5, 51, "stop"].includes(a) ? " danger" : i ? "" : " primary"}" data-pmans="${a}" data-err="${m.error}" data-printer="${esc(p.id)}">${esc(L(ANSWERS[a]))}</button>`).join("")}</span>` : "";
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-pmans]"); if (!b || b.disabled) return;
+  e.stopPropagation(); e.preventDefault();
+  const a = /^\d+$/.test(b.dataset.pmans) ? +b.dataset.pmans : b.dataset.pmans, all = [...b.parentElement.children];
+  if ([5, "stop"].includes(a) && !await ask(L("The print stops and cannot be continued."), { title: L("Cancel print?"), ok: L("Cancel print"), danger: true, cancel: L("Keep printing") })) return;
+  if (a === 51 && !await ask(L("The printer stops what it is doing with the filament now."), { title: L("Stop this step?"), ok: L("Stop this step"), danger: true })) return;
+  all.forEach((x) => { x.disabled = true; });
+  try { await ctl(b.dataset.printer, "answer", { error: +b.dataset.err, answer: a }); toast(L("Sent to the printer.")); } catch (err) { toast(tr(err.message)); }
+  await loadPrinter();
+  all.forEach((x) => { x.disabled = false; });
+}, true);
 function pfull(p) {
   const active = PACTIVE.includes(p.state);
   const areas = { "Motion system": L("Motion system"), "Mainboard / network": L("Mainboard / network"), AMS: "AMS", Toolhead: L("Toolhead"),
@@ -33,7 +53,7 @@ function pfull(p) {
   const msgs = (p.messages || []).length ? `<ul class="pmsgs">${p.messages.map((m) => m.quiet
     ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
     : `<li class="${esc(m.level)}"><span class="pmico">${m.level === "info" ? PM_INFO : PM_ALERT}</span>
-      <span class="grow"><b>${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}</b>${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub pmfoot"><span>${esc(m.code)}</span><a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Bambu wiki")} ↗</a></span></span>
+      <span class="grow"><b>${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}</b>${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub pmfoot"><span>${esc(m.code)}</span><a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Bambu wiki")} ↗</a></span>${pmAnswers(p, m)}</span>
       <button type="button" class="pmhide" data-pmhide="${esc(m.ecode)}" aria-label="${esc(L("Hide"))}" title="${esc(L("Hide"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></li>`).join("")}</ul>` : "";
   // a hotend's line shows what kind it is, beside the color last printed with it; on hover or tap the filament takes its place
   const nozKind = (n) => ({ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""));

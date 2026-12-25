@@ -4972,5 +4972,20 @@
  "Which nozzle is in the printer?": "Welke nozzle zit in de printer?",
  "Choose the nozzle that is really in it. The printer goes by it when it prints.": "Kies de nozzle die er echt in zit. De printer gaat daar bij het printen van uit.",
  "The printer knows its new nozzle.": "De printer kent nu de nieuwe nozzle.",
- "The printer did not take the change over. Set the nozzle on its screen.": "De printer heeft de wijziging niet overgenomen. Stel de nozzle in op het scherm."
+ "The printer did not take the change over. Set the nozzle on its screen.": "De printer heeft de wijziging niet overgenomen. Stel de nozzle in op het scherm.",
+ "Continue": "Doorgaan",
+ "Continue, the print is fine": "Doorgaan, de print is goed",
+ "Solved, continue": "Opgelost, doorgaan",
+ "Filament comes out, continue": "Filament komt eruit, doorgaan",
+ "Filament is in, continue": "Filament zit erin, doorgaan",
+ "Don't remind me again": "Niet meer herinneren",
+ "Ignore from now on": "Voortaan negeren",
+ "Ignore and continue": "Negeren en doorgaan",
+ "Solved, try again": "Opgelost, opnieuw proberen",
+ "Stop this step": "Deze stap stoppen",
+ "Stop this step?": "Deze stap stoppen?",
+ "The printer stops what it is doing with the filament now.": "De printer stopt met wat hij nu met het filament doet.",
+ "Turn off air purification": "Luchtreiniging uitschakelen",
+ "The printer does not ask this any more": "De printer vraagt dit niet meer",
+ "The printer is already on it. Give it a moment.": "De printer is er al mee bezig. Geef hem even."
 }

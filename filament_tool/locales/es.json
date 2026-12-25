@@ -4972,5 +4972,20 @@
  "Which nozzle is in the printer?": "¿Qué boquilla lleva la impresora?",
  "Choose the nozzle that is really in it. The printer goes by it when it prints.": "Elige la boquilla que lleva de verdad. La impresora se guía por ella al imprimir.",
  "The printer knows its new nozzle.": "La impresora ya conoce su nueva boquilla.",
- "The printer did not take the change over. Set the nozzle on its screen.": "La impresora no ha aplicado el cambio. Ajusta la boquilla en su pantalla."
+ "The printer did not take the change over. Set the nozzle on its screen.": "La impresora no ha aplicado el cambio. Ajusta la boquilla en su pantalla.",
+ "Continue": "Continuar",
+ "Continue, the print is fine": "Continuar, la impresión está bien",
+ "Solved, continue": "Resuelto, continuar",
+ "Filament comes out, continue": "Sale filamento, continuar",
+ "Filament is in, continue": "El filamento está dentro, continuar",
+ "Don't remind me again": "No recordar más",
+ "Ignore from now on": "Ignorar de ahora en adelante",
+ "Ignore and continue": "Ignorar y continuar",
+ "Solved, try again": "Resuelto, reintentar",
+ "Stop this step": "Detener este paso",
+ "Stop this step?": "¿Detener este paso?",
+ "The printer stops what it is doing with the filament now.": "La impresora detiene lo que está haciendo con el filamento.",
+ "Turn off air purification": "Desactivar la purificación del aire",
+ "The printer does not ask this any more": "La impresora ya no pregunta esto",
+ "The printer is already on it. Give it a moment.": "La impresora ya está en ello. Dale un momento."
 }

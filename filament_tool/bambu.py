@@ -938,6 +938,7 @@ XCAM_MODULES = {"ai": "printing_monitor", "spaghetti": "spaghetti_detector", "pi
                 "airprint": "airprint_detector", "fod": "fod_check", "displacement": "model_movement_check",
                 "first_layer": "first_layer_inspector", "plate": "buildplate_marker_detector", "plate_align": "plate_offset_switch"}
 PRINT_OPTIONS = {"sound": "sound_enable", "tangle": "filament_tangle_detect", "blob": "nozzle_blob_detect"}
+ANSWER_S = 10               # so long a print error takes no second answer
 NOZZLE_WAITS = (1, 2, 3)    # so long after it was told its nozzle the printer may take to report it
 K_WAITS = (.5, 1.5, 3)      # so long after a change of a flow dynamics profile its table is read again
 # written to the log during a calibration
@@ -1242,6 +1243,7 @@ class BambuThread(threading.Thread):
         self._soon: list = []    # times at which to ask for the full state again (after a spool change)
         self._replies: dict = {}  # COD-5: the printer's answers to commands of ours: sequence_id -> (result, reason, data)
         self._ktab = None         # flow dynamics profiles: ((cali_version, nozzle diameter), rows), k_table()
+        self._answered = (0, 0.0)  # the print error answered last and when, answer()
         self._gone: dict = {}     # AMS unit -> since when the reports miss it, drop_gone()
         self._logged: dict = {}   # error -> when it was written to the log last, _failed()
         # the job state came in since this connection began: until then the state kept from before the (re)connect
@@ -1284,7 +1286,7 @@ class BambuThread(threading.Thread):
         before). action: pause/resume/stop, speed {level 1-4}, temp {part nozzle/bed/chamber, nozzle, value},
         fan {fan 1-3, value 0-100}, airduct {mode}, extrude {nozzle, value -10/10}, load/unload {gid},
         dry {ams, filament, temp, hours, soft}, dry_stop {ams}, slot_info {gid, + filament_setting()}, hotends,
-        ams_option {key, on}, nozzle {type, diameter}."""
+        ams_option {key, on}, nozzle {type, diameter}, answer {error, answer}."""
         with self._lock:
             p = dict(self.raw.get("print") or {})
         dev = p.get("device") or {}
@@ -1411,6 +1413,8 @@ class BambuThread(threading.Thread):
                         tray_read_option=bool(now["insert"]), calibrate_remain_flag=bool(now["remain"]))
             self._soon = [time.time() + 1.5]        # its next full report says what applies now
             return r
+        if action == "answer":
+            return self.answer(a.get("error"), a.get("answer"))
         if action == "nozzle":      # which nozzle is in: only what its report says afterwards counts
             have, want = nozzle_choice(p, model_name(self._serial or "")), [a.get("type"), a.get("diameter")]
             if not have or want not in have["all"]:
@@ -1466,6 +1470,46 @@ class BambuThread(threading.Thread):
                        duration=h, humidity=0, rotate_tray=False, cooling_temp=dry_preset(fil, uid >= HT_BASE)["soft"],
                        close_power_conflict=False)
         raise ValueError("Invalid request")
+
+    def _close_error(self, err: int) -> None:
+        """The window of a print error on the printer goes away, as when it is closed in Bambu Studio."""
+        self.command({"system": {"sequence_id": "0", "command": "uiop", "name": "print_error", "action": "close",
+                                 "source": 1, "type": "dialog", "err": "%08X" % err}})
+
+    def answer(self, err, key) -> dict:
+        """Answer the print error that stands now (err, so that an answer never reaches another one) with one of those
+        hms.answers() gives, as the buttons of Bambu Studio's error window do. Once: a second tap is refused for a while."""
+        from . import hms
+        p, jb = self.snapshot().get("print") or {}, job(self.snapshot())
+        with self._lock:
+            if type(err) is not int or not err or int(_f(p.get("print_error"), 0) or 0) != err:
+                raise ValueError("The printer does not ask this any more")
+            if type(key) not in (int, str) or key not in hms.answers(err, self._serial or "", jb["state"], jb["two_d"]):
+                raise ValueError("Invalid request")
+            if self._answered[0] == err and time.time() - self._answered[1] < ANSWER_S:
+                raise ValueError("The printer is already on it. Give it a moment.")
+            self._answered = (err, time.time())
+        hms_ = lambda c: {"command": c, "err": str(err), "param": "reserve", "job_id": str(p.get("job_id") or "0")}
+        ams = lambda w: {"command": "ams_control", "param": w}
+        clean = {"command": "clean_print_error", "subtask_id": str(p.get("subtask_id") or ""), "print_error": err}
+        msg = {**dict.fromkeys((2, 3, 4, 12, 28), hms_("resume")), 5: hms_("stop"), 25: hms_("ignore"), 27: hms_("ignore"),
+               7: ams("done"), 8: ams("resume"), 9: ams("resume"), 34: ams("resume"), 51: ams("abort"), 11: clean,
+               23: {"command": "idle_ignore", "err": str(err), "type": 0}, 24: {"command": "refresh_nozzle"},
+               35: {"command": "auto_stop_ams_dry"}, 54: {"command": "close_air_filt"},
+               "done": ams("done"), "retry": ams("resume"), "close": clean,
+               "resume": {"command": "resume", "param": ""}, "stop": {"command": "stop", "param": ""}, "hide": None}[key]
+        log.info("Printer %s: error %08X answered with %s", self.pid, err, key)
+        try:
+            r = self.request({"print": msg}) if msg else {"ok": True, "reason": ""}
+        except ValueError:
+            self._answered = (0, 0.0)
+            raise
+        if r["ok"]:
+            self._close_error(err)
+            self._soon = [time.time() + 1.5, time.time() + 5]
+        else:
+            self._answered = (0, 0.0)       # refused: another answer may go
+        return r
 
     # moves are not answered: a refusal comes within a fraction of a second, so the button is free again after this
     def move_axis(self, axis: str, step: float, speed: int = 900) -> dict:
@@ -1795,7 +1839,7 @@ class BambuThread(threading.Thread):
             self._soon = [now + 1.5, now + 6, now + 15]
         self._bits = bits
         sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["type"], t["color"], t["cali_idx"], t["k"])
-                           for t in ts], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], left])
+                           for t in ts], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], jb["print_error"], left])
         active = jb["state"] in ("prepare", "running", "pause")
         if active and not self._was_active:
             # a new print: read its file again even if it has the same id as the last one (#189: a local print of the
@@ -1905,8 +1949,7 @@ class BambuThread(threading.Thread):
         err = int(_f(state.get("print_error"), 0) or 0)
         if err:
             self.command({"print": {"sequence_id": "0", "command": "clean_print_error", "subtask_id": "", "print_error": err}})
-            self.command({"system": {"sequence_id": "0", "command": "uiop", "name": "print_error", "action": "close",
-                                     "source": 1, "type": "dialog", "err": "%08X" % err}})
+            self._close_error(err)
             time.sleep(1.5)
         nozzles = None
         ask = startcmd.question(state, info, picked or {}, startcmd.MODES[flow])

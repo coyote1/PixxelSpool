@@ -4972,5 +4972,20 @@
  "Which nozzle is in the printer?": "Welche Düse steckt im Drucker?",
  "Choose the nozzle that is really in it. The printer goes by it when it prints.": "Wähle die Düse, die wirklich drinsteckt. Der Drucker richtet sich beim Drucken danach.",
  "The printer knows its new nozzle.": "Der Drucker kennt jetzt die neue Düse.",
- "The printer did not take the change over. Set the nozzle on its screen.": "Der Drucker hat die Änderung nicht übernommen. Stell die Düse an seinem Bildschirm ein."
+ "The printer did not take the change over. Set the nozzle on its screen.": "Der Drucker hat die Änderung nicht übernommen. Stell die Düse an seinem Bildschirm ein.",
+ "Continue": "Weiter",
+ "Continue, the print is fine": "Weiter, der Druck ist in Ordnung",
+ "Solved, continue": "Behoben, weiter",
+ "Filament comes out, continue": "Filament kommt heraus, weiter",
+ "Filament is in, continue": "Filament ist drin, weiter",
+ "Don't remind me again": "Nicht mehr erinnern",
+ "Ignore from now on": "Künftig ignorieren",
+ "Ignore and continue": "Ignorieren und weiter",
+ "Solved, try again": "Behoben, noch mal versuchen",
+ "Stop this step": "Vorgang abbrechen",
+ "Stop this step?": "Vorgang abbrechen?",
+ "The printer stops what it is doing with the filament now.": "Der Drucker bricht ab, was er gerade mit dem Filament macht.",
+ "Turn off air purification": "Luftreinigung ausschalten",
+ "The printer does not ask this any more": "Der Drucker fragt das nicht mehr",
+ "The printer is already on it. Give it a moment.": "Der Drucker ist schon dabei. Gib ihm einen Moment."
 }
