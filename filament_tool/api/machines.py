@@ -367,6 +367,7 @@ def _printer_card(pid: str, t) -> dict:
     # refuses commands of others (Bambu's authorization control): said by the printer itself, or found out by a refusal
     head["locked"] = bool(t.state.get("locked")) or bambu.signed(snap.get("print") or {})
     pv = bambu.printer_view(snap, bambu.model_name(t._serial))
+    t.held(pv["ctl"])
     pr = snap.get("print") or {}
     pv["messages"] = hms.decode(pr.get("hms"), pr.get("print_error"), t._serial, settings.lang(), bool(settings.load().get("hms_quiet")))
     if pv["messages"]:       # without those switched off under Options > Alerts, and a print cancelled by the user

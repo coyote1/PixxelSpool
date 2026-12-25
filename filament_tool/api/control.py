@@ -201,7 +201,8 @@ def ctl_printer(payload: dict, printing: bool = False):
             raise logic.InventoryError("Not while the printer is printing")
         if t.state.get("status") != "connected":
             raise logic.InventoryError("Printer is not connected")
-        if starting(t.pid):
+        from . import printfiles
+        if starting(t.pid) or t.pid in printfiles.reprinting:
             raise logic.InventoryError("A print file is on its way to this printer already")
         if not bambu.startable(t):
             raise logic.InventoryError("The printer has not reported its state yet")
@@ -225,6 +226,8 @@ def starting(pid: str) -> bool:
         # out of sight right after the start: it may well print. What it did is decided once it reports again
         sp.update(lost=True, at=max(sp["at"], time.time() - START_PENDING_S + BACK_S))
         return True
+    if t and sp.get("conn", t._mqtt) is not t._mqtt and not sp.get("lost"):      # the same, and it was back before anybody looked
+        sp.update(lost=True, at=max(sp["at"], time.time() - START_PENDING_S + BACK_S))
     jb = bambu.job(t.snapshot()) if t else {}
     # any change of the state after the start (also to failed, finish or idle: the printer refused it or was done at
     # once) is the printer's answer; a new task id alone is not (some firmware reports it while still showing "finish",
@@ -236,6 +239,8 @@ def starting(pid: str) -> bool:
         # out of sight meanwhile, and without an id of its own the same file printed again looks like the print before: it may
         # be over by now. Not given back then (it would be printed twice), the notice asks to look
         unsure = none and bool(sp.get("lost")) and (not jb["task"] or jb["task"].startswith("local:"))
+        # it was switched off meanwhile (or the power was gone): it stands idle now and does not know of any print
+        unsure |= bool(t) and bool(sp.get("lost")) and jb["state"] != sp["state"] and jb["state"] not in bambu.BUSY + ("finish", "failed")
         from .. import planned
         planned.answered(pid, None if unsure else not none)
         if none and not unsure:
@@ -368,12 +373,13 @@ def printer_ctl(request: Request, payload: dict = Body()):
                     raise ValueError("A print file is on its way to this printer already")
                 jb = bambu.job(t.snapshot())
                 mine = start_pending[t.pid] = {"at": time.time(), "state": jb["state"], "task": jb["task"], "calibration": True}
+            r = {"ok": False}
             try:
-                return _ctl_answer(t.control(act, a))
-            except Exception:
-                if start_pending.get(t.pid) is mine:
+                r = t.control(act, a)
+            finally:
+                if not r["ok"] and start_pending.get(t.pid) is mine:
                     start_pending.pop(t.pid, None)
-                raise
+            return _ctl_answer(r)
         return _ctl_answer(t.control(act, a))     # "dry": the softening point comes from the preset (COD-4)
     except ValueError as e:
         raise logic.InventoryError(str(e))
@@ -470,6 +476,8 @@ def _ctl_answer(r: dict) -> dict:
     if not r["ok"]:
         logging.getLogger("bambu").info("Printer refused a command: %s", r["reason"])
         raise bambu.BambuThread.refusal(r)
+    if r.get("lost"):
+        raise logic.InventoryError("The connection to the printer was lost just now. Check whether it took the command.")
     return {"ok": True}
 
 

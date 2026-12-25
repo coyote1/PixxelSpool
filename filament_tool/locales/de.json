@@ -5100,5 +5100,6 @@
  "Put back already: {0}": "Schon zurückgelegt: {0}",
  "This message is out of date. Please look in PixxelSpool.": "Diese Mitteilung ist veraltet. Bitte schau in PixxelSpool nach.",
  "Confirmed. Starts at {1}: {0}": "Bestätigt. Start um {1}: {0}",
- "Planned for {1}: {0}. Is the build plate empty?": "Geplant für {1}: {0}. Ist die Druckplatte leer?"
+ "Planned for {1}: {0}. Is the build plate empty?": "Geplant für {1}: {0}. Ist die Druckplatte leer?",
+ "The connection to the printer was lost just now. Check whether it took the command.": "Die Verbindung zum Drucker ist gerade abgebrochen. Sieh nach, ob er den Befehl angenommen hat."
 }

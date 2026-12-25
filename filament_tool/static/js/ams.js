@@ -516,13 +516,16 @@ document.addEventListener("change", (e) => {      // nothing chosen, nothing to 
   const card = e.target.matches("[data-calstep]") && e.target.closest(".calcard");
   if (card) card.querySelector("[data-ctlcal]").disabled = !card.querySelector("[data-calstep]:checked");
 });
+// what the printer is known to have set. A change goes in there at once: the window opened again showed the old state until the next look
+const ctlOf = (pid) => (printerData?.printers || []).find((x) => x.id === pid)?.ctl;
 document.addEventListener("change", async (e) => {
   const sw = e.target.closest("[data-ctlopt], [data-ctloptlv]"); if (!sw) return;
   const row = sw.closest(".optrow"), on = row.querySelector("[data-ctlopt]"), lv = row.querySelector("[data-ctloptlv]");
   const pid = sw.closest("[data-printer]")?.dataset.printer;
+  const opt = () => ctlOf(pid)?.options?.find((x) => x.key === on.dataset.ctlopt);
   on.disabled = true; if (lv) lv.disabled = true;
-  try { await ctl(pid, "option", { key: on.dataset.ctlopt, on: on.checked, ...(lv ? { level: lv.value } : {}) }); }
-  catch (err) { toast(tr(err.message)); if (sw === on) on.checked = !on.checked; }
+  try { await ctl(pid, "option", { key: on.dataset.ctlopt, on: on.checked, ...(lv ? { level: lv.value } : {}) }); const o = opt(); if (o) { o.on = on.checked; if (lv) o.level = lv.value; } }
+  catch (err) { toast(tr(err.message)); if (sw === on) on.checked = !on.checked; else if (opt()) lv.value = opt().level; }
   on.disabled = false; if (lv) lv.disabled = !on.checked;
 });
 document.addEventListener("click", async (e) => {
@@ -571,7 +574,7 @@ document.addEventListener("click", async (e) => {
     }
     b.disabled = true;
     if (b.dataset.pctl) await ctl(pid, b.dataset.pctl);
-    else if (b.dataset.ctlair) { await ctl(pid, "airduct", { mode: +b.dataset.ctlair }); b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); }
+    else if (b.dataset.ctlair) { await ctl(pid, "airduct", { mode: +b.dataset.ctlair }); const c = ctlOf(pid); if (c) c.air_mode = +b.dataset.ctlair; b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); }
     else await ctl(pid, "extrude", { nozzle: +b.dataset.nozzle, value: +b.dataset.ctlext });
   } catch (err) { toast(tr(err.message)); }
   b.disabled = false;
@@ -579,12 +582,18 @@ document.addEventListener("click", async (e) => {
 document.addEventListener("change", ctlChange);
 async function ctlChange(e) {
   const el = e.target.closest("[data-ctltemp], [data-ctlfan], [data-pspeed]"); if (!el) return;
-  const pid = el.dataset.printer || el.closest("[data-printer]")?.dataset.printer;
+  const pid = el.dataset.printer || el.closest("[data-printer]")?.dataset.printer, { ctltemp: part, ctlfan: fan } = el.dataset;
+  const heat = () => ctlOf(pid)?.heat.find((h) => h.part === part && (h.nozzle ?? 0) === +el.dataset.nozzle), blow = () => ctlOf(pid)?.fans.find((f) => f.id === +fan);
   try {
-    if (el.dataset.ctltemp) await ctl(pid, "temp", { part: el.dataset.ctltemp, nozzle: +el.dataset.nozzle, value: Math.max(0, outT(el.value) ?? 0) });      // 0 typed in °F: off, too
-    else if (el.dataset.ctlfan) await ctl(pid, "fan", { fan: +el.dataset.ctlfan, value: +el.value });
-    else await ctl(pid, "speed", { level: +el.value });      // no message when it worked: the new value is right there
-  } catch (err) { toast(tr(err.message)); }
+    if (part) { const value = Math.max(0, outT(el.value) ?? 0); await ctl(pid, "temp", { part, nozzle: +el.dataset.nozzle, value }); if (heat()) heat().tar = value; }      // 0 typed in °F: off, too
+    else if (fan) { const value = +el.value; await ctl(pid, "fan", { fan: +fan, value }); if (blow()) blow().pct = value; }
+    else { const level = +el.value; await ctl(pid, "speed", { level }); if (ctlOf(pid)) ctlOf(pid).speed = level; }      // no message when it worked: the new value is right there
+  } catch (err) {      // not taken: what is set on the printer stands there again
+    toast(tr(err.message));
+    if (part && heat()) { el.value = heat().tar > 0 ? inT(heat().tar) : ""; el.closest(".ctltile").classList.toggle("heating", heat().tar > 0); }
+    else if (fan && blow()) { el.value = blow().pct; el.style.setProperty("--v", el.value + "%"); el.closest(".ctltile").querySelector("output").textContent = el.value; }
+    else if (!part && !fan && ctlOf(pid)) el.value = ctlOf(pid).speed;
+  }
 }
 document.addEventListener("input", (e) => {
   const r = e.target.closest("[data-ctlfan]"); if (!r) return;

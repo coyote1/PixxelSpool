@@ -96,6 +96,50 @@ def error():
     ok("by hand it starts as before", len(t.sent) == 1)
 
 
+def meanwhile():
+    """While the file is on its way somebody changes the spool or the nozzle."""
+    for n, ch in (("spool", lambda t: t.raw["print"]["ams"]["ams"][0]["tray"][0].update(tray_color="112233FF")),
+                  ("spool taken out", lambda t: t.raw["print"]["ams"].update(ams=[{"id": "0", "tray": [{"id": "0"}]}])),
+                  ("nozzle", lambda t: t.raw["print"].update(nozzle_diameter="0.6"))):
+        fresh()
+        t = machine(nozzle_diameter="0.4")
+        q = plan()
+        fits = printfiles._noz_fits
+        printfiles._noz_fits = lambda m, t: t.raw["print"]["nozzle_diameter"] == "0.4"
+        def up(*a, **k):
+            ch(t)
+            return "/x.gcode.3mf"
+        printerfiles.upload_print_file = up
+        go()
+        printfiles._noz_fits = fits
+        ok("changed meanwhile: " + n, not t.sent and row(q) and (why().startswith("Sliced for") if n == "nozzle" else why() == planned.NO_MATCH), (len(t.sent), why()))
+
+
+def restarted():
+    """The connection ends right after the start command."""
+    fresh()
+    t = machine()
+    q = plan()
+    go()
+    t.fresh = False
+    planned.tick()
+    t.fresh = True
+    t.raw["print"].update(gcode_state="IDLE", task_id="", subtask_id="", subtask_name="")
+    planned.tick()
+    ok("the printer was off meanwhile: not taken as printed", any("Connection lost" in n[0] for n in notes()) and not control.starting("p2"), notes())
+    fresh()
+    t = machine(task_id="0", subtask_id="0", gcode_file="x.gcode.3mf")
+    q = plan()
+    go()
+    t._mqtt = object()      # lost and back before anybody looked
+    control.start_pending["p2"]["at"] -= 100
+    planned.tick()
+    ok("back: it gets time to say what it does", control.starting("p2") and row(q) is None)
+    control.start_pending["p2"]["at"] -= 20
+    planned.tick()
+    ok("cannot be told: not printed twice", row(q) is None and any("Connection lost" in n[0] for n in notes()), notes())
+
+
 def between():
     for n, ch in (("another task", lambda t: t.raw["print"].update(task_id="200", subtask_id="200")),
                   ("same file again", lambda t: setattr(t, "print_no", t.print_no + 1)),
@@ -214,7 +258,7 @@ def atonce():
     ok("refused by hand: a planned one keeps its time", row(q) and row(q)["start_at"], row(q))
 
 
-for f in (lost, holder, error, between, calib, removed, atonce):
+for f in (lost, holder, error, meanwhile, restarted, between, calib, removed, atonce):
     f()
 
 done()

@@ -5100,5 +5100,6 @@
  "Put back already: {0}": "Al teruggelegd: {0}",
  "This message is out of date. Please look in PixxelSpool.": "Deze melding is verouderd. Kijk even in PixxelSpool.",
  "Confirmed. Starts at {1}: {0}": "Bevestigd. Start om {1}: {0}",
- "Planned for {1}: {0}. Is the build plate empty?": "Gepland voor {1}: {0}. Is de bouwplaat leeg?"
+ "Planned for {1}: {0}. Is the build plate empty?": "Gepland voor {1}: {0}. Is de bouwplaat leeg?",
+ "The connection to the printer was lost just now. Check whether it took the command.": "De verbinding met de printer is zojuist verbroken. Kijk of hij de opdracht heeft aangenomen."
 }
