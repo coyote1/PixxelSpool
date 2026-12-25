@@ -122,6 +122,16 @@ function optElse(q) {
   return hits.length;
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-optgo]"); if (b) openOpt(b.dataset.optgo); });
+// lists above and in the section may still be on their way when it is jumped to: it stays at the top until they are there, or until somebody moves the page
+function optHold(t) {
+  optHold.end?.();
+  const cat = t.closest(".optcat"); if (!cat || !window.ResizeObserver) return;
+  const stop = new AbortController(), seen = new ResizeObserver(() => view === "tools" && t.isConnected ? t.scrollIntoView({ block: "start" }) : optHold.end?.());
+  optHold.end = () => { stop.abort(); seen.disconnect(); clearTimeout(timer); optHold.end = null; };
+  const timer = setTimeout(() => optHold.end?.(), 2500);
+  for (const ev of ["wheel", "touchstart", "pointerdown", "keydown"]) addEventListener(ev, () => optHold.end?.(), { signal: stop.signal, passive: true, capture: true });
+  seen.observe(cat);
+}
 // jump to one section (e.g. from a notification): its category, opened and scrolled into view
 function openOpt(id) {
   const t = document.getElementById(id);
@@ -130,7 +140,7 @@ function openOpt(id) {
   const w = t.closest(".optwin"); if (w) return openWin(w, t);
   showView("tools");
   optCat = t.closest(".optcat")?.dataset.cat || optCat; drawOptNav(); filterOpts();
-  (t.closest(".tool") || t).classList.add("open"); t.scrollIntoView({ block: "start" });      // also a part of a section, e.g. the network backup
+  (t.closest(".tool") || t).classList.add("open"); t.scrollIntoView({ block: "start" }); optHold(t);      // also a part of a section, e.g. the network backup
   if (id === "logtool") loadLogs();
   if (id === "systool") loadSystem();
   if (id === "vpopt") openVp();       // the notice "add the certificate again": the steps
