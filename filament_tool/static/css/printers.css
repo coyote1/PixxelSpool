@@ -7,12 +7,12 @@
 /* several printers: one tile per printer */
 .printer.multi .pcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
 /* the picture keeps its size folded and unfolded: the card head does not jump */
-.printer.multi .pcard.off { opacity: .65; }
+.printer.multi .pcard.off { opacity: .85; }
 .printer .phead.fold { cursor: pointer; }
 .printer .phead > .grow { flex: 1; min-width: 0; }
 .printer .phead .chev { margin-left: 4px; }
 .printer .pmini { margin-top: 6px; }
-.printer .pmini.warn .sub { color: var(--warn); }
+.printer .pmini.warn .sub { color: var(--warn-ink); }
 /* folded card: more air between name, state, progress bar and the time (looked squeezed) */
 .printer .phead > .grow { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; }
 .printer .phead > .grow > div:empty { display: none; }

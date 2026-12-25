@@ -109,7 +109,7 @@ function amsItem(t, short = false) {
   const what = empty ? (sc ? `${esc(L(live && sc.on ? sc.spool_new ? "New spool: add it to storage" : "Which spool is this?" : "no spool on it"))}<div class="sub">${esc(!live ? `${sc.name}: ${scaleState(sc).textContent}`
         : sc.on ? L("Turn it slowly on the scale until it beeps, or assign it here.") : L("Hang a spool on {0} and turn it until it beeps.", sc.name))}</div>`
       : isExt(t) ? `<span title="${esc(L("The printer can't tell whether a spool hangs here."))}">${esc(L("no spool assigned"))}</span>${setOnPrinter}` : T("amsEmpty"))
-    : sp ? `${title(sp)}<div class="sub">${sc ? `<span class="nw">${esc(sc.name)}</span> · <span class="nw">${live && !sc.on ? esc(L("taken off")) : left != null ? `<b data-scalerest="${esc(sc.id)}">${scaleKg(sc, left)}</b>` : esc(scaleState(sc).textContent)}</span>` : sp.ams_bound ? esc(sp.ams_auto ? L("assigned by PixxelSpool") : L("assigned by hand")) : esc(sp.bambu_no ?? "")} · <span class="nw">${T("amsHome")} ${esc(sp.slot_id ?? "–")}</span></div>`
+    : sp ? `<span ${KEYS}>${title(sp)}</span><div class="sub">${sc ? `<span class="nw">${esc(sc.name)}</span> · <span class="nw">${live && !sc.on ? esc(L("taken off")) : left != null ? `<b data-scalerest="${esc(sc.id)}">${scaleKg(sc, left)}</b>` : esc(scaleState(sc).textContent)}</span>` : sp.ams_bound ? esc(sp.ams_auto ? L("assigned by PixxelSpool") : L("assigned by hand")) : esc(sp.bambu_no ?? "")} · <span class="nw">${T("amsHome")} ${esc(sp.slot_id ?? "–")}</span></div>`
     : t.match ? `${esc(t.match.line)} ${esc(cname(t.match))}<div class="sub">${esc(t.match.has_seed ? L("Unscanned spool on {0}", t.match.seed_slot ?? "–") : L("New spool, not in storage yet"))}</div>`
     : `${esc(t.state || t.type || L("Unknown spool"))}<div class="sub">${t.tray_uuid ? T("amsUnknown") : T("amsNoTag")}</div>`;
   // #111: the printer keeps reporting the last used slot after a print: only mark it while a print runs
@@ -209,7 +209,7 @@ function drawAms() {
     if (groups.length < 2) return body;
     const p = (printerData?.printers || []).find((x) => x.id === g);
     return `<div class="amspgrp"><div class="amsprinter">${printerPic(p)}<b>${esc(ts[0].printer_name || "")}</b><span class="sub">${T("amsSummary", ts.filter((t) => !isEmpty(t)).length)}</span></div>${body}</div>`; }).join("");
-  el.innerHTML = `<h3 class="fold" id="amsfold">${T("amsTitle")} <span class="sub foldsum">${T("amsSummary", loaded)}</span><span class="chev">›</span></h3><div class="foldbody">` + units +
+  el.innerHTML = `<h3 class="fold" id="amsfold"><span ${KEYS}>${T("amsTitle")}</span> <span class="sub foldsum">${T("amsSummary", loaded)}</span><span class="chev" aria-hidden="true">›</span></h3><div class="foldbody">` + units +
     (ext.length ? `<ul class="amsext"><li class="extrow"><details class="extfold" ${extUsed ? "open" : ""}><summary>${T("extTitle", ext.length)}</summary><ul>${byPrinter((ts) => ts.filter(isExt).map(item).join(""))}</ul></details></li></ul>` : "") +
     `</div>`;
   $("#amsfold").onclick = () => {

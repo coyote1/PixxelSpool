@@ -204,7 +204,7 @@ function drawPrinter() {
     const title = multi ? esc(p.printer_name) + (p.model && p.model !== p.printer_name ? ` <span class="sub">${esc(p.model)}</span>` : "") : `Bambu Lab ${esc(p.model || L("Printer"))}`;
     const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(printerState(p))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : `<span class="pill">${esc(printerState(p))}</span>${p.offline && p.seen ? `<div class="sub">${esc(L("last seen {0}", seenAt(p.seen)))}</div>` : ""}`;
     return `<div class="pcard ${isOpen ? "open" : ""} ${p.connected ? "" : "off"}" data-pid="${esc(p.id)}">
-      <div class="phead ${p.connected ? "fold" : ""}">${printerPic(p)}<div class="grow"><b>${title}</b><div>${pill}</div></div>${printerSwitches(p, isOpen || !multi)}${p.connected ? `<span class="chev">›</span>` : ""}</div>
+      <div class="phead ${p.connected ? "fold" : ""}">${printerPic(p)}<div class="grow"><b${p.connected ? " " + KEYS : ""}>${title}</b><div>${pill}</div></div>${printerSwitches(p, isOpen || !multi)}${p.connected ? `<span class="chev" aria-hidden="true">›</span>` : ""}</div>
       ${isOpen ? `<div class="pcamslot"></div><div class="pinfo">${pfull(p)}</div>` : pmini(p) + pams(p, false)}</div>`;
   }).join(""));
   el.querySelectorAll("select").forEach((s) => { const o = s.querySelector("option[selected]"); if (o && !o.selected) s.value = o.value; });   // a kept list shows the printer's value, not the last pick

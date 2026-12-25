@@ -1,0 +1,34 @@
+/* Keyboard, touch and the contrast settings of the system. Last file: it adjusts what the ones before set */
+/* titles that are buttons for the keyboard (KEYS in a11y.js): the ring goes around the whole tile or row where there is one */
+[data-key] { cursor: inherit; }
+[data-key]:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 6px; }
+:is(.color, .lrow, .amsunit li, .bellbody li, .phead):has([data-key]:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
+:is(.color, .lrow, .amsunit li, .bellbody li, .phead) [data-key]:focus-visible { outline: 0; }
+.spno:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.phead:has([data-key]:focus-visible) { outline-offset: 5px; border-radius: 10px; }
+:is(.dlgwrap, .dlg) input:not([type=checkbox], [type=radio], [type=range], .cestep input):focus-visible, #cabeditor button.cedclose:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
+/* a fault is not told by the red alone: its dot stands on a corner */
+:is(.statsfold, .conns) .dot.bad { border-radius: 1.5px; transform: rotate(45deg); }
+/* small buttons keep their look, the finger gets more room around them */
+@media (pointer: coarse) {
+  .tgl, .ihelp, .linfo, .penbtn, .tagchip.own .tagx, .bellbody li .ndel, #bellclear, #tools .spoolstep button.small, .seg > button, .dlist .dage, .spno { position: relative; }
+  .tgl::after, .ihelp::after, .linfo::after, .penbtn::after, .tagchip.own .tagx::after, .bellbody li .ndel::after, #bellclear::after, .search .qclear::after,
+  #tools .spoolstep button.small::after, .seg > button::after { content: ""; position: absolute; inset: -11px -4px; }
+  .ihelp::after, .linfo::after, .penbtn::after { inset: -12px; }
+  .bellbody li .ndel::after { inset: -10px -8px; } .search .qclear::after { inset: -8px; } #bellclear::after { inset: -7px 0; } .tagchip.own .tagx::after { inset: -6px 0 -6px -6px; }
+  .seg > button::after { inset: -8px 0; } #tools .spoolstep button.small::after { inset: -4px; }
+  .bellbtn { overflow: visible; } .bellbtn::before { content: ""; position: absolute; inset: -4px -3px; }
+  .haentgrid label { min-height: 44px; }
+  .pi-bars button { padding-block: 20px; margin-block: -11px; }
+  details.readerhelp > summary { padding-block: 11px; margin-block: -11px; }
+}
+/* "Increase contrast" and "Reduce transparency": solid surfaces; with more contrast also strong lines and no quiet text */
+@media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+  :root:root { --lg-fill: var(--card); --lg-strong: var(--card); --lg-float: var(--card); --lg-wash1: transparent; --lg-wash2: transparent; --lg-wash3: transparent; }
+  header::before { background: var(--card); } #toast { background: #1c1c1a; }
+}
+@media (prefers-contrast: more) {
+  :root:root { --quiet: color-mix(in srgb, var(--ink) 88%, var(--card)); --line: color-mix(in srgb, var(--ink) 55%, var(--card)); --lg-edge: var(--line); }
+  .color > .swatch { opacity: 1; }
+}
+@media (forced-colors: active) { .tglui, .segknob, :is(.seg, .seg-chips) button.on { border: 1px solid ButtonText !important; } .tgl input:checked + .tglui { background: Highlight !important; forced-color-adjust: none; } }

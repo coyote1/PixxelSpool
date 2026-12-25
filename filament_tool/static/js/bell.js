@@ -62,6 +62,7 @@ function noteOut(li, { delay = 0, dir = 1, keep = false } = {}) {
 }
 async function delNote(li, dir = 1) {
   if (li.classList.contains("going")) return;
+  const next = li.contains(document.activeElement) && (li.nextElementSibling || li.previousElementSibling)?.querySelector(".ndel") || li.contains(document.activeElement) && $(".bellbtn");
   const ids = li._ids;      // the same message several times on one day is one entry
   ids.forEach((id) => bell.gone.add(id)); bell.items = bell.items.filter((n) => !ids.includes(n.id));
   const gone = noteOut(li, { dir, keep: !bell.items.length });
@@ -69,6 +70,7 @@ async function delNote(li, dir = 1) {
   try { setBell((await Promise.all(ids.map((id) => api(`api/notices/${id}`, { method: "DELETE" })))).sort((a, b) => a.unread - b.unread)[0]); }
   catch (err) { toast(tr(err.message)); ids.forEach((id) => bell.gone.delete(id)); await gone; li.remove(); loadBell(); return; }
   await gone;
+  if (next && document.activeElement === document.body) next.focus();
   if (!bell.items.length) bellEmpty();
 }
 async function clearBell() {
@@ -120,7 +122,7 @@ function drawBell() {
     let html = `<b>${esc(r.day)}</b>`;
     if (r.day) { li.className = "bday"; li.dataset.day = r.key; } else {
       li.className = `${r.read ? "" : "new"} ${n.link ? "go" : ""} lvl-${n.level}`; li.dataset.link = n.link || ""; li.dataset.nid = r.key; li._ids = r.ids;
-      html = `<i class="nico ${esc(n.level)}">${NICON[n.level] || "i"}</i><span class="grow">${esc(ntext(n))}<span class="sub">${r.when}${r.ids.length > 1 ? ` · ${r.ids.length}×` : ""}</span></span>
+      html = `<i class="nico ${esc(n.level)}">${NICON[n.level] || "i"}</i><span class="grow">${n.link ? `<span ${KEYS}>${esc(ntext(n))}</span>` : esc(ntext(n))}<span class="sub">${r.when}${r.ids.length > 1 ? ` · ${r.ids.length}×` : ""}</span></span>
       <button class="ndel" data-ndel="${n.id}" title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
     }
     if (li._html !== html) { li._html = html; patchHtml(li, html); }

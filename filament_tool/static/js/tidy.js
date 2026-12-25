@@ -519,6 +519,7 @@ async function tidyDo(i) {
     if (lift.length) await api("api/spools/moves", { method: "POST", body: { moves: [...lift, { id: st.id, ...tidyMv(st.id, st.to) }] } });
     else await api(`api/spools/${st.id}/move`, { method: "POST", body: tidyMv(st.id, st.to) });
   } catch (err) { toast(tr(err.message)); return; }
+  if (!TIDY || TIDY.done.includes(i)) return;      // ended or noted meanwhile (tapped twice while the server was slow)
   TIDY.held = tidyHeld().filter((x) => x !== st.id);
   TIDY.done.push(i); if (TIDY.focus === st.id) TIDY.focus = null;
   if (TIDY.done.length >= TIDY.steps.length) { tidyFinished(); if (panel?.kind === "spool") panel = null; }

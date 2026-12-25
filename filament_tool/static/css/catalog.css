@@ -58,7 +58,7 @@ label.check.toggle:has(input:focus-visible) { outline: 2px solid var(--accent); 
 .bellbody li.new::before { content: ""; position: absolute; left: 0; top: 10px; bottom: 10px; width: 3px; border-radius: 3px; background: var(--accent); }
 .bellbody li.new.lvl-bad::before { background: var(--bad); } .bellbody li.new.lvl-warn::before { background: var(--warn); } .bellbody li.new.lvl-ok::before { background: var(--good); }
 .bellbody .nico { width: 28px; height: 28px; font-size: 13px; }
-.bellbody li .ndel { opacity: .55; transition: opacity .15s, background .15s, transform .15s; }
+.bellbody li .ndel { opacity: .8; transition: opacity .15s, background .15s, transform .15s; }
 .bellbody li:hover .ndel, .bellbody li .ndel:focus-visible { opacity: 1; }
 .bellbody li .ndel:active { transform: scale(.9); }
 .bellbody li .ndel svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; }

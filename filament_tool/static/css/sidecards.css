@@ -32,7 +32,7 @@
 .climrow .cmid { display: flex; min-width: 0; }
 .climrow:has(.cmid:empty) .cmid { display: none; } .climrow:has(.cmid:empty) > b { grid-column: 2 / 4; }
 .climrow > b { font-weight: 600; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-:is(#climate, #climbox) b.rwarn { color: var(--warn); } :is(#climate, #climbox) b.rbad { color: var(--bad); } :is(#climate, #climbox) b.rok { color: var(--ink); }
+:is(#climate, #climbox) b.rwarn { color: var(--warn-ink); } :is(#climate, #climbox) b.rbad { color: var(--bad); } :is(#climate, #climbox) b.rok { color: var(--ink); }
 /* its window */
 #climbox .climrange { margin: 0 0 6px; }
 .climsec { padding: 12px 0 10px; }
@@ -85,7 +85,7 @@
   display: inline-flex; align-items: center; position: relative; min-height: 34px; }
 .bellbtn svg { width: 20px; height: 20px; }
 .bell .badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px;
-  background: var(--bad); color: #fff; font: 600 11px/18px system-ui, sans-serif; font-style: normal; text-align: center; }
+  background: var(--bad); color: var(--on-state); font: 600 11px/18px system-ui, sans-serif; font-style: normal; text-align: center; }
 .bell .badge[hidden] { display: none; }
 .bellbody { display: none; position: absolute; top: calc(100% + 6px); right: 0; z-index: 25; width: min(360px, calc(100vw - 24px));
   max-height: min(70vh, 520px); overflow-y: auto; overscroll-behavior: contain; padding: 8px 12px; background: var(--card); border: 1px solid var(--line);
@@ -98,7 +98,7 @@
 .bellbody li .sub { display: block; font-weight: 400; font-size: 12px; margin-top: 2px; }
 .nico { flex: none; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font: 700 12px/1 system-ui, sans-serif;
   font-style: normal; background: var(--empty); color: var(--quiet); }
-.nico.ok { background: var(--good); color: #fff; } .nico.bad { background: var(--bad); color: #fff; } .nico.warn { background: var(--warn); color: #fff; }
+.nico.ok { background: var(--good); color: var(--on-state); } .nico.bad { background: var(--bad); color: var(--on-state); } .nico.warn { background: var(--warn); color: var(--on-state); }
 @media (max-width: 700px) { .bell { order: 2; margin-left: auto; } .burger { margin-left: 4px !important; } }
 
 /* remote access */
@@ -106,7 +106,7 @@
 .rqr:empty { display: none; }
 pre.cmd { background: var(--empty); padding: 8px 10px; border-radius: 8px; font-size: 13px; overflow-x: auto; }
 .sysval { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; text-align: right; }
-.sysval.warnv { color: var(--warn); } .sysval.badv { color: var(--bad); } .sysval.goodv { color: var(--good); }
+.sysval.warnv { color: var(--warn-ink); } .sysval.badv { color: var(--bad); } .sysval.goodv { color: var(--good); }
 .sysbar { display: inline-block; width: 64px; height: 6px; border-radius: 3px; background: var(--empty); overflow: hidden; }
 .sysbar i { display: block; height: 100%; background: var(--accent); }
 .oscmd pre.cmd { white-space: pre-wrap; word-break: break-all; user-select: all; }

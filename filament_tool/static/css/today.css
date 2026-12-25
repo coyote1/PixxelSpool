@@ -9,7 +9,7 @@
 .bhsteps { list-style: none; display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 14px; padding: 0; }
 .bhsteps li { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 6px; border-radius: 14px; font-size: 13px; line-height: 1.25;
   background: color-mix(in srgb, var(--ink) 6%, transparent); }
-.bhsteps .bhn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 600; font-size: 13px; color: var(--on-accent); background: var(--accent); }
+.bhsteps .bhn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 600; font-size: 13px; color: var(--on-fill); background: var(--accent-fill); }
 /* PixxelSpool on the phone: QR code on the left, the three steps as a list on the right */
 .dlg.phonedlg { width: min(640px, calc(100vw - 24px)); max-width: none; }
 .iphwrap { display: flex; gap: 22px; align-items: flex-start; }
@@ -122,7 +122,7 @@ ul.shop .qty button { min-width: 30px; padding-left: 0; padding-right: 0; }
 
 /* catalog: minimum stock on the tiles (count / minimum, orange below it) */
 .color .minc { font-variant-numeric: tabular-nums; }
-.color .minc.low { color: var(--warn); font-weight: 700; }
+.color .minc.low { color: var(--warn-ink); font-weight: 700; }
 .color.below { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); box-shadow: inset 3px 0 0 var(--warn); }
 .color.below.missing { --dim: 1; border-style: solid; }
 /* catalog: color card */

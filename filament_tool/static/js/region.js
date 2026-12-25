@@ -321,6 +321,8 @@ function askColorClash(sp, c, slotId) {
     extra: c.hs.id === slotId ? [] : [{ label: L("Swap with {0}", c.hs.id), value: "swap" }] }).then((v) => (v === "swap" ? "swap" : v ? "here" : null));
 }
 
+// a second tap while the first one is still at work does nothing
+const onceAtATime = (f) => { let on = false; return async (...a) => { if (on) return; on = true; try { return await f(...a); } finally { on = false; } }; };
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined }).catch((e) => { throw e.name === "AbortError" ? e : new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")); });

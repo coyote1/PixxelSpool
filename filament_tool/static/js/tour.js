@@ -38,10 +38,10 @@ function startTour(afterWizard = false) {
   if (view !== "storage") showView("storage");
   const box = document.createElement("div");
   box.id = "tour";
-  box.innerHTML = `<svg class="tourmask" hidden><path fill-rule="evenodd"/></svg><div class="tourspot"></div><div class="tourspot extra nomask" hidden></div><div class="tourtip" role="dialog" aria-live="polite"><b></b><p></p>
+  box.innerHTML = `<svg class="tourmask" hidden><path fill-rule="evenodd"/></svg><div class="tourspot"></div><div class="tourspot extra nomask" hidden></div><div class="tourtip" role="dialog" aria-labelledby="tourname" aria-live="polite"><b id="tourname"></b><p></p>
     <div class="tourfoot"><span class="tourdots"></span><button class="small tourskip"></button><button class="small primary tournext"></button></div></div>`;
   document.body.appendChild(box);
-  tour = { i: 0, box, afterWizard };
+  tour = { i: 0, box, afterWizard, from: document.activeElement };
   box.querySelector(".tourskip").onclick = () => endTour();
   box.querySelector(".tournext").onclick = () => tourGo(1);
   box.onclick = (e) => { if (e.target === box) tourGo(1); };
@@ -107,7 +107,8 @@ function endTour() {
   if (!tour) return;
   setPref("tourdone", "1");
   removeEventListener("resize", placeTour); removeEventListener("scroll", placeTour, true); removeEventListener("keydown", tourKey);
-  const b = tour.box, after = tour.afterWizard; tour = null;
+  const b = tour.box, after = tour.afterWizard, from = tour.from, held = b.contains(document.activeElement); tour = null;
+  if (held && from?.isConnected) from.focus({ preventScroll: true });
   b.classList.add("closing"); setTimeout(() => b.remove(), 300);
   if (after) { document.body.classList.add("hintdue"); setTimeout(batchHint, 500); }
 }
@@ -116,7 +117,7 @@ function phoneGuide(r, lead = "") {
   const share = `<svg class="iphshare" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v11M8.2 7.2 12 3.5l3.8 3.7"/><path d="M8.5 10.5H6.8a1.3 1.3 0 0 0-1.3 1.3v7.4a1.3 1.3 0 0 0 1.3 1.3h10.4a1.3 1.3 0 0 0 1.3-1.3v-7.4a1.3 1.3 0 0 0-1.3-1.3h-1.7"/></svg>`;
   const step = (n, t) => `<li><span class="bhn">${n}</span><span>${t}</span></li>`;
   return `<div class="iphwrap">
-      ${PHONE ? "" : `<div class="iphqr">${r.qr || ""}<code>${esc(r.url)}</code></div>`}
+      ${PHONE ? "" : `<div class="iphqr"><span role="img" aria-label="${esc(L("QR code"))}">${r.qr || ""}</span><code>${esc(r.url)}</code></div>`}
       <div class="iphtext">${lead}
         <ol class="bhsteps">${step(1, PHONE ? L("Open {0} in Safari.", extLink(r.url, r.url)) : esc(L("Scan the code with the camera and open the link in Safari.")))}${step(2, L("Tap Share {0} at the bottom.", share))}${step(3, esc(L("Choose “Add to Home Screen”, then “Add”.")))}</ol>
         <p class="sub iphand">${esc(L("Android: in Chrome open the menu ⋮ and choose “Add to Home screen”."))}</p></div></div>`;

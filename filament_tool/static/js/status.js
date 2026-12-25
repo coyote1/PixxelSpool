@@ -162,7 +162,8 @@ function drawStats() {
       ${s.unscanned ? `<p class="sub"><a href="#" class="statlink" data-unscanned>${esc(Lp(s.unscanned, "{0} spool not scanned yet", "{0} spools not scanned yet"))} ›</a></p>` : ""}</div>
     <ul class="conns">${hasPrinter() ? conn(L("Printer"), pr, onOff(pr)) : ""}${showWired ? conn(L("Reader on a cable"), wired) : ""}${wrl ? conn(L("NFC wireless reader"), wrl) : ""}${scl.map((c) => conn(c.name, c)).join("")}${notSetUp(overview.ha) ? "" : conn("Home Assistant", ha)}${rm ? conn(L("Remote access"), rm, L(rm.className === "ok" ? "on" : rm.className === "bad" ? "Error" : "off") + (rs.https && rm.className === "ok" ? " · HTTPS" : "")) : ""}</ul>${verRow()}`;
   const wasOpen = st.classList.contains("open");
-  st.innerHTML = `<button class="statsfold" aria-expanded="${wasOpen}"><i class="dot ${bad ? "bad" : ok ? "ok" : warn ? "warn" : ""}"></i>${L("Status")} <span class="chev">›</span></button>
+  const dot = bad ? "bad" : ok ? "ok" : warn ? "warn" : "", why = dot === "ok" ? L("connected") : dot && lines.find((x) => x.className === dot)?.textContent || (bad ? L("Error") : "");      // the color of the dot in words
+  st.innerHTML = `<button class="statsfold" aria-expanded="${wasOpen}"><i class="dot ${dot}"></i>${L("Status")}${why ? `<span class="vh">, ${esc(why)}</span>` : ""} <span class="chev" aria-hidden="true">›</span></button>
     <div class="statsbody">${body}</div>`;
   st.querySelector(".statsfold").onclick = (e) => { e.stopPropagation(); $("#bell").classList.remove("open"); st.classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", st.classList.contains("open")); fitPop(st.querySelector(".statsbody")); };   // one menu at a time
   // "More" menu: status at the top, always open (the main views moved to the tab bar, so there is room)

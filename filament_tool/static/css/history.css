@@ -7,7 +7,7 @@
     align-items: center; text-align: center; font-size: 10px; }
   #cabs .grid.tight .slot .id, #cabs .grid.tight .slot .nm, #cabs .grid.tight .slot .mat { display: none; }
   #cabs .grid.tight .slot .no { font-size: 10px; letter-spacing: -.02em; }
-  #cabs .grid.tight .slot.free::after { content: attr(data-slot); font-size: 8px; opacity: .6; }
+  #cabs .grid.tight .slot.free::after { content: attr(data-slot); font-size: 8px; }
   #cabs .grid.tight .slot.ams::before { content: ""; width: 6px; height: 6px; padding: 0; border-radius: 50%; top: auto; bottom: 3px; right: 3px; }
   #cabs .grid.tight .slot.unscanned::after { top: 3px; right: 3px; width: 5px; height: 5px; }
   #cabs .grid.tight .rowlabel { font-size: 11px; }

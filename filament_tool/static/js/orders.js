@@ -68,7 +68,7 @@ async function askMinStock(pid, name) {
   catch (e) { toast(e.message); return false; }
 }
 function foldHead(id, title, sum, open) {
-  return `<h3 class="fold" id="${id}">${title} <span class="sub foldsum">${sum}</span><span class="chev">›</span></h3>`;
+  return `<h3 class="fold" id="${id}"><span ${KEYS}>${title}</span> <span class="sub foldsum">${sum}</span><span class="chev" aria-hidden="true">›</span></h3>`;
 }
 // #172: Bambu Lab volume discount (page Shopping): steps from n spools, counted per line or over all lines
 const bulkCfg = () => ({ on: false, per: "line", tiers: [], skip: [], add: [], ...(SET().bulk || {}) });
@@ -769,7 +769,7 @@ function drawInsights() {
   dn.hidden = !dry.length || todayOn("dry") && !dryOpen;      // "Today" says it already: the list only opens from there
   dn.classList.toggle("open", dryOpen);
   setHtml(dn, foldHead("dryfold", L("Drying recommended"), T("spools", dry.length)) +
-    `<div class="foldbody">` + dry.map((sp) => `<span class="chip" data-spool="${sp.id}">${sw(sp)}${title(sp)} · ${L("open for {0} days", sp.open_days)}</span>`).join("") + `</div>`);
+    `<div class="foldbody">` + dry.map((sp) => `<span class="chip" data-spool="${sp.id}" ${KEYS}>${sw(sp)}${title(sp)} · ${L("open for {0} days", sp.open_days)}</span>`).join("") + `</div>`);
   $("#dryfold").onclick = () => {
     dryOpen = !dryOpen; if (!todayOn("dry")) return foldTo(dn, dryOpen);
     slideHeight(dn, dn.offsetHeight, 0, () => { dn.hidden = true; }, [dn]);

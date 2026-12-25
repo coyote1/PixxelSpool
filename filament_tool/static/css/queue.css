@@ -45,7 +45,7 @@
 .planinfo { margin: 0 0 6px; font-weight: 600; } .plannote { margin: 0; }
 .qdots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .qdot { position: relative; display: inline-flex; }
-.qdot.none::after, .qdot.low::after { content: "!"; position: absolute; right: -4px; top: -5px; font-size: 10px; font-weight: 800; line-height: 13px; width: 13px; text-align: center; border-radius: 50%; color: #fff; background: var(--warn); }
+.qdot.none::after, .qdot.low::after { content: "!"; position: absolute; right: -4px; top: -5px; font-size: 10px; font-weight: 800; line-height: 13px; width: 13px; text-align: center; border-radius: 50%; color: var(--on-state); background: var(--warn); }
 .qdot.none::after { background: var(--bad); }
 .qwarn { font-size: 13px; }
 .qwarn button { margin-left: 6px; }
@@ -115,12 +115,12 @@
 .haideas ul { padding-left: 20px; margin: 6px 0; }
 .haideas li { margin: 5px 0; }
 
-.printer .pplug.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.printer .pplug.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-fill); }
 .habline[hidden] { display: none; }
 .habline { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 12px; }
 .habline > :first-child { color: var(--ink); }
 .habline .habtitle { white-space: nowrap; }
-.habline .habwarn, .habline .habadv { color: var(--warn); }
+.habline .habwarn, .habline .habadv { color: var(--warn-ink); }
 .habline .habwarn .ihelp { color: inherit; vertical-align: -5px; }
 .habline .habwarn .nowrap { white-space: nowrap; }
 .habline .habadv a { color: var(--accent-ink); white-space: nowrap; }
@@ -188,8 +188,8 @@
 .vpcard .optrow { align-items: center; }
 .vptitle { font-weight: 600; }
 .vpact { display: flex; align-items: center; gap: 10px; flex: none; }
-#vpstate.warn { color: var(--warn); }
-.badge.alpha { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn); }
+#vpstate.warn { color: var(--warn-ink); }
+.badge.alpha { background: color-mix(in srgb, var(--warn) 18%, transparent); color: var(--warn-ink); }
 .dlg.listdlg:has(> #vptool) { width: min(640px, calc(100vw - 48px)); }
 #vptool .vpinfo { padding: 0; }
 #vptool h4 { margin: 18px 0 8px; }

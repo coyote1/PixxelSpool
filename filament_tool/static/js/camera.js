@@ -60,7 +60,7 @@ function fmtMin(m) {
 const camOff = () => pref("camOff", "") === "1";
 // two pictures at most: the one in the open card (cam.box, #pcam) and the small window's own (cam.pipBox). Each node keeps
 // its stream in box._s, so both can run at the same time, for two printers
-const cam = { open: !camOff(), big: false, box: null, hold: null, dlg: false, pip: "", pipEl: null, pipBox: null, bigBox: null };
+const cam = { open: !camOff(), big: null, box: null, hold: null, dlg: false, pip: "", pipEl: null, pipBox: null, bigBox: null };
 function syncCam() {
   const on = (SET().camera || "off") !== "off", card = shownPrinter(), box = $("#pcam");
   const inCard = on && !!card?.connected && !$("#printer").hidden && $("#printer").getClientRects().length > 0;   // not in a hidden view

@@ -269,7 +269,7 @@ function bindSpool(el, p) {
     const y = el.scrollTop, i = [...el.querySelectorAll("[data-age]")].indexOf(a);   // same place, same date focused
     render(); el.scrollTop = y; el.querySelectorAll("[data-age]")[i]?.focus({ preventScroll: true });
   }));
-  el.querySelectorAll("[data-act]").forEach((b) => (b.onclick = () => spoolAction(s, b.dataset.act)));
+  el.querySelectorAll("[data-act]").forEach((b) => (b.onclick = onceAtATime(() => spoolAction(s, b.dataset.act))));
   if ($("#refill")) $("#refill").onchange = async (e) => {
     const on = e.target.checked, body = { is_refill: on ? 1 : 0 };
     // marking a spool as refill only corrects the entry. Only the way back (the refill now sits on
@@ -280,10 +280,10 @@ function bindSpool(el, p) {
         `<span class="dlgnote">${esc(L("Empty spools for refills: {0} → {1}", c, c - 1))}</span>`,
         { html: true, title: L("Refill"), ok: L("Yes, an empty spool"), cancel: L("No") });
     }
-    try { panel.spool = await api(`api/spools/${s.id}`, { method: "PATCH", body }); }
+    try { const sp = await api(`api/spools/${s.id}`, { method: "PATCH", body }); if (panel?.kind === "spool" && panel.spool.id === s.id) panel.spool = sp; }      // closed or another one meanwhile
     catch (err) { e.target.checked = !on; toast(tr(err.message)); return; }
     if (body.used_empty_spool) refresh();
-    const p0 = panel; setTimeout(() => { if (panel === p0) render(); }, 260);   // after the switch animation: "Wiegen" only without refill
+    const p0 = panel; setTimeout(() => { if (p0 && panel === p0) render(); }, 260);   // after the switch animation: "Wiegen" only without refill
   };
   el.querySelectorAll("[data-edit]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); editDate(s, a.dataset.edit); }));
   if (p.after) p.after();

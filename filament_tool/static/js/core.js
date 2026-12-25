@@ -114,7 +114,13 @@ const L = (s, ...a) => unitText(fmt(DICT[s] || s, a));
 const Lp = (n, one, many, ...a) => L(n === 1 ? one : many, n, ...a);
 // tr(text): translate text from the server (errors, status, history) – exact match or via a {0} pattern
 let PATS = null;
-function tr(s, depth = 0) { return depth ? tr0(s, depth) : unitText(tr0(s, depth)); }
+const TRS = new Map();      // what was worked out already: the same few texts come with every redraw, and a text without a translation tries every pattern
+function tr(s, depth = 0) {
+  if (depth || typeof s !== "string") return depth ? tr0(s, depth) : unitText(tr0(s));
+  let t = TRS.get(s);
+  if (t === undefined) { if (TRS.size > 2000) TRS.clear(); TRS.set(s, t = tr0(s)); }
+  return unitText(t);
+}
 function tr0(s, depth = 0) {
   if (s == null || LANG === "en" || s === "") return s;
   s = String(s);

@@ -196,13 +196,13 @@ async function tmfAct(b) {
   } catch (e) { toast(e.message, null, 8000); return; } finally { b.disabled = false; b.classList.remove("busy"); }
   loadArchive();
   const pls = arc.meta.plates || [], plate = (pls.find((x) => x.plate === want) || pls[0])?.plate || 1;
+  b.disabled = true;      // a second tap would print or queue it twice
   if (b.dataset.tact === "print") {
     if (!await printAgain(arc.meta.sha, { prefer, plate })) { if (tmfArc === arc) tmfArc = null; dropUpload(arc.meta); }
-    return;
+    b.disabled = false; return;
   }
   // the copies are chosen here already: straight into the queue (the next free fitting printer; the queue row can
   // change it), no second window asking the same
-  b.disabled = true;      // a second tap would queue it twice
   await qSave(api("api/queue", { method: "POST", body: { sha: arc.meta.sha, plate, printer: "", copies, prefer } }),
     copies > 1 ? L("{0} copies added to the queue", copies) : L("Added to the queue"));
   b.disabled = false;

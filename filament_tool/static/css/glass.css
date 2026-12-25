@@ -4,15 +4,15 @@
    controls. Layered over the rules above; spool colors and slots stay solid so they read exactly.
    ------------------------------------------------------------------------------------------------------------ */
 :root { --lg-fill: rgba(255,255,255,.58); --lg-strong: rgba(255,255,255,.78); --lg-edge: rgba(255,255,255,.75);
-        --lg-hi: rgba(255,255,255,.95); --lg-shade: rgba(40,30,20,.07); --lg-track: rgba(0,0,0,.055); --lg-knob: #fff;
+        --lg-hi: rgba(255,255,255,.95); --lg-shade: rgba(40,30,20,.07); --lg-track: rgba(0,0,0,.055); --lg-knob: #fff; --lg-float: rgba(255,255,255,.88); --knob-ink: var(--accent-ink);
         --lg-wash1: rgba(255,95,126,.16); --lg-wash2: color-mix(in srgb, var(--accent) 13%, transparent); --lg-wash3: rgba(255,196,80,.10); }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) { --lg-fill: rgba(42,42,38,.58); --lg-strong: rgba(58,57,52,.72); --lg-edge: rgba(255,255,255,.09);
-        --lg-hi: rgba(255,255,255,.14); --lg-shade: rgba(0,0,0,.35); --lg-track: rgba(255,255,255,.08); --lg-knob: #5b5a54;
+        --lg-hi: rgba(255,255,255,.14); --lg-shade: rgba(0,0,0,.35); --lg-track: rgba(255,255,255,.08); --lg-knob: #5b5a54; --lg-float: rgba(50,49,45,.9); --knob-ink: var(--ink);
         --lg-wash1: rgba(255,95,126,.10); --lg-wash2: color-mix(in srgb, var(--accent) 10%, transparent); --lg-wash3: rgba(255,196,80,.04); }
 }
 :root[data-theme="dark"] { --lg-fill: rgba(42,42,38,.58); --lg-strong: rgba(58,57,52,.72); --lg-edge: rgba(255,255,255,.09);
-        --lg-hi: rgba(255,255,255,.14); --lg-shade: rgba(0,0,0,.35); --lg-track: rgba(255,255,255,.08); --lg-knob: #5b5a54;
+        --lg-hi: rgba(255,255,255,.14); --lg-shade: rgba(0,0,0,.35); --lg-track: rgba(255,255,255,.08); --lg-knob: #5b5a54; --lg-float: rgba(50,49,45,.9); --knob-ink: var(--ink);
         --lg-wash1: rgba(255,95,126,.10); --lg-wash2: color-mix(in srgb, var(--accent) 10%, transparent); --lg-wash3: rgba(255,196,80,.04); }
 
 /* the colour wash stands still behind the page: on a fixed layer of its own instead of background-attachment: fixed,
@@ -32,7 +32,7 @@ aside, .tool, .ams:not(.slot), .printer, .printer.multi .pcard, .catline, .shelf
 .printer.multi { background: transparent; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; padding: 0;
   display: flex; flex-direction: column; gap: 14px; }
 .printer.multi .pcard { margin: 0; }
-#results, .statsbody, .bellbody, .projsearch #projres { background: var(--lg-strong); border-radius: 18px; box-shadow: inset 0 1px 0 var(--lg-hi), 0 18px 50px rgba(0,0,0,.18); }
+#results, .statsbody, .bellbody, .projsearch #projres { background: var(--lg-float); border-radius: 18px; box-shadow: inset 0 1px 0 var(--lg-hi), 0 18px 50px rgba(0,0,0,.18); }
 #tools .tool.optfold { border-radius: 18px; }
 .cabedit, .bbform, .auditnow, .imgpoints > li { border-radius: 16px; border-color: var(--lg-edge); background: var(--lg-track); }
 
@@ -49,7 +49,7 @@ button, a.btn, label.btn { border-radius: 99px; background: var(--lg-strong); bo
          box-shadow: inset 0 1px 0 var(--lg-hi), 0 1px 3px var(--lg-shade); transition: filter .15s, transform .12s, background .2s; }
 button:hover, a.btn:hover, label.btn:hover { filter: brightness(1.04); }
 button:active, a.btn:active { transform: scale(.98); }
-button.primary, a.btn.primary { background: var(--accent); border-color: transparent; color: var(--on-accent);
+button.primary, a.btn.primary { background: var(--accent-fill); border-color: transparent; color: var(--on-fill);
          box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 6px 16px color-mix(in srgb, var(--accent) 32%, transparent); }
 button.small { border-radius: 99px; }
 .statsfold, .bell > button, .burger { border-radius: 99px; }
@@ -101,7 +101,7 @@ body:not(.sheet) aside { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .pill, .badge { -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
 
 /* toast: a dark glass capsule */
-#toast { background: rgba(28,28,26,.72); color: #fff; -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
+#toast { background: rgba(28,28,26,.84); color: #fff; -webkit-backdrop-filter: blur(20px) saturate(180%); backdrop-filter: blur(20px) saturate(180%);
          box-shadow: inset 0 1px 0 rgba(255,255,255,.18), 0 10px 30px rgba(0,0,0,.25); }
 
 @media (max-width: 700px) and (pointer: coarse) { body::before { bottom: -150px; } }      /* Safari on the iPhone shows the page below its address bar, too */
@@ -164,7 +164,7 @@ ul.compat details.wiring p { margin: 4px 0 0; }
 ::view-transition-group(wizknob) { animation-duration: .45s; animation-timing-function: cubic-bezier(.3,1.3,.5,1); }
 /* tested / untested readers */
 ul.compat .tag.ok, .rtag.ok { color: var(--good); font-weight: 400; }
-ul.compat .tag.warn, .rtag.warn { color: #c98a00; font-weight: 400; }
+ul.compat .tag.warn, .rtag.warn { color: var(--warn-ink); font-weight: 400; }
 .rtag.bad { color: var(--bad); font-weight: 400; }
 .rtag { display: inline-block; margin-left: 6px; padding: 1px 8px; border-radius: 99px; font-size: 12px;
   background: color-mix(in srgb, currentColor 14%, transparent); }

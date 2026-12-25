@@ -9,7 +9,7 @@ async function loadAuth() {
 }
 function drawAuth() {
   const box = $("#authbox"); if (!box || !authSt) return;
-  const pw = (id, ph, ac = "new-password") => `<input id="${id}" type="password" autocomplete="${ac}" placeholder="${esc(ph)}">`;
+  const pw = (id, ph, ac = "new-password") => `<input id="${id}" type="password" autocomplete="${ac}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">`;
   const sb = !!authSt.sidebar;     // opened in Home Assistant's sidebar: signed in by HA, no cookie (no sign-out, no passkeys)
   box.innerHTML = authSt.enabled
     ? `<div class="optcard"><div class="optrow"><span>${L("Password")}</span><b>${L("On")}</b></div></div>

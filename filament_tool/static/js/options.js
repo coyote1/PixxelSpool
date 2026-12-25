@@ -88,11 +88,11 @@ document.querySelectorAll("#tools .optcat > .tool").forEach((tool) => {
   tool.append(body);
   tool.classList.add("foldbox", "optfold");
   h.classList.add("fold");
-  const title = document.createElement("span"); title.className = "otitle";
+  const title = document.createElement("span"); title.className = "otitle"; title.tabIndex = 0; title.setAttribute("role", "button"); title.dataset.key = "";
   while (h.firstChild) title.append(h.firstChild);
   h.insertAdjacentHTML("afterbegin", `<span class="oico">${icon(TOOL_ICONS[tool.id])}</span>`);
   h.append(title);
-  h.insertAdjacentHTML("beforeend", `<span class="sub foldsum"></span><span class="chev">›</span>`);
+  h.insertAdjacentHTML("beforeend", `<span class="sub foldsum"></span><span class="chev" aria-hidden="true">›</span>`);
   // a "?" of the section sits in its header next to the chevron: there it stays put while the content folds
   const help = body.querySelector(":scope > .cornerq"); if (help) h.lastElementChild.before(help);
   // keep data-t on the title so translation still applies
@@ -145,7 +145,7 @@ function winTab(w, tab) {
   const ts = [...w.querySelectorAll(".wintab")]; if (!ts.length) return;
   tab = tab && ts.includes(tab) ? tab : ts[0];
   let bar = w.querySelector(".wintabs");
-  if (!bar) { bar = Object.assign(document.createElement("div"), { className: "seg-chips wintabs" }); bar.setAttribute("role", "radiogroup"); ts[0].before(bar); }
+  if (!bar) { bar = Object.assign(document.createElement("div"), { className: "seg-chips wintabs" }); bar.setAttribute("role", "radiogroup"); bar.setAttribute("aria-label", L("Show")); ts[0].before(bar); }
   bar.innerHTML = ts.map((t) => `<button type="button" role="radio" aria-checked="${t === tab}" class="${t === tab ? "on" : ""}" data-wt="${t.id}">${esc(L(t.dataset.tab))}</button>`).join("");
   bar.querySelectorAll("[data-wt]").forEach((b) => (b.onclick = () => { if (b.classList.contains("on")) return; winTab(w, document.getElementById(b.dataset.wt)); fadeView(document.getElementById(b.dataset.wt)); }));
   ts.forEach((t) => (t.hidden = t !== tab));

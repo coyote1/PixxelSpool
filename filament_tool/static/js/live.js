@@ -38,8 +38,20 @@ function setReader(r) {
   if (deliv) drawDelivery();
 }
 
+// A browser keeps six connections to a server at most over http, and each open page holds one for the live updates: the
+// seventh would stay white. So a page that comes to the front tells the others, and those in the background let go of
+// theirs until they are looked at again. The last one stays connected: it still beeps for a scan
+const pages = window.BroadcastChannel ? new BroadcastChannel("pixxelspool-pages") : null;
+let liveNow = null, liveRests = false;
+if (pages) pages.onmessage = () => { if (document.hidden && liveNow) { liveNow.close(); liveNow = null; liveRests = true; } };
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) return;
+  if (liveRests) connectLive(); else if (liveNow) pages?.postMessage("front");
+});
+
 function connectLive() {
-  const es = new EventSource("api/events");
+  const es = liveNow = new EventSource("api/events"); liveRests = false;
+  pages?.postMessage("front");
   es.onmessage = async (m) => {
     const msg = JSON.parse(m.data);
     if (msg.type === "reader") setReader(msg);

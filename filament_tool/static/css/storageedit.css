@@ -12,7 +12,7 @@
 @media (hover: hover) { .matquick button:hover { background: color-mix(in srgb, var(--accent) 17%, transparent); } }
 .matquick .sub { font-size: 12.5px; margin: 0; }
 .mchip { border: 1px solid var(--line); background: var(--lg-strong, transparent); color: inherit; border-radius: 999px; padding: 6px 12px; font: inherit; font-size: 13px; cursor: pointer; }
-.mchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.mchip.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-fill); }
 /* cans and boxes (Options › Set up storage) */
 #contsbox { margin-top: 18px; }
 .contplan { margin-top: 12px; display: grid; gap: 6px; }
@@ -49,7 +49,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .cedtile.todo .sub { color: var(--accent-ink); font-weight: 600; }
 .cedadd { justify-content: center; background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: none; border: 2px dashed color-mix(in srgb, var(--accent) 55%, transparent); }
 .cedadd b { color: var(--accent-ink); }
-.cedplus { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 8px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 27px; font-weight: 400; line-height: 1; padding-bottom: 3px; box-sizing: border-box; }
+.cedplus { display: grid; place-items: center; width: 46px; height: 46px; margin-bottom: 8px; border-radius: 50%; background: var(--accent-fill); color: var(--on-fill); font-size: 27px; font-weight: 400; line-height: 1; padding-bottom: 3px; box-sizing: border-box; }
 /* the drawn storage, small */
 .cabpict { display: block; }
 .cpbody { fill: var(--lg-strong); stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 2; }
@@ -185,7 +185,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 #wizphone .phintro { margin: 0 0 12px; font-size: 13.5px; line-height: 1.45; }
 .phsteps { list-style: none; margin: 0 0 12px; padding: 0; }
 .phsteps > li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); } .phsteps > li > div { flex: 1; min-width: 0; padding-top: 2px; }
-.phsteps > li > .bhn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 600; font-size: 13px; color: var(--on-accent); background: var(--accent); }
+.phsteps > li > .bhn { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; font-weight: 600; font-size: 13px; color: var(--on-fill); background: var(--accent-fill); }
 .phsteps > li.done > .bhn { background: var(--good); } .phsteps > li.later { opacity: .5; } .phsteps > li.later > .bhn { background: var(--quiet); }
 .phsteps .sub { margin: 4px 0 10px; font-size: 13.5px; line-height: 1.45; } .phsteps .actions { margin: 0 0 8px; } .phsteps pre.cmd { margin: 0 0 8px; user-select: all; }
 .phsteps .iphnote, .phpart .iphnote { margin: 12px 0; }

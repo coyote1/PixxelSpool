@@ -3,7 +3,7 @@
 addEventListener("scroll", (e) => { if (ihelpAt && (e.target === document || !ihelpAt.isConnected || e.target.contains(ihelpAt))) ihelpClose(); }, { capture: true, passive: true });
 
 function toast(text, action = null, ms = 0) {   // action: { label, run } adds a button (e.g. "Undo") and keeps it longer; ms: how long
-  const t = $("#toast"); t.textContent = text; t.hidden = false;
+  const t = $("#toast"); t.textContent = text; t.hidden = false; say(action ? `${text} ${action.label}` : text);
   if (action) {
     const b = Object.assign(document.createElement("button"), { className: "toastact", textContent: action.label });
     b.onclick = () => { t.hidden = true; clearTimeout(toast.t); action.run(); };
@@ -11,10 +11,13 @@ function toast(text, action = null, ms = 0) {   // action: { label, run } adds a
   }
   clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms || (action ? 10000 : Math.min(12000, Math.max(2600, `${text}`.length * 55))));      // a long text stays long enough to read
 }
+// writing on a spool's color: white on all but light ones; with "Increase contrast" on the device whatever reads better (4.5 : 1)
+const MORE_CONTRAST = matchMedia("(prefers-contrast: more)");
 function textOn(hex) {
   if (!hex) return "";
-  const n = parseInt(hex.slice(1), 16), r = n >> 16, g = (n >> 8) & 255, b = n & 255;
-  return (0.299 * r + 0.587 * g + 0.114 * b) > 150 ? "#111" : "#fff";
+  const c = hex.slice(0, 7), n = parseInt(c.slice(1), 16);
+  if (MORE_CONTRAST.matches) return contrastOf(c, "#ffffff") >= 4.5 ? "#fff" : "#000";
+  return 0.299 * (n >> 16) + 0.587 * ((n >> 8) & 255) + 0.114 * (n & 255) > 150 ? "#111" : "#fff";
 }
 // only real colour values go into style="" (they come from tags, the printer and the catalog)
 const cssCol = (c) => /^(#[0-9a-f]{3,8}|[a-z]{3,20}|rgba?\([\d\s.,%]+\))$/i.test(c = String(c ?? "").trim()) ? c : "transparent";

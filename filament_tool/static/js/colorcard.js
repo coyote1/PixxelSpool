@@ -37,7 +37,9 @@ function drawCatSheetNew() {
 }
 async function catSheetAct(b) {
   const c = catSheet; if (!c) return;      // a second tap while the window goes
-  const p = c.p, a = b.dataset.cs, nt = openOf(p.id);
+  const p = c.p, a = b.dataset.cs; let next;
+  if (/[+-]$/.test(a)) { const was = c.step; c.step = new Promise((r) => (next = r)); await was; }      // quick taps one after another: each counts from the new number
+  const nt = openOf(p.id);
   const shop = async (body) => { insights = await api("api/shoplist", { method: "POST", body: { product_id: p.id, ...body } }); drawInsights(); drawCatalog(); };
   try {
     if (a === "lineinfo") return openLineInfo(p.line);
@@ -51,7 +53,7 @@ async function catSheetAct(b) {
     if (a === "refill") await shop({ refill: !nt?.refill });
     if (a === "state") { await shop({ state: b.value }); if (b.value === "ordered") spaceInfo(); }
     if (a === "q+" || a === "q-") { const q = (nt?.qty || 1) + (a === "q+" ? 1 : -1); await shop(q < 1 ? { on: false } : { on: true, qty: Math.min(99, q) }); }
-  } catch (e) { toast(tr(e.message)); }
+  } catch (e) { toast(tr(e.message)); } finally { next?.(); }
   drawCatSheet();
 }
 function closeCatSheet() { catSheet?.win.close(); }
@@ -155,8 +157,16 @@ function openCatSheet(pid, p) {
 }
 
 let reorgData = [];
+// what the moves depend on: the places, what lies there and the settings, without what changes while a print runs.
+// Working them out is by far the most work for the server, and "changed" comes every few seconds then.
+const reorgKey = () => JSON.stringify([overview.slots.map((s) => ({ ...s, spools: s.spools.map((x) => ({ ...x, updated_at: 0, last_used: 0, remain_pct: 0, exposure: 0, exposure_day: 0, measured_g: 0, measured_at: 0 })) })),
+  { ...overview.settings, orders: 0 }]);
 async function loadReorg() {
+  const key = reorgKey(), o = loadReorg;
+  if (o.key === key && performance.now() - o.at < 3e5) return drawSortBar();
+  o.key = null;
   try { reorgData = await api("api/reorg"); } catch (e) { return; }      // asked again with the next change
+  o.key = key; o.at = performance.now();
   $("#reorgcount").textContent = reorgData.length || "";
   document.querySelectorAll('button[data-view="reorg"]').forEach((b) => (b.hidden = !reorgData.length));   // only the button: <body> has data-view too
   if (view === "reorg") { if (reorgData.length) drawReorg(); else { showView("storage"); toast(T("reorgEmpty")); } }
@@ -182,8 +192,9 @@ document.addEventListener("click", (e) => {
 $("#reorglist").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-step]");
   if (!b) return;
-  const st = reorgData[Number(b.dataset.step)];
+  const st = reorgData?.[Number(b.dataset.step)]; if (!st) return;
+  b.disabled = true;      // a second tap would book it twice
   try { await api(`api/spools/${st.spool.id}/move`, { method: "POST", body: { slot_id: st.to } }); toast(T("movedTo", st.to)); }
-  catch (err) { toast(err.message); }
+  catch (err) { b.disabled = false; toast(tr(err.message)); }
 });
 

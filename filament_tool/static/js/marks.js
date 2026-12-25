@@ -41,7 +41,8 @@ const newTagForm = () => `<form class="tagnew"><input type="text" maxlength="40"
 // a new tag from the little form; gives its id
 async function addTag(form) {
   const inp = form.querySelector("input"), name = inp.value.trim(); if (!name) { inp.focus(); return null; }
-  try { const d = await api("api/print-tags", { method: "POST", body: { name } }); inp.value = ""; setPrintTags(d.tags); return d.id; } catch (e) { toast(tr(e.message)); return null; }
+  if (form._busy) return null; form._busy = true;      // a double tap: the second one said the tag exists already
+  try { const d = await api("api/print-tags", { method: "POST", body: { name } }); inp.value = ""; setPrintTags(d.tags); return d.id; } catch (e) { toast(tr(e.message)); return null; } finally { form._busy = false; }
 }
 // the tags of a print file: a tap puts one on or takes it off, saved at once
 function tagPick(key) {

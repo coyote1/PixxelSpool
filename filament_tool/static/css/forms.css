@@ -10,7 +10,8 @@
 @media (max-width: 600px) { .rangeseg { align-self: stretch; } .rangeseg button { padding: 0 6px; } }
 /* 1.1: option forms as rows, label on the left, value on the right; a long label wraps itself, not the value under it */
 .optrow:has(> span:last-child > input[type=number]) { flex-wrap: nowrap; }
-.optrow:has(> span:last-child > input[type=number]) > span:first-child { flex: 1 1 0; min-width: 0; }
+/* :has() stands at the element itself here and below: with a rule like .optrow:has(…) > span every change on the page made the browser work out the styles of all spans anew */
+.optrow > span:first-child:has(~ span:last-child > input[type=number]) { flex: 1 1 0; min-width: 0; }
 .optrow > span:last-child:has(> input[type=number]) { flex: none; white-space: nowrap; }
 /* 1.1: phones show "Today" as one glass list (icon in a tinted square, text, chevron) instead of chips of every width */
 @media (max-width: 700px) {
@@ -84,8 +85,7 @@
     background-color: var(--card); border: 1px solid var(--line); box-shadow: 0 1px 3px var(--lg-shade);
     transition: width .46s cubic-bezier(.3, 1.2, .5, 1), background-color .2s; }
   :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) input {
-    padding: 0 !important; color: transparent; cursor: pointer; background-color: transparent; }
-  :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) input::placeholder { color: transparent; }
+    padding: 0 !important; color: transparent; -webkit-text-fill-color: transparent; cursor: pointer; background-color: transparent; }      /* the fill color: its placeholder too */
   :root:root body header .search .sico { left: auto; right: calc(var(--sw) - 29px); color: var(--quiet);
     transition: right .46s cubic-bezier(.3, 1.2, .5, 1), color .2s; }
   :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) .sico { color: var(--ink); }

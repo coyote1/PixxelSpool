@@ -167,8 +167,8 @@ async function printSheetAct(b) {
   if (a === "queue") { let m; try { m = await api(`api/archive/${p.archive}/plan`); } catch (e) { return toast(tr(e.message)); } return queueAdd({ ...m, sha: p.archive }, { plate: p.plate }); }
   if (a === "usage") {
     // while the editor is open its own Save is the only one: the big button and "…" would hide it
-    const top = ps.el.querySelector(".dmain"); top.hidden = true;
-    return usageEditor(ps.el.querySelector(".psedit"), p, ps.list, async () => { await reloadPrint(); printsChanged(); }, () => { top.hidden = false; });
+    const top = ps.el.querySelector(".dmain"); top.hidden = true; ps.win.box.focus({ preventScroll: true });      // not on a hidden button
+    return usageEditor(ps.el.querySelector(".psedit"), p, ps.list, async () => { await reloadPrint(); printsChanged(); }, () => { top.hidden = false; top.querySelector("[data-ps=usage]")?.focus({ preventScroll: true }); });
   }
   if (a === "rename") {
     if (!await savePrintName(p)) return;

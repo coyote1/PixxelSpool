@@ -51,7 +51,7 @@
 .today .t-warn, .today .t-undo, .today .t-dry { --tc: var(--warn); }
 .today .t-low { --tc: var(--bad); }
 .today .t-air { --tc: #0ea5e9; }
-.today .t-print, .today .t-cart, .today .t-truck, .today .t-upd { --tc: var(--accent); }
+.today .t-print, .today .t-cart, .today .t-truck, .today .t-upd { --tc: var(--accent-ink); }
 .today .t-warn, .today .t-undo, .today .t-low { border-color: color-mix(in srgb, var(--tc) 40%, var(--lg-edge)); background: color-mix(in srgb, var(--tc) 10%, var(--lg-fill)); color: var(--ink); font-weight: 500; }
 .today .t-truck, .today .t-upd { border-color: var(--lg-edge); }
 #storage .cabhead h2, #logfold { font-size: 20px; font-weight: 700; letter-spacing: -.01em; text-transform: none; color: var(--ink); }

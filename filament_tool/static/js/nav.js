@@ -45,7 +45,7 @@ const TABBAR = ["storage", "print", "shop"];      // the printers have a bar of 
     const b = src.cloneNode(true); b.querySelectorAll("[id]").forEach((x) => x.removeAttribute("id")); cap.append(b);
   }
   bar.append(cap);
-  bar.insertAdjacentHTML("beforeend", `<button id="tabmore" type="button" aria-expanded="false"><svg class="ico dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><svg class="ico xmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg><span>More</span></button>`);
+  bar.insertAdjacentHTML("beforeend", `<button id="tabmore" type="button" aria-expanded="false"><svg class="ico dots" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.9"/><circle cx="12" cy="12" r="1.9"/><circle cx="19" cy="12" r="1.9"/></svg><svg class="ico xmark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg><span>${esc(L("More"))}</span></button>`);
   // the shrunk capsule: a tap only brings it back (no view change)
   cap.addEventListener("click", (e) => { if (document.body.classList.contains("tabmin")) { e.stopPropagation(); e.preventDefault(); tabMin(false); } }, true);
   document.body.append(bar);

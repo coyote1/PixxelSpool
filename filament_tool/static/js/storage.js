@@ -25,7 +25,7 @@ locked ? "haslock" : "", contOf(sp) ? "hascont" : "", sp.ams_slot ? "ams" : "", 
 // collapsed cabinets (and the shelf with the spare spools), remembered per device
 let cabClosed; try { cabClosed = new Set(JSON.parse(pref("cabClosed", "[]"))); } catch (e) { cabClosed = new Set(); }
 const cabCount = (key) => overview.slots.filter((s) => s.kind === "cabinet" && s.cabinet === key).reduce((n, s) => n + s.spools.length, 0);
-const foldBits = (key, n) => `<span class="foldn">${cabClosed.has(key) ? esc(Lp(n, "{0} spool", "{0} spools")) : ""}</span><span class="chev">›</span>`;
+const foldBits = (key, n) => `<span class="foldn">${cabClosed.has(key) ? esc(Lp(n, "{0} spool", "{0} spools")) : ""}</span><span class="chev" aria-hidden="true">›</span>`;
 const NARROW_STORAGE = matchMedia("(max-width: 700px)");
 const detailWide = () => /iPhone|iPod/.test(navigator.userAgent) || /Android.*Mobile/.test(navigator.userAgent);
 NARROW_STORAGE.addEventListener?.("change", () => overview && drawStorage());
@@ -66,12 +66,16 @@ function cabGrid(c, slots, dv, attrs = "") {
     return (!beside && c.lower_from && r === c.lower_from && r > 1 ? zone(r, c.rows) : "") +
       (dv !== "front" ? line(r, true, low) : "") + (dv !== "back" ? line(r, false, low) : "");
   }).join("");
-  const gridCls = `grid ${wide ? "cabwide" : "cabnarrow"}`, gridSt = `style="--cols:${c.per_row};--half:${half}"`;
+  // redrawn: what fitCabs found out about the tiles stays (written the way the browser writes it), so an unchanged storage is not worked out anew
+  const old = attrs ? document.getElementById("cab-" + c.key) : null, was = !old ? [] : old.matches(".grid") ? [old] : [...old.children];
+  const kept = (el, names) => names.filter((n) => el?.classList.contains(n)).map((n) => " " + n).join("");
+  const gridSt = `--cols: ${c.per_row}; --half: ${half};`, grid = (i) => { const gw = was[i]?.style.getPropertyValue("--gw");
+    return `class="grid ${wide ? "cabwide" : "cabnarrow"}${kept(was[i], ["tight", "nonum", "nocode"])}" style="${gridSt}${gw ? ` --gw: ${gw};` : ""}"`; };
   return beside
-    ? `<div ${attrs} class="cabbeside" ${gridSt}>` +
-      `<div class="${gridCls}" ${gridSt}>${zone(1, c.lower_from - 1, " uphead")}${rowsHtml(rows.filter((r) => r < c.lower_from))}</div>` +
-      `<div class="${gridCls}" ${gridSt}>${zone(c.lower_from, c.rows)}${rowsHtml(rows.filter((r) => r >= c.lower_from))}</div></div>`
-    : `<div ${attrs} class="${gridCls}" ${gridSt}>${rowsHtml(rows)}</div>`;
+    ? `<div ${attrs} class="cabbeside${kept(old, ["stack"])}" style="${gridSt}">` +
+      `<div ${grid(0)}>${zone(1, c.lower_from - 1, " uphead")}${rowsHtml(rows.filter((r) => r < c.lower_from))}</div>` +
+      `<div ${grid(1)}>${zone(c.lower_from, c.rows)}${rowsHtml(rows.filter((r) => r >= c.lower_from))}</div></div>`
+    : `<div ${attrs} ${grid(0)}>${rowsHtml(rows)}</div>`;
 }
 var FROZEN = false;     // var: drawStorage can run before this line
 // a copy of how it looked lies over the redrawn element and fades out: a crossfade without view transitions (those
@@ -118,7 +122,7 @@ function drawStorage() {
     markPick(); markSel();
     return;
   }
-  patchHtml($("#cabtitle0"), cabs[0] ? esc(cabTitle(cabs[0].key)) + climChip(cabs[0].key) + foldBits(cabs[0].key, cabCount(cabs[0].key)) : "");
+  patchHtml($("#cabtitle0"), cabs[0] ? `<span ${KEYS}>${esc(cabTitle(cabs[0].key))}</span>` + climChip(cabs[0].key) + foldBits(cabs[0].key, cabCount(cabs[0].key)) : "");
   if (cabs[0] && !cabClosed.has(cabs[0].key) && cabs[0].depth === 2) $("#selmode").insertAdjacentHTML("beforebegin", depthSeg(cabs[0]).replace('class="seg', 'id="depth0" class="seg'));
   if (cabs[0] && !cabClosed.has(cabs[0].key)) $("#selmode").insertAdjacentHTML("afterend", viewMenu(cabs[0]).replace('class="moremenu', 'id="view0" class="moremenu'));
   $("#cabtitle0").className = "cabfold" + (cabs[0] && !cabClosed.has(cabs[0].key) ? " open" : "");
@@ -132,7 +136,7 @@ function drawStorage() {
     const shut = cabClosed.has(c.key), wide = c.per_row > 6;
     // every cabinet gets the same view switch (it changes all cabinets at once)
     // grid/list switch only next to open cabinets
-    return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}">${esc(cabTitle(c.key))}${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : depthSeg(c) + `<button class="small selbtn">${L("Select")}</button>` + viewMenu(c) + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace(/cabmode(?=[ "])/, wide ? "cabmode" : "cabmode nodetail")}</span></div>` : "") +
+    return (ci ? `<div class="cabhead"><h2 class="cabfold${shut ? "" : " open"}" data-fold="${esc(c.key)}"><span ${KEYS}>${esc(cabTitle(c.key))}</span>${climChip(c.key)}${foldBits(c.key, cabCount(c.key))}</h2><span class="cabtools">${shut ? "" : depthSeg(c) + `<button class="small selbtn">${L("Select")}</button>` + viewMenu(c) + $("#cabmode").outerHTML.replace(' id="cabmode"', "").replace(/ hidden(="")?/, "").replace(" nodetail", "").replace(/cabmode(?=[ "])/, wide ? "cabmode" : "cabmode nodetail")}</span></div>` : "") +
       cabGrid(c, slots, c.depth === 2 ? depthView(c.key) : "front", `id="cab-${esc(c.key)}" ${shut ? "hidden" : ""}`);
   }).join(""));
   patchHtml($("#overflow"), overview.slots.filter((s) => s.kind === "overflow").map((sl) =>
@@ -154,7 +158,7 @@ function drawStorage() {
   // "Select" next to every open cabinet and the open reserve, so nobody has to scroll up for it
   $("#selmode").hidden = !cabs[0] || cabClosed.has(cabs[0].key);
   $("#ovhead .selbtn").hidden = cabClosed.has("overflow") || !ovN;
-  markPick(); markSel();
+  markPick(); markSel(); hasHl();
   if (panel?.kind === "spool") highlight(panel.spool.slot_id, false, panel.spool.id);
   fitCabs(); markBlocks(); markTidy(); markLocks(); markUnscanned(); tileStops();
 }
@@ -227,6 +231,7 @@ function markBlocks() {
 }
 // wide screens with little room for the cabinet (iPhone Duo unfolded in landscape, camera column beside it):
 // when a slot gets too narrow for the detail text, that cabinet switches to the compact tiles (color and number)
+// (first everything is measured, then changed: in turns the browser would work out the page anew for every storage)
 function fitCabs() {
   // side by side only while every slot stays at least 84 px wide (the full-size slot is 104 px), else stacked as usual
   document.querySelectorAll("#cabs .cabbeside").forEach((b) => {
@@ -234,27 +239,29 @@ function fitCabs() {
     const cols = +getComputedStyle(b).getPropertyValue("--cols") || 1;
     b.classList.toggle("stack", NARROW_STORAGE.matches || ((w - 28) / 2 - 28 - 5 * cols) / cols < 84);
   });
-  if (NARROW_STORAGE.matches) document.querySelectorAll("#cabs .grid.tight").forEach((g) => g.classList.remove("tight"));
-  else document.querySelectorAll("#cabs .grid").forEach((g) => {
-    const w = g.clientWidth; if (!w) return;
-    const cols = +getComputedStyle(g).getPropertyValue("--cols") || 1;
-    g.classList.toggle("tight", (w - 28) / cols < 64);
-  });
+  const grids = [...document.querySelectorAll("#cabs .grid")], measured = grids.map((g) => ({ g, w: g.clientWidth, cols: +g.style.getPropertyValue("--cols") || 1 }));
+  for (const { g, w, cols } of measured) if (NARROW_STORAGE.matches || w) g.classList.toggle("tight", !NARROW_STORAGE.matches && (w - 28) / cols < 64);
   // the tiles' height is calculated from the width of the grid (style.css): Safari does not update it by itself
-  document.querySelectorAll("#cabs .grid").forEach((g) => { const w = g.clientWidth; if (w) g.style.setProperty("--gw", w + "px"); });
-  fitNums();
+  for (const { g, w } of measured) if (w && g.style.getPropertyValue("--gw") !== w + "px") g.style.setProperty("--gw", w + "px");
+  fitNums(measured);
 }
 // compact tiles on small phones (iPhone Duo folded): when a spool number no longer fits its tile,
 // that cabinet shows the colors only instead of cut-off numbers
-function fitNums() {
-  const detail = document.body.classList.contains("cabdetail");
-  document.querySelectorAll("#cabs .grid").forEach((g) => {
-    g.classList.remove("nonum", "nocode");
-    if (detail || g.hidden) return;
-    // the same for the codes of empty slots (they are drawn by the style sheet, so their width is worked out)
-    const free = [...g.querySelectorAll(".slot.free")].sort((a, b) => b.dataset.slot.length - a.dataset.slot.length)[0];
-    if (free?.offsetWidth) g.classList.toggle("nocode", free.dataset.slot.length * .58 * parseFloat(getComputedStyle(free, "::after").fontSize) > free.offsetWidth - 2);
-    for (const n of g.querySelectorAll(".slot .no")) if (n.offsetWidth && (n.scrollWidth > n.clientWidth + 1 || n.offsetWidth > n.parentElement.clientWidth)) { g.classList.add("nonum"); break; }
-  });
+function fitNums(measured) {
+  const detail = document.body.classList.contains("cabdetail"), todo = [];
+  for (const { g, w } of measured) {
+    if (detail || g.hidden) { g.classList.remove("nonum", "nocode"); g._fit = ""; continue; }
+    if (!w) continue;      // not in sight: measured when it is
+    const free = [...g.querySelectorAll(".slot.free")].reduce((a, b) => a && a.dataset.slot.length >= b.dataset.slot.length ? a : b, null), nums = [...g.querySelectorAll(".slot .no")];
+    // the same width, numbers and text size as last time: they fit as they did then
+    const key = [w, g.className.includes("tight"), free?.dataset.slot.length, free && getComputedStyle(free, "::after").fontSize, nums[0] && getComputedStyle(nums[0]).fontSize, ...nums.map((n) => n.textContent)].join();
+    if (g._fit !== key) { g._fit = key; todo.push({ g, free, nums }); }
+  }
+  for (const { g } of todo) g.classList.remove("nonum", "nocode");
+  // the same for the codes of empty slots (they are drawn by the style sheet, so their width is worked out)
+  const code = todo.map(({ free }) => !!free?.offsetWidth && free.dataset.slot.length * .58 * parseFloat(getComputedStyle(free, "::after").fontSize) > free.offsetWidth - 2);
+  todo.forEach(({ g }, i) => g.classList.toggle("nocode", code[i]));
+  const num = todo.map(({ nums }) => nums.some((n) => n.offsetWidth && (n.scrollWidth > n.clientWidth + 1 || n.offsetWidth > n.parentElement.clientWidth)));
+  todo.forEach(({ g }, i) => g.classList.toggle("nonum", num[i]));
 }
 if (window.ResizeObserver) new ResizeObserver(() => fitCabs()).observe($("#cabs"));

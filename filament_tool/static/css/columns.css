@@ -27,7 +27,7 @@ header { padding-top: max(12px, var(--sa-top)); }
   .cabwide .slot { aspect-ratio: 3 / 4; min-height: 0; padding: 2px 1px; border-radius: 5px; justify-content: center; text-align: center; }
   .cabwide .slot .id, .cabwide .slot .nm { display: none; }
   .cabwide .slot .no { font-size: 9px; letter-spacing: -.02em; }
-  .cabwide .slot.free::after { content: attr(data-slot); font-size: 7px; opacity: .6; }
+  .cabwide .slot.free::after { content: attr(data-slot); font-size: 7px; }
   .cabwide .slot.ams::before { content: ""; width: 6px; height: 6px; padding: 0; border-radius: 50%; top: auto; bottom: 2px; right: 2px; }
   /* phones: the "AMS" label covered the color name in the small tiles; a dot instead (the blue outline says the rest) */
   .slot.ams::before { content: ""; width: 7px; height: 7px; padding: 0; border-radius: 50%; top: auto; bottom: 4px; right: 4px; }

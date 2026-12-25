@@ -160,7 +160,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .jog .jt2 { top: 4px; left: 88px; } .jog .jt1 { top: 50px; left: 88px; } .jog .jb1 { bottom: 50px; left: 88px; } .jog .jb2 { bottom: 4px; left: 88px; }
 .jog .jl2 { left: 4px; top: 88px; } .jog .jl1 { left: 50px; top: 88px; } .jog .jr1 { right: 50px; top: 88px; } .jog .jr2 { right: 4px; top: 88px; }
 .jog .jhome { width: 44px; height: 44px; left: 86px; top: 86px; background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.2); }
-.jog .jhome.need { background: var(--accent, #0a84ff); color: var(--on-accent); }
+.jog .jhome.need { background: var(--accent-fill); color: var(--on-fill); }
 .jog .jhome span { display: none; }
 /* it does not know where its axes are yet: Home fills the middle, the arrows around it wait */
 .jog .jhome.need { width: 116px; height: 116px; left: 50px; top: 50px; z-index: 1; align-content: center; gap: 3px; font-size: 15px; font-weight: 600; transition: none; }
@@ -177,7 +177,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
   background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--quiet); }
 .lanst::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
 .lanst.ok { color: var(--good); background: color-mix(in srgb, var(--good) 14%, transparent); }
-.lanst.warn { color: var(--warn); background: color-mix(in srgb, var(--warn) 14%, transparent); }
+.lanst.warn { color: var(--warn-ink); background: color-mix(in srgb, var(--warn) 14%, transparent); }
 /* the control window: live picture on top, X/Y pad with the bed (Z) next to it */
 .ctlcam { position: relative; aspect-ratio: 16 / 9; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 8%, transparent); margin: 2px 0 4px; }
 .ctlcam img { width: 100%; height: 100%; object-fit: cover; display: block; opacity: 0; transition: opacity .3s; }
@@ -200,7 +200,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .dlg p.liab { padding: 10px 12px; border-radius: 12px; color: var(--ink); font-weight: 600; background: color-mix(in srgb, var(--warn) 24%, transparent);
   border: 1.5px solid color-mix(in srgb, var(--warn) 75%, transparent); }
 /* tidy up, step 1: a warning under a switch; the number of free slots next to it */
-.tgl .sub.warntxt { color: var(--warn); }
+.tgl .sub.warntxt { color: var(--warn-ink); }
 .tgl .tglnum { display: inline-flex; align-items: center; gap: 6px; margin-left: 14px; align-self: center; }
 .tgl .tglnum button { width: 30px; height: 30px; min-height: 0; padding: 0; border-radius: 50%; justify-content: center; font-size: 16px; }
 .tgl .tglnum b { min-width: 14px; text-align: center; font-variant-numeric: tabular-nums; }
@@ -217,7 +217,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 @keyframes hlbreath { 50% { scale: .94; } }
 @media (prefers-reduced-motion: reduce) { .slot.hl { animation: none; } }
 /* a spool is chosen: the other tiles step back a little */
-#storage:has(.slot.hl) .slot:not(.hl) { filter: brightness(.55) saturate(.8); }
+#storage.hashl.hashl .slot:not(.hl) { filter: brightness(.55) saturate(.8); }
 /* modes come and go softly: dimming, "show locked slots" fade, the bars of the modes fade in (and out: fadeHide) */
 
 @keyframes barIn { from { opacity: 0; translate: 0 -6px; } }
@@ -233,9 +233,9 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 #overflow .shelf .chip.hl .swatch { box-shadow: 0 0 0 2px var(--card), 0 0 0 4px var(--accent); }
 /* Options › Appearance: the chosen spool without pulsing, the others not dimmed */
 :root.nopulse .slot.hl { animation: none; }
-:root.nodim #storage:has(.slot.hl) .slot:not(.hl) { filter: none; }
+:root.nodim #storage.hashl.hashl .slot:not(.hl) { filter: none; }
 /* an option that does not apply right now (e.g. "pulses" with "Reduce motion") */
-.optrow.off > span { opacity: .45; }
+.optrow.off > span { color: var(--quiet); }
 /* history: the moves of a rearrangement, listed in a window */
 .logbatchlist { list-style: none; margin: 0; padding: 0; max-height: min(60vh, 520px); overflow: auto; }
 .logbatchlist li { display: flex; align-items: center; gap: 10px; padding: 8px 2px; border-top: .5px solid var(--line); }
@@ -270,7 +270,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .calrow input { appearance: none; -webkit-appearance: none; flex: none; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; border: 1.5px solid var(--quiet); background: none; display: grid; place-items: center; cursor: pointer; transition: background .15s, border-color .15s; }
 .calrow input::after { content: ""; width: 5px; height: 10px; margin-top: -3px; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform .15s; }
 .calrow input:checked { background: var(--accent); border-color: var(--accent); } .calrow input:checked::after { transform: rotate(45deg); }
-.calrow input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .calrow:not(:has(:checked)) > span { color: var(--quiet); }
+.calrow input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; } .calrow > input:not(:checked) ~ span { color: var(--quiet); }
 .calcard .ctlcalgo { display: block; width: calc(100% - 28px); margin: 12px 14px 0; min-height: 44px; box-shadow: none; }
 @media (max-width: 480px) { .ctldlg .ctlpair { gap: 4px; } .ctldlg .ctlpair button { flex: 1; min-width: 0; padding-inline: 2px; gap: 2px; font-size: 12px; }
   .ctlopts .optrow:has(select) { display: grid; grid-template-columns: minmax(0, 1fr) auto; } .ctlopts .optrow select { grid-row: 2; grid-column: 1; justify-self: start; } }   /* the sensitivity below its text, which keeps its width */

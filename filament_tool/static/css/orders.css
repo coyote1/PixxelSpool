@@ -21,7 +21,7 @@
 .orderdlg .ordsum b { text-align: right; }
 .orderdlg .ordsum .tot { font-weight: 700; font-size: 16px; border-top: 1px solid var(--line); padding-top: 4px; margin-top: 2px; }
 .orderdlg .ordsum .span2 { grid-column: 1 / -1; margin-top: 4px; }
-.orderdlg .ordsum .owarn { color: var(--warn); }     /* BES-3: more credits used than the balance shows */
+.orderdlg .ordsum .owarn { color: var(--warn-ink); }     /* BES-3: more credits used than the balance shows */
 /* ARC-1: the print files that go when the archive gets less room, each with its size */
 .arcgone { list-style: none; margin: 0 0 8px; padding: 0; max-height: 40vh; overflow-y: auto; }
 .arcgone li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; border-bottom: 1px solid var(--line); }

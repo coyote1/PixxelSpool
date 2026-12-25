@@ -45,13 +45,13 @@
   #tools #layouttool .cedadd { grid-column: 1 / -1; min-height: 0; padding: 10px 14px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; text-align: left; align-items: center; }
   #tools #layouttool .cedadd > :first-child { grid-row: 1 / span 2; margin: 0; width: 34px; height: 34px; font-size: 20px; } #tools #layouttool .cedadd b { align-self: end; } #tools #layouttool .cedadd .sub { align-self: start; }
   #tools .optcard .optrow:has(> .regcur), #tools .optcard .optrow:has(> .seg):has(.ohint), #storeopts .letrow { flex-wrap: wrap; row-gap: 8px; }
-  #tools .optrow:has(> .regcur) > span:first-child, #tools .optcard .optrow:has(> .seg):has(.ohint) > span:first-child, #storeopts .letrow > .cerowt { flex: 1 1 100%; }
+  #tools .optrow > span:first-child:has(~ .regcur), #tools .optcard .optrow > span:first-child:has(~ .seg):has(.ohint), #storeopts .letrow > .cerowt { flex: 1 1 100%; }
 }
 #tools .optcard .optrow > select { width: auto; max-width: 50%; min-height: 36px; padding: 6px 30px 6px 12px; border-radius: 12px; }
 #updatetool .about a { color: var(--accent-ink); text-decoration: none; } #resettool .foldbody > h4:first-child { margin-top: 0; }
 .contplan .controw > button { flex: none; white-space: nowrap; }
-@media (max-width: 480px) { #msgsec .optrow:has(#msgopen) { flex-wrap: wrap; row-gap: 8px; } #msgsec .optrow:has(#msgopen) > span:first-child { flex: 1 1 100%; } }
-@media (max-width: 400px) { #tools .optcard .optrow:has(> .seg), #tools .optcard .optrow:has(> .inline) { flex-wrap: wrap; row-gap: 8px; } #tools .optcard .optrow:has(> .seg) > span:first-child, #tools .optcard .optrow:has(> .inline) > span:first-child { flex: 1 1 96px; } }
+@media (max-width: 480px) { #msgsec .optrow:has(#msgopen) { flex-wrap: wrap; row-gap: 8px; } #msgsec .optrow > span:first-child:has(~ * #msgopen) { flex: 1 1 100%; } }
+@media (max-width: 400px) { #tools .optcard .optrow:has(> .seg), #tools .optcard .optrow:has(> .inline) { flex-wrap: wrap; row-gap: 8px; } #tools .optcard .optrow > span:first-child:has(~ .seg), #tools .optcard .optrow > span:first-child:has(~ .inline) { flex: 1 1 96px; } }
 @media (max-width: 360px) { #contsbox .ceseg { flex-wrap: wrap; border-radius: 18px; } }
 .optwin .optcard + .sub, #authbox .actions + .sub { margin-top: 12px; }
 /* accent color: a row of ready colors, the wheel opens the window with the color wheel */
@@ -71,7 +71,7 @@
 .accside { display: grid; gap: 16px; min-width: 0; }
 .accprev { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 16px; align-items: end; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 0 0 1px var(--lg-edge, var(--line)); }
 .accbars { display: flex; align-items: flex-end; gap: 6px; height: 56px; } .accbars i { flex: 1; max-width: 22px; border-radius: 4px 4px 0 0; background: var(--accent); }
-.accprev .accbtn { padding: 8px 16px; border-radius: 99px; font-weight: 600; font-size: 14px; background: var(--accent); color: var(--on-accent); }
+.accprev .accbtn { padding: 8px 16px; border-radius: 99px; font-weight: 600; font-size: 14px; background: var(--accent-fill); color: var(--on-fill); }
 .accprev .acctxt { color: var(--accent-ink); font-weight: 600; font-size: 14px; } .accprev .badge { justify-self: end; }
 .accside label { display: flex; align-items: center; gap: 12px; margin: 0; font-size: 14px; color: var(--ink); } .accside label > span { flex: none; min-width: 74px; }
 .accside input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; width: 100%; height: 12px; margin: 10px 0; padding: 0; border: 0; border-radius: 99px; background: linear-gradient(90deg, #000, var(--c)); box-shadow: inset 0 0 0 1px rgb(128 128 128 / .3); }
@@ -99,7 +99,7 @@
 #manualtool .inline { display: inline-flex; align-items: center; gap: 8px; color: var(--quiet); } #manualtool .optrow > select { width: auto; max-width: 64%; min-width: 0; margin: 0; }
 #manualtool .optrow #manPrice { width: 104px; margin: 0; padding: 8px 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); font: inherit; text-align: right; }
 :is(#manualtool, #accwin) > .actions { justify-content: flex-end; margin-top: 18px; } #accstd { margin-right: auto; }
-@media (max-width: 700px) { #manualtool .optrow:has(> .seg) { flex-wrap: wrap; row-gap: 10px; } #manualtool .optrow:has(> .seg) > span { flex: 1 1 100%; } }
+@media (max-width: 700px) { #manualtool .optrow:has(> .seg) { flex-wrap: wrap; row-gap: 10px; } #manualtool .optrow > span:has(~ .seg) { flex: 1 1 100%; } }
 @media (max-width: 700px) {
   .accpick { display: grid; grid-template-columns: repeat(8, minmax(0, 34px)); justify-content: space-between; width: 100%; } .accpick button { width: 100%; height: auto; aspect-ratio: 1; }
   #tools .optcard .optrow:not(:has(.ohint)) > select { max-width: 68%; text-overflow: ellipsis; }      /* nothing but a short name beside it: room for "Deutschland" */
@@ -112,7 +112,7 @@
   .ordnew .orditems.ordro .ordf { gap: 6px; } .ordnew .orditems.ordro .ordf :is(.oqv, b) { min-width: 0; }
   .catline h3 > span:first-child { flex: 0 1 auto; min-width: 0; }
 }
-@media (max-width: 480px) { .optrow:has(> #vpname) { flex-wrap: wrap; } .optrow:has(> #vpname) > span { flex: 1 0 100%; } }
+@media (max-width: 480px) { .optrow:has(> #vpname) { flex-wrap: wrap; } .optrow > span:has(~ #vpname) { flex: 1 0 100%; } }
 
 /* the categories: on small screens all six in sight, on the phone the icon above a short name */
 .optnav .osh { display: none; }
@@ -124,7 +124,7 @@
   .optnav button { flex-direction: column; justify-content: center; gap: 3px; min-height: 50px; padding: 5px 1px 4px; border-radius: 19px; font-size: 10.5px; line-height: 1.15; font-weight: 600; letter-spacing: -.01em; text-align: center; }
   .optnav button .osh { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .optnav button .icon { width: 20px; height: 20px; }
-  .optnav button.on { color: var(--accent-ink); }
+  .optnav button.on, .optnav button.on .icon { color: var(--knob-ink); }
   #optnav.slide > .segknob { border-radius: 19px; }
 }
 /* small buttons in a row: on the white of a card they stood white on white, so they are tinted, their word in the accent color */
@@ -157,7 +157,7 @@
 #storeopts select, #letedit select { min-height: 38px; padding: 8px 10px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 #storeopts .cerow + .cerow { border-top: 1px solid var(--line); }
 #tools .foldbody > .optfaq + .optcard { margin-top: 12px; }
-@media (max-width: 420px) { #tools .optcard .optrow:has(> #smBackup) { flex-wrap: wrap; row-gap: 8px; } #tools .optrow:has(> #smBackup) > span { flex: 1 1 100%; } #storeopts .letrow { flex-wrap: nowrap; } }
+@media (max-width: 420px) { #tools .optcard .optrow:has(> #smBackup) { flex-wrap: wrap; row-gap: 8px; } #tools .optrow > span:has(~ #smBackup) { flex: 1 1 100%; } #storeopts .letrow { flex-wrap: nowrap; } }
 #tools #letedit .celist, #tools #letedit .cegrid.lets { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 #tools .optfaq { margin-bottom: 12px; }
 #unitbox .reghead { margin-bottom: 8px; padding-left: 2px; }
@@ -173,7 +173,7 @@
 @media (min-width: 701px) and (max-width: 790px) { .optnav button { padding: 7px 8px; gap: 6px; font-size: 13px; } }
 @media (min-width: 1700px) { #tools .optcat { max-width: 1320px; } }      /* very wide screens: a switch stays near its name */
 .bellbody > ul:empty:last-child { min-height: 90px; }
-@media (max-width: 420px) { :is(.optrow, .ordline):has(> .fwver) > span:first-child { flex: none; } :is(.optrow, .ordline) > .fwver { flex: 1 1 auto; min-width: 0; } }
-@media (max-width: 360px) { #tools .optcard .optrow:has(#setDryDry) { flex-wrap: wrap; row-gap: 6px; } #tools .optcard .optrow:has(#setDryDry) > span:first-child { flex: 1 1 100%; } }
+@media (max-width: 420px) { :is(.optrow, .ordline) > span:first-child:has(~ .fwver) { flex: none; } :is(.optrow, .ordline) > .fwver { flex: 1 1 auto; min-width: 0; } }
+@media (max-width: 360px) { #tools .optcard .optrow:has(#setDryDry) { flex-wrap: wrap; row-gap: 6px; } #tools .optcard .optrow > span:first-child:has(~ * #setDryDry) { flex: 1 1 100%; } }
 .soundtry { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 @media (max-width: 700px) { .soundrow { flex-direction: column; align-items: stretch !important; gap: 8px; } .soundtry { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); } .soundtry button { padding-left: 4px !important; padding-right: 4px !important; } }

@@ -40,7 +40,7 @@
 @media (max-width: 480px) { .ordarcdlg button.primary[data-ox] { display: none; } }
 /* complaints */
 .oinvtag.oclaim { color: var(--quiet); background: color-mix(in srgb, var(--ink) 10%, transparent); }
-.oinvtag.oclaim.open { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.oinvtag.oclaim.open { color: var(--warn-ink); background: color-mix(in srgb, var(--warn) 16%, transparent); }
 .claimlist { margin-bottom: 10px; }
 .claimlist .osec { margin: 2px 2px 6px; font-weight: 600; }
 .claimdlg .clitems { margin-bottom: 10px; }
@@ -54,7 +54,7 @@
 .partdlg .ptmount { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 .partdlg .ptmount select, .partdlg .ptmount input { width: auto; flex: 1 1 8em; }
 .partdlg .osec { margin: 12px 2px 6px; font-weight: 600; }
-.partdlg .warntxt { color: var(--warn); }
+.partdlg .warntxt { color: var(--warn-ink); }
 @media (max-width: 480px) { .partdlg button[data-ox]:not(.primary, .sheetx) { display: none; } }
 @media (max-width: 480px) { :is(.partdlg, .claimdlg) .kpick { white-space: normal; font-size: 17px; line-height: 1.2; text-align: left; } }
 .credhist .chtext { width: 100%; min-height: 12em; font: inherit; font-size: 13px; }

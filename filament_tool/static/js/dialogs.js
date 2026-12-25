@@ -161,13 +161,15 @@ function winOpen(wrap, box, o = {}) {
 // then(f): f(value) when it closes; gone: once it has faded out; close(value, true): without fading
 const WINX = () => `<button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>`;
 function winFrame(cls, html, o = {}) {
+  // a double tap on a button that asks the server first: the same window again right after the first takes its place
+  const sig = cls + html, was = winTop()?._win; if (was?.sig === sig && performance.now() - was.at < 1500) was.close(undefined, true);
   const wrap = document.createElement("div"); wrap.className = "dlgwrap" + (o.layer ? " " + o.layer : "");
   wrap.innerHTML = `<div class="dlg ${cls}" role="dialog" aria-modal="true"${o.name ? ` aria-label="${esc(o.name)}"` : ""}>${o.x ? WINX() : ""}${html}</div>`;
   document.body.append(wrap);
   requestAnimationFrame(() => wrap._gone || wrap.classList.add("in"));
   let after, t;
   const end = () => { clearTimeout(t); if (wrap.isConnected) { w.gone?.(); wrap.remove(); } };
-  const w = wrap._win = { wrap, box: wrap.firstElementChild, then: (f) => { after = f; }, close: (v = o.none ?? null, now = false) => {
+  const w = wrap._win = { wrap, sig, at: performance.now(), box: wrap.firstElementChild, then: (f) => { after = f; }, close: (v = o.none ?? null, now = false) => {
     if (!wrap._gone) { release(); wrap.classList.remove("in"); t = setTimeout(end, 180); after?.(v); }
     if (now) end();
   } };

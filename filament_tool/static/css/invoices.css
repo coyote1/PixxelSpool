@@ -10,7 +10,7 @@
 .ordnew .ordinvmsg .oinvok { display: block; }
 .ordnew .ordinvmsg p { margin: 4px 0; }
 .ordnew .ordinvmsg button { margin-top: 8px; }
-.ordnew .ordinvmsg .owarn { color: var(--warn); margin: 10px 0 0; }
+.ordnew .ordinvmsg .owarn { color: var(--warn-ink); margin: 10px 0 0; }
 .ordnew .ordinvmsg > p.sub:only-child { margin: 10px 0 0; }
 /* two columns: the lines on the left, the invoice, shipping, credits and total on the right */
 .dlg.orderdlg.ordnew { width: min(1000px, 100%); }
@@ -99,13 +99,13 @@
 
 /* credits earned estimated from the invoice (it does not say them): orange until someone types a number */
 .ordnew .oearn .oest { display: none; margin-left: 4px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600;
-  color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+  color: var(--warn-ink); background: color-mix(in srgb, var(--warn) 16%, transparent); }
 .ordnew .oearn.est { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
 .ordnew .oearn.est .oest { display: inline-block; }
-.ordnew .oearn.est input { color: var(--warn); }
+.ordnew .oearn.est input { color: var(--warn-ink); }
 /* more credits used than PixxelSpool knows of: the tile shows it right away */
 .ordnew .ordkpis .kpi.over { box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--warn) 70%, transparent); background: color-mix(in srgb, var(--warn) 8%, transparent); }
-.ordnew .kpi.over input, .ordnew .kpi.over input:focus { color: var(--warn); border-bottom-color: var(--warn); }
+.ordnew .kpi.over input, .ordnew .kpi.over input:focus { color: var(--warn-ink); border-bottom-color: var(--warn); }
 .ordnew .ordsum .ocrcmp { display: flex; justify-content: flex-start; }
 /* "Edit order" in the same window: the order day over the money tiles, spools that came in already marked on their line */
 .ordnew .ordkpis.oa-kpis .kpi.odate { grid-column: 1 / -1; }
@@ -221,7 +221,7 @@
 .ordarcdlg .ordarc > .ordlist > .crnote { padding: 14px; }
 @media (max-width: 600px) { .ordarcdlg .ordarc > .arckpis { gap: 8px; } .ordarcdlg .ordarc > .arckpis .kpi { padding: 10px 12px; } }
 /* an invoice attached but not read (another shop, a delivery note …): orange instead of green */
-.ordrow .oinvtag.unread, .orderdlg .oinvtag.unread { color: var(--warn); background: color-mix(in srgb, var(--warn) 16%, transparent); }
+.ordrow .oinvtag.unread, .orderdlg .oinvtag.unread { color: var(--warn-ink); background: color-mix(in srgb, var(--warn) 16%, transparent); }
 .ordinv b .oinvtag.unread { margin-left: 6px; vertical-align: 2px; }
 /* a file name in a dialog: long names wrap instead of running out of the window */
 .askdlg .dlgfile { font-weight: 600; overflow-wrap: anywhere; word-break: break-word; }

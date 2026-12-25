@@ -23,7 +23,7 @@ button.stbar:hover { background: color-mix(in srgb, var(--ink) 4%, transparent);
 .dense .stcol i { width: calc(100% - 2px); border-radius: 2px 2px 0 0; } .stcol i.nil { min-height: 0; }
 .stplot.has .stbar:not(.on) i { opacity: .32; }
 .stcol em { position: absolute; bottom: calc(100% + 3px); left: 50%; transform: translateX(-50%); font-style: normal; font-size: 11.5px; font-weight: 600; line-height: 14px; color: var(--ink); white-space: nowrap; }
-.stlab { height: 34px; box-sizing: border-box; padding-top: 5px; font-size: 11px; line-height: 13px; text-align: center; white-space: nowrap; display: flex; flex-direction: column; align-items: center; } .stlab small { font-size: 10px; opacity: .8; } .stbar.on .stlab { color: var(--ink); font-weight: 600; }
+.stlab { height: 34px; box-sizing: border-box; padding-top: 5px; font-size: 11px; line-height: 13px; text-align: center; white-space: nowrap; display: flex; flex-direction: column; align-items: center; } .stlab small { font-size: 10px; } .stbar.on .stlab { color: var(--ink); font-weight: 600; }
 .ovcard .stplot { height: 150px; }
 @container (max-width: 330px) { .stplot:has(> .stbar:nth-of-type(9)) > .stbar:nth-last-child(even) .stlab { visibility: hidden; } .stcol em { font-size: 10.5px; } }      /* every other month */
 @container (max-width: 270px) { .stcol em { font-size: 9.5px; } }

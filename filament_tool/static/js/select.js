@@ -6,9 +6,11 @@ function markSel() {
   document.querySelectorAll("#storage .sel").forEach((e) => e.classList.remove("sel"));
   document.body.classList.toggle("selecting", selMode);
   document.querySelectorAll("#storage .selbtn").forEach((b) => { b.classList.toggle("on", selMode); b.textContent = selMode ? L("Cancel") : L("Select"); });
-  const bar = $("#selbar");
+  const bar = $("#selbar"), tiles = document.querySelectorAll("#storage [data-spool]");
+  if (!selMode) for (const e of tiles) (e.matches("[role=button]") ? e : e.querySelector("[data-key]"))?.removeAttribute("aria-pressed");
   if (!selMode) { fadeHide(bar); return; }
   fadeShow(bar);
+  for (const e of tiles) (e.matches("[role=button]") ? e : e.querySelector("[data-key]"))?.setAttribute("aria-pressed", sel.has(e.dataset.spool));
   for (const id of sel) document.querySelectorAll(`#storage [data-spool="${id}"]`).forEach((e) => e.classList.add("sel"));
   const n = sel.size, h0 = bar.offsetHeight, x = bar.querySelector(".selacts")?.scrollLeft || 0;
   bar.innerHTML = `<b>${n ? Lp(n, "{0} spool selected", "{0} spools selected") : L("Tap spools to select them")}</b>
@@ -20,7 +22,7 @@ function markSel() {
   if (h0) keepPlace(bar, bar.offsetHeight - h0);
   bar.querySelectorAll("[data-bulk]").forEach((b) => (b.onclick = () => bulkAct(b.dataset.bulk)));
 }
-async function bulkAct(act) {
+const bulkAct = onceAtATime(async (act) => {
   if (act === "cab") {      // in the list: what the filter and the search show, like the rows tapped by hand
     const list = $("#spoollist");
     if (list?.offsetParent) list.querySelectorAll("[data-spool]").forEach((e) => sel.add(e.dataset.spool));
@@ -67,11 +69,13 @@ async function bulkAct(act) {
     await refresh();
   } catch (e) { toast(tr(e.message)); }
   markSel();
-}
+});
 document.addEventListener("click", (e) => { if (!e.target.closest("#storage .selbtn")) return;
   selMode = !selMode; if (!selMode) sel.clear(); pick = null; markPick(); markSel(); });
+// a slot is marked: the others are dimmed (option). A class instead of :has(.slot.hl): that made every change on the page restyle all tiles
+const hasHl = () => $("#storage").classList.toggle("hashl", !!document.querySelector("#storage .slot.hl"));
 function highlight(slotId, scroll = true, spoolId = null) {
-  document.querySelectorAll(".hl").forEach((e) => e.classList.remove("hl"));
+  document.querySelectorAll(".hl").forEach((e) => e.classList.remove("hl")); hasHl();
   if (!slotId && spoolId == null) return;
   // #177: the slot is in a row the grid does not show right now: show both rows
   if (slotId && $("#spoollist").hidden && !document.querySelector(`[data-slot="${CSS.escape(slotId)}"]`)) {
@@ -83,7 +87,7 @@ function highlight(slotId, scroll = true, spoolId = null) {
     : slotId && document.querySelector(`[data-slot="${CSS.escape(slotId)}"]`);
   // a tile already in view stays where it is (tapping one did not move the page each time); the card on a phone covers the
   // lower part, there the tile goes right below the header, above the card
-  if (!el) return; el.classList.add("hl"); if (!scroll || view !== "storage") return;
+  if (!el) return; el.classList.add("hl"); hasHl(); if (!scroll || view !== "storage") return;
   const r = el.getBoundingClientRect(), head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headh")) || 64;
   if (sheetMode()) { const card = strip.el.card.hidden ? innerHeight * .3 : strip.el.card.offsetTop; if (r.top < head || r.bottom > card) scrollBy({ top: r.top - head - Math.max(8, (card - head - r.height) / 2), behavior: "smooth" }); }
   else if (r.top < head || r.bottom > innerHeight - 8) el.scrollIntoView({ behavior: "smooth", block: "center" });
@@ -131,7 +135,8 @@ function logDay(ts) {
 const LOG_BATCH = 5, LOG_MOVES = new Set(["moved", "swapped", "to_reserve", "to_live"]);
 let logBatches = [];
 async function drawLog() {
-  const all = await api("api/events/recent"), items = [], at = (e) => new Date(e.ts.replace(" ", "T")).getTime();
+  const all = await api("api/events/recent").catch(() => null); if (!all) return;      // no answer: the list stays as it is
+  const items = [], at = (e) => new Date(e.ts.replace(" ", "T")).getTime();
   for (let i = 0; i < all.length;) {
     let j = i;
     if (LOG_MOVES.has(all[i].action)) while (j + 1 < all.length && LOG_MOVES.has(all[j + 1].action) && at(all[j]) - at(all[j + 1]) <= 180000) j++;

@@ -78,7 +78,7 @@ aside#panel dd.fit.short .ago { display: none; }
 #storage .cabfold .foldn { font-weight: 400; color: var(--quiet); text-transform: none; letter-spacing: 0; font-size: 13px; }
 #storage .cabfold .foldn:empty { display: none; }
 #overflow[hidden], #cabs .grid[hidden] { display: none !important; }
-.hum-ok { color: var(--good); font-weight: 600; } .hum-warn { color: var(--warn); font-weight: 600; } .hum-bad { color: var(--bad); font-weight: 600; }
+.hum-ok { color: var(--good); font-weight: 600; } .hum-warn { color: var(--warn-ink); font-weight: 600; } .hum-bad { color: var(--bad); font-weight: 600; }
 /* status: occupancy bar (also small in the button) and connection list */
 .capbar { display: inline-block; width: 34px; height: 6px; border-radius: 3px; background: var(--empty); overflow: hidden; vertical-align: middle; }
 .capbar i { display: block; height: 100%; border-radius: 3px; transition: width .4s ease; }
@@ -87,9 +87,9 @@ aside#panel dd.fit.short .ago { display: none; }
 .capbar { display: inline-flex; } .capbar i { flex: none; }
 /* ordered colors that still need a slot: hatched in the level color, right after the used part */
 .capbar i.ord { border-radius: 0 3px 3px 0; background: repeating-linear-gradient(-45deg, currentColor 0 2px, transparent 2px 5px) !important; opacity: .75; }
-.capbar.ok { color: var(--good); } .capbar.warn { color: var(--warn); } .capbar.bad { color: var(--bad); }
+.capbar.ok { color: var(--good); } .capbar.warn { color: var(--warn-ink); } .capbar.bad { color: var(--bad); }
 
-.cap-ok { color: var(--good); } .cap-warn { color: var(--warn); } .cap-bad { color: var(--bad); }
+.cap-ok { color: var(--good); } .cap-warn { color: var(--warn-ink); } .cap-bad { color: var(--bad); }
 .statsbody { width: 310px; padding: 14px 16px 8px; }
 .capsec { padding-bottom: 10px; border-bottom: 1px solid var(--line); }
 .caprow { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; color: var(--ink); }
@@ -101,7 +101,7 @@ aside#panel dd.fit.short .ago { display: none; }
 .capsec > p.sub { margin: 8px 0 0; font-size: 12px; }
 .statsbody ul.conns, #navstatus ul.conns { list-style: none; margin: 0; padding: 8px 0 4px; }
 ul.conns li.conn { display: flex; align-items: center; gap: 8px; padding: 4px 0; color: var(--ink); font-size: 13px; }
-ul.conns li.conn .sub { margin: 0; font-size: 12px; text-align: right; }
+ul.conns li.conn .sub { margin: 0; color: color-mix(in srgb, var(--quiet) 70%, var(--ink)); font-size: 12px; text-align: right; }
 ul.conns .dot, .statsfold .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--quiet); flex: none; }
 ul.conns .dot.ok { background: var(--good); } ul.conns .dot.bad { background: var(--bad); } ul.conns .dot.warn { background: var(--warn); }
 #navstatus .capsec { padding: 8px 0 10px; }

@@ -59,10 +59,10 @@ body.locked .dlgwrap { z-index: 950; }   /* the new recovery code after "Forgot 
 .donate .dnico { flex: none; width: 28px; height: 28px; margin-left: 0; border-radius: 50%; display: grid; place-items: center; position: relative; z-index: 1;
   background: var(--lg-strong); border: 1px solid var(--lg-edge); color: var(--quiet); }
 .donate .dnico .icon { width: 15px; height: 15px; }
-.donate li.now .dnico { background: var(--accent); border-color: transparent; color: var(--on-accent); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent); }
+.donate li.now .dnico { background: var(--accent-fill); border-color: transparent; color: var(--on-fill); box-shadow: 0 4px 12px color-mix(in srgb, var(--accent) 40%, transparent); }
 .donate .dnname { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; font-size: 15px; margin-top: 3px; }
 .donate .dngoals .sub { display: block; margin-top: 2px; font-size: 13px; line-height: 1.35; }
-.donate .goalnow { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 650; background: var(--accent); color: var(--on-accent); }
+.donate .goalnow { display: inline-block; padding: 2px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 650; background: var(--accent-fill); color: var(--on-fill); }
 .donate .links { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 0 0 10px; }
 .donate .links .btn { justify-content: center; gap: 7px; padding: 12px 14px; font-size: 15.5px; font-weight: 600; border-radius: 99px; }
 .donate .links .btn .icon { width: 18px; height: 18px; }

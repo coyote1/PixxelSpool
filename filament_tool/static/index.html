@@ -37,9 +37,9 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
   <span id="ha" class="pill" title="">HA …</span>
   <div class="search">
     <svg class="sico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-    <input id="q" type="search" autocomplete="off">
+    <input id="q" type="search" autocomplete="off" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
     <button id="qclear" class="qclear" type="button" hidden aria-label="Clear search" title="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
-    <ul id="results" hidden></ul>
+    <ul id="results" role="listbox" aria-label="Search" hidden></ul>
   </div>
   <div id="bell" class="bell"><button class="bellbtn" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><i class="badge" hidden></i></button><div class="bellbody"></div></div>
   <button id="burger" class="burger" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
@@ -67,9 +67,9 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="cabhead"><h2 id="cabtitle0"></h2><span class="cabtools"><span id="ordmenu" class="moremenu ordmenu" hidden></span><button id="selmode" class="small selbtn">Select</button><div id="cabmode" class="seg cabmode"><button data-mode="compact" data-t="viewCompact"></button><button data-mode="detail" data-t="viewDetail"></button><button data-mode="list" data-t="viewList"></button></div></span></div>
     <div id="cabs"></div>
     <div id="spoollist" class="spoollist" hidden></div>
-    <div class="cabhead" id="ovhead"><h2 class="cabfold" data-fold="overflow"><span data-t="overflowTitle"></span><span class="foldn" id="overflown"></span><span class="chev">›</span></h2><span class="cabtools"><button class="small selbtn">Select</button></span></div><div id="overflow" class="shelves"></div>
+    <div class="cabhead" id="ovhead"><h2 class="cabfold" data-fold="overflow"><span role="button" tabindex="0" data-key data-t="overflowTitle"></span><span class="foldn" id="overflown"></span><span class="chev" aria-hidden="true">›</span></h2><span class="cabtools"><button class="small selbtn">Select</button></span></div><div id="overflow" class="shelves"></div>
     <div id="climate" class="tool insight foldbox" hidden></div>
-    <div id="logwrap" class="foldbox"><h2 class="fold" id="logfold"><span data-t="history"></span><span class="chev">›</span></h2><ul id="log" class="log"></ul></div>
+    <div id="logwrap" class="foldbox"><h2 class="fold" id="logfold"><span role="button" tabindex="0" data-key data-t="history"></span><span class="chev" aria-hidden="true">›</span></h2><ul id="log" class="log"></ul></div>
   </section>
   <section id="reorg" hidden>
     <p class="sub" data-t="reorgIntro"></p>
@@ -465,7 +465,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <p class="sub">PixxelSpool messages for troubleshooting, newest first. Access codes, tokens and passwords are redacted, in the export too.</p>
       <div class="optcard"><div class="optrow"><span>Detailed log<small class="ohint">For troubleshooting: also records printer data, reader scans and every change. Switch it off again afterwards.</small></span><label class="tgl"><input type="checkbox" role="switch" id="logdet" aria-label="Detailed log"><span class="tglui" aria-hidden="true"></span></label></div></div>
       <div class="logbar"><div class="seg on-always" id="loglvl"><button data-lvl="">All</button><button data-lvl="WARNING">Warnings and up</button><button data-lvl="ERROR">Error</button></div>
-        <input id="logq" type="search" placeholder="Filter…" autocomplete="off"><button class="small" id="logreload">Refresh</button><a class="btn small" id="logdl" href="api/logs/download" download>Export</a><a class="btn small bugbtn" href="https://github.com/__PM_REPO__/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Report a bug</a></div>
+        <input id="logq" type="search" placeholder="Filter…" aria-label="Filter…" autocomplete="off"><button class="small" id="logreload">Refresh</button><a class="btn small" id="logdl" href="api/logs/download" download>Export</a><a class="btn small bugbtn" href="https://github.com/__PM_REPO__/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Report a bug</a></div>
       <p class="sub">Report a bug opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.</p>
       <div id="logbox" class="logbox"></div>
     </div>
@@ -593,6 +593,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     </div>
   </section>
   <section id="print" hidden>
+    <h2 class="vh">Jobs</h2>
     <div class="jobtiles"><div id="printbtns" class="catbtns"></div><div id="printbar"></div></div>
     <div id="jobprint" class="tool jobnote"></div>
     <div id="pqueue" class="tool qcard"></div>
@@ -614,7 +615,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div id="tmfout"></div>
     </div>
     <div id="imgpick" class="tool foldbox">
-      <h3 class="fold" id="imgfold">Color from picture <span class="sub foldsum" id="imgsum"></span><span class="chev">›</span></h3>
+      <h3 class="fold" id="imgfold"><span role="button" tabindex="0" data-key>Color from picture</span> <span class="sub foldsum" id="imgsum"></span><span class="chev" aria-hidden="true">›</span></h3>
       <div class="foldbody">
         <div id="imgempty"></div>
         <div class="imgctl" id="imgctl" hidden>
@@ -643,13 +644,15 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     </div>
   </section>
   <section id="statsview" hidden>
-    <div class="seg-chips stattabs" id="stattabs" role="tablist">
+    <h2 class="vh">Statistics</h2>
+    <div class="seg-chips stattabs" id="stattabs" role="tablist" aria-label="Show">
       <button data-st="overview" role="tab">Overview</button><button data-st="usage" role="tab">Usage</button><button data-st="money" role="tab">Costs</button><button data-st="power" role="tab" hidden>Electricity</button><button data-st="prints" class="stgo">Prints</button>
     </div>
     <div id="statbar" class="statbar" hidden><div id="statrange" class="statrange"></div><div id="statprn" class="statprn"></div></div>
     <div id="statsbox"><div data-sv="overview" id="stoverview"><div class="skel" aria-hidden="true"><i class="w"></i><i></i><i></i><i></i><i class="t"></i><i class="t"></i></div></div><div data-sv="usage" id="stusage" hidden></div><div data-sv="money" id="stmoney" hidden></div><div data-sv="power" id="stpower" hidden></div></div>
   </section>
   <section id="shop" hidden>
+    <h2 class="vh">Shopping</h2>
     <div id="shopkpis" class="shopkpis"></div>
     <div class="shopacts">
       <button type="button" class="primary" id="shopNew"><span class="ico" data-ico="plus"></span><span>Record an order</span></button>
@@ -707,7 +710,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div class="cattop"><h2>Colors</h2>
         <div class="seg on-always" id="catview"><button type="button" data-cv="lines">Lines</button><button type="button" data-cv="hue">Color tone</button></div>
         <button type="button" id="catfoldall" class="small" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></svg><svg class="icon un" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg></button>
-        <div class="catsearch"><input id="catq" type="search" placeholder="Search color or number" autocomplete="off" spellcheck="false">
+        <div class="catsearch"><input id="catq" type="search" placeholder="Search color or number" aria-label="Search color or number" autocomplete="off" spellcheck="false">
           <button type="button" id="catmorebtn" class="small" aria-controls="catmore" aria-expanded="false">Filter</button></div></div>
       <div class="catfilters seg-chips" id="catstate" role="radiogroup" aria-label="Show">
         <button data-cst="" class="on">All</button><button data-cst="stock">In stock</button><button data-cst="missing">Missing</button>

@@ -42,7 +42,7 @@
 .offrow[hidden] { display: none; }
 .offrow input, .offrow select { width: 100%; min-width: 0; box-sizing: border-box; min-height: 38px; padding: 8px 10px; font: inherit; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .optfoot > #ofSave { margin-left: auto; }
-@media (max-width: 360px) { .optcard .optrow:has(> .inline) { flex-wrap: wrap; } .optcard .optrow:has(> .inline) > span:first-child { flex: 1 0 100%; } }
+@media (max-width: 360px) { .optcard .optrow:has(> .inline) { flex-wrap: wrap; } .optcard .optrow > span:first-child:has(~ .inline) { flex: 1 0 100%; } }
 #mintool .actions + .optrow { margin-top: 14px; }
 /* sensors: a wide list to pick from, the limits below it only while a sensor is picked */
 .optcard .optrow[hidden] { display: none; }

@@ -74,7 +74,7 @@ function scSlot(p, t, solo) {
 function scUnit(p, [u, ts], units) {
   const own = ts.filter((t) => u !== "~" || srRoll(t)), solo = own.length === 1, ams = units.filter(([x]) => x !== "~");
   const name = u === "~" ? L(own.length > 1 ? "External spools" : "External spool") : ams.length === 1 && PAGE_KIND[ts[0].kind] || tr(u);
-  return `<div class="scunit${solo ? " solo" : ""}"><h5>${esc(name)}${u === "~" ? "" : amsHum(ts) + amsDry(p.id, u, ts)}</h5><div class="scbars">${own.map((t) => scSlot(p, t, solo)).join("")}</div></div>`;
+  return `<div class="scunit${solo ? " solo" : ""}"><h5 aria-level="3">${esc(name)}${u === "~" ? "" : amsHum(ts) + amsDry(p.id, u, ts)}</h5><div class="scbars">${own.map((t) => scSlot(p, t, solo)).join("")}</div></div>`;
 }
 function scJob(p) {
   const low = (overview?.jobs || []).some((j) => j.printer === p.id && j.active && j.rows.some((r) => r.state === "tight" || r.state === "short"));

@@ -54,11 +54,11 @@ img.printerpic { object-fit: contain; border-radius: 6px; }
                  padding: 9px 12px; font-size: 15px; color: var(--quiet); }
 @media (hover: hover) { .optnav button:hover { background: var(--empty); color: var(--ink); } }
 .optnav button.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px var(--line); }
-.optnav button.on .icon { color: var(--accent-ink); }
+.optnav button.on .icon { color: var(--knob-ink, var(--accent-ink)); }
 #tools h2.optgroup { margin: 0 0 10px; }
 .optsearching #tools h2.optgroup { margin-top: 20px; }
 .optsearching #tools .optcat:not([hidden]) ~ .optcat h2.optgroup { margin-top: 20px; }
-body:not(.optsearching) #tools h2.optgroup { display: none; }
+body:not(.optsearching) #tools h2.optgroup { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }      /* the category is chosen above; screen readers still find the heading */
 .optnone { padding: 20px 0; }
 #tools .oico { display: inline-flex; color: var(--quiet); }
 #tools .tool > h3.otitlerow { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
@@ -93,7 +93,7 @@ body:not(.optsearching) #tools h2.optgroup { display: none; }
 .logline .lts, .logline .lnm { color: var(--quiet); white-space: nowrap; }
 .logline .llv { font-weight: 600; min-width: 56px; }
 .logline .lmsg { white-space: pre-wrap; overflow-wrap: anywhere; }
-.logline.debug .llv { color: var(--quiet); font-weight: 400; } .logline.warning .llv { color: var(--warn); } .logline.error .llv, .logline.critical .llv { color: var(--bad); }
+.logline.debug .llv { color: var(--quiet); font-weight: 400; } .logline.warning .llv { color: var(--warn-ink); } .logline.error .llv, .logline.critical .llv { color: var(--bad); }
 @media (max-width: 600px) { .logline { grid-template-columns: auto 1fr; gap: 2px 8px; } .logline .lnm { display: none; } .logline .lmsg { grid-column: 1 / -1; } }
 #tools .tool.optfold { padding-top: 12px; padding-bottom: 12px; margin-bottom: 8px; }
 #tools .tool.optfold > h3.fold { margin: 0; }

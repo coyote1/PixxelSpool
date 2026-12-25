@@ -86,7 +86,7 @@ function drawBrands() {
   const form = f ? `<div class="brandform">
       <div class="optgrid">
         <span class="sub">${L("Brand")}</span><input id="bfBrand" value="${esc(f.brand || "")}" placeholder="${esc(L("e.g. Sunlu, eSun, Polymaker …"))}">
-        <span class="sub">${L("Material")}</span><select id="bfMat">${d.materials.map((m) => `<option ${m === f.material ? "selected" : ""}>${esc(m)}</option>`).join("")}</select>
+        <span class="sub">${L("Material")}</span><select id="bfMat">${d.materials.map((m) => `<option value="${esc(m)}"${m === f.material ? " selected" : ""}>${esc(L(m))}</option>`).join("")}</select>
         <span class="sub">${L("Suffix (optional)")}</span><input id="bfExtra" value="${esc(f.extra || "")}" placeholder="${esc(L("e.g. Silk, Matte, HS"))}">
         <span class="sub" title="${esc(L("For tidying up by color: which colors stand together as a block"))}">${L("Finish")}</span><select id="bfLook">${lookOpts(f.look, L("From the name"))}</select>
         <span class="sub">${L("Filament per spool")}</span><span class="inline"><input id="bfNet" type="number" inputmode="decimal" step="any" value="${inW(f.net_g ?? 1000)}"> ${WSYM()}</span>

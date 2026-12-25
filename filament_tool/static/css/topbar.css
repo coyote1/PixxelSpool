@@ -9,9 +9,7 @@
   :root:root body header .search { flex: 0 0 auto; width: min(460px, 38vw); max-width: none; margin-left: auto;
     transition: width .48s cubic-bezier(.3, 1.25, .5, 1); }
   :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) input {
-    height: 40px; padding: 0 !important; cursor: pointer; color: transparent; }
-  :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) input::placeholder {
-    color: transparent; }
+    height: 40px; padding: 0 !important; cursor: pointer; color: transparent; -webkit-text-fill-color: transparent; }      /* the fill color: its placeholder too */
   :root:root body header .search:not(:focus-within):not(:has(input:not(:placeholder-shown))):not(:has(#results:not([hidden]))) .sico {
     left: 11px; color: var(--ink); }
   :root:root body header .search input { height: 40px; }
@@ -92,7 +90,7 @@ a.statlink[data-goupd] { color: var(--good); }
     padding: 0 16px 0 14px; font-size: 14px; border-radius: 99px; color: var(--ink); gap: 7px; }
   :root:root body header #stats .statsfold:hover,
   :root:root body header #stats.open .statsfold { background: var(--lg-knob) !important; }
-  :root:root body header #stats .statsfold .chev { opacity: .5; font-size: 12px; }
+  :root:root body header #stats .statsfold .chev { opacity: .85; font-size: 12px; }
   /* the divider in the middle of the gap between the Status pill and the first tab: 4px, divider, 4px */
   :root:root body header #stats::after { top: 12px; bottom: 12px; right: -5px; opacity: .25; }
   :root:root body header .tabs { padding-left: 9px; }

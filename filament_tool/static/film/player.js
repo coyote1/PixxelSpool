@@ -10,9 +10,9 @@ Film.mount = (host, name) => {
   host.innerHTML = `<div class="pi-stage"><div class="pf" role="img" aria-label="${esc(L("Animated tour of PixxelSpool"))}">${Film.defs}</div>
       <div class="pi-end" hidden><span class="pi-check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12.5l4 4 8-9"/></svg></span><b>${esc(L("That's it!"))}</b></div></div>
     <p class="pi-cap" aria-live="polite"></p>
-    <div class="pi-ctl"><button type="button" data-c="prev"><svg viewBox="0 0 24 24"><path d="M14.5 6l-6 6 6 6"/></svg></button>
-      <button type="button" data-c="pause" class="big"><svg viewBox="0 0 24 24"><path class="ico-pause" d="M9 6.5v11M15 6.5v11"/><path class="ico-play" d="M8.5 6.2v11.6L18 12z"/><path class="ico-again" d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.5H9"/></svg></button>
-      <button type="button" data-c="next"><svg viewBox="0 0 24 24"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
+    <div class="pi-ctl"><button type="button" data-c="prev"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6l-6 6 6 6"/></svg></button>
+      <button type="button" data-c="pause" class="big"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="ico-pause" d="M9 6.5v11M15 6.5v11"/><path class="ico-play" d="M8.5 6.2v11.6L18 12z"/><path class="ico-again" d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.5H9"/></svg></button>
+      <button type="button" data-c="next"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 6l6 6-6 6"/></svg></button></div>
     <nav class="pi-bars" aria-label="${esc(L("Chapters"))}">${film.scenes.map((s, k) => `<button type="button" title="${esc(s.name)}" aria-label="${esc(L("Chapter {0}: {1}", k + 1, s.name))}" style="flex-grow:${s.to - s.from}"><i><b></b></i></button>`).join("")}</nav>`;
   const $ = (c) => host.querySelector(c), pf = $(".pf"), stage = $(".pi-stage"), cap = $(".pi-cap"), end = $(".pi-end"), bars = [...host.querySelectorAll(".pi-bars button")], big = $('[data-c="pause"]');
   const name1 = (b, s) => { b.title = s; b.setAttribute("aria-label", s); }; name1($('[data-c="prev"]'), L("One step back")); name1($('[data-c="next"]'), L("One step forward"));

@@ -47,6 +47,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Die Glocke** ordnet nach Heute, Gestern und Früher. Was am selben Tag mehrmals kam, steht nur einmal da.
 - **Texte in allen Sprachen** durchgesehen: ein Wort je Sache, klarere Sätze, besonders auf Spanisch, Französisch und Niederländisch.
 - **Mit der Tastatur:** Pfeiltasten gehen durchs Lager, Tab bleibt im offenen Fenster, und nach dem Schließen bist du wieder an derselben Stelle.
+- **Besser lesbar und bedienbar:** mehr Kontrast bei Texten und Knöpfen, größere Flächen für den Finger und Ansagen für Bildschirmleser. „Kontrast erhöhen“ und „Transparenz reduzieren“ am Gerät wirken auch hier.
 - **Einrichtungsassistent:** Schritt für Schritt, zuerst Lager und Drucker. Nach einem Neuladen geht es dort weiter, wo du warst.
 - **Optionen am Handy** zeigen alle sechs Bereiche auf einen Blick, Einkauf, Farben und Statistik passen in jede Breite. „Heute“ zeigt am Handy die zwei wichtigsten Hinweise, den Rest mit einem Tipp.
 - **Feuchte-Grenze des AMS:** Das Feld erklärt sich selbst. Leer heißt, das geladene Material entscheidet.
@@ -76,6 +77,12 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Voller Speicher:** PixxelSpool sagt es klar, statt halbe Dateien zu hinterlassen, auch beim Zurückgehen nach einem Update.
 - **Sicherungen** werden ganz wiederhergestellt oder gar nicht. Scheitert die nächtliche, steht das in der Glocke, und die im Netzwerk läuft trotzdem.
 - **Updates:** Zwei Geräte können nicht mehr gleichzeitig eines starten, und ein geplanter Druck geht beim ersten Start danach nicht mehr ohne Meldung verloren.
+- **Doppelt getippt:** Ein schneller zweiter Tipp speichert, bucht oder druckt nichts mehr zweimal, auch wenn der Server langsam ist.
+- **Viele offene Tabs:** Der siebte blieb weiß. Jetzt halten nur die sichtbaren eine Verbindung.
+- **Warteschlange:** Scheitert ein Druck vor der ersten Schicht, kommt seine Kopie sicher zurück.
+- **Ein Druck um Mitternacht** wird nicht mehr in seltenen Fällen doppelt gebucht.
+- **Gelöschte Rollen:** Ihre Meldungen gehen mit, eine neue Rolle mit derselben Nummer meldet sich wieder, wenn sie fast leer ist. Nach einem erneuten Import aus Spoolman öffnet ein Aufkleber die richtige Rolle.
+- **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Fünftel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.
 - **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
 
 ## [1.4.1-beta.3] – 2026-12-21

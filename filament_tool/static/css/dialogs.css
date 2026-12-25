@@ -19,14 +19,17 @@
 .dlg button.danger.solid { background: color-mix(in srgb, #c62828 90%, var(--bad)); color: #fff; border-color: transparent; }
 .dlg.warn { border-color: color-mix(in srgb, var(--warn) 60%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--warn) 35%, transparent), 0 20px 50px rgba(0,0,0,.35); }
 .dlg .dlgwarn { display: flex; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center; margin-bottom: 10px;
-  color: var(--warn); background: color-mix(in srgb, var(--warn) 18%, transparent); }
+  color: var(--warn-ink); background: color-mix(in srgb, var(--warn) 18%, transparent); }
 .dlg .dlgwarn svg { width: 24px; height: 24px; }
-.dlg.warn h3 { color: var(--warn); }
+.dlg.warn h3 { color: var(--warn-ink); }
 .dlg.warn.red { border-color: color-mix(in srgb, var(--bad) 60%, var(--line)); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bad) 40%, transparent), 0 20px 50px rgba(0,0,0,.35); }
 .dlg.warn.red h3, .dlg.warn.red .dlgwarn { color: var(--bad); }
 .dlg.warn.red .dlgwarn { background: color-mix(in srgb, var(--bad) 14%, transparent); }
+/* the quiet answers are tinted: on the solid window glass would be white on white */
+:root .dlg > .actions > button:not(.primary, .solid, .warnbtn) { background: var(--lg-track); border-color: transparent; box-shadow: none; }
+:root .dlg > .actions > button.danger:not(.solid) { background: color-mix(in srgb, var(--bad) 9%, transparent); }
 .dlg [data-dok]:disabled { opacity: .5; cursor: not-allowed; }
-.dlg button.warnbtn { background: #b26b00 !important; color: #fff !important; border-color: #b26b00 !important; }
+.dlg button.warnbtn { background: #a86400 !important; color: #fff !important; border-color: #a86400 !important; }
 /* three answers: one below the other, the likely one on top */
 .dlg.stack .actions { flex-direction: column; align-items: stretch; }
 .dlg.stack .actions .grow { display: none; }
@@ -50,7 +53,7 @@
 .dlg.askdlg.simple .actions:has(> button:nth-of-type(3)) > [data-dc] { order: 2; }   /* "Cancel" last, not between the answers */
 .dlg .dlgpick { display: grid; gap: 10px; margin-bottom: 20px; }
 .dlg .dlgpick button { display: flex; align-items: center; justify-content: center; min-height: 46px; margin: 0; border-radius: 14px; font-weight: 600; }
-.dlg .dlgpick button.on { background: var(--accent); border-color: transparent; color: var(--on-accent); }
+.dlg .dlgpick button.on { background: var(--accent-fill); border-color: transparent; color: var(--on-fill); }
 .dlg .dlgpick button.on::after { content: "✓"; margin-left: 8px; }
 /* a choice with a line of text below (and a "recommended" mark) */
 .dlg .dlgpick button:has(.dpt) { justify-content: flex-start; padding: 12px 14px; text-align: left; }
@@ -99,4 +102,4 @@ button[data-act="live"] small { font-size: 11px; color: var(--quiet); font-weigh
 .spedit p.sub { margin: 8px 2px 0; font-size: 13px; }
 .datein .calbtn svg { width: 20px; height: 20px; }
 .datein #datenative { position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; opacity: 0; pointer-events: none; }
-.restnow { font-weight: 600; font-variant-numeric: tabular-nums; } .restnow.rwarn { color: var(--warn); } .restnow.rbad { color: var(--bad); }
+.restnow { font-weight: 600; font-variant-numeric: tabular-nums; } .restnow.rwarn { color: var(--warn-ink); } .restnow.rbad { color: var(--bad); }

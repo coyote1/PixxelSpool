@@ -67,10 +67,10 @@
 .pshot > .shotnone .icon { width: 44px; height: 44px; opacity: .5; }
 .pshot:not(.is3d):not(:has(> img:not([hidden]))) > .shotnone { display: grid; }
 /* the printer is printing: the queue comes first, "Start print" makes room for it */
-.reprintdlg.rpqueue > .actions > [data-dok] { display: none; }
+.reprintdlg.rpqueue > .actions > [data-dok] { display: none; } .reprintdlg.rpqueue > .actions > .primary { order: 1; }
 .v3dhost { width: 100%; }
 .v3dbtn { position: absolute; top: 8px; right: 8px; min-height: 0; padding: 3px 10px; font-size: 13px; font-weight: 600; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
-.v3dbtn[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.v3dbtn[aria-pressed="true"] { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-fill); }
 /* a small stage, dark in both designs: hot filament glows on it, and dark filament stands out from its light */
 .v3d { --ink: #f1f0ea; --quiet: #b3b5b0; position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 55vh; overflow: hidden; border-radius: 14px; color: var(--ink); background: radial-gradient(120% 130% at 72% 12%, #3b4a63 0, #1b2230 42%, #0c0e13 100%); }
 .v3d canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; border-radius: 14px; }
@@ -240,7 +240,9 @@
 /* star and tags of prints (marks.js) */
 .starbtn { flex: none; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--quiet); }
 .starbtn svg, .starmini svg, .tagchip.star svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
-.starbtn.on, .starmini { color: #e0a100; }
+.starbtn.on, .starmini { color: #b07a00; }
+:root[data-theme="dark"] :is(.starbtn.on, .starmini) { color: #e0a100; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) :is(.starbtn.on, .starmini) { color: #e0a100; } }
 .starbtn.on svg, .starmini svg, .tagchip.star.on svg { fill: currentColor; }
 .starmini { display: inline-block; margin-right: 4px; vertical-align: -2px; line-height: 0; } .starmini svg { width: 15px; height: 15px; }
 .arccard { position: relative; }

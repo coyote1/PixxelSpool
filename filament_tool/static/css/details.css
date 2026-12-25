@@ -48,7 +48,7 @@ button.dtile:hover { background: color-mix(in srgb, var(--ink) 9%, transparent) 
   padding: 8px 10px; border-radius: 10px; background: var(--card, #2a2a2a); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.35;
   white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); }
 .dtile.low { background: color-mix(in srgb, var(--warn) 14%, transparent) !important; }
-.dtile.low > b { color: var(--warn); }
+.dtile.low > b { color: var(--warn-ink); }
 .dtile .pen, .dlist .pen { width: 15px; height: 15px; flex: none; color: var(--quiet); }
 .dtile .dbar { display: block; height: 4px; margin-top: 6px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--ink) 10%, transparent); }
 .dtile .dbar i { display: block; height: 100%; border-radius: 2px; background: var(--good); }
@@ -155,5 +155,5 @@ button.catbtn .chev { color: var(--quiet); font-size: 20px; }
 .printer .pminitiles { cursor: pointer; }
 .printer .pminitiles .dtiles { margin: 0; }
 .printer .pminitiles .dtile .dbar i { background: var(--accent); }
-.printer .pminiwarn { margin: 8px 0 0; color: var(--warn); }
+.printer .pminiwarn { margin: 8px 0 0; color: var(--warn-ink); }
 

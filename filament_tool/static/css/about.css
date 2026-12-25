@@ -24,7 +24,7 @@
 .ldir.down { transform: rotate(180deg); }
 .lsort { display: none; }
 .lchip { font: inherit; font-size: 13px; padding: 4px 11px; border-radius: 99px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
-.lchip.on { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.lchip.on { background: var(--accent-fill); border-color: var(--accent-fill); color: var(--on-fill); }
 .lchip.clear { border-style: dashed; color: var(--quiet); }
 .lempty { padding: 14px; }
 .lx, .lhead { display: none; }

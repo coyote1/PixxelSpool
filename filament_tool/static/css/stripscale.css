@@ -13,9 +13,9 @@
 .wgl[data-step="wait"] .wglroll { animation: wglsettle 2.2s ease-in-out infinite; } @keyframes wglsettle { 50% { transform: scale(.955); } }
 .wgltext { min-width: 0; flex: 1; } .wgltext small { display: block; font-size: 13px; font-weight: 600; color: var(--quiet); }
 .wgltext b { display: block; font-size: 30px; line-height: 1.12; font-weight: 700; letter-spacing: -.03em; font-variant-numeric: tabular-nums; } .wgl[data-step="wait"] .wgltext b { font-size: 24px; }
-.wgltext .sub { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.35; } .wgltext .wgdown { color: var(--good); font-weight: 600; } .wgltext .wgup { color: var(--warn); font-weight: 600; }
+.wgltext .sub { display: block; margin-top: 2px; font-size: 13.5px; line-height: 1.35; } .wgltext .wgdown { color: var(--good); font-weight: 600; } .wgltext .wgup { color: var(--warn-ink); font-weight: 600; }
 .wglok { display: flex; align-items: center; gap: 5px; margin-top: 3px; color: var(--good); font-weight: 600; } .wglok .icon { width: 15px; height: 15px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.wglnote p { display: flex; gap: 9px; margin: 12px 0 0; font-size: 13.5px; line-height: 1.4; } .wglnote p .icon { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .wglnote p.warn .icon { color: var(--warn); }
+.wglnote p { display: flex; gap: 9px; margin: 12px 0 0; font-size: 13.5px; line-height: 1.4; } .wglnote p .icon { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .wglnote p.warn .icon { color: var(--warn-ink); }
 .wglnote p b { display: block; } .wgl + .dbadges { margin-top: 14px; }
 .wglacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; } .wglacts button { flex: 1 1 auto; margin: 0; min-height: 40px; padding: 6px 14px; border-radius: 20px; justify-content: center; text-align: center; white-space: nowrap; }
 .wglbar { height: 3px; margin-top: 12px; border-radius: 2px; overflow: hidden; background: color-mix(in srgb, var(--ink) 9%, transparent); } .wglbar i { display: block; height: 100%; border-radius: 2px; background: var(--quiet); transform-origin: left; }

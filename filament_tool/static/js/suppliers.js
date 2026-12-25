@@ -278,7 +278,8 @@ function projPick(inp) {
   let names = { recent: [], older: [] }, at = -1;
   api("api/projects").then((d) => { names = d; btn.hidden = !d.recent.length; if (document.activeElement === inp) open(); }).catch(() => {});
   const gone = new MutationObserver(() => { if (!inp.isConnected) close(); });      // the window closed under the list
-  const close = () => { at = -1; gone.disconnect(); menu.remove(); inp.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); removeEventListener("resize", place); document.removeEventListener("scroll", place, true); };
+  const close = () => { at = -1; gone.disconnect(); menu.remove(); inp.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); removeEventListener("resize", place); document.removeEventListener("scroll", place, true); document.removeEventListener("keydown", onEsc, true); };
+  const onEsc = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };      // also when the focus is elsewhere: opened by the arrow on a phone
   const away = (e) => { if (!wrap.contains(e.target) && !(e.target instanceof Node && menu.contains(e.target))) close(); };
   const place = () => {
     if (!inp.isConnected) return close();
@@ -290,7 +291,7 @@ function projPick(inp) {
     const list = q ? [...names.recent, ...names.older].filter(hit) : names.recent;
     if (!list.length) return close();
     at = -1; menu.innerHTML = list.slice(0, 12).map((x) => `<button type="button" role="option" tabindex="-1"${x === inp.value ? ' class="on"' : ""}>${esc(x)}</button>`).join("");
-    if (!menu.isConnected) { document.body.append(menu); gone.observe(document.body, { childList: true, subtree: true }); document.addEventListener("pointerdown", away, true); addEventListener("resize", place); document.addEventListener("scroll", place, true); }
+    if (!menu.isConnected) { document.body.append(menu); gone.observe(document.body, { childList: true, subtree: true }); document.addEventListener("pointerdown", away, true); document.addEventListener("keydown", onEsc, true); addEventListener("resize", place); document.addEventListener("scroll", place, true); }
     inp.setAttribute("aria-expanded", "true"); place();
   };
   const take = (b) => { inp.value = b.textContent; inp.dispatchEvent(new Event("input", { bubbles: true })); close(); };

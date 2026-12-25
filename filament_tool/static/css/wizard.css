@@ -37,7 +37,7 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
 .wizbox:not(.first) .wiztheme { opacity: 0; visibility: hidden; position: absolute; right: 16px; transition: opacity .3s, visibility 0s .3s; }   /* light/dark only on the welcome page */
 .wiztheme { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; cursor: pointer; transition: opacity .3s; }
 .wiztheme svg { position: relative; z-index: 1; width: 15px; height: 15px; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.wiztheme .sun { stroke: #e39a00; } .wiztheme .moon { stroke: var(--quiet); }
+.wiztheme .sun { stroke: #b87600; } .wiztheme .moon { stroke: var(--quiet); }
 .wiztheme .knob { position: absolute; top: 3px; left: 3px; width: 30px; height: 26px; border-radius: 13px; background: var(--wiz-knob);
           box-shadow: 0 1px 4px rgba(0,0,0,.2), inset 0 1px 0 rgba(255,255,255,.5); transition: transform .35s cubic-bezier(.3,1.4,.5,1); }
 .wiztheme.dark .knob { transform: translateX(28px); }
@@ -135,6 +135,6 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
 .slot.refill::before, .slot.refill::after { z-index: 2; }
 
 /* material above the color name (desktop / unfolded Duo only) */
-.slot .mat { margin-top: auto; font-size: 9px; font-weight: 600; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.slot .mat { margin-top: auto; font-size: 9px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (max-width: 700px) { .slot .mat { display: none; } }
 

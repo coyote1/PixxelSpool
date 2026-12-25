@@ -47,6 +47,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **The bell** sorts by today, yesterday and earlier. What came several times on one day is one entry.
 - **Texts in all languages** read through: one word for each thing and clearer sentences, above all in Spanish, French and Dutch.
 - **With the keyboard:** arrow keys move through the storage, Tab stays inside an open window, and closing it brings you back to where you were.
+- **Easier to read and to use:** more contrast in texts and buttons, larger touch targets, and announcements for screen readers. *Increase contrast* and *Reduce transparency* on your device work here too.
 - **Setup wizard:** one clear step at a time, storage and printer first. After a reload it goes on where you were.
 - **Options on the phone** show all six areas at a glance, and shopping, colors and statistics fit every width. “Today” shows the two most important notes on the phone, the rest with one tap.
 - **Humidity limit of the AMS:** the field explains itself. Empty means the loaded material decides.
@@ -76,6 +77,12 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Disk full:** PixxelSpool says so clearly instead of leaving half-written files behind, also when it goes back after an update.
 - **Backups** are restored completely or not at all. If the nightly one fails, the bell tells you, and the one on the network still runs.
 - **Updates:** two devices can no longer start one at the same time, and a planned print is no longer lost without a message at the first start after it.
+- **Tapped twice:** a quick second tap no longer saves, books or prints anything twice, even on a slow server.
+- **Many open tabs:** the seventh stayed white. Now only the visible ones keep a connection.
+- **Queue:** when a print fails before its first layer, its copy safely comes back.
+- **A print around midnight** is no longer booked twice in rare cases.
+- **Deleted spools** take their messages along, so a new spool with the same number tells you again when it runs low. After another import from Spoolman a sticker opens the right spool.
+- **Faster, also on the go:** the first load sends about a fifth of the data. With 1,000 spools the page runs much smoother on a phone, and the moves for reorganizing are there right away.
 - **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
 
 ## [1.4.1-beta.3] – 2026-12-21

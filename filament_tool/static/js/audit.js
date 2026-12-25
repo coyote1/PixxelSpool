@@ -176,7 +176,7 @@ function drawAuditReport() {
   bindAudit();
 }
 function bindAudit() {
-  const q = (sel, fn) => $("#auditbox").querySelectorAll(sel).forEach((b) => (b.onclick = async () => { try { await fn(b); } catch (e) { toast(tr(e.message)); } }));
+  const q = (sel, fn) => $("#auditbox").querySelectorAll(sel).forEach((b) => (b.onclick = onceAtATime(async () => { try { await fn(b); } catch (e) { toast(tr(e.message)); } })));      // tapped twice, a swap would swap back
   const go = async (idx) => { audit = await api("api/audit/goto", { method: "POST", body: { idx } }); drawAudit(); };
   q("#aprev", () => go(audit.idx - 1));
   q("#anext", () => go(audit.idx + 1));

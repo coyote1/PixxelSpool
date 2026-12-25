@@ -33,8 +33,9 @@ function syncLook() {
   if (acc && acc !== accent()) { setPref("accent", acc); applyAccent(); if (listDlg?.which === "accwin") { accHsv = hex2hsv(acc); drawAccWheel(); } }
 }
 function setTheme(t) { setPref("theme", t); applyTheme(); saveLook({ theme: t }); }
-// ---- accent color. One chosen color gives three for light and three for
-// dark: the color itself (areas, bars), the same as text (always readable on the card) and the writing on it
+// ---- accent color. One chosen color gives five for light and five for
+// dark: the color itself (areas, bars), the same for buttons with text on them (4.5 : 1), the same as text (4.5 : 1 also on the glass of a button), and what is written on:
+// buttons are as dark as white writing needs, a light color (yellow, orange) gets dark writing
 const ACC_STD = "#1f6feb", ACC_PICK = [[ACC_STD, "Blue"], ["#e72d72", "Pink"], ["#7c4dff", "Purple"], ["#0e9aa7", "Cyan"], ["#2e9e4f", "Green"], ["#f5b301", "Yellow"], ["#f07316", "Orange"]];
 const rgb2hex = (c) => "#" + c.map((v) => Math.round(Math.max(0, Math.min(255, v))).toString(16).padStart(2, "0")).join("");
 const lumOf = (h) => hex2rgb(h).reduce((s, v, i) => { v /= 255; return s + [0.2126, 0.7152, 0.0722][i] * (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4); }, 0);
@@ -53,10 +54,11 @@ function accentMats(fill, cols) {
   return `;--s1:${fill}` + (far[0] < 28 ? `;--s${far[1]}:${cols[0]}` : "");
 }
 function accentCss(hex) {
-  const until = (to, card, min) => { const a = hex2rgb(hex), b = hex2rgb(to); let c = hex;
+  const until = (to, card, min, of = hex) => { const a = hex2rgb(of), b = hex2rgb(to); let c = of;
     for (let t = 0; t <= 1 && contrastOf(c, card) < min; t += 0.02) c = rgb2hex(a.map((v, i) => v + (b[i] - v) * t)); return c; };
-  const vars = (to, card, min, mats) => { const fill = until(to, card, min); return `--accent:${fill};--accent-ink:${until(to, card, 4.5)};--on-accent:${contrastOf(fill, "#ffffff") >= 3 ? "#fff" : "#1d1d1b"}` + accentMats(fill, mats); };
-  const light = vars("#000000", "#ffffff", 1.8, ACC_MAT[0]), dark = vars("#ffffff", "#22221f", 3, ACC_MAT[1]);
+  const vars = (to, card, min, glass, mats) => { const fill = until(to, card, min), white = contrastOf(fill, "#ffffff") >= 3, on = white ? "#fff" : "#1d1d1b";
+    return `--accent:${fill};--accent-ink:${until(to, glass, 4.5)};--on-accent:${on};--accent-fill:${white ? until("#000000", "#ffffff", 4.5, fill) : fill};--on-fill:${on}` + accentMats(fill, mats); };
+  const light = vars("#000000", "#ffffff", 1.8, "#dedcd8", ACC_MAT[0]), dark = vars("#ffffff", "#22221f", 3, "#3a3a36", ACC_MAT[1]);
   return `html:root{${light}}@media (prefers-color-scheme:dark){html:root:not([data-theme="light"]){${dark}}}html:root[data-theme="dark"]{${dark}}`;
 }
 const accent = () => { const h = pref("accent", ""); return /^#[0-9a-f]{6}$/.test(h) ? h : ACC_STD; };
