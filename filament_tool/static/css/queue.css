@@ -38,11 +38,6 @@
 .qplan { font-weight: 600; } .qplan .icon { width: 15px; height: 15px; vertical-align: -2.5px; margin-right: 4px; }
 .qrow.qplanned { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
 .qbtns button .icon { width: 16px; height: 16px; display: block; margin: 0 auto; } .qbtns button.on { color: var(--accent-ink); }
-.planat { display: flex; gap: 10px; margin: 12px 0 8px; } .planat > * { flex: 1 1 0; min-width: 0; min-height: 46px; font-size: 17px; }
-.planat :is(select, input) { margin: 0; padding: 0 14px; border: 1px solid var(--line); border-radius: 12px; background-color: var(--card); color: var(--ink); font-family: inherit; box-shadow: none; }
-.planat input { font-variant-numeric: tabular-nums; -webkit-appearance: none; appearance: none; text-align: left; }
-.planat input::-webkit-datetime-edit { font-family: inherit; } .planat input::-webkit-date-and-time-value { text-align: left; }
-.planinfo { margin: 0 0 6px; font-weight: 600; } .plannote { margin: 0; }
 .qdots { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
 .qdot { position: relative; display: inline-flex; }
 .qdot.none::after, .qdot.low::after { content: "!"; position: absolute; right: -4px; top: -5px; font-size: 10px; font-weight: 800; line-height: 13px; width: 13px; text-align: center; border-radius: 50%; color: var(--on-state); background: var(--warn); }
@@ -211,6 +206,28 @@
 .reprintdlg h3 { overflow-wrap: anywhere; }
 .reprintdlg h3.rpname { cursor: pointer; text-decoration: underline dotted color-mix(in srgb, var(--quiet) 60%, transparent); text-underline-offset: 3px; }
 
-.plandry { margin: 0 0 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); } .plandry[hidden] { display: none; } .plandry select { width: auto; max-width: 55%; }
 /* planning on phones: the two answers share the width */
 @media (max-width: 700px) { .plandlg .actions > .grow { display: none; } .plandlg .actions > button { flex: 1 1 auto; min-height: 46px; justify-content: center; } }
+/* a file on its way into the queue (queueup.js): a ring fills up while it uploads and turns while it is processed */
+.qups { margin-top: 8px; } .qrow.qup { opacity: 1; } .qupring { position: relative; width: 48px; height: 48px; margin: 4px; flex: none; color: var(--accent-ink); }
+.qupring svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; } .qupring svg + svg { inset: 12px; width: 24px; height: 24px; stroke-width: 2.2; }
+.qupring circle { stroke: color-mix(in srgb, var(--ink) 10%, transparent); } .qupring circle + circle { stroke: var(--accent); stroke-dasharray: 100; stroke-dashoffset: calc(100 - var(--part, 0)); transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .25s linear; }
+.qup:is(.wait, .up) .qupring circle + circle { stroke-opacity: min(1, calc(var(--part, 0) * 1)); }
+.qup.work .qupring > svg:first-child { animation: qupturn 1s linear infinite; } @keyframes qupturn { to { transform: rotate(360deg); } }
+.qup.wait { opacity: .7; } .qup.ask .qupring { color: var(--good); } .qup.ask .qupring circle + circle { stroke: var(--good); } .qup.fail .qupring { color: var(--warn); } .qup.fail .qupring circle + circle { stroke: var(--warn); }
+.qup .qwhen { font-variant-numeric: tabular-nums; } .qup .qbtns svg { display: block; width: 18px; height: 18px; margin: 0 auto; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:root.calm .qup.work .qupring > svg:first-child { animation: none; }
+@media (max-width: 700px) { .qrow.qup { flex-wrap: nowrap; } .qup .qmain { flex: 1 1 0; } .qrow.qup .qside { width: auto; } .qrow.qup .qbtns { width: auto; border: 0; background: none; } .qrow.qup .qbtns button.small { flex: none; width: 44px; border: 0; } }
+/* the window for the time of a planned print */
+.planhead { display: flex; align-items: center; gap: 12px; margin: 14px 0 12px; } .planhead .qthumb { width: 48px; height: 48px; } .planhead b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.plandlg .optcard, .pickcard { margin: 12px 0 0; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: none; } .plandlg .optrow[hidden] { display: none; }
+.dlg.orderdlg.ordnew.ordsmall.plandlg { width: min(440px, 100%); }
+.plandlg .optrow select[hidden] { display: none; } .planinfo { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
+.plandlg .plannote { margin: 12px 4px 0; font-size: 13px; line-height: 1.4; } .plannotes:not(:empty) { display: grid; gap: 8px; margin-top: 12px; }
+.notecard, .dlg .notecard { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--warn) 12%, transparent); font-size: 14px; line-height: 1.4; }
+.notecard svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.pickcard > p { margin: 0; padding: 10px 14px 0; } .pickcard .optrow > span { display: flex; align-items: center; gap: 10px; } .pickcard input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+/* a choice in a row of a card: quiet text with the two small arrows, no box */
+.plandlg .optrow select { flex: none; width: auto; max-width: 58%; min-height: 36px; margin: 0 -6px 0 0; padding: 4px 22px 4px 8px; border: 0; border-radius: 10px; box-shadow: none; -webkit-appearance: none; appearance: none; color: var(--quiet); font-size: 15px; text-align: right; text-align-last: right;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%23888' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6 3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") no-repeat right 5px center / 10px 16px; }
+@media (hover: hover) { .plandlg .optrow select:hover { background-color: color-mix(in srgb, var(--ink) 6%, transparent); } }

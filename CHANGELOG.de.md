@@ -55,6 +55,8 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Neue Startanimation und neue Töne:** warme, kurze Klänge für gescannt, gewogen, eingelegt, Druck fertig, Hinweis und Fehler. Anhören kannst du sie unter Optionen › App.
 - **Alles gleitet ruhiger:** Listen und Abschnitte klappen ohne Sprung, ausgewählte Rollen bekommen einen Haken, und leere Seiten sagen, was dort erscheint und wie du anfängst.
 - **Aufträge:** am Handy alle Werkzeuge in einer Liste, ein großer Knopf zum Starten in der Warteschlange und klare Hinweise, wenn eine Liste leer ist oder nicht lädt.
+- **Druckdateien hochladen:** Die Datei steht sofort in der Warteschlange und zeigt, wie weit sie ist. Du kannst abbrechen und es nach einem Fehler noch mal versuchen.
+- **Uhrzeit für einen Druck:** Tag und Uhrzeit wählst du an Rädern wie am Handy, das Ende steht gleich darunter.
 - **Die Suche** zeigt zuerst deine Rollen, danach die Farben, die du nicht hast. Ein Tipp öffnet die Farbe.
 - **Die Glocke** ordnet nach Heute, Gestern und Früher. Was am selben Tag mehrmals kam, steht nur einmal da.
 - **Texte in allen Sprachen** durchgesehen: ein Wort je Sache, klarere Sätze, besonders auf Spanisch, Französisch und Niederländisch.

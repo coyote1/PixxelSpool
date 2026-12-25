@@ -24,6 +24,7 @@ const planWhen = (sec) => {
 const planEnd = (at, min) => { const a = new Date(at * 1000), b = new Date((at + min * 60) * 1000); return a.toDateString() === b.toDateString() ? fmtTime(b) : planWhen(b / 1000); };
 // why no printer can take an entry
 const qWhy = (e) => e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why);
+const PLAN_ICO = { clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></svg>', spool: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16v.1"/></svg>' };
 // the time a print starts by itself: printer, day, time; then once the question whether the build plate is empty
 async function planAsk(en) {
   const prs = queueData.printers.filter((p) => (en.fits || []).includes(p.id));
@@ -39,43 +40,52 @@ async function planAsk(en) {
   const was = en.start_at ? new Date(en.start_at * 1000) : new Date(Math.ceil((Date.now() + Math.max(60, (first.busy ? first.idle_in || 0 : 0) + 20) * 60000) / 18e5) * 18e5);
   const days = [...Array(8)].map((_, i) => { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + i); return d; });
   if (!days.some((d) => dayOf(d) === dayOf(was))) days.push(was);
-  const label = (d, i) => i === 0 ? L("Today") : i === 1 ? L("Tomorrow") : d.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "numeric" });
-  const sh = ordSheet(en.start_at ? L("Change the time") : L("Start at a set time"), esc(fileStem(en.name) || L("Print job")),
-    `${prs.length > 1 ? `<div class="optcard planpr"><label class="optrow"><span>${esc(L("Printer"))}</span><select data-ppr>${prs.map((p) => `<option value="${esc(p.id)}"${p === first ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label></div>` : ""}
-     <div class="planat"><select data-pday aria-label="${esc(L("Day"))}">${days.map((d, i) => `<option value="${dayOf(d)}"${dayOf(d) === dayOf(was) ? " selected" : ""}>${esc(label(d, i))}</option>`).join("")}</select>
-       <input type="time" data-ptime required value="${p2(was.getHours())}:${p2(was.getMinutes())}" aria-label="${esc(L("Time"))}"></div>
-     <p class="planinfo" role="status"></p><p class="sub warnc planprob" role="status" hidden></p>
-     <div class="optcard plandry" hidden><label class="optrow"><span>${esc(L("Dry in the AMS before"))}<small class="ohint" data-pdryhint></small></span><select data-pdry></select></label></div>
-     <p class="sub plannote">${esc(L("It only starts when the printer is free, nothing else was printed on it since and the right filament is loaded and is enough. Otherwise PixxelSpool lets you know."))}</p>`,
+  const label = (d, i) => i === 0 ? L("Today") : i === 1 ? L("Tomorrow") : d.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" }).replace(/\.?,/g, "").replace(/\.$/, "");
+  const e0 = [en.minutes ? fmtMin(en.minutes) : "", en.grams ? gkg(en.grams) : ""].filter(Boolean).join(" · ");
+  const sh = ordSheet(en.start_at ? L("Change the time") : L("Start at a set time"), "",
+    `<div class="planhead"><span class="qthumb"><img src="api/archive/${esc(en.sha)}/thumb?plate=${en.plate}" alt=""></span><span class="qmain"><b>${esc(fileStem(en.name) || L("Print job"))}</b><span class="sub">${esc(e0)}</span></span></div>
+     <div data-pwheel></div><input type="hidden" data-pday value="${dayOf(was)}"><input type="hidden" data-ptime value="${p2(was.getHours())}:${p2(was.getMinutes())}">
+     <div class="optcard plancard">${prs.length > 1 ? `<label class="optrow"><span>${esc(L("Printer"))}</span><select data-ppr>${prs.map((p) => `<option value="${esc(p.id)}"${p === first ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>` : ""}
+       <div class="optrow planend"><span>${esc(L("Done about"))}</span><span class="sub planinfo" role="status"></span></div>
+       <label class="optrow plandry" hidden><span>${esc(L("Dry in the AMS before"))}<small class="ohint" data-pdryhint></small></span><select data-pdry></select></label></div>
+     <div class="plannotes" role="status"></div>
+     <p class="sub plannote">${esc(L("It only starts when the printer is free and the right filament is loaded. Otherwise you get a message."))}</p>`,
     `${en.start_at ? `<button data-pdel>${L("Remove the time")}</button><span class="grow"></span>` : `<span class="grow"></span><button data-ox>${L("Cancel")}</button>`}<button class="primary" data-pok>${en.start_at ? L("Save") : L("Plan")}</button>`, "ordsmall plandlg");
+  sh.wrap.querySelector(".planhead img").onerror = (e) => e.target.remove();
+  // day, hour and minute as wheels; a time planned before to the minute keeps its minute
+  const mins = [...new Set([...Array(12)].map((_, i) => i * 5).concat(was.getMinutes()))].sort((a, b) => a - b);
+  const wh = wheels([{ name: L("Day"), cls: "wday", value: dayOf(was), items: days.map((d, i) => [dayOf(d), label(d, i)]) },
+    { name: L("Hour"), loop: true, value: was.getHours(), items: [...Array(24)].map((_, h) => [h, HOUR12() ? `${h % 12 || 12} ${h < 12 ? "AM" : "PM"}` : p2(h)]) },
+    { name: L("Minute"), loop: true, value: was.getMinutes(), items: mins.map((m) => [m, p2(m)]) }],
+    ([d, h, m]) => { q("[data-pday]").value = d; q("[data-ptime]").value = `${p2(h)}:${p2(m)}`; clearTimeout(later); later = setTimeout(dryLoad, 300); show(); });
+  sh.wrap.querySelector("[data-pwheel]").replaceWith(wh.el);
   const w = sh.wrap, q = (s) => w.querySelector(s), pr = () => prs.find((p) => p.id === q("[data-ppr]")?.value) || first;
   const at = () => { const d = new Date(`${q("[data-pday]").value}T${q("[data-ptime]").value}`); return isNaN(d) ? null : d.getTime() / 1000; };
   const show = () => {
     const t = at(), p = pr(), busy = p.online && p.busy, info = q(".planinfo"), free = (queueData.at || Date.now()) + (p.idle_in || 0) * 60000;
     const past = t != null && t * 1000 <= Date.now(), over = t != null && busy && t * 1000 < free;
-    info.classList.toggle("warnc", past || over);
-    info.textContent = t == null ? "" : past ? L("This time is over already") : over ? L("{0} is still printing then, until about {1}.", p.name, qClock(p.idle_in))
-      : [L("Starts {0}", planWhen(t)), en.minutes ? L("done about {0}", planEnd(t, en.minutes)) : ""].filter(Boolean).join(" · ") + (busy ? ". " + L("Confirm after the running print that the build plate is empty.") : "");
+    q(".planend").hidden = !en.minutes; info.textContent = t == null || past ? "–" : planWhen(t + (en.minutes || 0) * 60);
+    note = past ? L("This time is over already") : over ? L("{0} is still printing then, until about {1}.", p.name, qClock(p.idle_in)) : busy ? L("Confirm after the running print that the build plate is empty.") : "";
     q("[data-pok]").disabled = t == null || past;
     drySay();
   };
   // drying before: only on a printer with an AMS that can, for as long as there is time (it is over 10 minutes before)
-  let dry = null, dryH = en.dry_h || 0;
+  let dry = null, dryH = en.dry_h || 0, note = "", later = 0;      // later: the time counts, too: what prints before then uses filament
   const dryMax = () => { const t = at(); return t == null ? 0 : Math.min(24, Math.floor((t - Date.now() / 1000 - 600) / 3600)); };
   const drySay = () => {
-    const pb = q(".planprob"); pb.textContent = planProblem(dry?.problem, true); pb.hidden = !pb.textContent;
+    const ns = [note && ["clock", note], dry?.problem && ["spool", planProblem(dry.problem, true)]].filter(Boolean);
+    setHtml(q(".plannotes"), ns.map(([i, x]) => `<p class="notecard">${PLAN_ICO[i]}<span>${esc(x)}</span></p>`).join(""));
     const box = q(".plandry"); box.hidden = !dry?.can || !dry.units.length && !dryH; if (box.hidden) return;
     const best = Math.max(0, ...dry.units.map((u) => u.hours)), max = dryMax(), t = at();
     const hs = [...new Set([4, 6, 8, 12, best, dryH])].filter((h) => h > 0 && h <= max).sort((a, b) => a - b), on = hs.includes(dryH) ? dryH : 0;
     setHtml(q("[data-pdry]"), `<option value="0">${esc(L("No"))}</option>${hs.map((h) => `<option value="${h}"${h === on ? " selected" : ""}>${esc(h === best ? L("{0} h (recommended)", h) : `${h} h`)}</option>`).join("")}`);
-    q("[data-pdry]").value = String(on); q("[data-pdry]").disabled = !hs.length;
+    q("[data-pdry]").value = String(on); q("[data-pdry]").hidden = !hs.length;
     q("[data-pdryhint]").textContent = !hs.length ? L("Not enough time until then.") : !dry.units.length ? tr(dry.why)
       : [...new Set(dry.units.map((u) => `${tr(u.name)}: ${fmtT(u.temp)}`))].join(", ") + (on ? " · " + L("begins {0}", planWhen(t - on * 3600 - 600)) : "");
   };
   const dryLoad = async () => { const p = pr(), t = at(); try { const d = await api(`api/queue/${en.id}/drying?on=${encodeURIComponent(p.id)}&at=${t || 0}`); if (p === pr() && t === at()) dry = d; } catch (e) {} drySay(); };
-  let later = 0;      // the time counts, too: what prints before then uses filament
   show(); dryLoad();
-  w.addEventListener("input", (e) => { if (e.target.closest("[data-pdry]")) dryH = +e.target.value; if (e.target.closest("[data-ppr]")) { dry = null; dryLoad(); } else if (e.target.closest(".planat")) { clearTimeout(later); later = setTimeout(dryLoad, 300); } show(); });
+  w.addEventListener("input", (e) => { if (e.target.closest("[data-pdry]")) dryH = +e.target.value; if (e.target.closest("[data-ppr]")) { dry = null; dryLoad(); } show(); });
   const send = (body, ok) => { sh.close(null); return qSave(api(`api/queue/${en.id}`, { method: "PATCH", body }), ok); };
   w.onclick = async (e) => {
     if (e.target.closest("[data-pdel]")) return send({ start_at: null }, L("The time was removed"));
@@ -108,11 +118,11 @@ async function planColors(en) {
   const p = en.problem, ids = p.ids.filter((id) => p.choose[id]?.length);
   if (!ids.length) return toast(L("No other filament of this material is loaded"));
   const sh = ordSheet(L("Choose the filament"), esc(L("Or put {0} into the AMS.", qProds(p.products))),
-    ids.map((id) => `${ids.length > 1 ? `<p class="planinfo">${esc(L("Instead of {0}", qProd(en.prefer[id])))}</p>` : ""}<div class="planat"><select data-pcol="${id}" aria-label="${esc(L("Instead of {0}", qProd(en.prefer[id])))}">${p.choose[id].map((x) => `<option value="${x}">${esc(qProd(x))}</option>`).join("")}</select></div>`).join(""),
+    ids.map((id) => `<div class="optcard pickcard" role="radiogroup" aria-label="${esc(L("Instead of {0}", qProd(en.prefer[id])))}">${ids.length > 1 ? `<p class="sub">${esc(L("Instead of {0}", qProd(en.prefer[id])))}</p>` : ""}${p.choose[id].map((x, i) => `<label class="optrow"><span>${sw((products || []).find((y) => y.id === +x)?.hex)} ${esc(qProd(x))}</span><input type="radio" name="pcol${id}" data-pcol="${id}" value="${x}"${i ? "" : " checked"}></label>`).join("")}</div>`).join(""),
     `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-pok>${L("Save")}</button>`, "ordsmall");
   sh.wrap.onclick = (e) => {
     if (!e.target.closest("[data-pok]")) return;
-    const prefer = { ...en.prefer }; sh.wrap.querySelectorAll("[data-pcol]").forEach((s) => { prefer[s.dataset.pcol] = +s.value; });
+    const prefer = { ...en.prefer }; sh.wrap.querySelectorAll("[data-pcol]:checked").forEach((s) => { prefer[s.dataset.pcol] = +s.value; });
     sh.close(null); qSave(api(`api/queue/${en.id}`, { method: "PATCH", body: { prefer } }), L("Saved"));
   };
 }
@@ -216,7 +226,7 @@ function drawQueue() {
   };
   const addBtn = (c) => `<label class="btn ${c} filebtn">${esc(L("Add print file"))}<input type="file" id="qfile" accept=".3mf" multiple hidden></label>`;
   // the rows glide to their new places; their pictures are kept (loading them again flickered), and so is the focus of an arrow
-  const was = box.offsetHeight ? flipKeep(box, ".qrow") : new Map(), pics = new Map([...box.querySelectorAll(".qthumb img")].filter((i) => i.complete && i.naturalWidth).map((i) => [i.closest("[data-q]").dataset.q + i.getAttribute("src"), i]));
+  const was = box.offsetHeight ? flipKeep(box, ".qrow[data-q]") : new Map(), pics = new Map([...box.querySelectorAll(".qthumb img")].filter((i) => i.complete && i.naturalWidth).map((i) => [i.closest("[data-q]").dataset.q + i.getAttribute("src"), i]));
   const foc = document.activeElement?.closest?.('#pqueue [data-qa="up"], #pqueue [data-qa="down"]'), at = foc && [foc.closest("[data-q]").dataset.q, foc.dataset.qa];
   setHtml(box, `<div class="qhead"><h3>${L("Print queue")}</h3>${es.length ? `<span class="sub">${esc([Lp(es.reduce((s, e) => s + left(e), 0), "{0} print", "{0} prints"), mins ? fmtMin(mins) : ""].filter(Boolean).join(" · "))}</span>` : ""}
       ${vpData?.on ? `<button type="button" class="small icon qrefresh" data-qrefresh title="${esc(L("Refresh"))}" aria-label="${esc(L("Refresh"))}">${RELOAD_SVG}</button>` : ""}
@@ -227,7 +237,8 @@ function drawQueue() {
     ${es.length ? `${prs}<ol class="qlist">${es.map(row).join("")}</ol>` : jobEmpty("list", L("The queue is empty"), L("Sliced print files (.gcode.3mf) wait here for a free printer. PixxelSpool lets you know, and you confirm the start."), addBtn("primary"))}`);
   box.querySelectorAll(".qthumb img").forEach((i) => { const p = pics.get(i.closest("[data-q]").dataset.q + i.getAttribute("src")); if (p && p !== i) i.replaceWith(p); else i.onerror = () => i.remove(); });
   if (at && !foc.isConnected) { const b = ["up", "down"].map((x) => box.querySelector(`[data-q="${at[0]}"] [data-qa="${x}"]:enabled`)); (at[1] === "up" ? b[0] || b[1] : b[1] || b[0])?.focus({ preventScroll: true }); }
-  flipPlay(box, ".qrow", was, queueLead);
+  flipPlay(box, ".qrow[data-q]", was, queueLead);
+  drawUps();
 }
 let queueLeadT = 0;
 function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT = setTimeout(() => (queueLead = null), 700); }      // the list is drawn twice: with the answer and with the news to all devices
@@ -285,7 +296,7 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
     }
   };
   // move by dragging (computer); on a phone with the arrows. The others make room while it is dragged
-  const qIds = () => [...box.querySelectorAll(".qrow")].map((x) => +x.dataset.q);
+  const qIds = () => [...box.querySelectorAll(".qrow[data-q]")].map((x) => +x.dataset.q);
   box.addEventListener("dragstart", (e) => {
     const li = e.target.closest?.("[data-q]"); if (!li) return;
     queueDrag = +li.dataset.q; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", li.dataset.q);
@@ -322,15 +333,6 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
     queueData.entries = ids.map((x) => old.find((y) => y.id === x)).filter(Boolean);
     qSave(api("api/queue/order", { method: "PUT", body: { ids } }));
   });
-}
-// upload print files one after the other, each with its "Add to queue" dialog
-async function qUpload(fs) {
-  for (const f of fs) {
-    if (!/\.3mf$/i.test(f.name)) { toast(L("Please choose a sliced print file (.gcode.3mf).")); continue; }
-    try { toast(L("Uploading {0} …", f.name)); const m = await postFile(`api/archive/upload?name=${encodeURIComponent(f.name)}`, f); if (!await queueAdd(m)) await dropUpload(m); }
-    catch (err) { toast(err.message, null, 8000); }
-  }
-  loadArchive();
 }
 async function qSave(req, ok = "") {
   try { queueData = await req; queueData.at = Date.now(); drawQueue(); if (ok) toast(ok); } catch (e) { toast(tr(e.message)); loadQueue(); }
