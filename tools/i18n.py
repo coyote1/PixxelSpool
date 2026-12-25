@@ -33,6 +33,9 @@ EXTRA = [
     "Could not read the file ({0})",
     # planned.py: why a planned print did not start
     "The printer shows an error", "Something went wrong, the log says more", "Connection lost when the planned print started: {0}. Please check the printer.",
+    # watcher.py: nobody saw how a print ended
+    "PixxelSpool did not see how {0} ended, so it is not booked. Please check what is left on your spools.",
+    "PixxelSpool did not see how {0} on {1} ended, so it is not booked. Please check what is left on your spools.",
     # leftovers.js: the small parts
     "Color swatch", "Shows color and coverage, with room for an NFC sticker",
     "Swatch holder, thin rod", "For the color swatch on the 16 mm rod of IKEA RÄCKA",

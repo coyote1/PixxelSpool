@@ -5129,5 +5129,7 @@
  "Switch it on while a sale runs: orders then suggest the discounted prices.": "Zet hem aan zolang een actie loopt: bestellingen stellen dan de prijzen met korting voor.",
  "What a spool of the line normally costs. Counts wherever a spool has no price of its own.": "Wat een rol van de lijn normaal kost. Telt overal waar een rol geen eigen prijs heeft.",
  "Found a bug?": "Fout gevonden?",
- "Opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.": "Opent een formulier op GitHub waar versie, platform en printer al zijn ingevuld. Voeg gerust het geëxporteerde logboek toe."
+ "Opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.": "Opent een formulier op GitHub waar versie, platform en printer al zijn ingevuld. Voeg gerust het geëxporteerde logboek toe.",
+ "PixxelSpool did not see how {0} ended, so it is not booked. Please check what is left on your spools.": "PixxelSpool heeft het einde van {0} niet gezien, daarom is de print niet geboekt. Controleer hoeveel er nog op je spoelen zit.",
+ "PixxelSpool did not see how {0} on {1} ended, so it is not booked. Please check what is left on your spools.": "PixxelSpool heeft het einde van {0} op {1} niet gezien, daarom is de print niet geboekt. Controleer hoeveel er nog op je spoelen zit."
 }

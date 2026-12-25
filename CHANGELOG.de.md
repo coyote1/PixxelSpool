@@ -120,6 +120,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Warteschlange:** Scheitert ein Druck vor der ersten Schicht, kommt seine Kopie sicher zurück.
 - **Ein Druck um Mitternacht** wird nicht mehr in seltenen Fällen doppelt gebucht.
 - **Verbindung weg zwischen zwei Drucken:** Endet ein Druck und beginnt der nächste, während der Drucker nicht erreichbar ist, wird der neue jetzt mit seinen eigenen Plätzen, Mengen und seiner eigenen Dauer gebucht.
+- **Ende eines Drucks nicht gesehen:** War der Drucker länger nicht erreichbar und der nächste Druck läuft schon, sagt die Glocke jetzt, dass der alte nicht verbucht ist. Ein Tippen öffnet seine Rolle.
 - **Neue Rolle mitten im Druck, erst danach aufgenommen:** Ihr Anteil am Druck geht jetzt an sie, damit stimmen auch die Kosten.
 - **Protokoll:** Ein ausgeschalteter Drucker steht einmal darin statt alle 15 Sekunden.
 - **Gelöschte Rollen:** Ihre Meldungen gehen mit, eine neue Rolle mit derselben Nummer meldet sich wieder, wenn sie fast leer ist. Nach einem erneuten Import aus Spoolman öffnet ein Aufkleber die richtige Rolle.

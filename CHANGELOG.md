@@ -120,6 +120,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Queue:** when a print fails before its first layer, its copy safely comes back.
 - **A print around midnight** is no longer booked twice in rare cases.
 - **Lost connection between two prints:** when one print ends and the next begins while the printer cannot be reached, the next one is booked with its own slots, amounts and duration.
+- **End of a print not seen:** when the printer was out of reach for longer and the next print is running already, the bell now says that the one before is not booked. A tap opens its spool.
 - **New spool during a print, added only after it:** its share of the print now goes to it, so the costs of the print are complete.
 - **Log:** a printer that is switched off is in it once instead of every 15 seconds.
 - **Deleted spools** take their messages along, so a new spool with the same number tells you again when it runs low. After another import from Spoolman a sticker opens the right spool.

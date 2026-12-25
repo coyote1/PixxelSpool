@@ -1033,6 +1033,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE prints ADD COLUMN power_cost REAL")
     if "log" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # when the running print reached which progress (watcher.look)
         conn.execute("ALTER TABLE seats ADD COLUMN log TEXT")
+    if "name" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:     # of the print, for a notice when its end was not seen (watcher._lost)
+        conn.execute("ALTER TABLE seats ADD COLUMN name TEXT")
     if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
         conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")
     if "spool_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(stickers)")}:

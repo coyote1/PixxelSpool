@@ -268,6 +268,8 @@ class Watcher(threading.Thread):
         if prev is None and st in ENDS and not j.get("two_d") and (gap := self._ended_unseen(pid, task, st, j.get("progress") or 0)):
             prev = "running"
         self._before[pid] = prev
+        if prev is None and not gap:
+            new |= self._lost(pid, st, task, raw, j.get("progress") or 0, pn)
         from . import hms
         snap, sn = b.snapshot().get("print") or {}, getattr(b, "_serial", "")
         msgs = hms.decode(snap.get("hms"), snap.get("print_error"), sn, settings.lang())
@@ -357,7 +359,10 @@ class Watcher(threading.Thread):
                 asked = h and h[4] and at - h[2] < HAND_S       # the push said already what the print waits for
                 new |= notices.add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn", push_too=not asked, printer=pid)
             elif st not in BUSY and prev in BUSY:       # cancelled, and the printer only says "idle"
-                self._tried(pid, (self._last.get(pid) or {}).get("pct", 0) >= 1)
+                last = self._last.get(pid) or {}
+                self._tried(pid, last.get("pct", 0) >= 1)
+                if last.get("pct", 0) >= 1 and time.monotonic() - last["at"] > TOGETHER:       # out of reach until now: perhaps it was finished
+                    new |= self._end_unknown(self._task[pid], self._job_start.get(pid, ""), last["raw"], pn, self._used_by(pid))
                 self._save_seats(pid, False)
             # a separate check: it must not swallow the "failed" notice above
             if st in ENDS and prev in BUSY:
@@ -488,18 +493,57 @@ class Watcher(threading.Thread):
 
     def _missed(self, pid: str, run: dict, pn: str) -> bool:
         """The next print runs already, the end of the one before (run) fell between two looks: book it with what was last
-        seen of it. Nothing after a longer gap without the printer: how it ended is not known then."""
+        seen of it. After a longer gap without the printer it is only told: how it ended is not known then."""
         last, end = self._last.get(pid), run["at"][-1][1] if run["at"] else 0
         if not last or last["two_d"] or end < 1:
             return False
-        if not run["over"] and (time.monotonic() - last["at"] > TOGETHER or (self._runs[pid]["at"] or [[0, 0]])[-1][1] >= end):
-            return False
         from . import energy, jobnames
+        far = (self._runs[pid]["at"] or [[0, 0]])[-1][1] >= end
+        if not run["over"] and time.monotonic() - last["at"] > TOGETHER:
+            same = far and jobnames.shown(last["raw"]) == jobnames.shown(self._raw(pid))      # the same print, only its id is new
+            return False if same else self._end_unknown(run["task"], self._job_start.get(pid, ""), last["raw"], pn, self._used_by(pid))
+        if not run["over"] and far:
+            return False
         if pid not in self._used_kwh:       # else this look is repeated, see _meter()
             with db.session() as conn:
                 self._used_kwh[pid] = energy.finish(conn, pid, run["task"])
         task = run["task"] + ("@" + self._job_start.get(pid, "") if run["task"].startswith("local:") else "")
         return self._closed(pid, task, jobnames.shown(last["raw"]) or _unnamed(), run["over"] or "failed", end, last["raw"], pn, True, {**last, "run": run})
+
+    def _raw(self, pid: str) -> str:
+        b = self.get_printers().get(pid)
+        return bambu.job(b.snapshot())["name"] if b else ""
+
+    def _used_by(self, pid: str) -> set:
+        """The spools in the slots the running print needs, as last seen."""
+        need = {r["slot"] for r in self._last[pid]["jv"]["rows"] if r.get("need_g")}
+        return {segs[-1]["spool_id"] for slot, segs in (self._seats.get(pid) or {}).items() if segs and slot in need}
+
+    @staticmethod
+    def _end_unknown(task: str, start: str, raw: str, pn: str, ids: set = frozenset()) -> bool:
+        """Nobody saw how this print ended (the printer was out of reach, or PixxelSpool was off), so it is not booked: said
+        once in the bell. A tap opens its spool, the storage if there were several."""
+        from . import jobnames
+        tpl = "PixxelSpool did not see how {0} on {1} ended, so it is not booked. Please check what is left on your spools." if pn \
+            else "PixxelSpool did not see how {0} ended, so it is not booked. Please check what is left on your spools."
+        name = jobnames.shown(raw) or _unnamed()
+        return notices.add("print", f"unseen:{task}" + ("@" + start if task.startswith("local:") else ""), tpl, [name, pn] if pn else [name], "warn",
+                           f"spool:{next(iter(ids))}" if len(ids) == 1 else "view:storage", push_too=False)
+
+    def _lost(self, pid: str, st: str, task: str, raw: str, progress: float, pn: str) -> bool:
+        """At the first look after a restart: the print that ran before is not there any more and did not end just now
+        (see _ended_unseen)."""
+        with db.session() as conn:
+            r = conn.execute("SELECT task, name, log FROM seats WHERE printer = ?", (pid,)).fetchone()
+        try:
+            at = json.loads(r["log"] or "[]") if r else []
+        except ValueError:
+            at = []
+        if not at or not r["name"] or at[-1][1] < 1 or st in BUSY and (r["task"] == task or r["name"] == raw and progress >= at[-1][1]):
+            return False
+        new = self._end_unknown(r["task"], at[0][0], r["name"], pn)
+        self._save_seats(pid, False)
+        return new
 
     def _meter(self, pid: str, task: str, st: str, prev: Optional[str], j: dict) -> None:
         """The electricity of the print: the meter of the printer's plug is read at the start, while it runs and at the end."""
@@ -585,11 +629,12 @@ class Watcher(threading.Thread):
         at = (self._run.get(pid) or {}).get("at") or []
         if len(at) > 1 and at[-1][1] == at[-2][1]:      # nothing new since the last time: not stored again and again
             at = at[:-1]
-        now = (self._task.get(pid) or "", json.dumps(self._seats.get(pid) or {}), json.dumps(at))
+        last = self._last.get(pid) or {}
+        now = (self._task.get(pid) or "", json.dumps(self._seats.get(pid) or {}), json.dumps(at), "" if last.get("two_d") else last.get("raw") or "")
         if self._saved.get(pid) != now:
             self._saved[pid] = now
             with db.session() as conn:
-                conn.execute("INSERT OR REPLACE INTO seats (printer, task, data, log) VALUES (?, ?, ?, ?)", (pid, *now))
+                conn.execute("INSERT OR REPLACE INTO seats (printer, task, data, log, name) VALUES (?, ?, ?, ?, ?)", (pid, *now))
 
     def _ran_out(self, pid: str, outs: dict, progress: float, trays: list, pn: str) -> None:
         """The printer says that a spool ran out: it is empty for sure. Remembered at the spool (it is offered for checking
