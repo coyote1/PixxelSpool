@@ -93,7 +93,7 @@ button.bn { cursor: pointer; } .bento button.bn { transition: transform .3s cubi
 .newsall > summary { display: flex; align-items: center; justify-content: space-between; padding: 13px 16px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); font-size: 14.5px; font-weight: 600; cursor: pointer; list-style: none; } .newsall { margin-top: 12px; } .newsall > summary::-webkit-details-marker { display: none; }
 .newsall > summary::after { content: ""; width: 7px; height: 7px; margin-right: 3px; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; } .newsall[open]:not(.shutting) > summary::after { transform: rotate(45deg); } 
 /* the long list scrolls with the window; the × at the top stays in sight */
-.newsdlg .whatsnew { max-height: none; overflow: visible; } .newsall .upnotesbody { padding: 4px 12px 8px; }
+.newsdlg .whatsnew { max-height: none; overflow: visible; } .newsall .upnotesbody { padding: 4px 12px 8px; background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 16px; }
 .newsx { position: sticky; top: -8px; float: right; z-index: 5; display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; margin: -6px -4px 0 12px; padding: 0; border-radius: 50%; font-size: 21px; line-height: 1; background: var(--card); } .paged .newsx { top: 0; }
 .newsdlg > .actions:not(:has([data-dx])), .newsdlg > .actions [data-dok], .newsdlg.one > .actions { display: none; }
 @media (max-width: 700px) { .newsx { width: 44px; height: 44px; margin: -10px -8px 0 10px; } }
@@ -222,7 +222,7 @@ button.bn { cursor: pointer; } .bento button.bn { transition: transform .3s cubi
 :is(.npic[data-np="sounds"] > .npbg, .bento .bn.haspic[data-np="sounds"]) { background: radial-gradient(110% 120% at 80% 0, #7a4bd8 0, transparent 60%), linear-gradient(160deg, #2b2a5e, #141730 70%); }
 .np-echo { fill: none; stroke: #fff; stroke-width: 2.5; opacity: 0; }
 .np-tone { transform-origin: center bottom !important; } .np-tone.on { animation: nptone 5s calc(var(--n) * .42s) ease-out infinite; } .np-tone.on .np-echo { animation: npecho 5s calc(var(--n) * .42s) ease-out infinite; }
-svg.still .np-tone, svg.still .np-echo { animation: none; } .npic .np-tone { cursor: pointer; } .np-tone:focus { outline: 0; } .np-tone:focus-visible > rect:first-child { stroke: #fff; stroke-width: 4; }
+svg.still .np-tone, svg.still .np-tone.on .np-echo { animation: none; } .npic .np-tone { cursor: pointer; } .np-tone:focus { outline: 0; } .np-tone:focus-visible > rect:first-child { stroke: #fff; stroke-width: 4; }
 @keyframes nptone { 0%, 14%, 100% { transform: none; filter: none; } 1.5% { transform: translateY(3px) scale(.97); filter: brightness(1.45); } }
 @keyframes npecho { 0% { transform: scale(.3); opacity: .9; } 14%, 100% { transform: scale(2); opacity: 0; } }
 /* a new device: its card, see paircard.css */
