@@ -30,7 +30,7 @@ const HELD = {
   "Start it in PixxelSpool: the filament may not be enough": () => L("The filament may not be enough. Tap Start and check the spools."),
 };
 const qWhy = (e) => HELD[e.why] ? HELD[e.why]() : e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why);
-const PLAN_ICO = { clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></svg>', spool: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16v.1"/></svg>' };
+const PLAN_ICO = { clock: icoSvg("clock"), spool: icoSvg("info") };
 // the time a print starts by itself: printer, day, time; then once the question whether the build plate is empty
 async function planAsk(en) {
   const prs = queueData.printers.filter((p) => (en.fits || []).includes(p.id));
@@ -237,7 +237,7 @@ function drawQueue() {
     const probBtn = !pb ? "" : pb.code === "prefer" ? act("orig", L("Use the original color")) + act("color", L("Choose another one")) : own && pr?.online && !pr.busy ? act("start", L("Start anyway")) : "";
     const shop = miss.filter((x) => x.prod && !(insights?.shopping?.noted || []).some((y) => y.id === x.prod.id));
     return `<li class="qrow${e.ready ? " ready" : ""}${e.gone || e.why && !(e.stuck && e.problem) ? " qwait" : ""}${e.start_at ? " qplanned" : ""}" data-q="${e.id}" data-k="${e.id}" draggable="true">
-      <span class="qgrip" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg></span>
+      <span class="qgrip" aria-hidden="true">${icoSvg("grip")}</span>
       <span class="qthumb">${e.gone ? "" : `<img src="api/archive/${esc(e.sha)}/thumb?plate=${e.plate}" alt="" loading="lazy">`}</span>
       <span class="grow qmain"><span class="qname"><b>${esc(fileStem(e.name) || L("Print job"))}</b>${left(e) > 1 ? ` <span class="qcount">${left(e)}×</span>` : ""}</span>
         <span class="sub qmeta">${[e.plates > 1 ? L("Plate {0}", e.plate) : "", nozLabel(e.nozzles), e.grams ? gkg(e.grams) : "", e.minutes ? fmtMin(e.minutes) : "", e.done ? L("{0} printed", e.done) : ""].filter(Boolean).map(esc).join(" · ")}</span>

@@ -1,6 +1,7 @@
 {
  "app.js": [
   "js/core.js",
+  "js/icons.js",
   "js/region.js",
   "js/signin.js",
   "js/help.js",

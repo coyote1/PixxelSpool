@@ -27,7 +27,7 @@
 .qrow.qdragging { border-style: dashed; border-color: var(--accent); }
 .qrow.fliplift { position: relative; z-index: 2; box-shadow: 0 12px 30px 4px rgba(0,0,0,.22); }
 .qgrip { color: var(--quiet); cursor: grab; flex: none; display: flex; }
-.qgrip svg { width: 10px; height: 16px; fill: currentColor; }
+.qgrip svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .qthumb { width: 56px; height: 56px; flex: none; border-radius: 10px; background: color-mix(in srgb, var(--ink) 5%, transparent); overflow: hidden; }
 .qthumb img { width: 100%; height: 100%; object-fit: contain; display: block; }
 .qmain { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; flex: 1 1 auto; }

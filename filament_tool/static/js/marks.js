@@ -1,6 +1,6 @@
 // Star and tags of prints (marks.py), designer and licence of a print file
 let printTags = [], markStar = false, markTags = [];      // all tags; the filter in Jobs › Prints
-const MARK_STAR = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1-5.4-3-5.4 3 1.1-6.1L3.2 9.6l6.1-.8z"/></svg>`;
+const MARK_STAR = icoSvg("star");
 const tagName = (id) => printTags.find((t) => t.id === id)?.name;
 const markFiltered = () => markStar || markTags.length > 0;
 const markFits = (m) => (!markStar || m.star) && markTags.every((t) => (m.tags || []).includes(t));

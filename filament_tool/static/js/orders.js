@@ -149,7 +149,7 @@ function orderDialog(ed = null) {
       ${p.ordLine   // a line of the order being edited: its price as recorded, it follows the number of spools until typed
         ? `<input class="op" inputmode="decimal" data-money data-follow="1" data-unit="${p.total != null ? p.total / (p.qty || 1) : ""}" value="${esc(p.total != null ? priceStr(p.total) : "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}">`
         : `<input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" data-unitr="${p.price_hint_refill ?? ""}" value="${esc(((u) => u != null ? priceStr(u * (p.qty || 1)) : "")(p.refill && p.price_hint_refill != null ? p.price_hint_refill : p.price_hint))}" placeholder="–" aria-label="${esc(L("Price for this line"))}">`}<span class="sub">${esc(CUR())}</span><span class="obulk" hidden></span></span>
-      <span class="ordgrip" title="${esc(L("Hold and drag to match your order"))}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></li>`;
+      <span class="ordgrip" title="${esc(L("Hold and drag to match your order"))}" aria-hidden="true">${icoSvg("grip")}</span></li>`;
   // laid out like the print archive: an invoice card, the lines on one surface, tiles for shipping, credits and total
   const w = winFrame(`orderdlg ordnew${ed ? " ordedit" : ""}`, `<h3>${ed ? L("Edit order") : L("Record an order")}</h3>
     <p class="sub">${ed ? L("Change colors, numbers and prices. Tick a color from your shopping list to add it; an unticked color goes back on the list. The price per spool is worked out again, also for spools that have arrived.")
@@ -163,7 +163,7 @@ function orderDialog(ed = null) {
       <ul class="shop orditems ordrest" id="oRest"></ul></div>
     </div>
     <div class="oa-side">
-    ${ed ? "" : `<div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.file}</svg></span><div class="grow">
+    ${ed ? "" : `<div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true">${icoSvg("file")}</span><div class="grow">
       <div class="oinvhead"><b>${L("Add the invoice (PDF)")}</b><p class="sub">${L("Optional: fills in the order from your Bambu Lab invoice.")}</p>
       <button type="button" class="small" data-oinvp>${L("Choose PDF")}</button></div>
       <div class="ordinvmsg" id="oInvMsg" role="status"></div></div></div>`}
@@ -261,7 +261,7 @@ function orderDialog(ed = null) {
     if ($("#oEarn").dataset.rate) { delete $("#oEarn").dataset.rate; $("#oEarn").value = "0"; $("#oEarn").closest(".kpi").classList.remove("est"); }
     sum();
   };
-  const noInvoice = (msg) => { dropInvoice(); invMsg(`<p class="owarn">⚠︎ ${esc(msg)}</p>`); };
+  const noInvoice = (msg) => { dropInvoice(); invMsg(`<p class="owarn">${inIcon("alert")} ${esc(msg)}</p>`); };
   const useInvoice = async (file) => {
     const btn = wrap.querySelector("[data-oinvp]");
     invBusy = true; btn.disabled = true;
@@ -319,7 +319,7 @@ function orderDialog(ed = null) {
   dlg.addEventListener("dragleave", (e) => { if (!dlg.contains(e.relatedTarget)) dlg.classList.remove("drop"); });
   dlg.addEventListener("drop", (e) => { const f = [...(e.dataTransfer?.files || [])].find((x) => /\.pdf$/i.test(x.name) || x.type === "application/pdf");
     dlg.classList.remove("drop"); if (!e.dataTransfer?.files?.length) return; e.preventDefault();
-    if (f) useInvoice(f); else invMsg(`<p class="owarn">⚠︎ ${esc(L("Please choose the invoice as a PDF file."))}</p>`); });
+    if (f) useInvoice(f); else invMsg(`<p class="owarn">${inIcon("alert")} ${esc(L("Please choose the invoice as a PDF file."))}</p>`); });
   // #68: sort the lines like the order in the shop: hold the grip at the end of a line and drag (mouse, touch, pen)
   const ul = wrap.querySelector("#oItems");
   ul.addEventListener("pointerdown", (e) => {
@@ -644,7 +644,7 @@ function closeListDlg(now = false) { listWin?.close(null, now); }
 async function spoolFromDlg(id) { const sp = await api(`api/spools/${id}`); closeListDlg(); showSpool(sp); }
 // the running orders: one card per order. On top what it is, how far it is and its one main step (invoice, prices
 // and Edit are under "Show order"), below its colors as small tiles, parcel by parcel. Folded it shows its colors as dots
-const ORD_PEN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 19.5l1-4L15.8 5.2a1.9 1.9 0 0 1 2.7 0l.3.3a1.9 1.9 0 0 1 0 2.7L8.5 18.5z"/><path d="M13.8 7.2l3 3"/></svg>`;
+const ORD_PEN = icoSvg("pen");
 function ordCard({ id, title, sub, on, edit, arrived = 0, way = 0, rest = 0, main, more, peek, body }) {
   const seg = [["ok", arrived, L("{0} arrived", arrived)], ["way", way, L("{0} on the way", way)], ["", rest, L("{0} not shipped yet", rest)]].filter((x) => x[1] > 0);
   return `<div class="ordbox${on ? " open" : ""}${edit ? " edit" : ""}"><div class="ordtop"><h4 class="fold" data-ogt="${esc(id)}" role="button" tabindex="0" aria-expanded="${!!on}"><span class="chev">›</span><span class="otitle"><span>${esc(title)}</span><span class="sub">${esc(sub.filter(Boolean).join(" · "))}</span></span></h4>
@@ -653,7 +653,7 @@ function ordCard({ id, title, sub, on, edit, arrived = 0, way = 0, rest = 0, mai
     <div class="ordpeek">${peek}</div><div class="foldbody">${body}</div></div>`;
 }
 // the line above the tiles of a parcel, or of what is not shipped yet
-const ordGroup = (cls, title, sub, acts) => `<div class="ordpk ${cls}">${icon(cls === "ok" ? "check" : cls === "way" ? "truck" : "box")}<span class="grow"><b>${esc(title)}</b> <span class="sub">${sub}</span></span>${acts ? `<span class="ordpa">${acts}</span>` : ""}</div>`;
+const ordGroup = (cls, title, sub, acts) => `<div class="ordpk ${cls}">${icon(cls === "ok" ? "arrived" : cls === "way" ? "truck" : "box")}<span class="grow"><b>${esc(title)}</b> <span class="sub">${sub}</span></span>${acts ? `<span class="ordpa">${acts}</span>` : ""}</div>`;
 const ordTrack = (pa) => { const url = trackUrl(pa); return url ? `<a class="btn small" href="${esc(url)}" target="_blank" rel="noopener" title="${esc(pa.tracking)}">${L("Track parcel")}</a>` : ""; };
 const ordShipped = (pa) => esc(L("shipped {0}", dateShort(pa.date))) + (pa.tracking && !trackUrl(pa) ? ` · <span class="track">${esc(pa.tracking)}</span>` : "");
 // an order without filament: its things, as tiles

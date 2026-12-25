@@ -114,7 +114,7 @@ function daysSince(d) { const t = new Date(); t.setHours(0, 0, 0, 0); return Mat
 // a small pencil instead of the word "change" after a value: keeps the row on one line
 // in a list where other rows have a pencil, a row without one keeps its room, so the values stand flush
 const PEN_PAD = `<span class="penpad" aria-hidden="true"></span>`;
-const penBtn = (attr) => `<button type="button" class="penbtn" ${attr} aria-label="${esc(T("change"))}" title="${esc(T("change"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/></svg></button>`;
+const penBtn = (attr) => `<button type="button" class="penbtn" ${attr} aria-label="${esc(T("change"))}" title="${esc(T("change"))}">${icon("pen")}</button>`;
 // rows marked "fit" stay on one line: where the column is too narrow the text gets a little smaller (down to 12 px),
 // and if that is not enough, "· 14 days ago" steps aside (it stays in the tooltip); date and pencil always show
 function fitRows(root) {

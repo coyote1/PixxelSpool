@@ -182,10 +182,10 @@ function drawSysCards() {
   const card = (id, ico, sub, st = "", cls = "") => `<button type="button" class="devcard" data-optgo="${id}"><span class="devpic">${icon(ico)}</span><span class="devtx"><b>${esc($(`#${id} > h3`)?.textContent || "")}</b><small>${esc(sub)}</small></span>${st ? `<span class="rtag ${cls}">${esc(st)}</span>` : ""}</button>`;
   const r = remoteSt, off = offData?.host && offData.on, bad = off && offData.last?.ok === false, sum = (d) => ["previews", "archive", "timelapse"].reduce((n, k) => n + (d[k].file_bytes ?? d[k].bytes ?? 0), 0);
   const run = r?.installed && r.state === "Running";
-  setHtml(g, card("backuptool", "save", bkLast ? L("Last one: {0}", bkWhen(bkLast.time)) : L("Every night at 3:30"), bad ? L("Network backup: {0}", L("Error")) : off ? L("Also on the network") : L("automatic"), bad ? "bad" : "ok")
+  setHtml(g, card("backuptool", "backup", bkLast ? L("Last one: {0}", bkWhen(bkLast.time)) : L("Every night at 3:30"), bad ? L("Network backup: {0}", L("Error")) : off ? L("Also on the network") : L("automatic"), bad ? "bad" : "ok")
     + card("authtool", "lock", L("Who can open PixxelSpool"), !authSt ? "" : L(authSt.enabled ? "on" : "off"), authSt?.enabled ? "ok" : "")
-    + ($("#remotetool").classList.contains("hostoff") ? "" : card("remotetool", "globe", L("On the go via Tailscale"), !r ? "" : !r.installed ? L("not installed") : run ? L("on") + (r.https ? " · HTTPS" : "") : r.state === "Stopped" ? L("off") : L("not set up"), run ? "ok" : ""))
-    + card("spacetool", "box", L("Print files, previews, timelapses"), cacheSt ? (sum(cacheSt) ? fmtSize(sum(cacheSt)).replace(" ", "\u00a0") : L("Empty")) : ""));
+    + ($("#remotetool").classList.contains("hostoff") ? "" : card("remotetool", "remote", L("On the go via Tailscale"), !r ? "" : !r.installed ? L("not installed") : run ? L("on") + (r.https ? " · HTTPS" : "") : r.state === "Stopped" ? L("off") : L("not set up"), run ? "ok" : ""))
+    + card("spacetool", "server", L("Print files, previews, timelapses"), cacheSt ? (sum(cacheSt) ? fmtSize(sum(cacheSt)).replace(" ", "\u00a0") : L("Empty")) : ""));
 }
 function drawOptSums() {
   const st = SET();

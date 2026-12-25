@@ -15,7 +15,7 @@ function qupRow(u) {
   return `<li class="qrow qup ${u.step}" data-k="up${u.id}" data-up="${u.id}">
     <span class="qupring" aria-hidden="true"><svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="20" pathLength="100"/></svg><svg viewBox="0 0 24 24">${u.step === "fail" ? '<path d="M12 7v6.500M12 17v.1"/>' : u.step === "ask" ? '<path d="m7 12.500 3.500 3.500L17 9"/>' : QUP_ARROW}</svg></span>
     <span class="grow qmain"><span class="qname"><b>${esc(fileStem(u.file.name))}</b></span><span class="qwhen${u.step === "fail" ? "" : " sub"}"${u.step === "fail" ? ' role="alert"' : ""}></span></span>
-    <span class="qside"><span class="qbtns">${u.step === "fail" ? btn("again", L("Try again"), '<path d="M19 12a7 7 0 1 1-2.200-5.100M19 4v4h-4"/>') : ""}${u.step === "ask" ? "" : btn("stop", u.step === "fail" ? L("Remove") : L("Cancel"), '<path d="m7 7 10 10M17 7 7 17"/>')}</span></span></li>`;
+    <span class="qside"><span class="qbtns">${u.step === "fail" ? btn("again", L("Try again"), ICONS.reload) : ""}${u.step === "ask" ? "" : btn("stop", u.step === "fail" ? L("Remove") : L("Cancel"), ICONS.x)}</span></span></li>`;
 }
 // only what changed: the ring turns on instead of beginning anew with every percent
 function drawUps() {

@@ -69,6 +69,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Setup wizard:** one clear step at a time, storage and printer first. After a reload it goes on where you were.
 - **Options on the phone** show all six areas at a glance, and shopping, colors and statistics fit every width. “Today” shows the two most important notes on the phone, the rest with one tap.
 - **Options sorted anew:** labels have a place of their own, all warnings about filament stand together, and under “Sounds” there are only sounds. The search also finds other words for the same thing, such as “dark mode” or “volume”.
+- **One set of symbols:** the same thing has the same symbol everywhere, all drawn alike. Weighing, an empty spool, backup and remote access have clearer ones.
 - **Humidity limit of the AMS:** the field explains itself. Empty means the loaded material decides.
 - **Four printers and more:** folded printer cards are compact now: progress, time left and all spools in a few lines, so all of them fit on the screen.
 - **Advanced control explained anew:** what you gain without the cloud and what changes, at a glance, in the setup assistant and in the options.
@@ -127,6 +128,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Deleted spools** take their messages along, so a new spool with the same number tells you again when it runs low. After another import from Spoolman a sticker opens the right spool.
 - **Faster, also on the go:** the first load sends about a fifth of the data. With 1,000 spools the page runs much smoother on a phone, and the moves for reorganizing are there right away.
 - **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
+- **“•••” menus** are no longer cut off by the window they open in, and Escape closes the menu before the window.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

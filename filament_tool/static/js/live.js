@@ -31,7 +31,7 @@ function setReader(r) {
     el.className = `pill ${wr.asleep ? "warn" : "bad"}`;
   } else if (bat) el.title = [el.title, bat].filter(Boolean).join(" · ");
   // #104: the battery of the wireless reader right in the status (greyed out: last known value while it sleeps)
-  if (wr?.battery != null) el.insertAdjacentHTML("beforeend", ` <span class="pbat ${wr.battery_old ? "old" : ""} ${wr.battery <= 20 && !wr.charging ? "low" : ""}">· ${wr.charging ? "⚡" : ""}${wr.battery} %</span>`);
+  if (wr?.battery != null) el.insertAdjacentHTML("beforeend", ` <span class="pbat ${wr.battery_old ? "old" : ""} ${wr.battery <= 20 && !wr.charging ? "low" : ""}">· ${wr.charging ? inIcon("bolt") : ""}${wr.battery} %</span>`);
   if (overview) { overview.reader = { ...overview.reader, ...r }; drawReaderTool(); drawStats(); wizSync(); }
   const gap = readerGap()?.text || "";
   if (gap !== gapWas) { gapWas = gap; if (batch.active) drawBatch(); }

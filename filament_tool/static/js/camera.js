@@ -5,7 +5,7 @@ const PRINTER_SVG = `<svg class="printerpic" viewBox="0 0 64 64" fill="none" str
   <rect x="26" y="17" width="12" height="9" rx="2.5"/><path d="M32 26v3.5"/><path d="M18 45h28"/><path d="M26 45v-5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v5"/><path d="M15 11.5h.01M21 11.5h7"/></svg>`;
 let printerData = null, rackOpen = pref("rackOpen", "0") === "1", extOpen = pref("extOpen", "");
 const PLUG_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>`;
-const LIGHT_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M12 3a6 6 0 0 0-3.6 10.8c.6.5 1 1.2 1.1 2V16h5v-.2c.1-.8.5-1.5 1.1-2A6 6 0 0 0 12 3z"/></svg>`;
+const LIGHT_SVG = icon("bulb");
 async function loadPrinter() {
   try { printerData = await api("api/printer"); } catch (e) { printerData = null; }
   drawPrinter(); live3dSync(); wizSync(); drawLanPrinters();
@@ -151,7 +151,7 @@ function camStill(box, keep = true) {
 }
 function camToggle() {
   const b = document.createElement("button"); b.id = "pcamtoggle"; b.className = "pcamtoggle fold"; b.hidden = true;
-  b.innerHTML = `<span class="camlab"><svg class="camico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="m15.5 10.5 5-3.2v9.4l-5-3.2"/><circle cx="6.5" cy="10" r="1.1" fill="currentColor" stroke="none"/></svg>${L("Camera")}</span> <span class="camaway"></span><span class="chev">›</span><span class="camx" aria-hidden="true">×</span>`;
+  b.innerHTML = `<span class="camlab">${icon("video", "camico")}${L("Camera")}</span> <span class="camaway"></span><span class="chev">›</span><span class="camx" aria-hidden="true">×</span>`;
   b.onclick = () => {
     if (cam.pip && shownPrinter()?.id === cam.pip) { cam.open = true; setPref("camOff", ""); camPip(""); return fadeInParts([$("#pcam")]); }      // back from the small window
     const slot = b.closest(".pcamslot"), box = $("#pcam");
@@ -238,7 +238,7 @@ function camBig(on, small = false) {      // small: from the small window
   const p = small ? pipPrinter() : shownPrinter();
   const w = cam.big = winFrame("camdlg", `<div class="camhead"><h3>${esc(L("Camera"))}${p ? ` <span class="sub">${esc(p.printer_name || ("Bambu Lab " + (p.model || "")))}</span>` : ""}</h3>
     <button class="camx camsmall" aria-label="${esc(L("Picture-in-picture"))}" title="${esc(L("Picture-in-picture"))}">${PIP_SVG}</button>
-    <button class="camx" data-ox aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="camhold"></div>`, { layer: "camwrap" }), { wrap } = w;
+    <button class="camx" data-ox aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">${icoSvg("x")}</button></div><div class="camhold"></div>`, { layer: "camwrap" }), { wrap } = w;
   wrap.id = "camdlg"; if (small) wrap.dataset.small = 1;
   wrap.querySelector(".camhold").append(box); cam.unzoom = camZoom(box);
   wrap.querySelector(".camsmall").onclick = () => small ? w.close() : camPip(box._s.pid);
@@ -282,7 +282,7 @@ function camPip(pid) {
   const field = document.createElement("div"); field.className = "pipfield";
   field.innerHTML = `<div class="campip" role="region" tabindex="0" aria-label="${esc(L("Camera"))}"><div class="pipbar"><span class="pipname"></span>
       <button type="button" data-pip="big" title="${esc(L("Large view"))}" aria-label="${esc(L("Large view"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6M20 4l-7 7M10 20H4v-6M4 20l7-7"/></svg></button>
-      <button type="button" data-pip="close" title="${esc(L("Close"))}" aria-label="${esc(L("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
+      <button type="button" data-pip="close" title="${esc(L("Close"))}" aria-label="${esc(L("Close"))}">${icoSvg("x")}</button></div>
     ${["tl", "tr", "bl", "br"].map((c) => `<i class="pipgrip ${c}" data-grip="${c}"></i>`).join("")}</div>`;
   document.body.append(field);
   const el = cam.pipEl = field.firstElementChild;

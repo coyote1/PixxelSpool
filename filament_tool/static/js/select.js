@@ -124,8 +124,8 @@ function logDetail(e) {
   return d ? tr(d).replace(/\s*->\s*/g, " → ").replace(/(^|→ )(None|hand)(?= →|$)/g, (m, a) => a + L("in the hand")) : "";
 }
 const ACTION_ICO = { in: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="M5 20h14"/>', out: '<path d="M12 15V4"/><path d="m7 9 5-5 5 5"/><path d="M5 20h14"/>',
-  ams: '<rect x="4" y="5" width="16" height="14" rx="2"/><path d="M9 5v14M15 5v14"/>', bad: '<path d="M5 7h14"/><path d="M9 7V5h6v2"/><path d="M7 7l1 12h8l1-12"/>',
-  move: '<path d="M5 9h13"/><path d="m15 5 4 4-4 4"/><path d="M19 15H6"/><path d="m9 19-4-4 4-4"/>', info: '<circle cx="12" cy="12" r="8"/><path d="M12 11v5"/><path d="M12 8h.01"/>' };
+  ams: ICONS.ams, bad: ICONS.trash, gone: ICONS.empty,
+  move: '<path d="M5 9h13"/><path d="m15 5 4 4-4 4"/><path d="M19 15H6"/><path d="m9 19-4-4 4-4"/>', info: ICONS.info };
 function logDay(ts) {
   const d = new Date(ts.replace(" ", "T")), t = new Date(); t.setHours(0, 0, 0, 0);
   const days = Math.round((t - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
@@ -157,7 +157,7 @@ async function drawLog() {
     const kind = ACTION_KIND[e.action] || "info";
     const detail = logDetail(e);
     const name = e.color_name ? `${esc(e.line)} ${esc(cname(e))}` : esc(detail || "–");
-    const dot = e.color_name ? sw(e, "logsw") : `<span class="logsw logico k-${kind}"><svg viewBox="0 0 24 24" aria-hidden="true">${ACTION_ICO[kind]}</svg></span>`;
+    const dot = e.color_name ? sw(e, "logsw") : `<span class="logsw logico k-${kind}"><svg viewBox="0 0 24 24" aria-hidden="true">${ACTION_ICO[["empty", "ran_out"].includes(e.action) ? "gone" : kind]}</svg></span>`;
     return `<li class="logrow"${e.spool_id && e.color_name ? ` data-logspool="${e.spool_id}"` : ""}>${dot}<span class="logtxt"><span class="logname">${name}</span>
       <span class="logsub"><span class="logact k-${kind}">${esc(logLabel(e))}</span>${e.color_name && detail ? `<span class="logdet">${esc(detail)}</span>` : ""}</span></span>
       <time class="logtime">${esc(fmtTime(new Date(e.ts.replace(" ", "T"))))}</time></li>`;

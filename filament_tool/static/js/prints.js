@@ -95,7 +95,7 @@ function bindPrintRows(box, list) {
 }
 // the new print card: head with the printer, "Add amounts" / "Change amounts", usage and cost as tiles,
 // project and the filaments as a list (tap = that spool); rename and remove in the "…" menu
-const PRINTER_ICO = `<span class="dicon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="2.5"/><path d="M7 8h10M9 8v4h6V8M7 17h10"/></svg></span>`;
+const PRINTER_ICO = `<span class="dicon">${icoSvg("printer")}</span>`;
 let printSheet = null;
 // the picture of the printer that printed it (as in the printer card); prints without a name belong to the first printer
 function printIcon(p) {

@@ -6,7 +6,6 @@
 const ADV_WHY = ["Turn on advanced control in the options first", "The printer allows this only in LAN-only mode with developer mode"];
 const advBlocked = (x) => ADV_WHY.includes(x?.why) || advPwWhy(x?.why);      // only advanced control (or its password) is missing: the printer can be chosen
 const ADV_WIKI = "https://wiki.bambulab.com/en/knowledge-sharing/enable-developer-mode";
-const ADV_ICO = '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>';
 // the wiki's groups: A series, P series (P1P/P1S), and "H2 series/P2S" with the X series (same screens); others: the wiki
 const advGroup = (m) => {
   m = String(m || "").replace(/^Bambu Lab\s*/i, "").trim();
@@ -25,13 +24,13 @@ const ADV_PIC = {
   cloud: '<path d="M8 6.6A6 6 0 0 1 18.6 10a4 4 0 0 1 1.7 7M16.5 18H7A5 5 0 0 1 6 8.2M4 4l16.5 16.5"/>',
   again: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20.5 3.5v4.3h-4.3M10.5 9.2v5.6l4.6-2.8z"/>',
   queue: '<path d="M4 6h9M4 11h5.5M4 16h4"/><circle cx="16" cy="15" r="5"/><path d="M16 12.5V15l1.8 1.2"/>',
-  sofa: ADV_ICO,
-  ams: '<rect x="3" y="7" width="18" height="12" rx="3"/><path d="M7.5 10.5v5M12 10.5v5M16.5 10.5v5M8 3.5v1M12 3.5v1M16 3.5v1"/>',
+  sofa: ICONS.sliders,
+  ams: ICONS.ams,
   ha: '<path d="M4 11.3a2 2 0 0 1 .7-1.5l6-5.2a2 2 0 0 1 2.6 0l6 5.2a2 2 0 0 1 .7 1.5V18a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18z"/><path d="M12.8 9.5 9.8 13.5h4.4l-3 4"/>',
-  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 18.5h3"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  phone: ICONS.phone,
+  globe: ICONS.remote,
   studio: '<rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M8.5 20.5h7M12 16.5v4"/>',
-  shield: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M12 8v4.5M12 15.5h.01"/>',
+  shield: ICONS.shield + '<path d="M12 8v4.5M12 15.6h.01"/>',
 };
 const advPic = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ADV_PIC[k]}</svg>`;
 const advGains = () => [
@@ -56,7 +55,7 @@ const advChangesHtml = () => `<h4 class="advh">${esc(L("What changes"))}</h4>
       <p><b>${esc(L("Without advanced control"))}</b> ${esc(L("You still see everything: prints, camera, AMS and usage. The light can be switched, too."))}</p>
       ${advWiki()}</details>`;
 const advWiki = () => `<p class="sub advsrc">${esc(L("Source:"))} <a href="${ADV_WIKI}" target="_blank" rel="noopener">Bambu Lab Wiki</a></p>`;
-const advOnLine = () => `<p class="advon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${esc(L("Advanced control is on."))}</p>`;
+const advOnLine = () => `<p class="advon">${icoSvg("tick")}${esc(L("Advanced control is on."))}</p>`;
 function advWizBody() {
   return `${advGainsHtml()}
     ${advChangesHtml()}
@@ -130,14 +129,14 @@ async function showAdvancedGuide(printer) {
 // (called by the dialog for the chosen printer that cannot print; ctx: {sha, plan, dlg, okBtn}, not needed here)
 function advancedMissingCard(printer, ctx = {}) {
   const why = printer && typeof printer === "object" && "why" in printer ? printer.why : null;
-  if (advPwWhy(why)) return `<div class="advcard" role="note"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${WIZICON.lock}</svg></span><div>
+  if (advPwWhy(why)) return `<div class="advcard" role="note"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.lock}</svg></span><div>
     <b>${esc(L("Printing needs an app password"))}</b>
     <p class="sub">${esc(tr(why))}</p>
     <button type="button" class="small" data-pwset>${esc(L("Set password"))}</button></div></div>`;
   const p = advPrinter(printer), off = !!p && (why != null ? ADV_WHY.includes(why) : !lanCtl(p.id));
   if (!off) return "";      // "Start print" is hidden while the card shows (style.css: :has(.advcard))
   const locked = SET().lan_control === true || why === ADV_WHY[1];
-  return `<div class="advcard" role="note"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ADV_ICO}</svg></span><div>
+  return `<div class="advcard" role="note"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.sliders}</svg></span><div>
     <b>${esc(L("Printing again needs the advanced control"))}</b>
     <p class="sub">${esc(locked ? L("{0} is not in LAN-only mode with developer mode yet.", p.name) : L("With it PixxelSpool sends the file to {0} and starts the print. It is off for now.", p.name))}</p>
     <button type="button" class="small" data-advguide="${esc(p.id || "")}">${esc(L("How to turn it on"))}</button></div></div>`;

@@ -69,6 +69,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Einrichtungsassistent:** Schritt für Schritt, zuerst Lager und Drucker. Nach einem Neuladen geht es dort weiter, wo du warst.
 - **Optionen am Handy** zeigen alle sechs Bereiche auf einen Blick, Einkauf, Farben und Statistik passen in jede Breite. „Heute“ zeigt am Handy die zwei wichtigsten Hinweise, den Rest mit einem Tipp.
 - **Optionen neu sortiert:** Etiketten haben einen eigenen Platz, alle Warnungen zum Filament stehen zusammen, und unter „Töne“ geht es nur noch um Töne. Die Suche findet auch andere Wörter für dasselbe, zum Beispiel „Dunkelmodus“ oder „Lautstärke“.
+- **Einheitliche Symbole:** Dasselbe hat überall dasselbe Symbol, alle sind gleich gezeichnet. Wiegen, leere Rolle, Sicherung und Fernzugriff haben klarere.
 - **Feuchte-Grenze des AMS:** Das Feld erklärt sich selbst. Leer heißt, das geladene Material entscheidet.
 - **Vier Drucker und mehr:** Zugeklappte Druckerkarten sind jetzt kompakt: Fortschritt, Restzeit und alle Rollen auf wenigen Zeilen. So passen alle auf den Bildschirm.
 - **Erweiterte Steuerung neu erklärt:** was du ohne Cloud gewinnst und was sich ändert, auf einen Blick, im Assistenten und in den Optionen.
@@ -127,6 +128,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Gelöschte Rollen:** Ihre Meldungen gehen mit, eine neue Rolle mit derselben Nummer meldet sich wieder, wenn sie fast leer ist. Nach einem erneuten Import aus Spoolman öffnet ein Aufkleber die richtige Rolle.
 - **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Fünftel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.
 - **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
+- **„•••“-Menüs** werden nicht mehr vom Fenster abgeschnitten, in dem sie aufgehen, und Escape schließt erst das Menü, dann das Fenster.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

@@ -3,7 +3,6 @@
 let spoolPage = null;      // { id, s, el, step: "spool" | "ams" | "wait" | "in", data, slot, t }
 const PAGE_KIND = { ams: "AMS", pro: "AMS 2 Pro", lite: "AMS lite", ht: "AMS HT" };
 let pageGrad = 0;
-const PAGE_AMS = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13V9.5a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5V13"/><rect x="2.5" y="13" width="19" height="7" rx="2.6"/><path d="M8.5 13V9M12 13V9M15.5 13V9"/></svg>';
 // what Bambu Lab ships on its dark spool, which stands up to 90 °C; the light grey one is made for 70 °C
 const pageHeat = (o) => /\b(ABS|ASA|PA\d*|PAHT|PC|PET-CF|PPA|PPS|PVA|TPU)\b/i.test(o?.line || o?.type || "");
 const PAGE_GREY = [["#eceae5", "#cfcdc7", "#b4b2ac", "#9d9b95"], ["#5b5c5a", "#434442", "#333433", "#262726"]];      // of a spool: light, face, shade, holes
@@ -115,16 +114,16 @@ function drawSpoolPage() {
   if (c.step === "spool") {
     const anyAms = (overview?.ams || []).some(extShown), acts = [];
     if (s.status === "in_use" || empty) acts.push(big("return", "shelf", empty ? T("restore") : T("ret")));
-    if (!empty && !s.is_refill) acts.push(big("weigh", "scale", L("Weigh")));
+    if (!empty && !s.is_refill) acts.push(big("weigh", "weigh", L("Weigh")));
     if (!empty && s.opened_at && SET().dry_on !== false) acts.push(big(s.dryer_until ? "dryerstop" : "dryer", "heat", L(s.dryer_until ? "Take out now" : "Dry now")));
-    if (!empty && !(s.is_refill && !s.ams_slot && !s.opened_at)) acts.push(big("empty", "trash", T("markEmpty")));
+    if (!empty && !(s.is_refill && !s.ams_slot && !s.opened_at)) acts.push(big("empty", "empty", T("markEmpty")));
     const rest = empty || s.ran_out ? fmtW(0) : r.g != null ? gkg(r.g) : L("unknown");
     pageShow(c, body, `<div class="sphero${c.turns ? " turns" : ""}">${pageBig(s, empty || gone ? 0 : r.pct)}</div>
       <h2 id="sptitle" tabindex="-1">${esc(cname(s))}</h2><p class="sub spline">${esc([s.brand, s.line].filter(Boolean).join(" · "))} · #${s.id}</p>
       <div class="spfacts"><div><span class="sub">${L("Remaining")}</span><b>${rest}</b>${r.pct != null && !empty ? `<span class="dbar"><i class="${remainCls(r.pct)}" style="width:${r.pct}%"></i></span>` : ""}</div>
         <div><span class="sub">${L(s.ams_slot ? "Is in" : "Place")}</span><b>${esc(empty ? T("empty") : pageWhere(s))}</b></div></div>
       ${s.dryer_until ? `<div class="msg">${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))}</div>` : ""}
-      ${!empty && anyAms ? `<button type="button" class="primary spmain" data-pageact="ams">${PAGE_AMS}<span>${L(s.ams_slot ? "Another AMS slot" : "Assign to the AMS")}</span></button>` : ""}
+      ${!empty && anyAms ? `<button type="button" class="primary spmain" data-pageact="ams">${icon("ams")}<span>${L(s.ams_slot ? "Another AMS slot" : "Assign to the AMS")}</span></button>` : ""}
       <div class="spacts">${acts.join("")}</div>
       <button type="button" class="plain spall" data-pageact="all">${L("All details")}</button>`);
   } else {
@@ -146,7 +145,7 @@ async function openSpoolPage(id) {
   if (me) return pageLoad();
   closeSpoolPage();
   const from = document.activeElement, el = document.createElement("div"); el.className = "spage"; el.setAttribute("role", "dialog"); el.setAttribute("aria-modal", "true"); el.setAttribute("aria-label", L("Spool"));
-  el.innerHTML = `<div class="sptop"><button type="button" class="spback" data-pageback hidden aria-label="${esc(L("Back"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="sheetx" data-pagex aria-label="${esc(L("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/></svg></button></div><div class="spbody"></div>`;
+  el.innerHTML = `<div class="sptop"><button type="button" class="spback" data-pageback hidden aria-label="${esc(L("Back"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button><button type="button" class="sheetx" data-pagex aria-label="${esc(L("Close"))}">${icoSvg("x")}</button></div><div class="spbody"></div>`;
   const c = spoolPage = { id, s: null, el, step: "spool", data: null, slot: null };
   try { c.s = await api(`api/spools/${id}`); } catch (e) { if (spoolPage === c) spoolPage = null; return toast(L("This spool doesn't exist any more.")); }
   if (spoolPage !== c) return;

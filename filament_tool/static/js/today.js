@@ -23,7 +23,7 @@ function drawTodayOpts() {
     `<label class="tgl optrow"><span>${esc(unprefix(L(lab[id]), L(g)))}</span><input type="checkbox" role="switch" data-tdy="${id}" ${todayOn(id) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`).join("")}</div></section>`).join("");
   box.querySelectorAll("[data-tdy]").forEach((c) => (c.onchange = () => saveSettings({ today: { ...(SET().today || {}), [c.dataset.tdy]: c.checked } }).then(() => { drawToday(); drawClimWarn(); })));
 }
-const TODAY_ICO = { print: "printer", warn: "alert", air: "drop", low: "spool", undo: "refresh", dry: "heat", cart: "list", truck: "truck", upd: "download" };
+const TODAY_ICO = { print: "printer", warn: "alert", air: "drop", low: "spool", undo: "undo", dry: "heat", cart: "list", truck: "truck", upd: "download" };
 function drawToday() {
   const el = $("#today"); if (!el || !overview) return;
   const all = allSpools(), ret = all.filter((sp) => sp.needs_return && !usedUp(sp)).length, gone = all.filter(usedUp).length;

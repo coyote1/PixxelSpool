@@ -36,15 +36,15 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
   <span id="reader" class="pill">…</span>
   <span id="ha" class="pill" title="">HA …</span>
   <div class="search">
-    <svg class="sico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    <svg class="sico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
     <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
-    <button id="qclear" class="qclear" type="button" hidden aria-label="Clear search" title="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
+    <button id="qclear" class="qclear" type="button" hidden aria-label="Clear search" title="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6.5 6.5 11 11M17.5 6.5l-11 11"/></svg></button>
     <ul id="results" role="listbox" aria-label="Search" hidden></ul>
   </div>
-  <div id="bell" class="bell"><button class="bellbtn" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4S6 14 6 9z"/><path d="M10 19a2 2 0 0 0 4 0"/></svg><i class="badge" hidden></i></button><div class="bellbody"></div></div>
+  <div id="bell" class="bell"><button class="bellbtn" aria-label="Notifications" title="Notifications"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9.5a6 6 0 0 1 12 0c0 3.2.9 4.9 1.7 5.9a1 1 0 0 1-.8 1.6H5.1a1 1 0 0 1-.8-1.6C5.1 14.4 6 12.7 6 9.5z"/><path d="M10 20a2.2 2.2 0 0 0 4 0"/></svg><i class="badge" hidden></i></button><div class="bellbody"></div></div>
   <button id="burger" class="burger" aria-label="Menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
   <span class="hbreak" aria-hidden="true"></span>
-  <nav class="tabs" id="nav"><button data-view="storage" class="on"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.2a2 2 0 0 1 1-1.7l6.5-3.9a2 2 0 0 1 2 0l6.5 3.9a2 2 0 0 1 1 1.7V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18z"/><path d="M7.5 20.5V14A1.5 1.5 0 0 1 9 12.5h6a1.5 1.5 0 0 1 1.5 1.5v6.5M7.5 16.5h9"/></svg><span data-t="tabStorage"></span></button><button data-view="print"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h15M4 11h8M4 16h6"/><path d="m14 12.2 6.5 4-6.5 4z"/></svg><span>Jobs</span></button><button data-view="shop"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h1.4a1.5 1.5 0 0 1 1.5 1.2L7.2 14a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.1l1.7-5.7A1 1 0 0 0 19.1 7.1H5.8"/><circle cx="8.6" cy="19" r="1.5"/><circle cx="16.6" cy="19" r="1.5"/></svg><span>Shopping</span></button><button data-view="catalog"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2.5" width="6" height="17" rx="1.6"/><rect x="4" y="2.5" width="6" height="17" rx="1.6" transform="rotate(28 7 17)"/><rect x="4" y="2.5" width="6" height="17" rx="1.6" transform="rotate(56 7 17)"/><circle cx="7" cy="17" r="1"/></svg><span data-t="tabCatalog"></span></button><button data-view="reorg" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16"/><path d="m3.5 7.5 3.5-3.5 3.5 3.5"/><path d="M17 20V4"/><path d="m20.5 16.5-3.5 3.5-3.5-3.5"/></svg><span data-t="tabReorg"></span> <span id="reorgcount"></span></button><button data-view="statsview"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="11.5" width="4.5" height="9" rx="1.6"/><rect x="9.8" y="3.5" width="4.5" height="17" rx="1.6"/><rect x="16" y="8" width="4.5" height="12.5" rx="1.6"/></svg><span>Statistics</span></button><button data-view="tools"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.6 1.6 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.6 1.6 0 0 0-1.8-.3 1.6 1.6 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.6 1.6 0 0 0-1-1.5 1.6 1.6 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.6 1.6 0 0 0 .3-1.8 1.6 1.6 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.6 1.6 0 0 0 1.5-1 1.6 1.6 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.6 1.6 0 0 0 1.8.3H9a1.6 1.6 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.6 1.6 0 0 0 1 1.5 1.6 1.6 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.6 1.6 0 0 0-.3 1.8V9a1.6 1.6 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.6 1.6 0 0 0-1.5 1z"/></svg><span data-t="tabTools"></span></button><div class="navstatus" id="navstatus"></div></nav>
+  <nav class="tabs" id="nav"><button data-view="storage" class="on"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 10.2a2 2 0 0 1 1-1.7l6.5-3.9a2 2 0 0 1 2 0l6.5 3.9a2 2 0 0 1 1 1.7V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18z"/><path d="M7.5 20.5V14A1.5 1.5 0 0 1 9 12.5h6a1.5 1.5 0 0 1 1.5 1.5v6.5M7.5 16.5h9"/></svg><span data-t="tabStorage"></span></button><button data-view="print"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h15M4 11h8M4 16h6"/><path d="m14 12.2 6.5 4-6.5 4z"/></svg><span>Jobs</span></button><button data-view="shop"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 4h1.4a1.5 1.5 0 0 1 1.5 1.2L7.2 14a1.5 1.5 0 0 0 1.5 1.2h8.2a1.5 1.5 0 0 0 1.5-1.1l1.7-5.7A1 1 0 0 0 19.1 7.1H5.8"/><circle cx="8.6" cy="19" r="1.5"/><circle cx="16.6" cy="19" r="1.5"/></svg><span>Shopping</span></button><button data-view="catalog"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3" width="6.5" height="18" rx="2"/><path d="M10 8l3-3a2 2 0 0 1 2.8 0l2 2a2 2 0 0 1 0 2.8L10 17.6"/><path d="M14.2 14H19a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H6.7M6.75 17.3h.01"/></svg><span data-t="tabCatalog"></span></button><button data-view="reorg" hidden><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4v16"/><path d="m3.5 7.5 3.5-3.5 3.5 3.5"/><path d="M17 20V4"/><path d="m20.5 16.5-3.5 3.5-3.5-3.5"/></svg><span data-t="tabReorg"></span> <span id="reorgcount"></span></button><button data-view="statsview"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="11.5" width="4.5" height="9" rx="1.6"/><rect x="9.8" y="3.5" width="4.5" height="17" rx="1.6"/><rect x="16" y="8" width="4.5" height="12.5" rx="1.6"/></svg><span>Statistics</span></button><button data-view="tools"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="2.7"/><path d="M18.36 14.58a1.38 1.38 0 0 0 0.26 1.55l0.09 0.09a1.72 1.72 0 1 1-2.41 2.41l-0.09-0.09a1.38 1.38 0 0 0-1.55-0.26 1.38 1.38 0 0 0-0.86 1.29V19.74a1.72 1.72 0 1 1-3.44 0v-0.09a1.38 1.38 0 0 0-0.86-1.29 1.38 1.38 0 0 0-1.55 0.26l-0.09 0.09a1.72 1.72 0 1 1-2.41-2.41l0.09-0.09a1.38 1.38 0 0 0 0.26-1.55 1.38 1.38 0 0 0-1.29-0.86H4.26a1.72 1.72 0 1 1 0-3.44h0.09a1.38 1.38 0 0 0 1.29-0.86 1.38 1.38 0 0 0-0.26-1.55l-0.09-0.09a1.72 1.72 0 1 1 2.41-2.41l0.09 0.09a1.38 1.38 0 0 0 1.55 0.26H9.42a1.38 1.38 0 0 0 0.86-1.29V4.26a1.72 1.72 0 1 1 3.44 0v0.09a1.38 1.38 0 0 0 0.86 1.29 1.38 1.38 0 0 0 1.55-0.26l0.09-0.09a1.72 1.72 0 1 1 2.41 2.41l-0.09 0.09a1.38 1.38 0 0 0-0.26 1.55V9.42a1.38 1.38 0 0 0 1.29 0.86H19.74a1.72 1.72 0 1 1 0 3.44h-0.09a1.38 1.38 0 0 0-1.29 0.86z"/></svg><span data-t="tabTools"></span></button><div class="navstatus" id="navstatus"></div></nav>
   <div id="navdim" class="navdim" hidden></div>
   <div id="stats" class="stats"></div>
 </header>
@@ -81,7 +81,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="optnavbox"><nav id="optnav" class="optnav" aria-label="Categories"></nav></div>
     <div id="optmain">
     <div id="optelse" class="optelse" hidden></div>
-    <div class="optcat" data-cat="stock" data-ico="box">
+    <div class="optcat" data-cat="stock" data-ico="storage">
       <h2 class="optgroup">Storage</h2>
     <div class="tool nofold" id="layouttool">
       <h3>Set up storage</h3>
@@ -333,9 +333,9 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         <details class="readerhelp" id="wrBuild"><summary>Build it yourself</summary>
         <p class="sub nohaappwiz">A wireless reader you build yourself: an ESP32 with a PN532, on a battery or on a power supply. It sends the spool’s details to PixxelSpool. <span class="nohaapp">It works at the same time as a reader on a cable.</span></p>
         <div class="optcard wrlinks">
-        <a class="golink" id="wrWiring" href="#" target="_blank" rel="noopener"><span class="ico" data-ico="wrench"></span><span class="grow"><b>Parts and wiring</b><small>What you need and how to connect it</small></span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7"/></svg></a>
-        <a class="golink" id="wrScale" href="#" target="_blank" rel="noopener"><span class="ico" data-ico="pixxelscale"></span><span class="grow"><b><span>Build a PixxelScale neo</span></b><small>The spool holder that reads and weighs</small></span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7"/></svg></a>
-        <button type="button" class="golink" id="wrInstall"><span class="ico" data-ico="download"></span><span class="grow"><b>Install firmware</b><small>Over a USB cable, in Chrome or Edge</small></span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7"/></svg></button>
+        <a class="golink" id="wrWiring" href="#" target="_blank" rel="noopener"><span class="ico" data-ico="wrench"></span><span class="grow"><b>Parts and wiring</b><small>What you need and how to connect it</small></span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 17.5l11-11M8.5 6.5h9v9"/></svg></a>
+        <a class="golink" id="wrScale" href="#" target="_blank" rel="noopener"><span class="ico" data-ico="pixxelscale"></span><span class="grow"><b><span>Build a PixxelScale neo</span></b><small>The spool holder that reads and weighs</small></span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 17.5l11-11M8.5 6.5h9v9"/></svg></a>
+        <button type="button" class="golink" id="wrInstall"><span class="ico" data-ico="download"></span><span class="grow"><b>Install firmware</b><small>Over a USB cable, in Chrome or Edge</small></span><svg class="out" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 17.5l11-11M8.5 6.5h9v9"/></svg></button>
         </div></details>
       </div>
       <div class="srvreader" id="srvreader">
@@ -408,7 +408,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     </div>
     </div>
     </div>
-    <div class="optcat" data-cat="app" data-ico="sliders">
+    <div class="optcat" data-cat="app" data-ico="gear">
       <h2 class="optgroup">App</h2>
     <div class="tool nofold" id="viewtool">
       <h3>Appearance</h3>
@@ -573,8 +573,8 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <h3>Help</h3>
       <div class="linkgrid">
         <button type="button" class="linktile" id="newsopen"><span class="ico" data-ico="spark"></span><span>What's new?</span></button>
-        <button type="button" class="linktile" id="touropen"><span class="ico" data-ico="eye"></span><span>Short introduction</span></button>
-        <button type="button" class="linktile" id="wizopen"><span class="ico" data-ico="sliders"></span><span>Setup assistant</span></button>
+        <button type="button" class="linktile" id="touropen"><span class="ico" data-ico="film"></span><span>Short introduction</span></button>
+        <button type="button" class="linktile" id="wizopen"><span class="ico" data-ico="check"></span><span>Setup assistant</span></button>
         <button type="button" class="linktile" id="phoneopen"><span class="ico" data-ico="phone"></span><span>PixxelSpool on your iPhone</span></button>
       </div>
     </div>
@@ -616,7 +616,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <h3 class="fold nofold" id="projfold">Plan a project <span class="sub foldsum" id="projsum"></span></h3>
       <div class="foldbody">
         <p class="sub">Put together the colors for a print: you see right away what you have, how much is left and where it is.</p>
-        <div class="search projsearch"><svg class="sico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg><input id="projq" type="search" placeholder="Add a color: name or number" autocomplete="off"><ul id="projres" hidden></ul></div>
+        <div class="search projsearch"><svg class="sico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="projq" type="search" placeholder="Add a color: name or number" autocomplete="off"><ul id="projres" hidden></ul></div>
         <div id="projlist"></div>
         <div class="actions"><button class="small" id="projclear">Clear list</button></div>
       </div>
@@ -681,7 +681,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     </div>
       <span class="grow"></span>
       <button type="button" class="shopico" id="ordHelp" aria-label="How orders, credits and invoices work" title="How orders, credits and invoices work"><span class="ico" data-ico="info"></span></button>
-      <button type="button" class="shopico" id="shopGear" aria-label="Settings" title="Settings"><span class="ico" data-ico="sliders"></span></button>
+      <button type="button" class="shopico" id="shopGear" aria-label="Settings" title="Settings"><span class="ico" data-ico="gear"></span></button>
     </div>
     <div class="shoppage" id="ordertool" data-shpage="orders">
       <div id="orders" class="tool insight foldbox open" hidden></div>

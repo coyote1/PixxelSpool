@@ -1,22 +1,13 @@
 // Setup wizard
 // ------------------------------------------------------------ setup wizard
 const wiz = { open: false, i: 0, dir: 1, homes: new Map(), introStop: null };
-const WIZICON = {   // stroke icons for the step headers
-  reader: '<path d="M6 8.5a5 5 0 0 1 0 7M9.5 6a8.5 8.5 0 0 1 0 12M13 3.5a12 12 0 0 1 0 17"/>',
-  storage: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16"/>',
-  printer: '<rect x="4" y="2.5" width="16" height="19" rx="2.5"/><rect x="7" y="6" width="10" height="9.5" rx="1.2"/><path d="M7 9.5h10M12 9.5v2.3M9 18.5h6"/>',
-  ha: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"/><path d="M12 12a2.5 2.5 0 0 0 0 5"/>',
-  privacy: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/>',
-  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 18.5h3"/>',
-  adv: ADV_ICO,
-  home: '<path d="M4 11l8-6.5L20 11v8a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 19z"/><path d="M10 20.5V14h4v6.5"/>',
+const WIZICON = {   // the icons of the step headers: names of icons.js, or a drawing of their own
+  reader: "nfc", storage: "storage", printer: "printer", ha: "home", phone: "phone", adv: "sliders", home: "home", cloud: "cloud", lock: "lock", globe: "remote",
+  privacy: ICONS.shield + '<path d="m9 12 2 2 4-4"/>',
   hidden: '<path d="M4 4l16 16M9.9 5.6A9.6 9.6 0 0 1 12 5.4c5 0 8.3 4 9.5 6.6a13 13 0 0 1-2.7 3.6M6.4 7.4A13.4 13.4 0 0 0 2.5 12c1.2 2.6 4.5 6.6 9.5 6.6 1.6 0 3-.4 4.3-1"/>',
-  cloud: '<path d="M7 18.5a4.5 4.5 0 0 1-.6-8.96 6 6 0 0 1 11.5 1.4A3.8 3.8 0 0 1 17.5 18.5z"/>',
   hand: '<rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="8" cy="12" r="2.3"/>',
-  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3M12 14.5v2.5"/>',
-  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.6 3.8 5.6 3.8 9s-1.2 6.4-3.8 9c-2.6-2.6-3.8-5.6-3.8-9S9.4 5.6 12 3z"/>',
 };
-const wizIco = (ico) => `<svg viewBox="0 0 24 24" aria-hidden="true">${WIZICON[ico]}</svg>`;
+const wizIco = (ico) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[WIZICON[ico]] || WIZICON[ico]}</svg>`;
 const wizHead = (ico, title, text) => `<div class="wizintro"><div class="wizicon">${wizIco(ico)}</div>
   <h2>${title}</h2><p class="sub">${text}</p></div>`;   // title, text already translated
 const WIZ = [
@@ -127,9 +118,9 @@ const WIZ = [
         [SET().lan_control === true, L("Advanced control"), L("on")],
         [overview?.ha?.status === "connected", "Home Assistant", conn],
         ...(hostKind() === "haapp" ? [] : [[away, L("Remote access"), L("on")]])], later = parts.filter((x) => !x[0]).map((x) => x[1]).join(", ");
-      return `<div class="wizdone"><div class="check"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      return `<div class="wizdone"><div class="check">${icoSvg("tick")}</div>
         <h2>${L("All set up")}</h2>
-        <ul class="wizsum">${parts.filter((x) => x[0]).map(([, label, value]) => `<li><svg class="wizok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><b>${label}</b><span>${value}</span></li>`).join("")}</ul>
+        <ul class="wizsum">${parts.filter((x) => x[0]).map(([, label, value]) => `<li><svg class="wizok" viewBox="0 0 24 24" aria-hidden="true">${ICONS.tick}</svg><b>${label}</b><span>${value}</span></li>`).join("")}</ul>
         ${later ? `<p class="sub">${esc(L("Whenever you like, in the options: {0}.", later))}</p>` : ""}</div>`; },
     finish: async () => { await api("api/setup/done", { method: "POST" }); } },
 ];

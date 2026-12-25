@@ -2,7 +2,7 @@
 // ------------------------------------------------------------ one detail view for spools, colors and prints
 // the same layout everywhere: a head (swatch, name, "…" menu for the rare steps), one main action, two tiles
 // and the values as a list. A row or tile with "attr" can be tapped (pencil = change it, › = go there).
-const PEN_ICO = `<svg class="pen" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/></svg>`;
+const PEN_ICO = icon("pen", "pen");
 const CHEV = `<span class="chev" aria-hidden="true">›</span>`;
 function moreMenu(items) {
   items = items.filter(Boolean);
@@ -35,11 +35,7 @@ function ageVal(v) {
 // B/F: cans, boxes and vacuum bags (Options › Set up storage) and the drying clock of a spool
 const CONTS = () => SET().containers || [];
 const contKind = (k) => L(k === "vacuum" ? "Vacuum bag" : k === "box" ? "Dry box" : "Can");
-// small pictures: a can (cylinder), a dry box (box with a drop) and a vacuum bag (pouch with its seal)
-const CONT_SVG = { can: '<ellipse cx="12" cy="6" rx="6.5" ry="2.5"/><path d="M5.5 6v12c0 1.4 2.9 2.5 6.5 2.5s6.5-1.1 6.5-2.5V6"/>',
-  box: '<rect x="3.5" y="9" width="17" height="11" rx="2"/><path d="M2.5 5.5h19v3.5h-19z"/><path d="M12 11.8c-1.5 1.9-2.2 3-2.2 3.9a2.2 2.2 0 0 0 4.4 0c0-.9-.7-2-2.2-3.9z"/>',
-  vacuum: '<path d="M5.5 3.5h13l-1.2 17h-10.6z"/><path d="M5.8 7.5h12.4"/><path d="M9.5 12.5l2.5 2 2.5-2"/>' };
-const contIco = (c) => c ? `<svg class="contico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CONT_SVG[c.kind] || CONT_SVG.can}</svg>` : "";
+const contIco = (c) => c ? `<svg class="contico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[{ box: "drybox", vacuum: "vacuum" }[c.kind] || "can"]}</svg>` : "";
 const contOf = (sp) => sp.container ? CONTS().find((x) => x.id === sp.container) : null;
 const contName = (c) => c ? (c.name || contKind(c.kind)) : L("open");
 const DRY_WHY = { open: "counts normally", humid: "counts normally (humidity above the limit)", dry_place: "counts half as fast (dry place)",
@@ -72,7 +68,7 @@ async function editDate(s, field) {
     catch (e) { toast(tr(e.message)); return false; }
   };
   const pr = ask(`<div class="datein"><input id="datepick" inputmode="numeric" autocomplete="off" aria-label="${esc(L(field === "opened_at" ? "Opened on" : "Received on"))}" value="${esc(fmtDay(parseDay(start)))}" placeholder="${esc(like)}">
-      <button type="button" class="small calbtn" id="calbtn" aria-label="${esc(L("Calendar"))}" title="${esc(L("Calendar"))}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="5" width="17" height="15" rx="2"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button>
+      <button type="button" class="small calbtn" id="calbtn" aria-label="${esc(L("Calendar"))}" title="${esc(L("Calendar"))}">${icon("calendar")}</button>
       <input type="date" id="datenative" tabindex="-1" aria-hidden="true" value="${esc(start)}" max="${today}"></div>
     <div class="dlgquick"><button type="button" class="small" data-dx="0">${L("Today")}</button>${clear ? `<button type="button" class="small" data-dx="1">${L("Unopened")}</button>` : ""}</div>`,
     { block: true, cls: "spedit", title: L(field === "opened_at" ? "Opened on" : "Received on"), ok: L("Save"),

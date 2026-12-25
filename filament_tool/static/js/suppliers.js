@@ -272,7 +272,7 @@ function projPick(inp) {
   const wrap = document.createElement("span"); wrap.className = "projin"; inp.before(wrap);
   const btn = document.createElement("button"); btn.type = "button"; btn.className = "projdrop"; btn.tabIndex = -1; btn.hidden = true;
   btn.setAttribute("aria-label", L("Choose a project")); btn.title = L("Choose a project");
-  btn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`;
+  btn.innerHTML = `${icoSvg("down")}`;
   wrap.append(inp, btn);
   const menu = document.createElement("div"); menu.className = "pickmenu"; menu.setAttribute("role", "listbox");
   let names = { recent: [], older: [] }, at = -1;
@@ -649,7 +649,7 @@ async function orderView(oid) {
       <span class="ometa">${p?.bambu_no ? `<span class="sub">${esc(p.bambu_no)}</span>` : ""}${got ? `<span class="oarr">${esc(L("{0} arrived", got))}</span>` : ""}${way ? `<span class="oway">${esc(L("{0} on the way", way))}</span>` : ""}${left > way ? `<span class="sub">${esc(L("{0} not shipped yet", left - way))}</span>` : ""}${it.refill ? `<span class="rfl on">${L("Refill")}</span>` : ""}${it.free ? `<span class="ogift">${L("Gift")}</span>` : ""}</span></span></span>
       <span class="ordf"><span class="oqv">${it.qty}×</span><b>${it.total != null ? money(it.total) : "–"}</b></span></li>`;
   }).join("");
-  const inv = `<div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true"><svg viewBox="0 0 24 24">${ICONS.file}</svg></span><div class="grow">
+  const inv = `<div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true">${icoSvg("file")}</span><div class="grow">
     ${o.invoice ? `<b>${esc(shop ? L("Receipt") : o.invoice.unread ? L("Invoice") : L("Invoice {0}", o.invoice.no || ""))}${o.invoice.unread && !shop ? ` <span class="oinvtag unread">${esc(L("not read"))}</span>` : ""}</b><p class="sub">${esc([o.invoice.unread && !shop ? L("PixxelSpool could not read this PDF. The order stays as it is.") : "", o.shop_no ? L("Shop order") + " " + o.shop_no : "", o.invoice.added ? L("added on {0}", dateShort(o.invoice.added)) : ""].filter(Boolean).join(" · "))}</p>
       <div class="oinvbtns"><a class="btn small" href="api/orders/${encodeURIComponent(o.id)}/invoice" target="_blank" rel="noopener">${L("Open PDF")}</a><button type="button" class="small" data-vinvdel>${L(shop ? "Remove receipt" : "Remove invoice")}</button></div>`
     : shop ? `<b>${L("No receipt yet")}</b><p class="sub">${L("Got an invoice or a receipt as a PDF? Attach it to the purchase.")}</p><button type="button" class="small" data-vrcpt>${L("Attach a receipt (PDF)")}</button>`

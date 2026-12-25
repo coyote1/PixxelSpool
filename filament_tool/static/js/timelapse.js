@@ -35,7 +35,7 @@ const lapTime = (v) => v.ts ? dateTimeShort(v.ts) : v.name;
 const LAP_KEYS = typeof HTMLVideoElement.prototype.webkitSupportsPresentationMode === "function";
 const lapK = (st) => LAP_KEYS && st.speed > 2 && !st.noFast ? 2 : 1;
 const lapSrc = (st, k) => `api/timelapse/${st.v.id}/video${k > 1 ? "?fast=1" : ""}`;
-const PLAY_SVG = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.2v13.6a.8.8 0 0 0 1.2.7l11-6.8a.8.8 0 0 0 0-1.4l-11-6.8A.8.8 0 0 0 8 5.2z"/></svg>`;
+const PLAY_SVG = icoSvg("play");
 // timelapses and recordings apart; a printer with only one of them shows that one
 function lapOne() { const vs = lapData?.videos || [], rec = vs.some(lapRec); return !rec ? "lapse" : vs.every(lapRec) ? "rec" : lapKind; }
 function lapShown() {
@@ -72,7 +72,7 @@ function drawLapse() {
 // list: the videos to go through with the arrows
 function openLapse(v, list = [v]) {
   if (!v) return; closeLapse();
-  const x = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`, ar = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
+  const x = icoSvg("x"), ar = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
   const win = winFrame("camdlg lapdlg", `<div class="camhead"><h3></h3>
       <button class="camx" data-lp="delete" aria-label="${esc(L("Delete video"))}" title="${esc(L("Delete video"))}">${icon("trash")}</button>
       <a class="camx" data-lp="save" hidden aria-label="${esc(L("Download video"))}" title="${esc(L("Download video"))}">${icon("download")}</a>
@@ -91,7 +91,7 @@ function openLapse(v, list = [v]) {
   const bar = wrap.querySelector("input"), q = (k) => wrap.querySelector(`.lapctl [data-lp="${k}"]`);
   const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
   const state = () => {
-    const p = st.swap ? st.swap.play : !vid.paused; q("play").innerHTML = p ? `<svg class="fill" viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="4" height="14" rx="1.2"/><rect x="13.5" y="5" width="4" height="14" rx="1.2"/></svg>` : PLAY_SVG;
+    const p = st.swap ? st.swap.play : !vid.paused; q("play").innerHTML = p ? `<svg class="fill" viewBox="0 0 24 24" aria-hidden="true">${ICONS.pause}</svg>` : PLAY_SVG;
     q("play").setAttribute("aria-label", p ? L("Pause") : L("Play")); q("play").title = p ? L("Pause") : L("Play");
     wrap.querySelector(".lapbig").hidden = p || !vid.src || !st.ready;
   };

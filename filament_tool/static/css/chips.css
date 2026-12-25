@@ -129,8 +129,9 @@ svg.soldicon { display: inline-block; margin: 0 4px 0 0; }
 .cabbeside.stack { display: block; }
 .cabbeside.stack .uphead { display: none; }
 .cabbeside.stack > .grid + .grid { margin-top: 5px; }
-/* #166: ⚠ at an AMS slot whose filament does not suit the nozzle or printer */
+/* #166: the warning sign at an AMS slot whose filament does not suit the nozzle or printer */
 .fitwarn { min-height: 0; padding: 0 4px; border: 0; background: none; color: var(--warn, #e0a030); font-size: 13px; line-height: 1; cursor: pointer; }
+.fitwarn svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .fitwarn.no { color: var(--bad, #e5484d); }
 /* #167: line does not suit the printer (3MF check, project) */
 .fithint { font-size: 12px; margin-top: 2px; }

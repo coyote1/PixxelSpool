@@ -137,7 +137,7 @@ function drawStats() {
   const wired = { className: { ready: "ok", disconnected: "bad", missing: "bad" }[rdr.status] || "", textContent: rdr.status === "ready" ? L("ready") : rdr.status === "disconnected" ? L("disconnected") : L(I18N.en.reader[rdr.status] || rdr.status || ""), title: tr(rdr.detail || "") };   // short words: the line already says which reader
   const haOnly = hostKind() === "haapp";      // Home Assistant app: the wireless reader is the usual way, a USB reader on the server an extra
   const showWired = haOnly ? !["missing", "starting"].includes(rdr.status) : (!wr.paired || rdr.status !== "missing");     // only wireless readers: no red "no reader" line
-  const wbat = wr.battery != null ? ` · ${wr.charging ? "⚡" : ""}${wr.battery} %` : "";
+  const wbat = wr.battery != null ? ` · ${wr.charging ? inIcon("bolt") : ""}${wr.battery} %` : "";
   const wmiss = wr.nfc_missing || [];   // firmware 0.5.2: awake, but its NFC module does not answer (loose contact)
   const scl = scales().map((c) => ({ name: c.name, ...scaleState(c) }));
   const onlyScale = wr.paired && scl.length === wr.paired;       // a PixxelScale has its own line and reads tags as well
@@ -174,7 +174,7 @@ function drawStats() {
   $("#navstatus").innerHTML = `<div class="navhead"><b>${L("Status")}</b></div>${body}`;
 }
 // status menu: running version, result of the last update check and a round arrow to check now
-const RELOAD_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>`;
+const RELOAD_SVG = icon("reload");
 let verChecking = false;
 function verRow() {
   if (!updSt) return "";

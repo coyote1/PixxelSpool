@@ -10,7 +10,7 @@ function fitFor(key, body, redraw) {
   api("api/fit", { method: "POST", body }).then((r) => { fitCache.set(key, r || {}); redraw(); }).catch(() => fitCache.set(key, {}));
   return {};
 }
-const fitHint = (issues) => issues?.length ? `<div class="fithint">⚠︎ ${issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div>` : "";
+const fitHint = (issues) => issues?.length ? `<div class="fithint">${inIcon("alert")} ${issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div>` : "";
 // nothing there yet: a picture, one sentence, and what to do about it (more: a button)
 const jobEmpty = (ico, title, sub = "", more = "") => `<div class="jobempty">${icon(ico)}<b>${esc(title)}</b>${sub ? `<span class="sub">${esc(sub)}</span>` : ""}${more}</div>`;
 // 1.1: the print page shows "Plan a project", "Check 3MF" and "Color from picture" as buttons; each card opens in a window
@@ -29,12 +29,12 @@ function drawPrintBtns() {
   if (!arcData && !drawPrintBtns.arc) { drawPrintBtns.arc = true; loadArchive(); }      // for the count and the pictures on the tile
   // the last ones printed: a file only uploaded is no print yet
   const arcThumbs = (arcData?.files || []).filter((x) => x.prints || x.failed || x.printing?.length).slice(0, 4).map((x) => `<img${recolAttr(x.plates?.[0]?.recolor)} src="api/archive/${esc(x.sha)}/thumb" loading="lazy" alt="">`).join("");
-  setHtml(box, pbtn("project", "layers", L("Plan a project"), n && $("#projsum").textContent || L("Put together the colors for a print"),
+  setHtml(box, pbtn("project", "swatches", L("Plan a project"), n && $("#projsum").textContent || L("Put together the colors for a print"),
       projDots || field("plus", L("Pick colors"), L("Pick colors")))
     + pbtn("tmf", "file", L("Check 3MF"), tmf && f ? f : L("File from Bambu Studio"), tmf ? tmfDots : field("download", L("Drop a 3MF file here"), L("Choose 3MF file")))
-    + pbtn("imgpick", "drop", L("Color from picture"), pts ? Lp(pts, "{0} point", "{0} points") : L("Find a color in a photo"),
+    + pbtn("imgpick", "pipette", L("Color from picture"), pts ? Lp(pts, "{0} point", "{0} points") : L("Find a color in a photo"),
       imgEl ? `<img class="pkpic" src="${esc(imgEl.src)}" alt=""><span class="pkdots">${imgDots}</span>` : field("download", L("Drop a photo here"), L("Choose picture")))
-    + pbtn("arctool", "list", L("Prints"), L("History, print files, timelapses"), arcThumbs)
+    + pbtn("arctool", "archive", L("Prints"), L("History, print files, timelapses"), arcThumbs)
     + (rests.length ? pbtn("leftovers", "spool", L("Use up leftovers"), Lp(rests.length, "{0} nearly used-up spool", "{0} nearly used-up spools"), rests.filter((s) => s.hex).slice(0, 12).map((s) => dot(esc(s.hex))).join("")) : ""));
   box.querySelectorAll("[data-listdlg]").forEach((b) => (b.onclick = () => b.dataset.listdlg === "leftovers" ? openLeft() : openListDlg(b.dataset.listdlg)));
   box.querySelectorAll(".peek img").forEach((i) => (i.onerror = () => i.remove()));
@@ -77,7 +77,7 @@ function drawProject() {
   };
   const miss = items.filter((p) => !spoolsOf(p.id).length), there = items.filter((p) => spoolsOf(p.id).length), all = there.flatMap((p) => spoolsOf(p.id));
   const group = (t, ps) => ps.length ? `<h4 class="prnday"><span>${esc(t)}</span><span class="sub">${esc(Lp(ps.length, "{0} color", "{0} colors"))}</span></h4><ul class="prncards">${ps.map(card).join("")}</ul>` : "";
-  setHtml($("#projlist"), !items.length ? jobEmpty("layers", L("No colors chosen yet."), L("Search above for a color by its name or number."))
+  setHtml($("#projlist"), !items.length ? jobEmpty("swatches", L("No colors chosen yet."), L("Search above for a color by its name or number."))
     : `<span class="projpal" aria-hidden="true">${[...there, ...miss].map((p) => sw(p)).join("")}</span>${detTiles(
       detTile(L("In storage"), `<span class="${miss.length ? "warnc" : "okc"}">${miss.length ? "" : "✓ "}${have} / ${items.length}</span>`, { foot: esc(miss.length ? Lp(miss.length, "{0} color missing", "{0} colors missing") : L("every color is there")) }),
       detTile(L("Remaining"), all.length ? esc(gkg(all.reduce((a, s) => a + (gramsLeft(s) ?? 0), 0))) : "–", { foot: all.length ? esc(T("spools", all.length)) : "" }))}${group(L("In storage"), there)}${group(L("Missing"), miss)}`);

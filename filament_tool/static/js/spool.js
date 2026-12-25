@@ -141,6 +141,17 @@ document.addEventListener("click", (e) => {
   if (b) menuShow(b.nextElementSibling, !b.nextElementSibling.dataset.on);
   else if (e.target.closest(".moremenu > .menu > *")) menuShow(e.target.closest(".menu"), false);
 });
+// keys in an open one: Escape closes it and not the window it is in, the arrows go through its entries
+// (back.js sends an Escape of its own for "Back", that one is for the window)
+addEventListener("keydown", (e) => {
+  const m = document.querySelector(".moremenu > .menu[data-on]"); if (!m || !e.isTrusted) return;
+  const its = [...m.querySelectorAll("button:not([disabled]), a.btn")], i = its.indexOf(document.activeElement);
+  if (e.key === "Escape") { menuShow(m, false); m.previousElementSibling?.focus({ preventScroll: true }); }
+  else if (e.key === "ArrowDown") its[(i + 1) % its.length]?.focus();
+  else if (e.key === "ArrowUp") its[i <= 0 ? its.length - 1 : i - 1]?.focus();
+  else return;
+  e.preventDefault(); e.stopImmediatePropagation();
+}, true);
 // the menu springs out of its button and shrinks back into it (like the bell and the tab bar's More);
 // the origin stays inside the menu, Safari draws glass that grows from outside its box in the wrong place
 function menuShow(m, on) {
@@ -148,21 +159,21 @@ function menuShow(m, on) {
   m._anim?.cancel(); m._anim = null;
   b?.setAttribute("aria-expanded", on);
   if (on) { m.dataset.on = "1"; m.hidden = false; placeMenu(m); } else delete m.dataset.on;
-  if (m.hidden || !m.isConnected || CALM.matches) { m.hidden = !on; return; }
+  if (m.hidden || !m.isConnected || CALM.matches) { m.hidden = !on; if (!on) menuDown(m); return; }
   const r = m.getBoundingClientRect(), hb = b.getBoundingClientRect();
   m.style.transformOrigin = `${Math.max(0, Math.min(r.width, hb.left + hb.width / 2 - r.left))}px ${m.classList.contains("up") ? r.height : 0}px`;
   const shut = { opacity: 0, transform: "translateY(" + (m.classList.contains("up") ? 6 : -6) + "px) scale(.45)" }, open = { opacity: 1, transform: "none" };
   if (on) m._anim = m.animate([shut, open], { duration: 420, easing: "cubic-bezier(.3,1.25,.5,1)" });
   else {
     const a = m._anim = m.animate([open, shut], { duration: 160, easing: "cubic-bezier(.4,0,.9,.6)", fill: "forwards" });
-    a.onfinish = () => { if (m._anim !== a) return; m.hidden = true; a.cancel(); m._anim = null; };
+    a.onfinish = () => { if (m._anim !== a) return; m.hidden = true; a.cancel(); m._anim = null; menuDown(m); };
   }
 }
 // a menu opens below its button, flush right. Where its card or the window cuts it off (e.g. a "…" button near the
 // left edge of the spool card in the side column, which scrolls and clips), it moves sideways until it fits,
-// and opens above the button if there is no room below
+// and opens above the button if there is no room below. No room either way: it lies over everything
 function placeMenu(m) {
-  m.classList.remove("up"); m.style.left = m.style.right = "";
+  menuDown(m); m.classList.remove("up"); m.style.left = m.style.right = "";
   let box = { left: 0, top: 0, right: innerWidth, bottom: innerHeight };
   for (let n = m.parentElement.parentElement; n && n !== document.body; n = n.parentElement) {
     if (getComputedStyle(n).overflow !== "visible") {
@@ -173,7 +184,23 @@ function placeMenu(m) {
   const host = m.parentElement.getBoundingClientRect(), r = m.getBoundingClientRect();
   const left = Math.max(box.left + 4, Math.min(r.left, box.right - 4 - r.width));
   if (Math.round(left) !== Math.round(r.left)) { m.style.left = `${left - host.left}px`; m.style.right = "auto"; }
-  if (r.bottom > box.bottom - 4 && host.top - box.top > r.height + 10) m.classList.add("up");
+  if (r.bottom <= box.bottom - 4) return;
+  if (host.top - box.top > r.height + 10) m.classList.add("up"); else menuUp(m, host);
+}
+// ... in the browser's top layer, where no card or window cuts it off. It closes when the page moves under it
+function menuUp(m, host) {
+  if (!m.showPopover) return;
+  m.popover = "manual"; m.showPopover();
+  const r = m.getBoundingClientRect(), below = innerHeight - host.bottom - 14, above = host.top - 14, up = r.height > below && above > below;
+  m.classList.toggle("up", up);
+  Object.assign(m.style, { left: `${Math.max(8, Math.min(innerWidth - 8 - r.width, host.right - r.width))}px`, right: "auto", top: up ? "auto" : `${host.bottom + 6}px`, bottom: up ? `${innerHeight - host.top + 6}px` : "auto", maxHeight: `${up ? above : below}px` });
+  m._gone = (e) => { if (e.type !== "scroll" || !m.contains(e.target)) menuShow(m, false); };
+  document.addEventListener("scroll", m._gone, true); addEventListener("resize", m._gone);
+}
+function menuDown(m) {
+  if (!m._gone) return;
+  document.removeEventListener("scroll", m._gone, true); removeEventListener("resize", m._gone); m._gone = null;
+  m.removeAttribute("popover"); m.style.cssText = "";
 }
 // a row with a single switch: a tap on its text flips the switch too (the switch alone is a small target)
 document.addEventListener("click", (e) => {

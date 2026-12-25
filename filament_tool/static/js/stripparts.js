@@ -1,11 +1,11 @@
 // Strip: what it shows of a printer (ring, colors, card)
 const SR_ICO = {
-  printer: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3" width="17" height="18" rx="4"/><path d="M3.5 7.8h17M12 7.8v3.4M8 16.6h8"/></svg>',
+  printer: icoSvg("printer"),
   done: '<svg class="srck" viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 12.6l3.8 3.7 7.3-8"/></svg>',
   bad: '<svg class="srbang" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6v7.6M12 17.9v.01"/></svg>',
   pause: '<svg class="srbang" viewBox="0 0 24 24" aria-hidden="true"><path d="M9.2 7.5v9M14.8 7.5v9"/></svg>',
   fold: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="15" rx="4.2"/><path d="M9.4 4.5v15"/></svg>',
-  reader: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3.8"/></svg>',
+  reader: icoSvg("nfc"),
   close: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1.5 1.5l9 9M10.5 1.5l-9 9"/></svg>',
   plus: '<svg class="scplus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
 };
@@ -80,10 +80,10 @@ function scJob(p) {
   const low = (overview?.jobs || []).some((j) => j.printer === p.id && j.active && j.rows.some((r) => r.state === "tight" || r.state === "short"));
   const name = p.calibration ? L("Calibrating") : p.name || L("Print job");
   return srRuns(p) ? `<div class="scjob"><div class="scname">${esc(name)}</div><div class="scline${p.state === "pause" ? " warn" : ""}"><i style="width:${Math.max(0, Math.min(100, p.progress)).toFixed(1)}%"></i></div>
-      <div class="scend"><span>${esc(srState(p))}</span><span>${esc(p.remaining_min ? L("{0} left", fmtMin(p.remaining_min)) : "")}</span></div>${low ? `<p class="scwarn">⚠︎ ${esc(L("Filament running low"))}</p>` : ""}</div>` : "";
+      <div class="scend"><span>${esc(srState(p))}</span><span>${esc(p.remaining_min ? L("{0} left", fmtMin(p.remaining_min)) : "")}</span></div>${low ? `<p class="scwarn">${inIcon("alert")} ${esc(L("Filament running low"))}</p>` : ""}</div>` : "";
 }
 // messages of the printer: the first two, all of them with their links are in the details
-const scMsgs = (p) => (p.connected ? loudMsgs(p) : []).slice(0, 2).map((m) => `<button type="button" class="scmsg ${esc(m.level)}" data-scfull>${m.level === "info" ? PM_INFO : PM_ALERT}<span>${esc(m.text || L("Bambu Lab has no description for this code. Check the printer or the wiki."))}</span></button>${pmAnswers(p, m)}`).join("");
+const scMsgs = (p) => (p.connected ? loudMsgs(p) : []).slice(0, 2).map((m) => `<button type="button" class="scmsg ${esc(m.level)}" data-scfull>${icoSvg(m.level === "info" ? "info" : "alert")}<span>${esc(m.text || L("Bambu Lab has no description for this code. Check the printer or the wiki."))}</span></button>${pmAnswers(p, m)}`).join("");
 // full: all details, the printer card itself stands between the head and the buttons
 function scPrinter(p, full) {
   const units = srUnits(p), heat = (p.ctl?.heat?.length ? p.ctl.heat : p.temps || []).filter((h) => h.cur != null);

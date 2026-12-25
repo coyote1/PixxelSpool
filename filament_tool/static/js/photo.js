@@ -91,7 +91,7 @@ function drawImgPick() {
         return `<li ${sp ? `data-spool="${sp.id}" tabindex="0" role="button"` : ""}>${pair(hx, p)}<span class="grow"><span class="prnname"><b>${esc(p.line)} ${esc(cname(p))}</b> <span class="sub">${esc(p.bambu_no ?? "")}</span></span>
           <span class="sub"><span class="${d < 5 ? "okc" : ""}" title="ΔE ${d.toFixed(1)}">${dEText(d)}</span> · ${txt}</span></span>
           ${sp ? "" : `<a class="btn small" href="${shopUrl(p)}" target="_blank" rel="noopener">${L("Shop")}</a>`}</li>`; }).join("") || `<li class="sub">${L("No matching color with this filter.")}</li>`}</ul>` : ""}</li>`;
-  }).join("") || `<li class="jobempty">${icon("drop")}<b>${esc(L("Tap a spot in the picture"))}</b><span class="sub">${esc(L("For each point you see the closest filaments here."))}</span></li>`);
+  }).join("") || `<li class="jobempty">${icon("pipette")}<b>${esc(L("Tap a spot in the picture"))}</b><span class="sub">${esc(L("For each point you see the closest filaments here."))}</span></li>`);
 }
 // opens a point in the list (-1: none) and brings it into view, only inside the list
 function imgChoose(i) {

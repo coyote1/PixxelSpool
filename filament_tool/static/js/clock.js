@@ -35,7 +35,7 @@ function clockRow(r, when, fw) {
       <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span>${room ? ` · ${esc(room)}` : ""}${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}</span>
       <span class="sub">${esc(clockShows(r))}</span>${fw}</div><div class="wrend"><button type="button" class="small" data-clockset>${L("Choose what it shows")}</button></div>
       ${wrMenu(r, `<button type="button" role="menuitem" data-clocktest ${r.online ? "" : "disabled"}>${icon("eye")}<span>${L("Test the display")}</span></button>
-        ${page ? `<a class="btn" role="menuitem" href="http://${esc(page)}/" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open the clock’s page")}</span></a>` : ""}
+        ${page ? `<a class="btn" role="menuitem" href="http://${esc(page)}/" target="_blank" rel="noopener">${icon("out")}<span>${L("Open the clock’s page")}</span></a>` : ""}
         ${r.via ? `<button type="button" role="menuitem" data-ngedit>${icon("wrench")}<span>${L("Address and sign-in")}</span></button>` : ""}`)}</li>`;
 }
 async function testClock(id, view = "") {
@@ -81,7 +81,7 @@ function setupClock(id) {
   // notices of PixxelSpool: once when they come, or in turn while unread; dragged (or with the arrow) from one side to the other
   const MOV = [["attention", L("Printer needs you"), L("Error, filament short, clear the plate")], ["air", L("Moisture"), L("Too humid, dried, open a window")],
     ["stock", L("Spool running out"), L("Almost empty, minimum stock")]];
-  const grip = `<span class="qgrip" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg></span>`;
+  const grip = `<span class="qgrip" aria-hidden="true">${icoSvg("grip")}</span>`;
   const mline = ([k, t, sub], at) => line(k, t, sub, at === "msg" ? HOLDS : PAGES).replace('<div class="clockline"', `<div class="clockline clockmov" draggable="true" title="${esc(L("Drag it to the other side"))}"`)
     .replace("</select>", `</select><button type="button" class="small icon clockmv" data-mv="${k}" aria-label="${esc(at === "msg" ? L("Move to in between") : L("Move to when something happens"))}">${at === "msg" ? "→" : "←"}</button>${grip}`);
   const movs = (at) => MOV.filter(([k]) => (cfg.where?.[k] || "msg") === at).map((m) => mline(m, at)).join("");

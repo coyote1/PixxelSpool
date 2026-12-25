@@ -15,7 +15,7 @@ An entry:
     support     True: under the tiles the line about a spool of filament or a star, in place of the hint about early versions.
                 Only for the bigger releases
     title, text the headline and one or two sentences
-    tiles       [{"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker", "need"}], icon: a name from ICONS in js/options.js,
+    tiles       [{"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker", "need"}], icon: a name from ICONS in js/icons.js,
                 pic: another moving picture than the one named like the icon, maker: the number of a model on MakerWorld (adds a link to it),
                 more: two or three cards [headline, sentence] (older ones: only sentences), shown in the window when the
                 tile is tapped, with a button to `go`; need: what it takes, small beside the button
@@ -93,7 +93,7 @@ NEWS = [
                    ["Counts for every spool in it", "If it was long and warm enough, PixxelSpool notes it for all of them."],
                    ["Gentle, by hand", "Less hot, but longer, for delicate filament."]],
           "need": "For this you need an AMS that can dry."},
-         {"icon": "power", "title": "Electricity costs", "go": "view:statsview",
+         {"icon": "bolt", "pic": "power", "title": "Electricity costs", "go": "view:statsview",
           "text": "For every print and every drying.",
           "more": [["Month by month", "The statistics show you kWh and costs."],
                    ["An AMS with its own power supply", "If it has a measuring plug of its own, you also see what drying costs."]],
@@ -229,7 +229,7 @@ NEWS = [
           "more": ["Install the integration from the Marketplace and pair it once with a code.",
                    "Small cards such as Next print, Find a spool and Nearly empty fit anywhere.",
                    "Printers, spools and the print queue are entities too, for your automations."]},
-         {"icon": "power", "title": "Electricity per print", "go": "hatool",
+         {"icon": "bolt", "pic": "power", "title": "Electricity per print", "go": "hatool",
           "text": "With a measuring plug in Home Assistant.",
           "more": ["Choose the energy entity of your printer and enter your price per kWh.",
                    "Every print then shows what it used and what that cost.",
@@ -258,7 +258,7 @@ NEWS = [
 # 1.4.0-beta.1 was only offered to those who take pre-releases: the others get its highlights with 1.4.1-beta.1
 _beta = {t["icon"]: t for t in next(n for n in NEWS if n["id"] == "1.4.0-beta.1")["tiles"]}
 next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"] += [{**_beta[i], "size": size, "below": "1.4.0-beta.1"}
-                                                         for i, size in (("pixxelscale", "big"), ("file", "big"), ("home", "big"), ("power", ""), ("list", ""))]
+                                                         for i, size in (("pixxelscale", "big"), ("file", "big"), ("home", "big"), ("bolt", ""), ("list", ""))]
 # ... and who has not seen those gets the biggest ones of both with 1.5.0-beta.1
 _old = {t["title"]: t for t in next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"]}
 next(n for n in NEWS if n["id"] == "1.5.0-beta.1")["tiles"] += [{"below": "1.4.1-beta.1", **_old[title], "size": size}

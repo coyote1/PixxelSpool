@@ -54,9 +54,9 @@ const CH = {
   kwh: { ico: "layers", label: () => L("Prints"), title: () => L("Electricity of the prints"), fmt: (v) => fmtKwh(v) },
   total: { ico: "cash", label: () => L("Spending"), title: () => L("Spending per month"), fmt: (v) => money(v), info: () => L("Spending: what you paid for spools received in the chosen time (by the day they arrived), also for spools that are empty by now. Example: 12 spools this year for 230 €, even if 4 are used up.") },
   cost: { ico: "spool", label: () => L("Filament"), title: () => L("Cost of the filament used"), fmt: (v) => money(v), info: () => L("Cost of the filament used: what the filament of your prints cost, from the grams used times the spool price.") },
-  power: { ico: "power", label: () => L("Electricity"), title: () => L("Electricity per month"), fmt: (v) => money(v) },
+  power: { ico: "bolt", label: () => L("Electricity"), title: () => L("Electricity per month"), fmt: (v) => money(v) },
   // page "Electricity" (statspower.js): the whole month is a bar of two parts
-  eall: { ico: "power", label: () => L("Total"), title: () => L("Electricity per month"), fmt: (v) => fmtKwh(v), parts: ["kwh", "dry_kwh"] },
+  eall: { ico: "bolt", label: () => L("Total"), title: () => L("Electricity per month"), fmt: (v) => fmtKwh(v), parts: ["kwh", "dry_kwh"] },
   dry_kwh: { ico: "heat", label: () => L("Drying"), title: () => L("Electricity of drying"), fmt: (v) => fmtKwh(v) },
 };
 let statPick = { usage: pref("statUsage", "grams"), money: pref("statMoney", "total"), power: pref("statPower", "eall") }, statMonth = { usage: "", money: "", power: "" };
@@ -145,11 +145,11 @@ function drawStatsView() {
   const fresh = !st.spools && !st.empty_total && !pa.count;      // nothing in storage and nothing printed: no tiles full of zeros
   setHtml($("#stoverview"), fresh ? `<div class="tool stcard">${blankCard("shelf", L("No numbers yet"), L("Put your first spools into storage. Stock, usage and costs then appear here by themselves."), "storage", L("To the storage"))}</div>${ordOverview()}` : `<div class="shopkpis stkpis">${[
     { ico: "shelf", go: "storage", label: L("Spools in stock"), val: st.spools, note: st.empty_total ? esc(L("{0} used up so far", st.empty_total)) : "" },
-    { ico: "scale", go: "storage", label: L("Filament in stock"), val: gkg(st.grams), note: st.spools ? esc(L("{0} per spool on average", gkg(st.grams / st.spools)).replace(/^Ø /, "Ø\u00a0")) : "" },
+    { ico: "weigh", go: "storage", label: L("Filament in stock"), val: gkg(st.grams), note: st.spools ? esc(L("{0} per spool on average", gkg(st.grams / st.spools)).replace(/^Ø /, "Ø\u00a0")) : "" },
     { ico: "cash", label: L("Stock value"), val: st.priced ? money(st.value) : "–", note: st.priced < st.spools ? esc(L("{0} of {1} spools with a price", st.priced, st.spools)) : "", info: L("Stock value: what the filament still in stock is worth, from the price of each spool times what is left on it. Empty spools don't count. Example: a 20 € spool with 250 g left counts 5 €.") },
     { ico: "spool", go: "usage", label: L("Usage last 30 days").replace(/(\d) /, "$1\u00a0"), val: gkg(m30.grams), note: m30.cost ? atLeast(m30, money(m30.cost)) : "" },
     { ico: "layers", go: "prints", label: L("Prints recorded"), val: pa.count.toLocaleString(NUMLOC()), note: pa.cost != null ? atLeast(pa, money(pa.cost)) : "" },
-    ...(el.kwh != null ? [{ ico: "power", go: "power", label: L("Electricity"), val: fmtKwh(el.kwh), note: el.cost != null ? money(el.cost) : "" }] : []),
+    ...(el.kwh != null ? [{ ico: "bolt", go: "power", label: L("Electricity"), val: fmtKwh(el.kwh), note: el.cost != null ? money(el.cost) : "" }] : []),
   ].map(stTile).join("")}</div>${ovCards(d)}${ordOverview()}`);
   $("#stoverview").querySelectorAll("[data-stgo]").forEach((b) => (b.onclick = () => {
     const g = b.dataset.stgo; if (g === "storage") return showView("storage"); if (g === "prints") return openPrints("log");

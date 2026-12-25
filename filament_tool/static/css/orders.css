@@ -34,7 +34,7 @@
 #shopping h4 .sub { font-weight: 400; }
 .orderdlg .ordgrip { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 36px; flex: none; margin-left: 2px;
   color: var(--quiet); cursor: grab; touch-action: none; border-radius: 8px; user-select: none; -webkit-user-select: none; }
-.orderdlg .ordgrip svg { width: 18px; height: 18px; }
+.orderdlg .ordgrip svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .orderdlg .ordgrip:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); }
 .orderdlg .orditems li.dragging { background: color-mix(in srgb, var(--accent) 12%, var(--card)); border-radius: 10px; box-shadow: 0 6px 18px rgb(0 0 0 / .25); position: relative; z-index: 1; }
 .orderdlg .orditems li.dragging .ordgrip { cursor: grabbing; color: var(--accent-ink); }

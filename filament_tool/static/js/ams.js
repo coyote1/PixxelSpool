@@ -13,7 +13,7 @@ let quietUntil = Date.now() + 10000;
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") quietUntil = Date.now() + 10000; });
 const alertBeep = () => { if (Date.now() > quietUntil) beep("note"); };
 // remaining filament vs. what a print needs: icon + word
-const enoughMarks = () => ({ ok: ["✓", L("enough")], tight: ["⚠︎", L("tight")], short: ["✕", L("not enough")], unknown: ["?", L("remaining unknown")] });
+const enoughMarks = () => ({ ok: ["✓", L("enough")], tight: [inIcon("alert"), L("tight")], short: ["✕", L("not enough")], unknown: ["?", L("remaining unknown")] });
 
 // Filament check per printer job. In the storage view it is only shown when no printer card shows it
 // (the card has a compact version); the print view always shows it.
@@ -115,7 +115,7 @@ function amsItem(t, short = false) {
   // #111: the printer keeps reporting the last used slot after a print: only mark it while a print runs
   const busy = PACTIVE.includes((printerData?.printers || []).find((p) => p.id === t.printer)?.state);
   return `<li class="${isExt(t) ? "extli " : ""}${empty ? "empty" : ""} ${t.active && busy ? "active" : ""}" ${sp ? `data-spool="${sp.id}"` : ""}>
-    <span class="slotname">${esc(short ? tr(t.name).split(" · ").pop() : traySlot(t.name, t.printer))}${!empty && t.fit?.length ? ` <button class="fitwarn${t.fit.some((i) => i.level === "no") ? " no" : ""}" data-fitinfo="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Does not suit the nozzle or the printer"))}" aria-label="${esc(L("Does not suit the nozzle or the printer"))}">⚠</button>` : ""}${!short && t.own_power && / · Slot 1$/.test(t.name) ? ` <span class="pwr" title="${esc(L("This AMS has its own power supply"))}" aria-label="${esc(L("This AMS has its own power supply"))}">⚡</span>` : ""}</span>${empty ? "" : sp ? sw(sp) : sw(col)}
+    <span class="slotname">${esc(short ? tr(t.name).split(" · ").pop() : traySlot(t.name, t.printer))}${!empty && t.fit?.length ? ` <button class="fitwarn${t.fit.some((i) => i.level === "no") ? " no" : ""}" data-fitinfo="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Does not suit the nozzle or the printer"))}" aria-label="${esc(L("Does not suit the nozzle or the printer"))}">${icoSvg("alert")}</button>` : ""}${!short && t.own_power && / · Slot 1$/.test(t.name) ? ` <span class="pwr" title="${esc(L("This AMS has its own power supply"))}" aria-label="${esc(L("This AMS has its own power supply"))}">${inIcon("bolt")}</span>` : ""}</span>${empty ? "" : sp ? sw(sp) : sw(col)}
     <span class="what">${what}${pct != null ? `<div class="bar ${remainCls(pct)}"><i style="width:${pct}%"></i></div>` : ""}${!sp && t.assignable && (!live || sc.on && !sc.spool_new)
       ? `<button class="small assignbtn" data-assign="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Tell PixxelSpool which of your spools this is"))}">${L("Assign spool")}</button>` : ""}</span>
     ${pct != null ? `<span class="pct">${pct} %</span>` : ""}
@@ -138,19 +138,19 @@ const unitOf = (t) => String(t.name || "").split(" · ")[0];
 function amsHum(ts) {
   const hu = ts.find((t) => t.humidity != null); if (!hu) return "";
   const limit = amsHumLimit(ts), cls = hu.humidity <= limit ? "hum-ok" : hu.humidity <= limit + 10 ? "hum-warn" : "hum-bad";
-  return `<span class="amshum ${cls}" title="${esc(L("{0} % humidity", Math.round(hu.humidity)) + " · " + L("Target for the loaded material: at most {0} %", limit))}"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS.drop}</svg>${Math.round(hu.humidity)}&nbsp;%</span>${hu.ams_temp != null ? `<span class="amstemp sub">${fmtT(Math.round(hu.ams_temp))}</span>` : ""}`;
+  return `<span class="amshum ${cls}" title="${esc(L("{0} % humidity", Math.round(hu.humidity)) + " · " + L("Target for the loaded material: at most {0} %", limit))}">${icoSvg("drop")}${Math.round(hu.humidity)}&nbsp;%</span>${hu.ams_temp != null ? `<span class="amstemp sub">${fmtT(Math.round(hu.ams_temp))}</span>` : ""}`;
 }
 // #112: Filament Track Switch: which slot sits in each of its two inputs and which nozzle it feeds
 // the AMS dries: rising heat waves, what and how long on hover or tap; else the button that starts it
 function amsDry(pid, u, us) {
   const key = `${pid}|${u}`;
   const dr = us.find((t) => t.drying)?.drying, canDry = lanCtl(us[0].printer) && us.some((t) => t.can_dry);
-  return !dr && canDry ? `<button type="button" class="amsdry off" data-amsdry="${esc(key)}" title="${esc(L("Dry"))}" aria-label="${esc(L("Dry"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M12 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M17 20c-2-3 2-5 0-8s2-5 0-8"/></svg></button>`
-    : dr ? `<span class="amsdry" tabindex="0" ${canDry ? `data-amsdry="${esc(key)}" role="button"` : 'role="img"'} aria-label="${esc(L("Drying"))}" data-tip="${esc([L("Drying"), dr.temp ? Math.round(tconv(dr.temp)) + "°" : "", dr.filament, L("{0} left", fmtMin(dr.min))].filter(Boolean).join(" · "))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M12 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M17 20c-2-3 2-5 0-8s2-5 0-8"/></svg></span>` : "";
+  return !dr && canDry ? `<button type="button" class="amsdry off" data-amsdry="${esc(key)}" title="${esc(L("Dry"))}" aria-label="${esc(L("Dry"))}">${icoSvg("heat")}</button>`
+    : dr ? `<span class="amsdry" tabindex="0" ${canDry ? `data-amsdry="${esc(key)}" role="button"` : 'role="img"'} aria-label="${esc(L("Drying"))}" data-tip="${esc([L("Drying"), dr.temp ? Math.round(tconv(dr.temp)) + "°" : "", dr.filament, L("{0} left", fmtMin(dr.min))].filter(Boolean).join(" · "))}">${icoSvg("heat")}</span>` : "";
 }
 // the settings of the AMS (bambu.ams_settings): one window for all units of a printer, opened from the head of an open unit
 const amsSet = (pid) => lanCtl(pid) && (printerData?.printers || []).find((p) => p.id === pid)?.ctl?.ams?.length
-  ? `<button type="button" class="amsset" data-amsset="${esc(pid)}" title="${esc(L("AMS settings"))}" aria-label="${esc(L("AMS settings"))}">${CTL_ICO}</button>` : "";
+  ? `<button type="button" class="amsset" data-amsset="${esc(pid)}" title="${esc(L("AMS settings"))}" aria-label="${esc(L("AMS settings"))}">${icoSvg("sliders")}</button>` : "";
 const AMS_OPT = {
   insert: ["Read when put in", "Reads the chip of a Bambu Lab spool as soon as it is in"], power_on: ["Read when switched on", "Reads all slots each time the printer starts"],
   remain: ["Estimate what is left", "For Bambu Lab spools. PixxelSpool uses it for your storage"],
@@ -416,9 +416,8 @@ async function dryDialog(key) {
   } catch (err) { toast(tr(err.message)); }
 }
 // the printer's control (temperatures, fans, air duct; when it doesn't print also the X/Y axes and the extruder)
-const RACK_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M7 5v6l2 3v3M17 5v6l-2 3v3M7 11h0M9 20v-3M15 20v-3"/></svg>', SPEED_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 14l4-5"/></svg>';
+const SPEED_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 14l4-5"/></svg>';
 const SKIP_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 4l6 6M20 4l-6 6"/></svg>';
-const CTL_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>';
 function openCtl(pid) {
   const p = (printerData?.printers || []).find((x) => x.id === pid), c = p?.ctl; if (!c) return;
   const active = PACTIVE.includes(p.state), max = { nozzle: 350, bed: 120, chamber: 65 };
@@ -551,11 +550,10 @@ async function readHotends(pid) {
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-hotends]"); if (b && !b.disabled) readHotends(b.dataset.hotends); });
 // while printing: pause or resume, cancel, the speed level
-const PRINT_ICO = { pause: "M8 5v14M16 5v14", resume: "M7 4.5v15l12-7.5z", stop: "M6 6h12v12H6z" };
 const pspeed = (p) => `<select class="pspeed" data-pspeed data-printer="${esc(p.id)}" aria-label="${esc(L("Speed"))}">${[[1, "Silent"], [2, "Standard"], [3, "Sport"], [4, "Turbo"]].map(([n, s]) => `<option value="${n}"${p.ctl.speed === n ? " selected" : ""}>${esc(tr(s))}</option>`).join("")}</select>`;
 function pprint(p) {
   if (!lanCtl(p.id) || !p.ctl) return "";
-  const go = p.state === "pause" ? "resume" : "pause", b = (a, t) => `<button type="button" data-pctl="${a}" data-printer="${esc(p.id)}" title="${esc(t)}" aria-label="${esc(t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${PRINT_ICO[a]}"/></svg></button>`;
+  const go = p.state === "pause" ? "resume" : "pause", b = (a, t) => `<button type="button" data-pctl="${a}" data-printer="${esc(p.id)}" title="${esc(t)}" aria-label="${esc(t)}"><svg class="solid" viewBox="0 0 24 24" aria-hidden="true">${ICONS[a === "resume" ? "play" : a]}</svg></button>`;
   return `<span class="pctl pjobbtns"><span class="pctlbtns">${b(go, L(go === "pause" ? "Pause" : "Resume"))}${b("stop", p.calibration ? L("Cancel the calibration") : L("Cancel print"))}</span></span>`;
 }
 document.addEventListener("click", async (e) => {

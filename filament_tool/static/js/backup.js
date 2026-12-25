@@ -28,7 +28,7 @@ $("#bkrestore").onclick = async () => {
   let chosen = null;
   const minute = (b) => String(b.time).slice(0, 16);      // several in one minute: told apart by the seconds
   list.forEach((b) => (b.sec = list.some((x) => x !== b && minute(x) === minute(b))));
-  const items = list.map((b, i) => `<li><button class="bkitem" data-bk="${i}"><span class="bkico">${icon(b.kind === "nightly" ? "save" : b.kind === "before-update" ? "download" : "refresh")}</span>
+  const items = list.map((b, i) => `<li><button class="bkitem" data-bk="${i}"><span class="bkico">${icon(b.kind === "nightly" ? "moon" : b.kind === "before-update" ? "download" : "backup")}</span>
       <span class="grow"><b>${esc(bkWhen(b.time, b.sec))}</b><span class="sub">${esc(bkLabel(b))}</span></span><span class="chev">›</span></button></li>`).join("");
   const p = ask(`<div class="cabhelp bkpick">
       <p class="sub">${L("Automatic backups made by PixxelSpool, newest first. Or choose a backup file you downloaded.")}</p>

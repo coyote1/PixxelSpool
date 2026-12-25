@@ -122,7 +122,7 @@ function drawBell() {
   bellHead();
   const none = body.querySelector(".bellempty");
   if (!bell.items.length && !going) {
-    const html = `<span class="bellok" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>${L("All caught up")}</b>
+    const html = `<span class="bellok" aria-hidden="true">${icoSvg("tick")}</span><b>${L("All caught up")}</b>
          <p class="sub">${L("No notifications. Finished prints, printer errors, low filament, humid storage and spools running low show up here.")}</p>`;
     if (none) patchHtml(none, html); else { const d = document.createElement("div"); d.className = "bellempty"; d.innerHTML = html; body.append(d); }
   } else none?.remove();
@@ -135,7 +135,7 @@ function drawBell() {
     if (r.day) { li.className = "bday"; li.dataset.day = r.key; } else {
       li.className = `${r.read ? "" : "new"} ${n.link ? "go" : ""} lvl-${n.level}`; li.dataset.link = n.link || ""; li.dataset.nid = r.key; li._ids = r.ids;
       html = `<i class="nico ${esc(n.level)}">${NICON[n.level] || "i"}</i><span class="grow">${n.link ? `<span ${KEYS}>${esc(ntext(n))}</span>` : esc(ntext(n))}<span class="sub">${r.when}${r.ids.length > 1 ? ` · ${r.ids.length}×` : ""}</span>${asks.get(r.key) || ""}</span>
-      <button class="ndel" data-ndel="${n.id}" title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+      <button class="ndel" data-ndel="${n.id}" title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}">${icoSvg("x")}</button>`;
     }
     if (li._html !== html) { li._html = html; patchHtml(li, html); }
     if (!old || !body.classList.contains("fresh")) li.style.setProperty("--i", Math.min(i, 8));

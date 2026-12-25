@@ -28,7 +28,7 @@ button.amsset svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
 .pctlmore span:not(.chev) { flex: 1; }
 .pctl .grow { flex: 1; }
 .pctl select.pspeed { width: auto; margin: 0; min-height: 0; padding: 6px 10px; border-radius: 99px; font-size: 13px; }
-.pctl svg path[d^="M7 4.5"], .pctl svg path[d^="M6 6h"] { fill: currentColor; }
+.pctl svg.solid { fill: currentColor; stroke: none; width: 17px; height: 17px; }
 .ctldlg { display: flex; flex-direction: column; gap: 6px; min-width: min(340px, 80vw); }
 .ctlh { margin: 0 2px 8px; font-size: 14px; }
 .ctldlg .ctlrow { display: flex; align-items: center; gap: 10px; min-height: 36px; }

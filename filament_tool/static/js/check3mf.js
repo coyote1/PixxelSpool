@@ -10,7 +10,7 @@ function refillInfo(sps) {
   const free = SET().empty_spools ?? 0;
   return free ? { text: L("refill only, no spool"), blocked: false } : { text: L("refill only, no empty spool left"), blocked: true };
 }
-const refillHtml = (ri) => (ri.text ? ` · <span class="${ri.blocked ? "warnc" : ""}">${ri.blocked ? "⚠︎ " : ""}${ri.text}</span>` : "");
+const refillHtml = (ri) => (ri.text ? ` · <span class="${ri.blocked ? "warnc" : ""}">${ri.blocked ? inIcon("alert") + " " : ""}${ri.text}</span>` : "");
 function tmfMatch(f) {
   const lab = rgb2lab(hex2rgb(f.hex)), mat = matOf(f.profile.replace(/^Bambu\s+/i, "") || f.type) ;
   const cands = (products || []).filter((p) => p.hex && /^#?[0-9a-f]{6}/i.test(p.hex))
@@ -79,7 +79,7 @@ function drawTmf() {
     const have = own.reduce((s, sp) => s + (gramsLeft(sp) ?? 0), 0), unknown = own.some((sp) => gramsLeft(sp) == null);
     const ri = refillInfo(own), ok = own.length && (have >= need * 1.1 || unknown) && !ri.blocked;
     if (ok) inStock++;
-    const status = !own.length ? `<span class="bad">${L("not in storage")}</span>` : ri.blocked ? `<span class="warnc">⚠︎ ${ri.text}</span>` : ok ? `<span class="okc">✓ ${L("in storage")}</span>` : `<span class="warnc">⚠︎ ${L("may not be enough")}</span>`;
+    const status = !own.length ? `<span class="bad">${L("not in storage")}</span>` : ri.blocked ? `<span class="warnc">${inIcon("alert")} ${ri.text}</span>` : ok ? `<span class="okc">✓ ${L("in storage")}</span>` : `<span class="warnc">${inIcon("alert")} ${L("may not be enough")}</span>`;
     const sp0 = own.find((sp) => sp.ams_slot) || own[0];
     const where = sp0 ? ` · <span class="tmfwhere" data-spool="${sp0.id}">${esc(amsWhere(sp0) || sp0.slot_id || "–")}${gramsLeft(sp0) != null ? ` (~${fmtW(gramsLeft(sp0))})` : ""}</span>${own.length > 1 ? ` <span class="sub">+${own.length - 1}</span>` : ""}` : "";
     const orig = m.exact || m.near?.p;

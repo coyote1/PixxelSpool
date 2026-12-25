@@ -143,7 +143,7 @@ async function phoneTip() {
 async function batchHint() {
   document.body.classList.remove("hintdue");   // its window is open from here on, which holds the questions back by itself
   const step = (n, t) => `<li><span class="bhn">${n}</span>${t}</li>`, none = noReader();      // without a reader there is nothing to scan with
-  const r = await ask(`<div class="bhint"><span class="bhico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
+  const r = await ask(`<div class="bhint"><span class="bhico" aria-hidden="true">${icoSvg("storage")}</span>
     <h3>${none ? L("Put your spools into storage") : L("Many spools to put away?")}</h3>
     ${none ? `<p class="sub">${L("Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.")}</p>` : `<p class="sub">${L("Scan all spools one after the other, PixxelSpool then suggests a slot for each.")}</p>
     <ol class="bhsteps">${step(1, L("Scan all spools"))}${step(2, L("Check the suggested slots"))}${step(3, L("Put them away"))}</ol>

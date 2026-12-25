@@ -506,7 +506,7 @@ function npWeigh(root) {
   requestAnimationFrame(settle);
 }
 // a tile opens its details inside the window (`more` in news.py), only the button there leads to the place itself
-const STAR_SVG = `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3.6 2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z"/></svg>`;
+const STAR_SVG = icon("star");
 async function newsWindow(r, seen) {
   const n = r.item || {}, tiles = n.tiles || [], b = n.button;
   const ver = r.version.replace("-", "\u2011");      // not broken in the middle

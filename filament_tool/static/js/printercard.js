@@ -23,8 +23,6 @@ const msgCls = (p) => { const ls = loudMsgs(p).map((m) => m.level); return ls.in
 function pcls(p) { return (p.state === "failed" && !p.job_done_old) || msgCls(p) === "bad" ? "bad" : p.state === "pause" || msgCls(p) === "warn" ? "warn" : p.state === "running" ? "ok" : ""; }
 const hrs1 = (h) => String(Math.round(h * 10) / 10).replace(".", DEC());
 // the icon of a printer message: its color says how serious it is, the card itself stays as calm as the tiles
-const PM_ALERT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17v.01"/></svg>';
-const PM_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>';
 // the hotend rack of the H2C: one of its rows up, to get at its hotends, or back to the middle
 const RACK_TO = { a: "Raise row A", b: "Raise row B", home: "To the middle" };
 function rackMove(p) {
@@ -70,9 +68,9 @@ function pfull(p) {
   const area = (m) => m.area ? ` (${esc(areas[m.area] || m.area)})` : "";
   const msgs = (p.messages || []).length ? `<ul class="pmsgs">${p.messages.map((m) => m.quiet
     ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
-    : `<li class="${esc(m.level)}"><span class="pmico">${m.level === "info" ? PM_INFO : PM_ALERT}</span>
-      <span class="grow"><b>${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}</b>${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub pmfoot"><span>${esc(m.code)}</span><a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Bambu wiki")} ↗</a></span>${pmAnswers(p, m)}</span>
-      <button type="button" class="pmhide" data-pmhide="${esc(m.ecode)}" aria-label="${esc(L("Hide"))}" title="${esc(L("Hide"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></li>`).join("")}</ul>` : "";
+    : `<li class="${esc(m.level)}"><span class="pmico">${icoSvg(m.level === "info" ? "info" : "alert")}</span>
+      <span class="grow"><b>${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}</b>${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub pmfoot"><span>${esc(m.code)}</span><a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Bambu wiki")} ${inIcon("out")}</a></span>${pmAnswers(p, m)}</span>
+      <button type="button" class="pmhide" data-pmhide="${esc(m.ecode)}" aria-label="${esc(L("Hide"))}" title="${esc(L("Hide"))}">${icoSvg("x")}</button></li>`).join("")}</ul>` : "";
   // a hotend's line shows what kind it is, beside the color last printed with it; on hover or tap the filament takes its place
   const nozKind = (n) => ({ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""));
   // which hotend sits on the nozzle: "from Rack 5"; its rack slot: "empty · on Nozzle R"
@@ -81,7 +79,7 @@ function pfull(p) {
       <span class="rfil">${!n.color ? "" : n.product ? `<button type="button" class="rcol" data-rcol="${n.product}" aria-label="${esc([n.filament, L("Show")].filter(Boolean).join(": "))}">${sw(n.color)}</button>` : sw(n.color)}<span class="rtxt"><span class="sub">${esc(nozKind(n) || n.filament || "–")}</span>${n.filament && nozKind(n) ? `<span class="sub rname">${esc(n.filament)}</span>` : ""}</span></span>
       <span class="rh">${n.hours != null ? (n.hours >= 100 ? Math.round(n.hours) : hrs1(n.hours)) + " h" : "–"}</span></li>`;
   const hr = lanCtl(p.id) && p.ctl?.hotends, reading = hr?.of ? L("reading {0}/{1}", hr.n, hr.of) : "";
-  const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${RACK_ICO}<span class="pgl">${L("Hotend-Rack")}</span>${reading ? `<span class="sub">${esc(reading)}</span>` : ""}</summary>
+  const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${icoSvg("rack")}<span class="pgl">${L("Hotend-Rack")}</span>${reading ? `<span class="sub">${esc(reading)}</span>` : ""}</summary>
       <ul>${p.rack.map(noz).join("")}</ul>${hr && !active ? `<button type="button" class="rackread" data-hotends="${esc(p.id)}"${hr.ok ? "" : " disabled"}>${esc(L("Read hotends again"))}</button>` : ""}${!active ? rackMove(p) : ""}</details>` : "";
   const showJob = active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old);
   // the job's name, the same tiles as the folded card, temperatures as small tiles, folds as lists
@@ -101,9 +99,9 @@ function pfull(p) {
   const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t), { foot: nozFoot(nozOf(t)), ...(can && p.ctl.nozzle && !active && nozOf(t) ? { attr: `data-nozset="${esc(p.id)}" title="${esc(L("Which nozzle is in the printer?"))}"`, mark: "pen" } : { tip: nozTip(nozOf(t)) }) })), p.air ? detTile(L("Air"), esc(tr(p.air))) : "", addonTile(p)].filter(Boolean);
   // what the user operates hangs together: the name with pause and cancel, right below it speed and control; the hotend
   // rack comes after the nozzles' tiles
-  const d3 = active && p.live3d ? `<button type="button" class="pctlmore" data-live3d="${esc(p.id)}">${icon("box")}<span class="pgl">${esc(L("Live in 3D"))}</span><span class="chev">›</span></button>` : "";
+  const d3 = active && p.live3d ? `<button type="button" class="pctlmore" data-live3d="${esc(p.id)}">${icon("layers")}<span class="pgl">${esc(L("Live in 3D"))}</span><span class="chev">›</span></button>` : "";
   const ctl = can || d3 ? `<div class="pgroup pctlgroup">${d3}${can ? `${active ? `<label class="pgrow">${SPEED_ICO}<span class="pgl">${esc(L("Speed"))}</span>${pspeed(p)}</label>` : ""}<button type="button" class="pctlmore" data-pctlmore="${esc(p.id)}">${CTL_ICO}<span class="pgl">${esc(L("Control"))}</span><span class="chev">›</span></button>${active && p.ctl?.skip && !p.calibration && ["running", "pause"].includes(p.state) ? `<button type="button" class="pctlmore" data-pskip="${esc(p.id)}">${SKIP_ICO}<span class="pgl">${esc(L("Skip objects"))}</span><span class="chev">›</span></button>` : ""}` : ""}</div>` : "";
-  return `${showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}">${jname}${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>`}</div>
+  return `${showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}">${jname}${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}">${icoSvg("x")}</button>`}</div>
     ${ctl}${active ? jobTiles(p) : ""}</div>` : ctl}
     ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${rack ? `<div class="pgroup">${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
 }
@@ -120,7 +118,7 @@ async function nozzleDialog(pid) {
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-nozset]"); if (b) nozzleDialog(b.dataset.nozset); });
 // add-ons as small icons in a tile: an AMS on its own power supply, the Filament Track Switch; a short note on hover or tap
 const ADDON_ICO = {
-  power: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',
+  power: icoSvg("bolt"),
   switch: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m18 14 4 4-4 4M18 2l4 4-4 4M2 18h2c1.5 0 2.7-.7 3.5-1.9l6-8.2C14.3 6.7 15.5 6 17 6h5M2 6h2c1.5 0 2.7.7 3.5 1.9M22 18h-5c-1.5 0-2.7-.7-3.5-1.9l-.5-.7"/></svg>',
 };
 function addonTile(p) {
@@ -175,7 +173,7 @@ function pmini(p, dense = false) {
     return `<div class="pmini pminislim"><span class="dbar"><i style="width:${pct}%"></i></span><div><b>${pct} %</b>${m != null ? `<span>${esc(L("{0} left", fmtMin(m)))} · ${esc(fmtTime(new Date(Date.now() + m * 60000)))}</span>` : ""}</div></div>`;
   }
   const bad = j ? j.rows.filter((r) => r.state === "tight" || r.state === "short").length : 0;
-  return `<div class="pmini pminitiles">${jobTiles(p)}${bad ? `<p class="sub pminiwarn">⚠︎ ${L("Filament running low")}</p>` : ""}</div>`;
+  return `<div class="pmini pminitiles">${jobTiles(p)}${bad ? `<p class="sub pminiwarn">${inIcon("alert")} ${L("Filament running low")}</p>` : ""}</div>`;
 }
 // #169: the printer's own picture (Options › Printer) or the drawn standard printer
 const printerPic = (p) => p?.image ? `<img class="printerpic own" src="api/printer/${encodeURIComponent(p.id)}/image?v=${p.image}" alt="" aria-hidden="true">` : PRINTER_SVG;

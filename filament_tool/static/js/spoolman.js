@@ -48,7 +48,7 @@ function drawSpoolman() {
   const take = count.ok + count.check + count.own;
   const li = rows.map((r) => {
     const st = smState(r), c = smPick[r.sid];
-    const badge = { ok: `<span class="okc">✓ ${L("catalog color")}</span>`, check: `<span class="warnc">⚠︎ ${L("please check")}</span>`,
+    const badge = { ok: `<span class="okc">✓ ${L("catalog color")}</span>`, check: `<span class="warnc">${inIcon("alert")} ${L("please check")}</span>`,
       own: `<span class="badge info">${r.custom_new ? L("new own color") : L("own color")}</span>`,
       exists: `<span class="sub">${L("already in storage")}</span>`, skip: `<span class="sub">${L("not taken over")}</span>` }[st];
     const own = `${L("Own color:")} ${esc(r.custom.line)} · ${esc(r.custom.color)}`;

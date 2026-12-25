@@ -64,7 +64,7 @@ const scalePlace = (c) => !c.at ? L("Stands on its own") : [overview?.printers?.
 const wrNote = (cls, head, text, acts = "") => `<div class="wrwarn ${cls}">${icon(cls ? "alert" : "info")}<div>${head ? `<strong>${esc(head)}</strong>` : ""}<span>${esc(text)}</span>${acts ? `<div class="wracts">${acts}</div>` : ""}</div></div>`;
 const wrNfc = (r) => r.nfc_missing ? [L("NFC module not found"), L("Check the wires to the NFC module (PN532). The reader keeps looking for it.")] : [L("Loose contact"), L("The wires to the NFC module (PN532) have a loose contact.")];
 const wrMenu = (r, items) => `<span class="moremenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="${esc(L("More"))}" title="${esc(L("More"))}">•••</button><div class="menu" role="menu" hidden>
-        ${items}<button type="button" role="menuitem" data-wrren>${icon("tag")}<span>${L("Rename")}</span></button><button type="button" role="menuitem" class="danger" data-wrdel>${icon("trash")}<span>${L("Remove")}</span></button>${r.fw ? `<span class="wrver" translate="no">${r.via ? "AWTRIX NG " : "Firmware "}${esc(r.fw.replace(/-esphome$/, ""))}</span>` : ""}</div></span>`;
+        ${items}<button type="button" role="menuitem" data-wrren>${icon("pen")}<span>${L("Rename")}</span></button><button type="button" role="menuitem" class="danger" data-wrdel>${icon("trash")}<span>${L("Remove")}</span></button>${r.fw ? `<span class="wrver" translate="no">${r.via ? "AWTRIX NG " : "Firmware "}${esc(r.fw.replace(/-esphome$/, ""))}</span>` : ""}</div></span>`;
 // what the empty spools say about the scale (learning.verdict): it is off, or the empty spool of one line weighs something else
 const scaleOffText = (ch) => ch.off < 0 ? L("On {0} empty spools it showed about {1} too little.", ch.n, fmtW(-ch.off)) : L("On {0} empty spools it showed about {1} too much.", ch.n, fmtW(ch.off));
 const scaleCheckNote = (r) => { const ch = r.check || {}, later = `<button type="button" class="small" data-scalecheck="later">${L("Not now")}</button>`;
@@ -86,12 +86,12 @@ function scaleRow(r, when, fw) {
       <span class="sub"><span class="rtag ${st.className}">${esc(st.textContent)}</span><span class="scpl"> · ${esc(scalePlace(r))}</span>${!r.online && r.last_seen ? " · " + esc(L("last seen {0}", when(r.last_seen))) : ""}</span>
       ${hangs}${quiet ? `<span class="sub">${esc(quiet)}</span>` : ""}${fw}</div>
       ${big || r.online && r.calibrated === false && r.cell === "ok" ? `<div class="wrend">${big ? `<span class="scalebig${r.steady ? "" : " moving"}">${big}</span>` : `<button type="button" class="primary small" data-scaleset="">${L("Set up the scale")}</button>`}</div>` : ""}
-      ${wrMenu(r, `<button type="button" role="menuitem" data-scaleset="place">${icon("home")}<span>${L("Where it stands")}</span><small>${esc(scalePlace(r))}</small></button>
-        <button type="button" role="menuitem" data-scaleset="zero">${icon("sliders")}<span>${L("Zero and calibrate")}</span></button>
-        <button type="button" role="menuitem" data-scalewg>${icon("pixxelscale")}<span>${L("Weighing")}</span><small>${esc(L(r.auto === false ? "Take the weight yourself" : "Takes the weight automatically"))}</small></button>
+      ${wrMenu(r, `<button type="button" role="menuitem" data-scaleset="place">${icon("place")}<span>${L("Where it stands")}</span><small>${esc(scalePlace(r))}</small></button>
+        <button type="button" role="menuitem" data-scaleset="zero">${icon("zero")}<span>${L("Zero and calibrate")}</span></button>
+        <button type="button" role="menuitem" data-scalewg>${icon("weigh")}<span>${L("Weighing")}</span><small>${esc(L(r.auto === false ? "Take the weight yourself" : "Takes the weight automatically"))}</small></button>
         <button type="button" role="menuitem" data-scalelearn>${icon("spark")}<span>${L("What it has learned")}</span></button>
-        <button type="button" role="menuitem" data-scaleprec>${icon("scale")}<span>${L("Accuracy")}</span><small>${esc(L("in steps of {0}", fmtW(r.step || 5)))}</small></button>
-        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open the scale’s page")}</span></a>` : ""}`)}
+        <button type="button" role="menuitem" data-scaleprec>${icon("ruler")}<span>${L("Accuracy")}</span><small>${esc(L("in steps of {0}", fmtW(r.step || 5)))}</small></button>
+        ${r.ip ? `<a class="btn" role="menuitem" href="http://${esc(r.ip)}/" target="_blank" rel="noopener">${icon("out")}<span>${L("Open the scale’s page")}</span></a>` : ""}`)}
       ${st.title ? wrNote("bad", st.textContent, st.title) : ""}${why ? wrNote("bad", "", why) : ""}${ok ? scaleCheckNote(r) : ""}
       ${r.pending ? wrNote(heavy ? "warn" : "", L(heavy ? "Heavier than expected" : "Not in your stock yet"), heavy ? L("{0} instead of {1}. A spool only gets lighter.", gkg(r.pending.rest_g), gkg(r.pending.before_g)) : L("{0} left on the scale.", gkg(r.pending.rest_g)), btn("keep", heavy ? "Keep the stock" : "Don't take it") + btn("take", heavy ? "Take the weight" : "Take it", heavy ? "" : "primary")) : ""}
       ${r.nfc_missing || r.nfc_shaky ? wrNote("bad", ...wrNfc(r)) : ""}</li>`;
@@ -297,8 +297,8 @@ async function drawWreaders() {
     const [head, text] = nfc ? wrNfc(r) : [], test = nfc && r.ip && wrTest(r.fw);
     return `<li class="wrdev" data-wr="${esc(r.id)}"><span class="wrpic wrico">${icon("nfc")}</span><div class="grow"><b>${esc(r.name)}</b>
       <span class="sub"><span class="rtag ${r.online ? "ok" : r.asleep ? "" : "bad"}">${L(r.online ? "online" : r.asleep ? "asleep" : "disconnected")}</span>${facts ? " · " + facts : ""}</span>${fwLine(r)}</div>
-      ${wrMenu(r, `<button type="button" role="menuitem" data-wrsleep="${r.sleep_min}">${icon("power")}<span>${L("Sleep")}</span><small>${esc(sleepTxt(r.sleep_min))}</small></button>
-        ${page ? `<a class="btn" role="menuitem" href="${page}" target="_blank" rel="noopener">${icon("globe")}<span>${L("Open reader page")}</span>${r.online || !r.asleep ? "" : `<small>${esc(L("The reader is asleep: press its button first, then its page opens."))}</small>`}</a>` : ""}`)}
+      ${wrMenu(r, `<button type="button" role="menuitem" data-wrsleep="${r.sleep_min}">${icon("moon")}<span>${L("Sleep")}</span><small>${esc(sleepTxt(r.sleep_min))}</small></button>
+        ${page ? `<a class="btn" role="menuitem" href="${page}" target="_blank" rel="noopener">${icon("out")}<span>${L("Open reader page")}</span>${r.online || !r.asleep ? "" : `<small>${esc(L("The reader is asleep: press its button first, then its page opens."))}</small>`}</a>` : ""}`)}
       ${nfc ? wrNote("bad", head, text + (test ? " " + L("To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout.") : ""), test ? `<a class="btn small" href="${page}" target="_blank" rel="noopener">${L("Open reader page")}</a>` : "") : ""}</li>`; };
   const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => r.kind === "clock" ? clockRow(r, when, fwLine(r)) : r.kind === "scale" ? scaleRow(r, when, fwLine(r)) : readerRow(r)).join("")}</ul>` : "";
   // only redraw what changed: live messages call this often, a redraw would close an open menu (see #50/#59)
