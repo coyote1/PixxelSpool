@@ -1,7 +1,8 @@
 """“Take out the print”: the second message when the bed has cooled down, and the time it takes, learned from the prints before."""
 import time
 from helper import AT_ONCE, begin, done, mock_printer, ok
-from filament_tool import bambu, bedcool, db, notices, push
+from filament_tool import bambu, bedcool, db, push
+from filament_tool.watcher import Watcher
 from filament_tool.api import messages, queue
 
 begin(lang="de", language="de")
@@ -18,7 +19,7 @@ queue.queue_next = lambda pid: next_up[0]
 
 
 def watcher():
-    return notices.Watcher(lambda: dict(printers), lambda p: "", lambda: None, lambda p: None, lambda: None)
+    return Watcher(lambda: dict(printers), lambda p: "", lambda: None, lambda p: None, lambda: None)
 
 
 w = watcher()

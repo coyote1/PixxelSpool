@@ -12,7 +12,6 @@ hot and long enough for their material (bambu.dried).
 from __future__ import annotations
 
 import json
-import logging
 import sqlite3
 import time
 from typing import Callable, Optional
@@ -20,7 +19,6 @@ from typing import Callable, Optional
 from . import bambu, db, energy, settings
 from .logic import SPOOL_SELECT
 
-log = logging.getLogger("amsdry")
 STEP_S = 60             # how often a running drying is written down
 IDLE_S = 300            # and the idle use of a printer
 REST_S = 900            # after a print, a drying or with a heater on, a printer counts as idle only after this time

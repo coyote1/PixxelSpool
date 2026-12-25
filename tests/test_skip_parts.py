@@ -1,7 +1,7 @@
 """Skipping objects of a running print: which printers can, what is offered, and what is refused."""
 import io
 from helper import done, ok, print_file
-from filament_tool import bambu, skipparts
+from filament_tool import bambu, printerfiles, skipparts
 
 FILE = print_file(plate_extra='<metadata key="label_object_enabled" value="true"/><object identify_id="8" name="Cube" skipped="false"/><object identify_id="12" name="Cylinder" skipped="false"/>').getvalue()
 
@@ -24,7 +24,7 @@ class Printer:
 
 
 bambu.get = lambda pid: {"ip": "x"}
-bambu.download_print_file = lambda cfg, name, exact=False: io.BytesIO(FILE)
+printerfiles.download_print_file = lambda cfg, name, exact=False: io.BytesIO(FILE)
 bit = lambda n: hex(1 << n)[2:]
 ok("printers that can", bambu.can_skip({"s_obj": []}) and bambu.can_skip({"fun": bit(49)})
    and bambu.can_skip({"fun": bit(49), "s_obj": []}))

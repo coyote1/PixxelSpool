@@ -1,6 +1,7 @@
 """The button “Put back” in the message on the phone or watch, and what Home Assistant gets: camera and picture of the print."""
 from helper import AT_ONCE, begin, done, mock_printer, ok
 from filament_tool import bambu, camera, db, habuttons, hapush, logic, notices, push, settings, stats
+from filament_tool.watcher import Watcher
 from filament_tool.api import access, hass, machines
 
 begin(lang="de", language="de", return_min=1)
@@ -60,7 +61,7 @@ with db.session(write=True) as c:
     c.execute("UPDATE spools SET ams_slot=NULL WHERE id=9002")
     c.execute("UPDATE events SET ts=datetime('now','localtime','-10 minutes') WHERE spool_id=9002")
 sent.clear()
-w = notices.Watcher(lambda: {}, lambda p: "", lambda: None, lambda p: None, lambda: None)
+w = Watcher(lambda: {}, lambda p: "", lambda: None, lambda p: None, lambda: None)
 w._returns()
 ok("reminder has it too", any(m[1]["data"].get("actions", [{}])[0].get("action") == name2 for m in sent), sent)
 push.notify("stock", "Spool almost empty", [])

@@ -1,14 +1,14 @@
 """Which slot a filament of the file prints from: AMS, AMS HT and external spools, as the printers number them."""
 from helper import begin, clear, done, new_spool, ok, printer, prints, spool, step, tray, unit, used, watcher
 from helper import print_file, put_in
-from filament_tool import bambu, hms
+from filament_tool import bambu, hms, printerfiles
 
 begin()
 
 
 def weights(filaments, mapping, **k):
-    bambu.download_print_file = lambda *a, **kw: print_file(filaments)
-    return bambu.job_weights({}, "x", 1, mapping, **k)
+    printerfiles.download_print_file = lambda *a, **kw: print_file(filaments)
+    return printerfiles.job_weights({}, "x", 1, mapping, **k)
 
 
 RED = [(1, "PLA", "FF0000", 50)]

@@ -2,7 +2,7 @@
 from types import SimpleNamespace as NS
 from helper import done, ok
 from plans import add, by_hand, fresh, go, machine, notes, plan, planned, row, tray, why
-from filament_tool import bambu, logic, scales
+from filament_tool import bambu, logic, printerfiles, scales
 from filament_tool.api import control, printfiles, queue
 
 
@@ -86,7 +86,7 @@ def error():
     def up(*a, **k):
         t.raw["print"]["print_error"] = 0x05004004
         return "/x.gcode.3mf"
-    bambu.upload_print_file = up
+    printerfiles.upload_print_file = up
     go()
     ok("error while the file is on its way", not t.sent and why() == "The printer shows an error" and row(q)["done"] == 0, why())
     fresh()
@@ -106,7 +106,7 @@ def between():
         def up(*a, **k):
             ch(t)
             return "/x.gcode.3mf"
-        bambu.upload_print_file = up
+        printerfiles.upload_print_file = up
         go()
         ok("printed meanwhile: " + n, not t.sent and row(q) and why() == planned.NOT_CLEAR, (len(t.sent), why()))
     fresh()
@@ -115,7 +115,7 @@ def between():
     def up(*a, **k):
         t.fresh = False
         return "/x.gcode.3mf"
-    bambu.upload_print_file = up
+    printerfiles.upload_print_file = up
     go()
     ok("connection lost meanwhile", not t.sent and why() == "Printer is not connected", why())
     ok("nothing left locked", not printfiles.reprinting and not printfiles.sending_q)
@@ -153,7 +153,7 @@ def calib():
         except logic.InventoryError as e:
             got.append(str(e))
         return "/x.gcode.3mf"
-    bambu.upload_print_file = up
+    printerfiles.upload_print_file = up
     go()
     ok("no calibration while a file is on its way", got and not t.cmd and len(t.sent) == 1, (got, t.cmd))
 
@@ -165,13 +165,13 @@ def removed():
     def up(*a, **k):
         queue.queue_remove(q)
         return "/x.gcode.3mf"
-    bambu.upload_print_file = up
+    printerfiles.upload_print_file = up
     go()
     ok("removed while sending: no print", not t.sent and why() == "No longer in the queue", (len(t.sent), why()))
     fresh()
     t = machine()
     q = add()
-    bambu.upload_print_file = up
+    printerfiles.upload_print_file = up
     try:
         queue.start_next("p2")
     except logic.InventoryError:

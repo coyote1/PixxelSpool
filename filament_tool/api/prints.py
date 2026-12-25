@@ -7,7 +7,7 @@ import zipfile
 
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import archive, bambu, db, jobnames, logic, marks, notices, stats
+from .. import archive, bambu, db, jobnames, logic, marks, notices, printerfiles, stats
 from ..live import broadcast, printers
 from ..web import Body, Query, Router
 from . import printfiles
@@ -27,7 +27,7 @@ def plates_fix() -> None:
             continue
         try:
             with zipfile.ZipFile(archive.path(r["archive"])) as z:
-                big, small = bambu.plate_pngs(z, pls[0])
+                big, small = printerfiles.plate_pngs(z, pls[0])
         except (OSError, TypeError, zipfile.BadZipFile, ValueError):
             continue
         stats.save_thumb("", "", big, small, print_id=r["id"])
@@ -68,16 +68,16 @@ def thumbs_backfill() -> None:
                 later = True             # printing (or not connected): this printer's files wait
                 continue
             try:
-                files = bambu.list_print_files(cfg)
+                files = printerfiles.list_print_files(cfg)
             except Exception as e:
                 later = True
                 log.info("Print pictures, %s: %s", bambu.name_of(pid), e)
                 continue
             hits, missing = {}, []       # print id -> (path, plate; 0 = the plate the file was sliced for)
             for r in rs:
-                path = bambu.match_print_file(files, r.get("file"), r.get("name"))
+                path = printerfiles.match_print_file(files, r.get("file"), r.get("name"))
                 if path:
-                    hits[r["id"]] = (path, bambu.plate_of(r.get("name")))
+                    hits[r["id"]] = (path, printerfiles.plate_of(r.get("name")))
                 else:
                     missing.append(r)
             # no file of that name: a print's job name often is not its file's name. A plate that used as much
@@ -89,12 +89,12 @@ def thumbs_backfill() -> None:
                     later = True
                     break
                 try:
-                    plates[path] = bambu.print_file_plates(cfg, path)
+                    plates[path] = printerfiles.print_file_plates(cfg, path)
                 except Exception as e:
                     log.info("Print file %s: %s", path, e)
                 time.sleep(1)
             for r in rest if plates else []:
-                hit = bambu.match_by_content(plates, r.get("name") or r.get("file"), r.get("grams"), r.get("minutes"))
+                hit = printerfiles.match_by_content(plates, r.get("name") or r.get("file"), r.get("grams"), r.get("minutes"))
                 if hit:
                     hits[r["id"]] = hit
                     missing.remove(r)
@@ -106,11 +106,11 @@ def thumbs_backfill() -> None:
                     later = True
                     break
                 try:
-                    data = bambu.download_print_file(cfg, path=path)
+                    data = printerfiles.download_print_file(cfg, path=path)
                     z = zipfile.ZipFile(data)
                     m = bambu.model_name(cfg.get("serial") or "")
                     sha = archive.keep(data, path, "Bambu Lab " + m if m else "") if keep else None
-                except bambu.NotYet:
+                except printerfiles.NotYet:
                     missing += [byid[i] for i, (p, _) in hits.items() if p == path]
                     continue
                 except Exception as e:
@@ -121,9 +121,9 @@ def thumbs_backfill() -> None:
                     if p != path:
                         continue
                     r = byid[i]
-                    plate = plate if plate and "Metadata/plate_%d.png" % plate in z.namelist() else bambu.sliced_plate(z)
+                    plate = plate if plate and "Metadata/plate_%d.png" % plate in z.namelist() else printerfiles.sliced_plate(z)
                     if not stats.thumb_file(r):
-                        big, small = bambu.plate_pngs(z, plate)
+                        big, small = printerfiles.plate_pngs(z, plate)
                         stats.save_thumb(r.get("task"), r.get("file"), big, small, print_id=r["id"])
                         got += big is not None
                     if sha:

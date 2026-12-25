@@ -2,7 +2,7 @@
 
 Prices: the spool's own price (spools.price) wins, otherwise the line's estimated price (lines.price).
 Price per gram = price / net weight. Usage comes from the remaining-percent history (AMS, weighing),
-prints are recorded by notices.Watcher when a job finishes or fails.
+prints are recorded by watcher.Watcher when a job finishes or fails.
 """
 from __future__ import annotations
 
@@ -202,7 +202,7 @@ def ams_counts(conn: sqlite3.Connection, spool_id: int, remain: Optional[float] 
 
 
 def _by_hand(rows: list) -> tuple:
-    """Spools that were assigned by hand during the print (see notices.Watcher), or whose amount was counted off before."""
+    """Spools that were assigned by hand during the print (see watcher.Watcher), or whose amount was counted off before."""
     return tuple(r["spool_id"] for r in rows if r.get("spool_id") and (r.get("bound") or r.get("used")))
 
 

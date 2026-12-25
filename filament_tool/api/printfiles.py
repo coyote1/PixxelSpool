@@ -18,7 +18,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, dye, logic, marks, planned, printqueue, startcmd, timelapse
+from .. import archive, bambu, db, dye, logic, marks, planned, printerfiles, printqueue, startcmd, timelapse
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import ams, check3mf, control, signin
@@ -91,7 +91,7 @@ def archive_thumb(sha: str, plate: int = 0, big: int = 0):
         return JSONResponse({"detail": "No picture"}, status_code=404)
     try:
         with zipfile.ZipFile(f) as z:
-            png = bambu.plate_pngs(z, plate or (m["plates"][0]["plate"] if m.get("plates") else 1))
+            png = printerfiles.plate_pngs(z, plate or (m["plates"][0]["plate"] if m.get("plates") else 1))
     except (OSError, zipfile.BadZipFile, EOFError, ValueError):       # ARC-9: a damaged file has no picture, no 500
         png = (None, None)
     data = png[0] if big or not png[1] else png[1]
@@ -306,7 +306,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             own = dye.copy(archive.path(sha), sha, pl["plate"], cols) if cols else None
             try:
                 local = own or archive.path(sha)
-                remote = bambu.upload_print_file(cfg, local, m["name"], sha[:6], dye.sent(t.pid, sha))
+                remote = printerfiles.upload_print_file(cfg, local, m["name"], sha[:6], dye.sent(t.pid, sha))
                 dye.sent(t.pid, sha, os.path.getsize(local))
             finally:
                 if own:

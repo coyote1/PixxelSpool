@@ -607,7 +607,7 @@ async function claimDialog(o, c = null) {
     });
   });
 }
-// its shop invoice is still missing: the same rule as the reminder in the bell (notices.py _invoice)
+// its shop invoice is still missing: the same rule as the reminder in the bell (watcher.py)
 function noInvoice(o) {
   if (SET().invoice_remind === false || o.kind === "other" || o.kind === "shop" || o.imported || o.invoice) return false;
   const days = Math.floor((Date.now() - new Date(String(o.date).slice(0, 10) + "T00:00:00")) / 864e5);

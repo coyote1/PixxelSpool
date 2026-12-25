@@ -2,7 +2,7 @@
 import json, time
 from datetime import datetime, timedelta
 from helper import begin, clear, done, new_spool, ok, printer, prints, put_in, spool, step, tray, unit, used, watcher
-from filament_tool import amsmatch, db, notices
+from filament_tool import amsmatch, db, watcher as watching
 
 begin()
 EMPTY = [{"id": "1"}, {"id": "2"}, {"id": "3"}]
@@ -27,7 +27,7 @@ def start(**k):
 def back(state, percent, readable=True, **k):
     # The app starts again. first(): what the printer reports then
     p = printer(weights=WEIGHTS)
-    notices.LATE_WAITS = (0.1,)
+    watching.LATE_WAITS = (0.1,)
     w = watcher()
     if readable:
         p.read_late = lambda task: p.state.update(weights=dict(WEIGHTS), weights_task=task, weights_name="x",

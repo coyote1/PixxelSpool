@@ -1,7 +1,8 @@
 """Stars and tags in the print archive, and what a model says about its designer and license."""
 import io, types, zipfile
 from helper import begin, done, ok, refused
-from filament_tool import archive, db, marks, notices, stats
+from filament_tool import archive, db, marks, stats
+from filament_tool.watcher import Watcher
 
 begin()
 
@@ -83,7 +84,7 @@ with db.session(write=True) as c:
 sha = "ab" * 32
 archive.path = lambda s: "/x"
 archive.touch = lambda s: None
-notices.Watcher._link_archive(types.SimpleNamespace(archived={"sha": sha, "task": "T1", "plate": 1}), "T1", "T1")
+Watcher._link_archive(types.SimpleNamespace(archived={"sha": sha, "task": "T1", "plate": 1}), "T1", "T1")
 with db.session() as c:
     ok("file archived after the print: the star goes to it", c.execute("SELECT archive FROM prints WHERE id=?",
                                                                        (n,)).fetchone()[0] == sha and marks.every(c)[sha]["star"]

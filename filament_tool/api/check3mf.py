@@ -15,7 +15,7 @@ import zlib
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from .. import archive, bambu, db, logic, queries
+from .. import archive, bambu, db, logic, printerfiles, queries
 from ..live import printers
 from ..web import Body, Router
 from . import ams, machines
@@ -74,7 +74,7 @@ def threemf_kept_thumb(tok: str, plate: int = 1, big: int = 1):
     """The plate picture of the print file just checked (3MF check), as in the print archive."""
     try:
         with zipfile.ZipFile(kept_file(tok)) as z:
-            png = bambu.plate_pngs(z, plate or 1)
+            png = printerfiles.plate_pngs(z, plate or 1)
     except (OSError, zipfile.BadZipFile, EOFError, ValueError):
         png = (None, None)
     data = png[0] if big or not png[1] else png[1]
@@ -107,7 +107,7 @@ def _tmf_extra(res: dict, blob: bytes) -> None:
             if res.get("sliced"):
                 res["plates"] = [{k: p.get(k) for k in ("plate", "grams", "minutes")} for p in archive.describe(z).get("plates") or []]
             else:
-                big, small = bambu.plate_pngs(z, 1)
+                big, small = printerfiles.plate_pngs(z, 1)
                 png = big if big and len(big) < 600_000 else small
                 if png:
                     res["thumb"] = "data:image/png;base64," + base64.b64encode(png).decode()

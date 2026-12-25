@@ -24,7 +24,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Optional
 
-from . import bambu, db
+from . import bambu, db, printerfiles
 
 log = logging.getLogger(__name__)
 
@@ -110,7 +110,7 @@ def _dir(v: dict) -> str:
 def _read(cfg: dict, was: list = ()) -> list:
     """The videos on a printer, newest first: timelapses and print recordings. was: the last list, its recordings stay when
     the printer does not show that folder (not every one has it)."""
-    f = bambu._ftp(cfg)
+    f = printerfiles._ftp(cfg)
     out = []
     try:
         for d in (FOLDER, RECORDINGS):
@@ -152,7 +152,7 @@ def _pull(f, path: str, target: Path, size: int, step=None) -> None:
 
 
 def _get(cfg: dict, path: str, target: Path, size: int, step=None) -> None:
-    f = bambu._ftp(cfg)
+    f = printerfiles._ftp(cfg)
     try:
         _pull(f, path, target, size, step)
     except Exception:
@@ -285,7 +285,7 @@ def remove(i: str, pid: str, v: dict, cfg: Optional[dict]) -> None:
     try:
         if not v.get("gone"):
             try:
-                f = bambu._ftp(cfg)
+                f = printerfiles._ftp(cfg)
             except Exception as e:
                 log.info("Deleting a timelapse, %s: %s", bambu.name_of(pid), type(e).__name__)
                 raise LapseError("The printer did not answer. Is it switched on?")
@@ -431,7 +431,7 @@ def _pictures(pid: str, cfg: dict) -> None:
         f, n = None, 0
         try:
             with _turn(pid):
-                f = bambu._ftp(cfg)
+                f = printerfiles._ftp(cfg)
                 for target, name in todo:
                     if _urgent.get(pid):
                         break

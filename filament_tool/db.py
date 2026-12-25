@@ -370,7 +370,7 @@ CREATE TABLE IF NOT EXISTS energy_idle (
     last REAL NOT NULL,
     at REAL NOT NULL
 );
--- which spools sat in the AMS slots during the running print (notices._seat), to go on after a restart
+-- which spools sat in the AMS slots during the running print (watcher._seat), to go on after a restart
 CREATE TABLE IF NOT EXISTS seats (
     printer TEXT PRIMARY KEY,
     task TEXT NOT NULL,
@@ -948,7 +948,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
                       ("ams_from", "TEXT"),          # the slot it gave free in the AMS (option "ams_frees"), for switching the option off
                       ("counted_since", "TEXT"),      # in an AMS that can't measure (AMS lite) since then: prints are counted off here
                       ("weighed", "INTEGER NOT NULL DEFAULT 0"),  # its weight counts, not the AMS: prints are counted off it
-                      ("ran_out", "TEXT"),            # the printer reported that it ran out during a print (notices._ran_out)
+                      ("ran_out", "TEXT"),            # the printer reported that it ran out during a print (watcher._ran_out)
                       ("ran_g", "REAL"),              # printed from it until then, by the print files (stats.learn)
                       ("weighed_off", "REAL")):       # how far the AMS was off then (points), to notice prints nobody counted
         if name not in scols:
@@ -981,7 +981,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "kwh" not in pcols:              # electricity from the printer's plug (energy.py), with the price of that day
         conn.execute("ALTER TABLE prints ADD COLUMN kwh REAL")
         conn.execute("ALTER TABLE prints ADD COLUMN power_cost REAL")
-    if "log" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # when the running print reached which progress (notices.look)
+    if "log" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # when the running print reached which progress (watcher.look)
         conn.execute("ALTER TABLE seats ADD COLUMN log TEXT")
     if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
         conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")

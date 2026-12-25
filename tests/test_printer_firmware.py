@@ -1,7 +1,8 @@
 """Newer firmware for a printer: from the printer itself, else from the list in the repository."""
 import json, os
 from helper import begin, done, ok
-from filament_tool import bambu, db, firmware as F, notices, settings, updater
+from filament_tool import bambu, db, firmware as F, settings, updater
+from filament_tool.watcher import Watcher
 
 state = lambda v, u=None: {"info": {"module": [{"name": "mc", "sw_ver": "00.00.01.00"}, {"name": "ota", "sw_ver": v}]},
                            "print": {"upgrade_state": u} if u is not None else {}}
@@ -66,7 +67,7 @@ class Printer:
 
 bambu.get = lambda pid: {"serial": "31B0"}
 bambu.name_of = lambda pid: "P-" + pid
-w = notices.Watcher.__new__(notices.Watcher)
+w = Watcher.__new__(Watcher)
 w.get_printers = lambda: {"a": Printer("01.03.00.00"), "b": Printer("01.02.00.00"), "c": Printer("01.04.00.00")}
 ok("one entry for both", w._firmware() is True and w._firmware() is False)
 with db.session() as c:

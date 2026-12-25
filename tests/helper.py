@@ -209,7 +209,7 @@ def unit(*trays, uid=0, bits="f") -> dict:
 
 def printer(pid: str = "t1", weights=None, alone: bool = True):
     """A printer whose reports the test sends with step(). weights: grams per slot of the file it prints"""
-    from filament_tool import bambu, live, notices, push
+    from filament_tool import bambu, live, push, watcher
     from filament_tool.api import machines
 
     class Printer(bambu.BambuThread):
@@ -217,7 +217,7 @@ def printer(pid: str = "t1", weights=None, alone: bool = True):
             self.state.update(weights=dict(self.file_weights), weights_task=jb["task"], weights_name=jb["name"], weights_fils={})
             self._fetching = False
     push.send = lambda *a, **k: None
-    notices.LATE_WAITS = ()
+    watcher.LATE_WAITS = ()
     p = Printer(pid, machines._bambu_changed)
     p._serial, p.state, p.fresh, p.file_weights = "", {"status": "connected"}, True, weights or {}
     if alone:
@@ -228,9 +228,10 @@ def printer(pid: str = "t1", weights=None, alone: bool = True):
 
 def watcher():
     """The part that books prints and writes notices, as after a start of the app."""
-    from filament_tool import live, notices
+    from filament_tool import live
     from filament_tool.api import ams
-    live.watch = notices.Watcher(lambda: dict(live.printers), lambda i: "", lambda: None, lambda i: ams.job_view(i), lambda: None)
+    from filament_tool.watcher import Watcher
+    live.watch = Watcher(lambda: dict(live.printers), lambda i: "", lambda: None, lambda i: ams.job_view(i), lambda: None)
     return live.watch
 
 
@@ -306,7 +307,7 @@ class Queue:
     NAME = "Flowerpot"
 
     def __init__(self):
-        from filament_tool import archive, bambu, planned, printqueue
+        from filament_tool import archive, bambu, planned, printerfiles, printqueue
         from filament_tool.api import control, queue, signin
         self.planned, self.queue, self.control, self.signin, self._add = planned, queue, control, signin, printqueue.add
         begin(archive=True)
@@ -314,7 +315,7 @@ class Queue:
         signin.adv_why = lambda: ""
         bambu.get = lambda pid: {"id": pid, "ip": "192.0.2.1", "serial": "", "on": True}
         bambu.model_name, bambu.name_of, bambu.nozzle_sizes = lambda s: "A1", lambda p: "A1", lambda s: [0.4]
-        bambu.upload_print_file = lambda *a, **k: "/cache/x.gcode.3mf"
+        printerfiles.upload_print_file = lambda *a, **k: "/cache/x.gcode.3mf"
         ams = {"id": "0", "info": "1003", "dry_time": 0, "tray": [tray(0, color="00AE42FF")],
                "dry_setting": {"dry_temperature": 0, "dry_duration": 0, "dry_filament": ""}}
         t = self.printer = mock_printer("p2", {"print": {"fun2": "20", "subtask_name": "Before", "ams": {

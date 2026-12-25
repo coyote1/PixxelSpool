@@ -1,7 +1,8 @@
 """Which spools count as dried after a drying in the AMS, and what the notice says."""
 import time
 from helper import begin, done, ok
-from filament_tool import amsdry, db, notices
+from filament_tool import amsdry, db
+from filament_tool.watcher import Watcher
 
 begin()
 
@@ -70,7 +71,7 @@ ok("too short", dried(a) is None)
 conn.commit()
 
 
-class N(notices.Watcher):
+class N(Watcher):
     def __init__(s):
         s._dry = w
 

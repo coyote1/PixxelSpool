@@ -1,7 +1,7 @@
 """A print that failed while PixxelSpool was off and is reported at 0 %: booked on the spool that was in, not on the one put in later."""
 import time
 from helper import begin, clear, done, new_spool, ok, printer, prints, spool, step, tray, unit, watcher
-from filament_tool import notices
+from filament_tool import watcher as watching
 
 begin()
 E4 = [{"id": "1"}, {"id": "2"}, {"id": "3"}]
@@ -17,13 +17,13 @@ for name, st, pc, swap, want in (("0 %, same spool", "FAILED", 0, 0, (88, 100)),
     a = new_spool(remain_pct=100, tray_uid=UA, weighed=1)
     b = new_spool(remain_pct=100, tray_uid=UB, weighed=1)
     p.file_weights = W
-    notices.LATE_WAITS = (0.1,)
+    watching.LATE_WAITS = (0.1,)
     step(p, w, gcode_state="IDLE", ams=unit(tray(0, UA), *E4, bits="1"))
     step(p, w, gcode_state="PREPARE", mc_percent=0, **J)
     step(p, w, gcode_state="RUNNING", mc_percent=60)
     p = printer()
     w = watcher()
-    notices.LATE_WAITS = (0.1,)
+    watching.LATE_WAITS = (0.1,)
     p.read_late = lambda task, p=p: (p.state.update(weights=dict(W), weights_task=task, weights_name="x", weights_fils={}), True)[1]
     step(p, w, gcode_state=st, mc_percent=pc, ams=unit(tray(0, UB if swap else UA), *E4, bits="1"), **J)
     for _ in range(40):

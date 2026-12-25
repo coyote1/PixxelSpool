@@ -419,7 +419,7 @@ def _printer_card(pid: str, t) -> dict:
 
 
 def _job_end(task: str) -> float:
-    """When the print with this task id ended: the time it was booked for the statistics (notices.Watcher books it
+    """When the print with this task id ended: the time it was booked for the statistics (watcher.Watcher books it
     when the printer reports the end, whether or not anyone looks at the card), 0 if unknown. Not for a print started
     on the printer without a job id ("local::<file>"): an earlier print of the same file would answer."""
     if not task or task.startswith("local::"):

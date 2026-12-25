@@ -1,6 +1,7 @@
 """What drying in the AMS costs: read from the meter, without the idle use and a print at the same meter; also over a restart or a gap."""
 from helper import begin, done, mock_printer, ok
-from filament_tool import amsdry, bambu, db, energy, notices, settings, stats
+from filament_tool import amsdry, bambu, db, energy, settings, stats
+from filament_tool.watcher import Watcher
 
 begin(meters={"p1": "sensor.a", "x": "sensor.y"}, ams_meters={"p1:128": "sensor.ht", "p1": "sensor.x", "p1:0": "switch.z"},
       kwh_price=0.30)
@@ -201,7 +202,7 @@ class HA:
     state = {"energy": {"p1": 7.0}}
 
 
-nw = notices.Watcher(lambda: {"p1": t}, lambda p: "", lambda: HA, lambda p: None, lambda: None)
+nw = Watcher(lambda: {"p1": t}, lambda p: "", lambda: HA, lambda p: None, lambda: None)
 
 
 def report(**k):

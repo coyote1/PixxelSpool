@@ -1,7 +1,8 @@
 """Two at the same moment: star and tag of a print, two spools for one AMS slot, two prints of one spool. Nothing is lost."""
 import threading
 from helper import begin, clear, done, new_spool, ok, printer, prints, spool, step, tray, unit, watcher
-from filament_tool import db, marks, notices
+from filament_tool import db, marks
+from filament_tool.watcher import Watcher
 from filament_tool.api import ams, control, prints as prints_api
 
 begin()
@@ -49,14 +50,14 @@ for name, call in (("two spools tapped for one slot", lambda s, e: ams.spool_int
             k += c.execute("SELECT COUNT(*) FROM spools WHERE ams_slot IS NOT NULL").fetchone()[0] != 1
     ok(name, k == 0, f"{k} of 20 wrong")
 
-# two printers end at the same moment, as notices.Watcher books them
+# two printers end at the same moment, as Watcher books them
 k = 0
 for i in range(20):
     clear()
     s = new_spool(remain_pct=100, weighed=1)
     W = []
     for q in ("a", "b"):
-        W.append(notices.Watcher(lambda: {}, lambda x: "", lambda: None, lambda x,
+        W.append(Watcher(lambda: {}, lambda x: "", lambda: None, lambda x,
                                  q=q: {"rows": [{"slot": q, "spool": {"id": s}, "need_g": 100}], "task": q}, lambda: None))
     together(*[lambda w=w, q=q: w._record(q, q + str(i), "x", "finish", 100) for w, q in zip(W, "ab")])
     k += len(prints()) != 2 or spool(s)["remain_pct"] != 80

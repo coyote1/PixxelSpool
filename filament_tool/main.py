@@ -15,7 +15,7 @@ from starlette.requests import Request
 from starlette.responses import JSONResponse
 
 from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, live, logic, notices, offsite, planned, settings, timelapse,
-               vprinter, wireless_reader)
+               vprinter, watcher, wireless_reader)
 from .api import (access, ams, audit, backups, catalog, check3mf, control, exports, hass, machines, messages, orders, pages, printfiles,
                   prints, queue, readers, scans, signin, spools, storage, system, videos, virtualprinter)
 from .homeassistant import HAThread
@@ -57,7 +57,7 @@ async def startup() -> None:
         live.reader.start()
     live.ha = HAThread(lambda res: broadcast({"type": "changed"}))
     live.ha.start()
-    live.watch = notices.Watcher(lambda: dict(printers), printer_label, lambda: live.ha, ams.job_view,
+    live.watch = watcher.Watcher(lambda: dict(printers), printer_label, lambda: live.ha, ams.job_view,
                                  lambda: broadcast({"type": "notices", **notices.unread()}),
                                  lambda: broadcast({"type": "changed"}))
     machines.sync_printers()

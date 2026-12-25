@@ -276,7 +276,7 @@ def run(force: bool = False) -> Optional[dict]:
     c["last"] = result
     if result["ok"]:
         c.pop("fail", None)
-    elif not force:      # a nightly run nobody watched: notices.py reports it. "since": the first failed night in a row
+    elif not force:      # a nightly run nobody watched: watcher.py reports it. "since": the first failed night in a row
         c["fail"] = {"since": (c.get("fail") or {}).get("since") or result["ts"], "ts": result["ts"], "error": result["error"]}
     _write(c)
     return result

@@ -3,7 +3,7 @@
 When a print is started with other spools than the slicer chose, the printer gets a copy of the print file whose plate
 pictures are dyed the way the web interface does it (static/js/viewer3d.js: dye). Only the pictures change, the G-code stays byte for
 byte. The copy names the archived file it was made from (MARK), so reading it back from the printer does not count as
-another print file (archive.keep) and its pictures are not dyed twice (bambu.plate_pngs).
+another print file (archive.keep) and its pictures are not dyed twice (printerfiles.plate_pngs).
 """
 from __future__ import annotations
 

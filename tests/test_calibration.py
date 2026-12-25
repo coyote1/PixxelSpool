@@ -2,7 +2,8 @@
 import json, logging
 from types import SimpleNamespace
 from helper import begin, done, mock_printer, ok
-from filament_tool import bambu, db, jobnames, live, notices, push
+from filament_tool import bambu, db, jobnames, live, push
+from filament_tool.watcher import Watcher
 from filament_tool.api import hass, machines
 
 begin(lang="de", language="de")
@@ -32,7 +33,7 @@ ok("card", card["calibration"] and card["state_text"] == "Calibrating" and card[
    and card["remaining_min"] == 28 and not card["layers"], {k: card.get(k)
                                                             for k in ("calibration", "state_text", "name", "remaining_min",
                                                                       "layers")})
-w = notices.Watcher(lambda: dict(live.printers), lambda p: "", lambda: None, lambda p: None, lambda: None)
+w = Watcher(lambda: dict(live.printers), lambda p: "", lambda: None, lambda p: None, lambda: None)
 bell = lambda: [r[0] + "|" + r[1] for r in db.connect().execute("SELECT title,args FROM notices")]
 prints_before = db.connect().execute("SELECT COUNT(*) FROM prints").fetchone()[0]
 bell_before = len(bell())

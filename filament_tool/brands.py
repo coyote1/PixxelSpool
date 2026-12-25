@@ -392,7 +392,7 @@ def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool 
     filament left, entered directly (e.g. from the slicer) instead of the weight with the spool. quiet: a scale that
     weighs the spool again and again (PixxelScale neo while printing) only updates the rest, without a history entry.
     count: from now on this weight counts instead of the reading of the AMS, and prints are counted off it (stats._use_bound);
-    of a print that runs right now only what comes after this weight (notices._due). exact_g, src: the weight before it was
+    of a print that runs right now only what comes after this weight (watcher._due). exact_g, src: the weight before it was
     rounded, and the scale it is from, for learning.py."""
     sp = get_spool(conn, spool_id)
     if net not in (None, ""):

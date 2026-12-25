@@ -15,7 +15,7 @@ import xml.etree.ElementTree as ET
 import zipfile
 from typing import Optional
 
-from . import bambu, zips
+from . import bambu, printerfiles, zips
 
 log = logging.getLogger(__name__)
 
@@ -87,9 +87,9 @@ def _file_once(t, jb: dict) -> dict:
                 raise SkipError("Printer is not connected")
             if not jb["name"]:
                 raise SkipError("The print file could not be read")
-            z = zipfile.ZipFile(bambu.download_print_file(cfg, jb["name"], exact=True))
+            z = zipfile.ZipFile(printerfiles.download_print_file(cfg, jb["name"], exact=True))
             total = {"remaining_min": t.total_min, "progress": 0} if t.total_min else {}     # tells the plates apart also later on
-            plate = bambu.real_plate(z, jb.get("plate") or 1, {**jb, **total}, t._sent_plate(jb), unsure=0)
+            plate = printerfiles.real_plate(z, jb.get("plate") or 1, {**jb, **total}, t._sent_plate(jb), unsure=0)
             if not plate:
                 raise SkipError("The printer does not say which plate of the file it prints")
             d = _read(z, plate)
