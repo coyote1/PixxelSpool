@@ -5094,5 +5094,11 @@
  "Less hot, but longer, for delicate filament.": "Menos calor, pero más tiempo, para filamentos delicados.",
  "Stick it on the next one. PixxelSpool asks and adds the new spool.": "Pégala en la siguiente. PixxelSpool pregunta y añade la bobina nueva.",
  "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder.": "PixxelSpool no puede escribir en su carpeta de datos. Comprueba los permisos de la carpeta.",
- "No backup was made before the update: {0}": "No se pudo hacer una copia de seguridad antes de la actualización: {0}"
+ "No backup was made before the update: {0}": "No se pudo hacer una copia de seguridad antes de la actualización: {0}",
+ "All {0} put back": "Las {0} devueltas a su sitio",
+ "In the AMS again: {0}": "De nuevo en el AMS: {0}",
+ "Put back already: {0}": "Ya devuelta a su sitio: {0}",
+ "This message is out of date. Please look in PixxelSpool.": "Este aviso ya no es actual. Míralo en PixxelSpool.",
+ "Confirmed. Starts at {1}: {0}": "Confirmado. Empieza a las {1}: {0}",
+ "Planned for {1}: {0}. Is the build plate empty?": "Planificada para las {1}: {0}. ¿Está vacía la placa?"
 }

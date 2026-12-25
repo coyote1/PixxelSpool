@@ -5094,5 +5094,11 @@
  "Less hot, but longer, for delicate filament.": "Weniger heiß, dafür länger, für empfindliches Filament.",
  "Stick it on the next one. PixxelSpool asks and adds the new spool.": "Kleb ihn auf die nächste. PixxelSpool fragt nach und legt die neue Rolle an.",
  "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder.": "PixxelSpool darf nicht in seinen Datenordner schreiben. Bitte prüfe die Rechte des Ordners.",
- "No backup was made before the update: {0}": "Vor dem Update konnte keine Sicherung angelegt werden: {0}"
+ "No backup was made before the update: {0}": "Vor dem Update konnte keine Sicherung angelegt werden: {0}",
+ "All {0} put back": "Alle {0} zurückgelegt",
+ "In the AMS again: {0}": "Wieder im AMS: {0}",
+ "Put back already: {0}": "Schon zurückgelegt: {0}",
+ "This message is out of date. Please look in PixxelSpool.": "Diese Mitteilung ist veraltet. Bitte schau in PixxelSpool nach.",
+ "Confirmed. Starts at {1}: {0}": "Bestätigt. Start um {1}: {0}",
+ "Planned for {1}: {0}. Is the build plate empty?": "Geplant für {1}: {0}. Ist die Druckplatte leer?"
 }

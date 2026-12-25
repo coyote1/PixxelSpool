@@ -25,7 +25,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **NFC stickers open the spool on your phone:** readers and the PixxelScale write a link onto NTAG stickers when you link them. Stickers you already use get theirs the next time you place the spool. A Bambu spool can have a sticker as well (**NFC sticker** in its menu, where everything about a spool's sticker is now). Bambu tags and tags with a maker's own data stay as they are. It needs the new firmware: reader 0.5.7, PixxelScale neo 0.9.4.
 - **A page of its own on the phone:** a tapped sticker or a scanned label opens the spool large, with what is left, where it is and big buttons. **Assign to the AMS** shows every slot of your AMS in the color of its spool, filled as far as what is left: tap the slot and put the spool in.
 - **Several spools out of the AMS:** after “Put back” the next one opens at once. One click each, like unpacking an order.
-- **Put back from the message:** a push through Home Assistant about a spool from the AMS has a button to confirm it, on the Apple Watch, too.
+- **More buttons in the messages of the Home Assistant app,** on the Apple Watch, too: back in its slot, all spools put back at once, no more reminders, and “It is empty” for the build plate before a planned print.
 - **Camera and picture of the print in Home Assistant:** both are entities and show on the dashboard cards (integration 0.6.0). Thanks to mohoel for these ideas!
 - **Printer firmware:** Options › Devices shows what is installed and tells you when there is a newer one.
 - **External spool:** load and unload the filament from the printer card.

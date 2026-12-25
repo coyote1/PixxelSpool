@@ -14,7 +14,7 @@ from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
 from .. import (amsmatch, bambu, db, firmware, habuttons, hms, jobnames, jsonfile, kvalues, live, logic, notices, printqueue, push, scales, settings,
-                spareparts, stats, timelapse, wireless_reader)
+                spareparts, stats, taps, timelapse, wireless_reader)
 from ..live import MOCK, broadcast, printer_id, printer_label, printers
 from ..web import Body, Router
 from . import ams, control, printfiles, signin, virtualprinter
@@ -224,7 +224,7 @@ def _push_removed(ids: list) -> None:
             name = " ".join(x for x in (r["line"], color) if x)
             if r["slot_id"]:
                 push.notify("removed", "Taken out of the AMS: {0} goes back to slot {1}", [name, r["slot_id"]],
-                            link="slot:" + r["slot_id"], key=f"removed:{sid}", buttons=notices.back_button(conn, sid))
+                            link="slot:" + r["slot_id"], key=f"removed:{sid}", buttons=lambda: taps.for_spool(sid, f"removed:{sid}"))
             else:
                 push.notify("removed", "Taken out of the AMS: {0} has no storage slot yet", [name], key=f"removed:{sid}")
 

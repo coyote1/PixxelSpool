@@ -11,7 +11,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import actions, auth, bambu, camera, clocks, db, habuttons, halink, insights, live, logic, notices, push, queries, settings, stats
+from .. import auth, bambu, camera, clocks, db, habuttons, halink, insights, live, logic, notices, push, queries, settings, stats, taps
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import access, machines, queue, signin, system
@@ -37,25 +37,8 @@ def _button_press(pid: str, b: dict) -> None:
     broadcast({"type": "queue"})
 
 
-def _message_button(name: str) -> None:
-    """"Put back" was tapped below a message on the phone or the watch (hapush.py)."""
-    m = re.fullmatch(r"PIXXELSPOOL_BACK_(\d{1,12})_(\d{1,12})", name)
-    if not m:
-        return
-    sid = int(m[1])
-    try:
-        with db.session(write=True) as conn:
-            r = conn.execute("SELECT needs_return, ams_slot FROM spools WHERE id = ?", (sid,)).fetchone()
-            if not r or not r["needs_return"] or r["ams_slot"] or notices.back_button(conn, sid) != [(name, notices.BACK)]:
-                return      # put back already, in an AMS again, or an old message
-            actions.put_back(conn, sid)
-    except logic.InventoryError as e:
-        return logging.getLogger("habuttons").warning("Put back from a message: %s", e)
-    broadcast({"type": "changed"})
-
-
 habuttons.on_press = _button_press
-habuttons.on_tap = _message_button
+habuttons.on_tap = taps.tapped
 
 
 @router.get("/api/habuttons")

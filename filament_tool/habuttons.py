@@ -6,7 +6,7 @@ taught: "press it now", and the next button event that comes is stored for the p
 - ZHA, Hue, deCONZ: their events (zha_event, hue_event, deconz_event) with the device and the command;
 - Zigbee2MQTT and Matter buttons: their event entities (event.*), a change of state is a press.
 
-The same connection hears when somebody taps a button in a message on the phone or the watch (hapush.py).
+The same connection hears when somebody taps a button in a message on the phone or the watch (taps.py).
 """
 from __future__ import annotations
 
@@ -38,12 +38,13 @@ _learned: dict = {}          # printer id -> the button just taught (for the opt
 _naming: set = set()         # printer ids whose button was just taught, its name is still being asked for
 _last: dict = {}             # binding key -> time of the last press
 _last_ts: dict = {}          # event entity -> timestamp of the last press taken from it
-_state = {"connected": False, "error": ""}
+_state = {"connected": False, "error": "", "taps": None}      # taps: does Home Assistant tell about them (None: not known yet)
+_again = threading.Event()   # connect again now, not only after the pause
 _thread: Optional[threading.Thread] = None
 _ws = None                   # the listening connection
 _stop = threading.Event()
 on_press: Optional[Callable[[str, dict], None]] = None      # set by main: on_press(printer id, binding)
-on_tap: Optional[Callable[[str], None]] = None              # set by api/hass.py: on_tap(name of the button in the message)
+on_tap: Optional[Callable[[str], None]] = None              # set by api/hass.py: on_tap(name of the button in the message), see taps.py
 
 
 # ------------------------------------------------------------------ stored buttons
@@ -243,6 +244,19 @@ def wanted() -> bool:
     return bool(load()) or any(t > time.time() for t in _learn.values()) or hapush.has_buttons()
 
 
+def hears(wait: float = 8) -> bool:
+    """Do taps on the buttons of a message arrive here? Home Assistant only tells an administrator about them, so not with
+    the token of another user."""
+    start()
+    end, n = time.time() + wait, 0
+    while _state["taps"] is None and time.time() < end:
+        if n % 20 == 0:         # every 2 s: it may only now begin to wait
+            _again.set()
+        n += 1
+        time.sleep(0.1)
+    return bool(_state["taps"])
+
+
 def _endpoint() -> Optional[dict]:
     from . import homeassistant, supervisor
     cfg = homeassistant.load_config()
@@ -353,6 +367,11 @@ def _command(cmd: dict) -> dict:
         ws.close()
 
 
+def _pause(seconds: float) -> None:
+    _again.clear()
+    _again.wait(seconds)
+
+
 def _run() -> None:
     wait = 5
     while not _stop.is_set():
@@ -365,7 +384,7 @@ def _run() -> None:
         ep = _endpoint()
         if not ep:
             _state.update(connected=False, error="Home Assistant is not connected")
-            time.sleep(30)
+            _pause(30)
             continue
         global _ws
         ws = None
@@ -377,8 +396,7 @@ def _run() -> None:
             for opt, v in (("TCP_KEEPIDLE", 60), ("TCP_KEEPALIVE", 60), ("TCP_KEEPINTVL", 20), ("TCP_KEEPCNT", 3)):
                 if hasattr(socket, opt) and ws.s.family != getattr(socket, "AF_UNIX", None):
                     ws.s.setsockopt(socket.IPPROTO_TCP, getattr(socket, opt), v)
-            for t in (*EVENTS, TAPPED):
-                ws.send({"type": "subscribe_events", "event_type": t})
+            taps = [ws.send({"type": "subscribe_events", "event_type": t}) for t in (*EVENTS, TAPPED)][-1]
             learning = any(t > time.time() for t in _learn.values())
             entities = sorted({b["entity_id"] for b in load() if b.get("kind") == "entity"})
             if learning:            # every state change, only while a button is taught (a lot of traffic)
@@ -396,6 +414,10 @@ def _run() -> None:
                 except (OSError, ValueError):
                     renewed = _ws is None or ws is not _ws or _ws_closed(ws)
                     raise
+                if m.get("type") == "result" and m.get("id") == taps:
+                    _state["taps"] = bool(m.get("success"))
+                    if not m.get("success"):
+                        log.warning("Home Assistant does not tell about taps on messages, they get no buttons: the token has to be one of an administrator")
                 if m.get("type") == "event":
                     ev = m.get("event") or {}
                     if not learning and entities and m.get("id") == trig:      # a trigger: like a state change
@@ -416,11 +438,12 @@ def _run() -> None:
         except Exception as e:      # Home Assistant restarting, network … or closed on purpose (_renew)
             if renewed:
                 continue
-            _state.update(connected=False, error=str(e)[:200])
+            _state.update(connected=False, error=str(e)[:200], taps=None)
             log.info("Home Assistant events: %s, again in %d s", e, wait)
-            time.sleep(wait)
+            _pause(wait)
             wait = min(wait * 2, 120)
         finally:
+            _state["taps"] = None
             if ws:
                 ws.close()
             if _ws is ws:

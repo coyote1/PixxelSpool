@@ -17,10 +17,11 @@ import logging
 import threading
 import time
 
-from . import bambu, db, hms, jobnames, logic, notices, planned_check, printqueue, settings
+from . import bambu, db, hms, jobnames, logic, notices, planned_check, printqueue, push, settings, taps
 
 log = logging.getLogger("planned")
 TICK_S = 15
+ASK_S = 45 * 60         # so long before a planned print a message asks for the build plate that nobody confirmed yet
 GAP_S = 4 * 60          # out of sight for longer: something may have been printed that nobody saw
 STOP_S = 60             # an AMS that goes on drying is told again to stop
 WAIT_S = 10 * 60         # so long a printer that cannot be reached right now is waited for
@@ -439,8 +440,29 @@ def tick() -> None:
         told |= planned_check.look(rows, now)
     except Exception:
         log.exception("planned prints, ahead")
+    for e in rows:
+        try:
+            told |= _ask(e, now)
+        except Exception:
+            log.exception("planned print %s", e["id"])
     if told:
         _tell()
+
+
+def _ask_from(start: float) -> float:
+    """When to ask for the build plate of a print that starts then: at night the evening before."""
+    return planned_check.by_day(start - ASK_S)
+
+
+def _ask(e: dict, now: float) -> bool:
+    """Its time is near and nobody said that the build plate is empty since the last print: asked once, also on the phone
+    and the watch. The camera picture shows what lies on it."""
+    if e["clear"] is not None or not _ask_from(e["start_at"]) <= now < e["start_at"] - taps.EARLY_S or not free(e["printer"]):
+        return False
+    m = mark(e["printer"])
+    key = f"planask:{e['id']}:{int(e['start_at'])}:{m}"
+    return notices.add("print", key, "Planned for {1}: {0}. Is the build plate empty?", [_name(e), push.clock(e["start_at"])], "info", "queue:",
+                       push_too=not planned_check.night(now), printer=e["printer"], buttons=lambda: taps.for_plate(e, key, m))
 
 
 def _due(e: dict, now: float, begun: set, unseen: bool, other: bool) -> bool:

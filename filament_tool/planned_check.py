@@ -145,7 +145,7 @@ def shown(qid: int) -> None:
             printqueue.set_hold(conn, e, {"at": time.time(), "why": [_cause(p)] if p else []})
 
 
-def _night(t: float) -> bool:
+def night(t: float) -> bool:
     h = time.localtime(t).tm_hour
     return h >= NIGHT[0] or h < NIGHT[1]
 
@@ -155,21 +155,24 @@ def _clock(t: float, hour: int, day: int = 0) -> float:
     return time.mktime((lt.tm_year, lt.tm_mon, lt.tm_mday + day, hour, 0, 0, 0, 0, -1))
 
 
+def by_day(t: float) -> float:
+    """This time, or 21:00 before it when it is at night: nothing is pushed then."""
+    return _clock(t, NIGHT[0] - 1, -1 if time.localtime(t).tm_hour < NIGHT[1] else 0) if night(t) else t
+
+
 def _due(e: dict, cause: str, first: float, now: float):
     """Is it time to tell? None: not yet, True: with a push, False: only in the bell."""
     was, start = e.get("hold") or {}, e["start_at"]
     if cause in (was.get("why") or []):
         when = start - EARLY_S
-        if _night(when):        # the evening before, unless it was planned later than that
-            evening = _clock(when, NIGHT[0] - 1, -1 if time.localtime(when).tm_hour < NIGHT[1] else 0)
-            when = evening if evening > was["at"] else when
+        when = by_day(when) if by_day(when) > was["at"] else when      # the evening before, unless it was planned later than that
         if when <= was["at"]:       # planned at short notice: it was on the screen just now
             return None
     else:
         when = first + SETTLE_S
     if now < when:
         return None
-    if not _night(now):
+    if not night(now):
         return True
     morning = _clock(now, NIGHT[1], 1 if time.localtime(now).tm_hour >= NIGHT[0] else 0)
     return None if morning < start else False
