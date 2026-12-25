@@ -4702,8 +4702,6 @@
  "In the queue you set when the print starts.": "Dans la file d’attente, tu choisis quand l’impression démarre.",
  "Empty build plate": "Plateau libre",
  "When you plan it, PixxelSpool asks whether the plate is empty.": "Lors de la planification, PixxelSpool te demande si le plateau est vide.",
- "Only if all is well": "Seulement si tout va bien",
- "Otherwise it does not start, and you learn why at once.": "Sinon, elle ne démarre pas et tu sais aussitôt pourquoi.",
  "Dry filament, right on time.": "Un filament sec, juste à temps.",
  "Switch it on while planning": "À activer lors de la planification",
  "You choose for how many hours the AMS dries before.": "Tu choisis combien d’heures l’AMS sèche avant.",
@@ -5089,5 +5087,10 @@
  "Use the original color": "Prendre la couleur d’origine",
  "Choose another one": "Choisir autrement",
  "Start anyway": "Démarrer quand même",
- "Instead of {0}": "À la place de {0}"
+ "Instead of {0}": "À la place de {0}",
+ "Enough for it?": "Y en a-t-il assez ?",
+ "PixxelSpool checks ahead whether filament, color and nozzle fit, and tells you in time. If not, it does not start.": "PixxelSpool vérifie à l’avance si le filament, la couleur et la buse conviennent, et te prévient à temps. Sinon, l’impression ne démarre pas.",
+ "Gentle, by hand": "En douceur, à la main",
+ "Less hot, but longer, for delicate filament.": "Moins chaud, mais plus longtemps, pour les filaments délicats.",
+ "Stick it on the next one. PixxelSpool asks and adds the new spool.": "Colle-le sur la suivante. PixxelSpool demande et ajoute la nouvelle bobine."
 }

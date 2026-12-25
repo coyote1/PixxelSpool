@@ -4702,8 +4702,6 @@
  "In the queue you set when the print starts.": "In de wachtrij bepaal je wanneer de print start.",
  "Empty build plate": "Bouwplaat vrij",
  "When you plan it, PixxelSpool asks whether the plate is empty.": "Bij het plannen vraagt PixxelSpool of de plaat leeg is.",
- "Only if all is well": "Alleen als alles klopt",
- "Otherwise it does not start, and you learn why at once.": "Anders start hij niet en hoor je meteen waarom.",
  "Dry filament, right on time.": "Droog filament, precies op tijd.",
  "Switch it on while planning": "Inschakelen bij het plannen",
  "You choose for how many hours the AMS dries before.": "Je kiest hoeveel uur de AMS vooraf droogt.",
@@ -5089,5 +5087,10 @@
  "Use the original color": "Originele kleur nemen",
  "Choose another one": "Anders kiezen",
  "Start anyway": "Toch starten",
- "Instead of {0}": "In plaats van {0}"
+ "Instead of {0}": "In plaats van {0}",
+ "Enough for it?": "Is er genoeg?",
+ "PixxelSpool checks ahead whether filament, color and nozzle fit, and tells you in time. If not, it does not start.": "PixxelSpool controleert vooraf of filament, kleur en nozzle passen en laat het op tijd weten. Zo niet, dan start hij niet.",
+ "Gentle, by hand": "Zacht, met de hand",
+ "Less hot, but longer, for delicate filament.": "Minder heet, maar langer, voor gevoelig filament.",
+ "Stick it on the next one. PixxelSpool asks and adds the new spool.": "Plak hem op de volgende. PixxelSpool vraagt het en voegt de nieuwe spoel toe."
 }
