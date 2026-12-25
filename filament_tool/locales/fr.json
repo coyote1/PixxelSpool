@@ -4659,7 +4659,7 @@
  "Stars and tags": "Étoiles et étiquettes",
  "Tap your phone, open the spool": "Approche ton téléphone, la bobine s’ouvre",
  "Printer firmware": "Firmware de l’imprimante",
- "New things to watch, to plan and to save:": "Du nouveau à regarder, planifier et économiser :",
+ "Watch, plan, save.": "Regarder, planifier, économiser.",
  "The printer did not begin to print": "L’imprimante n’a pas commencé à imprimer",
  "Another print is running now. Its 3D view is not available yet.": "Une autre impression est en cours. Sa vue 3D n’est pas encore disponible.",
  "Your print grows before your eyes.": "Ton impression grandit sous tes yeux.",
@@ -4709,9 +4709,9 @@
  "Filter and search all your prints by them.": "Sers-t’en pour filtrer et chercher dans toutes tes impressions.",
  "Designer and license": "Créateur et licence",
  "You see who made the model and what you may do with it.": "Tu vois de qui est le modèle et ce que tu as le droit d’en faire.",
- "Your NFC stickers now work with your phone too. Assign the spool to the AMS right there.": "Tes autocollants NFC marchent maintenant aussi avec ton téléphone. Tu y attribues aussi la bobine à l’AMS.",
+ "Your NFC stickers now work with your phone too.": "Tes autocollants NFC marchent maintenant aussi avec ton téléphone.",
  "For all other brands": "Pour toutes les autres marques",
- "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool and see at once what is left.": "PixxelSpool ne fait pas que lire l’autocollant, il écrit aussi dessus. Approche ton téléphone de la bobine et tu vois tout de suite ce qu’il reste.",
+ "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool, see at once what is left and assign it to the AMS right there.": "PixxelSpool ne fait pas que lire l’autocollant, il écrit aussi dessus. Approche ton téléphone de la bobine : tu vois tout de suite ce qu’il reste et tu l’attribues à l’AMS.",
  "Already have stickers?": "Tu as déjà des autocollants ?",
  "Place the spool on the reader once. Done.": "Pose la bobine une fois sur le lecteur. C’est tout.",
  "You need NTAG stickers and a reader from 0.5.7 or a PixxelScale neo from 0.9.4.": "Il te faut des autocollants NTAG et un lecteur à partir de la 0.5.7 ou une PixxelScale neo à partir de la 0.9.4.",
@@ -5143,5 +5143,9 @@
  "password, sign in, login": "mot de passe, connexion, identifiant",
  "on the go, internet, VPN": "en déplacement, internet, VPN",
  "memory, storage space, cache": "mémoire, espace, cache",
- "shut down, switch off": "éteindre, arrêter"
+ "shut down, switch off": "éteindre, arrêter",
+ "And there is more": "Et ce n’est pas tout",
+ "Print file": "Fichier",
+ "Scale": "Balance",
+ "New": "Nouveau"
 }

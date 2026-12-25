@@ -4659,7 +4659,7 @@
  "Stars and tags": "Sterne und Schlagwörter",
  "Tap your phone, open the spool": "Handy dran, Rolle auf",
  "Printer firmware": "Drucker-Firmware",
- "New things to watch, to plan and to save:": "Neues zum Zuschauen, Planen und Sparen:",
+ "Watch, plan, save.": "Zuschauen, planen, sparen.",
  "The printer did not begin to print": "Der Drucker hat nicht angefangen zu drucken",
  "Another print is running now. Its 3D view is not available yet.": "Jetzt läuft ein anderer Druck. Seine 3D-Ansicht ist noch nicht verfügbar.",
  "Your print grows before your eyes.": "Dein Druck wächst vor deinen Augen.",
@@ -4709,9 +4709,9 @@
  "Filter and search all your prints by them.": "Filtere und suche danach in allen Drucken.",
  "Designer and license": "Designer und Lizenz",
  "You see who made the model and what you may do with it.": "Du siehst, von wem das Modell ist und was du damit darfst.",
- "Your NFC stickers now work with your phone too. Assign the spool to the AMS right there.": "Deine NFC-Aufkleber funktionieren jetzt auch mit dem Handy. Dort weist du die Rolle auch gleich dem AMS zu.",
+ "Your NFC stickers now work with your phone too.": "Deine NFC-Aufkleber funktionieren jetzt auch mit dem Handy.",
  "For all other brands": "Für alle anderen Marken",
- "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool and see at once what is left.": "PixxelSpool liest den Aufkleber nicht nur, sondern beschreibt ihn auch. Handy an die Rolle halten, und du siehst sofort, was noch drauf ist.",
+ "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool, see at once what is left and assign it to the AMS right there.": "PixxelSpool liest den Aufkleber nicht nur, sondern beschreibt ihn auch. Handy an die Rolle halten, und du siehst sofort, was noch drauf ist, und weist sie gleich dem AMS zu.",
  "Already have stickers?": "Du hast schon Aufkleber?",
  "Place the spool on the reader once. Done.": "Leg die Rolle einmal auf den Leser. Fertig.",
  "You need NTAG stickers and a reader from 0.5.7 or a PixxelScale neo from 0.9.4.": "Nötig sind NTAG-Aufkleber und ein Leser ab 0.5.7 oder eine PixxelScale neo ab 0.9.4.",
@@ -5143,5 +5143,9 @@
  "password, sign in, login": "Passwort, Anmeldung, Login",
  "on the go, internet, VPN": "unterwegs, Internet, VPN, von außen",
  "memory, storage space, cache": "Speicher, Speicherplatz, Cache",
- "shut down, switch off": "herunterfahren, ausschalten"
+ "shut down, switch off": "herunterfahren, ausschalten",
+ "And there is more": "Und noch mehr",
+ "Print file": "Druckdatei",
+ "Scale": "Waage",
+ "New": "Neu"
 }

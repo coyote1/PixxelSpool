@@ -70,7 +70,7 @@ function newsCool(box) {
   // the things: the bed, the plate on it, a twisted vase
   const vase = mesh(grid(132, 46, (u, v) => { const f = (a, z) => { const r = (.30 + .235 * Math.sin(Math.PI * (.14 + z * .76))) * (1 + .085 * Math.cos(6 * (a + z * .9))); return [r * Math.cos(a), r * Math.sin(a), z * 1.5]; }, a = f(u * TAU, v), e = .002; return [a, unit(cross(sub(f(u * TAU + e, v), a), sub(f(u * TAU, v + e), a)))]; }));
   const bed = mesh(slab(3.6, 2.8, .12, .05)), plate = mesh(slab(3.3, 2.5, .09, .035)), hud = document.createElement("div");
-  hud.className = "nfhud"; hud.innerHTML = `<span class="nfpill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2.500-3 2.500-5 0-8s2.500-5 0-8M12 20c-2.500-3 2.500-5 0-8s2.500-5 0-8M17 20c-2.500-3 2.500-5 0-8s2.500-5 0-8"/></svg><b></b></span><span class="nfpush"><img src="static/icon-180.png" alt=""><span><small>PixxelSpool</small><b>${esc(L("Print finished"))}</b></span></span>`; box.append(cv, hud);
+  hud.className = "nfhud"; hud.innerHTML = `<span class="nfpill"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2.500-3 2.500-5 0-8s2.500-5 0-8M12 20c-2.500-3 2.500-5 0-8s2.500-5 0-8M17 20c-2.500-3 2.500-5 0-8s2.500-5 0-8"/></svg><b></b></span><span class="nfpush"><img src="static/icon-180.png" alt=""><span><small>PixxelSpool</small><b>${esc(L("Take off the print: {0}").split(":")[0].trim())}</b></span></span>`; box.append(cv, hud);
   const [pill, push] = hud.children, deg = pill.querySelector("b");
   let solid, dots, lamp, sun, VPm, w = 1, h = 1, dpr = Math.min(2, devicePixelRatio || 1), slow = 0, last = 0; const lampc = rgb("#ff5a18");
   function draw(t) {

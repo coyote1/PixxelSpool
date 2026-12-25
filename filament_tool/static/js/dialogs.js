@@ -104,7 +104,7 @@ async function spaceInfo() {
 // o.esc: what Escape does; o.key: the other keys while it is on top; o.focus: false = the window chooses itself
 const winTop = () => { const all = [...document.querySelectorAll(".dlgwrap, .spage, .swzoom")].filter((w) => !w._gone); return all.filter((w) => w.matches(".dlgwrap")).pop() || all.pop(); };
 const winField = (el) => !!el?.matches?.("input:not([type=checkbox], [type=radio], [type=range], [type=button]), textarea, select");
-const winAside = (el) => !!el?.closest?.("body > .pickmenu, #ihelpPop, #toast");      // lies over a window and belongs to it
+const winAside = (el) => !!el?.closest?.("body > .pickmenu, #ihelpPop, #toast, #upreturn");      // lies over a window and belongs to it
 function winStops(box) {
   const radios = new Set();
   return [...box.querySelectorAll("a[href], button, input, select, textarea, summary, video[controls], [tabindex], [contenteditable=true]")].filter((x) => {

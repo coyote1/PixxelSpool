@@ -21,8 +21,9 @@ An entry:
                 tile is tapped, with a button to `go`; need: what it takes, small beside the button
                 (and a moving picture, NEWS_PICS in js/news.js, by the icon), site: "scale" adds a link to the build page,
                 tag: a small label next to the title ("Beta"),
-                size: "" | "big" (2 wide) | "tall" (2 high) | "hero" (2 × 2), with the moving picture in the tile; best when
-                they add up to rows of four (the last one fills up the rest), below: "1.3.1-alpha.1":
+                size: "hero" | "big" | "tall" | "": those with a size get a tile with their moving picture, up to seven of them,
+                hero first. The first one goes across the window, two large ones follow, then pairs. All others stand
+                in the list below, with a small picture (NEWS_MINI in js/news.js), below: "1.3.1-alpha.1":
                 only for those who come from a version before this one, because the others know it already
     scene       "tree": a greeting with this animated picture on top (xmasScene in js/news.js), `lines` are its further
                 paragraphs ([words] link to PixxelSpool on GitHub, [words](wish) to the form for a wish). It comes on its own before everything else, what's new follows right after it
@@ -65,7 +66,7 @@ NEWS = [
      "lines": ["Have fun printing in the new year!"],
      "button": {"label": "Let's go"}},
     {"id": "1.5.0-beta.1", "version": "1.5.0-beta.1", "release": True,
-     "text": "New things to watch, to plan and to save:", "support": True,
+     "text": "Watch, plan, save.", "support": True,
      "tiles": [
          {"icon": "layers", "pic": "live3d", "title": "Live in 3D", "size": "hero", "go": "view:printerview", "needs": ["printer"],
           "text": "Your print grows before your eyes.",
@@ -132,9 +133,9 @@ NEWS = [
           "more": [["Mark them", "Give a print a star or tags of your own."],
                    ["Find them", "Filter and search all your prints by them."],
                    ["Designer and license", "You see who made the model and what you may do with it."]]},
-         {"icon": "nfc", "pic": "tap", "title": "Tap your phone, open the spool", "go": "readertool", "needs": ["reader"],
-          "text": "Your NFC stickers now work with your phone too. Assign the spool to the AMS right there.",
-          "more": [["For all other brands", "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool and see at once what is left."],
+         {"icon": "nfc", "pic": "tap", "title": "Tap your phone, open the spool", "size": "big", "go": "readertool", "needs": ["reader"],
+          "text": "Your NFC stickers now work with your phone too.",
+          "more": [["For all other brands", "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool, see at once what is left and assign it to the AMS right there."],
                    ["Already have stickers?", "Place the spool on the reader once. Done."],
                    ["And Bambu spools?", "Their own tag is write-protected. Just stick an NFC sticker on as well: open the spool and tap “NFC sticker”."],
                    ["Spool empty?", "Stick it on the next one. PixxelSpool asks and adds the new spool."]],

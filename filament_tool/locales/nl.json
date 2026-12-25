@@ -4659,7 +4659,7 @@
  "Stars and tags": "Sterren en labels",
  "Tap your phone, open the spool": "Telefoon erbij, spoel open",
  "Printer firmware": "Printerfirmware",
- "New things to watch, to plan and to save:": "Nieuw om te bekijken, te plannen en te besparen:",
+ "Watch, plan, save.": "Kijken, plannen, besparen.",
  "The printer did not begin to print": "De printer is niet begonnen met printen",
  "Another print is running now. Its 3D view is not available yet.": "Er loopt nu een andere print. De 3D-weergave ervan is nog niet beschikbaar.",
  "Your print grows before your eyes.": "Je print groeit voor je ogen.",
@@ -4709,9 +4709,9 @@
  "Filter and search all your prints by them.": "Filter en zoek ermee in al je prints.",
  "Designer and license": "Ontwerper en licentie",
  "You see who made the model and what you may do with it.": "Je ziet van wie het model is en wat je ermee mag.",
- "Your NFC stickers now work with your phone too. Assign the spool to the AMS right there.": "Je NFC-stickers werken nu ook met je telefoon. Daar wijs je de spoel ook meteen aan de AMS toe.",
+ "Your NFC stickers now work with your phone too.": "Je NFC-stickers werken nu ook met je telefoon.",
  "For all other brands": "Voor alle andere merken",
- "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool and see at once what is left.": "PixxelSpool leest de sticker niet alleen, maar beschrijft hem ook. Houd je telefoon bij de spoel en je ziet meteen wat er nog op zit.",
+ "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool, see at once what is left and assign it to the AMS right there.": "PixxelSpool leest de sticker niet alleen, maar beschrijft hem ook. Houd je telefoon bij de spoel: je ziet meteen wat er nog op zit en wijst hem daar aan de AMS toe.",
  "Already have stickers?": "Heb je al stickers?",
  "Place the spool on the reader once. Done.": "Leg de spoel één keer op de lezer. Klaar.",
  "You need NTAG stickers and a reader from 0.5.7 or a PixxelScale neo from 0.9.4.": "Je hebt NTAG-stickers nodig en een lezer vanaf 0.5.7 of een PixxelScale neo vanaf 0.9.4.",
@@ -5143,5 +5143,9 @@
  "password, sign in, login": "wachtwoord, aanmelden, inloggen",
  "on the go, internet, VPN": "onderweg, internet, VPN",
  "memory, storage space, cache": "geheugen, opslagruimte, cache",
- "shut down, switch off": "uitschakelen, afsluiten"
+ "shut down, switch off": "uitschakelen, afsluiten",
+ "And there is more": "En er is meer",
+ "Print file": "Printbestand",
+ "Scale": "Weegschaal",
+ "New": "Nieuw"
 }

@@ -114,9 +114,11 @@
 @media (max-width: 900px) { .ordel .actions { flex-direction: column-reverse; align-items: stretch; } .ordel .actions .grow { display: none; } }
 .orderdlg .ordf input:not([type=checkbox]) { font: inherit; padding: 7px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: var(--ink); min-width: 0; }
 .orderdlg .ordf input.op { width: 5.4em; }
-#upreturn { position: fixed; z-index: 45; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--sa-bottom)); display: flex; gap: 6px; padding: 6px; border-radius: 99px;
+#upreturn { position: fixed; z-index: 210; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--sa-bottom)); display: flex; gap: 6px; padding: 6px; border-radius: 99px;
   background: var(--card); border: 1px solid var(--line); box-shadow: 0 8px 28px rgba(0,0,0,.28); }
-@media (max-width: 700px) { #upreturn { bottom: var(--floor); } }
+@media (max-width: 700px) { body:not(:has(> .dlgwrap)) > #upreturn { bottom: var(--floor); } }
+/* a window that is open meanwhile ends above it */
+body:has(> #upreturn) > .dlgwrap { padding-bottom: calc(82px + var(--sa-bottom)); } body:has(> #upreturn) > .dlgwrap > .dlg { max-height: calc(100dvh - 102px - var(--sa-top) - var(--sa-bottom)); }
 .upnotesbody li.fold { list-style: none; margin-left: -18px; border-top: 1px solid var(--line); }
 .upnotesbody li.fold > details { flex: 1; min-width: 0; }
 .upnotesbody li.fold summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; box-sizing: border-box; min-height: 0; margin: 0; padding: 9px 5px 9px 0; border-radius: 0; background: none; font-size: 14px; font-weight: 600; cursor: pointer; list-style: none; }
