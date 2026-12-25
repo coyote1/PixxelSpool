@@ -4987,5 +4987,19 @@
  "The printer stops what it is doing with the filament now.": "La impresora detiene lo que está haciendo con el filamento.",
  "Turn off air purification": "Desactivar la purificación del aire",
  "The printer does not ask this any more": "La impresora ya no pregunta esto",
- "The printer is already on it. Give it a moment.": "La impresora ya está en ello. Dale un momento."
+ "The printer is already on it. Give it a moment.": "La impresora ya está en ello. Dale un momento.",
+ "Always": "Siempre",
+ "By filament": "Según el filamento",
+ "Clean the air after printing": "Limpiar el aire tras imprimir",
+ "The air in the chamber goes through the filter at the end": "El aire de la cámara pasa por el filtro al terminar",
+ "Door opened": "Puerta abierta",
+ "What the printer does when its door is opened during a print": "Qué hace la impresora si se abre la puerta al imprimir",
+ "Keep files on the printer": "Conservar los archivos en la impresora",
+ "Print files sent to it stay on its storage": "Los archivos enviados se quedan en su memoria",
+ "Idle heating protection": "Protección de calentamiento en reposo",
+ "Heaters go off after 5 minutes without a print": "Los calentadores se apagan tras 5 minutos sin imprimir",
+ "Inside the chamber": "Dentro de la cámara",
+ "Out of the chamber": "Hacia fuera",
+ "Pause the print": "Pausar la impresión",
+ "Print slowly": "Imprimir despacio"
 }

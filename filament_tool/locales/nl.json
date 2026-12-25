@@ -4987,5 +4987,19 @@
  "The printer stops what it is doing with the filament now.": "De printer stopt met wat hij nu met het filament doet.",
  "Turn off air purification": "Luchtreiniging uitschakelen",
  "The printer does not ask this any more": "De printer vraagt dit niet meer",
- "The printer is already on it. Give it a moment.": "De printer is er al mee bezig. Geef hem even."
+ "The printer is already on it. Give it a moment.": "De printer is er al mee bezig. Geef hem even.",
+ "Always": "Altijd",
+ "By filament": "Afhankelijk van filament",
+ "Clean the air after printing": "Lucht reinigen na het printen",
+ "The air in the chamber goes through the filter at the end": "De lucht in de kamer gaat aan het eind door het filter",
+ "Door opened": "Deur geopend",
+ "What the printer does when its door is opened during a print": "Wat de printer doet als de deur tijdens het printen opengaat",
+ "Keep files on the printer": "Bestanden op de printer bewaren",
+ "Print files sent to it stay on its storage": "Verzonden printbestanden blijven op zijn opslag",
+ "Idle heating protection": "Verwarmingsbeveiliging bij stilstand",
+ "Heaters go off after 5 minutes without a print": "De verwarming gaat na 5 minuten zonder print uit",
+ "Inside the chamber": "Binnen de kamer",
+ "Out of the chamber": "Naar buiten",
+ "Pause the print": "Print pauzeren",
+ "Print slowly": "Langzaam printen"
 }

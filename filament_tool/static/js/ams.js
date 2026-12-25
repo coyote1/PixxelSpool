@@ -426,7 +426,7 @@ function openCtl(pid) {
   // the print options the printer reports, as in Bambu Studio and Bambu Handy: AI detections with their sensitivity, the
   // build plate, the rest; calibration only while it does not print
   const opt = (o) => `<div class="optrow"><span>${esc(L(PRINT_OPT[o.key][0]))}<small class="ohint">${esc(L(PRINT_OPT[o.key][1]))}</small></span>${o.levels
-    ? `<select data-ctloptlv="${o.key}" aria-label="${esc(L("Pause sensitivity"))}"${o.on ? "" : " disabled"}>${o.levels.map((v) => `<option value="${v}"${v === o.level ? " selected" : ""}>${esc(L(OPT_LEVEL[v]))}</option>`).join("")}</select>` : ""}<label class="tgl"><input type="checkbox" role="switch" data-ctlopt="${o.key}"${o.on ? " checked" : ""} aria-label="${esc(L(PRINT_OPT[o.key][0]))}"><span class="tglui" aria-hidden="true"></span></label></div>`;
+    ? `<select data-ctloptlv="${o.key}" aria-label="${esc(o.group === "general" ? L(PRINT_OPT[o.key][0]) : L("Pause sensitivity"))}"${o.on ? "" : " disabled"}>${o.levels.map((v) => `<option value="${v}"${v === o.level ? " selected" : ""}>${esc(L(OPT_LEVEL[v]))}</option>`).join("")}</select>` : ""}<label class="tgl"><input type="checkbox" role="switch" data-ctlopt="${o.key}"${o.on ? " checked" : ""} aria-label="${esc(L(PRINT_OPT[o.key][0]))}"><span class="tglui" aria-hidden="true"></span></label></div>`;
   const opts = [["ai"], ["plate", "general"]].map((g) => (c.options || []).filter((o) => g.includes(o.group) && PRINT_OPT[o.key])).filter((l) => l.length)
     .map((l) => `<div class="optcard">${l.map(opt).join("")}</div>`).join("");
   // the calibration is one run: its steps are chosen with check marks (the switches above apply at once), the button right
@@ -483,8 +483,12 @@ const PRINT_OPT = {
   auto_recovery: ["Recovery from step loss", "The printer finds its position again"], sound: ["Notification sounds", "The printer beeps for messages"],
   recording: ["Print recording", "The camera records every print to the SD card"],
   tangle: ["Filament tangle detection", "Pauses when the filament is tangled"], blob: ["Nozzle blob detection", "Pauses when filament sticks to the nozzle"],
+  blob_smart: ["Nozzle blob detection", "Pauses when filament sticks to the nozzle"], airflow: ["Air printing", "No filament comes out of the nozzle"],
+  door: ["Door opened", "What the printer does when its door is opened during a print"], idle_heat: ["Idle heating protection", "Heaters go off after 5 minutes without a print"],
+  purify: ["Clean the air after printing", "The air in the chamber goes through the filter at the end"], keep_files: ["Keep files on the printer", "Print files sent to it stay on its storage"],
 };
-const OPT_LEVEL = { never_halt: "Only notify", low: "Low sensitivity", medium: "Medium sensitivity", high: "High sensitivity" };
+const OPT_LEVEL = { never_halt: "Only notify", low: "Low sensitivity", medium: "Medium sensitivity", high: "High sensitivity", auto: "By filament", always: "Always",
+  tell: "Only notify", pause: "Pause the print", slow: "Print slowly", inside: "Inside the chamber", out: "Out of the chamber" };
 // the steps of a calibration (bambu.calib_steps): name and what the printer does
 const CALIB = {
   lidar: ["Micro lidar calibration", "Aligns the lidar at the toolhead"], bed: ["Auto bed leveling", "Measures how even the build plate is"],

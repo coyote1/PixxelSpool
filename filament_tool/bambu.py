@@ -937,7 +937,9 @@ LEVELS = ("low", "medium", "high")
 XCAM_MODULES = {"ai": "printing_monitor", "spaghetti": "spaghetti_detector", "pileup": "pileup_detector", "clump": "clump_detector",
                 "airprint": "airprint_detector", "fod": "fod_check", "displacement": "model_movement_check",
                 "first_layer": "first_layer_inspector", "plate": "buildplate_marker_detector", "plate_align": "plate_offset_switch"}
-PRINT_OPTIONS = {"sound": "sound_enable", "tangle": "filament_tangle_detect", "blob": "nozzle_blob_detect"}
+PRINT_OPTIONS = {"sound": "sound_enable", "tangle": "filament_tangle_detect", "blob": "nozzle_blob_detect", "airflow": "air_printing_detection"}
+DOOR = {1: "tell", 2: "pause", 3: "slow"}       # what the printer does when its door is opened during a print
+KEEPS_FILES = ("X1 Carbon", "X1E", "H2D", "H2C", "H2S", "H2D Pro", "P2S", "X2D")      # those that keep sent print files on their storage
 ANSWER_S = 10               # so long a print error takes no second answer
 NOZZLE_WAITS = (1, 2, 3)    # so long after it was told its nozzle the printer may take to report it
 K_WAITS = (.5, 1.5, 3)      # so long after a change of a flow dynamics profile its table is read again
@@ -957,7 +959,7 @@ def _bits(v, start: int, n: int = 1, hexstr: bool = False) -> Optional[int]:
 
 def print_options(p: dict, printer: str) -> list:
     """The print options the printer reports, read as Bambu Studio reads them: [{key, group (ai/plate/general), on, level,
-    levels}]. Only what this printer has: newer firmware says so in fun/fun2 and xcam.cfg, older in home_flag."""
+    levels}], level: how sensitive, or what it does then. Only what this printer has: newer firmware says so in fun/fun2 and xcam.cfg, older in home_flag."""
     xc = p.get("xcam") if isinstance(p.get("xcam"), dict) else {}
     cfg = p.get("cfg") if isinstance(p.get("cfg"), str) and p.get("cfg") else None
     xcfg, hf = xc.get("cfg"), int(_f(p.get("home_flag"), 0) or 0)
@@ -989,11 +991,32 @@ def print_options(p: dict, printer: str) -> list:
     rec = (p.get("ipcam") or {}).get("ipcam_record") if isinstance(p.get("ipcam"), dict) else None
     if rec in ("enable", "disable"):      # print recording (X1, H2 series): the camera records every print to the SD card
         add("recording", "general", rec == "enable")
-    if p.get("support_auto_recovery_step_loss"):
+    # all of Bambu Lab's printers can do it; its state is always in the report (only an early firmware of the X1 could not)
+    if p.get("support_auto_recovery_step_loss", printer in MODELS.values()) and (cfg or p.get("home_flag") is not None):
         add("auto_recovery", "general", _bits(cfg, 16, hexstr=True) if cfg else hf >> 4 & 1)
+    smart = cfg and _fun_bit(p, 15, "fun2")
     for key, fun, sup, val, cbit in (("sound", 8, 18, 17, 22), ("tangle", 9, 19, 20, 23), ("blob", 13, 25, 24, 24)):
-        if _fun_bit(p, fun) if has_fun else hf >> sup & 1:
+        if (_fun_bit(p, fun) if has_fun else hf >> sup & 1) and not (key == "blob" and smart):
             add(key, "general", _bits(cfg, cbit, hexstr=True) if cfg else hf >> val & 1)
+    if not cfg:
+        return out
+    # only the newer firmware has these: whether in fun/fun2, the state in cfg
+    if smart:       # 0 off, 1 on, 2 the printer decides by the filament
+        n = _bits(cfg, 43, 2, True)
+        add("blob_smart", "general", n, "always" if n == 1 else "auto", ("auto", "always"))
+    if _fun_bit(p, 32, "fun2"):
+        add("airflow", "general", _bits(cfg, 41, hexstr=True))
+    if _fun_bit(p, 12):       # 3: it goes on slowly, wants a word of warning; only shown when it was set on the printer
+        n = _bits(cfg, 20, 2, True)
+        add("door", "general", n, DOOR.get(n, "tell"), ("tell", "pause") + (("slow",) if n == 3 else ()))
+    if _fun_bit(p, 62) and _bits(cfg, 32, 2, True) in (0, 1):     # 2: not while the heating maintenance runs
+        add("idle_heat", "general", _bits(cfg, 32, 2, True))
+    if _fun_bit(p, 4, "fun2") and p.get("gcode_state") not in ("PREPARE", "SLICING", "RUNNING", "PAUSE"):    # not to be changed while it prints
+        n, duct = _bits(cfg, 36, 2, True), (p.get("device") or {}).get("airduct") or {}
+        two = any(int(_f(x.get("id"), 0) or 0) >> 4 == 3 for x in duct.get("parts") or [])       # with an exhaust fan it can blow it out
+        add("purify", "general", n, "out" if n == 2 else "inside", ("inside", "out") if two else ())
+    if printer in KEEPS_FILES:
+        add("keep_files", "general", _bits(cfg, 19, hexstr=True))
     return out
 
 
@@ -1398,6 +1421,17 @@ class BambuThread(threading.Thread):
                 return self.request({"camera": {"command": "ipcam_record_set", "control": "enable" if on else "disable"}})
             if opt["key"] == "auto_recovery":
                 return cmd(command="print_option", option=int(on), auto_recovery=on)
+            lv = a.get("level", opt.get("level"))
+            if opt["key"] == "door":
+                return self.request({"system": {"command": "set_door_stat", "config": {v: k for k, v in DOOR.items()}[lv] if on else 0}})
+            if opt["key"] == "keep_files":
+                return self.request({"system": {"command": "print_cache_set", "config": on}})
+            if opt["key"] == "idle_heat":
+                return cmd(command="set_against_continued_heating_mode", enable=on)
+            if opt["key"] == "purify":
+                return cmd(command="print_option", air_purification=(2 if lv == "out" else 1) if on else 0)
+            if opt["key"] == "blob_smart":
+                return cmd(command="print_option", nozzle_blob_detect_v2=(1 if lv == "always" else 2) if on else 0)
             return cmd(command="print_option", **{PRINT_OPTIONS[opt["key"]]: on})
         if action == "ams_option":  # a setting of the AMS: only one it reports; the first three go together, the others as they are
             key, on = a.get("key"), a.get("on")
