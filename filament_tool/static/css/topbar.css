@@ -39,8 +39,12 @@ header .search { z-index: 20; }   /* results drop over the tab row */
   /* no room to push the bar aside: the magnifier keeps its place and the field opens over the bar to the right */
   :root:root body header .search { width: 40px !important; flex: 0 0 40px; height: 40px;
     --sw: 40px; transition: none; }
-  :root:root body header .search:is(:focus-within, :has(input:not(:placeholder-shown)), :has(#results:not([hidden]))) {
+  :root:root body header .search:is(:focus-within, :has(#results:not([hidden]))) {
     --sw: var(--grp, min(620px, calc(100vw - 80px))); }
+  /* closed with a word still in it: only the magnifier, in color. Open it would lie over the tabs */
+  :root:root body header .search:not(:focus-within):not(:has(#results:not([hidden]))) input { padding: 0 !important; cursor: pointer; color: transparent; -webkit-text-fill-color: transparent; }
+  :root:root body header .search:not(:focus-within):not(:has(#results:not([hidden]))) .qclear { display: none; }
+  :root:root body header .search:not(:focus-within):not(:has(#results:not([hidden]))):has(input:not(:placeholder-shown)) .sico { left: 10px; color: var(--accent-ink); }
   :root:root body header .search input { position: absolute; left: 0; top: 0; width: var(--sw);
     transition: width .48s cubic-bezier(.3, 1.25, .5, 1), background-color .2s; }
   :root:root body header .search:focus-within input { background-color: var(--card); }
