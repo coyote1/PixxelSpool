@@ -25,6 +25,24 @@ const hrs1 = (h) => String(Math.round(h * 10) / 10).replace(".", DEC());
 // the icon of a printer message: its color says how serious it is, the card itself stays as calm as the tiles
 const PM_ALERT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17v.01"/></svg>';
 const PM_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>';
+// the hotend rack of the H2C: one of its rows up, to get at its hotends, or back to the middle
+const RACK_TO = { a: "Raise row A", b: "Raise row B", home: "To the middle" };
+function rackMove(p) {
+  const r = lanCtl(p.id) && p.ctl?.rack; if (!r) return "";
+  return `<div class="rackmove"><span class="sub">${esc(!r.ok ? L("The rack is moving") : L({ a: "Row A is raised", b: "Row B is raised", home: "The rack is in the middle" }[r.at]))}</span><div>${Object.keys(RACK_TO).filter((k) => k !== r.at).map((k) =>
+    `<button type="button" data-rackto="${k}" data-printer="${esc(p.id)}"${r.ok ? "" : " disabled"}>${esc(L(RACK_TO[k]))}</button>`).join("")}</div></div>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-rackto]"); if (!b || b.disabled) return;
+  const all = [...b.parentElement.children], pid = b.dataset.printer, to = b.dataset.rackto;
+  all.forEach((x) => { x.disabled = true; });
+  if (await ask(L("The toolhead and the hotend rack move. Keep your hands out of the printer."), { title: `${L(RACK_TO[to])}?`, ok: L("Move the rack"), warn: true })) {
+    try { await ctl(pid, "rack", { to }); toast(L("The hotend rack moves.")); } catch (err) { toast(tr(err.message)); }
+    await new Promise((r) => setTimeout(r, 3000));       // until the printer says that it moves
+  }
+  all.forEach((x) => { x.disabled = false; });
+  loadPrinter();
+});
 // what a message of the printer can be answered with (hms.answers): the numbers are those of Bambu Lab's list
 const ANSWERS = {
   2: "Continue", 3: "Continue, the print is fine", 4: "Solved, continue", 5: "Cancel print", 7: "Filament comes out, continue", 8: "Try again", 9: "Continue", 11: "OK",
@@ -64,7 +82,7 @@ function pfull(p) {
       <span class="rh">${n.hours != null ? (n.hours >= 100 ? Math.round(n.hours) : hrs1(n.hours)) + " h" : "–"}</span></li>`;
   const hr = lanCtl(p.id) && p.ctl?.hotends, reading = hr?.of ? L("reading {0}/{1}", hr.n, hr.of) : "";
   const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${RACK_ICO}<span class="pgl">${L("Hotend-Rack")}</span>${reading ? `<span class="sub">${esc(reading)}</span>` : ""}</summary>
-      <ul>${p.rack.map(noz).join("")}</ul>${hr && !active ? `<button type="button" class="rackread" data-hotends="${esc(p.id)}"${hr.ok ? "" : " disabled"}>${esc(L("Read hotends again"))}</button>` : ""}</details>` : "";
+      <ul>${p.rack.map(noz).join("")}</ul>${hr && !active ? `<button type="button" class="rackread" data-hotends="${esc(p.id)}"${hr.ok ? "" : " disabled"}>${esc(L("Read hotends again"))}</button>` : ""}${!active ? rackMove(p) : ""}</details>` : "";
   const showJob = active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old);
   // the job's name, the same tiles as the folded card, temperatures as small tiles, folds as lists
   const can = lanCtl(p.id) && p.ctl, btns = active ? pprint(p) : "";      // with advanced control the speed has a row of its own below

@@ -5001,5 +5001,15 @@
  "Inside the chamber": "Binnen de kamer",
  "Out of the chamber": "Naar buiten",
  "Pause the print": "Print pauzeren",
- "Print slowly": "Langzaam printen"
+ "Print slowly": "Langzaam printen",
+ "Raise row A": "Rij A omhoog",
+ "Raise row B": "Rij B omhoog",
+ "To the middle": "Naar het midden",
+ "Row A is raised": "Rij A staat omhoog",
+ "Row B is raised": "Rij B staat omhoog",
+ "The rack is in the middle": "Het rek staat in het midden",
+ "The rack is moving": "Het rek beweegt",
+ "The hotend rack moves.": "Het hotendrek beweegt.",
+ "Move the rack": "Rek bewegen",
+ "The hotend rack is busy. Try again in a moment.": "Het hotendrek is bezig. Probeer het zo nog eens."
 }

@@ -5001,5 +5001,15 @@
  "Inside the chamber": "Dentro de la cámara",
  "Out of the chamber": "Hacia fuera",
  "Pause the print": "Pausar la impresión",
- "Print slowly": "Imprimir despacio"
+ "Print slowly": "Imprimir despacio",
+ "Raise row A": "Subir la fila A",
+ "Raise row B": "Subir la fila B",
+ "To the middle": "Al centro",
+ "Row A is raised": "La fila A está arriba",
+ "Row B is raised": "La fila B está arriba",
+ "The rack is in the middle": "El soporte está en el centro",
+ "The rack is moving": "El soporte se está moviendo",
+ "The hotend rack moves.": "El soporte de hotends se mueve.",
+ "Move the rack": "Mover el soporte",
+ "The hotend rack is busy. Try again in a moment.": "El soporte de hotends está ocupado. Inténtalo de nuevo en un momento."
 }

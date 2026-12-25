@@ -862,7 +862,8 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
     return {"heat": heat, "fans": fans, "air_modes": modes, "air_mode": duct.get("modeCur") if modes else None,
             "speed": int(_f(p.get("spd_lvl"), 0) or 0), "dry": {m: v[:4] for m, v in DRY_PRESETS.items()},
             "options": print_options(p, printer), "calib": calib_steps(p, printer), "kvals": one_nozzle(p),
-            "skip": can_skip(p), "hotends": hotend_read(p), "ams": ams_settings(p, printer), "nozzle": nozzle_choice(p, printer)}
+            "skip": can_skip(p), "hotends": hotend_read(p), "ams": ams_settings(p, printer), "nozzle": nozzle_choice(p, printer),
+            "rack": rack_place(p)}
 
 
 # the nozzles Bambu Lab makes for the printers that have to be told which one is in them
@@ -907,6 +908,13 @@ def _ams_state(p: dict) -> dict:
     return {**out, "air": _bits(hf, 28)}
 
 
+def _rack_idle(p: dict) -> bool:
+    """The hotend rack does nothing now, and nothing else that would be in its way: no reading, no filament change, no update."""
+    dev = p.get("device") or {}
+    return not int(_f((dev.get("nozzle") or {}).get("state"), 0) or 0) >> 4 & 15 and int(_f((dev.get("holder") or {}).get("stat"), -1)) == 0 \
+        and int(_f(p.get("ams_status"), 0) or 0) >> 8 != 1 and int(_f((p.get("upgrade_state") or {}).get("dis_state"), 0) or 0) != 2
+
+
 def hotend_read(p: dict) -> Optional[dict]:
     """Reading the hotends of the rack again (H2C), as "Read All" in Bambu Studio: {"ok": possible now, "n", "of": how far
     a reading that runs is (0 of 0: none)}. None without a rack. Whether it prints is checked where the command is sent."""
@@ -915,11 +923,23 @@ def hotend_read(p: dict) -> Optional[dict]:
     if not isinstance(holder, dict) or not isinstance(noz, dict):
         return None
     st = int(_f(noz.get("state"), 0) or 0)
-    of, n = st >> 4 & 15, st >> 8 & 15
-    ok = not of and int(_f(holder.get("stat"), -1)) == 0 and int(_f(p.get("ams_status"), 0) or 0) >> 8 != 1 \
-        and int(_f((p.get("upgrade_state") or {}).get("dis_state"), 0) or 0) != 2 \
-        and any(int(_f(x.get("id"), -1)) == 0 or int(_f(x.get("id"), -1)) >= 16 for x in noz.get("info") or [])
-    return {"ok": ok, "n": n, "of": of}
+    ok = _rack_idle(p) and any(int(_f(x.get("id"), -1)) == 0 or int(_f(x.get("id"), -1)) >= 16 for x in noz.get("info") or [])
+    return {"ok": ok, "n": st >> 8 & 15, "of": st >> 4 & 15}
+
+
+RACK_POS = {"a": 1, "b": 2, "home": 0}      # where the hotend rack can go, and the number of the command for it
+
+
+def rack_place(p: dict) -> Optional[dict]:
+    """The hotend rack of the H2C with its two rows: {"at": "a" / "b" (that row is raised) / "home", "ok": can be moved now}.
+    None without one, with one of another kind (holder.info2, bits 1-4), one that is not calibrated, or at an unknown place."""
+    h = (p.get("device") or {}).get("holder")
+    if not isinstance(h, dict) or "info" not in h:
+        return None
+    more = h.get("info2")
+    kind, cal = (_bits(more, 1, 4), _bits(more, 0)) if more is not None else (0, h.get("info"))
+    at = {1: "a", 2: "b", 3: "home"}.get(h.get("pos"))
+    return {"at": at, "ok": _rack_idle(p)} if kind == 0 and cal == 1 and at else None
 
 
 def can_skip(p: dict) -> bool:
@@ -940,6 +960,7 @@ XCAM_MODULES = {"ai": "printing_monitor", "spaghetti": "spaghetti_detector", "pi
 PRINT_OPTIONS = {"sound": "sound_enable", "tangle": "filament_tangle_detect", "blob": "nozzle_blob_detect", "airflow": "air_printing_detection"}
 DOOR = {1: "tell", 2: "pause", 3: "slow"}       # what the printer does when its door is opened during a print
 KEEPS_FILES = ("X1 Carbon", "X1E", "H2D", "H2C", "H2S", "H2D Pro", "P2S", "X2D")      # those that keep sent print files on their storage
+RACK_S = 10                 # so long after a command for the hotend rack no other one goes out
 ANSWER_S = 10               # so long a print error takes no second answer
 NOZZLE_WAITS = (1, 2, 3)    # so long after it was told its nozzle the printer may take to report it
 K_WAITS = (.5, 1.5, 3)      # so long after a change of a flow dynamics profile its table is read again
@@ -1267,6 +1288,7 @@ class BambuThread(threading.Thread):
         self._replies: dict = {}  # COD-5: the printer's answers to commands of ours: sequence_id -> (result, reason, data)
         self._ktab = None         # flow dynamics profiles: ((cali_version, nozzle diameter), rows), k_table()
         self._answered = (0, 0.0)  # the print error answered last and when, answer()
+        self._rack_until = 0.0    # no other command for the hotend rack before, _rack_once()
         self._gone: dict = {}     # AMS unit -> since when the reports miss it, drop_gone()
         self._logged: dict = {}   # error -> when it was written to the log last, _failed()
         # the job state came in since this connection began: until then the state kept from before the (re)connect
@@ -1309,7 +1331,7 @@ class BambuThread(threading.Thread):
         before). action: pause/resume/stop, speed {level 1-4}, temp {part nozzle/bed/chamber, nozzle, value},
         fan {fan 1-3, value 0-100}, airduct {mode}, extrude {nozzle, value -10/10}, load/unload {gid},
         dry {ams, filament, temp, hours, soft}, dry_stop {ams}, slot_info {gid, + filament_setting()}, hotends,
-        ams_option {key, on}, nozzle {type, diameter}, answer {error, answer}."""
+        ams_option {key, on}, nozzle {type, diameter}, answer {error, answer}, rack {to}."""
         with self._lock:
             p = dict(self.raw.get("print") or {})
         dev = p.get("device") or {}
@@ -1470,7 +1492,16 @@ class BambuThread(threading.Thread):
         if action == "hotends":     # read all hotends of the rack again
             if not (hotend_read(p) or {}).get("ok"):
                 raise ValueError("The hotend rack is busy or empty. Try again in a moment.")
+            self._rack_once()
             return cmd(command="holder_nozzle_refresh", id=0xFF, mode=1)
+        if action == "rack":        # raise a row of the hotend rack, or back to the middle
+            now, to = rack_place(p), a.get("to")
+            if not now or not isinstance(to, str) or to not in RACK_POS or to == now["at"]:
+                raise ValueError("Invalid request")
+            if not now["ok"]:
+                raise ValueError("The hotend rack is busy. Try again in a moment.")
+            self._rack_once()
+            return cmd(command="nozzle_holder_ctrl", action=RACK_POS[to])
         if action == "ksel":        # flow dynamics profile of a slot: one of the printer's for its filament, or -1 (default)
             gid, idx = num("gid"), num("cali_idx")
             if not (0 <= gid < 16 or HT_BASE <= gid <= HT_BASE + 7 or gid in (254, 255)):
@@ -1504,6 +1535,14 @@ class BambuThread(threading.Thread):
                        duration=h, humidity=0, rotate_tray=False, cooling_temp=dry_preset(fil, uid >= HT_BASE)["soft"],
                        close_power_conflict=False)
         raise ValueError("Invalid request")
+
+    def _rack_once(self) -> None:
+        """One command for the hotend rack at a time: its report needs a moment to say that it moves."""
+        with self._lock:
+            if time.monotonic() < self._rack_until:
+                raise ValueError("The hotend rack is busy. Try again in a moment.")
+            self._rack_until = time.monotonic() + RACK_S
+            self._soon = [time.time() + 1.5, time.time() + RACK_S]
 
     def _close_error(self, err: int) -> None:
         """The window of a print error on the printer goes away, as when it is closed in Bambu Studio."""
@@ -1858,6 +1897,7 @@ class BambuThread(threading.Thread):
             # drying: on/off and the time left in steps of 5 minutes (not every minute: each change redraws the slots)
             pwr += [(d["min"] + 4) // 5 if (d := _drying(u)) else 0 for u in _units(a)]
             pwr += list((hotend_read(pr) or {}).values())     # reading the hotends again: how far it is
+            pwr += list((rack_place(pr) or {}).values())
             pwr += sorted(_loaded(pr)) + sorted(ext_loaded(pr))       # the slot whose filament sits in a nozzle (load/unload)
         if jb["calibration"]:       # what the printer reports while it calibrates, whenever something of it changes
             says = {k: pr.get(k) for k in CALIB_LOG}

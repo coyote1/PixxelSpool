@@ -232,7 +232,7 @@ def js_keys() -> set:
         pat = r'\b(?:title|text): ' + STR if name == "TOUR" else r'\["\w+", ' + STR
         for sm in re.finditer(pat, blk):
             keys.add(_unesc(sm.group(1)))
-    for name in ("PRINT_OPT", "OPT_LEVEL", "CALIB", "AMS_OPT", "ANSWERS"):    # print options, calibration steps, settings of the AMS, answers to messages: all values are texts
+    for name in ("PRINT_OPT", "OPT_LEVEL", "CALIB", "AMS_OPT", "ANSWERS", "RACK_TO"):    # print options, calibration steps, settings of the AMS, answers to messages: all values are texts
         a = src.index("const %s = {" % name)
         for sm in re.finditer(STR, src[a:src.index("};", a)]):
             keys.add(_unesc(sm.group(1)))
