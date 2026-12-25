@@ -58,6 +58,11 @@ def _f(v) -> Optional[float]:
         return None
 
 
+def printable(z: zipfile.ZipFile) -> set:
+    """The plates of the file that have their G-code."""
+    return {int(x[1]) for x in (re.fullmatch(r"Metadata/plate_(\d{1,4})\.gcode", n) for n in z.namelist()) if x}
+
+
 def describe(z: zipfile.ZipFile) -> dict:
     """What a print file holds: the printer model it was sliced for, the number of filaments of the project and per
     sliced plate its grams, minutes and filaments (id, type, color, grams). No plates: not a sliced print file."""
@@ -80,7 +85,7 @@ def describe(z: zipfile.ZipFile) -> dict:
     plates = []
     try:
         # a plate without its G-code was not sliced (or not exported): it cannot be printed
-        code = {int(x[1]) for x in (re.fullmatch(r"Metadata/plate_(\d{1,4})\.gcode", n) for n in z.namelist()) if x}
+        code = printable(z)
         if z.getinfo("Metadata/slice_info.config").file_size <= 5 * 1024 * 1024:
             for p in ET.fromstring(zips.read(z, "Metadata/slice_info.config")).findall("plate"):
                 meta = {m.get("key"): m.get("value") for m in p.findall("metadata")}
@@ -175,7 +180,7 @@ def keep(data, name: str, model: str = "") -> Optional[str]:
                 base += ".gcode.3mf"
             _write_meta(f, {"name": base, "size": len(raw), "model": info["model"] or model, "filaments": info["filaments"],
                             "plates": info["plates"], "nozzles": info["nozzles"], "design": info["design"], "added": _now(), "used": _now(),
-                            "costs_read": True})       # describe() took the slicer's prices already
+                            "costs_read": True, "gcode_read": True})       # describe() took the slicer's prices already
         except OSError as e:
             if not _meta_path(f).exists():
                 f.unlink(missing_ok=True)
@@ -204,6 +209,8 @@ def meta(sha: str) -> Optional[dict]:
         m = _add_nozzles(f, m)
     if m and "design" not in m:
         m = _add_design(f, m)
+    if m and len(m.get("plates") or []) > 1 and "gcode_read" not in m:
+        m = _only_printable(f, m)
     return {**m, "sha": sha} if m else None
 
 
@@ -233,6 +240,24 @@ def _add_nozzles(f: Path, m: dict) -> dict:
         try:
             _write_meta(f, cur)
         except OSError as e:       # a full disk must not break the queue or Home Assistant's state: read again next time
+            log.info("Print archive: %s not updated: %s", f.name, e)
+    return cur
+
+
+def _only_printable(f: Path, m: dict) -> dict:
+    """Files archived before 1.5 list plates without G-code, too: read once, only those that can be printed stay."""
+    try:
+        with zipfile.ZipFile(f) as z:
+            code = printable(z)
+    except (OSError, ValueError, zipfile.BadZipFile):
+        code = set()
+    with _lock:
+        cur = _read_meta(f) or m
+        cur["plates"] = [p for p in cur.get("plates") or [] if not code or p.get("plate") in code] or cur.get("plates")
+        cur["gcode_read"] = True
+        try:
+            _write_meta(f, cur)
+        except OSError as e:
             log.info("Print archive: %s not updated: %s", f.name, e)
     return cur
 

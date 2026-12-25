@@ -53,6 +53,17 @@ ok("no room for all of them: none is added", r.status_code == 409 and len(queue(
 m = archive.meta(archive.keep(several(4, code=[2, 3]), "Half.gcode.3mf"))
 ok("only plates with their G-code", [p["plate"] for p in m["plates"]] == [2, 3], m["plates"])
 
+# archived before 1.5: the notes beside the file still name plates without G-code
+old = archive.keep(several(4, code=[2, 3]), "Half.gcode.3mf")
+f = archive.path(old)
+info = archive._read_meta(f)
+info["plates"] = [{**info["plates"][0], "plate": n} for n in (1, 2, 3, 4)]
+info.pop("gcode_read", None)
+archive._write_meta(f, info)
+ok("an old entry is read once more: only plates with their G-code", [p["plate"] for p in archive.meta(old)["plates"]] == [2, 3] and archive._read_meta(f).get("gcode_read"))
+r = add(plates=[1, 2], sha="0" * 64)
+ok("file gone from the archive: the message says so", r.status_code == 409 and "no longer in the archive" in r.text, (r.status_code, r.text[:200]))
+
 
 def slicer(raw, plate):
     fd, path = tempfile.mkstemp()

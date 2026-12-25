@@ -178,12 +178,13 @@ function queueFilament(entries) {
 }
 const DOTS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
 const canPlan = (e) => SET().lan_control === true && !advPwMissing() && !!(e.start_at || !e.gone && e.fits?.length), planLabel = (e) => e.start_at ? L("Change the time") : L("Start at a set time");
-// a small menu at a button, over everything: items [label, what it does, "danger"]
+// a small menu at a button, over everything: items [label, what it does, "danger"]. The button may be drawn anew while it is open
+const menuShut = (b) => rowMenu.shut?.b === b && performance.now() - rowMenu.shut.at < 600;      // the tap that closed its menu
 function rowMenu(btn, items) {
   const menu = document.createElement("div"); menu.className = "pickmenu rowmenu"; menu.setAttribute("role", "menu");
   menu.innerHTML = items.map(([t, , c], i) => `<button type="button" role="menuitem" data-mi="${i}"${c ? ` class="${c}"` : ""}>${esc(t)}</button>`).join("");
-  const close = (back) => { menu.remove(); btn.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); removeEventListener("resize", gone); document.removeEventListener("scroll", gone, true); if (back && btn.isConnected) btn.focus({ preventScroll: true }); };
-  const away = (e) => { if (!menu.contains(e.target)) { close(); if (btn.contains(e.target)) btn._shut = performance.now(); } }, gone = () => close();
+  const close = (back) => { menu.remove(); const at = winAgain(btn) || btn; at.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); removeEventListener("resize", gone); document.removeEventListener("scroll", gone, true); if (back) at.focus({ preventScroll: true }); };
+  const away = (e) => { if (!menu.contains(e.target)) { close(); const b = e.target.closest?.("button"); if (b && (b === btn || !btn.isConnected && b === winAgain(btn))) rowMenu.shut = { at: performance.now(), b }; } }, gone = () => close();
   document.body.append(menu); btn.setAttribute("aria-expanded", "true");
   const r = btn.getBoundingClientRect(), h = menu.offsetHeight, w = menu.offsetWidth, dn = r.bottom + 6 + h < innerHeight - 8 || r.top < h + 14;
   Object.assign(menu.style, { left: Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px", top: (dn ? r.bottom + 6 : r.top - h - 6) + "px", transformOrigin: `${dn ? "top" : "bottom"} right` });
@@ -248,7 +249,7 @@ function drawQueue() {
       </span>
       ${note(plan, plan && !e.late && !e.occupied ? act("clear", L("It is empty")) : "")}${note(pb ? esc(planProblem(pb, !!e.start_at)) : "", probBtn)}${note(warn.map(esc).join(" · "), shop.length ? act("shop", L("Put on the shopping list")) : "")}</li>`;
   };
-  const addBtn = (c) => `<label class="btn ${c} filebtn">${esc(L("Add print file"))}<input type="file" id="qfile" accept=".3mf" multiple hidden></label>`;
+  const addBtn = (c) => `<label class="btn ${c} filebtn" for="qfile">${esc(L("Add print file"))}</label>`;
   // the rows glide to their new places; their pictures are kept (loading them again flickered), and so is the focus of an arrow
   const was = box.offsetHeight ? flipKeep(box, ".qrow[data-q]") : new Map(), pics = new Map([...box.querySelectorAll(".qthumb img")].filter((i) => i.complete && i.naturalWidth).map((i) => [i.closest("[data-q]").dataset.q + i.getAttribute("src"), i]));
   const foc = document.activeElement?.closest?.("#pqueue [data-qa]"), at = foc && [foc.closest("[data-q]").dataset.q, foc.dataset.qa];
@@ -269,12 +270,8 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
 // one handler for the whole card (it is drawn anew often)
 {
   const box = $("#pqueue");
-  box.onchange = async (e) => {
-    if (e.target.id === "qfile") {
-      const fs = [...e.target.files]; e.target.value = "";
-      return qUpload(fs);
-    }
-  };
+  // the field stands beside the card: the card may be drawn anew while the file chooser is open
+  $("#qfile").onchange = (e) => { const fs = [...e.target.files]; e.target.value = ""; qUpload(fs); };
   box.onclick = async (e) => {
     if (e.target.closest("[data-qhide]")) {
       e.preventDefault();
@@ -304,7 +301,7 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
       return;
     }
     if (b.dataset.qa === "more") {
-      if (performance.now() - (b._shut || 0) < 600) return;      // the tap that closed the menu
+      if (menuShut(b)) return;
       const move = (d) => { const o = queueData.entries.map((x) => x.id), k = o.indexOf(id), j = k + d; if (k < 0 || j < 0 || j >= o.length) return; [o[k], o[j]] = [o[j], o[k]]; queueMoved(id); qSave(api("api/queue/order", { method: "PUT", body: { ids: o } })); };
       const drop = () => qSave(api(`api/queue/${id}`, { method: "DELETE" }), L("Removed from the queue"));
       // the print file card: picture, cost, printer and copies right there

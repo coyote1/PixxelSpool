@@ -142,7 +142,10 @@ def add(conn: sqlite3.Connection, sha: str, plate, printer: Optional[str], copie
 
 def add_plates(conn: sqlite3.Connection, sha: str, plates, printer: Optional[str], copies=1, prefer=None) -> list:
     """Several plates of a file at once (None: all of them): an entry for each, in the order of the file."""
-    have = [p["plate"] for p in (archive.meta(sha) or {}).get("plates") or []]
+    m = archive.meta(sha)
+    if not m:
+        raise ValueError("The print file is no longer in the archive")
+    have = [p["plate"] for p in m.get("plates") or []]
     if plates is None:
         plates = have or [None]
     elif not isinstance(plates, list) or not plates or not all(type(x) is int for x in plates):

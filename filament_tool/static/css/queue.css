@@ -49,7 +49,7 @@
 .qside > [data-qa="start"] { margin: 0; min-height: 36px; padding-inline: 18px; }
 .qbtns { display: inline-flex; gap: 6px; }
 .qbtns button.small { width: 36px; height: 36px; min-width: 0; min-height: 0; margin: 0; padding: 0; display: grid; place-items: center; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }
-.qbtns button svg { width: 18px; height: 18px; } .qbtns [data-qa="more"] svg { fill: currentColor; stroke: none; }
+.qbtns button.small.on { background: color-mix(in srgb, var(--accent) 15%, transparent); color: var(--accent-ink); } .qbtns button svg { width: 18px; height: 18px; } .qbtns [data-qa="more"] svg { fill: currentColor; stroke: none; }
 .rowmenu { min-width: 220px; max-width: min(300px, 90vw); animation: rowmenu .2s cubic-bezier(.2, .9, .3, 1.1); } .pickmenu.rowmenu > button { padding: 12px 16px; } .pickmenu.rowmenu > button.danger { background: none; color: var(--bad-ink, var(--bad)); }
 @keyframes rowmenu { from { opacity: 0; transform: scale(.8); } } :root.calm .rowmenu { animation: none; } @media (prefers-reduced-motion: reduce) { .rowmenu { animation: none; } }
 @media (pointer: coarse) { .qbtns button.small { width: 42px; height: 42px; } .qnbtns button.small { min-height: 38px; } }
