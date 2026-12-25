@@ -23,7 +23,7 @@ ok("rack empty", not read(lambda p: p["device"]["nozzle"].update(info=[{"id": 1}
 ok("printer without a rack",
    bambu.hotend_read({}) is None and bambu.hotend_read({"device": {"nozzle": {"info": [{"id": 0}]}}}) is None)
 t = object.__new__(bambu.BambuThread)
-t._lock = threading.Lock()
+t._lock, t._rack_until = threading.Lock(), 0.0
 t.raw = {"print": copy.deepcopy(IDLE)}
 t._serial = ""
 sent = []

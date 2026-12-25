@@ -329,7 +329,7 @@ def clear_slot(tray: dict) -> None:
 
 
 # what may be sent while a print runs (moving, the extruder and loading may not)
-CTL_PRINTING = ("pause", "resume", "stop", "speed", "temp", "fan", "airduct", "dry", "dry_stop", "option")
+CTL_PRINTING = ("pause", "resume", "stop", "speed", "temp", "fan", "airduct", "dry", "dry_stop", "option", "ams_option", "answer")
 
 
 CTL_HA = ("pause", "resume", "stop", "speed")       # all the integration sends: its key may do nothing else here
@@ -345,7 +345,7 @@ def printer_ctl(request: Request, payload: dict = Body()):
     t = ctl_printer(payload, printing=act in CTL_PRINTING)
     a = dict(payload)
     try:
-        if act in ("load", "unload", "slot_info", "ksel"):
+        if act in ("load", "unload", "slot_info", "ksel", "kset", "kdel"):
             ent = str(payload.get("entity") or "")
             if not re.fullmatch(r"bambu:\d{1,3}", ent):      # DRU-7: no "bambu:-5" or "bambu:x"
                 raise ValueError("Invalid request")
@@ -359,6 +359,8 @@ def printer_ctl(request: Request, payload: dict = Body()):
             a.update(s)
         if act == "ksel":
             return _ksel(t, a)
+        if act in ("kset", "kdel"):
+            return _kchange(t, a, act == "kdel")
         if act == "calibrate":      # until the printer reports it, nothing else may start
             from . import printfiles
             with printfiles._reprint_lock:      # marked before it is sent: a planned print must not start in between
@@ -391,6 +393,21 @@ def _ksel(t, a: dict) -> dict:
         with db.session() as conn:
             kvalues.remember(conn, sp["id"], next((r for r in k["profiles"] if r["cali_idx"] == int(a["cali_idx"])), None), k["nozzle"])
     return out
+
+
+def _kchange(t, a: dict, delete: bool) -> dict:
+    """A flow dynamics profile for the filament of a slot, new, changed ("cali_idx") or deleted; the spools that remember it follow."""
+    if not kvalues.can(t):
+        raise logic.InventoryError("Flow dynamics profiles can be chosen here for printers with one nozzle")
+    p = t.snapshot().get("print") or {}
+    fid, idx = bambu.tray_at(p, a["gid"]).get("tray_info_idx") or "", a.get("cali_idx")
+    if not (type(idx) is int or idx is None and not delete) or not delete and not (type(a.get("k")) in (int, float) and isinstance(a.get("name"), str)):
+        raise ValueError("Invalid request")
+    old = t.k_change(fid, idx, delete=True) if delete else t.k_change(fid, idx, a["name"], a["k"])
+    if old:
+        with db.session(write=True) as conn:
+            kvalues.renamed(conn, t.pid, old, bambu.nozzle_dia(p), None if delete else {"name": " ".join(a["name"].split()), "k": round(a["k"], 3)})
+    return {"ok": True}
 
 
 @router.get("/api/printer/objects")

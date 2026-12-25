@@ -29,7 +29,12 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Camera and picture of the print in Home Assistant:** both are entities and show on the dashboard cards (integration 0.6.0). Thanks to mohoel for these ideas!
 - **Printer firmware:** Options › Devices shows what is installed and tells you when there is a newer one.
 - **External spool:** load and unload the filament from the printer card.
-- **H2C:** read the hotends in the rack again, also when a calibration needs it.
+- **Answer the printer:** when it stops and asks, its message has the right buttons, in the printer card and in the bell: continue, try again, ignore or cancel.
+- **AMS settings:** automatic spool change, reading when a spool is put in or the printer is switched on, and estimating what is left. On the A1 also the detection of air printing.
+- **Flow dynamics profiles** can be created, changed and deleted, on printers with one nozzle.
+- **Which nozzle is in:** tell the A1, P1 and X1 after you changed it.
+- **More print options:** what happens when the door is opened, cleaning the air after a print, keeping files on the printer and recovery from step loss, as far as the printer has them.
+- **H2C:** read the hotends in the rack again, also when a calibration needs it, raise a row of the rack or bring it back to the middle.
 
 ### Changed
 - **Printers at the left (computer, tablet):** a narrow strip shows progress and colors of every printer. A click opens a small card, the button at the top unfolds the full column. The page moves along smoothly.

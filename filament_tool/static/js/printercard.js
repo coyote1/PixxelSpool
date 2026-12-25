@@ -25,6 +25,44 @@ const hrs1 = (h) => String(Math.round(h * 10) / 10).replace(".", DEC());
 // the icon of a printer message: its color says how serious it is, the card itself stays as calm as the tiles
 const PM_ALERT = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 2.8 19.5h18.4z"/><path d="M12 10v4.2M12 17v.01"/></svg>';
 const PM_INFO = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.01"/></svg>';
+// the hotend rack of the H2C: one of its rows up, to get at its hotends, or back to the middle
+const RACK_TO = { a: "Raise row A", b: "Raise row B", home: "To the middle" };
+function rackMove(p) {
+  const r = lanCtl(p.id) && p.ctl?.rack; if (!r) return "";
+  return `<div class="rackmove"><span class="sub">${esc(!r.ok ? L("The rack is moving") : L({ a: "Row A is raised", b: "Row B is raised", home: "The rack is in the middle" }[r.at]))}</span><div>${Object.keys(RACK_TO).filter((k) => k !== r.at).map((k) =>
+    `<button type="button" data-rackto="${k}" data-printer="${esc(p.id)}"${r.ok ? "" : " disabled"}>${esc(L(RACK_TO[k]))}</button>`).join("")}</div></div>`;
+}
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-rackto]"); if (!b || b.disabled) return;
+  const all = [...b.parentElement.children], pid = b.dataset.printer, to = b.dataset.rackto;
+  all.forEach((x) => { x.disabled = true; });
+  if (await ask(L("The toolhead and the hotend rack move. Keep your hands out of the printer."), { title: `${L(RACK_TO[to])}?`, ok: L("Move the rack"), warn: true })) {
+    try { await ctl(pid, "rack", { to }); toast(L("The hotend rack moves.")); } catch (err) { toast(tr(err.message)); }
+    await new Promise((r) => setTimeout(r, 3000));       // until the printer says that it moves
+  }
+  all.forEach((x) => { x.disabled = false; });
+  loadPrinter();
+});
+// what a message of the printer can be answered with (hms.answers): the numbers are those of Bambu Lab's list
+const ANSWERS = {
+  2: "Continue", 3: "Continue, the print is fine", 4: "Solved, continue", 5: "Cancel print", 7: "Filament comes out, continue", 8: "Try again", 9: "Continue", 11: "OK",
+  12: "Filament is in, continue", 23: "Don't remind me again", 24: "Check again", 25: "Ignore from now on", 27: "Ignore and continue", 28: "Solved, continue",
+  34: "Solved, try again", 35: "Stop drying", 51: "Stop this step", 54: "Turn off air purification",
+  done: "Filament comes out, continue", retry: "Try again", resume: "Continue", stop: "Cancel print", close: "Close", hide: "Close",
+};
+const pmAnswers = (p, m) => lanCtl(p.id) && m.answers?.length ? `<span class="pmask">${m.answers.filter((a) => ANSWERS[a]).map((a, i) =>
+  `<button type="button" class="small${[5, 51, "stop"].includes(a) ? " danger" : i ? "" : " primary"}" data-pmans="${a}" data-err="${m.error}" data-printer="${esc(p.id)}">${esc(L(ANSWERS[a]))}</button>`).join("")}</span>` : "";
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-pmans]"); if (!b || b.disabled) return;
+  e.stopPropagation(); e.preventDefault();
+  const a = /^\d+$/.test(b.dataset.pmans) ? +b.dataset.pmans : b.dataset.pmans, all = [...b.parentElement.children];
+  if ([5, "stop"].includes(a) && !await ask(L("The print stops and cannot be continued."), { title: L("Cancel print?"), ok: L("Cancel print"), danger: true, cancel: L("Keep printing") })) return;
+  if (a === 51 && !await ask(L("The printer stops what it is doing with the filament now."), { title: L("Stop this step?"), ok: L("Stop this step"), danger: true })) return;
+  all.forEach((x) => { x.disabled = true; });
+  try { await ctl(b.dataset.printer, "answer", { error: +b.dataset.err, answer: a }); toast(L("Sent to the printer.")); } catch (err) { toast(tr(err.message)); }
+  await loadPrinter();
+  all.forEach((x) => { x.disabled = false; });
+}, true);
 function pfull(p) {
   const active = PACTIVE.includes(p.state);
   const areas = { "Motion system": L("Motion system"), "Mainboard / network": L("Mainboard / network"), AMS: "AMS", Toolhead: L("Toolhead"),
@@ -33,7 +71,7 @@ function pfull(p) {
   const msgs = (p.messages || []).length ? `<ul class="pmsgs">${p.messages.map((m) => m.quiet
     ? `<li class="quiet"><span class="grow sub">${L("Note without description")}${area(m)} · ${esc(m.code)}</span></li>`
     : `<li class="${esc(m.level)}"><span class="pmico">${m.level === "info" ? PM_INFO : PM_ALERT}</span>
-      <span class="grow"><b>${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}</b>${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub pmfoot"><span>${esc(m.code)}</span><a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Bambu wiki")} ↗</a></span></span>
+      <span class="grow"><b>${m.text ? esc(m.text) : L("Bambu Lab has no description for this code. Check the printer or the wiki.") + area(m)}</b>${restartHelps(m) ? `<span class="sub">${esc(L("A restart of the printer often helps."))}</span>` : ""}<span class="sub pmfoot"><span>${esc(m.code)}</span><a href="${esc(m.url)}" target="_blank" rel="noopener">${L("Bambu wiki")} ↗</a></span>${pmAnswers(p, m)}</span>
       <button type="button" class="pmhide" data-pmhide="${esc(m.ecode)}" aria-label="${esc(L("Hide"))}" title="${esc(L("Hide"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button></li>`).join("")}</ul>` : "";
   // a hotend's line shows what kind it is, beside the color last printed with it; on hover or tap the filament takes its place
   const nozKind = (n) => ({ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""));
@@ -44,7 +82,7 @@ function pfull(p) {
       <span class="rh">${n.hours != null ? (n.hours >= 100 ? Math.round(n.hours) : hrs1(n.hours)) + " h" : "–"}</span></li>`;
   const hr = lanCtl(p.id) && p.ctl?.hotends, reading = hr?.of ? L("reading {0}/{1}", hr.n, hr.of) : "";
   const rack = (p.rack || []).length ? `<details class="rack" ${rackOpen ? "open" : ""}><summary>${RACK_ICO}<span class="pgl">${L("Hotend-Rack")}</span>${reading ? `<span class="sub">${esc(reading)}</span>` : ""}</summary>
-      <ul>${p.rack.map(noz).join("")}</ul>${hr && !active ? `<button type="button" class="rackread" data-hotends="${esc(p.id)}"${hr.ok ? "" : " disabled"}>${esc(L("Read hotends again"))}</button>` : ""}</details>` : "";
+      <ul>${p.rack.map(noz).join("")}</ul>${hr && !active ? `<button type="button" class="rackread" data-hotends="${esc(p.id)}"${hr.ok ? "" : " disabled"}>${esc(L("Read hotends again"))}</button>` : ""}${!active ? rackMove(p) : ""}</details>` : "";
   const showJob = active || ((p.state === "finish" || p.state === "failed") && !p.job_done_old);
   // the job's name, the same tiles as the folded card, temperatures as small tiles, folds as lists
   const can = lanCtl(p.id) && p.ctl, btns = active ? pprint(p) : "";      // with advanced control the speed has a row of its own below
@@ -60,7 +98,7 @@ function pfull(p) {
   const nozFoot = (n) => n ? [n.diameter != null ? `${n.diameter.toFixed(1).replace(".", DEC())} mm` : "", { "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""),
     n.flow === "High Flow" ? n.flow : ""].filter(Boolean).map((x, i) => `<span class="nw${i ? " nwmore" : ""}">${i ? " · " : ""}${esc(x)}</span>`).join("") : "";      // a narrow card shows the diameter, the rest is in the note
   const nozTip = (n) => n ? [{ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""), n.flow === "High Flow" ? n.flow : "", n.filament || "", n.hours != null ? L("{0} h running time", hrs1(n.hours)) : ""].filter(Boolean).join(" · ") : "";
-  const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t), { foot: nozFoot(nozOf(t)), tip: nozTip(nozOf(t)) })), p.air ? detTile(L("Air"), esc(tr(p.air))) : "", addonTile(p)].filter(Boolean);
+  const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t), { foot: nozFoot(nozOf(t)), ...(can && p.ctl.nozzle && !active && nozOf(t) ? { attr: `data-nozset="${esc(p.id)}" title="${esc(L("Which nozzle is in the printer?"))}"`, mark: "pen" } : { tip: nozTip(nozOf(t)) }) })), p.air ? detTile(L("Air"), esc(tr(p.air))) : "", addonTile(p)].filter(Boolean);
   // what the user operates hangs together: the name with pause and cancel, right below it speed and control; the hotend
   // rack comes after the nozzles' tiles
   const d3 = active && p.live3d ? `<button type="button" class="pctlmore" data-live3d="${esc(p.id)}">${icon("box")}<span class="pgl">${esc(L("Live in 3D"))}</span><span class="chev">›</span></button>` : "";
@@ -69,6 +107,17 @@ function pfull(p) {
     ${ctl}${active ? jobTiles(p) : ""}</div>` : ctl}
     ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${rack ? `<div class="pgroup">${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
 }
+// printers that do not read their nozzle are told which one is in them (bambu.nozzle_choice)
+async function nozzleDialog(pid) {
+  const n = (printerData?.printers || []).find((x) => x.id === pid)?.ctl?.nozzle; if (!n) return;
+  const kind = { stainless_steel: L("stainless steel"), hardened_steel: L("hardened steel") };
+  const v = await ask(L("Choose the nozzle that is really in it. The printer goes by it when it prints."), { title: L("Which nozzle is in the printer?"), cls: "stack mid",
+    choices: n.all.map(([t, d]) => ({ label: `${d.toFixed(1).replace(".", DEC())} mm`, sub: kind[t], value: [t, d], on: t === n.now[0] && d === n.now[1] })) });
+  if (!v || v[0] === n.now[0] && v[1] === n.now[1]) return;
+  try { await ctl(pid, "nozzle", { type: v[0], diameter: v[1] }); toast(L("The printer knows its new nozzle.")); } catch (err) { toast(tr(err.message)); }
+  loadPrinter();
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-nozset]"); if (b) nozzleDialog(b.dataset.nozset); });
 // add-ons as small icons in a tile: an AMS on its own power supply, the Filament Track Switch; a short note on hover or tap
 const ADDON_ICO = {
   power: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',

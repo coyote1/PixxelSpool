@@ -3,6 +3,7 @@
 The printer only reports numbers. Bambu Lab publishes the texts per printer model and language (the same source
 Bambu Studio uses). They are fetched once a week and cached in data/hms-<model>-<lang>.json.
 Without internet access the UI falls back to the code plus a link to the wiki.
+Which answers a print error takes (continue, try again …) is published there per model, too: see answers().
 """
 from __future__ import annotations
 
@@ -19,6 +20,7 @@ from . import db
 log = logging.getLogger(__name__)
 
 SOURCE = "https://e.bambulab.com/query.php?lang={lang}&d={dev}"
+ACTIONS = "https://e.bambulab.com/hms/GetActionImage.php?v=0&d={dev}"
 LINK = "https://e.bambulab.com/index.php?e={ecode}&d={dev}&s=device_hms&lang={lang}"
 REFRESH = 7 * 24 * 3600
 LANGS = {"de": "de", "en": "en", "es": "es", "fr": "fr", "nl": "nl"}
@@ -82,6 +84,97 @@ def _texts(dev: str, lang: str) -> dict:
         if start:
             threading.Thread(target=_fetch, args=key, daemon=True, name="hms").start()
     return hit[1]
+
+
+def _fetch_actions(dev: str) -> None:
+    out = None
+    try:
+        req = urllib.request.Request(ACTIONS.format(dev=dev), headers={"User-Agent": "PixxelSpool"})
+        with urllib.request.urlopen(req, timeout=30) as r:
+            rows = json.loads(r.read(8 * 1024 * 1024)).get("data") or []
+        out = {str(r["ecode"]).upper(): [int(a) for a in r.get("actions") or []] for r in rows
+               if r.get("ecode") and r.get("device") in (dev, "default")}
+        _path(dev, "actions").write_text(json.dumps(out), encoding="utf-8")
+        log.info("Answers to printer errors loaded: %s (%d)", dev, len(out))
+    except Exception as e:   # no internet, or none for this model: the few that are always right are left
+        log.info("Answers to printer errors not loaded: %s", e)
+    with _lock:         # not loaded: tried again in an hour
+        old = _mem.get((dev, "actions"), (0, {}))[1]
+        _mem[(dev, "actions")] = (time.time(), out) if out is not None else (time.time() - REFRESH + 3600, old)
+        _loading.discard((dev, "actions"))
+
+
+def _actions(dev: str) -> dict:
+    """Bambu Lab's list for this model: {code of the print error: [numbers of the buttons]}. {} until it is there."""
+    key = (dev, "actions")
+    with _lock:
+        hit = _mem.get(key)
+    if not hit:
+        try:
+            hit = (_path(*key).stat().st_mtime, json.loads(_path(*key).read_text(encoding="utf-8")))
+        except (OSError, ValueError):
+            hit = (0, {})
+        with _lock:
+            _mem[key] = hit
+    if time.time() - hit[0] > REFRESH:
+        with _lock:
+            start = key not in _loading
+            _loading.add(key)
+        if start:
+            threading.Thread(target=_fetch_actions, args=(dev,), daemon=True, name="hms").start()
+    return hit[1]
+
+
+# the buttons of Bambu Lab's list PixxelSpool offers, by their number there, and what each needs: a print that is on
+# ("job"), or nothing. Left out: those that lead somewhere in Bambu Studio, those that need more than the code says, and
+# switching off the fire alarm (29), which nobody should do from afar.
+BUTTONS = {2: "job", 3: "job", 4: "job", 5: "job", 7: "", 8: "", 9: "", 11: "", 12: "job", 23: "", 24: "", 25: "job", 27: "job", 28: "job",
+           34: "", 35: "", 51: "", 54: "job"}
+NO_CLOSE = 39
+# without that list (no internet, or none for the model), as Bambu Studio did it before there was one: errors while filament
+# is loaded, that are tried again once they are dealt with, and those that ask whether filament comes out of the nozzle
+RETRY = {"07018004", "07018005", "07018006", "07018007", "07008012", "07018012", "07028012", "07038012", "07FF8003", "07FF8004", "07FF8005",
+         "07FF8006", "07FF8007", "07FF8010", "07FF8011", "07FF8012", "07FF8013", "12FF8007", "12008006"}
+EXTRUDED = {"07FF8007", "12FF8007"}
+
+
+def answers(print_error, serial: str, state: str, two_d: bool = False) -> list:
+    """What can be answered to this print error now, the most likely first: numbers of Bambu Lab's list, or "done", "retry",
+    "resume", "stop", "close" (clears the error) and "hide" (closes its window). state: that of the job. Nothing for laser
+    and cutting jobs, they go on at the printer only."""
+    try:
+        ecode = f"{int(print_error or 0):08X}"
+    except (TypeError, ValueError):
+        return []
+    dev = _dev(serial)
+    if ecode == "00000000" or two_d or for_tool(ecode, dev):
+        return []
+    job = state in ("prepare", "slicing", "running", "pause")
+    table = _actions(dev)
+    if ecode in table:
+        out = [a for a in table[ecode] if a in BUTTONS and (job or not BUTTONS[a])]
+        return out or ([] if NO_CLOSE in table[ecode] else ["hide"])
+    out = (["done"] if ecode in EXTRUDED else []) + (["retry"] if ecode in RETRY else [])
+    if state == "pause":
+        return (out or ["resume"]) + ["stop"]
+    return out + ["close"]
+
+
+def asks(msgs: list, print_error) -> Optional[dict]:
+    """The message on the list that stands for the print error, which is the one that takes the answers: decode() leaves out
+    the print error when a message says the same."""
+    try:
+        ecode = f"{int(print_error or 0):08X}"
+    except (TypeError, ValueError):
+        return None
+    if ecode == "00000000":
+        return None
+    out = _runout(ecode)
+    for same in (lambda m: m["ecode"] == ecode, lambda m: m["ecode"].startswith(ecode[:4]) and m["ecode"].endswith(ecode[4:]),
+                 lambda m: by_hand(ecode) and by_hand(m["ecode"]), lambda m: out and (_runout(m["ecode"]) or ("?",))[0] == out[0]):
+        if hit := next((m for m in msgs if same(m)), None):
+            return hit
+    return None
 
 
 def _dev(serial: str) -> str:

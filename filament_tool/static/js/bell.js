@@ -102,6 +102,18 @@ function bellRows() {
   }
   return rows[0]?.key === "today" && rows.filter((r) => r.day).length < 2 ? rows.slice(1) : rows;      // only today: no heading needed
 }
+// the message of a printer that still waits for an answer: its buttons stand below the newest notification about it, too
+function bellAsks(rows) {
+  const out = new Map(), all = printerData?.printers || [];
+  for (const p of all) for (const m of p.messages || []) {
+    if (!m.answers?.length) continue;
+    const about = ({ key = "", args = [] }) => key.startsWith(`hand:${p.id}:`) && args[0] === (m.text || m.code)
+      || /^hms:/.test(key) && key.split("#")[0].endsWith(`:${m.ecode}`) && (all.length < 2 || args.includes(p.printer_name));
+    const r = rows.find((x) => x.n && !out.has(x.key) && about(x.n));
+    if (r) out.set(r.key, pmAnswers(p, m));
+  }
+  return out;
+}
 // every notification keeps its place and its element: a new one slides in, a deleted one out, the others do not move or flash
 function drawBell() {
   const body = $("#bell .bellbody"), open = $("#bell").classList.contains("open");
@@ -114,7 +126,7 @@ function drawBell() {
          <p class="sub">${L("No notifications. Finished prints, printer errors, low filament, humid storage and spools running low show up here.")}</p>`;
     if (none) patchHtml(none, html); else { const d = document.createElement("div"); d.className = "bellempty"; d.innerHTML = html; body.append(d); }
   } else none?.remove();
-  const rows = bellRows(), have = new Map([...ul.children].map((li) => [li.dataset.nid || li.dataset.day, li])), first = !have.size, keys = new Set(rows.map((r) => r.key));
+  const rows = bellRows(), asks = bellAsks(rows), have = new Map([...ul.children].map((li) => [li.dataset.nid || li.dataset.day, li])), first = !have.size, keys = new Set(rows.map((r) => r.key));
   for (const [key, li] of have) if (!keys.has(key) && !li.classList.contains("going")) { if (open) noteOut(li); else li.remove(); }
   let at = ul.firstElementChild;
   rows.forEach((r, i) => {
@@ -122,7 +134,7 @@ function drawBell() {
     let html = `<b>${esc(r.day)}</b>`;
     if (r.day) { li.className = "bday"; li.dataset.day = r.key; } else {
       li.className = `${r.read ? "" : "new"} ${n.link ? "go" : ""} lvl-${n.level}`; li.dataset.link = n.link || ""; li.dataset.nid = r.key; li._ids = r.ids;
-      html = `<i class="nico ${esc(n.level)}">${NICON[n.level] || "i"}</i><span class="grow">${n.link ? `<span ${KEYS}>${esc(ntext(n))}</span>` : esc(ntext(n))}<span class="sub">${r.when}${r.ids.length > 1 ? ` · ${r.ids.length}×` : ""}</span></span>
+      html = `<i class="nico ${esc(n.level)}">${NICON[n.level] || "i"}</i><span class="grow">${n.link ? `<span ${KEYS}>${esc(ntext(n))}</span>` : esc(ntext(n))}<span class="sub">${r.when}${r.ids.length > 1 ? ` · ${r.ids.length}×` : ""}</span>${asks.get(r.key) || ""}</span>
       <button class="ndel" data-ndel="${n.id}" title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
     }
     if (li._html !== html) { li._html = html; patchHtml(li, html); }

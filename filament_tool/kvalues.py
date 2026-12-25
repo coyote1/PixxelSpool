@@ -61,6 +61,15 @@ def remembered(raw: Optional[str]) -> Optional[dict]:
         return None
 
 
+def renamed(conn, pid: str, old: dict, nozzle: str, new: Optional[dict]) -> None:
+    """A profile of a printer got another name or K value (new: {name, k}) or is gone (None): the same for the spools that
+    remember it, those in another printer stay as they are."""
+    for r in conn.execute("SELECT id, k_profile FROM spools WHERE k_profile IS NOT NULL AND (ams_slot IS NULL OR printer_id = ?)", (pid,)).fetchall():
+        mem = remembered(r["k_profile"])
+        if mem and (mem["name"], mem["filament_id"], mem.get("nozzle")) == (old["name"], old["filament_id"], nozzle):
+            remember(conn, r["id"], {**new, "filament_id": old["filament_id"]} if new else None, nozzle)
+
+
 def look(pid: str, t, give: bool = True) -> None:
     """After the slots changed, in the background: a spool that came into a slot gets its profile back; a profile changed
     for a spool that stays (on the printer, in Bambu Studio or here) is remembered for it. give: the printer may be controlled."""

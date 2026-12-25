@@ -34,6 +34,7 @@
 .printer details.dfold > summary:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .printer details.dfold > ul { margin: 0; padding: 0 12px 4px; border-top: .5px solid var(--line); }
 .printer details.dfold > .rackread { margin: 4px 12px 12px; }
+.rackmove { margin: 0 12px 12px; } .rackmove > div { display: flex; gap: 8px; margin-top: 6px; } .rackmove button { flex: 1 1 auto; margin: 0; padding-inline: 8px; font-size: 13.5px; white-space: nowrap; }
 .printer details.dfold > ul > li:first-child { border-top: 0; }
 .printer details.dfold.rack > ul > li { border-bottom: 0; }
 .printer details.dfold.rack > ul > li + li { border-top: .5px solid var(--line); }

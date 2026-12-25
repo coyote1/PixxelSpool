@@ -132,6 +132,7 @@ pre.cmd { background: var(--empty); padding: 8px 10px; border-radius: 8px; font-
 .pmico svg, .pmhide svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
 .pmsgs b { display: block; font-size: 15px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; } .pmsgs .sub { display: block; margin-top: 3px; font-size: 13px; }
 .pmsgs .pmfoot { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 5px; white-space: nowrap; } .pmfoot a { color: var(--accent-ink); font-weight: 600; text-decoration: none; } .pmfoot a:hover { text-decoration: underline; }
+.pmask { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .pmask button { min-height: 36px; margin: 0; }
 .pmsgs .pmhide { position: absolute; top: 4px; right: 4px; width: 36px; height: 36px; min-height: 36px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: transparent; box-shadow: none; color: var(--quiet); cursor: pointer; }
 .pmsgs .pmhide:hover { background: var(--lg-knob, var(--line)); color: var(--ink); } .pmhide svg { width: 16px; height: 16px; }
 .nfcbadge { flex: none; width: 48px; height: 48px; border-radius: 12px; display: grid; place-items: center; font: 800 13px/1 system-ui, sans-serif; color: #fff; background: linear-gradient(135deg, #ff5c7a, #d81b78); }

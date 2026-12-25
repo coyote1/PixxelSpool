@@ -148,6 +148,28 @@ function amsDry(pid, u, us) {
   return !dr && canDry ? `<button type="button" class="amsdry off" data-amsdry="${esc(key)}" title="${esc(L("Dry"))}" aria-label="${esc(L("Dry"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M12 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M17 20c-2-3 2-5 0-8s2-5 0-8"/></svg></button>`
     : dr ? `<span class="amsdry" tabindex="0" ${canDry ? `data-amsdry="${esc(key)}" role="button"` : 'role="img"'} aria-label="${esc(L("Drying"))}" data-tip="${esc([L("Drying"), dr.temp ? Math.round(tconv(dr.temp)) + "°" : "", dr.filament, L("{0} left", fmtMin(dr.min))].filter(Boolean).join(" · "))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M12 20c-2-3 2-5 0-8s2-5 0-8"/><path d="M17 20c-2-3 2-5 0-8s2-5 0-8"/></svg></span>` : "";
 }
+// the settings of the AMS (bambu.ams_settings): one window for all units of a printer, opened from the head of an open unit
+const amsSet = (pid) => lanCtl(pid) && (printerData?.printers || []).find((p) => p.id === pid)?.ctl?.ams?.length
+  ? `<button type="button" class="amsset" data-amsset="${esc(pid)}" title="${esc(L("AMS settings"))}" aria-label="${esc(L("AMS settings"))}">${CTL_ICO}</button>` : "";
+const AMS_OPT = {
+  insert: ["Read when put in", "Reads the chip of a Bambu Lab spool as soon as it is in"], power_on: ["Read when switched on", "Reads all slots each time the printer starts"],
+  remain: ["Estimate what is left", "For Bambu Lab spools. PixxelSpool uses it for your storage"],
+  refill: ["Automatic spool change", "When a spool runs out, the same filament from another slot takes over"], air: ["Detect air printing", "Pauses when no filament comes out of the nozzle"],
+};
+function amsSettings(pid) {
+  const p = (printerData?.printers || []).find((x) => x.id === pid), list = (p?.ctl?.ams || []).filter((o) => AMS_OPT[o.key]); if (!list.length) return;
+  const many = new Set((overview?.ams || []).filter((t) => t.printer === pid && !isExt(t)).map(unitOf)).size > 1;
+  ask(`<div class="ctlopts" data-printer="${esc(pid)}"><div class="optcard">${list.map((o) => `<label class="optrow"><span>${esc(L(AMS_OPT[o.key][0]))}<small class="ohint">${esc(L(AMS_OPT[o.key][1]))}</small></span><span class="tgl"><input type="checkbox" role="switch" data-amsopt="${o.key}"${o.on ? " checked" : ""}><span class="tglui" aria-hidden="true"></span></span></label>`).join("")}</div>
+    ${many ? `<p class="sub">${esc(L("Applies to every AMS on this printer."))}</p>` : ""}</div>`, { block: true, noCancel: true, title: L("AMS settings"), ok: L("Done"), cls: "amssetdlg" });
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-amsset]"); if (b) amsSettings(b.dataset.amsset); });
+document.addEventListener("change", async (e) => {
+  const sw = e.target.closest("[data-amsopt]"); if (!sw) return;
+  const pid = sw.closest("[data-printer]").dataset.printer, key = sw.dataset.amsopt; sw.disabled = true;
+  try { await ctl(pid, "ams_option", { key, on: sw.checked }); const o = printerData.printers.find((x) => x.id === pid)?.ctl?.ams?.find((x) => x.key === key); if (o) o.on = sw.checked; }
+  catch (err) { toast(tr(err.message)); sw.checked = !sw.checked; }
+  sw.disabled = false;
+});
 // each AMS unit (AMS 1, AMS HT …) in its own frame: a head with its humidity, folded a row of color dots;
 // folds on its own, remembered per printer and unit (unset: open in an open card and the AMS card, folded in a folded card)
 let amsUnitOpen = {};
@@ -159,7 +181,7 @@ function amsUnits(ts, dflt) {
     const us = ts.filter((t) => unitOf(t) === u), key = `${us[0].printer}|${u}`, open = amsUnitOpen[key] ?? dflt;
     const used = us.filter((t) => !isEmptyTray(t)).length;
     return `<div class="amsunit ${open ? "open" : ""}" data-unit="${esc(key)}">
-      <div class="amsuh" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(tr(u))}</b>${amsHum(us)}${amsDry(us[0].printer, u, us)}<span class="amsgap"></span><span class="amsdots" aria-hidden="true">${us.map(trayDot).join("")}</span><span class="sub amsn">${T("amsSummary", used)}</span><span class="chev">›</span></div>
+      <div class="amsuh" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(tr(u))}</b>${amsHum(us)}${amsDry(us[0].printer, u, us)}${amsSet(us[0].printer)}<span class="amsgap"></span><span class="amsdots" aria-hidden="true">${us.map(trayDot).join("")}</span><span class="sub amsn">${T("amsSummary", used)}</span><span class="chev">›</span></div>
       <ul>${us.map((t) => amsItem(t, true)).join("")}</ul></div>`;
   }).join("");
 }
@@ -181,7 +203,7 @@ function pdots(p) {
   return p.connected && ts.length ? `<div class="pdots" aria-hidden="true">${[...new Set(ts.map(unitOf))].map((u) => `<span class="amsdots">${ts.filter((t) => unitOf(t) === u).map(trayDot).join("")}</span>`).join("")}</div>` : "";
 }
 document.addEventListener("click", (e) => {
-  const h = e.target.closest(".amsuh"); if (!h || e.target.closest(".amsdry")) return;   // a tap on the drying icon shows its note
+  const h = e.target.closest(".amsuh"); if (!h || e.target.closest(".amsdry, .amsset")) return;   // a tap on the drying icon shows its note, the other opens the settings
   const u = h.parentElement, open = !u.classList.contains("open");
   amsUnitOpen[u.dataset.unit] = open; setPref("amsUnits", JSON.stringify(amsUnitOpen));
   h.setAttribute("aria-expanded", open);
@@ -233,7 +255,7 @@ async function amsSlotMenu(b) {
   const load = busy || t.loaded ? [] : pr?.switch ? [["Nozzle L", 1], ["Nozzle R", 0]].map(([n, x]) => ({ label: L("Load into {0}", tr(n)), value: `load:${x}` }))
     : [{ label: L("Load"), value: "load" }];
   // flow dynamics: with one nozzle, for a slot whose filament the printer knows
-  const kv = pr?.ctl?.kvals && t.filament_id && t.k != null && { label: L("Flow dynamics"), sub: `K ${(+t.k).toFixed(3)}`, value: "kvals" };
+  const kv = pr?.ctl?.kvals && t.filament_id && t.k != null && { label: L("Flow dynamics"), sub: `K ${(+t.k).toFixed(3).replace(".", DEC())}`, value: "kvals" };
   const choices = [...load, !busy && t.loaded && { label: L("Unload"), value: "unload" },
     ams && { label: L("Read again"), value: "reread" }, t.spool?.ams_bound && { label: L("Send to the printer"), value: "slot_info" }, kv].filter(Boolean);
   const v = await ask(t.spool ? `${t.spool.line} ${cname(t.spool)}` : t.type || traySlot(t.name, t.printer), { title: traySlot(t.name, t.printer), cls: "stack mid", choices });
@@ -309,16 +331,43 @@ async function skipDialog(pid) {
 async function kvalDialog(t, busy) {
   let d; try { d = await api(`api/printer/kvalues?printer=${encodeURIComponent(t.printer)}&entity=${encodeURIComponent(t.entity)}`); }
   catch (err) { return toast(tr(err.message)); }
-  const k3 = (k) => `K ${(+k).toFixed(3)}`;
+  const k3 = (k) => `K ${(+k).toFixed(3).replace(".", DEC())}`, noz = String(d.nozzle).replace(".", DEC());
   const choices = [{ label: L("Default of the filament"), sub: d.cali_idx === -1 && d.k != null ? k3(d.k) : "", value: "-1", on: d.cali_idx === -1 },
     ...d.profiles.map((r) => ({ label: r.name || k3(r.k), sub: k3(r.k), value: String(r.cali_idx), on: r.cali_idx === d.cali_idx }))];
   const mem = d.remembered && t.spool ? ` ${L("This spool printed with “{0}” before: it gets it back each time it goes into the AMS.", d.remembered.name)}` : "";
-  const text = (d.profiles.length ? L("Profiles on the printer for this filament, nozzle {0} mm.", d.nozzle) : L("No profiles on the printer for this filament yet. Calibrate it in Bambu Studio first."))
+  const text = (d.profiles.length ? L("Profiles on the printer for this filament, nozzle {0} mm.", noz) : L("No profiles on the printer for this filament yet. Calibrate it in Bambu Studio, or enter a K value yourself."))
     + (busy ? ` ${L("It can be changed when the printer is not printing.")}` : "") + mem;
-  const v = await ask(text, { title: `${L("Flow dynamics")} · ${traySlot(t.name, t.printer)}`, cls: "stack mid", choices: busy ? undefined : choices, ok: busy ? L("OK") : undefined, noCancel: busy });
-  if (busy || v == null || +v === d.cali_idx) return;
+  const v = await ask(text, { title: `${L("Flow dynamics")} · ${traySlot(t.name, t.printer)}`, cls: "stack mid", choices: busy ? undefined : choices, ok: busy ? L("OK") : undefined, noCancel: busy,
+    extra: busy ? [] : [{ label: L("New profile"), value: "new" }, ...(d.profiles.length ? [{ label: L("Edit"), value: "edit" }] : [])] });
+  if (busy || !v || v === true) return;
+  if (v === "new" || v === "edit") {
+    const i = v === "new" ? "" : await ask(L("Which profile do you want to change?"), { title: L("Edit profiles"), cls: "stack mid", choices: d.profiles.map((r) => ({ label: r.name || k3(r.k), sub: k3(r.k), value: String(r.cali_idx) })) });
+    if (typeof i === "string") await kvalEdit(t, d, d.profiles.find((r) => String(r.cali_idx) === i));
+    return kvalDialog(t, busy);
+  }
+  if (+v === d.cali_idx) return;
   try { await ctl(t.printer, "ksel", { entity: t.entity, cali_idx: +v }); toast(t.spool ? L("The spool keeps this profile.") : L("The printer uses this profile now.")); }
   catch (err) { toast(tr(err.message)); }
+}
+// one profile: a name and its K value, new (no r) or changed, or deleted
+async function kvalEdit(t, d, r) {
+  const send = async (action, body) => { try { await ctl(t.printer, action, { entity: t.entity, ...body }); return true; } catch (err) { toast(tr(err.message)); return false; } };
+  let w; const dec = (v) => String(v).replace(".", DEC()), k0 = r ? dec((+r.k).toFixed(3)) : "", dia = dec(d.nozzle), often = dec(.02);
+  const done = ask(`<div class="ctldlg drydlg kvaldlg"><label class="ctlrow"><span>${esc(L("Name"))}</span><input type="text" data-kname maxlength="40" autocomplete="off" value="${esc(r?.name || "")}"></label>
+    <label class="ctlrow"><span>${esc(L("K value"))}</span><input type="text" inputmode="decimal" data-kval autocomplete="off" value="${k0}" placeholder="${often}"></label>
+    <p class="sub">${esc(L("For {0} and the {1} mm nozzle. K often lies around {2}.", t.spool?.line || t.type, dia, often))}</p></div>`,
+    { block: true, title: L(r ? "Edit profile" : "New profile"), ok: L("Save"), cls: r ? "stack" : "", extra: r ? [{ label: L("Delete"), value: "del", danger: true }] : [],
+      before: () => {
+        const name = w.querySelector("[data-kname]").value.trim(), k = parseFloat(w.querySelector("[data-kval]").value.replace(",", "."));
+        if (!name) { toast(L("Give the profile a name")); return false; }
+        if (!(k >= .001 && k < 2)) { toast(L("K has to be between 0.001 and 1.999")); return false; }
+        return send("kset", { ...(r ? { cali_idx: r.cali_idx } : {}), name, k });
+      } });
+  w = [...document.querySelectorAll(".kvaldlg")].pop(); w.querySelector("[data-kname]").focus();
+  const v = await done;
+  if (v === "del") {
+    if (await ask(L("“{0}” is deleted from the printer and cannot be brought back.", r.name), { title: L("Delete profile?"), ok: L("Delete"), danger: true }) && await send("kdel", { cali_idx: r.cali_idx })) toast(L("Profile deleted."));
+  } else if (v) toast(L("Profile saved on the printer."));
 }
 // drying in an AMS 2 Pro or AMS HT: start with the values for the loaded material (Bambu Lab's), or stop
 async function dryDialog(key) {
@@ -377,7 +426,7 @@ function openCtl(pid) {
   // the print options the printer reports, as in Bambu Studio and Bambu Handy: AI detections with their sensitivity, the
   // build plate, the rest; calibration only while it does not print
   const opt = (o) => `<div class="optrow"><span>${esc(L(PRINT_OPT[o.key][0]))}<small class="ohint">${esc(L(PRINT_OPT[o.key][1]))}</small></span>${o.levels
-    ? `<select data-ctloptlv="${o.key}" aria-label="${esc(L("Pause sensitivity"))}"${o.on ? "" : " disabled"}>${o.levels.map((v) => `<option value="${v}"${v === o.level ? " selected" : ""}>${esc(L(OPT_LEVEL[v]))}</option>`).join("")}</select>` : ""}<label class="tgl"><input type="checkbox" role="switch" data-ctlopt="${o.key}"${o.on ? " checked" : ""} aria-label="${esc(L(PRINT_OPT[o.key][0]))}"><span class="tglui" aria-hidden="true"></span></label></div>`;
+    ? `<select data-ctloptlv="${o.key}" aria-label="${esc(o.group === "general" ? L(PRINT_OPT[o.key][0]) : L("Pause sensitivity"))}"${o.on ? "" : " disabled"}>${o.levels.map((v) => `<option value="${v}"${v === o.level ? " selected" : ""}>${esc(L(OPT_LEVEL[v]))}</option>`).join("")}</select>` : ""}<label class="tgl"><input type="checkbox" role="switch" data-ctlopt="${o.key}"${o.on ? " checked" : ""} aria-label="${esc(L(PRINT_OPT[o.key][0]))}"><span class="tglui" aria-hidden="true"></span></label></div>`;
   const opts = [["ai"], ["plate", "general"]].map((g) => (c.options || []).filter((o) => g.includes(o.group) && PRINT_OPT[o.key])).filter((l) => l.length)
     .map((l) => `<div class="optcard">${l.map(opt).join("")}</div>`).join("");
   // the calibration is one run: its steps are chosen with check marks (the switches above apply at once), the button right
@@ -434,8 +483,12 @@ const PRINT_OPT = {
   auto_recovery: ["Recovery from step loss", "The printer finds its position again"], sound: ["Notification sounds", "The printer beeps for messages"],
   recording: ["Print recording", "The camera records every print to the SD card"],
   tangle: ["Filament tangle detection", "Pauses when the filament is tangled"], blob: ["Nozzle blob detection", "Pauses when filament sticks to the nozzle"],
+  blob_smart: ["Nozzle blob detection", "Pauses when filament sticks to the nozzle"], airflow: ["Air printing", "No filament comes out of the nozzle"],
+  door: ["Door opened", "What the printer does when its door is opened during a print"], idle_heat: ["Idle heating protection", "Heaters go off after 5 minutes without a print"],
+  purify: ["Clean the air after printing", "The air in the chamber goes through the filter at the end"], keep_files: ["Keep files on the printer", "Print files sent to it stay on its storage"],
 };
-const OPT_LEVEL = { never_halt: "Only notify", low: "Low sensitivity", medium: "Medium sensitivity", high: "High sensitivity" };
+const OPT_LEVEL = { never_halt: "Only notify", low: "Low sensitivity", medium: "Medium sensitivity", high: "High sensitivity", auto: "By filament", always: "Always",
+  tell: "Only notify", pause: "Pause the print", slow: "Print slowly", inside: "Inside the chamber", out: "Out of the chamber" };
 // the steps of a calibration (bambu.calib_steps): name and what the printer does
 const CALIB = {
   lidar: ["Micro lidar calibration", "Aligns the lidar at the toolhead"], bed: ["Auto bed leveling", "Measures how even the build plate is"],

@@ -83,7 +83,7 @@ function scJob(p) {
       <div class="scend"><span>${esc(srState(p))}</span><span>${esc(p.remaining_min ? L("{0} left", fmtMin(p.remaining_min)) : "")}</span></div>${low ? `<p class="scwarn">⚠︎ ${esc(L("Filament running low"))}</p>` : ""}</div>` : "";
 }
 // messages of the printer: the first two, all of them with their links are in the details
-const scMsgs = (p) => (p.connected ? loudMsgs(p) : []).slice(0, 2).map((m) => `<button type="button" class="scmsg ${esc(m.level)}" data-scfull>${m.level === "info" ? PM_INFO : PM_ALERT}<span>${esc(m.text || L("Bambu Lab has no description for this code. Check the printer or the wiki."))}</span></button>`).join("");
+const scMsgs = (p) => (p.connected ? loudMsgs(p) : []).slice(0, 2).map((m) => `<button type="button" class="scmsg ${esc(m.level)}" data-scfull>${m.level === "info" ? PM_INFO : PM_ALERT}<span>${esc(m.text || L("Bambu Lab has no description for this code. Check the printer or the wiki."))}</span></button>${pmAnswers(p, m)}`).join("");
 // full: all details, the printer card itself stands between the head and the buttons
 function scPrinter(p, full) {
   const units = srUnits(p), heat = (p.ctl?.heat?.length ? p.ctl.heat : p.temps || []).filter((h) => h.cur != null);

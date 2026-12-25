@@ -212,3 +212,15 @@
 svg.still .np-bar, svg.still .np-hit { animation: none; } .npic .np-bar { cursor: pointer; } .np-bar:focus { outline: 0; } .np-bar:focus-visible > rect:first-child { stroke: #fff; stroke-width: 4; }
 @keyframes npbar { 0%, 14%, 100% { transform: none; filter: none; } 1.5% { transform: translateY(3px) scale(.97); filter: brightness(1.45); } }
 @keyframes nphit { 0% { transform: scale(.3); opacity: .9; } 14%, 100% { transform: scale(2); opacity: 0; } }
+/* the answer to the printer: the warning, a tap, the check mark, the bar goes on */
+:is(.npic, .bn)[data-np="answer"] { --np: #3d6fd9; }
+.np-okay { fill: none; stroke: #5ad08a; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; animation: npokay 7s ease-out infinite both; }
+.np-wait { animation: npwait 7s ease-in-out infinite both; } .np-goon { transform-origin: left center !important; animation: npgoon 7s cubic-bezier(.4, 0, .4, 1) infinite both; }
+.np-press { transform-box: fill-box; transform-origin: 50% 50%; animation: nppress 7s cubic-bezier(.3, 0, .3, 1) infinite both; } .np-touch { fill: #fff; transform-box: fill-box; transform-origin: 50% 50%; animation: nptouch 7s ease-in-out infinite both; }
+@keyframes npwait { 0%, 34% { opacity: 1; } 38%, 95% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes npokay { 0%, 37% { stroke-dashoffset: 1.1; opacity: 0; } 38% { opacity: 1; stroke-dashoffset: 1.1; } 45%, 93% { stroke-dashoffset: 0; opacity: 1; } 97%, 100% { stroke-dashoffset: 0; opacity: 0; } }
+@keyframes npgoon { 0%, 42% { transform: scaleX(.4); } 92%, 96% { transform: scaleX(1); } 100% { transform: scaleX(.4); } }
+@keyframes nppress { 0%, 27% { transform: none; } 31% { transform: scale(.94); } 37%, 100% { transform: none; } }
+@keyframes nptouch { 0%, 14% { opacity: 0; transform: translate(26px, 24px); } 24% { opacity: .5; transform: none; } 30% { opacity: .75; transform: scale(.76); } 38%, 100% { opacity: 0; transform: scale(1.25); } }
+:root.calm :is(.np-wait, .np-touch) { opacity: 0; animation: none; } :root.calm .np-okay { animation: none; }
+@media (prefers-reduced-motion: reduce) { :is(.np-wait, .np-touch) { opacity: 0; animation: none; } .np-okay { animation: none; } }
