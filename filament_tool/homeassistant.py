@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import re
 import threading
 import time
@@ -378,7 +379,7 @@ def _num(states_by_id: dict, entity: str, kind: str) -> Optional[float]:
     st = _pick(states_by_id, entity, kind)
     try:
         v = float(st["state"]) if st else None
-        if v is None:
+        if v is None or not math.isfinite(v):
             return None
     except (KeyError, TypeError, ValueError):
         return None

@@ -36,8 +36,11 @@
   X.tapped = () => { const t = tapped; tapped = null; return t?.isConnected && performance.now() - tapAt < 4000 ? t : null; };
 
   // full: all details. fill: draws what the card borrows (the spool). Turned back halfway it goes on from where it is
+  // the column still moves: its flying copies go at once, else they would stay on the page
+  const settle = () => { if (body.classList.contains("sidemove")) { motion.stop(); pageFlow.stop(); el.fx.replaceChildren(); body.classList.remove("sidemove"); motion.way = null; } };
   X.openCard = (id, full = false, fill = null) => {
     X.arrive(); if (!X.phone() && !X.folded()) return;
+    settle();
     const me = ++X.turn, was = X.shown, r0 = was && !el.card.hidden ? rect(el.cardbg) : null, again = was === id && X.full === full, grown = was === id && !again;
     const old = r0 && !again && !calmOn() ? stillCopy(el.inner) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
     const mid = was === id && r0 ? { ring: rect(one(".srring", el.parts)), head: headOf().map(rect), slots: slotsOf(el.parts) } : null;
@@ -95,6 +98,7 @@
   // gone: called when it is back in its button (or something else took its place)
   X.closeCard = (gone = null) => {
     if (!X.shown) return gone?.();
+    settle();
     const me = ++X.turn, id = X.shown, pulledBy = pull, at = rect(el.cardbg), ringAt = rect(one(".srring", el.parts)), bigAt = rect(one(".scbig", el.parts)), slotsAt = slotsOf(el.parts);
     const sw = id === SR_SPOOL && one("#panel .swatch", el.host), swAt = sw && rect(sw);
     X.want = null; leaving = gone; stopAll(); pulled(0); body.classList.remove("cardup"); X.draw();

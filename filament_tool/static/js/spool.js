@@ -502,15 +502,18 @@ function renderNew(el, p) {
     ${p.swap && !toRes ? `<div class="msg swapmsg">${L("Storage full: {0} ({1}) goes into the reserve {2}, {3} becomes free.", `<b>${esc(p.swap.name)}</b>`,
       esc(Lp(Math.floor(p.swap.days / 30), "{0} month not used", "{0} months not used")), `<b>${esc(p.swap.reserve_id)}</b>`, `<b>${esc(p.swap.slot_id)}</b>`)}</div>` : ""}
     ${p.older && p.in_cabinet && !toRes ? `<div class="msg">${L("An older spool of this color waits in the reserve ({0}). Better put that one on {1} and this new one into the reserve.", `<b>${esc(tr(p.older))}</b>`, `<b>${esc(p.slot_id)}</b>`)}</div>` : ""}
-    <div class="optcard formcard newopts"><div class="optrow"><span>${T("refill")}<small class="ohint">${esc(L("Refill: filament without its own spool").replace(/^[^:]*: ?/, ""))}</small></span>${refillSwitch(!!ord?.refill).replace(/<\/span>[^<]*<\/label>$/, "</span></label>")}</div>
-    <label class="optrow"><span>${L("Price (optional)")}</span><input id="newprice" type="text" autocomplete="off" inputmode="decimal" data-money value="${esc(ord?.price != null ? priceStr(ord.price) : lastTyped[pr.line] || "")}" placeholder="${esc(p.lastPrice != null ? L("last {0}", priceStr(p.lastPrice)) : "–")}"><span class="unit">${esc(CUR())}</span></label></div>
+    <div class="optcard formcard newopts"><div class="optrow"><span>${T("refill")}<small class="ohint">${esc(L("Refill: filament without its own spool").replace(/^[^:]*: ?/, ""))}</small></span>${refillSwitch(p.typed ? p.typed.refill : !!ord?.refill).replace(/<\/span>[^<]*<\/label>$/, "</span></label>")}</div>
+    <label class="optrow"><span>${L("Price (optional)")}</span><input id="newprice" type="text" autocomplete="off" inputmode="decimal" data-money value="${esc(p.typed ? p.typed.price : ord?.price != null ? priceStr(ord.price) : lastTyped[pr.line] || "")}" placeholder="${esc(p.lastPrice != null ? L("last {0}", priceStr(p.lastPrice)) : "–")}"><span class="unit">${esc(CUR())}</span></label></div>
     ${ord?.price != null ? `<p class="sub">${L("Price from your order (shipping and credits included).")}</p>` : ""}
     <div class="actions"><button class="primary" id="store">${T("storeHere")}</button>
       ${p.in_cabinet && p.reserve_id && !toRes ? `<button id="toreserve">${L("To reserve")}</button>` : ""}<button id="other">${T("otherSlot")}</button></div>
     ${p.msg ? `<div class="msg err">${esc(p.msg)}</div>` : ""}${tagDetails(t)}`;
   highlight(slot);
   if (p.lastPrice === undefined) api(`api/prices/last/${pr.id}`).then((r) => { if (panel === p) { p.lastPrice = r.price; const i = $("#newprice"); if (i && r.price != null) i.placeholder = L("last {0}", priceStr(r.price)); } }).catch(() => {});
+  // what is entered: also when the card is closed or drawn anew while a slot is picked
+  const typed = () => p.typed = $("#newprice") && panel === p ? { price: $("#newprice").value.trim(), refill: !!$("#refill")?.checked } : p.typed || { price: "", refill: !!ord?.refill };
   const doStore = async (slotId, manual = false, force = false) => {
+    const has = typed();
     // #180: a color of an open order, scanned outside the delivery scan: a spare you had before, or from the order?
     let notOrdered = false, from = ord;
     // BES-1: the order may have been finished or deleted meanwhile (on another device): look again
@@ -523,8 +526,7 @@ function renderNew(el, p) {
       notOrdered = !from;
     }
     try {
-      let price = ($("#newprice")?.value || "").trim();
-      let refill = !!$("#refill")?.checked;
+      let { price, refill } = has;
       if (from !== ord) {          // price and refill were only filled in from another order
         if (ord.price != null && price === priceStr(ord.price)) price = "";
         if (refill === !!ord.refill) refill = !!(from && from.refill);
@@ -537,12 +539,12 @@ function renderNew(el, p) {
       if (s.linked) return showSpool(s, t, () => esc(T("linked")), "linkedNote");
       if (deliv && (from?.order || "") === deliv.order) delivWhere(pr.id, s.slot_id || slotId);
       delivStored(s, t); toast(T("storedIn", s.slot_id || slotId));
-    } catch (e) { panel.msg = e.message; render(); }
+    } catch (e) { if (panel && panel !== p) return toast(tr(e.message)); panel = p; p.msg = e.message; render(); }
   };
   const once = (b, id) => { b.disabled = true; doStore(id).finally(() => (b.disabled = false)); };      // a double tap stores one spool
   $("#store").onclick = (e) => once(e.currentTarget, slot);
   if ($("#toreserve")) $("#toreserve").onclick = (e) => once(e.currentTarget, p.reserve_id);
-  $("#other").onclick = () => { pick = { label: T("pickNew"), product: { ...pr, product_id: pr.id }, onPick: (sid, force) => doStore(sid, sid !== slot, force) }; if (view !== "storage") showView("storage"); markPick(); };
+  $("#other").onclick = () => { typed(); pick = { label: T("pickNew"), product: { ...pr, product_id: pr.id }, onPick: (sid, force) => doStore(sid, sid !== slot, force) }; if (view !== "storage") showView("storage"); markPick(); };
 }
 
 // retrofitted sticker tag (NTAG): link it to a spool without a tag

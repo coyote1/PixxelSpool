@@ -129,6 +129,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Fünftel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.
 - **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
 - **„•••“-Menüs** werden nicht mehr vom Fenster abgeschnitten, in dem sie aufgehen, und Escape schließt erst das Menü, dann das Fenster.
+- **Kaputte Zahlen** in einer Druckdatei oder von einem Sensor verhindern nicht mehr, dass Druckarchiv oder Seite laden.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

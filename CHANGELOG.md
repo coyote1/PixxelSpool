@@ -129,6 +129,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Faster, also on the go:** the first load sends about a fifth of the data. With 1,000 spools the page runs much smoother on a phone, and the moves for reorganizing are there right away.
 - **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
 - **“•••” menus** are no longer cut off by the window they open in, and Escape closes the menu before the window.
+- **Damaged numbers** in a print file or from a sensor no longer keep the print archive or the page from loading.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

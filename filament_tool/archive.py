@@ -12,6 +12,7 @@ import html
 import io
 import json
 import logging
+import math
 import os
 import re
 import shutil
@@ -53,9 +54,10 @@ def _now() -> str:
 
 def _f(v) -> Optional[float]:
     try:
-        return float(v)
+        n = float(v)
     except (TypeError, ValueError):
         return None
+    return n if math.isfinite(n) else None       # "nan" in a print file: no answer could carry it
 
 
 def printable(z: zipfile.ZipFile) -> set:
@@ -137,8 +139,17 @@ def _meta_path(f: Path) -> Path:
     return f.with_suffix(".json")
 
 
+def _numbers(v):
+    """Without nan and inf, which an earlier version kept from a broken print file: they made the archive unreadable."""
+    if isinstance(v, dict):
+        return {k: _numbers(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_numbers(x) for x in v]
+    return 0 if isinstance(v, float) and not math.isfinite(v) else v
+
+
 def _read_meta(f: Path) -> Optional[dict]:
-    return jsonfile.load(_meta_path(f)) or None
+    return _numbers(jsonfile.load(_meta_path(f))) or None
 
 
 def _write_meta(f: Path, meta: dict) -> None:
