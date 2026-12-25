@@ -121,7 +121,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Ein Druck um Mitternacht** wird nicht mehr in seltenen Fällen doppelt gebucht.
 - **Verbindung weg zwischen zwei Drucken:** Endet ein Druck und beginnt der nächste, während der Drucker nicht erreichbar ist, wird der neue jetzt mit seinen eigenen Plätzen, Mengen und seiner eigenen Dauer gebucht.
 - **Ende eines Drucks nicht gesehen:** War der Drucker länger nicht erreichbar und der nächste Druck läuft schon, sagt die Glocke jetzt, dass der alte nicht verbucht ist. Ein Tippen öffnet seine Rolle.
-- **Neue Rolle mitten im Druck, erst danach aufgenommen:** Ihr Anteil am Druck geht jetzt an sie, damit stimmen auch die Kosten.
+- **Neue Rolle erst nach dem Druck aufgenommen:** Was schon von ihr gedruckt wurde, geht jetzt an sie, damit stimmen auch die Kosten. Eine Bambu-Rolle erkennt PixxelSpool dabei bis zu 30 Tage zurück an ihrem Tag.
 - **Protokoll:** Ein ausgeschalteter Drucker steht einmal darin statt alle 15 Sekunden.
 - **Gelöschte Rollen:** Ihre Meldungen gehen mit, eine neue Rolle mit derselben Nummer meldet sich wieder, wenn sie fast leer ist. Nach einem erneuten Import aus Spoolman öffnet ein Aufkleber die richtige Rolle.
 - **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Fünftel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.

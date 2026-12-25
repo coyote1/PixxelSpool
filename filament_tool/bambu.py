@@ -2030,8 +2030,12 @@ class BambuThread(threading.Thread):
             pr = self.raw.get("print") or {}
             if self._was_active and _other_print(self._jnow, (_task_id(pr), pr.get("subtask_name") or "")):
                 self._was_active = False        # another print since the connection was lost: its beginning was not seen
+                self._used, self.total_min = set(), None        # perhaps it is over already
+                other = True
+            else:
+                other = False
             if not self._was_active and pr.get("ams_mapping") and time.time() - self._map_at > MAP_FRESH \
-                    and (pr.get("gcode_state") or "").lower() in ("prepare", "running", "pause"):
+                    and (other or (pr.get("gcode_state") or "").lower() in ("prepare", "running", "pause")):
                 # sent once at the start of a print, so this one belongs to an earlier print (the new one was started
                 # on the printer itself): better none than the wrong slots
                 pr.pop("ams_mapping")
@@ -2074,7 +2078,9 @@ class BambuThread(threading.Thread):
             if self._sent and time.time() - self._sent[2] > 900:
                 self._sent = None       # that one is long over: the same name again came from elsewhere
             self.archived = None        # COD-3: the file of the last print is not this one's (same name, not archived)
-        self._was_active, self._jnow = active, (_task_id(pr), pr.get("subtask_name") or "")
+        if not self._was_active or _task_id(pr):        # nothing said for a moment: the one before stays known, to tell the next one from it
+            self._jnow = (_task_id(pr), pr.get("subtask_name") or "")
+        self._was_active = active
         if jb["state"] == "running" and self._jstate in ("prepare", "slicing") and not self._sure:
             # a file of the same name from an earlier print may have been on the printer until the new one had arrived
             self._again, self._wtry = True, (None, 0, 0.0)

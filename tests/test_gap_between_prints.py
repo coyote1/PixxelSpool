@@ -3,7 +3,7 @@ import logging
 import random
 import time
 from helper import Clock, begin, clear, done, new_spool, notes, ok, printer, prints, put_in, report, step, tray, unit, used, watcher
-from filament_tool import amsmatch, bambu, db, hms, logic, watcher as watching
+from filament_tool import amsmatch, bambu, db, hms, logic, printerfiles, watcher as watching
 
 begin()
 
@@ -32,6 +32,50 @@ p._map_at -= 3600       # an hour later: a full report of the next print, the A1
 report(p, gcode_state="RUNNING", mc_percent=32, mc_remaining_time=34, subtask_id="2", task_id="2", subtask_name="b", ams={**U, "tray_now": "3"})
 ok("the next print has nothing of the one before", (p.print_no, not bambu.job(p.snapshot())["mapping"], p._used, round(p.total_min))
    == (n + 1, True, {"AMS 1 · Slot 4"}, 50), (p.print_no, bambu.job(p.snapshot())["mapping"], p._used, p.total_min))
+
+# ------------------------------------------------------------ the first reports after the gap say little, or the next print is over already
+A1, B1, NONE = dict(subtask_id="1", task_id="1", subtask_name="a"), dict(subtask_id="2", task_id="2", subtask_name="b"), dict(subtask_id="0", task_id="0", subtask_name="")
+
+
+def gap():
+    """A print from slot 4 is on its way, then the printer is out of reach for an hour."""
+    clear()
+    p, w = printer(weights={"AMS 1 · Slot 4": 100}), watcher()
+    step(p, w, gcode_state="IDLE", ams=U)
+    put_in("AMS 1 · Slot 1", new_spool(remain_pct=100)), put_in("AMS 1 · Slot 4", new_spool(remain_pct=100))
+    p._map_at = time.time()
+    step(p, w, gcode_state="PREPARE", mc_percent=0, ams={**U, "tray_now": "3"}, ams_mapping=[3], **A1)
+    p._map_at = time.time()
+    step(p, w, gcode_state="RUNNING", mc_percent=62, mc_remaining_time=30)
+    p._map_at -= 3600
+    w._last[p.pid]["at"] -= 3600
+    return p, w
+
+
+for state in ("FAILED", "FINISH"):
+    p, w = gap()
+    step(p, w, gcode_state=state, mc_percent=31, mc_remaining_time=40, ams={**U, "tray_now": "255"}, **B1)
+    ok(f"the next print is over already ({state}): nothing of the one before", (bambu.job(p.snapshot())["mapping"], p._used, p.total_min) in (([], set(), None), (None, set(), None)),
+       (bambu.job(p.snapshot())["mapping"], p._used, p.total_min))
+p, w = gap()
+step(p, w, gcode_state="PREPARE", mc_percent=0, ams={**U, "tray_now": "255"}, **NONE)
+step(p, w, gcode_state="PREPARE", mc_percent=0, subtask_name="b")
+step(p, w, gcode_state="RUNNING", mc_percent=1, mc_remaining_time=40, **B1)
+ok("the next print has no name at first: no empty entry for the one before", not prints() and not bambu.job(p.snapshot())["mapping"], prints())
+p, w = gap()
+step(p, w, gcode_state="RUNNING", mc_percent=30, mc_remaining_time=35, ams={**U, "tray_now": "0"}, **NONE)
+step(p, w, gcode_state="RUNNING", mc_percent=31, mc_remaining_time=34, **B1)
+ok("... also while it prints already", not bambu.job(p.snapshot())["mapping"] and p._used == {"AMS 1 · Slot 1"} and round(p.total_min) in (49, 50), (bambu.job(p.snapshot())["mapping"], p._used, p.total_min))
+
+# ------------------------------------------------------------ the slots of a print are not known: only what is certain
+slot = lambda n, color, ams=1: {"name": n, "type": "PLA", "color": color, "ams": ams}
+LOADED = [slot("1", "AE835B"), slot("3", "5E43B7"), slot("Ext", "FF6A13", 0)]
+TWO, ONE = [("PLA", "5E43B7", 48.0), ("PLA", "FF6A13", 29.6)], [("PLA", "FF6A13", 29.6)]
+guess = printerfiles.guess_slots
+ok("one nozzle, two colors: not from the external spool", guess(TWO, LOADED, set()) == {} and guess(TWO, LOADED, {"3"}) == {}, guess(TWO, LOADED, set()))
+ok("... one color can come from it", guess(ONE, LOADED, set()) == {"Ext": 29.6})
+ok("... both from the AMS", guess([TWO[0], ("PLA", "AE835B", 5)], LOADED, set()) == {"3": 48.0, "1": 5})
+ok("two nozzles: one of them can print from its external spool", guess(TWO, [*LOADED, slot("Ext 2", "000000", 0)], set()) == {"3": 48.0, "Ext": 29.6})
 
 # ------------------------------------------------------------ nobody saw how a print ended: not booked, but told, once
 UNSEEN = "PixxelSpool did not see how {0} ended, so it is not booked. Please check what is left on your spools."
@@ -126,6 +170,33 @@ for what, ranout, old, want in (("ran out", True, False, "new"), ("changed by ha
         b = amsmatch.adopt_ams(c, {**t, "printer": p.pid}, c.execute("SELECT product_id FROM spools WHERE id = ?", (a,)).fetchone()[0])["id"]
     now = used(prints()[0])
     ok(f"new spool during a print ({what})", now == ([(a, 60.0), (b, 140.0)] if want == "new" else before) and (want != "none" or now[1][0] is None), (before, now))
+
+# ------------------------------------------------------------ a new Bambu spool was in from the start, and is added only days later
+FULL = dict(tray_info_idx="GFA00", tray_sub_brands="PLA Basic", tray_weight="1000")
+for what, other, want in (("the same spool", CHIP, True), ("another one", "EF" * 16, False)):
+    clear()
+    p, w = printer(weights={S: 200}), watcher()
+    step(p, w, gcode_state="IDLE", ams=unit(tray(0, CHIP, **FULL), *E, bits="1"))
+    for n in ("77", "78"):
+        step(p, w, gcode_state="PREPARE", mc_percent=0, **{**JOB, "subtask_id": n})
+        step(p, w, gcode_state="RUNNING", mc_percent=50)
+        step(p, w, gcode_state="FINISH", mc_percent=100)
+    with db.session(write=True) as c:
+        c.execute("UPDATE prints SET ts = datetime(ts, '-3 days')")
+    before = [used(x) for x in prints()]
+    step(p, w, ams=unit(tray(0, other, remain=60, **FULL), *E, bits="1"))
+    t = next(x for x in p.state["trays"] if x["tray_uuid"] == other)
+    with db.session(write=True) as c:
+        b = amsmatch.adopt_ams(c, {**t, "printer": p.pid}, c.execute("SELECT p.id FROM products p JOIN lines l ON l.id = p.line_id WHERE l.name = 'PLA Basic' LIMIT 1").fetchone()[0])["id"]
+    now = [used(x) for x in prints()]
+    ok(f"added days after its prints: {what}", before == [[(None, 200)]] * 2 and now == [[(b if want else None, 200)]] * 2, (before, now))
+clear()
+p, w = printer(weights={S: 200}), watcher()
+step(p, w, gcode_state="IDLE", ams=unit(tray(0, CHIP, **FULL), *E, bits="1"))
+step(p, w, gcode_state="PREPARE", mc_percent=0, **JOB)
+step(p, w, gcode_state="RUNNING", mc_percent=50, ams=unit(tray(0, "EF" * 16, **FULL), *E, bits="1"))
+step(p, w, gcode_state="FINISH", mc_percent=100)
+ok("two unknown spools one after the other: whose share it is, nobody knows", "tag" not in prints()[0]["detail"][0], prints()[0]["detail"])
 
 # ------------------------------------------------------------ last used: the same answer as looking at every entry
 clear()

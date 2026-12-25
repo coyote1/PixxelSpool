@@ -322,7 +322,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
                 if own:
                     dye.remove(own)
         except Exception as e:
-            logging.getLogger("bambu").warning("Print file %s not sent to the printer: %s", m["name"], e)
+            logging.getLogger("bambu").warning("Print file %s not sent to the printer: %s", m["name"], e or repr(e))
             raise logic.InventoryError("The print file could not be sent to the printer")
         base = remote.rsplit("/", 1)[-1]
         name = base[:-len(".gcode.3mf")] if base.lower().endswith(".gcode.3mf") else base.rsplit(".", 1)[0]

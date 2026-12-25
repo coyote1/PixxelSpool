@@ -110,7 +110,7 @@ def adopt_ams(conn: sqlite3.Connection, tray: dict, product_id: Optional[int] = 
     conn.execute("UPDATE spools SET refill_ask = 1 WHERE id = ? AND is_refill = 1", (sid,))
     shelves.ams_free_slot(conn, sid)
     from . import stats
-    stats.late_spool(conn, sid, tray.get("printer") or "p1", tray.get("name") or "", tray.get("measures") is not False)
+    stats.late_spool(conn, sid, tray.get("printer") or "p1", tray.get("name") or "", uuid, tray.get("measures") is not False)
     return {**logic.get_spool(conn, sid), "linked": linked}
 
 

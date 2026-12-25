@@ -92,6 +92,7 @@ class Watcher(threading.Thread):
         self._seen: dict = {}        # printer -> when it last reported anything
         self._since = time.strftime("%Y-%m-%d %H:%M:%S")
         self._seats: dict = {}       # printer -> AMS slot -> the spools in it during the running print, see _seat()
+        self._tags: dict = {}        # printer -> AMS slot -> the Bambu tag in it during the running print, "" if it changed
         self._task: dict = {}        # printer -> the job _seats belongs to
         self._saved: dict = {}       # printer -> (job, _seats, progress) as last stored, see _save_seats()
         self._outs: dict = {}        # printer -> codes "spool ran out" it shows right now, see _ran_out()
@@ -110,7 +111,7 @@ class Watcher(threading.Thread):
         """A printer was removed: a new one may get the same id and must not take over its print or its messages."""
         with self._lock:
             for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
-                      self._last, self._seen, self._seats, self._task, self._saved, self._outs):
+                      self._last, self._seen, self._seats, self._tags, self._task, self._saved, self._outs):
                 d.pop(pid, None)
         with db.session() as conn:
             conn.execute("DELETE FROM seats WHERE printer = ?", (pid,))
@@ -326,17 +327,21 @@ class Watcher(threading.Thread):
                 with db.session() as conn:
                     stats.missed_prints(conn, b.state.get("trays"))
             self._seats[pid] = self._load_seats(pid, task, j.get("progress") or 0)[0] if prev is None else {}
-            self._task[pid], self._run[pid] = task, run
+            self._task[pid], self._run[pid], self._tags[pid] = task, run, {}
             self._skipped.pop(pid, None)
         if st in BUSY + ENDS and j.get("skipped"):
             self._skipped[pid] = max(self._skipped.get(pid, 0), j["skipped"])
-        if st in BUSY:
+        if st in BUSY and task:         # not yet said which print it is: what is known of the one before stays
             v = self.get_job(pid) or {}
             self._last[pid] = {"raw": raw, "at": time.monotonic(), "pct": j.get("progress") or 0, "two_d": j.get("two_d"), "min": getattr(b, "total_min", None),
                                "jv": {**v, "rows": [{**r, "need_g": (r.get("need_g") or 0) + (r.get("used_g") or 0)} for r in v.get("rows") or []]}}
         if st in BUSY or st in ENDS and prev in BUSY:
             far = 100 if st == "finish" else max(j.get("progress") or 0, self._reached(pid) if st == "failed" else 0)
             self._seat(pid, far)
+            tags = self._tags.setdefault(pid, {})
+            for t in b.state.get("trays") or []:
+                tag = t.get("tray_uuid") or ""
+                tags[t["name"]] = tag if tags.get(t["name"], tag) == tag else ""
             if st != "finish":
                 self._ran_out(pid, hms.ran_out(snap.get("hms")), far, b.state.get("trays") or [], pn)
             self._save_seats(pid, st in BUSY)
@@ -761,6 +766,9 @@ class Watcher(threading.Thread):
             run = last["run"] if last else self._run.get(pid)
             at = (run or {}).get("at") or []
             rows = self._shares(rows, end, seats, at)
+            for r in rows:          # not in storage yet: its share is its own once it is added, see stats.late_spool
+                if not r.get("spool_id") and (tag := (self._tags.get(pid) or {}).get(r.get("slot"))):
+                    r["tag"] = tag
             key, before = f"{task}|{date.today().isoformat()}", self._booked.get(pid)
             if before and run is not None and before[2] is run:     # this look is repeated: the same key, also after midnight
                 key = before[0]

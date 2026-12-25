@@ -52,6 +52,8 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
             detail[-1]["until"] = r["until"]
         if r.get("due", 1) < 1:     # weighed during the print: only this share still had to come off the spool
             detail[-1]["due"] = round(r["due"], 4)
+        if r.get("tag") and not r.get("spool_id"):      # a Bambu spool that is not in storage (yet)
+            detail[-1]["tag"] = r["tag"]
         if r.get("fils"):           # the filaments of the print file printed from this slot: [[id, colour sliced with]]
             detail[-1]["fils"] = r["fils"]
     return detail, round(grams, 1), (round(cost, 2) if known and rows else None)
@@ -118,21 +120,30 @@ def swap_spool(conn: sqlite3.Connection, slot: str, wrong: int, right: Optional[
     learn(conn)
 
 
-def late_spool(conn: sqlite3.Connection, spool_id: int, pid: str, slot: str, measures: bool = True) -> None:
-    """A new spool put in during a print and added only after it: its share, booked without a spool, is its own.
-    Only the last print of this printer, not longer than a day ago, and only a slot that was changed during it."""
+LATE_DAYS = 30
+
+
+def late_spool(conn: sqlite3.Connection, spool_id: int, pid: str, slot: str, tag: str = "", measures: bool = True) -> None:
+    """A new spool in the AMS, added only after it was printed from: its shares, booked without a spool, are its own. Known
+    by its tag; one put in during a print only at the last print of this printer, not longer than a day ago."""
     from . import bambu
     from .amsmatch import use_grams
+    mine: dict = {}         # print -> (its detail, which rows)
+    for r in conn.execute("SELECT id, detail FROM prints WHERE ts >= datetime('now','localtime',?) AND instr(detail, ?)", (f"-{LATE_DAYS} days", f'"tag": "{tag}"')).fetchall() if tag else ():
+        detail = json.loads(r["detail"])
+        mine[r["id"]] = detail, [i for i, d in enumerate(detail) if d.get("tag") == tag and not d.get("spool_id")]
     r = conn.execute("SELECT id, detail FROM prints WHERE (printer = ? OR printer IS NULL) AND ts >= datetime('now','localtime','-1 day') ORDER BY id DESC LIMIT 1", (bambu.name_of(pid),)).fetchone()
     detail = json.loads(r["detail"] or "[]") if r else []
     at = [i for i, d in enumerate(detail) if d.get("slot") == slot]
-    if len(at) < 2 or detail[at[-1]].get("spool_id"):
-        return
-    d = detail[at[-1]] = {**_book(conn, [{**detail[at[-1]], "spool_id": spool_id}])[0][0], "used": 0}
-    if not measures:        # AMS lite: nobody else takes it off
-        d.update(used=1, off=use_grams(conn, spool_id, d["grams"]))
-    costs = [x.get("cost") for x in detail]
-    conn.execute("UPDATE prints SET detail = ?, cost = ? WHERE id = ?", (json.dumps(detail), None if None in costs else round(sum(costs), 2), r["id"]))
+    if len(at) > 1 and not detail[at[-1]].get("spool_id") and not detail[at[-1]].get("tag"):
+        mine[r["id"]] = detail, at[-1:]
+    for pr, (detail, rows) in mine.items():
+        for i in rows:
+            d = detail[i] = {**_book(conn, [{**detail[i], "spool_id": spool_id}])[0][0], "used": 0}
+            if not measures:        # AMS lite: nobody else takes it off
+                d.update(used=1, off=use_grams(conn, spool_id, d["grams"]))
+        costs = [x.get("cost") for x in detail]
+        conn.execute("UPDATE prints SET detail = ?, cost = ? WHERE id = ?", (json.dumps(detail), None if None in costs else round(sum(costs), 2), pr))
 
 
 YIELD_MIN = 3       # so many spools of a line must have run out before they count

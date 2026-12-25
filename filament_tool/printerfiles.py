@@ -57,7 +57,10 @@ def guess_slots(fils: list, loaded: list, used: set) -> dict:
     """Slots for the filaments of a print file when the printer doesn't report the mapping (the A1 only sends it once,
     at the start of a print: lost when PixxelSpool starts later). Only if there is no doubt, otherwise {}.
     fils: [(type, RRGGBB, grams)], loaded: bambu.trays(), used: names of the slots seen feeding the nozzle in this print."""
-    have = [t for t in loaded if t.get("type")]
+    # with one nozzle several filaments come from the AMS, not from the external spool; if it is in use after all, it is
+    # in used and nothing is guessed. Two holders: two nozzles, there it can be one of them
+    ams_only = len(fils) > 1 and sum(t.get("ams") == 0 for t in loaded) < 2
+    have = [t for t in loaded if t.get("type") and not (ams_only and t.get("ams") == 0)]
     if len(fils) == 1 and len(used) == 1:       # one filament and one slot in use: that is the one, whatever its colour
         return {next(iter(used)): fils[0][2]}
     out = {}
