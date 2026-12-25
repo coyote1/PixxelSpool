@@ -5057,6 +5057,5 @@
  "Put your spools into storage": "Guarda tus bobinas",
  "Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.": "PixxelSpool reconoce por sí solo las bobinas de Bambu Lab en el AMS. Las demás las añades a mano: elige línea y color, PixxelSpool busca un hueco.",
  "The AMS does not have the right material for every filament. Tap Start and choose the slots.": "El AMS no tiene el material adecuado para todos los filamentos. Pulsa «Iniciar» y elige los huecos.",
- "The colors do not match the AMS. Tap Start and choose the slots.": "Los colores no coinciden con el AMS. Pulsa «Iniciar» y elige los huecos.",
- "{0} is in this AMS, too. Above {1} it can soften.": "En este AMS también hay {0}. Por encima de {1} puede ablandarse."
+ "The colors do not match the AMS. Tap Start and choose the slots.": "Los colores no coinciden con el AMS. Pulsa «Iniciar» y elige los huecos."
 }

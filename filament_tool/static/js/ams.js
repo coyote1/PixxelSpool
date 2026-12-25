@@ -382,19 +382,15 @@ async function dryDialog(key) {
     return;
   }
   const pre = (printerData?.printers || []).find((p) => p.id === pid)?.ctl?.dry || {}, mats = Object.keys(pre);
-  // several materials: the one that takes the least heat, as planned prints dry (bambu.dry_plan): PLA would soften at the 65 °C of ABS
-  const inside = us.map((t) => `${t.spool?.line || ""} ${t.type || ""}`.toUpperCase().split(/[\s-]+/).find((w) => mats.includes(w))).filter(Boolean)
-    .sort((a, b) => pre[a][ht ? 1 : 0] - pre[b][ht ? 1 : 0]), mat = inside[0] || "PLA";
+  const mat = us.map((t) => `${t.spool?.line || ""} ${t.type || ""}`.toUpperCase().split(/[\s-]+/).find((w) => mats.includes(w))).filter(Boolean)
+    .sort((a, b) => pre[b][ht ? 1 : 0] - pre[a][ht ? 1 : 0])[0] || "PLA";     // the most heat-hungry loaded material wins
   const val = (m) => ({ temp: pre[m]?.[ht ? 1 : 0] ?? 45, hours: pre[m]?.[ht ? 3 : 2] ?? 8 });
   const done = ask(`<div class="ctldlg drydlg"><label class="ctlrow"><span>${esc(L("Material"))}</span><select data-drymat>${mats.map((m) => `<option${m === mat ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
     <label class="ctlrow"><span>${esc(L("Temperature"))}</span><span class="ctlin"><input type="number" inputmode="numeric" data-drytemp min="${inT(35)}" max="${inT(ht ? 85 : 65)}" value="${inT(val(mat).temp)}">${TSYM()}</span></label>
-    <label class="ctlrow"><span>${esc(L("Duration"))}</span><span class="ctlin"><input type="number" inputmode="numeric" data-dryhours min="1" max="24" value="${Math.max(...[mat, ...inside].map((m) => val(m).hours))}">h</span></label>
-    <p class="sub warnc" data-drywarn hidden>${esc(L("{0} is in this AMS, too. Above {1} it can soften.", mat, fmtT(val(mat).temp)))}</p></div>`,
+    <label class="ctlrow"><span>${esc(L("Duration"))}</span><span class="ctlin"><input type="number" inputmode="numeric" data-dryhours min="1" max="24" value="${val(mat).hours}">h</span></label></div>`,
     { block: true, title: L("Dry {0}", tr(u)), ok: L("Start drying") });
   const w = [...document.querySelectorAll(".drydlg")].pop();
-  const warn = () => { w.querySelector("[data-drywarn]").hidden = !inside.length || !(outT(w.querySelector("[data-drytemp]").value) > val(mat).temp + 1); };
-  w.querySelector("[data-drytemp]").oninput = warn;
-  w.querySelector("[data-drymat]").onchange = (e) => { w.querySelector("[data-drytemp]").value = inT(val(e.target.value).temp); w.querySelector("[data-dryhours]").value = val(e.target.value).hours; warn(); };
+  w.querySelector("[data-drymat]").onchange = (e) => { w.querySelector("[data-drytemp]").value = inT(val(e.target.value).temp); w.querySelector("[data-dryhours]").value = val(e.target.value).hours; };
   if (!await done) return;
   const hrs = +w.querySelector("[data-dryhours]").value;
   if (!(hrs >= 1 && hrs <= 24)) return toast(L("Please enter 1 to 24 hours"));     // DRU-6: the field allows more
