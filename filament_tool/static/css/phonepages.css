@@ -38,6 +38,7 @@
   /* prints: the four sums in one line */
   .arckpis.prnkpis { display: flex; justify-content: space-between; gap: 8px; padding: 10px 14px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
   .prnkpis .kpi { padding: 0; background: none; border: 0; min-height: 0; } .prnkpis .kpi > .sub { font-size: 12px; } .prnkpis .kpi > b { font-size: 15px; white-space: nowrap; }
+  @media (max-width: 389px) { .arckpis.prnkpis { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; } }      /* no room for four beside each other */
   /* a color on the shopping list: its state and refill below its number */
   .catsheet .csnoted { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px 10px; padding: 10px 14px; }
   .catsheet .csnoted > .grow { font-weight: 600; } .catsheet .csnoted > .qty { grid-column: 2; grid-row: 1; } .catsheet .csnoted > select { justify-self: end; } .catsheet .csnoted > .rfl { justify-self: start; }
