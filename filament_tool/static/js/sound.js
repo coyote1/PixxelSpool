@@ -81,5 +81,6 @@ function unlockAudio() {   // iOS only allows sound after a touch – play it mu
 function beep(what, force = false) {
   if (!force && pref("sound", "on") !== "on") return Promise.resolve();
   const a = soundOf(SOUNDS[what] ? what : what ? "ok" : "err");
-  try { a.pause(); a.currentTime = 0; a.volume = 1; a.muted = false; return a.play(); } catch (e) { return Promise.reject(e); }
+  // p.catch: nobody touched the page yet, then there is no sound, and no error in the console either
+  try { a.pause(); a.currentTime = 0; a.volume = 1; a.muted = false; const p = a.play(); p?.catch(() => {}); return p; } catch (e) { return Promise.reject(e); }
 }
