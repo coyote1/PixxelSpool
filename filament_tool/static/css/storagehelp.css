@@ -30,8 +30,8 @@
 .cabhelp .hico { flex: none; width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; color: var(--accent-ink);
   background: color-mix(in srgb, var(--accent) 13%, transparent); }
 .cabhelp .hico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-.bklist { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
-.bkitem { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 12px; border-radius: 12px; }
+.bklist { list-style: none; margin: 8px 0 0; padding: 0; overflow: hidden; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); } .bklist li + li .bkitem::before { content: ""; position: absolute; top: 0; left: 46px; right: 0; border-top: 1px solid var(--line); }
+.dlg .bkitem { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 56px; margin: 0; padding: 9px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: left; font-weight: 400; }
 .bkitem .grow { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .bkitem .sub { font-size: 13px; }
 .bkitem .bkico { display: inline-flex; color: var(--quiet); }

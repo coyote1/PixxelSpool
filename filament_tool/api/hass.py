@@ -133,7 +133,8 @@ def _ha_print(e: dict) -> dict:
     """A print of the queue as the integration shows it. held: the colors still have to be assigned by hand, so the button
     "Start next print" can't start it."""
     cols = [str(f.get("color") or "")[:7] for f in e.get("filaments") or []]
-    return {"id": e["id"], "name": e["name"], "plate": e.get("plate"), "grams": e.get("grams"), "minutes": e.get("minutes"),
+    pl = queue.plate_of(e)
+    return {"id": e["id"], "name": e["name"].removesuffix(".gcode.3mf") + pl if pl else e["name"], "plate": e.get("plate"), "grams": e.get("grams"), "minutes": e.get("minutes"),
             "colors": [c for c in cols if re.fullmatch(r"#[0-9A-Fa-f]{6}", c)], "held": bool(e.get("held"))}
 
 

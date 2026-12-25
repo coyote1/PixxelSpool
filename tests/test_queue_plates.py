@@ -3,8 +3,8 @@ import os
 import tempfile
 import zipfile
 from helper import Client, begin, done, notes, ok, print_file
-from filament_tool import archive, db, printqueue
-from filament_tool.api import virtualprinter
+from filament_tool import archive, db, printqueue, settings
+from filament_tool.api import hass, queue as queue_api, virtualprinter
 from filament_tool.main import app
 
 begin(archive=True, update_check=False)
@@ -78,4 +78,10 @@ ok("and the message says so", ("Received from the slicer: {0}. Its {1} plates ar
 ok("print command: its plate", slicer(several(4), 3) == [(3, 1)])
 ok("print command with a plate that is not there: the first one", slicer(several(4), 7) == [(1, 1)])
 ok("a single plate as before", slicer(print_file().getvalue(), None) == [(1, 1)])
+settings.save({"lang": "de"})
+ok("name with its plate, in the language of the app", queue_api.plate_of({"plate": 2, "plates": 3}) == " · Platte 2" and queue_api.plate_of({"plate": 1, "plates": 1}) == "")
+ha = hass._ha_print({"id": 1, "name": "Dragon.gcode.3mf", "plate": 2, "plates": 3})
+ok("Home Assistant: the next print says which plate", ha["name"] == "Dragon · Platte 2" and hass._ha_print({"id": 1, "name": "Dragon.gcode.3mf", "plate": 1, "plates": 1})["name"] == "Dragon.gcode.3mf", ha)
+r = web.post("/api/queue/next", json={"printer": "none"})
+ok("why it does not start, in the language of the app", r.status_code == 409 and "Drucker" in r.text, (r.status_code, r.text[:200]))
 done()

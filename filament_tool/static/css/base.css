@@ -21,6 +21,8 @@
           --accent: #4c8dff; --accent-ink: #7aaaff; --accent-fill: #1f6feb; --on-state: #1d1d1b; --good: #3fb950; --warn: #e3a32b; --warn-ink: var(--warn); --bad: #ff6b6b; --empty: #2b2a27; color-scheme: dark; }
 :root[data-theme="light"] { color-scheme: light; }
 * { box-sizing: border-box; }
+/* numbers are typed, or changed with − and + beside the field: no small arrows of the browser (Safari shows them all the time) */
+input[type=number] { -moz-appearance: textfield; appearance: textfield; } input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 input::placeholder, textarea::placeholder { color: var(--quiet); opacity: 1; }
 body { margin: 0; font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
        background: var(--bg); color: var(--ink); }

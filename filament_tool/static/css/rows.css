@@ -66,7 +66,7 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 .rgcustom .dayin, label > .dayin { padding: 0 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); } .dayin:focus-within { box-shadow: 0 0 0 2px var(--accent); } .ordnew .kin .dayin:focus-within { box-shadow: none; }
 .optnote { padding: 8px 14px 12px; } .optnote[hidden] { display: none; }
 .offrow select:not([multiple], [size]) { max-width: none !important; }
-.ordnew .kin input[type=number] { appearance: textfield; -moz-appearance: textfield; } .ordnew .kin input[type=number]::-webkit-inner-spin-button { display: none; }
+
 .clockdlg input[type=number] { min-height: 36px; padding: 4px 10px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: inherit; font-size: 16px; }
 
 /* ---- a list of colors or spools to choose from (colorlist.js) */
@@ -100,7 +100,7 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 /* ---- a number with − and + in a row */
 .formcard .cestep { flex: none; height: 36px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }
 .formcard .cestep button { flex: none; width: 40px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-size: 19px; font-weight: 400; } @media (hover: hover) { .formcard .cestep button:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
-:is(#tools, .dlg, #wizard, #panel) .formcard .cestep input[type="number"] { flex: none; width: 34px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0 !important; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: right; -moz-appearance: textfield; appearance: textfield; font-variant-numeric: tabular-nums; }
+:is(#tools, .dlg, #wizard, #panel) .formcard .cestep input[type="number"] { flex: none; width: 34px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0 !important; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
 .formcard .cestep input:last-of-type:not(:has(+ .ceunit)) { text-align: center !important; } .ceunit { align-self: center; min-width: 22px; margin: 0 0 0 3px; color: var(--quiet); font-size: 15px; font-style: normal; }
 .drydlg .dryhint { margin: 8px 4px 0; } .drydlg > .seg.ctlseg { margin-bottom: 6px; } .kvaldlg > .sub { margin: 8px 4px 0; }
 
@@ -108,7 +108,7 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 .ueditor { padding: 0; border: 0; gap: 10px; } .ucard { overflow: hidden; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .ueditor .urows { display: block; } .ueditor .urow { position: relative; gap: 10px; min-height: 48px; padding: 4px 6px 4px 14px; box-sizing: border-box; } .ueditor .urow > span:not(.swatch) { color: var(--quiet); margin-left: -6px; }
 .ueditor .urow + .urow, .ucard > .uline { border-top: 1px solid var(--line); } .ueditor .urow .swatch { flex: none; width: 22px; height: 22px; margin: 0; }
-.dlg .ueditor .urow select, .ueditor .urow select { min-height: 36px; margin: 0; padding-left: 0; border: 0; background-color: transparent; box-shadow: none; text-overflow: ellipsis; } .dlg .ueditor .urow input, .ueditor .urow input { width: 62px; padding: 4px 0; border: 0; background: none; box-shadow: none; text-align: right; -moz-appearance: textfield; appearance: textfield; } .ueditor .urow input::-webkit-inner-spin-button { display: none; }
+.dlg .ueditor .urow select, .ueditor .urow select { min-height: 36px; margin: 0; padding-left: 0; border: 0; background-color: transparent; box-shadow: none; text-overflow: ellipsis; } .dlg .ueditor .urow input, .ueditor .urow input { width: 62px; padding: 4px 0; border: 0; background: none; box-shadow: none; text-align: right; }
 .ueditor .urow [data-urm] { flex: none; width: 36px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--quiet); font-size: 18px; box-shadow: none; }
 .ucard > .uline { display: flex; align-items: center; width: 100%; min-height: 48px; margin: 0; padding: 0 14px; box-sizing: border-box; border-width: 1px 0 0; border-radius: 0; background: none; box-shadow: none; color: var(--accent-ink); font: inherit; font-size: 15px; font-weight: 400; text-align: left; cursor: pointer; }
 
@@ -144,7 +144,7 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 /* ---- prices and discount steps: the value stands in its row, a tap changes it */
 .optwin .optgrid.prices input, .optwin .bulktiers input { min-height: 36px; padding: 4px 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: right; font-size: 16px; font-variant-numeric: tabular-nums; } .optwin .optgrid.prices > .inline { gap: 4px; color: var(--quiet); }
 .optwin :is(.optgrid.prices, .bulktiers) input:focus { outline: 0 !important; color: var(--accent-ink); } .optwin .optgrid.prices > .inline:has(input:focus) { box-shadow: 0 2px 0 -.500px var(--accent); }
-.optwin .bulktiers { display: block; padding: 0; border: 0; } .optwin .bulktiers .optrow { min-height: 48px; padding: 4px 8px 4px 14px; border-top: 1px solid var(--line); } .optwin .bulktiers .btfrom input { width: 34px; text-align: center; font-weight: 600; -moz-appearance: textfield; appearance: textfield; } .bulktiers input::-webkit-inner-spin-button { display: none; }
+.optwin .bulktiers { display: block; padding: 0; border: 0; } .optwin .bulktiers .optrow { min-height: 48px; padding: 4px 8px 4px 14px; border-top: 1px solid var(--line); } .optwin .bulktiers .btfrom input { width: 34px; text-align: center; font-weight: 600; }
 .optwin .bulktiers .inline { display: flex; align-items: center; gap: 4px; padding: 0; color: var(--quiet); } .optwin .bulktiers .inline input { width: 52px; } .optwin .bulktiers .inline button { flex: none; width: 36px; min-height: 36px; margin: 0 0 0 4px; padding: 0; background: none; color: var(--quiet); font-size: 18px; }
 .parceldlg > .formcard { margin-top: 14px; }
 
@@ -162,12 +162,12 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 
 /* ---- lines of an order: the number with − and +, the price without a frame, a line that is not ticked steps back */
 .ordnew .orditems .cestep { flex: none; height: 34px; border-radius: 11px; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; } .ordnew .orditems .cestep button { flex: none; width: 34px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-size: 18px; font-weight: 400; }
-:is(#tools, .dlg).ordnew .orditems .ordf .cestep input.oq.oq { width: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: center; font-weight: 600; font-size: 16px; -moz-appearance: textfield; appearance: textfield; outline: 0 !important; }
+:is(#tools, .dlg).ordnew .orditems .ordf .cestep input.oq.oq { width: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: center; font-weight: 600; font-size: 16px; outline: 0 !important; }
 .ordnew .orditems > li > :is(.ordf, .ordgrip) { transition: opacity .2s; } .ordnew .orditems > li:has(> .ordchk > input:not(:checked)) > .ordf { opacity: .4; }
 .ordnew .orditems .ometa .rfl:not(.on) { border: 1px solid transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--quiet); }
 .ordnew .ordkpis:has(.kin) > .kpi:has(> b + small) > .sub:first-child { flex: 1 1 auto; } .ordnew .ordkpis:has(.kin) > .kpi:has(> b + small) { gap: 6px; } .ordnew .ordkpis:has(.kin) > .kpi.kpi > small { color: var(--quiet); font-weight: 400 !important; }
 .brandwin .formcard + .formcard { margin-top: 12px; } .brandwin .formcard:first-of-type { margin-top: 8px; } .dlg.gapask .dlgpick { margin-bottom: 0; } .dlg.gapask > .actions:not(:has(button)) { display: none; }
-.dlg.brandwin .formcard .optrow { flex-wrap: nowrap; } .dlg.brandwin .formcard .inline { flex: none; gap: 5px; color: var(--quiet); } :is(#tools, .dlg).brandwin :is(.formcard, #haConn) .inline input:is(#bfNet, #bfSpool, #bfPrice, #bfDryT, #bfDryH) { flex: none; width: 74px; max-width: 74px; min-height: 36px; padding: 4px 0; background: none; font-size: 16px; text-align: right; -moz-appearance: textfield; appearance: textfield; } :is(#tools, .dlg).brandwin :is(.formcard, #haConn) .optrow .inline input:is(#bfDryT, #bfDryH) { width: 36px; } .brandwin input::-webkit-inner-spin-button { display: none; }
+.dlg.brandwin .formcard .optrow { flex-wrap: nowrap; } .dlg.brandwin .formcard .inline { flex: none; gap: 5px; color: var(--quiet); } :is(#tools, .dlg).brandwin :is(.formcard, #haConn) .inline input:is(#bfNet, #bfSpool, #bfPrice, #bfDryT, #bfDryH) { flex: none; width: 74px; max-width: 74px; min-height: 36px; padding: 4px 0; background: none; font-size: 16px; text-align: right; } :is(#tools, .dlg).brandwin :is(.formcard, #haConn) .optrow .inline input:is(#bfDryT, #bfDryH) { width: 36px; }
 
 /* ---- stocktaking: where you are, what to do, the spool with its two answers large; the ways round it stay quiet */
 .auditnow { padding: 16px; border: 0; } .auditprog { align-items: baseline; } .auditprog .auditat { font-size: 18px; } .auditnow .audithint { margin: 10px 0 0; line-height: 1.45; } .auditnow .bar { height: 5px; margin: 10px 0 0; } .auditnow .bar i { transition: width .35s ease; }

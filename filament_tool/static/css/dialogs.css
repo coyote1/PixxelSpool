@@ -26,8 +26,8 @@
 .dlg.warn.red h3, .dlg.warn.red .dlgwarn { color: var(--bad); }
 .dlg.warn.red .dlgwarn { background: color-mix(in srgb, var(--bad) 14%, transparent); }
 /* the quiet answers are tinted: on the solid window glass would be white on white */
-:root .dlg > .actions > button:not(.primary, .solid, .warnbtn) { background: var(--lg-track); border-color: transparent; box-shadow: none; }
-:root .dlg > .actions > button.danger:not(.solid) { background: color-mix(in srgb, var(--bad) 9%, transparent); }
+:root .dlg .actions > button:not(.primary, .solid, .warnbtn, .linkbtn) { background: var(--lg-track); border-color: transparent; box-shadow: none; }
+:root .dlg .actions > button.danger:not(.solid) { background: color-mix(in srgb, var(--bad) 9%, transparent); }
 .dlg [data-dok]:disabled { opacity: .5; cursor: not-allowed; }
 .dlg button.warnbtn { background: #a86400 !important; color: #fff !important; border-color: #a86400 !important; }
 /* three answers: one below the other, the likely one on top */
@@ -52,7 +52,7 @@
 .dlg.askdlg.simple .actions:has(> button:nth-of-type(3)) { grid-auto-flow: row; }   /* three or more answers: one under the other */
 .dlg.askdlg.simple .actions:has(> button:nth-of-type(3)) > [data-dc] { order: 2; }   /* "Cancel" last, not between the answers */
 .dlg .dlgpick { display: grid; gap: 10px; margin-bottom: 20px; }
-.dlg .dlgpick button { display: flex; align-items: center; justify-content: center; min-height: 46px; margin: 0; border-radius: 14px; font-weight: 600; }
+.dlg .dlgpick button { display: flex; align-items: center; justify-content: center; min-height: 48px; margin: 0; border-radius: 14px; border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; font-weight: 600; }
 .dlg .dlgpick button.on { background: var(--accent-fill); border-color: transparent; color: var(--on-fill); }
 .dlg .dlgpick button.on::after { content: "✓"; margin-left: 8px; }
 /* a choice with a line of text below (and a "recommended" mark) */

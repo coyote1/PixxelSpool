@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from .. import archive, bambu, db, logic, planned, planned_check, printqueue, settings, startcmd
+from .. import archive, bambu, db, logic, planned, planned_check, printqueue, push, settings, startcmd
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import control, printfiles, signin
@@ -254,10 +254,18 @@ def queue_next_start(payload: dict = Body()):
     integration."""
     if "start_next" in (settings.load().get("ha_off") or []):     # the entity switched off in Options › Home Assistant
         raise logic.InventoryError("“Start next print” is switched off in PixxelSpool (Options › Devices and connections › Home Assistant)")
-    return {"ok": True, "name": start_next(str(payload.get("printer") or ""))}
+    try:
+        return {"ok": True, "name": start_next(str(payload.get("printer") or ""))}
+    except logic.InventoryError as e:       # Home Assistant shows it as it comes
+        raise logic.InventoryError(push._tr(str(e))) from e
 
 
-def queue_next(pid: str) -> Optional[str]:
+def plate_of(e: dict) -> str:
+    """What follows the name when the file of this entry has several plates (" · Plate 2"): they all have the same name."""
+    return " · " + push._tr("Plate {0}").format(e["plate"]) if (e.get("plates") or 0) > 1 else ""
+
+
+def queue_next(pid: str) -> Optional[tuple]:
     """The name of the print that comes next on this printer (for the notice when a print has finished)."""
     try:
         v = view()
@@ -265,4 +273,4 @@ def queue_next(pid: str) -> Optional[str]:
         return None
     nid = next((p["next"] for p in v["printers"] if p["id"] == pid), None)
     e = next((x for x in v["entries"] if x["id"] == nid), None)
-    return e["name"] if e else None     # printers a print file is being sent to right now (archive_print)
+    return (e["name"], plate_of(e)) if e else None     # printers a print file is being sent to right now (archive_print)

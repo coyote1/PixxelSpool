@@ -86,7 +86,7 @@ a_print("FAILED")
 ok("failed: one, at once", len(sent) == 1 and rows("secs IS NULL") == [], sent)
 later(3000, bed_temper=20)
 ok("failed: no second one", len(sent) == 1)
-next_up[0] = "Holder.gcode.3mf"
+next_up[0] = ("Holder.gcode.3mf", "")
 a_print()
 ok("queue: not at once, in the bell", len(sent) == 1 and "Holder" in bell()["args"], sent)
 later(1500, bed_temper=34)

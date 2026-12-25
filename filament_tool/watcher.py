@@ -532,7 +532,7 @@ class Watcher(threading.Thread):
         except Exception:
             return ""
         from . import jobnames
-        return nxt and (jobnames.shown(nxt.rsplit(".gcode.3mf", 1)[0].rsplit(".3mf", 1)[0]) or nxt) or ""
+        return nxt and (jobnames.shown(nxt[0].rsplit(".gcode.3mf", 1)[0].rsplit(".3mf", 1)[0]) or nxt[0]) + nxt[1] or ""
 
     def _queue_note(self, pid: str, task: str, pn: str) -> bool:
         """The printer is free and the print queue has something for it: say what, to start it once the plate is
