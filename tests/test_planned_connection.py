@@ -112,7 +112,7 @@ def meanwhile():
         printerfiles.upload_print_file = up
         go()
         printfiles._noz_fits = fits
-        ok("changed meanwhile: " + n, not t.sent and row(q) and why() == planned.NO_MATCH, (len(t.sent), why()))
+        ok("changed meanwhile: " + n, not t.sent and row(q) and (why().startswith("Sliced for") if n == "nozzle" else why() == planned.NO_MATCH), (len(t.sent), why()))
 
 
 def restarted():

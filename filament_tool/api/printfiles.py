@@ -326,7 +326,9 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             raise logic.InventoryError("A print file is on its way to this printer already")
         if _printed_last(t, plan) != before:      # something was printed while the file was on its way: it may lie on the build plate
             raise logic.InventoryError(planned.NOT_CLEAR)
-        if _inside(t, picked.values()) != inside or not _noz_fits(m, t):      # a spool or the nozzle was changed meanwhile
+        if not _noz_fits(m, t):      # the nozzle was changed meanwhile
+            raise logic.InventoryError(_noz_why(m))
+        if _inside(t, picked.values()) != inside:       # … or a spool
             raise logic.InventoryError(planned.NO_MATCH)
         if plan and (why := planned.not_now(plan)):
             raise logic.InventoryError(why)
