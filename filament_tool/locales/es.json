@@ -66,7 +66,7 @@
  "A slot holds another material than the print file asks for": "Una ranura tiene un material distinto al del archivo de impresión",
  "A spool is already assigned to this AMS slot": "Ya hay una bobina asignada a esta ranura del AMS",
  "A spool of it is on the way.": "Una bobina ya está en camino.",
- "A spool of this type is already in storage, and there is no reserve for further spools.": "Ya hay una bobina de este tipo en el almacén y no hay reserva para más bobinas.",
+ "This color is already in storage, and there is no reserve for further spools. In the storage settings you can add a reserve or allow several spools of a color.": "Este color ya está en el almacén y no hay reserva para más bobinas. En los ajustes del almacén puedes añadir una reserva o permitir varias bobinas del mismo color.",
  "A spool of {0} is already on {1}. Each color has one place in the storage, more spools go in the reserve.": "Ya hay una bobina de {0} en {1}. Cada color tiene un hueco en el almacén, las demás bobinas van a la reserva.",
  "A stock check is running. Finish or cancel it first.": "Hay una revisión de inventario en curso. Termínala o cancélala primero.",
  "A storage is any place where your spools have a fixed spot: a cabinet, a shelf unit, a rod on the wall or a stack of boxes. You choose the name.": "Un almacén es cualquier sitio donde tus bobinas tienen un lugar fijo: un armario, una estantería, una barra en la pared o una pila de cajas. El nombre lo eliges tú.",
@@ -5051,5 +5051,9 @@
  "Not now?": "¿Ahora no?",
  "Close it. The device waits under Options › Devices and connections.": "Ciérrala. El dispositivo espera en Opciones › Dispositivos y conexiones.",
  "Never in the way": "Nunca molesta",
- "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool solo busca mientras está abierto y espera a que termines lo que haces."
+ "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool solo busca mientras está abierto y espera a que termines lo que haces.",
+ "Add a spool": "Añadir una bobina",
+ "It all starts here: add a spool by hand. Bambu Lab spools in the AMS are recognized automatically.": "Todo empieza aquí: añade una bobina a mano. PixxelSpool reconoce por sí solo las bobinas de Bambu Lab en el AMS.",
+ "Put your spools into storage": "Guarda tus bobinas",
+ "Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.": "PixxelSpool reconoce por sí solo las bobinas de Bambu Lab en el AMS. Las demás las añades a mano: elige línea y color, PixxelSpool busca un hueco."
 }

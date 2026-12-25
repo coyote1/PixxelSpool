@@ -66,7 +66,7 @@
  "A slot holds another material than the print file asks for": "Een plek bevat ander materiaal dan het printbestand vraagt",
  "A spool is already assigned to this AMS slot": "Er is al een spoel toegewezen aan deze AMS-plek",
  "A spool of it is on the way.": "Er is een spoel onderweg.",
- "A spool of this type is already in storage, and there is no reserve for further spools.": "Er ligt al een spoel van dit type in de opslag en er is geen reserve voor extra spoelen.",
+ "This color is already in storage, and there is no reserve for further spools. In the storage settings you can add a reserve or allow several spools of a color.": "Deze kleur ligt al in de opslag en er is geen reserve voor extra spoelen. In de opslaginstellingen kun je een reserve toevoegen of meerdere spoelen van dezelfde kleur toestaan.",
  "A spool of {0} is already on {1}. Each color has one place in the storage, more spools go in the reserve.": "Er ligt al een spoel {0} op {1}. Elke kleur heeft één plek in de opslag, extra spoelen gaan in de reserve.",
  "A stock check is running. Finish or cancel it first.": "Er loopt een voorraadcontrole. Rond die eerst af of breek hem af.",
  "A storage is any place where your spools have a fixed spot: a cabinet, a shelf unit, a rod on the wall or a stack of boxes. You choose the name.": "Een opslag is elke ruimte waar je spoelen een vaste plek hebben: een kast, een stellingkast, een stang aan de muur of een stapel dozen. Jij kiest de naam.",
@@ -5051,5 +5051,9 @@
  "Not now?": "Nu even niet?",
  "Close it. The device waits under Options › Devices and connections.": "Sluit hem. Het apparaat wacht onder Opties › Apparaten en verbindingen.",
  "Never in the way": "Nooit in de weg",
- "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool zoekt alleen zolang het open is en wacht tot je klaar bent met waar je mee bezig bent."
+ "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool zoekt alleen zolang het open is en wacht tot je klaar bent met waar je mee bezig bent.",
+ "Add a spool": "Spoel toevoegen",
+ "It all starts here: add a spool by hand. Bambu Lab spools in the AMS are recognized automatically.": "Hier begint alles: voeg een spoel met de hand toe. Bambu Lab-spoelen in de AMS herkent PixxelSpool vanzelf.",
+ "Put your spools into storage": "Leg je spoelen in de opslag",
+ "Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.": "Bambu Lab-spoelen in de AMS herkent PixxelSpool vanzelf. Alle andere voeg je met de hand toe: kies lijn en kleur, PixxelSpool vindt een plek."
 }

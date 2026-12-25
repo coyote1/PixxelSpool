@@ -66,7 +66,7 @@
  "A slot holds another material than the print file asks for": "In einem Platz steckt anderes Material, als die Druckdatei braucht",
  "A spool is already assigned to this AMS slot": "Diesem AMS-Platz ist schon eine Rolle zugeordnet",
  "A spool of it is on the way.": "Eine Rolle davon ist unterwegs.",
- "A spool of this type is already in storage, and there is no reserve for further spools.": "Diese Farbe liegt schon im Lager, und es gibt keine Reserve.",
+ "This color is already in storage, and there is no reserve for further spools. In the storage settings you can add a reserve or allow several spools of a color.": "Diese Farbe liegt schon im Lager, und es gibt keine Reserve. In den Lager-Einstellungen kannst du eine Reserve anlegen oder mehrere Rollen derselben Farbe erlauben.",
  "A spool of {0} is already on {1}. Each color has one place in the storage, more spools go in the reserve.": "Eine Rolle {0} liegt schon auf {1}. Jede Farbe hat einen Platz im Lager, weitere Rollen kommen in die Reserve.",
  "A stock check is running. Finish or cancel it first.": "Ein Inventur-Abgleich läuft. Schließ ihn erst ab oder brich ihn ab.",
  "A storage is any place where your spools have a fixed spot: a cabinet, a shelf unit, a rod on the wall or a stack of boxes. You choose the name.": "Ein Lager ist jeder Ort, an dem deine Rollen einen festen Platz haben: ein Schrank, ein Regal, eine Stange an der Wand oder ein Stapel Boxen. Den Namen wählst du selbst.",
@@ -5051,5 +5051,9 @@
  "Not now?": "Gerade nicht?",
  "Close it. The device waits under Options › Devices and connections.": "Schließ sie. Das Gerät wartet unter Optionen › Geräte und Verbindungen.",
  "Never in the way": "Nie im Weg",
- "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool sucht nur, solange es offen ist, und wartet, bis du mit dem Rest fertig bist."
+ "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool sucht nur, solange es offen ist, und wartet, bis du mit dem Rest fertig bist.",
+ "Add a spool": "Rolle anlegen",
+ "It all starts here: add a spool by hand. Bambu Lab spools in the AMS are recognized automatically.": "Hier fängt alles an: Leg eine Rolle von Hand an. Bambu-Lab-Rollen im AMS erkennt PixxelSpool von selbst.",
+ "Put your spools into storage": "Rollen einlagern",
+ "Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.": "Bambu-Lab-Rollen im AMS erkennt PixxelSpool von selbst. Alle anderen legst du von Hand an: Linie und Farbe wählen, PixxelSpool findet einen Platz."
 }

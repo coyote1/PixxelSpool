@@ -51,6 +51,8 @@ async function printAgain(sha, pre = {}) {
   // ARC-2: the same material as the server takes it (archive._same_type): PLA fits PLA Matte, PLA Matte not PLA Silk
   const sameType = (a, b) => { const x = String(a || "").toUpperCase().replace(/-/g, " ").split(/\s+/).filter(Boolean), y = String(b || "").toUpperCase().replace(/-/g, " ").split(/\s+/).filter(Boolean);
     return !!(x.length && y.length && x[0] === y[0] && (x.length === 1 || y.length === 1 || x.join(" ") === y.join(" "))); };
+  // a line of another brand starts with its name: "eSun PLA+" is PLA
+  const lineMat = (l) => { const w = String(l || "").replace(/\+/g, " ").split(/\s+/).filter(Boolean); return w.slice(Math.max(0, w.findIndex((x) => tidyMat(x)))).join(" "); };
   // another material altogether: its temperatures are fixed in the file, so it cannot be chosen (archive.wrong_material)
   const wrongMat = (fe, s) => { const w = (x) => String(x || "").toUpperCase().split(/[-\s]+/).filter(Boolean)[0]; return !!s && !!w(fe.type) && !!w(s.type) && w(fe.type) !== w(s.type); };
   const slotOpts = (p, fe) => {
@@ -70,7 +72,7 @@ async function printAgain(sha, pre = {}) {
     for (const fe of fils) {
       let best = null;
       for (const r of rows) {
-        const d = sameType(fe.type, r.line) ? dist(fe.color, r.hex) : 99;
+        const d = sameType(fe.type, lineMat(r.line)) ? dist(fe.color, r.hex) : 99;
         const sc = d + 10 * Math.abs(fe.grams - r.grams) / Math.max(fe.grams, r.grams, 1);
         if (d <= 25 && (!best || sc < best[0])) best = [sc, r];
       }
@@ -108,7 +110,7 @@ async function printAgain(sha, pre = {}) {
   };
   // not in the AMS: a spool of it in the storage or in another printer's AMS (the one of last time first, then the same
   // product, then the closest color)
-  const inStore = (fe, lt) => allSpools().filter((sp) => (sp.ams_slot ? sp.printer_id && sp.printer_id !== st.printer : sp.slot_id) && sp.status !== "empty" && sameType(fe.type, sp.line))
+  const inStore = (fe, lt) => allSpools().filter((sp) => (sp.ams_slot ? sp.printer_id && sp.printer_id !== st.printer : sp.slot_id) && sp.status !== "empty" && sameType(fe.type, lineMat(sp.line)))
     .map((sp) => ({ sp, d: lt && sp.id === lt.spool_id ? -2 : lt && sp.product_id === lt.product_id ? -1 : dist(fe.color, sp.hex) }))
     .filter((x) => x.d <= RP_TOL).sort((a, b) => a.d - b.d)[0]?.sp;
   // is the filament in the chosen slot enough? The same rule as while printing (main._job_view); nothing when it is

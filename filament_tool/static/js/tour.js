@@ -3,7 +3,8 @@
 // A few spotlights on the main parts of the screen. Each step names candidate elements; the first visible one is
 // highlighted, so the tour fits every navigation layout (hamburger, top bar, tab row).
 const TOUR = [
-  { sel: ["#stripbar .srreader", `#strip [data-strip="${SR_READER}"]`, "#panel"], title: "Place a spool", text: "It all starts here: place a spool on the reader. PixxelSpool recognizes it and shows you where it belongs." },
+  { sel: ["#stripbar .srreader", `#strip [data-strip="${SR_READER}"]`, "#panel"], title: "Place a spool", text: "It all starts here: place a spool on the reader. PixxelSpool recognizes it and shows you where it belongs.",
+    byhand: { title: "Add a spool", text: "It all starts here: add a spool by hand. Bambu Lab spools in the AMS are recognized automatically." } },      // no reader
   { sel: ["#stripbar .srprinter", "#strip .srprinter"], title: "Your printers", text: "The ring shows how far the print is. Tap it for the print, the camera and the AMS." },      // only with a printer
   { sel: ["header .search"], title: "Search", text: "Type a color, number, line or place, and you instantly see where the matching spool is." },
   { sel: ["#cabs .slot", "#cabs"], row: true, title: "Your storage", text: "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Storage › Add spool manually." },
@@ -62,7 +63,7 @@ function tourGo(d) {
   if (i < 0) i = tour.i;
   if (i >= TOUR.length) return endTour();
   tour.i = i;
-  const st = TOUR[i], b = tour.box;
+  const st = noReader() && TOUR[i].byhand || TOUR[i], b = tour.box;
   b.querySelector(".tourtip b").textContent = L(st.title);
   b.querySelector(".tourtip p").textContent = L(st.text);
   const shown = TOUR.map((s, k) => k).filter((k) => tourTarget(TOUR[k])), last = i === shown[shown.length - 1];   // dots only for parts this layout shows
@@ -70,7 +71,7 @@ function tourGo(d) {
   b.querySelector(".tourskip").textContent = L("Skip");
   b.querySelector(".tourskip").hidden = last;
   b.querySelector(".tournext").textContent = last ? L("Finished") : L("Next");
-  const el = tourTarget(st), r = el.getBoundingClientRect(), head = tourHead(el);
+  const el = tourTarget(TOUR[i]), r = el.getBoundingClientRect(), head = tourHead(el);
   if (r.height > innerHeight - head - 24) scrollBy({ top: r.top - head - 16, behavior: "smooth" });      // taller than the page: from its top
   else if (r.top < head || r.bottom > (strip.phone() && !el.closest("#stripbar, .tabbar, header") ? strip.el.bar.offsetTop - 8 : innerHeight)) el.scrollIntoView({ block: "center", behavior: "smooth" });
   placeTour(); setTimeout(placeTour, 400);
@@ -141,16 +142,16 @@ async function phoneTip() {
 // after the first tour: a hint on the bulk inventory for everyone with many spools to put away
 async function batchHint() {
   document.body.classList.remove("hintdue");   // its window is open from here on, which holds the questions back by itself
-  const step = (n, t) => `<li><span class="bhn">${n}</span>${t}</li>`;
+  const step = (n, t) => `<li><span class="bhn">${n}</span>${t}</li>`, none = noReader();      // without a reader there is nothing to scan with
   const r = await ask(`<div class="bhint"><span class="bhico" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 13 9 5 9-5"/></svg></span>
-    <h3>${L("Many spools to put away?")}</h3>
-    <p class="sub">${L("The bulk inventory saves you the work: scan all spools one after the other, PixxelSpool then suggests a slot for each.")}</p>
+    <h3>${none ? L("Put your spools into storage") : L("Many spools to put away?")}</h3>
+    ${none ? `<p class="sub">${L("Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.")}</p>` : `<p class="sub">${L("The bulk inventory saves you the work: scan all spools one after the other, PixxelSpool then suggests a slot for each.")}</p>
     <ol class="bhsteps">${step(1, L("Scan all spools"))}${step(2, L("Check the suggested slots"))}${step(3, L("Put them away"))}</ol>
     <div class="bhtips"><p>${T("batchLogo")}</p><p>${T("batchTip")}</p></div>
-    <p class="sub bhlater">${L("You find it later under Options › Storage › Bulk inventory.")}</p>
+    <p class="sub bhlater">${L("You find it later under Options › Storage › Bulk inventory.")}</p>`}
     ${allSpools().length ? "" : `<p class="sub bhimp">${L("Already listed in another program?")} <button type="button" class="linkbtn" data-dx="0">${L("Import data")}</button></p>`}</div>`,
-    { block: true, ok: T("batchStart"), cancel: L("Later"), extra: [{ label: L("Import data"), value: "import", hidden: true }] });
-  if (r === true) manyStart();
+    { block: true, ok: none ? L("Add manually") : T("batchStart"), cancel: L("Later"), extra: [{ label: L("Import data"), value: "import", hidden: true }] });
+  if (r === true) none ? openOpt("manualtool") : manyStart();
   if (r === "import") openOpt("spoolmantool");
 }
 $("#touropen").onclick = () => startTour();

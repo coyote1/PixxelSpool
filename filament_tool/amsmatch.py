@@ -136,7 +136,7 @@ def assign_candidates(conn: sqlite3.Connection, tray: dict, refill: bool = False
     for r in rows:
         uid = r["tray_uid"] or ""
         r["chip"] = bool(uid) and not uid.startswith("NFC-")
-        r["same"] = bool(typ) and typ in (r["line"] or "").upper().replace("-", " ").split(" ")
+        r["same"] = bool(typ) and typ in (r["line"] or "").upper().replace("-", " ").replace("+", " ").split(" ")      # "eSun PLA+" is PLA
         r["dist"] = _hex_dist(r["hex"] or "", hexc)
     if refill:
         for r in rows:
