@@ -264,14 +264,14 @@ function closeWizard(animate = false) {
 // one step at a time: a second tap on "Next" while a step still checks, asks ("Continue without a reader?") or
 // finishes would stack the question again or run the finish twice
 let wizBusy = false;
-async function wizGo(d) {
+async function wizGo(d, skip) {
   if (wizBusy) return;
   wizBusy = true;
-  try { await wizStep(d); } finally { wizBusy = false; }
+  try { await wizStep(d, skip); } finally { wizBusy = false; }
 }
-async function wizStep(d) {
+async function wizStep(d, skip) {      // skip: the step is left out, nothing of it is checked or saved
   const st = WIZ[wiz.i];
-  if (d > 0 && st.check && !(await st.check())) return;
+  if (d > 0 && !skip && st.check && !(await st.check())) return;
   st.leave?.();
   if (d > 0 && st.finish) {
     document.body.classList.add("hintdue");   // the AMS questions wait for the tour and its hint (busyForAsk)
