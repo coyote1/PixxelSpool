@@ -131,7 +131,7 @@ function bindStat(tab) {
   const tap = (sel, fn) => root.querySelectorAll(sel).forEach((b) => (b.onclick = b.onkeydown = (e) => { if (e.type === "keydown" && e.key !== "Enter" && e.key !== " ") return; e.preventDefault(); fn(b.dataset, b); }));
   tap("[data-stfil]", (x) => openColor(+x.stfil));
   tap("[data-stprn]", (x) => { statPrinter = x.stprn; setPref("statPrinter", statPrinter); loadStatsView(); window.scrollTo({ top: 0, behavior: calmOn() ? "auto" : "smooth" }); });      // the choice shows at the top
-  tap("[data-stproj]", (x) => { arcPrn = ""; arcQ = x.stproj; openPrints("log"); const q = document.querySelector("[data-arcq]"); if (q) q.value = arcQ; loadPrnLog(false, true); });
+  tap("[data-stproj]", (x) => { arcPrn = ""; arcQ = `"${x.stproj}"`; openPrints("log"); const q = document.querySelector("[data-arcq]"); if (q) q.value = arcQ; loadPrnLog(false, true); });
   if (CH[statPick[tab]]) stRead(tab, statMonth[tab]);
 }
 function drawStatsView() {
@@ -167,7 +167,7 @@ function drawStatsView() {
     <div class="ovgrid stgrid2">
       <div>${fl.length ? stCard(L("Most used"), stList("fil", fl.map((p) => ({ lead: sw(p), name: cname(p), sub: esc(p.line), val: gkg(p.grams), val2: pctOf(p.grams, pt.grams), pct: 100 * p.grams / mf, attr: `data-stfil="${p.id}"` }))), { sub: esc(rangeName()) }) : ""}</div>
       <div>${bp.length ? stCard(L("By printer"), stList("prn", bp.map((b) => ({ lead: pic(b.printer), name: b.printer, sub: esc(Lp(b.count, "{0} print", "{0} prints")), val: gkg(b.grams), val2: b.cost != null ? atLeast(b, money(b.cost)) : "–", pct: 100 * b.grams / mg, attr: `data-stprn="${esc(b.printer)}"` })))) : ""}
-      ${pj.length ? stCard(withI(esc(L("Projects")), ihelp(L("Prints you put into a project (open a print in Jobs › Prints), added up."))), stList("proj", pj.map((x) => ({ name: x.name, val: gkg(x.grams), val2: x.cost != null ? money(x.cost) : "", pct: 100 * x.grams / mp, attr: `data-stproj="${esc(x.name)}"`,
+      ${pj.length ? stCard(withI(esc(L("Projects")), ihelp(L("Prints you put into a project (open a print in Jobs › Prints), added up."))), stList("proj", pj.map((x) => ({ name: x.name, val: gkg(x.grams), val2: x.cost != null ? atLeast(x, money(x.cost)) : "", pct: 100 * x.grams / mp, attr: `data-stproj="${esc(x.name)}"`,
         sub: `${esc(Lp(x.count, "{0} print", "{0} prints"))} · <span class="nobr">${esc(dateShort(x.last))}</span>${x.kwh ? ` · <span class="nobr">${esc(L("Electricity"))} ${x.power != null ? money(x.power) : fmtKwh(x.kwh)}</span>` : ""}` })))) : ""}</div>
     </div>`);
   // costs: what was bought, what the prints used of it, electricity
