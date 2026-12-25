@@ -49,6 +49,10 @@ document.addEventListener("visibilitychange", () => {
   if (liveRests) connectLive(); else if (liveNow) pages?.postMessage("front");
 });
 
+// a page left open over midnight (a tablet on the wall): "2 prints today" were yesterday's, also when nothing happens at night
+let dayShown = new Date().toDateString();
+setInterval(() => { const d = new Date().toDateString(); if (d === dayShown || document.hidden || !overview) return; liveRefresh().then(() => { dayShown = d; }).catch(() => {}); }, 30000);
+
 function connectLive() {
   const es = liveNow = new EventSource("api/events"); liveRests = false;
   pages?.postMessage("front");
@@ -110,12 +114,14 @@ function connectLive() {
     }
   };
   es.onerror = () => {
+    connectLive.lost ||= new Date();      // since then nothing arrives: the status menu says so instead of "Printer connected"
     setReader({ status: "disconnected", detail: T("offline") });
     // a proxy answered instead of the server (502 while it restarts): the browser gives up, so try again here
     if (es.readyState === 2 && !es.gone) { es.gone = true; setTimeout(() => document.body.classList.contains("locked") || liveNow !== es || connectLive(), 5000); }     // not at the sign-in, nor when it rests or is connected again
   };
   // connected again (server restart, update): the stock check may have changed while this page heard nothing
   es.onopen = async () => {
+    connectLive.lost = null;
     if (connectLive.was) refresh().catch(() => {});      // what happened meanwhile did not arrive here
     connectLive.was = true;
     const was = audit.active;

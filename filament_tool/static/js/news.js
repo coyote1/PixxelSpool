@@ -52,6 +52,8 @@ async function refresh() {
   let resume = null;
   try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep"); } catch (e) {}
   if ((resume !== null || overview.settings?.setup_done === false) && !wiz.open) openWizard(+resume || 0);
+  if (first && !wiz.open) langBack();
+  followLang();
   bootDone();   // shown only now, so a first start goes straight to the wizard
   if (!refresh.done) { refresh.done = true; openSlotHash(); loadUpdate(); if (!wiz.open) { await keepLang(); await keepCountry(); startNews(); } }   // version and last update check for the status menu
   setTimeout(askNewAmsSpools, 1200);

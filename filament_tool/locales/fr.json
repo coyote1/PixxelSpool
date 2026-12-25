@@ -2277,7 +2277,7 @@
  "Tap a slot to remove it, make it a dry box or keep it for one material.": "Touche un emplacement pour le supprimer, en faire une boîte de séchage ou le réserver à un matériau.",
  "Tap a spool to see its details, or to put it back into storage if it was marked empty by mistake.": "Touche une bobine pour voir ses détails, ou pour la remettre dans le stockage si elle a été marquée vide par erreur.",
  "Tap a spool, then the slot where it should go. A spool there swaps.": "Touche une bobine, puis l’emplacement où elle doit aller. S’il y en a déjà une, les deux sont échangées.",
- "Tap spools to select them": "Touche des bobines pour les sélectionner",
+ "Tap spools to select them": "Touche les bobines",
  "Tap the slot where {0} lies": "Touche l’emplacement où se trouve {0}",
  "Tap to rename": "Touche pour renommer",
  "Tap to set it up": "Touche pour configurer",
