@@ -369,7 +369,8 @@ async function kvalEdit(t, d, r) {
     if (await ask(L("“{0}” is deleted from the printer and cannot be brought back.", r.name), { title: L("Delete profile?"), ok: L("Delete"), danger: true }) && await send("kdel", { cali_idx: r.cali_idx })) toast(L("Profile deleted."));
   } else if (v) toast(L("Profile saved on the printer."));
 }
-// drying in an AMS 2 Pro or AMS HT: start with the values for the loaded material (Bambu Lab's), or stop
+// drying in an AMS 2 Pro or AMS HT: start with the values for the loaded material (Bambu Lab's), or stop. Gentle: less hot, but
+// longer, and for the most delicate material in it, as before a planned print (bambu.dry_plan)
 async function dryDialog(key) {
   const [pid, u] = key.split("|");
   const us = (overview?.ams || []).filter((t) => t.printer === pid && unitOf(t) === u && !isExt(t));
@@ -381,16 +382,31 @@ async function dryDialog(key) {
     }
     return;
   }
-  const pre = (printerData?.printers || []).find((p) => p.id === pid)?.ctl?.dry || {}, mats = Object.keys(pre);
-  const mat = us.map((t) => `${t.spool?.line || ""} ${t.type || ""}`.toUpperCase().split(/[\s-]+/).find((w) => mats.includes(w))).filter(Boolean)
-    .sort((a, b) => pre[b][ht ? 1 : 0] - pre[a][ht ? 1 : 0])[0] || "PLA";     // the most heat-hungry loaded material wins
-  const val = (m) => ({ temp: pre[m]?.[ht ? 1 : 0] ?? 45, hours: pre[m]?.[ht ? 3 : 2] ?? 8 });
-  const done = ask(`<div class="ctldlg drydlg"><label class="ctlrow"><span>${esc(L("Material"))}</span><select data-drymat>${mats.map((m) => `<option${m === mat ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
-    <label class="ctlrow"><span>${esc(L("Temperature"))}</span><span class="ctlin"><input type="number" inputmode="numeric" data-drytemp min="${inT(35)}" max="${inT(ht ? 85 : 65)}" value="${inT(val(mat).temp)}">${TSYM()}</span></label>
+  const ctl0 = (printerData?.printers || []).find((p) => p.id === pid)?.ctl || {}, pre = ctl0.dry || {}, mats = Object.keys(pre), k = ht ? 1 : 0;
+  const words = (t) => `${t.spool?.line || ""} ${t.type || ""}`.toUpperCase().split(/[\s-]+/), known = (t) => words(t).find((w) => mats.includes(w));
+  const mat = us.map(known).filter(Boolean).sort((a, b) => pre[b][k] - pre[a][k])[0] || "PLA";     // the most heat-hungry loaded material wins
+  // everything in it: a material without values of its own counts as PLA
+  const inside = us.filter((t) => t.spool || t.occupied || t.type && t.type !== "Empty").map((t) => known(t) || (words(t).some((w) => /^PA/.test(w)) ? "PA" : "PLA"));
+  let gentle = false, own = "";      // own: the material chosen by hand
+  const soft = (m) => ctl0.gentle?.[m] || pre[m] || [45, 45, 8, 8];
+  const low = inside.length ? inside.reduce((a, b) => (soft(b)[k] < soft(a)[k] || soft(b)[k] === soft(a)[k] && pre[b][k] < pre[a][k] ? b : a)) : mat;
+  const val = (m) => { const v = pre[m] || [45, 45, 8, 8]; return gentle ? { temp: Math.min(soft(m)[k], soft(low)[k]), hours: Math.max(...[m, ...inside].map((x) => soft(x)[k + 2])) } : { temp: v[k], hours: v[k + 2] }; };
+  const why = () => { const m = own || (gentle ? low : mat); return !gentle ? L("As Bambu Lab recommends for {0}.", m)
+    : [m, ...inside].some((x) => soft(x)[k] > soft(low)[k]) ? L("Less hot, but longer: so that {0} doesn't get soft.", low)
+    : soft(m)[k] < (pre[m]?.[k] ?? 45) ? L("Less hot, but longer.") : L("{0} already dries at the lowest temperature.", m); };
+  const done = ask(`<div class="ctldlg drydlg"><div class="seg on-always ctlseg" data-drymode role="group" aria-label="${esc(L("How to dry"))}"><button type="button" class="on" data-gentle="" aria-pressed="true">${esc(L("Normal"))}</button><button type="button" data-gentle="1" aria-pressed="false">${esc(L("Gentle"))}</button></div>
+    <p class="sub dryhint" role="status">${esc(why())}</p><label class="ctlrow"><span>${esc(L("Material"))}</span><select data-drymat>${mats.map((m) => `<option${m === mat ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+    <label class="ctlrow"><span>${esc(L("Temperature"))}</span><span class="ctlin"><input type="number" inputmode="numeric" data-drytemp min="${inT(45)}" max="${inT(ht ? 85 : 65)}" value="${inT(val(mat).temp)}">${TSYM()}</span></label>
     <label class="ctlrow"><span>${esc(L("Duration"))}</span><span class="ctlin"><input type="number" inputmode="numeric" data-dryhours min="1" max="24" value="${val(mat).hours}">h</span></label></div>`,
     { block: true, title: L("Dry {0}", tr(u)), ok: L("Start drying") });
   const w = [...document.querySelectorAll(".drydlg")].pop();
-  w.querySelector("[data-drymat]").onchange = (e) => { w.querySelector("[data-drytemp]").value = inT(val(e.target.value).temp); w.querySelector("[data-dryhours]").value = val(e.target.value).hours; };
+  const fill = () => {
+    const m = w.querySelector("[data-drymat]").value = own || (gentle ? low : mat), v = val(m);
+    w.querySelector("[data-drytemp]").value = inT(v.temp); w.querySelector("[data-dryhours]").value = v.hours; w.querySelector(".dryhint").textContent = why();
+    w.querySelectorAll("[data-gentle]").forEach((b) => { const on = !!b.dataset.gentle === gentle; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
+  };
+  w.querySelector("[data-drymat]").onchange = (e) => { own = e.target.value; fill(); };
+  w.querySelector("[data-drymode]").onclick = (e) => { const b = e.target.closest("[data-gentle]"); if (b && !!b.dataset.gentle !== gentle) { gentle = !gentle; fill(); } };
   if (!await done) return;
   const hrs = +w.querySelector("[data-dryhours]").value;
   if (!(hrs >= 1 && hrs <= 24)) return toast(L("Please enter 1 to 24 hours"));     // DRU-6: the field allows more

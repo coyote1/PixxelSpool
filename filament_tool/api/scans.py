@@ -79,6 +79,8 @@ def _plain_scan(tag: dict, source: str) -> None:
                 result = {"kind": "known", "tag": None, "spool": stickers.bind_spool(conn, uid, o["id"])}      # beside its Bambu tag
             else:
                 result = stickers.sample(conn, uid) or scanning.plain_scan(conn, tag)
+                if result["kind"] == "known":
+                    result["sticker"] = uid         # of an empty spool: the pages ask whether it is on a new one now (stickers.js)
         except logic.InventoryError as e:
             o, result = None, {**scanning.plain_scan(conn, tag), "msg": str(e)}
     if o:

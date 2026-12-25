@@ -12,7 +12,7 @@ from starlette.requests import Request
 from .. import actions, amsmatch, brands, db, live, logic, orderbook, reserves, scales, scanning, settings, shelves, stats, stickers, tidying
 from ..live import broadcast, printers
 from ..web import Body, Router
-from . import pages
+from . import machines, pages
 
 router = Router()
 
@@ -297,7 +297,8 @@ def _spool_stickers(request: Request, spool_id: int) -> dict:
     url = pages.label_bases(request, "")[1] + f"#spool={spool_id}"
     with db.session() as conn:
         sp = logic.get_spool(conn, spool_id)
-        return {"url": url, "bambu": bool(sp["tray_uid"]) and not sp["tray_uid"].startswith("NFC-"), "stickers": stickers.of_spool(conn, sp)}
+        return {"url": url, "bambu": bool(sp["tray_uid"]) and not sp["tray_uid"].startswith("NFC-"), "stickers": stickers.of_spool(conn, sp),
+                "went_to": stickers.went_to(conn, spool_id)}
 
 
 @router.get("/api/spools/{spool_id}/stickers")
@@ -430,10 +431,23 @@ def spools_bulk_undo(payload: dict = Body()):
 
 
 @router.post("/api/spools/manual")
-def add_manual(payload: dict = Body()):
+def add_manual(request: Request, payload: dict = Body()):
+    """A spool added by hand. "sticker": {"uid", "from"}: the sticker of a used-up spool (from) is on this one now."""
+    st = payload.get("sticker") if isinstance(payload.get("sticker"), dict) else None
+    uid = str(st.get("uid") or "").upper() if st else ""
     with db.session(write=True) as conn:
+        link = scanning.free_sticker(conn, int(st["from"]), uid) if st else ""
         fo = payload.get("from_order")
         sp = actions.add_manual(conn, int(payload["product_id"]), bool(payload.get("reserve")), brands._price(payload.get("price")),
                                 fo if isinstance(fo, bool) else None, order_arg(payload))
+        if st:
+            sp = scanning.link_plain(conn, sp["id"], {"uid": uid, "tray_uid": "NFC-" + uid})
+            if link:        # until its own is written, a phone finds the new spool by the old link (stickers.went_to)
+                conn.execute("INSERT INTO stickers (uid, url) VALUES (?, ?)", (uid, link))
+    if st:
+        stickers.queue(uid, "spool", sp["id"], pages.label_bases(request, "")[1] + f"#spool={sp['id']}")
+        scales.sticker_moved(uid)
+        machines.may_go_in(sp["id"])
+        broadcast({"type": "restuck", "id": int(st["from"])})       # answered: the other screens stop asking
     broadcast({"type": "changed"})
     return sp

@@ -83,3 +83,21 @@ document.querySelectorAll("#catview [data-cv]").forEach((b) => (b.onclick = () =
 $("#catmorebtn").onclick = () => { const on = $(".cathead").classList.toggle("more"); $("#catmorebtn").setAttribute("aria-expanded", on); };      // phones: material and switches behind a button
 $("#catfoldall").onclick = () => foldCat($("#catfoldall")._ids || [], !$("#catfoldall")._open);
 $("#hmsquiet").onchange = async () => { await saveSettings({ hms_quiet: $("#hmsquiet").checked }); };
+// "Copy color list": what is in stock as plain text, a line per color, for a chat, a note or an AI. Only what the filament is and how
+// much of it is left: no serial numbers, prices or places
+function colorList() {
+  const by = new Map(), plain = (t) => String(t ?? "").replace(/[|\s]+/g, " ").trim();
+  for (const sp of allSpools()) {
+    if (sp.status === "empty") continue;
+    const x = by.get(sp.product_id) || { sp, n: 0, g: 0, open: 0 }, g = gramsLeft(sp);
+    x.n++; if (g == null) x.open++; else x.g += g;      // open: opened, never weighed, not known how much is left
+    by.set(sp.product_id, x);
+  }
+  const rows = [...by.values()].map(({ sp, n, g, open }) => {
+    const brand = plain(sp.brand) || BAMBU_BRAND, line = plain(sp.line), cs = colsOf(sp);
+    return [brand, line.toLowerCase().startsWith(brand.toLowerCase() + " ") ? line.slice(brand.length + 1) : line, plain(cname(sp)),
+      (cs.length ? cs : [sp.hex]).map((c) => String(c || "").slice(0, 7).toUpperCase() || "–").join(" + "), n, open === n ? L("unknown") : open ? L("at least {0}", Math.round(g)) : Math.round(g)];
+  }).sort((a, b) => (b[0] === BAMBU_BRAND) - (a[0] === BAMBU_BRAND) || [0, 1, 2].map((i) => a[i].localeCompare(b[i], LANG)).find(Boolean) || 0);
+  return { n: rows.length, text: [[L("Brand"), L("Material"), L("Color"), "Hex", L("Spools"), L("Left in g")], ...rows].map((r) => r.join(" | ")).join("\n") };
+}
+$("#catcopy").onclick = () => { const l = colorList(); if (l.n) copyText(l.text, Lp(l.n, "{0} color copied", "{0} colors copied")); else toast(L("No spools in stock.")); };

@@ -82,6 +82,7 @@
 #catfoldall { display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; color: var(--muted); flex: none; }
 #catfoldall[hidden] { display: none; } #catfoldall .icon { width: 18px; height: 18px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 #catfoldall .un, #catfoldall.shut .icon { display: none; } #catfoldall.shut .un { display: block; }
+#catmenu { flex: none; } #catmenu > .morebtn { min-height: 34px; height: 34px; margin: 0; padding: 0 10px; }
 #catbtns .sub { text-wrap: balance; }
 @media (max-width: 600px) {
   #catbtns { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }

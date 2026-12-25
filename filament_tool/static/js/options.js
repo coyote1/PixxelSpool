@@ -157,7 +157,7 @@ function openWin(w, t = w, title = "") {
   if (view !== home) showView(home);
   if (!shop) { optCat = w.closest(".optcat")?.dataset.cat || optCat; $("#optq").value = ""; drawOptNav(); filterOpts(); }
   if (w.id === "spacetool") loadCache();
-  if (w.id === "manualtool") drawMan();
+  if (w.id === "manualtool") { manFor(); drawMan(); }
   if (w.id === "readertool") findWreaders($("#wrAuto"), { quiet: true });
   winTab(w, t.closest(".wintab"));
   const fold = t !== w && t.querySelector(":scope > .readerhelp"); if (fold) fold.open = true;

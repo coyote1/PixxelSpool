@@ -72,6 +72,7 @@ function connectLive() {
     if (msg.type === "readerror") { beep(false); if (readerTest.on) showTestScan(null, msg.detail); }
     if (msg.type === "testscan") { beep(true); showTestScan(msg.tag); }
     if (msg.type === "sticker") { beep(msg.state === "ok"); stickerState(msg); }
+    if (msg.type === "restuck" && restick?.id === msg.id) restick.win.close();      // answered on another screen
     if (msg.type === "toast") { beep(false); toast(tr(msg.text)); }
     // PixxelScale: a known spool was weighed on a scale with a reader
     if (msg.type === "weighed") scaleWeighed(msg);

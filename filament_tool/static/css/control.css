@@ -35,7 +35,7 @@ button.amsset svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
 .ctldlg .ctlrow > span:first-child { flex: 1; min-width: 0; }
 .kvaldlg .ctlrow > span:first-child { flex: 0 0 72px; } .kvaldlg .ctlrow input { flex: 1; min-width: 0; margin: 0; font: inherit; font-size: 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); } .kvaldlg .ctlrow + .ctlrow { margin-top: 8px; }
 .ctldlg .ctlin { display: inline-flex; align-items: center; gap: 6px; }
-.ctldlg input[type="number"] { width: 76px; margin: 0; text-align: right; }
+.ctldlg input[type="number"] { width: 76px; box-sizing: border-box; margin: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; }
 .ctldlg input[type="range"] { width: 130px; margin: 0; }
 .ctldlg output { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }
 .ctldlg select { width: auto; margin: 0; }
@@ -158,6 +158,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .ctltile input[type="range"]::-moz-range-thumb { width: 26px; height: 26px; border: 0; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 .ctldlg .seg.ctlseg { display: flex; width: 100%; max-width: none; box-sizing: border-box; margin-bottom: 8px; }
 .ctldlg .seg.ctlseg button { flex: 1; }
+.drydlg .seg.ctlseg { margin-bottom: 0; } .drydlg .dryhint { margin: 0 2px 4px; min-height: 2.6em; line-height: 1.3; }
 .jog { position: relative; width: 216px; height: 216px; margin: 4px auto; border-radius: 50%; background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .jog::before { content: ""; position: absolute; inset: 46px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .jog button { position: absolute; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); display: grid; place-items: center; }
