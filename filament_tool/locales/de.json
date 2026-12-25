@@ -5055,5 +5055,8 @@
  "Add a spool": "Rolle anlegen",
  "It all starts here: add a spool by hand. Bambu Lab spools in the AMS are recognized automatically.": "Hier fängt alles an: Leg eine Rolle von Hand an. Bambu-Lab-Rollen im AMS erkennt PixxelSpool von selbst.",
  "Put your spools into storage": "Rollen einlagern",
- "Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.": "Bambu-Lab-Rollen im AMS erkennt PixxelSpool von selbst. Alle anderen legst du von Hand an: Linie und Farbe wählen, PixxelSpool findet einen Platz."
+ "Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.": "Bambu-Lab-Rollen im AMS erkennt PixxelSpool von selbst. Alle anderen legst du von Hand an: Linie und Farbe wählen, PixxelSpool findet einen Platz.",
+ "The AMS does not have the right material for every filament. Tap Start and choose the slots.": "Im AMS fehlt das Material für mindestens ein Filament. Tippe auf „Starten“ und wähle die Plätze.",
+ "The colors do not match the AMS. Tap Start and choose the slots.": "Die Farben passen nicht zum AMS. Tippe auf „Starten“ und wähle die Plätze.",
+ "{0} is in this AMS, too. Above {1} it can soften.": "In diesem AMS liegt auch {0}. Über {1} kann es weich werden."
 }

@@ -24,7 +24,7 @@ const costTile = (arc, plate, spoolFor) => {
   const was = arc?.plates?.find((x) => x.plate === plate?.plate)?.cost, fils = plate?.filaments;
   if (was != null) return detTile(L("Costs"), money(was), { foot: esc(L("Last print")), cls: "costtile" });
   const e = fileCost(fils, spoolFor);
-  return detTile(L("Costs"), e ? "≈ " + money(e.cost) : "–", { foot: e ? esc(e.all ? L("Estimate") : L("Estimate, not every price known")) : "", cls: "costtile" });
+  return detTile(L("Costs"), e ? (e.all ? "≈ " : "≥ ") + money(e.cost) : "–", { foot: e ? esc(e.all ? L("Estimate") : L("Estimate, not every price known")) : "", cls: "costtile" });
 };
 // true when the file was used (started, queued, downloaded), nothing when the window was cancelled
 async function printAgain(sha, pre = {}) {

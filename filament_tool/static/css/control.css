@@ -35,6 +35,10 @@ button.amsset svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
 .ctldlg .ctlrow > span:first-child { flex: 1; min-width: 0; }
 .kvaldlg .ctlrow > span:first-child { flex: 0 0 72px; } .kvaldlg .ctlrow input { flex: 1; min-width: 0; margin: 0; font: inherit; font-size: 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); } .kvaldlg .ctlrow + .ctlrow { margin-top: 8px; }
 .ctldlg .ctlin { display: inline-flex; align-items: center; gap: 6px; }
+.drydlg .ctlrow input, .drydlg .ctlrow select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: var(--ink); }
+.drydlg .ctlin input { width: 84px; text-align: right; }
+.drydlg [data-drywarn] { margin: 8px 0 0; color: #a86400; }
+:root[data-theme="dark"] .drydlg [data-drywarn] { color: #e5a23c; }
 .ctldlg input[type="number"] { width: 76px; margin: 0; text-align: right; }
 .ctldlg input[type="range"] { width: 130px; margin: 0; }
 .ctldlg output { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }

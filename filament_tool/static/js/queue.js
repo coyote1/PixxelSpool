@@ -23,7 +23,12 @@ const planWhen = (sec) => {
 // its end: the time alone when that is the same day
 const planEnd = (at, min) => { const a = new Date(at * 1000), b = new Date((at + min * 60) * 1000); return a.toDateString() === b.toDateString() ? fmtTime(b) : planWhen(b / 1000); };
 // why no printer can take an entry
-const qWhy = (e) => e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why);
+// why only a person can start it: the server says "start it in PixxelSpool" (to Home Assistant, a button at the printer), here one is already
+const HELD = {
+  "No loaded slot with the right material for every filament: start it in PixxelSpool": () => L("The AMS does not have the right material for every filament. Tap Start and choose the slots."),
+  "Start it in PixxelSpool: the colors do not match the AMS": () => L("The colors do not match the AMS. Tap Start and choose the slots."),
+};
+const qWhy = (e) => HELD[e.why] ? HELD[e.why]() : e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why);
 // the time a print starts by itself: printer, day, time; then once the question whether the build plate is empty
 async function planAsk(en) {
   const prs = queueData.printers.filter((p) => (en.fits || []).includes(p.id));
