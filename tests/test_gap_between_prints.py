@@ -84,8 +84,7 @@ said = []
 
 class Log(logging.Handler):
     def emit(self, r):
-        if r.levelno >= logging.INFO:
-            said.append(r.getMessage())
+        said.append(r.getMessage())
 
 
 h = Log()

@@ -1925,8 +1925,8 @@ class BambuThread(threading.Thread):
             try:
                 self._session(cfg)
             except Exception as e:
-                again = (self.state.get("status"), self.state.get("detail")) == ("error", str(e)[:200])
-                log.log(logging.DEBUG if again else logging.WARNING, "Bambu: %s", e)      # a printer that is off: once, not every 15 seconds
+                if (self.state.get("status"), self.state.get("detail")) != ("error", str(e)[:200]):
+                    log.warning("Bambu: %s", e)      # a printer that is off: once, not every 15 seconds
                 self._status("error", str(e)[:200], isinstance(e, Offline))
             if self._reload.wait(15):
                 continue
