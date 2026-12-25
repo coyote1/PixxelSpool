@@ -2,7 +2,7 @@
 let haCfg = null;
 async function loadHaCfg() {
   try { const c = haCfg = await api("api/ha/config"); if (document.activeElement !== $("#haUrl")) $("#haUrl").value = c.url;
-    $("#haToken").placeholder = L(c.has_token ? "saved ✓ – enter a new one to change it" : "no token saved yet");
+    $("#haToken").placeholder = L(c.has_token ? "saved ✓, enter a new one to change it" : "no token saved yet");
     $("#haConn").hidden = !!c.managed;   // Home Assistant app: connected through the Supervisor, nothing to explain
   } catch (e) {}
   loadPushHa();

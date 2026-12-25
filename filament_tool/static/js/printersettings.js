@@ -87,7 +87,7 @@ function drawVp() {
   const mac = vpOs === "mac";
   const steps = mac ? [
     L("Quit Bambu Studio."),
-    L("In the Finder, open Programs, right-click Bambu Studio › Show Package Contents, then Contents › Resources › cert."),
+    L("In the Finder, open Applications, right-click Bambu Studio › Show Package Contents, then Contents › Resources › cert."),
     L("Drag the file printer.cer from there onto the field below. PixxelSpool keeps the original and gives you a new printer.cer (in Downloads)."),
     L("Drag the new printer.cer into the folder cert and choose Replace. The Mac asks for your password or for permission to change the app: allow it."),
   ] : [
@@ -144,7 +144,7 @@ async function vpCombine(f) {
     const out = own.replace(/\s*$/, "\n") + ca + "\n";
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([out], { type: "application/x-x509-ca-cert" }));
     a.download = "printer.cer"; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
-    toast(L("Downloaded: printer.cer – now replace the old file with it"), null, 8000);
+    toast(L("Downloaded: printer.cer. Now replace the old file with it."), null, 8000);
   } catch (e) { toast(e.message, null, 6000); }
 }
 $("#vpinfo").addEventListener("change", (e) => { if (e.target.closest("#vpcer")) { vpCombine(e.target.files[0]); e.target.value = ""; } });

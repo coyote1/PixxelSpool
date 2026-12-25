@@ -104,7 +104,7 @@ function markPick() {
 }
 // history actions are stored as codes; these are their (English source) texts for the interface
 const ACTION_LABEL = { stored: "stored", taken_out: "taken out", put_back: "put back", empty: "empty", moved: "moved",
-  swapped: "swapped", to_reserve: "to reserve", to_live: "to live stock", to_ams: "into AMS", from_ams: "out of AMS", linked: "linked",
+  swapped: "swapped", to_reserve: "to reserve", to_live: "to storage", to_ams: "into AMS", from_ams: "out of AMS", linked: "linked",
   assigned: "assignment", dried: "dried", weighed: "weighed", ams_value: "AMS reading counts again", ran_out: "ran out", deleted: "deleted", tag_released: "Tag removed",
   refill_on: "Refill on", refill_off: "Refill off", reset: "reset", import: "import", opened: "opened", container: "Lies in", dryer: "Dryer" };
 // history: one card per entry with the spool's color, what happened (colored tag) and where, grouped by day

@@ -9,7 +9,6 @@ async function openStickers(what, id, p) {
   const sh = me.sh = ordSheet(L(what === "color" ? "Color sample with NFC" : "NFC sticker"), "", `<div id="stickbox"></div>`, "", "stickdlg");
   sh.then(() => { clearTimeout(me.t); if (me.wait) api("api/linktag/cancel", { method: "POST" }).catch(() => {}); if (stickSheet === me) stickSheet = null; });
   sh.wrap.addEventListener("click", (e) => {
-    if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close();
     const b = e.target.closest("[data-stick]"); if (b && !b.disabled) stickAct(b);
   });
   drawStickers();

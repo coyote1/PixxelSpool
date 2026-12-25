@@ -23,7 +23,7 @@ function fillManColors() {
   const l = $("#manLine").value, list = products.filter((p) => p.line === l);
   $("#manColor").innerHTML = list.length
     ? list.map((p) => `<option value="${p.id}">${esc(cname(p))}${p.bambu_no ? " · " + esc(p.bambu_no) : ""}</option>`).join("")
-    : `<option value="">${esc(L("No colors yet – add them under Other brands"))}</option>`;
+    : `<option value="">${esc(L("No colors yet. Add them under Other brands."))}</option>`;
   drawMan(); manPrefill();
 }
 // the window "Add spool manually": the chosen spool on top, every color of the line as a dot
@@ -32,7 +32,7 @@ function drawMan() {
   $("#manroll").style.cssText = p ? swBg(p) : "";
   $("#manname").innerHTML = p ? title(p) : esc(l);
   const n = p ? allSpools().filter((s) => s.product_id === p.id).length : 0;
-  $("#mansub").textContent = !p ? L("No colors yet – add them under Other brands") : [p.bambu_no, n ? L("you have {0}", n) : L("you have none yet")].filter(Boolean).join(" · ");
+  $("#mansub").textContent = !p ? L("No colors yet. Add them under Other brands.") : [p.bambu_no, n ? L("you have {0}", n) : L("you have none yet")].filter(Boolean).join(" · ");
   setHtml(dots, list.map((x) => `<button type="button" data-mc="${x.id}" style="${swBg(x)}" title="${esc(cname(x))}" aria-label="${esc(cname(x))}"></button>`).join(""));
   dots.querySelectorAll("button").forEach((b) => { const on = Number(b.dataset.mc) === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   $("#manAdd").disabled = !p;

@@ -98,8 +98,8 @@ function drawTmf() {
     const hex = pick?.hex || f.hex;
     const name = pick ? `${esc(pick.line)} <span class="tmfcol">${esc(cname(pick))}</span> <span class="sub">${esc(L("instead of {0}", orig ? `${orig.line} ${cname(orig)}` : f.profile || f.type))}</span>`
       : m.exact ? `${esc(m.exact.line)} <span class="tmfcol">${esc(cname(m.exact))}</span>`
-      : m.near ? `${esc(m.near.p.line)} <span class="tmfcol">${L("own colour")}</span> <span class="sub">≈ ${esc(cname(m.near.p))}</span>`
-      : `${esc(f.profile || f.type)} <span class="tmfcol">${L("own colour")}</span>`;
+      : m.near ? `${esc(m.near.p.line)} <span class="tmfcol">${L("own color")}</span> <span class="sub">≈ ${esc(cname(m.near.p))}</span>`
+      : `${esc(f.profile || f.type)} <span class="tmfcol">${L("own color")}</span>`;
     if (one > 0) segs.push({ idx: f.idx, g: one, hex, title: `${f.idx} · ${(pick || orig) ? `${(pick || orig).line} ${cname(pick || orig)}` : f.profile || f.type} · ${gText(one)}` });
     const amount = f.support && !(need > 0) ? L("supports only") : `${tmf.sliced || need < 1 ? "" : "~"}${gText(need)}${f.support ? " " + L("+ supports") : ""}`;
     const shopP = pick || orig;
@@ -113,7 +113,7 @@ function drawTmf() {
   const est = tmf.sliced ? "" : "~";
   const info = tmf.sliced ? `<span class="sub">${L("exact amounts from the sliced file")}</span>`
     : `<details class="tmfinfo"><summary>${L("Amounts estimated")} ⓘ</summary><p>${L("from {0} cm³ model volume, {1} walls, {2} % infill and {3} mm layer height. It is usually within a few percent of the “Model” value in Bambu Studio.", tmf.total_volume_cm3, tmf.settings.walls, tmf.settings.infill_pct, tmf.settings.layer_height)}
-      ${L("Not included: supports, brim and purge.")}${tmf.multicolor ? " " + L("Multi-colour prints often add 20–40 % for the prime tower and purging.") : ""}${tmf.painted ? " " + L("The file contains painted areas: their colours are listed, the amounts are a rough estimate from the painted surface.") : ""}</p>
+      ${L("Not included: supports, brim and purge.")}${tmf.multicolor ? " " + L("Multi-color prints often add 20–40 % for the prime tower and purging.") : ""}${tmf.painted ? " " + L("The file contains painted areas: their colors are listed, the amounts are a rough estimate from the painted surface.") : ""}</p>
       <p><b>${L("Exact values: slice in Bambu Studio, then File › Export › Export plate sliced file, and load the .gcode.3mf here.")}</b></p></details>`;
   const allIn = used.length && inStock === used.length;
   const costTxt = srcs.size ? `${tmf.sliced && costKnown ? "" : "~"}${money(total)}` : "";
@@ -202,8 +202,10 @@ async function tmfAct(b) {
   }
   // the copies are chosen here already: straight into the queue (the next free fitting printer; the queue row can
   // change it), no second window asking the same
+  b.disabled = true;      // a second tap would queue it twice
   await qSave(api("api/queue", { method: "POST", body: { sha: arc.meta.sha, plate, printer: "", copies, prefer } }),
     copies > 1 ? L("{0} copies added to the queue", copies) : L("Added to the queue"));
+  b.disabled = false;
 }
 // uploaded, then cancelled before it was printed or queued: the file does not stay in the archive (one that was there
 // before does)

@@ -75,7 +75,7 @@ function drawJob() {
   jp.classList.toggle("warn", warn);
   [el, jp].forEach((c) => c.querySelectorAll("li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`api/spools/${li.dataset.spool}`)))));
   const sig = shown.filter((j) => j.active).flatMap((j) => j.rows.filter(isBad).map((r) => j.printer + r.slot + r.state)).join();
-  if (sig && sig !== lastJobAlert) { alertBeep(); toast(L("Filament is running low – see Storage")); }
+  if (sig && sig !== lastJobAlert) { alertBeep(); toast(L("Filament is running low, see Storage")); }
   lastJobAlert = sig;
 }
 // "in AMS: AMS 1 · Slot 2", but just "External spool" for the external holder
@@ -120,7 +120,7 @@ function amsItem(t, short = false) {
       ? `<button class="small assignbtn" data-assign="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Tell PixxelSpool which of your spools this is"))}">${L("Assign spool")}</button>` : ""}</span>
     ${pct != null ? `<span class="pct">${pct} %</span>` : ""}
     ${lanCtl(t.printer) && !busy && (!empty || t.loaded || isExt(t) && t.type && t.type !== "Empty") ? `<button class="slotctl" data-slotctl="${esc(t.entity)}" data-printer="${esc(t.printer || "")}" title="${esc(L("Printer"))}" aria-label="${esc(L("Printer"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></button>` : ""}
-    ${sp && pct === 0 ? `<i class="lbreak"></i><button class="danger small" data-emptyspool="${sp.id}">${L("Empty – remove?")}</button>` : ""}
+    ${sp && pct === 0 ? `<i class="lbreak"></i><button class="danger small" data-emptyspool="${sp.id}">${L("Empty, remove?")}</button>` : ""}
     ${!sp && t.tray_uuid ? `<i class="lbreak"></i><button class="primary small" data-adopt="${esc(t.entity)}" data-printer="${esc(t.printer || "")}">${t.match?.has_seed ? L("Link") : L("Add to storage")}</button>` : ""}
     </li>`;
 }
@@ -575,7 +575,7 @@ async function adoptTray(t, productId = null, fromOrder = undefined) {
 const ordersOf = (pid) => (insights?.shopping?.noted || []).filter((x) => x.id === pid && x.state === "ordered")
   .sort((a, b) => (deliv ? (b.order === deliv.order) - (a.order === deliv.order) : 0) || (a.order || "").localeCompare(b.order || ""));
 async function openOrder(pid) {
-  if (!insights) { try { insights = await api("api/insights"); } catch (e) { return null; } }
+  if (!insights) await loadInsights();
   return ordersOf(pid)[0] || null;
 }
 const orderDay = (o) => { const d = o.order_date || (/^m(\d{4})(\d\d)(\d\d)/.exec(o.order) || []).slice(1).join("-"); return d ? dateShort(d) : ""; };

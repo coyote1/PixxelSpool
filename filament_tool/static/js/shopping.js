@@ -135,7 +135,6 @@ function ordHelp() {
       ${card("store", L("Bought elsewhere?"), L("“Other shop” records a purchase from another shop: choose the spools that are here already, enter what you paid, attach a receipt if you like. Things without filament fit in too."))}
       ${card("search", L("6. Find orders"), L("“Show all” opens every order with a search: order or invoice number, date or month, color, item or amount."))}
     </div>`, `<span class="grow"></span><button class="primary" data-ox>${esc(L("Got it"))}</button>`, "ordhelpdlg");
-  sh.wrap.addEventListener("click", (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); });
 }
 // what an order without filament holds, in one row: as many whole things as fit, then "…"
 function ordFitItems(root) {
@@ -164,7 +163,6 @@ function ordArchive(d) {
       a.href = `api/orders/export/${y}.zip`; a.download = `pixxelspool-receipts-${y}.zip`; document.body.append(a); a.click(); a.remove();
       toast(L("Export of {0} is downloading", y)); return;
     }
-    if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null);
   });
   sh.then(() => { ordArc = null; });
   ordArcDraw(d);

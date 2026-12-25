@@ -91,7 +91,7 @@ function drawBrands() {
         <span class="sub" title="${esc(L("For tidying up by color: which colors stand together as a block"))}">${L("Finish")}</span><select id="bfLook">${lookOpts(f.look, L("From the name"))}</select>
         <span class="sub">${L("Filament per spool")}</span><span class="inline"><input id="bfNet" type="number" inputmode="decimal" step="any" value="${inW(f.net_g ?? 1000)}"> ${WSYM()}</span>
         <span class="sub">${L("Empty spool weight")}</span><span class="inline"><input id="bfSpool" type="number" inputmode="decimal" step="any" value="${inW(f.spool_g)}" placeholder="${esc(WUNIT() === "oz" ? "6.3" : L("e.g. 180"))}"> ${WSYM()}</span>
-        <span class="sub" title="${esc(L("Recommended retail price per spool"))}">${L("MSRP")}</span><span class="inline"><input id="bfPrice" inputmode="decimal" data-money value="${esc(priceStr(f.price))}" placeholder="19,99"> ${esc(CUR())}</span>
+        <span class="sub" title="${esc(L("Recommended retail price per spool"))}">${L("RRP")}</span><span class="inline"><input id="bfPrice" inputmode="decimal" data-money value="${esc(priceStr(f.price))}" placeholder="19,99"> ${esc(CUR())}</span>
         <span class="sub">${L("Drying")}</span><span class="inline"><input id="bfDryT" type="number" inputmode="numeric" value="${inT(f.dry_temp)}" placeholder="${TUNIT() === "f" ? 131 : 55}"> ${TSYM()} <input id="bfDryH" type="number" inputmode="numeric" value="${f.dry_hours ?? ""}" placeholder="8"> h</span>
         <span class="sub">${L("Shop link (optional)")}</span><input id="bfShop" value="${esc(f.shop_url || "")}" placeholder="https://…">
       </div>
@@ -99,7 +99,7 @@ function drawBrands() {
       <div class="actions"><button class="primary" id="bfSave">${L("Save")}</button><button id="bfCancel">${L("Cancel")}</button></div></div>` : "";
   const lines = d.lines.map((ln) => `<div class="brandline" data-line="${ln.id}">
       <div class="optrow"><b class="grow">${esc(ln.name)}</b><span class="inline"><button class="small" data-bedit="${ln.id}">${L("Edit")}</button><button class="small danger" data-bdel="${ln.id}">×</button></span></div>
-      <p class="sub">${[ln.net_g ? `${fmtW(ln.net_g)}` : "", ln.look ? lookName(ln.look) : "", ln.spool_g != null ? L("spool {0} g", ln.spool_g) : "", ln.price != null ? L("MSRP {0}", money(ln.price)) : "", ln.dry_temp ? `${L("Drying")} ${fmtT(ln.dry_temp)}${ln.dry_hours ? "\u00a0/\u00a0" + ln.dry_hours + "\u00a0h" : ""}` : ""].filter(Boolean).join(" · ")}</p>
+      <p class="sub">${[ln.net_g ? `${fmtW(ln.net_g)}` : "", ln.look ? lookName(ln.look) : "", ln.spool_g != null ? L("spool {0} g", ln.spool_g) : "", ln.price != null ? L("RRP {0}", money(ln.price)) : "", ln.dry_temp ? `${L("Drying")} ${fmtT(ln.dry_temp)}${ln.dry_hours ? "\u00a0/\u00a0" + ln.dry_hours + "\u00a0h" : ""}` : ""].filter(Boolean).join(" · ")}</p>
       <div class="bcolors">${ln.colors.map((c) => `<span class="chip${colorEdit?.id === c.id ? " editing" : ""}"><button class="chipedit" data-cedit="${c.id}" data-cline="${ln.id}" title="${esc(L("Edit color"))}">${sw(c)}${esc(c.color_name)}${c.sku ? ` <span class="sub">${esc(c.sku)}</span>` : ""}${c.look ? ` <span class="sub">${esc(lookName(c.look))}</span>` : ""}</button>${c.spools ? ` <span class="sub">· ${c.spools}</span>` : ` <button class="xbtn" data-cdel="${c.id}" title="${esc(L("Delete color"))}">×</button>`}</span>`).join("")}</div>
       ${colorRow(ln)}
     </div>`).join("");

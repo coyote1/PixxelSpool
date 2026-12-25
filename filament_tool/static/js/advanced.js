@@ -90,8 +90,7 @@ async function showAdvancedGuide(printer) {
     wizSync(); return;
   }
   // from a dialog (print archive): close it, then the option, highlighted
-  document.querySelectorAll(".dlgwrap [data-dc]").forEach((b) => b.click());
-  if (typeof closePrintSheet === "function") closePrintSheet();
+  closeWins();
   openOpt("lanctl");
   const row = $("#lanctl").closest(".optrow");
   row.scrollIntoView({ block: "center" }); row.classList.remove("advflash"); void row.offsetWidth; row.classList.add("advflash");
@@ -126,17 +125,14 @@ function advPwMissing() { return SET().lan_control === true && !!authSt?.needed 
 document.addEventListener("click", (e) => {
   if (!e.target.closest("[data-pwset]")) return;
   e.preventDefault();
-  document.querySelectorAll(".dlgwrap [data-dc]").forEach((b) => b.click());
-  if (typeof closePrintSheet === "function") closePrintSheet();
-  if (listDlg) closeListDlg(true);
+  closeWins();
   openOpt("authtool");
 });
 // the print archive is off (queue, Check 3MF): to its switch in Options › Print archive
 document.addEventListener("click", (e) => {
   if (!e.target.closest("[data-arcopt]")) return;
   e.preventDefault();
-  document.querySelectorAll(".dlgwrap [data-dc]").forEach((b) => b.click());
-  if (listDlg) closeListDlg(true);
+  closeWins();
   openOpt("arcon");
   const row = $("#arcon").closest(".optrow");
   row.scrollIntoView({ block: "center" }); row.classList.remove("advflash"); void row.offsetWidth; row.classList.add("advflash");

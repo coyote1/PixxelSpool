@@ -29,7 +29,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Kamera und Bild des Drucks in Home Assistant:** Beide sind Entitäten und zeigen sich auf den Dashboard-Karten (Integration 0.6.0). Danke an mohoel für diese Ideen!
 - **Drucker-Firmware:** Optionen › Geräte zeigt, was installiert ist, und meldet, wenn es eine neuere gibt.
 - **Externe Spule:** Filament lädst und entlädst du direkt auf der Druckerkarte.
-- **H2C:** Hotends im Rack neu einlesen, auch wenn eine Kalibrierung das braucht.
+- **H2C:** Hotends im Hotend-Halter neu einlesen, auch wenn eine Kalibrierung das braucht.
 
 ### Geändert
 - **Drucker links (Computer, Tablet):** Eine schmale Leiste zeigt Fortschritt und Farben jedes Druckers. Ein Klick öffnet eine kleine Karte, der Knopf oben klappt die ganze Spalte auf. Die Seite gleitet dabei mit.
@@ -44,6 +44,8 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Alles gleitet ruhiger:** Listen und Abschnitte klappen ohne Sprung, ausgewählte Rollen bekommen einen Haken, und leere Seiten sagen, was dort erscheint und wie du anfängst.
 - **Aufträge:** am Handy alle Werkzeuge in einer Liste, ein großer Knopf zum Starten in der Warteschlange und klare Hinweise, wenn eine Liste leer ist oder nicht lädt.
 - **Die Suche** zeigt zuerst deine Rollen, danach die Farben, die du nicht hast. Ein Tipp öffnet die Farbe.
+- **Die Glocke** ordnet nach Heute, Gestern und Früher. Was am selben Tag mehrmals kam, steht nur einmal da.
+- **Texte in allen Sprachen** durchgesehen: ein Wort je Sache, klarere Sätze, besonders auf Spanisch, Französisch und Niederländisch.
 - **Mit der Tastatur:** Pfeiltasten gehen durchs Lager, Tab bleibt im offenen Fenster, und nach dem Schließen bist du wieder an derselben Stelle.
 - **Einrichtungsassistent:** Schritt für Schritt, zuerst Lager und Drucker. Nach einem Neuladen geht es dort weiter, wo du warst.
 - **Optionen am Handy** zeigen alle sechs Bereiche auf einen Blick, Einkauf, Farben und Statistik passen in jede Breite. „Heute“ zeigt am Handy die zwei wichtigsten Hinweise, den Rest mit einem Tipp.
@@ -65,6 +67,11 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Ein abgestecktes AMS** verschwindet nach zwei Minuten, und ein neuer Drucker am selben Eintrag zeigt nicht mehr, was im alten geladen war.
 - **Gewogene Mengen** eines Fehldrucks gehen genau so von der Rolle ab, wie du sie einträgst.
 - **Rolle entnommen, ohne dass PixxelSpool es sah:** Ihre Drucke bleiben auf ihr gebucht.
+- **Gewogen, während der Drucker nicht erreichbar war:** Der fertige Druck geht nicht mehr zum Teil ein zweites Mal ab.
+- **Trocknen vor einem geplanten Druck, das zu früh endet,** meldet PixxelSpool jetzt. Hat ein anderer geplanter Druck es unterbrochen, trocknet das AMS danach weiter, solange Zeit ist.
+- **PixxelScale:** Nach dem Löschen von Rollen oder dem Zurücksetzen des Lagers landet ihr Gewicht nicht mehr auf einer fremden neuen Rolle.
+- **Strom eines Drucks** und die Frage nach den Resten fehlen nicht mehr, wenn die Datenbank am Ende eines Drucks kurz gesperrt ist.
+- **Langsamer Server:** Der Startbildschirm bleibt, bis die Rollen da sind, und Seiten zeigen beim ersten Laden ruhige Flächen statt nichts.
 - **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
 
 ## [1.4.1-beta.3] – 2026-12-21

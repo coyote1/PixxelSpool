@@ -53,7 +53,7 @@ const leftAllParts = () => `<div class="leftgrid">${LEFT_PARTS.map((x) => leftPa
 function openParts() {
   const sh = ordSheet(L("Designed by PixxelSpool"), esc(L("STL files to slice in Bambu Studio. They print without supports.")), `<div class="leftbody">${leftAllParts()}</div>`,
     leftSpools().length ? `<button type="button" class="small" data-toleft>${esc(L("Use up leftovers"))}</button>` : "", "leftdlg");
-  sh.wrap.onclick = (e) => { const go = e.target.closest("[data-toleft]"); if (go || e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); if (go) openLeft(); };
+  sh.wrap.onclick = (e) => { if (e.target.closest("[data-toleft]")) { sh.close(null); openLeft(); } };
 }
 let leftOpen = null;      // its window, true while it is on the way
 async function openLeft(id) {
@@ -85,7 +85,6 @@ async function openLeft(id) {
   };
   draw(); w.querySelector(".leftsp.on")?.scrollIntoView({ block: "nearest", inline: "center" });
   w.onclick = async (e) => {
-    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     const s = leftSpools().find((x) => x.id === cur), b = e.target.closest("[data-left]"), p = e.target.closest("[data-leftprint]");
     if (b) { cur = +b.dataset.left; all = false; draw(); w.querySelector(".leftsp.on")?.focus({ preventScroll: true }); }
     else if (e.target.closest("[data-leftall]")) { all = true; draw(); }

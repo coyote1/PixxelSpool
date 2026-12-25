@@ -10,7 +10,7 @@ function donateBody(once) {
     <div class="dnhero"><div class="dnlogo"><img src="static/icon-180.png" alt=""><span class="dnheart">${icon("heart")}</span></div>
       <h3>${L("Support PixxelSpool")}</h3>
       <p>${L("PixxelSpool is free and stays free. I build it in my spare time as a hobby project.")}</p></div>
-    <p class="dnlead">${L("If it makes your life with filament easier, I would be glad about a small donation. Every cent goes completely into the project, for these goals:")}</p>
+    <p class="dnlead">${L("If it makes your life with filament easier, I would be glad about a small donation. Every cent goes into the project, for these goals:")}</p>
     <ol class="dngoals">
       ${goal("lock", L("Apple developer license"), L("99 € a year, so the Mac app opens without a security warning and apps for iPhone and iPad (iOS and iPadOS) become possible."), true)}
       ${goal("printer", L("Bambu Lab A1 mini"), L("About 200–250 €. A second printer with AMS lite, to test PixxelSpool on it and make it work well there."))}

@@ -170,7 +170,7 @@ function drawOffsite() {
     <div id="ofFields" ${open ? "" : "hidden"}>
       ${row(L("Type"), `<select id="ofType">${opt("smb", L("Network share (SMB)"))}${opt("ftp", "FTP")}${opt("ftps", "FTPS")}</select>`)}
       ${row(L("Server"), `<input id="ofHost" value="${esc(o.host)}" placeholder="${esc(L("e.g. fritz.box or 192.168.1.10"))}">`)}
-      ${row(L("Share"), `<input id="ofShare" value="${esc(o.share)}" placeholder="${esc(L("e.g. FRITZ.NAS or backup"))}">`, "smbonly")}
+      ${row(L("Network share"), `<input id="ofShare" value="${esc(o.share)}" placeholder="${esc(L("e.g. FRITZ.NAS or backup"))}">`, "smbonly")}
       ${row(L("Folder (optional)"), `<input id="ofPath" value="${esc(o.path)}" placeholder="pixxelspool">`)}
       ${row(L("User"), `<input id="ofUser" value="${esc(o.user)}" autocomplete="off">`)}
       ${row(L("Password"), `<input id="ofPass" type="password" autocomplete="new-password" placeholder="${esc(o.has_password ? L("unchanged") : "")}">`)}

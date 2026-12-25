@@ -127,7 +127,7 @@ function showLogin(recover = false) {
 }
 // the recovery code is shown exactly once: copy it, write it down, print it
 function showRecoveryCode(code) {
-  return ask(`<div class="cabhelp"><p>${L("If you ever forget the password, this code lets you set a new one. It is shown only now – write it down or print it and keep it somewhere safe.")}</p>
+  return ask(`<div class="cabhelp"><p>${L("If you ever forget the password, this code lets you set a new one. It is shown only now. Write it down or print it and keep it somewhere safe.")}</p>
       <div class="rcode" translate="no">${esc(code)}</div>
       <p class="sub">${L(hostKind() === "pi" ? "Without the code, the password can only be removed on the Raspberry Pi itself (terminal)."
         : hostKind() === "windows" ? "Without the code, the password can only be removed in the Windows app (PixxelSpool icon next to the clock)."

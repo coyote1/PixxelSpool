@@ -146,13 +146,9 @@ function orderDialog(ed = null) {
       ${p.ordLine   // a line of the order being edited: its price as recorded, it follows the number of spools until typed
         ? `<input class="op" inputmode="decimal" data-money data-follow="1" data-unit="${p.total != null ? p.total / (p.qty || 1) : ""}" value="${esc(p.total != null ? priceStr(p.total) : "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}">`
         : `<input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" data-unitr="${p.price_hint_refill ?? ""}" value="${esc(((u) => u != null ? priceStr(u * (p.qty || 1)) : "")(p.refill && p.price_hint_refill != null ? p.price_hint_refill : p.price_hint))}" placeholder="–" aria-label="${esc(L("Price for this line"))}">`}<span class="sub">${esc(CUR())}</span><span class="obulk" hidden></span></span>
-      <span class="ordgrip" title="${esc(L("Hold and drag to sort like your order"))}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></li>`;
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
+      <span class="ordgrip" title="${esc(L("Hold and drag to match your order"))}" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg></span></li>`;
   // laid out like the print archive: an invoice card, the lines on one surface, tiles for shipping, credits and total
-  const head = ed ? L("Edit order") : L("Record an order");
-  wrap.innerHTML = `<div class="dlg orderdlg ordnew${ed ? " ordedit" : ""}" role="dialog" aria-modal="true" aria-label="${esc(head)}">
-    <button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>
-    <h3>${head}</h3>
+  const w = winFrame(`orderdlg ordnew${ed ? " ordedit" : ""}`, `<h3>${ed ? L("Edit order") : L("Record an order")}</h3>
     <p class="sub">${ed ? L("Change colors, numbers and prices. Tick a color from your shopping list to add it; an unticked color goes back on the list. The price per spool is worked out again, also for spools that have arrived.")
       : L("Record your Bambu Lab order. When you scan the new spools, they get their price, with their share of shipping and credits.")}</p>
     <div class="ordcols">
@@ -178,9 +174,7 @@ function orderDialog(ed = null) {
     <div class="ordsum oa-sum" id="oSum"></div>
     </div>
     </div>
-    <div class="actions"><span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${ed ? L("Save") : L("Save order")}</button></div></div>`;
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add("in"));
+    <div class="actions"><span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${ed ? L("Save") : L("Save order")}</button></div>`, { x: true }), { wrap, close } = w;
   const rows = () => [...wrap.querySelectorAll("[data-oi]")].map((li) => ({ li, id: +li.dataset.oi, on: li.querySelector("input[type=checkbox]").checked,
     qty: Math.max(1, Math.min(99, parseInt(li.querySelector(".oq").value, 10) || 1)), total: li.querySelector(".op").value.trim(),
     refill: li.querySelector("[data-orf]").classList.contains("on") }));
@@ -223,10 +217,6 @@ function orderDialog(ed = null) {
     $("#oUsed").closest(".kpi").classList.toggle("over", used > cr);
     wrap.querySelector("[data-ook]").disabled = !r.length;
   };
-  const close = () => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); };
-  // Escape belongs to the dialog on top (e.g. comparing the credits), not to this one below it
-  const key = (e) => { if (e.key === "Escape" && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); close(); } };
-  document.addEventListener("keydown", key, true);
   wrap.oninput = (e) => {
     // a price nobody typed follows the number of spools; once typed, it stays as typed
     if (e.target.matches(".op")) { delete e.target.dataset.auto; delete e.target.dataset.follow; }
@@ -243,6 +233,7 @@ function orderDialog(ed = null) {
   const tag = (li, cls, text) => { li.querySelector(".oinvtag")?.remove();
     if (text) li.querySelector(".ordchk .grow").insertAdjacentHTML("beforeend", `<span class="oinvtag ${cls}">${esc(text)}</span>`); };
   let invBusy = false, picking = false;
+  w.keep = () => invBusy || picking;       // a click from the file chooser landing on the backdrop
   // the lines put aside as "not on this invoice" back into the order, ticked as before
   const unsplit = () => { const ul = wrap.querySelector("#oItems");
     for (const li of [...wrap.querySelectorAll("#oRest > li")]) { li.querySelector("input[type=checkbox]").checked = li.dataset.was === "1"; ul.append(li); }
@@ -346,8 +337,6 @@ function orderDialog(ed = null) {
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   });
   wrap.onclick = async (e) => {
-    if (e.target === wrap && (invBusy || picking)) return;       // a click from the file chooser landing on the backdrop
-    if (e.target === wrap || e.target.closest("[data-ox]")) return close();
     const rf = e.target.closest("[data-orf]");
     if (e.target.closest("[data-oinvp]")) { picking = true; const f = await invoicePick(false); setTimeout(() => { picking = false; }, 500); if (f.length) useInvoice(f[0]); return; }
     if (e.target.closest("[data-oinvx]")) return dropInvoice();
@@ -362,7 +351,7 @@ function orderDialog(ed = null) {
       try {
         const res = await api(`api/orders/${encodeURIComponent(o0.id)}`, { method: "PATCH", body: { date: $("#oDay").value, items, shipping: $("#oShip").value.trim(),
           gift: $("#oGift").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim() } });
-        close(); await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders();
+        close(); await refresh(); await loadInsights(); drawInsights(); loadOrders();
         toast([L("Saved"), res.spools ? Lp(res.spools, "{0} spool has a new price", "{0} spools have a new price") : "", res.kept ? Lp(res.kept, "{0} keeps its own price", "{0} keep their own price") : ""].filter(Boolean).join(" · "));
       } catch (err) { ok.disabled = false; toast(tr(err.message)); }
       return;
@@ -395,25 +384,16 @@ const trackUrl = (pa) => pa?.tracking && CARRIER_URLS[pa.carrier] ? CARRIER_URLS
 // the window of a parcel: what is in it, then the carrier (tap one, tap again for none) and the tracking number
 function parcelSheet(title, body, pa, car, foot) {
   const cars = [...Object.entries(CARRIER_NAMES), ["other", L("Other")]];
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg orderdlg ordnew ordsmall parceldlg" role="dialog" aria-modal="true" aria-label="${esc(title)}"><button type="button" class="sheetx" data-px aria-label="${esc(L("Close"))}">×</button><h3>${esc(title)}</h3>
+  const { wrap, close } = winFrame("orderdlg ordnew ordsmall parceldlg", `<h3>${esc(title)}</h3>
     ${body}
     <div class="prnday"><span>${L("Carrier")}</span></div>
     <div class="carpick">${cars.map(([k, v]) => `<button type="button" class="small${car === k ? " on" : ""}" data-car="${k}" aria-pressed="${car === k}">${esc(v)}</button>`).join("")}</div>
     <label class="partrk"><span class="prnday"><span>${L("Tracking number")}</span><span class="sub">${L("optional")}</span></span><input id="pTrk" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" value="${esc(pa?.tracking || "")}"></label>
-    <div class="actions">${foot}<span class="grow"></span><button data-px>${L("Cancel")}</button><button class="primary" data-pok>${L("Save")}</button></div></div>`;
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  const close = () => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); };
-  const key = (e) => {
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); }
-    else if (e.key === "Enter" && e.target.id === "pTrk") { e.preventDefault(); wrap.querySelector("[data-pok]").click(); }
-  };
-  document.addEventListener("keydown", key, true);
+    <div class="actions">${foot}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-pok>${L("Save")}</button></div>`,
+    { x: true, key: (e) => { if (e.key === "Enter" && e.target.id === "pTrk") { e.preventDefault(); wrap.querySelector("[data-pok]").click(); } } });
   wrap.querySelector(".carpick").onclick = (e) => { const b = e.target.closest("[data-car]"); if (!b) return; const on = !b.classList.contains("on");
     wrap.querySelectorAll("[data-car]").forEach((x) => { const y = x === b && on; x.classList.toggle("on", y); x.setAttribute("aria-pressed", y); }); };
-  // a finger first picks the spools: no keyboard over them
-  setTimeout(() => wrap.querySelector(matchMedia("(hover: hover)").matches ? "#pTrk" : ".sheetx")?.focus({ preventScroll: true }), 50);
+  if (matchMedia("(hover: hover)").matches) wrap.querySelector("#pTrk").focus({ preventScroll: true });      // a finger first picks the spools: no keyboard over them
   return { wrap, close, values: () => ({ carrier: wrap.querySelector("[data-car].on")?.dataset.car || "", tracking: wrap.querySelector("#pTrk").value.trim() }) };
 }
 // what is in a parcel, as tiles to tick: all = [{id, n, max, on, tile}] (of max, n are in it), unit(n, k): the sentence that counts them.
@@ -437,7 +417,6 @@ function parcelPick({ title, all, unit, each, pa, car, edit, save }) {
   wrap.onchange = sync;
   sync();
   wrap.onclick = (e) => {
-    if (e.target === wrap || e.target.closest("[data-px]")) return close();
     if (e.target.closest("[data-pall]")) { const v = !all.every(on); wrap.querySelectorAll("[data-pi]").forEach((x) => (x.checked = v)); return sync(); }
     const q = e.target.closest("[data-pq]");
     if (q) {      // how many of it are in the parcel; setting a number ticks it
@@ -550,7 +529,7 @@ function drawDelivery() {
   const ring = `<svg class="dbring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5"/><circle class="v" cx="18" cy="18" r="15.5" stroke-dasharray="${(97.4 * got / Math.max(1, all)).toFixed(1)} 97.4"/></svg>`;
   setHtml(bar, `<div class="dbhead" data-dbmin role="button" tabindex="0" aria-expanded="${!deliv.min}">
       <span class="dbcount">${ring}<b>${got}</b><span>/${all}</span></span>
-      <span class="dbtitle"><b>${esc(deliv.title)}</b><span class="sub">${done ? esc(L("All spools of this delivery are in. Nice!")) : wait ? esc(L("Recognized – store it, then scan the next one")) : gap && deliv.min ? esc(gap.text) : last ? `✓ ${esc(L("Just scanned: {0}", nameOf(last)))}` : esc(L("Hold the new spools to the reader one after the other."))}</span></span>
+      <span class="dbtitle"><b>${esc(deliv.title)}</b><span class="sub">${done ? esc(L("All spools of this delivery are in. Nice!")) : wait ? esc(L("Recognized. Store it, then scan the next one.")) : gap && deliv.min ? esc(gap.text) : last ? `✓ ${esc(L("Just scanned: {0}", nameOf(last)))}` : esc(L("Hold the new spools to the reader one after the other."))}</span></span>
       <span class="chev">›</span></div>
     ${missed.length ? `<div class="dbstore dbmiss"><span class="grow"><b>${esc(Lp(missed.length, "{0} spool was not stored yet:", "{0} spools were not stored yet:"))}</b> ${esc(missed.map((m) => cname(m.product)).join(", "))}</span>
       <button class="small" data-dbdrop>${L("Discard")}</button><button class="small primary" data-dbmissed>${L("Store")}</button></div>` : ""}
@@ -620,18 +599,11 @@ function shareList() {
   const txt = [L("Shopping list ({0})", dateShort(todayIso())), "",
     ...lines.map(({ p, n }) => `${n}× ${p.line} ${cname(p)}${p.bambu_no ? " (" + p.bambu_no + ")" : ""}${p.refill ? " – " + L("Refill") : ""}`), "",
     Lp(lines.reduce((a, x) => a + x.n, 0), "{0} spool in total", "{0} spools in total")].join("\n");
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg sharedlg" role="dialog" aria-modal="true"><h3>${L("Share list")}</h3>
+  const { wrap, close } = winFrame("sharedlg", `<h3>${L("Share list")}</h3>
     <textarea readonly rows="${Math.min(16, lines.length + 4)}">${esc(txt)}</textarea>
-    <div class="actions" style="justify-content:flex-end"><button data-sx>${L("Close")}</button>${navigator.share ? `<button data-sshare>${L("Share")}</button>` : ""}<button class="primary" data-scopy>${L("Copy")}</button></div></div>`;
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add("in"));
+    <div class="actions" style="justify-content:flex-end"><button data-ox>${L("Close")}</button>${navigator.share ? `<button data-sshare>${L("Share")}</button>` : ""}<button class="primary" data-scopy>${L("Copy")}</button></div>`);
   const ta = wrap.querySelector("textarea");
-  const close = () => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); };
-  const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
-  document.addEventListener("keydown", key, true);
   wrap.onclick = async (e) => {
-    if (e.target === wrap || e.target.closest("[data-sx]")) return close();
     if (e.target.closest("[data-sshare]")) { try { await navigator.share({ text: txt }); } catch (err) {} return; }
     if (e.target.closest("[data-scopy]")) {
       // the clipboard API only works over https; on the local network the old way still copies
@@ -641,12 +613,12 @@ function shareList() {
       toast(L(ok ? "Copied" : "Select the text and copy it")); if (ok) close();
     }
   };
-  setTimeout(() => { ta.focus(); ta.select(); }, 50);
+  ta.focus({ preventScroll: true }); ta.select();
 }
 // #69: "Ordered, on the way": folded (count in the heading), grouped by order
 // a card of the page in a window (a sheet from the bottom on phones). The card itself is moved into the window, so
 // everything that redraws it keeps working while it is open.
-let listDlg = null;
+let listDlg = null, listWin = null;
 function openListDlg(which, title = "") {
   closeListDlg(true);
   const el = $("#" + which); if (!el || el.hidden) return;
@@ -654,35 +626,18 @@ function openListDlg(which, title = "") {
   else if (which === "arctool") { prnCalm = performance.now() + 240; drawArchive(); loadArchive(); if (prnMode === "log") loadPrnLog(); else if (prnMode === "lapse") loadLapse(); }      // what is known already shows at once, the new comes when the window stands
   else if (which === "tmf") { $("#tmfout")._tmfHtml = ""; drawTmf(); }      // the empty view too (in the language now set)
   el.classList.add("open");
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg detsheet listdlg" role="dialog" aria-modal="true"><button class="sheetx" aria-label="${esc(L("Close"))}">×</button></div>`;
-  const ph = document.createComment(which); el.before(ph);
-  wrap.querySelector(".dlg").append(el);
+  const w = listWin = winFrame("detsheet listdlg", "", { x: true, name: title || el.querySelector("h3")?.firstChild?.textContent.trim() });
+  const ph = document.createComment(which); el.before(ph); w.box.append(el);
   if (title) { el.before(Object.assign(document.createElement("h3"), { className: "wintitle", textContent: title })); }      // one device of several: its name
-  wrap.querySelector(".dlg").setAttribute("aria-label", title || el.querySelector("h3")?.firstChild?.textContent.trim() || "");
-  document.body.append(wrap);
-  listDlg = { which, el, ph, wrap, prev: document.activeElement };
-  wrap.onclick = (e) => {
-    if (e.target === wrap || e.target.closest(".sheetx")) return closeListDlg();
-    // steps that continue elsewhere: scanning a delivery, a slot in the storage
-    if (e.target.closest("[data-dscan], [data-arrgo]")) closeListDlg();
-  };
-  // Escape on the document: a redraw of the card (e.g. after + or −) takes the focus out of the window
-  listDlg.key = (e) => { if (e.key === "Escape" && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); closeListDlg(); } };   // only as the top window
-  document.addEventListener("keydown", listDlg.key, true);
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector(".sheetx").focus(); syncCam();
+  listDlg = { which, el };
+  // steps that continue elsewhere: scanning a delivery, a slot in the storage
+  w.wrap.onclick = (e) => { if (e.target.closest("[data-dscan], [data-arrgo]")) w.close(); };
+  w.then(() => { listDlg = null; setTimeout(syncCam, 0); devOnly(""); });      // (another window may open right after)
+  w.gone = () => ph.replaceWith(el);      // faded out: the card goes back to the page
+  syncCam();
 }
-let listDlgOut = null;   // a window still fading out: its card goes back to the page when it is gone
-function closeListDlg(now = false) {
-  const back = () => { const o = listDlgOut; if (!o) return; listDlgOut = null; clearTimeout(o.t); o.d.ph.replaceWith(o.d.el); o.d.wrap.remove(); };
-  if (now) back();
-  const d = listDlg; if (!d) return; listDlg = null; setTimeout(syncCam, 0); devOnly("");      // (another window may open right after)
-  document.removeEventListener("keydown", d.key, true);
-  back(); listDlgOut = { d, t: 0 };
-  if (now) back(); else { d.wrap.classList.remove("in"); listDlgOut.t = setTimeout(back, 180); }
-  if (d.prev?.isConnected) d.prev.focus?.({ preventScroll: true });
-}
+// now: without fading, also when it is just fading out
+function closeListDlg(now = false) { listWin?.close(null, now); }
 // a spool tapped in a window: its card would open unseen behind it, so the window closes (what it shows is kept)
 async function spoolFromDlg(id) { const sp = await api(`api/spools/${id}`); closeListDlg(); showSpool(sp); }
 // the running orders: one card per order. On top what it is, how far it is and its one main step (invoice, prices
@@ -728,7 +683,7 @@ async function goodsParcel(o, id) {
   parcelPick({ title: L(id ? "Edit parcel" : o.parcels.length ? "Add another parcel" : "Add a parcel"), all, unit: (n, k) => L("{0} of {1} items", n, k), each: L("Items in this parcel"),
     pa, car: pa ? pa.carrier : SUPS.find((s) => s.id === o.supplier)?.carrier || "", edit: !!id, save: async (picked, v) => {     // a new one: the supplier's usual carrier
       await api(`api/orders/${encodeURIComponent(o.id)}/parcel`, { method: "POST", body: { id: id || null, items: Object.fromEntries(picked.map((c) => [c.id, c.n])), ...v } });
-      insights = await api("api/insights"); drawInsights();
+      await loadInsights(); drawInsights();
     } });
 }
 function ordSection(ordered, goods = []) {
@@ -859,7 +814,7 @@ function drawInsights() {
   oe.querySelectorAll("[data-parcel]").forEach((b) => (b.onclick = () => parcelDialog(b.dataset.pord, b.dataset.parcel)));
   oe.querySelectorAll("[data-gpar]").forEach((b) => (b.onclick = () => { const o = goods.find((x) => x.id === b.dataset.gpar); if (o) goodsParcel(o, b.dataset.pid); }));
   oe.querySelectorAll("[data-garr]").forEach((b) => (b.onclick = async () => {     // arrived today: off the list, its credits come in 14 days
-    try { await api(`api/orders/${encodeURIComponent(b.dataset.garr)}/arrived`, { method: "POST", body: { day: todayIso() } }); insights = await api("api/insights"); drawInsights(); loadOrders(); toast(L("Marked as arrived")); }
+    try { await api(`api/orders/${encodeURIComponent(b.dataset.garr)}/arrived`, { method: "POST", body: { day: todayIso() } }); await loadInsights(); drawInsights(); loadOrders(); toast(L("Marked as arrived")); }
     catch (err) { toast(tr(err.message)); }
   }));
   oe.querySelectorAll("[data-dscan]").forEach((b) => (b.onclick = () => startDelivery(b.dataset.pord, b.dataset.dscan, b.dataset.pname)));
@@ -894,7 +849,7 @@ function drawInsights() {
   both("[data-refill]").forEach((b) => (b.onclick = () => entry(+b.dataset.refill, { refill: !entryOf(+b.dataset.refill, b)?.refill }, b)));
   // #56: below the minimum: put the missing number on the list in one go (on top of what is already noted)
   se.querySelectorAll("[data-uphide]").forEach((b) => (b.onclick = async () => {   // until a spool of the color is used up again
-    try { await saveSettings({ used_up_hidden: { [b.dataset.uphide]: b.dataset.upat || "-" } }); insights = await api("api/insights"); drawInsights(); }
+    try { await saveSettings({ used_up_hidden: { [b.dataset.uphide]: b.dataset.upat || "-" } }); await loadInsights(); drawInsights(); }
     catch (e) { toast(tr(e.message)); }
   }));
   se.querySelectorAll("[data-need]").forEach((b) => (b.onclick = async () => {

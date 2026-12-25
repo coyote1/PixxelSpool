@@ -197,7 +197,6 @@ async function shopDialog(ed = null) {
   };
   let savedId = ed?.id || "";
   w.addEventListener("click", async (e) => {
-    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     const tb = e.target.closest("[data-shtab]"); if (tb) return tab(tb.dataset.shtab);
     const sg = e.target.closest("[data-shgone]"); if (sg) { goneOf[sg.dataset.shgone] = 0; return drawLines(); }
     if (e.target.closest("[data-gadd]")) { $w(".glines").insertAdjacentHTML("beforeend", gRow()); $w(".glines li:last-child .gname").focus(); return; }
@@ -349,7 +348,6 @@ function supDialog(s, name = "") {
     const num = plainNum;
     const body = (extra = {}) => ({ id: s?.id, name: $w("#suName")?.value ?? s?.name, url: $w("#suUrl").value, carrier: $w("#suCar")?.value || "", shipping: num($w("#suShip")?.value), note: $w("#suNote").value, hidden: !!s?.hidden, ...extra });
     w.addEventListener("click", async (e) => {
-      if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
       const oo = e.target.closest("[data-soopen]");
       if (oo) return orderView(oo.dataset.soopen);
       try {
@@ -420,7 +418,6 @@ async function partsPick(only = "") {
     `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ppsave>${L("Take over")}</button>`, "ordsmall partdlg");
   const w = sh.wrap;
   w.addEventListener("click", async (e) => {
-    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     const okp = e.target.closest("[data-ppsave]"); if (!okp || okp.disabled) return;
     const by = new Map();
     w.querySelectorAll("[data-pp]:checked").forEach((x) => {
@@ -447,12 +444,11 @@ function mountDialog(p) {
     const sh = ordSheet(L("Mount on a printer"), esc(p.name), `<div class="scaleat devadd" role="radiogroup" aria-label="${esc(L("Printer"))}">${names.map((n) => `<button type="button" role="radio" data-mp="${esc(n)}" aria-checked="${n === pick}"><span class="sapic">${printerPic((printerData?.printers || []).find((x) => x.printer_name === n))}</span><span><b>${esc(n)}</b>${has(n) ? `<small>${esc(L("{0} mounted already", has(n)))}</small>` : ""}</span></button>`).join("")}</div>
       <div class="kpis ordkpis oa-kpis"><label class="kpi odate"><span class="sub">${esc(L("Mounted since"))}</span><span class="kin"><input type="date" max="${todayIso()}" value="${todayIso()}"></span></label></div>`,
       `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-mok${pick ? "" : " disabled"}>${L("Mount")}</button>`, "devadddlg mountdlg");
-    const end = (v) => { sh.close(null); done(v); };
+    sh.then(done);
     sh.wrap.addEventListener("click", (e) => {
-      if (e.target === sh.wrap || e.target.closest("[data-ox]")) return end(null);
       const b = e.target.closest("[data-mp]");
       if (b) { pick = b.dataset.mp; sh.wrap.querySelectorAll("[data-mp]").forEach((x) => x.setAttribute("aria-checked", x === b)); sh.wrap.querySelector("[data-mok]").disabled = false; }
-      else if (e.target.closest("[data-mok]") && pick) end({ printer: pick, day: sh.wrap.querySelector("input[type=date]").value });
+      else if (e.target.closest("[data-mok]") && pick) sh.close({ printer: pick, day: sh.wrap.querySelector("input[type=date]").value });
     });
   });
 }
@@ -489,7 +485,6 @@ async function partDialog(p) {
   const save = () => api("api/parts", { method: "POST", body: { id: p?.id, name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
     price: num($w("#ptPrice").value), life: $w("#ptLife").value, kind: $w("#ptKind").value, note: $w("#ptNote").value } });
   w.addEventListener("click", async (e) => {
-    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     try {
       if (e.target.closest("[data-pdel]")) {
         if (!await ask(L("Delete “{0}”?", p.name), { title: L("Spare parts"), danger: true, ok: L("Delete") })) return;
@@ -592,7 +587,6 @@ async function claimDialog(o, c = null) {
   return new Promise((done) => {
     sh.then(() => done(false));
     w.addEventListener("click", async (e) => {
-      if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
       if (e.target.closest("[data-cldel]")) {
         if (!await ask(L("Delete this complaint?"), { title: L("Complaint"), danger: true, ok: L("Delete") })) return;
         try { await api(`api/claims/${encodeURIComponent(c.id)}`, { method: "DELETE" }); done(true); sh.close(null); } catch (err) { toast(tr(err.message)); }
@@ -681,14 +675,13 @@ async function orderView(oid) {
       : `<button class="danger" data-vdel>${L("Delete")}</button><span class="grow"></span>${canClaim ? `<button data-vclaim>${L("Complain")}</button>` : ""}${other && o.name && +o.subtotal ? `<button data-vparts>${L("To spare parts")}</button>` : ""}${other ? "" : `<button data-vagain>${L("Order again")}</button>`}<button class="primary" data-vedit>${L("Edit")}</button>`,
     (other || (shop && !cat)) && !grows ? "ordsmall ordview" : "ordview");
   const again = () => { sh.close(null); orderView(oid); };
-  const after = async () => { await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders(); };
+  const after = async () => { await refresh(); await loadInsights(); drawInsights(); loadOrders(); };
   sh.wrap.querySelector("[data-vday]")?.addEventListener("change", async (e) => {
     e.target.classList.toggle("noday", !e.target.value);
     if (!e.target.value) return;
     try { await api(`api/orders/${encodeURIComponent(oid)}/arrived`, { method: "POST", body: { day: e.target.value } }); await refresh(); loadOrders(); toast(L("Saved")); } catch (err) { toast(tr(err.message)); }
   });
   sh.wrap.onclick = async (e) => {
-    if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null);
     if (e.target.closest("[data-vparts]")) { sh.close(null); return partsPick(oid); }
     if (e.target.closest("[data-vclaim]") || e.target.closest("[data-vclaimed]")) {
       const cid = e.target.closest("[data-vclaimed]")?.dataset.vclaimed;

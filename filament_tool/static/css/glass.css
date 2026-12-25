@@ -141,7 +141,7 @@ ul.compat details.wiring p { margin: 4px 0 0; }
   .wizbox { width: 100%; height: 100dvh; border-radius: 0; border: 0; display: grid;
             grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr) auto; }
   .wiztop { grid-area: 1 / 1 / 2 / -1; height: 48px; padding: max(0px, var(--sa-top)) max(14px, var(--sa-right)) 0 14px !important; pointer-events: none; } .wiztop > * { pointer-events: auto; }
-  .wizside:not(.end) { top: max(6px, var(--sa-top)); left: max(12px, var(--sa-left)); }
+  .wizside { top: max(6px, var(--sa-top)); left: max(12px, var(--sa-left)); }
   #wizbody, #wizbody.wide { grid-area: 1 / 1 / 3 / -1; padding: 10px max(64px, var(--sa-right)) 8px max(64px, var(--sa-left)); }
   .wizfoot { justify-content: flex-start; align-items: center; padding: 4px 8px max(8px, var(--sa-bottom)) max(20px, var(--sa-left)); }
   .wiznext { padding: 4px max(16px, var(--sa-right)) max(8px, var(--sa-bottom)) 0; align-items: center; }

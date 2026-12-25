@@ -22,6 +22,12 @@ function liveRefresh() {
 }
 // answers can overtake each other on a slow line: mine() is false when that of a later question (about o) was shown already
 function inTurn(o) { const no = o._asked = (o._asked || 0) + 1; return () => no >= (o._shown || 0) && !!(o._shown = no); }
+// the insights (shopping list, drying, cans …) anew; false: no answer, or a later one was there first
+async function loadInsights() {
+  const mine = inTurn(loadInsights), i = await api("api/insights").catch(() => null);
+  if (!i || !mine()) return false;
+  insights = i; return true;
+}
 // what runs beside the page (nobody waits for it): a failure is said, it does not get lost
 const orSay = (p) => p.catch((e) => toast(tr(e.message)));
 async function refresh() {
@@ -34,8 +40,8 @@ async function refresh() {
   syncLook(); applyLang(); fillSettings();
   drawJob(); checkFit();
   drawProject(); if (imgPts.length) drawImgPick(); if (tmf) drawTmf();
-  const mineToo = inTurn(drawInsights);
-  api("api/insights").then((i) => { if (!mineToo()) return; const first = !insights; insights = i; drawInsights(); drawProject(); if (first) drawBulk(); }).catch(() => {});
+  const firstToo = !insights;
+  loadInsights().then((ok) => { if (!ok) return; drawInsights(); drawProject(); if (firstToo) drawBulk(); });
   loadPrinter(); loadClimate(); drawClimWarn();
   if (haSensors === null && overview.ha?.status === "connected") loadSensors();
   setBell(overview.notices);

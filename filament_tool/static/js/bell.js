@@ -54,19 +54,20 @@ new MutationObserver((muts) => {
 function noteOut(li, { delay = 0, dir = 1, keep = false } = {}) {
   li.classList.add("going");
   if (CALM.matches || !li.animate) { if (!keep) li.remove(); return Promise.resolve(); }
-  const h = li.offsetHeight, opt = { easing: "cubic-bezier(.32,.72,0,1)", fill: "forwards" };
+  const h = li.offsetHeight, cs = getComputedStyle(li), opt = { easing: "cubic-bezier(.32,.72,0,1)", fill: "forwards" };
   const out = li.animate([{ transform: li.style.transform || "translateX(0)", opacity: li.style.opacity || 1 }, { transform: `translateX(${dir * 105}%)`, opacity: 0 }], { ...opt, duration: 300, delay }).finished;
   if (keep) return out;
-  return li.animate([{ height: `${h}px`, paddingTop: "10px", paddingBottom: "10px", marginBottom: "6px" }, { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginBottom: "0px" }],
+  return li.animate([{ height: `${h}px`, paddingTop: cs.paddingTop, paddingBottom: cs.paddingBottom, marginBottom: cs.marginBottom }, { height: "0px", paddingTop: "0px", paddingBottom: "0px", marginBottom: "0px" }],
     { ...opt, duration: 320, delay: delay + 110 }).finished.then(() => li.remove());
 }
 async function delNote(li, dir = 1) {
   if (li.classList.contains("going")) return;
-  const id = +li.dataset.nid;
-  bell.gone.add(id); bell.items = bell.items.filter((n) => n.id !== id);
+  const ids = li._ids;      // the same message several times on one day is one entry
+  ids.forEach((id) => bell.gone.add(id)); bell.items = bell.items.filter((n) => !ids.includes(n.id));
   const gone = noteOut(li, { dir, keep: !bell.items.length });
-  bellHead();
-  try { setBell(await api(`api/notices/${id}`, { method: "DELETE" })); } catch (err) { toast(tr(err.message)); bell.gone.delete(id); await gone; li.remove(); loadBell(); return; }
+  bellHead(); if (bell.items.length) drawBell();      // the heading of a day goes with its last entry
+  try { setBell((await Promise.all(ids.map((id) => api(`api/notices/${id}`, { method: "DELETE" })))).sort((a, b) => a.unread - b.unread)[0]); }
+  catch (err) { toast(tr(err.message)); ids.forEach((id) => bell.gone.delete(id)); await gone; li.remove(); loadBell(); return; }
   await gone;
   if (!bell.items.length) bellEmpty();
 }
@@ -74,7 +75,7 @@ async function clearBell() {
   const body = $("#bell .bellbody"), ids = bell.items.map((n) => n.id), box = body.getBoundingClientRect();
   ids.forEach((id) => bell.gone.add(id)); bell.items = [];
   // only those in sight go one after the other
-  const lis = [...body.querySelectorAll("li[data-nid]:not(.going)")], seen = lis.filter((li) => { const r = li.getBoundingClientRect(); return r.bottom > box.top && r.top < box.bottom; });
+  const lis = [...body.querySelectorAll("li:not(.going)")], seen = lis.filter((li) => { const r = li.getBoundingClientRect(); return r.bottom > box.top && r.top < box.bottom; });
   const gone = Promise.all(lis.map((li) => noteOut(li, { delay: Math.max(0, seen.indexOf(li)) * 35, keep: true })));
   try { setBell(await api("api/notices", { method: "DELETE" })); } catch (err) { toast(tr(err.message)); ids.forEach((id) => bell.gone.delete(id)); await gone; lis.forEach((li) => li.remove()); loadBell(); return; }
   await gone; bellEmpty();
@@ -87,6 +88,18 @@ function bellEmpty() {
   if ($("#bell").classList.contains("open") && !CALM.matches && body.animate && h !== body.offsetHeight) body.animate([{ height: `${h}px` }, { height: `${body.offsetHeight}px` }], { duration: 300, easing: "cubic-bezier(.32,.72,0,1)" });
 }
 const bellHead = () => setHtml($("#bell .bellbody > .bellhead"), `<b>${L("Notifications")}</b>${bell.items.length ? `<span class="sub bellcount">${bell.items.length}</span><button class="small" id="bellclear">${L("Clear all")}</button>` : ""}`);
+// today, yesterday, earlier; what says the same on one day is one entry with its number
+function bellRows() {
+  const day = (d) => d.toDateString(), now = new Date(), today = day(now), before = day(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1));
+  const rows = [], same = new Map(); let last = "";
+  for (const n of bell.items) {
+    const at = new Date(n.ts.replace(" ", "T")), d = day(at) === today ? "today" : day(at) === before ? "yesterday" : "earlier", k = `${day(at)}|${n.link}|${ntext(n)}`;
+    if (same.has(k)) { const r = same.get(k); r.ids.push(n.id); r.read &&= n.read; continue; }
+    if (d !== last) { last = d; rows.push({ key: d, day: { today: L("Today"), yesterday: L("Yesterday"), earlier: L("Earlier") }[d] }); }
+    const r = { key: String(n.id), n, ids: [n.id], read: n.read, when: d === "yesterday" ? fmtTime(at) : ago(n.ts) }; same.set(k, r); rows.push(r);
+  }
+  return rows[0]?.key === "today" && rows.filter((r) => r.day).length < 2 ? rows.slice(1) : rows;      // only today: no heading needed
+}
 // every notification keeps its place and its element: a new one slides in, a deleted one out, the others do not move or flash
 function drawBell() {
   const body = $("#bell .bellbody"), open = $("#bell").classList.contains("open");
@@ -99,14 +112,17 @@ function drawBell() {
          <p class="sub">${L("No notifications. Finished prints, printer errors, low filament, humid storage and spools running low show up here.")}</p>`;
     if (none) patchHtml(none, html); else { const d = document.createElement("div"); d.className = "bellempty"; d.innerHTML = html; body.append(d); }
   } else none?.remove();
-  const have = new Map([...ul.children].map((li) => [+li.dataset.nid, li])), first = !have.size, ids = new Set(bell.items.map((n) => n.id));
-  for (const [id, li] of have) if (!ids.has(id) && !li.classList.contains("going")) { if (open) noteOut(li); else li.remove(); }
+  const rows = bellRows(), have = new Map([...ul.children].map((li) => [li.dataset.nid || li.dataset.day, li])), first = !have.size, keys = new Set(rows.map((r) => r.key));
+  for (const [key, li] of have) if (!keys.has(key) && !li.classList.contains("going")) { if (open) noteOut(li); else li.remove(); }
   let at = ul.firstElementChild;
-  bell.items.forEach((n, i) => {
-    const old = have.get(n.id), li = old || document.createElement("li");
-    li.className = `${n.read ? "" : "new"} ${n.link ? "go" : ""} lvl-${n.level}`; li.dataset.link = n.link || ""; li.dataset.nid = n.id;
-    const html = `<i class="nico ${esc(n.level)}">${NICON[n.level] || "i"}</i><span class="grow">${esc(ntext(n))}<span class="sub">${ago(n.ts)}</span></span>
+  rows.forEach((r, i) => {
+    const n = r.n, old = have.get(r.key)?.classList.contains("going") ? null : have.get(r.key), li = old || document.createElement("li");
+    let html = `<b>${esc(r.day)}</b>`;
+    if (r.day) { li.className = "bday"; li.dataset.day = r.key; } else {
+      li.className = `${r.read ? "" : "new"} ${n.link ? "go" : ""} lvl-${n.level}`; li.dataset.link = n.link || ""; li.dataset.nid = r.key; li._ids = r.ids;
+      html = `<i class="nico ${esc(n.level)}">${NICON[n.level] || "i"}</i><span class="grow">${esc(ntext(n))}<span class="sub">${r.when}${r.ids.length > 1 ? ` · ${r.ids.length}×` : ""}</span></span>
       <button class="ndel" data-ndel="${n.id}" title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>`;
+    }
     if (li._html !== html) { li._html = html; patchHtml(li, html); }
     if (!old || !body.classList.contains("fresh")) li.style.setProperty("--i", Math.min(i, 8));
     while (at?.classList.contains("going")) at = at.nextElementSibling;

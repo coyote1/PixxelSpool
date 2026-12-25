@@ -171,17 +171,14 @@ document.querySelectorAll("header img.logo, header h1").forEach((el) => (el.oncl
 // large colour preview from the swatch in the spool panel; closes with ×, Esc or a tap beside it
 document.addEventListener("click", (e) => {
   if (!e.target.closest("[data-swzoom]") || panel?.kind !== "spool") return;
-  const s = panel.spool, prev = document.activeElement;
-  const box = document.createElement("div"); box.className = "swzoom"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+  const s = panel.spool;
+  const box = document.createElement("div"); box.className = "swzoom"; box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true"); box.setAttribute("aria-label", `${s.line} ${cname(s)}`);
   // the profile card: colour without the refill hatching, name, number, temperatures, what is left
   box.innerHTML = `<button class="swx" aria-label="${esc(T("close"))}">×</button>
     <img class="swcard" src="${cardCanvas(s).toDataURL("image/png")}" alt="${esc(`${s.line} ${cname(s)}`)}">
     <button type="button" class="swshare">${esc(L("Share profile card"))}</button>`;
   box.querySelector(".swshare").onclick = (ev) => { ev.stopPropagation(); shareCard(s); };
   document.body.append(box); requestAnimationFrame(() => box.classList.add("in"));
-  const close = () => { document.removeEventListener("keydown", key, true); box.classList.remove("in"); setTimeout(() => box.remove(), 200); prev?.focus?.(); };
-  const key = (ev) => { if (ev.key === "Escape") { ev.preventDefault(); ev.stopPropagation(); close(); } };
-  document.addEventListener("keydown", key, true);
+  const close = () => { if (box._gone) return; box.classList.remove("in"); setTimeout(() => box.remove(), 200); release(); }, release = winOpen(box, box, { esc: close });
   box.onclick = (ev) => { if (!ev.target.closest(".swcard, .swshare")) close(); };
-  box.querySelector(".swx").focus();
 });

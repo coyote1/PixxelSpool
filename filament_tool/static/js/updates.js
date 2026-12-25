@@ -140,19 +140,12 @@ async function openLicenses() {
   catch { return toast(L("The license texts could not be loaded.")); }
   const body = (p, i) => i ? p.slice(p.indexOf("\n\n") + 2) : p;
   const row = (t, i, first = "") => `<details class="ordrow" data-lic="${i}"><summary><span translate="no"><b>${esc(t)}</b>${first ? `<small class="ohint">${esc(first)}</small>` : ""}</span>${CHEV}</summary><pre class="lictext" translate="no"></pre></details>`;
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg monthdlg licdlg" role="dialog" aria-modal="true" aria-label="${esc(L("License texts"))}"><h3>${esc(L("License texts"))}</h3>
+  const { wrap } = winFrame("monthdlg licdlg", `<h3>${esc(L("License texts"))}</h3>
     <div class="optcard">${parts.map((p, i) => row(i ? p.slice(0, p.indexOf("\n")).replace(/^\[(\d+)\] +/, "$1 · ") : L("Overview and source code"), i, i ? (body(p, i).match(/[^\n]*[a-z]{3}[^\n]*/i) || [""])[0].trim() : "")).join("")}</div>
-    <div class="actions"><a class="btn" href="static/licenses.txt" target="_blank" rel="noopener">${esc(L("Open as a text file"))}</a><span class="grow"></span><button class="primary" data-dok>${esc(L("Close"))}</button></div></div>`;
+    <div class="actions"><a class="btn" href="static/licenses.txt" target="_blank" rel="noopener">${esc(L("Open as a text file"))}</a><span class="grow"></span><button class="primary" data-ox>${esc(L("Close"))}</button></div>`);
   wrap.querySelectorAll("[data-lic]").forEach((d) => d.addEventListener("toggle", () => {      // the text itself only when its row opens
     const pre = d.querySelector("pre"), i = +d.dataset.lic; if (d.open && !pre.textContent) pre.textContent = body(parts[i], i);
   }));
-  const prev = document.activeElement, close = () => { wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); prev?.focus?.({ preventScroll: true }); };
-  wrap.onclick = (e) => { if (e.target === wrap || e.target.closest("[data-dok]")) close(); };
-  wrap.onkeydown = (e) => { if (e.key === "Escape") close(); };
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector("[data-dok]").focus();
 }
 async function loadUsedUp() {
   const box = $("#usedbox"); if (!box) return;

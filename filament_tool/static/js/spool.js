@@ -198,7 +198,7 @@ function renderSpool(el, p) {
   // in a storage with several spools per color it gets a free slot next to it instead of swapping
   const sibSl = sib && overview.slots.find((x) => x.id === sib.slot_id);
   if (sibSl && multiSlot(sibSl) && overview.slots.some((x) => x.kind === "cabinet" && x.cabinet === sibSl.cabinet && !x.spools.some((o) => o.in_cabinet))) sib = null;
-  const live = !empty && !s.in_cabinet && s.slot_id ? `<button data-act="live" title="${sib ? L("Swaps with the spool on {0}", esc(sib.slot_id)) : L("Gets a free fixed slot")}">${L("To live stock")}${sib ? `<small>${L("swap with {0}", esc(sib.slot_id))}</small>` : ""}</button>` : "";
+  const live = !empty && !s.in_cabinet && s.slot_id ? `<button data-act="live" title="${sib ? L("Swaps with the spool on {0}", esc(sib.slot_id)) : L("Gets a free fixed slot")}">${L("To storage")}${sib ? `<small>${L("swap with {0}", esc(sib.slot_id))}</small>` : ""}</button>` : "";
   // a refill that was never opened and is not in the AMS cannot be used up
   const canEmpty = !empty && !used && !(s.is_refill && !s.ams_slot && !s.opened_at);
   const markEmpty = canEmpty ? `<button class="danger" data-act="empty">${L("Mark as empty")}</button>` : "";
@@ -209,7 +209,7 @@ function renderSpool(el, p) {
   let moveMain = false;
   const main = [], more = [];
   // #85: the AMS says it is empty -> checking it out is the main step, putting it back stays possible
-  if (used) { main.push(`<button class="primary danger" data-act="empty" title="${esc(L("Marks the spool as used up; it no longer counts in the stock."))}">${L("Empty – remove")}</button>`, `<button data-act="return" title="${retTip}">${T("ret")}</button>`); more.push(move); }
+  if (used) { main.push(`<button class="primary danger" data-act="empty" title="${esc(L("Marks the spool as used up; it no longer counts in the stock."))}">${L("Empty, remove")}</button>`, `<button data-act="return" title="${retTip}">${T("ret")}</button>`); more.push(move); }
   else if (s.status === "in_use") { main.push(`<button class="primary" data-act="return" title="${retTip}">${T("ret")}</button>`, markEmptyShort); more.push(move, live); }
   else if (empty) main.push(`<button class="primary" data-act="return" title="${esc(L("Marked as empty by mistake: the spool comes back into the storage and gets a free slot."))}">${T("restore")}</button>`);
   else { main.push(move.replace("<button", '<button class="primary"'), live); more.push(markEmpty); moveMain = true; }
@@ -233,13 +233,13 @@ function renderSpool(el, p) {
   const tRest = detTile(L("Remaining"), empty || s.ran_out ? fmtW(0) : r.g != null ? `<span class="restnow ${remainCls(r.pct)}">${gkg(r.g)}</span>` : "–",
     { foot: empty || s.ran_out ? "" : r.pct != null ? `<span title="${esc(L("Full spool: {0}", gkg(r.full)))}">${r.pct} %</span><span class="dbar"><i class="${remainCls(r.pct)}" style="width:${r.pct}%"></i></span>` : esc(L("unknown")),
       ...(canWeigh ? { attr: 'data-act="weigh"', mark: "pen" } : {}) });
-  el.innerHTML = `${detHead(`<button class="swbtn" data-swzoom aria-label="${esc(L("Show colour large"))}">${sw(s, "lg")}</button>`, title(s),
+  el.innerHTML = `${detHead(`<button class="swbtn" data-swzoom aria-label="${esc(L("Show color large"))}">${sw(s, "lg")}</button>`, title(s),
       `<span class="spno" tabindex="0" data-tip="${esc(L("Number of this spool in PixxelSpool: tells spools of the same color apart. Also on the spool label."))}">#${s.id}</span> · ${s.brand ? esc(s.brand) + (s.sku ? " " + esc(s.sku) : "") : "Bambu " + esc(s.bambu_no ?? "–")}${other && other !== cname(s) ? ` · ${esc(other)}` : ""}`)}${weighing.hole(s.id)}
     ${badges ? `<div class="dbadges">${badges}</div>` : ""}
     ${used ? `<div class="msg">${s.ran_out ? esc(L("Ran out during a print on {0}.", dateTimeShort(s.ran_out))) : L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
       : !empty && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${amsTag(s) && !s.weighed ? T("lowRemain") : L("Spool almost empty")}</div>` : ""}
     ${s.dryer_until ? `<div class="msg">${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))} <div class="actions"><button data-act="dryerstop">${L("Take out now")}</button></div></div>`
-      : (insights?.drying || []).some((d) => d.id === s.id) ? `<div class="msg">${L("Open for {0} days – drying recommended.", insights.drying.find((d) => d.id === s.id).open_days)} <div class="actions"><button data-act="dryer">${L("Dry now")}</button><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
+      : (insights?.drying || []).some((d) => d.id === s.id) ? `<div class="msg">${L("Open for {0} days. Drying recommended.", insights.drying.find((d) => d.id === s.id).open_days)} <div class="actions"><button data-act="dryer">${L("Dry now")}</button><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
     ${hiddenNote(s)}
     ${p.msg ? `<div class="msg">${typeof p.msg === "function" ? p.msg() : p.msg}</div>` : ""}
     ${p.note === "linkedNote" && p.tag && !s.in_cabinet && slotById(s.slot_id)?.kind === "overflow"
@@ -413,7 +413,7 @@ async function spoolAction(s, act, sure = false) {
     }
     const res = await api(`api/spools/${s.id}/${act}`, { method: "POST" });
     if (act === "reserve") { await refresh(); showSpool(res.spool, null, L("To reserve: put the spool on <b>{0}</b>. Slot <b>{1}</b> is now free.", esc(tidyTo(res.spool.slot_id)), esc(res.freed))); return; }
-    if (act === "live") { await refresh(); showSpool(res.spool, null, L("To live stock: hang the spool on <b>{0}</b>.", esc(tidyTo(res.spool.slot_id))) + (res.other ? " " + L("The spool that was there goes to <b>{0}</b>.", esc(tidyTo(res.other.slot_id))) : "")); return; }
+    if (act === "live") { await refresh(); showSpool(res.spool, null, L("To storage: put the spool on <b>{0}</b>.", esc(tidyTo(res.spool.slot_id))) + (res.other ? " " + L("The spool that was there goes to <b>{0}</b>.", esc(tidyTo(res.other.slot_id))) : "")); return; }
     if (act === "empty") {
       // its storage slot, or its reserve: undo puts it back there, not onto a storage slot it had left (AMS)
       const before = s.slot_id && (s.in_cabinet || slotById(s.slot_id)?.kind !== "cabinet") ? s.slot_id : null;
@@ -487,7 +487,7 @@ function renderNew(el, p) {
     // #180: a color of an open order, scanned outside the delivery scan: a spare you had before, or from the order?
     let notOrdered = false, from = ord;
     // BES-1: the order may have been finished or deleted meanwhile (on another device): look again
-    if (ord) insights = await api("api/insights").catch(() => insights);
+    if (ord) await loadInsights();
     if (ord && !ordersOf(pr.id).length) from = null;
     else if (ord && !deliv) {
       from = await askWhichOrder(pr.id, { intro: `<p><b>${esc(pr.line)} ${esc(cname(pr))}</b></p>`,
@@ -584,7 +584,7 @@ async function autoStore(tag, product) {
     if ((s.order_id || "") === deliv.order && !deliv.where?.[product.id]?.includes(s.slot_id)) delivWhere(product.id, s.slot_id);
     setPref("deliv", JSON.stringify(deliv));
   }
-  insights = await api("api/insights").catch(() => insights);
+  await loadInsights();
   delivStored(s, tag);
 }
 // a spool was stored: its card. Phones stay on the delivery bar, the sheet would cover the storage after every spool

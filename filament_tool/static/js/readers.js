@@ -118,7 +118,6 @@ function scalePrecision(id) {
   const stop = scaleWatch(id, (x) => { d = x; draw(); });
   sh.then(() => { stop(); drawWreaders(); });
   w.onclick = async (e) => {
-    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     const b = e.target.closest("[data-step]"); if (!b) return;
     try { await api(`api/wreader/${id}`, { method: "PATCH", body: { step: +b.dataset.step } }); } catch (x) { return toast(tr(x.message)); }
     w.querySelectorAll("[data-step]").forEach((x) => x.setAttribute("aria-checked", x === b));
@@ -158,7 +157,6 @@ function scaleWeighing(id) {
     `<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`, "scaledlg scalewgset");
   const w = sh.wrap;
   sh.then(() => drawWreaders());
-  w.onclick = (e) => { if (e.target === w || e.target.closest("[data-ox]")) sh.close(null); };
   w.onchange = async (e) => {
     const x = e.target.closest("[data-wgset]"); if (!x) return;
     const k = x.dataset.wgset, num = x.matches("select"), v = num ? +x.value : x.checked;
@@ -181,10 +179,10 @@ async function scaleLearned(id) {
       <p class="learnnow${ch.state === "off" ? " bad" : ""}">${esc(state)}</p>
       <h4>${L("What is really used")}</h4><p class="sub">${esc(L("PixxelSpool compares what a spool weighs less after printing with the amounts in the print files. That makes what is left more accurate between two weighings."))}</p>
       ${rows.length ? detList(rows) : `<p class="sub">${esc(L("Nothing yet. Weigh a spool now and then while you use it up."))}</p>`}
-      <div class="optcard wgopt"><label class="optrow"><span>${esc(L("Count prints off with it"))}<small>${esc(L("Off: the amounts of the print files count as they are."))}</small></span><span class="tgl"><input type="checkbox" role="switch" data-learnon${y.on ? " checked" : ""}><span class="tglui" aria-hidden="true"></span></span></label></div>`,
+      <div class="optcard wgopt"><label class="optrow"><span>${esc(L("Use it to work out the usage"))}<small>${esc(L("Off: the amounts of the print files count as they are."))}</small></span><span class="tgl"><input type="checkbox" role="switch" data-learnon${y.on ? " checked" : ""}><span class="tglui" aria-hidden="true"></span></span></label></div>`,
     `${ch.state === "off" ? `<button data-learncal>${L("Calibrate")}</button>` : ""}<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`, "scaledlg scalelearn");
   const w = sh.wrap;
-  w.onclick = (e) => { if (e.target.closest("[data-learncal]")) { sh.close(null); return setupScale(id, "zero"); } if (e.target === w || e.target.closest("[data-ox]")) sh.close(null); };
+  w.onclick = (e) => { if (e.target.closest("[data-learncal]")) { sh.close(null); setupScale(id, "zero"); } };
   w.querySelector("[data-learnon]").onchange = (e) => saveSettings({ weigh_learn: e.target.checked });
 }
 // the window to set it up: where it stands, zero, calibrate. at: open at this step ("place", "zero"), empty = from the start
@@ -197,7 +195,7 @@ function setupScale(id, at = "") {
     `<button data-sback>${L("Back")}</button><span class="grow"></span><button class="primary" data-snext></button>`, "scaledlg");
   const w = sh.wrap, q = (x) => w.querySelector(x);
   const stop = scaleWatch(id, (x) => { d = x; tick(); });
-  sh.then(() => { stop(); drawWreaders(); });
+  sh.then(() => { stop(); drawWreaders(); }); sh.keep = () => !!busy;
   const where = (h) => h ? { printer: h.printer, slot: h.name } : null, same = (a, b) => (a?.printer || "") === (b?.printer || "") && (a?.slot || "") === (b?.slot || "");
   const body = (s) => {
     const now = (d || scaleOf(id))?.at || null;
@@ -252,7 +250,6 @@ function setupScale(id, at = "") {
     next.disabled = !!busy || (step === 1 || step === 2) && (!c.online || bad) || step === 2 && !(g >= 100 && g <= 5000);
   };
   w.onclick = async (e) => {
-    if (e.target === w && !busy || e.target.closest("[data-ox]")) return sh.close(null);
     const p = e.target.closest("[data-sat]");
     if (p) {
       try { await api(`api/wreader/${id}`, { method: "PATCH", body: { at: where(holders[+p.dataset.sat]) } }); if (d) d.at = where(holders[+p.dataset.sat]); await refresh(); } catch (x) { toast(tr(x.message)); }

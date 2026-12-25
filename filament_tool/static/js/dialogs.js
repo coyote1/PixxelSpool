@@ -98,11 +98,11 @@ async function spaceInfo() {
   if (off) { await saveSettings({ space_warn: false }); toast(L("Switched off. You can switch it on again in the settings of the page Shopping.")); }
 }
 
-// What every window has in common (ask, ordSheet, the page of a spool): it says its title, the focus goes in without
+// What every window has in common (winFrame, the page of a spool, the large profile card): it says its title, the focus goes in without
 // scrolling or opening the keyboard of a phone, Tab stays inside, Escape closes the top window only, and closing gives
 // the focus back to where it came from, also when that part was drawn anew in the meantime.
 // o.esc: what Escape does; o.key: the other keys while it is on top; o.focus: false = the window chooses itself
-const winTop = () => { const all = [...document.querySelectorAll(".dlgwrap, .spage")].filter((w) => !w._gone); return all.filter((w) => w.matches(".dlgwrap")).pop() || all.pop(); };
+const winTop = () => { const all = [...document.querySelectorAll(".dlgwrap, .spage, .swzoom")].filter((w) => !w._gone); return all.filter((w) => w.matches(".dlgwrap")).pop() || all.pop(); };
 const winField = (el) => !!el?.matches?.("input:not([type=checkbox], [type=radio], [type=range], [type=button]), textarea, select");
 const winAside = (el) => !!el?.closest?.("body > .pickmenu, #ihelpPop, #toast");      // lies over a window and belongs to it
 function winStops(box) {
@@ -126,7 +126,7 @@ function winAgain(el) {
 let winN = 0;
 function winOpen(wrap, box, o = {}) {
   const from = o.from || document.activeElement; let tabbed = null;
-  const title = box.querySelector("h2, h3") || box.querySelector("p");
+  const title = box.querySelector("h2, h3") || !box.hasAttribute("aria-label") && box.querySelector("p");
   if (title) { title.id ||= `win${++winN}`; box.setAttribute("aria-labelledby", title.id); }
   box.tabIndex = -1;
   if (o.focus !== false) box.focus({ preventScroll: true });
@@ -154,42 +154,64 @@ function winOpen(wrap, box, o = {}) {
     else if (wrap.contains(at)) at.blur();
   };
 }
+// Every window: the layer over the page and the box in it, which come and go the same way. Escape, a tap beside it and
+// every button with data-ox (WINX: the ×; in ask data-dc) close it.
+// o as for winOpen, and: layer: another class for the layer, x: with the ×, name: what it is called when no heading says
+// it, none: what it resolves when closed without an answer. keep() true: a tap beside it does not close it.
+// then(f): f(value) when it closes; gone: once it has faded out; close(value, true): without fading
+const WINX = () => `<button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>`;
+function winFrame(cls, html, o = {}) {
+  const wrap = document.createElement("div"); wrap.className = "dlgwrap" + (o.layer ? " " + o.layer : "");
+  wrap.innerHTML = `<div class="dlg ${cls}" role="dialog" aria-modal="true"${o.name ? ` aria-label="${esc(o.name)}"` : ""}>${o.x ? WINX() : ""}${html}</div>`;
+  document.body.append(wrap);
+  requestAnimationFrame(() => wrap._gone || wrap.classList.add("in"));
+  let after, t;
+  const end = () => { clearTimeout(t); if (wrap.isConnected) { w.gone?.(); wrap.remove(); } };
+  const w = wrap._win = { wrap, box: wrap.firstElementChild, then: (f) => { after = f; }, close: (v = o.none ?? null, now = false) => {
+    if (!wrap._gone) { release(); wrap.classList.remove("in"); t = setTimeout(end, 180); after?.(v); }
+    if (now) end();
+  } };
+  const release = winOpen(wrap, w.box, { ...o, esc: o.esc || (() => w.close()) });
+  // while it fades out it takes no more taps: the second one of a double tap would save or print once more
+  wrap.addEventListener("click", (e) => { if (wrap._gone) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  wrap.addEventListener("click", (e) => { if (e.target === wrap ? !w.keep?.() : e.target.closest("[data-ox], [data-dc]")) w.close(); });
+  return w;
+}
+// all of them, before going on to another page (the top one first)
+const closeWins = () => [...document.querySelectorAll(".dlgwrap")].reverse().forEach((x) => x._win.close());
 function ask(text, o = {}) {
   return new Promise((resolve) => {
-    const wrap = document.createElement("div"); wrap.className = "dlgwrap";
     const inp = o.input ? `<div class="dlgin"><input id="dlginput" type="${o.input.type || "text"}" ${o.input.inputmode ? `inputmode="${o.input.inputmode}"` : ""}${o.input.money ? " data-money" : ""} value="${esc(o.input.value ?? "")}" placeholder="${esc(o.input.placeholder ?? "")}" autocomplete="${o.input.type === "password" ? "current-password" : "off"}">${o.input.suffix ? `<span>${esc(o.input.suffix)}</span>` : ""}</div>` : "";
     const warnIco = o.warn ? `<span class="dlgwarn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.5"/><path d="M12 17.5h.01"/></svg></span>` : "";
-    wrap.innerHTML = `<div class="dlg askdlg${o.block ? "" : " simple"}${o.cls ? " " + o.cls : ""}${o.warn ? " warn" : ""}${o.red ? " red" : ""}" role="dialog" aria-modal="true">${warnIco}${o.title ? `<h3>${esc(o.title)}</h3>` : ""}${o.block ? text : `<p>${o.html ? text : esc(text)}</p>`}${inp}${o.choices ? `<div class="dlgpick">${o.choices.map((x, i) => `<button data-dp="${i}" aria-pressed="${!!x.on}"${x.on || x.danger ? ` class="${x.on ? "on" : "danger"}"` : ""}>${x.ico || ""}${x.sub || x.rec ? `<span class="dpt">${x.rec ? `<span class="dprec">${esc(L("recommended"))}</span>` : ""}<b>${esc(x.label)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span>` : esc(x.label)}</button>`).join("")}</div>` : ""}
+    const w = winFrame(`askdlg${o.block ? "" : " simple"}${o.cls ? " " + o.cls : ""}${o.warn ? " warn" : ""}${o.red ? " red" : ""}`, `${warnIco}${o.title ? `<h3>${esc(o.title)}</h3>` : ""}${o.block ? text : `<p>${o.html ? text : esc(text)}</p>`}${inp}${o.choices ? `<div class="dlgpick">${o.choices.map((x, i) => `<button data-dp="${i}" aria-pressed="${!!x.on}"${x.on || x.danger ? ` class="${x.on ? "on" : "danger"}"` : ""}>${x.ico || ""}${x.sub || x.rec ? `<span class="dpt">${x.rec ? `<span class="dprec">${esc(L("recommended"))}</span>` : ""}<b>${esc(x.label)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span>` : esc(x.label)}</button>`).join("")}</div>` : ""}
       <div class="actions">${(o.extra || []).map((x, i) => x.hidden ? "" : `<button data-dx="${i}"${x.danger ? ' class="danger"' : ""}>${esc(x.label)}</button>`).join("")}<span class="grow"></span>
-      ${o.noCancel ? "" : `<button data-dc>${esc(o.cancel || L("Cancel"))}</button>`}${o.choices ? "" : `<button data-dok class="${o.danger || o.red ? "danger solid" : o.warn ? "warnbtn" : "primary"}">${esc(o.ok || L("OK"))}</button>`}</div></div>`;
-    document.body.append(wrap);
-    requestAnimationFrame(() => wrap.classList.add("in"));
+      ${o.noCancel ? "" : `<button data-dc>${esc(o.cancel || L("Cancel"))}</button>`}${o.choices ? "" : `<button data-dok class="${o.danger || o.red ? "danger solid" : o.warn ? "warnbtn" : "primary"}">${esc(o.ok || L("OK"))}</button>`}</div>`,
+      { none: o.input ? null : false, focus: false, back: true, esc: () => { if (!o.esc?.()) w.close(); },
+        key: (e) => { if (e.key === "Enter" && (field || document.activeElement === okBtn)) { e.preventDefault(); submit(); } } }), wrap = w.wrap;
+    w.keep = () => o.keep;      // o.keep: a tap beside it does not close it
+    w.then((v) => { clearTimeout(waitT); resolve(v); });
     const field = wrap.querySelector("#dlginput"), okBtn = wrap.querySelector("[data-dok]");
     let wait = o.wait | 0, waitT = null;     // o.wait: the OK button can only be pressed after this many seconds
     if (wait > 0) {
       const tick = () => { okBtn.disabled = wait > 0; okBtn.textContent = (o.ok || L("OK")) + (wait > 0 ? ` (${wait})` : ""); if (wait-- > 0) waitT = setTimeout(tick, 1000); };
       tick();
     }
-    const release = winOpen(wrap, wrap.firstElementChild, { focus: false, back: true, esc: () => { if (!o.esc?.()) done(nov); },
-      key: (e) => { if (e.key === "Enter" && (field || document.activeElement === okBtn)) { e.preventDefault(); submit(); } } });
     // a long dialog opens at its top: the button at the bottom gets the focus without scrolling there
     (field || (wait > 0 ? wrap.querySelector("[data-dc]") : okBtn) || okBtn || wrap.querySelector(".dlgpick .on, .dlgpick button")).focus({ preventScroll: !field }); field?.select();
-    const done = (v) => { clearTimeout(waitT); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); release(); resolve(v); };
-    const okv = () => (o.input ? field.value : true), nov = o.input ? null : false;
+    const okv = () => (o.input ? field.value : true);
     // o.before: run on OK while the dialog stays open (the button waits); the dialog closes only when it gives true
     const submit = async () => {
       if (okBtn.disabled) return;
-      if (!o.before) return done(okv());
+      if (!o.before) return w.close(okv());
       okBtn.disabled = true; okBtn.classList.add("busy"); let ok = false;
       try { ok = await o.before(); } catch (e) {}
       okBtn.classList.remove("busy"); okBtn.disabled = false;
-      if (ok) done(okv());
+      if (ok) w.close(okv());
     };
     wrap.onclick = (e) => {
-      if ((e.target === wrap && !o.keep) || e.target.closest("[data-dc]")) return done(nov);      // o.keep: a tap beside it does not close it
       if (e.target.closest("[data-dok]")) return submit();
-      const p = e.target.closest("[data-dp]"); if (p) return done(o.choices[+p.dataset.dp].value);
-      const x = e.target.closest("[data-dx]"); if (x) done(o.extra[+x.dataset.dx].value);
+      const p = e.target.closest("[data-dp]"); if (p) return w.close(o.choices[+p.dataset.dp].value);
+      const x = e.target.closest("[data-dx]"); if (x) w.close(o.extra[+x.dataset.dx].value);
     };
   });
 }

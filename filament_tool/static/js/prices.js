@@ -8,16 +8,7 @@ const credNum = (n) => (+n || 0).toLocaleString(NUMLOC());
 const credInt = (v) => parseInt(String(v || "").replace(/[.,'’\s]/g, ""), 10) || 0;     // BES-7: "1.000" credits are 1000
 // the order windows share one look, that of "Record an order": a sheet with ×, title and intro, tiles, a sum card
 function ordSheet(head, intro, body, actions, cls = "") {
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg orderdlg ordnew ${cls}" role="dialog" aria-modal="true" aria-label="${esc(head)}">
-    <button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>
-    <h3>${esc(head)}</h3>${intro ? `<p class="sub">${intro}</p>` : ""}${body}${actions ? `<div class="actions">${actions}</div>` : ""}</div>`;
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  let after = null;
-  const release = winOpen(wrap, wrap.firstElementChild, { esc: () => close(null) });
-  const close = (v) => { wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); release(); after?.(v); };
-  return { wrap, close, then: (f) => { after = f; } };
+  return winFrame(`orderdlg ordnew ${cls}`, `<h3>${esc(head)}</h3>${intro ? `<p class="sub">${intro}</p>` : ""}${body}${actions ? `<div class="actions">${actions}</div>` : ""}`, { x: true });
 }
 const kTile = (label, val, cls = "", note = "") => `<div class="kpi kview ${cls}"><span class="sub">${esc(label)}</span><b>${val}</b>${note ? `<small class="sub">${esc(note)}</small>` : ""}</div>`;
 // an amount as typed ("1.234,50", "1,234.50", "19,99 €") as a plain number text with a point; like brands.plain_number
@@ -37,7 +28,7 @@ function fieldsAsk(title, intro, fields, o = {}) {
     const sh = ordSheet(title, esc(intro), body, `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${esc(o.ok || L("Save"))}</button>`, "ordsmall");
     sh.then(done);
     const vals = () => Object.fromEntries(fields.map((f) => [f.id, sh.wrap.querySelector("#" + f.id)?.value ?? ""]));
-    sh.wrap.onclick = (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null); if (e.target.closest("[data-ook]")) sh.close(vals()); };
+    sh.wrap.onclick = (e) => { if (e.target.closest("[data-ook]")) sh.close(vals()); };
     sh.wrap.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); sh.close(vals()); } });
     // the first number field: a date field would open the date picker on a phone right away
     requestAnimationFrame(() => sh.wrap.querySelector(`#${(fields.find((f) => f.type !== "date") || fields[0]).id}`)?.select());
@@ -65,7 +56,6 @@ function credHistory() {
     `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-chgo>${L("Apply")}</button>`, "ordsmall credhist");
   const w = sh.wrap;
   w.addEventListener("click", async (e) => {
-    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     if (!e.target.closest("[data-chgo]")) return;
     try {
       const r = await api("api/credits/history", { method: "POST", body: { text: w.querySelector("#chText").value } });
@@ -92,7 +82,6 @@ async function editOrderDialog(o, balance) {
   let goods = [];
   if (other && (o.name || +o.subtotal)) { try { goods = (await api(`api/orders/${encodeURIComponent(o.id)}/goods`)).lines; } catch (e) { goods = []; } }
   const num = numOf;
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   const prod = (i) => (products || []).find((p) => String(p.id) === String(i.id));
   const tile = (label, input, unit = "", cls = "", tip = "") => `<label class="kpi ${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span class="sub">${label}</span><span class="kin">${input}${unit ? `<span>${esc(unit)}</span>` : ""}</span></label>`;
   const tiles = `<div class="kpis ordkpis oa-kpis">
@@ -107,14 +96,10 @@ async function editOrderDialog(o, balance) {
     <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p></div>`
     : goods.length ? `<div class="oa-list"><ul class="shop orditems glines">${goods.map(gRow).join("")}</ul>
       <button type="button" class="small" data-gadd>+ ${L("Add item")}</button><p class="sub ordhint">${L("The price of each line as on the invoice. Together they make the subtotal.")}</p></div>` : "";
-  wrap.innerHTML = `<div class="dlg orderdlg ordnew ordedit${list ? "" : " ordsmall"}" role="dialog" aria-modal="true" aria-label="${esc(list || +o.subtotal ? L("Edit order") : L("Edit credits"))}">
-    <button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>
-    <h3>${list || +o.subtotal ? L("Edit order") : L("Edit credits")}</h3>
-    <p class="sub">${other ? (goods.length ? L("A Bambu Lab order without filament: what it brought, shipping and credits.") : L("Credits without an order of their own, e.g. a reward or a voucher. They usually come from “Paste history”.")) : L("The price per spool is worked out again, also for spools that have arrived. Prices you entered by hand stay.")}</p>
-    ${list ? `<div class="ordcols">${list}<div class="oa-side">${tiles}</div></div>` : tiles}
-    <div class="actions"><span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${L("Save")}</button></div></div>`;
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add("in"));
+  const { wrap, close } = ordSheet(list || +o.subtotal ? L("Edit order") : L("Edit credits"),
+    other ? (goods.length ? L("A Bambu Lab order without filament: what it brought, shipping and credits.") : L("Credits without an order of their own, e.g. a reward or a voucher. They usually come from “Paste history”.")) : L("The price per spool is worked out again, also for spools that have arrived. Prices you entered by hand stay."),
+    `${list ? `<div class="ordcols">${list}<div class="oa-side">${tiles}</div></div>` : tiles}`,
+    `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${L("Save")}</button>`, "ordedit" + (list ? "" : " ordsmall"));
   const q = (s) => wrap.querySelector(s), whole = (s) => credInt(q(s).value);
   const sum = () => {
     let sub = [...wrap.querySelectorAll(other ? ".gp" : ".op")].reduce((a, x) => a + num(x.value), 0);
@@ -131,12 +116,8 @@ async function editOrderDialog(o, balance) {
       <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd>${gift ? `<dt>${L("Store credit")}</dt><dd>−${money(gift)}</dd>` : ""}</dl>`}
       ${used > have ? `<span class="sub span2 owarn" role="status">${esc(L("That is more than the {0} credits PixxelSpool knows of. Compare your credits with the Bambu Lab shop once.", credNum(have)))}</span>` : ""}`;
   };
-  const close = () => { document.removeEventListener("keydown", key, true); wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); };
-  const key = (e) => { if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); } };
-  document.addEventListener("keydown", key, true);
   wrap.oninput = wrap.onchange = sum;
   wrap.onclick = async (e) => {
-    if (e.target === wrap || e.target.closest("[data-ox]")) return close();
     if (e.target.closest("[data-gadd]")) { q(".glines").insertAdjacentHTML("beforeend", gRow()); q(".glines li:last-child .gname").focus(); return sum(); }
     if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); return sum(); }
     const ok = e.target.closest("[data-ook]"); if (!ok || ok.disabled) return;
@@ -146,7 +127,7 @@ async function editOrderDialog(o, balance) {
     try {
       const r = await api(`api/orders/${encodeURIComponent(o.id)}`, { method: "PATCH", body: { date: q("#eDay").value, credits_used: q("#eUsed").value.trim(), credits_earned: q("#eEarn").value.trim(),
         ...(other ? (goods.length ? { goods: gl, shipping: q("#eShip").value.trim() } : {}) : { shipping: q("#eShip").value.trim(), gift: q("#eGift").value.trim(), totals: [...wrap.querySelectorAll(".op")].map((x) => x.value.trim()) }) } });
-      close(); await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders();
+      close(); await refresh(); await loadInsights(); drawInsights(); loadOrders();
       toast([L("Saved"), r.spools ? Lp(r.spools, "{0} spool has a new price", "{0} spools have a new price") : "", r.kept ? Lp(r.kept, "{0} keeps its own price", "{0} keep their own price") : ""].filter(Boolean).join(" · "));
     } catch (err) { ok.disabled = false; toast(tr(err.message)); }
   };
@@ -239,10 +220,9 @@ function invoiceDialog(p, ordersList) {
         : L("Not filament: {0}. It becomes an order without filament of its own ({1}).", goods, money(p.part.total)))}</p>` : ""}`;
     const sh = ordSheet(L("Invoice for the order of {0}", dateShort(inv.date)), esc([L("Order {0}", inv.order_no || ""), inv.invoice_date && inv.invoice_date !== inv.date ? L("invoice of {0}", dateShort(inv.invoice_date)) : "",
       inv.total != null ? money(inv.total) : ""].filter(Boolean).join(" · ")), body,
-      `<span class="grow"></span><button data-ix>${L("Cancel")}</button>${none ? "" : `<button class="primary" data-iok>${p.order ? L("Apply") : L("Add order")}</button>`}`, "invdlg");
+      `<span class="grow"></span><button data-ox>${L("Cancel")}</button>${none ? "" : `<button class="primary" data-iok>${p.order ? L("Apply") : L("Add order")}</button>`}`, "invdlg");
     sh.then((v) => done(v ?? null));
     sh.wrap.onclick = (e) => {
-      if (e.target === sh.wrap || e.target.closest("[data-ix], [data-ox]")) return sh.close(null);
       if (e.target.closest("[data-inew]")) return sh.close("new");
       if (e.target.closest("[data-iok]")) sh.close({ order: p.order || "new", spools: [...sh.wrap.querySelectorAll("[data-isp]:checked")].map((x) => +x.dataset.isp) });
     };
@@ -292,6 +272,6 @@ async function invoiceRun(files, order, ordersList) {
     { title: L("Already there"), block: true, noCancel: true });
   if (attached) { await refresh(); loadOrders(); }
   if (!n) return;
-  await refresh(); insights = await api("api/insights").catch(() => insights); drawInsights(); loadOrders();
+  await refresh(); await loadInsights(); drawInsights(); loadOrders();
   toast([Lp(n, "{0} invoice applied", "{0} invoices applied"), sp ? Lp(sp, "{0} spool has a new price", "{0} spools have a new price") : ""].filter(Boolean).join(" · "));
 }

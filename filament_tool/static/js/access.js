@@ -64,7 +64,7 @@ async function loadPasskeys() {
   const https = remoteSt?.https && remoteSt.url;
   const why = !authSt.passkey_lib ? L("Passkeys are not available: a package is missing. Please run the update again.")
     : !passkeyOK() ? (authSt.host === "haapp" ? L("Passkeys need a secure address (HTTPS); the browser does not allow them on this address.")
-      : L("Passkeys need a secure address (HTTPS). Open PixxelSpool via the Tailscale HTTPS address to add or use one – on this address the browser does not allow them.")) : "";
+      : L("Passkeys need a secure address (HTTPS). Open PixxelSpool via the Tailscale HTTPS address to add or use one. On this address the browser does not allow them.")) : "";
   box.innerHTML = `<h4>${L("Passkeys")}</h4>
     <p class="sub">${L("Sign in with fingerprint, face or the device PIN instead of the password. The password and the recovery code keep working. A passkey only works on the address it was added on.")}</p>
     ${list.length ? `<ul class="pklist">${list.map((p) => `<li data-pk="${p.id}"><div><b>${esc(p.name || "Passkey")}</b>

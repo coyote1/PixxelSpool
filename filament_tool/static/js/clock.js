@@ -66,7 +66,7 @@ function addNgClock(id = "", addr = "") {
     } catch (e) { toast(tr(e.message)); b.disabled = false; }
   };
   w.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.matches("input")) { e.preventDefault(); go(); } });
-  w.onclick = (e) => { if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null); if (e.target.closest("[data-ngok]")) go(); };
+  w.onclick = (e) => { if (e.target.closest("[data-ngok]")) go(); };
 }
 // what it shows and for how long; every change is saved at once and shows up on the clock
 function setupClock(id) {
@@ -181,7 +181,6 @@ function setupClock(id) {
     if (s.dataset.cs) { const all = [...w.querySelectorAll("[data-cs]")], on = all.filter((x) => x.checked); save({ of: on.length === all.length ? null : on.map((x) => x.dataset.cs) }); }
   });
   w.onclick = async (e) => {
-    if (e.target === w || e.target.closest("[data-ox]")) return sh.close(null);
     if (e.target.closest("[data-cdemo]")) return testClock(id);
     if (e.target.closest("[data-hapick]")) { sh.close(null); return openOpt("hatool"); }
     const lt = e.target.closest("[data-ltest]");

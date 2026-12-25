@@ -24,7 +24,7 @@ function manyCard() {
     const pid = r.product?.id ?? r.spool?.product_id, spare = r.kind === "new" && (seen.has(pid) || !r.proposal?.in_cabinet);
     // no place: "already in storage" only when its color is there (or scanned before), else no free slot
     const what = r.kind === "known" && r.spool?.status === "empty" ? L("marked as empty")
-      : (r.kind === "duplicate" && !seen.has(pid) && !inCab.has(pid)) || (spare && noRes) ? L("no free slot – no reserve") : manyKind(r, spare);
+      : (r.kind === "duplicate" && !seen.has(pid) && !inCab.has(pid)) || (spare && noRes) ? L("no free slot, no reserve") : manyKind(r, spare);
     if (pid) seen.add(pid);
     return `<li>${batchLabel(r)}<span class="tag badge">${esc(what)}</span>${batch.uids?.[i] ? `<button type="button" class="small iconbtn" data-bremove="${esc(batch.uids[i])}" title="${esc(L("Take off the list"))}" aria-label="${esc(L("Take off the list"))}">×</button>` : ""}</li>`;
   }).reverse();      // all of them, the newest on top; a long list scrolls
@@ -72,7 +72,7 @@ async function manyNext() {
     if (a !== true && a !== "empty") return;
     if (a === true) restore = emp.map((r) => r.tag?.tray_uid).filter(Boolean);
   }
-  if (!insights) { try { insights = await api("api/insights"); } catch (e) { /* no question */ } }
+  if (!insights) await loadInsights();      // none: no question
   const ord = [...new Map(batch.items.filter((r) => r.kind === "new" || r.kind === "linked").map((r) => [r.product?.id ?? r.spool?.product_id, r])).keys()]
     .map((id) => ordersOf(id)[0]).filter(Boolean);
   if (ord.length) {
@@ -170,7 +170,7 @@ async function manyDone(info) {
   await refresh();
   const lbl = { new: T("bNew"), linked: T("bLinked"), known: T("bKnown"), unknown: T("bUnknown"), duplicate: T("bDuplicate"), restored: L("stored again") };
   const inCab = new Set(overview.slots.filter((x) => x.kind === "cabinet").flatMap((x) => x.spools).map((x) => x.product_id));
-  const what = (x) => x.action === "duplicate" && !inCab.has(x.product?.id) ? L("no free slot – no reserve")
+  const what = (x) => x.action === "duplicate" && !inCab.has(x.product?.id) ? L("no free slot, no reserve")
     : x.action === "known" && x.spool?.status === "empty" ? L("marked as empty") : lbl[x.action] || "";
   const idx = new Map(overview.slots.map((sl, i) => [sl.id, i])), at = (x) => (x.spool ? slotOf(x.spool.id) : null);
   const name = (sl) => (!sl ? "–" : sl.kind === "cabinet" ? sl.id : T("shelf", sl.cabinet, sl.row));

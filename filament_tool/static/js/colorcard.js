@@ -19,7 +19,7 @@ function drawCatSheetNew() {
   const more = [li ? `<button data-cs="lineinfo">${esc(L("About {0}", p.line))}</button>` : ""];
   const main = nt || p.discontinued ? [] : [`<button class="primary" data-cs="add">${esc(L("+{0} to the shopping list", need))}</button>`];
   const shopRow = p.discontinued ? "" : `<a class="drow tap" href="${shopUrl(p)}" target="_blank" rel="noopener"><dt>${L("Shop")}</dt><dd>${esc(p.brand || "Bambu Lab")}${CHEV}</dd></a>`;
-  c.el.querySelector(".dlg").innerHTML = `<button class="sheetx" data-cs="close" aria-label="${esc(L("Close"))}">×</button>
+  c.el.querySelector(".dlg").innerHTML = `${WINX()}
     ${detHead(sw(p, "lg"), esc(cname(p)), `${esc(p.line)}${p.bambu_no ? " · " + esc(p.bambu_no) : ""}`, main.length ? [] : more)}
     ${p.discontinued ? `<p class="sub discmark">${L("Bambu Lab no longer sells this color.")}</p>` : p.sold_as ? `<p class="sub soldnote">${soldIcon(p)} ${esc(soldText(p))}</p>` : ""}
     ${main.length ? detMain(main, more) : ""}
@@ -36,10 +36,10 @@ function drawCatSheetNew() {
     <p class="sub csmail"><a class="catmail" href="mailto:contact@pixxelhoff.com" data-pid="${p.id}">${L("Something wrong with this color? Let us know")}</a></p>`;
 }
 async function catSheetAct(b) {
-  const c = catSheet, p = c.p, a = b.dataset.cs, nt = openOf(p.id);
+  const c = catSheet; if (!c) return;      // a second tap while the window goes
+  const p = c.p, a = b.dataset.cs, nt = openOf(p.id);
   const shop = async (body) => { insights = await api("api/shoplist", { method: "POST", body: { product_id: p.id, ...body } }); drawInsights(); drawCatalog(); };
   try {
-    if (a === "close") return closeCatSheet();
     if (a === "lineinfo") return openLineInfo(p.line);
     if (a === "stick") return openStickers("color", p.id, p);
     if (a === "show") { const id = +b.dataset.id; closeCatSheet(); showView("storage"); return showSpool(await api(`api/spools/${id}`)); }
@@ -54,11 +54,7 @@ async function catSheetAct(b) {
   } catch (e) { toast(tr(e.message)); }
   drawCatSheet();
 }
-function closeCatSheet() {
-  const c = catSheet; if (!c) return; catSheet = null;
-  document.removeEventListener("keydown", c.key, true);
-  c.el.classList.remove("in"); setTimeout(() => c.el.remove(), 180); c.prev?.focus?.();
-}
+function closeCatSheet() { catSheet?.win.close(); }
 // beta.15: what Bambu Lab sells (as of the store check in bambu_katalog.json): only as refill / only with a spool
 const asOfText = (ym) => { const [y, m] = String(ym || "").split("-").map(Number); return y && m ? String(m).padStart(2, "0") + (LANG === "de" ? "." : "/") + y : ""; };
 const lineOf = (p) => catalogData?.find((l) => l.line === p.line);
@@ -118,24 +114,15 @@ function openLineInfo(name) {
   const only = (n, k, svg, t) => n ? `${svg.replace("<svg", `<svg class="soldicon ${k}"`)}${esc(t)}` : "";
   const onlySp = only(nSp, "spool", SPOOL_SVG, Lp(nSp, "{0} color only with a spool", "{0} colors only with a spool")), onlyRef = only(nRef, "refill", NOSPOOL_SVG, Lp(nRef, "{0} color only as a refill", "{0} colors only as a refill"));
   const box = (cls, t, rows) => rows.length ? `<section class="tmfkind ${cls}"><h4>${esc(t)}</h4><ul>${rows.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : "";
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg catsheet lineinfo" role="dialog" aria-modal="true" aria-label="${esc(name)}">
-    <button class="sheetx" data-cs="close" aria-label="${esc(L("Close"))}">×</button>
-    <div class="cshead"><div><b>${esc(name)}</b><span class="sub">${esc(`${L("{0} of {1} colors", l.owned, l.total)} ${L("in stock")}`)}</span></div></div>
+  const win = winFrame("catsheet lineinfo", `<div class="cshead"><div><b>${esc(name)}</b><span class="sub">${esc(`${L("{0} of {1} colors", l.owned, l.total)} ${L("in stock")}`)}</span></div></div>
     ${cols.length > 1 ? `<span class="projpal" aria-hidden="true">${cols.map((p) => sw(p)).join("")}</span>` : ""}
     ${euroOnly() ? "" : i.uvp == null ? `<p class="sub">${esc(L("No RRP listed"))}</p>` : detTiles(detTile(esc(L("RRP with spool")), esc(eur(i.uvp)), { foot: onlySp }),
       i.uvp_refill != null ? detTile(esc(L("RRP as a refill")), esc(eur(i.uvp_refill)), { foot: onlyRef }) : "")}
     <div class="licards">${box("", L("Features"), feat)}${box("liwarn", L("Please note"), notes.filter((x) => x[1]).map((x) => x[0]))}${box("litech", L("Technical data"), notes.filter((x) => !x[1]).map((x) => x[0]))}</div>
     ${(euroOnly() || i.uvp == null) && (nRef || nSp) ? `<p class="sub">${[onlySp, onlyRef].filter(Boolean).join("<br>")}</p>` : ""}
-    <p class="sub lisrc">${esc(d ? L("As listed in the Bambu Lab store, {0}.", d) : L("As listed in the Bambu Lab store."))}</p></div>`;
-  document.body.append(wrap);
-  const key = (e) => { if ([...document.querySelectorAll(".dlgwrap")].pop() !== wrap) return;   // a question on top of it gets the keys
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCatSheet(); } };
-  catSheet = { el: wrap, key, prev: document.activeElement, info: true };
-  document.addEventListener("keydown", key, true);
-  wrap.onclick = (e) => { if (e.target === wrap || e.target.closest("[data-cs=close]")) closeCatSheet(); };
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector(".sheetx")?.focus();
+    <p class="sub lisrc">${esc(d ? L("As listed in the Bambu Lab store, {0}.", d) : L("As listed in the Bambu Lab store."))}</p>`, { x: true, name });
+  catSheet = { el: win.wrap, win, info: true };
+  win.then(() => { catSheet = null; });
 }
 $("#catlines").addEventListener("click", (e) => {
   const ib = e.target.closest("[data-linfo]");
@@ -159,24 +146,17 @@ async function addFromCat(b) {
 }
 function openCatSheet(pid, p) {
   closeCatSheet();
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg catsheet" role="dialog" aria-modal="true"></div>`;
-  document.body.append(wrap);
-  const key = (e) => { if ([...document.querySelectorAll(".dlgwrap")].pop() !== wrap) return;   // a question on top of it gets the keys
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); closeCatSheet(); }
-    else if (e.key === "Enter" && e.target.closest?.("li[data-cs=show]")) catSheetAct(e.target.closest("[data-cs]")); };
-  catSheet = { pid, p, el: wrap, key, prev: document.activeElement };
-  document.addEventListener("keydown", key, true);
-  wrap.onclick = (e) => { if (e.target === wrap) return closeCatSheet(); const b = e.target.closest("[data-cs]"); if (b && !b.disabled) catSheetAct(b); };
+  const win = winFrame("catsheet", "", { name: `${p.line} ${cname(p)}` }), { wrap } = win;
+  catSheet = { pid, p, el: wrap, win };
+  win.then(() => { catSheet = null; });
+  wrap.onclick = (e) => { const b = e.target.closest("[data-cs]"); if (b && !b.disabled) catSheetAct(b); };
   wrap.onchange = (e) => { const sel = e.target.closest("[data-csstate]"); if (sel) { sel.dataset.cs = "state"; catSheetAct(sel); } };
   drawCatSheet();
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector(".sheetx")?.focus();
 }
 
 let reorgData = [];
 async function loadReorg() {
-  reorgData = await api("api/reorg");
+  try { reorgData = await api("api/reorg"); } catch (e) { return; }      // asked again with the next change
   $("#reorgcount").textContent = reorgData.length || "";
   document.querySelectorAll('button[data-view="reorg"]').forEach((b) => (b.hidden = !reorgData.length));   // only the button: <body> has data-view too
   if (view === "reorg") { if (reorgData.length) drawReorg(); else { showView("storage"); toast(T("reorgEmpty")); } }

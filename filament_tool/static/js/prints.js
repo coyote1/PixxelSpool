@@ -47,7 +47,7 @@ async function queueAdd(meta, o = {}) {
           : prs.length ? detRow(L("Printer"), esc(prs[0].name)) : "",
         en && plates.length > 1 ? detRow(L("Plate"), esc(L("Plate {0}", st.plate))) : plates.length > 1 ? sel(L("Plate"), `<select data-qn="plate" aria-label="${esc(L("Plate"))}">${plates.map((x) => `<option value="${x.plate}"${x.plate === st.plate ? " selected" : ""}>${esc(L("Plate {0}", x.plate))} · ${esc(gkg(x.grams))}</option>`).join("")}</select>`) : "",
       ])}
-      ${!prs.length && same.length ? `<p class="sub dnote warnc">${esc(L("Sliced for a {0} mm nozzle", nozTxt))}: ${esc(L("none of your printers has this nozzle, neither on it nor in its hotend rack."))}</p>`
+      ${!prs.length && same.length ? `<p class="sub dnote warnc">${esc(L("Sliced for a {0} mm nozzle", nozTxt))}: ${esc(L("None of your printers has this nozzle, neither on it nor in its hotend rack."))}</p>`
         : !prs.length && (queueData?.printers || []).length ? `<p class="sub dnote warnc">${esc(L("None of your printers is the model this file was sliced for ({0}).", String(meta.model || "").replace(/^Bambu Lab /, "")))}</p>` : ""}`;
   };
   body.onchange = (e) => { if (e.target.dataset.qn === "plate") { st.plate = +e.target.value; draw(); } };
@@ -89,27 +89,16 @@ function printIcon(p) {
 // same: the other prints of its file (stats.history), when already loaded
 function openPrintSheet(p, list, li, same = null) {
   closePrintSheet();
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
-  wrap.innerHTML = `<div class="dlg detsheet printsheet" role="dialog" aria-modal="true"></div>`;
-  document.body.append(wrap);
-  const ps = printSheet = { p, list, li, same, el: wrap, prev: document.activeElement };
-  wrap.onclick = (e) => { if (e.target === wrap) return closePrintSheet(); const b = e.target.closest("[data-ps]"); if (b && !b.disabled) printSheetAct(b); };
+  // Escape in the amounts being entered does not lose them
+  const win = winFrame("detsheet printsheet", "", { esc: () => { if (!document.activeElement?.closest(".ueditor")) win.close(); } }), { wrap } = win;
+  const ps = printSheet = { p, list, li, same, el: wrap, win };
+  win.then(() => { printSheet = null; setTimeout(syncCam, 0); ps.v3d?.dispose(); });
+  wrap.onclick = (e) => { const b = e.target.closest("[data-ps]"); if (b && !b.disabled) printSheetAct(b); };
   wrap.onkeydown = (e) => { if (e.key === "Enter" && e.target.matches("[data-pproj]") || (e.key === "Enter" || e.key === " ") && e.target.matches('[data-ps="same"]')) { e.preventDefault(); printSheetAct(e.target); } };
   if (p.archive && !same) api(`api/prints/list?sha=${p.archive}&limit=500`).then((d) => { if (printSheet === ps) { ps.same = d; drawSamePrints(); } }).catch(() => {});
-  // Escape on the document: redrawing the sheet (rename, save) takes the focus out of it
-  printSheet.key = (e) => { if (e.key === "Escape" && !e.target.closest?.(".ueditor") && [...document.querySelectorAll(".dlgwrap")].pop() === wrap) { e.preventDefault(); e.stopPropagation(); closePrintSheet(); } };
-  document.addEventListener("keydown", printSheet.key, true);
   drawPrintSheet(); syncCam();
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector(".sheetx")?.focus();
 }
-function closePrintSheet() {
-  const ps = printSheet; if (!ps) return; printSheet = null; setTimeout(syncCam, 0);
-  document.removeEventListener("keydown", ps.key, true);
-  ps.v3d?.dispose();
-  ps.el.classList.remove("in"); setTimeout(() => ps.el.remove(), 180);
-  if (ps.prev?.isConnected) ps.prev.focus?.();
-}
+function closePrintSheet() { printSheet?.win.close(); }
 function drawPrintSheet() {
   const ps = printSheet; if (!ps) return;
   const p = ps.p, rows = (p.detail || []).filter((x) => x.grams > 0);
@@ -119,7 +108,8 @@ function drawPrintSheet() {
     p.archive ? `<button data-ps="queue">${L("Add to queue")}</button>` : "", p.archive ? `<button class="primary" data-ps="again">${L("Print again")}</button>` : ""];
   const fil = rows.map((x) => detRow(`${x.line ? sw(x) : sw("transparent", "none")}<span>${x.line ? `${esc(x.line)} ${esc(cname(x))}` : esc(L("Unknown spool"))}${x.slot ? `<span class="sub">${esc(tr(x.slot))}</span>` : ""}</span>`,
     `${gkg(x.grams)}<span class="sub">${x.cost != null ? money(x.cost) : esc(L("no price"))}</span>`, x.spool_id && x.line ? { mark: "chev", attr: `data-ps="spool" data-id="${x.spool_id}" title="${esc(L("Show in storage"))}"` } : {}));
-  ps.el.querySelector(".dlg").innerHTML = `<button class="sheetx" data-ps="close" aria-label="${esc(L("Close"))}">×</button>
+  ps.win.box.setAttribute("aria-label", p.name || L("Print job"));
+  ps.win.box.innerHTML = `${WINX()}
     ${detHead(printIcon(p), esc(p.name || L("Print job")), [p.printer, dateTimeShort(p.ts)].filter(Boolean).map(esc).join(" · ") + (p.state === "failed" ? ` · <span class="badc">${esc(L("not successful"))}</span>` : p.skipped ? ` · <span class="warnc">${esc(skipTxt(p))}</span>` : ""))}
     ${detMain(main, more)}
     <div class="psbody">${p.archive ? shot3d(p.name || L("Print job"), p.thumb ? `api/prints/${p.id}/thumb?big=1&plate=${p.plate || 1}` : `api/archive/${p.archive}/thumb?plate=${p.plate || 0}&big=1`, p.recolor)
@@ -165,7 +155,6 @@ async function reloadPrint() {
 async function printSheetAct(b) {
   const ps = printSheet; if (!ps) return;
   const p = ps.p, a = b.dataset.ps || (b.matches("[data-pproj]") ? "project" : "");
-  if (a === "close") return closePrintSheet();
   if (a === "again") return printAgain(p.archive, { printer: p.printer, plate: p.plate });
   if (a === "download") return downloadArchived(p.archive);
   if (a === "rmfile") return removeArchived(p.archive, p.name || L("Print job"));
@@ -173,7 +162,7 @@ async function printSheetAct(b) {
   if (a === "same") {
     const x = ps.same?.prints.find((y) => y.id === +b.dataset.id); if (!x || x.id === p.id) return;
     ps.p = x; ps.list = null; ps.li = null; drawPrintSheet();
-    ps.el.querySelector(".dlg").scrollTo({ top: 0, behavior: "smooth" }); ps.el.querySelector(".sheetx")?.focus({ preventScroll: true }); return;
+    ps.win.box.scrollTo({ top: 0, behavior: "smooth" }); ps.win.box.focus({ preventScroll: true }); return;
   }
   if (a === "queue") { let m; try { m = await api(`api/archive/${p.archive}/plan`); } catch (e) { return toast(tr(e.message)); } return queueAdd({ ...m, sha: p.archive }, { plate: p.plate }); }
   if (a === "usage") {
@@ -203,8 +192,7 @@ async function printSheetAct(b) {
   }
   if (a === "spool") {
     let sp; try { sp = await api(`api/spools/${+b.dataset.id}`); } catch (err) { toast(tr(err.message)); return; }
-    closePrintSheet(); document.querySelectorAll(".dlgwrap").forEach((w) => w.remove());
-    showView("storage"); showSpool(sp);
+    closeWins(); showView("storage"); showSpool(sp);
   }
 }
 // F12: a print whose file could not be read gets its amounts by hand, or from the exported .gcode.3mf
@@ -278,43 +266,28 @@ async function removePrint(p) {
 // prints removed in the last 30 days, each with "Restore" (for when the "Undo" note was missed)
 async function printTrash() {
   let list; try { list = await api("api/prints/trash"); } catch (e) { toast(tr(e.message)); return; }
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   const rows = () => list.map((p) => `<li><span class="grow">${esc(p.name || L("Print job"))}<span class="sub">${esc(dateShort(p.ts))}${p.printer ? " · " + esc(p.printer) : ""} · ${esc(L("deleted {0}", dateShort(p.deleted)))}</span></span>`
     + `<b>${p.grams ? gkg(p.grams) : "–"}</b><button type="button" data-prestore="${p.id}">${esc(L("Restore"))}</button></li>`).join("");
-  wrap.innerHTML = `<div class="dlg monthdlg ptrashdlg" role="dialog" aria-modal="true"><h3>${esc(L("Deleted prints"))}</h3><p class="sub">${esc(L("Deleted prints stay here for 30 days."))}</p>
-    <ul class="shop prints">${rows()}</ul><div class="actions"><span class="grow"></span><button class="primary" data-dok>${esc(L("Close"))}</button></div></div>`;
-  const close = () => { wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); };
+  const { wrap, close } = winFrame("monthdlg ptrashdlg", `<h3>${esc(L("Deleted prints"))}</h3><p class="sub">${esc(L("Deleted prints stay here for 30 days."))}</p>
+    <ul class="shop prints">${rows()}</ul><div class="actions"><span class="grow"></span><button class="primary" data-ox>${esc(L("Close"))}</button></div>`);
   wrap.onclick = async (e) => {
-    const b = e.target.closest("[data-prestore]");
-    if (b) {
-      b.disabled = true;
-      try { await api(`api/prints/${b.dataset.prestore}/restore`, { method: "POST" }); } catch (err) { b.disabled = false; toast(tr(err.message)); return; }
-      list = list.filter((p) => p.id !== +b.dataset.prestore); toast(L("Print restored")); printsChanged();
-      if (!list.length) return close();
-      wrap.querySelector("ul.prints").innerHTML = rows(); return;
-    }
-    if (e.target === wrap || e.target.closest("[data-dok]")) close();
+    const b = e.target.closest("[data-prestore]"); if (!b) return;
+    b.disabled = true;
+    try { await api(`api/prints/${b.dataset.prestore}/restore`, { method: "POST" }); } catch (err) { b.disabled = false; toast(tr(err.message)); return; }
+    list = list.filter((p) => p.id !== +b.dataset.prestore); toast(L("Print restored")); printsChanged();
+    if (!list.length) return close();
+    wrap.querySelector("ul.prints").innerHTML = rows();
   };
-  wrap.onkeydown = (e) => { if (e.key === "Escape") close(); };
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector("[data-dok]").focus();
 }
 // all prints of one month (tap on a bar); a tap on one opens its card (rename, remove)
 async function monthPrints(month) {
   let list; try { list = await api(`api/prints?month=${month}${rangeQuery().replace("?", "&")}${printerQ()}`); } catch (e) { toast(e.message); return; }
   const d = new Date(+month.slice(0, 4), +month.slice(5) - 1, 1);
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap";
   const rows = () => list.map((p) => printLi(p)).join("")
     || `<li class="sub">${esc(L("No prints recorded"))}</li>`;
-  wrap.innerHTML = `<div class="dlg monthdlg" role="dialog" aria-modal="true"><h3>${esc(d.toLocaleDateString(LOCALE, { month: "long", year: "numeric" }))}</h3>
-    <ul class="shop prints">${rows()}</ul><div class="actions"><span class="grow"></span><button class="primary" data-dok>${esc(L("Close"))}</button></div></div>`;
-  const close = () => { wrap.classList.remove("in"); setTimeout(() => wrap.remove(), 180); };
+  const { wrap } = winFrame("monthdlg", `<h3>${esc(d.toLocaleDateString(LOCALE, { month: "long", year: "numeric" }))}</h3>
+    <ul class="shop prints">${rows()}</ul><div class="actions"><span class="grow"></span><button class="primary" data-ox>${esc(L("Close"))}</button></div>`);
   const bind = () => bindPrintRows(wrap, list);
   wrap.redraw = () => { wrap.querySelector("ul.prints").innerHTML = rows(); bind(); };   // a removed print came back (Undo)
-  wrap.onclick = (e) => { if (e.target === wrap || e.target.closest("[data-dok]")) close(); };
-  wrap.onkeydown = (e) => { if (e.key === "Escape") close(); };
-  document.body.append(wrap); bind();
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector("[data-dok]").focus();
+  bind();
 }

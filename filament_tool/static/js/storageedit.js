@@ -553,9 +553,9 @@ function gapLine(c, r, p, n, on) {
 }
 // removing slots of a storage in use: new numbers behind the gap, or keep them
 const gapAsk = (c, r, p, n) => ask(`<p>${esc(L("Which numbers should the slots behind the gap have?"))}</p>
-  <div class="gapask"><div><b>${esc(L("Count on"))}</b><code>${esc(gapLine(c, r, p, n, true))}</code><small>${esc(L("The spools move along by themselves. Print the labels of this level again."))}</small></div>
+  <div class="gapask"><div><b>${esc(L("Continue counting"))}</b><code>${esc(gapLine(c, r, p, n, true))}</code><small>${esc(L("The spools move along by themselves. Print the labels of this level again."))}</small></div>
   <div><b>${esc(L("Keep the numbers"))}</b><code>${esc(gapLine(c, r, p, n, false))}</code><small>${esc(L("The labels stay right, some numbers are missing."))}</small></div></div>`,
-  { block: true, title: L("Numbers behind the gap"), ok: L("Count on"), cancel: L("Keep the numbers") });
+  { block: true, title: L("Numbers behind the gap"), ok: L("Continue counting"), cancel: L("Keep the numbers") });
 // "?" next to the storage intro: what a storage is, with two drawn examples
 const HELP_COLORS = ["#e5484d", "#f5a524", "#f2d544", "#46a758", "#12a594", "#3e82f7", "#8e4ec6", "#e93d82", "#8d6e63", "#f4f4f2", "#2b2b2b", "#9aa0a6"];
 // spools seen from the front as they stand on a shelf or hang on a rod: edge on, the filament between two flanges
@@ -616,7 +616,7 @@ function cabHelpText() {
   const card = (pic, title, text) => `<section class="hcard"><div class="hstage">${pic}</div><h4>${title}</h4><p class="sub">${text}</p></section>`;
   const row = (ico, title, text) => `<div class="hrow"><span class="hico" aria-hidden="true"><svg viewBox="0 0 24 24">${ico}</svg></span><div><h4>${title}</h4><p class="sub">${text}</p></div></div>`;
   ask(`<div class="cabhelp">
-    <p class="hlead">${L("A storage is any place where your spools have a fixed spot – a cabinet, a shelf unit, a rod on the wall or a stack of boxes. You choose the name.")}</p>
+    <p class="hlead">${L("A storage is any place where your spools have a fixed spot: a cabinet, a shelf unit, a rod on the wall or a stack of boxes. You choose the name.")}</p>
     <p class="hlead">${L("First choose what it is: a <b>cabinet</b>, a <b>rod</b> or <b>boxes</b>. Then enter how many levels it has and how many spools fit side by side. The picture grows along.")}</p>
     ${card(cabHelpPic("grid"), L("Example: shelf unit with 3 × 3 compartments"), L("4 spools fit in each compartment, so one level holds 3 × 4 = 12. Set up: <b>3 levels</b> with <b>12 slots</b> each."))}
     ${card(cabHelpPic("rod"), L("Example: a rod on the wall"), L("Set up: <b>1 rod</b> with as many spools as fit on it, here <b>8</b>."))}
@@ -627,7 +627,7 @@ function cabHelpText() {
       ${row('<rect x="3" y="5" width="5" height="6" rx="1.3"/><rect x="10" y="5" width="5" height="6" rx="1.3"/><rect x="17" y="5" width="4" height="6" rx="1.3" stroke-dasharray="2 1.6"/><rect x="3" y="13" width="5" height="6" rx="1.3"/><rect x="10" y="13" width="5" height="6" rx="1.3"/>', L("Slots"), L("Not the same number everywhere? Then each level gets its own − and + in the picture. Tap a slot to make it a dry box, keep it for certain materials or remove it, also several side by side where a crate stands. With two rows the front and the back slot are set one by one."))}
       ${row('<path d="M12 3c3.5 4.5 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 2.5-6.5 6-11z"/><path d="M4 4l16 16"/>', L("Dry place"), L("Closed, with desiccant or a dehumidifier: here it takes twice as long until PixxelSpool suggests drying an opened spool."))}
       ${row('<circle cx="7" cy="12" r="4"/><circle cx="17" cy="12" r="4"/><path d="M7 12h.01M17 12h.01"/>', L("Several spools of one color"), L("When switched on, a further spool of a color gets a slot next to it in this storage. Otherwise each color has one slot and further spools of it go in the reserve. You set this for each storage."))}
-      ${row('<path d="M4 6h16M4 18h16"/><path d="M3 12h18" stroke-dasharray="3 2.5"/>', L("Divider"), L("A divider splits a storage into an upper and a lower part, e.g. when the lower rods hold other materials. On a wide screen the lower part can stand on the right beside the upper part."))}
+      ${row('<path d="M4 6h16M4 18h16"/><path d="M3 12h18" stroke-dasharray="3 2.5"/>', L("Divider"), L("A divider splits a storage into an upper and a lower part, e.g. when the lower levels hold other materials. On a wide screen the lower part can stand on the right beside the upper part."))}
       ${row('<path d="M4 8l8-4 8 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M4 8h16M10 12h4"/>', L("Reserve"), L("Reserves have no fixed slots and no order. They take further spools of a color that already has its slot, new spools when the storage is full, and everything you put there yourself, e.g. stock. Add them below the storages with “Add reserve”: one that belongs to a storage (a spare compartment in the cabinet) or one with a place of its own (e.g. a box in the basement).") + " " + L("With “Move rarely used colors here?” a reserve also makes room when the storage is full: a color not printed for some months (3 unless you set otherwise) moves there, and comes back when you print it again."))}
     </div>
   </div>`, { title: L("Setting up storage"), block: true, noCancel: true, ok: L("Got it"), cls: "helpdlg" });

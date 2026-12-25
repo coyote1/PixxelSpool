@@ -44,6 +44,8 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Everything moves more smoothly:** lists and sections fold without a jump, selected spools get a check mark, and empty pages say what comes there and how to begin.
 - **Jobs:** all tools in one list on the phone, a large Start button in the queue and proper hints while a list is empty or cannot be loaded.
 - **Search** puts your spools first, then the colors you do not have. A tap opens the color.
+- **The bell** sorts by today, yesterday and earlier. What came several times on one day is one entry.
+- **Texts in all languages** read through: one word for each thing and clearer sentences, above all in Spanish, French and Dutch.
 - **With the keyboard:** arrow keys move through the storage, Tab stays inside an open window, and closing it brings you back to where you were.
 - **Setup wizard:** one clear step at a time, storage and printer first. After a reload it goes on where you were.
 - **Options on the phone** show all six areas at a glance, and shopping, colors and statistics fit every width. “Today” shows the two most important notes on the phone, the rest with one tap.
@@ -65,6 +67,11 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **An AMS that was unplugged** disappears after two minutes, and a new printer at the same entry no longer shows what the old one had loaded.
 - **Weighed amounts** of a failed print come off the spool exactly as entered.
 - **Spool taken out while PixxelSpool did not see it:** its prints stay booked on it.
+- **Weighed while the printer was out of reach:** part of the finished print no longer comes off a second time.
+- **Drying before a planned print that ends early** is now reported. If another planned print interrupted it, the AMS dries again afterwards for as long as there is time.
+- **PixxelScale:** after you delete spools or reset the storage, its weight no longer lands on a different, new spool.
+- **Electricity of a print** and the question about the leftovers are no longer lost when the database is briefly locked at the end of a print.
+- **A slow server:** the start screen stays until the spools are there, and pages show quiet shapes instead of nothing while they load for the first time.
 - **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
 
 ## [1.4.1-beta.3] – 2026-12-21

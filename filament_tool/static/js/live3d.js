@@ -5,7 +5,6 @@ function live3dOpen(pid) {
   if (live3d) return;
   const p = (printerData?.printers || []).find((x) => x.id === pid); if (!p?.live3d) return toast(L("The 3D view could not be loaded."));
   const sh = ordSheet(L("Live in 3D"), `<span data-l3name></span>`, `<div class="l3host"></div><div data-l3tiles></div>`, "", "live3ddlg");
-  sh.wrap.onclick = (e) => { if (e.target === sh.wrap || e.target.closest("[data-ox]")) sh.close(null); };
   const me = live3d = { pid, sh, view: viewer3d(sh.wrap.querySelector(".l3host")), key: "" };
   sh.then(() => { me.view.dispose(); if (live3d === me) live3d = null; });
   live3dSync();

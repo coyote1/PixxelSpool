@@ -634,8 +634,8 @@ async function printAgain(sha, pre = {}) {
     if (st.slots[fe.id] !== "") return st.why?.[fe.id] === "last" && String(st.auto?.[fe.id]) === String(st.slots[fe.id]) ? `<p class="sub rphint">${esc(L("Same spool as last time"))}</p>` : "";
     const lt = st.last[fe.id], sp = inStore(fe, lt);
     const listed = !sp && lt?.product_id && (insights?.shopping?.noted || []).some((x) => x.id === lt.product_id);
-    return `<p class="rphint warnc"><span>⚠︎ ${esc(L("Not in the AMS"))} · ${esc(!sp ? L("Not in stock.") : sp.ams_slot ? L("{0} is in {1} – put it into the AMS of this printer.", `${sp.line} ${cname(sp)}`, amsWhere(sp))
-      : L("{0} lies in {1} – put it into the AMS.", `${sp.line} ${cname(sp)}`, unbroken(sp.slot_id)))}</span>${prn()?.slots?.length ? `<span class="sub rpalt">${esc(prn().slots.some((s) => !wrongMat(fe, s)) ? L("Or choose another filament from the AMS.")
+    return `<p class="rphint warnc"><span>⚠︎ ${esc(L("Not in the AMS"))} · ${esc(!sp ? L("Not in stock.") : sp.ams_slot ? L("{0} is in {1}. Put it into the AMS of this printer.", `${sp.line} ${cname(sp)}`, amsWhere(sp))
+      : L("{0} lies in {1}. Put it into the AMS.", `${sp.line} ${cname(sp)}`, unbroken(sp.slot_id)))}</span>${prn()?.slots?.length ? `<span class="sub rpalt">${esc(prn().slots.some((s) => !wrongMat(fe, s)) ? L("Or choose another filament from the AMS.")
         : L("The AMS only holds other materials. They need slicing again in Bambu Studio."))}</span>` : ""}${listed
       ? `<span class="sub">${esc(L("It is on your shopping list."))}</span>` : !sp && lt?.product_id ? ` <button class="small" data-rpshop="${lt.product_id}">${esc(L("Put on the shopping list"))}</button>` : ""}</p>`;
   };
@@ -743,9 +743,7 @@ async function printAgain(sha, pre = {}) {
   };
   body.onclick = async (e) => {      // RM: "Put on the shopping list" of a filament that is not in stock
     if (e.target.closest("[data-rpaddpr]")) {      // no printer yet: the dialog closes, the printer form opens
-      e.preventDefault(); dlg.querySelector("[data-dc]")?.click();
-      if (typeof closePrintSheet === "function") closePrintSheet();
-      openOpt("bambutool"); $("#bbAdd").click(); return;
+      e.preventDefault(); closeWins(); openOpt("bambutool"); $("#bbAdd").click(); return;
     }
     const b = e.target.closest("[data-rpshop]"); if (!b) return;
     b.disabled = true;

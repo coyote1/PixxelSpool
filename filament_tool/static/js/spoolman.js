@@ -68,7 +68,7 @@ function drawSpoolman() {
       <div class="tmfsum sub"><span>${[count.ok && L("{0} ready", count.ok), count.check && `<span class="warnc">${L("{0} to check", count.check)}</span>`, count.own && L("{0} as own color", count.own),
         count.exists && L("{0} already in storage", count.exists), count.skip && L("{0} not taken over", count.skip)].filter(Boolean).join(" · ")}</span></div></div>
     <ul class="shop tmflist smlist">${li}</ul>
-    <div class="optgrid manual"><span class="sub">${L("Where")}</span><select id="smWhere"><option value="auto">${L("Automatic (rod, if the color isn't hanging yet)")}</option><option value="reserve">${L("Reserve (shelf)")}</option></select></div>
+    <div class="optgrid manual"><span class="sub">${L("Where")}</span><select id="smWhere"><option value="auto">${L("Automatic (fixed slot, if the color isn't in the storage yet)")}</option><option value="reserve">${L("Reserve (shelf)")}</option></select></div>
     <p class="sub">${L("Archived spools are taken over as used up. The Spoolman location, lot number and extra fields go into the note. Bambu Lab spools get their tag when you scan them the first time.")}</p>
     <div class="actions"><button class="primary" id="smGo"${take ? "" : " disabled"}>${Lp(take, "Take over {0} spool", "Take over {0} spools")}</button><button id="smCancel">${L("Cancel")}</button></div>`;
   out.querySelectorAll(".smsel").forEach((s) => (s.onchange = () => { smPick[s.dataset.sid] = s.value; drawSpoolman(); }));

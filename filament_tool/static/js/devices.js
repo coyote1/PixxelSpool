@@ -62,7 +62,7 @@ async function addDev() {
     ["readertool", "nfc", hostKind() === "haapp" ? L("USB reader on the server") : L("Reader on a cable"), L("Found by itself once it is plugged in")]];
   const sh = ordSheet(L("Add a device"), "", `<div class="scaleat devadd">${opts.map(([k, i, t, s]) => `<button type="button" data-add="${k}"><span class="sapic">${icon(i)}</span><span><b>${esc(t)}</b><small>${esc(s)}</small></span></button>`).join("")}</div>`, "", "devadddlg");
   sh.wrap.onclick = (e) => {
-    const b = e.target.closest("[data-add]"); if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null); if (!b) return;
+    const b = e.target.closest("[data-add]"); if (!b) return;
     sh.close(null); const k = b.dataset.add;
     if (k === "ngclock") return addNgClock();
     if (k !== "printer") return openOpt(k === "readertool" && hostKind() === "haapp" ? "srvreader" : k);
@@ -132,7 +132,7 @@ $("#bbSerial").addEventListener("input", (e) => { bbFam = bbFamOf(e.target.value
 function fillBbForm(p) {
   bbFam = bbFamOf(p?.serial);
   $("#bbName").value = p?.name || ""; $("#bbIp").value = p?.ip || ""; $("#bbSerial").value = p?.serial || ""; $("#bbCode").value = "";
-  $("#bbCode").placeholder = L(p?.has_code ? "saved ✓ – enter a new one to change it" : "8 characters from the printer display");
+  $("#bbCode").placeholder = L(p?.has_code ? "saved ✓, enter a new one to change it" : "8 characters from the printer display");
 }
 // refresh the list when a printer's connection state changed (overview updates come often)
 let bbSig = "";

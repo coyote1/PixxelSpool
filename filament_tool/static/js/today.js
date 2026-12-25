@@ -54,7 +54,7 @@ function drawToday() {
       on("prints") && pt ? Lp(pt, "{0} print today", "{0} prints today") : "",
       on("used") && ut.grams > 0 ? (on("prints") && pt ? usedTxt : L("{0} today", usedTxt)) : ""].filter(Boolean).join(SEP)],
     ...humid,
-    on("air") && rbad.length && ["room", "warn", esc(L("{0} – air the room", roomText(room, rbad)))],
+    on("air") && rbad.length && ["room", "warn", esc(L("{0}: air the room", roomText(room, rbad)))],
     on("room") && !(on("air") && rbad.length) && Object.keys(room).length > 2 && ["room", "air", esc(L("Room: {0}", roomText(room)))],
     ...jobs.map((j) => ["printer", "print", j.remaining_min != null ? L("Print running · {0} left", fmtMin(j.remaining_min)) : L("Print running")]),
     fit && ["printer", "warn", Lp(fit, "{0} spool does not suit the nozzle or the printer", "{0} spools do not suit the nozzle or the printer")],
@@ -115,7 +115,7 @@ function drawReturns() {
   const el = $("#returns"); el.hidden = !list.length && !gone.length;
   const chip = (sp, end) => `<span class="chip" data-spool="${sp.id}">${sw(sp)}${title(sp)}${end}</span>`;
   setHtml(el, (list.length ? `<div><b>${T("returnsTitle", list.length)}</b> ${list.map((sp) => chip(sp, ` → <b>${esc(sp.slot_id ?? "–")}</b>`)).join("")}</div>` : "")
-    + (gone.length ? `<div class="gonerow"><b>${esc(Lp(gone.length, "{0} spool used up:", "{0} spools used up:"))}</b> ${gone.map((sp) => chip(sp, `<button class="small" data-gone="${sp.id}">${esc(L("Empty – remove"))}</button>`)).join("")}</div>` : ""));
+    + (gone.length ? `<div class="gonerow"><b>${esc(Lp(gone.length, "{0} spool used up:", "{0} spools used up:"))}</b> ${gone.map((sp) => chip(sp, `<button class="small" data-gone="${sp.id}">${esc(L("Empty, remove"))}</button>`)).join("")}</div>` : ""));
 }
 $("#returns").addEventListener("click", async (e) => {
   const b = e.target.closest("[data-gone]"); if (!b) return;

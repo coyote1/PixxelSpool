@@ -67,7 +67,7 @@
 .partrk input:focus { outline: none; border-color: var(--accent); }
 @media (max-width: 560px) {
   .parceldlg .otiles { grid-template-columns: minmax(0, 1fr); }
-  .parceldlg > .actions:has([data-pdel]) > [data-px] { display: none; }      /* no room for three: the × closes too */
+  .parceldlg > .actions:has([data-pdel]) > [data-ox] { display: none; }      /* no room for three: the × closes too */
 }
 
 /* Colors: head with view (lines / color tone), search, counts at the filters; on phones the rest sits behind "Filter" */

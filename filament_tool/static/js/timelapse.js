@@ -72,12 +72,11 @@ function drawLapse() {
 // list: the videos to go through with the arrows
 function openLapse(v, list = [v]) {
   if (!v) return; closeLapse();
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap camwrap lapwrap";
   const x = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg>`, ar = (d) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg>`;
-  wrap.innerHTML = `<div class="dlg camdlg lapdlg" role="dialog" aria-modal="true"><div class="camhead"><h3></h3>
+  const win = winFrame("camdlg lapdlg", `<div class="camhead"><h3></h3>
       <button class="camx" data-lp="delete" aria-label="${esc(L("Delete video"))}" title="${esc(L("Delete video"))}">${icon("trash")}</button>
       <a class="camx" data-lp="save" hidden aria-label="${esc(L("Download video"))}" title="${esc(L("Download video"))}">${icon("download")}</a>
-      <button class="camx" data-lp="close" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">${x}</button></div>
+      <button class="camx" data-ox aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">${x}</button></div>
     <div class="lapstage"><img class="lapposter" alt=""><div class="lapview"><video playsinline muted loop preload="auto"></video></div>
       <button class="lapbig" data-lp="play" hidden aria-label="${esc(L("Play"))}">${PLAY_SVG}</button>
       <div class="lapload" role="status"><span class="lapmsg"></span><span class="lapbar"><i></i></span><button class="small" data-lp="retry" hidden>${esc(L("Try again"))}</button><button class="small primary" data-lp="fetch" hidden></button></div></div>
@@ -85,9 +84,9 @@ function openLapse(v, list = [v]) {
       <input type="range" min="0" max="1000" value="0" step="1" disabled aria-label="${esc(L("Position"))}"><span class="laptime">0:00</span>
       <button class="lapspeed" data-lp="speed" aria-label="${esc(L("Speed"))}" title="${esc(L("Speed"))}"></button>
       <button class="camx" data-lp="full" disabled aria-label="${esc(L("Full screen"))}" title="${esc(L("Full screen"))}">${ar("M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5")}</button></div>
-    <div class="lapfoot"><button class="small" data-lp="older" aria-label="${esc(L("Older"))}">${ar("m14 6-6 6 6 6")}<span>${esc(L("Older"))}</span></button><button class="small" data-lp="print" hidden>${esc(L("Show print"))}</button><button class="small" data-lp="newer" aria-label="${esc(L("Newer"))}"><span>${esc(L("Newer"))}</span>${ar("m10 6 6 6-6 6")}</button></div></div>`;
-  document.body.append(wrap);
-  const st = lapSheet = { wrap, list, v: null, n: 0, k: 1, swap: null, prev: document.activeElement, vid: wrap.querySelector("video"), speed: [0.5, 1, 2, 4].includes(+pref("lapSpeed", "1")) ? +pref("lapSpeed", "1") : 1 };
+    <div class="lapfoot"><button class="small" data-lp="older" aria-label="${esc(L("Older"))}">${ar("m14 6-6 6 6 6")}<span>${esc(L("Older"))}</span></button><button class="small" data-lp="print" hidden>${esc(L("Show print"))}</button><button class="small" data-lp="newer" aria-label="${esc(L("Newer"))}"><span>${esc(L("Newer"))}</span>${ar("m10 6 6 6-6 6")}</button></div>`,
+    { layer: "camwrap lapwrap", key: (e) => lapKey(e), esc: () => document.fullscreenElement || win.close() }), { wrap } = win;
+  const st = lapSheet = { wrap, win, list, v: null, n: 0, k: 1, swap: null, vid: wrap.querySelector("video"), speed: [0.5, 1, 2, 4].includes(+pref("lapSpeed", "1")) ? +pref("lapSpeed", "1") : 1 };
   let vid;
   const bar = wrap.querySelector("input"), q = (k) => wrap.querySelector(`.lapctl [data-lp="${k}"]`);
   const mmss = (t) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, "0")}`;
@@ -120,8 +119,7 @@ function openLapse(v, list = [v]) {
   const speed = () => { q("speed").textContent = `${st.speed.toLocaleString(LOCALE)}×`; if (st.ready) lapSwap(st); };
   const toggle = () => { if (st.ready && st.swap) { if (st.swap.play = !st.swap.play) st.swap.vid.play().catch(() => {}); else st.swap.vid.pause(); state(); } else if (st.ready) vid.paused ? vid.play().catch(() => {}) : vid.pause(); };
   const act = (k) => {
-    if (k === "close") closeLapse();
-    else if (k === "play") toggle();
+    if (k === "play") toggle();
     else if (k === "speed") { st.speed = { 0.5: 1, 1: 2, 2: 4, 4: 0.5 }[st.speed]; setPref("lapSpeed", String(st.speed)); speed(); }
     else if (k === "full") {      // on a phone its own full screen (with controls to swipe it away), else the picture alone
       const sg = wrap.querySelector(".lapstage"), own = () => { try { vid.webkitEnterFullscreen?.(); } catch (e) {} };
@@ -134,22 +132,23 @@ function openLapse(v, list = [v]) {
     else if (k === "delete") lapDelete(st);
     else if (k === "print") { const id = st.v.print?.id; closeLapse(); if (printSheet?.p.id !== id) api(`api/prints/list?id=${id}`).then((d) => d.prints[0] && openPrintSheet(d.prints[0])).catch((e) => toast(tr(e.message))); }
   };
-  wrap.onclick = (e) => { if (e.target === wrap) return closeLapse(); const b = e.target.closest("[data-lp]"); if (b && b.dataset.lp !== "save") act(b.dataset.lp); else if (e.target.closest(".lapstage") && !e.target.closest("button") && !st.moved) toggle(); };
+  wrap.onclick = (e) => { const b = e.target.closest("[data-lp]"); if (b && b.dataset.lp !== "save") act(b.dataset.lp); else if (e.target.closest(".lapstage") && !e.target.closest("button") && !st.moved) toggle(); };
   const stage = wrap.querySelector(".lapstage"); let from = null;      // a drag in the zoomed picture is no click
   stage.addEventListener("pointerdown", (e) => { from = [e.clientX, e.clientY]; st.moved = false; });
   stage.addEventListener("pointermove", (e) => { if (from && Math.hypot(e.clientX - from[0], e.clientY - from[1]) > 6) st.moved = true; });
   for (const t of ["pointerup", "pointercancel"]) stage.addEventListener(t, () => { from = null; });
-  st.key = (e) => {
-    if ([...document.querySelectorAll(".dlgwrap")].pop() !== wrap || e.altKey || e.ctrlKey || e.metaKey) return;
+  const lapKey = (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
     const k = e.key, own = e.target.closest?.("button, a, input");
-    if (k === "Escape") { if (!document.fullscreenElement) { e.preventDefault(); e.stopPropagation(); closeLapse(); } }
-    else if (k === " " && (!own || own === bar)) { e.preventDefault(); toggle(); }
+    if (k === " " && (!own || own === bar)) { e.preventDefault(); toggle(); }
     else if ((k === "ArrowLeft" || k === "ArrowRight") && own !== bar && st.ready) { e.preventDefault(); seek(Math.max(0, Math.min(vid.duration * st.k || 0, vid.currentTime * st.k + (k === "ArrowLeft" ? -1 : 1)))); }
   };
-  document.addEventListener("keydown", st.key, true);
+  win.then(() => {
+    lapSheet = null; st.n++; lapStop(st); lapDrop(st); st.vid.pause(); setTimeout(syncCam, 0);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  });
+  win.gone = () => { st.unzoom?.(); st.vid.removeAttribute("src"); st.vid.load(); };
   speed(); showLapse(st, v); syncCam();
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector('.camhead [data-lp="close"]').focus();
 }
 // the window has the shape of the printer's videos (16:9, 14:9 …), remembered so it does not jump the next time
 function lapShape(st, now = 0) {
@@ -183,13 +182,7 @@ function lapGone(x) { x.onplay = x.onpause = x.onseeked = x.onerror = x.onloaded
 function lapDrop(st) { const x = st.swap?.vid; st.swap = null; if (x) lapGone(x); }
 // a large video that is still on its way when its window is closed (or another one is shown) is not wanted any more
 function lapStop(st) { const v = st.loading; st.loading = null; if (v) api(`api/timelapse/${v.id}/stop`, { method: "POST" }).catch(() => {}); }
-function closeLapse() {
-  const st = lapSheet; if (!st) return; lapSheet = null; st.n++; lapStop(st);
-  document.removeEventListener("keydown", st.key, true);
-  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  lapDrop(st); st.vid.pause(); st.wrap.classList.remove("in"); setTimeout(() => { st.unzoom?.(); st.vid.removeAttribute("src"); st.vid.load(); st.wrap.remove(); }, 180);
-  setTimeout(syncCam, 0); if (st.prev?.isConnected) st.prev.focus?.({ preventScroll: true });
-}
+function closeLapse() { lapSheet?.win.close(); }
 function lapFail(st, text) {
   const w = st.wrap; w.querySelector(".lapstage").classList.remove("ready"); st.ready = false; lapDrop(st); st.state();
   w.querySelector(".lapload").classList.add("bad"); w.querySelector(".lapmsg").textContent = text; w.querySelector('[data-lp="retry"]').hidden = false;

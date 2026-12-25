@@ -53,7 +53,6 @@ function tagPick(key) {
   // one after the other: two quick taps must not overtake each other
   const save = () => { const now = [...tags]; draw(); wait = wait.then(() => setMark(key, { tags: now })); };
   sh.wrap.onclick = (e) => {
-    if (e.target === sh.wrap || e.target.closest("[data-ox]")) return sh.close(null);
     const b = e.target.closest("[data-tag]"); if (!b) return;
     const id = +b.dataset.tag; tags = tags.includes(id) ? tags.filter((t) => t !== id) : [...tags, id]; save();
     box.querySelector(`[data-tag="${id}"]`)?.focus();

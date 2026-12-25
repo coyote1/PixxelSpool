@@ -228,31 +228,21 @@ function camZoom(box, img = box.querySelector("img")) {
 }
 // tap on the camera: the same picture in a large dialog with an X (the stream keeps running, the node just moves)
 function camBig(on, small = false) {      // small: from the small window
-  const cur = $("#camdlg");
-  if (!on) {
-    if (!cur || !cam.big) return;
-    const was = cam.bigBox; cam.big = false; cam.bigBox = null; cur.classList.remove("in"); cam.unzoom?.(); cam.unzoom = null; camHd(was);
-    setTimeout(() => { if (was === cam.pipBox) pipTake(); cam.hold = null; cur.remove(); if (printerData) drawPrinter(); }, 180);
-    return;
-  }
+  if (!on) return cam.big?.close();
   const box = small ? cam.pipBox : $("#pcam");
-  if (cur || !box || !box.classList.contains("live")) return;
+  if ($("#camdlg") || !box || !box.classList.contains("live")) return;
   // a still picture keeps the place in the card while the node is in the window
   camStill(box); if (!small) box.before(cam.hold = camHold(box));
-  cam.big = true; cam.bigBox = box; camHd(box);
+  cam.bigBox = box; camHd(box);
   const p = small ? pipPrinter() : shownPrinter();
-  const wrap = document.createElement("div"); wrap.className = "dlgwrap camwrap"; wrap.id = "camdlg"; if (small) wrap.dataset.small = 1;
-  wrap.innerHTML = `<div class="dlg camdlg" role="dialog" aria-modal="true"><div class="camhead"><h3>${esc(L("Camera"))}${p ? ` <span class="sub">${esc(p.printer_name || ("Bambu Lab " + (p.model || "")))}</span>` : ""}</h3>
+  const w = cam.big = winFrame("camdlg", `<div class="camhead"><h3>${esc(L("Camera"))}${p ? ` <span class="sub">${esc(p.printer_name || ("Bambu Lab " + (p.model || "")))}</span>` : ""}</h3>
     <button class="camx camsmall" aria-label="${esc(L("Picture-in-picture"))}" title="${esc(L("Picture-in-picture"))}">${PIP_SVG}</button>
-    <button class="camx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="camhold"></div></div>`;
+    <button class="camx" data-ox aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div><div class="camhold"></div>`, { layer: "camwrap" }), { wrap } = w;
+  wrap.id = "camdlg"; if (small) wrap.dataset.small = 1;
   wrap.querySelector(".camhold").append(box); cam.unzoom = camZoom(box);
-  wrap.onclick = (e) => {
-    if (e.target.closest(".camsmall") && !small) return camPip(box._s.pid);
-    if (e.target === wrap || e.target.closest(".camx")) camBig(false);
-  };
-  document.body.append(wrap);
-  requestAnimationFrame(() => wrap.classList.add("in"));
-  wrap.querySelector(".camx:not(.camsmall)").focus();
+  wrap.querySelector(".camsmall").onclick = () => small ? w.close() : camPip(box._s.pid);
+  w.then(() => { cam.big = null; cam.bigBox = null; cam.unzoom?.(); cam.unzoom = null; camHd(box); });
+  w.gone = () => { if (box === cam.pipBox) pipTake(); cam.hold = null; wrap.remove(); if (printerData) drawPrinter(); };
   syncCam();
 }
 function camHold(box) {
@@ -363,6 +353,5 @@ function pipMoves(el) {
 }
 addEventListener("resize", () => pipShape());
 PIP_ROOM.addEventListener?.("change", (e) => { if (!e.matches) camPip(""); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && cam.big) camBig(false); });
 document.addEventListener("visibilitychange", () => syncCam());
 setInterval(syncCam, 30000);

@@ -823,7 +823,7 @@ async function sortDropOn(t, id) {
     const dup = (x, to) => x && to?.kind === "cabinet" && !multiSlot(to)
       && overview.slots.find((y) => y.kind === "cabinet" && !multiSlot(y) && y.spools.some((s) => s.product_id === x.product_id && s.id !== id && s.id !== other));
     const hit = dup(sp, toSl) || dup(otherSp, fromSl);
-    if (hit) { toast(tr(`This filament is already in the cabinet (${hit.id}). Further spools belong on the shelves.`)); return; }
+    if (hit) { toast(tr(`This filament is already in the storage (${hit.id}). Further spools belong in the reserve.`)); return; }
   }
   // a spool on a slot locked for its color stays there; the way out is to unlock the slot (locked means locked)
   const un = [];       // locks to lift, only with "Apply"

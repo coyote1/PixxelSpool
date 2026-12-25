@@ -51,6 +51,7 @@ label.check.toggle:has(input:focus-visible) { outline: 2px solid var(--accent); 
 @keyframes notein { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 .bellbody li { margin-bottom: 6px; box-sizing: border-box; }
 .bellbody li.going { pointer-events: none; }
+:root body .bellbody li.bday { background: none; box-shadow: none; border: 0; padding: 8px 10px 2px; margin-bottom: 4px; border-radius: 0; font-size: 12px; color: var(--muted); } :root body .bellbody li.bday:first-child { padding-top: 0; }
 .bellbody li:last-child { border-bottom: 0; }
 .bellbody li.go:hover { background: color-mix(in srgb, var(--ink) 8%, transparent); }
 .bellbody li.new { font-weight: 600; background: color-mix(in srgb, var(--accent) 9%, transparent); }

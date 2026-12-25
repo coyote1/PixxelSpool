@@ -214,7 +214,6 @@ function drawWizard() {
   body.innerHTML = st.html ? st.html() : st.intro ? st.intro() : "";
   if (st.borrow) { wizBorrow(st.borrow); $(st.borrow).classList.add("open"); }
   $("#wizback").style.visibility = wiz.i ? "visible" : "hidden";
-  $("#wizskip").hidden = true;
   $("#wizhelp").hidden = !st.help; $("#wizhelp").onclick = () => st.help?.();      // "?" in the top right corner
   body.classList.toggle("wide", !!st.wide);      // the film and the storages use the whole width
   wizSync();
@@ -265,14 +264,14 @@ function closeWizard(animate = false) {
 // one step at a time: a second tap on "Next" while a step still checks, asks ("Continue without a reader?") or
 // finishes would stack the question again or run the finish twice
 let wizBusy = false;
-async function wizGo(d, skip) {
+async function wizGo(d) {
   if (wizBusy) return;
   wizBusy = true;
-  try { await wizStep(d, skip); } finally { wizBusy = false; }
+  try { await wizStep(d); } finally { wizBusy = false; }
 }
-async function wizStep(d, skip) {
+async function wizStep(d) {
   const st = WIZ[wiz.i];
-  if (d > 0 && !skip && st.check && !(await st.check())) return;
+  if (d > 0 && st.check && !(await st.check())) return;
   st.leave?.();
   if (d > 0 && st.finish) {
     document.body.classList.add("hintdue");   // the AMS questions wait for the tour and its hint (busyForAsk)
@@ -319,7 +318,6 @@ $("#wizback").onclick = () => wizGo(-1);
 document.addEventListener("keydown", (e) => {      // opened once more from the options: Esc closes it, as every window
   if (e.key === "Escape" && wiz.open && wiz.again && !document.querySelector(".dlgwrap") && !e.defaultPrevented) $("#wizclose").click();
 });
-$("#wizskip").onclick = () => wizGo(1, true);
 $("#wizopen").onclick = () => { closeNav?.(); openWizard(); };
 // #192: the running print's name (readable file name, up to two lines): a tap renames it and puts it in a project.
 // PixxelSpool remembers both for the file: the statistics take them over, and the same file printed again gets them too

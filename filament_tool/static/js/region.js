@@ -147,7 +147,7 @@ function drawConts() {
         <label>${L("Spools in each")}${ceStep('data-cf="per"', c.per || 1, 1, 20)}</label>
       </div>
       ${c.kind === "vacuum" ? "" : `<div class="celist">${ceRow('data-cf="desiccant"', c.desiccant, L("With desiccant"), L("Silica gel or the like: drying never becomes due. Without it, it takes twice as long."))}</div>
-      ${c.desiccant ? `<div class="cegrid"><label>${L("Remind me to check the desiccant")}<select data-cf="check_weeks">${[0, 2, 4, 8, 12].map((w) => `<option value="${w}"${+c.check_weeks === w ? " selected" : ""}>${w ? esc(Lp(w, "every {0} week", "every {0} weeks")) : esc(L("never"))}</option>`).join("")}</select></label>
+      ${c.desiccant ? `<div class="cegrid"><label>${L("Remind me to check the desiccant")}<select data-cf="check_weeks">${[0, 2, 4, 8, 12].map((w) => `<option value="${w}"${+c.check_weeks === w ? " selected" : ""}>${w ? esc(Lp(w, "every week", "every {0} weeks")) : esc(L("never"))}</option>`).join("")}</select></label>
         ${c.id ? `<label>${L("Last checked")}<span class="contchk">${c.checked_at ? esc(fmtDay(parseDay(c.checked_at))) : "–"} <button type="button" class="small" data-cchk="${esc(c.id)}">${L("Checked today")}</button></span></label>` : ""}</div>` : ""}`}
     </div>`).join("")}
     <div class="actions contadd">${[["can", L("Add a can")], ["box", L("Add a dry box")], ["vacuum", L("Add a vacuum bag")]].map(([k, t]) =>
@@ -160,7 +160,7 @@ function drawConts() {
   ceSteppers(box);
   const save = async (d) => {
     contsDraft = d;
-    try { overview.settings = await api("api/settings", { method: "PUT", body: { containers: d } }); contsDraft = null; insights = await api("api/insights").catch(() => insights); }
+    try { overview.settings = await api("api/settings", { method: "PUT", body: { containers: d } }); contsDraft = null; await loadInsights(); }
     catch (e) { toast(e.message); }
     drawConts();
   };
@@ -194,7 +194,7 @@ function drawConts() {
       }
       toast(L("Saved"));
     } catch (e) { toast(tr(e.message)); }
-    insights = await api("api/insights").catch(() => insights); drawConts();
+    await loadInsights(); drawConts();
   };
   box.querySelectorAll("[data-cput]").forEach((b) => (b.onclick = () => putIn([+b.dataset.cput])));
   $("#contall")?.addEventListener("click", () => putIn(plan.put.map((sp) => sp.id)));
@@ -202,7 +202,7 @@ function drawConts() {
     const [a, o] = b.dataset.cswap.split(":"), cid = (await api(`api/spools/${o}`)).container;
     await api(`api/spools/${o}/container`, { method: "POST", body: { container: "" } });
     await api(`api/spools/${a}/container`, { method: "POST", body: { container: cid } });
-    insights = await api("api/insights"); drawConts(); toast(L("Saved"));
+    await loadInsights(); drawConts(); toast(L("Saved"));
   }));
 }
 // the letters in the slot codes under Set up storage: one row per letter that is in use, with an example of this storage
