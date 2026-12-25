@@ -96,7 +96,7 @@ async function planAsk(en) {
 // what the AMS does before a planned print
 const dryLine = (d) => !d ? "" : `<br><span class="${d.no || d.short != null ? "warnc" : ""}">${esc(d.no ? L("Not dried before: {0}", tr(d.no)) : d.from ? L("The AMS dries from {0} for {1} h", planWhen(d.from), d.hours)
   : d.on ? L("The AMS is drying, {0} left", fmtMin(d.min)) : d.short != null ? L("The drying ended early, after {0}", fmtMin(d.short)) : L("Dried in the AMS"))}</span>`;
-const NOASK_PLAN = () => `<label class="noask"><input type="checkbox" id="noaskplan"> ${L("Don't show this again")}</label>`;
+const NOASK_PLAN = () => `<label class="noask"><input type="checkbox" id="noaskplan"> ${L("Don't show again")}</label>`;
 // the nozzles the file was sliced for are on the printer (unknown on either side: allowed), as printqueue._noz_fits
 const qNoz = (fn, pn) => { const a = (fn || []).filter(Boolean), b = (pn || []).filter(Boolean); return !a.length || !b.length || a.every((x) => b.some((y) => Math.abs(x - y) < 0.01)); };
 // the nozzle(s) a file was sliced for, as "0.2 mm nozzle" (H2 files name both nozzles: each size once)
