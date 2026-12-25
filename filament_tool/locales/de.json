@@ -4896,5 +4896,9 @@
  "The drying before the planned print ended early: {0}": "Das Trocknen vor dem geplanten Druck endete vorzeitig: {0}",
  "“Camera” is switched off in PixxelSpool (Options › Home Assistant)": "„Kamera“ ist in PixxelSpool ausgeschaltet (Optionen › Home Assistant)",
  "“Picture of the print” is switched off in PixxelSpool (Options › Home Assistant)": "„Bild des Drucks“ ist in PixxelSpool ausgeschaltet (Optionen › Home Assistant)",
- "Earlier": "Früher"
+ "Earlier": "Früher",
+ "There is no disk space left. Please free some space on the device PixxelSpool runs on.": "Auf dem Gerät, auf dem PixxelSpool läuft, ist kein Speicherplatz mehr frei. Bitte schaffe dort etwas Platz.",
+ "Nightly backup failed: {0}": "Nächtliche Sicherung fehlgeschlagen: {0}",
+ "{0} result": "{0} Treffer",
+ "{0} results": "{0} Treffer"
 }

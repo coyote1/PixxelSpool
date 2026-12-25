@@ -24,7 +24,7 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Optional
 
-from . import bambu, db, printerfiles
+from . import bambu, db, jsonfile, printerfiles
 
 log = logging.getLogger(__name__)
 
@@ -196,10 +196,10 @@ def _turn(pid: str) -> threading.Lock:
 def _keep(pid: str, at: float, videos: list) -> None:
     with _lock:
         _lists[pid] = {"at": at, "videos": videos, "error": None}
-    DIR.mkdir(parents=True, exist_ok=True)
-    tmp = DIR / f"{pid}.tmp"
-    tmp.write_text(json.dumps({"at": at, "videos": videos}), encoding="utf-8")
-    tmp.replace(DIR / f"{pid}.json")
+    try:
+        jsonfile.save(DIR / f"{pid}.json", {"at": at, "videos": videos})
+    except OSError as e:        # a full disk: the list is there all the same, only not after the next start
+        log.warning("List of the timelapses not saved: %s", e)
 
 
 def _ask(pid: str, cfg: dict) -> None:
@@ -595,7 +595,7 @@ def still(src: Path, dst: Path) -> None:
                 pass
             if last is not None:
                 w = min(640, last.width)
-                dst.write_bytes(camera._Jpeg(w // 2 * 2, last.height * w // last.width // 2 * 2, 4).encode(last))
+                jsonfile.write(dst, bytes(camera._Jpeg(w // 2 * 2, last.height * w // last.width // 2 * 2, 4).encode(last)))
     except Exception as e:          # only the preview
         log.info("Preview of a timelapse: %s", type(e).__name__)
 

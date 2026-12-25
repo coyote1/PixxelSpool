@@ -15,7 +15,7 @@ import zlib
 from starlette.requests import Request
 from starlette.responses import JSONResponse, Response
 
-from .. import archive, bambu, db, logic, printerfiles, queries
+from .. import archive, bambu, db, jsonfile, logic, printerfiles, queries
 from ..live import printers
 from ..web import Body, Router
 from . import ams, machines
@@ -56,7 +56,7 @@ def _tmf_keep(blob: bytes) -> str:
         tok = secrets.token_hex(8)
         _TMF_DIR.mkdir(parents=True, exist_ok=True)
         f = _TMF_DIR / f"{tok}.3mf"
-        f.write_bytes(blob)
+        jsonfile.write(f, blob)
         _tmf_kept[tok] = (now, f)
         return tok
 

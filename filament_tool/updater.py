@@ -10,7 +10,9 @@ data/ and .venv/ are never touched. Afterwards the process exits and systemd sta
 """
 from __future__ import annotations
 
+import errno
 import hashlib
+import http.client
 import io
 import json
 import logging
@@ -18,7 +20,6 @@ import os
 import re
 import shutil
 import socket
-import sqlite3
 import ssl
 import subprocess
 import sys
@@ -82,7 +83,7 @@ def _get(url: str, timeout: float = 15, limit: int = 2 * 1024 * 1024) -> bytes:
         if e.code == 403:
             raise ValueError("GitHub reported too many requests. Please check again in an hour.")
         raise ValueError(f"GitHub responded with error {e.code}")
-    except (urllib.error.URLError, OSError) as e:
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:      # (HTTPException: the answer broke off)
         log.warning("GitHub request failed: %r", e)
         raise ValueError(_net_error(e)) from e
     if len(data) > limit:
@@ -261,8 +262,13 @@ def _finish(ver: str, restart, method: str = "", auto: bool = False) -> None:
 
 def _fail(e: Exception) -> None:
     log.warning("Update failed: %s", e)
+    shutil.rmtree(WORK / "new", ignore_errors=True)      # before the next one may begin
     with _lock:
-        _job.update(running=False, done=False, error=str(e) or e.__class__.__name__)
+        _job.update(running=False, done=False, error=db.FULL if _full(e) else str(e) or e.__class__.__name__)
+
+
+def _full(e: Exception) -> bool:
+    return db.disk_full(e) or isinstance(e, shutil.Error) and os.strerror(errno.ENOSPC) in str(e)
 
 
 def check(force: bool = False) -> dict:
@@ -403,15 +409,7 @@ def _backup_db(label: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     from datetime import datetime
     target = folder / f"inventory-{datetime.now():%Y-%m-%d-%H%M%S}-before-{label}.db"
-    src = sqlite3.connect(str(db.DB_PATH))
-    try:
-        dst = sqlite3.connect(str(target))
-        with dst:
-            src.backup(dst)
-        dst.close()
-    finally:
-        src.close()
-    db._keep_settings(target)
+    db.copy_to(target)
 
 
 def _save_current() -> None:
@@ -422,14 +420,18 @@ def _save_current() -> None:
     tmp = VERSIONS / f".v{__version__}.tmp"
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
-    for p in ROOT.iterdir():
-        if p.name in KEEP or p.name.startswith("."):
-            continue
-        if p.is_dir():
-            shutil.copytree(p, tmp / p.name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        else:
-            shutil.copy2(p, tmp / p.name)
-    tmp.rename(target)
+    try:
+        for p in ROOT.iterdir():
+            if p.name in KEEP or p.name.startswith("."):
+                continue
+            if p.is_dir():
+                shutil.copytree(p, tmp / p.name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            else:
+                shutil.copy2(p, tmp / p.name)
+        tmp.rename(target)
+    except Exception:
+        shutil.rmtree(tmp, ignore_errors=True)      # a full disk gets its room back
+        raise
 
 
 def _going_back(ver: str) -> None:
@@ -468,7 +470,7 @@ def _swap(src: Path) -> None:
     old = WORK / "old"
     shutil.rmtree(old, ignore_errors=True)
     old.mkdir(parents=True)
-    moved = []
+    moved, made = [], []
     try:
         for p in sorted(src.iterdir()):
             if p.name in KEEP or p.name.startswith("."):
@@ -477,18 +479,21 @@ def _swap(src: Path) -> None:
             if dst.exists() or dst.is_symlink():
                 dst.rename(old / p.name)
                 moved.append(p.name)
+            else:
+                made.append(p.name)
             if p.is_dir():
                 shutil.copytree(p, dst)
             else:
                 shutil.copy2(p, dst)
     except Exception:
-        for name in moved:   # roll back
+        for name in moved + made:   # roll back
             dst = ROOT / name
             if dst.is_dir():
                 shutil.rmtree(dst, ignore_errors=True)
             elif dst.exists():
                 dst.unlink()
-            (old / name).rename(dst)
+            if name in moved:
+                (old / name).rename(dst)
         raise
 
 
@@ -556,6 +561,8 @@ def start(target: str, restart, auto: bool = False) -> dict:
             raise ValueError("This version is not saved")
         source, label = target, target
     with _lock:
+        if _job.get("running"):         # another device was faster while GitHub was asked
+            raise ValueError("An update is already running")
         _job.clear()
         _job.update(running=True, done=False, error="", phase="Starting", target=label.lstrip("v"))
     if git_checkout():

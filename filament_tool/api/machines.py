@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import logging
-import os
 import re
 import sqlite3
 import threading
@@ -333,10 +332,7 @@ async def printer_image_put(pid: str, request: Request):
         raise logic.InventoryError("Please choose a picture (PNG, JPEG or WebP)")
     if len(blob) > 512 * 1024:
         raise logic.InventoryError("The picture is too large")
-    PIMG_DIR.mkdir(parents=True, exist_ok=True)
-    tmp = _pimg_path(pid).with_suffix(".tmp")
-    tmp.write_bytes(blob)
-    os.replace(tmp, _pimg_path(pid))
+    jsonfile.write(_pimg_path(pid), blob)
     broadcast({"type": "changed"})
     return {"ok": True, "image": bambu.image_version(pid)}
 

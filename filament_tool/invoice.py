@@ -14,7 +14,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
-from . import db, settings
+from . import db, jsonfile, settings
 
 log = logging.getLogger("invoice")
 FOLDER = db.DATA_DIR / "invoices"
@@ -371,7 +371,7 @@ def stage(data: bytes) -> str:
     tok = hashlib.sha256(data).hexdigest()
     FOLDER.mkdir(parents=True, exist_ok=True)
     tidy(365)
-    (FOLDER / f"pending-{tok}.pdf").write_bytes(data)
+    jsonfile.write(FOLDER / f"pending-{tok}.pdf", data)
     return tok
 
 
@@ -393,22 +393,13 @@ def attach(tok: str, oid: str) -> bool:
     return True
 
 
-def put(oid: str, data: bytes) -> bool:
-    """Keep a PDF PixxelSpool cannot read as the invoice of order oid (attached anyway, see billing.invoice_unread)."""
-    if not _OID.match(str(oid or "")) or not data.startswith(b"%PDF") or len(data) > MAX_BYTES:
-        return False
-    FOLDER.mkdir(parents=True, exist_ok=True)
-    (FOLDER / f"{oid}.pdf").write_bytes(data)
-    return True
-
-
 def copy(src: str, dst: str) -> bool:
     """The invoice of order src is also the one of order dst (one shop order recorded as two orders)."""
     f = path(src)
     if not f or not _OID.match(str(dst or "")):
         return False
     try:
-        (FOLDER / f"{dst}.pdf").write_bytes(f.read_bytes())
+        jsonfile.write(FOLDER / f"{dst}.pdf", f.read_bytes())
         return True
     except OSError:
         return False
@@ -471,6 +462,10 @@ def put_back(name: str, data: bytes) -> None:
     if IN_ZIP.match(name) and data.startswith(b"%PDF") and len(data) <= MAX_BYTES:
         FOLDER.mkdir(parents=True, exist_ok=True)
         old = path(Path(name).stem)
-        if old and old.read_bytes() != data:
+        if old and old.read_bytes() == data:
+            return
+        new = FOLDER / (name.split("/", 1)[1] + ".new")
+        jsonfile.write(new, data)       # first: without room for it the one that is there stays
+        if old:
             remove(old.stem)
-        (FOLDER / name.split("/", 1)[1]).write_bytes(data)
+        new.replace(FOLDER / name.split("/", 1)[1])

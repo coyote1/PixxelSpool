@@ -20,7 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import auth, bambu, creditbook, db, host, insights, logic, offsite, queries, scales, scanning, settings, stats, zips
+from .. import auth, bambu, creditbook, db, host, insights, jsonfile, logic, offsite, queries, scales, scanning, settings, stats, zips
 from ..live import broadcast, printers
 from ..web import Body, Router, to_json
 from . import audit, machines, scans, signin
@@ -304,8 +304,8 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
     if "inventory.db" not in files:
         raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
     fd, tmp = tempfile.mkstemp(suffix=".db"); os.close(fd)
-    Path(tmp).write_bytes(files["inventory.db"])
     try:
+        Path(tmp).write_bytes(files["inventory.db"])
         chk = sqlite3.connect(tmp)
         try:
             tables = {r[0] for r in chk.execute("SELECT name FROM sqlite_master WHERE type='table'")}
@@ -321,6 +321,9 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
                 raise ValueError(name)
         if "settings.json" in files:
             settings.check(files["settings.json"])       # before anything is replaced
+        # room for the copy of the current state, the restored one and what SQLite writes beside it
+        if shutil.disk_usage(db.DATA_DIR).free < 2 * (db.DB_PATH.stat().st_size + sum(len(f) for f in files.values())) + 5 * 1024 * 1024:
+            raise logic.InventoryError(db.FULL)
         pre = db.backup("before-restore")
         if remove or any(n in files for n in _CRED_FILES):
             _keep_cred_files(pre)
@@ -344,11 +347,11 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
             srcc.backup(dstc)
         finally:
             srcc.close(); dstc.close()
-        if "settings.json" in files:
-            settings.restore(files["settings.json"])
-            if settings.load().get("lan_control") and signin.password_needed() and not auth.enabled():
-                settings.save({"lan_control": False})       # no printer control without a password from a backup
         try:
+            if "settings.json" in files:
+                settings.restore(files["settings.json"])
+                if settings.load().get("lan_control") and signin.password_needed() and not auth.enabled():
+                    settings.save({"lan_control": False})       # no printer control without a password from a backup
             db.init()
             _check_restored()
             with db.session() as conn:      # ids of prints are never given out twice, and no print shows the picture of another
@@ -363,14 +366,16 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
                 srcc.close(); dstc.close()
             kept = pre.with_name(pre.stem + "-settings.json")
             if "settings.json" in files and kept.exists():
-                settings.PATH.write_bytes(kept.read_bytes())
+                jsonfile.write(settings.PATH, kept.read_bytes())
             db.init()
             auth.passkeys_put(keys)
+            if db.disk_full(e):
+                raise logic.InventoryError(db.FULL)
             raise logic.InventoryError("The backup can't be used. Your data is unchanged.")
         stats.drop_thumbs(ids_was, ids)
         auth.passkeys_put(keys)
         if "job_names.json" in files:
-            (db.DATA_DIR / "job_names.json").write_bytes(files["job_names.json"])
+            jsonfile.write(db.DATA_DIR / "job_names.json", files["job_names.json"])
         from .. import invoice
         skipped, fresh = _restore_invoices(pdfs) if pdfs else (0, set())
         invoice.bring_back({i: "" if i in fresh else str(v[2] or "") for i, v in inv_of().items()}, {i for i, v in inv_of().items() if i in inv_was and inv_was[i] != v and i not in fresh})
@@ -378,17 +383,15 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
             if name in _CRED_FILES and name not in files:
                 (db.DATA_DIR / name).unlink(missing_ok=True)
         if "homeassistant.json" in files:
-            ha_file = db.DATA_DIR / "homeassistant.json"
-            ha_file.write_bytes(files["homeassistant.json"]); ha_file.chmod(0o600)
+            jsonfile.write(db.DATA_DIR / "homeassistant.json", files["homeassistant.json"])
         if "bambu.json" in files or "bambu.json" in remove:
             if "bambu.json" in files:
-                bambu.CONFIG.write_bytes(files["bambu.json"]); bambu.CONFIG.chmod(0o600)
+                jsonfile.write(bambu.CONFIG, files["bambu.json"])
             for old in bambu.IMAGE_DIR.glob("*.img") if bambu.IMAGE_DIR.exists() else []:
                 old.unlink(missing_ok=True)
             for name, blob in files.items():
                 if name.startswith("printer-images/"):
-                    bambu.IMAGE_DIR.mkdir(parents=True, exist_ok=True)
-                    (bambu.IMAGE_DIR / name.split("/", 1)[1]).write_bytes(blob)
+                    jsonfile.write(bambu.IMAGE_DIR / name.split("/", 1)[1], blob)
             for t in printers.values():
                 t.reload()
             machines.sync_printers()

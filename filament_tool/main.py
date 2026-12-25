@@ -14,7 +14,7 @@ from datetime import datetime, timedelta
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, live, logic, notices, offsite, planned, settings, timelapse,
+from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, live, logic, notices, planned, settings, timelapse,
                vprinter, watcher, wireless_reader)
 from .api import (access, ams, audit, backups, catalog, check3mf, control, exports, hass, machines, messages, orders, pages, printfiles,
                   prints, queue, readers, scans, signin, spools, storage, system, videos, virtualprinter)
@@ -106,8 +106,7 @@ def _daily_backups() -> None:
         try:
             today = db.DATA_DIR / "backups" / f"inventory-{datetime.now():%Y-%m-%d}.db"
             if not today.exists() or not today.stat().st_size:
-                daily_backup.run(settings.load()["backup_keep_days"])
-                offsite.run()
+                daily_backup.nightly(settings.load()["backup_keep_days"])
             invoice.tidy(settings.load()["backup_keep_days"])
         except Exception as e:
             logging.getLogger("backup").warning("Daily backup failed: %s", e)
@@ -138,11 +137,19 @@ async def bad_request(request: Request, exc: Exception):
     return JSONResponse({"error": str(logic.InventoryError("Invalid request"))}, status_code=400)   # (InventoryError: so i18n.py finds the text)
 
 
+@app.on_error(OSError)
+async def disk_error(request: Request, exc: Exception):
+    access.api_log.error("Not done %s %s: %r", request.method, request.url.path, exc, exc_info=exc)
+    return JSONResponse({"error": db.FULL if db.disk_full(exc) else "Internal Server Error"}, status_code=507 if db.disk_full(exc) else 500)
+
+
 # two screens (or the AMS and a screen) changing the same thing at once: the database turned the later change down
 # (slot taken, spool or color deleted in the meantime, database busy): a clear 409 instead of an "Internal Server Error"
 @app.on_error(sqlite3.IntegrityError)
 @app.on_error(sqlite3.OperationalError)
 async def changed_meanwhile(request: Request, exc: Exception):
+    if db.disk_full(exc):
+        return await disk_error(request, exc)
     if isinstance(exc, sqlite3.OperationalError) and not any(w in str(exc) for w in ("locked", "busy")):
         access.api_log.error("Database error %s %s: %r", request.method, request.url.path, exc, exc_info=exc)
         return JSONResponse({"error": "Internal Server Error"}, status_code=500)

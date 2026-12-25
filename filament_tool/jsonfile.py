@@ -17,19 +17,27 @@ def load(path: Path, kind: type = dict):
 
 def save(path: Path, data, indent=None, sync: bool = False) -> None:
     """sync: on the disk before it takes the place of the old file (for what must survive a power cut in any case)."""
+    write(path, json.dumps(data, ensure_ascii=False, indent=indent, default=str).encode("utf-8"), sync)
+
+
+def write(path: Path, data: bytes, sync: bool = False) -> None:
+    """The same for any other file: whole or not at all, a full disk leaves the old one and nothing beside it."""
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".tmp")
-    text = json.dumps(data, ensure_ascii=False, indent=indent, default=str)
     tmp.unlink(missing_ok=True)         # one left over by a crash would keep its own rights
-    with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        f.write(text)
-        if sync:
-            f.flush()
-            os.fsync(f.fileno())
-    for n in range(20):
-        try:
-            return os.replace(tmp, path)
-        except PermissionError:         # Windows: another thread is reading the file right now
-            if n == 19:
-                raise
-            time.sleep(0.02)
+    try:
+        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600), "wb") as f:
+            f.write(data)
+            if sync:
+                f.flush()
+                os.fsync(f.fileno())
+        for n in range(20):
+            try:
+                return os.replace(tmp, path)
+            except PermissionError:         # Windows: another thread is reading the file right now
+                if n == 19:
+                    raise
+                time.sleep(0.02)
+    except BaseException:
+        tmp.unlink(missing_ok=True)
+        raise

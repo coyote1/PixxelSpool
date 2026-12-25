@@ -167,9 +167,7 @@ def keep(data, name: str, model: str = "") -> Optional[str]:
             if len(raw) > limit() or shutil.disk_usage(d).free - len(raw) < MIN_FREE:
                 log.info("Print archive: no room for %s (%d MB)", name, len(raw) // 2 ** 20)
                 return None
-            tmp = d / f"{sha}.tmp"
-            tmp.write_bytes(raw)
-            os.replace(tmp, f)
+            jsonfile.write(f, raw)
             base = str(name or "").rsplit("/", 1)[-1] or "print"
             if not base.lower().endswith(".3mf"):
                 base += ".gcode.3mf"
@@ -177,6 +175,8 @@ def keep(data, name: str, model: str = "") -> Optional[str]:
                             "plates": info["plates"], "nozzles": info["nozzles"], "design": info["design"], "added": _now(), "used": _now(),
                             "costs_read": True})       # describe() took the slicer's prices already
         except OSError as e:
+            if not _meta_path(f).exists():
+                f.unlink(missing_ok=True)
             log.warning("Print archive: %s not kept: %s", name, e)
             return None
         log.info("Print archive: %s kept (%d KB)", name, len(raw) // 1024)

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import io
 import json
+import logging
 import os
 import socket
 import sqlite3
@@ -19,6 +20,8 @@ from pathlib import PurePosixPath
 from typing import Optional
 
 from . import db, host, jsonfile, settings
+
+log = logging.getLogger("backup")
 
 CONFIG = db.DATA_DIR / "offsite.json"
 PREFIX = "pixxelspool-"
@@ -258,8 +261,10 @@ def run(force: bool = False) -> Optional[dict]:
             t.ensure_dir()
             try:
                 _upload(t, name, data)
-            except (ConnectionError, EOFError, TimeoutError):
-                raise ValueError("The connection broke off during the upload")
+            except Exception as e:      # (pysmb has errors of its own for a server that is gone)
+                if isinstance(e, (ConnectionError, EOFError, TimeoutError)) or type(e).__name__ in ("NotConnectedError", "SMBTimeout"):
+                    raise ValueError("The connection broke off during the upload")
+                raise
             mine = sorted((n for n in t.list() if n.startswith(PREFIX) and n.endswith((".zip", EXT_LOCKED))),
                           key=lambda n: n.rsplit(".", 1)[0])   # by date, whether protected or not
             removed = 0
@@ -271,14 +276,17 @@ def run(force: bool = False) -> Optional[dict]:
     except ValueError as e:
         result["error"] = str(e)
     except Exception as e:
-        result["error"] = (str(e).strip().splitlines() or [e.__class__.__name__])[0][:200]
+        result["error"] = db.FULL if db.disk_full(e) else (str(e).strip().splitlines() or [e.__class__.__name__])[0][:200]
     c = load()
     c["last"] = result
     if result["ok"]:
         c.pop("fail", None)
     elif not force:      # a nightly run nobody watched: watcher.py reports it. "since": the first failed night in a row
         c["fail"] = {"since": (c.get("fail") or {}).get("since") or result["ts"], "ts": result["ts"], "error": result["error"]}
-    _write(c)
+    try:
+        _write(c)
+    except OSError as e:        # a full disk: the upload itself counts all the same
+        log.warning("Result of the network backup not saved: %s", e)
     return result
 
 

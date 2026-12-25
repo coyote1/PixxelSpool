@@ -43,14 +43,14 @@ def ensure(conn: sqlite3.Connection) -> None:
     """The table, also in a database restored from a backup made before the queue existed."""
     conn.execute(TABLE)
     conn.execute(TRY)
-    if "start_at" not in {r[1] for r in conn.execute("PRAGMA table_info(queue)")}:
-        conn.execute("ALTER TABLE queue ADD COLUMN start_at REAL")
-        conn.execute("ALTER TABLE queue ADD COLUMN clear TEXT")
-    if "dry_h" not in {r[1] for r in conn.execute("PRAGMA table_info(queue)")}:
-        conn.execute("ALTER TABLE queue ADD COLUMN dry_h INTEGER")
-        conn.execute("ALTER TABLE queue ADD COLUMN dry_st TEXT")
-    if "seen" not in {r[1] for r in conn.execute("PRAGMA table_info(queue)")}:
-        conn.execute("ALTER TABLE queue ADD COLUMN seen REAL")
+    there = {r[1] for r in conn.execute("PRAGMA table_info(queue)")}
+    for col, kind in (("start_at", "REAL"), ("clear", "TEXT"), ("dry_h", "INTEGER"), ("dry_st", "TEXT"), ("seen", "REAL")):
+        if col not in there:
+            try:
+                conn.execute(f"ALTER TABLE queue ADD COLUMN {col} {kind}")
+            except sqlite3.OperationalError as e:       # another thread was faster
+                if "duplicate column" not in str(e):
+                    raise
 
 
 def _norm(model) -> str:

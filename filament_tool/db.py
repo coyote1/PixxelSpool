@@ -1,16 +1,18 @@
 """SQLite database: schema, migrations, connections, slot layout and the initial stock import."""
 from __future__ import annotations
 
+import errno
 import json
 import logging
 import re
+import shutil
 import sqlite3
 import threading
 from contextlib import contextmanager
 from pathlib import Path
 from typing import Iterator, Optional
 
-from . import host
+from . import host, jsonfile
 
 DATA_DIR = host.data_dir()          # repo/data on the Pi, %APPDATA%/PixxelSpool in the Windows app, ~/Library/Application Support/PixxelSpool on the Mac
 DB_NAME = "inventory.db"
@@ -53,7 +55,6 @@ def _factory_reset() -> None:
             # with what an interrupted write left (jsonfile.py; before 1.4.2 without the .json)
             for f in (DATA_DIR / name, DATA_DIR / (name + ".tmp"), (DATA_DIR / name).with_suffix(".tmp")):
                 f.unlink(missing_ok=True)
-        import shutil
         for name in RESET_DIRS:
             if (DATA_DIR / name).is_dir():
                 shutil.rmtree(DATA_DIR / name)
@@ -435,7 +436,10 @@ CREATE TABLE IF NOT EXISTS queue (
     prefer TEXT NOT NULL DEFAULT '{}',
     added TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     start_at REAL,
-    clear TEXT
+    clear TEXT,
+    dry_h INTEGER,
+    dry_st TEXT,
+    seen REAL
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY,
@@ -452,6 +456,21 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+FULL = "There is no disk space left. Please free some space on the device PixxelSpool runs on."
+
+
+def disk_full(e: BaseException) -> bool:
+    """Did this go wrong because the disk is full? SQLite does not always say so."""
+    if isinstance(e, sqlite3.OperationalError):
+        if "disk is full" in str(e):
+            return True
+        try:
+            return any(w in str(e) for w in ("unable to open", "disk I/O")) and shutil.disk_usage(DATA_DIR).free < 1024 ** 2
+        except OSError:
+            return False
+    return isinstance(e, OSError) and e.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC))
 
 
 _after: dict = {}      # id(connection of an open session) -> what to do once it is committed (after_commit)
@@ -573,7 +592,7 @@ def _keep_settings(target: Path) -> None:
     try:
         f = DATA_DIR / "settings.json"
         if f.exists():
-            target.with_name(target.stem + "-settings.json").write_bytes(f.read_bytes())
+            jsonfile.write(target.with_name(target.stem + "-settings.json"), f.read_bytes())
     except OSError as e:
         logging.getLogger("db").warning("Settings not saved with the backup: %s", e)
 
@@ -849,6 +868,8 @@ def init(path: Path | None = None) -> None:
         conn.executescript(SCHEMA)
         before = {r["name"] for r in conn.execute("PRAGMA table_info(spools)")}
         _migrate(conn)          # first: renaming slots below writes columns an old database does not have yet
+        from . import printqueue
+        printqueue.ensure(conn)
         migrate_reserves(conn)
         _ensure_slots(conn)
         if "ams_from" not in before:       # alpha.3: until now "ams_frees" missed the spools that were in the AMS when it was switched on

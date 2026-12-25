@@ -13,7 +13,7 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from . import db, learning, settings
+from . import db, jsonfile, learning, settings
 from .brands import DEFAULT_NET_G
 from .logic import SPOOL_SELECT
 
@@ -617,9 +617,9 @@ def save_thumb(task: str, name: str, big: Optional[bytes], small: Optional[bytes
         THUMBS.mkdir(parents=True, exist_ok=True)
         task = _tasked(task)
         for key in {_tkey("t", task) if task else "", _tkey("n", name) if name else "", "p-%d" % print_id if print_id else ""} - {""}:
-            (THUMBS / f"{key}.png").write_bytes(big)
+            jsonfile.write(THUMBS / f"{key}.png", big)
             if small:
-                (THUMBS / f"{key}-s.png").write_bytes(small)
+                jsonfile.write(THUMBS / f"{key}-s.png", small)
             elif (THUMBS / f"{key}-s.png").exists():
                 (THUMBS / f"{key}-s.png").unlink()
         files = sorted(THUMBS.glob("*.png"), key=lambda p: p.stat().st_mtime)

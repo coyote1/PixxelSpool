@@ -42,18 +42,27 @@ def _read(name: str) -> Optional[dict]:
 
 
 def _write(name: str, data: dict) -> None:
+    """A full disk is no reason not to start: then it is not noted."""
     path = _file(name)
-    path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
-    os.replace(tmp, path)
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp.write_text(json.dumps(data, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+    except OSError as e:
+        _say(f"{name} not written: {e}")
+        _unlink(tmp)
+
+
+def _unlink(path: Path) -> None:
+    try:
+        path.unlink()
+    except OSError:
+        pass
 
 
 def _drop(name: str) -> None:
-    try:
-        _file(name).unlink()
-    except OSError:
-        pass
+    _unlink(_file(name))
 
 
 def _say(text: str) -> None:
@@ -109,20 +118,28 @@ def _restore(g: dict) -> None:
         src = ROOT / "versionen" / f"v{old}"
         if not (src / "filament_tool" / "main.py").exists():
             raise RuntimeError(f"no saved copy of v{old}")
-        broken = ROOT / ".update" / f"broken-{g.get('to')}"
-        shutil.rmtree(broken, ignore_errors=True)
-        broken.mkdir(parents=True)
-        for p in sorted(ROOT.iterdir()):      # move the new program files aside (data/, .venv/ ... stay)
-            if p.name in KEEP or p.name.startswith("."):
-                continue
-            p.rename(broken / p.name)
-        for p in sorted(src.iterdir()):
-            if p.name in KEEP or p.name.startswith("."):
-                continue
-            if p.is_dir():
-                shutil.copytree(p, ROOT / p.name)
-            else:
-                shutil.copy2(p, ROOT / p.name)
+        broken, back = ROOT / ".update" / f"broken-{g.get('to')}", ROOT / ".update" / "back"
+        for d in (broken, back):
+            shutil.rmtree(d, ignore_errors=True)
+            d.mkdir(parents=True)
+        ours = lambda d: [p for p in sorted(d.iterdir()) if p.name not in KEEP and not p.name.startswith(".")]     # data/, .venv/ ... stay
+        moved = []
+        try:
+            for p in ours(src):         # copied before anything is moved: on a full disk the program stays whole
+                if p.is_dir():
+                    shutil.copytree(p, back / p.name)
+                else:
+                    shutil.copy2(p, back / p.name)
+            for a, b in ((ROOT, broken), (back, ROOT)):
+                for p in ours(a):
+                    p.rename(b / p.name)
+                    moved.append((p, b / p.name))
+        except Exception:
+            for was, now in reversed(moved):
+                now.rename(was)
+            shutil.rmtree(back, ignore_errors=True)
+            raise
+        shutil.rmtree(back, ignore_errors=True)
     old_req = _bytes(ROOT / "requirements.txt")
     if old_req and old_req != new_req:      # best effort: the packages of the old version
         try:

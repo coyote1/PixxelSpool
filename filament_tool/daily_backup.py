@@ -3,9 +3,12 @@
 Writes a consistent copy to data/backups/inventory-YYYY-MM-DD.db, deletes copies older than --keep days and then
 uploads to the network share if one is configured (see offsite.py). Run by the systemd timer from install.sh."""
 import argparse
+import logging
 from datetime import date, timedelta
 
 from . import db
+
+log = logging.getLogger("backup")
 
 
 def run(keep: int = 30) -> str:
@@ -26,6 +29,26 @@ def run(keep: int = 30) -> str:
     return target.name
 
 
+def nightly(keep: int = 30) -> tuple:
+    """Tonight's backup, here and on the network share. One that fails does not take the other along, and it is told in
+    the bell (once a week). Returns (file name or "", result of the upload or None)."""
+    from . import notices, offsite
+    name = ""
+    try:
+        name = run(keep)
+    except Exception as e:
+        log.warning("Nightly backup failed: %s", e)
+        try:
+            y, w, _ = date.today().isocalendar()
+            notices.add("backup", f"nightly:{y}-{w}", "Nightly backup failed: {0}", [db.FULL if db.disk_full(e) else str(e)[:200]], "warn", "opt:backuptool")
+        except Exception as e2:         # no room for that either
+            log.warning("Not told: %s", e2)
+        last = offsite.load().get("last") or {}
+        if last.get("ok") and str(last.get("ts"))[:10] == date.today().isoformat():      # tried again during the day: uploaded already
+            return "", None
+    return name, offsite.run()
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", type=int, default=None)
@@ -33,8 +56,7 @@ if __name__ == "__main__":
     if keep is None:
         from . import settings
         keep = settings.load()["backup_keep_days"]
-    print("Sicherung:", run(keep))
-    from . import offsite
-    res = offsite.run()
+    name, res = nightly(keep)
+    print("Sicherung:", name or "Error, see the log")
     if res is not None:
         print("Network backup:", res.get("file") if res.get("ok") else "Error: " + str(res.get("error")))

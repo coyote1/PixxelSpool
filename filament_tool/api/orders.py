@@ -348,10 +348,11 @@ async def order_invoice_unread(oid: str, request: Request):
     if not data.startswith(b"%PDF") or len(data) > invoice.MAX_BYTES:
         raise logic.InventoryError("This is not a PDF file")
     try:
+        tok = invoice.stage(data)       # first: no order says it has an invoice there was no room for
         meta = billing.invoice_unread(oid[:20], invoice.mark(data))
     except ValueError as e:
         raise logic.InventoryError(str(e))
-    invoice.put(oid[:20], data)
+    invoice.attach(tok, oid[:20])
     broadcast({"type": "changed"})
     return {"ok": True, "invoice": meta}
 

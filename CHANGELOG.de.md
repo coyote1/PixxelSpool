@@ -72,6 +72,9 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **PixxelScale:** Nach dem Löschen von Rollen oder dem Zurücksetzen des Lagers landet ihr Gewicht nicht mehr auf einer fremden neuen Rolle.
 - **Strom eines Drucks** und die Frage nach den Resten fehlen nicht mehr, wenn die Datenbank am Ende eines Drucks kurz gesperrt ist.
 - **Langsamer Server:** Der Startbildschirm bleibt, bis die Rollen da sind, und Seiten zeigen beim ersten Laden ruhige Flächen statt nichts.
+- **Voller Speicher:** PixxelSpool sagt es klar, statt halbe Dateien zu hinterlassen, auch beim Zurückgehen nach einem Update.
+- **Sicherungen** werden ganz wiederhergestellt oder gar nicht. Scheitert die nächtliche, steht das in der Glocke, und die im Netzwerk läuft trotzdem.
+- **Updates:** Zwei Geräte können nicht mehr gleichzeitig eines starten, und ein geplanter Druck geht beim ersten Start danach nicht mehr ohne Meldung verloren.
 - **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
 
 ## [1.4.1-beta.3] – 2026-12-21
