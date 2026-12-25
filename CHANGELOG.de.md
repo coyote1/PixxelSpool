@@ -34,7 +34,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **AMS-Einstellungen:** automatischer Rollenwechsel, Einlesen beim Einlegen und beim Einschalten, Restmenge schätzen. Am A1 auch die Erkennung von Druck ins Leere.
 - **Flussdynamik-Profile** anlegen, ändern und löschen, an Druckern mit einer Düse.
 - **Welche Düse steckt drin:** Sag es A1, P1 und X1 nach einem Wechsel.
-- **Geplante Drucke** prüfen vorab, ob Filament, Farbe und Düse passen und ob es reicht, und melden sich rechtzeitig. Reicht es nicht oder fehlt die gewählte Ersatzfarbe, startet der Druck nicht von selbst und du entscheidest.
+- **Geplante Drucke** prüfen vorher, ob Filament, Farbe und Düse passen und ob es reicht. Fehlt etwas, bekommst du eine Nachricht, solange du es noch richten kannst, bei Drucken über Nacht schon am Abend. Fehlt nur die gewählte Ersatzfarbe, entscheidest du, womit gedruckt wird.
 - **NFC-Aufkleber wiederverwenden:** Klebst du den Aufkleber einer leeren Rolle auf eine neue, fragt PixxelSpool beim Scannen nach und legt die neue Rolle mit derselben Farbe an.
 - **Farbliste kopieren** (Wunsch #9): dein ganzes Filament als Text, zum Beispiel für Claude. Unter Farben › •••.
 - **Schonend trocknen:** Beim Trocknen im AMS von Hand gibt es neben „Normal“ jetzt „Schonend“, weniger heiß, dafür länger.

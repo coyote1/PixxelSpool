@@ -81,7 +81,7 @@ NEWS = [
           "text": "Plan it in the evening, done in the morning.",
           "more": [["Choose a time", "In the queue you set when the print starts."],
                    ["Empty build plate", "When you plan it, PixxelSpool asks whether the plate is empty."],
-                   ["Enough for it?", "PixxelSpool checks ahead whether filament, color and nozzle fit, and tells you in time. If not, it does not start."]]},
+                   ["Enough for it?", "PixxelSpool checks ahead whether filament, color and nozzle fit. If something is missing, you get a message while you can still fix it, for prints at night the evening before."]]},
          {"icon": "printer", "pic": "answer", "title": "Answer your printer", "size": "big", "go": "view:printerview", "needs": ["control"],
           "text": "It waits? The right buttons are at its message.",
           "more": [["Answer at once", "Continue, try again, ignore or cancel, in the printer card and in the bell."],

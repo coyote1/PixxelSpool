@@ -112,8 +112,8 @@ modes off again. In Bambu Studio you connect it once more, with its IP address a
 - **Queue:** collect prints and start them one after the other (with advanced control). From Bambu Studio you send them
   straight there through the virtual printer (alpha).
 - **At the time you want:** a print from the queue starts by itself at a set time. If you like, the AMS dries its filament
-  before. When you plan it, you confirm that the build plate is empty. If something does not fit, it does not start, and
-  you learn why.
+  before. When you plan it, you confirm that the build plate is empty. PixxelSpool
+  checks ahead whether the filament fits and is enough, and tells you while you can still fix it.
 - **Timelapses:** watch the videos from your printers' SD cards and USB sticks right in PixxelSpool, sorted to their prints,
   with zoom, speed and download.
 - **Check 3MF:** see before printing whether all colors are there, what the print costs and how long it takes.

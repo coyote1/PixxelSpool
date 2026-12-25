@@ -5089,7 +5089,7 @@
  "Start anyway": "Toch starten",
  "Instead of {0}": "In plaats van {0}",
  "Enough for it?": "Is er genoeg?",
- "PixxelSpool checks ahead whether filament, color and nozzle fit, and tells you in time. If not, it does not start.": "PixxelSpool controleert vooraf of filament, kleur en nozzle passen en laat het op tijd weten. Zo niet, dan start hij niet.",
+ "PixxelSpool checks ahead whether filament, color and nozzle fit. If something is missing, you get a message while you can still fix it, for prints at night the evening before.": "PixxelSpool controleert vooraf of filament, kleur en nozzle passen. Ontbreekt er iets, dan krijg je een bericht zolang je er nog iets aan kunt doen. Bij prints in de nacht al de avond ervoor.",
  "Gentle, by hand": "Zacht, met de hand",
  "Less hot, but longer, for delicate filament.": "Minder heet, maar langer, voor gevoelig filament.",
  "Stick it on the next one. PixxelSpool asks and adds the new spool.": "Plak hem op de volgende. PixxelSpool vraagt het en voegt de nieuwe spoel toe.",

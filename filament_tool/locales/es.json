@@ -5089,7 +5089,7 @@
  "Start anyway": "Iniciar de todos modos",
  "Instead of {0}": "En lugar de {0}",
  "Enough for it?": "¿Hay suficiente?",
- "PixxelSpool checks ahead whether filament, color and nozzle fit, and tells you in time. If not, it does not start.": "PixxelSpool comprueba antes si el filamento, el color y la boquilla encajan y te avisa a tiempo. Si no, no empieza.",
+ "PixxelSpool checks ahead whether filament, color and nozzle fit. If something is missing, you get a message while you can still fix it, for prints at night the evening before.": "PixxelSpool comprueba antes si el filamento, el color y la boquilla encajan. Si falta algo, recibes un aviso mientras aún puedes arreglarlo. Para impresiones nocturnas, ya la noche anterior.",
  "Gentle, by hand": "Suave, a mano",
  "Less hot, but longer, for delicate filament.": "Menos calor, pero más tiempo, para filamentos delicados.",
  "Stick it on the next one. PixxelSpool asks and adds the new spool.": "Pégala en la siguiente. PixxelSpool pregunta y añade la bobina nueva.",

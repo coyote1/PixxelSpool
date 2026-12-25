@@ -110,8 +110,8 @@ du beide Modi wieder ausschaltest. In Bambu Studio verbindest du ihn einmal neu,
 - **Warteschlange:** Drucke sammeln und der Reihe nach starten (mit erweiterter Steuerung). Aus Bambu Studio schickst du
   sie über den virtuellen Drucker direkt dorthin (Alpha).
 - **Zur Wunschzeit:** Ein Druck aus der Warteschlange startet von selbst, wann du willst. Auf Wunsch trocknet das AMS vorher
-  sein Filament. Du bestätigst beim Planen, dass die Druckplatte leer ist. Passt etwas nicht, startet er nicht, und du
-  erfährst den Grund.
+  sein Filament. Du bestätigst beim Planen, dass die Druckplatte leer ist. PixxelSpool prüft
+  vorher, ob das Filament passt und reicht, und schreibt dir, solange du noch etwas richten kannst.
 - **Zeitraffer:** die Videos von den SD-Karten und USB-Sticks deiner Drucker direkt in PixxelSpool ansehen, beim
   passenden Druck, mit Zoom, Tempo und Download.
 - **3MF prüfen:** vor dem Drucken sehen, ob alle Farben da sind, was der Druck kostet und wie lange er dauert.
