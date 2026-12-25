@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1f6feb" alt="Lizenz AGPL-3.0"></a>
-  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.4_beta-d81b78" alt="Status: 1.4 Beta"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.5_beta-d81b78" alt="Status: 1.5 Beta"></a>
   <img src="https://img.shields.io/badge/runs_on-Home_Assistant_·_Windows_·_Mac_·_Docker_·_Raspberry_Pi-1d1d1b" alt="Home Assistant, Windows, Mac, Docker, Raspberry Pi">
   <img src="https://img.shields.io/badge/languages-EN_·_DE_·_ES_·_FR_·_NL-6b6a65" alt="Englisch, Deutsch, Spanisch, Französisch, Niederländisch">
 </p>
@@ -32,14 +32,14 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.2-beta.1). Es ist im täglichen Einsatz, trotzdem: Mach eine Sicherung und
+> **PixxelSpool 1.5 ist eine Beta-Version** (1.5.0-beta.1). Es ist im täglichen Einsatz, trotzdem: Mach eine Sicherung und
 > [melde, was dir auffällt](../../issues/new/choose). Alle Änderungen stehen im [Changelog](CHANGELOG.de.md).
 
-**Neu in 1.4.2:** Drucker, AMS und Leser stehen immer an derselben Stelle. Der laufende Druck wächst live in 3D, Drucke
+**Neu in 1.5:** Drucker, AMS und Leser stehen immer an derselben Stelle. Der laufende Druck wächst live in 3D, Drucke
 starten zur Wunschzeit, und eine Rolle auf der Waage zeigt ihr Gewicht gleich in ihrer Karte.
 
 <p align="center">
-  <img src="docs/img/new-14.webp" width="880" alt="Neu in 1.4.2: Live in 3D, Warteschlange mit Wunschzeit, Wiegen in der Rollenkarte, AMS-Platz am Handy wählen">
+  <img src="docs/img/new-14.webp" width="880" alt="Neu in 1.5: Live in 3D, Warteschlange mit Wunschzeit, Wiegen in der Rollenkarte, AMS-Platz am Handy wählen">
 </p>
 
 ## Funktionen

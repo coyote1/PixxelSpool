@@ -217,7 +217,7 @@ def _connect(c: dict):
 
 
 def _own(name: str, tag: str) -> bool:
-    """Several PixxelSpool may use the same folder: each tidies up its own backups, and those from before 1.4.2, which do not
+    """Several PixxelSpool may use the same folder: each tidies up its own backups, and those from before 1.5, which do not
     say whose they are."""
     m = _NAME.match(name)
     return bool(m) and m[1] in (None, tag)

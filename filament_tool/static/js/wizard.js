@@ -237,7 +237,7 @@ async function wizLeave(dir) {
   const a = motion.run($("#wizbody"), [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${dir < 0 ? 20 : -20}px)` }], { duration: 130, easing: "ease-in" }, { fill: "both" });
   if (a) { await a.finished.catch(() => {}); return () => a.cancel(); }
 }
-// light/dark switch in the wizard's corner; a fresh install starts light
+// light/dark switch in the wizard's corner; a fresh install looks as the device does
 const isDark = () => document.documentElement.dataset.theme === "dark" ||
   (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
 function drawWizTheme() {
@@ -246,8 +246,7 @@ function drawWizTheme() {
 }
 $("#wiztheme").onclick = () => switchTheme(() => { setTheme(isDark() ? "light" : "dark"); drawWizTheme(); });
 function openWizard(step = 0) {
-  wiz.again = !!SET().setup_done;       // once more with the own data: it can be left at any time, and the look stays
-  if (!wiz.again && !SET().theme && pref("theme", "") === "") setTheme("light");
+  wiz.again = !!SET().setup_done;       // once more with the own data: it can be left at any time
   $("#wizclose").hidden = !wiz.again;
   if (hostKind() === "haapp") for (let k; (k = WIZ.findIndex((x) => x.not === "haapp")) >= 0;) WIZ.splice(k, 1);
   wiz.phone = ""; wiz.phoneLink = null; wiz.phoneErr = "";

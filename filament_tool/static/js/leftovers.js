@@ -1,5 +1,5 @@
 // Use up leftovers
-// ------------------------------------------------------------ what a nearly empty spool is still enough for (1.4.2)
+// ------------------------------------------------------------ what a nearly empty spool is still enough for (1.5)
 // Prints from the archive that take one filament of the same material and fit on the rest, those with a star first; below
 // them small parts that come with PixxelSpool (static/parts, STL to slice).
 const LEFT_MAX = 250;                       // grams: more than that is no leftover

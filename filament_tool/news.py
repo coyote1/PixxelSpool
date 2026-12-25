@@ -64,7 +64,7 @@ NEWS = [
      "text": "2026 is printed. Thank you for being part of PixxelSpool!",
      "lines": ["Have fun printing in the new year!"],
      "button": {"label": "Let's go"}},
-    {"id": "1.4.2-beta.1", "version": "1.4.2-beta.1", "release": True,
+    {"id": "1.5.0-beta.1", "version": "1.5.0-beta.1", "release": True,
      "text": "New things to watch, to plan and to save:", "support": True,
      "tiles": [
          {"icon": "layers", "pic": "live3d", "title": "Live in 3D", "size": "hero", "go": "view:printerview", "needs": ["printer"],
@@ -257,9 +257,9 @@ NEWS = [
 _beta = {t["icon"]: t for t in next(n for n in NEWS if n["id"] == "1.4.0-beta.1")["tiles"]}
 next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"] += [{**_beta[i], "size": size, "below": "1.4.0-beta.1"}
                                                          for i, size in (("pixxelscale", "big"), ("file", "big"), ("home", "big"), ("power", ""), ("list", ""))]
-# ... and who has not seen those gets the biggest ones of both with 1.4.2-beta.1
+# ... and who has not seen those gets the biggest ones of both with 1.5.0-beta.1
 _old = {t["title"]: t for t in next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"]}
-next(n for n in NEWS if n["id"] == "1.4.2-beta.1")["tiles"] += [{"below": "1.4.1-beta.1", **_old[title], "size": size}
+next(n for n in NEWS if n["id"] == "1.5.0-beta.1")["tiles"] += [{"below": "1.4.1-beta.1", **_old[title], "size": size}
                                                          for title, size in (("Pixel clock", "big"), ("Skip objects", "big"), ("Print options", ""), ("Print recordings", ""),
                                                                              ("PixxelScale neo", "big"), ("PixxelSpool in Home Assistant", "big"), ("PixxelSpool reads your invoices", "big"))]
 

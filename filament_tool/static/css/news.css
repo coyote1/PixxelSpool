@@ -189,7 +189,7 @@
 .np-clock { animation: npclock 9s linear infinite; transform: translateX(500px); } @keyframes npclock { 0%, 8% { transform: translateX(124px); } 80%, 100% { transform: translateX(500px); } }
 .np-night2 { animation: npnight2 9s linear infinite; } @keyframes npnight2 { 0%, 8% { clip-path: inset(0 100% 0 0); } 80%, 100% { clip-path: inset(0); } }
 .npic .np-clock, .bnpic .np-clock { transform-box: view-box; transform-origin: 0 0; }
-/* the topics of 1.4.2: one quiet movement each */
+/* the topics of 1.5: one quiet movement each */
 :is(.npic, .bn)[data-np="dry"] { --np: #d9703a; } :is(.npic, .bn)[data-np="rest"] { --np: #c2489b; } :is(.npic, .bn)[data-np="learn"] { --np: #e72d72; } :is(.npic, .bn)[data-np="cool"] { --np: #3f74d8; } :is(.npic, .bn)[data-np="stars"] { --np: #7b5be0; } :is(.npic, .bn)[data-np="tap"] { --np: #4c8dff; } :is(.npic, .bn)[data-np="firmware"] { --np: #1b9fb3; }
 .np-vap { animation: npvap 4.8s ease-out infinite; } @keyframes npvap { 0% { opacity: 0; transform: translateY(8px) scale(.6); } 25% { opacity: .9; } 80%, 100% { opacity: 0; transform: translateY(-34px) scale(.9); } }
 .np-warm { animation: nppale 2.4s ease-in-out infinite alternate; } @keyframes nppale { from { opacity: .45; } } .np-dry { animation: npdry 9s ease-in-out infinite; } @keyframes npdry { 0% { opacity: 0; transform: translateY(-62px); } 8% { opacity: 1; transform: translateY(-62px); } 75%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }

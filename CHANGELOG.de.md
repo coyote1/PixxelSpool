@@ -8,9 +8,9 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [1.4.2-beta.1] – 2026-12-24
+## [1.5.0-beta.1] – 2026-12-25
 
-**Das ist die Beta von 1.4.2: ein Aufbau auf allen Geräten und Neues zum Zuschauen, Planen und Sparen.** Drucker, AMS und Leser stehen immer **an derselben Stelle**. Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,
+**Das ist die Beta von 1.5: ein Aufbau auf allen Geräten und Neues zum Zuschauen, Planen und Sparen.** Drucker, AMS und Leser stehen immer **an derselben Stelle**. Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,
 fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkosten** deiner Drucke. Rollen, Lager und Einstellungen bleiben.
 
 ### Neu
@@ -40,6 +40,8 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 ### Geändert
 - **Drucker links (Computer, Tablet):** Eine schmale Leiste zeigt Fortschritt und Farben jedes Druckers. Ein Klick öffnet eine kleine Karte, der Knopf oben klappt die ganze Spalte auf. Die Seite gleitet dabei mit.
 - **Drucker am Handy:** eine Leiste über dem Menü statt einer eigenen Seite. Drucker, Details, Rolle und Leser öffnen sich als dieselbe Karte und lassen sich wegwischen.
+- **„Zurück“ im Browser oder am Handy** schließt zuerst, was gerade offen ist, und verlässt erst dann die Seite.
+- **Neue Installationen** starten hell oder dunkel, so wie das Gerät eingestellt ist.
 - **Wiegen in der Rollenkarte:** Auf die PixxelScale gelegt, öffnet sich die Rolle mit ihrem Platz. Dann wächst die Karte und zeigt live das Gewicht, den Rest und den Unterschied. Ein Fenster springt nicht mehr auf.
 - **Druckstart** wie aus Bambu Studio: Kalibrierung auf Auto und die Druckplatte der Datei. Beim H2C entscheidet der Drucker, welches Hotend welches Filament druckt.
 - **PixxelScale am Drucker:** Eine aufgelegte Rolle wird erst nur gewogen. Zur externen Spule wird sie nach 15 Sekunden oder sobald sie geladen ist, beide Zeiten lassen sich einstellen. Nimmst du sie ab, ist der Halter nach Sekunden leer.

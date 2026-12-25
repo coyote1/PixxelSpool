@@ -236,7 +236,7 @@ def _add_nozzles(f: Path, m: dict) -> dict:
 
 
 def _add_design(f: Path, m: dict) -> dict:
-    """Files archived before 1.4.2: designer and licence, read once and kept with the file."""
+    """Files archived before 1.5: designer and licence, read once and kept with the file."""
     try:
         with zipfile.ZipFile(f) as z:
             d = design(z)

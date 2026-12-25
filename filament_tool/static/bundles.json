@@ -80,7 +80,8 @@
   "js/stripscale.js",
   "js/advanced.js",
   "js/wizard.js",
-  "js/tour.js"
+  "js/tour.js",
+  "js/back.js"
  ],
  "style.css": [
   "css/base.css",

@@ -52,7 +52,7 @@ def _factory_reset() -> None:
         return
     try:
         for name in RESET_FILES:
-            # with what an interrupted write left (jsonfile.py; before 1.4.2 without the .json)
+            # with what an interrupted write left (jsonfile.py; before 1.5 without the .json)
             for f in (DATA_DIR / name, DATA_DIR / (name + ".tmp"), (DATA_DIR / name).with_suffix(".tmp")):
                 f.unlink(missing_ok=True)
         for name in RESET_DIRS:

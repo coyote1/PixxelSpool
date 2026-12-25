@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1f6feb" alt="AGPL-3.0 license"></a>
-  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.4_beta-d81b78" alt="Status: 1.4 beta"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.5_beta-d81b78" alt="Status: 1.5 beta"></a>
   <img src="https://img.shields.io/badge/runs_on-Home_Assistant_·_Windows_·_Mac_·_Docker_·_Raspberry_Pi-1d1d1b" alt="Home Assistant, Windows, Mac, Docker, Raspberry Pi">
   <img src="https://img.shields.io/badge/languages-EN_·_DE_·_ES_·_FR_·_NL-6b6a65" alt="English, German, Spanish, French, Dutch">
 </p>
@@ -32,14 +32,14 @@ any browser and needs no account and no cloud.
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.4 is a beta version** (1.4.2-beta.1). It is in daily use, but keep a backup and please
+> **PixxelSpool 1.5 is a beta version** (1.5.0-beta.1). It is in daily use, but keep a backup and please
 > [report what you find](../../issues/new/choose). Everything that changed is in the [changelog](CHANGELOG.md).
 
-**New in 1.4.2:** printers, AMS and readers are always in the same place. The running print grows live in 3D, prints start
+**New in 1.5:** printers, AMS and readers are always in the same place. The running print grows live in 3D, prints start
 at the time you want, and a spool on the scale shows its weight right in its card.
 
 <p align="center">
-  <img src="docs/img/new-14.webp" width="880" alt="New in 1.4.2: live in 3D, queue with set times, weighing in the spool's card, choosing an AMS slot on the phone">
+  <img src="docs/img/new-14.webp" width="880" alt="New in 1.5: live in 3D, queue with set times, weighing in the spool's card, choosing an AMS slot on the phone">
 </p>
 
 ## Features

@@ -8,9 +8,9 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [1.4.2-beta.1] – 2026-12-24
+## [1.5.0-beta.1] – 2026-12-25
 
-**This is the beta of 1.4.2: one layout on every device, and new things to watch, to plan and to save.** Printers, AMS and reader always stand **in the same place**. The running print grows **live in 3D**, prints start **at a set time** and can have their filament dried right before,
+**This is the beta of 1.5: one layout on every device, and new things to watch, to plan and to save.** Printers, AMS and reader always stand **in the same place**. The running print grows **live in 3D**, prints start **at a set time** and can have their filament dried right before,
 nearly empty spools are **used up**, and the statistics show what **electricity** costs. Your spools, storages and settings stay.
 
 ### Added
@@ -40,6 +40,8 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 ### Changed
 - **Printers at the left (computer, tablet):** a narrow strip shows progress and colors of every printer. A click opens a small card, the button at the top unfolds the full column. The page moves along smoothly.
 - **Printers on the phone:** one bar above the menu instead of a page of its own. Printer, details, spool and reader open as the same card and can be swiped away.
+- **“Back” in the browser or on the phone** first closes what is open, only then it leaves the page.
+- **New installations** start light or dark, as the device is set.
 - **Weighing on the spool card:** put on the PixxelScale, the spool opens with its slot. The card then grows and shows the weight live, what is left and the difference. A window no longer pops up.
 - **Start of a print** as Bambu Studio sends it: calibration on Auto and the build plate of the file. On the H2C the printer decides which hotend prints which filament.
 - **PixxelScale at a printer:** hanging a spool on only weighs it. It becomes the external spool after 15 seconds or once loaded, and both times can be set. When it is taken off, the holder is empty within seconds.
