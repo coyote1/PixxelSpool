@@ -5064,5 +5064,12 @@
  "Left in g": "Rest in g",
  "{0} color copied": "{0} kleur gekopieerd",
  "{0} colors copied": "{0} kleuren gekopieerd",
- "The browser didn't allow copying.": "De browser stond kopiëren niet toe."
+ "The browser didn't allow copying.": "De browser stond kopiëren niet toe.",
+ "Normal": "Normaal",
+ "Gentle": "Zacht",
+ "How to dry": "Manier van drogen",
+ "As Bambu Lab recommends for {0}.": "Zoals Bambu Lab aanraadt voor {0}.",
+ "Less hot, but longer.": "Minder heet, maar langer.",
+ "Less hot, but longer: so that {0} doesn't get soft.": "Minder heet, maar langer, zodat {0} niet zacht wordt.",
+ "{0} already dries at the lowest temperature.": "{0} droogt al op de laagste temperatuur."
 }

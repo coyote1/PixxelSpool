@@ -5064,5 +5064,12 @@
  "Left in g": "Rest in g",
  "{0} color copied": "{0} Farbe kopiert",
  "{0} colors copied": "{0} Farben kopiert",
- "The browser didn't allow copying.": "Der Browser hat das Kopieren nicht erlaubt."
+ "The browser didn't allow copying.": "Der Browser hat das Kopieren nicht erlaubt.",
+ "Normal": "Normal",
+ "Gentle": "Schonend",
+ "How to dry": "Art der Trocknung",
+ "As Bambu Lab recommends for {0}.": "Wie von Bambu Lab für {0} empfohlen.",
+ "Less hot, but longer.": "Weniger heiß, dafür länger.",
+ "Less hot, but longer: so that {0} doesn't get soft.": "Weniger heiß, dafür länger, damit {0} nicht weich wird.",
+ "{0} already dries at the lowest temperature.": "{0} trocknet schon mit der niedrigsten Temperatur."
 }

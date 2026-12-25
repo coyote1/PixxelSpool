@@ -865,6 +865,7 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
         modes = []
     return {"heat": heat, "fans": fans, "air_modes": modes, "air_mode": duct.get("modeCur") if modes else None,
             "speed": int(_f(p.get("spd_lvl"), 0) or 0), "dry": {m: v[:4] for m, v in DRY_PRESETS.items()},
+            "gentle": {m: [dry_gentle(m, ht)[k] for k in ("temp", "hours") for ht in (False, True)] for m in DRY_PRESETS},
             "options": print_options(p, printer), "calib": calib_steps(p, printer), "kvals": one_nozzle(p),
             "skip": can_skip(p), "hotends": hotend_read(p), "ams": ams_settings(p, printer), "nozzle": nozzle_choice(p, printer),
             "rack": rack_place(p)}
@@ -1102,6 +1103,7 @@ DRY_PRESETS = {
     "TPU": (65, 75, 12, 18, 50), "PA": (65, 85, 12, 12, 150), "PC": (65, 80, 12, 8, 90), "PVA": (65, 85, 12, 18, 75),
 }
 DRY_MAX = {False: 65, True: 85}       # AMS 2 Pro, AMS HT
+DRY_LOW = 45                          # the lowest either takes in Bambu Studio (DevDryer.cpp)
 
 
 def dry_preset(material: str, ht: bool) -> dict:
@@ -1109,6 +1111,15 @@ def dry_preset(material: str, ht: bool) -> dict:
     m = "PA" if m.startswith("PA") else m
     t2, tht, h2, hht, soft = DRY_PRESETS.get(m, (45, 45, 8, 8, 50))
     return {"temp": tht if ht else t2, "hours": hht if ht else h2, "soft": soft, "max": DRY_MAX[ht]}
+
+
+def dry_gentle(material: str, ht: bool) -> dict:
+    """Less hot than the preset, but longer: an AMS HT as an AMS 2 Pro dries it, else 5 °C less and half as long again.
+    It still counts as dried. Already at the lowest temperature: as the preset."""
+    p, two = dry_preset(material, ht), dry_preset(material, False)
+    temp = max(DRY_LOW, min(two["temp"], p["temp"] - 5))
+    hours = p["hours"] if temp == p["temp"] else min(24, max(two["hours"], -(-p["hours"] * 3 // 2)))
+    return {**p, "temp": temp, "hours": hours}
 
 
 def dried(material: str, ht: bool, temp: Optional[float], minutes: float) -> bool:
