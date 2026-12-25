@@ -27,7 +27,7 @@ RESET_MARKER = DATA_DIR / "factory-reset.pending"
 RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings.json", "bambu.json",
                "homeassistant.json", "auth.json", "auth.bak", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json", "printer_seen.json",
                "settings.damaged.json", "homeassistant.json.bak", "sent-files.json",
-               "ha_links.json", "habuttons.json",      # pairing keys of Home Assistant
+               "ha_links.json", "habuttons.json", "taps.json",      # pairing keys of Home Assistant
                # COD-1/OPT-1: a running stock check, the bulk inventory and its undo list
                "audit.json", "batch.json", "batch-undo.json")
 # COD-1: the print archive (print files) and the plate pictures of prints (a new database gives out ids 1, 2, … again);

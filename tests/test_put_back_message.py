@@ -1,6 +1,9 @@
-"""The button “Put back” in the message on the phone or watch, and what Home Assistant gets: camera and picture of the print."""
+"""The buttons in the message about a spool to put back on the phone or watch, and what Home Assistant gets: camera and picture of the print."""
+import copy
+import json
+import re
 from helper import AT_ONCE, begin, done, mock_printer, ok
-from filament_tool import bambu, camera, db, habuttons, hapush, logic, notices, push, settings, stats
+from filament_tool import bambu, camera, db, habuttons, hapush, logic, push, settings, stats, taps
 from filament_tool.watcher import Watcher
 from filament_tool.api import access, hass, machines
 
@@ -8,13 +11,12 @@ begin(lang="de", language="de", return_min=1)
 hass.broadcast = lambda m: None
 sent = []
 hapush._config = lambda: {"managed": False, "url": "http://x", "token": "t"}
-hapush._call = lambda cfg, m, path, body=None, *a, **k: sent.append((path, body)) or {}
-started = []
-habuttons.start = lambda: started.append(1)
+hapush._call = lambda cfg, m, path, body=None, *a, **k: sent.append((path, copy.deepcopy(body))) or {}
+habuttons.hears = lambda: True
 push.threading = hapush.threading = habuttons.threading = AT_ONCE
 ok("no phone: nobody listens", not habuttons.wanted())
 with push.ha_edit() as ha:
-    ha["phones"] = ["mobile_app_test"]
+    ha["phones"] = ["mobile_app_test", "mobile_app_other"]
 ok("kind off: nobody listens", not habuttons.wanted())
 push.set_kinds(["print"])
 ok("print only: not", not habuttons.wanted())
@@ -29,41 +31,149 @@ with db.session(write=True) as c:
         logic.log(c, 9001 + i, "from_ams", "A1")
 state = lambda i: dict(db.connect().execute("SELECT status,needs_return,slot_id FROM spools WHERE id=?", (i,)).fetchone())
 machines._push_removed([9001])
-b = sent[-1][1]["data"]["actions"]
-ok("message has the button", len(b) == 1 and b[0]["title"] == "Zurückgelegt"
-   and b[0]["action"].startswith("PIXXELSPOOL_BACK_9001_"), b)
-ok("listening started", started)
-name = b[0]["action"]
+acts = lambda n=-1: sent[n][1]["data"].get("actions") or []
+b = acts()
+ok("one spool, all, no reminder", [x["title"] for x in b] == ["Zurückgelegt", "Alle 2 zurückgelegt", "Nicht mehr erinnern"], b)
+ok("random names, one for each", len({x["action"] for x in b}) == 3 and all(re.fullmatch(r"PIXXELSPOOL_[0-9A-F]{24}_[0-9A-F]{6}", x["action"]) for x in b), b)
+machines._push_removed([9001])
+ok("other names in every message", not {x["action"] for x in b} & {x["action"] for x in acts()})
+first, b = b, acts()
+habuttons.on_tap = taps.tapped
 tap = lambda n: habuttons.handle({"event_type": "mobile_app_notification_action", "data": {"action": n}})
-habuttons.on_tap = hass._message_button
-for n in ("PIXXELSPOOL_BACK_9001_1x", "PIXXELSPOOL_BACK_9001_99999999", "OTHER", None, 5, "PIXXELSPOOL_BACK_",
-          "PIXXELSPOOL_BACK_77777_1"):
+events_of = lambda i=9001: db.connect().execute("SELECT COUNT(*) FROM events WHERE spool_id=?", (i,)).fetchone()[0]
+
+
+def out(i, **k):
+    """Taken out of the AMS once more."""
+    with db.session(write=True) as c:
+        c.execute("UPDATE spools SET needs_return=1,status='in_use',ams_slot=NULL WHERE id=?", (i,))
+        logic.log(c, i, "from_ams", "A1")
+    sent.clear()
+
+
+def later(seconds):
+    """The buttons are older by this."""
+    d = json.loads(taps.PATH.read_text())
+    for e in d.values():
+        e["until"] -= seconds
+        if "done" in e:
+            e["done"] -= seconds
+    taps.PATH.write_text(json.dumps(d))
+
+
+name = b[0]["action"]
+sent.clear()
+for n in ("PIXXELSPOOL_" + "A" * 24, name[:-9] + "00_" + name[-6:], "PIXXELSPOOL_BACK_9001_1", "OTHER", None, 5, "PIXXELSPOOL_"):
     tap(n)
-ok("foreign names do nothing", state(9001)["needs_return"] == 1)
+ok("foreign names do nothing, nobody hears of it", state(9001)["needs_return"] == 1 and not sent, sent)
 tap(name.lower())
 ok("tap puts it back", state(9001) == {"status": "stored", "needs_return": 0, "slot_id": slots[0]}, state(9001))
 ok("only this one", state(9002)["needs_return"] == 1)
-events_of = lambda: db.connect().execute("SELECT COUNT(*) FROM events WHERE spool_id=9001").fetchone()[0]
+ok("its message goes from every phone, nothing else is said", [(p[-6:], x["message"], x["data"]["tag"]) for p, x in sent]
+   == [("p_test", "clear_notification", "pixxelspool-removed:9001"), ("_other", "clear_notification", "pixxelspool-removed:9001")], sent)
+sent.clear()
 n = events_of()
 tap(name)
-ok("second tap: nothing", events_of() == n)
-with db.session(write=True) as c:
-    c.execute("UPDATE spools SET needs_return=1,status='in_use' WHERE id=9001")
-    logic.log(c, 9001, "from_ams", "A1")
 tap(name)
-ok("an old message does nothing the next time", state(9001)["needs_return"] == 1)
-with db.session(write=True) as c:
-    c.execute("UPDATE spools SET ams_slot='x' WHERE id=9002")
-name2 = notices.back_button(db.connect(), 9002)[0][0]
-tap(name2)
-ok("back in the AMS: nothing", state(9002)["needs_return"] == 1)
-with db.session(write=True) as c:
-    c.execute("UPDATE spools SET ams_slot=NULL WHERE id=9002")
-    c.execute("UPDATE events SET ts=datetime('now','localtime','-10 minutes') WHERE spool_id=9002")
+ok("a double tap: nothing", events_of() == n and not sent, sent)
+later(120)
+tap(name)
+ok("later: it says that it is back", events_of() == n and len(sent) == 1 and sent[0][0].endswith("mobile_app_other")      # only where it was tapped
+   and sent[0][1]["title"] == "Schon zurückgelegt" and sent[0][1]["data"]["tag"] == "pixxelspool-removed:9001", sent)
 sent.clear()
+tap(first[0]["action"])
+ok("the other phone or an earlier message, too", events_of() == n and len(sent) == 1 and not acts(), sent)
+out(9001)
+tap(first[1]["action"])
+ok("an old message leaves the spool that is out again, but takes the other one", state(9001)["needs_return"] == 1 and state(9002)["needs_return"] == 0)
+out(9001)
+later(120)
+tap(first[0]["action"][:-7])
+ok("not known on which phone: all of them", state(9001)["needs_return"] == 1 and len(sent) == 2 and "veraltet" in sent[1][1]["message"], sent)
+
+# all of them
+out(9002)
+out(9001)
+machines._push_removed([9001])
+b = acts()
+sent.clear()
+tap(b[1]["action"])
+ok("all put back", not state(9001)["needs_return"] and not state(9002)["needs_return"] and all(x["message"] == "clear_notification" for _, x in sent), sent)
+out(9002)
+out(9001)
+with db.session(write=True) as c:
+    c.execute("UPDATE events SET ts=datetime('now','localtime','-2 days') WHERE spool_id=9002")
+machines._push_removed([9001])
+ok("not one that lies outside for days", [x["title"] for x in acts()] == ["Zurückgelegt", "Nicht mehr erinnern"], acts())
+
+# it moved meanwhile
+b = acts()
+with db.session(write=True) as c:
+    c.execute("UPDATE spools SET ams_slot='x' WHERE id=9001")
+sent.clear()
+tap(b[0]["action"])
+ok("in the AMS again", state(9001)["needs_return"] == 1 and sent[0][1]["title"] == "Wieder im AMS" and not acts(), sent)
+with db.session(write=True) as c:
+    free = c.execute("SELECT id FROM slots WHERE kind='cabinet' AND id NOT IN (SELECT slot_id FROM spools WHERE slot_id IS NOT NULL) LIMIT 1").fetchone()[0]
+    c.execute("UPDATE spools SET ams_slot=NULL, slot_id=? WHERE id=9001", (free,))
+sent.clear()
+later(120)
+tap(b[0]["action"])
+ok("another slot now: asked again with it", state(9001)["needs_return"] == 1 and free in sent[0][1]["message"] and acts()[0]["title"] == "Zurückgelegt", sent)
+tap(acts()[0]["action"])
+ok("that one works", state(9001)["needs_return"] == 0 and state(9001)["slot_id"] == free)
+out(9001)
+machines._push_removed([9001])
+b = acts()
+later(3 * 86400)
+sent.clear()
+tap(b[0]["action"])
+ok("too late: it says so", state(9001)["needs_return"] == 1 and "veraltet" in sent[0][1]["message"], sent)
+machines._push_removed([9001])
+b = acts()
+with db.session(write=True) as c:
+    c.execute("UPDATE spools SET status='empty',needs_return=0,slot_id=NULL WHERE id=9001")
+sent.clear()
+tap(b[0]["action"])
+ok("used up meanwhile", state(9001)["status"] == "empty" and "veraltet" in sent[0][1]["message"], sent)
+
+# the reminder
 w = Watcher(lambda: {}, lambda p: "", lambda: None, lambda p: None, lambda: None)
+age = lambda: db.connect().executescript("UPDATE events SET ts=datetime('now','localtime','-10 minutes') WHERE spool_id=9002")
+out(9002)
+age()
 w._returns()
-ok("reminder has it too", any(m[1]["data"].get("actions", [{}])[0].get("action") == name2 for m in sent), sent)
+ok("reminder has the button too", [x["title"] for x in acts()] == ["Zurückgelegt"], sent)
+size = len(taps._load())
+w._returns()
+ok("no new buttons at every look", len(taps._load()) == size)
+tap(acts()[0]["action"])
+ok("and it works", state(9002)["needs_return"] == 0)
+out(9002)
+db.connect().executescript("UPDATE events SET ts=datetime('now','localtime','-3 minutes') WHERE spool_id=9002")
+machines._push_removed([9002])
+tap(acts()[1]["action"])
+sent.clear()
+w._returns()
+ok("no reminder for this one", not sent and state(9002)["needs_return"] == 1, sent)
+settings.save({"return_min": 0})
+machines._push_removed([9002])
+ok("no reminders: no such button", [x["title"] for x in acts()] == ["Zurückgelegt"], acts())
+
+# nobody hears the taps
+habuttons.hears = lambda: False
+machines._push_removed([9002])
+ok("no buttons then", "actions" not in sent[-1][1]["data"])
+habuttons.hears = lambda: True
+push.set_kinds(["print"])
+d = json.loads(taps.PATH.read_text())
+ok("listens as long as a button waits", habuttons.wanted())
+later(3 * 86400)
+ok("then no more", not habuttons.wanted())
+size = len(taps._load())
+machines._push_removed([9002])
+ok("kind off: no buttons made", len(taps._load()) == size)
+push.set_kinds(push.KINDS)
 push.notify("stock", "Spool almost empty", [])
 ok("others have none", "actions" not in sent[-1][1]["data"])
 

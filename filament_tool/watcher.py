@@ -12,7 +12,7 @@ import time
 from datetime import date, datetime, timedelta
 from typing import Callable, Optional
 
-from . import amsdry, bambu, bedcool, db, drying, homeassistant, insights, logic, notices, push, settings, shoplist, spareparts
+from . import amsdry, bambu, bedcool, db, drying, homeassistant, insights, logic, notices, push, settings, shoplist, spareparts, taps
 
 log = logging.getLogger(__name__)
 
@@ -842,11 +842,10 @@ class Watcher(threading.Thread):
                 "WHERE s.needs_return = 1 AND s.ams_slot IS NULL GROUP BY s.id "
                 "HAVING MAX(e.ts) < datetime('now', 'localtime', ?)", (f"-{mins} minutes",))]
             sps = {r["id"]: dict(conn.execute(logic.SPOOL_SELECT + " WHERE s.id = ?", (r["id"],)).fetchone()) for r in rows}
-            back = {r["id"]: notices.back_button(conn, r["id"]) for r in rows}
         for r in rows:
             sp = sps[r["id"]]
             new |= notices.add("removed", f"ret:{sp['id']}:{r['since']}", "Not put back yet: {0} belongs on slot {1}",
-                       [_spool_name(sp), sp.get("slot_id") or "–"], "info", f"spool:{sp['id']}", buttons=back[sp["id"]] if sp.get("slot_id") else None)
+                       [_spool_name(sp), sp.get("slot_id") or "–"], "info", f"spool:{sp['id']}", buttons=lambda: taps.for_spool(sp["id"], f"ret:{sp['id']}:{r['since']}"))
         return new
 
     # something that lasts (too humid, battery low …): reported when it starts, again only after `days`, and at once when

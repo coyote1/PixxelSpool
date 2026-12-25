@@ -177,9 +177,42 @@ def message(title: str, body: str, url: str, tag: str, high: bool, origin: str =
 
 
 def has_buttons() -> bool:
-    """Do messages with a button go out (a spool to put back)? Then habuttons.py listens for the taps."""
+    """Do messages with a button go out (a spool to put back, an empty build plate)? Then habuttons.py listens for the taps."""
+    from . import push, taps
+    return bool(push.ha_load().get("phones")) and ("removed" in push.kinds() or taps.waiting())
+
+
+def _mark(phone: str) -> str:
+    """Behind the name of a button: which phone it was tapped on, only that one gets an answer."""
+    return hashlib.sha256(phone.encode()).hexdigest()[:6].upper()
+
+
+def phone_of(mark: str) -> str:
     from . import push
-    return bool(push.ha_load().get("phones")) and "removed" in push.kinds()
+    return next((p for p in push.ha_load().get("phones") or [] if _mark(p) == mark), "")
+
+
+def answer(phone: str, text: str, args: list, key: str, url: str, buttons: Optional[list] = None) -> None:
+    """What came of a tap, in the place of the message that was tapped. phone "": not known, all of them."""
+    from . import push
+    title, body = push._split("", push._tr(text).format(*args))
+    send_later(title, body, url, key, "normal", phone, buttons=buttons)
+
+
+def clear(keys) -> None:
+    """These messages are settled: they go from all phones."""
+    from . import push
+    phones = push.ha_load().get("phones") or []
+
+    def run():
+        for p in phones:
+            for k in sorted(keys):
+                try:
+                    _call(_config(), "POST", "/api/services/notify/" + p, {"message": "clear_notification", "data": {"tag": _tag(k)}}, 20)
+                except ValueError as e:
+                    log.info("Message not cleared: %s", e)
+    if phones and keys:
+        threading.Thread(target=run, daemon=True, name="ha-clear").start()
 
 
 def _picture(pid: str) -> str:
@@ -211,8 +244,9 @@ def _picture(pid: str) -> str:
 def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str = "normal", only: str = "",
          retry: tuple = (), printer: str = "", buttons: Optional[list] = None) -> dict:
     """Send to the chosen phones (or only one of them). printer: with a picture of its camera.
-    buttons: [(name, text)] below the message, also on the watch; a tap comes back through habuttons.py."""
-    from . import push
+    buttons: [(name, text, what goes into the text)] below the message, also on the watch (taps.py). Only while
+    habuttons.py hears the taps: never a button that does nothing."""
+    from . import habuttons, push
     ha = push.ha_load()
     todo = [p for p in ha.get("phones") or [] if not only or p == only]
     total, err = len(todo), {}
@@ -220,15 +254,15 @@ def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str
     pic = _picture(printer) if printer and todo else ""
     if pic:
         msg["data"]["image"] = pic
-    if buttons and todo:
-        from . import habuttons
-        msg["data"]["actions"] = [{"action": a, "title": text} for a, text in buttons]
-        habuttons.start()
     for wait in (0, *retry):
         if not todo:
             break
         time.sleep(wait)
+        hears = bool(buttons) and habuttons.hears()
         for p in list(todo):
+            msg["data"].pop("actions", None)
+            if hears:
+                msg["data"]["actions"] = [{"action": f"{name}_{_mark(p)}", "title": push._tr(text).format(*args)} for name, text, *args in buttons]
             try:
                 _call(_config(), "POST", "/api/services/notify/" + p, msg, 20)
             except Off:

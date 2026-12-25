@@ -5051,5 +5051,11 @@
  "Not now?": "Nu even niet?",
  "Close it. The device waits under Options › Devices and connections.": "Sluit hem. Het apparaat wacht onder Opties › Apparaten en verbindingen.",
  "Never in the way": "Nooit in de weg",
- "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool zoekt alleen zolang het open is en wacht tot je klaar bent met waar je mee bezig bent."
+ "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool zoekt alleen zolang het open is en wacht tot je klaar bent met waar je mee bezig bent.",
+ "All {0} put back": "Alle {0} teruggelegd",
+ "In the AMS again: {0}": "Weer in de AMS: {0}",
+ "Put back already: {0}": "Al teruggelegd: {0}",
+ "This message is out of date. Please look in PixxelSpool.": "Deze melding is verouderd. Kijk even in PixxelSpool.",
+ "Confirmed. Starts at {1}: {0}": "Bevestigd. Start om {1}: {0}",
+ "Planned for {1}: {0}. Is the build plate empty?": "Gepland voor {1}: {0}. Is de bouwplaat leeg?"
 }

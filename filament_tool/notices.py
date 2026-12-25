@@ -17,7 +17,7 @@ log = logging.getLogger(__name__)
 
 
 def add(kind: str, key: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "",
-        push_too: bool = True, printer: str = "", more: Optional[list] = None, buttons: Optional[list] = None) -> bool:
+        push_too: bool = True, printer: str = "", more: Optional[list] = None, buttons=None) -> bool:
     """Store a new notification. Returns False if the key already exists. push_too=False: only in the bell.
     printer: the push through Home Assistant shows what its camera sees now.
     more: what only the push says as well, buttons: below it on the phone, see push.notify."""
@@ -184,13 +184,3 @@ def clear() -> None:
     """Hide everything. Keys are remembered so nothing pops up again right away."""
     with db.session() as conn:
         conn.execute("UPDATE notices SET read = 1, hidden = 1")
-
-
-BACK = "Back in its slot"      # the button below a message, on the phone and the watch
-
-
-def back_button(conn, spool_id: int) -> list:
-    """The button of a message about a spool that came out of the AMS. Its name says which time it came out:
-    an old message on a phone does nothing once the spool was put back and used again."""
-    r = conn.execute("SELECT MAX(id) FROM events WHERE spool_id = ? AND action = 'from_ams'", (spool_id,)).fetchone()
-    return [(f"PIXXELSPOOL_BACK_{spool_id}_{r[0]}", BACK)] if r and r[0] else []

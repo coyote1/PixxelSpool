@@ -5051,5 +5051,11 @@
  "Not now?": "Pas maintenant ?",
  "Close it. The device waits under Options › Devices and connections.": "Ferme-la. L’appareil attend sous Options › Appareils et connexions.",
  "Never in the way": "Jamais dans le passage",
- "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool ne cherche que lorsqu’il est ouvert et attend que tu aies fini ce que tu fais."
+ "PixxelSpool only looks while it is open, and waits until you are done with what you are doing.": "PixxelSpool ne cherche que lorsqu’il est ouvert et attend que tu aies fini ce que tu fais.",
+ "All {0} put back": "Les {0} remises en place",
+ "In the AMS again: {0}": "De nouveau dans l’AMS : {0}",
+ "Put back already: {0}": "Déjà remise en place : {0}",
+ "This message is out of date. Please look in PixxelSpool.": "Ce message n’est plus à jour. Regarde dans PixxelSpool.",
+ "Confirmed. Starts at {1}: {0}": "Confirmé. Démarre à {1} : {0}",
+ "Planned for {1}: {0}. Is the build plate empty?": "Planifiée à {1} : {0}. Le plateau est-il vide ?"
 }

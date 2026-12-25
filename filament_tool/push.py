@@ -272,12 +272,21 @@ def _day(iso: str) -> str:
     return f[3].join({"d": d, "m": m, "y": y}[c] for c in f[:3])
 
 
+def clock(ts: float) -> str:
+    """A time of day in a push text, as fmtTime in static/js/units.js."""
+    t, fmt = time.localtime(ts), str(settings.load().get("time_fmt") or "auto")
+    if settings.lang() == "en" if fmt == "auto" else fmt == "12":
+        return f"{(t.tm_hour % 12) or 12}:{t.tm_min:02d} {'PM' if t.tm_hour > 11 else 'AM'}"
+    return f"{t.tm_hour:02d}:{t.tm_min:02d}"
+
+
 def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "",
-           printer: str = "", more: Optional[list] = None, buttons: Optional[list] = None) -> None:
+           printer: str = "", more: Optional[list] = None, buttons=None) -> None:
     """Send a bell notification as push in the background, if devices are registered and the kind is enabled.
     printer: through Home Assistant with a picture of its camera (Web Push carries no pictures).
     more: what else to say below it, texts with their arguments [(template, …)].
-    buttons: through Home Assistant only (the iPhone shows none in Web Push): [(name, text)], see hapush.send."""
+    buttons: through Home Assistant only (the iPhone shows none in Web Push): a function that
+    gives [(name, text, what goes into the text)], see taps.py."""
     subs, phones = _load().get("subs"), ha_load().get("phones")
     if not (subs or phones) or kind not in kinds():
         return
@@ -299,7 +308,7 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
         threading.Thread(target=send, args=message, daemon=True, name="push").start()
     if phones:
         from . import hapush
-        hapush.send_later(*message, printer=printer, buttons=[(a, _tr(t)) for a, t in buttons or []])
+        hapush.send_later(*message, printer=printer, buttons=buttons() if buttons else None)
 
 
 # a picture of a printer's camera now (JPEG) or None; set by api/control.py, which keeps the cameras

@@ -87,6 +87,9 @@ EXTRA = [
     "For automations: one event entity, with these events.",
     "Button at {0}: {1}",
     "Started with the button on {1}: {0}",
+    # taps.py: buttons below messages on the phone, what a tap answers; planned.py: the question before a planned print
+    "All {0} put back", "Confirmed. Starts at {1}: {0}", "In the AMS again: {0}", "Put back already: {0}",
+    "This message is out of date. Please look in PixxelSpool.", "Planned for {1}: {0}. Is the build plate empty?",
     # planned.py: a print with a set time
     "Planned print started: {0}", "Planned print not started: {0}. {1}", "The build plate was not confirmed as empty after the last print",
     "The loaded filament does not match the print file", "PixxelSpool was not running at that time",
