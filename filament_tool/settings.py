@@ -5,6 +5,7 @@ import copy
 import functools
 import json
 import logging
+import marshal
 import math
 import os
 import re
@@ -164,7 +165,9 @@ def _store(cur: dict, keep: bool = True) -> None:
     newer version wrote them."""
     if keep:
         cur = {**cur, **{k: v for k, v in _as_dict(PATH).items() if k not in DEFAULTS and k not in cur and k not in GONE}}
+    global _ready
     jsonfile.save(PATH, cur, indent=2, sync=True)
+    _ready, _LET_CACHE[0] = (None, b"", {}), None       # not left to the date of the file: two changes can share one
 
 
 def _as_dict(path) -> dict:
@@ -452,7 +455,43 @@ def mark_news(nid: str, known) -> None:
             _store(cur)
 
 
+_ready: tuple = (None, b"", {})       # (what the file looks like, all settings, single ones): load() and one()
+
+
+def _state():
+    try:
+        s = PATH.stat()
+        return s.st_ino, s.st_mtime_ns, s.st_size
+    except OSError:
+        return None
+
+
 def load() -> dict:
+    """The settings, the caller's own copy. Worked out once for every state of the file (every change makes a new one)."""
+    global _ready
+    now = _state()
+    if now and _ready[0] == now:
+        return marshal.loads(_ready[1])
+    out = _load()
+    if now and now == _state():
+        _ready = (now, marshal.dumps(out), {})
+    return out
+
+
+def one(key: str):
+    """One setting, the caller's own copy: for what is asked for a thousand times (storages, letters, language)."""
+    r = _ready
+    if not r[0] or r[0] != _state():
+        load()
+        r = _ready
+    if r[0] is None:
+        return load().get(key)
+    if key not in r[2]:
+        r[2][key] = marshal.dumps(marshal.loads(r[1]).get(key))
+    return marshal.loads(r[2][key])
+
+
+def _load() -> dict:
     """Settings merged over DEFAULTS (missing keys get their default)."""
     data = _read()
     out = copy.deepcopy(DEFAULTS)
@@ -589,7 +628,7 @@ def unit_text(text: str) -> str:
 
 def lang(accept: str = "") -> str:
     """UI language: the saved choice, else the best match from the browser's Accept-Language header, else English."""
-    saved = load().get("lang")
+    saved = one("lang")
     if saved in LANGS:
         return saved
     for part in (accept or "").split(","):

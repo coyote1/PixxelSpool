@@ -95,14 +95,13 @@ def items_got(conn: sqlite3.Connection, lst: list) -> list:
 def _cart_prices(conn: sqlite3.Connection, st: dict) -> dict:
     """BES-5: the price per spool last paid in the shop cart, per (line, refill), from the recorded orders (before
     shipping and credits, unlike the price a spool got)."""
-    out = {}
+    out, lines = {}, dict(conn.execute("SELECT id, line_id FROM products").fetchall())
     for o in st.get("orders") or []:            # oldest first: later orders win
         for it in (o.get("items") or []) if isinstance(o, dict) else []:
             if it.get("price") is None or not str(it.get("id", "")).isdigit():
                 continue
-            r = conn.execute("SELECT line_id FROM products WHERE id = ?", (int(it["id"]),)).fetchone()
-            if r:
-                out[(r["line_id"], bool(it.get("refill")))] = it["price"]
+            if int(it["id"]) in lines:
+                out[(lines[int(it["id"])], bool(it.get("refill")))] = it["price"]
     return out
 
 

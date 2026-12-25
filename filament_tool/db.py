@@ -95,14 +95,14 @@ LINE_ORDER = [
 
 def cabinets() -> list:
     from . import settings
-    return settings.load()["cabinets"]
+    return settings.one("cabinets")
 
 
 def reserves() -> list:
     """#174/beta.18: the reserves (their reserve areas are overflow slots with the reserve's key); "cab" = the storage
     a reserve belongs to, "" = a place of its own."""
     from . import settings
-    return settings.load().get("reserves") or []
+    return settings.one("reserves") or []
 
 
 def cab_code(key: str) -> str:
@@ -1057,6 +1057,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
     conn.execute("DELETE FROM notices WHERE key LIKE 'low:%' AND CAST(substr(key, 5) AS INTEGER) NOT IN (SELECT id FROM spools)")
     conn.execute("CREATE INDEX IF NOT EXISTS usage_spool ON usage(spool_id, id)")
     conn.execute("CREATE INDEX IF NOT EXISTS spools_product ON spools(product_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS usage_spool_ts ON usage(spool_id, ts)")
+    conn.execute("CREATE INDEX IF NOT EXISTS prints_ts ON prints(ts)")
     conn.execute("CREATE INDEX IF NOT EXISTS events_spool ON events(spool_id, id)")
     # alpha.92: a spool assigned by hand to an AMS slot loses that assignment whenever it leaves the AMS, however it happens
     conn.execute("CREATE TRIGGER IF NOT EXISTS ams_unbound AFTER UPDATE OF ams_slot ON spools "

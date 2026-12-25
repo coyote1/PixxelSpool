@@ -6,6 +6,7 @@ in the styles a later rule wins over an earlier one.
 """
 from __future__ import annotations
 
+import gzip
 import json
 import mimetypes
 import threading
@@ -33,12 +34,13 @@ def changed() -> float:
 
 
 def load(name: str) -> tuple:
-    """(date, bytes) of a bundle; read again when one of its files has changed."""
+    """(date, bytes, bytes packed, checksum) of a bundle; read again when one of its files has changed."""
     parts = files(name)
     date = max(f.stat().st_mtime for f in parts)
     with _lock:
         if _ready.get(name, (0,))[0] != date:
-            _ready[name] = (date, b"".join(f.read_bytes() for f in parts))
+            data = b"".join(f.read_bytes() for f in parts)
+            _ready[name] = (date, data, gzip.compress(data, 6, mtime=0), sha1(data).hexdigest())
         return _ready[name]
 
 
@@ -54,6 +56,8 @@ class Static(StaticFiles):
         name = self.get_path(scope)
         if name not in self.KINDS:
             return super().file_response(full_path, stat_result, scope, status_code)
-        date, data = load(name)
-        res = Response(data, status_code, {"last-modified": formatdate(date, usegmt=True), "etag": f'"{sha1(data).hexdigest()}"'}, self.KINDS[name])
+        date, data, packed, tag = load(name)
+        zipped = "gzip" in Headers(scope=scope).get("accept-encoding", "")
+        res = Response(packed if zipped else data, status_code, {"last-modified": formatdate(date, usegmt=True), "etag": f'"{tag}{"-gz" if zipped else ""}"',
+                                                                 "vary": "Accept-Encoding", **({"content-encoding": "gzip"} if zipped else {})}, self.KINDS[name])
         return NotModifiedResponse(res.headers) if self.is_not_modified(res.headers, Headers(scope=scope)) else res

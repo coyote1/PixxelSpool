@@ -735,8 +735,8 @@ def plan_moves(conn: sqlite3.Connection, target: dict) -> list:
     occ = {slot: sid for sid, slot in cur.items()}
     all_slots = [r["id"] for r in conn.execute(
         "SELECT id FROM slots WHERE kind = 'cabinet' ORDER BY " + db.SLOT_ORDER)]
-    pending = [sid for sid, t in sorted(target.items(), key=lambda x: all_slots.index(x[1]))
-               if cur.get(sid) != t]
+    # (not in cur: deleted or taken out since the targets were worked out)
+    pending = [sid for sid, t in sorted(((s, t) for s, t in target.items() if s in cur), key=lambda x: all_slots.index(x[1])) if cur[sid] != t]
     steps = []
 
     def do(sid, to, temp=False):
@@ -779,7 +779,7 @@ def reorg_plan(conn: sqlite3.Connection) -> list:
     target = {}
     opts, locks = db.slot_opts_by_id(), db.slot_locks(conn)
     home = {ln: db.cab_prefix(db.home_cabinet(ln)) for ln in {s["line"] for s in spools}}      # once per line: each call reads the settings
-    order = free_slots_ordered(conn)
+    order, may_go, dests = free_slots_ordered(conn), {}, {}
     for s in spools:
         if not s["in_cabinet"] or s["status"] == "in_use" or s.get("manual_place"):
             continue
@@ -788,17 +788,19 @@ def reorg_plan(conn: sqlite3.Connection) -> list:
         if s["slot_id"] in locks:
             continue        # locked: it stays there
         if not s["slot_id"].startswith(home[s["line"]]):
-            may = shelves.open_slots(conn, s["product_id"], s["line"])
-            bs_free = [x for x in order if x.startswith(home[s["line"]]) and x in may and x not in occupied
-                       and x not in target.values()]
-            if bs_free:
-                target[s["id"]] = bs_free[0]
+            if s["product_id"] not in may_go:        # once per color, and only the free ones of its storage
+                may = shelves.open_slots(conn, s["product_id"], s["line"])
+                may_go[s["product_id"]] = [x for x in order if x in may and x not in occupied and x.startswith(home[s["line"]])]
+            taken = set(target.values())
+            to = next((x for x in may_go[s["product_id"]] if x not in taken), None)
+            if to:
+                target[s["id"]] = to
     steps = plan_moves(conn, {**{s["id"]: s["slot_id"] for s in spools if s["in_cabinet"]}, **target}) if target else []
     for s in spools:
         if s["in_cabinet"] or s.get("manual_place"):
             continue
         try:   # #174: the reserve it belongs to may be one without storage unit
-            dest = reserves.reserve_for(conn, s['line'])
+            dest = dests.get(s["line"]) or dests.setdefault(s["line"], reserves.reserve_for(conn, s["line"]))
         except InventoryError:
             continue
         if not s["slot_id"].startswith(re.sub(r"\d+$", "", dest)):

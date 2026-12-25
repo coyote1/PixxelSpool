@@ -12,6 +12,7 @@ Dicts and lists become JSON, a `Response` is sent as it is.
 """
 from __future__ import annotations
 
+import gzip
 import inspect
 import json
 import re
@@ -99,6 +100,14 @@ def to_json(value) -> bytes:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"), default=_other).encode("utf-8")
 
 
+def json_answer(request: Request, value) -> Response:
+    """The JSON of an answer, packed when it is worth it and the browser takes it (a tenth of the size)."""
+    data, head = to_json(value), {}
+    if len(data) > 2000 and "gzip" in request.headers.get("accept-encoding", ""):
+        data, head = gzip.compress(data, 1, mtime=0), {"Content-Encoding": "gzip"}
+    return Response(data, headers={**head, "Vary": "Accept-Encoding"}, media_type="application/json")
+
+
 def _endpoint(func, path: str):
     """The Starlette endpoint around an API function: collects its arguments, calls it, turns the result into a response."""
     hints = typing.get_type_hints(func)
@@ -134,8 +143,14 @@ def _endpoint(func, path: str):
                 raise Invalid(key)
             else:
                 args[name] = default
-        out = await func(**args) if is_async else await run_in_threadpool(func, **args)
-        return out if isinstance(out, Response) else Response(to_json(out), media_type="application/json")
+        if is_async:
+            out = await func(**args)
+            return out if isinstance(out, Response) else json_answer(request, out)
+
+        def work():         # JSON and packing too in the thread: with a large storage they held up all other requests
+            out = func(**args)
+            return out if isinstance(out, Response) else json_answer(request, out)
+        return await run_in_threadpool(work)
     return endpoint
 
 

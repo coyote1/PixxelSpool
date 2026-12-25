@@ -2,8 +2,10 @@
 from __future__ import annotations
 
 import asyncio
+import gzip
 import json
 import re
+from hashlib import sha1
 from html import escape
 from urllib.parse import quote
 
@@ -43,7 +45,13 @@ def index(request: Request):
     boot = "<script>window.PS_LANG=%s;window.PS_DICT=%s;window.PS_DONATE=%s;</script>" % (
         json.dumps(lang), json.dumps(words, ensure_ascii=False).replace("<", "\\u003c"), json.dumps(donate))
     html = html.replace('<html lang="en">', f'<html lang="{lang}">').replace("<script src=\"static/app.js", boot + "<script src=\"static/app.js", 1)
-    return HTMLResponse(html.replace("VERSION", ver), headers={"Cache-Control": "no-cache"})
+    # the same page again: nothing to send (etag); otherwise packed (with the texts of a language it is half a megabyte)
+    data = html.replace("VERSION", ver).encode("utf-8")
+    zipped = "gzip" in request.headers.get("accept-encoding", "")
+    head = {"Cache-Control": "no-cache", "ETag": f'"{sha1(data).hexdigest()}{"-gz" if zipped else ""}"', "Vary": "Accept-Encoding, Accept-Language"}
+    if request.headers.get("if-none-match", "").removeprefix("W/") == head["ETag"]:
+        return Response(status_code=304, headers=head)
+    return HTMLResponse(gzip.compress(data, 5, mtime=0) if zipped else data, headers={**head, **({"Content-Encoding": "gzip"} if zipped else {})})
 
 
 LABEL_TEXTS = ["Labels", "Labels for your storage slots. The QR code opens the slot in PixxelSpool.", "Storage", "all",
