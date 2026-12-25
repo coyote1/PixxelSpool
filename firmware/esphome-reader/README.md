@@ -72,14 +72,14 @@ Load cell to HX711: red E+, black E−, white A−, green A+. PN532 and buzzer a
 3V3 pin: it is for the PN532, the HX711 gets its power from GPIO4 (firmware 0.9.1 and later). Wiring pictures, assembly
 and the print files: on the installer page, choose PixxelScale neo (`#device=scale`).
 
-Set up in PixxelSpool (Options › NFC reader, at the scale): where it hangs, zero, calibrate with a known weight. The
+Set up in PixxelSpool (Options › Devices and connections › NFC reader, at the scale): where it hangs, zero, calibrate with a known weight. The
 scale does this by itself once the weight is steady; **Zero**, **Calibrate** and **Known weight in grams** are also on its
 own page. It keeps the values, follows slow drift while empty, and never sleeps. To try PixxelSpool without the hardware:
 `tools/dev/fake_scale.py`.
 
 ## Pairing
 
-PixxelSpool: Options › NFC reader › Pair a device. PixxelSpool finds new devices in the network by itself (mDNS,
+PixxelSpool: Options › Devices and connections › NFC reader › Pair a device. PixxelSpool finds new devices in the network by itself (mDNS,
 `filament_tool/findreader.py`) and pairs one with a click: it puts its address and the pairing code into the two fields
 of the device. By hand: **Enter it by hand** shows the address and a 6-digit code (10 minutes) for the reader's own page
 (`http://<reader address>/`), in any order. The reader gets its own token and keeps it. Hold the button for 10 s to
@@ -101,8 +101,8 @@ Wi-Fi coming back; firmware 0.5.3).
   failures `on_read_error` fires.
 - The YAML sends that with `http_request` to `POST /api/wreader/scan` (token as Bearer header), says hello every
   30 s (battery, charging, signal, firmware, board, sleep time) and goes to deep sleep after the idle time
-  (`sleep_min`; 0 = never, the default for boards without a battery). It can be set in PixxelSpool (Options › NFC
-  reader) or on the reader's page (**Sleep after**): a change on the page is sent with `"sleep_local": true` and
+  (`sleep_min`; 0 = never, the default for boards without a battery). It can be set in PixxelSpool (Options › Devices
+  and connections › NFC reader) or on the reader's page (**Sleep after**): a change on the page is sent with `"sleep_local": true` and
   wins, otherwise the reader takes the value PixxelSpool answers with.
 - **Battery fitted** (XIAO only, off by default since 0.5.4, the setting survives updates): switch it on for a handheld
   reader. While it is off, the reader sends no battery values and reports itself as "no battery", so it never sleeps
@@ -115,7 +115,7 @@ Wi-Fi coming back; firmware 0.5.3).
   once. Plugging in or pulling the charger is sent right away too (firmware 0.5.1).
 - `fw_version` in `pixxelspool-reader.yaml` and `FW_LATEST` in `filament_tool/wireless_reader.py` go together:
   PixxelSpool says "new firmware available" for readers with an older version.
-- **Update over Wi-Fi** (from 0.5.1): Options › NFC reader › "Update over Wi-Fi". PixxelSpool answers the next hello
+- **Update over Wi-Fi** (from 0.5.1): Options › Devices and connections › NFC reader › "Update over Wi-Fi". PixxelSpool answers the next hello
   with `"update": "<base URL>"`; the reader fetches `<base>/<name>.ota.bin` (checked with `<name>.ota.bin.md5`) from the
   installer page and restarts. `web/build.sh` puts these files next to the installer. A failed update plays the error
   sound and keeps the old firmware. Readers before 0.5.1 must be installed once more over the USB cable.

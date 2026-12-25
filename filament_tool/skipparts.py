@@ -113,7 +113,7 @@ def objects(t) -> dict:
         raise SkipError("This printer cannot skip objects")
     d = _file(t, jb)
     if not d["labelled"] or len(d["objects"]) < 2:
-        raise SkipError("This print has no objects to skip: it needs at least two, and “Label objects” switched on in the slicer")
+        raise SkipError("This print has no objects to skip: it needs at least two that the slicer has marked in the file")
     if len(d["objects"]) > MAX_OBJECTS:
         raise SkipError("The printer can skip objects only in prints with up to 64 objects")
     done = {int(x) for x in p.get("s_obj") or [] if str(x).isdigit()}

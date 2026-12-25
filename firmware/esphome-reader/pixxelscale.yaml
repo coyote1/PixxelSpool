@@ -11,7 +11,7 @@
 #   load cell -> HX711:  red E+, black E-, green A+, white A-   (A- / A+ swapped does no harm: calibrating sorts it out)
 #   buzzer (passive, optional): GPIO25
 #
-# Set up from PixxelSpool (Options > NFC reader > Set up): empty scale -> zero, then a known weight -> calibrate.
+# Set up from PixxelSpool (Options > Devices and connections > NFC reader > Set up): empty scale -> zero, then a known weight -> calibrate.
 # The same two buttons are on the scale's own page. Both values are kept over restarts and updates.
 #
 # Added to the hello:   "kind":"scale", "cell":"ok"|"none" (HX711 does not answer)|"range" (load cell not connected),

@@ -508,7 +508,7 @@ const OPT_LEVEL = { never_halt: "Only notify", low: "Low sensitivity", medium: "
 const CALIB = {
   lidar: ["Micro lidar calibration", "Aligns the lidar at the toolhead"], bed: ["Auto bed leveling", "Measures how even the build plate is"],
   vibration: ["Vibration compensation", "Measures the vibrations of the axes"], motor_noise: ["Motor noise cancellation", "Tunes the motors so that they run quieter"],
-  nozzle: ["Nozzle offset calibration", "Measures how the nozzles sit to each other"], bed_hot: ["High-temperature bed leveling", "Measures the plate again while it is hot"],
+  nozzle: ["Nozzle offset calibration", "Measures the offset between the nozzles"], bed_hot: ["High-temperature bed leveling", "Measures the plate again while it is hot"],
   clump: ["Nozzle clumping detection calibration", "Sets up the detection of clumps"],
 };
 document.addEventListener("change", (e) => {      // nothing chosen, nothing to start

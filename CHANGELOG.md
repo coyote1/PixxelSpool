@@ -11,14 +11,16 @@ The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 ## [1.5.0-beta.1] – 2026-12-25
 
 **This is the beta of 1.5: one layout on every device, and new things to watch, to plan and to save.** Printers, AMS and reader always stand **in the same place**. The running print grows **live in 3D**, prints start **at a set time** and can have their filament dried right before,
-nearly empty spools are **used up**, and the statistics show what **electricity** costs. Your spools, storages and settings stay.
+nearly empty spools are **used up**, and with a measuring plug the statistics show what **electricity** costs. Your spools, storages and settings stay.
+
+Whatever starts, sets or dries something at the printer needs **advanced control** (Options › Devices and connections).
 
 ### Added
 - **Live in 3D:** the running print grows layer by layer in its colors, with the nozzle above it. What it has just laid down glows and cools, and a Gradient spool shows its color change. The 3D view of the archive looks the same: round lines, light and a build plate.
-- **Prints at a set time:** a print from the queue starts by itself when you say so. PixxelSpool asks you before whether the build plate is empty, if you like only when something was printed since you last confirmed it. It does not start when something else was printed since, the printer is busy or the loaded filament does not match, and tells you why.
-- **Dry first, then print:** a planned print can have its filament dried in the AMS right before. Dryings in the AMS that were long and warm enough now count for the spools in it.
+- **Prints at a set time:** a print from the queue starts by itself when you say so. PixxelSpool asks you before whether the build plate is empty, if you like only when something was printed since you last confirmed it. It does not start when something else was printed since, the printer is busy or shows an error, or the loaded filament does not match, and tells you why.
+- **Dry first, then print:** a planned print can have its filament dried in the AMS right before. If the drying ends too early, you get a message. Dryings in the AMS that were long and warm enough now count for the spools in it.
 - **Use up leftovers:** for a spool with little left you see which prints from your archive it is still enough for, and seven small parts designed by PixxelSpool, as STL files. More will follow.
-- **Statistics › Electricity:** prints and dryings in the AMS per month, with kWh and cost. An AMS with its own power supply is counted, too, when it has a measuring plug of its own.
+- **Statistics › Electricity:** prints and dryings in the AMS per month, with kWh and cost. For this the printer needs a measuring plug in Home Assistant. An AMS with its own power supply is counted, too, when it has a measuring plug of its own.
 - **PixxelScale learns:** from what spools weigh less after printing, PixxelSpool sees how much your prints really use, and whether the scale has to be calibrated again. It only suggests a correction.
 - **Push when the bed has cooled down:** a second message says when the print can be taken off. After a few prints PixxelSpool knows how long that takes and tells you with “Print finished”. Switch it on in the push options.
 - **Stars and tags for prints** to filter and search by. The card of a print shows designer and license, with a note when it may not be sold.
@@ -27,13 +29,13 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Several spools out of the AMS:** after “Put back” the next one opens at once. One click each, like unpacking an order.
 - **More buttons in the messages of the Home Assistant app,** on the Apple Watch, too: back in its slot, all spools put back at once, no more reminders, and “It is empty” for the build plate before a planned print.
 - **Camera and picture of the print in Home Assistant:** both are entities and show on the dashboard cards (integration 0.6.0). Thanks to mohoel for these ideas!
-- **Printer firmware:** Options › Devices shows what is installed and tells you when there is a newer one.
+- **Printer firmware:** Options › Devices and connections shows what is installed and tells you when there is a newer one.
 - **External spool:** load and unload the filament from the printer card.
 - **New devices introduce themselves:** switch on a new wireless reader, PixxelScale neo or pixel clock, and a card appears to connect it with one tap. Close it and it does not come back; the device stays in Options › Devices and connections, where this can also be switched off.
 - **Answer the printer:** when it stops and asks, its message has the right buttons, in the printer card and in the bell: continue, try again, ignore or cancel.
-- **AMS settings:** automatic spool change, reading when a spool is put in or the printer is switched on, and estimating what is left. On the A1 also the detection of air printing.
+- **AMS settings:** automatic spool change, reading when a spool is put in or the printer is switched on, and estimating what is left, as far as printer and AMS have them. The AMS lite has fewer of them, but on the A1 also the detection of air printing.
 - **Flow dynamics profiles** can be created, changed and deleted, on printers with one nozzle.
-- **Which nozzle is in:** tell the A1, P1 and X1 after you changed it.
+- **Which nozzle is in:** tell the A1, P1 and X1 after you changed it. With the newest printer firmware this only works on the printer's screen.
 - **Planned prints** check ahead whether filament, color and nozzle fit and whether there is enough. If something is missing, you get a message while you can still fix it, for prints at night the evening before. If only the replacement color you chose is missing, you decide what to print with.
 - **Reuse NFC stickers:** put the sticker of an empty spool on a new one, and PixxelSpool asks when it is scanned and adds the new spool with the same color.
 - **Copy color list** (request #9): all your filament as text, for Claude for example. Under Colors › •••.
@@ -48,7 +50,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **New installations** start light or dark, as the device is set.
 - **Weighing on the spool card:** put on the PixxelScale, the spool opens with its slot. The card then grows and shows the weight live, what is left and the difference. A window no longer pops up.
 - **Start of a print** as Bambu Studio sends it: calibration on Auto and the build plate of the file. On the H2C the printer decides which hotend prints which filament.
-- **PixxelScale at a printer:** hanging a spool on only weighs it. It becomes the external spool after 15 seconds or once loaded, and both times can be set. When it is taken off, the holder is empty within seconds.
+- **PixxelScale at a printer:** hanging a spool on only weighs it. It becomes the external spool after 15 seconds or once loaded. When you take it off, the holder is empty within seconds, and after 5 minutes the spool counts as put back in its slot. Both times can be set.
 - **Scale and pixel clock** show the slot at once with the scan, then the weight and the slot in turn.
 - **A calibration** shows as “Calibrating” with its time left, on the printer card, the pixel clock and in Home Assistant.
 - **The window “NFC reader”** has pictures of the devices and less text.
@@ -65,7 +67,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **The bell** sorts by today, yesterday and earlier. What came several times on one day is one entry.
 - **Texts in all languages** read through: one word for each thing and clearer sentences, above all in Spanish, French and Dutch.
 - **With the keyboard:** arrow keys move through the storage, Tab stays inside an open window, and closing it brings you back to where you were.
-- **Easier to read and to use:** more contrast in texts and buttons, larger touch targets, and announcements for screen readers. *Increase contrast* and *Reduce transparency* on your device work here too.
+- **Easier to read and to use:** more contrast in texts and buttons, larger touch targets, and announcements for screen readers. *Increase contrast* on your device works here too, *Reduce transparency* in Chrome and Edge.
 - **Setup wizard:** one clear step at a time, storage and printer first. After a reload it goes on where you were.
 - **Options on the phone** show all six areas at a glance, and shopping, colors and statistics fit every width. “Today” shows the two most important notes on the phone, the rest with one tap.
 - **Options sorted anew:** labels have a place of their own, all warnings about filament stand together, and under “Sounds” there are only sounds. The search also finds other words for the same thing, such as “dark mode” or “volume”.
@@ -73,7 +75,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Humidity limit of the AMS:** the field explains itself. Empty means the loaded material decides.
 - **Four printers and more:** folded printer cards are compact now: progress, time left and all spools in a few lines, so all of them fit on the screen.
 - **Advanced control explained anew:** what you gain without the cloud and what changes, at a glance, in the setup assistant and in the options.
-- **A printer that is switched off** is “Not reachable” now instead of an error: with two hints on what to check and a button “Connect again”.
+- **A printer that is switched off** is “Not reachable” now instead of an error: with the time it was last seen, two hints on what to check and a button “Connect again”.
 
 ### Fixed
 - **Printer control:** when the connection hangs at the start, a print no longer runs twice. Change a spool or the nozzle while the file is on its way, and it does not start with the wrong one. Switches show at once what applies, and a question left open for long never hits a later print.
@@ -87,21 +89,17 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Wrong spool guessed for a refill:** if the AMS reads the chip only after the print, the amount now moves to the right spool.
 - **H2 with two external spools:** what is printed from the left one comes off its spool.
 - **A cancelled print** counts what was printed, also when the printer then reports 0 %.
-- **A printer that is switched off** shows when it was last seen, not a technical error. The time is there once it was connected with this version.
 - **Model of a printer:** its serial number decides, so an H2C is no longer shown as “H2C H2D”.
-- **Planned prints:** a printer that shows an error is not started, neither is one that printed something else in the meantime. If PixxelSpool restarts at that very moment, the print is not lost without a word.
-- **Drying before a planned print** follows the more delicate material when the booked spool and the printer disagree, and it ends when the print is taken out of the queue.
 - **Printer switched on:** until every AMS has reported, the spools keep their slot. Spools assigned by hand could lose it, and the next print then came off no spool. The same could happen when PixxelSpool starts again.
-- **Printers with two nozzles:** the queue, buttons and planned prints only take an AMS at the nozzle the file was made for.
+- **Printers with two nozzles:** the queue and buttons only take an AMS at the nozzle the file was made for.
 - **Nozzle and filament do not go together:** the warning for stainless steel and 0.2 mm nozzles now really appears.
 - **Buttons at the printer** work again after Home Assistant went away without a warning, for example in a power cut.
-- **“Spool ran out” as a message** always opens the right spool with several printers.
+- **“Spool empty” as a message** always opens the right spool with several printers.
 - **Printer out of reach for long:** an old print is no longer booked as failed with an outdated progress.
 - **An AMS that was unplugged** disappears after two minutes, and a new printer at the same entry no longer shows what the old one had loaded.
 - **Weighed amounts** of a failed print come off the spool exactly as entered.
 - **Spool taken out while PixxelSpool did not see it:** its prints stay booked on it.
 - **Weighed while the printer was out of reach:** part of the finished print no longer comes off a second time.
-- **Drying before a planned print that ends early** is now reported. If another planned print interrupted it, the AMS dries again afterwards for as long as there is time.
 - **PixxelScale:** after you delete spools or reset the storage, its weight no longer lands on a different, new spool.
 - **Electricity of a print** and the question about the leftovers are no longer lost when the database is briefly locked at the end of a print.
 - **A slow server:** the start screen stays until the spools are there, and pages show quiet shapes instead of nothing while they load for the first time.
@@ -113,7 +111,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **How long the stock lasts** is right in the first three months too.
 - **Disk full:** PixxelSpool says so clearly instead of leaving half-written files behind, also when it goes back after an update.
 - **Backups** are restored completely or not at all. If the nightly one fails, the bell tells you, and the one on the network still runs.
-- **Updates:** two devices can no longer start one at the same time, and a planned print is no longer lost without a message at the first start after it.
+- **Updates:** two devices can no longer start one at the same time.
 - **Tapped twice:** a quick second tap no longer saves, books or prints anything twice, even on a slow server.
 - **Enter in windows:** with Cancel or another button selected, Enter now does what that button does. Until now it always confirmed in windows with an input field, also when resetting.
 - **Humidity with several printers:** when two printers both have an “AMS 1”, Today shows both warnings and names the printer. Until now the second one was missing.
@@ -126,7 +124,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **New spool added only after the print:** what was printed from it already now goes to it, so the costs are complete. PixxelSpool recognizes a Bambu spool by its tag, up to 30 days back.
 - **Log:** a printer that is switched off is in it once instead of every 15 seconds.
 - **Deleted spools** take their messages along, so a new spool with the same number tells you again when it runs low. After another import from Spoolman a sticker opens the right spool.
-- **Faster, also on the go:** the first load sends about a fifth of the data. With 1,000 spools the page runs much smoother on a phone, and the moves for reorganizing are there right away.
+- **Faster, also on the go:** the first load sends about a third of the data. With 1,000 spools the page runs much smoother on a phone, and the moves for reorganizing are there right away.
 - **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
 - **“•••” menus** are no longer cut off by the window they open in, and Escape closes the menu before the window.
 - **Damaged numbers** in a print file or from a sensor no longer keep the print archive or the page from loading.
@@ -150,7 +148,7 @@ setup assistant and for the storage are made from scratch. Your spools, storages
 ### Added
 - **Pixel clock with AWTRIX NG** (TC001 and TC002): it shows scanned spools with their slot, the weight on the PixxelScale, finished prints, notices, the print progress and the climate of the room, between its own apps. AWTRIX NG and all its apps stay on the clock. PixxelSpool finds it in your network, like the readers and the scale. In the window “NFC reader” you add it and choose what it shows, for how long and whether it makes a sound. AWTRIX NG is a project of its own by Blueforcer. Inspired by the TC002 of flotomation.
 - **Print options and calibration:** the window “Control” now has the AI detections with their sensitivity, the build plate check, sounds and the detection of tangles and clumps, whatever your printer offers. You can also start a calibration there.
-- **Skip objects** while a print runs: tap them on the picture of the build plate or choose them in the list, the rest goes on. The print needs at least two objects and “Label objects” switched on in the slicer.
+- **Skip objects** while a print runs: tap them on the picture of the build plate or choose them in the list, the rest goes on. The print needs at least two objects.
 - **Print recordings** of the X1 and H2 series are next to the timelapses under Jobs › Prints. The parts of a print are one card, and a failed print opens its recording. The recording can be switched on and off in the window “Control”.
 - **Flow dynamics (K value):** choose one of the printer's profiles for each AMS slot. The spool remembers it and gets it back the next time it goes into the AMS. For printers with one nozzle.
 - **Camera picture in the push message:** messages about a print through Home Assistant show what the camera sees, for example when a print is paused or has failed.

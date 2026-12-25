@@ -31,7 +31,7 @@ const bulkAct = onceAtATime(async (act) => {
   }
   if (act === "container") {      // several spools into a can, box or bag at once (or back to open)
     const ids = [...sel].map(Number);
-    const v = await ask(L("Where are the {0}? Their storage slots stay the same.", Lp(ids.length, "{0} spool", "{0} spools")), { title: L("In"),
+    const v = await ask(ids.length === 1 ? L("Where does the spool lie? Its storage slot stays the same.") : L("Where are the {0}? Their storage slots stay the same.", Lp(ids.length, "{0} spool", "{0} spools")), { title: L("In"),
       choices: [...CONTS().map((c) => ({ label: contName(c), value: c.id, ico: contIco(c) })), { label: L("Open"), value: "" }] });
     if (v === false || v === null) return;
     let done = 0;
@@ -56,7 +56,7 @@ const bulkAct = onceAtATime(async (act) => {
   if (act === "empty" && !await askConfirm(esc(L("Mark {0} as empty? Their slots become free.", Lp(n, "{0} spool", "{0} spools")))
       + (nLocked ? " " + esc(Lp(nLocked, "{0} locked slot stays kept for its color or line.", "{0} locked slots stay kept for their color or line.")) : "")
       + emptyHint(allSpools().filter((x) => sel.has(String(x.id)) && countsEmpty(x)).length), { ok: L("Empty"), danger: true, html: true })) return;
-  if (act === "delete" && !await askConfirm(L("Delete {0}? They are gone from PixxelSpool for good. For used-up spools “Empty” is the better choice, their history stays. A backup is made first.", Lp(n, "{0} spool", "{0} spools")), { ok: L("Delete"), danger: true })) return;
+  if (act === "delete" && !await askConfirm(L("Delete {0}? Nothing of it stays in PixxelSpool. For used-up spools “Empty” is the better choice, their history stays. A backup is made first.", Lp(n, "{0} spool", "{0} spools")), { ok: L("Delete"), danger: true })) return;
   try {
     const r = await api("api/spools/bulk", { method: "POST", body });
     const undo = r.undo_token ? { label: L("Undo"), run: async () => {

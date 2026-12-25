@@ -315,7 +315,7 @@
   <section class="card noprint">
     <p class="eyebrow"><span data-if="!scale" data-t="e5">Step 5</span><span data-if="scale" data-t="e6">Step 6</span></p><h2 data-t="h5">Pair with PixxelSpool</h2>
     <ol class="steps">
-      <li><span data-t="p1">In PixxelSpool, open <b>Options › NFC reader</b> and press <b>Pair a device</b>. PixxelSpool finds the device by itself: press <b>Pair</b> there, done.</span>
+      <li><span data-t="p1">In PixxelSpool, open <b>Options › Devices and connections › NFC reader</b> and press <b>Pair a device</b>. PixxelSpool finds the device by itself: press <b>Pair</b> there, done.</span>
         <div id="fromApp" class="hide"><p class="sub" data-t="fromApp">You came from PixxelSpool, so here is everything already (the code is valid for 10 minutes):</p><span class="copy"><code id="fServer"></code><button class="plain" data-copy="fServer" data-t="copy">Copy</button></span><span class="copy"><code id="fCode"></code><button class="plain" data-copy="fCode" data-t="copy">Copy</button></span></div></li>
       <li><span data-t="p2">If it is not found, open the device's page: <b>Visit device</b> in the install window, or the device's address in your browser. In your router, its name starts with</span> <code data-if="!scale">pixxelspool-reader</code><code data-if="scale">pixxelscale</code>.</li>
       <li data-t="p3">Enter the address of PixxelSpool and the 6-digit code there (in PixxelSpool under <b>Enter it by hand</b>).</li>
@@ -327,7 +327,7 @@
 
   <section class="card noprint" data-if="scale">
     <p class="eyebrow" data-t="e7">Step 7</p><h2 data-t="sCh">Set up the scale</h2>
-    <p class="sub" data-t="sCs">After pairing, PixxelSpool opens a window that guides you through it. Later you'll find it at the scale under <b>Options › NFC reader</b>.</p>
+    <p class="sub" data-t="sCs">After pairing, PixxelSpool opens a window that guides you through it. Later you'll find it at the scale under <b>Options › Devices and connections › NFC reader</b>.</p>
     <ol class="steps">
       <li data-t="sC1">Choose the printer whose external spool hangs on the scale. If it stands on a table or hangs on the wall, choose <b>On its own</b>.</li>
       <li data-t="sC2"><b>Zero:</b> nothing hangs on the axle. Zero it again whenever you move the scale to another place.</li>
@@ -356,7 +356,7 @@
       <details data-if="scale"><summary data-t="x3">The spool is not recognised</summary><div data-t="x3a">Turn it slowly until it beeps, so its tag passes the NFC module. A spool without a tag: assign it in PixxelSpool to the external spool of the printer, the weight then follows by itself.</div></details>
       <details><summary data-t="f2">The code is not accepted (403)</summary><div data-t="f2a">Only the newest code counts. Get a new one in PixxelSpool, and copy it instead of typing it. It is valid for 10 minutes.</div></details>
       <details><summary data-t="f3">The device has no Wi-Fi</summary><div><ul><li data-if="xiao" data-t="f3a">Is the small antenna plugged in on the XIAO?</li><li><span data-t="f3b">Without Wi-Fi, the device opens its own network. Join it with your phone and enter your Wi-Fi there. It is called</span> <b data-if="!scale">PixxelSpool-Reader</b><b data-if="scale">PixxelScale</b>.</li></ul></div></details>
-      <details data-if="xiao&amp;!bat"><summary data-t="f4">The reader falls asleep on the power supply</summary><div data-t="f4a">Switch off <b>Battery fitted</b> on the reader's page. In PixxelSpool you can set sleep to “never” under <b>Options › NFC reader</b>.</div></details>
+      <details data-if="xiao&amp;!bat"><summary data-t="f4">The reader falls asleep on the power supply</summary><div data-t="f4a">Switch off <b>Battery fitted</b> on the reader's page. In PixxelSpool you can set sleep to “never” under <b>Options › Devices and connections › NFC reader</b>.</div></details>
       <details data-if="bz"><summary data-t="f5">What the sounds mean</summary><div><dl>
         <dt data-t="s7">Three low rising notes</dt><dd data-t="s7d">Switched on</dd><dt data-t="s8">Two rising notes</dt><dd data-t="s8d">Connected to PixxelSpool</dd><dt data-t="s5">Rising melody</dt><dd data-t="s5d">Paired</dd>
         <dt data-t="s2">One high beep</dt><dd data-t="s2d">Spool booked</dd><dt data-t="s3">Two high beeps</dt><dd data-t="s3d">Look at PixxelSpool</dd><dt data-t="s4">Two low beeps</dt><dd data-t="s4d">Error, or not paired yet</dd>

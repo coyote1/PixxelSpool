@@ -23,8 +23,9 @@ img.printerpic { object-fit: contain; border-radius: 6px; }
 .printer .rack { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 8px; }
 .printer .rack summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .printer .rack ul { list-style: none; margin: 8px 0 4px; padding: 0; }
-.printer .rack li { display: grid; grid-template-columns: 46px auto 1fr auto; gap: 2px 9px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
-.printer .rack li.empty { grid-template-columns: 46px 1fr; opacity: .6; }
+.printer .rack li { display: grid; grid-template-columns: var(--rpos, 52px) auto 1fr auto; gap: 2px 9px; align-items: center; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.printer .rack li.empty { grid-template-columns: var(--rpos, 52px) 1fr; opacity: .6; }
+:is(:lang(es), :lang(fr)) .printer .rack { --rpos: 64px; }   /* "Soporte 1", "Support 1" in one line */
 .printer .rack .rpos { color: var(--quiet); }
 .printer .rack .rpos .sub { display: block; font-size: 11px; }   /* "from Rack 5" under "Nozzle R" */
 .printer .rack .rfil { display: inline-flex; gap: 6px; align-items: center; min-width: 0; }
@@ -103,6 +104,7 @@ body:not(.optsearching) #tools h2.optgroup { position: absolute; width: 1px; hei
 #tools .tool.optfold > h3.fold { margin: 0; }
 #tools .tool.optfold.open > h3.fold { margin-bottom: 10px; }
 #tools .tool.optfold .foldsum { font-size: 13px; color: var(--quiet); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+@media (max-width: 480px) { #tools .tool.optfold .foldsum { flex: none; max-width: 48%; } }   /* the title takes a second line, the short value stays whole */
 #tools .tool.optfold .otitle { flex: none; }
 #tools .tool.optfold > h3.fold { gap: 10px; }
 #wizbody .tool > h3 { display: none; }   /* the step header above names it */

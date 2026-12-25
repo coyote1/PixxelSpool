@@ -11,14 +11,16 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 ## [1.5.0-beta.1] – 2026-12-25
 
 **Das ist die Beta von 1.5: ein Aufbau auf allen Geräten und Neues zum Zuschauen, Planen und Sparen.** Drucker, AMS und Leser stehen immer **an derselben Stelle**. Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,
-fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkosten** deiner Drucke. Rollen, Lager und Einstellungen bleiben.
+fast leere Rollen werden **verwertet**, und mit einer Messsteckdose zeigt die Statistik die **Stromkosten**. Rollen, Lager und Einstellungen bleiben.
+
+Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte Steuerung** (Optionen › Geräte und Verbindungen).
 
 ### Neu
 - **Live in 3D:** Der laufende Druck wächst Schicht für Schicht in seinen Farben, mit der Düse darüber. Was sie gerade gelegt hat, glüht und kühlt ab. Eine Gradient-Rolle zeigt ihren Farbverlauf. Die 3D-Ansicht im Archiv sieht genauso aus: runde Bahnen, Licht und Druckplatte.
-- **Drucke zur Wunschzeit:** Ein Druck aus der Warteschlange startet von selbst, wann du willst. Vorher fragt PixxelSpool, ob die Druckplatte leer ist, auf Wunsch nur noch, wenn seit deiner letzten Bestätigung etwas gedruckt wurde. Er startet nicht, wenn seitdem etwas anderes gedruckt wurde, der Drucker beschäftigt ist oder das geladene Filament nicht passt, und du erfährst den Grund.
-- **Erst trocknen, dann drucken:** Vor einem geplanten Druck trocknet das AMS auf Wunsch das Filament. Trocknungen im AMS, die lang und warm genug waren, zählen jetzt für die Rollen darin.
+- **Drucke zur Wunschzeit:** Ein Druck aus der Warteschlange startet von selbst, wann du willst. Vorher fragt PixxelSpool, ob die Druckplatte leer ist, auf Wunsch nur noch, wenn seit deiner letzten Bestätigung etwas gedruckt wurde. Er startet nicht, wenn seitdem etwas anderes gedruckt wurde, der Drucker beschäftigt ist oder einen Fehler meldet oder das geladene Filament nicht passt, und du erfährst den Grund.
+- **Erst trocknen, dann drucken:** Vor einem geplanten Druck trocknet das AMS auf Wunsch das Filament. Endet das Trocknen zu früh, bekommst du eine Meldung. Trocknungen im AMS, die lang und warm genug waren, zählen jetzt für die Rollen darin.
 - **Reste verwerten:** Bei einer Rolle mit wenig Rest siehst du, für welche Drucke aus deinem Archiv sie noch reicht, dazu sieben kleine Teile, von PixxelSpool entworfen, als STL-Dateien. Weitere folgen.
-- **Statistik › Strom:** Drucke und Trocknungen im AMS je Monat, mit kWh und Kosten. Ein AMS mit eigenem Netzteil zählt mit, wenn es an einer eigenen Messsteckdose hängt.
+- **Statistik › Strom:** Drucke und Trocknungen im AMS je Monat, mit kWh und Kosten. Dafür braucht der Drucker eine Messsteckdose in Home Assistant. Ein AMS mit eigenem Netzteil zählt mit, wenn es an einer eigenen Messsteckdose hängt.
 - **Die PixxelScale lernt mit:** Daran, wie viel leichter Rollen nach dem Drucken sind, erkennt PixxelSpool, was deine Drucke wirklich verbrauchen und ob die Waage neu kalibriert werden muss. Eine Korrektur schlägt es nur vor.
 - **Push, wenn das Bett abgekühlt ist:** Eine zweite Mitteilung sagt, wann du den Druck entnehmen kannst. Nach ein paar Drucken weiß PixxelSpool, wie lange das dauert, und sagt es schon bei „Druck fertig“. Einschalten kannst du sie in den Push-Optionen.
 - **Sterne und Schlagwörter für Drucke** zum Filtern und Suchen. Die Karte eines Drucks zeigt Designer und Lizenz, mit einem Hinweis, wenn er nicht verkauft werden darf.
@@ -31,9 +33,9 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Externe Spule:** Filament lädst und entlädst du direkt auf der Druckerkarte.
 - **Neue Geräte stellen sich vor:** Schalte einen neuen kabellosen Leser, eine PixxelScale neo oder eine Pixeluhr ein, und eine Karte erscheint, die sie mit einem Tipp verbindet. Schließt du sie, kommt sie nicht wieder. Das Gerät bleibt unter Optionen › Geräte und Verbindungen, dort lässt sich das auch ausschalten.
 - **Dem Drucker antworten:** Hält er an und fragt, stehen die passenden Knöpfe direkt an der Meldung, in der Druckerkarte und in der Glocke: weiter, noch mal versuchen, ignorieren oder abbrechen.
-- **AMS-Einstellungen:** automatischer Rollenwechsel, Einlesen beim Einlegen und beim Einschalten, Restmenge schätzen. Am A1 auch die Erkennung von Druck ins Leere.
+- **AMS-Einstellungen:** automatischer Rollenwechsel, Einlesen beim Einlegen und beim Einschalten, Restmenge schätzen, je nachdem, was Drucker und AMS können. Das AMS lite hat weniger davon, am A1 dafür auch die Erkennung von Druck ins Leere.
 - **Flussdynamik-Profile** anlegen, ändern und löschen, an Druckern mit einer Düse.
-- **Welche Düse steckt drin:** Sag es A1, P1 und X1 nach einem Wechsel.
+- **Welche Düse steckt drin:** Sag es A1, P1 und X1 nach einem Wechsel. Mit der neuesten Drucker-Firmware geht das nur am Bildschirm des Druckers.
 - **Geplante Drucke** prüfen vorher, ob Filament, Farbe und Düse passen und ob es reicht. Fehlt etwas, bekommst du eine Nachricht, solange du es noch richten kannst, bei Drucken über Nacht schon am Abend. Fehlt nur die gewählte Ersatzfarbe, entscheidest du, womit gedruckt wird.
 - **NFC-Aufkleber wiederverwenden:** Klebst du den Aufkleber einer leeren Rolle auf eine neue, fragt PixxelSpool beim Scannen nach und legt die neue Rolle mit derselben Farbe an.
 - **Farbliste kopieren** (Wunsch #9): dein ganzes Filament als Text, zum Beispiel für Claude. Unter Farben › •••.
@@ -48,7 +50,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Neue Installationen** starten hell oder dunkel, so wie das Gerät eingestellt ist.
 - **Wiegen in der Rollenkarte:** Auf die PixxelScale gelegt, öffnet sich die Rolle mit ihrem Platz. Dann wächst die Karte und zeigt live das Gewicht, den Rest und den Unterschied. Ein Fenster springt nicht mehr auf.
 - **Druckstart** wie aus Bambu Studio: Kalibrierung auf Auto und die Druckplatte der Datei. Beim H2C entscheidet der Drucker, welches Hotend welches Filament druckt.
-- **PixxelScale am Drucker:** Eine aufgelegte Rolle wird erst nur gewogen. Zur externen Spule wird sie nach 15 Sekunden oder sobald sie geladen ist, beide Zeiten lassen sich einstellen. Nimmst du sie ab, ist der Halter nach Sekunden leer.
+- **PixxelScale am Drucker:** Eine aufgelegte Rolle wird erst nur gewogen. Zur externen Spule wird sie nach 15 Sekunden oder sobald sie geladen ist. Nimmst du sie ab, ist der Halter nach Sekunden leer, und nach 5 Minuten gilt sie als zurückgelegt. Beide Zeiten lassen sich einstellen.
 - **Waage und Pixeluhr** zeigen den Platz sofort beim Scannen, danach Gewicht und Platz im Wechsel.
 - **Eine Kalibrierung** heißt jetzt „Kalibriert“ und zeigt ihre Restzeit, auf der Druckerkarte, der Pixeluhr und in Home Assistant.
 - **Das Fenster „NFC-Leser“** hat Bilder der Geräte und weniger Text.
@@ -65,7 +67,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Die Glocke** ordnet nach Heute, Gestern und Früher. Was am selben Tag mehrmals kam, steht nur einmal da.
 - **Texte in allen Sprachen** durchgesehen: ein Wort je Sache, klarere Sätze, besonders auf Spanisch, Französisch und Niederländisch.
 - **Mit der Tastatur:** Pfeiltasten gehen durchs Lager, Tab bleibt im offenen Fenster, und nach dem Schließen bist du wieder an derselben Stelle.
-- **Besser lesbar und bedienbar:** mehr Kontrast bei Texten und Knöpfen, größere Flächen für den Finger und Ansagen für Bildschirmleser. „Kontrast erhöhen“ und „Transparenz reduzieren“ am Gerät wirken auch hier.
+- **Besser lesbar und bedienbar:** mehr Kontrast bei Texten und Knöpfen, größere Flächen für den Finger und Ansagen für Bildschirmleser. „Kontrast erhöhen“ am Gerät wirkt auch hier, „Transparenz reduzieren“ in Chrome und Edge.
 - **Einrichtungsassistent:** Schritt für Schritt, zuerst Lager und Drucker. Nach einem Neuladen geht es dort weiter, wo du warst.
 - **Optionen am Handy** zeigen alle sechs Bereiche auf einen Blick, Einkauf, Farben und Statistik passen in jede Breite. „Heute“ zeigt am Handy die zwei wichtigsten Hinweise, den Rest mit einem Tipp.
 - **Optionen neu sortiert:** Etiketten haben einen eigenen Platz, alle Warnungen zum Filament stehen zusammen, und unter „Töne“ geht es nur noch um Töne. Die Suche findet auch andere Wörter für dasselbe, zum Beispiel „Dunkelmodus“ oder „Lautstärke“.
@@ -73,7 +75,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Feuchte-Grenze des AMS:** Das Feld erklärt sich selbst. Leer heißt, das geladene Material entscheidet.
 - **Vier Drucker und mehr:** Zugeklappte Druckerkarten sind jetzt kompakt: Fortschritt, Restzeit und alle Rollen auf wenigen Zeilen. So passen alle auf den Bildschirm.
 - **Erweiterte Steuerung neu erklärt:** was du ohne Cloud gewinnst und was sich ändert, auf einen Blick, im Assistenten und in den Optionen.
-- **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt ein Fehler: mit zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
+- **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
 - **Steuerung des Druckers:** Hängt die Verbindung beim Start, läuft ein Druck nicht mehr doppelt. Wechselst du Rolle oder Düse, während die Datei noch unterwegs ist, startet er nicht mit dem Falschen. Schalter zeigen sofort, was gilt, und eine lange offene Rückfrage trifft nie einen späteren Druck.
@@ -87,12 +89,9 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Falsche Rolle beim Nachlegen geraten:** Liest das AMS den Chip erst nach dem Druck, wandert die Menge jetzt zur richtigen Rolle.
 - **H2 mit zwei externen Rollen:** Was von der linken gedruckt wird, geht jetzt von ihrer Rolle ab.
 - **Ein abgebrochener Druck** zählt, was gedruckt wurde, auch wenn der Drucker danach 0 % meldet.
-- **Ein ausgeschalteter Drucker** zeigt jetzt, wann er zuletzt gesehen wurde, statt einer technischen Fehlermeldung. Die Uhrzeit erscheint, sobald er einmal mit dieser Version verbunden war.
 - **Modell des Druckers:** Die Seriennummer entscheidet, ein H2C heißt nicht mehr „H2C H2D“.
-- **Geplante Drucke:** Ein Drucker mit einer Fehlermeldung wird nicht gestartet, auch keiner, der inzwischen etwas anderes gedruckt hat. Startet PixxelSpool genau in dem Moment neu, geht der Druck nicht still verloren.
-- **Trocknen vor einem geplanten Druck** richtet sich nach dem empfindlicheren Material, wenn gebuchte Rolle und Drucker sich widersprechen, und endet, wenn du den Druck aus der Warteschlange nimmst.
 - **Drucker eingeschaltet:** Bis sich alle AMS gemeldet haben, behalten die Rollen ihren Platz. Von Hand zugeordnete konnten ihn dabei verlieren, dann ging der nächste Druck von keiner Rolle ab. Dasselbe konnte passieren, wenn PixxelSpool neu startet.
-- **Drucker mit zwei Düsen:** Warteschlange, Taster und geplante Drucke nehmen nur noch ein AMS an der Düse, für die die Datei gemacht ist.
+- **Drucker mit zwei Düsen:** Warteschlange und Taster nehmen nur noch ein AMS an der Düse, für die die Datei gemacht ist.
 - **Düse und Filament passen nicht zusammen:** Die Warnung bei Edelstahl- und 0,2-mm-Düsen erscheint jetzt auch wirklich.
 - **Taster am Drucker** gehen wieder, nachdem Home Assistant ohne Vorwarnung ausgefallen war, etwa nach einem Stromausfall.
 - **„Rolle leer“ als Nachricht** öffnet bei mehreren Druckern immer die richtige Rolle.
@@ -101,7 +100,6 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Gewogene Mengen** eines Fehldrucks gehen genau so von der Rolle ab, wie du sie einträgst.
 - **Rolle entnommen, ohne dass PixxelSpool es sah:** Ihre Drucke bleiben auf ihr gebucht.
 - **Gewogen, während der Drucker nicht erreichbar war:** Der fertige Druck wird nicht mehr teilweise doppelt abgezogen.
-- **Trocknen vor einem geplanten Druck, das zu früh endet,** meldet PixxelSpool jetzt. Hat ein anderer geplanter Druck es unterbrochen, trocknet das AMS danach weiter, solange Zeit ist.
 - **PixxelScale:** Nach dem Löschen von Rollen oder dem Zurücksetzen des Lagers landet ihr Gewicht nicht mehr auf einer fremden neuen Rolle.
 - **Strom eines Drucks** und die Frage nach den Resten fehlen nicht mehr, wenn die Datenbank am Ende eines Drucks kurz gesperrt ist.
 - **Langsamer Server:** Der Startbildschirm bleibt, bis die Rollen da sind, und Seiten zeigen beim ersten Laden ruhige Flächen statt nichts.
@@ -113,7 +111,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Reichweite des Bestands** stimmt auch in den ersten drei Monaten.
 - **Voller Speicher:** PixxelSpool sagt es klar, statt halbe Dateien zu hinterlassen, auch beim Zurückgehen nach einem Update.
 - **Sicherungen** werden ganz wiederhergestellt oder gar nicht. Scheitert die nächtliche, steht das in der Glocke, und die im Netzwerk läuft trotzdem.
-- **Updates:** Zwei Geräte können nicht mehr gleichzeitig eines starten, und ein geplanter Druck geht beim ersten Start danach nicht mehr ohne Meldung verloren.
+- **Updates:** Zwei Geräte können nicht mehr gleichzeitig eines starten.
 - **Doppelt getippt:** Ein schneller zweiter Tipp speichert, bucht oder druckt nichts mehr zweimal, auch wenn der Server langsam ist.
 - **Eingabetaste in Fenstern:** Steht die Auswahl auf „Abbrechen“ oder einem anderen Knopf, macht die Eingabetaste jetzt genau das. Bisher bestätigte sie in Fenstern mit Eingabefeld immer, auch beim Zurücksetzen.
 - **Feuchtigkeit bei mehreren Druckern:** Haben zwei Drucker ein „AMS 1“, zeigt „Heute“ beide Warnungen und nennt den Drucker dazu. Bisher fehlte die zweite.
@@ -122,11 +120,11 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Warteschlange:** Scheitert ein Druck vor der ersten Schicht, kommt seine Kopie sicher zurück.
 - **Ein Druck um Mitternacht** wird nicht mehr in seltenen Fällen doppelt gebucht.
 - **Verbindung weg zwischen zwei Drucken:** Endet ein Druck und beginnt der nächste, während der Drucker nicht erreichbar ist, wird der neue jetzt mit seinen eigenen Plätzen, Mengen und seiner eigenen Dauer gebucht.
-- **Ende eines Drucks nicht gesehen:** War der Drucker länger nicht erreichbar und der nächste Druck läuft schon, sagt die Glocke jetzt, dass der alte nicht verbucht ist. Ein Tippen öffnet seine Rolle.
+- **Ende eines Drucks nicht gesehen:** War der Drucker länger nicht erreichbar und der nächste Druck läuft schon, sagt die Glocke jetzt, dass der alte nicht verbucht ist. Ein Tipp öffnet seine Rolle.
 - **Neue Rolle erst nach dem Druck aufgenommen:** Was schon von ihr gedruckt wurde, geht jetzt an sie, damit stimmen auch die Kosten. Eine Bambu-Rolle erkennt PixxelSpool dabei bis zu 30 Tage zurück an ihrem Tag.
 - **Protokoll:** Ein ausgeschalteter Drucker steht einmal darin statt alle 15 Sekunden.
 - **Gelöschte Rollen:** Ihre Meldungen gehen mit, eine neue Rolle mit derselben Nummer meldet sich wieder, wenn sie fast leer ist. Nach einem erneuten Import aus Spoolman öffnet ein Aufkleber die richtige Rolle.
-- **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Fünftel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.
+- **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Drittel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.
 - **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
 - **„•••“-Menüs** werden nicht mehr vom Fenster abgeschnitten, in dem sie aufgehen, und Escape schließt erst das Menü, dann das Fenster.
 - **Kaputte Zahlen** in einer Druckdatei oder von einem Sensor verhindern nicht mehr, dass Druckarchiv oder Seite laden.
@@ -150,7 +148,7 @@ Assistenten und zum Lager sind komplett neu. Rollen, Lager und Einstellungen ble
 ### Neu
 - **Pixeluhr mit AWTRIX NG** (TC001 und TC002): Sie zeigt gescannte Rollen mit ihrem Platz, das Gewicht auf der PixxelScale, fertige Drucke, Hinweise, den Druckfortschritt und das Raumklima, zwischen ihren eigenen Apps. AWTRIX NG und alle ihre Apps bleiben auf der Uhr. PixxelSpool findet sie in deinem Netzwerk, wie die Leser und die Waage. Im Fenster „NFC-Leser“ fügst du sie hinzu und wählst, was sie zeigt, wie lange und ob mit Ton. AWTRIX NG ist ein eigenes Projekt von Blueforcer. Inspiriert von der TC002 von flotomation.
 - **Druckoptionen und Kalibrierung:** Im Fenster „Steuerung“ findest du jetzt die KI-Erkennungen mit ihrer Empfindlichkeit, die Prüfung der Druckplatte, Töne und die Erkennung von Verhedderung und Klumpen, je nachdem, was dein Drucker kann. Auch eine Kalibrierung startest du dort.
-- **Objekte überspringen**, während ein Druck läuft: Tipp sie im Bild der Druckplatte an oder wähle sie in der Liste, der Rest läuft weiter. Der Druck braucht mindestens zwei Objekte und im Slicer „Objekte beschriften“.
+- **Objekte überspringen**, während ein Druck läuft: Tipp sie im Bild der Druckplatte an oder wähle sie in der Liste, der Rest läuft weiter. Der Druck braucht mindestens zwei Objekte.
 - **Druckaufnahmen** der X1- und H2-Serie stehen neben den Zeitraffern unter Aufträge › Drucke. Die Teile eines Drucks sind eine Karte, und ein fehlgeschlagener Druck öffnet seine Aufnahme. Ein- und ausschalten lässt sich die Aufnahme im Fenster „Steuerung“.
 - **Flussdynamik (K-Wert):** Wähle für jeden AMS-Slot eines der Profile im Drucker. Die Spule merkt es sich und bekommt es zurück, wenn sie wieder ins AMS kommt. Für Drucker mit einer Düse.
 - **Kamerabild in der Push-Mitteilung:** Mitteilungen zu einem Druck über Home Assistant zeigen, was die Kamera sieht, zum Beispiel wenn ein Druck pausiert oder fehlgeschlagen ist.

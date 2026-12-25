@@ -197,7 +197,7 @@ def check(rid: str, what: str) -> None:
     v = _verdict(r)
     if what == "tare":
         if v["state"] != "line":
-            raise ValueError("There is nothing to add")
+            raise ValueError("There is nothing to apply")
         with db.session(write=True) as conn:
             conn.execute("UPDATE lines SET spool_g = MAX(0, spool_g + ?) WHERE id = ? AND spool_g IS NOT NULL", (v["off"], v["line"]))
         wireless_reader.keep(r, empties=[x for x in r["empties"] if x["line"] != v["line"]] or None)

@@ -93,7 +93,7 @@ function drawPush() {
       ${devs || (block ? `<p class="sub crnote">${L("No device registered yet.")}${haWay ? " " + block : ""}</p>` : "")}</div></section></div>`;
   const what = $("#pushkindbox");
   // 35 °C: COOL_C in bedcool.py
-  const hint = { takeoff: L("A second message, at 35 °C. PixxelSpool learns how long the bed takes and tells the time with “Print finished”.") };
+  const hint = { takeoff: L("A second message, at 35 °C. PixxelSpool learns how long the bed takes and tells you with “Print finished”.") };
   what.innerHTML = `<div class="optgroups">${PUSH_GROUPS.map(([g, ks]) => `<section><h4>${esc(L(g))}</h4><div class="optcard">${kinds.filter(([k]) => ks.includes(k)).map(([k, t]) =>
       `<div class="optrow"><span>${esc(L(t))}${hint[k] ? `<small class="ohint">${esc(hint[k])}</small>` : ""}</span><label class="tgl"><input type="checkbox" role="switch" data-pkind="${k}" aria-label="${esc(L(t))}" ${st.kinds.includes(k) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`).join("")}</div></section>`).join("")}</div>`;
   const here = $("#pushhere"); if (here) here.onchange = () => here.checked ? pushEnable() : pushDisable();
