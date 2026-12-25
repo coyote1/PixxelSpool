@@ -30,7 +30,7 @@
   .today .t-warn, .today .t-undo, .today .t-low { border-color: var(--lg-edge); background: color-mix(in srgb, var(--tc) 7%, color-mix(in srgb, var(--card) 82%, transparent)); }
   .today:not(.all) .tless { display: none; }
   .today .tmore { display: flex; justify-content: center; min-height: 42px; color: var(--accent-ink); font-size: 14px; font-weight: 500; }
-  .today .tmore > span { flex: none; } .today .tmore::after { content: "›"; content: "›" / ""; transform: rotate(90deg); color: inherit; font-size: 17px; margin-left: -4px; } .today.all .tmore::after { transform: rotate(-90deg); }
+  .today .tmore > span { flex: none; } .today .tmore::after { content: "›"; content: "›" / ""; transform: rotate(90deg); color: inherit; font-size: 17px; margin-left: -4px; } .today .tmore[aria-expanded="true"]::after { transform: rotate(-90deg); }
   .today .grow { display: none; }
   .today #sortmode { display: block; margin: 10px 0 0 auto; }
   .today #sortmode[hidden] { display: none; }

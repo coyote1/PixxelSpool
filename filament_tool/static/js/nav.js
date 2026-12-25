@@ -83,7 +83,7 @@ function lensCopy(knob, host) {
   let c = knob.querySelector(":scope > .lensbox");
   if (!c) { c = document.createElement("div"); c.className = "lensbox"; c.setAttribute("aria-hidden", "true"); c.inert = true; knob.append(c); }
   const cls = [...host.classList].filter((x) => x !== "slide").join(" ") + " lenscopy";   // the host's layout (tabs / tabcap)
-  const btns = [...host.children].filter((n) => n.tagName === "BUTTON");
+  const btns = [...host.children].filter((n) => n.tagName === "BUTTON" && n.offsetWidth);      // a hidden one would take the place of the next in the copy
   const zone = (name) => {
     const z = document.createElement("div"); z.className = name;
     const mv = document.createElement("div"); mv.className = "lensmove";
@@ -117,9 +117,9 @@ function lensFollow(knob, c) {
   });
 }
 // the real labels are left out where the lens covers them: their blur behind the glass is not strong enough in the small
-// switches, they showed as a second, pale text beside the magnified one
+// switches and in the bar of the phone, they showed as a second, pale text beside the magnified one
 function lensHide(knob, host, on = true) {
-  if (!knob.classList.contains("segknob") || knob._flat) return;
+  if (knob._flat) return;
   const cs = on && getComputedStyle(knob), w = parseFloat(cs.width) || 0, y = parseFloat(cs.top) || 0, h = parseFloat(cs.height) || 0;
   let k = 1; if (on) try { k = new DOMMatrix(cs.transform).a || 1; } catch (e) {}
   const mid = (parseFloat(cs.left) || 0) + w / 2, x0 = mid - w * k / 2 + 3, x1 = mid + w * k / 2 - 3;
@@ -258,6 +258,7 @@ document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () =>
   const end = (e, pick) => {
     if (!d) return; const was = d; d = null;
     if (!was.live) return;
+    lensHide(k, cap, false);
     eat = true; setTimeout(() => (eat = false), 400);   // the click that follows the drag selects nothing
     const tab = pick && [...cap.querySelectorAll(":scope > button:not([hidden])")].find((b) => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX < r.right; });
     if (tab && tab.dataset.view !== view) showView(tab.dataset.view); else moveBarKnob(true);
@@ -275,11 +276,11 @@ document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () =>
       k.getAnimations().forEach((a) => a.cancel()); k._ride = (k._ride || 0) + 1;
       k.classList.add("drag");
       if (lensOn()) { d.copy = lensCopy(k, cap); k.classList.add("lift"); }
-      const dd = d, tick = () => { if (d !== dd) return; lensFollow(k, dd.copy); requestAnimationFrame(tick); }; if (d.copy) tick();
+      const dd = d, tick = () => { if (d !== dd) return; lensFollow(k, dd.copy); lensHide(k, cap); requestAnimationFrame(tick); }; if (d.copy) tick();
     }
     const r = cap.getBoundingClientRect(), w = k.offsetWidth;
     const left = Math.max(4, Math.min(cap.clientWidth - 4 - w, e.clientX - r.left - cap.clientLeft - w / 2));
-    k.style.left = left + "px"; barKnobAt = { left, width: w }; if (d.copy) lensFollow(k, d.copy);
+    k.style.left = left + "px"; barKnobAt = { left, width: w }; if (d.copy) { lensFollow(k, d.copy); lensHide(k, cap); }
   });
   cap.addEventListener("pointerup", (e) => end(e, true));
   cap.addEventListener("pointercancel", (e) => end(e, false));

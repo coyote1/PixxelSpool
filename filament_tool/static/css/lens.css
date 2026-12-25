@@ -33,7 +33,8 @@
   box-shadow: inset 0 1.5px .5px rgba(255,255,255,.55), inset 0 -3px 5px rgba(0,0,0,.32), inset 0 0 0 .5px rgba(255,255,255,.35),
               inset 0 0 18px rgba(255,255,255,.07), 0 8px 22px rgba(0,0,0,.2) !important;
   transition: background .12s, box-shadow .12s; }
-.lift > .lensbox { opacity: 1; transition-duration: .08s; }
+/* there from the first moment: the lens covers the real label at once, faded in it was gone for a blink */
+.lift > .lensbox { opacity: 1; transition: none; }
 .lift::after { opacity: 1; }
 /* dragging along the phone bar: the lens stays lifted under the finger */
 #tabbar .tabcap { touch-action: none; }
