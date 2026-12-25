@@ -329,7 +329,7 @@ def clear_slot(tray: dict) -> None:
 
 
 # what may be sent while a print runs (moving, the extruder and loading may not)
-CTL_PRINTING = ("pause", "resume", "stop", "speed", "temp", "fan", "airduct", "dry", "dry_stop", "option")
+CTL_PRINTING = ("pause", "resume", "stop", "speed", "temp", "fan", "airduct", "dry", "dry_stop", "option", "ams_option")
 
 
 CTL_HA = ("pause", "resume", "stop", "speed")       # all the integration sends: its key may do nothing else here

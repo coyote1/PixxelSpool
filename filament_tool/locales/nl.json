@@ -4941,5 +4941,17 @@
  "Pause, speed, temperatures, axes, calibration, skipping parts.": "Pauze, snelheid, temperaturen, assen, kalibreren, delen overslaan.",
  "Pause from your dashboard, start the next print with a button.": "Pauzeer vanaf je dashboard, start de volgende print met een knop.",
  "In developer mode any program in your home network can control it with the access code.": "In de ontwikkelaarsmodus kan elk programma in je netwerk hem met de toegangscode bedienen.",
- "Not in use": "Niet in gebruik"
+ "Not in use": "Niet in gebruik",
+ "AMS settings": "AMS-instellingen",
+ "Read when put in": "Inlezen bij plaatsen",
+ "Reads the chip of a Bambu Lab spool as soon as it is in": "Leest de chip van een Bambu Lab-spoel zodra die erin zit",
+ "Read when switched on": "Inlezen bij inschakelen",
+ "Reads all slots each time the printer starts": "Leest alle plekken bij elke start van de printer",
+ "Estimate what is left": "Resterende hoeveelheid schatten",
+ "For Bambu Lab spools. PixxelSpool uses it for your storage": "Voor spoelen van Bambu Lab. PixxelSpool gebruikt dit voor je voorraad",
+ "Automatic spool change": "Automatisch van spoel wisselen",
+ "When a spool runs out, the same filament from another slot takes over": "Is een spoel leeg, dan gaat het verder met hetzelfde filament uit een andere plek",
+ "Applies to every AMS on this printer.": "Geldt voor elke AMS aan deze printer.",
+ "Detect air printing": "Printen in de lucht herkennen",
+ "Pauses when no filament comes out of the nozzle": "Pauzeert als er geen filament uit de nozzle komt"
 }

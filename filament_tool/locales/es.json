@@ -4941,5 +4941,17 @@
  "Pause, speed, temperatures, axes, calibration, skipping parts.": "Pausa, velocidad, temperaturas, ejes, calibración, omitir piezas.",
  "Pause from your dashboard, start the next print with a button.": "Pausa desde tu panel, inicia la siguiente con un botón.",
  "In developer mode any program in your home network can control it with the access code.": "En modo desarrollador, cualquier programa de tu red puede controlarla con el código de acceso.",
- "Not in use": "No se usa"
+ "Not in use": "No se usa",
+ "AMS settings": "Ajustes del AMS",
+ "Read when put in": "Leer al insertar",
+ "Reads the chip of a Bambu Lab spool as soon as it is in": "Lee el chip de una bobina de Bambu Lab en cuanto está dentro",
+ "Read when switched on": "Leer al encender",
+ "Reads all slots each time the printer starts": "Lee todas las ranuras cada vez que se enciende la impresora",
+ "Estimate what is left": "Estimar lo que queda",
+ "For Bambu Lab spools. PixxelSpool uses it for your storage": "Para bobinas de Bambu Lab. PixxelSpool lo usa para tu almacén",
+ "Automatic spool change": "Cambio automático de bobina",
+ "When a spool runs out, the same filament from another slot takes over": "Cuando se acaba una bobina, sigue el mismo filamento de otra ranura",
+ "Applies to every AMS on this printer.": "Se aplica a todos los AMS de esta impresora.",
+ "Detect air printing": "Detectar impresión en vacío",
+ "Pauses when no filament comes out of the nozzle": "Pausa cuando no sale filamento de la boquilla"
 }

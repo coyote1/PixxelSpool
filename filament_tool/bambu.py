@@ -849,7 +849,35 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
     return {"heat": heat, "fans": fans, "air_modes": modes, "air_mode": duct.get("modeCur") if modes else None,
             "speed": int(_f(p.get("spd_lvl"), 0) or 0), "dry": {m: v[:4] for m, v in DRY_PRESETS.items()},
             "options": print_options(p, printer), "calib": calib_steps(p, printer), "kvals": one_nozzle(p),
-            "skip": can_skip(p), "hotends": hotend_read(p)}
+            "skip": can_skip(p), "hotends": hotend_read(p), "ams": ams_settings(p, printer)}
+
+
+def ams_settings(p: dict, printer: str) -> list:
+    """The settings of the AMS (of all units of a printer at once), as Bambu Studio's "AMS settings" reads and offers them:
+    [{key, on}]. insert / power_on: reads the chips when a spool is put in / when the printer starts; remain: estimates what
+    is left; refill: goes on with the same filament from another slot; air: air print detection (there on the A1 only).
+    Newer firmware says it in "cfg", older in print.ams and home_flag. Only what the printer reports."""
+    a = p.get("ams") if isinstance(p.get("ams"), dict) else {}
+    if not _units(a):
+        return []
+    lite = not any(_measures(u, printer) for u in _units(a))       # an A1 can also have a real AMS
+    st = _ams_state(p)
+    show = {"insert": not lite, "power_on": True, "remain": not lite and not _fun_bit(p, 6, "fun2"), "refill": True,
+            "air": printer in AMS_LITE and lite and bool(_bits(p.get("home_flag"), 29))}
+    return [{"key": k, "on": bool(st[k])} for k in ("insert", "power_on", "remain", "refill", "air") if show[k] and st[k] is not None]
+
+
+def _ams_state(p: dict) -> dict:
+    """What the printer says about each setting of the AMS, None where it says nothing."""
+    a, hf = p.get("ams") if isinstance(p.get("ams"), dict) else {}, p.get("home_flag")
+    cfg = p.get("cfg") if isinstance(p.get("cfg"), str) and p.get("cfg") else None
+    if cfg:
+        out = {k: _bits(cfg, b, hexstr=True) for k, b in (("insert", 0), ("power_on", 1), ("remain", 17), ("refill", 18))}
+    else:
+        remain = a.get("calibrate_remain_flag")
+        out = {"insert": a.get("insert_flag"), "power_on": a.get("power_on_flag"),
+               "remain": remain if remain is not None else _bits(hf, 7), "refill": _bits(hf, 10)}
+    return {**out, "air": _bits(hf, 28)}
 
 
 def hotend_read(p: dict) -> Optional[dict]:
@@ -1226,7 +1254,8 @@ class BambuThread(threading.Thread):
         """Advanced control, with the commands Bambu Studio's device tab sends (JSON on newer firmware, G-code
         before). action: pause/resume/stop, speed {level 1-4}, temp {part nozzle/bed/chamber, nozzle, value},
         fan {fan 1-3, value 0-100}, airduct {mode}, extrude {nozzle, value -10/10}, load/unload {gid},
-        dry {ams, filament, temp, hours, soft}, dry_stop {ams}, slot_info {gid, + filament_setting()}, hotends."""
+        dry {ams, filament, temp, hours, soft}, dry_stop {ams}, slot_info {gid, + filament_setting()}, hotends,
+        ams_option {key, on}."""
         with self._lock:
             p = dict(self.raw.get("print") or {})
         dev = p.get("device") or {}
@@ -1339,6 +1368,20 @@ class BambuThread(threading.Thread):
             if opt["key"] == "auto_recovery":
                 return cmd(command="print_option", option=int(on), auto_recovery=on)
             return cmd(command="print_option", **{PRINT_OPTIONS[opt["key"]]: on})
+        if action == "ams_option":  # a setting of the AMS: only one it reports; the first three go together, the others as they are
+            key, on = a.get("key"), a.get("on")
+            if not isinstance(on, bool) or key not in {o["key"] for o in ams_settings(p, model_name(self._serial or ""))}:
+                raise ValueError("Invalid request")
+            if key in ("refill", "air"):
+                r = cmd(command="print_option", **{{"refill": "auto_switch_filament", "air": "air_print_detect"}[key]: on})
+            else:
+                now = {**_ams_state(p), key: on}
+                if now["insert"] is None or now["power_on"] is None:
+                    raise ValueError("The printer has not reported its state yet")
+                r = cmd(command="ams_user_setting", ams_id=-1, startup_read_option=bool(now["power_on"]),
+                        tray_read_option=bool(now["insert"]), calibrate_remain_flag=bool(now["remain"]))
+            self._soon = [time.time() + 1.5]        # its next full report says what applies now
+            return r
         if action == "calibrate":
             steps, can = a.get("steps"), calib_steps(p, model_name(self._serial or ""))
             if not isinstance(steps, list) or not steps or any(s not in can for s in steps):
