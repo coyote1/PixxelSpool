@@ -362,6 +362,8 @@ def listing() -> list:
         sha = f.stem
         n, last, bad = counts.get(sha, (0, None, 0))
         w = who.get(sha) or {"printers": [], "cost": {}}
+        if len(m.get("plates") or []) > 1 and "gcode_read" not in m:
+            m = _only_printable(f, m)
         pls = m.get("plates") or []
         for p in pls:
             p["cost"] = w["cost"].get(p.get("plate"), w["cost"].get(None) if len(pls) == 1 else None)

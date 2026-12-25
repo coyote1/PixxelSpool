@@ -321,6 +321,9 @@ def plan(entries: list, printers: list) -> dict:
             info["why"] = "The print file is no longer in the archive"
             continue
         pl = next((x for x in m.get("plates") or [] if x["plate"] == e["plate"]), None)
+        if pl is None and m.get("plates"):
+            info["why"] = "This plate is not in the print file"
+            continue
         minutes = float((pl or {}).get("minutes") or 0)
         same = [p for p in printers if fits(m.get("model"), p.get("model"))]
         cand = [p for p in same if _noz_fits(m.get("nozzles"), p.get("nozzles"))]

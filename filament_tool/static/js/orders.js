@@ -94,7 +94,7 @@ function drawBulk(draft) {
       <div class="bulkgrid">${lines.map((l) => `<label class="chk"><input type="checkbox" data-bl="${esc(l)}" ${bulkLine(l, c) ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div></details></div>`;
   $("#bulkI").dataset.ihelp = L("Bambu Lab often gives a discount from 4 spools on during a sale. The steps change from sale to sale: switch it on while one runs and adjust the steps. Recording an order then suggests the discounted prices, and the shopping list shows how many spools are missing for the next step.");
   const read = () => ({ on: $("#bulkOn").checked, per: "all",
-    tiers: c.tiers.map((t, i) => ({ n: parseInt(box.querySelector(`[data-bn="${i}"]`).value, 10) || 0, pct: parseFloat(String(box.querySelector(`[data-bp="${i}"]`).value).replace(",", ".")) || 0 })),
+    tiers: c.tiers.map((t, i) => ({ n: parseInt(box.querySelector(`[data-bn="${i}"]`).value, 10) || t.n, pct: parseFloat(String(box.querySelector(`[data-bp="${i}"]`).value).replace(",", ".")) || t.pct })),
     ...bulkPick() });
   const bulkPick = () => { const std = insights?.shopping?.bulk_lines || [], bl = [...box.querySelectorAll("[data-bl]")];
     if (!std.length) return { skip: c.skip || [], add: c.add || [] };      // not loaded yet: the choice stays as it is
@@ -103,8 +103,10 @@ function drawBulk(draft) {
   box.querySelectorAll("[data-bdel]").forEach((b) => (b.onclick = () => { const d = read(); d.tiers.splice(+b.dataset.bdel, 1); store(d); }));
   $("#bulkReset").onclick = () => store({ ...read(), tiers: [{ n: 4, pct: 25 }, { n: 6, pct: 35 }, { n: 10, pct: 43 }, { n: 14, pct: 47 }] });
   // every change is kept right away, as in the other settings
-  const store = async (d) => { await saveSettings({ bulk: d }); drawBulk(); drawInsights(); };
-  box.onchange = () => store(read());
+  const typing = () => document.activeElement?.matches("#bulkbox [data-bn], #bulkbox [data-bp]");
+  const store = async (d, stay) => { await saveSettings({ bulk: d }); if (!stay || !typing()) drawBulk(); drawInsights(); };
+  box.onchange = () => store(read(), true);      // whoever types on in the next field keeps it
+  box.onmousedown = (e) => { if (typing() && e.target.closest("button")) e.preventDefault(); };      // the field keeps the focus: drawing anew would take the button away under the tap
 }
 // shopping list: how many spools are missing for the next step (counts what is noted and not ordered yet)
 function bulkHint(list) {

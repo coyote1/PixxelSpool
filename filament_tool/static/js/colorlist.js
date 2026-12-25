@@ -1,12 +1,12 @@
 // a choice among colors or spools: with a search field, each with its color, the chosen one with a check mark.
 // choiceList(id, groups) gives the HTML: groups [{label, items: [{id, c (color or spool), t, s (second line), r (at the right)}]}]; the
 // value stands in the hidden field #id. More than one screenful of others stays behind the search.
-const clRow = (x, on) => `<button type="button" role="radio" tabindex="${on ? 0 : -1}" aria-checked="${on}" data-cv="${esc(x.id)}" data-cq="${esc(`${x.t} ${x.s || ""} ${x.r || ""}`.toLowerCase())}">${sw(x.c)}<span class="clt"><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ""}</span>${x.r ? `<span class="clr">${esc(x.r)}</span>` : ""}<i aria-hidden="true"></i></button>`;
+const clRow = (x, on, stop = on) => `<button type="button" role="radio" tabindex="${stop ? 0 : -1}" aria-checked="${on}" data-cv="${esc(x.id)}" data-cq="${esc(`${x.t} ${x.s || ""} ${x.r || ""}`.toLowerCase())}">${sw(x.c)}<span class="clt"><b>${esc(x.t)}</b>${x.s ? `<small>${esc(x.s)}</small>` : ""}</span>${x.r ? `<span class="clr">${esc(x.r)}</span>` : ""}<i aria-hidden="true"></i></button>`;
 function choiceList(id, groups, value = "") {
-  const gs = groups.filter((g) => g.items.length), n = gs.reduce((s, g) => s + g.items.length, 0);
+  const gs = groups.filter((g) => g.items.length), n = gs.reduce((s, g) => s + g.items.length, 0), none = !gs.some((g) => g.items.some((x) => String(x.id) === String(value)));
   return `<div class="clist"><input type="hidden" id="${id}" value="${esc(value)}">
     ${n > 6 ? `<label class="arcsearch">${icon("search")}<input type="search" data-clq placeholder="${esc(L("Search"))}" aria-label="${esc(L("Search"))}" autocomplete="off"></label>` : ""}
-    <div class="clbox" role="radiogroup">${gs.map((g) => `<div class="clgroup">${g.label && gs.length > 1 ? `<h5>${esc(g.label)}</h5>` : ""}${g.items.map((x) => clRow(x, String(x.id) === String(value))).join("")}</div>`).join("")}<p class="sub clnone" hidden>${esc(L("Nothing found"))}</p></div></div>`;
+    <div class="clbox" role="radiogroup">${gs.map((g) => `<div class="clgroup">${g.label && gs.length > 1 ? `<h5>${esc(g.label)}</h5>` : ""}${g.items.map((x) => clRow(x, String(x.id) === String(value), none && x === gs[0].items[0])).join("")}</div>`).join("")}<p class="sub clnone" hidden>${esc(L("Nothing found"))}</p></div></div>`;
 }
 // one row is chosen (or none, b = null): its value goes to the hidden field, and a window that waits for the choice locks its button without one
 function clSet(l, b) {

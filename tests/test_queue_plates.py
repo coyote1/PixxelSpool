@@ -61,6 +61,14 @@ info["plates"] = [{**info["plates"][0], "plate": n} for n in (1, 2, 3, 4)]
 info.pop("gcode_read", None)
 archive._write_meta(f, info)
 ok("an old entry is read once more: only plates with their G-code", [p["plate"] for p in archive.meta(old)["plates"]] == [2, 3] and archive._read_meta(f).get("gcode_read"))
+info["plates"] = [{**info["plates"][0], "plate": n} for n in (1, 2, 3, 4)]
+archive._write_meta(f, info)
+ok("the list of the archive counts them the same way", [[p["plate"] for p in x["plates"]] for x in archive.listing() if x["sha"] == old] == [[2, 3]])
+with db.session(write=True) as c:
+    c.execute("INSERT INTO queue (pos, sha, plate, copies) VALUES (0, ?, 1, 1)", (old,))
+said = [e for e in web.get("/api/queue").json()["entries"] if e["sha"] == old]
+ok("an entry whose plate has no G-code says why it waits", [e["why"] for e in said] == ["This plate is not in the print file"], said)
+queue()
 r = add(plates=[1, 2], sha="0" * 64)
 ok("file gone from the archive: the message says so", r.status_code == 409 and "no longer in the archive" in r.text, (r.status_code, r.text[:200]))
 

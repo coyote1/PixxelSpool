@@ -136,14 +136,14 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 @media (max-width: 700px) { .qadddlg:has(.plpick) .pshot { height: 150px; min-height: 0; aspect-ratio: auto; } }
 
 /* ---- windows: title and × stay at the top, the content passes under them; tabs that do not fit fade out */
-.dlg.orderdlg.ordnew:not(.ordarcdlg) > .sheetx + h3 { position: sticky; top: -22px; z-index: 4; margin: -22px -22px 6px; padding: 22px 66px 12px 22px; background: linear-gradient(var(--card) 72%, transparent); } .dlg.orderdlg.ordnew:not(.ordarcdlg) > .sheetx { z-index: 6; }
+.dlg.orderdlg.ordnew:not(.ordarcdlg) > .sheetx + h3 { position: sticky; top: -22px; z-index: 4; margin: -22px -22px 6px; padding: 22px 66px 12px 22px; background: linear-gradient(var(--card) calc(100% - 12px), transparent); } .dlg.orderdlg.ordnew:not(.ordarcdlg) > .sheetx { z-index: 6; }
 @media (max-width: 760px) { .dlg.orderdlg.ordnew:not(.ordarcdlg) > .sheetx + h3 { top: -18px; margin: -18px -14px 6px; padding: 18px 62px 12px 14px; } }
 .wintabs.cutr { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent); } .wintabs.cutl { -webkit-mask: linear-gradient(90deg, transparent, #000 44px); mask: linear-gradient(90deg, transparent, #000 44px); }
 .wintabs.cutl.cutr { -webkit-mask: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
 
 /* ---- prices and discount steps: the value stands in its row, a tap changes it */
 .optwin .optgrid.prices input, .optwin .bulktiers input { min-height: 36px; padding: 4px 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: right; font-size: 16px; font-variant-numeric: tabular-nums; } .optwin .optgrid.prices > .inline { gap: 4px; color: var(--quiet); }
-.optwin :is(.optgrid.prices, .bulktiers) input:focus { outline: 0 !important; color: var(--accent-ink); } .optwin .optgrid.prices > .inline:has(input:focus) { box-shadow: 0 2px 0 -.500px var(--accent); }
+.optwin .optgrid.prices input.unsaved { color: var(--bad); text-decoration: underline dotted; text-underline-offset: 3px; } .optwin :is(.optgrid.prices, .bulktiers) input:focus { outline: 0 !important; color: var(--accent-ink); } .optwin .optgrid.prices > .inline:has(input:focus) { box-shadow: 0 2px 0 -.500px var(--accent); }
 .optwin .bulktiers { display: block; padding: 0; border: 0; } .optwin .bulktiers .optrow { min-height: 48px; padding: 4px 8px 4px 14px; border-top: 1px solid var(--line); } .optwin .bulktiers .btfrom input { width: 34px; text-align: center; font-weight: 600; }
 .optwin .bulktiers .inline { display: flex; align-items: center; gap: 4px; padding: 0; color: var(--quiet); } .optwin .bulktiers .inline input { width: 52px; } .optwin .bulktiers .inline button { flex: none; width: 36px; min-height: 36px; margin: 0 0 0 4px; padding: 0; background: none; color: var(--quiet); font-size: 18px; }
 .parceldlg > .formcard { margin-top: 14px; }
@@ -180,4 +180,4 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 /* ---- history for troubleshooting */
 .logbar { gap: 8px; } .logbug { margin-top: 14px; } #logtool > .sub { font-size: 13.5px; line-height: 1.45; } #logtool .logbox:empty { display: none; } #logtool .logbar input { min-height: 36px; border-color: transparent; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; }
 @media (max-width: 560px) { #loglvl { width: 100%; } #loglvl button { flex: 1 1 auto; } .logbar input { flex: 1 1 100%; } .logbar > :is(button, a.btn) { flex: 1 1 0; } }
-.logbar > a.btn { text-align: center; } .logbar > :is(button, a.btn) { min-height: 36px; box-sizing: border-box; border-color: transparent; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }
+.logbar > a.btn { text-align: center; justify-content: center; } .logbar > :is(button, a.btn) { min-height: 36px; box-sizing: border-box; border-color: transparent; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }

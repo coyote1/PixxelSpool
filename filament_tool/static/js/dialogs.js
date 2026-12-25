@@ -134,6 +134,7 @@ function winOpen(wrap, box, o = {}) {
   const key = (e) => {
     if (!wrap.isConnected) return off();
     if (winTop() !== wrap) return;      // a window on top of this one has the keys
+    if (e.key === "Escape" && e.target._undo?.()) { e.preventDefault(); e.stopPropagation(); return; }      // first back to what the field held
     if (e.key === "Escape") { if (!document.querySelector("body > .pickmenu")) { e.preventDefault(); e.stopPropagation(); o.esc?.(); } return; }
     if (e.key !== "Tab") return o.key?.(e);
     const at = document.activeElement; if (e.altKey || e.ctrlKey || e.metaKey || winAside(at)) return;

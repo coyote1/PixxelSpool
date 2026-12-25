@@ -245,7 +245,7 @@ function drawQueue() {
       </span>
       <span class="qside">
         ${(e.ready || e.held) && !sending && !own ? `<button type="button" class="${e.ready ? "primary " : ""}small" data-qa="start">${L("Start")}</button>` : ""}
-        <span class="qbtns">${canPlan(e) && !sending ? `<button type="button" class="small icon${e.start_at ? " on" : ""}" data-qa="plan" title="${esc(planLabel(e))}" aria-label="${esc(planLabel(e))}">${icon("clock")}</button>` : ""}<button type="button" class="small icon" data-qa="more" aria-haspopup="menu" title="${esc(L("More"))}" aria-label="${esc(L("More"))}">${DOTS_SVG}</button></span>
+        <span class="qbtns">${canPlan(e) && !sending ? `<button type="button" class="small icon${e.start_at ? " on" : ""}" data-qa="plan" data-qm="${esc(e.id)}" title="${esc(planLabel(e))}" aria-label="${esc(planLabel(e))}">${icon("clock")}</button>` : ""}<button type="button" class="small icon" data-qa="more" data-qm="${esc(e.id)}" aria-haspopup="menu" title="${esc(L("More"))}" aria-label="${esc(L("More"))}">${DOTS_SVG}</button></span>
       </span>
       ${note(plan, plan && !e.late && !e.occupied ? act("clear", L("It is empty")) : "")}${note(pb ? esc(planProblem(pb, !!e.start_at)) : "", probBtn)}${note(warn.map(esc).join(" · "), shop.length ? act("shop", L("Put on the shopping list")) : "")}</li>`;
   };

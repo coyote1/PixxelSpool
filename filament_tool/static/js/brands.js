@@ -78,6 +78,7 @@ function brandTagHelp() {
 // a line of another brand, in a window: one card for what it is, one for what its spools weigh and cost, one for the rest
 function brandLine(f) {
   const d = brandData, first = !f.id && !d.lines.length;      // the very first own line: explain stickers once
+  let typed = false;      // then a tap beside the window does not throw it away
   const row = (t, field, hint = "") => `<label class="optrow"><span>${t}${hint ? `<small class="ohint">${hint}</small>` : ""}</span>${field}</label>`, unit = (field, u) => `<span class="inline">${field} ${u}</span>`;
   const { wrap, close } = winFrame("orderdlg ordnew ordsmall brandwin", `<h3>${f.id ? esc(f.name) : L("Add line")}</h3>
     <div class="optcard formcard">
@@ -94,8 +95,8 @@ function brandLine(f) {
       ${row(L("Shop link (optional)"), `<input id="bfShop" type="url" autocomplete="off" value="${esc(f.shop_url || "")}" placeholder="https://…">`)}
       <div class="optrow"><span>${L("Count empty spools")}<small class="ohint" id="bfCountSub">${esc(countSub(!!f.count_empty))}</small></span><label class="tgl"><input type="checkbox" role="switch" id="bfCount"${f.count_empty ? " checked" : ""} aria-label="${esc(L("Count empty spools"))}"><span class="tglui" aria-hidden="true"></span></label></div></div>
     <div class="actions"><span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" id="bfSave">${L("Save")}</button></div>`,
-    { x: true, key: (e) => { if (e.key === "Enter" && e.target.matches("input:not([type=checkbox])")) { e.preventDefault(); wrap.querySelector("#bfSave").click(); } } });
-  const $w = (id) => wrap.querySelector(id);
+    { x: true, keep: () => typed, key: (e) => { if (e.key === "Enter" && e.target.matches("input:not([type=checkbox])")) { e.preventDefault(); wrap.querySelector("#bfSave").click(); } } });
+  const $w = (id) => wrap.querySelector(id); wrap.addEventListener("input", () => { typed = true; });
   if (!f.id && matchMedia("(hover: hover)").matches) $w("#bfBrand").focus({ preventScroll: true });
   $w("#bfCount").onchange = (e) => { $w("#bfCountSub").textContent = countSub(e.target.checked); };
   $w("#bfSave").onclick = onceAtATime(async () => {
