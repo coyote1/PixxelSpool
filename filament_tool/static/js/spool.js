@@ -81,7 +81,7 @@ function restOf(s) {
   const full = s.weight_g || s.net_g || 1000, pct = spoolPct(s);   // an unopened spool counts as full
   const wnet = s.measured_g != null ? Math.max(0, s.measured_g - (s.spool_g ?? SET().spool_g_default ?? 250)) : null;
   const wpct = wnet == null ? null : Math.min(100, wnet * 100 / full), still = wpct != null && (s.weighed && s.remain_pct != null ? Math.abs(s.remain_pct - wpct) < .06 : pct === Math.round(wpct));
-  const g = pct == null ? null : still ? wnet : Math.round(full * (s.weighed && s.remain_pct != null ? s.remain_pct : pct) / 100);
+  const g = pct == null ? null : still ? wnet : Math.round(full * (s.remain_pct != null ? heldPct(s) : pct) / 100);
   return { full, pct, wnet, g };
 }
 async function editPrice(s) {
@@ -352,12 +352,12 @@ async function spoolAction(s, act, sure = false) {
         <span class="wm-gross">${esc(scales().some(scaleReady) ? L("Put the spool on a scale and enter the weight, or hang it on the PixxelScale.") : L("Put the spool on the scale and enter the weight."))}${scales().filter(scaleReady).map((c) => `<button type="button" class="scaletake" data-scaletake="${esc(c.id)}" hidden></button>`).join("")}<span class="dlgnote">${esc(L("The empty spool weight is subtracted: {0} g. Full spool: {1} g of filament.", tare, net).replace(/(\d) g\b/g, "$1\u00a0g"))}</span>
         ${noTare ? `<span class="dlgnote warnnote">${esc(L("No empty spool weight is set for {0}, so {1} g is assumed. The result can be off by quite a bit.", s.line, tare))}</span>` : ""}</span>
         <span class="wm-net">${esc(L("Enter how much filament is left, e.g. as the slicer shows it."))}<span class="dlgnote">${esc(L("Full spool: {0} g of filament.", net))}</span></span>${amsTag(s) ? `<span class="dlgnote">${esc(L("From then on this weight counts instead of the rough reading of the AMS, and PixxelSpool subtracts every print."))}</span>` : ""}`,
-        { title: `${s.line} ${cname(s)}`, html: true, ok: L("Apply"), input: { type: "number", inputmode: "numeric", placeholder: WUNIT() === "oz" ? "22.6" : L("e.g. 640"), suffix: WSYM() },
+        { title: `${s.line} ${cname(s)}`, html: true, ok: L("Apply"), input: { type: "number", inputmode: WUNIT() === "oz" ? "decimal" : "numeric", placeholder: "", suffix: WSYM() },
           extra: noTare ? [{ label: L("Enter empty spool weight"), value: { tare: true } }] : [] });
       const dlg = document.body.lastElementChild, show = () => {
         dlg.querySelectorAll("[data-wm]").forEach((b) => b.classList.toggle("on", b.dataset.wm === mode));
         dlg.querySelector(".wm-gross").hidden = mode !== "gross"; dlg.querySelector(".wm-net").hidden = mode !== "net";
-        const f = dlg.querySelector("#dlginput"); f.placeholder = mode === "net" ? (WUNIT() === "oz" ? "10.5" : L("e.g. 300")) : (WUNIT() === "oz" ? "22.6" : L("e.g. 640")); f.focus();
+        const f = dlg.querySelector("#dlginput"); f.placeholder = mode === "net" ? (WUNIT() === "oz" ? "10.5".replace(".", DEC()) : L("e.g. 300")) : (WUNIT() === "oz" ? "22.6".replace(".", DEC()) : L("e.g. 640")); f.focus();
         const tb = dlg.querySelector("[data-dx]"); if (tb) tb.hidden = mode !== "gross";
       };
       dlg.querySelectorAll("[data-wm]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); mode = b.dataset.wm; setPref("weighMode", mode); show(); }));

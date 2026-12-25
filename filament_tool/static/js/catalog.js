@@ -4,7 +4,8 @@ const CAT_HUES = ["white", "grey", "black", "red", "orange", "yellow", "green", 
 function drawCatalog() {
   if (!catalogData) return;
   // #81: one status filter (all / in stock / missing / on the list / on the way / below minimum), material, search
-  const onlyOwned = $("#onlyowned").checked && catalogData.some((l) => l.owned), cst = catFilter.state, mat = catFilter.mat, q = catFilter.q.trim().toLowerCase(), hue = catFilter.view === "hue";
+  const mine = (l) => l.products.some((p) => p.owned);      // not l.owned: it leaves out what is no longer sold
+  const onlyOwned = $("#onlyowned").checked && catalogData.some(mine), cst = catFilter.state, mat = catFilter.mat, q = catFilter.q.trim().toLowerCase(), hue = catFilter.view === "hue";
   const showDisc = !!SET().show_discontinued; $("#showdisc").checked = showDisc;
   const mats = [...new Set(catalogData.map(catMat))].sort();
   const ms = $("#catmat"), mh = `<option value="">${esc(L("All materials"))}</option>` + mats.map((m) => `<option value="${esc(m)}"${m === mat ? " selected" : ""}>${esc(m)}</option>`).join("");
@@ -16,7 +17,7 @@ function drawCatalog() {
   // discontinued colors: hidden unless switched on (or you still have a spool of them)
   const cand = (l) => l.products.filter((p) => (!p.discontinued || showDisc || p.owned)
     && (!q || `${l.line} ${cname(p)} ${p.name_en || ""} ${p.bambu_no || ""}`.toLowerCase().includes(q)));
-  const linesFor = (c) => catalogData.filter((l) => (!onlyOwned || l.owned || q || ["list", "way", "below"].includes(c)) && (!mat || catMat(l) === mat));
+  const linesFor = (c) => catalogData.filter((l) => (!onlyOwned || mine(l) || q || ["list", "way", "below"].includes(c)) && (!mat || catMat(l) === mat));
   document.querySelectorAll("#catstate [data-cst]").forEach((b) => {
     const c = b.dataset.cst, n = linesFor(c).reduce((a, l) => a + cand(l).filter(TEST[c]).length, 0);
     let s = b.querySelector(".ccnt"); if (!s) b.append(s = Object.assign(document.createElement("span"), { className: "ccnt" }));
@@ -42,7 +43,7 @@ function drawCatalog() {
     for (const l of linesFor(cst)) for (const p of cand(l)) { const k = colsOf(p).length ? [8, 0, 0] : tidyHue(p.hex, p.name_en || ""), f = k[0] === 8 ? "multi" : tidyFam(k); (by[f] = by[f] || []).push([k, p]); }
     groups = CAT_HUES.filter((f) => by[f]).map((f) => { const ps = by[f].sort((a, b) => a[0][0] - b[0][0] || a[0][1] - b[0][1] || a[0][2] - b[0][2]).map((x) => x[1]), act = ps.filter((p) => !p.discontinued);
       return { id: "hue:" + f, title: famName(f), prods: ps, act, total: act.length, owned: act.filter((p) => p.owned).length }; });
-  } else groups = linesFor(cst).map((l) => ({ id: l.line, title: l.line, info: l.info, prods: cand(l), act: l.products.filter((p) => !p.discontinued), total: l.total, owned: l.owned, complete: l.complete && !l.brand }));
+  } else groups = linesFor(cst).map((l) => ({ id: l.line, title: l.line, info: l.info, prods: cand(l), act: l.products.filter((p) => !p.discontinued), total: l.total, owned: l.owned, complete: l.complete && l.total > 0 && !l.brand }));
   groups = groups.map((g) => ({ ...g, show: g.prods.filter(TEST[cst]) })).filter((g) => g.show.length);
   const canFold = !cst && !q, shut = (g) => canFold && catShut.has(g.id);       // a search or filter shows its hits, folded or not
   patchHtml($("#catlines"), groups.map((g) => {
@@ -51,7 +52,7 @@ function drawCatalog() {
     const pc = (n) => (100 * n / Math.max(1, g.total)).toFixed(2) + "%", open = !shut(g);
     const leg = [[g.owned, "b-stock", L("in stock")], [way, "b-way", L("on the way")], [lst, "b-list", L("on the list")],
       [g.total - g.owned - way - lst, "b-rest", L("missing")]].filter((x) => x[0] > 0);
-    return `<div class="catline${open ? "" : " shut"}"><h3${canFold ? ` data-catfold="${esc(g.id)}"` : ""}><span${canFold ? " " + KEYS : ""}>${esc(g.title)}</span>${g.info ? `<button class="small linfo" data-linfo="${esc(g.title)}" title="${esc(L("About {0}", g.title))}" aria-label="${esc(L("About {0}", g.title))}">i</button>` : ""}<span class="sub"${g.complete ? ` title="${esc(T("complete"))}"` : ""}>${g.complete ? "✓\u00a0" : ""}${T("colorsOf", g.owned, g.total)}</span>${
+    return `<div class="catline${open ? "" : " shut"}"><h3${canFold ? ` data-catfold="${esc(g.id)}"` : ""}><span${canFold ? " " + KEYS : ""}>${esc(g.title)}</span>${g.info ? `<button class="small linfo" data-linfo="${esc(g.title)}" title="${esc(L("About {0}", g.title))}" aria-label="${esc(L("About {0}", g.title))}">i</button>` : ""}<span class="sub"${g.complete ? ` title="${esc(T("complete"))}"` : ""}>${g.complete ? "✓\u00a0" : ""}${g.total ? T("colorsOf", g.owned, g.total) : esc(L("no longer available"))}</span>${
       canFold ? `<button type="button" class="catchev" aria-expanded="${open}" aria-label="${esc(g.title)}">${CHEV}</button>` : ""}</h3>
       <div class="bar segbar" title="${esc(leg.map((x) => x[0] + " " + x[2]).join(" · "))}"><i class="b-stock" style="width:${pc(g.owned)}"></i><i class="b-way" style="width:${pc(way)}"></i><i class="b-list" style="width:${pc(lst)}"></i></div>${
       !open ? "" : `${way || lst ? `<div class="barleg">${leg.map((x) => `<span class="${x[1]}"><i></i>${x[0]} ${esc(x[2])}</span>`).join("")}</div>` : ""}<div class="colors">${g.show.map(tile).join("")}</div>`}</div>`;

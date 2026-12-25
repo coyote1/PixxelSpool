@@ -433,7 +433,7 @@ def _print(conn: sqlite3.Connection, r) -> dict:
 def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str = "", pid: int = 0, offset: int = 0, limit: int = 60,
             star: bool = False, tags: Optional[list] = None) -> dict:
     """The history (Jobs › Prints): recorded prints, newest first, in parts of limit, with the sums of all that match.
-    q: every word has to be in the name, project, printer, a tag or a filament; sha: the prints of one file; pid: one
+    q: every word has to be in the name, project, printer, a tag or a filament, or q is a project in quotes: just its prints; sha: the prints of one file; pid: one
     print; star, tags (ids): only those marked like that (marks.py)."""
     from . import archive, marks
     w, a = _pf(printer)
@@ -446,6 +446,9 @@ def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str =
     if star or tags:
         rows = [r for r in rows if marks.fits(mark.get(marks.key_of(r)), star, tags or [])]
     first, words = _first_printer(), str(q or "").lower().split()
+    proj = str(q or "").strip()
+    if len(proj) > 2 and proj[0] == proj[-1] == '"' and any(r["project"] == proj[1:-1] for r in rows):    # Statistics > Projects leads here with exactly this project
+        rows, words = [r for r in rows if r["project"] == proj[1:-1]], []
     if words:
         text = {r["id"]: " ".join(str(r[k] or "") for k in ("brand", "line", "color_name", "name_en", "name_de")) for r in conn.execute(SPOOL_SELECT)}
 
@@ -512,9 +515,9 @@ def price_history(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999") 
 
 
 def projects(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999", printer: str = "") -> list:
-    """All projects with their prints counted together, newest first. cost is None if a print has no cost."""
+    """All projects with their prints counted together, newest first. cost: of the prints with a price, unpriced: how many have none (the sum is a minimum then)."""
     w, a = _pf(printer)
-    return [{"name": r["project"], "count": r["n"], "grams": round(r["g"] or 0), "cost": round(r["c"], 2) if r["c"] is not None and not r["unknown"] else None,
+    return [{"name": r["project"], "count": r["n"], "grams": round(r["g"] or 0), "cost": round(r["c"], 2) if r["c"] is not None else None, "unpriced": r["unknown"],
              "kwh": round(r["kwh"], 3) if r["kwh"] else None, "power": round(r["pw"], 2) if r["pw"] else None, "first": r["first"], "last": r["last"]}
             for r in conn.execute("SELECT project, COUNT(*) AS n, SUM(grams) AS g, SUM(cost) AS c, SUM(kwh) AS kwh, SUM(power_cost) AS pw, "
                                   "SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unknown, MIN(ts) AS first, MAX(ts) AS last "

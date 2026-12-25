@@ -66,7 +66,6 @@
  "A slot holds another material than the print file asks for": "Una ranura tiene un material distinto al del archivo de impresión",
  "A spool is already assigned to this AMS slot": "Ya hay una bobina asignada a esta ranura del AMS",
  "A spool of it is on the way.": "Una bobina ya está en camino.",
- "A spool of this type is already in storage, and there is no reserve for further spools.": "Ya hay una bobina de este tipo en el almacén y no hay reserva para más bobinas.",
  "A spool of {0} is already on {1}. Each color has one place in the storage, more spools go in the reserve.": "Ya hay una bobina de {0} en {1}. Cada color tiene un hueco en el almacén, las demás bobinas van a la reserva.",
  "A stock check is running. Finish or cancel it first.": "Hay una revisión de inventario en curso. Termínala o cancélala primero.",
  "A storage is any place where your spools have a fixed spot: a cabinet, a shelf unit, a rod on the wall or a stack of boxes. You choose the name.": "Un almacén es cualquier sitio donde tus bobinas tienen un lugar fijo: un armario, una estantería, una barra en la pared o una pila de cajas. El nombre lo eliges tú.",
@@ -2277,7 +2276,7 @@
  "Tap a slot to remove it, make it a dry box or keep it for one material.": "Toca un hueco para quitarlo, convertirlo en caja seca o reservarlo para un material.",
  "Tap a spool to see its details, or to put it back into storage if it was marked empty by mistake.": "Toca una bobina para ver sus detalles o para devolverla al almacén si se marcó como vacía por error.",
  "Tap a spool, then the slot where it should go. A spool there swaps.": "Toca una bobina y luego el hueco donde debe ir. Si hay otra, se intercambian.",
- "Tap spools to select them": "Toca las bobinas para seleccionarlas",
+ "Tap spools to select them": "Toca las bobinas",
  "Tap the slot where {0} lies": "Toca el hueco donde está {0}",
  "Tap to rename": "Toca para renombrar",
  "Tap to set it up": "Toca para configurarlo",
@@ -5108,5 +5107,12 @@
  "Hour": "Hora",
  "Minute": "Minuto",
  "It only starts when the printer is free and the right filament is loaded. Otherwise you get a message.": "Solo empieza si la impresora está libre y el filamento correcto está cargado. Si no, recibes un mensaje.",
- "Done about": "Listo aprox."
+ "Done about": "Listo aprox.",
+ "This color is already in storage, and there is no reserve for further spools. In the storage settings you can add a reserve or allow several spools of a color.": "Este color ya está en el almacén y no hay reserva para más bobinas. En los ajustes del almacén puedes añadir una reserva o permitir varias bobinas del mismo color.",
+ "Add a spool": "Añadir una bobina",
+ "It all starts here: add a spool by hand. Bambu Lab spools in the AMS are recognized automatically.": "Todo empieza aquí: añade una bobina a mano. PixxelSpool reconoce por sí solo las bobinas de Bambu Lab en el AMS.",
+ "Put your spools into storage": "Guarda tus bobinas",
+ "Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.": "PixxelSpool reconoce por sí solo las bobinas de Bambu Lab en el AMS. Las demás las añades a mano: elige línea y color, PixxelSpool busca un hueco.",
+ "The AMS does not have the right material for every filament. Tap Start and choose the slots.": "El AMS no tiene el material adecuado para todos los filamentos. Pulsa «Iniciar» y elige los huecos.",
+ "The colors do not match the AMS. Tap Start and choose the slots.": "Los colores no coinciden con el AMS. Pulsa «Iniciar» y elige los huecos."
 }

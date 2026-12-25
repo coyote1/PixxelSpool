@@ -201,7 +201,7 @@ def propose_slot(conn: sqlite3.Connection, product_id: int) -> tuple:
     try:
         return reserves.reserve_slot(conn, home, line), 0
     except InventoryError:
-        raise InventoryError("A spool of this type is already in storage, and there is no reserve for further spools.")
+        raise InventoryError("This color is already in storage, and there is no reserve for further spools. In the storage settings you can add a reserve or allow several spools of a color.")
 
 
 def slot_choices(conn: sqlite3.Connection, product_id: int, line: str, foreign: bool = False) -> list:

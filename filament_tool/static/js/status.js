@@ -149,7 +149,7 @@ function drawStats() {
   const rank = { ok: 2, warn: 1 }, readers = [showWired ? wired : null, wrl, ...scl].filter(Boolean);
   const bestReader = readers.reduce((a, b) => (!a || (rank[b.className] || 0) > (rank[a.className] || 0) ? b : a), null);
   const lines = [bestReader, pr.className && hasPrinter() ? pr : null].filter(Boolean);
-  const bad = lines.some((x) => x.className === "bad") || ha.classList.contains("bad");
+  const bad = !!connectLive.lost || lines.some((x) => x.className === "bad") || ha.classList.contains("bad");
   const ok = !bad && lines.every((x) => x.className === "ok");
   const warn = !bad && !ok && lines.some((x) => x.className === "warn");
   // occupancy: the bar stays green (a full storage is nothing bad), only the number turns amber from 70 % and red from 90 %
@@ -164,9 +164,9 @@ function drawStats() {
   const body = `<div class="capsec"><div class="caprow"><b>${L("Storage")}</b><span class="sub">${L("{0} of {1} slots", s.cabinet_used, s.cabinet_slots)} · <b class="cap-${lvl}">${pct} %</b></span></div>${capBar("big")}${s.cabinet_locked ? `<p class="sub caplock">${LOCK_ICO}${esc(Lp(s.cabinet_locked, "{0} empty slot is locked", "{0} empty slots are locked"))}</p>` : ""}
       <div class="capnums">${nums.map(([n, t]) => `<span><b>${n}</b><span class="sub">${esc(t)}</span></span>`).join("")}</div>
       ${s.unscanned ? `<p class="sub"><a href="#" class="statlink" data-unscanned>${esc(Lp(s.unscanned, "{0} spool not scanned yet", "{0} spools not scanned yet"))} ›</a></p>` : ""}</div>
-    <ul class="conns">${hasPrinter() ? conn(L("Printer"), pr, onOff(pr)) : ""}${showWired ? conn(L("Reader on a cable"), wired) : ""}${wrl ? conn(L("NFC wireless reader"), wrl) : ""}${scl.map((c) => conn(c.name, c)).join("")}${notSetUp(overview.ha) ? "" : conn("Home Assistant", ha)}${rm ? conn(L("Remote access"), rm, L(rm.className === "ok" ? "on" : rm.className === "bad" ? "Error" : "off") + (rs.https && rm.className === "ok" ? " · HTTPS" : "")) : ""}</ul>${verRow()}`;
+    <ul class="conns">${connectLive.lost ? conn(T("offline"), { className: "bad" }, L("as of {0}", fmtTime(connectLive.lost))) : `${hasPrinter() ? conn(L("Printer"), pr, onOff(pr)) : ""}${showWired ? conn(L("Reader on a cable"), wired) : ""}${wrl ? conn(L("NFC wireless reader"), wrl) : ""}${scl.map((c) => conn(c.name, c)).join("")}${notSetUp(overview.ha) ? "" : conn("Home Assistant", ha)}${rm ? conn(L("Remote access"), rm, L(rm.className === "ok" ? "on" : rm.className === "bad" ? "Error" : "off") + (rs.https && rm.className === "ok" ? " · HTTPS" : "")) : ""}`}</ul>${verRow()}`;
   const wasOpen = st.classList.contains("open");
-  const dot = bad ? "bad" : ok ? "ok" : warn ? "warn" : "", why = dot === "ok" ? L("connected") : dot && lines.find((x) => x.className === dot)?.textContent || (bad ? L("Error") : "");      // the color of the dot in words
+  const dot = bad ? "bad" : ok ? "ok" : warn ? "warn" : "", why = connectLive.lost ? T("offline") : dot === "ok" ? L("connected") : dot && lines.find((x) => x.className === dot)?.textContent || (bad ? L("Error") : "");      // the color of the dot in words
   st.innerHTML = `<button class="statsfold" aria-expanded="${wasOpen}"><i class="dot ${dot}"></i>${L("Status")}${why ? `<span class="vh">, ${esc(why)}</span>` : ""} <span class="chev" aria-hidden="true">›</span></button>
     <div class="statsbody">${body}</div>`;
   st.querySelector(".statsfold").onclick = (e) => { e.stopPropagation(); $("#bell").classList.remove("open"); st.classList.toggle("open"); e.currentTarget.setAttribute("aria-expanded", st.classList.contains("open")); fitPop(st.querySelector(".statsbody")); };   // one menu at a time

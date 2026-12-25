@@ -14,8 +14,29 @@ async function setLang(l) {
   try {
     await api("api/settings", { method: "PUT", body: { lang: l } });
     if (wiz.open) try { sessionStorage.setItem("wizStep", String(wiz.i)); } catch (e) {}   // reopen it after the reload
-    location.reload();
+    langReload();
   } catch (e) { toast(e.message); }
+}
+// loaded anew for the language: back on the page that was open (news.js refresh)
+function langReload() {
+  try { sessionStorage.setItem("langView", view === "tools" ? `tools:${optCat}` : view); } catch (e) {}
+  location.reload();
+}
+function langBack() {
+  let v = ""; try { v = sessionStorage.getItem("langView") || ""; sessionStorage.removeItem("langView"); } catch (e) {}
+  const [name, cat] = v.split(":"); if (!name || name === view || !document.getElementById(name)) return;
+  showView(name); if (cat) { optCat = cat; drawOptNav(); filterOpts(); }
+}
+// changed on another device: this page follows as soon as nobody is in the middle of something here
+function followLang() {
+  clearTimeout(followLang.t);
+  const l = overview?.settings?.lang; if (l === LANG) try { sessionStorage.removeItem("langTried"); } catch (e) {}
+  if (!l || l === LANG || !LANG_NAMES.some(([k]) => k === l) || followLang.off) return;
+  try { if (sessionStorage.getItem("langTried") === l) { sessionStorage.removeItem("langTried"); followLang.off = true; return; } } catch (e) { return; }      // loaded for it already, and it is still another one: not again and again
+  const typing = document.activeElement?.matches("input, textarea, select");
+  if (typing || panel || pick || deliv || wiz.open || SORT.on || batch?.active || audit?.active || busyForAsk() || cabOpenEdits() || document.body.classList.contains("selecting")) { followLang.t = setTimeout(followLang, 3000); return; }
+  try { sessionStorage.setItem("langTried", l); } catch (e) {}
+  langReload();
 }
 document.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => setLang(b.dataset.lang)));
 if ($("#langsel")) $("#langsel").onchange = (e) => setLang(e.target.value);

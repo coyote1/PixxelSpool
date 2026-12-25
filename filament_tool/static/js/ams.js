@@ -58,7 +58,7 @@ function drawJob() {
     const head = who + (j.active ? `${nm}${j.progress != null ? ` · ${Math.round(j.progress)} %` : ""}${rest}${layer}` : L("Last print"));
     return `<div class="jobblock"><b>${head}</b><div class="sub">${L("Filament-Check")}</div><ul class="shop">${j.rows.map((r) => {
       const sp = r.spool;
-      const what = sp ? title(sp) : esc(r.label || "?");
+      const what = sp ? title(sp) : esc(r.label === "Empty" ? L("Empty") : r.label || "?");
       const spare = r.spare ? `<br><span class="sub">${L("Spare:")} <b>${esc(r.spare.slot_id ?? "–")}</b>${r.spare.in_cabinet ? "" : " (" + L("reserve") + ")"}</span>`
         : isBad(r) && sp ? `<br><span class="sub">${L("No spare spool in storage")}</span>` : "";
       return `<li class="job-${r.state}" ${r.spare ? `data-spool="${r.spare.id}"` : ""}><span class="jobst">${ST[r.state][0]}</span>

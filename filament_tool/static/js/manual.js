@@ -61,7 +61,9 @@ async function manPrefill() {
   // the line's standard price (Statistics) as suggestion; a price the user typed is kept
   const inp = $("#manPrice"), pid = $("#manColor").value;
   if (!pid || (inp.value.trim() && inp.dataset.auto !== inp.value)) return;
-  try { const r = await api(`api/prices/last/${pid}?standard=1`); inp.value = r.price != null ? priceStr(r.price) : ""; inp.dataset.auto = inp.value; }
+  const was = inp.value;
+  try { const r = await api(`api/prices/last/${pid}?standard=1`); if (inp.value !== was || $("#manColor").value !== pid) return;      // typed meanwhile, or another color by now
+    inp.value = r.price != null ? priceStr(r.price) : ""; inp.dataset.auto = inp.value; }
   catch (e) { /* no suggestion */ }
 }
 $("#manAdd").onclick = async (ev) => {

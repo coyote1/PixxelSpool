@@ -87,6 +87,9 @@ def search(conn: sqlite3.Connection, q: str) -> dict:
         "SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id "
         f"WHERE {hit(prod)} AND NOT EXISTS (SELECT 1 FROM spools s WHERE s.product_id = p.id "
         "AND s.status != 'empty') ORDER BY l.name, p.bambu_no LIMIT 30", args(prod))]
+    # "S-3-4" typed where the places are called S-3-04 (ten or more beside each other)
+    if not spools and not missing and (m := re.fullmatch(r"\s*(\S+-\d+-)(\d)\s*", q)):
+        return search(conn, f"{m.group(1)}0{m.group(2)}")
     return {"spools": spools, "missing": missing}
 
 
