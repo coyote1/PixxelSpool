@@ -20,7 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import auth, bambu, creditbook, db, host, insights, logic, offsite, queries, scanning, settings, stats, zips
+from .. import auth, bambu, creditbook, db, host, insights, logic, offsite, queries, scales, scanning, settings, stats, zips
 from ..live import broadcast, printers
 from ..web import Body, Router, to_json
 from . import audit, machines, scans, signin
@@ -63,6 +63,7 @@ def reset(payload: dict = Body()):
     backup = db.backup("before-reset")
     with db.session() as conn:
         n = scanning.reset_storage(conn)
+    scales.forget()
     broadcast({"type": "changed"})
     return {"removed": n, "backup": backup.name}
 
@@ -396,6 +397,7 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         raise logic.InventoryError("The settings in the backup are damaged")
     finally:
         os.unlink(tmp)
+    scales.forget(every=True)
     # OPT-1: a stock check or bulk inventory of the state before does not fit the restored one: both end
     if audit.walk["active"]:
         audit.fresh()

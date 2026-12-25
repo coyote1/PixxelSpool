@@ -187,7 +187,7 @@ def swap_with_cabinet(conn: sqlite3.Connection, spool_id: int) -> dict:
         raise InventoryError("Spool is marked as empty")
     other = cabinet_sibling(conn, spool_id)
     if other is None:
-        raise InventoryError("No spool of the same color on a rod")
+        raise InventoryError("No spool of the same color on a fixed slot")
     cab_slot, my_slot = other["slot_id"], s["slot_id"] or reserves.default_overflow(conn)
     conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = 0, updated_at = datetime('now','localtime') WHERE id = ?",
                  (my_slot, other["id"]))
@@ -214,7 +214,7 @@ def swap_spools(conn: sqlite3.Connection, spool_id: int, other_id: int, force: b
         if kind.get(slot) == "cabinet":        # one rod spool per filament: a third spool of that color blocks it
             same = shelves.color_blocks(conn, sp["product_id"], slot, (a["id"], b["id"]))
             if same is not None:
-                raise InventoryError(f"This filament is already in the cabinet ({same['slot_id']}). Further spools belong on the shelves.")
+                raise InventoryError(f"This filament is already in the storage ({same['slot_id']}). Further spools belong in the reserve.")
     locks, moves = db.slot_locks(conn), [(a["product_id"], a_slot, b_slot), (b["product_id"], b_slot, a_slot)]
     both = kind.get(a_slot) == kind.get(b_slot) == "cabinet"
     for (pid, frm, to), (other, _, _) in zip(moves, reversed(moves)):
@@ -351,7 +351,7 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
                 if now["status"] == "empty":
                     raise InventoryError("Spool is marked as empty")
                 if now["in_cabinet"]:
-                    raise InventoryError("Spool is already on a rod")
+                    raise InventoryError("Spool already has a fixed slot")
                 in_cab = scanning.check_target(conn, now["product_id"], it["slot_id"], sid)
             except InventoryError as e:
                 skipped.append({"id": sid, "error": str(e)})

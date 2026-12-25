@@ -138,7 +138,7 @@ def _cert_refused(peer: str) -> None:
     try:
         from . import notices
         notices.add("print", f"vprinter-cert:{time.strftime('%Y-%m-%d')}",
-                    "Bambu Studio does not trust the virtual printer – add its certificate again (an update of Bambu Studio removes it)",
+                    "Bambu Studio does not trust the virtual printer. Add its certificate again (an update of Bambu Studio removes it).",
                     None, "warn", "opt:vpopt")
     except Exception:
         log.exception("notice")

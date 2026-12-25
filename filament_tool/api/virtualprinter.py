@@ -78,7 +78,7 @@ def _vp_file_one(path: str, name: str, plate) -> None:
         _vp_lost(name)
         return
     vprinter._event(f"{name} is in the print queue")
-    notices.add("print", f"vprinter:{sha[:12]}:{int(time.time())}", "Received from the slicer: {0} – it is in the print queue",
+    notices.add("print", f"vprinter:{sha[:12]}:{int(time.time())}", "Received from the slicer: {0}. It is in the print queue.",
                 [name.rsplit(".gcode.3mf", 1)[0].rsplit(".3mf", 1)[0]], "info", "queue:")
     broadcast({"type": "queue"})
     broadcast({"type": "archive"})

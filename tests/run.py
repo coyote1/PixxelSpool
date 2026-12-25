@@ -87,8 +87,8 @@ def problem(name: str, code: int, said: str) -> str:
     if name == "tools/thirdparty.py" and code:      # not every package is there on every system: those are left out
         rest = [x for x in said.splitlines() if x.startswith("  ") and not x.startswith("  not installed here")]
         return "\n".join(rest) if rest or "not installed here" not in said else ""
-    if name == "tools/i18n.py" and code in (0, 1):      # unused: no harm. "every {0} week" is only used for 1
-        return "\n".join(x for x in said.splitlines() if x.startswith("  ") and not x.startswith("  unused") and "every {0} week" not in x)
+    if name == "tools/i18n.py" and code in (0, 1):      # unused: no harm. "every week" is only used for 1
+        return "\n".join(x for x in said.splitlines() if x.startswith("  ") and not x.startswith("  unused") and "every week" not in x)
     return "" if code == 0 else said or f"exit code {code}"
 
 

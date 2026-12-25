@@ -604,6 +604,30 @@ def _taken_off(r: dict) -> None:
         broadcast({"type": "changed"})      # only now the holder is shown empty (holder_empty)
 
 
+def forget(every: bool = False) -> None:
+    """Spools were deleted (every: the stock is another one, from a backup): a new spool may get the number of one that hangs
+    here or waits to be put back, and must not get its weight. What hangs here is found again by its tag. Called after the
+    change is written, not in the middle of it: whoever holds _lock may wait for the database."""
+    with _lock:
+        with db.session() as conn:
+            there = set() if every else {x[0] for x in conn.execute("SELECT id FROM spools")}
+        for r in wireless_reader.entries():
+            if r.get("kind") != "scale":
+                continue
+            st, back = _state(r["id"]), [b for b in r.get("back") or [] if b["spool"] in there]
+            for k in ("pending", "undo", "raw", "kept"):
+                if k in st and st[k]["spool"] not in there:
+                    st.pop(k)
+            gone = (r.get("on") or {}).get("spool") not in (None, *there)
+            if gone or len(back) != len(r.get("back") or []):
+                wireless_reader.keep(r, back=back or None, **({"on": None} if gone else {}))
+            if gone:
+                st.pop("why", None)
+        for sid in [s for s in _last if s not in there]:
+            _last.pop(sid, None)
+    wireless_reader.changed()
+
+
 def look_off() -> None:
     """An AMS slot just filled up: a spool that is off the scale by now, but not long enough to count, may be the one."""
     with _lock:

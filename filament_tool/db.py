@@ -898,8 +898,25 @@ def _ensure_slots(conn: sqlite3.Connection) -> None:
                 conn.execute("INSERT OR IGNORE INTO slots VALUES (?, ?, ?, ?, ?)", (nid, *t))
 
 
+# notices keep their English text and are translated in the page: texts that were put differently up to 1.4.1. An old
+# entry in the bell would show in English otherwise
+NOTICE_TEXTS = {
+    "Filament running low: {0} ({1}) – spare is at {2}": "Filament running low: {0} ({1}). Spare is at {2}.",
+    "Not enough filament: {0} ({1}) – spare is at {2}": "Not enough filament: {0} ({1}). Spare is at {2}.",
+    "Next in the queue: {0} – clear the build plate, then start it": "Next in the queue: {0}. Clear the build plate, then start it.",
+    "Next in the queue on {1}: {0} – clear the build plate, then start it": "Next in the queue on {1}: {0}. Clear the build plate, then start it.",
+    "Printer error {0} – please check the printer": "Printer error {0}. Please check the printer.",
+    "Printer error {0} ({1}) – please check the printer": "Printer error {0} ({1}). Please check the printer.",
+    "Printer reports {0} error(s) – please check the printer": "Printer reports {0} error(s). Please check the printer.",
+    "Received from the slicer: {0} – it is in the print queue": "Received from the slicer: {0}. It is in the print queue.",
+    "{3}: humidity {0} % (limit {1} %) – check the desiccant": "{3}: humidity {0} % (limit {1} %). Check the desiccant.",
+    "{2}, {3}: humidity {0} % (limit {1} %) – check the desiccant": "{2}, {3}: humidity {0} % (limit {1} %). Check the desiccant.",
+}
+
+
 def _migrate(conn: sqlite3.Connection) -> None:
     """Add columns introduced in later versions (existing data is kept)."""
+    conn.executemany("UPDATE notices SET title = ? WHERE title = ?", [(new, old) for old, new in NOTICE_TEXTS.items()])
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(products)")}
     for name, typ in [("name_en", "TEXT"), ("name_de", "TEXT"), ("variant_id", "TEXT"),
                       ("material_id", "TEXT"), ("colors", "TEXT"), ("kind", "TEXT"),

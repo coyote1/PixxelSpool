@@ -68,7 +68,7 @@ def _noz_fits(file_noz, printer_noz) -> bool:
     return not a or not b or all(any(abs(x - y) < 0.01 for y in b) for x in a)
 
 
-def _row(r) -> dict:
+def entry(r) -> dict:
     d = dict(r)
     try:
         d["prefer"] = {str(k): int(v) for k, v in json.loads(d["prefer"] or "{}").items()}
@@ -84,7 +84,7 @@ def _row(r) -> dict:
 
 def rows(conn: sqlite3.Connection) -> list:
     ensure(conn)
-    return [_row(r) for r in conn.execute("SELECT * FROM queue ORDER BY pos, id")]
+    return [entry(r) for r in conn.execute("SELECT * FROM queue ORDER BY pos, id")]
 
 
 def shas(conn: sqlite3.Connection) -> set:
@@ -210,7 +210,7 @@ def printer_gone(conn: sqlite3.Connection, printer: str) -> None:
 
 def planned(conn: sqlite3.Connection) -> list:
     ensure(conn)
-    return [_row(r) for r in conn.execute("SELECT * FROM queue WHERE start_at IS NOT NULL ORDER BY start_at, id")]
+    return [entry(r) for r in conn.execute("SELECT * FROM queue WHERE start_at IS NOT NULL ORDER BY start_at, id")]
 
 
 def order(conn: sqlite3.Connection, ids: list) -> None:
@@ -234,9 +234,10 @@ def remove(conn: sqlite3.Connection, qid: int) -> None:
     conn.execute("DELETE FROM queue WHERE id = ?", (qid,))
 
 
-def started(conn: sqlite3.Connection, qid, sha: str, plate: int) -> Optional[dict]:
+def started(conn: sqlite3.Connection, qid, sha: str, plate: int, printer: str = "") -> Optional[dict]:
     """A copy of this entry went to a printer: counted; the last one takes the entry out of the queue. Only when the
-    file and plate printed are the entry's (an id from the page may be old or name another file). Returns the entry as it was (for back), None if not counted."""
+    file and plate printed are the entry's (an id from the page may be old or name another file). Returns the entry as it was (for back), None if not counted.
+    One planned for later keeps its time for the other copies; on this printer its build plate is no longer empty then, and it dries anew."""
     ensure(conn)
     try:
         qid = int(qid)
@@ -245,7 +246,7 @@ def started(conn: sqlite3.Connection, qid, sha: str, plate: int) -> Optional[dic
     row = conn.execute("SELECT * FROM queue WHERE id = ? AND sha = ? AND plate = ?", (qid, sha, int(plate))).fetchone()
     if not row:
         return None
-    conn.execute("UPDATE queue SET done = done + 1, start_at = NULL, clear = NULL, dry_h = NULL, dry_st = NULL WHERE id = ?", (qid,))
+    conn.execute("UPDATE queue SET done = done + 1, clear = CASE WHEN printer IS NOT ? THEN clear END, dry_st = CASE WHEN printer IS NOT ? THEN dry_st END WHERE id = ?", (printer, printer, qid))
     conn.execute("DELETE FROM queue WHERE id = ? AND done >= copies", (qid,))
     return dict(row)
 

@@ -206,12 +206,12 @@ def to_live(conn: sqlite3.Connection, spool_id: int) -> dict:
     if s["status"] == "empty":
         raise InventoryError("Spool is marked as empty")
     if s["in_cabinet"]:
-        raise InventoryError("Spool is already on a rod")
+        raise InventoryError("Spool already has a fixed slot")
     slot, in_cab = shelves.propose_slot(conn, s["product_id"])
     if not in_cab and actions.cabinet_sibling(conn, spool_id):
         return actions.swap_with_cabinet(conn, spool_id)
     if not in_cab:
-        raise InventoryError("No free rod found")
+        raise InventoryError("No free slot found")
     conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = 1, updated_at = datetime('now','localtime') WHERE id = ?",
                  (slot, spool_id))
     logic.log(conn, spool_id, "to_live", f"{s['slot_id']} -> {slot}")

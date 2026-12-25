@@ -167,7 +167,7 @@ def queue_remove(qid: int):
 
 # why the button cannot start an entry that is next: a person has to pick the slots ("Start" in the queue)
 HOLD = (str(logic.InventoryError("No loaded slot with the right material for every filament: start it in PixxelSpool")),
-               str(logic.InventoryError("Start it in PixxelSpool: the colours do not match the AMS")))
+               str(logic.InventoryError("Start it in PixxelSpool: the colors do not match the AMS")))
 
 
 def pick_slots(e: dict, pid: str) -> tuple:

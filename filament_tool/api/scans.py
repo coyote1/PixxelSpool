@@ -219,6 +219,7 @@ def batch_discard():
         with db.session() as conn:
             out = scanning.batch_discard(conn, items if isinstance(items, list) else [])
         BATCH_UNDO.unlink(missing_ok=True)
+    scales.forget()
     broadcast({"type": "changed"})
     return {"ok": True, **out}
 

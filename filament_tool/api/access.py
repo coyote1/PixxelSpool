@@ -10,7 +10,7 @@ import time
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
 
-from .. import auth, halink, host, logic, push
+from .. import auth, halink, host, logic, push, settings
 
 
 async def no_stale_cache(request: Request, call_next):
@@ -78,6 +78,7 @@ HA_PAIR = "/api/ha/pair"     # Home Assistant sends the pairing code here, befor
 _HA_KEY_PATHS = {"/api/ha/state": "GET", "/api/events": "GET", "/api/auth": "GET", "/api/printer/ctl": "POST",
                  "/api/printer/move": "POST", "/api/printer/home": "POST", "/api/printer/light": "POST", "/api/queue/next": "POST",
                  "/api/camera/snapshot": "GET", "/api/camera/stream": "GET", "/api/ha/picture": "GET"}
+_HA_OFF = {"/api/camera/snapshot": "camera", "/api/camera/stream": "camera", "/api/ha/picture": "print_picture"}      # path -> its entity (settings.HA_ENTITIES)
 api_log = logging.getLogger("api")
 
 
@@ -241,6 +242,10 @@ async def require_login(request: Request, call_next):
         # a key no link has (any more): also without an app password, so the integration notices and asks to pair again
         return JSONResponse({"error": "Pair Home Assistant again: Options › Devices and connections › Home Assistant", "pair": True}, status_code=401)
     request.state.ha_key = ha_key_ok(request)
+    if request.state.ha_key and (off := _HA_OFF.get(path)) and off in (settings.load().get("ha_off") or []):      # as "Start next print" (api/queue.py)
+        why = logic.InventoryError("“Camera” is switched off in PixxelSpool (Options › Home Assistant)") if off == "camera" \
+            else logic.InventoryError("“Picture of the print” is switched off in PixxelSpool (Options › Home Assistant)")
+        return JSONResponse({"error": str(why)}, status_code=403)
     if path in ("/", "/sw.js", "/favicon.ico") or _reader_call(request) or path == HA_PAIR or path.startswith(_OPEN_PATHS) \
             or sidebar_signed_in(request) or request.state.ha_key:
         return await call_next(request)

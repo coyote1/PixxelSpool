@@ -9,7 +9,7 @@ import re
 import sqlite3
 import threading
 import time
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from typing import Callable, Optional
 
 from . import amsdry, bambu, bedcool, db, drying, homeassistant, insights, logic, notices, push, settings, shoplist, spareparts
@@ -83,6 +83,7 @@ class Watcher(threading.Thread):
         self._job_start: dict = {}
         self._used_kwh: dict = {}    # printer -> electricity of the print that just ended, see _meter()
         self._dry = amsdry.Watch(lambda key: ((ha.state.get("energy") if (ha := self.get_ha()) else None) or {}).get(key), homeassistant.read_energy)
+        self._booked: dict = {}      # printer -> (key, record) of the print booked last, see _record()
         self._skipped: dict = {}     # printer -> objects skipped in the running print (the most it reported)
         self._lock = threading.RLock()
         self._runs: dict = {}        # printer -> the print it reports: {"task", "at": [[when, progress]], "over"}, see look()
@@ -108,7 +109,7 @@ class Watcher(threading.Thread):
     def forget(self, pid: str) -> None:
         """A printer was removed: a new one may get the same id and must not take over its print or its messages."""
         with self._lock:
-            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._task, self._saved, self._outs):
                 d.pop(pid, None)
         with db.session() as conn:
@@ -146,11 +147,24 @@ class Watcher(threading.Thread):
                 at.pop()
             if len(at) > 1 and at[-1][1] == at[-2][1] == p:     # still there (a pause): from when to when
                 at.pop()
-            at.append([now, p])
+            if st in ENDS:
+                self._until(at, now, p)
+            at.append([now, p, j["remaining_min"] if st == "running" else None])
             run["at"] = at
             if st in ENDS:
                 run["over"] = st
             return begun or st in ENDS
+
+    @staticmethod
+    def _until(at: list, now: str, p: float) -> None:
+        """The print is over, its end was perhaps not seen (the printer was out of reach): it did not go on until now, but as
+        long as the last report said. Noted in at (see look()), so a weight from after that holds the whole print."""
+        t, was, left = (*at[-1], None)[:3] if at else (now, p, None)
+        if p <= was or not isinstance(left, (int, float)) or not left and was < 99:       # 0 min at its start: not known yet
+            return
+        end = (datetime.fromisoformat(t) + timedelta(minutes=left * (p - was) / (100 - was))).strftime("%Y-%m-%d %H:%M:%S")
+        if end < now:
+            at.append([end, p])
 
     @staticmethod
     def _due(conn, spool_id: int, at: list, start: float, stop: float) -> float:
@@ -371,8 +385,8 @@ class Watcher(threading.Thread):
                 if m["level"] != "bad":
                     tpl, a = ("Printer message {0} ({2}): {1}", [*a]) if pn else ("Printer message {0}: {1}", [*a])
             else:
-                tpl, a = ("Printer error {0} ({1}) – please check the printer", [m["code"], pn]) if pn \
-                    else ("Printer error {0} – please check the printer", [m["code"]])
+                tpl, a = ("Printer error {0} ({1}). Please check the printer.", [m["code"], pn]) if pn \
+                    else ("Printer error {0}. Please check the printer.", [m["code"]])
             if notices.add("printer", f"hms:{task or pid + ':'}:{m['ecode']}", tpl, a, m["level"], link(m), printer=pid):
                 new = True
                 if m["level"] == "bad":
@@ -395,6 +409,7 @@ class Watcher(threading.Thread):
             return 0
         if not gap or gap > UNSEEN_H * 3600:
             return 0
+        self._until(at, time.strftime("%Y-%m-%d %H:%M:%S"), max(end, at[-1][1]))
         with self._lock:
             run = self._runs[pid] = {"task": task, "at": [*at, [time.strftime("%Y-%m-%d %H:%M:%S"), max(end, at[-1][1])]], "over": st}
         self._seats[pid], self._task[pid], self._run[pid], self._job_start[pid] = seats, task, run, at[0][0]
@@ -437,18 +452,12 @@ class Watcher(threading.Thread):
 
     def _closed(self, pid: str, task: str, name: str, st: str, progress: float, raw: str, pn: str, seen: bool, last: Optional[dict] = None) -> bool:
         """A print is over: book it, if it was seen running, and say so. last: see _missed."""
-        rec, skipped = None, self._skipped.pop(pid, 0)
+        rec, skipped = None, self._skipped.get(pid, 0)
         self._tried(pid, st == "finish" or progress >= 1)
         if seen:
-            rec = self._record(pid, task, name, st, progress, raw, last)
-            used = self._used_kwh.pop(pid, None)
-            if rec and used:
-                from . import energy
-                with db.session() as conn:
-                    energy.book(conn, rec["id"], used)
-            if rec and skipped:
-                with db.session() as conn:
-                    conn.execute("UPDATE prints SET skipped = ? WHERE id = ?", (skipped, rec["id"]))
+            rec = self._record(pid, task, name, st, progress, raw, last, self._used_kwh.get(pid), skipped)
+            self._used_kwh.pop(pid, None)
+        self._skipped.pop(pid, None)
         link = f"print:{rec['id']}:{rec['month']}" if rec else ""
         cam = "" if last else pid       # the camera picture in the push: not when the next print runs already
         if st == "finish":
@@ -530,7 +539,7 @@ class Watcher(threading.Thread):
         name = self._next_job(pid)
         if not name:
             return False
-        tpl = "Next in the queue on {1}: {0} – clear the build plate, then start it" if pn else "Next in the queue: {0} – clear the build plate, then start it"
+        tpl = "Next in the queue on {1}: {0}. Clear the build plate, then start it." if pn else "Next in the queue: {0}. Clear the build plate, then start it."
         return notices.add("print", f"queue:{task}", tpl, [name, pn] if pn else [name], "info", "queue:", push_too=not self._bed.waits(pid))
 
     def _seat(self, pid: str, progress: float) -> None:
@@ -687,11 +696,13 @@ class Watcher(threading.Thread):
                                     "due": Watcher._due(conn, s["spool_id"], at, s["from"], s["stop"]) if s["spool_id"] else 1})
         return out
 
-    def _record(self, pid: str, task: str, name: str, state: str, progress: float, raw: str = "", last: Optional[dict] = None) -> Optional[dict]:
+    def _record(self, pid: str, task: str, name: str, state: str, progress: float, raw: str = "", last: Optional[dict] = None,
+                used: Optional[float] = None, skipped: int = 0) -> Optional[dict]:
         """Record the print with usage and cost for the statistics (amount per AMS slot from the print file; last: of a
         print the printer no longer knows, see _missed).
-        raw: the file name as the printer reports it; a project given to the running print (#192) is taken over."""
-        from . import jobnames, stats
+        raw: the file name as the printer reports it; a project given to the running print (#192) is taken over.
+        used: its electricity (kWh), skipped: objects skipped."""
+        from . import energy, jobnames, stats
         try:
             jv = last["jv"] if last else self.get_job(pid) or {}
             rows = [{"slot": r.get("slot"), "spool_id": (r.get("spool") or {}).get("id"), "grams": r.get("need_g"), "fils": r.get("fils")}
@@ -710,16 +721,24 @@ class Watcher(threading.Thread):
                 new = stats.record_print(conn, key, name, state, rows, progress, bambu.name_of(pid), note,
                                          raw, jobnames.get(raw).get("project", ""),
                                          printed)
+                if new:         # all of it at once: a second try finds the print booked already
+                    r = conn.execute("SELECT id, grams, ts FROM prints WHERE task = ?", (key,)).fetchone()
+                    if used:
+                        energy.book(conn, r["id"], used)
+                    if skipped:
+                        conn.execute("UPDATE prints SET skipped = ? WHERE id = ?", (skipped, r["id"]))
             if new:
-                self._link_archive(self.get_printers().get(pid), task.split("@", 1)[0] if task.startswith("local:") else task, key)
+                self._booked[pid] = (key, {"id": r["id"], "grams": r["grams"], "month": str(r["ts"])[:7]})
+                try:
+                    self._link_archive(self.get_printers().get(pid), task.split("@", 1)[0] if task.startswith("local:") else task, key)
+                except sqlite3.OperationalError as e:
+                    log.warning("Print not linked with its file: %s", e)
             if new and note in ("file", "copy"):
                 # with the spools of this print: one put in or assigned after it has nothing to do with it
                 threading.Thread(target=self._late, args=(pid, task, key, name, end, seats, at),
                                  daemon=True, name="late-print-file").start()
-            if new:
-                with db.session() as conn:
-                    r = conn.execute("SELECT id, grams, ts FROM prints WHERE task = ?", (key,)).fetchone()
-                return {"id": r["id"], "grams": r["grams"], "month": str(r["ts"])[:7]} if r else None
+            booked = self._booked.get(pid)      # not new: booked at the last look, only its message is still to come
+            return booked[1] if booked and booked[0] == key else None
         except sqlite3.OperationalError:       # the look at the end comes again, see check()
             raise
         except Exception as e:
@@ -782,7 +801,7 @@ class Watcher(threading.Thread):
             tpl = "Not enough filament: {0} ({1})" if r["state"] == "short" else "Filament running low: {0} ({1})"
             spare = r.get("spare")
             if spare:
-                tpl += " – spare is at {2}"
+                tpl += ". Spare is at {2}."
             where = f"{jv['printer_name']} · {r['slot']}" if jv.get("printer_name") else r["slot"]
             new |= notices.add("job", f"job:{pid}:{task}:{r['slot']}:{r['state']}", tpl,
                        [what, where, (spare or {}).get("slot_id", "")], "bad" if r["state"] == "short" else "warn",
@@ -859,8 +878,8 @@ class Watcher(threading.Thread):
                 lim = fixed or ams_hum_limit(ts)
                 if self._lasting(f"amshum:{pid}:{unit}", hum > lim, hum < lim - 2, 7):
                     many = len(printers) > 1     # two printers: say which one
-                    new |= notices.add("climate", f"amshum:{pid}:{unit}:{_stamp()}", "{2}, {3}: humidity {0} % (limit {1} %) – check the desiccant"
-                               if many else "{3}: humidity {0} % (limit {1} %) – check the desiccant",
+                    new |= notices.add("climate", f"amshum:{pid}:{unit}:{_stamp()}", "{2}, {3}: humidity {0} % (limit {1} %). Check the desiccant."
+                               if many else "{3}: humidity {0} % (limit {1} %). Check the desiccant.",
                                [round(hum), lim, bambu.name_of(pid), unit], "warn", "view:printerview")
         return new
 

@@ -9,7 +9,7 @@ from typing import Optional
 
 from starlette.requests import Request
 
-from .. import actions, amsmatch, brands, db, live, logic, orderbook, reserves, scanning, settings, shelves, stats, stickers, tidying
+from .. import actions, amsmatch, brands, db, live, logic, orderbook, reserves, scales, scanning, settings, shelves, stats, stickers, tidying
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import pages
@@ -167,6 +167,7 @@ def delete_spool(spool_id: int):
     db.backup("before-delete")
     with db.session() as conn:
         actions.delete_spool(conn, spool_id)
+    scales.forget()
     broadcast({"type": "changed"})
     return {"ok": True}
 
@@ -372,6 +373,8 @@ def spools_bulk(payload: dict = Body()):
     global _bulk_undo
     with db.session(write=True) as conn:
         res = actions.bulk(conn, ids, str(payload.get("action") or ""), payload.get("price"))
+    if payload.get("action") == "delete":
+        scales.forget()
     # the undo data stays on the server; the page only gets a token for the "Rückgängig" button
     undo = res.pop("undo", None)
     _bulk_undo = {"token": secrets.token_hex(8), "ts": time.time(), **undo} if undo else None

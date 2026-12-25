@@ -199,7 +199,7 @@ def check_target(conn: sqlite3.Connection, product_id: int, slot_id: str,
         raise InventoryError(f"Slot {slot_id} is occupied")
     same = None if back else shelves.color_blocks(conn, product_id, slot_id, (spool_id,))
     if same is not None:
-        raise InventoryError(f"This filament is already in the cabinet ({same['slot_id']}). Further spools belong on the shelves.")
+        raise InventoryError(f"This filament is already in the storage ({same['slot_id']}). Further spools belong in the reserve.")
     if not force and not back:
         shelves.check_lock(conn, product_id, slot_id)
     return 1

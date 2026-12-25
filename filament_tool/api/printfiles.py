@@ -331,7 +331,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             # S9: only when it is this entry's file and plate (model and nozzle were checked above). Counted before the command
             # goes out: the printer may fail at once, the copy then has to be known already (control.queue_tried)
             with db.session(write=True) as conn:
-                row = printqueue.started(conn, payload["queue"], sha, pl["plate"])
+                row = printqueue.started(conn, payload["queue"], sha, pl["plate"], t.pid)
             if not row and there:       # removed while the file was on its way
                 raise logic.InventoryError("No longer in the queue")
             if row:
@@ -361,6 +361,8 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
         raise t.refusal(r)
     archive.touch(sha)
     if row:
+        if not plan and row["start_at"]:        # started by hand before its time: nothing dries for it any more
+            planned.dropped(printqueue.entry(row), row["printer"] == t.pid)
         broadcast({"type": "queue"})
     return {"ok": True}
 

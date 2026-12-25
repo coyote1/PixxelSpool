@@ -7,7 +7,8 @@ that is out of reach for a moment is waited for.
 
 It can have its filament dried in the AMS before: every AMS the print takes filament from, so that it is done COOL_S before
 the start. It dries at what everything lying in it stands (bambu.dry_plan). A printer busy at that time is waited for, the
-drying gets shorter then. Whatever comes of it, the print starts at its time.
+drying gets shorter then. Another planned print that takes its filament from the same AMS ends it: it dries again after that, for as long
+as there is time. Whatever comes of it, the print starts at its time.
 """
 from __future__ import annotations
 
@@ -22,12 +23,14 @@ TICK_S = 15
 GAP_S = 4 * 60          # out of sight for longer: something may have been printed that nobody saw
 STOP_S = 60             # an AMS that goes on drying is told again to stop
 WAIT_S = 10 * 60         # so long a printer that cannot be reached right now is waited for
+EARLY_S = 20 * 60        # a drying that ends so long before its time was cut short
 COOL_S = 10 * 60         # the drying is over so long before the start
 TRY_S = 24 * 3600        # a start older than this is not looked into any more after a restart (also: one from a backup)
 _stopped: dict = {}      # entry -> when an AMS still drying was last told to stop
 _sent: dict = {}         # printer -> the planned print it was sent last
 _seen: dict = {}         # entry -> why it did not start yet, since it is due
 _dry_seen: dict = {}     # entry -> why its drying did not begin yet
+_dry_off: dict = {}      # entry -> since when its AMS dries no more although its time is not over
 _stop = threading.Event()
 
 NOT_CLEAR = "The build plate was not confirmed as empty after the last print"
@@ -112,7 +115,48 @@ def _still_drying(e: dict, t, units: set) -> bool:
                 t.control("dry_stop", {"ams": uid})
             except Exception as ex:
                 log.info("Drying not stopped: %s", ex)
+        with db.session(write=True) as conn:        # it may have been the one for a later print: that dries again
+            for r in printqueue.planned(conn):
+                st = r["dry_st"] or {}
+                if r["id"] != e["id"] and r["printer"] == e["printer"] and "short" not in st and any(u["ams"] in on and _early(st, u, time.time()) for u in st.get("units") or []):
+                    printqueue.set_dry(conn, r, {**st, "short": _minutes(st, time.time()), "again": True})
     return bool(on)
+
+
+def _minutes(st: dict, now: float) -> int:
+    return max(0, int((now - st["at"]) / 60))
+
+
+def _early(st: dict, u: dict, now: float) -> bool:
+    """The time this AMS was to dry is far from over (min: what was left of a drying that ran already)."""
+    return now < st["at"] + u.get("min", st["hours"] * 60) * 60 - EARLY_S
+
+
+def _cut_short(e: dict, now: float) -> bool:
+    """The drying for this print ended long before its time (stopped at the printer, a power cut): said and noted. True then."""
+    from .live import printers
+    st, t = e["dry_st"], printers.get(e["printer"])
+    if "units" not in st or "short" in st or now - st["at"] < 120:
+        return False
+    if not t or t.state.get("status") != "connected" or not t.fresh:
+        return False
+    on = _drying_now(t)
+    if not any(u["ams"] not in on and _early(st, u, now) for u in st["units"]):
+        _dry_off.pop(e["id"], None)
+        return False
+    since = _dry_off.setdefault(e["id"], now)
+    if now - since < 60:        # a single report without it
+        return False
+    _dry_off.pop(e["id"], None)
+    with db.session(write=True) as conn:
+        kept = printqueue.set_dry(conn, e, {**st, "short": _minutes(st, since)})
+    if kept:
+        _say_short(e)
+    return kept
+
+
+def _say_short(e: dict) -> None:
+    notices.add("dry", f"planneddry:{e['id']}:{int(e['start_at'])}", "The drying before the planned print ended early: {0}", [_name(e)], "warn", "queue:")
 
 
 def dry_from(e: dict) -> float:
@@ -120,11 +164,14 @@ def dry_from(e: dict) -> float:
 
 
 def dry_view(e: dict) -> dict:
-    """For the queue: {"from", "hours"}, once it began {"on": it still runs, "min": minutes left}, else {"no": why}."""
+    """For the queue: {"from", "hours"}, once it began {"on": it still runs, "min": minutes left}, ended
+    early {"short": the minutes it ran}, else {"no": why}."""
     from .live import printers
     st, t = e["dry_st"], printers.get(e["printer"])
-    if not st:
+    if not st or st.get("again"):
         return {"from": dry_from(e), "hours": e["dry_h"]}
+    if "short" in st:
+        return {"short": st["short"], "hours": st["hours"]}
     if "no" in st:
         return {"no": st["no"]}
     ids = {u["ams"] for u in st["units"]}
@@ -182,32 +229,38 @@ def _dry(e: dict, now: float) -> bool:
         if units == []:         # the filament for it can still be put in
             _dry_seen[e["id"]] = no
             return False
-        on, got = _drying_now(t), []
+        on, got = {u["unit"]: u["drying"]["min"] for u in bambu.dry_units(t.snapshot().get("print") or {}) if u["drying"]}, []
+        mine = {u["ams"] for u in (e["dry_st"] or {}).get("units") or [] if u.get("own")}       # begun for it before (again)
         for u in units or []:
             try:
                 r = {"ok": True} if u["ams"] in on else t.control("dry", {**{k: u[k] for k in ("ams", "temp", "filament")}, "hours": hours})
             except Exception as ex:
                 r = {"ok": False, "why": str(ex)}
             if r.get("ok"):
-                got.append({**u, "own": u["ams"] not in on})        # own: begun for this print
+                got.append({**u, "own": u["ams"] not in on or u["ams"] in mine, **({"min": on[u["ams"]]} if u["ams"] in on else {})})      # own: begun for this print
             else:
                 no = r.get("why") or str(bambu.BambuThread.refusal(r))
         why = "" if got else no
         st = {"at": now, "hours": hours, "units": got}
         log.info("Drying before planned print %s: %s", e["id"], why or ", ".join(f"{u['name']} {u['temp']} °C {hours} h" for u in got))
     _dry_seen.pop(e["id"], None)
+    _dry_off.pop(e["id"], None)
+    ran = {k: v for k, v in (e["dry_st"] or {}).items() if k != "again"} if why else {}       # not again: what it had dried before counts
+    ran = ran if ran.get("short", 0) >= 30 else {}
     with db.session(write=True) as conn:
-        kept = printqueue.set_dry(conn, e, {"no": why} if why else st)
+        kept = printqueue.set_dry(conn, e, ran or ({"no": why} if why else st))
     if not kept:        # removed or changed while the command was on its way
         dropped({**e, "dry_st": None if why else st})
+    elif ran:
+        _say_short(e)
     elif why:
         notices.add("dry", f"planneddry:{e['id']}:{int(e['start_at'])}", "No drying before the planned print: {0}. {1}", [_name(e), why], "warn", "queue:")
     return True
 
 
-def dropped(e: dict | None) -> None:
-    """This planned entry was removed or changed (e: as it was). A drying begun only for it ends, too, once nothing dries for
-    it any more."""
+def dropped(e: dict | None, printed: bool = False) -> None:
+    """This planned entry was removed or changed (e: as it was), or a copy of it was started by hand on its printer (printed).
+    A drying begun only for it ends, too, once nothing dries for it any more."""
     from .live import printers
     st = (e or {}).get("dry_st") or {}
     mine = [u for u in st.get("units") or [] if u.get("own")]
@@ -216,9 +269,9 @@ def dropped(e: dict | None) -> None:
         return
     with db.session() as conn:
         rows = printqueue.planned(conn)
-    if any(r["id"] == e["id"] and r["printer"] == e["printer"] and r["dry_h"] for r in rows):       # only its time changed
+    if not printed and any(r["id"] == e["id"] and r["printer"] == e["printer"] and r["dry_h"] for r in rows):       # only its time changed
         return
-    others = {u["ams"] for r in rows if r["printer"] == e["printer"] for u in (r["dry_st"] or {}).get("units") or []}
+    others = {u["ams"] for r in rows if r["printer"] == e["printer"] and "short" not in (r["dry_st"] or {}) for u in (r["dry_st"] or {}).get("units") or []}
     mine = [u for u in mine if u["ams"] not in others]
 
     def run():
@@ -357,6 +410,7 @@ def tick() -> None:
     with db.session() as conn:
         rows = printqueue.planned(conn)
     now, told, begun, unseen = time.time(), False, set(), set()
+    due = {e["printer"] for e in rows if now >= e["start_at"]}
     for pid in {e["printer"] for e in rows if e["clear"] is not None}:
         try:
             told |= _look(pid, [e for e in rows if e["printer"] == pid], now)
@@ -367,7 +421,7 @@ def tick() -> None:
         if e["printer"] in begun:       # one start at a time: the next look says that it prints
             continue
         try:
-            told |= _due(e, now, begun, e["printer"] in unseen)
+            told |= _due(e, now, begun, e["printer"] in unseen, e["printer"] in due)
         except Exception:       # only this one: the others keep their time
             log.exception("planned print %s", e["id"])
             _seen[e["id"]] = BROKEN
@@ -375,10 +429,15 @@ def tick() -> None:
         _tell()
 
 
-def _due(e: dict, now: float, begun: set, unseen: bool) -> bool:
-    """One planned entry: dried or started when its time has come. True when the pages have to know."""
+def _due(e: dict, now: float, begun: set, unseen: bool, other: bool) -> bool:
+    """One planned entry: dried or started when its time has come. other: the time of one on this printer has come, nothing
+    begins to dry before that is settled. True when the pages have to know."""
     if now < e["start_at"]:
-        return bool(e["dry_h"] and not e["dry_st"] and now >= dry_from(e)) and _dry(e, now)
+        if not e["dry_h"]:
+            return False
+        if not e["dry_st"] or e["dry_st"].get("again"):
+            return not other and now >= dry_from(e) and _dry(e, now)
+        return _cut_short(e, now)
     late = now > e["start_at"] + WAIT_S
     why = _seen.get(e["id"]) or MISSED if late else BROKEN if unseen else _why(e)
     if why in _BRIEF and not late:
@@ -389,6 +448,7 @@ def _due(e: dict, now: float, begun: set, unseen: bool) -> bool:
         if mine and not why:
             printqueue.set_try(conn, e["printer"], {"e": e})
     _seen.pop(e["id"], None)
+    _dry_off.pop(e["id"], None)
     if not mine:        # changed or removed just now
         return False
     if why:
