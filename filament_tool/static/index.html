@@ -32,12 +32,12 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
   <div class="bootname" translate="no">Pi<span class="xx">xx</span>elSpool</div>
   <i class="bootbar"><i></i></i></div></div>
 <header>
-  <img class="logo" src="static/logo.svg?v=5" alt=""><h1><span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span></h1>
+  <img class="logo" src="static/logo.svg?v=5" alt=""><h1 aria-label="PixxelSpool"><span class="wordmark" translate="no" aria-hidden="true">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span></h1>
   <span id="reader" class="pill">…</span>
   <span id="ha" class="pill" title="">HA …</span>
   <div class="search">
     <svg class="sico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
-    <input id="q" type="search" autocomplete="off" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
+    <input id="q" type="search" enterkeyhint="search" autocomplete="off" aria-label="Search" role="combobox" aria-expanded="false" aria-controls="results" aria-autocomplete="list">
     <button id="qclear" class="qclear" type="button" hidden aria-label="Clear search" title="Clear search"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7 7 17"/></svg></button>
     <ul id="results" role="listbox" aria-label="Search" hidden></ul>
   </div>
@@ -76,7 +76,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <ol id="reorglist" class="reorg"></ol>
   </section>
   <section id="tools" hidden>
-    <div class="opthead"><div class="search optsearch"><input id="optq" type="search" placeholder="Search" aria-label="Search settings" autocomplete="off"></div></div>
+    <div class="opthead"><div class="search optsearch"><input id="optq" type="search" enterkeyhint="search" placeholder="Search" aria-label="Search settings" autocomplete="off"></div></div>
     <div class="optwrap">
     <div class="optnavbox"><nav id="optnav" class="optnav" aria-label="Categories"></nav></div>
     <div id="optmain">
@@ -710,7 +710,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div class="cattop"><h2>Colors</h2>
         <div class="seg on-always" id="catview"><button type="button" data-cv="lines">Lines</button><button type="button" data-cv="hue">Color tone</button></div>
         <button type="button" id="catfoldall" class="small" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></svg><svg class="icon un" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg></button>
-        <div class="catsearch"><input id="catq" type="search" placeholder="Search color or number" aria-label="Search color or number" autocomplete="off" spellcheck="false">
+        <div class="catsearch"><input id="catq" type="search" enterkeyhint="search" placeholder="Search color or number" aria-label="Search color or number" autocomplete="off" spellcheck="false">
           <button type="button" id="catmorebtn" class="small" aria-controls="catmore" aria-expanded="false">Filter</button></div></div>
       <div class="catfilters seg-chips" id="catstate" role="radiogroup" aria-label="Show">
         <button data-cst="" class="on">All</button><button data-cst="stock">In stock</button><button data-cst="missing">Missing</button>

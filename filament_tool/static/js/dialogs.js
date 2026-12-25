@@ -189,7 +189,8 @@ function ask(text, o = {}) {
       <div class="actions">${(o.extra || []).map((x, i) => x.hidden ? "" : `<button data-dx="${i}"${x.danger ? ' class="danger"' : ""}>${esc(x.label)}</button>`).join("")}<span class="grow"></span>
       ${o.noCancel ? "" : `<button data-dc>${esc(o.cancel || L("Cancel"))}</button>`}${o.choices ? "" : `<button data-dok class="${o.danger || o.red ? "danger solid" : o.warn ? "warnbtn" : "primary"}">${esc(o.ok || L("OK"))}</button>`}</div>`,
       { none: o.input ? null : false, focus: false, back: true, esc: () => { if (!o.esc?.()) w.close(); },
-        key: (e) => { if (e.key === "Enter" && (field || document.activeElement === okBtn)) { e.preventDefault(); submit(); } } }), wrap = w.wrap;
+        // Enter in the field confirms; on Cancel, another button or a link it does what that one does
+        key: (e) => { const at = document.activeElement; if (e.key === "Enter" && (at === okBtn || field && !at?.matches("button, a"))) { e.preventDefault(); submit(); } } }), wrap = w.wrap;
     w.keep = () => o.keep;      // o.keep: a tap beside it does not close it
     w.then((v) => { clearTimeout(waitT); resolve(v); });
     const field = wrap.querySelector("#dlginput"), okBtn = wrap.querySelector("[data-dok]");

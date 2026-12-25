@@ -18,6 +18,8 @@ async function queueAdd(meta, o = {}) {
   if (!queueData) await loadQueue();
   const en = o.entry, done = en?.done || 0;     // an entry: the copies still to print are shown and changed
   const same = (queueData?.printers || []).filter((p) => qFits(meta.model, p.model)), prs = same.filter((p) => qNoz(meta.nozzles, p.nozzles));
+  // the printer of an entry can be chosen even when it does not fit right now: else saving would take it (and the time) away
+  const own = en && !prs.some((p) => p.id === en.printer) && (queueData?.printers || []).find((p) => p.id === en.printer), pick = own ? [own, ...prs] : prs;
   const plates = meta.plates || [], nozTxt = [...new Set((meta.nozzles || []).filter(Boolean).map((n) => String(n).replace(".", DEC())))].join(" / ");
   const st = { plate: plates.some((x) => x.plate === o.plate) ? o.plate : plates[0]?.plate };
   const name = fileStem(meta.name), arc = (arcData?.files || []).find((x) => x.sha === meta.sha);
@@ -43,8 +45,8 @@ async function queueAdd(meta, o = {}) {
       ${detTiles(detTile(L("Usage"), plate ? gkg(plate.grams) : "–", { foot: plate?.minutes ? esc(fmtMin(plate.minutes)) : "" }),
         costTile(arc, plate))}
       ${detList([
-        prs.length > 1 ? sel(L("Printer"), `<select data-qn="printer" aria-label="${esc(L("Printer"))}"><option value="">${esc(L("Next free printer"))}</option>${prs.map((p) => `<option value="${esc(p.id)}"${p.id === printer ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>`)
-          : prs.length ? detRow(L("Printer"), esc(prs[0].name)) : "",
+        pick.length > 1 ? sel(L("Printer"), `<select data-qn="printer" aria-label="${esc(L("Printer"))}"><option value="">${esc(L("Next free printer"))}</option>${pick.map((p) => `<option value="${esc(p.id)}"${p.id === printer ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>`)
+          : pick.length ? detRow(L("Printer"), esc(pick[0].name)) : "",
         en && plates.length > 1 ? detRow(L("Plate"), esc(L("Plate {0}", st.plate))) : plates.length > 1 ? sel(L("Plate"), `<select data-qn="plate" aria-label="${esc(L("Plate"))}">${plates.map((x) => `<option value="${x.plate}"${x.plate === st.plate ? " selected" : ""}>${esc(L("Plate {0}", x.plate))} · ${esc(gkg(x.grams))}</option>`).join("")}</select>`) : "",
       ])}
       ${!prs.length && same.length ? `<p class="sub dnote warnc">${esc(L("Sliced for a {0} mm nozzle", nozTxt))}: ${esc(L("None of your printers has this nozzle, neither on it nor in its hotend rack."))}</p>`

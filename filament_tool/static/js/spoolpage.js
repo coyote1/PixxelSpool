@@ -188,7 +188,7 @@ async function pagePick(g) {
     if (isExt(t) && t.spool && !await askConfirm(L("{0} still counts as there. Put it back and assign this one?", `${t.spool.line} ${cname(t.spool)}`), { title: traySlot(t.name, t.printer), ok: L("Assign") })) return;
     if (spoolPage !== c) return;
     const mine = inTurn(c), r = await api(`api/spools/${c.id}/ams`, { method: "POST", body: { entity: t.entity, printer: t.printer } });
-    if (spoolPage !== c) return;
+    if (spoolPage !== c) { if (!r.spool) api(`api/spools/${c.id}/ams`, { method: "DELETE" }).catch(() => {}); return; }      // closed meanwhile: the server waits for nothing any more
     if (r.spool) { if (mine()) c.s = r.spool; pageIn(); refresh(); return; }
     clearTimeout(c.t); c.step = "wait"; c.slot = t;
     c.t = setTimeout(() => { if (spoolPage === c && c.step === "wait") { pageStep("ams"); toast(L("No spool noticed in the AMS.")); } }, r.seconds * 1000);

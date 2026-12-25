@@ -29,7 +29,8 @@ const costTile = (arc, plate, spoolFor) => {
 // true when the file was used (started, queued, downloaded), nothing when the window was cancelled
 async function printAgain(sha, pre = {}) {
   let plan; try { plan = await api(`api/archive/${sha}/plan`); } catch (e) { toast(tr(e.message)); return; }
-  plan.printers.forEach((x) => { if (/^Sliced for a [\d. /]+ mm nozzle$/.test(x.why)) x.why = x.why.replace(/\./g, DEC()); });
+  const prsOf = (xs) => { xs.forEach((x) => { if (/^Sliced for a [\d. /]+ mm nozzle$/.test(x.why)) x.why = x.why.replace(/\./g, DEC()); }); return xs; };
+  prsOf(plan.printers);
   const can = plan.printers.filter((p) => !p.why), plates = plan.plates || [];
   const st = { printer: (can.find((p) => p.id === pre.printerId) || can.find((p) => p.name === pre.printer) || can[0])?.id || "", plate: plates.some((x) => x.plate === pre.plate) ? pre.plate : plates[0]?.plate,
     slots: {}, level: "auto", flow: "auto", lapse: false, empty: false, manual: new Set(), last: {} };
@@ -203,8 +204,8 @@ async function printAgain(sha, pre = {}) {
       if (p && wrongMat(fe, slotOf(p, st.slots[fe.id]))) { st.slots[fe.id] = ""; st.manual.delete(fe.id); }      // also when the spool in the chosen slot was changed
     }
     drawShot();
-    // ARC-4: the reason of the printer the file was sliced for, not of the first one
-    const fit = plan.printers.find((x) => x.why !== "Sliced for another printer model") || plan.printers[0];
+    // ARC-4: the reason of the chosen printer, else of the one the file was sliced for, not of the first one
+    const fit = plan.printers.find((x) => x.id === st.printer && x.why) || plan.printers.find((x) => x.why && x.why !== "Sliced for another printer model") || plan.printers[0];
     const why = !plan.printers.length ? L("No printer is set up.") : !p ? tr(fit.why) : "";
     // the archived file: cost of its last print, how often and when (from the archive list, when it is loaded)
     const arc = (arcData?.files || []).find((x) => x.sha === sha);
@@ -275,8 +276,9 @@ async function printAgain(sha, pre = {}) {
     if (closed || st.busy) return;
     let np; try { np = await api(`api/archive/${sha}/plan`); } catch (e) { return; }
     if (closed || st.busy) return;
-    plan.printers = np.printers; plan.last = np.last;
+    plan.printers = prsOf(np.printers); plan.last = np.last;
     const now = rpSig(); if (now === sig) return; sig = now;
+    if (!plan.printers.some((x) => x.id === st.printer)) st.printer = plan.printers.find((x) => !x.why)?.id || "";      // none was free when the window opened
     for (const k of Object.keys(st.slots)) if (!st.manual.has(+k) || !slotOf(prn(), st.slots[k])) { delete st.slots[k]; st.manual.delete(+k); }
     draw();
   };

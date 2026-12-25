@@ -51,7 +51,8 @@ const tidyFam = (k) => k[0] === 0 ? "white" : k[0] === 1 ? "black" : k[0] === 2 
   : k[1] <= 1 ? "red" : k[1] <= 4 ? "orange" : k[1] <= 7 ? "yellow" : k[1] <= 16 ? "green" : k[1] <= 24 ? "blue" : k[1] <= 35 ? "purple" : "pink";
 const FAM_FIRST = ["white", "red", "yellow", "green", "blue", "purple", "orange", "pink", "black", "grey", "brown", "metal", "other"];
 // a color name on a small tile: "Kirsch-rosa", "Marine-blau" – the browser alone would break "Kirschro-sa", "Mari-neblau"
-const brkName = (n) => esc(n).replace(/(?<!\p{L})(\p{L}{3,})(schwarz|weiß|grau|rot|rosa|orange|gelb|grün|blau|violett|lila|braun|beige|silber|gold)(?!\p{L})/gu, (_, a, b) => `<span class="byhand">${a.replace(/^Kasta/, "Kasta\u00ad").replace(/^Schar/, "Schar\u00ad")}\u00ad${b}</span>`);
+// no lookbehind in the pattern: Safari before 16.4 could not read the whole script
+const brkName = (n) => esc(n).replace(/(\p{L}{3,})(schwarz|weiß|grau|rot|rosa|orange|gelb|grün|blau|violett|lila|braun|beige|silber|gold)(?!\p{L})/gu, (_, a, b) => `<span class="byhand">${a.replace(/^Kasta/, "Kasta\u00ad").replace(/^Schar/, "Schar\u00ad")}\u00ad${b}</span>`);
 const FAM_DOT = { white: "#fff", black: "#1a1a1a", grey: "#8e9196", red: "#d92b2b", orange: "#f58220", yellow: "#f5cf1b", green: "#2fa84f", blue: "#2374d8", purple: "#8449c6", pink: "#f06ea9", brown: "#7a4b2a" };
 const famName = (f) => ({ multi: L("Multi-color"), white: L("White"), black: L("Black"), grey: L("Grey"), brown: L("Brown"), metal: L("Metal"), other: L("Other"), red: L("Red"), orange: L("Orange"),
   yellow: L("Yellow"), green: L("Green"), blue: L("Blue"), purple: L("Purple"), pink: L("Pink") })[f] || "";

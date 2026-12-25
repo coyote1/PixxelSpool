@@ -17,7 +17,7 @@ function ago(ts) {
   if (m < 1) return L("just now");
   if (m < 60) return L("{0} min ago", m);
   if (m < 60 * 24) return L("{0} h ago", Math.round(m / 60));
-  return fmtDayShort(d) + " " + fmtTime(d);
+  return dateTimeShort(ts);
 }
 const ntext = (n) => ["print", "printer"].includes(n.kind) && !/^(Button at|Planned print not)/.test(n.title) ? L(n.title, ...(n.args || [])) : L(n.title, ...(n.args || []).map((a) => (typeof a === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
 async function loadBell(toastNew = false) {

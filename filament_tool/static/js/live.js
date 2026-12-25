@@ -110,7 +110,7 @@ function connectLive() {
   es.onerror = () => {
     setReader({ status: "disconnected", detail: T("offline") });
     // a proxy answered instead of the server (502 while it restarts): the browser gives up, so try again here
-    if (es.readyState === 2 && !es.gone) { es.gone = true; setTimeout(() => document.body.classList.contains("locked") || connectLive(), 5000); }     // not at the sign-in
+    if (es.readyState === 2 && !es.gone) { es.gone = true; setTimeout(() => document.body.classList.contains("locked") || liveNow !== es || connectLive(), 5000); }     // not at the sign-in, nor when it rests or is connected again
   };
   // connected again (server restart, update): the stock check may have changed while this page heard nothing
   es.onopen = async () => {

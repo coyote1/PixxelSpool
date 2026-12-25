@@ -34,7 +34,7 @@
 .prnsums .pcost { margin: 0; }
 .pssame h4 { margin: 18px 2px 4px; }
 .pssame li.cur { border-radius: 10px; border-color: transparent; padding-left: 8px; padding-right: 8px; background: color-mix(in srgb, var(--accent) 12%, transparent); cursor: default; }
-#stattabs .stgo::after { content: "›"; margin-left: 5px; opacity: .6; }
+#stattabs .stgo::after { content: "›"; content: "›" / ""; margin-left: 5px; opacity: .6; }
 @media (min-width: 900px) { .printsheet .psbody:has(> .pshot) > .pssame { grid-column: 1 / -1; } }
 @media (max-width: 700px) { .dlg.listdlg:has(> #arctool) { height: 88dvh; }
   .arckpis.prnkpis { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; } .prnkpis .kpi { padding: 8px 8px; } .prnkpis .kpi > .sub { font-size: 11px; } .prnkpis .kpi > b { font-size: 15px; white-space: nowrap; } .prnkpis .ihelp { display: none; }

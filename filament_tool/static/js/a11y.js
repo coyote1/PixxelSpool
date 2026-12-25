@@ -26,6 +26,7 @@ function sayStates() {
   all(":is(.seg, .themepick, .cvslots) button:not([role], [aria-selected], [aria-expanded], [aria-haspopup]), .selbtn").forEach((b) => set(b, "aria-pressed", on(b)));
   all("button[data-view]").forEach((b) => set(b, "aria-current", on(b) ? "page" : null));
   all("#optnav button").forEach((b) => set(b, "aria-current", on(b) ? "true" : null));
+  all(".chev:not([aria-hidden])").forEach((c) => c.setAttribute("aria-hidden", "true"));      // an arrow is no word
   set($(".bellbtn"), "aria-expanded", $("#bell").classList.contains("open"));
   set($("#q"), "aria-expanded", !$("#results").hidden);
   all(":is(.optrow, .optgrid, .cestep) :is(input, select, textarea):not([aria-label], [aria-labelledby], [type=hidden], [hidden])").forEach((f) => {

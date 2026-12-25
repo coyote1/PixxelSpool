@@ -39,7 +39,7 @@ ul.shop li > select.stsel { margin: 0; }
 .optwin .bulklines .bulkgrid { padding: 2px 14px 12px; } .optwin .bulklines > .sub { margin: 0; padding: 0 14px 8px; font-size: 13px; }
 :is(.readerhelp, .haideas, .winfold) > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; }
 :is(.readerhelp, .haideas, .winfold) > summary::-webkit-details-marker { display: none; }
-:is(.readerhelp, .haideas, .winfold) > summary::after { content: "›"; margin-left: auto; color: var(--quiet); font-size: 18px; line-height: 1; transition: transform .2s; }
+:is(.readerhelp, .haideas, .winfold) > summary::after { content: "›"; content: "›" / ""; margin-left: auto; color: var(--quiet); font-size: 18px; line-height: 1; transition: transform .2s; }
 :is(.readerhelp, .haideas, .winfold)[open] > summary::after { transform: rotate(90deg); }
 .winfold > summary { padding: 12px 14px; }
 .dlg :is(.readerhelp, .haideas) { margin: 8px 0 0; border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); box-shadow: inset 0 0 0 1px var(--lg-edge, transparent); padding: 0 14px; }

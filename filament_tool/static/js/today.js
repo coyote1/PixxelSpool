@@ -34,13 +34,15 @@ function drawToday() {
   const usedTxt = [gText(ut.grams || 0), ut.cost != null ? money(ut.cost) : ""].filter(Boolean).join(SEP);
   const on = todayOn;
   // #173: humidity too high in a storage or an AMS
-  const cl = overview?.ha?.climate || {};
+  const cl = overview?.ha?.climate || {}, inAms = (overview.ams || []).filter((t) => !isExt(t));
   const humid = on("humid") ? [
     ...CABS().filter((c) => cl[c.key]?.hum != null && cl[c.key].hum >= cl[c.key].max_hum)
       .map((c) => [`humid:${c.key}`, "warn", esc(L("{0}: {1} % humidity", cabTitle(c.key), fmt1(cl[c.key].hum)))]),
-    ...[...new Set((overview.ams || []).filter((t) => !isExt(t) && t.humidity != null).map(unitOf))].map((u) => {
-      const ts = (overview.ams || []).filter((t) => !isExt(t) && unitOf(t) === u), h = ts.find((t) => t.humidity != null)?.humidity;
-      return h != null && h > amsHumLimit(ts) ? ["humid:ams", "warn", L("{0}: {1} % humidity", tr(u), Math.round(h))] : null;
+    // every printer has an "AMS 1" of its own: with several of them its name stands before it
+    ...[...new Map(inAms.filter((t) => t.humidity != null).map((t) => [`${t.printer}|${unitOf(t)}`, t])).values()].map((a) => {
+      const ts = inAms.filter((t) => t.printer === a.printer && unitOf(t) === unitOf(a)), h = ts.find((t) => t.humidity != null).humidity;
+      const name = (a.printer_name && inAms.some((t) => t.printer !== a.printer) ? a.printer_name + " · " : "") + tr(unitOf(a));
+      return h > amsHumLimit(ts) ? ["humid:ams", "warn", esc(L("{0}: {1} % humidity", name, Math.round(h)))] : null;
     })].filter(Boolean) : [];
   const jobs = on("running") ? (overview.jobs || []).filter((j) => j.active) : [];
   const fit = on("fit") ? (overview.ams || []).filter((t) => t.fit?.length && !isEmptyTray(t)).length : 0;

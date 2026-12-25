@@ -25,12 +25,12 @@
   .today .tchip:not(:has(+ .tchip)) { border-bottom-width: 1px; border-bottom-left-radius: 16px; border-bottom-right-radius: 16px; }
   .today .tchip .icon { width: 30px; height: 30px; padding: 6px; border-radius: 9px; flex: none; background: color-mix(in srgb, var(--tc) 15%, transparent); }
   .today .tchip > span { flex: 1; min-width: 0; }
-  .today .tchip::after { content: "›"; flex: none; color: var(--quiet); font-size: 20px; line-height: 1; }
+  .today .tchip::after { content: "›"; content: "›" / ""; flex: none; color: var(--quiet); font-size: 20px; line-height: 1; }
   .today .tchip:active { transform: none; background: color-mix(in srgb, var(--ink) 6%, var(--card)); }
   .today .t-warn, .today .t-undo, .today .t-low { border-color: var(--lg-edge); background: color-mix(in srgb, var(--tc) 7%, color-mix(in srgb, var(--card) 82%, transparent)); }
   .today:not(.all) .tless { display: none; }
   .today .tmore { display: flex; justify-content: center; min-height: 42px; color: var(--accent-ink); font-size: 14px; font-weight: 500; }
-  .today .tmore > span { flex: none; } .today .tmore::after { content: "›"; transform: rotate(90deg); color: inherit; font-size: 17px; margin-left: -4px; } .today.all .tmore::after { transform: rotate(-90deg); }
+  .today .tmore > span { flex: none; } .today .tmore::after { content: "›"; content: "›" / ""; transform: rotate(90deg); color: inherit; font-size: 17px; margin-left: -4px; } .today.all .tmore::after { transform: rotate(-90deg); }
   .today .grow { display: none; }
   .today #sortmode { display: block; margin: 10px 0 0 auto; }
   .today #sortmode[hidden] { display: none; }

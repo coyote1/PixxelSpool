@@ -36,6 +36,7 @@ async function stickAct(b) {
   try {
     if (a === "add" || a === "again") {
       const r = await api(stickApi(c), { method: "POST", body: a === "again" ? { uid } : {} });
+      if (stickSheet !== c) return void api("api/linktag/cancel", { method: "POST" }).catch(() => {});      // closed meanwhile
       c.wait = true; clearTimeout(c.t);
       c.t = setTimeout(() => { if (c.wait) stickNote(c, L("No sticker detected. Please try again."), true); }, r.seconds * 1000);
     }

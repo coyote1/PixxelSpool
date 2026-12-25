@@ -22,10 +22,18 @@ const planWhen = (sec) => {
 };
 // its end: the time alone when that is the same day
 const planEnd = (at, min) => { const a = new Date(at * 1000), b = new Date((at + min * 60) * 1000); return a.toDateString() === b.toDateString() ? fmtTime(b) : planWhen(b / 1000); };
+// why no printer can take an entry
+const qWhy = (e) => e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why);
 // the time a print starts by itself: printer, day, time; then once the question whether the build plate is empty
-function planAsk(en) {
+async function planAsk(en) {
   const prs = queueData.printers.filter((p) => (en.fits || []).includes(p.id));
-  if (!prs.length) return toast(tr(en.why || "No fitting printer is connected"));
+  if (!prs.length) {
+    const why = en.why ? qWhy(en) : L("No fitting printer is connected");
+    // planned, and its printer is off or no longer fits: the time can still go
+    if (!en.start_at) return toast(why);
+    if (await askConfirm(why, { title: L("Change the time"), ok: L("Remove the time") })) qSave(api(`api/queue/${en.id}`, { method: "PATCH", body: { start_at: null } }), L("The time was removed"));
+    return;
+  }
   const p2 = (n) => String(n).padStart(2, "0"), dayOf = (d) => `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}`;
   const first = prs.find((p) => p.id === (en.printer || en.printer_now)) || prs[0];
   const was = en.start_at ? new Date(en.start_at * 1000) : new Date(Math.ceil((Date.now() + Math.max(60, (first.busy ? first.idle_in || 0 : 0) + 20) * 60000) / 18e5) * 18e5);
@@ -149,7 +157,7 @@ function drawQueue() {
     const sending = q.printers.find((p) => p.sending != null && String(p.sending) === String(e.id));
     const when = sending ? `<span class="okc">${esc(L("Sending the print file to {0} …", sending.name))}</span>`
       : e.gone ? `<span class="warnc">${esc(L("The print file is no longer in the archive"))}</span>`
-      : e.why ? `<span class="warnc">${esc(e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why))}</span>`
+      : e.why ? `<span class="warnc">${esc(qWhy(e))}</span>`
       : e.start_at ? `<b class="qplan">${icon("clock")}${esc(L("Starts by itself {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}${e.minutes ? ` · ${esc(L("done about {0}", planEnd(e.start_at, e.minutes)))}` : ""}${dryLine(e.dry)}`
       : e.ready ? `<span class="okc">${esc(pname(e.ready))} · ${esc(L("free. Clear the build plate, then start."))}</span>`
       : `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`;

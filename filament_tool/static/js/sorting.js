@@ -53,7 +53,7 @@ const GEAR_SVG = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="curre
 function ordMenu(off) {
   const m = $("#ordmenu"); if (!m) return;
   m.hidden = off;
-  if (!m.firstChild) m.innerHTML = `<button type="button" class="morebtn small" aria-haspopup="menu">${L("Arrange")} ▾</button><div class="menu" role="menu" hidden>
+  if (!m.firstChild) m.innerHTML = `<button type="button" class="morebtn small" aria-haspopup="menu">${L("Arrange")} <span aria-hidden="true">▾</span></button><div class="menu" role="menu" hidden>
     <button type="button" id="tidymode" role="menuitem">${L("Reorder")}<small>${L("PixxelSpool suggests a new order for the storage")}</small></button>
     <button type="button" id="bulkmode" role="menuitem">${L("Store many spools")}<small>${L("Scan new spools, PixxelSpool finds their slots")}</small></button>
     <button type="button" id="sortmode" role="menuitem">${L("Move")}</button>

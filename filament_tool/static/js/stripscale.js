@@ -94,7 +94,7 @@ const weighing = (() => {
 
   function result(msg) {
     const used = msg.state === "used", heavy = msg.state === "heavier", taken = used || msg.state === "taken", diff = msg.before_g == null ? null : msg.rest_g - msg.before_g;
-    w.stop?.(); w.msg = msg; step(taken && !used ? "done" : "ask"); w.el.classList.toggle("warn", heavy || used); beep(taken && !used ? "weigh" : "note");
+    w.stop?.(); w.timers.splice(0).forEach(clearTimeout); w.msg = msg; step(taken && !used ? "done" : "ask"); w.el.classList.toggle("warn", heavy || used); beep(taken && !used ? "weigh" : "note");
     const change = !diff ? "" : diff < 0 ? L("{0} less than before", gkg(-diff)) : L("{0} more than before", gkg(diff));
     fit(() => {
       say(L("Remaining"), null, `${msg.pct} %${change ? ` · <span class="${diff < 0 ? "wgdown" : "wgup"}">${esc(change)}</span>` : ""}${taken && !used ? `<span class="wglok"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>${esc(L("Taken into your stock"))}</span>` : ""}`);

@@ -78,6 +78,9 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Sicherungen** werden ganz wiederhergestellt oder gar nicht. Scheitert die nächtliche, steht das in der Glocke, und die im Netzwerk läuft trotzdem.
 - **Updates:** Zwei Geräte können nicht mehr gleichzeitig eines starten, und ein geplanter Druck geht beim ersten Start danach nicht mehr ohne Meldung verloren.
 - **Doppelt getippt:** Ein schneller zweiter Tipp speichert, bucht oder druckt nichts mehr zweimal, auch wenn der Server langsam ist.
+- **Eingabetaste in Fenstern:** Steht die Auswahl auf „Abbrechen“ oder einem anderen Knopf, macht die Eingabetaste jetzt genau das. Bisher bestätigte sie in Fenstern mit Eingabefeld immer, auch beim Zurücksetzen.
+- **Feuchtigkeit bei mehreren Druckern:** Haben zwei Drucker ein „AMS 1“, zeigt „Heute“ beide Warnungen und nennt den Drucker dazu. Bisher fehlte die zweite.
+- **Ältere iPads und iPhones (Safari vor 16.4):** Eine Stelle, an der die Seite dort nicht laden konnte, ist behoben.
 - **Viele offene Tabs:** Der siebte blieb weiß. Jetzt halten nur die sichtbaren eine Verbindung.
 - **Warteschlange:** Scheitert ein Druck vor der ersten Schicht, kommt seine Kopie sicher zurück.
 - **Ein Druck um Mitternacht** wird nicht mehr in seltenen Fällen doppelt gebucht.

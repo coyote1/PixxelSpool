@@ -103,7 +103,8 @@ function drawPush() {
     drawPush();
   }));
   box.querySelectorAll("[data-pdel]").forEach((b) => (b.onclick = async () => {
-    pushSt = await api("api/push/unsubscribe", { method: "POST", body: { id: b.dataset.pdel } }); loadPush();
+    try { pushSt = await api("api/push/unsubscribe", { method: "POST", body: { id: b.dataset.pdel } }); } catch (e) { toast(tr(e.message)); }
+    loadPush();
   }));
   box.querySelectorAll("[data-haphone]").forEach((c) => (c.onchange = async () => {
     const id = c.dataset.haphone, on = c.checked; c.disabled = true;

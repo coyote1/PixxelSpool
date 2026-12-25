@@ -45,14 +45,18 @@ async function addTag(form) {
   try { const d = await api("api/print-tags", { method: "POST", body: { name } }); inp.value = ""; setPrintTags(d.tags); return d.id; } catch (e) { toast(tr(e.message)); return null; } finally { form._busy = false; }
 }
 // the tags of a print file: a tap puts one on or takes it off, saved at once
-function tagPick(key) {
+async function tagPick(key) {
+  // not known here (the list of files did not load): what is saved replaces its tags, so they have to be known first
+  if (!markHolders(key).length) { await loadArchive(); if (!markHolders(key).length) return toast(prnFail.files || tr("Print not found")); }
   let tags = [...markOf(key).tags], wait = Promise.resolve();
   const sh = ordSheet(L("Tags"), esc(L("They count for every print of this file.")), `<div class="tagbar tagpick"></div>${newTagForm()}`, `<span class="grow"></span><button class="primary" data-ox>${esc(L("Done"))}</button>`, "ordsmall tagdlg");
   const box = sh.wrap.querySelector(".tagpick"), form = sh.wrap.querySelector("form");
   if (key.startsWith("print:")) sh.wrap.querySelector("h3 + .sub").remove();      // a print without a file: only this one
   const draw = () => { box.innerHTML = printTags.map((t) => `<button type="button" class="tagchip${tags.includes(t.id) ? " on" : ""}" aria-pressed="${tags.includes(t.id)}" data-tag="${t.id}">${esc(t.name)}</button>`).join("") || `<p class="sub">${esc(L("No tags yet."))}</p>`; };
   // one after the other: two quick taps must not overtake each other
-  const save = () => { const now = [...tags]; draw(); wait = wait.then(() => setMark(key, { tags: now })); };
+  const save = () => { const now = [...tags]; draw(); wait = wait.then(async () => {
+    if (!await setMark(key, { tags: now }) && tags.join() === now.join()) { tags = [...markOf(key).tags]; draw(); }      // not saved: as it was
+  }); };
   sh.wrap.onclick = (e) => {
     const b = e.target.closest("[data-tag]"); if (!b) return;
     const id = +b.dataset.tag; tags = tags.includes(id) ? tags.filter((t) => t !== id) : [...tags, id]; save();

@@ -78,6 +78,9 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Backups** are restored completely or not at all. If the nightly one fails, the bell tells you, and the one on the network still runs.
 - **Updates:** two devices can no longer start one at the same time, and a planned print is no longer lost without a message at the first start after it.
 - **Tapped twice:** a quick second tap no longer saves, books or prints anything twice, even on a slow server.
+- **Enter in windows:** with Cancel or another button selected, Enter now does what that button does. Until now it always confirmed in windows with an input field, also when resetting.
+- **Humidity with several printers:** when two printers both have an “AMS 1”, Today shows both warnings and names the printer. Until now the second one was missing.
+- **Older iPads and iPhones (Safari before 16.4):** a spot that kept the page from loading there is fixed.
 - **Many open tabs:** the seventh stayed white. Now only the visible ones keep a connection.
 - **Queue:** when a print fails before its first layer, its copy safely comes back.
 - **A print around midnight** is no longer booked twice in rare cases.
