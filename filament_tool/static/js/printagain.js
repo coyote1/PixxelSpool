@@ -205,7 +205,7 @@ async function printAgain(sha, pre = {}) {
     }
     drawShot();
     // ARC-4: the reason of the chosen printer, else of the one the file was sliced for, not of the first one
-    const fit = plan.printers.find((x) => x.id === st.printer && x.why) || plan.printers.find((x) => x.why && x.why !== "Sliced for another printer model") || plan.printers[0];
+    const fit = plan.printers.find((x) => x.id === (st.printer || pre.printerId) && x.why) || plan.printers.find((x) => x.why && x.why !== "Sliced for another printer model") || plan.printers[0];
     const why = !plan.printers.length ? L("No printer is set up.") : !p ? tr(fit.why) : "";
     // the archived file: cost of its last print, how often and when (from the archive list, when it is loaded)
     const arc = (arcData?.files || []).find((x) => x.sha === sha);
