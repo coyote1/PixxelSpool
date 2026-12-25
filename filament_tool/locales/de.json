@@ -5117,5 +5117,15 @@
  "at least 6 characters": "mindestens 6 Zeichen",
  "8 characters": "8 Zeichen",
  "Printer and copies": "Drucker und Anzahl",
- "Remove “{0}” from the queue? The print file stays in the archive.": "„{0}“ aus der Warteschlange entfernen? Die Druckdatei bleibt im Archiv."
+ "Remove “{0}” from the queue? The print file stays in the archive.": "„{0}“ aus der Warteschlange entfernen? Die Druckdatei bleibt im Archiv.",
+ "Add filament": "Filament hinzufügen",
+ "{0} of {1} plates": "{0} von {1} Platten",
+ "Only the first": "Nur die erste",
+ "All plates": "Alle Platten",
+ "Plates": "Platten",
+ "Add {0} plates": "{0} Platten hinzufügen",
+ "At least one plate": "Mindestens eine Platte",
+ "{0} plates added to the queue": "{0} Platten in der Warteschlange",
+ "Received from the slicer: {0}. Its {1} plates are in the print queue.": "Vom Slicer empfangen: {0}. Die {1} Platten sind in der Druckwarteschlange.",
+ "Each plate becomes its own entry in the queue.": "Jede Platte wird ein eigener Eintrag."
 }

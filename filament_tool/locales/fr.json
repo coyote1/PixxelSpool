@@ -5117,5 +5117,15 @@
  "at least 6 characters": "au moins 6 caractères",
  "8 characters": "8 caractères",
  "Printer and copies": "Imprimante et copies",
- "Remove “{0}” from the queue? The print file stays in the archive.": "Retirer « {0} » de la file d’attente ? Le fichier d’impression reste dans les archives."
+ "Remove “{0}” from the queue? The print file stays in the archive.": "Retirer « {0} » de la file d’attente ? Le fichier d’impression reste dans les archives.",
+ "Add filament": "Ajouter un filament",
+ "{0} of {1} plates": "{0} plateau(x) sur {1}",
+ "Only the first": "Seulement le premier",
+ "All plates": "Tous les plateaux",
+ "Plates": "Plateaux",
+ "Add {0} plates": "Ajouter {0} plateaux",
+ "At least one plate": "Au moins un plateau",
+ "{0} plates added to the queue": "{0} plateaux ajoutés à la file d’attente",
+ "Received from the slicer: {0}. Its {1} plates are in the print queue.": "Reçu du trancheur : {0}. Ses {1} plateaux sont dans la file d’impression.",
+ "Each plate becomes its own entry in the queue.": "Chaque plateau devient une entrée de la file."
 }

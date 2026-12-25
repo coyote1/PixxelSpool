@@ -312,7 +312,7 @@ async function spoolAction(s, act, sure = false) {
     }
     if (act === "dryer") {
       const h = await ask(L("How many hours does the spool stay in the dryer?"), { title: L("Dry now"), ok: L("Start"),
-        input: { type: "text", inputmode: "decimal", value: String(s.dry_hours || 8), suffix: "h" } });
+        input: { type: "text", inputmode: "decimal", value: String(s.dry_hours || 8), suffix: "h", step: [1, 48] } });
       if (h === null || h === false) return;
       showSpool(await api(`api/spools/${s.id}/dryer`, { method: "POST", body: { hours: h } }));
       toast(L("PixxelSpool tells you when it is done.")); return;

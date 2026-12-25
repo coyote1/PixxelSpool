@@ -79,10 +79,12 @@ def describe(z: zipfile.ZipFile) -> dict:
         pass
     plates = []
     try:
+        # a plate without its G-code was not sliced (or not exported): it cannot be printed
+        code = {int(x[1]) for x in (re.fullmatch(r"Metadata/plate_(\d{1,4})\.gcode", n) for n in z.namelist()) if x}
         if z.getinfo("Metadata/slice_info.config").file_size <= 5 * 1024 * 1024:
             for p in ET.fromstring(zips.read(z, "Metadata/slice_info.config")).findall("plate"):
                 meta = {m.get("key"): m.get("value") for m in p.findall("metadata")}
-                if not str(meta.get("index") or "").isdigit():
+                if not str(meta.get("index") or "").isdigit() or code and int(meta["index"]) not in code:
                     continue
                 fils = [{"id": int(_f(fe.get("id")) or 0), "type": (fe.get("type") or "").strip(),
                          "color": "#" + (fe.get("color") or "").lstrip("#")[:6].upper(), "grams": round(_f(fe.get("used_g")) or 0, 2)}

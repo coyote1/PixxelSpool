@@ -201,6 +201,8 @@ async function tmfAct(b) {
     if (!await printAgain(arc.meta.sha, { prefer, plate })) { if (tmfArc === arc) tmfArc = null; dropUpload(arc.meta); }
     b.disabled = false; return;
   }
+  // several plates: which of them is asked there, all at first
+  if (pls.length > 1) { if (!await queueAdd(arc.meta, { copies, prefer })) { if (tmfArc === arc) tmfArc = null; dropUpload(arc.meta); } b.disabled = false; return; }
   // the copies are chosen here already: straight into the queue (the next free fitting printer; the queue row can
   // change it), no second window asking the same
   await qSave(api("api/queue", { method: "POST", body: { sha: arc.meta.sha, plate, printer: "", copies, prefer } }),

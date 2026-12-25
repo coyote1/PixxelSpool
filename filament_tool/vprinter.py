@@ -1002,7 +1002,7 @@ class _Printer:
                         if name in self._done and on_file:      # the same name again: the first one goes in now
                             self._hand(self._done.pop(name), name, None)
                         self._done[name] = path
-                        # "Send" has no print command: after a moment the file goes in with its first plate
+                        # "Send" has no print command: after a moment the file goes in with all its plates
                         asyncio.get_running_loop().call_later(8, self._settle, name, path)
                     else:
                         os.unlink(path)

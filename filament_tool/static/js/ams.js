@@ -352,8 +352,8 @@ async function kvalDialog(t, busy) {
 async function kvalEdit(t, d, r) {
   const send = async (action, body) => { try { await ctl(t.printer, action, { entity: t.entity, ...body }); return true; } catch (err) { toast(tr(err.message)); return false; } };
   let w; const dec = (v) => String(v).replace(".", DEC()), k0 = r ? dec((+r.k).toFixed(3)) : "", dia = dec(d.nozzle), often = dec(.02);
-  const done = ask(`<div class="ctldlg drydlg kvaldlg"><label class="ctlrow"><span>${esc(L("Name"))}</span><input type="text" data-kname maxlength="40" autocomplete="off" value="${esc(r?.name || "")}"></label>
-    <label class="ctlrow"><span>${esc(L("K value"))}</span><input type="text" inputmode="decimal" data-kval autocomplete="off" value="${k0}" placeholder="${often}"></label>
+  const done = ask(`<div class="ctldlg drydlg kvaldlg"><div class="optcard formcard"><label class="optrow"><span>${esc(L("Name"))}</span><input type="text" data-kname maxlength="40" autocomplete="off" value="${esc(r?.name || "")}"></label>
+    <label class="optrow"><span>${esc(L("K value"))}</span><input type="text" inputmode="decimal" data-kval autocomplete="off" value="${k0}" placeholder="${often}"></label></div>
     <p class="sub">${esc(L("For {0} and the {1} mm nozzle. K often lies around {2}.", t.spool?.line || t.type, dia, often))}</p></div>`,
     { block: true, title: L(r ? "Edit profile" : "New profile"), ok: L("Save"), cls: r ? "stack" : "", extra: r ? [{ label: L("Delete"), value: "del", danger: true }] : [],
       before: () => {
@@ -394,11 +394,12 @@ async function dryDialog(key) {
     : [m, ...inside].some((x) => soft(x)[k] > soft(low)[k]) ? L("Less hot, but longer: so that {0} doesn't get soft.", low)
     : soft(m)[k] < (pre[m]?.[k] ?? 45) ? L("Less hot, but longer.") : L("{0} already dries at the lowest temperature.", m); };
   const done = ask(`<div class="ctldlg drydlg"><div class="seg on-always ctlseg" data-drymode role="group" aria-label="${esc(L("How to dry"))}"><button type="button" class="on" data-gentle="" aria-pressed="true">${esc(L("Normal"))}</button><button type="button" data-gentle="1" aria-pressed="false">${esc(L("Gentle"))}</button></div>
-    <p class="sub dryhint" role="status">${esc(why())}</p><label class="ctlrow"><span>${esc(L("Material"))}</span><select data-drymat>${mats.map((m) => `<option${m === mat ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
-    <label class="ctlrow"><span>${esc(L("Temperature"))}</span><span class="ctlin"><input type="number" inputmode="numeric" data-drytemp min="${inT(45)}" max="${inT(ht ? 85 : 65)}" value="${inT(val(mat).temp)}">${TSYM()}</span></label>
-    <label class="ctlrow"><span>${esc(L("Duration"))}</span><span class="ctlin"><input type="number" inputmode="numeric" data-dryhours min="1" max="24" value="${val(mat).hours}">h</span></label></div>`,
+    <div class="optcard formcard"><label class="optrow"><span>${esc(L("Material"))}</span><select data-drymat>${mats.map((m) => `<option${m === mat ? " selected" : ""}>${esc(m)}</option>`).join("")}</select></label>
+    <div class="optrow"><span>${esc(L("Temperature"))}</span>${ceStep(`data-drytemp aria-label="${esc(L("Temperature"))}"`, inT(val(mat).temp), inT(45), inT(ht ? 85 : 65), "", TSYM())}</div>
+    <div class="optrow"><span>${esc(L("Duration"))}</span>${ceStep(`data-dryhours aria-label="${esc(L("Duration"))}"`, val(mat).hours, 1, 24, "", "h")}</div></div>
+    <p class="sub dryhint" role="status">${esc(why())}</p></div>`,
     { block: true, title: L("Dry {0}", tr(u)), ok: L("Start drying") });
-  const w = [...document.querySelectorAll(".drydlg")].pop();
+  const w = [...document.querySelectorAll(".drydlg")].pop(); ceSteppers(w);
   const fill = () => {
     const m = w.querySelector("[data-drymat]").value = own || (gentle ? low : mat), v = val(m);
     w.querySelector("[data-drytemp]").value = inT(v.temp); w.querySelector("[data-dryhours]").value = v.hours; w.querySelector(".dryhint").textContent = why();

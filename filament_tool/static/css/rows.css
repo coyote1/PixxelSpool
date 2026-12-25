@@ -96,3 +96,41 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 .thcard .throw { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 16px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 16px), transparent); width: 100%; }
 /* a new spool: "store here" over the whole width, the other ways in one row below it */
 .newopts ~ .actions { display: flex; flex-wrap: wrap; gap: 8px; } .newopts ~ .actions > button:not(.primary) { flex: 1 1 0; min-height: 44px; }
+
+/* ---- a number with − and + in a row */
+.formcard .cestep { flex: none; height: 36px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }
+.formcard .cestep button { flex: none; width: 40px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-size: 19px; font-weight: 400; } @media (hover: hover) { .formcard .cestep button:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
+:is(#tools, .dlg, #wizard, #panel) .formcard .cestep input[type="number"] { flex: none; width: 34px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0 !important; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: right; -moz-appearance: textfield; appearance: textfield; font-variant-numeric: tabular-nums; }
+.formcard .cestep input:last-of-type:not(:has(+ .ceunit)) { text-align: center !important; } .ceunit { align-self: center; min-width: 22px; margin: 0 0 0 3px; color: var(--quiet); font-size: 15px; font-style: normal; }
+.drydlg .dryhint { margin: 8px 4px 0; } .drydlg > .seg.ctlseg { margin-bottom: 6px; } .kvaldlg > .sub { margin: 8px 4px 0; }
+
+/* ---- grams of a print: one card, a row for each spool */
+.ueditor { padding: 0; border: 0; gap: 10px; } .ucard { overflow: hidden; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.ueditor .urows { display: block; } .ueditor .urow { position: relative; gap: 10px; min-height: 48px; padding: 4px 6px 4px 14px; box-sizing: border-box; } .ueditor .urow > span:not(.swatch) { color: var(--quiet); margin-left: -6px; }
+.ueditor .urow + .urow, .ucard > .uline { border-top: 1px solid var(--line); } .ueditor .urow .swatch { flex: none; width: 22px; height: 22px; margin: 0; }
+.dlg .ueditor .urow select, .ueditor .urow select { min-height: 36px; margin: 0; padding-left: 0; border: 0; background-color: transparent; box-shadow: none; text-overflow: ellipsis; } .dlg .ueditor .urow input, .ueditor .urow input { width: 62px; padding: 4px 0; border: 0; background: none; box-shadow: none; text-align: right; -moz-appearance: textfield; appearance: textfield; } .ueditor .urow input::-webkit-inner-spin-button { display: none; }
+.ueditor .urow [data-urm] { flex: none; width: 36px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--quiet); font-size: 18px; box-shadow: none; }
+.ucard > .uline { display: flex; align-items: center; width: 100%; min-height: 48px; margin: 0; padding: 0 14px; box-sizing: border-box; border-width: 1px 0 0; border-radius: 0; background: none; box-shadow: none; color: var(--accent-ink); font: inherit; font-size: 15px; font-weight: 400; text-align: left; cursor: pointer; }
+
+/* ---- "…" at the top of a window */
+.rpdots { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: none; color: var(--ink); } .rpdots svg { width: 20px; height: 20px; fill: currentColor; }
+.reprintdlg h3.rpname { margin-right: 44px; } .reprintdlg { position: relative; }
+.batchbar .bnote { margin-top: 10px; } .bnote > span { flex: 1; min-width: 0; } .bnote > button { flex: none; }
+.dlg .formcard { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+/* a number to set in a question: large, between − and + */
+.dlgin.dlgstep { display: flex; align-items: center; justify-content: center; gap: 0; margin: 14px 0; } .dlgin.dlgstep > button { flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: none; color: var(--ink); font-size: 24px; font-weight: 400; line-height: 1; }
+.dlg .dlgin.dlgstep > input { flex: none; width: 74px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: 0 !important; text-align: center; font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; } .dlgin.dlgstep:has(span) > input { width: 58px; text-align: right; } .dlgin.dlgstep > span { min-width: 34px; margin: 0; padding: 0 6px; color: var(--quiet); font-size: 20px; }
+/* print again: the lists stand in their rows without a frame */
+.dlg.reprintdlg .drow select { width: auto; max-width: 100%; margin: 0; padding-block: 6px; border: 0; background-color: transparent; box-shadow: none; text-align: right; text-align-last: right; } .dlg.reprintdlg .rpsel > dd { display: flex; justify-content: flex-end; min-width: 0; }
+
+/* ---- a print file with several plates: tiles with their picture to choose from */
+.plhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 2px 8px; font-size: 15px; } .plhead > b { font-weight: 600; } .plhead > button { min-height: 32px; margin: -6px 0; padding: 4px 2px; border: 0; background: none; box-shadow: none; color: var(--accent-ink); font: inherit; font-size: 15px; }
+.plpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; max-height: min(46vh, 380px); margin: 0 0 14px; padding: 2px; overflow-y: auto; overscroll-behavior: contain; }
+.plpick > button { display: block; min-width: 0; min-height: 0; margin: 0; padding: 0 0 4px; border: 0; border-radius: 14px; background: none; box-shadow: none; color: var(--ink); text-align: left; font-weight: 400; }
+.plpic { position: relative; display: block; aspect-ratio: 1; margin-bottom: 6px; overflow: hidden; border-radius: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .18s, opacity .18s; }
+.plpic img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; }
+.plpic i { position: absolute; right: 6px; bottom: 6px; box-sizing: border-box; width: 22px; height: 22px; border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--card) 70%, transparent); }
+.plpick > [aria-pressed="true"] .plpic { box-shadow: inset 0 0 0 2px var(--accent); } .plpick > [aria-pressed="true"] .plpic i { border-color: var(--accent-fill); background: var(--accent-fill); } .plpick > [aria-pressed="true"] .plpic i::after { content: ""; position: absolute; left: 6px; top: 2.5px; width: 4.500px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.plpick > [aria-pressed="false"] :is(img, b, small) { opacity: .5; } .plpick b { display: block; font-size: 14px; font-weight: 600; } .plpick small { display: block; color: var(--quiet); font-size: 12.5px; line-height: 1.35; } .plpick small > span { display: block; white-space: nowrap; }
+.plpick > button:focus-visible { outline: 0; } .plpick > button:focus-visible .plpic { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 700px) { .qadddlg:has(.plpick) .pshot { height: 150px; min-height: 0; aspect-ratio: auto; } }

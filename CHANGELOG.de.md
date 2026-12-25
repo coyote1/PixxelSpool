@@ -57,6 +57,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Aufträge:** am Handy alle Werkzeuge in einer Liste, ein großer Knopf zum Starten in der Warteschlange und klare Hinweise, wenn eine Liste leer ist oder nicht lädt.
 - **Druckdateien hochladen:** Die Datei steht sofort in der Warteschlange und zeigt, wie weit sie ist. Du kannst abbrechen und es nach einem Fehler noch mal versuchen.
 - **Uhrzeit für einen Druck:** Tag und Uhrzeit wählst du an Rädern wie am Handy, das Ende steht gleich darunter.
+- **Druckdateien mit mehreren Platten:** Beim Hinzufügen zur Warteschlange wählst du die Platten nach ihrem Bild, anfangs alle; jede wird ein eigener Eintrag. Auch eine Datei, die Bambu Studio an den virtuellen Drucker sendet, bringt alle Platten mit (bisher nur die erste).
 - **Druckwarteschlange:** Jeder Eintrag ist eine ruhige Karte: was als Nächstes passiert in einer Zeile, Hinweise mit ihrem Knopf darunter, alles andere hinter „…“.
 - **Farbe oder Rolle auswählen** für einen AMS-Platz oder ein unbekanntes Tag: eine Liste mit den Farben und einer Suche statt eines langen Auswahlfelds.
 - **Fenster zum Ausfüllen** (Bestellungen, Teile, Lieferanten, Drucker, Sicherung, Kennwort) sind eine ruhige Karte mit Zeilen: links der Name, rechts der Wert.

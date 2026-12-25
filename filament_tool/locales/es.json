@@ -5117,5 +5117,15 @@
  "at least 6 characters": "mínimo 6 caracteres",
  "8 characters": "8 caracteres",
  "Printer and copies": "Impresora y copias",
- "Remove “{0}” from the queue? The print file stays in the archive.": "¿Quitar «{0}» de la cola? El archivo de impresión sigue en el archivo."
+ "Remove “{0}” from the queue? The print file stays in the archive.": "¿Quitar «{0}» de la cola? El archivo de impresión sigue en el archivo.",
+ "Add filament": "Añadir filamento",
+ "{0} of {1} plates": "{0} de {1} placas",
+ "Only the first": "Solo la primera",
+ "All plates": "Todas las placas",
+ "Plates": "Placas",
+ "Add {0} plates": "Añadir {0} placas",
+ "At least one plate": "Al menos una placa",
+ "{0} plates added to the queue": "{0} placas añadidas a la cola",
+ "Received from the slicer: {0}. Its {1} plates are in the print queue.": "Recibido del laminador: {0}. Sus {1} placas están en la cola de impresión.",
+ "Each plate becomes its own entry in the queue.": "Cada placa es una entrada propia de la cola."
 }

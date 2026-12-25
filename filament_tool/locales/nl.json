@@ -5117,5 +5117,15 @@
  "at least 6 characters": "minstens 6 tekens",
  "8 characters": "8 tekens",
  "Printer and copies": "Printer en aantal",
- "Remove “{0}” from the queue? The print file stays in the archive.": "“{0}” uit de wachtrij verwijderen? Het printbestand blijft in het archief."
+ "Remove “{0}” from the queue? The print file stays in the archive.": "“{0}” uit de wachtrij verwijderen? Het printbestand blijft in het archief.",
+ "Add filament": "Filament toevoegen",
+ "{0} of {1} plates": "{0} van {1} platen",
+ "Only the first": "Alleen de eerste",
+ "All plates": "Alle platen",
+ "Plates": "Platen",
+ "Add {0} plates": "{0} platen toevoegen",
+ "At least one plate": "Minstens één plaat",
+ "{0} plates added to the queue": "{0} platen aan de wachtrij toegevoegd",
+ "Received from the slicer: {0}. Its {1} plates are in the print queue.": "Ontvangen van de slicer: {0}. De {1} platen staan in de printwachtrij.",
+ "Each plate becomes its own entry in the queue.": "Elke plaat wordt een eigen regel in de wachtrij."
 }

@@ -60,7 +60,7 @@ const minStock = (pid) => +(SET().min_stock?.[String(pid)] || 0);
 async function askMinStock(pid, name) {
   const cur = minStock(pid);
   const v = await ask(L("How many spools of {0} do you always want to have? Below that number the color goes on the shopping list. 0 = only when the last spool is used up.", name),
-    { input: { inputmode: "numeric", value: String(cur) }, ok: L("Save"), title: L("Minimum stock") });
+    { input: { inputmode: "numeric", value: String(cur), step: [0, 99] }, ok: L("Save"), title: L("Minimum stock") });
   if (v === null) return false;
   const n = parseInt(String(v).trim() || "0", 10);
   if (isNaN(n) || n < 0 || n > 99) { toast(L("Please enter a number from 0 to 99.")); return false; }

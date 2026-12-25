@@ -30,7 +30,8 @@ function manyCard() {
   }).reverse();      // all of them, the newest on top; a long list scrolls
   return `<div class="tcard"><span class="tname"><b>${esc(n ? Lp(n, "{0} spool scanned", "{0} spools scanned") : L("Place the first spool on the reader"))}</b>
       <span class="sub">${esc(L("Place the spools on the reader one after the other. The list is kept, also over a restart."))}</span>
-      ${gap ? `<span class="sub bgap">${esc(gap.text)} <button type="button" class="small" data-gap>${esc(gap.go)}</button></span>` : ""}</span></div>
+      </span></div>
+    ${gap ? `<div class="notecard bnote">${PLAN_ICO.spool}<span>${esc(gap.text)}</span><button type="button" class="small" data-gap>${esc(gap.go)}</button></div>` : ""}
     ${n ? `<ul class="batchlist bulklist">${rows.join("")}</ul>` : ""}`;
 }
 async function manyStart() {

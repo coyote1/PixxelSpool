@@ -140,6 +140,20 @@ def add(conn: sqlite3.Connection, sha: str, plate, printer: Optional[str], copie
     return cur.lastrowid
 
 
+def add_plates(conn: sqlite3.Connection, sha: str, plates, printer: Optional[str], copies=1, prefer=None) -> list:
+    """Several plates of a file at once (None: all of them): an entry for each, in the order of the file."""
+    have = [p["plate"] for p in (archive.meta(sha) or {}).get("plates") or []]
+    if plates is None:
+        plates = have or [None]
+    elif not isinstance(plates, list) or not plates or not all(type(x) is int for x in plates):
+        raise ValueError("Invalid request")
+    elif set(plates) - set(have):
+        raise ValueError("This plate is not in the print file")
+    else:
+        plates = [x for x in have if x in plates]
+    return [add(conn, sha, x, printer, copies, prefer) for x in plates]
+
+
 def change(conn: sqlite3.Connection, qid: int, payload: dict) -> None:
     ensure(conn)
     r = conn.execute("SELECT * FROM queue WHERE id = ?", (qid,)).fetchone()

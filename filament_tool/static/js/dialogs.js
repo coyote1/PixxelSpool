@@ -183,7 +183,8 @@ function winFrame(cls, html, o = {}) {
 const closeWins = () => [...document.querySelectorAll(".dlgwrap")].reverse().forEach((x) => x._win.close());
 function ask(text, o = {}) {
   return new Promise((resolve) => {
-    const inp = o.input ? `<div class="dlgin"><input id="dlginput" type="${o.input.type || "text"}" ${o.input.inputmode ? `inputmode="${o.input.inputmode}"` : ""}${o.input.money ? " data-money" : ""} value="${esc(o.input.value ?? "")}" placeholder="${esc(o.input.placeholder ?? "")}" autocomplete="${o.input.type === "password" ? "current-password" : "off"}">${o.input.suffix ? `<span>${esc(o.input.suffix)}</span>` : ""}</div>` : "";
+    const stp = o.input?.step;      // [min, max]: a whole number between − and +
+    const inp = o.input ? `<div class="dlgin${stp ? " dlgstep" : ""}">${stp ? `<button type="button" data-dstep="-1" aria-label="${esc(L("Decrease"))}">−</button>` : ""}<input id="dlginput" type="${o.input.type || "text"}" ${o.input.inputmode ? `inputmode="${o.input.inputmode}"` : ""}${o.input.money ? " data-money" : ""} value="${esc(o.input.value ?? "")}" placeholder="${esc(o.input.placeholder ?? "")}" autocomplete="${o.input.type === "password" ? "current-password" : "off"}">${o.input.suffix ? `<span>${esc(o.input.suffix)}</span>` : ""}${stp ? `<button type="button" data-dstep="1" aria-label="${esc(L("Increase"))}">+</button>` : ""}</div>` : "";
     const warnIco = o.warn ? `<span class="dlgwarn" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18.5A2 2 0 0 0 3.5 21.5h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4.5"/><path d="M12 17.5h.01"/></svg></span>` : "";
     const w = winFrame(`askdlg${o.block ? "" : " simple"}${o.cls ? " " + o.cls : ""}${o.warn ? " warn" : ""}${o.red ? " red" : ""}`, `${warnIco}${o.title ? `<h3>${esc(o.title)}</h3>` : ""}${o.block ? text : `<p>${o.html ? text : esc(text)}</p>`}${inp}${o.choices ? `<div class="dlgpick">${o.choices.map((x, i) => `<button data-dp="${i}" aria-pressed="${!!x.on}"${x.on || x.danger ? ` class="${x.on ? "on" : "danger"}"` : ""}>${x.ico || ""}${x.sub || x.rec ? `<span class="dpt">${x.rec ? `<span class="dprec">${esc(L("recommended"))}</span>` : ""}<b>${esc(x.label)}</b>${x.sub ? `<small>${esc(x.sub)}</small>` : ""}</span>` : esc(x.label)}</button>`).join("")}</div>` : ""}
       <div class="actions">${(o.extra || []).map((x, i) => x.hidden ? "" : `<button data-dx="${i}"${x.danger ? ' class="danger"' : ""}>${esc(x.label)}</button>`).join("")}<span class="grow"></span>
@@ -200,7 +201,8 @@ function ask(text, o = {}) {
       tick();
     }
     // a long dialog opens at its top: the button at the bottom gets the focus without scrolling there
-    (field || (wait > 0 ? wrap.querySelector("[data-dc]") : okBtn) || okBtn || wrap.querySelector(".dlgpick .on, .dlgpick button")).focus({ preventScroll: !field }); field?.select();
+    if (stp) wrap.querySelectorAll("[data-dstep]").forEach((b) => (b.onclick = () => { field.value = String(Math.min(stp[1], Math.max(stp[0], Math.round(+field.value.replace(",", ".") || 0) + +b.dataset.dstep))); }));
+    (!stp && field || (wait > 0 ? wrap.querySelector("[data-dc]") : okBtn) || okBtn || wrap.querySelector(".dlgpick .on, .dlgpick button")).focus({ preventScroll: !field }); if (!stp) field?.select();
     const okv = () => (o.input ? field.value : true);
     // o.before: run on OK while the dialog stays open (the button waits); the dialog closes only when it gives true
     const submit = async () => {

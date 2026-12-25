@@ -12,7 +12,11 @@ function renameHead(dlg, sha, get, set) {
   };
   head.onclick = rename; head.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); rename(); } };
 }
-// "Add to queue": plate, printer (or the next free fitting one) and how many copies
+// the plates of a file as tiles with their picture: one tap takes one in or out, "All" takes them all or only the first
+const platePick = (sha, plates, on) => `<div class="plhead"><b>${esc(L("{0} of {1} plates", on.size, plates.length))}</b><button type="button" class="linklike" data-plall>${esc(on.size === plates.length ? L("Only the first") : L("All plates"))}</button></div>
+  <div class="plpick" role="group" aria-label="${esc(L("Plates"))}">${plates.map((x) => `<button type="button" data-pl="${x.plate}" aria-pressed="${on.has(x.plate)}"><span class="plpic"><img src="api/archive/${sha}/thumb?plate=${x.plate}" alt="" loading="lazy" onerror="this.hidden=true"><i aria-hidden="true"></i></span>
+    <b>${esc(L("Plate {0}", x.plate))}</b><small>${[x.grams ? gkg(x.grams) : "", x.minutes ? fmtMin(x.minutes) : ""].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</small></button>`).join("")}</div>`;
+// "Add to queue": plates (all of them, each becomes an entry), printer (or the next free fitting one) and how many copies
 // o.entry: an entry of the queue to change (copies, printer) or take out, in the same card
 async function queueAdd(meta, o = {}) {
   if (!queueData) await loadQueue();
@@ -21,24 +25,26 @@ async function queueAdd(meta, o = {}) {
   // the printer of an entry can be chosen even when it does not fit right now: else saving would take it (and the time) away
   const own = en && !prs.some((p) => p.id === en.printer) && (queueData?.printers || []).find((p) => p.id === en.printer), pick = own ? [own, ...prs] : prs;
   const plates = meta.plates || [], nozTxt = [...new Set((meta.nozzles || []).filter(Boolean).map((n) => String(n).replace(".", DEC())))].join(" / ");
-  const st = { plate: plates.some((x) => x.plate === o.plate) ? o.plate : plates[0]?.plate };
+  const st = { plate: plates.some((x) => x.plate === o.plate) ? o.plate : plates[0]?.plate }, many = !en && plates.length > 1;
+  const on = new Set(many && !plates.some((x) => x.plate === o.plate) ? plates.map((x) => x.plate) : [st.plate]);
   const name = fileStem(meta.name), arc = (arcData?.files || []).find((x) => x.sha === meta.sha);
   let vals = null;
   // as the print file card of the history: the picture (or 3D) big on the left, the info and the copies on the right
   const pr = ask(`<div class="reprint">${shot3d(name, "")}<div class="rpinfo"><div data-qabody></div>${qtyStep(Math.max(1, Math.min(99 - done, (o.copies || 1) - done)), Math.max(1, 99 - done))}
-      <p class="sub dnote qanote">${L("When a printer is free, PixxelSpool lets you know and you confirm the start.")}</p></div></div>`,
+      <p class="sub dnote qanote">${many ? L("Each plate becomes its own entry in the queue.") + " " : ""}${L("When a printer is free, PixxelSpool lets you know and you confirm the start.")}</p></div></div>`,
     { block: true, title: name, ok: en ? L("Save") : L("Add to queue"), cls: "reprintdlg qadddlg",
       extra: en ? [{ label: L("Remove from the queue"), value: "rm", danger: true }, ...(en.gone ? [] : [{ label: L("Download"), value: "dl" }])] : [],
       before: () => { const d = [...document.querySelectorAll(".qadddlg")].pop();
         const ps = d.querySelector('[data-qn="printer"]');      // no choice shown: the printer stays as it is
-        vals = { plate: st.plate, ...(ps ? { printer: ps.value || null } : {}), copies: qtyOf(d) }; return true; } });
+        vals = { ...(many ? { plates: [...on] } : { plate: st.plate }), ...(ps ? { printer: ps.value || null } : {}), copies: qtyOf(d) }; return true; } });
   const dlg = [...document.querySelectorAll(".qadddlg")].pop(), body = dlg.querySelector("[data-qabody]"), shot = dlg.querySelector(".pshot");
   if (!en?.gone) renameHead(dlg, meta.sha, () => meta.name, (v) => { meta.name = v; });
   shot.insertAdjacentHTML("afterbegin", `<img data-shotimg alt="${esc(name)}">`);
   { const im = shot.querySelector("[data-shotimg]"); im.onerror = () => { im.hidden = true; }; im.onload = () => { im.hidden = false; }; }
   const sel = (label, html) => `<div class="drow rpsel"><dt>${label}</dt><dd>${html}</dd></div>`;
   const draw = () => {
-    const plate = plates.find((x) => x.plate === st.plate), printer = body.querySelector('[data-qn="printer"]')?.value ?? (o.printer || "");
+    const sum = (k) => plates.reduce((a, x) => a + (on.has(x.plate) && x[k] || 0), 0);
+    const plate = on.size > 1 ? { grams: Math.round(sum("grams") * 10) / 10, minutes: sum("minutes"), filaments: plates.filter((x) => on.has(x.plate)).flatMap((x) => x.filaments || []) } : plates.find((x) => x.plate === st.plate), printer = body.querySelector('[data-qn="printer"]')?.value ?? (o.printer || "");
     shot.querySelector("[data-shotimg]").src = `api/archive/${meta.sha}/thumb?plate=${st.plate}&big=1`;
     bind3d(shot, st, `api/archive/${meta.sha}/toolpath?plate=${st.plate}`);
     body.innerHTML = `<p class="sub rpline">${esc([String(meta.model || "").replace(/^Bambu Lab /, ""), nozLabel(meta.nozzles), arc?.prints ? Lp(arc.prints, "printed once", "printed {0} times") : "", arc?.last ? dateShort(arc.last) : ""].filter(Boolean).join(" · "))}</p>
@@ -47,13 +53,21 @@ async function queueAdd(meta, o = {}) {
       ${detList([
         pick.length > 1 ? sel(L("Printer"), `<select data-qn="printer" aria-label="${esc(L("Printer"))}"><option value="">${esc(L("Next free printer"))}</option>${pick.map((p) => `<option value="${esc(p.id)}"${p.id === printer ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>`)
           : pick.length ? detRow(L("Printer"), esc(pick[0].name)) : "",
-        en && plates.length > 1 ? detRow(L("Plate"), esc(L("Plate {0}", st.plate))) : plates.length > 1 ? sel(L("Plate"), `<select data-qn="plate" aria-label="${esc(L("Plate"))}">${plates.map((x) => `<option value="${x.plate}"${x.plate === st.plate ? " selected" : ""}>${esc(L("Plate {0}", x.plate))} · ${esc(gkg(x.grams))}</option>`).join("")}</select>`) : "",
+        en && plates.length > 1 ? detRow(L("Plate"), esc(L("Plate {0}", st.plate))) : "",
       ])}
+      ${many ? platePick(meta.sha, plates, on) : ""}
       ${!prs.length && same.length ? `<p class="sub dnote warnc">${esc(L("Sliced for a {0} mm nozzle", nozTxt))}: ${esc(L("None of your printers has this nozzle, neither on it nor in its hotend rack."))}</p>`
         : !prs.length && (queueData?.printers || []).length ? `<p class="sub dnote warnc">${esc(L("None of your printers is the model this file was sliced for ({0}).", String(meta.model || "").replace(/^Bambu Lab /, "")))}</p>` : ""}`;
   };
-  body.onchange = (e) => { if (e.target.dataset.qn === "plate") { st.plate = +e.target.value; draw(); } };
-  draw();
+  const okBtn = dlg.querySelector("[data-dok]"), say = () => { if (many) okBtn.textContent = on.size > 1 ? L("Add {0} plates", on.size) : L("Add to queue"); };
+  body.onclick = (e) => {
+    const b = e.target.closest("[data-pl], [data-plall]"); if (!b) return;
+    if (b.dataset.pl) { const n = +b.dataset.pl; if (!on.has(n)) { on.add(n); st.plate = n; } else if (on.size > 1) { on.delete(n); if (st.plate === n) st.plate = plates.find((x) => on.has(x.plate)).plate; } else return toast(L("At least one plate")); }
+    else if (on.size === plates.length) { on.clear(); on.add(st.plate = plates[0].plate); } else plates.forEach((x) => on.add(x.plate));
+    const at = b.dataset.pl ? `[data-pl="${b.dataset.pl}"]` : "[data-plall]", y = body.querySelector(".plpick").scrollTop;
+    draw(); say(); body.querySelector(".plpick").scrollTop = y; body.querySelector(at).focus({ preventScroll: true });
+  };
+  draw(); say();
   const ok = await pr;
   st.v3d?.dispose();
   if (en && ok === "rm") return qSave(api(`api/queue/${en.id}`, { method: "DELETE" }), L("Removed from the queue"));
@@ -61,7 +75,7 @@ async function queueAdd(meta, o = {}) {
   if (ok !== true || !vals) return;
   // the server counts all copies of the entry, the printed ones included
   if (en) return qSave(api(`api/queue/${en.id}`, { method: "PATCH", body: { ...("printer" in vals ? { printer: vals.printer } : {}), copies: done + vals.copies } }), L("Saved"));
-  await qSave(api("api/queue", { method: "POST", body: { sha: meta.sha, printer: null, ...vals, prefer: o.prefer || {} } }), L("Added to the queue"));
+  await qSave(api("api/queue", { method: "POST", body: { sha: meta.sha, printer: null, ...vals, prefer: o.prefer || {} } }), on.size > 1 ? L("{0} plates added to the queue", on.size) : L("Added to the queue"));
   return true;
 }
 // one recorded print; a click opens the filaments it used with grams and cost (detail rows from stats.py)
@@ -204,18 +218,20 @@ function usageEditor(det, p, list, done, cancelled) {
   const spools = [...have.filter((s) => s.status !== "empty" || (p.detail || []).some((d) => d.spool_id === s.id)), ...gone.values()]
     .sort((a, b) => (b.ams_slot ? 1 : 0) - (a.ams_slot ? 1 : 0) || title(a).localeCompare(title(b)));
   const opt = (sel) => `<option value="">${esc(L("Choose spool …"))}</option>` + spools.map((s) => `<option value="${s.id}"${s.id === sel ? " selected" : ""}>${esc(title(s))}${s.ams_slot ? " · " + esc(amsWhere(s)) : s.slot_id ? " · " + esc(s.slot_id) : ""}</option>`).join("");
-  const row = (sid, g) => `<div class="urow"><select>${opt(sid)}</select><input type="number" min="0" step="0.1" inputmode="decimal" value="${g == null ? "" : inW(Math.round(g * 10) / 10)}"${g == null ? "" : ` data-g="${g}"`} placeholder="${WSYM()}" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
+  const dot = (sid) => sw(spools.find((s) => s.id === +sid) || null);
+  const row = (sid, g) => `<div class="urow">${dot(sid)}<select aria-label="${esc(L("Spool"))}">${opt(sid)}</select><input type="number" min="0" step="0.1" inputmode="decimal" value="${g == null ? "" : inW(Math.round(g * 10) / 10)}"${g == null ? "" : ` data-g="${g}"`} placeholder="0" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
   const gramsOf = (i) => i.dataset.g && i.value === i.defaultValue ? +i.dataset.g : outW(i.value) || 0;     // not touched: not rounded (ounces)
   const start = (p.detail || []).filter((d) => d.grams > 0);
   const box = document.createElement("div"); box.className = "ueditor";
   box.innerHTML = `<p class="sub">${p.skipped && p.state !== "failed" ? L("Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.")
     : p.state === "failed" ? L("The print was not finished. Weigh what was printed including the purge waste and enter the grams per spool so the usage is correct. The estimate comes from the progress.")
     : L("Which spools did this print use, and how many grams? Bambu Studio shows the grams after slicing; or load the exported .gcode.3mf.")}</p>
-    <div class="urows">${(start.length ? start : [{}]).map((d) => row(d.spool_id, d.grams)).join("")}</div>
-    <div class="row"><button class="small" data-uadd>+ ${L("Filament")}</button><label class="btn small">${L("From .gcode.3mf")}<input type="file" accept=".3mf" hidden data-ufile></label></div>
+    <div class="ucard"><div class="urows">${(start.length ? start : [{}]).map((d) => row(d.spool_id, d.grams)).join("")}</div>
+    <button type="button" class="uline" data-uadd>${L("Add filament")}</button><label class="uline">${L("From .gcode.3mf")}<input type="file" accept=".3mf" hidden data-ufile></label></div>
     <div class="row uend"><button data-ucancel>${L("Cancel")}</button><button class="primary" data-usave>${L("Save")}</button></div>`;
   det.querySelector(".ueditor")?.remove(); det.appendChild(box);
   const rowsEl = box.querySelector(".urows");
+  rowsEl.onchange = (e) => { if (e.target.matches("select")) e.target.previousElementSibling.outerHTML = dot(e.target.value); };
   box.onclick = async (e) => {
     if (e.target.closest("[data-urm]")) { e.target.closest(".urow").remove(); if (!rowsEl.children.length) rowsEl.insertAdjacentHTML("beforeend", row()); }
     if (e.target.closest("[data-uadd]")) rowsEl.insertAdjacentHTML("beforeend", row());

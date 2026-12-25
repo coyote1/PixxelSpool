@@ -3,8 +3,8 @@
 // pieces of the editor cards: delete icon, +/- stepper, two-way segment, switch row, slot code chips
 const CE_TRASH = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 7h15M9.5 7V4.8h5V7M6.5 7l.9 12.2h9.2L17.5 7M10.2 10.8v5.2M13.8 10.8v5.2"/></svg>';
 const ceDel = (attr, off) => `<button type="button" class="ceicon" ${attr}${off ? " disabled" : ""} title="${esc(L("Delete"))}" aria-label="${esc(L("Delete"))}">${CE_TRASH}</button>`;
-const ceStep = (attr, v, min, max, ph = "") => `<span class="cestep"><button type="button" data-step="-1" aria-label="${esc(L("Decrease"))}">−</button>` +
-  `<input ${attr} type="number" min="${min}" max="${max}" inputmode="numeric" value="${v ?? ""}" placeholder="${esc(ph)}"><button type="button" data-step="1" aria-label="${esc(L("Increase"))}">+</button></span>`;
+const ceStep = (attr, v, min, max, ph = "", unit = "") => `<span class="cestep"><button type="button" data-step="-1" aria-label="${esc(L("Decrease"))}">−</button>` +
+  `<input ${attr} type="number" min="${min}" max="${max}" inputmode="numeric" value="${v ?? ""}" placeholder="${esc(ph)}">${unit ? `<i class="ceunit">${esc(unit)}</i>` : ""}<button type="button" data-step="1" aria-label="${esc(L("Increase"))}">+</button></span>`;
 const ceSeg = (f, cur, opts) => `<div class="seg on-always ceseg" role="group">${opts.map(([v, t, tip]) =>
   `<button type="button" data-seg="${f}" data-v="${v}" class="${String(cur) === String(v) ? "on" : ""}"${tip ? ` title="${esc(tip)}"` : ""}>${t}</button>`).join("")}</div>`;
 const ceRow = (attr, on, title, hint) => `<label class="tgl cerow"><span class="cerowt">${title}${hint ? `<small>${hint}</small>` : ""}</span>` +

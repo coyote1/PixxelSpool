@@ -43,6 +43,12 @@ async function printAgain(sha, pre = {}) {
   const dlg = [...document.querySelectorAll(".reprintdlg")].pop(), body = dlg.querySelector("[data-rpbody]"), okBtn = dlg.querySelector("[data-dok]");
   // the title: a tap renames the file (in the archive, the queue and on the printer), as the name of a running print
   renameHead(dlg, sha, () => plan.name, (v) => { plan.name = v; });
+  // what is rarely needed is behind "…" at the top: the buttons of the window stay, only unseen
+  const rare = [...dlg.querySelectorAll("[data-dx]")].filter((b) => b.textContent !== L("Add to queue")), dots = document.createElement("button");
+  rare.forEach((b) => (b.hidden = true));
+  Object.assign(dots, { type: "button", className: "rpdots", innerHTML: DOTS_SVG }); dots.setAttribute("aria-label", L("More")); dots.setAttribute("aria-haspopup", "menu");
+  dots.onclick = () => { if (performance.now() - (dots._shut || 0) > 600) rowMenu(dots, rare.map((b) => [b.textContent, () => b.click(), b.classList.contains("danger") ? "danger" : ""])); };
+  dlg.append(dots);
   const pl = () => plates.find((x) => x.plate === st.plate), prn = () => plan.printers.find((x) => x.id === st.printer && !x.why);   // WZ: a printer without advanced control can be chosen, it then shows advancedMissingCard
   // the printer is printing: the queue is what helps now, so its button is the main one
   const toQueue = (on) => { dlg.classList.toggle("rpqueue", on); [...dlg.querySelectorAll("[data-dx]")].find((b) => b.textContent === L("Add to queue"))?.classList.toggle("primary", on); };

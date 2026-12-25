@@ -57,6 +57,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Jobs:** all tools in one list on the phone, a large Start button in the queue and proper hints while a list is empty or cannot be loaded.
 - **Uploading print files:** the file stands in the queue at once and shows how far it is. You can cancel it, and try again after an error.
 - **Time of a print:** you choose day and time on wheels as on a phone, its end stands right below.
+- **Print files with several plates:** when adding one to the queue you choose the plates by their picture, all of them at first; each becomes its own entry. A file sent from Bambu Studio to the virtual printer brings all its plates, too (so far only the first).
 - **Print queue:** each entry is a calm card: what happens next in one line, notes with their button below it, everything else behind “…”.
 - **Choosing a color or spool** for an AMS slot or an unknown tag: a list with the colors and a search instead of a long drop-down.
 - **Windows with something to fill in** (orders, parts, suppliers, printers, backup, password) are one calm card with rows: the name at the left, the value at the right.

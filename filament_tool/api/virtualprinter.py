@@ -72,14 +72,18 @@ def _vp_file_one(path: str, name: str, plate) -> None:
     plates = [p["plate"] for p in m.get("plates") or []]
     try:
         with db.session(write=True) as conn:
-            printqueue.add(conn, sha, plate if plate in plates else (plates[0] if plates else 1), None, 1)
+            # the print command names one plate; "Send" names none: then every plate of the file gets an entry
+            n = len(printqueue.add_plates(conn, sha, [plate] if plate in plates else plates[:1] if plate is not None and plates else None, None))
     except ValueError as e:
         vprinter._event(f"{name}: {e}")
         _vp_lost(name)
         return
     vprinter._event(f"{name} is in the print queue")
-    notices.add("print", f"vprinter:{sha[:12]}:{int(time.time())}", "Received from the slicer: {0}. It is in the print queue.",
-                [name.rsplit(".gcode.3mf", 1)[0].rsplit(".3mf", 1)[0]], "info", "queue:")
+    title, key = name.rsplit(".gcode.3mf", 1)[0].rsplit(".3mf", 1)[0], f"vprinter:{sha[:12]}:{int(time.time())}"
+    if n > 1:
+        notices.add("print", key, "Received from the slicer: {0}. Its {1} plates are in the print queue.", [title, n], "info", "queue:")
+    else:
+        notices.add("print", key, "Received from the slicer: {0}. It is in the print queue.", [title], "info", "queue:")
     broadcast({"type": "queue"})
     broadcast({"type": "archive"})
 

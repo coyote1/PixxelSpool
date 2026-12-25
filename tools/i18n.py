@@ -173,6 +173,7 @@ EXTRA = [
     "Filament running low: {0} ({1}). Spare is at {2}.", "Refill on", "Refill off", "empty spools −1", "empty spools +1",
     "Next in the queue: {0}. Clear the build plate, then start it.", "Next in the queue on {1}: {0}. Clear the build plate, then start it.",
     "Received from the slicer: {0}. It is in the print queue.",
+    "Received from the slicer: {0}. Its {1} plates are in the print queue.",
     "Received from the slicer, but the print archive is switched off: {0}", "Received from the slicer, but not added to the print queue: {0}",
     "Bambu Studio does not trust the virtual printer. Add its certificate again (an update of Bambu Studio removes it).",
     "Take off the print: {0}", "Take the print off {1}: {0}", "Take off the print, the bed has cooled down", "The bed has cooled down",

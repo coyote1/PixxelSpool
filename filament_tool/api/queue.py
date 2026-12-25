@@ -76,12 +76,14 @@ def queue_get():
 
 @router.post("/api/queue")
 def queue_add(payload: dict = Body()):
-    """{sha, plate, printer (none: the next free fitting one), copies, prefer: {filament id: product id}}"""
+    """{sha, plate (or plates: a list, an entry for each), printer (none: the next free fitting one), copies, prefer: {filament id: product id}}"""
     if not isinstance(payload.get("sha"), str):
         raise logic.InventoryError("Invalid request")
     try:
         with db.session(write=True) as conn:
-            qid = printqueue.add(conn, payload["sha"], payload.get("plate"), payload.get("printer"), payload.get("copies", 1), payload.get("prefer"))
+            more = (payload.get("printer"), payload.get("copies", 1), payload.get("prefer"))
+            qid = printqueue.add_plates(conn, payload["sha"], payload["plates"], *more)[0] if payload.get("plates") is not None \
+                else printqueue.add(conn, payload["sha"], payload.get("plate"), *more)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     broadcast({"type": "queue"})
