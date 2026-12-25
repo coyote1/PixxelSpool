@@ -11,6 +11,8 @@ import io
 import json
 import logging
 import os
+import re
+import secrets
 import socket
 import sqlite3
 import tempfile
@@ -28,6 +30,7 @@ PREFIX = "pixxelspool-"
 TYPES = ("smb", "ftp", "ftps")
 EXT_LOCKED = ".pspbackup"     # password-protected upload
 PART = ".part"          # while it is uploading
+_NAME = re.compile(re.escape(PREFIX) + r"\d{4}-\d\d-\d\d-\d{4}(?:-([0-9a-f]{4}))?\.")      # the last part says which PixxelSpool it is from
 
 
 def load() -> dict:
@@ -64,7 +67,7 @@ def save(data: dict) -> dict:
         "share": str(data.get("share") or "").strip().strip("/\\"),
         "path": str(data.get("path") or "").strip().strip("/\\").replace("\\", "/"),
         "user": str(data.get("user") or "").strip(), "domain": str(data.get("domain") or "").strip(),
-        "on": bool(data.get("on", True)), "keep": keep, "last": cur.get("last") or {},
+        "on": bool(data.get("on", True)), "keep": keep, "last": cur.get("last") or {}, **({"tag": cur["tag"]} if cur.get("tag") else {}),
         # only replace the password when a new one was entered
         "password": data["password"] if data.get("password") else cur.get("password", ""),
         "encrypt": bool(data.get("encrypt")),
@@ -213,7 +216,14 @@ def _connect(c: dict):
         raise ValueError(f"Sign-in failed: {msg}")
 
 
-def _upload(t, name: str, data: bytes) -> None:
+def _own(name: str, tag: str) -> bool:
+    """Several PixxelSpool may use the same folder: each tidies up its own backups, and those from before 1.4.2, which do not
+    say whose they are."""
+    m = _NAME.match(name)
+    return bool(m) and m[1] in (None, tag)
+
+
+def _upload(t, name: str, data: bytes, tag: str = "") -> None:
     """Under its own name only when complete: an upload that broke off must not count as a backup and push out a good one."""
     part = name + PART
     try:
@@ -221,7 +231,7 @@ def _upload(t, name: str, data: bytes) -> None:
     except Exception:           # some FTP servers refuse to list an empty folder
         there = []
     for old in there:           # what uploads that broke off left
-        if old.startswith(PREFIX) and old.endswith(PART):
+        if old.endswith(PART) and _own(old, tag):
             _drop(t, old)
     try:
         t.put(part, data)
@@ -252,7 +262,12 @@ def run(force: bool = False) -> Optional[dict]:
         return None
     result = {"ts": datetime.now().isoformat(timespec="seconds"), "ok": False}
     try:
+        if not re.fullmatch(r"[0-9a-f]{4}", str(c.get("tag") or "")):
+            c["tag"] = secrets.token_hex(2)
+            _write(c)
+        tag = c["tag"]
         name, data = make_zip()
+        name = f"{name[:-4]}-{tag}.zip"
         if c.get("encrypt"):
             from . import auth
             name, data = name[:-4] + EXT_LOCKED, auth.encrypt_file(data, c.get("enc_password") or "")
@@ -260,12 +275,12 @@ def run(force: bool = False) -> Optional[dict]:
         try:
             t.ensure_dir()
             try:
-                _upload(t, name, data)
+                _upload(t, name, data, tag)
             except Exception as e:      # (pysmb has errors of its own for a server that is gone)
                 if isinstance(e, (ConnectionError, EOFError, TimeoutError)) or type(e).__name__ in ("NotConnectedError", "SMBTimeout"):
                     raise ValueError("The connection broke off during the upload")
                 raise
-            mine = sorted((n for n in t.list() if n.startswith(PREFIX) and n.endswith((".zip", EXT_LOCKED))),
+            mine = sorted((n for n in t.list() if n.endswith((".zip", EXT_LOCKED)) and _own(n, tag)),
                           key=lambda n: n.rsplit(".", 1)[0])   # by date, whether protected or not
             removed = 0
             for old in mine[:-int(c.get("keep") or 14)]:

@@ -199,7 +199,8 @@ def batch_finish(payload: dict = Body({})):
             result = scanning.batch_commit(conn, batch["tags"], reserve, bool((payload or {}).get("from_order")), restore)
         batch_set(active=False, tags=[], items=[])
         try:
-            jsonfile.save(BATCH_UNDO, [x for x in result if x["action"] in ("new", "linked", "restored")])
+            if result:      # nothing on it (finished on another device a moment ago): the list stored then can still be discarded
+                jsonfile.save(BATCH_UNDO, [x for x in result if x["action"] in ("new", "linked", "restored")])
         except OSError as e:
             logging.getLogger("batch").warning("Stored list not kept for discarding: %s", e)
     broadcast({"type": "changed"})

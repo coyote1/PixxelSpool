@@ -253,6 +253,7 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
     except ValueError:
         old = []
     clean = []
+    gone = [d for d in old if not d.get("spool_id") and d.get("product_id") and (d.get("grams") or 0) > 0]      # of spools deleted since
     for x in rows or []:
         g = float(x.get("grams") or 0)
         if g < 0 or g > 100000:
@@ -265,8 +266,16 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
             was = same[0] if same else {}
             clean.append({"spool_id": sid, "grams": g, "slot": x.get("slot") or was.get("slot"), "fils": next((d["fils"] for d in same if d.get("fils")), None),
                           **{k: was[k] for k in ("until", "due") if k in was}})
+            if sid is None and gone:
+                clean[-1]["gone"] = gone.pop(next((n for n, d in enumerate(gone) if d.get("slot") == x.get("slot")), 0))
     _use_bound(conn, old, -1, r["ts"], _by_hand(old))
     detail, grams, cost = _book(conn, clean)
+    for x, d in zip(clean, detail):
+        if x.get("gone"):       # its color and price stay with the print
+            d.update({k: v for k, v in x["gone"].items() if k not in ("spool_id", "grams", "cost", "used", "off", "per")})
+            d["cost"] = round(d["grams"] * x["gone"]["cost"] / x["gone"]["grams"], 2) if x["gone"].get("cost") is not None else None
+    if detail and any(x.get("gone") for x in clean):
+        cost = None if any(d["cost"] is None for d in detail) else round(sum(d["cost"] for d in detail), 2)
     _use_bound(conn, detail, 1, r["ts"], _by_hand(old), learning.weighed({**dict(r), "note": "hand"}))      # also when it is out of the AMS by now
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = ? WHERE id = ?",
                  (json.dumps(detail), grams, cost, "hand" if clean else None, print_id))
@@ -444,7 +453,7 @@ def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str =
 
         def hit(r) -> bool:
             try:
-                fil = [text.get(d.get("spool_id"), "") for d in json.loads(r["detail"] or "[]")]
+                fil = [text.get(d.get("spool_id")) or " ".join(str(d.get(k) or "") for k in ("brand", "line", "color_name", "name_en", "name_de")) for d in json.loads(r["detail"] or "[]")]
             except (ValueError, AttributeError):
                 fil = []
             t = " ".join([str(r["name"] or ""), str(r["project"] or ""), str(r["printer"] or first), *fil,
@@ -816,7 +825,9 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     # overview: the colors in stock (one entry per spool, the ring draws them by hue), how the spools stand, and how
     # long the stock lasts at the usage of the last 90 days (all printers)
     since90 = (datetime.now() - timedelta(days=90)).strftime("%Y-%m-%d")
-    used90 = conn.execute("SELECT COALESCE(SUM(grams), 0) FROM prints WHERE ts >= ?", (since90,)).fetchone()[0] or 0
+    first90 = conn.execute("SELECT MIN(ts) FROM prints").fetchone()[0]
+    span90 = max(14, min(90, (datetime.now() - datetime.fromisoformat(str(first90)[:19])).days)) if first90 else 90      # as insights.consumption
+    used90 = 90 / span90 * conn.execute("SELECT COALESCE(SUM(grams), 0) FROM prints WHERE ts >= ?", (since90,)).fetchone()[0]
     g6 = {r[0]: r[1] or 0 for r in conn.execute("SELECT substr(ts, 1, 7), SUM(grams) FROM prints WHERE ts >= ? GROUP BY 1", (_months(6)[0] + "-01",))}
     colors = [{"id": s["id"], "hex": s.get("hex"), "colors": s.get("colors"), "name_de": s.get("name_de"), "name_en": s.get("name_en"),
                "color_name": s.get("color_name"), "line": s.get("line"), "is_refill": s.get("is_refill"),

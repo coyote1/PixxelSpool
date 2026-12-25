@@ -108,8 +108,8 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     for e, got in zip(lst, shoplist.items_got(conn, lst)):
         r = same.get(e["id"]) if shoplist.open_entries(e) else None
         if r:
-            e = {**{k: v for k, v in e.items() if k not in ("price", "cart")}, "state": "ordered", "qty": min(99, r["qty"] + got),
-                 "refill": r["refill"], "order": oid, **({"price": r["paid"]} if r["paid"] is not None else {})}
+            e = {**{k: v for k, v in e.items() if k not in ("price", "cart")}, "state": "ordered", "qty": min(99, r["qty"]),
+                 "since": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "refill": r["refill"], "order": oid, **({"price": r["paid"]} if r["paid"] is not None else {})}
         new.append(e)
     total = creditbook.due(subtotal, extra)
     balance = int(st.get("credits") or 0)
@@ -611,6 +611,12 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
     return items, lst
 
 
+def _each(items: list, pid) -> Optional[float]:
+    """What one spool of this color cost in the order, on average when it is there twice (as record_order notes it)."""
+    of = [(float(x["paid"]), max(1, int(x.get("qty") or 1))) for x in items if str(x.get("id")) == str(pid) and x.get("paid") is not None]
+    return round(sum(p * q for p, q in of) / sum(q for _, q in of), 4) if of else None
+
+
 @settings.changes
 def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[list] = None, shipping=None, credits_used=None,
                credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None, goods: Optional[list] = None) -> dict:
@@ -689,6 +695,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
         o["total"] = creditbook.due(sub, extra)
         if totals is not None or shipping is not None or used != was_used or abs(float(o.get("gift") or 0) - was_gift) > 0.005:
             done: set = set()
+            avg = {str(it.get("id")): _each(old.get("items") or [], it.get("id")) for it in o["items"]}
             for it in o["items"]:
                 before = it.get("paid")
                 it["paid"] = paid(float(it["total"]) / max(1, int(it.get("qty") or 1)), sub, extra) if it.get("total") is not None else None
@@ -705,14 +712,21 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
                 for r in rows if it["paid"] != before or relist else []:
                     if r["price"] is not None and it["paid"] is not None and abs(float(r["price"]) - float(it["paid"])) < 0.006:
                         continue                # has that price already
+                    if r["price"] is not None and avg.get(str(pid)) not in (None, before) and abs(float(r["price"]) - avg[str(pid)]) < 0.006:
+                        continue                # the average of both lines, see below
                     if r["price"] is None or (before is not None and abs(float(r["price"]) - float(before)) < 0.006) \
                             or (lp is not None and not r["price_own"] and abs(float(r["price"]) - float(lp)) < 0.006):    # invoice: list price → paid
                         n += conn.execute("UPDATE spools SET price = ? WHERE id = ?", (it["paid"], r["id"])).rowcount
                     else:
                         kept += 1
-                twin = any(x is not it and str(x.get("id")) == str(it["id"]) and bool(x.get("refill")) != bool(it.get("refill")) for x in o["items"])
-                lst = [({**{a: b for a, b in e.items() if a != "price"}, **({"price": it["paid"]} if it["paid"] is not None else {})})
-                       if shoplist.match_entry(e, pid, oid) and not (twin and bool(e.get("refill")) != bool(it.get("refill"))) else e for e in lst]
+            for pid in {int(it["id"]) for it in o["items"] if str(it.get("id", "")).isdigit()}:
+                now, was = _each(o["items"], pid), avg.get(str(pid))
+                if sum(1 for x in o["items"] if str(x.get("id")) == str(pid)) > 1 and now != was and None not in (now, was):       # came at the average price
+                    for r in mine.get(pid) or []:
+                        if r["price"] is not None and not r["price_own"] and abs(float(r["price"]) - was) < 0.006:
+                            n += conn.execute("UPDATE spools SET price = ? WHERE id = ? AND price = ?", (now, r["id"], r["price"])).rowcount
+                lst = [({**{a: b for a, b in e.items() if a != "price"}, **({"price": now} if now is not None else {})})
+                       if shoplist.match_entry(e, pid, oid) else e for e in lst]
     credits = have - o["credits_taken"]
     if creditbook.added_credits(old):
         credits += earned - was_earned          # in the balance already: only the difference

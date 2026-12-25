@@ -79,7 +79,7 @@ def spoolman_commit(payload: dict = Body()):
     if not any(str(v) != "skip" for v in choices.values()):
         raise logic.InventoryError("Nothing selected")
     db.backup("before-import", series=False)
-    with db.session() as conn:
+    with db.session(write=True) as conn:
         res = spoolman.commit(conn, str(payload.get("token") or ""), choices,
                               "reserve" if payload.get("where") == "reserve" else "auto",
                               {k: str(v)[:30] for k, v in labels.items() if k in ("location", "lot")})

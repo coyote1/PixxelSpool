@@ -93,6 +93,15 @@ for fault, text in (("cut", BROKE), ("quota", "552 Exceeded storage allocation")
     ok(f"{fault}: said, and the older ones are all there", r.get("error") == text and OLD.items() <= share.files.items(), (r, list(share.files)))
     ok(f"{fault}: nothing that looks like a backup", not [n for n in new() if not n.endswith(offsite.PART)], new())
 ok("the bell knows since when", offsite.failed().get("error") == "552 Exceeded storage allocation", offsite.failed())
+# two PixxelSpool use the same folder
+tag = offsite.load()["tag"]
+share.fault, share.files = "", {f"pixxelspool-2025-01-0{n}-0330-{t}.zip": b"x" for n in (1, 2, 3) for t in ("beef", tag)}
+half = "pixxelspool-2025-01-04-0330-beef.zip" + offsite.PART
+share.files[half] = b"the other one is uploading right now"
+offsite.save(CFG)
+r = offsite.run()
+ok("the backups of the other one stay", r["removed"] == 2 and len([n for n in share.files if "-beef." in n]) == 4 and half in share.files, list(share.files))
+ok("its own are tidied up", sorted(n for n in share.files if f"-{tag}." in n) == [f"pixxelspool-2025-01-03-0330-{tag}.zip", r["file"]], list(share.files))
 offsite.save({**CFG, "password": "wrong"})
 r = go()
 ok("wrong password", r.get("error") == "Sign-in failed: 530 Login incorrect." and not new(), r)

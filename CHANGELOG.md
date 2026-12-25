@@ -83,6 +83,11 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Electricity of a print** and the question about the leftovers are no longer lost when the database is briefly locked at the end of a print.
 - **A slow server:** the start screen stays until the spools are there, and pages show quiet shapes instead of nothing while they load for the first time.
 - **The same color twice in an order** (with spool and as a refill, or one of them free): the shopping list now waits for all of them.
+- **An order with the same color as a spool and as a refill:** after editing it, the prices of the spools match what you paid again.
+- **Backups on the network:** when two PixxelSpool use the same folder, each only deletes its own old backups.
+- **Electricity price with three decimals** (2.345, for example) is taken over correctly.
+- **Deleted spools in the print history:** when you correct the amounts of a print, color and cost of the deleted spool stay, and the search still finds them.
+- **How long the stock lasts** is right in the first three months too.
 - **Disk full:** PixxelSpool says so clearly instead of leaving half-written files behind, also when it goes back after an update.
 - **Backups** are restored completely or not at all. If the nightly one fails, the bell tells you, and the one on the network still runs.
 - **Updates:** two devices can no longer start one at the same time, and a planned print is no longer lost without a message at the first start after it.

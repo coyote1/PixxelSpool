@@ -949,9 +949,9 @@ def save(patch: dict) -> dict:
             cur["ams_meters"] = {str(k)[:20]: v for k, v in patch["ams_meters"].items()
                                  if re.fullmatch(r"p\d{1,3}:\d{1,3}", str(k)) and isinstance(v, str) and re.fullmatch(r"sensor\.[\w.]{1,120}", v)}
         if "kwh_price" in patch:
-            from .brands import InventoryError, plain_number
+            from .brands import InventoryError
             try:
-                cur["kwh_price"] = round(min(1000.0, max(0.0, float(plain_number(patch["kwh_price"] or 0)))), 4)
+                cur["kwh_price"] = round(min(1000.0, max(0.0, float(str(patch["kwh_price"] or 0).strip().replace(",", ".")))), 4)
             except ValueError:
                 raise InventoryError("Please enter a number")
         if isinstance(patch.get("room"), dict):

@@ -24,7 +24,7 @@ def _int(v, lo: int, hi: int) -> Optional[int]:
     if v in (None, ""):
         return None
     try:
-        n = int(float(plain_number(v)) + 0.5)
+        n = int(float(plain_number(v) if isinstance(v, str) else v) + 0.5)
     except (TypeError, ValueError, OverflowError):
         raise InventoryError("Please enter a number")
     if not lo <= n <= hi:
