@@ -147,9 +147,9 @@ $("#soundtry").onclick = (e) => {
   beep(b.dataset.try, true).then(() => { $("#soundinfo").textContent = L("Heard nothing? Check your device's volume and whether it is muted."); })
     .catch((e) => { $("#soundinfo").textContent = L("The browser blocks the sound:") + " " + (e && (e.name + " " + e.message)); });
 };
-document.querySelectorAll("[data-sound]").forEach((b) => (b.onclick = () => {
-  setPref("sound", b.dataset.sound); unlockAudio(); markSound(); if (b.dataset.sound === "on") setTimeout(() => beep(true), 50);
-}));
-function markSound() { document.querySelectorAll("[data-sound]").forEach((b) => b.classList.toggle("on", b.dataset.sound === pref("sound", "on"))); }
+$("#soundon").onchange = (e) => {
+  setPref("sound", e.target.checked ? "on" : "off"); unlockAudio(); if (e.target.checked) setTimeout(() => beep(true), 50);
+};
+function markSound() { $("#soundon").checked = pref("sound", "on") === "on"; }
 markSound();
 

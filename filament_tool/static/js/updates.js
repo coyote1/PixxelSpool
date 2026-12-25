@@ -192,17 +192,16 @@ function drawOptSums() {
   drawDevs(); drawAccPick();
   optSum("#lanopts", L(st.lan_control === true ? "on" : "off")); optSum("#arcopts", L(st.archive !== false ? "on" : "off")); optSum("#vpopts", L(vpData?.on ? "on" : "off"));
   drawSysCards();
-  const onOff = (v) => L(v ? "on" : "off"), all = TODAY_HINTS.map((h) => h[0]);
+  const onOff = (v) => L(v ? "on" : "off");
   optSum("#ordertidy", L(st.color_order === "number" ? "By Bambu number" : "By color"));
   optSum("#contstool", CONTS().length ? `${CONTS().reduce((n, c) => n + (c.count || 1), 0)}` : L("none yet"));
   optSum("#airtool", onOff(st.ams_hum_on !== false || st.room_notice !== false)); optSum("#drytool", onOff(st.dry_on !== false));
   optSum("#msgsec", msgItems?.some((m) => m.off) ? L("{0} switched off", msgItems.filter((m) => m.off).length) : "");
   if (pushSt) { const k = PUSH_KINDS.filter(([x]) => x !== "dry" || st.dry_on !== false); optSum("#pushkinds", L("{0} of {1} on", k.filter(([x]) => pushSt.kinds.includes(x)).length, k.length)); }
-  optSum("#todaytool", L("{0} of {1} on", all.filter(todayOn).length, all.length));
+  optSum("#labeltool", st.paper === "letter" ? "US Letter" : "A4");
   optSum("#unittool", [WUNIT() === "oz" ? "oz" : "g", TUNIT() === "f" ? "°F" : "°C", HOUR12() ? "12 h" : "24 h"].join(" · "));
   optSum("#logtool", st.log_detail ? L("Detailed log") : "");
   optSum("#updopts", st.update_channel && st.update_channel !== "off" ? L(st.update_channel === "alpha" ? "Alpha" : "Beta") : "");
-  optSum("#brandtool", brandData ? Lp(brandData.lines.length, "{0} line", "{0} lines") : "");
-  optSum("#spoolstool", `${st.empty_spools ?? 0}`);
+  optSum("#brandtool", !brandData ? "" : brandData.lines.length ? Lp(brandData.lines.length, "{0} line", "{0} lines") : L("none yet"));
 }
 

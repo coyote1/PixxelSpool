@@ -62,7 +62,7 @@ at the time you want, and a spool on the scale shows its weight right in its car
 - **Your storage in pictures:** cabinets, shelves, rods and boxes with fixed and locked slots, materials per storage
   and a reserve for spare and rarely used colors.
 - **Tidying up:** choose the order, see how the storage will look, then move the spools step by step.
-- **Bulk inventory and stock check:** add many spools at once, or check slot by slot that everything is where it
+- **Store many spools and stock check:** add many spools at once, or check slot by slot that everything is where it
   should be.
 - **What is left:** from the AMS, or more exactly by weight. After weighing, PixxelSpool subtracts every print.
 - **Using up leftovers:** a spool that is running low shows which prints from your archive it is still enough for, plus

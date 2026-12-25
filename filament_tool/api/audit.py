@@ -165,7 +165,7 @@ def audit_start(payload: dict = Body({})):
     if walk["active"]:
         raise logic.InventoryError("A stock check is running. Finish or cancel it first.")
     if scans.batch["active"] and scans.batch["tags"] and not (payload or {}).get("drop_batch"):
-        raise logic.InventoryError("A bulk inventory is running. Finish or cancel it first.")
+        raise logic.InventoryError("“Store many spools” is running. Finish or cancel it first.")
     with db.session() as conn:
         rows = conn.execute("SELECT DISTINCT s.slot_id, sl.kind, sl.cabinet, sl.row, sl.pos FROM spools s "
                             "JOIN slots sl ON sl.id = s.slot_id WHERE s.status != 'empty'").fetchall()

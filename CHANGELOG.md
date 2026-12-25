@@ -68,6 +68,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Easier to read and to use:** more contrast in texts and buttons, larger touch targets, and announcements for screen readers. *Increase contrast* and *Reduce transparency* on your device work here too.
 - **Setup wizard:** one clear step at a time, storage and printer first. After a reload it goes on where you were.
 - **Options on the phone** show all six areas at a glance, and shopping, colors and statistics fit every width. “Today” shows the two most important notes on the phone, the rest with one tap.
+- **Options sorted anew:** labels have a place of their own, all warnings about filament stand together, and under “Sounds” there are only sounds. The search also finds other words for the same thing, such as “dark mode” or “volume”.
 - **Humidity limit of the AMS:** the field explains itself. Empty means the loaded material decides.
 - **Four printers and more:** folded printer cards are compact now: progress, time left and all spools in a few lines, so all of them fit on the screen.
 - **Advanced control explained anew:** what you gain without the cloud and what changes, at a glance, in the setup assistant and in the options.

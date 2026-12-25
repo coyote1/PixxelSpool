@@ -222,14 +222,14 @@ function fillSettings() {
   document.querySelectorAll("[data-cam]").forEach((b) => b.classList.toggle("on", b.dataset.cam === (st.camera || "off")));
   drawTodayOpts();
   $("#hmsquiet").checked = !!st.hms_quiet; $("#findnew").checked = st.find_new !== false; $("#exthide").checked = st.show_ext === false; $("#lanctl").checked = st.lan_control === true; set("#jobdoneh", String(st.job_done_h ?? 12));
-  $("#arcon").checked = st.archive !== false; set("#arcgb", String(st.archive_gb ?? 5)); $("#arcbak").checked = !!st.archive_backup; $("#arcbakrow").hidden = hostKind() !== "haapp"; document.querySelectorAll("[data-amsview]").forEach((b) => b.classList.toggle("on", b.dataset.amsview === (st.ams_view === "card" ? "card" : "printer"))); $("#fitwarn").checked = st.fit_warn !== false; $("#askempty").checked = st.ask_empty !== false; $("#planask").checked = st.plan_ask !== false; $("#showreach").checked = st.show_reach !== false;
+  $("#arcon").checked = st.archive !== false; set("#arcgb", String(st.archive_gb ?? 5)); $("#arcbak").checked = !!st.archive_backup; $("#arcbakrow").hidden = hostKind() !== "haapp"; document.querySelectorAll("[data-amsview]").forEach((b) => b.classList.toggle("on", b.dataset.amsview === (st.ams_view === "card" ? "card" : "printer"))); $("#fitwarn").checked = st.fit_warn !== false; $("#askempty").checked = st.ask_empty !== false; $("#planask").checked = st.plan_ask !== false; $("#planaskrow").hidden = st.lan_control !== true; $("#showreach").checked = st.show_reach !== false;
   $("#calmset").checked = pref("calm", "0") === "1";
   $("#knobglass").checked = pref("knobGlass", "1") !== "0" && !$("#knobglass").disabled;
   $("#hlpulse").checked = pref("hlPulse", "1") !== "0" && !$("#hlpulse").disabled; $("#hldim").checked = pref("hlDim", "0") === "1";
   $("#v3ddetail").value = pref("v3dDetail", "auto");
   drawStoreOpts();
-  const regAfter = () => { ["#regionbox", "#unitbox"].forEach((x) => syncRegion($(x))); drawOptSums(); render(); drawPrinter?.(); toast(L("Saved")); };
-  drawRegion($("#regionbox"), regAfter, "top"); drawRegion($("#unitbox"), regAfter, "units");
+  const regAfter = () => { ["#regionbox", "#unitbox", "#paperbox"].forEach((x) => syncRegion($(x))); drawOptSums(); render(); drawPrinter?.(); toast(L("Saved")); };
+  drawRegion($("#regionbox"), regAfter, "top"); drawRegion($("#unitbox"), regAfter, "units"); drawRegion($("#paperbox"), regAfter, "paper");
   document.querySelectorAll(".cursym").forEach((e) => (e.textContent = CUR()));
   drawLetEdit();
   if (pushHa && pushHa.on !== (st.ha_on !== false) && pushHa.why !== "not set up") loadPushHa();

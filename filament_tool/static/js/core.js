@@ -183,7 +183,7 @@ const I18N = {
     lowRemain: "According to the AMS the spool is almost empty. When it's empty, tap “Empty”.",
     reader: { ready: "Reader ready", simulated: "Simulation", disconnected: "Reader disconnected", missing: "No reader", starting: "Reader starting …" },
     tabTools: "Options", sysTitle: "Raspberry Pi", sysIntro: "Always shut down here before unplugging and wait until the green LED on the Pi is off. A backup is made first.", sysReboot: "Restart", sysPoweroff: "Shut down", sysConfirmPoweroff: "Shut down the Pi now? PixxelSpool will only be reachable again after replugging it.", sysConfirmReboot: "Restart the Pi now? This takes about a minute.", sysDone: "Working …", close: "Close",
-    batchTitle: "Bulk inventory", batchStart: "Start bulk inventory",
+    batchTitle: "Store many spools", batchStart: "Start now",
     batchTip: "Bambu Lab spools can also be scanned in their box.", batchLogo: "On Bambu Lab spools the NFC tag usually sits under the logo.",
     batchDup: "This spool is already on the list.",
     bNew: "new", bSpare: "spare spool → reserve", bLinked: "from stock", bKnown: "already registered", bUnknown: "unknown color, scan individually", bDuplicate: "already in storage, no reserve",

@@ -12,6 +12,7 @@ const ICONS = {
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   plus: '<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   tag: '<path d="M3.5 11.2V5.5a2 2 0 0 1 2-2h5.7a2 2 0 0 1 1.4.6l7.3 7.3a2 2 0 0 1 0 2.8l-5.7 5.7a2 2 0 0 1-2.8 0l-7.3-7.3a2 2 0 0 1-.6-1.4z"/><path d="M8 8h.01"/>',
+  label: '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M6.8 10h4.7M6.8 14h7M16.5 10h.01"/>',
   layers: '<path d="M11.1 3.5a2 2 0 0 1 1.8 0l7.3 3.7a.9.9 0 0 1 0 1.6l-7.3 3.7a2 2 0 0 1-1.8 0L3.8 8.8a.9.9 0 0 1 0-1.6z"/><path d="m3.5 12.5 7.6 3.8a2 2 0 0 0 1.8 0l7.6-3.8M3.5 16.5l7.6 3.8a2 2 0 0 0 1.8 0l7.6-3.8"/>',
   check: '<path d="M9 4.5H7.5a2.5 2.5 0 0 0-2.5 2.5v11.5A2.5 2.5 0 0 0 7.5 21h9a2.5 2.5 0 0 0 2.5-2.5V7a2.5 2.5 0 0 0-2.5-2.5H15"/><rect x="9" y="3" width="6" height="3.5" rx="1.5"/><path d="m9 13.5 2.2 2.2 4-4.4"/>',
   spool: '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/>',
@@ -63,12 +64,12 @@ const ICONS = {
 };
 const icon = (k) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[k] || ICONS.info}</svg>`;
 const TOOL_ICONS = {
-  manualtool: "plus", spoolmantool: "download", brandtool: "tag", batchtool: "scan", audittool: "check", spoolstool: "spool",
+  manualtool: "plus", spoolmantool: "download", brandtool: "tag", batchtool: "scan", audittool: "check", labeltool: "label",
   prnopts: "printer", arcopts: "film", lanopts: "sliders", vpopts: "upload", remotetool: "globe", pushtool: "bell",
-  layouttool: "grid", intool: "scan", ordertidy: "list", contstool: "box", airtool: "drop", drytool: "heat", msgsec: "printer", pushkinds: "sliders",
-  unittool: "scale", movetool: "layers", updopts: "sliders", spacetool: "box", warntool: "spool", viewtool: "contrast", todaytool: "eye", scantool: "scan", langtool: "globe", helptool: "info",
+  layouttool: "grid", intool: "scan", ordertidy: "list", contstool: "box", airtool: "drop", drytool: "heat", msgsec: "printer", pushkinds: "phone",
+  unittool: "scale", movetool: "layers", updopts: "refresh", spacetool: "box", warntool: "spool", viewtool: "contrast", todaytool: "eye", scantool: "sound", langtool: "globe", helptool: "info",
   backuptool: "save", offsitetool: "nas", authtool: "lock", updatetool: "download", logtool: "terminal", systool: "power", resettool: "trash",
-  abouttool: "heart", softtool: "layers", legaltool: "file", usedtool: "trash",
+  abouttool: "heart", softtool: "layers", legaltool: "file", usedtool: "spool",
 };
 $("#donatebtn")?.addEventListener("click", () => showDonate(false));
 document.querySelectorAll("#tools [data-ico], #shop [data-ico]").forEach((el) => { if (el.classList.contains("ico")) el.innerHTML = icon(el.dataset.ico); });
@@ -104,6 +105,13 @@ document.querySelectorAll("#tools .optcat > .tool").forEach((tool) => {
     if (on && tool.id === "softtool") loadSoft();
     if (on && tool.id === "systool") loadSystem(); };
 });
+// a folding section right above one that is always open ends its group: round corners below, a gap after it
+document.querySelectorAll("#tools .optcat > .tool.optfold + .tool.nofold").forEach((t) => t.previousElementSibling.classList.add("foldend"));
+// other words people look for; the search finds the section by them, they are shown nowhere
+const OPT_WORDS = () => ({ intool: L("bulk inventory, stocktaking"), labeltool: L("stickers, QR codes"), pushtool: L("notifications, messages, phone"), pushkinds: L("notifications, messages, phone"),
+  hatool: L("electricity price, power"), viewtool: L("dark mode, night mode, theme"), scantool: L("volume, tone, mute"), movetool: L("animations"), authtool: L("password, sign in, login"),
+  remotetool: L("on the go, internet, VPN"), spacetool: L("memory, storage space, cache"), systool: L("shut down, switch off") });
+const optWord = (id, q) => (OPT_WORDS()[id] || "").toLowerCase().includes(q);
 let optCat = "stock";
 function drawOptNav() {
   // .osh: a short name for the row of chips on small screens, so that all six fit without swiping
@@ -120,7 +128,7 @@ function filterOpts() {
   document.querySelectorAll("#tools .optcat").forEach((c) => {
     let any = false;
     c.querySelectorAll(":scope > .tool").forEach((t) => {
-      const hit = !t.classList.contains("hostoff") && (!q || (t.id === "softtool" ? t.querySelector("h3") : t).textContent.replaceAll("\u00ad", "").toLowerCase().includes(q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)));
+      const hit = !t.classList.contains("hostoff") && (!q || (t.id === "softtool" ? t.querySelector("h3") : t).textContent.replaceAll("\u00ad", "").toLowerCase().includes(q) || optWord(t.id, q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)));
       t.hidden = !hit; any = any || hit; if (hit && q) hits++;
     });
     c.hidden = q ? !any : c.dataset.cat !== optCat;
@@ -170,7 +178,7 @@ function openWin(w, t = w, title = "") {
 const OPT_ELSE = [["bambutool", "printer"], ["readertool", "nfc"], ["hatool", "home"], ["haouttool", "home"], ["ordertool", "truck"], ["shopping", "list"], ["suptool", "store"], ["parttool", "box"], ["manualtool", "plus"], ["backuptool", "save"], ["authtool", "lock"], ["remotetool", "globe"], ["spacetool", "box"], ["ordset", "sliders"], ["mintool", "alert"], ["pricetool", "cash"], ["bulktool", "cash"], ["credwin", "tag"]];
 function optElse(q) {
   const box = $("#optelse"), name = (t) => t.dataset.tab ? L(t.dataset.tab) : t.dataset.shpage || t.id === "shopping" ? document.querySelector(`#shoptabs [data-shp="${t.dataset.shpage || "list"}"]`)?.firstChild.textContent : t.querySelector("h3")?.textContent || "";
-  const hits = !q ? [] : OPT_ELSE.filter(([id]) => { const t = document.getElementById(id); return !t.classList.contains("hostoff") && (name(t) + " " + t.textContent + " " + (t.closest(".optwin")?.querySelector("h3").textContent || "")).toLowerCase().includes(q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)); });
+  const hits = !q ? [] : OPT_ELSE.filter(([id]) => { const t = document.getElementById(id); return !t.classList.contains("hostoff") && (name(t) + " " + t.textContent + " " + (t.closest(".optwin")?.querySelector("h3").textContent || "")).toLowerCase().includes(q) || optWord(id, q) || [...t.querySelectorAll("[placeholder]")].some((i) => i.placeholder.toLowerCase().includes(q)); });
   box.hidden = !hits.length;
   setHtml(box, hits.map(([id, ico]) => { const t = document.getElementById(id), shop = !!t.closest("#shop") || ["shopset", "credwin"].includes(t.closest(".optwin")?.id), w = t.closest(".optwin");
     return `<button type="button" class="optgo" data-optgo="${id}"><span class="oico">${icon(ico)}</span><span class="grow"><b>${esc(name(t))}</b><small class="sub">${esc(shop ? L("Shopping") : t.classList.contains("wintab") ? w.querySelector("h3").textContent : t.closest(".optcat")?.querySelector("h2").textContent || "")}</small></span>${CHEV}</button>`; }).join(""));

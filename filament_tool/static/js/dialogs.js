@@ -66,7 +66,7 @@ async function checkFit() {
   const off = await noteOnce(`<p>${esc(L("The print {0} uses filament that does not suit the nozzle or the printer:", j.name || L("Print job")))}</p><ul class="fitlist">${rows}</ul>`,
     { title: L("Check the filament"), warn: true });
   fitAsking = false;
-  if (off) { await saveSettings({ fit_warn: false }); toast(L("Switched off. You can switch it on again in Options › Devices and connections › Printer card.")); }
+  if (off) { await saveSettings({ fit_warn: false }); toast(L("Switched off. You can switch it on again in Options › Alerts and notifications › Filament.")); }
 }
 // one-time notes: the text, "Don't show again" and OK, the same everywhere; resolves true when "Don't show again" was ticked
 async function noteOnce(html, { title, warn } = {}) {

@@ -68,6 +68,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Besser lesbar und bedienbar:** mehr Kontrast bei Texten und Knöpfen, größere Flächen für den Finger und Ansagen für Bildschirmleser. „Kontrast erhöhen“ und „Transparenz reduzieren“ am Gerät wirken auch hier.
 - **Einrichtungsassistent:** Schritt für Schritt, zuerst Lager und Drucker. Nach einem Neuladen geht es dort weiter, wo du warst.
 - **Optionen am Handy** zeigen alle sechs Bereiche auf einen Blick, Einkauf, Farben und Statistik passen in jede Breite. „Heute“ zeigt am Handy die zwei wichtigsten Hinweise, den Rest mit einem Tipp.
+- **Optionen neu sortiert:** Etiketten haben einen eigenen Platz, alle Warnungen zum Filament stehen zusammen, und unter „Töne“ geht es nur noch um Töne. Die Suche findet auch andere Wörter für dasselbe, zum Beispiel „Dunkelmodus“ oder „Lautstärke“.
 - **Feuchte-Grenze des AMS:** Das Feld erklärt sich selbst. Leer heißt, das geladene Material entscheidet.
 - **Vier Drucker und mehr:** Zugeklappte Druckerkarten sind jetzt kompakt: Fortschritt, Restzeit und alle Rollen auf wenigen Zeilen. So passen alle auf den Bildschirm.
 - **Erweiterte Steuerung neu erklärt:** was du ohne Cloud gewinnst und was sich ändert, auf einen Blick, im Assistenten und in den Optionen.

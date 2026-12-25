@@ -49,16 +49,16 @@ function regionHtml(part) {
     <div class="optrow"><span>${L("Bambu Lab store")}<small class="ohint">${L("Shop links and the QR codes on color labels lead there.")}</small></span><select data-rsel="store" aria-label="${esc(L("Bambu Lab store"))}">${STORES.map((k) =>
       `<option value="${k}"${k === STORE() ? " selected" : ""}>${esc(names[k])}</option>`).join("")}</select></div>`;
   const card = (h) => part ? `<div class="optcard">${h}</div>` : h;
+  const paper = `<div class="optrow"><span>${L("Label paper")}</span>${seg("paper", [["a4", "A4"], ["letter", "US Letter"]])}</div>`;
   const units = `<h4 class="reghead">${L("Units")}</h4>
     ${card(`<div class="optrow"><span>${L("Weight")}</span>${seg("weight_unit", [["g", "g / kg"], ["oz", "oz / lb"]])}</div>
-    <div class="optrow"><span>${L("Temperature")}</span>${seg("temp_unit", [["c", "°C"], ["f", "°F"]])}</div>
-    <div class="optrow"><span>${L("Label paper")}</span>${seg("paper", [["a4", "A4"], ["letter", "US Letter"]])}</div>`)}
+    <div class="optrow"><span>${L("Temperature")}</span>${seg("temp_unit", [["c", "°C"], ["f", "°F"]])}</div>${part ? "" : paper}`)}
     <h4 class="reghead">${L("Date and numbers")}</h4>
     ${card(`<div class="optrow"><span>${L("Date format")}</span><select data-rsel="date_fmt" aria-label="${esc(L("Date format"))}">${["dmy.", "dmy/", "dmy-", "mdy/", "ymd-"].map((f) =>
       `<option value="${f}"${f === DATE_FMT() ? " selected" : ""}>${dsamp(f)}</option>`).join("")}</select></div>
     <div class="optrow"><span>${L("Time")}</span>${seg("time_fmt", [["24", "24 h"], ["12", "12 h"]])}</div>
     <div class="optrow"><span>${L("Decimal mark")}</span>${seg("decimal", [[",", "12.345,67"], [".", "12,345.67"]])}</div>`)}`;
-  return part === "top" ? top : part === "units" ? units : top + units;
+  return part === "top" ? top : part === "units" ? units : part === "paper" ? paper : top + units;
 }
 const regCurHint = () => euroOnly() ? L("Catalog prices are only there for the EU store in euro: your own prices count.") : L("Catalog prices are those of the EU store.");
 // what is chosen now, by setting
@@ -66,7 +66,7 @@ const regNow = () => ({ country: SET().country || "", store: STORE(), weight_uni
   date_fmt: DATE_FMT(), time_fmt: HOUR12() ? "12" : "24", decimal: DEC() });
 // draws the form into box and saves each change at once; after() redraws what shows units (Options: the whole app).
 // The form is built once, then only its values change: built again the glass switches lost their glide half-way
-// part: "top" (country, currency, store) or "units"; without it the whole form (assistant)
+// part: "top" (country, currency, store), "units" or "paper" (of the labels); without it the whole form (assistant)
 function drawRegion(box, after, part = "") {
   if (!box) return;
   box._after = after;
@@ -77,13 +77,13 @@ function drawRegion(box, after, part = "") {
     catch (e) { toast(tr(e.message)); }
     syncRegion(box); box._after?.();
   };
-  if (part !== "units") box.querySelector('[data-rsel="country"]').onchange = async (e) => { const c = e.target.value; save({ country: c, ...regionFor(c, await regionHint()) }); };
+  if (part === "top" || !part) box.querySelector('[data-rsel="country"]').onchange = async (e) => { const c = e.target.value; save({ country: c, ...regionFor(c, await regionHint()) }); };
   box.querySelectorAll('[data-rsel]:not([data-rsel="country"])').forEach((x) => (x.onchange = () => save({ [x.dataset.rsel]: x.value })));
   box.querySelectorAll("[data-rk]").forEach((b) => (b.onclick = () => {
     b.parentElement.querySelectorAll("[data-rk]").forEach((x) => x.classList.toggle("on", x === b));      // at once, not only when it is saved
     save({ [b.dataset.rk]: b.dataset.rv });
   }));
-  if (part !== "units") curBind(box.querySelector(".regcur"), (c) => c && c !== CUR() && save({ currency: c }));
+  if (part === "top" || !part) curBind(box.querySelector(".regcur"), (c) => c && c !== CUR() && save({ currency: c }));
 }
 // the saved values into the form; what another setting changed (a new country) glides over too
 function syncRegion(box) {

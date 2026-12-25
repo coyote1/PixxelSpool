@@ -291,7 +291,7 @@ $("#auditstart").onclick = async () => {
   // the stock check ends a running bulk inventory: its scanned spools would be lost, so ask (as "Cancel" there does)
   const n = batch.active ? batch.items.length : 0;
   if (n && !(await ask(Lp(n, "{0} scanned spool is not stored yet. It is dropped.", "{0} scanned spools are not stored yet. They are dropped."),
-    { title: L("Cancel bulk inventory?"), ok: L("Discard"), cancel: L("Keep scanning"), danger: true }))) return;
+    { title: L("Discard the scanned spools?"), ok: L("Discard"), cancel: L("Keep scanning"), danger: true }))) return;
   auditReport = false;
   // already running (started on another page): the page joins it instead
   try { audit = await api("api/audit/start", { method: "POST", body: { drop_batch: n > 0 } }); }

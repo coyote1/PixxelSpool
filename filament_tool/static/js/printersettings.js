@@ -105,7 +105,7 @@ function drawVp() {
       <p>${esc(L("So that Bambu Studio sees PixxelSpool as a printer, you replace one certificate file in Bambu Studio once. PixxelSpool keeps the original. After an update of Bambu Studio this step is needed again; PixxelSpool tells you when. Bambu Lab does not officially support this."))}</p>
       <p>${esc(L("It also works without any setup: slice in Bambu Studio, export the file (File › Export › Export plate sliced file) and load it in Check 3MF. From there it goes into the queue as well."))} <a href="#" data-vptmf>${esc(L("Open Check 3MF"))}</a></p></div>
     <div class="optcard">
-      <div class="optrow"><span>${esc(L("Receive prints from Bambu Studio"))}<small class="ohint">${esc(L("PixxelSpool shows up as a printer. What you send to it goes into the print queue instead of being printed."))}</small></span><label class="tgl"><input type="checkbox" role="switch" data-vpon${d.on ? " checked" : ""} aria-label="${esc(L("Receive prints from Bambu Studio"))}"><span class="tglui" aria-hidden="true"></span></label></div>
+      <div class="optrow"><span>${esc(L("Use the virtual printer"))}<small class="ohint">${esc(L("PixxelSpool shows up as a printer. What you send to it goes into the print queue instead of being printed."))}</small></span><label class="tgl"><input type="checkbox" role="switch" data-vpon${d.on ? " checked" : ""} aria-label="${esc(L("Use the virtual printer"))}"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="optrow"><span>${esc(L("Name in Bambu Studio"))}</span><input type="text" id="vpname" maxlength="32" autocomplete="off" placeholder="${esc(d.name)}"></div>
       ${d.on ? `<div class="vpstat">${state}${refusedP}${dl}${last}</div>` : ""}
     </div>

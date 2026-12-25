@@ -100,16 +100,17 @@ async function planAsk(en) {
     // only the time changed: the plate stays as it was said, without the question it is not said anew
     const kept = !!en.start_at && p.id === en.printer, before = kept ? !!en.clear : true;
     // "Don't show again" holds as long as nothing was printed on it since the last yes (settings.plate_ok)
+    let noMore = false;
     const quiet = SET().plan_ask === false, asked = can && (!quiet || !p.said_empty && !(kept && en.clear));
     if (asked) {
       const ok = await ask(`<p>${esc(L("The print starts by itself {0} on {1}. Nobody looks at the build plate before.", planWhen(t), p.name))}${quiet ? `<br>${esc(L("Something was printed on it since you last confirmed the build plate."))}` : ""}</p>${quiet ? "" : NOASK_PLAN()}`,
         { title: L("Is the build plate empty and clean?"), ok: L("Yes, plan it"), warn: true, html: true, block: true });
       if (!ok) return;
-      if (document.querySelector("#noaskplan")?.checked) await saveSettingsQuiet({ plan_ask: false });
+      if (document.querySelector("#noaskplan")?.checked) { await saveSettingsQuiet({ plan_ask: false }); noMore = true; }
     }
     // nothing to choose from (the printer is off, no answer yet): the drying stays as it was planned
     const dh = dry?.can ? (q(".plandry").hidden ? 0 : +q("[data-pdry]").value) : kept ? en.dry_h || 0 : 0;
-    send({ start_at: t, on: p.id, clear: can && (asked || before), asked, dry: dh || null }, L("Planned: {0}", planWhen(t)));
+    send({ start_at: t, on: p.id, clear: can && (asked || before), asked, dry: dh || null }, noMore ? L("Planned: {0}. It won't ask about the build plate again. You can switch it back on in Options › Devices and connections › Advanced control.", planWhen(t)) : L("Planned: {0}", planWhen(t)));
   };
 }
 // what stands in the way of a planned print with the filament loaded now (planned_check.py); ahead: there is still time for it

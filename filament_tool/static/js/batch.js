@@ -1,5 +1,5 @@
 // Storing many spools at once, reset
-// ------------------------------------------------------------ bulk inventory, reset
+// ------------------------------------------------------------ store many spools, reset
 let batch = { active: false, items: [] };
 function batchLabel(r) {
   const o = r.product || r.spool;
@@ -43,7 +43,7 @@ async function manyStart() {
 async function manyCancel() {
   const n = batch.items.length;
   if (n && !(await ask(Lp(n, "{0} scanned spool is not stored yet. It is dropped.", "{0} scanned spools are not stored yet. They are dropped."),
-    { title: L("Cancel bulk inventory?"), ok: L("Discard"), cancel: L("Keep scanning"), danger: true }))) return;
+    { title: L("Discard the scanned spools?"), ok: L("Discard"), cancel: L("Keep scanning"), danger: true }))) return;
   try { batch = await api("api/batch/cancel", { method: "POST" }); } catch (e) { return toast(tr(e.message)); }
   drawBatch();
 }

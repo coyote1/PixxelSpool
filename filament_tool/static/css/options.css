@@ -48,6 +48,8 @@ img.printerpic { object-fit: contain; border-radius: 6px; }
 .optsearch input { padding-left: 34px; background: var(--card) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E") no-repeat 10px center / 16px; }
 #tools { min-width: 0; }
 .optwrap { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 24px; align-items: start; }
+/* what a link or a notice leads to stops below the header, not under it */
+#tools .optcat > .tool, #vpopt, #drynote, #pqueue, #storage [id^="cab-"] { scroll-margin-top: calc(var(--headh, 64px) + 12px); }
 /* sticks below the sticky header (its measured height, --headh), not under it; the same for the left column */
 .optnav { position: sticky; top: calc(var(--headh, 64px) + 12px); display: flex; flex-direction: column; gap: 2px; }
 .optnav button { display: flex; align-items: center; gap: 10px; text-align: left; background: transparent; border: 0; border-radius: 8px;

@@ -1100,7 +1100,7 @@ class Watcher(threading.Thread):
                 last = c.get("checked_at") or ""
                 due = not last or (date.today() - date.fromisoformat(last)).days >= c["check_weeks"] * 7
                 if due:
-                    new |= notices.add("care", f"desiccant:{c['id']}:{last}", "Check the desiccant: {0}", [c.get("name") or {"can": "Can", "box": "Dry box"}.get(c["kind"], "Can")], "info", "opt:layouttool")
+                    new |= notices.add("care", f"desiccant:{c['id']}:{last}", "Check the desiccant: {0}", [c.get("name") or {"can": "Can", "box": "Dry box"}.get(c["kind"], "Can")], "info", "opt:contstool")
         for sp in low:
             new |= notices.add("stock", f"low:{sp['id']}", "Spool almost empty: {0} ({1} %), no spare in storage",
                        [_spool_name(sp), round(sp["remain_pct"])], "warn", f"spool:{sp['id']}")

@@ -5,6 +5,7 @@
 #tools .optcat > .tool.optfold:nth-child(1 of .tool.optfold:not([hidden])) { border-top-left-radius: 18px; border-top-right-radius: 18px; }
 #tools .optcat > .tool.optfold:last-child { border-bottom-width: 1px; border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; margin-bottom: 10px; }
 #tools .optcat > .tool.optfold:nth-last-child(1 of .tool.optfold:not([hidden])) { border-bottom-width: 1px; border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; margin-bottom: 10px; }
+#tools .optcat > .tool.optfold.foldend { border-bottom-width: 1px; border-bottom-left-radius: 18px; border-bottom-right-radius: 18px; margin-bottom: 10px; }
 #tools .optcat > .tool.optfold > h3.fold .otitle { font-weight: 600; }   /* the same closed and open, or the title would grow on unfolding */
 @media (max-width: 700px) {   /* "More" lists only what the tab bar does not show */
   :root body header .tabs button:is([data-view="storage"], [data-view="print"], [data-view="shop"]) { display: none; }

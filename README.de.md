@@ -62,7 +62,7 @@ starten zur Wunschzeit, und eine Rolle auf der Waage zeigt ihr Gewicht gleich in
 - **Dein Lager in Bildern:** Schränke, Regale, Stangen und Boxen mit festen und gesperrten Plätzen, Material pro Lager
   und einer Reserve für Ersatzrollen und selten genutzte Farben.
 - **Aufräumen:** Ordnung wählen, vorher sehen, wie das Lager danach aussieht, dann Schritt für Schritt umräumen.
-- **Masseninventur und Inventur-Abgleich:** viele Rollen auf einmal aufnehmen oder Platz für Platz prüfen, ob alles
+- **Viele Rollen aufnehmen und Inventur-Abgleich:** alle auf einmal scannen oder Platz für Platz prüfen, ob alles
   dort liegt, wo es soll.
 - **Restmenge:** aus dem AMS oder genauer nach Gewicht. Nach dem Wiegen zieht PixxelSpool jeden Druck davon ab.
 - **Reste verwerten:** Bei einer Rolle mit wenig Rest siehst du, für welche Drucke aus deinem Archiv sie noch reicht, dazu

@@ -75,12 +75,13 @@ function brandTagHelp() {
     <p class="sub">${L("From then on it's like a Bambu spool: place it on the reader to store it, take it out or see its details. Without a sticker, spools are simply managed by hand.")}</p>
   </div>`, { title: L("Own spools with NFC stickers"), block: true, noCancel: true, ok: L("Got it") });
 }
+$("#bfHelp").onclick = brandTagHelp;
 // a line of another brand, in a window: one card for what it is, one for what its spools weigh and cost, one for the rest
 function brandLine(f) {
   const d = brandData, first = !f.id && !d.lines.length;      // the very first own line: explain stickers once
   let typed = false;      // then a tap beside the window does not throw it away
   const row = (t, field, hint = "") => `<label class="optrow"><span>${t}${hint ? `<small class="ohint">${hint}</small>` : ""}</span>${field}</label>`, unit = (field, u) => `<span class="inline">${field} ${u}</span>`;
-  const { wrap, close } = winFrame("orderdlg ordnew ordsmall brandwin", `<h3>${f.id ? esc(f.name) : L("Add line")}</h3>
+  const { wrap, close } = winFrame("orderdlg ordnew ordsmall brandwin", `<h3>${f.id ? esc(f.name) : L("Add brand or line")}</h3>
     <div class="optcard formcard">
       ${row(L("Brand"), `<input id="bfBrand" type="text" autocomplete="off" value="${esc(f.brand || "")}" placeholder="${esc(L("e.g. Sunlu, eSun, Polymaker …"))}">`)}
       ${row(L("Material"), `<select id="bfMat">${d.materials.map((m) => `<option value="${esc(m)}"${m === f.material ? " selected" : ""}>${esc(L(m))}</option>`).join("")}</select>`)}
@@ -116,8 +117,7 @@ function drawBrands() {
       ${colorRow(ln)}
     </div>`).join("");
   box.innerHTML = (d.lines.length ? lines : `<p class="sub">${L("No other brands yet.")}</p>`) +
-    `<div class="actions"><button id="bfNew">+ ${L("Add line")}</button><button id="bfHelp">${L("How do NFC stickers work?")}</button></div>`;
-  $("#bfHelp").onclick = brandTagHelp;
+    `<div class="actions"><button id="bfNew">+ ${L("Add brand or line")}</button></div>`;
   $("#bfNew").onclick = () => brandLine({ net_g: 1000, material: "PLA" });
   box.querySelectorAll("[data-bedit]").forEach((b) => (b.onclick = () => {
     const ln = d.lines.find((x) => x.id == b.dataset.bedit);
