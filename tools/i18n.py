@@ -87,6 +87,12 @@ EXTRA = [
     "For automations: one event entity, with these events.",
     "Button at {0}: {1}",
     "Started with the button on {1}: {0}",
+    # planned_check.py: what would keep a planned print from starting
+    "Not enough filament for the planned print: {0}. {1}: {2} g needed, {3} g there.", "Filament for the planned print not loaded: {0}",
+    "Replacement color for the planned print not loaded: {0}. {1} is missing, the original color is there. Please choose.",
+    "Filament for the planned print at the wrong nozzle: {0}. Put it into the other AMS.",
+    "Nozzle for the planned print does not fit: {0}. It was sliced for {1} mm.",
+    "The filament is in an AMS of the other nozzle", "The replacement color is not loaded",
     # planned.py: a print with a set time
     "Planned print started: {0}", "Planned print not started: {0}. {1}", "The build plate was not confirmed as empty after the last print",
     "The loaded filament does not match the print file", "PixxelSpool was not running at that time",

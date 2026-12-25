@@ -2,7 +2,8 @@
 
 The user says when they plan it that the build plate is empty. That holds until something prints on this printer: from then
 on it has to be said again (queue.clear, the button in the queue). At its time the print only starts when everything is as
-it should be; otherwise it stays in the queue without a time and a notice says why. It never starts late: only a printer
+it should be; otherwise it stays in the queue without a time and a notice says why (planned_check.py looks at the filament
+long before and says so in time). It never starts late: only a printer
 that is out of reach for a moment is waited for.
 
 It can have its filament dried in the AMS before: every AMS the print takes filament from, so that it is done COOL_S before
@@ -16,7 +17,7 @@ import logging
 import threading
 import time
 
-from . import bambu, db, hms, jobnames, logic, notices, printqueue, settings
+from . import bambu, db, hms, jobnames, logic, notices, planned_check, printqueue, settings
 
 log = logging.getLogger("planned")
 TICK_S = 15
@@ -34,7 +35,7 @@ _dry_off: dict = {}      # entry -> since when its AMS dries no more although it
 _stop = threading.Event()
 
 NOT_CLEAR = "The build plate was not confirmed as empty after the last print"
-NO_MATCH = "The loaded filament does not match the print file"
+NO_MATCH = planned_check.WHY["color"]
 MISSED = "PixxelSpool was not running at that time"
 DRYING = "The AMS is still drying"
 ERROR = "The printer shows an error"
@@ -97,6 +98,9 @@ def _why(e: dict) -> str:
     if _error(t):
         return ERROR
     pick, why = queue.pick_slots(e, pid)
+    p = planned_check.problems(pid, [e]).get(e["id"])
+    if p and p["code"] in planned_check.WHY:
+        return planned_check.WHY[p["code"]]
     if not why and _still_drying(e, t, _units(pick)):
         return DRYING
     return NO_MATCH if why in queue.HOLD else why
@@ -431,6 +435,10 @@ def tick() -> None:
         except Exception:       # only this one: the others keep their time
             log.exception("planned print %s", e["id"])
             _seen[e["id"]] = BROKEN
+    try:
+        told |= planned_check.look(rows, now)
+    except Exception:
+        log.exception("planned prints, ahead")
     if told:
         _tell()
 
@@ -450,7 +458,7 @@ def _due(e: dict, now: float, begun: set, unseen: bool, other: bool) -> bool:
         _seen[e["id"]] = why
         return False
     with db.session(write=True) as conn:        # its time is used up, whatever comes of it: never a second start
-        mine = printqueue.unplan(conn, e["id"], e["start_at"])
+        mine = printqueue.unplan(conn, e["id"], e["start_at"], why in planned_check.WHY.values())
         if mine and not why:
             printqueue.set_try(conn, e["printer"], {"e": e})
     _seen.pop(e["id"], None)

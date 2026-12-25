@@ -6,6 +6,8 @@ print: a free printer only says what comes next; the print is started by hand on
 ("Print again" dialog), which then counts the copy as done. An entry with a time (start_at) is kept out of that order: it
 starts by itself (planned.py). clear: what its printer had printed last when the user said the build plate is empty, null: not said.
 dry_h: the AMS dries its filament so many hours before (planned.py), dry_st: what came of it ({at, hours, units} or {no: why}).
+hold: what planned_check.py remembers: while planned {at, why: what the user saw when planning it}, {stuck: true} once its time
+went by because of its filament.
 """
 from __future__ import annotations
 
@@ -30,7 +32,8 @@ TABLE = """CREATE TABLE IF NOT EXISTS queue (
     clear TEXT,
     dry_h INTEGER,
     dry_st TEXT,
-    seen REAL
+    seen REAL,
+    hold TEXT
 )"""
 # a planned print on its way to its printer (planned.py): its time is used up and what comes of it not known yet. Kept here so
 # that a restart in this moment does not lose it without a word. data: {e: the entry, sent: see planned.sending}
@@ -44,7 +47,7 @@ def ensure(conn: sqlite3.Connection) -> None:
     conn.execute(TABLE)
     conn.execute(TRY)
     there = {r[1] for r in conn.execute("PRAGMA table_info(queue)")}
-    for col, kind in (("start_at", "REAL"), ("clear", "TEXT"), ("dry_h", "INTEGER"), ("dry_st", "TEXT"), ("seen", "REAL")):
+    for col, kind in (("start_at", "REAL"), ("clear", "TEXT"), ("dry_h", "INTEGER"), ("dry_st", "TEXT"), ("seen", "REAL"), ("hold", "TEXT")):
         if col not in there:
             try:
                 conn.execute(f"ALTER TABLE queue ADD COLUMN {col} {kind}")
@@ -78,6 +81,11 @@ def entry(r) -> dict:
         st = json.loads(d["dry_st"] or "null")
     except (TypeError, ValueError):     # one damaged entry must not hold up the whole queue
         st = None
+    try:
+        hold = json.loads(d.get("hold") or "null")
+    except (TypeError, ValueError):
+        hold = None
+    d["hold"] = hold if isinstance(hold, dict) else None
     d["dry_st"] = st if isinstance(st, dict) and ("no" in st or {"at", "hours", "units"} <= set(st)) else None
     return d
 
@@ -141,7 +149,8 @@ def change(conn: sqlite3.Connection, qid: int, payload: dict) -> None:
         p = payload["printer"]
         p = str(p)[:64] if p else None
         conn.execute("UPDATE queue SET printer = ?, start_at = CASE WHEN printer IS ? THEN start_at END, clear = CASE WHEN printer IS ? THEN clear END, "
-                     "dry_h = CASE WHEN printer IS ? THEN dry_h END, dry_st = CASE WHEN printer IS ? THEN dry_st END WHERE id = ?", (p, p, p, p, p, qid))
+                     "dry_h = CASE WHEN printer IS ? THEN dry_h END, dry_st = CASE WHEN printer IS ? THEN dry_st END, "
+                     "hold = CASE WHEN printer IS ? THEN hold END WHERE id = ?", (p, p, p, p, p, p, qid))
     if "copies" in payload:
         conn.execute("UPDATE queue SET copies = ? WHERE id = ?", (max(_copies(payload["copies"]), r["done"] + 1), qid))
     if "prefer" in payload:
@@ -159,14 +168,15 @@ def plan_at(conn: sqlite3.Connection, qid: int, at, printer: str, clear: Optiona
         raise ValueError("Choose a time in the next two weeks")
     if dry is not None and (type(dry) is not int or not 1 <= dry <= 24):
         raise ValueError("Please enter 1 to 24 hours")
-    if not conn.execute("UPDATE queue SET start_at = ?, clear = ?, printer = ?, dry_h = ?, dry_st = NULL, seen = ? WHERE id = ?", (at, clear, printer, dry, time.time(), qid)).rowcount:
+    if not conn.execute("UPDATE queue SET start_at = ?, clear = ?, printer = ?, dry_h = ?, dry_st = NULL, hold = NULL, seen = ? WHERE id = ?", (at, clear, printer, dry, time.time(), qid)).rowcount:
         raise ValueError("No longer in the queue")
 
 
-def unplan(conn: sqlite3.Connection, qid: int, at=None) -> bool:
-    """No time any more. at: only if it still is this one."""
+def unplan(conn: sqlite3.Connection, qid: int, at=None, stuck: bool = False) -> bool:
+    """No time any more. at: only if it still is this one. stuck: it went by because of the filament."""
     ensure(conn)
-    return conn.execute("UPDATE queue SET start_at = NULL, clear = NULL, dry_h = NULL, dry_st = NULL WHERE id = ? AND start_at IS NOT NULL AND (? IS NULL OR start_at = ?)", (qid, at, at)).rowcount > 0
+    return conn.execute("UPDATE queue SET start_at = NULL, clear = NULL, dry_h = NULL, dry_st = NULL, hold = ? WHERE id = ? AND start_at IS NOT NULL AND (? IS NULL OR start_at = ?)",
+                        ('{"stuck": true}' if stuck else None, qid, at, at)).rowcount > 0
 
 
 def set_clear(conn: sqlite3.Connection, qid: int, clear: str) -> None:
@@ -177,6 +187,10 @@ def set_clear(conn: sqlite3.Connection, qid: int, clear: str) -> None:
 def set_dry(conn: sqlite3.Connection, e: dict, st: dict) -> bool:
     """What came of the drying before this planned print, unless it was planned anew (or removed) meanwhile: False then."""
     return conn.execute("UPDATE queue SET dry_st = ? WHERE id = ? AND start_at = ? AND dry_h = ?", (json.dumps(st), e["id"], e["start_at"], e["dry_h"])).rowcount > 0
+
+
+def set_hold(conn: sqlite3.Connection, e: dict, hold: dict) -> None:
+    conn.execute("UPDATE queue SET hold = ? WHERE id = ? AND start_at = ?", (json.dumps(hold), e["id"], e["start_at"]))
 
 
 def set_try(conn: sqlite3.Connection, printer: str, data: Optional[dict]) -> None:
@@ -205,7 +219,7 @@ def watched(conn: sqlite3.Connection, printer: str, now: float) -> None:
 
 def printer_gone(conn: sqlite3.Connection, printer: str) -> None:
     ensure(conn)
-    conn.execute("UPDATE queue SET printer = NULL, start_at = NULL, clear = NULL, dry_h = NULL, dry_st = NULL WHERE printer = ?", (printer,))
+    conn.execute("UPDATE queue SET printer = NULL, start_at = NULL, clear = NULL, dry_h = NULL, dry_st = NULL, hold = NULL WHERE printer = ?", (printer,))
 
 
 def planned(conn: sqlite3.Connection) -> list:
@@ -246,7 +260,8 @@ def started(conn: sqlite3.Connection, qid, sha: str, plate: int, printer: str = 
     row = conn.execute("SELECT * FROM queue WHERE id = ? AND sha = ? AND plate = ?", (qid, sha, int(plate))).fetchone()
     if not row:
         return None
-    conn.execute("UPDATE queue SET done = done + 1, clear = CASE WHEN printer IS NOT ? THEN clear END, dry_st = CASE WHEN printer IS NOT ? THEN dry_st END WHERE id = ?", (printer, printer, qid))
+    conn.execute("UPDATE queue SET done = done + 1, clear = CASE WHEN printer IS NOT ? THEN clear END, dry_st = CASE WHEN printer IS NOT ? THEN dry_st END, "
+                 "hold = CASE WHEN start_at IS NOT NULL THEN hold END WHERE id = ?", (printer, printer, qid))
     conn.execute("DELETE FROM queue WHERE id = ? AND done >= copies", (qid,))
     return dict(row)
 
@@ -256,7 +271,7 @@ def back(conn: sqlite3.Connection, row: dict) -> None:
     ensure(conn)
     if conn.execute("UPDATE queue SET done = MAX(done - 1, 0) WHERE id = ? AND sha = ?", (row["id"], row["sha"])).rowcount:
         return
-    row = {**row, "done": max(row["copies"] - 1, 0), "start_at": None, "clear": None, "dry_h": None, "dry_st": None}       # it was gone because every copy counted: just this one waits again
+    row = {**row, "done": max(row["copies"] - 1, 0), "start_at": None, "clear": None, "dry_h": None, "dry_st": None, "hold": None}       # it was gone because every copy counted: just this one waits again
     cols = list(row)
     conn.execute(f"INSERT OR IGNORE INTO queue ({', '.join(cols)}) VALUES ({', '.join('?' * len(cols))})", [row[c] for c in cols])
 
