@@ -83,10 +83,20 @@ function drawToday() {
   el.classList.toggle("all", !!drawToday.all);
   el.hidden = !chips.length;
 }
+// "2 more" on the phone: the card grows and shrinks with its edge, the button stays at that edge, the rows go only once covered
+function todayMore() {
+  const el = $("#today"), cut = el._foldEnd?.() ?? null, h0 = el.offsetHeight, open = drawToday.all = !drawToday.all;
+  drawToday(); const h1 = el.offsetHeight, d = Math.abs(h1 - h0), rows = [...el.querySelectorAll(".tless")], b = el.querySelector(".tmore");
+  if (CALM.matches || !b || d < 2) return;
+  if (!open) el.classList.add("all");
+  const go = b.animate([open ? cut ?? d : cut ?? 0, open ? 0 : d].map((y) => ({ transform: `translateY(${-y}px)` })), { ...motion.C[open ? "soft" : "close"], fill: "both" });
+  slideHeight(el, h0, h1, () => { go.cancel(); el.classList.toggle("all", !!drawToday.all); }, rows);
+  if (open) rows.forEach((x, i) => x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay: 70 + i * 40, easing: "ease-out", fill: "backwards" }));
+}
 $("#today").addEventListener("click", (e) => {
   const b = e.target.closest("[data-today]"); if (!b) return;
   const go = b.dataset.today;
-  if (go === "more") { const el = $("#today"), h = el.offsetHeight; drawToday.all = !drawToday.all; drawToday(); glideBelow(el, h - el.offsetHeight); if (drawToday.all) fadeInParts([...el.querySelectorAll(".tless")]); return; }
+  if (go === "more") return todayMore();
   if (go === "prints") openPrints("log");
   if (go === "returns") { const sp = allSpools().filter((x) => x.needs_return && !usedUp(x)); if (sp.length === 1) api(`api/spools/${sp[0].id}`).then(showSpool); else showReturns(); }
   if (go.startsWith("humid:")) { const k = go.slice(6);

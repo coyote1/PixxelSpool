@@ -39,7 +39,7 @@
   X.openCard = (id, full = false, fill = null) => {
     X.arrive(); if (!X.phone() && !X.folded()) return;
     const me = ++X.turn, was = X.shown, r0 = was && !el.card.hidden ? rect(el.cardbg) : null, again = was === id && X.full === full, grown = was === id && !again;
-    const old = r0 && !again && !calmOn() ? el.inner.cloneNode(true) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
+    const old = r0 && !again && !calmOn() ? stillCopy(el.inner) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
     const mid = was === id && r0 ? { ring: rect(one(".srring", el.parts)), head: headOf().map(rect), slots: slotsOf(el.parts) } : null;
     const from = X.tapped(), tap = from && el.card.contains(from) ? rect(one(".scv", from)) : null;
     stopAll(); pulled(0); if (was !== id) dropSpool(); else leaving = null;
@@ -62,7 +62,7 @@
       all(".srring, .srdots, svg", b).forEach((e) => { const o = getComputedStyle(e).opacity; run(e, [{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: o }], ease(180)); });
     }
     if (old && !(grown && id === SR_SPOOL)) {      // what was in it before fades out on top
-      dropCam(old); old.inert = true; old.className = "scin gone";
+      old.className = "scin gone";
       old.style.cssText = `position:absolute;left:${px(oldAt.left - R.left)};top:${px(oldAt.top - R.top + pulledBy)};width:${px(oldAt.width)};height:${px(oldAt.height)};max-height:none;pointer-events:none`;
       el.card.append(old); one(".schost", old).scrollTop = scrolled[0]; if (one(".scmid", old)) one(".scmid", old).scrollTop = scrolled[1];
       one(".scgrab", old).style.visibility = "hidden"; if (grown && one(".schead", old)) one(".schead", old).style.visibility = "hidden";
@@ -81,7 +81,7 @@
     const src = mid?.slots || slotsOf(b), ring = rect(one(".srring", b)), icon = rect(one("svg", b)), dot = ring && { left: ring.left + ring.width / 2 - 3, top: ring.bottom - 6, width: 6, height: 6 };
     fly(one(".srring", el.parts), mid?.ring || ring, S.fly); fly(one(".scbig", el.parts), icon, S.fly);
     const sw = id === SR_SPOOL && !again && one("#panel .swatch", el.host);
-    if (sw) fly(sw, tap?.width ? tap : { left: icon.left + icon.width / 2 - 5, top: icon.top + icon.height / 2 - 5, width: 10, height: 10 }, S.fly);
+    if (sw) fly(sw, tap?.width ? tap : { left: icon.left + icon.width / 2 - 5, top: icon.top + icon.height / 2 - 5, width: 10, height: 10 }, motion.C.soft);      // without swinging past its place: the edge of what scrolls would cut it off
     all(".scv", el.parts).forEach((v, k, l) => {
       const i = k * motion.steps(l.length, 26, 210) / 26;
       fly(v, src.get(v.dataset.tray)?.width ? src.get(v.dataset.tray) : dot, S.fly, { delay: again ? 0 : 20 + i * 26 });
@@ -129,8 +129,6 @@
   };
   // the open card goes: a spool the way its × does it
   X.away = () => (X.shown === SR_SPOOL ? $("#panel .sheetclose")?.click() : X.closeCard());
-  // a copy that fades out never opens a second camera stream
-  const dropCam = X.dropCam = (copy) => all(".pcam img, .camstill", copy).forEach((x) => x.remove());
 
   // ---- the finger: the card follows it, down into the bar, up to all details
   let pull = 0, drag = null;

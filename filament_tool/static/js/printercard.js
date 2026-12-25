@@ -257,7 +257,7 @@ function drawPrinter() {
     const isOpen = open && p.id === open.id;
     const title = multi ? esc(p.printer_name) + (p.model && p.model !== p.printer_name ? ` <span class="sub">${esc(p.model)}</span>` : "") : `Bambu Lab ${esc(p.model || L("Printer"))}`;
     const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(printerState(p))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : `<span class="pill">${esc(printerState(p))}</span>${p.offline && p.seen ? `<div class="sub">${esc(L("last seen {0}", seenAt(p.seen)))}</div>` : ""}`;
-    return `<div class="pcard ${isOpen ? "open" : ""} ${p.connected ? "" : "off"}" data-pid="${esc(p.id)}">
+    return `<div class="pcard ${isOpen ? "open" : ""} ${p.connected ? "" : "off"}" data-pid="${esc(p.id)}"${el._glide?.style(p.id) ? ` style="${el._glide.style(p.id)}"` : ""}>
       <div class="phead ${p.connected ? "fold" : ""}">${printerPic(p)}<div class="grow"><b${p.connected ? " " + KEYS : ""}>${title}</b><div>${pill}</div></div>${printerSwitches(p, isOpen || !multi)}${p.connected ? `<span class="chev" aria-hidden="true">›</span>` : ""}</div>
       ${isOpen ? `<div class="pcamslot"></div><div class="pinfo">${pfull(p)}</div>` : dense ? pmini(p, true) + pdots(p) : pmini(p) + pams(p, false)}</div>`;
   }).join(""));
@@ -271,29 +271,7 @@ function drawPrinter() {
     if (multi) { pOpen = opening ? id : ""; setPref("pOpen", pOpen); }
     if (list.filter((p) => p.connected).length === 1) { pSingleOpen = opening; setPref("pSingleOpen", opening ? "1" : "0"); }
     if (opening) cam.open = !camOff();   // an unfolded card shows the camera, unless it was closed with its ×
-    // the cards take their new height, the unfolded one fades its content in
-    const before = new Map([...el.querySelectorAll(".pcard")].map((c) => [c.dataset.pid, c.getBoundingClientRect().height]));
-    // the light button goes with the open card: it fades out on the card that folds and in on the one that opens
-    const lamps = new Map([...el.querySelectorAll(".pcard")].map((c) => {
-      const lb = c.querySelector(":scope > .phead > .plight"), hr = c.querySelector(":scope > .phead").getBoundingClientRect(), r = lb?.getBoundingClientRect();
-      return [c.dataset.pid, lb && { node: lb, left: r.left - hr.left, top: r.top - hr.top }];
-    }));
-    drawPrinter();
-    el.querySelectorAll(".pcard").forEach((c) => {
-      const h0 = before.get(c.dataset.pid); if (h0 == null) return;
-      slideHeight(c, h0, c.getBoundingClientRect().height);
-      if (opening && c.dataset.pid === id) fadeInParts([...c.querySelectorAll(":scope > .pcamslot, :scope > .pinfo")]);
-      if (CALM.matches) return;
-      const was = lamps.get(c.dataset.pid), now = c.querySelector(":scope > .phead > .plight"), head = c.querySelector(":scope > .phead");
-      const pop = [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }];
-      if (now && !was) now.animate(pop, { duration: 260, delay: 60, easing: "cubic-bezier(.2,.8,.3,1)", fill: "backwards" });
-      else if (was && !now && head) {      // gone already: a copy at its old place fades out
-        const ghost = was.node; ghost.disabled = true; ghost.removeAttribute("data-light"); ghost.setAttribute("aria-hidden", "true");
-        Object.assign(ghost.style, { position: "absolute", left: was.left + "px", top: was.top + "px", margin: 0, pointerEvents: "none" });
-        head.append(ghost);
-        ghost.animate(pop.slice().reverse(), { duration: 200, easing: "ease-in", fill: "forwards" }).onfinish = () => ghost.remove();
-      }
-    });
+    glideCards(el, drawPrinter);
   }));
   // the tiles of a folded card open it, like its head
   el.querySelectorAll(".pminitiles, .pminislim, .pdots").forEach((t) => (t.onclick = () => t.closest(".pcard")?.querySelector(".phead.fold")?.click()));

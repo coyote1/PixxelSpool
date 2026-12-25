@@ -5,7 +5,7 @@
 .scin { position: relative; padding: 18px; box-sizing: border-box; max-height: min(calc(100dvh - var(--headh, 64px) - 30px), 760px); overflow: hidden; border-radius: 28px; display: flex; flex-direction: column; }
 /* head, content, what the card borrows, buttons: only the middle scrolls */
 .scparts { display: contents; } .schead { order: 1; flex: none; } .scmid { order: 2; min-height: 0; overflow: auto; margin: 0 -18px; padding: 0 18px 4px; overscroll-behavior: contain; scrollbar-width: none; }
-.schost { order: 3; min-height: 0; } .schost:empty { display: none; } .scacts { order: 4; flex: none; } .scmid::-webkit-scrollbar, .schost::-webkit-scrollbar { display: none; }
+.schost { order: 3; min-height: 0; } #stripcard #panel > .dhead { position: relative; z-index: 2; } /* on its way it passes over the buttons, not behind them */ .schost:empty { display: none; } .scacts { order: 4; flex: none; } .scmid::-webkit-scrollbar, .schost::-webkit-scrollbar { display: none; }
 #stripcard.air .scin:not(.gone), #stripcard.air .scin:not(.gone) .scmid { overflow: visible; } #stripcard.air.long .scin:not(.gone) .scmid { clip-path: inset(-400px -400px 0); }      /* long: more than fits, not over the buttons below */
 .scgrab { display: none; }
 .schead { display: flex; align-items: center; gap: 13px; } .schead .srring { width: 48px; height: 48px; font-size: 14.5px; } .schead .srin svg { width: 23px; height: 23px; } .schead .srin img { width: 32px; height: 32px; } .schead .srbadge { width: 12px; height: 12px; }

@@ -52,13 +52,15 @@
     ps: new Map(all(".srprinter", rail).map((b) => [b.dataset.strip, { btn: rect(b), ring: rect(one(".srring", b)), node: one(".srring", b).cloneNode(true), dots: all(".srdot.c", b).map(rect), tones: all(".srdot.c", b).map(tone), stay: all(".srdot.c", b) }])) });
   // the surface of a printer in the column: with a single one it is the box around it
   const face = (c) => { const p = c.closest(".printer"); return p && !p.classList.contains("multi") ? p : c; };
+  // how much of something is seen where the column fades out at its edges: a color starts and ends just as pale
+  const pale = (r, R) => { const y = r.top + r.height / 2, up = side.scrollTop > 2 ? (y - R.top) / 28 : 1, down = side.scrollHeight - side.clientHeight - side.scrollTop > 2 ? (R.bottom - y) / 40 : 1; return Math.max(0, Math.min(1, up, down)); };
   const inColumn = () => ({ box: rect(side), fold: rect(one(".srfold svg", rail)), reader: rect($("#panel")), icon: rect(one(".big svg", $("#panel"))),
-    ps: new Map(all(".pcard", $("#printer")).map((c) => [c.dataset.pid, { card: rect(face(c)), pic: rect(one(PIC, c)), colors: shades(c).map(rect), tones: shades(c).map(tone) }])) });
+    ps: new Map(all(".pcard", $("#printer")).map((c) => [c.dataset.pid, { card: rect(face(c)), pic: rect(one(PIC, c)), colors: shades(c).map(rect), pale: shades(c).map((x) => pale(rect(x), rect(side))), tones: shades(c).map(tone) }])) });
 
   // id: that printer opens in the column
   X.unfold = (id = null) => {
     if (!id && !X.open() && turnBack("fold")) return; X.arrive();
-    const open = X.folded(), was = open && !calmOn() ? pageFlow.take() : [], top = pageFlow.anchor(was), a = open ? inStrip() : null, blob = X.shown && !el.card.hidden ? rect(el.card) : null, copy = blob && el.card.cloneNode(true), at = [scrollX, scrollY];
+    const open = X.folded(), was = open && !calmOn() ? pageFlow.take() : [], top = pageFlow.anchor(was), a = open ? inStrip() : null, blob = X.shown && !el.card.hidden ? rect(el.card) : null, copy = blob && stillCopy(el.card), at = [scrollX, scrollY];
     const leave = a ? words() : [], stay = a ? new Map([...a.ps].map(([k, p]) => [k, still(p.stay)])) : null, asis = !id && !blob && !panel;
     start(); if (panel) { panel = null; $("#panel")._card = false; paintPanel(); highlight(null); }
     if (id) { if (shownPrinter()?.id !== id) cam.open = !camOff(); pOpen = id; setPref("pOpen", id); pSingleOpen = true; }
@@ -84,25 +86,25 @@
         fly(pic, s.ring, S.fly, { at: t.pic, ...more }); run(pic, [{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1, offset: .42 }, { opacity: 1 }], T, more);
       }
       const to = shades(c), way = pair(s.tones, t.tones);
-      s.dots.forEach((d, k) => { const m = way[k]; if (seen(t.colors[m], z.box)) carry(to[m], d, t.colors[m], S.fly, { delay: i * 26 + k * motion.steps(s.dots.length, 24, 120), copy: dot }); else leave.push(left[k]); });
+      s.dots.forEach((d, k) => { const m = way[k]; if (seen(t.colors[m], z.box)) carry(to[m], d, t.colors[m], S.fly, { delay: i * 26 + k * motion.steps(s.dots.length, 24, 120), copy: dot, shown: [{ opacity: 1 }, { opacity: 1, offset: .4 }, { opacity: t.pale[m] }] }); else leave.push(left[k]); });
       appear([...all(":scope > .phead > .grow, :scope > .phead > .chev", c), ...all(":scope > :not(.phead)", c)], 36 + i * 22, 20);
     });
     gone(leave.filter(Boolean), 120);
     if (copy) {
-      X.dropCam(copy); copy.inert = true; put(copy, blob); fx.append(copy);
+      put(copy, blob); fx.append(copy);
       run(one(".scbg", copy), [{ opacity: 1 }, { opacity: 0 }], ease(170), { fill: "both" });      // on its own: faded together with the rest it would not blur what is behind it
       run(one(".scin", copy), [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)" }], ease(150), { fill: "both" });
     }
   };
   X.fold = () => {
     if (X.open() && turnBack("fold")) return; X.arrive();
-    const quick = calmOn(), was = quick ? [] : pageFlow.take(), line = pageFlow.anchor(was), a = quick ? null : inColumn(), copy = quick ? null : side.cloneNode(true), top = side.scrollTop, at = [scrollX, scrollY], title = quick ? [] : still([one(".srcap", rail)], true), asis = !panel;
+    const quick = calmOn(), was = quick ? [] : pageFlow.take(), line = pageFlow.anchor(was), a = quick ? null : inColumn(), copy = quick ? null : stillCopy(side), top = side.scrollTop, at = [scrollX, scrollY], title = quick ? [] : still([one(".srcap", rail)], true), asis = !panel;
     start(); body.classList.remove("sideopen"); X.draw(); syncCam(); if (quick) return;
     all(".srck path", rail).forEach((x) => x.getAnimations().forEach((m) => m.finish()));      // a finished print stays ticked off, it is not drawn anew
     const z = inStrip(); moving("fold", asis && (() => { start(); body.classList.add("sideopen"); body.classList.remove("sidemove"); X.draw(); syncCam(); fitCabs(); side.scrollTop = top; scrollTo({ left: at[0], top: at[1], behavior: "instant" }); }));
     pageFlow.play(was, line);
     // the column stays as a picture that shrinks into the strip
-    copy.classList.add("ghost"); one("#strip", copy)?.remove(); X.dropCam(copy); copy.inert = true;
+    copy.classList.add("ghost"); one("#strip", copy)?.remove();
     Object.assign(copy.style, { left: px(a.box.left), top: px(a.box.top), width: px(a.box.width), height: px(a.box.height) }); fx.append(copy); copy.scrollTop = top; gone(title, 130);
     all(".pcard", copy).forEach((c) => {
       const t = z.ps.get(c.dataset.pid), f = face(c), r = rect(f); if (!t) return;
@@ -121,7 +123,7 @@
       const s = a.ps.get(b.dataset.strip), t = z.ps.get(b.dataset.strip), ring = one(".srring", b); if (!s) return;
       if (seen(s.pic, a.box)) carry(ring, s.pic, t.ring, S.open, { delay: i * 18, shown: [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1 }] });
       else run(ring, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], S.open, { delay: 120 });
-      const way = pair(t.tones, s.tones); all(".srdot.c", b).forEach((x, k) => (seen(s.colors[way[k]], a.box) ? carry(x, s.colors[way[k]], t.dots[k], S.open, { delay: i * 18 + k * motion.steps(t.dots.length, 18, 90), copy: dot })
+      const way = pair(t.tones, s.tones); all(".srdot.c", b).forEach((x, k) => (seen(s.colors[way[k]], a.box) ? carry(x, s.colors[way[k]], t.dots[k], S.open, { delay: i * 18 + k * motion.steps(t.dots.length, 18, 90), copy: dot, shown: [{ opacity: s.pale[way[k]] }, { opacity: 1, offset: .35 }, { opacity: 1 }] })
         : run(x, [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "none" }], S.fly, { delay: 140 + k * 30 })));
     });
     appear(all(".srprinter > b, hr, .srdot:not(.c)", rail), 90, 8, 4);
@@ -140,7 +142,7 @@
     const on0 = body.classList.contains("sheet"), at = [scrollX, scrollY], quick = calmOn() || on0 === !!panel, pn = $("#panel");
     const was = quick ? [] : pageFlow.take(), top = pageFlow.anchor(was), pill = X.folded() ? rect(back) : null, blob = X.shown && !el.card.hidden ? rect(el.cardbg) : null, pn0 = rect(pn), sw0 = on0 && !quick ? one(".swatch", pn) : null;
     const from0 = sw0 && rect(sw0), color = sw0 ? getComputedStyle(sw0).background : "", tap = quick ? null : X.tapped(), tapAt = tap && rect(one(".scv", tap) || tap);
-    const copy = quick ? null : on0 ? pn.cloneNode(true) : X.unfolded() ? side.cloneNode(true) : null, at0 = copy && rect(side), top0 = side.scrollTop, strip0 = quick || blob && !pill ? [] : pill ? allOfStrip() : on0 ? [] : [...still([one(".srcap", rail)], true), ...icons()];
+    const copy = quick ? null : on0 ? stillCopy(pn) : X.unfolded() ? stillCopy(side) : null, at0 = copy && rect(side), top0 = side.scrollTop, strip0 = quick || blob && !pill ? [] : pill ? allOfStrip() : on0 ? [] : [...still([one(".srcap", rail)], true), ...icons()];
     paintPanel(); if (on0 === !!panel) return;
     start(); X.draw(); syncCam(); if (quick) return;
     moving("spool", panel && !blob && (() => {
@@ -155,7 +157,7 @@
     if (panel) {
       const P = rect(pn), a = blob || pill;
       if (copy) {      // the open column fades out under the card
-        copy.classList.add("ghost"); one("#strip", copy)?.remove(); X.dropCam(copy); copy.inert = true; Object.assign(copy.style, { left: px(at0.left), top: px(at0.top), width: px(at0.width), height: px(at0.height) });
+        copy.classList.add("ghost"); one("#strip", copy)?.remove(); Object.assign(copy.style, { left: px(at0.left), top: px(at0.top), width: px(at0.width), height: px(at0.height) });
         fx.append(copy); copy.scrollTop = top0; run(copy, [{ opacity: 1 }, { opacity: 0 }], ease(170), { fill: "both" });
       }
       const sw = one(".swatch", pn);
@@ -165,7 +167,6 @@
       run(pn, [{ clipPath: inset(narrow, P, 26), opacity: 0 }, { opacity: 1, offset: .3 }, { clipPath: whole(P), opacity: 1 }], S.page);
     } else {
       // the card as it was: its words fade, its surface shrinks into the strip (or gives way to the column)
-      copy.inert = true; X.dropCam(copy);
       if (X.folded()) { const R = rect(rail); run(back, [box(pn0, R, 24), box(rect(back), R, 30)], S.page); } else glass(pn0, pn0, S.page, [1, 0]);
       const w = document.createElement("div"); Object.assign(w.style, { left: px(pn0.left), top: px(pn0.top), width: px(pn0.width), height: px(pn0.height), overflow: "hidden" }); w.append(copy); fx.append(w);
       run(w, [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(5px)" }], ease(150), { fill: "both" });
