@@ -10,15 +10,17 @@
   const stopAll = () => { stop(); all(":scope > .gone", el.card).forEach((e) => e.remove()); };
   // while it flies nothing is clipped at its own edges; fresh: the slots are not there yet, no frame around the active one
   const flight = (me, fresh) => {
+    const mid = one(".scmid", el.parts); el.card.classList.toggle("long", !!mid && mid.scrollHeight > mid.clientHeight + 2);
     el.card.classList.add("air"); el.card.classList.toggle("fresh", fresh);
     later(330, () => X.turn === me && el.card.classList.remove("fresh"));
     later(S.fly.duration + 150, () => X.turn === me && el.card.classList.remove("air"));
   };
   X.stopAll = stopAll;
+  const headOf = () => all(".schead > :not(.srring)", el.parts);
   let cameFrom = null;      // the tile a spool was opened from gets the focus back
   X.hide = () => {
     const focus = el.card.contains(document.activeElement);
-    X.shown = null; X.full = false; el.card.hidden = true; el.card.classList.remove("tall", "air", "fresh");
+    X.shown = null; X.full = false; el.card.hidden = true; el.card.classList.remove("tall", "air", "fresh", "long");
     body.classList.remove("cardopen", "cardup", "cardfull"); X.lend(null);
     const back = cameFrom; cameFrom = null;
     if (focus) (back && winAgain(back) || X.button(X.last))?.focus({ preventScroll: true });
@@ -35,10 +37,10 @@
 
   // full: all details. fill: draws what the card borrows (the spool). Turned back halfway it goes on from where it is
   X.openCard = (id, full = false, fill = null) => {
-    if (!X.phone() && !X.folded()) return;
+    X.arrive(); if (!X.phone() && !X.folded()) return;
     const me = ++X.turn, was = X.shown, r0 = was && !el.card.hidden ? rect(el.cardbg) : null, again = was === id && X.full === full, grown = was === id && !again;
     const old = r0 && !again && !calmOn() ? el.inner.cloneNode(true) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
-    const mid = was === id && r0 ? { ring: rect(one(".srring", el.parts)), name: rect(one(".schead .grow", el.parts)), slots: slotsOf(el.parts) } : null;
+    const mid = was === id && r0 ? { ring: rect(one(".srring", el.parts)), head: headOf().map(rect), slots: slotsOf(el.parts) } : null;
     const from = X.tapped(), tap = from && el.card.contains(from) ? rect(one(".scv", from)) : null;
     stopAll(); pulled(0); if (was !== id) dropSpool(); else leaving = null;
     X.want = X.shown = X.last = id; X.full = full; el.card.hidden = false; el.card.classList.toggle("tall", full);
@@ -53,27 +55,38 @@
     const b = X.button(id), R = rect(el.card), start = r0 || rect(b), round = r0 ? 28 : X.phone() ? 23 : 24;
     if (!b || !start?.width || calmOn()) return;
     run(el.cardbg, [box(start, R, round), box(R, R, 28)], S.open); run(el.inner, [{ clipPath: cut(start, R, round) }, { clipPath: cut(R, R, 28) }], S.open); flight(me, true);
+    const lift = (r0?.top ?? R.top) - R.top, glide = (e, dx, dy) => run(e, [{ transform: `translate(${px(dx)},${px(dy)})` }, { transform: "translate(0px,0px)" }], S.open);
+    if (X.phone() && lift) glide(one(".scgrab", el.inner), 0, lift);      // the grip stays at the upper edge
+    if (!r0 && !X.phone()) {      // out of its button, whose words stay in sight for a moment: what flies is not there twice
+      run(el.cardbg, [{ opacity: 0 }, { opacity: 1 }], ease(100));
+      all(".srring, .srdots, svg", b).forEach((e) => { const o = getComputedStyle(e).opacity; run(e, [{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: o }], ease(180)); });
+    }
     if (old && !(grown && id === SR_SPOOL)) {      // what was in it before fades out on top
       dropCam(old); old.inert = true; old.className = "scin gone";
       old.style.cssText = `position:absolute;left:${px(oldAt.left - R.left)};top:${px(oldAt.top - R.top + pulledBy)};width:${px(oldAt.width)};height:${px(oldAt.height)};max-height:none;pointer-events:none`;
       el.card.append(old); one(".schost", old).scrollTop = scrolled[0]; if (one(".scmid", old)) one(".scmid", old).scrollTop = scrolled[1];
-      if (grown && one(".schead", old)) one(".schead", old).style.visibility = "hidden";
+      one(".scgrab", old).style.visibility = "hidden"; if (grown && one(".schead", old)) one(".schead", old).style.visibility = "hidden";
+      run(old, [{ clipPath: inset(start, oldAt, 28) }, { clipPath: inset(R, oldAt, 28) }], S.open, { fill: "both" });      // not above a card that gets lower
       run(old, [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(6px)" }], ease(150), { fill: "both" }); later(170, () => old.remove());
     }
     if (grown) {      // the same one, only taller or shorter: its head glides along, the rest is exchanged
       if (id === SR_SPOOL) return run(el.host, [{ transform: `translateY(${px(r0.top - R.top)})` }, { transform: "none" }], S.open);
-      const name = one(".schead .grow", el.parts), n = rect(name); fly(one(".srring", el.parts), mid.ring, S.open);
-      if (n && mid.name?.width) run(name, [{ transform: `translate(${px(mid.name.left - n.left)},${px(mid.name.top - n.top)})` }, { transform: "none" }], S.open);
-      return appear([...all(".scmsg, .scjob, .scunit, .sctemps", el.parts), X.lent() ? el.host : null], 50, 22, 12);
+      fly(one(".srring", el.parts), mid.ring, S.open); const h = headOf();
+      h.map(rect).forEach((n, i) => { const m = mid.head[h.length === mid.head.length ? i : -1]; if (n.width) m?.width ? glide(h[i], m.left - n.left, m.top - n.top) : glide(h[i], 0, lift); });
+      run(one(".scacts", el.parts), [{ opacity: 0 }, { opacity: 1 }], ease(180));      // the same place, another word
+      // the rest comes along under the head
+      return [...all(".scmsg, .scjob, .scunit, .sctemps", el.parts), X.lent() ? el.host : null].filter(Boolean).forEach((e, i) => { glide(e === el.host ? e.firstElementChild : e, 0, lift); run(e, [{ opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0px)" }], ease(240), { delay: 40 + i * 22 }); });
     }
     // ring and colors come from the button, the slots fill up on arrival
     const src = mid?.slots || slotsOf(b), ring = rect(one(".srring", b)), icon = rect(one("svg", b)), dot = ring && { left: ring.left + ring.width / 2 - 3, top: ring.bottom - 6, width: 6, height: 6 };
     fly(one(".srring", el.parts), mid?.ring || ring, S.fly); fly(one(".scbig", el.parts), icon, S.fly);
     const sw = id === SR_SPOOL && !again && one("#panel .swatch", el.host);
     if (sw) fly(sw, tap?.width ? tap : { left: icon.left + icon.width / 2 - 5, top: icon.top + icon.height / 2 - 5, width: 10, height: 10 }, S.fly);
-    all(".scv", el.parts).forEach((v, i) => {
+    all(".scv", el.parts).forEach((v, k, l) => {
+      const i = k * motion.steps(l.length, 26, 210) / 26;
       fly(v, src.get(v.dataset.tray)?.width ? src.get(v.dataset.tray) : dot, S.fly, { delay: again ? 0 : 20 + i * 26 });
       if (again) return;
+      if (!src.get(v.dataset.tray)?.width || src.get(v.dataset.tray).width < 24) run(v, [{ borderRadius: "50%" }, { borderRadius: "17px" }], S.fly, { delay: 20 + i * 26 });      // a dot becomes a bar
       const level = one("i", v); if (level) run(level, [{ height: "100%" }, { height: level.style.height }], S.fill, { delay: 210 + i * 50 });
       run(one("em", v), [{ opacity: 0 }, { opacity: 1 }], ease(220), { delay: 330 + i * 40 });
     });
@@ -105,9 +118,10 @@
     }
     back(one(".srring", el.parts), ringAt, ring); back(one(".scbig", el.parts), bigAt, icon);
     const bars = all(".scv", el.parts);
+    const each = motion.steps(bars.length, 10, 80);
     bars.forEach((v, i) => {
-      const level = one("i", v), there = slots.get(v.dataset.tray); if (level) run(level, [{ height: level.style.height }, { height: "100%" }], ease(140), both);
-      back(v, slotsAt.get(v.dataset.tray), there?.width ? there : ring, (bars.length - 1 - i) * 10);
+      const level = one("i", v), there = slots.get(v.dataset.tray); if (level) run(level, [{ height: level.style.height }, { height: "100%" }], ease(140), both); run(v, [{ borderRadius: "17px" }, { borderRadius: "50%" }], S.close, { delay: (bars.length - 1 - i) * each, fill: "both" });
+      back(v, slotsAt.get(v.dataset.tray), there?.width ? there : ring, (bars.length - 1 - i) * each);
     });
     run(el.inner, [{ opacity: 1 }, { opacity: 1, offset: .97 }, { opacity: 0 }], S.close, both);
     later(S.close.duration * .82, () => { if (X.turn === me) { stopAll(); X.hide(); dropSpool(); } });
@@ -171,7 +185,7 @@
   // ---- taps and keys
   document.addEventListener("click", async (e) => {
     const t = e.target, b = t.closest("[data-strip]"), sp = t.closest("[data-scspool]");
-    if (t.closest("[data-stripfold]")) { setPref("sideOpen", X.unfolded() ? "0" : "1"); return X.unfolded() ? X.fold() : X.unfold(); }
+    if (t.closest("[data-stripfold]")) { const open = X.open(); setPref("sideOpen", open ? "0" : "1"); return open ? X.fold() : X.unfold(); }
     if (b) {
       const id = b.dataset.strip, own = X.want === id || X.want === SR_SPOOL && id === SR_READER;
       if (own) return X.away();

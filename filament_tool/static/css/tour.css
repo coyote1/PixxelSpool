@@ -46,7 +46,7 @@ body:has(#tour:not(.closing)) #toast { visibility: hidden; }      /* a message w
 .idle h3 { margin: 0; font-size: 16px; }
 aside#panel:has(> .idle) { padding-top: 14px; padding-bottom: 14px; }
 aside#panel > .byhand { align-self: center; display: block; margin: 6px auto 0; }
-body:not(.sheet) aside#panel:has(> .idle) { box-sizing: border-box; min-height: 64px; display: flex; flex-direction: column; justify-content: center; }
+:is(body:not(.sheet), .ghost) > aside#panel:has(> .idle), body:not(.sheet) aside#panel:has(> .idle) { box-sizing: border-box; min-height: 64px; display: flex; flex-direction: column; justify-content: center; }
 /* × to close the spool card; it stays in sight while the column scrolls. On phones the card has its own (stripcard.css) */
 aside#panel { position: relative; }
 .sheetclose { position: sticky; top: 0; float: right; z-index: 2; width: 34px; height: 34px; min-height: 34px; margin: 0 0 0 8px; padding: 0; border-radius: 50%; font-size: 20px; line-height: 1; color: var(--quiet); background: var(--empty); }

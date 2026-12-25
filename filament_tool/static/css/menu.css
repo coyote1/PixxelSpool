@@ -24,7 +24,7 @@
   .navstatus summary::-webkit-details-marker { display: none; }
   .navstatus summary b { color: var(--ink); font-size: 14px; }
   .navstatus summary b::after { content: " ›"; display: inline-block; margin-left: 4px; transition: transform .15s; }
-  .navstatus details[open] summary b::after { transform: rotate(90deg); }
+  .navstatus details[open]:not(.shutting) summary b::after { transform: rotate(90deg); }
   .navstatus ul { list-style: none; margin: 4px 0 0; padding: 0 12px; }
   .navstatus li { padding: 3px 0; }
   .navstatus .navhead { padding: 6px 0 2px; }

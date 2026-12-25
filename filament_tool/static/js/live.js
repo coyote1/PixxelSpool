@@ -130,8 +130,9 @@ function connectLive() {
 $("#logfold").onclick = () => { logOpen = !logOpen; setPref("logOpen", logOpen ? "1" : "0"); foldTo($("#logwrap"), logOpen); };
 $("#logwrap").classList.toggle("open", logOpen);
 document.addEventListener("click", (e) => { const b = e.target.closest(".cabmode [data-mode]"); if (b) {
+  const was = cabMode;
   // "Grid" next to a small cabinet keeps the compact/detail choice of the wide cabinets
-  cabMode = b.dataset.mode === "compact" && b.closest(".nodetail") ? (cabMode === "list" ? pref("cabGrid", "compact") : cabMode) : b.dataset.mode; setPref("cabMode", cabMode); if (cabMode !== "list") setPref("cabGrid", cabMode); drawStorage();
+  cabMode = b.dataset.mode === "compact" && b.closest(".nodetail") ? (cabMode === "list" ? pref("cabGrid", "compact") : cabMode) : b.dataset.mode; setPref("cabMode", cabMode); if (cabMode !== "list") setPref("cabGrid", cabMode); switchView(was);
   if (panel?.kind === "spool") highlight(panel.spool.slot_id, true, panel.spool.id); } });   // the chosen spool stays chosen, scrolled into view
 // ------------------------------------------------------------ sound switch (the sounds: sound.js)
 $("#soundtry").onclick = (e) => {

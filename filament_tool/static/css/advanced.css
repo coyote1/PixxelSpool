@@ -12,7 +12,7 @@
 .advmore > summary, .advall > summary { display: flex; align-items: center; gap: 8px; min-height: 32px; width: fit-content; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; color: var(--accent-ink); }
 .advmore > summary::-webkit-details-marker, .advall > summary::-webkit-details-marker { display: none; }
 .advmore > summary::after, .advall > summary::after { content: ""; flex: none; width: 6px; height: 6px; border: solid currentColor; border-width: 1.8px 1.8px 0 0; transform: rotate(45deg); transition: transform .3s cubic-bezier(.3,1.3,.5,1); }
-.advmore[open] > summary::after, .advall[open] > summary::after { transform: rotate(135deg); }
+.advmore[open]:not(.shutting) > summary::after, .advall[open]:not(.shutting) > summary::after { transform: rotate(135deg); }
 .advopt { display: block; margin-top: 6px; font-size: 13px; }
 .advinfo { margin-top: 12px; }
 @media (pointer: coarse) { .advmore > summary, .advall > summary { min-height: 44px; } }

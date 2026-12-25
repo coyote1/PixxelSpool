@@ -29,11 +29,25 @@ const motion = (() => {
     if (calmOn() || !el) return null;
     const o = { ...how, fill: "backwards", ...more };
     const a = el.animate(frames, { ...o, duration: o.duration * M.tempo, delay: (o.delay || 0) * M.tempo });
-    live.add(a);
+    live.add(a); M.way?.add(a);
     a.finished.then(() => { live.delete(a); if (o.fill === "both") held.add(a); }, () => live.delete(a));
     return a;
   };
-  M.stop = () => { for (const set of [live, held]) { set.forEach((a) => a.cancel()); set.clear(); } };
+  M.stop = () => { for (const set of [live, held, M.way?.all || []]) set.forEach((a) => a.cancel()); live.clear(); held.clear(); M.way = null; };
+  // a movement somebody may turn back halfway: everything that starts in this moment. turn() plays all of it the other way
+  // from where it is, so nothing can jump, and says how many ms are left until it is back at its start (or at its end)
+  M.way = null;
+  M.begin = () => {
+    const all = new Set(), W = M.way = { all, rate: 1, t: 0, at: null, add: (a) => all.add(a) };
+    queueMicrotask(() => { W.add = () => {}; });
+    W.now = () => { const now = document.timeline.currentTime; if (W.at === null) W.at = Math.max(...[...all].map((a) => a.startTime ?? now)); return Math.max(0, W.t + (now - W.at) * W.rate); };
+    W.turn = (end) => {
+      W.t = W.now(); W.at = document.timeline.currentTime; W.rate = W.rate > 0 ? -1.2 : 1;
+      all.forEach((a) => { a.playbackRate = W.rate; a.startTime = W.at - W.t / W.rate; });
+      return W.rate < 0 ? W.t / 1.2 : Math.max(0, end - W.t);
+    };
+    return W;
+  };
   M.rect = (el) => el?.getBoundingClientRect();
   M.px = (n) => n.toFixed(2) + "px";
   // the frame that shows el (its own place: r) at the place "at". From its center, as elements are without a transform-origin:
@@ -44,8 +58,11 @@ const motion = (() => {
     const r = at || M.rect(el); if (!el || !from?.width || !r?.width) return null;
     return M.run(el, [{ transform: M.shift(r, from) }, { transform: "translate(0px,0px) scale(1,1)" }], how, { delay });
   };
+  // steps of a row that starts one after the other: a long one (four AMS) does not take longer than a short one
+  M.steps = (n, step, all = 240) => Math.min(step, all / Math.max(1, n));
   // one after the other: up into place and out of a slight blur
-  M.appear = (els, first = 60, step = 24, y = 9) => els.filter(Boolean).forEach((el, i) => {
+  M.appear = (els, first = 60, step = 24, y = 9) => els.filter(Boolean).forEach((el, i, list) => {
+    if (!i) step = M.steps(list.length, step);
     M.run(el, [{ transform: `translateY(${y}px)` }, { transform: "none" }], C.soft, { delay: first + i * step });
     M.run(el, [{ opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0px)" }], M.ease(240), { delay: first + i * step });
   });

@@ -24,7 +24,7 @@ body.locked > *:not(#login):not(.dlgwrap):not(#toast) { visibility: hidden; }
 .logincard > .sub { margin: 0; font-size: 14px; line-height: 1.4; }
 .logincard .lgpi { text-align: left; font-size: 14px; }
 .logincard .lgpi summary { display: flex; align-items: center; justify-content: space-between; min-height: 40px; padding: 0 4px; cursor: pointer; list-style: none; } .logincard .lgpi summary::-webkit-details-marker { display: none; }
-.logincard .lgpi summary::after { content: "›"; content: "›" / ""; color: var(--quiet); font-size: 18px; line-height: 1; transition: transform .2s; } .logincard .lgpi[open] summary::after { transform: rotate(90deg); }
+.logincard .lgpi summary::after { content: "›"; content: "›" / ""; color: var(--quiet); font-size: 18px; line-height: 1; transition: transform .2s; } .logincard .lgpi[open]:not(.shutting) summary::after { transform: rotate(90deg); }
 .logincard .lgpi code { display: block; padding: 8px 10px; border-radius: 10px; background: var(--empty); font-size: 12px; overflow-wrap: anywhere; user-select: all; }
 .logincard .msg { margin: 0; padding: 9px 12px; border-radius: 12px; }
 body.locked .dlgwrap { z-index: 950; }   /* the new recovery code after "Forgot password?" must show above the sign-in screen */

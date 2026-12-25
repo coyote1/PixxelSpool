@@ -33,10 +33,10 @@
 
 /* ---- what travels between strip and column */
 #stripfx { position: fixed; inset: 0; z-index: 27; pointer-events: none; overflow: hidden; } #stripfx > * { position: absolute; margin: 0; box-sizing: border-box; }
-#stripfx > .side.ghost { display: flex; overflow: hidden; max-height: none; padding-top: 54px; -webkit-mask-image: none; mask-image: none; }
+#stripfx > .side.ghost { display: flex; overflow: hidden; max-height: none; padding-top: 54px; }
 #stripfx > .side.ghost > aside#panel { -webkit-backdrop-filter: none; backdrop-filter: none; }
 #stripfx > :not(.ghost) > aside#panel { margin: 0; background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
-.srfly svg { display: block; width: 100%; height: 100%; fill: none; stroke: var(--ink); stroke-width: 1.65; opacity: .72; }
+.srfly { opacity: 0; } .srfly > * { width: 100%; height: 100%; box-sizing: border-box; } .srfly > svg { display: block; fill: none; stroke: var(--ink); stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; opacity: .72; } #stripfx .srck path { animation: none; }
 /* surfaces that change their size: drawn behind the page while it moves (stripflow.js) */
 #stripskin { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: -1; pointer-events: none; } #stripskin > * { position: absolute; box-sizing: border-box; margin: 0; contain: layout; } #stripskin > .old { overflow: hidden; }
 /* tiles that move with the scroll position (slotflow in forms.css) stand still while the page flows: every one of them
@@ -45,7 +45,7 @@
 #cabs .grid.oldshelf { position: absolute; margin: 0; max-width: none; pointer-events: none; transform-origin: 0 0; } /* the picture of a storage as it was */
 .skinned { background: none !important; border-color: transparent !important; box-shadow: none !important; outline-color: transparent !important; overflow: visible !important; } .skinstill { transition: none !important; }
 body.sidemove { overflow-anchor: none; }
-html:has(body.sidemove), body.sidemove { overflow-x: clip; } body.sidemove .side { -webkit-mask-image: none; mask-image: none; }
+html:has(body.sidemove), body.sidemove { overflow-x: clip; }
 
 @media (min-width: 701px) {
   #stripbar, #stripdim { display: none; }
@@ -84,7 +84,7 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; } body.sidemove .side
   :root body { --low: max(12px, calc(var(--sa-bottom) - 8px)); --bar: calc(var(--low) + 70px); --floor: calc(var(--bar) + 64px); }
   :root body.tabmin { --floor: calc(var(--low) + 70px); }
   #stripbar { position: fixed; z-index: 24; box-sizing: border-box; left: 12px; right: 12px; bottom: var(--bar); height: 56px; border-radius: 99px; touch-action: pan-x; overflow: clip;
-    transition: left var(--spring-fly), right var(--spring-fly), bottom var(--spring-fly), height var(--spring-fly), opacity .2s, transform var(--spring-fly); }
+    transition: left var(--spring-fly), right var(--spring-fly), bottom var(--spring-fly), height var(--spring-fly), opacity .2s, visibility .2s, transform var(--spring-fly); }
   #stripbar .srmark { left: 0; top: 5px; bottom: 5px; width: 46px; border-radius: 99px; transition: transform var(--spring-fly), width var(--spring-fly), opacity .22s; }
   #stripbar .srlist { position: relative; display: flex; align-items: stretch; gap: 2px; height: 100%; padding: 5px; box-sizing: border-box; border-radius: 99px; overflow-x: auto; overscroll-behavior: contain; }
   #stripbar .srprinter { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-start; padding: 0 4px; border-radius: 99px; text-align: left; min-width: 46px; transition: transform var(--spring-snap); }

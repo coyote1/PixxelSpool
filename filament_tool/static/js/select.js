@@ -5,7 +5,7 @@ const sel = new Set();
 function markSel() {
   document.querySelectorAll("#storage .sel").forEach((e) => e.classList.remove("sel"));
   document.body.classList.toggle("selecting", selMode);
-  document.querySelectorAll("#storage .selbtn").forEach((b) => { b.classList.toggle("on", selMode); b.textContent = selMode ? L("Cancel") : L("Select"); });
+  document.querySelectorAll("#storage :not(#selbar) > .selbtn").forEach((b) => { b.classList.toggle("on", selMode); b.textContent = selMode ? L("Cancel") : L("Select"); });
   const bar = $("#selbar"), tiles = document.querySelectorAll("#storage [data-spool]");
   if (!selMode) for (const e of tiles) (e.matches("[role=button]") ? e : e.querySelector("[data-key]"))?.removeAttribute("aria-pressed");
   if (!selMode) { fadeHide(bar); return; }

@@ -55,7 +55,10 @@ const pageFlow = (() => {
   function rest() {
     taken = false;
     const all = [...document.querySelectorAll(STORAGE + ":not(.oldshelf), #catalog .colors")].map((g) => [g, rect(g)]).filter(([, r]) => r.height);
+    const cut = (r) => r.height && (r.top < 0 ? r.bottom > 0 : r.top < innerHeight + 20 && r.bottom > innerHeight), edge = [];
+    if (!calmOn()) for (const [g, r] of all) if (!g.matches(".still") && cut(r)) for (const e of g.querySelectorAll(TILES)) if (cut(rect(e))) { const c = getComputedStyle(e); if (c.scale !== "none" && c.scale !== "1") edge.push([e, c.scale, c.translate]); }
     for (const [g, r] of all) { g.classList.add("still"); resting.add(g); if (r.top > 1.6 * innerHeight && g.matches(STORAGE)) { g.style.height = px(r.height); g.style.contentVisibility = "hidden"; } }
+    for (const [e, scale, translate] of edge) go(e, [{ scale, translate }, { scale: "1", translate: "0px 0px" }], motion.ease(200));      // half in sight: softly into the grid, as in wake
   }
   function wake(me) {      // once everything stands: one after the other, until something moves again
     if (turn !== me) return;
@@ -74,7 +77,7 @@ const pageFlow = (() => {
 
   const go = (el, frames, how, more = {}) => {
     const o = { fill: "backwards", ...how, ...more }, a = el.animate(frames, { ...o, duration: o.duration * motion.tempo, delay: (o.delay || 0) * motion.tempo });
-    anims.add(a); a.finished.then(() => anims.delete(a), () => anims.delete(a)); return a;
+    anims.add(a); motion.way?.add(a); a.finished.then(() => anims.delete(a), () => anims.delete(a)); return a;
   };
   // a picture that was turned into a part of the page meanwhile (patchHtml) is none any more
   const clear = () => { olds.forEach((g) => g.matches(".oldshelf") && g.remove()); olds.clear(); skins.forEach((s, e) => { e.classList.remove("skinned"); requestAnimationFrame(() => skins.has(e) || e.classList.remove("skinstill")); }); skins.clear(); layer.replaceChildren(); layer.remove(); };
@@ -112,7 +115,7 @@ const pageFlow = (() => {
     // parts that were not there before (hidden in the narrow page, or far away) fade in
     const known = new Set(was.map((x) => x.e)), fresh = [];
     for (const x of was) if (!x.gone && !x.off && !x.same && !x.lines && !x.picture && !x.shelf) for (const c of x.e.children) if (!known.has(c)) { const r = rect(c); if (r.width && r.height && r.bottom > 0 && r.top < innerHeight) fresh.push(c); }
-    const me = ++turn, sx = scrollX, sy = scrollY, SET = { x: 0, y: 0 }, styles = [], pics = [];
+    const sx = scrollX, sy = scrollY, SET = { x: 0, y: 0 }, styles = [], pics = [];
     for (const x of was) {
       if (x.gone || x.off) continue;
       if (x.lines) {
@@ -152,7 +155,11 @@ const pageFlow = (() => {
       go(s, fair(kx) && fair(ky) ? [{ transform: `translate(${px(x.dx)},${px(x.dy)}) scale(${kx.toFixed(4)},${ky.toFixed(4)})` }, { transform: "translate(0px,0px) scale(1,1)" }] : [at(x.r), at(x.n)], how);
     }
     if (layer.childNodes.length) document.body.append(layer);
-    motion.later(how.duration + 30, () => { if (turn === me) { clear(); motion.later(150, () => wake(me)); } });
+    stands(how.duration + 30);
   }
-  return { take, anchor, play, stop, place, busy: () => anims.size > 0 };
+  // everything has arrived in ms: the stand-ins go, the tiles move with the scroll position again. null: not yet, it turned back
+  function stands(ms) {
+    const me = ++turn; if (ms !== null) motion.later(ms, () => { if (turn === me) { clear(); motion.later(150, () => wake(me)); } });
+  }
+  return { take, anchor, play, stop, stands, place, busy: () => anims.size > 0 };
 })();

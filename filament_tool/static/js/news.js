@@ -534,8 +534,26 @@ async function newsWindow(r, seen) {
       <div>${DONATE.kofi ? `<a class="btn primary" href="https://ko-fi.com/${encodeURIComponent(DONATE.kofi)}" target="_blank" rel="noopener">${icon("spool")}${esc(L("Buy a spool"))}</a>` : ""}<a class="btn" href="${GH_REPO}" target="_blank" rel="noopener">${STAR_SVG}${esc(L("Leave a star"))}</a></div></div>` : "";
     const early = !thanks && r.early && (n.release || r.notes) ? `<p class="newsearly">${icon("bug")}<span>${esc(L("This is an early version. If something is wrong, please tell me."))} <a href="${esc($(".bugbtn")?.href || "")}" target="_blank" rel="noopener">${esc(L("Report a bug"))}</a></span></p>` : "";
     const head = n.release || !n.title ? `<h3>${esc(L("New in PixxelSpool {0}", ver)).replace("PixxelSpool", '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>')}</h3>` : `<h3>${esc(L(n.title))}</h3>`;
-    const back = () => { const d = document.querySelector(".newsdlg.one"); if (!d) return false; d.classList.remove("one"); d.scrollTop = top; d.querySelector(`[data-nt="${last}"]`)?.focus({ preventScroll: true }); return true; };
+    const back = () => { const d = document.querySelector(".newsdlg.one"); if (!d) return false; swap(() => { d.classList.remove("one"); d.classList.add("seen"); d.scrollTop = top; }); d.querySelector(`[data-nt="${last}"]`)?.focus({ preventScroll: true }); return true; };
     let top = 0, last = 0;
+    // overview and topic: what was there fades out over the new one and the window glides to its height, it is never empty
+    const swap = (change) => {
+      const one = dlg.classList.contains("one"), page = dlg.querySelector(one ? ".newsone" : ".newsover"), r = page.getBoundingClientRect(), h0 = dlg.offsetHeight, y0 = dlg.getBoundingClientRect().top;
+      dlg.querySelectorAll(".newsold").forEach((x) => x.remove());
+      if (calmOn()) return change();
+      // the pictures in it go on from where they are
+      const nodes = [...page.querySelectorAll("*")], at = new Map(); page.getAnimations({ subtree: true }).forEach((a) => { const x = a.effect.target; at.set(x, [...at.get(x) || [], a.currentTime]); });
+      let old = page;
+      if (one) { old = document.createElement("div"); old.append(...page.childNodes); }
+      change();
+      if (!one) { old = page.cloneNode(true); page.querySelectorAll("canvas").forEach((c, i) => { const to = old.querySelectorAll("canvas")[i]; try { to.getContext("2d").drawImage(c, 0, 0); } catch (e) { /* stays empty */ } }); }
+      old.className = `${one ? "newsone" : "newsover"} newsold`; old.inert = true; old.setAttribute("aria-hidden", "true");
+      const s = getComputedStyle(dlg); Object.assign(old.style, { left: s.paddingLeft, top: `${r.top - y0 + dlg.scrollTop - parseFloat(s.borderTopWidth)}px`, width: r.width + "px" });
+      dlg.append(old); old.querySelectorAll("*").forEach((x, i) => { const t = at.get(nodes[i]); if (t) x.getAnimations().forEach((a, k) => { if (t[k] != null) a.currentTime = t[k]; }); });
+      motion.run(old, [{ opacity: 1 }, { opacity: 0 }], motion.ease(220), { fill: "both" }).finished.then(() => old.remove(), () => old.remove());
+      if (!dlg.classList.contains("one")) motion.run(dlg.querySelector(".newsover"), [{ opacity: 0 }, { opacity: 1 }], motion.ease(260));      // a topic fades in by itself
+      const h1 = dlg.offsetHeight; if (Math.abs(h1 - h0) > 1) motion.run(dlg, [{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], motion.S.soft);
+    };
     const shown = ask(`<button type="button" class="newsx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">×</button><div class="newsover">${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
       ${tiles.length ? `<div class="bento${end.size || tiles.filter((t) => !t.size).length % 2 ? " odd" : ""}" style="--rest:${(end.size === "big" ? 2 : 1) + (4 - tiles.reduce((n, t) => n + ({ hero: 4, big: 2, tall: 2 }[t.size] || 1), 0) % 4) % 4}">${tiles.map(tile).join("")}</div>${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}${thanks}${early}${n.release ? `<p class="sub newslater">${esc(L("You find this again under Options › About."))}</p>` : ""}</div><div class="newsone"></div>`,
       { ...opt, cls: "newsdlg", esc: back, extra: [...tiles.map((t) => ({ hidden: true, value: t.go })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
@@ -557,11 +575,14 @@ async function newsWindow(r, seen) {
     const open = (i, first) => {
       const t = tiles[i], many = tiles.filter((x) => x.more); if (first) top = dlg.scrollTop; last = i;
       const arrow = (d, label) => `<button type="button" class="nparrow" data-nto="${step(i, d)}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d > 0 ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"}"/></svg></button>`;
-      dlg.querySelector(".newsone").innerHTML = `<div class="nphead"><button type="button" class="small" data-nback>‹ ${esc(L("Overview"))}</button>${many.length > 1 ? `<span class="npcount">${many.indexOf(t) + 1} / ${many.length}</span>${arrow(-1, L("Previous"))}${arrow(1, L("Next"))}` : ""}</div>
-        <div class="npstage">${many.filter((x) => x !== t).map((x) => `<div class="nptopic npsize" aria-hidden="true">${topic(x)}</div>`).join("")}<div class="nptopic">${topic(t, i)}</div></div>`;
+      swap(() => {
+        dlg.querySelector(".newsone").innerHTML = `<div class="nphead"><button type="button" class="small" data-nback>‹ ${esc(L("Overview"))}</button>${many.length > 1 ? `<span class="npcount">${many.indexOf(t) + 1} / ${many.length}</span>${arrow(-1, L("Previous"))}${arrow(1, L("Next"))}` : ""}</div>
+          <div class="npstage">${many.filter((x) => x !== t).map((x) => `<div class="nptopic npsize" aria-hidden="true">${topic(x)}</div>`).join("")}<div class="nptopic">${topic(t, i)}</div></div>`;
+        dlg.classList.add("one"); dlg.scrollTop = 0;
+      });
       npWeigh(dlg.querySelector(".newsone")); newsFilms(dlg.querySelector(".newsone"));
       if (t.site) api("api/wreader").then((d) => { const a = dlg.querySelector("[data-nsite]"); if (a) { a.href = `${d.installer}#device=${t.site}&lang=${LANG}`; a.hidden = false; } }).catch(() => {});
-      dlg.classList.add("one"); dlg.scrollTop = 0; dlg.querySelector(first ? "[data-nback]" : "[data-nto]:last-child").focus({ preventScroll: true });
+      dlg.querySelector(first ? "[data-nback]" : "[data-nto]:last-child").focus({ preventScroll: true });
     };
     v = await shown; setTimeout(newsFilms, 260);
   }

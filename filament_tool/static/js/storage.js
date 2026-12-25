@@ -90,6 +90,13 @@ function ghostFade(el) {
   requestAnimationFrame(() => g.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 420, easing: "ease" }).finished.then(() => g.remove(), () => g.remove()));
   setTimeout(() => g.remove(), 1200);     // a page in the background runs no animations: never leave the copy lying there
 }
+// grid, details or list: the old view fades out over the new one
+function switchView(was) {
+  if (was === cabMode) return drawStorage();
+  const parts = ["cabs", "spoollist", "overflow", "ovhead"].map((id) => $("#" + id)), seen = parts.map((x) => !!x.offsetHeight);
+  ghostFade(was === "list" ? parts[1] : parts[0]); drawStorage();
+  if (!calmOn()) parts.forEach((x, i) => { if (x.offsetHeight && (i < 2 || !seen[i])) x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" }); });
+}
 function drawStorage() {
   if (FROZEN) return;
   document.body.classList.toggle("cabdetail", cabMode === "detail");
@@ -113,18 +120,26 @@ function drawStorage() {
       `<button data-mode="${m}" class="${shown === m ? "on" : ""}">${esc(t)}</button>`).join("")}</div>
     ${c.depth === 2 && shown !== "list" ? `<div class="depthseg" data-depth="${esc(c.key)}">${[["front", L("Front row")], ["back", L("Back row")], ["both", L("Both rows")]].map(([v, t]) =>
       `<button data-dv="${v}" class="${depthView(c.key) === v ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}</div></span>`;
-  $("#depth0")?.remove(); $("#view0")?.remove();
+  // the menu stays the same one, only its check mark moves: open, it would be gone with the next data from the printers
+  const view0 = (c) => {
+    const t = document.createElement("template"), old = $("#view0"), says = (x) => [...x.querySelectorAll("button")].map((b) => b.textContent).join("|");
+    if (!c) return old?.remove();
+    t.innerHTML = viewMenu(c).replace('class="moremenu', 'id="view0" class="moremenu'); const now = t.content.firstElementChild;
+    if (!old || says(old) !== says(now)) { old?.remove(); $("#selmode").after(now); return; }
+    const to = now.querySelectorAll(".menu button"); old.querySelectorAll(".menu button").forEach((b, i) => { b.className = to[i].className; });
+  };
+  $("#depth0")?.remove();
   if (asList) {
     $("#overflow").hidden = true;
     // phones: "View" next to "Select" in the list too, else there is no way back to the grid there
-    if (cabs[0]) $("#selmode").insertAdjacentHTML("afterend", viewMenu(cabs[0]).replace('class="moremenu', 'id="view0" class="moremenu'));
+    view0(cabs[0]);
     drawSpoolList();
     markPick(); markSel();
     return;
   }
   patchHtml($("#cabtitle0"), cabs[0] ? `<span ${KEYS}>${esc(cabTitle(cabs[0].key))}</span>` + climChip(cabs[0].key) + foldBits(cabs[0].key, cabCount(cabs[0].key)) : "");
   if (cabs[0] && !cabClosed.has(cabs[0].key) && cabs[0].depth === 2) $("#selmode").insertAdjacentHTML("beforebegin", depthSeg(cabs[0]).replace('class="seg', 'id="depth0" class="seg'));
-  if (cabs[0] && !cabClosed.has(cabs[0].key)) $("#selmode").insertAdjacentHTML("afterend", viewMenu(cabs[0]).replace('class="moremenu', 'id="view0" class="moremenu'));
+  view0(cabs[0] && !cabClosed.has(cabs[0].key) ? cabs[0] : null);
   $("#cabtitle0").className = "cabfold" + (cabs[0] && !cabClosed.has(cabs[0].key) ? " open" : "");
   if (cabs[0]) $("#cabtitle0").dataset.fold = cabs[0].key;
   // another stage of arranging (preview, before / after, moving, done): the old storage fades out over the new one
