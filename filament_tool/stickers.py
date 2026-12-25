@@ -9,11 +9,13 @@ of a spool stays (foreign).
 """
 from __future__ import annotations
 
+import ipaddress
 import logging
 import sqlite3
 import threading
 import time
 from typing import Callable, Optional
+from urllib.parse import urlsplit
 
 from . import db, host, logic, settings, wireless_reader
 from .live import broadcast
@@ -195,10 +197,20 @@ def again(uid: str, has: dict, what: str, ref: int) -> dict:
     return {"waiting": True, "seconds": WAIT_S}
 
 
+def _by_number(url: str) -> bool:
+    """Does this address name the computer by its number (192.168.…), not by a name?"""
+    try:
+        ipaddress.ip_address(urlsplit(url).hostname or "")
+        return True
+    except ValueError:
+        return False
+
+
 def _base(conn: sqlite3.Connection, seen_at: str) -> str:
-    """The address for a link nobody asked for: as in the link written last, else where the reader reaches PixxelSpool."""
+    """The address for a link nobody asked for: as in the link written last, else where the reader reaches PixxelSpool.
+    The number of the computer in that link may be an old one (moved, or the router gave out another): the reader knows it."""
     r = conn.execute("SELECT url FROM stickers WHERE url LIKE 'http%#%' ORDER BY rowid DESC LIMIT 1").fetchone()
-    if r:
+    if r and not (seen_at and _by_number(r["url"]) and _by_number(seen_at)):
         return r["url"].partition("#")[0]
     if not seen_at and port and not (ip := host.lan_ip()).startswith("127."):
         seen_at = f"http://{ip}" + (f":{port}" if port != 80 else "") + "/"

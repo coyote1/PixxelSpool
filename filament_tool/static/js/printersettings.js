@@ -75,7 +75,7 @@ function drawVp() {
   const state = !d.on ? "" : port ? `<p class="warn">${esc(L("Port {0} is used by another app, e.g. the Mosquitto broker in Home Assistant. Bambu Studio only uses this port: turn it off there (in Mosquitto: Settings → Network, empty the field {0}), then switch this on again.", port))}</p>`
     : d.error ? `<p class="warn">${esc(L("Not running: {0}", d.error))}</p>`
     : `<p class="sub">${esc(d.running ? (d.clients ? L("Running · Bambu Studio is connected") : L("Running · waiting for Bambu Studio")) : L("Starting …"))}</p>`;
-  const last = d.last ? `<p class="sub">${esc(L("Last received: {0}", d.last.name))} · ${esc(d.last.at)}</p>` : "";
+  const last = d.last ? `<p class="sub">${esc(L("Last received: {0}", d.last.name))} · ${esc(dateTimeShort(d.last.at))}</p>` : "";
   const refusedP = refused ? `<p class="warn">${esc(L("Bambu Studio does not trust the virtual printer. Add the certificate again (see below): an update of Bambu Studio removes it."))}</p>` : "";
   const devs = d.devices || [];
   const many = devs.length > 1;
@@ -99,7 +99,7 @@ function drawVp() {
   ];
   const drop = `<label class="vpcer" id="vpcer"><input type="file" accept=".cer,.pem,.crt" hidden>${esc(L("Drop printer.cer here or choose it"))}</label>
     ${INGRESS && d.port ? `<p class="sub">${esc(L("No download inside Home Assistant? Open PixxelSpool in the browser and do it there:"))} <a href="http://${esc(d.ip)}:${esc(String(d.port))}/#vprinter" target="_blank" rel="noopener" translate="no">${esc(d.ip)}:${esc(String(d.port))}</a></p>` : ""}`;
-  const orig = d.original ? `<p class="sub vporig">${esc(L("Original printer.cer kept ({0}). To undo everything, put it back into the folder cert:", d.original.at))} <a class="linkbtn" href="api/vprinter/original" download="printer.cer">${esc(L("Download original"))}</a></p>`
+  const orig = d.original ? `<p class="sub vporig">${esc(L("Original printer.cer kept ({0}). To undo everything, put it back into the folder cert:", dateShort(d.original.at)))} <a class="linkbtn" href="api/vprinter/original" download="printer.cer">${esc(L("Download original"))}</a></p>`
     : `<p class="sub vporig">${esc(L("PixxelSpool keeps the original file when you drop it here. Make a copy of it yourself too, e.g. on the desktop."))}</p>`;
   const html = `<div class="vpwarn"><b>${esc(L("One-time setup"))}</b>
       <p>${esc(L("So that Bambu Studio sees PixxelSpool as a printer, you replace one certificate file in Bambu Studio once. PixxelSpool keeps the original. After an update of Bambu Studio this step is needed again; PixxelSpool tells you when. Bambu Lab does not officially support this."))}</p>

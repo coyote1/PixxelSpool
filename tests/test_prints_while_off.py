@@ -9,6 +9,7 @@ EMPTY = [{"id": "1"}, {"id": "2"}, {"id": "3"}]
 SLOT = "AMS 1 · Slot 1"
 CHIP = "CD" * 16
 WEIGHTS = {SLOT: 200}
+LEFT = 40           # minutes to go at the last look
 JOB = dict(subtask_id="77", subtask_name="x", gcode_file="x.3mf", mapping=[0], plate_idx=1)
 
 
@@ -39,7 +40,7 @@ def last_seen(hours):
     with db.session(write=True) as c:
         t = (datetime.now() - timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M:%S")
         log = json.loads(c.execute("SELECT log FROM seats").fetchone()[0])
-        c.execute("UPDATE seats SET log=?", (json.dumps([[t, x[1]] for x in log]),))
+        c.execute("UPDATE seats SET log=?", (json.dumps([[t, x[1], LEFT] for x in log]),))
 
 
 for name, state, percent, hours, want in (("finished while off", "FINISH", 100, 2, (200, 80)),
@@ -54,6 +55,8 @@ for name, state, percent, hours, want in (("finished while off", "FINISH", 100, 
     x = prints()
     if want:
         ok(name, len(x) == 1 and round(x[0]["grams"]) == want[0] and round(spool(s)["remain_pct"]) == want[1], (x, spool(s)))
+        gone = (datetime.now() - datetime.fromisoformat(x[0]["ts"])).total_seconds() / 3600 if x else 0
+        ok(name + ": at the time it ended", abs(gone - (hours - LEFT / 60 if hours > 1 else 0)) < .05, x)
     else:
         ok(name, not x and spool(s)["remain_pct"] == 100, x)
     p, w, first = back(state, percent)

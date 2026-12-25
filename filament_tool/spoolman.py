@@ -23,6 +23,7 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
+from datetime import datetime
 from typing import Optional
 
 from . import db
@@ -175,6 +176,11 @@ def _hex(v) -> Optional[str]:
 
 
 def _date(v) -> Optional[str]:
+    if re.search(r"T.*(Z|[+-]\d{2}:?\d{2})$", _txt(v)):       # Spoolman's times are UTC: the day it was here
+        try:
+            return datetime.fromisoformat(_txt(v).replace("Z", "+00:00")).astimezone().date().isoformat()
+        except (ValueError, OverflowError, OSError):
+            pass
     m = re.match(r"(\d{4}-\d{2}-\d{2})", _txt(v))
     return m.group(1) if m else None
 

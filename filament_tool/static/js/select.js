@@ -129,7 +129,7 @@ const ACTION_ICO = { in: '<path d="M12 4v11"/><path d="m7 10 5 5 5-5"/><path d="
 function logDay(ts) {
   const d = new Date(ts.replace(" ", "T")), t = new Date(); t.setHours(0, 0, 0, 0);
   const days = Math.round((t - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5);
-  return days === 0 ? L("Today") : days === 1 ? L("Yesterday") : d.toLocaleDateString(LOCALE, { weekday: "short" }) + " " + fmtDayShort(d);
+  return days === 0 ? L("Today") : days === 1 ? L("Yesterday") : d.toLocaleDateString(LOCALE, { weekday: "short" }) + " " + (d.getFullYear() === t.getFullYear() ? fmtDayShort(d) : fmtDay(d));
 }
 // a big rearrangement (tidying up, sorting): at least this many moves, each within 3 minutes of the next, are one entry
 const LOG_BATCH = 5, LOG_MOVES = new Set(["moved", "swapped", "to_reserve", "to_live"]);

@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import secrets
 import time
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from typing import Optional
 
 from starlette.requests import Request
@@ -230,7 +230,7 @@ def spool_dryer(spool_id: int, payload: dict = Body()):
         raise logic.InventoryError("Please enter the hours")
     if not 0 <= hours <= 48:
         raise logic.InventoryError("Please enter 0 to 48 hours")     # OPT-13: say the limit
-    until = (datetime.now() + timedelta(hours=hours)).strftime("%Y-%m-%d %H:%M:%S") if hours else None
+    until = datetime.fromtimestamp(time.time() + hours * 3600).strftime("%Y-%m-%d %H:%M:%S") if hours else None
     with db.session() as conn:
         if not conn.execute("UPDATE spools SET dryer_until = ? WHERE id = ?", (until, spool_id)).rowcount:
             raise logic.InventoryError("Spool not found")

@@ -12,7 +12,7 @@ from urllib.parse import quote
 from starlette.requests import Request
 from starlette.responses import HTMLResponse, JSONResponse, Response, StreamingResponse
 
-from .. import auth, bundles, db, host, live, logic, push, remote, settings, stickers, updater
+from .. import bundles, db, host, live, logic, push, remote, settings, stickers, updater
 from ..web import Router
 from . import access
 
@@ -237,8 +237,7 @@ async def events(request: Request):
     q: asyncio.Queue = asyncio.Queue()
     live.subscribers.add(q)
     # (signed out or the password changed meanwhile: an open page gets nothing more either)
-    allowed = lambda: (not auth.enabled() or auth.valid(request.cookies.get(auth.COOKIE, ""))
-                       or access.sidebar_signed_in(request) or access.ha_key_ok(request))
+    allowed = lambda: access.still_allowed(request)
 
     # new devices are only for those who may set them up, not for the key of the Home Assistant integration
     key = access.ha_key_ok(request) and not access.sidebar_signed_in(request)

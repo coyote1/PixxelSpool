@@ -20,7 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import auth, bambu, creditbook, db, host, insights, jsonfile, logic, offsite, queries, scales, scanning, settings, stats, zips
+from .. import auth, bambu, creditbook, db, host, insights, jsonfile, live, logic, offsite, queries, scales, scanning, settings, stats, zips
 from ..live import broadcast, printers
 from ..web import Body, Router, to_json
 from . import audit, machines, scans, signin
@@ -401,6 +401,9 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
     finally:
         os.unlink(tmp)
     scales.forget(every=True)
+    if live.watch:      # the running print goes on with the spools of the backup, as after a restart
+        live.watch.restored = True
+        live.watch.anew()
     # OPT-1: a stock check or bulk inventory of the state before does not fit the restored one: both end
     if audit.walk["active"]:
         audit.fresh()

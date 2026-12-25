@@ -236,20 +236,21 @@ def _by_hand(rows: list) -> tuple:
 
 def record_print(conn: sqlite3.Connection, task: str, name: str, state: str, rows: list, progress: float = 100,
                  printer: str = "", note: str = "", file: str = "", project: str = "",
-                 minutes: Optional[float] = None) -> bool:
+                 minutes: Optional[float] = None, ts: str = "") -> bool:
     """Record a finished or failed print once per task.
 
     rows: [{spool_id, slot, grams}] with the full amount from the print file; a failed print is scaled by progress.
     note: "file" when the print file could not be read (no amounts). minutes: duration of the whole print, as announced.
+    ts: when it ended, if that was not just now.
     """
     if not task or conn.execute("SELECT 1 FROM prints WHERE task = ?", (task,)).fetchone():
         return False
     share = 1.0 if state == "finish" else max(0.0, min(1.0, (progress or 0) / 100))
     detail, grams, cost = _book(conn, rows, share)
     _use_bound(conn, detail, also=_by_hand(rows))
-    conn.execute("INSERT INTO prints (task, name, state, grams, cost, detail, printer, note, file, project, minutes) "
-                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                 (task, name, state, grams, cost, json.dumps(detail), printer or None, note or None, file or None, project or None, minutes))
+    conn.execute("INSERT INTO prints (task, name, state, grams, cost, detail, printer, note, file, project, minutes, ts) "
+                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now', 'localtime')))",
+                 (task, name, state, grams, cost, json.dumps(detail), printer or None, note or None, file or None, project or None, minutes, ts or None))
     learn(conn)
     return True
 

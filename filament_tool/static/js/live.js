@@ -51,7 +51,9 @@ document.addEventListener("visibilitychange", () => {
 
 // a page left open over midnight (a tablet on the wall): "2 prints today" were yesterday's, also when nothing happens at night
 let dayShown = new Date().toDateString();
-setInterval(() => { const d = new Date().toDateString(); if (d === dayShown || document.hidden || !overview) return; liveRefresh().then(() => { dayShown = d; }).catch(() => {}); }, 30000);
+setInterval(() => { const d = new Date().toDateString(); if (d === dayShown || document.hidden || !overview) return; liveRefresh().then(() => { dayShown = d; dayPages(); }).catch(() => {}); }, 30000);
+// "this month", "Today" in the lists: the open page is asked for again, the others are when they are opened
+function dayPages() { if (view === "stats") loadStatsView(); if (view === "shop") loadOrders(); if (view === "print" && prnLog) loadPrnLog(false, true); }
 
 function connectLive() {
   const es = liveNow = new EventSource("api/events"); liveRests = false;

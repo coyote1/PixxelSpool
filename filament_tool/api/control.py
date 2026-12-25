@@ -14,7 +14,7 @@ from starlette.responses import JSONResponse, Response, StreamingResponse
 from .. import bambu, camera, db, kvalues, live, logic, printqueue, push, settings, skipparts
 from ..live import broadcast, printer_id, printers
 from ..web import Body, Router
-from . import ams, signin
+from . import access, ams, signin
 
 router = Router()
 
@@ -61,7 +61,7 @@ def camera_snapshot(printer: str = ""):
 
 
 @router.get("/api/camera/stream")
-def camera_stream(printer: str = "", hd: int = 0, raw: int = 0):
+def camera_stream(request: Request, printer: str = "", hd: int = 0, raw: int = 0):
     """MJPEG stream for an <img>. Ends after 10 minutes; the page reconnects. hd=1: full resolution (large window).
     raw=1: the same bytes with a neutral type, read by the page itself in Home Assistant's sidebar. Home Assistant cuts
     the boundary off a multipart type, and Safari refuses to hand a multipart answer to a script."""
@@ -83,9 +83,13 @@ def camera_stream(printer: str = "", hd: int = 0, raw: int = 0):
                 _streams[0] -= 1
 
     def pictures():
-        start = last = time.time()
+        start = last = asked = time.time()
         seq = -1
         while time.time() < start + 600:
+            if time.time() - asked > 3:     # signed out, the password changed or Home Assistant may not any more: no further picture
+                asked = time.time()
+                if not access.still_allowed(request):
+                    return
             new, jpg = cam.wait(seq, timeout=5, hd=bool(hd))
             fresh = new != seq and jpg
             seq = new

@@ -18,7 +18,7 @@ const qClock = (min) => {
 // the day and time a planned print starts: "today 22:00", "Thu 06:30"
 const planWhen = (sec) => {
   const d = new Date(sec * 1000), t = fmtTime(d), n = new Date(), day = Math.round((new Date(d).setHours(12, 0, 0, 0) - new Date(n).setHours(12, 0, 0, 0)) / 864e5);
-  return day === 0 ? L("today {0}", t) : day === 1 ? L("tomorrow {0}", t) : `${d.toLocaleDateString(LOCALE, day < 7 ? { weekday: "short" } : { weekday: "short", day: "numeric", month: "numeric" })} ${t}`;
+  return day === 0 ? L("today {0}", t) : day === 1 ? L("tomorrow {0}", t) : `${d.toLocaleDateString(LOCALE, { weekday: "short" })}${day < 7 ? "" : " " + fmtDayShort(d)} ${t}`;
 };
 // its end: the time alone when that is the same day
 const planEnd = (at, min) => { const a = new Date(at * 1000), b = new Date((at + min * 60) * 1000); return a.toDateString() === b.toDateString() ? fmtTime(b) : planWhen(b / 1000); };

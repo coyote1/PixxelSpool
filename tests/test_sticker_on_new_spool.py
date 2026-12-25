@@ -57,6 +57,16 @@ ok("written: a label of the old one opens the old one", info(old)["went_to"] is 
 stickers.renew(UID, "http://192.0.2.9:8000/")
 ok("not again", UID not in stickers._jobs)
 
+# moved: the reader knows the new address; a name stays
+base = lambda was, seen: [conn.execute("UPDATE stickers SET url = ? WHERE uid = ?", (was + "#spool=1", UID)), stickers._base(conn, seen)][1]
+with db.session() as conn:
+    kept = conn.execute("SELECT url FROM stickers WHERE uid = ?", (UID,)).fetchone()[0]
+    ok("another number: the one the reader uses", base("http://192.0.2.10/", "http://192.0.2.77:8000/") == "http://192.0.2.77:8000/")
+    ok("a name stays", base("https://spool.example.com/", "http://192.0.2.77:8000/") == "https://spool.example.com/")
+    ok("a reader that goes by a name does not change a number", base("http://192.0.2.10/", "http://spool.example.com/") == "http://192.0.2.10/")
+    ok("no reader: as before", base("http://192.0.2.10/", "") == "http://192.0.2.10/")
+    conn.execute("UPDATE stickers SET url = ? WHERE uid = ?", (kept, UID))
+
 # ran out, but not marked as empty yet
 with db.session(write=True) as conn:
     conn.execute("UPDATE spools SET status = 'in_use', remain_pct = 0, ran_out = '2026-02-01 10:00:00' WHERE id = ?", (new,))

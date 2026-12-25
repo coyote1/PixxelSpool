@@ -77,6 +77,11 @@ class Watch:
             self._end(conn, r, r["seen"])
         conn.execute("UPDATE dryings SET pid = '' WHERE pid = ?", (pid,))      # a new printer may get the same id
 
+    def anew(self) -> None:
+        """A backup was restored, see watcher.Watcher.anew."""
+        for d in (self._on, self._print, self._at, self._busy, self._done):
+            d.clear()
+
     def look(self, conn: sqlite3.Connection, pid: str, name: str, p: dict, printing: bool, now: Optional[float] = None) -> bool:
         """True when a drying began or ended."""
         now = now or time.time()

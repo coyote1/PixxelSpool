@@ -228,6 +228,7 @@ Experimental and meant for use without a USB reader (the wireless reader works).
 <summary>Docker details</summary>
 
 - Data lives in `data` next to `docker-compose.yml` (`/data` in the container).
+- Set your time zone in the compose file (`TZ`): times, quiet hours and planned prints go by it.
 - The compose file uses the host network; on Docker Desktop (Mac/Windows) use the `ports` lines instead of
   `network_mode: host`.
 - Image tags: the version, `beta` for the newest beta, or `alpha` to also get alpha versions.

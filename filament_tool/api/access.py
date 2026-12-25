@@ -82,6 +82,14 @@ _HA_OFF = {"/api/camera/snapshot": "camera", "/api/camera/stream": "camera", "/a
 api_log = logging.getLogger("api")
 
 
+def still_allowed(request: Request) -> bool:
+    """For an answer that goes on (events, camera): is what let this request in still valid?"""
+    key = ha_key_ok(request)
+    if key and (off := _HA_OFF.get(request.url.path)) and off in (settings.load().get("ha_off") or []):
+        return False
+    return not auth.enabled() or auth.valid(request.cookies.get(auth.COOKIE, "")) or sidebar_signed_in(request) or key
+
+
 async def log_calls(request: Request, call_next):
     """Detailed log only: every API call that changes something, and failed ones (path and status, never the body)."""
     if not api_log.isEnabledFor(logging.DEBUG) or not request.url.path.startswith("/api/"):

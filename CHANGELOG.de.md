@@ -130,6 +130,10 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
 - **„•••“-Menüs** werden nicht mehr vom Fenster abgeschnitten, in dem sie aufgehen, und Escape schließt erst das Menü, dann das Fenster.
 - **Kaputte Zahlen** in einer Druckdatei oder von einem Sensor verhindern nicht mehr, dass Druckarchiv oder Seite laden.
+- **Sicherung eingespielt, während gedruckt wird:** Der Druck wird jetzt auf den Rollen aus der Sicherung gebucht, und kein alter noch einmal.
+- **Nachts bleibt das Handy still:** Luftfeuchte im Lager, „Trocknen empfohlen“, ein Update und eine fehlgeschlagene Sicherung melden sich morgens ab 8 Uhr statt um Mitternacht.
+- **Endet ein Druck, während der Drucker nicht erreichbar ist,** steht er mit der Zeit im Verlauf, zu der er fertig war.
+- **Umgezogen oder neue Adresse:** Neue Links auf Aufklebern bekommen die Adresse, unter der PixxelSpool jetzt zu erreichen ist.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

@@ -11,7 +11,7 @@ services:
     # ports:
     #   - "8000:8000"
     environment:
-      - TZ=Europe/Berlin
+      - TZ=Europe/Berlin           # your time zone, e.g. America/New_York: times, quiet hours and planned prints go by it
       # - PIXXELSPOOL_PORT=8000
       # - PIXXELSPOOL_HOSTS=spool.example.com   # own host names, accepted without an app password
     volumes:

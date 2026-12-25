@@ -233,6 +233,7 @@ Experimentell und für den Betrieb ohne USB-Leser gedacht (der kabellose Leser f
 <summary>Details zu Docker</summary>
 
 - Die Daten liegen in `data` neben `docker-compose.yml` (`/data` im Container).
+- Trag in der Compose-Datei deine Zeitzone ein (`TZ`): Uhrzeiten, Ruhezeit und geplante Drucke richten sich danach.
 - Die Compose-Datei nutzt das Host-Netzwerk; mit Docker Desktop (Mac/Windows) nimm stattdessen die `ports`-Zeilen
   statt `network_mode: host`.
 - Image-Tags: die Version, `beta` für die neueste Beta oder `alpha`, um auch Alpha-Versionen zu bekommen.

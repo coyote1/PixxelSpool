@@ -66,6 +66,11 @@ class Beds:
         self._eye.pop(pid, None)
         self._blind.pop(pid, None)
 
+    def anew(self) -> None:
+        """A backup was restored, see watcher.Watcher.anew."""
+        self._eye.clear()
+        self._blind.clear()
+
     def look(self, pid: str, snap: Optional[dict], busy: bool) -> None:
         """snap: the last report of the printer, None if it is not connected. busy: the next print runs."""
         with db.session() as conn:

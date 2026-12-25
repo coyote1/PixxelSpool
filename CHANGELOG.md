@@ -130,6 +130,10 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
 - **“•••” menus** are no longer cut off by the window they open in, and Escape closes the menu before the window.
 - **Damaged numbers** in a print file or from a sensor no longer keep the print archive or the page from loading.
+- **A backup restored while a printer prints:** the print is now booked on the spools of the backup, and no old one again.
+- **The phone stays quiet at night:** humidity in the storage, “Drying recommended”, an update and a failed backup are told from 8 in the morning instead of at midnight.
+- **A print that ends while the printer is out of reach** is in the history with the time it finished.
+- **Moved, or a new address:** new links on stickers get the address PixxelSpool can be reached at now.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

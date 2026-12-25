@@ -22,6 +22,7 @@ BACK_S = 60      # a hidden printer message gone this long shows up again when i
 HAND_S = 15 * 60         # steps of loading a spool by hand this close belong together: one note
 HAND_GONE_S = 60         # ... and it goes when the printer has not asked for this long
 AWAY_S = 12 * 3600      # a printer message gone this long may be told again
+UNSEEN_MIN = 10         # an end nobody saw longer ago than this: the print is booked at that time, not now
 UNSEEN_H = 24           # a print that ended while PixxelSpool was off is booked when it is back within this time
 TOGETHER = 90           # seconds: an error message and a pause this close belong together
 LATE_WAITS = (30, 120, 600)     # seconds before each attempt to read a print file after the print
@@ -59,6 +60,11 @@ def _spool_name(sp: dict) -> str:
 def _exists(key: str) -> bool:
     with db.session() as conn:
         return conn.execute("SELECT 1 FROM notices WHERE key = ?", (key,)).fetchone() is not None
+
+
+def _morning_day() -> str:
+    """The day for what is told once a day: it begins in the morning, so no phone rings at midnight."""
+    return (datetime.now() - timedelta(hours=MORNING)).date().isoformat()
 
 
 class Watcher(threading.Thread):
@@ -99,6 +105,7 @@ class Watcher(threading.Thread):
         self._gone: dict = {}        # (printer, code) -> the spool that ran out last with it
         self._wake = threading.Event()
         self._last_daily = None
+        self.restored = False       # a backup was restored since the last look, see anew()
         self._fine: set = set()      # see _lasting()
         self._room_since: Optional[float] = None
         self._min_at = 0.0
@@ -120,6 +127,17 @@ class Watcher(threading.Thread):
             self._bed.forget(conn, pid)
             conn.execute("UPDATE printer_msgs SET printer = '' WHERE printer = ?", (pid,))
             conn.execute("DELETE FROM printer_msgs_hidden WHERE printer = ?", (pid,))
+
+    def anew(self) -> None:
+        """A backup was restored: the spools and prints known here belong to the state before. What follows is like the first
+        look after a start."""
+        with self._lock:
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
+                      self._last, self._seen, self._seats, self._tags, self._task, self._saved, self._outs, self._gone, self._fine):
+                d.clear()
+            self._since = time.strftime("%Y-%m-%d %H:%M:%S")
+            self._dry.anew()
+            self._bed.anew()
 
     def look(self, pid: str, b) -> bool:
         """Every report of the printer: note when the print reached which progress. A weight holds all that was printed
@@ -149,7 +167,7 @@ class Watcher(threading.Thread):
             if len(at) > 1 and at[-1][1] == at[-2][1] == p:     # still there (a pause): from when to when
                 at.pop()
             if st in ENDS:
-                self._until(at, now, p)
+                run["ended"] = self._until(at, now, p)
             at.append([now, p, j["remaining_min"] if st == "running" else None])
             run["at"] = at
             if st in ENDS:
@@ -157,15 +175,19 @@ class Watcher(threading.Thread):
             return begun or st in ENDS
 
     @staticmethod
-    def _until(at: list, now: str, p: float) -> None:
+    def _until(at: list, now: str, p: float) -> str:
         """The print is over, its end was perhaps not seen (the printer was out of reach): it did not go on until now, but as
-        long as the last report said. Noted in at (see look()), so a weight from after that holds the whole print."""
+        long as the last report said. Noted in at (see look()), so a weight from after that holds the whole print.
+        Returns this moment, "" if it ended just now."""
         t, was, left = (*at[-1], None)[:3] if at else (now, p, None)
         if p <= was or not isinstance(left, (int, float)) or not left and was < 99:       # 0 min at its start: not known yet
-            return
+            return ""
         end = (datetime.fromisoformat(t) + timedelta(minutes=left * (p - was) / (100 - was))).strftime("%Y-%m-%d %H:%M:%S")
         if end < now:
             at.append([end, p])
+            if datetime.fromisoformat(now) - datetime.fromisoformat(end) > timedelta(minutes=UNSEEN_MIN):
+                return end
+        return ""
 
     @staticmethod
     def _due(conn, spool_id: int, at: list, start: float, stop: float) -> float:
@@ -206,6 +228,9 @@ class Watcher(threading.Thread):
     def check(self) -> bool:
         """Run all checks once. Returns True if any new notification was created."""
         new = False
+        if self.restored:       # a look that ran meanwhile may have noted something again
+            self.restored = False
+            self.anew()
         for pid, b in self.get_printers().items():
             try:
                 self._before.pop(pid, None)
@@ -228,10 +253,11 @@ class Watcher(threading.Thread):
         new |= self._parts()
         new |= self._dryer()
         new |= self._rollback()
+        new |= self._nightly()
         new |= self._offsite()
         new |= self._setup()
         new |= self._firmware()
-        today = date.today().isoformat()
+        today = _morning_day()
         if self._last_daily != today or new:
             new |= self._stock()
             new |= self._update()
@@ -419,9 +445,9 @@ class Watcher(threading.Thread):
             return 0
         if not gap or gap > UNSEEN_H * 3600:
             return 0
-        self._until(at, time.strftime("%Y-%m-%d %H:%M:%S"), max(end, at[-1][1]))
+        ended = self._until(at, time.strftime("%Y-%m-%d %H:%M:%S"), max(end, at[-1][1]))
         with self._lock:
-            run = self._runs[pid] = {"task": task, "at": [*at, [time.strftime("%Y-%m-%d %H:%M:%S"), max(end, at[-1][1])]], "over": st}
+            run = self._runs[pid] = {"task": task, "at": [*at, [time.strftime("%Y-%m-%d %H:%M:%S"), max(end, at[-1][1])]], "over": st, "ended": ended}
         self._seats[pid], self._task[pid], self._run[pid], self._job_start[pid] = seats, task, run, at[0][0]
         return gap
 
@@ -780,7 +806,7 @@ class Watcher(threading.Thread):
             with db.session(write=True) as conn:        # two prints of one spool can end at the same moment
                 new = stats.record_print(conn, key, name, state, rows, progress, bambu.name_of(pid), note,
                                          raw, jobnames.get(raw).get("project", ""),
-                                         printed)
+                                         printed, (run or {}).get("ended") or "")
                 if new:         # all of it at once: a second try finds the print booked already
                     r = conn.execute("SELECT id, grams, ts FROM prints WHERE task = ?", (key,)).fetchone()
                     if used:
@@ -875,7 +901,7 @@ class Watcher(threading.Thread):
         if not cl:
             return False
         cabs = {c["key"]: c["name"] for c in settings.load().get("cabinets") or []}
-        today = date.today().isoformat()
+        today = _morning_day()       # once a day, not at midnight
         new = False
         for key, v in cl.items():
             if v.get("hum") is not None and v["hum"] >= v.get("max_hum", 50):
@@ -1105,7 +1131,7 @@ class Watcher(threading.Thread):
             new |= notices.add("stock", f"low:{sp['id']}", "Spool almost empty: {0} ({1} %), no spare in storage",
                        [_spool_name(sp), round(sp["remain_pct"])], "warn", f"spool:{sp['id']}")
         fresh = [sp for sp in dry if not _exists(f"dry:{sp['id']}:{sp.get('dried_at') or sp.get('opened_at')}")]
-        if fresh:
+        if fresh and datetime.now().hour >= MORNING:
             for sp in fresh:
                 with db.session() as conn:   # remember the key without showing a separate entry
                     conn.execute("INSERT OR IGNORE INTO notices (kind, key, level, title, args, read, hidden) "
@@ -1172,6 +1198,19 @@ class Watcher(threading.Thread):
         return notices.add("update", f"setup:{host.SETUP_LEVEL}",
                    "Please refresh the setup once: run ./install.sh again in the PixxelSpool folder on the Pi.", [],
                    "warn", "opt:updatetool")
+
+    # --- the nightly backup on this device failed: noted at night (daily_backup.py), told in the morning
+    def _nightly(self) -> bool:
+        if datetime.now().hour < MORNING:
+            return False
+        key = f"nightly-night:{date.today().isoformat()}"
+        with db.session() as conn:
+            r = conn.execute("SELECT id, args FROM notices WHERE key = ? AND kind = 'backup'", (key,)).fetchone()
+            if not r:
+                return False
+            conn.execute("UPDATE notices SET key = key || '#' || id WHERE id = ?", (r["id"],))
+        y, w, _ = date.today().isocalendar()
+        return notices.add("backup", f"nightly:{y}-{w}", "Nightly backup failed: {0}", json.loads(r["args"] or "[]"), "warn", "opt:backuptool")
 
     # --- the nightly network backup failed: once, and again every week while it keeps failing. It runs at night, so
     # the message waits for the morning
