@@ -5058,5 +5058,11 @@
  "The NFC sticker moves to this spool. The old spool #{0} is kept as empty, with its history.": "L'autocollant NFC passe sur cette bobine. L'ancienne bobine #{0} reste enregistrée comme vide, avec son historique.",
  "This NFC sticker belongs to an empty spool: {0}. Finish the old spool and add a new one?": "Cet autocollant NFC appartient à une bobine vide : {0}. Clôturer l'ancienne bobine et en ajouter une nouvelle ?",
  "This spool is not empty": "Cette bobine n'est pas vide",
- "This sticker belongs to another spool by now": "Cet autocollant appartient désormais à une autre bobine"
+ "This sticker belongs to another spool by now": "Cet autocollant appartient désormais à une autre bobine",
+ "Copy color list": "Copier la liste des couleurs",
+ "All the filament you have, as text to paste elsewhere": "Tout ton filament sous forme de texte à coller",
+ "Left in g": "Reste en g",
+ "{0} color copied": "{0} couleur copiée",
+ "{0} colors copied": "{0} couleurs copiées",
+ "The browser didn't allow copying.": "Le navigateur n'a pas autorisé la copie."
 }

@@ -5058,5 +5058,11 @@
  "The NFC sticker moves to this spool. The old spool #{0} is kept as empty, with its history.": "De NFC-sticker gaat naar deze rol. De oude rol #{0} blijft met haar geschiedenis als leeg bewaard.",
  "This NFC sticker belongs to an empty spool: {0}. Finish the old spool and add a new one?": "Deze NFC-sticker hoort bij een lege rol: {0}. Oude rol afsluiten en een nieuwe toevoegen?",
  "This spool is not empty": "Deze rol is niet leeg",
- "This sticker belongs to another spool by now": "Deze sticker hoort inmiddels bij een andere rol"
+ "This sticker belongs to another spool by now": "Deze sticker hoort inmiddels bij een andere rol",
+ "Copy color list": "Kleurenlijst kopiëren",
+ "All the filament you have, as text to paste elsewhere": "Al je filament als tekst om te plakken",
+ "Left in g": "Rest in g",
+ "{0} color copied": "{0} kleur gekopieerd",
+ "{0} colors copied": "{0} kleuren gekopieerd",
+ "The browser didn't allow copying.": "De browser stond kopiëren niet toe."
 }

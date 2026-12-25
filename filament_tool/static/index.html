@@ -717,6 +717,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <div class="cattop"><h2>Colors</h2>
         <div class="seg on-always" id="catview"><button type="button" data-cv="lines">Lines</button><button type="button" data-cv="hue">Color tone</button></div>
         <button type="button" id="catfoldall" class="small" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 4 5 5 5-5M7 20l5-5 5 5"/></svg><svg class="icon un" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 9 5-5 5 5M7 15l5 5 5-5"/></svg></button>
+        <span class="moremenu" id="catmenu"><button type="button" class="morebtn small" aria-haspopup="menu" aria-label="More" title="More">•••</button><div class="menu" role="menu" hidden><button type="button" id="catcopy" role="menuitem">Copy color list<small>All the filament you have, as text to paste elsewhere</small></button></div></span>
         <div class="catsearch"><input id="catq" type="search" enterkeyhint="search" placeholder="Search color or number" aria-label="Search color or number" autocomplete="off" spellcheck="false">
           <button type="button" id="catmorebtn" class="small" aria-controls="catmore" aria-expanded="false">Filter</button></div></div>
       <div class="catfilters seg-chips" id="catstate" role="radiogroup" aria-label="Show">
