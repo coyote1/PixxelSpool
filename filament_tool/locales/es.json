@@ -4573,7 +4573,6 @@
  "{0} % more than in the print file": "{0} % más que en el archivo de impresión",
  "{0} of {1} empty spools so far.": "{0} de {1} bobinas vacías hasta ahora.",
  "{0} should be calibrated again": "Conviene volver a calibrar {0}",
- "A print with a set time in the queue starts by itself.": "Una impresión programada en la cola empieza sola.",
  "Ask about the build plate when planning a print": "Preguntar por la placa al planificar una impresión",
  "Change the time": "Cambiar la hora",
  "Choose a time in the next two weeks": "Elige una hora en las próximas dos semanas",
@@ -4941,5 +4940,7 @@
  "Pause from your dashboard, start the next print with a button.": "Pausa desde tu panel, inicia la siguiente con un botón.",
  "In developer mode any program in your home network can control it with the access code.": "En modo desarrollador, cualquier programa de tu red puede controlarla con el código de acceso.",
  "Not in use": "No se usa",
- "Set down": "Colocar"
+ "Set down": "Colocar",
+ "Something was printed on it since you last confirmed the build plate.": "Desde tu última confirmación se ha imprimido en ella.",
+ "Switched off, PixxelSpool only asks when something was printed since you last confirmed it.": "Si está desactivado, PixxelSpool solo pregunta si se ha imprimido algo desde tu última confirmación."
 }

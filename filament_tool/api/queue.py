@@ -59,7 +59,7 @@ def view() -> dict:
         out.append({**e, **pl["entries"][e["id"]], "name": m.get("name") or "", "model": m.get("model") or "", "nozzles": m.get("nozzles") or [], "gone": not m,
                     "plates": len(m.get("plates") or []), "grams": plate.get("grams"), "minutes": plate.get("minutes"),
                     "filaments": plate.get("filaments") or []})
-    return {"entries": out, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"],
+    return {"entries": out, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"], "said_empty": planned.said_empty(p["id"]),
                                           "state": p["state"], "job": p["job"], **pl["printers"][p["id"]],
                                           "sending": printfiles.sending_q.get(p["id"]), "starting": p["id"] not in printfiles.sending_q and p["pending"]} for p in prs]}
 
@@ -96,7 +96,11 @@ def _plan(conn, qid: int, payload: dict, prs: list, marks: dict) -> None:
         raise ValueError("Printer is not connected")
     if pid not in printqueue.plan([{**e, "meta": archive.meta(e["sha"]), "printer": None}], prs)["entries"][qid]["fits"]:
         raise ValueError("Sliced for another printer model")
-    printqueue.plan_at(conn, qid, payload["start_at"], pid, marks.get(pid) if payload.get("clear") is True else None,
+    # asked false: the question was left out ("Don't show again"), which only holds while nothing was printed since the last yes
+    now = marks.get(pid)
+    clear = payload.get("clear") is True and (payload.get("asked") is not False or bool(now) and now in (
+        (settings.load().get("plate_ok") or {}).get(pid), e["clear"] if e["printer"] == pid else None))
+    printqueue.plan_at(conn, qid, payload["start_at"], pid, marks.get(pid) if clear else None,
                        payload.get("dry"))
 
 
@@ -114,10 +118,10 @@ def queue_drying(qid: int, on: str = ""):
 @router.patch("/api/queue/{qid}")
 def queue_change(qid: int, payload: dict = Body()):
     """{printer, copies, prefer}; {start_at: seconds since 1970, on: printer, clear: the build plate is empty,
-    dry: hours the AMS dries before}: it starts by itself then (start_at null: no more); {clear: true}: the build plate of a planned print is empty again."""
+    asked: false: without the question, dry: hours the AMS dries before}: it starts by itself then (start_at null: no more); {clear: true}: the build plate of a planned print is empty again."""
     # looked at before the session below: control.starting may write to the database itself. The mark first: a print that begins
     # after it makes it an old one
-    prs, marks, busy = _queue_printers(), {}, set()
+    prs, marks, busy, said = _queue_printers(), {}, set(), None
     for pid in list(printers):
         m = planned.mark(pid)
         if planned.free(pid):
@@ -130,6 +134,7 @@ def queue_change(qid: int, payload: dict = Body()):
             printqueue.change(conn, qid, payload)
             if "start_at" in payload:
                 _plan(conn, qid, payload, prs, marks)
+                said = str(payload.get("on") or "") if payload.get("clear") is True and payload.get("asked") is not False else None
             elif payload.get("clear") is True:
                 row = next((r for r in printqueue.planned(conn) if r["id"] == qid), None)
                 if row and row["printer"] not in marks:
@@ -137,9 +142,12 @@ def queue_change(qid: int, payload: dict = Body()):
                 if row:
                     signin.adv_check()
                     printqueue.set_clear(conn, qid, marks[row["printer"]])
+                    said = row["printer"]
     except ValueError as e:
         raise logic.InventoryError(str(e))
     planned.dropped(was)
+    if said in marks:
+        settings.store_plate(said, marks[said])
     broadcast({"type": "queue"})
     return view()
 

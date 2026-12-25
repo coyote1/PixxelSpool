@@ -86,6 +86,24 @@ due(q)
 look()
 ok("busy: no start", not rig.sent and why() == "The printer is still printing", rig.last())
 
+# "Don't show again": the question comes back once something was printed since the last yes
+said = lambda: next(p["said_empty"] for p in queue.view()["printers"] if p["id"] == "p2")
+rig.reset()
+state(task_id="201", subtask_id="201")
+q = rig.plan(now=False, asked=False)
+ok("never confirmed: the silent yes does not count", entry(q)["clear"] is False and not said(), entry(q))
+rig.change(q, clear=True)
+ok("confirmed", entry(q)["clear"] is True and said())
+q2 = rig.plan(now=False, asked=False)
+ok("the next one without the question", entry(q2)["clear"] is True, entry(q2))
+state(task_id="202", subtask_id="202")
+ok("something was printed", not said() and entry(q2)["clear"] is False, entry(q2))
+q3 = rig.plan(now=False, asked=False)
+ok("not without the question now", entry(q3)["clear"] is False, entry(q3))
+q3 = rig.plan(now=False, asked=True)
+ok("asked: clear, and remembered", entry(q3)["clear"] is True and said(), entry(q3))
+rig.reset()
+
 # filament, connection, time
 q = fresh()
 rig.ams["tray"][0]["tray_color"] = "FF0000FF"

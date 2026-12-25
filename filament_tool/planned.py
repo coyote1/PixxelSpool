@@ -16,7 +16,7 @@ import logging
 import threading
 import time
 
-from . import bambu, db, hms, jobnames, logic, notices, printqueue
+from . import bambu, db, hms, jobnames, logic, notices, printqueue, settings
 
 log = logging.getLogger("planned")
 TICK_S = 15
@@ -54,6 +54,12 @@ def mark(pid: str) -> str:
     from .live import printers
     t = printers.get(pid)
     return bambu.job(t.snapshot())["task"] if t else ""
+
+
+def said_empty(pid: str) -> bool:
+    """Nothing was printed on it since the user said, for any planned print, that its build plate is empty."""
+    m = mark(pid)
+    return bool(m) and (settings.load().get("plate_ok") or {}).get(pid) == m
 
 
 def free(pid: str) -> bool:

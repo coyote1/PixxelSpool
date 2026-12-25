@@ -53,7 +53,8 @@ DEFAULTS = {
     "reader_low_pct": 20,     # wireless reader: notice (and "Today") at or below this battery level (0 = no notice)
     "min_notice": True,       # notice when a color falls below its minimum stock
     "weigh_learn": True,      # prints are counted off with what was learned from weighing (learning.py, stats.yield_of)
-    "plan_ask": True,         # planning a print asks whether the build plate is empty ("Don't show this again" switches it off)
+    "plan_ask": True,         # planning a print asks whether the build plate is empty ("Don't show again": only when something was printed since)
+    "plate_ok": {},           # printer -> what it had printed last when the user said its build plate is empty (planned.mark)
     "ask_empty": True,        # "Mark as empty" for one spool asks first ("Don't ask again" switches it off)
     "room_notice": True,      # #175: notice when CO₂ or fine dust in the room stay above their limit
     "return_min": 0,          # remind after this many minutes that a spool taken out of the AMS is not back yet (0 = off)
@@ -500,7 +501,7 @@ def _load() -> dict:
     if "news_seen" not in data and isinstance(data.get("new_models_seen"), list):
         data = {**data, "news_seen": [f"model-{m}" for m in data["new_models_seen"]]}     # its own list before 1.4.0-beta.1
     for k, v in data.items():
-        if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs", "meters", "ams_meters") and isinstance(out[k], dict) and isinstance(v, dict):
+        if k in out and k not in ("climate", "min_stock", "used_up_hidden", "today", "room", "plugs", "meters", "ams_meters", "plate_ok") and isinstance(out[k], dict) and isinstance(v, dict):
             out[k].update({kk: vv for kk, vv in v.items() if kk in out[k]})
         elif k in out:
             out[k] = v
@@ -588,6 +589,15 @@ LANGS = ("de", "en", "es", "fr", "nl")
 
 # the 9 Bambu Lab online stores (shop links and label QR codes lead there)
 STORES = ("us", "ca", "eu", "uk", "au", "jp", "kr", "asia", "mx")
+
+
+def store_plate(printer: str, mark: str) -> None:
+    """The user said that this printer's build plate is empty."""
+    with _lock:
+        cur = load()
+        if mark and (cur.get("plate_ok") or {}).get(printer) != mark:
+            cur["plate_ok"] = {**(cur.get("plate_ok") or {}), printer: mark}
+            _store(cur)
 
 
 def store_url(q: str) -> str:
