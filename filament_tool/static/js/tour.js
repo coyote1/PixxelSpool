@@ -6,7 +6,7 @@ const TOUR = [
   { sel: ["#stripbar .srreader", `#strip [data-strip="${SR_READER}"]`, "#panel"], title: "Place a spool", text: "It all starts here: place a spool on the reader. PixxelSpool recognizes it and shows you where it belongs." },
   { sel: ["#stripbar .srprinter", "#strip .srprinter"], title: "Your printers", text: "The ring shows how far the print is. Tap it for the print, the camera and the AMS." },      // only with a printer
   { sel: ["header .search"], title: "Search", text: "Type a color, number, line or place, and you instantly see where the matching spool is." },
-  { sel: ["#cabs .slot", "#cabs"], row: true, title: "Your storage", text: "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Add spool manually." },
+  { sel: ["#cabs .slot", "#cabs"], row: true, title: "Your storage", text: "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Storage › Add spool manually." },
   { sel: ["#burger", "#nav", "#tabbar"], title: "Menu", text: "Switch here between Storage, Jobs, Shopping, Colors, Statistics and Options." },
   { sel: ["#stats", "#bell"], multi: true, title: "Status and notices", text: "The status shows reader, printer and Home Assistant. The bell collects notices, for example when a spool is almost empty." },
 ];
@@ -133,7 +133,7 @@ async function phoneTip() {
   const go = await ask(`${phoneGuide(r, `<p class="sub">${esc(L("Put PixxelSpool on your home screen: it then opens like an app."))}</p>`)}
     <p class="iphnote${r.local ? " local" : ""}">${esc(!r.local ? L("This is your remote access address: it works at home and on the go.")
       : overview?.host?.remote === false ? L("This address only works in your home network (same Wi-Fi). On the go, open PixxelSpool in the Home Assistant app, in the sidebar.")
-      : L("This address only works in your home network (same Wi-Fi). To use PixxelSpool on the go, set up remote access under Options › Remote access."))}</p>`,
+      : L("This address only works in your home network (same Wi-Fi). To use PixxelSpool on the go, set up remote access under Options › System › Remote access."))}</p>`,
     { block: true, cls: "phonedlg", title: L("PixxelSpool on your iPhone"), ok: L("Got it"), noCancel: true,
       extra: r.local && overview?.host?.remote !== false ? [{ label: L("Set up remote access"), value: "remote" }] : [] });
   if (go === "remote") openOpt("remotetool");
@@ -147,7 +147,7 @@ async function batchHint() {
     <p class="sub">${L("The bulk inventory saves you the work: scan all spools one after the other, PixxelSpool then suggests a slot for each.")}</p>
     <ol class="bhsteps">${step(1, L("Scan all spools"))}${step(2, L("Check the suggested slots"))}${step(3, L("Put them away"))}</ol>
     <div class="bhtips"><p>${T("batchLogo")}</p><p>${T("batchTip")}</p></div>
-    <p class="sub bhlater">${L("You find it later under Options › Bulk inventory.")}</p>
+    <p class="sub bhlater">${L("You find it later under Options › Storage › Bulk inventory.")}</p>
     ${allSpools().length ? "" : `<p class="sub bhimp">${L("Already listed in another program?")} <button type="button" class="linkbtn" data-dx="0">${L("Import data")}</button></p>`}</div>`,
     { block: true, ok: T("batchStart"), cancel: L("Later"), extra: [{ label: L("Import data"), value: "import", hidden: true }] });
   if (r === true) manyStart();

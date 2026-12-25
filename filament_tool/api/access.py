@@ -243,8 +243,8 @@ async def require_login(request: Request, call_next):
         return JSONResponse({"error": "Pair Home Assistant again: Options › Devices and connections › Home Assistant", "pair": True}, status_code=401)
     request.state.ha_key = ha_key_ok(request)
     if request.state.ha_key and (off := _HA_OFF.get(path)) and off in (settings.load().get("ha_off") or []):      # as "Start next print" (api/queue.py)
-        why = logic.InventoryError("“Camera” is switched off in PixxelSpool (Options › Home Assistant)") if off == "camera" \
-            else logic.InventoryError("“Picture of the print” is switched off in PixxelSpool (Options › Home Assistant)")
+        why = logic.InventoryError("“Camera” is switched off in PixxelSpool (Options › Devices and connections › Home Assistant)") if off == "camera" \
+            else logic.InventoryError("“Picture of the print” is switched off in PixxelSpool (Options › Devices and connections › Home Assistant)")
         return JSONResponse({"error": str(why)}, status_code=403)
     if path in ("/", "/sw.js", "/favicon.ico") or _reader_call(request) or path == HA_PAIR or path.startswith(_OPEN_PATHS) \
             or sidebar_signed_in(request) or request.state.ha_key:

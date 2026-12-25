@@ -114,9 +114,9 @@ const HA_ENT = [
     ["current_spool", "Current spool"], ["ams_slots", "AMS slots"], ["external_spools", "External spool holders"],
     ["not_enough_filament", "Not enough filament"], ["light", "Lamp"], ["camera", "Camera"], ["print_picture", "Picture of the print"]]],
   // the queue starts prints only with advanced control: without it the integration leaves these out
-  ["Print queue", "Only with advanced control on (Options › Advanced control).", [["queue", "Print queue"], ["next_print", "Next print"],
+  ["Print queue", "Only with advanced control on (Options › Devices and connections › Advanced control).", [["queue", "Print queue"], ["next_print", "Next print"],
     ["ready", "Ready for the next print"], ["start_next", "Start next print"], ["event_queue_ready", "Event “Next print waits”"]]],
-  ["Control", "Only with advanced control on (Options › Advanced control).", [["pause_resume", "Pause and resume"], ["stop", "Stop"], ["home", "Home axes"],
+  ["Control", "Only with advanced control on (Options › Devices and connections › Advanced control).", [["pause_resume", "Pause and resume"], ["stop", "Stop"], ["home", "Home axes"],
     ["bed", "Move the bed or print head"], ["speed", "Print speed"]]],
   ["Events", "For automations: one event entity, with these events.", [["event_print_finished", "Print finished"], ["event_print_failed", "Print failed"],
     ["event_not_enough_filament", "Not enough filament"], ["event_spool_low", "Spool almost empty"],

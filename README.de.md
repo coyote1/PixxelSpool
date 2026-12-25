@@ -142,7 +142,7 @@ du beide Modi wieder ausschaltest. In Bambu Studio verbindest du ihn einmal neu,
 
 ### Außerdem
 
-[Funkleser](#funkleser) und [Waage](#pixxelscale-neo) zum Selberbauen oder günstiger [USB-Leser](#nfc-leser) · Pixeluhr
+[Kabelloser Leser](#kabelloser-leser) und [Waage](#pixxelscale-neo) zum Selberbauen oder günstiger [USB-Leser](#nfc-leser) · Pixeluhr
 (TC001, TC002) mit AWTRIX NG als Anzeige · Englisch, Deutsch, Spanisch, Französisch und Niederländisch · Preise in €, $,
 £, CHF oder mit eigenem Symbol · Gramm oder Unzen, °C oder °F · Kennwort mit Passkeys · nächtliche Sicherungen · helles
 und dunkles Design
@@ -158,11 +158,11 @@ welche Leser sie unterstützen und ob sie immer an sind.
 
 | Variante | Am besten für | Hardware |
 | --- | --- | --- |
-| **[Home Assistant](#home-assistant)** | Immer an, in der Seitenleiste und den Sicherungen deines Home Assistant | Home Assistant OS (amd64 oder arm64), Funkleser oder USB-Leser am Server |
-| **[Windows-App](#windows-app)** | Ausprobieren auf dem PC, den du schon hast | Windows 10/11 (64 Bit), USB- oder Funkleser |
-| **[Mac-App](#mac-app)** | Ausprobieren auf dem Mac, den du schon hast | Apple Silicon (M1 oder neuer), macOS 12 oder neuer, USB- oder Funkleser |
-| **[Docker](#docker)** | Immer an, auf deinem eigenen Server oder NAS | Linux-Server oder NAS (amd64 oder arm64), Funkleser |
-| **[Raspberry Pi](#raspberry-pi)** | Immer an ohne Home Assistant, als kleines Gerät neben dem Drucker | Raspberry Pi 4 oder 5 (1 GB reicht), 32-GB-microSD-Karte, USB- oder Funkleser |
+| **[Home Assistant](#home-assistant)** | Immer an, in der Seitenleiste und den Sicherungen deines Home Assistant | Home Assistant OS (amd64 oder arm64), kabelloser Leser oder USB-Leser am Server |
+| **[Windows-App](#windows-app)** | Ausprobieren auf dem PC, den du schon hast | Windows 10/11 (64 Bit), USB- oder kabelloser Leser |
+| **[Mac-App](#mac-app)** | Ausprobieren auf dem Mac, den du schon hast | Apple Silicon (M1 oder neuer), macOS 12 oder neuer, USB- oder kabelloser Leser |
+| **[Docker](#docker)** | Immer an, auf deinem eigenen Server oder NAS | Linux-Server oder NAS (amd64 oder arm64), kabelloser Leser |
+| **[Raspberry Pi](#raspberry-pi)** | Immer an ohne Home Assistant, als kleines Gerät neben dem Drucker | Raspberry Pi 4 oder 5 (1 GB reicht), 32-GB-microSD-Karte, USB- oder kabelloser Leser |
 
 **Unsere Empfehlung:** Hast du Home Assistant, nimm gleich die App dort. Sie ist immer an, und wenn du Home Assistant
 unterwegs erreichst, dann auch PixxelSpool. Zum Ausprobieren reichen die Windows- oder Mac-App und ein günstiger
@@ -172,7 +172,7 @@ Drucke, das Erfassen jedes Drucks und die nächtliche Sicherung brauchen eine Va
 | | Home Assistant | Windows | Mac | Docker | Raspberry Pi |
 | --- | :---: | :---: | :---: | :---: | :---: |
 | Immer an | ja | solange der PC läuft | solange der Mac wach ist | ja | ja |
-| Funkleser | ja | ja | ja | ja | ja |
+| Kabelloser Leser | ja | ja | ja | ja | ja |
 | USB-Leser | am Server | ja | ja | für Bastler | ja |
 | PN532 an den Pins (I2C) | – | – | – | – | ja |
 | Updates | in Home Assistant | Download | Download | `docker compose` | in PixxelSpool |
@@ -195,9 +195,9 @@ Home Assistant.
    `https://github.com/pixxelhoff/pixxelspool-ha`
 2. Installier **PixxelSpool**, starte es und öffne es in der Seitenleiste.
 
-Der Funkleser spricht mit `http://<dein-home-assistant>:8000`, lass also *Direkter Zugriff im Heimnetz* an und
+Der kabellose Leser spricht mit `http://<dein-home-assistant>:8000`, lass also *Direkter Zugriff im Heimnetz* an und
 setz ein App-Kennwort. Ein USB-Leser funktioniert, wenn er am Home-Assistant-Server steckt: Kartenleser werden von selbst
-gefunden, für eine PN532-Platine wählst du den Anschluss unter **Optionen › Geräte und Verbindungen › NFC-Leser ›
+gefunden, für ein PN532-Modul wählst du den Anschluss unter **Optionen › Geräte und Verbindungen › NFC-Leser ›
 USB-Leser am Server**. Du ziehst von einer anderen Variante um? **Optionen › System › Sicherung › Zu Home Assistant umziehen**
 zeigt dir jeden Schritt. Details: [pixxelspool-ha](https://github.com/pixxelhoff/pixxelspool-ha).
 
@@ -207,7 +207,7 @@ Lade `PixxelSpool-Setup-<version>.exe` aus den [Releases](../../releases) und st
 Die App ist noch nicht signiert: Bei „Der Computer wurde durch Windows geschützt“ klickst du auf **Weitere
 Informationen › Trotzdem ausführen**. PixxelSpool läuft mit einem Symbol neben der Uhr und öffnet sich in einem
 eigenen Fenster; erlaube private Netzwerke in der Firewall, damit sich Handys verbinden können. USB-Leser mit PC/SC
-(z. B. ACR122U) und die PN532-Platine mit USB-C funktionieren ohne zusätzliche Software.
+(z. B. ACR122U) und das PN532-Modul mit USB-C funktionieren ohne zusätzliche Software.
 
 ### Mac-App
 
@@ -225,7 +225,7 @@ lokale Netzwerk (Drucker) und eingehende Verbindungen (Handys).
 
 ### Docker
 
-Experimentell und für den Betrieb ohne USB-Leser gedacht (der Funkleser funktioniert). Lade
+Experimentell und für den Betrieb ohne USB-Leser gedacht (der kabellose Leser funktioniert). Lade
 [docker-compose.yml](docker-compose.yml) in einen Ordner, führ `docker compose up -d` aus und öffne
 `http://<adresse>:8000`.
 
@@ -282,7 +282,7 @@ Protokoll landet in `install.log`. Ein erneuter Aufruf behält Dienstname, Port 
 **Rollen anderer Marken:** Leg die Linie unter **Optionen › Lager › Eigene Marken** an und füg Rollen unter **Optionen ›
 Lager › Rolle manuell hinzufügen** hinzu. Mit einem günstigen NFC-Aufkleber (NTAG213, 215 oder 216) erkennt der Leser
 sie wie eine Bambu-Rolle: Kleb ihn auf und tipp in der Rolle auf **NFC-Aufkleber**. Für den Link fürs Handy brauchen der
-Funkleser mindestens Firmware 0.5.7 und die PixxelScale neo 0.9.4.
+kabellose Leser mindestens Firmware 0.5.7 und die PixxelScale neo 0.9.4.
 
 **Kennwort, Fernzugriff und Push-Nachrichten**
 
@@ -307,7 +307,7 @@ den Leser. Für den Anfang reicht ein günstiger USB-Leser.
 | --- | --- | --- | --- |
 | ACS ACR1252U (NFC Reader III) | USB | getestet | [Amazon](https://www.amazon.de/dp/B01KIKBYAG) |
 | ACS ACR122U | USB | getestet | [Amazon](https://www.amazon.de/dp/B00GYPIZG6) |
-| PN532-Platine mit USB-C („PN532 V2.0 USB-C“) | USB (seriell) | getestet | [Amazon](https://www.amazon.de/dp/B0H3GKGDRG) |
+| PN532-Modul mit USB-C („PN532 V2.0 USB-C“) | USB (seriell) | getestet | [Amazon](https://www.amazon.de/dp/B0H3GKGDRG) |
 | ACS ACR1552U | USB | sollte gehen | – |
 | PN532-Modul V3 (Elechouse, Hailege …) | GPIO (I2C), nur Pi | getestet | – |
 
@@ -318,7 +318,7 @@ in einem Issue Bescheid.
 <details>
 <summary><b>PN532: Schalter und Verkabelung</b></summary>
 
-**PN532-Platine mit USB-C:** Schalter auf HSU/UART (meist beide OFF). PixxelSpool findet den Anschluss von selbst
+**PN532-Modul mit USB-C:** Schalter auf HSU/UART (meist beide OFF). PixxelSpool findet den Anschluss von selbst
 (mit der Einstellung `pn532_port` legst du einen fest). In der Home-Assistant-App wählst du den Anschluss stattdessen
 in den Optionen.
 
@@ -334,7 +334,9 @@ Installation einmal neu starten.
 
 </details>
 
-### Funkleser
+<a name="funkleser"></a>
+
+### Kabelloser Leser
 
 Ein ESP32 mit PN532, der den Tag liest und per WLAN an PixxelSpool schickt, mit jeder Variante. Die
 [Bauseite](https://pixxelhoff.github.io/PixxelSpool/reader/) bietet drei Bauweisen: **wenig löten**, **kompakt**

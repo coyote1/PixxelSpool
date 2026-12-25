@@ -189,7 +189,7 @@ def auth_recovery_code(request: Request, payload: dict = Body()):
 @router.post("/api/auth/off")
 def auth_off(request: Request, payload: dict = Body()):
     if settings.load().get("lan_control") and password_needed():
-        raise logic.InventoryError("Turn off advanced control first (Options › Advanced control): without a password anyone in your network could control your printers.")
+        raise logic.InventoryError("Turn off advanced control first (Options › Devices and connections › Advanced control): without a password anyone in your network could control your printers.")
     if _remote_serving():
         raise logic.InventoryError("Turn off remote access first (Options › System): without a password anyone with its address could open PixxelSpool.")
     _auth_change_allowed(request, payload)

@@ -79,7 +79,7 @@ async function openLeft(id) {
       ${s.weighed ? "" : `<p class="sub">${esc(amsTag(s) ? L("This is what the AMS says, and it is only a rough value. Weigh the spool before you start a print.") : L("The rest is only estimated. Weigh the spool before you start a print."))}</p>`}
       <h4>${L("From your prints")}</h4>
       ${pr.length ? `<div class="leftgrid">${pr.slice(0, all ? pr.length : LEFT_SHOW).map(print).join("")}</div>${!all && pr.length > LEFT_SHOW ? `<div class="actions"><button type="button" class="small" data-leftall>${esc(L("Show all {0}", pr.length))}</button></div>` : ""}`
-        : `<p class="sub">${esc(arcData?.on === false ? L("Keeping print files is off (Options › Print archive).") : L("No print in the archive fits: it has to be a single color, of the same material and small enough."))}</p>`}
+        : `<p class="sub">${esc(arcData?.on === false ? L("Keeping print files is off (Options › Devices and connections › Print archive).") : L("No print in the archive fits: it has to be a single color, of the same material and small enough."))}</p>`}
       ${parts.length ? `<h4>${L("Designed by PixxelSpool")}</h4><p class="sub">${esc(L("STL files to slice in Bambu Studio. They print without supports."))}</p><div class="leftgrid">${parts.map((x) => leftPart(x, dyed("#A8A8A8"))).join("")}</div>` : ""}`);
     w.querySelectorAll(".leftpic img").forEach((i) => (i.onerror = () => { const b = i.closest(".leftpic"); b.classList.add("none"); b.innerHTML = icon("file"); }));
   };

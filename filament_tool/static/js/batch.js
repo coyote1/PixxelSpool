@@ -207,7 +207,7 @@ document.addEventListener("click", async (e) => {
 });
 $("#factorybtn").onclick = async () => {
   const ok = await ask(`<p><b>${esc(L("Everything is deleted: storage, history, statistics, print archive and pictures, settings, printer, Home Assistant, password, sign-ins, push, automatic backups and logs."))}</b></p>
-    <p>${esc(L("No backup is kept. PixxelSpool then starts like a new installation with the setup assistant. We recommend downloading a backup first under Options › Backup."))}</p>
+    <p>${esc(L("No backup is kept. PixxelSpool then starts like a new installation with the setup assistant. We recommend downloading a backup first under Options › System › Backup."))}</p>
     <p>${esc(L("Type RESET to confirm."))}</p>`, { block: true, warn: true, red: true, wait: 10, title: L("Reset to factory settings?"), ok: L("Delete everything"),
     input: { placeholder: "RESET" }, extra: [{ label: L("Back up first"), value: "backup" }] });
   if (ok === "backup") return openOpt("backuptool");

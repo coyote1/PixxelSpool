@@ -75,7 +75,7 @@ function stickerState(m) {
   const color = m.what === "color", ok = m.state === "ok";
   const text = ok ? L(color ? "Done. Hold your phone to the sticker and this color opens." : "Link written. Hold your phone to the sticker and this spool opens.")
     : m.state === "moved" ? L("Not written yet. Leave the sticker on the reader for a moment.")
-    : m.state === "old" ? L("The sticker works at the reader. To write the link for phones, the reader needs its new firmware: Options › NFC reader.")
+    : m.state === "old" ? L("The sticker works at the reader. To write the link for phones, the reader needs its new firmware: Options › Devices and connections › NFC reader.")
     : m.state === "used" ? L("This tag holds data of its maker, so PixxelSpool doesn't write on it. It works at the reader, but not with a phone.")
     : L("This sticker can't be written. It works at the reader, but not with a phone.");
   if (stickSheet?.what === m.what && stickSheet.id === m.id) return stickNote(stickSheet, text, !ok);

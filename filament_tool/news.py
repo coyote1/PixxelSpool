@@ -172,7 +172,7 @@ NEWS = [
                    "A tap opens what the message is about."]},
          {"icon": "home", "pic": "sensor", "title": "One sensor for each spool", "go": "haouttool",
           "text": "What is left, right in Home Assistant.",
-          "more": ["Switch it on under Options › Entities in Home Assistant.",
+          "more": ["Switch it on under Options › Devices and connections › Entities in Home Assistant.",
                    "It needs version 0.6.0 of the integration."]},
          {"icon": "search", "pic": "models", "title": "Find models", "go": "view:print",
           "text": "MakerWorld and Printables, one tap away.",

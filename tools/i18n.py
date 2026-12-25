@@ -82,7 +82,7 @@ EXTRA = [
     "Spool empty",
     "PixxelSpool",
     "Each printer",
-    "Only with advanced control on (Options › Advanced control).",
+    "Only with advanced control on (Options › Devices and connections › Advanced control).",
     "Events",
     "For automations: one event entity, with these events.",
     "Button at {0}: {1}",

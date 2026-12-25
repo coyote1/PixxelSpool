@@ -30,7 +30,7 @@ const WIZ = [
       <h1>${L("Welcome to PixxelSpool")}</h1><div class="wizby">by pixxelhoff</div>
       <div class="seg on-always wizlang">${LANG_NAMES.map(([k, n]) =>
         `<button data-wlang="${k}" class="${k === LANG ? "on" : ""}">${n}</button>`).join("")}</div>
-      <p class="sub legal">${L("PixxelSpool is an independent hobby project and is not affiliated with Bambu Lab. “Bambu Lab” is a trademark of its owner. More under Options › Legal notice.")}</p>
+      <p class="sub legal">${L("PixxelSpool is an independent hobby project and is not affiliated with Bambu Lab. “Bambu Lab” is a trademark of its owner. More under Options › About › Legal notice.")}</p>
       <button class="linkbtn wizrestore" data-wrestore>${L("Restore from a backup")}</button></div>` },
   // country and units: a fresh installation gets the guessed country's values at once, so "Next" is already right
   { title: "Country and units", html: () => `${wizHead("globe", L("Where are you at home?"), L("So PixxelSpool shows weights, temperatures, prices and dates the way you are used to."))}
@@ -86,7 +86,7 @@ const WIZ = [
     intro: () => wizHead("printer", L("Connect your printer"), L("PixxelSpool then sees which spool is in which AMS slot, how much is left and whether it is enough for the print.")) },
   { title: "NFC reader", borrow: "#readertool", ready: () => overview?.reader?.status === "ready" || !!overview?.wreaders?.online,
     skipAsk: () => hostKind() === "haapp"
-      ? ask(L("PixxelSpool also works with the AMS alone: it recognizes Bambu Lab spools as soon as they go into the AMS. You can pair a wireless reader later under Options › NFC reader."),
+      ? ask(L("PixxelSpool also works with the AMS alone: it recognizes Bambu Lab spools as soon as they go into the AMS. You can pair a wireless reader later under Options › Devices and connections › NFC reader."),
         { title: L("No wireless reader yet?"), ok: L("Not yet"), cancel: L("Back") })
       : ask(L("PixxelSpool also works with the AMS alone: it recognizes Bambu Lab spools as soon as they go into the AMS. An NFC reader is still recommended: place a spool on it and PixxelSpool knows it right away and suggests a place in storage."),
       { title: L("Continue without a reader?"), ok: L("Next"), cancel: L("Back") }), enter: () => { setReaderTest(true); $("#readertool").querySelectorAll("details").forEach((d) => (d.open = false)); }, leave: () => setReaderTest(false),
@@ -153,7 +153,7 @@ function drawWizPhone() {
   const house = (x) => `<path class="phln" d="M${x} 32 ${x + 27} 10l27 22M${x + 6} 28v26h42V28"/>`;
   let h = `<div class="phtiles" role="group">${tile("home", house(33) + phone(50), L("Only at home"), L("In your own Wi-Fi. Nothing else needed."))}${tile("away", house(8) + `<path class="phdash" d="M60 40c8-10 17-10 25 0"/>` + phone(90), L("Also on the go"), L("Safe and free of charge with Tailscale. Takes about five minutes."))}</div>`;
   const err = wiz.phoneErr ? `<p class="uperr">${linkify(wiz.phoneErr)}</p>` : "";
-  if (wiz.phone === "home") h += link ? `<div class="phpart">${phoneGuide(link)}<p class="iphnote local">${esc(L("This address only works in your home network (same Wi-Fi). You can set up access on the go later under Options › Remote access."))}</p></div>` : err;
+  if (wiz.phone === "home") h += link ? `<div class="phpart">${phoneGuide(link)}<p class="iphnote local">${esc(L("This address only works in your home network (same Wi-Fi). You can set up access on the go later under Options › System › Remote access."))}</p></div>` : err;
   if (away) {
     const cur = docker ? -1 : [...done, false].findIndex((x) => !x);
     const btn = (a, t) => `<div class="actions"><button type="button" class="primary" data-ra="${a}">${L(t)}</button></div>`;

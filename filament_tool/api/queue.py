@@ -228,7 +228,7 @@ def queue_next_start(payload: dict = Body()):
     """Start the next print of the queue on a printer ({printer}): the "Start next print" button of the Home Assistant
     integration."""
     if "start_next" in (settings.load().get("ha_off") or []):     # the entity switched off in Options › Home Assistant
-        raise logic.InventoryError("“Start next print” is switched off in PixxelSpool (Options › Home Assistant)")
+        raise logic.InventoryError("“Start next print” is switched off in PixxelSpool (Options › Devices and connections › Home Assistant)")
     return {"ok": True, "name": start_next(str(payload.get("printer") or ""))}
 
 

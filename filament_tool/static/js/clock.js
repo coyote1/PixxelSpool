@@ -93,7 +93,7 @@ function setupClock(id) {
   const airSrc = r0.air_sources || [], airAll = !cfg.air_from;
   const airName = ([k, n, g]) => g === "cab" ? L("Cabinet {0}", n) : g === "ams" ? (airSrc.filter((x) => x[2] === "ams").length > 1 ? `AMS ${n}` : "AMS") : L({ dryer: "Dryer", desiccant: "Desiccant", room: "Airing" }[g]);
   // places without a sensor (no cabinet with one, no printer) are named below, so nobody looks for them in vain
-  const airMiss = [airSrc.some((x) => x[2] === "cab") ? "" : L("cabinets once they have a humidity sensor (Options › Home Assistant)"),
+  const airMiss = [airSrc.some((x) => x[2] === "cab") ? "" : L("cabinets once they have a humidity sensor (Options › Devices and connections › Home Assistant)"),
     airSrc.some((x) => x[2] === "ams") ? "" : L("the AMS once a printer is set up")].filter(Boolean), airMissTxt = airMiss.join("; ");
   const airChips = () => chips(L("From"), airSrc.map((x) => chip(`data-ca="${esc(x[0])}"`, airAll || cfg.air_from.includes(x[0]), airName(x))).join(""))
     + (airMiss.length ? `<small class="ohint clockmiss">${esc(L("Also: {0}", airMissTxt))}</small>` : "")
@@ -116,7 +116,7 @@ function setupClock(id) {
       ${line("print", L("Print progress"), L("Percent and time"), PAGES)}
       ${chips(L("Shows"), chip('name="clocketa" data-ce="0"', !cfg.eta, L("time left"), "radio") + chip('name="clocketa" data-ce="1"', cfg.eta, L("when done"), "radio"))}
       ${line("climate", L("Climate of the room"), L("Temperature, humidity"), PAGES, info)}
-      <p class="sub clockexplain" hidden>${esc(L("If Home Assistant has room sensors (Options › Home Assistant), the values come from there and the clock balances its own heat by itself. Without one it measures too warm: balance that further down with a thermometer."))}</p>
+      <p class="sub clockexplain" hidden>${esc(L("If Home Assistant has room sensors (Options › Devices and connections › Home Assistant), the values come from there and the clock balances its own heat by itself. Without one it measures too warm: balance that further down with a thermometer."))}</p>
       <div class="clockdrop" data-at="idle">${movs("idle")}</div></section></div>
     <div class="clockcols clockset"><section><h4>${L("Whose spools it shows")}</h4>${src.length ? src.map(([k, n]) => `<label class="ordline tgl"><span>${esc(n)}</span><input type="checkbox" role="switch" data-cs="${esc(k)}" ${!cfg.of || cfg.of.includes(k) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`).join("") : `<p class="sub">${esc(L("No reader is set up yet. As soon as there is one, the clock shows what it reads."))}</p>`}
       ${prs.length > 1 ? `<label class="ordline"><span>${L("Print progress of")}</span><select data-ck="printer">${opts([["", L("the one that is done next")], ...prs.map((p) => [p.id, p.name])], cfg.printer)}</select></label>` : ""}

@@ -38,7 +38,7 @@ const countsEmpty = (s) => (!s.is_refill || !!s.ams_slot) && (!s.brand || !!s.co
 const NOASK = `<label class="noask"><input type="checkbox" id="noask"> ${L("Don't ask again")}</label>`;
 async function askEmpty(text, o) {
   const ok = await askConfirm(text, o);
-  if (ok && document.querySelector("#noask")?.checked) { await saveSettings({ ask_empty: false }); toast(L("Won't ask again. You can switch it back on in Options › Used-up spools.")); }
+  if (ok && document.querySelector("#noask")?.checked) { await saveSettings({ ask_empty: false }); toast(L("Won't ask again. You can switch it back on in Options › Storage › Used-up spools.")); }
   return ok;
 }
 const emptyHint = (n = 1) => { if (!n) return ""; const c = +(SET().empty_spools ?? 0); return `<span class="dlgnote">${esc(L("Empty spools for refills: {0} → {1}", c, c + n))}</span>`; };
@@ -66,7 +66,7 @@ async function checkFit() {
   const off = await noteOnce(`<p>${esc(L("The print {0} uses filament that does not suit the nozzle or the printer:", j.name || L("Print job")))}</p><ul class="fitlist">${rows}</ul>`,
     { title: L("Check the filament"), warn: true });
   fitAsking = false;
-  if (off) { await saveSettings({ fit_warn: false }); toast(L("Switched off. You can switch it on again in Options › Printer card.")); }
+  if (off) { await saveSettings({ fit_warn: false }); toast(L("Switched off. You can switch it on again in Options › Devices and connections › Printer card.")); }
 }
 // one-time notes: the text, "Don't show again" and OK, the same everywhere; resolves true when "Don't show again" was ticked
 async function noteOnce(html, { title, warn } = {}) {
