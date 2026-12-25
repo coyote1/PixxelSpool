@@ -146,7 +146,9 @@ async function printAgain(sha, pre = {}) {
         : L("The AMS only holds other materials. They need slicing again in Bambu Studio."))}</span>` : ""}${listed
       ? `<span class="sub">${esc(L("It is on your shopping list."))}</span>` : !sp && lt?.product_id ? ` <button class="small" data-rpshop="${lt.product_id}">${esc(L("Put on the shopping list"))}</button>` : ""}</p>`;
   };
-  const rpSpool = (fe) => { const p = prn(), s = p && slotOf(p, st.slots[fe.id]); return s ? traySpool(p, s) : p && fe.product_id && (overview?.ams || []).find((t) => t.printer === p.id && t.spool?.product_id === fe.product_id)?.spool || null; };   // the spool a filament prints from; without the advanced control no slot is chosen: the loaded one of this color
+  const rpSpool = (fe) => { const p = prn(), s = p && slotOf(p, st.slots[fe.id]); return s ? traySpool(p, s) : rpLoaded(fe, p?.id || st.printer || pre.printerId); };   // the spool a filament prints from
+  // without the advanced control no slot is chosen: a loaded spool of this color, of this printer first
+  const rpLoaded = (fe, id) => { const ts = fe.product_id ? (overview?.ams || []).filter((t) => t.spool?.product_id === fe.product_id) : []; return (ts.find((t) => t.printer === id) || ts[0])?.spool || null; };
   const msg = dlg.querySelector("[data-rpmsg]"), say = (t, err) => { msg.textContent = t || ""; msg.hidden = !t; msg.className = err ? "msg err" : "sub dnote"; msg.setAttribute("role", err ? "alert" : "status"); };
   // ARC-3: sent while the dialog stays open; a failure stays in it with everything chosen, for another try
   const send = async () => {
