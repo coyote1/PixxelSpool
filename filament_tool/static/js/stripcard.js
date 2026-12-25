@@ -11,7 +11,7 @@
   // while it flies nothing is clipped at its own edges; fresh: the slots are not there yet, no frame around the active one
   const flight = (me, fresh) => {
     const mid = one(".scmid", el.parts); el.card.classList.toggle("long", !!mid && mid.scrollHeight > mid.clientHeight + 2);
-    el.card.classList.add("air"); el.card.classList.toggle("fresh", fresh);
+    el.card.classList.remove("going"); el.card.classList.add("air"); el.card.classList.toggle("fresh", fresh);
     later(330, () => X.turn === me && el.card.classList.remove("fresh"));
     later(S.fly.duration + 150, () => X.turn === me && el.card.classList.remove("air"));
   };
@@ -20,7 +20,7 @@
   let cameFrom = null;      // the tile a spool was opened from gets the focus back
   X.hide = () => {
     const focus = el.card.contains(document.activeElement);
-    X.shown = null; X.full = false; el.card.hidden = true; el.card.classList.remove("tall", "air", "fresh", "long");
+    X.shown = null; X.full = false; el.card.hidden = true; el.card.classList.remove("tall", "air", "fresh", "long", "going");
     body.classList.remove("cardopen", "cardup", "cardfull"); X.lend(null);
     const back = cameFrom; cameFrom = null;
     if (focus) (back && winAgain(back) || X.button(X.last))?.focus({ preventScroll: true });
@@ -100,6 +100,7 @@
     X.want = null; leaving = gone; stopAll(); pulled(0); body.classList.remove("cardup"); X.draw();
     const b = X.button(id), to = rect(b), R = rect(el.card);
     if (!to?.width || calmOn()) { X.hide(); return dropSpool(); }
+    el.card.classList.add("going");      // the frame around the slot in use does not stay behind
     const both = { fill: "both" }, icon = rect(one("svg", b)), ring = rect(one(".srring", b)), slots = slotsOf(b);
     run(el.cardbg, [{ ...box(at, R, 28), opacity: 1 }, { opacity: 1, offset: .93 }, { ...box(to, R, X.phone() ? 23 : 24), opacity: 0 }], S.close, both);
     run(el.inner, [{ clipPath: cut(at, R, 28) }, { clipPath: cut(to, R, 24) }], S.close, both); flight(me, false);

@@ -50,8 +50,10 @@
   const pair = (from, to) => { const left = to.slice(); return from.map((c) => { const i = left.indexOf(c); if (i >= 0) left[i] = null; return i; }); };
   const inStrip = () => ({ pill: rect(back), fold: rect(one(".srfold svg", rail)), reader: rect(one(RD, rail)), icon: rect(one(`${RD} svg`, rail)),
     ps: new Map(all(".srprinter", rail).map((b) => [b.dataset.strip, { btn: rect(b), ring: rect(one(".srring", b)), node: one(".srring", b).cloneNode(true), dots: all(".srdot.c", b).map(rect), tones: all(".srdot.c", b).map(tone), stay: all(".srdot.c", b) }])) });
+  // the surface of a printer in the column: with a single one it is the box around it
+  const face = (c) => { const p = c.closest(".printer"); return p && !p.classList.contains("multi") ? p : c; };
   const inColumn = () => ({ box: rect(side), fold: rect(one(".srfold svg", rail)), reader: rect($("#panel")), icon: rect(one(".big svg", $("#panel"))),
-    ps: new Map(all(".pcard", $("#printer")).map((c) => [c.dataset.pid, { card: rect(c), pic: rect(one(PIC, c)), colors: shades(c).map(rect), tones: shades(c).map(tone) }])) });
+    ps: new Map(all(".pcard", $("#printer")).map((c) => [c.dataset.pid, { card: rect(face(c)), pic: rect(one(PIC, c)), colors: shades(c).map(rect), tones: shades(c).map(tone) }])) });
 
   // id: that printer opens in the column
   X.unfold = (id = null) => {
@@ -75,7 +77,7 @@
     all(".pcard", $("#printer")).forEach((c, i) => {
       const s = a.ps.get(c.dataset.pid), t = z.ps.get(c.dataset.pid); if (!s) return; const left = stay.get(c.dataset.pid), here = seen(t.card, z.box);
       if (!here || !seen(t.pic, z.box)) left.push(put(s.node, s.ring)); if (!here) return void leave.push(...left);
-      run(c, [{ clipPath: inset(blob && c.dataset.pid === id ? blob : s.btn, t.card, 24), opacity: 0 }, { opacity: 1, offset: .2 }, { clipPath: whole(t.card), opacity: 1 }], S.page);
+      run(face(c), [{ clipPath: inset(blob && c.dataset.pid === id ? blob : s.btn, t.card, 24), opacity: 0 }, { opacity: 1, offset: .2 }, { clipPath: whole(t.card), opacity: 1 }], S.page);
       if (seen(t.pic, z.box)) {      // the ring turns into the picture of the printer
         fx.append(put(s.node, s.ring)); const T = { duration: S.fly.duration, easing: "linear" }, more = { delay: i * 26 }, pic = one(PIC, c);
         run(s.node, [{ transform: "translate(0px,0px) scale(1,1)" }, { transform: motion.shift(s.ring, t.pic) }], S.fly, { fill: "both", ...more }); run(s.node, [{ opacity: 1 }, { opacity: 1, offset: .12 }, { opacity: 0, offset: .42 }, { opacity: 0 }], T, { fill: "both", ...more });
@@ -103,10 +105,10 @@
     copy.classList.add("ghost"); one("#strip", copy)?.remove(); X.dropCam(copy); copy.inert = true;
     Object.assign(copy.style, { left: px(a.box.left), top: px(a.box.top), width: px(a.box.width), height: px(a.box.height) }); fx.append(copy); copy.scrollTop = top; gone(title, 130);
     all(".pcard", copy).forEach((c) => {
-      const t = z.ps.get(c.dataset.pid), r = rect(c); if (!t) return;
+      const t = z.ps.get(c.dataset.pid), f = face(c), r = rect(f); if (!t) return;
       const own = shades(c); for (const m of pair(t.tones, a.ps.get(c.dataset.pid)?.tones || [])) if (own[m] && seen(rect(own[m]), a.box)) own[m].style.visibility = "hidden";      // they travel
       const pic = one(PIC, c), p = rect(pic), i = [...z.ps.keys()].indexOf(c.dataset.pid); if (seen(p, a.box)) run(pic, [{ transform: "translate(0px,0px) scale(1,1)" }, { transform: motion.shift(p, t.ring) }], S.open, { fill: "both", delay: i * 18 });
-      run(c, [{ clipPath: whole(r), opacity: 1 }, { opacity: 1, offset: .25 }, { clipPath: inset(t.btn, r, 24), opacity: 0 }], S.close, { fill: "both" });
+      run(f, [{ clipPath: whole(r), opacity: 1 }, { opacity: 1, offset: .25 }, { clipPath: inset(t.btn, r, 24), opacity: 0 }], S.close, { fill: "both" });
       [...c.children].forEach((x) => run(x, [{ opacity: 1 }, { opacity: 0 }], ease(130), { fill: "both" }));
     });
     const pn = one("#panel", copy); if (pn && z.reader?.width) { const r = rect(pn); run(pn, [{ clipPath: whole(r), opacity: 1 }, { clipPath: inset(z.reader, r, 22), opacity: 0 }], S.close, { fill: "both" });
