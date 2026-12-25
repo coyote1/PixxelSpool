@@ -95,9 +95,9 @@ const WIZ = [
   // app password (recommended): advanced control and remote access need it. Not in the Home Assistant app (signed in by Home Assistant)
   { title: "Password", not: "haapp", borrow: "#authtool", enter: () => loadAuth(), get next() { return authSt?.enabled ? "Next" : "Later"; },
     intro: () => wizHead("lock", L("App password (recommended)"), L("Without one, anyone in your network can open PixxelSpool. Advanced control and remote access need it.")) },
-  // advanced control (optional): what it adds, what LAN-only and developer mode cost; "Later" goes on (advWizBody)
+  // advanced control (optional): what it adds, what changes with LAN-only and developer mode; "Later" goes on (advWizBody)
   { title: "Advanced control", when: () => !!printerData?.printers?.length || !["off", undefined].includes(overview?.bambu?.status), get next() { return SET().lan_control === true ? "Next" : "Later"; },
-    html: () => `${wizHead("adv", L("Advanced control (optional)"), L("With it PixxelSpool can also control your printer, not only watch it. You can turn it on or off at any time in the options."))}<div id="wizadv">${advWizBody()}</div>` },
+    wide: true, html: () => `${wizHead("adv", L("Your printer listens to you"), `${esc(L("With advanced control it obeys PixxelSpool directly in your home network, without a cloud and without an account."))}<small class="advopt">${esc(L("Optional, on or off at any time."))}</small>`)}<div id="wizadv">${advWizBody()}</div>` },
   { title: "Home Assistant", borrow: "#hatool", enter: () => { loadHaCfg(); loadSensors(); },
     // "Next" once connected or address and token are entered; it connects and saves the sensors (no separate save)
     ready: () => overview?.ha?.status === "connected" || !!haCfg?.managed || !!($("#haUrl").value.trim() && $("#haToken").value.trim()),

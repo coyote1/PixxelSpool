@@ -51,6 +51,9 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **Einrichtungsassistent:** Schritt für Schritt, zuerst Lager und Drucker. Nach einem Neuladen geht es dort weiter, wo du warst.
 - **Optionen am Handy** zeigen alle sechs Bereiche auf einen Blick, Einkauf, Farben und Statistik passen in jede Breite. „Heute“ zeigt am Handy die zwei wichtigsten Hinweise, den Rest mit einem Tipp.
 - **Feuchte-Grenze des AMS:** Das Feld erklärt sich selbst. Leer heißt, das geladene Material entscheidet.
+- **Vier Drucker und mehr:** Zugeklappte Druckerkarten sind jetzt kompakt: Fortschritt, Restzeit und alle Rollen auf wenigen Zeilen. So passen alle auf den Bildschirm.
+- **Erweiterte Steuerung neu erklärt:** was du ohne Cloud gewinnst und was sich ändert, auf einen Blick, im Assistenten und in den Optionen.
+- **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt ein Fehler: mit zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
 - **Objekte überspringen** geht auch am A1.

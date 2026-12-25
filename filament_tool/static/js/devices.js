@@ -1,15 +1,51 @@
 // Devices and connections, Bambu Lab printers
 // ------------------------------------------------------------ direct printer connection (Bambu Lab MQTT)
-const BBSTATE = { connected: "✓ connected", error: "Error", off: "not set up" };
 // Printers: list with on/off, edit and remove; the form adds a new one or edits one (bbEdit = "new" or id).
 let bbCfg = { printers: [] }, bbEdit = null;
 async function loadBambuCfg() {
   try { bbCfg = await api("api/bambu/config"); } catch (e) { return; }
   drawBambuCfg();
 }
-function bbStatus(p) {
-  const st = p.state || {};
-  return !p.on ? L("switched off") : st.offline && st.seen ? `${L("Printer offline")} · ${L("last seen {0}", seenAt(st.seen))}` : L(BBSTATE[st.status] || st.status || "–") + (st.detail && st.status === "error" ? " · " + tr(st.detail) : "");
+// how a printer stands, in a few words of its own instead of the error of the network (that one is in the log):
+// {k: ok | off (not there, nothing is broken) | bad (it answers, but does not let PixxelSpool in) | wait | none (switched off here), t, help}
+function bbState(p) {
+  const st = p.state || {}, d = String(st.detail || "");
+  if (!p.on) return { k: "none", t: L("Not in use") };
+  if (st.status === "connected") return { k: "ok", t: L("Connected") };
+  if (st.status !== "error" && !st.offline) return { k: "wait", t: L("Connecting …") };
+  if (st.offline) return { k: "off", t: L("Not reachable"), again: true, help: [st.seen ? L("last seen {0}", seenAt(st.seen)) : "",
+    L("Is it switched on? Then PixxelSpool connects by itself."),
+    L("If not: is it in the same network, and does it still have this address? You find it in the printer's network settings.")] };
+  if (/^Printer at .+ not reachable/.test(d)) return { k: "bad", t: L("Connection refused"), again: true,
+    help: [L("There is a device at this address, but it does not accept the connection."), L("Perhaps the printer has a new address. You find it in the printer's network settings.")] };
+  if (d === "Wrong access code" || d === "Access code rejected") return { k: "bad", t: L("Wrong access code"),
+    help: [L("The code on the printer may have changed. You find it in the printer's network settings."), L("Enter it here under “Edit”.")] };
+  if (/^Access denied/.test(d)) return { k: "bad", t: L("Access denied"), again: true, help: [L("Check LAN-only mode and developer mode on the printer.")] };
+  if (d === "No response from the printer") return { k: "bad", t: L("No answer"), again: true,
+    help: [L("The printer is there, but it does not answer. Switching it off and on again often helps.")] };
+  return { k: "bad", t: L("Not connected"), again: true, help: [tr(d)] };
+}
+// its sign: a shape for each state, not only a color
+const BBSIGN = { ok: '<circle class="f" cx="8" cy="8" r="7"/><path d="m5 8.2 2.1 2.1 4-4.3"/>', off: '<circle cx="8" cy="8" r="6"/><path d="M3.8 3.8l8.4 8.4"/>',
+  bad: '<path class="f" d="M8 1.5 15.2 14.2H.8z"/><path d="M8 6v3.6M8 11.9h.01"/>', wait: '<circle cx="8" cy="8" r="6" stroke-dasharray="2.5 2.2"/>', none: '<circle cx="8" cy="8" r="6"/>' };
+const bbSign = (k) => `<svg class="bbsign ${k}" viewBox="0 0 16 16" aria-hidden="true">${BBSIGN[k]}</svg>`;
+const bbTry = new Set();        // printers just asked to connect again
+const bbHelp = (p, s) => !s.help ? "" : `<div class="bbhelp">${s.help.filter(Boolean).map((t) => `<p>${esc(t)}</p>`).join("")}
+  ${s.again ? `<button type="button" class="small" data-bbagain${bbTry.has(p.id) ? " disabled" : ""}>${L(bbTry.has(p.id) ? "Connecting …" : "Connect again")}</button>` : ""}</div>`;
+async function bbAgain(pid) {
+  if (bbTry.has(pid)) return;
+  bbTry.add(pid); drawBambuCfg();
+  const now = () => (bbCfg.printers || []).find((p) => p.id === pid);
+  try {
+    await api(`api/bambu/printers/${encodeURIComponent(pid)}/on`, { method: "POST", body: { on: true } });      // switched on again: its connection starts anew at once
+    for (let i = 0; i < 5 && now()?.state?.status !== "connected"; i++) {
+      await new Promise((ok) => setTimeout(ok, 2000));
+      bbCfg = await api("api/bambu/config");
+    }
+    if (now()) toast(now().state?.status === "connected" ? L("Printer connected") : `${now().name}: ${bbState(now()).t}`);
+  } catch (e) { toast(tr(e.message)); }
+  bbTry.delete(pid); drawBambuCfg(); refresh();
+  if (document.activeElement === document.body) [...document.querySelectorAll("#bbList li")].find((li) => li.dataset.pid === pid)?.querySelector("[data-bbagain]")?.focus({ preventScroll: true });
 }
 const bbOpen = new Set();       // printers unfolded in the options
 // ------------------------------------------------------------ Options › Devices and connections: a card per device with its
@@ -32,9 +68,9 @@ function drawDevs() {
   const g = $("#devgrid"); if (!g || !overview) return;
   const ps = bbCfg.printers || [], wr = wrData?.readers || [], r = overview.reader || {}, ha = overview.ha || {}, ctl = SET().lan_control === true;
   const card = (k, pic, name, sub, st, cls) => `<button type="button" class="devcard" data-dev="${esc(k)}"><span class="devpic">${pic}</span><span class="devtx"><b>${esc(name)}</b><small>${esc(sub)}</small></span>${st ? `<span class="rtag ${cls}">${esc(st)}</span>` : ""}</button>`;
-  const prn = ps.map((p) => { const s = p.state || {}, live = (printerData?.printers || []).find((x) => x.id === p.id);
+  const prn = ps.map((p) => { const s = bbState(p), live = (printerData?.printers || []).find((x) => x.id === p.id);
     return card("prn:" + p.id, printerPic(p), p.name, [p.model && p.model !== p.name ? p.model : "", ctl && live?.connected && !live.locked ? L("Can be controlled") : "", (SET().plugs || {})[p.id] ? L("Plug") : ""].filter(Boolean).join(" · ") || L("Printer"),
-      !p.on ? L("switched off") : s.status === "connected" ? L("connected") : s.status === "error" ? L("Error") : L("disconnected"), !p.on ? "" : s.status === "connected" ? "ok" : "bad"); });
+      s.t, { ok: "ok", bad: "bad" }[s.k] || ""); });
   const wl = wr.map((x) => { if (x.kind === "scale") { const s = scaleState(x); return card("wr:" + x.id, icon("pixxelscale"), x.name, L("Scale and reader"), s.textContent, s.className); }
     if (x.kind === "clock") { const s = clockState(x); return card("wr:" + x.id, icon("pixelclock"), x.name, L("Display"), s.textContent, s.className); }
     return card("wr:" + x.id, icon("nfc"), x.name, [L("Wireless reader"), x.battery != null ? L("Battery {0} %", x.battery) : ""].filter(Boolean).join(" · "),
@@ -73,12 +109,12 @@ function drawBambuCfg() {
   const all = bbCfg.printers || [], ps = devOne.startsWith("prn:") && !wiz.open ? all.filter((p) => "prn:" + p.id === devOne) : all;
   drawDevs();
   if (!all.length && !bbEdit) bbEdit = "new";
-  $("#bbList").innerHTML = ps.map((p) => `<li data-pid="${esc(p.id)}"><details class="ordrow"${bbOpen.has(p.id) || ps.length < all.length || devOne ? " open" : ""}><summary><span class="bbpic">${printerPic(p)}</span><span><b>${esc(p.name)}</b>${p.model && p.model !== p.name ? ` <span class="sub">${esc(p.model)}</span>` : ""}
-      <small class="ohint">${esc(bbStatus(p))} · ${esc(p.ip)}</small></span>${CHEV}</summary>
-      <div class="ordbody"><label class="ordline tgl"><span>${L("Use this printer")}</span><input type="checkbox" role="switch" data-bbon ${p.on ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>
+  $("#bbList").innerHTML = ps.map((p) => { const s = bbState(p); return `<li data-pid="${esc(p.id)}"><details class="ordrow"${bbOpen.has(p.id) || ps.length < all.length || devOne ? " open" : ""}><summary><span class="bbpic">${printerPic(p)}</span><span><b>${esc(p.name)}</b>${p.model && p.model !== p.name ? ` <span class="sub">${esc(p.model)}</span>` : ""}
+      <small class="ohint bbst">${bbSign(s.k)}<span>${esc(s.t)}</span><span class="bbip">${esc(p.ip)}</span></small></span>${CHEV}</summary>
+      <div class="ordbody">${bbHelp(p, s)}<label class="ordline tgl"><span>${L("Use this printer")}</span><input type="checkbox" role="switch" data-bbon ${p.on ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>
       <div class="actions"><button class="small" data-bbedit>${L("Edit")}</button><button class="small" data-bbpic>${L("Change picture")}</button>${p.image ? `<button class="small" data-bbstd>${L("Standard picture")}</button>` : ""}<button class="small danger" data-bbdel>${L("Remove")}</button></div>
       ${p.firmware ? `<div class="ordline nowiz"><span>${L("Firmware")}</span><span class="fwver">${esc(p.firmware.now)}${p.firmware.new ? `<small class="ohint">${esc(L("Newer: {0}", p.firmware.new))}${p.firmware.asof ? " · " + esc(L("as of {0}", dateShort(p.firmware.asof))) : ""}</small>` : ""}</span></div>` : ""}
-      ${devLines(p)}<div class="ordline habline nowiz" data-habfor="${esc(p.id)}" hidden></div></div></details></li>`).join("");
+      ${devLines(p)}<div class="ordline habline nowiz" data-habfor="${esc(p.id)}" hidden></div></div></details></li>`; }).join("");
   $("#bbList").hidden = !ps.length;
   drawHab();
   $("#bbList").querySelectorAll("li").forEach((li) => {
@@ -88,6 +124,7 @@ function drawBambuCfg() {
       try { bbCfg = await api(`api/bambu/printers/${encodeURIComponent(p.id)}/on`, { method: "POST", body: { on: e.target.checked } }); } catch (err) { toast(tr(err.message)); }
       setTimeout(loadBambuCfg, 1500); drawBambuCfg(); setTimeout(refresh, 1500);
     };
+    const again = li.querySelector("[data-bbagain]"); if (again) again.onclick = () => bbAgain(p.id);
     li.querySelector("[data-bbpic]").onclick = () => pickPrinterPic(p);
     const std = li.querySelector("[data-bbstd]");
     if (std) std.onclick = async () => { await api(`api/printer/${encodeURIComponent(p.id)}/image`, { method: "DELETE" }); await loadBambuCfg(); loadPrinter(); };
@@ -153,7 +190,10 @@ $("#bbSave").onclick = async () => {
     const s = r.summary || {}, j = s.job || {};
     $("#bbOut").innerHTML = `<p class="sub">✓ ${L("Connected. {0} AMS with {1} slots", s.ams_units || 0, s.trays || 0)}${s.nozzle ? ` · ${L("Nozzle")} ${esc(s.nozzle)}` : ""}${j.state ? ` · ${L("Status: {0}", esc(j.state))}` : ""}${j.name ? ` · ${esc(j.name)}` : ""}</p>`;
     bbEdit = null; bbCfg = { printers: r.printers }; drawBambuCfg(); setTimeout(loadBambuCfg, 2000); setTimeout(loadPrinter, 2500);
-  } catch (e) { $("#bbOut").innerHTML = `<p class="sub"><b>${L("Not connected:")}</b> ${esc(e.message)}</p>`; }
+  } catch (e) {      // "… not reachable (No route to host)": the words of the system in brackets help nobody here, the log has them
+    const ip = $("#bbIp").value.trim(), why = ip && e.message.includes(ip) ? e.message.replace(/\s*\([^()]*\)$/, "") : e.message;
+    $("#bbOut").innerHTML = `<p class="sub"><b>${L("Not connected:")}</b> ${esc(why)}</p>`;
+  }
   b.disabled = false; b.textContent = L("Test connection and save");
 };
 fillBbForm(null);

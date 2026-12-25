@@ -206,3 +206,9 @@
 .nfpill svg { width: 17px; height: 17px; fill: none; stroke: var(--c, #ff8a4c); stroke-width: 2.4; stroke-linecap: round; }
 .nfpush { position: absolute; right: 18px; top: 18px; display: flex; align-items: center; gap: 11px; padding: 10px 18px 10px 11px; border-radius: 18px; background: #f3f3f7; color: #14151a; box-shadow: 0 10px 30px #0006; } .nfpush img { width: 36px; height: 36px; border-radius: 9px; } .nfpush span { display: grid; line-height: 1.25; } .nfpush small { font-size: 12px; color: #6b6e7a; } .nfpush b { font-size: 15px; }
 @media (max-width: 560px) { .nfpill { height: 30px; padding: 0 12px; font-size: 14px; } .nfpush { right: 10px; top: 10px; padding: 7px 13px 7px 8px; gap: 8px; border-radius: 14px; } .nfpush img { width: 28px; height: 28px; border-radius: 7px; } .nfpush b { font-size: 13.5px; } .nfpush small { font-size: 11px; } }
+:is(.npic, .bento .bn.haspic)[data-np="sounds"] { background: radial-gradient(110% 120% at 80% 0, #7a4bd8 0, transparent 60%), linear-gradient(160deg, #2b2a5e, #141730 70%); }
+.np-hit { fill: none; stroke: #fff; stroke-width: 2.5; opacity: 0; }
+.np-bar.on { animation: npbar 5s calc(var(--n) * .42s) ease-out infinite; } .np-bar.on .np-hit { animation: nphit 5s calc(var(--n) * .42s) ease-out infinite; }
+svg.still .np-bar, svg.still .np-hit { animation: none; } .npic .np-bar { cursor: pointer; } .np-bar:focus { outline: 0; } .np-bar:focus-visible > rect:first-child { stroke: #fff; stroke-width: 4; }
+@keyframes npbar { 0%, 14%, 100% { transform: none; filter: none; } 1.5% { transform: translateY(3px) scale(.97); filter: brightness(1.45); } }
+@keyframes nphit { 0% { transform: scale(.3); opacity: .9; } 14%, 100% { transform: scale(2); opacity: 0; } }

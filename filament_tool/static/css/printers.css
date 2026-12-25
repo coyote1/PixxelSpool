@@ -29,3 +29,13 @@
 #jobprint .jobblock > b { font-size: 16px; }
 #jobprint.warn { border-color: color-mix(in srgb, var(--warn) 55%, var(--line)); box-shadow: inset 4px 0 0 var(--warn); }
 .jobblock + .jobblock { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+/* four printers and more: a folded card is a head, one slim bar and its spools in one line, so all of them fit on the screen */
+.printer.dense .pcard:not(.open) { padding-top: 9px; padding-bottom: 10px; }
+.printer.dense .pcard:not(.open) .printerpic { width: 40px; height: 40px; }
+.printer .pminislim { margin-top: 8px; cursor: pointer; }
+.pminislim > .dbar { display: block; height: 4px; margin: 0 0 6px; border-radius: 99px; background: var(--lg-track); overflow: hidden; }
+.pminislim > .dbar > i { display: block; height: 100%; border-radius: inherit; background: var(--good); }
+.pminislim > div { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.pminislim b { color: var(--ink); font-weight: 600; }
+.pdots { display: flex; flex-wrap: wrap; gap: 6px 9px; margin-top: 9px; cursor: pointer; }
+.pdots .amsdots { gap: 3px; } .pdots .swatch { width: 11px; height: 11px; }

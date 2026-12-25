@@ -151,15 +151,15 @@ function amsDry(pid, u, us) {
 // each AMS unit (AMS 1, AMS HT …) in its own frame: a head with its humidity, folded a row of color dots;
 // folds on its own, remembered per printer and unit (unset: open in an open card and the AMS card, folded in a folded card)
 let amsUnitOpen = {};
+const trayDot = (t) => isEmptyTray(t) ? '<span class="swatch none"></span>' : t.spool ? sw(t.spool)
+  : t.color && !/^#?0{6}00$/i.test(t.color) ? sw(t.color.slice(0, 7)) : '<span class="swatch unknown"></span>';
 try { amsUnitOpen = JSON.parse(pref("amsUnits", "{}")) || {}; } catch (e) {}
 function amsUnits(ts, dflt) {
   return [...new Set(ts.map(unitOf))].map((u) => {
     const us = ts.filter((t) => unitOf(t) === u), key = `${us[0].printer}|${u}`, open = amsUnitOpen[key] ?? dflt;
     const used = us.filter((t) => !isEmptyTray(t)).length;
-    const dot = (t) => isEmptyTray(t) ? '<span class="swatch none"></span>' : t.spool ? sw(t.spool)
-      : t.color && !/^#?0{6}00$/i.test(t.color) ? sw(t.color.slice(0, 7)) : '<span class="swatch unknown"></span>';
     return `<div class="amsunit ${open ? "open" : ""}" data-unit="${esc(key)}">
-      <div class="amsuh" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(tr(u))}</b>${amsHum(us)}${amsDry(us[0].printer, u, us)}<span class="amsgap"></span><span class="amsdots" aria-hidden="true">${us.map(dot).join("")}</span><span class="sub amsn">${T("amsSummary", used)}</span><span class="chev">›</span></div>
+      <div class="amsuh" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(tr(u))}</b>${amsHum(us)}${amsDry(us[0].printer, u, us)}<span class="amsgap"></span><span class="amsdots" aria-hidden="true">${us.map(trayDot).join("")}</span><span class="sub amsn">${T("amsSummary", used)}</span><span class="chev">›</span></div>
       <ul>${us.map((t) => amsItem(t, true)).join("")}</ul></div>`;
   }).join("");
 }
@@ -174,6 +174,11 @@ function pams(p, cardOpen) {
   const ts = (overview?.ams || []).filter((t) => !isExt(t) && t.printer === p.id);
   if (!p.connected || !amsInPrinter() || !ts.length) return "";
   return `<div class="ams open pext pextnew pams">${amsUnits(ts, cardOpen)}</div>`;
+}
+// four printers and more: the folded card shows all spools in one line, a gap between the units
+function pdots(p) {
+  const ts = (overview?.ams || []).filter((t) => t.printer === p.id && (isExt(t) ? extShown(t) && t.spool : amsInPrinter()));
+  return p.connected && ts.length ? `<div class="pdots" aria-hidden="true">${[...new Set(ts.map(unitOf))].map((u) => `<span class="amsdots">${ts.filter((t) => unitOf(t) === u).map(trayDot).join("")}</span>`).join("")}</div>` : "";
 }
 document.addEventListener("click", (e) => {
   const h = e.target.closest(".amsuh"); if (!h || e.target.closest(".amsdry")) return;   // a tap on the drying icon shows its note

@@ -169,11 +169,7 @@
 .qstep input:focus { border-color: var(--accent); background: var(--card); outline: none; }
 .qstep .qsbtn { width: 34px; height: 34px; min-width: 0; min-height: 0; border-radius: 99px; font-size: 18px; line-height: 1; padding: 0; display: grid; place-items: center; }
 .qstep .qsbtn[hidden] { display: grid; visibility: hidden; }
-/* the costs of advanced control outside the setup assistant (guide, question when switching on) */
-.dlg .advcost li { background: var(--wiz-chip, var(--card2, rgba(127,127,127,.12))); text-align: left; }
-.lanask .advh { text-align: left; }
-.advback { margin: 10px 2px 0; text-align: left; }
-/* the guide on a wide screen: what it costs on the left, the steps on the right (no scrolling) */
+/* the guide on a wide screen: what changes on the left, the steps on the right (no scrolling) */
 @media (min-width: 900px) {
   .dlg.advguidedlg { width: min(1040px, calc(100vw - 48px)); max-width: none; }
   .advguide .advcols { display: grid; grid-template-columns: 1fr 1.25fr; gap: 28px; align-items: start; }

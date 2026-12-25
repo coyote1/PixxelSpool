@@ -250,9 +250,10 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="tool" id="lanopts">
       <h3>Advanced control</h3>
           <div class="optcard">
-            <div class="optrow"><span>Use advanced control<small class="ohint">Only for printers in LAN-only mode with developer mode. PixxelSpool can then do more, e.g. read AMS slots again. The Bambu Handy app and the cloud don't work in this mode.</small><button type="button" class="linkbtn advlink" data-advguide>How to turn it on</button></span><label class="tgl"><input type="checkbox" role="switch" id="lanctl" aria-label="Advanced control"><span class="tglui" aria-hidden="true"></span></label></div>
+            <div class="optrow"><span>Use advanced control<small class="ohint">Your printer then obeys PixxelSpool directly in your home network. It needs LAN-only mode and developer mode.</small><button type="button" class="linkbtn advlink" data-advguide>How to turn it on</button></span><label class="tgl"><input type="checkbox" role="switch" id="lanctl" aria-label="Advanced control"><span class="tglui" aria-hidden="true"></span></label></div>
             <div id="lanprn" class="lanprn" hidden></div>
           </div>
+          <div id="advinfo" class="advinfo"></div>
     </div>
     <div class="tool" id="vpopts">
       <h3>Virtual printer <span class="badge alpha" title="Alpha: for experienced users">α Alpha</span></h3>
@@ -729,6 +730,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
 <div id="wizard" hidden>
   <div class="wizbox" role="dialog" aria-modal="true" aria-labelledby="wizstep">
     <div class="wiztop">
+      <div class="wizside"><button class="ghost" id="wizback">Back</button></div>
       <div class="wizhead"><img class="logo" src="static/logo.svg?v=5" alt=""><span class="sub" id="wizstep"></span></div>
       <button type="button" class="helpq wizhelp" id="wizhelp" aria-label="Help and examples" title="Help and examples" hidden>?</button>
       <button class="wiztheme" id="wiztheme" aria-label="Light or dark" title="Light or dark">
@@ -740,7 +742,6 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     </div>
     <div id="wizbody"></div>
     <div class="wizfoot">
-      <div class="wizside"><button class="ghost" id="wizback">Back</button></div>
       <div class="wizdots" id="wizdots"></div>
     </div>
     <div class="wiznext"><button class="primary" id="wiznext">Next</button></div>

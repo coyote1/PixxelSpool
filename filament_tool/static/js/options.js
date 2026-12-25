@@ -2,6 +2,7 @@
 // ------------------------------------------------------------ options: categories, search, collapsible sections
 // Simple 24px stroke icons (drawn for PixxelSpool), used in the options navigation and section titles.
 const ICONS = {
+  sound: '<path d="M4 9.5v5h3.4L12 18.5v-13L7.4 9.5z"/><path d="M15.2 9.2a4 4 0 0 1 0 5.6M17.8 6.6a7.6 7.6 0 0 1 0 10.8"/>',
   phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="3"/><path d="M10.5 18.5h3"/>',
   box: '<path d="M11 3.6a2 2 0 0 1 2 0l6.5 3.7a2 2 0 0 1 1 1.7v6a2 2 0 0 1-1 1.7L13 20.4a2 2 0 0 1-2 0l-6.5-3.7a2 2 0 0 1-1-1.7V9a2 2 0 0 1 1-1.7z"/><path d="m4 8.2 8 4.5 8-4.5M12 12.7v7.8"/>',
   printer: '<rect x="3.5" y="3" width="17" height="18" rx="3.5"/><path d="M3.5 7.5h17M12 7.5v3.5M8 16.5h8"/><path d="M10.5 11h3"/>',

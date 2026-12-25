@@ -375,7 +375,13 @@ const NP_PIX = { 0: [7, 5, 5, 5, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: 
 const npDots = (list, col) => list.map(([x, y, c]) => `<rect x="${166.5 + x * 9.5}" y="${60.5 + y * 9.5}" width="8" height="8" rx="2" fill="${c || col}"/>`).join("");
 const npWord = (t, x, y, col) => npDots([...t].flatMap((ch, i) => NP_PIX[ch].flatMap((row, r) => [4, 2, 1].flatMap((bit, c) => row & bit ? [[x + i * 4 + c, y + r]] : []))), col);
 const npRing = (col) => npDots([[2, 0], [3, 0], [4, 0], [1, 1], [5, 1], [0, 2], [3, 2, "#b9bcc6"], [6, 2], [0, 3], [2, 3, "#b9bcc6"], [4, 3, "#b9bcc6"], [6, 3], [0, 4], [3, 4, "#b9bcc6"], [6, 4], [1, 5], [5, 5], [2, 6], [3, 6], [4, 6]], col);
+// the bars of the new sounds: name, color, place in the little tune
+const NP_BARS = [["place", "#5b7cff", 0], ["ok", "#38b6ff", 1], ["weigh", "#2fd0b5", 2], ["note", "#ffc53d", 3], ["done", "#ff7eb0", 4], ["err", "#8d90a3", 0]];
+const npBarName = (k) => ({ ok: L("Recognized"), weigh: L("Weighed"), place: L("In its place"), done: L("Print finished"), note: L("Notice"), err: L("Not possible") })[k];
 const NEWS_PICS = {
+  sounds: () => `<path d="M116 62 524 82M116 142 524 124" stroke="#ffffff3a" stroke-width="5" stroke-linecap="round"/>${NP_BARS.map(([k, c, n], i) => {
+    const h = 138 - i * 13, x = 122 + i * 67, y = 102 - h / 2;
+    return `<g class="np-bar${k === "err" ? "" : " on"}" style="--n:${n}" data-nsnd="${k}" role="button" tabindex="0" aria-label="${esc(npBarName(k))}"><rect x="${x}" y="${y}" width="52" height="${h}" rx="16" fill="${c}"/><rect x="${x + 7}" y="${y + 7}" width="9" height="${h - 14}" rx="4.5" fill="#ffffff50"/><circle cx="${x + 26}" cy="${y + 16}" r="3.4" fill="#0004"/><circle cx="${x + 26}" cy="${y + h - 16}" r="3.4" fill="#0004"/><circle cx="${x + 26}" cy="102" r="24" class="np-hit"/></g>`; }).join("")}`,
   // a night: dried first, then printed, done in the morning (the sky is the background, css/news.css)
   plan: () => `${[[112, 26], [168, 52], [205, 22], [268, 44], [322, 18], [356, 58], [404, 30], [240, 76], [138, 84]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${0.9 + i % 3 * 0.4}" fill="#fff" opacity="${0.5 + i % 3 * 0.2}"/>`).join("")}
     <path d="M196 34a18 18 0 1 0 17 25 15 15 0 0 1-17-25z" fill="#f4ecd4"/><circle cx="500" cy="76" r="23" fill="#fff1c9"/>
@@ -469,7 +475,12 @@ function newsFilms(root) {
   root.querySelectorAll("[data-npfilm]:empty").forEach((x) => { let v = null; try { v = keep(x, viewer3d(x, { film: true })); } catch (e) { } if (!v) x.outerHTML = `<span class="npico">${icon("layers")}</span>`; });
   root.querySelectorAll("[data-nfilm]:empty").forEach((x) => { let v = null; try { v = keep(x, newsCool(x)); } catch (e) { } if (!v) x.outerHTML = `<span class="npico">${icon("bell")}</span>`; });
 }
-const newsPic = (t) => `<div class="npic" data-np="${esc(npKey(t))}" aria-hidden="true">${NEWS_OWN[npKey(t)] ? NEWS_OWN[npKey(t)] : NEWS_PICS[npKey(t)] ? `<svg viewBox="84 0 472 200">${NEWS_PICS[npKey(t)]()}</svg>` : `<span class="npico">${icon(t.icon)}</span>`}</div>`;
+// a tap on a bar: its sound, and the tune on the picture stops
+function npStrike(bar) {
+  bar.closest("svg").classList.add("still"); orSay(Promise.resolve(beep(bar.dataset.nsnd, true)).catch(() => {}));
+  if (!CALM.matches) bar.animate([{ transform: "none" }, { transform: "translateY(3px) scale(.97)", filter: "brightness(1.5)", offset: 0.12 }, { transform: "none" }], { duration: 520, easing: "ease-out" });
+}
+const newsPic = (t) => `<div class="npic" data-np="${esc(npKey(t))}"${npKey(t) === "sounds" ? "" : ' aria-hidden="true"'}>${NEWS_OWN[npKey(t)] ? NEWS_OWN[npKey(t)] : NEWS_PICS[npKey(t)] ? `<svg viewBox="84 0 472 200">${NEWS_PICS[npKey(t)]()}</svg>` : `<span class="npico">${icon(t.icon)}</span>`}</div>`;
 // the scale in its picture: the spool is hung on, the weight settles like on a real scale, then the print uses it up
 function npWeigh(root) {
   const num = root.querySelector("[data-npg]"), bar = root.querySelector("[data-npb]");
@@ -502,6 +513,9 @@ async function newsWindow(r, seen) {
     // four columns: the last tile takes what is left of its row; if that is more than a row, a small one before it grows
     const cells = tiles.reduce((s, t) => s + ({ hero: 4, big: 2, tall: 2 }[t.size] || 1), 0) % 4, last4 = tiles.length - 1;
     if (tiles[last4]?.size === "big" && cells === 1) { const i = tiles.findIndex((t, k) => !t.size && k < last4); if (i >= 0) tiles[i] = { ...tiles[i], size: "big" }; }
+    // an odd number of small ones would leave a hole beside a wide one: then a small one goes last and takes the rest
+    const lone = tiles.filter((t) => !t.size).length % 2 && tiles[last4]?.size ? tiles.map((t) => !t.size).lastIndexOf(true) : -1;
+    if (lone >= 0) tiles.push(...tiles.splice(lone, 1));
     const end = tiles[last4] || {};
     const tile = (t, i) => {
       const film = t.size && NEWS_OWN[npKey(t)], pic = t.size && (film || NEWS_PICS[npKey(t)]);      // the larger ones show their moving picture, the small ones their icon
@@ -523,9 +537,11 @@ async function newsWindow(r, seen) {
     const nx = dlg.querySelector(".newsx"); nx.onclick = () => dlg.querySelector("[data-dok]").click(); nx.focus({ preventScroll: true });
     dlg.addEventListener("click", (e) => {
       if (e.target.closest("[data-nback]")) return back();
+      const bar = e.target.closest(".npic [data-nsnd]"); if (bar) return npStrike(bar);
       const go = e.target.closest("[data-nt], [data-nto]"); if (go) open(+(go.dataset.nt ?? go.dataset.nto), go.dataset.nt != null);
     });
-    dlg.addEventListener("keydown", (e) => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && dlg.classList.contains("one")) { e.preventDefault(); open(step(last, d)); } });
+    dlg.addEventListener("keydown", (e) => { const bar = [" ", "Enter"].includes(e.key) && e.target.closest?.(".npic [data-nsnd]"); if (bar) { e.preventDefault(); e.stopPropagation(); return npStrike(bar); }
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && dlg.classList.contains("one")) { e.preventDefault(); open(step(last, d)); } });
     // from one topic to the next, round and round (only those with details)
     const step = (i, d) => { do i = (i + d + tiles.length) % tiles.length; while (!tiles[i].more); return i; };
     // one topic; without its number only as a blank that takes the same room: the window is as high as the longest topic

@@ -16,7 +16,7 @@ $("#lanctl").onchange = async () => {
       + (hostKind() === "haapp" ? " " + L("In the Home Assistant app you can instead switch off direct access in the app's configuration: then only Home Assistant's sidebar opens PixxelSpool.") : ""));
   }
   if (on && !await askConfirm(`${esc(L("Advanced control needs LAN-only mode and developer mode on the printer."))}</p>
-    ${advCostsHtml()}
+    ${advChangesHtml()}
     <p>${advPathLines()}</p>
     <p class="liab">${esc(L("PixxelSpool then sends commands straight to your printer: temperatures, fans, axes, loading and unloading. Bambu does not officially support this. Use at your own risk; we accept no liability for damage to the printer, accessories or prints."))}`,
     { html: true, cls: "lanask", title: L("Turn on advanced control?"), ok: L("Turn on") })) { $("#lanctl").checked = false; return; }
@@ -25,6 +25,7 @@ $("#lanctl").onchange = async () => {
 // advanced control on: each printer with what it allows, read from its own status (nothing is sent)
 function drawLanPrinters() {
   const box = $("#lanprn"); if (!box) return;
+  drawAdvInfo();
   const ps = printerData?.printers || [];
   box.hidden = SET().lan_control !== true || !ps.length;
   if (box.hidden) return;

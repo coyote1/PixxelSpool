@@ -116,10 +116,15 @@ function jobTiles(p) {
 }
 // a printer that is switched off: when it was last there
 const seenAt = (ts) => { const d = new Date(ts * 1000); return `${d.getFullYear() === new Date().getFullYear() ? fmtDayShort(d) : fmtDay(d)} ${fmtTime(d)}`; };
-function pmini(p) {
-  if (!p.connected) return p.offline && p.seen ? "" : p.status === "error" && p.detail ? `<div class="sub">${esc(tr(p.detail))}</div>` : "";
+function pmini(p, dense = false) {
+  if (!p.connected) { const b = bbState({ on: p.status !== "off", state: p }); return b.k === "bad" && b.help?.[0] ? `<div class="sub">${esc(b.help[0])}</div>` : ""; }      // switched off: its state says it all
   if (!PACTIVE.includes(p.state)) return "";
   const j = (overview?.jobs || []).find((x) => x.printer === p.id && x.active);
+  if (dense) {
+    const pct = p.progress != null ? Math.max(0, Math.min(100, Math.round(p.progress))) : null, m = p.remaining_min;
+    if (pct == null) return "";
+    return `<div class="pmini pminislim"><span class="dbar"><i style="width:${pct}%"></i></span><div><b>${pct} %</b>${m != null ? `<span>${esc(L("{0} left", fmtMin(m)))} · ${esc(fmtTime(new Date(Date.now() + m * 60000)))}</span>` : ""}</div></div>`;
+  }
   const bad = j ? j.rows.filter((r) => r.state === "tight" || r.state === "short").length : 0;
   return `<div class="pmini pminitiles">${jobTiles(p)}${bad ? `<p class="sub pminiwarn">⚠︎ ${L("Filament running low")}</p>` : ""}</div>`;
 }
@@ -152,7 +157,7 @@ async function pickPrinterPic(p) {
   inp.click();
 }
 // what it is doing, in words
-const printerState = (p) => !p.connected ? p.offline ? L("Printer offline") : tr(p.status === "off" ? p.detail || "off" : "not connected")
+const printerState = (p) => !p.connected ? p.status === "off" ? tr(p.detail || "off") : bbState({ on: true, state: p }).t
   : p.job_done_old && (p.state === "finish" || p.state === "failed") ? L("Ready") : tr(p.state_text);      // hidden: the printer is just ready
 // its plug in Home Assistant and its light (not while it prints: no switching off by accident)
 function printerSwitches(p, lamp = true) {
@@ -187,7 +192,7 @@ document.addEventListener("click", async (e) => {
   } catch (err) { if (err) toast(err.message); } finally { b.disabled = false; }
 });
 function drawPrinter() {
-  const el = $("#printer"), list = printersShown(), multi = (printerData?.printers || []).length > 1;
+  const el = $("#printer"), list = printersShown(), multi = (printerData?.printers || []).length > 1, dense = list.length > 3;
   el.hidden = !list.length;
   // keep the camera nodes alive across redraws (moving them does not interrupt the stream)
   if (!cam.back && overview && printerData && PIP_ROOM.matches) { cam.back = true; const id = pipKept(); if (id && printerData.printers?.some((p) => p.id === id) && (SET().camera || "off") !== "off") camPip(id); }   // still there after a reload
@@ -196,16 +201,16 @@ function drawPrinter() {
   tg.remove(); box.remove();
   if (el.hidden) { el.innerHTML = ""; el.append(tg); if (!big) el.append(box); else camBig(false); strip.draw(); return syncCam(); }
   const open = shownPrinter();
-  el.classList.toggle("multi", multi);
+  el.classList.toggle("multi", multi); el.classList.toggle("dense", dense);
   // only what changed is replaced: a new card with every message of the printer made an open note flash (hover starts anew)
-  el.querySelectorAll(".phead, .pminitiles, button, li, details").forEach((n) => { n.onclick = n.ontoggle = null; });
+  el.querySelectorAll(".phead, .pminitiles, .pminislim, .pdots, button, li, details").forEach((n) => { n.onclick = n.ontoggle = null; });
   patchHtml(el, list.map((p) => {
     const isOpen = open && p.id === open.id;
     const title = multi ? esc(p.printer_name) + (p.model && p.model !== p.printer_name ? ` <span class="sub">${esc(p.model)}</span>` : "") : `Bambu Lab ${esc(p.model || L("Printer"))}`;
     const pill = p.connected ? `<span class="pill ${pcls(p)}">${esc(printerState(p))}</span>${loudMsgs(p).length ? ` <span class="pill ${msgCls(p)}">${Lp(loudMsgs(p).length, "{0} message", "{0} messages")}</span>` : ""}` : `<span class="pill">${esc(printerState(p))}</span>${p.offline && p.seen ? `<div class="sub">${esc(L("last seen {0}", seenAt(p.seen)))}</div>` : ""}`;
     return `<div class="pcard ${isOpen ? "open" : ""} ${p.connected ? "" : "off"}" data-pid="${esc(p.id)}">
       <div class="phead ${p.connected ? "fold" : ""}">${printerPic(p)}<div class="grow"><b${p.connected ? " " + KEYS : ""}>${title}</b><div>${pill}</div></div>${printerSwitches(p, isOpen || !multi)}${p.connected ? `<span class="chev" aria-hidden="true">›</span>` : ""}</div>
-      ${isOpen ? `<div class="pcamslot"></div><div class="pinfo">${pfull(p)}</div>` : pmini(p) + pams(p, false)}</div>`;
+      ${isOpen ? `<div class="pcamslot"></div><div class="pinfo">${pfull(p)}</div>` : dense ? pmini(p, true) + pdots(p) : pmini(p) + pams(p, false)}</div>`;
   }).join(""));
   el.querySelectorAll("select").forEach((s) => { const o = s.querySelector("option[selected]"); if (o && !o.selected) s.value = o.value; });   // a kept list shows the printer's value, not the last pick
   const slot = el.querySelector(".pcard.open .pcamslot");
@@ -213,8 +218,9 @@ function drawPrinter() {
   el.querySelectorAll(".phead.fold").forEach((h) => (h.onclick = (e) => {
     if (e.target.closest("[data-light], [data-plug]")) return;
     const id = h.parentElement.dataset.pid, opening = !h.parentElement.classList.contains("open");
+    // as shownPrinter asks: with only one of several switched on, that one folds like a single printer
     if (multi) { pOpen = opening ? id : ""; setPref("pOpen", pOpen); }
-    else { pSingleOpen = !pSingleOpen; setPref("pSingleOpen", pSingleOpen ? "1" : "0"); }
+    if (list.filter((p) => p.connected).length === 1) { pSingleOpen = opening; setPref("pSingleOpen", opening ? "1" : "0"); }
     if (opening) cam.open = !camOff();   // an unfolded card shows the camera, unless it was closed with its ×
     // the cards take their new height, the unfolded one fades its content in
     const before = new Map([...el.querySelectorAll(".pcard")].map((c) => [c.dataset.pid, c.getBoundingClientRect().height]));
@@ -241,7 +247,7 @@ function drawPrinter() {
     });
   }));
   // the tiles of a folded card open it, like its head
-  el.querySelectorAll(".pminitiles").forEach((t) => (t.onclick = () => t.closest(".pcard")?.querySelector(".phead.fold")?.click()));
+  el.querySelectorAll(".pminitiles, .pminislim, .pdots").forEach((t) => (t.onclick = () => t.closest(".pcard")?.querySelector(".phead.fold")?.click()));
   el.querySelectorAll(".pcheck li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`api/spools/${li.dataset.spool}`))));
   // the × on a finished or failed print: hidden until the next print starts (the server remembers it)
   el.querySelectorAll("[data-jobhide]").forEach((b) => (b.onclick = async (e) => {

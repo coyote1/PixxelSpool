@@ -100,3 +100,11 @@ ul.shop li > select.stsel { margin: 0; }
 .invdups { list-style: none; margin: 10px 0 0; padding: 0; text-align: left; max-height: 40vh; overflow: auto; } .invdups li { padding: 8px 0; border-top: 1px solid var(--line); overflow-wrap: anywhere; } .invdups small { display: block; }
 
 .fwver { text-align: right; font-variant-numeric: tabular-nums; } .fwver .ohint { color: var(--accent-ink); }
+/* how a printer stands: its sign (a shape for each state), a few words, its address; what helps when it is not there */
+.ohint.bbst { display: flex; align-items: center; flex-wrap: wrap; gap: 2px 6px; margin-top: 3px; }
+.bbst > .bbip { color: var(--quiet); font-variant-numeric: tabular-nums; } .bbst > .bbip::before { content: "·"; margin-right: 6px; }
+.bbsign { flex: none; width: 14px; height: 14px; fill: none; stroke: var(--quiet); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.bbsign .f { stroke: none; } .bbsign .f + path { stroke: var(--card, #fff); }
+.bbsign.ok .f { fill: var(--good); } .bbsign.bad .f { fill: var(--bad); }
+.bbhelp { margin: 0 0 8px; padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.bbhelp p { margin: 0 0 6px; line-height: 1.45; color: var(--quiet); } .bbhelp p:last-child { margin: 0; } .bbhelp p::first-letter, .devcard > .rtag::first-letter { text-transform: uppercase; } .bbhelp button { margin: 6px 0 0; }

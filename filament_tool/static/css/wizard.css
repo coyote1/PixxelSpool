@@ -91,11 +91,12 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
 .wizdone .check svg { width: 42px; height: 42px; fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
           stroke-dasharray: 24; animation: wizDraw .45s cubic-bezier(.3,0,.3,1) .45s both; }
 .wizfoot { flex: none; display: flex; justify-content: center; padding: 14px 22px 12px; }
+.wizfoot, .wiznext { transform: none !important; }      /* they stand still when a fold in the step opens or shuts (glideBelow) */
 .wizside { position: absolute; z-index: 3; top: 12px; left: 16px; }
 /* back: a round glass button with the chevron; its word is there for the ones who listen */
-.wizfoot #wizback { position: relative; width: 38px; height: 38px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; font-size: 0; }
-.wizfoot #wizback::before { content: ""; position: absolute; left: 15px; top: 13px; width: 10px; height: 10px; border: solid var(--ink); border-width: 0 0 2.2px 2.2px; border-radius: 1px; transform: rotate(45deg); }
-.wizfoot #wizback::after { content: ""; position: absolute; inset: -4px; }      /* 46px to hit */
+.wiztop #wizback { position: relative; width: 38px; height: 38px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; font-size: 0; }
+.wiztop #wizback::before { content: ""; position: absolute; left: 15px; top: 13px; width: 10px; height: 10px; border: solid var(--ink); border-width: 0 0 2.2px 2.2px; border-radius: 1px; transform: rotate(45deg); }
+.wiztop #wizback::after { content: ""; position: absolute; inset: -4px; }      /* 46px to hit */
 .wizdots { display: flex; justify-content: center; gap: 7px; }
 .wizdots span { width: 7px; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--quiet) 35%, transparent); transition: width .35s cubic-bezier(.22,.8,.26,1), background .35s; }
 .wizdots span.done { background: var(--quiet); opacity: .6; }

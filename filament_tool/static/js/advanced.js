@@ -18,26 +18,57 @@ function advPrinter(x) {
   if (p) return { id: p.id, name: p.printer_name || p.model || p.id, model: p.model || "", locked: !!p.locked, connected: !!p.connected };
   return x && typeof x === "object" ? { id: x.id, name: x.name || x.model || "", model: x.model || "", locked: x.why === ADV_WHY[1] } : null;
 }
-// only what advanced control really unlocks (lanCtl / _ctl_printer): the light and everything else work without it
-const advGains = () => [L("Print files from the print archive again"), L("Pause, resume or cancel a print and change its speed"),
-  L("Set temperatures and fans, move the axes and extrude"), L("AMS: load and unload, read a slot again, tell the printer which spool is in it, start and stop drying")];
-const advCosts = () => [
-  [L("LAN-only mode"), L("The Bambu Handy app no longer works with this printer, prints can't be started from outside your home network and Bambu Lab's print history is not available. In Bambu Studio you add the printer again with its IP address and access code.")],
-  [L("Developer mode"), L("The printer no longer connects to Bambu Cloud. Bambu Lab's authorization check is off: every program in your home network that knows the printer's access code can control it.")],
-  [L("At your own risk"), L("The printer shows a risk notice you have to accept. Bambu Lab means this mode for advanced users who take care of the printer's security themselves.")]];
-// the same list wherever advanced control is explained: setup assistant, the guide and the question when switching it on
-const advCostsHtml = () => `<h4 class="advh">${esc(L("What it costs"))}</h4>
-    <ul class="wizpoints advcost">${advCosts().map(([b, t]) => `<li><b>${esc(b)}</b><span>${esc(t)}</span></li>`).join("")}</ul>
-    <p class="sub advback">${esc(L("You can go back at any time: turn off developer mode and LAN-only mode on the printer, and Bambu Handy and the cloud work as before."))}</p>`;
+// The one text about advanced control, for the setup assistant, the options, the guide and the question when switching it on:
+// what it adds and what changes for it. Only what it really unlocks (ctl_printer, printfiles, planned, CTL_HA); watching,
+// the camera, the AMS slots and the light work without it.
+const ADV_PIC = {
+  cloud: '<path d="M8 6.6A6 6 0 0 1 18.6 10a4 4 0 0 1 1.7 7M16.5 18H7A5 5 0 0 1 6 8.2M4 4l16.5 16.5"/>',
+  again: '<path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20.5 3.5v4.3h-4.3M10.5 9.2v5.6l4.6-2.8z"/>',
+  queue: '<path d="M4 6h9M4 11h5.5M4 16h4"/><circle cx="16" cy="15" r="5"/><path d="M16 12.5V15l1.8 1.2"/>',
+  sofa: ADV_ICO,
+  ams: '<rect x="3" y="7" width="18" height="12" rx="3"/><path d="M7.5 10.5v5M12 10.5v5M16.5 10.5v5M8 3.5v1M12 3.5v1M16 3.5v1"/>',
+  ha: '<path d="M4 11.3a2 2 0 0 1 .7-1.5l6-5.2a2 2 0 0 1 2.6 0l6 5.2a2 2 0 0 1 .7 1.5V18a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18z"/><path d="M12.8 9.5 9.8 13.5h4.4l-3 4"/>',
+  phone: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.8"/><path d="M10.5 18.5h3"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  studio: '<rect x="3" y="4" width="18" height="12.5" rx="2.5"/><path d="M8.5 20.5h7M12 16.5v4"/>',
+  shield: '<path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M12 8v4.5M12 15.5h.01"/>',
+};
+const advPic = (k) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ADV_PIC[k]}</svg>`;
+const advGains = () => [
+  ["cloud", L("Without the cloud"), L("No account needed. Works without internet, too.")],
+  ["again", L("Print again"), L("Straight from the archive, without Bambu Studio.")],
+  ["queue", L("Queue"), L("Prints start at the time you want, freshly dried if you like.")],
+  ["sofa", L("All from the sofa"), L("Pause, speed, temperatures, axes, calibration, skipping parts.")],
+  ["ams", L("AMS under control"), L("Load, unload, dry and read slots again.")],
+  ["ha", L("With Home Assistant"), L("Pause from your dashboard, start the next print with a button.")]];
+const advChanges = () => [
+  ["phone", L("Bambu Handy no longer works with this printer. You have PixxelSpool on your phone instead.")],
+  ["globe", hostKind() === "haapp" ? L("On the go you reach your printer through Home Assistant.") : L("On the go you reach your printer through PixxelSpool's remote access or Home Assistant.")],
+  ["studio", L("In Bambu Studio you connect the printer once more, with its IP address and access code.")],
+  ["shield", L("In developer mode any program in your home network can control it with the access code.")]];
+const advGainsHtml = () => `<ul class="advtiles">${advGains().map(([k, b, t]) => `<li>${advPic(k)}<b>${esc(b)}</b><span>${esc(t)}</span></li>`).join("")}</ul>`;
+const advChangesHtml = () => `<h4 class="advh">${esc(L("What changes"))}</h4>
+    <ul class="advchg">${advChanges().map(([k, t]) => `<li>${advPic(k)}<span>${esc(t)}</span></li>`).join("")}</ul>
+    <details class="advmore"><summary>${esc(L("The details"))}</summary>
+      <p><b>${esc(L("LAN-only mode"))}</b> ${esc(L("The printer no longer connects to Bambu Cloud. Bambu Lab's print history and starting prints through the cloud are not available."))}</p>
+      <p><b>${esc(L("Developer mode"))}</b> ${esc(L("Bambu Lab's authorization check is off. The printer shows a risk notice you have to accept: Bambu Lab means this mode for advanced users who take care of the printer's security themselves. You use it at your own risk."))}</p>
+      <p><b>${esc(L("And back"))}</b> ${esc(L("Turn off both modes on the printer, and Bambu Handy and the cloud work as before."))}</p>
+      <p><b>${esc(L("Without advanced control"))}</b> ${esc(L("You still see everything: prints, camera, AMS and usage. The light can be switched, too."))}</p>
+      ${advWiki()}</details>`;
 const advWiki = () => `<p class="sub advsrc">${esc(L("Source:"))} <a href="${ADV_WIKI}" target="_blank" rel="noopener">Bambu Lab Wiki</a></p>`;
+const advOnLine = () => `<p class="advon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${esc(L("Advanced control is on."))}</p>`;
 function advWizBody() {
-  const on = SET().lan_control === true, ok = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-  return `<h4 class="advh">${esc(L("What PixxelSpool can do with it"))}</h4>
-    <ul class="wizpoints advgain">${advGains().map((t) => `<li>${ok}<span>${esc(t)}</span></li>`).join("")}</ul>
-    ${advCostsHtml()}
-    ${advWiki()}
-    ${on ? `<p class="advon">${ok}${esc(L("Advanced control is on."))}</p>` : ""}
-    <div class="actions advact"><button type="button" data-advguide>${esc(L("Show me how"))}</button></div>`;
+  return `${advGainsHtml()}
+    ${advChangesHtml()}
+    ${SET().lan_control === true ? advOnLine() : `<div class="actions advact"><button type="button" class="primary" data-advguide>${esc(L("Show me how"))}</button></div>`}`;
+}
+// Options › Advanced control: the same text below the switch; once it is on, folded away
+function drawAdvInfo() {
+  const box = $("#advinfo"); if (!box) return;
+  const on = SET().lan_control === true, was = box.querySelector(".advall"), h = advGainsHtml() + advChangesHtml();
+  if (box.dataset.sig === on + LANG + h.length) return;
+  box.dataset.sig = on + LANG + h.length;
+  box.innerHTML = on ? `<details class="advall"${was?.open ? " open" : ""}><summary>${esc(L("What it can do and what changes"))}</summary>${h}</details>` : h;
 }
 // where LAN-only mode is on the printer (wiki, see above), for the risk question behind the option and its printer list
 const advPath = (m) => ({ a: "Settings › LAN Only Mode", p1: "Settings › WLAN › LAN Only Mode", hx: "Settings › LAN Only" })[advGroup(m)] || L("Settings › LAN Only (on some models under WLAN)");
@@ -68,7 +99,7 @@ async function showAdvancedGuide(printer) {
     const on = SET().lan_control === true, n = (i, t) => `<li><span class="bhn">${i}</span><div><p>${t}</p></div></li>`;
     const prn = st.g ? (ADV_STEPS[st.g] || ADV_STEPS.other)() : [];
     const studio = L("Bambu Studio: connect the printer again with its access code (Device › printer list). The printer shows the code where you turned on LAN Only mode.");
-    const opt = on ? `<p class="advon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>${esc(L("Advanced control is on."))}</p>${p?.locked ? `<p class="sub">${esc(L("{0} still refuses commands: check developer mode on the printer.", p.name))}</p>` : ""}`
+    const opt = on ? `${advOnLine()}${p?.locked ? `<p class="sub">${esc(L("{0} still refuses commands: check developer mode on the printer.", p.name))}</p>` : ""}`
       : `<p>${esc(L("Options › Advanced control: turn it on and confirm."))}</p><div class="actions"><button type="button" class="primary" data-advopt>${esc(inWiz() ? L("Turn on advanced control") : L("Open this option"))}</button></div>`;
     return !st.g ? `<p class="sub">${esc(L("Choose your printer model first."))}</p>` : `<h4>${esc(L("On the printer"))}</h4>
       <ol class="phsteps">${prn.map((t, i) => n(i + 1, esc(t))).join("")}${st.g === "other" ? `<li class="advwiki"><span class="bhn">i</span><div><p>${esc(L("The exact steps for each model are in Bambu Lab's guide:"))} <a href="${ADV_WIKI}" target="_blank" rel="noopener">Bambu Lab Wiki</a></p></div></li>` : ""}${n(prn.length + 1, esc(studio))}</ol>
@@ -77,7 +108,7 @@ async function showAdvancedGuide(printer) {
   const pick = `<label class="optrow advmodel"><span>${esc(p ? p.name : L("Printer model"))}</span><select data-advm aria-label="${esc(L("Printer model"))}">
     ${st.g ? "" : `<option value="">${esc(L("Choose"))}</option>`}${ADV_MODELS.map(([k, t]) => `<option value="${k}"${k === st.g ? " selected" : ""}>${esc(t || L("Other model"))}</option>`).join("")}</select></label>`;
   const pr = ask(`<div class="advguide"><p class="sub">${esc(L("Advanced control needs LAN-only mode and developer mode on the printer."))}</p>
-    <div class="advcols"><div class="advcolcost">${advCostsHtml()}</div><div class="advcolsteps">${pick}<div data-advsteps>${steps()}</div>${advWiki()}</div></div></div>`,
+    <div class="advcols"><div class="advcolcost">${advChangesHtml()}</div><div class="advcolsteps">${pick}<div data-advsteps>${steps()}</div></div></div></div>`,
     { block: true, title: L("Turn on advanced control"), cls: "advguidedlg", ok: L("Close"), noCancel: true });
   const dlg = [...document.querySelectorAll(".advguidedlg")].pop();
   dlg.querySelector("[data-advm]").onchange = (e) => { st.g = e.target.value; dlg.querySelector("[data-advsteps]").innerHTML = steps(); };
