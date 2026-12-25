@@ -1885,7 +1885,6 @@
  "Replacement:": "Remplacement :",
  "Replacing files": "Remplacement de fichiers",
  "Report a bug": "Signaler un bug",
- "Report a bug opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.": "« Signaler un bug » ouvre un formulaire sur GitHub avec la version, la plateforme et l’imprimante déjà renseignées. Joins le journal exporté si ça peut aider.",
  "Reserve": "Réserve",
  "Reserve (shelf)": "Réserve",
  "Reserve areas too": "Aussi les réserves",
@@ -5128,5 +5127,7 @@
  "Each plate becomes its own entry in the queue.": "Chaque plateau devient une entrée de la file.",
  "Discount": "Remise",
  "Switch it on while a sale runs: orders then suggest the discounted prices.": "Active-la pendant une promotion : les commandes proposent alors les prix remisés.",
- "What a spool of the line normally costs. Counts wherever a spool has no price of its own.": "Ce que coûte normalement une bobine de la gamme. Compte partout où une bobine n’a pas de prix propre."
+ "What a spool of the line normally costs. Counts wherever a spool has no price of its own.": "Ce que coûte normalement une bobine de la gamme. Compte partout où une bobine n’a pas de prix propre.",
+ "Found a bug?": "Un bug trouvé ?",
+ "Opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.": "Ouvre un formulaire sur GitHub où version, plateforme et imprimante sont déjà remplies. Joins le journal exporté si cela aide."
 }

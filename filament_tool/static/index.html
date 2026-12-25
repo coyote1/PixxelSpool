@@ -474,9 +474,9 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <p class="sub">PixxelSpool messages for troubleshooting, newest first. Access codes, tokens and passwords are redacted, in the export too.</p>
       <div class="optcard"><div class="optrow"><span>Detailed log<small class="ohint">For troubleshooting: also records printer data, reader scans and every change. Switch it off again afterwards.</small></span><label class="tgl"><input type="checkbox" role="switch" id="logdet" aria-label="Detailed log"><span class="tglui" aria-hidden="true"></span></label></div></div>
       <div class="logbar"><div class="seg on-always" id="loglvl"><button data-lvl="">All</button><button data-lvl="WARNING">Warnings and up</button><button data-lvl="ERROR">Error</button></div>
-        <input id="logq" type="search" placeholder="Filter…" aria-label="Filter…" autocomplete="off"><button class="small" id="logreload">Refresh</button><a class="btn small" id="logdl" href="api/logs/download" download>Export</a><a class="btn small bugbtn" href="https://github.com/__PM_REPO__/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Report a bug</a></div>
-      <p class="sub">Report a bug opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.</p>
+        <input id="logq" type="search" placeholder="Filter…" aria-label="Filter…" autocomplete="off"><button class="small" id="logreload">Refresh</button><a class="btn small" id="logdl" href="api/logs/download" download>Export</a></div>
       <div id="logbox" class="logbox"></div>
+      <div class="optcard logbug"><div class="optrow"><span>Found a bug?<small class="ohint">Opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.</small></span><a class="btn small bugbtn" href="https://github.com/__PM_REPO__/issues/new?template=bug_report.yml" target="_blank" rel="noopener">Report a bug</a></div></div>
     </div>
     <div class="tool" id="systool">
       <h3 data-t="sysTitle"></h3>

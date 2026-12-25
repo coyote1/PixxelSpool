@@ -1885,7 +1885,6 @@
  "Replacement:": "Vervanging:",
  "Replacing files": "Bestanden vervangen",
  "Report a bug": "Een bug melden",
- "Report a bug opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.": "Een bug melden opent een formulier op GitHub met versie, platform en printer al ingevuld. Voeg gerust het geëxporteerde logboek toe.",
  "Reserve": "Reserve",
  "Reserve (shelf)": "Reserve",
  "Reserve areas too": "Ook reserves",
@@ -5128,5 +5127,7 @@
  "Each plate becomes its own entry in the queue.": "Elke plaat wordt een eigen regel in de wachtrij.",
  "Discount": "Korting",
  "Switch it on while a sale runs: orders then suggest the discounted prices.": "Zet hem aan zolang een actie loopt: bestellingen stellen dan de prijzen met korting voor.",
- "What a spool of the line normally costs. Counts wherever a spool has no price of its own.": "Wat een rol van de lijn normaal kost. Telt overal waar een rol geen eigen prijs heeft."
+ "What a spool of the line normally costs. Counts wherever a spool has no price of its own.": "Wat een rol van de lijn normaal kost. Telt overal waar een rol geen eigen prijs heeft.",
+ "Found a bug?": "Fout gevonden?",
+ "Opens a form on GitHub with version, platform and printer already filled in. Attach the exported log if it helps.": "Opent een formulier op GitHub waar versie, platform en printer al zijn ingevuld. Voeg gerust het geëxporteerde logboek toe."
 }

@@ -60,7 +60,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Print files with several plates:** when adding one to the queue you choose the plates by their picture, all of them at first; each becomes its own entry. A file sent from Bambu Studio to the virtual printer brings all its plates, too (so far only the first).
 - **Print queue:** each entry is a calm card: what happens next in one line, notes with their button below it, everything else behind “…”.
 - **Choosing a color or spool** for an AMS slot or an unknown tag: a list with the colors and a search instead of a long drop-down.
-- **Windows with something to fill in** (orders, parcels, parts, suppliers, other brands, printers, pixel clock, backup, password) are one calm card with rows: the name at the left, the value at the right. The title stays at the top while you scroll. Prices under Shopping › Settings are kept as soon as you leave the field.
+- **Windows with something to fill in** (orders, parcels, parts, suppliers, other brands, printers, pixel clock, backup, password) are one calm card with rows: the name at the left, the value at the right. The title stays at the top while you scroll. The labels page and stocktaking follow, labels in the dark design, too. Prices under Shopping › Settings are kept as soon as you leave the field.
 - **Search** puts your spools first, then the colors you do not have. A tap opens the color.
 - **The bell** sorts by today, yesterday and earlier. What came several times on one day is one entry.
 - **Texts in all languages** read through: one word for each thing and clearer sentences, above all in Spanish, French and Dutch.

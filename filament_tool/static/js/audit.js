@@ -41,7 +41,7 @@ function auditSpool(sp, here) {
     : st?.kind === "missing" ? `<span class="badge bad">${L("missing")}</span>`
     : st ? `<span class="badge ok">✓ ${st.kind === "misplaced" ? L("found on {0}", esc(st.found_at ?? "")) : L("here")}</span>` : "";
   const btn = sp.ams_slot ? "" : st ? `<button class="small" data-aundo="${sp.id}">${L("Undo")}</button>`
-    : `<button class="small" data-aok="${sp.id}" data-at="${esc(here ?? "")}">${L("It’s here")}</button><button class="small" data-amiss="${sp.id}">${L("Missing")}</button>`;
+    : `<button class="small" data-amiss="${sp.id}">${L("Missing")}</button><button class="small aokbtn" data-aok="${sp.id}" data-at="${esc(here ?? "")}">${L("It’s here")}</button>`;
   return `<li>${sw(sp)}<span class="grow">${title(sp)} <span class="sub">${esc(sp.bambu_no ?? "")}${sp.tray_uid ? "" : " · " + L("no chip")}</span><br>${mark}</span><span class="abtns">${btn}</span></li>`;
 }
 // what the last scan found, with what can be done about it
@@ -107,17 +107,17 @@ function drawAudit() {
   const fwd = lastSlot ? `<button class="primary" id="areport">${L("Evaluate")}</button>`
     : open.length ? `<button id="askip">${L("Skip")}</button>` : `<button class="primary" id="anext">${L("Next")}</button>`;
   box.innerHTML = `<div class="auditnow">
-    <div class="auditprog"><b>${L("Slot {0} of {1}: {2}", audit.idx + 1, n, esc(here ?? "–"))}</b><span class="sub">${L("{0} checked", done)}${audit.unknown ? " · " + L("{0} unknown", audit.unknown) : ""}</span></div>
+    <div class="auditprog"><b class="auditat">${L("Slot {0} of {1}: {2}", audit.idx + 1, n, esc(here ?? "–"))}</b><span class="sub">${L("{0} checked", done)}${audit.unknown ? " · " + L("{0} unknown", audit.unknown) : ""}</span></div>
     <div class="bar"><i style="width:${n ? Math.round((audit.idx + (open.length ? 0 : 1)) / n * 100) : 0}%"></i></div>
-    <ul class="shop audititems">${exp.map((sp) => auditSpool(sp, here)).join("") || `<li class="sub">${L("Nothing should be here.")}</li>`}</ul>
-    <p class="sub">${hint}</p>
+    <p class="sub audithint">${hint}</p>
+    ${exp.length ? `<ul class="shop audititems">${exp.map((sp) => auditSpool(sp, here)).join("")}</ul>` : ""}
     ${lastHtml}
-    <div class="actions">
+    <div class="actions auditgo">
       <button id="aprev" ${audit.idx ? "" : "disabled"}>${L("Back")}</button>
       ${fwd}
       <span class="grow"></span>
-      ${lastSlot ? "" : `<button id="areport">${L("Evaluate now")}</button>`}
-      <button id="astop">${L("Cancel")}</button>
+      ${lastSlot ? "" : `<button id="areport" class="quietbtn">${L("Evaluate now")}</button>`}
+      <button id="astop" class="quietbtn">${L("Cancel")}</button>
     </div></div>`;
   bindAudit();
   // slot complete after a scan or a button: on to the next one by itself (not when only looking back)
