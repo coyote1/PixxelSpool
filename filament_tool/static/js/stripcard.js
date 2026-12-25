@@ -39,7 +39,7 @@
   X.openCard = (id, full = false, fill = null) => {
     X.arrive(); if (!X.phone() && !X.folded()) return;
     const me = ++X.turn, was = X.shown, r0 = was && !el.card.hidden ? rect(el.cardbg) : null, again = was === id && X.full === full, grown = was === id && !again;
-    const old = r0 && !again && !calmOn() ? el.inner.cloneNode(true) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
+    const old = r0 && !again && !calmOn() ? stillCopy(el.inner) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
     const mid = was === id && r0 ? { ring: rect(one(".srring", el.parts)), head: headOf().map(rect), slots: slotsOf(el.parts) } : null;
     const from = X.tapped(), tap = from && el.card.contains(from) ? rect(one(".scv", from)) : null;
     stopAll(); pulled(0); if (was !== id) dropSpool(); else leaving = null;
@@ -62,7 +62,7 @@
       all(".srring, .srdots, svg", b).forEach((e) => { const o = getComputedStyle(e).opacity; run(e, [{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: o }], ease(180)); });
     }
     if (old && !(grown && id === SR_SPOOL)) {      // what was in it before fades out on top
-      dropCam(old); old.inert = true; old.className = "scin gone";
+      old.className = "scin gone";
       old.style.cssText = `position:absolute;left:${px(oldAt.left - R.left)};top:${px(oldAt.top - R.top + pulledBy)};width:${px(oldAt.width)};height:${px(oldAt.height)};max-height:none;pointer-events:none`;
       el.card.append(old); one(".schost", old).scrollTop = scrolled[0]; if (one(".scmid", old)) one(".scmid", old).scrollTop = scrolled[1];
       one(".scgrab", old).style.visibility = "hidden"; if (grown && one(".schead", old)) one(".schead", old).style.visibility = "hidden";
@@ -129,8 +129,6 @@
   };
   // the open card goes: a spool the way its × does it
   X.away = () => (X.shown === SR_SPOOL ? $("#panel .sheetclose")?.click() : X.closeCard());
-  // a copy that fades out never opens a second camera stream
-  const dropCam = X.dropCam = (copy) => all(".pcam img, .camstill", copy).forEach((x) => x.remove());
 
   // ---- the finger: the card follows it, down into the bar, up to all details
   let pull = 0, drag = null;

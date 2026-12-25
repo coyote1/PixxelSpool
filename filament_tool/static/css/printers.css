@@ -4,6 +4,8 @@
 .printer .phead { display: flex; gap: 12px; align-items: center; position: relative; }   /* relative: the light fading out sits there for a moment */
 .printer .printerpic { width: 52px; height: 52px; flex: none; color: var(--ink); }
 .printer .phead b { font-size: 15px; }
+/* what a card showed before it opened or shut fades out at its old place */
+.printer .pcard { position: relative; } .pcwas { position: absolute; inset: 0; pointer-events: none; }
 /* several printers: one tile per printer */
 .printer.multi .pcard { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 14px; margin-bottom: 8px; }
 /* the picture keeps its size folded and unfolded: the card head does not jump */
