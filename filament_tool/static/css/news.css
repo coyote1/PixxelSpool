@@ -35,6 +35,7 @@
 .newsone { display: none; }
 .newsdlg.one .newsover, .newsdlg.one > .actions { display: none; }
 .newsdlg.one .newsone { display: block; padding-bottom: 6px; }
+.newsdlg { position: relative; } .newsdlg.one > .newsold, .newsdlg > .newsold { display: block; position: absolute; z-index: 4; pointer-events: none; } .newsdlg.seen .bento .bn { animation: none; }      /* what was there a moment ago fades out over the new page */
 .nphead { display: flex; align-items: center; gap: 8px; margin: 0 0 14px; } .nphead [data-nback] { margin: 0 auto 0 0; }
 .npstage { display: grid; } .nptopic { grid-area: 1 / 1; min-width: 0; display: flex; flex-direction: column; } .npsize { visibility: hidden; pointer-events: none; } .nptopic > .npic { flex: none; } .nptopic > .npfoot { margin-top: auto; }
 .npcount { font-size: 13px; color: var(--quiet); font-variant-numeric: tabular-nums; margin-right: 4px; }

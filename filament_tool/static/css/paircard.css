@@ -4,16 +4,17 @@
   box-shadow: inset 0 1px 0 var(--lg-hi, transparent), 0 30px 80px rgba(0, 0, 0, .34), 0 6px 18px rgba(0, 0, 0, .12); }
 .pairdlg > .pcx { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 50%; font-size: 20px; line-height: 1; color: var(--quiet); background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: none; z-index: 3; }
 .pairdlg > .pcx::after { content: ""; position: absolute; inset: -6px; }
+.pcold { position: absolute !important; z-index: 1; box-sizing: border-box; margin: 0 !important; pointer-events: none; }
 .pchead { padding: 0 32px; } .pairdlg .pchead h3 { margin: 0; font-size: 25px; line-height: 1.18; font-weight: 700; letter-spacing: -.022em; text-wrap: balance; }
 .pairdlg .pchead p { margin: 7px 0 0; font-size: 15.5px; line-height: 1.4; color: var(--quiet); text-wrap: balance; overflow-wrap: anywhere; }
 /* the picture: the device in the middle; while it connects it moves aside and small lights run to PixxelSpool */
 .pcstage { position: relative; height: 236px; margin: 12px -24px 6px; display: grid; place-items: center; pointer-events: none; }
 .pcstage > * { position: absolute; }
-.pcdev { inset: 0; display: grid; place-items: center; transition: transform var(--spring-fly, .5s); }
+.pcdev { inset: 0; display: grid; place-items: center; transition: transform var(--spring-fly, .5s), filter .3s, opacity .3s; }
 .pcrings { inset: 0; display: grid; place-items: center; } .pcrings i { grid-area: 1 / 1; width: 230px; height: 230px; border-radius: 50%; border: 1.5px solid var(--accent); opacity: 0; animation: pcring 4.2s cubic-bezier(.2, .5, .4, 1) infinite; }
 .pcrings i + i { animation-delay: 1.4s; } .pcrings i + i + i { animation-delay: 2.8s; }
 @keyframes pcring { 0% { transform: scale(.42); opacity: 0; } 22% { opacity: .3; } 100% { transform: scale(1.32); opacity: 0; } }
-.pairdlg:not([data-step=hello]) .pcrings i { animation: none; opacity: 0; }
+.pcrings { transition: opacity .25s, visibility .25s; } .pairdlg:not([data-step=hello]) .pcrings { opacity: 0; visibility: hidden; }
 .pcfilm.pf { left: 0; top: 0; width: 320px; height: 236px; overflow: visible; background: none; --pf-fl1: #8d9097; --pf-fl2: #55585f; --pf-fl3: #2b2d31; } .pcfilm.pf::before { content: none; }
 .pcdev:has(.pcfilm) { display: block; left: calc(50% - 160px); width: 320px; right: auto; }
 .pcscale { position: relative; height: 230px; aspect-ratio: 499 / 640; } .pcscale img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; filter: drop-shadow(0 14px 16px rgba(0, 0, 0, .2)); }
@@ -32,7 +33,7 @@
 .pcok { width: 54px; height: 54px; border-radius: 50%; right: calc(50% - 134px); bottom: 14px; display: grid; place-items: center; background: #2fae55; box-shadow: 0 0 0 4px var(--card), 0 8px 18px rgba(0, 0, 0, .22); opacity: 0; transform: scale(.2); }
 .pcok svg { width: 34px; height: 34px; fill: none; stroke: #fff; stroke-width: 2.9; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 24; stroke-dashoffset: 24; }
 .pairdlg[data-step=done] .pcok { opacity: 1; transform: none; transition: opacity .15s, transform var(--spring-snap, .4s); } .pairdlg[data-step=done] .pcok svg { stroke-dashoffset: 0; transition: stroke-dashoffset .34s .14s ease-out; }
-.pairdlg[data-step=fail] .pcdev { filter: saturate(.25); opacity: .6; transition: transform var(--spring-fly, .5s), filter .3s, opacity .3s; }
+.pairdlg[data-step=fail] .pcdev { filter: saturate(.25); opacity: .6; }
 /* several: which one, and the way to the next */
 .pcpager { display: grid; justify-items: center; gap: 4px; margin: 0 0 12px; } .pcpager[hidden] { display: none; }
 .pcid { max-width: 100%; padding: 2px 11px; border-radius: 99px; font-size: 13px; color: var(--quiet); background: color-mix(in srgb, var(--ink) 6%, transparent); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

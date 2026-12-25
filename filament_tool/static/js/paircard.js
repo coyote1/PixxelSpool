@@ -127,14 +127,24 @@ const pairCard = (() => {
   // the next step in the same card: words and buttons fade over, the card grows or shrinks to them
   function go(step, way = 0) {
     const d = w.queue[w.i], s = STEPS[step](d), box = w.box, $b = (q) => box.querySelector(q), parts = [".pchead", ".pcextra", ".pcacts"].map($b), h0 = w.step ? box.offsetHeight : 0, other = w.shown !== d.name;
+    // what was there a moment ago fades out over the new words; a button that stays the same stays where it is
+    const stage = $b(".pcstage"), y0 = stage.offsetTop, stays = parts.filter((p, i) => i && p.innerHTML === (i > 1 ? s.acts : s.extra || ""));
+    if (h0 && !calmOn()) for (const p of [...parts, way ? stage : null]) if (p?.offsetHeight && p.childNodes.length && !stays.includes(p)) {
+      const old = p.cloneNode(true); old.classList.add("pcold"); old.inert = true; old.setAttribute("aria-hidden", "true");
+      p.querySelectorAll("input, canvas").forEach((x, i) => { const to = old.querySelectorAll("input, canvas")[i]; if (x.matches("input")) to.value = x.value; else to.getContext("2d").drawImage(x, 0, 0); });
+      Object.assign(old.style, { left: p.offsetLeft + "px", top: p.offsetTop + "px", width: p.offsetWidth + "px" });
+      box.append(old); motion.run(old, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: way ? `translateX(${way * -(p === stage ? 70 : 26)}px)` : "translateY(-6px)" }], motion.ease(170), { fill: "both" }).finished.then(() => old.remove(), () => old.remove());
+    }
     w.step = step; w.shown = d.name; box.dataset.step = step;
-    $b("h3").textContent = s.title; $b(".pchead p").textContent = s.text; $b(".pcextra").innerHTML = s.extra || ""; $b(".pcacts").innerHTML = s.acts;
+    $b("h3").textContent = s.title; $b(".pchead p").textContent = s.text; if (!stays.includes(parts[1])) parts[1].innerHTML = s.extra || ""; if (!stays.includes(parts[2])) parts[2].innerHTML = s.acts;
     if (other) play(d);
     pager(); film?.still?.(); box.classList.toggle("over", box.scrollHeight > box.clientHeight + 1); box.scrollTop = 0;
     if (!h0) return;
-    const h1 = box.offsetHeight; if (h1 !== h0) motion.run(box, [{ height: h0 + "px" }, { height: h1 + "px" }], motion.S.soft);
-    for (const p of parts) motion.run(p, [{ opacity: 0, transform: way ? `translateX(${way * 26}px)` : "translateY(6px)" }, { opacity: 1, transform: "none" }], motion.S.soft);
-    if (way) motion.run($b(".pcstage"), [{ opacity: 0, transform: `translateX(${way * 70}px)` }, { opacity: 1, transform: "none" }], motion.S.open);
+    const h1 = box.offsetHeight; if (h1 !== h0) motion.run(box, [{ height: h0 + "px", overflow: "hidden" }, { height: h1 + "px", overflow: "hidden" }], motion.S.soft);
+    for (const p of parts) if (!stays.includes(p)) motion.run(p, [{ opacity: 0, transform: way ? `translateX(${way * 26}px)` : "translateY(6px)" }, { opacity: 1, transform: "none" }], motion.S.soft);
+    const dy = y0 - stage.offsetTop;      // the words above it take more or less room now
+    if (!way && Math.abs(dy) > 1) motion.run(stage, [{ transform: `translateY(${dy}px)` }, { transform: "none" }], motion.S.soft);
+    if (way) motion.run(stage, [{ opacity: 0, transform: `translate(${way * 70}px, ${dy}px)` }, { opacity: 1, transform: "none" }], motion.S.open);
     say([s.title, s.text].join(". "));
     ($b(".pcacts .primary") && !matchMedia("(pointer: coarse)").matches ? $b(".pcacts .primary") : box).focus({ preventScroll: true });
   }
