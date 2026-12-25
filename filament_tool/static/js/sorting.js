@@ -225,7 +225,7 @@ function drawSortBar() {
     along ? Lp(along, "{0} spool of the storage moves along.", "{0} spools of the storage move along.") : "",
     fromRes ? Lp(fromRes, "{0} more spool comes from the reserve.", "{0} more spools come from the reserve.") : ""].filter(Boolean).join(" ") : L("Everything is already in order."))
     : n ? Lp(n, "{0} spool moves.", "{0} spools move.") : L("Everything is already in order.");
-  barSet(bar, `${bulk ? `<div class="bmode"><span class="seg on-always" role="group"><button type="button" data-bmode="gaps" class="${gapsMode ? "on" : ""}">${L("Only into free slots")}</button><button type="button" data-bmode="all" class="${gapsMode ? "" : "on"}">${L("Order anew")}</button></span>
+  barSet(bar, `${bulk ? `<div class="bmode"><span class="seg on-always" role="group"><button type="button" data-bmode="gaps" class="${gapsMode ? "on" : ""}">${L("Only into free slots")}</button><button type="button" data-bmode="all" class="${gapsMode ? "" : "on"}">${L("Sort everything again")}</button></span>
       <span class="sub">${esc(gapsMode ? L("The storage stays as it is, the new spools have a frame.") : bulk.custom ? L("The whole storage in order, sorted the way you chose.") : L("The whole storage in order, sorted as it is now."))}</span></div>` : ""}
     ${notes.length ? `<div class="gnotes sub">${notes.join("<br>")}</div>` : ""}
     <span class="seg on-always tbab" role="group"><button type="button" data-thab="1" class="${SORT.before ? "on" : ""}">${L("Before")}</button><button type="button" data-thab="0" class="${SORT.before ? "" : "on"}">${L("After")}</button></span>

@@ -35,7 +35,7 @@ function drawPrintBtns() {
     + pbtn("imgpick", "drop", L("Color from picture"), pts ? Lp(pts, "{0} point", "{0} points") : L("Find a color in a photo"),
       imgEl ? `<img class="pkpic" src="${esc(imgEl.src)}" alt=""><span class="pkdots">${imgDots}</span>` : field("download", L("Drop a photo here"), L("Choose picture")))
     + pbtn("arctool", "list", L("Prints"), L("History, print files, timelapses"), arcThumbs)
-    + (rests.length ? pbtn("leftovers", "spool", L("Use up leftovers"), Lp(rests.length, "{0} spool with a small rest", "{0} spools with a small rest"), rests.filter((s) => s.hex).slice(0, 12).map((s) => dot(esc(s.hex))).join("")) : ""));
+    + (rests.length ? pbtn("leftovers", "spool", L("Use up leftovers"), Lp(rests.length, "{0} nearly used-up spool", "{0} nearly used-up spools"), rests.filter((s) => s.hex).slice(0, 12).map((s) => dot(esc(s.hex))).join("")) : ""));
   box.querySelectorAll("[data-listdlg]").forEach((b) => (b.onclick = () => b.dataset.listdlg === "leftovers" ? openLeft() : openListDlg(b.dataset.listdlg)));
   box.querySelectorAll(".peek img").forEach((i) => (i.onerror = () => i.remove()));
   // drop a file on "Check 3MF" or "Color from picture": the window opens and loads it right away

@@ -303,7 +303,7 @@ async function spoolAction(s, act, sure = false) {
     }
     if (act === "container") {
       const cur = s.container || "";
-      const v = await ask(L("Where does the spool lie? Its storage slot stays the same."), { title: L("Lies in"),
+      const v = await ask(L("Where does the spool lie? Its storage slot stays the same."), { title: L("In"),
         choices: [...CONTS().map((c) => ({ label: contName(c), value: c.id, ico: contIco(c) })), { label: L("Open"), value: "" }].map((x) => ({ ...x, on: x.value === cur })) });
       if (v === false || v === cur) return;
       const id = v;

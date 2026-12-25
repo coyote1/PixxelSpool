@@ -31,7 +31,7 @@ const bulkAct = onceAtATime(async (act) => {
   }
   if (act === "container") {      // several spools into a can, box or bag at once (or back to open)
     const ids = [...sel].map(Number);
-    const v = await ask(L("Where do the {0} lie? Their storage slots stay the same.", Lp(ids.length, "{0} spool", "{0} spools")), { title: L("Lies in"),
+    const v = await ask(L("Where are the {0}? Their storage slots stay the same.", Lp(ids.length, "{0} spool", "{0} spools")), { title: L("In"),
       choices: [...CONTS().map((c) => ({ label: contName(c), value: c.id, ico: contIco(c) })), { label: L("Open"), value: "" }] });
     if (v === false || v === null) return;
     let done = 0;
@@ -110,13 +110,13 @@ function markPick() {
 const ACTION_LABEL = { stored: "stored", taken_out: "taken out", put_back: "put back", empty: "empty", moved: "moved",
   swapped: "swapped", to_reserve: "to reserve", to_live: "to storage", to_ams: "into AMS", from_ams: "out of AMS", linked: "linked",
   assigned: "assignment", dried: "dried", weighed: "weighed", ams_value: "AMS reading counts again", ran_out: "ran out", deleted: "deleted", tag_released: "Tag removed",
-  refill_on: "Refill on", refill_off: "Refill off", reset: "reset", import: "import", opened: "opened", container: "Lies in", dryer: "Dryer" };
+  refill_on: "Refill on", refill_off: "Refill off", reset: "reset", import: "import", opened: "opened", container: "In", dryer: "Dryer" };
 // history: one card per entry with the spool's color, what happened (colored tag) and where, grouped by day
 const ACTION_KIND = { stored: "in", put_back: "in", to_live: "in", import: "in", taken_out: "out", to_ams: "ams", from_ams: "ams",
   empty: "bad", ran_out: "bad", deleted: "bad", reset: "bad", tag_released: "bad", moved: "move", swapped: "move", to_reserve: "move", assigned: "move",
   weighed: "info", ams_value: "info", dried: "info", linked: "info", refill_on: "info", refill_off: "info", opened: "out", container: "info", dryer: "info" };
 // STA-9/OPT-6: what an entry says, in the user's language (the server writes internal words: hand, None, can, stopped)
-const logLabel = (e) => L(e.action === "container" && e.detail === "open" ? "Lies open" : ACTION_LABEL[e.action] || e.action);
+const logLabel = (e) => L(e.action === "container" && e.detail === "open" ? "Out in the open" : ACTION_LABEL[e.action] || e.action);
 function logDetail(e) {
   const d = e.detail || "";
   if (e.action === "container") return d === "open" ? "" : ["can", "box", "vacuum"].includes(d) ? contKind(d) : d;

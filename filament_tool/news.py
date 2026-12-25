@@ -115,7 +115,7 @@ NEWS = [
           "text": "Clear, warm and made for PixxelSpool.",
           "more": [["Listen to them", "Tap a bar above."],
                    ["Known without looking", "Reading, weighing, storing, print finished: each one has its own little melody."],
-                   ["All from one piece", "The same instrument, the same key, the same room."]]},
+                   ["One consistent sound", "The same instrument, the same key, the same room."]]},
          {"icon": "tag", "pic": "stars", "title": "Stars and tags", "go": "view:prints",
           "text": "Your best prints, found again at once.",
           "more": [["Mark them", "Give a print a star or tags of your own."],

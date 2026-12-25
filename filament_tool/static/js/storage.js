@@ -15,7 +15,7 @@ function slotHtml(sl) {
     SORT.target && ((SORT.hold || []).includes(sp.id) || SORT.pin?.[sp.id]) ? "pinned" : "", sp.status === "in_use" ? "inuse" : "", sp.tray_uid ? "" : "unscanned",
 locked ? "haslock" : "", contOf(sp) ? "hascont" : "", sp.ams_slot ? "ams" : "", sp.needs_return ? "toreturn" : "", sp.is_refill ? "refill" : ""].join(" ");
   const style = sp.hex ? `${swBg(sp)};${textOnSp(sp)}` : "";
-  const tip = `${title(sp)} (${esc(sp.bambu_no ?? "–")}) · ${STATUS[sp.status]}${sp.ams_slot ? " · " + esc(amsBadge(sp)) : ""}${sp.needs_return ? " · " + T("toReturn") : ""}${sp.is_refill ? " · " + L("Refill (no spool)") : ""}${k ? " · " + esc(L("locked for {0}", lockName(k))) : ""}${contOf(sp) ? " · " + esc(L("lies in {0}", contName(contOf(sp)))) : ""}`;
+  const tip = `${title(sp)} (${esc(sp.bambu_no ?? "–")}) · ${STATUS[sp.status]}${sp.ams_slot ? " · " + esc(amsBadge(sp)) : ""}${sp.needs_return ? " · " + T("toReturn") : ""}${sp.is_refill ? " · " + L("Refill (no spool)") : ""}${k ? " · " + esc(L("locked for {0}", lockName(k))) : ""}${contOf(sp) ? " · " + esc(L("is in {0}", contName(contOf(sp)))) : ""}`;
   // a spool on the external holder is marked "Ext." instead of "AMS"
   return `<div class="${cls}" style="${style}" data-slot="${sl.id}" data-spool="${sp.id}"${SORT.on && DRAG.matches ? ' draggable="true"' : ""}${sp.ams_slot ? ` data-ams="${/^AMS /.test(sp.ams_slot) ? "AMS" : esc(L("Ext."))}"` : ""}
     role="button" tabindex="-1" aria-label="${esc(sl.id)}: ${tip}" title="${tip}">

@@ -116,7 +116,7 @@ async function setLetters(n, asked = false) {
 function drawStoreOpts() {
   const box = $("#storeopts"); if (!box || box.contains(document.activeElement)) return;
   const s = SET();
-  box.innerHTML = `<div class="celist"><label class="tgl cerow"><span class="cerowt"><span>${withI(L("Spools in the AMS give their slot free"), ihelp(L("Example: 20 slots, 24 spools. While 4 spools are in the AMS, 4 others use their slots. When a spool comes out of the AMS, PixxelSpool suggests a free slot, or the reserve."), "amsfree"))}</span><small>${esc(L("Another spool can use the slot meanwhile. For storages with fewer slots than spools."))}</small></span>
+  box.innerHTML = `<div class="celist"><label class="tgl cerow"><span class="cerowt"><span>${withI(L("Spools in the AMS free up their slot"), ihelp(L("Example: 20 slots, 24 spools. While 4 spools are in the AMS, 4 others use their slots. When a spool comes out of the AMS, PixxelSpool suggests a free slot, or the reserve."), "amsfree"))}</span><small>${esc(L("Another spool can use the slot meanwhile. For storages with fewer slots than spools."))}</small></span>
       <input type="checkbox" role="switch" id="amsfrees" ${s.ams_frees ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`;
   $("#amsfrees").onchange = async (e) => {
     await saveSettings({ ams_frees: e.target.checked });
@@ -154,7 +154,7 @@ function drawConts() {
       `<button type="button" data-cadd="${k}">${contIco({ kind: k })}${esc(t)}</button>`).join("")}</div>
     ${list.length ? "" : `<p class="sub">${esc(L("You can add several, of different kinds."))}</p>`}
     ${(plan.put || []).length ? `<div class="contplan"><b>${L("Should go in first")}</b><span class="sub">${esc(L("Opened spools that suffer most from moisture and are rarely used. If one is already in there, tap “Lies inside”."))}</span>
-      ${plan.put.map((sp) => `<div class="controw"><span>${name(sp)}</span><button type="button" class="small" data-cput="${sp.id}">${L("Lies inside")}</button></div>`).join("")}${plan.put.length > 1 ? `<div class="actions"><button type="button" class="small" id="contall">${L("All lie inside")}</button></div>` : ""}</div>` : ""}
+      ${plan.put.map((sp) => `<div class="controw"><span>${name(sp)}</span><button type="button" class="small" data-cput="${sp.id}">${L("It’s inside")}</button></div>`).join("")}${plan.put.length > 1 ? `<div class="actions"><button type="button" class="small" id="contall">${L("All inside")}</button></div>` : ""}</div>` : ""}
     ${(plan.swap || []).length ? `<div class="contplan"><b>${L("Better swap")}</b><span class="sub">${esc(L("All full: the first one needs it more than the second one inside."))}</span>
       ${plan.swap.map((w) => `<div class="controw"><span>${name(w.in)} ⇄ ${name(w.out)}</span><button type="button" class="small" data-cswap="${w.in.id}:${w.out.id}">${L("Swap")}</button></div>`).join("")}</div>` : ""}`;
   ceSteppers(box);

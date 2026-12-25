@@ -350,7 +350,7 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
     if not is_day(day):
         raise ValueError("Enter the day of the purchase")
     if day > datetime.now().strftime("%Y-%m-%d"):
-        raise ValueError("The day lies in the future")
+        raise ValueError("This date is in the future")
     ship = number(shipping, 0, 1000, "shipping")
     gl = _clean_goods(goods_lines) if goods_lines is not None else []
     if goods_lines is not None:

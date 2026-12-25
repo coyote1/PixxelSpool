@@ -41,7 +41,7 @@ function auditSpool(sp, here) {
     : st?.kind === "missing" ? `<span class="badge bad">${L("missing")}</span>`
     : st ? `<span class="badge ok">✓ ${st.kind === "misplaced" ? L("found on {0}", esc(st.found_at ?? "")) : L("here")}</span>` : "";
   const btn = sp.ams_slot ? "" : st ? `<button class="small" data-aundo="${sp.id}">${L("Undo")}</button>`
-    : `<button class="small" data-aok="${sp.id}" data-at="${esc(here ?? "")}">${L("Lies here")}</button><button class="small" data-amiss="${sp.id}">${L("Missing")}</button>`;
+    : `<button class="small" data-aok="${sp.id}" data-at="${esc(here ?? "")}">${L("It’s here")}</button><button class="small" data-amiss="${sp.id}">${L("Missing")}</button>`;
   return `<li>${sw(sp)}<span class="grow">${title(sp)} <span class="sub">${esc(sp.bambu_no ?? "")}${sp.tray_uid ? "" : " · " + L("no chip")}</span><br>${mark}</span><span class="abtns">${btn}</span></li>`;
 }
 // what the last scan found, with what can be done about it

@@ -75,7 +75,7 @@ def line_of(conn: sqlite3.Connection, product_id: int) -> str:
 
 
 def ams_free_slot(conn: sqlite3.Connection, spool_id: int) -> None:
-    """Option "Spools in the AMS give their slot free": the spool went into the AMS, its storage slot is free now."""
+    """Option "Spools in the AMS free up their slot": the spool went into the AMS, its storage slot is free now."""
     from . import settings
     if settings.load().get("ams_frees"):
         row = conn.execute("SELECT slot_id, product_id FROM spools WHERE id = ?", (spool_id,)).fetchone()

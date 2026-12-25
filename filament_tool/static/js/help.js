@@ -52,7 +52,7 @@ const SKETCHES = {
   },
   // bars on one scale: how long an opened spool lasts until it should be dried (the weeks are the user's own setting)
   get dry() { return skDry([["open", SKD.open("#e5483e"), L("Open"), 1, 50], ["dry", SKD.can("#18a7b5"), L("Dry place"), 2, 100]]); },
-  get cans() { return skDry([["open", SKD.open("#e5483e"), L("Lies open"), 1, 25], ["dry", SKD.can("#f4a020"), L("In a can or box"), 2, 50], ["never", SKD.can("#18a7b5", true), L("With desiccant inside"), 0, 100]]); },
+  get cans() { return skDry([["open", SKD.open("#e5483e"), L("Out in the open"), 1, 25], ["dry", SKD.can("#f4a020"), L("In a can or box"), 2, 50], ["never", SKD.can("#18a7b5", true), L("With desiccant inside"), 0, 100]]); },
 };
 const IHELP_FILL = {};                          // explanations with something to choose in them: name -> HTML (data-fill at the ⓘ)
 let ihelpAt = null;                              // the ⓘ the open explanation belongs to

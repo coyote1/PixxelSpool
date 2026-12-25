@@ -55,7 +55,7 @@ function drawSpoolman() {
     const sel = r.exists ? "" : `<select class="smsel" data-sid="${r.sid}">
       ${r.options.map((o) => `<option value="product:${o.id}"${c === "product:" + o.id ? " selected" : ""}>${opt(o)}</option>`).join("")}
       <option value="custom"${c === "custom" ? " selected" : ""}>${own}</option>
-      <option value="skip"${c === "skip" ? " selected" : ""}>${L("Don't take over")}</option></select>`;
+      <option value="skip"${c === "skip" ? " selected" : ""}>${L("Don’t import")}</option></select>`;
     const facts = [r.remain_g != null ? `${L("{0} g left", r.remain_g)}${r.remain_pct != null ? ` (${r.remain_pct} %)` : ""}` : "",
       r.price != null ? money(r.price) : "", r.location ? `${L("Location")}: ${esc(r.location)}` : "",
       r.tag ? L("NFC tag") : "", r.archived ? L("archived") : ""].filter(Boolean).join(" · ");
@@ -70,7 +70,7 @@ function drawSpoolman() {
     <ul class="shop tmflist smlist">${li}</ul>
     <div class="optgrid manual"><span class="sub">${L("Where")}</span><select id="smWhere"><option value="auto">${L("Automatic (fixed slot, if the color isn't in the storage yet)")}</option><option value="reserve">${L("Reserve (shelf)")}</option></select></div>
     <p class="sub">${L("Archived spools are taken over as used up. The Spoolman location, lot number and extra fields go into the note. Bambu Lab spools get their tag when you scan them the first time.")}</p>
-    <div class="actions"><button class="primary" id="smGo"${take ? "" : " disabled"}>${Lp(take, "Take over {0} spool", "Take over {0} spools")}</button><button id="smCancel">${L("Cancel")}</button></div>`;
+    <div class="actions"><button class="primary" id="smGo"${take ? "" : " disabled"}>${Lp(take, "Take over {0} spool", "Import {0} spools")}</button><button id="smCancel">${L("Cancel")}</button></div>`;
   out.querySelectorAll(".smsel").forEach((s) => (s.onchange = () => { smPick[s.dataset.sid] = s.value; drawSpoolman(); }));
   $("#smCancel").onclick = () => { smData = null; drawSpoolman(); };
   $("#smGo").onclick = smCommit;

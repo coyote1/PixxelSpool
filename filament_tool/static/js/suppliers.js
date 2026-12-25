@@ -411,7 +411,7 @@ async function partsPick(only = "") {
   const os = (r.orders || []).filter((o) => !only || o.id === only);
   if (!os.length) { toast(L("No order without filament with items")); return; }
   const inStock = (name) => PARTS.find((p) => String(p.name).toLowerCase() === name.toLowerCase());
-  const sh = ordSheet(L("Take over spare parts"), esc(L("Choose what you want to keep in the spare parts. Items in stock already count up.")),
+  const sh = ordSheet(L("Add to spare parts"), esc(L("Choose what you want to keep in the spare parts. Items in stock already count up.")),
     `<div class="ppick">${os.map((o) => `<p class="sub osec">${esc([dateShort(o.date), o.shop].filter(Boolean).join(" · "))}</p>
       <ul class="shop orditems ordro">${o.goods.map((g, k) => { const have = inStock(g.name);
         return `<li><label class="ordchk"><input type="checkbox" data-pp="${esc(o.id)}" data-pk="${k}"><span class="grow"><span class="oname">${esc(g.name)}</span>${have ? `<span class="ometa"><span class="sub">${esc(L("{0} in stock", have.qty))}</span></span>` : ""}</span></label>

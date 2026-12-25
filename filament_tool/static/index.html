@@ -178,7 +178,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
           </div>
     </div>
     <div class="tool" id="pushkinds">
-      <h3>What comes as a push</h3>
+      <h3>What you get as a push notification</h3>
       <div id="pushkindbox"></div>
     </div>
     <div class="tool" id="airtool">
@@ -186,7 +186,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
           <div class="optcard">
             <div class="optrow"><span>Humidity in the AMS too high</span><label class="tgl"><input type="checkbox" role="switch" id="amshumon" aria-label="Humidity in the AMS too high"><span class="tglui" aria-hidden="true"></span></label></div>
             <div id="amshumrow"><div class="optrow"><span>Notify me from<button type="button" class="ihelp" data-ihelp="" id="amshumi" aria-label="Explanation">ⓘ</button><small class="ohint">Empty: matches the material in the AMS</small></span><span class="nobr"><input id="setAmsHum" type="number" min="0" max="90" inputmode="numeric" placeholder="Auto" aria-label="Humidity limit in the AMS"> %</span></div></div>
-            <div class="optrow"><span>Room air too bad<small class="ohint">CO₂ or fine dust above the limit for 10 minutes. You choose sensors and limits under Home Assistant.</small></span><label class="tgl"><input type="checkbox" role="switch" id="roomnotice" aria-label="Room air too bad"><span class="tglui" aria-hidden="true"></span></label></div>
+            <div class="optrow"><span>Poor room air<small class="ohint">CO₂ or fine dust above the limit for 10 minutes. You choose sensors and limits under Home Assistant.</small></span><label class="tgl"><input type="checkbox" role="switch" id="roomnotice" aria-label="Poor room air"><span class="tglui" aria-hidden="true"></span></label></div>
           </div>
     </div>
     <div class="tool" id="drytool">
@@ -203,7 +203,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <h3>Printer and reader</h3>
       <div class="optcard">
             <div class="optrow"><span>Messages of your printers<small class="ohint">Switch off single ones, e.g. the open door.</small></span><span><span class="sub" id="msgsum"></span> <button class="small" id="msgopen">Show</button></span></div>
-            <div class="optrow"><span>Battery of the wireless reader low from</span><span><input id="setReaderLow" type="number" min="0" max="50" inputmode="numeric"> %</span></div>
+            <div class="optrow"><span>Warn when the reader’s battery is below</span><span><input id="setReaderLow" type="number" min="0" max="50" inputmode="numeric"> %</span></div>
       </div>
     </div>
     </div>
@@ -299,7 +299,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         <h4 class="pi-only">Other (on the Raspberry Pi)</h4>
         <ul class="compat pi-only">
           <li><b>PN532 NFC Modul V3</b> <span class="tag ok">tested</span>
-            <details class="wiring"><summary>Wiring</summary><p class="sub">Switches to I2C (1 = ON, 2 = OFF). VCC → 3.3 V (pin 1), GND → pin 6, SDA → pin 3, SCL → pin 5. The install script turns on I2C.</p></details></li>
+            <details class="wiring"><summary>Wiring</summary><p class="sub">Set the switches to I2C (1 = ON, 2 = OFF). VCC → 3.3 V (pin 1), GND → pin 6, SDA → pin 3, SCL → pin 5. The install script turns on I2C.</p></details></li>
         </ul>
         <p class="sub">Tried another reader? Put a spool on it: if PixxelSpool reacts, it works. Let us know on <a href="https://github.com/__PM_REPO__/issues" target="_blank" rel="noopener">GitHub</a> and it goes on the list.</p>
       </details>

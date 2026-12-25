@@ -180,16 +180,16 @@ function drawHab() {
     const noHa = !b && !learning && haCfg && !haCfg.managed && !(haCfg.url && haCfg.has_token);
     const act = noHa ? `<button class="small" data-hago>${esc(L("Connect Home Assistant"))}</button>`
       : learning ? `<button class="small" data-habstop>${esc(L("Cancel"))}</button>`
-      : `<button class="small" data-hablearn="${esc(pid)}">${esc(b ? L("Teach another") : L("Teach a button"))}</button>`
+      : `<button class="small" data-hablearn="${esc(pid)}">${esc(b ? L("Set up another") : L("Set up a button"))}</button>`
         + (b ? `<button class="small ghost" data-habdel="${esc(pid)}">${esc(L("Remove"))}</button>` : "");
-    const html = `<span><span class="habtitle">${esc(L("Next-print button"))}</span><small class="ohint">${what}${noHa ? " " + esc(L("Connect Home Assistant first to teach one.")) : ""}</small>${noHa ? "" : warn + adv}${err}</span><div class="habact">${act}</div>`;
+    const html = `<span><span class="habtitle">${esc(L("Next-print button"))}</span><small class="ohint">${what}${noHa ? " " + esc(L("Connect Home Assistant first to set one up.")) : ""}</small>${noHa ? "" : warn + adv}${err}</span><div class="habact">${act}</div>`;
     if (row._h !== html) { row._h = html; row.innerHTML = html; }
   });
   clearTimeout(habPoll);
   if (d?.learning.length) habPoll = setTimeout(async () => {
     const had = d.learning[0];
     try { habData = await api("api/habuttons"); } catch { return; }
-    if (!habData.learning.length && habData.buttons.some((x) => x.printer === had)) toast(L("Button taught"));
+    if (!habData.learning.length && habData.buttons.some((x) => x.printer === had)) toast(L("Button set up"));
     else if (!habData.learning.length) toast(L("No button pressed"));
     drawHab();
   }, 1500);

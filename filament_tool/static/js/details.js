@@ -45,12 +45,12 @@ const contName = (c) => c ? (c.name || contKind(c.kind)) : L("open");
 const DRY_WHY = { open: "counts normally", humid: "counts normally (humidity above the limit)", dry_place: "counts half as fast (dry place)",
   container: "counts half as fast (in a container without desiccant)", sensor: "paused (humidity below the limit)",
   desiccant: "paused (in a container with desiccant)", vacuum: "paused (vacuum-sealed)", dryer: "paused (in the dryer)" };
-const dryDue = (d) => { const n = d.limit - Math.floor(d.days); return n > 0 ? Lp(n, "in {0} day", "in {0} days") : n ? Lp(-n, "due for {0} day", "due for {0} days") : L("due now"); };
+const dryDue = (d) => { const n = d.limit - Math.floor(d.days); return n > 0 ? Lp(n, "in {0} day", "in {0} days") : n ? Lp(-n, "due for {0} day", "overdue by {0} days") : L("due now"); };
 const dryRows = (s) => {
   if (s.status === "empty") return [];
   const c = CONTS().find((x) => x.id === s.container), d = s.dry_clock;
   return [
-    CONTS().length || s.container ? detRow(L("Lies in"), contIco(c) + esc(contName(c)) + penBtn('data-act="container"'), { fit: true }) : "",
+    CONTS().length || s.container ? detRow(L("In"), contIco(c) + esc(contName(c)) + penBtn('data-act="container"'), { fit: true }) : "",
     d && d.days != null && SET().dry_on !== false ? detRow(L("Next drying"), `<span>${esc(dryDue(d))}${d.why === "open" ? "" : `<small class="sub drywhy">${esc(L(DRY_WHY[d.why] || "counts normally"))}</small>`}</span>`) : "",
   ];
 };

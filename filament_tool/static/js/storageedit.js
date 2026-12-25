@@ -502,7 +502,7 @@ async function slotMenu(c, key, back) {
     `<div class="celist">${ceRow('data-so="dry"', o[side].dry, L("Is this slot a dry box?"), L("Closed, with desiccant: drying becomes due here only after twice the time."))}</div>
     <div class="cesec">${L("What goes in here?")}</div><div class="cemats">${chips()}</div>
     <div class="cesec">${L("Does something else stand here, e.g. a crate?")}</div>`}
-    ${gone ? (later(p + n - 1) ? `<div class="celist">${ceRow('data-so="count"', count, L("Count on behind the gap?"), esc(gapLine(c, r, p, n, true)) + "<br>" + esc(L("Otherwise: {0}", gapLine(c, r, p, n, false))))}</div>` : "") :
+    ${gone ? (later(p + n - 1) ? `<div class="celist">${ceRow('data-so="count"', count, L("Continue numbering after the gap?"), esc(gapLine(c, r, p, n, true)) + "<br>" + esc(L("Otherwise: {0}", gapLine(c, r, p, n, false))))}</div>` : "") :
     `<div class="celist"><div class="cerow slotn"><span class="cerowt">${L(off() ? "How many slots side by side come back?" : "How many slots side by side go?")}</span>${ceStep('data-so="n"', n, 1, max())}</div>${deep && !off() ? ceRow('data-so="both"', both, L(side ? "Also the ones in front?" : "Also the ones behind?"), "") : ""}</div>`}`;
   const pr = ask(`<div class="slotmenu">${body()}</div>`, { block: true, noCancel: true, title: title(), ok: L("Done"), cls: "slotdlg", extra: [{ label: label(), value: "off", danger: !off() }] });
   const dlg = [...document.querySelectorAll(".slotdlg")].at(-1), box = dlg?.querySelector(".slotmenu");
