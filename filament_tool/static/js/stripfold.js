@@ -45,15 +45,18 @@
   const words = () => [...still(all("hr, .srdot:not(.c)", rail)), ...still(all(".srprinter > b", rail), true)];
   const icons = () => all(".srtool svg", rail).filter((x) => rect(x).width).map((x) => { const w = document.createElement("div"); w.className = "srfly"; w.style.opacity = 1; w.append(x.cloneNode(true)); return put(w, rect(x)); });
   const allOfStrip = () => [...words(), ...still(all(".srdot.c", rail)), ...all(".srring", rail).map((x) => put(x.cloneNode(true), rect(x))), ...icons()];
+  // a color travels to the same color: the card of a running print lists its colors in another order than the slots
+  const tone = (e) => { const c = getComputedStyle(e); return c.backgroundColor + c.backgroundImage; }, shades = (c) => all(COLOR, c).filter((x) => x.getClientRects().length);
+  const pair = (from, to) => { const left = to.slice(); return from.map((c) => { const i = left.indexOf(c); if (i >= 0) left[i] = null; return i; }); };
   const inStrip = () => ({ pill: rect(back), fold: rect(one(".srfold svg", rail)), reader: rect(one(RD, rail)), icon: rect(one(`${RD} svg`, rail)),
-    ps: new Map(all(".srprinter", rail).map((b) => [b.dataset.strip, { btn: rect(b), ring: rect(one(".srring", b)), node: one(".srring", b).cloneNode(true), dots: all(".srdot.c", b).map(rect), stay: all(".srdot.c", b) }])) });
+    ps: new Map(all(".srprinter", rail).map((b) => [b.dataset.strip, { btn: rect(b), ring: rect(one(".srring", b)), node: one(".srring", b).cloneNode(true), dots: all(".srdot.c", b).map(rect), tones: all(".srdot.c", b).map(tone), stay: all(".srdot.c", b) }])) });
   const inColumn = () => ({ box: rect(side), fold: rect(one(".srfold svg", rail)), reader: rect($("#panel")), icon: rect(one(".big svg", $("#panel"))),
-    ps: new Map(all(".pcard", $("#printer")).map((c) => [c.dataset.pid, { card: rect(c), pic: rect(one(PIC, c)), colors: all(COLOR, c).filter((x) => x.getClientRects().length).map(rect) }])) });
+    ps: new Map(all(".pcard", $("#printer")).map((c) => [c.dataset.pid, { card: rect(c), pic: rect(one(PIC, c)), colors: shades(c).map(rect), tones: shades(c).map(tone) }])) });
 
   // id: that printer opens in the column
   X.unfold = (id = null) => {
     if (!id && !X.open() && turnBack("fold")) return; X.arrive();
-    const open = X.folded(), was = open && !calmOn() ? pageFlow.take() : [], top = pageFlow.anchor(was), a = open ? inStrip() : null, blob = X.shown && !el.card.hidden ? rect(el.cardbg) : null, copy = blob && el.inner.cloneNode(true), at = [scrollX, scrollY];
+    const open = X.folded(), was = open && !calmOn() ? pageFlow.take() : [], top = pageFlow.anchor(was), a = open ? inStrip() : null, blob = X.shown && !el.card.hidden ? rect(el.card) : null, copy = blob && el.card.cloneNode(true), at = [scrollX, scrollY];
     const leave = a ? words() : [], stay = a ? new Map([...a.ps].map(([k, p]) => [k, still(p.stay)])) : null, asis = !id && !blob && !panel;
     start(); if (panel) { panel = null; $("#panel")._card = false; paintPanel(); highlight(null); }
     if (id) { if (shownPrinter()?.id !== id) cam.open = !camOff(); pOpen = id; setPref("pOpen", id); pSingleOpen = true; }
@@ -78,14 +81,15 @@
         run(s.node, [{ transform: "translate(0px,0px) scale(1,1)" }, { transform: motion.shift(s.ring, t.pic) }], S.fly, { fill: "both", ...more }); run(s.node, [{ opacity: 1 }, { opacity: 1, offset: .12 }, { opacity: 0, offset: .42 }, { opacity: 0 }], T, { fill: "both", ...more });
         fly(pic, s.ring, S.fly, { at: t.pic, ...more }); run(pic, [{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1, offset: .42 }, { opacity: 1 }], T, more);
       }
-      const to = all(COLOR, c).filter((x) => x.getClientRects().length);
-      s.dots.forEach((d, k) => { if (seen(t.colors[k], z.box)) carry(to[k], d, t.colors[k], S.fly, { delay: i * 26 + k * Math.min(24, 120 / s.dots.length), copy: dot }); else leave.push(left[k]); });
+      const to = shades(c), way = pair(s.tones, t.tones);
+      s.dots.forEach((d, k) => { const m = way[k]; if (seen(t.colors[m], z.box)) carry(to[m], d, t.colors[m], S.fly, { delay: i * 26 + k * motion.steps(s.dots.length, 24, 120), copy: dot }); else leave.push(left[k]); });
       appear([...all(":scope > .phead > .grow, :scope > .phead > .chev", c), ...all(":scope > :not(.phead)", c)], 36 + i * 22, 20);
     });
     gone(leave.filter(Boolean), 120);
     if (copy) {
-      const g = document.createElement("div"); X.dropCam(copy); g.append(copy); Object.assign(g.style, { left: px(blob.left), top: px(blob.top), width: px(blob.width) }); fx.append(g);
-      run(g, [{ opacity: .6, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)" }], ease(140), { fill: "both" });
+      X.dropCam(copy); copy.inert = true; put(copy, blob); fx.append(copy);
+      run(one(".scbg", copy), [{ opacity: 1 }, { opacity: 0 }], ease(170), { fill: "both" });      // on its own: faded together with the rest it would not blur what is behind it
+      run(one(".scin", copy), [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(8px)" }], ease(150), { fill: "both" });
     }
   };
   X.fold = () => {
@@ -100,7 +104,7 @@
     Object.assign(copy.style, { left: px(a.box.left), top: px(a.box.top), width: px(a.box.width), height: px(a.box.height) }); fx.append(copy); copy.scrollTop = top; gone(title, 130);
     all(".pcard", copy).forEach((c) => {
       const t = z.ps.get(c.dataset.pid), r = rect(c); if (!t) return;
-      all(COLOR, c).filter((x) => x.getClientRects().length).slice(0, t.dots.length).forEach((x, k) => { if (seen(rect(x), a.box)) x.style.visibility = "hidden"; });      // they travel
+      const own = shades(c); for (const m of pair(t.tones, a.ps.get(c.dataset.pid)?.tones || [])) if (own[m] && seen(rect(own[m]), a.box)) own[m].style.visibility = "hidden";      // they travel
       const pic = one(PIC, c), p = rect(pic), i = [...z.ps.keys()].indexOf(c.dataset.pid); if (seen(p, a.box)) run(pic, [{ transform: "translate(0px,0px) scale(1,1)" }, { transform: motion.shift(p, t.ring) }], S.open, { fill: "both", delay: i * 18 });
       run(c, [{ clipPath: whole(r), opacity: 1 }, { opacity: 1, offset: .25 }, { clipPath: inset(t.btn, r, 24), opacity: 0 }], S.close, { fill: "both" });
       [...c.children].forEach((x) => run(x, [{ opacity: 1 }, { opacity: 0 }], ease(130), { fill: "both" }));
@@ -115,7 +119,7 @@
       const s = a.ps.get(b.dataset.strip), t = z.ps.get(b.dataset.strip), ring = one(".srring", b); if (!s) return;
       if (seen(s.pic, a.box)) carry(ring, s.pic, t.ring, S.open, { delay: i * 18, shown: [{ opacity: 0 }, { opacity: 1, offset: .3 }, { opacity: 1 }] });
       else run(ring, [{ opacity: 0, transform: "scale(.6)" }, { opacity: 1, transform: "none" }], S.open, { delay: 120 });
-      all(".srdot.c", b).forEach((x, k) => (seen(s.colors[k], a.box) ? carry(x, s.colors[k], t.dots[k], S.open, { delay: i * 18 + k * Math.min(18, 90 / t.dots.length), copy: dot })
+      const way = pair(t.tones, s.tones); all(".srdot.c", b).forEach((x, k) => (seen(s.colors[way[k]], a.box) ? carry(x, s.colors[way[k]], t.dots[k], S.open, { delay: i * 18 + k * motion.steps(t.dots.length, 18, 90), copy: dot })
         : run(x, [{ opacity: 0, transform: "scale(0)" }, { opacity: 1, transform: "none" }], S.fly, { delay: 140 + k * 30 })));
     });
     appear(all(".srprinter > b, hr, .srdot:not(.c)", rail), 90, 8, 4);

@@ -58,8 +58,11 @@ const motion = (() => {
     const r = at || M.rect(el); if (!el || !from?.width || !r?.width) return null;
     return M.run(el, [{ transform: M.shift(r, from) }, { transform: "translate(0px,0px) scale(1,1)" }], how, { delay });
   };
+  // steps of a row that starts one after the other: a long one (four AMS) does not take longer than a short one
+  M.steps = (n, step, all = 240) => Math.min(step, all / Math.max(1, n));
   // one after the other: up into place and out of a slight blur
-  M.appear = (els, first = 60, step = 24, y = 9) => els.filter(Boolean).forEach((el, i) => {
+  M.appear = (els, first = 60, step = 24, y = 9) => els.filter(Boolean).forEach((el, i, list) => {
+    if (!i) step = M.steps(list.length, step);
     M.run(el, [{ transform: `translateY(${y}px)` }, { transform: "none" }], C.soft, { delay: first + i * step });
     M.run(el, [{ opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0px)" }], M.ease(240), { delay: first + i * step });
   });
