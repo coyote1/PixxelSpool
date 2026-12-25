@@ -96,9 +96,17 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
             r["paid"] = None
         p = conn.execute("SELECT p.*, l.name AS line FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (r["id"],)).fetchone()
         names[r["id"]] = f"{p['line']} {p['name_de'] or p['color_name'] or ''}".strip() if p else str(r["id"])
+    same: dict = {}         # one color twice (spool and refill, bought and given away): one entry on the list, with all its spools
+    for r in rows:
+        if m := same.get(r["id"]):
+            both = [x for x in (m, r) if x["paid"] is not None]
+            m.update(qty=m["qty"] + r["qty"], refill=m["refill"] and r["refill"],
+                     paid=round(sum(x["paid"] * x["qty"] for x in both) / sum(x["qty"] for x in both), 4) if both else None)
+        else:
+            same[r["id"]] = dict(r)
     new = []
     for e, got in zip(lst, shoplist.items_got(conn, lst)):
-        r = next((x for x in rows if x["id"] == e["id"]), None) if shoplist.open_entries(e) else None
+        r = same.get(e["id"]) if shoplist.open_entries(e) else None
         if r:
             e = {**{k: v for k, v in e.items() if k not in ("price", "cart")}, "state": "ordered", "qty": min(99, r["qty"] + got),
                  "refill": r["refill"], "order": oid, **({"price": r["paid"]} if r["paid"] is not None else {})}

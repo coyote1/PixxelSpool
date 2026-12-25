@@ -72,6 +72,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt, was **Strom** k
 - **PixxelScale:** Nach dem Löschen von Rollen oder dem Zurücksetzen des Lagers landet ihr Gewicht nicht mehr auf einer fremden neuen Rolle.
 - **Strom eines Drucks** und die Frage nach den Resten fehlen nicht mehr, wenn die Datenbank am Ende eines Drucks kurz gesperrt ist.
 - **Langsamer Server:** Der Startbildschirm bleibt, bis die Rollen da sind, und Seiten zeigen beim ersten Laden ruhige Flächen statt nichts.
+- **Dieselbe Farbe zweimal in einer Bestellung** (als Spule und als Refill, oder eine davon gratis): Die Einkaufsliste wartet jetzt auf alle Rollen.
 - **Voller Speicher:** PixxelSpool sagt es klar, statt halbe Dateien zu hinterlassen, auch beim Zurückgehen nach einem Update.
 - **Sicherungen** werden ganz wiederhergestellt oder gar nicht. Scheitert die nächtliche, steht das in der Glocke, und die im Netzwerk läuft trotzdem.
 - **Updates:** Zwei Geräte können nicht mehr gleichzeitig eines starten, und ein geplanter Druck geht beim ersten Start danach nicht mehr ohne Meldung verloren.

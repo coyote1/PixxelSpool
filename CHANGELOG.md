@@ -72,6 +72,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **PixxelScale:** after you delete spools or reset the storage, its weight no longer lands on a different, new spool.
 - **Electricity of a print** and the question about the leftovers are no longer lost when the database is briefly locked at the end of a print.
 - **A slow server:** the start screen stays until the spools are there, and pages show quiet shapes instead of nothing while they load for the first time.
+- **The same color twice in an order** (with spool and as a refill, or one of them free): the shopping list now waits for all of them.
 - **Disk full:** PixxelSpool says so clearly instead of leaving half-written files behind, also when it goes back after an update.
 - **Backups** are restored completely or not at all. If the nightly one fails, the bell tells you, and the one on the network still runs.
 - **Updates:** two devices can no longer start one at the same time, and a planned print is no longer lost without a message at the first start after it.
