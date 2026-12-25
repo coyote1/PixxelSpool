@@ -146,6 +146,7 @@ def _fill_backup_zip(tmpzip: str, tmpdb: str, ha: int) -> None:
             z.write(ha_file, "homeassistant.json")
         if ha and bambu.CONFIG.exists():
             z.write(bambu.CONFIG, "bambu.json")
+            z.writestr("printer_ids.json", json.dumps(bambu.remember_ids()))      # numbers of deleted printers stay taken on a new device, too
             for img in sorted(bambu.IMAGE_DIR.glob("*.img")) if bambu.IMAGE_DIR.exists() else []:   # #169: belong to the printers
                 z.write(img, f"printer-images/{img.name}")
         z.writestr("pixxelspool.json", json.dumps({"app": "PixxelSpool", "created": datetime.now().isoformat(timespec="seconds"),
@@ -201,6 +202,8 @@ def _restore_upload(path: Path, pw: str):
                         raise logic.InventoryError("This is not a PixxelSpool backup (inventory.db missing)")
                     files[name] = zips.read(z, name)
             if "bambu.json" in files:      # #169: own printer pictures
+                if "printer_ids.json" in names and z.getinfo("printer_ids.json").file_size <= 1024 * 1024:
+                    files["printer_ids.json"] = zips.read(z, "printer_ids.json")
                 for name in [n for n in names if _IMG_IN_ZIP.fullmatch(n)][:50]:
                     if z.getinfo(name).file_size <= 512 * 1024:
                         files[name] = zips.read(z, name)
@@ -316,7 +319,7 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
             chk.close()
         if not {"spools", "slots", "products"} <= tables or not ok:
             raise logic.InventoryError("The database in the backup is incomplete or damaged")
-        for name in ("settings.json", "homeassistant.json", "bambu.json", "job_names.json"):
+        for name in ("settings.json", "homeassistant.json", "bambu.json", "job_names.json", "printer_ids.json"):
             if name in files and not isinstance(json.loads(files[name]), dict):
                 raise ValueError(name)
         if "settings.json" in files:
@@ -385,8 +388,10 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         if "homeassistant.json" in files:
             jsonfile.write(db.DATA_DIR / "homeassistant.json", files["homeassistant.json"])
         if "bambu.json" in files or "bambu.json" in remove:
+            bambu.remember_ids()        # those the backup does not know: no printer added later gets their numbers
             if "bambu.json" in files:
                 jsonfile.write(bambu.CONFIG, files["bambu.json"])
+                bambu.remember_ids(json.loads(files["printer_ids.json"]) if "printer_ids.json" in files else None)
             for old in bambu.IMAGE_DIR.glob("*.img") if bambu.IMAGE_DIR.exists() else []:
                 old.unlink(missing_ok=True)
             for name, blob in files.items():
@@ -410,4 +415,4 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
             scans.batch_set(active=False, tags=[], items=[])
         scans.BATCH_UNDO.unlink(missing_ok=True)
     broadcast({"type": "changed"})
-    return {"ok": True, "restored": sorted(n for n in files if "/" not in n), "previous": pre.name, **({"skipped_invoices": skipped} if skipped else {})}
+    return {"ok": True, "restored": sorted(n for n in files if "/" not in n and n != "printer_ids.json"), "previous": pre.name, **({"skipped_invoices": skipped} if skipped else {})}

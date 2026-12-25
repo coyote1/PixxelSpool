@@ -108,7 +108,7 @@ class Watcher(threading.Thread):
         self._wake.set()
 
     def forget(self, pid: str) -> None:
-        """A printer was removed: a new one may get the same id and must not take over its print or its messages."""
+        """A printer was removed: added again it gets the same id and must not go on with the print or the messages of before."""
         with self._lock:
             for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._tags, self._task, self._saved, self._outs):

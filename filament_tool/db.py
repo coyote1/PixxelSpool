@@ -25,7 +25,7 @@ DB_PATH = DATA_DIR / DB_NAME
 # (install.sh), options.json (Home Assistant), the update guard, the app's lock and window profile, a catalog put here.
 RESET_MARKER = DATA_DIR / "factory-reset.pending"
 RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings.json", "bambu.json",
-               "homeassistant.json", "auth.json", "auth.bak", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json", "printer_seen.json",
+               "homeassistant.json", "auth.json", "auth.bak", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json", "printer_seen.json", "printer_ids.json",
                "settings.damaged.json", "homeassistant.json.bak", "sent-files.json",
                "ha_links.json", "habuttons.json", "taps.json",      # pairing keys of Home Assistant
                # COD-1/OPT-1: a running stock check, the bulk inventory and its undo list
