@@ -39,7 +39,7 @@
   body.navopen #tabmore { background: var(--lg-strong); color: var(--ink); }
   body.navopen #tabmore .dots { opacity: 0; transform: rotate(90deg) scale(.5); }
   body.navopen #tabmore .xmark { opacity: 1; transform: none; }
-  body.navopen .tabbar { z-index: 31; }
+  body:not(.navopen, .cardopen) .tabbar { transition: z-index 0s .2s; } body.navopen .tabbar { z-index: 31; }      /* stays above the dimming while that clears up */
   body.navopen #tabbar .tabcap { opacity: .55; pointer-events: none; }
   /* shrunk while scrolling down: only the active tab, without its label */
   body.tabmin #tabbar .tabcap { width: 62px; }
@@ -72,9 +72,9 @@
   :root body header .tabs button:active { background: color-mix(in srgb, var(--ink) 12%, transparent); }
   :root body header .tabs button[data-view="tools"] { margin-top: 0 !important; border-top: 0 !important; border-radius: 18px !important; }
   :root body header .tabs .navstatus { margin: 0 0 6px; padding: 2px 0 8px; }
-  :root body .navdim:not([hidden]) { background: rgba(0,0,0,.18); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); animation: navdimin .25s ease-out; }
+  :root body .navdim { display: block !important; position: fixed; inset: 0; z-index: 29; background: rgba(0,0,0,.18); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); transition: opacity .25s ease-out; }
+  :root body .navdim[hidden] { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s ease-in, visibility 0s linear .2s; }   /* closing: it clears up instead of being gone at once */
 }
-@keyframes navdimin { from { opacity: 0; } }
 @media (max-width: 700px) and (prefers-reduced-motion: reduce) {
   :root body header .tabs, #tabbar .tabcap, #tabbar .tabcap > button { transition: opacity .15s !important; }
   #tabmore .ico, #tabbar .tabcap > button .ico { transition: opacity .15s !important; }

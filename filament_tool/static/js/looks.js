@@ -8,7 +8,8 @@ function applyTheme() {
 // crossfade between light and dark instead of a hard switch (browsers without view transitions just switch)
 function switchTheme(fn) {
   if (!document.startViewTransition || document.hidden || calmOn() || $("#boot")) return fn();
-  document.startViewTransition(fn);
+  // the buttons take their new color at once, or they would glow on for a moment in the picture that fades in
+  document.startViewTransition(() => { const c = document.documentElement.classList; c.add("relook"); fn(); requestAnimationFrame(() => requestAnimationFrame(() => c.remove("relook"))); });
 }
 document.querySelectorAll("[data-theme-opt]").forEach((b) => (b.onclick = () => switchTheme(() => setTheme(b.dataset.themeOpt))));
 applyTheme();

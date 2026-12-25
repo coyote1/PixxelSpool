@@ -84,7 +84,7 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   :root body { --low: max(12px, calc(var(--sa-bottom) - 8px)); --bar: calc(var(--low) + 70px); --floor: calc(var(--bar) + 64px); }
   :root body.tabmin { --floor: calc(var(--low) + 70px); }
   #stripbar { position: fixed; z-index: 24; box-sizing: border-box; left: 12px; right: 12px; bottom: var(--bar); height: 56px; border-radius: 99px; touch-action: pan-x; overflow: clip;
-    transition: left var(--spring-fly), right var(--spring-fly), bottom var(--spring-fly), height var(--spring-fly), opacity .2s, transform var(--spring-fly); }
+    transition: left var(--spring-fly), right var(--spring-fly), bottom var(--spring-fly), height var(--spring-fly), opacity .2s, visibility .2s, transform var(--spring-fly); }
   #stripbar .srmark { left: 0; top: 5px; bottom: 5px; width: 46px; border-radius: 99px; transition: transform var(--spring-fly), width var(--spring-fly), opacity .22s; }
   #stripbar .srlist { position: relative; display: flex; align-items: stretch; gap: 2px; height: 100%; padding: 5px; box-sizing: border-box; border-radius: 99px; overflow-x: auto; overscroll-behavior: contain; }
   #stripbar .srprinter { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-start; padding: 0 4px; border-radius: 99px; text-align: left; min-width: 46px; transition: transform var(--spring-snap); }

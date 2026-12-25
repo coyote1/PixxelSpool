@@ -1,4 +1,5 @@
 /* Appearance, printer card in the new look, today */
+html.relook :is(*, *::before, *::after) { transition: none !important; }      /* light and dark change place (looks.js) */
 /* Options › App: settings that only apply to this device carry a small note under their name */
 .ohint { display: block; font-size: 12px; font-weight: 400; color: var(--quiet); margin-top: 2px; }
 .optrow > span:first-child:has(.ohint) { line-height: 1.3; flex: 1 1 160px; min-width: 0; }
@@ -30,7 +31,7 @@
 .printer details.dfold > summary::-webkit-details-marker { display: none; }
 .printer details.dfold > summary .sub { font-weight: 400; font-size: 13px; }
 .printer details.dfold > summary::after { content: "›"; content: "›" / ""; margin-left: auto; color: var(--quiet); font-size: 18px; line-height: 1; align-self: center; transition: transform .2s ease; }
-.printer details.dfold[open] > summary::after { transform: rotate(90deg); }
+.printer details.dfold[open]:not(.shutting) > summary::after { transform: rotate(90deg); }
 .printer details.dfold > summary:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 .printer details.dfold > ul { margin: 0; padding: 0 12px 4px; border-top: .5px solid var(--line); }
 .printer details.dfold > .rackread { margin: 4px 12px 12px; }
