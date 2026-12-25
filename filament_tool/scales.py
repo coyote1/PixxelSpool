@@ -628,6 +628,18 @@ def forget(every: bool = False) -> None:
     wireless_reader.changed()
 
 
+def sticker_moved(uid: str) -> None:
+    """The sticker of an empty spool is on a new one: when that hangs here, it is the new one from now on (heard)."""
+    with _lock:
+        for r in wireless_reader.entries():
+            on = r.get("on") or {}
+            if r.get("kind") == "scale" and on and uid and on.get("uid") == uid:
+                for k in ("pending", "undo", "raw", "kept", "why"):
+                    _state(r["id"]).pop(k, None)
+                wireless_reader.keep(r, on={**on, "tray": "NFC-" + uid, "spool": None})
+    wireless_reader.changed()
+
+
 def look_off() -> None:
     """An AMS slot just filled up: a spool that is off the scale by now, but not long enough to count, may be the one."""
     with _lock:

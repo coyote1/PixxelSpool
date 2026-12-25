@@ -172,6 +172,13 @@ def of_spool(conn: sqlite3.Connection, sp: dict) -> list:
     return [{"uid": u, "url": link_of(conn, u)} for u in uids]
 
 
+def went_to(conn: sqlite3.Connection, spool_id: int) -> Optional[int]:
+    """The spool the sticker of this empty one is on now, while the link written on it is still the old one."""
+    r = conn.execute("SELECT s.id FROM stickers t JOIN spools s ON s.tray_uid = 'NFC-' || t.uid JOIN spools o ON o.id = ? "
+                     "WHERE o.status = 'empty' AND s.id != o.id AND t.url LIKE '%#spool=' || o.id ORDER BY s.id DESC LIMIT 1", (spool_id,)).fetchone()
+    return r["id"] if r else None
+
+
 # ---------------------------------------------------------------- the link for phones
 
 def queue(uid: str, what: str, ref: int, url: str) -> None:
@@ -199,17 +206,19 @@ def _base(conn: sqlite3.Connection, seen_at: str) -> str:
 
 
 def renew(uid: str, seen_at: str = "") -> None:
-    """A sticker of a spool or color that has no link for phones yet lies on a reader: it gets one now.
+    """A sticker of a spool or color that has no link for phones yet, or the one of a spool before, lies on a reader: it gets its own now.
     seen_at: the address this reader reaches PixxelSpool on."""
     if time.time() < _jobs.get(uid, {}).get("until", 0) or not settings.load().get("setup_done"):
         return
     with db.session() as conn:
         t = conn.execute("SELECT product_id, spool_id, url FROM stickers WHERE uid = ?", (uid,)).fetchone()
-        if t and t["url"]:
+        if t and t["url"] == NO_LINK:
             return
         s = conn.execute("SELECT id FROM spools WHERE (tray_uid = ? OR id = ?) AND status != 'empty'",
                          ("NFC-" + uid, t["spool_id"] if t else None)).fetchone()
         what, ref = ("spool", s["id"]) if s else ("color", t["product_id"] if t else None)
+        if t and (not ref or t["url"].endswith(f"#{what}={ref}")):       # else it still opens the spool it was on before
+            return
         base = _base(conn, seen_at) if ref else ""
     if base:
         queue(uid, what, ref, f"{base}#{what}={ref}")

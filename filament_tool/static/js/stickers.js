@@ -65,6 +65,29 @@ function stickScanned(r) {
   if (r.spool) showSpool(r.spool);
   return true;
 }
+// The sticker of an empty spool was read: it may be on a new one by now. Yes: the window "Add spool manually", filled in with the
+// same color; only when that one is added, the old one is done and the sticker moves over (api/spools.py, add_manual)
+let restick = null;      // the question on the screen: { id: the old spool, win }
+const emptySpool = (s) => s.status === "empty" || usedUp(s);
+async function askRestick(s, uid) {
+  if (!uid || !emptySpool(s) || restick?.id === s.id) return;
+  restick?.win.close();
+  const answer = ask(L("This NFC sticker belongs to an empty spool: {0}. Finish the old spool and add a new one?", `${s.line} ${cname(s)} #${s.id}`),
+    { title: L("Is the sticker on a new spool now?"), ok: L("Add new spool"), cancel: L("No") });
+  const me = restick = { id: s.id, win: winTop()._win }, yes = await answer;
+  if (restick === me) restick = null;
+  if (!yes) return;
+  closeSpoolPage(); manOpen(s, { uid, from: s.id });
+}
+// what the link on a sticker or a label opens: { id }, for an empty spool with a sticker also { ask: [spool, uid] }. The link of a
+// sticker that is on a new spool by now, but was not written again yet, opens the new one
+async function linkedSpool(id, was = []) {
+  try {
+    const s = await api(`api/spools/${id}`); if (s.status !== "empty") return { id };
+    const d = await api(`api/spools/${id}/stickers`);
+    return d.went_to && !was.includes(d.went_to) ? linkedSpool(d.went_to, [...was, id]) : { id, ask: d.stickers.length === 1 ? [s, d.stickers[0].uid] : null };
+  } catch (e) { return { id }; }
+}
 // a sticker of a color sample was placed on a reader
 function sampleScanned(r) {
   if (audit.active || batch.active) return toast(L("Color sample: {0}", `${r.product.line} ${cname(r.product)}`));

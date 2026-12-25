@@ -638,5 +638,6 @@ function showScan(r) {
   else if (r.kind === "unmapped") { panel = { kind: "unmapped", tag: r.tag, candidates: r.candidates }; render(); }
   else if (r.kind === "plain") { panel = { kind: "plain", tag: r.tag, unlinked: r.unlinked, msg: r.msg ? tr(r.msg) : "" }; render(); }
   if (r.scale && (r.kind === "known" || r.kind === "linked") && r.spool.status !== "empty") weighing.scanned(r.scale, r.spool);
+  if (r.kind === "known" && r.sticker) askRestick(r.spool, r.sticker);
 }
 

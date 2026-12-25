@@ -380,6 +380,26 @@ def link_plain(conn: sqlite3.Connection, spool_id: int, tag: dict) -> dict:
     return logic.get_spool(conn, spool_id)
 
 
+def free_sticker(conn: sqlite3.Connection, spool_id: int, uid: str) -> str:
+    """The sticker of a used-up spool was put on a new one: it is taken off the old one, which stays in the list as empty,
+    with its history. Returns the link that is still written on it. Not the tag of a Bambu spool: that one is fixed."""
+    sp = logic.get_spool(conn, spool_id)
+    own = bool(uid) and sp["tray_uid"] == "NFC-" + uid
+    row = conn.execute("SELECT spool_id, url FROM stickers WHERE uid = ?", (uid,)).fetchone()
+    if not own and not (row and row["spool_id"] == spool_id):       # the question was answered on another screen, too
+        raise InventoryError("This sticker belongs to another spool by now")
+    if sp["status"] != "empty":
+        if not (sp["status"] == "in_use" and (sp["ran_out"] or sp["remain_pct"] == 0)):
+            raise InventoryError("This spool is not empty")
+        actions.mark_empty(conn, spool_id)
+    if own:
+        unlink_plain(conn, spool_id)
+    else:
+        conn.execute("DELETE FROM stickers WHERE uid = ?", (uid,))
+        logic.log(conn, spool_id, "tag_released", uid[:8])
+    return row["url"] if row else ""
+
+
 def unlink_plain(conn: sqlite3.Connection, spool_id: int) -> dict:
     """Release a retrofitted sticker from its spool (Bambu tags cannot be released)."""
     sp = logic.get_spool(conn, spool_id)

@@ -88,9 +88,13 @@ async function openSlotHash(link) {
   if (co) { showView("catalog"); return openColor(+co[1]); }
   const sp = hash.match(/^#spool=(\d+)$/);
   if (sp) {
-    if (tabbarOn()) return openSpoolPage(+sp[1]);      // on the phone a page of its own
-    showView("storage");
-    try { showSpool(await api(`api/spools/${sp[1]}`)); } catch (e) { toast(L("This spool doesn't exist any more.")); }
+    const to = await linkedSpool(+sp[1]);
+    if (tabbarOn()) await openSpoolPage(to.id);      // on the phone a page of its own
+    else {
+      showView("storage");
+      try { showSpool(await api(`api/spools/${to.id}`)); } catch (e) { toast(L("This spool doesn't exist any more.")); }
+    }
+    if (to.ask) askRestick(...to.ask);
     return;
   }
   const m = hash.match(/^#slot=(.+)$/); if (!m) return;

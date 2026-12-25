@@ -37,6 +37,22 @@ function drawMan() {
   dots.querySelectorAll("button").forEach((b) => { const on = Number(b.dataset.mc) === id; b.classList.toggle("on", on); b.setAttribute("aria-pressed", on); });
   $("#manAdd").disabled = !p;
 }
+// for the sticker of a used-up spool (stickers.js): the window opens with the color of the old one, the new spool gets the sticker
+let manNext = null, manStick = null;
+async function manOpen(s, stick) {
+  if (!products) await loadProducts().catch(() => {});
+  if (products?.some((p) => p.id === s.product_id)) {
+    $("#manBrand").value = s.brand || BAMBU_BRAND; fillManLines();
+    $("#manLine").value = s.line; fillManColors();
+    $("#manColor").value = s.product_id; $("#manPrice").value = ""; manPrefill();
+  }
+  manNext = stick; openOpt("manualtool");
+}
+function manFor() {       // opened in any other way: a spool without a sticker, as ever
+  manStick = manNext; manNext = null;
+  $("#manhint").hidden = !!manStick; $("#manstick").hidden = !manStick;
+  $("#manstick").textContent = manStick ? L("The NFC sticker moves to this spool. The old spool #{0} is kept as empty, with its history.", manStick.from) : "";
+}
 $("#manBrand").onchange = fillManLines;
 $("#manLine").onchange = fillManColors;
 $("#mandots").onclick = (e) => { const b = e.target.closest("[data-mc]"); if (b) { $("#manColor").value = b.dataset.mc; drawMan(); manPrefill(); } };
@@ -54,7 +70,7 @@ $("#manAdd").onclick = async (ev) => {
   try { await manAdd(); } finally { btn.disabled = false; }
 };
 async function manAdd() {
-  const pid = Number($("#manColor").value), inp = $("#manPrice");
+  const pid = Number($("#manColor").value), inp = $("#manPrice"), stick = manStick;
   let from, price = inp.value.trim();
   if (await openOrder(pid)) {
     from = await askWhichOrder(pid); if (from === null) return;
@@ -62,8 +78,8 @@ async function manAdd() {
   }
   try {
     const sp = await api("api/spools/manual", { method: "POST", body: { product_id: $("#manColor").value, reserve: $("#manWhere .on").dataset.mw === "reserve", price,
-      from_order: from === undefined ? undefined : !!from, order: from ? from.order || "" : undefined } });
+      from_order: from === undefined ? undefined : !!from, order: from ? from.order || "" : undefined, sticker: stick || undefined } });
     await refresh(); showView("storage");
-    showSpool(sp, null, L("Added manually. Slot: <b>{0}</b>. Just scan it later and the tag will be linked.", esc(sp.slot_id)));
-  } catch (e) { ask(e.message, { title: L("Spool not added"), noCancel: true, warn: true }); }
+    showSpool(sp, null, stick ? L("New spool added, the sticker is on it now. Slot: <b>{0}</b>.", esc(sp.slot_id)) : L("Added manually. Slot: <b>{0}</b>. Just scan it later and the tag will be linked.", esc(sp.slot_id)));
+  } catch (e) { ask(tr(e.message), { title: L("Spool not added"), noCancel: true, warn: true }); }
 }
