@@ -81,7 +81,7 @@
     const src = mid?.slots || slotsOf(b), ring = rect(one(".srring", b)), icon = rect(one("svg", b)), dot = ring && { left: ring.left + ring.width / 2 - 3, top: ring.bottom - 6, width: 6, height: 6 };
     fly(one(".srring", el.parts), mid?.ring || ring, S.fly); fly(one(".scbig", el.parts), icon, S.fly);
     const sw = id === SR_SPOOL && !again && one("#panel .swatch", el.host);
-    if (sw) fly(sw, tap?.width ? tap : { left: icon.left + icon.width / 2 - 5, top: icon.top + icon.height / 2 - 5, width: 10, height: 10 }, S.fly);
+    if (sw) fly(sw, tap?.width ? tap : { left: icon.left + icon.width / 2 - 5, top: icon.top + icon.height / 2 - 5, width: 10, height: 10 }, motion.C.soft);      // without swinging past its place: the edge of what scrolls would cut it off
     all(".scv", el.parts).forEach((v, k, l) => {
       const i = k * motion.steps(l.length, 26, 210) / 26;
       fly(v, src.get(v.dataset.tray)?.width ? src.get(v.dataset.tray) : dot, S.fly, { delay: again ? 0 : 20 + i * 26 });
