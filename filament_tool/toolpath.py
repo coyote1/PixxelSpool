@@ -77,6 +77,7 @@ def _bed(area) -> Optional[tuple]:
 
 
 MAX_SEGMENTS = 12_000_000      # about 190 MB; a plate of many hours has some millions
+MAX_LAYERS = 65535             # what a segment can say (uint16); a prepared file of nothing but layers would fill the memory
 
 
 class _Paths:
@@ -157,6 +158,9 @@ class _Paths:
         self._flush()
         if self.zs:
             self.marks.append(tuple(self.counts))
+        if len(self.zs) >= MAX_LAYERS:
+            from . import threemf
+            raise threemf.TooLarge("The file is too large.")
         self.zs.append(None)    # its height follows (Z_HEIGHT) or comes from its first path
 
     def _feature(self, name: str) -> int:

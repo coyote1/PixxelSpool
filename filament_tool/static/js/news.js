@@ -552,7 +552,7 @@ async function newsWindow(r, seen) {
     const step = (i, d) => { do i = (i + d + tiles.length) % tiles.length; while (!tiles[i].more); return i; };
     // one topic; without its number only as a blank that takes the same room: the window is as high as the longest topic
     const topic = (t, i) => `${i == null ? `<div class="npic"></div>` : newsPic(t)}<h3>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</h3><p class="newslead">${esc(L(t.text))}</p>
-        <ul${t.more.length === 2 ? ` class="two"` : ""}>${t.more.map((x) => Array.isArray(x) ? `<li><b>${esc(L(x[0]))}</b><span>${esc(L(x[1]))}</span></li>` : `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
+        <ul${t.more.length % 3 ? ` class="two"` : ""}>${t.more.map((x) => Array.isArray(x) ? `<li><b>${esc(L(x[0]))}</b><span>${esc(L(x[1]))}</span></li>` : `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
         <div class="npfoot">${t.need ? `<p class="npneed">${esc(L(t.need))}</p>` : ""}${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite${i == null ? "" : " hidden"}>${esc(L("To the build page"))}</a>` : ""}${t.maker ? `<a class="btn" target="_blank" rel="noopener" href="https://makerworld.com/en/models/${+t.maker}">${esc(L("Print files on MakerWorld"))}</a>` : ""}${t.go ? `<button type="button" class="primary"${i == null ? "" : ` data-dx="${i}"`}>${esc(L("Open it"))}</button>` : ""}</div>`;
     const open = (i, first) => {
       const t = tiles[i], many = tiles.filter((x) => x.more); if (first) top = dlg.scrollTop; last = i;
