@@ -31,6 +31,8 @@ function hueKey(hex) {
 // a spool that was already used (opened, in the AMS or weighed) never shows 100 %, so it is told apart from a new one
 const shownPct = (sp) => sp.remain_pct == null ? null
   : Math.round(sp.remain_pct) >= 100 && (sp.opened_at || sp.ams_slot || sp.measured_at) ? 99 : Math.max(0, Math.min(100, Math.round(sp.remain_pct)));
+// for grams: what is really counted (tenths of a percent, a new spool in the AMS is still full), as the print check on the server
+const heldPct = (sp) => Math.max(0, Math.min(100, sp.remain_pct));
 const spoolPct = (sp) => (sp.remain_pct != null ? shownPct(sp) : sp.opened_at || sp.ams_slot ? null : 100);
 function drawSpoolList() {
   const all = allSpools().map((sp) => ({ sp, pct: spoolPct(sp), g: gramsLeft(sp),

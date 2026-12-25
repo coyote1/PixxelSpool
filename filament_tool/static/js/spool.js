@@ -81,7 +81,7 @@ function restOf(s) {
   const full = s.weight_g || s.net_g || 1000, pct = spoolPct(s);   // an unopened spool counts as full
   const wnet = s.measured_g != null ? Math.max(0, s.measured_g - (s.spool_g ?? SET().spool_g_default ?? 250)) : null;
   const wpct = wnet == null ? null : Math.min(100, wnet * 100 / full), still = wpct != null && (s.weighed && s.remain_pct != null ? Math.abs(s.remain_pct - wpct) < .06 : pct === Math.round(wpct));
-  const g = pct == null ? null : still ? wnet : Math.round(full * (s.weighed && s.remain_pct != null ? s.remain_pct : pct) / 100);
+  const g = pct == null ? null : still ? wnet : Math.round(full * (s.remain_pct != null ? heldPct(s) : pct) / 100);
   return { full, pct, wnet, g };
 }
 async function editPrice(s) {

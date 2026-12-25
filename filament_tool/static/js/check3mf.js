@@ -2,7 +2,7 @@
 // ------------------------------------------------------------ 3MF check
 let tmf = null;
 const FULL_G = 1000;
-function gramsLeft(sp) { const full = sp.weight_g || sp.net_g || FULL_G; return sp.remain_pct != null ? Math.round(full * shownPct(sp) / 100) : sp.opened_at || sp.ams_slot ? null : full; }
+function gramsLeft(sp) { const full = sp.weight_g || sp.net_g || FULL_G; return sp.remain_pct != null ? Math.round(full * heldPct(sp) / 100) : sp.opened_at || sp.ams_slot ? null : full; }
 // A refill comes without a spool of its own. If every stock spool of a colour is such a loose refill (not in the AMS),
 // say so, and warn when no empty spool is left to put it on. Returns {text, blocked}.
 function refillInfo(sps) {
