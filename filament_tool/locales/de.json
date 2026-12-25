@@ -4968,5 +4968,9 @@
  "The name can have 40 characters at most": "Der Name darf höchstens 40 Zeichen haben",
  "K has to be between 0.001 and 1.999": "K muss zwischen 0,001 und 1,999 liegen",
  "There is a profile with this name already": "Ein Profil mit diesem Namen gibt es schon",
- "The printer did not take the change over": "Der Drucker hat die Änderung nicht übernommen"
+ "The printer did not take the change over": "Der Drucker hat die Änderung nicht übernommen",
+ "Which nozzle is in the printer?": "Welche Düse steckt im Drucker?",
+ "Choose the nozzle that is really in it. The printer goes by it when it prints.": "Wähle die Düse, die wirklich drinsteckt. Der Drucker richtet sich beim Drucken danach.",
+ "The printer knows its new nozzle.": "Der Drucker kennt jetzt die neue Düse.",
+ "The printer did not take the change over. Set the nozzle on its screen.": "Der Drucker hat die Änderung nicht übernommen. Stell die Düse an seinem Bildschirm ein."
 }

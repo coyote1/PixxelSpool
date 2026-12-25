@@ -60,7 +60,7 @@ function pfull(p) {
   const nozFoot = (n) => n ? [n.diameter != null ? `${n.diameter.toFixed(1).replace(".", DEC())} mm` : "", { "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""),
     n.flow === "High Flow" ? n.flow : ""].filter(Boolean).map((x, i) => `<span class="nw${i ? " nwmore" : ""}">${i ? " · " : ""}${esc(x)}</span>`).join("") : "";      // a narrow card shows the diameter, the rest is in the note
   const nozTip = (n) => n ? [{ "hardened steel": L("hardened"), "stainless steel": L("stainless") }[n.material] ?? tr(n.material || ""), n.flow === "High Flow" ? n.flow : "", n.filament || "", n.hours != null ? L("{0} h running time", hrs1(n.hours)) : ""].filter(Boolean).join(" · ") : "";
-  const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t), { foot: nozFoot(nozOf(t)), tip: nozTip(nozOf(t)) })), p.air ? detTile(L("Air"), esc(tr(p.air))) : "", addonTile(p)].filter(Boolean);
+  const tiles = [...(p.temps || []).filter((t) => t.cur != null).map((t) => detTile(esc(tr(t.label)), tv(t), { foot: nozFoot(nozOf(t)), ...(can && p.ctl.nozzle && !active && nozOf(t) ? { attr: `data-nozset="${esc(p.id)}" title="${esc(L("Which nozzle is in the printer?"))}"`, mark: "pen" } : { tip: nozTip(nozOf(t)) }) })), p.air ? detTile(L("Air"), esc(tr(p.air))) : "", addonTile(p)].filter(Boolean);
   // what the user operates hangs together: the name with pause and cancel, right below it speed and control; the hotend
   // rack comes after the nozzles' tiles
   const d3 = active && p.live3d ? `<button type="button" class="pctlmore" data-live3d="${esc(p.id)}">${icon("box")}<span class="pgl">${esc(L("Live in 3D"))}</span><span class="chev">›</span></button>` : "";
@@ -69,6 +69,17 @@ function pfull(p) {
     ${ctl}${active ? jobTiles(p) : ""}</div>` : ctl}
     ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${rack ? `<div class="pgroup">${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
 }
+// printers that do not read their nozzle are told which one is in them (bambu.nozzle_choice)
+async function nozzleDialog(pid) {
+  const n = (printerData?.printers || []).find((x) => x.id === pid)?.ctl?.nozzle; if (!n) return;
+  const kind = { stainless_steel: L("stainless steel"), hardened_steel: L("hardened steel") };
+  const v = await ask(L("Choose the nozzle that is really in it. The printer goes by it when it prints."), { title: L("Which nozzle is in the printer?"), cls: "stack mid",
+    choices: n.all.map(([t, d]) => ({ label: `${d.toFixed(1).replace(".", DEC())} mm`, sub: kind[t], value: [t, d], on: t === n.now[0] && d === n.now[1] })) });
+  if (!v || v[0] === n.now[0] && v[1] === n.now[1]) return;
+  try { await ctl(pid, "nozzle", { type: v[0], diameter: v[1] }); toast(L("The printer knows its new nozzle.")); } catch (err) { toast(tr(err.message)); }
+  loadPrinter();
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-nozset]"); if (b) nozzleDialog(b.dataset.nozset); });
 // add-ons as small icons in a tile: an AMS on its own power supply, the Filament Track Switch; a short note on hover or tap
 const ADDON_ICO = {
   power: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>',

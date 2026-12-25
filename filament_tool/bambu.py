@@ -43,6 +43,19 @@ MODELS = {"00M": "X1 Carbon", "00W": "X1", "03W": "X1E", "01S": "P1P", "01P": "P
 _cfg_lock = threading.Lock()
 
 
+def reply_of(data: dict) -> Optional[tuple]:
+    """The answer to a command in a message of the printer: (its running number, result, reason, data). It is in "print", or
+    in "xcam" / "camera" / "system" for those of the camera and the accessories. (The list of flow dynamics profiles comes
+    without a result, its data is kept for request().)"""
+    pr = next((data[k] for k in ("print", "xcam", "camera", "system") if isinstance(data.get(k), dict)
+               and (data[k].get("result") or data[k].get("command") == "extrusion_cali_get")), None)
+    if pr is None or pr.get("command") in (None, "push_status"):
+        return None
+    says = json.dumps({k: v for k, v in pr.items() if k not in ("command", "sequence_id", "result")})[:300]
+    return (str(pr.get("sequence_id", "")), str(pr.get("result") or "SUCCESS").upper(), str(pr.get("reason") or says),
+            pr if pr["command"] in ("extrusion_cali_get", "get_auto_nozzle_mapping") else None)
+
+
 def model_name(serial: str) -> str:
     return MODELS.get((serial or "")[:3].upper(), "")
 
@@ -849,7 +862,21 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
     return {"heat": heat, "fans": fans, "air_modes": modes, "air_mode": duct.get("modeCur") if modes else None,
             "speed": int(_f(p.get("spd_lvl"), 0) or 0), "dry": {m: v[:4] for m, v in DRY_PRESETS.items()},
             "options": print_options(p, printer), "calib": calib_steps(p, printer), "kvals": one_nozzle(p),
-            "skip": can_skip(p), "hotends": hotend_read(p), "ams": ams_settings(p, printer)}
+            "skip": can_skip(p), "hotends": hotend_read(p), "ams": ams_settings(p, printer), "nozzle": nozzle_choice(p, printer)}
+
+
+# the nozzles Bambu Lab makes for the printers that have to be told which one is in them
+NOZZLES = {"stainless_steel": (0.2, 0.4), "hardened_steel": (0.4, 0.6, 0.8)}
+
+
+def nozzle_choice(p: dict, printer: str) -> Optional[dict]:
+    """The nozzle the printer believes it has and those it can be told: {"now": [type, diameter], "all": [[type, diameter]]}.
+    None where it is not asked: the H2 series and newer ones read theirs, and the newer protocol (cfg, fun, aux, stat) has
+    no command for it any more, there it is set on the printer's screen."""
+    if printer not in ("A1", "A1 mini", "P1P", "P1S", "X1 Carbon", "X1", "X1E") or not one_nozzle(p) \
+            or all(k in p for k in ("cfg", "fun", "aux", "stat")) or p.get("nozzle_type") not in NOZZLES or not _f(p.get("nozzle_diameter")):
+        return None
+    return {"now": [p["nozzle_type"], _f(p["nozzle_diameter"])], "all": [[t, d] for t, ds in NOZZLES.items() for d in ds]}
 
 
 def ams_settings(p: dict, printer: str) -> list:
@@ -911,6 +938,7 @@ XCAM_MODULES = {"ai": "printing_monitor", "spaghetti": "spaghetti_detector", "pi
                 "airprint": "airprint_detector", "fod": "fod_check", "displacement": "model_movement_check",
                 "first_layer": "first_layer_inspector", "plate": "buildplate_marker_detector", "plate_align": "plate_offset_switch"}
 PRINT_OPTIONS = {"sound": "sound_enable", "tangle": "filament_tangle_detect", "blob": "nozzle_blob_detect"}
+NOZZLE_WAITS = (1, 2, 3)    # so long after it was told its nozzle the printer may take to report it
 K_WAITS = (.5, 1.5, 3)      # so long after a change of a flow dynamics profile its table is read again
 # written to the log during a calibration
 CALIB_LOG = ("gcode_state", "gcode_file", "subtask_name", "subtask_id", "task_id", "job_id", "print_type", "stg_cur", "mc_percent", "mc_remaining_time", "print_error")
@@ -1256,7 +1284,7 @@ class BambuThread(threading.Thread):
         before). action: pause/resume/stop, speed {level 1-4}, temp {part nozzle/bed/chamber, nozzle, value},
         fan {fan 1-3, value 0-100}, airduct {mode}, extrude {nozzle, value -10/10}, load/unload {gid},
         dry {ams, filament, temp, hours, soft}, dry_stop {ams}, slot_info {gid, + filament_setting()}, hotends,
-        ams_option {key, on}."""
+        ams_option {key, on}, nozzle {type, diameter}."""
         with self._lock:
             p = dict(self.raw.get("print") or {})
         dev = p.get("device") or {}
@@ -1382,6 +1410,19 @@ class BambuThread(threading.Thread):
                 r = cmd(command="ams_user_setting", ams_id=-1, startup_read_option=bool(now["power_on"]),
                         tray_read_option=bool(now["insert"]), calibrate_remain_flag=bool(now["remain"]))
             self._soon = [time.time() + 1.5]        # its next full report says what applies now
+            return r
+        if action == "nozzle":      # which nozzle is in: only what its report says afterwards counts
+            have, want = nozzle_choice(p, model_name(self._serial or "")), [a.get("type"), a.get("diameter")]
+            if not have or want not in have["all"]:
+                raise ValueError("Invalid request")
+            r = self.request({"system": {"command": "set_accessories", "accessory_type": "nozzle", "nozzle_type": want[0], "nozzle_diameter": want[1]}})
+            for wait in NOZZLE_WAITS if r["ok"] else ():
+                self.command(copy.deepcopy(PUSHALL))
+                time.sleep(wait)
+                if (nozzle_choice(self.snapshot().get("print") or {}, model_name(self._serial or "")) or {}).get("now") == want:
+                    return r
+            if r["ok"]:
+                raise ValueError("The printer did not take the change over. Set the nozzle on its screen.")
             return r
         if action == "calibrate":
             steps, can = a.get("steps"), calib_steps(p, model_name(self._serial or ""))
@@ -1672,13 +1713,8 @@ class BambuThread(threading.Thread):
                 with self._lock:
                     merge(self.raw, data)
                     drop_gone(self.raw, data, self._gone)
-            # the answer to a command: in "print", or in "xcam" / "camera" for those of the camera
-            # (the list of flow dynamics profiles comes without a result, its data is kept for request())
-            pr = next((data[k] for k in ("print", "xcam", "camera") if isinstance(data.get(k), dict)
-                       and (data[k].get("result") or data[k].get("command") == "extrusion_cali_get")), None)
-            if isinstance(pr, dict) and pr.get("command") not in (None, "push_status"):
-                self._replies[str(pr.get("sequence_id", ""))] = (str(pr.get("result") or "SUCCESS").upper(), str(pr.get("reason") or json.dumps(
-                {k: v for k, v in pr.items() if k not in ("command", "sequence_id", "result")})[:300]), pr if pr.get("command") in ("extrusion_cali_get", "get_auto_nozzle_mapping") else None)
+            if r := reply_of(data):
+                self._replies[r[0]] = r[1:]
                 while len(self._replies) > 50:      # answers nobody waits for (other apps' commands, late ones)
                     self._replies.pop(next(iter(self._replies)), None)
             if (data.get("print") or {}).get("ams_mapping"):

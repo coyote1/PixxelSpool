@@ -4968,5 +4968,9 @@
  "The name can have 40 characters at most": "De naam mag hoogstens 40 tekens hebben",
  "K has to be between 0.001 and 1.999": "K moet tussen 0,001 en 1,999 liggen",
  "There is a profile with this name already": "Er is al een profiel met deze naam",
- "The printer did not take the change over": "De printer heeft de wijziging niet overgenomen"
+ "The printer did not take the change over": "De printer heeft de wijziging niet overgenomen",
+ "Which nozzle is in the printer?": "Welke nozzle zit in de printer?",
+ "Choose the nozzle that is really in it. The printer goes by it when it prints.": "Kies de nozzle die er echt in zit. De printer gaat daar bij het printen van uit.",
+ "The printer knows its new nozzle.": "De printer kent nu de nieuwe nozzle.",
+ "The printer did not take the change over. Set the nozzle on its screen.": "De printer heeft de wijziging niet overgenomen. Stel de nozzle in op het scherm."
 }
