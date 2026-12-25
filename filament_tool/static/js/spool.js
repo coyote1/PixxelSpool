@@ -475,8 +475,8 @@ function renderNew(el, p) {
     ${p.swap && !toRes ? `<div class="msg swapmsg">${L("Storage full: {0} ({1}) goes into the reserve {2}, {3} becomes free.", `<b>${esc(p.swap.name)}</b>`,
       esc(Lp(Math.floor(p.swap.days / 30), "{0} month not used", "{0} months not used")), `<b>${esc(p.swap.reserve_id)}</b>`, `<b>${esc(p.swap.slot_id)}</b>`)}</div>` : ""}
     ${p.older && p.in_cabinet && !toRes ? `<div class="msg">${L("An older spool of this color waits in the reserve ({0}). Better put that one on {1} and this new one into the reserve.", `<b>${esc(tr(p.older))}</b>`, `<b>${esc(p.slot_id)}</b>`)}</div>` : ""}
-    <div class="spoolopts">${refillSwitch(!!ord?.refill)}</div>
-    <label class="pricein"><span class="sub">${L("Price (optional)")}</span><input id="newprice" inputmode="decimal" data-money value="${esc(ord?.price != null ? priceStr(ord.price) : lastTyped[pr.line] || "")}" placeholder="${esc(p.lastPrice != null ? L("last {0}", priceStr(p.lastPrice)) : "–")}"> ${esc(CUR())}</label>
+    <div class="optcard formcard newopts"><div class="optrow"><span>${T("refill")}<small class="ohint">${esc(L("Refill: filament without its own spool").replace(/^[^:]*: ?/, ""))}</small></span>${refillSwitch(!!ord?.refill).replace(/<\/span>[^<]*<\/label>$/, "</span></label>")}</div>
+    <label class="optrow"><span>${L("Price (optional)")}</span><input id="newprice" type="text" autocomplete="off" inputmode="decimal" data-money value="${esc(ord?.price != null ? priceStr(ord.price) : lastTyped[pr.line] || "")}" placeholder="${esc(p.lastPrice != null ? L("last {0}", priceStr(p.lastPrice)) : "–")}"><span class="unit">${esc(CUR())}</span></label></div>
     ${ord?.price != null ? `<p class="sub">${L("Price from your order (shipping and credits included).")}</p>` : ""}
     <div class="actions"><button class="primary" id="store">${T("storeHere")}</button>
       ${p.in_cabinet && p.reserve_id && !toRes ? `<button id="toreserve">${L("To reserve")}</button>` : ""}<button id="other">${T("otherSlot")}</button></div>
@@ -545,20 +545,16 @@ function renderUnmapped(el, p) {
   // nothing chosen yet (a wrong color would stick to every spool with this tag), the most similar ones first
   const rgb = (h) => [1, 3, 5].map((i) => parseInt(String(h).slice(i, i + 2), 16)), far = (c) => /^#[0-9a-f]{6}/i.test(c.hex || "") ? Math.hypot(...rgb(c.hex).map((v, i) => v - rgb(hex)[i])) : 999;
   const same = p.candidates.filter((c) => c.line === t.detailed_type).sort((a, b) => far(a) - far(b));
-  const opts = (list) => list.map((c) => `<option value="${c.id}">${esc(c.bambu_no ?? "–")} · ${esc(cname(c))}` +
-    `${c.mapped ? ` (${T("alreadyMapped")})` : ""}</option>`).join("");
+  const items = (list, line) => list.map((c) => ({ id: c.id, c, t: line ? `${c.line} ${cname(c)}` : cname(c), s: c.mapped ? T("alreadyMapped") : "", r: c.bambu_no || "" }));
   el.innerHTML = `<div class="head">${sw(hex, "lg")}<div><h3>${esc(t.detailed_type)}</h3>
     <div class="sub">${hex} · ${T("variant")} ${esc(t.variant_id)}</div></div></div>
     <p>${T("unknownColor")}</p>
-    <div class="field">${L("Color")}<select id="prod"><option value="">${esc(L("Please choose a color"))}</option>
-      ${same.length ? `<optgroup label="${esc(t.detailed_type)}">${opts(same)}</optgroup>` : ""}
-      <optgroup label="${T("allOthers")}">${opts(p.candidates.filter((c) => c.line !== t.detailed_type))}</optgroup>
-    </select></div>
+    ${choiceList("prod", [{ label: t.detailed_type, items: items(same) }, { label: T("allOthers"), items: items(p.candidates.filter((c) => c.line !== t.detailed_type), true) }])}
     <div class="actions"><button class="primary" id="map">${T("assign")}</button></div>
-    <div class="field">${T("orNew")}</div>
-    <div class="field">${T("colorName")}<input id="np-name"></div>
-    <div class="field">${T("bambuNo")}<input id="np-no" inputmode="numeric"></div>
-    <div class="actions"><button id="create">${T("create")}</button></div>
+    <details class="winfold clnew"><summary>${T("orNew")}</summary><div class="optcard formcard">
+      <label class="optrow"><span>${T("colorName")}</span><input id="np-name" type="text" autocomplete="off"></label>
+      <label class="optrow"><span>${T("bambuNo")}</span><input id="np-no" type="text" inputmode="numeric" autocomplete="off"></label></div>
+      <div class="actions"><button id="create">${T("create")}</button></div></details>
     ${p.msg ? `<div class="msg err">${esc(p.msg)}</div>` : ""}${tagDetails(t)}`;
   highlight(null);
   const send = async (body) => {

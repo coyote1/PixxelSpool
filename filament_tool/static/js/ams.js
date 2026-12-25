@@ -696,20 +696,20 @@ async function assignTray(t) {
   const list = r.spools || [], col = (t.color || "").slice(0, 7);
   if (!list.length) { toast(L("No spool in storage to choose from. Add the spool first.")); return false; }
   const pct = (c) => c.remain_pct != null ? ` · ${Math.round(c.remain_pct)} %` : "";
-  const opt = (c) => `<option value="${c.id}">${esc(c.line)} · ${esc(cname(c))} · ${esc(c.slot_id ?? "–")}${pct(c)}${c.status === "in_use" ? " · " + esc(L("taken out")) : ""}</option>`;
-  const grp = (label, xs) => xs.length ? `<optgroup label="${esc(label)}">${xs.map(opt).join("")}</optgroup>` : "";
+  const grp = (label, xs) => ({ label, items: xs.map((c) => ({ id: c.id, c, t: `${c.line} ${cname(c)}`, s: `${c.slot_id ?? "–"}${pct(c)}`, r: c.status === "in_use" ? L("taken out") : "" })) });
   // refilled during a print: the AMS reads the chip only after the print; the reserve (oldest first) is the likely one
   const res = r.printing ? list.filter((c) => c.reserve) : [], rest = list.filter((c) => !res.includes(c));
   const same = rest.filter((c) => c.same && !c.chip), other = rest.filter((c) => !c.same && !c.chip), chip = rest.filter((c) => c.chip);
   const html = `<p><span class="amscol" style="background:${esc(col)}"></span>${r.printing
       ? L("<b>{0}</b> was filled during the print. The AMS reads the chip only afterwards: which spool did you put in?", esc(trayWhere(t)))
       : L("In <b>{0}</b> is a spool without a Bambu tag ({1}). Which of your spools is it?", esc(trayWhere(t)), esc(t.type || "?"))}</p>
-    <div class="field"><select id="assignpick">${grp(L("From the reserve (oldest first)"), res)}${grp(L("Same material"), same)}${grp(T("allOthers"), other)}${grp(L("With Bambu tag"), chip)}</select></div>
+    ${choiceList("assignpick", [grp(L("From the reserve (oldest first)"), res), grp(L("Same material"), same), grp(T("allOthers"), other), grp(L("With Bambu tag"), chip)], (res[0] || same[0] || other[0] || chip[0]).id)}
+    <details class="winfold"><summary>${esc(L("Good to know"))}</summary>
     ${r.printing ? `<p class="sub">${esc(L("Once the AMS has read the chip, PixxelSpool corrects a wrong choice by itself."))}</p>` : ""}
     <p class="sub">${esc(L("PixxelSpool then counts it as in the AMS until the slot is empty, and subtracts what finished prints use. Its storage slot stays free for it."))}</p>
     ${t.scale ? `<p class="sub">${esc(L("{0} weighs it and notices when you take it off.", scaleOf(t.scale)?.name || "PixxelScale"))}</p>`
     : `${isExt(t) ? `<p class="sub">${esc(L("The printer can't tell when a spool is taken off the external holder. When you change it, put it back in PixxelSpool."))}</p>` : ""}
-    <p class="sub">${esc(L("The AMS can't measure spools without a tag, so the remaining amount is an estimate from the print files. Weigh the spool now and then."))}</p>`}`;
+    <p class="sub">${esc(L("The AMS can't measure spools without a tag, so the remaining amount is an estimate from the print files. Weigh the spool now and then."))}</p>`}</details>`;
   const ok = await ask(html, { block: true, html: true, title: L("Assign spool"), ok: L("Assign") });
   const sel = document.getElementById("assignpick");
   if (!ok || !sel) return false;
@@ -726,11 +726,10 @@ async function pickAmsColor(t) {
   catch (err) { toast(tr(err.message)); return false; }
   const col = (t.color || "").slice(0, 7), list = r.candidates || [];
   if (!list.length) { toast(L("No colors in the catalog yet")); return false; }
-  const opt = (c) => `<option value="${c.id}">${esc(c.line)} · ${esc(c.bambu_no ?? "–")} · ${esc(cname(c))}</option>`;
+  const items = (xs) => xs.map((c) => ({ id: c.id, c, t: `${c.line} ${cname(c)}`, r: c.bambu_no || "" }));
   const same = list.filter((c) => c.same), other = list.filter((c) => !c.same);
   const html = `<p><span class="amscol" style="background:${esc(col)}"></span>${esc(L("PixxelSpool doesn't know this color ({0}, {1}) yet. Which one is it?", t.label || t.type || "?", col))}</p>
-    <div class="field"><select id="amspick">${same.length ? `<optgroup label="${esc(L("Similar colors"))}">${same.map(opt).join("")}</optgroup>` : ""}
-    ${other.length ? `<optgroup label="${esc(T("allOthers"))}">${other.map(opt).join("")}</optgroup>` : ""}</select></div>`;
+    ${choiceList("amspick", [{ label: L("Similar colors"), items: items(same) }, { label: T("allOthers"), items: items(other) }], (same[0] || other[0]).id)}`;
   const pickP = ask(html, { block: true, title: L("Choose color"), ok: L("Add to storage") });
   const ok = await pickP, sel = document.getElementById("amspick");
   if (!ok || !sel) return false;

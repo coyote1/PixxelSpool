@@ -37,8 +37,8 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 .dlg .formcard, .optwin .formcard { margin: 0; }
 :is(.formcard .optrow, #haConn .optrow, .offrow):not([hidden]) { display: flex; flex-wrap: nowrap !important; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; } .offrow { padding: 6px 14px; font-size: 15px; } .offrow:not([hidden]) { border-top: 1px solid var(--line); }
 :is(.formcard .optrow, #haConn .optrow, .offrow) > span:first-child { flex: 0 0 auto !important; max-width: 50%; }
-:is(#tools, .dlg, #wizard) :is(.formcard .optrow, #haConn .optrow, .offrow) input:not([type=checkbox], [type=number]) { flex: 1 1 0; width: 100%; max-width: none; min-width: 0; min-height: 36px; margin: 0; padding: 4px 0; border: 0; background: none; font-size: 16px; text-align: right; text-overflow: ellipsis; }
-:is(#tools, .dlg, #wizard) :is(.formcard .optrow, #haConn .optrow, .offrow) input:not([type=checkbox], [type=number]):focus { outline: 0 !important; box-shadow: none; } :is(.formcard .optrow, #haConn .optrow, .offrow):has(input:focus-visible) { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+:is(#tools, .dlg, #wizard, #panel) :is(.formcard .optrow, #haConn .optrow, .offrow) input:not([type=checkbox], [type=number]) { flex: 1 1 0; width: 100%; max-width: none; min-width: 0; min-height: 36px; margin: 0; padding: 4px 0; border: 0; background: none; font-size: 16px; text-align: right; text-overflow: ellipsis; }
+:is(#tools, .dlg, #wizard, #panel) :is(.formcard .optrow, #haConn .optrow, .offrow) input:not([type=checkbox], [type=number]):focus { outline: 0 !important; box-shadow: none; } :is(.formcard .optrow, #haConn .optrow, .offrow):has(input:focus-visible) { background: color-mix(in srgb, var(--accent) 9%, transparent); }
 .bbform:has(> .formcard) { margin: 0; padding: 0; border: 0; background: none; } .formcard + .sub { margin: 8px 4px 0; font-size: 13px; }
 .dlg.listdlg #bambutool:has(#bbList[hidden]) #bbCancel { display: none; }
 .formcard ~ .actions { margin-top: 14px; } .formcard ~ .actions > .primary { flex: 1 1 100%; min-height: 46px; text-align: center; justify-content: center; }
@@ -68,3 +68,31 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 .offrow select:not([multiple], [size]) { max-width: none !important; }
 .ordnew .kin input[type=number] { appearance: textfield; -moz-appearance: textfield; } .ordnew .kin input[type=number]::-webkit-inner-spin-button { display: none; }
 .clockdlg input[type=number] { min-height: 36px; padding: 4px 10px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: inherit; font-size: 16px; }
+
+/* ---- a list of colors or spools to choose from (colorlist.js) */
+.clist { margin: 10px 0; } .clist .arcsearch { margin-bottom: 8px; } .clist .arcsearch input { width: 100%; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.clbox { max-height: min(44vh, 360px); overflow-y: auto; overscroll-behavior: contain; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.clgroup h5 { margin: 0; padding: 12px 14px 4px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+.clgroup > button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 8px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); text-align: left; font-weight: 400; } .clgroup > button[hidden] { display: none; }
+.clgroup > button + button::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; border-top: 1px solid var(--line); }
+.clgroup .swatch { flex: none; width: 26px; height: 26px; margin: 0; } .clt { flex: 1; min-width: 0; } .clt b { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; } .clt small { display: block; color: var(--quiet); font-size: 13px; line-height: 1.3; }
+.clr { flex: none; color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
+.clgroup > button > i { flex: none; width: 6px; height: 12px; margin: -3px 4px 0 2px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; } .clgroup > button[aria-checked="true"] > i { opacity: 1; } .clgroup > button[aria-checked="true"] b { font-weight: 600; }
+.clgroup > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 14px; } @media (hover: hover) { .clgroup > button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
+.clnone { margin: 0; padding: 16px 14px; text-align: center; }
+.dlg details.winfold:not(.bulklines), #panel details.winfold { margin: 10px 0 0; border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); } .dlg details.winfold:not(.bulklines) > p, #panel details.winfold > p { margin: 0; padding: 0 14px 12px; }
+.clnew > .formcard { margin: 0; border: 0; border-radius: 0; background: none; border-top: 1px solid var(--line); } .clnew > .actions { margin: 0; padding: 10px 14px 14px; }
+.newopts { margin: 10px 0 !important; } .newopts .optrow > span:first-child { max-width: 65%; } .newopts .unit { flex: none; margin-left: -8px; color: var(--quiet); }
+
+/* ---- what unfolds has the same arrow everywhere (the browser drew a triangle in front) */
+:is(.serial, .cedmore, .auchange, .scalewhy, .suphidden, .extfold, .wiring, .tmfinfo, .tmfobj) > summary { display: flex !important; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; list-style: none; cursor: pointer; }
+:is(.serial, .cedmore, .auchange, .scalewhy, .suphidden, .extfold, .wiring, .tmfinfo, .tmfobj) > summary::-webkit-details-marker { display: none; }
+:is(.serial, .cedmore, .auchange, .scalewhy, .suphidden, .extfold, .wiring, .tmfinfo, .tmfobj) > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 5px 0 auto; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; }
+:is(.serial, .cedmore, .auchange, .scalewhy, .suphidden, .extfold, .wiring, .tmfinfo, .tmfobj)[open]:not(.shutting) > summary::after { transform: rotate(45deg); }
+.tmfmore > summary { list-style: none; } .tmfmore > summary::-webkit-details-marker { display: none; } .tmfmore > summary::after { content: " ›"; content: " ›" / ""; }
+@media (max-width: 700px) { #panel .clbox { max-height: 34vh; } }
+/* the picture of an order never pushes its card apart: a long shelf fades out at the right */
+.thcard > .tdpic { width: 100%; min-width: 0; } .thcard .thdots { width: 100%; } .thcard .throw { max-width: 100%; box-sizing: border-box; overflow: hidden; }
+.thcard .throw { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 16px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 16px), transparent); width: 100%; }
+/* a new spool: "store here" over the whole width, the other ways in one row below it */
+.newopts ~ .actions { display: flex; flex-wrap: wrap; gap: 8px; } .newopts ~ .actions > button:not(.primary) { flex: 1 1 0; min-height: 44px; }

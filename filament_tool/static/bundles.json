@@ -66,6 +66,7 @@
   "js/live3d.js",
   "js/modelsites.js",
   "js/wheel.js",
+  "js/colorlist.js",
   "js/queue.js",
   "js/queueup.js",
   "js/leftovers.js",

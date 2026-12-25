@@ -176,6 +176,26 @@ function queueFilament(entries) {
   }
   return out;
 }
+const DOTS_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>';
+const canPlan = (e) => SET().lan_control === true && !advPwMissing() && !!(e.start_at || !e.gone && e.fits?.length), planLabel = (e) => e.start_at ? L("Change the time") : L("Start at a set time");
+// a small menu at a button, over everything: items [label, what it does, "danger"]
+function rowMenu(btn, items) {
+  const menu = document.createElement("div"); menu.className = "pickmenu rowmenu"; menu.setAttribute("role", "menu");
+  menu.innerHTML = items.map(([t, , c], i) => `<button type="button" role="menuitem" data-mi="${i}"${c ? ` class="${c}"` : ""}>${esc(t)}</button>`).join("");
+  const close = (back) => { menu.remove(); btn.setAttribute("aria-expanded", "false"); document.removeEventListener("pointerdown", away, true); removeEventListener("resize", gone); document.removeEventListener("scroll", gone, true); if (back && btn.isConnected) btn.focus({ preventScroll: true }); };
+  const away = (e) => { if (!menu.contains(e.target)) { close(); if (btn.contains(e.target)) btn._shut = performance.now(); } }, gone = () => close();
+  document.body.append(menu); btn.setAttribute("aria-expanded", "true");
+  const r = btn.getBoundingClientRect(), h = menu.offsetHeight, w = menu.offsetWidth, dn = r.bottom + 6 + h < innerHeight - 8 || r.top < h + 14;
+  Object.assign(menu.style, { left: Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + "px", top: (dn ? r.bottom + 6 : r.top - h - 6) + "px", transformOrigin: `${dn ? "top" : "bottom"} right` });
+  document.addEventListener("pointerdown", away, true); addEventListener("resize", gone); document.addEventListener("scroll", gone, true);
+  menu.firstElementChild?.focus({ preventScroll: true });
+  menu.onclick = (e) => { const b = e.target.closest("[data-mi]"); if (b) { close(true); items[+b.dataset.mi][1](); } };
+  menu.onkeydown = (e) => {
+    const its = [...menu.children], i = its.indexOf(document.activeElement);
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); its[(i + (e.key === "ArrowDown" ? 1 : its.length - 1)) % its.length]?.focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(true); } else if (e.key === "Tab") close();
+  };
+}
 function drawQueue() {
   const box = $("#pqueue"); if (!box || queueDrag != null) return;      // while dragging the list stays as it is, it is drawn at the end
   // starting needs the advanced control: without it a quiet note, and the queue can be hidden (it comes back with it)
@@ -194,46 +214,44 @@ function drawQueue() {
   const row = (e, i) => {
     const fs = fil[e.id] || [], miss = fs.filter((x) => x.state === "none"), low = fs.filter((x) => x.state === "low");
     const sending = q.printers.find((p) => p.sending != null && String(p.sending) === String(e.id));
-    const when = sending ? `<span class="okc">${esc(L("Sending the print file to {0} …", sending.name))}</span>`
-      : e.gone ? `<span class="warnc">${esc(L("The print file is no longer in the archive"))}</span>`
-      : e.stuck && e.problem ? `<span class="warnc">${esc(L("Did not start by itself"))}</span>`
-      : e.why ? `<span class="warnc">${esc(qWhy(e))}</span>`
-      : e.start_at ? `<b class="qplan">${icon("clock")}${esc(L("Starts by itself {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}${e.minutes ? ` · ${esc(L("done about {0}", planEnd(e.start_at, e.minutes)))}` : ""}${dryLine(e.dry)}`
-      : e.ready ? `<span class="okc">${esc(pname(e.ready))} · ${esc(L("free. Clear the build plate, then start."))}</span>`
-      : `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`;
+    const st = (kind, t) => `<span class="qst ${kind}">${kind === "plan" ? icon("clock") : "<i></i>"}<span>${t}</span></span>`;
+    const when = sending ? st("busy", esc(L("Sending the print file to {0} …", sending.name)))
+      : e.gone ? st("warn", esc(L("The print file is no longer in the archive")))
+      : e.stuck && e.problem ? st("warn", esc(L("Did not start by itself")))
+      : e.why ? st("warn", esc(qWhy(e)))
+      : e.start_at ? st("plan", `<b>${esc(L("Starts by itself {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}${e.minutes ? ` · ${esc(L("done about {0}", planEnd(e.start_at, e.minutes)))}` : ""}${dryLine(e.dry)}`)
+      : e.ready ? st("good", `${esc(pname(e.ready))} · ${esc(L("free. Clear the build plate, then start."))}`)
+      : st("", `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`);
     const dots = fs.map((x) => `<span class="qdot ${x.state}" title="${esc(`${x.name} · ${gkg(x.need)}${x.state === "none" ? " · " + L("not in storage") : x.state === "low" ? " · " + L("may not be enough") : ""}`)}">${sw(x.prod?.hex || x.fe.color)}</span>`).join("");
     const names = (xs) => xs.map((x) => x.name).join(", ");
     const warn = [miss.length ? L("Not in storage: {0}", names(miss)) : "", low.length && e.problem?.code !== "short" ? L("May not be enough: {0}", names(low)) : ""].filter(Boolean);
     const plan = !e.start_at || e.gone || sending ? "" : e.late ? esc(L("The printer is still printing then"))
-      : !e.clear ? esc(e.occupied ? L("Confirm after the running print that the build plate is empty.") : L("Is the build plate empty? Without your confirmation it does not start.")) + (e.occupied ? "" : ` <button type="button" class="small" data-qa="clear">${L("It is empty")}</button>`) : "";
+      : !e.clear ? esc(e.occupied ? L("Confirm after the running print that the build plate is empty.") : L("Is the build plate empty? Without your confirmation it does not start.")) : "";
+    const act = (a, t) => `<button type="button" class="small" data-qa="${a}">${esc(t)}</button>`;
+    const note = (t, btns = "") => t ? `<span class="notecard qnote">${PLAN_ICO.spool}<span>${t}</span>${btns ? `<span class="qnbtns">${btns}</span>` : ""}</span>` : "";
     // the filament for it: before its time, or why it did not start by itself then
     const pb = !e.gone && !sending && (e.start_at && !e.why || e.stuck) && e.problem, pr = q.printers.find((p) => p.id === e.printer);
-    const act = (a, t) => ` <button type="button" class="small" data-qa="${a}">${esc(t)}</button>`, own = pb && !e.start_at && ["short", "prefer"].includes(pb.code);
-    const prob = !pb ? "" : esc(planProblem(pb, !!e.start_at)) + (pb.code === "prefer" ? act("orig", L("Use the original color")) + act("color", L("Choose another one"))
-      : own && pr?.online && !pr.busy ? act("start", L("Start anyway")) : "");
+    const own = pb && !e.start_at && ["short", "prefer"].includes(pb.code);
+    const probBtn = !pb ? "" : pb.code === "prefer" ? act("orig", L("Use the original color")) + act("color", L("Choose another one")) : own && pr?.online && !pr.busy ? act("start", L("Start anyway")) : "";
     const shop = miss.filter((x) => x.prod && !(insights?.shopping?.noted || []).some((y) => y.id === x.prod.id));
-    const opts = q.printers.filter((p) => qFits(e.model, p.model) || p.id === e.printer);
     return `<li class="qrow${e.ready ? " ready" : ""}${e.gone || e.why && !(e.stuck && e.problem) ? " qwait" : ""}${e.start_at ? " qplanned" : ""}" data-q="${e.id}" data-k="${e.id}" draggable="true">
       <span class="qgrip" aria-hidden="true"><svg viewBox="0 0 10 16"><circle cx="3" cy="3" r="1.4"/><circle cx="7" cy="3" r="1.4"/><circle cx="3" cy="8" r="1.4"/><circle cx="7" cy="8" r="1.4"/><circle cx="3" cy="13" r="1.4"/><circle cx="7" cy="13" r="1.4"/></svg></span>
       <span class="qthumb">${e.gone ? "" : `<img src="api/archive/${esc(e.sha)}/thumb?plate=${e.plate}" alt="" loading="lazy">`}</span>
       <span class="grow qmain"><span class="qname"><b>${esc(fileStem(e.name) || L("Print job"))}</b>${left(e) > 1 ? ` <span class="qcount">${left(e)}×</span>` : ""}</span>
         <span class="sub qmeta">${[e.plates > 1 ? L("Plate {0}", e.plate) : "", nozLabel(e.nozzles), e.grams ? gkg(e.grams) : "", e.minutes ? fmtMin(e.minutes) : "", e.done ? L("{0} printed", e.done) : ""].filter(Boolean).map(esc).join(" · ")}</span>
         <span class="qwhen">${when}</span>
-        ${plan ? `<span class="qwarn warnc">${plan}</span>` : ""}
-        ${prob ? `<span class="qwarn warnc">${prob}</span>` : ""}
         ${dots ? `<span class="qdots">${dots}</span>` : ""}
-        ${warn.length ? `<span class="qwarn warnc">⚠︎ ${esc(warn.join(" · "))}${shop.length ? ` <button type="button" class="small" data-qa="shop">${L("Put on the shopping list")}</button>` : ""}</span>` : ""}
       </span>
       <span class="qside">
         ${(e.ready || e.held) && !sending && !own ? `<button type="button" class="${e.ready ? "primary " : ""}small" data-qa="start">${L("Start")}</button>` : ""}
-        ${q.printers.length > 1 && !e.gone && !e.start_at ? `<select data-qa="printer" aria-label="${esc(L("Printer"))}"><option value="">${esc(L("Next free printer"))}</option>${opts.map((p) => `<option value="${esc(p.id)}"${p.id === e.printer ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select>` : ""}
-        <span class="qbtns">${adv && !advPwMissing() && !sending && (e.start_at || !e.gone && e.fits?.length) ? `<button type="button" class="small icon${e.start_at ? " on" : ""}" data-qa="plan" title="${esc(e.start_at ? L("Change the time") : L("Start at a set time"))}" aria-label="${esc(e.start_at ? L("Change the time") : L("Start at a set time"))}">${icon("clock")}</button>` : ""}<button type="button" class="small icon" data-qa="up" aria-label="${esc(L("Move up"))}"${i ? "" : " disabled"}>↑</button><button type="button" class="small icon" data-qa="down" aria-label="${esc(L("Move down"))}"${i < es.length - 1 ? "" : " disabled"}>↓</button><button type="button" class="small icon" data-qa="more" aria-label="${esc(L("More"))}">…</button></span>
-      </span></li>`;
+        <span class="qbtns">${canPlan(e) && !sending ? `<button type="button" class="small icon${e.start_at ? " on" : ""}" data-qa="plan" title="${esc(planLabel(e))}" aria-label="${esc(planLabel(e))}">${icon("clock")}</button>` : ""}<button type="button" class="small icon" data-qa="more" aria-haspopup="menu" title="${esc(L("More"))}" aria-label="${esc(L("More"))}">${DOTS_SVG}</button></span>
+      </span>
+      ${note(plan, plan && !e.late && !e.occupied ? act("clear", L("It is empty")) : "")}${note(pb ? esc(planProblem(pb, !!e.start_at)) : "", probBtn)}${note(warn.map(esc).join(" · "), shop.length ? act("shop", L("Put on the shopping list")) : "")}</li>`;
   };
   const addBtn = (c) => `<label class="btn ${c} filebtn">${esc(L("Add print file"))}<input type="file" id="qfile" accept=".3mf" multiple hidden></label>`;
   // the rows glide to their new places; their pictures are kept (loading them again flickered), and so is the focus of an arrow
   const was = box.offsetHeight ? flipKeep(box, ".qrow[data-q]") : new Map(), pics = new Map([...box.querySelectorAll(".qthumb img")].filter((i) => i.complete && i.naturalWidth).map((i) => [i.closest("[data-q]").dataset.q + i.getAttribute("src"), i]));
-  const foc = document.activeElement?.closest?.('#pqueue [data-qa="up"], #pqueue [data-qa="down"]'), at = foc && [foc.closest("[data-q]").dataset.q, foc.dataset.qa];
+  const foc = document.activeElement?.closest?.("#pqueue [data-qa]"), at = foc && [foc.closest("[data-q]").dataset.q, foc.dataset.qa];
   setHtml(box, `<div class="qhead"><h3>${L("Print queue")}</h3>${es.length ? `<span class="sub">${esc([Lp(es.reduce((s, e) => s + left(e), 0), "{0} print", "{0} prints"), mins ? fmtMin(mins) : ""].filter(Boolean).join(" · "))}</span>` : ""}
       ${vpData?.on ? `<button type="button" class="small icon qrefresh" data-qrefresh title="${esc(L("Refresh"))}" aria-label="${esc(L("Refresh"))}">${RELOAD_SVG}</button>` : ""}
       ${es.length ? addBtn("small") : ""}</div>
@@ -242,7 +260,7 @@ function drawQueue() {
     ${SET().archive === false ? `<p class="sub qadv">${esc(L("The queue keeps its print files in the print archive, which is off."))} <a href="#" data-arcopt>${esc(L("Turn it on"))}</a></p>` : ""}
     ${es.length ? `${prs}<ol class="qlist">${es.map(row).join("")}</ol>` : jobEmpty("list", L("The queue is empty"), L("Sliced print files (.gcode.3mf) wait here for a free printer. PixxelSpool lets you know, and you confirm the start."), addBtn("primary"))}`);
   box.querySelectorAll(".qthumb img").forEach((i) => { const p = pics.get(i.closest("[data-q]").dataset.q + i.getAttribute("src")); if (p && p !== i) i.replaceWith(p); else i.onerror = () => i.remove(); });
-  if (at && !foc.isConnected) { const b = ["up", "down"].map((x) => box.querySelector(`[data-q="${at[0]}"] [data-qa="${x}"]:enabled`)); (at[1] === "up" ? b[0] || b[1] : b[1] || b[0])?.focus({ preventScroll: true }); }
+  if (at && !foc.isConnected) box.querySelector(`[data-q="${at[0]}"] [data-qa="${at[1]}"]`)?.focus({ preventScroll: true });
   flipPlay(box, ".qrow[data-q]", was, queueLead);
   drawUps();
 }
@@ -256,8 +274,6 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
       const fs = [...e.target.files]; e.target.value = "";
       return qUpload(fs);
     }
-    const li = e.target.closest("[data-q]");
-    if (li && e.target.dataset.qa === "printer") qSave(api(`api/queue/${li.dataset.q}`, { method: "PATCH", body: { printer: e.target.value || null } }));
   };
   box.onclick = async (e) => {
     if (e.target.closest("[data-qhide]")) {
@@ -272,7 +288,7 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
       rb.classList.remove("spin"); $("#pqueue [data-qrefresh]")?.classList.remove("spin"); return;
     }
     const b = e.target.closest("[data-qa]"), li = e.target.closest("[data-q]");
-    if (!b || !li || b.tagName === "SELECT") return;
+    if (!b || !li) return;
     const id = +li.dataset.q, en = queueData.entries.find((x) => x.id === id); if (!en) return;
     const ids = queueData.entries.map((x) => x.id), i = ids.indexOf(id);
     if (b.dataset.qa === "start") return printAgain(en.sha, { printerId: en.ready || en.held || en.printer, plate: en.plate, prefer: en.prefer, queue: id });
@@ -280,11 +296,6 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
     if (b.dataset.qa === "color") return planColors(en);
     if (b.dataset.qa === "orig") return qSave(api(`api/queue/${id}`, { method: "PATCH", body: { prefer: Object.fromEntries(Object.entries(en.prefer).filter(([k]) => !en.problem.ids.includes(+k))) } }), L("Saved"));
     if (b.dataset.qa === "clear") return qSave(api(`api/queue/${id}`, { method: "PATCH", body: { clear: true } }), L("Confirmed"));
-    if (b.dataset.qa === "up" || b.dataset.qa === "down") {
-      const j = i + (b.dataset.qa === "up" ? -1 : 1); if (j < 0 || j >= ids.length) return;
-      [ids[i], ids[j]] = [ids[j], ids[i]]; queueMoved(id);
-      return qSave(api("api/queue/order", { method: "PUT", body: { ids } }));
-    }
     if (b.dataset.qa === "shop") {
       b.disabled = true;
       const miss = (queueFilament(queueData.entries)[id] || []).filter((x) => x.state === "none" && x.prod);
@@ -292,13 +303,14 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
       catch (err) { b.disabled = false; toast(tr(err.message)); }
       return;
     }
-    if (b.dataset.qa === "more") {     // the print file card: picture, cost, printer and copies right there
-      if (en.gone) {
-        if (await askConfirm(L("The print file is no longer in the archive"), { ok: L("Remove from the queue"), danger: true })) qSave(api(`api/queue/${id}`, { method: "DELETE" }), L("Removed from the queue"));
-        return;
-      }
-      let m; try { m = await api(`api/archive/${en.sha}/plan`); } catch (err) { return toast(tr(err.message)); }
-      return queueAdd({ ...m, sha: en.sha }, { entry: en, plate: en.plate, printer: en.printer || "", copies: en.copies, prefer: en.prefer });
+    if (b.dataset.qa === "more") {
+      if (performance.now() - (b._shut || 0) < 600) return;      // the tap that closed the menu
+      const move = (d) => { const o = queueData.entries.map((x) => x.id), k = o.indexOf(id), j = k + d; if (k < 0 || j < 0 || j >= o.length) return; [o[k], o[j]] = [o[j], o[k]]; queueMoved(id); qSave(api("api/queue/order", { method: "PUT", body: { ids: o } })); };
+      const drop = () => qSave(api(`api/queue/${id}`, { method: "DELETE" }), L("Removed from the queue"));
+      // the print file card: picture, cost, printer and copies right there
+      const edit = async () => { let m; try { m = await api(`api/archive/${en.sha}/plan`); } catch (err) { return toast(tr(err.message)); } queueAdd({ ...m, sha: en.sha }, { entry: en, plate: en.plate, printer: en.printer || "", copies: en.copies, prefer: en.prefer }); };
+      rowMenu(b, [!en.gone && [L("Printer and copies"), edit], canPlan(en) && [planLabel(en), () => planAsk(en)], i > 0 && [L("Move up"), () => move(-1)], i < ids.length - 1 && [L("Move down"), () => move(1)],
+        [L("Remove from the queue"), async () => { if (en.gone || await askConfirm(L("Remove “{0}” from the queue? The print file stays in the archive.", fileStem(en.name) || L("Print job")), { title: L("Remove from the queue"), ok: L("Remove"), danger: true })) drop(); }, "danger"]].filter(Boolean));
     }
   };
   // move by dragging (computer); on a phone with the arrows. The others make room while it is dragged

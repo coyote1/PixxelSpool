@@ -5115,5 +5115,7 @@
  "The filament may not be enough. Tap Start and check the spools.": "Le filament risque de ne pas suffire. Touche « Démarrer » et vérifie les bobines.",
  "Repeat": "Répéter",
  "at least 6 characters": "au moins 6 caractères",
- "8 characters": "8 caractères"
+ "8 characters": "8 caractères",
+ "Printer and copies": "Imprimante et copies",
+ "Remove “{0}” from the queue? The print file stays in the archive.": "Retirer « {0} » de la file d’attente ? Le fichier d’impression reste dans les archives."
 }
