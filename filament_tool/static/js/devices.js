@@ -79,13 +79,16 @@ function drawDevs() {
   const ready = r.status === "ready", cable = ready || !wr.some((x) => x.kind !== "clock") ? [card("reader", icon("nfc"), L("NFC reader"), ready ? (r.kind === "pn532" ? "PN532" : L("USB reader")) : L("On a cable or wireless"), ready ? L("ready") : L("not set up"), ready ? "ok" : "")] : [];
   const on = ha.status === "connected", err = ha.status === "error", used = on || err || haPaired;
   const hac = card("ha", icon("home"), "Home Assistant", [on ? L("Sensors and plugs") : "", haPaired ? L("Integration") : ""].filter(Boolean).join(" · ") || L("Climate, plugs, dashboards"), err ? L("Error") : used ? L("connected") : L("not set up"), err ? "bad" : used ? "ok" : "");
-  setHtml(g, prn.join("") + cable.join("") + wl.join("") + hac + `<button type="button" class="devcard devnew" data-dev="new"><span class="devpic">${icon("plus")}</span><span class="devtx"><b>${esc(L("Add a device"))}</b><small>${esc(L("Printer, reader, scale or clock"))}</small></span></button>`);
+  // new in the network (paircard.js): first, with the same card to pair it
+  const fresh = pairCard.found().map((d) => card("found:" + d.name, icon(d.ico), d.what, d.sign, L("Newly found"), "new"));
+  setHtml(g, fresh.join("") + prn.join("") + cable.join("") + wl.join("") + hac + `<button type="button" class="devcard devnew" data-dev="new"><span class="devpic">${icon("plus")}</span><span class="devtx"><b>${esc(L("Add a device"))}</b><small>${esc(L("Printer, reader, scale or clock"))}</small></span></button>`);
   $("#vpopts").classList.toggle("hostoff", !ps.length);      // no printer yet: nothing to stand in for
 }
 $("#devgrid").addEventListener("click", (e) => { const k = e.target.closest("[data-dev]")?.dataset.dev; if (k) openDev(k); });
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-devgo]"); if (b) { closeListDlg(true); openOpt(b.dataset.devgo); } });
 function openDev(k) {
   if (k === "new") return addDev();
+  if (k.startsWith("found:")) return pairCard.open(k.slice(6));
   if (k === "reader") return openOpt("readertool");
   if (k === "ha") return openOpt(overview?.ha?.status !== "connected" && haPaired ? "haouttool" : "hawin");
   const p = (bbCfg.printers || []).find((x) => "prn:" + x.id === k), r = (wrData?.readers || []).find((x) => "wr:" + x.id === k);

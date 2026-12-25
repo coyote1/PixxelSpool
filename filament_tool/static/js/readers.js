@@ -409,6 +409,7 @@ $("#wrPair").onclick = async () => {
 $("#wrInstall").onclick = async () => {
   const device = await ask(L("What do you want to install it on?"), { title: L("Install firmware"), choices: [{ label: L("NFC reader"), value: "reader" }, { label: "PixxelScale neo", value: "scale" }] });
   if (!device) return;
+  setPref("fwAt", Date.now());      // the new device is looked for more often now (paircard.js)
   const win = window.open("about:blank", "_blank");   // open now: a window opened after an await gets blocked
   try {
     if (!wrCodeShown) {
