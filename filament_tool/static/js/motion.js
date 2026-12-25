@@ -29,11 +29,25 @@ const motion = (() => {
     if (calmOn() || !el) return null;
     const o = { ...how, fill: "backwards", ...more };
     const a = el.animate(frames, { ...o, duration: o.duration * M.tempo, delay: (o.delay || 0) * M.tempo });
-    live.add(a);
+    live.add(a); M.way?.add(a);
     a.finished.then(() => { live.delete(a); if (o.fill === "both") held.add(a); }, () => live.delete(a));
     return a;
   };
-  M.stop = () => { for (const set of [live, held]) { set.forEach((a) => a.cancel()); set.clear(); } };
+  M.stop = () => { for (const set of [live, held, M.way?.all || []]) set.forEach((a) => a.cancel()); live.clear(); held.clear(); M.way = null; };
+  // a movement somebody may turn back halfway: everything that starts in this moment. turn() plays all of it the other way
+  // from where it is, so nothing can jump, and says how many ms are left until it is back at its start (or at its end)
+  M.way = null;
+  M.begin = () => {
+    const all = new Set(), W = M.way = { all, rate: 1, t: 0, at: null, add: (a) => all.add(a) };
+    queueMicrotask(() => { W.add = () => {}; });
+    W.now = () => { const now = document.timeline.currentTime; if (W.at === null) W.at = Math.max(...[...all].map((a) => a.startTime ?? now)); return Math.max(0, W.t + (now - W.at) * W.rate); };
+    W.turn = (end) => {
+      W.t = W.now(); W.at = document.timeline.currentTime; W.rate = W.rate > 0 ? -1.2 : 1;
+      all.forEach((a) => { a.playbackRate = W.rate; a.startTime = W.at - W.t / W.rate; });
+      return W.rate < 0 ? W.t / 1.2 : Math.max(0, end - W.t);
+    };
+    return W;
+  };
   M.rect = (el) => el?.getBoundingClientRect();
   M.px = (n) => n.toFixed(2) + "px";
   // the frame that shows el (its own place: r) at the place "at". From its center, as elements are without a transform-origin:

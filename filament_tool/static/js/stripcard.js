@@ -35,7 +35,7 @@
 
   // full: all details. fill: draws what the card borrows (the spool). Turned back halfway it goes on from where it is
   X.openCard = (id, full = false, fill = null) => {
-    if (!X.phone() && !X.folded()) return;
+    X.arrive(); if (!X.phone() && !X.folded()) return;
     const me = ++X.turn, was = X.shown, r0 = was && !el.card.hidden ? rect(el.cardbg) : null, again = was === id && X.full === full, grown = was === id && !again;
     const old = r0 && !again && !calmOn() ? el.inner.cloneNode(true) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
     const mid = was === id && r0 ? { ring: rect(one(".srring", el.parts)), name: rect(one(".schead .grow", el.parts)), slots: slotsOf(el.parts) } : null;
@@ -171,7 +171,7 @@
   // ---- taps and keys
   document.addEventListener("click", async (e) => {
     const t = e.target, b = t.closest("[data-strip]"), sp = t.closest("[data-scspool]");
-    if (t.closest("[data-stripfold]")) { setPref("sideOpen", X.unfolded() ? "0" : "1"); return X.unfolded() ? X.fold() : X.unfold(); }
+    if (t.closest("[data-stripfold]")) { const open = X.open(); setPref("sideOpen", open ? "0" : "1"); return open ? X.fold() : X.unfold(); }
     if (b) {
       const id = b.dataset.strip, own = X.want === id || X.want === SR_SPOOL && id === SR_READER;
       if (own) return X.away();
