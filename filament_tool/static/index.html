@@ -210,6 +210,11 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="optcat" data-cat="devices" data-ico="printer">
       <h2 class="optgroup">Devices and connections</h2>
       <div id="devgrid" class="devgrid"></div>
+    <div class="tool optplain" id="findopts">
+      <div class="optcard">
+        <div class="optrow"><span>Show new devices by themselves<small class="ohint">A new reader, scale or pixel clock introduces itself with a card. PixxelSpool only looks while it is open.</small></span><label class="tgl"><input type="checkbox" role="switch" id="findnew" aria-label="Show new devices by themselves"><span class="tglui" aria-hidden="true"></span></label></div>
+      </div>
+    </div>
     <div class="tool" id="prnopts">
       <h3>Printer card</h3>
       <div class="optgroups">

@@ -224,6 +224,7 @@ $("#vpinfo").addEventListener("click", (e) => {
 });
 document.querySelectorAll("[data-amsview]").forEach((b) => (b.onclick = async () => { await saveSettings({ ams_view: b.dataset.amsview }); drawAms(); }));
 $("#fitwarn").onchange = async () => { await saveSettings({ fit_warn: $("#fitwarn").checked }); };
+$("#findnew").onchange = async () => { await saveSettings({ find_new: $("#findnew").checked }); pairCard.take([]); pairCard.beat(); };
 $("#askempty").onchange = async () => { await saveSettings({ ask_empty: $("#askempty").checked }); };
 $("#planask").onchange = async () => { await saveSettings({ plan_ask: $("#planask").checked }); };
 $("#spacewarn").onchange = async () => { await saveSettings({ space_warn: $("#spacewarn").checked }); };

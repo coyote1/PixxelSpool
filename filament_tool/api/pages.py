@@ -240,6 +240,9 @@ async def events(request: Request):
     allowed = lambda: (not auth.enabled() or auth.valid(request.cookies.get(auth.COOKIE, ""))
                        or access.sidebar_signed_in(request) or access.ha_key_ok(request))
 
+    # new devices are only for those who may set them up, not for the key of the Home Assistant integration
+    key = access.ha_key_ok(request) and not access.sidebar_signed_in(request)
+
     async def stream():
         try:
             yield f"data: {json.dumps({'type': 'reader', **live.reader_state})}\n\n"
@@ -248,6 +251,8 @@ async def events(request: Request):
                     data = await asyncio.wait_for(q.get(), timeout=15)
                     if not allowed():
                         break
+                    if key and data.startswith('{"type": "newdevices"'):
+                        continue
                     yield f"data: {data}\n\n"
                 except asyncio.TimeoutError:
                     yield ": ping\n\n"

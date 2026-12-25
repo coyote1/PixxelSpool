@@ -12,7 +12,7 @@ from datetime import date
 from starlette.requests import Request
 from starlette.responses import PlainTextResponse
 
-from .. import (archive, auth, bambu, brands, clocks, db, host, live, logic, logs, news, notices, queries, remote, settings, shelves,
+from .. import (archive, auth, bambu, brands, clocks, db, host, live, logic, logs, newdevices, news, notices, queries, remote, settings, shelves,
                 stats, updater, wireless_reader)
 from ..live import MOCK, broadcast, printers
 from ..web import Body, Router
@@ -276,6 +276,8 @@ def put_settings(payload: dict = Body()):
             freed = shelves.ams_frees_switched(conn, bool(cur.get("ams_frees")))
     if any(cur.get(k) != old.get(k) for k in ("archive_gb", "archive_backup")):
         threading.Thread(target=archive.settle, daemon=True, name="print-archive").start()
+    if cur.get("find_new") != old.get("find_new"):
+        newdevices.tell()
     if cur.get("log_detail") != old.get("log_detail"):
         logs.set_detail(bool(cur.get("log_detail")))
         logging.getLogger("logs").info("Detailed log %s", "on" if cur.get("log_detail") else "off")

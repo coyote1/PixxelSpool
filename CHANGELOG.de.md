@@ -29,6 +29,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Kamera und Bild des Drucks in Home Assistant:** Beide sind Entitäten und zeigen sich auf den Dashboard-Karten (Integration 0.6.0). Danke an mohoel für diese Ideen!
 - **Drucker-Firmware:** Optionen › Geräte und Verbindungen zeigt, was installiert ist, und meldet, wenn es eine neuere gibt.
 - **Externe Spule:** Filament lädst und entlädst du direkt auf der Druckerkarte.
+- **Neue Geräte stellen sich vor:** Schalte einen neuen kabellosen Leser, eine PixxelScale neo oder eine Pixeluhr ein, und eine Karte erscheint, die sie mit einem Tipp verbindet. Schließt du sie, kommt sie nicht wieder. Das Gerät bleibt unter Optionen › Geräte und Verbindungen, dort lässt sich das auch ausschalten.
 - **Dem Drucker antworten:** Hält er an und fragt, stehen die passenden Knöpfe direkt an der Meldung, in der Druckerkarte und in der Glocke: weiter, noch mal versuchen, ignorieren oder abbrechen.
 - **AMS-Einstellungen:** automatischer Rollenwechsel, Einlesen beim Einlegen und beim Einschalten, Restmenge schätzen. Am A1 auch die Erkennung von Druck ins Leere.
 - **Flussdynamik-Profile** anlegen, ändern und löschen, an Druckern mit einer Düse.

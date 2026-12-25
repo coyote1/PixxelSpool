@@ -120,6 +120,25 @@ def parse(data: bytes, sender: str) -> list:
     return out
 
 
+def starting(data: bytes) -> list:
+    """The names of the readers, scales and clocks that are just starting: before a device says its name, it asks whether
+    somebody else has it already."""
+    try:
+        _, flags, qd, *_ = struct.unpack(">6H", data[:12])
+        if flags & 0x8000:
+            return []
+        pos, out = 12, []
+        for _ in range(min(qd, 20)):
+            name, pos = _name(data, pos)
+            kind, pos = struct.unpack(">H", data[pos:pos + 2])[0], pos + 4
+            service = next((s for s in (SERVICE, CLOCKS) if name.lower().endswith("." + s)), "")
+            if kind == 255 and service:
+                out.append(name[:-len(service) - 1][:63])
+        return out
+    except (ValueError, struct.error):
+        return []
+
+
 def _home(ip: str) -> bool:
     try:
         a = ipaddress.IPv4Address(ip)
@@ -128,7 +147,8 @@ def _home(ip: str) -> bool:
     return a.is_private and not (a.is_loopback or a.is_multicast or a.is_unspecified or a.is_link_local)
 
 
-def _ask(seconds: float) -> dict:
+def _ask(seconds: float, once: bool = False) -> dict:
+    """once: only one question, else it is repeated."""
     out: dict = {}
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 255)
@@ -141,7 +161,7 @@ def _ask(seconds: float) -> dict:
             if now >= again:                      # Wi-Fi loses multicast easily: ask more than once
                 for q in (SERVICE, CLOCKS):
                     s.sendto(_question(q), GROUP)
-                again = now + 0.7
+                again = end if once else now + 0.7
             s.settimeout(max(0.05, min(end, again) - now))
             try:
                 data, sender = s.recvfrom(9000)
@@ -205,7 +225,15 @@ def find(seconds: float = 2.2) -> list:
     except OSError as e:                          # no network, or multicast is not possible here (some containers)
         log.info("Search for wireless readers not possible: %s", e)
         return []
+    return sift(devices)
+
+
+def sift(devices: list, sure: bool = False) -> list:
+    """Those of the devices heard that can be paired here. sure: only when they say themselves how they stand (one that does
+    not answer may belong to another PixxelSpool), and no clock that shows something from a PixxelSpool."""
     clocks = _clocks([d for d in devices if d.pop("clock")])
+    if sure:
+        clocks = [{**d, "paired": _in_use(d["ip"])} for d in clocks if not d.get("known")]
     devices = [d for d in devices if not d["name"].startswith("awtrixng-")]
     known = wireless_reader.entries()
     here = [r for r in known if wireless_reader.online(r["id"])]        # talking to this PixxelSpool right now
@@ -217,10 +245,12 @@ def find(seconds: float = 2.2) -> list:
     out = []
     for d in devices:
         status = d.pop("status")
+        if sure and not status:
+            continue
         if (status.startswith("Paired") or not status) and (d["name"] in names or d["ip"] in ips):
             continue
         # one of ours that lost its way (another address of this computer) is just paired again
-        paired = status.startswith("Paired") and not ("not answer" in status and d["name"] in {r.get("dev") for r in known})
+        paired = status.startswith("Paired") and (sure or not ("not answer" in status and d["name"] in {r.get("dev") for r in known}))
         out.append({**d, "kind": "scale" if d["name"].lower().startswith("pixxelscale") else "reader", "paired": paired})
     out += clocks
     out.sort(key=lambda d: (d["paired"], d["name"]))
@@ -243,6 +273,14 @@ def _clocks(found: list) -> list:
             continue
         out.append({**d, "kind": "clock", "paired": False, **({"known": r["id"]} if r else {})})
     return out
+
+
+def _in_use(ip: str) -> bool:
+    """Does the clock have an app of a PixxelSpool? (It has no pairing of its own, so this is all it can tell.)"""
+    try:
+        return clock_ng.NAME in _call(ip, "/api/v1/apps")
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
 
 
 def _at(r: dict, ip: str) -> bool:

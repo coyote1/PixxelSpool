@@ -29,6 +29,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Camera and picture of the print in Home Assistant:** both are entities and show on the dashboard cards (integration 0.6.0). Thanks to mohoel for these ideas!
 - **Printer firmware:** Options › Devices shows what is installed and tells you when there is a newer one.
 - **External spool:** load and unload the filament from the printer card.
+- **New devices introduce themselves:** switch on a new wireless reader, PixxelScale neo or pixel clock, and a card appears to connect it with one tap. Close it and it does not come back; the device stays in Options › Devices and connections, where this can also be switched off.
 - **Answer the printer:** when it stops and asks, its message has the right buttons, in the printer card and in the bell: continue, try again, ignore or cancel.
 - **AMS settings:** automatic spool change, reading when a spool is put in or the printer is switched on, and estimating what is left. On the A1 also the detection of air printing.
 - **Flow dynamics profiles** can be created, changed and deleted, on printers with one nozzle.

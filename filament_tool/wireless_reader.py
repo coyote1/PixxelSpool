@@ -45,6 +45,7 @@ FW_WRITES = {"reader": (0, 5, 7), "scale": (0, 9, 4)}     # from this version on
 OTA_SECONDS = 300           # an update counts as running this long after the reader got the order
 OTA_RESULT_SECONDS = 900    # how long the options show "updated" or "did not arrive"
 MAX_READERS = 20
+MAX_ASIDE = 100             # devices remembered as not wanted now (set_aside)
 _lock = threading.Lock()
 _code: dict = {"code": "", "until": 0.0, "fails": 0}
 _live: dict = {}            # id -> {"last_seen": time, "battery": %, "mv": ..., "rssi": ..., "fw": ...} (not saved)
@@ -102,6 +103,27 @@ def keep(reader: dict, **changes) -> None:
                     for k in [k for k in changes if changes[k] is None]:
                         x.pop(k)
         _save(data)
+
+
+def aside() -> dict:
+    """New devices that are not offered by themselves (newdevices.py): name in the network -> {"why", "ip"}."""
+    a = _load().get("aside")
+    return a if isinstance(a, dict) else {}
+
+
+def set_aside(names: list, why: str = "", ip: str = "") -> None:
+    """why: "later" (closed by the user) or "removed" (was paired here until now), "" = offered again."""
+    with _lock:
+        data = _load()
+        a = dict(data["aside"]) if isinstance(data.get("aside"), dict) else {}
+        was = dict(a)
+        for name in names:
+            a.pop(name, None)
+            if why:
+                a[name] = {"why": why, **({"ip": ip} if ip else {})}
+        if a != was:
+            data["aside"] = dict(list(a.items())[-MAX_ASIDE:])
+            _save(data)
 
 
 def _load() -> dict:

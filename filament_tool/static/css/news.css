@@ -212,6 +212,13 @@
 svg.still .np-bar, svg.still .np-hit { animation: none; } .npic .np-bar { cursor: pointer; } .np-bar:focus { outline: 0; } .np-bar:focus-visible > rect:first-child { stroke: #fff; stroke-width: 4; }
 @keyframes npbar { 0%, 14%, 100% { transform: none; filter: none; } 1.5% { transform: translateY(3px) scale(.97); filter: brightness(1.45); } }
 @keyframes nphit { 0% { transform: scale(.3); opacity: .9; } 14%, 100% { transform: scale(2); opacity: 0; } }
+/* a new device: it comes in, dots run over to PixxelSpool, the check mark */
+:is(.npic, .bn)[data-np="pair"] { --np: #e0457f; }
+.np-hello { transform-box: fill-box; transform-origin: 50% 100%; animation: nphello 6s cubic-bezier(.3, 1.2, .4, 1) infinite both; } .np-hop { animation: nphop 1.3s ease-in-out infinite both; } .np-got { animation: npgot 6s cubic-bezier(.3, 1.5, .5, 1) infinite both; }
+@keyframes nphello { 0% { transform: translateY(30px) scale(.8); opacity: 0; } 12%, 94% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+@keyframes nphop { 0%, 60%, 100% { opacity: .25; } 25% { opacity: 1; } }
+@keyframes npgot { 0%, 48% { transform: scale(0); } 56%, 94% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
+:root.calm :is(.np-hello, .np-hop, .np-got) { animation: none; } @media (prefers-reduced-motion: reduce) { :is(.np-hello, .np-hop, .np-got) { animation: none; } }
 /* the answer to the printer: the warning, a tap, the check mark, the bar goes on */
 :is(.npic, .bn)[data-np="answer"] { --np: #3d6fd9; }
 .np-okay { fill: none; stroke: #5ad08a; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; animation: npokay 7s ease-out infinite both; }

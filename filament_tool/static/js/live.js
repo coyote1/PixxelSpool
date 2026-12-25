@@ -56,10 +56,12 @@ function connectLive() {
     const msg = JSON.parse(m.data);
     if (msg.type === "reader") setReader(msg);
     if (msg.type === "halinks") drawHaLinks(true);
+    if (msg.type === "newdevices") pairCard.take(msg.devices);
+    if (["scan", "readerror", "weighed", "sticker", "autoassign"].includes(msg.type)) pairCard.rest();
     if (msg.type === "wreaders") {
       const had = new Set(scales().map((c) => c.id)), clocks = () => overview?.wreaders?.clocks || [], hadClock = new Set(clocks().map((c) => c.id));
       if (overview) overview.wreaders = msg;
-      setReader(overview?.reader || {}); drawWreaders(); drawToday();
+      setReader(overview?.reader || {}); drawWreaders(); drawToday(); pairCard.heard();
       if (had.size || scales().length) { if (scaleSig() !== scaleWas) { scaleWas = scaleSig(); drawAms(); drawPrinter(); } else scaleNums(); weighing.live(); }
       const fresh = scales().find((c) => !had.has(c.id));      // just paired: set it up right away
       if (fresh && view === "tools" && !document.querySelector(".dlgwrap > .dlg:not(.listdlg)")) setupScale(fresh.id);
