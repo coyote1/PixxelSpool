@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import logging
 import re
+import sqlite3
 import threading
 import time
 from typing import Optional
@@ -248,8 +249,12 @@ def queue_tried(pid: str, printed: bool) -> None:
     never began): its copy goes back into the queue."""
     row = sent_entry.pop(pid, None)
     if row and not printed:
-        with db.session(write=True) as conn:
-            printqueue.back(conn, row)
+        try:
+            with db.session(write=True) as conn:
+                printqueue.back(conn, row)
+        except sqlite3.OperationalError:        # e.g. locked: the watcher asks again with its next look
+            sent_entry.setdefault(pid, row)
+            raise
         broadcast({"type": "queue"})
 
 

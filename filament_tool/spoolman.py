@@ -498,6 +498,7 @@ def commit(conn: sqlite3.Connection, token: str, choices: dict, where: str = "au
         elif not bambu and it["tags"] and it["tags"][0] not in tags:
             tag_uid = it["tags"][0]
             tray_uid = "NFC-" + tag_uid
+            conn.execute("DELETE FROM stickers WHERE uid = ?", (tag_uid,))      # its link opens what it was on before
         empty = it["archived"]
         slot, in_cab = (None, 0) if empty else _place(conn, pid, where)
         if not empty and slot is None:

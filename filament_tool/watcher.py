@@ -83,7 +83,7 @@ class Watcher(threading.Thread):
         self._job_start: dict = {}
         self._used_kwh: dict = {}    # printer -> electricity of the print that just ended, see _meter()
         self._dry = amsdry.Watch(lambda key: ((ha.state.get("energy") if (ha := self.get_ha()) else None) or {}).get(key), homeassistant.read_energy)
-        self._booked: dict = {}      # printer -> (key, record) of the print booked last, see _record()
+        self._booked: dict = {}      # printer -> (key, record, run) of the print booked last, see _record()
         self._skipped: dict = {}     # printer -> objects skipped in the running print (the most it reported)
         self._lock = threading.RLock()
         self._runs: dict = {}        # printer -> the print it reports: {"task", "at": [[when, progress]], "over"}, see look()
@@ -447,6 +447,8 @@ class Watcher(threading.Thread):
         try:
             from .api import control
             control.queue_tried(pid, printed)
+        except sqlite3.OperationalError:       # this look comes again, see check()
+            raise
         except Exception:
             log.exception("Print queue: copy not given back")
 
@@ -709,9 +711,12 @@ class Watcher(threading.Thread):
                     for r in jv.get("rows") or []]
             end = 100 if state == "finish" else progress or 0
             seats = self._seats.get(pid) or {}
-            at = ((last["run"] if last else self._run.get(pid)) or {}).get("at") or []
+            run = last["run"] if last else self._run.get(pid)
+            at = (run or {}).get("at") or []
             rows = self._shares(rows, end, seats, at)
-            key = f"{task}|{date.today().isoformat()}"
+            key, before = f"{task}|{date.today().isoformat()}", self._booked.get(pid)
+            if before and run is not None and before[2] is run:     # this look is repeated: the same key, also after midnight
+                key = before[0]
             # "copy": the print file was not readable, the amounts come from an earlier print of the same file
             # print time: the planned one, of a cancelled or failed print only the part it got to
             plan = last["min"] if last else getattr(self.get_printers().get(pid), "total_min", None)
@@ -728,7 +733,7 @@ class Watcher(threading.Thread):
                     if skipped:
                         conn.execute("UPDATE prints SET skipped = ? WHERE id = ?", (skipped, r["id"]))
             if new:
-                self._booked[pid] = (key, {"id": r["id"], "grams": r["grams"], "month": str(r["ts"])[:7]})
+                self._booked[pid] = (key, {"id": r["id"], "grams": r["grams"], "month": str(r["ts"])[:7]}, run)
                 try:
                     self._link_archive(self.get_printers().get(pid), task.split("@", 1)[0] if task.startswith("local:") else task, key)
                 except sqlite3.OperationalError as e:
