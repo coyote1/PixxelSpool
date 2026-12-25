@@ -163,6 +163,26 @@ def _model_fits(model: str, cfg: dict) -> bool:
     return not norm(model) or not mine or norm(model) == mine     # ARC-10: a model PixxelSpool does not know yet: allowed
 
 
+def loaded(pid: str) -> list:
+    """The loaded slots of a printer that is connected."""
+    slots = []
+    for x in bambu.ha_trays(printers[pid].snapshot(), bambu.model_name((bambu.get(pid) or {}).get("serial") or "")):
+        if x.get("type") and x["type"] != "Empty":
+            slots.append({"gid": int(x["entity"].split(":", 1)[1]), "name": x["name"], "type": x["type"],
+                          "color": x["color"], "label": x.get("label") or "", "fid": x.get("filament_id") or ""})
+    # what is left in each slot, so the dialog warns before the start when it may not be enough
+    view = {x["name"]: x for x in ams.view(pid)} if slots else {}
+    slots = [s for s in slots if (view.get(s["name"]) or {}).get("type") != "Empty"]        # a PixxelScale there knows better than the printer
+    for s in slots:
+        v = view.get(s["name"])
+        if v:
+            s.update(have_g=ams.tray_left(v), slack=ams.tray_slack(v), low=ams.tray_low(v), weighed=bool((v.get("spool") or {}).get("weighed")),
+                     product_id=(v.get("spool") or {}).get("product_id"),
+                     same=[o["gid"] for o in slots if o is not s and v.get("ams") and (view.get(o["name"]) or {}).get("ams")
+                           and ams.same_filament(v, view[o["name"]])])
+    return slots
+
+
 @router.get("/api/archive/{sha}/plan")
 def archive_plan(sha: str):
     """For "Print again": the file's plates, and per printer whether it can print it now (why not) with its loaded
@@ -188,21 +208,7 @@ def archive_plan(sha: str):
             why = str(logic.InventoryError("A print file is on its way to this printer already"))
         elif not bambu.startable(t):
             why = str(logic.InventoryError("The printer has not reported its state yet"))
-        slots = []
-        if t and not why:
-            for x in bambu.ha_trays(t.snapshot(), bambu.model_name(cfg.get("serial") or "")):
-                if x.get("type") and x["type"] != "Empty":
-                    slots.append({"gid": int(x["entity"].split(":", 1)[1]), "name": x["name"], "type": x["type"],
-                                  "color": x["color"], "label": x.get("label") or "", "fid": x.get("filament_id") or ""})
-            # what is left in each slot, so the dialog warns before the start when it may not be enough
-            view = {x["name"]: x for x in ams.view(pid)} if slots else {}
-            slots = [s for s in slots if (view.get(s["name"]) or {}).get("type") != "Empty"]        # a PixxelScale there knows better than the printer
-            for s in slots:
-                v = view.get(s["name"])
-                if v:
-                    s.update(have_g=ams.tray_left(v), slack=ams.tray_slack(v), low=ams.tray_low(v), weighed=bool((v.get("spool") or {}).get("weighed")),
-                             same=[o["gid"] for o in slots if o is not s and v.get("ams") and (view.get(o["name"]) or {}).get("ams")
-                                   and ams.same_filament(v, view[o["name"]])])
+        slots = loaded(pid) if t and not why else []
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "why": why,
                     "auto": startcmd.knows_auto(bambu.model_name(cfg.get("serial") or "")),
                     "slots": slots, "pick": {p["plate"]: archive.suggest(p["filaments"], slots) for p in m.get("plates") or []} if slots else {}})

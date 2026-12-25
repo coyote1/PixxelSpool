@@ -3,10 +3,10 @@ from __future__ import annotations
 
 from typing import Optional
 
-from .. import archive, bambu, db, logic, planned, printqueue, settings, startcmd
+from .. import archive, bambu, db, logic, planned, planned_check, printqueue, settings, startcmd
 from ..live import broadcast, printers
 from ..web import Body, Router
-from . import ams, control, printfiles, signin
+from . import control, printfiles, signin
 
 router = Router()
 
@@ -38,23 +38,28 @@ def view() -> dict:
     # ready only when the button would start it: the slots must be picked without asking anyone (as queue_start_next
     # picks). Else it waits for a person (held: the printer it would start on, the "Start" in the queue still opens the
     # dialog), and Home Assistant does not say "the next print waits".
+    checks = planned_check.all_problems(rows)
     for e in rows:
-        info = pl["entries"][e["id"]]
+        info, p = pl["entries"][e["id"]], checks.get(e["id"])
+        if p:
+            info["problem"] = p
         if info.get("ready"):
-            why = pick_slots(e, info["ready"])[1]
-            if why in HOLD:
+            # it did not start by itself because of its filament: no button starts it either before somebody has looked
+            why = (ASK if p["code"] == "short" else HOLD[1]) if p else pick_slots(e, info["ready"])[1]
+            if p or why in HOLD:
                 info.update(ready=None, held=info["ready"], why=why)
         elif e["start_at"] and info["printer_now"]:       # planned: what stands in its way as things are now
-            p = next(x for x in prs if x["id"] == info["printer_now"])
-            info["occupied"] = p["state"] in bambu.BUSY or p["pending"]
-            info["clear"] = e["clear"] is not None and not info["occupied"] and planned.mark(p["id"]) == e["clear"]
-            info["mismatch"] = pick_slots(e, p["id"])[1] in HOLD
+            pr = next(x for x in prs if x["id"] == info["printer_now"])
+            info["occupied"] = pr["state"] in bambu.BUSY or pr["pending"]
+            info["clear"] = e["clear"] is not None and not info["occupied"] and planned.mark(pr["id"]) == e["clear"]
+            info["mismatch"] = bool(p) and p["code"] in ("color", "side")
             if e["dry_h"]:
                 info["dry"] = planned.dry_view(e)
     out = []
     for e in rows:
         m = e.pop("meta") or {}
-        e.pop("dry_st"); e.pop("seen")
+        e["stuck"] = planned_check.stuck(e)
+        e.pop("dry_st"); e.pop("seen"); e.pop("hold")
         plate = next((x for x in m.get("plates") or [] if x["plate"] == e["plate"]), {})
         out.append({**e, **pl["entries"][e["id"]], "name": m.get("name") or "", "model": m.get("model") or "", "nozzles": m.get("nozzles") or [], "gone": not m,
                     "plates": len(m.get("plates") or []), "grams": plate.get("grams"), "minutes": plate.get("minutes"),
@@ -105,14 +110,15 @@ def _plan(conn, qid: int, payload: dict, prs: list, marks: dict) -> None:
 
 
 @router.get("/api/queue/{qid}/drying")
-def queue_drying(qid: int, on: str = ""):
-    """How the AMS would dry before this print starts by itself on this printer: {can, units: [{name, temp, hours}], why}."""
+def queue_drying(qid: int, on: str = "", at: float = 0):
+    """How the AMS would dry before this print starts by itself on this printer: {can, units: [{name, temp, hours}], why}, and
+    what stands in its way with the filament loaded now, when it starts at that time (problem)."""
     with db.session() as conn:
         e = next((r for r in printqueue.rows(conn) if r["id"] == qid), None)
     if not e:
         raise logic.InventoryError("No longer in the queue")
     units, why = planned.dry_units(e, on)
-    return {"can": units is not None, "units": units or [], "why": why}
+    return {"can": units is not None, "units": units or [], "why": why, "problem": planned_check.at(e, on, at) if at > 0 else None}
 
 
 @router.patch("/api/queue/{qid}")
@@ -146,6 +152,8 @@ def queue_change(qid: int, payload: dict = Body()):
     except ValueError as e:
         raise logic.InventoryError(str(e))
     planned.dropped(was)
+    if "start_at" in payload or "prefer" in payload:
+        planned_check.shown(qid)
     if said in marks:
         settings.store_plate(said, marks[said])
     broadcast({"type": "queue"})
@@ -178,6 +186,16 @@ HOLD = (str(logic.InventoryError("No loaded slot with the right material for eve
                str(logic.InventoryError("Start it in PixxelSpool: the colors do not match the AMS")))
 
 
+ASK = str(logic.InventoryError("Start it in PixxelSpool: the filament may not be enough"))
+
+
+def sided(e: dict, pid: str, slots: list) -> tuple:
+    """For archive.auto_pick on a printer with two nozzles: the slots with the nozzle they feed, and {filament id: the one it was sliced for}."""
+    sides = bambu.slot_sides(printers[pid].snapshot()) if pid in printers else {}
+    need = {f["id"]: f["side"] for f in startcmd.plate(archive.path(e["sha"]), e["plate"])["fils"]} if sides else {}
+    return [{**x, "side": sides.get(x["gid"] if x["gid"] >= bambu.HT_BASE else x["gid"] // 4)} for x in slots], need
+
+
 def pick_slots(e: dict, pid: str) -> tuple:
     """The slots for a queue entry on this printer without asking anyone: ({filament id: gid}, "") or (None, why)."""
     try:
@@ -191,11 +209,8 @@ def pick_slots(e: dict, pid: str) -> tuple:
         return None, HOLD[0]
     # Q3: as the "Print again" dialog picks: the replacement colours chosen for the entry, else the same material in a
     # close colour, one colour per slot. Anything less sure is left to a person.
-    spools = {x.get("name"): (x.get("spool") or {}).get("product_id") for x in ams.view(pid)}
-    sides = bambu.slot_sides(printers[pid].snapshot()) if pid in printers else {}
-    need = {f["id"]: f["side"] for f in startcmd.plate(archive.path(e["sha"]), e["plate"])["fils"]} if sides else {}
-    pick = archive.auto_pick(plate.get("filaments") or [], [{**x, "product_id": spools.get(x["name"]), "side": sides.get(x["gid"] if x["gid"] >= bambu.HT_BASE else x["gid"] // 4)}
-                                                            for x in p["slots"]], e.get("prefer"), need)
+    slots, need = sided(e, pid, p["slots"])
+    pick = archive.auto_pick(plate.get("filaments") or [], slots, e.get("prefer"), need)
     return (pick, "") if pick is not None else (None, HOLD[1])
 
 

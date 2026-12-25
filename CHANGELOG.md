@@ -34,6 +34,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **AMS settings:** automatic spool change, reading when a spool is put in or the printer is switched on, and estimating what is left. On the A1 also the detection of air printing.
 - **Flow dynamics profiles** can be created, changed and deleted, on printers with one nozzle.
 - **Which nozzle is in:** tell the A1, P1 and X1 after you changed it.
+- **Planned prints** check ahead whether filament, color and nozzle fit and whether there is enough, and tell you in time. If there is not enough, or the replacement color you chose is missing, the print does not start by itself and you decide.
 - **Reuse NFC stickers:** put the sticker of an empty spool on a new one, and PixxelSpool asks when it is scanned and adds the new spool with the same color.
 - **Copy color list** (request #9): all your filament as text, for Claude for example. Under Colors › •••.
 - **Gentle drying:** when you dry in the AMS by hand there is “Gentle” beside “Normal” now, less hot but longer.
