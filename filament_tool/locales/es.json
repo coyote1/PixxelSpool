@@ -1938,7 +1938,6 @@
  "Save": "Guardar",
  "Save color": "Guardar color",
  "Save order": "Guardar pedido",
- "Save prices": "Guardar precios",
  "Saved": "Guardado",
  "Saved in Bambu Studio, not sliced yet.": "Guardado en Bambu Studio, aún sin laminar.",
  "Saved. 1 slot is free now.": "Guardado. 1 hueco está libre ahora.",
@@ -3006,7 +3005,6 @@
  "paused (in a container with desiccant)": "en pausa (en un recipiente con desecante)",
  "paused (in the dryer)": "en pausa (en el secador)",
  "paused (vacuum-sealed)": "en pausa (al vacío)",
- "pcs.": "uds.",
  "per spool": "por bobina",
  "place of its own": "sitio propio",
  "please check": "revisar",
@@ -5127,5 +5125,8 @@
  "At least one plate": "Al menos una placa",
  "{0} plates added to the queue": "{0} placas añadidas a la cola",
  "Received from the slicer: {0}. Its {1} plates are in the print queue.": "Recibido del laminador: {0}. Sus {1} placas están en la cola de impresión.",
- "Each plate becomes its own entry in the queue.": "Cada placa es una entrada propia de la cola."
+ "Each plate becomes its own entry in the queue.": "Cada placa es una entrada propia de la cola.",
+ "Discount": "Descuento",
+ "Switch it on while a sale runs: orders then suggest the discounted prices.": "Actívalo mientras dure una promoción: los pedidos proponen entonces los precios con descuento.",
+ "What a spool of the line normally costs. Counts wherever a spool has no price of its own.": "Lo que cuesta normalmente una bobina de la línea. Cuenta donde una bobina no tiene precio propio."
 }

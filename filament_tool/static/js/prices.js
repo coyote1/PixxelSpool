@@ -1,8 +1,5 @@
 // Prices, credits, editing an order, invoices
 // ------------------------------------------------------------ prices (Options › Manage stock)
-const priceEdit = {};   // unsaved prices of lines: line id -> text
-const delivEdit = {};   // unsaved delivery prices: "day|line_id" -> text
-const dkey = (r) => `${r.day}|${r.line_id}|${r.refill ? 1 : 0}`;
 const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 const credNum = (n) => (+n || 0).toLocaleString(NUMLOC());
 const credInt = (v) => parseInt(String(v || "").replace(/[.,'’\s]/g, ""), 10) || 0;     // BES-7: "1.000" credits are 1000

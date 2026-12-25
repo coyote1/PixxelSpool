@@ -1938,7 +1938,6 @@
  "Save": "Enregistrer",
  "Save color": "Enregistrer la couleur",
  "Save order": "Enregistrer la commande",
- "Save prices": "Enregistrer les prix",
  "Saved": "Enregistré",
  "Saved in Bambu Studio, not sliced yet.": "Enregistré dans Bambu Studio, pas encore tranché.",
  "Saved. 1 slot is free now.": "Enregistré. 1 emplacement est libre maintenant.",
@@ -3006,7 +3005,6 @@
  "paused (in a container with desiccant)": "en pause (dans un contenant avec dessiccant)",
  "paused (in the dryer)": "en pause (dans le séchoir)",
  "paused (vacuum-sealed)": "en pause (sous vide)",
- "pcs.": "pièces",
  "per spool": "par bobine",
  "place of its own": "emplacement dédié",
  "please check": "à vérifier",
@@ -5127,5 +5125,8 @@
  "At least one plate": "Au moins un plateau",
  "{0} plates added to the queue": "{0} plateaux ajoutés à la file d’attente",
  "Received from the slicer: {0}. Its {1} plates are in the print queue.": "Reçu du trancheur : {0}. Ses {1} plateaux sont dans la file d’impression.",
- "Each plate becomes its own entry in the queue.": "Chaque plateau devient une entrée de la file."
+ "Each plate becomes its own entry in the queue.": "Chaque plateau devient une entrée de la file.",
+ "Discount": "Remise",
+ "Switch it on while a sale runs: orders then suggest the discounted prices.": "Active-la pendant une promotion : les commandes proposent alors les prix remisés.",
+ "What a spool of the line normally costs. Counts wherever a spool has no price of its own.": "Ce que coûte normalement une bobine de la gamme. Compte partout où une bobine n’a pas de prix propre."
 }

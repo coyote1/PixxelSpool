@@ -729,47 +729,26 @@ async function loadPrices() {
 function drawPrices() {
   const pb = $("#pricebox"), db = $("#delivbox"); if (!pb || !db || !priceRows) return;
   const cur = esc(CUR());
-  pb.innerHTML = priceRows.length ? `<div class="optgrid prices">${priceRows.map((r) => `<span>${esc(r.name)} <span class="sub">${Lp(r.spools, "{0} spool", "{0} spools")}${r.paid ? " · " + L("paid avg. {0}", money(r.avg_paid)) : ""}</span></span><span class="inline"><input data-price="${r.id}" inputmode="decimal" data-money value="${esc(priceEdit[r.id] ?? priceStr(r.price))}" placeholder="–"> ${cur}</span>`).join("")}</div>
-      <div class="actions"><button class="primary" id="pricesave">${L("Save prices")}</button></div>` : `<p class="sub">${L("Lines appear here as soon as you have spools of them.")}</p>`;
-  db.innerHTML = (delivRows || []).length ? `<div class="optgrid prices">${delivRows.slice(0, delivAll ? 999 : 8).map((r, i) => `<span>${esc(dateShort(r.day))} · ${esc(r.line)} <span class="sub"><span class="nobr">${Lp(r.spools, "{0} spool", "{0} spools")}</span>${r.mixed ? " · " + L("different prices") : ""}</span> <button class="small rfbtn${r.refill ? " on" : ""}" data-delrf="${i}" aria-pressed="${r.refill}" title="${esc(L("Bought as refills (without spool)? Refills are compared separately in the price history."))}">${L("Refill")}</button></span><span class="inline"><input data-deliv="${i}" inputmode="decimal" data-money value="${esc(delivEdit[dkey(r)] ?? priceStr(r.price))}" placeholder="${r.mixed ? "…" : r.line_price != null ? esc(priceStr(r.line_price)) : "–"}"> ${cur}</span>`).join("")}</div>
-      <div class="actions"><button class="primary" id="delivsave" ${Object.keys(delivEdit).length ? "" : "disabled"}>${L("Save prices")}</button>${delivRows.length > 8 ? `<button class="small" id="delivall">${delivAll ? L("Show less") : L("Show all {0}", delivRows.length)}</button>` : ""}</div>`
+  $("#priceI").dataset.ihelp = L("What one spool of a line normally costs. It is suggested when you add a spool by hand and is used for value and print costs wherever a spool has no price of its own. Bambu Lab lines start with the prices of the Bambu Lab shop (euro only); change them to what you usually pay. Next to each line: what you actually paid on average.");
+  pb.innerHTML = priceRows.length ? `<div class="optgrid prices">${priceRows.map((r) => `<span>${esc(r.name)} <span class="sub">${Lp(r.spools, "{0} spool", "{0} spools")}${r.paid ? " · " + L("paid avg. {0}", money(r.avg_paid)) : ""}</span></span><span class="inline"><input data-price="${r.id}" inputmode="decimal" data-money value="${esc(priceStr(r.price))}" placeholder="–"> ${cur}</span>`).join("")}</div>` : `<p class="sub">${L("Lines appear here as soon as you have spools of them.")}</p>`;
+  db.innerHTML = (delivRows || []).length ? `<div class="optgrid prices">${delivRows.slice(0, delivAll ? 999 : 8).map((r, i) => `<span>${esc(dateShort(r.day))} · ${esc(r.line)} <span class="sub"><span class="nobr">${Lp(r.spools, "{0} spool", "{0} spools")}</span>${r.mixed ? " · " + L("different prices") : ""}</span> <button class="small rfbtn${r.refill ? " on" : ""}" data-delrf="${i}" aria-pressed="${r.refill}" title="${esc(L("Bought as refills (without spool)? Refills are compared separately in the price history."))}">${L("Refill")}</button></span><span class="inline"><input data-deliv="${i}" inputmode="decimal" data-money value="${esc(priceStr(r.price))}" placeholder="${r.mixed ? "…" : r.line_price != null ? esc(priceStr(r.line_price)) : "–"}"> ${cur}</span>`).join("")}</div>${delivRows.length > 8 ? `<div class="actions"><button class="small" id="delivall">${delivAll ? L("Show less") : L("Show all {0}", delivRows.length)}</button></div>` : ""}`
     : `<p class="sub">${L("No spools with a received date yet.")}</p>`;
-  pb.querySelectorAll("[data-price]").forEach((inp) => (inp.oninput = () => { priceEdit[inp.dataset.price] = inp.value; }));
+  // a price is kept when its field is left (or with Enter); a list drawn anew does not take away what is being typed elsewhere
+  const again = () => { if (!document.activeElement?.closest("#pricebox, #delivbox")) drawPrices(); drawOptSums(); };
+  const keep = (inp, was, send) => { inp.onkeydown = (e) => { if (e.key === "Enter") inp.blur(); };
+    inp.onchange = async () => { const v = inp.value.trim(); if (v === inp.dataset.was) return; try { await send(v); inp.dataset.was = v; setTimeout(again); } catch (e) { toast(tr(e.message)); inp.value = inp.dataset.was; } }; inp.dataset.was = was; };
+  pb.querySelectorAll("[data-price]").forEach((inp) => keep(inp, inp.value, async (v) => { priceRows = await api("api/prices", { method: "PUT", body: { items: [{ id: +inp.dataset.price, price: v }] } }); toast(L("Saved")); }));
   const da = $("#delivall"); if (da) da.onclick = () => { delivAll = !delivAll; drawPrices(); };
   db.querySelectorAll("[data-delrf]").forEach((b) => (b.onclick = async () => {
     const r = delivRows[Number(b.dataset.delrf)];
     try { await api("api/deliveries", { method: "PUT", body: { day: r.day, line_id: r.line_id, refill: r.refill, set_refill: !r.refill } }); }
     catch (e) { toast(tr(e.message)); return; }
-    const k = dkey(r); if (k in delivEdit) { delivEdit[dkey({ ...r, refill: !r.refill })] = delivEdit[k]; delete delivEdit[k]; }      // a typed price goes along
     toast(r.refill ? L("Marked as spools") : L("Marked as refills"));
     [delivRows, priceRows] = await Promise.all([api("api/deliveries"), api("api/prices")]); drawPrices();
   }));
-  // edits are kept until "Save prices" (also across "Show all"), nothing is saved on leaving the field
-  db.querySelectorAll("[data-deliv]").forEach((inp) => (inp.oninput = () => {
-    const r = delivRows[Number(inp.dataset.deliv)], k = dkey(r);
-    if (inp.value.trim() === priceStr(r.price)) delete delivEdit[k]; else delivEdit[k] = inp.value;
-    $("#delivsave").disabled = !Object.keys(delivEdit).length;
-  }));
-  const dsv = $("#delivsave");
-  if (dsv) dsv.onclick = async () => {
-    dsv.disabled = true;
-    let n = 0;
-    try {
-      for (const [k, price] of Object.entries(delivEdit)) {
-        const r = delivRows.find((x) => dkey(x) === k);
-        if (!r) { delete delivEdit[k]; continue; }
-        const res = await api("api/deliveries", { method: "PUT", body: { day: r.day, line_id: r.line_id, refill: r.refill, price: price.trim() } });
-        n += res.updated; delete delivEdit[k];
-      }
-      toast(L("Price saved for {0}", Lp(n, "{0} spool", "{0} spools")));
-    } catch (e) { toast(tr(e.message)); }
-    [delivRows, priceRows] = await Promise.all([api("api/deliveries"), api("api/prices")]); drawPrices(); drawOptSums();
-  };
-  const ps = $("#pricesave");
-  if (ps) ps.onclick = async () => {
-    const items = [...pb.querySelectorAll("[data-price]")].map((i) => ({ id: Number(i.dataset.price), price: i.value.trim() }));
-    try { priceRows = await api("api/prices", { method: "PUT", body: { items } }); Object.keys(priceEdit).forEach((k) => delete priceEdit[k]); drawPrices(); drawOptSums(); toast(L("Saved")); }
-    catch (e) { toast(tr(e.message)); }
-  };
+  db.querySelectorAll("[data-deliv]").forEach((inp) => { const r = delivRows[+inp.dataset.deliv];
+    keep(inp, inp.value, async (v) => {
+      const res = await api("api/deliveries", { method: "PUT", body: { day: r.day, line_id: r.line_id, refill: r.refill, price: v } });
+      toast(L("Price saved for {0}", Lp(res.updated, "{0} spool", "{0} spools"))); [delivRows, priceRows] = await Promise.all([api("api/deliveries"), api("api/prices")]); }); });
 }
 

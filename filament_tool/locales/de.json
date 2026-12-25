@@ -1938,7 +1938,6 @@
  "Save": "Speichern",
  "Save color": "Farbe speichern",
  "Save order": "Bestellung speichern",
- "Save prices": "Preise speichern",
  "Saved": "Gespeichert",
  "Saved in Bambu Studio, not sliced yet.": "In Bambu Studio gespeichert, noch nicht geslict.",
  "Saved. 1 slot is free now.": "Gespeichert. 1 Platz ist jetzt frei.",
@@ -3006,7 +3005,6 @@
  "paused (in a container with desiccant)": "pausiert (in einem Behälter mit Trockenmittel)",
  "paused (in the dryer)": "pausiert (im Trockner)",
  "paused (vacuum-sealed)": "pausiert (vakuumiert)",
- "pcs.": "Stk.",
  "per spool": "pro Rolle",
  "place of its own": "eigener Ort",
  "please check": "bitte prüfen",
@@ -5127,5 +5125,8 @@
  "At least one plate": "Mindestens eine Platte",
  "{0} plates added to the queue": "{0} Platten in der Warteschlange",
  "Received from the slicer: {0}. Its {1} plates are in the print queue.": "Vom Slicer empfangen: {0}. Die {1} Platten sind in der Druckwarteschlange.",
- "Each plate becomes its own entry in the queue.": "Jede Platte wird ein eigener Eintrag."
+ "Each plate becomes its own entry in the queue.": "Jede Platte wird ein eigener Eintrag.",
+ "Discount": "Rabatt",
+ "Switch it on while a sale runs: orders then suggest the discounted prices.": "Schalte ihn ein, solange eine Aktion läuft: Bestellungen schlagen dann die Preise mit Rabatt vor.",
+ "What a spool of the line normally costs. Counts wherever a spool has no price of its own.": "Was eine Rolle der Linie normalerweise kostet. Zählt überall, wo eine Rolle keinen eigenen Preis hat."
 }

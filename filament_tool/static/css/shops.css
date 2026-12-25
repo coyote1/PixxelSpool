@@ -77,7 +77,7 @@ ul.shop li > .rflgap { display: inline-block; }
 .lockhelp .lhbig .lockico { width: 26px; height: 26px; fill: currentColor; }
 .lockhelp .lhhead p { margin: 0; font-weight: 600; }
 .lockhelp .lhwhy { margin: 0 0 18px; line-height: 1.45; }
-.lockhelp .lhh { margin: 0 0 8px; text-align: left; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--quiet); }
+.lockhelp .lhh { margin: 0 0 8px; text-align: left; font-size: 13.5px; font-weight: 600; color: var(--quiet); }
 .lockhow { list-style: none; margin: 0 0 20px; padding: 0; display: grid; gap: 8px; text-align: left; }
 .lockhow li { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 14px;
   background: color-mix(in srgb, var(--ink) 6%, transparent); border: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }

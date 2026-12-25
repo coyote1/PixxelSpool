@@ -60,7 +60,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Druckdateien mit mehreren Platten:** Beim Hinzufügen zur Warteschlange wählst du die Platten nach ihrem Bild, anfangs alle; jede wird ein eigener Eintrag. Auch eine Datei, die Bambu Studio an den virtuellen Drucker sendet, bringt alle Platten mit (bisher nur die erste).
 - **Druckwarteschlange:** Jeder Eintrag ist eine ruhige Karte: was als Nächstes passiert in einer Zeile, Hinweise mit ihrem Knopf darunter, alles andere hinter „…“.
 - **Farbe oder Rolle auswählen** für einen AMS-Platz oder ein unbekanntes Tag: eine Liste mit den Farben und einer Suche statt eines langen Auswahlfelds.
-- **Fenster zum Ausfüllen** (Bestellungen, Teile, Lieferanten, Drucker, Sicherung, Kennwort) sind eine ruhige Karte mit Zeilen: links der Name, rechts der Wert.
+- **Fenster zum Ausfüllen** (Bestellungen, Pakete, Teile, Lieferanten, andere Marken, Drucker, Pixeluhr, Sicherung, Kennwort) sind eine ruhige Karte mit Zeilen: links der Name, rechts der Wert. Der Titel bleibt beim Scrollen oben. Preise in den Einkauf-Einstellungen gelten, sobald du das Feld verlässt.
 - **Die Suche** zeigt zuerst deine Rollen, danach die Farben, die du nicht hast. Ein Tipp öffnet die Farbe.
 - **Die Glocke** ordnet nach Heute, Gestern und Früher. Was am selben Tag mehrmals kam, steht nur einmal da.
 - **Texte in allen Sprachen** durchgesehen: ein Wort je Sache, klarere Sätze, besonders auf Spanisch, Französisch und Niederländisch.

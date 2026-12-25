@@ -150,7 +150,9 @@ function winTab(w, tab) {
   bar.innerHTML = ts.map((t) => `<button type="button" role="radio" aria-checked="${t === tab}" class="${t === tab ? "on" : ""}" data-wt="${t.id}">${esc(L(t.dataset.tab))}</button>`).join("");
   bar.querySelectorAll("[data-wt]").forEach((b) => (b.onclick = () => { if (b.classList.contains("on")) return; winTab(w, document.getElementById(b.dataset.wt)); fadeView(document.getElementById(b.dataset.wt)); }));
   ts.forEach((t) => (t.hidden = t !== tab));
-  setTimeout(() => chipInView(bar), 60);      // a narrow phone: the chosen tab comes into view
+  // a narrow phone: the chosen tab comes into view, and what does not fit fades out at that side
+  const edge = () => { bar.classList.toggle("cutl", bar.scrollLeft > 4); bar.classList.toggle("cutr", bar.scrollLeft + bar.clientWidth < bar.scrollWidth - 4); };
+  bar.onscroll = edge; setTimeout(() => { chipInView(bar); edge(); }, 60);
 }
 function openWin(w, t = w, title = "") {
   const shop = ["shopset", "credwin"].includes(w.id), home = shop ? "shop" : "tools";

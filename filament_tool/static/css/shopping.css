@@ -59,12 +59,6 @@
 .ptiles .ordchk input { width: 18px; height: 18px; flex: none; margin: 0; } .ptiles .swatch { flex: none; }
 .parceldlg .pqty { display: inline-flex; align-items: center; gap: 4px; flex: none; }
 .parceldlg .pqty b { min-width: 2em; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; } .parceldlg .pqty small { color: var(--quiet); font-weight: 500; }
-.carpick { display: flex; flex-wrap: wrap; gap: 6px; }
-.carpick button { min-height: 36px; padding: 0 14px; border-radius: 99px; font-size: 14px; border: 1.5px solid transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; }
-.carpick button.on { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 16%, transparent); color: var(--accent-ink); font-weight: 650; }
-.partrk { display: block; margin: 0; }
-.partrk input { width: 100%; min-height: 46px; padding: 10px 14px; border-radius: 14px; border: 1.5px solid transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: inherit; font-size: 16px; font-variant-numeric: tabular-nums; }
-.partrk input:focus { outline: none; border-color: var(--accent); }
 @media (max-width: 560px) {
   .parceldlg .otiles { grid-template-columns: minmax(0, 1fr); }
   .parceldlg > .actions:has([data-pdel]) > [data-ox] { display: none; }      /* no room for three: the × closes too */

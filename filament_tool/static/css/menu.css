@@ -86,7 +86,7 @@ label.btn.primary { background: var(--accent-fill); color: var(--on-fill); borde
 /* beta.18: storage card in sections: name, structure, switches, slot codes */
 .cabedit { padding: 14px 16px; }
 .cegrid input, .cegrid select { box-sizing: border-box; height: 40px; }
-.cesec { margin: 14px 0 6px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--quiet); }
+.cesec { margin: 16px 0 6px; font-size: 14px; font-weight: 600; color: var(--ink); }
 /* editor cards in the glass look: a sketch in the head, steppers, segments, a list of switches, code chips */
 .cabedit .cehead { gap: 12px; margin-bottom: 16px; }
 /* a shopping list row that glides to its new place (state "out of stock" moves it to the end) */

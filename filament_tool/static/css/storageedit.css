@@ -172,8 +172,7 @@ body[data-host="haapp"] #wizbody .nohaappwiz { display: none; }   /* the wizard 
 .slotdlg .sideseg { margin: 4px 0 12px; } .slotdlg .celist + .celist { margin-top: 8px; }
 .slotdlg .celist { margin-bottom: 12px; } .slotdlg .slotn { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 14px; } .slotdlg .slotn + .cerow { border-top: 1px solid var(--line); } .slotdlg .slotn .cestep { flex: none; width: 128px; } .slotdlg .slotn .cestep input { flex: 1; min-width: 0; width: 0; height: 40px; padding: 0; text-align: center; font-weight: 600; border: 0; background: transparent; box-shadow: none; appearance: textfield; color: var(--ink); }
 .slotdlg .slotn .cestep button { flex: none; width: 40px; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; font-size: 19px; font-weight: 400; color: var(--ink); }
-.gapask { display: grid; gap: 10px; margin: 0 0 14px; } .gapask > div { display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px; background: var(--empty); }
-.gapask code { font: 600 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; } .gapask small { font-size: 12.5px; color: var(--quiet); }
+.gapask code { font: 600 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
 /* setup assistant, step "Phone": two tiles, then the parts one after the other */
 .phtiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 4px 0 16px; }
 .phtile { all: unset; box-sizing: border-box; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 12px; border-radius: 18px; text-align: center; color: var(--ink);

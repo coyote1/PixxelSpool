@@ -86,12 +86,13 @@ function drawBulk(draft) {
   const lines = [...new Set((products || []).filter((p) => !p.brand && !p.discontinued).map((p) => p.line))].sort();
   const open = !!box.querySelector(".bulklines")?.open;
   box.innerHTML = `<div class="optcard"><div class="optrow"><span>${L("Volume discount is on")}</span><label class="tgl"><input type="checkbox" role="switch" id="bulkOn" aria-label="${esc(L("Volume discount is on"))}" ${c.on ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>
-    <div class="bulktiers">${c.tiers.map((t, i) => `<span class="inline">${L("from {0} spools", nIn(i, t.n))} <input data-bp="${i}" inputmode="decimal" value="${String(t.pct).replace(".", DEC())}"> % <button class="small" data-bdel="${i}" aria-label="${esc(L("Remove"))}">×</button></span>`).join("")}
+    <div class="bulktiers">${c.tiers.map((t, i) => `<div class="optrow"><span class="btfrom">${L("from {0} spools", nIn(i, t.n))}</span><span class="inline"><input type="text" data-bp="${i}" inputmode="decimal" aria-label="${esc(L("Discount"))}" value="${String(t.pct).replace(".", DEC())}"> % <button type="button" class="small" data-bdel="${i}" aria-label="${esc(L("Remove"))}">×</button></span></div>`).join("")}
 </div>
     <div class="optfoot"><button class="small" id="bulkAdd">+ ${L("Step")}</button><button class="small" id="bulkReset">${L("Current Bambu Lab steps")}</button></div></div>
     <div class="optcard"><details class="bulklines winfold"${open ? " open" : ""}><summary>${L("Lines with discount")} <span class="sub">${esc(L("{0} of {1}", lines.filter((l) => bulkLine(l, c)).length, lines.length))}</span></summary>
       <p class="sub">${L("Not every line is part of a sale. Ticked: the lines with volume discount in the Bambu Lab store.")}</p>
       <div class="bulkgrid">${lines.map((l) => `<label class="chk"><input type="checkbox" data-bl="${esc(l)}" ${bulkLine(l, c) ? "checked" : ""}> ${esc(l)}</label>`).join("")}</div></details></div>`;
+  $("#bulkI").dataset.ihelp = L("Bambu Lab often gives a discount from 4 spools on during a sale. The steps change from sale to sale: switch it on while one runs and adjust the steps. Recording an order then suggests the discounted prices, and the shopping list shows how many spools are missing for the next step.");
   const read = () => ({ on: $("#bulkOn").checked, per: "all",
     tiers: c.tiers.map((t, i) => ({ n: parseInt(box.querySelector(`[data-bn="${i}"]`).value, 10) || 0, pct: parseFloat(String(box.querySelector(`[data-bp="${i}"]`).value).replace(",", ".")) || 0 })),
     ...bulkPick() });
@@ -142,7 +143,7 @@ function orderDialog(ed = null) {
   const rowHtml = (p) => `<li data-oi="${p.id}"${p.free ? ' data-free="1"' : ""} data-line="${esc(p.line)}" data-uvp="${p.uvp ?? ""}" data-uvpr="${p.uvp_refill ?? ""}" data-brand="${p.brand ? 1 : ""}">
       <label class="ordchk"${p.arrived ? ` title="${esc(L("Spools of it have arrived already: it stays part of the order."))}"` : ""}><input type="checkbox" ${(ed ? p.ordLine : !inCart || p.state === "cart") ? "checked" : ""}${p.arrived ? " disabled" : ""}>${sw(p)}<span class="grow"><span class="oname">${esc(p.line)} ${esc(cname(p))}</span>
         <span class="ometa"><span class="sub">${esc(p.bambu_no ?? "")}</span>${p.arrived ? `<span class="oarr">${esc(L("{0} arrived", p.arrived))}</span>` : ""}<button type="button" class="small rfl${p.refill ? " on" : ""}" data-orf aria-pressed="${p.refill ? "true" : "false"}"${p.sold_as === "spool" ? " hidden" : p.sold_as === "refill" ? " disabled" : ""}>${p.refill ? "✓ " : ""}${L("Refill")}</button></span></span></label>
-      <span class="ordf"><input class="oq" inputmode="numeric" value="${p.qty || 1}"${p.arrived ? ` data-min="${p.arrived}"` : ""} aria-label="${esc(L("Number of spools"))}"><span class="sub">${esc(L("pcs."))}</span>
+      <span class="ordf">${ceStep(`class="oq"${p.arrived ? ` data-min="${p.arrived}"` : ""} aria-label="${esc(L("Number of spools"))}"`, p.qty || 1, p.arrived || 1, 99)}
       ${p.ordLine   // a line of the order being edited: its price as recorded, it follows the number of spools until typed
         ? `<input class="op" inputmode="decimal" data-money data-follow="1" data-unit="${p.total != null ? p.total / (p.qty || 1) : ""}" value="${esc(p.total != null ? priceStr(p.total) : "")}" placeholder="–" aria-label="${esc(L("Price for this line"))}">`
         : `<input class="op" inputmode="decimal" data-money data-auto="1" data-unit="${p.price_hint ?? ""}" data-unitr="${p.price_hint_refill ?? ""}" value="${esc(((u) => u != null ? priceStr(u * (p.qty || 1)) : "")(p.refill && p.price_hint_refill != null ? p.price_hint_refill : p.price_hint))}" placeholder="–" aria-label="${esc(L("Price for this line"))}">`}<span class="sub">${esc(CUR())}</span><span class="obulk" hidden></span></span>
@@ -226,6 +227,8 @@ function orderDialog(ed = null) {
     sum();
   };
   wrap.onchange = sum;
+  wrap.addEventListener("click", (e) => { const b = e.target.closest(".cestep [data-step]"), i = b?.parentNode.querySelector(".oq"); if (!i) return;
+    i.value = Math.min(+i.max, Math.max(+i.min, (parseInt(i.value, 10) || 1) + +b.dataset.step)); i.dispatchEvent(new Event("input", { bubbles: true })); });
   // the shop invoice: fills in the lines (ticked, number, price, refill), shipping and credits; colors that are not on
   // the shopping list come in as lines of their own. Each line says where it stands with the invoice.
   let invTok = "";
@@ -386,15 +389,12 @@ function parcelSheet(title, body, pa, car, foot) {
   const cars = [...Object.entries(CARRIER_NAMES), ["other", L("Other")]];
   const { wrap, close } = winFrame("orderdlg ordnew ordsmall parceldlg", `<h3>${esc(title)}</h3>
     ${body}
-    <div class="prnday"><span>${L("Carrier")}</span></div>
-    <div class="carpick">${cars.map(([k, v]) => `<button type="button" class="small${car === k ? " on" : ""}" data-car="${k}" aria-pressed="${car === k}">${esc(v)}</button>`).join("")}</div>
-    <label class="partrk"><span class="prnday"><span>${L("Tracking number")}</span><span class="sub">${L("optional")}</span></span><input id="pTrk" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" value="${esc(pa?.tracking || "")}"></label>
+    <div class="optcard formcard"><label class="optrow"><span>${L("Carrier")}</span><select id="pCar"><option value="">–</option>${cars.map(([k, v]) => `<option value="${k}"${car === k ? " selected" : ""}>${esc(v)}</option>`).join("")}</select></label>
+    <label class="optrow"><span>${L("Tracking number")}</span><input id="pTrk" type="text" placeholder="${esc(L("optional"))}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" value="${esc(pa?.tracking || "")}"></label></div>
     <div class="actions">${foot}<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-pok>${L("Save")}</button></div>`,
     { x: true, key: (e) => { if (e.key === "Enter" && e.target.id === "pTrk") { e.preventDefault(); wrap.querySelector("[data-pok]").click(); } } });
-  wrap.querySelector(".carpick").onclick = (e) => { const b = e.target.closest("[data-car]"); if (!b) return; const on = !b.classList.contains("on");
-    wrap.querySelectorAll("[data-car]").forEach((x) => { const y = x === b && on; x.classList.toggle("on", y); x.setAttribute("aria-pressed", y); }); };
   if (matchMedia("(hover: hover)").matches) wrap.querySelector("#pTrk").focus({ preventScroll: true });      // a finger first picks the spools: no keyboard over them
-  return { wrap, close, values: () => ({ carrier: wrap.querySelector("[data-car].on")?.dataset.car || "", tracking: wrap.querySelector("#pTrk").value.trim() }) };
+  return { wrap, close, values: () => ({ carrier: wrap.querySelector("#pCar").value, tracking: wrap.querySelector("#pTrk").value.trim() }) };
 }
 // what is in a parcel, as tiles to tick: all = [{id, n, max, on, tile}] (of max, n are in it), unit(n, k): the sentence that counts them.
 // save(picked, values) gets the ticked ones, none = remove the parcel

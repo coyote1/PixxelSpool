@@ -99,34 +99,34 @@ function setupClock(id) {
     + (airMiss.length ? `<small class="ohint clockmiss">${esc(L("Also: {0}", airMissTxt))}</small>` : "")
     + chips(L("Shows"), chip('name="clockairn" data-can="1"', cfg.air_name !== false, L("place and value"), "radio") + chip('name="clockairn" data-can="0"', cfg.air_name === false, L("value only"), "radio"));
   const line = (k, t, sub, list, extra = "") => `<div class="clockline" data-cv="${k}"><button type="button" class="clockpick" title="${esc(L("Show it on the clock"))}"><canvas width="192" height="48" aria-hidden="true"></canvas><span><b>${esc(t)}</b><small>${esc(sub)}</small></span></button>${extra}${list === HOLDS && SOUNDED.includes(k) ? snd(k) : ""}<select data-ck="${k}" aria-label="${esc(t)}">${opts(list, cfg[k])}</select>${k === "air" ? airChips() : ""}</div>`;
-  const tgl = (k, t, sub) => `<label class="ordline tgl"><span>${esc(t)}<small class="ohint">${esc(sub)}</small></span><input type="checkbox" role="switch" data-ct="${k}" ${cfg[k] ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`;
+  const tgl = (k, t, sub) => `<div class="optrow"><span>${esc(t)}<small class="ohint">${esc(sub)}</small></span><label class="tgl"><input type="checkbox" role="switch" aria-label="${esc(t)}" data-ct="${k}" ${cfg[k] ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`;
   // small choices under a line: chips (checkbox) or one of two (radio)
   const chip = (attrs, on, t, type = "checkbox") => `<label class="clockchip"><input type="${type}" ${attrs} ${on ? "checked" : ""}><span>${esc(t)}</span></label>`;
   const chips = (label, inner) => `<div class="clockchips" role="group" aria-label="${esc(label)}"><span class="sub">${esc(label)}</span>${inner}</div>`;
   const info = `<button type="button" class="small linfo" data-cinfo aria-expanded="false" title="${esc(L("Where the values come from"))}" aria-label="${esc(L("Where the values come from"))}">i</button>`;
   const prs = overview?.printers || [], src = clockSources(r0);
   const body = `<div class="clockface"><canvas width="640" height="160" role="img" aria-label="${esc(L("Preview"))}"></canvas></div>
-    <div class="clockcols"><section><h4>${L("When something happens")}</h4><p class="sub">${esc(L("How long it stays on the display."))}</p>
+    <div class="clockcols"><section><h4>${L("When something happens")}</h4><p class="sub">${esc(L("How long it stays on the display."))}</p><div class="optcard clockcard">
       ${line("scan", L("Spool scanned"), L("Color and slot, or new, unknown"), HOLDS)}${line("weight", L("Spool on the scale"), L("First its slot, then what is left and the slot in turn"), HOLDS)}
       ${line("back", L("Put back"), L("It came out of the AMS"), HOLDS)}${line("empty", L("Spool empty"), L("Marked as empty"), HOLDS)}
       ${line("done", L("Print finished"), L("Also a pause or stop"), HOLDS)}
       ${chips(L("Then"), DONE.map(([k, t]) => chip(`data-cd="${k}"`, cfg.done_show?.includes(k), t)).join(""))}
-      <div class="clockdrop" data-at="msg">${movs("msg")}</div></section>
-    <section><h4>${L("In between")}</h4><p class="sub">${esc(L("In turn with the apps of AWTRIX NG, which keeps the time and brightness."))}</p>
+      <div class="clockdrop" data-at="msg">${movs("msg")}</div></div></section>
+    <section><h4>${L("In between")}</h4><p class="sub">${esc(L("In turn with the apps of AWTRIX NG, which keeps the time and brightness."))}</p><div class="optcard clockcard">
       ${line("print", L("Print progress"), L("Percent and time"), PAGES)}
       ${chips(L("Shows"), chip('name="clocketa" data-ce="0"', !cfg.eta, L("time left"), "radio") + chip('name="clocketa" data-ce="1"', cfg.eta, L("when done"), "radio"))}
       ${line("climate", L("Climate of the room"), L("Temperature, humidity"), PAGES, info)}
       <p class="sub clockexplain" hidden>${esc(L("If Home Assistant has room sensors (Options › Devices and connections › Home Assistant), the values come from there and the clock balances its own heat by itself. Without one it measures too warm: balance that further down with a thermometer."))}</p>
-      <div class="clockdrop" data-at="idle">${movs("idle")}</div></section></div>
-    <div class="clockcols clockset"><section><h4>${L("Whose spools it shows")}</h4>${src.length ? src.map(([k, n]) => `<label class="ordline tgl"><span>${esc(n)}</span><input type="checkbox" role="switch" data-cs="${esc(k)}" ${!cfg.of || cfg.of.includes(k) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`).join("") : `<p class="sub">${esc(L("No reader is set up yet. As soon as there is one, the clock shows what it reads."))}</p>`}
-      ${prs.length > 1 ? `<label class="ordline"><span>${L("Print progress of")}</span><select data-ck="printer">${opts([["", L("the one that is done next")], ...prs.map((p) => [p.id, p.name])], cfg.printer)}</select></label>` : ""}
-      <h4>${L("Climate of the room")}</h4>
-      <div class="ordline clocksrcrow"><span>${L("Comes from")}<small class="ohint clocksrc"></small></span><span class="clockfrom"></span></div>
-      <div class="clockownrow"><p class="sub clocktemp"></p><span class="inline clockadj"><input inputmode="decimal" size="5" aria-label="${esc(L("What your thermometer shows"))}"> <span>${TSYM()}</span> <button type="button" class="small">${L("Match")}</button></span></div></section>
-    <section><h4>${L("Display")}</h4>
+      <div class="clockdrop" data-at="idle">${movs("idle")}</div></div></section></div>
+    <div class="clockcols clockset"><section><h4>${L("Whose spools it shows")}</h4><div class="optcard">${src.length ? src.map(([k, n]) => `<div class="optrow"><span>${esc(n)}</span><label class="tgl"><input type="checkbox" role="switch" aria-label="${esc(n)}" data-cs="${esc(k)}" ${!cfg.of || cfg.of.includes(k) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>`).join("") : `<p class="sub optnote">${esc(L("No reader is set up yet. As soon as there is one, the clock shows what it reads."))}</p>`}
+      ${prs.length > 1 ? `<label class="optrow"><span>${L("Print progress of")}</span><select data-ck="printer">${opts([["", L("the one that is done next")], ...prs.map((p) => [p.id, p.name])], cfg.printer)}</select></label>` : ""}</div>
+      <h4>${L("Climate of the room")}</h4><div class="optcard">
+      <div class="optrow clocksrcrow"><span>${L("Comes from")}<small class="ohint clocksrc"></small></span><span class="clockfrom"></span></div>
+      <div class="optrow clockownrow"><span class="clocktemp"></span><span class="inline clockadj"><input inputmode="decimal" size="5" aria-label="${esc(L("What your thermometer shows"))}"> <span>${TSYM()}</span> <button type="button" class="small">${L("Match")}</button></span></div></div></section>
+    <section><h4>${L("Display")}</h4><div class="optcard">
       ${tgl("sound", L("Sounds"), L("A short tone of its own for each message"))}${tgl("lights", L("Status lights"), L("Three dots on the right edge, as long as it applies"))}
       <div class="clocklights"><ul class="clocklegend" aria-label="${esc(L("Status lights"))}"><li><i style="--c:#1ed246"></i>${L("Top: a print is running")}</li><li><i class="blink" style="--c:#ff190f"></i>${L("Middle, blinking: the printer needs you")}</li><li><i style="--c:#2882ff"></i>${L("Bottom: too humid in the cabinet or AMS")}</li></ul>
-        <button type="button" class="small" data-ltest>${L("Test")}</button></div></section></div>
+        <button type="button" class="small" data-ltest>${L("Test")}</button></div></div></section></div>
     <p class="sub clocknote">${esc(L("AWTRIX NG is a project of its own by Blueforcer, not part of PixxelSpool. PixxelSpool only uses its open interface and no code of it."))} ${esc(L("AWTRIX NG is free for private use; its license does not allow commercial use."))}
       <a href="https://github.com/Blueforcer/awtrix-ng" target="_blank" rel="noopener">GitHub</a> · <a href="https://blueforcer.github.io/awtrix-ng/" target="_blank" rel="noopener">${L("Guide")}</a><br>${esc(L("TC001 and TC002 are trademarks of their owner. PixxelSpool is not connected to the maker of the clock."))}</p>`;
   const sh = ordSheet(r0.name, "", body, `<button data-cdemo>${L("Test the display")}</button><span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`, "scaledlg clockdlg");

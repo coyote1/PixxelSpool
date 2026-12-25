@@ -162,7 +162,6 @@
 #tools .optfaq { margin-bottom: 12px; }
 #unitbox .reghead { margin-bottom: 8px; padding-left: 2px; }
 @media (hover: none) { :is(#tools, .dlg.listdlg) .optcard :is(button, a.btn, label.btn).small { position: relative; } :is(#tools, .dlg.listdlg) .optcard :is(button, a.btn, label.btn).small::after { content: ""; position: absolute; inset: -6px -2px; } }      /* 48 px to touch */
-.brandform :is(select, input:not([type=checkbox])) { min-height: 40px; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .dlg.listdlg .optcard { background: color-mix(in srgb, var(--ink) 4%, transparent); } .dlg.listdlg .optcard input:is([type=text], :not([type])) { border: 1px solid var(--line); background: var(--card); }
 @media (max-width: 350px) {
   .optnav button { font-size: 9.5px; letter-spacing: -.02em; }

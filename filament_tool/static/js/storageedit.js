@@ -552,10 +552,9 @@ function gapLine(c, r, p, n, on) {
   return out.join(" ");
 }
 // removing slots of a storage in use: new numbers behind the gap, or keep them
-const gapAsk = (c, r, p, n) => ask(`<p>${esc(L("Which numbers should the slots behind the gap have?"))}</p>
-  <div class="gapask"><div><b>${esc(L("Continue counting"))}</b><code>${esc(gapLine(c, r, p, n, true))}</code><small>${esc(L("The spools move along by themselves. Print the labels of this level again."))}</small></div>
-  <div><b>${esc(L("Keep the numbers"))}</b><code>${esc(gapLine(c, r, p, n, false))}</code><small>${esc(L("The labels stay right, some numbers are missing."))}</small></div></div>`,
-  { block: true, title: L("Numbers behind the gap"), ok: L("Continue counting"), cancel: L("Keep the numbers") });
+const gapAsk = (c, r, p, n) => ask(L("Which numbers should the slots behind the gap have?"), { title: L("Numbers behind the gap"), cls: "gapask", noCancel: true, choices: [
+  { value: true, label: L("Continue counting"), code: gapLine(c, r, p, n, true), sub: L("The spools move along by themselves. Print the labels of this level again.") },
+  { value: false, label: L("Keep the numbers"), code: gapLine(c, r, p, n, false), sub: L("The labels stay right, some numbers are missing.") }] });
 // "?" next to the storage intro: what a storage is, with two drawn examples
 const HELP_COLORS = ["#e5484d", "#f5a524", "#f2d544", "#46a758", "#12a594", "#3e82f7", "#8e4ec6", "#e93d82", "#8d6e63", "#f4f4f2", "#2b2b2b", "#9aa0a6"];
 // spools seen from the front as they stand on a shelf or hang on a rod: edge on, the filament between two flanges

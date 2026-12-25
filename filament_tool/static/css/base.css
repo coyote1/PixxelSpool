@@ -34,7 +34,7 @@ input, textarea, [contenteditable], pre, code, kbd, samp, .logbox, .pmsgs, .dlis
 header { position: sticky; top: var(--pinlag, 0px); z-index: 5; display: flex; gap: 16px; align-items: center;
          flex-wrap: wrap; padding: 12px 20px; background: var(--card); border-bottom: 1px solid var(--line); }   /* --pinlag: see pinFixed in app.js */
 h1 { font-size: 18px; margin: 0; }
-h2 { font-size: 14px; text-transform: uppercase; letter-spacing: .04em; color: var(--quiet); margin: 24px 0 8px; }
+h2 { font-size: 15px; font-weight: 650; color: var(--quiet); margin: 24px 0 8px; }
 .pill { font-size: 13px; padding: 3px 10px; border-radius: 99px; background: var(--empty); color: var(--quiet); }
 .pill.ok { background: color-mix(in srgb, var(--good) 18%, transparent); color: var(--good); }
 .pill.bad { background: color-mix(in srgb, var(--bad) 18%, transparent); color: var(--bad); }

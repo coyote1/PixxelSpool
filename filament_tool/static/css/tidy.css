@@ -1,7 +1,7 @@
 /* Tidying up */
 /* tidy up, step 1: how to order */
 .tidydlg { width: min(560px, 100%); }
-.tidyset h4 { margin: 16px 0 6px; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--quiet); }
+.tidyset h4 { margin: 16px 0 6px; font-size: 14px; font-weight: 600; color: var(--ink); }
 .tidyset h4:first-child { margin-top: 4px; }
 .tidyset > .sub { margin: -2px 0 8px; }
 .tidyset .seg { flex-wrap: wrap; }

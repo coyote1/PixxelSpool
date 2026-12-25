@@ -1938,7 +1938,6 @@
  "Save": "Opslaan",
  "Save color": "Kleur opslaan",
  "Save order": "Bestelling opslaan",
- "Save prices": "Prijzen opslaan",
  "Saved": "Opgeslagen",
  "Saved in Bambu Studio, not sliced yet.": "Opgeslagen in Bambu Studio, nog niet gesliced.",
  "Saved. 1 slot is free now.": "Opgeslagen. 1 plek is nu vrij.",
@@ -3006,7 +3005,6 @@
  "paused (in a container with desiccant)": "gepauzeerd (in een bak met droogmiddel)",
  "paused (in the dryer)": "gepauzeerd (in de droger)",
  "paused (vacuum-sealed)": "gepauzeerd (vacuümverpakt)",
- "pcs.": "st.",
  "per spool": "per spoel",
  "place of its own": "eigen plek",
  "please check": "even controleren",
@@ -5127,5 +5125,8 @@
  "At least one plate": "Minstens één plaat",
  "{0} plates added to the queue": "{0} platen aan de wachtrij toegevoegd",
  "Received from the slicer: {0}. Its {1} plates are in the print queue.": "Ontvangen van de slicer: {0}. De {1} platen staan in de printwachtrij.",
- "Each plate becomes its own entry in the queue.": "Elke plaat wordt een eigen regel in de wachtrij."
+ "Each plate becomes its own entry in the queue.": "Elke plaat wordt een eigen regel in de wachtrij.",
+ "Discount": "Korting",
+ "Switch it on while a sale runs: orders then suggest the discounted prices.": "Zet hem aan zolang een actie loopt: bestellingen stellen dan de prijzen met korting voor.",
+ "What a spool of the line normally costs. Counts wherever a spool has no price of its own.": "Wat een rol van de lijn normaal kost. Telt overal waar een rol geen eigen prijs heeft."
 }
