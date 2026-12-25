@@ -62,7 +62,7 @@ async function shopDialog(ed = null) {
   const num = plainNum;
   const field = (id, label, attrs = "", cls = "") => `<label class="kpi ${cls}"><span class="sub">${esc(label)}</span><span class="kin"><input id="${id}" ${attrs}></span></label>`;
   const sh = ordSheet(ed ? L("Edit purchase") : L("Purchase from another shop"), ed ? "" : esc(L("For spools from another shop and for things without filament. No credits, no invoice needed.")),
-    `<div class="kpis ordkpis oa-kpis shhead">${sups.length ? supSel : field("shName", L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`)}${field("shDay", L("Bought on"), `type="date" max="${todayIso()}" value="${esc(ed?.date || todayIso())}"`)}
+    `<div class="kpis ordkpis oa-kpis shhead">${sups.length ? supSel : field("shName", L("Shop"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`)}<label class="kpi"><span class="sub">${esc(L("Bought on"))}</span><span class="kin">${dayIn(`id="shDay" max="${todayIso()}"`, ed?.date || todayIso())}</span></label>
       ${sups.length ? field("shName", L("Name of the new supplier"), `placeholder="${esc(L("Name of the shop"))}" autocomplete="off"`, "shnew") : ""}</div>
     <div class="ordcols"><div class="oa-list">
       <div class="seg-chips shseg" role="tablist"><button type="button" role="tab" data-shtab="fil">${esc(L("Filament"))}<span class="shcnt" data-shcnt="fil"></span></button><button type="button" role="tab" data-shtab="oth">${esc(L("Other things"))}<span class="shcnt" data-shcnt="oth"></span></button></div>
@@ -159,7 +159,7 @@ async function shopDialog(ed = null) {
     if (known && $w("#shSup")) { $w("#shSup").value = known.id; supPick(); }
     else if (rc.shop && $w("#shSup") && supNow() && !$w("#shName").value.trim()) { $w("#shSup").value = ""; supPick(); put("#shName", rc.shop); }
     else put("#shName", rc.shop);
-    if (rc.date) $w("#shDay").value = rc.date;
+    if (rc.date) daySet($w("#shDay"), rc.date);
     if (rc.shipping != null && (shipAuto || !$w("#shShip").value.trim())) { $w("#shShip").value = priceStr(rc.shipping); shipAuto = false; }     // what was paid, not the usual
     // filament on the receipt: the spool here it most likely is (its color and most words of its line in the title,
     // clearly better than any other) is ticked under Filament with the price; the rest become lines under Other things
@@ -443,7 +443,7 @@ function mountDialog(p) {
   return new Promise((done) => {
     let pick = names.length === 1 ? names[0] : "";
     const sh = ordSheet(L("Mount on a printer"), esc(p.name), `<div class="scaleat devadd" role="radiogroup" aria-label="${esc(L("Printer"))}">${names.map((n) => `<button type="button" role="radio" data-mp="${esc(n)}" aria-checked="${n === pick}"><span class="sapic">${printerPic((printerData?.printers || []).find((x) => x.printer_name === n))}</span><span><b>${esc(n)}</b>${has(n) ? `<small>${esc(L("{0} mounted already", has(n)))}</small>` : ""}</span></button>`).join("")}</div>
-      <div class="kpis ordkpis oa-kpis"><label class="kpi odate"><span class="sub">${esc(L("Mounted since"))}</span><span class="kin"><input type="date" max="${todayIso()}" value="${todayIso()}"></span></label></div>`,
+      <div class="kpis ordkpis oa-kpis"><label class="kpi odate"><span class="sub">${esc(L("Mounted since"))}</span><span class="kin">${dayIn(`max="${todayIso()}"`, todayIso())}</span></label></div>`,
       `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-mok${pick ? "" : " disabled"}>${L("Mount")}</button>`, "devadddlg mountdlg");
     sh.then(done);
     sh.wrap.addEventListener("click", (e) => {
@@ -660,7 +660,7 @@ async function orderView(oid) {
     ${other || shop ? "" : kTile(L("Store credit used"), money(+o.gift || 0))}
     ${shop ? (+o.goods ? kTile(L("Without filament"), money(+o.goods)) : "") : kTile(L("Credits used"), credNum(used))}
     ${shop ? "" : kTile(L("Credits earned"), (earned ? "+" : "") + credNum(earned), "", earned ? (o.credits_estimated ? L("estimated from the invoice") : ordCredState(o)) : "")}
-    ${earned || o.arrived || (!(o.items || []).length && +o.total) ? `<label class="kpi odate"><span class="sub">${L("Arrived on")}</span><span class="kin"><input type="date" data-vday class="${ordArrivedDay(o) ? "" : "noday"}" min="${esc(o.date || "")}" max="${todayIso()}" value="${ordArrivedDay(o)}"></span></label>` : ""}
+    ${earned || o.arrived || (!(o.items || []).length && +o.total) ? `<label class="kpi odate"><span class="sub">${L("Arrived on")}</span><span class="kin">${dayIn(`data-vday min="${esc(o.date || "")}" max="${todayIso()}"`, ordArrivedDay(o))}</span></label>` : ""}
   </div>`;
   const sum = other && !(+o.subtotal) ? "" : `<div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(o.total)}</b><span class="sub">${esc(other || (shop && !n) ? (goods.length > 1 ? Lp(goods.reduce((a, g) => a + (g.qty || 1), 0), "{0} item", "{0} items") : o.name || L("Without filament")) : shop && o.name ? Lp(n, "{0} spool", "{0} spools") + " · " + o.name : Lp(n, "{0} spool", "{0} spools"))}</span></div>
     <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(o.subtotal)}</dd><dt>${L("Shipping")}</dt><dd>${money(o.shipping || 0)}</dd>
@@ -678,7 +678,6 @@ async function orderView(oid) {
   const again = () => { sh.close(null); orderView(oid); };
   const after = async () => { await refresh(); await loadInsights(); drawInsights(); loadOrders(); };
   sh.wrap.querySelector("[data-vday]")?.addEventListener("change", async (e) => {
-    e.target.classList.toggle("noday", !e.target.value);
     if (!e.target.value) return;
     try { await api(`api/orders/${encodeURIComponent(oid)}/arrived`, { method: "POST", body: { day: e.target.value } }); await refresh(); loadOrders(); toast(L("Saved")); } catch (err) { toast(tr(err.message)); }
   });

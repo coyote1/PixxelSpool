@@ -100,6 +100,12 @@ function parseFmtDay(t) {
   const Y = y.length === 2 ? 2000 + +y : +y, dt = new Date(Y, +m - 1, +d);
   return dt.getFullYear() === Y && dt.getMonth() === +m - 1 && dt.getDate() === +d ? `${Y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}` : "";
 }
+// a day to choose: shown in the chosen format, over it (unseen) the date field of the browser, which knows only its own
+const dayText = (v) => v ? fmtDay(parseDay(v)) : "–";
+const dayIn = (attrs, value = "") => `<span class="dayin" data-day="${esc(dayText(value))}"><input type="date" ${attrs} value="${esc(value)}"></span>`;
+const daySet = (inp, v) => { inp.value = v; inp.parentElement.dataset.day = dayText(inp.value); };
+for (const ev of ["input", "change"]) document.addEventListener(ev, (e) => { if (e.target.matches?.(".dayin > input")) e.target.parentElement.dataset.day = dayText(e.target.value); }, true);
+document.addEventListener("click", (e) => { if (e.target.matches?.(".dayin > input")) try { e.target.showPicker?.(); } catch (err) { /* it is open already */ } });
 // weights: grams up to 999 g, from 1000 g on in kilograms with two decimals ("1,00 kg")
 const gkg = (g) => { g = +g || 0; return WUNIT() === "oz" ? fmtW(g) : Math.round(g) < 1000 ? `${Math.round(g)} g` : nfix(g / 1000, 2) + " kg"; };
 const fmtTime = (d) => d.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit", hour12: HOUR12() });

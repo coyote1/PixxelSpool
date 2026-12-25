@@ -175,7 +175,7 @@ function drawOffsite() {
       ${row(L("Folder (optional)"), `<input id="ofPath" value="${esc(o.path)}" placeholder="pixxelspool">`)}
       ${row(L("User"), `<input id="ofUser" value="${esc(o.user)}" autocomplete="off">`)}
       ${row(L("Password"), `<input id="ofPass" type="password" autocomplete="new-password" placeholder="${esc(o.has_password ? L("unchanged") : "")}">`)}
-      <p class="uperr" id="ofFtpWarn" hidden>${L("FTP sends the password and the backup unencrypted through the network. Better use FTPS or a network share (SMB).")}</p>
+      <div class="optnote" id="ofFtpWarn" hidden><div class="notecard">${PLAN_ICO.spool}<span>${L("FTP sends the password and the backup unencrypted through the network. Better use FTPS or a network share (SMB).")}</span></div></div>
       <div class="optrow"><span>${L("Keep")}</span><span><input id="ofKeep" type="number" inputmode="numeric" min="1" max="365" value="${o.keep || 14}"> ${L("backups")}</span></div>
       <div class="optrow"><span>${L("Protect the backups with a password")}<small class="ohint">${L("Without this password the backups can't be restored.")}</small></span><label class="tgl"><input type="checkbox" role="switch" id="ofLock" ${o.encrypt ? "checked" : ""} aria-label="${esc(L("Protect the backups with a password"))}"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="authform" id="ofLockRow" ${o.encrypt ? "" : "hidden"}><input id="ofLockPw" type="password" autocomplete="new-password" placeholder="${esc(o.has_enc_password ? L("unchanged") : L("Password for the backups (at least 6 characters)"))}"></div>

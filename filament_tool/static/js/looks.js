@@ -128,17 +128,20 @@ function drawHaEnt() {
   const off = haEntOff(), all = HA_ENT.flatMap(([, , items]) => items);
   sum.textContent = L("{0} of {1} on", all.filter(([k]) => !off.has(k)).length, all.length);
 }
-// the choice opens in a dialog: one compact list per group, saved with OK
+// the choice opens in a window: a card per group, each switch counts at once
 $("#haentbtn").onclick = () => {
   const off = haEntOff();
-  const body = `<div class="haentdlg">` + HA_ENT.map(([title, note, items]) => `<section><h4>${esc(L(title))}</h4>${note ? `<p class="sub">${esc(L(note))}</p>` : ""}<div class="haentgrid">`
-    + items.map(([k, label]) => `<label><input type="checkbox" data-haent="${k}"${off.has(k) ? "" : " checked"}> ${esc(L(label))}</label>`).join("") + `</div></section>`).join("")
+  const body = `<div class="haentdlg">` + HA_ENT.map(([title, note, items]) => `<section><h4>${esc(L(title))}</h4><div class="optcard">`
+    + items.map(([k, label]) => `<label class="optrow tgl"><span>${esc(L(label))}</span><input type="checkbox" role="switch" data-haent="${k}"${off.has(k) ? "" : " checked"}><span class="tglui" aria-hidden="true"></span></label>`).join("") + `</div>${note ? `<p class="sub">${esc(L(note))}</p>` : ""}</section>`).join("")
     + `<p class="sub haentmail">${esc(L("Missing an entity? Write us an email:"))} <a href="mailto:contact@pixxelhoff.com?subject=PixxelSpool%20%E2%80%93%20Home%20Assistant" translate="no">contact@pixxelhoff.com</a></p></div>`;
-  ask(body, { block: true, cls: "haentwide", title: L("Entities in Home Assistant"), ok: L("Save"),
-    before: async () => {
-      const boxes = [...document.querySelectorAll(".haentdlg [data-haent]")], pick = (on, extra) => boxes.filter((x) => x.checked === on && HA_EXTRA.includes(x.dataset.haent) === extra).map((x) => x.dataset.haent);
-      await saveSettings({ ha_off: pick(false, false), ha_extra: pick(true, true) }); drawHaEnt(); return true;
-    } });
+  ask(body, { block: true, cls: "haentwide", title: L("Entities in Home Assistant"), ok: L("Done"), noCancel: true });
+  const box = [...document.querySelectorAll(".haentdlg")].pop();
+  let last = Promise.resolve();
+  box.onchange = () => {
+    const boxes = [...box.querySelectorAll("[data-haent]")], pick = (on, extra) => boxes.filter((x) => x.checked === on && HA_EXTRA.includes(x.dataset.haent) === extra).map((x) => x.dataset.haent);
+    const body = { ha_off: pick(false, false), ha_extra: pick(true, true) };
+    last = last.then(async () => { if (await saveSettingsQuiet(body) !== false) drawHaEnt(); }).catch((e) => toast(tr(e.message)));      // one after the other: the last one counts
+  };
 };
 // the cards the integration brings: how to put them on a dashboard
 $("#hacardbtn").onclick = () => {

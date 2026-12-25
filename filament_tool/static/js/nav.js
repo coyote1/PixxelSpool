@@ -308,6 +308,8 @@ document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () =>
 }
 function openNav() { tabMin(false); document.body.classList.add("navopen"); $("#navdim").hidden = false; $("#tabmore")?.setAttribute("aria-expanded", "true"); }
 function closeNav() { document.body.classList.remove("navopen"); $("#navdim").hidden = true; $("#tabmore")?.setAttribute("aria-expanded", "false"); }
+// unfolded or turned with the menu open: a wide page has no such menu, but its lock on scrolling stayed (iPhone Duo)
+addEventListener("resize", () => { if (document.body.classList.contains("navopen") && !$("#navdim").getClientRects().length) closeNav(); });
 $("#burger").onclick = () => (document.body.classList.contains("navopen") ? closeNav() : openNav());
 $("#navdim").onclick = closeNav;
 $("#tabmore").onclick = () => (document.body.classList.contains("navopen") ? closeNav() : openNav());

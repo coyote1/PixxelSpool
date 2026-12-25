@@ -23,7 +23,7 @@ const numOf = (v) => { const n = parseFloat(plainNum(v)); return isFinite(n) ? n
 function fieldsAsk(title, intro, fields, o = {}) {
   return new Promise((done) => {
     const body = `<div class="kpis ordkpis oa-kpis">${fields.map((f) => `<label class="kpi${f.wide ? " odate" : ""}"><span class="sub">${esc(f.label)}</span>
-      <span class="kin"><input id="${f.id}" ${f.type === "date" ? `type="date" max="${todayIso()}"` : 'inputmode="numeric"'} value="${esc(f.value)}"></span></label>`).join("")}</div>
+      <span class="kin">${f.type === "date" ? dayIn(`id="${f.id}" max="${todayIso()}"`, f.value) : `<input id="${f.id}" inputmode="numeric" value="${esc(f.value)}">`}</span></label>`).join("")}</div>
       ${o.note ? `<p class="sub ordhint">${esc(o.note)}</p>` : ""}`;
     const sh = ordSheet(title, esc(intro), body, `<span class="grow"></span><button data-ox>${L("Cancel")}</button><button class="primary" data-ook>${esc(o.ok || L("Save"))}</button>`, "ordsmall");
     sh.then(done);
@@ -85,7 +85,7 @@ async function editOrderDialog(o, balance) {
   const prod = (i) => (products || []).find((p) => String(p.id) === String(i.id));
   const tile = (label, input, unit = "", cls = "", tip = "") => `<label class="kpi ${cls}"${tip ? ` title="${esc(tip)}"` : ""}><span class="sub">${label}</span><span class="kin">${input}${unit ? `<span>${esc(unit)}</span>` : ""}</span></label>`;
   const tiles = `<div class="kpis ordkpis oa-kpis">
-      ${tile(L("Ordered on"), `<input type="date" id="eDay" max="${todayIso()}" value="${esc(o.date || "")}">`, "", "odate")}
+      ${tile(L("Ordered on"), dayIn(`id="eDay" max="${todayIso()}"`, o.date || ""), "", "odate")}
       ${other && !goods.length ? "" : tile(L("Shipping"), `<input id="eShip" inputmode="decimal" data-money value="${esc(priceStr(o.shipping || 0))}">`, CUR())}
       ${other ? "" : tile(L("Store credit used"), `<input id="eGift" inputmode="decimal" data-money value="${esc(priceStr(o.gift || 0))}">`, CUR(), "", L("A gift card or credit from a referral, in money. These are not Bambu Lab credits."))}
       ${tile(L("Credits used"), `<input id="eUsed" inputmode="numeric" value="${+o.credits_used || 0}">`)}

@@ -57,6 +57,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Aufträge:** am Handy alle Werkzeuge in einer Liste, ein großer Knopf zum Starten in der Warteschlange und klare Hinweise, wenn eine Liste leer ist oder nicht lädt.
 - **Druckdateien hochladen:** Die Datei steht sofort in der Warteschlange und zeigt, wie weit sie ist. Du kannst abbrechen und es nach einem Fehler noch mal versuchen.
 - **Uhrzeit für einen Druck:** Tag und Uhrzeit wählst du an Rädern wie am Handy, das Ende steht gleich darunter.
+- **Fenster zum Ausfüllen** (Bestellungen, Teile, Lieferanten, Drucker, Sicherung, Kennwort) sind eine ruhige Karte mit Zeilen: links der Name, rechts der Wert.
 - **Die Suche** zeigt zuerst deine Rollen, danach die Farben, die du nicht hast. Ein Tipp öffnet die Farbe.
 - **Die Glocke** ordnet nach Heute, Gestern und Früher. Was am selben Tag mehrmals kam, steht nur einmal da.
 - **Texte in allen Sprachen** durchgesehen: ein Wort je Sache, klarere Sätze, besonders auf Spanisch, Französisch und Niederländisch.
@@ -73,6 +74,7 @@ fast leere Rollen werden **verwertet**, und die Statistik zeigt die **Stromkoste
 - **Steuerung des Druckers:** Hängt die Verbindung beim Start, läuft ein Druck nicht mehr doppelt. Wechselst du Rolle oder Düse, während die Datei noch unterwegs ist, startet er nicht mit dem Falschen. Schalter zeigen sofort, was gilt, und eine lange offene Rückfrage trifft nie einen späteren Druck.
 - **Wenn PixxelSpool nicht speichern kann:** Bei einem schreibgeschützten Ordner sagt eine klare Meldung, woran es liegt. Fehlt vor einem Update der Platz für die Sicherung, steht es in der Glocke.
 - **Objekte überspringen** geht auch am A1.
+- **iPhone Duo:** Wurde es mit offenem Menü aufgeklappt, ließ sich die Seite nicht mehr wischen.
 - **Befehle, die der Drucker ablehnt,** zeigen seinen eigenen Grund, und eine Kalibrierung, die nicht startet, sagt das.
 - **Home Assistant** bekommt bei einer Kalibrierung kein „Druck fertig“ mehr.
 - **Modelle finden:** Die Erklärung zu Printables war überholt.

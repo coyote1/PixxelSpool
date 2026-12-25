@@ -179,9 +179,8 @@ try { amsUnitOpen = JSON.parse(pref("amsUnits", "{}")) || {}; } catch (e) {}
 function amsUnits(ts, dflt) {
   return [...new Set(ts.map(unitOf))].map((u) => {
     const us = ts.filter((t) => unitOf(t) === u), key = `${us[0].printer}|${u}`, open = amsUnitOpen[key] ?? dflt;
-    const used = us.filter((t) => !isEmptyTray(t)).length;
     return `<div class="amsunit ${open ? "open" : ""}" data-unit="${esc(key)}">
-      <div class="amsuh" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(tr(u))}</b>${amsHum(us)}${amsDry(us[0].printer, u, us)}${amsSet(us[0].printer)}<span class="amsgap"></span><span class="amsdots" aria-hidden="true">${us.map(trayDot).join("")}</span><span class="sub amsn">${T("amsSummary", used)}</span><span class="chev">›</span></div>
+      <div class="amsuh" role="button" tabindex="0" aria-expanded="${open}"><b>${esc(tr(u))}</b>${amsHum(us)}${amsDry(us[0].printer, u, us)}${amsSet(us[0].printer)}<span class="amsgap"></span><span class="amsdots" aria-hidden="true">${us.map(trayDot).join("")}</span><span class="chev">›</span></div>
       <ul>${us.map((t) => amsItem(t, true)).join("")}</ul></div>`;
   }).join("");
 }

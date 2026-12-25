@@ -109,7 +109,6 @@
 .ordnew .ordsum .ocrcmp { display: flex; justify-content: flex-start; }
 /* "Edit order" in the same window: the order day over the money tiles, spools that came in already marked on their line */
 .ordnew .ordkpis.oa-kpis .kpi.odate { grid-column: 1 / -1; }
-.ordnew .kin input#oDay { font-size: 18px; color-scheme: light dark; }
 .ordnew .orditems .ometa .oarr { font-size: 12px; font-weight: 600; color: var(--good); }
 .ordnew .orditems .ordchk input:disabled { opacity: .55; }
 
@@ -126,11 +125,6 @@
 .ordnew .ordkpis .kpi.kview b .sub { font-size: 15px; font-weight: 600; }
 .ordnew .ordkpis .kpi.kview small { font-size: 12.5px; }
 .ordnew .ordkpis .kpi.kdiff { background: color-mix(in srgb, var(--warn) 10%, transparent); }
-.ordnew .kin input:is(#eDay, [data-vday]) { font-size: 18px; color-scheme: light dark; }
-/* no day yet: Safari shows today's date in an empty field */
-.ordnew .kin:has(.noday:not(:focus)) { position: relative; }
-.ordnew .kin:has(.noday:not(:focus))::before { content: "–"; position: absolute; left: 0; pointer-events: none; font-size: 18px; color: var(--quiet); }
-.ordnew .kin .noday:not(:focus) { color: transparent; }
 .ordnew .oa-list .orditems.ordro li { grid-template-columns: minmax(0, 1fr) auto; }
 .ordnew .oa-list .orditems.ordro .ordchk { grid-column: 1; grid-row: 1; }
 .ordnew .oa-list .orditems.ordro .ordf { grid-column: 2; grid-row: 1; justify-self: end; margin-left: 0; gap: 8px; white-space: nowrap; }

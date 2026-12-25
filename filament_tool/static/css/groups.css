@@ -38,9 +38,7 @@
 .optcard #ofFields { border-top: 1px solid var(--line); padding-top: 8px; }
 .optcard .uperr { margin: 6px 14px; }
 .optcard .optrow > .uperr { margin: 0; }
-.offrow { display: grid; grid-template-columns: minmax(96px, 34%) 1fr; align-items: center; gap: 10px; padding: 4px 14px; font-size: 14px; }
 .offrow[hidden] { display: none; }
-.offrow input, .offrow select { width: 100%; min-width: 0; box-sizing: border-box; min-height: 38px; padding: 8px 10px; font: inherit; border-radius: 12px; border: 1px solid var(--line); background: var(--card); color: var(--ink); }
 .optfoot > #ofSave { margin-left: auto; }
 @media (max-width: 360px) { .optcard .optrow:has(> .inline) { flex-wrap: wrap; } .optcard .optrow > span:first-child:has(~ .inline) { flex: 1 0 100%; } }
 #mintool .actions + .optrow { margin-top: 14px; }

@@ -224,9 +224,9 @@ async function tidyStart(cab = SORT.cab || "") {
       const pic = levels([
         ...(plain.length ? [{ cells: pp.runs.flatMap((r) => r.c.map((x) => ({ hex: x.hex, t: letter(x.line), fam: famName(r.f), g: r.i }))), more: pp.more }] : []),
         ...own.map(([t, xs]) => ({ cells: xs.slice(0, 4).map((x) => ({ hex: x.hex, t: letter(x.line), fam: t })), more: xs.length > 4 }))], 8, 3);
-      return `<span class="thpic">${dots(pic)}<span class="thleg" aria-hidden="true">${[...letters.values()].map(([t, n]) => `<span class="nobr"><i>${esc(t)}</i> ${esc(n)}</span>`).join(" ")}</span></span>`;
+      return `<span class="tdpic">${dots(pic)}<span class="thleg" aria-hidden="true">${[...letters.values()].map(([t, n]) => `<span class="nobr"><i>${esc(t)}</i> ${esc(n)}</span>`).join(" ")}</span></span>`;
     };
-    return { left: `<span class="thpic">${dots(left)}</span>`, right: colorPic(false), mix: colorPic(true) };
+    return { left: `<span class="tdpic">${dots(left)}</span>`, right: colorPic(false), mix: colorPic(true) };
   };
   const live = () => {
     // the lines and materials really in the chosen storage, in their order there, for the two cards

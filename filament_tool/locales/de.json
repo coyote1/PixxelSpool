@@ -43,7 +43,6 @@
  "50 GB": "50 GB",
  "6 hours": "6 Stunden",
  "7 days": "7 Tage",
- "8 characters from the printer display": "8 Zeichen vom Druckerdisplay",
  "99 € a year, so the Mac app opens without a security warning and apps for iPhone and iPad (iOS and iPadOS) become possible.": "99 € pro Jahr: Dann startet die Mac-App ohne Sicherheitswarnung, und Apps für iPhone und iPad werden möglich.",
  "<b>Add colors:</b> add the colors you have to the line you just created.": "<b>Farben anlegen:</b> Trag bei der neuen Linie die Farben ein, die du hast.",
  "<b>Add the spool:</b> under “Add spool manually” choose brand, line and color. The spool gets its slot.": "<b>Rolle anlegen:</b> Unter „Rolle manuell hinzufügen“ Marke, Linie und Farbe wählen. Die Rolle bekommt ihren Platz.",
@@ -1182,7 +1181,6 @@
  "New name for this print:": "Neuer Name für diesen Druck:",
  "New on GitHub": "Neu auf GitHub",
  "New password": "Neues Kennwort",
- "New password (at least 6 characters)": "Neues Kennwort (mindestens 6 Zeichen)",
  "New recovery code": "Neuer Wiederherstellungscode",
  "New reserve": "Neue Reserve",
  "New spool": "Neue Rolle",
@@ -1884,7 +1882,6 @@
  "Rename print": "Druck umbenennen",
  "Reorder": "Umsortieren",
  "Reorganize": "Umräumen",
- "Repeat password": "Kennwort wiederholen",
  "Replacement:": "Ersatz:",
  "Replacing files": "Dateien austauschen",
  "Report a bug": "Fehler melden",
@@ -5115,5 +5112,8 @@
  "Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.": "Bambu-Lab-Rollen im AMS erkennt PixxelSpool von selbst. Alle anderen legst du von Hand an: Linie und Farbe wählen, PixxelSpool findet einen Platz.",
  "The AMS does not have the right material for every filament. Tap Start and choose the slots.": "Im AMS fehlt das Material für mindestens ein Filament. Tippe auf „Starten“ und wähle die Plätze.",
  "The colors do not match the AMS. Tap Start and choose the slots.": "Die Farben passen nicht zum AMS. Tippe auf „Starten“ und wähle die Plätze.",
- "The filament may not be enough. Tap Start and check the spools.": "Das Filament reicht vielleicht nicht. Tippe auf „Starten“ und prüfe die Rollen."
+ "The filament may not be enough. Tap Start and check the spools.": "Das Filament reicht vielleicht nicht. Tippe auf „Starten“ und prüfe die Rollen.",
+ "Repeat": "Wiederholen",
+ "at least 6 characters": "mindestens 6 Zeichen",
+ "8 characters": "8 Zeichen"
 }

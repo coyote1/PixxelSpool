@@ -9,7 +9,7 @@ async function loadAuth() {
 }
 function drawAuth() {
   const box = $("#authbox"); if (!box || !authSt) return;
-  const pw = (id, ph, ac = "new-password") => `<input id="${id}" type="password" autocomplete="${ac}" placeholder="${esc(ph)}" aria-label="${esc(ph)}">`;
+  const pw = (id, name, ph = "", ac = "new-password") => `<label class="optrow"><span>${esc(name)}</span><input id="${id}" type="password" autocomplete="${ac}" placeholder="${esc(ph)}"></label>`;
   const sb = !!authSt.sidebar;     // opened in Home Assistant's sidebar: signed in by HA, no cookie (no sign-out, no passkeys)
   box.innerHTML = authSt.enabled
     ? `<div class="optcard"><div class="optrow"><span>${L("Password")}</span><b>${L("On")}</b></div></div>
@@ -17,10 +17,10 @@ function drawAuth() {
        <div class="actions"><button id="auCode">${L("New recovery code")}</button>
          ${sb ? "" : `<button id="auOut">${L("Sign out")}</button>`}<button class="danger" id="auOff">${L("Turn off")}</button></div>
        <details class="auchange"><summary>${L("Change password")}</summary>
-         <div class="authform">${pw("auCur", L("Current password"), "current-password")}${pw("auNew", L("New password"))}</div>
+         <div class="optcard formcard">${pw("auCur", L("Current password"), "", "current-password")}${pw("auNew", L("New password"), L("at least 6 characters"))}</div>
          <div class="actions"><button class="primary" id="auChange">${L("Change password")}</button></div></details>
        <div id="pkbox" class="pkbox"></div>`
-    : `<div class="authform">${pw("auNew", L("New password (at least 6 characters)"))}${pw("auNew2", L("Repeat password"))}</div>
+    : `<div class="optcard formcard">${pw("auNew", L("New password"), L("at least 6 characters"))}${pw("auNew2", L("Repeat"))}</div>
        <div class="actions"><button class="primary" id="auOn">${L("Turn on password")}</button></div>
        ${authSt.host === "haapp" ? "" : `<p class="sub">${L("Once the password is on, you can also sign in with a passkey (fingerprint, face or device PIN). Only works with Tailscale switched on and PixxelSpool opened over https.")}</p>`}`;
   if (authSt.enabled && !sb) loadPasskeys();

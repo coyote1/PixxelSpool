@@ -165,7 +165,7 @@ function orderDialog(ed = null) {
       <button type="button" class="small" data-oinvp>${L("Choose PDF")}</button></div>
       <div class="ordinvmsg" id="oInvMsg" role="status"></div></div></div>`}
     <div class="kpis ordkpis oa-kpis">
-      ${ed ? `<label class="kpi odate"><span class="sub">${L("Ordered on")}</span><span class="kin"><input type="date" id="oDay" max="${todayIso()}" value="${esc(o0.date || "")}"></span></label>` : ""}
+      ${ed ? `<label class="kpi odate"><span class="sub">${L("Ordered on")}</span><span class="kin">${dayIn(`id="oDay" max="${todayIso()}"`, o0.date || "")}</span></label>` : ""}
       <label class="kpi"><span class="sub">${L("Shipping")}</span><span class="kin"><input id="oShip" inputmode="decimal" data-money value="${ed ? esc(priceStr(o0.shipping || 0)) : priceStr(0)}"><span>${esc(CUR())}</span></span></label>
       <label class="kpi" title="${esc(L("A gift card or credit from a referral, in money. These are not Bambu Lab credits."))}"><span class="sub">${L("Store credit used")}</span><span class="kin"><input id="oGift" inputmode="decimal" data-money value="${ed ? esc(priceStr(o0.gift || 0)) : priceStr(0)}"><span>${esc(CUR())}</span></span></label>
       <label class="kpi"><span class="sub">${L("Credits used")}</span><span class="kin"><input id="oUsed" inputmode="numeric" value="${ed ? +o0.credits_used || 0 : 0}"></span></label>

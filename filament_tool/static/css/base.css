@@ -231,7 +231,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .slot.toreturn { outline: 2px solid var(--warn); outline-offset: -2px; animation: blink 1.6s ease-in-out infinite; }
 @keyframes blink { 50% { outline-color: transparent; } }
 @media (prefers-reduced-motion: reduce) { .slot.toreturn { animation: none; } }
-.returns { margin: 8px 0 4px; padding: 8px 12px; border-radius: 10px; font-size: 14px;
+.returns { margin: 8px 0 14px; padding: 12px 16px; border-radius: 16px; font-size: 14px;
   background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .returns > div + div { margin-top: 8px; }
 .returns.look { animation: retLook 1.4s ease-out; }
@@ -240,7 +240,7 @@ button:disabled { opacity: .4; cursor: not-allowed; }
 .returns > .gonerow .chip { margin: 0; }
 .returns .chip > button { min-height: 30px; padding: 3px 10px; }
 .returns .chip { display: inline-flex; align-items: center; gap: 6px; margin: 4px 8px 0 0; cursor: pointer; }
-@media (max-width: 700px) { .returns > div > b { display: block; flex: 1 0 100%; } }   /* else the first spool ends up behind the title's last word */
+.returns > div > b { display: block; flex: 1 0 100%; margin-bottom: 2px; }
 
 /* the AMS card; a storage slot whose spool is in the AMS has the class "ams" too and must not get these */
 .ams:not(.slot) { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }

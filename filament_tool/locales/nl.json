@@ -43,7 +43,6 @@
  "50 GB": "50 GB",
  "6 hours": "6 uur",
  "7 days": "7 dagen",
- "8 characters from the printer display": "8 tekens van het display van de printer",
  "99 € a year, so the Mac app opens without a security warning and apps for iPhone and iPad (iOS and iPadOS) become possible.": "€ 99 per jaar, zodat de Mac-app zonder beveiligingswaarschuwing opent en apps voor iPhone en iPad (iOS en iPadOS) mogelijk worden.",
  "<b>Add colors:</b> add the colors you have to the line you just created.": "<b>Kleuren toevoegen:</b> voeg je kleuren toe aan de lijn die je zojuist hebt gemaakt.",
  "<b>Add the spool:</b> under “Add spool manually” choose brand, line and color. The spool gets its slot.": "<b>Spoel toevoegen:</b> kies onder “Spoel handmatig toevoegen” het merk, de lijn en de kleur. De spoel krijgt zijn plek.",
@@ -1182,7 +1181,6 @@
  "New name for this print:": "Nieuwe naam voor deze print:",
  "New on GitHub": "Nieuw op GitHub",
  "New password": "Nieuw wachtwoord",
- "New password (at least 6 characters)": "Nieuw wachtwoord (minstens 6 tekens)",
  "New recovery code": "Nieuwe herstelcode",
  "New reserve": "Nieuwe reserve",
  "New spool": "Nieuwe spoel",
@@ -1884,7 +1882,6 @@
  "Rename print": "Print hernoemen",
  "Reorder": "Herschikken",
  "Reorganize": "Herindelen",
- "Repeat password": "Wachtwoord herhalen",
  "Replacement:": "Vervanging:",
  "Replacing files": "Bestanden vervangen",
  "Report a bug": "Een bug melden",
@@ -5115,5 +5112,8 @@
  "Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.": "Bambu Lab-spoelen in de AMS herkent PixxelSpool vanzelf. Alle andere voeg je met de hand toe: kies lijn en kleur, PixxelSpool vindt een plek.",
  "The AMS does not have the right material for every filament. Tap Start and choose the slots.": "De AMS heeft niet voor elk filament het juiste materiaal. Tik op “Starten” en kies de plekken.",
  "The colors do not match the AMS. Tap Start and choose the slots.": "De kleuren passen niet bij de AMS. Tik op “Starten” en kies de plekken.",
- "The filament may not be enough. Tap Start and check the spools.": "Het filament is misschien niet genoeg. Tik op “Starten” en controleer de spoelen."
+ "The filament may not be enough. Tap Start and check the spools.": "Het filament is misschien niet genoeg. Tik op “Starten” en controleer de spoelen.",
+ "Repeat": "Herhalen",
+ "at least 6 characters": "minstens 6 tekens",
+ "8 characters": "8 tekens"
 }

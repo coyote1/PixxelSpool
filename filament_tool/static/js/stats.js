@@ -322,8 +322,8 @@ function drawRange() {
   el.querySelectorAll("[data-rg]").forEach((b) => { b.classList.toggle("on", r.p === b.dataset.rg); b.setAttribute("aria-checked", r.p === b.dataset.rg); });
   const cu = el.querySelector(".rangecustom");
   cu.hidden = r.p !== "custom";
-  setHtml(cu, r.p === "custom" ? `<label>${L("from")} <input type="date" id="rgfrom" value="${esc(r.from || "")}" max="${today}"></label>
-      <label>${L("to")} <input type="date" id="rgto" value="${esc(r.to || today)}" max="${today}"></label><button class="small primary" id="rgok">${L("Apply")}</button>` : "");
+  setHtml(cu, r.p === "custom" ? `<label>${L("from")} ${dayIn(`id="rgfrom" max="${today}"`, r.from || "")}</label>
+      <label>${L("to")} ${dayIn(`id="rgto" max="${today}"`, r.to || today)}</label><button class="small primary" id="rgok">${L("Apply")}</button>` : "");
   if ($("#rgok")) $("#rgok").onclick = () => { statRange = { p: "custom", from: $("#rgfrom").value, to: $("#rgto").value }; setPref("statRange", JSON.stringify(statRange)); loadStatsView(); };
 }
 // #82: statistics in tabs (remembered on this device)

@@ -172,7 +172,7 @@ $("#bbSerial").addEventListener("input", (e) => { bbFam = bbFamOf(e.target.value
 function fillBbForm(p) {
   bbFam = bbFamOf(p?.serial);
   $("#bbName").value = p?.name || ""; $("#bbIp").value = p?.ip || ""; $("#bbSerial").value = p?.serial || ""; $("#bbCode").value = "";
-  $("#bbCode").placeholder = L(p?.has_code ? "saved ✓, enter a new one to change it" : "8 characters from the printer display");
+  $("#bbCode").placeholder = p?.has_code ? L("unchanged") : L("8 characters");
 }
 // refresh the list when a printer's connection state changed (overview updates come often)
 let bbSig = "";

@@ -18,7 +18,6 @@
   .bellbody li .ndel::after { inset: -10px -8px; } .search .qclear::after { inset: -8px; } #bellclear::after { inset: -7px 0; } .tagchip.own .tagx::after { inset: -6px 0 -6px -6px; }
   .seg > button::after { inset: -8px 0; } #tools .spoolstep button.small::after { inset: -4px; }
   .bellbtn { overflow: visible; } .bellbtn::before { content: ""; position: absolute; inset: -4px -3px; }
-  .haentgrid label { min-height: 44px; }
   .pi-bars button { padding-block: 20px; margin-block: -11px; }
   details.readerhelp > summary { padding-block: 11px; margin-block: -11px; }
 }

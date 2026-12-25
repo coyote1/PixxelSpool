@@ -57,6 +57,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Jobs:** all tools in one list on the phone, a large Start button in the queue and proper hints while a list is empty or cannot be loaded.
 - **Uploading print files:** the file stands in the queue at once and shows how far it is. You can cancel it, and try again after an error.
 - **Time of a print:** you choose day and time on wheels as on a phone, its end stands right below.
+- **Windows with something to fill in** (orders, parts, suppliers, printers, backup, password) are one calm card with rows: the name at the left, the value at the right.
 - **Search** puts your spools first, then the colors you do not have. A tap opens the color.
 - **The bell** sorts by today, yesterday and earlier. What came several times on one day is one entry.
 - **Texts in all languages** read through: one word for each thing and clearer sentences, above all in Spanish, French and Dutch.
@@ -73,6 +74,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **Printer control:** when the connection hangs at the start, a print no longer runs twice. Change a spool or the nozzle while the file is on its way, and it does not start with the wrong one. Switches show at once what applies, and a question left open for long never hits a later print.
 - **When PixxelSpool cannot save:** with a folder that can only be read, a clear message says why. If there is no room for the backup before an update, the bell says so.
 - **Skip objects** works on the A1, too.
+- **iPhone Duo:** when it was unfolded with the menu open, the page could no longer be scrolled.
 - **Commands the printer refuses** show its own reason, and a calibration that does not start says so.
 - **Home Assistant** no longer gets “Print finished” for a calibration.
 - **Find models:** the explanation about Printables was out of date.

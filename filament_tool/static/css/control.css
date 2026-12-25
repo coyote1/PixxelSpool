@@ -74,12 +74,12 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .amsdry[data-tip]::after { content: attr(data-tip); position: absolute; left: 0; top: calc(100% + 2px); z-index: 30; width: max-content; max-width: 100%;
   padding: 8px 10px; border-radius: 10px; background: var(--card, #2a2a2a); color: var(--ink); font-size: 12.5px; font-weight: 400; line-height: 1.35;
   white-space: normal; box-shadow: 0 6px 24px rgba(0,0,0,.35), inset 0 0 0 1px var(--line); }
-.amstemp, .amsuh .amsn { white-space: nowrap; }
+.amstemp { white-space: nowrap; }
 .amsdots { display: flex; gap: 5px; }
 .amsdots .swatch { width: 12px; height: 12px; }
 .amsdots .swatch.none { background: transparent; border: 1.5px solid color-mix(in srgb, var(--quiet) 55%, transparent); }
 .amsdots .swatch.unknown { background: repeating-linear-gradient(45deg, color-mix(in srgb, var(--quiet) 60%, transparent) 0 2px, transparent 2px 4px); }
-.amsunit.open .amsdots, .amsunit:not(.open) .amstemp, .amsunit:not(.open) .amsn { display: none; }   /* folded: the dots say it */
+.amsunit.open .amsdots, .amsunit:not(.open) .amstemp { display: none; }   /* folded: the dots say it */
 
 /* AMS card with several printers: a tinted block per printer, headed by its picture and name */
 .amspgrp { background: color-mix(in srgb, var(--ink) 5%, transparent); border-radius: 12px; padding: 0 12px 2px; }
@@ -94,9 +94,9 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 /* tidy up: the third way ("only by color") over the whole width below the two others, picture left, text and legend right */
 .thcard.wide { grid-column: 1 / -1; display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "pic title" "pic text";
   grid-template-rows: auto 1fr; column-gap: 16px; row-gap: 6px; align-items: start; }
-.thcard.wide > .thpic { grid-area: pic; } .thcard.wide > b { grid-area: title; } .thcard.wide > .sub { grid-area: text; }
+.thcard.wide > .tdpic { grid-area: pic; } .thcard.wide > b { grid-area: title; } .thcard.wide > .sub { grid-area: text; }
 /* picture (with its legend), title and text of the cards side by side on the same heights */
-.thcard > .thpic { display: flex; flex-direction: column; }
+.thcard > .tdpic { display: flex; flex-direction: column; }
 .thcard:not(.wide) { display: grid; grid-row: span 3; grid-template-rows: subgrid; row-gap: 6px; justify-items: start; align-content: start; }
 @media (max-width: 520px) { .thcard.wide { display: flex; } }
 /* wide screens: a wider window and the three ways side by side */
@@ -105,7 +105,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
   .thcards { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .thcard.wide { grid-column: auto; grid-row: span 3; grid-template-rows: subgrid; grid-template-columns: none; grid-template-areas: none;
     justify-items: start; align-content: start; }
-  .thcard.wide > .thpic, .thcard.wide > b, .thcard.wide > .sub { grid-area: auto; }
+  .thcard.wide > .tdpic, .thcard.wide > b, .thcard.wide > .sub { grid-area: auto; }
 }
 /* country, store and date format: label and list in one line (the list only as wide as it needs) */
 #regionbox .optrow > select, #unitbox .optrow > select, .wizregion .optrow > select { width: auto; max-width: 60%; min-width: 0; margin-top: 0; flex: 0 1 auto; }

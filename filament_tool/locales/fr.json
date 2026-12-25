@@ -43,7 +43,6 @@
  "50 GB": "50 Go",
  "6 hours": "6 heures",
  "7 days": "7 jours",
- "8 characters from the printer display": "8 caractères affichés sur l’imprimante",
  "99 € a year, so the Mac app opens without a security warning and apps for iPhone and iPad (iOS and iPadOS) become possible.": "99 € par an, pour que l’app Mac s’ouvre sans avertissement de sécurité et que des apps pour iPhone et iPad (iOS et iPadOS) soient possibles.",
  "<b>Add colors:</b> add the colors you have to the line you just created.": "<b>Ajouter des couleurs :</b> ajoute tes couleurs à la gamme que tu viens de créer.",
  "<b>Add the spool:</b> under “Add spool manually” choose brand, line and color. The spool gets its slot.": "<b>Ajouter la bobine :</b> sous « Ajouter une bobine manuellement », choisis la marque, la gamme et la couleur. La bobine reçoit son emplacement.",
@@ -1182,7 +1181,6 @@
  "New name for this print:": "Nouveau nom pour cette impression :",
  "New on GitHub": "Nouveau sur GitHub",
  "New password": "Nouveau mot de passe",
- "New password (at least 6 characters)": "Nouveau mot de passe (6 caractères minimum)",
  "New recovery code": "Nouveau code de récupération",
  "New reserve": "Nouvelle réserve",
  "New spool": "Nouvelle bobine",
@@ -1884,7 +1882,6 @@
  "Rename print": "Renommer l’impression",
  "Reorder": "Réorganiser",
  "Reorganize": "Réorganiser",
- "Repeat password": "Répéter le mot de passe",
  "Replacement:": "Remplacement :",
  "Replacing files": "Remplacement de fichiers",
  "Report a bug": "Signaler un bug",
@@ -5115,5 +5112,8 @@
  "Bambu Lab spools in the AMS are recognized automatically. Add all others by hand: choose line and color, PixxelSpool finds a slot.": "PixxelSpool reconnaît tout seul les bobines Bambu Lab dans l’AMS. Ajoute les autres à la main : choisis la gamme et la couleur, PixxelSpool trouve un emplacement.",
  "The AMS does not have the right material for every filament. Tap Start and choose the slots.": "L’AMS n’a pas le bon matériau pour chaque filament. Touche « Démarrer » et choisis les emplacements.",
  "The colors do not match the AMS. Tap Start and choose the slots.": "Les couleurs ne correspondent pas à l’AMS. Touche « Démarrer » et choisis les emplacements.",
- "The filament may not be enough. Tap Start and check the spools.": "Le filament risque de ne pas suffire. Touche « Démarrer » et vérifie les bobines."
+ "The filament may not be enough. Tap Start and check the spools.": "Le filament risque de ne pas suffire. Touche « Démarrer » et vérifie les bobines.",
+ "Repeat": "Répéter",
+ "at least 6 characters": "au moins 6 caractères",
+ "8 characters": "8 caractères"
 }
