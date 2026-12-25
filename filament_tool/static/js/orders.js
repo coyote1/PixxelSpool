@@ -152,12 +152,12 @@ function orderDialog(ed = null) {
       <span class="ordgrip" title="${esc(L("Hold and drag to match your order"))}" aria-hidden="true">${icoSvg("grip")}</span></li>`;
   // laid out like the print archive: an invoice card, the lines on one surface, tiles for shipping, credits and total
   const w = winFrame(`orderdlg ordnew${ed ? " ordedit" : ""}`, `<h3>${ed ? L("Edit order") : L("Record an order")}</h3>
-    <p class="sub">${ed ? L("Change colors, numbers and prices. Tick a color from your shopping list to add it; an unticked color goes back on the list. The price per spool is worked out again, also for spools that have arrived.")
-      : L("Record your Bambu Lab order. When you scan the new spools, they get their price, with their share of shipping and credits.")}</p>
+    <p class="sub">${ed ? L("A color you uncheck goes back to your shopping list. Prices per spool are calculated anew, also for spools that are here already.")
+      : L("New spools get their price from it when you scan them, with shipping and credits.")}</p>
     <div class="ordcols">
     <div class="oa-list">
     <ul class="shop orditems" id="oItems">${all.map(rowHtml).join("")}</ul>
-    <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p>
+    <p class="sub ordhint">${L("Price of the whole line as in the cart, with volume discount.")}</p>
     ${ed?.extra?.length ? `<p class="sub ordhint">${esc(L("Not in the catalog yet: {0}", extraNames))}</p>` : ""}
     <div class="ordrestbox" id="oRestBox" hidden><h4>${L("Not on this invoice")}</h4><p class="sub">${L("They stay on your shopping list.")}</p>
       <ul class="shop orditems ordrest" id="oRest"></ul></div>

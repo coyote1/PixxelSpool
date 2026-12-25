@@ -319,7 +319,7 @@ async function loadSups() {
   const row = (s) => `<button type="button" class="ordrow${s.hidden ? " suphid" : ""}" data-sup="${esc(s.id)}"><span class="ohead"><b>${esc(s.name)}</b>${s.hidden ? `<span class="oinvtag">${esc(L("Hidden"))}</span>` : ""}${s.claims ? `<span class="oinvtag oclaim open">${esc(Lp(s.claims, "{0} complaint", "{0} complaints"))}</span>` : ""}
       <small class="ohint oxline"><span class="oitems">${esc([s.count ? Lp(s.count, "{0} purchase", "{0} purchases") : L("No purchases yet"), s.last ? L("last {0}", dateShort(s.last)) : "", supHost(s.url)].filter(Boolean).join(" · "))}</span></small></span>
       ${s.year ? `<b class="otot" title="${esc(L("This year"))}">${money(s.year)}</b>` : ""}${CHEV}</button>`;
-  box.innerHTML = `<p class="sub">${esc(L("Where you buy. A purchase from another shop chooses its shop from this list and suggests its carrier and shipping."))}</p>
+  box.innerHTML = `<p class="sub">${esc(L("For a purchase, these shops suggest their carrier and shipping."))}</p>
     <div class="optcard ordlist">${shown.map(row).join("")}${hid ? `<details class="suphidden"><summary class="sub">${esc(Lp(hid, "{0} hidden supplier", "{0} hidden suppliers"))}</summary>${SUPS.filter((s) => s.hidden).map(row).join("")}</details>` : ""}
     <div class="optfoot"><button class="small" id="supAdd">+ ${L("Add supplier")}</button></div></div>`;
   box.querySelectorAll("[data-sup]").forEach((b) => (b.onclick = () => supDialog(SUPS.find((s) => s.id === b.dataset.sup))));
@@ -458,7 +458,7 @@ async function partDialog(p) {
   const prs = partPrinters();
   const mounts = (p?.mounted || []).map((m) => `<li><span class="grow"><span class="oname">${esc(m.printer)}</span><span class="ometa"><span class="sub">${esc(L("since {0}", dateShort(m.since)))} · ${esc(L("{0} print hours", partHrs(m.hours)))}${+p.life && m.hours >= +p.life ? ` · <b class="warntxt">${esc(L("Replace"))}</b>` : ""}</span></span></span>
     <button type="button" class="small" data-pun="${esc(m.id)}">${L("Unmount")}</button></li>`).join("");
-  const sh = ordSheet(p ? p.name : L("Add part"), esc(L("Nozzles, build plates, fans, blades … with how many you have and when to reorder. For parts mounted on a printer, PixxelSpool counts the print hours.")),
+  const sh = ordSheet(p ? p.name : L("Add part"), esc(L("PixxelSpool reminds you to reorder and counts the print hours of mounted parts.")),
     `<div class="kpis ordkpis oa-kpis">
       ${field("ptName", L("Name"), `value="${esc(p?.name || "")}" autocomplete="off" placeholder="${esc(L("e.g. Hardened steel nozzle 0.4 mm"))}"`, "odate")}
       <label class="kpi odate"><span class="sub">${esc(L("Kind"))}</span><span class="kin"><select id="ptKind">${PART_KIND_NAMES.map(([k, t]) => `<option value="${k}"${k === (p?.kind || partKind(p?.name)) ? " selected" : ""}>${esc(L(t))}</option>`).join("")}</select></span></label>${field("ptPrice", L("Price each") + " (" + CUR() + ")", `inputmode="decimal" data-money value="${p?.price != null ? esc(priceStr(p.price)) : ""}" placeholder="–"`)}${field("ptLife", L("Lasts (print hours)"), `type="number" min="0" max="100000" value="${p?.life || ""}" placeholder="–" title="${esc(L("For nozzles a common value is filled in. Abrasive filament (CF, GF) wears a nozzle much faster."))}"`)}
