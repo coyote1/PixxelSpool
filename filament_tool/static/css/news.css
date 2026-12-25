@@ -23,7 +23,7 @@
 /* with a picture: dark in both designs, like the picture of the topic itself */
 .bento .bn.haspic { color: #fff; background: radial-gradient(120% 130% at 90% -10%, color-mix(in srgb, var(--np) 66%, #14151f), transparent 64%), radial-gradient(90% 110% at 0% 110%, color-mix(in srgb, var(--np) 36%, #14151f), transparent 60%), #171824; }
 .bn.haspic small { color: #ffffffc4; } .bn.haspic .bngo { color: #ffffffb0; } .bn.haspic .betatag { background: #ffffff2e; color: #fff; }
-.bnpic { position: relative; flex: 1; min-height: 0; pointer-events: none; } .bnpic svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bnpic { position: relative; flex: 1; min-height: 0; pointer-events: none; } .bnpic svg:where(:not(.pcshow *)) { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .bn-hero b { font-size: 25px; letter-spacing: -.02em; } .bn-hero small { font-size: 14.5px; }
 .bn-tall b, .bn-big b { font-size: 18px; letter-spacing: -.01em; }
 .bento .bn-hero { padding: 18px; } .bn-hero .bnpic { margin: -18px -18px 0; }
@@ -65,7 +65,7 @@
 /* live in 3D: nine layers appear one after the other, each glows first; the nozzle rises with them, then it starts again */
 .np-v2, .np-v3 { opacity: 0; } .np-v1, .np-v2, .np-v3 { animation: npview 9s linear infinite; } .np-v2 { animation-delay: 3s; } .np-v3 { animation-delay: 6s; } @keyframes npview { 0%, 31% { opacity: 1; } 33.3%, 98% { opacity: 0; } 100% { opacity: 1; } }
 .npic text, .bnpic text { fill: #fff; font-family: inherit; font-weight: 700; } .np-big { font-size: 34px; letter-spacing: -.02em; font-variant-numeric: tabular-nums; } .np-mid { font-size: 16px; }
-.npic g, .npic rect, .npic circle, .bnpic g, .bnpic rect, .bnpic circle { transform-box: fill-box; transform-origin: center; }
+:is(.npic, .bnpic) :is(g, rect, circle):where(:not(.pcshow *)) { transform-box: fill-box; transform-origin: center; }
 .np-neo { animation: npneo .5s ease-out .35s both; }
 .np-ring { fill: none; stroke: #ffffff55; stroke-width: 2; animation: npring 2.4s ease-out infinite; } .np-hit { animation: nphit 2.8s ease-in infinite; }
 .np-float { animation: npfloat 7s ease-in-out infinite; } .np-head { animation: nphead 1.6s ease-in-out infinite alternate; } .np-blink { animation: npblink 1.4s ease-in-out infinite alternate; }
@@ -213,13 +213,8 @@
 svg.still .np-bar, svg.still .np-hit { animation: none; } .npic .np-bar { cursor: pointer; } .np-bar:focus { outline: 0; } .np-bar:focus-visible > rect:first-child { stroke: #fff; stroke-width: 4; }
 @keyframes npbar { 0%, 14%, 100% { transform: none; filter: none; } 1.5% { transform: translateY(3px) scale(.97); filter: brightness(1.45); } }
 @keyframes nphit { 0% { transform: scale(.3); opacity: .9; } 14%, 100% { transform: scale(2); opacity: 0; } }
-/* a new device: it comes in, dots run over to PixxelSpool, the check mark */
+/* a new device: its card, see paircard.css */
 :is(.npic, .bn)[data-np="pair"] { --np: #e0457f; }
-.np-hello { transform-box: fill-box; transform-origin: 50% 100%; animation: nphello 6s cubic-bezier(.3, 1.2, .4, 1) infinite both; } .np-hop { animation: nphop 1.3s ease-in-out infinite both; } .np-got { animation: npgot 6s cubic-bezier(.3, 1.5, .5, 1) infinite both; }
-@keyframes nphello { 0% { transform: translateY(30px) scale(.8); opacity: 0; } 12%, 94% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
-@keyframes nphop { 0%, 60%, 100% { opacity: .25; } 25% { opacity: 1; } }
-@keyframes npgot { 0%, 48% { transform: scale(0); } 56%, 94% { transform: none; opacity: 1; } 100% { transform: none; opacity: 0; } }
-:root.calm :is(.np-hello, .np-hop, .np-got) { animation: none; } @media (prefers-reduced-motion: reduce) { :is(.np-hello, .np-hop, .np-got) { animation: none; } }
 /* the answer to the printer: the warning, a tap, the check mark, the bar goes on */
 :is(.npic, .bn)[data-np="answer"] { --np: #3d6fd9; }
 .np-okay { fill: none; stroke: #5ad08a; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; animation: npokay 7s ease-out infinite both; }

@@ -58,7 +58,7 @@ const pairCard = (() => {
   const sign = (d) => d.kind === "clock" ? d.title : String(d.title || "").split(" ").pop();
   const field = (d) => `<label class="pcname"><span>${L("Name")}</span><input maxlength="40" autocomplete="off" enterkeyhint="done" value="${esc(d.paired.name)}"></label>`;
   const btn = (what, t, cls = "") => `<button type="button" class="${cls}" data-pc="${what}">${esc(t)}</button>`;
-  const more = () => w.queue.length > 1;
+  const more = () => !!w && w.queue.length > 1;
   const STEPS = {
     hello: (d) => ({ title: kind(d).title(), text: kind(d).text(), acts: btn("pair", L("Connect"), "primary") }),
     pair: () => ({ title: L("Connecting …"), text: L("This takes a few seconds."), acts: "" }),
@@ -102,13 +102,14 @@ const pairCard = (() => {
   }
 
   // ---------------------------------------------------------- the card
-  function open(queue, i = 0, hand = false) {
-    const dark = parseInt(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim().slice(1, 3), 16) < 110;
-    const win = winFrame("pairdlg", `<button type="button" class="sheetx pcx" data-pc="close" aria-label="${esc(L("Close"))}">×</button>
+  const dark = () => parseInt(getComputedStyle(document.documentElement).getPropertyValue("--bg").trim().slice(1, 3), 16) < 110;
+  const shell = () => `<button type="button" class="sheetx pcx" data-pc="close" aria-label="${esc(L("Close"))}">×</button>
       <div class="pchead"><h3></h3><p></p></div>
-      <div class="pcstage${dark ? " dark" : ""}" aria-hidden="true"><span class="pcrings"><i></i><i></i><i></i></span><div class="pcdev"></div><span class="pcdots"><i></i><i></i><i></i><i></i></span><span class="pcapp"><img src="static/logo.svg?v=5" alt=""></span>
+      <div class="pcstage${dark() ? " dark" : ""}" aria-hidden="true"><span class="pcrings"><i></i><i></i><i></i></span><div class="pcdev"></div><span class="pcdots"><i></i><i></i><i></i><i></i></span><span class="pcapp"><img src="static/logo.svg?v=5" alt=""></span>
         <span class="pcok"><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.3 4.300L18.500 7.600"/></svg></span></div>
-      <div class="pcpager" hidden></div><div class="pcextra"></div><div class="pcacts"></div>`, { layer: "pairwrap", esc: () => dismiss() });
+      <div class="pcpager" hidden></div><div class="pcextra"></div><div class="pcacts"></div>`;
+  function open(queue, i = 0, hand = false) {
+    const win = winFrame("pairdlg", shell(), { layer: "pairwrap", esc: () => dismiss() });
     win.keep = () => true;      // a tap beside it does not send the device away
     w = { win, box: win.box, queue, i, step: "", hand }; const me = w;
     win.then(() => { if (w === me) { w = null; film?.end(); film = null; setTimeout(plan, 1500); } });
@@ -223,8 +224,41 @@ const pairCard = (() => {
     box.addEventListener("pointerup", up); box.addEventListener("pointercancel", up);
   }
 
+  // ---------------------------------------------------------- the same card in "What's new": it goes through its steps by itself, one device after the other
+  function show(host) {
+    const el = document.createElement("div"); el.className = "pairdlg pcshow"; el.inert = true; el.innerHTML = shell(); host.append(el);
+    const $e = (q) => el.querySelector(q), acts = $e(".pcacts"), kinds = ["reader", "scale", "clock"], still = calmOn() || matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const dev = (k) => ({ ...DEMO[k], paired: { id: "", name: k === "clock" ? DEMO.clock.title : `${KIND[k].what()} 1` } });
+    let i = 0, step = "", scn = null, t0 = 0, later = 0, seen = true, dead = false, raf = 0;
+    const words = (d, st) => { const s = STEPS[st](d); $e("h3").textContent = s.title; $e(".pchead p").textContent = s.text; $e(".pcextra").innerHTML = s.extra || ""; acts.innerHTML = s.acts; $e(".pctwo")?.remove(); el.dataset.kind = d.kind; el.dataset.step = st; };
+    // the tile and the topic both have it: the color gradients of the one that is hidden paint nothing, so only the one in sight has their names
+    const own = () => document.querySelectorAll(".pcshow").forEach((x) => x.querySelectorAll("[id], [data-was]").forEach((y) => { const id = y.id || y.dataset.was; y.dataset.was = id; if (x === el ? el.offsetWidth : !el.offsetWidth && x.offsetWidth) y.id = id; else y.removeAttribute("id"); }));
+    let high = 0; for (const k of kinds) for (const st of ["hello", "done"]) { words(dev(k), st); high = Math.max(high, el.offsetHeight); }      // so that it never leaves its picture
+    const fit = () => { const W = host.clientWidth, H = host.clientHeight, tile = host.closest(".bnpic"); if (W) el.style.transform = tile ? `translateX(-50%) scale(${W / 404})` : `translate(-50%, -50%) scale(${Math.min((H - 28) / high, (W - 24) / 392)})`; };
+    const frame = (now) => { raf = 0; if (dead || !el.isConnected) return end(); if (!seen) return; scn.draw(Math.max(0, (now - t0) / 1000), step); if (!still) raf = requestAnimationFrame(frame); };
+    const wake = () => { if (!raf && !dead && seen) raf = requestAnimationFrame(frame); };
+    function go(st, next = false) {
+      const h0 = el.offsetHeight, d = dev(kinds[i]); step = st; words(d, st);
+      if (next) { scn?.end(); scn = scene[d.kind]($e(".pcdev")); own(); t0 = performance.now(); }
+      if (still) { frame(t0 + 1500); return; }
+      if (h0 && h0 !== el.offsetHeight) motion.run(el, [{ height: h0 + "px", overflow: "hidden" }, { height: el.offsetHeight + "px", overflow: "hidden" }], motion.S.soft);
+      for (const q of [".pchead", ".pcextra", ".pcacts", next && high && ".pcstage"]) if (q) motion.run($e(q), [{ opacity: 0, transform: q === ".pcstage" ? "scale(.84)" : "translateY(6px)" }, { opacity: 1, transform: "none" }], motion.S.soft);
+      wake();
+      later = setTimeout(() => {
+        if (dead || !el.isConnected) return end();
+        if (st !== "hello") { if (st === "done") i = (i + 1) % kinds.length; return go(st === "pair" ? "done" : "hello", st === "done"); }
+        acts.firstElementChild?.animate([{ transform: "none" }, { transform: "scale(.95)", filter: "brightness(1.25)", offset: .4 }, { transform: "none" }], { duration: 340, easing: "ease-out" });      // the tap
+        later = setTimeout(() => go("pair"), 260);
+      }, { hello: 3200, pair: 2000, done: 3600 }[st]);
+    }
+    const size = new ResizeObserver(fit), sight = new IntersectionObserver((es) => { const was = seen; seen = es.at(-1).isIntersecting; if (seen && !was) own(); wake(); }, { rootMargin: "80px" });
+    function end() { if (dead) return; dead = true; clearTimeout(later); cancelAnimationFrame(raf); scn?.end(); size.disconnect(); sight.disconnect(); }
+    size.observe(host); sight.observe(host); fit(); go("hello", true);
+    return { dispose: end };
+  }
+
   setTimeout(beat, 1200);
-  return { take, beat, rest: (ms = 8000) => { resting = performance.now() + ms; },
+  return { take, beat, show, rest: (ms = 8000) => { resting = performance.now() + ms; },
     // the scale said meanwhile whether it is calibrated
     heard: () => { if (w?.step === "done" && w.queue[w.i].kind === "scale" && scaleOf(w.queue[w.i].paired?.id)?.calibrated === true && w.box.querySelector("[data-pc=setup]")) go("done"); },
     found: () => list.map((d) => ({ name: d.name, what: kind(d).what(), sign: sign(d), ico: kind(d).ico })),
