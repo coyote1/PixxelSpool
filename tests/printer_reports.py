@@ -42,7 +42,7 @@ def printer(model: str, raw: dict):
     t, sent = mock_printer("p1", {"print": copy.deepcopy(raw)}), []
     t._serial = SERIAL[model]
 
-    def request(payload, wait=4):
+    def request(payload, wait=4, shown=None):
         sent.append(copy.deepcopy(payload))
         return {"ok": True, "reason": ""}
     t.request = request

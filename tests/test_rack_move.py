@@ -55,6 +55,9 @@ except ValueError as e:
 ok("nor does it read the hotends then", "busy" in late and len(sent) == 1)
 t._rack_until = 0
 ok("later again", said(to="b") == "" and len(sent) == 2)
+t.raw["print"]["device"]["holder"].update(pos=2)      # it says that it is there
+ok("arrived: the next one at once", said(to="home") == "" and len(sent) == 3)
+ok("but only once", "busy" in said(to="a") and len(sent) == 3)
 t, sent = printer("H2C", rack(stat=7))
 ok("not while it moves", "busy" in said(to="a") and not sent)
 for state in ("RUNNING", "PAUSE", "PREPARE"):

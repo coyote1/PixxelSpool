@@ -11,7 +11,7 @@
   const PIC = ".phead > :first-child", COLOR = "li:not(.empty) .swatch, .amsdots .swatch:not(.none)", RD = `[data-strip="${SR_READER}"]`;
   const inStrip = () => ({ pill: rect(back), fold: rect(one(".srfold svg", rail)), reader: rect(one(RD, rail)), icon: rect(one(`${RD} svg`, rail)),
     ps: new Map(all(".srprinter", rail).map((b) => [b.dataset.strip, { btn: rect(b), ring: rect(one(".srring", b)), node: one(".srring", b).cloneNode(true), dots: all(".srdot.c", b).map(rect) }])) });
-  const inColumn = () => ({ box: rect(side), fold: rect(one(".srfold svg", rail)), reader: rect($("#panel")), icon: rect(one(".big", $("#panel"))),
+  const inColumn = () => ({ box: rect(side), fold: rect(one(".srfold svg", rail)), reader: rect($("#panel")), icon: rect(one(".big svg", $("#panel"))),
     ps: new Map(all(".pcard", $("#printer")).map((c) => [c.dataset.pid, { card: rect(c), pic: rect(one(PIC, c)), colors: all(COLOR, c).filter((x) => x.getClientRects().length).map(rect) }])) });
 
   // id: that printer opens in the column
@@ -27,7 +27,14 @@
     const pn = $("#panel");
     if (z.reader.width && a.reader?.width) {
       run(pn, [{ clipPath: inset(a.reader, z.reader, 22), opacity: 0 }, { opacity: 1, offset: .25 }, { clipPath: inset(z.reader, z.reader, 22), opacity: 1 }], S.page);
-      fly(one(".big", pn), a.icon, S.fly, { at: z.icon }); appear(all("h3, .byhand", pn), 90);
+      // its icon stays in sight all the way: a copy travels above the surface that only just appears, and hands over at the end
+      const ic = one(".big svg", pn);
+      if (ic && a.icon?.width) {
+        const c = ic.cloneNode(true), hand = (from, to) => [{ opacity: from, offset: 0 }, { opacity: from, offset: .9 }, { opacity: to, offset: .9 }, { opacity: to, offset: 1 }], line = { duration: S.fly.duration, easing: "linear" };
+        const w = document.createElement("div"); w.className = "srfly"; w.append(c); Object.assign(w.style, { left: px(z.icon.left), top: px(z.icon.top), width: px(z.icon.width), height: px(z.icon.height) }); fx.append(w);
+        run(c, [{ transform: motion.shift(z.icon, a.icon) }, { transform: "translate(0px,0px) scale(1,1)" }], S.fly, { fill: "both" }); run(w, hand(1, 0), line, { fill: "both" }); run(one(".big", pn), hand(0, 1), line);
+      }
+      appear(all("h3, .byhand", pn), 90);
     }
     all(".pcard", $("#printer")).forEach((c, i) => {
       const s = a.ps.get(c.dataset.pid), t = z.ps.get(c.dataset.pid); if (!s || !seen(t.card, z.box)) return;
@@ -57,7 +64,9 @@
       run(c, [{ clipPath: inset(r, r, 22), opacity: 1 }, { opacity: 1, offset: .25 }, { clipPath: inset(t.btn, r, 24), opacity: 0 }], S.close, { fill: "both" });
       [...c.children].forEach((x) => run(x, [{ opacity: 1 }, { opacity: 0 }], ease(130), { fill: "both" }));
     });
-    const pn = one("#panel", copy); if (pn && z.reader?.width) { const r = rect(pn); run(pn, [{ clipPath: inset(r, r, 22), opacity: 1 }, { clipPath: inset(z.reader, r, 22), opacity: 0 }], S.close, { fill: "both" }); }
+    const pn = one("#panel", copy); if (pn && z.reader?.width) { const r = rect(pn); run(pn, [{ clipPath: inset(r, r, 22), opacity: 1 }, { clipPath: inset(z.reader, r, 22), opacity: 0 }], S.close, { fill: "both" });
+      const ic = one(".big", pn); if (ic) ic.style.visibility = "hidden";      // the one of the strip starts right here
+      all("h3, .byhand", pn).forEach((x) => run(x, [{ opacity: 1 }, { opacity: 0 }], ease(130), { fill: "both" })); }
     const cards = one("#ams", copy); if (cards) run(cards, [{ opacity: 1 }, { opacity: 0 }], ease(130), { fill: "both" });
     run(back, [{ width: px(Math.min(a.box.width, 300)), opacity: 0 }, { opacity: 1, offset: .5 }, { width: px(z.pill.width), opacity: 1 }], S.close);
     fly(one(".srfold svg", rail), a.fold, S.open, { at: z.fold }); fly(one(`${RD} svg`, rail), a.icon, S.open, { at: z.icon });

@@ -41,7 +41,8 @@ body:has(#tour:not(.closing)) #toast { visibility: hidden; }      /* a message w
 .side, .printer, .pcard, .pinfo, .pjob { min-width: 0; }
 /* idle hint: one compact line, icon next to the text */
 .idle { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 2px 0; }
-.idle .big { display: inline; font-size: 24px; line-height: 1; }
+/* the same drawing as in the folded strip: it only changes its place when the strip unfolds */
+.idle .big { flex: none; } .idle .big svg { display: block; width: 22px; height: 22px; fill: none; stroke: var(--ink); stroke-width: 1.65; opacity: .72; }
 .idle h3 { margin: 0; font-size: 16px; }
 aside#panel:has(> .idle) { padding-top: 14px; padding-bottom: 14px; }
 aside#panel > .byhand { align-self: center; display: block; margin: 6px auto 0; }

@@ -298,7 +298,7 @@ function paintPanel() {
   document.body.classList.toggle("sheet", !!p);
   if (deliv) drawDelivery();      // a scanned spool of the delivery shows up there before it is stored
   if (!p) {
-    el.innerHTML = `<div class="idle"><span class="big" aria-hidden="true">◎</span><h3>${weighing.loose() ? esc(L("Turn the spool until it beeps")) : T("idleTitle")}</h3></div>${noReader() ? `<button type="button" class="small byhand" id="byhand">${esc(L("Add manually"))}</button>` : ""}`;
+    el.innerHTML = `<div class="idle"><span class="big">${SR_ICO.reader}</span><h3>${weighing.loose() ? esc(L("Turn the spool until it beeps")) : T("idleTitle")}</h3></div>${noReader() ? `<button type="button" class="small byhand" id="byhand">${esc(L("Add manually"))}</button>` : ""}`;
     if ($("#byhand")) $("#byhand").onclick = () => openOpt("manualtool");
     return;
   }

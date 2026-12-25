@@ -1310,7 +1310,7 @@ class BambuThread(threading.Thread):
         self._replies: dict = {}  # COD-5: the printer's answers to commands of ours: sequence_id -> (result, reason, data)
         self._ktab = None         # flow dynamics profiles: ((cali_version, nozzle diameter), rows), k_table()
         self._answered = (0, 0.0)  # the print error answered last and when, answer()
-        self._rack_until = 0.0    # no other command for the hotend rack before, _rack_once()
+        self._rack_until, self._rack_to = 0.0, None     # no other command for the hotend rack before, unless it is there: _rack_once()
         self._gone: dict = {}     # AMS unit -> since when the reports miss it, drop_gone()
         self._logged: dict = {}   # error -> when it was written to the log last, _failed()
         # the job state came in since this connection began: until then the state kept from before the (re)connect
@@ -1394,7 +1394,8 @@ class BambuThread(threading.Thread):
                 raise ValueError("Invalid request")
             v = v // 10 * 10
             if np and (dev.get("airduct") or {}).get("parts"):
-                return cmd(command="set_fan", fan_index=f, speed=v)
+                return self.request({"print": {"command": "set_fan", "fan_index": f, "speed": v}}, 4,
+                                    lambda q: any(int(x.get("id", 0)) >> 4 == f and int(_f(x.get("state"), -1)) == v for x in ((q.get("device") or {}).get("airduct") or {}).get("parts") or []))
             return gcode(f"M106 P{f} S{int(v * 2.55)} \n")
         if action == "airduct":
             duct = dev.get("airduct")
@@ -1459,8 +1460,10 @@ class BambuThread(threading.Thread):
             on = a["on"]
             if opt["key"] in XCAM_MODULES:
                 lv = {"halt_print_sensitivity": a.get("level", opt["level"])} if "levels" in opt else {}
+                want = (opt["key"], on, a.get("level", opt.get("level")) if on else None)
                 return self.request({"xcam": {"command": "xcam_control_set", "module_name": XCAM_MODULES[opt["key"]], "control": on,
-                                              "enable": on, "print_halt": True, **lv}})
+                                              "enable": on, "print_halt": True, **lv}}, 4,
+                                    lambda q: any((o["key"], o["on"], o.get("level") if on else None) == want for o in print_options(q, model_name(self._serial or ""))))
             if opt["key"] == "recording":
                 return self.request({"camera": {"command": "ipcam_record_set", "control": "enable" if on else "disable"}})
             if opt["key"] == "auto_recovery":
@@ -1522,7 +1525,7 @@ class BambuThread(threading.Thread):
                 raise ValueError("Invalid request")
             if not now["ok"]:
                 raise ValueError("The hotend rack is busy. Try again in a moment.")
-            self._rack_once()
+            self._rack_once(now["at"], to)
             return cmd(command="nozzle_holder_ctrl", action=RACK_POS[to])
         if action == "ksel":        # flow dynamics profile of a slot: one of the printer's for its filament, or -1 (default)
             gid, idx = num("gid"), num("cali_idx")
@@ -1558,12 +1561,13 @@ class BambuThread(threading.Thread):
                        close_power_conflict=False)
         raise ValueError("Invalid request")
 
-    def _rack_once(self) -> None:
-        """One command for the hotend rack at a time: its report needs a moment to say that it moves."""
+    def _rack_once(self, at: Optional[str] = None, to: Optional[str] = None) -> None:
+        """One command for the hotend rack at a time: its report needs a moment to say that it moves. at: where it stands
+        now, idle; where the last command (to) sent it: that one is done."""
         with self._lock:
-            if time.monotonic() < self._rack_until:
+            if time.monotonic() < self._rack_until and not (at and at == self._rack_to):
                 raise ValueError("The hotend rack is busy. Try again in a moment.")
-            self._rack_until = time.monotonic() + RACK_S
+            self._rack_until, self._rack_to = time.monotonic() + RACK_S, to
             self._soon = [time.time() + 1.5, time.time() + RACK_S]
 
     def _close_error(self, err: int) -> None:
@@ -1713,11 +1717,12 @@ class BambuThread(threading.Thread):
         exc.code = ecode
         return exc
 
-    def request(self, payload: dict, wait: float = 4) -> dict:
+    def request(self, payload: dict, wait: float = 4, shown=None) -> dict:
         """Send a control command and wait for the printer's answer to it (matched by sequence_id): {"ok", "reason",
         "locked"}. No answer within `wait` seconds counts as ok (not every command is answered). The ground for all
         advanced control (option "lan_control"): Bambu's authorization control refuses it unless the printer runs in
-        LAN-only mode with developer mode ("failed" / "mqtt message verify failed"); that is kept in state["locked"]."""
+        LAN-only mode with developer mode ("failed" / "mqtt message verify failed"); that is kept in state["locked"].
+        shown: for commands the H2 series carries out without an answer: True once its report says what was asked for."""
         seq = str(next(_SEQ) % 1000000000)        # COD-5: unique per command, also for two in the same millisecond
         body = next(iter(payload.values()))
         body["sequence_id"] = seq
@@ -1735,6 +1740,8 @@ class BambuThread(threading.Thread):
                     self.state["locked"] = True
                 return {"ok": False, "reason": r[2], "locked": locked, "serial": self._serial}
             time.sleep(0.2)
+            if shown and time.time() > end - wait + .6 and shown(self.snapshot().get("print") or {}):      # .6: a refusal comes first
+                break
         return {"ok": True, "reason": ""}
 
     def set_light(self, on: bool) -> None:
