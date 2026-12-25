@@ -160,6 +160,7 @@ applyLang();
 // the arranging card's height, so the storage can scroll its last rows above it
 if (window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty("--sbh", ($("#sortbar").offsetHeight || 0) + "px")).observe($("#sortbar"));
 const booted = refresh().then(render);
+booted.catch(bootDone);      // no answer at all: show the page, its live connection loads the rest once the server is back
 api("api/batch").then(async (b) => { batch = b; drawBatch(); await booted; manyResume(); });
 connectLive();
 // logo and name in the header lead back to the storage

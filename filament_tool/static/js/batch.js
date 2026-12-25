@@ -230,4 +230,4 @@ $("#resetbtn").onclick = async () => {
   } catch (e) { toast(e.message); }
 };
 
-setTimeout(bootDone, 4000);   // never stay hidden (server unreachable)
+setTimeout(bootDone, 15000);   // never stay hidden; a slow answer keeps the start screen with its bar, an empty page would look broken

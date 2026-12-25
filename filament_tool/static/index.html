@@ -165,7 +165,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="tool nofold" id="pushtool">
       <h3>Push notifications</h3>
       <p class="sub">What the bell shows, also as a message on your phone, even when PixxelSpool is closed. Encrypted and without an account, or through the Home Assistant app.</p>
-      <div id="pushbox"><p class="sub">…</p></div>
+      <div id="pushbox"><div class="skel rows" aria-hidden="true"><i></i><i></i></div></div>
     </div>
     <div class="tool nofold" id="warntool">
       <h3>Filament</h3>
@@ -519,12 +519,12 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="tool optwin" id="authtool">
       <h3>Password</h3>
       <p class="sub">PixxelSpool only opens after entering a password. Useful if others in your network shouldn't change anything. Each device stays signed in for 30 days.</p>
-      <div id="authbox"><p class="sub">…</p></div>
+      <div id="authbox"><div class="skel rows" aria-hidden="true"><i></i><i></i></div></div>
     </div>
     <div class="tool optwin" id="remotetool">
       <h3>Remote access</h3>
       <p class="sub">Open PixxelSpool on the go, securely via Tailscale: only your own devices get in, and nothing has to be opened on the router. Install the Tailscale app on your phone once and sign in with the same account.</p>
-      <div id="remotebox"><p class="sub">…</p></div>
+      <div id="remotebox"><div class="skel rows" aria-hidden="true"><i></i><i></i></div></div>
     </div>
     <div class="tool optwin" id="spacetool">
       <h3>Disk space</h3>
@@ -542,7 +542,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="tool nofold" id="updatetool">
       <div class="about"><img class="logo" src="static/logo.svg?v=5" alt="">
         <div><b translate="no">PixxelSpool</b><div class="sub"><span>Version __PM_RELEASE__</span> · <span translate="no">by <a href="https://github.com/pixxelhoff" target="_blank" rel="noopener">pixxelhoff</a></span></div></div></div>
-      <div id="updatebox"><p class="sub">…</p></div>
+      <div id="updatebox"><div class="skel rows" aria-hidden="true"><i></i><i></i></div></div>
     </div>
     <div class="tool nofold" id="helptool">
       <h3>Help</h3>
@@ -577,7 +577,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
     <div class="tool" id="softtool">
       <h3>Software and data used</h3>
       <p class="sub">PixxelSpool builds on the work of many others. Each entry shows what it is used for, its license and the link to the project.</p>
-      <div id="softbox"><p class="sub">…</p></div>
+      <div id="softbox"><div class="skel rows" aria-hidden="true"><i></i><i></i></div></div>
     </div>
     <div class="tool" id="legaltool">
       <h3>Legal notice</h3>
@@ -647,7 +647,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <button data-st="overview" role="tab">Overview</button><button data-st="usage" role="tab">Usage</button><button data-st="money" role="tab">Costs</button><button data-st="power" role="tab" hidden>Electricity</button><button data-st="prints" class="stgo">Prints</button>
     </div>
     <div id="statbar" class="statbar" hidden><div id="statrange" class="statrange"></div><div id="statprn" class="statprn"></div></div>
-    <div id="statsbox"><div data-sv="overview" id="stoverview"><p class="sub">…</p></div><div data-sv="usage" id="stusage" hidden></div><div data-sv="money" id="stmoney" hidden></div><div data-sv="power" id="stpower" hidden></div></div>
+    <div id="statsbox"><div data-sv="overview" id="stoverview"><div class="skel" aria-hidden="true"><i class="w"></i><i></i><i></i><i></i><i class="t"></i><i class="t"></i></div></div><div data-sv="usage" id="stusage" hidden></div><div data-sv="money" id="stmoney" hidden></div><div data-sv="power" id="stpower" hidden></div></div>
   </section>
   <section id="shop" hidden>
     <div id="shopkpis" class="shopkpis"></div>
@@ -719,7 +719,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
         <label class="check sw" title="Colors Bambu Lab no longer sells. They do not count as missing and get no shop link."><input type="checkbox" id="showdisc"> <span>Show colors no longer available</span></label>
       </div>
     </div>
-    <div id="catlines"></div>
+    <div id="catlines"><div class="skel tiles" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
     <p class="sub catnote catfoot">The colors of Bambu Lab, then your own brands. You set those up under Options › Other brands. <a class="catmail" href="mailto:contact@pixxelhoff.com">Color missing or wrong? Let us know</a></p>
   </section>
 </main>

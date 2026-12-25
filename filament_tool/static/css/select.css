@@ -41,3 +41,11 @@ body.selecting #storage [data-spool] { cursor: copy; }
   .cabnarrow .slot.ams { container-type: inline-size; }
   @container (max-width: 66px) { .cabnarrow .slot.ams::before { content: ""; width: 7px; height: 7px; padding: 0; border-radius: 50%; inset: 6px 6px auto auto; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); } }
 }
+/* while a page loads for the first time: quiet shapes where its parts will be. They only show when it takes a moment */
+.skel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; opacity: 0; animation: skelin .4s ease .25s forwards; }
+.skel > i { height: 92px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 6%, transparent); animation: skelwait 1.6s ease-in-out infinite; } .skel > i:nth-child(2n) { animation-delay: .2s; }
+.skel > i.w { grid-column: 1 / -1; height: 120px; } .skel > i.t { grid-column: 1 / -1; height: 150px; }
+.skel.tiles { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); padding-top: 8px; } .skel.rows { grid-template-columns: minmax(0, 1fr); } .skel.rows > i { height: 44px; border-radius: 14px; }
+@keyframes skelin { to { opacity: 1; } }
+@keyframes skelwait { 50% { opacity: .45; } }
+:root.calm .skel > i { animation: none; } @media (prefers-reduced-motion: reduce) { .skel > i { animation: none; } }
