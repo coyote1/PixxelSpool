@@ -68,6 +68,7 @@ nearly empty spools are **used up**, and the statistics show what **electricity*
 - **A printer that is switched off** is “Not reachable” now instead of an error: with two hints on what to check and a button “Connect again”.
 
 ### Fixed
+- **When PixxelSpool cannot save:** with a folder that can only be read, a clear message says why. If there is no room for the backup before an update, the bell says so.
 - **Skip objects** works on the A1, too.
 - **Commands the printer refuses** show its own reason, and a calibration that does not start says so.
 - **Home Assistant** no longer gets “Print finished” for a calibration.

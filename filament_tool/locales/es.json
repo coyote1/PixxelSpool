@@ -5092,5 +5092,7 @@
  "PixxelSpool checks ahead whether filament, color and nozzle fit, and tells you in time. If not, it does not start.": "PixxelSpool comprueba antes si el filamento, el color y la boquilla encajan y te avisa a tiempo. Si no, no empieza.",
  "Gentle, by hand": "Suave, a mano",
  "Less hot, but longer, for delicate filament.": "Menos calor, pero más tiempo, para filamentos delicados.",
- "Stick it on the next one. PixxelSpool asks and adds the new spool.": "Pégala en la siguiente. PixxelSpool pregunta y añade la bobina nueva."
+ "Stick it on the next one. PixxelSpool asks and adds the new spool.": "Pégala en la siguiente. PixxelSpool pregunta y añade la bobina nueva.",
+ "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder.": "PixxelSpool no puede escribir en su carpeta de datos. Comprueba los permisos de la carpeta.",
+ "No backup was made before the update: {0}": "No se pudo hacer una copia de seguridad antes de la actualización: {0}"
 }

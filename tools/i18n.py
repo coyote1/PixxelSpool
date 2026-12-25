@@ -28,6 +28,7 @@ STATIC = ROOT / "static"
 EXTRA = [
     # db.py: the disk is full
     "There is no disk space left. Please free some space on the device PixxelSpool runs on.",
+    "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder.",
     # api/check3mf.py: a broken file
     "Could not read the file ({0})",
     # planned.py: why a planned print did not start
@@ -124,7 +125,7 @@ EXTRA = [
     "No camera image",
     "PixxelSpool is not allowed to control Tailscale. Run this once on the Pi: sudo tailscale set --operator=$USER",
     "HTTPS is still off in your Tailscale account. At https://login.tailscale.com/admin/dns turn on MagicDNS and click “Enable HTTPS” under “HTTPS Certificates”, then try again.",
-    "Print finished, cancelled, paused", "Printer errors", "Not enough filament for the print", "Spool almost empty", "Network backup failed", "Network backup failed: {0}", "Nightly backup failed: {0}",
+    "Print finished, cancelled, paused", "Printer errors", "Not enough filament for the print", "Spool almost empty", "Network backup failed", "Network backup failed: {0}", "Nightly backup failed: {0}", "No backup was made before the update: {0}",
     "Spool taken out of the AMS (with its storage slot)", "Taken out of the AMS: {0} goes back to slot {1}",
     "Taken out of the AMS: {0} has no storage slot yet",
     "New Bambu Lab spool in the AMS", "New spool in the AMS: {0} in {1}. Add it to storage?",

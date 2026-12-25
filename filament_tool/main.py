@@ -44,9 +44,11 @@ async def startup() -> None:
     live.loop = asyncio.get_running_loop()
     host.secure_data_dir()
     from . import __version__
-    db.before_version(__version__)
+    uncopied = db.before_version(__version__)
     db.init()
     settings.note_version(__version__)
+    if uncopied:
+        notices.add("backup", f"noupdatebackup:{__version__}", "No backup was made before the update: {0}", [uncopied], "warn", "opt:backuptool")
     if host.HAAPP:
         from . import supervisor
         supervisor.on_start()
@@ -140,7 +142,8 @@ async def bad_request(request: Request, exc: Exception):
 @app.on_error(OSError)
 async def disk_error(request: Request, exc: Exception):
     access.api_log.error("Not done %s %s: %r", request.method, request.url.path, exc, exc_info=exc)
-    return JSONResponse({"error": db.FULL if db.disk_full(exc) else "Internal Server Error"}, status_code=507 if db.disk_full(exc) else 500)
+    why = db.cannot_write(exc)
+    return JSONResponse({"error": why or "Internal Server Error"}, status_code=507 if why else 500)
 
 
 # two screens (or the AMS and a screen) changing the same thing at once: the database turned the later change down
@@ -148,7 +151,7 @@ async def disk_error(request: Request, exc: Exception):
 @app.on_error(sqlite3.IntegrityError)
 @app.on_error(sqlite3.OperationalError)
 async def changed_meanwhile(request: Request, exc: Exception):
-    if db.disk_full(exc):
+    if db.cannot_write(exc):
         return await disk_error(request, exc)
     if isinstance(exc, sqlite3.OperationalError) and not any(w in str(exc) for w in ("locked", "busy")):
         access.api_log.error("Database error %s %s: %r", request.method, request.url.path, exc, exc_info=exc)

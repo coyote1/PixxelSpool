@@ -459,6 +459,7 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
 
 
 FULL = "There is no disk space left. Please free some space on the device PixxelSpool runs on."
+LOCKED = "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder."
 
 
 def disk_full(e: BaseException) -> bool:
@@ -471,6 +472,15 @@ def disk_full(e: BaseException) -> bool:
         except OSError:
             return False
     return isinstance(e, OSError) and e.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC))
+
+
+def cannot_write(e: BaseException) -> str:
+    """What to say when the folder with the data takes nothing: it is full, or it can only be read (""= something else)."""
+    if disk_full(e):
+        return FULL
+    if isinstance(e, sqlite3.OperationalError):
+        return LOCKED if "readonly database" in str(e) else ""
+    return LOCKED if isinstance(e, OSError) and e.errno in (errno.EROFS, errno.EACCES, errno.EPERM) and str(e.filename or "").startswith(str(DATA_DIR)) else ""
 
 
 _after: dict = {}      # id(connection of an open session) -> what to do once it is committed (after_commit)
@@ -597,14 +607,14 @@ def _keep_settings(target: Path) -> None:
         logging.getLogger("db").warning("Settings not saved with the backup: %s", e)
 
 
-def before_version(version: str) -> None:
+def before_version(version: str) -> str:
     """The first start of another version on this data: keep a copy of database and settings as the old version left them.
     The updater on the Raspberry Pi makes its own copy of the database just before; Docker, Windows, Mac and Home Assistant
-    have none. Never stops the start."""
+    have none. Never stops the start. Returns why there is no copy, "" when all is well."""
     from datetime import datetime, timedelta
     from . import settings
     if not DB_PATH.exists() or settings.load().get("app_version") == version:
-        return
+        return ""
     try:
         reason = f"before-update-{version}"
         fresh = next((p for ts, p in _event_backups(DATA_DIR / "backups")
@@ -615,6 +625,8 @@ def before_version(version: str) -> None:
             _keep_settings(fresh)
     except Exception as e:
         logging.getLogger("db").warning("No backup before the update: %s", e)
+        return cannot_write(e) or str(e)[:200]
+    return ""
 
 
 def for_older_version(version: tuple) -> None:

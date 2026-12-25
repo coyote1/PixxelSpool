@@ -105,6 +105,9 @@ ok("with room: it has one", settings.load()["orders"][0]["invoice"] and invoice.
 # ------------------------------------------------------------ database and backups
 ok("SQLite's words for it", db.disk_full(sqlite3.OperationalError("database or disk is full")) and not db.disk_full(sqlite3.OperationalError("database is locked"))
    and not db.disk_full(OSError(errno.ENOENT, "x")))
+ok("a folder that can only be read is named, another file is not", db.cannot_write(sqlite3.OperationalError("attempt to write a readonly database")) == db.LOCKED
+   and db.cannot_write(OSError(errno.EACCES, "x", str(db.DATA_DIR / "settings.json"))) == db.LOCKED and not db.cannot_write(OSError(errno.EACCES, "x", "/elsewhere"))
+   and db.cannot_write(sqlite3.OperationalError("database or disk is full")) == db.FULL and not db.cannot_write(sqlite3.OperationalError("database is locked")))
 
 
 class Stop(sqlite3.Connection):

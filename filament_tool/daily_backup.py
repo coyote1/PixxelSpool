@@ -40,7 +40,7 @@ def nightly(keep: int = 30) -> tuple:
         log.warning("Nightly backup failed: %s", e)
         try:
             y, w, _ = date.today().isocalendar()
-            notices.add("backup", f"nightly:{y}-{w}", "Nightly backup failed: {0}", [db.FULL if db.disk_full(e) else str(e)[:200]], "warn", "opt:backuptool")
+            notices.add("backup", f"nightly:{y}-{w}", "Nightly backup failed: {0}", [db.cannot_write(e) or str(e)[:200]], "warn", "opt:backuptool")
         except Exception as e2:         # no room for that either
             log.warning("Not told: %s", e2)
         last = offsite.load().get("last") or {}
