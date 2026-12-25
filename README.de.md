@@ -5,7 +5,7 @@
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1f6feb" alt="Lizenz AGPL-3.0"></a>
   <a href="../../releases"><img src="https://img.shields.io/badge/status-1.4_beta-d81b78" alt="Status: 1.4 Beta"></a>
-  <img src="https://img.shields.io/badge/runs_on-Windows_·_Mac_·_Home_Assistant_·_Raspberry_Pi_·_Docker-1d1d1b" alt="Windows, Mac, Home Assistant, Raspberry Pi, Docker">
+  <img src="https://img.shields.io/badge/runs_on-Home_Assistant_·_Windows_·_Mac_·_Docker_·_Raspberry_Pi-1d1d1b" alt="Home Assistant, Windows, Mac, Docker, Raspberry Pi">
   <img src="https://img.shields.io/badge/languages-EN_·_DE_·_ES_·_FR_·_NL-6b6a65" alt="Englisch, Deutsch, Spanisch, Französisch, Niederländisch">
 </p>
 
@@ -28,21 +28,27 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 </p>
 
 <p align="center">
-  <img src="docs/img/gal-14.webp" width="880" alt="Ansichten: Lager, Druckverlauf, Drucker mit AMS, Statistik">
+  <img src="docs/img/gal-14.webp" width="880" alt="Vier Ansichten am Handy: Lager, Druckverlauf, Druckerkarte mit AMS, Statistik">
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.2-beta.1). Neu: der laufende Druck live in 3D, Drucke zur Wunschzeit,
-> Trocknen vor dem Druck, Reste verwerten und Stromkosten je Monat. PixxelSpool ist im täglichen Einsatz, trotzdem: Mach eine Sicherung und
+> **PixxelSpool 1.4 ist eine Beta-Version** (1.4.2-beta.1). Es ist im täglichen Einsatz, trotzdem: Mach eine Sicherung und
 > [melde, was dir auffällt](../../issues/new/choose). Alle Änderungen stehen im [Changelog](CHANGELOG.de.md).
+
+**Neu in 1.4.2:** Drucker, AMS und Leser stehen immer an derselben Stelle. Der laufende Druck wächst live in 3D, Drucke
+starten zur Wunschzeit, und eine Rolle auf der Waage zeigt ihr Gewicht gleich in ihrer Karte.
+
+<p align="center">
+  <img src="docs/img/new-14.webp" width="880" alt="Neu in 1.4.2: Live in 3D, Warteschlange mit Wunschzeit, Wiegen in der Rollenkarte, AMS-Platz am Handy wählen">
+</p>
 
 ## Funktionen
 
 | | |
 | --- | --- |
 | **[Lager](#lager)** | Jede Rolle hat ihren Platz: scannen, einlagern, aufräumen, Inventur |
-| **[Drucker und AMS](#drucker-und-ams)** | Status, Kamera und Steuerung für einen oder mehrere Bambu-Lab-Drucker |
-| **[Drucken](#drucken)** | Druckarchiv mit 3D-Ansicht, erneut drucken, Warteschlange, 3MF prüfen |
+| **[Drucker und AMS](#drucker-und-ams)** | Status, Kamera, Live-Druck in 3D und Steuerung für einen oder mehrere Bambu-Lab-Drucker |
+| **[Drucken](#drucken)** | Druckarchiv mit 3D-Ansicht, erneut drucken, Warteschlange mit Wunschzeit, 3MF prüfen |
 | **[Einkauf](#einkauf)** | Einkaufsliste, Bestellungen, Rechnungen, Lieferanten, Ersatzteile, Budget |
 | **[Statistik und Kosten](#statistik-und-kosten)** | Verbrauch, Filament- und Stromkosten, Projekte, Reichweite |
 | **[Home Assistant](#mit-home-assistant)** | App in der Seitenleiste und Integration für Dashboards und Automationen |
@@ -51,38 +57,63 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 
 - **Rollen erkennen:** Material, Farbe und Seriennummer kommen vom Bambu-Lab-Tag. Für andere Marken legst du eigene
   Linien an, auch mehrfarbig, und klebst einen günstigen NFC-Aufkleber auf die Rolle.
+- **Mit dem Handy antippen:** Beim Verknüpfen schreibt der Leser einen Link auf den Aufkleber. Hältst du im Heimnetz dein
+  Handy daran, öffnet sich die Rolle groß, mit Rest, Platz und **AMS zuweisen**. Der QR-Code auf dem Etikett kann das auch.
 - **Dein Lager in Bildern:** Schränke, Regale, Stangen und Boxen mit festen und gesperrten Plätzen, Material pro Lager
   und einer Reserve für Ersatzrollen und selten genutzte Farben.
 - **Aufräumen:** Ordnung wählen, vorher sehen, wie das Lager danach aussieht, dann Schritt für Schritt umräumen.
 - **Masseninventur und Inventur-Abgleich:** viele Rollen auf einmal aufnehmen oder Platz für Platz prüfen, ob alles
   dort liegt, wo es soll.
 - **Restmenge:** aus dem AMS oder genauer nach Gewicht. Nach dem Wiegen zieht PixxelSpool jeden Druck davon ab.
+- **Reste verwerten:** Bei einer Rolle mit wenig Rest siehst du, für welche Drucke aus deinem Archiv sie noch reicht, dazu
+  kleine Teile zum Drucken als STL-Dateien.
 - **Trocknen und Etiketten:** Erinnerungen für Dosen, Trockenboxen und Vakuumbeutel, dazu Etiketten mit QR-Code.
 
 ### Drucker und AMS
 
+- **Immer im Blick:** Am Computer und Tablet zeigt eine schmale Leiste links Fortschritt und Farben jedes Druckers. Ein
+  Klick öffnet eine kleine Karte, der Knopf oben klappt die ganze Spalte auf. Am Handy liegt die Leiste unten, über dem
+  Menü.
 - **Alles auf einer Karte:** Fortschritt, Restzeit, Kamera, Licht, Temperaturen und das AMS mit Restmenge und
   Luftfeuchte, dazu Track Switch, Hotend-Rack und Düse, wo der Drucker sie hat. Direkt über dein Heimnetz, ohne Cloud.
-- **Kamera im Blick:** als großes Bild mit Zoom oder am Computer und Tablet als Picture-in-Picture,
-  das auf jeder Seite vorn bleibt.
+- **Live in 3D:** Der laufende Druck wächst Schicht für Schicht in seinen Farben, sobald seine Datei im Druckarchiv liegt.
+- **Kamera:** als großes Bild mit Zoom oder am Computer und Tablet als Bild-in-Bild, das auf jeder Seite vorn bleibt.
 - **Reicht das Filament?** PixxelSpool sagt es vor dem Start und nennt den Platz einer Ersatzrolle.
 - **[PixxelScale neo](#pixxelscale-neo):** der Rollenhalter zum Selberbauen, der die externe Spule liest und wiegt.
 - **Zurück an den Platz:** Eine Rolle, die du aus dem AMS nimmst, findet wieder nach Hause.
-- **Meldungen** in der App und als Push-Nachricht. Was dich nicht stört, schaltest du einzeln aus.
-- **Erweiterte Steuerung:** Temperaturen, Lüfter, Achsen und Bett, Filament laden und entladen, im AMS trocknen. Das
-  braucht den LAN-Modus mit Entwicklermodus, auf eigene Gefahr; die Bambu-Handy-App und die Cloud funktionieren in
-  diesem Modus nicht.
+- **Meldungen** in der App und als Push-Nachricht, auf Wunsch auch, wenn das Bett abgekühlt ist. Was dich nicht stört,
+  schaltest du einzeln aus.
+- **Neue Drucker-Firmware:** PixxelSpool sagt dir, wenn es eine gibt. Installiert wird sie am Drucker oder in Bambu Studio.
+
+#### Erweiterte Steuerung
+
+Zusehen, Kamera, AMS und Licht gehen immer. Mit der erweiterten Steuerung bedienst du den Drucker auch, ohne Cloud und
+ohne Konto:
+
+- anhalten, fortsetzen, abbrechen und einzelne Objekte überspringen
+- Geschwindigkeit, Temperaturen, Lüfter, Achsen und Bett, Kalibrierung
+- Filament laden und entladen, im AMS trocknen
+- aus dem Archiv erneut drucken und Drucke aus der Warteschlange starten
+
+Dafür braucht der Drucker den LAN-Modus mit Entwicklermodus, auf eigene Gefahr, und PixxelSpool ein
+[Kennwort](#erste-schritte). Die Handy-App und die Cloud von Bambu Lab funktionieren mit diesem Drucker dann nicht mehr, bis
+du beide Modi wieder ausschaltest. In Bambu Studio verbindest du ihn einmal neu, mit IP-Adresse und Zugangscode. Unter
+**Optionen › Geräte und Verbindungen › Erweiterte Steuerung** führt dich PixxelSpool durch jeden Schritt.
 
 ### Drucken
 
-- **Druckarchiv:** jeder Druck mit Bild, Verbrauch und Kosten, dazu seine Datei (bis 5 GB). Als 3D-Modell ansehen,
-  drehen und Schicht für Schicht durchgehen, in der Farbe, in der wirklich gedruckt wurde.
-- **Erneut drucken:** Drucker, Platte und AMS-Platz für jedes Filament wählen und starten (LAN-Modus mit
-  Entwicklermodus). Sonst lädst du die Datei herunter und öffnest sie in Bambu Studio.
+- **Druckarchiv:** jeder Druck mit Bild, Verbrauch und Kosten, dazu seine Datei. Als 3D-Modell ansehen, drehen und
+  Schicht für Schicht durchgehen, in der Farbe, in der wirklich gedruckt wurde. Mit Sternen und Schlagwörtern findest du
+  Drucke wieder. Die Dateien dürfen zusammen 5 GB belegen, das lässt sich ändern.
+- **Erneut drucken:** Drucker, Platte und AMS-Platz für jedes Filament wählen und starten (mit
+  [erweiterter Steuerung](#erweiterte-steuerung)). Sonst lädst du die Datei herunter und öffnest sie in Bambu Studio.
+- **Warteschlange:** Drucke sammeln und der Reihe nach starten (mit erweiterter Steuerung). Aus Bambu Studio schickst du
+  sie über den virtuellen Drucker direkt dorthin (Alpha).
+- **Zur Wunschzeit:** Ein Druck aus der Warteschlange startet von selbst, wann du willst. Auf Wunsch trocknet das AMS vorher
+  sein Filament. Du bestätigst beim Planen, dass die Druckplatte leer ist. Passt etwas nicht, startet er nicht, und du
+  erfährst den Grund.
 - **Zeitraffer:** die Videos von den SD-Karten und USB-Sticks deiner Drucker direkt in PixxelSpool ansehen, beim
   passenden Druck, mit Zoom, Tempo und Download.
-- **Warteschlange:** Drucke sammeln und der Reihe nach starten. Aus Bambu Studio schickst du sie über den virtuellen
-  Drucker direkt dorthin.
 - **3MF prüfen:** vor dem Drucken sehen, ob alle Farben da sind, was der Druck kostet und wie lange er dauert.
 
 ### Einkauf
@@ -97,23 +128,27 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 ### Statistik und Kosten
 
 - **Verbrauch und Kosten** pro Monat, Drucker und Projekt, Lagerwert, Preisverlauf und wie lange dein Bestand reicht.
-- **Stromkosten je Druck** mit einer messenden Steckdose in Home Assistant.
+- **Strom** für Drucke und fürs Trocknen im AMS, je Monat mit kWh und Kosten, mit einer messenden Steckdose in Home
+  Assistant.
 
 ### Mit Home Assistant
 
 - **Als App:** PixxelSpool in der Seitenleiste und in den Sicherungen von Home Assistant, mit Klimasensoren für dein
-  Lager und Nachrichten über die Home-Assistant-App auf deinem Handy.
-- **Als Integration** (Test): fertige Karten fürs Dashboard, dazu Drucker, Rollen, Lager und Warteschlange als
-  Entitäten für Automationen, mit jeder Variante. Füg dafür [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) im Marketplace hinzu.
+  Lager und Nachrichten über die Home-Assistant-App auf deinem Handy. Eine Rolle aus dem AMS bestätigst du direkt in der
+  Nachricht als zurückgelegt.
+- **Als Integration** (Test): fertige Karten fürs Dashboard, dazu Drucker, Kamera, Bild des Drucks, Rollen, Lager und
+  Warteschlange als Entitäten für Automationen, mit jeder Variante. Füg dafür
+  [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) im Marketplace hinzu.
 
 ### Außerdem
 
-[Funkleser](#funkleser) und [Waage](#pixxelscale-neo) zum Selberbauen oder günstiger [USB-Leser](#nfc-leser) · Englisch, Deutsch, Spanisch,
-Französisch und Niederländisch · Preise in €, $, £, CHF oder mit eigenem Symbol · Gramm oder Unzen, °C oder °F ·
-Kennwort mit Passkeys · nächtliche Sicherungen · helles und dunkles Design
+[Funkleser](#funkleser) und [Waage](#pixxelscale-neo) zum Selberbauen oder günstiger [USB-Leser](#nfc-leser) · Pixeluhr
+(TC001, TC002) mit AWTRIX NG als Anzeige · Englisch, Deutsch, Spanisch, Französisch und Niederländisch · Preise in €, $,
+£, CHF oder mit eigenem Symbol · Gramm oder Unzen, °C oder °F · Kennwort mit Passkeys · nächtliche Sicherungen · helles
+und dunkles Design
 
 <p align="center">
-  <img src="docs/img/desk-14.webp" width="760" alt="PixxelSpool im Browser am Computer">
+  <img src="docs/img/desk-14.webp" width="760" alt="PixxelSpool im Browser am Computer: links die aufgeklappten Drucker, rechts das Lager">
 </p>
 
 ## Welche Variante passt zu dir?
@@ -123,25 +158,25 @@ welche Leser sie unterstützen und ob sie immer an sind.
 
 | Variante | Am besten für | Hardware |
 | --- | --- | --- |
-| **[Windows-App](#windows-app)** | Ausprobieren auf dem PC, den du schon hast | Windows 10/11 (64 Bit), USB-Leser |
-| **[Mac-App](#mac-app)** | Ausprobieren auf dem Mac, den du schon hast | Apple Silicon (M1 oder neuer), macOS 12 oder neuer, USB-Leser |
 | **[Home Assistant](#home-assistant)** | Immer an, in der Seitenleiste und den Sicherungen deines Home Assistant | Home Assistant OS (amd64 oder arm64), Funkleser oder USB-Leser am Server |
-| **[Raspberry Pi](#raspberry-pi)** | Immer an ohne Home Assistant, als kleines Gerät neben dem Drucker | Raspberry Pi 4 oder 5 (1 GB reicht), 32-GB-microSD-Karte, USB- oder Funkleser |
+| **[Windows-App](#windows-app)** | Ausprobieren auf dem PC, den du schon hast | Windows 10/11 (64 Bit), USB- oder Funkleser |
+| **[Mac-App](#mac-app)** | Ausprobieren auf dem Mac, den du schon hast | Apple Silicon (M1 oder neuer), macOS 12 oder neuer, USB- oder Funkleser |
 | **[Docker](#docker)** | Immer an, auf deinem eigenen Server oder NAS | Linux-Server oder NAS (amd64 oder arm64), Funkleser |
+| **[Raspberry Pi](#raspberry-pi)** | Immer an ohne Home Assistant, als kleines Gerät neben dem Drucker | Raspberry Pi 4 oder 5 (1 GB reicht), 32-GB-microSD-Karte, USB- oder Funkleser |
 
-**Unsere Empfehlung:** Fang mit der Windows- oder Mac-App und einem günstigen USB-Leser an. Bau dir einen Funkleser,
-wenn du direkt am Regal scannen willst. Zieh dann auf eine Variante um, die immer läuft, am besten Home Assistant;
-deine Daten nimmst du mit einer [Sicherung](#updates-und-sicherungen) mit. Push-Nachrichten, das Erfassen jedes Drucks
-und die nächtliche Sicherung brauchen eine Variante, die immer an ist.
+**Unsere Empfehlung:** Hast du Home Assistant, nimm gleich die App dort. Sie ist immer an, und wenn du Home Assistant
+unterwegs erreichst, dann auch PixxelSpool. Zum Ausprobieren reichen die Windows- oder Mac-App und ein günstiger
+USB-Leser; deine Daten nimmst du später mit einer [Sicherung](#updates-und-sicherungen) mit. Push-Nachrichten, geplante
+Drucke, das Erfassen jedes Drucks und die nächtliche Sicherung brauchen eine Variante, die immer an ist.
 
-| | Windows | Mac | Home Assistant | Raspberry Pi | Docker |
+| | Home Assistant | Windows | Mac | Docker | Raspberry Pi |
 | --- | :---: | :---: | :---: | :---: | :---: |
-| Immer an | solange der PC läuft | solange der Mac wach ist | ✅ | ✅ | ✅ |
-| USB-Leser | ✅ | ✅ | am Server | ✅ | für Bastler |
-| PN532 an den Pins (I2C) | – | – | – | ✅ | – |
-| Funkleser | ✅ | ✅ | ✅ | ✅ | ✅ |
-| Updates | Download | Download | in Home Assistant | in PixxelSpool | `docker compose` |
-| Fernzugriff | Tailscale | Tailscale | über Home Assistant | Tailscale | Tailscale auf dem Host |
+| Immer an | ja | solange der PC läuft | solange der Mac wach ist | ja | ja |
+| Funkleser | ja | ja | ja | ja | ja |
+| USB-Leser | am Server | ja | ja | für Bastler | ja |
+| PN532 an den Pins (I2C) | – | – | – | – | ja |
+| Updates | in Home Assistant | Download | Download | `docker compose` | in PixxelSpool |
+| Fernzugriff | über Home Assistant | Tailscale | Tailscale | Tailscale auf dem Host | Tailscale |
 
 Ein Leser ist kein Muss: Das AMS erkennt Bambu-Lab-Rollen, und Rollen lassen sich auch von Hand anlegen. Auf Handy
 und Tablet reicht ein aktueller Browser; auf dem iPhone startet PixxelSpool wie eine App, wenn du es in Safari über
@@ -163,33 +198,8 @@ Home Assistant.
 Der Funkleser spricht mit `http://<dein-home-assistant>:8000`, lass also *Direkter Zugriff im Heimnetz* an und
 setz ein App-Kennwort. Ein USB-Leser funktioniert, wenn er am Home-Assistant-Server steckt: Kartenleser werden von selbst
 gefunden, für eine PN532-Platine wählst du den Anschluss unter **Optionen › Geräte und Verbindungen › NFC-Leser ›
-USB-Leser am Server**. Du ziehst von einer anderen Variante um? **Optionen › Sicherung › Zu Home Assistant umziehen**
+USB-Leser am Server**. Du ziehst von einer anderen Variante um? **Optionen › System › Sicherung › Zu Home Assistant umziehen**
 zeigt dir jeden Schritt. Details: [pixxelspool-ha](https://github.com/pixxelhoff/pixxelspool-ha).
-
-### Raspberry Pi
-
-1. Schreib **Raspberry Pi OS Lite (64-bit)** mit dem [Raspberry Pi Imager](https://www.raspberrypi.com/software/) auf
-   die Karte und stell dort Hostname (z. B. `pixxelspool`), Benutzer, WLAN und SSH ein.
-2. Schließ den Leser an, starte den Pi, melde dich per SSH an und führ aus:
-
-   ```bash
-   sudo apt-get install -y git
-   git clone https://github.com/pixxelhoff/pixxelspool.git ~/pixxelspool
-   cd ~/pixxelspool && ./install.sh
-   ```
-
-Ein Assistent fragt nach Sprache, Leser, Fernzugriff und Port, richtet PixxelSpool als Dienst mit täglicher Sicherung
-ein und zeigt am Ende die Adresse und einen QR-Code. Mit einem PN532 an I2C einmal `sudo reboot`.
-
-<details>
-<summary>Optionen von <code>install.sh</code></summary>
-
-`--lang en|de|es|fr|nl`, `--port 8080` (Standard 80, oder 8000, wenn belegt), `--no-i2c`, `--no-wifi-fix`, `--remote` /
-`--no-remote` (Tailscale), `--no-os-updates`, `--plain` (ohne Assistent), `--yes` (Standardwerte, keine Fragen). Das
-Protokoll landet in `install.log`. Ein erneuter Aufruf behält Dienstname, Port und Daten. Fahr den Pi unter
-**Optionen › Raspberry Pi › Ausschalten** herunter, bevor du den Stecker ziehst.
-
-</details>
 
 ### Windows-App
 
@@ -232,34 +242,61 @@ Experimentell und für den Betrieb ohne USB-Leser gedacht (der Funkleser funktio
 
 </details>
 
+### Raspberry Pi
+
+1. Schreib **Raspberry Pi OS Lite (64-bit)** mit dem [Raspberry Pi Imager](https://www.raspberrypi.com/software/) auf
+   die Karte und stell dort Hostname (z. B. `pixxelspool`), Benutzer, WLAN und SSH ein.
+2. Schließ den Leser an, starte den Pi, melde dich per SSH an und führ aus:
+
+   ```bash
+   sudo apt-get install -y git
+   git clone https://github.com/pixxelhoff/pixxelspool.git ~/pixxelspool
+   cd ~/pixxelspool && ./install.sh
+   ```
+
+Ein Assistent fragt nach Sprache, Leser, Fernzugriff und Port, richtet PixxelSpool als Dienst mit täglicher Sicherung
+ein und zeigt am Ende die Adresse und einen QR-Code. Mit einem PN532 an I2C einmal `sudo reboot`.
+
+<details>
+<summary>Optionen von <code>install.sh</code></summary>
+
+`--lang en|de|es|fr|nl`, `--port 8080` (Standard 80, oder 8000, wenn belegt), `--no-i2c`, `--no-wifi-fix`, `--remote` /
+`--no-remote` (Tailscale), `--no-os-updates`, `--plain` (ohne Assistent), `--yes` (Standardwerte, keine Fragen). Das
+Protokoll landet in `install.log`. Ein erneuter Aufruf behält Dienstname, Port und Daten. Fahr den Pi unter
+**Optionen › System › Raspberry Pi › Ausschalten** herunter, bevor du den Stecker ziehst.
+
+</details>
+
 ## Erste Schritte
 
-1. **PixxelSpool öffnen.** Auf dem Pi `http://pixxelspool.local` (dein Hostname; mit `:8000`, falls Port 80 belegt
-   war). Die Windows- und die Mac-App öffnen sich von selbst und zeigen die Adresse für dein Handy; in Home Assistant
-   nimmst du die Seitenleiste.
-2. **Dem Einrichtungsassistenten folgen:** Sprache und Land, Leser, dein Lager, der Drucker (IP-Adresse,
-   Seriennummer und Zugangscode vom Display des Druckers) und, wenn du magst, dein Handy.
+1. **PixxelSpool öffnen.** In Home Assistant nimmst du die Seitenleiste. Die Windows- und die Mac-App öffnen sich von
+   selbst und zeigen die Adresse für dein Handy. Mit Docker `http://<adresse>:8000`, auf dem Pi
+   `http://pixxelspool.local` (dein Hostname; mit `:8000`, falls Port 80 belegt war).
+2. **Dem Einrichtungsassistenten folgen:** Sprache und Land, dein Lager, der Drucker (IP-Adresse, Seriennummer und
+   Zugangscode vom Display des Druckers), der Leser und, wenn du magst, Kennwort, erweiterte Steuerung und dein Handy.
 3. **Rollen aufnehmen:** Im Lager unter **Ordnen › Viele Rollen aufnehmen** scannst du alle auf einmal, oder du legst
    neue Rollen einzeln auf den Leser. Du führst deine Rollen schon in einem anderen Programm? Dann nimm
-   **Optionen › Aus anderem Programm importieren**.
+   **Optionen › Lager › Aus anderem Programm importieren**.
 4. **Später:** Ein **Inventur-Abgleich** ab und zu zeigt, ob alles dort liegt, wo PixxelSpool es vermutet.
 
-**Rollen anderer Marken:** Leg die Linie unter **Optionen › Eigene Marken** an und füg Rollen unter **Optionen ›
-Rolle manuell hinzufügen** hinzu. Mit einem günstigen NFC-Aufkleber (NTAG213/215) auf der Rolle erkennt der Leser
-sie wie eine Bambu-Rolle.
+**Rollen anderer Marken:** Leg die Linie unter **Optionen › Lager › Eigene Marken** an und füg Rollen unter **Optionen ›
+Lager › Rolle manuell hinzufügen** hinzu. Mit einem günstigen NFC-Aufkleber (NTAG213, 215 oder 216) erkennt der Leser
+sie wie eine Bambu-Rolle: Kleb ihn auf und tipp in der Rolle auf **NFC-Aufkleber**. Für den Link fürs Handy brauchen der
+Funkleser mindestens Firmware 0.5.7 und die PixxelScale neo 0.9.4.
 
 **Kennwort, Fernzugriff und Push-Nachrichten**
 
-- **Kennwort** (optional, **Optionen › System › Kennwort**): Jedes Gerät bleibt 30 Tage angemeldet, ein
-  Wiederherstellungscode wird einmal angezeigt, und über die HTTPS-Adresse kannst du Passkeys hinzufügen. Vergessen?
-  Pi: `cd ~/pixxelspool && .venv/bin/python -m filament_tool.auth reset`, Windows/Mac: Symbol neben der Uhr bzw. in
-  der Menüleiste › **Kennwort zurücksetzen**, Home Assistant: in der Konfiguration der App.
-- **Fernzugriff** über [Tailscale](https://tailscale.com): Installier es dort, wo PixxelSpool läuft (Pi:
-  `./install.sh --remote`), schalt es unter **Optionen › Fernzugriff** ein und öffne die angezeigte
-  `https://….ts.net`-Adresse auf dem Handy. Leite nie einen Port zu PixxelSpool weiter, und setz ein Kennwort.
-- **Push-Nachrichten:** Öffne PixxelSpool auf dem Handy über die HTTPS-Adresse, dann **Optionen ›
-  Push-Nachrichten › Einschalten** (Ende-zu-Ende-verschlüsselt). Mit verbundenem Home
-  Assistant gehen sie auch über die Home-Assistant-App auf deinem Handy.
+- **Kennwort** (**Optionen › System › Kennwort**, nötig für die erweiterte Steuerung): Jedes Gerät bleibt 30 Tage
+  angemeldet, ein Wiederherstellungscode wird einmal angezeigt, und über die HTTPS-Adresse kannst du Passkeys
+  hinzufügen. Vergessen? Home Assistant: in der Konfiguration der App, Windows/Mac: Symbol neben der Uhr bzw. in der
+  Menüleiste › **Kennwort zurücksetzen**, Pi: `cd ~/pixxelspool && .venv/bin/python -m filament_tool.auth reset`.
+- **Fernzugriff:** in Home Assistant über Home Assistant. Sonst über [Tailscale](https://tailscale.com): Installier es
+  dort, wo PixxelSpool läuft (Pi: `./install.sh --remote`), schalt es unter **Optionen › System › Fernzugriff** ein und
+  öffne die angezeigte `https://….ts.net`-Adresse auf dem Handy. Leite nie einen Port zu PixxelSpool weiter, und setz
+  ein Kennwort.
+- **Push-Nachrichten** (**Optionen › Hinweise › Push-Nachrichten**): mit verbundenem Home Assistant über die
+  Home-Assistant-App auf deinem Handy. Oder öffne PixxelSpool auf dem Handy über die HTTPS-Adresse und schalte sie dort
+  ein (Ende-zu-Ende-verschlüsselt).
 
 ## NFC-Leser
 
@@ -268,11 +305,11 @@ den Leser. Für den Anfang reicht ein günstiger USB-Leser.
 
 | Leser | Anschluss | Status | Beispiel |
 | --- | --- | --- | --- |
-| ACS ACR1252U (NFC Reader III) | USB | ✅ getestet | [Amazon](https://www.amazon.de/dp/B01KIKBYAG) |
-| ACS ACR122U | USB | ✅ getestet | [Amazon](https://www.amazon.de/dp/B00GYPIZG6) |
-| PN532-Platine mit USB-C („PN532 V2.0 USB-C“) | USB (seriell) | ✅ getestet | [Amazon](https://www.amazon.de/dp/B0H3GKGDRG) |
-| ACS ACR1552U | USB | ⚪ sollte gehen | – |
-| PN532-Modul V3 (Elechouse, Hailege …) | GPIO (I2C), nur Pi | ✅ getestet | – |
+| ACS ACR1252U (NFC Reader III) | USB | getestet | [Amazon](https://www.amazon.de/dp/B01KIKBYAG) |
+| ACS ACR122U | USB | getestet | [Amazon](https://www.amazon.de/dp/B00GYPIZG6) |
+| PN532-Platine mit USB-C („PN532 V2.0 USB-C“) | USB (seriell) | getestet | [Amazon](https://www.amazon.de/dp/B0H3GKGDRG) |
+| ACS ACR1552U | USB | sollte gehen | – |
+| PN532-Modul V3 (Elechouse, Hailege …) | GPIO (I2C), nur Pi | getestet | – |
 
 Die Links sind Beispiele (Amazon Deutschland) für das, was wir getestet haben, ohne Affiliate-Codes. Nicht geeignet:
 Leser, die eine Nummer wie eine Tastatur „tippen“, und 125-kHz-Leser. Du hast einen anderen Leser getestet? Sag uns
@@ -304,10 +341,10 @@ Ein ESP32 mit PN532, der den Tag liest und per WLAN an PixxelSpool schickt, mit 
 (Seeed XIAO ESP32-C3, unsere Empfehlung) oder **mit Akku** als Handleser, jeweils mit Teileliste, Verkabelung und
 Druckblatt. Ein bisschen löten musst du immer: Der PN532 kommt ohne angelötete Pins.
 
-Die Firmware installierst du im Browser unter **Optionen › NFC-Leser › Firmware installieren** (Chrome oder Edge
-am Computer), dann koppelst du den Leser mit dem 6-stelligen Code aus **Gerät koppeln**. Spätere Updates kommen
-per WLAN. Fällt der Leser immer wieder aus, zeigt PixxelSpool „Wackelkontakt“, und der **Kabeltest** auf der Seite
-des Lesers piept bei jedem Aussetzer, während du die Kabel bewegst. Details:
+Die Firmware installierst du im Browser unter **Optionen › Geräte und Verbindungen › NFC-Leser › Firmware installieren**
+(Chrome oder Edge am Computer), dann koppelst du den Leser mit dem 6-stelligen Code aus **Gerät koppeln**. Spätere
+Updates kommen per WLAN. Fällt der Leser immer wieder aus, zeigt PixxelSpool „Wackelkontakt“, und der **Kabeltest** auf
+der Seite des Lesers piept bei jedem Aussetzer, während du die Kabel bewegst. Details:
 [`firmware/esphome-reader`](firmware/esphome-reader/README.md).
 
 ### PixxelScale neo
@@ -317,7 +354,8 @@ des Lesers piept bei jedem Aussetzer, während du die Kabel bewegst. Details:
 </p>
 
 Ein Rollenhalter zum Selberdrucken mit Wägezelle und NFC-Leser. Häng die externe Spule deines Druckers daran: PixxelSpool
-erkennt sie am Tag und zeigt live, was noch drauf ist. Nach jedem Druck stimmt die Restmenge, ohne dass du wiegst.
+erkennt sie am Tag, öffnet ihre Karte und zeigt darin live das Gewicht, den Rest und den Unterschied zu vorher. Bleibt die
+Rolle hängen, stimmt die Restmenge nach jedem Druck. Willst du nur kurz wiegen, nimmst du sie gleich wieder ab.
 
 Es gibt sie als Tischständer und für die Wand, die Druckdateien liegen auf [MakerWorld](https://makerworld.com/en/models/3860877). Der Halter für die
 H2-Reihe kommt noch, weitere Drucker von Bambu Lab folgen nach und nach.
@@ -328,25 +366,27 @@ ungeöffnete 1-kg-Packung Zucker oder Mehl.
 
 ## Updates und Sicherungen
 
-- **Updates:** PixxelSpool zeigt neue Versionen in der Glocke. **Pi:** **Optionen › Über › Update installieren** (mit
-  Sicherung und Rückweg) oder `cd ~/pixxelspool && git pull && ./install.sh`. **Windows/Mac:** den neuen Download über
-  den alten installieren. **Docker:** `docker compose pull && docker compose up -d`. **Home Assistant:**
-  **Einstellungen › Apps**.
-- **Sicherungen:** PixxelSpool sichert vor jedem Update und jede Nacht um 3:30 Uhr (30 Tage aufbewahrt).
-  **Optionen › Sicherung** lädt alles als ZIP herunter (auf Wunsch verschlüsselt) oder spielt eine Sicherung zurück,
+- **Updates:** PixxelSpool zeigt neue Versionen in der Glocke. **Home Assistant:** **Einstellungen › Apps**.
+  **Windows/Mac:** den neuen Download über den alten installieren. **Docker:** `docker compose pull && docker compose up
+  -d`. **Pi:** unter **Optionen › Über** (mit Sicherung und Rückweg) oder `cd ~/pixxelspool && git pull &&
+  ./install.sh`.
+- **Sicherungen:** PixxelSpool sichert vor jedem Update und jede Nacht um 3:30 Uhr (30 Tage aufbewahrt, einstellbar).
+  **Optionen › System › Sicherung** lädt alles als ZIP herunter (auf Wunsch verschlüsselt) oder spielt eine Sicherung zurück,
   auch für den Umzug auf ein neues Gerät; die **Sicherung im Netzwerk** lädt auf eine SMB-Freigabe oder einen
-  FTP/FTPS-Server hoch. Das Druckarchiv ist in diesen Sicherungen nicht enthalten.
+  FTP/FTPS-Server hoch. Druckarchiv, Druckbilder und gekoppelte Leser sind in diesen Sicherungen nicht enthalten: Nach einem
+  Umzug koppelst du die Leser neu.
 
 | Plattform | Datenordner |
 | --- | --- |
-| Raspberry Pi | `~/pixxelspool/data` |
+| Home Assistant | in der App, in den Sicherungen von Home Assistant enthalten |
 | Windows-App | `%APPDATA%\PixxelSpool` |
 | Mac-App | `~/Library/Application Support/PixxelSpool` |
 | Docker | `data` neben `docker-compose.yml` |
-| Home Assistant | in der App, in den Sicherungen von Home Assistant enthalten |
+| Raspberry Pi | `~/pixxelspool/data` |
 
-PixxelSpool geht nur online, um auf GitHub nach Updates zu sehen (abschaltbar) und um Fehlertexte der Drucker von
-Bambu Lab zu laden.
+Von selbst geht PixxelSpool nur online, um auf GitHub nach neuen Versionen von PixxelSpool und der Drucker-Firmware zu
+sehen (abschaltbar) und um Fehlertexte der Drucker von Bambu Lab zu laden. Push-Nachrichten und Fernzugriff nutzen das
+Internet, wenn du sie einschaltest.
 
 <details>
 <summary><b>Wenn etwas nicht klappt</b></summary>
@@ -358,7 +398,7 @@ Bambu Lab zu laden.
 | PN532 am Pi nicht gefunden | Schalter auf I2C, nach der Installation neu gestartet? `i2cdetect -y 1` muss `24` zeigen. |
 | USB-Leser nicht gefunden | Neu einstecken. Windows: bei Bedarf ACS-Treiber. Pi: `pcsc_scan`. PN532 USB-C: Schalter auf HSU/UART. Home Assistant: Anschluss in den Optionen gewählt? |
 | Tag nicht lesbar | Das Bambu-Lab-Logo ruhig auf den Leser halten. Passiert nichts, dreh die Rolle um eine Vierteldrehung. Andere Marken brauchen einen NFC-Aufkleber. |
-| Drucker nicht verbunden | Gleiches Netz, aktuelle IP, aktueller Zugangscode? Mac: Zugriff aufs lokale Netzwerk erlauben. |
+| Drucker „Nicht erreichbar“ | Eingeschaltet, gleiches Netz, aktuelle IP, aktueller Zugangscode? Dann **Erneut verbinden**. Mac: Zugriff aufs lokale Netzwerk erlauben. |
 
 Protokoll: **Optionen › System › Protokoll** (Geheimnisse geschwärzt), auf dem Pi auch
 `journalctl --user -u pixxelspool -f`.
@@ -388,7 +428,7 @@ oder [Ko-fi](https://ko-fi.com/pixxelhoff) unterstützen. Unterstützer werden i
 Fehler: [Fehler melden](https://github.com/pixxelhoff/pixxelspool/issues/new?template=bug_report.yml) oder **Optionen › Über ›
 Fehler melden**, auch Fehler in Übersetzungen. Wünsche: Schau in die
 [Wunschliste](https://github.com/pixxelhoff/pixxelspool/issues?q=is%3Aissue%20is%3Aopen%20label%3A%22feature%20request%22%20sort%3Areactions-%2B1-desc)
-und gib ein 👍, was du auch haben willst, oder [wünsch dir eine Funktion](https://github.com/pixxelhoff/pixxelspool/issues/new?template=feature_request.yml).
+und gib dem einen Daumen hoch, was du auch haben willst, oder [wünsch dir eine Funktion](https://github.com/pixxelhoff/pixxelspool/issues/new?template=feature_request.yml).
 Alles andere: [contact@pixxelhoff.com](mailto:contact@pixxelhoff.com). Sicherheitslücken bitte vertraulich, siehe [SECURITY.md](SECURITY.md).
 
 ## Lizenz und Haftungsausschluss
