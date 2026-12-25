@@ -3,9 +3,10 @@ import copy
 import json
 import time
 from helper import AT_ONCE, Queue, done, ok
-from filament_tool import db, habuttons, hapush, push, taps
+from filament_tool import db, habuttons, hapush, planned, push, taps
 
 rig = Queue()
+planned.NIGHT = (24, 0)       # the test runs at any time of day
 sent = []
 hapush._config = lambda: {"managed": False, "url": "http://x", "token": "t"}
 hapush._call = lambda cfg, m, path, body=None, *a, **k: sent.append(copy.deepcopy(body)) or {}
@@ -86,5 +87,17 @@ for e in d.values():
 taps.PATH.write_text(json.dumps(d))
 tap(b)
 ok("right before the start: not from here, a tap never starts a print", rig.entry(q)["clear"] is False and not rig.sent, sent)
+
+# at night nobody is woken
+planned.NIGHT = (22, 7)
+at = lambda h, m=0, day=0: time.mktime((2027, 1, 14 + day, h, m, 0, 0, 0, -1))
+ok("by day 45 minutes before", planned._ask_from(at(18)) == at(17, 15) and planned._ask_from(at(22, 30)) == at(21, 45))
+ok("for the night at 21:00", planned._ask_from(at(23)) == at(21) and planned._ask_from(at(3, day=1)) == at(21) and planned._ask_from(at(7, 30, 1)) == at(21))
+ok("in the morning as by day", planned._ask_from(at(7, 45)) == at(7))
+q = fresh()
+soon(q)
+planned._night, planned._ask_from = lambda t: True, lambda t: 0
+rig.look()
+ok("in the bell only", not sent and rig.last()[0].startswith("Planned for "), sent)
 
 done()
