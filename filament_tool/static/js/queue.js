@@ -27,6 +27,7 @@ const planEnd = (at, min) => { const a = new Date(at * 1000), b = new Date((at +
 const HELD = {
   "No loaded slot with the right material for every filament: start it in PixxelSpool": () => L("The AMS does not have the right material for every filament. Tap Start and choose the slots."),
   "Start it in PixxelSpool: the colors do not match the AMS": () => L("The colors do not match the AMS. Tap Start and choose the slots."),
+  "Start it in PixxelSpool: the filament may not be enough": () => L("The filament may not be enough. Tap Start and check the spools."),
 };
 const qWhy = (e) => HELD[e.why] ? HELD[e.why]() : e.why_args?.length ? L(e.why, ...e.why_args.map((x) => /^[\d. /]+$/.test(x) ? x.replace(/\./g, DEC()) : x)) : tr(e.why);
 const PLAN_ICO = { clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/></svg>', spool: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.500"/><path d="M12 7.500v5.500M12 16v.1"/></svg>' };
