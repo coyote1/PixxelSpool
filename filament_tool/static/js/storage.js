@@ -239,7 +239,7 @@ function fitCabs() {
     const cols = +getComputedStyle(b).getPropertyValue("--cols") || 1;
     b.classList.toggle("stack", NARROW_STORAGE.matches || ((w - 28) / 2 - 28 - 5 * cols) / cols < 84);
   });
-  const grids = [...document.querySelectorAll("#cabs .grid")], measured = grids.map((g) => ({ g, w: g.clientWidth, cols: +g.style.getPropertyValue("--cols") || 1 }));
+  const grids = [...document.querySelectorAll("#cabs .grid:not(.oldshelf)")], measured = grids.map((g) => ({ g, w: g.clientWidth, cols: +g.style.getPropertyValue("--cols") || 1 }));
   for (const { g, w, cols } of measured) if (NARROW_STORAGE.matches || w) g.classList.toggle("tight", !NARROW_STORAGE.matches && (w - 28) / cols < 64);
   // the tiles' height is calculated from the width of the grid (style.css): Safari does not update it by itself
   for (const { g, w } of measured) if (w && g.style.getPropertyValue("--gw") !== w + "px") g.style.setProperty("--gw", w + "px");
@@ -251,17 +251,19 @@ function fitNums(measured) {
   const detail = document.body.classList.contains("cabdetail"), todo = [];
   for (const { g, w } of measured) {
     if (detail || g.hidden) { g.classList.remove("nonum", "nocode"); g._fit = ""; continue; }
-    if (!w) continue;      // not in sight: measured when it is
+    if (!w || g.style.contentVisibility) continue;      // not in sight: measured when it is
     const free = [...g.querySelectorAll(".slot.free")].reduce((a, b) => a && a.dataset.slot.length >= b.dataset.slot.length ? a : b, null), nums = [...g.querySelectorAll(".slot .no")];
     // the same width, numbers and text size as last time: they fit as they did then
     const key = [w, g.className.includes("tight"), free?.dataset.slot.length, free && getComputedStyle(free, "::after").fontSize, nums[0] && getComputedStyle(nums[0]).fontSize, ...nums.map((n) => n.textContent)].join();
-    if (g._fit !== key) { g._fit = key; todo.push({ g, free, nums }); }
+    if (g._fit === key) continue;
+    g._fit = key; const known = (g._fits ||= new Map()).get(key);      // the strip folds and unfolds between the same two widths
+    if (known) { g.classList.toggle("nocode", known[0]); g.classList.toggle("nonum", known[1]); } else todo.push({ g, free, nums, key });
   }
   for (const { g } of todo) g.classList.remove("nonum", "nocode");
   // the same for the codes of empty slots (they are drawn by the style sheet, so their width is worked out)
   const code = todo.map(({ free }) => !!free?.offsetWidth && free.dataset.slot.length * .58 * parseFloat(getComputedStyle(free, "::after").fontSize) > free.offsetWidth - 2);
   todo.forEach(({ g }, i) => g.classList.toggle("nocode", code[i]));
   const num = todo.map(({ nums }) => nums.some((n) => n.offsetWidth && (n.scrollWidth > n.clientWidth + 1 || n.offsetWidth > n.parentElement.clientWidth)));
-  todo.forEach(({ g }, i) => g.classList.toggle("nonum", num[i]));
+  todo.forEach(({ g, key }, i) => { g.classList.toggle("nonum", num[i]); if (g._fits.size > 7) g._fits.clear(); g._fits.set(key, [code[i], num[i]]); });
 }
 if (window.ResizeObserver) new ResizeObserver(() => fitCabs()).observe($("#cabs"));

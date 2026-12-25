@@ -125,7 +125,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
   .ctldlg.two { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 20px; align-items: start; } .ctldlg.two > .ctlhead { grid-column: 1 / -1; }
   /* the moves fill their column, so the calibration and the options below start on one line */
   .ctldlg.two:has(> .ctlbelow) > .ctlcol:not(.ctlbelow) { align-self: stretch; display: flex; flex-direction: column; } .ctldlg.two .ctlsec:has(> .ctlmove) { flex: 1; display: flex; flex-direction: column; } .ctldlg.two .ctlmove { flex: 1; }
-  .ctldlg.two:has(> .ctlbelow) > .ctlcol:nth-child(3) > .ctlsec { flex: 1 0 auto; display: flex; flex-direction: column; } .ctldlg.two:has(> .ctlbelow) > .ctlcol:nth-child(3) .ctltiles { flex: 1; } .ctldlg.two:has(> .ctlbelow) .ctltile > :last-child { margin-top: auto; }
+  .ctldlg.two:has(> .ctlbelow) > .ctlcol:nth-child(3) > .ctlsec { flex: 1 0 auto; display: flex; flex-direction: column; } .ctldlg.two:has(> .ctlbelow) > .ctlcol:nth-child(3) .ctltiles { flex: 1; } .ctldlg.two:has(> .ctlbelow) .ctltile > :is(.ctlstep, .ctlpair, input) { margin-top: auto; }
   .ctldlg.two > .ctlbelow { margin-top: 16px; } }
 @media (max-width: 899px) { .ctlcol + .ctlcol { margin-top: 16px; } }
 .ctltiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); gap: 8px; }

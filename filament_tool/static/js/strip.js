@@ -47,7 +47,7 @@ const strip = (() => {
     patchHtml(el.barlist, ps.map((p) => btn(p, `${srRing(p)}<span class="srtext"><b>${esc(srName(p))}</b>${ps.length < 2 ? `<span class="sub">${esc(srState(p))}</span>` : srDots(p)}</span>${ps.length < 2 ? srDots(p) : ""}`, "srprinter")).join("")
       + `<button type="button" class="srreader" data-strip="${SR_READER}" aria-expanded="${open(SR_READER) || open(SR_SPOOL)}" aria-label="${esc(label)}">${SR_ICO.reader}${ps.length ? "" : `<b>${esc(label)}</b>`}</button>`);
     const fold = L(X.unfolded() ? "Fold the printers" : "Unfold the printers");
-    patchHtml(el.list, (ps.length ? `<button type="button" class="srtool srfold" data-stripfold aria-label="${esc(fold)}" title="${esc(fold)}" aria-expanded="${X.unfolded()}"><span>${esc(L("Printers"))}</span>${SR_ICO.fold}</button><hr>` : "")
+    patchHtml(el.list, (ps.length ? `<button type="button" class="srtool srfold" data-stripfold aria-label="${esc(fold)}" title="${esc(fold)}" aria-expanded="${X.unfolded()}"><span class="srcap">${esc(L("Printers"))}</span>${SR_ICO.fold}</button><hr>` : "")
       + ps.map((p) => btn(p, `${srRing(p)}<b>${esc(srName(p))}</b>${srDots(p)}`, "srprinter") + "<hr>").join("")
       + `<button type="button" class="srtool" data-strip="${SR_READER}" aria-expanded="${open(SR_READER)}" aria-label="${esc(label)}" title="${esc(label)}">${SR_ICO.reader}</button>`);
     if (X.shown) {

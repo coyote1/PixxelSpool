@@ -13,12 +13,16 @@ const motion = (() => {
     return { duration: Math.round(end * 1000), easing: LINEAR ? `linear(${pts.join(",")})` : "cubic-bezier(.2,.9,.25,1)" };
   }
   const S = { open: spring(.44, .8), close: spring(.36, .92), fly: spring(.5, .76), soft: spring(.5, .95), snap: spring(.3, .68), page: spring(.5, 1), fill: spring(.7, .9), nudge: spring(.5, .7) };
+  // the same springs as plain curves (never more than 1.4 % off). Safari moves nothing with linear(...) on its own: every step
+  // waits for the page and comes at 60 Hz at most. Curves run beside the page there, at 120 Hz: for whatever moves far or in large numbers
+  const curve = (duration, ...p) => ({ duration, easing: `cubic-bezier(${p.join(",")})` });
+  const C = { open: curve(467, .244, .18, .17, 1.199), close: curve(334, .227, .111, .219, .994), fly: curve(510, .201, .031, .186, 1.269), soft: curve(536, .224, .149, .167, 1.039), page: curve(573, .193, .086, .136, 1.031) };
   // the same springs for the transitions in strip.css
   for (const [name, s] of [["--spring-snap", S.snap], ["--spring-fly", S.fly]]) document.documentElement.style.setProperty(name, `${s.duration}ms ${s.easing}`);
 
   // live: running now. held: over, but with fill "both" they keep their last picture until the next movement
   const live = new Set(), held = new Set();
-  const M = { S, live, tempo: 1 };
+  const M = { S, C, live, tempo: 1 };
   M.ease = (ms) => ({ duration: ms, easing: "cubic-bezier(.3,0,.3,1)" });
   M.later = (ms, f) => setTimeout(f, ms * M.tempo);
   M.run = (el, frames, how, more = {}) => {
@@ -32,16 +36,17 @@ const motion = (() => {
   M.stop = () => { for (const set of [live, held]) { set.forEach((a) => a.cancel()); set.clear(); } };
   M.rect = (el) => el?.getBoundingClientRect();
   M.px = (n) => n.toFixed(2) + "px";
-  // the frame that shows el (its own place: r) at the place "at"
-  M.shift = (r, at) => `translate(${M.px(at.left - r.left)},${M.px(at.top - r.top)}) scale(${(at.width / r.width).toFixed(4)},${(at.height / r.height).toFixed(4)})`;
+  // the frame that shows el (its own place: r) at the place "at". From its center, as elements are without a transform-origin:
+  // one more property in the frames and the browser would work out every step on the page
+  M.shift = (r, at) => `translate(${M.px(at.left - r.left + (at.width - r.width) / 2)},${M.px(at.top - r.top + (at.height - r.height) / 2)}) scale(${(at.width / r.width).toFixed(4)},${(at.height / r.height).toFixed(4)})`;
   // el travels from a place on the screen to its own. more.at: its own place, where it is known already
   M.fly = (el, from, how, { at, delay = 0 } = {}) => {
     const r = at || M.rect(el); if (!el || !from?.width || !r?.width) return null;
-    return M.run(el, [{ transformOrigin: "0 0", transform: M.shift(r, from) }, { transformOrigin: "0 0", transform: "translate(0px,0px) scale(1,1)" }], how, { delay });
+    return M.run(el, [{ transform: M.shift(r, from) }, { transform: "translate(0px,0px) scale(1,1)" }], how, { delay });
   };
   // one after the other: up into place and out of a slight blur
   M.appear = (els, first = 60, step = 24, y = 9) => els.filter(Boolean).forEach((el, i) => {
-    M.run(el, [{ transform: `translateY(${y}px)` }, { transform: "none" }], S.soft, { delay: first + i * step });
+    M.run(el, [{ transform: `translateY(${y}px)` }, { transform: "none" }], C.soft, { delay: first + i * step });
     M.run(el, [{ opacity: 0, filter: "blur(5px)" }, { opacity: 1, filter: "blur(0px)" }], M.ease(240), { delay: first + i * step });
   });
   // a part r of the box R: as a clip path, and as the place of a surface inside it

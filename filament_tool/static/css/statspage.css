@@ -3,7 +3,8 @@
 #statsbox > [hidden], .statbar[hidden], .statprn:empty { display: none; }
 #statsview .statbar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 8px 12px; margin: 0 0 14px; }
 .statbar .statrange { margin: 0; min-width: 0; } .statbar .statprn { margin: 0; min-width: 0; max-width: 100%; } .statprn .seg-chips { margin: 0; }
-@media (min-width: 701px) { .stkpis:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); } .stkpis:has(> :nth-child(5):last-child) > * { grid-column: span 2; } .stkpis:has(> :nth-child(5):last-child) > :nth-child(-n+2) { grid-column: span 3; } }
+/* (the cards by their name: with > * every element that came onto any page made the browser style the whole page anew) */
+@media (min-width: 701px) { .stkpis:has(> :nth-child(5):last-child) { grid-template-columns: repeat(6, minmax(0, 1fr)); } .stkpis:has(> :nth-child(5):last-child) > .stkpi { grid-column: span 2; } .stkpis:has(> :nth-child(5):last-child) > .stkpi:nth-child(-n+2) { grid-column: span 3; } }
 .stkpis:has(> :nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .stkpi { display: flex; flex-direction: column; gap: 3px; min-width: 0; box-sizing: border-box; padding: 13px 16px 12px; border-radius: 20px; border: 1px solid var(--lg-edge, var(--line)); background: var(--lg-fill, var(--card)); }
 .stkpi b { font-variant-numeric: normal; overflow-wrap: anywhere; } .stkpi small { color: var(--quiet); }

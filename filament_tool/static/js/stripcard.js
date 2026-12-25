@@ -97,7 +97,7 @@
     // the rest travels from where it is to its place in the button
     const back = (e, now, there, delay = 0) => {
       const r = rect(e); if (!r?.width || !now?.width || !there?.width) return;
-      run(e, [{ transformOrigin: "0 0", transform: motion.shift(r, now) }, { transformOrigin: "0 0", transform: motion.shift(r, there) }], S.close, { delay, fill: "both" });
+      run(e, [{ transform: motion.shift(r, now) }, { transform: motion.shift(r, there) }], S.close, { delay, fill: "both" });
     };
     if (sw && icon) {
       back(sw, swAt, { left: icon.left + icon.width / 2 - 4.5, top: icon.top + icon.height / 2 - 4.5, width: 9, height: 9 * swAt.height / swAt.width });

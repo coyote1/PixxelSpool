@@ -39,7 +39,7 @@ function sayStates() {
   });
 }
 let sayRaf = 0;
-new MutationObserver(() => { sayRaf ||= requestAnimationFrame(() => { sayRaf = 0; sayStates(); }); })
+new MutationObserver(() => { sayRaf ||= requestAnimationFrame(() => { sayRaf = 0; if (!document.body.classList.contains("sidemove")) sayStates(); }); })      // not while the strip moves: its end is a change as well
   .observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["class", "hidden", "aria-expanded", "aria-pressed", "aria-current"] });
 // The tour, the menu and, on phones, the card at the bottom lie over the page: Tab goes round in them (Escape closes them),
 // or the focus would go on underneath. The bell and the "…" menu at the top close once the focus has left them

@@ -1,7 +1,7 @@
 // Strip: it unfolds into the column and back, a spool opens in the column
 // The page beside it flows into its new width (stripflow.js).
 (() => {
-  const X = strip, { el, body } = X, { S, run, fly, appear, ease, later, rect, px, inset, box } = motion, { side, rail, back, fx } = el;
+  const X = strip, { el, body } = X, { C: S, run, fly, appear, ease, later, rect, px, inset, box } = motion, { side, rail, back, fx } = el;
   const one = (s, r) => r?.querySelector(s), all = (s, r) => [...r.querySelectorAll(s)], seen = (r, R) => r?.width && r.bottom > R.top && r.top < R.bottom, ORIGIN = { left: 0, top: 0 };
   const moving = (me) => { body.classList.add("sidemove"); later(S.fly.duration + 200, () => { if (X.turn === me) { body.classList.remove("sidemove"); fx.replaceChildren(); } }); };
   const start = () => { X.stopAll(); pageFlow.stop(); fx.replaceChildren(); X.hide(); X.want = null; };
@@ -23,7 +23,7 @@
     const card = id && one(".pcard.open", $("#printer")); if (card) side.scrollTop = Math.max(0, rect(card).top - rect(side).top - 8);
     if (!open || calmOn()) return;
     const z = inColumn(); moving(me); pageFlow.play(was, top); glass(a.pill, z.box, S.page, [1, 0]);
-    fly(one(".srfold svg", rail), a.fold, S.page, { at: z.fold }); appear([one(".srfold span", rail)], 60);
+    fly(one(".srfold svg", rail), a.fold, S.page, { at: z.fold }); appear([one(".srcap", rail)], 60);
     const pn = $("#panel");
     if (z.reader.width && a.reader?.width) {
       run(pn, [{ clipPath: inset(a.reader, z.reader, 22), opacity: 0 }, { opacity: 1, offset: .25 }, { clipPath: inset(z.reader, z.reader, 22), opacity: 1 }], S.page);
@@ -34,7 +34,7 @@
       run(c, [{ clipPath: inset(blob && c.dataset.pid === id ? blob : s.btn, t.card, 24), opacity: 0 }, { opacity: 1, offset: .2 }, { clipPath: inset(t.card, t.card, 22), opacity: 1 }], S.page);
       if (seen(t.pic, z.box)) {      // the ring turns into the picture of the printer
         Object.assign(s.node.style, { position: "absolute", left: px(s.ring.left), top: px(s.ring.top), width: px(s.ring.width), height: px(s.ring.height) }); fx.append(s.node);
-        run(s.node, [{ transformOrigin: "0 0", transform: "none", opacity: 1 }, { opacity: 1, offset: .3 }, { transformOrigin: "0 0", transform: motion.shift(s.ring, t.pic), opacity: 0 }], S.fly, { fill: "both", delay: i * 26 });
+        run(s.node, [{ transform: "none", opacity: 1 }, { opacity: 1, offset: .3 }, { transform: motion.shift(s.ring, t.pic), opacity: 0 }], S.fly, { fill: "both", delay: i * 26 });
         run(one(PIC, c), [{ opacity: 0, transform: "scale(.7)" }, { opacity: 1, transform: "none" }], S.open, { delay: 110 + i * 26 });
       }
       all(COLOR, c).filter((x) => x.getClientRects().length).slice(0, s.dots.length).forEach((x, k) => { if (seen(t.colors[k], z.box)) fly(x, s.dots[k], S.fly, { delay: i * 26 + k * 24, at: t.colors[k] }); });
