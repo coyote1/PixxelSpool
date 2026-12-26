@@ -56,9 +56,11 @@ function drawShopKpis() {
   box.classList.toggle("bare", !!ordData && !ordData.orders.length && !n && !goods.length && !+b.budget && !+b.spent && !cr && !pend);
   // "Scan delivery": one order on its way starts right away, of several a menu lets you choose
   const gs = ordGroups(), sc = $("#shopScan"), name = (g) => { const p = g.items[0]; return p.order_date ? L("Order of {0}", dateShort(p.order_date)) : L("Marked as ordered"); };
+  // two orders of one day: what is still to come and the sum tell them apart
+  const twin = new Set(gs.map(name)).size < gs.length, about = (g) => { const k = g.items.reduce((a, x) => a + (x.qty || 1), 0), sum = g.items[0].order_total; return [Lp(k, "{0} spool", "{0} spools"), sum != null ? money(sum) : ""].filter(Boolean).join(" · "); };
   sc.hidden = !gs.length;
   setHtml(sc, !gs.length ? "" : gs.length === 1 ? `<button type="button" data-scan="0">${icon("scan")}<span>${L("Scan delivery")}</span></button>`
-    : `<button type="button" class="morebtn" aria-haspopup="menu">${icon("scan")}<span>${L("Scan delivery")}</span></button><div class="menu" role="menu" hidden>${gs.map((g, i) => `<button type="button" role="menuitem" data-scan="${i}">${esc(name(g))}</button>`).join("")}</div>`);
+    : `<button type="button" class="morebtn" aria-haspopup="menu">${icon("scan")}<span>${L("Scan delivery")}</span></button><div class="menu" role="menu" hidden>${gs.map((g, i) => `<button type="button" role="menuitem" data-scan="${i}">${esc(name(g))}${twin ? `<small class="sub">${esc(about(g))}</small>` : ""}</button>`).join("")}</div>`);
   sc.querySelectorAll("[data-scan]").forEach((x) => (x.onclick = () => { const g = ordGroups()[+x.dataset.scan]; if (g) startDelivery(g.id, "", name(g)); }));
 }
 // "Underway": a single order opens, of several the running orders come into view and light up
