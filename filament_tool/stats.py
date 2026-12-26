@@ -446,6 +446,14 @@ def prints_of(conn: sqlite3.Connection, month: str, printer: str = "", frm: str 
     return [_print(conn, r) for r in conn.execute("SELECT * FROM prints WHERE substr(ts, 1, 7) = ?" + w + " ORDER BY ts DESC, id DESC", (month, *a)).fetchall()]
 
 
+def cut_of(r) -> list:
+    """The numbers of the objects skipped in a recorded print, [] when not known (only how many)."""
+    try:
+        return sorted(int(x) for x in json.loads(r["cut"] or "{}"))
+    except (TypeError, ValueError):
+        return []
+
+
 def _print(conn: sqlite3.Connection, r) -> dict:
     """A recorded print as the lists and its card show it."""
     p = {k: r[k] for k in ("id", "ts", "name", "state", "grams", "cost", "project", "note", "printer", "skipped", "kwh", "power_cost")}
@@ -453,6 +461,7 @@ def _print(conn: sqlite3.Connection, r) -> dict:
         p["detail"] = _named(conn, json.loads(r["detail"] or "[]"))
     except ValueError:
         p["detail"] = []
+    p["cut"] = cut_of(r)
     p["thumb"] = thumb_file(dict(r)) is not None      # STA-10: the plate picture, like the list of recent prints
     p.update(_archived(dict(r)))
     p.update(_recolored(dict(r), p["detail"]))

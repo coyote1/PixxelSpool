@@ -136,14 +136,25 @@ function drawPrintSheet() {
     ${detList([
       detRow(L("Status"), p.state === "failed" ? `<span class="badge bad">${L("Not successful · cancelled")}</span>`
         : p.skipped ? `<span class="badge warn">${esc(L("Finished") + " · " + skipTxt(p))}</span>` : `<span class="badge ok">${L("Finished")}</span>`),
+      p.archive && p.cut?.length ? detRow(L("Skipped"), "&nbsp;", { cls: "pskip" }) : "",
       `<div class="drow pprojrow"><dt>${L("Project")}</dt><dd><input data-pproj value="${esc(p.project || "")}" placeholder="${esc(L("e.g. Gift for Sam"))}" maxlength="80" autocomplete="off" aria-label="${esc(L("Project"))}"><button class="small" data-ps="project">${L("Save")}</button></dd></div>`,
       p.mark ? markRow(p.mark, p) : "",
     ])}
     ${rows.length ? `${p.skipped && p.note !== "hand" ? `<p class="sub dnote">${L("Objects were skipped: the amounts of the print file are too high. Weigh the print or correct the amounts.")}</p>` : ""}${p.note === "hand" ? `<p class="sub dnote">${p.state === "failed" ? L("The print was not successful: the amounts were entered by hand, e.g. the weighed leftovers.") : L("Amounts entered by hand.")}</p>` : p.note === "copy" ? `<p class="sub dnote">${L("The print file could not be read: amounts taken from an earlier print of the same file.")}</p>` : ""}${detList(fil)}`
       : `<p class="sub dnote">${esc(p.grams ? L("The amount is not split among the spools.") : L("No amounts were read from the print file, so usage and cost are unknown."))}</p>`}</div><div class="pssame"></div></div>`;
   drawSamePrints(); projPick(ps.el.querySelector("[data-pproj]"));
+  skippedParts(ps);
   if (p.archive) bind3d(ps.el.querySelector(".pshot"), ps, `api/archive/${p.archive}/toolpath?plate=${p.plate || 0}`, p.recolor);
   printLapse(ps);
+}
+// which objects were skipped: their names, and where they were on the plate
+async function skippedParts(ps) {
+  const p = ps.p, row = ps.el.querySelector(".pskip"); if (!row) return;
+  const d = p.parts ||= await api(`api/prints/${p.id}/skipped`).catch(() => null);
+  if (!row.isConnected) return;      // drawn again or closed meanwhile
+  if (!d?.names.length) return row.remove();
+  row.querySelector("dd").innerHTML = `<span>${esc(d.names.map((n, i) => n || L("Object {0}", d.cut[i])).join(", "))}</span>${d.pick ? `<span class="skipmap"><canvas role="img" aria-label="${esc(L("Build plate from above"))}"></canvas></span>` : ""}`;
+  const cv = row.querySelector("canvas"); if (cv) platePic(cv, `api/prints/${p.id}/skipped/pick`, (id) => d.cut.includes(id) ? ["warn", 255] : ["ink", 70], true);
 }
 // below: every print of the same file, when there is more than this one; a tap shows that one here
 function drawSamePrints() {

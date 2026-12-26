@@ -159,3 +159,8 @@
 @media (prefers-reduced-motion: reduce) { :is(.addon, .spno, .dtile, .amsdry)[data-tip]::after { translate: none; } }
 /* a print with its electricity: three tiles in one row */
 .printsheet .psinfo > .dtiles:has(> :nth-child(3):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* the objects skipped in this print: where they were on the plate */
+.dlist .drow.pskip > dd { gap: 12px; color: var(--warn-ink); }
+.pskip > dd > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.pskip .skipmap { flex: none; display: grid; padding: 7px; border-radius: 10px; background: var(--empty); }
+.pskip canvas { width: 92px; height: 60px; object-fit: contain; }

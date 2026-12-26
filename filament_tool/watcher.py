@@ -406,7 +406,7 @@ class Watcher(threading.Thread):
             self._seats[pid] = self._load_seats(pid, task, j.get("progress") or 0)[0] if prev is None else {}
             self._task[pid], self._run[pid], self._tags[pid] = task, run, {}
             self._skipped.pop(pid, None)
-        if st in BUSY + ENDS and j.get("skipped"):
+        if st in ("running", "pause", *ENDS) and j.get("skipped"):      # not while it prepares: perhaps still those of the print before
             self._skipped[pid] = max(self._skipped.get(pid, 0), j["skipped"])
         if st in BUSY and task:         # not yet said which print it is: what is known of the one before stays
             v = self.get_job(pid) or {}
@@ -875,7 +875,7 @@ class Watcher(threading.Thread):
                     if used:
                         energy.book(conn, r["id"], used)
                     if skipped:
-                        conn.execute("UPDATE prints SET skipped = ? WHERE id = ?", (skipped, r["id"]))
+                        conn.execute("UPDATE prints SET skipped = ?, cut = ? WHERE id = ?", (skipped, json.dumps((run or {}).get("cut") or {}), r["id"]))
             if new:
                 self._booked[pid] = (key, {"id": r["id"], "grams": r["grams"], "month": str(r["ts"])[:7]}, run)
                 try:

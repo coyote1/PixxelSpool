@@ -269,6 +269,39 @@ async function amsSlotMenu(b) {
     else toast(L({ reread: "The AMS reads the slot again.", load: "The printer loads the filament.", unload: "The printer unloads the filament.", slot_info: "Sent to the printer." }[act]));
   } catch (err) { toast(tr(err.message)); await loadPrinter(); }   // refused for good: the buttons go away
 }
+// a plate seen from above, painted from the picture of the print file that has each object in the colour of its number (red +
+// green * 256 + blue * 65536). look(number): [name of the CSS colour, opacity 0-255], nothing: left out. No picture: its box goes.
+// close: only the part of the plate with objects on it
+function platePic(cv, url, look, close = false) {
+  const im = new Image(); let ids = null;
+  const rgb = (name) => { const c = document.createElement("canvas").getContext("2d"); c.fillStyle = getComputedStyle(cv).getPropertyValue("--" + name).trim() || "#888"; return c.fillStyle.match(/\w\w/g).map((h) => parseInt(h, 16)); };
+  const paint = () => {
+    if (!ids) return;
+    const x = cv.getContext("2d"), img = x.createImageData(cv.width, cv.height), of = new Map();
+    for (let i = 0; i < ids.length; i++) {
+      const id = ids[i]; if (!id) continue;
+      if (!of.has(id)) { const l = look(id); of.set(id, l && [...rgb(l[0]).slice(0, 3), l[1]]); }
+      if (of.get(id)) img.data.set(of.get(id), i * 4);
+    }
+    x.putImageData(img, 0, 0);
+  };
+  im.onload = () => {
+    const c = document.createElement("canvas"), W = c.width = im.width, H = c.height = im.height;
+    const x = c.getContext("2d"); x.drawImage(im, 0, 0); const { data } = x.getImageData(0, 0, W, H);
+    const all = new Int32Array(W * H); let [x0, y0, x1, y1] = [W, H, -1, -1];
+    for (let i = 0; i < all.length; i++) {
+      const k = i * 4; if (!(all[i] = data[k + 3] > 200 ? data[k] + data[k + 1] * 256 + data[k + 2] * 65536 : 0)) continue;
+      const px = i % W, py = (i - px) / W; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py);
+    }
+    if (!close || x1 < 0) [x0, y0, x1, y1] = [0, 0, W - 1, H - 1];
+    cv.width = x1 - x0 + 1; cv.height = y1 - y0 + 1; ids = new Int32Array(cv.width * cv.height);
+    for (let y = 0; y < cv.height; y++) ids.set(all.subarray((y + y0) * W + x0, (y + y0) * W + x1 + 1), y * cv.width);
+    paint();
+  };
+  im.onerror = () => cv.parentElement?.remove();
+  im.src = url;
+  return { paint, ids: () => ids };
+}
 // skipping objects of the running print (skipparts.py): tapped on the plate seen from above (each object in the
 // colour of its id: red + green * 256 + blue * 65536) or in the list; what is skipped cannot be printed again
 async function skipDialog(pid) {
@@ -284,36 +317,15 @@ async function skipDialog(pid) {
       try { await api("api/printer/skip", { method: "POST", body: { printer: pid, print: d.print, ids: [...sel] } }); return true; }
       catch (err) { toast(tr(err.message)); return false; } } });
   const w = [...document.querySelectorAll(".skipdlg")].pop(), ok = w.querySelector("[data-dok]"), cv = w.querySelector(".skippic canvas");
-  let ids = null, src = null;
-  const paint = () => {      // the plate's picture: objects grey, chosen ones in the accent colour, skipped ones faint
-    if (!cv || !src) return;
-    const x = cv.getContext("2d"), img = x.createImageData(src.width, src.height), cs = getComputedStyle(w);
-    const hex = (v) => { const c = document.createElement("canvas").getContext("2d"); c.fillStyle = v; return c.fillStyle.match(/\w\w/g).map((h) => parseInt(h, 16)); };
-    const [acc, ink] = [hex(cs.getPropertyValue("--accent").trim() || "#3b6fe0"), hex(cs.getPropertyValue("--ink").trim() || "#222")];
-    for (let i = 0; i < ids.length; i++) {
-      const o = byId.get(ids[i]); if (!o) continue;
-      const c = sel.has(o.id) ? acc : ink, a = o.skipped ? 40 : sel.has(o.id) ? 255 : 120;
-      img.data.set([c[0], c[1], c[2], a], i * 4);
-    }
-    x.putImageData(img, 0, 0);
-  };
+  // the plate's picture: objects grey, chosen ones in the accent colour, skipped ones faint
+  const pic = cv && platePic(cv, `api/printer/objects/pick?printer=${encodeURIComponent(pid)}`, (id) => { const o = byId.get(id); return o && [sel.has(id) ? "accent" : "ink", o.skipped ? 40 : sel.has(id) ? 255 : 120]; });
   const left = d.objects.filter((o) => !o.skipped).length, all = w.querySelector(".skipall");
-  const sync = () => { ok.disabled = !sel.size || sel.size >= left; all.hidden = sel.size < left; ok.textContent = okText(sel.size); w.querySelectorAll("[data-skipobj]").forEach((c) => { if (!c.disabled) c.checked = sel.has(+c.dataset.skipobj); }); paint(); };
+  const sync = () => { ok.disabled = !sel.size || sel.size >= left; all.hidden = sel.size < left; ok.textContent = okText(sel.size); w.querySelectorAll("[data-skipobj]").forEach((c) => { if (!c.disabled) c.checked = sel.has(+c.dataset.skipobj); }); pic?.paint(); };
   const toggle = (id) => { const o = byId.get(id); if (!o || o.skipped) return; sel.has(id) ? sel.delete(id) : sel.add(id); sync(); };
   w.querySelectorAll("[data-skipobj]").forEach((c) => (c.onchange = () => toggle(+c.dataset.skipobj)));
   if (cv) {
-    const im = new Image();
-    im.onload = () => {
-      const c = document.createElement("canvas"); c.width = im.width; c.height = im.height;
-      const x = c.getContext("2d"); x.drawImage(im, 0, 0); src = x.getImageData(0, 0, im.width, im.height);
-      ids = new Int32Array(im.width * im.height);
-      for (let i = 0; i < ids.length; i++) { const k = i * 4; ids[i] = src.data[k + 3] > 200 ? src.data[k] + src.data[k + 1] * 256 + src.data[k + 2] * 65536 : 0; }
-      cv.width = im.width; cv.height = im.height; paint();
-    };
-    im.onerror = () => cv.parentElement.remove();
-    im.src = `api/printer/objects/pick?printer=${encodeURIComponent(pid)}`;
     cv.onclick = (e) => {
-      if (!ids) return;
+      const ids = pic.ids(); if (!ids) return;
       const r = cv.getBoundingClientRect(), px = Math.floor((e.clientX - r.left) / r.width * cv.width), py = Math.floor((e.clientY - r.top) / r.height * cv.height);
       // the object at the tap, or the nearest one within a few pixels (small parts are hard to hit)
       for (let rad = 0; rad <= 12; rad += 3) for (let dy = -rad; dy <= rad; dy += 3 || 1) for (let dx = -rad; dx <= rad; dx += 3 || 1) {

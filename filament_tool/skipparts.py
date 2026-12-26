@@ -121,6 +121,22 @@ def objects(t) -> dict:
             "objects": [{**o, "skipped": o["skipped"] or o["id"] in done} for o in d["objects"]]}
 
 
+def recorded(sha: str, plate: int, cut: list) -> dict:
+    """{"cut": the objects skipped in a recorded print that its archived file knows, "names": theirs, "pick": the picture of its
+    plate or None}."""
+    from . import archive
+    f = archive.path(sha)
+    try:
+        with zipfile.ZipFile(f) as z:
+            d = _read(z, plate)
+    except Exception as e:      # removed meanwhile, unreadable
+        log.info("Objects of a recorded print: %s", type(e).__name__)
+        return {"cut": [], "names": [], "pick": None}
+    names = {o["id"]: o["name"] for o in d["objects"]}
+    known = [i for i in cut if i in names]
+    return {"cut": known, "names": [names[i] for i in known], "pick": d["pick"] if known else None}
+
+
 def pick(t) -> Optional[bytes]:
     jb = bambu.job(t.snapshot())
     return _file(t, jb)["pick"] if jb["state"] in BUSY else None

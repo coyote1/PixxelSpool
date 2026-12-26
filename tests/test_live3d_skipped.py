@@ -2,9 +2,9 @@
 an object is missing, also after a restart."""
 import json
 import struct
-from helper import begin, clear, done, ok, print_file, printer, step, tray, unit, watcher
-from filament_tool import archive, bambu, toolpath
-from filament_tool.api import machines
+from helper import begin, clear, done, ok, print_file, printer, prints, step, tray, unit, watcher
+from filament_tool import archive, bambu, db, stats, toolpath
+from filament_tool.api import machines, prints as history
 
 
 def part(i, *body):
@@ -65,6 +65,26 @@ p._changed()
 ok("a skipped object alone is news", len(seen) == 1, seen)
 p.on_change = changed
 
+# the history says which ones they were
+named = archive.path(archive.keep(print_file(plate_extra='<object identify_id="9" name="Lid" skipped="false"/><object identify_id="8" name="Box" skipped="false"/>'
+                                             '<object identify_id="5" name="Foot" skipped="false"/>', files={"Metadata/pick_1.png": b"picture"}).getvalue(), "y.gcode.3mf"))
+p.archived["sha"] = named.stem
+runs(p, w, 9, [9, 8, 7])
 runs(p, w, 20, state="FINISH")
+r = prints()[0]
+ok("recorded with the print", (r["skipped"], json.loads(r["cut"])) == (3, before | {"7": 9}), dict(r))
+with db.session() as c:
+    seen = stats.history(c)["prints"][0]
+got = history.print_skipped(r["id"])
+ok("their names", seen["cut"] == [7, 8, 9] and got == {"cut": [8, 9], "names": ["Box", "Lid"], "pick": True}, (seen["cut"], got))
+ok("the plate to show them on", history.print_skipped_pick(r["id"]).body == b"picture")
+named.unlink()
+ok("the file is gone: nothing to tell", history.print_skipped(r["id"]) == {"cut": [], "names": [], "pick": False} and history.print_skipped_pick(r["id"]).status_code == 404)
+with db.session(write=True) as c:
+    c.execute("UPDATE prints SET cut = NULL")
+    ok("a print from before this was noted", stats.history(c)["prints"][0]["cut"] == [] and history.print_skipped(r["id"])["names"] == [])
 ok("the same file again starts whole", runs(p, w, 0, [], "PREPARE") == {} and runs(p, w, 1) == {})
+for layer, gone, st in ((0, [9], "PREPARE"), (3, [], "RUNNING"), (20, [], "FINISH")):
+    runs(p, w, layer, gone, st, subtask_id="78", subtask_name="z")
+ok("... and is not said to have skipped what the one before had", not next(x for x in prints() if x["name"] == "z")["skipped"], [dict(x) for x in prints()])
 done()

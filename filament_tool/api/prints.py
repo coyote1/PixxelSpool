@@ -5,9 +5,9 @@ import logging
 import time
 import zipfile
 
-from starlette.responses import FileResponse, JSONResponse
+from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import archive, bambu, db, jobnames, logic, marks, notices, printerfiles, stats
+from .. import archive, bambu, db, jobnames, logic, marks, notices, printerfiles, skipparts, stats
 from ..live import broadcast, printers
 from ..web import Body, Query, Router
 from . import printfiles
@@ -228,6 +228,29 @@ def print_thumb(print_id: int, big: int = 0):
     if not p:
         return JSONResponse({"detail": "No picture"}, status_code=404)
     return FileResponse(p, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
+
+
+def _skipped(print_id: int) -> dict:
+    with db.session() as conn:
+        r = conn.execute("SELECT archive, plate, cut FROM prints WHERE id = ?", (print_id,)).fetchone()
+    cut = stats.cut_of(r) if r else []
+    return skipparts.recorded(r["archive"], r["plate"] or 1, cut) if cut else {"cut": [], "names": [], "pick": None}
+
+
+@router.get("/api/prints/{print_id}/skipped")
+def print_skipped(print_id: int):
+    """Which objects were skipped in a recorded print: {"names", "cut": their numbers, "pick": there is a picture to show them on}."""
+    d = _skipped(print_id)
+    return {**d, "pick": bool(d["pick"])}
+
+
+@router.get("/api/prints/{print_id}/skipped/pick")
+def print_skipped_pick(print_id: int):
+    """The plate of a recorded print from above, each object in the colour of its number (skipparts.py)."""
+    png = _skipped(print_id)["pick"]
+    if not png:
+        return JSONResponse({"detail": "No picture"}, status_code=404)
+    return Response(png, media_type="image/png", headers={"Cache-Control": "private, max-age=86400"})
 
 
 @router.get("/api/prints/list")

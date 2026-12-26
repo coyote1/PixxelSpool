@@ -1036,6 +1036,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE prints ADD COLUMN plate INTEGER")
     if "skipped" not in pcols:          # objects skipped on the printer during the print (its amounts are too high then)
         conn.execute("ALTER TABLE prints ADD COLUMN skipped INTEGER")
+    if "cut" not in pcols:              # which ones (watcher.cut): {number in the print file: the layer it was at}
+        conn.execute("ALTER TABLE prints ADD COLUMN cut TEXT")
     if "kwh" not in pcols:              # electricity from the printer's plug (energy.py), with the price of that day
         conn.execute("ALTER TABLE prints ADD COLUMN kwh REAL")
         conn.execute("ALTER TABLE prints ADD COLUMN power_cost REAL")
