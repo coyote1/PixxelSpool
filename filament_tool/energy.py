@@ -33,7 +33,7 @@ def meters(states: list) -> list:
     for st in states:
         a = st.get("attributes") or {}
         if st["entity_id"].startswith("sensor.") and a.get("unit_of_measurement") in UNITS and a.get("device_class") == "energy":
-            out.append({"entity": st["entity_id"], "name": a.get("friendly_name") or st["entity_id"], "state": st.get("state"),
+            out.append({"entity": st["entity_id"], "name": str(a.get("friendly_name") or st["entity_id"]), "state": st.get("state"),
                         "unit": a["unit_of_measurement"]})
     return sorted(out, key=lambda x: x["name"].lower())
 

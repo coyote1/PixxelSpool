@@ -121,6 +121,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Steckdose ausschalten** fragt auch direkt nach dem Start eines Drucks nach.
 - **Falscher Zugangscode:** Beim Einrichten eines Druckers steht jetzt genau das da.
 - **Taster am Drucker** gehen wieder, nachdem Home Assistant ohne Vorwarnung ausgefallen war, etwa nach einem Stromausfall.
+- **Home Assistant:** Ein Schalter oder Sensor, dessen Name nur eine Zahl ist, legt Klima, Steckdosen und Zähler nicht mehr lahm.
 - **Virtueller Drucker:** Eine beschädigt angekommene Datei kommt nicht mehr in die Warteschlange.
 - **Zwei Geräte gleichzeitig:** Was du auf dem einen änderst, überschreibt nicht mehr, was auf dem anderen gespeichert wurde: beim Tauschen und Aufräumen, bei Lagern, Bestellungen, Einkäufen, Reklamationen, Lieferanten, eigenen Marken, Tags, Ersatzteilen, Verbrauch, Sensoren und Steckdosen.
 - **Rollen von Hand verschieben:** Wird eine Rolle inzwischen auf einem anderen Gerät bewegt, entfällt der geplante Tausch mit ihr, und PixxelSpool sagt es. Bisher konnte die andere Rolle in der Reserve landen.

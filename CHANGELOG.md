@@ -121,6 +121,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Switching off the plug** also asks right after a print was started.
 - **Wrong access code:** setting up a printer now says exactly that.
 - **Buttons at the printer** work again after Home Assistant went away without a warning, for example in a power cut.
+- **Home Assistant:** a switch or sensor whose name is only a number no longer brings climate, plugs and meters to a halt.
 - **Virtual printer:** a file that arrives damaged no longer goes into the print queue.
 - **Two devices at once:** what you change on one no longer overwrites what was saved on the other: when swapping and tidying up, for storages, orders, purchases, complaints, suppliers, own lines, tags, spare parts, usage, sensors and plugs.
 - **Moving spools by hand:** when a spool is moved on another device meanwhile, a planned swap with it is dropped and you are told. Before, the other spool could end up in the reserve.

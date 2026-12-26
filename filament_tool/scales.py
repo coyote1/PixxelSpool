@@ -60,7 +60,7 @@ PENDING_S = 5 * 60       # a weight that waits can still be taken this long afte
 UNDO_S = 15 * 60        # a weight taken can be undone this long (as long as nothing else changed the spool)
 
 _lock = threading.RLock()
-_st: dict = {}          # scale id -> {"empty_since", "printed_at", "order", "watch_until", "why", "told", "unloaded_at",
+_st: dict = {}          # scale id -> {"empty_since", "printed_at", "order", "watch_until", "why", "told", "unloaded_at", "there_at" (last seen hanging),
                         #   "scan_at", "pending" (a weight not taken yet), "kept" (one the user did not want), "undo"} (not saved)
 _last: dict = {}        # spool id -> when a scale last wrote a history entry for it
 # set by api/readers.py
@@ -449,6 +449,7 @@ def arrived(r: dict, uid: str, tag: dict, grams) -> dict:
         if on.get("spool") and on["spool"] != sid:      # swapped faster than the empty scale was noticed
             _taken_off(r)
         _state(r["id"]).pop("cleared", None)
+        _state(r["id"])["there_at"] = time.time()
         wireless_reader.keep(r, on={"uid": uid, "tray": tray, "spool": sid, "g": int(round(grams))})
         out = _hang(r, sid, grams, show=fresh) if sid else {"weigh": "no spool"}      # a new one: as soon as it is stored (heard)
     wireless_reader.changed()
@@ -478,6 +479,8 @@ def heard(r: dict, p: dict) -> dict:
             except logic.InventoryError as e:       # the spool was deleted meanwhile
                 log.info("Scale %s: %s", r["name"], e)
                 wireless_reader.keep(r, on=None)
+            if p.get("on") is True:
+                st["there_at"] = time.time()
         out = {}
         order = st.get("order")
         if order and order["state"] == "waiting":
@@ -516,7 +519,7 @@ def _follow(r: dict, st: dict, p: dict) -> None:
             if on or at:
                 st.pop("empty_since", None)
             return
-        st.setdefault("empty_since", now)
+        st["empty_since"] = min(now, st.get("empty_since", now))        # the clock was set back: from now on
         if now - st["empty_since"] >= (HOLDER_OFF_S if ld is False else OFF_S):
             if on:
                 _taken_off(r)
@@ -531,7 +534,7 @@ def _follow(r: dict, st: dict, p: dict) -> None:
     st.pop("empty_since", None)
     st.pop("cleared", None)
     g, uid = p.get("grams"), str(p.get("uid") or "").upper()
-    if at and on and on.get("spool") and on.get("seat") and (fed or now >= on["seat"]) and uid in ("", on.get("uid")):
+    if at and on and on.get("spool") and on.get("seat") and (fed or now >= on["seat"] or on["seat"] - now > max(SEATS)) and uid in ("", on.get("uid")):
         _to_printer(r, on["spool"])         # it stays, or the printer pulls on it already
         on = r.get("on")
     if p.get("steady") is not True or not valid(g):
@@ -608,7 +611,10 @@ def _taken_off(r: dict) -> None:
         mins = back_min(r)
         if mins:
             wireless_reader.keep(r, back=[b for b in r.get("back") or [] if b["spool"] != on["spool"]][-9:] + [{"spool": on["spool"], "until": int(time.time() + mins * 60)}])
-        on_off(on["spool"], mins * 60 or PENDING_S)
+        # the next one into an AMS slot, unless it hangs on another scale by now or went while this one was out of reach
+        elsewhere = any(x["id"] != r["id"] and (x.get("on") or {}).get("spool") == on["spool"] and wireless_reader.online(x["id"]) for x in wireless_reader.entries())
+        if not elsewhere and time.time() - _state(r["id"]).get("there_at", 0) < PENDING_S + OFF_S:
+            on_off(on["spool"], mins * 60 or PENDING_S)
     for k in ("why", "unloaded_at", "kept", "scan_at"):
         _state(r["id"]).pop(k, None)
     if p := _pending(r["id"]):      # weighed and put away: the question is still open for a while
