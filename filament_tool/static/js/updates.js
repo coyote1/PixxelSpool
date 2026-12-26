@@ -7,7 +7,7 @@ document.querySelectorAll("[data-upch]").forEach((b) => (b.onclick = async () =>
 async function loadUpdate() { try { updSt = await api("api/update"); } catch (e) { updSt = null; } drawUpdate(); drawOptSums(); if (overview) drawStats(); }
 async function updateAct(body, btn) {
   if (btn) { btn.disabled = true; btn.textContent = L("One moment …"); }
-  try { updSt = await api("api/update", { method: "POST", body }); } catch (e) { toast(tr(e.message)); }
+  try { updSt = await api("api/update", { method: "POST", body }); } catch (e) { toast(tr(e.message)); updSt = await api("api/update").catch(() => updSt); }      // started on another device: its progress
   drawUpdate(); drawOptSums();
 }
 async function waitForRestart(version) {
@@ -16,7 +16,8 @@ async function waitForRestart(version) {
   while (Date.now() - t0 < 180000) {
     try {
       const r = await fetch("api/update", { cache: "no-store" });
-      if (r.ok) { const d = await r.json(); if (!version || d.current === version) { location.reload(); return; } }
+      if (r.ok) { const d = await r.json(); if (!version || d.current === version || !d.job?.done) { location.reload(); return; }      // (another one: the new version did not start, guard.py)
+      }
     } catch (e) {}
     await new Promise((r) => setTimeout(r, 2000));
   }
