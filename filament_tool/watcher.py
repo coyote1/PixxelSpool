@@ -450,9 +450,11 @@ class Watcher(threading.Thread):
                 asked = h and h[4] and at - h[2] < HAND_S       # the push said already what the print waits for
                 new |= notices.add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn", push_too=not asked, printer=pid)
             elif st not in BUSY and prev in BUSY:       # cancelled, and the printer only says "idle"
-                last = self._last.get(pid) or {}
-                self._tried(pid, last.get("pct", 0) >= 1)
-                if last.get("pct", 0) >= 1 and time.monotonic() - last["at"] > TOGETHER:       # out of reach until now: perhaps it was finished
+                last, was = self._last.get(pid) or {}, self._run.get(pid)
+                far = last.get("pct", 0)
+                gap = far >= 1 and time.monotonic() - last["at"] > TOGETHER       # out of reach until now: perhaps it was finished
+                self._tried(pid, gap or (self._laid(was["at"], far) if was else far) >= 1)
+                if gap:
                     new |= self._end_unknown(self._task[pid], self._job_start.get(pid, ""), last["raw"], pn, self._used_by(pid))
                 self._save_seats(pid, False)
             # a separate check: it must not swallow the "failed" notice above
@@ -553,7 +555,9 @@ class Watcher(threading.Thread):
     def _closed(self, pid: str, task: str, name: str, st: str, progress: float, raw: str, pn: str, seen: bool, last: Optional[dict] = None) -> bool:
         """A print is over: book it, if it was seen running, and say so. last: see _missed."""
         rec, skipped = None, self._skipped.get(pid, 0)
-        self._tried(pid, st == "finish" or progress >= 1)
+        run = (last or {}).get("run") or self._runs.get(pid)
+        began = (self._laid(run["at"], progress) if run else progress) >= 1      # not while it still prepared, that counts as percent, too
+        self._tried(pid, st == "finish" or began)
         if seen:
             rec = self._record(pid, task, name, st, progress, raw, last, self._used_kwh.get(pid), skipped)
             self._used_kwh.pop(pid, None)
@@ -567,7 +571,7 @@ class Watcher(threading.Thread):
             if new and b:
                 self._bed.ended(pid, name, pn, task, bed)
             return new
-        if rec and progress >= 1:
+        if rec and began:
             # something was printed: the leftovers can be weighed and entered (a tap opens the print's amounts)
             g = round(rec["grams"] or 0)
             tpl = ("Print on {1} not finished: {0}. Weigh the leftovers and enter them?" if pn else "Print not finished: {0}. Weigh the leftovers and enter them?") \
