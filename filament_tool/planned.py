@@ -34,6 +34,7 @@ _stopped: dict = {}      # entry -> when an AMS still drying was last told to st
 _sent: dict = {}         # printer -> the planned print it was sent last
 _seen: dict = {}         # entry -> why it did not start yet, since it is due
 _dry_seen: dict = {}     # entry -> why its drying did not begin yet
+_in_view: dict = {}      # printer -> when it was last seen printing nothing, see _plates()
 _dry_off: dict = {}      # entry -> since when its AMS dries no more although its time is not over
 _stop = threading.Event()
 
@@ -71,7 +72,28 @@ def mark(pid: str) -> str:
 def said_empty(pid: str) -> bool:
     """Nothing was printed on it since the user said, for any planned print, that its build plate is empty."""
     m = mark(pid)
-    return bool(m) and (settings.load().get("plate_ok") or {}).get(pid) == m
+    return bool(m) and (settings.load().get("plate_ok") or {}).get(pid) == m and not _unseen(pid, _in_view.get(pid), time.time())
+
+
+def said(pid: str, m: str) -> None:
+    """The user says so now (m: mark())."""
+    _in_view[pid] = time.time()
+    settings.store_plate(pid, m)
+
+
+def _plates(now: float) -> None:
+    """Something prints on a printer, or may have while nobody looked (_unseen): what was said about its build plate is over. The
+    mark alone does not tell that when the same file is printed again: PixxelSpool sends prints without an id of their own."""
+    from .live import printers
+    ok = settings.load().get("plate_ok") or {}
+    for pid, t in list(printers.items()):
+        on = bool(t) and bambu.job(t.snapshot())["state"] in bambu.BUSY or module(pid)
+        if not on and not free(pid):        # out of sight, or a print is on its way to it
+            continue
+        if pid in ok and (on or _unseen(pid, _in_view.get(pid), now)):
+            settings.store_plate(pid, "")
+        if not on:
+            _in_view[pid] = now
 
 
 def free(pid: str) -> bool:
@@ -438,6 +460,10 @@ def tick() -> None:
             control.starting(pid)
         except Exception:
             log.exception("planned prints: %s", pid)
+    try:
+        _plates(time.time())
+    except Exception:
+        log.exception("planned prints, build plates")
     with db.session() as conn:
         rows = printqueue.planned(conn)
     now, told, begun, unseen = time.time(), False, set(), set()

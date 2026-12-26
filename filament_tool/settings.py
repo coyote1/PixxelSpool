@@ -602,11 +602,12 @@ STORES = ("us", "ca", "eu", "uk", "au", "jp", "kr", "asia", "mx")
 
 
 def store_plate(printer: str, mark: str) -> None:
-    """The user said that this printer's build plate is empty."""
+    """The user said that this printer's build plate is empty. mark "": that is over (planned._plates)."""
     with _lock:
         cur = load()
-        if mark and (cur.get("plate_ok") or {}).get(printer) != mark:
-            cur["plate_ok"] = {**(cur.get("plate_ok") or {}), printer: mark}
+        ok = cur.get("plate_ok") or {}
+        if ok.get(printer, "") != mark:
+            cur["plate_ok"] = {**{k: v for k, v in ok.items() if k != printer}, **({printer: mark} if mark else {})}
             _store(cur)
 
 
