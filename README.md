@@ -366,7 +366,8 @@ is enough as a weight.
   Assistant:** restore the backup Home Assistant made before the update. Your data stays when you go from 1.5 back to 1.4.
 - **Backups:** PixxelSpool backs up before every update and every night at 3:30 (kept 30 days, adjustable). **Options › System › Backup**
   downloads everything as a ZIP (optionally encrypted) or restores one, also to move to a new device; **Network
-  backup** uploads to an SMB share or FTP/FTPS server. Print archive, print pictures and paired readers are
+  backup** uploads to an SMB share or FTP/FTPS server. With FTPS PixxelSpool remembers the server: if another one answers,
+  it gets neither the password nor the backup, and you are asked. Print archive, print pictures and paired readers are
   not part of these backups: after moving, pair your readers again.
 
 | Platform | Data folder |

@@ -380,7 +380,8 @@ ungeöffnete 1-kg-Packung Zucker oder Mehl.
 - **Sicherungen:** PixxelSpool sichert vor jedem Update und jede Nacht um 3:30 Uhr (30 Tage aufbewahrt, einstellbar).
   **Optionen › System › Sicherung** lädt alles als ZIP herunter (auf Wunsch verschlüsselt) oder spielt eine Sicherung zurück,
   auch für den Umzug auf ein neues Gerät; die **Sicherung im Netzwerk** lädt auf eine SMB-Freigabe oder einen
-  FTP/FTPS-Server hoch. Druckarchiv, Druckbilder und gekoppelte Leser sind in diesen Sicherungen nicht enthalten: Nach einem
+  FTP/FTPS-Server hoch. Bei FTPS merkt sich PixxelSpool den Server: Antwortet ein anderer, bekommt er weder Kennwort noch
+  Sicherung, und du wirst gefragt. Druckarchiv, Druckbilder und gekoppelte Leser sind in diesen Sicherungen nicht enthalten: Nach einem
   Umzug koppelst du die Leser neu.
 
 | Plattform | Datenordner |
