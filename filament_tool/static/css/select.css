@@ -37,10 +37,10 @@ body.selecting #storage [data-spool] { cursor: copy; }
 #panel .msg { padding: 12px 14px; border-radius: 16px; line-height: 1.4; }
 /* the dot of the AMS sits beside the code, not on the name */
 @media (max-width: 700px) { .cabnarrow .slot.ams::before { inset: 5px 5px auto auto; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); } .cabnarrow .slot.ams.unscanned::after { right: 15px; } }
-/* narrow tiles on a tablet, beside an open card: the label lay on the number, the dot is enough */
+/* narrow tiles on a tablet, beside an open card: the label lay on the number, the dot is enough
+   (a class from fitCabs, no container query: with one on these tiles Chrome 156 crashed when the page changed its width) */
 @media (min-width: 700.02px) {
-  .cabnarrow .slot.ams { container-type: inline-size; }
-  @container (max-width: 66px) { .cabnarrow .slot.ams::before { content: ""; width: 7px; height: 7px; padding: 0; border-radius: 50%; inset: 6px 6px auto auto; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); } }
+  .cabnarrow.amsdot .slot.ams::before { content: ""; width: 7px; height: 7px; padding: 0; border-radius: 50%; inset: 6px 6px auto auto; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); }
 }
 /* while a page loads for the first time: quiet shapes where its parts will be. They only show when it takes a moment */
 .skel { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; opacity: 0; animation: skelin .4s ease .25s forwards; }

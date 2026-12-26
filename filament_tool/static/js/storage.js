@@ -70,7 +70,7 @@ function cabGrid(c, slots, dv, attrs = "") {
   const old = attrs ? document.getElementById("cab-" + c.key) : null, was = !old ? [] : old.matches(".grid") ? [old] : [...old.children];
   const kept = (el, names) => names.filter((n) => el?.classList.contains(n)).map((n) => " " + n).join("");
   const gridSt = `--cols: ${c.per_row}; --half: ${half};`, grid = (i) => { const gw = was[i]?.style.getPropertyValue("--gw");
-    return `class="grid ${wide ? "cabwide" : "cabnarrow"}${kept(was[i], ["tight", "nonum", "nocode"])}" style="${gridSt}${gw ? ` --gw: ${gw};` : ""}"`; };
+    return `class="grid ${wide ? "cabwide" : "cabnarrow"}${kept(was[i], ["tight", "nonum", "nocode", "amsdot"])}" style="${gridSt}${gw ? ` --gw: ${gw};` : ""}"`; };
   return beside
     ? `<div ${attrs} class="cabbeside${kept(old, ["stack"])}" style="${gridSt}">` +
       `<div ${grid(0)}>${zone(1, c.lower_from - 1, " uphead")}${rowsHtml(rows.filter((r) => r < c.lower_from))}</div>` +
@@ -255,7 +255,7 @@ function fitCabs() {
     b.classList.toggle("stack", NARROW_STORAGE.matches || ((w - 28) / 2 - 28 - 5 * cols) / cols < 84);
   });
   const grids = [...document.querySelectorAll("#cabs .grid:not(.oldshelf)")], measured = grids.map((g) => ({ g, w: g.clientWidth, cols: +g.style.getPropertyValue("--cols") || 1 }));
-  for (const { g, w, cols } of measured) if (NARROW_STORAGE.matches || w) g.classList.toggle("tight", !NARROW_STORAGE.matches && (w - 28) / cols < 64);
+  for (const { g, w, cols } of measured) if (NARROW_STORAGE.matches || w) { const tile = (w - 28) / cols; g.classList.toggle("tight", !NARROW_STORAGE.matches && tile < 64); g.classList.toggle("amsdot", tile <= 81); }
   // the tiles' height is calculated from the width of the grid (style.css): Safari does not update it by itself
   for (const { g, w } of measured) if (w && g.style.getPropertyValue("--gw") !== w + "px") g.style.setProperty("--gw", w + "px");
   fitNums(measured);
