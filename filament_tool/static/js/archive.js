@@ -63,8 +63,8 @@ function drawPriceChart() {
 // print archive (archive.py): the files of recorded prints, to print them again or open them in Bambu Studio
 let arcData = null;
 const fileStem = (n) => String(n || "").replace(/(\.gcode)?\.3mf$/i, "");
-const fmtSize = (b) => b >= 2 ** 30 ? L("{0} GB", (b / 2 ** 30).toLocaleString(LOCALE, { maximumFractionDigits: 1 }))
-  : b >= 2 ** 20 ? L("{0} MB", Math.round(b / 2 ** 20).toLocaleString(LOCALE)) : L("{0} KB", Math.max(1, Math.round((b || 0) / 2 ** 10)).toLocaleString(LOCALE));
+const fmtSize = (b) => b >= 2 ** 30 ? L("{0} GB", (b / 2 ** 30).toLocaleString(NUMLOC(), { maximumFractionDigits: 1 }))
+  : b >= 2 ** 20 ? L("{0} MB", Math.round(b / 2 ** 20).toLocaleString(NUMLOC())) : L("{0} KB", Math.max(1, Math.round((b || 0) / 2 ** 10)).toLocaleString(NUMLOC()));
 async function loadArchive() {
   const mine = inTurn(loadArchive);
   try { const d = await api("api/archive"); if (!mine()) return; arcData = d; prnFail.files = ""; setPrintTags(d.tags); }
