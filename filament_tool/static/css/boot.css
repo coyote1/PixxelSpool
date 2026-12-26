@@ -2,7 +2,7 @@
    to its place in the header while the page opens behind it.
    Safari only moves on its own what has no delay and names its first and last picture: so each movement stands still at first, instead of waiting */
 #boot { position: fixed; inset: 0; z-index: 960; display: grid; place-items: center; overflow: hidden; pointer-events: none; visibility: hidden; }
-body.booting > #boot, #boot:is(.fly, .fade) { visibility: visible; } body.booting > #boot { pointer-events: auto; } #boot.fly { z-index: 60; } body.drawn .bootbg { opacity: .999; }      /* a hint of the page: so it is put together before the flight, not at its start */
+body.booting > #boot, #boot:is(.fly, .fade) { visibility: visible; } body.booting > #boot { pointer-events: auto; } body.drawn .bootbg { opacity: .999; }      /* a hint of the page: so it is put together before the flight, not at its start */
 #boot .bootbg { position: absolute; inset: 0; background: var(--bg, #fff); }
 #boot .bootbg::before { content: ""; position: absolute; inset: 0; background: radial-gradient(60vmax 44vmax at 0 0, var(--lg-wash1), transparent 70%), radial-gradient(70vmax 50vmax at 100% 100%, var(--lg-wash2), transparent 70%); }
 #boot .bootbox { position: relative; display: grid; justify-items: center; gap: 20px; margin-top: -3vh; }

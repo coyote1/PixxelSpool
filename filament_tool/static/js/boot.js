@@ -28,10 +28,11 @@ function bootDone() {
   if (boot._done) return;
   boot._done = true;
   const roll = boot.querySelector(".bootroll svg"), wind = roll.getAnimations?.().find((a) => a.animationName === "bootwind");
-  const still = () => calmOn() || document.hidden || !wind, page = motion.C.page, leave = 130;
+  const still = () => calmOn() || document.hidden || !wind, page = motion.C.page, leave = 130, lead = 220;      // lead: so long before anything moves the browser is told all of it, to have the time to take it in
   // without the flight: icon and word go before the page behind them is there
+  const plain = () => { for (const el of layers) el.style.willChange = ""; };
   const fade = () => {
-    boot.classList.add("fade"); body.classList.remove("booting", "drawn"); setTimeout(() => boot.remove(), document.hidden ? 0 : 600);
+    plain(); boot.classList.add("fade"); body.classList.remove("booting", "drawn"); setTimeout(() => boot.remove(), document.hidden ? 0 : 600);
     if (!boot.animate) return;
     bootMove(boot.querySelector(".bootbox"), { opacity: 1 }, { opacity: 0 }, { duration: 140 }, 100);
     bootMove(boot, { opacity: 1 }, { opacity: 0 }, { duration: 300 }, 100).onfinish = () => boot.remove();
@@ -46,28 +47,31 @@ function bootDone() {
     if (word) move(word, { opacity: 0, transform: "translateX(-14px)" }, { opacity: 1, transform: "translateX(0px)" }, { duration: 380, easing: page.easing }, page.duration * .42).onfinish = (e) => e.target.cancel();
     move(boot.querySelector(".bootglow"), { opacity: .5 }, { opacity: 0 }, { duration: 220 });
     move(boot.querySelector(".bootbg"), { opacity: .999 }, { opacity: 0 }, { duration: 320 });
-    bootOpen(page, move);
-    const down = () => { body.classList.remove("landing"); boot.remove(); };
+    for (const [el, t, i] of parts) move(el, { transform: t }, { transform: "translate(0px,0px)" }, { duration: page.duration + 90, easing: page.easing }, i * 35).onfinish = (e) => e.target.cancel();
+    const down = () => { body.classList.remove("landing"); boot.remove(); setTimeout(plain, 300); };
     move(badge, { transform: "translate(0px,0px) scale(1,1)" }, { transform: motion.shift(badge.getBoundingClientRect(), to) }, page).finished.then(down, down);
   };
   body.classList.add("drawn");
+  // all that will move gets its own layer now, while the spool still turns: built at the takeoff, half of the flight was over before Safari showed it
+  const parts = still() ? [] : bootParts(), layers = [...parts.map(([el]) => el), $("header h1"), ...boot.querySelectorAll(".booticon, .bootname, .bootglow, .bootbg")].filter(Boolean);
+  for (const el of layers) el.style.willChange = "transform, opacity";
   let start = () => {
     start = () => {};
     if (still()) return fade();
     // the data can be there at once: the spool still rolls in all the way and makes its turn, counted from when it was first seen
-    const born = now() - wind.currentTime, t = now() - born, from = Math.max(t, WIND.rolled), rest = bootRest(from, Math.max(t, BOOT_MS) + leave + page.duration - from);
+    const born = now() - wind.currentTime, t = now() - born, from = Math.max(t, WIND.rolled), rest = bootRest(from, Math.max(t + lead, BOOT_MS) + leave + page.duration - from);
     roll.style.animationName = "bootturn";
     roll.animate([{ transform: `rotate(${rest.from}deg)` }, { transform: "rotate(-360deg)" }], { duration: rest.ms, delay: from - t, easing: rest.easing, fill: "forwards" }).startTime = born + t;
     const land = born + from + rest.ms;
-    setTimeout(() => go(land), Math.max(0, land - page.duration - leave - now()));
+    setTimeout(() => go(land), Math.max(0, land - page.duration - leave - lead - now()));
   };
-  requestAnimationFrame(() => setTimeout(() => start())); setTimeout(() => start(), document.hidden ? 0 : 400);      // once the page is drawn (nobody draws a page that is not seen)
+  // once the page is drawn and its pictures come evenly again (nobody draws a page that is not seen)
+  let last = 0, even = 0; const look = (t) => { even = last && t - last < 40 ? even + 1 : 0; last = t; if (even > 2) start(); else requestAnimationFrame(look); };
+  requestAnimationFrame(look); setTimeout(() => start(), document.hidden ? 0 : 500);
 }
 // the page settles into place, part after part: the strip from its side, the bars of the phone from below, the rest upwards
-function bootOpen(s, move) {
-  const from = (el, t, i = 0) => { if (el?.checkVisibility?.()) move(el, { transform: t }, { transform: "translate(0px,0px)" }, { duration: s.duration + 90, easing: s.easing }, i * 35).onfinish = (e) => e.target.cancel(); };
-  const parts = [...$("#" + view)?.children || []].filter((el) => { const r = el.getBoundingClientRect(); return r.height && r.top < innerHeight; });
-  from($("#strip"), "translate(-40px,0px)");
-  from($("#stripbar"), "translate(0px,90px)"); from($("#tabbar"), "translate(0px,110px)", 1);
-  parts.forEach((el, i) => from(el, `translate(0px,${26 + i * 8}px)`, i));
+function bootParts() {
+  const seen = [...$("#" + view)?.children || []].filter((el) => { const r = el.getBoundingClientRect(); return r.height && r.top < innerHeight; });
+  return [[$("#strip"), "translate(-40px,0px)", 0], [$("#stripbar"), "translate(0px,90px)", 0], [$("#tabbar"), "translate(0px,110px)", 1],
+    ...seen.map((el, i) => [el, `translate(0px,${26 + i * 8}px)`, i])].filter(([el]) => el?.checkVisibility?.());
 }
