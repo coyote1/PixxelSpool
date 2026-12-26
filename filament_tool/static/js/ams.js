@@ -740,9 +740,11 @@ let amsAsking = false;
 // a question waits while another window is open, during the tour after the wizard and until the hint that follows it
 // (a new install sees its screen first, then the questions about the spools the AMS found)
 const busyForAsk = () => !!document.querySelector(".dlgwrap, .wnwrap, .spage, #tour") || document.body.classList.contains("hintdue");
+// asked again a little later, by one timer only: with a window open for hours every refresh added one of its own
+const askSoon = (f, ms) => { f.t ||= setTimeout(() => { f.t = 0; f(); }, ms); };
 async function askNewAmsSpools() {
   if (amsAsking || document.body.classList.contains("wizopen") || document.body.classList.contains("locked")) return;
-  if (busyForAsk()) { setTimeout(askNewAmsSpools, 3000); return; }   // another dialog first
+  if (busyForAsk()) { askSoon(askNewAmsSpools, 3000); return; }   // another dialog first
   let wizOpen = false; try { wizOpen = wiz.open; } catch (e) {}
   if (wizOpen || overview?.settings?.setup_done === false) return;
   let skipped = [];
@@ -769,13 +771,13 @@ async function askNewAmsSpools() {
     const ok = await ask(text, { block: true, title: L("New spool detected"), ok: m?.has_seed ? L("Link") : L("Add to storage"), cancel: L("Not now") });
     if (ok) await adoptTray(t);
     else skip();
-  } finally { amsAsking = false; setTimeout(askNewAmsSpools, 400); }   // several new spools: one after the other
+  } finally { amsAsking = false; askSoon(askNewAmsSpools, 400); }   // several new spools: one after the other
 }
 // a refill turned up in the AMS: it sits on a spool now. Ask once whether that spool came from the stock of empty spools.
 let refillAsking = false;
 async function askRefillAms() {
   if (refillAsking || amsAsking || document.body.classList.contains("wizopen") || document.body.classList.contains("locked")) return;
-  if (busyForAsk()) { setTimeout(askRefillAms, 3000); return; }
+  if (busyForAsk()) { askSoon(askRefillAms, 3000); return; }
   // any refill in the AMS (also one marked as refill while it was already there) is asked about once
   const sp = allSpools().find((x) => (x.refill_ask || x.is_refill) && x.ams_slot);
   if (!sp) return;
