@@ -16,6 +16,13 @@ from ..web import Router
 router = Router()
 
 
+def txt(v) -> str:
+    """SIC-3/OPT-10: a text cell starting like a formula (spaces and empty lines before it do not count) is shown as text
+    in Excel/Numbers."""
+    v = "" if v is None else str(v)
+    return "'" + v if v[:1] in ("\t", "\r") or v.lstrip()[:1] in ("=", "+", "-", "@") else v
+
+
 @router.get("/api/orders/export/{year}.zip")
 def orders_export(year: str):
     """The receipts of a year for your records: every invoice or receipt PDF (named by day, shop and number) and a
@@ -25,10 +32,6 @@ def orders_export(year: str):
         return JSONResponse({"error": "Not found"}, status_code=404)
     de = settings.decimal_sep() == ","
     num = (lambda v: "" if v is None else (f"{float(v):.2f}".replace(".", ",") if de else f"{float(v):.2f}"))
-
-    def txt(v) -> str:
-        v = "" if v is None else str(v)
-        return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
 
     def safe(v: str) -> str:
         return re.sub(r"\s+", " ", re.sub(r'[\\/:*?"<>|\x00-\x1f]', "", str(v or ""))).strip()[:60]
@@ -78,10 +81,6 @@ def api_export(what: str):
     """Spools or prints as a CSV file for Excel / Numbers (semicolon, decimal comma for German, UTF-8 with BOM)."""
     de = settings.decimal_sep() == ","     # OPT-9: the decimal separator from the options (then ";" between cells)
     num = (lambda v, n=2: "" if v is None else (f"{v:.{n}f}".replace(".", ",") if de else f"{v:.{n}f}"))
-
-    def txt(v) -> str:      # SIC-3/OPT-10: a text cell starting like a formula is shown as text in Excel/Numbers
-        v = "" if v is None else str(v)
-        return "'" + v if v[:1] in ("=", "+", "-", "@", "\t", "\r") else v
     out = io.StringIO()
     w = csv.writer(out, delimiter=";" if de or settings.load().get("country") in ("CH", "LI") else ",")
     lang = settings.lang()
