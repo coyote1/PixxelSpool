@@ -1445,6 +1445,7 @@ def summarize(state: dict) -> dict:
 
 WEIGHT_WAITS = (20, 40, 60, 120, 180, 300)    # seconds between attempts to read a print file (#188)
 MAP_FRESH = 300     # seconds: an ams_mapping older than this at the start of a print belongs to an earlier one
+SENT_FOR = 900      # seconds: a print of the name sent last that begins later came from elsewhere
 MOVE_WAIT = 1.0   # seconds to wait for a refusal of a move or of homing (they are not answered otherwise)
 
 
@@ -2169,7 +2170,9 @@ class BambuThread(threading.Thread):
                 other = True
             else:
                 other = False
-            if not self._was_active and pr.get("ams_mapping") and time.time() - self._map_at > MAP_FRESH \
+            # the answer to the start of this very print from here, then the printer was out of reach: still its own slots
+            own = self._sent and self._sent[0] == pr.get("subtask_name") and self._sent[2] <= self._map_at and time.time() - self._sent[2] <= SENT_FOR
+            if not self._was_active and pr.get("ams_mapping") and time.time() - self._map_at > MAP_FRESH and not own \
                     and (other or (pr.get("gcode_state") or "").lower() in ("prepare", "running", "pause")):
                 # sent once at the start of a print, so this one belongs to an earlier print (the new one was started
                 # on the printer itself): better none than the wrong slots
@@ -2212,7 +2215,7 @@ class BambuThread(threading.Thread):
             self._wtry = (None, 0, 0.0)
             self._used = set()
             self.total_min, self._sure, self._again = None, False, False
-            if self._sent and time.time() - self._sent[2] > 900:
+            if self._sent and time.time() - self._sent[2] > SENT_FOR:
                 self._sent = None       # that one is long over: the same name again came from elsewhere
             self.archived = None        # COD-3: the file of the last print is not this one's (same name, not archived)
         if not self._was_active or _task_id(pr):        # nothing said for a moment: the one before stays known, to tell the next one from it
