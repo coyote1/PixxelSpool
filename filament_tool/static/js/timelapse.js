@@ -309,7 +309,7 @@ async function removeArchived(sha, name) {
   if (!await askConfirm(L("Remove the print file of “{0}”? The print and its picture stay in the history.", name), { ok: L("Remove"), danger: true })) return;
   try { await api(`api/archive/${sha}`, { method: "DELETE" }); } catch (e) { toast(tr(e.message)); return; }
   toast(L("Removed")); loadArchive(); if (prnLogOpen()) loadPrnLog();
-  const ps = printSheet; if (ps?.p.archive === sha) { ps.p.archive = null; ps.same = null; ps.v3d?.dispose(); ps.v3d = ps.v3dEl = ps.v3dUrl = null; ps.d3 = false; drawPrintSheet(); }
+  const ps = printSheet; if (ps?.p.archive === sha) { ps.p.archive = null; ps.same = null; ps.v3d?.dispose(); ps.v3d = ps.v3dEl = ps.v3dUrl = null; ps.d3 = false; redrawPrintSheet(); }
 }
 function downloadArchived(sha) {
   const a = document.createElement("a"); a.href = `api/archive/${sha}/file`; a.download = ""; document.body.appendChild(a); a.click(); a.remove();

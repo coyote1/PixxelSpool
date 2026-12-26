@@ -206,7 +206,7 @@ $("#bbList").addEventListener("click", async (ev) => {
 });
 async function saveVp(body) {
   try { vpData = await api("api/vprinter", { method: "PUT", body }); drawVp(); }
-  catch (e) { toast(e.message); }
+  catch (e) { toast(e.message); if ("on" in body) for (const s of document.querySelectorAll("#vpon, [data-vpon]")) s.checked = !!vpData?.on; }      // not saved: the switch goes back
 }
 $("#vpon").onchange = () => saveVp({ on: $("#vpon").checked });
 $("#vpsetup").onclick = openVp;

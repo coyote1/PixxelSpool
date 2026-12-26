@@ -138,8 +138,8 @@ async function editOrderDialog(o, balance) {
 // shop invoices (PDF): read one, show what it changes, apply it (to an order, or as a past order with its spools)
 const invPlace = (s) => s.place === "in_use" ? L("In the AMS") : s.place === "empty" ? L("Empty") : s.place || "";
 async function invRead(file, order = "", paid = null) {
-  const buf = await file.arrayBuffer(), q = new URLSearchParams({ ...(order ? { order } : {}), ...(paid != null ? { paid } : {}) });
-  const res = await fetch(`api/invoice/read${q.size ? "?" + q : ""}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
+  const buf = await file.arrayBuffer(), q = String(new URLSearchParams({ ...(order ? { order } : {}), ...(paid != null ? { paid } : {}) }));
+  const res = await fetch(`api/invoice/read${q ? "?" + q : ""}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
   const d = await res.json().catch(() => ({}));
   if (res.status === 401 && d.login) { showLogin(); return new Promise(() => {}); }
   if (!res.ok) { const err = new Error(failText(res, d)); err.unreadable = INV_UNREADABLE.has(d.error || d.detail); err.buf = buf; throw err; }

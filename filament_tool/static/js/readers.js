@@ -303,7 +303,9 @@ async function drawWreaders() {
       ${nfc ? wrNote("bad", head, text + (test ? " " + L("To find the wire, press “Wiring test” on the reader’s page and move one wire after the other: it beeps at every dropout.") : ""), test ? `<a class="btn small" href="${page}" target="_blank" rel="noopener">${L("Open reader page")}</a>` : "") : ""}</li>`; };
   const listHtml = d.readers.length ? `<ul class="pklist wrlist">${d.readers.map((r) => r.kind === "clock" ? clockRow(r, when, fwLine(r)) : r.kind === "scale" ? scaleRow(r, when, fwLine(r)) : readerRow(r)).join("")}</ul>` : "";
   // only redraw what changed: live messages call this often, a redraw would close an open menu (see #50/#59)
-  const listChanged = $("#wrList").dataset.h !== listHtml;
+  // an open menu stays under the finger while a scale settles: the list catches up once it is closed
+  const other = $("#wrList").dataset.h !== listHtml, later = other && !!$("#wrList .menu[data-on]"), listChanged = other && !later;
+  clearTimeout(drawWreaders.t); if (later) drawWreaders.t = setTimeout(drawWreaders, 1000);
   if (listChanged) { $("#wrList").innerHTML = listHtml; $("#wrList").dataset.h = listHtml; }
   const box = $("#wrCode"), on = d.code_active && wrCodeShown;
   box.hidden = !on; $("#wrAuto").hidden = $("#wrActions").hidden = on;
