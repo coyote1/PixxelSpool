@@ -103,6 +103,8 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Weighed while the printer was out of reach:** part of the finished print no longer comes off a second time.
 - **Deleting a spool while it prints:** the print is no longer booked on the next new spool.
 - **The same file started again,** this time from another slot: the print is booked on the spool that really printed.
+- **The same file started on two printers at the same moment:** both prints are booked, one used to be missing.
+- **A1 out of reach right after the start:** the print still comes off the right spool.
 - **H2 with two external spools:** what is printed from the left one comes off its spool.
 - **Small amounts** now come off the spool. A few tenths of a gram per print used to get lost in rounding.
 - **Weighed amounts** of a failed print come off the spool exactly as entered.
@@ -114,7 +116,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Model of a printer:** its serial number decides, so an H2C is no longer shown as “H2C H2D”.
 - **Commands the printer refuses** show its own reason, and a calibration that does not start says so.
 - **Skip objects** works on the A1, too.
-- **Cutting and laser module (H2 series):** putting the module on no longer counts as a finished print, and what the printer asks while it cuts is not told as an error. What concerns a print or the filament still is, and so is fire.
+- **Cutting and laser module (H2 series):** putting the module on no longer counts as a finished print, and what the printer asks while it cuts is not told as an error. What concerns a print or the filament still is, and so is fire. With the module on, no print can be started any more, not from the start window either.
 - **Temperatures set by hand** only go as high as your printer model allows.
 - **Switching off the plug** also asks right after a print was started.
 - **Wrong access code:** setting up a printer now says exactly that.

@@ -210,7 +210,7 @@ def archive_plan(sha: str):
             why = str(logic.InventoryError("The printer has not reported its state yet"))
         slots = loaded(pid) if t and not why else []
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "why": why,
-                    "mark": planned.mark(pid),        # what it printed last: "the build plate is empty" counts until the next print
+                    "mark": planned.window_mark(pid),        # what it printed last: "the build plate is empty" counts until the next print
                     "auto": startcmd.knows_auto(bambu.model_name(cfg.get("serial") or "")),
                     "slots": slots, "pick": {p["plate"]: archive.suggest(p["filaments"], slots) for p in m.get("plates") or []} if slots else {}})
     # RM: per plate the spools of the last print of this file (with their product), so the dialog maps each filament
@@ -269,6 +269,8 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
     if payload["printer"] not in printers:
         raise logic.InventoryError("Printer is not connected")
     t = control.ctl_printer(payload)
+    if planned.module(t.pid):       # laser or cutting module
+        raise logic.InventoryError(planned.MODULE)
     cfg = bambu.get(t.pid) or {}
     if not _model_fits(m.get("model"), cfg):
         raise logic.InventoryError("Sliced for another printer model")
@@ -299,7 +301,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             raise logic.InventoryError("A print file is on its way to this printer already")
         if bambu.job(t.snapshot())["state"] in bambu.BUSY:     # another start was quicker
             raise logic.InventoryError("The printer is still printing")
-        if payload.get("mark") and payload["mark"] != planned.mark(t.pid):      # the window stood open while something else was printed
+        if payload.get("mark") and payload["mark"] != planned.window_mark(t.pid):      # the window stood open while something else was printed
             raise logic.InventoryError(planned.NOT_CLEAR)
         # from the window of an entry of the queue: another device may have printed its last copy, or removed it, since it was opened
         here, there = (True, True) if auto else _queued(payload.get("queue"), sha, pl["plate"])
@@ -342,12 +344,16 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             raise logic.InventoryError(_noz_why(m))
         if _inside(t, picked.values()) != inside:       # … or a spool
             raise logic.InventoryError(planned.NO_MATCH)
+        if planned.module(t.pid):
+            raise logic.InventoryError(planned.MODULE)
         if plan and (why := planned.not_now(plan)):
             raise logic.InventoryError(why)
         if payload.get("queue") not in (None, ""):         # started from the print queue: one copy of it done
             # S9: only when it is this entry's file and plate (model and nozzle were checked above). Counted before the command
             # goes out: the printer may fail at once, the copy then has to be known already (control.queue_tried)
             with db.session(write=True) as conn:
+                if plan and plan.get("off"):        # its time was taken away meanwhile, see planned.withdrawn
+                    raise logic.InventoryError("No longer in the queue")
                 row = printqueue.started(conn, payload["queue"], sha, pl["plate"], t.pid)
             if not row and there:       # removed while the file was on its way
                 raise logic.InventoryError("No longer in the queue")

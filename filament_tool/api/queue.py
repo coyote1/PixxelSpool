@@ -114,8 +114,8 @@ def _plan(conn, qid: int, payload: dict, prs: list, marks: dict) -> None:
         raise ValueError("Sliced for another printer model")
     # asked false: the question was left out ("Don't show again"), which only holds while nothing was printed since the last yes
     now = marks.get(pid)
-    clear = payload.get("clear") is True and (payload.get("asked") is not False or bool(now) and now in (
-        (settings.load().get("plate_ok") or {}).get(pid), e["clear"] if e["printer"] == pid else None))
+    clear = payload.get("clear") is True and (payload.get("asked") is not False or bool(now) and (
+        planned.said_empty(pid) or e["printer"] == pid and e["clear"] == now))
     printqueue.plan_at(conn, qid, payload["start_at"], pid, marks.get(pid) if clear else None,
                        payload.get("dry"))
 
@@ -162,13 +162,14 @@ def queue_change(qid: int, payload: dict = Body()):
                     signin.adv_check()
                     printqueue.set_clear(conn, qid, marks[row["printer"]])
                     said = row["printer"]
+            planned.withdrawn(qid, payload)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     planned.dropped(was)
     if "start_at" in payload or "prefer" in payload:
         planned_check.shown(qid)
     if said in marks:
-        settings.store_plate(said, marks[said])
+        planned.said(said, marks[said])
     broadcast({"type": "queue"})
     return view()
 

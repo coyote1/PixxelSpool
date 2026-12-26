@@ -198,10 +198,20 @@ class Watcher(threading.Thread):
                         and datetime.fromisoformat(now) - datetime.fromisoformat(at[-1][0]) <= timedelta(seconds=60):
                     pre = p         # the jump and the first layer came in one report
             at.append([now, p, j["remaining_min"] if st == "running" else None, *([pre] if pre else [])])
+            if begun or len(at) == 1:
+                at[0] = [self._start_of_its_own(pid, task, at[0][0]), *at[0][1:]]
             run["at"] = at
             if st in ENDS:
                 run["over"] = st
             return begun or st in ENDS or run["cut"] != had
+
+    def _start_of_its_own(self, pid: str, task: str, t: str) -> str:
+        """A print without an id is told apart by its start (_printer): two printers that begin the same file in one second, or
+        are first seen printing it, must not share it, or only one of the two prints would be booked."""
+        taken = {r["at"][0][0] for q, r in self._runs.items() if q != pid and r["task"] == task and r["at"]}
+        while t in taken:
+            t = (datetime.fromisoformat(t) + timedelta(seconds=1)).strftime("%Y-%m-%d %H:%M:%S")
+        return t
 
     @staticmethod
     def _until(at: list, now: str, p: float) -> str:

@@ -103,6 +103,8 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Gewogen, während der Drucker nicht erreichbar war:** Der fertige Druck wird nicht mehr teilweise doppelt abgezogen.
 - **Rolle während des Drucks gelöscht:** Der Druck wird nicht mehr auf die nächste neue Rolle gebucht.
 - **Dieselbe Datei noch einmal gestartet,** diesmal aus einem anderen Platz: Der Druck wird auf die Rolle gebucht, die wirklich gedruckt hat.
+- **Dieselbe Datei auf zwei Druckern im selben Moment gestartet:** Beide Drucke werden gebucht, bisher fehlte einer.
+- **A1 gleich nach dem Start nicht erreichbar:** Der Druck geht trotzdem von der richtigen Rolle ab.
 - **H2 mit zwei externen Rollen:** Was von der linken gedruckt wird, geht jetzt von ihrer Rolle ab.
 - **Kleine Mengen** gehen jetzt von der Rolle ab. Bisher verschwanden wenige Zehntel Gramm je Druck beim Runden.
 - **Gewogene Mengen** eines Fehldrucks gehen genau so von der Rolle ab, wie du sie einträgst.
@@ -114,7 +116,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Modell des Druckers:** Die Seriennummer entscheidet, ein H2C heißt nicht mehr „H2C H2D“.
 - **Befehle, die der Drucker ablehnt,** zeigen seinen eigenen Grund, und eine Kalibrierung, die nicht startet, sagt das.
 - **Objekte überspringen** geht auch am A1.
-- **Schneid- und Lasermodul (H2-Serie):** Das Anbringen des Moduls zählt nicht mehr als fertiger Druck, und die Rückfragen beim Schneiden kommen nicht mehr als Fehler. Gemeldet wird, was einen Druck oder das Filament betrifft, und Feuer.
+- **Schneid- und Lasermodul (H2-Serie):** Das Anbringen des Moduls zählt nicht mehr als fertiger Druck, und die Rückfragen beim Schneiden kommen nicht mehr als Fehler. Gemeldet wird, was einen Druck oder das Filament betrifft, und Feuer. Mit aufgesetztem Modul lässt sich kein Druck mehr starten, auch nicht aus dem Startfenster.
 - **Temperaturen von Hand** gehen nur noch so hoch, wie es das Modell deines Druckers erlaubt.
 - **Steckdose ausschalten** fragt auch direkt nach dem Start eines Drucks nach.
 - **Falscher Zugangscode:** Beim Einrichten eines Druckers steht jetzt genau das da.
