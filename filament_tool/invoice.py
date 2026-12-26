@@ -232,9 +232,17 @@ def _date_of(m: re.Match) -> str:
         return ""
 
 
+def _currency(text: str) -> str:
+    """The currency most amounts of a receipt are in, "" when it names none."""
+    n = {"€": r"€|\bEUR\b", "$": r"\$|\bUSD\b", "£": r"£|\bGBP\b", "CHF": r"\bCHF\b"}
+    n = {k: len(re.findall(rf"(?:{v})\s?{_AMOUNT}|{_AMOUNT}\s?(?:{v})", text)) for k, v in n.items()}
+    best = max(n, key=n.get)
+    return best if n[best] else ""
+
+
 def guess(text: str) -> dict:
     """What a receipt of another shop likely says: {shop, date, total, shipping, items}; empty where not found."""
-    out = {"shop": "", "date": "", "total": None, "shipping": None, "items": []}
+    out = {"shop": "", "date": "", "total": None, "shipping": None, "items": [], "currency": ""}
     text = "\n".join(ln[:400] for ln in text.splitlines()[:4000])       # a receipt has short lines; endless ones would take minutes
     # the day of the invoice by its name, then a plain "Date" (not one of delivery or payment), then the first day at all
     for label in (r"(?:Rechnungsdatum|Belegdatum|Kaufdatum|Bestelldatum|Invoice date|Order date|Date de facture|Fecha de factura|Factuurdatum)\s*:?\s*",
@@ -249,6 +257,7 @@ def guess(text: str) -> dict:
         if m and not re.search(r"\b(?:ab|über|from|over|dès|desde|vanaf)\W*$", m.group(1), re.I):      # not "free shipping from 50,00 €"
             out["shipping"] = _amount(m.group(2))
             break
+    out["currency"] = _currency(text)
     m = re.search(r"^\s*([^|\n]{2,40}?)\s+\|\s+\S", text, re.M)          # the sender line above the address
     if m:
         out["shop"] = m.group(1).strip()
@@ -354,6 +363,45 @@ def mark(data: bytes) -> str:
 
 def read(data: bytes) -> dict:
     return {**parse(text_of(data)), "pdf": mark(data)}
+
+
+# --- an invoice in another currency than the one of the settings -----------------------------------------------------
+
+_SIGNS = {"EUR": "€", "EURO": "€", "USD": "$", "CAD": "$", "AUD": "$", "NZD": "$", "SGD": "$", "HKD": "$", "GBP": "£", "FR": "CHF", "SFR": "CHF"}
+MOST = 1e7
+
+
+def foreign(inv: dict, currency: str) -> Optional[dict]:
+    """{currency, amount} of an invoice (parse) or receipt (guess) in another currency than this one of the settings: what
+    was paid, in its own. None: the same, or it does not say."""
+    cur, mine = str(inv.get("currency") or ""), str(currency or "€").strip().upper()
+    if not cur or cur in _SIGNS.get(mine.rstrip("."), mine):
+        return None
+    amount = inv.get("total") or sum(float(x.get("total") or 0) for x in inv.get("lines") or inv.get("items") or [])
+    return {"currency": cur, "amount": round(float(amount), 2)} if amount > 0 else None
+
+
+def exchanged(inv: dict, paid, currency: str) -> dict:
+    """An invoice in another currency with its amounts in the own one, paid: what it came to there (the bank's rate and fees are
+    in it). Cents lost by rounding each line go on the biggest one. Credits stay as they are, they are a number. exchange: what it
+    was. An invoice in the own currency, or nothing said about it: as it is."""
+    f = foreign(inv, currency)
+    if not f or paid is None:
+        return inv
+    if isinstance(paid, bool) or not isinstance(paid, (int, float)) or not 0 < paid < MOST:
+        raise InvoiceError("Invalid request")
+    rate = paid / f["amount"]
+    to = lambda d: {**d, **{k: round(float(d[k]) * rate, 2) for k in ("list", "total", "subtotal", "discount", "shipping") if d.get(k) is not None}}
+    out = {**to(inv), "exchange": {**f, "rate": rate}}
+    for k in ("lines", "items"):
+        if k in inv:
+            out[k] = [to(x) for x in inv[k]]
+            priced = [x for x in out[k] if x.get("total")]
+            if priced:
+                big = max(priced, key=lambda x: x["total"])
+                off = sum(float(x.get("total") or 0) for x in inv[k]) * rate - sum(x["total"] for x in priced)
+                big["total"] = round(big["total"] + off, 2)
+    return out
 
 
 # --- the PDF files: a pending one under its hash until applied, then beside its order -------------------------------

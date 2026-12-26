@@ -5201,5 +5201,9 @@
  "Is the build plate empty? The print starts as soon as you confirm.": "Is de bouwplaat leeg? De print start zodra je het bevestigt.",
  "The module is on the toolhead. The print waits until you take it off.": "De module zit op de printkop. De print wacht tot je hem eraf haalt.",
  "Module on the toolhead": "Module op de printkop",
- "Waits since {0}": "Wacht sinds {0}"
+ "Waits since {0}": "Wacht sinds {0}",
+ "Converted: {0} = {1}": "Omgerekend: {0} = {1}",
+ "Invoice in {0}": "Factuur in {0}",
+ "How much was {0} in {1}? Your bank or card statement says it. All prices are converted with it.": "Hoeveel was {0} in {1}? Dat staat op je bank- of kaartafschrift. Daarmee worden alle prijzen omgerekend.",
+ "This invoice is in another currency. Reload the page and choose it again.": "Deze factuur is in een andere valuta. Laad de pagina opnieuw en kies de factuur nog een keer."
 }

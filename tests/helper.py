@@ -128,9 +128,9 @@ class Client:
     def __init__(self, app, client: str = "127.0.0.1"):
         self.app, self.client, self.cookies = app, client, {}
 
-    def request(self, method: str, path: str, json=None, headers=None) -> Answer:
+    def request(self, method: str, path: str, json=None, headers=None, data: bytes = b"") -> Answer:
         import asyncio
-        body = _dumps(json).encode() if json is not None else b""
+        body = _dumps(json).encode() if json is not None else data
         head = {"host": "127.0.0.1:8000", "content-type": "application/json", **(headers or {})}
         if self.cookies:
             head["cookie"] = "; ".join(f"{k}={v}" for k, v in self.cookies.items())

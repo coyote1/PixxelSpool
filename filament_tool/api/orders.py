@@ -71,7 +71,8 @@ def shoplist_toggle(payload: dict = Body()):
 @router.post("/api/orders")
 def order_record(payload: dict = Body()):
     """#64: record a shop order for colors on the shopping list (prices, shipping, Bambu Lab credits).
-    "invoice": token of a shop invoice read with /api/invoice/read?order=draft: kept with the order."""
+    "invoice": token of a shop invoice read with /api/invoice/read?order=draft: kept with the order
+    ("paid" as there)."""
     from .. import invoice
     tok, inv = str(payload.get("invoice") or ""), None
     if tok:
@@ -79,7 +80,7 @@ def order_record(payload: dict = Body()):
         if data is None:
             raise logic.InventoryError("Please choose the invoice again")
         try:
-            inv = invoice.read(data)
+            inv = _paid(data, payload)
         except ValueError as e:
             raise logic.InventoryError(str(e))
     with db.session() as conn:
@@ -153,8 +154,9 @@ def order_shop_spools(order: str = ""):
 
 
 @router.post("/api/orders/shop/read")
-async def order_shop_read(request: Request):
-    """Good guesses from the receipt of another shop (raw PDF body) to fill in "Purchase from another shop"."""
+async def order_shop_read(request: Request, paid: float = 0.0):
+    """Good guesses from the receipt of another shop (raw PDF body) to fill in "Purchase from another shop". foreign, paid: as
+    for /api/invoice/read."""
     from .. import invoice
     data = await request.body()
     known = {"known": k} if (k := _invoice_known(data)) else {}
@@ -166,7 +168,11 @@ async def order_shop_read(request: Request):
         raise logic.InventoryError(str(e))
     if invoice.from_bambu(text):
         return {"bambu": True, **known}
-    return {**await run_in_threadpool(invoice.guess, text), **known}
+    got, cur = await run_in_threadpool(invoice.guess, text), settings.load().get("currency")
+    try:
+        return {**invoice.exchanged(got, paid or None, cur), **known, **({"foreign": billing.exchange_hint({}, f)} if not paid and (f := invoice.foreign(got, cur)) else {})}
+    except invoice.InvoiceError as e:
+        raise logic.InventoryError(str(e))
 
 
 @router.post("/api/orders/shop")
@@ -277,16 +283,20 @@ def order_delete(oid: str, keep: bool = False):
 
 
 @router.post("/api/invoice/read")
-async def invoice_read(request: Request, order: str = ""):
+async def invoice_read(request: Request, order: str = "", paid: float = 0.0):
     """A shop invoice (PDF) for an order: what it would change. order: the recorded order to add it to (empty: the one
     with its shop order number, else a new past order). Returns the plan and a token for /api/invoice/apply.
-    order "draft": for an order being recorded ("Record an order"): its lines per color; the token goes with POST /api/orders."""
+    order "draft": for an order being recorded ("Record an order"): its lines per color; the token goes with POST /api/orders.
+    foreign {currency, amount, paid, about}: it is in another currency than the settings. Then what it came to in the own one has
+    to be asked, and it is read once more with that (paid); paid and about in foreign: see billing.exchange_hint."""
     from .. import invoice
     data = await request.body()
     # kept with an order already? ("known": the app says so instead of comparing it once more)
     known = _invoice_known(data, order) if order not in ("draft", "new") else None
     try:
-        inv = await run_in_threadpool(invoice.read, data)
+        inv, cur = await run_in_threadpool(invoice.read, data), settings.load().get("currency")
+        foreign = invoice.foreign(inv, cur) if not paid else None
+        inv = invoice.exchanged(inv, paid or None, cur)
         tok = invoice.stage(data)
         with db.session() as conn:
             plan = billing.invoice_draft(conn, inv) if order == "draft" else billing.invoice_plan(conn, inv, order[:20] or None)
@@ -296,7 +306,16 @@ async def invoice_read(request: Request, order: str = ""):
         raise logic.InventoryError(str(e))
     if not known and order not in ("draft", "new") and plan.get("same") and not plan.get("part"):      # the same invoice, downloaded once more
         known = billing.invoice_of(plan["order"])
-    return {"token": tok, **plan, **({"known": known} if known else {})}
+    return {"token": tok, **plan, **({"known": known} if known else {}), **({"foreign": billing.exchange_hint(inv, foreign)} if foreign else {})}
+
+
+def _paid(data: bytes, payload: dict) -> dict:
+    """The invoice to be booked, in the currency of the settings: never one in another currency with its numbers as they are."""
+    from .. import invoice
+    inv, cur = invoice.read(data), settings.load().get("currency")
+    if payload.get("paid") is None and invoice.foreign(inv, cur):
+        raise invoice.InvoiceError("This invoice is in another currency. Reload the page and choose it again.")
+    return invoice.exchanged(inv, payload.get("paid"), cur)
 
 
 def _invoice_known(data: bytes, order: str = "") -> Optional[dict]:
@@ -308,14 +327,14 @@ def _invoice_known(data: bytes, order: str = "") -> Optional[dict]:
 
 @router.post("/api/invoice/apply")
 def invoice_apply(payload: dict = Body()):
-    """Apply a read invoice: {"token", "order": order to add it to (empty as above), "spools": spool ids of a new order}."""
+    """Apply a read invoice: {"token", "order": order to add it to (empty as above), "spools": spool ids of a new order, "paid" as above}."""
     from .. import invoice
     data = invoice.staged(str(payload.get("token") or ""))
     if data is None:
         raise logic.InventoryError("Please choose the invoice again")
     spools = payload.get("spools") if isinstance(payload.get("spools"), list) else []
     try:
-        inv = invoice.read(data)
+        inv = _paid(data, payload)
         with db.session(write=True) as conn:
             res = billing.invoice_apply(conn, inv, str(payload.get("order") or "")[:20] or None, spools)
     except ValueError as e:

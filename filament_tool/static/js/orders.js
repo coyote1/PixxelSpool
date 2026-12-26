@@ -237,7 +237,7 @@ function orderDialog(ed = null) {
     i.value = Math.min(+i.max, Math.max(+i.min, (parseInt(i.value, 10) || 1) + +b.dataset.step)); i.dispatchEvent(new Event("input", { bubbles: true })); });
   // the shop invoice: fills in the lines (ticked, number, price, refill), shipping and credits; colors that are not on
   // the shopping list come in as lines of their own. Each line says where it stands with the invoice.
-  let invTok = "";
+  let invTok = "", invPaid = null;
   const invMsg = (html) => { wrap.querySelector("#oInvMsg").innerHTML = html; };
   const tag = (li, cls, text) => { li.querySelector(".oinvtag")?.remove();
     if (text) li.querySelector(".ordchk .grow").insertAdjacentHTML("beforeend", `<span class="oinvtag ${cls}">${esc(text)}</span>`); };
@@ -260,7 +260,7 @@ function orderDialog(ed = null) {
   let costsWas = null;       // shipping and credits used before an invoice filled them in
   const dropInvoice = () => {
     if (costsWas) { [$("#oShip").value, $("#oUsed").value] = costsWas; costsWas = null; }
-    invTok = ""; extras = []; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has");
+    invTok = ""; invPaid = null; extras = []; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has");
     wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit(); unfill();
     if ($("#oEarn").dataset.rate) { delete $("#oEarn").dataset.rate; $("#oEarn").value = "0"; $("#oEarn").closest(".kpi").classList.remove("est"); }
     sum();
@@ -275,13 +275,18 @@ function orderDialog(ed = null) {
   };
   const showInvoice = async (file) => {
     invMsg(`<p class="sub">${esc(L("Reading the invoice …"))}</p>`);
-    let d;
-    try { d = await invRead(file, "draft"); }
-    catch (e) { return wrap._gone || noInvoice(tr(e.message)); }
+    let d, paid = null;
+    try {
+      d = await invRead(file, "draft");
+      if (d.foreign && !d.same && d.items.length && !wrap._gone) {
+        if ((paid = await invForeign(d.foreign)) === null) return wrap._gone || dropInvoice();
+        d = await invRead(file, "draft", paid);
+      }
+    } catch (e) { return wrap._gone || noInvoice(tr(e.message)); }
     if (wrap._gone) return;      // closed meanwhile: the fields may be those of the next window
     if (d.same) return noInvoice(L("This invoice belongs to your order of {0} already.", dateShort(d.same.date)));
     if (!d.items.length) return noInvoice(L("There is no filament of the catalog on this invoice."));
-    invTok = d.token; extras = d.unknown || [];
+    invTok = d.token; invPaid = paid; extras = d.unknown || [];
     wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit(); unfill();     // a second invoice replaces the first
     const ul = wrap.querySelector("#oItems"), seen = new Set();
     for (const it of d.items) {
@@ -308,7 +313,7 @@ function orderDialog(ed = null) {
     $("#oUsed").value = String(d.credits_used || 0);
     if (d.earn_rate > 0 && (credInt($("#oEarn").value) === 0 || $("#oEarn").dataset.rate)) {    // a typed number stays
       $("#oEarn").dataset.rate = d.earn_rate; $("#oEarn").closest(".kpi").classList.add("est"); }
-    const inv = d.invoice || {}, more = [], list = (xs) => xs.map((x) => `${x.qty}× ${x.name}`).join(LIST_SEP);
+    const inv = d.invoice || {}, more = inv.exchange ? [L("Converted: {0} = {1}", moneyIn(inv.exchange.amount, inv.exchange.currency), money(inv.exchange.amount * inv.exchange.rate))] : [], list = (xs) => xs.map((x) => `${x.qty}× ${x.name}`).join(LIST_SEP);
     if (d.other?.length) more.push(!d.part ? L("Also on the invoice, not filament: {0}", list(d.other)) : d.part.order
       ? L("Not filament: {0}. It goes to your order without filament of {1} ({2}).", list(d.other), dateShort(d.part.date), money(d.part.total))
       : L("Not filament: {0}. It becomes an order without filament of its own ({1}).", list(d.other), money(d.part.total)));
@@ -381,7 +386,7 @@ function orderDialog(ed = null) {
     if (credInt($("#oUsed").value) > 0) await creditsInfo();
     okb.disabled = true;
     try {
-      const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), gift: $("#oGift").value.trim(), invoice: invTok } });
+      const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), gift: $("#oGift").value.trim(), invoice: invTok, paid: invPaid } });
       insights = res; close(); await orSay(refresh()); loadOrders(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
     } catch (err) { okb.disabled = false; toast(tr(err.message)); }
   };

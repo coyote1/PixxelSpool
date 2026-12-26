@@ -119,11 +119,35 @@ def inv_items(conn: sqlite3.Connection, inv: dict) -> dict:
 
 def inv_meta(inv: dict) -> dict:
     """What an order remembers about its invoice: its number, the day it was added and which PDF it is."""
-    return {"no": inv.get("invoice_no") or "", "added": datetime.now().strftime("%Y-%m-%d"), **({"pdf": inv["pdf"]} if inv.get("pdf") else {})}
+    return {"no": inv.get("invoice_no") or "", "added": datetime.now().strftime("%Y-%m-%d"), **({"pdf": inv["pdf"]} if inv.get("pdf") else {}),
+            **({"exchange": inv["exchange"]} if inv.get("exchange") else {})}
+
+
+def _earned(inv: dict, total: float, shipping: float) -> dict:
+    """creditbook.earn_guess for a past order: the shop counts in its own currency."""
+    rate = (inv.get("exchange") or {}).get("rate") or 1
+    return creditbook.earn_guess(round(total / rate, 2), round(shipping / rate, 2), inv.get("date") or "")
+
+
+def exchange_of(o: dict) -> Optional[dict]:
+    """{currency, amount, rate} of an order whose invoice was in another currency."""
+    x = o.get("invoice").get("exchange") if isinstance(o.get("invoice"), dict) else None
+    ok = isinstance(x, dict) and all(isinstance(x.get(k), (int, float)) and 0 < x[k] < 1e7 for k in ("amount", "rate"))
+    return {"currency": str(x.get("currency") or "")[:4], "amount": x["amount"], "rate": x["rate"]} if ok else None
+
+
+def exchange_hint(inv: dict, foreign: dict) -> dict:
+    """foreign (invoice.foreign) with what is known about it. paid: said before, when an order got this invoice. about: what it
+    would be at the rate of the latest order with an invoice in that currency."""
+    was = [(o, x) for o in settings.load().get("orders") or [] if isinstance(o, dict) and (x := exchange_of(o)) and x["currency"] == foreign["currency"]]
+    same = next((x for o, x in was if o.get("shop_no") and o.get("shop_no") == inv.get("order_no")), None)
+    last = max(was, key=lambda w: str(w[0].get("date") or ""))[1] if was else None
+    return {**foreign, **({"paid": round(same["amount"] * same["rate"], 2)} if same else {}),
+            **({"about": round(foreign["amount"] * last["rate"], 2)} if last else {})}
 
 
 def _inv_summary(inv: dict) -> dict:
-    return {k: inv.get(k) for k in ("order_no", "invoice_no", "date", "paid", "invoice_date", "currency", "subtotal", "discount", "credit", "shipping", "total")}
+    return {k: inv.get(k) for k in ("order_no", "invoice_no", "date", "paid", "invoice_date", "currency", "subtotal", "discount", "credit", "shipping", "total", "exchange")}
 
 
 def _inv_guess(orders: list, inv: dict, ids: set) -> Optional[str]:
@@ -290,7 +314,9 @@ def goods_lines(conn: sqlite3.Connection, oid: str) -> list:
         from . import invoice
         f = invoice.path(oid[:20])
         try:
-            inv = invoice.read(f.read_bytes()) if f else None
+            inv, x = invoice.read(f.read_bytes()) if f else None, exchange_of(o)
+            if inv and x:
+                inv = invoice.exchanged(inv, x["amount"] * x["rate"], st.get("currency"))
         except Exception:       # an invoice that cannot be read now: the names it has
             inv = None
         if inv and (not o.get("shop_no") or inv.get("order_no") == o.get("shop_no")):
@@ -423,9 +449,10 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
 EARN_RATE = 2.0     # Bambu Lab EU store: 2 credits per unit paid (rounded up), shipping not counted
 
 
-def earn_rate(st: dict) -> float:
+def earn_rate(st: dict, exchange: float = 1) -> float:
     """Credits earned per unit paid (spools minus credits used), from the user's own recent orders (their shop or level
-    may give other rates); EARN_RATE without such orders. For the estimate in "Record an order"."""
+    may give other rates); EARN_RATE without such orders (exchange: of the shop's
+    currency). For the estimate in "Record an order"."""
     rates = []
     for o in reversed(st.get("orders") or []):
         if not isinstance(o, dict) or o.get("kind") == "other" or o.get("credits_estimated"):
@@ -436,7 +463,7 @@ def earn_rate(st: dict) -> float:
         if len(rates) == 5:
             break
     if not rates:
-        return EARN_RATE
+        return EARN_RATE / exchange
     rates.sort()
     return math.floor(rates[len(rates) // 2] * 10 + 1e-6) / 10    # 2.004 (rounded up by the shop) is 2.0
 
@@ -466,7 +493,7 @@ def invoice_draft(conn: sqlite3.Connection, inv: dict) -> dict:
         ln.pop("_refills", None)
     part = other_part([o for o in st.get("orders") or [] if isinstance(o, dict)], inv, got)
     return {"invoice": _inv_summary(inv), "items": list(lines.values()), "other": got["other"], "unknown": got["unknown"],
-            "shipping": got["shipping"], "credits_used": got["credits_used"], "earn_rate": earn_rate(st),
+            "shipping": got["shipping"], "credits_used": got["credits_used"], "earn_rate": earn_rate(st, (inv.get("exchange") or {}).get("rate") or 1),
             "part": {k: part[k] for k in ("order", "date", "total")} if part else None,
             "same": {"id": same["id"], "date": same.get("date")} if same else None}
 
@@ -524,7 +551,7 @@ def _other_apply(conn: sqlite3.Connection, inv: dict, plan: dict, meta: dict, fr
              "shop_no": inv.get("order_no"), "invoice": meta, "imported": True, "shipping": plan["shipping"],
              "credits_used": plan["credits_used"], "credits_taken": 0,
              "subtotal": plan["subtotal"], "total": plan["total"], "items": [], "goods_lines": _goods_lines(plan.get("other")),
-             **creditbook.earn_guess(plan["total"], plan["shipping"], inv.get("date") or "")}
+             **_earned(inv, plan["total"], plan["shipping"])}
     if fresh:
         balance = int(st.get("credits") or 0)
         order = {**{k: v for k, v in order.items() if k not in ("imported", "credits_due")}, "credits_taken": min(balance, plan["credits_used"]),
@@ -632,7 +659,7 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
                                         (new, it["paid"], s["id"])).rowcount
     order = {"id": new, "date": inv.get("date") or datetime.now().strftime("%Y-%m-%d"), "shop_no": inv.get("order_no"), "invoice": meta,
              "imported": True, "shipping": plan["shipping"], "credits_used": plan["credits_used"], "credits_taken": 0,
-             **creditbook.earn_guess(round(sub + extra, 2), plan["shipping"], inv.get("date") or ""), "subtotal": sub, "total": round(sub + extra, 2),
+             **_earned(inv, sub + extra, plan["shipping"]), "subtotal": sub, "total": round(sub + extra, 2),
              "items": [{"id": it["id"], "name": it["name"], "qty": it["qty"], "total": it["total"],
                         "price": round(it["total"] / max(1, it["qty"]), 2), "paid": it["paid"], "refill": bool(it.get("refill")),
                         **({"free": True} if it.get("free") else {})} for it in plan["items"] + alien]}

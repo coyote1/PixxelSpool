@@ -137,12 +137,16 @@ async function shopDialog(ed = null) {
       : L("PixxelSpool cannot read this PDF (a scan or a photo?). Enter the purchase yourself: the receipt is kept with it anyway."))}</p>
       <p class="sub">${esc(L("Help us read it: send the receipt with name and address blacked out."))} <a href="mailto:contact@pixxelhoff.com?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(body)}">${esc(L("Send in the receipt"))}</a></p>`;
   };
+  const rcRead = async (buf, q = "") => {
+    const res = await fetch("api/orders/shop/read" + q, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf }), d = await res.json();
+    if (!res.ok) throw Object.assign(new Error(d.detail || d.error || ""), { status: res.status });
+    return d;
+  };
   // a receipt fills in what it likely says: shop, day, what else was bought, shipping, the rest of the sum
   const fill = async (buf) => {
     $w("#shRcNote").hidden = true;
     try {
-      const res = await fetch("api/orders/shop/read", { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
-      rc = await res.json(); if (!res.ok) throw Object.assign(new Error(rc.detail || rc.error || ""), { status: res.status });
+      rc = await rcRead(buf);
     } catch (e) {
       rc = null;
       if (e.status !== 413) return unknown(false);
@@ -153,6 +157,12 @@ async function shopDialog(ed = null) {
       if (v !== "go") { rc = null; pdf = null; $w("#shFile").textContent = L("An invoice or a receipt as a PDF"); if (v === "view") { sh.close(null); orderView(k.id); } return; }
     }
     if (rc.bambu) { rc = null; pdf = null; $w("#shFile").textContent = L("An invoice or a receipt as a PDF"); toast(L("This is a Bambu Lab invoice. Use “Import invoices” for it.")); return; }
+    if (rc.foreign) {       // not said: what it says without its amounts, they are not in this currency
+      const v = await invForeign(rc.foreign), was = rc;
+      rc = v === null ? null : await rcRead(buf, `?paid=${v}`).catch(() => null);
+      rc ||= { ...was, total: null, shipping: null, items: (was.items || []).map((i) => ({ ...i, total: null })) };
+      if (w._gone) return;
+    }
     if (!(rc.items || []).some((i) => i.name)) unknown(!!(rc.shop || rc.date || rc.total != null), rc.shop);   // nothing at all: no text in it
     const put = (sel, v) => { if (v != null && v !== "" && !$w(sel).value.trim()) $w(sel).value = v; };
     const known = rc.shop && sups.find((s) => s.name.toLowerCase() === String(rc.shop).trim().toLowerCase());
@@ -652,7 +662,7 @@ async function orderView(oid) {
       <span class="ordf"><span class="oqv">${it.qty}×</span><b>${it.total != null ? money(it.total) : "–"}</b></span></li>`;
   }).join("");
   const inv = `<div class="advcard ordinv oa-inv"><span class="advico" aria-hidden="true">${icoSvg("file")}</span><div class="grow">
-    ${o.invoice ? `<b>${esc(shop ? L("Receipt") : o.invoice.unread ? L("Invoice") : L("Invoice {0}", o.invoice.no || ""))}${o.invoice.unread && !shop ? ` <span class="oinvtag unread">${esc(L("not read"))}</span>` : ""}</b><p class="sub">${esc([o.invoice.unread && !shop ? L("PixxelSpool could not read this PDF. The order stays as it is.") : "", o.shop_no ? L("Shop order") + " " + o.shop_no : "", o.invoice.added ? L("added on {0}", dateShort(o.invoice.added)) : ""].filter(Boolean).join(" · "))}</p>
+    ${o.invoice ? `<b>${esc(shop ? L("Receipt") : o.invoice.unread ? L("Invoice") : L("Invoice {0}", o.invoice.no || ""))}${o.invoice.unread && !shop ? ` <span class="oinvtag unread">${esc(L("not read"))}</span>` : ""}</b><p class="sub">${esc([o.invoice.unread && !shop ? L("PixxelSpool could not read this PDF. The order stays as it is.") : "", o.shop_no ? L("Shop order") + " " + o.shop_no : "", o.invoice.added ? L("added on {0}", dateShort(o.invoice.added)) : "", o.invoice.exchange?.rate > 0 ? L("Converted: {0} = {1}", moneyIn(o.invoice.exchange.amount, o.invoice.exchange.currency), money(o.invoice.exchange.amount * o.invoice.exchange.rate)) : ""].filter(Boolean).join(" · "))}</p>
       <div class="oinvbtns"><a class="btn small" href="api/orders/${encodeURIComponent(o.id)}/invoice" target="_blank" rel="noopener">${L("Open PDF")}</a><button type="button" class="small" data-vinvdel>${L(shop ? "Remove receipt" : "Remove invoice")}</button></div>`
     : shop ? `<b>${L("No receipt yet")}</b><p class="sub">${L("Got an invoice or a receipt as a PDF? Attach it to the purchase.")}</p><button type="button" class="small" data-vrcpt>${L("Attach a receipt (PDF)")}</button>`
     : `<b>${L("No invoice yet")}</b><p class="sub">${other ? L("With the invoice PixxelSpool knows what you bought and paid.") : L("With the invoice PixxelSpool checks prices, shipping and credits of this order.")}</p><button type="button" class="small" data-vinv>${L("Add the invoice (PDF)")}</button>`}</div></div>`;

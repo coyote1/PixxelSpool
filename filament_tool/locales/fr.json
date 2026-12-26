@@ -5201,5 +5201,9 @@
  "Is the build plate empty? The print starts as soon as you confirm.": "Le plateau est-il vide ? L’impression démarre dès que tu confirmes.",
  "The module is on the toolhead. The print waits until you take it off.": "Le module est sur la tête d’impression. L’impression attend que tu le retires.",
  "Module on the toolhead": "Module sur la tête d’impression",
- "Waits since {0}": "En attente depuis {0}"
+ "Waits since {0}": "En attente depuis {0}",
+ "Converted: {0} = {1}": "Converti : {0} = {1}",
+ "Invoice in {0}": "Facture en {0}",
+ "How much was {0} in {1}? Your bank or card statement says it. All prices are converted with it.": "Combien ont fait {0} en {1} ? C’est indiqué sur ton relevé de compte ou de carte. Tous les prix sont convertis avec ce montant.",
+ "This invoice is in another currency. Reload the page and choose it again.": "Cette facture est dans une autre devise. Recharge la page et choisis-la à nouveau."
 }

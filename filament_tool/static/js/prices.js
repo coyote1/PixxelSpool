@@ -134,13 +134,21 @@ async function editOrderDialog(o, balance) {
 }
 // shop invoices (PDF): read one, show what it changes, apply it (to an order, or as a past order with its spools)
 const invPlace = (s) => s.place === "in_use" ? L("In the AMS") : s.place === "empty" ? L("Empty") : s.place || "";
-async function invRead(file, order = "") {
-  const buf = await file.arrayBuffer();
-  const res = await fetch(`api/invoice/read${order ? "?order=" + encodeURIComponent(order) : ""}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
+async function invRead(file, order = "", paid = null) {
+  const buf = await file.arrayBuffer(), q = new URLSearchParams({ ...(order ? { order } : {}), ...(paid != null ? { paid } : {}) });
+  const res = await fetch(`api/invoice/read${q.size ? "?" + q : ""}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
   const d = await res.json().catch(() => ({}));
   if (res.status === 401 && d.login) { showLogin(); return new Promise(() => {}); }
   if (!res.ok) { const err = new Error(failText(res, d)); err.unreadable = INV_UNREADABLE.has(d.error || d.detail); err.buf = buf; throw err; }
   return d;
+}
+// an invoice in another currency: only the bank knows what it came to in the own one. Resolves to that, or null
+const moneyIn = (v, cur) => money(v).replace(CUR(), () => cur);
+async function invForeign(f, name = "") {
+  const v = await ask(`${name ? `<p class="dlgfile">${esc(name)}</p>` : ""}<p>${esc(L("How much was {0} in {1}? Your bank or card statement says it. All prices are converted with it.", moneyIn(f.amount, f.currency), CUR()))}</p>`,
+    { title: L("Invoice in {0}", f.currency), block: true, ok: L("Continue"), input: { inputmode: "decimal", money: true, suffix: CUR(), value: priceStr(f.paid), placeholder: f.about ? `≈ ${priceStr(f.about)}` : "" },
+      before: () => numOf($("#dlginput").value) > 0, failed: () => { toast(L("Please enter a price like 19.99")); $("#dlginput").focus(); } });
+  return v === null ? null : numOf(v);
 }
 // a PDF that is no invoice PixxelSpool can read: it can still go with an order, as an unread invoice
 const INV_UNREADABLE = new Set(["This invoice is not from the Bambu Lab store. PixxelSpool can only read invoices of the Bambu Lab store so far.",
@@ -218,7 +226,7 @@ function invoiceDialog(p, ordersList) {
         ? L("Not filament: {0}. It goes to your order without filament of {1} ({2}).", goods, dateShort(p.part.date), money(p.part.total))
         : L("Not filament: {0}. It becomes an order without filament of its own ({1}).", goods, money(p.part.total)))}</p>` : ""}`;
     const sh = ordSheet(L("Invoice for the order of {0}", dateShort(inv.date)), esc([L("Order {0}", inv.order_no || ""), inv.invoice_date && inv.invoice_date !== inv.date ? L("invoice of {0}", dateShort(inv.invoice_date)) : "",
-      inv.total != null ? money(inv.total) : ""].filter(Boolean).join(" · ")), body,
+      inv.total != null ? money(inv.total) : "", inv.exchange ? moneyIn(inv.exchange.amount, inv.exchange.currency) : ""].filter(Boolean).join(" · ")), body,
       `<span class="grow"></span><button data-ox>${L("Cancel")}</button>${none ? "" : `<button class="primary" data-iok>${p.order ? L("Apply") : L("Add order")}</button>`}`, "invdlg");
     sh.then((v) => done(v ?? null));
     sh.wrap.onclick = (e) => {
@@ -236,13 +244,18 @@ async function invoiceFlow(file, order = "", ordersList = [], dups = null) {
     if (v === "view") { orderView(p.known.id); return null; }
     if (v !== "go") return null;
   }
+  let paid = null;
+  if (p.foreign) {
+    if ((paid = await invForeign(p.foreign, file.name)) === null) return null;
+    p = await invRead(file, order, paid);
+  }
   if (!products) await loadProducts().catch(() => {});
   if (!p.items.length && !(p.unknown || []).length && !p.order && p.kind !== "other") { await ask(L("There is no filament of the catalog on this invoice."), { title: L("Invoice for the order of {0}", dateShort(p.invoice?.date)), info: true, ok: L("OK") }); return null; }
   const clean = p.kind === "other" ? !!p.same : !(p.unknown || []).length && (p.order ? p.same && !p.extra.length : p.items.every((it) => it.spools.length === it.qty));
   let v = SET().invoice_auto && clean ? { order: p.order || "new", spools: (p.items || []).flatMap((it) => (it.spools || []).filter((s) => s.on).map((s) => s.id)) } : await invoiceDialog(p, ordersList);
-  if (v === "new") { p = await invRead(file, "new"); v = await invoiceDialog(p, ordersList); }
+  if (v === "new") { p = await invRead(file, "new", paid); v = await invoiceDialog(p, ordersList); }
   if (!v || v === "new") return null;
-  return api("api/invoice/apply", { method: "POST", body: { token: p.token, order: v.order, spools: v.spools } });
+  return api("api/invoice/apply", { method: "POST", body: { token: p.token, order: v.order, spools: v.spools, paid } });
 }
 function invoicePick(multi) {
   return new Promise((done) => {
