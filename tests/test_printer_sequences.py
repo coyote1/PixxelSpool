@@ -115,5 +115,36 @@ ok("... also while the 100 % of the print before still stand there", card(gcode_
 ok("a jump to 67 %: the time the printer says", card(gcode_state="RUNNING", mc_percent=67, layer_num=1, mc_remaining_time=20) == (20, "00:20"))
 ok("0 minutes left at 100 %: it ends now", card(gcode_state="RUNNING", mc_percent=100, mc_remaining_time=0) == (0, "00:00"))
 
+# ------------------------------------------------------------ the H2C counts its preparation in: 0 % for minutes, then 67 % with the first layer
+def h2c(*pcts, jump=67, layer=1):
+    p, w, s = start(CLOUD)
+    step(p, w, gcode_state="RUNNING", mc_percent=0, layer_num=0, total_layer_num=40)
+    step(p, w, mc_percent=jump, layer_num=layer)
+    for x in pcts:
+        step(p, w, mc_percent=x, layer_num=20)
+    return p, w, s
+
+
+from filament_tool.api import ams as ams_api
+p, w, s = h2c()
+row = ams_api.job_view(p.pid)["rows"][0]
+ok("the first layer begins: all of it is still needed", (row["need_g"], row["used_g"]) == (100, 0), row)
+step(p, w, gcode_state="FAILED")
+ok("stopped in the first layer: next to nothing booked", spool(s)["remain_pct"] == 100 and used(prints()[0]) == [(s, 0)], (spool(s), prints()))
+p, w, s = h2c(100 - 33 / 2)
+step(p, w, gcode_state="FAILED")
+ok("stopped half way: half of it", used(prints()[0]) == [(s, 50)] and spool(s)["remain_pct"] == 95, (spool(s), prints()))
+p, w, s = h2c(100 - 33 / 2)
+p, w = printer(weights={S1: 100}), watcher()
+step(p, w, gcode_state="RUNNING", mc_percent=84, layer_num=20, total_layer_num=40, ams=ONE, **CLOUD)
+step(p, w, gcode_state="FAILED")
+ok("... also after a restart in between", 50 <= used(prints()[0])[0][1] <= 53, prints())
+p, w, s = h2c(80, 99, 100)
+step(p, w, gcode_state="FINISH", mc_percent=100)
+ok("finished: all of it", used(prints()[0]) == [(s, 100)] and spool(s)["remain_pct"] == 90, prints())
+p, w, s = h2c(jump=60, layer=30)
+step(p, w, gcode_state="FAILED")
+ok("not in the first layer: percent as they are", used(prints()[0]) == [(s, 60)], prints())
+
 watching.time = bambu.time = time
 done()

@@ -189,7 +189,9 @@ class Watcher(threading.Thread):
                 at.pop()
             if st in ENDS:
                 run["ended"] = self._until(at, now, p)
-            at.append([now, p, j["remaining_min"] if st == "running" else None])
+            jump = st == "running" and at and at[-1][1] <= 2 and p - at[-1][1] >= 20 and j["layers"] and (j["layer"] or 0) <= 1 \
+                and datetime.fromisoformat(now) - datetime.fromisoformat(at[-1][0]) <= timedelta(seconds=60)
+            at.append([now, p, j["remaining_min"] if st == "running" else None, *([p] if jump else [])])        # see _laid()
             run["at"] = at
             if st in ENDS:
                 run["over"] = st
@@ -209,6 +211,18 @@ class Watcher(threading.Thread):
             if datetime.fromisoformat(now) - datetime.fromisoformat(end) > timedelta(minutes=UNSEEN_MIN):
                 return end
         return ""
+
+    @staticmethod
+    def _laid(at: list, p: float) -> float:
+        """How much of the filament is printed at p percent. The H2C counts its preparation in: it says 0 % for minutes and jumps
+        to e.g. 67 % when the first layer begins, nothing was printed until then (noted in at, see look())."""
+        pre = next((x[3] for x in at if len(x) > 3), 0)
+        return max(0.0, (p - pre) * 100 / (100 - pre)) if 0 < pre < 100 else p
+
+    def laid(self, pid: str, task: str, p: float) -> float:
+        """The same for the running print."""
+        run = self._runs.get(pid)
+        return self._laid(run["at"], p) if run and run["task"] == task else p
 
     @staticmethod
     def _due(conn, spool_id: int, at: list, start: float, stop: float) -> float:
@@ -231,7 +245,7 @@ class Watcher(threading.Thread):
         run, saved = self._runs.get(pid), self._saved.get(pid)
         seats = json.loads(saved[1]) if saved and saved[0] == task else {}
         out: dict = {}
-        for r in self._shares([{**r, "grams": r["grams"] * progress / 100} for r in rows], progress, seats, run["at"] if run and run["task"] == task else []):
+        for r in self._shares([{**r, "grams": r["grams"] * self.laid(pid, task, progress) / 100} for r in rows], progress, seats, run["at"] if run and run["task"] == task else []):
             if r["spool_id"]:
                 out[r["spool_id"]] = out.get(r["spool_id"], 0) + r["grams"] * r.get("due", 1)
         return out
@@ -776,6 +790,10 @@ class Watcher(threading.Thread):
         at: see look(). "due": the share of an amount that still has to come off the spool (_due)."""
         out = []
         used = {r.get("slot") for r in rows}
+        if any(len(x) > 3 for x in at):
+            real = lambda p: Watcher._laid(at, p)
+            seats = {slot: [{**s, **{k: real(s[k]) for k in ("from", "out") if k in s}} for s in segs] for slot, segs in seats.items()}
+            end, at = real(end), [[x[0], real(x[1])] for x in at]
         with db.session() as conn:
             clean = {}
             for slot, all_segs in seats.items():
@@ -839,7 +857,7 @@ class Watcher(threading.Thread):
             printed = plan if state == "finish" or not isinstance(plan, (int, float)) else round(plan * min(100, max(0, end)) / 100, 1)
             note = ("copy" if jv.get("from") else "") if rows else "file"
             with db.session(write=True) as conn:        # two prints of one spool can end at the same moment
-                new = stats.record_print(conn, key, name, state, rows, progress, bambu.name_of(pid), note,
+                new = stats.record_print(conn, key, name, state, rows, self._laid(at, progress), bambu.name_of(pid), note,
                                          raw, jobnames.get(raw).get("project", ""),
                                          printed, (run or {}).get("ended") or "")
                 if new:         # all of it at once: a second try finds the print booked already
@@ -894,7 +912,7 @@ class Watcher(threading.Thread):
                 rows = self._shares([{"slot": r.get("slot"), "spool_id": None, "grams": r.get("need_g"), "fils": r.get("fils")} for r in jv.get("rows") or []], end, seats, at)
                 if rows and (jv.get("task") or raw_task) == raw_task:
                     with db.session(write=True) as conn:
-                        stats.fill_print(conn, key, rows, max(0.0, min(1.0, end / 100)))
+                        stats.fill_print(conn, key, rows, max(0.0, min(1.0, self._laid(at, end) / 100)))
                     return
         except Exception as e:
             log.warning("Print file read after the print: %s", e)
