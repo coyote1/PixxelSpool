@@ -237,6 +237,8 @@ function renderSpool(el, p, still = false) {      // still: only to be looked at
   const move = `<button data-act="move" title="${esc(L("Choose a new slot for the spool."))}">${T("move")}</button>`;
   // what "Put back" does, shown when the pointer rests on it
   const retTip = esc(s.slot_id && s.in_cabinet ? L("Out of the AMS: the spool goes back to its slot {0}.", s.slot_id) : L("Out of the AMS: the spool gets a free slot in the storage."));
+  // days open when it should be dried: by its own clock, the list (insights) is still the one from before the last change
+  const dc = s.dry_clock, dryDays = empty || SET().dry_on === false ? null : dc?.days != null ? (dc.days >= dc.limit ? Math.floor(dc.days) : null) : insights?.drying?.find((d) => d.id === s.id)?.open_days;
   let moveMain = false;
   const main = [], more = [];
   // #85: the AMS says it is empty -> checking it out is the main step, putting it back stays possible
@@ -270,7 +272,7 @@ function renderSpool(el, p, still = false) {      // still: only to be looked at
     ${used ? `<div class="msg">${s.ran_out ? esc(L("Ran out during a print on {0}.", dateTimeShort(s.ran_out))) : L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
       : !empty && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${amsTag(s) && !s.weighed ? T("lowRemain") : L("Spool almost empty")}</div>` : ""}
     ${s.dryer_until ? `<div class="msg">${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))} <div class="actions"><button data-act="dryerstop">${L("Take out now")}</button></div></div>`
-      : (insights?.drying || []).some((d) => d.id === s.id) ? `<div class="msg">${L("Open for {0} days. Drying recommended.", insights.drying.find((d) => d.id === s.id).open_days)} <div class="actions"><button data-act="dryer">${L("Dry now")}</button><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
+      : dryDays != null ? `<div class="msg">${L("Open for {0} days. Drying recommended.", dryDays)} <div class="actions"><button data-act="dryer">${L("Dry now")}</button><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
     ${hiddenNote(s)}
     ${p.msg ? `<div class="msg">${typeof p.msg === "function" ? p.msg() : p.msg}</div>` : ""}
     ${p.note === "linkedNote" && p.tag && !s.in_cabinet && slotById(s.slot_id)?.kind === "overflow"
