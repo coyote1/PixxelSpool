@@ -78,6 +78,8 @@ def _get(url: str, timeout: float = 15, limit: int = 2 * 1024 * 1024) -> bytes:
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = r.read(limit + 1)
+            if len(data) <= limit and r.length:     # less than announced: read(n) does not say so
+                raise http.client.IncompleteRead(data, r.length)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             raise NotFound("Update source not found (repository private or renamed?)")
@@ -103,7 +105,7 @@ def _net_error(e: Exception) -> str:
         return "No internet connection: the address of GitHub could not be found."
     if isinstance(reason, (TimeoutError, socket.timeout)):
         return "GitHub did not answer in time. Please try again later."
-    if isinstance(reason, (ConnectionRefusedError, ConnectionResetError)):
+    if isinstance(reason, (ConnectionRefusedError, ConnectionResetError, http.client.IncompleteRead)):
         return "The connection to GitHub was interrupted. A firewall or proxy may be blocking it."
     detail = getattr(reason, "strerror", None) or reason.__class__.__name__
     return f"GitHub not reachable ({detail}). Is this device connected to the internet?"
@@ -283,7 +285,13 @@ def check(force: bool = False) -> dict:
     try:
         tags = []
         for page in range(1, 6):      # 100 tags per page; more than 100 versions exist sooner or later
-            part = json.loads(_get(f"{API}/repos/{REPO}/tags?per_page=100&page={page}"))
+            data = _get(f"{API}/repos/{REPO}/tags?per_page=100&page={page}")
+            try:
+                part = json.loads(data)
+            except ValueError:
+                part = None
+            if not isinstance(part, list):      # e.g. the sign-in page of a guest network
+                raise ValueError(_net_error(ConnectionResetError()))
             tags += part
             if len(part) < 100:
                 break
