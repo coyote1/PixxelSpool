@@ -196,8 +196,9 @@ _UPLOADS = ((re.compile(r"^/api/(3mf(/jobs)?|archive/upload)$"), 150 * 1024 * 10
 # without a login only a few KB are ever needed (password, passkey, pairing code, a scanned tag): many big requests at
 # the sign-in would fill the memory, the password lock comes after reading them
 _BODY_OPEN = 64 * 1024
-# content types a foreign web page can send without asking the browser first (CORS "simple" requests)
-_SIMPLE_TYPES = ("text/plain", "multipart/form-data", "application/x-www-form-urlencoded")
+# content types a foreign web page can send without asking the browser first: CORS "simple" requests, and what the browser
+# sends for it by itself (<a ping>, the reports of a Content-Security-Policy)
+_SIMPLE_TYPES = ("text/plain", "multipart/form-data", "application/x-www-form-urlencoded", "text/ping", "application/csp-report", "application/reports+json")
 
 
 class BodyGuard:
