@@ -68,6 +68,7 @@ def overview(conn: sqlite3.Connection) -> dict:
 
 def search(conn: sqlite3.Connection, q: str) -> dict:
     """Search by color, number, line or slot. Returns own spools and matching products not in stock."""
+    q = q[:1000]            # SQLite takes no longer patterns than 50,000 characters
     m = re.fullmatch(r"#\s*(\d{1,7})", q.strip())
     if m:       # the spool number from the label (#27), also an empty spool
         sp = conn.execute(SPOOL_SELECT + " WHERE s.id = ?", (int(m.group(1)),)).fetchone()

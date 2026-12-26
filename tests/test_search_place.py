@@ -17,6 +17,7 @@ with db.session() as c:
     ok("Q-3-4 finds Q-3-04", found("q-3-4") == ["Q-3-04"], found("q-3-4"))
     ok("Q-3-14 as typed", found("Q-3-14") == ["Q-3-14"])
     ok("no such place", found("Q-3-9") == [])
+    ok("a whole page pasted into the field", found("x" * 60000) == [])
 de = json.loads((Path(ROOT) / "filament_tool" / "locales" / "de.json").read_text(encoding="utf-8"))
 ok("the button in the text", next(v for k, v in de.items() if k.startswith("These spools are not where they belong")).count(f"„{de['Done']}“") == 1)
 page = (Path(ROOT) / "filament_tool" / "static" / "labels.html").read_text(encoding="utf-8")
