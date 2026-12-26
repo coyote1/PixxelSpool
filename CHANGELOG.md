@@ -56,7 +56,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Several spools taken out, on the pixel clock:** they take turns in one display instead of waiting for each other. One that is put back disappears at once.
 - **A calibration** shows as “Calibrating” with its time left, on the printer card, the pixel clock and in Home Assistant.
 - **The window “NFC reader”** has pictures of the devices and less text.
-- **New start animation and new sounds:** warm, short tones for scanned, weighed, in its slot, print finished, message and error. You can listen to them under Options › App.
+- **New start animation and new sounds:** warm, short tones for scanned, weighed, in its slot, print finished, message and error. You can listen to them under Options › App, where the start animation can also be switched off (Motion and effects).
 - **Everything moves more smoothly:** lists and sections fold without a jump, selected spools get a check mark, and empty pages say what comes there and how to begin.
 - **Jobs:** all tools in one list on the phone, a large Start button in the queue and proper hints while a list is empty or cannot be loaded.
 - **Uploading print files:** the file stands in the queue at once and shows how far it is. You can cancel it, and try again after an error.

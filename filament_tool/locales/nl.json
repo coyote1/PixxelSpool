@@ -5163,5 +5163,7 @@
  "That did not work, for example a spool could not be read.": "Dat is niet gelukt, een spoel kon bijvoorbeeld niet worden gelezen.",
  "Does your printer need you?": "Heeft je printer je nodig?",
  "It stops and asks, and you answer with a tap in PixxelSpool.": "Hij stopt en vraagt iets, jij antwoordt met één tik in PixxelSpool.",
- "Switch on a new reader, scale or pixel clock, and a card appears to connect it. PixxelSpool only looks while it is open.": "Zet je een nieuwe lezer, weegschaal of pixelklok aan, dan verschijnt er een kaart om hem te verbinden. PixxelSpool zoekt alleen zolang het open is."
+ "Switch on a new reader, scale or pixel clock, and a card appears to connect it. PixxelSpool only looks while it is open.": "Zet je een nieuwe lezer, weegschaal of pixelklok aan, dan verschijnt er een kaart om hem te verbinden. PixxelSpool zoekt alleen zolang het open is.",
+ "Start animation": "Startanimatie",
+ "Off: the logo stands still and the page appears without waiting.": "Uit: het logo staat stil en de pagina verschijnt zonder wachttijd."
 }

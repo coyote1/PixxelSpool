@@ -236,6 +236,7 @@ $("#budgetIn").onchange = async () => {
   await saveSettings({ budget: +v || 0 }); loadOrders();
 };
 $("#calmset").onchange = () => { setPref("calm", $("#calmset").checked ? "1" : "0"); applyCalm(); };
+$("#bootanim").onchange = () => setPref("bootAnim", $("#bootanim").checked ? "1" : "0");
 $("#knobglass").onchange = () => { setPref("knobGlass", $("#knobglass").checked ? "1" : "0"); applyCalm(); };
 $("#hlpulse").onchange = () => { setPref("hlPulse", $("#hlpulse").checked ? "1" : "0"); applyCalm(); };
 $("#hldim").onchange = () => { setPref("hlDim", $("#hldim").checked ? "1" : "0"); applyCalm(); };

@@ -5163,5 +5163,7 @@
  "That did not work, for example a spool could not be read.": "Cela n’a pas marché, par exemple une bobine n’a pas pu être lue.",
  "Does your printer need you?": "Ton imprimante a besoin de toi ?",
  "It stops and asks, and you answer with a tap in PixxelSpool.": "Elle s’arrête et demande, tu réponds d’un geste dans PixxelSpool.",
- "Switch on a new reader, scale or pixel clock, and a card appears to connect it. PixxelSpool only looks while it is open.": "Quand tu allumes un nouveau lecteur, une balance ou une horloge à pixels, une carte apparaît pour le connecter. PixxelSpool ne cherche que lorsqu’il est ouvert."
+ "Switch on a new reader, scale or pixel clock, and a card appears to connect it. PixxelSpool only looks while it is open.": "Quand tu allumes un nouveau lecteur, une balance ou une horloge à pixels, une carte apparaît pour le connecter. PixxelSpool ne cherche que lorsqu’il est ouvert.",
+ "Start animation": "Animation de démarrage",
+ "Off: the logo stands still and the page appears without waiting.": "Désactivée : le logo reste immobile et la page apparaît sans attendre."
 }
