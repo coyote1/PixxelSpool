@@ -28,6 +28,7 @@ _lock = threading.RLock()
 
 BACK, ALL, QUIET, PLATE = "Back in its slot", "All {0} put back", "Don't remind me again", "It is empty"
 OLD = "This message is out of date. Please look in PixxelSpool."
+FAILED = "That did not work. Please try again."
 TAKEN = "Taken out of the AMS: {0} goes back to slot {1}"
 
 
@@ -100,6 +101,9 @@ def tapped(name: str) -> None:
             say = [(OLD, [], e["key"], None)] if now > e["until"] else DO[e["kind"]](e)
         except logic.InventoryError as ex:
             say = [(str(ex), [], e["key"], None)]
+        except Exception:       # the database is busy, the disk full …: the message is gone from the phone, it has to know
+            log.exception("A tap not carried out")
+            say = [(FAILED, [], e["key"], None)]
         else:
             d = _load()
             if m[1] in d:

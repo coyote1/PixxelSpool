@@ -2,8 +2,9 @@
 import copy
 import json
 import re
+import sqlite3
 from helper import AT_ONCE, begin, done, mock_printer, ok
-from filament_tool import bambu, camera, db, habuttons, hapush, logic, push, settings, stats, taps
+from filament_tool import actions, bambu, camera, db, habuttons, hapush, logic, push, settings, stats, taps
 from filament_tool.watcher import Watcher
 from filament_tool.api import access, hass, machines
 
@@ -105,6 +106,25 @@ with db.session(write=True) as c:
     c.execute("UPDATE events SET ts=datetime('now','localtime','-2 days') WHERE spool_id=9002")
 machines._push_removed([9001])
 ok("not one that lies outside for days", [x["title"] for x in acts()] == ["Zurückgelegt", "Nicht mehr erinnern"], acts())
+
+# the database is busy
+put_back, b = actions.put_back, acts()
+
+
+def locked(*a):
+    raise sqlite3.OperationalError("database is locked")
+
+
+actions.put_back = locked
+sent.clear()
+tap(b[0]["action"])
+ok("not carried out: the phone hears of it", state(9001)["needs_return"] == 1 and len(sent) == 1 and "nicht geklappt" in json.dumps(sent[0][1]), sent)
+actions.put_back = put_back
+sent.clear()
+tap(b[0]["action"])
+ok("... and the button still works", state(9001)["needs_return"] == 0, sent)
+out(9001)
+machines._push_removed([9001])
 
 # it moved meanwhile
 b = acts()
