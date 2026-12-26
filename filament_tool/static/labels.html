@@ -91,6 +91,8 @@ body.loading .pages { opacity: .5; transition: opacity .2s; }
 .slab .k { color: #555; }
 .slab .c { font-weight: 800; letter-spacing: -.01em; }
 .slab .txt > .c { white-space: normal; overflow-wrap: normal; flex: none; }
+.slab.brk .txt > * { white-space: normal; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }   /* see fitSpools */
+.slab.brk.slot .c { overflow-wrap: normal; }
 .slab .d { color: #444; font-variant-numeric: tabular-nums; }
 .slab .p { font-weight: 700; color: var(--lc, var(--brand)); }
 .slab .qr { flex: none; align-self: center; position: relative; color: var(--lc, var(--brand)); }
@@ -420,7 +422,9 @@ const money = (v) => v == null ? "" : Number(v).toFixed(2).replace(".", D.fmt?.d
 function spoolLabel(it) {
   if (!it) return EMPTY;
   const [w, h] = dims(), f = frame(w, h), { port, pad, strip } = f;
-  const dot = S.swatch && !S.black && !port ? Math.min(h * 0.26, 7) : 0;   // #123: smaller dot, more room for the color name
+  // #123: smaller dot, more room for the color name; on a narrow label it stands in front of the name, as on an upright one
+  const side = Math.min(h * 0.26, 7), inline = port || (S.colorName && w - f.qrs - strip - 4 * pad - side < 12.5);
+  const dot = S.swatch && !S.black && !inline ? side : 0;
   const top = [S.brand ? it.brand : "", S.type ? it.line : ""].filter(Boolean).join(" · ");
   const name = S.colorName ? it.color : "";
   const sp = MODE === "spools";
@@ -434,7 +438,7 @@ function spoolLabel(it) {
     ${dot ? `<span class="sw2" style="width:${dot.toFixed(2)}mm;height:${dot.toFixed(2)}mm;background:${esc(swatchBg(it))}"></span>` : ""}
     <div class="txt" style="gap:${(h * 0.025).toFixed(2)}mm">
       ${top ? `<span class="k" style="font-size:${small.toFixed(2)}mm">${esc(top)}</span>` : ""}
-      ${name ? `<span class="c" style="font-size:${big.toFixed(2)}mm">${port && S.swatch && !S.black ? `<i class="sw3" style="background:${esc(swatchBg(it))}"></i>` : ""}${esc(name).replace(/\//g, "/<wbr>")}</span>` : ""}
+      ${name ? `<span class="c" style="font-size:${big.toFixed(2)}mm">${inline && S.swatch && !S.black ? `<i class="sw3" style="background:${esc(swatchBg(it))}"></i>` : ""}${esc(name).replace(/\//g, "/<wbr>")}</span>` : ""}
       ${det ? `<span class="d" style="font-size:${small.toFixed(2)}mm">${esc(det)}</span>` : ""}
       ${place ? `<span class="p" style="font-size:${(small * 1.12).toFixed(2)}mm">${esc(place)}</span>` : ""}
       ${!top && !name && !det && !place ? `<span class="c" style="font-size:${big.toFixed(2)}mm">#${it.id}</span>` : ""}</div>
@@ -539,7 +543,9 @@ function drawPages() {
 
 // #118/#123: the color name is the biggest line and has the same size on every spool label. The other lines follow it
 // (about half its size), a long name may take two lines. Per label: the largest name size at which everything fits;
-// all labels then use the smallest of these.
+// all labels then use the smallest of these. A label that would need letters too small to read breaks its lines and words
+// instead: one long name must not shrink all the others, nor run into the QR code.
+const READ = 2;      // mm, name size
 const REL = { k: 0.55, d: 0.55, p: 0.62 };
 function setSlab(sl, n) {
   sl.querySelectorAll(".txt > span").forEach((e) => {
@@ -553,7 +559,7 @@ function slabFits(sl) {
   // centred text that is too tall sticks out at the top as well, which scrollHeight does not count
   const tr = t.getBoundingClientRect(), f = t.firstElementChild?.getBoundingClientRect(), l = t.lastElementChild?.getBoundingClientRect();
   if (f && (f.top < tr.top - 0.5 || l.bottom > tr.bottom + 0.5)) return false;
-  if (c && (c.scrollWidth > c.clientWidth + 0.5 || c.clientHeight > 2.3 * parseFloat(getComputedStyle(c).lineHeight))) return false;
+  if (c && (c.scrollWidth > c.clientWidth + 0.5 || c.clientHeight > (sl.classList.contains("brk") ? 3.3 : 2.3) * parseFloat(getComputedStyle(c).lineHeight))) return false;
   return [...t.querySelectorAll("span:not(.c)")].every((e) => e.scrollWidth <= e.clientWidth + 0.5);
 }
 function fitSpools() {
@@ -562,10 +568,16 @@ function fitSpools() {
   let m = Infinity;
   sls.forEach((sl) => {
     const c = sl.querySelector(".c"), start = parseFloat((c || sl.querySelector(".txt > span")).style.fontSize) / (c ? 1 : 0.55);
-    let lo = 1, hi = start;
-    setSlab(sl, hi); if (slabFits(sl)) lo = hi;
-    else for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; setSlab(sl, mid); if (slabFits(sl)) lo = mid; else hi = mid; }
-    m = Math.min(m, lo);
+    const best = () => {
+      let lo = 1, hi = start;
+      setSlab(sl, hi); if (slabFits(sl)) return hi;
+      for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; setSlab(sl, mid); if (slabFits(sl)) lo = mid; else hi = mid; }
+      return lo;
+    };
+    sl.classList.remove("brk");
+    let own = best();
+    if (own < READ) { sl.classList.add("brk"); own = Math.max(own, best()); }
+    m = Math.min(m, own);
   });
   sls.forEach((sl) => setSlab(sl, m));
 }
@@ -611,16 +623,26 @@ function drawText(ctx, span, box, s, fs) {   // s: screen px -> canvas px, fs: C
   ctx.fillStyle = cs.color; ctx.textBaseline = "middle";
   // the words as the browser laid them out, grouped into lines
   const lines = [], up = cs.textTransform === "uppercase";
-  const put = (node, from, to) => {
-    const r = document.createRange(); r.setStart(node, from); r.setEnd(node, to);
-    const rc = r.getBoundingClientRect(); if (!rc.width) return;
+  const put = (rc, t, gap) => {
+    if (!rc || !rc.width) return;
     let ln = lines.find((l) => Math.abs(l.top - rc.top) < rc.height / 2);
     if (!ln) lines.push(ln = { top: rc.top, bottom: rc.bottom, left: rc.left, t: "" });
-    const t = node.data.slice(from, to);
-    ln.t += (ln.t && from ? " " : "") + (up ? t.toUpperCase() : t);      // no space at the start of a node: "Black/" and "White" are one word
+    ln.t += (ln.t && gap ? " " : "") + (up ? t.toUpperCase() : t);
+  };
+  const word = (node, from, to) => {
+    const r = document.createRange(), rects = (a, b) => { r.setStart(node, a); r.setEnd(node, b); return r.getClientRects(); };
+    const gap = from > 0;      // none at the start of a node: "Black/" and "White" are one word
+    if (rects(from, to).length < 2) return put(r.getBoundingClientRect(), node.data.slice(from, to), gap);
+    // broken over several lines (.brk): each part where it stands
+    const parts = [];
+    for (let i = from; i < to; i++) {
+      const rc = [...rects(i, i + 1)].pop(), p = parts[parts.length - 1]; if (!rc) continue;
+      if (p && Math.abs(p.rc.top - rc.top) < rc.height / 2) p.t += node.data[i]; else parts.push({ rc, t: node.data[i] });
+    }
+    parts.forEach((p, i) => put(p.rc, p.t + (parts[i + 1] && !/[-/]$/.test(p.t) ? "-" : ""), gap));
   };
   for (const node of span.childNodes) {
-    if (node.nodeType === 3) for (const m of node.data.matchAll(/\S+/g)) put(node, m.index, m.index + m[0].length);
+    if (node.nodeType === 3) for (const m of node.data.matchAll(/\S+/g)) word(node, m.index, m.index + m[0].length);
   }
   const R0 = span.closest(".slab").getBoundingClientRect();
   lines.forEach((l) => ctx.fillText(l.t, (l.left - R0.left) * s, ((l.top + l.bottom) / 2 - R0.top) * s));
