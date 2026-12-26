@@ -1,6 +1,7 @@
 """A server in UTC (Docker without a time zone): the user's day has begun, the server's has not. Everywhere else tomorrow stays the future."""
 import os
 import time
+from datetime import timezone
 from helper import Client, begin, done, ok
 from filament_tool import db, main
 
@@ -18,7 +19,7 @@ def at(zone, *when):
     class Clock(real):
         @classmethod
         def now(cls, tz=None):
-            t = real(*when, tzinfo=db.timezone.utc)
+            t = real(*when, tzinfo=timezone.utc)
             return t.astimezone(tz) if tz else t.astimezone().replace(tzinfo=None)
     db.datetime = Clock
 
