@@ -450,6 +450,7 @@ def tidy_plan(conn: sqlite3.Connection, cab: str = "", keep_manual: bool = False
                for sid, slot in target.items() if sid < 0}       # slots kept free for colors on the way
     target = {sid: slot for sid, slot in target.items() if sid > 0}
     steps, spools = tidy_steps(conn, target)
+    target = {sid: slot for sid, slot in target.items() if sid in spools}       # without one another device deleted meanwhile
     # spools put on their slot by hand that would move: the page asks whether they move along
     manual = sum(1 for sid, t in target.items() if spools.get(sid, {}).get("manual_place") and spools[sid]["slot_id"] != t)
     return {"steps": steps, "target": {str(k): v for k, v in target.items()}, "tight": tight, "manual": manual,
