@@ -367,6 +367,7 @@ function upd(side) { save(); GEN = false; if (side) { const back = stay($side); 
 const chosen = () => D.items.filter((x) => SEL.has(x.id));
 // all chosen labels with their QR codes, before printing or making the PDF
 async function makeAll() {
+  for (const k in QRC) if (!QRC[k]) delete QRC[k];      // codes that did not come (the network was away) are asked for again
   if (!GEN) { GEN = true; drawPages(); }
   await loadQrs(chosen());
 }

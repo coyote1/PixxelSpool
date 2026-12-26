@@ -27,6 +27,8 @@ var its = [{ id: 2, pid: 7 }, { id: 7, pid: 9 }];
   its = Array.from({ length: 70 }, (_, i) => ({ id: 100 + i, pid: 1 }));
   loadQrs(its); await rest(); D.addr = "local"; loadQrs(its); await all(); out.local = [...new Set(its.map((x) => qrOf(x).split(" ")[0]))].join();
   D.addr = ""; out.ip = [...new Set(its.map((x) => qrOf(x).split(" ")[0]))].join();
+  // the network is away once, then the labels are made again
+  its = [{ id: 500, pid: 1 }]; S.qrTo = "spool"; away = true; await makeAll(); out.away = qrOf(its[0]); away = false; makeAll(); await rest(); await all(); out.again = qrOf(its[0]);
   out.end = "yes";
 })().catch((e) => (out.error = String(e)));
 """
@@ -47,6 +49,7 @@ if run:
     ok("the script ran to its end", "end" in got, got or r.stderr)
     for name, key, want in (("“The color” chosen while codes load: every label has the code of its color", "target", "ip color 7,ip color 9"),
                             ("the codes of the spools stay theirs", "before", "ip spool 2,ip spool 7"),
-                            ("another address chosen meanwhile", "local", "local"), ("the first address keeps its codes", "ip", "ip")):
+                            ("another address chosen meanwhile", "local", "local"), ("the first address keeps its codes", "ip", "ip"),
+                            ("no network: no code", "away", ""), ("made again: the code is there", "again", "ip spool 500")):
         ok(name, got.get(key) == want, got or r.stderr)
 done()
