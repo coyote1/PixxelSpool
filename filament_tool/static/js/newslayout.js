@@ -61,6 +61,7 @@ function newsLayout(box) {
     <div class="nlhead">${logo}<span class="nlgap"></span>${find}<span class="nltabs">${["storage", "print", "shop", "catalog", "statsview"].map((v, i) => `<span${i ? "" : ' class="on"'}>${tab(v)}</span>`).join("")}</span>${bell}</div>
     <div class="nltoday" data-nl="go"><b>${esc(L("Today"))}</b>${today.map(([i, c, t]) => `<span class="${c}">${icon(i)}${esc(t)}</span>`).join("")}</div>
     <div class="nltitle" data-nl="go"><b>${esc(L("Storage"))}</b><small>22 °C · 41 %</small></div><div class="nlacts"><span>${esc(L("Arrange"))}</span><span class="on">${esc(L("Grid"))}</span><span>${esc(L("List"))}</span></div>
+    <div class="nlrows" data-nl="rows">${[1, 2, 3, 4, 5, 6].map((r) => `<i>${r}</i>`).join("")}</div>
     ${Array.from({ length: 9 }, (_, k) => `<div class="nlcol" data-nl="col" style="left:${X0 + k * PITCH}px">${[0, 1, 2, 3, 4, 5].map((r) => tile(colors[(r * 9 + k) % colors.length], k, r)).join("")}</div>`).join("")}
     <div class="nlstrip" data-nl="strip">${SR_ICO.fold}<hr>${SR_ICO.reader}<hr>${ring(40)}<b>H2C</b>${dots(inAms)}<hr>${ring(100)}<b>A1</b>${dots(inLite)}</div>
     <div class="nlside"><div data-nl="in" class="nlsidet"><b>${esc(L("Printers"))}</b>${SR_ICO.fold}</div><div data-nl="in" class="nlbox1 nlread">${SR_ICO.reader}<span>${esc(L("Place a spool on the reader"))}</span></div>
@@ -69,14 +70,14 @@ function newsLayout(box) {
   </div></div>`;
 
   // ---- the phone
-  const cells = Array.from({ length: 77 }, (_, i) => { const c = colors[(i * 7 + (i / 11 | 0) * 3) % colors.length], x = i % 11 * 32.2, y = (i / 11 | 0) * 42; return `<rect x="${x.toFixed(1)}" y="${y}" width="28.5" height="37.5" rx="5.5" ${i > 70 ? `fill="none" stroke="${c.hex}" stroke-dasharray="5 3.500" stroke-width="1.6"` : `fill="${c.colors ? `url(#nlg${c.no})` : c.hex}" stroke="#ffffff1f"`}/>`; }).join("");
+  const cells = Array.from({ length: 110 }, (_, i) => { const c = colors[(i * 7 + (i / 11 | 0) * 4) % colors.length], x = i % 11 * 32.2, y = (i / 11 | 0) * 42; return `<rect x="${x.toFixed(1)}" y="${y}" width="28.5" height="37.5" rx="5.5" ${i > 105 ? `fill="none" stroke="${c.hex}" stroke-dasharray="5 3.500" stroke-width="1.6"` : `fill="${c.colors ? `url(#nlg${c.no})` : c.hex}" stroke="#ffffff1f"`}/>`; }).join("");
   const grads = colors.filter((c) => c.colors).map((c) => `<linearGradient id="nlg${c.no}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${c.colors[0]}"/><stop offset="1" stop-color="${c.colors[1]}"/></linearGradient>`).join("");
   const roll = by("11601"), cross = `<span class="nlx">${SR_ICO.close}</span>`;
   const phone = `<div class="nlphone"><div class="nlpage">
     <div class="nlhead">${logo}<span class="nlgap"></span>${find}${bell}</div>
     <div class="nltoday"><b>${esc(L("Today"))}</b><div>${today.map(([i, c, t]) => `<span class="${c}"><i>${icon(i)}</i>${esc(t)}<em>›</em></span>`).join("")}</div></div>
     <div class="nltitle"><b>${esc(L("Storage"))}</b><small>22 °C · 41 %</small><span>${esc(L("Arrange"))}</span><span>${esc(L("View"))}</span></div>
-    <svg class="nlcells" viewBox="0 0 351 294"><defs>${grads}</defs>${cells}</svg>
+    <svg class="nlcells" viewBox="0 0 351 420"><defs>${grads}</defs>${cells}</svg>
     <div class="nldim" data-nl="dim"></div>
     <div class="nlcard" data-nl="card"><hr>
       <div data-nl="print"><div class="nlhd">${ring(40)}<span><b>H2C</b><small>${esc(L("Printing"))}</small></span>${cross}</div><b class="nljob">${esc(L("Small rocket"))}</b><i class="nlbar"><i style="width:40%"></i></i><div class="nlends"><span>${clock}</span><span>${esc(L("{0} left", fmtMin(142)))}</span></div>
@@ -85,8 +86,8 @@ function newsLayout(box) {
       <div data-nl="weigh"><div class="nlhd"><span class="nlsw" style="background:${roll.bg}"></span><span><b>${esc(`${roll.line} ${cname(roll)}`)}</b><small>#42 · Bambu ${roll.no}</small></span>${cross}</div>
         <div class="nlweigh"><span class="nlturn"><span><i data-nl="half1"></i></span><span><i data-nl="half2"></i></span><em style="background:radial-gradient(circle,#26262a 0 21%,transparent 22%),${roll.hex}"></em></span>
           <span class="nlsays"><small>${esc(L("Remaining"))}</small>${[210, 480, 640, 705, 734, G].map((g) => `<b data-nl="g">${esc(gkg(g))}</b>`).join("")}<small data-nl="ok">74 % <em class="run">${SR_ICO.done}${esc(L("Taken into your stock"))}</em></small></span><span class="nlbtn">${esc(L("Undo"))}</span></div>
-        <div class="nltwo"><span><small>${esc(L("Storage slot"))}</small><b>A-2-1</b></span><span><small>${esc(L("Remaining"))}</small><b>${esc(gkg(G))}</b></span></div><div class="nlbtns"><span class="blue">${esc(L("Move"))}</span></div></div></div>
-    <div class="nlpill nlstat"><i class="nlmark" data-nl="mark"></i>${ring(40)}<span><b>H2C</b>${dots(inAms)}</span>${ring(100)}<span><b>A1</b>${dots(inLite)}</span>${SR_ICO.reader}</div>
+        <div class="nlweigh nldry"><span>${esc(L("Open for {0} days. Drying recommended.", 150))}</span><span class="nlbtns"><span>${esc(L("Dry now"))}</span><span>${esc(L("Dried"))}</span></span></div><div class="nlbtns"><span class="blue">${esc(L("Move"))}</span></div></div></div>
+    <div class="nlpill nlstat"><i class="nlmark" data-nl="mark"></i><i class="nlmark at" data-nl="mark2"></i>${ring(40)}<span><b>H2C</b>${dots(inAms)}</span>${ring(100)}<span><b>A1</b>${dots(inLite)}</span>${SR_ICO.reader}</div>
     <div class="nlpill nlnav">${["storage", "print", "shop"].map((v, i) => `<span${i ? "" : ' class="on"'}>${tab(v)}</span>`).join("")}</div><div class="nlpill nlmore"><i></i><i></i><i></i></div>
   </div></div>`;
   stage.innerHTML = pc + phone;
@@ -108,12 +109,13 @@ function newsLayout(box) {
   track(one("strip"), { opacity: 1, transform: none }, [OPEN, { opacity: 0, transform: "translate(0px,0px) scale(1.06)" }, 0, 220], ...(still ? [] : [[SHUT + 160, { opacity: 1, transform: none }, 0, 320]]));
   all("in").forEach((e, i) => track(e, { opacity: 0, transform: "translate(-46px,0px) scale(.96)" }, [OPEN + 60 + i * 55, { opacity: 1, transform: none }], ...(still ? [] : [[SHUT + i * 25, { opacity: 0, transform: "translate(-46px,0px) scale(.96)" }, 0, 240]])));
   all("go").forEach((e) => track(e, { transform: "translate(0px,0px)" }, [OPEN, { transform: `translate(${X1 - X0}px,0px)` }], ...(still ? [] : [[SHUT, { transform: "translate(0px,0px)" }]])));
+  track(one("rows"), { transform: none }, [OPEN, { transform: `translate(${X1 - X0}px,0px) scale(1,${SLIM.toFixed(4)})` }], ...(still ? [] : [[SHUT, { transform: none }]]));
   all("col").forEach((e, k) => track(e, { transform: none }, [OPEN + k * 14, { transform: `translate(${(X1 - X0 + k * PITCH * (SLIM - 1)).toFixed(1)}px,0px) scale(${SLIM.toFixed(4)})` }], ...(still ? [] : [[SHUT + (8 - k) * 14, { transform: none }]])));
 
   const DARK = DONE + 400;
   track(one("dim"), hide, [CARD, show, 0, 260], [DONE, hide, 0, 260]);
   track(one("card"), { opacity: 0, transform: "scale(.24)" }, [CARD, { opacity: 1, transform: "scale(1)" }, 1], [DONE, { opacity: 0, transform: "scale(.3)" }, 0, 260]);
-  track(one("mark"), { opacity: 0, transform: "translate(0px,0px)" }, [CARD - 60, show, 0, 160], [SPOOL, { transform: "translate(215px,0px)" }, 1], [DONE, hide, 0, 200]);
+  track(one("mark"), hide, [CARD - 60, show, 0, 160], [SPOOL, hide, 0, 200]); track(one("mark2"), { opacity: 0, transform: "scale(.7)" }, [SPOOL, { opacity: 1, transform: "scale(1)" }, 1], [DONE, { opacity: 0, transform: "scale(.7)" }, 0, 200]);
   track(one("print"), show, [SPOOL, hide, 0, 180], [DARK, show, 0, 10]); track(one("weigh"), hide, [SPOOL + 90, show, 0, 240], [DARK, hide, 0, 10]);
   all("fill").forEach((f, i) => track(f, { transform: "scaleY(0)" }, [CARD + 140 + i * 60, { transform: "scaleY(1)" }], [DARK, { transform: "scaleY(0)" }, 0, 10]));
   // the ring around the spool, in two halves that turn into view one after the other; 74 %

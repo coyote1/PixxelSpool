@@ -567,7 +567,7 @@ async function newsWindow(r, seen, at = null) {
     };
     dlg.addEventListener("click", (e) => {
       if (e.target.closest("[data-nback]")) return back(!e.detail);
-      const show = e.target.closest("[data-ndemo]"); if (show) return NEWS_DEMOS[show.dataset.ndemo]();      // over this window, which is still there afterwards
+      const show = e.target.closest("[data-ndemo]"); if (show) return window.NEWS_DEMOS[show.dataset.ndemo]();      // over this window, which is still there afterwards
       const bar = e.target.closest(".npic [data-nsnd]"); if (bar) return npStrike(bar);
       const go = e.target.closest("[data-nt], [data-nturn]"); if (go) go.dataset.nt != null ? open(+go.dataset.nt, true, !e.detail) : turn(+go.dataset.nturn);
     });

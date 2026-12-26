@@ -6,7 +6,8 @@ function openDemoLive3d() {
   const p = { id: "demo", name: L("Small rocket"), printer_name: "H2C", connected: true, state: "running", live3d: { sha: "demo", plate: 1, colors: null } };
   const tell = () => { const done = k >= all; Object.assign(p, { state: done ? "finish" : "running", layer: Math.min(k, all), layers: all, progress: Math.min(99, 100 * k / all), remaining_min: Math.ceil((all - k) * LAYER / 60000) }); };
   tell(); const win = live3dOpen(p.id, { p, head, buf }); if (!win) return;
-  const own = live3d, t = !still && setInterval(() => {
+  const own = live3d, tiles = win.wrap.querySelector("[data-l3tiles]"); tiles.style.minHeight = `${tiles.offsetHeight}px`;      // the window stays as large when it is finished
+  const t = !still && setInterval(() => {
     if (live3d !== own) return clearInterval(t);
     if (k >= all && ++wait * LAYER < 9000) return;
     k = k >= all ? 6 : k + 1; if (k < all) wait = 0; tell(); live3dSync();
