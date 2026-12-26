@@ -789,11 +789,16 @@ def two_d(p: dict) -> bool:
     the module on or takes it off: it uses no filament. While a job is prepared its file is still the one of the job
     before: then the module on the toolhead tells."""
     files = [str(p.get(k) or "") for k in ("gcode_file", "file")]
-    return any("/Metadata2D/" in f for f in files) or any(_MODULE_JOB.search(f) for f in [*files, str(p.get("subtask_name") or "")]) \
+    return any("/Metadata2D/" in f for f in files) or _has_tool(p) and any(_MODULE_JOB.search(f) for f in [*files, str(p.get("subtask_name") or "")]) \
         or module_on(p) and not _f(p.get("total_layer_num"))
 
 
 _MODULE_JOB = re.compile(r"(?:^|/)(?:cutter|laser|pen|plotter)_(?:un)?mount\.gcode$")
+
+
+def _has_tool(p: dict) -> bool:
+    """A printer that can carry such a module at all: elsewhere "laser_mount.gcode" is a mount somebody prints."""
+    return isinstance(p.get("device"), dict) and isinstance(p["device"].get("ext_tool"), dict)
 
 
 def module_on(p: dict) -> bool:
