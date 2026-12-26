@@ -242,21 +242,22 @@ const KEYBAR = window.CSS?.supports?.("-webkit-touch-callout", "none") && CSS.su
     const wrap = winTop(), at = document.activeElement, box = wrap?.querySelector?.(":scope > .dlg");
     // Safari may have moved the page up for the field already: then nothing of the window is covered, but it is still too tall
     const full = box && v.height > 0 && Math.abs(v.scale - 1) < .01 ? wrap.offsetHeight : 0;
-    document.body.classList.toggle("keysup", !box && winField(at) && at.tagName !== "SELECT" && innerHeight - v.height >= 120 && Math.abs(v.scale - 1) < .01);
+    document.body.classList.toggle("keysup", !box && winField(at) && at.tagName !== "SELECT" && Math.max(innerHeight, root.clientHeight) - v.height >= 120 && Math.abs(v.scale - 1) < .01);
     root.classList.toggle("kbtight", full - v.height >= 120 && v.height < 240);
     if (full - v.height < 120) { for (const x of ["--kb", "--seeh", "--typebar"]) root.style.removeProperty(x); return; }
-    root.style.setProperty("--kb", `${Math.max(0, Math.round(full - v.offsetTop - v.height))}px`); root.style.setProperty("--seeh", `${Math.round(v.height)}px`);
+    // where the window really is: on a short page Safari moves the page and leaves the window behind, offsetTop says nothing about that
+    root.style.setProperty("--kb", `${Math.max(0, Math.round(wrap.getBoundingClientRect().bottom - (v.pageTop - scrollY) - v.height))}px`); root.style.setProperty("--seeh", `${Math.round(v.height)}px`);
     root.style.setProperty("--typebar", `${KEYBAR}px`);
     if (!winField(at) || !box.contains(at)) return;
     // the field: not under the title and not under the buttons that stay in sight
     const r = at.getBoundingClientRect(), b = box.getBoundingClientRect(), stuck = (q) => { const x = box.querySelector(q); return x && getComputedStyle(x).position === "sticky" ? x.offsetHeight : 0; },
-      foot = Math.max(innerWidth > 700 ? 0 : KEYBAR, stuck(":scope > .actions, #manualtool > .actions, #bbForm > .actions")),
+      foot = Math.max(innerWidth > 700 ? 0 : KEYBAR, stuck(":scope > .actions, #manualtool > .actions, #bbForm > .actions, #haConn > .optfoot")),
       head = stuck(":scope > :is(h3, .dhead, .cshead), :scope > .tool > h3:first-child");
     const low = r.bottom + 12 - (b.bottom - foot), high = b.top + head + 4 - r.top;
     if (low > 0) box.scrollTop += Math.min(low, Math.max(0, -high)); else if (high > 0) box.scrollTop -= high;
   };
   const soon = () => { if (!raf) raf = requestAnimationFrame(set); };
-  v.addEventListener("resize", soon); v.addEventListener("scroll", soon); addEventListener("focusin", () => setTimeout(soon, 60));
+  v.addEventListener("resize", soon); v.addEventListener("scroll", soon); addEventListener("scroll", () => { if (root.style.getPropertyValue("--seeh")) soon(); }, { passive: true }); addEventListener("focusin", () => setTimeout(soon, 60));
 })();
 // iOS hands a swipe on a sheet or dialog that has nothing to scroll on to the page behind it. Vertical swipes
 // there stay where they are: a part that can scroll still scrolls (overscroll-behavior keeps it from passing on),
