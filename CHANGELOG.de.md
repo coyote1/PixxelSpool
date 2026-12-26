@@ -38,6 +38,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Welche Düse steckt drin:** Sag es A1, P1 und X1 nach einem Wechsel. Mit der neuesten Drucker-Firmware geht das nur am Bildschirm des Druckers.
 - **Geplante Drucke** prüfen vorher, ob Filament, Farbe und Düse passen und ob es reicht. Fehlt etwas, bekommst du eine Nachricht, solange du es noch richten kannst, bei Drucken über Nacht schon am Abend. Fehlt nur die gewählte Ersatzfarbe, entscheidest du, womit gedruckt wird.
 - **NFC-Aufkleber wiederverwenden:** Klebst du den Aufkleber einer leeren Rolle auf eine neue, fragt PixxelSpool beim Scannen nach und legt die neue Rolle mit derselben Farbe an.
+- **Mit dem Finger, wie am Handy gewohnt:** Eine Rolle im Lager gedrückt halten und an ihren neuen Platz ziehen. In einer offenen Rolle oder Druckerkarte seitlich wischen, und die nächste kommt.
 - **Farbliste kopieren** (Wunsch #9): dein ganzes Filament als Text, zum Beispiel für Claude. Unter Farben › •••.
 - **Schonend trocknen:** Beim Trocknen im AMS von Hand gibt es neben „Normal“ jetzt „Schonend“, weniger heiß, dafür länger.
 - **Mehr Druckoptionen:** was beim Öffnen der Tür passiert, Luft nach dem Druck reinigen, Dateien auf dem Drucker behalten und Schrittverluste ausgleichen, je nachdem, was der Drucker kann.
@@ -52,6 +53,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Druckstart** wie aus Bambu Studio: Kalibrierung auf Auto und die Druckplatte der Datei. Beim H2C entscheidet der Drucker, welches Hotend welches Filament druckt.
 - **PixxelScale am Drucker:** Eine aufgelegte Rolle wird erst nur gewogen. Zur externen Spule wird sie nach 15 Sekunden oder sobald sie geladen ist. Nimmst du sie ab, ist der Halter nach Sekunden leer, und nach 5 Minuten gilt sie als zurückgelegt. Beide Zeiten lassen sich einstellen.
 - **Waage und Pixeluhr** zeigen den Platz sofort beim Scannen, danach Gewicht und Platz im Wechsel.
+- **Mehrere entnommene Rollen auf der Pixeluhr:** Sie wechseln sich in einer Anzeige ab, statt nacheinander zu warten. Eine zurückgelegte verschwindet sofort.
 - **Eine Kalibrierung** heißt jetzt „Kalibriert“ und zeigt ihre Restzeit, auf der Druckerkarte, der Pixeluhr und in Home Assistant.
 - **Das Fenster „NFC-Leser“** hat Bilder der Geräte und weniger Text.
 - **Neue Startanimation und neue Töne:** warme, kurze Klänge für gescannt, gewogen, eingelegt, Druck fertig, Hinweis und Fehler. Anhören kannst du sie unter Optionen › App.
@@ -135,6 +137,8 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Umgezogen oder neue Adresse:** Neue Links auf Aufklebern bekommen die Adresse, unter der PixxelSpool jetzt zu erreichen ist.
 - **Fenster auf Handy und Computer:** Text über den Rand hinaus markieren schließt das Fenster nicht mehr, und ein vergrößertes lässt sich mit einem Finger bewegen. Bei offener Tastatur endet die Liste der Suche darüber.
 - **Rollen mit dem Finger verschieben:** Am Rand läuft die Seite mit, und ein zweiter Finger legt die Rolle nicht mehr falsch ab.
+- **Töne beim Öffnen:** Am iPhone war beim ersten Tippen manchmal ein Ton zu hören.
+- **Tastatur in der Home-Assistant-App:** Sie verdeckt die Knöpfe eines Fensters nicht mehr.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

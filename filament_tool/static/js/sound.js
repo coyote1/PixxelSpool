@@ -59,28 +59,29 @@ function makeSound({ len, room, loud, notes }, tone = TONE) {
   return data.buffer;
 }
 const sounds = {};
+const SILENCE = "data:audio/wav;base64,UklGRsQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAAAACA" + "gICA".repeat(53);      // 20 ms of nothing
 function soundOf(name) {
   if (sounds[name]) return sounds[name];
-  const a = sounds[name] = new Audio(URL.createObjectURL(new Blob([makeSound(SOUNDS[name])], { type: "audio/wav" })));
+  const a = sounds[name] = new Audio(SILENCE); a._url = URL.createObjectURL(new Blob([makeSound(SOUNDS[name])], { type: "audio/wav" }));
   a.preload = "auto"; a.setAttribute("playsinline", ""); return a;
 }
+const voiced = (a) => { if (!a._on) { a._on = true; a.src = a._url; } return a; };      // from now on it has its sound
 // worked out while nothing else is going on, one after the other
 (function ready(names) { if (names.length) (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { soundOf(names[0]); ready(names.slice(1)); }, { timeout: 8000 }); })(Object.keys(SOUNDS));
 try { if (navigator.audioSession) navigator.audioSession.type = "playback"; } catch (e) {}
 let audioUnlocked = false;
-function unlockAudio() {   // iOS only allows sound after a touch – play it muted once
+// iOS only allows sound after a touch, each player on its own. They play silence for it and get their sound afterwards: played
+// muted, the sounds came through now and then (the refusal of one touch took the mute off while the next one already played)
+function unlockAudio() {
   if (audioUnlocked) return;
   audioUnlocked = true;
-  for (const a of Object.keys(SOUNDS).map(soundOf)) {
-    a.muted = true;
-    a.play().then(() => { a.pause(); a.currentTime = 0; a.muted = false; }).catch(() => { a.muted = false; audioUnlocked = false; });
-  }
+  for (const a of Object.keys(SOUNDS).map(soundOf)) if (!a._on) a.play().then(() => voiced(a), () => { if (!a._on) audioUnlocked = false; });
 }
 ["pointerdown", "touchend", "click", "keydown"].forEach((ev) => document.addEventListener(ev, unlockAudio, { passive: true }));
 // what: a name from SOUNDS, or true / false for "ok" / "err"
 function beep(what, force = false) {
   if (!force && pref("sound", "on") !== "on") return Promise.resolve();
-  const a = soundOf(SOUNDS[what] ? what : what ? "ok" : "err");
+  const a = voiced(soundOf(SOUNDS[what] ? what : what ? "ok" : "err"));
   // p.catch: nobody touched the page yet, then there is no sound, and no error in the console either
-  try { a.pause(); a.currentTime = 0; a.volume = 1; a.muted = false; const p = a.play(); p?.catch(() => {}); return p; } catch (e) { return Promise.reject(e); }
+  try { a.pause(); a.currentTime = 0; a.volume = 1; const p = a.play(); p?.catch((e) => { if (e.name === "NotAllowedError") { a._on = false; a.src = SILENCE; } }); return p; } catch (e) { return Promise.reject(e); }
 }

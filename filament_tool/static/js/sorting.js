@@ -257,6 +257,7 @@ async function sortEnd(apply) {
   }
   drawSortBar(); await refresh();
 }
+function sortOpen() { SORT.on = true; SORT.ops = []; SORT.start = new Map(overview.slots.flatMap((sl) => sl.spools.map((s) => [s.id, sl.id]))); drawSortBar(); }
 document.addEventListener("click", (e) => {
   if (e.target.closest("#lockview")) {
     const n = overview.slots.filter((x) => x.lock).length, on = !document.body.classList.contains("lockview");
@@ -279,8 +280,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#sortmode")) {
     if (SORT.on) { sortEnd(false); return; }
     if (TIDY) return tidyOpen();
-    SORT.on = true; SORT.ops = []; SORT.start = new Map(overview.slots.flatMap((sl) => sl.spools.map((s) => [s.id, sl.id])));
-    drawSortBar(); drawStorage(); return;
+    sortOpen(); drawStorage(); return;
   }
   if (e.target.closest("[data-sortx]")) { if (SORT.batch) manyLater(); else sortEnd(false); }
   if (e.target.closest("[data-sortok]")) sortEnd(true);

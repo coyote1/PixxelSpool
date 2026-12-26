@@ -107,8 +107,8 @@ function sizeSearch() {
 }
 addEventListener("resize", () => sizeSearch());
 // the list of hits ends above the keyboard (css/base.css). An iPhone Duo that unfolds reports a height below 0 for a moment
-window.visualViewport?.addEventListener("resize", () => {
-  const v = window.visualViewport, ul = $("#results"); if (v.height <= 0 || v.scale > 1.01) return;
+seenPart.of?.addEventListener("resize", () => {
+  const v = seenPart(), ul = $("#results"); if (v.height <= 0 || v.scale > 1.01) return;
   ul.style.setProperty("--vvh", v.height + "px"); ul.style.paddingBottom = KEYBAR && v.height < innerHeight - 120 ? KEYBAR + "px" : "";      // the last one can be pulled out from under its bar
 });
 $("#q").addEventListener("blur", () => { $("#q").placeholder = T("search"); });

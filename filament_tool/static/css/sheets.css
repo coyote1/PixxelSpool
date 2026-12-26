@@ -39,7 +39,7 @@
 :root.calm .dlgwrap.lowwrap > .dlg.dlg.dlg.lowwin { transition: none; }
 /* the keyboard of a phone lies over the page: a window ends above it (--kb and --seeh: winKeys in js/dialogs.js; --typebar: the bar of iOS over it) */
 @media (max-width: 700px) {
-  .dlgwrap:not(.lowwrap) { padding-bottom: calc(max(20px, var(--typebar, 0px)) + var(--kb, 0px)); } .dlgwrap.lowwrap { padding-bottom: var(--kb, 0px); }
+  .dlgwrap:not(.lowwrap) { padding-bottom: calc(max(20px, var(--typebar, 0px)) + var(--kb, 0px)); } :root[style*="--kt"] .dlgwrap:not(.lowwrap) { padding-top: calc(var(--kt) + 12px); } .dlgwrap.lowwrap { padding-bottom: var(--kb, 0px); }
   :root[style*="--kb"] .dlgwrap:not(.lowwrap) > .dlg { max-height: calc(var(--seeh, 100dvh) - 20px - max(20px, var(--typebar, 0px)) - var(--sa-top)); }
   :root[style*="--kb"] { --sa-bottom: 0px; --lowgap: 12px; }
   :root[style*="--kb"] .dlgwrap > .dlg.dlg.dlg.lowwin { box-shadow: 0 30vh 0 var(--card); } :root[style*="--kb"] .dlgwrap.lowwrap::after { background: var(--card); }      /* no page between the window and the keyboard, Safari has bars floating there */

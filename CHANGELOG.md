@@ -38,6 +38,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Which nozzle is in:** tell the A1, P1 and X1 after you changed it. With the newest printer firmware this only works on the printer's screen.
 - **Planned prints** check ahead whether filament, color and nozzle fit and whether there is enough. If something is missing, you get a message while you can still fix it, for prints at night the evening before. If only the replacement color you chose is missing, you decide what to print with.
 - **Reuse NFC stickers:** put the sticker of an empty spool on a new one, and PixxelSpool asks when it is scanned and adds the new spool with the same color.
+- **With the finger, as you know it from the phone:** hold a spool in the storage and drag it to its new slot. Swipe sideways in an open spool or printer card, and the next one comes.
 - **Copy color list** (request #9): all your filament as text, for Claude for example. Under Colors › •••.
 - **Gentle drying:** when you dry in the AMS by hand there is “Gentle” beside “Normal” now, less hot but longer.
 - **More print options:** what happens when the door is opened, cleaning the air after a print, keeping files on the printer and recovery from step loss, as far as the printer has them.
@@ -52,6 +53,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Start of a print** as Bambu Studio sends it: calibration on Auto and the build plate of the file. On the H2C the printer decides which hotend prints which filament.
 - **PixxelScale at a printer:** hanging a spool on only weighs it. It becomes the external spool after 15 seconds or once loaded. When you take it off, the holder is empty within seconds, and after 5 minutes the spool counts as put back in its slot. Both times can be set.
 - **Scale and pixel clock** show the slot at once with the scan, then the weight and the slot in turn.
+- **Several spools taken out, on the pixel clock:** they take turns in one display instead of waiting for each other. One that is put back disappears at once.
 - **A calibration** shows as “Calibrating” with its time left, on the printer card, the pixel clock and in Home Assistant.
 - **The window “NFC reader”** has pictures of the devices and less text.
 - **New start animation and new sounds:** warm, short tones for scanned, weighed, in its slot, print finished, message and error. You can listen to them under Options › App.
@@ -135,6 +137,8 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Moved, or a new address:** new links on stickers get the address PixxelSpool can be reached at now.
 - **Windows on phone and computer:** marking text beyond the edge no longer closes the window, and a zoomed one can be moved with one finger. With the keyboard open, the list of the search ends above it.
 - **Moving spools with the finger:** at the edge the page scrolls along, and a second finger no longer drops the spool in the wrong place.
+- **Sounds when opening:** on the iPhone the first tap sometimes played one.
+- **Keyboard in the Home Assistant app:** it no longer covers the buttons of a window.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

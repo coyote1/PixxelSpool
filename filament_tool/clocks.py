@@ -51,6 +51,7 @@ DEFAULTS = {"of": None,         # whose scans and weights: None = all, else ids 
             "temp_auto": False}     # temp_off learnt from a room sensor of Home Assistant (_learn)
 FIRST_S = 5             # a new or unknown spool on a scale: that long what it is, then the weight
 WEIGH_S = 20            # a known one: its slot and that it is being weighed until the weight is there, at most this long
+BACK_S = 8              # several spools to put back: at least this long for each of them
 QUEUE = 16              # messages waiting at most (the test of every view fits)
 NEWS_G = 15             # this much heavier or lighter on the scale: somebody does something there
 ROOM_S = 180            # its climate values count this long
@@ -210,6 +211,48 @@ def _drop(rid: str, gone: Callable[[dict], bool]) -> None:
             _changed(st)
 
 
+def _put_back(r: dict, sid: int, view: dict) -> None:
+    """This spool belongs back in the storage. Several taken out one after the other share one message: they take turns on the
+    display, instead of the second one waiting until the time of the first is over."""
+    hold = config(r)["back"]
+    with _lock:
+        st = _state(r["id"])
+        m = next((m for m in st["msgs"] if m["hold"] > 0 and m.get("backs")), None) if hold > 0 else None
+        if m:
+            m["backs"].pop(sid, None)
+            m["backs"][sid] = view
+            st["id"] += 1
+            m.update(id=st["id"], view=_backs(m["backs"]), hold=max(hold, BACK_S * len(m["backs"])))
+            if m["until"] is not None:
+                m["until"] = time.monotonic() + m["hold"]
+            st["rev"] += 1
+            wake.set()
+            return
+    _push(r, "back", view, spool=sid)
+    with _lock:
+        for m in st["msgs"]:
+            if m["what"] == "back" and m["spool"] == sid:
+                m["backs"] = {sid: view}
+
+
+def _backs(of: dict) -> dict:
+    first, *rest = of.values()
+    return {**first, "more": rest} if rest else first
+
+
+def _is_back(rid: str, sid: int) -> None:
+    """Scanned, put away or in an AMS again: no need to ask for this one any longer."""
+    with _lock:
+        st = _state(rid)
+        for m in st["msgs"]:
+            if m["what"] == "back" and len(m.get("backs") or {}) > 1 and m["backs"].pop(sid, None):
+                m.update(view=_backs(m["backs"]), spool=next(iter(m["backs"])))
+                st["rev"] += 1
+                wake.set()
+                return
+    _drop(rid, lambda m: m["spool"] == sid and m["what"] == "back")
+
+
 def held(rid: str, msg_id) -> float:
     """How long this message stays (seconds, -1: until a button is pressed), 0 when it is gone."""
     with _lock:
@@ -252,12 +295,12 @@ def scanned(source: str, res: Optional[dict]) -> None:
             hold = config(r)["scan"]
             if weighs and hold and config(r)["weight"]:         # its weight comes next, the slot once more when it is taken off
                 if weighing:        # until arrived()
-                    _drop(r["id"], lambda m: m["spool"] == sid and m["what"] == "back")
+                    _is_back(r["id"], sid)
                     _push(r, "scan", weighing, WEIGH_S, sid, live=True, src=source)
                     continue
                 hold = FIRST_S if hold < 0 else min(hold, FIRST_S)
             if sid:         # it is in somebody's hand: no need to ask for it any longer
-                _drop(r["id"], lambda m: m["spool"] == sid and m["what"] == "back")
+                _is_back(r["id"], sid)
             _push(r, "scan", view, hold, sid, live=True, src=source)
     except Exception:       # a display must never stop a scan
         log.exception("scan not shown")
@@ -446,7 +489,12 @@ def _look_events(clocks: list) -> None:
         _event = rows[-1]["id"]
         for e in rows[-50:]:
             what = "empty" if e["action"] == "empty" else "back" if e["action"] == "from_ams" and e["detail"] == "to put back" else ""
-            if not what or not e["spool_id"]:
+            if not e["spool_id"]:
+                continue
+            if e["action"] in ("put_back", "to_ams"):
+                for r in clocks:
+                    _is_back(r["id"], e["spool_id"])
+            if not what:
                 continue
             try:
                 sp = logic.get_spool(conn, e["spool_id"])
@@ -455,9 +503,11 @@ def _look_events(clocks: list) -> None:
             c = _hex(sp.get("colors"), sp.get("hex"))
             if what == "back" and (sp.get("ams_slot") or not sp.get("slot_id")):
                 continue
-            view = {"k": "empty", "c": c, "t": word("empty")} if what == "empty" else {"k": "back", "c": c, "t": sp["slot_id"]}
             for r in clocks:
-                _push(r, what, view, spool=sp["id"])
+                if what == "back":
+                    _put_back(r, sp["id"], {"k": "back", "c": c, "t": sp["slot_id"]})
+                else:
+                    _push(r, "empty", {"k": "empty", "c": c, "t": word("empty")}, spool=sp["id"])
 
 
 # ---------------------------------------------------------------- notices of PixxelSpool (bell): printer, air, stock

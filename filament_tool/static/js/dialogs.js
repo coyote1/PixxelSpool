@@ -234,20 +234,32 @@ const askConfirm = (text, o) => ask(text, o);
 // Measured at the window itself: --kb is what the keyboard covers of it, --seeh the height that is left. From iOS 26 on the bar
 // with the arrows and the check mark floats over the page, above the keyboard, and Safari does not count it: --typebar
 const KEYBAR = window.CSS?.supports?.("-webkit-touch-callout", "none") && CSS.supports("animation-timeline", "scroll()") ? 64 : 0;
+// In a frame (Home Assistant) a page hears nothing of the keyboard: what is left of it, the page around it knows
+const seenPart = (() => {
+  const own = window.visualViewport; let out = null;
+  try { if (window.parent !== window && window.frameElement && window.parent.visualViewport) out = window.parent; } catch (e) {}
+  const see = () => {
+    if (!out) return { height: own.height, top: own.pageTop - scrollY, scale: own.scale };
+    const v = out.visualViewport, r = window.frameElement.getBoundingClientRect(), a = v.pageTop - out.scrollY, top = Math.max(0, a - r.top);
+    return { height: Math.max(0, Math.min(r.height, a + v.height - r.top) - top), top, scale: v.scale };
+  };
+  see.of = out?.visualViewport || own; see.framed = !!out; return see;
+})();
 (function winKeys() {
-  const v = window.visualViewport, root = document.documentElement; let raf = 0;
-  if (!v || !matchMedia("(pointer: coarse)").matches) return;
+  const of = seenPart.of, root = document.documentElement; let raf = 0;
+  if (!of || !matchMedia("(pointer: coarse)").matches) return;
   const set = () => {
-    raf = 0;
+    raf = 0; const v = seenPart();
     const wrap = winTop(), at = document.activeElement, box = wrap?.querySelector?.(":scope > .dlg");
     // Safari may have moved the page up for the field already: then nothing of the window is covered, but it is still too tall
     const full = box && v.height > 0 && Math.abs(v.scale - 1) < .01 ? wrap.offsetHeight : 0;
     document.body.classList.toggle("keysup", !box && winField(at) && at.tagName !== "SELECT" && Math.max(innerHeight, root.clientHeight) - v.height >= 120 && Math.abs(v.scale - 1) < .01);
     root.classList.toggle("kbtight", full - v.height >= 120 && v.height < 240);
-    if (full - v.height < 120) { for (const x of ["--kb", "--seeh", "--typebar"]) root.style.removeProperty(x); return; }
+    if (full - v.height < 120) { for (const x of ["--kb", "--kt", "--seeh", "--typebar"]) root.style.removeProperty(x); return; }
     // where the window really is: on a short page Safari moves the page and leaves the window behind, offsetTop says nothing about that
-    root.style.setProperty("--kb", `${Math.max(0, Math.round(wrap.getBoundingClientRect().bottom - (v.pageTop - scrollY) - v.height))}px`); root.style.setProperty("--seeh", `${Math.round(v.height)}px`);
+    root.style.setProperty("--kb", `${Math.max(0, Math.round(wrap.getBoundingClientRect().bottom - v.top - v.height))}px`); root.style.setProperty("--seeh", `${Math.round(v.height)}px`);
     root.style.setProperty("--typebar", `${KEYBAR}px`);
+    if (seenPart.framed) root.style.setProperty("--kt", `${Math.max(0, Math.round(v.top - wrap.getBoundingClientRect().top))}px`);      // the frame itself was moved up: what is out of sight at the top
     if (!winField(at) || !box.contains(at)) return;
     // the field: not under the title and not under the buttons that stay in sight
     const r = at.getBoundingClientRect(), b = box.getBoundingClientRect(), stuck = (q) => { const x = box.querySelector(q); return x && getComputedStyle(x).position === "sticky" ? x.offsetHeight : 0; },
@@ -257,7 +269,8 @@ const KEYBAR = window.CSS?.supports?.("-webkit-touch-callout", "none") && CSS.su
     if (low > 0) box.scrollTop += Math.min(low, Math.max(0, -high)); else if (high > 0) box.scrollTop -= high;
   };
   const soon = () => { if (!raf) raf = requestAnimationFrame(set); };
-  v.addEventListener("resize", soon); v.addEventListener("scroll", soon); addEventListener("scroll", () => { if (root.style.getPropertyValue("--seeh")) soon(); }, { passive: true }); addEventListener("focusin", () => setTimeout(soon, 60));
+  const gone = new AbortController(); addEventListener("pagehide", (e) => e.persisted || gone.abort());      // the page around it stays when this one goes
+  for (const ev of ["resize", "scroll"]) of.addEventListener(ev, soon, { signal: gone.signal }); addEventListener("scroll", () => { if (root.style.getPropertyValue("--seeh")) soon(); }, { passive: true }); addEventListener("focusin", () => setTimeout(soon, 60));
 })();
 // iOS hands a swipe on a sheet or dialog that has nothing to scroll on to the page behind it. Vertical swipes
 // there stay where they are: a part that can scroll still scrolls (overscroll-behavior keeps it from passing on),
@@ -298,7 +311,7 @@ const KEYBAR = window.CSS?.supports?.("-webkit-touch-callout", "none") && CSS.su
 function render() {
   const el = $("#panel");
   if (el._leave) { if (!panel) return; el._leave(); }   // a card is leaving: let it, unless a new one opens
-  const had = !!el._card, calm = CALM.matches || !el.getClientRects().length;
+  const had = !!el._card, calm = CALM.matches || strip.sliding || !el.getClientRects().length;
   if (had && !panel && !calm) return leaveCard(el);
   const cs0 = getComputedStyle(el);
   // another spool (scanned, or tapped) while a card is open: its content fades in instead of jumping

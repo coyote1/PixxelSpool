@@ -42,7 +42,7 @@
     X.arrive(); if (!X.phone() && !X.folded()) return;
     settle();
     const me = ++X.turn, was = X.shown, r0 = was && !el.card.hidden ? rect(el.cardbg) : null, again = was === id && X.full === full, grown = was === id && !again;
-    const old = r0 && !again && !calmOn() ? stillCopy(el.inner) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
+    const old = r0 && !again && !calmOn() && !X.sliding ? stillCopy(el.inner) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
     const mid = was === id && r0 ? { ring: rect(one(".srring", el.parts)), head: headOf().map(rect), slots: slotsOf(el.parts) } : null;
     const from = X.tapped(), tap = from && el.card.contains(from) ? rect(one(".scv", from)) : null;
     stopAll(); pulled(0); if (was !== id) dropSpool(); else leaving = null;
@@ -57,7 +57,7 @@
     const at = document.activeElement;
     if (id === SR_SPOOL && was !== id && !winTop() && !winField(at)) { if (!el.card.contains(at)) { cameFrom = at?.matches(".slot, .chip") ? at : null; el.card.focus({ preventScroll: true }); } }
     const b = X.button(id), R = rect(el.card), start = r0 || rect(b), round = r0 ? 28 : X.phone() ? 23 : 24;
-    if (!b || !start?.width || calmOn()) return;
+    if (!b || !start?.width || calmOn() || X.sliding) return;
     run(el.cardbg, [box(start, R, round), box(R, R, 28)], S.open); run(el.inner, [{ clipPath: cut(start, R, round) }, { clipPath: cut(R, R, 28) }], S.open); flight(me, true);
     const lift = (r0?.top ?? R.top) - R.top, glide = (e, dx, dy) => run(e, [{ transform: `translate(${px(dx)},${px(dy)})` }, { transform: "translate(0px,0px)" }], S.open);
     if (X.phone() && lift) glide(one(".scgrab", el.inner), 0, lift);      // the grip stays at the upper edge
@@ -135,7 +135,38 @@
   // the open card goes: a spool the way its × does it
   X.away = () => (X.shown === SR_SPOOL ? $("#panel .sheetclose")?.click() : X.closeCard());
 
-  // ---- the finger: the card follows it, down into the bar, up to all details
+  // ---- the finger: the card follows it, down into the bar, up to all details, sideways to the next one
+  // the card beside this one: the next printer of the bar, or the next spool as they stand on the page
+  const beside = (way) => {
+    if (X.shown === SR_READER) return null;
+    const ids = X.shown === SR_SPOOL ? [...new Set(all("[data-spool]", $("#" + view)).filter((e) => e.getClientRects().length).map((e) => e.dataset.spool))] : srPrinters().map((p) => p.id);
+    const i = ids.indexOf(String(X.shown === SR_SPOOL ? panel?.spool?.id : X.shown)); return i < 0 ? null : ids[i + way] ?? null;
+  };
+  const cutX = (x, top = 0, bottom = 0) => `inset(${px(top)} ${px(Math.max(0, x))} ${px(bottom)} ${px(Math.max(0, -x))} round 28px)`;
+  const sideways = (x) => { const s = el.inner.style; s.transform = x ? `translateX(${px(x)})` : ""; s.clipPath = x ? cutX(x) : ""; };
+  const sideBack = (x) => { sideways(0); run(el.inner, [{ transform: `translateX(${px(x)})`, clipPath: cutX(x) }, { transform: "translateX(0px)", clipPath: cutX(0) }], motion.C.close); };
+  let sliding = false;
+  // way: 1 the next one comes from the right, -1 the one before from the left. x: how far the finger has moved this one already
+  X.slideTo = async (way, x = 0, ready = null) => {
+    const id = X.shown, to = beside(way), spool = id === SR_SPOOL; if (to == null || sliding) return sideBack(x);
+    sliding = true; const no = spool ? ++spoolAsked : 0;
+    let s = null; if (spool) ready ||= api(`api/spools/${to}`);
+    // a slow line: the card does not hang there half moved, it goes back and leaves once the next one is here
+    const late = spool && x && setTimeout(() => { if (sliding) { sideBack(x); x = 0; } }, 220);
+    try { s = await ready; } catch (e) { sliding = false; clearTimeout(late); toast(tr(e.message)); return sideBack(x); }
+    sliding = false; clearTimeout(late); if (X.shown !== id || X.want !== id || spool && no !== spoolAsked) return sideways(0);
+    const r0 = rect(el.cardbg), at = rect(el.card), old = calmOn() ? null : stillCopy(el.inner), top = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], full = X.full;
+    sideways(0); X.sliding = true;
+    try { if (spool) { showSpool(s); el.host.scrollTop = 0; if (view === "storage") highlight(s.slot_id, true, s.id); } else X.openCard(to, full && !!srPrinters().find((p) => p.id === to)?.connected); } finally { X.sliding = false; }
+    if (!old) return;
+    const R = rect(el.card), W = R.width + 16, how = motion.C.page;
+    old.className = "scin gone"; old.style.cssText = `position:absolute;left:${px(at.left - R.left)};top:${px(at.top - R.top)};width:${px(at.width)};height:${px(at.height)};max-height:none;pointer-events:none`;
+    el.card.append(old); one(".schost", old).scrollTop = top[0]; if (one(".scmid", old)) one(".scmid", old).scrollTop = top[1];
+    one(".scgrab", old).style.visibility = "hidden";
+    run(el.cardbg, [box(r0, R, 28), box(R, R, 28)], how);
+    run(old, [{ transform: `translateX(${px(x)})`, clipPath: cutX(x) }, { transform: `translateX(${px(-way * W)})`, clipPath: cutX(-way * W, Math.max(0, R.top - at.top)) }], how, { fill: "both" }).finished.then(() => old.remove(), () => old.remove());
+    run(el.inner, [{ transform: `translateX(${px(x + way * W)})`, clipPath: cutX(x + way * W, Math.max(0, r0.top - R.top)) }, { transform: "translateX(0px)", clipPath: cutX(0) }], how);
+  };
   let pull = 0, drag = null;
   function pulled(y) {
     pull = y;
@@ -153,15 +184,30 @@
   // free: at the grip and the head it moves at once; on the content only down, and only once that is scrolled to its top
   const down = (x, y, t, free) => {
     drag = null; if (!X.phone() || el.card.hidden || !X.want || t.closest("input, select, textarea, [role=slider]") || free && t.closest("button, a")) return;
-    drag = { x, y, free, on: false, speed: 0, ly: y, lt: performance.now(), scroll: t.closest(".scmid, .schost") };
+    if (sliding) return;
+    // sideways: not from the edge (there the browser goes back), not on what moves sideways itself
+    let side = x > 24 && x < innerWidth - 24 && X.shown !== SR_READER && !t.closest("canvas, video, .pcam, .phsvg, .campip, [draggable=true]");
+    for (let n = t; side && n && n !== el.card; n = n.parentElement) if (n.scrollWidth > n.clientWidth + 1 && /auto|scroll/.test(getComputedStyle(n).overflowX)) side = false;
+    drag = { x, y, free, side, on: false, speed: 0, ly: y, lt: performance.now(), scroll: t.closest(".scmid, .schost") };
   };
   const move = (x, y) => {
     if (!drag) return false;
     const dy = y - drag.y, now = performance.now();
     if (!drag.on) {
       if (Math.abs(dy) < 6 && Math.abs(x - drag.x) < 6) return false;
-      if (Math.abs(x - drag.x) > Math.abs(dy) || !drag.free && (dy < 0 || (drag.scroll?.scrollTop || 0) > 0)) { drag = null; return false; }
+      if (Math.abs(x - drag.x) > Math.abs(dy)) {
+        if (!drag.side) { drag = null; return false; }
+        if (Math.abs(x - drag.x) < 10) return false;
+        stopAll(); Object.assign(drag, { on: true, across: true, x, lx: x, by: 0, near: {}, ready: {} }); return true;
+      }
+      if (!drag.free && (dy < 0 || (drag.scroll?.scrollTop || 0) > 0)) { drag = null; return false; }
       drag.on = true; drag.y = y; stopAll(); return true;
+    }
+    if (drag.across) {
+      const dx = x - drag.x, way = dx < 0 ? 1 : -1; if (!(way in drag.near)) drag.near[way] = beside(way);
+      const to = drag.near[way]; if (to != null && X.shown === SR_SPOOL && !drag.ready[way]) (drag.ready[way] = api(`api/spools/${to}`)).catch(() => {});      // it is there when the finger lets go
+      if (now > drag.lt) drag.speed = drag.speed * .4 + (x - drag.lx) / (now - drag.lt) * .6;
+      drag.lx = x; drag.lt = now; drag.by = to != null ? dx : 60 * Math.sign(dx) * (1 - Math.exp(-Math.abs(dx) / 120)); sideways(drag.by); return true;
     }
     if (now > drag.lt) drag.speed = drag.speed * .4 + (y - drag.ly) / (now - drag.lt) * .6;
     drag.ly = y; drag.lt = now;
@@ -170,6 +216,12 @@
   };
   const up = () => {
     const d = drag; drag = null; if (!d?.on) return;
+    if (d.across) {
+      const way = d.by < 0 ? 1 : -1, end = d.by + (performance.now() - d.lt > 80 ? 0 : d.speed) * 160;
+      if (d.near[way] != null && Math.sign(end) === Math.sign(d.by) && Math.abs(end) > Math.min(120, el.card.offsetWidth * .3)) X.slideTo(way, d.by, d.ready[way]);
+      else if (d.by) sideBack(d.by);
+      return;
+    }
     const h = el.card.offsetHeight, far = pull + (performance.now() - d.lt > 80 ? 0 : d.speed) * 160;
     if (pull > 0 && far > Math.min(150, h * .3)) { if (X.full && X.shown !== SR_SPOOL && far < h * .62) X.openCard(X.shown); else X.away(); }
     else if (pull < 0 && far < -44 && grows()) X.openCard(X.shown, true);

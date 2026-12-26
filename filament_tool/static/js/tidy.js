@@ -773,10 +773,18 @@ document.addEventListener("drop", (e) => {
 });
 // touch screens: hold a spool for a moment, then drag it onto its new slot (tapping spool, then slot works as well)
 {
+  // in the storage as it is, holding a spool a little longer begins "Move" with it in the air, as with the apps of a phone
+  const mayLift = () => view === "storage" && !SORT.on && !TIDY && !panel && !pick && !deliv && !batch?.active && !audit?.active && !busyForAsk()
+    && !["selecting", "arranging", "lockview", "unscanview", "wizopen", "locked", "navopen"].some((c) => document.body.classList.contains(c));
+  let fresh = false, hold = null;      // fresh: this hold began "Move"
   let tid = null, fid = null, timer = null, x0 = 0, y0 = 0, ey = 0, ghost = null, src = null, eatClick = 0, eatX = 0, eatY = 0;
   const target = (x, y) => document.elementFromPoint(x, y)?.closest?.(".slot[data-slot], .shelf[data-slot]");
   const roll = () => {      // near the upper or lower edge the page scrolls along, as with the mouse
     if (!ghost) return;
+    if (hold) {      // the line on top of "Move" has come in: the slots stay where they are under the finger
+      const d = src.getBoundingClientRect().top - hold.top; if (Math.abs(d) > .5) scrollBy({ top: d, behavior: "instant" });
+      if (performance.now() > hold.till) hold = null; return requestAnimationFrame(roll);
+    }
     const a = $("header").offsetHeight + 50, b = innerHeight - (tabbarOn() ? 170 : 60), v = ey < a ? ey - a : ey > b ? ey - b : 0;
     if (v) scrollBy({ top: Math.max(-14, Math.min(14, v / 4)), behavior: "instant" });
     requestAnimationFrame(roll);
@@ -785,18 +793,19 @@ document.addEventListener("drop", (e) => {
     document.body.classList.remove("dnd"); document.querySelectorAll(".dropok").forEach((x) => x.classList.remove("dropok"));
     if (held) { FROZEN = false; drawStorage(); } };      // what came in while it was in the air
   document.addEventListener("touchstart", (e) => {
-    if (DRAG.matches || !SORT.on || SORT.target || SORT.before || e.touches.length !== 1) return;
+    const lift = mayLift(); if (DRAG.matches || !lift && !SORT.on || SORT.target || SORT.before || e.touches.length !== 1) return;
     const el = e.target.closest?.(".slot[data-spool], .shelf .chip[data-spool]"); if (!el) return;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; src = el; tid = +el.dataset.spool; fid = e.touches[0].identifier;
     timer = setTimeout(() => {     // held long enough: the spool lifts off and follows the finger
-      timer = null; if (!el.isConnected) return stop();
+      timer = null; if (!el.isConnected || lift && !mayLift()) return stop();
       const r = el.getBoundingClientRect();
       ghost = el.cloneNode(true); ghost.classList.add("tghost"); ghost.removeAttribute("data-slot"); ghost.removeAttribute("data-spool");
       Object.assign(ghost.style, { width: r.width + "px", height: r.height + "px", left: x0 - r.width / 2 + "px", top: y0 - r.height / 2 + "px" });
       el.parentElement.append(ghost); el.classList.add("dragging");      // in its grid, so the tile looks the same
       document.body.classList.add("dnd"); navigator.vibrate?.(10);
       FROZEN = true; ey = y0; requestAnimationFrame(roll);      // new data would redraw the grid and take the spool from under the finger
-    }, 350);
+      hold = lift ? { top: r.top, till: performance.now() + 450 } : null; if (fresh = lift) sortOpen();
+    }, lift ? 450 : 350);
   }, { passive: true });
   document.addEventListener("touchmove", (e) => {
     if (tid == null) return;
@@ -812,11 +821,13 @@ document.addEventListener("drop", (e) => {
     if (tid == null) return;
     if (!ghost) { stop(); return; }           // a short tap: the tap flow (select, then slot) takes it
     const t1 = [...e.changedTouches].find((x) => x.identifier === fid), id = tid; if (!t1) return;      // another finger
+    const t = target(t1.clientX, t1.clientY), began = fresh, moved = Math.hypot(t1.clientX - x0, t1.clientY - y0) > 10; fresh = false;
+    if (began && !moved) SORT.sel = id;      // only held: it is chosen, a tap on a slot puts it there
     stop(); eatClick = Date.now(); eatX = t1.clientX; eatY = t1.clientY;
-    const t = target(t1.clientX, t1.clientY);
-    if (t && +t.dataset.spool !== id) sortDropOn(t, id);
+    if (t && +t.dataset.spool !== id) return void sortDropOn(t, id).then(() => { if (began && SORT.on && !SORT.ops.length) sortEnd(false); });      // refused: nothing began either
+    if (began) if (moved) sortEnd(false); else drawSortBar();      // put back where it was: nothing began
   });
-  document.addEventListener("touchcancel", () => tid != null && stop());
+  document.addEventListener("touchcancel", () => { if (tid == null) return; stop(); if (fresh) { fresh = false; sortEnd(false); } });
   // the click that follows a drag must not also select the spool; a quick tap elsewhere ("Discard") counts
   document.addEventListener("click", (e) => { if (Date.now() - eatClick < 500 && Math.hypot(e.clientX - eatX, e.clientY - eatY) < 24) { e.stopPropagation(); e.preventDefault(); eatClick = 0; } }, true);
 }
