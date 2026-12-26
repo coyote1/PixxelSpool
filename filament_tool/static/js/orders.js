@@ -357,6 +357,15 @@ function orderDialog(ed = null) {
       if (!ed) api("api/shoplist/order", { method: "POST", body: { ids: [...ul.children].map((x) => +x.dataset.oi) } }).then((r) => { insights = r; drawInsights(); }).catch(() => {}); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);
   });
+  const itemsNow = () => rows().filter((x) => x.on).map(({ li, id, qty, total, refill }) => ({ id, qty, total, refill, ...(li.dataset.free ? { free: true } : {}) }));
+  // editing: only what was changed here is sent, another device may have changed the rest meanwhile. The colors go along
+  // with those the window opened with: the server refuses them when they are others by now
+  const edNow = () => ({ date: $("#oDay").value, items: itemsNow(), shipping: $("#oShip").value.trim(), gift: $("#oGift").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim() });
+  let edWas = null;
+  const changed = () => {
+    const b = Object.fromEntries(Object.entries(edNow()).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(edWas[k])));
+    return b.items ? { ...b, was: ed.lines.map(({ id, qty, total, refill, free }) => ({ id, qty, total, refill, free })) } : b;
+  };
   wrap.onclick = async (e) => {
     const rf = e.target.closest("[data-orf]");
     if (e.target.closest("[data-oinvp]")) { picking = true; const f = await invoicePick(false); setTimeout(() => { picking = false; }, 500); if (f.length) useInvoice(f[0]); return; }
@@ -366,12 +375,11 @@ function orderDialog(ed = null) {
     const cc = e.target.closest("[data-ocrcmp]");
     if (cc) { cc.disabled = true; try { await credReconcile(await api("api/orders")); if (ed) { const d = await api("api/orders"); ed.balance = +d.credits || 0; Object.assign(o0, (d.orders || []).find((x) => x.id === o0.id) || {}); } } catch (err) { toast(tr(err.message)); } sum(); return; }
     if (!e.target.closest("[data-ook]")) return;
-    const items = rows().filter((x) => x.on).map(({ li, id, qty, total, refill }) => ({ id, qty, total, refill, ...(li.dataset.free ? { free: true } : {}) }));
+    const items = itemsNow();
     if (ed) {
       const ok = wrap.querySelector("[data-ook]"); ok.disabled = true;
       try {
-        const res = await api(`api/orders/${encodeURIComponent(o0.id)}`, { method: "PATCH", body: { date: $("#oDay").value, items, shipping: $("#oShip").value.trim(),
-          gift: $("#oGift").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim() } });
+        const res = await api(`api/orders/${encodeURIComponent(o0.id)}`, { method: "PATCH", body: changed() });
         close(); await refresh(); await loadInsights(); drawInsights(); loadOrders();
         toast([L("Saved"), res.spools ? Lp(res.spools, "{0} spool has a new price", "{0} spools have a new price") : "", res.kept ? Lp(res.kept, "{0} keeps its own price", "{0} keep their own price") : ""].filter(Boolean).join(" · "));
       } catch (err) { ok.disabled = false; toast(tr(err.message)); }
@@ -386,6 +394,7 @@ function orderDialog(ed = null) {
     } catch (err) { okb.disabled = false; toast(tr(err.message)); }
   };
   sum();
+  if (ed) edWas = edNow();
 }
 const LIST_SEP = ", ";
 // credits used in an order: once explain how they lower the price of each spool (until "don't show again")

@@ -319,20 +319,29 @@ def _goods_name(gl: list) -> str:
     return ", ".join(f"{g['qty']}× {g['name']}" if g["qty"] > 1 else g["name"] for g in gl)[:200]
 
 
+def _shop_mark(o: dict) -> list:
+    return [o.get("date"), o.get("supplier"), float(o.get("shipping") or 0), float(o.get("subtotal") or 0),
+            [(str(i.get("id")), i.get("qty"), i.get("total")) for i in o.get("items") or [] if isinstance(i, dict)],
+            [(g.get("name"), g.get("qty"), g.get("total")) for g in o.get("goods_lines") or [] if isinstance(g, dict)]]
+
+
 @settings.changes
 def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, shipping=0, name: str = "", goods=0, supplier: str = "",
-                goods_lines: Optional[list] = None, edit: str = "") -> dict:
+                goods_lines: Optional[list] = None, edit: str = "", was: Optional[dict] = None) -> dict:
     """A purchase from another shop, recorded for spools that are here
     already: lines [{id: product, total: price of all its spools, spools: [spool ids]}]. No credits, no invoice needed.
     The spools get the price paid (shipping shared out by price) and belong to the purchase from now on.
     name, goods: what else was bought (no filament: a camera, plates …) and what it cost; a purchase may have only that.
     goods_lines: the same line by line [{name, qty, total}], instead of name and goods.
-    edit: the id of a purchase recorded before, changed to this; spools taken out of it are free again (with their price)."""
+    edit: the id of a purchase recorded before, changed to this; spools taken out of it are free again (with their price).
+    was: that purchase as the window showed it: changed on another device since, it is refused."""
     old = None
     if edit:
         old = next((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and o.get("id") == edit and o.get("kind") == "shop"), None)
         if not old:
             raise ValueError("Order not found")
+        if was is not None and _shop_mark(was) != _shop_mark(old):
+            raise ValueError("The order has changed in the meantime")
     # the supplier chosen, or the one with this name, or a new one with it
     sups, sorders = suppliers.sup_all(settings.load())
     sup = next((x for x in sups if x.get("id") == supplier and supplier != suppliers.BAMBU_SUP), None) if supplier else None
@@ -535,6 +544,10 @@ def order_lines(conn: sqlite3.Connection, oid: str) -> dict:
             "extra": [{"name": it.get("name"), "qty": it.get("qty"), "total": it.get("total")} for it in o.get("items") or [] if not str(it.get("id", "")).isdigit()]}
 
 
+def _line_marks(lines: list) -> list:
+    return [(str(x.get("id")), x.get("qty"), x.get("total"), bool(x.get("refill")), bool(x.get("free"))) for x in lines if isinstance(x, dict)]
+
+
 def on_way(conn: sqlite3.Connection, lst: list, oid: str, pid: int, left: int, refill: bool) -> list:
     """The shopping list with left spools of a color still on the way with order oid (0: none any more). A color on the
     list and not ordered yet becomes part of the order."""
@@ -629,11 +642,12 @@ def _each(items: list, pid) -> Optional[float]:
 @settings.changes
 def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[list] = None, shipping=None, credits_used=None,
                credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None, goods: Optional[list] = None,
-               was_items: Optional[list] = None) -> dict:
+               was_items: Optional[list] = None, was_lines: Optional[list] = None) -> dict:
     """Correct a recorded order: its day, the price of each line (totals, as the order lists them), shipping and credits;
     None leaves a value alone. The price per spool is shared out again and goes to the spools of the order, those still
     on the way included; a spool with a price of its own (entered by hand) keeps it.
     was_items: its lines before, when their number was changed already.
+    was_lines: the colors as the window showed them (order_lines): lines were changed on another device since, so they are refused.
     Returns {"order", "spools": spools with a new price, "kept": spools that kept theirs}."""
     st = settings.load()
     orders = list(st.get("orders") or [])
@@ -644,6 +658,8 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     o = {**old, "items": [dict(it) for it in old.get("items") or []]}
     mine = order_spools(conn, st, oid)
     relisted = None
+    if lines is not None and was_lines is not None and not other and _line_marks(was_lines) != _line_marks(order_lines(conn, oid)["lines"]):
+        raise ValueError("The order has changed in the meantime")
     if lines is not None and not other:         # the colors themselves changed (number, refill, taken out, added)
         o["items"], relisted = _relines(conn, st, o, lines, mine)
         totals = [it.get("total") for it in o["items"]]

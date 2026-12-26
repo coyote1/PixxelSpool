@@ -205,7 +205,7 @@ async function shopDialog(ed = null) {
     const ok = e.target.closest("[data-shsave]"); if (!ok || ok.disabled) return;
     if (gl().some((g) => !g.name && +g.total)) { tab("oth"); toast(L("Give every item a name")); return; }
     ok.disabled = true;
-    const body = { edit: savedId, supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, goods_lines: gl().filter((g) => g.name),
+    const body = { edit: savedId, ...(ed ? { was: { date: ed.date, supplier: ed.supplier, shipping: ed.shipping, subtotal: ed.subtotal, items: ed.items, goods_lines: ed.goods_lines } } : {}), supplier: supNow()?.id || "", shop: supNow() ? "" : $w("#shName").value, date: $w("#shDay").value, shipping: num($w("#shShip").value) || 0, goods_lines: gl().filter((g) => g.name),
       lines: groups().map((g) => ({ id: g.id, spools: g.spools, missing: g.gone, total: num($w(`[data-shl="${g.id}"]`)?.value) })) };
     try {
       const o = await api("api/orders/shop", { method: "POST", body });
