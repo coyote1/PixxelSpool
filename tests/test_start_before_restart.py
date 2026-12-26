@@ -1,5 +1,6 @@
 """PixxelSpool stops right after a print was started by hand, before its printer takes it up: no second start (a planned print is due
 just then), and the copy waits again when the printer never begins."""
+import sqlite3
 from helper import done, ok, refused
 from plans import add, at, by_hand, control, db, fresh, go, machine, plan, planned, printfiles, printqueue, queue, row, why
 
@@ -65,5 +66,19 @@ again()
 ok("without the queue: waited for, too", control.starting("p2"))
 late()
 ok("... and then over", not control.starting("p2") and not tries() and not why())
+
+fresh()
+t, keep = machine(), printqueue.set_try
+
+
+def full(*a):
+    raise sqlite3.OperationalError("database or disk is full")
+
+
+printqueue.set_try = full
+by_hand(None)
+late()
+printqueue.set_try = keep
+ok("cannot be noted: printed all the same", len(t.sent) == 1 and not control.start_pending, len(t.sent))
 
 done()
