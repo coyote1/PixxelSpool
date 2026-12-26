@@ -1267,7 +1267,6 @@
  "No spools with a received date yet.": "Noch keine Rollen mit Eingangsdatum.",
  "No sticker detected. Please try again.": "Kein Aufkleber erkannt. Bitte noch einmal versuchen.",
  "No temperature or humidity sensors found in Home Assistant.": "Keine Temperatur- oder Feuchtesensoren in Home Assistant gefunden.",
- "No tracking, no ads, no usage statistics. No data about you or your storage is sent anywhere.": "Kein Tracking, keine Werbung, keine Nutzungsstatistik. Daten über dich oder dein Lager werden nirgendwohin geschickt.",
  "No used-up spools yet.": "Noch keine aufgebrauchten Rollen.",
  "No wireless reader yet?": "Noch kein kabelloser Leser?",
  "No, I had it before": "Nein, hatte ich schon",
@@ -5212,5 +5211,13 @@
  "Trust": "Vertrauen",
  "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Vertrau ihm nur, wenn du am Server etwas geändert hast, z. B. ein Update. Sonst könnte ein anderes Gerät an seiner Stelle antworten.",
  "There is another spool in this AMS slot by now": "In diesem AMS-Platz steckt inzwischen eine andere Rolle",
- "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "Der Browser merkt sich die Anmeldung hier nicht. Öffne PixxelSpool in einem eigenen Tab."
+ "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "Der Browser merkt sich die Anmeldung hier nicht. Öffne PixxelSpool in einem eigenen Tab.",
+ "No tracking, no ads. No data about you or your storage is sent anywhere.": "Kein Tracking, keine Werbung. Daten über dich oder dein Lager werden nirgendwohin geschickt.",
+ "All data stays on your own device. No tracking, no ads. No data about you or your storage is sent anywhere.": "Alle Daten bleiben auf deinem eigenen Gerät. Kein Tracking, keine Werbung. Daten über dich oder dein Lager werden nirgendwohin geschickt.",
+ "Counting installations": "Installationen zählen",
+ "Counting installations:": "Installationen zählen:",
+ "PixxelSpool now counts installations": "PixxelSpool zählt jetzt Installationen",
+ "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing else.": "Ich möchte einfach wissen, wie viele das Projekt nutzen. Darum lädt PixxelSpool einmal pro Version eine winzige Datei von GitHub, und GitHub zählt die Downloads. Mehr nicht.",
+ "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing about you, your printers or your storage is sent.": "Ich möchte einfach wissen, wie viele das Projekt nutzen. Darum lädt PixxelSpool einmal pro Version eine winzige Datei von GitHub, und GitHub zählt die Downloads. Über dich, deine Drucker oder dein Lager wird nichts gesendet.",
+ "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, one for each way to run it, and GitHub counts the downloads. No identifier, no name and nothing from your storage is sent along; GitHub sees a download, as with an update. With the check for updates switched off, nothing is counted either.": "Ich möchte einfach wissen, wie viele das Projekt nutzen. Darum lädt PixxelSpool einmal pro Version eine winzige Datei von GitHub, je nachdem, worauf es läuft, und GitHub zählt die Downloads. Es wird keine Kennung, kein Name und nichts aus deinem Lager mitgeschickt; GitHub sieht einen Download, wie bei einem Update. Ist die Suche nach Updates ausgeschaltet, wird auch nicht gezählt."
 }

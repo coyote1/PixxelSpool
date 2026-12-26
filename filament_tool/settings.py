@@ -86,6 +86,7 @@ DEFAULTS = {
     "room": {},               # #175: room air sensors {"temp", "hum", "co2", "pm25", "air": entity_id, "co2_max": 1000, "pm25_max": 25}
     "camera": "off",          # camera in the printer card: off | eco (1 fps) | smooth (5 fps) | max (all frames)
     "update_check": True,
+    "counted": "",            # the version it was counted with last
     "show_discontinued": False,   # catalog: also show colours Bambu Lab no longer sells
     "hms_quiet": False,       # #110: also show printer codes without a text that are only "common"/"info"
     "fit_warn": True,
@@ -464,6 +465,14 @@ def mark_news(nid: str, known) -> None:
         if nid in known and nid not in cur["news_seen"]:
             cur["news_seen"] = [x for x in cur["news_seen"] if x in known] + [nid]
             _store(cur)
+
+
+def note_counted(version: str) -> None:
+    """This installation was counted with this version (installs.py)."""
+    with _lock:
+        cur = load()
+        cur["counted"] = version
+        _store(cur)
 
 
 _ready: tuple = (None, b"", {})       # (what the file looks like, all settings, single ones): load() and one()
