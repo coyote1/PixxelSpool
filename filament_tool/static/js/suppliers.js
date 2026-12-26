@@ -624,7 +624,7 @@ function ordRow(o) {
     ${bare ? `<b class="otot ocred">${cr ? esc(L("{0} credits", cr)) : ""}</b>` : `<b class="otot">${money(o.total)}</b>`}${CHEV}</button>`;
 }
 const ordCredState = (o) => o.credits_booked === false ? (o.credits_due ? L("expected on {0}", dateShort(o.credits_due)) : L("14 days after delivery")) : L("credited");
-const ordArrivedDay = (o) => { if (o.arrived) return String(o.arrived).slice(0, 10); if (!o.credits_due) return ""; const t = new Date(o.credits_due + "T12:00:00"); t.setDate(t.getDate() - 14); return isoDay(t); };
+const ordArrivedDay = (o) => { if (o.arrived) return String(o.arrived).slice(0, 10); if (!o.credits_due || o.credits_estimated || o.imported && !(o.items || []).length) return ""; const t = new Date(o.credits_due + "T12:00:00"); t.setDate(t.getDate() - 14); return isoDay(t) > todayIso() ? "" : isoDay(t); };      // (from an invoice: that day is only a guess)
 // one recorded order, in the style of "Record an order": its colors with what has arrived, its invoice, the numbers as
 // tiles, the total; from here it is edited, ordered again or deleted
 async function orderView(oid) {
