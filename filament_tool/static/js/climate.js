@@ -21,30 +21,23 @@ async function connectHa() {
 $("#saveHaCfg").onclick = () => connectHa();
 ["#haUrl", "#haToken"].forEach((id) => $(id).addEventListener("input", () => wizSync()));
 loadHaCfg();
-// one choice into what is stored now: the fields around it are not drawn anew while one has the focus, saved together they
-// took back what another device had chosen (and a printer that is off is not in the list)
-function haPut(key, id, value) {
-  const all = { ...SET()[key] };
-  if (value) all[id] = value; else delete all[id];
-  return all;
-}
-// sensors and limits count right away
+// sensors and limits count right away, each choice alone: the fields around it are not drawn anew while one has the focus, saved
+// together they took back what another device had chosen (and a printer that is off is not in the list)
 $("#haclim").addEventListener("change", (e) => {
   if (!e.target.matches("select, input")) return;
   if (e.target.dataset.plug) {
-    return saveSettings({ plugs: haPut("plugs", e.target.dataset.plug, e.target.value) }).then(() => { drawPlugCfg(); setTimeout(loadPrinter, 1500); });
+    return saveInto("plugs", e.target.dataset.plug, e.target.value).then(() => { drawPlugCfg(); setTimeout(loadPrinter, 1500); });
   }
   if (e.target.dataset.meter) {
-    return saveSettings({ meters: haPut("meters", e.target.dataset.meter, e.target.value) }).then(drawPlugCfg);
+    return saveInto("meters", e.target.dataset.meter, e.target.value).then(drawPlugCfg);
   }
   if (e.target.dataset.ameter) {      // an AMS with a power supply of its own
-    return saveSettings({ ams_meters: haPut("ams_meters", e.target.dataset.ameter, e.target.value) }).then(drawPlugCfg);
+    return saveInto("ams_meters", e.target.dataset.ameter, e.target.value).then(drawPlugCfg);
   }
   if (e.target.id === "kwhPrice") return saveSettings({ kwh_price: e.target.value || 0 }).then(drawPlugCfg);
   climLimits();
   const cab = e.target.closest(".climrow")?.dataset.cab;
-  saveSettings(cab ? { climate: haPut("climate", cab, readClimateCfg()[cab]) }
-    : { room: { ...SET().room, [e.target.dataset.r]: e.target.type === "number" ? +e.target.value || undefined : e.target.value } }).then(() => setTimeout(refresh, 1500));
+  (cab ? saveInto("climate", cab, readClimateCfg()[cab]) : saveInto("room", e.target.dataset.r, e.target.type === "number" ? +e.target.value || undefined : e.target.value)).then(() => setTimeout(refresh, 1500));
 });
 $("#setPoll").addEventListener("change", () => saveSettings({ ha_poll_seconds: $("#setPoll").value || 30 }));
 $("#haSync").onclick = async () => {

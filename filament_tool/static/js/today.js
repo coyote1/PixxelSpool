@@ -21,7 +21,7 @@ function drawTodayOpts() {
   const groups = left.length ? [...TODAY_GROUPS, ["More", left]] : TODAY_GROUPS;
   box.innerHTML = groups.map(([g, ids]) => `<section><h4>${esc(L(g))}</h4><div class="optcard">${ids.map((id) =>
     `<label class="tgl optrow"><span>${esc(unprefix(L(lab[id]), L(g)))}</span><input type="checkbox" role="switch" data-tdy="${id}" ${todayOn(id) ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label>`).join("")}</div></section>`).join("");
-  box.querySelectorAll("[data-tdy]").forEach((c) => (c.onchange = () => saveSettings({ today: { ...(SET().today || {}), [c.dataset.tdy]: c.checked } }).then(() => { drawToday(); drawClimWarn(); })));
+  box.querySelectorAll("[data-tdy]").forEach((c) => (c.onchange = () => saveInto("today", c.dataset.tdy, c.checked).then(() => { drawToday(); drawClimWarn(); })));
 }
 const TODAY_ICO = { print: "printer", warn: "alert", air: "drop", low: "spool", undo: "undo", dry: "heat", cart: "list", truck: "truck", upd: "download" };
 function drawToday() {
