@@ -35,6 +35,7 @@ COOKIE = "pixxelspool_auth"
 COOKIE_HTTP = "pixxelspool_auth_http"    # signed in over plain http: a browser does not let http replace the cookie https has set
 DAYS = 30                     # "stay signed in": this long per device
 _lock = threading.Lock()
+# times of the lock count from the start of the device (time.monotonic): a clock that is set right does not make it longer
 _fails: dict = {}             # client -> times of its recent failed attempts (slows down guessing)
 _locked_until: dict = {}      # client -> no attempt of this client is checked before this time
 _all_fails: list = []         # times of recent failed attempts of all clients together
@@ -122,7 +123,7 @@ def _throttle(client: str = "") -> None:
     further wrong one twice as long (at most 15 minutes). Wrong attempts of another device never lock out the owner
     (SIC-4). Many wrong attempts from many addresses (50 in 15 minutes) slow down every client that failed, too.
     A device that is signed in stays signed in; the reset on the device itself always works."""
-    now = time.time()
+    now = time.monotonic()
     with _lock:
         wait = _locked_until.get(client, 0.0) - now
         own = _fails.get(client) or []
@@ -138,7 +139,7 @@ def _wait_text(seconds: float) -> str:
 
 
 def _fail(client: str = "") -> None:
-    now = time.time()
+    now = time.monotonic()
     with _lock:
         if len(_fails) > 1000:            # many addresses: forget those without a recent wrong attempt
             for k in [k for k, v in _fails.items() if not v or now - v[-1] >= WINDOW]:
