@@ -1430,6 +1430,7 @@ class BambuThread(threading.Thread):
         self._jstate = ""            # job state of the last report
         self._sure = True            # the print file was read while it certainly was the one being printed
         self._again = False          # read it once more
+        self._read_map: list = []    # the slots it was read with
         self._map_at = 0.0           # when the printer last sent ams_mapping
         self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when)
         self._cali: Optional[dict] = None        # what it reported last while calibrating (CALIB_LOG)
@@ -2172,6 +2173,11 @@ class BambuThread(threading.Thread):
         if jb["state"] == "running" and self._jstate in ("prepare", "slicing") and not self._sure:
             # a file of the same name from an earlier print may have been on the printer until the new one had arrived
             self._again, self._wtry = True, (None, 0, 0.0)
+        if active and (jb["progress"] or 0) <= 2 and jb["mapping"] and self._read_map and jb["mapping"] != self._read_map \
+                and self.state.get("weights_task") == jb["task"]:
+            # the slots came after the start of the print, the file was read with those of the print before
+            self.state.pop("weights_task", None)
+            self._wtry = (None, 0, 0.0)
         self._jstate = jb["state"]
         left, done = jb["remaining_min"] or 0, jb["progress"] or 0
         if jb["state"] == "running" and left > 0:       # while preparing it may still be the value of the last print
@@ -2217,6 +2223,7 @@ class BambuThread(threading.Thread):
                 self._archive(jb, cfg, info)
             self.state.update(weights=w, weights_task=jb["task"], weights_name=jb["name"], weights_from=None,
                               weights_fils=info.get("fils") or {})
+            self._read_map = jb["mapping"]
             self._wtry = (jb["task"], 0, 0.0)      # read: no more attempts for this job
             log.info("Print file %s: %s", jb["name"], w)
             self.on_change({"weights": True})
