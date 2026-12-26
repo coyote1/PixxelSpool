@@ -456,21 +456,21 @@ EARN_RATE = 2.0     # Bambu Lab EU store: 2 credits per unit paid (rounded up), 
 
 def earn_rate(st: dict, exchange: float = 1) -> float:
     """Credits earned per unit paid (spools minus credits used), from the user's own recent orders (their shop or level
-    may give other rates); EARN_RATE without such orders (exchange: of the shop's
-    currency). For the estimate in "Record an order"."""
+    may give other rates); EARN_RATE without such orders. The shop counts in its own currency: an order in another one goes
+    by its rate, exchange is that of the invoice asked for. For the estimate in "Record an order"."""
     rates = []
     for o in reversed(st.get("orders") or []):
         if not isinstance(o, dict) or o.get("kind") == "other" or o.get("credits_estimated"):
             continue
         paid = float(o.get("subtotal") or 0) - creditbook.worth(o)
         if paid >= 5 and int(o.get("credits_earned") or 0) > 0:
-            rates.append(int(o["credits_earned"]) / paid)
+            rates.append(int(o["credits_earned"]) / paid * creditbook.rate_of(o))
         if len(rates) == 5:
             break
     if not rates:
         return EARN_RATE / exchange
     rates.sort()
-    return math.floor(rates[len(rates) // 2] * 10 + 1e-6) / 10    # 2.004 (rounded up by the shop) is 2.0
+    return math.floor(rates[len(rates) // 2] * 10 + 1e-6) / 10 / exchange    # 2.004 (rounded up by the shop) is 2.0
 
 
 def invoice_draft(conn: sqlite3.Connection, inv: dict) -> dict:

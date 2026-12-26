@@ -101,6 +101,14 @@ ok("recorded with the order", r.status_code == 200 and r.json()["order"]["invoic
 code, d = read(B)
 ok("the same invoice again: what was said", d["foreign"].get("paid") == 48.6, d["foreign"])
 
+# the credits expected: 2 for each unit of the shop's currency, whatever currency the orders before were in
+settings.save({"orders": []})
+for n, (cur, paid) in enumerate((("CHF ", 45), ("€", None), ("€", None), ("€", None), ("CHF ", 45))):
+    P = pdf(f"RATE{n}", [fil(0, 2, 250)], 500, cur=cur)
+    d = read(P, order="draft", **({"paid": paid} if paid else {}))[1]
+    ok(f"credits expected, invoice {n + 1} in {cur}", abs(d["earn_rate"] * (paid or 500) - 1000) < 1, d["earn_rate"])
+    c.post("/api/orders", json={"items": [{"id": i["id"], "qty": i["qty"], "total": i["total"]} for i in d["items"]], "credits_earned": 1000, "invoice": d["token"], "paid": paid})
+
 # with a printer on it: two orders, together what was paid
 M = pdf("CH3", [fil(0, 2, 20), ("Bambu Lab A1", "PF-1", "EU plug", 1, 299)], 339)
 code, d = read(M, paid=361.13)

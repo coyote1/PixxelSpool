@@ -31,10 +31,15 @@ def _rate(inv: Optional[dict]) -> float:
     return float(rate) if isinstance(rate, (int, float)) and rate > 0 else 1.0
 
 
-def worth(o: dict) -> float:
-    """What the credits used in an order are worth in the own currency, by the rate of its invoice, also once that was taken off it."""
+def rate_of(o: dict) -> float:
+    """What 1 unit of the shop's currency was in the own one for this order: by its invoice, also once that was taken off it."""
     inv = o.get("invoice")
-    return value(o.get("credits_used"), inv if isinstance(inv, dict) and inv.get("exchange") else o)
+    return _rate(inv if isinstance(inv, dict) and inv.get("exchange") else o)
+
+
+def worth(o: dict) -> float:
+    """What the credits used in an order are worth in the own currency."""
+    return int(o.get("credits_used") or 0) / CREDITS_PER_UNIT * rate_of(o)
 
 
 def money_off(o: dict) -> float:
