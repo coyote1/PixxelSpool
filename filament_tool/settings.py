@@ -402,6 +402,8 @@ def check(blob: bytes) -> dict:
     for c in list(data.get("cabinets") or []) + list(data.get("reserves") or []):
         if not re.fullmatch(r"[^\W\d_]{1,6}", str(c.get("code") or "")) or not re.fullmatch(r"[\w-]{1,24}", str(c.get("key") or "")):
             raise _bad("storage code")
+        if "unit" in c and c["unit"] not in UNITS:       # as store_cabinets; the pages take it as it is
+            c["unit"] = "rod"
         for k, hi in (("rows", 100), ("per_row", 100), ("areas", 100), ("shelves", 100)):
             if k in c and not (isinstance(c[k], int) and 0 <= c[k] <= hi):
                 raise _bad(k)
