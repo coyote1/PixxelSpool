@@ -396,6 +396,11 @@ def tare_g(sp: dict) -> int:
     return int(settings.load().get("spool_g_default", BAMBU_SPOOL_G))
 
 
+def shown_pct(rest: float, net: float) -> int:
+    """What the pages show for a weighed spool (shownPct in static/js/list.js): half a percent goes up, 100 is for unopened ones."""
+    return max(0, min(99, int(rest * 100 / net + 0.5)))
+
+
 def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool = False, count: bool = True,
           exact_g: Optional[float] = None, src: str = "hand") -> dict:
     """Spool weighed including the empty spool: rest = gross - tare, stored as percent of the net weight. net: the
@@ -431,4 +436,4 @@ def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool 
     if not quiet:
         conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
         log(conn, spool_id, "weighed", f"{g} g · {rest} g left")
-    return {"spool": get_spool(conn, spool_id), "rest_g": rest, "pct": pct, "tare_g": tare_g(sp)}
+    return {"spool": get_spool(conn, spool_id), "rest_g": rest, "pct": shown_pct(rest, net_g(sp)), "tare_g": tare_g(sp)}

@@ -243,7 +243,7 @@ def weigh(r: dict, sid: int, grams, quiet: bool = False, at: Optional[dict] = No
             why = None if force else "manual" if not auto(r) else "heavier" if before is not None and rest - before >= ask_g(r) else None
             if why:
                 new = st.get("pending") is None or st["pending"]["spool"] != sid or st["pending"]["why"] != why
-                st["pending"] = {"spool": sid, "g": grams, "rest_g": rest, "pct": max(0, min(100, round(rest * 100 / net))), "before_g": before, "why": why}
+                st["pending"] = {"spool": sid, "g": grams, "rest_g": rest, "pct": brands.shown_pct(rest, net), "before_g": before, "why": why}
                 if new and (show or not quiet):
                     broadcast({"type": "weighed", "scale": r["id"], "state": why, "spool": _spool_brief(sp), "rest_g": rest,
                                "pct": st["pending"]["pct"], "before_g": before, "by": r["name"], "at": at, "popup": r.get("popup") is not False})
