@@ -54,7 +54,7 @@ go("said once it runs", ("77", "78"), 0, [1], S[2], "RUNNING")
 go("the same slot again", ("77", "78"), 1, [1], S[2])
 
 
-def away(name, minutes, want, job="x"):
+def away(name, minutes, want, job="x", again=False):
     """The A1 says the slots only once, when it is given the print. Then it is out of reach, seen again after so many minutes."""
     p = bambu.BambuThread("t1", machines._bambu_changed)
     p._serial, p.state, p.fresh = "", {"status": "connected"}, True
@@ -68,8 +68,11 @@ def away(name, minutes, want, job="x"):
         return {"ok": True, "reason": "", "data": None}
     p.request = request
     p.start_print("/x.gcode.3mf", "x", 1, [1], [{"ams_id": 0, "slot_id": 1}])
+    if again:       # it was seen printing and is over, now the same file is started on its screen
+        report(p, gcode_state="RUNNING", mc_percent=20, mc_remaining_time=5)
+        report(p, gcode_state="FINISH", mc_percent=100)
     p._map_at -= minutes * 60
-    p._sent = (*p._sent[:2], p._sent[2] - minutes * 60)
+    p._sent = (*p._sent[:2], p._sent[2] - minutes * 60, *p._sent[3:])
     asked.clear()
     report(p, gcode_state="RUNNING", mc_percent=20, mc_remaining_time=60)
     time.sleep(.05)
@@ -79,4 +82,5 @@ def away(name, minutes, want, job="x"):
 away("out of reach for 10 minutes right after its start: its own slots", 10, [1])
 away("an hour later the same name was started on the printer: not those slots", 60, [])
 away("another print by now: not those slots", 10, [], "y")
+away("a short print, then the same file again on the screen of the printer: not those slots", 10, [], again=True)
 done()

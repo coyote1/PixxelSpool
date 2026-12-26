@@ -1476,7 +1476,7 @@ class BambuThread(threading.Thread):
         self._again = False          # read it once more
         self._read_map: list = []    # the slots it was read with
         self._map_at = 0.0           # when the printer last sent ams_mapping
-        self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when)
+        self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when, print_no then)
         self._cali: Optional[dict] = None        # what it reported last while calibrating (CALIB_LOG)
         self._cali_left: Optional[dict] = None   # see _calib_left()
         self.archived: Optional[dict] = None     # the running print's file in the print archive (task, name, sha, plate)
@@ -2171,7 +2171,9 @@ class BambuThread(threading.Thread):
             else:
                 other = False
             # the answer to the start of this very print from here, then the printer was out of reach: still its own slots
-            own = self._sent and self._sent[0] == pr.get("subtask_name") and self._sent[2] <= self._map_at and time.time() - self._sent[2] <= SENT_FOR
+            # (not once it was seen: the same file started again on its screen may take others)
+            own = self._sent and self._sent[0] == pr.get("subtask_name") and self._sent[3] == self.print_no \
+                and self._sent[2] <= self._map_at and time.time() - self._sent[2] <= SENT_FOR
             if not self._was_active and pr.get("ams_mapping") and time.time() - self._map_at > MAP_FRESH and not own \
                     and (other or (pr.get("gcode_state") or "").lower() in ("prepare", "running", "pause")):
                 # sent once at the start of a print, so this one belongs to an earlier print (the new one was started
@@ -2339,7 +2341,7 @@ class BambuThread(threading.Thread):
         payload = startcmd.command(model, remote, name, plate, ams_mapping, ams_mapping2, level, flow, timelapse, info, nozzles)
         log.info("Printer %s: print %s, plate %d, slots %s%s", self.pid, payload["print"]["url"], plate, ams_mapping,
                  ", error %08X cleared first" % err if err else "")
-        self._sent = (name, int(plate), time.time())      # the A1 does not say which plate it prints
+        self._sent = (name, int(plate), time.time(), self.print_no)      # the A1 does not say which plate it prints
         return self.request(payload, 8)
 
     def read_late(self, task: str) -> bool:
