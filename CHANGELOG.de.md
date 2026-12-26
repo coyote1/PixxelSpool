@@ -44,7 +44,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Schonend trocknen:** Beim Trocknen im AMS von Hand gibt es neben „Normal“ jetzt „Schonend“, weniger heiß, dafür länger.
 - **Mehr Druckoptionen:** was beim Öffnen der Tür passiert, Luft nach dem Druck reinigen, Dateien auf dem Drucker behalten und Schrittverluste ausgleichen, je nachdem, was der Drucker kann.
 - **H2C:** Hotends im Hotend-Halter neu einlesen, auch wenn eine Kalibrierung das braucht, eine Reihe des Halters anheben oder ihn in die Mitte stellen.
-- **Installationen zählen:** Ich möchte einfach wissen, wie viele das Projekt nutzen. Darum lädt PixxelSpool einmal pro Version eine winzige Datei von GitHub, und GitHub zählt die Downloads (je eine Datei für Home Assistant, Docker, Raspberry Pi, Windows und Mac). Über dich oder dein Lager wird nichts gesendet. Mehr unter Optionen › Über › Datenschutz.
+- **Installationen zählen:** Ich möchte einfach wissen, wie viele das Projekt nutzen. Darum lädt PixxelSpool einmal pro Version eine winzige Datei von GitHub, und GitHub zählt die Downloads (je eine Datei für Home Assistant, Docker, Raspberry Pi, Windows und Mac). Aus deinem Lager wird nichts gesendet, GitHub sieht wie bei jedem Download die IP-Adresse. Mehr unter Optionen › Über › Datenschutz.
 
 ### Geändert
 - **Drucker links (Computer, Tablet):** Eine schmale Leiste zeigt Fortschritt und Farben jedes Druckers. Ein Klick öffnet eine kleine Karte, der Knopf oben klappt die ganze Spalte auf. Die Seite gleitet dabei mit.

@@ -384,7 +384,8 @@ On its own, PixxelSpool only goes online to look on GitHub for new versions of P
 be turned off) and to load printer error texts from Bambu Lab. Push messages and remote access use the internet when you turn
 them on. So that it is known how many
 people use PixxelSpool, every installation downloads a tiny file from GitHub once per version, and GitHub counts the
-downloads. Nothing about you or your storage is sent.
+downloads. Nothing from your storage is sent, and as with every
+download GitHub sees the IP address.
 
 <details>
 <summary><b>Troubleshooting</b></summary>

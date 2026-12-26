@@ -60,7 +60,7 @@ NEWS = [
      "button": {"label": "Let's go"}},
     # everybody who set up PixxelSpool before this version: until then the assistant said that there are no statistics at all
     {"id": "count-installs", "version": "1.5.0-beta.1", "who": "update", "title": "PixxelSpool now counts installations",
-     "text": "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing about you, your printers or your storage is sent."},
+     "text": "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing from your storage is sent. As with every download, GitHub sees the IP address. I only see the number."},
     {"id": "1.5.0-beta.1", "version": "1.5.0-beta.1", "release": True,
      "text": "Watch, plan, save.", "support": True,
      "tiles": [

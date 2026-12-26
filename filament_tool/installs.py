@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import logging
 import os
+import threading
 import time
 
 from . import __version__, host, settings, updater
@@ -27,9 +28,15 @@ _next = 0.0
 
 def due() -> bool:
     st = settings.load()
-    return (host.KIND in FILES and bool(st["setup_done"]) and st["counted"] != __version__
+    return (host.KIND in FILES and bool(st["setup_done"]) and __version__ not in st["counted"].split()
             and (host.KIND == "haapp" or st.get("update_check", True))      # the Home Assistant app has no check of its own to switch off
             and updater._ver(__version__) is not None)      # a test build like 1.5.0-local.7 has no release
+
+
+def look() -> None:
+    """From the regular look around (watcher.py), on its own: an answer that takes its time holds up nothing else."""
+    if time.time() >= _next and not os.environ.get("FILAMENT_MOCK") and due():
+        threading.Thread(target=count, daemon=True, name="count").start()
 
 
 def count() -> bool:

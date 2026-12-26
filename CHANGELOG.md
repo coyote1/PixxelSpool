@@ -44,7 +44,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Gentle drying:** when you dry in the AMS by hand there is “Gentle” beside “Normal” now, less hot but longer.
 - **More print options:** what happens when the door is opened, cleaning the air after a print, keeping files on the printer and recovery from step loss, as far as the printer has them.
 - **H2C:** read the hotends in the rack again, also when a calibration needs it, raise a row of the rack or bring it back to the middle.
-- **Counting installations:** I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads (one file each for Home Assistant, Docker, Raspberry Pi, Windows and Mac). Nothing about you or your storage is sent. More under Options › About › Privacy.
+- **Counting installations:** I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads (one file each for Home Assistant, Docker, Raspberry Pi, Windows and Mac). Nothing from your storage is sent, and as with every download GitHub sees the IP address. More under Options › About › Privacy.
 
 ### Changed
 - **Printers at the left (computer, tablet):** a narrow strip shows progress and colors of every printer. A click opens a small card, the button at the top unfolds the full column. The page moves along smoothly.

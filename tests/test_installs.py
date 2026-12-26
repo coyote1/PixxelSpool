@@ -47,6 +47,7 @@ ok("the file is not there yet: not counted", not count() and len(asked) == 1 and
 ok("and not asked again at once", not installs.count() and len(asked) == 1, asked)
 answer[0] = 200
 ok("counted", count() and len(asked) == 2 and settings.load()["counted"] == "1.5.0-beta.1", asked)
+backup = settings.PATH.read_bytes()
 path, head = asked[-1]
 ok("the file of its kind", path == "/pixxelhoff/pixxelspool/releases/download/v1.5.0-beta.1/installed-docker.txt", path)
 ok("nothing is sent along", "?" not in path and not {k.lower() for k in head} - {"accept", "accept-encoding", "host", "user-agent", "connection"}
@@ -54,6 +55,11 @@ ok("nothing is sent along", "?" not in path and not {k.lower() for k in head} - 
 ok("once per version", not count() and len(asked) == 2, asked)
 installs.__version__ = "1.5.0"
 ok("again with the next version", count() and len(asked) == 3, asked)
+installs.__version__ = "1.5.0-beta.1"
+ok("back to the version before: not once more", not count() and len(asked) == 3, asked)
+settings.restore(backup)
+installs.__version__ = "1.5.0"
+ok("a backup from before restored: not once more", not count() and len(asked) == 3, asked)
 installs.__version__, note = "1.5.0-patch.1", settings.note_counted
 
 
@@ -81,4 +87,16 @@ ok("told after the update", due() == "count-installs", due())
 ok("what's new comes first", due(since="1.4.1-beta.3") == "1.5.0-beta.1", due(since="1.4.1-beta.3"))
 ok("not on a new installation", due(first_version="1.5.0-beta.1") is None, due(first_version="1.5.0-beta.1"))
 ok("once", due(seen=["count-installs"]) is None)
+
+# an answer that takes its time holds up nothing: the look around goes on at once
+slow, begun = threading.Event(), threading.Event()
+installs.__version__, installs._next, get = "1.6.0", 0.0, updater._get
+updater._get = lambda *a, **k: (begun.set(), slow.wait(10))
+t = __import__("time").monotonic()
+installs.look()
+ok("a slow answer holds up nothing", begun.wait(5) and __import__("time").monotonic() - t < 4 and "1.6.0" not in settings.load()["counted"])
+slow.set()
+[x.join(10) for x in threading.enumerate() if x.name == "count"]
+ok("and it is noted when it is there", "1.6.0" in settings.load()["counted"].split())
+updater._get = get
 done()
