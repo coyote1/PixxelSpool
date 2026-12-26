@@ -115,7 +115,7 @@ button.bn { cursor: pointer; } .bento button.bn { transition: transform .3s cubi
 .hellotext h3 { margin: 0 0 10px; font-size: 27px; line-height: 1.15; }
 .hellotext p { margin: 0 auto 9px; max-width: 44ch; font-size: 15.5px; line-height: 1.5; text-wrap: balance; }
 .hellotext .hellosign { margin-top: 12px; font-weight: 650; color: var(--quiet); }
-.hellodlg .actions { justify-content: center; padding: 8px 24px 0; }
+.dlg.hellodlg .actions:has(> .grow) { justify-content: center; padding: 8px 24px 0; }
 .hellodlg .actions .grow { display: none; }
 .hellopic .xcam, .hellopic .xfar { transform-box: view-box; transform-origin: 0 0; }
 .hellopic .xrail { pointer-events: none; }
