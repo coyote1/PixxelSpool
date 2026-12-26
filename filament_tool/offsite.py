@@ -292,7 +292,9 @@ def run(force: bool = False) -> Optional[dict]:
         result["error"] = str(e)
     except Exception as e:
         result["error"] = db.FULL if db.disk_full(e) else (str(e).strip().splitlines() or [e.__class__.__name__])[0][:200]
-    c = load()
+    ran, c = c, load()
+    if any(c.get(k) != ran.get(k) for k in ("type", "host", "port", "share", "path")):      # removed or another server meanwhile: not its result
+        return result
     c["last"] = result
     if result["ok"]:
         c.pop("fail", None)
