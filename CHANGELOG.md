@@ -81,6 +81,8 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A printer that is switched off** is “Not reachable” now instead of an error: with the time it was last seen, two hints on what to check and a button “Connect again”.
 
 ### Fixed
+- Sign-in: with http after https on the same device the right password no longer leads back to the sign-in, and locks after wrong passwords last as long as they say, even when the clock is set right meanwhile.
+- Virtual printer: a file that arrives damaged no longer goes into the print queue.
 - Invoices in another currency: credits used are worth what they were in the shop's currency, before that a wrong shipping came out of it.
 - Planned prints: one that waits for the module to be taken off goes on waiting when another color is chosen meanwhile, and a plate said to be empty while the module is on no longer counts for later prints.
 - Long runs: a sleeping page no longer lets messages pile up on the server, a full print archive no longer holds up new prints, older prints keep their picture, and old program copies are removed after an update.

@@ -116,6 +116,7 @@ class Answer:
     def __init__(self, status: int, headers: list, body: bytes):
         self.status_code, self.content = status, body
         self.headers = {k.decode().lower(): v.decode() for k, v in headers}
+        self.set_cookies = [v.decode() for k, v in headers if k.lower() == b"set-cookie"]
         self.text = body.decode("utf-8", "replace")
 
     def json(self):

@@ -5212,5 +5212,6 @@
  "Trust the new certificate?": "Nieuw certificaat vertrouwen?",
  "Trust": "Vertrouwen",
  "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Vertrouw het alleen als je iets aan de server hebt veranderd, bijv. een update. Anders kan een ander apparaat in zijn plaats antwoorden.",
- "There is another spool in this AMS slot by now": "In deze AMS-plek zit inmiddels een andere spoel"
+ "There is another spool in this AMS slot by now": "In deze AMS-plek zit inmiddels een andere spoel",
+ "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "De browser onthoudt hier niet dat je bent ingelogd. Open PixxelSpool in een eigen tabblad."
 }

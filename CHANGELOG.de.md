@@ -81,6 +81,8 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- Anmeldung: Erst über https und dann über http angemeldet, führte das richtige Kennwort zurück zur Anmeldung. Sperren nach falschen Kennwörtern dauern jetzt so lange wie angegeben, auch wenn inzwischen die Uhr gestellt wird.
+- Virtueller Drucker: Eine beschädigt angekommene Datei kommt nicht mehr in die Warteschlange.
 - Rechnungen in fremder Währung: Eingelöste Credits zählen mit dem Wert in der Währung des Shops, vorher kam ein falscher Versand heraus.
 - Geplante Drucke: Wartet einer auf das Abnehmen des Moduls, wartet er weiter, auch wenn man inzwischen eine Ersatzfarbe wählt. „Platte leer“ bei aufgesetztem Modul gilt nicht mehr für spätere Drucke.
 - Dauerbetrieb: Eine schlafende Seite staut keine Meldungen mehr im Server an, ein volles Druckarchiv hält neue Drucke nicht mehr auf, ältere Drucke behalten ihr Bild, und alte Programmkopien verschwinden nach einem Update.

@@ -83,7 +83,8 @@ def _event(text: str) -> None:
     _state["events"] = (_state["events"] + [f"{time.strftime('%H:%M:%S')} {text}"])[-40:]
 
 
-# wrong access codes per address (only used in the loop's thread)
+# wrong access codes per address (only used in the loop's thread). Times count from the start of the device
+# (time.monotonic): a clock that is set right does not make the block longer
 _fails: dict = {}      # ip -> times of wrong access codes within FAIL_WINDOW
 _blocked: dict = {}    # ip -> refused until
 _said: dict = {}       # ip -> when a wrong access code from it was logged last
@@ -92,7 +93,7 @@ _said_blocked: dict = {}   # ip -> when a refused login (while blocked) was logg
 
 def _is_blocked(ip: str) -> bool:
     until = _blocked.get(ip)
-    if until and until > time.time():
+    if until and until > time.monotonic():
         return True
     _blocked.pop(ip, None)
     return False
@@ -100,7 +101,7 @@ def _is_blocked(ip: str) -> bool:
 
 def _login_failed(ip: str, what: str) -> None:
     """Count a wrong access code; log at most once a minute per address (guessing would fill the log)."""
-    now = time.time()
+    now = time.monotonic()
     if len(_fails) + len(_said) > 512:      # many addresses: forget the old ones
         for d, age in ((_fails, FAIL_WINDOW), (_said, 60), (_said_blocked, 60)):
             for k in [k for k, v in d.items() if now - (v[-1] if isinstance(v, list) else v) > age]:
@@ -111,17 +112,17 @@ def _login_failed(ip: str, what: str) -> None:
         _fails.pop(ip, None)
         _blocked[ip] = now + FAIL_BLOCK
         _event(f"{what} from {ip}: {len(ts)} wrong access codes, refused for {FAIL_BLOCK // 60} minutes")
-    elif now - _said.get(ip, 0) > 60:
+    elif now - _said.get(ip, -61) > 60:
         _said[ip] = now
         _event(f"{what} login from {ip}: wrong access code")
 
 
 def _login_blocked(ip: str, what: str) -> None:
     """A login from a blocked address: refused unread; logged at most once a minute per address."""
-    now = time.time()
-    if now - _said_blocked.get(ip, 0) > 60:
+    now = time.monotonic()
+    if now - _said_blocked.get(ip, -61) > 60:
         _said_blocked[ip] = now
-        until = time.strftime("%H:%M", time.localtime(_blocked.get(ip, now)))
+        until = time.strftime("%H:%M", time.localtime(time.time() + _blocked.get(ip, now) - now))
         _event(f"{what} login from {ip} refused: too many wrong access codes, blocked until {until}")
 
 

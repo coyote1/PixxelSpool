@@ -87,7 +87,7 @@ def still_allowed(request: Request) -> bool:
     key = ha_key_ok(request)
     if key and (off := _HA_OFF.get(request.url.path)) and off in (settings.load().get("ha_off") or []):
         return False
-    return not auth.enabled() or auth.valid(request.cookies.get(auth.COOKIE, "")) or sidebar_signed_in(request) or key
+    return not auth.enabled() or auth.signed_in(request.cookies) or sidebar_signed_in(request) or key
 
 
 async def log_calls(request: Request, call_next):
@@ -258,8 +258,7 @@ async def require_login(request: Request, call_next):
     if path in ("/", "/sw.js", "/favicon.ico") or _reader_call(request) or path == HA_PAIR or path.startswith(_OPEN_PATHS) \
             or sidebar_signed_in(request) or request.state.ha_key:
         return await call_next(request)
-    tok = request.cookies.get(auth.COOKIE, "")
-    if auth.valid(tok):     # SIC-2: only cookies with a session; those from before sessions sign in once more
+    if auth.signed_in(request.cookies):     # SIC-2: only cookies with a session; those from before sessions sign in once more
         return await call_next(request)
     if path.startswith("/api/"):
         return JSONResponse({"error": "login", "login": True}, status_code=401)

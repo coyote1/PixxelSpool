@@ -32,8 +32,10 @@ from . import db, jsonfile
 PATH = db.DATA_DIR / "auth.json"
 SPARE = db.DATA_DIR / "auth.bak"         # the same password, for a file that broke (power cut while it was written)
 COOKIE = "pixxelspool_auth"
+COOKIE_HTTP = "pixxelspool_auth_http"    # signed in over plain http: a browser does not let http replace the cookie https has set
 DAYS = 30                     # "stay signed in": this long per device
 _lock = threading.Lock()
+# times of the lock count from the start of the device (time.monotonic): a clock that is set right does not make it longer
 _fails: dict = {}             # client -> times of its recent failed attempts (slows down guessing)
 _locked_until: dict = {}      # client -> no attempt of this client is checked before this time
 _all_fails: list = []         # times of recent failed attempts of all clients together
@@ -121,7 +123,7 @@ def _throttle(client: str = "") -> None:
     further wrong one twice as long (at most 15 minutes). Wrong attempts of another device never lock out the owner
     (SIC-4). Many wrong attempts from many addresses (50 in 15 minutes) slow down every client that failed, too.
     A device that is signed in stays signed in; the reset on the device itself always works."""
-    now = time.time()
+    now = time.monotonic()
     with _lock:
         wait = _locked_until.get(client, 0.0) - now
         own = _fails.get(client) or []
@@ -137,7 +139,7 @@ def _wait_text(seconds: float) -> str:
 
 
 def _fail(client: str = "") -> None:
-    now = time.time()
+    now = time.monotonic()
     with _lock:
         if len(_fails) > 1000:            # many addresses: forget those without a recent wrong attempt
             for k in [k for k, v in _fails.items() if not v or now - v[-1] >= WINDOW]:
@@ -187,10 +189,9 @@ def token(days: int = DAYS, exp: int = 0) -> str:
     with _lock:
         data = _load()
         ses = {k: v for k, v in (data.get("sessions") or {}).items() if v > now}
-        ses[sid] = exp
-        if len(ses) > MAX_SESSIONS:
-            ses = dict(sorted(ses.items(), key=lambda kv: kv[1])[-MAX_SESSIONS:])
-        data["sessions"] = ses
+        if len(ses) >= MAX_SESSIONS:         # those that end first go, never the new one (one day without "stay signed in")
+            ses = dict(sorted(ses.items(), key=lambda kv: kv[1])[1 - MAX_SESSIONS:])
+        data["sessions"] = {**ses, sid: exp}
         _save(data)
     return f"{exp}.{sid}.{_sig(data['secret'], f'{exp}.{sid}')}"
 
@@ -224,6 +225,11 @@ def valid(tok: str) -> bool:
     if got[1] is None:                    # cookie from before sessions: no longer valid, every browser signs in once more
         return False
     return got[1] in (data.get("sessions") or {})
+
+
+def signed_in(cookies: dict) -> bool:
+    """A request with these cookies comes from a signed-in browser (or there is no password)."""
+    return any(valid(cookies.get(name, "")) for name in (COOKIE, COOKIE_HTTP))
 
 
 def end_session(tok: str) -> None:
