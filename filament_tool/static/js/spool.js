@@ -482,6 +482,11 @@ async function spoolAction(s, act, sure = false) {
   } catch (e) { toast(e.message); }
 }
 function showSpool(spool, tag = null, msg = "", note = "") { panel = { kind: "spool", spool, tag, msg, note }; render(); revealPanel(); }
+// tapped somewhere: its card. The one tapped last counts, also when the answer for the one before comes later
+function openSpool(id) {
+  const mine = inTurn(openSpool), was = panel;
+  return orSay(api(`api/spools/${id}`).then((s) => { if (mine() && (!panel || panel === was)) showSpool(s); }));      // nor over a spool scanned meanwhile
+}
 // the spool info sits at the top of the left column: bring it into view when the column was scrolled down
 // (Mac: the column scrolls on its own; touch with two columns: it moves with the page)
 function revealPanel() {

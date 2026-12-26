@@ -340,7 +340,7 @@ async function drawWreaders() {
   });
   $("#wrList").querySelectorAll("[data-scalewg]").forEach((btn) => btn.onclick = () => scaleWeighing(btn.closest("li").dataset.wr));
   $("#wrList").querySelectorAll("[data-scalewt]").forEach((btn) => btn.onclick = () => scaleWeight(btn.closest("li").dataset.wr, btn.dataset.scalewt));
-  $("#wrList").querySelectorAll("[data-scalespool]").forEach((btn) => btn.onclick = () => orSay(api(`api/spools/${btn.dataset.scalespool}`).then(showSpool)));
+  $("#wrList").querySelectorAll("[data-scalespool]").forEach((btn) => btn.onclick = () => openSpool(btn.dataset.scalespool));
   $("#wrList").querySelectorAll("[data-wrsleep]").forEach((btn) => btn.onclick = async () => {
     const id = btn.closest("li").dataset.wr, m = await ask(L("When does the reader go to sleep? That saves its battery; its button wakes it."), { title: L("Sleep"), choices: d.sleep_choices.map((x) => ({ label: sleepTxt(x), value: String(x), on: x === +btn.dataset.wrsleep })) });
     if (m == null || m === false) return;

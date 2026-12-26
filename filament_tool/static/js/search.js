@@ -51,7 +51,7 @@ document.addEventListener("click", async (e) => {
     return;
   }
   const spoolId = e.target.closest("[data-spool]")?.dataset.spool;
-  if (spoolId) return showSpool(await api(`api/spools/${spoolId}`));
+  if (spoolId) return openSpool(spoolId);
   const lk = e.target.closest("#storage [data-locked]"), lsl = lk && !SORT.on && slotById(lk.dataset.slot);
   if (lsl?.lock) lockedSlot(lsl);
   const kp = e.target.closest("#storage [data-kept]"), ksl = kp && !SORT.on && slotById(kp.dataset.slot);
@@ -96,7 +96,7 @@ $("#results").addEventListener("click", async (e) => {
   $("#results").hidden = true;
   if (li.dataset.pid) { clearSearch(); return openColor(+li.dataset.pid); }
   if (view !== "storage") showView("storage");
-  showSpool(await api(`api/spools/${li.dataset.id}`));
+  openSpool(li.dataset.id);
 });
 // short placeholder at rest, the full hint while the field has focus
 $("#q").addEventListener("focus", () => { $("#q").placeholder = T("searchLong"); sizeSearch(); });

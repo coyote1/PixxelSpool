@@ -73,7 +73,7 @@ function drawJob() {
     <div class="sub">${L("Amounts unknown: the print file could not be read from the printer.")}</div></div>`;
   el.innerHTML = jp.innerHTML = shown.map(block).join("") + running.map(unknown).join("");
   jp.classList.toggle("warn", warn);
-  [el, jp].forEach((c) => c.querySelectorAll("li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`api/spools/${li.dataset.spool}`)))));
+  [el, jp].forEach((c) => c.querySelectorAll("li[data-spool]").forEach((li) => (li.onclick = () => openSpool(li.dataset.spool))));
   const sig = shown.filter((j) => j.active).flatMap((j) => j.rows.filter(isBad).map((r) => j.printer + r.slot + r.state)).join();
   if (sig && sig !== lastJobAlert) { alertBeep(); toast(L("Filament is running low, see Storage")); }
   lastJobAlert = sig;

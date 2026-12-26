@@ -654,7 +654,7 @@ function openListDlg(which, title = "") {
 // now: without fading, also when it is just fading out
 function closeListDlg(now = false) { listWin?.close(null, now); }
 // a spool tapped in a window: its card would open unseen behind it, so the window closes (what it shows is kept)
-async function spoolFromDlg(id) { const sp = await api(`api/spools/${id}`); closeListDlg(); showSpool(sp); }
+const spoolFromDlg = (id) => orSay(api(`api/spools/${id}`).then((sp) => { closeListDlg(); showSpool(sp); }));
 // the running orders: one card per order. On top what it is, how far it is and its one main step (invoice, prices
 // and Edit are under "Show order"), below its colors as small tiles, parcel by parcel. Folded it shows its colors as dots
 const ORD_PEN = icoSvg("pen");
