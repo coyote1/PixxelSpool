@@ -61,7 +61,8 @@ def _vp_file_one(path: str, name: str, plate) -> None:
         z = zipfile.ZipFile(io.BytesIO(raw))
         if sum(i.file_size for i in z.infolist()) > archive.MAX_UNZIPPED:     # a ZIP bomb: testing it would take hours, the archive refuses it anyway
             raise zipfile.LargeZipFile
-        z.testzip()
+        if z.testzip():       # it names the first broken part instead of raising
+            raise zipfile.BadZipFile
     except Exception:
         vprinter._event(f"{name}: the file arrived incomplete ({len(raw) // 1024} KB), not queued")
         _vp_lost(name)
