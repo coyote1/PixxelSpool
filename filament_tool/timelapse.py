@@ -528,6 +528,18 @@ def _av():
     return camera.av
 
 
+# what printers write. FFmpeg would unpack anything, and its security holes are mostly in its rare formats
+CODECS, FORMATS = ("mjpeg", "h264", "hevc"), "avi,mov,mp4"
+
+
+def _open(path: Path):
+    c = _av().open(str(path), options={"codec_whitelist": ",".join(CODECS), "format_whitelist": FORMATS})
+    if c.streams.video and c.streams.video[0].codec_context.name not in CODECS:
+        c.close()
+        raise LapseError("This video format cannot be played here.")
+    return c
+
+
 def plays(path: Path) -> bool:
     """Does a browser play it as it is? MP4 with H.264."""
     with open(path, "rb") as f:
@@ -535,10 +547,14 @@ def plays(path: Path) -> bool:
     if head[4:8] != b"ftyp":
         return False
     try:
-        with _av().open(str(path)) as c:
-            return bool(c.streams.video) and c.streams.video[0].codec_context.name == "h264"
+        _av()
     except LapseError:
         return True
+    try:
+        with _open(path) as c:
+            return bool(c.streams.video) and c.streams.video[0].codec_context.name == "h264"
+    except LapseError:
+        return False
 
 
 def convert(src: Path, dst: Path, step=None) -> None:
@@ -546,7 +562,7 @@ def convert(src: Path, dst: Path, step=None) -> None:
     codec = next((c for c in ("libx264", "h264_videotoolbox", "libopenh264") if c in av.codecs_available), None)
     if not codec:
         raise LapseError("This video format cannot be played here.")
-    with av.open(str(src)) as inp, av.open(str(dst), "w", format="mp4", options={"movflags": "+faststart"}) as out:
+    with _open(src) as inp, av.open(str(dst), "w", format="mp4", options={"movflags": "+faststart"}) as out:
         if not inp.streams.video:
             raise LapseError("This file is not a video.")
         vin = inp.streams.video[0]
@@ -586,7 +602,7 @@ def still(src: Path, dst: Path) -> None:
     """The last picture of a video (the finished print) as its preview."""
     from . import camera
     try:
-        with _av().open(str(src)) as c:
+        with _open(src) as c:
             s = c.streams.video[0]
             if s.duration:
                 c.seek(max(0, int(s.duration - 1 / s.time_base)), stream=s)
