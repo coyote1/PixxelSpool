@@ -4,7 +4,7 @@
 
 ## Supported versions
 
-Only the newest release (alpha or beta) gets security fixes. Please update before reporting.
+Only the newest release gets security fixes. Please update before reporting.
 
 Security fixes are released as versions with a "Security" part in the changelog. On the Raspberry Pi they are
 installed automatically (Options › About › Update settings, on by default); the Windows and Mac app show a notification.
@@ -32,7 +32,7 @@ published with credit to you, if you like.
 
 ## Unterstützte Versionen
 
-Sicherheitskorrekturen gibt es nur für die neueste Version (Alpha oder Beta). Bitte vor einer Meldung aktualisieren.
+Sicherheitskorrekturen gibt es nur für die neueste Version. Bitte vor einer Meldung aktualisieren.
 
 Sicherheitskorrekturen erscheinen als Versionen mit einem Abschnitt „Security“ im Changelog. Auf dem Raspberry Pi
 werden sie automatisch installiert (Optionen › Über › Update-Einstellungen, ab Werk an); die Windows- und Mac-App

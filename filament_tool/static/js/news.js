@@ -456,7 +456,7 @@ async function newsWindow(r, seen, at = null) {
       const cls = `bn bn-${at}${at === "row" ? "" : " haspic"}" data-np="${esc(k)}`;
       return t.more ? `<button type="button" class="${cls}" data-nt="${i}">${inner}<span class="bngo" aria-hidden="true">›</span></button>` : `<div class="${cls}">${inner}</div>`;
     };
-    // 1.5.0-beta.1 is called "1.5 Beta" here; the plain list of changes names it in full
+    // 1.6.0-beta.1 would be called "1.6 Beta" here; the plain list of changes names it in full
     const pre = r.version.match(/-(alpha|beta|rc)/)?.[1], ver = tiles.length ? r.version.split("-")[0].replace(/\.0$/, "") : r.version.replace("-", "\u2011");      // not broken in the middle
     const head = n.release || !n.title ? `<h3>${esc(L("New in PixxelSpool {0}", ver)).replace("PixxelSpool", '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>').replace(/([\d.]+)$/, `<span class="newsver">$1${tiles.length && pre ? ` <i class="betatag">${{ alpha: "Alpha", beta: "Beta", rc: "RC" }[pre]}</i>` : ""}</span>`)}</h3>` : `<h3>${esc(L(n.title))}</h3>`;
     // only with the bigger releases, in place of the hint about early versions (never in daily use): an offer, not a request

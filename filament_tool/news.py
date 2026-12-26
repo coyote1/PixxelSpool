@@ -65,15 +65,15 @@ NEWS = [
      "lines": ["Have fun printing in the new year!"],
      "button": {"label": "Let's go"}},
     # everybody who has a printer and never turned on the advanced control. Who sets up PixxelSpool now reads it in the assistant
-    {"id": "advanced-control", "version": "1.5.0-beta.1", "who": "update", "needs": ["printer", "!control"], "adv": True,
+    {"id": "advanced-control", "version": "1.5.0", "who": "update", "needs": ["printer", "!control"], "adv": True,
      "title": "Your printer, without detours",
      "text": "With advanced control PixxelSpool can do almost everything you know from Bambu Handy. And quite a bit more."},
     # everybody who set up PixxelSpool before this version: until then the assistant said that there are no statistics at all
-    {"id": "count-installs", "version": "1.5.0-beta.1", "who": "update", "needs": ["!counting"], "ask": "count_installs", "yes": "Yes, count me in", "no": "No, thanks",
+    {"id": "count-installs", "version": "1.5.0", "who": "update", "needs": ["!counting"], "ask": "count_installs", "yes": "Yes, count me in", "no": "No, thanks",
      "title": "May I count you in?",
      "text": "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. Nothing from your storage is sent.",
      "lines": ["You can change this at any time under Options › About › Privacy."]},
-    {"id": "1.5.0-beta.1", "version": "1.5.0-beta.1", "release": True,
+    {"id": "1.5.0", "version": "1.5.0", "release": True,
      "text": "Watch, plan, save.", "support": True,
      "tiles": [
          {"icon": "layout", "title": "A new design", "size": "hero",
@@ -282,9 +282,9 @@ NEWS = [
 _beta = {t["icon"]: t for t in next(n for n in NEWS if n["id"] == "1.4.0-beta.1")["tiles"]}
 next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"] += [{**_beta[i], "size": size, "below": "1.4.0-beta.1"}
                                                          for i, size in (("pixxelscale", "big"), ("file", "big"), ("home", "big"), ("bolt", ""), ("list", ""))]
-# ... and who has not seen those gets the biggest ones of both with 1.5.0-beta.1.
+# ... and who has not seen those gets the biggest ones of both with 1.5.0.
 _old = {t["title"]: t for t in next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"]}
-_new = next(n for n in NEWS if n["id"] == "1.5.0-beta.1")["tiles"]
+_new = next(n for n in NEWS if n["id"] == "1.5.0")["tiles"]
 _new += [{"below": "1.4.1-beta.1", **_old[title], **change}
          for title, change in (("Skip objects", {"size": "big", "go": None}), ("Print options", {}), ("Print recordings", {}),
                                ("PixxelScale neo", {"size": "big"}), ("PixxelSpool in Home Assistant", {"size": "big"}), ("PixxelSpool reads your invoices", {"size": "big"}))]

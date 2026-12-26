@@ -4,7 +4,7 @@
 
 <p align="center">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-1f6feb" alt="Lizenz AGPL-3.0"></a>
-  <a href="../../releases"><img src="https://img.shields.io/badge/status-1.5_beta-d81b78" alt="Status: 1.5 Beta"></a>
+  <a href="../../releases"><img src="https://img.shields.io/badge/version-1.5-d81b78" alt="Version 1.5"></a>
   <img src="https://img.shields.io/badge/runs_on-Home_Assistant_·_Windows_·_Mac_·_Docker_·_Raspberry_Pi-1d1d1b" alt="Home Assistant, Windows, Mac, Docker, Raspberry Pi">
   <img src="https://img.shields.io/badge/languages-EN_·_DE_·_ES_·_FR_·_NL-6b6a65" alt="Englisch, Deutsch, Spanisch, Französisch, Niederländisch">
 </p>
@@ -32,8 +32,8 @@ Hardware, öffnet sich in jedem Browser und braucht kein Konto und keine Cloud.
 </p>
 
 > [!NOTE]
-> **PixxelSpool 1.5 ist eine Beta-Version** (1.5.0-beta.1). Es ist im täglichen Einsatz, trotzdem: Mach eine Sicherung und
-> [melde, was dir auffällt](../../issues/new/choose). Alle Änderungen stehen im [Changelog](CHANGELOG.de.md).
+> **PixxelSpool 1.5 ist da.** Alle Änderungen stehen im [Changelog](CHANGELOG.de.md). Stimmt etwas nicht,
+> [melde es bitte](../../issues/new/choose).
 
 **Neu in 1.5:** Drucker, AMS und Leser stehen immer an derselben Stelle. Der laufende Druck wächst live in 3D, Drucke
 starten zur Wunschzeit, und eine Rolle auf der Waage zeigt ihr Gewicht gleich in ihrer Karte.
@@ -237,7 +237,7 @@ Experimentell und für den Betrieb ohne USB-Leser gedacht (der kabellose Leser f
 - Trag in der Compose-Datei deine Zeitzone ein (`TZ`): Uhrzeiten, Ruhezeit und geplante Drucke richten sich danach.
 - Die Compose-Datei nutzt das Host-Netzwerk; mit Docker Desktop (Mac/Windows) nimm stattdessen die `ports`-Zeilen
   statt `network_mode: host`.
-- Image-Tags: die Version, `beta` für die neueste Beta oder `alpha`, um auch Alpha-Versionen zu bekommen.
+- Image-Tags: die Version, `latest` für die neueste fertige Version, `beta`, um auch Betas zu bekommen, oder `alpha` für zusätzlich Alpha-Versionen.
 - Ein Leser unter Linux (für Bastler): siehe die `devices:`-Zeilen in `docker-compose.yml`. Stopp ein `pcscd` auf dem
   Host und sperr `pn533_usb` für den ACR122U.
 - In Docker nicht verfügbar: Computer herunterfahren, Tailscale einrichten, Updates aus der Oberfläche installieren.
@@ -376,7 +376,7 @@ ungeöffnete 1-kg-Packung Zucker oder Mehl.
   -d`. **Pi:** unter **Optionen › Über** (mit Sicherung und Rückweg) oder `cd ~/pixxelspool && git pull &&
   ./install.sh`.
 - **Zurück zu einer früheren Version:** **Pi:** unter **Optionen › Über**. **Windows/Mac:** den früheren Download über den
-  neuen installieren. **Docker:** ihre Nummer als Tag in `docker-compose.yml` eintragen, z. B. `:1.4.1-beta.3` statt `:beta`.
+  neuen installieren. **Docker:** ihre Nummer als Tag in `docker-compose.yml` eintragen, z. B. `:1.4.1-beta.3` statt `:latest`.
   Von 1.5 zurück auf 1.4 bleiben deine Daten erhalten. **Home Assistant:** dessen Sicherung von vor dem Update zurückspielen,
   was danach kam, fehlt dann.
 - **Sicherungen:** PixxelSpool sichert vor jedem Update und jede Nacht um 3:30 Uhr (30 Tage aufbewahrt, einstellbar).

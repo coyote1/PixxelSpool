@@ -8,9 +8,9 @@ get the current version plus `-patch.N` (e.g. 1.0.0-patch.1); the Pi does not of
 
 The German changelog is [CHANGELOG.de.md](CHANGELOG.de.md).
 
-## [1.5.0-beta.1] – 2026-12-25
+## [1.5.0] – 2026-12-27
 
-**This is the beta of 1.5: a new design, and new things to watch, to plan and to save.** Printers, AMS and reader stand **in the same place** on every device. The running print grows **live in 3D**, prints start **at a set time** and can have their filament dried right before,
+**A new design, and new things to watch, to plan and to save.** Printers, AMS and reader stand **in the same place** on every device. The running print grows **live in 3D**, prints start **at a set time** and can have their filament dried right before,
 nearly empty spools are **used up**, and with a measuring plug the statistics show what **electricity** costs. Your spools, storages and settings stay.
 
 Whatever starts, sets or dries something at the printer needs **advanced control** (Options › Devices and connections).

@@ -19,8 +19,8 @@ ok("the examples are in the page", {"tap", "live3d", "push"} <= set(there), ther
 for name in ("live3d", "push"):
     ok(f"{name}: it asks the server for nothing", not re.search(r"\bapi\(|\bfetch\(|setPref\(|localStorage", app[there[name]]))
 
-new = news.shown(next(n for n in news.NEWS if n["id"] == "1.5.0-beta.1"), {"since": "", "facts": set(), "models": [], "host": "pi"}, lambda v: v and _ver(v))
-by = {t["title"]: t for t in news.NEWS[[n["id"] for n in news.NEWS].index("1.5.0-beta.1")]["tiles"]}
+new = news.shown(next(n for n in news.NEWS if n["id"] == "1.5.0"), {"since": "", "facts": set(), "models": [], "host": "pi"}, lambda v: v and _ver(v))
+by = {t["title"]: t for t in news.NEWS[[n["id"] for n in news.NEWS].index("1.5.0")]["tiles"]}
 ok("nothing to open where there is nothing to see", not [t for t in ("A new design", "Does your printer need you?", "New sounds", "Skip objects", "The scale learns", "The clock helps you tidy up") if by[t].get("go")])
 ok("without a printer there is a large tile on top all the same", new["tiles"] and new["tiles"][0].get("size") == "hero", new["tiles"][:1])
 order = list(by)

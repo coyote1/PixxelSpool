@@ -27,7 +27,7 @@ class GitHub(http.server.BaseHTTPRequestHandler):
 srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHub)
 threading.Thread(target=srv.serve_forever, daemon=True).start()
 updater.DL, updater.REPO = f"http://127.0.0.1:{srv.server_port}", "pixxelhoff/pixxelspool"
-installs.__version__, host.KIND = "1.5.0-beta.1", "docker"
+installs.__version__, host.KIND = "1.5.0", "docker"
 
 
 def count() -> bool:
@@ -52,21 +52,21 @@ answer[0] = 404
 ok("the file is not there yet: not counted", not count() and len(asked) == 1 and settings.load()["counted"] == "", asked)
 ok("and not asked again at once", not installs.count() and len(asked) == 1, asked)
 answer[0] = 200
-ok("counted", count() and len(asked) == 2 and settings.load()["counted"] == "1.5.0-beta.1", asked)
+ok("counted", count() and len(asked) == 2 and settings.load()["counted"] == "1.5.0", asked)
 backup = settings.PATH.read_bytes()
 path, head = asked[-1]
-ok("the file of its kind", path == "/pixxelhoff/pixxelspool/releases/download/v1.5.0-beta.1/installed-docker.txt", path)
+ok("the file of its kind", path == "/pixxelhoff/pixxelspool/releases/download/v1.5.0/installed-docker.txt", path)
 ok("nothing is sent along", "?" not in path and not {k.lower() for k in head} - {"accept", "accept-encoding", "host", "user-agent", "connection"}
    and head["User-Agent"] == "PixxelSpool-Updater", head)
 ok("once per version", not count() and len(asked) == 2, asked)
-installs.__version__ = "1.5.0"
+installs.__version__ = "1.5.0-patch.1"
 ok("again with the next version", count() and len(asked) == 3, asked)
-installs.__version__ = "1.5.0-beta.1"
+installs.__version__ = "1.5.0"
 ok("back to the version before: not once more", not count() and len(asked) == 3, asked)
 settings.restore(backup)
-installs.__version__ = "1.5.0"
+installs.__version__ = "1.5.0-patch.1"
 ok("a backup from before restored: not once more", not count() and len(asked) == 3, asked)
-installs.__version__, note = "1.5.0-patch.1", settings.note_counted
+installs.__version__, note = "1.5.0-patch.2", settings.note_counted
 
 
 def full(_):
@@ -86,12 +86,12 @@ settings.save({"update_check": False})
 ok("the Home Assistant app has no check to switch off", count() and asked[-1][0].endswith("/v1.5.1/installed-home-assistant.txt"), asked[-1])
 
 # the message comes after an update, not on a new installation (its assistant says it), and once
-ver, base = updater._ver, {"version": "1.5.0-beta.1", "since": "1.5.0-beta.1", "first_version": "", "prev_version": "1.4.1-beta.3", "setup_done": True,
+ver, base = updater._ver, {"version": "1.5.0", "since": "1.5.0", "first_version": "", "prev_version": "1.4.1-beta.3", "setup_done": True,
                            "today": __import__("datetime").date(2027, 2, 1), "seen": [], "device_seen": [], "host": "docker", "models": [], "facts": set()}
 due = lambda **k: (news.pick({**base, **k}, ver) or {}).get("id")
 ok("told after the update", due() == "count-installs", due())
-ok("what's new comes first", due(since="1.4.1-beta.3") == "1.5.0-beta.1", due(since="1.4.1-beta.3"))
-ok("not on a new installation", due(first_version="1.5.0-beta.1") is None, due(first_version="1.5.0-beta.1"))
+ok("what's new comes first", due(since="1.4.1-beta.3") == "1.5.0", due(since="1.4.1-beta.3"))
+ok("not on a new installation", due(first_version="1.5.0") is None, due(first_version="1.5.0"))
 ok("not once it was answered", due(facts={"counting"}) is None and "counting" in system._news_facts()["facts"], system._news_facts()["facts"])
 ok("None in a backup is no answer, a no stays one", settings.simple({"count_installs": None}) == {} and settings.simple({"count_installs": False}) == {"count_installs": False})
 

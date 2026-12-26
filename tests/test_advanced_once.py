@@ -9,14 +9,14 @@ from filament_tool import news, settings, updater
 from filament_tool.api import system
 from filament_tool.main import app
 
-base = {"version": "1.5.0-beta.1", "since": "1.5.0-beta.1", "first_version": "1.4.0-beta.1", "prev_version": "1.4.1-beta.3", "setup_done": True,
+base = {"version": "1.5.0", "since": "1.5.0", "first_version": "1.4.0-beta.1", "prev_version": "1.4.1-beta.3", "setup_done": True,
         "today": date(2027, 2, 1), "seen": [], "device_seen": [], "host": "docker", "models": [], "facts": {"printer", "counting"}}
 due = lambda **k: (news.pick({**base, **k}, updater._ver) or {}).get("id")
 ok("told after the update", due() == "advanced-control", due())
-ok("what's new comes first", due(since="1.4.1-beta.3") == "1.5.0-beta.1", due(since="1.4.1-beta.3"))
+ok("what's new comes first", due(since="1.4.1-beta.3") == "1.5.0", due(since="1.4.1-beta.3"))
 ok("not where it is on already", due(facts={"printer", "counting", "control"}) is None, due(facts={"printer", "counting", "control"}))
 ok("not without a printer", due(facts={"counting"}) is None, due(facts={"counting"}))
-ok("not on a new installation", due(first_version="1.5.0-beta.1") is None, due(first_version="1.5.0-beta.1"))
+ok("not on a new installation", due(first_version="1.5.0") is None, due(first_version="1.5.0"))
 ok("the question about counting follows at the next start", due(facts={"printer"}, seen=["advanced-control"]) == "count-installs", due(facts={"printer"}, seen=["advanced-control"]))
 c = Client(app)
 ok("closed: remembered for the installation", c.request("POST", "/api/news/seen", {"id": "advanced-control"}).status_code == 200 and "advanced-control" in settings.load()["news_seen"], settings.load()["news_seen"])

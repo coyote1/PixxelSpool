@@ -8,9 +8,9 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
-## [1.5.0-beta.1] – 2026-12-25
+## [1.5.0] – 2026-12-27
 
-**Das ist die Beta von 1.5: eine neu gestaltete Oberfläche und Neues zum Zuschauen, Planen und Sparen.** Drucker, AMS und Leser stehen auf jedem Gerät **an derselben Stelle**. Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,
+**Eine neu gestaltete Oberfläche und Neues zum Zuschauen, Planen und Sparen.** Drucker, AMS und Leser stehen auf jedem Gerät **an derselben Stelle**. Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,
 fast leere Rollen werden **verwertet**, und mit einer Messsteckdose zeigt die Statistik die **Stromkosten**. Rollen, Lager und Einstellungen bleiben.
 
 Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte Steuerung** (Optionen › Geräte und Verbindungen).
