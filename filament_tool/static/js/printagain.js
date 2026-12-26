@@ -163,7 +163,9 @@ async function printAgain(sha, pre = {}) {
       const sep = ", ", oth = other.join(sep), shr = shared.join(sep);
       const t = [other.length ? L("Another material than the print file asks for: {0}.", oth) : "",
         shared.length ? L("Several colors print from one slot: {0}.", shr) : ""].filter(Boolean).join(" ");
+      const was = sig;
       if (!await askConfirm(t, { title: L("Start the print anyway?"), ok: L("Start print"), warn: true })) return false;
+      if (sig !== was) { say(L("The AMS changed in the meantime. Check the slots, then start again."), true); return false; }      // what was confirmed is not what would be sent
     }
     st.busy = true; say(L("Sending the file to the printer …"));
     try {
@@ -280,7 +282,8 @@ async function printAgain(sha, pre = {}) {
   };
   draw();
   // RM: the AMS changed (overview refresh): the slots again, the filaments not chosen by hand mapped anew
-  const rpSig = () => JSON.stringify([plan.printers, (overview?.ams || []).map((t) => [t.printer, t.name, t.spool?.id])]);
+  // of the others only whether they can print: one of them printing uses up filament all the time, that changes nothing here
+  const rpSig = () => JSON.stringify([plan.printers.map((x) => x.id === st.printer ? x : { ...x, slots: 0 }), (overview?.ams || []).map((t) => [t.printer, t.name, t.spool?.id])]);
   let sig = rpSig();
   const onAms = reprintAms = async () => {
     if (closed || st.busy) return;
@@ -291,7 +294,8 @@ async function printAgain(sha, pre = {}) {
     const now = rpSig(); if (now === sig) return; sig = now;
     if (!plan.printers.some((x) => x.id === st.printer)) st.printer = plan.printers.find((x) => !x.why)?.id || "";      // none was free when the window opened
     for (const k of Object.keys(st.slots)) if (!st.manual.has(+k) || !slotOf(prn(), st.slots[k])) { delete st.slots[k]; st.manual.delete(+k); }
-    draw();
+    const at = body.contains(document.activeElement) && document.activeElement; draw();
+    if (at) winAgain(at)?.focus({ preventScroll: true });
   };
   const v = await pr; closed = true;
   if (reprintAms === onAms) reprintAms = null;

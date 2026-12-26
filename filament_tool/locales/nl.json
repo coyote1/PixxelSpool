@@ -5147,5 +5147,6 @@
  "Print file": "Printbestand",
  "Scale": "Weegschaal",
  "New": "Nieuw",
- "Still open": "Open"
+ "Still open": "Open",
+ "The AMS changed in the meantime. Check the slots, then start again.": "De AMS is intussen veranderd. Controleer de vakken en start dan opnieuw."
 }

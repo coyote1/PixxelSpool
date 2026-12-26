@@ -5147,5 +5147,6 @@
  "Print file": "Archivo",
  "Scale": "Báscula",
  "New": "Nuevo",
- "Still open": "Abierta"
+ "Still open": "Abierta",
+ "The AMS changed in the meantime. Check the slots, then start again.": "El AMS ha cambiado mientras tanto. Comprueba las ranuras y vuelve a empezar."
 }

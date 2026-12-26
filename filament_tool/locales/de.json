@@ -5147,5 +5147,6 @@
  "Print file": "Druckdatei",
  "Scale": "Waage",
  "New": "Neu",
- "Still open": "Offen"
+ "Still open": "Offen",
+ "The AMS changed in the meantime. Check the slots, then start again.": "Das AMS hat sich inzwischen geändert. Prüf die Plätze und starte dann noch einmal."
 }

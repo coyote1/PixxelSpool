@@ -5147,5 +5147,6 @@
  "Print file": "Fichier",
  "Scale": "Balance",
  "New": "Nouveau",
- "Still open": "Ouverte"
+ "Still open": "Ouverte",
+ "The AMS changed in the meantime. Check the slots, then start again.": "L’AMS a changé entre-temps. Vérifie les emplacements, puis relance."
 }
