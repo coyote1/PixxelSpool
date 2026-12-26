@@ -44,6 +44,8 @@
 .lapload { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 16px; text-align: center; font-size: 15px; line-height: 1.4; transition: opacity .3s; }
 .lapstage.ready .lapload { opacity: 0; pointer-events: none; }
 .lapload .lapmsg { font-variant-numeric: tabular-nums; text-wrap: balance; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+/* the stage is black in the light theme, too: the colors of the dark one */
+.lapload.bad .lapmsg { color: #ff6b6b; } .lapstage .lapload button.small:not(.primary):not([hidden]) { color: #ecebe7; background: rgba(236,235,231,.12); }
 .lapload .lapbar { width: min(320px, 70%); height: 6px; border-radius: 99px; overflow: hidden; background: rgba(255,255,255,.25); } .lapload.bad .lapbar { display: none; }
 .lapload .lapbar i { display: block; height: 100%; width: 0; border-radius: 99px; background: var(--accent); transition: width .5s linear; }
 .lapctl { display: flex; align-items: center; gap: 10px; margin-top: 12px; }
