@@ -49,4 +49,24 @@ ok("plug: off after a yes", said(control.printer_plug, on=False, force=True) == 
 printfiles.reprinting.clear()
 ok("plug: off while it stands idle", said(control.printer_plug, on=False) == "" and switched == [True, False, False], switched)
 
+# ------------------------------------------------------------ temperatures: what the model can do
+OUT = "Temperature out of range"
+for model, raw, part, top in (("A1", a1, "nozzle", 300), ("A1", a1, "bed", 100), ("P1S", a1, "bed", 100), ("X1 Carbon", a1, "nozzle", 300),
+                              ("X1 Carbon", a1, "bed", 120), ("H2C", h2c, "nozzle", 350), ("H2C", h2c, "bed", 120)):
+    t, sent = printer(model, raw())
+    ok(f"{model} {part}: {top} at most", ctl(action="temp", part=part, nozzle=0, value=top) == "" and len(sent) == 1, sent)
+    ok(f"{model} {part}: not above", [ctl(action="temp", part=part, nozzle=0, value=v) for v in (top + 1, -1, 1e9)] == [OUT] * 3 and len(sent) == 1, sent)
+    shown = {h["part"]: h["max"] for h in bambu.printer_view(t.snapshot(), model)["ctl"]["heat"]}
+    ok(f"{model} {part}: the page knows it", shown[part] == top, shown)
+t, sent = printer("A1", a1())
+ok("no heated chamber", ctl(action="temp", part="chamber", value=40) != "" and not sent, sent)
+raw = h2c()
+raw["device"]["ctc"] = {"info": {"temp": 30}}
+t, sent = printer("H2C", raw)
+ok("a heated chamber", ctl(action="temp", part="chamber", value=65) == "" and ctl(action="temp", part="chamber", value=66) == OUT
+   and sent == [{"print": {"command": "set_ctt", "ctt_val": 65}}], sent)
+t, sent = printer("H2C", h2c())
+ok("the left nozzle", ctl(action="temp", part="nozzle", nozzle=1, value=200) == "" and sent[0]["print"]["extruder_index"] == 1, sent)
+ok("no such nozzle", ctl(action="temp", part="nozzle", nozzle=2, value=200) != "" and len(sent) == 1, sent)
+
 done()
