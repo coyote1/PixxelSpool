@@ -61,6 +61,15 @@ ok("its error is told", len(notes()) == 1, notes())
 step(p, w, gcode_state="FINISH", mc_percent=100, hms=[])
 ok("and it is booked", len(prints()) == 1, prints())
 
+# a plain G-code file of that name on a printer that has no such module (A1, P1, X1): a mount somebody designed
+clear()
+p, w = printer(), watcher()
+step(p, w, gcode_state="FINISH", mc_percent=100, subtask_id="3", task_id="3", subtask_name="Vase", gcode_file="Vase.gcode", total_layer_num=90, ams=U)
+MINE = dict(subtask_id="4", task_id="4", subtask_name="laser_mount.gcode", gcode_file="laser_mount.gcode", total_layer_num=90)
+step(p, w, gcode_state="RUNNING", mc_percent=5, **MINE)
+step(p, w, gcode_state="FINISH", mc_percent=100)
+ok("a print named laser_mount.gcode is a print there", len(prints()) == 1 and "Print finished" in str(notes()), (prints(), notes()))
+
 # what a report may lack
 for device in (None, {}, {"type": None}, {"type": 4}, {"type": "x", "ext_tool": []}, {"type": 1, "ext_tool": {"mount": 1}}):
     ok(f"no module: {device}", not bambu.two_d({"device": device, "gcode_file": "a.3mf"}))
