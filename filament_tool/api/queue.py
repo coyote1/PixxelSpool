@@ -1,6 +1,7 @@
 """Print queue."""
 from __future__ import annotations
 
+import time
 from typing import Optional
 
 from .. import archive, bambu, db, logic, planned, planned_check, printqueue, push, settings, startcmd
@@ -216,6 +217,21 @@ def pick_slots(e: dict, pid: str) -> tuple:
     return (pick, "") if pick is not None else (None, HOLD[1])
 
 
+TOLD_S = 8       # a spool without a Bambu tag: so long the printer has to repeat what it was just told about the slot (control.send_slot)
+
+
+def _told(pid: str, name: str, material: str) -> bool:
+    """The printer names this material for the slot. Until then it has nothing or the spool before in there."""
+    until = time.monotonic() + TOLD_S
+    while pid in printers:
+        if any(s["name"] == name and archive._same_type(material, s["type"]) for s in printfiles.loaded(pid)):
+            return True
+        if time.monotonic() > until:
+            break
+        time.sleep(0.25)
+    return False
+
+
 def _waits_for(e: dict, pid: str, sp: dict) -> int:
     """Is this waiting print one for the spool just assigned to a slot? 2: it asks for its colour, or for this spool. 1: another
     colour, but nothing loaded has the one of the file. 0: no. Only prints with one filament: with several a person decides."""
@@ -256,6 +272,11 @@ def queue_for_spool(spool_id: int):
     pr = next((p for p in v["printers"] if p["id"] == pid), None)
     if not pr or not pr["online"] or pr["busy"]:
         return {"entry": None}
+    mat = db.material(r["line"])
+    if not any(len(e["filaments"]) == 1 and not e["gone"] and not e["start_at"] and archive._same_type(e["filaments"][0]["type"], mat) for e in v["entries"]) \
+            or not _told(pid, r["ams_slot"], mat):
+        return {"entry": None}
+    v = view()
     best, how = None, 0
     for e in v["entries"]:
         n = _waits_for(e, pid, dict(r))

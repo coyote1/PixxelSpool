@@ -1,7 +1,10 @@
 """A spool is assigned to an AMS slot: the print of the queue that waits for it is offered, and nothing starts by itself."""
+import threading
+import time
+
 import plans
 from helper import clear, done, new_spool, ok, print_file, put_in, unit
-from filament_tool import archive, db, printqueue
+from filament_tool import archive, bambu, db, printqueue
 from filament_tool.api import queue, signin
 
 
@@ -91,6 +94,31 @@ ok("not while it prints", offer(s) is None)
 t = machine(tray(0, "D4AF37"))
 s, a = loaded(), add(gold)
 ok("a spool in the storage", offer(new_spool(GOLD)) is None)
+
+# a spool without a Bambu tag: the slot is empty for the printer until it was told what is in there, or it still names the one before
+def later(name: str, first: dict, then, want: bool):
+    t = machine(first)
+    s = loaded()
+    add(white)
+    if then:
+        threading.Timer(0.5, lambda: (t.raw["print"]["ams"]["ams"][0].update(tray=[then]), t.state.update(trays=bambu.ha_trays(t.raw)))).start()
+    at = time.monotonic()
+    e = offer(s)
+    ok(name, bool(e) == want and time.monotonic() - at >= 0.4, (e, time.monotonic() - at))
+
+
+queue.TOLD_S = 3
+BLANK = {**tray(0, "000000"), "tray_type": "", "tray_color": "00000000", "tray_info_idx": ""}
+later("the printer names it a moment later", BLANK, tray(0, "D4AF37"), True)
+later("another material was in there before", plans.helper.tray(0, material="PETG", color="00AE42FF"), tray(0, "D4AF37"), True)
+queue.TOLD_S = 0.6
+later("the printer never names it: no offer that could not be started", BLANK, None, False)
+t = machine(BLANK)
+s, at = loaded(), time.monotonic()
+ok("nothing waits for it: no waiting for the printer either", offer(s) is None and time.monotonic() - at < 0.4)
+
+t = machine(tray(0, "D4AF37"))
+s, a = loaded(), add(gold)
 was, signin.adv_allowed = signin.adv_allowed, lambda: False
 ok("not without the advanced control", offer(s) is None)
 signin.adv_allowed = was
