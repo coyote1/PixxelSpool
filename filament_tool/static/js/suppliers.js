@@ -325,6 +325,8 @@ async function loadSups() {
   box.querySelectorAll("[data-sup]").forEach((b) => (b.onclick = () => supDialog(SUPS.find((s) => s.id === b.dataset.sup))));
   $("#supAdd").onclick = () => supDialog(null);
 }
+// the fields of a form that are not as they were when it opened: the only ones to send, what another device changed meanwhile stays
+const changedOnly = (now, was) => Object.fromEntries(Object.entries(now).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was[k])));
 // one supplier: its details and its purchases; resolves the saved supplier (or null)
 function supDialog(s, name = "") {
   return new Promise((done) => {
@@ -348,6 +350,7 @@ function supDialog(s, name = "") {
     pickList($w("#suCar"));
     const num = plainNum;
     const body = (extra = {}) => ({ id: s?.id, name: $w("#suName")?.value ?? s?.name, url: $w("#suUrl").value, carrier: $w("#suCar")?.value || "", shipping: num($w("#suShip")?.value), note: $w("#suNote").value, hidden: !!s?.hidden, ...extra });
+    const was = body(), changed = () => (s ? { id: s.id, ...changedOnly(body(), was) } : body());
     w.addEventListener("click", async (e) => {
       const oo = e.target.closest("[data-soopen]");
       if (oo) return orderView(oo.dataset.soopen);
@@ -357,12 +360,12 @@ function supDialog(s, name = "") {
           await api(`api/suppliers/${encodeURIComponent(s.id)}`, { method: "DELETE" }); sh.close(null); return loadSups();
         }
         if (e.target.closest("[data-suhide]")) {
-          await api("api/suppliers", { method: "POST", body: body({ hidden: !s.hidden }) });
+          await api("api/suppliers", { method: "POST", body: { id: s.id, hidden: !s.hidden } });
           toast(L(s.hidden ? "The supplier shows again." : "Hidden. It shows again when you buy there.")); sh.close(null); return loadSups();
         }
         const ok = e.target.closest("[data-susave]"); if (!ok || ok.disabled) return;
         ok.disabled = true;
-        const r = await api("api/suppliers", { method: "POST", body: body() });
+        const r = await api("api/suppliers", { method: "POST", body: changed() });
         toast(L("Saved")); sh.close(r); loadSups();
       } catch (err) { $w("[data-susave]").disabled = false; toast(tr(err.message)); }
     });
@@ -582,6 +585,11 @@ async function claimDialog(o, c = null) {
   }, 0);
   const fillRefund = () => { if (refundAuto && $w("#clStatus").value === "refund") { const v = refundSum(); $w("#clRefund").value = v ? priceStr(Math.round(v * 100) / 100) : ""; } };
   const showRefund = () => { $w(".clrefund").hidden = $w("#clStatus").value !== "refund"; fillRefund(); };
+  // what the window says now; of a complaint noted before only what was changed here is sent, another device may have changed the rest
+  const form = () => ({ order: o.id, what: $w("#clWhat").value, reason: $w("#clReason").value, ticket: $w("#clTicket").value, status: $w("#clStatus").value,
+    refund: plainNum($w("#clRefund").value), note: $w("#clNote").value,
+    items: [...w.querySelectorAll("[data-cli]:checked")].map((x) => ({ id: items[+x.dataset.cli].id, n: +x.dataset.cli, qty: +(w.querySelector(`[data-cliq="${x.dataset.cli}"]`)?.value || 1) })) });
+  const was = form();
   showRefund(); $w("#clStatus").onchange = showRefund;
   pickList($w("#clReason")); pickList($w("#clStatus"));
   $w("#clRefund").addEventListener("input", () => { refundAuto = false; });
@@ -597,9 +605,7 @@ async function claimDialog(o, c = null) {
       }
       const ok = e.target.closest("[data-clsave]"); if (!ok || ok.disabled) return;
       ok.disabled = true;
-      const body = { id: c?.id, order: o.id, what: $w("#clWhat").value, reason: $w("#clReason").value, ticket: $w("#clTicket").value, status: $w("#clStatus").value,
-        refund: plainNum($w("#clRefund").value), note: $w("#clNote").value,
-        items: [...w.querySelectorAll("[data-cli]:checked")].map((x) => ({ id: items[+x.dataset.cli].id, n: +x.dataset.cli, qty: +(w.querySelector(`[data-cliq="${x.dataset.cli}"]`)?.value || 1) })) };
+      const body = c ? { id: c.id, ...changedOnly(form(), was) } : form();
       try { await api("api/claims", { method: "POST", body }); toast(L("Saved")); done(true); sh.close(null); } catch (err) { ok.disabled = false; toast(tr(err.message)); }
     });
   });

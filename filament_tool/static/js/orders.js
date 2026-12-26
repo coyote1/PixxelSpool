@@ -363,7 +363,7 @@ function orderDialog(ed = null) {
   const edNow = () => ({ date: $("#oDay").value, items: itemsNow(), shipping: $("#oShip").value.trim(), gift: $("#oGift").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim() });
   let edWas = null;
   const changed = () => {
-    const b = Object.fromEntries(Object.entries(edNow()).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(edWas[k])));
+    const b = changedOnly(edNow(), edWas);
     return b.items ? { ...b, was: ed.lines.map(({ id, qty, total, refill, free }) => ({ id, qty, total, refill, free })) } : b;
   };
   wrap.onclick = async (e) => {

@@ -21,6 +21,7 @@ def save_claim(p: dict) -> dict:
     old = next((c for c in claims if c.get("id") == p.get("id")), None) if p.get("id") else None
     if p.get("id") and not old:
         raise ValueError("Complaint not found")
+    p = {**(old or {}), **p}            # what is not sent stays
     oid = old["order"] if old else str(p.get("order") or "")
     o = orders.get(oid)
     if not o:

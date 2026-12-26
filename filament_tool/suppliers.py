@@ -78,6 +78,7 @@ def save_supplier(p: dict) -> dict:
     old = next((x for x in sups if x.get("id") == sid), None) if sid else None
     if sid and not old and sid != BAMBU_SUP:
         raise ValueError("Supplier not found")
+    p = {**(old or {}), **p}            # what is not sent stays
     name = "Bambu Lab" if sid == BAMBU_SUP else " ".join(str(p.get("name") or "").split())[:60]
     if not name:
         raise ValueError("Enter the shop")

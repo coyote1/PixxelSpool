@@ -53,9 +53,10 @@ if "const edNow = " in text:
     code = """var out = {}, F = { "#oDay": "2026-01-05", "#oShip": "5,00", "#oGift": "0,00", "#oUsed": "0", "#oEarn": "0" }, $ = (q) => ({ value: F[q] }), list = [{ id: 1, qty: 1, total: "20,00", refill: false }], itemsNow = () => list.map((x) => ({ ...x })),
       ed = { lines: [{ id: 1, qty: 1, total: 20, refill: false, name: "x" }] };
     %s
+    %s
     edWas = edNow(); out.none = JSON.stringify(changed());
     F["#oGift"] = "5"; out.gift = JSON.stringify(changed());
-    list[0].qty = 2; out.items = JSON.stringify(changed());""" % part
+    list[0].qty = 2; out.items = JSON.stringify(changed());""" % (part, next(x for x in js("suppliers.js").splitlines() if x.startswith("const changedOnly = ")))
     node = shutil.which("node")
     run = [node] if node else ["/usr/bin/osascript", "-l", "JavaScript"] if sys.platform == "darwin" else None
     if run:
