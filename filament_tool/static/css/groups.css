@@ -35,7 +35,6 @@
 .optcard .authform input { width: 100%; max-width: none; box-sizing: border-box; }
 .optfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 11px 14px; border-top: 1px solid var(--line); }
 .optfoot > .primary:only-child { flex: 1; text-align: center; justify-content: center; }
-.optcard #ofFields { border-top: 1px solid var(--line); padding-top: 8px; }
 .optcard .uperr { margin: 6px 14px; }
 .optcard .optrow > .uperr { margin: 0; }
 .offrow[hidden] { display: none; }

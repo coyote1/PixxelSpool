@@ -50,7 +50,7 @@ label.btn.primary { background: var(--accent-fill); color: var(--on-fill); borde
 .tmflist > li { align-items: flex-start; }
 .tmfidx { font-weight: 700; min-width: 1.2em; text-align: center; margin-top: 2px; }
 .okc { color: var(--good, #2a9d4b); font-weight: 600; }
-.warnc { color: #d08a00; font-weight: 600; }
+.warnc { color: var(--warn-ink); font-weight: 600; }
 .tmfalt { margin-top: 4px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .altchip { display: inline-flex; gap: 6px; align-items: center; border: 1px solid var(--line); border-radius: 999px; padding: 2px 8px; cursor: pointer; }
 .tmfobj { margin-top: 6px; font-size: 13px; color: var(--quiet); }

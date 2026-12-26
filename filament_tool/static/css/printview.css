@@ -306,7 +306,7 @@
 }
 /* the running print, live in 3D (live3d.js) */
 .dlg.orderdlg.live3ddlg { width: min(860px, calc(100vw - 32px)); }
-.live3ddlg .v3d { aspect-ratio: 4 / 3; max-height: 58vh; }
+.live3ddlg .v3d { aspect-ratio: 4 / 3; max-height: 58vh; max-height: 58dvh; }
 .live3ddlg .v3dbar { padding-top: 6px; }
 .v3dnow { align-self: center; margin-top: 6px; } .v3dnow[hidden] { display: none; }
 .live3ddlg .l3state { margin: 10px 0 0; text-align: center; font-weight: 600; }

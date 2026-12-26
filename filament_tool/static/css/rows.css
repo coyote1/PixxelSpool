@@ -72,6 +72,7 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 /* ---- a list of colors or spools to choose from (colorlist.js) */
 .clist { margin: 10px 0; } .clist .arcsearch { margin-bottom: 8px; } .clist .arcsearch input { width: 100%; background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .clbox { max-height: min(44vh, 360px); overflow-y: auto; overscroll-behavior: contain; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.askdlg .clbox { max-height: min(44vh, 360px, max(150px, 100vh - 380px)); max-height: min(44dvh, 360px, max(150px, 100dvh - 380px)); }      /* low screen: the list gives way, the buttons stay in sight */
 .clgroup h5 { margin: 0; padding: 12px 14px 4px; font-size: 13px; font-weight: 600; color: var(--quiet); }
 .clgroup > button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 8px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); text-align: left; font-weight: 400; } .clgroup > button[hidden] { display: none; }
 .clgroup > button.clfirst::before { display: none; } .clgroup > button + button::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; border-top: 1px solid var(--line); }
@@ -134,6 +135,7 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 .plpick > [aria-pressed="false"] :is(img, b, small) { opacity: .5; } .plpick b { display: block; font-size: 14px; font-weight: 600; } .plpick small { display: block; color: var(--quiet); font-size: 12.5px; line-height: 1.35; } .plpick small > span { display: block; white-space: nowrap; }
 .plpick > button:focus-visible { outline: 0; } .plpick > button:focus-visible .plpic { outline: 2px solid var(--accent); outline-offset: 2px; }
 @media (max-width: 700px) { .qadddlg:has(.plpick) .pshot { height: 150px; min-height: 0; aspect-ratio: auto; } }
+@media (max-width: 700px) { .qadddlg .pshot:not(.is3d) img { max-width: 150px; } }      /* the copies below stay in sight */
 
 /* ---- windows: title and × stay at the top, the content passes under them; tabs that do not fit fade out */
 .dlg.orderdlg.ordnew:not(.ordarcdlg) > .sheetx + h3 { position: sticky; top: -22px; z-index: 4; margin: -22px -22px 6px; padding: 22px 66px 12px 22px; background: linear-gradient(var(--card) calc(100% - 12px), transparent); } .dlg.orderdlg.ordnew:not(.ordarcdlg) > .sheetx { z-index: 6; }

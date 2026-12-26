@@ -79,7 +79,7 @@
 .accside input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; background: #fff; border: 0; box-shadow: 0 1px 5px rgb(0 0 0 / .4); }
 .accside input[type=text] { width: 112px; margin: 0; padding: 8px 12px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; background: var(--card); color: var(--ink); font: inherit; font-variant-numeric: tabular-nums; }
 @media (max-width: 700px) {
-  .accbody { grid-template-columns: minmax(0, 1fr); gap: 20px; } .accwheel { max-width: 230px; }
+  .accbody { grid-template-columns: minmax(0, 1fr); gap: 20px; } .accwheel { max-width: min(230px, 29dvh); }
   #tools .optcard .accrow { flex-wrap: wrap; row-gap: 12px; } #tools .optcard .accrow > span:first-child { flex: 1 1 100%; } .accpick { justify-content: flex-start; gap: 8px; } .accpick button { width: 32px; height: 32px; }
 }
 /* the buttons of a window keep their distance to what stands above (a card has no margin of its own) */

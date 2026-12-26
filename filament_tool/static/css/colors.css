@@ -107,7 +107,7 @@ body.auditing #batchstart { display: none; }
 .jobnote li[data-spool] { cursor: pointer; }
 .jobnote .jobst, .printer .jobst { width: 1.4em; text-align: center; font-weight: 700; }
 .jobnote .job-ok .jobst, .printer .job-ok .jobst { color: var(--good, #2a9d4b); }
-.jobnote .job-tight .jobst, .printer .job-tight .jobst { color: #d08a00; }
+.jobnote .job-tight .jobst, .printer .job-tight .jobst { color: var(--warn-ink); }
 .jobnote .job-short .jobst, .printer .job-short .jobst { color: var(--bad); }
 
 img.logo { width: 34px; height: 34px; margin-right: 8px; flex: none; vertical-align: middle; }

@@ -240,7 +240,7 @@ function drawQueue() {
       <span class="qgrip" aria-hidden="true">${icoSvg("grip")}</span>
       <span class="qthumb">${e.gone ? "" : `<img src="api/archive/${esc(e.sha)}/thumb?plate=${e.plate}" alt="" loading="lazy">`}</span>
       <span class="grow qmain"><span class="qname"><b>${esc(fileStem(e.name) || L("Print job"))}</b>${left(e) > 1 ? ` <span class="qcount">${left(e)}×</span>` : ""}</span>
-        <span class="sub qmeta">${[e.plates > 1 ? L("Plate {0}", e.plate) : "", nozLabel(e.nozzles), e.grams ? gkg(e.grams) : "", e.minutes ? fmtMin(e.minutes) : "", e.done ? L("{0} printed", e.done) : ""].filter(Boolean).map(esc).join(" · ")}</span>
+        <span class="sub qmeta">${[e.plates > 1 ? L("Plate {0}", e.plate) : "", nozLabel(e.nozzles), e.grams ? gkg(e.grams) : "", e.minutes ? fmtMin(e.minutes) : "", e.done ? L("{0} printed", e.done) : ""].filter(Boolean).map((x) => esc(x).replace(/ /g, "\u00a0")).join(" · ")}</span>
         <span class="qwhen">${when}</span>
         ${dots ? `<span class="qdots">${dots}</span>` : ""}
       </span>
@@ -315,7 +315,7 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
   const qIds = () => [...box.querySelectorAll(".qrow[data-q]")].map((x) => +x.dataset.q);
   box.addEventListener("dragstart", (e) => {
     const li = e.target.closest?.("[data-q]"); if (!li) return;
-    queueDrag = +li.dataset.q; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", li.dataset.q);
+    queueDrag = +li.dataset.q; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("application/x-pixxelspool", li.dataset.q);      // no text: Safari on a phone would search the web for it when it is let go outside the list
     setTimeout(() => { if (queueDrag != null) li.classList.add("qdragging"); });      // after the picture at the pointer was taken
   });
   box.addEventListener("dragend", () => {      // after a drop it is over already; let go elsewhere or Escape: back to where it was
