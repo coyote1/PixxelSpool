@@ -59,12 +59,13 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
     return detail, round(grams, 1), (round(cost, 2) if known and rows else None)
 
 
-def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = "", also: tuple = (), real: bool = False) -> None:
+def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = "", also: tuple = (), real: bool = False, late: bool = False) -> None:
     """Spools the AMS doesn't measure are used up here by the print: the ones assigned by hand (no Bambu tag), all in
     an AMS lite and those that were weighed (their weight counts, not the AMS). ts: when the print ended (empty = now); whoever was weighed or went into the AMS lite after it has that
     print already in its remaining amount. also: spools that were assigned by hand during the print and may be out of the
     AMS by now. Each row notes in "used" whether it was counted off and in "off" how many points, for a later correction.
-    real: the amounts were weighed (learning.weighed), they come off as they are."""
+    real: the amounts were weighed (learning.weighed), they come off as they are.
+    late: a print booked before is corrected (amsmatch.use_grams)."""
     from .amsmatch import use_grams
     from .logic import get_spool
     ts = ts or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
@@ -86,10 +87,10 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
                 f = 1 if real else yield_of(conn, sp["line_id"])
                 if f != 1:
                     d["per"] = f
-                d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f)
+                d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f, late)
             else:   # amounts changed by hand: give back what was booked before
                 s = get_spool(conn, d["spool_id"])
-                if s["remain_pct"] is not None and s["status"] != "empty":      # checked out as empty: it stays so
+                if s["remain_pct"] is not None:      # marked as empty: it stays so, but has this much when it comes back
                     off = d["off"] if d.get("off") is not None else d["grams"] / (d.get("per") or 1) * 100 / float(s["weight_g"] or s["net_g"] or 1000)
                     conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?", (round(min(100.0, float(s["remain_pct"]) + off), 1), d["spool_id"]))
 
@@ -113,7 +114,7 @@ def swap_spool(conn: sqlite3.Connection, slot: str, wrong: int, right: Optional[
         return
     _use_bound(conn, [d], -1, r["ts"], _by_hand([d]))
     new = _book(conn, [{**d, "spool_id": right}])[0]
-    _use_bound(conn, new, 1, r["ts"], real=learning.weighed(r))
+    _use_bound(conn, new, 1, r["ts"], real=learning.weighed(r), late=True)
     detail[i] = new[0]
     costs = [x.get("cost") for x in detail]
     conn.execute("UPDATE prints SET detail = ?, cost = ? WHERE id = ?", (json.dumps(detail), None if None in costs else round(sum(costs), 2), r["id"]))
@@ -264,7 +265,7 @@ def fill_print(conn: sqlite3.Connection, task: str, rows: list, share: float = 1
     old = json.loads(r["detail"] or "[]")
     _use_bound(conn, old, -1, r["ts"], _by_hand(old))
     detail, grams, cost = _book(conn, rows, share)
-    _use_bound(conn, detail, 1, r["ts"], _by_hand(old) + _by_hand(rows))
+    _use_bound(conn, detail, 1, r["ts"], _by_hand(old) + _by_hand(rows), late=True)
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = NULL WHERE id = ?",
                  (json.dumps(detail), grams, cost, r["id"]))
     learn(conn)
@@ -307,7 +308,7 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
         cost = None if any(d["cost"] is None for d in detail) else round(sum(d["cost"] for d in detail), 2)
     # also when it is out of the AMS by now. Nobody measures a spool without a Bambu tag: what is entered for it always comes off
     bare = tuple(x["id"] for x in conn.execute("SELECT id FROM spools WHERE tray_uid IS NULL OR tray_uid LIKE 'NFC-%'"))
-    _use_bound(conn, detail, 1, r["ts"], _by_hand(old) + bare, learning.weighed({**dict(r), "note": "hand"}))
+    _use_bound(conn, detail, 1, r["ts"], _by_hand(old) + bare, learning.weighed({**dict(r), "note": "hand"}), late=True)
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = ? WHERE id = ?",
                  (json.dumps(detail), grams, cost, "hand" if clean else None, print_id))
     learn(conn)

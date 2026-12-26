@@ -236,11 +236,12 @@ def taken_out(conn: sqlite3.Connection, spool_id: int) -> None:
     logic.log(conn, spool_id, "from_ams", "to put back")
 
 
-def use_grams(conn: sqlite3.Connection, spool_id: int, grams: float) -> float:
+def use_grams(conn: sqlite3.Connection, spool_id: int, grams: float, late: bool = False) -> float:
     """A print used this many grams of a spool the AMS can't measure (no Bambu tag): lower its remaining percent.
-    Unknown remaining amount counts as a full spool, like in the statistics. Returns by how many points it went down."""
+    Unknown remaining amount counts as a full spool, like in the statistics. Returns by how many points it went down.
+    late: a print of before is corrected, that counts for a spool marked as empty since, too (it may come back)."""
     s = logic.get_spool(conn, spool_id)
-    if grams <= 0 or s["status"] == "empty":
+    if grams <= 0 or s["status"] == "empty" and not late:
         return 0
     net = float(s["weight_g"] or s["net_g"] or 1000)
     base = float(s["remain_pct"]) if s["remain_pct"] is not None else 100.0
