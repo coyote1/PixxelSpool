@@ -52,7 +52,7 @@ def _fetch(dev: str, lang: str) -> None:
         for key, src in (("hms", "device_hms"), ("err", "device_error")):
             block = data.get(src) or {}
             rows = block.get(lang) or block.get("en") or []
-            out[key] = {str(r["ecode"]).upper(): r.get("intro", "").strip() for r in rows if r.get("ecode")}
+            out[key] = {str(r["ecode"]).upper(): (r.get("intro") or "").strip() for r in rows if r.get("ecode")}
         if out["hms"]:
             _path(dev, lang).write_text(json.dumps(out, ensure_ascii=False), encoding="utf-8")
             with _lock:
