@@ -294,11 +294,11 @@ def back(conn: sqlite3.Connection, row: dict) -> None:
 
 
 def unsent(conn: sqlite3.Connection, row: dict) -> None:
-    """The start command was refused or did not go out: the copy waits again, one planned for later with its time (its build
-    plate has to be confirmed again)."""
+    """The start command was refused or did not go out: the copy waits again, one planned for later with its time and what
+    it waits for (its build plate has to be confirmed again)."""
     back(conn, row)
     if row["start_at"]:
-        conn.execute("UPDATE queue SET start_at = ?, dry_h = ?, dry_st = ? WHERE id = ?", (row["start_at"], row["dry_h"], row["dry_st"], row["id"]))
+        conn.execute("UPDATE queue SET start_at = ?, dry_h = ?, dry_st = ?, hold = ? WHERE id = ?", (row["start_at"], row["dry_h"], row["dry_st"], row["hold"], row["id"]))
 
 
 def plan(entries: list, printers: list) -> dict:
