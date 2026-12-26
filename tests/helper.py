@@ -79,7 +79,10 @@ def done() -> None:
     """The end of a test: an assert that did not hold never gets here."""
     asserts = len(re.findall(r"^\s*assert\b", Path(sys.argv[0]).read_text(encoding="utf-8"), re.M))
     print(f"{_checks + asserts} checks, {_bad} failed", flush=True)      # run.py looks for this line
-    sys.exit(bool(_bad))
+    # threads of the app still work: one that writes while Python shuts down would end a good test with an error
+    atexit._run_exitfuncs()
+    sys.stdout.flush()
+    os._exit(bool(_bad))
 
 
 # ------------------------------------------------------------ stand-ins
