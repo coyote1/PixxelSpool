@@ -91,7 +91,7 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
                 s = get_spool(conn, d["spool_id"])
                 if s["remain_pct"] is not None and s["status"] != "empty":      # checked out as empty: it stays so
                     off = d["off"] if d.get("off") is not None else d["grams"] / (d.get("per") or 1) * 100 / float(s["weight_g"] or s["net_g"] or 1000)
-                    conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?", (round(min(100.0, float(s["remain_pct"]) + off), 1), d["spool_id"]))
+                    conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?", (round(min(100.0, float(s["remain_pct"]) + off), 3), d["spool_id"]))
 
 
 def swap_spool(conn: sqlite3.Connection, slot: str, wrong: int, right: Optional[int]) -> None:

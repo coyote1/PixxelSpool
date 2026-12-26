@@ -90,6 +90,7 @@ def _ha_spool(sp: Optional[dict], lang: str) -> Optional[dict]:
         return None
     color = (sp.get("name_de") if lang == "de" else sp.get("name_en")) or sp.get("color_name") or ""
     pct = sp.get("remain_pct")
+    pct = pct if pct is None else round(pct, 1)
     full = float(sp.get("weight_g") or sp.get("net_g") or 0) or None
     return {"id": sp.get("id"), "name": " ".join(x for x in (sp.get("line"), color) if x), "line": sp.get("line"),
             "color_name": color, "hex": sp.get("hex"), "bambu_no": sp.get("bambu_no"), "remain_pct": pct,
