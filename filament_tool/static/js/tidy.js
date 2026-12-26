@@ -420,8 +420,22 @@ document.addEventListener("click", (e) => {
   SORT.sel = SORT.sel === id ? null : id; drawStorage(); drawSortBar();
 }, true);
 // the steps of the server's plan as the page keeps them
-const tidySp = (s) => ({ id: s.id, line: s.line, color_name: s.color_name, name_en: s.name_en, name_de: s.name_de, hex: s.hex, colors: s.colors, swatch: s.swatch, kind: s.kind, bambu_no: s.bambu_no });
+const tidySp = (s) => ({ id: s.id, line: s.line, color_name: s.color_name, name_en: s.name_en, name_de: s.name_de, hex: s.hex, colors: s.colors, swatch: s.swatch, kind: s.kind, bambu_no: s.bambu_no, at: s.created_at });
 const tidyStepsOf = (plan) => (plan || []).map((st) => ({ id: st.spool.id, from: st.from, to: st.to, hold: !!st.hold, park: st.park || null, ams: !!st.ams, sp: tidySp(st.spool) }));
+// spools of the plan that are gone and whose number another spool has got since (storage reset, a backup restored, one deleted and
+// one added, on another device): their steps go, else that other spool would be sent to a slot it has nothing to do with
+function tidyOther() {
+  if (!TIDY) return;
+  const now = new Map(allSpools().map((x) => [x.id, x.created_at])), other = (x) => !!x.sp?.at && now.has(x.id) && now.get(x.id) !== x.sp.at;
+  const gone = [...TIDY.steps.filter((x, i) => !TIDY.done.includes(i)), ...(TIDY.fin || [])].filter(other).map((x) => x.id);
+  if (!gone.length) return;
+  TIDY.steps.forEach((st, i) => { if (gone.includes(st.id) && !TIDY.done.includes(i)) TIDY.done.push(i); });
+  if (TIDY.fin) TIDY.fin = TIDY.fin.filter((x) => !gone.includes(x.id));
+  TIDY.held = tidyHeld().filter((id) => !gone.includes(id));
+  for (const id of gone) delete TIDY.orig?.[id];
+  if (TIDY.fin ? TIDY.fin.every((x) => TIDY.placed.includes(x.id)) : TIDY.done.length >= TIDY.steps.length) { TIDY = null; TIDY_OPEN = TIDY_LIST = false; }
+  tidySave();
+}
 // done: the message, and for a run that took the spools back another one
 function tidyFinished() {
   const back = TIDY?.undo, bulk = TIDY?.batch; TIDY = null; TIDY_OPEN = TIDY_LIST = false;
