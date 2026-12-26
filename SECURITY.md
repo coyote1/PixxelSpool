@@ -9,6 +9,8 @@ Only the newest release (alpha or beta) gets security fixes. Please update befor
 Security fixes are released as versions with a "Security" part in the changelog. On the Raspberry Pi they are
 installed automatically (Options › About › Update settings, on by default); the Windows and Mac app show a notification.
 Security updates of the Python packages (found by Dependabot) are tested, released and rolled out the same way.
+Less urgent fixes that come with a larger version stand under "Fixed"; that version is offered as usual and does not
+install itself.
 
 ## Reporting a vulnerability
 
@@ -36,6 +38,8 @@ Sicherheitskorrekturen erscheinen als Versionen mit einem Abschnitt „Security�
 werden sie automatisch installiert (Optionen › Über › Update-Einstellungen, ab Werk an); die Windows- und Mac-App
 zeigen eine Benachrichtigung. Sicherheitsupdates der Python-Pakete (von Dependabot gefunden) werden genauso
 getestet, veröffentlicht und verteilt.
+Weniger dringende Korrekturen in einer größeren Version stehen unter „Behoben“. So eine Version wird wie üblich angeboten
+und installiert sich nicht von selbst.
 
 ## Sicherheitslücke melden
 
