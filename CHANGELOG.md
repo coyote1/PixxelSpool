@@ -139,6 +139,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Moving spools with the finger:** at the edge the page scrolls along, and a second finger no longer drops the spool in the wrong place.
 - **Sounds when opening:** on the iPhone the first tap sometimes played one.
 - **Keyboard in the Home Assistant app:** it no longer covers the buttons of a window.
+- **Cutting and laser module (H2 series):** putting the module on no longer counts as a finished print, and what the printer asks while it cuts is not told as an error. Only fire is.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

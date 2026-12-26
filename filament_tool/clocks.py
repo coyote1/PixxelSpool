@@ -401,6 +401,8 @@ def _look_printers(clocks: list) -> bool:
         st = t.state
         job = st.get("job") or {}
         now = job.get("state") if st.get("status") == "connected" else None
+        if now and job.get("two_d"):        # laser and cutting jobs are not prints
+            now = "idle"
         if not now:
             continue
         before, _jobs[pid] = _jobs.get(pid), now

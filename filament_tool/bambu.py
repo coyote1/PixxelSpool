@@ -768,8 +768,22 @@ def calibrates(p: dict) -> bool:
 
 
 def two_d(p: dict) -> bool:
-    """A laser, cutting or drawing job of the H2 series (its file lies in Metadata2D): it uses no filament."""
-    return any("/Metadata2D/" in str(p.get(k) or "") for k in ("gcode_file", "file"))
+    """A laser, cutting or drawing job of the H2 series (its file lies in Metadata2D), or the printer's own one that puts
+    the module on or takes it off: it uses no filament. While a job is prepared its file is still the one of the job
+    before: then the module on the toolhead tells."""
+    files = [str(p.get(k) or "") for k in ("gcode_file", "file")]
+    return any("/Metadata2D/" in f for f in files) or any(_MODULE_JOB.search(f) for f in [*files, str(p.get("subtask_name") or "")]) \
+        or module_on(p) and not _f(p.get("total_layer_num"))
+
+
+_MODULE_JOB = re.compile(r"(?:^|/)(?:cutter|laser|pen|plotter)_(?:un)?mount\.gcode$")
+
+
+def module_on(p: dict) -> bool:
+    """The laser or cutting module sits on the toolhead (device.type: 1 prints, 2 laser, 4 cuts): nothing is printed then."""
+    dev = p.get("device") if isinstance(p.get("device"), dict) else {}
+    tool = dev.get("ext_tool") if isinstance(dev.get("ext_tool"), dict) else {}
+    return _f(dev.get("type")) in (2, 4) and _f(tool.get("mount")) == 1
 
 
 def pr_has_state(data) -> bool:

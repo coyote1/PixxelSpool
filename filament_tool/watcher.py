@@ -327,6 +327,7 @@ class Watcher(threading.Thread):
         if not b or b.state.get("status") != "connected" or not getattr(b, "fresh", True):
             return False        # not fresh: what is known is from before the connection was lost
         j = bambu.job(b.snapshot())
+        module = j["two_d"]
         j["two_d"] = j["two_d"] or j["calibration"]        # a calibration is no print either
         if not j["state"]:      # connected, its first report is still to come
             return False
@@ -384,7 +385,7 @@ class Watcher(threading.Thread):
         for c in now & gone_h.keys():
             del gone_h[c]
         off = notices.muted() | hid if msgs else set()
-        loud = [m for m in msgs if m["ecode"] not in off]
+        loud = [m for m in msgs if m["ecode"] not in off and (not module or hms.alarm(m["ecode"], hms._dev(sn)))]
         at = time.monotonic()
         # an error that stopped the print: one notification says both, not "paused" and the error on its own
         stopped = next((m for m in loud if m["ecode"] in fresh and m["level"] == "bad" and m["text"]), None) if st == "pause" and (

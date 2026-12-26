@@ -139,6 +139,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Rollen mit dem Finger verschieben:** Am Rand läuft die Seite mit, und ein zweiter Finger legt die Rolle nicht mehr falsch ab.
 - **Töne beim Öffnen:** Am iPhone war beim ersten Tippen manchmal ein Ton zu hören.
 - **Tastatur in der Home-Assistant-App:** Sie verdeckt die Knöpfe eines Fensters nicht mehr.
+- **Schneid- und Lasermodul (H2-Serie):** Das Anbringen des Moduls zählt nicht mehr als fertiger Druck, und die Rückfragen beim Schneiden kommen nicht mehr als Fehler. Nur Feuer wird gemeldet.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

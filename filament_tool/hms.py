@@ -188,7 +188,8 @@ def _dev(serial: str) -> str:
 # messages of the laser and cutting modules (H2 series), found by the English text of the code: PixxelSpool is about
 # filament, it never shows them. The filament cutter of the extruders and the fire safety stay.
 _TOOL = re.compile(r"laser|cutting (?:module|mat|platform|protection|mode)|cutting module|laser/cutting|blade|birdseye|"
-                   r"module connector|engrav|2D production|crafttool|grip cutting mat", re.I)
+                   r"module connector|engrav|2D production|crafttool|grip cutting mat|print ?then ?cut|visual marker was not|"
+                   r"material not detected|no material detected|current material does not match|error detected on the mat", re.I)
 
 
 # … but these stay: fire safety, the filament cutter, the camera's foreign object check, the homing laser and height
@@ -205,6 +206,13 @@ def text_of(ecode: str, dev: str, lang: str) -> str:
 def for_tool(ecode: str, dev: str) -> bool:
     """A message of the laser or cutting module (decode leaves those out)."""
     return _tool_msg(_texts(dev, "en"), "hms" if len(ecode) == 16 else "err", ecode)
+
+
+def alarm(ecode: str, dev: str) -> bool:
+    """Fire, smoke or heat (or a code without a text): told while the laser or cutting module works as well. What else the
+    printer says then is meant for the one who stands in front of it."""
+    txt = _texts(dev, "en")["hms" if len(ecode) == 16 else "err"].get(ecode, "")
+    return not txt or bool(re.search(r"\bfire\b|flame|extinguish|smoke|overheat", txt, re.I))
 
 
 def _tool_msg(en: dict, sec: str, ecode: str) -> bool:
