@@ -59,11 +59,12 @@ def _call(cfg: dict, method: str, path: str, body: dict = None, timeout: float =
         except (OSError, http.client.HTTPException) as e:
             raise ValueError(f"Home Assistant not reachable ({e})")
     else:
+        from . import homeassistant
         req = urllib.request.Request(cfg["url"].rstrip("/") + path, method=method,
                                      data=raw if raw is not None else json.dumps(body).encode() if body is not None else None,
                                      headers={"Authorization": "Bearer " + cfg["token"], "Content-Type": ctype or "application/json"})
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as r:
+            with homeassistant.urlopen(req, timeout=timeout) as r:
                 status, data = r.status, r.read()
         except urllib.error.HTTPError as e:
             status, data = e.code, b""
