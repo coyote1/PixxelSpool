@@ -19,7 +19,7 @@ An entry:
                 pic: another moving picture than the one named like the icon, maker: the number of a model on MakerWorld (adds a link to it),
                 more: two or three cards [headline, sentence] (older ones: only sentences), shown in the window when the
                 tile is tapped, with a button to `go`; demo: True: a button "Preview" instead, which
-                opens the page of a spool as an example (openSpoolDemo in js/spoolpage.js); need: what it takes, small beside the button
+                opens the page of a spool as an example (js/spooldemo.js); need: what it takes, small beside the button
                 (and a moving picture, NEWS_PICS in js/news.js, by the icon), site: "scale" adds a link to the build page,
                 tag: a small label next to the title ("Beta"),
                 size: "hero" | "big" | "tall" | "": those with a size get a tile with their moving picture, up to seven of them,
@@ -130,7 +130,7 @@ NEWS = [
           "more": [["Hold your phone to it", "The page of this spool opens. You see what is left and can assign it to the AMS right away."],
                    ["Already have stickers?", "Place the spool on the reader once. It writes the link for your phone onto the sticker."],
                    ["And Bambu spools?", "Their own tag is write-protected. Just stick an NFC sticker on as well: open the spool and tap “NFC sticker”."],
-                   ["Spool empty? Keep the sticker", "Mark the spool as empty, stick its sticker on the new one and scan it. PixxelSpool asks briefly and adds the new spool in the same color."]],
+                   ["Spool empty? The sticker stays on", "Mark the spool as empty, put a refill on it and scan the sticker. PixxelSpool asks briefly and adds the refill as a new spool, with the color already chosen."]],
           "need": "You need NTAG stickers and a reader from 0.5.7 or a PixxelScale neo from 0.9.4."},
          {"icon": "download", "pic": "firmware", "title": "Printer firmware", "go": "bambutool", "needs": ["printer"],
           "text": "You will not miss an update any more.",
