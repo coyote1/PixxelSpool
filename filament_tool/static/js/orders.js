@@ -202,7 +202,7 @@ function orderDialog(ed = null) {
     }
   };
   // lines without a color of the catalog: from the order being edited, or from the invoice just read
-  let extras = ed?.extra || [], inv0 = o0?.invoice || null;
+  let saving = false, extras = ed?.extra || [], inv0 = o0?.invoice || null;
   const extraSum = () => extras.reduce((a, x) => a + (+x.total || 0), 0);
   const sum = () => {
     applyBulk();
@@ -222,7 +222,7 @@ function orderDialog(ed = null) {
       <span class="span2 ocrcmp"><button type="button" class="small${used > cr ? " primary" : ""}" data-ocrcmp>${L("Compare with Bambu Lab")}</button></span>`;
     // more credits typed in than PixxelSpool knows of: the tile itself turns orange right away, not only the note below
     $("#oUsed").closest(".kpi").classList.toggle("over", used > cr);
-    wrap.querySelector("[data-ook]").disabled = !r.length;
+    wrap.querySelector("[data-ook]").disabled = !r.length || saving;
   };
   wrap.oninput = (e) => {
     // a price nobody typed follows the number of spools; once typed, it stays as typed
@@ -382,21 +382,21 @@ function orderDialog(ed = null) {
     if (!e.target.closest("[data-ook]")) return;
     const items = itemsNow();
     if (ed) {
-      const ok = wrap.querySelector("[data-ook]"); ok.disabled = true;
+      const ok = wrap.querySelector("[data-ook]"); ok.disabled = saving = true;
       try {
         const res = await api(`api/orders/${encodeURIComponent(o0.id)}`, { method: "PATCH", body: changed() });
         close(); await refresh(); await loadInsights(); drawInsights(); loadOrders();
         toast([L("Saved"), res.spools ? Lp(res.spools, "{0} spool has a new price", "{0} spools have a new price") : "", res.kept ? Lp(res.kept, "{0} keeps its own price", "{0} keep their own price") : ""].filter(Boolean).join(" · "));
-      } catch (err) { ok.disabled = false; toast(tr(err.message)); }
+      } catch (err) { ok.disabled = saving = false; toast(tr(err.message)); }
       return;
     }
     const okb = wrap.querySelector("[data-ook]"); if (okb.disabled) return;
     if (credInt($("#oUsed").value) > 0) await creditsInfo();
-    okb.disabled = true;
+    okb.disabled = saving = true;
     try {
       const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), gift: $("#oGift").value.trim(), invoice: invTok, paid: invPaid } });
       insights = res; close(); await orSay(refresh()); loadOrders(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
-    } catch (err) { okb.disabled = false; toast(tr(err.message)); }
+    } catch (err) { okb.disabled = saving = false; toast(tr(err.message)); }
   };
   sum();
   if (ed) edWas = edNow();

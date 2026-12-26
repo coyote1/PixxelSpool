@@ -99,7 +99,7 @@ async function planAsk(en) {
   const dryLoad = async () => { const p = pr(), t = at(); try { const d = await api(`api/queue/${en.id}/drying?on=${encodeURIComponent(p.id)}&at=${t || 0}`); if (p === pr() && t === at()) dry = d; } catch (e) {} drySay(); };
   show(); dryLoad();
   w.addEventListener("input", (e) => { if (e.target.closest("[data-pdry]")) dryH = +e.target.value; if (e.target.closest("[data-ppr]")) { dry = null; dryLoad(); } show(); });
-  const send = (body, ok) => { sh.close(null); return qSave(api(`api/queue/${en.id}`, { method: "PATCH", body }), ok); };
+  const send = (body, ok) => qSend(sh, en, body, ok);
   w.onclick = async (e) => {
     if (e.target.closest("[data-pdel]")) return send({ start_at: null }, L("The time was removed"));
     if (!e.target.closest("[data-pok]")) return;
@@ -137,8 +137,13 @@ async function planColors(en) {
   sh.wrap.onclick = (e) => {
     if (!e.target.closest("[data-pok]")) return;
     const prefer = { ...en.prefer }; sh.wrap.querySelectorAll("[data-pcol]:checked").forEach((s) => { prefer[s.dataset.pcol] = +s.value; });
-    sh.close(null); qSave(api(`api/queue/${en.id}`, { method: "PATCH", body: { prefer } }), L("Saved"));
+    qSend(sh, en, { prefer }, L("Saved"));
   };
+}
+// a window of the queue sends its choice: refused, it stays open with what was chosen
+async function qSend(sh, en, body, ok) {
+  if (sh.sending) return; sh.sending = true;
+  if (await qSave(api(`api/queue/${en.id}`, { method: "PATCH", body }), ok)) sh.close(null); else sh.sending = false;
 }
 // what the AMS does before a planned print
 const dryLine = (d) => !d ? "" : `<br><span class="${d.no || d.short != null ? "warnc" : ""}">${esc(d.no ? L("Not dried before: {0}", tr(d.no)) : d.from ? L("The AMS dries from {0} for {1} h", planWhen(d.from), d.hours)
@@ -364,9 +369,9 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
     qSave(api("api/queue/order", { method: "PUT", body: { ids } }));
   });
 }
-async function qSave(req, ok = "") {
+async function qSave(req, ok = "") {      // → whether it was saved
   const mine = inTurn(loadQueue);
-  try { const d = await req; if (mine()) { queueData = d; queueData.at = Date.now(); drawQueue(); } else loadQueue(); if (ok) toast(ok); } catch (e) { toast(tr(e.message)); loadQueue(); }
+  try { const d = await req; if (mine()) { queueData = d; queueData.at = Date.now(); drawQueue(); } else loadQueue(); if (ok) toast(ok); return true; } catch (e) { toast(tr(e.message)); loadQueue(); return false; }
 }
 // how many copies: the number big in the middle (tap it to type), "+" on the right, "−" on the left from 2 on;
 // max: at most this many (an entry of the queue: 99 in all, the printed ones included)

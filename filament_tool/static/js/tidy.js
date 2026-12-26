@@ -671,10 +671,11 @@ function tidyCardEmpty() {
 }
 // the marked spools are out: in the data they go to the reserve in one go; spools in the AMS get their new slot right away
 async function tidyOut() {
-  const f = TIDY.fin, moves = [...f.filter((x) => x.out).map((x) => ({ id: x.id, reserve: true })),
+  const mine = TIDY, f = TIDY.fin, moves = [...f.filter((x) => x.out).map((x) => ({ id: x.id, reserve: true })),
     ...f.filter((x) => x.ams && x.park && slotOf(x.id)?.kind === "cabinet").map((x) => ({ id: x.id, slot_id: x.park })),
     ...f.filter((x) => x.ams).map((x) => ({ id: x.id, ...tidyMv(x.id, x.to) }))];
   try { if (moves.length) await api("api/spools/moves", { method: "POST", body: { moves } }); } catch (err) { toast(tr(err.message)); return; }
+  if (TIDY !== mine || mine.phase === "in") return refresh();      // ended meanwhile, or tapped twice while the server was slow
   TIDY.phase = "in"; TIDY.placed = f.filter((x) => x.ams).map((x) => x.id); TIDY.focus = null;
   if (TIDY.placed.length >= f.length) { tidyFinished(); }
   tidySave(); await refresh(); drawStorage(); drawSortBar();
