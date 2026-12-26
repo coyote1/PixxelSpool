@@ -322,7 +322,7 @@ def sensors(states: list) -> list:
         kind = _kind(st) if st["entity_id"].startswith("sensor.") else None
         if not kind:
             continue
-        out.append({"entity": st["entity_id"], "name": a.get("friendly_name") or st["entity_id"], "kind": kind,
+        out.append({"entity": st["entity_id"], "name": str(a.get("friendly_name") or st["entity_id"]), "kind": kind,
                     "state": st.get("state"), "unit": a.get("unit_of_measurement") or ""})
     return sorted(out, key=lambda x: (x["kind"], x["name"].lower()))
 
@@ -334,7 +334,7 @@ def switches(states: list) -> list:
         if not st["entity_id"].startswith("switch."):
             continue
         a = st.get("attributes") or {}
-        out.append({"entity": st["entity_id"], "name": a.get("friendly_name") or st["entity_id"], "state": st.get("state"),
+        out.append({"entity": st["entity_id"], "name": str(a.get("friendly_name") or st["entity_id"]), "state": st.get("state"),
                     "outlet": a.get("device_class") == "outlet"})
     return sorted(out, key=lambda x: (not x["outlet"], x["name"].lower()))
 
@@ -345,7 +345,7 @@ def plugs(states_by_id: dict, picked: dict) -> dict:
     for pid, ent in (picked or {}).items():
         st = states_by_id.get(ent or "")
         if ent and str(ent).startswith("switch."):
-            out[pid] = {"entity": ent, "name": ((st or {}).get("attributes") or {}).get("friendly_name") or ent,
+            out[pid] = {"entity": ent, "name": str(((st or {}).get("attributes") or {}).get("friendly_name") or ent),
                         "state": (st or {}).get("state") or "unavailable"}
     return out
 
