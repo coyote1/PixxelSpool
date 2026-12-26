@@ -261,6 +261,10 @@ const npRing = (col) => npDots([[2, 0], [3, 0], [4, 0], [1, 1], [5, 1], [0, 2], 
 // the bars of the new sounds: name, color, place in the little tune
 const NP_BARS = [["place", "#5b7cff", 0], ["ok", "#38b6ff", 1], ["weigh", "#2fd0b5", 2], ["note", "#ffc53d", 3], ["done", "#ff7eb0", 4], ["err", "#8d90a3", 0]];
 const npBarName = (k) => ({ ok: L("Recognized"), weigh: L("Weighed"), place: L("In its place"), done: L("Print finished"), note: L("Notice"), err: L("Not possible") })[k];
+const npBarSays = (k) => ({ ok: L("A spool was read, on the reader or on the scale."), weigh: L("The scale has taken over the weight."), place: L("A spool is in its place, in the storage or in the AMS."),
+  done: L("One of your printers is done."), note: L("There is a new message, for example about a spool that is nearly empty."), err: L("That did not work, for example a spool could not be read.") })[k];
+// all of them lie over each other, so the longest one makes the room and nothing moves when another one shows
+const npTones = () => `<div class="nptone" aria-hidden="true"><p class="on">${esc(L("Tap a bar: you hear the sound and read what it stands for."))}</p>${NP_BARS.map(([k]) => `<p data-tone="${k}"><b>${esc(npBarName(k))}</b>${esc(npBarSays(k))}</p>`).join("")}</div>`;
 // one drawing may be in the page several times: each gets names of its own for its colors and cuts (those of a hidden one paint nothing)
 let npNo = 0;
 const npSvg = (box, inner) => { npNo++; return `<svg viewBox="${box || "84 0 472 200"}">${inner().replace(/( id="|url\(#)(np\w+)/g, `$1$2-${npNo}`)}</svg>`; };
@@ -350,8 +354,8 @@ const NEWS_PICS = {
     <g class="np-phone"><rect x="404" y="14" width="96" height="172" rx="18" fill="#0f1016" stroke="#ffffff66" stroke-width="2.5"/><rect x="436" y="22" width="32" height="7" rx="3.5" fill="#ffffff38"/><g class="np-open"><rect x="413" y="36" width="78" height="62" rx="12" fill="#4c8dff"/>${npSpool(452, 67, 21, "#7fb0ff")}<rect x="416" y="110" width="52" height="8" rx="4" fill="#fff"/><rect x="416" y="125" width="34" height="6" rx="3" fill="#ffffff66"/><rect x="416" y="146" width="72" height="8" rx="4" fill="#ffffff2e"/><rect x="416" y="146" width="48" height="8" rx="4" fill="#5ad08a"/></g></g>`,
   // the printer waits, one tap on its message, and it prints on
   answer: () => `${npGlass(120, 14, 400, 172, 22)}<circle cx="154" cy="52" r="18" fill="#ffffff17"/><g class="np-wait"><path d="M154 42l-10.500 18h21z" fill="none" stroke="#ffc53d" stroke-width="3" stroke-linejoin="round"/><path d="M154 49v5M154 57.500v.1" stroke="#ffc53d" stroke-width="2.600" stroke-linecap="round"/></g><path d="m146 52 6 6 11-12" class="np-okay" pathLength="1"/>
-    <rect x="186" y="38" width="210" height="9" rx="4.500" fill="#fff"/><rect x="186" y="56" width="150" height="7" rx="3.500" fill="#ffffff66"/><rect x="138" y="88" width="364" height="8" rx="4" fill="#ffffff26"/><rect x="138" y="88" width="364" height="8" rx="4" fill="#5ad08a" class="np-goon"/>
-    <g class="np-press"><rect x="138" y="118" width="196" height="48" rx="24" fill="#2f7df6"/><text x="236" y="148" text-anchor="middle" class="np-mid">${esc(L("Try again"))}</text></g><rect x="346" y="118" width="156" height="48" rx="24" fill="#ffffff1f"/><text x="424" y="148" text-anchor="middle" class="np-mid" fill-opacity=".8">${esc(L("Ignore"))}</text><circle cx="296" cy="152" r="17" class="np-tap"/>`,
+    <text x="186" y="50" class="np-mid">${esc(L("The filament has run out"))}</text><text x="186" y="69" class="np-sm" fill-opacity=".7">${esc(L("Print paused: {0}").split(":")[0].trim())}</text><rect x="138" y="88" width="364" height="8" rx="4" fill="#ffffff26"/><rect x="138" y="88" width="364" height="8" rx="4" fill="#5ad08a" class="np-goon"/>
+    <g class="np-press"><rect x="138" y="118" width="196" height="48" rx="24" fill="#2f7df6"/><text x="236" y="148" text-anchor="middle" class="np-mid">${esc(L("Continue"))}</text></g><rect x="346" y="118" width="156" height="48" rx="24" fill="#ffffff1f"/><text x="424" y="148" text-anchor="middle" class="np-mid" fill-opacity=".8">${esc(L("Cancel"))}</text><circle cx="296" cy="152" r="17" class="np-tap"/>`,
   // the list of the printers in the options: for one of them there is something new
   firmware: () => `${npGlass(128, 14, 384, 172, 22)}<path d="M128 71V36a22 22 0 0 1 22-22h340a22 22 0 0 1 22 22v35z" fill="#1fb4ca" fill-opacity=".34" class="np-now"/>${[["H2C", "01.02.00"], ["P2S", "01.03.20"], ["A1", "01.06.00"]].map(([n, v], i) => { const y = 49 + i * 57.3;
     return `${i ? `<path d="M148 ${y - 35}h344" stroke="#ffffff1f" stroke-width="1.5"/>` : ""}<text x="152" y="${y}" class="np-mid">${n}</text>${i ? `<text x="490" y="${y}" text-anchor="end" class="np-mid" fill-opacity=".55">${v}</text>` : `<text x="490" y="49" text-anchor="end" class="np-mid np-then" fill-opacity=".55">${v}</text><text x="490" y="49" text-anchor="end" class="np-mid np-now">01.03.00</text>
@@ -379,12 +383,15 @@ function newsFilms(root) {
   root.querySelectorAll("[data-npfilm]:empty").forEach((x) => keep(x, (x) => viewer3d(x, { film: true }), "live3d"));
   root.querySelectorAll("[data-nfilm]:empty").forEach((x) => keep(x, newsCool, "cool"));
 }
-// a tap on a bar: its sound, and the tune on the picture stops
+// a tap on a bar: its sound and what it stands for; the tune on the picture stops
 function npStrike(bar) {
-  bar.closest("svg").classList.add("still"); orSay(Promise.resolve(beep(bar.dataset.nsnd, true)).catch(() => {}));
+  const k = bar.dataset.nsnd, svg = bar.closest("svg"); svg.classList.add("still", "picked");
+  svg.querySelectorAll(".np-tone").forEach((x) => x.classList.toggle("sel", x === bar));
+  bar.closest(".npic").querySelectorAll(".nptone p").forEach((x) => x.classList.toggle("on", x.dataset.tone === k)); say(`${npBarName(k)}: ${npBarSays(k)}`);
+  orSay(Promise.resolve(beep(k, true)).catch(() => {}));
   if (!calmOn()) bar.animate([{ transform: "none" }, { transform: "translateY(3px) scale(.97)", filter: "brightness(1.5)", offset: 0.12 }, { transform: "none" }], { duration: 520, easing: "ease-out" });
 }
-const newsPic = (t) => `<div class="npic" data-np="${esc(npKey(t))}"${npKey(t) === "sounds" ? "" : ' aria-hidden="true"'}><i class="npbg"></i>${NEWS_OWN[npKey(t)] ? NEWS_OWN[npKey(t)] : NEWS_PICS[npKey(t)] ? npSvg("", NEWS_PICS[npKey(t)]) : `<span class="npico">${icon(t.icon)}</span>`}</div>`;
+const newsPic = (t) => `<div class="npic" data-np="${esc(npKey(t))}"${npKey(t) === "sounds" ? "" : ' aria-hidden="true"'}><i class="npbg"></i>${NEWS_OWN[npKey(t)] ? NEWS_OWN[npKey(t)] : NEWS_PICS[npKey(t)] ? npSvg("", NEWS_PICS[npKey(t)]) : `<span class="npico">${icon(t.icon)}</span>`}${npKey(t) === "sounds" ? npTones() : ""}</div>`;
 // the scale in its picture: the spool is hung on, the weight settles like on a real scale, then the print uses it up
 function npWeigh(root) {
   const num = root.querySelector("[data-npg]"), bar = root.querySelector("[data-npb]");
@@ -484,7 +491,7 @@ async function newsWindow(r, seen, at = null) {
     const topic = (i) => { const t = tiles[i];
       return `<div class="nptopic">${newsPic(t)}<div class="nptext"><h3>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</h3><p class="newslead">${esc(L(t.text))}</p>
         <ul${t.more.length % 3 ? ` class="two"` : ""}>${t.more.map((x) => Array.isArray(x) ? `<li><b>${esc(L(x[0]))}</b><span>${esc(L(x[1]))}</span></li>` : `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
-        <div class="npfoot">${t.need ? `<p class="npneed">${esc(L(t.need))}</p>` : ""}${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite hidden>${esc(L("To the build page"))}</a>` : ""}${t.maker ? `<a class="btn" target="_blank" rel="noopener" href="https://makerworld.com/en/models/${+t.maker}">${esc(L("Print files on MakerWorld"))}</a>` : ""}${t.go ? `<button type="button" class="primary" data-dx="${i}">${esc(L("Open it"))}</button>` : ""}</div></div></div>`; };
+        <div class="npfoot">${t.need ? `<p class="npneed">${esc(L(t.need))}</p>` : ""}${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite hidden>${esc(L("To the build page"))}</a>` : ""}${t.maker ? `<a class="btn" target="_blank" rel="noopener" href="https://makerworld.com/en/models/${+t.maker}">${esc(L("Print files on MakerWorld"))}</a>` : ""}${t.demo ? `<button type="button" class="primary" data-ndemo>${esc(L("Preview"))}</button>` : t.go ? `<button type="button" class="primary" data-dx="${i}">${esc(L("Open it"))}</button>` : ""}</div></div></div>`; };
     const arrow = (d, label) => `<button type="button" class="nparrow" data-nturn="${d}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d > 0 ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"}"/></svg></button>`;
     const started = (el, i) => {      // a new topic is in the page: its picture starts
       last = i; one.querySelectorAll(".npcount").forEach((c) => { c.textContent = `${many.indexOf(i) + 1} / ${many.length}`; });
@@ -536,6 +543,7 @@ async function newsWindow(r, seen, at = null) {
     };
     dlg.addEventListener("click", (e) => {
       if (e.target.closest("[data-nback]")) return back();
+      if (e.target.closest("[data-ndemo]")) return openSpoolDemo();      // over this window, which is still there afterwards
       const bar = e.target.closest(".npic [data-nsnd]"); if (bar) return npStrike(bar);
       const go = e.target.closest("[data-nt], [data-nturn]"); if (go) go.dataset.nt != null ? open(+go.dataset.nt) : turn(+go.dataset.nturn);
     });
