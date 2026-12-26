@@ -9,6 +9,7 @@ import shutil
 import sqlite3
 import threading
 from contextlib import contextmanager
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Iterator, Optional
 
@@ -460,6 +461,13 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
 
 FULL = "There is no disk space left. Please free some space on the device PixxelSpool runs on."
 LOCKED = "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder."
+
+
+def latest_day() -> date:
+    """The last day that counts as today. A server without a time zone (Docker, VPS) runs in UTC: at the user's home it can be
+    tomorrow already."""
+    now = datetime.now().astimezone()
+    return (now + timedelta(hours=14)).date() if now.utcoffset() == timedelta(0) else now.date()
 
 
 def disk_full(e: BaseException) -> bool:

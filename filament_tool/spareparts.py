@@ -5,7 +5,7 @@ import re
 import sqlite3
 from datetime import datetime
 
-from . import orderbook, settings
+from . import db, orderbook, settings
 
 
 def _part_hours(conn: sqlite3.Connection, m: dict) -> float:
@@ -104,7 +104,7 @@ def mount_part(pid: str, printer: str, day: str = "", take: bool = True) -> dict
     if not printer:
         raise ValueError("Choose a printer")
     day = day if orderbook.is_day(day) else datetime.now().strftime("%Y-%m-%d")
-    if day > datetime.now().strftime("%Y-%m-%d"):
+    if day > db.latest_day().isoformat():
         raise ValueError("The date is in the future")
     if take and int(p.get("qty") or 0) < 1:
         raise ValueError("None left in stock")

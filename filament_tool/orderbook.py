@@ -6,7 +6,7 @@ import sqlite3
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from . import billing, brands, claims, creditbook, settings, shoplist, spareparts, suppliers
+from . import billing, brands, claims, creditbook, db, settings, shoplist, spareparts, suppliers
 
 
 def is_day(v) -> bool:
@@ -349,7 +349,7 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
         sups = sups + [sup]
     if not is_day(day):
         raise ValueError("Enter the day of the purchase")
-    if day > datetime.now().strftime("%Y-%m-%d"):
+    if day > db.latest_day().isoformat():
         raise ValueError("This date is in the future")
     ship = number(shipping, 0, 1000, "shipping")
     gl = _clean_goods(goods_lines) if goods_lines is not None else []
@@ -435,7 +435,7 @@ def order_arrived(oid: str, day: str = "") -> None:
         got = date.fromisoformat(day) if day else today
     except ValueError:
         raise ValueError("Please choose a date")
-    if got > today:
+    if got > db.latest_day():
         raise ValueError("The date is in the future")
     if str(orders[k].get("date") or "")[:10] > got.isoformat():
         raise ValueError("That day is before the order date")      # BES-10: the credits would be booked at once
@@ -654,7 +654,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
             d = date.fromisoformat(str(day))
         except ValueError:
             raise ValueError("Please choose a date")
-        if d > datetime.now().date():
+        if d > db.latest_day():
             raise ValueError("The date is in the future")
         first = min((str(r["created_at"])[:10] for rows in mine.values() for r in rows), default="")
         if first and d.isoformat() > first and d.isoformat() != old.get("date"):

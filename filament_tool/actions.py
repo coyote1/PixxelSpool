@@ -144,7 +144,7 @@ def update_spool(conn: sqlite3.Connection, spool_id: int, fields: dict) -> dict:
         if k in fields and fields[k] is not None:
             v = str(fields[k])
             try:
-                ok = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", v)) and datetime.strptime(v, "%Y-%m-%d") <= datetime.now()
+                ok = bool(re.fullmatch(r"\d{4}-\d{2}-\d{2}", v)) and datetime.strptime(v, "%Y-%m-%d").date() <= db.latest_day()
             except ValueError:
                 ok = False
             if not ok:
