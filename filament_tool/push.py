@@ -310,12 +310,15 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
         return
     # names of prints and printers stay as they are, also when one is a word of the app ("Lamp", "Box")
     plain = kind in ("print", "printer", "takeoff") and not title.startswith(("Button at", "Planned print not")) or key.startswith("plancheck:")
+    names = [a for a in args or [] if isinstance(a, str) and re.search(r"[^\d\s.,–-]", a)] if plain and kind != "printer" else []
     try:
-        text = _tr(title).format(*(args or [])) if plain else _tr(title).format(*[_day(a) if isinstance(a, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", a) else _tr(a) if isinstance(a, str) else a
+        text = _tr(title).format(*[f"\1{names.index(a)}\1" if a in names else a for a in (args or [])]) if plain else _tr(title).format(*[_day(a) if isinstance(a, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", a) else _tr(a) if isinstance(a, str) else a
                                    for a in (args or [])])
     except (IndexError, KeyError, ValueError):
         text = title
-    title, body = _split(kind, settings.unit_text(text), level, key)
+    # ounces and °F in the text, not in a name ("Spool holder 1kg")
+    text = re.sub("\1(\\d+)\1", lambda m: names[int(m[1])], settings.unit_text(text))
+    title, body = _split(kind, text, level, key)
     body = " · ".join([*([body] if body else []), *(_tr(m[0]).format(*m[1:]) for m in more or [])])
     message = (title, body, target(link), key, "high" if level in ("bad", "warn") else "normal")
     if subs:

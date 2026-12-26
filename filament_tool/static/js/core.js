@@ -109,7 +109,10 @@ document.documentElement.lang = LANG;
 const LOCALE = { de: "de-DE", en: "en-GB", es: "es-ES", fr: "fr-FR", nl: "nl-NL" }[LANG] || "en-GB";
 const fmt = (s, a) => String(s).replace(/\{(\d)\}/g, (m, i) => (a[i] ?? m));
 // L(englishText, …values): translated text with {0} {1} … replaced
-const L = (s, ...a) => unitText(fmt(DICT[s] || s, a));
+const L = (s, ...a) => {
+  const names = [], t = unitText(fmt(DICT[s] || s, a.map((x) => typeof x === "string" && /[^\d\s.,–-]/.test(x) ? `\u0001${names.push(x) - 1}\u0001` : x)));      // with oz or °F: a name stays as it is ("Spool holder 1kg")
+  return names.length ? t.replace(/\u0001(\d+)\u0001/g, (m, i) => names[i]) : t;
+};
 // Lp(n, singular, plural): singular/plural, e.g. "{0} spool" / "{0} spools"
 const Lp = (n, one, many, ...a) => L(n === 1 || n === 0 && LANG === "fr" && /\{0\}/.test(DICT[one] || one) ? one : many, n, ...a);     // French: 0 is singular too
 // tr(text): translate text from the server (errors, status, history) – exact match or via a {0} pattern
