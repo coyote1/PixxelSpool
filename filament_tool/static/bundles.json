@@ -35,6 +35,7 @@
   "js/demoplan.js",
   "js/demoquick.js",
   "js/demopair.js",
+  "js/democlock.js",
   "js/search.js",
   "js/sound.js",
   "js/live.js",
