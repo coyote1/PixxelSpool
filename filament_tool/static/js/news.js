@@ -438,8 +438,10 @@ async function newsWindow(r, seen, at = null) {
   if (n.ask) {      // tells about something that can be refused; closed with Esc it comes again at the next start
     v = await ask([n.text, ...(n.lines || [])].map((t) => `<p class="sub">${esc(L(t))}</p>`).join(""),
       { block: true, noCancel: true, keep: true, none: null, title: L(n.title), ok: L("Got it"), extra: [{ label: L(n.no), value: "no" }] });
-    if ((v === true || v === "no") && await saveSettings({ [n.ask]: v === true })) seen?.();
-    return;
+    if (v !== true && v !== "no") return;
+    try { await api("api/news/seen", { method: "POST", body: { id: n.id, answer: v === true } }); } catch (e) { return toast(tr(e.message)); }
+    if (seen) setPref("seenVersion", r.version);
+    return refresh();
   }
   if (!tiles.length && !n.release && !r.notes)      // a short note
     v = await ask(esc(L(n.text || "")), { ...opt, block: false, html: true, title: L(n.title || ""), extra: b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [] });

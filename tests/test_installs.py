@@ -95,6 +95,25 @@ ok("not on a new installation", due(first_version="1.5.0-beta.1") is None, due(f
 ok("not once it was answered", due(facts={"counting"}) is None and "counting" in system._news_facts()["facts"], system._news_facts()["facts"])
 ok("None in a backup is no answer, a no stays one", settings.simple({"count_installs": None}) == {} and settings.simple({"count_installs": False}) == {"count_installs": False})
 
+# the answer to the message, also from a second device where it was still open
+def said(*answers):
+    with settings._lock:
+        cur = settings.load()
+        cur["count_installs"] = None
+        settings._store(cur)
+    for a in answers:
+        system.news_seen({"id": "count-installs", "answer": a})
+    return settings.load()["count_installs"]
+
+
+now = settings.load()["count_installs"]
+ok("yes", said(True) is True)
+ok("no", said(False) is False)
+ok("a yes on a second device does not undo the no", said(False, True) is False)
+ok("a no on a second device counts", said(True, False) is False)
+ok("no answer", said("yes") is None and said(None) is None and "count-installs" in settings.load()["news_seen"])
+settings.save({"count_installs": now if now is not None else True})
+
 # a backup is put back: a no is not lost, and a backup from before the question does not ask again
 before = settings.load()["count_installs"]
 for here, saved, then in ((False, True, False), (True, False, False), (False, None, False), (True, None, True), (True, True, True)):

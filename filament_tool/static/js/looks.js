@@ -237,7 +237,7 @@ function fillSettings() {
   $("#haon").checked = st.ha_on !== false;
   let wizOpen = false; try { wizOpen = wiz.open; } catch (e) { /* wizard not set up yet */ }
   $("#haFields").hidden = $("#haclim").hidden = st.ha_on === false && !wizOpen;   // switched off: no input fields (the wizard has no switch)
-  $("#upcheck").checked = st.update_check !== false; $("#cntinst").checked = st.count_installs !== false;
+  $("#upcheck").checked = st.update_check !== false; $("#cntinst").checked = st.count_installs === true;
   document.querySelectorAll("[data-upch]").forEach((b) => b.classList.toggle("on", b.dataset.upch === (st.update_channel || "off")));
   $("#logdet").checked = !!st.log_detail;
   $("#upauto").checked = st.auto_security !== false;

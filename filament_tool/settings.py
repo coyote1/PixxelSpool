@@ -471,6 +471,16 @@ def mark_news(nid: str, known) -> None:
             _store(cur)
 
 
+def answer(key: str, yes: bool) -> None:
+    """The answer to a message that can be refused (news.py, ask): a no always counts. A yes only while nobody has answered yet,
+    because the message may still be open on a second device after somebody said no on the first."""
+    with _lock:
+        cur = load()
+        if cur[key] is None or not yes:
+            cur[key] = yes
+            _store(cur)
+
+
 def note_counted(version: str) -> None:
     """This installation was counted with this version (installs.py). The ones before stay noted, for somebody who goes back."""
     with _lock:

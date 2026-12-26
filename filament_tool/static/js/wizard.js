@@ -11,6 +11,7 @@ const WIZICON = {   // the icons of the step headers: names of icons.js, or a dr
 const wizIco = (ico) => `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[WIZICON[ico]] || WIZICON[ico]}</svg>`;
 const wizHead = (ico, title, text) => `<div class="wizintro"><div class="wizicon">${wizIco(ico)}</div>
   <h2>${title}</h2><p class="sub">${text}</p></div>`;   // title, text already translated
+const wizCount = async (on) => { if (SET().count_installs !== on) await saveSettingsQuiet({ count_installs: on }); };
 const WIZ = [
   { title: "Welcome", enter: () => {
       $("#wizbody").querySelectorAll("[data-wlang]").forEach((b) => (b.onclick = () => setLang(b.dataset.wlang)));
@@ -62,7 +63,9 @@ const WIZ = [
           : L("PixxelSpool asks GitHub for updates (you can turn this off). With a connected printer it loads the texts for printer error codes from Bambu Lab once a week.")}</span></li>
         <li><i>${wizIco("hand")}</i><b>${L("Everything else is up to you")}</b><span>${L("Push notifications and remote access stay off until you turn them on.")}</span></li>
       </ul>`,
-    leave: () => { const c = $("#wizcount"); if (c) saveSettings({ count_installs: c.checked }); } },
+    // only "Next" is a yes: who goes back or closes the assistant has not agreed to anything. A no is kept either way
+    check: async () => { await wizCount($("#wizcount").checked); return true; },
+    leave: () => { if ($("#wizcount")?.checked === false) wizCount(false); } },
   { title: "Storage", borrow: "#layouttool", wide: true, help: () => $("#cabhelp").click(),
     enter: () => {
       if (!cabDraft) blankCabDraft();      // back from a later step: what was entered stays

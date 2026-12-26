@@ -136,6 +136,10 @@ def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = Fal
 
 @router.post("/api/news/seen")
 def news_seen(payload: dict = Body()):
+    """answer: true or false, for a message that can be refused."""
+    ask = next((n.get("ask") for n in news.NEWS if n["id"] == payload.get("id")), None)
+    if ask and isinstance(payload.get("answer"), bool):
+        settings.answer(ask, payload["answer"])
     settings.mark_news(str(payload.get("id") or ""), {n["id"] for n in news.NEWS})
     return {"ok": True}
 
