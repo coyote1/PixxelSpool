@@ -160,28 +160,27 @@ function drawConts() {
   ceSteppers(box);
   const save = async (d) => {
     contsDraft = d;
-    try { overview.settings = await api("api/settings", { method: "PUT", body: { containers: d } }); contsDraft = null; await loadInsights(); }
+    try { overview.settings = await api("api/settings", { method: "PUT", body: { containers: d } }); }
     catch (e) { toast(e.message); }
-    drawConts();
+    if (contsDraft === d) contsDraft = null;      // also when it was not saved: the next change would undo what another device saved since
+    await loadInsights(); drawConts();
   };
   const cur = () => JSON.parse(JSON.stringify(contsDraft || CONTS()));
-  box.querySelectorAll("[data-ci] [data-seg]").forEach((b) => (b.onclick = () => {
-    const d = cur(), i = +b.closest("[data-ci]").dataset.ci; d[i][b.dataset.seg] = b.dataset.v; save(d);
-  }));
-  box.querySelectorAll("[data-cf]").forEach((el) => (el.onchange = () => {
-    const d = cur(), i = +el.closest("[data-ci]").dataset.ci, f = el.dataset.cf;
-    d[i][f] = el.type === "checkbox" ? el.checked : f === "name" ? el.value : +el.value; save(d);
-  }));
+  // the one a field belongs to, in the list as it is now: while someone types, another device may have removed one before it
+  const own = (d, el) => { const i = +el.closest("[data-ci]").dataset.ci, id = list[i].id; return id ? d.find((c) => c.id === id) : d[i]; };
+  const put = (el, f, v) => { const d = cur(), c = own(d, el); if (!c) { el.blur(); return drawConts(); } c[f] = v; save(d); };
+  box.querySelectorAll("[data-ci] [data-seg]").forEach((b) => (b.onclick = () => put(b, b.dataset.seg, b.dataset.v)));
+  box.querySelectorAll("[data-cf]").forEach((el) => (el.onchange = () => { const f = el.dataset.cf; put(el, f, el.type === "checkbox" ? el.checked : f === "name" ? el.value : +el.value); }));
   box.querySelectorAll("[data-cdel]").forEach((b) => (b.onclick = async () => {
-    const i = +b.dataset.cdel, c = cur()[i], n = used[c.id] || 0;
+    const i = +b.dataset.cdel, c = list[i], n = used[c.id] || 0;
     if (n && !(await askConfirm(Lp(n, "Delete “{1}”? {0} spool lies inside.", "Delete “{1}”? {0} spools lie inside.", contName(c)), { ok: L("Delete") }))) return;
     save(cur().filter((x, k) => c.id ? x.id !== c.id : k !== i));
   }));
   box.querySelectorAll("[data-cadd]").forEach((b) => (b.onclick = () =>
     save([...cur(), { kind: b.dataset.cadd, name: "", count: 1, per: 1, desiccant: b.dataset.cadd !== "vacuum", check_weeks: 0 }])));
   box.querySelectorAll("[data-cchk]").forEach((b) => (b.onclick = async () => {
-    await api(`api/containers/${b.dataset.cchk}/checked`, { method: "POST" }).catch((e) => toast(e.message));
-    overview.settings = await api("api/settings"); drawConts(); toast(L("Saved"));
+    try { await api(`api/containers/${b.dataset.cchk}/checked`, { method: "POST" }); overview.settings = await api("api/settings"); drawConts(); toast(L("Saved")); }
+    catch (e) { toast(e.message); }
   }));
   // note that these spools lie in a can or box, filling one after the other
   const putIn = async (ids) => {
