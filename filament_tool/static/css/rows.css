@@ -5,12 +5,12 @@
 /* ---- a choice: quiet, with the two small arrows (no arrow of the browser) */
 select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; padding-right: 26px; text-overflow: ellipsis; background-repeat: no-repeat !important; background-position: right 8px center !important; background-size: 10px 16px !important;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%23888' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6 3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") !important; }
-:is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline, .ctlrow) select:not([multiple], [size]) { width: auto; min-height: 36px; margin: 0; padding: 4px 24px 4px 10px; border: 0; border-radius: 10px; box-shadow: none; background-color: transparent; color: var(--quiet); font-size: 15px; text-align: right; text-align-last: right; }
-:is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline, .ctlrow) select[hidden] { display: none; }
-@media (hover: hover) { :is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline, .ctlrow) select:not([multiple], [size]):hover { background-color: color-mix(in srgb, var(--ink) 6%, transparent); } }
+:is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline) select:not([multiple], [size]) { width: auto; min-height: 36px; margin: 0; padding: 4px 24px 4px 10px; border: 0; border-radius: 10px; box-shadow: none; background-color: transparent; color: var(--quiet); font-size: 15px; text-align: right; text-align-last: right; }
+:is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline) select[hidden] { display: none; }
+@media (hover: hover) { :is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline) select:not([multiple], [size]):hover { background-color: color-mix(in srgb, var(--ink) 6%, transparent); } }
 
 /* ---- a field: tinted instead of framed, the same rounding everywhere */
-:is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline, .ctlrow, .ordf, .field, .authform) input:is([type=number], [type=text], [type=url], [type=password], [type=email], :not([type])) { border-color: transparent; border-radius: 10px; box-shadow: none; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+:is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline, .ordf, .field, .authform) input:is([type=number], [type=text], [type=url], [type=password], [type=email], :not([type])) { border-color: transparent; border-radius: 10px; box-shadow: none; background: color-mix(in srgb, var(--ink) 6%, transparent); }
 
 /* ---- windows with values to enter (orders, purchases, parts, suppliers …): tiles with a field become rows of one card */
 .ordnew .ordkpis:has(.kin) { display: grid; grid-template-columns: minmax(0, 1fr) !important; gap: 0; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); overflow: hidden; }
@@ -63,7 +63,7 @@ select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; pad
 .dayin::before { content: attr(data-day); font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .ordnew .kin .dayin { flex: 1; justify-content: flex-end; color: var(--accent-ink); }
 .dayin input[type=date], .ordnew .kin .dayin input { position: absolute; inset: 0; width: 100% !important; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
-.rgcustom .dayin, label > .dayin { padding: 0 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); } .dayin:focus-within { box-shadow: 0 0 0 2px var(--accent); } .ordnew .kin .dayin:focus-within { box-shadow: none; }
+label > .dayin { padding: 0 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); } .dayin:focus-within { box-shadow: 0 0 0 2px var(--accent); } .ordnew .kin .dayin:focus-within { box-shadow: none; }
 .optnote { padding: 8px 14px 12px; } .optnote[hidden] { display: none; }
 .offrow select:not([multiple], [size]) { max-width: none !important; }
 

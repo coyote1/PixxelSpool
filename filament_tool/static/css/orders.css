@@ -125,8 +125,6 @@
 .delivbar .dbstore.dbmiss, .delivbar .dbstore.dbgap { border: 1px solid color-mix(in srgb, var(--warn) 45%, transparent); background: color-mix(in srgb, var(--warn) 14%, transparent); }
 .delivbar .dbstore.dbin { border: 1px solid color-mix(in srgb, var(--good) 45%, transparent); background: color-mix(in srgb, var(--good) 12%, transparent); }
 .delivbar.min .dbstore.dbgap, .delivbar.min .dbstore.dbin { display: none; }
-.batchbar .bgap { display: block; margin-top: 4px; opacity: .95; }
-.batchbar .bgap button { margin-left: 6px; padding: 3px 10px; background: transparent; color: #fff; border-color: #fff8; }
 .delivbar .dbstore { flex-wrap: wrap; }
 .delivbar .dbstore .grow { flex: 1 1 150px; min-width: 0; }
 .delivbar .dbstore .dbslot { white-space: nowrap; }

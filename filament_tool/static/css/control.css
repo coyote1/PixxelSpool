@@ -31,10 +31,6 @@ button.amsset svg { width: 18px; height: 18px; fill: none; stroke: currentColor;
 .pctl svg.solid { fill: currentColor; stroke: none; width: 17px; height: 17px; }
 .ctldlg { display: flex; flex-direction: column; gap: 6px; min-width: min(340px, 80vw); }
 .ctlh { margin: 0 2px 8px; font-size: 14px; }
-.ctldlg .ctlrow { display: flex; align-items: center; gap: 10px; min-height: 36px; }
-.ctldlg .ctlrow > span:first-child { flex: 1; min-width: 0; }
-.kvaldlg .ctlrow > span:first-child { flex: 0 0 72px; } .kvaldlg .ctlrow input { flex: 1; min-width: 0; margin: 0; font: inherit; font-size: 16px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); } .kvaldlg .ctlrow + .ctlrow { margin-top: 8px; }
-.ctldlg .ctlin { display: inline-flex; align-items: center; gap: 6px; }
 .ctldlg input[type="number"] { width: 76px; box-sizing: border-box; margin: 0; padding: 7px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--ink); font: inherit; font-size: 16px; text-align: right; font-variant-numeric: tabular-nums; }
 .ctldlg input[type="range"] { width: 130px; margin: 0; }
 .ctldlg output { min-width: 42px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; }

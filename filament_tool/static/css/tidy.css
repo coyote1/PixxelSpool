@@ -99,7 +99,6 @@ body.sorting .slot.picked { outline: 4px solid var(--ink); outline-offset: -4px;
 .sortbar .bulklist .iconbtn { flex: none; opacity: .55; }
 .sortbar .bulklist .iconbtn:hover, .sortbar .bulklist .iconbtn:focus-visible { opacity: 1; }
 @media (hover: none) { .sortbar .bulklist .iconbtn { opacity: .8; } }
-.sortbar .bgap { color: var(--warn-ink); }
 .sortbar .bmode { flex: 1 1 100%; display: flex; align-items: center; gap: 6px 12px; flex-wrap: wrap; }
 .sortbar .bmode .seg button { padding: 4px 12px; }
 /* a list printed on its own (where the new spools went), without the page behind it */
