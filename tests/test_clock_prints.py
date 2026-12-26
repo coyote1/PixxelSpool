@@ -1,7 +1,7 @@
 """Pixel clock: running, paused and finished prints of several printers."""
 from types import SimpleNamespace
 from helper import begin, done
-from filament_tool import clocks
+from filament_tool import bambu, clocks, db
 
 begin()
 PRINTERS = {}
@@ -42,5 +42,36 @@ assert now["print"]["pct"] == 21
 clocks._drop("c1", lambda m: True)
 now = step(p1=("finish", 100, 0), p2=("pause", 55))
 assert now["print"] is None and now["show"]["k"] == "done"
+
+# two short prints one after the other: the second one waits for its own grams, not those of the one before
+clocks._drop("c1", lambda m: True)
+cfg["done_show"] = ["name", "grams"]
+bambu.name_of = lambda pid: "A1"
+
+
+def book(task, g):
+    with db.session() as conn:
+        conn.execute("INSERT INTO prints (task, name, state, grams, printer) VALUES (?, 'x', 'finish', ?, 'A1')", (task, g))
+
+
+def ends(task):
+    for st in ("running", "finish"):
+        PRINTERS.update(p1=printer(st))
+        PRINTERS["p1"].state["job"]["task"] = task
+        clocks._look_printers([reader])
+
+
+def grams():
+    clocks._fill_done([reader])
+    return [m["t"] for m in clocks.answer(reader)["show"]["more"] if m["k"] == "spool"]
+
+
+book("100", 12)
+for task, key in (("101", "101"), ("local::x", "local::x@2026-12-26 10:00:00")):
+    clocks._drop("c1", lambda m: True)
+    ends(task)
+    assert grams() == [], "of the print before"
+    book(key, 34)
+    assert grams() == ["34"], "its own"
 
 done()

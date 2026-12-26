@@ -430,7 +430,7 @@ def _look_printers(clocks: list) -> bool:
                             "min": getattr(t, "total_min", None), "printer": bambu.name_of(pid)}
                     show = config(r)["done_show"]
                     _push(r, "done", {"k": "done", "c": c, "t": "", "more": _done_more(show, info, c)}, key=f"p:{pid}",     # the tick says it
-                          fill={"pid": pid, "info": info, "at": time.monotonic()} if {"grams", "cost"} & set(show) else None)
+                          fill={"pid": pid, "task": str(job.get("task") or job.get("name") or ""), "info": info, "at": time.monotonic()} if {"grams", "cost"} & set(show) else None)
                 elif now == "failed":
                     _push(r, "done", {"k": "error", "c": c, "t": word("stop")}, key=f"p:{pid}")
                 elif now == "pause":
@@ -472,7 +472,8 @@ def _fill_done(clocks: list) -> None:
             f = m["fill"]
             with db.session() as conn:
                 row = conn.execute("SELECT name, project, grams, cost, minutes FROM prints WHERE printer = ? AND ts >= datetime('now', 'localtime', '-10 minutes') "
-                                   "ORDER BY id DESC LIMIT 1", (f["info"]["printer"],)).fetchone()
+                                   "AND (task = ? OR substr(task, 1, ?) = ?) ORDER BY id DESC LIMIT 1",       # not the one before: it is booked a moment later
+                                   (f["info"]["printer"], f["task"], len(f["task"]) + 1, f["task"] + "@")).fetchone()
             if not row and now - f["at"] < FILL_S:
                 continue
             with _lock:
