@@ -17,7 +17,7 @@ def function(file, name):
 
 
 CODE = """
-var out = {}, asked = [], told = [], timers = [], every = [], spoolPage = null, panel = null, view = "storage", closed = 0, now = 1e12, stored = {}, answers = [];
+var window = {}, out = {}, asked = [], told = [], timers = [], every = [], spoolPage = null, panel = null, view = "storage", closed = 0, now = 1e12, stored = {}, answers = [];
 var api = async (path, o) => { asked.push(((o || {}).method || "GET") + " " + path); return { seconds: 60, trays: [], spool: null }; };
 var refresh = async () => { asked.push("refresh"); }, showSpool = (s) => { asked.push("card of " + s.id); }, spoolAsked = 0, overview = { slots: [], wreaders: { scales: ["mine"] } }, before = [api, refresh, showSpool];
 var toast = (t, a) => { told.push(t); toast.run = a && a.run; }, tr = (t) => t, L = (t, ...a) => t.replace(/\\{(\\d)\\}/g, (_, i) => a[i]), T = (t) => t, esc = (t) => t, beep = () => {}, icon = () => "", isoDay = () => "2026-12-26";

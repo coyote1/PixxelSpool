@@ -97,3 +97,4 @@ function openSpoolDemo() {
   });
   win.box.append(c.el); drawSpoolPage(); pageRise(c);
 }
+(window.NEWS_DEMOS ||= {}).tap = openSpoolDemo;

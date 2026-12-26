@@ -4,7 +4,7 @@
     python3 tools/news.py            # check the list and show every message with its conditions
 
 Reported as errors: ids used twice, unknown fields, versions or dates that cannot be read, icons and places that do not
-exist, missing translations. A message past its last day is named, so that it can be deleted.
+exist, missing translations. A message past its last day is named, so that it can be deleted, and an example (demo) without its file.
 """
 from __future__ import annotations
 
@@ -20,7 +20,8 @@ from filament_tool.news import FACTS, NEWS, _day  # noqa: E402
 
 STATIC = ROOT / "filament_tool/static"
 FIELDS = {"id", "support", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines", "year", "ask", "yes", "no"}
-TILE = {"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker", "need", "demo"}
+TILE = {"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker", "need", "demo", "idea"}
+DEMOS = {"tap", "live3d", "push", "plan", "quick", "pair", "clock"}      # the examples (NEWS_DEMOS); one whose file is not there has no button
 HOSTS = {"haapp", "docker", "pi", "windows", "mac", "desktop"}
 VER = re.compile(r"\d+\.\d+\.\d+(-(alpha|beta|rc|patch)\.\d+)?")
 
@@ -29,7 +30,8 @@ def check() -> tuple:
     app = "".join((STATIC / f).read_text(encoding="utf-8") for f in json.loads((STATIC / "bundles.json").read_text(encoding="utf-8"))["app.js"])
     html = (STATIC / "index.html").read_text(encoding="utf-8")
     icons = set(re.findall(r"^  (\w+):", app[app.index("const ICONS = {"):app.index("const icon = ")], re.M))
-    places = set(re.findall(r'id="(\w+)"', html)) | {"view:" + v for v in re.findall(r'data-view="(\w+)"', html)} | {"view:prints", "view:timelapses", "view:printerview", "view:control", "view:recordings", "parts"}
+    places = set(re.findall(r'id="(\w+)"', html)) | {"view:" + v for v in re.findall(r'data-view="(\w+)"', html)} | {"view:prints", "view:timelapses", "view:printerview", "view:control", "view:recordings", "parts", "live3d"}
+    demos = set(re.findall(r"NEWS_DEMOS \|\|= \{\}\)\.(\w+) = ", app))
     words = {f.stem: json.loads(f.read_text(encoding="utf-8")) for f in (ROOT / "filament_tool/locales").glob("*.json")}
     bad, over, seen = [], [], set()
     for n in NEWS:
@@ -58,8 +60,10 @@ def check() -> tuple:
                 if f.lstrip("!") not in FACTS:
                     say(f"unknown condition {f}")
         for t in n.get("tiles", []):
-            if t.get("demo") and t.get("go"):
-                say(f"{t.get('title')}: the preview takes the button of the place, so one of the two")
+            if t.get("demo") and t["demo"] not in DEMOS:
+                say(f"{t.get('title')}: unknown example {t['demo']}")
+            elif t.get("demo") and t["demo"] not in demos:
+                over.append(f"{nid}: the example {t['demo']} is not there, so “{t.get('title')}” has no button for it")
             if (t.get("go") or t.get("demo")) and not t.get("more"):
                 say(f"{t.get('title')}: without `more` the tile cannot be opened, so its button is never reached")
             for m in [w for x in t.get("more", []) for w in ([x] if isinstance(x, str) else x)] + [t[k] for k in ("need",) if t.get(k)]:
@@ -93,7 +97,7 @@ def main():
         print(f"{n['id']:<18} {'release' if n.get('release') else 'note':<8} {', '.join(cond) or 'everyone'}   ?news={n['id']}")
     bad, over = check()
     for t in over:
-        print("  over:  ", t)
+        print("  note:  ", t)
     for t in bad:
         print("  error: ", t)
     sys.exit(1 if bad else 0)

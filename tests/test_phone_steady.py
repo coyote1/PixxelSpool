@@ -106,10 +106,11 @@ if got is not None:
 news = (STATIC / "js" / "news.js").read_text(encoding="utf-8")
 ok("every way through the window asks for it", news.count(".focus(quiet(") == 3 and ".focus({ preventScroll: true })" not in news[news.index("const quiet") if "const quiet" in news else news.index("const shown = ask("):news.index("function newsReturn")])
 
-# its tile with the phone: the arrow (6 px wide) stands beside the phone, 316 px is the tile on a phone of 390 px
+# its tile with the phone: on a phone of 390 px it is 316 px wide, its picture up to 250 px high and set to its right edge.
+# The arrow (6 px wide, 14 px from the edge) stands beside the drawn phone
 css = (STATIC / "css" / "newslayout.css").read_text(encoding="utf-8")
-right = re.search(r'\[data-np="layout"\] \.bngo \{ right: (\d+)px', css)
-ok("the phone does not cover the arrow", right and 316 - int(right[1]) - 6 > (340 + 124) * 316 / 496 + 2, right)
+left, wide = (int(x) for x in re.search(r"\.nlphone \{ position: absolute; left: (\d+)px;.*?width: (\d+)px", css).groups())
+ok("the phone does not cover the arrow", all((1000 - left - wide) * h / 500 > 14 + 6 + 2 for h in (180, 236, 250)), (left, wide))
 
 # low window: the strip of the printers scrolls. The mark behind the open one stood out below it and came after the finger
 got = js("mark", "var opts = [], X = { want: 'a', phone: () => false, folded: () => true, button: () => ({ offsetHeight: 81, offsetTop: 114 }) }, m = { style: { set transition(v) { opts.push(v); } } }, el = { list: { scrollTop: 60, classList: { toggle: () => {} } }, mark: m };"

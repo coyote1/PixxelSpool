@@ -3,7 +3,8 @@
 // material, closest color), bed leveling and timelapse; the build plate has to be empty
 // 3D preview of a print (toolpath.py): every extruded path a thin box, drawn with WebGL2 (one instance per segment).
 // Dragging turns it, pinching or the wheel zooms, two fingers or the right mouse button move it, a double click
-// resets the view; the slider shows the print up to a layer. viewer3d(box) → { load(url), colors(m), live(st), dispose() }.
+// resets the view; the slider shows the print up to a layer. viewer3d(box) → { load(url), show(head, buf), colors(m), live(st), dispose() }.
+// show: a print made in the browser (demolive3d.js), after live.
 // live(st) (live3d.js): the print grows with the printer, without the objects skipped there (st.cut). What is still to come stays see-through, a nozzle stands where it
 // prints and what it has just laid down glows. The printer only tells the layer: how far it is within that one is reckoned from the time left.
 // It opens close to the nozzle, draws back while the print grows up to now, and turns slowly until someone takes hold of it.
@@ -28,7 +29,7 @@ function viewer3d(box, { film = false } = {}) {
   const gl = cv.getContext("webgl2", { antialias: true });
   if (film) { box.classList.add("v3dfilm"); cv.tabIndex = -1; }
   if (!gl && film) { box.innerHTML = ""; return null; }
-  if (!gl) { say(L("This browser cannot show the 3D view.")); return { load() {}, colors() {}, live() {}, dispose() {} }; }
+  if (!gl) { say(L("This browser cannot show the 3D view.")); return { load() {}, show() {}, colors() {}, live() {}, dispose() {} }; }
   const shader = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; };
   const program = (vs, fs) => {
     const p = gl.createProgram(); gl.attachShader(p, shader(gl.VERTEX_SHADER, vs)); gl.attachShader(p, shader(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(p);
@@ -453,7 +454,7 @@ function viewer3d(box, { film = false } = {}) {
     const v = v3dVase(); recol = v.recol; if (!calm()) live({ layer: v.head.layers.length, layers: v.head.layers.length, left: 0, run: false, done: true });
     put(v.head, v.buf, 0);
   }
-  return { load, colors, live, dispose: stop };
+  return { load, show: (hd, buf) => put(hd, buf, 0), colors, live, dispose: stop };
 }
 // a print for the picture of the news: a twisted vase in one gradient filament, in the shape toolpath.py gives (16 bytes a path)
 function v3dVase() {
