@@ -5171,5 +5171,7 @@
  "The printer has not taken over the spool yet. Set its material at the printer.": "L’imprimante n’a pas encore pris en compte la bobine. Règle le matériau sur l’imprimante.",
  "The spool is assigned, but this print needs {0}.": "La bobine est attribuée, mais cette impression a besoin de {0}.",
  "Taking it over …": "Prise en compte…",
- "Request from another website blocked": "Requête d’un autre site web bloquée"
+ "Request from another website blocked": "Requête d’un autre site web bloquée",
+ "PixxelSpool does not understand what the printer reports": "PixxelSpool ne comprend pas ce que l’imprimante signale",
+ "State unknown": "État inconnu"
 }

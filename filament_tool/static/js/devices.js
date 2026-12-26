@@ -22,6 +22,7 @@ function bbState(p) {
     help: [L("The code on the printer may have changed. You find it in the printer's network settings."), L("Enter it here under “Edit”.")] };
   if (d === "No response from the printer") return { k: "bad", t: L("No answer"), again: true,
     help: [L("The printer is there, but it does not answer. Switching it off and on again often helps.")] };
+  if (d === "PixxelSpool does not understand what the printer reports") return { k: "bad", t: L("State unknown"), help: [L("PixxelSpool does not understand what the printer reports")] };
   return { k: "bad", t: L("Not connected"), again: true, help: [tr(d)] };
 }
 // its sign: a shape for each state, not only a color

@@ -5171,5 +5171,7 @@
  "The printer has not taken over the spool yet. Set its material at the printer.": "De printer heeft de spoel nog niet overgenomen. Stel het materiaal in op de printer.",
  "The spool is assigned, but this print needs {0}.": "De spoel is toegewezen, maar deze print heeft {0} nodig.",
  "Taking it over …": "Wordt overgenomen…",
- "Request from another website blocked": "Verzoek van een andere website geblokkeerd"
+ "Request from another website blocked": "Verzoek van een andere website geblokkeerd",
+ "PixxelSpool does not understand what the printer reports": "PixxelSpool begrijpt niet wat de printer meldt",
+ "State unknown": "Status onbekend"
 }

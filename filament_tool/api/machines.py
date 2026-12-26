@@ -354,6 +354,9 @@ def _live3d(arc: dict) -> Optional[dict]:
     return {"sha": arc["sha"], "plate": p["plate"], "colors": (p.get("ran") or {}).get("colors") or None} if p else None
 
 
+UNCLEAR = "PixxelSpool does not understand what the printer reports"      # the page knows it (devices.js)
+
+
 def _printer_card(pid: str, t) -> dict:
     head = {"id": pid, "printer_name": bambu.name_of(pid), "status": t.state.get("status", "off"), "detail": t.state.get("detail", ""),
             "offline": bool(t.state.get("offline")), "seen": t.state.get("seen"),
@@ -458,7 +461,13 @@ def printer_job_hide(pid: str):
 @router.get("/api/printer")
 def printer_status():
     """Printer cards: one entry per configured printer (details only while connected)."""
-    return {"printers": [_printer_card(pid, t) for pid, t in list(printers.items())]}
+    def card(pid: str, t) -> dict:
+        try:
+            return _printer_card(pid, t)
+        except (TypeError, ValueError, AttributeError, KeyError, IndexError, OverflowError) as e:      # one never takes the others away
+            t._failed("card not drawn", e)
+            return {"id": pid, "printer_name": bambu.name_of(pid), "connected": False, "status": "error", "detail": UNCLEAR, "offline": False, "seen": None, "image": None}
+    return {"printers": [card(pid, t) for pid, t in list(printers.items())]}
 
 
 @router.get("/api/bambu/raw")

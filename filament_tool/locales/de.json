@@ -5171,5 +5171,7 @@
  "The printer has not taken over the spool yet. Set its material at the printer.": "Der Drucker hat die Rolle noch nicht übernommen. Stell das Material am Drucker ein.",
  "The spool is assigned, but this print needs {0}.": "Die Rolle ist zugeordnet, aber dieser Druck braucht {0}.",
  "Taking it over …": "Wird übernommen …",
- "Request from another website blocked": "Anfrage von einer anderen Webseite blockiert"
+ "Request from another website blocked": "Anfrage von einer anderen Webseite blockiert",
+ "PixxelSpool does not understand what the printer reports": "PixxelSpool versteht nicht, was der Drucker meldet",
+ "State unknown": "Zustand unbekannt"
 }
