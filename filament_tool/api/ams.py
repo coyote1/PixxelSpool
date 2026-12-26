@@ -138,7 +138,8 @@ def job_view(pid: str) -> Optional[dict]:
     trays = view(pid)
     by_name = {t["name"]: t for t in trays}
     tight = 1 + settings.load().get("tight_pct", 15) / 100
-    left = lambda grams: round(grams * (1 - min(max(prog, 0), 100) / 100), 1)
+    laid = live.watch.laid(pid, job.get("task") or job.get("file"), prog) if live.watch else prog
+    left = lambda grams: round(grams * (1 - min(max(laid, 0), 100) / 100), 1)
 
     # counted along: taken off only when the print is over, but what it already used is gone
     whole = [{"slot": slot, "spool_id": ((by_name.get(slot) or {}).get("spool") or {}).get("id"), "grams": g} for slot, g in job["weights"].items()]

@@ -146,4 +146,14 @@ ok("no loading then", "on its way" in ctl("load", entity="bambu:0") and not f.go
 ok("pausing is no question of that", ctl("speed", level=2) == "")
 printfiles.reprinting.clear()
 
+# empty entries in the lists of a report: the card of the printer stays
+state = {"print": h2c(lights_report=[{"node": "chamber_light", "mode": "on"}])}
+whole = bambu.printer_view(copy.deepcopy(state), "H2C")
+for lists in ([None], [{"id": None, "temp": 25}], [None, {"id": 0, "temp": 30}]):
+    says = {"print": {"device": {"extruder": {"info": copy.deepcopy(lists)}, "nozzle": {"info": copy.deepcopy(lists)}}, "lights_report": [None]}}
+    now = copy.deepcopy(state)
+    bambu.drop_nulls(says)
+    seen = bambu.printer_view(bambu.merge(now, says), "H2C")
+    ok(f"a report with empty entries: {lists}", seen["light"] == "on" and len(seen["mounted"]) == len(whole["mounted"]) and len(seen["rack"]) == len(whole["rack"]), seen)
+
 done()

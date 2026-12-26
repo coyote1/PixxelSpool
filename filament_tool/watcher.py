@@ -158,11 +158,13 @@ class Watcher(threading.Thread):
         st, task, now = j["state"], j["task"] or j["name"], time.strftime("%Y-%m-%d %H:%M:%S")
         if not st or not task:
             return False
-        p = 100 if st == "finish" else 0 if st in ("prepare", "slicing") else j["progress"] or 0
+        p = 100 if st == "finish" else j["progress"] or 0
         with self._lock:
             seen, self._seen[pid] = self._seen.get(pid, self._since), now
             run = self._runs.get(pid)
             begun = st in BUSY and (run is None or bool(run["over"])) or run is not None and run["task"] != task and st in BUSY + ENDS
+            if not begun and st in BUSY and run["at"] and pid in self._last:
+                begun = bambu.runs_again(task, run["at"][-1][1], p, time.monotonic() - self._last[pid]["at"])
             if begun:
                 _, at, cut = self._load_seats(pid, task, p) if run is None else ({}, [], {})
                 # already under way: it began after the last report, a weight from between the two holds what was printed
@@ -172,8 +174,14 @@ class Watcher(threading.Thread):
             gone, had = (snap.get("print") or {}).get("s_obj"), run["cut"]
             if st in ("running", "pause") and isinstance(gone, list):       # not while it prepares: perhaps still those of the print before
                 run["cut"] = {str(x): had.get(str(x), max(1, int(j["layer"] or 0))) for x in gone}
-            at = list(run["at"])
-            if st == "failed" and at:
+            at, old = list(run["at"]), bambu._f((snap.get("print") or {}).get("mc_percent"), 0)
+            if st in ("prepare", "slicing"):
+                run["old"] = old        # perhaps still that of the print before: when it fails now, nothing was printed
+            elif st != "failed":
+                run.pop("old", None)
+            elif run.get("old") == p:
+                p = 0
+            if at and (st == "failed" or at[-1][1] - 5 <= p):        # a step back (H2C: 100, 99, 100): what was printed stays printed
                 p = max(p, at[-1][1])
             while at and at[-1][1] > p:
                 at.pop()
@@ -181,7 +189,15 @@ class Watcher(threading.Thread):
                 at.pop()
             if st in ENDS:
                 run["ended"] = self._until(at, now, p)
-            at.append([now, p, j["remaining_min"] if st == "running" else None])
+            # the preparation counts as percent, too (see _laid()): how far it was when the first layer began
+            pre = self._prepared(at)
+            if st == "running" and j["layers"] and j["layer"] is not None and p < 100:
+                if j["layer"] < 1:
+                    pre = max(pre, p)
+                elif j["layer"] <= 1 and at and (at[-1][1] <= 2 or at[-1][1] == pre) and p - at[-1][1] >= 20 \
+                        and datetime.fromisoformat(now) - datetime.fromisoformat(at[-1][0]) <= timedelta(seconds=60):
+                    pre = p         # the jump and the first layer came in one report
+            at.append([now, p, j["remaining_min"] if st == "running" else None, *([pre] if pre else [])])
             run["at"] = at
             if st in ENDS:
                 run["over"] = st
@@ -201,6 +217,22 @@ class Watcher(threading.Thread):
             if datetime.fromisoformat(now) - datetime.fromisoformat(end) > timedelta(minutes=UNSEEN_MIN):
                 return end
         return ""
+
+    @staticmethod
+    def _prepared(at: list) -> float:
+        return max((x[3] for x in at if len(x) > 3), default=0)
+
+    @staticmethod
+    def _laid(at: list, p: float) -> float:
+        """How much of the filament is printed at p percent. The percentage is one of time and counts heating, leveling and so on:
+        a short print is at 60 % when its first layer begins, and nothing was printed until then (noted in at, see look())."""
+        pre = Watcher._prepared(at)
+        return max(0.0, (p - pre) * 100 / (100 - pre)) if 0 < pre < 100 else p
+
+    def laid(self, pid: str, task: str, p: float) -> float:
+        """The same for the running print."""
+        run = self._runs.get(pid)
+        return self._laid(run["at"], p) if run and run["task"] == task else p
 
     @staticmethod
     def _due(conn, spool_id: int, at: list, start: float, stop: float) -> float:
@@ -223,7 +255,7 @@ class Watcher(threading.Thread):
         run, saved = self._runs.get(pid), self._saved.get(pid)
         seats = json.loads(saved[1]) if saved and saved[0] == task else {}
         out: dict = {}
-        for r in self._shares([{**r, "grams": r["grams"] * progress / 100} for r in rows], progress, seats, run["at"] if run and run["task"] == task else []):
+        for r in self._shares([{**r, "grams": r["grams"] * self.laid(pid, task, progress) / 100} for r in rows], progress, seats, run["at"] if run and run["task"] == task else []):
             if r["spool_id"]:
                 out[r["spool_id"]] = out.get(r["spool_id"], 0) + r["grams"] * r.get("due", 1)
         return out
@@ -299,6 +331,8 @@ class Watcher(threading.Thread):
         if not j["state"]:      # connected, its first report is still to come
             return False
         self.look(pid, b)
+        if j["state"] == "failed" and (self._runs.get(pid) or {}).get("old") == j["progress"]:
+            j["progress"] = 0       # see look()
         from . import jobnames
         st, task, raw = j["state"], j["task"] or j["name"], j["name"]
         name = jobnames.of_job(j) or _unnamed()     # #192: readable, or the name the user gave it
@@ -548,7 +582,8 @@ class Watcher(threading.Thread):
         from . import energy, jobnames
         far = (self._runs[pid]["at"] or [[0, 0]])[-1][1] >= end
         if not run["over"] and time.monotonic() - last["at"] > TOGETHER:
-            same = far and jobnames.shown(last["raw"]) == jobnames.shown(self._raw(pid))      # the same print, only its id is new
+            same = far and jobnames.shown(last["raw"]) == jobnames.shown(self._raw(pid)) \
+                and not bambu._other_print((run["task"], ""), (self._runs[pid]["task"], ""))      # the same print, only its id is new
             return False if same else self._end_unknown(run["task"], self._job_start.get(pid, ""), last["raw"], pn, self._used_by(pid))
         if not run["over"] and far:
             return False
@@ -587,7 +622,10 @@ class Watcher(threading.Thread):
             at = json.loads(r["log"] or "[]") if r else []
         except ValueError:
             at = []
-        if not at or not r["name"] or at[-1][1] < 1 or st in BUSY and (r["task"] == task or r["name"] == raw and progress >= at[-1][1]):
+        # the same print goes on. Without an id of its own only when it is not less far than before: else the same file runs again
+        same = r and (r["task"] == task and (not task.startswith("local:") or at and progress + 1 >= at[-1][1]) or r["name"] == raw and at and progress >= at[-1][1]
+                      and not bambu._other_print((r["task"], raw), (task, raw)))
+        if not at or not r["name"] or at[-1][1] < 1 or st in BUSY and same:
             return False
         new = self._end_unknown(r["task"], at[0][0], r["name"], pn)
         self._save_seats(pid, False)
@@ -678,11 +716,13 @@ class Watcher(threading.Thread):
         if len(at) > 1 and at[-1][1] == at[-2][1]:      # nothing new since the last time: not stored again and again
             at = at[:-1]
         last = self._last.get(pid) or {}
-        now = (self._task.get(pid) or "", json.dumps(self._seats.get(pid) or {}), json.dumps(at), "" if last.get("two_d") else last.get("raw") or "", json.dumps(self.cut(pid)))
+        b = self.get_printers().get(pid)
+        now = (self._task.get(pid) or "", json.dumps(self._seats.get(pid) or {}), json.dumps(at), "" if last.get("two_d") else last.get("raw") or "", json.dumps(self.cut(pid)),
+               json.dumps(bambu._mapping(b.snapshot().get("print") or {}) if b else []))
         if self._saved.get(pid) != now:
             self._saved[pid] = now
             with db.session() as conn:
-                conn.execute("INSERT OR REPLACE INTO seats (printer, task, data, log, name, cut) VALUES (?, ?, ?, ?, ?, ?)", (pid, *now))
+                conn.execute("INSERT OR REPLACE INTO seats (printer, task, data, log, name, cut, slots) VALUES (?, ?, ?, ?, ?, ?, ?)", (pid, *now))
 
     def _ran_out(self, pid: str, outs: dict, progress: float, trays: list, pn: str) -> None:
         """The printer says that a spool ran out: it is empty for sure. Remembered at the spool (it is offered for checking
@@ -760,6 +800,10 @@ class Watcher(threading.Thread):
         at: see look(). "due": the share of an amount that still has to come off the spool (_due)."""
         out = []
         used = {r.get("slot") for r in rows}
+        if any(len(x) > 3 for x in at):
+            real = lambda p: Watcher._laid(at, p)
+            seats = {slot: [{**s, **{k: real(s[k]) for k in ("from", "out") if k in s}} for s in segs] for slot, segs in seats.items()}
+            end, at = real(end), [[x[0], real(x[1])] for x in at]
         with db.session() as conn:
             clean = {}
             for slot, all_segs in seats.items():
@@ -780,8 +824,9 @@ class Watcher(threading.Thread):
                     continue
                 # switched to this slot during the print, and the printer now names this one: it began in the other
                 for _ in range(len(clean)):
-                    was = None if any("out" in s for s in clean.get(slot) or []) and slot == r.get("slot") else next(
-                        (n for n, segs in clean.items() if n not in used and n != slot and any(s.get("to") == slot for s in segs)), None)
+                    empty = min((s["out"] for s in clean.get(slot) or [] if "out" in s), default=101)      # this one itself: only a switch before that
+                    was = next((n for n, segs in clean.items() if n not in used and n != slot
+                                and any(s.get("to") == slot and s.get("out", 0) < empty for s in segs)), None)
                     if not was:
                         break
                     slot = was
@@ -822,7 +867,7 @@ class Watcher(threading.Thread):
             printed = plan if state == "finish" or not isinstance(plan, (int, float)) else round(plan * min(100, max(0, end)) / 100, 1)
             note = ("copy" if jv.get("from") else "") if rows else "file"
             with db.session(write=True) as conn:        # two prints of one spool can end at the same moment
-                new = stats.record_print(conn, key, name, state, rows, progress, bambu.name_of(pid), note,
+                new = stats.record_print(conn, key, name, state, rows, self._laid(at, progress), bambu.name_of(pid), note,
                                          raw, jobnames.get(raw).get("project", ""),
                                          printed, (run or {}).get("ended") or "")
                 if new:         # all of it at once: a second try finds the print booked already
@@ -877,7 +922,7 @@ class Watcher(threading.Thread):
                 rows = self._shares([{"slot": r.get("slot"), "spool_id": None, "grams": r.get("need_g"), "fils": r.get("fils")} for r in jv.get("rows") or []], end, seats, at)
                 if rows and (jv.get("task") or raw_task) == raw_task:
                     with db.session(write=True) as conn:
-                        stats.fill_print(conn, key, rows, max(0.0, min(1.0, end / 100)))
+                        stats.fill_print(conn, key, rows, max(0.0, min(1.0, self._laid(at, end) / 100)))
                     return
         except Exception as e:
             log.warning("Print file read after the print: %s", e)

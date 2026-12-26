@@ -366,7 +366,7 @@ def _look_printers(clocks: list) -> bool:
             trays = st.get("trays") or []
             c = _hex(next((x.get("color") for x in trays if x.get("active") and x.get("color")), None))
         if now in BUSY and now != "pause":      # a paused print makes no progress: its message says so once, then the clock is free
-            run = {"pct": int(job.get("progress") or 0), "left": _left(job.get("remaining_min")), "min": job.get("remaining_min") or 0, "c": c}
+            run = {"pct": int(job.get("progress") or 0), "left": "" if job.get("remaining_min") is None else _left(job["remaining_min"]), "min": job.get("remaining_min") or 0, "c": c}
         if run != _print.get(pid):
             _print[pid] = run
             news = True

@@ -18,6 +18,7 @@ import math
 import os
 import re
 import socket
+import sqlite3
 import ssl
 import threading
 import time
@@ -348,6 +349,22 @@ def merge(dst: dict, src: dict) -> dict:
         else:
             dst[k] = copy.deepcopy(v)
     return dst
+
+
+def drop_nulls(data: dict) -> None:
+    """Before merge(state, data): empty entries among the nozzles, extruders and lights of a report, or some without a number.
+    Nothing can be said about them, and one of them would take the whole card of the printer away."""
+    pr = data.get("print")
+    if not isinstance(pr, dict):
+        return
+    dev = pr.get("device") if isinstance(pr.get("device"), dict) else {}
+    for box, key in ((pr, "lights_report"), (dev.get("extruder"), "info"), (dev.get("nozzle"), "info")):
+        if isinstance(box, dict) and isinstance(box.get(key), list):
+            kept = [x for x in box[key] if isinstance(x, dict) and x.get("id", 0) is not None]
+            if kept or not box[key]:
+                box[key] = kept
+            else:
+                del box[key]        # nothing but empty ones: what was said before stays
 
 
 GONE_S = 120      # an AMS missing in the reports for so long was unplugged (after the printer was switched on they come up one by one)
@@ -727,10 +744,13 @@ def ha_trays(state: dict, model: str = "") -> list:
 
 def job(state: dict) -> dict:
     p = state.get("print") or {}
+    st, pct, left = (p.get("gcode_state") or "").lower(), _f(p.get("mc_percent")), _f(p.get("mc_remaining_time"))
+    if pct and st in ("prepare", "slicing"):       # it may still be that of the print before
+        pct = 0.0
     return {
-        "state": (p.get("gcode_state") or "").lower(),          # idle, prepare, running, pause, finish, failed
-        "progress": _f(p.get("mc_percent")),
-        "remaining_min": _f(p.get("mc_remaining_time")),
+        "state": st,          # idle, prepare, running, pause, finish, failed
+        "progress": pct,
+        "remaining_min": left or (None if st in BUSY and (pct or 0) < 99 else left),       # 0 long before the end: not known yet, it does not end now
         "layer": _f(p.get("layer_num")), "layers": _f(p.get("total_layer_num")),
         "name": p.get("subtask_name") or "", "file": p.get("gcode_file") or "",
         "errors": len(p.get("hms") or []), "print_error": p.get("print_error") or 0,
@@ -799,6 +819,24 @@ def _other_print(old: tuple, new: tuple) -> bool:
     if old[1] != new[1] or not any(local):
         return True
     return all(local) and not any(t.startswith("local::") for t, _ in (old, new))
+
+
+def kept_slots(pid: str, jb: dict) -> list:
+    """The ams_mapping of the print a printer reports first after a restart, as the watcher stored it (watcher._save_seats): the
+    A1 says it only at the start of a print. [] when it is not that print: less far than it was then."""
+    try:
+        with db.session() as conn:
+            r = conn.execute("SELECT log, slots FROM seats WHERE printer = ? AND task = ?", (pid, jb["task"])).fetchone()
+        at, slots = (json.loads(r["log"] or "[]"), json.loads(r["slots"] or "[]")) if r else ([], [])
+    except (sqlite3.Error, ValueError):
+        return []
+    return slots if jb["state"] in ("finish", "failed") or not at or at[-1][1] <= (jb["progress"] or 0) + 1 else []
+
+
+def runs_again(task: str, was: float, now: float, gap: float) -> bool:
+    """The printer was out of reach for so many seconds and is far less along (percent) in a print without an id of its own: the
+    same file runs once more, the end of the one before was not seen."""
+    return task.startswith("local:") and gap > 90 and now < was - 5
 
 
 STATE_TEXT = {"idle": "Ready", "prepare": "Preparing", "slicing": "Preparing", "running": "Printing", "pause": "Paused",
@@ -1371,6 +1409,7 @@ class BambuThread(threading.Thread):
         self._wtry = (None, 0, 0.0)  # print file: (task, failed attempts, next attempt not before)
         self._was_active = False     # the last report showed a print running
         self._jnow = ("", "")        # its task and name
+        self._far, self._heard = 0.0, 0.0        # how far it was at the last report, and when that came
         self.print_no = 0            # counts the prints seen: the same file again has the same task id
         self._used: set = set()      # slots seen feeding the nozzle in the running (or last) print
         self.total_min: Optional[float] = None      # duration of the whole print, as the printer announced it
@@ -2003,7 +2042,8 @@ class BambuThread(threading.Thread):
             # (the flow dynamics table is only an answer: it carries the nozzle somebody asked for, not the one in the printer)
             if not str((data.get("print") or {}).get("command") or "").startswith(("extrusion_cali", "get_auto_nozzle")):
                 with self._lock:
-                    merge(self.raw, says := state_in(data))
+                    drop_nulls(says := state_in(data))
+                    merge(self.raw, says)
                     drop_gone(self.raw, says, self._gone)
                     drop_hotends(self.raw, says)
             if r := reply_of(data):
@@ -2058,7 +2098,9 @@ class BambuThread(threading.Thread):
     def _changed(self) -> None:
         with self._lock:
             pr = self.raw.get("print") or {}
-            if self._was_active and _other_print(self._jnow, (_task_id(pr), pr.get("subtask_name") or "")):
+            heard, self._heard = self._heard, time.time()
+            if self._was_active and (_other_print(self._jnow, (_task_id(pr), pr.get("subtask_name") or ""))
+                                     or runs_again(_task_id(pr), self._far, job(self.raw)["progress"] or 0, self._heard - heard)):
                 self._was_active = False        # another print since the connection was lost: its beginning was not seen
                 self._used, self.total_min = set(), None        # perhaps it is over already
                 other = True
@@ -2069,6 +2111,8 @@ class BambuThread(threading.Thread):
                 # sent once at the start of a print, so this one belongs to an earlier print (the new one was started
                 # on the printer itself): better none than the wrong slots
                 pr.pop("ams_mapping")
+            if not self._jstate and pr.get("gcode_state") and not _mapping(pr) and (slots := kept_slots(self.pid, job(self.raw))):
+                pr["ams_mapping"] = slots       # _map_at stays 0: the next print does not take them over
             ts, jb, ht = trays(self.raw), job(self.raw), ha_trays(self.raw, model_name(self._serial))
             if (left := self._calib_left()) is not None:
                 jb["remaining_min"] = left
@@ -2110,7 +2154,7 @@ class BambuThread(threading.Thread):
             self.archived = None        # COD-3: the file of the last print is not this one's (same name, not archived)
         if not self._was_active or _task_id(pr):        # nothing said for a moment: the one before stays known, to tell the next one from it
             self._jnow = (_task_id(pr), pr.get("subtask_name") or "")
-        self._was_active = active
+        self._was_active, self._far = active, jb["progress"] or 0
         if jb["state"] == "running" and self._jstate in ("prepare", "slicing") and not self._sure:
             # a file of the same name from an earlier print may have been on the printer until the new one had arrived
             self._again, self._wtry = True, (None, 0, 0.0)
