@@ -39,6 +39,8 @@ def orders_export(year: str):
     orders = sorted((o for o in settings.load().get("orders") or [] if isinstance(o, dict) and str(o.get("date") or "")[:4] == year
                      and not (o.get("kind") == "other" and not float(o.get("subtotal") or 0) and not float(o.get("total") or 0) and not o.get("invoice"))),
                     key=lambda o: (str(o.get("date") or ""), str(o.get("id"))))
+    with db.session() as conn:
+        orders = orderbook.named(conn, orders)
     out, buf, files = io.StringIO(), io.BytesIO(), {}
     w = csv.writer(out, delimiter=";" if de or settings.load().get("country") in ("CH", "LI") else ",")
     w.writerow(["date", "shop", "kind", "order_no", "invoice_no", "items", "spools", "subtotal", "shipping", "credits_used",

@@ -651,6 +651,12 @@ def lang(accept: str = "") -> str:
     return "en"
 
 
+def color_name(p) -> str:
+    """The name of a color as the page shows it (cname in static/js/core.js): German in German, else Bambu Lab's English one."""
+    p = dict(p)
+    return (p.get("name_de") if lang() == "de" else p.get("name_en")) or p.get("color_name") or ""
+
+
 def clean_cabinets(raw, taken=()) -> list:
     """Validate the cabinet layout coming from the UI. Raises ValueError with a user-facing message.
     taken: keys in use until now – a new storage never gets one of them (a removed one's spools, locks, sensor)."""

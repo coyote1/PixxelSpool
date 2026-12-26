@@ -396,7 +396,7 @@ def orders_get():
         ids = {o.get("id") for o in settings.load().get("orders") or [] if isinstance(o, dict)}     # (older versions left those of deleted orders)
         claims = [c for c in settings.load().get("claims") or [] if isinstance(c, dict) and c.get("order") in ids]
         st = settings.load()
-        orders = [{**o, "cred_fixed": creditbook.checked(st, o), "cred_late": bool(creditbook.late(st, o))} if isinstance(o, dict) else o for o in orders]     # compared since: edits leave the balance alone
+        orders = [{**o, "cred_fixed": creditbook.checked(st, o), "cred_late": bool(creditbook.late(st, o))} if isinstance(o, dict) else o for o in orderbook.named(conn, orders)]     # compared since: edits leave the balance alone
         return {"orders": orders, "budget": insights.budget_month(), "claims": claims, **creditbook.credits_view(conn)}
 
 
