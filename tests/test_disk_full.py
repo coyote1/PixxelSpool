@@ -6,7 +6,7 @@ import sqlite3
 import zipfile
 from pathlib import Path
 from helper import DATA, Client, begin, clear, done, new_spool, notes, ok, print_file, printer, prints, put_in, report, spool, tray, unit, watcher
-from filament_tool import archive, daily_backup, db, guard, invoice, jsonfile, main, offsite, settings, stats, timelapse, updater
+from filament_tool import archive, daily_backup, db, guard, invoice, jsonfile, main, offsite, scanning, settings, stats, timelapse, updater
 from filament_tool.api import backups, check3mf, control, orders
 
 begin(low_remain_pct=9, update_check=False, archive=True)
@@ -108,6 +108,19 @@ ok("SQLite's words for it", db.disk_full(sqlite3.OperationalError("database or d
 ok("a folder that can only be read is named, another file is not", db.cannot_write(sqlite3.OperationalError("attempt to write a readonly database")) == db.LOCKED
    and db.cannot_write(OSError(errno.EACCES, "x", str(db.DATA_DIR / "settings.json"))) == db.LOCKED and not db.cannot_write(OSError(errno.EACCES, "x", "/elsewhere"))
    and db.cannot_write(sqlite3.OperationalError("database or disk is full")) == db.FULL and not db.cannot_write(sqlite3.OperationalError("database is locked")))
+
+
+def full_disk(conn, *a):       # what SQLite does: the transaction is over, with all savepoints
+    conn.rollback()
+    raise sqlite3.OperationalError("database or disk is full")
+
+
+clear()
+real_scan, scanning.handle_scan = scanning.handle_scan, full_disk
+with db.session() as conn:
+    text = said(lambda: scanning.batch_preview(conn, {"uid": "AA", "tray_uid": "AB" * 16}))
+scanning.handle_scan = real_scan
+ok("scanned into the list: says so", text == db.FULL, text)
 
 
 class Stop(sqlite3.Connection):

@@ -508,8 +508,9 @@ def gaps_plan(conn: sqlite3.Connection, how: Optional[dict] = None) -> dict:
             conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = 1 WHERE id = ?", (slot, w["id"]))
             target[w["id"]] = slot
     finally:
-        conn.execute("ROLLBACK TO gaps")
-        conn.execute("RELEASE gaps")
+        if conn.in_transaction:     # a full disk ends it by itself
+            conn.execute("ROLLBACK TO gaps")
+            conn.execute("RELEASE gaps")
         if began:
             conn.rollback()
     _gaps_in_turn(conn, target, {w["id"]: w for w in waiting}, how, ways, {k for k, v in pin.items() if target.get(k) == v})

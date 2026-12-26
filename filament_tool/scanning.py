@@ -246,8 +246,9 @@ def batch_preview(conn: sqlite3.Connection, tag: dict, before: list = ()) -> dic
                     pass
         r = handle_scan(conn, tag)
     finally:
-        conn.execute("ROLLBACK TO preview")
-        conn.execute("RELEASE preview")
+        if conn.in_transaction:     # a full disk ends it by itself
+            conn.execute("ROLLBACK TO preview")
+            conn.execute("RELEASE preview")
         if began:
             conn.rollback()
     return r
