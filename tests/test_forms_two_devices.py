@@ -1,4 +1,4 @@
-"""A complaint and a supplier open on two devices: each saves only what was changed there, the server keeps what is not sent."""
+"""A complaint, a supplier and an own line open on two devices: each saves only what was changed there, the server keeps what is not sent."""
 from helper import ROOT, Client, begin, done, ok
 
 begin(update_check=False)
@@ -31,6 +31,17 @@ got = settings.load()["suppliers"][0]
 ok("a field emptied is empty", got["shipping"] is None and got["url"] == "" and got["hidden"], got)
 r = post("/api/suppliers", id="bambu", note="n")
 ok("Bambu Lab, saved for the first time", r.status_code == 200 and r.json()["name"] == "Bambu Lab" and r.json()["note"] == "n", r.text)
+
+ln = post("/api/brands/line", brand="Acme", material="PLA", extra="Silk", net_g=1000, spool_g="", price="10", count_empty=True).json()
+post("/api/brands/line", id=ln["id"], spool_g=180, price="12")
+r = post("/api/brands/line", id=ln["id"], dry_temp=55)
+got = r.json()
+ok("an own line: the empty weight entered on the other device stays", r.status_code == 200 and (got["name"], got["brand"], got["spool_g"], got["price"], got["net_g"], got["dry_temp"], got["count_empty"]) == ("Acme PLA Silk", "Acme", 180, 12, 1000, 55, 1), got)
+got = post("/api/brands/line", id=ln["id"], brand="Acme", material="PETG", extra="", spool_g="").json()
+ok("its name changed, the weight emptied", (got["name"], got["spool_g"], got["price"]) == ("Acme PETG", None, 12), got)
+ok("without a name it is refused", post("/api/brands/line", id=ln["id"], brand="", material="PLA", extra="").status_code >= 400 and post("/api/brands/line", net_g=5).status_code >= 400)
+ok("one deleted meanwhile, too", post("/api/brands/line", id=99999, price="1").status_code >= 400)
+ok("its window sends only what was changed", "changedOnly(now, was)" in (ROOT / "filament_tool" / "static" / "js" / "brands.js").read_text())
 
 js = (ROOT / "filament_tool" / "static" / "js" / "suppliers.js").read_text()
 ok("both windows send only what was changed", js.count("changedOnly(") >= 2 and "body: body(" not in js)
