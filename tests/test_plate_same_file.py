@@ -1,7 +1,8 @@
 """The build plate was said to be empty, and "Don't show again" is on: that holds until something is printed, also when it is the same file
 once more. PixxelSpool sends prints without an id of their own, so the printer calls both the same."""
 from helper import Clock, Queue, done, ok
-from filament_tool import planned
+from filament_tool import logic, planned
+from filament_tool.api import printfiles
 
 rig = Queue()
 planned.time = clock = Clock(running=True)
@@ -52,5 +53,26 @@ P.update(gcode_state="FINISH")
 rig.online()
 rig.look()
 ok("printed out of sight: asked again", not planned.said_empty("p2") and not silent())
+
+# a start window stands open, its hook "the build plate is empty" is set
+def start(mark) -> str:
+    try:
+        printfiles.send_print(rig.file, {"printer": "p2", "plate": 1, "slots": {"1": 0}, "mark": mark})
+    except logic.InventoryError as e:
+        return str(e)
+    rig.control.start_pending.clear()
+    return ""
+
+
+seen = lambda: printfiles.archive_plan(rig.file)["printers"][0]["mark"]
+said()
+rig.printer._changed()
+mark = seen()
+ok("nothing printed meanwhile: it starts", start(mark) == "" and seen() == mark, seen())
+for s in ("RUNNING", "FINISH"):
+    P.update(gcode_state=s)
+    rig.printer._changed()
+rig.sent.clear()
+ok("the same file was printed meanwhile: it does not", start(mark) == planned.NOT_CLEAR and not rig.sent and seen() != mark, (rig.sent, seen()))
 planned.time = __import__("time")
 done()

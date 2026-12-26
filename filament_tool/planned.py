@@ -69,6 +69,13 @@ def mark(pid: str) -> str:
     return bambu.job(t.snapshot())["task"] if t else ""
 
 
+def window_mark(pid: str) -> str:
+    """The same for a start window that stands open: the same file printed again meanwhile shows as well."""
+    from .live import printers
+    t = printers.get(pid)
+    return f"{mark(pid)}#{getattr(t, 'print_no', 0)}" if t else ""
+
+
 def said_empty(pid: str) -> bool:
     """Nothing was printed on it since the user said, for any planned print, that its build plate is empty."""
     m = mark(pid)
