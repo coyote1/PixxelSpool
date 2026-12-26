@@ -33,7 +33,7 @@ var SET = () => ({}), isEmptyTray = () => false, toast = () => {}, alertBeep = (
 var insights, overview, winFrame = (c, html) => { box = html; throw 0; };
 var TIDY, slotOf = () => null, tidyThere = () => true, tidyMv = () => ({}), tidySave = () => {}, tidyFinished = () => {}, api = () => new Promise((yes) => waits.push(yes));
 var queueUps = [{ step: "wait" }], queueUpRuns = false, drawUps = () => {}, loadArchive = () => {}, qupSend = (u) => { u.stop = () => {}; return Promise.reject(new Error("no")); };
-var lastClimWarn = %(first)s;
+var lastClimWarn = %(first)s, vpData = { on: false }, document;
 %(functions)s
 var rest = async () => { for (let i = 0; i < 20; i++) await null; };
 (async () => {
@@ -62,6 +62,11 @@ var rest = async () => { for (let i = 0; i < 20; i++) await null; };
     const both = [mute(sound("scan")), mute(sound("back"))];
     for (let i = 0; i < 2; i++) { await rest(); wait[i]?.(); } await Promise.all(both); out.muted = cfg.mute.join();
   }
+  // the virtual printer could not be switched on: both of its switches go back
+  {
+    const sw = [{ checked: true }, { checked: true }]; document = { querySelectorAll: () => sw };
+    api = () => Promise.reject(new Error("no")); await saveVp({ on: true }); out.vprinter = sw.map((s) => s.checked).join();
+  }
   // an upload that failed: nothing is on its way any more, so that its x takes the row away instead of stopping it
   await qupRun(); out.failed = queueUps[0].step + " " + queueUps[0].stop;
   // the picture is replaced: the old stream ends and must not start it once more
@@ -81,7 +86,7 @@ climate = (JS / "climate.js").read_text(encoding="utf-8")
 into = re.search(r"^let intoTurn = .*?^\}\)\);$", (JS / "looks.js").read_text(encoding="utf-8"), re.M | re.S)
 code = CODE % {"into": into.group(0) if into else "const saveInto = (key, id, value) => saveSettings({ [key]: { ...SET()[key], [id]: value } });",
                "mute": mute.group(0) if mute else "const mute = (s) => save({ mute: [...cfg.mute, s.dataset.snd] });", "first": re.search(r"let lastClimWarn = (.*?);", climate).group(1), "materials": json.dumps(every), "play": play.replace("encodeURIComponent(p.id)", "1"),
-               "functions": "\n".join(function(*f) for f in (("ams.js", "amsHumLimit"), ("orders.js", "shareList"), ("climate.js", "drawClimWarn"), ("tidy.js", "tidyPut"), ("queueup.js", "qupRun")))}
+               "functions": "\n".join(function(*f) for f in (("ams.js", "amsHumLimit"), ("orders.js", "shareList"), ("climate.js", "drawClimWarn"), ("tidy.js", "tidyPut"), ("queueup.js", "qupRun"), ("printersettings.js", "saveVp")))}
 want = [n for n, ms in LIMITS.items() for _ in ms]
 got = [ams_hum_limit([{"type": m}]) for m in every]
 ok("the server's limit of every material", got == want, [(m, g, w) for m, g, w in zip(every, got, want) if g != w])
@@ -109,6 +114,7 @@ if run:
                              ("a replaced picture does not start itself again", "replaced", "2 0"), ("a broken one does", "broken", "2 1"),
                              ("a failed upload can be removed", "failed", "fail null"),
                              ("two sounds of the clock turned off quickly: both are saved", "muted", "scan,back"),
+                             ("the virtual printer was not switched on: its switches go back", "vprinter", "false,false"),
                              ("two sensors chosen quickly: both are saved", "sensors", '{"temp":"sensor.a","hum":"sensor.b"}')):
         ok(name, got.get(key) == value, got or r.stderr)
 
