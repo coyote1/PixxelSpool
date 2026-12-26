@@ -50,7 +50,8 @@ async function refresh() {
   syncPanelSpool(); pageLoad();
   if ($("#usedtool")?.classList.contains("open")) loadUsedUp();   // a spool put back leaves the used-up list right away
   let resume = null;
-  try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep"); } catch (e) {}
+  // (not while the setup is open: every refresh comes by here, and a page loaded again afterwards would start over)
+  if (!wiz.open) try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep"); } catch (e) {}
   if ((resume !== null || overview.settings?.setup_done === false) && !wiz.open) openWizard(+resume || 0);
   if (first && !wiz.open) langBack();
   followLang();
