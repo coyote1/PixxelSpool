@@ -101,6 +101,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Spool taken out while PixxelSpool did not see it:** its prints stay booked on it.
 - **Weighed while the printer was out of reach:** part of the finished print no longer comes off a second time.
 - **PixxelScale:** after you delete spools or reset the storage, its weight no longer lands on a different, new spool.
+- **Deleting a spool while it prints:** the print is no longer booked on the next new spool.
 - **Electricity of a print** and the question about the leftovers are no longer lost when the database is briefly locked at the end of a print.
 - **A slow server:** the start screen stays until the spools are there, and pages show quiet shapes instead of nothing while they load for the first time.
 - **The same color twice in an order** (with spool and as a refill, or one of them free): the shopping list now waits for all of them.
