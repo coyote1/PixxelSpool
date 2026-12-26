@@ -311,8 +311,10 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
     if not (subs or phones) or kind not in kinds():
         return
     # names of prints and printers stay as they are, also when one is a word of the app ("Lamp", "Box")
-    plain = kind in ("print", "printer", "takeoff") and not title.startswith(("Button at", "Planned print not")) or key.startswith("plancheck:")
-    names = [a for a in args or [] if isinstance(a, str) and re.search(r"[^\d\s.,–-]", a)] if plain and kind != "printer" else []
+    plain, whole = kind in ("print", "printer", "takeoff"), args or []
+    if args and (title.startswith(("Button at", "Planned print not")) or key.startswith(("plancheck:", "planneddry:"))):      # first the name, then why
+        plain, whole, args = True, args[:1], [args[0], *(_tr(a) if isinstance(a, str) else a for a in args[1:])]
+    names = [a for a in whole if isinstance(a, str) and re.search(r"[^\d\s.,–-]", a)] if plain and kind != "printer" else []
     try:
         text = _tr(title).format(*[f"\1{names.index(a)}\1" if a in names else a for a in (args or [])]) if plain else _tr(title).format(*[_day(a) if isinstance(a, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", a) else _tr(a) if isinstance(a, str) else a
                                    for a in (args or [])])
