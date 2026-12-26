@@ -781,7 +781,7 @@ document.addEventListener("drop", (e) => {
   const target = (x, y) => document.elementFromPoint(x, y)?.closest?.(".slot[data-slot], .shelf[data-slot]");
   const roll = () => {      // near the upper or lower edge the page scrolls along, as with the mouse
     if (!ghost) return;
-    const a = $("header").offsetHeight + 50, b = innerHeight - (tabbarOn() ? 170 : 60), v = ey < a ? ey - a : ey > b ? ey - b : 0;
+    const a = $("header").offsetHeight + 40, b = ($("#sortbar.low:not([hidden])")?.offsetTop || innerHeight - (tabbarOn() ? 140 : 36)) - 24, d = ey - y0, v = ey < a && d < -14 ? ey - a : ey > b && d > 14 ? ey - b : 0;      // a spool lifted close to the edge waits until the finger goes there
     if (v) scrollBy({ top: Math.max(-14, Math.min(14, v / 4)), behavior: "instant" });
     requestAnimationFrame(roll);
   };
