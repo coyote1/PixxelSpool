@@ -363,10 +363,9 @@ def plan(entries: list, printers: list) -> dict:
             p = min(online, key=lambda x: (free[x["id"]], printers.index(x)))
             start = free[p["id"]]
             free[p["id"]] = start + minutes
+            nxt.setdefault(p["id"], e["id"])        # every copy: the second one is what comes next on another printer
             if k == 0:
                 info.update(start_in=round(start), printer_now=p["id"])
-                if p["id"] not in nxt:
-                    nxt[p["id"]] = e["id"]
             info["end_in"] = round(start + minutes)
     pout = {p["id"]: {"next": nxt.get(p["id"]), "free_in": round(free.get(p["id"], 0)) if p.get("online") else None,
                       "idle_in": round(idle.get(p["id"], 0)) if p.get("online") else None,
@@ -375,6 +374,7 @@ def plan(entries: list, printers: list) -> dict:
     # is unknown (just reconnected, nothing reported yet)
     known = {p["id"]: p.get("known", True) for p in printers}
     for pid, v in pout.items():
-        if v["next"] is not None and not v["busy"] and known.get(pid) and out[v["next"]]["start_in"] == 0:
+        v["ready"] = bool(v["next"] is not None and not v["busy"] and known.get(pid))
+        if v["ready"] and out[v["next"]]["printer_now"] == pid:     # the entry names the printer of its first copy
             out[v["next"]]["ready"] = pid
     return {"entries": out, "printers": pout}

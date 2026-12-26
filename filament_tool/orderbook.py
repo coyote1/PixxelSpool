@@ -156,7 +156,7 @@ def _goods_only(o: dict) -> bool:
 
 def running_goods(st: dict) -> list:
     """Orders without filament still on the way, for "Running orders": no day of arrival yet (credits due on a day
-    that is only estimated do not count as one), not older than RUNNING_GOODS_DAYS (older ones from before this
+    that is only estimated do not count as one: that of an invoice, also once its credits were corrected), not older than RUNNING_GOODS_DAYS (older ones from before this
     existed would all show up at once), not the rewards and coupons from the credit history (they have no invoice)."""
     today = datetime.now().date()
     since, since_inv = ((today - timedelta(days=n)).isoformat() for n in (RUNNING_GOODS_DAYS, RUNNING_INVOICE_DAYS))
@@ -164,7 +164,7 @@ def running_goods(st: dict) -> list:
     for o in st.get("orders") or []:
         if not isinstance(o, dict) or not _goods_only(o) or (o.get("imported") and not o.get("invoice")) or o.get("arrived"):
             continue
-        if o.get("credits_due") and not o.get("credits_estimated"):
+        if o.get("credits_due") and not o.get("credits_estimated") and not o.get("imported"):
             continue
         if str(o.get("date") or "")[:10] < (since_inv if o.get("imported") else since) or not (o.get("name") or o.get("goods") or o.get("subtotal")):
             continue
