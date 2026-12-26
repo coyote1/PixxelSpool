@@ -56,7 +56,7 @@ async function queueAdd(meta, o = {}) {
         en && plates.length > 1 ? detRow(L("Plate"), esc(L("Plate {0}", st.plate))) : "",
       ])}
       ${many ? platePick(meta.sha, plates, on) : ""}
-      ${!prs.length && same.length ? `<p class="sub dnote warnc">${esc(L("Sliced for a {0} mm nozzle", nozTxt))}: ${esc(L("None of your printers has this nozzle, neither on it nor in its hotend rack."))}</p>`
+      ${!prs.length && same.length ? `<p class="sub dnote warnc">${esc(L("Sliced for a {0} mm nozzle", nozTxt))}. ${esc(L("None of your printers has this nozzle, neither on it nor in its hotend rack."))}</p>`
         : !prs.length && (queueData?.printers || []).length ? `<p class="sub dnote warnc">${esc(L("None of your printers is the model this file was sliced for ({0}).", String(meta.model || "").replace(/^Bambu Lab /, "")))}</p>` : ""}`;
   };
   const okBtn = dlg.querySelector("[data-dok]"), say = () => { if (many) okBtn.textContent = on.size > 1 ? L("Add {0} plates", on.size) : L("Add to queue"); };

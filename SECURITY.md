@@ -7,7 +7,7 @@
 Only the newest release (alpha or beta) gets security fixes. Please update before reporting.
 
 Security fixes are released as versions with a "Security" part in the changelog. On the Raspberry Pi they are
-installed automatically (Options › About › Updates, on by default); the Windows and Mac app show a notification.
+installed automatically (Options › About › Update settings, on by default); the Windows and Mac app show a notification.
 Security updates of the Python packages (found by Dependabot) are tested, released and rolled out the same way.
 
 ## Reporting a vulnerability
@@ -33,7 +33,7 @@ published with credit to you, if you like.
 Sicherheitskorrekturen gibt es nur für die neueste Version (Alpha oder Beta). Bitte vor einer Meldung aktualisieren.
 
 Sicherheitskorrekturen erscheinen als Versionen mit einem Abschnitt „Security“ im Changelog. Auf dem Raspberry Pi
-werden sie automatisch installiert (Optionen › Über PixxelSpool › Updates, ab Werk an); die Windows- und Mac-App
+werden sie automatisch installiert (Optionen › Über › Update-Einstellungen, ab Werk an); die Windows- und Mac-App
 zeigen eine Benachrichtigung. Sicherheitsupdates der Python-Pakete (von Dependabot gefunden) werden genauso
 getestet, veröffentlicht und verteilt.
 

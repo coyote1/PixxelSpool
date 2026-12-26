@@ -1573,7 +1573,7 @@ class BambuThread(threading.Thread):
                 if (nozzle_choice(self.snapshot().get("print") or {}, model_name(self._serial or "")) or {}).get("now") == want:
                     return r
             if r["ok"]:
-                raise ValueError("The printer did not take the change over. Set the nozzle on its screen.")
+                raise ValueError("The printer did not apply the change. Set the nozzle on its screen.")
             return r
         if action == "calibrate":
             steps, can = a.get("steps"), calib_steps(p, model_name(self._serial or ""))
@@ -1836,7 +1836,7 @@ class BambuThread(threading.Thread):
                 continue
             if not any(x["cali_idx"] == idx for x in now) if delete else any(x["name"] == name and abs(x["k"] - k) < .0006 for x in now):
                 return old or {}
-        raise unread or ValueError("The printer did not take the change over")
+        raise unread or ValueError("The printer did not apply the change")
 
     @staticmethod
     def refusal(r: dict) -> Exception:

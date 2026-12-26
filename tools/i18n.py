@@ -26,6 +26,8 @@ STATIC = ROOT / "static"
 
 # Texts that are not literals in the code (values from the database or the printer)
 EXTRA = [
+    # bambu.py: a slot of the AMS, in Spanish another word than a slot of the storage
+    "AMS {0} · Slot {1}", "{0} · AMS {1} · Slot {2}",
     # db.py: the disk is full
     "There is no disk space left. Please free some space on the device PixxelSpool runs on.",
     "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder.",
@@ -194,11 +196,11 @@ EXTRA = [
 SKIP = {"by", "pixxelhoff", "%", "%s", "+", ",", "0", "19,99", "192.168.1.50", "2-digit", "55", "8", "ABS", "ACS ACR122U", "ACS ACR1252U",
         "ACS ACR1552U", "Abhängigkeiten ließen sich nicht installieren: ", "Anmeldung fehlgeschlagen: ", "Bambu Lab", "DE",
         "Deutsch", "EN", "ES", "English", "Español", "FR", "Français", "NL", "Nederlands", "FTP", "FTPS", "Filament-Check", "HA", "HA …",
-        "HID Omnikey 5022 / 5427 CK", "HIPS", "High Flow", "Home Assistant", "Hotend-Rack", "Identiv uTrust 3700 F", "NFC",
-        "PA", "PC", "PETG", "PLA", "PLA+", "PN532 NFC Modul V3", "PVA", "Pi", "PixxelSpool", "Rack {0}",
-        "Raspberry Pi", "Refill", "SL-123", "Server nicht erreichbar (", "Sport", 
+        "HID Omnikey 5022 / 5427 CK", "HIPS", "High Flow", "Home Assistant", "Identiv uTrust 3700 F", "NFC",
+        "PA", "PC", "PETG", "PLA", "PLA+", "PN532 NFC Modul V3", "PVA", "Pi", "PixxelSpool",
+        "Raspberry Pi", "SL-123", "Server nicht erreichbar (", "Sport",
         "Sunlu", "TPU", "Tag {0}", "Turbo", "Waveshare PN532 NFC HAT", "by pixxelhoff", "elSpool",
-        "git: ", "git: {0}", "http://192.168.1.100:8123", "https://…", "import", "numeric", "pixxelspool", "reset", "short",
+        "git: ", "git: {0}", "http://192.168.1.100:8123", "https://…", "numeric", "pixxelspool", "short",
         "xx", "×", "–", "…", "−", "?",}
 
 STR = r'"((?:[^"\\]|\\.)*)"'
@@ -345,6 +347,8 @@ def main():
         missing = sorted(k for k in keys if not data.get(k))
         extra = sorted(k for k in data if k not in keys)
         ph = sorted(k for k, v in data.items() if v and sorted(re.findall(r"\{\d\}", k)) != sorted(re.findall(r"\{\d\}", v)))
+        # French: a hard space before ; : ! ? % and inside « », so that the sign never stands alone in the next line, and ’ instead of '
+        typo = sorted(k for k, v in data.items() if v and re.search(r" [;:!?%»]|« |\w'\w", v)) if f.stem == "fr" else []
         print(f"{f.name}: {len(keys) - len(missing)}/{len(keys)} translated")
         for k in missing:
             print("  missing:    ", k)
@@ -352,7 +356,9 @@ def main():
             print("  unused:     ", k)
         for k in ph:
             print("  placeholder:", k)
-        bad += len(missing) + len(ph)
+        for k in typo:
+            print("  hard space or ’ missing:", k)
+        bad += len(missing) + len(ph) + len(typo)
     sys.exit(1 if bad else 0)
 
 

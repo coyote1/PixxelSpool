@@ -67,7 +67,7 @@
 .reprintdlg h3.rpname:hover::after { background: var(--ink); }
 .badc { color: var(--bad); }
 /* shopping list: "Refill" always takes the same room (also where the color has no refill), so "Shop" and "Refill" line up row by row */
-ul.shop li > :is(button.rfl, .rflgap) { flex: none; box-sizing: border-box; min-width: 78px; justify-content: center; text-align: center; }
+ul.shop li > :is(button.rfl, .rflgap) { flex: none; box-sizing: border-box; min-width: 96px; justify-content: center; text-align: center; }
 ul.shop li > .rflgap { display: inline-block; }
 /* Highlight locked slots, none locked yet: what locking is and the three ways to do it, as cards */
 .dlg.askdlg.simple.lockhelp { width: min(420px, 100%); }

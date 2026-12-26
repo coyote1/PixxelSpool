@@ -24,7 +24,7 @@ for NAME in pixxelspool-reader pixxelspool-reader-esp32 pixxelspool-reader-bt pi
   BIN=$(find "$ESPHOME_DATA_DIR/build/$NAME" -name firmware.factory.bin | head -1)
   [ -n "$BIN" ] || { echo "firmware.factory.bin for $NAME not found"; exit 1; }
   cp "$BIN" "web/out/$NAME.factory.bin"
-  # #129: the image a reader fetches itself over Wi-Fi (PixxelSpool › Options › NFC reader › Update over Wi-Fi)
+  # #129: the image a reader fetches itself over Wi-Fi (PixxelSpool › Options › Devices and connections › NFC reader › Update over Wi-Fi)
   OTA=$(find "$ESPHOME_DATA_DIR/build/$NAME" -name firmware.ota.bin | head -1)
   [ -n "$OTA" ] || { echo "firmware.ota.bin for $NAME not found"; exit 1; }
   cp "$OTA" "web/out/$NAME.ota.bin"

@@ -7,14 +7,14 @@ const T = {   // en: [de, es, fr, nl]
   "PixxelSpool does not answer": ["PixxelSpool antwortet nicht", "PixxelSpool no responde", "PixxelSpool ne répond pas", "PixxelSpool antwoordt niet"],
   "Is it running, and is the address still right? The device keeps trying.": ["Läuft es, und stimmt die Adresse noch? Das Gerät versucht es weiter.", "¿Está en marcha y la dirección sigue siendo correcta? El dispositivo lo sigue intentando.", "Est-il allumé, et l'adresse est-elle toujours bonne ? L'appareil continue d'essayer.", "Draait het, en klopt het adres nog? Het apparaat blijft het proberen."],
   "Open PixxelSpool": ["PixxelSpool öffnen", "Abrir PixxelSpool", "Ouvrir PixxelSpool", "PixxelSpool openen"],
-  "Pair with PixxelSpool": ["Mit PixxelSpool koppeln", "Vincular con PixxelSpool", "Associer à PixxelSpool", "Met PixxelSpool koppelen"],
-  "Pair again": ["Neu koppeln", "Vincular de nuevo", "Associer de nouveau", "Opnieuw koppelen"],
-  "The easy way: in PixxelSpool, open Options › NFC reader › Pair a device. It finds this device by itself.": ["Am einfachsten: Öffne in PixxelSpool Optionen › NFC-Leser › Gerät koppeln. Es findet dieses Gerät von selbst.", "Lo más fácil: en PixxelSpool, abre Opciones › Lector NFC › Vincular un dispositivo. Encuentra este dispositivo solo.", "Le plus simple : dans PixxelSpool, ouvre Options › Lecteur NFC › Associer un appareil. Il trouve cet appareil tout seul.", "Het makkelijkst: open in PixxelSpool Opties › NFC-lezer › Apparaat koppelen. Het vindt dit apparaat vanzelf."],
+  "Pair with PixxelSpool": ["Mit PixxelSpool koppeln", "Emparejar con PixxelSpool", "Appairer avec PixxelSpool", "Met PixxelSpool koppelen"],
+  "Pair again": ["Neu koppeln", "Emparejar de nuevo", "Appairer à nouveau", "Opnieuw koppelen"],
+  "The easy way: in PixxelSpool, open Options › Devices and connections › NFC reader › Pair a device. It finds this device by itself.": ["Am einfachsten: Öffne in PixxelSpool Optionen › Geräte und Verbindungen › NFC-Leser › Gerät koppeln. Es findet dieses Gerät von selbst.", "Lo más fácil: en PixxelSpool, abre Opciones › Dispositivos y conexiones › Lector NFC › Emparejar un dispositivo. Encuentra este dispositivo solo.", "Le plus simple : dans PixxelSpool, ouvre Options › Appareils et connexions › Lecteur NFC › Appairer un appareil. Il trouve cet appareil tout seul.", "Het makkelijkst: open in PixxelSpool Opties › Apparaten en verbindingen › NFC-lezer › Apparaat koppelen. Het vindt dit apparaat vanzelf."],
   "Or enter both here:": ["Oder gib beides hier ein:", "O introduce ambos aquí:", "Ou saisis les deux ici :", "Of vul beide hier in:"],
   "Address of PixxelSpool": ["Adresse von PixxelSpool", "Dirección de PixxelSpool", "Adresse de PixxelSpool", "Adres van PixxelSpool"],
-  "Pairing code": ["Kopplungscode", "Código de vinculación", "Code d'association", "Koppelcode"],
-  "Pair": ["Koppeln", "Vincular", "Associer", "Koppelen"],
-  "Pairing …": ["Kopple …", "Vinculando …", "Association …", "Koppelen …"],
+  "Pairing code": ["Kopplungscode", "Código de emparejamiento", "Code d'appairage", "Koppelcode"],
+  "Pair": ["Koppeln", "Emparejar", "Appairer", "Koppelen"],
+  "Pairing …": ["Kopple …", "Emparejando …", "Appairage …", "Koppelen …"],
   "Enter the address first.": ["Gib zuerst die Adresse ein.", "Introduce primero la dirección.", "Saisis d'abord l'adresse.", "Vul eerst het adres in."],
   "The code has 6 digits.": ["Der Code hat 6 Ziffern.", "El código tiene 6 cifras.", "Le code a 6 chiffres.", "De code heeft 6 cijfers."],
   "Wrong code, or it has run out. Make a new one in PixxelSpool.": ["Falscher Code, oder er ist abgelaufen. Erzeug in PixxelSpool einen neuen.", "Código incorrecto o caducado. Crea uno nuevo en PixxelSpool.", "Code incorrect ou expiré. Crée-en un nouveau dans PixxelSpool.", "Verkeerde code, of hij is verlopen. Maak een nieuwe in PixxelSpool."],
@@ -107,7 +107,7 @@ function build() {
   document.title = scale ? "PixxelScale neo" : `PixxelSpool ${t("NFC reader")}`;
   $("esp-app").innerHTML = `<header><b translate="no">Pi<span class="xx"><i>x</i><i>x</i></span>el${scale ? "Scale neo" : "Spool"}<small id="name"></small></b></header>
   <section id="state"><div class="state"><svg viewBox="0 0 24 24" aria-hidden="true"></svg><div role="status"><h2></h2><span class="sub"></span></div><a class="btn" id="open" target="_blank" rel="noopener">${t("Open PixxelSpool")}</a></div></section>
-  <section id="pair"><details><summary></summary><p class="sub">${t("The easy way: in PixxelSpool, open Options › NFC reader › Pair a device. It finds this device by itself.")}</p>
+  <section id="pair"><details><summary></summary><p class="sub">${t("The easy way: in PixxelSpool, open Options › Devices and connections › NFC reader › Pair a device. It finds this device by itself.")}</p>
     <p class="sub">${t("Or enter both here:")}</p><form novalidate><label class="f">1. ${t("Address of PixxelSpool")}<input id="addr" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="80" placeholder="http://192.168.1.20:8000"></label>
     <label class="f">2. ${t("Pairing code")}<input id="code" inputmode="numeric" autocomplete="off" maxlength="7" placeholder="000000"></label><button class="go">${t("Pair")}</button><p class="msg" role="status"></p></form></details></section>
   ${scale ? `<section id="scale"><h2>${t("Scale")}</h2><div class="big"><span id="g">–</span><small>g</small></div><p class="sub" id="gs"></p>

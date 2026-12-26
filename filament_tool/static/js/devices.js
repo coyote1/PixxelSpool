@@ -11,7 +11,7 @@ async function loadBambuCfg() {
 function bbState(p) {
   const st = p.state || {}, d = String(st.detail || "");
   if (!p.on) return { k: "none", t: L("Not in use") };
-  if (st.status === "connected") return { k: "ok", t: L("Connected") };
+  if (st.status === "connected") return { k: "ok", t: L("Printer connected") };
   if (st.status !== "error" && !st.offline) return { k: "wait", t: L("Connecting …") };
   if (st.offline) return { k: "off", t: L("Not reachable"), again: true, help: [st.seen ? L("last seen {0}", seenAt(st.seen)) : "",
     L("Is it switched on? Then PixxelSpool connects by itself."),

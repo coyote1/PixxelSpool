@@ -89,7 +89,7 @@ t.raw["print"]["gcode_state"] = "RUNNING"
 ok("not while it prints", wrong(name="a", k=.02) and wrong("kdel", cali_idx=4))
 
 t, sent = a1_with(takes=False)
-ok("told when nothing changed", said(lambda: do(t, "kset", name="a", k=.02)) == "The printer did not take the change over")
+ok("told when nothing changed", said(lambda: do(t, "kset", name="a", k=.02)) == "The printer did not apply the change")
 t, sent = a1_with(raw=h2c())
 ok("H2C: not here", wrong(name="a", k=.02) and wrong("kdel", cali_idx=3))
 ok("H2C: not below it either", bool(said(t.k_change, "GFA00", 3, "", 0, True)) and not sent)

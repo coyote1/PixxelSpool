@@ -172,12 +172,12 @@ async function scaleLearned(id) {
   const says = (f) => Math.abs(100 / f - 100) < .5 ? L("As much as in the print file") : f > 1 ? L("{0} % less than in the print file", pct(f)) : L("{0} % more than in the print file", pct(f));
   const rows = y.lines.map((l) => detRow(esc(l.brand && !l.line.startsWith(l.brand) ? `${l.brand} ${l.line}` : l.line),
     l.factor ? esc(says(l.factor)) : `<span class="sub">${esc(L("still learning: {0} of {1}", gkg(Math.min(l.grams, y.need)), gkg(y.need)))}</span>`));
-  const state = ch.state === "off" ? scaleOffText(ch) : ch.state === "ok" ? L("It is right: checked on {0} empty spools.", ch.n) : ch.state === "line" ? L("The empty spool of {0} weighs something else than in your data.", ch.name)
+  const state = ch.state === "off" ? scaleOffText(ch) : ch.state === "ok" ? L("It is right: checked on {0} empty spools.", ch.n) : ch.state === "line" ? L("The empty spool of {0} does not weigh what your data says.", ch.name)
     : L("{0} of {1} empty spools so far.", Math.min(ch.n, ch.need), ch.need);
   const sh = ordSheet(L("What it has learned"), "", `<div class="wgtop"><img src="static/neo.webp" width="499" height="640" alt=""><div><b>${esc(c.name)}</b><span class="sub">${esc(scalePlace(c))}</span></div></div>
       <h4>${L("Is the scale right?")}</h4><p class="sub">${esc(L("What an empty spool weighs is known. Hang your empty spools on the scale before you mark them as empty, then PixxelSpool notices when it has to be calibrated again."))}</p>
       <p class="learnnow${ch.state === "off" ? " bad" : ""}">${esc(state)}</p>
-      <h4>${L("What is really used")}</h4><p class="sub">${esc(L("PixxelSpool compares what a spool weighs less after printing with the amounts in the print files. That makes what is left more accurate between two weighings."))}</p>
+      <h4>${L("What is really used")}</h4><p class="sub">${esc(L("PixxelSpool compares how much lighter a spool is after printing with the amounts in the print files. That makes what is left more accurate between two weighings."))}</p>
       ${rows.length ? detList(rows) : `<p class="sub">${esc(L("Nothing yet. Weigh a spool now and then while you use it up."))}</p>`}
       <div class="optcard wgopt"><label class="optrow"><span>${esc(L("Use it to work out the usage"))}<small>${esc(L("Off: the amounts of the print files count as they are."))}</small></span><span class="tgl"><input type="checkbox" role="switch" data-learnon${y.on ? " checked" : ""}><span class="tglui" aria-hidden="true"></span></span></label></div>`,
     `${ch.state === "off" ? `<button data-learncal>${L("Calibrate")}</button>` : ""}<span class="grow"></span><button class="primary" data-ox>${L("Done")}</button>`, "scaledlg scalelearn");

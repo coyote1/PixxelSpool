@@ -4,7 +4,7 @@
 # Build and flash:   esphome run pixxelspool-reader.yaml
 # Browser install:   see README.md (ESP Web Tools, Wi-Fi is set over the cable with Improv).
 # Pairing:           open the reader's page (http://<reader-ip>/), enter the PixxelSpool address and the
-#                    6-digit code from PixxelSpool (Options > NFC reader > Pair a device).
+#                    6-digit code from PixxelSpool (Options > Devices and connections > NFC reader > Pair a device).
 #
 # What it talks to PixxelSpool (all JSON over HTTP, token as "Authorization: Bearer ..."):
 #   POST /api/wreader/pair   {"code","fw","hw","dev"}           -> {"token","name"}   ("dev": its name in the network)
@@ -135,7 +135,7 @@ globals:
     initial_value: "0"
   - id: auth_header      # storage for the header value (the request keeps a pointer to it)
     type: std::string
-  - id: sleep_min        # 0 = never sleep (set per reader in PixxelSpool: Options › NFC reader)
+  - id: sleep_min        # 0 = never sleep (set per reader in PixxelSpool: Options › Devices and connections › NFC reader)
     type: int
     restore_value: true
     initial_value: "${sleep_default}"
@@ -218,7 +218,7 @@ text:
           id: show_state
           why: ""
 
-# #105: the sleep time can be set here and in PixxelSpool (Options > NFC reader); the newer change wins
+# #105: the sleep time can be set here and in PixxelSpool (Options > Devices and connections > NFC reader); the newer change wins
 select:
   - platform: template
     id: sleep_select

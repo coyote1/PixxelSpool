@@ -75,7 +75,7 @@ starten zur Wunschzeit, und eine Rolle auf der Waage zeigt ihr Gewicht gleich in
   Klick öffnet eine kleine Karte, der Knopf oben klappt die ganze Spalte auf. Am Handy liegt die Leiste unten, über dem
   Menü.
 - **Alles auf einer Karte:** Fortschritt, Restzeit, Kamera, Licht, Temperaturen und das AMS mit Restmenge und
-  Luftfeuchte, dazu Track Switch, Hotend-Rack und Düse, wo der Drucker sie hat. Direkt über dein Heimnetz, ohne Cloud.
+  Luftfeuchte, dazu Track Switch, Hotend-Halter und Düse, wo der Drucker sie hat. Direkt über dein Heimnetz, ohne Cloud.
 - **Live in 3D:** Der laufende Druck wächst Schicht für Schicht in seinen Farben, sobald seine Datei im Druckarchiv liegt.
 - **Kamera:** als großes Bild mit Zoom oder am Computer und Tablet als Bild-in-Bild, das auf jeder Seite vorn bleibt.
 - **Reicht das Filament?** PixxelSpool sagt es vor dem Start und nennt den Platz einer Ersatzrolle.
