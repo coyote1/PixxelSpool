@@ -51,7 +51,7 @@ def sync_printers(reload: str = "") -> None:
             control.cameras.pop(pid, None)
             if live.watch:
                 live.watch.forget(pid)
-            for r in wireless_reader.entries():     # a PixxelScale at its holder stands alone now; a new printer may get the same id
+            for r in wireless_reader.entries():     # a PixxelScale at its holder stands alone now; the same printer added again gets the same id
                 if (r.get("at") or {}).get("printer") == pid:
                     scales.place(r["id"], None)
     for pid in ids:
@@ -278,9 +278,9 @@ def bambu_config_delete(printer: str = ""):
     pid = printer or next(iter(printers), "")
     bambu.delete_printer(pid)
     virtualprinter.refresh()
-    _pimg_path(pid).unlink(missing_ok=True)     # #169: a new printer may get the same id
+    _pimg_path(pid).unlink(missing_ok=True)     # #169: the same printer added again gets the same id
     timelapse.forget(pid)
-    # Q8: ids are used again: its button, its plug and queue entries fixed to it must not pass to the next printer
+    # Q8: its button, its plug and queue entries fixed to it go with it (the same printer added again gets the same id)
     habuttons.remove(pid)
     with settings._lock:
         plugs = dict(settings.load().get("plugs") or {})

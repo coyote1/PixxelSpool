@@ -10,6 +10,7 @@ is merged into one full state (lists of objects are merged by their "id").
 from __future__ import annotations
 
 import copy
+import hashlib
 import itertools
 import json
 import logging
@@ -147,6 +148,36 @@ def public_config() -> dict:
                          for p in _read()]}
 
 
+# Every number a printer ever had -> a fingerprint of its serial number. A number is never given to another printer: Home
+# Assistant knows the printers by it, and a new one would take over the entities and automations of the one deleted. The
+# same printer added again gets its old number back. In a file of its own, because bambu.json goes with the last printer
+# and is replaced by a restored backup.
+IDS = db.DATA_DIR / "printer_ids.json"
+
+
+def _mark(serial) -> str:
+    return hashlib.sha256(str(serial or "").strip().upper().encode()).hexdigest()[:16]
+
+
+def remember_ids(more: Optional[dict] = None) -> dict:
+    """All numbers ever given, written down with those in use now (more: from a backup). Call it before printers go."""
+    was = {k: v for k, v in jsonfile.load(IDS).items() if isinstance(v, str)}
+    now = {**{str(k): v for k, v in (more or {}).items() if isinstance(v, str)}, **was, **{str(p["id"]): _mark(p.get("serial")) for p in _read()}}
+    if now != was:
+        try:
+            jsonfile.save(IDS, now, indent=2)
+        except OSError as e:        # e.g. no space left: the printer can go all the same
+            log.warning("Numbers of the printers not saved: %s", e)
+    return now
+
+
+def _new_id(serial: str) -> str:
+    ids, here = remember_ids(), {p["id"] for p in _read()}
+    back = [k for k, v in ids.items() if v == _mark(serial) and k not in here]
+    # above the highest, never into a gap: that is a printer deleted before the numbers were written down
+    return back[-1] if back else f"p{max([int(k[1:]) for k in ids if re.fullmatch(r'p[0-9]{1,9}', k)], default=0) + 1}"
+
+
 def _clean(ip: str, serial: str, code: str) -> tuple:
     ip = (ip or "").strip()
     serial = (serial or "").strip().upper()
@@ -186,12 +217,10 @@ def save_printer(pid: Optional[str], name: str, ip: str, serial: str, code: Opti
                 if p["id"] == pid:
                     p.update(name=name, ip=ip, serial=serial, code=code)
         else:
-            n = 1
-            while any(p["id"] == f"p{n}" for p in cur):
-                n += 1
-            pid = f"p{n}"
+            pid = _new_id(serial)
             cur.append({"id": pid, "name": name, "ip": ip, "serial": serial, "code": code, "on": True})
         _write(cur)
+        remember_ids()
     return {"id": pid, "summary": summary}
 
 
@@ -206,6 +235,7 @@ def set_on(pid: str, on: bool) -> None:
 
 def delete_printer(pid: str) -> None:
     with _cfg_lock:
+        remember_ids()
         cur = [p for p in _read() if p["id"] != pid]
         if cur:
             _write(cur)

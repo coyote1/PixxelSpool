@@ -75,7 +75,7 @@ class Watch:
         conn.execute("DELETE FROM energy_idle WHERE printer = ?", (pid,))
         for r in conn.execute("SELECT * FROM dryings WHERE pid = ? AND ended IS NULL", (pid,)).fetchall():
             self._end(conn, r, r["seen"])
-        conn.execute("UPDATE dryings SET pid = '' WHERE pid = ?", (pid,))      # a new printer may get the same id
+        conn.execute("UPDATE dryings SET pid = '' WHERE pid = ?", (pid,))      # the same printer added again gets the same id
 
     def anew(self) -> None:
         """A backup was restored, see watcher.Watcher.anew."""
