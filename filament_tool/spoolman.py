@@ -12,6 +12,7 @@ again skips it. Nothing is ever written to Spoolman.
 from __future__ import annotations
 
 import csv
+import http.client
 import io
 import json
 import math
@@ -85,6 +86,9 @@ def fetch(url: str) -> tuple:
             data = _get(base + "/api/v1/spool?allow_archived=true")
         except (urllib.error.URLError, OSError, ValueError) as e:
             last = e
+            continue
+        except (http.client.HTTPException, RecursionError):     # another service on that port, or an answer nested without end
+            last = ValueError()
             continue
         if not isinstance(data, list):
             last = ValueError()
@@ -197,7 +201,7 @@ def _extra(v) -> dict:
         if isinstance(raw, str):
             try:
                 val = json.loads(raw)
-            except ValueError:
+            except (ValueError, RecursionError):
                 val = raw
         if val in (None, "", [], {}):
             continue
