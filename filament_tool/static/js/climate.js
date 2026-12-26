@@ -181,13 +181,13 @@ function climChip(key) {
   const warn = c.hum != null && c.hum >= c.max_hum;
   return ` <span class="climchip ${warn ? "warn" : ""}">${c.temp != null ? fmtT1(c.temp) : ""}${c.temp != null && c.hum != null ? " · " : ""}${c.hum != null ? fmt1(c.hum) + " %" : ""}</span>`;
 }
-let lastClimWarn = "";
+let lastClimWarn = [];
 // humidity too high in a storage: a beep and a short message when it starts (the hint itself is a chip under "Today")
 function drawClimWarn() {
   const cl = overview?.ha?.climate || {};
   const bad = CABS().filter((c) => cl[c.key]?.hum != null && cl[c.key].hum >= cl[c.key].max_hum);
-  const sig = bad.map((c) => c.key).join();
-  if (sig && sig !== lastClimWarn) { alertBeep(); toast(L("Humidity in storage too high")); }
+  const sig = bad.map((c) => c.key);      // a sound for a storage that is new here, not when one of them is fine again
+  if (sig.some((k) => !lastClimWarn.includes(k))) { alertBeep(); toast(L("Humidity in storage too high")); }
   lastClimWarn = sig;
 }
 async function loadClimate() {
@@ -243,8 +243,8 @@ function climSvg(c, W = 600, small = false) {      // small: only the curve with
   const grid = [lo, Math.round((lo + hi) / 2), hi].map((v) => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" class="cg"/><text x="${pl - 4}" y="${y(v) + 4}" class="ct" text-anchor="end">${v}</text>`).join("");
   const days = [], step = climDays <= 1 ? 6 * 3600 : 86400 * Math.ceil(climDays / 7);
   for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) {
-    const d = new Date(t * 1000);   // timestamps are local time stored as if UTC
-    const lab = climDays <= 1 ? `${String(d.getUTCHours()).padStart(2, "0")}:00` : `${d.getUTCDate()}.${d.getUTCMonth() + 1}.`;
+    const u = new Date(t * 1000), d = new Date(u.getUTCFullYear(), u.getUTCMonth(), u.getUTCDate(), u.getUTCHours());   // timestamps are local time stored as if UTC
+    const lab = climDays <= 1 ? fmtTime(d) : fmtDayShort(d);
     // #140: a label that does not fit between the axis numbers and the right edge is left out (it ran into the "25" of the axis)
     const xt = x(t), half = lab.length * 3.3;
     if (xt - half < pl - 2 || xt + half > W) continue;

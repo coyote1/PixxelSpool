@@ -160,7 +160,8 @@ function scaleWeighing(id) {
   w.onchange = async (e) => {
     const x = e.target.closest("[data-wgset]"); if (!x) return;
     const k = x.dataset.wgset, num = x.matches("select"), v = num ? +x.value : x.checked;
-    try { await api(`api/wreader/${id}`, { method: "PATCH", body: { [k]: v } }); } catch (err) { toast(tr(err.message)); if (!num) x.checked = !v; return; }
+    try { await api(`api/wreader/${id}`, { method: "PATCH", body: { [k]: v } }); } catch (err) { toast(tr(err.message)); if (num) x.value = x._was ?? x.querySelector("[selected]")?.value; else x.checked = !v; return; }
+    if (num) x._was = x.value;
     await refresh();
   };
 }

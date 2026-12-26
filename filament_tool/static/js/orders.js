@@ -613,7 +613,8 @@ function drawDelivery() {
 // #79: the shopping list as text, to copy or send to someone who orders for you
 function shareList() {
   const sh = insights?.shopping || {}, open = (sh.noted || []).filter((p) => p.state !== "ordered" && p.state !== "soldout");
-  const lines = [...open.map((p) => ({ p, n: p.qty || 1 })), ...(sh.below_min || []).filter((p) => !open.some((x) => x.id === p.id)).map((p) => ({ p, n: p.need || 1 }))];
+  const need = (id) => (sh.below_min || []).find((p) => p.id === id)?.need || 0;      // still missing after what is noted: on top of it, as in the heading
+  const lines = [...open.map((p) => ({ p, n: (p.qty || 1) + need(p.id) })), ...(sh.below_min || []).filter((p) => !open.some((x) => x.id === p.id)).map((p) => ({ p, n: p.need || 1 }))];
   const txt = [L("Shopping list ({0})", dateShort(todayIso())), "",
     ...lines.map(({ p, n }) => `${n}× ${p.line} ${cname(p)}${p.bambu_no ? " (" + p.bambu_no + ")" : ""}${p.refill ? " – " + L("Refill") : ""}`), "",
     Lp(lines.reduce((a, x) => a + x.n, 0), "{0} spool in total", "{0} spools in total")].join("\n");
@@ -877,7 +878,10 @@ function drawInsights() {
     catch (e) { toast(tr(e.message)); }
   }));
   const sb = se.querySelector("[data-share]"); if (sb) sb.onclick = () => shareList();
-  both("[data-state]").forEach((sel) => (sel.onchange = async () => { await entry(+sel.dataset.state, () => ({ state: sel.value }), sel); if (sel.value === "ordered") spaceInfo(); }));
+  both("[data-state]").forEach((sel) => (sel.onchange = async () => {
+    const v = sel.value;      // not saved: what is stored shows again
+    if (!await entry(+sel.dataset.state, () => ({ state: v }), sel)) sel.value = sel.querySelector("[selected]")?.value ?? ""; else if (v === "ordered") spaceInfo();
+  }));
   both("[data-refill]").forEach((b) => (b.onclick = () => entry(+b.dataset.refill, (x) => ({ refill: !x.refill }), b)));
   // #56: below the minimum: put the missing number on the list in one go (on top of what is already noted)
   se.querySelectorAll("[data-uphide]").forEach((b) => (b.onclick = async () => {   // until a spool of the color is used up again
