@@ -201,6 +201,7 @@ def print_usage(print_id: int, payload: dict = Body()):
     if r and r["task"]:     # a cancelled print (or one with skipped objects) asked for its amounts: answered
         for k in ("failed:", "skip:"):
             notices.hide_key(k + str(r["task"]).split("|", 1)[0])
+    broadcast({"type": "changed"})      # what is left on the spools and "Today" as well
     return {"ok": True}
 
 
@@ -211,6 +212,7 @@ def print_delete(print_id: int):
     with db.session(write=True) as conn:
         if not stats.delete_print(conn, print_id):
             raise logic.InventoryError("Print not found")
+    broadcast({"type": "changed"})
     return {"ok": True}
 
 
@@ -316,4 +318,5 @@ def print_restore(print_id: int):
             row = stats.print_from_backups(print_id)
             if not row or not stats.restore_print(conn, print_id, row):
                 raise logic.InventoryError("Print not found")
+    broadcast({"type": "changed"})
     return {"ok": True}
