@@ -50,7 +50,7 @@
     body.classList.add("cardopen", "cardup"); body.classList.toggle("cardfull", full && id[0] !== "~");
     if (id[0] !== "~") { if (full && pOpen !== id) cam.open = !camOff(); pOpen = id; setPref("pOpen", id); }
     if (X.phone()) { X.lend(id === SR_SPOOL ? $("#panel") : full ? $("#printer") : null); if (full && id !== SR_SPOOL) drawPrinter(); }
-    if (id === SR_SPOOL && was !== id) el.host.scrollTop = 0;
+    if (was !== id) el.host.scrollTop = 0;
     if (was !== id) el.inner.scrollTop = 0;      // on a phone on its side the card itself scrolls
     fill?.(); X.draw(); X.place(); syncCam();
     // a spool opened in the card: the focus goes along (without a ring), unless somebody is typing or a window is open
