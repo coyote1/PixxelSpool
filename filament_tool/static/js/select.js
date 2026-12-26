@@ -168,9 +168,7 @@ async function drawLog() {
   };
   $("#log").innerHTML = days.map((g) => `<li class="logday">${esc(g.d)}</li><li class="loggrp"><ul>${g.ev.map(row).join("")}</ul></li>`).join("")
     || `<li class="logday">${esc(L("no data yet"))}</li>`;
-  $("#log").querySelectorAll("[data-logspool]").forEach((li) => (li.onclick = async () => {
-    try { showSpool(await api(`api/spools/${li.dataset.logspool}`)); } catch (err) { toast(err.message); }
-  }));
+  $("#log").querySelectorAll("[data-logspool]").forEach((li) => (li.onclick = () => openSpool(li.dataset.logspool)));
   $("#log").querySelectorAll("[data-logbatch]").forEach((li) => (li.onclick = () => logBatchShow(logBatches[+li.dataset.logbatch])));
 }
 // the moves of a rearrangement in the order they were made; a tap on one shows its spool

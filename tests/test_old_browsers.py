@@ -1,4 +1,5 @@
-"""All scripts are sent as one file: a pattern an older browser cannot read would stop the whole page there."""
+"""What stops the whole page in some browsers: a pattern an older one cannot read (all scripts are sent as one file), and a
+container query on the tiles of the storage, with which Chrome 156 crashed when fitCabs measured them in a new width."""
 import glob
 import os
 import re
@@ -13,4 +14,9 @@ for f in files:
     with open(f, encoding="utf-8") as fh:
         hits = [n for n, line in enumerate(fh, 1) if re.search(r"\(\?<[!=]", line)]
     ok(f"{os.path.basename(f)}: no lookbehind (Safari before 16.4)", not hits, hits)
+for f in glob.glob(os.path.join(root, "css", "*.css")):
+    with open(f, encoding="utf-8") as fh:
+        css = re.sub(r"/\*.*?\*/", "", fh.read(), flags=re.S)
+    hits = [sel.strip() for sel, body in re.findall(r"([^{}]+)\{([^{}]*)\}", css) if re.search(r"\bcontainer(-type)?\s*:", body) and re.search(r"\.slot\b", sel)]
+    ok(f"{os.path.basename(f)}: no container on the tiles of the storage", not hits, hits)
 done()
