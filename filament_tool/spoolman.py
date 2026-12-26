@@ -183,6 +183,10 @@ def _hex(v) -> Optional[str]:
     return "#" + s[:6].lower() if re.fullmatch(r"[0-9a-fA-F]{6}([0-9a-fA-F]{2})?", s) else None
 
 
+def _price(v: Optional[float]) -> Optional[float]:
+    return round(v, 2) if v is not None and 0 <= v <= settings.most(10000) else None
+
+
 def _date(v) -> Optional[str]:
     if re.search(r"T.*(Z|[+-]\d{2}:?\d{2})$", _txt(v)):       # Spoolman's times are UTC: the day it was here
         try:
@@ -440,7 +444,7 @@ def _ensure_custom(conn: sqlite3.Connection, tgt: dict, it: dict) -> int:
         net = it["net_g"] if it["net_g"] and 100 <= it["net_g"] <= 10000 else None
         spool_g = round(it["spool_g"]) if it["spool_g"] is not None and 0 <= it["spool_g"] <= 1500 else None
         cur = conn.execute("INSERT INTO lines (brand, name, spool_g, net_g, price, zone) VALUES (?, ?, ?, ?, ?, ?)",
-                           (tgt["brand"], tgt["line"], spool_g, net, it["fil_price"], db.DEFAULT_ZONE))
+                           (tgt["brand"], tgt["line"], spool_g, net, _price(it["fil_price"]), db.DEFAULT_ZONE))
         lid = cur.lastrowid
     colors = json.dumps(it["colors"]) if len(it["colors"]) > 1 else None
     cur = conn.execute("INSERT INTO products (id, line_id, color_name, name_de, name_en, hex, sku, colors, kind, in_catalog) "
@@ -526,7 +530,7 @@ def commit(conn: sqlite3.Connection, token: str, choices: dict, where: str = "au
             "remain_pct, received_at, opened_at, import_ref, not_ordered, created_at) "      # older stock, not a delivery
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, COALESCE(?, datetime('now', 'localtime')))",
             (pid, tray_uid, tag_uid, weight, "empty" if empty else "stored", slot, in_cab, _note(it, labels),
-             round(it["price"], 2) if it["price"] is not None and 0 <= it["price"] <= settings.most(10000) else None,
+             _price(it["price"]),
              pct, it["registered"], opened, REF.format(it["sid"]),
              f"{it['registered']} 12:00:00" if it["registered"] else None))
         sp_id = cur.lastrowid

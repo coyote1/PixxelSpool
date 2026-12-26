@@ -1,9 +1,9 @@
-"""Import from Spoolman: an address where something else answers, broken answers. The servers are made here."""
+"""Import from Spoolman: an address where something else answers, broken answers, prices out of range. The servers are made here."""
 import json
 import socket
 import threading
 from helper import Client, begin, done, ok
-from filament_tool import main
+from filament_tool import db, main
 
 begin()
 c = Client(main.app)
@@ -44,4 +44,12 @@ for name, raw in (("SSH instead of a web server", b"SSH-2.0-OpenSSH_9.6\r\n"), (
     ok(f"{name}: says what is wrong", r.status_code == 409 and r.json()["error"] == "This address does not answer like Spoolman", (r.status_code, r.text[:100]))
 r = fetch(http(json.dumps([{"id": 1, "filament": {"name": "Red", "material": "PLA", "vendor": {"name": "Own"}}, "extra": {"x": "[" * 100000}}]).encode()))
 ok("an extra field nobody can read does not stop the import", r.status_code == 200 and len(r.json()["rows"]) == 1, (r.status_code, r.text[:100]))
+
+# the price of the filament becomes the price of the own line
+rows = [{"id": 10 + i, "filament": {"name": "Red", "material": "PLA", "price": p, "vendor": {"name": f"Maker {i}"}}} for i, p in enumerate((19.996, -7, 1e12))]
+got = fetch(http(json.dumps(rows).encode())).json()
+r = c.post("/api/spoolman/commit", json={"token": got["token"], "choices": {str(x["sid"]): "custom" for x in got["rows"]}})
+with db.session() as conn:
+    prices = [x[0] for x in conn.execute("SELECT price FROM lines WHERE brand LIKE 'Maker %' ORDER BY brand")]
+ok("a price below zero or beyond all bounds is left out", prices == [20.0, None, None], (r.status_code, prices))
 done()
