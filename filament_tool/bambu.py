@@ -1594,6 +1594,8 @@ class BambuThread(threading.Thread):
                                curr_temp=t if t > 0 else 210, tar_temp=t if t > 0 else 210)
                 return cmd(command="ams_change_filament", ams_id=holder, target=holder, slot_id=0, curr_temp=t, tar_temp=t,
                            **({"extruder_id": int(ext)} if ext is not None else {}))
+            if not tray:        # COD-4: a slot the printer reports, not one of an AMS that was unplugged
+                raise ValueError("Only AMS slots")
             if action == "load":
                 # with a Filament Track Switch the printer needs the nozzle to feed (extruder 0 right, 1 left), as
                 # Bambu Studio asks for it; the temperature of what sits in the nozzle now (-1 unknown), as there

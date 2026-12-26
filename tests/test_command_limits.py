@@ -91,4 +91,23 @@ ok("below zero", sees(mc_percent=-1, mc_remaining_time=-1) == [0, None], sees(mc
 ok("above 100", sees(mc_percent=255, mc_remaining_time=7) == [100, 7], sees(mc_percent=255, mc_remaining_time=7))
 ok("nothing or nonsense", sees() == sees(mc_percent=None, mc_remaining_time="x") == [None, None])
 ok("as usual", sees(mc_percent=40, mc_remaining_time=12) == [40, 12] and sees(mc_percent=100, mc_remaining_time=0) == [100, 0])
+
+# ------------------------------------------------------------ loading and unloading: only slots that are there
+for model, raw in (("A1", a1), ("H2C", h2c)):
+    t, sent = printer(model, raw())
+    ok(f"{model}: no such AMS", [ctl(action=act, entity=f"bambu:{g}") for act in ("load", "unload") for g in (4, 12, 130)] == ["Only AMS slots"] * 6 and not sent, sent)
+    t.raw["print"]["ams"]["ams"][0]["tray"][2] = {"id": "2"}
+    ok(f"{model}: those that are there", [ctl(action="load", entity=f"bambu:{g}") for g in (1, 2)] == ["", ""] and [x["print"]["target"] for x in sent] == [1, 2], sent)
+# what is in the way of it, for every command that moves something: not while it prints, prepares or pauses, nor unknown or not connected
+MOVES = [(control.printer_ctl, dict(action="load", entity="bambu:0")), (control.printer_ctl, dict(action="unload", entity="bambu:0")), (control.printer_ctl, dict(action="extrude", value=10)),
+         (control.printer_ctl, dict(action="calibrate", steps=["bed"])), (control.printer_ctl, dict(action="hotends")), (control.printer_ctl, dict(action="rack", to="a")),
+         (control.printer_move, dict(axis="Z", step=10)), (control.printer_home, {}), (control.printer_reread, dict(entity="bambu:0"))]
+for what, change in [(s, {"gcode_state": s}) for s in ("RUNNING", "PREPARE", "SLICING", "PAUSE", "INIT", "")] + [("not fresh", None), ("not connected", None)]:
+    t, sent = printer("H2C", h2c(nozzle_temper=250, **(change or {})))
+    t.move_axis = t.go_home = lambda *a, **k: sent.append(a) or {"ok": True, "reason": ""}
+    t.fresh = what != "not fresh"
+    if what == "not connected":
+        t.state["status"] = "error"
+    let = [k for call, k in MOVES if not said((lambda p, c=call: c(REQ, p)) if call in (control.printer_ctl, control.printer_move) else call, **k)]
+    ok(f"nothing moves: {what or 'no state'}", not let and not sent, (let, sent))
 done()
