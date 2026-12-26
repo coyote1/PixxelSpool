@@ -265,6 +265,11 @@ class Watcher(threading.Thread):
         return dict((self._runs.get(pid) or {}).get("cut") or {})
 
     def run(self) -> None:
+        try:
+            if self._no_file():
+                self.on_new()
+        except Exception as e:
+            log.warning("Notifications: %s", e)
         while True:
             self._wake.clear()
             try:
@@ -932,12 +937,21 @@ class Watcher(threading.Thread):
                     return
         except Exception as e:
             log.warning("Print file read after the print: %s", e)
-        with db.session() as conn:
-            r = conn.execute("SELECT id, ts, note FROM prints WHERE task = ?", (key,)).fetchone()
-        if r and r["note"] == "file":      # not filled in by hand or removed meanwhile
-            if notices.add("print", f"nofile:{task}", "Print file of {0} could not be read: amounts unknown. "
-                   "Add them in Jobs › Prints.", [name], "warn", f"print:{r['id']}:{str(r['ts'])[:7]}"):
-                self.on_new()
+        if self._no_file(key):
+            self.on_new()
+
+    @staticmethod
+    def _no_file(key: str = "") -> bool:
+        """Say that the file of this print could not be read. No key: of all since yesterday, PixxelSpool was ended while
+        it still tried (_late)."""
+        with db.session() as conn:      # not those filled in by hand or removed meanwhile
+            rows = conn.execute("SELECT id, ts, task, name FROM prints WHERE note = 'file' AND (task = ? OR ? = '' AND ts >= datetime('now', 'localtime', '-1 day'))",
+                                (key, key)).fetchall()
+        new = False
+        for r in rows:
+            new |= notices.add("print", f"nofile:{r['task'].rsplit('|', 1)[0]}", "Print file of {0} could not be read: amounts unknown. "
+                               "Add them in Jobs › Prints.", [r["name"]], "warn", f"print:{r['id']}:{str(r['ts'])[:7]}")
+        return new
 
     # --- filament check for the running print
     def _job(self, pid: str) -> bool:
