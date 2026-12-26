@@ -576,8 +576,9 @@ function renderPlain(el, p) {
   el.querySelectorAll(".plainlist li[data-id]").forEach((li) => (li.onclick = async () => {
     try {
       const r = await api(`api/spools/${li.dataset.id}/linktag`, { method: "POST", body: { tag: p.tag } });
-      await refresh(); showSpool(r.spool, null, () => esc(L("Tag linked. From now on, just place it on the reader to find this spool.")));
-    } catch (e) { p.msg = e.message; renderPlain(el, p); showErr(); }
+      await refresh(); if (panel && panel !== p) return;      // something else was scanned meanwhile
+      showSpool(r.spool, null, () => esc(L("Tag linked. From now on, just place it on the reader to find this spool.")));
+    } catch (e) { if (panel !== p) return toast(tr(e.message)); p.msg = e.message; renderPlain(el, p); showErr(); }
   }));
 }
 function renderUnmapped(el, p) {
@@ -598,8 +599,17 @@ function renderUnmapped(el, p) {
     ${p.msg ? `<div class="msg err">${esc(p.msg)}</div>` : ""}${tagDetails(t)}`;
   highlight(null);
   const send = async (body) => {
-    try { handleScan(await api("api/map", { method: "POST", body: { tag: t, ...body } })); }
-    catch (e) { panel.msg = e.message; render(); showErr(); }
+    if (p.sending) return;      // tapped twice
+    p.sending = true;
+    try {
+      const r = await api("api/map", { method: "POST", body: { tag: t, ...body } });
+      if (panel && panel !== p) missedNew(panel.tag, r); else handleScan(r);      // the next spool was scanned meanwhile: its card stays
+    } catch (e) {
+      if (panel !== p) return toast(tr(e.message));
+      p.msg = e.message;      // written in, not drawn anew: what was typed stays
+      const m = el.querySelector(".msg.err") || el.querySelector(".clnew").insertAdjacentElement("afterend", Object.assign(document.createElement("div"), { className: "msg err" }));
+      m.textContent = p.msg; showErr();
+    } finally { p.sending = false; }
   };
   $("#map").onclick = () => $("#prod").value ? send({ product_id: Number($("#prod").value) }) : toast(L("Please choose a color"));
   $("#create").onclick = () => {
