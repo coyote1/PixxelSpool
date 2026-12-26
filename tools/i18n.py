@@ -192,6 +192,8 @@ EXTRA = [
     "Bambu Studio does not trust the virtual printer. Add its certificate again (an update of Bambu Studio removes it).",
     "Take off the print: {0}", "Take the print off {1}: {0}", "Take off the print, the bed has cooled down", "The bed has cooled down",
     "Bed cool in about {0} min", "Next in the queue: {0}",
+    # layernote.py: the message at a layer of the running print
+    "Layer {2} reached: {0}", "Layer {2} reached on {1}: {0}",
     "Print finished on {1}: {0}", "Print failed on {1}: {0}", "Print paused on {1}: {0}", "Printer error {0} ({2}): {1}", "Printer message {0} ({2}): {1}", "Printer message {0}: {1}", "Filament by hand ({1}): {0}", "Filament by hand: {0}",
     "Printer error {0} ({1}). Please check the printer.", "Cabinet {0}: humidity {1} % (limit {2} %)",
     "Spool almost empty: {0} ({1} %), no spare in storage", "Drying recommended: {0}",

@@ -5229,5 +5229,13 @@
  "The filament is cut": "Het filament wordt afgesneden",
  "The filament is pulled back": "Het filament wordt teruggetrokken",
  "The filament is pushed in": "Het filament wordt ingevoerd",
- "The nozzle is flushed": "De nozzle wordt gespoeld"
+ "The nozzle is flushed": "De nozzle wordt gespoeld",
+ "Choose a layer that is still to come": "Kies een laag die nog moet komen",
+ "Message at layer {0}": "Melding bij laag {0}",
+ "Tell me at a layer": "Melding bij een laag",
+ "The layers of this print are not known": "De lagen van deze print zijn niet bekend",
+ "The print is at layer {0} of {1}. You get one message as soon as it reaches the layer you pick, only in this print.": "De print is bij laag {0} van {1}. Zodra hij de gekozen laag bereikt, krijg je een melding. Dit geldt alleen voor deze print.",
+ "Push is not set up yet, so the message only appears in the bell. You can switch it on in Options › Alerts and notifications.": "Push is nog niet ingesteld, de melding verschijnt alleen bij de bel. Je kunt het aanzetten onder Opties › Waarschuwingen en meldingen.",
+ "Layer {2} reached: {0}": "Laag {2} bereikt: {0}",
+ "Layer {2} reached on {1}: {0}": "Laag {2} bereikt op {1}: {0}"
 }

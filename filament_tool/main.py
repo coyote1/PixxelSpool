@@ -14,9 +14,9 @@ from datetime import datetime, timedelta
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, live, logic, notices, planned, settings, timelapse,
+from . import (archive, brands, bundles, clock_ng, clocks, db, habuttons, host, layernote, live, logic, notices, planned, settings, timelapse,
                vprinter, watcher, wireless_reader)
-from .api import (access, ams, audit, backups, catalog, check3mf, control, exports, hass, machines, messages, orders, pages, printfiles,
+from .api import (access, ams, audit, backups, catalog, check3mf, control, exports, hass, layernotes, machines, messages, orders, pages, printfiles,
                   prints, queue, readers, scans, signin, spools, storage, system, videos, virtualprinter)
 from .homeassistant import HAThread
 from .live import MOCK, broadcast, printer_label, printers
@@ -27,7 +27,7 @@ app = App()
 access.install(app)
 app.mount("/static", bundles.Static(directory=bundles.STATIC), name="static")
 for part in (signin, pages, system, catalog, orders, spools, prints, printfiles, videos, queue, virtualprinter, hass, backups, exports,
-             messages, machines, control, ams, storage, check3mf, audit, scans, readers):
+             messages, machines, layernotes, control, ams, storage, check3mf, audit, scans, readers):
     app.include(part.router)
 
 
@@ -68,6 +68,7 @@ async def startup() -> None:
         threading.Thread(target=_daily_backups, daemon=True, name="daily-backup").start()
     live.watch.start()
     planned.start()
+    layernote.start()
     signin.password_hint()
     threading.Thread(target=signin.password_hint_watch, daemon=True, name="password-note").start()
     wireless_reader.start_watch()

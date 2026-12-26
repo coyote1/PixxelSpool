@@ -5229,5 +5229,13 @@
  "The filament is cut": "Se corta el filamento",
  "The filament is pulled back": "Se retira el filamento",
  "The filament is pushed in": "Se introduce el filamento",
- "The nozzle is flushed": "Se purga la boquilla"
+ "The nozzle is flushed": "Se purga la boquilla",
+ "Choose a layer that is still to come": "Elige una capa que aún no se haya impreso",
+ "Message at layer {0}": "Aviso en la capa {0}",
+ "Tell me at a layer": "Avisarme en una capa",
+ "The layers of this print are not known": "No se conocen las capas de esta impresión",
+ "The print is at layer {0} of {1}. You get one message as soon as it reaches the layer you pick, only in this print.": "La impresión va por la capa {0} de {1}. En cuanto llegue a la capa elegida, recibes un aviso. Solo vale para esta impresión.",
+ "Push is not set up yet, so the message only appears in the bell. You can switch it on in Options › Alerts and notifications.": "Las notificaciones push aún no están configuradas: el aviso solo aparece en la campana. Puedes activarlas en Opciones › Avisos y notificaciones.",
+ "Layer {2} reached: {0}": "Capa {2} alcanzada: {0}",
+ "Layer {2} reached on {1}: {0}": "Capa {2} alcanzada en {1}: {0}"
 }

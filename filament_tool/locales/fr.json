@@ -5229,5 +5229,13 @@
  "The filament is cut": "Le filament est coupé",
  "The filament is pulled back": "Le filament est retiré",
  "The filament is pushed in": "Le filament est inséré",
- "The nozzle is flushed": "La buse est purgée"
+ "The nozzle is flushed": "La buse est purgée",
+ "Choose a layer that is still to come": "Choisis une couche qui n’est pas encore imprimée",
+ "Message at layer {0}": "Alerte à la couche {0}",
+ "Tell me at a layer": "M’avertir à une couche",
+ "The layers of this print are not known": "Les couches de cette impression ne sont pas connues",
+ "The print is at layer {0} of {1}. You get one message as soon as it reaches the layer you pick, only in this print.": "L’impression en est à la couche {0} sur {1}. Dès qu’elle atteint la couche choisie, tu reçois une notification. Cela ne vaut que pour cette impression.",
+ "Push is not set up yet, so the message only appears in the bell. You can switch it on in Options › Alerts and notifications.": "Les notifications push ne sont pas encore configurées : le message n’apparaît que dans la cloche. Tu peux les activer dans Options › Alertes et notifications.",
+ "Layer {2} reached: {0}": "Couche {2} atteinte : {0}",
+ "Layer {2} reached on {1}: {0}": "Couche {2} atteinte sur {1} : {0}"
 }

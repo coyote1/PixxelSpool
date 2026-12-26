@@ -13,7 +13,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import (amsmatch, bambu, db, firmware, habuttons, hms, jobnames, jsonfile, kvalues, live, logic, notices, printqueue, push, scales, settings,
+from .. import (amsmatch, bambu, db, firmware, habuttons, hms, jobnames, jsonfile, kvalues, layernote, live, logic, notices, printqueue, push, scales, settings,
                 spareparts, stats, taps, timelapse, wireless_reader)
 from ..live import MOCK, broadcast, printer_id, printer_label, printers
 from ..web import Body, Router
@@ -407,6 +407,7 @@ def _printer_card(pid: str, t) -> dict:
     pv["name"], pv["project"] = jobnames.shown(pv["file"]), jobnames.get(pv["file"]).get("project", "")
     if pv["calibration"]:       # no print: nothing to rename
         pv.update(name=jobnames.of_job(pv), project="", layer=None, layers=None)
+    pv["layer_note"] = layernote.of(pid)
     arc = getattr(t, "archived", None) or {}
     if arc.get("sha") and pv["state"] in ACTIVE_JOB and not pv["calibration"] and arc.get("task") == bambu.job(snap)["task"]:
         pv["live3d"] = _live3d(arc)      # its paths are there: it can be watched growing in 3D
