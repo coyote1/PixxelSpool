@@ -85,7 +85,7 @@ function drawSpoolList() {
   }
   const dirText = L(listDesc ? "Descending" : "Ascending"), arr = `<svg class="ldir${listDesc ? " down" : ""}" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5"/><path d="m6 11 6-6 6 6"/></svg>`;
   patchHtml($("#listsort"), LIST_SORTS.map(([k, lab]) => `<option value="${k}">${esc(L(lab))}</option>`).join("")); $("#listsort").value = listSort;
-  $("#listdir").innerHTML = arr; $("#listdir").title = dirText; $("#listdir").setAttribute("aria-label", `${L("Sort")}: ${dirText}`);
+  $("#listdir").innerHTML = arr; $("#listdir").title = dirText; $("#listdir").setAttribute("aria-label", `${L("Sort")}${COLON}${dirText}`);
   const lf = box.querySelector(".lfilter"), at = lf.scrollLeft;
   patchHtml(lf, filt); lf.scrollLeft = at; chipFade(lf);
   // wide: the column heads sort, a second click turns the order around

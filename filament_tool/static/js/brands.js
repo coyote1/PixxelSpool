@@ -20,7 +20,7 @@ function colPick(id) {
 }
 function bindColPick(box, id) {
   // several colors are a block of their own when tidying up, whatever the line is ("Multi-color")
-  const auto = box.closest(".addcolor")?.querySelector("[data-clook] option"); if (auto) auto.textContent = `${L("Finish")}: ${colDraft[id].cols.length > 1 ? L("Automatic") : L("Like the line")}`;
+  const auto = box.closest(".addcolor")?.querySelector("[data-clook] option"); if (auto) auto.textContent = `${L("Finish")}${COLON}${colDraft[id].cols.length > 1 ? L("Automatic") : L("Like the line")}`;
   const d = colDraft[id], txt = box.querySelector("[data-chext]"), prev = box.querySelector(".colprev");
   const draw = () => { box.innerHTML = colPick(id); bindColPick(box, id); };
   const set = (i, v) => { d.cols[i] = v; if (prev) prev.style.background = swBg({ colors: JSON.stringify(d.cols) }).replace("background:", "");
@@ -49,7 +49,7 @@ function colorRow(ln) {
   return `<div class="inline addcolor${c ? " editing" : ""}"><input data-cname="${ln.id}" placeholder="${esc(L("Color name"))}" value="${esc(c?.color_name || "")}">
     <span class="colpick" data-cpick="${ln.id}">${colPick(ln.id)}</span>
     <input data-csku="${ln.id}" placeholder="${esc(L("Item no. (optional)"))}" value="${esc(c?.sku || "")}">
-    <select data-clook="${ln.id}" aria-label="${esc(L("Finish"))}" title="${esc(L("Finish"))}">${lookOpts(c?.look, L("Like the line"), L("Finish") + ": ")}</select>
+    <select data-clook="${ln.id}" aria-label="${esc(L("Finish"))}" title="${esc(L("Finish"))}">${lookOpts(c?.look, L("Like the line"), L("Finish") + COLON)}</select>
     ${c ? `<button class="small primary" data-cadd="${ln.id}">${L("Save color")}</button><button class="small" data-ccancel>${L("Cancel")}</button>` : `<button class="small" data-cadd="${ln.id}">+ ${L("Color")}</button>`}</div>`;
 }
 async function loadBrands() { try { brandData = await api("api/brands"); } catch (e) { return; } drawBrands(); }

@@ -115,6 +115,8 @@ const L = (s, ...a) => {
 };
 // Lp(n, singular, plural): singular/plural, e.g. "{0} spool" / "{0} spools"
 const Lp = (n, one, many, ...a) => L(n === 1 || n === 0 && LANG === "fr" && /\{0\}/.test(DICT[one] || one) ? one : many, n, ...a);     // French: 0 is singular too
+// between a word and what it is: French has a hard space before the colon
+const COLON = LANG === "fr" ? "\u00a0: " : ": ";
 // tr(text): translate text from the server (errors, status, history) – exact match or via a {0} pattern
 let PATS = null;
 const TRS = new Map();      // what was worked out already: the same few texts come with every redraw, and a text without a translation tries every pattern

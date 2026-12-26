@@ -13,7 +13,7 @@ const todayOn = (id) => (SET().today || {})[id] ?? TODAY_HINTS.find((h) => h[0] 
 // in Options the hints are grouped by what they are about, each with a switch
 const TODAY_GROUPS = [["Prints and printers", ["prints", "used", "running", "hms", "fit"]], ["Storage", ["humid", "gone", "returns", "dry", "idle"]],
   ["Shopping", ["low", "list", "orders", "bulk"]], ["Reader", ["reader", "rupdate", "scale"]], ["Room air", ["air", "room"]]];
-const unprefix = (t, g) => (t.startsWith(g + ": ") ? t.slice(g.length + 2).replace(/^./, (c) => c.toUpperCase()) : t);   // "Room air: …" under "Room air"
+const unprefix = (t, g) => (t.startsWith(g + COLON) ? t.slice((g + COLON).length).replace(/^./, (c) => c.toUpperCase()) : t);   // "Room air: …" under "Room air"
 function drawTodayOpts() {
   const box = $("#todayopts"); if (!box) return;
   const lab = Object.fromEntries(TODAY_HINTS.map(([id, label]) => [id, label]));

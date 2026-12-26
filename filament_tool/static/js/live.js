@@ -18,11 +18,11 @@ function setReader(r) {
     el.className = "pill ok";
     const miss = wr.nfc_missing || [];   // firmware 0.5.2: awake, but its NFC module does not answer
     if (miss.length) {
-      const hint = [miss.join(", ") + ": " + L("NFC module not found"), L("Check the wires to the NFC module (PN532). The reader keeps looking for it.")].join(" · ");
+      const hint = [miss.join(", ") + COLON + L("NFC module not found"), L("Check the wires to the NFC module (PN532). The reader keeps looking for it.")].join(" · ");
       if (r.status !== "ready" && miss.length >= wr.online) { el.textContent = L("Wireless reader: NFC module not found"); el.className = "pill bad"; el.title = [hint, bat].filter(Boolean).join(" · "); }
       else el.title = [el.title, hint].filter(Boolean).join(" · ");
     } else if (wr.nfc_shaky?.length) {     // firmware 0.5.4: it answers, but with dropouts
-      const hint = wr.nfc_shaky.join(", ") + ": " + L("The wires to the NFC module (PN532) have a loose contact.");
+      const hint = wr.nfc_shaky.join(", ") + COLON + L("The wires to the NFC module (PN532) have a loose contact.");
       if (r.status !== "ready" && wr.nfc_shaky.length >= wr.online) { el.textContent = L("Wireless reader: loose contact"); el.className = "pill warn"; el.title = [hint, bat].filter(Boolean).join(" · "); }
       else el.title = [el.title, hint].filter(Boolean).join(" · ");
     }

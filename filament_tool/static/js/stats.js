@@ -229,7 +229,7 @@ function ovCards(d) {
   const st = d.stock; if (!st.spools) return `<div class="tool stcard">${blankCard("shelf", L("No spools in stock."), L("Materials, colors and how long your filament lasts appear here with your spools."), "storage", L("To the storage"))}</div>`;
   // material
   const mp = matParts(st.materials), tot = st.grams;
-  const mat = stCard(L("Stock by material"), `<div class="stseg" aria-hidden="true">${mp.filter((m) => m.grams > 0).map((m) => `<i style="flex:${m.grams} 1 0;background:${m.col}" title="${esc(`${m.material}: ${gkg(m.grams)}`)}"></i>`).join("")}</div>
+  const mat = stCard(L("Stock by material"), `<div class="stseg" aria-hidden="true">${mp.filter((m) => m.grams > 0).map((m) => `<i style="flex:${m.grams} 1 0;background:${m.col}" title="${esc(`${m.material}${COLON}${gkg(m.grams)}`)}"></i>`).join("")}</div>
     <ul class="strows stmats">${mp.map((m) => `<li><i class="stdot" style="background:${m.col}"></i><span class="grow"><span class="stname">${esc(m.material)}</span><span class="sub">${esc(m.names || Lp(m.spools, "{0} spool", "{0} spools"))}</span></span><span class="stval"><b>${gkg(m.grams)}</b><span class="sub">${pctOf(m.grams, tot)}</span></span></li>`).join("")}</ul>`, { cls: "ovcard", sub: gkg(tot) });
   // colors: every spool a slice in its own color, by hue (white, grey and black at the end), sized by what is left
   const cs = (st.colors || []).filter((c) => /^#?[0-9a-f]{6}/i.test(c.hex || "")).map((c) => ({ ...c, hex: "#" + String(c.hex).replace("#", "").slice(0, 6) }))

@@ -99,12 +99,12 @@ function drawPlugCfg() {
     const opt = (x) => `<option value="${esc(x.entity)}"${x.entity === now ? " selected" : ""}>${esc(x.name)} (${esc(x.state)} ${esc(x.unit)})</option>`;
     return `<label class="optrow hapick"><span>${esc(L("Electricity meter"))}${akey || prs.length > 1 ? `<small class="ohint">${esc([aname, prs.length > 1 ? p.printer_name || p.id : ""].filter(Boolean).join(" · "))}</small>` : ""}</span><select ${akey ? `data-ameter="${esc(akey)}"` : `data-meter="${esc(p.id)}"`}><option value="">${L("none")}</option>`
       + (mine.length ? `<optgroup label="${esc(L("Of this plug"))}">${mine.map(opt).join("")}</optgroup><optgroup label="${esc(L("Other meters"))}">${rest.map(opt).join("")}</optgroup>` : rest.map(opt).join(""))
-      + (now && !ms.some((x) => x.entity === now) ? `<option value="${esc(now)}" selected>${esc(L("not found"))}: ${esc(now)}</option>` : "") + `</select></label>`;
+      + (now && !ms.some((x) => x.entity === now) ? `<option value="${esc(now)}" selected>${esc(L("not found"))}${COLON}${esc(now)}</option>` : "") + `</select></label>`;
   };
   box.innerHTML = prs.map((p) => `<label class="optrow hapick"><span>${esc(p.printer_name || p.id)}</span><select data-plug="${esc(p.id)}"><option value="">${L("none")}</option>`
     + [[L("Plugs"), list.filter((x) => x.outlet)], [L("Other switches"), list.filter((x) => !x.outlet)]].filter(([, xs]) => xs.length).map(([g, xs]) => `<optgroup label="${esc(g)}">`
       + xs.map((x) => `<option value="${esc(x.entity)}"${x.entity === cur[p.id] ? " selected" : ""}>${esc(x.name)}${x.outlet ? "" : ` (${esc(x.entity)})`}</option>`).join("") + `</optgroup>`).join("")
-    + (cur[p.id] && !list.some((x) => x.entity === cur[p.id]) ? `<option value="${esc(cur[p.id])}" selected>${esc(L("not found"))}: ${esc(cur[p.id])}</option>` : "")
+    + (cur[p.id] && !list.some((x) => x.entity === cur[p.id]) ? `<option value="${esc(cur[p.id])}" selected>${esc(L("not found"))}${COLON}${esc(cur[p.id])}</option>` : "")
     + `</select></label>` + (ms.length || met[p.id] ? meterRow(p) : "") + amsOf(p).filter(([k]) => ms.length || own[k]).map(([k, n]) => meterRow(p, k, n)).join("")).join("")
     + (anyMet ? `<label class="optrow"><span>${esc(L("Price per kWh"))}</span><span class="inline"><input id="kwhPrice" inputmode="decimal" placeholder="–" value="${SET().kwh_price ? esc(String(SET().kwh_price).replace(".", DEC())) : ""}" aria-label="${esc(L("Price per kWh"))}"> <span>${esc(CUR())}</span></span></label>` : "")
     + (haSwitches && !list.length && prs.length ? `<p class="sub optrow">${esc(L("No plugs or switches found in Home Assistant."))}</p>` : "");
@@ -132,7 +132,7 @@ function drawClimateCfg() {
 // one sensor to pick, and one limit that only shows while its sensor is picked (data-for)
 const haPick = (attr, label, kind, cur) => `<label class="optrow hapick"><span>${esc(label)}</span><select ${attr}><option value="">${L("none")}</option>` + (haSensors || []).filter((x) => x.kind === kind).map((x) =>
   `<option value="${esc(x.entity)}" ${x.entity === cur ? "selected" : ""}>${esc(x.name)} (${esc(x.state)} ${esc(x.unit)})</option>`).join("") +
-  (cur && !(haSensors || []).some((x) => x.kind === kind && x.entity === cur) ? `<option value="${esc(cur)}" selected>${esc(L("not found"))}: ${esc(cur)}</option>` : "") + `</select></label>`;
+  (cur && !(haSensors || []).some((x) => x.kind === kind && x.entity === cur) ? `<option value="${esc(cur)}" selected>${esc(L("not found"))}${COLON}${esc(cur)}</option>` : "") + `</select></label>`;
 const haLimit = (attr, label, v, min, max, unit, of, step = 1) => `<label class="optrow sublim" data-for="${of}"><span>${esc(label)}</span><span><input ${attr} type="number" min="${min}" max="${max}" step="${step}" inputmode="numeric" value="${v}"> ${unit}</span></label>`;
 function climLimits() {
   document.querySelectorAll("#haclim [data-for]").forEach((r) => {

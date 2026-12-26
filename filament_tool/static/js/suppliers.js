@@ -530,7 +530,7 @@ const claimWhat = (c) => [...(c.items || []).map((i) => (i.qty > 1 ? i.qty + "×
 function claimTag(oid) {
   const cs = CLAIMS.filter((c) => c.order === oid); if (!cs.length) return "";
   const open = cs.some(claimOpen);
-  return `<span class="oinvtag oclaim${open ? " open" : ""}" title="${esc(cs.map((c) => claimWhat(c) + ": " + claimState(c)).join("\n"))}">${L("Complaint")}</span>`;
+  return `<span class="oinvtag oclaim${open ? " open" : ""}" title="${esc(cs.map((c) => claimWhat(c) + COLON + claimState(c)).join("\n"))}">${L("Complaint")}</span>`;
 }
 function claimCards(oid) {
   return CLAIMS.filter((c) => c.order === oid).map((c) => `<div class="advcard ordinv oclaimcard"><span class="advico" aria-hidden="true">${icon("alert")}</span><div class="grow">
