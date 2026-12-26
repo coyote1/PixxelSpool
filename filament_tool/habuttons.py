@@ -36,7 +36,7 @@ _lock = threading.Lock()
 _learn: dict = {}            # printer id -> until when the next press is taken for it
 _learned: dict = {}          # printer id -> the button just taught (for the options to show)
 _naming: set = set()         # printer ids whose button was just taught, its name is still being asked for
-_last: dict = {}             # binding key -> time of the last press
+_last: dict = {}             # binding key -> time.monotonic() of the last press
 _last_ts: dict = {}          # event entity -> timestamp of the last press taken from it
 _state = {"connected": False, "error": "", "taps": None}      # taps: does Home Assistant tell about them (None: not known yet)
 _again = threading.Event()   # connect again now, not only after the pause
@@ -197,7 +197,7 @@ def handle(ev: dict) -> None:
         if on_tap and isinstance(act, str) and act.upper().startswith("PIXXELSPOOL_"):
             threading.Thread(target=on_tap, args=(act.upper(),), daemon=True).start()
         return
-    now = time.time()
+    now, tick = time.time(), time.monotonic()
     with _lock:
         who = next((pid for pid, t in _learn.items() if t > now), None)
         p = _press(ev, teaching=bool(who))
@@ -212,13 +212,13 @@ def handle(ev: dict) -> None:
             _learn.clear()
             _save([b for b in load() if b["printer"] != who and not _same(b, p)] + [p])
             _learned[who] = p
-            _last[_key(p)] = now
+            _last[_key(p)] = tick
             log.info("Button taught for %s: %s", who, p.get("entity_id") or p.get("device"))
         else:
             b = next((b for b in load() if _same(b, p)), None)
-            if not b or now - _last.get(_key(b), 0) < REPEAT_SECONDS:
+            if not b or tick - _last.get(_key(b), -REPEAT_SECONDS) < REPEAT_SECONDS:
                 return
-            _last[_key(b)] = now
+            _last[_key(b)] = tick
     if who:
         if p["kind"] == "event":
             _add_name(p)
