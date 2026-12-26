@@ -156,7 +156,7 @@ function drawModeBar() {
   // moving spools by hand works like "Select": one bar above the storage, the page stays as it is; the preview and
   // moving the spools of tidying up are a work surface of their own (head bar, bar at the bottom)
   const surface = !!m && m !== "move";
-  arrangeTo(surface); document.body.classList.toggle("moving", m === "move");
+  arrangeTo(surface); document.body.classList.toggle("moving", m === "move"); document.body.classList.toggle("handmove", m === "move" && !DRAG.matches);
   let bar = $("#modebar");
   if (!bar) {
     bar = document.createElement("div"); bar.id = "modebar"; bar.className = "modebar"; document.body.append(bar);
@@ -186,7 +186,8 @@ function drawSortBar() {
   const m = tidyMode();
   const bar = $("#sortbar"); if (!bar) return;
   document.body.classList.toggle("tidyprev", m === 2 && !SORT.before);
-  if (!m) { fadeHide(bar, () => { bar.innerHTML = ""; bar._html = ""; bar.classList.remove("preview", "work"); }); return; }
+  if (!m) { fadeHide(bar, () => { bar.innerHTML = ""; bar._html = ""; bar.classList.remove("preview", "work", "low"); }); return; }
+  bar.classList.toggle("low", m === "move" && !DRAG.matches);      // with the finger it stands at the bottom: nothing of the page moves when a spool is lifted
   fadeShow(bar);
   // from the preview to moving the spools: the bar changes its look, its new content fades in
   if (bar.classList.contains("work") !== (m === 3 || m === 1)) bar._html = "";
@@ -198,7 +199,7 @@ function drawSortBar() {
   if (m === "move") {      // the same bar as "Select": what to do (or what changed) on the left, the buttons on the right
     barSet(bar, `<b>${n ? esc(sortSummary())
       : selSp ? `${esc(cname(selSp))} ${esc(L("selected: tap the slot where it should go."))}`
-      : esc(DRAG.matches ? L("Drag a spool onto its new slot. A spool there swaps.") : L("Tap a spool, then the slot where it should go. A spool there swaps."))}</b>
+      : esc(DRAG.matches || SORT.air ? L("Drag a spool onto its new slot. A spool there swaps.") : L("Tap a spool, then the slot where it should go. A spool there swaps."))}</b>
       <span class="selacts">${n ? `<button type="button" data-sortx>${L("Discard")}</button><button type="button" class="on" data-sortok>${L("Apply")}</button>`
         : `<button type="button" class="on" data-sortx>${L("Done")}</button>`}</span>`);
     return;
@@ -236,7 +237,7 @@ function drawSortBar() {
 }
 async function sortEnd(apply) {
   if (SORT.batch) { SORT.batch = null; manyForget(); toast(L("The new spools wait in the reserve. Arrange › Reorder puts them in their slots.")); }
-  const ops = sortMoved().length ? SORT.ops : [], n = sortMoved().length, said = sortSummary(); SORT.on = false; SORT.ops = []; SORT.target = null;
+  const ops = sortMoved().length ? SORT.ops : [], n = sortMoved().length, said = sortSummary(), home = !apply && n && !SORT.target ? glide(sortMoved().map((x) => x.id)) : null; SORT.on = false; SORT.ops = []; SORT.target = null;
   SORT.how = null; SORT.pin = {}; SORT.hold = []; SORT.sel = null; SORT.before = false; SORT.step1 = false;
   if (apply && ops.length) {
     // the grid already shows the new order: it stays as it is while the changes are saved one by one, else the
@@ -255,7 +256,19 @@ async function sortEnd(apply) {
     FROZEN = false;
     if (!failed && n) toast(said);
   }
-  drawSortBar(); await refresh();
+  drawSortBar(); await refresh(); home?.();      // discarded: they glide back
+}
+// spools that change their slot glide there: called before, and what it gives back once the storage is drawn. air: where one is held in the air
+function glide(ids, air = {}) {
+  const at = (id) => document.querySelector(`#storage :is(.slot, .shelf .chip)[data-spool="${id}"]:not(.tghost)`);
+  const was = calmOn() ? [] : ids.map((id) => [id, air[id] || at(id)?.getBoundingClientRect()]);
+  return () => was.forEach(([id, a]) => {
+    const el = a && at(id), b = el?.getBoundingClientRect(); if (!b?.width) return;
+    const x = a.left + a.width / 2 - b.left - b.width / 2, y = a.top + a.height / 2 - b.top - b.height / 2, s = Math.max(.6, Math.min(2.2, a.height / b.height));
+    if (Math.hypot(x, y) < 2 && Math.abs(s - 1) < .03) return;
+    el.classList.add("gliding"); const over = () => el.classList.remove("gliding");
+    el.animate([{ transform: `translate3d(${x}px, ${y}px, 0) scale(${s})` }, { transform: "translate3d(0, 0, 0) scale(1)" }], motion.C.soft).finished.then(over, over);
+  });
 }
 function sortOpen() { SORT.on = true; SORT.ops = []; SORT.start = new Map(overview.slots.flatMap((sl) => sl.spools.map((s) => [s.id, sl.id]))); drawSortBar(); }
 document.addEventListener("click", (e) => {

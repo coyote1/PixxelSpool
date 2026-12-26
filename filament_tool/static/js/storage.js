@@ -143,7 +143,7 @@ function drawStorage() {
   $("#cabtitle0").className = "cabfold" + (cabs[0] && !cabClosed.has(cabs[0].key) ? " open" : "");
   if (cabs[0]) $("#cabtitle0").dataset.fold = cabs[0].key;
   // another stage of arranging (preview, before / after, moving, done): the old storage fades out over the new one
-  const vkey = String(tidyMode()) + (SORT.before ? "b" : "");
+  const vkey = String(tidyMode()).replace("move", "0") + (SORT.before ? "b" : "");      // moving by hand is the same storage: its tiles stay
   if ($("#cabs")._vkey != null && $("#cabs")._vkey !== vkey) { ghostFade($("#cabs")); $("#cabs").innerHTML = ""; }
   $("#cabs")._vkey = vkey;
   patchHtml($("#cabs"), cabs.map((c, ci) => {

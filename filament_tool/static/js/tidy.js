@@ -776,35 +776,34 @@ document.addEventListener("drop", (e) => {
   // in the storage as it is, holding a spool a little longer begins "Move" with it in the air, as with the apps of a phone
   const mayLift = () => view === "storage" && !SORT.on && !TIDY && !panel && !pick && !deliv && !batch?.active && !audit?.active && !busyForAsk()
     && !["selecting", "arranging", "lockview", "unscanview", "wizopen", "locked", "navopen"].some((c) => document.body.classList.contains(c));
-  let fresh = false, hold = null;      // fresh: this hold began "Move"
-  let tid = null, fid = null, timer = null, x0 = 0, y0 = 0, ey = 0, ghost = null, src = null, eatClick = 0, eatX = 0, eatY = 0;
+  let fresh = false;      // this hold began "Move"
+  let tid = null, fid = null, timer = null, x0 = 0, y0 = 0, ey = 0, ghost = null, src = null, over = null, eatClick = 0, eatX = 0, eatY = 0;
   const target = (x, y) => document.elementFromPoint(x, y)?.closest?.(".slot[data-slot], .shelf[data-slot]");
   const roll = () => {      // near the upper or lower edge the page scrolls along, as with the mouse
     if (!ghost) return;
-    if (hold) {      // the line on top of "Move" has come in: the slots stay where they are under the finger
-      const d = src.getBoundingClientRect().top - hold.top; if (Math.abs(d) > .5) scrollBy({ top: d, behavior: "instant" });
-      if (performance.now() > hold.till) hold = null; return requestAnimationFrame(roll);
-    }
     const a = $("header").offsetHeight + 50, b = innerHeight - (tabbarOn() ? 170 : 60), v = ey < a ? ey - a : ey > b ? ey - b : 0;
     if (v) scrollBy({ top: Math.max(-14, Math.min(14, v / 4)), behavior: "instant" });
     requestAnimationFrame(roll);
   };
-  const stop = () => { clearTimeout(timer); timer = null; const held = !!ghost; ghost?.remove(); ghost = null; src?.classList.remove("dragging"); src = null; tid = null;
+  const stop = () => { clearTimeout(timer); timer = null; const held = !!ghost; ghost?.remove(); ghost = null; src?.classList.remove("dragging"); src = over = null; tid = null;
     document.body.classList.remove("dnd"); document.querySelectorAll(".dropok").forEach((x) => x.classList.remove("dropok"));
-    if (held) { FROZEN = false; drawStorage(); } };      // what came in while it was in the air
+    if (held) FROZEN = SORT.air = false; };
+  const home = (id, air) => { drawStorage(); glide([id], { [id]: air })(); };      // back to its slot, with what came in while it was in the air
   document.addEventListener("touchstart", (e) => {
     const lift = mayLift(); if (DRAG.matches || !lift && !SORT.on || SORT.target || SORT.before || e.touches.length !== 1) return;
     const el = e.target.closest?.(".slot[data-spool], .shelf .chip[data-spool]"); if (!el) return;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; src = el; tid = +el.dataset.spool; fid = e.touches[0].identifier;
     timer = setTimeout(() => {     // held long enough: the spool lifts off and follows the finger
       timer = null; if (!el.isConnected || lift && !mayLift()) return stop();
-      const r = el.getBoundingClientRect();
+      const r = el.getBoundingClientRect(), big = Math.max(1.1, Math.min(1.7, 46 / r.width)), up = big > 1.2 ? r.height * big / 2 + 20 : 0;
       ghost = el.cloneNode(true); ghost.classList.add("tghost"); ghost.removeAttribute("data-slot"); ghost.removeAttribute("data-spool");
-      Object.assign(ghost.style, { width: r.width + "px", height: r.height + "px", left: x0 - r.width / 2 + "px", top: y0 - r.height / 2 + "px" });
+      // it grows out of its slot; a small one floats above the finger, else nobody sees it
+      Object.assign(ghost.style, { width: r.width + "px", height: r.height + "px", left: r.left + "px", top: r.top + "px", scale: big, translate: `0 ${-up}px` });
       el.parentElement.append(ghost); el.classList.add("dragging");      // in its grid, so the tile looks the same
+      if (!calmOn()) ghost.animate([{ scale: 1, translate: "0 0" }, { scale: big, translate: `0 ${-up}px` }], motion.C.open);
       document.body.classList.add("dnd"); navigator.vibrate?.(10);
       FROZEN = true; ey = y0; requestAnimationFrame(roll);      // new data would redraw the grid and take the spool from under the finger
-      hold = lift ? { top: r.top, till: performance.now() + 450 } : null; if (fresh = lift) sortOpen();
+      SORT.air = true; if (fresh = lift) sortOpen(); else drawSortBar();
     }, lift ? 450 : 350);
   }, { passive: true });
   document.addEventListener("touchmove", (e) => {
@@ -812,10 +811,9 @@ document.addEventListener("drop", (e) => {
     const t0 = [...e.touches].find((x) => x.identifier === fid) || e.touches[0];
     if (!ghost) { if (Math.hypot(t0.clientX - x0, t0.clientY - y0) > 10) stop(); return; }     // moved early: it is a scroll
     e.preventDefault(); ey = t0.clientY;
-    ghost.style.left = t0.clientX - ghost.offsetWidth / 2 + "px"; ghost.style.top = t0.clientY - ghost.offsetHeight / 2 + "px";
-    const t = target(t0.clientX, t0.clientY);
-    document.querySelectorAll(".dropok").forEach((x) => x !== t && x.classList.remove("dropok"));
-    if (t && +t.dataset.spool !== tid) t.classList.add("dropok");
+    ghost.style.transform = `translate3d(${t0.clientX - x0}px, ${t0.clientY - y0}px, 0)`;
+    const t = target(t0.clientX, t0.clientY); if (t === over) return;
+    over?.classList.remove("dropok"); over = t; if (t && +t.dataset.spool !== tid) t.classList.add("dropok");
   }, { passive: false });
   document.addEventListener("touchend", (e) => {
     if (tid == null) return;
@@ -823,16 +821,22 @@ document.addEventListener("drop", (e) => {
     const t1 = [...e.changedTouches].find((x) => x.identifier === fid), id = tid; if (!t1) return;      // another finger
     const t = target(t1.clientX, t1.clientY), began = fresh, moved = Math.hypot(t1.clientX - x0, t1.clientY - y0) > 10; fresh = false;
     if (began && !moved) SORT.sel = id;      // only held: it is chosen, a tap on a slot puts it there
-    stop(); eatClick = Date.now(); eatX = t1.clientX; eatY = t1.clientY;
-    if (t && +t.dataset.spool !== id) return void sortDropOn(t, id).then(() => { if (began && SORT.on && !SORT.ops.length) sortEnd(false); });      // refused: nothing began either
-    if (began) if (moved) sortEnd(false); else drawSortBar();      // put back where it was: nothing began
+    const air = ghost.getBoundingClientRect(); stop(); eatClick = Date.now(); eatX = t1.clientX; eatY = t1.clientY;
+    if (t && +t.dataset.spool !== id) {
+      let now = true, landed = false;      // put down at once, or something is asked first (then it waits on its slot)
+      sortDropOn(t, id, () => { if (now) landed = true; return now ? { [id]: air } : {}; }).then(() => { if (began && SORT.on && !SORT.ops.length) sortEnd(false); });      // refused: nothing began either
+      now = false; if (!landed) home(id, air);
+      return;
+    }
+    home(id, air);
+    if (began && moved) sortEnd(false); else drawSortBar();      // put back where it was: nothing began
   });
-  document.addEventListener("touchcancel", () => { if (tid == null) return; stop(); if (fresh) { fresh = false; sortEnd(false); } });
-  // the click that follows a drag must not also select the spool; a quick tap elsewhere ("Discard") counts
-  document.addEventListener("click", (e) => { if (Date.now() - eatClick < 500 && Math.hypot(e.clientX - eatX, e.clientY - eatY) < 24) { e.stopPropagation(); e.preventDefault(); eatClick = 0; } }, true);
+  document.addEventListener("touchcancel", () => { if (tid == null) return; const id = tid, air = ghost?.getBoundingClientRect(); stop(); if (air) home(id, air); if (fresh) { fresh = false; sortEnd(false); } });
+  // the click that follows a drag must not also select the spool; a quick tap elsewhere ("Discard") counts. On the window: before whatever listens on the page
+  addEventListener("click", (e) => { if (Date.now() - eatClick < 500 && Math.hypot(e.clientX - eatX, e.clientY - eatY) < 24) { e.stopPropagation(); e.preventDefault(); eatClick = 0; } }, true);
 }
 // "Move": a spool dragged (mouse) or tapped and then its new slot tapped (touch) goes there; a spool there swaps
-async function sortDropOn(t, id) {
+async function sortDropOn(t, id, air) {
   const other = t.dataset.spool ? +t.dataset.spool : null, slot = t.dataset.slot;
   if (other === id) return;
   const fromSl = overview.slots.find((x) => x.spools.some((s) => s.id === id)), from = fromSl?.id;
@@ -887,7 +891,8 @@ async function sortDropOn(t, id) {
     }
   }
   if (un.length) ops[0].unlock = un;
+  const land = glide(ops.flatMap((op) => (op.other ? [op.id, op.other] : [op.id])), air?.());
   ops.forEach((op) => { SORT.ops.push(op); sortApplyOp(op); });
   if (!sortMoved().length) SORT.ops = [];   // everything is back where it was
-  drawStorage(); drawSortBar();
+  drawStorage(); drawSortBar(); land();
 }

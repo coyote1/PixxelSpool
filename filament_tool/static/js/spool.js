@@ -214,7 +214,7 @@ document.addEventListener("click", (e) => {
 });
 // one layout for spools, colors and prints (the classic view of beta.19 is gone since 1.1)
 try { localStorage.removeItem("detailView"); } catch (e) { /* private mode */ }
-function renderSpool(el, p) {
+function renderSpool(el, p, still = false) {      // still: only to be looked at (the card beside, js/stripcard.js)
   const held = weighing.focused(), s = p.spool, empty = s.status === "empty", used = usedUp(s), r = restOf(s);
   const badges = [
     s.status === "in_use" && !s.ams_slot ? `<span class="badge warn">${STATUS.in_use}</span>` : "",
@@ -286,6 +286,7 @@ function renderSpool(el, p) {
     ${detList(factRows(s))}
     ${s.opened_at && !s.is_refill ? "" : `<div class="dlist"><div class="drow tglrow">${refillSwitch(s.is_refill)}</div></div>`}
     ${detList(infoRows(s, p.tag))}`;
+  if (still) return;
   weighing.put(el); held?.focus({ preventScroll: true });
   highlight(s.slot_id, true, s.id);
   document.querySelectorAll(".tidyto").forEach((x) => x.classList.remove("tidyto"));

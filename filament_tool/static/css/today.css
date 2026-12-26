@@ -78,7 +78,7 @@
 /* beta.2: price history (statistics) */
 /* beta.2: drag and drop in the storage grid (computer with mouse) */
 .slot[draggable="true"] { cursor: grab; }
-.slot.dragging { opacity: .45; }
+.slot.dragging { opacity: .3; transition: opacity .2s ease; }
 body.dnd .slot.dropok { outline: 3px dashed var(--accent); outline-offset: -3px; }
 
 /* beta.2: no visible scrollbars anywhere (scrolling with wheel, trackpad and touch still works) */
@@ -92,7 +92,7 @@ body.dnd .slot.dropok { outline: 3px dashed var(--accent); outline-offset: -3px;
 .sortbar .selacts { display: flex; flex-wrap: wrap; gap: 6px; }
 .sortbar .selacts button { font: inherit; padding: 6px 10px; }
 .sortbar .selacts button.on { background: var(--ink); color: var(--bg); border-color: transparent !important; }
-body.moving #ordmenu, body.moving #selmode, body.moving .cabtools .selbtn, body.moving .cabtools .moremenu { display: none !important; }
+body.moving:not(.handmove) :is(#ordmenu, #selmode, .cabtools .selbtn, .cabtools .moremenu) { display: none !important; }
 .sortbar .grow { flex: 1 1 220px; }
 
 body.sorting .slot[draggable] { cursor: grab; }

@@ -52,7 +52,7 @@ body.arranging main { margin-top: max(0px, calc(var(--modeh, 0px) - var(--headh,
 /* a phone: only the numbers, else the buttons left and right do not fit beside the steps */
 @media (max-width: 420px) { .tsteps li.on span { display: none; } .modebar { gap: 8px; } } @media (max-width: 340px) { .modebar { padding-inline: 12px; } .modebar button.link { padding-inline: 0; } .modebar :is(.tsteps, .tsteps li) { gap: 4px; } .modebar .tsteps li + li::before { width: 6px; } }
 /* the glass bar at the bottom: preview, moving by hand, and the step card while moving the spools */
-body.arranging .sortbar { position: fixed; z-index: 29; top: auto; left: 50%; transform: translateX(-50%);
+body.arranging .sortbar, .sortbar.low { position: fixed; z-index: 29; top: auto; left: 50%; transform: translateX(-50%);
   bottom: max(14px, calc(var(--sa-bottom) + 8px)); width: min(820px, calc(100vw - 24px)); box-sizing: border-box; margin: 0;
   padding: 10px 12px 10px 14px; border-radius: 24px; border: 1px solid var(--lg-edge, var(--line));
   background: var(--lg-strong, var(--card)); -webkit-backdrop-filter: blur(24px) saturate(1.6); backdrop-filter: blur(24px) saturate(1.6);
@@ -219,13 +219,23 @@ body.unscanview #cabs .slot.us { outline: 3px solid var(--accent); outline-offse
 body.unscanview #overflow .chip.us, body.unscanview #spoollist .lrow.us { box-shadow: inset 3px 0 0 var(--accent); }   /* rows: a line at the left, frames would stack up */
 .menu #unscanview.on::after { content: "✓"; position: absolute; right: 14px; top: 12px; color: var(--accent-ink); font-weight: 700; }
 .sortbar [data-thlock] .lockico { width: 12px; height: 12px; margin-right: 5px; vertical-align: -1px; }
+.sortbar.low { animation-name: barUp; } .sortbar.low.fadeout { translate: 0 6px; } @keyframes barUp { from { opacity: 0; translate: 0 10px; } }
+body.handmove :is(#ordmenu, #selmode, .cabtools .selbtn, .cabtools .moremenu) { visibility: hidden; opacity: 0; transition: opacity .2s ease, visibility .2s; }      /* their room stays */
+@media (max-width: 700px) {      /* in the place of the printers' bar */
+  .sortbar.low { flex-wrap: nowrap; min-height: 56px; padding: 8px 9px 8px 18px; border-radius: 28px; } .sortbar.low > b { flex: 1; min-width: 0; font-size: 14px; line-height: 1.2; } .sortbar.low .selacts { flex: none; flex-wrap: nowrap; }
+  .sortbar.low .selacts button { min-height: 40px; padding: 6px 14px; font-size: 14px; border-radius: 99px; }
+  .sortbar.low { bottom: var(--bar); transition: bottom var(--spring-fly), opacity .28s ease, translate .28s ease; } body.tabmin .sortbar.low { bottom: calc(var(--low) + 74px); }
+  :root body.handmove { --floor: calc(var(--bar) + var(--sbh, 56px) + 10px); } :root body.handmove.tabmin { --floor: calc(var(--low) + 74px + var(--sbh, 56px) + 10px); }
+}
 .askdlg .noask { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 10px 0 0; font-size: 13px; color: var(--quiet); cursor: pointer; }
 .askdlg .noask input { width: 16px; height: 16px; margin: 0; }
 .askdlg .wmode { display: flex; width: fit-content; margin: 0 auto 12px; }
 .askdlg .wm-gross[hidden], .askdlg .wm-net[hidden] { display: none; }
 .dlg .dlgpick button .contico { width: 15px; height: 15px; margin-right: 8px; }
 /* touch drag in "Move": the spool held under the finger */
-.tghost { position: fixed; z-index: 400; pointer-events: none; opacity: .92; transform: scale(1.08); box-shadow: 0 12px 32px rgba(0,0,0,.45); border-radius: 12px; }
+.tghost { position: fixed; z-index: 400; pointer-events: none; will-change: transform, scale, translate; box-shadow: 0 8px 20px rgba(0,0,0,.38); animation: none !important; transition: none !important; }
+.gliding { z-index: 6; position: relative; }
+#storage :is(.slot, .chip) { -webkit-tap-highlight-color: transparent; }      /* Safari flashes gray under a finger that stays */
 body.sorting #cabs .slot, body.sorting .shelf .chip { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
 /* "Suggest order": the pictures follow the settings (a free slot, a new level, more colors) */
 .thcard .thdots { flex-direction: column; align-items: flex-start; gap: 5px; }
