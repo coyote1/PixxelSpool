@@ -420,8 +420,22 @@ document.addEventListener("click", (e) => {
   SORT.sel = SORT.sel === id ? null : id; drawStorage(); drawSortBar();
 }, true);
 // the steps of the server's plan as the page keeps them
-const tidySp = (s) => ({ id: s.id, line: s.line, color_name: s.color_name, name_en: s.name_en, name_de: s.name_de, hex: s.hex, colors: s.colors, swatch: s.swatch, kind: s.kind, bambu_no: s.bambu_no });
+const tidySp = (s) => ({ id: s.id, line: s.line, color_name: s.color_name, name_en: s.name_en, name_de: s.name_de, hex: s.hex, colors: s.colors, swatch: s.swatch, kind: s.kind, bambu_no: s.bambu_no, at: s.created_at });
 const tidyStepsOf = (plan) => (plan || []).map((st) => ({ id: st.spool.id, from: st.from, to: st.to, hold: !!st.hold, park: st.park || null, ams: !!st.ams, sp: tidySp(st.spool) }));
+// spools of the plan that are gone and whose number another spool has got since (storage reset, a backup restored, one deleted and
+// one added, on another device): their steps go, else that other spool would be sent to a slot it has nothing to do with
+function tidyOther() {
+  if (!TIDY) return;
+  const now = new Map(allSpools().map((x) => [x.id, x.created_at])), other = (x) => !!x.sp?.at && now.has(x.id) && now.get(x.id) !== x.sp.at;
+  const gone = [...TIDY.steps.filter((x, i) => !TIDY.done.includes(i)), ...(TIDY.fin || [])].filter(other).map((x) => x.id);
+  if (!gone.length) return;
+  TIDY.steps.forEach((st, i) => { if (gone.includes(st.id) && !TIDY.done.includes(i)) TIDY.done.push(i); });
+  if (TIDY.fin) TIDY.fin = TIDY.fin.filter((x) => !gone.includes(x.id));
+  TIDY.held = tidyHeld().filter((id) => !gone.includes(id));
+  for (const id of gone) delete TIDY.orig?.[id];
+  if (TIDY.fin ? TIDY.fin.every((x) => TIDY.placed.includes(x.id)) : TIDY.done.length >= TIDY.steps.length) { TIDY = null; TIDY_OPEN = TIDY_LIST = false; }
+  tidySave();
+}
 // done: the message, and for a run that took the spools back another one
 function tidyFinished() {
   const back = TIDY?.undo, bulk = TIDY?.batch; TIDY = null; TIDY_OPEN = TIDY_LIST = false;
@@ -665,14 +679,18 @@ async function tidyOut() {
   if (TIDY.placed.length >= f.length) { tidyFinished(); }
   tidySave(); await refresh(); drawStorage(); drawSortBar();
 }
+// used up or deleted on another device meanwhile: a move would bring it back into the stock (the server leaves it out of several in one go)
+const tidyThere = (id) => allSpools().some((x) => x.id === id);
+const tidyStayOut = (n) => Lp(n, "{0} spool was used up or removed meanwhile, it stays out.", "{0} spools were used up or removed meanwhile, they stay out.");
 // one spool is in its slot (quiet: when the next one is scanned)
 async function tidyPut(id, quiet = false) {
   const f = TIDY?.fin?.find((x) => x.id === id); if (!f || TIDY.placed.includes(id)) return;
-  if (slotOf(id)?.id !== f.to) try { await api(`api/spools/${id}/move`, { method: "POST", body: tidyMv(id, f.to) }); } catch (err) { toast(tr(err.message)); return; }
+  const gone = !tidyThere(id);
+  if (gone) toast(tidyStayOut(1)); else if (slotOf(id)?.id !== f.to) try { await api(`api/spools/${id}/move`, { method: "POST", body: tidyMv(id, f.to) }); } catch (err) { toast(tr(err.message)); return; }
   if (!TIDY || TIDY.placed.includes(id)) return;      // ended or put away meanwhile (two scans while the server was slow), as in tidyDo
   TIDY.placed.push(id); if (TIDY.focus === id) TIDY.focus = null;
   if (TIDY.placed.length >= TIDY.fin.length) { tidyFinished(); }
-  else if (!quiet) toast(T("movedTo", f.to));
+  else if (!quiet && !gone) toast(T("movedTo", f.to));
   tidySave();
 }
 // a spool on the reader: the one shown before is in its slot by now, this one shows where it goes
@@ -727,7 +745,7 @@ async function tidyAll() {
     try { if (moves.length) await api("api/spools/moves", { method: "POST", body: { moves } }); }
     catch (err) {
       // one could not be noted (its slot taken meanwhile on another device, say): the others one by one, it stays in the reserve
-      for (const m of moves) {
+      for (const m of moves.filter((x) => tidyThere(x.id))) {
         try { await api(`api/spools/${m.id}/move`, { method: "POST", body: { slot_id: m.slot_id, manual: !!m.manual } }); } catch (e) { bad.push([left.find((x) => x.id === m.id), tr(e.message)]); }
       }
     }
@@ -749,7 +767,7 @@ async function tidyAll() {
   try {
     const r = moves.length ? await api("api/spools/moves", { method: "POST", body: { moves } }) : null;
     tidyFinished();
-    if (r?.skipped) toast(Lp(r.skipped, "{0} spool was used up or removed meanwhile, it stays out.", "{0} spools were used up or removed meanwhile, they stay out."));
+    if (r?.skipped) toast(tidyStayOut(r.skipped));
   } catch (err) { toast(tr(err.message)); }
   tidySave(); await refresh();
 }

@@ -74,8 +74,6 @@ $("#cabreset").onclick = () => { cabDraft = null; resDraft = null; drawCabEditor
 // what saving the storage does beyond the obvious (the server's dry run): one question that lists it, none when nothing
 async function cabChangeAsk(chk) {
   const li = [], ren = chk.renamed || [], sep = ", ";
-  const d = cabEdits(), lost = CABS().filter((c) => c.key && !cabGone.has(c.key) && !d.some((x) => x.key === c.key));
-  if (lost.length) li.push(L("Meanwhile added on another device and deleted by applying: {0}", lost.map((c) => c.name || c.code).join(sep)));
   if (ren.length && SET().setup_done) li.push(Lp(ren.length, "{0} slot code changes, e.g. {1}. Labels you have printed show the old code: print them again afterwards.",
     "{0} slot codes change, e.g. {1}. Labels you have printed show the old codes: print them again afterwards.", ren.slice(0, 2).map(([a, b]) => `${tr(a)} → ${tr(b)}`).join(sep)));
   if ((chk.kept || []).length) li.push(L("These slots kept free for a color go away: {0}", chk.kept.map((x) => `${tr(x.slot)} (${x.what})`).join(sep)));
@@ -92,7 +90,7 @@ async function applyCabs(quiet) {   // true when the layout was saved; quiet: in
   if (cabDraft && !cabDraft.every(cabFilled)) { await cabMissingAsk(); return false; }     // as in the setup wizard
   const b = $("#cabapply"); b.disabled = true; let ok = false;
   try {
-    const body = { cabinets: cabEdits(), reserves: resEdits() };
+    const st = await api("api/settings"), body = layoutFollow(st.cabinets || [], st.reserves || []);      // as saved now, not as shown
     const chk = await api("api/layout", { method: "POST", body: { ...body, check: true } });
     if (chk.ok && !await cabChangeAsk(chk)) { b.disabled = !cabDraft && !resDraft; return false; }
     const res = chk.ok ? await api("api/layout", { method: "POST", body }) : chk;

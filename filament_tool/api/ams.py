@@ -261,6 +261,10 @@ def ams_adopt(payload: dict = Body()):
                  and (not payload.get("printer") or t["printer"] == payload["printer"])), None)
     if tray is None:
         raise logic.InventoryError("AMS slot not found")
+    # the spool the question was about: changed at the printer meanwhile, the answer (color, order) is not for this one
+    asked = str(payload.get("tray_uuid") or "").upper()
+    if asked and tray.get("tray_uuid") and asked != str(tray["tray_uuid"]).upper():
+        raise logic.InventoryError("There is another spool in this AMS slot by now")
     pid = payload.get("product_id")
     with db.session(write=True) as conn:        # the question stands on every device: added once
         fo = payload.get("from_order")      # the answer to "did it come with your order?", missing when no order is open

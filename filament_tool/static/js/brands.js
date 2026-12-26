@@ -100,10 +100,14 @@ function brandLine(f) {
   const $w = (id) => wrap.querySelector(id); wrap.addEventListener("input", () => { typed = true; });
   if (!f.id && matchMedia("(hover: hover)").matches) $w("#bfBrand").focus({ preventScroll: true });
   $w("#bfCount").onchange = (e) => { $w("#bfCountSub").textContent = countSub(e.target.checked); };
-  $w("#bfSave").onclick = onceAtATime(async () => {
-    const body = { id: f.id, brand: $w("#bfBrand").value, material: $w("#bfMat").value, extra: $w("#bfExtra").value, net_g: outW($w("#bfNet").value) ?? "",
+  const form = () => ({ brand: $w("#bfBrand").value, material: $w("#bfMat").value, extra: $w("#bfExtra").value, net_g: outW($w("#bfNet").value) ?? "",
       spool_g: outW($w("#bfSpool").value) ?? "", price: $w("#bfPrice").value, dry_temp: outT($w("#bfDryT").value) ?? "", dry_hours: $w("#bfDryH").value, shop_url: $w("#bfShop").value,
-      look: $w("#bfLook").value, count_empty: $w("#bfCount").checked };
+      look: $w("#bfLook").value, count_empty: $w("#bfCount").checked });
+  const was = { ...form(), ...(f.net_g == null ? { net_g: null } : {}) };      // shown as 1000 g until saved
+  $w("#bfSave").onclick = onceAtATime(async () => {
+    // a line there is already: only what was changed here (the three parts of the name together), another device may have changed the rest
+    const now = form(), ch = changedOnly(now, was), nm = ["brand", "material", "extra"];
+    const body = !f.id ? now : { id: f.id, ...(nm.some((k) => k in ch) ? Object.fromEntries(nm.map((k) => [k, now[k]])) : {}), ...ch };
     try { await api("api/brands/line", { method: "POST", body }); close(); await loadBrands(); loadProducts(); toast(L("Saved")); if (first) brandTagHelp(); }
     catch (e) { toast(tr(e.message)); }
   });

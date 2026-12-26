@@ -37,6 +37,7 @@ async function refresh() {
   overview = now;
   if (first && scales().length) drawWreaders();      // drawn before the printers' names were known
   if (first) drawAudit();
+  tidyOther();
   if (SORT.on && !SORT.before) sortReplay();   // planned sort changes stay visible while new data comes in
   syncLook(); applyLang(); fillSettings();
   drawJob(); checkFit();

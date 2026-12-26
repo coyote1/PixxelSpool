@@ -135,9 +135,10 @@ async function manyLater() {
       extra: [{ label: L("Discard the scans"), value: "discard", danger: true }] });
   if (v === true) return sortEnd(false);        // says where they wait
   if (v !== "discard" || !SORT.batch) return;
-  let r; try { r = await api("api/batch/discard", { method: "POST" }); } catch (err) { return toast(tr(err.message)); }
+  const tags = its.filter((x) => ["new", "linked", "restored"].includes(x.action)).map((x) => x.spool?.tray_uid);      // this list, not one stored on another device since
+  let r; try { r = await api("api/batch/discard", { method: "POST", body: { tags } }); } catch (err) { return toast(tr(err.message)); }
   let k = r.ok ? r.deleted + r.unlinked + r.emptied : 0;
-  if (!r.ok) {        // a list stored before this existed: only its new spools (an id given anew to another spool meanwhile is not touched)
+  if (!r.ok) {        // another list was stored since (or this one before that existed): only its new spools (an id given anew to another spool meanwhile is not touched)
     const uids = SORT.batch.uids || {}, gone = (SORT.batch.ids || []).filter((id) => { const sp = allSpools().find((x) => x.id === id); return sp && (!uids[id] || sp.tray_uid === uids[id]); });
     if (gone.length) try { await api("api/spools/bulk", { method: "POST", body: { ids: gone, action: "delete" } }); } catch (err) { return toast(tr(err.message)); }
     k = gone.length;

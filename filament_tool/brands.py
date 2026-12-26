@@ -80,15 +80,21 @@ def custom_lines(conn: sqlite3.Connection) -> list:
 
 
 def save_line(conn: sqlite3.Connection, data: dict) -> dict:
-    """Create or update a custom line (data["id"] set = update). Returns the saved row."""
+    """Create or update a custom line (data["id"] set = update: what is not sent stays; brand, material and extra make the
+    name, so they come together). Returns the saved row."""
+    lid = data.get("id")
+    old = conn.execute("SELECT * FROM lines WHERE id = ? AND brand IS NOT NULL", (lid,)).fetchone() if lid else None
+    if lid and not old:
+        raise InventoryError("Line not found")
+    named = not old or any(k in data for k in ("brand", "material", "extra"))
     brand = _text(data.get("brand"), 30)
     mat = _text(data.get("material"), 12)
     extra = _text(data.get("extra"), 30)
-    if not brand:
+    if named and not brand:
         raise InventoryError("Please enter the brand")
     if brand.lower().startswith("bambu"):
         raise InventoryError("Bambu Lab lines are already in the catalog")
-    if mat not in MATERIALS:
+    if named and mat not in MATERIALS:
         raise InventoryError("Please choose a material")
     name = " ".join(x for x in (brand, mat, extra) if x)
     vals = {
@@ -98,15 +104,15 @@ def save_line(conn: sqlite3.Connection, data: dict) -> dict:
         "dry_hours": _int(data.get("dry_hours"), 1, 48), "shop_url": _text(data.get("shop_url"), 300) or None,
         "look": _look_val(data.get("look")), "count_empty": 1 if data.get("count_empty") else 0,
     }
+    if old:
+        vals.update({k: old[k] for k in vals if (not named if k in ("brand", "name") else k not in data)})
+        name = vals["name"]
     if vals["shop_url"] and not re.match(r"^https?://", vals["shop_url"]):
         raise InventoryError("Shop link must start with http:// or https://")
-    lid = data.get("id")
     clash = conn.execute("SELECT id FROM lines WHERE name = ? AND id IS NOT ?", (name, lid)).fetchone()
     if clash:
         raise InventoryError("This line already exists")
     if lid:
-        if not conn.execute("SELECT 1 FROM lines WHERE id = ? AND brand IS NOT NULL", (lid,)).fetchone():
-            raise InventoryError("Line not found")
         conn.execute("UPDATE lines SET brand=:brand, name=:name, spool_g=:spool_g, net_g=:net_g, price=:price, "
                      "dry_temp=:dry_temp, dry_hours=:dry_hours, shop_url=:shop_url, look=:look, count_empty=:count_empty WHERE id=:id", {**vals, "id": lid})
     else:

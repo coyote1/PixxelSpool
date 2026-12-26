@@ -653,7 +653,7 @@ async function adoptTray(t, productId = null, fromOrder = undefined) {
   }
   const from = fromOrder || null;       // the order it came with
   try {
-    const sp = await api("api/ams/adopt", { method: "POST", body: { entity: t.entity, printer: t.printer || "", product_id: productId, from_order: from ? true : fromOrder, order: from?.order } });
+    const sp = await api("api/ams/adopt", { method: "POST", body: { entity: t.entity, printer: t.printer || "", tray_uuid: t.tray_uuid, product_id: productId, from_order: from ? true : fromOrder, order: from?.order } });
     if (from && deliv && (from.order || "") === deliv.order) delivWhere(pid, sp.slot_id);
     amsAsked.add(t.tray_uuid);
     await orSay(refresh());      // it is stored: a lost answer now is no failure

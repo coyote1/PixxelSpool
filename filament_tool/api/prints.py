@@ -262,9 +262,12 @@ def prints_history(printer: str = "", q: str = "", sha: str = "", id: int = 0, o
 
 @router.put("/api/prints/mark/{key}")
 def print_mark(key: str, payload: dict = Body()):
-    """Star and tags of a print file (its id) or of a print without one ("print:<id>"): {"star"?, "tags"?: [ids]}."""
+    """Star and tags of a print file (its id) or of a print without one ("print:<id>"): {"star"?, "tags"?: [ids]},
+    or {"tag": id, "on": true/false}: only this one, the others stay as they are now (chosen on another device meanwhile)."""
     with db.session(write=True) as conn:        # star and tags tapped at the same moment: none is lost
         t = payload.get("tags")
+        if isinstance(payload.get("tag"), int):
+            t = [x for x in (marks.every(conn).get(key) or {"tags": []})["tags"] if x != payload["tag"]] + ([payload["tag"]] if payload.get("on") else [])
         out = marks.put(conn, key, payload.get("star"), t if isinstance(t, list) else None)
     broadcast({"type": "archive"})
     return out

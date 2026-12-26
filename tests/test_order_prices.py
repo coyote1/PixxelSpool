@@ -53,14 +53,18 @@ for name, change in (("one more", lambda oid: c.post("/api/shoplist", json={"pro
     ok(f"{name}: the spool that is here costs what the others do", r.status_code == 200 and abs(rows("SELECT price FROM spools")[0][0] - each) < 0.006, (rows("SELECT price FROM spools"), o["items"]))
     ok(f"{name}: together what was paid", abs(rows("SELECT price FROM spools")[0][0] + sum(q * p for q, p in [(x["qty_entry"], x["price"]) for x in c.get("/api/insights").json()["shopping"]["noted"] if x["state"] == "ordered"]) - o["total"]) < 0.03, (open_(), o["total"]))
 
-# the delivery is put away first, the order written down after it on the same day: its spools count
+# one was here before the order was written down, on the same day: it is not one of this order (test_order_earlier_spool.py)
 clear()
 settings.save({"shop_list": [], "orders": []})
 add(None)
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET created_at = datetime(created_at, '-1 minute')")
 note(1)
 o = c.post("/api/orders", json={"items": [{"id": 1, "qty": 1, "total": 20}], "shipping": 0}).json()["order"]
 c.patch(f"/api/orders/{o['id']}", json={"shipping": 5})
-ok("recorded after the delivery: the price of the order", rows("SELECT price FROM spools") == [(25.0,)], rows("SELECT price FROM spools"))
+ok("here before the order: no price from it", rows("SELECT price FROM spools") == [(None,)], rows("SELECT price FROM spools"))
+add()
+ok("the one that comes after it: the price of the order", rows("SELECT price FROM spools ORDER BY id") == [(None,), (25.0,)], rows("SELECT price FROM spools ORDER BY id"))
 
 # a spool added by mistake before the order is deleted: the order does not wait for one more
 clear()

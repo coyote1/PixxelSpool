@@ -204,7 +204,7 @@ def swap_with_cabinet(conn: sqlite3.Connection, spool_id: int) -> dict:
 
 def swap_spools(conn: sqlite3.Connection, spool_id: int, other_id: int, force: bool = False, at=None) -> dict:
     """Exchange the places of two spools (moving a spool onto an occupied rod slot). Locks for their colors go along.
-    force: also onto a slot that stays locked for something else. at: the two places as planned (first, other): when one of
+    force: also onto a slot that stays locked for something else. at: the two places as planned or asked about (first, other): when one of
     the two lies somewhere else by now, moved on another device, nothing is swapped."""
     a, b = logic.get_spool(conn, spool_id), logic.get_spool(conn, other_id)
     if "empty" in (a["status"], b["status"]):      # an empty spool has no place to give
@@ -212,7 +212,7 @@ def swap_spools(conn: sqlite3.Connection, spool_id: int, other_id: int, force: b
     if a["id"] == b["id"] or not b["slot_id"]:
         raise InventoryError("Swapping only works with another spool in a place")
     a_slot, b_slot = a["slot_id"] or reserves.default_overflow(conn), b["slot_id"]
-    if at is not None and at != [a_slot, b_slot]:
+    if at is not None and (not isinstance(at, list) or len(at) != 2 or at[0] not in (a["slot_id"], a_slot) or at[1] != b_slot):
         raise InventoryError("The storage has been changed on another device meanwhile.")
     if a_slot == b_slot:
         raise InventoryError("Both spools are already in the same place")
@@ -310,7 +310,7 @@ def delete_spool(conn: sqlite3.Connection, spool_id: int, several: Optional[list
 
 
 BULK_ACTIONS = ("price", "empty", "reserve", "dried", "delete")
-_BULK_SETS = {"price": "price", "dried": "dried_at"}
+_BULK_SETS = {"price": "price", "dried": "dried_at", "reserve": "slot_id"}
 
 
 def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
@@ -363,11 +363,11 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
     done, skipped = 0, []
     for it in items:
         sid = int(it["id"])
-        now = conn.execute("SELECT product_id, status, in_cabinet, price, dried_at FROM spools WHERE id = ?", (sid,)).fetchone()
+        now = conn.execute("SELECT product_id, status, in_cabinet, slot_id, price, dried_at FROM spools WHERE id = ?", (sid,)).fetchone()
         if now is None:         # deleted in the meantime
             skipped.append({"id": sid, "error": "Spool not found"})
             continue
-        if action in _BULK_SETS and now[_BULK_SETS[action]] != it["set"]:       # changed since, on another device: that counts
+        if action in ("price", "dried") and now[_BULK_SETS[action]] != it["set"]:       # changed since, on another device: that counts
             skipped.append({"id": sid, "error": "Nothing left to undo"})
             continue
         if action == "price":
@@ -383,6 +383,8 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
                     raise InventoryError("Spool is marked as empty")
                 if now["in_cabinet"]:
                     raise InventoryError("Spool already has a fixed slot")
+                if now["slot_id"] != it["set"]:       # in another reserve by now: put there on another device
+                    raise InventoryError("Nothing left to undo")
                 in_cab = scanning.check_target(conn, now["product_id"], it["slot_id"], sid)
             except InventoryError as e:
                 skipped.append({"id": sid, "error": str(e)})

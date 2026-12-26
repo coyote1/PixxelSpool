@@ -323,7 +323,7 @@ function bindSpool(el, p) {
   el.querySelectorAll("[data-edit]").forEach((a) => (a.onclick = (ev) => { ev.preventDefault(); editDate(s, a.dataset.edit); }));
   if (p.after) p.after();
 }
-async function spoolAction(s, act, sure = false) {
+async function spoolAction(s, act, sure = false, at) {     // at: the two places a swap was asked about (server: swap_spools)
   // beta.2: marking empty happens right away; the message offers "Undo" for a few seconds instead of asking first
   try {
     if (act === "card") return shareCard(s);
@@ -448,7 +448,7 @@ async function spoolAction(s, act, sure = false) {
       { title: L("Mark {0} as empty?", `${s.line} ${cname(s)}`), ok: L("Empty"), danger: true, html: true })) return;
     if (act.startsWith("swapwith:")) {
       const [, oid, force] = act.split(":");
-      const res = await api(`api/spools/${s.id}/swapwith`, { method: "POST", body: { other: +oid, force: !!force } });
+      const res = await api(`api/spools/${s.id}/swapwith`, { method: "POST", body: { other: +oid, force: !!force, at } });
       // a reserve by its name (tidyTo), not its code
       await refresh(); showSpool(res.spool, null, L("Swapped: this spool now belongs on <b>{0}</b>, the other one on <b>{1}</b>.", esc(tidyTo(res.spool.slot_id)), esc(tidyTo(res.other.slot_id))));
       return;

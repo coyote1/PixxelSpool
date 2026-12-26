@@ -184,7 +184,7 @@ def order_shop(payload: dict = Body()):
                                       payload.get("lines") if isinstance(payload.get("lines"), list) else [], payload.get("shipping"),
                                       str(payload.get("name") or ""), payload.get("goods"), str(payload.get("supplier") or ""),
                                       payload.get("goods_lines") if isinstance(payload.get("goods_lines"), list) else None,
-                                      str(payload.get("edit") or ""))
+                                      str(payload.get("edit") or ""), payload.get("was") if isinstance(payload.get("was"), dict) else None)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})
@@ -254,14 +254,16 @@ def order_lines(oid: str):
 @router.patch("/api/orders/{oid}")
 def order_edit(oid: str, payload: dict = Body()):
     """Correct a recorded order: {"date", "totals": [price of each line], "shipping", "credits_used", "credits_earned",
-    "gift": store credit or gift card redeemed (money), "items": the colors [{id, qty, total, refill}] as the dialog lists them}."""
+    "gift": store credit or gift card redeemed (money), "items": the colors [{id, qty, total, refill}] as the dialog lists them,
+    "was": the colors as it opened with (lines of api/orders/…/lines)}. What is not sent stays."""
     totals = payload.get("totals")
     with db.session() as conn:
         try:
             res = orderbook.edit_order(conn, oid[:20], payload.get("date"), totals if isinstance(totals, list) else None, payload.get("shipping"),
                                        payload.get("credits_used"), payload.get("credits_earned"), gift=payload.get("gift"),
                                        lines=payload.get("items") if isinstance(payload.get("items"), list) else None,
-                                       goods=payload.get("goods") if isinstance(payload.get("goods"), list) else None)
+                                       goods=payload.get("goods") if isinstance(payload.get("goods"), list) else None,
+                                       was_lines=payload.get("was") if isinstance(payload.get("was"), list) else None)
         except ValueError as e:
             raise logic.InventoryError(str(e))
     broadcast({"type": "changed"})
