@@ -117,4 +117,8 @@ ok("the slider has its place from the start", ".live3ddlg .v3dbar[hidden] { disp
 # the notifications on a phone: their panel ended behind the bar with the printers
 css = (STATIC / "css" / "strip.css").read_text(encoding="utf-8")
 ok("the panel ends above the bar", re.search(r"\.bellbody \{ max-height: min\([^;]*var\(--headh, 64px\) - var\(--bar\)", css[css.index("---- phones"):]))
+
+# a phone on its side: title and button left 77 px between them, the wheels for the time are 180 px high
+css = (STATIC / "css" / "sheets.css").read_text(encoding="utf-8")
+ok("the title scrolls away there", re.search(r"max-height: 400px\) \{ \.dlg\.orderdlg > h3 \{ position: static", css))
 done()
