@@ -101,6 +101,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Rolle entnommen, ohne dass PixxelSpool es sah:** Ihre Drucke bleiben auf ihr gebucht.
 - **Gewogen, während der Drucker nicht erreichbar war:** Der fertige Druck wird nicht mehr teilweise doppelt abgezogen.
 - **PixxelScale:** Nach dem Löschen von Rollen oder dem Zurücksetzen des Lagers landet ihr Gewicht nicht mehr auf einer fremden neuen Rolle.
+- **Rolle während des Drucks gelöscht:** Der Druck wird nicht mehr auf die nächste neue Rolle gebucht.
 - **Strom eines Drucks** und die Frage nach den Resten fehlen nicht mehr, wenn die Datenbank am Ende eines Drucks kurz gesperrt ist.
 - **Langsamer Server:** Der Startbildschirm bleibt, bis die Rollen da sind, und Seiten zeigen beim ersten Laden ruhige Flächen statt nichts.
 - **Dieselbe Farbe zweimal in einer Bestellung** (als Spule und als Refill, oder eine davon gratis): Die Einkaufsliste wartet jetzt auf alle Rollen.

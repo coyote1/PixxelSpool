@@ -567,7 +567,7 @@ const HA_REPO = "https://github.com/pixxelhoff/pixxelspool-ha";
 async function haMove() {
   const here = hostKind() === "haapp";
   const step = (n, t, x, more = "", done = false) => `<li class="${done ? "done" : "now"}"><span class="bhn">${done ? "✓" : n}</span><div><b>${esc(t)}</b><p class="sub">${esc(x)}</p>${more}</div></li>`;
-  const shown = ask(`<p>${esc(L("Spools, storages, prints and settings move with one backup file."))}</p>
+  const shown = ask(`<p>${esc(L("Spools, storages, prints and settings move with one backup file. Print files and pictures from the archive stay behind."))}</p>
     <ol class="phsteps hamove">
     ${step(1, L("Does it fit?"), L("You need Home Assistant OS (with “Apps” in its settings). The wireless NFC reader works there, a reader on a USB cable only when it is plugged into the server."), "", here)}
     ${step(2, L("Download a backup"), (here ? L("On the old device, under Options › System › Backup.") : L("Here, under Options › System › Backup.")) + " " + L("Switch on “Include credentials” and choose a password, then the printer connection comes along too."))}

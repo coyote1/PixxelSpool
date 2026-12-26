@@ -223,6 +223,8 @@ def batch_discard():
             out = scanning.batch_discard(conn, items if isinstance(items, list) else [])
         BATCH_UNDO.unlink(missing_ok=True)
     scales.forget()
+    if live.watch and out["deleted"]:
+        live.watch.gone([x["spool"]["id"] for x in items if x.get("action") == "new" and (x.get("spool") or {}).get("id")])
     broadcast({"type": "changed"})
     return {"ok": True, **out}
 
