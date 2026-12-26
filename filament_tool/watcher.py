@@ -895,6 +895,7 @@ class Watcher(threading.Thread):
                     self._link_archive(self.get_printers().get(pid), task.split("@", 1)[0] if task.startswith("local:") else task, key)
                 except sqlite3.OperationalError as e:
                     log.warning("Print not linked with its file: %s", e)
+                self.on_stock()     # the pages heard of the end before it was booked
             if new and note in ("file", "copy"):
                 # with the spools of this print: one put in or assigned after it has nothing to do with it
                 threading.Thread(target=self._late, args=(pid, task, key, name, end, seats, at),
@@ -936,6 +937,7 @@ class Watcher(threading.Thread):
                 if rows and (jv.get("task") or raw_task) == raw_task:
                     with db.session(write=True) as conn:
                         stats.fill_print(conn, key, rows, max(0.0, min(1.0, self._laid(at, end) / 100)))
+                    self.on_stock()
                     return
         except Exception as e:
             log.warning("Print file read after the print: %s", e)
