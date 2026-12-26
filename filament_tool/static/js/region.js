@@ -74,7 +74,7 @@ function drawRegion(box, after, part = "") {
   box._lang = LANG; box.innerHTML = regionHtml(part);
   const save = async (patch) => {
     try { overview.settings = await api("api/settings", { method: "PUT", body: patch }); if ("currency" in patch) await refresh(); }
-    catch (e) { toast(tr(e.message)); }
+    catch (e) { toast(tr(e.message)); return syncRegion(box); }      // after() says "Saved"
     syncRegion(box); box._after?.();
   };
   if (part === "top" || !part) box.querySelector('[data-rsel="country"]').onchange = async (e) => { const c = e.target.value; save({ country: c, ...regionFor(c, await regionHint()) }); };
