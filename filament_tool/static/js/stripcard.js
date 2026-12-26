@@ -8,10 +8,10 @@
   const slotsOf = (root) => new Map(all("[data-tray]", root).map((e) => [e.dataset.tray, rect(e)]));
   const texts = () => all(".schead .grow, .plight, .scx, .scmsg, .scjob, .scunit h5, .scslot small, .sctext, .sctemps, .scacts, .screader > b, .screader > .sub", el.parts).concat(X.lent() ? el.host : []);
   const stopAll = () => { stop(); all(":scope > .gone", el.card).forEach((e) => e.remove()); if (page) { sideways(0); noPage(); } };
-  // while it flies nothing is clipped at its own edges; fresh: the slots are not there yet, no frame around the active one
+  // while it flies nothing is clipped at its own edges; fresh: the slots are not there yet, no frame around the active one. Not fresh: it closes, and that frame does not stay behind
   const flight = (me, fresh) => {
     const mid = one(".scmid", el.parts); el.card.classList.toggle("long", !!mid && mid.scrollHeight > mid.clientHeight + 2);
-    el.card.classList.remove("going"); el.card.classList.add("air"); el.card.classList.toggle("fresh", fresh);
+    el.card.classList.toggle("going", !fresh); el.card.classList.add("air"); el.card.classList.toggle("fresh", fresh);
     later(330, () => X.turn === me && el.card.classList.remove("fresh"));
     later(S.fly.duration + 150, () => X.turn === me && el.card.classList.remove("air"));
   };
@@ -105,7 +105,6 @@
     X.want = null; leaving = gone; stopAll(); pulled(0); body.classList.remove("cardup"); X.draw();
     const b = X.button(id), to = rect(b), R = rect(el.card);
     if (!to?.width || calmOn()) { X.hide(); return dropSpool(); }
-    el.card.classList.add("going");      // the frame around the slot in use does not stay behind
     const both = { fill: "both" }, icon = rect(one("svg", b)), ring = rect(one(".srring", b)), slots = slotsOf(b);
     run(el.cardbg, [{ ...box(at, R, 28), opacity: 1 }, { opacity: 1, offset: .93 }, { ...box(to, R, X.phone() ? 23 : 24), opacity: 0 }], S.close, both);
     run(el.inner, [{ clipPath: cut(at, R, 28) }, { clipPath: cut(to, R, 24) }], S.close, both); flight(me, false);
