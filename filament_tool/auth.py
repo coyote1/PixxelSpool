@@ -32,6 +32,7 @@ from . import db, jsonfile
 PATH = db.DATA_DIR / "auth.json"
 SPARE = db.DATA_DIR / "auth.bak"         # the same password, for a file that broke (power cut while it was written)
 COOKIE = "pixxelspool_auth"
+COOKIE_HTTP = "pixxelspool_auth_http"    # signed in over plain http: a browser does not let http replace the cookie https has set
 DAYS = 30                     # "stay signed in": this long per device
 _lock = threading.Lock()
 _fails: dict = {}             # client -> times of its recent failed attempts (slows down guessing)
@@ -224,6 +225,11 @@ def valid(tok: str) -> bool:
     if got[1] is None:                    # cookie from before sessions: no longer valid, every browser signs in once more
         return False
     return got[1] in (data.get("sessions") or {})
+
+
+def signed_in(cookies: dict) -> bool:
+    """A request with these cookies comes from a signed-in browser (or there is no password)."""
+    return any(valid(cookies.get(name, "")) for name in (COOKIE, COOKIE_HTTP))
 
 
 def end_session(tok: str) -> None:

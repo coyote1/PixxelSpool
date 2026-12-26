@@ -188,7 +188,7 @@ def ha_state(request: Request):
     Once a Home Assistant is paired, only with a key (or for a signed-in browser with an app password)."""
     from .. import __version__
     if halink.any_link() and not halink.authenticate(request.headers.get("authorization", "")) \
-            and not (auth.enabled() and (access.sidebar_signed_in(request) or auth.valid(request.cookies.get(auth.COOKIE, "")))):
+            and not (auth.enabled() and (access.sidebar_signed_in(request) or auth.signed_in(request.cookies))):
         return JSONResponse({"error": "Pair Home Assistant again: Options › Devices and connections › Home Assistant", "pair": True}, status_code=401)
     st, lang = settings.load(), settings.lang()
     ov = system.overview()

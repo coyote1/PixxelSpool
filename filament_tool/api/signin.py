@@ -35,15 +35,16 @@ def client_key(request: Request) -> str:
 
 def _login_cookie(request: Request, resp, remember: bool = True):
     days = auth.DAYS if remember else 1
-    resp.set_cookie(auth.COOKIE, auth.token(days), max_age=days * 86400 if remember else None, httponly=True,
-                    samesite="lax", secure=(request.headers.get("x-forwarded-proto") or request.url.scheme) == "https")
+    https = (request.headers.get("x-forwarded-proto") or request.url.scheme) == "https"
+    resp.set_cookie(auth.COOKIE if https else auth.COOKIE_HTTP, auth.token(days), max_age=days * 86400 if remember else None,
+                    httponly=True, samesite="lax", secure=https)
     return resp
 
 
 @router.get("/api/auth")
 def auth_state(request: Request):
     on, sidebar = auth.enabled(), access.from_ha_sidebar(request)
-    return {"enabled": on, "needed": password_needed(), "ok": access.sidebar_signed_in(request) or auth.valid(request.cookies.get(auth.COOKIE, "")),
+    return {"enabled": on, "needed": password_needed(), "ok": access.sidebar_signed_in(request) or auth.signed_in(request.cookies),
             "sidebar": sidebar,  # opened in Home Assistant's sidebar: no cookie, no passkeys; one sign-in per HA user
             "host": host.KIND,   # the sign-in screen shows only the reset way that fits this platform
             "passkeys": auth.passkeys_count() if on else 0, "passkey_lib": auth.passkeys_available()}
@@ -67,9 +68,10 @@ def auth_login(request: Request, payload: dict = Body()):
 
 @router.post("/api/auth/logout")
 def auth_logout(request: Request):
-    auth.end_session(request.cookies.get(auth.COOKIE, ""))      # SIC-2: the cookie stops working on the server, too
     resp = JSONResponse({"ok": True})
-    resp.delete_cookie(auth.COOKIE)
+    for name in (auth.COOKIE, auth.COOKIE_HTTP):
+        auth.end_session(request.cookies.get(name, ""))      # SIC-2: the cookie stops working on the server, too
+        resp.delete_cookie(name)
     return resp
 
 
@@ -77,7 +79,7 @@ def _auth_change_allowed(request: Request, payload: dict) -> None:
     """Changing the password needs a valid login and, when one is set, the current password (also in Home Assistant's
     sidebar). A forgotten password is reset with the app option "Reset password" (supervisor.on_start)."""
     try:
-        signed_in = access.sidebar_signed_in(request) or auth.valid(request.cookies.get(auth.COOKIE, ""))
+        signed_in = access.sidebar_signed_in(request) or auth.signed_in(request.cookies)
         if auth.enabled() and not (signed_in and auth.check_password(str(payload.get("current") or ""), client_key(request))):
             raise logic.InventoryError("Wrong password")
     except auth.Locked as e:
@@ -227,7 +229,7 @@ def _passkeys_ready() -> None:
 
 def _need_login(request: Request) -> None:
     _passkeys_ready()
-    if not auth.valid(request.cookies.get(auth.COOKIE, "")):
+    if not auth.signed_in(request.cookies):
         raise logic.InventoryError("Please sign in first")
 
 
