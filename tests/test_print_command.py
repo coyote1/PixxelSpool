@@ -71,7 +71,7 @@ t._lock = threading.Lock()
 t.raw = {"print": st}
 t._serial = "31B0"
 t.pid = "p1"
-t.state = {}
+t.state, t.print_no = {}, 0
 sent = []
 
 
