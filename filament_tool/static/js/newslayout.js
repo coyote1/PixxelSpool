@@ -1,9 +1,9 @@
 // The moving picture of "Everything in its place" (news.js): on the computer the strip unfolds and the shelf glides along,
 // on the phone the card of a printer grows out of the bar, then a spool is weighed. All tracks run on one clock, with the
-// springs of the real thing (motion.js). newsLayout(box) shows it; in calm mode it stands still where there is most to see.
+// springs of the real thing (motion.js). newsLayout(box) shows it and gives { fit(), dispose() }; in calm mode it stands still where there is most to see.
 function newsLayout(box) {
   const W = 496, H = 292, T = 10800, SPRING = [motion.S.page, motion.S.open], still = calmOn() || matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const stage = document.createElement("div"); stage.className = "nl";
+  const runs = [], stage = document.createElement("div"); stage.className = "nl";
   const add = (to, cls, css = {}, text = "") => { const e = document.createElement("i"); e.className = cls; for (const [k, v] of Object.entries(css)) k.startsWith("--") ? e.style.setProperty(k, v) : e.style[k] = typeof v === "number" ? v + "px" : v; e.textContent = text; to.append(e); return e; };
   // what an element does: [when, how it looks from then on, spring 0 or 1, ms instead of a spring]; it ends as it began
   const track = (e, start, ...steps) => {
@@ -14,7 +14,7 @@ function newsLayout(box) {
       f.push({ ...now, offset: t / T, easing: how.easing }); now = { ...now, ...to }; f.push({ ...now, offset: Math.min(1, (t + how.duration) / T) });
     }
     if (f.at(-1).offset < 1) f.push({ ...now, offset: 1 });
-    e.animate(f, { duration: T, iterations: Infinity });
+    runs.push(e.animate(f, { duration: T, iterations: Infinity }));
   };
   const COL = ["#ff6a13", "#ff9016", "#5b6579", "#0056b8", "#00b1b7", "#0086d6", "#fff", "#161616", "#00ae42", "#c12e1f", "#fec600", "#f55a74", "#1f5fd0", "#8e9089", "#9d432c", "#847d48", "#bb3d43", "#5e43b7"];
   const ring = (to, css, pct, col = "") => { const r = add(to, "nlring" + col, css); r.innerHTML = `<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="17" pathLength="100" style="stroke-dashoffset:${100 - pct}"/></svg>`; return r; };
@@ -64,5 +64,6 @@ function newsLayout(box) {
 
   box.append(stage);
   const fit = () => { const w = box.clientWidth, h = box.clientHeight; if (w) { const k = box.closest(".bnpic") ? w / W : Math.min(w / W, h / H); stage.style.transform = `translate(${(w - W * k) / 2}px,${box.closest(".bnpic") ? 0 : (h - H * k) / 2}px) scale(${k})`; } };
-  new ResizeObserver(fit).observe(box); fit(); return true;
+  const size = new ResizeObserver(fit); size.observe(box); fit();
+  return { fit, dispose() { size.disconnect(); runs.forEach((a) => a.cancel()); } };
 }

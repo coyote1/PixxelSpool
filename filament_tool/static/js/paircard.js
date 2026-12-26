@@ -234,7 +234,7 @@ const pairCard = (() => {
     // the tile and the topic both have it: the color gradients of the one that is hidden paint nothing, so only the one in sight has their names
     const own = () => document.querySelectorAll(".pcshow").forEach((x) => x.querySelectorAll("[id], [data-was]").forEach((y) => { const id = y.id || y.dataset.was; y.dataset.was = id; if (x === el ? el.offsetWidth : !el.offsetWidth && x.offsetWidth) y.id = id; else y.removeAttribute("id"); }));
     let high = 0; for (const k of kinds) for (const st of ["hello", "done"]) { words(dev(k), st); high = Math.max(high, el.offsetHeight); }      // so that it never leaves its picture
-    const fit = () => { const W = host.clientWidth, H = host.clientHeight, tile = host.closest(".bnpic"); if (W) el.style.transform = tile ? `translateX(-50%) scale(${W / 404})` : `translate(-50%, -50%) scale(${Math.min((H - 28) / high, (W - 24) / 392)})`; };
+    const fit = () => { const W = host.clientWidth, H = host.clientHeight, tile = host.closest(".bnpic"); if (W) el.style.transform = tile ? `translateX(-50%) scale(${host.closest(".bn-top") ? Math.min(W / 404, H / 350) : W / 404})` : `translate(-50%, -50%) scale(${Math.min((H - 28) / high, (W - 24) / 392)})`; };
     const frame = (now) => { raf = 0; if (dead || !el.isConnected) return end(); if (!seen) return; scn.draw(Math.max(0, (now - t0) / 1000), step); if (!still) raf = requestAnimationFrame(frame); };
     const wake = () => { if (!raf && !dead && seen) raf = requestAnimationFrame(frame); };
     function go(st, next = false) {
@@ -254,7 +254,7 @@ const pairCard = (() => {
     const size = new ResizeObserver(fit), sight = new IntersectionObserver((es) => { const was = seen; seen = es.at(-1).isIntersecting; if (seen && !was) own(); wake(); }, { rootMargin: "80px" });
     function end() { if (dead) return; dead = true; clearTimeout(later); cancelAnimationFrame(raf); scn?.end(); size.disconnect(); sight.disconnect(); }
     size.observe(host); sight.observe(host); fit(); go("hello", true);
-    return { dispose: end };
+    return { fit, dispose: end };
   }
 
   setTimeout(beat, 1200);

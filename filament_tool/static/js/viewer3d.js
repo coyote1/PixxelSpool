@@ -203,7 +203,7 @@ function viewer3d(box, { film = false } = {}) {
     if (lv) {
       if (tip) {       // before what is still to come, which would hide it; where it fades out it hides nothing itself
         use(Z, uZ); const size = Math.hypot(head.wide / (film ? 0.073 : 0.1), cam.d * (film ? 0.1 : 0.075));        // as big as a real one close up, still to be seen from afar
-        gl.uniform4f(uZ("at"), tip[0], tip[1], tip[2] + (1 - lv.noz) * cam.r * 0.9, size); gl.uniform3f(uZ("up"), ...up); gl.uniform1f(uZ("al"), lv.noz); gl.uniform1f(uZ("glow"), glow);
+        gl.uniform4f(uZ("at"), tip[0], tip[1], tip[2] + (1 - lv.noz) * (film ? cam.d * 0.16 : cam.r * 0.9), size); gl.uniform3f(uZ("up"), ...up); gl.uniform1f(uZ("al"), lv.noz); gl.uniform1f(uZ("glow"), glow);
         gl.enable(gl.BLEND); gl.enable(gl.CULL_FACE); gl.bindVertexArray(nvao); gl.drawArrays(gl.TRIANGLES, 0, corners); gl.disable(gl.CULL_FACE);
         use(H, uH); gl.uniform3f(uH("at"), ...tip); gl.uniform1f(uH("px"), Math.min(700, h * 0.42)); gl.uniform1f(uH("glow"), glow * lv.noz);
         if (!below) gl.disable(gl.DEPTH_TEST); gl.drawArrays(gl.POINTS, 0, 1); gl.enable(gl.DEPTH_TEST);
@@ -297,7 +297,7 @@ function viewer3d(box, { film = false } = {}) {
       // while it grows quickly the nozzle is out of the way
       const near = (x, goal, speed) => Math.abs(goal - x) < 0.004 ? goal : x + (goal - x) * Math.min(1, dt * speed);
       const prints = lv.st.run && upto > 0 && fileLayer() > 0, noz = lv.noz, heat = lv.heat, ghost = lv.ghost;
-      lv.noz = near(lv.noz, (film ? t < NEAR + 0.3 : prints && !(lv.intro && t > NEAR + 0.3 && t < WHOLE - 0.5) && !(quick && !lv.intro)) ? 1 : 0, 3);
+      lv.noz = near(lv.noz, (film ? t < NEAR - 0.5 : prints && !(lv.intro && t > NEAR + 0.3 && t < WHOLE - 0.5) && !(quick && !lv.intro)) ? 1 : 0, film ? 8 : 3);      // in the film it is gone before the path leads it past the camera
       lv.heat = near(lv.heat, (film ? t < WHOLE : prints) ? 1 : 0, 2); lv.ghost = near(lv.ghost ?? 1, lv.intro && t < NEAR ? 0 : 1, 1.5);
       // a big print, a phone: fewer pictures a second, and less around it once they come late
       const every = head.count > 350000 ? 60 : head.count > 120000 ? 28 : 0, turns = lv.intro || turning();

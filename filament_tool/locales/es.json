@@ -4645,7 +4645,6 @@
  "Stars and tags": "Estrellas y etiquetas",
  "Tap your phone, open the spool": "Acerca el móvil y se abre la bobina",
  "Printer firmware": "Firmware de la impresora",
- "New things to watch, to plan and to save:": "Novedades para mirar, planificar y ahorrar:",
  "The printer did not begin to print": "La impresora no empezó a imprimir",
  "Another print is running now. Its 3D view is not available yet.": "Ahora hay otra impresión en curso. Su vista 3D aún no está disponible.",
  "Your print grows before your eyes.": "Tu impresión crece ante tus ojos.",
@@ -4695,9 +4694,7 @@
  "Filter and search all your prints by them.": "Filtra y busca por ellas en todas tus impresiones.",
  "Designer and license": "Diseñador y licencia",
  "You see who made the model and what you may do with it.": "Ves de quién es el modelo y qué puedes hacer con él.",
- "Your NFC stickers now work with your phone too. Assign the spool to the AMS right there.": "Tus pegatinas NFC funcionan ahora también con el móvil. Ahí mismo asignas la bobina al AMS.",
  "For all other brands": "Para todas las demás marcas",
- "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool and see at once what is left.": "PixxelSpool no solo lee la pegatina, también escribe en ella. Acerca el móvil a la bobina y ves al momento cuánto queda.",
  "Already have stickers?": "¿Ya tienes pegatinas?",
  "Place the spool on the reader once. Done.": "Pon la bobina una vez en el lector. Listo.",
  "You need NTAG stickers and a reader from 0.5.7 or a PixxelScale neo from 0.9.4.": "Necesitas pegatinas NTAG y un lector desde la 0.5.7 o una PixxelScale neo desde la 0.9.4.",
@@ -5148,5 +5145,12 @@
  "Refill": "Recarga",
  "reset": "restablecido",
  "import": "importada",
- "Rack {0}": "Soporte {0}"
+ "Rack {0}": "Soporte {0}",
+ "Watch, plan, save.": "Mirar, planificar, ahorrar.",
+ "Your NFC stickers now work with your phone too.": "Tus pegatinas NFC ya funcionan también con el móvil.",
+ "PixxelSpool doesn't just read the sticker, it writes on it too. Hold your phone to the spool, see at once what is left and assign it to the AMS right there.": "PixxelSpool no solo lee la pegatina, también escribe en ella. Acerca el móvil a la bobina: ves al momento cuánto queda y la asignas ahí mismo al AMS.",
+ "And there is more": "Y hay más",
+ "Print file": "Archivo",
+ "Scale": "Báscula",
+ "New": "Nuevo"
 }
