@@ -2,6 +2,7 @@
 // ------------------------------------------------------------ Updates (GitHub)
 let updSt = null;
 $("#upcheck").onchange = () => saveSettings({ update_check: $("#upcheck").checked });
+$("#cntinst").onchange = () => saveSettings({ count_installs: $("#cntinst").checked });
 $("#upauto").onchange = () => saveSettings({ auto_security: $("#upauto").checked });
 document.querySelectorAll("[data-upch]").forEach((b) => (b.onclick = async () => { await saveSettings({ update_channel: b.dataset.upch }); try { updSt = await api("api/update", { method: "POST", body: { action: "check" } }); } catch (err) { /* shown by the next check */ } drawUpdate(); drawStats(); }));
 async function loadUpdate() { try { updSt = await api("api/update"); } catch (e) { updSt = null; } drawUpdate(); drawOptSums(); if (overview) drawStats(); }

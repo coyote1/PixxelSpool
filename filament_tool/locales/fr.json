@@ -5211,7 +5211,6 @@
  "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Fais-lui confiance seulement si tu as changé quelque chose sur le serveur, par ex. une mise à jour. Sinon, un autre appareil pourrait répondre à sa place.",
  "There is another spool in this AMS slot by now": "Il y a maintenant une autre bobine dans cet emplacement AMS",
  "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "Le navigateur ne garde pas la connexion ici. Ouvre PixxelSpool dans son propre onglet.",
- "Counting installations": "Compter les installations",
  "Counting installations:": "Compter les installations :",
  "PixxelSpool now counts installations": "PixxelSpool compte maintenant les installations",
  "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. As with every download, GitHub sees the IP address. I only see the number.": "Je veux simplement savoir combien de personnes utilisent le projet. PixxelSpool télécharge donc, une fois par version, un minuscule fichier depuis GitHub, qui compte les téléchargements. Comme pour tout téléchargement, GitHub voit l’adresse IP. Moi, je ne vois que le nombre.",
@@ -5220,5 +5219,8 @@
  "No tracking, no ads": "Pas de suivi, pas de pub",
  "Your storage, your printers and your prints stay with you.": "Ton stockage, tes imprimantes et tes impressions restent chez toi.",
  "All data stays on your own device. No tracking, no ads.": "Toutes les données restent sur ton propre appareil. Pas de suivi, pas de pub.",
- "With the check for updates switched off, nothing is counted either.": "Si la recherche de mises à jour est désactivée, rien n’est compté non plus."
+ "With the check for updates switched off, nothing is counted either.": "Si la recherche de mises à jour est désactivée, rien n’est compté non plus.",
+ "Count this installation": "Compter cette installation",
+ "Don't count me": "Ne pas me compter",
+ "You don't want that? Say no here, or at any time under Options › About › Privacy.": "Tu ne veux pas ? Dis non ici, ou à tout moment sous Options › À propos › Confidentialité."
 }

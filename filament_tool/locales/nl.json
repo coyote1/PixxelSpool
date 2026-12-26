@@ -5211,7 +5211,6 @@
  "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Vertrouw het alleen als je iets aan de server hebt veranderd, bijv. een update. Anders kan een ander apparaat in zijn plaats antwoorden.",
  "There is another spool in this AMS slot by now": "In deze AMS-plek zit inmiddels een andere spoel",
  "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "De browser onthoudt hier niet dat je bent ingelogd. Open PixxelSpool in een eigen tabblad.",
- "Counting installations": "Installaties tellen",
  "Counting installations:": "Installaties tellen:",
  "PixxelSpool now counts installations": "PixxelSpool telt nu installaties",
  "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. As with every download, GitHub sees the IP address. I only see the number.": "Ik wil gewoon weten hoeveel mensen het project gebruiken. Daarom downloadt PixxelSpool één keer per versie een piepklein bestand van GitHub, dat de downloads telt. Zoals bij elke download ziet GitHub het IP-adres. Ik zie alleen het aantal.",
@@ -5220,5 +5219,8 @@
  "No tracking, no ads": "Geen tracking, geen reclame",
  "Your storage, your printers and your prints stay with you.": "Je opslag, je printers en je prints blijven bij jou.",
  "All data stays on your own device. No tracking, no ads.": "Alle gegevens blijven op je eigen apparaat. Geen tracking, geen reclame.",
- "With the check for updates switched off, nothing is counted either.": "Staat het zoeken naar updates uit, dan wordt er ook niet geteld."
+ "With the check for updates switched off, nothing is counted either.": "Staat het zoeken naar updates uit, dan wordt er ook niet geteld.",
+ "Count this installation": "Deze installatie meetellen",
+ "Don't count me": "Tel mij niet mee",
+ "You don't want that? Say no here, or at any time under Options › About › Privacy.": "Wil je dat niet? Zeg hier nee, of op elk moment onder Opties › Over › Privacy."
 }

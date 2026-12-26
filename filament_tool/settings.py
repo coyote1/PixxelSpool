@@ -86,6 +86,7 @@ DEFAULTS = {
     "room": {},               # #175: room air sensors {"temp", "hum", "co2", "pm25", "air": entity_id, "co2_max": 1000, "pm25_max": 25}
     "camera": "off",          # camera in the printer card: off | eco (1 fps) | smooth (5 fps) | max (all frames)
     "update_check": True,
+    "count_installs": None,   # count this installation (installs.py). None: nobody has been told yet, so it is not counted
     "counted": "",            # the versions it was counted with (installs.py)
     "show_discontinued": False,   # catalog: also show colours Bambu Lab no longer sells
     "hms_quiet": False,       # #110: also show printer codes without a text that are only "common"/"info"
@@ -931,6 +932,8 @@ def simple(patch: dict) -> dict:
     out = {k: _clamp(patch[k], *r) for k, r in RANGES.items() if k in patch}
     out.update({k: str(patch[k]) for k, ok in CHOICES.items() if str(patch.get(k)) in ok})
     out.update({k: bool(patch[k]) for k in SWITCHES if k in patch})
+    if isinstance(patch.get("count_installs"), bool):      # None in a backup: still not told
+        out["count_installs"] = patch["count_installs"]
     if "pn532_port" in patch:
         port = str(patch["pn532_port"] or "").strip()[:64]
         out["pn532_port"] = port if re.fullmatch(r"[\w./\\:-]*", port) else ""

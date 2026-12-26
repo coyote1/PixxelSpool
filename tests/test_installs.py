@@ -1,9 +1,10 @@
-"""Counting installations: once per version and never twice, and nothing is sent along."""
+"""Counting installations: once per version and never twice, only after it was told and not after a no, and nothing is sent along."""
 import http.server
 import os
 import threading
 
 from helper import begin, done, ok
+from filament_tool.api import system
 from filament_tool import host, installs, news, settings, updater
 
 begin()
@@ -37,6 +38,10 @@ ok("nothing in the mock mode", not count() and not asked, asked)
 os.environ.pop("FILAMENT_MOCK")
 
 settings.save({"setup_done": False})
+ok("nobody was told yet: not counted", settings.load()["count_installs"] is None and not count() and not asked, asked)
+settings.save({"count_installs": False, "setup_done": True})
+ok("somebody said no: not counted", not count() and not asked, asked)
+settings.save({"count_installs": True, "setup_done": False})
 ok("not before it is set up", not count() and not asked, asked)
 settings.save({"setup_done": True, "update_check": False})
 ok("no check for updates: not counted", not count() and not asked, asked)
@@ -86,7 +91,8 @@ due = lambda **k: (news.pick({**base, **k}, ver) or {}).get("id")
 ok("told after the update", due() == "count-installs", due())
 ok("what's new comes first", due(since="1.4.1-beta.3") == "1.5.0-beta.1", due(since="1.4.1-beta.3"))
 ok("not on a new installation", due(first_version="1.5.0-beta.1") is None, due(first_version="1.5.0-beta.1"))
-ok("once", due(seen=["count-installs"]) is None)
+ok("not once it was answered", due(facts={"counting"}) is None and "counting" in system._news_facts()["facts"], system._news_facts()["facts"])
+ok("None in a backup is no answer, a no stays one", settings.simple({"count_installs": None}) == {} and settings.simple({"count_installs": False}) == {"count_installs": False})
 
 # an answer that takes its time holds up nothing: the look around goes on at once
 slow, begun = threading.Event(), threading.Event()

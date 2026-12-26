@@ -6,7 +6,8 @@ was downloaded. Nothing is sent along: no id, no name, no data. GitHub sees a do
 
 The number of image pulls says little: programs that look for updates pull images day and night without anybody starting them.
 
-The setup assistant, a message after the update and Options › About › Privacy say so. While the check for updates is off,
+It counts unless somebody says no, but only after they were told and could say it: in the setup assistant or in the message after
+the update (count_installs), and at any time under Options › About › Privacy. While the check for updates is off,
 PixxelSpool does not ask GitHub for this file either.
 """
 from __future__ import annotations
@@ -28,7 +29,7 @@ _next = 0.0
 
 def due() -> bool:
     st = settings.load()
-    return (host.KIND in FILES and bool(st["setup_done"]) and __version__ not in st["counted"].split()
+    return (host.KIND in FILES and st["count_installs"] is True and bool(st["setup_done"]) and __version__ not in st["counted"].split()
             and (host.KIND == "haapp" or st.get("update_check", True))      # the Home Assistant app has no check of its own to switch off
             and updater._ver(__version__) is not None)      # a test build like 1.5.0-local.7 has no release
 

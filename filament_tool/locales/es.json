@@ -5211,7 +5211,6 @@
  "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Confía en él solo si has cambiado algo en el servidor, p. ej. con una actualización. Si no, otro dispositivo podría estar respondiendo en su lugar.",
  "There is another spool in this AMS slot by now": "En esta ranura del AMS hay ahora otra bobina",
  "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "El navegador no guarda aquí el inicio de sesión. Abre PixxelSpool en su propia pestaña.",
- "Counting installations": "Contar instalaciones",
  "Counting installations:": "Contar instalaciones:",
  "PixxelSpool now counts installations": "PixxelSpool ahora cuenta las instalaciones",
  "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. As with every download, GitHub sees the IP address. I only see the number.": "Solo quiero saber cuántas personas usan el proyecto. Por eso, PixxelSpool descarga una vez por versión un archivo diminuto de GitHub, que cuenta las descargas. Como en cualquier descarga, GitHub ve la dirección IP. Yo solo veo el número.",
@@ -5220,5 +5219,8 @@
  "No tracking, no ads": "Sin rastreo, sin publicidad",
  "Your storage, your printers and your prints stay with you.": "Tu almacén, tus impresoras y tus impresiones se quedan contigo.",
  "All data stays on your own device. No tracking, no ads.": "Todos los datos se quedan en tu propio dispositivo. Sin rastreo, sin publicidad.",
- "With the check for updates switched off, nothing is counted either.": "Si la búsqueda de actualizaciones está desactivada, tampoco se cuenta."
+ "With the check for updates switched off, nothing is counted either.": "Si la búsqueda de actualizaciones está desactivada, tampoco se cuenta.",
+ "Count this installation": "Contar esta instalación",
+ "Don't count me": "No contarme",
+ "You don't want that? Say no here, or at any time under Options › About › Privacy.": "¿No lo quieres? Di que no aquí, o cuando quieras en Opciones › Acerca de › Privacidad."
 }
