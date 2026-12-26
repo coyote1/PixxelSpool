@@ -59,6 +59,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **PixxelScale am Drucker:** Eine aufgelegte Rolle wird erst nur gewogen. Zur externen Spule wird sie nach 15 Sekunden oder sobald sie geladen ist. Nimmst du sie ab, ist der Halter nach Sekunden leer, und nach 5 Minuten gilt sie als zurückgelegt. Beide Zeiten lassen sich einstellen.
 - **Waage und Pixeluhr** zeigen den Platz sofort beim Scannen, danach Gewicht und Platz im Wechsel.
 - **Mehrere entnommene Rollen auf der Pixeluhr:** Sie wechseln sich in einer Anzeige ab. Erst leuchtet die ganze Uhr in der Farbe der Rolle, mit ihrem Namen, dann siehst du den Platz und wo er in deinem Lager ist. Eine zurückgelegte verschwindet sofort.
+- **Glaseffekt bei Umschaltern** ist jetzt überall aus. Wer ihn mag, schaltet ihn unter Optionen › App › Bewegung und Effekte wieder ein.
 - **Eine Kalibrierung** heißt jetzt „Kalibrierung läuft“ und zeigt ihre Restzeit, auf der Druckerkarte, der Pixeluhr und in Home Assistant.
 - **Das Fenster „NFC-Leser“** hat Bilder der Geräte und weniger Text.
 - **Neue Startanimation und neue Töne:** warme, kurze Klänge für gescannt, gewogen, eingelegt, Druck fertig, Hinweis und Fehler. Anhören kannst du sie unter Optionen › App, dort lässt sich unter „Bewegung und Effekte“ auch die Startanimation ausschalten.

@@ -228,9 +228,9 @@ function applyCalm() {
   document.documentElement.classList.toggle("nodim", !dim);
   // with "Reduce motion" nothing pulses: that switch is greyed out and cannot be switched
   const p = document.getElementById("hlpulse");
-  // the drop of glass in the switches (on unless switched off, per device): it does not move either then
-  let glass = true;
-  try { glass = localStorage.getItem("knobGlass") !== "0"; } catch (e) {}
+  // the drop of glass in the switches (off unless switched on, per device). Up to 1.4 it was on: "knobGlass" of then does not count
+  let glass = false;
+  try { glass = localStorage.getItem("glassKnobs") === "1"; } catch (e) {}
   document.documentElement.classList.toggle("noglass", !glass);
   // the start animation (on unless switched off, per device): set before the first paint in index.html
   let start = true;

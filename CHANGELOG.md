@@ -59,6 +59,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **PixxelScale at a printer:** hanging a spool on only weighs it. It becomes the external spool after 15 seconds or once loaded. When you take it off, the holder is empty within seconds, and after 5 minutes the spool counts as put back in its slot. Both times can be set.
 - **Scale and pixel clock** show the slot at once with the scan, then the weight and the slot in turn.
 - **Several spools taken out, on the pixel clock:** they take turns in one display. First the whole clock lights up in the color of the spool, with its name, then you see the slot and where it is in your storage. One that is put back disappears at once.
+- **Glass effect in switches** is off everywhere now. If you like it, switch it on again under Options › App › Motion and effects.
 - **A calibration** shows as “Calibrating” with its time left, on the printer card, the pixel clock and in Home Assistant.
 - **The window “NFC reader”** has pictures of the devices and less text.
 - **New start animation and new sounds:** warm, short tones for scanned, weighed, in its slot, print finished, message and error. You can listen to them under Options › App, where the start animation can also be switched off (Motion and effects).

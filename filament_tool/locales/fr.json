@@ -1342,7 +1342,6 @@
  "Numbering": "Numérotation",
  "Numbers applied": "Chiffres appliqués",
  "Numbers behind the gap": "Numéros après le trou",
- "Off: the highlight still glides over, but without the drop of glass.": "Désactivé : le repère glisse toujours, mais sans la goutte de verre.",
  "OK": "OK",
  "Object {0}": "Objet {0}",
  "Off": "Désactivé",
@@ -5265,5 +5264,6 @@
  "Tap Start. The spool in slot 2 has no Bambu tag, you assign it right there.": "Touche Démarrer. La bobine de l’emplacement 2 n’a pas de tag Bambu, tu l’attribues directement là.",
  "Tap the clock and choose when it starts.": "Touche l’horloge et choisis quand elle démarre.",
  "What happens at your printer and scale shows up on the clock. Tap a line to see it.": "L’horloge montre ce qui se passe sur l’imprimante et la balance. Touche une ligne pour voir.",
- "The next plate is up as soon as the printer is free.": "Le plateau suivant passe dès que l’imprimante est libre."
+ "The next plate is up as soon as the printer is free.": "Le plateau suivant passe dès que l’imprimante est libre.",
+ "On: a drop of glass glides along with the highlight.": "Activé : une goutte de verre glisse avec le repère."
 }

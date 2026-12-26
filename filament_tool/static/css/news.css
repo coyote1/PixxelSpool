@@ -64,7 +64,7 @@ button.bn { cursor: pointer; } .bento button.bn { transition: transform .3s cubi
 .newsone ul.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .newsone li > b { font-size: 15px; } .newsone li > b + span { color: var(--quiet); margin-top: -7px; } .npneed { flex: 1 1 240px; align-self: center; margin: 0; font-size: 13px; color: var(--quiet); }
 .newsone li svg { box-sizing: border-box; width: 26px; height: 26px; padding: 5px; flex: none; border-radius: 50%; stroke-width: 3; color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 15%, transparent); }
-.npfoot { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; } .npfoot [hidden] { display: none; }
+.npfoot { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px; } .npfoot [hidden] { display: none; }
 @media (max-width: 560px) { .nparrow { width: 44px; height: 44px; } .newsone ul, .newsone ul.two { grid-template-columns: minmax(0, 1fr); gap: 8px; } .newsone li { flex-direction: row; padding: 12px 14px; } .newsone li:has(> b) { flex-direction: column; } }
 :is(.npic, .bn)[data-np="pixelclock"] { --np: #7a5cff; } :is(.npic, .bn)[data-np="layers"] { --np: #1b9fb3; } :is(.npic, .bn)[data-np="options"] { --np: #4c8dff; } :is(.npic, .bn)[data-np="flow"] { --np: #c2489b; } :is(.npic, .bn)[data-np="push"] { --np: #e2603a; } :is(.npic, .bn)[data-np="sensor"] { --np: #12a5d8; } :is(.npic, .bn)[data-np="hacam"] { --np: #12a5d8; } :is(.npic, .bn)[data-np="models"] { --np: #2f9d5c; } :is(.npic, .bn)[data-np="films"] { --np: #6a5be0; }
 .np-sm { font-size: 13px; } .np-off { opacity: 0; animation: npoff .45s ease-out both; } .np-knob { animation: npknob .45s cubic-bezier(.3, 1.4, .5, 1) both; } .np-wide { transform-origin: left center !important; animation-name: npwide; } .np-night { opacity: 0; animation: npnight 9s ease-in-out infinite; }
@@ -99,10 +99,13 @@ button.bn { cursor: pointer; } .bento button.bn { transition: transform .3s cubi
 @media (max-width: 700px) { .newsx { width: 44px; height: 44px; margin: -10px -8px 0 10px; } }
 .newsearly { display: flex; gap: 8px; align-items: flex-start; margin: 10px 2px 4px; font-size: 13px; line-height: 1.45; color: var(--quiet); }
 .newsearly .icon { width: 17px; height: 17px; margin-top: 1px; }
-/* on a computer the picture gives way when the words of a topic are longer */
-@media (min-width: 701px) { .npstage, .nptopic { min-height: 0; } .nptext { flex: 1 0 auto; } .npic { flex: 0 1 auto; min-height: 240px; } }
+/* on a computer a topic fits without scrolling: the picture gives way to the words, in a low window everything moves closer */
+@media (min-width: 701px) { .npstage, .nptopic { min-height: 0; } .nptext { flex: 1 0 auto; } .npic { flex: 0 1 auto; min-height: 170px; } }
+@media (min-width: 701px) and (max-height: 780px) {
+  .paged > .newsone { padding: 14px 20px 16px; } .nphead { margin-bottom: 10px; } .npic { margin-bottom: 14px; min-height: 140px; } .newsdlg .nptext h3 { font-size: 24px; } .newsdlg .nptext .newslead { margin-bottom: 12px; font-size: 15.5px; line-height: 1.4; }
+  .newsone ul { gap: 8px; margin-bottom: 12px; } .newsone li { padding: 10px 13px; font-size: 13.5px; line-height: 1.38; } .newsone li > b { font-size: 14px; } }
 @media (max-width: 700px) { .dlg.askdlg.newsdlg { --pich: clamp(180px, 28dvh, 250px); } .paged > .newsover, .paged > .newsone { padding: 18px 16px 18px; } .bento, .newsrows { grid-template-columns: minmax(0, 1fr); } .newsdlg h3 { font-size: 21px; } .bn-top .bntx b { font-size: 29px; } .bn-top .bntx small { font-size: 15.5px; } .bn-large .bnpic { height: 176px; }
-  .newsrows .bn:nth-child(2)::before { content: ""; position: absolute; left: 95px; right: 12px; top: 0; height: 1px; background: color-mix(in srgb, var(--ink) 9%, transparent); } .newsend [data-dok] { width: 100%; } .newsdlg .nptext h3 { font-size: 24px; } .newsdlg .nptext .newslead { font-size: 16px; } .npfoot .primary { flex: 1 1 100%; min-height: 48px; } }
+  .newsrows .bn:nth-child(2)::before { content: ""; position: absolute; left: 95px; right: 12px; top: 0; height: 1px; background: color-mix(in srgb, var(--ink) 9%, transparent); } .newsend [data-dok] { width: 100%; } .newsdlg .nptext h3 { font-size: 24px; } .newsdlg .nptext .newslead { font-size: 16px; } .npneed { flex-basis: 100%; } .npfoot > :is(button, a) { flex: 1 1 auto; min-height: 48px; } }
 @media (max-width: 350px) { .bento .bn, .bento .bn-mid { padding: 14px 12px; } .bn-mid .bntx b { font-size: 16.5px; } .bntx small { font-size: 12.5px; } .bn-top .bnpic, .bn-large .bnpic { margin: -14px -12px 8px; } }
 :root.calm .newsdlg h3 .xx > span { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .dlgwrap.in .newsdlg h3 .xx > span { animation: none; } }
@@ -196,7 +199,6 @@ svg.still .np-tone, svg.still .np-tone.on .np-echo { animation: none; } svg.stil
 /* the message that is answered right there */
 :is(.npic, .bn)[data-np="reply"] { --np: #1f9d8a; }
 /* whose idea it was */
-.npidea { margin: 14px 0 0; font-size: 13px; color: var(--quiet); text-align: right; }
 /* the answer to the printer: the warning, a tap, the check mark, the bar goes on */
 :is(.npic, .bn)[data-np="answer"] { --np: #3d6fd9; }
 .np-okay { fill: none; stroke: #5ad08a; stroke-width: 4.5; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.2; animation: npokay 7s ease-out infinite both; }

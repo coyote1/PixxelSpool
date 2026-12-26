@@ -1342,7 +1342,6 @@
  "Numbering": "Nummering",
  "Numbers applied": "Getallen overgenomen",
  "Numbers behind the gap": "Nummers na het gat",
- "Off: the highlight still glides over, but without the drop of glass.": "Uit: de markering glijdt nog steeds, maar zonder de glasdruppel.",
  "OK": "OK",
  "Object {0}": "Object {0}",
  "Off": "Uit",
@@ -5265,5 +5264,6 @@
  "Tap Start. The spool in slot 2 has no Bambu tag, you assign it right there.": "Tik op Starten. De spoel in plek 2 heeft geen Bambu-tag, je wijst hem daar meteen toe.",
  "Tap the clock and choose when it starts.": "Tik op de klok en kies wanneer hij start.",
  "What happens at your printer and scale shows up on the clock. Tap a line to see it.": "De klok laat zien wat er bij je printer en weegschaal gebeurt. Tik op een regel om het te zien.",
- "The next plate is up as soon as the printer is free.": "De volgende plaat is aan de beurt zodra de printer vrij is."
+ "The next plate is up as soon as the printer is free.": "De volgende plaat is aan de beurt zodra de printer vrij is.",
+ "On: a drop of glass glides along with the highlight.": "Aan: een glasdruppel glijdt mee met de markering."
 }
