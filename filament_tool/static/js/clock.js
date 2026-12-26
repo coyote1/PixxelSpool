@@ -91,7 +91,7 @@ function setupClock(id) {
   const SOUNDED = ["scan", "weight", "back", "empty", "done", "attention", "air", "stock"];
   // moisture: from which places, and with their name or the value alone
   const airSrc = r0.air_sources || [], airAll = !cfg.air_from;
-  const airName = ([k, n, g]) => g === "cab" ? L("Cabinet {0}", n) : g === "ams" ? (airSrc.filter((x) => x[2] === "ams").length > 1 ? `AMS ${n}` : "AMS") : L({ dryer: "Dryer", desiccant: "Desiccant", room: "Airing" }[g]);
+  const airName = ([k, n, g]) => g === "cab" ? n : g === "ams" ? (airSrc.filter((x) => x[2] === "ams").length > 1 ? `AMS ${n}` : "AMS") : L({ dryer: "Dryer", desiccant: "Desiccant", room: "Airing" }[g]);
   // places without a sensor (no cabinet with one, no printer) are named below, so nobody looks for them in vain
   const airMiss = [airSrc.some((x) => x[2] === "cab") ? "" : L("cabinets once they have a humidity sensor (Options › Devices and connections › Home Assistant)"),
     airSrc.some((x) => x[2] === "ams") ? "" : L("the AMS once a printer is set up")].filter(Boolean), airMissTxt = airMiss.join("; ");

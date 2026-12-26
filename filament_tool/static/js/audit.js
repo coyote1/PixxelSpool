@@ -100,7 +100,7 @@ function drawAudit() {
   const open = exp.filter((x) => !x.ams_slot && !auditOut(x) && !audit.seen[x.id]);
   const last = audit.last;
   const what = exp.length === 1 ? L("the spool") : L("the spools");
-  const hint = open.length ? L("Place {0} from <b>{1}</b> on the reader or tap “Lies here”. If a spool is not there, tap “Missing”.", what, esc(here ?? "–"))
+  const hint = open.length ? L("Place {0} from <b>{1}</b> on the reader or tap “It’s here”. If a spool is not there, tap “Missing”.", what, esc(here ?? "–"))
     : exp.length ? (lastSlot ? L("All slots checked.") : L("Slot done, next slot …")) : L("Nothing should be here.");
   const lastHtml = auditLastHtml(last);
   const done = Object.keys(audit.seen).length;
