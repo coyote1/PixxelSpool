@@ -5222,5 +5222,13 @@
  "No, thanks": "No, gracias",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.": "Me gustaría saber cuántas personas usan PixxelSpool. Para eso descarga un archivo diminuto de GitHub una vez por versión. GitHub ve tu dirección IP, yo solo el número. No se envía nada de tu almacén.",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Me gustaría saber cuántas personas usan PixxelSpool. Para eso descarga un archivo diminuto de GitHub una vez por versión, distinto según dónde funciona. GitHub ve tu dirección IP y, por el archivo, la versión y dónde funciona PixxelSpool. Yo solo veo los números. No se envía ningún identificador, ningún nombre ni nada de tu almacén.",
- "You can change this at any time under Options › About › Privacy.": "Puedes cambiarlo cuando quieras en Opciones › Acerca de › Privacidad."
+ "You can change this at any time under Options › About › Privacy.": "Puedes cambiarlo cuando quieras en Opciones › Acerca de › Privacidad.",
+ "Choose a layer that is still to come": "Elige una capa que aún no se haya impreso",
+ "Message at layer {0}": "Aviso en la capa {0}",
+ "Tell me at a layer": "Avisarme en una capa",
+ "The layers of this print are not known": "No se conocen las capas de esta impresión",
+ "The print is at layer {0} of {1}. You get one message as soon as it reaches the layer you pick, only in this print.": "La impresión va por la capa {0} de {1}. En cuanto llegue a la capa elegida, recibes un aviso. Solo vale para esta impresión.",
+ "Push is not set up yet, so the message only appears in the bell. You can switch it on in Options › Alerts and notifications.": "Las notificaciones push aún no están configuradas: el aviso solo aparece en la campana. Puedes activarlas en Opciones › Avisos y notificaciones.",
+ "Layer {2} reached: {0}": "Capa {2} alcanzada: {0}",
+ "Layer {2} reached on {1}: {0}": "Capa {2} alcanzada en {1}: {0}"
 }

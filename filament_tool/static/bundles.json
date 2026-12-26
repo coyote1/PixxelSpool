@@ -49,6 +49,7 @@
   "js/climate.js",
   "js/camera.js",
   "js/printercard.js",
+  "js/layernote.js",
   "js/motion.js",
   "js/stripparts.js",
   "js/strip.js",

@@ -5222,5 +5222,13 @@
  "No, thanks": "Non, merci",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.": "J’aimerais savoir combien de personnes utilisent PixxelSpool. Pour cela, il télécharge un minuscule fichier depuis GitHub, une fois par version. GitHub voit ton adresse IP, moi seulement le nombre. Rien de ton stockage n’est envoyé.",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "J’aimerais savoir combien de personnes utilisent PixxelSpool. Pour cela, il télécharge un minuscule fichier depuis GitHub, une fois par version, différent selon l’endroit où il tourne. GitHub voit ton adresse IP et, d’après le fichier, la version et l’endroit où tourne PixxelSpool. Moi, je ne vois que les nombres. Aucun identifiant, aucun nom et rien de ton stockage n’est envoyé.",
- "You can change this at any time under Options › About › Privacy.": "Tu peux changer cela à tout moment sous Options › À propos › Confidentialité."
+ "You can change this at any time under Options › About › Privacy.": "Tu peux changer cela à tout moment sous Options › À propos › Confidentialité.",
+ "Choose a layer that is still to come": "Choisis une couche qui n’est pas encore imprimée",
+ "Message at layer {0}": "Alerte à la couche {0}",
+ "Tell me at a layer": "M’avertir à une couche",
+ "The layers of this print are not known": "Les couches de cette impression ne sont pas connues",
+ "The print is at layer {0} of {1}. You get one message as soon as it reaches the layer you pick, only in this print.": "L’impression en est à la couche {0} sur {1}. Dès qu’elle atteint la couche choisie, tu reçois une notification. Cela ne vaut que pour cette impression.",
+ "Push is not set up yet, so the message only appears in the bell. You can switch it on in Options › Alerts and notifications.": "Les notifications push ne sont pas encore configurées : le message n’apparaît que dans la cloche. Tu peux les activer dans Options › Alertes et notifications.",
+ "Layer {2} reached: {0}": "Couche {2} atteinte : {0}",
+ "Layer {2} reached on {1}: {0}": "Couche {2} atteinte sur {1} : {0}"
 }

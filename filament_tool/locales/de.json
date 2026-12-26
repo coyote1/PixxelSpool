@@ -5222,5 +5222,13 @@
  "No, thanks": "Nein, danke",
  "You can change this at any time under Options › About › Privacy.": "Ändern kannst du das jederzeit unter Optionen › Über › Datenschutz.",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.": "Ich möchte wissen, wie viele PixxelSpool nutzen. Dafür lädt es einmal pro Version eine winzige Datei von GitHub. GitHub sieht dabei deine IP-Adresse, ich nur die Zahl. Aus deinem Lager wird nichts gesendet.",
- "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Ich möchte wissen, wie viele PixxelSpool nutzen. Dafür lädt es einmal pro Version eine winzige Datei von GitHub, je nachdem, worauf es läuft, eine andere. GitHub sieht dabei deine IP-Adresse und an der Datei die Version und worauf PixxelSpool läuft. Ich sehe nur die Zahlen. Es wird keine Kennung, kein Name und nichts aus deinem Lager gesendet."
+ "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Ich möchte wissen, wie viele PixxelSpool nutzen. Dafür lädt es einmal pro Version eine winzige Datei von GitHub, je nachdem, worauf es läuft, eine andere. GitHub sieht dabei deine IP-Adresse und an der Datei die Version und worauf PixxelSpool läuft. Ich sehe nur die Zahlen. Es wird keine Kennung, kein Name und nichts aus deinem Lager gesendet.",
+ "Choose a layer that is still to come": "Wähle eine Schicht, die noch kommt",
+ "Message at layer {0}": "Bescheid bei Schicht {0}",
+ "Tell me at a layer": "Bei Schicht … Bescheid geben",
+ "The layers of this print are not known": "Die Schichten dieses Drucks sind nicht bekannt",
+ "The print is at layer {0} of {1}. You get one message as soon as it reaches the layer you pick, only in this print.": "Der Druck ist bei Schicht {0} von {1}. Sobald er die gewählte Schicht erreicht, bekommst du eine Mitteilung. Das gilt nur für diesen Druck.",
+ "Push is not set up yet, so the message only appears in the bell. You can switch it on in Options › Alerts and notifications.": "Push ist noch nicht eingerichtet, die Mitteilung erscheint nur in der Glocke. Einschalten kannst du es unter Optionen › Hinweise.",
+ "Layer {2} reached: {0}": "Schicht {2} erreicht: {0}",
+ "Layer {2} reached on {1}: {0}": "Schicht {2} erreicht auf {1}: {0}"
 }

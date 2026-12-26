@@ -308,7 +308,8 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
     buttons: through Home Assistant only (the iPhone shows none in Web Push): a function that
     gives [(name, text, what goes into the text)], see taps.py."""
     subs, phones = _load().get("subs"), ha_load().get("phones")
-    if not (subs or phones) or kind not in kinds():
+    asked = key.startswith("layer:")        # the user asked for this very one (layernote.py): it needs no kind to be switched on and comes at once
+    if not (subs or phones) or kind not in kinds() and not asked:
         return
     # names of prints and printers stay as they are, also when one is a word of the app ("Lamp", "Box")
     plain, whole = kind in ("print", "printer", "takeoff"), args or []
@@ -324,7 +325,7 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
     text = re.sub("\1(\\d+)\1", lambda m: names[int(m[1])], settings.unit_text(text))
     title, body = _split(kind, text, level, key)
     body = " · ".join([*([body] if body else []), *(_tr(m[0]).format(*m[1:]) for m in more or [])])
-    message = (title, body, target(link), key, "high" if level in ("bad", "warn") else "normal")
+    message = (title, body, target(link), key, "high" if level in ("bad", "warn") or asked else "normal")
     if subs:
         threading.Thread(target=send, args=message, daemon=True, name="push").start()
     if phones:
@@ -337,7 +338,7 @@ picture = lambda pid: None
 
 
 # symbol in front of the headline; the operating system already shows the app name next to it
-ICONS = {"finish": "✅", "queue": "⏭️", "failed": "❌", "pause": "⏸️", "takeoff": "❄️", "printer": "⚠️", "job": "🧵", "stock": "📦", "newspool": "🆕", "removed": "📤",
+ICONS = {"finish": "✅", "queue": "⏭️", "failed": "❌", "pause": "⏸️", "takeoff": "❄️", "layer": "🔔", "printer": "⚠️", "job": "🧵", "stock": "📦", "newspool": "🆕", "removed": "📤",
          "climate": "💧", "dry": "♨️", "minstock": "🛒", "invoice": "🧾", "room": "🌬️", "reader": "🪫", "backup": "💾", "update": "⬆️"}
 
 
