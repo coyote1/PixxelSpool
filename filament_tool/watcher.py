@@ -557,7 +557,7 @@ class Watcher(threading.Thread):
     def _used_by(self, pid: str) -> set:
         """The spools in the slots the running print needs, as last seen."""
         need = {r["slot"] for r in self._last[pid]["jv"]["rows"] if r.get("need_g")}
-        return {segs[-1]["spool_id"] for slot, segs in (self._seats.get(pid) or {}).items() if segs and slot in need}
+        return {segs[-1]["spool_id"] for slot, segs in (self._seats.get(pid) or {}).items() if segs and slot in need} - {None}      # None: deleted since
 
     @staticmethod
     def _end_unknown(task: str, start: str, raw: str, pn: str, ids: set = frozenset()) -> bool:
@@ -700,7 +700,7 @@ class Watcher(threading.Thread):
                 self._gone.pop((pid, code), None)
             if not seg:
                 continue
-            if code not in (old or ()):
+            if code not in (old or ()) and seg["spool_id"]:
                 self._gone[pid, code] = seg["spool_id"]
             # the AMS only switches to the same type and colour
             to = next((t["name"] for t in trays if t.get("active") and t.get("name") != name and look.get(t.get("name")) == seg.get("look")), None) if switched else None
@@ -713,9 +713,10 @@ class Watcher(threading.Thread):
             seg["out"] = progress
             if to:
                 seg["to"] = to
-            with db.session() as conn:
-                conn.execute("UPDATE spools SET ran_out = datetime('now','localtime'), ran_g = NULL WHERE id = ? AND status != 'empty'", (seg["spool_id"],))
-                event(conn, seg["spool_id"], "ran_out", f"{pn} · {name}" if pn else name)
+            if seg["spool_id"]:     # else deleted since
+                with db.session() as conn:
+                    conn.execute("UPDATE spools SET ran_out = datetime('now','localtime'), ran_g = NULL WHERE id = ? AND status != 'empty'", (seg["spool_id"],))
+                    event(conn, seg["spool_id"], "ran_out", f"{pn} · {name}" if pn else name)
             self.on_stock()
 
     @staticmethod

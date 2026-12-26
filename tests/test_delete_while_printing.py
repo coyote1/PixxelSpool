@@ -38,4 +38,14 @@ for how in ("one", "several", "reset"):
 old, new, left, got = run("one", back=True)
 ok("added again, it is in that slot: only what came after counts for it", 90 <= left < 100 and len(got) == 1 and got[0][0][0] is None
    and got[0][-1][0] == new and abs(sum(g for _, g in got[0]) - 200) < .2, (left, got))
+
+# the printer is gone for long and stands idle then: the message has no spool to open
+clear()
+p, w = printer(weights={SLOT: 200}), watcher()
+old = new_spool(remain_pct=100, tray_uid="AA" * 16, weighed=1)
+step(p, w, gcode_state="IDLE", **AMS)
+step(p, w, gcode_state="RUNNING", mc_percent=60, subtask_id="gone", subtask_name="x", gcode_file="x.3mf", mapping=[0], plate_idx=1)
+ok("before: the spool of the running print is known", w._used_by(p.pid) == {old}, w._used_by(p.pid))
+spools.delete_spool(old)
+ok("deleted: no spool", w._used_by(p.pid) == set(), w._used_by(p.pid))
 done()
