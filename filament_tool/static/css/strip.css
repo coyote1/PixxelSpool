@@ -50,10 +50,10 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
 @media (min-width: 701px) {
   #stripbar, #stripdim { display: none; }
   #strip { position: relative; width: 60px; box-sizing: border-box; flex: none; }
-  .srback { position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; border-radius: 30px; }
+  .srback { position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; border-radius: 30px; overflow: clip; }
   /* only the still color of the page is behind them: while they change their size, a blur of it would be worked out anew with each step */
   #stripfx > .srglass, body.sidemove .srback { -webkit-backdrop-filter: none; backdrop-filter: none; }
-  #strip .srmark { left: 5px; top: 0; width: 50px; height: 50px; border-radius: 24px; transition: transform var(--spring-fly), height var(--spring-fly), opacity .22s; }
+  #strip .srmark { left: 4.5px; top: -.5px; width: 50px; height: 50px; border-radius: 24px; transition: transform var(--spring-fly), height var(--spring-fly), opacity .22s; }
   #strip .srlist { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px; box-sizing: border-box; border-radius: 30px; max-height: calc(100dvh - var(--headh, 64px) - 36px); overflow: auto; overscroll-behavior: contain; }
   #strip .srtool { width: 50px; height: 44px; padding: 0; border-radius: 22px; display: grid; place-items: center; flex: none; }
   #strip .srlist.over > .srscan { position: sticky; top: 0; z-index: 1; background: var(--card); box-shadow: 0 0 10px 6px var(--card); }

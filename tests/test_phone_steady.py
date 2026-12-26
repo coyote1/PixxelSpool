@@ -98,4 +98,12 @@ ok("every way through the window asks for it", news.count(".focus(quiet(") == 3 
 css = (STATIC / "css" / "newslayout.css").read_text(encoding="utf-8")
 right = re.search(r'\[data-np="layout"\] \.bngo \{ right: (\d+)px', css)
 ok("the phone does not cover the arrow", right and 316 - int(right[1]) - 6 > (340 + 124) * 316 / 496 + 2, right)
+
+# low window: the strip of the printers scrolls. The mark behind the open one stood out below it and came after the finger
+got = js("mark", "var opts = [], X = { want: 'a', phone: () => false, folded: () => true, button: () => ({ offsetHeight: 81, offsetTop: 114 }) }, m = { style: { set transition(v) { opts.push(v); } } }, el = { list: { scrollTop: 60, classList: { toggle: () => {} } }, mark: m };"
+         + part("js/strip.js", "X.mark = ", "  // wide: beside its button") + "X.mark(); opts = []; X.mark(true); out.scroll = opts; opts = []; X.mark(); out.other = opts; out.at = m.style.transform;")
+if got is not None:
+    ok("it scrolls with its printer and slides only to another one", got.get("scroll") == ["opacity .22s", ""] and got.get("other") == [""] and got.get("at") == "translateY(54px)", got)
+strip = (STATIC / "js" / "strip.js").read_text(encoding="utf-8")
+ok("it ends where the strip ends", "el.back.append(el.mark)" in strip and "X.mark(true), { passive" in strip and re.search(r"\.srback \{[^}]*overflow: clip", (STATIC / "css" / "strip.css").read_text(encoding="utf-8")))
 done()
