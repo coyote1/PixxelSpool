@@ -88,6 +88,9 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   #stripbar .srmark { left: 0; top: 5px; bottom: 5px; width: 46px; border-radius: 99px; transition: transform var(--spring-fly), width var(--spring-fly), opacity .22s; }
   #stripbar .srlist { position: relative; display: flex; align-items: stretch; gap: 2px; height: 100%; padding: 5px; box-sizing: border-box; border-radius: 99px; overflow-x: auto; overscroll-behavior: contain; }
   #stripbar .srprinter { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-start; padding: 0 4px; border-radius: 99px; text-align: left; min-width: 46px; transition: transform var(--spring-snap); }
+  /* the room beside the ring: all of it at the right, small half of it at the left. As a share it glides, justify-content made the ring jump */
+  #stripbar:not(.solo, .crowd) .srprinter::before, #stripbar:not(.solo, .crowd) .srprinter::after { content: ""; flex: 0 1 0; } #stripbar:not(.solo, .crowd) .srprinter::before { transition: flex-grow var(--spring-fly); }
+  #stripbar:not(.solo, .crowd) .srprinter::after, body.tabmin #stripbar:not(.solo, .crowd) .srprinter::before { flex-grow: 1; }
   #stripbar .srreader { flex: 0 0 46px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0; border-radius: 99px; transition: transform var(--spring-snap); }
   #stripbar .srreader svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; opacity: .74; }
   #stripbar.none .srreader { flex: 1; min-width: 0; padding: 0 14px; } #stripbar .srreader b { font-size: 14px; font-weight: 650; letter-spacing: -.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -106,7 +109,7 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   #stripbar.crowd .srprinter { flex: 1 0 46px; justify-content: center; } #stripbar.crowd .srtext { display: none; }
   #stripbar.crowd .srreader { position: sticky; right: 0; background: var(--card); box-shadow: 0 0 10px 6px var(--card); }
   body.tabmin #stripbar { left: 82px; right: 82px; bottom: var(--low); height: 62px; }
-  body.tabmin #stripbar:not(.solo) .srtext { max-width: 0; margin-left: 0; opacity: 0; } body.tabmin #stripbar:not(.solo) .srprinter { justify-content: center; } body.tabmin #stripbar.solo .srdots { display: none; }
+  body.tabmin #stripbar:not(.solo) .srtext { max-width: 0; margin-left: 0; opacity: 0; } body.tabmin #stripbar.solo .srdots { display: none; }
   /* a field of the page has the keyboard: Safari lifts the bars above it, there they covered the little that is left of the page (winKeys in js/dialogs.js) */
   :root body.keysup { --floor: 76px; } body.keysup :is(#tabbar, #stripfloor) { visibility: hidden; opacity: 0; } body.keysup::after { display: none; }
   body:is(.navopen, .selecting, .arranging, .handmove, .picking, .delivwait, .wizopen, .locked, .keysup) #stripbar { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(16px) scale(.96); }
