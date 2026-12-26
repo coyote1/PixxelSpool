@@ -50,7 +50,7 @@ body.arranging main { margin-top: max(0px, calc(var(--modeh, 0px) - var(--headh,
 @media (max-width: 640px) { .tsteps li:not(.on) span { display: none; } .tsteps li + li::before { width: 14px; } .modebar button.link { font-size: 15px; } }
 @media (max-width: 640px) { .modebar .mlong { display: none; } .modebar .mshort { display: inline; } }
 /* a phone: only the numbers, else the buttons left and right do not fit beside the steps */
-@media (max-width: 420px) { .tsteps li.on span { display: none; } .modebar { gap: 8px; } }
+@media (max-width: 420px) { .tsteps li.on span { display: none; } .modebar { gap: 8px; } } @media (max-width: 340px) { .modebar { padding-inline: 12px; } .modebar button.link { padding-inline: 0; } .modebar :is(.tsteps, .tsteps li) { gap: 4px; } .modebar .tsteps li + li::before { width: 6px; } }
 /* the glass bar at the bottom: preview, moving by hand, and the step card while moving the spools */
 body.arranging .sortbar { position: fixed; z-index: 29; top: auto; left: 50%; transform: translateX(-50%);
   bottom: max(14px, calc(var(--sa-bottom) + 8px)); width: min(820px, calc(100vw - 24px)); box-sizing: border-box; margin: 0;

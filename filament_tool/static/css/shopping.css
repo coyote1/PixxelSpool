@@ -132,7 +132,7 @@
   #shop .shopacts > * { flex: 1 1 28%; min-width: 0; }
   #shop .shopacts > #shopNew { order: -2; flex: 1 1 calc(100% - 112px); justify-content: center; min-height: 48px; padding: 8px 12px; gap: 8px; border-radius: 99px; font-size: 15.5px; letter-spacing: -.1px; }
   #shop .shopacts > .shopico { order: -1; flex: 0 0 48px; width: 48px; height: 48px; min-height: 0; padding: 0; display: grid; place-content: center; border-radius: 50%; } #shop .shopacts > .shopico .icon { width: 21px; height: 21px; }
-  #shop .shopacts > :is(#shopAdd, #invImport), #shop #shopScan > button { flex-direction: column; justify-content: center; gap: 4px; min-height: 52px; padding: 9px 6px; font-size: 13px; line-height: 1.2; text-align: center; hyphens: auto; }
+  #shop .shopacts > :is(#shopAdd, #invImport), #shop #shopScan > button { flex-direction: column; justify-content: center; gap: 4px; min-height: 52px; padding: 9px 6px; font-size: 13px; line-height: 1.2; text-align: center; hyphens: manual; }
   #shop #shopScan > button { height: 100%; }
   #shoptabs { width: 100%; justify-content: space-between; } #shoptabs button { flex: 1 0 auto; min-height: 40px; padding: 6px 5px; font-size: 13px; letter-spacing: -.1px; } #shoptabs .ccnt { margin-left: 3px; font-size: 11.5px; }
   .shopbar > .grow { display: none; }

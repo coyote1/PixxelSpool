@@ -543,7 +543,7 @@ function renderNew(el, p) {
       if (s.linked) return showSpool(s, t, () => esc(T("linked")), "linkedNote");
       if (deliv && (from?.order || "") === deliv.order) delivWhere(pr.id, s.slot_id || slotId);
       delivStored(s, t); toast(T("storedIn", s.slot_id || slotId));
-    } catch (e) { if (panel && panel !== p) return toast(tr(e.message)); panel = p; p.msg = e.message; render(); }
+    } catch (e) { if (panel && panel !== p) return toast(tr(e.message)); panel = p; p.msg = e.message; render(); showErr(); }
   };
   const once = (b, id) => { b.disabled = true; doStore(id).finally(() => (b.disabled = false)); };      // a double tap stores one spool
   $("#store").onclick = (e) => once(e.currentTarget, slot);
@@ -552,6 +552,8 @@ function renderNew(el, p) {
 }
 
 // retrofitted sticker tag (NTAG): link it to a spool without a tag
+// what went wrong stands below the buttons: on a phone the card is often too short for it
+const showErr = () => requestAnimationFrame(() => $("#panel .msg.err")?.scrollIntoView({ block: "nearest" }));
 function renderPlain(el, p) {
   const q = (p.q || "").toLowerCase();
   const list = (p.unlinked || []).filter((s) => !q || `${s.line} ${cname(s)} ${s.bambu_no ?? ""} ${s.slot_id ?? ""}`.toLowerCase().includes(q));
@@ -570,7 +572,7 @@ function renderPlain(el, p) {
     try {
       const r = await api(`api/spools/${li.dataset.id}/linktag`, { method: "POST", body: { tag: p.tag } });
       await refresh(); showSpool(r.spool, null, () => esc(L("Tag linked. From now on, just place it on the reader to find this spool.")));
-    } catch (e) { p.msg = e.message; renderPlain(el, p); }
+    } catch (e) { p.msg = e.message; renderPlain(el, p); showErr(); }
   }));
 }
 function renderUnmapped(el, p) {
@@ -592,7 +594,7 @@ function renderUnmapped(el, p) {
   highlight(null);
   const send = async (body) => {
     try { handleScan(await api("api/map", { method: "POST", body: { tag: t, ...body } })); }
-    catch (e) { panel.msg = e.message; render(); }
+    catch (e) { panel.msg = e.message; render(); showErr(); }
   };
   $("#map").onclick = () => $("#prod").value ? send({ product_id: Number($("#prod").value) }) : toast(L("Please choose a color"));
   $("#create").onclick = () => {
@@ -638,7 +640,7 @@ function handleScan(r) {
       if (autoDone.get(r.tag.tray_uid) >= at) return;        // stored while this scan was waiting
       if (!deliv?.auto || !delivMissing(r.product.id)) return showScan(r);       // not (or no longer) missing from this delivery
       missedNew(r.tag);
-      try { await autoStore(r.tag, r.product); } catch (e) { showScan(r); panel.msg = tr(e.message); render(); }
+      try { await autoStore(r.tag, r.product); } catch (e) { showScan(r); panel.msg = tr(e.message); render(); showErr(); }
     });
     return;
   }

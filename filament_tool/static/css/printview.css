@@ -67,6 +67,7 @@
 .pshot > .shotnone .icon { width: 44px; height: 44px; opacity: .5; }
 .pshot:not(.is3d):not(:has(> img:not([hidden]))) > .shotnone { display: grid; }
 /* the printer is printing: the queue comes first, "Start print" makes room for it */
+.reprintdlg [data-rpmsg] { scroll-margin-bottom: 140px; margin-top: 8px; }      /* clear of the buttons that stay at the bottom */
 .reprintdlg.rpqueue > .actions > [data-dok] { display: none; } .reprintdlg.rpqueue > .actions > .primary { order: 1; }
 .v3dhost { width: 100%; }
 .v3dbtn { position: absolute; top: 8px; right: 8px; min-height: 0; padding: 3px 10px; font-size: 13px; font-weight: 600; border-radius: 999px; background: var(--card); border: 1px solid var(--line); color: var(--ink); }
