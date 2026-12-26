@@ -305,7 +305,9 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
             d["cost"] = round(d["grams"] * x["gone"]["cost"] / x["gone"]["grams"], 2) if x["gone"].get("cost") is not None else None
     if detail and any(x.get("gone") for x in clean):
         cost = None if any(d["cost"] is None for d in detail) else round(sum(d["cost"] for d in detail), 2)
-    _use_bound(conn, detail, 1, r["ts"], _by_hand(old), learning.weighed({**dict(r), "note": "hand"}))      # also when it is out of the AMS by now
+    # also when it is out of the AMS by now. Nobody measures a spool without a Bambu tag: what is entered for it always comes off
+    bare = tuple(x["id"] for x in conn.execute("SELECT id FROM spools WHERE tray_uid IS NULL OR tray_uid LIKE 'NFC-%'"))
+    _use_bound(conn, detail, 1, r["ts"], _by_hand(old) + bare, learning.weighed({**dict(r), "note": "hand"}))
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = ? WHERE id = ?",
                  (json.dumps(detail), grams, cost, "hand" if clean else None, print_id))
     learn(conn)
