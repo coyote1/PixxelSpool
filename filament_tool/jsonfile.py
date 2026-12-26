@@ -8,10 +8,16 @@ from pathlib import Path
 
 def load(path: Path, kind: type = dict):
     """What is in the file; an empty kind() when it is missing, damaged or something else."""
-    try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return kind()
+    for n in range(20):
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+            break
+        except PermissionError:         # Windows: it is being replaced, or a virus scanner holds it for a moment. Never go on
+            if n == 19:                 # as if it were empty: with the next save all paired devices would be gone
+                return kind()
+            time.sleep(0.02)
+        except (OSError, ValueError):
+            return kind()
     return data if isinstance(data, kind) else kind()
 
 
