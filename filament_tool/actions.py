@@ -134,7 +134,8 @@ def move(conn: sqlite3.Connection, spool_id: int, slot_id: str, manual: bool = F
     if in_cab and s["in_cabinet"]:
         shelves.carry_locks(conn, [(s["product_id"], s["slot_id"], slot_id)], locks)
     _still_in_ams(conn, s)
-    logic.log(conn, spool_id, "moved", f"{s['slot_id'] or 'hand'} -> {slot_id}")     # STA-9: from the hand, not "None"
+    if s["slot_id"] != slot_id:     # else it is there already (two screens, both "Undo"): nothing for the history
+        logic.log(conn, spool_id, "moved", f"{s['slot_id'] or 'hand'} -> {slot_id}")     # STA-9: from the hand, not "None"
     return logic.get_spool(conn, spool_id)
 
 

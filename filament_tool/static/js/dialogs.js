@@ -181,8 +181,9 @@ function winFrame(cls, html, o = {}) {
     if (now) end();
   } };
   const release = winOpen(wrap, w.box, { ...o, esc: o.esc || (() => w.close()) });
-  // while it fades out it takes no more taps: the second one of a double tap would save or print once more
-  wrap.addEventListener("click", (e) => { if (wrap._gone) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  // while it fades out it takes no more taps: the second one of a double tap would save or print once more. Nor right after
+  // it opened: that one answered a question nobody had read yet, or closed it (detail 0: from the keyboard or a script)
+  wrap.addEventListener("click", (e) => { if (wrap._gone || e.detail && performance.now() - w.at < 350) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
   // a press that began in the window (text marked with the mouse) and ends beside it is no tap beside it
   let press = null; wrap.addEventListener("pointerdown", (e) => { press = e.target; }, true);
   wrap.addEventListener("click", (e) => { if (e.target === wrap ? press === wrap && !w.keep?.() : e.target.closest("[data-ox], [data-dc]")) w.close(); });

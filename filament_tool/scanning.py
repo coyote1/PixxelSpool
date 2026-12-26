@@ -19,7 +19,7 @@ def handle_scan(conn: sqlite3.Connection, tag: dict, ask_order: bool = False) ->
     if known is not None:
         if not known["tag_json"] and "hotend_min_c" in tag:
             conn.execute("UPDATE spools SET tag_json = ? WHERE id = ?", (json.dumps(tag), known["id"]))
-        return {"kind": "known", "tag": tag, "spool": dict(known)}
+        return {"kind": "known", "tag": tag, "spool": logic.get_spool(conn, known["id"])}
 
     m = conn.execute("SELECT product_id FROM tag_map WHERE variant_id = ?",
                      (tag["variant_id"],)).fetchone()
@@ -366,7 +366,7 @@ def unlinked_spools(conn: sqlite3.Connection) -> list:
 def plain_scan(conn: sqlite3.Connection, tag: dict) -> dict:
     known = conn.execute(SPOOL_SELECT + " WHERE s.tray_uid = ?", (tag["tray_uid"],)).fetchone()
     if known is not None:
-        return {"kind": "known", "tag": None, "spool": dict(known)}
+        return {"kind": "known", "tag": None, "spool": logic.get_spool(conn, known["id"])}
     return {"kind": "plain", "tag": tag, "unlinked": unlinked_spools(conn)}
 
 

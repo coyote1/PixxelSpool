@@ -518,6 +518,7 @@ const barRoom = (() => {
     for (const el of seen) if (!el.isConnected) { ro?.unobserve(el); seen.delete(el); }
     const d = room(db);
     root.style.setProperty("--delivh", `${Math.ceil(d)}px`);     // the tidy pill stands above the delivery bar
+    root.style.setProperty("--delivb", `${d ? db.offsetHeight : 0}px`);     // its height alone: on phones it moves with --floor, d is the place it just leaves
     root.style.setProperty("--barh", `${Math.ceil(Math.max(d, room(pill)))}px`);
   }
   addEventListener("resize", () => fit());
