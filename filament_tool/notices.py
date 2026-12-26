@@ -79,6 +79,13 @@ def hidden(pid: str) -> set:
         return {r["ecode"] for r in conn.execute("SELECT ecode FROM printer_msgs_hidden WHERE printer = ?", (pid,))}
 
 
+def silent(pid: str) -> set:
+    """Messages of this printer nobody is told: not on its card (api/machines.py), not in the bell and not on the phone
+    (watcher.py). Switched off, hidden, or only saying that the user cancelled the print."""
+    from . import hms
+    return muted() | hidden(pid) | hms.CANCELLED
+
+
 def set_hidden(pid: str, ecode: str, on: bool) -> None:
     with db.session() as conn:
         if on:

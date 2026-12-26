@@ -371,7 +371,7 @@ def _printer_card(pid: str, t) -> dict:
     pr = snap.get("print") or {}
     pv["messages"] = hms.decode(pr.get("hms"), pr.get("print_error"), t._serial, settings.lang(), bool(settings.load().get("hms_quiet")))
     if pv["messages"]:       # without those switched off under Options > Alerts, and a print cancelled by the user
-        off = notices.muted() | notices.hidden(pid) | hms.CANCELLED
+        off = notices.silent(pid)
         pv["messages"] = [m for m in pv["messages"] if m["ecode"] not in off]
     if settings.load().get("lan_control"):
         hms._actions(hms._dev(t._serial))       # there before the first error comes
