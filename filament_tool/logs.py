@@ -116,11 +116,21 @@ class _NoHealthcheck(logging.Filter):
         return True
 
 
+class _Closing(logging.Filter):
+    """Open pages keep a connection that a stop has to cut (run.py: timeout_graceful_shutdown). That is no error."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        if "timeout graceful shutdown exceeded" in str(record.msg):
+            record.levelno, record.levelname = logging.INFO, "INFO"
+        return True
+
+
 def setup() -> None:
     """Attach the ring buffer and the rotating file to the root logger (and to uvicorn's loggers)."""
     access = logging.getLogger("uvicorn.access")
     if not any(isinstance(f, _NoHealthcheck) for f in access.filters):
         access.addFilter(_NoHealthcheck())
+        logging.getLogger("uvicorn.error").addFilter(_Closing())
     root = logging.getLogger()
     if any(isinstance(h, _Ring) for h in root.handlers):
         return
