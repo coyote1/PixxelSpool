@@ -54,8 +54,8 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     credits but leaves the credits balance alone. The entries become "ordered".
     inv: the shop invoice read for this order (invoice.read): the order gets its day and shop order number, and
     colors on the invoice that are not on the list are added to it (as ordered)."""
-    ship, used, earned = number(shipping, 0, 1000, "shipping"), int(number(credits_used, 0, 10 ** 7, "credits")), int(number(credits_earned, 0, 10 ** 7, "credits"))
-    gift = round(number(gift, 0, 100000, "store credit"), 2)
+    ship, used, earned = number(shipping, 0, settings.most(1000), "shipping"), int(number(credits_used, 0, 10 ** 7, "credits")), int(number(credits_earned, 0, 10 ** 7, "credits"))
+    gift = round(number(gift, 0, settings.most(100000), "store credit"), 2)
     st = settings.load()
     lst = list(st.get("shop_list") or [])
     if inv is not None and inv.get("order_no") and any(isinstance(o, dict) and o.get("shop_no") == inv.get("order_no") and o.get("kind") != "other" for o in st.get("orders") or []):
@@ -320,7 +320,7 @@ def _clean_goods(goods) -> list:
             continue
         qty = int(number(g.get("qty") or 1, 1, 999, "amount"))
         t = g.get("total")
-        gl.append({"name": name, "qty": qty, "total": round(number(t, 0, 100000, "amount"), 2) if t not in (None, "") else None})
+        gl.append({"name": name, "qty": qty, "total": round(number(t, 0, settings.most(100000), "amount"), 2) if t not in (None, "") else None})
     return gl
 
 
@@ -360,11 +360,11 @@ def record_shop(conn: sqlite3.Connection, shop: str, day: str, lines: list, ship
         raise ValueError("Enter the day of the purchase")
     if day > db.latest_day().isoformat():
         raise ValueError("This date is in the future")
-    ship = number(shipping, 0, 1000, "shipping")
+    ship = number(shipping, 0, settings.most(1000), "shipping")
     gl = _clean_goods(goods_lines) if goods_lines is not None else []
     if goods_lines is not None:
         goods, name = round(sum(g["total"] or 0 for g in gl), 2), _goods_name(gl)
-    goods = round(number(goods, 0, 100000, "amount"), 2)
+    goods = round(number(goods, 0, settings.most(100000), "amount"), 2)
     name = " ".join(str(name or "").split())[:200]
     rows, seen, spoken = [], set(), spoken_for(conn, settings.load())
     for ln in lines or []:
@@ -683,10 +683,10 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
             raise ValueError("That day is before the order date")
         o["date"] = d.isoformat()
     if shipping is not None:
-        o["shipping"] = round(number(shipping, 0, 1000, "shipping"), 2)
+        o["shipping"] = round(number(shipping, 0, settings.most(1000), "shipping"), 2)
     was_gift = float(old.get("gift") or 0)
     if gift is not None:
-        o["gift"] = round(number(gift, 0, 100000, "store credit"), 2)
+        o["gift"] = round(number(gift, 0, settings.most(100000), "store credit"), 2)
         if not o["gift"]:
             o.pop("gift")
     was_used, was_earned = int(old.get("credits_used") or 0), int(old.get("credits_earned") or 0)

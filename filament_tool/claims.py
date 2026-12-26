@@ -48,7 +48,7 @@ def save_claim(p: dict) -> dict:
         raise ValueError("Choose what the complaint is about")
     reason = p.get("reason") if p.get("reason") in CLAIM_REASONS else "other"
     status = p.get("status") if p.get("status") in CLAIM_STATES else "open"
-    refund = orderbook.number(p.get("refund") or 0, 0, 100000, "amount") if status == "refund" else 0
+    refund = orderbook.number(p.get("refund") or 0, 0, settings.most(100000), "amount") if status == "refund" else 0
     today = datetime.now().strftime("%Y-%m-%d")
     closed = status not in ("open", "replacement")
     c = {"id": old["id"] if old else "c" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17], "order": oid, "items": items,

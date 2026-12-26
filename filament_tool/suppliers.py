@@ -93,7 +93,7 @@ def save_supplier(p: dict) -> dict:
     ship = p.get("shipping")
     c = {**(old or {}), "id": sid or "l" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17], "name": name, "url": url,
          "carrier": p.get("carrier") if p.get("carrier") in orderbook.CARRIERS else "", "note": str(p.get("note") or "").strip()[:500],
-         "shipping": round(orderbook.number(ship, 0, 1000, "shipping"), 2) if ship not in (None, "") else None}
+         "shipping": round(orderbook.number(ship, 0, settings.most(1000), "shipping"), 2) if ship not in (None, "") else None}
     if sid != BAMBU_SUP:
         c["hidden"] = bool(p.get("hidden"))
     if old and old.get("name") != name:         # its purchases carry the new name (exports, lists)
