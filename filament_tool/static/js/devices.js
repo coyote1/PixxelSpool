@@ -20,7 +20,6 @@ function bbState(p) {
     help: [L("There is a device at this address, but it does not accept the connection."), L("Perhaps the printer has a new address. You find it in the printer's network settings.")] };
   if (d === "Wrong access code" || d === "Access code rejected") return { k: "bad", t: L("Wrong access code"),
     help: [L("The code on the printer may have changed. You find it in the printer's network settings."), L("Enter it here under “Edit”.")] };
-  if (/^Access denied/.test(d)) return { k: "bad", t: L("Access denied"), again: true, help: [L("Check LAN-only mode and developer mode on the printer.")] };
   if (d === "No response from the printer") return { k: "bad", t: L("No answer"), again: true,
     help: [L("The printer is there, but it does not answer. Switching it off and on again often helps.")] };
   return { k: "bad", t: L("Not connected"), again: true, help: [tr(d)] };
@@ -191,7 +190,8 @@ $("#bbSave").onclick = async () => {
       ip: $("#bbIp").value, serial: $("#bbSerial").value, code: $("#bbCode").value } });
     $("#bbCode").value = ""; toast(L("Printer connected"));
     const s = r.summary || {}, j = s.job || {};
-    $("#bbOut").innerHTML = `<p class="sub">✓ ${L("Connected. {0} AMS with {1} slots", s.ams_units || 0, s.trays || 0)}${s.nozzle ? ` · ${L("Nozzle")} ${esc(s.nozzle)}` : ""}${j.state ? ` · ${L("Status: {0}", esc(j.state))}` : ""}${j.name ? ` · ${esc(j.name)}` : ""}</p>`;
+    const noz = String(s.nozzle || "").replace("stainless_steel", L("stainless steel")).replace("hardened_steel", L("hardened steel"));
+    $("#bbOut").innerHTML = `<p class="sub">✓ ${s.ams_units ? L("Connected. {0} AMS with {1} slots", s.ams_units, s.trays || 0) : L("Printer connected")}${noz ? ` · ${L("Nozzle")} ${esc(noz)}` : ""}${j.name ? ` · ${esc(j.name)}` : ""}</p>`;
     bbEdit = null; bbCfg = { printers: r.printers }; drawBambuCfg(); setTimeout(loadBambuCfg, 2000); setTimeout(loadPrinter, 2500);
   } catch (e) {      // "… not reachable (No route to host)": the words of the system in brackets help nobody here, the log has them
     const ip = $("#bbIp").value.trim(), why = ip && e.message.includes(ip) ? e.message.replace(/\s*\([^()]*\)$/, "") : e.message;
