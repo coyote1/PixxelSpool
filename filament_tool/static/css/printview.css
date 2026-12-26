@@ -177,7 +177,7 @@
 .jobtiles { display: grid; margin: 0 0 14px; }
 #print #printbtns, #print #printbar { display: contents; }
 .jobtiles .qfind { display: flex; min-width: 0; }
-.jobtiles .findbtn { font-weight: inherit; letter-spacing: normal; }
+.jobtiles .findbtn { padding-inline: 16px; font-weight: inherit; letter-spacing: normal; }
 .jobtiles .findbtn b { font-weight: 700; }
 .jobtiles .findbtn .chev { transform: rotate(90deg); transition: transform .25s; }
 .jobtiles .findbtn:has(+ .menu:not([hidden])) .chev { transform: rotate(-90deg); }

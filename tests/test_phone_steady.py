@@ -106,4 +106,8 @@ if got is not None:
     ok("it scrolls with its printer and slides only to another one", got.get("scroll") == ["opacity .22s", ""] and got.get("other") == [""] and got.get("at") == "translateY(54px)", got)
 strip = (STATIC / "js" / "strip.js").read_text(encoding="utf-8")
 ok("it ends where the strip ends", "el.back.append(el.mark)" in strip and "X.mark(true), { passive" in strip and re.search(r"\.srback \{[^}]*overflow: clip", (STATIC / "css" / "strip.css").read_text(encoding="utf-8")))
+
+# the last tile of the orders is a menu, whose smaller padding moved its picture and its text by 4 px
+css = (STATIC / "css" / "printview.css").read_text(encoding="utf-8")
+ok("its text stands in line with the others", re.search(r"\n\.jobtiles \.findbtn \{[^}]*padding-inline: 16px", css))
 done()
