@@ -767,9 +767,14 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     usage/cost/spending per month, recent prints and totals. printer: usage, cost and prints of that printer only
     (stock and spending belong to no printer; this_month and prints_all of the overview are always of all)."""
     from . import amsdry, energy
-    energy.fill(conn)
-    fill_costs(conn)
-    conn.commit()       # from here on it only reads: adding everything up takes a while, nobody has to wait for it to write
+    try:
+        energy.fill(conn)
+        fill_costs(conn)
+        conn.commit()       # from here on it only reads: adding everything up takes a while, nobody has to wait for it to write
+    except sqlite3.OperationalError as e:
+        if not db.cannot_write(e):
+            raise
+        conn.rollback()     # no room: the costs are filled in another time, the page shows what there is
     w, a = _pf(printer)
     custom = bool(_day(frm) or _day(to))
     frm, to = period(frm, to)

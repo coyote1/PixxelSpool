@@ -122,6 +122,11 @@ with db.session() as conn:
 scanning.handle_scan = real_scan
 ok("scanned into the list: says so", text == db.FULL, text)
 
+real_fill, stats.fill_costs = stats.fill_costs, full_disk
+r = api.get("/api/stats")
+stats.fill_costs = real_fill
+ok("the statistics can still be read", r.status_code == 200 and "stock" in r.json(), r.text[:200])
+
 
 class Stop(sqlite3.Connection):
     def backup(self, *a, **k):
