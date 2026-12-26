@@ -175,9 +175,10 @@ def labels(request: Request, cab: str = "", logo: int = 1, addr: str = "", fmt: 
                     # a box is the place: one label per box ("B-3", Box 3 · 4 spools); its QR code opens the first slot
                     if (r["cabinet"], r["row"]) not in boxes_seen:
                         boxes_seen.add((r["cabinet"], r["row"]))
+                        name, n = db.row_label(c, r["row"]), db.usable_slots(c, r["row"]) if c.get("per_row") else 1
                         items.append({"id": r["id"], "show": f"{c.get('code')}-{db.row_label(c, r['row'])}", "cab": r["cabinet"],
                                       "cabName": str(c.get("name") or r["cabinet"]), "purpose": str(c.get("label") or ""),
-                                      "where": _t("Box {0} · {1} spools").format(db.row_label(c, r["row"]), db.usable_slots(c, r["row"]) if c.get("per_row") else 1), "res": False})
+                                      "where": f"{_t('Box')} {name} · {_t('{0} spool').format(1)}" if n == 1 else _t("Box {0} · {1} spools").format(name, n), "res": False})
                     continue
                 items.append({"id": r["id"], "cab": r["cabinet"], "cabName": str(c.get("name") or r["cabinet"]),
                               "purpose": str(c.get("label") or ""), "where": where_of(c, r["kind"], r["row"], r["pos"]),
