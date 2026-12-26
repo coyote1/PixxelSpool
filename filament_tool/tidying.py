@@ -450,6 +450,7 @@ def tidy_plan(conn: sqlite3.Connection, cab: str = "", keep_manual: bool = False
                for sid, slot in target.items() if sid < 0}       # slots kept free for colors on the way
     target = {sid: slot for sid, slot in target.items() if sid > 0}
     steps, spools = tidy_steps(conn, target)
+    target = {sid: slot for sid, slot in target.items() if sid in spools}       # without one another device deleted meanwhile
     # spools put on their slot by hand that would move: the page asks whether they move along
     manual = sum(1 for sid, t in target.items() if spools.get(sid, {}).get("manual_place") and spools[sid]["slot_id"] != t)
     return {"steps": steps, "target": {str(k): v for k, v in target.items()}, "tight": tight, "manual": manual,
@@ -507,8 +508,9 @@ def gaps_plan(conn: sqlite3.Connection, how: Optional[dict] = None) -> dict:
             conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = 1 WHERE id = ?", (slot, w["id"]))
             target[w["id"]] = slot
     finally:
-        conn.execute("ROLLBACK TO gaps")
-        conn.execute("RELEASE gaps")
+        if conn.in_transaction:     # a full disk ends it by itself
+            conn.execute("ROLLBACK TO gaps")
+            conn.execute("RELEASE gaps")
         if began:
             conn.rollback()
     _gaps_in_turn(conn, target, {w["id"]: w for w in waiting}, how, ways, {k for k, v in pin.items() if target.get(k) == v})

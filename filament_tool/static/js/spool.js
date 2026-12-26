@@ -452,9 +452,11 @@ async function spoolAction(s, act, sure = false) {
         try {
           // back onto its old slot if that is still free (a reserve always takes it), otherwise PixxelSpool proposes one (like "Put back")
           const sl = before && overview.slots.find((x) => x.id === before);
-          const sp = sl && (sl.kind !== "cabinet" || !sl.spools.length)
-            ? await api(`api/spools/${s.id}/move`, { method: "POST", body: { slot_id: before } })
+          let sp = sl && (sl.kind !== "cabinet" || !sl.spools.length)
+            ? await api(`api/spools/${s.id}/move`, { method: "POST", body: { slot_id: before, back: true, manual: !!s.manual_place } })
             : await api(`api/spools/${s.id}/return`, { method: "POST" });
+          // it was out, not on its slot: out again, and to be put back if it was
+          if (s.status === "in_use" && !s.ams_slot) sp = await api(`api/spools/${s.id}/${s.needs_return ? "return/undo" : "take"}`, { method: "POST" });
           await refresh(); showSpool(sp); toast(L("Undone"));
         } catch (e) { toast(tr(e.message)); }
       } });

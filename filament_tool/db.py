@@ -4,6 +4,7 @@ from __future__ import annotations
 import errno
 import json
 import logging
+import os
 import re
 import shutil
 import sqlite3
@@ -487,7 +488,8 @@ def cannot_write(e: BaseException) -> str:
     if disk_full(e):
         return FULL
     if isinstance(e, sqlite3.OperationalError):
-        return LOCKED if "readonly database" in str(e) else ""
+        shut = "unable to open" in str(e) and any(p.exists() and not os.access(p, os.W_OK) for p in (DATA_DIR, DATA_DIR / "backups"))
+        return LOCKED if shut or "readonly database" in str(e) else ""
     return LOCKED if isinstance(e, OSError) and e.errno in (errno.EROFS, errno.EACCES, errno.EPERM) and str(e.filename or "").startswith(str(DATA_DIR)) else ""
 
 

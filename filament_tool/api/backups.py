@@ -411,6 +411,8 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
     if live.watch:      # the running print goes on with the spools of the backup, as after a restart
         live.watch.restored = True
         live.watch.anew()
+    for t in list(printers.values()):       # what lies in the AMS now is looked up again with the next report, also when it is the same one
+        t._sig = None
     # OPT-1: a stock check or bulk inventory of the state before does not fit the restored one: both end
     if audit.walk["active"]:
         audit.fresh()

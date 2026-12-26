@@ -246,8 +246,9 @@ def batch_preview(conn: sqlite3.Connection, tag: dict, before: list = ()) -> dic
                     pass
         r = handle_scan(conn, tag)
     finally:
-        conn.execute("ROLLBACK TO preview")
-        conn.execute("RELEASE preview")
+        if conn.in_transaction:     # a full disk ends it by itself
+            conn.execute("ROLLBACK TO preview")
+            conn.execute("RELEASE preview")
         if began:
             conn.rollback()
     return r
@@ -283,6 +284,9 @@ def batch_discard(conn: sqlite3.Connection, items: list) -> dict:
                 actions.count_empty(conn, 1)       # as _unempty took it back
             logic.log(conn, row["id"], "empty", row["slot_id"] or "")
             out["emptied"] += 1
+        if x.get("locked"):     # a storage where every slot keeps its color: this one had none before
+            conn.execute("DELETE FROM slot_locks WHERE auto = 1 AND product_id = ? AND (cabinet, row, pos) IN "
+                         "(SELECT cabinet, row, pos FROM slots WHERE id = ? AND kind = 'cabinet')", (row["product_id"], sp.get("slot_id")))
     return out
 
 
@@ -294,7 +298,7 @@ def batch_commit(conn: sqlite3.Connection, tags: list, reserve: bool = False, fr
     restore: tray uids of spools marked as empty that are stored again (the page asked), like new ones ("restored").
     Returns the placement list sorted by slot; linked and restored spools carry "before" (for batch_discard)."""
     from . import orderbook
-    results = []
+    results, locks = [], db.slot_locks(conn)
     previews = [(t, batch_preview(conn, t)) for t in tags]
     untagged = {r["id"]: dict(r) for r in conn.execute(        # spools of the stock that a scan may link now
         "SELECT id, " + ", ".join(_TAG_FIELDS) + " FROM spools WHERE tray_uid IS NULL")}
@@ -337,6 +341,10 @@ def batch_commit(conn: sqlite3.Connection, tags: list, reserve: bool = False, fr
             results.append({"action": "known", "spool": r["spool"]})
         else:
             results.append({"action": "unknown", "tag": tag})
+    new = db.slot_locks(conn).keys() - locks.keys()
+    for x in results:
+        if x["action"] in ("new", "restored") and x["spool"]["slot_id"] in new:
+            x["locked"] = True
 
     def place(x):
         sid = (x.get("spool") or {}).get("slot_id") or "ZZZ"

@@ -168,14 +168,21 @@ def layout_apply(payload: dict = Body()):
             conn.rollback()
         return res
     pre = db.backup("before-layout-change")
-    with db.session(write=True) as conn:
-        res = db.apply_layout(conn, cabs, resv)
-        if not res["ok"]:
-            conn.rollback()
-            pre.unlink(missing_ok=True)
-            pre.with_name(pre.stem + "-settings.json").unlink(missing_ok=True)
-            return res
-        settings.store_cabinets(cabs, resv)
+    stored = False
+    try:
+        with db.session(write=True) as conn:
+            res = db.apply_layout(conn, cabs, resv)
+            if not res["ok"]:
+                conn.rollback()
+                pre.unlink(missing_ok=True)
+                pre.with_name(pre.stem + "-settings.json").unlink(missing_ok=True)
+                return res
+            settings.store_cabinets(cabs, resv)
+            stored = True
+    except Exception:
+        if stored:      # the disk got full with the last step: the slots are the old ones, so are the storages
+            settings.restore_cabinets(st)
+        raise
     audit.rename_slots(res.pop("map", {}))
     broadcast({"type": "changed"})
     return {**res, "backup": pre.name, "cabinets": cabs, "reserves": resv}

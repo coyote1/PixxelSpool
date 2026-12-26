@@ -65,13 +65,17 @@ def unempty(conn: sqlite3.Connection, s: dict) -> None:
     conn.execute("UPDATE spools SET empty_counted = NULL, empty_ams = NULL WHERE id = ?", (s["id"],))
 
 
+def by_hand(tray_uid: Optional[str], slot: str) -> bool:
+    """Nothing reads the tag of a spool in this slot, somebody said it is there: no Bambu tag, or on the external holder."""
+    return not tray_uid or tray_uid.startswith("NFC-") or slot.startswith("External")
+
+
 def _still_in_ams(conn: sqlite3.Connection, s: dict) -> None:
     """Undo of "empty" for a spool (s: as it was while empty) that never left the AMS: it is in its AMS slot again."""
     if s["status"] == "empty" and s["empty_ams"]:
         if conn.execute("SELECT 1 FROM spools WHERE ams_slot = ? AND printer_id IS ? AND id != ?", (s["empty_ams"], s["printer_id"], s["id"])).fetchone():
             return          # another spool sits there by now
-        hand = not s["tray_uid"] or s["tray_uid"].startswith("NFC-")      # assigned by hand, the AMS can't read it
-        conn.execute("UPDATE spools SET status = 'in_use', ams_slot = ?, ams_bound = ? WHERE id = ?", (s["empty_ams"], 1 if hand else 0, s["id"]))
+        conn.execute("UPDATE spools SET status = 'in_use', ams_slot = ?, ams_bound = ? WHERE id = ?", (s["empty_ams"], int(by_hand(s["tray_uid"], s["empty_ams"])), s["id"]))
         shelves.ams_free_slot(conn, s["id"])
 
 

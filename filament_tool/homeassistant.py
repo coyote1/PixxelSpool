@@ -53,6 +53,8 @@ def test_connection(url: str, token: str) -> None:
         raise ValueError("Token rejected by Home Assistant" if e.code == 401 else f"Home Assistant responds with {e.code}")
     except (urllib.error.URLError, OSError) as e:
         raise ValueError(f"Home Assistant not reachable ({getattr(e, 'reason', e)})")
+    except UnicodeError:            # http://home..local
+        raise ValueError("Please enter an address like http://192.168.1.100:8123")
 
 
 def save_config(url: Optional[str], token: Optional[str]) -> dict:
@@ -60,18 +62,26 @@ def save_config(url: Optional[str], token: Optional[str]) -> dict:
     if host.HAAPP:
         raise ValueError("Connected through Home Assistant: nothing to set up")
     cfg = jsonfile.load(CONFIG)
-    new_url = (url or cfg.get("url") or "").strip()
+    # a phone's keyboard puts a space after a dot, a long token copied from a window comes with line breaks
+    url, token = (re.sub(r"[\s\x00-\x1f]", "", x or "") for x in (url, token))
+    new_url = url or cfg.get("url") or ""
     if new_url and not re.match(r"^https?://", new_url, re.I):
         new_url = "http://" + new_url                      # "192.168.1.100:8123" without http:// is meant the same way
-    if not (token or "").strip() and cfg.get("token") and cfg.get("url") \
+    try:
+        urllib.parse.urlsplit(new_url).port
+    except ValueError:              # http://192.168.1.100:abc
+        raise ValueError("Please enter an address like http://192.168.1.100:8123")
+    if not token and cfg.get("token") and cfg.get("url") \
             and urllib.parse.urlsplit(new_url).hostname != urllib.parse.urlsplit(cfg["url"]).hostname:
         # the stored token only goes to the server it was entered for (it controls the whole home)
         raise ValueError("Please enter the token again for the new address")
-    new_token = (token or "").strip() or cfg.get("token") or ""
+    new_token = token or cfg.get("token") or ""
     if not re.match(r"^https?://[^\s/]+", new_url):
         raise ValueError("Please enter an address like http://192.168.1.100:8123")
     if not new_token:
         raise ValueError("Please enter a token")
+    if not new_token.isascii():
+        raise ValueError("Token rejected by Home Assistant")
     try:
         test_connection(new_url, new_token)
     except Exception:
@@ -228,7 +238,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
     for sp in conn.execute("SELECT id, tray_uid, empty_ams FROM spools WHERE status = 'empty' AND empty_ams IS NOT NULL "
                            "AND (printer_id = ? OR printer_id IS NULL)", (printer_id,)).fetchall():
         t = slots.get(sp["empty_ams"]) or {}
-        if sp["tray_uid"] not in tags and not (amsmatch.no_tag_tray(t) and (not sp["tray_uid"] or sp["tray_uid"].startswith("NFC-"))):
+        if sp["tray_uid"] not in tags and not (amsmatch.no_tag_tray(t) and actions.by_hand(sp["tray_uid"], sp["empty_ams"])):
             conn.execute("UPDATE spools SET empty_ams = NULL WHERE id = ?", (sp["id"],))      # the bare spool was taken out
     # spools assigned by hand (no Bambu tag): they stay while their slot holds a spool without a tag
     by_name = {t["name"]: t for t in trays}
