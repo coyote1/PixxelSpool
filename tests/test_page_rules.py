@@ -1,6 +1,7 @@
 """Small rules of the pages, run with their own functions (node, or what macOS brings along): the humidity limit of a material (the
 server has the same rule), the shopping list as text, when a warning makes a sound, two scans while the server is slow, the picture of
-the control window, two sensors chosen while the first is still being saved."""
+the control window, two sensors chosen while the first is still being saved,
+a failed upload."""
 import json
 import re
 import shutil
@@ -31,6 +32,7 @@ var L = (t) => t, Lp = (n) => n + " spools", tr = (t) => t, T = (t) => t, esc = 
 var SET = () => ({}), isEmptyTray = () => false, toast = () => {}, alertBeep = () => told++, CABS = () => [{ key: "a" }, { key: "b" }];
 var insights, overview, winFrame = (c, html) => { box = html; throw 0; };
 var TIDY, slotOf = () => null, tidyThere = () => true, tidyMv = () => ({}), tidySave = () => {}, tidyFinished = () => {}, api = () => new Promise((yes) => waits.push(yes));
+var queueUps = [{ step: "wait" }], queueUpRuns = false, drawUps = () => {}, loadArchive = () => {}, qupSend = (u) => { u.stop = () => {}; return Promise.reject(new Error("no")); };
 var lastClimWarn = %(first)s;
 %(functions)s
 var rest = async () => { for (let i = 0; i < 20; i++) await null; };
@@ -53,6 +55,8 @@ var rest = async () => { for (let i = 0; i < 20; i++) await null; };
     const both = [saveInto("room", "temp", "sensor.a"), saveInto("room", "hum", "sensor.b")];
     for (let i = 0; i < 2; i++) { await rest(); saves[i]?.(); } await Promise.all(both); out.sensors = JSON.stringify(stored.room);
   }
+  // an upload that failed: nothing is on its way any more, so that its x takes the row away instead of stopping it
+  await qupRun(); out.failed = queueUps[0].step + " " + queueUps[0].stop;
   // the picture is replaced: the old stream ends and must not start it once more
   var starts = 0, again = 0, CAMREAD = true, img = { onerror: () => again++ }, ends = [];
   var AbortController = function () { const s = { aborted: false }; this.signal = s; this.abort = () => { s.aborted = true; }; };
@@ -69,7 +73,7 @@ climate = (JS / "climate.js").read_text(encoding="utf-8")
 into = re.search(r"^let intoTurn = .*?^\}\)\);$", (JS / "looks.js").read_text(encoding="utf-8"), re.M | re.S)
 code = CODE % {"into": into.group(0) if into else "const saveInto = (key, id, value) => saveSettings({ [key]: { ...SET()[key], [id]: value } });",
                "first": re.search(r"let lastClimWarn = (.*?);", climate).group(1), "materials": json.dumps(every), "play": play.replace("encodeURIComponent(p.id)", "1"),
-               "functions": "\n".join(function(*f) for f in (("ams.js", "amsHumLimit"), ("orders.js", "shareList"), ("climate.js", "drawClimWarn"), ("tidy.js", "tidyPut")))}
+               "functions": "\n".join(function(*f) for f in (("ams.js", "amsHumLimit"), ("orders.js", "shareList"), ("climate.js", "drawClimWarn"), ("tidy.js", "tidyPut"), ("queueup.js", "qupRun")))}
 want = [n for n, ms in LIMITS.items() for _ in ms]
 got = [ams_hum_limit([{"type": m}]) for m in every]
 ok("the server's limit of every material", got == want, [(m, g, w) for m, g, w in zip(every, got, want) if g != w])
@@ -95,6 +99,7 @@ if run:
                              ("a sound for a storage that became too humid, not when one is fine again", "beeps", "1,0,1,0,1"),
                              ("two scans while the server is slow: put away once", "placed", "1"), ("tidying ended meanwhile", "ended", "quiet"),
                              ("a replaced picture does not start itself again", "replaced", "2 0"), ("a broken one does", "broken", "2 1"),
+                             ("a failed upload can be removed", "failed", "fail null"),
                              ("two sensors chosen quickly: both are saved", "sensors", '{"temp":"sensor.a","hum":"sensor.b"}')):
         ok(name, got.get(key) == value, got or r.stderr)
 

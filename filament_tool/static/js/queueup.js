@@ -63,6 +63,7 @@ async function qupRun() {
       const added = await queueAdd(m); queueUps = queueUps.filter((x) => x !== u); drawUps();
       if (!added) await dropUpload(m);
     } catch (e) {
+      u.stop = null;      // nothing on its way any more: its × takes it out of the list
       if (!e) queueUps = queueUps.filter((x) => x !== u); else { u.step = "fail"; u.why = e.message; }      // (cancelled: it is gone)
       drawUps();
     }
