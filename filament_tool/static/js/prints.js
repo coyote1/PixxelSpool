@@ -225,7 +225,7 @@ function usageEditor(det, p, list, done, cancelled) {
   const box = document.createElement("div"); box.className = "ueditor";
   box.innerHTML = `<p class="sub">${p.skipped && p.state !== "failed" ? L("Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.")
     : p.state === "failed" ? L("The print was not finished. Weigh what was printed including the purge waste and enter the grams per spool so the usage is correct. The estimate comes from the progress.")
-    : L("Which spools did this print use, and how many grams? Bambu Studio shows the grams after slicing; or load the exported .gcode.3mf.")}</p>
+    : L("Enter the grams Bambu Studio shows after slicing, or load the .gcode.3mf.")}</p>
     <div class="ucard"><div class="urows">${(start.length ? start : [{}]).map((d) => row(d.spool_id, d.grams)).join("")}</div>
     <button type="button" class="uline" data-uadd>${L("Add filament")}</button><label class="uline">${L("From .gcode.3mf")}<input type="file" accept=".3mf" hidden data-ufile></label></div>
     <div class="row uend"><button data-ucancel>${L("Cancel")}</button><button class="primary" data-usave>${L("Save")}</button></div>`;

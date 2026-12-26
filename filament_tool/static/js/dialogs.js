@@ -161,17 +161,23 @@ function winOpen(wrap, box, o = {}) {
 // it, none: what it resolves when closed without an answer. keep() true: a tap beside it does not close it.
 // then(f): f(value) when it closes; gone: once it has faded out; close(value, true): without fading
 const WINX = () => `<button type="button" class="sheetx" data-ox aria-label="${esc(L("Close"))}">×</button>`;
+// On the phone a window is a sheet from the bottom (css/sheets.css). In the middle stays what only asks: a warning, two or three
+// answers, or a few lines with nothing to set
+const winLow = (cls, box) => /\b(detsheet|orderdlg|catsheet|monthdlg|sharedlg|reprintdlg|climdlg|ctlwide|haentwide|tidydlg|skipdlg|amssetdlg)\b/.test(cls)
+  || /\baskdlg\b/.test(cls) && !/\b(simple|warn|spedit|hellodlg|newsdlg|donatedlg)\b/.test(cls)
+    && (!!box.querySelector(".formcard") || !/\bstack\b/.test(cls) && (!!box.querySelector("input:not([type=checkbox]), select, .optrow, .optcard, .dlist, .bkitem, .ctldlg") || box.offsetHeight > innerHeight * .6));
 function winFrame(cls, html, o = {}) {
   // a double tap on a button that asks the server first: the same window again right after the first takes its place
   const sig = cls + html, was = winTop()?._win; if (was?.sig === sig && performance.now() - was.at < 1500) was.close(undefined, true);
   const wrap = document.createElement("div"); wrap.className = "dlgwrap" + (o.layer ? " " + o.layer : "");
   wrap.innerHTML = `<div class="dlg ${cls}" role="dialog" aria-modal="true"${o.name ? ` aria-label="${esc(o.name)}"` : ""}>${o.x ? WINX() : ""}${html}</div>`;
   document.body.append(wrap);
+  if (winLow(cls, wrap.firstElementChild)) { wrap.classList.add("lowwrap"); wrap.firstElementChild.classList.add("lowwin"); }
   requestAnimationFrame(() => wrap._gone || wrap.classList.add("in"));
   let after, t;
   const end = () => { clearTimeout(t); if (wrap.isConnected) { w.gone?.(); wrap.remove(); } };
   const w = wrap._win = { wrap, sig, at: performance.now(), box: wrap.firstElementChild, then: (f) => { after = f; }, close: (v = o.none ?? null, now = false) => {
-    if (!wrap._gone) { release(); wrap.classList.remove("in"); t = setTimeout(end, 180); after?.(v); }
+    if (!wrap._gone) { release(); wrap.classList.remove("in"); t = setTimeout(end, wrap.matches(".lowwrap") && innerWidth <= 700 && !CALM.matches ? 300 : 180); after?.(v); }
     if (now) end();
   } };
   const release = winOpen(wrap, w.box, { ...o, esc: o.esc || (() => w.close()) });
@@ -222,6 +228,27 @@ function ask(text, o = {}) {
   });
 }
 const askConfirm = (text, o) => ask(text, o);
+// phones: the keyboard lies over the page and over what stands at its bottom, so a window ends above it (css/sheets.css).
+// Measured at the window itself: --kb is what the keyboard covers of it, --seeh the height that is left
+(function winKeys() {
+  const v = window.visualViewport, root = document.documentElement; let raf = 0;
+  if (!v || !matchMedia("(pointer: coarse)").matches) return;
+  const set = () => {
+    raf = 0;
+    const wrap = winTop(), at = document.activeElement, box = wrap?.querySelector?.(":scope > .dlg");
+    const kb = box && Math.abs(v.scale - 1) < .01 ? Math.round(wrap.getBoundingClientRect().bottom - v.offsetTop - v.height) : 0;
+    if (kb < 120) { root.style.removeProperty("--kb"); root.style.removeProperty("--seeh"); return; }
+    root.style.setProperty("--kb", `${kb}px`); root.style.setProperty("--seeh", `${Math.round(v.height)}px`);
+    if (!winField(at) || !box.contains(at)) return;
+    // the field: not under the title and not under the buttons that stay in sight
+    const r = at.getBoundingClientRect(), b = box.getBoundingClientRect(), foot = box.querySelector(":scope > .actions")?.offsetHeight || 0,
+      head = box.querySelector(":scope > :is(h3, .dhead, .cshead), :scope > .tool > h3:first-child")?.offsetHeight || 0;
+    const low = r.bottom + 12 - (b.bottom - foot), high = b.top + head + 4 - r.top;
+    if (low > 0) box.scrollTop += Math.min(low, Math.max(0, -high)); else if (high > 0) box.scrollTop -= high;
+  };
+  const soon = () => { if (!raf) raf = requestAnimationFrame(set); };
+  v.addEventListener("resize", soon); v.addEventListener("scroll", soon); addEventListener("focusin", () => setTimeout(soon, 60));
+})();
 // iOS hands a swipe on a sheet or dialog that has nothing to scroll on to the page behind it. Vertical swipes
 // there stay where they are: a part that can scroll still scrolls (overscroll-behavior keeps it from passing on),
 // everything else does nothing. The page above a spool sheet still scrolls. The same goes for the open menu (☰ / More).

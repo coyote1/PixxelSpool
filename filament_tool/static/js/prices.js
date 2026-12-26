@@ -90,7 +90,7 @@ async function editOrderDialog(o, balance) {
     </div><div class="ordsum oa-sum" id="eSum"></div>`;
   const list = items.length ? `<div class="oa-list"><ul class="shop orditems ordro">${items.map((i) => `<li><span class="ordchk">${prod(i) ? sw(prod(i)) : `<span class="swatch none"></span>`}<span class="grow"><span class="oname">${esc(`${i.qty}× ${i.name}`)}</span>${i.refill ? `<span class="ometa"><span class="rfl on">${L("Refill")}</span></span>` : ""}</span></span>
       <span class="ordf"><input class="op" inputmode="decimal" data-money value="${esc(priceStr(i.total))}" placeholder="–" aria-label="${esc(L("Price for this line"))}"><span class="sub">${esc(CUR())}</span></span></li>`).join("")}</ul>
-    <p class="sub ordhint">${L("Enter the price per line as in the Bambu Lab cart (for 2 spools the price of both, with volume discount).")}</p></div>`
+    <p class="sub ordhint">${L("Price of the whole line as in the cart, with volume discount.")}</p></div>`
     : goods.length ? `<div class="oa-list"><ul class="shop orditems glines">${goods.map(gRow).join("")}</ul>
       <button type="button" class="small" data-gadd>+ ${L("Add item")}</button><p class="sub ordhint">${L("The price of each line as on the invoice. Together they make the subtotal.")}</p></div>` : "";
   const { wrap, close } = ordSheet(list || +o.subtotal ? L("Edit order") : L("Edit credits"),

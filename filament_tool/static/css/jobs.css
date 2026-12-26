@@ -86,7 +86,7 @@ button.projdel:hover { background: color-mix(in srgb, var(--ink) 10%, transparen
   .imgside { order: 2; } .imgpoints > li.on { order: -1; }
   .imgside { min-height: 0; } .imgscroll { position: static; display: block; } .imgscroll > .prnday { margin-right: 0; }
   .imgscroll > .imgpoints { padding: 0; overflow: visible; }
-  .dlg.listdlg:has(> #imgpick #imgwrap:not([hidden])) { height: 88dvh; }
+  .dlg.listdlg:has(> #imgpick #imgwrap:not([hidden])) { height: calc(100dvh - var(--sa-top) - 44px); }
   .imgcols .imgwrap canvas { max-height: 36dvh; }
   .imgbtns { margin-left: 0; flex: 1 1 100%; } .imgbtns > * { flex: 1 1 0; justify-content: center; }
   #imgctl .toggle { flex: 1 1 100%; justify-content: center; }

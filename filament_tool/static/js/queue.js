@@ -250,7 +250,7 @@ function drawQueue() {
       </span>
       ${note(plan, plan && !e.late && !e.occupied ? act("clear", L("It is empty")) : "")}${note(pb ? esc(planProblem(pb, !!e.start_at)) : "", probBtn)}${note(warn.map(esc).join(" · "), shop.length ? act("shop", L("Put on the shopping list")) : "")}</li>`;
   };
-  const addBtn = (c) => `<label class="btn ${c} filebtn" for="qfile">${esc(L("Add print file"))}</label>`;
+  const addBtn = (c) => `<label class="btn ${c} filebtn" for="qfile" title="${esc(L("Add print file"))}"><svg class="phoneplus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>${esc(L("Add print file"))}</span></label>`;
   // the rows glide to their new places; their pictures are kept (loading them again flickered), and so is the focus of an arrow
   const was = box.offsetHeight ? flipKeep(box, ".qrow[data-q]") : new Map(), pics = new Map([...box.querySelectorAll(".qthumb img")].filter((i) => i.complete && i.naturalWidth).map((i) => [i.closest("[data-q]").dataset.q + i.getAttribute("src"), i]));
   const foc = document.activeElement?.closest?.("#pqueue [data-qa]"), at = foc && [foc.closest("[data-q]").dataset.q, foc.dataset.qa];

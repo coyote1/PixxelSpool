@@ -701,7 +701,7 @@ async function assignTray(t) {
   const same = rest.filter((c) => c.same && !c.chip), other = rest.filter((c) => !c.same && !c.chip), chip = rest.filter((c) => c.chip);
   const html = `<p><span class="amscol" style="background:${esc(col)}"></span>${r.printing
       ? L("<b>{0}</b> was filled during the print. The AMS reads the chip only afterwards: which spool did you put in?", esc(trayWhere(t)))
-      : L("In <b>{0}</b> is a spool without a Bambu tag ({1}). Which of your spools is it?", esc(trayWhere(t)), esc(t.type || "?"))}</p>
+      : L("In <b>{0}</b> is a spool without a Bambu tag ({1}). Which one is it?", esc(trayWhere(t)), esc(t.type || "?"))}</p>
     ${choiceList("assignpick", [grp(L("From the reserve (oldest first)"), res), grp(L("Same material"), same), grp(T("allOthers"), other), grp(L("With Bambu tag"), chip)], (res[0] || same[0] || other[0] || chip[0]).id)}
     <details class="winfold"><summary>${esc(L("Good to know"))}</summary>
     ${r.printing ? `<p class="sub">${esc(L("Once the AMS has read the chip, PixxelSpool corrects a wrong choice by itself."))}</p>` : ""}

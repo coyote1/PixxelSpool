@@ -114,9 +114,9 @@ function drawStorage() {
   $("#cabs").hidden = asList;
   $("#ovhead").hidden = asList || !overview.slots.some((s) => s.kind === "overflow");
   const cabs = CABS();
-  // phones: one "View" menu instead of the grid/list and front/back switches (they need a row of their own there)
+  // phones: one "View" menu instead of "Select" and the grid/list and front/back switches (they need a row of their own there)
   const viewMenu = (c) => `<span class="moremenu viewmenu"><button type="button" class="morebtn small" aria-haspopup="menu">${L("View")} ${inIcon("down")}</button><div class="menu" role="menu" hidden>
-    <div class="cabmode">${[["compact", narrow ? T("viewCompact") : L("Grid")], ...(c.per_row > 6 ? [["detail", T("viewDetail")]] : []), ["list", T("viewList")]].map(([m, t]) =>
+    <button type="button" class="selbtn">${L("Select")}</button><div class="cabmode">${[["compact", narrow ? T("viewCompact") : L("Grid")], ...(c.per_row > 6 ? [["detail", T("viewDetail")]] : []), ["list", T("viewList")]].map(([m, t]) =>
       `<button data-mode="${m}" class="${shown === m ? "on" : ""}">${esc(t)}</button>`).join("")}</div>
     ${c.depth === 2 && shown !== "list" ? `<div class="depthseg" data-depth="${esc(c.key)}">${[["front", L("Front row")], ["back", L("Back row")], ["both", L("Both rows")]].map(([v, t]) =>
       `<button data-dv="${v}" class="${depthView(c.key) === v ? "on" : ""}">${t}</button>`).join("")}</div>` : ""}</div></span>`;

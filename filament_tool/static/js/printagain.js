@@ -48,7 +48,7 @@ async function printAgain(sha, pre = {}) {
   rare.forEach((b) => (b.hidden = true));
   Object.assign(dots, { type: "button", className: "rpdots", innerHTML: DOTS_SVG }); dots.setAttribute("aria-label", L("More")); dots.setAttribute("aria-haspopup", "menu");
   dots.onclick = () => { if (!menuShut(dots)) rowMenu(dots, rare.map((b) => [b.textContent, () => b.click(), b.classList.contains("danger") ? "danger" : ""])); };
-  dlg.append(dots);
+  dlg.prepend(dots);
   const pl = () => plates.find((x) => x.plate === st.plate), prn = () => plan.printers.find((x) => x.id === st.printer && !x.why);   // WZ: a printer without advanced control can be chosen, it then shows advancedMissingCard
   // the printer is printing: the queue is what helps now, so its button is the main one
   const toQueue = (on) => { dlg.classList.toggle("rpqueue", on); [...dlg.querySelectorAll("[data-dx]")].find((b) => b.textContent === L("Add to queue"))?.classList.toggle("primary", on); };
