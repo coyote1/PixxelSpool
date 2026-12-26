@@ -93,6 +93,21 @@ WANT = {"000000": "black", "FFFFFF": "white", "8E9089": "grey", "C12E1F": "red",
 got = {h: clock_back.family([h]) for h in WANT}
 ok("what one calls a color", all(got[h] in (w, "beige", "pink") if h in ("F7E6DE", "F55A74") else got[h] == w for h, w in WANT.items()), {h: (g, WANT[h]) for h, g in got.items() if g != WANT[h]})
 ok("slots too long for 32 x 8 run through as text", "text" in clock_ng.payload({**v("KELLER-12", "FF0000"), "more": [v("B2", "0000FF")]}))
+clocks._st.clear()
+event(1, "from_ams")
+event(2, "from_ams")
+event(1, "empty", "")
+ok("empty: it has no slot to go back to any more", show()[0] != slots[0] and [m["view"]["t"] for m in clocks._st[clk["id"]]["msgs"] if m["what"] == "back"] == [slots[1]]
+   and "more" not in clocks._st[clk["id"]]["msgs"][0]["view"], clocks._st)
+wr.keep(wr.entry(clk["id"]), clock={"mute": ["back"]})
+clocks._st.clear()
+for i in (1, 2, 3):
+    event(i, "from_ams")
+show()
+ok("without its sound: also when another one joins", clocks.answer(wr.entry(clk["id"]))["show"].get("q") == 1)
+event(1, "put_back", "")
+show()
+ok("and when one is put back", clocks.answer(wr.entry(clk["id"]))["show"].get("q") == 1)
 wr.keep(wr.entry(clk["id"]), clock={"back": 0})
 clocks._st.clear()
 event(1, "from_ams")
