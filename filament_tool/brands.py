@@ -270,7 +270,8 @@ def fill_shop_prices(conn: sqlite3.Connection) -> int:
             elif old[name] != price:
                 n += conn.execute("UPDATE lines SET price = ? WHERE name = ? AND brand IS NULL AND price = ?",
                                   (price, name, old[name])).rowcount
-    settings.save({"shop_prices": SHOP_PRICES_AS_OF})
+    # noted only when the prices are in the database: a power cut in between would leave the old ones for good
+    db.after_commit(conn, lambda: settings.save({"shop_prices": SHOP_PRICES_AS_OF}))
     return n
 
 
