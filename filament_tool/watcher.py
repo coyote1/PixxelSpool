@@ -461,7 +461,8 @@ class Watcher(threading.Thread):
             # only a print PixxelSpool saw running is booked: after a restart (e.g. an update) the printer still
             # reports the last finished job, which must not be booked a second time
             if st in ENDS:
-                new |= self._closed(pid, task, name, st, max(j.get("progress") or 0, self._reached(pid)) if st == "failed" else 100, raw, pn, prev in BUSY)
+                far = max(j.get("progress") or 0, self._reached(pid) if prev in BUSY else 0) if st == "failed" else 100      # not seen running: what is known is of the print before
+                new |= self._closed(pid, task, name, st, far, raw, pn, prev in BUSY)
             elif st == "pause" and prev == "running" and (loud or not any(m["ecode"] not in hms.CANCELLED for m in msgs)) and not stopped and not told:      # not when only a message switched off stopped it (door open)
                 self._paused[pid] = (at, f"pause:{task}:{int(j['progress'] or 0)}")
                 h = self._hand.get(pid)
@@ -573,7 +574,7 @@ class Watcher(threading.Thread):
     def _closed(self, pid: str, task: str, name: str, st: str, progress: float, raw: str, pn: str, seen: bool, last: Optional[dict] = None) -> bool:
         """A print is over: book it, if it was seen running, and say so. last: see _missed."""
         rec, skipped = None, self._skipped.get(pid, 0)
-        run = (last or {}).get("run") or self._runs.get(pid)
+        run = (last or {}).get("run") or (self._runs.get(pid) if seen else None)
         began = (self._laid(run["at"], progress) if run else progress) >= 1      # not while it still prepared, that counts as percent, too
         self._tried(pid, st == "finish" or began)
         if seen:
