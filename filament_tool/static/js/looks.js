@@ -224,6 +224,7 @@ function fillSettings() {
   $("#hmsquiet").checked = !!st.hms_quiet; $("#findnew").checked = st.find_new !== false; $("#exthide").checked = st.show_ext === false; $("#lanctl").checked = st.lan_control === true; set("#jobdoneh", String(st.job_done_h ?? 12));
   $("#arcon").checked = st.archive !== false; set("#arcgb", String(st.archive_gb ?? 5)); $("#arcbak").checked = !!st.archive_backup; $("#arcbakrow").hidden = hostKind() !== "haapp"; document.querySelectorAll("[data-amsview]").forEach((b) => b.classList.toggle("on", b.dataset.amsview === (st.ams_view === "card" ? "card" : "printer"))); $("#fitwarn").checked = st.fit_warn !== false; $("#askempty").checked = st.ask_empty !== false; $("#planask").checked = st.plan_ask !== false; $("#planaskrow").hidden = st.lan_control !== true; $("#showreach").checked = st.show_reach !== false;
   $("#calmset").checked = pref("calm", "0") === "1";
+  $("#bootanim").checked = pref("bootAnim", "1") !== "0" && !$("#bootanim").disabled;
   $("#knobglass").checked = pref("knobGlass", "1") !== "0" && !$("#knobglass").disabled;
   $("#hlpulse").checked = pref("hlPulse", "1") !== "0" && !$("#hlpulse").disabled; $("#hldim").checked = pref("hlDim", "0") === "1";
   $("#v3ddetail").value = pref("v3dDetail", "auto");

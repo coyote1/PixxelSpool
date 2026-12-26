@@ -225,7 +225,10 @@ function applyCalm() {
   let glass = true;
   try { glass = localStorage.getItem("knobGlass") !== "0"; } catch (e) {}
   document.documentElement.classList.toggle("noglass", !glass);
-  for (const [el, val] of [[p, pulse], [document.getElementById("knobglass"), glass]]) {
+  // the start animation (on unless switched off, per device): set before the first paint in index.html
+  let start = true;
+  try { start = localStorage.getItem("bootAnim") !== "0"; } catch (e) {}
+  for (const [el, val] of [[p, pulse], [document.getElementById("knobglass"), glass], [document.getElementById("bootanim"), start]]) {
     if (!el) continue;
     el.disabled = on; el.checked = !on && val; el.closest(".optrow")?.classList.toggle("off", on); el.closest(".tgl")?.classList.toggle("off", on);
   }

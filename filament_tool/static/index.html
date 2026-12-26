@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script>try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t;
 var a=localStorage.getItem("accentCss");if(a){var s=document.createElement("style");s.id="accentcss";s.textContent=a;document.head.append(s);}}catch(e){}</script>   <!-- own accent color: there before the first picture -->
-<script>try{if(localStorage.getItem("calm")==="1"||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("calm");}catch(e){}</script>
+<script>try{if(localStorage.getItem("calm")==="1"||matchMedia("(prefers-reduced-motion: reduce)").matches)document.documentElement.classList.add("calm");if(localStorage.getItem("bootAnim")==="0")document.documentElement.classList.add("noboot");}catch(e){}</script>
 <script>if(window!==window.top){const fit=()=>{let m=[999,999,999,999];   // in a frame: distance to the edges of the screen, for --sa-* in style.css
 try{m=[0,0,0,0];for(let w=window;w!==w.top;w=w.parent){const f=w.frameElement,r=f.getBoundingClientRect(),p=w.parent,c=p.getComputedStyle(f),
 pad=k=>parseFloat(c["padding"+k])+parseFloat(c["border"+k+"Width"]);   // Home Assistant keeps the distance as padding of the frame itself
@@ -434,6 +434,7 @@ fit();addEventListener("resize",fit);addEventListener("load",()=>{fit();setTimeo
       <h3>Motion and effects</h3>
       <div class="optcard">
       <div class="optrow"><span>Reduce motion<small class="ohint">No animations, transitions or moving glass.</small></span><label class="tgl"><input type="checkbox" role="switch" id="calmset" aria-label="Reduce motion"><span class="tglui" aria-hidden="true"></span></label></div>
+      <div class="optrow"><span>Start animation<small class="ohint">Off: the logo stands still and the page appears without waiting.</small></span><label class="tgl"><input type="checkbox" role="switch" id="bootanim" aria-label="Start animation"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="optrow"><span>Glass effect in switches<small class="ohint">Off: the highlight still glides over, but without the drop of glass.</small></span><label class="tgl"><input type="checkbox" role="switch" id="knobglass" aria-label="Glass effect in switches"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="optrow"><span>Chosen spool pulses<small class="ohint">Its tile slowly gets a little smaller and back.</small></span><label class="tgl"><input type="checkbox" role="switch" id="hlpulse" aria-label="Chosen spool pulses"><span class="tglui" aria-hidden="true"></span></label></div>
       <div class="optrow"><span>Dim the other spools<small class="ohint">While a spool is chosen, the others step back.</small></span><label class="tgl"><input type="checkbox" role="switch" id="hldim" aria-label="Dim the other spools"><span class="tglui" aria-hidden="true"></span></label></div>

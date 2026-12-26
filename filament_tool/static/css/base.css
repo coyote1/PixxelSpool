@@ -151,7 +151,7 @@ label.check { display: flex; gap: 8px; align-items: center; margin-top: 10px; fo
          padding: 10px 18px; border-radius: 21px; font-size: 14px; z-index: 970;
          width: max-content; max-width: min(560px, calc(100vw - 32px)); box-sizing: border-box; }   /* above the wizard, the camera zoom and every window */
 [hidden] { display: none !important; }
-body.booting > :not(#toast):not(#boot) { visibility: hidden; }   /* until the first data arrived (see refresh) */
+body.booting:not(.drawn) > :not(#toast):not(#boot) { visibility: hidden; }   /* until the first data arrived (see refresh); then it is drawn behind the loading screen */
 .grid { max-width: calc(28px + var(--cols) * 104px); }
 .tabs, .lang { display: flex; gap: 0; }
 .tabs button, .lang button { padding: 6px 12px; font-size: 14px; border-radius: 0; }

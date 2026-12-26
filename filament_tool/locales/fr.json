@@ -5155,5 +5155,7 @@
  "They need {0} empty spool, you have {1}: {2} left over.": "Il leur faut {0} bobine vide, tu en as {1} : {2} en trop.",
  "once in 7 days": "une fois en 7 jours",
  "“{0}” still holds {1} spool. Move it to another slot or check it out first, then the storage can be deleted.": "« {0} » contient encore {1} bobine. Place-la d’abord sur un autre emplacement ou marque-la comme vide, puis le stockage pourra être supprimé.",
- "The AMS changed in the meantime. Check the slots, then start again.": "L’AMS a changé entre-temps. Vérifie les emplacements, puis relance."
+ "The AMS changed in the meantime. Check the slots, then start again.": "L’AMS a changé entre-temps. Vérifie les emplacements, puis relance.",
+ "Start animation": "Animation de démarrage",
+ "Off: the logo stands still and the page appears without waiting.": "Désactivée : le logo reste immobile et la page apparaît sans attendre."
 }
