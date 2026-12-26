@@ -1,4 +1,5 @@
-"""Another device deletes a spool while the plan for tidying up is worked out: the plan comes all the same, without it."""
+"""Another device deletes a spool while the plan for tidying up is worked out: the plan comes all the same, without it. Or it puts one
+into the reserve before the emptied storage is confirmed: the others are noted all the same."""
 from helper import Client, begin, done, ok
 
 begin()
@@ -22,4 +23,13 @@ def meanwhile(*a, **k):
 tidying.tidy_layout = meanwhile
 r = c.get("/api/tidy?by=line")
 ok("the plan", r.status_code == 200 and len(r.json()["target"]) == 4, r.text[:200])
+with db.session() as conn:
+    places = lambda: [conn.execute("SELECT in_cabinet FROM spools WHERE id = ?", (i,)).fetchone()[0] for i in ids]
+    tidying.tidy_layout = layout
+    c.post(f"/api/spools/{ids[1]}/reserve")
+    was = places()
+    r = c.post("/api/spools/moves", json={"moves": [{"id": i, "reserve": True} for i in ids]})
+    ok("one is in the reserve already: the others follow", 0 in was and 1 in was and r.status_code == 200 and not any(places()), (was, r.text[:200], places()))
+    r = c.post("/api/spools/moves", json={"moves": [{"id": i, "reserve": True} for i in ids]})
+    ok("sent once more: no error", r.status_code == 200 and not any(places()), r.text[:200])
 done()

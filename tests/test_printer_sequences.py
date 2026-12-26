@@ -125,12 +125,30 @@ def h2c(*pcts, jump=67, layer=1):
     return p, w, s
 
 
-from filament_tool.api import ams as ams_api
+from filament_tool.api import ams as ams_api, control
 p, w, s = h2c()
 row = ams_api.job_view(p.pid)["rows"][0]
 ok("the first layer begins: all of it is still needed", (row["need_g"], row["used_g"]) == (100, 0), row)
 step(p, w, gcode_state="FAILED")
 ok("stopped in the first layer: next to nothing booked", spool(s)["remain_pct"] == 100 and used(prints()[0]) == [(s, 0)], (spool(s), prints()))
+told, tried, control.queue_tried = [], control.queue_tried, lambda pid, printed: told.append(printed)
+for name, far, layer, want in (("while it prepares", 8, 0, "Print failed: {0}"), ("at the same percentage, some layers up", 8, 4, "Print not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g")):
+    p, w, s = start(CLOUD)
+    step(p, w, gcode_state="RUNNING", mc_percent=0, layer_num=0, total_layer_num=40)
+    step(p, w, mc_percent=1, layer_num=min(1, layer))
+    step(p, w, mc_percent=far, layer_num=layer)
+    told.clear()
+    step(p, w, gcode_state="FAILED")
+    copies, last = told[:], notes()[-1:]
+    p, w, s = start(CLOUD)
+    step(p, w, gcode_state="RUNNING", mc_percent=0, layer_num=0, total_layer_num=40)
+    step(p, w, mc_percent=1, layer_num=min(1, layer))
+    step(p, w, mc_percent=far, layer_num=layer)
+    told.clear()
+    step(p, w, gcode_state="IDLE")
+    ok(f"stopped {name}, the printer only says that it is idle: its copy, too", told == [layer > 0], told)
+    ok(f"stopped {name}: its copy in the queue and the message go by what was printed", copies == [layer > 0] and last[0][0] == want, (copies, last))
+control.queue_tried = tried
 p, w, s = h2c(100 - 33 / 2)
 step(p, w, gcode_state="FAILED")
 ok("stopped half way: half of it", used(prints()[0]) == [(s, 50)] and spool(s)["remain_pct"] == 95, (spool(s), prints()))

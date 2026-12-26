@@ -30,4 +30,15 @@ ok("the price of a kilo set in the slicer, in won", kept(42) == 25000, kept(42))
 c.put("/api/settings", json={"currency": "€", "budget": 250000})
 ok("a budget in euro ends at 100000", settings.load()["budget"] == 100000)
 ok("25000 € for a kilo is none", kept(43) is None, kept(43))
+
+# an order of some spools comes to more than ten million
+from filament_tool import db
+settings.save({"currency": "Rp"})
+for i in (1, 2, 3):
+    c.post("/api/shoplist", json={"product_id": i, "on": True, "qty": 12})
+r = c.post("/api/orders", json={"items": [{"id": i, "qty": 12, "total": 3900000} for i in (1, 2, 3)]})
+sums = lambda: [(o.get("subtotal"), o.get("total")) for o in settings.load()["orders"]]
+ok("an order of 11.7 million rupiah keeps its sum", sums() == [(11700000, 11700000)], (r.text[:200], sums()))
+r = c.post("/api/backups/restore", json={"name": str(db.backup("test", series=False).relative_to(db.DATA_DIR))})
+ok("also in a restored backup", r.status_code == 200 and sums() == [(11700000, 11700000)], sums())
 done()

@@ -33,6 +33,15 @@ queue.start_next("p1")
 ok("the last copy", sent(a, b) == [1, 1] and row(q) is None)
 
 a, b, q = two(2)
+queue.start_next("p1")
+ok("the first printer was started and has not said how long it takes: the other copy is for the second one", at("p2")["next"] == q and at("p2")["ready"], queue.view()["printers"])
+queue.control.start_pending.clear()
+a.raw["print"].update(gcode_state="PREPARE", mc_remaining_time=0, mc_percent=0, task_id="200", subtask_id="200")
+ok("... also while it prepares", at("p2")["next"] == q and at("p2")["ready"], queue.view()["printers"])
+queue.start_next("p2")
+ok("... and starts there", sent(a, b) == [1, 1] and row(q) is None, sent(a, b))
+
+a, b, q = two(2)
 go = [threading.Thread(target=queue.start_next, args=(p,)) for p in ("p1", "p2")]
 [t.start() for t in go], [t.join(20) for t in go]
 ok("both buttons at once: one each", sent(a, b) == [1, 1] and row(q) is None, sent(a, b))

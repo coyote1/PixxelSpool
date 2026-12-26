@@ -404,9 +404,11 @@ def spools_moves(payload: dict = Body()):
     with db.session(write=True) as conn:
         for x in items:         # {"id", "reserve": true}: into the reserve of its storage (tidying up: emptied first)
             sid = x["id"]
-            row = conn.execute("SELECT status FROM spools WHERE id = ?", (sid,)).fetchone()
+            row = conn.execute("SELECT status, in_cabinet FROM spools WHERE id = ?", (sid,)).fetchone()
             if row is None or row["status"] == "empty":
                 skipped.add(sid)
+            elif x.get("reserve") is True and not row["in_cabinet"]:
+                continue        # there already: put there on another device meanwhile, or the answer to this got lost on the way
             elif x.get("hold") is True:
                 tidying.lift(conn, sid)
             elif x.get("reserve") is True:

@@ -294,11 +294,11 @@ def back(conn: sqlite3.Connection, row: dict) -> None:
 
 
 def unsent(conn: sqlite3.Connection, row: dict) -> None:
-    """The start command was refused or did not go out: the copy waits again, one planned for later with its time (its build
-    plate has to be confirmed again)."""
+    """The start command was refused or did not go out: the copy waits again, one planned for later with its time and what
+    it waits for (its build plate has to be confirmed again)."""
     back(conn, row)
     if row["start_at"]:
-        conn.execute("UPDATE queue SET start_at = ?, dry_h = ?, dry_st = ? WHERE id = ?", (row["start_at"], row["dry_h"], row["dry_st"], row["id"]))
+        conn.execute("UPDATE queue SET start_at = ?, dry_h = ?, dry_st = ?, hold = ? WHERE id = ?", (row["start_at"], row["dry_h"], row["dry_st"], row["hold"], row["id"]))
 
 
 def plan(entries: list, printers: list) -> dict:
@@ -307,10 +307,9 @@ def plan(entries: list, printers: list) -> dict:
     printer has not taken it up yet; known: its state is known since it (re)connected; module: its laser or cutting module is on the toolhead). Every copy goes to the fitting
     printer free first (or its fixed printer); an entry whose file is gone, or with no fitting printer, waits without
     holding anything up. Returns {"entries": {id: {...}}, "printers": {id: {...}}}."""
-    free, nxt = {}, {}
+    free, nxt, busy = {}, {}, {p["id"]: p.get("state") in bambu.BUSY or bool(p.get("pending")) for p in printers}
     for p in printers:
-        busy = p.get("state") in bambu.BUSY or bool(p.get("pending"))
-        free[p["id"]] = max(0.0, float(p.get("left_min") or 0)) if busy and p.get("online") else 0.0
+        free[p["id"]] = max(0.0, float(p.get("left_min") or 0)) if busy[p["id"]] and p.get("online") else 0.0
     idle = dict(free)        # when each printer is done with what it prints now
     out = {}
     for e in entries:
@@ -360,7 +359,7 @@ def plan(entries: list, printers: list) -> dict:
             info.update(start_in=round(start), end_in=round(start + minutes), printer_now=p["id"], late=idle[p["id"]] > start)
             continue
         for k in range(max(1, e["copies"] - e["done"])):
-            p = min(online, key=lambda x: (free[x["id"]], printers.index(x)))
+            p = min(online, key=lambda x: (free[x["id"]], busy[x["id"]], printers.index(x)))      # one that has just begun does not know its time yet
             start = free[p["id"]]
             free[p["id"]] = start + minutes
             nxt.setdefault(p["id"], e["id"])        # every copy: the second one is what comes next on another printer
@@ -369,7 +368,7 @@ def plan(entries: list, printers: list) -> dict:
             info["end_in"] = round(start + minutes)
     pout = {p["id"]: {"next": nxt.get(p["id"]), "free_in": round(free.get(p["id"], 0)) if p.get("online") else None,
                       "idle_in": round(idle.get(p["id"], 0)) if p.get("online") else None,
-                      "busy": p.get("state") in bambu.BUSY or bool(p.get("pending"))} for p in printers}
+                      "busy": busy[p["id"]]} for p in printers}
     # the first entry of a printer that is free now can be started (after the plate is cleared); not while its state
     # is unknown (just reconnected, nothing reported yet)
     known, module = {p["id"]: p.get("known", True) for p in printers}, {p["id"] for p in printers if p.get("module")}

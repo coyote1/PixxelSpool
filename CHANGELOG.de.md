@@ -81,6 +81,9 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- **Warteschlange:** Die zweite Kopie geht sofort an den zweiten Drucker, ein beim Vorbereiten beendeter Druck wartet wieder, und ein geplanter Druck behält seinen Termin, wenn der Drucker einen Start von Hand ablehnt.
+- **Bestellungen über zehn Millionen** (Rupiah, Dong, Won) behalten ihre Summe.
+- **Aufräumen:** Eine Spule, die schon in der Reserve liegt, hält „Geleert“ nicht mehr für alle anderen auf.
 - **Lieferung scannen am Handy:** Die Knöpfe zum Einlagern sind nach einem Scan wieder zu sehen, und Meldungen liegen nicht mehr über der Leiste.
 - **Nach einem Druck** zeigen „Heute“ und die Reste sofort, was verbucht wurde, auch auf anderen offenen Seiten.
 - **Doppeltipp:** Der zweite Tipp beantwortet keine Rückfrage mehr, die gerade erst aufgegangen ist.

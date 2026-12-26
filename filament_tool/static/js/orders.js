@@ -202,7 +202,7 @@ function orderDialog(ed = null) {
     }
   };
   // lines without a color of the catalog: from the order being edited, or from the invoice just read
-  let saving = false, extras = ed?.extra || [], inv0 = o0?.invoice || null;
+  let saving = false, extras = ed?.extra || [], inv0 = o0 || null;
   const extraSum = () => extras.reduce((a, x) => a + (+x.total || 0), 0);
   const sum = () => {
     applyBulk();

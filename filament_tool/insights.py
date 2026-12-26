@@ -64,7 +64,7 @@ def spending(conn: sqlite3.Connection, frm: str = "", to: str = "") -> dict:
     return {"months": list(reversed(months)), "lines": lines, "unpriced": unpriced,
             "total": round(sum(m["total"] or 0 for m in months), 2),
             "credits_used": sum(int(o.get("credits_used") or 0) for o in orders),
-            "credits_money": round(sum(creditbook.value(o.get("credits_used"), o.get("invoice")) for o in orders), 2),
+            "credits_money": round(sum(creditbook.worth(o) for o in orders), 2),
             "credits_earned": sum(int(o.get("credits_earned") or 0) for o in orders),
             "shipping": round(sum(float(o.get("shipping") or 0) for o in orders), 2), "orders": len(orders),
             "other": round(sum(float(o.get("subtotal") or 0) for o in other) + sum(float(o.get("goods") or 0) for o in orders if o.get("kind") == "shop"), 2),

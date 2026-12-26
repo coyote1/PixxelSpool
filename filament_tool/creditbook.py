@@ -15,8 +15,8 @@ CREDITS_PER_UNIT = 100      # Bambu Lab: 100 credits = 1 € (or 1 unit of the s
 
 
 def value(credits, inv: Optional[dict]) -> float:
-    """What credits are worth in the own currency. inv: the invoice they are on; one in another currency (invoice.exchanged) has
-    its rate, there 100 credits are 1 unit of that currency."""
+    """What credits are worth in the own currency. inv: the invoice they are on, or an order that had one; in another currency
+    (invoice.exchanged) it has its rate, there 100 credits are 1 unit of that currency."""
     return int(credits or 0) / CREDITS_PER_UNIT * _rate(inv)
 
 
@@ -31,11 +31,22 @@ def _rate(inv: Optional[dict]) -> float:
     return float(rate) if isinstance(rate, (int, float)) and rate > 0 else 1.0
 
 
+def rate_of(o: dict) -> float:
+    """What 1 unit of the shop's currency was in the own one for this order: by its invoice, also once that was taken off it."""
+    inv = o.get("invoice")
+    return _rate(inv if isinstance(inv, dict) and inv.get("exchange") else o)
+
+
+def worth(o: dict) -> float:
+    """What the credits used in an order are worth in the own currency."""
+    return int(o.get("credits_used") or 0) / CREDITS_PER_UNIT * rate_of(o)
+
+
 def money_off(o: dict) -> float:
     """What an order took off its total besides discounts: the credits used (as money) and a store credit or gift card
     redeemed ("gift", money: a referral bonus, a gift card). Both lower the price of each spool; only the credits are
     Bambu Lab points and change the credits balance."""
-    return value(o.get("credits_used"), o.get("invoice")) + float(o.get("gift") or 0)
+    return worth(o) + float(o.get("gift") or 0)
 
 
 def due(sub: float, extra: float) -> float:

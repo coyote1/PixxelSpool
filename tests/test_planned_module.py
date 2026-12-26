@@ -2,6 +2,7 @@
 and somebody has said that the build plate is empty."""
 from helper import Queue, done, notes, ok, refused
 from filament_tool import planned, planned_check
+from filament_tool.api import printfiles
 
 rig = Queue()
 planned_check.NIGHT = (24, 0)
@@ -75,6 +76,19 @@ module(False)
 rig.due(q, 5 * 3600)
 rig.look()
 ok("a color chosen meanwhile: it still waits", bool(row(q)[0]) and rig.entry(q)["waits"] and "Is the build plate empty" in said()[-1], (row(q), notes()))
+
+q = fresh()
+module(True, 215)
+rig.due(q)
+rig.look()
+module(False)
+rig.due(q, 5 * 3600)
+rig.look()
+start, rig.printer.start_print = rig.printer.start_print, lambda *a: {"ok": False, "reason": "nope"}
+why = refused(printfiles.send_print, rig.file, {"plate": 1, "printer": "p2", "queue": q, "slots": {"1": 0}})
+rig.printer.start_print = start
+rig.look()
+ok("started by hand and refused by the printer: it goes on waiting", why and row(q)[0] and rig.entry(q)["waits"] and "Is the build plate empty" in said()[-1], (why, row(q), notes()))
 
 q = fresh()
 module(True, 220)

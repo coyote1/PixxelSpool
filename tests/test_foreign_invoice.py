@@ -78,6 +78,21 @@ ok("the order comes to what was paid", abs(o["total"] - 34.5) < 0.011 and abs(o[
 r = c.request("PATCH", "/api/orders/" + o["id"], json={"shipping": 1})
 ok("changed later: still the worth of the credits", abs(order(o["id"])["total"] - 35.5) < 0.011, [r.text[:200], order(o["id"])])
 
+# the same invoice for an order noted before, once more with another amount, taken off again
+pid = known[0][0]
+c.post("/api/shoplist", json={"product_id": pid, "on": True, "qty": 1})
+oid = c.post("/api/orders", json={"items": [{"id": pid, "qty": 1, "total": 46}], "credits_used": 0}).json()["order"]["id"]
+P = pdf("CR3", [fil(0, 1, 200)], 150, credit=50)
+for paid in (34.5, 35.5):
+    code, d = read(P, order=oid, paid=paid)
+    r = c.post("/api/invoice/apply", json={"token": d["token"], "order": oid, "paid": paid})
+    ok(f"added to an order, {paid} paid", abs(order(oid)["total"] - paid) < 0.011 and abs(order(oid)["items"][0]["paid"] - paid) < 0.011, [r.text[:200], order(oid)])
+c.request("DELETE", f"/api/orders/{oid}/invoice")
+c.request("PATCH", "/api/orders/" + oid, json={"shipping": 1})
+ok("invoice taken off, then changed: the credits are worth the same", abs(order(oid)["total"] - 36.5) < 0.011, order(oid))
+r = c.post("/api/invoice/apply", json={"token": read(pdf("CR4", [fil(0, 1, 40)], 35, credit=5, cur="€"), order=oid)[1]["token"], "order": oid})
+ok("then one in the own currency", abs(order(oid)["total"] - 35) < 0.011 and "exchange" not in order(oid), [r.text[:200], order(oid)])
+
 # recording an order with it
 code, d = read(B, order="draft", paid=48.6)
 r = c.post("/api/orders", json={"items": [{"id": i["id"], "qty": i["qty"], "total": i["total"], "refill": False} for i in d["items"]], "shipping": d["shipping"],
@@ -85,6 +100,14 @@ r = c.post("/api/orders", json={"items": [{"id": i["id"], "qty": i["qty"], "tota
 ok("recorded with the order", r.status_code == 200 and r.json()["order"]["invoice"]["exchange"]["currency"] == "CHF", r.text[:300])
 code, d = read(B)
 ok("the same invoice again: what was said", d["foreign"].get("paid") == 48.6, d["foreign"])
+
+# the credits expected: 2 for each unit of the shop's currency, whatever currency the orders before were in
+settings.save({"orders": []})
+for n, (cur, paid) in enumerate((("CHF ", 45), ("€", None), ("€", None), ("€", None), ("CHF ", 45))):
+    P = pdf(f"RATE{n}", [fil(0, 2, 250)], 500, cur=cur)
+    d = read(P, order="draft", **({"paid": paid} if paid else {}))[1]
+    ok(f"credits expected, invoice {n + 1} in {cur}", abs(d["earn_rate"] * (paid or 500) - 1000) < 1, d["earn_rate"])
+    c.post("/api/orders", json={"items": [{"id": i["id"], "qty": i["qty"], "total": i["total"]} for i in d["items"]], "credits_earned": 1000, "invoice": d["token"], "paid": paid})
 
 # with a printer on it: two orders, together what was paid
 M = pdf("CH3", [fil(0, 2, 20), ("Bambu Lab A1", "PF-1", "EU plug", 1, 299)], 339)

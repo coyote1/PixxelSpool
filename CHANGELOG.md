@@ -81,6 +81,9 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A printer that is switched off** is “Not reachable” now instead of an error: with the time it was last seen, two hints on what to check and a button “Connect again”.
 
 ### Fixed
+- **Queue:** the second copy goes to the second printer right away, a print that ends while it is still preparing waits again, and a planned print keeps its time when the printer refuses a start by hand.
+- **Orders over ten million** (rupiah, dong, won) keep their total.
+- **Tidying:** a spool that already lies in the reserve no longer stops "Emptied" for all the others.
 - **Scanning a delivery on the phone:** the buttons to store a spool are visible again after a scan, and messages no longer lie over the bar.
 - **After a print** Today and the leftovers show at once what was booked, also on other open pages.
 - **Double tap:** the second tap no longer answers a question that has only just opened.

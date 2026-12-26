@@ -1,7 +1,7 @@
 // Prices, credits, editing an order, invoices
 // ------------------------------------------------------------ prices (Options › Manage stock)
 const todayIso = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-const credVal = (n, inv) => (+n || 0) / 100 * (+inv?.exchange?.rate || 1);        // their worth: 100 are 1 unit of the shop's currency (creditbook.value)
+const credVal = (n, o) => (+n || 0) / 100 * (+(o?.invoice?.exchange || o?.exchange)?.rate || 1);        // their worth in an order (or on an invoice): 100 are 1 unit of the shop's currency (creditbook.worth)
 const credNum = (n) => (+n || 0).toLocaleString(NUMLOC());
 const credInt = (v) => parseInt(String(v || "").replace(/[.,'’\s]/g, ""), 10) || 0;     // BES-7: "1.000" credits are 1000
 // the order windows share one look, that of "Record an order": a sheet with ×, title and intro, tiles, a sum card
@@ -111,9 +111,9 @@ async function editOrderDialog(o, balance) {
     const ship = num(q("#eShip")?.value), gift = num(q("#eGift")?.value), used = whole("#eUsed");
     const { have, after } = credAfter(o, balance, used, whole("#eEarn"));
     q("#eSum").innerHTML = `${other && !goods.length ? `<div class="ordtot"><span class="sub">${L("Credits afterwards")}</span><b>${credNum(after)}</b></div>`
-      : `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - credVal(used, o.invoice) - gift))}</b><span class="sub">${esc(L("credits afterwards: {0}", credNum(after)))}</span></div>
+      : `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - credVal(used, o) - gift))}</b><span class="sub">${esc(L("credits afterwards: {0}", credNum(after)))}</span></div>
       <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(sub)}</dd><dt>${L("Shipping")}</dt><dd>${money(ship)}</dd>
-      <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(credVal(used, o.invoice))}</dd>${gift ? `<dt>${L("Store credit")}</dt><dd>−${money(gift)}</dd>` : ""}</dl>`}
+      <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(credVal(used, o))}</dd>${gift ? `<dt>${L("Store credit")}</dt><dd>−${money(gift)}</dd>` : ""}</dl>`}
       ${used > have ? `<span class="sub span2 owarn" role="status">${esc(L("That is more than the {0} credits PixxelSpool knows of. Compare your credits with the Bambu Lab shop once.", credNum(have)))}</span>` : ""}`;
   };
   wrap.oninput = wrap.onchange = sum;
