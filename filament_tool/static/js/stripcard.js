@@ -250,8 +250,10 @@
     const more = grows(); pulled(dy > 0 ? dy : -(more ? 90 : 26) * (1 - Math.exp(dy / (more ? 160 : 90))));      // upwards it gives way less and less
     return true;
   };
-  const up = () => {
+  // broken: nobody let go (a call, another app, the page went to the background): back to its place, however far it was
+  const up = (broken = false) => {
     const d = drag; drag = null; if (!d?.on) return;
+    if (broken) { if (!d.across) spring(); else if (d.by) sideBack(d.by); return; }
     if (d.across) {
       const way = d.by < 0 ? 1 : -1, end = d.by + (performance.now() - d.lt > 80 ? 0 : d.speed) * 160;
       if (d.near[way] != null && Math.sign(end) === Math.sign(d.by) && Math.abs(end) > Math.min(120, el.card.offsetWidth * .3)) {
@@ -266,9 +268,15 @@
     else spring();
   };
   const grip = (t) => !!t.closest(".scgrab, .schead");
-  el.card.addEventListener("touchstart", (e) => { if (e.touches.length === 1) down(e.touches[0].clientX, e.touches[0].clientY, e.target, grip(e.target)); else if (drag?.on) up(); }, { passive: true });
-  el.card.addEventListener("touchmove", (e) => { if (move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, { passive: false });
-  for (const n of ["touchend", "touchcancel"]) el.card.addEventListener(n, up);
+  const ON = { touchmove: (e) => { if (move(e.touches[0].clientX, e.touches[0].clientY) && e.cancelable) e.preventDefault(); }, touchend: () => up(), touchcancel: () => up(true) };
+  el.card.addEventListener("touchstart", (e) => {
+    if (e.touches.length > 1) { if (drag?.on) up(); return; }
+    const t = e.target; down(e.touches[0].clientX, e.touches[0].clientY, t, grip(t));
+    // new data may draw anew what the finger touched: a touch stays with the element it began on, and out of the page the card hears no more of it
+    if (drag && !t._out) { t._out = true; for (const n in ON) t.addEventListener(n, (x) => { if (!el.card.contains(t)) ON[n](x); }, { passive: false }); }
+  }, { passive: true });
+  for (const n in ON) el.card.addEventListener(n, ON[n], { passive: false });
+  document.addEventListener("visibilitychange", () => { if (document.hidden) up(true); });
   el.card.addEventListener("pointerdown", (e) => {      // a narrow window with a mouse
     if (e.pointerType !== "mouse" || e.button || !grip(e.target)) return;
     down(e.clientX, e.clientY, e.target, true); if (!drag) return;
