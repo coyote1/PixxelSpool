@@ -166,7 +166,7 @@ function drawOffsite() {
   const place = [o.host, o.type === "smb" || !o.type ? o.share : "", o.path].filter(Boolean).join(" / ");
   box.innerHTML = `<div class="optrow"><span>${L("Also on the network")}<small class="ohint">${on && set ? esc(place) : L("Every night on a share as well, e.g. a NAS or a router with a USB drive")}</small></span><label class="tgl"><input type="checkbox" role="switch" data-ofon ${on ? "checked" : ""} aria-label="${esc(L("Also on the network"))}"><span class="tglui" aria-hidden="true"></span></label></div>
     ${on && set && !open ? `<div class="optrow"><span class="${last.ts && !last.ok ? "uperr" : ""}">${!last.ts ? L("No backup there yet") : last.ok ? L("Last backup: {0}", esc(dateShort(last.ts)) + " " + esc(String(last.ts).slice(11, 16))) : L("Last attempt failed: {0}", esc(tr(last.error || "")))}</span>
-      <span class="inline"><button class="small" id="ofRun">${L("Back up now")}</button><button class="small" id="ofEdit">${L("Change")}</button></span></div>` : ""}
+      <span class="inline"><button class="small" id="ofRun">${L("Back up now")}</button><button class="small" id="ofEdit">${L("Change")}</button></span></div>${o.new_cert ? `<div class="optfoot"><button id="ofTrust">${L("Trust the new certificate")}</button></div>` : ""}` : ""}
     <div id="ofFields" ${open ? "" : "hidden"}>
       ${row(L("Type"), `<select id="ofType">${opt("smb", L("Network share (SMB)"))}${opt("ftp", "FTP")}${opt("ftps", "FTPS")}</select>`)}
       ${row(L("Server"), `<input id="ofHost" value="${esc(o.host)}" placeholder="${esc(L("e.g. fritz.box or 192.168.1.10"))}">`)}
@@ -206,6 +206,12 @@ function drawOffsite() {
     run.disabled = true; run.textContent = L("One moment …");
     try { const r = await api("api/offsite/run", { method: "POST" }); offData = r; drawOffsite(); toast(r.result.ok ? L("Backup uploaded") : tr(r.result.error)); }
     catch (e) { toast(tr(e.message)); run.disabled = false; run.textContent = L("Back up now"); }
+  };
+  const trust = $("#ofTrust");
+  if (trust) trust.onclick = async () => {
+    if (!await askConfirm(L("Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place."), { title: L("Trust the new certificate?"), ok: L("Trust"), warn: true })) return;
+    try { offData = await api("api/offsite/trust", { method: "POST", body: { cert: o.new_cert } }); drawOffsite(); $("#ofRun")?.click(); }
+    catch (e) { toast(tr(e.message)); loadOffsite(); }
   };
   const del = $("#ofDel");
   if (del) del.onclick = async () => { if (!await askConfirm(L("Remove the network backup? The files on the server stay."), { ok: L("Remove"), danger: true })) return; offData = await api("api/offsite", { method: "DELETE" }); offEdit = false; drawOffsite(); drawOptSums(); };

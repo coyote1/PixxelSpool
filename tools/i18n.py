@@ -31,6 +31,9 @@ EXTRA = [
     # db.py: the disk is full
     "There is no disk space left. Please free some space on the device PixxelSpool runs on.",
     "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder.",
+    # offsite.py: the certificate of the FTPS server
+    "The certificate of the server has changed", "The certificate of the server is no longer valid",
+    "The server uses another certificate for the upload",
     # api/access.py: a change sent from another website
     "Request from another website blocked",
     # api/check3mf.py: a broken file

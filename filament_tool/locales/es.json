@@ -5193,5 +5193,12 @@
  "Several spools out?": "¿Varias bobinas fuera?",
  "They take turns. Once one is back, it disappears from the clock.": "Se van turnando. Cuando una vuelve a su hueco, desaparece del reloj.",
  "For the pixel clock with AWTRIX NG.": "Para el reloj de píxeles con AWTRIX NG.",
- "The storage has been changed on another device meanwhile.": "Mientras tanto se ha cambiado el almacén en otro dispositivo."
+ "The storage has been changed on another device meanwhile.": "Mientras tanto se ha cambiado el almacén en otro dispositivo.",
+ "The certificate of the server has changed": "El certificado del servidor ha cambiado",
+ "The certificate of the server is no longer valid": "El certificado del servidor ya no es válido",
+ "The server uses another certificate for the upload": "El servidor usa otro certificado para la subida",
+ "Trust the new certificate": "Confiar en el nuevo certificado",
+ "Trust the new certificate?": "¿Confiar en el nuevo certificado?",
+ "Trust": "Confiar",
+ "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Confía en él solo si has cambiado algo en el servidor, p. ej. con una actualización. Si no, otro dispositivo podría estar respondiendo en su lugar."
 }

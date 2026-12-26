@@ -48,6 +48,14 @@ def offsite_delete():
     return offsite.public()
 
 
+@router.post("/api/offsite/trust")
+def offsite_trust(payload: dict = Body()):
+    try:
+        return offsite.trust(str(payload.get("cert") or ""))
+    except ValueError as e:
+        raise logic.InventoryError(str(e))
+
+
 @router.post("/api/offsite/run")
 def offsite_run():
     res = offsite.run(force=True)

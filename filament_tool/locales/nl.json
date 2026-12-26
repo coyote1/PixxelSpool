@@ -5193,5 +5193,12 @@
  "Several spools out?": "Meerdere spoelen eruit?",
  "They take turns. Once one is back, it disappears from the clock.": "Ze wisselen elkaar af. Ligt er een weer op zijn plek, dan verdwijnt die van de klok.",
  "For the pixel clock with AWTRIX NG.": "Voor de pixelklok met AWTRIX NG.",
- "The storage has been changed on another device meanwhile.": "De opslag is intussen op een ander apparaat gewijzigd."
+ "The storage has been changed on another device meanwhile.": "De opslag is intussen op een ander apparaat gewijzigd.",
+ "The certificate of the server has changed": "Het certificaat van de server is veranderd",
+ "The certificate of the server is no longer valid": "Het certificaat van de server is niet meer geldig",
+ "The server uses another certificate for the upload": "De server gebruikt bij het uploaden een ander certificaat",
+ "Trust the new certificate": "Nieuw certificaat vertrouwen",
+ "Trust the new certificate?": "Nieuw certificaat vertrouwen?",
+ "Trust": "Vertrouwen",
+ "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Vertrouw het alleen als je iets aan de server hebt veranderd, bijv. een update. Anders kan een ander apparaat in zijn plaats antwoorden."
 }
