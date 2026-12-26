@@ -35,6 +35,7 @@ for part in (signin, pages, system, catalog, orders, spools, prints, printfiles,
 async def startup() -> None:
     for f in db.DATA_DIR.glob("restore-*.upload"):       # a restore cut off by a power cut: a whole backup copy
         f.unlink(missing_ok=True)
+    check3mf.forget_kept()
     settings.take_back()
     timelapse.start()
     timelapse.on_change = lambda: broadcast({"type": "timelapse"})

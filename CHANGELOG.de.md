@@ -81,6 +81,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- Dauerbetrieb: Eine schlafende Seite staut keine Meldungen mehr im Server an, ein volles Druckarchiv hält neue Drucke nicht mehr auf, ältere Drucke behalten ihr Bild, und alte Programmkopien verschwinden nach einem Update.
 - Andere Sprachen und Einheiten: Meldungen, Push, Bestellungen und ihr Export nennen Farben und AMS-Plätze in der gewählten Sprache. Preise in Won, Yen, Forint, Złoty oder Kronen werden angenommen. Mit Unzen wird aus 1000 g nicht mehr 1001 g, und Drucknamen bleiben, wie sie sind. AM und PM sind beim Planen eines Drucks nicht mehr abgeschnitten.
 - Stromausfall beim ersten Start nach einem Update: Die Standardpreise bleiben nicht mehr auf dem alten Stand. Nach dem Einspielen einer älteren Sicherung stimmen sie sofort.
 - Zwei Geräte zugleich: Tauschen, Aufräumen, Lager, Bestellungen, Einkäufe, Reklamationen, Lieferanten, eigene Marken und Tags überschreiben nicht mehr, was ein anderes Gerät inzwischen geändert hat.

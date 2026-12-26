@@ -43,6 +43,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / ".update"
 VERSIONS = ROOT / "versionen"
 KEEP = {"data", ".venv", "versionen", "archiv", "archiv-mac", ".update", ".git"}   # never replaced
+GO_BACK = 12        # so many earlier versions are offered
 MAX_BYTES = 60 * 1024 * 1024
 CACHE_SECONDS = 6 * 3600
 UA = {"User-Agent": "PixxelSpool-Updater", "Accept": "application/vnd.github+json"}
@@ -202,7 +203,7 @@ def local_versions() -> list:
             v = _ver(p.name)
             if v and v < cur and (p / "filament_tool" / "main.py").exists():
                 found.append((v, p.name))
-    return [n for _, n in sorted(found, reverse=True)][:12]
+    return [n for _, n in sorted(found, reverse=True)][:GO_BACK]
 
 
 def git_checkout() -> bool:
@@ -434,6 +435,18 @@ def _save_current() -> None:
         raise
 
 
+def _drop_old(ver: str) -> None:
+    """After an update to ver: the saved copies older than those offered then go (some 12 MB each, they stayed for good)."""
+    try:
+        old = sorted(((v, p) for p in VERSIONS.iterdir() if (v := _ver(p.name)) and v < _ver(ver)
+                      and (p / "filament_tool" / "main.py").exists()), reverse=True)
+    except OSError:
+        return
+    for _, p in old[GO_BACK:]:
+        if p.name != f"v{__version__}":     # guard.py goes back to this one
+            shutil.rmtree(p, ignore_errors=True)
+
+
 def _going_back(ver: str) -> None:
     """Right before an earlier version comes back: it must not install the release just left again as a security update
     by itself, and the settings it does not know are kept for the next update."""
@@ -521,6 +534,8 @@ def _run(source: str, label: str, restart, auto: bool = False) -> None:
         _swap(src)
         db.for_older_version(_ver(ver))
         shutil.rmtree(WORK, ignore_errors=True)
+        if source == "github":
+            _drop_old(ver)
         _finish(ver, restart, "copy" if source == "github" else "", auto)
     except Exception as e:
         _fail(e)

@@ -249,7 +249,7 @@ async def events(request: Request):
             while not await request.is_disconnected() and allowed():
                 try:
                     data = await asyncio.wait_for(q.get(), timeout=15)
-                    if not allowed():
+                    if data is None or not allowed():       # None: see live._pass_on
                         break
                     if key and data.startswith('{"type": "newdevices"'):
                         continue

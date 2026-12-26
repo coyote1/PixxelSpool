@@ -6,10 +6,12 @@ prints are recorded by watcher.Watcher when a job finishes or fails.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
 import re
 import sqlite3
+import zipfile
 from datetime import date, datetime, timedelta
 from typing import Optional
 
@@ -464,8 +466,8 @@ def _print(conn: sqlite3.Connection, r) -> dict:
     except ValueError:
         p["detail"] = []
     p["cut"] = cut_of(r)
-    p["thumb"] = thumb_file(dict(r)) is not None      # STA-10: the plate picture, like the list of recent prints
     p.update(_archived(dict(r)))
+    p["thumb"] = _pictured(dict(r), p)      # STA-10: the plate picture, like the list of recent prints
     p.update(_recolored(dict(r), p["detail"]))
     return p
 
@@ -719,6 +721,23 @@ def _archived(row: dict) -> dict:
     return {"archive": sha if sha and archive.path(sha) else None, "plate": row.get("plate")}
 
 
+def _pictured(row: dict, p: dict) -> bool:
+    """Is there a picture of this print? p: with _archived(). Those of old prints made room (THUMBS_MAX), their print file
+    still has it (api/prints.print_thumb)."""
+    return thumb_file(row) is not None or bool(p["archive"] and p["plate"]) and _in_file(p["archive"], p["plate"])
+
+
+@functools.lru_cache(2000)
+def _in_file(sha: str, plate: int) -> bool:
+    """Has this archived print file (always the same under its id) a picture of the plate?"""
+    from . import archive
+    try:
+        with zipfile.ZipFile(archive.path(sha)) as z:
+            return bool({f"Metadata/plate_{plate}.png", "Metadata/plate_1.png"} & set(z.namelist()))
+    except (OSError, ValueError, TypeError, AttributeError, EOFError, zipfile.BadZipFile):
+        return False
+
+
 def _months(n: int = 12) -> list:
     d = date.today().replace(day=1)
     out = []
@@ -848,9 +867,10 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
             p["detail"] = _named(conn, json.loads(p["detail"] or "[]"))
         except ValueError:
             p["detail"] = []
-        p["thumb"] = thumb_file(p) is not None
+        row = dict(p)
         p.update(_recolored(p, p["detail"]))
         p.update(_archived(p))
+        p["thumb"] = _pictured(row, p)
         prints.append(p)
     tot = conn.execute("SELECT COUNT(*) AS n, COALESCE(SUM(grams), 0) AS g, SUM(cost) AS c, "
                        "SUM(CASE WHEN state = 'finish' THEN 1 ELSE 0 END) AS ok, SUM(kwh) AS kwh, SUM(power_cost) AS pw, COUNT(kwh) AS nk FROM prints WHERE ts >= ? AND ts <= ?" + w, (lo, hi, *a)).fetchone()
