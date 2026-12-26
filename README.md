@@ -306,6 +306,7 @@ the reader. To start, an inexpensive USB reader is enough.
 | ACS ACR122U | USB | tested | [Amazon](https://www.amazon.de/dp/B00GYPIZG6) |
 | PN532 board with USB-C ("PN532 V2.0 USB-C") | USB (serial) | tested | [Amazon](https://www.amazon.de/dp/B0H3GKGDRG) |
 | ACS ACR1552U | USB | should work | – |
+| After a power cut during an update PixxelSpool no longer starts on the Pi | Your data is safe. Bring the earlier version back: `cd ~/pixxelspool && for f in .update/old/*; do rm -rf "$(basename "$f")"; done; cp -a .update/old/. . && systemctl --user restart pixxelspool`. Installed with git: `cd ~/pixxelspool && rm -f .git/index.lock && git checkout -f v1.4.1-beta.3` (the version that ran before), then restart. For updates from 1.5 on PixxelSpool does this itself. |
 | PN532 module V3 (Elechouse, Hailege …) | GPIO (I2C), Pi only | tested | – |
 
 The links are examples (Amazon Germany) of what we tested, without affiliate codes. Not suitable: readers that "type"
