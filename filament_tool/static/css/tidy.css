@@ -123,6 +123,7 @@ body.sorting .slot.picked { outline: 4px solid var(--ink); outline-offset: -4px;
 @media (max-width: 700px) { .tidypill { bottom: var(--floor); transition: bottom var(--spring-fly); } }
 body.hasdeliv .tidypill { bottom: calc(var(--delivh, 0px) + 8px); }   /* above the delivery bar (barRoom in app.js), not on it */
 :root body.hasdeliv:not(.cardup) #toast { bottom: calc(var(--delivh, 0px) + 8px); }      /* so do messages: they lay over its count */
+@media (max-width: 700px) { :root body.hasdeliv .tidypill, :root body.hasdeliv:not(.cardup) #toast { bottom: calc(var(--floor) + var(--delivb, 0px) + 8px); } }
 /* "Arrange" in the storage head */
 .ordmenu .menu > button small { margin-top: 2px; }
 /* tidy up: a slot kept free for a color on the way */
