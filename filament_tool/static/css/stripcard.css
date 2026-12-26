@@ -61,7 +61,7 @@ body.wizopen > #stripcard { display: none; }
   #stripdim { position: fixed; inset: 0; z-index: 39; background: rgba(0,0,0,.2); opacity: 0; pointer-events: none; touch-action: none; transition: opacity .28s; } :root[data-theme="dark"] #stripdim { background: rgba(0,0,0,.42); }
   body.cardup #stripdim { opacity: 1; pointer-events: auto; }
   body.cardopen #stripbar, :root body.cardopen .tabbar { z-index: 41; }
-  .delivbar { transition: opacity .2s; } body.cardup .delivbar { opacity: 0; }      /* no second frame around the card */
+  .delivbar { transition: opacity .2s; } body.cardup:not(.delivwait) .delivbar { opacity: 0; }      /* no second frame around the card; with a scanned spool to store the bar has the buttons and the card steps aside */
   body:is(.picking, .delivwait) :is(#stripcard, #stripdim) { display: none; }      /* moving a spool: the card steps aside while a slot is picked */
   #stripcard { left: 12px; right: 12px; width: auto; bottom: var(--floor); z-index: 40; --cardh: calc(100dvh - var(--floor) - var(--sa-top, 0px) - 64px); }
   @media (max-height: 480px) { #stripcard { bottom: 12px; z-index: 60; --cardh: calc(100dvh - var(--sa-top, 0px) - 24px); } }      /* narrow and low (a folded iPhone Duo on its side): over the bars, or nothing is left of it */

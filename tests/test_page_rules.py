@@ -94,5 +94,9 @@ ok("a smaller archive only when it is known what goes", re.search(r"archive\?fit
 views = {v for f in JS.glob("*.js") for v in re.findall(r'showView\("(\w+)"', f.read_text(encoding="utf-8"))}
 ok("a new day: the pages it loads again exist", set(re.findall(r'view === "(\w+)"', live[live.index("function dayPages"):].split("\n")[0])) <= views | {"statsview"}
    and 'view === "statsview"' in live, views)
+css = (JS.parent / "css" / "stripcard.css").read_text(encoding="utf-8")
+hides = re.findall(r"(body\.cardup[^{}]*) \.delivbar \{ opacity: 0", css)
+ok("phone, a delivery is scanned: the bar with the store buttons stays visible, as the card is hidden then",
+   ".delivwait) :is(#stripcard" in css and hides and all(":not(.delivwait)" in h for h in hides), hides)
 ok("a status that was not saved does not stay", re.search(r"if \(!await entry\(\+sel\.dataset\.state.*?sel\.value = ", orders) is not None)
 done()
