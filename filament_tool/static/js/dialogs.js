@@ -53,13 +53,13 @@ const FIT_TEXT = {
   ht: { no: "Only for the AMS HT, not for AMS 2 Pro, AMS or AMS lite" },
   lite: { no: "Not for the AMS lite" },
 };
-let fitAsking = false;
+let fitAsking = false, fitTold = [];      // fitTold: also when the browser keeps nothing (storage full or locked)
 async function checkFit() {
   if (fitAsking || SET().fit_warn === false) return;
-  let seen = []; try { seen = JSON.parse(localStorage.getItem("fitSeen") || "[]"); } catch (e) {}
+  let seen = fitTold; try { seen = [...JSON.parse(pref("fitSeen", "[]")), ...fitTold]; } catch (e) {}
   const j = (overview?.jobs || []).find((x) => x.active && x.fit?.length && !seen.includes(`${x.printer}|${x.task || x.name}`));
   if (!j) return;
-  localStorage.setItem("fitSeen", JSON.stringify([...seen, `${j.printer}|${j.task || j.name}`].slice(-30)));
+  fitTold = [...new Set([...seen, `${j.printer}|${j.task || j.name}`])].slice(-30); setPref("fitSeen", JSON.stringify(fitTold));
   const rows = j.fit.map((f) => `<li><span class="sw" style="background:${esc(f.hex || "#ccc")}"></span><div><b>${esc([f.line, f.color].filter(Boolean).join(" "))}</b>
     <span class="sub">${esc(traySlot(f.slot, j.printer))}</span><br>${f.issues.map((i) => `<span class="${i.level === "no" ? "fitno" : "fitrec"}">${esc(L(FIT_TEXT[i.code]?.[i.level] || i.code))}</span>`).join(" · ")}</div></li>`).join("");
   fitAsking = true;
