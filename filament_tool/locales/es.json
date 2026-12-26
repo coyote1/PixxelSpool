@@ -5220,7 +5220,7 @@
  "Answer right in the message": "Responde en el propio aviso",
  "Hold the message, tap an answer, done.": "Mantén pulsado el aviso, toca una respuesta y listo.",
  "Is the build plate empty?": "¿Está vacía la placa?",
- "PixxelSpool asks before a planned print. You see the camera picture and tap “It is empty”.": "PixxelSpool pregunta antes de una impresión programada. Ves la imagen de la cámara y tocas «Está vacía».",
+ "PixxelSpool asks before a planned print. You see the camera picture and tap “It is empty”.": "PixxelSpool pregunta antes de una impresión planificada. Ves la imagen de la cámara y tocas «Está vacía».",
  "You took a spool out of the AMS and put it back? One tap is enough, also for several at once.": "¿Has sacado una bobina del AMS y la has guardado en su sitio? Basta con un toque, también para varias a la vez.",
  "On the Apple Watch the same buttons are below the message.": "En el Apple Watch están los mismos botones debajo del aviso.",
  "You need Home Assistant with its app on your phone. The message about the spool is switched off at first.": "Necesitas Home Assistant con su app en el móvil. El aviso sobre la bobina está desactivado al principio.",
