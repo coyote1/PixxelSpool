@@ -52,7 +52,8 @@ async function printAgain(sha, pre = {}) {
   const pl = () => plates.find((x) => x.plate === st.plate), prn = () => plan.printers.find((x) => x.id === st.printer && !x.why);   // WZ: a printer without advanced control can be chosen, it then shows advancedMissingCard
   // the printer is printing: the queue is what helps now, so its button is the main one
   const toQueue = (on) => { dlg.classList.toggle("rpqueue", on); [...dlg.querySelectorAll("[data-dx]")].find((b) => b.textContent === L("Add to queue"))?.classList.toggle("primary", on); };
-  const ready = () => { const had = document.activeElement === okBtn; okBtn.disabled = st.busy || st.told || !prn() || !st.empty || (pl()?.filaments || []).some((fe) => st.slots[fe.id] === "" || st.slots[fe.id] == null); if (had && okBtn.disabled) dlg.focus({ preventScroll: true }); };      // a locked button loses the focus to the page behind
+  const ready = () => { const had = document.activeElement === okBtn; okBtn.disabled = st.busy || st.told || !prn() || !st.empty || (pl()?.filaments || []).some((fe) => st.slots[fe.id] === "" || st.slots[fe.id] == null); if (had && okBtn.disabled) dlg.focus({ preventScroll: true });
+    if (st.late && (st.slots[st.late] ?? "") !== "") { st.late = null; say(""); } };      // it has a slot now: what was said about the spool assigned for it is over. A locked button loses the focus to the page behind
   const slotOf = (p, gid) => p?.slots.find((x) => String(x.gid) === String(gid));
   // ARC-2: the same material as the server takes it (archive._same_type): PLA fits PLA Matte, PLA Matte not PLA Silk
   const sameType = (a, b) => { const x = String(a || "").toUpperCase().replace(/-/g, " ").split(/\s+/).filter(Boolean), y = String(b || "").toUpperCase().replace(/-/g, " ").split(/\s+/).filter(Boolean);
@@ -281,13 +282,14 @@ async function printAgain(sha, pre = {}) {
     await assignTray(t, { sort: (l) => l.map((c) => ({ ...c, same: fits(c) })).sort(by), done: async (sp) => {
       if (closed || st.printer !== pid) return;
       // the window stays as it is until all is known (the spool, its material and color at the printer), then it changes once
-      pre.prefer = { ...pre.prefer, [fe.id]: sp.product_id }; st.manual.delete(fe.id); st.told = true; ready();
+      const no = wrongMat(fe, { type: lineMat(sp.line) });      // it cannot print this: then it does not stand for the filament of the file either
+      if (!no) pre.prefer = { ...pre.prefer, [fe.id]: sp.product_id }; st.manual.delete(fe.id); st.told = true; ready();
       const btn = body.querySelector(`[data-rpassign="${b.dataset.rpassign}"][data-fe="${fe.id}"]`); if (btn) { btn.disabled = true; btn.textContent = L("Taking it over …"); btn.setAttribute("role", "status"); }
-      const there = (i = 99) => { const p = plan.printers.find((x) => x.id === pid), s = p?.slots?.find((x) => x.name === t.name); return !!s && s.product_id === sp.product_id && !wrongMat(fe, s) && (i > 8 || traySpool(p, s)?.id === sp.id && dist(s.color, sp.hex) < 5); };
-      for (let i = 0; i < 25 && !closed && st.printer === pid; i++) { await new Promise((r) => setTimeout(r, 400)); await onAms(); if (there(i)) break; }
+      const there = (i = 99) => { const p = plan.printers.find((x) => x.id === pid), s = p?.slots?.find((x) => x.name === t.name); return !!s && s.product_id === sp.product_id && wrongMat(fe, s) === no && (i > 8 || traySpool(p, s)?.id === sp.id && dist(s.color, sp.hex) < 5); };
+      for (let i = 0; i < 25 && !closed && st.printer === pid; i++) { await new Promise((r) => setTimeout(r, 400)); await onAms(); if (there(i) || !prn()) break; }      // it prints or is off: nothing to wait for, the window says so
       st.told = null; if (closed) return;
       rpSoft(amsNew);
-      if (st.printer === pid && !there()) say(sameType(fe.type, lineMat(sp.line)) ? L("The printer has not taken over the spool yet. Set its material at the printer.") : L("The spool is assigned, but this print needs {0}.", fe.type), true); else say("");
+      if (st.printer === pid && prn() && (no || !there())) { st.late = String(fe.id); say(sameType(fe.type, lineMat(sp.line)) ? L("The printer has not taken over the spool yet. Set its material at the printer.") : L("The spool is assigned, but this print needs {0}.", fe.type), true); } else say("");
     } });
   };
   body.onclick = async (e) => {      // RM: "Put on the shopping list" of a filament that is not in stock
@@ -303,7 +305,7 @@ async function printAgain(sha, pre = {}) {
   };
   body.onchange = (e) => {
     const t = e.target, k = t.dataset.rp;
-    if (k === "printer" || k === "plate") dlg.querySelector(".reprint").style.minHeight = "";
+    if (k === "printer" || k === "plate") { dlg.querySelector(".reprint").style.minHeight = ""; if (st.late) { st.late = null; say(""); } }
     if (k === "printer") { st.printer = t.value; st.empty = false; st.level = st.flow = "auto"; st.slots = {}; st.manual.clear(); return draw(); }
     if (k === "plate") { st.plate = +t.value; st.slots = {}; st.manual.clear(); return draw(); }
     if (k === "level" || k === "flow") st[k] = t.type === "checkbox" ? t.checked ? "on" : "off" : t.value; else if (k === "lapse") st.lapse = t.checked; else if (k === "empty") { st.empty = t.checked; st.mark = prn()?.mark; }
