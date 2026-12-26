@@ -32,6 +32,7 @@ PORT = 8883
 USER = "bblp"
 PUSHALL = {"pushing": {"sequence_id": "0", "command": "pushall", "version": 1, "push_target": 1}}
 VERSION = {"info": {"sequence_id": "0", "command": "get_version"}}        # asks for the firmware (firmware.py), changes nothing
+REPORT_MAX = 8 * 1024 * 1024      # bytes of one message of a printer (a full report has some 20 KB)
 PUSHALL_EVERY = 300   # seconds: request the full state every now and then
 
 
@@ -270,6 +271,21 @@ def _client(serial: str, code: str, on_message, on_connect=None, on_disconnect=N
     return c
 
 
+def read_report(payload: bytes) -> Optional[dict]:
+    """A message of the printer, None when it is none. An error here would end paho's receiving thread. NaN and infinite
+    numbers count as not said: no browser can read them, the card of the printer would stay away."""
+    def number(text: str) -> Optional[float]:
+        v = float(text)
+        return v if math.isfinite(v) else None
+    if len(payload) > REPORT_MAX:
+        return None
+    try:
+        data = json.loads(payload, parse_float=number, parse_constant=lambda _: None)
+    except (ValueError, RecursionError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def _rc_text(rc) -> str:
     v = getattr(rc, "value", rc)
     return {4: "Wrong access code", 5: "Access code rejected", 134: "Wrong access code",
@@ -291,11 +307,8 @@ def test_connection(ip: str, serial: str, code: str, timeout: float = 12) -> dic
         c.publish(f"device/{serial}/request", json.dumps(PUSHALL))
 
     def on_message(_c, _u, msg):
-        try:
-            data = json.loads(msg.payload)
-        except ValueError:
-            return
-        if not isinstance(data, dict):
+        data = read_report(msg.payload)
+        if data is None:
             return
         merge(got, data)
         if "print" in got and (got["print"].get("ams") or got["print"].get("gcode_state")):
@@ -409,9 +422,10 @@ def drop_hotends(state: dict, data: dict) -> None:
 
 def _f(v, default=None):
     try:
-        return float(v)
-    except (TypeError, ValueError):
+        v = float(v)
+    except (TypeError, ValueError, OverflowError):
         return default
+    return v if math.isfinite(v) else default
 
 
 def _unit_climate(unit: dict) -> tuple:
@@ -2039,11 +2053,8 @@ class BambuThread(threading.Thread):
             lost.set()
 
         def on_message(_c, _u, msg):
-            try:
-                data = json.loads(msg.payload)
-            except ValueError:
-                return
-            if not isinstance(data, dict) or not isinstance(data.get("print", {}), dict):
+            data = read_report(msg.payload)
+            if data is None or not isinstance(data.get("print", {}), dict):
                 return
             try:
                 take(data)
