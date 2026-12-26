@@ -53,6 +53,13 @@ function pkDeviceName() {   // a first guess for the passkey's name, the user ca
   return /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1) ? "iPad"
     : /Android/.test(ua) ? "Android" : /Macintosh/.test(ua) ? "Mac" : /Windows/.test(ua) ? "Windows" : /Linux/.test(ua) ? "Linux" : "Passkey";
 }
+// signed in: the page starts anew. Not in a frame of a page at another address: there the browser keeps no cookie, and the
+// sign-in would come back without a word
+async function signedIn() {
+  const d = await fetch("api/auth").then((r) => r.json()).catch(() => null);
+  if (d && !d.ok) throw new Error(L("The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own."));
+  location.reload();
+}
 function showLogin(recover = false) {
   let el = $("#login");
   if (el && !recover && el.dataset.mode) return;   // already shown: a background request must not throw the user out of "Forgot password?"
@@ -99,7 +106,7 @@ function showLogin(recover = false) {
         const o = await jpost("api/auth/passkey/options");
         const credential = await pkGet(o.options);
         await jpost("api/auth/passkey/login", { ticket: o.ticket, credential, remember: $("#lgkeep")?.checked !== false });
-        location.reload();
+        await signedIn();
       } catch (err) { msg.textContent = err.message; msg.hidden = false; b.disabled = false; }
     };
   }).catch(() => {});
@@ -118,7 +125,7 @@ function showLogin(recover = false) {
       const d = await r.json().catch(() => ({}));
       if (!r.ok) throw new Error(failText(r, d));
       if (recover && d.code) await showRecoveryCode(d.code);
-      location.reload();
+      await signedIn();
     } catch (err) {      // the card shakes its head, as at the lock screen
       msg.textContent = err.message; msg.hidden = false; btn.disabled = false; $("#lgpw").select();
       if (!calmOn()) f.animate([0, -9, 8, -6, 4, 0].map((x) => ({ transform: `translateX(${x}px)` })), { duration: 380, easing: "ease-out" });

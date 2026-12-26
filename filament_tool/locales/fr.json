@@ -5212,5 +5212,6 @@
  "Trust the new certificate?": "Faire confiance au nouveau certificat ?",
  "Trust": "Faire confiance",
  "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Fais-lui confiance seulement si tu as changé quelque chose sur le serveur, par ex. une mise à jour. Sinon, un autre appareil pourrait répondre à sa place.",
- "There is another spool in this AMS slot by now": "Il y a maintenant une autre bobine dans cet emplacement AMS"
+ "There is another spool in this AMS slot by now": "Il y a maintenant une autre bobine dans cet emplacement AMS",
+ "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "Le navigateur ne garde pas la connexion ici. Ouvre PixxelSpool dans son propre onglet."
 }
