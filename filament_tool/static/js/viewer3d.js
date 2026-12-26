@@ -289,6 +289,12 @@ function viewer3d(box, { film = false } = {}) {
     lv.intro = now; lv.at = lv.s0 = s0; lv.aim = [...p]; lv.end = { t: [...cam.t], d: cam.d, pitch: cam.pitch }; lv.near = Math.min(cam.d * 0.5, head.wide * 28);
     lv.yaw = Math.atan2(p[1] - mid[1], p[0] - mid[0]) + 0.95; lv.noz = lv.heat = 1; lv.ghost = 0;
   };
+  // the film starts over: its last picture lies on top and fades away while the new print has begun below
+  let last = null;
+  const hold = () => {
+    last?.remove(); last = document.createElement("canvas"); last.width = cv.width; last.height = cv.height; last.className = "v3dlast";
+    cancelAnimationFrame(raf); render(); last.getContext("2d").drawImage(cv, 0, 0); cv.after(last);
+  };
   // the loop runs only while there is something to follow: not out of sight, not for a print that stands still. A finished
   // print turns round once. wake() starts it again
   const wake = () => { if (lv && !loop && !dead && !lost && seen) { lv.last = 0; loop = requestAnimationFrame(follow); } };
@@ -302,7 +308,7 @@ function viewer3d(box, { film = false } = {}) {
       const to = goal(now), t = lv.intro ? (now - lv.intro) / 1000 : 0, off = to - lv.at, quick = lv.intro && t > NEAR || !lv.intro && Math.abs(off) > cam.r * 3;
       if (lv.intro) {
         const v = lv.near * 0.95, x = Math.max(0, Math.min(1, (t - NEAR) / (WHOLE - NEAR))), s = lv.s0 + v * Math.min(t, NEAR);
-        lv.at = s + (to - s) * (0.55 * ease(0, 1, x) + 0.45 * x * x * x) + Math.min(v * Math.max(0, t - NEAR), v * 0.9) * (1 - x);
+        lv.at = s + (to - s) * x * x * x * (10 - 15 * x + 6 * x * x) + Math.min(v * Math.max(0, t - NEAR), v * 0.9) * (1 - x) * (1 - x);      // comes to rest gently
       } else lv.at = calm() || Math.abs(off) < 0.05 ? to : lv.at + off * Math.min(1, dt * 3);
       seek(Math.min(lv.at, far[head.count - 1]));
       if (lv.intro) {
@@ -310,8 +316,8 @@ function viewer3d(box, { film = false } = {}) {
         if (t < NEAR + 0.6) lv.aim = lv.aim.map((x, i) => x + (p[i] - x) * g);
         cam.t = [mix(lv.aim[0], e.t[0], k), mix(lv.aim[1], e.t[1], k), mix(lv.aim[2] + lv.near * 0.06, e.t[2], k)];
         cam.d = Math.exp(mix(Math.log(lv.near), Math.log(e.d), k)); cam.pitch = mix(film ? 0.3 : 0.42, e.pitch, k); cam.yaw = lv.yaw += dt * (0.12 + 0.5 * k * (1 - k) * 4);
-        if (film ? t > WHOLE + 5 : t > WHOLE) { if (film) opening(now); else lv.intro = 0; }
-        if (film) cv.style.opacity = Math.min(1, t / 0.5, Math.max(0, (WHOLE + 5 - t) / 0.6));
+        if (film ? t > WHOLE + 4.5 : t > WHOLE) { if (film) { hold(); opening(now); } else lv.intro = 0; }
+        if (film) { const f = ease(0, last ? 1.1 : 0.5, (now - lv.intro) / 1000); cv.style.opacity = f; if (last) { last.style.opacity = 1 - f; if (f === 1) { last.remove(); last = null; } } }
       } else if (turning()) { cam.yaw += dt * 0.12; if (!lv.st.run) lv.round += Math.min(1, raw) * 0.12; }
       // while it grows quickly the nozzle is out of the way
       const near = (x, goal, speed) => Math.abs(goal - x) < 0.004 ? goal : x + (goal - x) * Math.min(1, dt * speed);
@@ -455,8 +461,11 @@ function v3dVase() {
   const rad = (h, a) => { const t = h / H; return R * (0.8 + 0.34 * Math.sin(t * 3.5 + 0.25) + 0.2 * t * t) * (1 + 0.085 * Math.cos(6 * a + 3.4 * t)); }, pt = (h, i, k = 1) => { const a = i / N * TAU, r = rad(h, a) * k; return [r * Math.cos(a), r * Math.sin(a)]; };
   for (let k = 1; k <= 14; k++) for (let i = 0; i < N; i += 2) put(pt(0, i, k / 14.4), pt(0, i + 2, k / 14.4), 1);
   for (let k = 0; k < H; k++) { for (let i = 0; i < N; i++) put(pt(k + i / N, i), pt(k + (i + 1) / N, i + 1), 1 + k + i / N); layers.push(rows.length); z.push(k + 1); }
+  // once more round on top, thinner and thinner: the rim ends level, without a step where the line stops
+  for (let i = 0; i < N; i++) rows.push([...pt(H, i), ...pt(H, i + 1), 1 + H, 1.04 - i / N]);
+  layers[H - 1] = rows.length;
   const buf = new ArrayBuffer(rows.length * 16), w = new Uint16Array(buf), by = new Uint8Array(buf), O = 60;
-  rows.forEach((q, i) => { for (let j = 0; j < 4; j++) w[i * 8 + j] = Math.round((q[j] + O) * 100); w[i * 8 + 4] = Math.round(q[4] * 100); by.set([W * 100, 104, 0, 0], i * 16 + 12); });
+  rows.forEach((q, i) => { for (let j = 0; j < 4; j++) w[i * 8 + j] = Math.round((q[j] + O) * 100); w[i * 8 + 4] = Math.round(q[4] * 100); by.set([W * 100, 100 * (q[5] || 1.04), 0, 0], i * 16 + 12); });
   const m = Math.max(...rows.map((q) => Math.hypot(q[0], q[1])));
   return { head: { count: rows.length, layers, z, box: [-m, -m, 0, m, m, H + 1], origin: [-O, -O], colors: ["#FF6A8B"] }, buf, recol: [[1, "", "", ["#FF3D7F", "#FF6A6B", "#FF9A4D", "#FFD05A"]]] };
 }

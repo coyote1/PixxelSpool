@@ -312,6 +312,6 @@
 .v3dnow { align-self: center; margin-top: 6px; } .v3dnow[hidden] { display: none; }
 .live3ddlg .l3state { margin: 10px 0 0; text-align: center; font-weight: 600; }
 /* the picture of the news about it: only the stage, no controls */
-.v3dfilm > :not(.v3d) { display: none; } .v3dfilm > .v3d { position: absolute; inset: 0; aspect-ratio: auto; max-height: none; border-radius: 0; } .v3dfilm canvas { pointer-events: none; }
+.v3dfilm > :not(.v3d) { display: none; } .v3dfilm > .v3d { position: absolute; inset: 0; aspect-ratio: auto; max-height: none; border-radius: 0; } .v3dfilm canvas { pointer-events: none; } .v3dfilm .v3dlast { position: absolute; inset: 0; }
 /* a phone on its side: the model leaves room to scroll on beside and below it (on it a swipe turns the model) */
 @media (max-height: 480px) { .dlg :not(.v3dfilm) > .v3d { max-height: 45vh; max-height: 45dvh; } }
