@@ -151,8 +151,8 @@ def _settle(root: Path) -> None:
     shutil.rmtree(gone, ignore_errors=True)
 
 
-def swap(src: Path, root: Path) -> None:
-    """The program in src takes the place of the one in root; as it was on any failure."""
+def swap(src: Path, root: Path, then=None) -> None:
+    """The program in src takes the place of the one in root; as it was on any failure. then: belongs to it, a failure too."""
     ours = lambda d: [p for p in sorted(d.iterdir()) if p.name not in KEEP and not p.name.startswith(".")]     # data/, .venv/ ... stay
     stage, ready = _stage(root), root / ".update" / "ready"
     shutil.rmtree(ready, ignore_errors=True)
@@ -172,6 +172,8 @@ def swap(src: Path, root: Path) -> None:
                 if dst.is_dir() or p.is_dir() and dst.exists():
                     dst.rename(before / p.name)
                 os.replace(p, dst)      # a file in one step, run.py is never missing
+            if then:
+                then()
         except Exception:
             put_back(root)
             raise
@@ -195,7 +197,7 @@ def _locks(root: Path) -> list:
     return [root / _git(root, "rev-parse", "--git-path", n).strip() for n in ("index.lock", "HEAD.lock")]
 
 
-def checkout(tag: str, root: Path) -> None:
+def checkout(tag: str, root: Path, then=None) -> None:
     """The same for an install made with git clone (its files are unchanged, see updater._run_git)."""
     if _locks(root)[0].exists():        # somebody works with git here: it says so itself and changes nothing
         _git(root, "checkout", "--quiet", tag)
@@ -212,6 +214,8 @@ def checkout(tag: str, root: Path) -> None:
     _begin(root)
     try:
         _git(root, "-c", "advice.detachedHead=false", "checkout", "--quiet", tag)
+        if then:
+            then()
     except Exception:
         put_back(root)
         raise

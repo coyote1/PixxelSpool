@@ -246,8 +246,7 @@ def _run_git(tag: str, restart, auto: bool = False) -> None:
             _requirements(WORK)
         _phase("Replacing files")
         _going_back(ver)
-        guard.checkout(tag, ROOT)
-        db.for_older_version(_ver(ver))
+        guard.checkout(tag, ROOT, lambda: db.for_older_version(_ver(ver)))
         shutil.rmtree(WORK, ignore_errors=True)
         _finish(ver, restart, "git", auto)
     except Exception as e:
@@ -494,8 +493,8 @@ def _requirements(src: Path) -> None:
         raise ValueError(f"Dependencies could not be installed: {tail[0][:200]}")
 
 
-def _swap(src: Path) -> None:
-    guard.swap(src, ROOT)
+def _swap(src: Path, then=None) -> None:
+    guard.swap(src, ROOT, then)
 
 
 def _clear_work() -> None:
@@ -525,8 +524,7 @@ def _run(source: str, label: str, restart, auto: bool = False) -> None:
         _requirements(src)
         _phase("Replacing files")
         _going_back(ver)
-        _swap(src)
-        db.for_older_version(_ver(ver))
+        _swap(src, lambda: db.for_older_version(_ver(ver)))
         shutil.rmtree(WORK, ignore_errors=True)
         if source == "github":
             _drop_old(ver)

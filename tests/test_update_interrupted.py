@@ -3,6 +3,7 @@ The program files are whole afterwards. (The update itself: tools/dev/update_tes
 import errno
 import shutil
 import socket
+import sqlite3
 import tempfile
 import threading
 import time
@@ -39,7 +40,7 @@ def fails(call, *a) -> bool:
 
 # ------------------------------------------------------------ the disk fills up while files are copied
 left = [0]
-real_copy = shutil.copy2
+real_copy, real_tree = shutil.copy2, shutil.copytree
 
 
 def copy2(a, b, **k):
@@ -79,6 +80,28 @@ updater.__version__ = "1.0.0"
 shutil.rmtree(root / "versionen")
 ok("no half copy of the running version", fails(updater._save_current) and not list((root / "versionen").iterdir()), files())
 shutil.copy2 = real_copy
+
+# ------------------------------------------------------------ going back to a version before 1.2: its database could not be prepared
+real_older = updater.db.for_older_version
+
+
+def full(version):
+    raise sqlite3.OperationalError("database or disk is full")
+
+
+shutil.copytree = real_tree
+shutil.rmtree(root)
+tree(root, "2.0.0")
+tree(root / "versionen" / "v1.0.0", "1.0.0")
+updater.__version__, updater.db.for_older_version = "2.0.0", full
+updater.git_checkout, updater._backup_db, updater._going_back = lambda: False, lambda *a: None, lambda *a: None
+updater._run("v1.0.0", "v1.0.0", None)
+ok("it is said that nothing changed, and nothing did", updater._job.get("error") and whole("2.0.0"), (updater._job, files()))
+updater.db.for_older_version = lambda version: None
+updater._run("v1.0.0", "v1.0.0", None)
+ok("with room it goes through", updater._job.get("done") and whole("1.0.0"), (updater._job, files()))
+updater.db.for_older_version = real_older
+updater._job.clear()
 
 # ------------------------------------------------------------ two devices press "Update" at the same moment
 runs, said = [], []
