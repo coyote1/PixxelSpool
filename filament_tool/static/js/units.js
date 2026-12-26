@@ -70,6 +70,8 @@ const TSYM = () => TUNIT() === "f" ? "°F" : "°C";
 // inputs: shown in the chosen unit, read back to grams or °C
 const inW = (g) => g == null || g === "" ? "" : WUNIT() === "oz" ? +(g / OZ).toFixed(1) : g;
 const outW = (v) => v === "" || v == null || !isFinite(+String(v).replace(",", ".")) ? null : WUNIT() === "oz" ? Math.round(+String(v).replace(",", ".") * OZ * 10) / 10 : +String(v).replace(",", ".");
+// the grams of a field with its grams in data-g: not touched they stay as they are, ounces with one decimal would round them
+const gramsIn = (i) => i.dataset.g && i.value === i.defaultValue ? +i.dataset.g : outW(i.value);
 const inT = (c) => c == null || c === "" ? "" : tconv(c);
 const outT = (v) => v === "" || v == null || !isFinite(+v) ? null : TUNIT() === "f" ? Math.round((+v - 32) * 5 / 9) : +v;
 const WSYM = () => WUNIT() === "oz" ? "oz" : "g";

@@ -88,8 +88,8 @@ function brandLine(f) {
       ${row(L("Suffix (optional)"), `<input id="bfExtra" type="text" autocomplete="off" value="${esc(f.extra || "")}" placeholder="${esc(L("e.g. Silk, Matte, HS"))}">`)}
       ${row(L("Finish"), `<select id="bfLook">${lookOpts(f.look, L("From the name"))}</select>`, esc(L("For tidying up by color: which colors stand together as a block")))}</div>
     <div class="optcard formcard">
-      ${row(L("Filament per spool"), unit(`<input id="bfNet" type="number" inputmode="decimal" step="any" value="${inW(f.net_g ?? 1000)}">`, WSYM()))}
-      ${row(L("Empty spool weight"), unit(`<input id="bfSpool" type="number" inputmode="decimal" step="any" value="${inW(f.spool_g)}" placeholder="${esc(WUNIT() === "oz" ? "6.3" : L("e.g. 180"))}">`, WSYM()))}
+      ${row(L("Filament per spool"), unit(`<input id="bfNet" type="number" inputmode="decimal" step="any" value="${inW(f.net_g ?? 1000)}" data-g="${f.net_g ?? 1000}">`, WSYM()))}
+      ${row(L("Empty spool weight"), unit(`<input id="bfSpool" type="number" inputmode="decimal" step="any" value="${inW(f.spool_g)}" data-g="${f.spool_g ?? ""}" placeholder="${esc(WUNIT() === "oz" ? "6.3" : L("e.g. 180"))}">`, WSYM()))}
       ${row(L("RRP"), unit(`<input id="bfPrice" type="text" inputmode="decimal" data-money value="${esc(priceStr(f.price))}" placeholder="${priceStr(19.99)}">`, esc(CUR())), esc(L("Recommended retail price per spool")))}</div>
     <div class="optcard formcard">
       <div class="optrow"><span>${L("Drying")}</span><span class="inline"><input id="bfDryT" type="number" inputmode="numeric" aria-label="${esc(L("Temperature"))}" value="${inT(f.dry_temp)}" placeholder="${TUNIT() === "f" ? 131 : 55}"> ${TSYM()} <input id="bfDryH" type="number" inputmode="numeric" aria-label="h" value="${f.dry_hours ?? ""}" placeholder="8"> h</span></div>
@@ -101,8 +101,8 @@ function brandLine(f) {
   if (!f.id && matchMedia("(hover: hover)").matches) $w("#bfBrand").focus({ preventScroll: true });
   $w("#bfCount").onchange = (e) => { $w("#bfCountSub").textContent = countSub(e.target.checked); };
   $w("#bfSave").onclick = onceAtATime(async () => {
-    const body = { id: f.id, brand: $w("#bfBrand").value, material: $w("#bfMat").value, extra: $w("#bfExtra").value, net_g: outW($w("#bfNet").value) ?? "",
-      spool_g: outW($w("#bfSpool").value) ?? "", price: $w("#bfPrice").value, dry_temp: outT($w("#bfDryT").value) ?? "", dry_hours: $w("#bfDryH").value, shop_url: $w("#bfShop").value,
+    const body = { id: f.id, brand: $w("#bfBrand").value, material: $w("#bfMat").value, extra: $w("#bfExtra").value, net_g: gramsIn($w("#bfNet")) ?? "",
+      spool_g: gramsIn($w("#bfSpool")) ?? "", price: $w("#bfPrice").value, dry_temp: outT($w("#bfDryT").value) ?? "", dry_hours: $w("#bfDryH").value, shop_url: $w("#bfShop").value,
       look: $w("#bfLook").value, count_empty: $w("#bfCount").checked };
     try { await api("api/brands/line", { method: "POST", body }); close(); await loadBrands(); loadProducts(); toast(L("Saved")); if (first) brandTagHelp(); }
     catch (e) { toast(tr(e.message)); }
