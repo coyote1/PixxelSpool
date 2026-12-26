@@ -455,7 +455,7 @@ function parcelDialog(order, id) {
   for (const c of all) { c.max = c.inThis + c.free; c.n = id ? c.inThis || c.max : c.max; c.on = !id || c.inThis > 0;
     c.tile = `${sw(c)}<span class="otn"><b>${esc(cname(c))}</b><small>${esc([c.line, c.bambu_no].filter(Boolean).join(" · "))}${c.refill ? ` · <span class="orf">${L("Refill")}</span>` : ""}</small></span>`; }
   const pa = id ? rows.find((x) => x.parcel?.id === id)?.parcel : null;
-  parcelPick({ title: L(id ? "Edit parcel" : rows.some((x) => x.parcel) ? "Add another parcel" : "Add a parcel"), all, unit: (n, k) => L("{0} of {1} spools", n, k), each: L("Spools in this parcel"),
+  parcelPick({ title: L(id ? "Edit parcel" : rows.some((x) => x.parcel) ? "Add another parcel" : "Add a parcel"), all, unit: (n, k) => L(k === 1 ? "{0} of {1} spool" : "{0} of {1} spools", n, k), each: L("Spools in this parcel"),
     pa, car: pa?.carrier, edit: !!id, save: async (picked, v) => {
       const counts = Object.fromEntries(picked.filter((c) => c.max > 1).map((c) => [c.id, c.n]));
       insights = await api("api/parcels", { method: "POST", body: { order, id: id || null, ids: picked.map((c) => c.id), counts, ...v } });
@@ -693,7 +693,7 @@ async function goodsParcel(o, id) {
   if (o.supplier && !SUPS.length) { try { SUPS = (await api("api/suppliers")).suppliers; } catch (e) { /* only a suggestion */ } }
   const all = goodsOf(o).map((g, i) => { const mine = pa?.items[i] || 0, free = (g.qty || 1) - o.parcels.reduce((a, p) => a + (p.items[i] || 0), 0);
     return { id: i, max: mine + free, n: mine || free, on: !id || mine > 0, tile: goodsTile(g) }; }).filter((c) => c.max > 0);
-  parcelPick({ title: L(id ? "Edit parcel" : o.parcels.length ? "Add another parcel" : "Add a parcel"), all, unit: (n, k) => L("{0} of {1} items", n, k), each: L("Items in this parcel"),
+  parcelPick({ title: L(id ? "Edit parcel" : o.parcels.length ? "Add another parcel" : "Add a parcel"), all, unit: (n, k) => L(k === 1 ? "{0} of {1} item" : "{0} of {1} items", n, k), each: L("Items in this parcel"),
     pa, car: pa ? pa.carrier : SUPS.find((s) => s.id === o.supplier)?.carrier || "", edit: !!id, save: async (picked, v) => {     // a new one: the supplier's usual carrier
       await api(`api/orders/${encodeURIComponent(o.id)}/parcel`, { method: "POST", body: { id: id || null, items: Object.fromEntries(picked.map((c) => [c.id, c.n])), ...v } });
       await loadInsights(); drawInsights();
@@ -813,8 +813,8 @@ function drawInsights() {
     : `<div class="spoolbal${short > 0 ? " short" : " ok"}">
     <div class="sbres"><b>${short > 0 ? short : "✓"}</b><span>${short > 0 ? esc(Lp(short, "empty spool missing", "empty spools missing")) : esc(L("enough empty spools"))}</span></div>
     <div class="sbcalc"><div class="sbeq">${terms.map((t) => `<span><b>${t[0]}</b> ${esc(t[1])}</span>`).join("<i>+</i>")}${terms.length > 1 ? `<i>=</i><span class="sum"><b>${rNeed}</b> ${esc(L("refills"))}</span>` : ` <span>${esc(L("refills"))}</span>`}</div>
-      <div class="sub">${short > 0 ? esc(L("They need {0} empty spools, you have {1}.", rNeed, empt))
-        : esc(L("They need {0} empty spools, you have {1}: {2} left over.", rNeed, empt, -short))}</div></div></div>`;   // the count in the heading: colors put on the list and below their minimum, not the suggestions
+      <div class="sub">${short > 0 ? esc(Lp(rNeed, "They need {0} empty spool, you have {1}.", "They need {0} empty spools, you have {1}.", empt))
+        : esc(Lp(rNeed, "They need {0} empty spool, you have {1}: {2} left over.", "They need {0} empty spools, you have {1}: {2} left over.", empt, -short))}</div></div></div>`;   // the count in the heading: colors put on the list and below their minimum, not the suggestions
   const free = (pid) => !open.some((x) => x.id === pid);      // suggestions get a + of their own: an order is recorded from what is noted
   setHtml(se, foldHead("shopfold", L("Shopping list"), onList ? Lp(spoolsOnList, "{0} spool", "{0} spools") : L("list is empty")) + `<div class="foldbody">` +
     balance +

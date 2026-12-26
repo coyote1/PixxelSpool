@@ -13,7 +13,7 @@ let msgItems = null, msgDlg = null;
 async function loadMsgs() { try { drawMsgs((await api("api/printer/messages")).items); } catch (e) { /* offline */ } }
 function msgRows(items) {
   const row = (m) => {
-    const t = m.text || L("Message {0} without a description", m.code), sub = [m.printer, ago(m.last), m.week ? L("{0} times in 7 days", m.week) : L("not in the last 7 days")].filter(Boolean).join(" · ");
+    const t = m.text || L("Message {0} without a description", m.code), sub = [m.printer, ago(m.last), m.week ? Lp(m.week, "once in 7 days", "{0} times in 7 days") : L("not in the last 7 days")].filter(Boolean).join(" · ");
     return `<div class="optrow msgrow${m.off ? " off" : ""}"><span><span class="msgt" title="${esc(t)}">${esc(t)}</span><small class="ohint">${esc(sub)}</small></span><label class="tgl"><input type="checkbox" role="switch" data-msg="${esc(m.ecode)}"${m.off ? "" : " checked"} aria-label="${esc(t)}"><span class="tglui" aria-hidden="true"></span></label></div>`;
   };
   // the ones switched off stay below for good, so each can be switched on again

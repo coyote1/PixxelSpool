@@ -68,7 +68,7 @@ def tick_exposure(conn: sqlite3.Connection, st: dict) -> None:
     for r in conn.execute(SPOOL_SELECT + " WHERE s.status != 'empty' AND s.opened_at IS NOT NULL").fetchall():
         sp = dict(r)
         since = max(d for d in (_day(sp["opened_at"]), _day(sp.get("dried_at"))) if d) if _day(sp["opened_at"]) else None
-        if not since:
+        if not since or today < since:      # before it was opened: the server's clock is wrong (a Raspberry Pi without network)
             continue
         rate = dry_rate(sp, st, hum, places)[0]
         if sp.get("exposure_since") != since.isoformat() or sp.get("exposure") is None:
@@ -76,7 +76,8 @@ def tick_exposure(conn: sqlite3.Connection, st: dict) -> None:
             exp, last = float(max(0, (today - since).days)) * (1.0 if sp.get("exposure") is None and sp.get("exposure_since") is None else rate), today
         else:
             last = _day(sp.get("exposure_day")) or today
-            exp = float(sp["exposure"]) + max(0, (today - last).days) * rate
+            # never longer than it is open: the clock may have been wrong in between
+            exp = min(float(sp["exposure"]) + max(0, (today - last).days) * rate, float((today - since).days))
         if (today - last).days or sp.get("exposure_since") != since.isoformat() or sp.get("exposure") is None:
             conn.execute("UPDATE spools SET exposure = ?, exposure_day = ?, exposure_since = ? WHERE id = ?",
                          (round(exp, 2), today.isoformat(), since.isoformat(), sp["id"]))

@@ -383,7 +383,7 @@ function drawCabEditorNow() {
   $("#cabeditor").querySelectorAll("[data-cedel]").forEach((b) => (b.onclick = () => {
     const d = cabEdits(), c = d[+b.dataset.cedel];
     const n = c.key ? spoolsIn(c.key) : 0;
-    if (n) { ask(L("“{0}” still holds {1} spools. Move them to another slot or check them out first, then the storage can be deleted.", c.name || c.code, n), { noCancel: true }); return; }
+    if (n) { ask(L(n === 1 ? "“{0}” still holds {1} spool. Move it to another slot or check it out first, then the storage can be deleted." : "“{0}” still holds {1} spools. Move them to another slot or check them out first, then the storage can be deleted.", c.name || c.code, n), { noCancel: true }); return; }
     // its reserves stay, with a place of their own
     if (resIn(cabRef(c)).length) { const r = resEdits(); resIn(cabRef(c), r).forEach((x) => (x.cab = "")); resDraft = r; }
     if (c.key) cabGone.add(c.key);

@@ -259,7 +259,7 @@ function ovCards(d) {
   const r = st.reach_months, last = st.months6 || (d.months || []).slice(-6), yrs = r == null ? "" : (r / 12).toFixed(1).replace(".", DEC());
   // STA-15: prints recorded, but too little in the last 90 days for an estimate
   const reach = r == null ? `<p class="sub">${(d.prints_all?.count || 0) > 0 ? esc(L("Too little usage in the last 90 days for an estimate (less than {0}).", gkg(50))) : L("Shows up once prints are recorded.")}</p>`
-    : `<div class="reachbig">${esc(r >= 24 ? L("about {0} years", yrs) : L("about {0} months", Math.max(1, Math.round(r))))}</div>
+    : `<div class="reachbig">${esc(r >= 24 ? L("about {0} years", yrs) : Lp(Math.max(1, Math.round(r)), "about {0} month", "about {0} months"))}</div>
       <p class="sub">${esc(L("{0} per month on average, from the prints of the last 90 days.", gkg(st.per_month)))}</p>${last.some((m) => m.grams) ? stChart(last, "grams", { pick: false, all: true }) : ""}`;
   const rch = `<div class="tool stcard ovcard"><h3>${L("How long your filament lasts")}</h3>${reach}</div>`;
   return `<div class="ovgrid stgrid2"><div>${mat}${stt}</div><div>${col}${rch}</div></div>`;
@@ -315,7 +315,7 @@ function drawRange() {
     setHtml(el, `<div class="rangeseg" role="radiogroup" aria-label="${esc(L("Period"))}">${opts.map(([k, t, full]) => `<button role="radio" data-rg="${k}" title="${esc(full)}"${k === "custom" ? ` aria-label="${esc(full)}"` : ""}>${k === "custom" ? t : esc(t)}</button>`).join("")}</div><div class="rangecustom" hidden></div>`);
     el.querySelectorAll("[data-rg]").forEach((b) => (b.onclick = () => {
       statRange = { ...statRange, p: b.dataset.rg };
-      if (b.dataset.rg === "custom" && !statRange.from) { const d = new Date(); d.setMonth(d.getMonth() - 1); statRange.from = isoDay(d); statRange.to = isoDay(new Date()); }
+      if (b.dataset.rg === "custom" && !statRange.from) { const d = new Date(), m = d.getMonth(); d.setMonth(m - 1); if (d.getMonth() === m) d.setDate(0); statRange.from = isoDay(d); statRange.to = isoDay(new Date()); }
       setPref("statRange", JSON.stringify(statRange)); drawRange(); loadStatsView();
     }));
   }

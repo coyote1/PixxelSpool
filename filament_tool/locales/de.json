@@ -5147,5 +5147,12 @@
  "Print file": "Druckdatei",
  "Scale": "Waage",
  "New": "Neu",
- "Still open": "Offen"
+ "Still open": "Offen",
+ "{0} of {1} color": "{0} von {1} Farbe",
+ "{0} of {1} item": "{0} von {1} Teil",
+ "{0} of {1} spool": "{0} von {1} Rolle",
+ "They need {0} empty spool, you have {1}.": "Dafür brauchst du {0} leere Spule, du hast {1}.",
+ "They need {0} empty spool, you have {1}: {2} left over.": "Dafür brauchst du {0} leere Spule, du hast {1}: {2} übrig.",
+ "once in 7 days": "einmal in 7 Tagen",
+ "“{0}” still holds {1} spool. Move it to another slot or check it out first, then the storage can be deleted.": "In „{0}“ liegt noch {1} Rolle. Leg sie erst auf einen anderen Platz oder markiere sie als leer, dann lässt sich das Lager löschen."
 }

@@ -9,10 +9,12 @@ from datetime import date, timedelta
 from . import db
 
 log = logging.getLogger("backup")
+KEEP_MIN = 7        # the newest nightly backups stay however old they are: after a long break or a jump of the clock all would be too old
 
 
 def run(keep: int = 30) -> str:
-    """Back up the database for today and delete backups older than `keep` days. Returns the file path."""
+    """Back up the database for today and delete backups older than `keep` days, never the newest ones (KEEP_MIN).
+    Returns the file path."""
     folder = db.DATA_DIR / "backups"
     folder.mkdir(exist_ok=True)
     target = folder / f"inventory-{date.today():%Y-%m-%d}.db"
@@ -20,7 +22,7 @@ def run(keep: int = 30) -> str:
         db.copy_to(target)
     db.prune_backups(keep)                          # backups before actions (deleting, stock check …)
     day = f"{date.today() - timedelta(days=keep):%Y-%m-%d}"
-    for old in folder.glob("inventory-????-??-??.db"):
+    for old in sorted(folder.glob("inventory-????-??-??.db"), reverse=True)[max(1, min(keep, KEEP_MIN)):]:
         if old.name < f"inventory-{day}.db":
             old.unlink()
             old.with_name(old.stem + "-settings.json").unlink(missing_ok=True)

@@ -111,7 +111,7 @@ const fmt = (s, a) => String(s).replace(/\{(\d)\}/g, (m, i) => (a[i] ?? m));
 // L(englishText, …values): translated text with {0} {1} … replaced
 const L = (s, ...a) => unitText(fmt(DICT[s] || s, a));
 // Lp(n, singular, plural): singular/plural, e.g. "{0} spool" / "{0} spools"
-const Lp = (n, one, many, ...a) => L(n === 1 ? one : many, n, ...a);
+const Lp = (n, one, many, ...a) => L(n === 1 || n === 0 && LANG === "fr" && /\{0\}/.test(DICT[one] || one) ? one : many, n, ...a);     // French: 0 is singular too
 // tr(text): translate text from the server (errors, status, history) – exact match or via a {0} pattern
 let PATS = null;
 const TRS = new Map();      // what was worked out already: the same few texts come with every redraw, and a text without a translation tries every pattern
@@ -175,7 +175,7 @@ const I18N = {
     allOthers: "All others", alreadyMapped: "already assigned", assign: "Assign",
     orNew: "… or create a new filament", colorName: "Color name", bambuNo: "Bambu number", create: "Create",
     needName: "Please enter a color name", nothing: "Nothing found",
-    colorsOf: (o, t) => L("{0} of {1} colors", o, t), complete: "complete", missing: "missing", spools: (n) => Lp(n, "{0} spool", "{0} spools"),
+    colorsOf: (o, t) => L(t === 1 ? "{0} of {1} color" : "{0} of {1} colors", o, t), complete: "complete", missing: "missing", spools: (n) => Lp(n, "{0} spool", "{0} spools"),
     ha: { off: "HA off", connected: "HA connected", error: "HA error" },
     inAms: (x) => L("in AMS: {0}", x), toReturn: "to put back", remain: (n) => L("{0} % left", n),
     amsTitle: "AMS", amsEmpty: "empty", amsHome: "Storage slot", amsUnknown: "not in storage, scan it once", amsNoTag: "without Bambu tag",

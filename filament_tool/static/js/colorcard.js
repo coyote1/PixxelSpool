@@ -116,7 +116,7 @@ function openLineInfo(name) {
   const only = (n, k, svg, t) => n ? `${svg.replace("<svg", `<svg class="soldicon ${k}"`)}${esc(t)}` : "";
   const onlySp = only(nSp, "spool", SPOOL_SVG, Lp(nSp, "{0} color only with a spool", "{0} colors only with a spool")), onlyRef = only(nRef, "refill", NOSPOOL_SVG, Lp(nRef, "{0} color only as a refill", "{0} colors only as a refill"));
   const box = (cls, t, rows) => rows.length ? `<section class="tmfkind ${cls}"><h4>${esc(t)}</h4><ul>${rows.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></section>` : "";
-  const win = winFrame("catsheet lineinfo", `<div class="cshead"><div><b>${esc(name)}</b><span class="sub">${esc(`${L("{0} of {1} colors", l.owned, l.total)} ${L("in stock")}`)}</span></div></div>
+  const win = winFrame("catsheet lineinfo", `<div class="cshead"><div><b>${esc(name)}</b><span class="sub">${esc(`${T("colorsOf", l.owned, l.total)} ${L("in stock")}`)}</span></div></div>
     ${cols.length > 1 ? `<span class="projpal" aria-hidden="true">${cols.map((p) => sw(p)).join("")}</span>` : ""}
     ${euroOnly() ? "" : i.uvp == null ? `<p class="sub">${esc(L("No RRP listed"))}</p>` : detTiles(detTile(esc(L("RRP with spool")), esc(eur(i.uvp)), { foot: onlySp }),
       i.uvp_refill != null ? detTile(esc(L("RRP as a refill")), esc(eur(i.uvp_refill)), { foot: onlyRef }) : "")}
