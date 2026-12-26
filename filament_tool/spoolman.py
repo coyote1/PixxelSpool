@@ -48,18 +48,22 @@ _lock = threading.Lock()
 
 def normalize_url(url: str) -> list:
     """Addresses to try for what the user typed ("192.168.1.20", "spoolman.local:7912/", a pasted API link …)."""
-    u = (url or "").strip()
+    u = re.sub(r"[\s\x00-\x1f]", "", url or "")       # also inside: a phone's keyboard puts a space after a dot
     if not u:
         raise InventoryError("Please enter the Spoolman address")
     if not re.match(r"^https?://", u, re.I):
         u = "http://" + u
-    p = urllib.parse.urlsplit(u)
+    try:
+        p = urllib.parse.urlsplit(u)
+        port = p.port
+    except ValueError:              # http://192.168.1.20:abc
+        raise InventoryError("Invalid address")
     if not p.hostname:
         raise InventoryError("Invalid address")
     path = re.sub(r"/api/v1.*$", "", p.path).rstrip("/")
     base = f"{p.scheme.lower()}://{p.netloc}{path}"
     out = [base]
-    if p.port is None:              # Spoolman's own port when none was given
+    if port is None:                # Spoolman's own port when none was given
         out.append(f"{p.scheme.lower()}://{p.hostname}:{DEFAULT_PORT}{path}")
     return out
 
