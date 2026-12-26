@@ -1,5 +1,5 @@
 """NFC stickers: what is written on them and when, by wireless readers and the USB reader, for spools and colors."""
-from helper import begin, done, ok, refused
+from helper import new_spool, begin, done, ok, refused
 from filament_tool import actions, clocks, db, reader, scales, scanning, stickers, wireless_reader
 from filament_tool.api import audit, readers, scans, spools
 
@@ -296,5 +296,17 @@ with db.session() as c:
     ok("there", c.execute("SELECT 1 FROM stickers WHERE spool_id=?", (bid,)).fetchone())
     actions.delete_spool(c, bid)
     ok("gone with its spool", not c.execute("SELECT 1 FROM stickers WHERE spool_id=?", (bid,)).fetchone())
+
+
+class Jobs(dict):       # another reader asks the moment the link is in the list
+    def __setitem__(self, uid, job):
+        first.append(dict(job))
+        super().__setitem__(uid, job)
+
+
+first, stickers._jobs = [], Jobs()
+new_spool(tray_uid="NFC-04AABBCCDDEE03", tag_uid="04AABBCCDDEE03")
+stickers.renew("04AABBCCDDEE03", "http://192.0.2.1:8000/")
+ok("nobody asked for this link: known from the first moment", len(first) == 1 and first[0].get("auto") is True, first)
 
 done()
