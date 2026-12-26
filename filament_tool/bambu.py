@@ -759,6 +759,8 @@ def ha_trays(state: dict, model: str = "") -> list:
 def job(state: dict) -> dict:
     p = state.get("print") or {}
     st, pct, left = (p.get("gcode_state") or "").lower(), _f(p.get("mc_percent")), _f(p.get("mc_remaining_time"))
+    pct = pct if pct is None else min(100.0, max(0.0, pct))
+    left = None if left is not None and left < 0 else left      # "-1 h -1 min left"
     if pct and st in ("prepare", "slicing"):       # it may still be that of the print before
         pct = 0.0
     return {
@@ -984,6 +986,9 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
     if dev.get("ctc"):
         cur, tar = _temp(((dev.get("ctc") or {}).get("info") or {}).get("temp"))
         heat.append({"part": "chamber", "label": "Chamber", "cur": cur, "tar": tar})
+    top = heat_max(printer)
+    for h in heat:
+        h["max"] = top[h["part"]]
     names = {1: "Part cooling fan", 2: "Auxiliary fan", 3: "Chamber fan"}
     if isinstance(duct, dict) and duct.get("parts"):
         fans = [{"id": int(x.get("id", 0)) >> 4, "name": names[int(x.get("id", 0)) >> 4], "pct": int(_f(x.get("state"), 0) or 0)}
@@ -1191,6 +1196,12 @@ def calib_steps(p: dict, printer: str) -> list:
     if printer in ("H2S", "P2S"):
         steps += ["bed_hot", "clump"]
     return steps
+
+
+def heat_max(printer: str) -> dict:
+    """How hot the heaters of this model may be set, after Bambu Lab's data sheets; a model not listed: as the H2 series."""
+    return {"nozzle": {"X1E": 320}.get(printer, 300 if printer in ("X1 Carbon", "X1", "P1P", "P1S", "A1", "A1 mini") else 350),
+            "bed": {"A1 mini": 80, "A1": 100, "P1P": 100, "P1S": 100}.get(printer, 120), "chamber": 60 if printer == "X1E" else 65}
 
 
 # printers without an enclosure, and the ones whose AMS is an AMS lite
@@ -1530,7 +1541,9 @@ class BambuThread(threading.Thread):
             return self._hold(cmd(command="print_speed", param=str(num("level"))), "speed", num("level"))
         if action == "temp":
             v, part = num("value"), a.get("part")
-            if not 0 <= v <= {"nozzle": 350, "bed": 120, "chamber": 65}.get(part, -1):
+            if part == "chamber" and not dev.get("ctc"):        # COD-4: only a chamber the printer heats
+                raise ValueError("Invalid request")
+            if not 0 <= v <= heat_max(model_name(self._serial or "")).get(part, -1):
                 raise ValueError("Temperature out of range")
             if part == "bed":
                 return cmd(command="set_bed_temp", temp=v) if _fun_bit(p, 39) else gcode(f"M140 S{v}\n")
@@ -1596,6 +1609,8 @@ class BambuThread(threading.Thread):
                                curr_temp=t if t > 0 else 210, tar_temp=t if t > 0 else 210)
                 return cmd(command="ams_change_filament", ams_id=holder, target=holder, slot_id=0, curr_temp=t, tar_temp=t,
                            **({"extruder_id": int(ext)} if ext is not None else {}))
+            if not tray:        # COD-4: a slot the printer reports, not one of an AMS that was unplugged
+                raise ValueError("Only AMS slots")
             if action == "load":
                 # with a Filament Track Switch the printer needs the nozzle to feed (extruder 0 right, 1 left), as
                 # Bambu Studio asks for it; the temperature of what sits in the nozzle now (-1 unknown), as there

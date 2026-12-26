@@ -193,9 +193,11 @@ _TOOL = re.compile(r"laser|cutting (?:module|mat|platform|protection|mode)|cutti
 
 
 # … but these stay: fire safety, the filament cutter, the camera's foreign object check, the homing laser and height
-# probe of the printer itself, and why a 3D print cannot start while a module is on the toolhead
-_KEEP = re.compile(r"fire|flame|extinguish|filament cutter|foreign object|horizontal laser|laser height probe|"
-                   r"3D printing task|This is a printing task", re.I)
+# probe of the printer itself, why a 3D print cannot start or was halted while a module or its mat is in the printer, and
+# what happens to the filament then (drying stopped, loading not finished)
+_KEEP = re.compile(r"fire|flame|extinguish|smoke|overheat|filament cutter|foreign object|horizontal laser|laser height probe|"
+                   r"3D printing task|This is a printing task|install the build plate|task does not allow the installation|"
+                   r"drying|loading/unloading process", re.I)
 
 
 def text_of(ecode: str, dev: str, lang: str) -> str:

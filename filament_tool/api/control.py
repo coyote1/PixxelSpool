@@ -146,8 +146,11 @@ def printer_plug(payload: dict = Body()):
     t = printers.get(pid)
     # S10: off without asking only while the printer surely does not print: connected, its state reported since then
     # and idle, finished or failed. Not connected or not known yet: it could be printing, so the page asks first.
-    if not on and not payload.get("force") and not (t and bambu.startable(t)):
-        if t and t.state.get("status") == "connected" and bambu.job(t.snapshot())["state"] in bambu.BUSY:
+    # A print just sent to it counts as printing: until the printer reports it, it still says "finish".
+    from . import printfiles
+    sent = not on and (pid in printfiles.reprinting or starting(pid))
+    if not on and not payload.get("force") and (sent or not (t and bambu.startable(t))):
+        if sent or t and t.state.get("status") == "connected" and bambu.job(t.snapshot())["state"] in bambu.BUSY:
             raise logic.InventoryError("The printer is printing")
         raise logic.InventoryError("The printer's state is unknown: switch it off anyway?")
     from .. import homeassistant
@@ -168,11 +171,9 @@ def printer_plug(payload: dict = Body()):
 @router.post("/api/printer/reread")
 def printer_reread(payload: dict = Body()):
     """Let the AMS read a slot's tag again: {"printer": id, "entity": "bambu:<slot>"} (not the external holders).
-    Advanced control: only with the option "lan_control" (the printer in LAN-only mode with developer mode)."""
-    signin.adv_check()
-    t = printers.get(printer_id(payload.get("printer") or ""))
-    if not t:
-        raise logic.InventoryError("Printer is not connected")
+    Advanced control: only with the option "lan_control" (the printer in LAN-only mode with developer mode), and never while
+    it prints: the AMS would pull at the filament."""
+    t = ctl_printer(payload)
     ent = str(payload.get("entity") or "")
     try:
         gid = int(ent.split(":", 1)[1]) if ent.startswith("bambu:") else -1
