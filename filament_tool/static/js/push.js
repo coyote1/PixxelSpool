@@ -185,7 +185,7 @@ function drawOffsite() {
   const body = () => ({ type: $("#ofType").value, host: $("#ofHost").value, share: $("#ofShare").value, path: $("#ofPath").value,
     user: $("#ofUser").value, password: $("#ofPass").value, keep: $("#ofKeep").value, on,
     encrypt: $("#ofLock").checked, enc_password: $("#ofLockPw").value });
-  const store = async (msg = L("Saved")) => { try { offData = await api("api/offsite", { method: "PUT", body: body() }); offEdit = false; drawOffsite(); drawOptSums(); toast(msg); } catch (e) { toast(tr(e.message)); on = !!o.on; ofSw.checked = on; } };
+  const store = async (msg = L("Saved")) => { try { offData = await api("api/offsite", { method: "PUT", body: body() }); offEdit = false; drawOffsite(); drawOptSums(); toast(msg); } catch (e) { toast(tr(e.message)); on = set ? !!o.on : offEdit; ofSw.checked = on; } };      // as it stood: a first setup that was refused is still to be switched on
   const ofSw = box.querySelector("[data-ofon]");
   ofSw.onchange = async () => {
     const want = ofSw.checked; if (want === on) return;
