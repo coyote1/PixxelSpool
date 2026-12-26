@@ -73,4 +73,16 @@ if got is not None:
     ok("while the wheels turn the notes stay as they are", got.get("waits"), got)
     ok("a time that is over needs no other note", got.get("one"), got)
     ok("another height comes in one movement", got.get("moves"), got)
+
+# a window with a search and the keyboard: what is found stood behind the button
+got = js("found", """
+var stuck = () => 60, foot = 100, at = { type: "", getBoundingClientRect: () => ({ top: 200, bottom: 240 }) }, b, box = { scrollTop: 0, getBoundingClientRect: () => ({ top: 0, bottom: 360 }) }, r;
+var go = (type) => { at.type = type; box.scrollTop = 0; b = box.getBoundingClientRect(); r = at.getBoundingClientRect(); const head = 60;
+""" + part("js/dialogs.js", "    const low = r.bottom + 12", "  };\n  const soon = ") + """
+  return 200 - box.scrollTop; };
+out.search = go("search"); out.text = go("text");
+""")
+if got is not None:
+    ok("the search stands right under the title", 50 <= (got.get("search") or 0) <= 64, got)
+    ok("any other field stays where it can be seen", got.get("text") == 200, got)
 done()
