@@ -20,7 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import auth, bambu, creditbook, db, host, insights, jsonfile, live, logic, offsite, queries, scales, scanning, settings, stats, zips
+from .. import auth, bambu, brands, creditbook, db, host, insights, jsonfile, live, logic, offsite, queries, scales, scanning, settings, stats, zips
 from ..live import broadcast, printers
 from ..web import Body, Router, to_json
 from . import audit, machines, scans, signin
@@ -364,6 +364,8 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
                 if settings.load().get("lan_control") and signin.password_needed() and not auth.enabled():
                     settings.save({"lan_control": False})       # no printer control without a password from a backup
             db.init()
+            with db.session() as conn:      # a backup of an older version: its standard prices as after an update (main.startup)
+                brands.fill_shop_prices(conn)
             _check_restored()
             with db.session() as conn:      # ids of prints are never given out twice, and no print shows the picture of another
                 ids, _ = stats.print_ids(conn)
