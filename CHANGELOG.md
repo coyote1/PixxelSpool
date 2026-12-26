@@ -81,7 +81,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **One set of symbols:** the same thing has the same symbol everywhere, all drawn alike. Weighing, an empty spool, backup and remote access have clearer ones.
 - **Humidity limit of the AMS:** the field explains itself. Empty means the loaded material decides.
 - **Four printers and more:** folded printer cards are compact now: progress, time left and all spools in a few lines, so all of them fit on the screen.
-- **Advanced control explained anew:** what you gain without the cloud and what changes, at a glance, in the setup assistant and in the options.
+- **Advanced control explained anew:** what you gain without the cloud and what changes, at a glance, in the setup assistant, in the options and once after the update.
 - **A printer that is switched off** is “Not reachable” now instead of an error: with the time it was last seen, two hints on what to check and a button “Connect again”.
 - **After an update** pages open on other devices load the new version by themselves as soon as nobody is in the middle of something there.
 

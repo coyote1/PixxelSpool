@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from filament_tool.news import FACTS, NEWS, _day  # noqa: E402
 
 STATIC = ROOT / "filament_tool/static"
-FIELDS = {"id", "support", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines", "year", "ask", "yes", "no"}
+FIELDS = {"id", "support", "version", "release", "title", "text", "tiles", "button", "who", "came_from", "start", "end", "hosts", "models", "needs", "once", "scene", "lines", "year", "ask", "yes", "no", "adv"}
 TILE = {"icon", "title", "tag", "text", "more", "go", "site", "size", "needs", "below", "pic", "maker", "need", "demo", "idea"}
 DEMOS = {"tap", "live3d", "push", "plan", "quick", "pair", "clock"}      # the examples (NEWS_DEMOS); one whose file is not there has no button
 HOSTS = {"haapp", "docker", "pi", "windows", "mac", "desktop"}

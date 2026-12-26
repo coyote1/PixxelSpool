@@ -445,6 +445,7 @@ async function newsWindow(r, seen, at = null) {
     if (seen) setPref("seenVersion", r.version);
     return refresh();
   }
+  if (n.adv) return advPitch(n, seen);
   if (!tiles.length && !n.release && !r.notes)      // a short note
     v = await ask(esc(L(n.text || "")), { ...opt, block: false, html: true, title: L(n.title || ""), extra: b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [] });
   else {

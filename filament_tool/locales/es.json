@@ -5253,5 +5253,9 @@
  "Hold it a little longer.": "Mantenlo pulsado un poco más.",
  "Answered. The print starts at the time you set.": "Respondido. La impresión empieza a la hora fijada.",
  "Answered. The message is gone, and PixxelSpool knows that the spool is back.": "Respondido. El aviso desaparece y PixxelSpool sabe que la bobina ha vuelto.",
- "Show another message": "Mostrar otro aviso"
+ "Show another message": "Mostrar otro aviso",
+ "Your printer, without detours": "Tu impresora, sin rodeos",
+ "With advanced control PixxelSpool can do almost everything you know from Bambu Handy. And quite a bit more.": "Con el control avanzado, PixxelSpool hace casi todo lo que conoces de Bambu Handy. Y bastante más.",
+ "And all this stays": "Y todo esto se queda",
+ "The printer then runs without Bambu Cloud and Bambu Handy. You can switch back at any time.": "La impresora funciona entonces sin Bambu Cloud ni Bambu Handy. Puedes volver atrás cuando quieras."
 }

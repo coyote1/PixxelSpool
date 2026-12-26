@@ -61,6 +61,20 @@ function advWizBody() {
     ${advChangesHtml()}
     ${SET().lan_control === true ? advOnLine() : `<div class="actions advact"><button type="button" class="primary" data-advguide>${esc(L("Show me how"))}</button></div>`}`;
 }
+// After an update, once, for whoever has not turned it on (news.py, "adv"): the same gains, what stays as it is, and in one line
+// what it costs. The guide behind the button names all of it
+const advKeeps = () => [L("Camera"), L("Live in 3D"), L("Notifications"), L("Timelapses"), L("Print archive"), L("Remote access")];
+async function advPitch(n, seen) {
+  const ring = '<circle class="advr0" r="46"/><circle class="advr1" r="46" pathLength="100"/>', spots = [["again", -122, -34], ["queue", -74, 46], ["ams", -186, 30], ["sofa", 122, -34], ["ha", 74, 46], ["phone", 186, 30]];
+  const pic = `<div class="advhero" aria-hidden="true"><svg viewBox="-230 -92 460 184">${ring}<g class="advprn" transform="translate(-27 -27) scale(2.25)">${ICONS.printer}</g>
+    ${spots.map(([k, x, y], i) => `<g transform="translate(${x} ${y})"><g class="advbub" style="--i:${i}"><circle r="24"/><g transform="translate(-12 -12)">${ADV_PIC[k]}</g></g></g>`).join("")}</svg></div>`;
+  const v = await ask(`${pic}<div class="advpitch"><h3>${esc(L(n.title))}</h3><p class="advlead">${esc(L(n.text))}</p>${advGainsHtml()}
+    <h4 class="advh">${esc(L("And all this stays"))}</h4><ul class="advkeeps">${advKeeps().map((t) => `<li>${icoSvg("tick")}${esc(t)}</li>`).join("")}</ul>
+    <p class="sub">${esc(L("The printer then runs without Bambu Cloud and Bambu Handy. You can switch back at any time."))}</p></div>`,
+    { block: true, noCancel: true, keep: true, cls: "advpitchdlg", ok: L("Show me how"), extra: [{ label: L("Not now"), value: "no" }] });
+  await seen?.();
+  if (v === true) showAdvancedGuide();
+}
 // Options › Advanced control: the same text below the switch; once it is on, folded away
 function drawAdvInfo() {
   const box = $("#advinfo"); if (!box) return;

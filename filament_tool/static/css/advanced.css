@@ -49,3 +49,22 @@
 @keyframes advflash { 0%, 100% { background: transparent; } 30%, 70% { background: color-mix(in srgb, var(--accent) 16%, transparent); } }
 .optrow.advflash { animation: advflash 1.8s ease 2; border-radius: 12px; }
 
+/* once after an update: what it is good for (advPitch) */
+.dlg.askdlg.advpitchdlg { width: min(640px, 100%); padding: 0 0 18px; }
+.advhero { height: clamp(150px, 34vw, 210px); overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; color: #fff;
+  background: radial-gradient(120% 130% at 50% 115%, #3f7dff 0%, rgba(63,125,255,0) 60%), linear-gradient(135deg, #1a1c3a, #35247a 55%, #a2378c); }
+.advhero svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.advhero .advr0 { stroke: rgba(255,255,255,.18); stroke-width: 5; } .advhero .advr1 { stroke: #6fe3a1; stroke-width: 5; stroke-dasharray: 72 100; transform: rotate(-90deg); animation: advring 1.6s cubic-bezier(.2,.7,.2,1) .15s backwards; }
+.advhero .advprn { stroke-width: 1.3; }
+.advbub > circle { fill: rgba(255,255,255,.15); stroke: rgba(255,255,255,.28); stroke-width: 1; }
+.advbub { animation: advpop .5s cubic-bezier(.2,.8,.3,1.15) calc(.35s + var(--i) * 90ms) backwards; }
+@keyframes advring { from { stroke-dasharray: 0 100; } }
+@keyframes advpop { from { opacity: 0; transform: scale(.4); } }
+.calm .advhero * { animation: none; }
+.advpitch { padding: 20px 24px 4px; text-align: center; } .advpitch h3 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+.advpitch .advlead { margin: 8px auto 16px; max-width: 46ch; font-size: 16px; line-height: 1.4; color: var(--quiet); text-wrap: balance; }
+.advpitch .advtiles { text-align: left; } .advpitch > .sub { margin: 14px 0 0; text-align: left; line-height: 1.4; }
+.advkeeps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.advkeeps li { display: flex; align-items: center; gap: 6px; font-size: 14px; } .advkeeps svg { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--good); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.advpitchdlg .actions { padding: 12px 24px 0; }
+@media (max-width: 700px) { .advhero { border-radius: 22px; } .advpitch { padding: 18px 0 2px; } .advpitchdlg .actions { padding: 10px 0 0; } }
