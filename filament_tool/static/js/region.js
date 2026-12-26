@@ -326,12 +326,20 @@ function askColorClash(sp, c, slotId) {
 
 // a second tap while the first one is still at work does nothing
 const onceAtATime = (f) => { let on = false; return async (...a) => { if (on) return; on = true; try { return await f(...a); } finally { on = false; } }; };
+// why a request failed (d: the JSON of the answer). Without a text of the server's own there is only the browser's English
+// one, and over HTTP/2 (Tailscale, Home Assistant from outside) not even that: the message stayed empty
+function failText(res, d) {
+  const t = d.error || d.detail || "";
+  if (t && t !== "Internal Server Error") return tr(t);
+  if (res.status === 413) return L("File too large");
+  return res.status >= 502 && res.status <= 504 ? L("PixxelSpool is not reachable. Is it running, and is this device in the same network?") : L("Something went wrong, the log says more");
+}
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined }).catch((e) => { throw e.name === "AbortError" ? e : Object.assign(new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")), { api: true }); });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }   // signed out: stop here, the page reloads after sign-in
-  if (!res.ok) throw Object.assign(new Error(tr(data.error || data.detail || res.statusText)), { code: data.code, api: true });
+  if (!res.ok) throw Object.assign(new Error(failText(res, data)), { code: data.code, api: true });
   return data;
 }
 // a tap whose request failed and that says nothing itself: the reason, or it would look as if the tap was not noticed.

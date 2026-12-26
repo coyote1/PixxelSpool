@@ -222,7 +222,7 @@ async function postFile(url, file) {
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }
   // without an answer of PixxelSpool's (e.g. the upload broke off on the way): never an empty message
-  if (!res.ok) throw new Error(tr(data.error || data.detail || (res.status === 413 ? "File too large" : "") || res.statusText || L("Upload failed")));
+  if (!res.ok) throw new Error(failText(res, data));
   return data;
 }
 // Analyse a 3MF on the server: upload with progress, then the analysis runs as a job with progress.
@@ -254,7 +254,7 @@ function analyze3mf(file, onProg = () => {}, ctl = {}) {
     xhr.onload = () => {
       let d = {}; try { d = JSON.parse(xhr.responseText); } catch (e) { /* not JSON */ }
       if (xhr.status === 401 && d.login) { showLogin(); return; }
-      if (xhr.status >= 300) return fail(d.error || d.detail || xhr.statusText);
+      if (xhr.status >= 300) return fail(failText(xhr, d));
       jid = d.id; onProg("analyze", 0); poll();
     };
     onProg("upload", 0);
