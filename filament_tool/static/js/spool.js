@@ -395,7 +395,13 @@ async function spoolAction(s, act, sure = false) {
       show();
       dlg.querySelectorAll("[data-scaletake]").forEach((b) => {
         let d = scaleOf(b.dataset.scaletake);
-        const draw = () => { const ok = d?.online && d.on && d.steady && d.grams > 0; b.hidden = !d?.on; b.disabled = !ok; b.innerHTML = `${icon("pixxelscale")}<span>${esc(d?.name || "")}</span><b>${ok ? (WUNIT() === "oz" ? scaleKg(d, scaleAll(d)) : fmtW(scaleAll(d))) : "…"}</b>`; };
+        b.innerHTML = `${icon("pixxelscale")}<span></span><b></b>`;
+        // the weight runs in, and can be taken once it is steady
+        const text = (g) => g < 1 ? "…" : WUNIT() === "oz" && d ? scaleKg(d, g) : fmtW(Math.round(g)), num = b.lastElementChild;
+        const draw = () => {
+          const ok = d?.online && d.on && d.steady && d.grams > 0, g = d?.online && d.on && d.grams > 0 ? ok ? scaleAll(d) : d.grams : 0; b.hidden = !d?.on; b.disabled = !ok;
+          b.children[1].textContent = d?.name || ""; if (g !== num._to) runNumber(num, g ? num._at ?? 0 : 0, num._to = g, text);
+        };
         const stop = scaleWatch(b.dataset.scaletake, (x) => { d = x; draw(); }); draw(); pr.then(stop);
         b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const f = dlg.querySelector("#dlginput"); f.value = inW(scaleAll(d)); f.focus(); };
       });
@@ -468,7 +474,7 @@ async function spoolAction(s, act, sure = false) {
         if (b) b.onclick = async () => showSpool(
           await api(`api/spools/${res.successor.id}/move`, { method: "POST", body: { slot_id: res.freed_slot } }), null, T("promoted"));
       };
-      panel = { kind: "spool", spool: res.spool, msg, after }; render();
+      showSpool(res.spool, null, msg, "", after);
       return;
     }
     if (act === "return" && s.needs_return) {      // several came out of the AMS: straight on to the next one, as when unpacking a delivery
@@ -491,7 +497,7 @@ async function openSpool(id) {
   try { const s = await api(`api/spools/${id}`); if (no === spoolAsked && view === on && (!panel || panel === was)) showSpool(s); }
   catch (e) { if (no === spoolAsked) toast(tr(e.message)); }
 }
-function showSpool(spool, tag = null, msg = "", note = "") { spoolAsked++; panel = { kind: "spool", spool, tag, msg, note }; render(); revealPanel(); }
+function showSpool(spool, tag = null, msg = "", note = "", after = null) { spoolAsked++; panel = { kind: "spool", spool, tag, msg, note, after }; render(); revealPanel(); }
 // the spool info sits at the top of the left column: bring it into view when the column was scrolled down
 // (Mac: the column scrolls on its own; touch with two columns: it moves with the page)
 function revealPanel() {

@@ -4962,9 +4962,7 @@
  "Workshop": "Atelier",
  "You find it in the options under “Devices and connections”.": "Tu le trouves dans les options, sous « Appareils et connexions ».",
  "Add new spool": "Ajouter une nouvelle bobine",
- "Is the sticker on a new spool now?": "L’autocollant est-il sur une nouvelle bobine ?",
  "New spool added, the sticker is on it now. Slot: <b>{0}</b>.": "Nouvelle bobine ajoutée, l’autocollant lui appartient maintenant. Emplacement : <b>{0}</b>.",
- "The NFC sticker moves to this spool. The old spool #{0} is kept as empty, with its history.": "L’autocollant NFC passe sur cette bobine. L’ancienne bobine #{0} reste enregistrée comme vide, avec son historique.",
  "This NFC sticker belongs to an empty spool: {0}. Finish the old spool and add a new one?": "Cet autocollant NFC appartient à une bobine vide : {0}. Clôturer l’ancienne bobine et en ajouter une nouvelle ?",
  "This spool is not empty": "Cette bobine n’est pas vide",
  "This sticker belongs to another spool by now": "Cet autocollant appartient désormais à une autre bobine",
@@ -5149,8 +5147,6 @@
  "Hold your phone to it": "Approche ton téléphone",
  "The page of this spool opens. You see what is left and can assign it to the AMS right away.": "La page de cette bobine s’ouvre. Tu vois ce qu’il reste et tu peux l’attribuer à l’AMS tout de suite.",
  "Place the spool on the reader once. It writes the link for your phone onto the sticker.": "Pose la bobine une fois sur le lecteur. Il écrit sur l’autocollant le lien pour ton téléphone.",
- "Spool empty? Keep the sticker": "Bobine vide ? Garde l’autocollant",
- "Mark the spool as empty, stick its sticker on the new one and scan it. PixxelSpool asks briefly and adds the new spool in the same color.": "Marque la bobine comme vide, colle son autocollant sur la nouvelle et scanne-le. PixxelSpool demande confirmation et ajoute la nouvelle bobine dans la même couleur.",
  "Example, nothing is saved": "Exemple, rien n’est enregistré",
  "Sky blue": "Bleu ciel",
  "The filament has run out": "Plus de filament",
@@ -5165,5 +5161,12 @@
  "It stops and asks, and you answer with a tap in PixxelSpool.": "Elle s’arrête et demande, tu réponds d’un geste dans PixxelSpool.",
  "Switch on a new reader, scale or pixel clock, and a card appears to connect it. PixxelSpool only looks while it is open.": "Quand tu allumes un nouveau lecteur, une balance ou une horloge à pixels, une carte apparaît pour le connecter. PixxelSpool ne cherche que lorsqu’il est ouvert.",
  "Start animation": "Animation de démarrage",
- "Off: the logo stands still and the page appears without waiting.": "Désactivée : le logo reste immobile et la page apparaît sans attendre."
+ "Off: the logo stands still and the page appears without waiting.": "Désactivée : le logo reste immobile et la page apparaît sans attendre.",
+ "Spool empty? The sticker stays on": "Bobine vide ? L’autocollant reste dessus",
+ "Mark the spool as empty, put a refill on it and scan the sticker. PixxelSpool asks briefly and adds the refill as a new spool, with the color already chosen.": "Marque la bobine comme vide, mets une recharge dessus et scanne l’autocollant. PixxelSpool demande confirmation et ajoute la recharge comme nouvelle bobine, la couleur est déjà choisie.",
+ "This spool is empty.": "Cette bobine est vide.",
+ "Put a refill on it and scan the sticker again. PixxelSpool then adds it as a new spool.": "Mets une recharge dessus et scanne à nouveau l’autocollant. PixxelSpool l’ajoute alors comme nouvelle bobine.",
+ "Is there new filament on it?": "Y a-t-il du nouveau filament dessus ?",
+ "Refill is on: scan the sticker": "Recharge en place : scanner l’autocollant",
+ "The NFC sticker belongs to this spool from now on. The old spool #{0} is kept as empty, with its history.": "L’autocollant NFC appartient désormais à cette bobine. L’ancienne bobine #{0} reste enregistrée comme vide, avec son historique."
 }

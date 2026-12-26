@@ -65,16 +65,16 @@ function stickScanned(r) {
   if (r.spool) showSpool(r.spool);
   return true;
 }
-// The sticker of an empty spool was read: it may be on a new one by now. Yes: the window "Add spool manually", filled in with the
+// The sticker of an empty spool was read: there may be a refill on that spool by now, or the sticker is on another one. Yes: the window "Add spool manually", filled in with the
 // same color; only when that one is added, the old one is done and the sticker moves over (api/spools.py, add_manual)
 let restick = null;      // the question on the screen: { id: the old spool, win }
 const emptySpool = (s) => s.status === "empty" || usedUp(s);
+const askRefilled = (s) => ask(L("This NFC sticker belongs to an empty spool: {0}. Finish the old spool and add a new one?", `${s.line} ${cname(s)} #${s.no ?? s.id}`),
+  { title: L("Is there new filament on it?"), ok: L("Add new spool"), cancel: L("No") });
 async function askRestick(s, uid) {
   if (!uid || !emptySpool(s) || restick?.id === s.id) return;
   restick?.win.close();
-  const answer = ask(L("This NFC sticker belongs to an empty spool: {0}. Finish the old spool and add a new one?", `${s.line} ${cname(s)} #${s.id}`),
-    { title: L("Is the sticker on a new spool now?"), ok: L("Add new spool"), cancel: L("No") });
-  const me = restick = { id: s.id, win: winTop()._win }, yes = await answer;
+  const answer = askRefilled(s), me = restick = { id: s.id, win: winTop()._win }, yes = await answer;
   if (restick === me) restick = null;
   if (!yes) return;
   closeSpoolPage(); manOpen(s, { uid, from: s.id });
