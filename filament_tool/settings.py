@@ -443,6 +443,8 @@ def restore(blob: bytes) -> None:
     data = check(blob)
     with _lock:
         data["counted"] = " ".join(dict.fromkeys(f"{data.get('counted') or ''} {load()['counted']}".split()))      # not counted again after it
+        told = (data.get("count_installs"), load()["count_installs"])      # a no stays a no, whichever of the two it is in; None is no answer
+        data["count_installs"] = None if told == (None, None) else False not in told
         _store(data, keep=False)
 
 

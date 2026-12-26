@@ -1,5 +1,6 @@
 """Counting installations: once per version and never twice, only after it was told and not after a no, and nothing is sent along."""
 import http.server
+import json
 import os
 import threading
 
@@ -93,6 +94,15 @@ ok("what's new comes first", due(since="1.4.1-beta.3") == "1.5.0-beta.1", due(si
 ok("not on a new installation", due(first_version="1.5.0-beta.1") is None, due(first_version="1.5.0-beta.1"))
 ok("not once it was answered", due(facts={"counting"}) is None and "counting" in system._news_facts()["facts"], system._news_facts()["facts"])
 ok("None in a backup is no answer, a no stays one", settings.simple({"count_installs": None}) == {} and settings.simple({"count_installs": False}) == {"count_installs": False})
+
+# a backup is put back: a no is not lost, and a backup from before the question does not ask again
+before = settings.load()["count_installs"]
+for here, saved, then in ((False, True, False), (True, False, False), (False, None, False), (True, None, True), (True, True, True)):
+    settings.save({"count_installs": here})
+    old = {k: v for k, v in settings.load().items() if k != "count_installs"} | ({} if saved is None else {"count_installs": saved})
+    settings.restore(json.dumps(old).encode())
+    ok(f"backup: {here} here, {saved} in it", settings.load()["count_installs"] is then, settings.load()["count_installs"])
+settings.save({"count_installs": before})
 
 # an answer that takes its time holds up nothing: the look around goes on at once
 slow, begun = threading.Event(), threading.Event()
