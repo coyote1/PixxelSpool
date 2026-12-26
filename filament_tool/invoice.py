@@ -338,8 +338,12 @@ def _positions(text: str, out: dict) -> dict:
     if not rows or abs(goods - _amount(net.group(1))) > 0.05:          # not this layout after all
         return out
     f = out["total"] / goods if goods else 1
-    out["items"] = [{"name": r["name"], "qty": r["qty"], "total": round(r["net"] * f, 2)} for r in rows if not r["ship"]][:100]
-    out["shipping"] = round(sum(r["net"] for r in rows if r["ship"]) * f, 2)
+    for r in rows:
+        r["total"] = round(r["net"] * f, 2)
+    big = max(rows, key=lambda r: r["total"])       # cents lost by rounding each line go on the biggest one
+    big["total"] = round(big["total"] + out["total"] - sum(r["total"] for r in rows), 2)
+    out["items"] = [{"name": r["name"], "qty": r["qty"], "total": r["total"]} for r in rows if not r["ship"]][:100]
+    out["shipping"] = round(sum(r["total"] for r in rows if r["ship"]), 2)
     return out
 
 
