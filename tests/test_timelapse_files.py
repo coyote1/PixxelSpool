@@ -1,6 +1,7 @@
 """Timelapses of a printer whose files are cut off or damaged, and one deleted while it is being played (Windows does not
 delete an open file)."""
 import ftplib
+import re
 import time
 from pathlib import Path
 import av
@@ -80,4 +81,7 @@ ok("deleted while it is played: done, not an error", r.status_code == 200, r.tex
 ok("gone on the printer and in the list", len(card) == 1 and not any("good" in n for n in names), (list(card), names))
 c.get("/api/timelapse?fresh=0")
 ok("the file goes when it is free again", not here.exists())
+css = (Path(timelapse.__file__).parent / "static" / "css" / "timelapse.css").read_text(encoding="utf-8")
+ok("the message and the button on the black stage do not take the dark letters of the light theme", ".lapload.bad .lapmsg { color: #" in css
+   and re.search(r"\.lapload button[^{]*\{ color: #[^}]*background: ", css))
 done()
