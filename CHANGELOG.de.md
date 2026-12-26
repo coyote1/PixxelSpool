@@ -124,6 +124,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Home Assistant:** Ein Schalter oder Sensor, dessen Name nur eine Zahl ist, legt Klima, Steckdosen und Zähler nicht mehr lahm.
 - **Virtueller Drucker:** Eine beschädigt angekommene Datei kommt nicht mehr in die Warteschlange.
 - **Zwei Geräte gleichzeitig:** Was du auf dem einen änderst, überschreibt nicht mehr, was auf dem anderen gespeichert wurde: beim Tauschen und Aufräumen, bei Lagern, Bestellungen, Einkäufen, Reklamationen, Lieferanten, eigenen Marken, Tags, Ersatzteilen, Verbrauch, Sensoren und Steckdosen.
+- **Offene Seiten bleiben aktuell:** Die Farbkarte zählt Bestand und Fehlmenge neu, und von Hand eingetragene Mengen, gelöschte Drucke, Trocknen und Preis einer Rolle erscheinen sofort auf allen Geräten.
 - **Rollen von Hand verschieben:** Wird eine Rolle inzwischen auf einem anderen Gerät bewegt, entfällt der geplante Tausch mit ihr, und PixxelSpool sagt es. Bisher konnte die andere Rolle in der Reserve landen.
 - **Aufräumen:** Eine Spule, die schon in der Reserve liegt, hält „Geleert“ nicht mehr für alle anderen auf.
 - **Lager und Spoolman:** Werden Plätze umbenannt, während eine Rolle im AMS ist, landet sie danach nicht mehr im falschen Lager. Aufräumen kommt mit einer Farbe in zwei Lagern zurecht, und kaputte Antworten von Spoolman enden nicht mehr in einem Fehler.

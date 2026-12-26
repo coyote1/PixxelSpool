@@ -8,7 +8,7 @@ async function syncPanelSpool() {
   if (panel !== p) return;
   const s = await r.json().catch(() => null); if (!s || panel !== p || !mine()) return;
   if (!r.ok) { if (s.error === "Spool not found") { panel = null; render(); highlight(null); } return; }
-  const keys = ["slot_id", "status", "ams_slot", "printer_id", "price", "remain_pct", "updated_at", "opened_at", "received_at", "note", "container", "ams_auto", "is_refill"];
+  const keys = ["slot_id", "status", "ams_slot", "printer_id", "price", "remain_pct", "updated_at", "opened_at", "received_at", "note", "container", "ams_auto", "is_refill", "dried_at", "dryer_until"];
   // how many of its color there are: the card was drawn before the storage was loaded anew
   if (keys.every((k) => JSON.stringify(s[k] ?? null) === JSON.stringify(p.spool[k] ?? null)) && p.ofColor === spoolsOf(p.spool.product_id).length) return;
   const el = $("#panel"), typing = el?.contains(document.activeElement) && document.activeElement.matches("input, textarea, select");
@@ -43,12 +43,12 @@ async function refresh() {
   drawJob(); checkFit();
   drawProject(); if (imgPts.length) drawImgPick(); if (tmf) drawTmf();
   const firstToo = !insights;
-  loadInsights().then((ok) => { if (!ok) return; drawInsights(); drawProject(); if (firstToo) drawBulk(); });
+  loadInsights().then((ok) => { if (!ok) return; drawInsights(); drawProject(); if (firstToo) drawBulk(); if (view === "catalog") drawCatalog(); drawCatSheet(true); });      // what is on the list or on the way comes with them
   loadPrinter(); loadClimate(); drawClimWarn();
   if (haSensors === null && overview.ha?.status === "connected") loadSensors();
   setBell(overview.notices);
   drawStorage(); drawStats(); drawReturns(); drawToday(); drawAms(); setReader(overview.reader); setHa(overview.ha); drawLog(); loadReorg(); wizSync();
-  if (view === "catalog") orSay(loadCatalog());
+  if (view === "catalog" || catSheet && !catSheet.info) orSay(loadCatalog());
   syncPanelSpool(); pageLoad();
   if ($("#usedtool")?.classList.contains("open")) loadUsedUp();   // a spool put back leaves the used-up list right away
   let resume = null;

@@ -124,6 +124,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Home Assistant:** a switch or sensor whose name is only a number no longer brings climate, plugs and meters to a halt.
 - **Virtual printer:** a file that arrives damaged no longer goes into the print queue.
 - **Two devices at once:** what you change on one no longer overwrites what was saved on the other: when swapping and tidying up, for storages, orders, purchases, complaints, suppliers, own lines, tags, spare parts, usage, sensors and plugs.
+- **Open pages stay up to date:** the color card counts what is there and what is missing anew, and amounts entered by hand, deleted prints, drying and the price of a spool show up on all devices at once.
 - **Moving spools by hand:** when a spool is moved on another device meanwhile, a planned swap with it is dropped and you are told. Before, the other spool could end up in the reserve.
 - **Tidying:** a spool that already lies in the reserve no longer stops “Emptied” for all the others.
 - **Storage and Spoolman:** renaming slots while a spool is in the AMS no longer sends it back to another storage, tidying up copes with a color in two storages, and broken answers of Spoolman no longer end in an error.

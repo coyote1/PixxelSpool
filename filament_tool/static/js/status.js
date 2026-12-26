@@ -42,7 +42,7 @@ const useTimer = setInterval(async () => {
 // the card of one color (from a label, a spool or a print): stock, minimum, your spools, shopping list
 async function openColor(pid) {
   try {
-    if (!catalogData) catalogData = await api("api/catalog");
+    const old = !!catalogData; if (!old) catalogData = await api("api/catalog");
     let p = catalogData.flatMap((l) => l.products).find((x) => x.id === pid);
     if (!p) {   // other brands are not in the Colors view: build the card from the product list
       const q = (await api("api/products")).find((x) => x.id === pid);
@@ -50,6 +50,7 @@ async function openColor(pid) {
     }
     if (!p) return toast(L("This color doesn't exist any more."));
     openCatSheet(pid, p);
+    if (old) loadCatalog().catch(() => {});      // counted when the page "Colors" was last looked at: the card follows at once
   } catch (e) { toast(tr(e.message)); }
 }
 function showDryList() {   // #191: the list "Drying recommended" in the storage view, opened

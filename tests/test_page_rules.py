@@ -48,7 +48,7 @@ var rest = async () => { for (let i = 0; i < 20; i++) await null; };
   const two = [tidyPut(1, true), tidyPut(1, true)]; waits.forEach((yes) => yes({})); await Promise.all(two); out.placed = TIDY.placed.join();
   waits = []; const late = tidyPut(2); TIDY = null; waits[0]({}); await late; out.ended = "quiet";
   // two sensors of the room, the second one chosen before the first is saved
-  var stored = {}, saves = [], saveSettings = (patch) => new Promise((yes) => saves.push(() => { Object.assign(stored, patch); yes(true); }));
+  var stored = {}, saves = [], saveSettings = (patch) => new Promise((yes) => saves.push(() => { for (const [k, v] of Object.entries(patch.into || {})) stored[k] = { ...stored[k], ...v }; Object.assign(stored, { ...patch, into: undefined }); yes(true); }));
   SET = () => stored;
   {
 %(into)s
@@ -83,7 +83,7 @@ var rest = async () => { for (let i = 0; i < 20; i++) await null; };
 mute = re.search(r"^  let muting = .*?^  \}\)\);$", (JS / "clock.js").read_text(encoding="utf-8"), re.M | re.S)
 every = [m for ms in LIMITS.values() for m in ms]
 climate = (JS / "climate.js").read_text(encoding="utf-8")
-into = re.search(r"^let intoTurn = .*?^\}\)\);$", (JS / "looks.js").read_text(encoding="utf-8"), re.M | re.S)
+into = re.search(r"^let intoTurn = .*?\)\)\);$", (JS / "looks.js").read_text(encoding="utf-8"), re.M | re.S)
 code = CODE % {"into": into.group(0) if into else "const saveInto = (key, id, value) => saveSettings({ [key]: { ...SET()[key], [id]: value } });",
                "mute": mute.group(0) if mute else "const mute = (s) => save({ mute: [...cfg.mute, s.dataset.snd] });", "first": re.search(r"let lastClimWarn = (.*?);", climate).group(1), "materials": json.dumps(every), "play": play.replace("encodeURIComponent(p.id)", "1"),
                "functions": "\n".join(function(*f) for f in (("ams.js", "amsHumLimit"), ("orders.js", "shareList"), ("climate.js", "drawClimWarn"), ("tidy.js", "tidyPut"), ("queueup.js", "qupRun"), ("printersettings.js", "saveVp")))}

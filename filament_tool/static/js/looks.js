@@ -265,10 +265,7 @@ async function saveSettings(patch) {
   try { overview.settings = await api("api/settings", { method: "PUT", body: patch }); applyLang(); drawStorage(); fillSettings(); toast(L("Saved")); return true; }
   catch (e) { toast(e.message); fillSettings(); return false; }   // switches that flipped before the save show the stored value again
 }
-// one entry of a group (a sensor of Home Assistant, a hint of "Today") into what is stored now, "" or undefined takes it out. One after
-// the other: a second choice made while the first is still being saved would take it back
+// one entry of a group (a sensor of Home Assistant, a hint of "Today"), "" or undefined takes it out. Only this entry is sent, the
+// server puts it into what is stored then: the others may have been changed on another device. One after the other: the last one counts
 let intoTurn = Promise.resolve();
-const saveInto = (key, id, value) => (intoTurn = intoTurn.catch(() => {}).then(() => {
-  const all = { ...SET()[key] }; if (value === undefined || value === "") delete all[id]; else all[id] = value;
-  return saveSettings({ [key]: all });
-}));
+const saveInto = (key, id, value) => (intoTurn = intoTurn.catch(() => {}).then(() => saveSettings({ into: { [key]: { [id]: value === "" ? null : value ?? null } } })));

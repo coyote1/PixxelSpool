@@ -5,21 +5,22 @@ const isBelow = (p) => wantOf(p) > 0 && p.owned < wantOf(p);
 const minCount = (p) => `<span class="minc${isBelow(p) ? " low" : ""}" title="${esc(L("{0} of {1} in stock", p.owned, wantOf(p)))}">${p.owned} / ${wantOf(p)}</span>`;
 // tapping a color: a card with stock and minimum (changed right there), your spools (tap = show in storage), shop and list
 let catSheet = null;
-function drawCatSheet() {
-  catSheet?.el.querySelector(".dlg")?.classList.add("detsheet");
+function drawCatSheet(live = false) {      // live: something changed meanwhile, redrawn only when it is to be seen here
+  const d = catSheet?.el.querySelector(".dlg"); d?.classList.add("detsheet");
+  if (d && !live) d._html = null;
   return drawCatSheetNew();
 }
 // the color card: head, "+N to the shopping list" (or the list entry), stock and minimum as tiles, your spools as a list
 function drawCatSheetNew() {
   const c = catSheet; if (!c || c.info) return;
-  const p = catalogData?.flatMap((l) => l.products).find((x) => x.id === c.pid) || c.p; c.p = p;
+  const p = catalogData?.flatMap((l) => l.products).find((x) => x.id === c.pid) || { ...c.p, owned: spoolsOf(c.pid).length }; c.p = p;      // other brands: not in there
   const sps = spoolsOf(p.id), want = wantOf(p), own = minStock(p.id), below = isBelow(p);
   const nt = openOf(p.id), need = needOf(p), ordN = orderedOf(p.id), li = lineOf(p)?.info;
   const where = (s) => s.ams_slot ? amsWhere(s) : s.slot_id ?? "–";
   const more = [li ? `<button data-cs="lineinfo">${esc(L("About {0}", p.line))}</button>` : ""];
   const main = nt || p.discontinued ? [] : [`<button class="primary" data-cs="add">${esc(L("+{0} to the shopping list", need))}</button>`];
   const shopRow = p.discontinued ? "" : `<a class="drow tap" href="${shopUrl(p)}" target="_blank" rel="noopener"><dt>${L("Shop")}</dt><dd>${esc(p.brand || "Bambu Lab")}${CHEV}</dd></a>`;
-  c.el.querySelector(".dlg").innerHTML = `${WINX()}
+  setHtml(c.el.querySelector(".dlg"), `${WINX()}
     ${detHead(sw(p, "lg"), esc(cname(p)), `${esc(p.line)}${p.bambu_no ? " · " + esc(p.bambu_no) : ""}`, main.length ? [] : more)}
     ${p.discontinued ? `<p class="sub discmark">${L("Bambu Lab no longer sells this color.")}</p>` : p.sold_as ? `<p class="sub soldnote">${soldIcon(p)} ${esc(soldText(p))}</p>` : ""}
     ${main.length ? detMain(main, more) : ""}
@@ -33,7 +34,7 @@ function drawCatSheetNew() {
       : `<p class="sub">${L(p.owned ? "In use or in the AMS." : "Not in your storage.")}</p>`}
     ${detList([li?.uvp != null && !euroOnly() ? detRow(L("Price"), esc(li.uvp_refill != null ? L("RRP {0}, refill {1}", eur(li.uvp), eur(li.uvp_refill)) : L("RRP {0}", eur(li.uvp)))) : "", shopRow,
       detRow(L("Color sample"), esc(L("NFC sticker")), { mark: "chev", attr: 'data-cs="stick"' })])}
-    <p class="sub csmail"><a class="catmail" href="mailto:contact@pixxelhoff.com" data-pid="${p.id}">${L("Something wrong with this color? Let us know")}</a></p>`;
+    <p class="sub csmail"><a class="catmail" href="mailto:contact@pixxelhoff.com" data-pid="${p.id}">${L("Something wrong with this color? Let us know")}</a></p>`);
 }
 async function catSheetAct(b) {
   const c = catSheet; if (!c) return;      // a second tap while the window goes
