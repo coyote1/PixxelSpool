@@ -269,6 +269,8 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
     if payload["printer"] not in printers:
         raise logic.InventoryError("Printer is not connected")
     t = control.ctl_printer(payload)
+    if planned.module(t.pid):       # laser or cutting module
+        raise logic.InventoryError(planned.MODULE)
     cfg = bambu.get(t.pid) or {}
     if not _model_fits(m.get("model"), cfg):
         raise logic.InventoryError("Sliced for another printer model")
@@ -342,6 +344,8 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             raise logic.InventoryError(_noz_why(m))
         if _inside(t, picked.values()) != inside:       # … or a spool
             raise logic.InventoryError(planned.NO_MATCH)
+        if planned.module(t.pid):
+            raise logic.InventoryError(planned.MODULE)
         if plan and (why := planned.not_now(plan)):
             raise logic.InventoryError(why)
         if payload.get("queue") not in (None, ""):         # started from the print queue: one copy of it done

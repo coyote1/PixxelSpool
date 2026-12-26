@@ -1,7 +1,7 @@
 """A planned print while the laser or cutting module sits on the toolhead (H2 series): it waits, and starts once the module is off
 and somebody has said that the build plate is empty."""
 from helper import Queue, done, notes, ok, refused
-from filament_tool import planned, planned_check
+from filament_tool import planned, planned_check, printerfiles
 from filament_tool.api import printfiles
 
 rig = Queue()
@@ -108,4 +108,16 @@ q = rig.add()
 ok("next in the queue: ready", rig.entry(q)["ready"] == "p2", rig.entry(q))
 module(True)
 ok("not with the module on", not rig.entry(q).get("ready") and refused(rig.queue.start_next, "p2") and not rig.sent, rig.entry(q))
+# by hand it does not start either, as with the button at the printer
+q = fresh()
+hand = lambda: printfiles.send_print(rig.file, {"printer": "p2", "plate": 1, "slots": {"1": 0}, "queue": q})
+module(True, 400)
+ok("started from the window with the module on: refused", refused(hand) and not rig.sent and row(q)[0], rig.sent)
+module(False)
+upload = printerfiles.upload_print_file
+printerfiles.upload_print_file = lambda *a, **k: module(True) or "/cache/x.gcode.3mf"
+ok("put on while the file was sent: refused", refused(hand) and not rig.sent and row(q)[0], rig.sent)
+printerfiles.upload_print_file = upload
+module(False)
+ok("off: it starts", hand() == {"ok": True} and len(rig.sent) == 1, rig.sent)
 done()
