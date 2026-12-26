@@ -17,7 +17,7 @@ const v3dDetail = () => {
 };
 function viewer3d(box, { film = false } = {}) {
   box.innerHTML = `<div class="v3d"><canvas tabindex="0" role="img" aria-label="${esc(L("3D view: drag to turn, scroll or pinch to zoom."))}"></canvas><p class="v3dmsg sub"></p></div>
-    <div class="v3dbar" hidden><input type="range" min="1" step="1" aria-label="${esc(L("Layer"))}"><span class="sub"></span><button type="button" class="small v3dnow" hidden>${esc(L("Back to live"))}</button></div>
+    <div class="v3dbar" hidden><input type="range" min="1" step="1" aria-label="${esc(L("Layer"))}"><span class="sub">&nbsp;</span><button type="button" class="small v3dnow" hidden>${esc(L("Back to live"))}</button></div>
     <p class="v3dthin sub" role="status" hidden><span></span> <button type="button" class="linkbtn">${esc(L("Show everything"))}</button><small hidden>${esc(L("May stutter on a phone."))}</small></p>`;
   const cv = box.querySelector("canvas"), msg = box.querySelector(".v3dmsg"), bar = box.querySelector(".v3dbar"), rng = bar.querySelector("input"), lab = bar.querySelector("span");
   const thin = box.querySelector(".v3dthin"), thinBtn = thin.querySelector("button"), thinPhone = thin.querySelector("small");

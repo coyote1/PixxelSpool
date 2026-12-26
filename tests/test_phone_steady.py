@@ -110,4 +110,7 @@ ok("it ends where the strip ends", "el.back.append(el.mark)" in strip and "X.mar
 # the last tile of the orders is a menu, whose smaller padding moved its picture and its text by 4 px
 css = (STATIC / "css" / "printview.css").read_text(encoding="utf-8")
 ok("its text stands in line with the others", re.search(r"\n\.jobtiles \.findbtn \{[^}]*padding-inline: 16px", css))
+
+# Live in 3D: the slider came with the print, the window grew by 47 px and all of it moved up
+ok("the slider has its place from the start", ".live3ddlg .v3dbar[hidden] { display: flex !important; visibility: hidden; }" in css and '<span class="sub">&nbsp;</span>' in (STATIC / "js" / "viewer3d.js").read_text(encoding="utf-8"))
 done()
