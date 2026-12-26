@@ -242,6 +242,7 @@ const KEYBAR = window.CSS?.supports?.("-webkit-touch-callout", "none") && CSS.su
     const wrap = winTop(), at = document.activeElement, box = wrap?.querySelector?.(":scope > .dlg");
     // Safari may have moved the page up for the field already: then nothing of the window is covered, but it is still too tall
     const full = box && v.height > 0 && Math.abs(v.scale - 1) < .01 ? wrap.offsetHeight : 0;
+    document.body.classList.toggle("keysup", !box && winField(at) && at.tagName !== "SELECT" && innerHeight - v.height >= 120 && Math.abs(v.scale - 1) < .01);
     root.classList.toggle("kbtight", full - v.height >= 120 && v.height < 240);
     if (full - v.height < 120) { for (const x of ["--kb", "--seeh", "--typebar"]) root.style.removeProperty(x); return; }
     root.style.setProperty("--kb", `${Math.max(0, Math.round(full - v.offsetTop - v.height))}px`); root.style.setProperty("--seeh", `${Math.round(v.height)}px`);
