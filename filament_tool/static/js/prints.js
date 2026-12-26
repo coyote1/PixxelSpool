@@ -159,14 +159,17 @@ function drawSamePrints() {
 // after a change: the print as stored now (amounts, cost), and the row in the list behind the card
 async function reloadPrint() {
   const ps = printSheet; if (!ps) return;
-  try {
-    const fresh = (await api(`api/prints/list?id=${ps.p.id}`)).prints[0];
-    if (fresh) Object.assign(ps.p, fresh);
-  } catch (e) {}
+  const p = ps.p; let fresh; try { fresh = (await api(`api/prints/list?id=${p.id}`)).prints[0]; } catch (e) {}
+  if (fresh) Object.assign(p, fresh);
+  if (printSheet !== ps || ps.p !== p) return;      // another print was opened meanwhile
   const b = ps.li?.querySelector(":scope > b"), c = ps.li?.querySelector(":scope > .pcost");
   if (b) b.textContent = ps.p.grams ? gkg(ps.p.grams) : "–";
   if (c) c.textContent = ps.p.cost != null ? money(ps.p.cost) : "–";
-  drawPrintSheet();
+  redrawPrintSheet();
+}
+function redrawPrintSheet() {      // a project name typed and not saved yet stays
+  const q = () => printSheet?.el.querySelector("[data-pproj]"), typed = q()?.value; drawPrintSheet();
+  if (q() && typed != null) q().value = typed;
 }
 async function printSheetAct(b) {
   const ps = printSheet; if (!ps) return;
@@ -189,9 +192,7 @@ async function printSheetAct(b) {
   if (a === "rename") {
     if (!await savePrintName(p)) return;
     const t = ps.li?.querySelector(".grow"); if (t?.firstChild) t.firstChild.textContent = p.name || L("Print job");
-    const typed = ps.el.querySelector("[data-pproj]")?.value;
-    printsChanged(); drawPrintSheet();
-    const inp = ps.el.querySelector("[data-pproj]"); if (inp && typed != null) inp.value = typed;      // a project name not saved yet stays
+    printsChanged(); redrawPrintSheet();
     return;
   }
   if (a === "delete") {
