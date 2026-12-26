@@ -207,7 +207,9 @@ svg.still .np-tone, svg.still .np-tone.on .np-echo { animation: none; } svg.stil
 @keyframes nptap { 0%, 14% { opacity: 0; transform: translate(26px, 24px); } 24% { opacity: .5; transform: none; } 30% { opacity: .75; transform: scale(.76); } 38%, 100% { opacity: 0; transform: scale(1.25); } }
 .bnmini :is(.np-wait, .np-tap), :root.calm :is(.np-wait, .np-tap) { opacity: 0; animation: none; } .bnmini .np-rise, :root.calm .np-rise { transform: translateY(-84px); } :root.calm .np-okay { animation: none; }
 /* the small picture of the clock: the slot says more than a field of one color */
-.bn[data-np="clockback"] .bnmini :is(.np-v1, .np-v3) { opacity: 0; animation: none; } .bn[data-np="clockback"] .bnmini .np-v2 { opacity: 1; animation: none; }
+/* the clock standing still: the slot says more than one color */
+[data-np="clockback"] .bnmini :is(.np-v1, .np-v3), :root.calm [data-np="clockback"] :is(.np-v1, .np-v3) { opacity: 0; animation: none; } [data-np="clockback"] .bnmini .np-v2, :root.calm [data-np="clockback"] .np-v2 { opacity: 1; animation: none; }
+@media (prefers-reduced-motion: reduce) { [data-np="clockback"] :is(.np-v1, .np-v3) { opacity: 0; } [data-np="clockback"] .np-v2 { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { :is(.np-wait, .np-tap) { opacity: 0; animation: none; } .np-okay { animation: none; } }
 .newsver { white-space: nowrap; }
 @media (max-width: 359px) { .newsrows .bn { grid-template-columns: 58px minmax(0, 1fr) 12px; gap: 11px; } .bnmini { width: 58px; height: 46px; border-radius: 12px; } .newsrows .bn:nth-child(n+2)::before { left: 78px; } .newsrows .bn b { hyphens: auto; } }
