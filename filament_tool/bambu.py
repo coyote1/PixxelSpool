@@ -2220,6 +2220,8 @@ class BambuThread(threading.Thread):
             if self._sent and time.time() - self._sent[2] > SENT_FOR:
                 self._sent = None       # that one is long over: the same name again came from elsewhere
             self.archived = None        # COD-3: the file of the last print is not this one's (same name, not archived)
+        if self._was_active and jb["state"] in ("finish", "failed"):
+            self._map_at = 0.0      # its slots go with it, however short it was: the next one from the printer's screen may take others
         if not self._was_active or _task_id(pr):        # nothing said for a moment: the one before stays known, to tell the next one from it
             self._jnow = (_task_id(pr), pr.get("subtask_name") or "")
         self._was_active, self._far = active, jb["progress"] or 0
