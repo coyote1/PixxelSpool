@@ -20,7 +20,9 @@ router = Router()
 @router.post("/api/spools/{spool_id}/price")
 def spool_price(spool_id: int, payload: dict = Body()):
     with db.session() as conn:
-        return brands.set_spool_price(conn, spool_id, payload.get("price"))
+        out = brands.set_spool_price(conn, spool_id, payload.get("price"))
+    broadcast({"type": "changed"})
+    return out
 
 
 @router.post("/api/spools/{spool_id}/weigh")

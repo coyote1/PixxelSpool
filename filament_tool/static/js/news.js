@@ -8,7 +8,7 @@ async function syncPanelSpool() {
   if (panel !== p) return;
   const s = await r.json().catch(() => null); if (!s || panel !== p || !mine()) return;
   if (!r.ok) { if (s.error === "Spool not found") { panel = null; render(); highlight(null); } return; }
-  const keys = ["slot_id", "status", "ams_slot", "printer_id", "price", "remain_pct", "updated_at", "opened_at", "received_at", "note", "container", "ams_auto", "is_refill"];
+  const keys = ["slot_id", "status", "ams_slot", "printer_id", "price", "remain_pct", "updated_at", "opened_at", "received_at", "note", "container", "ams_auto", "is_refill", "dried_at", "dryer_until"];
   // how many of its color there are: the card was drawn before the storage was loaded anew
   if (keys.every((k) => JSON.stringify(s[k] ?? null) === JSON.stringify(p.spool[k] ?? null)) && p.ofColor === spoolsOf(p.spool.product_id).length) return;
   const el = $("#panel"), typing = el?.contains(document.activeElement) && document.activeElement.matches("input, textarea, select");
