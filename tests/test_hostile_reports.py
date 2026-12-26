@@ -28,7 +28,7 @@ def _size(n: int) -> bytes:
 
 
 f, t = connect("039TESTA", a1())
-hears = lambda n: (f.say(layer_num=n), until(lambda: t.raw["print"].get("layer_num") == n, 3))[1]
+hears = lambda n: (f.say(layer_num=n), until(lambda: (t.raw.get("print") or {}).get("layer_num") == n, 3))[1]
 ok("it is heard", hears(11))
 raw(f, b'{"print":' * 200000 + b"1" + b"}" * 200000)
 ok("a report nested without an end: the next one is heard", hears(12))
