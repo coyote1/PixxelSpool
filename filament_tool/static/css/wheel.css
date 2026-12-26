@@ -1,10 +1,10 @@
 /* wheels for day and time (wheel.js) */
 .wheels { --wh: 36px; position: relative; display: flex; justify-content: center; height: calc(var(--wh) * 5); padding: 0 10px; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); overflow: hidden; }
 .wheels::before { content: ""; position: absolute; left: 8px; right: 8px; top: calc(var(--wh) * 2); height: var(--wh); border-radius: 10px; background: color-mix(in srgb, var(--ink) 9%, transparent); pointer-events: none; }
-.wheel { position: relative; flex: 0 1 auto; min-width: 58px; overflow-y: scroll; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; outline: none; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
+.wheel { position: relative; flex: none; min-width: 58px; overflow-y: scroll; overscroll-behavior: contain; scroll-snap-type: y mandatory; scrollbar-width: none; outline: none; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; }
 .wheel::-webkit-scrollbar { display: none; } .wheel.drag { scroll-snap-type: none; cursor: grabbing; }
 .wheel > div { padding: calc(var(--wh) * 2) 0; }
 .wheel span { display: block; height: var(--wh); padding: 0 12px; line-height: var(--wh); font-size: 21px; letter-spacing: -.01em; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; scroll-snap-align: center; } .wheel i { display: block; overflow: hidden; text-overflow: ellipsis; font-style: normal; will-change: transform; }
-.wheel.wday { flex: 0 1 190px; min-width: 0; } .wheel.wday span { text-align: right; }
+.wheel.wday { flex: 0 1 190px; min-width: 0; } .wheel.wday span { padding-left: 0; text-align: right; }
 .wheel:focus-visible::after { content: ""; position: sticky; display: block; bottom: calc(var(--wh) * 2); height: var(--wh); margin-top: calc(var(--wh) * -1); border-radius: 9px; box-shadow: inset 0 0 0 2px var(--accent); pointer-events: none; }
 @media (forced-colors: active) { .wheels::before { border: 1px solid ButtonText; } }
