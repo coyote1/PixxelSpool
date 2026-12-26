@@ -315,7 +315,7 @@ function drawRange() {
     setHtml(el, `<div class="rangeseg" role="radiogroup" aria-label="${esc(L("Period"))}">${opts.map(([k, t, full]) => `<button role="radio" data-rg="${k}" title="${esc(full)}"${k === "custom" ? ` aria-label="${esc(full)}"` : ""}>${k === "custom" ? t : esc(t)}</button>`).join("")}</div><div class="rangecustom" hidden></div>`);
     el.querySelectorAll("[data-rg]").forEach((b) => (b.onclick = () => {
       statRange = { ...statRange, p: b.dataset.rg };
-      if (b.dataset.rg === "custom" && !statRange.from) { const d = new Date(); d.setMonth(d.getMonth() - 1); statRange.from = isoDay(d); statRange.to = isoDay(new Date()); }
+      if (b.dataset.rg === "custom" && !statRange.from) { const d = new Date(), m = d.getMonth(); d.setMonth(m - 1); if (d.getMonth() === m) d.setDate(0); statRange.from = isoDay(d); statRange.to = isoDay(new Date()); }
       setPref("statRange", JSON.stringify(statRange)); drawRange(); loadStatsView();
     }));
   }
