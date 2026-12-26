@@ -343,7 +343,8 @@ def _reshare(conn: sqlite3.Connection, oid: str, product_id: Optional[int] = Non
     k = next((n for n, o in enumerate(orders) if isinstance(o, dict) and o.get("id") == oid), None)
     if k is None:                                # gone with its last color
         return
-    items = [dict(it) for it in orders[k].get("items") or []]
+    was = orders[k].get("items") or []
+    items = [dict(it) for it in was]
     if product_id is not None:
         its = [x for x in items if str(x.get("id")) == str(product_id)]
         its.sort(key=lambda x: bool(x.get("refill")) != refill)
@@ -366,7 +367,7 @@ def _reshare(conn: sqlite3.Connection, oid: str, product_id: Optional[int] = Non
                 break
         orders[k] = {**orders[k], "items": items}
         settings.save({"orders": orders})
-    orderbook.edit_order(conn, oid, totals=[x.get("total") for x in items])
+    orderbook.edit_order(conn, oid, totals=[x.get("total") for x in items], was_items=was)
 
 
 def _drop_from_order(st: dict, oid: str, product_id: int) -> Optional[dict]:
