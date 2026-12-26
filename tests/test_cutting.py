@@ -44,14 +44,31 @@ step(p, w, gcode_state="RUNNING", mc_percent=20, print_error=0x03008044)
 ok("fire is told", len(notes()) == 1 and "Fire" in str(notes()), notes())
 step(p, w, gcode_state="FINISH", mc_percent=100, print_error=0)
 
+# taken off: the printer still names the job of the module, what it says now is about itself again
+clear()
+step(p, w, device=PRINTS, hms=[{"attr": 0x03000100, "code": 0x00010001}])
+ok("module off, nothing printed yet: an error is told", bambu.job(p.snapshot())["two_d"] and "heatbed" in str(notes()), notes())
+step(p, w, hms=[])
+clear()
+put_in("AMS 1 · Slot 1", new_spool(remain_pct=100))
+
 # the module is off again: a print counts, and an error is told
 V = dict(subtask_id="2", task_id="2", subtask_name="Cutter_Mount", gcode_file="/data/Metadata/plate_1.gcode", total_layer_num=90)
 step(p, w, gcode_state="PREPARE", mc_percent=0, device=PRINTS, ams_mapping=[0], **V)
 ok("a print of a cutter mount is a print", not bambu.job(p.snapshot())["two_d"])
 step(p, w, gcode_state="RUNNING", mc_percent=50, hms=[{"attr": 0x03000100, "code": 0x00010001}])
-ok("its error is told", len(notes()) == 2, notes())
+ok("its error is told", len(notes()) == 1, notes())
 step(p, w, gcode_state="FINISH", mc_percent=100, hms=[])
 ok("and it is booked", len(prints()) == 1, prints())
+
+# a plain G-code file of that name on a printer that has no such module (A1, P1, X1): a mount somebody designed
+clear()
+p, w = printer(), watcher()
+step(p, w, gcode_state="FINISH", mc_percent=100, subtask_id="3", task_id="3", subtask_name="Vase", gcode_file="Vase.gcode", total_layer_num=90, ams=U)
+MINE = dict(subtask_id="4", task_id="4", subtask_name="laser_mount.gcode", gcode_file="laser_mount.gcode", total_layer_num=90)
+step(p, w, gcode_state="RUNNING", mc_percent=5, **MINE)
+step(p, w, gcode_state="FINISH", mc_percent=100)
+ok("a print named laser_mount.gcode is a print there", len(prints()) == 1 and "Print finished" in str(notes()), (prints(), notes()))
 
 # what a report may lack
 for device in (None, {}, {"type": None}, {"type": 4}, {"type": "x", "ext_tool": []}, {"type": 1, "ext_tool": {"mount": 1}}):

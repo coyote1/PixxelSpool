@@ -619,10 +619,12 @@ def _each(items: list, pid) -> Optional[float]:
 
 @settings.changes
 def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[list] = None, shipping=None, credits_used=None,
-               credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None, goods: Optional[list] = None) -> dict:
+               credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None, goods: Optional[list] = None,
+               was_items: Optional[list] = None) -> dict:
     """Correct a recorded order: its day, the price of each line (totals, as the order lists them), shipping and credits;
     None leaves a value alone. The price per spool is shared out again and goes to the spools of the order, those still
     on the way included; a spool with a price of its own (entered by hand) keeps it.
+    was_items: its lines before, when their number was changed already.
     Returns {"order", "spools": spools with a new price, "kept": spools that kept theirs}."""
     st = settings.load()
     orders = list(st.get("orders") or [])
@@ -690,12 +692,14 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
             for it, t in zip(o["items"], totals):
                 it["total"] = brands._price(t) if t not in (None, "") else None
                 it["price"] = round(it["total"] / max(1, int(it.get("qty") or 1)), 2) if it["total"] is not None else None
-        o["subtotal"] = sub = round(sum(float(it["total"]) for it in o["items"] if it.get("total") is not None), 2)
+        other_goods = float(o.get("goods") or 0) if o.get("kind") == "shop" else 0.0
+        o["subtotal"] = sub = round(sum(float(it["total"]) for it in o["items"] if it.get("total") is not None) + other_goods, 2)
         extra = float(o.get("shipping") or 0) - creditbook.money_off(o)
         o["total"] = creditbook.due(sub, extra)
         if totals is not None or shipping is not None or used != was_used or abs(float(o.get("gift") or 0) - was_gift) > 0.005:
             done: set = set()
-            avg = {str(it.get("id")): _each(old.get("items") or [], it.get("id")) for it in o["items"]}
+            was_items = was_items or old.get("items") or []
+            avg = {str(it.get("id")): _each(was_items, it.get("id")) for it in o["items"]}
             for it in o["items"]:
                 before = it.get("paid")
                 it["paid"] = paid(float(it["total"]) / max(1, int(it.get("qty") or 1)), sub, extra) if it.get("total") is not None else None
@@ -721,7 +725,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
                         kept += 1
             for pid in {int(it["id"]) for it in o["items"] if str(it.get("id", "")).isdigit()}:
                 now, was = _each(o["items"], pid), avg.get(str(pid))
-                if sum(1 for x in o["items"] if str(x.get("id")) == str(pid)) > 1 and now != was and None not in (now, was):       # came at the average price
+                if any(sum(1 for x in ls if str(x.get("id")) == str(pid)) > 1 for ls in (o["items"], was_items)) and now != was and None not in (now, was):       # came at the average price
                     for r in mine.get(pid) or []:
                         if r["price"] is not None and not r["price_own"] and abs(float(r["price"]) - was) < 0.006:
                             n += conn.execute("UPDATE spools SET price = ? WHERE id = ? AND price = ?", (now, r["id"], r["price"])).rowcount

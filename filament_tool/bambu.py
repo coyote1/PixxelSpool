@@ -32,6 +32,7 @@ PORT = 8883
 USER = "bblp"
 PUSHALL = {"pushing": {"sequence_id": "0", "command": "pushall", "version": 1, "push_target": 1}}
 VERSION = {"info": {"sequence_id": "0", "command": "get_version"}}        # asks for the firmware (firmware.py), changes nothing
+REPORT_MAX = 2 * 1024 * 1024      # bytes of one message of a printer, and of all it has said together (a full report has some 20 KB)
 PUSHALL_EVERY = 300   # seconds: request the full state every now and then
 
 
@@ -55,7 +56,7 @@ def reply_of(data: dict) -> Optional[tuple]:
     if pr is None or pr.get("command") in (None, "push_status"):
         return None
     says = json.dumps({k: v for k, v in pr.items() if k not in ("command", "sequence_id", "result")})[:300]
-    return (str(pr.get("sequence_id", "")), str(pr.get("result") or "SUCCESS").upper(), str(pr.get("reason") or says),
+    return (str(pr.get("sequence_id", "")), str(pr.get("result") or "SUCCESS").upper(), str(pr.get("reason") or says)[:300],
             pr if pr["command"] in ("extrusion_cali_get", "get_auto_nozzle_mapping") else None)
 
 
@@ -270,6 +271,21 @@ def _client(serial: str, code: str, on_message, on_connect=None, on_disconnect=N
     return c
 
 
+def read_report(payload: bytes) -> Optional[dict]:
+    """A message of the printer, None when it is none. An error here would end paho's receiving thread. NaN and infinite
+    numbers count as not said: no browser can read them, the card of the printer would stay away."""
+    def number(text: str) -> Optional[float]:
+        v = float(text)
+        return v if math.isfinite(v) else None
+    if len(payload) > REPORT_MAX:
+        return None
+    try:
+        data = json.loads(payload, parse_float=number, parse_constant=lambda _: None)
+    except (ValueError, RecursionError):
+        return None
+    return data if isinstance(data, dict) else None
+
+
 def _rc_text(rc) -> str:
     v = getattr(rc, "value", rc)
     return {4: "Wrong access code", 5: "Access code rejected", 134: "Wrong access code",
@@ -291,11 +307,8 @@ def test_connection(ip: str, serial: str, code: str, timeout: float = 12) -> dic
         c.publish(f"device/{serial}/request", json.dumps(PUSHALL))
 
     def on_message(_c, _u, msg):
-        try:
-            data = json.loads(msg.payload)
-        except ValueError:
-            return
-        if not isinstance(data, dict):
+        data = read_report(msg.payload)
+        if data is None:
             return
         merge(got, data)
         if "print" in got and (got["print"].get("ams") or got["print"].get("gcode_state")):
@@ -409,9 +422,10 @@ def drop_hotends(state: dict, data: dict) -> None:
 
 def _f(v, default=None):
     try:
-        return float(v)
-    except (TypeError, ValueError):
+        v = float(v)
+    except (TypeError, ValueError, OverflowError):
         return default
+    return v if math.isfinite(v) else default
 
 
 def _unit_climate(unit: dict) -> tuple:
@@ -745,6 +759,8 @@ def ha_trays(state: dict, model: str = "") -> list:
 def job(state: dict) -> dict:
     p = state.get("print") or {}
     st, pct, left = (p.get("gcode_state") or "").lower(), _f(p.get("mc_percent")), _f(p.get("mc_remaining_time"))
+    pct = pct if pct is None else min(100.0, max(0.0, pct))
+    left = None if left is not None and left < 0 else left      # "-1 h -1 min left"
     if pct and st in ("prepare", "slicing"):       # it may still be that of the print before
         pct = 0.0
     return {
@@ -758,6 +774,7 @@ def job(state: dict) -> dict:
         "mapping": [m for m in _mapping(p) if isinstance(m, (int, float))],
         "slots": [_map_name(int(m)) for m in _mapping(p) if isinstance(m, (int, float)) and int(m) >= 0 and int(m) != 65535],
         "two_d": two_d(p), "calibration": calibrates(p),
+        "at_module": two_d(p) and (st in BUSY or module_on(p)),       # not once the module is off: its last job is named until the next print
         "skipped": len(p["s_obj"]) if isinstance(p.get("s_obj"), list) else 0,    # objects skipped on the printer
     }
 
@@ -772,11 +789,16 @@ def two_d(p: dict) -> bool:
     the module on or takes it off: it uses no filament. While a job is prepared its file is still the one of the job
     before: then the module on the toolhead tells."""
     files = [str(p.get(k) or "") for k in ("gcode_file", "file")]
-    return any("/Metadata2D/" in f for f in files) or any(_MODULE_JOB.search(f) for f in [*files, str(p.get("subtask_name") or "")]) \
+    return any("/Metadata2D/" in f for f in files) or _has_tool(p) and any(_MODULE_JOB.search(f) for f in [*files, str(p.get("subtask_name") or "")]) \
         or module_on(p) and not _f(p.get("total_layer_num"))
 
 
 _MODULE_JOB = re.compile(r"(?:^|/)(?:cutter|laser|pen|plotter)_(?:un)?mount\.gcode$")
+
+
+def _has_tool(p: dict) -> bool:
+    """A printer that can carry such a module at all: elsewhere "laser_mount.gcode" is a mount somebody prints."""
+    return isinstance(p.get("device"), dict) and isinstance(p["device"].get("ext_tool"), dict)
 
 
 def module_on(p: dict) -> bool:
@@ -940,7 +962,7 @@ def printer_view(state: dict, printer: str = "") -> dict:
     duct = dev.get("airduct") or {}
     air = AIR_MODES.get(duct.get("modeCur")) if isinstance(duct, dict) and duct.get("modeList") else None
     return {
-        "model": model, "state": jb["state"], "two_d": jb["two_d"], "calibration": jb["calibration"],
+        "model": model, "state": jb["state"], "two_d": jb["two_d"], "at_module": jb["at_module"], "calibration": jb["calibration"],
         "state_text": "Calibrating" if jb["calibration"] and jb["state"] in ("prepare", "slicing", "running") else "Job running" if jb["two_d"] and jb["state"] == "running" else STATE_TEXT.get(jb["state"], jb["state"] or "–"),
         "name": jb["name"], "progress": jb["progress"], "remaining_min": jb["remaining_min"],
         "layer": jb["layer"], "layers": jb["layers"], "temps": temps,
@@ -969,6 +991,9 @@ def _ctl_view(p: dict, dev: dict, duct: dict, printer: str) -> dict:
     if dev.get("ctc"):
         cur, tar = _temp(((dev.get("ctc") or {}).get("info") or {}).get("temp"))
         heat.append({"part": "chamber", "label": "Chamber", "cur": cur, "tar": tar})
+    top = heat_max(printer)
+    for h in heat:
+        h["max"] = top[h["part"]]
     names = {1: "Part cooling fan", 2: "Auxiliary fan", 3: "Chamber fan"}
     if isinstance(duct, dict) and duct.get("parts"):
         fans = [{"id": int(x.get("id", 0)) >> 4, "name": names[int(x.get("id", 0)) >> 4], "pct": int(_f(x.get("state"), 0) or 0)}
@@ -1176,6 +1201,12 @@ def calib_steps(p: dict, printer: str) -> list:
     if printer in ("H2S", "P2S"):
         steps += ["bed_hot", "clump"]
     return steps
+
+
+def heat_max(printer: str) -> dict:
+    """How hot the heaters of this model may be set, after Bambu Lab's data sheets; a model not listed: as the H2 series."""
+    return {"nozzle": {"X1E": 320}.get(printer, 300 if printer in ("X1 Carbon", "X1", "P1P", "P1S", "A1", "A1 mini") else 350),
+            "bed": {"A1 mini": 80, "A1": 100, "P1P": 100, "P1S": 100}.get(printer, 120), "chamber": 60 if printer == "X1E" else 65}
 
 
 # printers without an enclosure, and the ones whose AMS is an AMS lite
@@ -1515,7 +1546,9 @@ class BambuThread(threading.Thread):
             return self._hold(cmd(command="print_speed", param=str(num("level"))), "speed", num("level"))
         if action == "temp":
             v, part = num("value"), a.get("part")
-            if not 0 <= v <= {"nozzle": 350, "bed": 120, "chamber": 65}.get(part, -1):
+            if part == "chamber" and not dev.get("ctc"):        # COD-4: only a chamber the printer heats
+                raise ValueError("Invalid request")
+            if not 0 <= v <= heat_max(model_name(self._serial or "")).get(part, -1):
                 raise ValueError("Temperature out of range")
             if part == "bed":
                 return cmd(command="set_bed_temp", temp=v) if _fun_bit(p, 39) else gcode(f"M140 S{v}\n")
@@ -1581,6 +1614,8 @@ class BambuThread(threading.Thread):
                                curr_temp=t if t > 0 else 210, tar_temp=t if t > 0 else 210)
                 return cmd(command="ams_change_filament", ams_id=holder, target=holder, slot_id=0, curr_temp=t, tar_temp=t,
                            **({"extruder_id": int(ext)} if ext is not None else {}))
+            if not tray:        # COD-4: a slot the printer reports, not one of an AMS that was unplugged
+                raise ValueError("Only AMS slots")
             if action == "load":
                 # with a Filament Track Switch the printer needs the nozzle to feed (extruder 0 right, 1 left), as
                 # Bambu Studio asks for it; the temperature of what sits in the nozzle now (-1 unknown), as there
@@ -1769,7 +1804,7 @@ class BambuThread(threading.Thread):
         with self._lock:
             if type(err) is not int or not err or int(_f(p.get("print_error"), 0) or 0) != err:
                 raise ValueError("The printer does not ask this any more")
-            if type(key) not in (int, str) or key not in hms.answers(err, self._serial or "", jb["state"], jb["two_d"]):
+            if type(key) not in (int, str) or key not in hms.answers(err, self._serial or "", jb["state"], jb["at_module"]):
                 raise ValueError("Invalid request")
             if self._answered[0] == err and time.time() - self._answered[1] < ANSWER_S:
                 raise ValueError("The printer is already on it. Give it a moment.")
@@ -2039,11 +2074,8 @@ class BambuThread(threading.Thread):
             lost.set()
 
         def on_message(_c, _u, msg):
-            try:
-                data = json.loads(msg.payload)
-            except ValueError:
-                return
-            if not isinstance(data, dict) or not isinstance(data.get("print", {}), dict):
+            data = read_report(msg.payload)
+            if data is None or not isinstance(data.get("print", {}), dict):
                 return
             try:
                 take(data)
@@ -2060,6 +2092,9 @@ class BambuThread(threading.Thread):
                     merge(self.raw, says)
                     drop_gone(self.raw, says, self._gone)
                     drop_hotends(self.raw, says)
+                    if len(json.dumps(self.raw)) > REPORT_MAX:      # ever new fields: no Bambu printer. From the start again
+                        self.raw, self._gone = {}, {}
+                        raise OverflowError(REPORT_MAX)
             if r := reply_of(data):
                 self._replies[r[0]] = r[1:]
                 while len(self._replies) > 50:      # answers nobody waits for (other apps' commands, late ones)
