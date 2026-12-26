@@ -50,15 +50,22 @@ def _tmf_keep(blob: bytes) -> str:
                 _tmf_drop(k)
         while len(_tmf_kept) >= _TMF_KEEP_N:
             _tmf_drop(min(_tmf_kept, key=lambda k: _tmf_kept[k][0]))
-        if not _tmf_kept and _TMF_DIR.is_dir():       # left over from before a restart
-            for f in _TMF_DIR.iterdir():
-                f.unlink(missing_ok=True)
         tok = secrets.token_hex(8)
         _TMF_DIR.mkdir(parents=True, exist_ok=True)
         f = _TMF_DIR / f"{tok}.3mf"
         jsonfile.write(f, blob)
         _tmf_kept[tok] = (now, f)
         return tok
+
+
+def forget_kept() -> None:
+    """At the start: the files kept before belong to pages that cannot ask for them any more (up to 150 MB each)."""
+    with _tmf_lock:
+        for f in _TMF_DIR.iterdir() if not _tmf_kept and _TMF_DIR.is_dir() else []:
+            try:
+                f.unlink(missing_ok=True)
+            except OSError as e:        # no reason not to start
+                logging.getLogger("3mf").info("Not removed: %s", e)
 
 
 def kept_file(tok: str):
