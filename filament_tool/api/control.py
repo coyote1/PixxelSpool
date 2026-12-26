@@ -168,11 +168,9 @@ def printer_plug(payload: dict = Body()):
 @router.post("/api/printer/reread")
 def printer_reread(payload: dict = Body()):
     """Let the AMS read a slot's tag again: {"printer": id, "entity": "bambu:<slot>"} (not the external holders).
-    Advanced control: only with the option "lan_control" (the printer in LAN-only mode with developer mode)."""
-    signin.adv_check()
-    t = printers.get(printer_id(payload.get("printer") or ""))
-    if not t:
-        raise logic.InventoryError("Printer is not connected")
+    Advanced control: only with the option "lan_control" (the printer in LAN-only mode with developer mode), and never while
+    it prints: the AMS would pull at the filament."""
+    t = ctl_printer(payload)
     ent = str(payload.get("entity") or "")
     try:
         gid = int(ent.split(":", 1)[1]) if ent.startswith("bambu:") else -1
