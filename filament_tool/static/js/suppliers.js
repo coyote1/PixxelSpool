@@ -483,8 +483,10 @@ async function partDialog(p) {
   // only what is in stock can be mounted; follows the number while typing
   const stockUi = () => { const b = $w("[data-pmount]"); if (!b) return; b.hidden = !(+$w("#ptQty").value > 0); $w("[data-pnone]").hidden = !b.hidden; };
   $w("#ptQty").addEventListener("input", stockUi); $w("#ptQty").addEventListener("change", stockUi); stockUi();
-  const save = () => api("api/parts", { method: "POST", body: { id: p?.id, name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
-    price: num($w("#ptPrice").value), life: $w("#ptLife").value, kind: $w("#ptKind").value, note: $w("#ptNote").value } });
+  const values = () => ({ name: $w("#ptName").value, qty: $w("#ptQty").value, min: $w("#ptMin").value,
+    price: num($w("#ptPrice").value), life: $w("#ptLife").value, kind: $w("#ptKind").value, note: $w("#ptNote").value });
+  const was = p ? values() : {};      // of one there is already only what was changed here: one may have been mounted on another device meanwhile
+  const save = () => api("api/parts", { method: "POST", body: { id: p?.id, ...Object.fromEntries(Object.entries(values()).filter(([k, v]) => v !== was[k])) } });
   w.addEventListener("click", async (e) => {
     try {
       if (e.target.closest("[data-pdel]")) {

@@ -264,6 +264,15 @@ def set_kinds(k: list) -> list:
     return d["kinds"]
 
 
+def set_kind(kind: str, on: bool) -> None:
+    """One of them on or off, the others stay as they are now (chosen on another device, or not shown there)."""
+    with _lock:
+        d, have = _load(), kinds()
+        d["kinds"] = [x for x in KINDS if (on if x == kind else x in have)]
+        d["known"] = KINDS
+        _save(d)
+
+
 def _day(iso: str) -> str:
     """A day in a push text as the people of the language write it (the bell does this in the browser)."""
     y, m, d = iso.split("-")
