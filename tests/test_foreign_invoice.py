@@ -109,6 +109,16 @@ for n, (cur, paid) in enumerate((("CHF ", 45), ("€", None), ("€", None), ("�
     ok(f"credits expected, invoice {n + 1} in {cur}", abs(d["earn_rate"] * (paid or 500) - 1000) < 1, d["earn_rate"])
     c.post("/api/orders", json={"items": [{"id": i["id"], "qty": i["qty"], "total": i["total"]} for i in d["items"]], "credits_earned": 1000, "invoice": d["token"], "paid": paid})
 
+# store credit typed in for the order besides the credits: it stays off, the credits on the invoice are not taken for it
+for cur, cred, paid in (("€", 10, None), ("CHF ", 10, 172), ("CHF ", 10, 9.2)):
+    settings.save({"orders": [], "shop_list": []})
+    c.post("/api/shoplist", json={"product_id": pid, "on": True, "qty": 1})
+    x = (paid or 40) / 40
+    oid = c.post("/api/orders", json={"items": [{"id": pid, "qty": 1, "total": round(55 * x, 2)}], "credits_used": 1000, "gift": 2}).json()["order"]["id"]
+    code, d = read(pdf(f"GIFT{cur}{paid}", [fil(0, 1, 50)], 40, cur=cur, credit=cred), order=oid, **({"paid": paid} if paid else {}))
+    c.post("/api/invoice/apply", json={"token": d["token"], "order": oid, "paid": paid})
+    ok(f"store credit kept, {paid or 40} paid", order(oid).get("gift") == 2 and abs(order(oid)["total"] - ((paid or 40) - 2)) < 0.011, order(oid))
+
 # with a printer on it: two orders, together what was paid
 M = pdf("CH3", [fil(0, 2, 20), ("Bambu Lab A1", "PF-1", "EU plug", 1, 299)], 339)
 code, d = read(M, paid=361.13)
