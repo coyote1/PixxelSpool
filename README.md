@@ -252,7 +252,8 @@ Experimental and meant for use without a USB reader (the wireless reader works).
    ```
 
 An assistant asks for language, reader, remote access and port, installs PixxelSpool as a service with a daily backup
-and shows the address and a QR code at the end. With a PN532 on I2C, `sudo reboot` once.
+and shows the address and a QR code at the end. It speaks English, German and Spanish; PixxelSpool itself also French and
+Dutch. With a PN532 on I2C, `sudo reboot` once.
 
 <details>
 <summary><code>install.sh</code> options</summary>

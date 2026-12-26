@@ -257,7 +257,8 @@ Experimentell und für den Betrieb ohne USB-Leser gedacht (der kabellose Leser f
    ```
 
 Ein Assistent fragt nach Sprache, Leser, Fernzugriff und Port, richtet PixxelSpool als Dienst mit täglicher Sicherung
-ein und zeigt am Ende die Adresse und einen QR-Code. Mit einem PN532 an I2C einmal `sudo reboot`.
+ein und zeigt am Ende die Adresse und einen QR-Code. Er spricht Deutsch, Englisch und Spanisch, PixxelSpool selbst auch
+Französisch und Niederländisch. Mit einem PN532 an I2C einmal `sudo reboot`.
 
 <details>
 <summary>Optionen von <code>install.sh</code></summary>
