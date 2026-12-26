@@ -204,6 +204,6 @@ async function pageClick(e) {
   if (a === "ams") { b.disabled = true; const mine = inTurn(c); try { const d = await api(`api/spools/${c.id}/ams`); if (mine() || !c.data) c.data = d; if (spoolPage === c) pageStep("ams"); } catch (err) { b.disabled = false; toast(tr(err.message)); } return; }
   if (a === "stop") return pageStep("ams");
   if (a === "done") return pageStep("spool");
-  if (a === "undo") { try { await api(`api/spools/${c.id}/unassign`, { method: "POST" }); toast(L("Undone")); } catch (err) { toast(tr(err.message)); } await pageLoad(); return pageStep("spool"); }
+  if (a === "undo") { try { await api(`api/spools/${c.id}/unassign`, { method: "POST" }); toast(L("Undone")); } catch (err) { toast(tr(err.message)); } await pageLoad(); return spoolPage === c && pageStep("spool"); }
   await spoolAction(c.s, a); if (spoolPage === c) pageLoad();
 }
