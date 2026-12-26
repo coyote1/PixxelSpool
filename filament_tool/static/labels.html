@@ -670,8 +670,8 @@ async function pdfOf(pages, w, h, grey) {
   obj(1, "<< /Type /Catalog /Pages 2 0 R >>");
   obj(2, `<< /Type /Pages /Kids [${pages.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}] /Count ${n} >>`);
   for (let i = 0; i < n; i++) {
-    // a page may come as a function that draws it: A4 pages are drawn one at a time, so they never all sit in memory
-    const cv = typeof pages[i] === "function" ? pages[i]() : pages[i];
+    // a page comes as a function that draws it: one at a time, so they never all sit in memory (an iPhone allows only so much)
+    const cv = pages[i]();
     const W = cv.width, H = cv.height, px = cv.getContext("2d").getImageData(0, 0, W, H).data, k = grey ? 1 : 3;
     const raw = new Uint8Array(W * H * k);
     for (let a = 0, b = 0; a < px.length; a += 4) {
@@ -683,7 +683,7 @@ async function pdfOf(pages, w, h, grey) {
       data = new Uint8Array(await new Response(new Blob([raw]).stream().pipeThrough(new CompressionStream("deflate"))).arrayBuffer());
       filter = "/Filter /FlateDecode ";
     }
-    if (typeof pages[i] === "function") cv.width = cv.height = 0;   // let the browser free it
+    cv.width = cv.height = 0;   // let the browser free it
     const pg = 3 + i * 3, content = enc.encode(`q ${pw} 0 0 ${ph} 0 0 cm /Im0 Do Q\n`);
     obj(pg, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pw} ${ph}] /Resources << /XObject << /Im0 ${pg + 1} 0 R >> >> /Contents ${pg + 2} 0 R >>`);
     obj(pg + 1, `<< /Type /XObject /Subtype /Image /Width ${W} /Height ${H} /ColorSpace /${grey ? "DeviceGray" : "DeviceRGB"} /BitsPerComponent 8 ${filter}/Length ${data.length} >>`, data);
@@ -716,7 +716,7 @@ async function labelsPdf() {
   // Safari may lock a canvas with an SVG picture on it (the logo): then without the logo
   let logo = true;
   try { draw(els[0], true).getContext("2d").getImageData(0, 0, 1, 1); } catch (e) { logo = false; }
-  return a4 ? pdfOf(els.map((el) => () => draw(el, logo)), PW(), PH(), S.black) : pdfOf(els.map((el) => draw(el, logo)), w, h, S.black);
+  return pdfOf(els.map((el) => () => draw(el, logo)), a4 ? PW() : w, a4 ? PH() : h, S.black);
 }
 let pdfUrl = "";
 async function sharePdf(download, btn) {
