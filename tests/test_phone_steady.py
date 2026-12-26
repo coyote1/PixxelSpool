@@ -121,4 +121,8 @@ ok("the panel ends above the bar", re.search(r"\.bellbody \{ max-height: min\([^
 # a phone on its side: title and button left 77 px between them, the wheels for the time are 180 px high
 css = (STATIC / "css" / "sheets.css").read_text(encoding="utf-8")
 ok("the title scrolls away there", re.search(r"max-height: 400px\) \{ \.dlg\.orderdlg > h3 \{ position: static", css))
+
+# the reserve beside an open spool (phone on its side): a long color name pushed the number over the edge of its card
+css = (STATIC / "css" / "looks.css").read_text(encoding="utf-8")
+ok("a long name breaks", re.search(r"#overflow \.shelf \.chip \{[^}]*overflow-wrap: anywhere", css) and re.search(r"#overflow \.shelf > b \.sub \{[^}]*white-space: nowrap", css))
 done()
