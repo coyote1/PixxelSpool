@@ -377,8 +377,8 @@ ungeöffnete 1-kg-Packung Zucker oder Mehl.
   ./install.sh`.
 - **Zurück zu einer früheren Version:** **Pi:** unter **Optionen › Über**. **Windows/Mac:** den früheren Download über den
   neuen installieren. **Docker:** ihre Nummer als Tag in `docker-compose.yml` eintragen, z. B. `:1.4.1-beta.3` statt `:beta`.
-  **Home Assistant:** die Sicherung zurückspielen, die Home Assistant vor dem Update gemacht hat. Gehst du von 1.5 auf 1.4
-  zurück, bleiben deine Daten erhalten.
+  Von 1.5 zurück auf 1.4 bleiben deine Daten erhalten. **Home Assistant:** dessen Sicherung von vor dem Update zurückspielen,
+  was danach kam, fehlt dann.
 - **Sicherungen:** PixxelSpool sichert vor jedem Update und jede Nacht um 3:30 Uhr (30 Tage aufbewahrt, einstellbar).
   **Optionen › System › Sicherung** lädt alles als ZIP herunter (auf Wunsch verschlüsselt) oder spielt eine Sicherung zurück,
   auch für den Umzug auf ein neues Gerät; die **Sicherung im Netzwerk** lädt auf eine SMB-Freigabe oder einen
