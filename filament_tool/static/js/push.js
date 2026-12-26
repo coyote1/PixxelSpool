@@ -40,13 +40,20 @@ $("#msgopen").onclick = () => {
   };
   return pr;
 };
+// the browser keeps its subscription when the device was removed here on another one, given up by the push service or lost
+// with a reset: then no message arrives. The server's id is the start of the endpoint's SHA-1 (push.subscribe)
+async function pushKnown(sub) {
+  const h = await crypto.subtle.digest("SHA-1", new TextEncoder().encode(sub.endpoint));
+  const id = [...new Uint8Array(h)].map((b) => b.toString(16).padStart(2, "0")).join("").slice(0, 12);
+  return pushSt.devices.some((d) => d.id === id);
+}
 async function loadPush() {
   try { pushSt = await api("api/push"); } catch (e) { return; }
   pushMine = null;
   try {
     const reg = "serviceWorker" in navigator && await navigator.serviceWorker.getRegistration("./");
     const sub = reg && reg.pushManager && await reg.pushManager.getSubscription();
-    if (sub) pushMine = sub.endpoint;
+    if (sub && await pushKnown(sub)) pushMine = sub.endpoint;
   } catch (e) { /* no push support in this browser */ }
   drawPush(); drawOptSums();
   loadPushHa();
@@ -137,11 +144,13 @@ async function pushEnable() {
     await navigator.serviceWorker.ready;
     const key = Uint8Array.from(atob(pushSt.key.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - pushSt.key.length % 4) % 4)), (c) => c.charCodeAt(0));
     let sub = await reg.pushManager.getSubscription();
-    if (sub && sub.options?.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).toString() !== key.toString()) { await sub.unsubscribe(); sub = null; }
+    if (sub && (!await pushKnown(sub) || sub.options?.applicationServerKey && new Uint8Array(sub.options.applicationServerKey).toString() !== key.toString())) { await sub.unsubscribe(); sub = null; }
     if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
     const res = await api("api/push/subscribe", { method: "POST", body: { subscription: sub.toJSON(), name: deviceName() } });
-    pushSt = await api("api/push/test", { method: "POST", body: { id: res.id } }).catch(() => res);
-    toast(L("Push turned on. A test message is on its way."));
+    pushSt = res;
+    let said = L("Push turned on. A test message is on its way.");
+    try { pushSt = await api("api/push/test", { method: "POST", body: { id: res.id } }); } catch (e) { said = tr(e.message); }
+    toast(said);
   } catch (e) { toast(L("Could not turn on push: {0}", e.message || String(e))); }
   loadPush();
 }

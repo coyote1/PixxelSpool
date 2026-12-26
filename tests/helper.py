@@ -26,6 +26,7 @@ atexit.register(shutil.rmtree, DATA, True)
 os.environ.update(PIXXELSPOOL_DATA=DATA, FILAMENT_MOCK="1")
 sys.path.insert(0, str(ROOT))
 sys.dont_write_bytecode = True
+os.sync = lambda: None      # it waits for everything else the computer writes
 
 # ------------------------------------------------------------ no network
 _connect, _names = socket.socket.connect, socket.getaddrinfo

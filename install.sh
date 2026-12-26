@@ -438,9 +438,9 @@ s_port() {
   sudo sysctl -q -p /etc/sysctl.d/90-pixxelspool.conf
 }
 s_wait() {
-  # wait until the web UI answers (90 seconds at most)
+  # wait until the web UI answers (90 seconds at most); /api/auth answers with an app password too
   for n in $(seq 1 45); do
-    if python3 -c "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:$PORT/api/update', timeout=2)" 2>/dev/null; then return 0; fi
+    if python3 -c "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:$PORT/api/auth', timeout=2)" 2>/dev/null; then return 0; fi
     echo "$(t "Warte auf Antwort von PixxelSpool …" "Waiting for PixxelSpool to answer …" "Esperando respuesta de PixxelSpool …") ($(( n * 2 )) s)"
     sleep 2
   done

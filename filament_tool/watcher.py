@@ -311,8 +311,15 @@ class Watcher(threading.Thread):
         new |= self._offsite()
         new |= self._setup()
         new |= self._firmware()
+        from . import updater
         today = _morning_day()
-        if self._last_daily != today or new:
+        failed = updater.auto_failed()
+        if failed:      # the bell said it is being installed
+            new |= notices.add("update", f"secupdate:{failed}", "Security update available: PixxelSpool {0}. Please install it soon.",
+                               [failed], "warn", "opt:updatetool")
+        if self._last_daily == today and not new:
+            new = updater.again() and self._update()
+        else:
             new |= self._stock()
             new |= self._update()
             self._last_daily = today

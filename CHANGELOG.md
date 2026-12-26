@@ -81,6 +81,9 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A printer that is switched off** is “Not reachable” now instead of an error: with the time it was last seen, two hints on what to check and a button “Connect again”.
 
 ### Fixed
+- **Updates on a Raspberry Pi:** a power cut while the program files are exchanged no longer leaves two versions mixed, the next start brings the earlier one back (from updates of 1.5 on). Without internet at the start the check for updates is tried again after half an hour, and the bell says when a security update could not install itself.
+- **After an update** pages open on other devices load the new version by themselves as soon as nobody is in the middle of something there.
+- **Push:** the switch “On this device” is off when PixxelSpool no longer knows the device.
 - **Settings:** two sensors, hints or sounds chosen quickly one after the other are both kept, a switch goes back when its change was refused, and a network backup that was refused at first is on once it is put right.
 - **Safari before 17:** an invoice in another currency can be read in again.
 - **Labels:** changing where the QR code leads while the codes load no longer gives codes of other spools. One long color name no longer makes the letters on all labels tiny. The PDF of many labels takes far less memory.

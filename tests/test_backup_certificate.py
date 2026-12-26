@@ -16,7 +16,7 @@ BROKE = "The connection broke off during the upload"
 
 class Ftps:
     """cert: what it shows, data: another one for the files. fault: "hello" (gone while the encryption starts), "cut" (gone in the
-    middle of the file), "gone" (at its end, without a word), "plain" (knows no encryption). said: every command since the last clear()"""
+    middle of the file), "gone" (at its end, without a word), "plain" (knows no encryption). said: every command of the last backup"""
 
     def __init__(self, family=socket.AF_INET, ip="127.0.0.1"):
         self.ip, self.family, self.files, self.said, self.fault, self.cert, self.data = ip, family, {}, [], "", None, None
@@ -39,11 +39,12 @@ class Ftps:
 
     def _talk(self, c):
         say = lambda t: c.sendall((t + "\r\n").encode())
+        said = self.said        # of this connection: its last word may come after the next backup has begun
         say("220 hello")
         f, old, d = c.makefile("rb"), "", None
         while line := f.readline():
             cmd, _, a = line.decode().strip().partition(" ")
-            self.said.append(cmd)
+            said.append(cmd)
             if cmd == "AUTH" and self.fault == "plain":
                 say("500 not understood")
             elif cmd == "AUTH":
@@ -102,7 +103,7 @@ kept = lambda: (offsite.load().get("cert") or {}).get("sha256")
 def go(cert=None, fault="", data=None, force=False) -> dict:
     """One backup. The server shows this certificate from now on."""
     nas.cert, nas.fault, nas.data = cert or nas.cert, fault, data
-    nas.said.clear()
+    nas.said = []
     return offsite.run(force)
 
 

@@ -81,6 +81,9 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- **Updates auf dem Raspberry Pi:** Fällt beim Austausch der Programmdateien der Strom aus, bleiben nicht mehr zwei Versionen gemischt zurück, der nächste Start holt die frühere zurück (ab Updates von 1.5 aus). Ohne Internet beim Start wird nach einer halben Stunde neu nach Updates gesucht, und die Glocke sagt es, wenn ein Sicherheitsupdate sich nicht selbst installieren konnte.
+- **Nach einem Update** laden offene Seiten auf anderen Geräten die neue Version von selbst, sobald dort niemand mittendrin ist.
+- **Push:** Der Schalter „Auf diesem Gerät“ ist aus, wenn PixxelSpool das Gerät nicht mehr kennt.
 - **Einstellungen:** Zwei schnell nacheinander gewählte Fühler, Hinweise oder Töne bleiben beide erhalten, ein Schalter springt zurück, wenn seine Änderung abgelehnt wurde, und eine zuerst abgelehnte Netzwerksicherung ist nach der Berichtigung auch an.
 - **Safari vor 17:** Rechnungen in fremder Währung lassen sich einlesen.
 - **Etiketten:** Wer das Ziel des QR-Codes umstellt, während die Codes laden, bekommt nicht mehr die Codes anderer Rollen. Ein langer Farbname macht die Schrift nicht mehr auf allen Etiketten winzig. Das PDF vieler Etiketten braucht viel weniger Speicher.

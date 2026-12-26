@@ -3,6 +3,7 @@ The program files are whole afterwards. (The update itself: tools/dev/update_tes
 import errno
 import shutil
 import socket
+import sqlite3
 import tempfile
 import threading
 import time
@@ -39,7 +40,7 @@ def fails(call, *a) -> bool:
 
 # ------------------------------------------------------------ the disk fills up while files are copied
 left = [0]
-real_copy = shutil.copy2
+real_copy, real_tree = shutil.copy2, shutil.copytree
 
 
 def copy2(a, b, **k):
@@ -80,9 +81,34 @@ shutil.rmtree(root / "versionen")
 ok("no half copy of the running version", fails(updater._save_current) and not list((root / "versionen").iterdir()), files())
 shutil.copy2 = real_copy
 
+# ------------------------------------------------------------ going back to a version before 1.2: its database could not be prepared
+real_older = updater.db.for_older_version
+
+
+def full(version):
+    raise sqlite3.OperationalError("database or disk is full")
+
+
+shutil.copytree = real_tree
+shutil.rmtree(root)
+tree(root, "2.0.0")
+tree(root / "versionen" / "v1.0.0", "1.0.0")
+updater.__version__, updater.db.for_older_version = "2.0.0", full
+updater.git_checkout, updater._backup_db, updater._going_back = lambda: False, lambda *a: None, lambda *a: None
+updater._run("v1.0.0", "v1.0.0", None)
+ok("it is said that nothing changed, and nothing did", updater._job.get("error") and whole("2.0.0"), (updater._job, files()))
+updater.db.for_older_version = lambda version: None
+updater._run("v1.0.0", "v1.0.0", None)
+ok("with room it goes through", updater._job.get("done") and whole("1.0.0"), (updater._job, files()))
+updater.db.for_older_version = real_older
+updater._job.clear()
+
 # ------------------------------------------------------------ two devices press "Update" at the same moment
 runs, said = [], []
 host.KIND, host.SELF_UPDATE = "pi", True
+
+
+real_check = updater.check
 
 
 def check(force=False):
@@ -107,7 +133,7 @@ ok("only one update runs", (len(runs), said) == (1, ["An update is already runni
 
 # ------------------------------------------------------------ an answer that breaks off
 srv = socket.create_server(("127.0.0.1", 0))
-answers = [b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n100\r\nabc", b"nonsense\r\n\r\n"]
+answers = [b"HTTP/1.1 200 OK\r\nContent-Length: 100\r\n\r\nhalf", b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n100\r\nabc", b"nonsense\r\n\r\n"]
 
 
 def serve():
@@ -126,7 +152,13 @@ for a in answers:
         got = str(e)
     except Exception as e:
         got = e
-    ok(f"answer {a[-12:]!r}: said in words", str(got).startswith("GitHub not reachable"), repr(got))
+    ok(f"answer {a[-12:]!r}: said in words", str(got).startswith(("GitHub not reachable", "The connection to GitHub was interrupted")), repr(got))
+real_get = updater._get
+for a in (b"<html>Sign in to the guest network</html>", b'[{"name": "v9.', b'{"message": "hello"}'):
+    updater._get = lambda *x, **k: a
+    got = real_check(force=True)
+    ok(f"tags {a[:12]!r}: said in words", got["error"].startswith("The connection to GitHub was interrupted") and not got["available"], got)
+updater._get = real_get
 shutil.rmtree(root, ignore_errors=True)
 
 done()

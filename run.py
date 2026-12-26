@@ -1,9 +1,28 @@
 """Start PixxelSpool.  Usage: python run.py [--port 8000] [--lan]"""
 import argparse
+import os
+import sys
 import webbrowser
 import threading
+from pathlib import Path
 
-from filament_tool import guard, host
+ROOT = Path(__file__).resolve().parent
+BEFORE = ROOT / ".update" / "before"
+if BEFORE.is_dir():     # a power cut while an update changed the program files: back to the version before (guard.swap)
+    if (BEFORE / "filament_tool").is_dir():         # here it may be missing or half
+        sys.path.insert(0, str(BEFORE))
+    from filament_tool import guard
+    try:
+        guard.put_back(ROOT)
+    except Exception as e:      # the start is tried all the same
+        print(f"PixxelSpool: the version before the update could not be put back: {e!r}", file=sys.stderr, flush=True)
+        sys.path[:] = [p for p in sys.path if p != str(BEFORE)]
+        for name in [n for n in sys.modules if n.split(".")[0] == "filament_tool"]:
+            del sys.modules[name]
+    else:
+        os.execv(sys.executable, [sys.executable] + sys.argv)
+
+from filament_tool import guard, host  # noqa: E402
 
 guard.on_start()     # after an update: go back to the old version if the new one keeps failing to start
 
