@@ -216,6 +216,7 @@ document.addEventListener("click", (e) => {
 try { localStorage.removeItem("detailView"); } catch (e) { /* private mode */ }
 function renderSpool(el, p, still = false) {      // still: only to be looked at (the card beside, js/stripcard.js)
   const held = weighing.focused(), s = p.spool, empty = s.status === "empty", used = usedUp(s), r = restOf(s);
+  p.ofColor = spoolsOf(s.product_id).length;      // as shown (syncPanelSpool)
   const badges = [
     s.status === "in_use" && !s.ams_slot ? `<span class="badge warn">${STATUS.in_use}</span>` : "",
     s.is_refill ? `<span class="badge">${T("refill")}</span>` : "",
