@@ -103,4 +103,5 @@ button[data-act="live"] small { font-size: 11px; color: var(--quiet); font-weigh
 .spedit p.sub { margin: 8px 2px 0; font-size: 13px; }
 .datein .calbtn svg { width: 20px; height: 20px; }
 .datein #datenative { position: absolute; right: 0; bottom: 0; width: 40px; height: 40px; opacity: 0; pointer-events: none; }
+@media (pointer: coarse) { .datein #datenative { pointer-events: auto; z-index: 1; margin: 0; padding: 0; min-width: 0; } }      /* Safari on the iPhone opens the calendar only for a tap on the field itself, showPicker() does nothing there */
 .restnow { font-weight: 600; font-variant-numeric: tabular-nums; } .restnow.rwarn { color: var(--warn-ink); } .restnow.rbad { color: var(--bad); }
