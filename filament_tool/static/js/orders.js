@@ -379,7 +379,7 @@ function orderDialog(ed = null) {
     okb.disabled = true;
     try {
       const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), gift: $("#oGift").value.trim(), invoice: invTok } });
-      insights = res; close(); await refresh(); loadOrders(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
+      insights = res; close(); await orSay(refresh()); loadOrders(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
     } catch (err) { okb.disabled = false; toast(tr(err.message)); }
   };
   sum();

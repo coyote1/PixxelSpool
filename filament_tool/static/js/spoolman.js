@@ -87,7 +87,7 @@ async function smCommit() {
       labels: { location: L("Location"), lot: L("Lot") } } });
     smData = null;
     $("#smout").innerHTML = `<p class="okc">✓ ${Lp(res.added, "{0} spool taken over", "{0} spools taken over")}</p>${res.noplace ? `<p class="warnc">${Lp(res.noplace, "{0} spool found no free place: give it a slot in storage.", "{0} spools found no free place: give them a slot in storage.")}</p>` : ""}`;
-    await refresh();
+    await orSay(refresh());
     toast(Lp(res.added, "{0} spool taken over", "{0} spools taken over"));
   } catch (e) { b.disabled = false; ask(e.message, { title: L("Import from Spoolman"), noCancel: true, warn: true }); }
 }

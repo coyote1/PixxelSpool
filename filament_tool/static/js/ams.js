@@ -656,7 +656,7 @@ async function adoptTray(t, productId = null, fromOrder = undefined) {
     const sp = await api("api/ams/adopt", { method: "POST", body: { entity: t.entity, printer: t.printer || "", product_id: productId, from_order: from ? true : fromOrder, order: from?.order } });
     if (from && deliv && (from.order || "") === deliv.order) delivWhere(pid, sp.slot_id);
     amsAsked.add(t.tray_uuid);
-    await refresh();
+    await orSay(refresh());      // it is stored: a lost answer now is no failure
     showSpool(sp, null, sp.linked
       ? L("Linked with your spool on slot <b>{0}</b>. From now on PixxelSpool recognizes it in the AMS.", esc(sp.slot_id ?? "–"))
       : L("Added to storage. Its slot: <b>{0}</b>. It stays free while the spool is in the AMS; when you take the spool out, put it there.", esc(sp.slot_id ?? "–")));
