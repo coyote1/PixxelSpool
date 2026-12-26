@@ -162,6 +162,7 @@ def queue_change(qid: int, payload: dict = Body()):
                     signin.adv_check()
                     printqueue.set_clear(conn, qid, marks[row["printer"]])
                     said = row["printer"]
+            planned.withdrawn(qid, payload)
     except ValueError as e:
         raise logic.InventoryError(str(e))
     planned.dropped(was)

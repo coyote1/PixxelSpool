@@ -329,12 +329,14 @@ def _not_started(e: dict, why: str, key: str = "") -> None:
 
 def _start(e: dict) -> None:
     from .api import queue
-    _sent[e["printer"]] = e
     try:
         queue.start_entry(e, e["printer"], plan=True)
     except logic.InventoryError as ex:
         _sent.pop(e["printer"], None)
-        _not_started(e, str(ex))
+        if e.get("off"):        # whoever did it knows
+            log.info("Planned print %s not started: its time was taken away", e["id"])
+        else:
+            _not_started(e, str(ex))
         _settled(e["printer"])
     except Exception:
         _sent.pop(e["printer"], None)
@@ -344,6 +346,14 @@ def _start(e: dict) -> None:
     else:
         notices.add("print", f"planned:{e['id']}:{int(e['start_at'])}", "Planned print started: {0}", [_name(e)], "info", "queue:", push_too=False)
     _tell()
+
+
+def withdrawn(qid: int, payload: dict) -> None:
+    """A change of this entry (queue_change) while its file is on its way to the printer: its time is used up by then, so nothing
+    else says that it was taken away or moved, or that it is to print elsewhere. It must not start then (e["off"], send_print)."""
+    for e in list(_sent.values()):
+        if e["id"] == qid and ("start_at" in payload or "printer" in payload and (payload["printer"] or None) != e["printer"]):
+            e["off"] = True
 
 
 def sending(e: dict, jb: dict, row: dict | None) -> None:
@@ -524,6 +534,7 @@ def _due(e: dict, now: float, begun: set, unseen: bool, other: bool) -> bool:
         mine = printqueue.unplan(conn, e["id"], e["start_at"], why in planned_check.WHY.values())
         if mine and not why:
             printqueue.set_try(conn, e["printer"], {"e": e})
+            _sent[e["printer"]] = e
     _seen.pop(e["id"], None)
     _dry_off.pop(e["id"], None)
     if not mine:        # changed or removed just now
@@ -535,6 +546,7 @@ def _due(e: dict, now: float, begun: set, unseen: bool, other: bool) -> bool:
     try:
         threading.Thread(target=_start, args=(e,), daemon=True, name="planned-print").start()
     except RuntimeError:        # no thread to be had
+        _sent.pop(e["printer"], None)
         _not_started(e, BROKEN)
         _settled(e["printer"])
     return False

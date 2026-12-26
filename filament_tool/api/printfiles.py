@@ -348,6 +348,8 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             # S9: only when it is this entry's file and plate (model and nozzle were checked above). Counted before the command
             # goes out: the printer may fail at once, the copy then has to be known already (control.queue_tried)
             with db.session(write=True) as conn:
+                if plan and plan.get("off"):        # its time was taken away meanwhile, see planned.withdrawn
+                    raise logic.InventoryError("No longer in the queue")
                 row = printqueue.started(conn, payload["queue"], sha, pl["plate"], t.pid)
             if not row and there:       # removed while the file was on its way
                 raise logic.InventoryError("No longer in the queue")
