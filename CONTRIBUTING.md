@@ -73,11 +73,11 @@ bitte vertraulich melden, siehe [SECURITY.md](SECURITY.md). Pull Requests sind e
 | Ort | Inhalt |
 | --- | --- |
 | `filament_tool/main.py` | startet den Server und setzt die API zusammen |
-| `filament_tool/api/` | die API, eine Datei je Thema (Spulen, Warteschlange, Bestellungen, Sicherungen …) |
-| `filament_tool/*.py` | die Arbeit dahinter: Datenbank, Drucker, Lesegeräte, Home Assistant, Statistik |
+| `filament_tool/api/` | die API, eine Datei je Thema (Rollen, Warteschlange, Bestellungen, Sicherungen …) |
+| `filament_tool/*.py` | die Arbeit dahinter: Datenbank, Drucker, Leser, Home Assistant, Statistik |
 | `filament_tool/static/js/`, `static/css/` | die Oberfläche, eine Datei je Thema (`static/film/`: die Filme des Einrichtungsassistenten). Kein Build-Schritt: Der Server setzt die Dateien in der Reihenfolge von `static/bundles.json` zusammen, sie teilen sich einen Namensraum |
 | `filament_tool/locales/` | Übersetzungen, Ausgangssprache ist Englisch; prüfen mit `python3 tools/i18n.py` |
-| `firmware/` | Funk-Lesegerät und PixxelScale (ESPHome) |
+| `firmware/` | kabelloser Leser und PixxelScale (ESPHome) |
 | `tools/dev/mock.sh` | Testserver mit erfundenen Daten, ohne Drucker |
 | `tests/` | die Tests, eine Datei je Thema |
 

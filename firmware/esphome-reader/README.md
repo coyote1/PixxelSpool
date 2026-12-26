@@ -39,7 +39,7 @@ never goes to sleep. The browser installer offers the right firmware for both ch
 `pixxelspool-reader-bt.yaml`: the DevKitC variant plus an ESPHome **Bluetooth proxy** for Home
 Assistant. Only for a reader on a power supply, the proxy has to stay awake. The installer has its own button for it.
 
-Wiring pictures for both boards (English, German, Spanish): on the installer page, step 3.
+Wiring pictures for both boards (in all five languages of PixxelSpool): on the installer page, step 3.
 
 ## Build and flash
 

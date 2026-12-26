@@ -119,8 +119,9 @@ du beide Modi wieder ausschaltest. In Bambu Studio verbindest du ihn einmal neu,
 ### Einkauf
 
 - **Einkaufsliste** mit Mindestbestand, **Bestellungen** mit Preisen, Versand, Credits und Paketverfolgung.
-- **Rechnungsimport:** Zieh die PDF deiner Bambu-Lab-Rechnung hinein, und jede Rolle bekommt ihren echten Preis. Auch
-  Käufe aus anderen Shops und ihre Belege haben hier ihren Platz.
+- **Rechnungsimport:** Zieh die PDF deiner Bambu-Lab-Rechnung hinein, und jede Rolle bekommt ihren echten Preis. Ist sie in
+  einer anderen Währung als deiner, fragt PixxelSpool, was abgebucht wurde, und rechnet die Preise um. Auch Käufe aus
+  anderen Shops und ihre Belege haben hier ihren Platz.
 - **Lieferung scannen:** Jede gescannte Rolle kommt auf ihren Platz, auf Wunsch ohne einen Tipp.
 - **Lieferanten, Reklamationen, Ersatzteile** mit Lebensdauer und ein **Monatsbudget**.
 - **Belege eines Jahres** als ZIP mit Tabelle.
@@ -256,7 +257,8 @@ Experimentell und für den Betrieb ohne USB-Leser gedacht (der kabellose Leser f
    ```
 
 Ein Assistent fragt nach Sprache, Leser, Fernzugriff und Port, richtet PixxelSpool als Dienst mit täglicher Sicherung
-ein und zeigt am Ende die Adresse und einen QR-Code. Mit einem PN532 an I2C einmal `sudo reboot`.
+ein und zeigt am Ende die Adresse und einen QR-Code. Er spricht Deutsch, Englisch und Spanisch, PixxelSpool selbst auch
+Französisch und Niederländisch. Mit einem PN532 an I2C einmal `sudo reboot`.
 
 <details>
 <summary>Optionen von <code>install.sh</code></summary>
@@ -373,10 +375,15 @@ ungeöffnete 1-kg-Packung Zucker oder Mehl.
   **Windows/Mac:** den neuen Download über den alten installieren. **Docker:** `docker compose pull && docker compose up
   -d`. **Pi:** unter **Optionen › Über** (mit Sicherung und Rückweg) oder `cd ~/pixxelspool && git pull &&
   ./install.sh`.
+- **Zurück zu einer früheren Version:** **Pi:** unter **Optionen › Über**. **Windows/Mac:** den früheren Download über den
+  neuen installieren. **Docker:** ihre Nummer als Tag in `docker-compose.yml` eintragen, z. B. `:1.4.1-beta.3` statt `:beta`.
+  Von 1.5 zurück auf 1.4 bleiben deine Daten erhalten. **Home Assistant:** dessen Sicherung von vor dem Update zurückspielen,
+  was danach kam, fehlt dann.
 - **Sicherungen:** PixxelSpool sichert vor jedem Update und jede Nacht um 3:30 Uhr (30 Tage aufbewahrt, einstellbar).
   **Optionen › System › Sicherung** lädt alles als ZIP herunter (auf Wunsch verschlüsselt) oder spielt eine Sicherung zurück,
   auch für den Umzug auf ein neues Gerät; die **Sicherung im Netzwerk** lädt auf eine SMB-Freigabe oder einen
-  FTP/FTPS-Server hoch. Druckarchiv, Druckbilder und gekoppelte Leser sind in diesen Sicherungen nicht enthalten: Nach einem
+  FTP/FTPS-Server hoch. Bei FTPS merkt sich PixxelSpool den Server: Antwortet ein anderer, bekommt er weder Kennwort noch
+  Sicherung, und du wirst gefragt. Druckarchiv, Druckbilder und gekoppelte Leser sind in diesen Sicherungen nicht enthalten: Nach einem
   Umzug koppelst du die Leser neu.
 
 | Plattform | Datenordner |

@@ -121,8 +121,9 @@ modes off again. In Bambu Studio you connect it once more, with its IP address a
 ### Shopping
 
 - **Shopping list** with minimum stock, **orders** with prices, shipping, credits and parcel tracking.
-- **Invoice import:** drop in the PDF of your Bambu Lab invoice, and every spool gets its real price. Purchases from
-  other shops and their receipts have their place here, too.
+- **Invoice import:** drop in the PDF of your Bambu Lab invoice, and every spool gets its real price. If it is in another
+  currency than yours, PixxelSpool asks what was charged and converts the prices. Purchases from other shops and their
+  receipts have their place here, too.
 - **Scan delivery:** every scanned spool goes to its slot, without a tap if you like.
 - **Suppliers, complaints, spare parts** with their lifetime, and a **monthly budget**.
 - **Receipts of a year** as a ZIP with a table.
@@ -251,7 +252,8 @@ Experimental and meant for use without a USB reader (the wireless reader works).
    ```
 
 An assistant asks for language, reader, remote access and port, installs PixxelSpool as a service with a daily backup
-and shows the address and a QR code at the end. With a PN532 on I2C, `sudo reboot` once.
+and shows the address and a QR code at the end. It speaks English, German and Spanish; PixxelSpool itself also French and
+Dutch. With a PN532 on I2C, `sudo reboot` once.
 
 <details>
 <summary><code>install.sh</code> options</summary>
@@ -361,9 +363,13 @@ is enough as a weight.
 - **Updates:** PixxelSpool shows new versions in the bell. **Home Assistant:** **Settings › Apps**. **Windows/Mac:**
   install the new download over the old one. **Docker:** `docker compose pull && docker compose up -d`. **Pi:** under
   **Options › About** (with backup and rollback) or `cd ~/pixxelspool && git pull && ./install.sh`.
+- **Back to an earlier version:** **Pi:** under **Options › About**. **Windows/Mac:** install the earlier download over the new
+  one. **Docker:** put its number as the tag into `docker-compose.yml`, e.g. `:1.4.1-beta.3` instead of `:beta`. From 1.5
+  back to 1.4 your data stays. **Home Assistant:** restore its backup from before the update, what came later is missing then.
 - **Backups:** PixxelSpool backs up before every update and every night at 3:30 (kept 30 days, adjustable). **Options › System › Backup**
   downloads everything as a ZIP (optionally encrypted) or restores one, also to move to a new device; **Network
-  backup** uploads to an SMB share or FTP/FTPS server. Print archive, print pictures and paired readers are
+  backup** uploads to an SMB share or FTP/FTPS server. With FTPS PixxelSpool remembers the server: if another one answers,
+  it gets neither the password nor the backup, and you are asked. Print archive, print pictures and paired readers are
   not part of these backups: after moving, pair your readers again.
 
 | Platform | Data folder |

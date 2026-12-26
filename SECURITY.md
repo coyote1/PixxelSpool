@@ -18,8 +18,8 @@ Use GitHub's private reporting instead:
 [Report a vulnerability](https://github.com/pixxelhoff/pixxelspool/security/advisories/new)
 (tab "Security" › "Report a vulnerability"). Only you and the maintainer can see the report.
 
-Please describe the problem, the affected version and platform (Raspberry Pi, Windows app, Mac app) and how to
-reproduce it. Do not include your own tokens, passwords, access codes or IP addresses.
+Please describe the problem, the affected version and platform (Home Assistant, Docker, Raspberry Pi, Windows app,
+Mac app) and how to reproduce it. Do not include your own tokens, passwords, access codes or IP addresses.
 
 PixxelSpool is a hobby project, so answers may take a few days. Once a fix is released, the report can be
 published with credit to you, if you like.
@@ -45,8 +45,8 @@ Nutze stattdessen die vertrauliche Meldung von GitHub:
 [Report a vulnerability](https://github.com/pixxelhoff/pixxelspool/security/advisories/new)
 (Reiter „Security“ › „Report a vulnerability“). Die Meldung sehen nur du und der Betreuer des Projekts.
 
-Beschreib bitte das Problem, die betroffene Version und Plattform (Raspberry Pi, Windows-App, Mac-App) und wie man
-es nachstellen kann. Gib keine eigenen Tokens, Passwörter, Zugangscodes oder IP-Adressen an.
+Beschreib bitte das Problem, die betroffene Version und Plattform (Home Assistant, Docker, Raspberry Pi, Windows-App,
+Mac-App) und wie man es nachstellen kann. Gib keine eigenen Tokens, Passwörter, Zugangscodes oder IP-Adressen an.
 
 PixxelSpool ist ein Hobbyprojekt, eine Antwort kann daher ein paar Tage dauern. Sobald eine Korrektur erschienen
 ist, kann die Meldung veröffentlicht werden, auf Wunsch mit deinem Namen.
