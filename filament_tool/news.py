@@ -15,16 +15,18 @@ An entry:
     support     True: under the tiles the line about a spool of filament or a star, in place of the hint about early versions.
                 Only for the bigger releases
     title, text the headline and one or two sentences
-    tiles       [{"icon", "title", "tag", "text", "more", "go", "demo", "site", "size", "needs", "below", "pic", "maker", "need"}], icon: a name from ICONS in js/icons.js,
+    tiles       [{"icon", "title", "tag", "text", "more", "go", "demo", "site", "size", "needs", "below", "pic", "maker", "need", "idea"}], icon: a name from ICONS in js/icons.js,
                 pic: another moving picture than the one named like the icon, maker: the number of a model on MakerWorld (adds a link to it),
                 more: two or three cards [headline, sentence] (older ones: only sentences), shown in the window when the
-                tile is tapped, with a button to `go`; demo: True: a button "Preview" instead, which
-                opens the page of a spool as an example (js/spooldemo.js); need: what it takes, small beside the button
+                tile is tapped, with a button to `go` (left out where there is nothing to open; "live3d": the running print
+                in 3D, only while there is one); demo: a button "Preview", which opens an example that works without any
+                device: the name under which its file adds itself to NEWS_DEMOS (js/demo<name>.js, "tap": js/spooldemo.js);
+                need: what it takes, small beside the buttons; idea: whose idea it was, small at the end
                 (and a moving picture, NEWS_PICS in js/news.js, by the icon), site: "scale" adds a link to the build page,
                 tag: a small label next to the title ("Beta"),
-                size: "hero" | "big" | "tall" | "": those with a size get a tile with their moving picture, up to seven of them,
+                size: "hero" | "big" | "tall" | "": those with a size get a tile with their moving picture, up to nine of them,
                 hero first. The first one goes across the window, two large ones follow, then pairs. All others stand
-                in the list below, with a small picture (NEWS_MINI in js/news.js), below: "1.3.1-alpha.1":
+                in the list below, in the order they have here, with a small picture (NEWS_MINI in js/news.js), below: "1.3.1-alpha.1":
                 only for those who come from a version before this one, because the others know it already
     scene       "year": a greeting with this animated picture on top (yearScene in js/news.js): fireworks write the year after
                 `year`, and below stand the numbers so far (nobody has used PixxelSpool for a whole year yet) when anything
@@ -68,38 +70,63 @@ NEWS = [
     {"id": "1.5.0-beta.1", "version": "1.5.0-beta.1", "release": True,
      "text": "Watch, plan, save.", "support": True,
      "tiles": [
-         {"icon": "layers", "pic": "live3d", "title": "Live in 3D", "size": "hero", "go": "view:printerview", "needs": ["printer"],
-          "text": "Your print grows before your eyes.",
-          "more": [["From every side", "Turn the model and zoom in as close as you like."],
-                   ["In your colors", "The model has the colors the printer is printing with right now."],
-                   ["Always up to date", "The view keeps up, from the first layer to the last."]]},
-         {"icon": "layout", "title": "A new design", "size": "hero", "go": "view:printerview", "needs": ["printer"],
+         {"icon": "layout", "title": "A new design", "size": "hero",
           "text": "Easier to use, and the same on every device.",
           "more": [["On the computer", "All printers are in a narrow strip on the left. One click unfolds it."],
                    ["On the phone", "Printers and reader are in one bar above the menu. A tap opens the card. Swipe down to close it, sideways for the next one."],
                    ["Weighing without a window", "Hang a spool on the PixxelScale, and its card opens and shows the weight live."],
                    ["Faster on the go", "When you open PixxelSpool for the first time, it only loads about a third as much data."]]},
-         {"icon": "calendar", "pic": "plan", "title": "Prints at a set time", "size": "big", "go": "view:print", "needs": ["control"],
+         {"icon": "layers", "pic": "live3d", "title": "Live in 3D", "size": "big", "demo": "live3d", "go": "live3d", "needs": ["printer"],
+          "text": "See exactly where your print is right now.",
+          "more": [["When the camera is no help", "It looks from the wrong side, or it is dark in the printer? In 3D you still see exactly what is being printed."],
+                   ["From every side", "Turn the model and zoom in as close as you like."],
+                   ["In your colors", "The model has the colors the printer is printing with right now."],
+                   ["While a print is running", "Then you find “Live in 3D” in the card of the printer. For this PixxelSpool needs the file of the print."]]},
+         {"icon": "calendar", "pic": "plan", "title": "Prints at a set time", "size": "big", "demo": "plan", "go": "view:print", "needs": ["control"],
           "text": "Plan it in the evening, done in the morning.",
           "more": [["Choose a time", "In the queue you set when the print starts."],
-                   ["Empty build plate", "When you plan it, PixxelSpool asks whether the plate is empty."],
-                   ["Is everything there?", "PixxelSpool checks ahead whether there is enough filament and whether color and nozzle are right. If something is missing, you hear about it before the print starts."]]},
-         {"icon": "printer", "pic": "answer", "title": "Does your printer need you?", "size": "big", "go": "view:printerview", "needs": ["control"],
-          "text": "It stops and asks, and you answer with a tap in PixxelSpool.",
-          "more": [["Why it is waiting", "The filament has run out, for example, or something is wrong with the build plate. Until now you had to walk to the printer or open Bambu Handy."],
-                   ["How you answer", "The buttons that fit are right there with the message, for example continue, try again or cancel. You find it in the printer card and in the bell."],
-                   ["Also new in the printer card", "You load and unload the external spool here and switch the automatic spool change of the AMS on and off. On printers with one nozzle you also create your own K values."]]},
-         {"icon": "heat", "pic": "dry", "title": "Dry first, then print", "go": "view:print", "needs": ["control"],
-          "text": "Dry filament, right on time.",
-          "more": [["Switch it on while planning", "You choose for how many hours the AMS dries before."],
-                   ["Every spool in the AMS counts", "If they dried long and warm enough, PixxelSpool notes it for each of them."],
-                   ["For delicate filament", "When you start the drying yourself, there is “Gentle” now: less hot, but longer."]],
-          "need": "For this you need an AMS that can dry."},
-         {"icon": "play", "pic": "quick", "title": "Printing sooner", "go": "view:print", "needs": ["control"],
+                   ["Dry it first, if you like", "You choose for how many hours. The AMS dries beforehand, and after that the print starts at the time you set."],
+                   ["Is everything there?", "PixxelSpool asks whether the plate is empty and checks ahead whether filament, color and nozzle are right. If something is missing, you hear about it before the print starts."],
+                   ["Drying in general", "“Gentle” is less hot, but longer. And if it was long and warm enough, it counts for every spool in the AMS."]],
+          "need": "Drying needs an AMS that can dry."},
+         {"icon": "play", "pic": "quick", "title": "Printing sooner", "size": "big", "demo": "quick", "go": "view:print", "needs": ["control"],
           "text": "Fewer steps to the start.",
           "more": [["Spools without a Bambu tag", "In the start window you say right away which spool is in the slot."],
                    ["Several plates", "When you add a file, you choose the plates by their picture. Each one becomes its own entry in the queue."],
                    ["The upload in view", "The file is in the queue at once and shows how far it is."]]},
+         {"icon": "bell", "pic": "reply", "title": "Answer right in the message", "size": "big", "demo": "push", "go": "pushtool", "needs": ["printer"],
+          "text": "Hold the message, tap an answer, done.",
+          "more": [["Is the build plate empty?", "PixxelSpool asks before a planned print. You see the camera picture and tap “It is empty”."],
+                   ["Back in its slot", "You took a spool out of the AMS and put it back? One tap is enough, also for several at once."],
+                   ["Confirm it on your wrist", "On the Apple Watch the same buttons are below the message."]],
+          "need": "You need Home Assistant with its app on your phone. The message about the spool is switched off at first."},
+         {"icon": "printer", "pic": "answer", "title": "Does your printer need you?", "size": "big", "needs": ["control"],
+          "text": "It stops and asks, and you answer with a tap in PixxelSpool.",
+          "more": [["Why it is waiting", "The filament has run out, for example, or something is wrong with the build plate. Until now you had to walk to the printer or open Bambu Handy."],
+                   ["How you answer", "The buttons that fit are right there with the message, for example continue, try again or cancel. You find it in the printer card and in the bell."],
+                   ["Also new in the printer card", "You load and unload the external spool here and switch the automatic spool change of the AMS on and off. On printers with one nozzle you also create your own K values."]]},
+         {"icon": "nfc", "pic": "pair", "title": "Pairing like magic", "size": "big", "demo": "pair", "go": "findopts",
+          "text": "Switch on a new device, tap once, done.",
+          "more": [["PixxelSpool finds it", "As soon as a new reader, a PixxelScale neo or a pixel clock is in your Wi-Fi, a card appears."],
+                   ["One tap is enough", "Tap “Connect”. PixxelSpool does the rest."],
+                   ["No time right now?", "Close the card. You find the device under Options › Devices and connections."]]},
+         {"icon": "nfc", "pic": "tap", "title": "Tap your phone, open the spool", "size": "big", "demo": "tap", "needs": ["reader"],
+          "text": "Your NFC stickers now work with your phone too.",
+          "more": [["Hold your phone to it", "The page of this spool opens. You see what is left and say right away where you put it: a slot of the AMS or the external spool. That also helps when the printer does not recognize the spool itself."],
+                   ["Already have stickers?", "Place the spool on the reader once. It writes the link for your phone onto the sticker."],
+                   ["And Bambu spools?", "Their own tag is write-protected. Just stick an NFC sticker on as well: open the spool and tap “NFC sticker”."],
+                   ["Spool empty? The sticker stays on", "Mark the spool as empty, put a refill on it and scan the sticker. PixxelSpool asks briefly and adds the refill as a new spool, with the color already chosen."]],
+          "need": "You need NTAG stickers and a reader from 0.5.7 or a PixxelScale neo from 0.9.4."},
+         {"icon": "sound", "pic": "sounds", "title": "New sounds", "size": "big",
+          "text": "Clear, warm and made for PixxelSpool.",
+          "more": [["Known without looking", "Reading, weighing, storing, print finished: each one has its own little melody."],
+                   ["One consistent sound", "The same instrument, the same key, the same room."]]},
+         {"icon": "pixelclock", "pic": "clockback", "title": "The clock helps you tidy up",
+          "text": "It shows which spool goes where.",
+          "more": [["Color first", "The whole clock lights up in the color of the spool, with its name."],
+                   ["Then the slot", "You see its slot and where that is in your storage."],
+                   ["Several spools out?", "They take turns. Once one is back, it disappears from the clock."]],
+          "need": "For the pixel clock with AWTRIX NG."},
          {"icon": "bolt", "pic": "power", "title": "Electricity costs", "go": "view:statsview",
           "text": "For every print and every drying.",
           "more": [["Month by month", "The statistics show you kWh and costs."],
@@ -108,49 +135,28 @@ NEWS = [
          {"icon": "spool", "pic": "rest", "title": "Use up leftovers", "go": "parts",
           "text": "Even the last meters become something.",
           "more": [["Prints that still fit", "PixxelSpool looks in your archive for what the rest is enough for."],
-                   ["Designed by PixxelSpool", "Seven small helpers of our own: color swatch with holder, clips and more. And more designs will follow."]]},
-         {"icon": "pixxelscale", "pic": "learn", "title": "The scale learns", "go": "readertool",
+                   ["Designed by PixxelSpool", "Seven small helpers of our own: color swatch with holder, clips and more. And more designs will follow."],
+                   ["And one day?", "Maybe PixxelSpool will slice small parts by itself. For now that is only an idea."]]},
+         {"icon": "pixxelscale", "pic": "learn", "title": "The scale learns",
           "text": "What is left on the spool gets more and more exact.",
           "more": [["Real consumption", "PixxelSpool compares what the print file says with the weight on the scale."],
                    ["Time to calibrate?", "If the scale is off, PixxelSpool suggests a correction. You decide."]],
           "need": "For the PixxelScale."},
-         {"icon": "pixelclock", "pic": "clockback", "title": "The clock helps you tidy up", "go": "readertool",
-          "text": "It shows which spool goes where.",
-          "more": [["Color first", "The whole clock lights up in the color of the spool, with its name."],
-                   ["Then the slot", "You see its slot and where that is in your storage."],
-                   ["Several spools out?", "They take turns. Once one is back, it disappears from the clock."]],
-          "need": "For the pixel clock with AWTRIX NG."},
-         {"icon": "nfc", "pic": "pair", "title": "Pairing like magic", "size": "big", "go": "findopts",
-          "text": "Switch on a new device, tap once, done.",
-          "more": [["PixxelSpool finds it", "As soon as a new reader, a PixxelScale neo or a pixel clock is in your Wi-Fi, a card appears."],
-                   ["One tap is enough", "Tap “Connect”. PixxelSpool does the rest."],
-                   ["No time right now?", "Close the card. You find the device under Options › Devices and connections."]]},
-         {"icon": "bell", "pic": "cool", "title": "When the bed is cool", "go": "pushkinds", "needs": ["printer"],
+         {"icon": "bell", "pic": "cool", "title": "When the bed is cool", "go": "pushkinds", "needs": ["printer"], "idea": "mohoel",
           "text": "A push tells you when you can take off the print.",
           "more": [["Not too early", "It only comes when the part lets go easily."],
                    ["With a forecast", "After a few prints, “Print finished” already says how long it will take."]],
           "need": "Switch it on under “What you get as a push notification”."},
-         {"icon": "home", "pic": "hacam", "title": "Camera in Home Assistant", "go": "haouttool", "needs": ["printer"],
+         {"icon": "home", "pic": "hacam", "title": "Camera in Home Assistant", "go": "haouttool", "needs": ["printer"], "idea": "mohoel",
           "text": "Live on your dashboard, next to the running print.",
           "more": [["Camera and print picture", "Both are entities now, for your cards, icons and messages."],
-                   ["Confirm it on your wrist", "Put a spool from the AMS back in its slot? Confirm it right in the message, on the Apple Watch too."]],
+                   ["Right on the card", "The button with the camera on the PixxelSpool card opens the live picture. A tap makes it large."]],
           "need": "You need version 0.6.0 of the integration."},
-         {"icon": "sound", "pic": "sounds", "title": "New sounds", "size": "big", "go": "scantool",
-          "text": "Clear, warm and made for PixxelSpool.",
-          "more": [["Known without looking", "Reading, weighing, storing, print finished: each one has its own little melody."],
-                   ["One consistent sound", "The same instrument, the same key, the same room."]]},
          {"icon": "tag", "pic": "stars", "title": "Stars and tags", "go": "view:prints",
           "text": "Your best prints, found again at once.",
           "more": [["Mark them", "Give a print a star or tags of your own."],
                    ["Find them", "Filter and search all your prints by them."],
                    ["Designer and license", "You see who made the model and what you may do with it."]]},
-         {"icon": "nfc", "pic": "tap", "title": "Tap your phone, open the spool", "size": "big", "demo": True, "needs": ["reader"],
-          "text": "Your NFC stickers now work with your phone too.",
-          "more": [["Hold your phone to it", "The page of this spool opens. You see what is left and can assign it to the AMS right away."],
-                   ["Already have stickers?", "Place the spool on the reader once. It writes the link for your phone onto the sticker."],
-                   ["And Bambu spools?", "Their own tag is write-protected. Just stick an NFC sticker on as well: open the spool and tap “NFC sticker”."],
-                   ["Spool empty? The sticker stays on", "Mark the spool as empty, put a refill on it and scan the sticker. PixxelSpool asks briefly and adds the refill as a new spool, with the color already chosen."]],
-          "need": "You need NTAG stickers and a reader from 0.5.7 or a PixxelScale neo from 0.9.4."},
          {"icon": "download", "pic": "firmware", "title": "Printer firmware", "go": "bambutool", "needs": ["printer"],
           "text": "You will not miss an update any more.",
           "more": [["What is installed", "Options › Devices and connections shows the version of each printer."],
@@ -270,11 +276,14 @@ NEWS = [
 _beta = {t["icon"]: t for t in next(n for n in NEWS if n["id"] == "1.4.0-beta.1")["tiles"]}
 next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"] += [{**_beta[i], "size": size, "below": "1.4.0-beta.1"}
                                                          for i, size in (("pixxelscale", "big"), ("file", "big"), ("home", "big"), ("bolt", ""), ("list", ""))]
-# ... and who has not seen those gets the biggest ones of both with 1.5.0-beta.1
+# ... and who has not seen those gets the biggest ones of both with 1.5.0-beta.1.
 _old = {t["title"]: t for t in next(n for n in NEWS if n["id"] == "1.4.1-beta.1")["tiles"]}
-next(n for n in NEWS if n["id"] == "1.5.0-beta.1")["tiles"] += [{"below": "1.4.1-beta.1", **_old[title], "size": size}
-                                                         for title, size in (("Pixel clock", "big"), ("Skip objects", "big"), ("Print options", ""), ("Print recordings", ""),
-                                                                             ("PixxelScale neo", "big"), ("PixxelSpool in Home Assistant", "big"), ("PixxelSpool reads your invoices", "big"))]
+_new = next(n for n in NEWS if n["id"] == "1.5.0-beta.1")["tiles"]
+_new += [{"below": "1.4.1-beta.1", **_old[title], **change}
+         for title, change in (("Skip objects", {"size": "big", "go": None}), ("Print options", {}), ("Print recordings", {}),
+                               ("PixxelScale neo", {"size": "big"}), ("PixxelSpool in Home Assistant", {"size": "big"}), ("PixxelSpool reads your invoices", {"size": "big"}))]
+# the pixel clock right before what is new about it, so always in the list
+_new.insert([t["title"] for t in _new].index("The clock helps you tidy up"), {"below": "1.4.1-beta.1", **_old["Pixel clock"], "size": "", "demo": "clock"})
 
 
 # versions that open no window after the update, for those who had at least the version behind them (small fixes)
@@ -354,6 +363,6 @@ def shown(n: dict, c: dict, ver) -> dict:
     """What the browser needs of it: without the conditions, and without tiles that do not fit this installation."""
     out = {k: n[k] for k in ("id", "version", "release", "support", "title", "text", "lines", "scene", "button", "once", "ask", "yes", "no") if n.get(k)}
     since = ver(c["since"])         # none when the message is opened by hand: then with all tiles
-    out["tiles"] = [{k: t[k] for k in ("icon", "pic", "title", "tag", "text", "more", "need", "go", "demo", "site", "maker", "size") if t.get(k)} for t in n.get("tiles") or []
+    out["tiles"] = [{k: t[k] for k in ("icon", "pic", "title", "tag", "text", "more", "need", "idea", "go", "demo", "site", "maker", "size") if t.get(k)} for t in n.get("tiles") or []
                     if _needs(t, c) and not (t.get("below") and since and since >= ver(t["below"]))]
     return out

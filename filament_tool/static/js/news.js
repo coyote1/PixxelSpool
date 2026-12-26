@@ -342,10 +342,6 @@ const NEWS_PICS = {
     <g class="np-night"><rect x="350" y="24" width="170" height="130" rx="5" fill="#16254a"/><path fill="#ffeebc" d="M487 42A21 21 0 1 0 500 71A17 17 0 0 1 487 42z"/>${[[368, 44], [392, 72], [416, 40], [420, 108], [372, 112], [502, 118], [452, 92]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 2 : 2.8}" fill="#fff"/>`).join("")}</g><rect x="431" y="24" width="8" height="130" fill="#f4f1ea"/><rect x="332" y="162" width="206" height="10" rx="4" fill="#c79a62"/>`,
   drop: () => Array.from({ length: 40 }, (_, i) => `<rect x="${112 + (i % 10) * 42}" y="${20 + Math.floor(i / 10) * 42}" width="34" height="34" rx="9" fill="${npCols[i % 10]}" fill-opacity="${[1, .82, .64, .46][Math.floor(i / 10)]}" class="np-sw" style="animation-delay:${(i % 10) * .09 + Math.floor(i / 10) * .12}s"/>`).join(""),
   spool: () => `<g class="np-old"><circle cx="250" cy="100" r="72" fill="#6a6c78"/><circle cx="250" cy="100" r="62" fill="#ffffff14"/><circle cx="250" cy="100" r="62" fill="#39b36b" class="np-empty"/><circle cx="250" cy="100" r="29" fill="#4b4d58"/><circle cx="250" cy="100" r="14" fill="#24252c"/></g><path d="M340 100h52m-16-14 16 14-16 14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" class="np-blink"/><g class="np-new">${npSpool(478, 100, 72, "#39b36b")}</g>`,
-  // the filament dries in the warm AMS: drops leave it, and the big drop runs empty
-  dry: () => `${[[158, 0], [214, 2.4], [262, 1.2], [318, 3.6], [356, .6]].map(([x, d]) => `<g transform="translate(${x} 40)"><path d="M0-13c5 6.3 8.5 10.6 8.5 15.5a8.5 8.5 0 0 1-17 0c0-4.9 3.5-9.2 8.5-15.5z" fill="#9fd4ff" class="np-vap" style="animation-delay:${-d}s"/></g>`).join("")}
-    ${npGlass(116, 52, 280, 104, 24)}${[0, 1, 2, 3].map((i) => npSpool(157 + i * 66, 108, 29, npCols[[0, 2, 4, 6][i]])).join("")}<rect x="108" y="148" width="296" height="30" rx="12" fill="#e9e7e2"/><rect x="132" y="160" width="248" height="6" rx="3" fill="#ff8a3d" class="np-warm"/>
-    <clipPath id="npdrop"><path d="M482 36c26 32 44 54 44 80a44 44 0 0 1-88 0c0-26 18-48 44-80z"/></clipPath><g clip-path="url(#npdrop)"><rect x="436" y="34" width="92" height="128" fill="#ffffff1f"/><rect x="436" y="128" width="92" height="110" fill="#6db8ff" class="np-dry"/></g><path d="M482 36c26 32 44 54 44 80a44 44 0 0 1-88 0c0-26 18-48 44-80z" fill="none" stroke="#ffffff70" stroke-width="3"/>`,
   // what is left on the spool gets less, and three of the small helpers come out of it
   rest: () => `<circle cx="196" cy="100" r="78" fill="#6a6c78"/><circle cx="196" cy="100" r="68" fill="#ffffff14"/><circle cx="196" cy="100" r="52" fill="#ff7a3d" class="np-less"/><circle cx="196" cy="100" r="33" fill="#4b4d58"/>${Array.from({ length: 6 }, (_, i) => `<circle cx="${(196 + 23.5 * Math.cos(i * Math.PI / 3)).toFixed(1)}" cy="${(100 + 23.5 * Math.sin(i * Math.PI / 3)).toFixed(1)}" r="4.4" fill="#24252c"/>`).join("")}<circle cx="196" cy="100" r="13" fill="#24252c"/>
     ${[[1, 288, 12], [2, 408, 26], [3, 330, 92]].map(([n, x, y], i) => `<g class="np-part" style="animation-delay:${.35 + i * .95}s"><image href="static/news/part${n}.webp" x="${x}" y="${y}" width="${n === 3 ? 128 : 134}" height="${n === 3 ? 96 : 100}"/></g>`).join("")}`,
@@ -367,14 +363,18 @@ const NEWS_PICS = {
   answer: () => `${npGlass(120, 14, 400, 172, 22)}<circle cx="154" cy="52" r="18" fill="#ffffff17"/><g class="np-wait"><path d="M154 42l-10.500 18h21z" fill="none" stroke="#ffc53d" stroke-width="3" stroke-linejoin="round"/><path d="M154 49v5M154 57.500v.1" stroke="#ffc53d" stroke-width="2.600" stroke-linecap="round"/></g><path d="m146 52 6 6 11-12" class="np-okay" pathLength="1"/>
     <text x="186" y="50" class="np-mid">${esc(L("The filament has run out"))}</text><text x="186" y="69" class="np-sm" fill-opacity=".7">${esc(L("Print paused: {0}").split(":")[0].trim())}</text><rect x="138" y="88" width="364" height="8" rx="4" fill="#ffffff26"/><rect x="138" y="88" width="364" height="8" rx="4" fill="#5ad08a" class="np-goon"/>
     <g class="np-press"><rect x="138" y="118" width="196" height="48" rx="24" fill="#2f7df6"/><text x="236" y="148" text-anchor="middle" class="np-mid">${esc(L("Continue"))}</text></g><rect x="346" y="118" width="156" height="48" rx="24" fill="#ffffff1f"/><text x="424" y="148" text-anchor="middle" class="np-mid" fill-opacity=".8">${esc(L("Cancel"))}</text><circle cx="296" cy="152" r="17" class="np-tap"/>`,
+  // a message on the phone, its answer below it is tapped, and the same on the watch
+  reply: () => `${npGlass(108, 12, 292, 176, 26)}<rect x="122" y="26" width="264" height="84" rx="18" fill="#ffffff26"/><image href="static/icon-180.png" x="134" y="38" width="32" height="32"/><text x="176" y="51" class="np-sm" fill-opacity=".7">PixxelSpool</text><text x="176" y="68" class="np-sm">${esc(L("Printer"))} H2C</text><rect x="134" y="82" width="206" height="6" rx="3" fill="#ffffff59"/><rect x="134" y="95" width="136" height="6" rx="3" fill="#ffffff30"/>
+    <g class="np-press"><rect x="122" y="122" width="264" height="48" rx="16" fill="#2f7df6"/><text x="254" y="152" text-anchor="middle" class="np-mid">${esc(L("It is empty"))}</text></g><circle cx="336" cy="154" r="17" class="np-tap"/>
+    <path d="M444 46 450 12h54l6 34M444 154l6 34h54l6-34" fill="#ffffff2b"/><rect x="424" y="40" width="106" height="120" rx="32" fill="#0c0d13" stroke="#ffffff66" stroke-width="2.500"/><rect x="530" y="78" width="6" height="24" rx="3" fill="#ffffff66"/><circle cx="477" cy="100" r="30" fill="#5ad08a26"/><path d="m462 101 10 10 20-22" class="np-okay" pathLength="1"/>`,
   // the list of the printers in the options: for one of them there is something new
   firmware: () => `${npGlass(128, 14, 384, 172, 22)}<path d="M128 71V36a22 22 0 0 1 22-22h340a22 22 0 0 1 22 22v35z" fill="#1fb4ca" fill-opacity=".34" class="np-now"/>${[["H2C", "01.02.00"], ["P2S", "01.03.20"], ["A1", "01.06.00"]].map(([n, v], i) => { const y = 49 + i * 57.3;
     return `${i ? `<path d="M148 ${y - 35}h344" stroke="#ffffff1f" stroke-width="1.5"/>` : ""}<text x="152" y="${y}" class="np-mid">${n}</text>${i ? `<text x="490" y="${y}" text-anchor="end" class="np-mid" fill-opacity=".55">${v}</text>` : `<text x="490" y="49" text-anchor="end" class="np-mid np-then" fill-opacity=".55">${v}</text><text x="490" y="49" text-anchor="end" class="np-mid np-now">01.03.00</text>
       <g class="np-badge"><rect x="318" y="29" width="82" height="28" rx="14" fill="#fff"/><text x="359" y="48" text-anchor="middle" class="np-sm np-dark">${esc(L("New"))}</text></g>`}`; }).join("")}`,
 };
 // the part of the picture that a tile of the overview shows, and the smaller one in a line of the list (the others show their icon there)
-const NEWS_CROP = { quick: "116 2 408 186", clockback: "132 12 376 176", answer: "116 10 408 180", plan: "98 6 428 178", tap: "138 6 372 188", pixelclock: "132 12 376 176", layers: "180 0 280 200", pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
-const NEWS_MINI = { quick: "254 6 132 112", clockback: "146 44 150 119", dry: "407 20 160 144", power: "202 26 196 155", rest: "296 2 240 190", learn: "100 2 176 139", cool: "214 26 214 169", hacam: "196 88 268 213", stars: "244 26 168 133", firmware: "306 14 104 82", tap: "150 14 220 175", plan: "120 10 180 143",
+const NEWS_CROP = { reply: "98 4 448 192", quick: "116 2 408 186", clockback: "132 12 376 176", answer: "116 10 408 180", plan: "98 6 428 178", tap: "138 6 372 188", pixelclock: "132 12 376 176", layers: "180 0 280 200", pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
+const NEWS_MINI = { quick: "254 6 132 112", clockback: "146 44 150 119", reply: "410 6 132 188", power: "202 26 196 155", rest: "296 2 240 190", learn: "100 2 176 139", cool: "214 26 214 169", hacam: "196 88 268 213", stars: "244 26 168 133", firmware: "306 14 104 82", tap: "150 14 220 175", plan: "120 10 180 143",
   answer: "128 20 220 175", sounds: "116 8 244 194", pixelclock: "146 44 150 119", pixxelscale: "164 2 176 139", film: "228 40 170 135", file: "90 8 240 190", home: "318 34 216 172", layers: "188 2 264 196", options: "384 6 140 111", eye: "180 64 200 159", drop: "106 14 212 168", spool: "164 14 172 172", sensor: "146 20 140 111", push: "372 52 114 102", films: "336 10 200 160", models: "366 32 170 136" };
 const npKey = (t) => t.pic || t.icon;      // which picture and light a topic has
 // four are no drawings: "live3d" is the 3D view itself (viewer3d.js) with a print of its own, "cool" and "layout" have scenes of their own (newscool.js, newslayout.js), "pair" is the card itself (paircard.js)
@@ -428,12 +428,14 @@ const STAR_SVG = icon("star");
 // at: the topic to open at once (back from the place it leads to)
 async function newsWindow(r, seen, at = null) {
   const n = r.item || {}, b = n.button;
-  const goTo = (go, i) => { newsReturn(r, seen, i); go.startsWith("view:") ? showView(go.slice(5)) : go === "parts" ? openParts() : openOpt(go); };
-  const all = r.notes ? `<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>` : "";
+  // "live3d" only leads somewhere while a print is running that can be shown
+  const running = () => (printerData?.printers || []).find((p) => p.live3d && p.connected && PACTIVE.includes(p.state))?.id, leads = (t) => t.go && (t.go !== "live3d" || running());
+  const goTo = (go, i) => { newsReturn(r, seen, i); go.startsWith("view:") ? showView(go.slice(5)) : go === "parts" ? openParts() : go === "live3d" ? live3dOpen(running()) : openOpt(go); };
+  const notes = r.notes ? `<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>` : "";
   const opt = { block: true, noCancel: true, ok: L("Got it"), keep: true };
-  // the larger ones first, by their size; after seven of them the others go into the list
-  const rank = (t) => ({ hero: 1, big: 2, tall: 2 })[t.size] || 3, order = [...n.tiles || []].sort((x, y) => rank(x) - rank(y)), BIG = Math.min(7, order.filter((t) => rank(t) < 3 && (NEWS_OWN[npKey(t)] || NEWS_PICS[npKey(t)])).length);
-  const tiles = order;
+  // the larger ones first, by their size; after nine of them the others go into the list, all in the order of news.py
+  const rank = (t) => ({ hero: 1, big: 2, tall: 2 })[t.size] || 3, all = n.tiles || [], large = all.filter((t) => rank(t) < 3 && (NEWS_OWN[npKey(t)] || NEWS_PICS[npKey(t)])).sort((x, y) => rank(x) - rank(y)).slice(0, 9), BIG = large.length;
+  const tiles = [...large, ...all.filter((t) => !large.includes(t))];
   let v;
   if (n.ask) {      // tells about something that can be refused; closed with Esc it comes again at the next start
     v = await ask([n.text, ...(n.lines || [])].map((t) => `<p class="sub">${esc(L(t))}</p>`).join(""),
@@ -464,7 +466,7 @@ async function newsWindow(r, seen, at = null) {
     // the ring around what has the focus is for the keyboard: after a tap, and where the window opens on its own, Safari drew it too
     const keys = document.activeElement?.matches(":focus-visible"), quiet = (byKey) => byKey ? { preventScroll: true } : { preventScroll: true, focusVisible: false };
     const shown = ask(`<div class="newsover"><button type="button" class="newsx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">×</button>${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
-      ${tiles.length ? `${BIG ? `<div class="bento">${tiles.slice(0, BIG).map(tile).join("")}</div>` : ""}${rows ? `${BIG ? `<h4>${esc(L("And there is more"))}</h4>` : ""}<div class="newsrows">${rows}</div>` : ""}${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}
+      ${tiles.length ? `${BIG ? `<div class="bento">${tiles.slice(0, BIG).map(tile).join("")}</div>` : ""}${rows ? `${BIG ? `<h4>${esc(L("And there is more"))}</h4>` : ""}<div class="newsrows">${rows}</div>` : ""}${notes ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${notes}</details>` : ""}` : notes}
       ${tiles.length ? `<div class="newsend">${thanks}${early}<button type="button" class="primary" data-dok>${esc(L("Let's go"))}</button>${later}</div>` : `${early}${later}`}</div><div class="newsone" inert></div>`,
       { ...opt, cls: `newsdlg${tiles.length ? " paged" : ""}`, esc: () => back(), extra: [...tiles.map((t, i) => ({ hidden: true, value: `tile:${i}` })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
     const dlg = [...document.querySelectorAll(".newsdlg")].pop(), over = dlg.querySelector(".newsover"), one = dlg.querySelector(".newsone");
@@ -509,10 +511,11 @@ async function newsWindow(r, seen, at = null) {
 
     // ---- the topics
     const many = tiles.map((t, i) => i).filter((i) => tiles[i].more), step = (i, d) => many[(many.indexOf(i) + d + many.length) % many.length];
+    const demo = (t) => t.demo && window.NEWS_DEMOS?.[t.demo];      // an example that can be opened; each adds itself in its own file
     const topic = (i) => { const t = tiles[i];
       return `<div class="nptopic">${newsPic(t)}<div class="nptext"><h3>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</h3><p class="newslead">${esc(L(t.text))}</p>
         <ul${t.more.length % 3 ? ` class="two"` : ""}>${t.more.map((x) => Array.isArray(x) ? `<li><b>${esc(L(x[0]))}</b><span>${esc(L(x[1]))}</span></li>` : `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
-        <div class="npfoot">${t.need ? `<p class="npneed">${esc(L(t.need))}</p>` : ""}${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite hidden>${esc(L("To the build page"))}</a>` : ""}${t.maker ? `<a class="btn" target="_blank" rel="noopener" href="https://makerworld.com/en/models/${+t.maker}">${esc(L("Print files on MakerWorld"))}</a>` : ""}${t.demo ? `<button type="button" class="primary" data-ndemo>${esc(L("Preview"))}</button>` : t.go ? `<button type="button" class="primary" data-dx="${i}">${esc(L("Open it"))}</button>` : ""}</div></div></div>`; };
+        <div class="npfoot">${t.need ? `<p class="npneed">${esc(L(t.need))}</p>` : ""}${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite hidden>${esc(L("To the build page"))}</a>` : ""}${t.maker ? `<a class="btn" target="_blank" rel="noopener" href="https://makerworld.com/en/models/${+t.maker}">${esc(L("Print files on MakerWorld"))}</a>` : ""}${leads(t) ? `<button type="button"${demo(t) ? "" : ' class="primary"'} data-dx="${i}">${esc(L("Open it"))}</button>` : ""}${demo(t) ? `<button type="button" class="primary" data-ndemo="${esc(t.demo)}">${esc(L("Preview"))}</button>` : ""}</div>${t.idea ? `<p class="npidea">${esc(L("Idea: {0}. Thank you!", t.idea))}</p>` : ""}</div></div>`; };
     const arrow = (d, label) => `<button type="button" class="nparrow" data-nturn="${d}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d > 0 ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"}"/></svg></button>`;
     const started = (el, i) => {      // a new topic is in the page: its picture starts
       last = i; one.querySelectorAll(".npcount").forEach((c) => { c.textContent = `${many.indexOf(i) + 1} / ${many.length}`; });
@@ -564,7 +567,7 @@ async function newsWindow(r, seen, at = null) {
     };
     dlg.addEventListener("click", (e) => {
       if (e.target.closest("[data-nback]")) return back(!e.detail);
-      if (e.target.closest("[data-ndemo]")) return openSpoolDemo();      // over this window, which is still there afterwards
+      const show = e.target.closest("[data-ndemo]"); if (show) return NEWS_DEMOS[show.dataset.ndemo]();      // over this window, which is still there afterwards
       const bar = e.target.closest(".npic [data-nsnd]"); if (bar) return npStrike(bar);
       const go = e.target.closest("[data-nt], [data-nturn]"); if (go) go.dataset.nt != null ? open(+go.dataset.nt, true, !e.detail) : turn(+go.dataset.nturn);
     });
