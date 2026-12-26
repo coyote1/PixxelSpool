@@ -301,6 +301,10 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             raise logic.InventoryError("The printer is still printing")
         if payload.get("mark") and payload["mark"] != planned.mark(t.pid):      # the window stood open while something else was printed
             raise logic.InventoryError(planned.NOT_CLEAR)
+        # from the window of an entry of the queue: another device may have printed its last copy, or removed it, since it was opened
+        here, there = (True, True) if auto else _queued(payload.get("queue"), sha, pl["plate"])
+        if payload.get("queue") not in (None, "") and not here:
+            raise logic.InventoryError("No longer in the queue")
         before = _printed_last(t, plan)
         reprinting.add(t.pid)
         if payload.get("queue") not in (None, ""):
@@ -309,7 +313,6 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
         broadcast({"type": "queue"})
     row, r = None, {"ok": False}
     try:
-        there = auto or _queued(payload.get("queue"), sha, pl["plate"])
         try:
             # printed with other colors than in the file: the printer's screen shows the picture in those (dye.py)
             cols = dye.colors(pl["filaments"], {fe["id"]: trays[picked[fe["id"]]].get("color") for fe in pl["filaments"]})
@@ -394,9 +397,12 @@ def _printed_last(t, plan) -> tuple:
     return bambu.job(t.snapshot())["task"], t.print_no, t._mqtt if plan else None
 
 
-def _queued(qid, sha: str, plate: int) -> bool:
+def _queued(qid, sha: str, plate: int) -> tuple:
+    """(is this entry in the queue, with a copy still to print, is it the one of this file and plate). Another plate can be chosen
+    in its window: that one is printed, too, and not counted."""
     with db.session() as conn:
-        return any(str(r["id"]) == str(qid) and r["sha"] == sha and r["plate"] == plate for r in printqueue.rows(conn))
+        r = next((r for r in printqueue.rows(conn) if str(r["id"]) == str(qid)), None)
+    return bool(r) and r["done"] < r["copies"], bool(r) and r["sha"] == sha and r["plate"] == plate
 
 
 _reprint_lock, reprinting = threading.Lock(), set()
