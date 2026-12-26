@@ -3,6 +3,7 @@
 :is(.npic[data-np="layout"] > .npbg, .bento .bn.haspic[data-np="layout"]) { background: radial-gradient(90% 90% at 88% 4%, #ff7eb0 0, transparent 62%), radial-gradient(90% 110% at 4% 0, #5fb2ff 0, transparent 64%), linear-gradient(160deg, #5a7dff, #5b3fd0 58%, #2a1b66); }
 /* the tile shows a little more of it before it fades: the bars of the phone are the point */
 .bn[data-np="layout"] .bnpic { -webkit-mask: linear-gradient(#000 89%, transparent); mask: linear-gradient(#000 89%, transparent); }
+.bento .bn[data-np="layout"] .bngo { right: 9px; }      /* the phone reaches up to it */
 .nl { position: absolute; left: 0; top: 0; width: 496px; height: 292px; transform-origin: 0 0; font: 700 9px/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; letter-spacing: -.01em; }
 .nl i { position: absolute; display: block; box-sizing: border-box; font-style: normal; }
 .nlpc { left: 20px; top: 24px; width: 378px; height: 256px; border-radius: 16px; background: linear-gradient(170deg, #fdf7f6, #f4f3ef); box-shadow: 0 24px 50px -12px #14083f99, 0 2px 8px #14083f33; overflow: hidden; }

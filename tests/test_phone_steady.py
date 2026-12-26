@@ -93,4 +93,9 @@ if got is not None:
     ok("a tap leaves no ring, the keyboard gets it", (got.get("tap") or {}).get("focusVisible") is False and "focusVisible" not in got.get("key", {}) and got.get("alone") == got.get("tap"), got)
 news = (STATIC / "js" / "news.js").read_text(encoding="utf-8")
 ok("every way through the window asks for it", news.count(".focus(quiet(") == 3 and ".focus({ preventScroll: true })" not in news[news.index("const quiet") if "const quiet" in news else news.index("const shown = ask("):news.index("function newsReturn")])
+
+# its tile with the phone: the arrow (6 px wide) stands beside the phone, 316 px is the tile on a phone of 390 px
+css = (STATIC / "css" / "newslayout.css").read_text(encoding="utf-8")
+right = re.search(r'\[data-np="layout"\] \.bngo \{ right: (\d+)px', css)
+ok("the phone does not cover the arrow", right and 316 - int(right[1]) - 6 > (340 + 124) * 316 / 496 + 2, right)
 done()
