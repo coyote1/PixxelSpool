@@ -193,6 +193,7 @@ function winFrame(cls, html, o = {}) {
 const closeWins = () => [...document.querySelectorAll(".dlgwrap")].reverse().forEach((x) => x._win.close());
 function ask(text, o = {}) {
   return new Promise((resolve) => {
+    const byKey = !!document.activeElement?.matches(":focus-visible");      // else the button has the focus without a ring: Safari drew half of one over it
     const stp = o.input?.step;      // [min, max]: a whole number between − and +
     const inp = o.input ? `<div class="dlgin${stp ? " dlgstep" : ""}">${stp ? `<button type="button" data-dstep="-1" aria-label="${esc(L("Decrease"))}">−</button>` : ""}<input id="dlginput" type="${o.input.type || "text"}" ${o.input.inputmode ? `inputmode="${o.input.inputmode}"` : ""}${o.input.money ? " data-money" : ""} value="${esc(o.input.value ?? "")}" placeholder="${esc(o.input.placeholder ?? "")}" autocomplete="${o.input.type === "password" ? "current-password" : "off"}">${o.input.suffix ? `<span>${esc(o.input.suffix)}</span>` : ""}${stp ? `<button type="button" data-dstep="1" aria-label="${esc(L("Increase"))}">+</button>` : ""}</div>` : "";
     const warnIco = o.warn ? `<span class="dlgwarn" aria-hidden="true">${icon("alert")}</span>` : "";
@@ -212,7 +213,7 @@ function ask(text, o = {}) {
     }
     // a long dialog opens at its top: the button at the bottom gets the focus without scrolling there
     if (stp) wrap.querySelectorAll("[data-dstep]").forEach((b) => (b.onclick = () => { field.value = String(Math.min(stp[1], Math.max(stp[0], Math.round(+field.value.replace(",", ".") || 0) + +b.dataset.dstep))); }));
-    (!stp && field || (wait > 0 ? wrap.querySelector("[data-dc]") : okBtn) || okBtn || wrap.querySelector(".dlgpick .on, .dlgpick button")).focus({ preventScroll: !field }); if (!stp) field?.select();
+    (!stp && field || (wait > 0 ? wrap.querySelector("[data-dc]") : okBtn) || okBtn || wrap.querySelector(".dlgpick .on, .dlgpick button")).focus({ preventScroll: !field, ...(field || byKey ? {} : { focusVisible: false }) }); if (!stp) field?.select();
     const okv = () => (o.input ? field.value : true);
     // o.before: run on OK while the dialog stays open (the button waits); the dialog closes only when it gives true, else o.failed says whether the button may be pressed again
     const submit = async () => {

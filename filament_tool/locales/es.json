@@ -5220,7 +5220,14 @@
  "May I count you in?": "¿Cuento tu instalación?",
  "Yes, count me in": "Sí, cuéntala",
  "No, thanks": "No, gracias",
- "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.": "Me gustaría saber cuántas personas usan PixxelSpool. Para eso descarga un archivo diminuto de GitHub una vez por versión. GitHub ve tu dirección IP, yo solo el número. No se envía nada de tu almacén.",
+ "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. Nothing from your storage is sent.": "Me gustaría saber cuántas personas usan PixxelSpool. Para eso descarga un archivo diminuto de GitHub una vez por versión. No se envía nada de tu almacén.",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Me gustaría saber cuántas personas usan PixxelSpool. Para eso descarga un archivo diminuto de GitHub una vez por versión, distinto según dónde funciona. GitHub ve tu dirección IP y, por el archivo, la versión y dónde funciona PixxelSpool. Yo solo veo los números. No se envía ningún identificador, ningún nombre ni nada de tu almacén.",
- "You can change this at any time under Options › About › Privacy.": "Puedes cambiarlo cuando quieras en Opciones › Acerca de › Privacidad."
+ "You can change this at any time under Options › About › Privacy.": "Puedes cambiarlo cuando quieras en Opciones › Acerca de › Privacidad.",
+ "Loading filament": "Cargando el filamento",
+ "Unloading filament": "Descargando el filamento",
+ "The nozzle heats up": "La boquilla se calienta",
+ "The filament is cut": "Se corta el filamento",
+ "The filament is pulled back": "Se retira el filamento",
+ "The filament is pushed in": "Se introduce el filamento",
+ "The nozzle is flushed": "Se purga la boquilla"
 }

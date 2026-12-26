@@ -5220,7 +5220,14 @@
  "May I count you in?": "Mag ik je meetellen?",
  "Yes, count me in": "Ja, tel mij mee",
  "No, thanks": "Nee, bedankt",
- "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.": "Ik wil graag weten hoeveel mensen PixxelSpool gebruiken. Daarvoor downloadt het één keer per versie een heel klein bestand van GitHub. GitHub ziet je IP-adres, ik alleen het aantal. Er wordt niets uit je opslag verstuurd.",
+ "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. Nothing from your storage is sent.": "Ik wil graag weten hoeveel mensen PixxelSpool gebruiken. Daarvoor downloadt het één keer per versie een heel klein bestand van GitHub. Er wordt niets uit je opslag verstuurd.",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Ik wil graag weten hoeveel mensen PixxelSpool gebruiken. Daarvoor downloadt het één keer per versie een heel klein bestand van GitHub, een ander bestand afhankelijk van waar het op draait. GitHub ziet je IP-adres en aan het bestand de versie en waar PixxelSpool op draait. Ik zie alleen de aantallen. Er wordt geen kenmerk, geen naam en niets uit je opslag verstuurd.",
- "You can change this at any time under Options › About › Privacy.": "Je kunt dit altijd wijzigen onder Opties › Over › Privacy."
+ "You can change this at any time under Options › About › Privacy.": "Je kunt dit altijd wijzigen onder Opties › Over › Privacy.",
+ "Loading filament": "Filament wordt geladen",
+ "Unloading filament": "Filament wordt uitgeladen",
+ "The nozzle heats up": "De nozzle warmt op",
+ "The filament is cut": "Het filament wordt afgesneden",
+ "The filament is pulled back": "Het filament wordt teruggetrokken",
+ "The filament is pushed in": "Het filament wordt ingevoerd",
+ "The nozzle is flushed": "De nozzle wordt gespoeld"
 }

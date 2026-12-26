@@ -5221,6 +5221,13 @@
  "Yes, count me in": "Ja, zähl mich mit",
  "No, thanks": "Nein, danke",
  "You can change this at any time under Options › About › Privacy.": "Ändern kannst du das jederzeit unter Optionen › Über › Datenschutz.",
- "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.": "Ich möchte wissen, wie viele PixxelSpool nutzen. Dafür lädt es einmal pro Version eine winzige Datei von GitHub. GitHub sieht dabei deine IP-Adresse, ich nur die Zahl. Aus deinem Lager wird nichts gesendet.",
- "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Ich möchte wissen, wie viele PixxelSpool nutzen. Dafür lädt es einmal pro Version eine winzige Datei von GitHub, je nachdem, worauf es läuft, eine andere. GitHub sieht dabei deine IP-Adresse und an der Datei die Version und worauf PixxelSpool läuft. Ich sehe nur die Zahlen. Es wird keine Kennung, kein Name und nichts aus deinem Lager gesendet."
+ "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. Nothing from your storage is sent.": "Ich möchte wissen, wie viele PixxelSpool nutzen. Dafür lädt es einmal pro Version eine winzige Datei von GitHub. Aus deinem Lager wird nichts gesendet.",
+ "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Ich möchte wissen, wie viele PixxelSpool nutzen. Dafür lädt es einmal pro Version eine winzige Datei von GitHub, je nachdem, worauf es läuft, eine andere. GitHub sieht dabei deine IP-Adresse und an der Datei die Version und worauf PixxelSpool läuft. Ich sehe nur die Zahlen. Es wird keine Kennung, kein Name und nichts aus deinem Lager gesendet.",
+ "Loading filament": "Filament wird geladen",
+ "Unloading filament": "Filament wird entladen",
+ "The nozzle heats up": "Die Düse heizt auf",
+ "The filament is cut": "Das Filament wird abgeschnitten",
+ "The filament is pulled back": "Das Filament wird zurückgezogen",
+ "The filament is pushed in": "Das Filament wird eingeschoben",
+ "The nozzle is flushed": "Die Düse wird gespült"
 }

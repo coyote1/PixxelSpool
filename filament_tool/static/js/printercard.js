@@ -101,7 +101,9 @@ function pfull(p) {
   // rack comes after the nozzles' tiles
   const d3 = active && p.live3d ? `<button type="button" class="pctlmore" data-live3d="${esc(p.id)}">${icon("layers")}<span class="pgl">${esc(L("Live in 3D"))}</span><span class="chev">›</span></button>` : "";
   const ctl = can || d3 ? `<div class="pgroup pctlgroup">${d3}${can ? `${active ? `<label class="pgrow">${SPEED_ICO}<span class="pgl">${esc(L("Speed"))}</span>${pspeed(p)}</label>` : ""}<button type="button" class="pctlmore" data-pctlmore="${esc(p.id)}">${icon("sliders")}<span class="pgl">${esc(L("Control"))}</span><span class="chev">›</span></button>${active && p.ctl?.skip && !p.calibration && ["running", "pause"].includes(p.state) ? `<button type="button" class="pctlmore" data-pskip="${esc(p.id)}">${SKIP_ICO}<span class="pgl">${esc(L("Skip objects"))}</span><span class="chev">›</span></button>` : ""}` : ""}</div>` : "";
-  return `${showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}">${jname}${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}">${icoSvg("x")}</button>`}</div>
+  // filament on its way without a print: what happens now, in place of the last job
+  const feed = p.feeding && !active ? `<div class="pjob pfeed" role="status"><i class="feedspin" aria-hidden="true"></i><div class="grow"><b>${esc(tr(p.state_text))}</b><span class="sub">${esc([tr(p.feeding.slot), tr(p.feeding.step)].filter(Boolean).join(" · "))}</span></div></div>` : "";
+  return `${feed ? feed + ctl : showJob ? `<div class="pjob pjobnew"><div class="pjobhead${btns ? " hasbtns" : ""}">${jname}${meta ? `<span class="sub">${esc(meta)}</span>` : ""}${btns}${active ? "" : `<button type="button" class="pjobhide" data-jobhide="${esc(p.id)}" aria-label="${esc(L("Hide until the next print"))}" title="${esc(L("Hide until the next print"))}">${icoSvg("x")}</button>`}</div>
     ${ctl}${active ? jobTiles(p) : ""}</div>` : ctl}
     ${pcheck(p.id)}${msgs}${tiles.length ? `<div class="dtiles ptiles">${tiles.join("")}</div>` : ""}${rack ? `<div class="pgroup">${rack.replace('<details class="rack"', '<details class="rack dfold"')}</div>` : ""}${pext(p)}${pams(p, true)}`;
 }
@@ -206,7 +208,7 @@ async function pickPrinterPic(p) {
 }
 // what it is doing, in words
 const printerState = (p) => !p.connected ? p.status === "off" ? tr(p.detail || "off") : bbState({ on: true, state: p }).t
-  : p.job_done_old && (p.state === "finish" || p.state === "failed") ? L("Ready") : tr(p.state_text);      // hidden: the printer is just ready
+  : p.job_done_old && !p.feeding && (p.state === "finish" || p.state === "failed") ? L("Ready") : tr(p.state_text);      // hidden: the printer is just ready
 // its plug in Home Assistant and its light (not while it prints: no switching off by accident)
 function printerSwitches(p, lamp = true) {
   const light = p.connected && p.light && lamp && !PACTIVE.includes(p.state)

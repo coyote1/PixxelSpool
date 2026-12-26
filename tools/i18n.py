@@ -28,6 +28,8 @@ STATIC = ROOT / "static"
 EXTRA = [
     # bambu.py: a slot of the AMS, in Spanish another word than a slot of the storage
     "AMS {0} · Slot {1}", "{0} · AMS {1} · Slot {2}",
+    # bambu.py: filament loaded or unloaded without a print
+    "Loading filament", "Unloading filament", "The nozzle heats up", "The filament is cut", "The filament is pulled back", "The filament is pushed in", "The nozzle is flushed",
     # db.py: the disk is full
     "There is no disk space left. Please free some space on the device PixxelSpool runs on.",
     "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder.",

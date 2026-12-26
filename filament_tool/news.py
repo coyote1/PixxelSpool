@@ -63,7 +63,7 @@ NEWS = [
     # everybody who set up PixxelSpool before this version: until then the assistant said that there are no statistics at all
     {"id": "count-installs", "version": "1.5.0-beta.1", "who": "update", "needs": ["!counting"], "ask": "count_installs", "yes": "Yes, count me in", "no": "No, thanks",
      "title": "May I count you in?",
-     "text": "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.",
+     "text": "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. Nothing from your storage is sent.",
      "lines": ["You can change this at any time under Options › About › Privacy."]},
     {"id": "1.5.0-beta.1", "version": "1.5.0-beta.1", "release": True,
      "text": "Watch, plan, save.", "support": True,

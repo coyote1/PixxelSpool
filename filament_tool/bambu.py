@@ -680,6 +680,30 @@ def _active(p: dict) -> set:
     return out
 
 
+FEED_STEPS = {2: "The nozzle heats up", 3: "The filament is cut", 4: "The filament is pulled back", 5: "The filament is pushed in", 6: "The filament is pushed in",
+              7: "The nozzle is flushed"}      # ams_status, its lower byte (as in Bambu Studio)
+
+
+def feeding(p: dict) -> Optional[dict]:
+    """Filament being loaded or unloaded without a print, started here, in Bambu Studio or at the printer: {"load": True or False,
+    "slot": its slot ("": not known), "step"}. While printing it belongs to the print: None."""
+    st = int(_f(p.get("ams_status"), 0) or 0)
+    if st >> 8 != 1 or str(p.get("gcode_state") or "").lower() in BUSY:
+        return None
+    dev = (p.get("device") or {}).get("extruder") or {}
+    ext = [e for e in dev.get("info") or [] if isinstance(e, dict) and isinstance(e.get("star"), (int, float))]
+    if ext:      # two nozzles: the one whose slot changes, else the one in use
+        now = int(_f(dev.get("state"), 0) or 0) >> 4 & 15
+        e = next((e for e in ext if e.get("snow") != e["star"]), None) or next((e for e in ext if e.get("id") == now), ext[0])
+        to, now = (int(_f(e.get(k), 65535)) for k in ("star", "snow"))
+    else:
+        to, now = (int(_f((p.get("ams") or {}).get(k), 255)) for k in ("tray_tar", "tray_now"))
+        to, now = (65535 if x == 255 else x for x in (to, now))
+    none = (65535, 65279)       # 65280 is an external holder (_map_name)
+    x = now if to in none else to
+    return {"load": to not in none, "slot": "" if x in none else _map_name(x), "step": FEED_STEPS.get(st & 255, "")}
+
+
 def _present(ams: dict, gid: int) -> bool:
     """Does the printer report a spool in this AMS slot? tray_exist_bits is a hex bit mask (bit = uid * 4 + slot);
     without it every slot counts as present."""
@@ -973,9 +997,11 @@ def printer_view(state: dict, printer: str = "") -> dict:
     hms = p.get("hms") or []
     duct = dev.get("airduct") or {}
     air = AIR_MODES.get(duct.get("modeCur")) if isinstance(duct, dict) and duct.get("modeList") else None
+    feed = feeding(p)
     return {
+        "feeding": feed,
         "model": model, "state": jb["state"], "two_d": jb["two_d"], "at_module": jb["at_module"], "calibration": jb["calibration"],
-        "state_text": "Calibrating" if jb["calibration"] and jb["state"] in ("prepare", "slicing", "running") else "Job running" if jb["two_d"] and jb["state"] == "running" else STATE_TEXT.get(jb["state"], jb["state"] or "–"),
+        "state_text": ("Loading filament" if feed["load"] else "Unloading filament") if feed else "Calibrating" if jb["calibration"] and jb["state"] in ("prepare", "slicing", "running") else "Job running" if jb["two_d"] and jb["state"] == "running" else STATE_TEXT.get(jb["state"], jb["state"] or "–"),
         "name": jb["name"], "progress": jb["progress"], "remaining_min": jb["remaining_min"],
         "layer": jb["layer"], "layers": jb["layers"], "temps": temps,
         "errors": len(hms), "print_error": jb["print_error"], "wifi": p.get("wifi_signal") or "",
@@ -2207,7 +2233,7 @@ class BambuThread(threading.Thread):
             self._soon = [now + 1.5, now + 6, now + 15]
         self._bits = bits
         sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["type"], t["color"], t["cali_idx"], t["k"])
-                           for t in ts], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], jb["print_error"], jb["skipped"], left])
+                           for t in ts], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], jb["print_error"], jb["skipped"], left, feeding(pr)])
         active = jb["state"] in ("prepare", "running", "pause")
         if active and not self._was_active:
             # a new print: read its file again even if it has the same id as the last one (#189: a local print of the
