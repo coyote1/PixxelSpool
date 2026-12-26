@@ -120,12 +120,14 @@ const penBtn = (attr) => `<button type="button" class="penbtn" ${attr} aria-labe
 function fitRows(root) {
   root.querySelectorAll("dd.fit").forEach((dd) => {
     dd.style.fontSize = ""; dd.classList.remove("short"); dd.removeAttribute("title");
+    dd.classList.add("fitting");      // the larger touch areas (::after) stick out and are no text
     const over = () => dd.scrollWidth > dd.clientWidth + 1;
     const shrink = () => { let fs = parseFloat(getComputedStyle(dd).fontSize); while (over() && fs > 12) { fs -= 0.5; dd.style.fontSize = `${fs}px`; } };
     shrink();
     if (over() && dd.querySelector(".ago")) {   // without "· 14 days ago" it fits at full size again
       dd.title = dd.textContent.trim(); dd.classList.add("short"); dd.style.fontSize = ""; shrink();
     }
+    dd.classList.remove("fitting");
   });
 }
 addEventListener("resize", () => fitRows(document.querySelector("#panel") || document.body));
