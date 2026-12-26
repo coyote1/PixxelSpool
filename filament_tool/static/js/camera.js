@@ -7,7 +7,10 @@ let printerData = null, rackOpen = pref("rackOpen", "0") === "1", extOpen = pref
 const PLUG_SVG = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3v5M15 3v5"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v4"/></svg>`;
 const LIGHT_SVG = icon("bulb");
 async function loadPrinter() {
-  try { printerData = await api("api/printer"); } catch (e) { printerData = null; }
+  const mine = inTurn(loadPrinter); let d;
+  try { d = await api("api/printer"); } catch (e) { return; }      // one that got lost: the cards and the camera stay, the next one comes within 10 s
+  if (!mine()) return;
+  printerData = d;
   drawPrinter(); live3dSync(); wizSync(); drawLanPrinters();
   if (overview) { drawAms(); drawJob(); }   // external spools move between AMS card and printer card; the job card needs the print state
   if ($("#bell").classList.contains("open") && bell.last !== null) drawBell();      // a message may take other answers now
