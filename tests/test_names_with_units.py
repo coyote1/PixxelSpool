@@ -45,7 +45,7 @@ one = lambda file, start: re.search(rf"^{re.escape(start)}.*?(?:;|\}})(?: *//[^\
 code = "\n".join(["var overview = { settings: { weight_unit: 'oz', temp_unit: 'f', decimal: '.' } }, LANG = 'en', DICT = {}, tr = (t) => unitText(t);",
                   *(one("units.js", x) for x in ("const REG", "const WUNIT", "const TUNIT", "const DEC", "const NUMLOC", "const OZ", "const nfix", "function fmtW", "const tconv", "const fmtT ", "function unitText")),
                   *(one("core.js", x) for x in ("const fmt ", "const L =")), one("bell.js", "const nfirst"), one("bell.js", "const ntext"),
-                  f"var out = {{ texts: {json.dumps([[k, t, a, KEYS.get(k, "k:1")] for k, t, a, _ in CASES])}.map(([kind, title, args, key]) => ntext({{ kind, title, args, key }})) }};"])
+                  f"var out = {{ texts: {json.dumps([[k, t, a, KEYS.get(k, 'k:1')] for k, t, a, _ in CASES])}.map(([kind, title, args, key]) => ntext({{ kind, title, args, key }})) }};"])
 node = shutil.which("node")
 if node:
     run, text = [node], code + "\nconsole.log(JSON.stringify(out));"
