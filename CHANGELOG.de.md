@@ -17,7 +17,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 
 ### Neu
 - **Live in 3D:** Der laufende Druck wächst Schicht für Schicht in seinen Farben, mit der Düse darüber. Was sie gerade gelegt hat, glüht und kühlt ab. Eine Gradient-Rolle zeigt ihren Farbverlauf. Die 3D-Ansicht im Archiv sieht genauso aus: runde Bahnen, Licht und Druckplatte.
-- **Drucke zur Wunschzeit:** Ein Druck aus der Warteschlange startet von selbst, wann du willst. Vorher fragt PixxelSpool, ob die Druckplatte leer ist, auf Wunsch nur noch, wenn seit deiner letzten Bestätigung etwas gedruckt wurde. Er startet nicht, wenn seitdem etwas anderes gedruckt wurde, der Drucker beschäftigt ist oder einen Fehler meldet oder das geladene Filament nicht passt, und du erfährst den Grund.
+- **Drucke zur Wunschzeit:** Ein Druck aus der Warteschlange startet von selbst, wann du willst. Vorher fragt PixxelSpool, ob die Druckplatte leer ist, auf Wunsch nur noch, wenn seit deiner letzten Bestätigung etwas gedruckt wurde. Es prüft vorher, ob Filament, Farbe und Düse passen und ob es reicht, und schreibt dir, solange du es noch richten kannst, bei Drucken über Nacht schon am Abend. Fehlt nur die gewählte Ersatzfarbe, entscheidest du, womit gedruckt wird. Er startet nicht, wenn seitdem etwas anderes gedruckt wurde, der Drucker beschäftigt ist oder einen Fehler meldet oder das Filament nicht passt, und du erfährst den Grund. Sitzt an der H2-Serie das Laser- oder Schneidmodul am Druckkopf, wartet er, bis du es abnimmst und die Druckplatte als leer bestätigst.
 - **Rollen ohne Bambu-Tag:** Im Startfenster eines Drucks sagst du gleich dort, welche Rolle im Platz liegt, die ohne Tag stehen oben. Hast du vor dem Einlegen ihren NFC-Aufkleber gescannt, hat die Meldung dazu einen Knopf für den Druck, der darauf wartet.
 - **Erst trocknen, dann drucken:** Vor einem geplanten Druck trocknet das AMS auf Wunsch das Filament. Endet das Trocknen zu früh, bekommst du eine Meldung. Trocknungen im AMS, die lang und warm genug waren, zählen jetzt für die Rollen darin.
 - **Reste verwerten:** Bei einer Rolle mit wenig Rest siehst du, für welche Drucke aus deinem Archiv sie noch reicht, dazu sieben kleine Teile, von PixxelSpool entworfen, als STL-Dateien. Weitere folgen.
@@ -37,7 +37,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **AMS-Einstellungen:** automatischer Rollenwechsel, Einlesen beim Einlegen und beim Einschalten, Restmenge schätzen, je nachdem, was Drucker und AMS können. Das AMS lite hat weniger davon, am A1 dafür auch die Erkennung von Druck ins Leere.
 - **Flussdynamik-Profile** anlegen, ändern und löschen, an Druckern mit einer Düse.
 - **Welche Düse steckt drin:** Sag es A1, P1 und X1 nach einem Wechsel. Mit der neuesten Drucker-Firmware geht das nur am Bildschirm des Druckers.
-- **Geplante Drucke** prüfen vorher, ob Filament, Farbe und Düse passen und ob es reicht. Fehlt etwas, bekommst du eine Nachricht, solange du es noch richten kannst, bei Drucken über Nacht schon am Abend. Fehlt nur die gewählte Ersatzfarbe, entscheidest du, womit gedruckt wird.
+- **Rechnungen und Belege in einer anderen Währung:** PixxelSpool fragt, was abgebucht wurde, und rechnet damit alle Preise um, auch eingelöste Credits. Die Bestellung merkt sich den ursprünglichen Betrag.
 - **NFC-Aufkleber wiederverwenden:** Der Aufkleber bleibt an der Spule. Steck ein Refill darauf und scanne ihn: PixxelSpool fragt nach und legt die neue Rolle mit derselben Farbe an. Das geht auch, wenn du ihn auf eine andere Spule klebst.
 - **Mit dem Finger, wie am Handy gewohnt:** Eine Rolle im Lager gedrückt halten und an ihren neuen Platz ziehen. In einer offenen Rolle oder Druckerkarte seitlich wischen, und die nächste kommt.
 - **Farbliste kopieren** (Wunsch #9): dein ganzes Filament als Text, zum Beispiel für Claude. Unter Farben › •••.
@@ -79,112 +79,98 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Vier Drucker und mehr:** Zugeklappte Druckerkarten sind jetzt kompakt: Fortschritt, Restzeit und alle Rollen auf wenigen Zeilen. So passen alle auf den Bildschirm.
 - **Erweiterte Steuerung neu erklärt:** was du ohne Cloud gewinnst und was sich ändert, auf einen Blick, im Assistenten und in den Optionen.
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
+- **Nach einem Update** laden offene Seiten auf anderen Geräten die neue Version von selbst, sobald dort niemand mittendrin ist.
 
 ### Behoben
-- **„Was ist neu“ am Handy:** Nach „Live in 3D“ und dem Rückweg verdeckt die Druckerkarte nicht mehr das nächste Thema.
-- **Warteschlange:** Die zweite Kopie geht sofort an den zweiten Drucker, ein beim Vorbereiten beendeter Druck wartet wieder, und ein geplanter Druck behält seinen Termin, wenn der Drucker einen Start von Hand ablehnt.
-- **Bestellungen über zehn Millionen** (Rupiah, Dong, Won) behalten ihre Summe.
-- **Aufräumen:** Eine Spule, die schon in der Reserve liegt, hält „Geleert“ nicht mehr für alle anderen auf.
-- **Lieferung scannen am Handy:** Die Knöpfe zum Einlagern sind nach einem Scan wieder zu sehen, und Meldungen liegen nicht mehr über der Leiste.
-- **Nach einem Druck** zeigen „Heute“ und die Reste sofort, was verbucht wurde, auch auf anderen offenen Seiten.
-- **Doppeltipp:** Der zweite Tipp beantwortet keine Rückfrage mehr, die gerade erst aufgegangen ist.
-- **Sicherheit:** Eine präparierte fremde Sicherung kann beim Zurückspielen nicht mehr das App-Kennwort entfernen oder Code in die Seiten bringen, und eine präparierte 3MF-Datei oder ein PDF-Beleg legt PixxelSpool nicht mehr für Minuten oder Stunden lahm.
-- **Updates auf dem Raspberry Pi:** Fällt beim Austausch der Programmdateien der Strom aus, bleiben nicht mehr zwei Versionen gemischt zurück, der nächste Start holt die frühere zurück (ab Updates von 1.5 aus). Ohne Internet beim Start wird nach einer halben Stunde neu nach Updates gesucht, und die Glocke sagt es, wenn ein Sicherheitsupdate sich nicht selbst installieren konnte.
-- **Nach einem Update** laden offene Seiten auf anderen Geräten die neue Version von selbst, sobald dort niemand mittendrin ist.
-- **Push:** Der Schalter „Auf diesem Gerät“ ist aus, wenn PixxelSpool das Gerät nicht mehr kennt.
-- **Einstellungen:** Zwei schnell nacheinander gewählte Fühler, Hinweise oder Töne bleiben beide erhalten, ein Schalter springt zurück, wenn seine Änderung abgelehnt wurde, und eine zuerst abgelehnte Netzwerksicherung ist nach der Berichtigung auch an.
-- **Safari vor 17:** Rechnungen in fremder Währung lassen sich einlesen.
-- **Etiketten:** Wer das Ziel des QR-Codes umstellt, während die Codes laden, bekommt nicht mehr die Codes anderer Rollen. Ein langer Farbname macht die Schrift nicht mehr auf allen Etiketten winzig. Das PDF vieler Etiketten braucht viel weniger Speicher.
-- **Lager und Spoolman:** Werden Plätze umbenannt, während eine Rolle im AMS ist, landet sie danach nicht mehr im falschen Lager. Aufräumen kommt mit einer Farbe in zwei Lagern zurecht, und kaputte Antworten von Spoolman enden nicht mehr in einem Fehler.
-- Anmeldung: Erst über https und dann über http angemeldet, führte das richtige Kennwort zurück zur Anmeldung. Sperren nach falschen Kennwörtern dauern jetzt so lange wie angegeben, auch wenn inzwischen die Uhr gestellt wird.
-- Virtueller Drucker: Eine beschädigt angekommene Datei kommt nicht mehr in die Warteschlange.
-- Rechnungen in fremder Währung: Eingelöste Credits zählen mit dem Wert in der Währung des Shops, vorher kam ein falscher Versand heraus.
-- Geplante Drucke: Wartet einer auf das Abnehmen des Moduls, wartet er weiter, auch wenn man inzwischen eine Ersatzfarbe wählt. „Platte leer“ bei aufgesetztem Modul gilt nicht mehr für spätere Drucke.
-- Dauerbetrieb: Eine schlafende Seite staut keine Meldungen mehr im Server an, ein volles Druckarchiv hält neue Drucke nicht mehr auf, ältere Drucke behalten ihr Bild, und alte Programmkopien verschwinden nach einem Update.
-- Andere Sprachen und Einheiten: Meldungen, Push, Bestellungen und ihr Export nennen Farben und AMS-Plätze in der gewählten Sprache. Preise in Won, Yen, Forint, Złoty oder Kronen werden angenommen. Mit Unzen wird aus 1000 g nicht mehr 1001 g, und Drucknamen bleiben, wie sie sind. AM und PM sind beim Planen eines Drucks nicht mehr abgeschnitten.
-- Stromausfall beim ersten Start nach einem Update: Die Standardpreise bleiben nicht mehr auf dem alten Stand. Nach dem Einspielen einer älteren Sicherung stimmen sie sofort.
-- Zwei Geräte zugleich: Tauschen, Aufräumen, Lager, Bestellungen, Einkäufe, Reklamationen, Lieferanten, eigene Marken und Tags überschreiben nicht mehr, was ein anderes Gerät inzwischen geändert hat.
-- iPhone: Suche, Uhrzeit-Räder, Druckerleiste und Live 3D springen nicht mehr. Suchtreffer in Fenstern stehen über der Tastatur, und die Startzeit lässt sich auch im Querformat einstellen.
-- Sicherung per FTPS: PixxelSpool merkt sich den Server. Antwortet ein anderer, bekommt er weder Kennwort noch Sicherung, und du wirst gefragt.
-- Rechnungen und Belege in einer anderen Währung als deiner: PixxelSpool fragt, was abgebucht wurde, und rechnet damit alle Preise um. Bisher wurden die Zahlen einfach übernommen. Die Bestellung merkt sich den ursprünglichen Betrag.
-- Geplanter Druck, während das Laser- oder Schneidmodul am Druckkopf sitzt (H2-Serie): Er wartet, bis du das Modul abnimmst und die Druckplatte als leer bestätigst.
-- Rollen von Hand verschieben: Wird eine Rolle inzwischen auf einem anderen Gerät bewegt, entfällt der geplante Tausch mit ihr, und PixxelSpool sagt es. Bisher konnte die andere Rolle in der Reserve landen.
+- **Sicherheit:** Ohne App-Kennwort konnte eine fremde Webseite im selben Browser einzelne Aktionen auslösen, etwa eine Rolle auf leer setzen. Eine präparierte fremde Sicherung kann beim Zurückspielen weder das App-Kennwort entfernen noch Code in die Seiten bringen, und präparierte 3MF-Dateien, PDF-Belege, Meldungen oder Videos legen PixxelSpool nicht mehr lahm. Das Token für Home Assistant geht nur noch an die eingetragene Adresse.
+- **Sicherung per FTPS:** PixxelSpool merkt sich den Server. Antwortet ein anderer, bekommt er weder Kennwort noch Sicherung, und du wirst gefragt.
+- **Anmeldung:** Erst über https und dann über http angemeldet, führte das richtige Kennwort zurück zur Anmeldung. Sperren nach falschen Kennwörtern dauern jetzt so lange wie angegeben, auch wenn inzwischen die Uhr gestellt wird.
 - **Steuerung des Druckers:** Hängt die Verbindung beim Start, läuft ein Druck nicht mehr doppelt. Wechselst du Rolle oder Düse, während die Datei noch unterwegs ist, startet er nicht mit dem Falschen. Schalter zeigen sofort, was gilt, und eine lange offene Rückfrage trifft nie einen späteren Druck.
-- **Wenn PixxelSpool nicht speichern kann:** Bei einem schreibgeschützten Ordner sagt eine klare Meldung, woran es liegt. Fehlt vor einem Update der Platz für die Sicherung, steht es in der Glocke.
-- **Objekte überspringen** geht auch am A1.
-- **iPhone Duo:** Wurde es mit offenem Menü aufgeklappt, ließ sich die Seite nicht mehr wischen.
-- **Befehle, die der Drucker ablehnt,** zeigen seinen eigenen Grund, und eine Kalibrierung, die nicht startet, sagt das.
-- **Home Assistant** bekommt bei einer Kalibrierung kein „Druck fertig“ mehr.
-- **Modelle finden:** Die Erklärung zu Printables war überholt.
+- **Druckwarteschlange:** Mehrere Exemplare gehen sofort auch an den zweiten freien Drucker, mit einem Tipp. Ein Druck, der schon beim Vorbereiten endet, wartet wieder.
+- **Warteschlange:** Scheitert ein Druck vor der ersten Schicht, kommt seine Kopie sicher zurück.
+- **Nach einem Druck** zeigen „Heute“ und die Reste sofort, was verbucht wurde, auch auf anderen offenen Seiten.
 - **Ein Druck, der endet, während PixxelSpool neu startet** (etwa bei einem Update), wird danach gebucht, bis zu einem Tag später.
-- **Falsche Rolle beim Nachlegen geraten:** Liest das AMS den Chip erst nach dem Druck, wandert die Menge jetzt zur richtigen Rolle.
-- **H2 mit zwei externen Rollen:** Was von der linken gedruckt wird, geht jetzt von ihrer Rolle ab.
+- **Endet ein Druck, während der Drucker nicht erreichbar ist,** steht er mit der Zeit im Verlauf, zu der er fertig war.
+- **Verbindung weg zwischen zwei Drucken:** Endet ein Druck und beginnt der nächste, während der Drucker nicht erreichbar ist, wird der neue jetzt mit seinen eigenen Plätzen, Mengen und seiner eigenen Dauer gebucht.
+- **Ende eines Drucks nicht gesehen:** War der Drucker länger nicht erreichbar und der nächste Druck läuft schon, sagt die Glocke jetzt, dass der alte nicht verbucht ist. Ein Tipp öffnet seine Rolle.
+- **Drucker lange nicht erreichbar:** Ein alter Druck wird danach nicht mehr mit einem veralteten Stand als abgebrochen gebucht.
+- **Ein Druck um Mitternacht** wird nicht mehr in seltenen Fällen doppelt gebucht.
 - **Ein abgebrochener Druck** zählt, was gedruckt wurde, auch wenn der Drucker danach 0 % meldet.
-- **Modell des Druckers:** Die Seriennummer entscheidet, ein H2C heißt nicht mehr „H2C H2D“.
+- **Falsche Rolle beim Nachlegen geraten:** Liest das AMS den Chip erst nach dem Druck, wandert die Menge jetzt zur richtigen Rolle.
+- **Neue Rolle erst nach dem Druck aufgenommen:** Was schon von ihr gedruckt wurde, geht jetzt an sie, damit stimmen auch die Kosten. Eine Bambu-Rolle erkennt PixxelSpool dabei bis zu 30 Tage zurück an ihrem Tag.
+- **Rolle entnommen, ohne dass PixxelSpool es sah:** Ihre Drucke bleiben auf ihr gebucht.
+- **Gewogen, während der Drucker nicht erreichbar war:** Der fertige Druck wird nicht mehr teilweise doppelt abgezogen.
+- **Rolle während des Drucks gelöscht:** Der Druck wird nicht mehr auf die nächste neue Rolle gebucht.
+- **Dieselbe Datei noch einmal gestartet,** diesmal aus einem anderen Platz: Der Druck wird auf die Rolle gebucht, die wirklich gedruckt hat.
+- **H2 mit zwei externen Rollen:** Was von der linken gedruckt wird, geht jetzt von ihrer Rolle ab.
+- **Kleine Mengen** gehen jetzt von der Rolle ab. Bisher verschwanden wenige Zehntel Gramm je Druck beim Runden.
+- **Gewogene Mengen** eines Fehldrucks gehen genau so von der Rolle ab, wie du sie einträgst.
+- **Strom eines Drucks** und die Frage nach den Resten fehlen nicht mehr, wenn die Datenbank am Ende eines Drucks kurz gesperrt ist.
 - **Drucker eingeschaltet:** Bis sich alle AMS gemeldet haben, behalten die Rollen ihren Platz. Von Hand zugeordnete konnten ihn dabei verlieren, dann ging der nächste Druck von keiner Rolle ab. Dasselbe konnte passieren, wenn PixxelSpool neu startet.
 - **Drucker mit zwei Düsen:** Warteschlange und Taster nehmen nur noch ein AMS an der Düse, für die die Datei gemacht ist.
 - **Düse und Filament passen nicht zusammen:** Die Warnung bei Edelstahl- und 0,2-mm-Düsen erscheint jetzt auch wirklich.
-- **Taster am Drucker** gehen wieder, nachdem Home Assistant ohne Vorwarnung ausgefallen war, etwa nach einem Stromausfall.
-- **„Rolle leer“ als Nachricht** öffnet bei mehreren Druckern immer die richtige Rolle.
-- **Drucker lange nicht erreichbar:** Ein alter Druck wird danach nicht mehr mit einem veralteten Stand als abgebrochen gebucht.
 - **Ein abgestecktes AMS** verschwindet nach zwei Minuten, und ein neuer Drucker am selben Eintrag zeigt nicht mehr, was im alten geladen war.
-- **Gewogene Mengen** eines Fehldrucks gehen genau so von der Rolle ab, wie du sie einträgst.
-- **Rolle entnommen, ohne dass PixxelSpool es sah:** Ihre Drucke bleiben auf ihr gebucht.
-- **Gewogen, während der Drucker nicht erreichbar war:** Der fertige Druck wird nicht mehr teilweise doppelt abgezogen.
-- **PixxelScale:** Nach dem Löschen von Rollen oder dem Zurücksetzen des Lagers landet ihr Gewicht nicht mehr auf einer fremden neuen Rolle.
-- **Rolle während des Drucks gelöscht:** Der Druck wird nicht mehr auf die nächste neue Rolle gebucht.
-- **Strom eines Drucks** und die Frage nach den Resten fehlen nicht mehr, wenn die Datenbank am Ende eines Drucks kurz gesperrt ist.
-- **Langsamer Server:** Der Startbildschirm bleibt, bis die Rollen da sind, und Seiten zeigen beim ersten Laden ruhige Flächen statt nichts.
-- **Dieselbe Farbe zweimal in einer Bestellung** (als Spule und als Refill, oder eine davon gratis): Die Einkaufsliste wartet jetzt auf alle Rollen.
-- **Bestellung mit derselben Farbe als Spule und als Refill:** Nach dem Bearbeiten stimmen die Preise der Rollen wieder mit dem überein, was du bezahlt hast.
-- **Sicherungen im Netzwerk:** Nutzen zwei PixxelSpool denselben Ordner, löscht jedes nur noch seine eigenen alten Sicherungen.
-- **Strompreis mit drei Nachkommastellen** (etwa 2,345) wird richtig übernommen.
-- **Gelöschte Rollen im Druckverlauf:** Änderst du die Mengen eines Drucks, bleiben Farbe und Kosten der gelöschten Rolle stehen, und die Suche findet sie weiter.
-- **Reichweite des Bestands** stimmt auch in den ersten drei Monaten.
-- **Voller Speicher:** PixxelSpool sagt es klar, statt halbe Dateien zu hinterlassen, auch beim Zurückgehen nach einem Update.
-- **Sicherungen** werden ganz wiederhergestellt oder gar nicht. Scheitert die nächtliche, steht das in der Glocke, und die im Netzwerk läuft trotzdem.
-- **Updates:** Zwei Geräte können nicht mehr gleichzeitig eines starten.
-- **Doppelt getippt:** Ein schneller zweiter Tipp speichert, bucht oder druckt nichts mehr zweimal, auch wenn der Server langsam ist.
-- **Eingabetaste in Fenstern:** Steht die Auswahl auf „Abbrechen“ oder einem anderen Knopf, macht die Eingabetaste jetzt genau das. Bisher bestätigte sie in Fenstern mit Eingabefeld immer, auch beim Zurücksetzen.
-- **Feuchtigkeit bei mehreren Druckern:** Haben zwei Drucker ein „AMS 1“, zeigt „Heute“ beide Warnungen und nennt den Drucker dazu. Bisher fehlte die zweite.
-- **Ältere iPads und iPhones (Safari vor 16.4):** Eine Stelle, an der die Seite dort nicht laden konnte, ist behoben.
-- **Viele offene Tabs:** Der siebte blieb weiß. Jetzt halten nur die sichtbaren eine Verbindung.
-- **Warteschlange:** Scheitert ein Druck vor der ersten Schicht, kommt seine Kopie sicher zurück.
-- **Ein Druck um Mitternacht** wird nicht mehr in seltenen Fällen doppelt gebucht.
-- **Verbindung weg zwischen zwei Drucken:** Endet ein Druck und beginnt der nächste, während der Drucker nicht erreichbar ist, wird der neue jetzt mit seinen eigenen Plätzen, Mengen und seiner eigenen Dauer gebucht.
-- **Ende eines Drucks nicht gesehen:** War der Drucker länger nicht erreichbar und der nächste Druck läuft schon, sagt die Glocke jetzt, dass der alte nicht verbucht ist. Ein Tipp öffnet seine Rolle.
-- **Neue Rolle erst nach dem Druck aufgenommen:** Was schon von ihr gedruckt wurde, geht jetzt an sie, damit stimmen auch die Kosten. Eine Bambu-Rolle erkennt PixxelSpool dabei bis zu 30 Tage zurück an ihrem Tag.
-- **Protokoll:** Ein ausgeschalteter Drucker steht einmal darin statt alle 15 Sekunden.
-- **Gelöschte Rollen:** Ihre Meldungen gehen mit, eine neue Rolle mit derselben Nummer meldet sich wieder, wenn sie fast leer ist. Nach einem erneuten Import aus Spoolman öffnet ein Aufkleber die richtige Rolle.
-- **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Drittel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.
-- **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
-- **„•••“-Menüs** werden nicht mehr vom Fenster abgeschnitten, in dem sie aufgehen, und Escape schließt erst das Menü, dann das Fenster.
-- **Kaputte Zahlen** in einer Druckdatei oder von einem Sensor verhindern nicht mehr, dass Druckarchiv oder Seite laden.
-- **Sicherung eingespielt, während gedruckt wird:** Der Druck wird jetzt auf den Rollen aus der Sicherung gebucht, und kein alter noch einmal.
-- **Nachts bleibt das Handy still:** Luftfeuchte im Lager, „Trocknen empfohlen“, ein Update und eine fehlgeschlagene Sicherung melden sich morgens ab 8 Uhr statt um Mitternacht.
-- **Endet ein Druck, während der Drucker nicht erreichbar ist,** steht er mit der Zeit im Verlauf, zu der er fertig war.
-- **Umgezogen oder neue Adresse:** Neue Links auf Aufklebern bekommen die Adresse, unter der PixxelSpool jetzt zu erreichen ist.
-- **Fenster auf Handy und Computer:** Text über den Rand hinaus markieren schließt das Fenster nicht mehr, und ein vergrößertes lässt sich mit einem Finger bewegen. Bei offener Tastatur endet die Liste der Suche darüber.
-- **Rollen mit dem Finger verschieben:** Am Rand läuft die Seite mit, und ein zweiter Finger legt die Rolle nicht mehr falsch ab.
-- **Töne beim Öffnen:** Am iPhone war beim ersten Tippen manchmal ein Ton zu hören.
-- **Tastatur in der Home-Assistant-App:** Sie verdeckt die Knöpfe eines Fensters nicht mehr.
+- **Modell des Druckers:** Die Seriennummer entscheidet, ein H2C heißt nicht mehr „H2C H2D“.
+- **Befehle, die der Drucker ablehnt,** zeigen seinen eigenen Grund, und eine Kalibrierung, die nicht startet, sagt das.
+- **Objekte überspringen** geht auch am A1.
 - **Schneid- und Lasermodul (H2-Serie):** Das Anbringen des Moduls zählt nicht mehr als fertiger Druck, und die Rückfragen beim Schneiden kommen nicht mehr als Fehler. Gemeldet wird, was einen Druck oder das Filament betrifft, und Feuer.
-- **Kleine Mengen** gehen jetzt von der Rolle ab. Bisher verschwanden wenige Zehntel Gramm je Druck beim Runden.
-- **Dieselbe Datei noch einmal gestartet,** diesmal aus einem anderen Platz: Der Druck wird auf die Rolle gebucht, die wirklich gedruckt hat.
-- **Zwei Geräte gleichzeitig:** Was du auf dem einen änderst, überschreibt nicht mehr, was auf dem anderen gespeichert wurde, bei Bestellungen, Ersatzteilen, Verbrauch, Sensoren und Steckdosen.
-- **Neue Farben** übernehmen keine Gramm mehr von einer gelöschten.
-- **Kosten und Preise:** Belege mit Nettopreisen stimmen auf den Cent, ein früh abgebrochener Druck hat wieder Kosten, und nach einer geschenkten Rolle wird nicht mehr 0 als Preis vorgeschlagen.
-- **Einkaufsliste:** Beim Teilen zählt mit, was bis zum Mindestbestand fehlt.
-- **Druckwarteschlange:** Mehrere Exemplare starten auch am zweiten freien Drucker mit einem Tipp.
-- **Meldungen:** Ein Druck, den du abbrichst, kommt nicht mehr als Druckerfehler. Ein Fehler, der nach mehr als 12 Stunden wiederkommt, wird noch einmal gemeldet. Ein Tipp auf eine Push-Nachricht öffnet auch bei Akku, Budget, Sicherung und Update die richtige Stelle.
 - **Temperaturen von Hand** gehen nur noch so hoch, wie es das Modell deines Druckers erlaubt.
 - **Steckdose ausschalten** fragt auch direkt nach dem Start eines Drucks nach.
-- **Feuchte-Grenze für PCTG** im AMS ist jetzt 30 % wie bei PETG.
-- **Druckarchiv verkleinern:** Antwortet der Server nicht, wird nichts gelöscht.
-- **Home Assistant länger nicht erreichbar:** Alte Messwerte zählen nach 10 Minuten nicht mehr, und Erinnerungen kommen nicht verspätet, wenn die Rolle schon zurück ist.
-- **Auf einem neuen Gerät:** Auch eine Sicherung ohne Zugangsdaten weiß jetzt, welche Rollen und Drucke zu welchem Drucker gehören.
 - **Falscher Zugangscode:** Beim Einrichten eines Druckers steht jetzt genau das da.
-- **Sicherheit:** Ohne App-Kennwort konnte eine fremde Webseite im selben Browser einzelne Aktionen auslösen, etwa eine Rolle auf leer setzen. Eine präparierte Sicherung kann keinen Code mehr in die Seite bringen, das Token für Home Assistant geht nur noch an die eingetragene Adresse, und fehlerhafte Meldungen oder Videos eines Druckers legen nichts mehr lahm.
+- **Taster am Drucker** gehen wieder, nachdem Home Assistant ohne Vorwarnung ausgefallen war, etwa nach einem Stromausfall.
+- **Virtueller Drucker:** Eine beschädigt angekommene Datei kommt nicht mehr in die Warteschlange.
+- **Zwei Geräte gleichzeitig:** Was du auf dem einen änderst, überschreibt nicht mehr, was auf dem anderen gespeichert wurde: beim Tauschen und Aufräumen, bei Lagern, Bestellungen, Einkäufen, Reklamationen, Lieferanten, eigenen Marken, Tags, Ersatzteilen, Verbrauch, Sensoren und Steckdosen.
+- **Rollen von Hand verschieben:** Wird eine Rolle inzwischen auf einem anderen Gerät bewegt, entfällt der geplante Tausch mit ihr, und PixxelSpool sagt es. Bisher konnte die andere Rolle in der Reserve landen.
+- **Aufräumen:** Eine Spule, die schon in der Reserve liegt, hält „Geleert“ nicht mehr für alle anderen auf.
+- **Lager und Spoolman:** Werden Plätze umbenannt, während eine Rolle im AMS ist, landet sie danach nicht mehr im falschen Lager. Aufräumen kommt mit einer Farbe in zwei Lagern zurecht, und kaputte Antworten von Spoolman enden nicht mehr in einem Fehler.
+- **PixxelScale:** Nach dem Löschen von Rollen oder dem Zurücksetzen des Lagers landet ihr Gewicht nicht mehr auf einer fremden neuen Rolle.
+- **Gelöschte Rollen:** Ihre Meldungen gehen mit, eine neue Rolle mit derselben Nummer meldet sich wieder, wenn sie fast leer ist. Nach einem erneuten Import aus Spoolman öffnet ein Aufkleber die richtige Rolle.
+- **Neue Farben** übernehmen keine Gramm mehr von einer gelöschten.
+- **Gelöschte Rollen im Druckverlauf:** Änderst du die Mengen eines Drucks, bleiben Farbe und Kosten der gelöschten Rolle stehen, und die Suche findet sie weiter.
+- **Feuchte-Grenze für PCTG** im AMS ist jetzt 30 % wie bei PETG.
+- **Feuchtigkeit bei mehreren Druckern:** Haben zwei Drucker ein „AMS 1“, zeigt „Heute“ beide Warnungen und nennt den Drucker dazu. Bisher fehlte die zweite.
+- **Reichweite des Bestands** stimmt auch in den ersten drei Monaten.
+- **Etiketten:** Wer das Ziel des QR-Codes umstellt, während die Codes laden, bekommt nicht mehr die Codes anderer Rollen. Ein langer Farbname macht die Schrift nicht mehr auf allen Etiketten winzig. Das PDF vieler Etiketten braucht viel weniger Speicher.
+- **Kosten und Preise:** Belege mit Nettopreisen stimmen auf den Cent, ein früh abgebrochener Druck hat wieder Kosten, und nach einer geschenkten Rolle wird nicht mehr 0 als Preis vorgeschlagen.
+- **Dieselbe Farbe zweimal in einer Bestellung** (als Spule und als Refill, oder eine davon gratis): Die Einkaufsliste wartet jetzt auf alle Rollen.
+- **Bestellung mit derselben Farbe als Spule und als Refill:** Nach dem Bearbeiten stimmen die Preise der Rollen wieder mit dem überein, was du bezahlt hast.
+- **Bestellungen über zehn Millionen** (Rupiah, Dong, Won) behalten ihre Summe.
+- **Strompreis mit drei Nachkommastellen** (etwa 2,345) wird richtig übernommen.
+- **Einkaufsliste:** Beim Teilen zählt mit, was bis zum Mindestbestand fehlt.
+- **Andere Sprachen und Einheiten:** Meldungen, Push, Bestellungen und ihr Export nennen Farben und AMS-Plätze in der gewählten Sprache. Preise in Won, Yen, Forint, Złoty oder Kronen werden angenommen. Mit Unzen wird aus 1000 g nicht mehr 1001 g, und Drucknamen bleiben, wie sie sind.
+- **Nachts bleibt das Handy still:** Luftfeuchte im Lager, „Trocknen empfohlen“, ein Update und eine fehlgeschlagene Sicherung melden sich morgens ab 8 Uhr statt um Mitternacht.
+- **Meldungen:** Ein Druck, den du abbrichst, kommt nicht mehr als Druckerfehler. Ein Fehler, der nach mehr als 12 Stunden wiederkommt, wird noch einmal gemeldet. Ein Tipp auf eine Push-Nachricht öffnet auch bei Akku, Budget, Sicherung und Update die richtige Stelle.
+- **„Rolle leer“ als Nachricht** öffnet bei mehreren Druckern immer die richtige Rolle.
+- **Push:** Der Schalter „Auf diesem Gerät“ ist aus, wenn PixxelSpool das Gerät nicht mehr kennt.
+- **Home Assistant** bekommt bei einer Kalibrierung kein „Druck fertig“ mehr.
+- **Home Assistant länger nicht erreichbar:** Alte Messwerte zählen nach 10 Minuten nicht mehr, und Erinnerungen kommen nicht verspätet, wenn die Rolle schon zurück ist.
+- **Sicherungen** werden ganz wiederhergestellt oder gar nicht. Scheitert die nächtliche, steht das in der Glocke, und die im Netzwerk läuft trotzdem.
+- **Sicherung eingespielt, während gedruckt wird:** Der Druck wird jetzt auf den Rollen aus der Sicherung gebucht, und kein alter noch einmal.
+- **Sicherungen im Netzwerk:** Nutzen zwei PixxelSpool denselben Ordner, löscht jedes nur noch seine eigenen alten Sicherungen.
+- **Auf einem neuen Gerät:** Auch eine Sicherung ohne Zugangsdaten weiß jetzt, welche Rollen und Drucke zu welchem Drucker gehören.
+- **Wenn PixxelSpool nicht speichern kann:** Ist der Speicher voll oder der Ordner schreibgeschützt, sagt es das klar, statt halbe Dateien zu hinterlassen, auch beim Zurückgehen nach einem Update. Fehlt vor einem Update der Platz für die Sicherung, steht es in der Glocke.
+- **Updates auf dem Raspberry Pi:** Fällt beim Austausch der Programmdateien der Strom aus, bleiben nicht mehr zwei Versionen gemischt zurück, der nächste Start holt die frühere zurück (ab Updates von 1.5 aus). Ohne Internet beim Start wird nach einer halben Stunde neu nach Updates gesucht, und die Glocke sagt es, wenn ein Sicherheitsupdate sich nicht selbst installieren konnte.
+- **Updates:** Zwei Geräte können nicht mehr gleichzeitig eines starten.
+- **Stromausfall beim ersten Start nach einem Update:** Die Standardpreise bleiben nicht mehr auf dem alten Stand. Nach dem Einspielen einer älteren Sicherung stimmen sie sofort.
+- **Wenn PixxelSpool wochenlang läuft:** Eine Seite, die im Hintergrund offen bleibt, braucht keinen Arbeitsspeicher mehr auf dem Server. Ein volles Druckarchiv hält neue Drucke nicht mehr auf, ältere Drucke behalten ihr Bild, und nach einem Update verschwinden alte Kopien des Programms.
+- **Kaputte Zahlen** in einer Druckdatei oder von einem Sensor verhindern nicht mehr, dass Druckarchiv oder Seite laden.
+- **Druckarchiv verkleinern:** Antwortet der Server nicht, wird nichts gelöscht.
+- **Doppelt getippt:** Ein schneller zweiter Tipp speichert, bucht oder druckt nichts mehr zweimal, auch wenn der Server langsam ist. Er beantwortet auch keine Rückfrage, die gerade erst aufgegangen ist.
+- **Eingabetaste in Fenstern:** Steht die Auswahl auf „Abbrechen“ oder einem anderen Knopf, macht die Eingabetaste jetzt genau das. Bisher bestätigte sie in Fenstern mit Eingabefeld immer, auch beim Zurücksetzen.
+- **Einstellungen:** Zwei schnell nacheinander gewählte Fühler, Hinweise oder Töne bleiben beide erhalten, ein Schalter springt zurück, wenn seine Änderung abgelehnt wurde, und eine zuerst abgelehnte Netzwerksicherung ist nach der Berichtigung auch an.
+- **Fenster auf Handy und Computer:** Text über den Rand hinaus markieren schließt das Fenster nicht mehr, und ein vergrößertes lässt sich mit einem Finger bewegen. Bei offener Tastatur endet die Liste der Suche darüber.
+- **„•••“-Menüs** werden nicht mehr vom Fenster abgeschnitten, in dem sie aufgehen, und Escape schließt erst das Menü, dann das Fenster.
+- **iPhone:** Beim Antippen der Suche springt die Seite nicht mehr, und Suchtreffer in Fenstern stehen über der Tastatur.
+- **iPhone Duo:** Wurde es mit offenem Menü aufgeklappt, ließ sich die Seite nicht mehr wischen.
+- **Tastatur in der Home-Assistant-App:** Sie verdeckt die Knöpfe eines Fensters nicht mehr.
+- **Töne beim Öffnen:** Am iPhone war beim ersten Tippen manchmal ein Ton zu hören.
+- **Ältere iPads und iPhones (Safari vor 16.4):** Eine Stelle, an der die Seite dort nicht laden konnte, ist behoben.
+- **Viele offene Tabs:** Der siebte blieb weiß. Jetzt halten nur die sichtbaren eine Verbindung.
+- **Langsamer Server:** Der Startbildschirm bleibt, bis die Rollen da sind, und Seiten zeigen beim ersten Laden ruhige Flächen statt nichts.
+- **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Drittel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.
+- **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
+- **Protokoll:** Ein ausgeschalteter Drucker steht einmal darin statt alle 15 Sekunden.
+- **Modelle finden:** Die Erklärung zu Printables war überholt.
 
 ## [1.4.1-beta.3] – 2026-12-21
 
