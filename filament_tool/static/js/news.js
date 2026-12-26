@@ -43,12 +43,12 @@ async function refresh() {
   drawJob(); checkFit();
   drawProject(); if (imgPts.length) drawImgPick(); if (tmf) drawTmf();
   const firstToo = !insights;
-  loadInsights().then((ok) => { if (!ok) return; drawInsights(); drawProject(); if (firstToo) drawBulk(); });
+  loadInsights().then((ok) => { if (!ok) return; drawInsights(); drawProject(); if (firstToo) drawBulk(); if (view === "catalog") drawCatalog(); drawCatSheet(true); });      // what is on the list or on the way comes with them
   loadPrinter(); loadClimate(); drawClimWarn();
   if (haSensors === null && overview.ha?.status === "connected") loadSensors();
   setBell(overview.notices);
   drawStorage(); drawStats(); drawReturns(); drawToday(); drawAms(); setReader(overview.reader); setHa(overview.ha); drawLog(); loadReorg(); wizSync();
-  if (view === "catalog") orSay(loadCatalog());
+  if (view === "catalog" || catSheet && !catSheet.info) orSay(loadCatalog());
   syncPanelSpool(); pageLoad();
   if ($("#usedtool")?.classList.contains("open")) loadUsedUp();   // a spool put back leaves the used-up list right away
   let resume = null;

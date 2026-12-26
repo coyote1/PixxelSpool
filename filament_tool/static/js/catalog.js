@@ -1,5 +1,5 @@
 // Catalog of the colors
-async function loadCatalog() { catalogData = await api("api/catalog"); drawCatalog(); }
+async function loadCatalog() { catalogData = await api("api/catalog"); drawCatalog(); drawCatSheet(true); }
 const CAT_HUES = ["white", "grey", "black", "red", "orange", "yellow", "green", "blue", "purple", "pink", "brown", "metal", "multi", "other"];
 function drawCatalog() {
   if (!catalogData) return;
