@@ -156,7 +156,7 @@ def _goods_only(o: dict) -> bool:
 
 def running_goods(st: dict) -> list:
     """Orders without filament still on the way, for "Running orders": no day of arrival yet (credits due on a day
-    that is only estimated do not count as one), not older than RUNNING_GOODS_DAYS (older ones from before this
+    that is only estimated do not count as one: that of an invoice, also once its credits were corrected), not older than RUNNING_GOODS_DAYS (older ones from before this
     existed would all show up at once), not the rewards and coupons from the credit history (they have no invoice)."""
     today = datetime.now().date()
     since, since_inv = ((today - timedelta(days=n)).isoformat() for n in (RUNNING_GOODS_DAYS, RUNNING_INVOICE_DAYS))
@@ -164,7 +164,7 @@ def running_goods(st: dict) -> list:
     for o in st.get("orders") or []:
         if not isinstance(o, dict) or not _goods_only(o) or (o.get("imported") and not o.get("invoice")) or o.get("arrived"):
             continue
-        if o.get("credits_due") and not o.get("credits_estimated"):
+        if o.get("credits_due") and not o.get("credits_estimated") and not o.get("imported"):
             continue
         if str(o.get("date") or "")[:10] < (since_inv if o.get("imported") else since) or not (o.get("name") or o.get("goods") or o.get("subtotal")):
             continue
@@ -468,6 +468,15 @@ def spoken_for(conn: sqlite3.Connection, st: dict) -> set:
     return out
 
 
+def spools_since(o: dict) -> str:
+    """From when on a spool that names no order can have come with this one: the order day. Noted on that very day, the
+    moment it was noted (the shopping list counts from then on, too): what was added that morning was there before."""
+    day, at = str(o.get("date") or ""), re.fullmatch(r"(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(-\d+)?", str(o.get("id") or ""))
+    if at and not o.get("imported") and day == "-".join(at.groups()[:3]):
+        return f"{day} {':'.join(at.groups()[3:6])}"
+    return day
+
+
 def order_spools(conn: sqlite3.Connection, st: dict, oid: str) -> dict:
     """The spools that came with a recorded order: {product id: rows}. Known from the spool, else (older versions) the
     first ones of the color since the order day that no earlier order took."""
@@ -496,7 +505,7 @@ def all_order_spools(conn: sqlite3.Connection, st: dict) -> dict:
         for it in o.get("items") or []:
             if not str(it.get("id", "")).isdigit():
                 continue
-            pid, day, want = int(it["id"]), str(o.get("date") or ""), max(1, int(it.get("qty") or 1))
+            pid, day, want = int(it["id"]), spools_since(o), max(1, int(it.get("qty") or 1))
             of = colors.get(pid) or []
             rows = [r for r in of if r["order_id"] == oid and r["id"] not in used]
             rows = (rows + [r for r in of if r["order_id"] is None and r["created_at"] >= day and r["id"] not in used] if len(rows) < want else rows)[:want]
@@ -619,10 +628,12 @@ def _each(items: list, pid) -> Optional[float]:
 
 @settings.changes
 def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[list] = None, shipping=None, credits_used=None,
-               credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None, goods: Optional[list] = None) -> dict:
+               credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None, goods: Optional[list] = None,
+               was_items: Optional[list] = None) -> dict:
     """Correct a recorded order: its day, the price of each line (totals, as the order lists them), shipping and credits;
     None leaves a value alone. The price per spool is shared out again and goes to the spools of the order, those still
     on the way included; a spool with a price of its own (entered by hand) keeps it.
+    was_items: its lines before, when their number was changed already.
     Returns {"order", "spools": spools with a new price, "kept": spools that kept theirs}."""
     st = settings.load()
     orders = list(st.get("orders") or [])
@@ -690,12 +701,14 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
             for it, t in zip(o["items"], totals):
                 it["total"] = brands._price(t) if t not in (None, "") else None
                 it["price"] = round(it["total"] / max(1, int(it.get("qty") or 1)), 2) if it["total"] is not None else None
-        o["subtotal"] = sub = round(sum(float(it["total"]) for it in o["items"] if it.get("total") is not None), 2)
+        other_goods = float(o.get("goods") or 0) if o.get("kind") == "shop" else 0.0
+        o["subtotal"] = sub = round(sum(float(it["total"]) for it in o["items"] if it.get("total") is not None) + other_goods, 2)
         extra = float(o.get("shipping") or 0) - creditbook.money_off(o)
         o["total"] = creditbook.due(sub, extra)
         if totals is not None or shipping is not None or used != was_used or abs(float(o.get("gift") or 0) - was_gift) > 0.005:
             done: set = set()
-            avg = {str(it.get("id")): _each(old.get("items") or [], it.get("id")) for it in o["items"]}
+            was_items = was_items or old.get("items") or []
+            avg = {str(it.get("id")): _each(was_items, it.get("id")) for it in o["items"]}
             for it in o["items"]:
                 before = it.get("paid")
                 it["paid"] = paid(float(it["total"]) / max(1, int(it.get("qty") or 1)), sub, extra) if it.get("total") is not None else None
@@ -721,7 +734,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
                         kept += 1
             for pid in {int(it["id"]) for it in o["items"] if str(it.get("id", "")).isdigit()}:
                 now, was = _each(o["items"], pid), avg.get(str(pid))
-                if sum(1 for x in o["items"] if str(x.get("id")) == str(pid)) > 1 and now != was and None not in (now, was):       # came at the average price
+                if any(sum(1 for x in ls if str(x.get("id")) == str(pid)) > 1 for ls in (o["items"], was_items)) and now != was and None not in (now, was):       # came at the average price
                     for r in mine.get(pid) or []:
                         if r["price"] is not None and not r["price_own"] and abs(float(r["price"]) - was) < 0.006:
                             n += conn.execute("UPDATE spools SET price = ? WHERE id = ? AND price = ?", (now, r["id"], r["price"])).rowcount

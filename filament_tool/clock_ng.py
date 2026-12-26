@@ -572,13 +572,13 @@ def _sync(r: dict, st: dict) -> None:
             st["t:" + topic], st["t_at:" + topic] = tkey, now + PRINT_S
     # the three corner lights of AWTRIX NG: printing, needs you (blinks), too humid
     lights = a["lights"]
-    if json.dumps(lights) != st.get("lights"):
+    if json.dumps(lights) != st.get("lights") or (any(lights or []) and now >= st.get("lights_at", 0)):      # again: it may have restarted
         for i, (on, col, blink) in enumerate(zip(lights or [False] * 3, (GREEN, RED, BLUE), (0, 700, 0))):
             if on:
                 call(r, "PUT", f"/api/v1/indicators/{i + 1}", {"color": _hex(col), "blinkMs": blink})
             else:
                 call(r, "DELETE", f"/api/v1/indicators/{i + 1}")
-        st["lights"] = json.dumps(lights)
+        st.update(lights=json.dumps(lights), lights_at=now + PRINT_S)
 
 
 def _run() -> None:

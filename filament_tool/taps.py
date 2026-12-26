@@ -79,6 +79,16 @@ def for_spool(sid: int, key: str) -> list:
     return b
 
 
+def settled(key: str) -> bool:
+    """A message about a spool out of the AMS that could not go out yet: it is back in the meantime."""
+    m = re.match(r"(?:removed|ret):(\d+)(?::|$)", key)
+    if not m:
+        return False
+    with db.session() as conn:
+        r = conn.execute("SELECT needs_return, ams_slot FROM spools WHERE id = ?", (int(m[1]),)).fetchone()
+    return not r or bool(r["ams_slot"]) or not r["needs_return"]
+
+
 def for_plate(e: dict, key: str, mark: str) -> list:
     """Below the question before a planned print (planned.py): its build plate is empty."""
     return [(_offer("plate", key, entry=e["id"], at=e["start_at"], mark=mark), PLATE)]

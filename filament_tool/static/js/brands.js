@@ -90,7 +90,7 @@ function brandLine(f) {
     <div class="optcard formcard">
       ${row(L("Filament per spool"), unit(`<input id="bfNet" type="number" inputmode="decimal" step="any" value="${inW(f.net_g ?? 1000)}">`, WSYM()))}
       ${row(L("Empty spool weight"), unit(`<input id="bfSpool" type="number" inputmode="decimal" step="any" value="${inW(f.spool_g)}" placeholder="${esc(WUNIT() === "oz" ? "6.3" : L("e.g. 180"))}">`, WSYM()))}
-      ${row(L("RRP"), unit(`<input id="bfPrice" type="text" inputmode="decimal" data-money value="${esc(priceStr(f.price))}" placeholder="19,99">`, esc(CUR())), esc(L("Recommended retail price per spool")))}</div>
+      ${row(L("RRP"), unit(`<input id="bfPrice" type="text" inputmode="decimal" data-money value="${esc(priceStr(f.price))}" placeholder="${priceStr(19.99)}">`, esc(CUR())), esc(L("Recommended retail price per spool")))}</div>
     <div class="optcard formcard">
       <div class="optrow"><span>${L("Drying")}</span><span class="inline"><input id="bfDryT" type="number" inputmode="numeric" aria-label="${esc(L("Temperature"))}" value="${inT(f.dry_temp)}" placeholder="${TUNIT() === "f" ? 131 : 55}"> ${TSYM()} <input id="bfDryH" type="number" inputmode="numeric" aria-label="h" value="${f.dry_hours ?? ""}" placeholder="8"> h</span></div>
       ${row(L("Shop link (optional)"), `<input id="bfShop" type="url" autocomplete="off" value="${esc(f.shop_url || "")}" placeholder="https://…">`)}

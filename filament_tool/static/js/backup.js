@@ -46,7 +46,7 @@ $("#bkdl").addEventListener("click", async (e) => {
   try {
     const res = await fetch("api/backup/download", { method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ ha: $("#bkha").checked, password: $("#bkpw").value }) });
-    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(tr(d.error || res.statusText)); }
+    if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(failText(res, d)); }
     const name = (res.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "PixxelSpool.pspbackup";
     const url = URL.createObjectURL(await res.blob());
     Object.assign(document.createElement("a"), { href: url, download: name }).click();
@@ -66,7 +66,7 @@ $("#bkfile").onchange = async () => {
       if (!pw) return;
       res = await send(pw); data = await res.json().catch(() => ({}));
     }
-    if (!res.ok) throw new Error(tr(data.error || data.detail || res.statusText));
+    if (!res.ok) throw new Error(failText(res, data));
     await afterRestore(data.skipped_invoices || 0);
   } catch (e) { toast(e.message); }
 };

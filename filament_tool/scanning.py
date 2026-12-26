@@ -413,8 +413,9 @@ def unlink_plain(conn: sqlite3.Connection, spool_id: int) -> dict:
     sp = logic.get_spool(conn, spool_id)
     if not str(sp["tray_uid"] or "").startswith("NFC-"):
         raise InventoryError("Only added sticker tags can be removed")
-    conn.execute("UPDATE spools SET tray_uid = NULL, tag_uid = NULL, updated_at = datetime('now', 'localtime') WHERE id = ?",
-                 (spool_id,))
+    # (an empty one keeps its time: the day it was used up, shoplist.shopping)
+    conn.execute("UPDATE spools SET tray_uid = NULL, tag_uid = NULL, updated_at = CASE WHEN status = 'empty' THEN updated_at ELSE datetime('now', 'localtime') END "
+                 "WHERE id = ?", (spool_id,))
     conn.execute("DELETE FROM stickers WHERE uid = ?", (sp["tray_uid"][4:],))
     logic.log(conn, spool_id, "tag_released", sp["tray_uid"][4:12])
     return logic.get_spool(conn, spool_id)

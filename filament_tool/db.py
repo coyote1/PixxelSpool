@@ -40,12 +40,15 @@ RESET_GLOBS = ("hms-*.json", "restore-*.upload")       # caches: error texts of 
 
 
 def next_product(conn: sqlite3.Connection) -> int:
-    """The id for a new color: never one a deleted color had that an order, the shopping list or a minimum still names
-    (SQLite gives the highest id out again)."""
-    from . import settings
+    """The id for a new color: never one a deleted color had that an order, the shopping list, a minimum, a print or the
+    print queue still names (SQLite gives the highest id out again)."""
+    from . import printqueue, settings
     st = settings.load()
     used = [i.get("id") for o in st.get("orders") or [] if isinstance(o, dict) for i in o.get("items") or [] if isinstance(i, dict)]
     used += [e.get("id") for e in st.get("shop_list") or [] if isinstance(e, dict)] + list(st.get("min_stock") or {}) + list(st.get("used_up_hidden") or {})
+    used += [p for e in printqueue.rows(conn) for p in e["prefer"].values()]
+    for q in ("SELECT detail FROM prints WHERE detail LIKE '%product_id%'", "SELECT row FROM prints_trash WHERE row LIKE '%product_id%'"):
+        used += [x for r in conn.execute(q) for x in re.findall(r'product_id\\*": ?(\d+)', r[0])]      # (in the trash the quotes are escaped)
     return 1 + max([conn.execute("SELECT COALESCE(MAX(id), 0) FROM products").fetchone()[0]] + [int(x) for x in used if re.fullmatch(r"[0-9]{1,9}", str(x))])
 
 
@@ -1084,6 +1087,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE TRIGGER IF NOT EXISTS spool_gone AFTER DELETE ON spools "
                  "BEGIN DELETE FROM notices WHERE key = 'low:' || OLD.id OR key LIKE 'dry:' || OLD.id || ':%'; "
                  "UPDATE notices SET link = '' WHERE link = 'spool:' || OLD.id; END")
+    # and what is kept about it: the version before 1.5 (somebody went back for a while) does not know these tables
+    conn.execute("CREATE TRIGGER IF NOT EXISTS spool_forgotten AFTER DELETE ON spools BEGIN DELETE FROM weighings WHERE spool_id = OLD.id; "
+                 "DELETE FROM yields WHERE spool_id = OLD.id; DELETE FROM stickers WHERE spool_id = OLD.id; END")
     conn.execute("DELETE FROM notices WHERE key LIKE 'low:%' AND CAST(substr(key, 5) AS INTEGER) NOT IN (SELECT id FROM spools)")
     conn.execute("CREATE INDEX IF NOT EXISTS usage_spool ON usage(spool_id, id)")
     conn.execute("CREATE INDEX IF NOT EXISTS spools_product ON spools(product_id)")

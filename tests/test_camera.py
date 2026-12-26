@@ -9,7 +9,7 @@ if av is None:
     done()
 FILE = DATA + "/video.mp4"
 with av.open(FILE, "w") as f:
-    v = f.add_stream("mpeg4", rate=10)
+    v = f.add_stream("libx264", rate=10)
     v.width, v.height, v.pix_fmt = 320, 240, "yuv420p"
     for i in range(30):
         frame = av.VideoFrame(320, 240, "yuv420p")

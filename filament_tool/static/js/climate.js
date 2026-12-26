@@ -21,25 +21,30 @@ async function connectHa() {
 $("#saveHaCfg").onclick = () => connectHa();
 ["#haUrl", "#haToken"].forEach((id) => $(id).addEventListener("input", () => wizSync()));
 loadHaCfg();
+// one choice into what is stored now: the fields around it are not drawn anew while one has the focus, saved together they
+// took back what another device had chosen (and a printer that is off is not in the list)
+function haPut(key, id, value) {
+  const all = { ...SET()[key] };
+  if (value) all[id] = value; else delete all[id];
+  return all;
+}
 // sensors and limits count right away
 $("#haclim").addEventListener("change", (e) => {
   if (!e.target.matches("select, input")) return;
   if (e.target.dataset.plug) {
-    const plugs = Object.fromEntries([...document.querySelectorAll("#plugcfg [data-plug]")].filter((x) => x.value).map((x) => [x.dataset.plug, x.value]));
-    return saveSettings({ plugs }).then(() => { drawPlugCfg(); setTimeout(loadPrinter, 1500); });
+    return saveSettings({ plugs: haPut("plugs", e.target.dataset.plug, e.target.value) }).then(() => { drawPlugCfg(); setTimeout(loadPrinter, 1500); });
   }
   if (e.target.dataset.meter) {
-    const meters = Object.fromEntries([...document.querySelectorAll("#plugcfg [data-meter]")].filter((x) => x.value).map((x) => [x.dataset.meter, x.value]));
-    return saveSettings({ meters }).then(drawPlugCfg);
+    return saveSettings({ meters: haPut("meters", e.target.dataset.meter, e.target.value) }).then(drawPlugCfg);
   }
   if (e.target.dataset.ameter) {      // an AMS with a power supply of its own
-    const ams_meters = { ...(SET().ams_meters || {}) };       // a printer that is off is not in the list: its meters stay
-    if (e.target.value) ams_meters[e.target.dataset.ameter] = e.target.value; else delete ams_meters[e.target.dataset.ameter];
-    return saveSettings({ ams_meters }).then(drawPlugCfg);
+    return saveSettings({ ams_meters: haPut("ams_meters", e.target.dataset.ameter, e.target.value) }).then(drawPlugCfg);
   }
   if (e.target.id === "kwhPrice") return saveSettings({ kwh_price: e.target.value || 0 }).then(drawPlugCfg);
   climLimits();
-  saveSettings({ ha_poll_seconds: $("#setPoll").value || 30, climate: readClimateCfg(), room: readRoomCfg() }).then(() => setTimeout(refresh, 1500));
+  const cab = e.target.closest(".climrow")?.dataset.cab;
+  saveSettings(cab ? { climate: haPut("climate", cab, readClimateCfg()[cab]) }
+    : { room: { ...SET().room, [e.target.dataset.r]: e.target.type === "number" ? +e.target.value || undefined : e.target.value } }).then(() => setTimeout(refresh, 1500));
 });
 $("#setPoll").addEventListener("change", () => saveSettings({ ha_poll_seconds: $("#setPoll").value || 30 }));
 $("#haSync").onclick = async () => {
@@ -145,11 +150,6 @@ function drawRoomCfg() {
   box.innerHTML = ROOM_KINDS.map(([k, label, kind]) => haPick(`data-r="${k}"`, L(label), kind, v[k])
     + (k === "co2" ? haLimit('data-r="co2_max"', L("CO₂ warn above"), v.co2_max ?? 1000, 400, 5000, "ppm", "co2", 50)
       : k === "pm25" ? haLimit('data-r="pm25_max"', L("Fine dust warn above"), v.pm25_max ?? 25, 1, 500, "µg/m³", "pm25") : "")).join("");
-}
-function readRoomCfg() {
-  const g = (k) => $(`#roomcfg [data-r="${k}"]`)?.value ?? "";
-  if (!$("#roomcfg [data-r]")) return SET().room || {};
-  return { ...Object.fromEntries(ROOM_KINDS.map(([k]) => [k, g(k)])), co2_max: +g("co2_max") || 1000, pm25_max: +g("pm25_max") || 25 };
 }
 // air quality as Home Assistant reports it (Matter sensors: good … extremely_poor); other texts stay as they are
 const AIR_TEXT = { excellent: () => L("excellent"), good: () => L("good"), fair: () => L("fair"), moderate: () => L("moderate"),

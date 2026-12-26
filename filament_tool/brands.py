@@ -317,10 +317,10 @@ def set_prices(conn: sqlite3.Connection, items: list) -> None:
 
 
 def last_price(conn: sqlite3.Connection, product_id: int) -> Optional[float]:
-    """Last price paid for a spool of this product's line, else the line's estimated price."""
+    """Last price paid for a spool of this product's line (not a free one), else the line's estimated price."""
     r = conn.execute(
         "SELECT s.price FROM spools s JOIN products p ON p.id = s.product_id "
-        "WHERE p.line_id = (SELECT line_id FROM products WHERE id = ?) AND s.price IS NOT NULL "
+        "WHERE p.line_id = (SELECT line_id FROM products WHERE id = ?) AND s.price > 0 "
         "ORDER BY COALESCE(s.received_at, '') DESC, s.id DESC LIMIT 1", (product_id,)).fetchone()
     if r:
         return r["price"]

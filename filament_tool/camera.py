@@ -28,6 +28,7 @@ log = logging.getLogger(__name__)
 
 WIDTH, WIDTH_MAX = 640, 960
 IDLE = 20  # seconds without viewers before disconnecting
+CODECS = ("h264", "hevc")  # what the printers send; FFmpeg's other decoders (hundreds, most of its security holes) stay out of reach
 HD_IDLE = 6  # seconds without a full-resolution viewer before those frames are no longer encoded
 
 
@@ -123,9 +124,13 @@ class Camera:
         import av
         url = "rtsps://bblp:%s@%s:322/streaming/live/1" % (cfg["code"], cfg["ip"])
         self._set("starting")
-        ct = av.open(url, options={"rtsp_transport": "tcp", "tls_verify": "0"}, timeout=10)
+        # no protocol_whitelist: over TCP FFmpeg opens only tls and tcp anyway, and a proxy set for the system would no longer work
+        ct = av.open(url, options={"rtsp_transport": "tcp", "tls_verify": "0", "format_whitelist": "rtsp",
+                                   "codec_whitelist": ",".join(CODECS)}, timeout=10)
         try:
             vs = ct.streams.video[0]
+            if vs.codec_context.name not in CODECS:
+                raise ValueError("This video format cannot be played here.")
             if mode == "eco":
                 vs.codec_context.skip_frame = "NONKEY"
             else:

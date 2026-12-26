@@ -74,7 +74,7 @@ function drawRegion(box, after, part = "") {
   box._lang = LANG; box.innerHTML = regionHtml(part);
   const save = async (patch) => {
     try { overview.settings = await api("api/settings", { method: "PUT", body: patch }); if ("currency" in patch) await refresh(); }
-    catch (e) { toast(tr(e.message)); }
+    catch (e) { toast(tr(e.message)); return syncRegion(box); }      // after() says "Saved"
     syncRegion(box); box._after?.();
   };
   if (part === "top" || !part) box.querySelector('[data-rsel="country"]').onchange = async (e) => { const c = e.target.value; save({ country: c, ...regionFor(c, await regionHint()) }); };
@@ -160,28 +160,27 @@ function drawConts() {
   ceSteppers(box);
   const save = async (d) => {
     contsDraft = d;
-    try { overview.settings = await api("api/settings", { method: "PUT", body: { containers: d } }); contsDraft = null; await loadInsights(); }
+    try { overview.settings = await api("api/settings", { method: "PUT", body: { containers: d } }); }
     catch (e) { toast(e.message); }
-    drawConts();
+    if (contsDraft === d) contsDraft = null;      // also when it was not saved: the next change would undo what another device saved since
+    await loadInsights(); drawConts();
   };
   const cur = () => JSON.parse(JSON.stringify(contsDraft || CONTS()));
-  box.querySelectorAll("[data-ci] [data-seg]").forEach((b) => (b.onclick = () => {
-    const d = cur(), i = +b.closest("[data-ci]").dataset.ci; d[i][b.dataset.seg] = b.dataset.v; save(d);
-  }));
-  box.querySelectorAll("[data-cf]").forEach((el) => (el.onchange = () => {
-    const d = cur(), i = +el.closest("[data-ci]").dataset.ci, f = el.dataset.cf;
-    d[i][f] = el.type === "checkbox" ? el.checked : f === "name" ? el.value : +el.value; save(d);
-  }));
+  // the one a field belongs to, in the list as it is now: while someone types, another device may have removed one before it
+  const own = (d, el) => { const i = +el.closest("[data-ci]").dataset.ci, id = list[i].id; return id ? d.find((c) => c.id === id) : d[i]; };
+  const put = (el, f, v) => { const d = cur(), c = own(d, el); if (!c) { el.blur(); return drawConts(); } c[f] = v; save(d); };
+  box.querySelectorAll("[data-ci] [data-seg]").forEach((b) => (b.onclick = () => put(b, b.dataset.seg, b.dataset.v)));
+  box.querySelectorAll("[data-cf]").forEach((el) => (el.onchange = () => { const f = el.dataset.cf; put(el, f, el.type === "checkbox" ? el.checked : f === "name" ? el.value : +el.value); }));
   box.querySelectorAll("[data-cdel]").forEach((b) => (b.onclick = async () => {
-    const i = +b.dataset.cdel, c = cur()[i], n = used[c.id] || 0;
+    const i = +b.dataset.cdel, c = list[i], n = used[c.id] || 0;
     if (n && !(await askConfirm(Lp(n, "Delete “{1}”? {0} spool lies inside.", "Delete “{1}”? {0} spools lie inside.", contName(c)), { ok: L("Delete") }))) return;
     save(cur().filter((x, k) => c.id ? x.id !== c.id : k !== i));
   }));
   box.querySelectorAll("[data-cadd]").forEach((b) => (b.onclick = () =>
     save([...cur(), { kind: b.dataset.cadd, name: "", count: 1, per: 1, desiccant: b.dataset.cadd !== "vacuum", check_weeks: 0 }])));
   box.querySelectorAll("[data-cchk]").forEach((b) => (b.onclick = async () => {
-    await api(`api/containers/${b.dataset.cchk}/checked`, { method: "POST" }).catch((e) => toast(e.message));
-    overview.settings = await api("api/settings"); drawConts(); toast(L("Saved"));
+    try { await api(`api/containers/${b.dataset.cchk}/checked`, { method: "POST" }); overview.settings = await api("api/settings"); drawConts(); toast(L("Saved")); }
+    catch (e) { toast(e.message); }
   }));
   // note that these spools lie in a can or box, filling one after the other
   const putIn = async (ids) => {
@@ -327,12 +326,21 @@ function askColorClash(sp, c, slotId) {
 
 // a second tap while the first one is still at work does nothing
 const onceAtATime = (f) => { let on = false; return async (...a) => { if (on) return; on = true; try { return await f(...a); } finally { on = false; } }; };
+// why a request failed (d: the JSON of the answer). Without a text of the server's own there is only the browser's English
+// one, and over HTTP/2 (Tailscale, Home Assistant from outside) not even that: the message stayed empty
+function failText(res, d) {
+  const t = d.error || d.detail || "";
+  if ((res.status === 404 && t === "Not Found") || res.status === 405) return L("PixxelSpool is not responding. Please reload the page.");      // a page older than the server
+  if (t && t !== "Internal Server Error") return tr(t);
+  if (res.status === 413) return L("File too large");
+  return res.status >= 502 && res.status <= 504 ? L("PixxelSpool is not reachable. Is it running, and is this device in the same network?") : L("Something went wrong, the log says more");
+}
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
     body: opts.body ? JSON.stringify(opts.body) : undefined }).catch((e) => { throw e.name === "AbortError" ? e : Object.assign(new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")), { api: true }); });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }   // signed out: stop here, the page reloads after sign-in
-  if (!res.ok) throw Object.assign(new Error(tr(data.error || data.detail || res.statusText)), { code: data.code, api: true });
+  if (!res.ok) throw Object.assign(new Error(failText(res, data)), { code: data.code, api: true });
   return data;
 }
 // a tap whose request failed and that says nothing itself: the reason, or it would look as if the tap was not noticed.

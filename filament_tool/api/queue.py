@@ -56,6 +56,11 @@ def view() -> dict:
             info["mismatch"] = bool(p) and p["code"] in ("color", "side")
             if e["dry_h"]:
                 info["dry"] = planned.dry_view(e)
+    for pid, v in pl["printers"].items():
+        if v["ready"]:      # the same for every printer: a further copy may find other filament there than the first one
+            e = next(x for x in rows if x["id"] == v["next"])
+            info = pl["entries"][e["id"]]
+            v["ready"] = info.get("ready") == pid if info["printer_now"] == pid else pick_slots(e, pid)[0] is not None
     out = []
     for e in rows:
         m = e.pop("meta") or {}
@@ -297,7 +302,7 @@ def start_next(pid: str) -> str:
     pr = next((p for p in v["printers"] if p["id"] == pid), None)
     if not pr:
         raise logic.InventoryError("Printer is not connected")
-    e = next((x for x in v["entries"] if x.get("ready") == pid), None)
+    e = next((x for x in v["entries"] if pr["ready"] and x["id"] == pr["next"]), None)
     if not e:
         held = next((x for x in v["entries"] if x.get("held") == pid), None)
         if held:
@@ -308,6 +313,9 @@ def start_next(pid: str) -> str:
             raise logic.InventoryError("Printer is not connected")
         if not bambu.startable(printers.get(pid)):
             raise logic.InventoryError("The printer has not reported its state yet")
+        more = next((x for x in v["entries"] if x["id"] == pr["next"]), None)       # a further copy whose filament is not there
+        if more and (why := pick_slots(more, pid)[1]):
+            raise logic.InventoryError(why)
         raise logic.InventoryError("Nothing in the queue for this printer")
     start_entry(e, pid)
     return e["name"]

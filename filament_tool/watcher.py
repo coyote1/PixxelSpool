@@ -332,7 +332,7 @@ class Watcher(threading.Thread):
         if not b or b.state.get("status") != "connected" or not getattr(b, "fresh", True):
             return False        # not fresh: what is known is from before the connection was lost
         j = bambu.job(b.snapshot())
-        module = j["two_d"]
+        module = j["at_module"]
         j["two_d"] = j["two_d"] or j["calibration"]        # a calibration is no print either
         if not j["state"]:      # connected, its first report is still to come
             return False
@@ -362,21 +362,23 @@ class Watcher(threading.Thread):
                 notices.saw_message(m, hms._dev(sn), pid, first=pid not in self._msgs)
         fresh = {m["ecode"] for m in msgs} - self._msgs[pid] if pid in self._msgs else set()
         now, first = {m["ecode"] for m in msgs}, pid not in self._msgs
+        # what was told is kept under the print the printer names, also long after its end, or without one under the printer
+        told_as = [f"hms:{pid}::"] + ([f"hms:{task}{'@' + self._job_start.get(pid, '') if task.startswith('local:') else ''}:"] if task else [])
         if not first:
             gone = self._msgs[pid]
         else:                   # after a restart: what was told before and may have gone meanwhile
-            start = f"hms:{pid}::"
             with db.session() as conn:
-                gone = {r[0][len(start):] for r in conn.execute("SELECT key FROM notices WHERE substr(key, 1, ?) = ? AND key NOT LIKE '%#%'",
-                                                                (len(start), start)).fetchall()}
+                gone = {c for start in told_as for r in conn.execute("SELECT key FROM notices WHERE substr(key, 1, ?) = ?", (len(start), start)).fetchall()
+                        if re.fullmatch(r"[0-9A-F]{8,16}", c := r[0][len(start):])}
         # a message without a print is told once while it stands; gone for AWAY_S it may come again (not one that is only
         # missing for a moment, e.g. right after the printer was switched on)
         away = self._away.setdefault(pid, {})
         for c in gone - now:
             away.setdefault(c, time.time())
-        if over := [c for c, since in away.items() if time.time() - since > AWAY_S]:
+        # during a print it is told once, however long that takes
+        if over := [c for c, since in away.items() if st not in BUSY and time.time() - since > AWAY_S]:
             with db.session() as conn:
-                conn.executemany("UPDATE notices SET key = key || '#' || id WHERE key = ?", [(f"hms:{pid}::{c}",) for c in over])
+                conn.executemany("UPDATE notices SET key = key || '#' || id WHERE key = ?", [(start + c,) for c in over for start in told_as])
         for c in {*over, *now}:
             away.pop(c, None)
         self._msgs[pid] = now
@@ -389,7 +391,7 @@ class Watcher(threading.Thread):
                 gone_h.pop(c, None)
         for c in now & gone_h.keys():
             del gone_h[c]
-        off = notices.muted() | hid if msgs else set()
+        off = notices.silent(pid) if msgs else set()
         loud = [m for m in msgs if m["ecode"] not in off and (not module or hms.alarm(m["ecode"], hms._dev(sn)))]
         at = time.monotonic()
         # an error that stopped the print: one notification says both, not "paused" and the error on its own
@@ -442,7 +444,7 @@ class Watcher(threading.Thread):
             # reports the last finished job, which must not be booked a second time
             if st in ENDS:
                 new |= self._closed(pid, task, name, st, max(j.get("progress") or 0, self._reached(pid)) if st == "failed" else 100, raw, pn, prev in BUSY)
-            elif st == "pause" and prev == "running" and (loud or not msgs) and not stopped and not told:      # not when only a message switched off stopped it (door open)
+            elif st == "pause" and prev == "running" and (loud or not any(m["ecode"] not in hms.CANCELLED for m in msgs)) and not stopped and not told:      # not when only a message switched off stopped it (door open)
                 self._paused[pid] = (at, f"pause:{task}:{int(j['progress'] or 0)}")
                 h = self._hand.get(pid)
                 asked = h and h[4] and at - h[2] < HAND_S       # the push said already what the print waits for

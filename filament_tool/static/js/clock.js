@@ -184,7 +184,7 @@ function setupClock(id) {
     if (e.target.closest("[data-cdemo]")) return testClock(id);
     if (e.target.closest("[data-hapick]")) { sh.close(null); return openOpt("hatool"); }
     const lt = e.target.closest("[data-ltest]");
-    if (lt) { lt.disabled = true; try { await api(`api/wreader/${id}/test`, { method: "POST", body: { view: "lights" } }); toast(L("The status lights are on for 10 s.")); } catch (err) { toast(tr(err.message)); } setTimeout(() => { lt.disabled = !clockOf(id)?.online; }, 10000); return; }
+    if (lt) { lt.disabled = true; try { await api(`api/wreader/${id}/test`, { method: "POST", body: { view: "lights" } }); toast(L("The status lights are on for 10 s.")); } catch (err) { toast(tr(err.message)); lt.disabled = false; return; } setTimeout(() => { lt.disabled = !clockOf(id)?.online; }, 10000); return; }
     const ci = e.target.closest("[data-cinfo]"); if (ci) { const p = w.querySelector(".clockexplain"); p.hidden = !p.hidden; ci.setAttribute("aria-expanded", String(!p.hidden)); return; }
     const sn = e.target.closest("[data-snd]");
     if (sn) {

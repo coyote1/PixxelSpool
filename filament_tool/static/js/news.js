@@ -9,7 +9,8 @@ async function syncPanelSpool() {
   const s = await r.json().catch(() => null); if (!s || panel !== p || !mine()) return;
   if (!r.ok) { if (s.error === "Spool not found") { panel = null; render(); highlight(null); } return; }
   const keys = ["slot_id", "status", "ams_slot", "printer_id", "price", "remain_pct", "updated_at", "opened_at", "received_at", "note", "container", "ams_auto", "is_refill"];
-  if (keys.every((k) => JSON.stringify(s[k] ?? null) === JSON.stringify(p.spool[k] ?? null))) return;
+  // how many of its color there are: the card was drawn before the storage was loaded anew
+  if (keys.every((k) => JSON.stringify(s[k] ?? null) === JSON.stringify(p.spool[k] ?? null)) && p.ofColor === spoolsOf(p.spool.product_id).length) return;
   const el = $("#panel"), typing = el?.contains(document.activeElement) && document.activeElement.matches("input, textarea, select");
   if (typing) return;
   p.spool = { ...p.spool, ...s }; render();
@@ -50,7 +51,8 @@ async function refresh() {
   syncPanelSpool(); pageLoad();
   if ($("#usedtool")?.classList.contains("open")) loadUsedUp();   // a spool put back leaves the used-up list right away
   let resume = null;
-  try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep"); } catch (e) {}
+  // (not while the setup is open: every refresh comes by here, and a page loaded again afterwards would start over)
+  if (!wiz.open) try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep"); } catch (e) {}
   if ((resume !== null || overview.settings?.setup_done === false) && !wiz.open) openWizard(+resume || 0);
   if (first && !wiz.open) langBack();
   followLang();

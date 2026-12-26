@@ -371,12 +371,12 @@ def _printer_card(pid: str, t) -> dict:
     pr = snap.get("print") or {}
     pv["messages"] = hms.decode(pr.get("hms"), pr.get("print_error"), t._serial, settings.lang(), bool(settings.load().get("hms_quiet")))
     if pv["messages"]:       # without those switched off under Options > Alerts, and a print cancelled by the user
-        off = notices.muted() | notices.hidden(pid) | hms.CANCELLED
+        off = notices.silent(pid)
         pv["messages"] = [m for m in pv["messages"] if m["ecode"] not in off]
     if settings.load().get("lan_control"):
         hms._actions(hms._dev(t._serial))       # there before the first error comes
         if m := hms.asks(pv["messages"], pr.get("print_error")):
-            m["answers"] = hms.answers(pr.get("print_error"), t._serial, pv["state"], pv["two_d"])
+            m["answers"] = hms.answers(pr.get("print_error"), t._serial, pv["state"], pv["at_module"])
             m["error"] = int(pr["print_error"])
     ids = {n["filament_id"] for n in pv["mounted"] + pv["rack"] if n.get("filament_id")}
     if ids:

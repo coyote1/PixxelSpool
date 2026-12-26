@@ -230,7 +230,7 @@ def ha_state(request: Request):
                          "light": c.get("light"), "speed": (c.get("ctl") or {}).get("speed"), "locked": bool(c.get("locked")),
                          "plug": c.get("plug"), "current": cur, "slots": slots, "short": short,
                          "camera": _ha_camera(pid), "picture": f"{pic.stem}-{int(pic.stat().st_mtime)}" if pic else None,      # picture: changes with the print
-                         "ready": bool(nxt and nxt.get("ready") == pid),
+                         "ready": bool(nxt and qp["ready"]),
                          "next": _ha_print(nxt) if nxt else None})
     storage, shelves = _ha_storage(ov, lang)
     return {"version": __version__, "advanced": signin.adv_allowed(), "currency": st.get("currency") or "EUR",

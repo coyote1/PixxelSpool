@@ -228,7 +228,7 @@ function fillSettings() {
   $("#knobglass").checked = pref("knobGlass", "1") !== "0" && !$("#knobglass").disabled;
   $("#hlpulse").checked = pref("hlPulse", "1") !== "0" && !$("#hlpulse").disabled; $("#hldim").checked = pref("hlDim", "0") === "1";
   $("#v3ddetail").value = pref("v3dDetail", "auto");
-  drawStoreOpts();
+  drawStoreOpts(); followBulk();
   const regAfter = () => { ["#regionbox", "#unitbox", "#paperbox"].forEach((x) => syncRegion($(x))); drawOptSums(); render(); drawPrinter?.(); toast(L("Saved")); };
   drawRegion($("#regionbox"), regAfter, "top"); drawRegion($("#unitbox"), regAfter, "units"); drawRegion($("#paperbox"), regAfter, "paper");
   document.querySelectorAll(".cursym").forEach((e) => (e.textContent = CUR()));

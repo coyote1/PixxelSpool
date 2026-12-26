@@ -26,6 +26,22 @@ CONFIG = db.DATA_DIR / "homeassistant.json"
 POLL_SECONDS = 30
 
 
+class _TokenStays(urllib.request.HTTPRedirectHandler):
+    """An answer may point to another address (http to https, a path): urllib would send the token there too, whoever it is.
+    It only goes on to the same server, and never from https to http."""
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        new = super().redirect_request(req, fp, code, msg, headers, newurl)
+        if new is not None:
+            was, to = urllib.parse.urlsplit(req.full_url), urllib.parse.urlsplit(new.full_url)
+            if was.hostname != to.hostname or (was.scheme, to.scheme) == ("https", "http"):
+                new.remove_header("Authorization")
+        return new
+
+
+urlopen = urllib.request.build_opener(_TokenStays).open      # for every call with the token
+
+
 def load_config() -> Optional[dict]:
     if host.HAAPP:
         return {"managed": True}
@@ -46,7 +62,7 @@ def public_config() -> dict:
 def test_connection(url: str, token: str) -> None:
     req = urllib.request.Request(url.rstrip("/") + "/api/", headers={"Authorization": "Bearer " + token})
     try:
-        with urllib.request.urlopen(req, timeout=8) as r:
+        with urlopen(req, timeout=8) as r:
             if r.status != 200:
                 raise ValueError(f"Home Assistant responds with {r.status}")
     except urllib.error.HTTPError as e:
@@ -124,7 +140,7 @@ def region() -> dict:
             c = supervisor.core_get("/api/config")
         else:
             req = urllib.request.Request(cfg["url"].rstrip("/") + "/api/config", headers={"Authorization": "Bearer " + cfg["token"]})
-            with urllib.request.urlopen(req, timeout=6) as r:
+            with urlopen(req, timeout=6) as r:
                 c = json.load(r)
         if not isinstance(c, dict):
             return {}
@@ -144,7 +160,7 @@ def fetch_states(cfg: dict) -> list:
         return states
     req = urllib.request.Request(cfg["url"].rstrip("/") + "/api/states",
                                  headers={"Authorization": "Bearer " + cfg["token"]})
-    with urllib.request.urlopen(req, timeout=10) as r:
+    with urlopen(req, timeout=10) as r:
         return json.load(r)
 
 
@@ -159,7 +175,7 @@ def read_energy(entity: str, timeout: float = 5) -> Optional[float]:
             from . import supervisor
             return energy.kwh(supervisor.core_get("/api/states/" + entity, timeout))
         req = urllib.request.Request(cfg["url"].rstrip("/") + "/api/states/" + entity, headers={"Authorization": "Bearer " + cfg["token"]})
-        with urllib.request.urlopen(req, timeout=timeout) as r:
+        with urlopen(req, timeout=timeout) as r:
             return energy.kwh(json.load(r))
     except Exception as e:      # the reading of the last poll is used instead
         log.debug("Meter %s: %s", entity, e)
@@ -277,6 +293,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
 
 CLIMATE_EVERY = 600   # seconds between two stored climate readings
 CLIMATE_KEEP_DAYS = 180
+AWAY_S = 600          # Home Assistant does not answer: its last values count this long (a restart), then there are none
 
 
 # #175: room air (CO₂, fine dust, air quality as number or as text such as "Schlecht")
@@ -353,7 +370,7 @@ def switch(entity: str, on: bool) -> None:
     req = urllib.request.Request(cfg["url"].rstrip("/") + path, data=json.dumps(body).encode(), method="POST",
                                  headers={"Authorization": "Bearer " + cfg["token"], "Content-Type": "application/json"})
     try:
-        with urllib.request.urlopen(req, timeout=10) as r:
+        with urlopen(req, timeout=10) as r:
             if r.status != 200:
                 raise ValueError(f"Home Assistant responds with {r.status}")
     except urllib.error.HTTPError as e:
@@ -411,6 +428,7 @@ class HAThread(threading.Thread):
                       "switches": [], "plugs": {}}
         self._wake = threading.Event()
         self._saved = 0.0
+        self._heard = time.monotonic()
 
     def reload(self) -> None:
         self._wake.set()
@@ -436,6 +454,7 @@ class HAThread(threading.Thread):
                         if t is not None or h is not None:
                             climate[key] = {"temp": t, "hum": h, "max_hum": c.get("max_hum", 50)}
                     sens = sensors(states)
+                    self._heard = time.monotonic()
                     self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens,
                                       room=room(by_id, st.get("room") or {}), switches=switches(states),
                                       plugs=plugs(by_id, st.get("plugs") or {}), meters=energy.meters(states),
@@ -454,6 +473,8 @@ class HAThread(threading.Thread):
                 except Exception as e:  # network, token, ...
                     log.warning("Home Assistant: %s", e)
                     self.state.update(status="error", detail=str(e)[:200], energy={})
+                    if time.monotonic() - self._heard > max(AWAY_S, 2 * st["ha_poll_seconds"]):     # else warned of last week's humidity every day
+                        self.state.update(climate={}, room={}, plugs=plugs({}, st.get("plugs") or {}))
             self.state["polled"] = time.time()
             if (self.state["status"], json.dumps([self.state.get("climate"), self.state.get("room"), self.state.get("plugs")], sort_keys=True)) != before:
                 self.on_change({"changed": []})

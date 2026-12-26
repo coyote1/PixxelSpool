@@ -94,11 +94,11 @@ def items_got(conn: sqlite3.Connection, lst: list) -> list:
 
 def _cart_prices(conn: sqlite3.Connection, st: dict) -> dict:
     """BES-5: the price per spool last paid in the shop cart, per (line, refill), from the recorded orders (before
-    shipping and credits, unlike the price a spool got)."""
+    shipping and credits, unlike the price a spool got); not of spools the shop gave away."""
     out, lines = {}, dict(conn.execute("SELECT id, line_id FROM products").fetchall())
     for o in st.get("orders") or []:            # oldest first: later orders win
         for it in (o.get("items") or []) if isinstance(o, dict) else []:
-            if it.get("price") is None or not str(it.get("id", "")).isdigit():
+            if not it.get("price") or not str(it.get("id", "")).isdigit():
                 continue
             if int(it["id"]) in lines:
                 out[(lines[int(it["id"])], bool(it.get("refill")))] = it["price"]
@@ -234,7 +234,7 @@ def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
         mine = used.setdefault(pid, set())
         rows = conn.execute("SELECT id, slot_id, order_id FROM spools WHERE product_id = ? AND not_ordered = 0 "
                             "AND (order_id = ? OR (order_id IS NULL AND created_at >= ?)) ORDER BY order_id IS NULL, created_at, id",
-                            (pid, o["id"], str(o.get("date") or ""))).fetchall()
+                            (pid, o["id"], orderbook.spools_since(o))).fetchall()
         rows = [r for r in rows if r["id"] not in mine][:n]
         mine.update(r["id"] for r in rows)
         return [r["slot_id"] for r in rows]
@@ -343,7 +343,8 @@ def _reshare(conn: sqlite3.Connection, oid: str, product_id: Optional[int] = Non
     k = next((n for n, o in enumerate(orders) if isinstance(o, dict) and o.get("id") == oid), None)
     if k is None:                                # gone with its last color
         return
-    items = [dict(it) for it in orders[k].get("items") or []]
+    was = orders[k].get("items") or []
+    items = [dict(it) for it in was]
     if product_id is not None:
         its = [x for x in items if str(x.get("id")) == str(product_id)]
         its.sort(key=lambda x: bool(x.get("refill")) != refill)
@@ -366,7 +367,7 @@ def _reshare(conn: sqlite3.Connection, oid: str, product_id: Optional[int] = Non
                 break
         orders[k] = {**orders[k], "items": items}
         settings.save({"orders": orders})
-    orderbook.edit_order(conn, oid, totals=[x.get("total") for x in items])
+    orderbook.edit_order(conn, oid, totals=[x.get("total") for x in items], was_items=was)
 
 
 def _drop_from_order(st: dict, oid: str, product_id: int) -> Optional[dict]:

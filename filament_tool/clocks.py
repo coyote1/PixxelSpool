@@ -218,6 +218,8 @@ def _put_back(r: dict, sid: int, view: dict) -> None:
     """This spool belongs back in the storage. Several taken out one after the other share one message: they take turns on the
     display, instead of the second one waiting until the time of the first is over."""
     hold = config(r)["back"]
+    if "back" in config(r)["mute"]:
+        view = {**view, "q": 1}         # as _push does it
     with _lock:
         st = _state(r["id"])
         m = next((m for m in st["msgs"] if m["hold"] > 0 and m.get("backs")), None) if hold > 0 else None
@@ -244,7 +246,7 @@ def _backs(of: dict) -> dict:
 
 
 def _is_back(rid: str, sid: int) -> None:
-    """Scanned, put away or in an AMS again: no need to ask for this one any longer."""
+    """Scanned, put away, in an AMS again or empty: no need to ask for this one any longer."""
     with _lock:
         st = _state(rid)
         for m in st["msgs"]:
@@ -430,7 +432,7 @@ def _look_printers(clocks: list) -> bool:
                             "min": getattr(t, "total_min", None), "printer": bambu.name_of(pid)}
                     show = config(r)["done_show"]
                     _push(r, "done", {"k": "done", "c": c, "t": "", "more": _done_more(show, info, c)}, key=f"p:{pid}",     # the tick says it
-                          fill={"pid": pid, "info": info, "at": time.monotonic()} if {"grams", "cost"} & set(show) else None)
+                          fill={"pid": pid, "task": str(job.get("task") or job.get("name") or ""), "info": info, "at": time.monotonic()} if {"grams", "cost"} & set(show) else None)
                 elif now == "failed":
                     _push(r, "done", {"k": "error", "c": c, "t": word("stop")}, key=f"p:{pid}")
                 elif now == "pause":
@@ -472,7 +474,8 @@ def _fill_done(clocks: list) -> None:
             f = m["fill"]
             with db.session() as conn:
                 row = conn.execute("SELECT name, project, grams, cost, minutes FROM prints WHERE printer = ? AND ts >= datetime('now', 'localtime', '-10 minutes') "
-                                   "ORDER BY id DESC LIMIT 1", (f["info"]["printer"],)).fetchone()
+                                   "AND (task = ? OR substr(task, 1, ?) = ?) ORDER BY id DESC LIMIT 1",       # not the one before: it is booked a moment later
+                                   (f["info"]["printer"], f["task"], len(f["task"]) + 1, f["task"] + "@")).fetchone()
             if not row and now - f["at"] < FILL_S:
                 continue
             with _lock:
@@ -496,7 +499,7 @@ def _look_events(clocks: list) -> None:
             what = "empty" if e["action"] == "empty" else "back" if e["action"] == "from_ams" and e["detail"] == "to put back" else ""
             if not e["spool_id"]:
                 continue
-            if e["action"] in ("put_back", "to_ams"):
+            if e["action"] in ("put_back", "to_ams", "empty"):
                 for r in clocks:
                     _is_back(r["id"], e["spool_id"])
             if not what:

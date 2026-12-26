@@ -777,32 +777,37 @@ document.addEventListener("drop", (e) => {
   const mayLift = () => view === "storage" && !SORT.on && !TIDY && !panel && !pick && !deliv && !batch?.active && !audit?.active && !busyForAsk()
     && !["selecting", "arranging", "lockview", "unscanview", "wizopen", "locked", "navopen"].some((c) => document.body.classList.contains(c));
   let fresh = false;      // this hold began "Move"
-  let tid = null, fid = null, timer = null, x0 = 0, y0 = 0, ey = 0, ghost = null, src = null, over = null, eatClick = 0, eatX = 0, eatY = 0;
+  let tid = null, fid = null, timer = null, x0 = 0, y0 = 0, ex = 0, ey = 0, big = 1, ghost = null, src = null, over = null, eatClick = 0, eatX = 0, eatY = 0;
   const target = (x, y) => document.elementFromPoint(x, y)?.closest?.(".slot[data-slot], .shelf[data-slot]");
   const roll = () => {      // near the upper or lower edge the page scrolls along, as with the mouse
     if (!ghost) return;
     const a = $("header").offsetHeight + 40, b = ($("#sortbar.low:not([hidden])")?.offsetTop || innerHeight - (tabbarOn() ? 140 : 36)) - 24, d = ey - y0, v = ey < a && d < -14 ? ey - a : ey > b && d > 14 ? ey - b : 0;      // a spool lifted close to the edge waits until the finger goes there
-    if (v) scrollBy({ top: Math.max(-14, Math.min(14, v / 4)), behavior: "instant" });
+    if (v) { scrollBy({ top: Math.max(-14, Math.min(14, v / 4)), behavior: "instant" }); aim(); }
     requestAnimationFrame(roll);
+  };
+  const aim = () => {      // the slot under the finger is marked, also when the page moves and the finger does not
+    const t = target(ex, ey); if (t === over) return;
+    over?.classList.remove("dropok"); over = t; if (t && +t.dataset.spool !== tid) t.classList.add("dropok");
   };
   const stop = () => { clearTimeout(timer); timer = null; const held = !!ghost; ghost?.remove(); ghost = null; src?.classList.remove("dragging"); src = over = null; tid = null;
     document.body.classList.remove("dnd"); document.querySelectorAll(".dropok").forEach((x) => x.classList.remove("dropok"));
     if (held) FROZEN = SORT.air = false; };
   const home = (id, air) => { drawStorage(); glide([id], { [id]: air })(); };      // back to its slot, with what came in while it was in the air
   document.addEventListener("touchstart", (e) => {
+    if (e.touches.length > 1 && tid != null && !ghost) return stop();      // two fingers zoom the page, nothing is lifted
     const lift = mayLift(); if (DRAG.matches || !lift && !SORT.on || SORT.target || SORT.before || e.touches.length !== 1) return;
     const el = e.target.closest?.(".slot[data-spool], .shelf .chip[data-spool]"); if (!el) return;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; src = el; tid = +el.dataset.spool; fid = e.touches[0].identifier;
     timer = setTimeout(() => {     // held long enough: the spool lifts off and follows the finger
       timer = null; if (!el.isConnected || lift && !mayLift()) return stop();
-      const r = el.getBoundingClientRect(), big = Math.max(1.1, Math.min(1.7, 46 / r.width)), up = big > 1.2 ? r.height * big / 2 + 20 : 0;
+      const r = el.getBoundingClientRect(); big = Math.max(1.1, Math.min(1.7, 46 / r.width)); const up = big > 1.2 ? r.height * big / 2 + 20 : 0;
       ghost = el.cloneNode(true); ghost.classList.add("tghost"); ghost.removeAttribute("data-slot"); ghost.removeAttribute("data-spool");
       // it grows out of its slot; a small one floats above the finger, else nobody sees it
       Object.assign(ghost.style, { width: r.width + "px", height: r.height + "px", left: r.left + "px", top: r.top + "px", scale: big, translate: `0 ${-up}px` });
       el.parentElement.append(ghost); el.classList.add("dragging");      // in its grid, so the tile looks the same
       if (!calmOn()) ghost.animate([{ scale: 1, translate: "0 0" }, { scale: big, translate: `0 ${-up}px` }], motion.C.open);
       document.body.classList.add("dnd"); navigator.vibrate?.(10);
-      FROZEN = true; ey = y0; requestAnimationFrame(roll);      // new data would redraw the grid and take the spool from under the finger
+      FROZEN = true; ex = x0; ey = y0; requestAnimationFrame(roll);     // new data would redraw the grid and take the spool from under the finger
       SORT.air = true; if (fresh = lift) sortOpen(); else drawSortBar();
     }, lift ? 450 : 350);
   }, { passive: true });
@@ -810,10 +815,8 @@ document.addEventListener("drop", (e) => {
     if (tid == null) return;
     const t0 = [...e.touches].find((x) => x.identifier === fid) || e.touches[0];
     if (!ghost) { if (Math.hypot(t0.clientX - x0, t0.clientY - y0) > 10) stop(); return; }     // moved early: it is a scroll
-    e.preventDefault(); ey = t0.clientY;
-    ghost.style.transform = `translate3d(${t0.clientX - x0}px, ${t0.clientY - y0}px, 0)`;
-    const t = target(t0.clientX, t0.clientY); if (t === over) return;
-    over?.classList.remove("dropok"); over = t; if (t && +t.dataset.spool !== tid) t.classList.add("dropok");
+    e.preventDefault(); ex = t0.clientX; ey = t0.clientY;
+    ghost.style.transform = `translate3d(${(t0.clientX - x0) / big}px, ${(t0.clientY - y0) / big}px, 0)`; aim();      // its size counts for its way too: it would run ahead of the finger
   }, { passive: false });
   document.addEventListener("touchend", (e) => {
     if (tid == null) return;
@@ -831,7 +834,9 @@ document.addEventListener("drop", (e) => {
     home(id, air);
     if (began && moved) sortEnd(false); else drawSortBar();      // put back where it was: nothing began
   });
-  document.addEventListener("touchcancel", () => { if (tid == null) return; const id = tid, air = ghost?.getBoundingClientRect(); stop(); if (air) home(id, air); if (fresh) { fresh = false; sortEnd(false); } });
+  const broken = () => { if (tid == null) return; const id = tid, air = ghost?.getBoundingClientRect(); stop(); if (air) home(id, air); if (fresh) { fresh = false; sortEnd(false); } };
+  document.addEventListener("touchcancel", broken);
+  document.addEventListener("visibilitychange", () => { if (document.hidden) broken(); });      // another app came to the front: nobody lets go any more
   // the click that follows a drag must not also select the spool; a quick tap elsewhere ("Discard") counts. On the window: before whatever listens on the page
   addEventListener("click", (e) => { if (Date.now() - eatClick < 500 && Math.hypot(e.clientX - eatX, e.clientY - eatY) < 24) { e.stopPropagation(); e.preventDefault(); eatClick = 0; } }, true);
 }

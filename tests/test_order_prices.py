@@ -38,6 +38,21 @@ ok("all arrived: what was paid", rows("SELECT SUM(price) FROM spools") == [(68.0
 c.patch(f"/api/orders/{o['id']}", json={"items": LINES, "shipping": 4})
 ok("shipping added later: also", rows("SELECT ROUND(SUM(price), 2) FROM spools") == [(72.0,)], rows("SELECT price FROM spools"))
 
+# one of four is here at the average price, then the number changes, or one of the two lines leaves the order: it goes along
+for name, change in (("one more", lambda oid: c.post("/api/shoplist", json={"product_id": 1, "on": True, "qty": 4, "order": oid})),
+                     ("only one more to come: the refills go", lambda oid: c.post("/api/shoplist", json={"product_id": 1, "on": True, "qty": 1, "order": oid})),
+                     ("without the refills", lambda oid: c.patch(f"/api/orders/{oid}", json={"items": [{**LINES[0], "qty": 2, "total": 40}]}))):
+    clear()
+    settings.save({"shop_list": [], "orders": []})
+    note(1)
+    oid = c.post("/api/orders", json={"items": LINES}).json()["order"]["id"]
+    add()
+    r = change(oid)
+    o = next(x for x in settings.load()["orders"] if x["id"] == oid)
+    n, each = sum(i["qty"] for i in o["items"]), sum(i["paid"] * i["qty"] for i in o["items"]) / sum(i["qty"] for i in o["items"])
+    ok(f"{name}: the spool that is here costs what the others do", r.status_code == 200 and abs(rows("SELECT price FROM spools")[0][0] - each) < 0.006, (rows("SELECT price FROM spools"), o["items"]))
+    ok(f"{name}: together what was paid", abs(rows("SELECT price FROM spools")[0][0] + sum(q * p for q, p in [(x["qty_entry"], x["price"]) for x in c.get("/api/insights").json()["shopping"]["noted"] if x["state"] == "ordered"]) - o["total"]) < 0.03, (open_(), o["total"]))
+
 # the delivery is put away first, the order written down after it on the same day: its spools count
 clear()
 settings.save({"shop_list": [], "orders": []})

@@ -307,6 +307,7 @@ def delete_spool(conn: sqlite3.Connection, spool_id: int, several: Optional[list
 
 
 BULK_ACTIONS = ("price", "empty", "reserve", "dried", "delete")
+_BULK_SETS = {"price": "price", "dried": "dried_at"}
 
 
 def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
@@ -325,6 +326,7 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
             if action in ("price", "dried", "reserve"):
                 before = logic.get_spool(conn, sid)
                 undo.append({"id": sid, "price": before.get("price"), "price_own": before.get("price_own"), "dried_at": before.get("dried_at"),
+                             **{k: before.get(k) for k in ("exposure", "exposure_day", "exposure_since")},      # the drying clock (drying.py) starts anew
                              "slot_id": before.get("slot_id"), "in_cabinet": before.get("in_cabinet")})
             if action == "price":
                 logic.get_spool(conn, sid)
@@ -339,6 +341,8 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
                 logic.log(conn, sid, "dried", "")
             elif action == "delete":
                 delete_spool(conn, sid, gone)
+            if action in _BULK_SETS:
+                undo[-1]["set"] = logic.get_spool(conn, sid)[_BULK_SETS[action]]
             done += 1
         except InventoryError as e:
             if undo and undo[-1]["id"] == sid:
@@ -356,14 +360,18 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
     done, skipped = 0, []
     for it in items:
         sid = int(it["id"])
-        now = conn.execute("SELECT product_id, status, in_cabinet FROM spools WHERE id = ?", (sid,)).fetchone()
+        now = conn.execute("SELECT product_id, status, in_cabinet, price, dried_at FROM spools WHERE id = ?", (sid,)).fetchone()
         if now is None:         # deleted in the meantime
             skipped.append({"id": sid, "error": "Spool not found"})
+            continue
+        if action in _BULK_SETS and now[_BULK_SETS[action]] != it["set"]:       # changed since, on another device: that counts
+            skipped.append({"id": sid, "error": "Nothing left to undo"})
             continue
         if action == "price":
             conn.execute("UPDATE spools SET price = ?, price_own = ? WHERE id = ?", (it["price"], it.get("price_own") or 0, sid))
         elif action == "dried":
-            conn.execute("UPDATE spools SET dried_at = ? WHERE id = ?", (it["dried_at"], sid))
+            conn.execute("UPDATE spools SET dried_at = ?, exposure = ?, exposure_day = ?, exposure_since = ? WHERE id = ?",
+                         (it["dried_at"], it["exposure"], it["exposure_day"], it["exposure_since"], sid))
             conn.execute("DELETE FROM events WHERE id > ? AND spool_id = ? AND action = 'dried'", (after, sid))
         elif action == "reserve":
             # changed since (used up, back on a rod), or its slot is gone, taken, locked or its color lies there by now: as it is

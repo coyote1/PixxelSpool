@@ -80,7 +80,6 @@
  "About {0}": "À propos de {0}",
  "Access code": "Code d’accès",
  "Access code rejected": "Code d’accès refusé",
- "Access denied (developer mode needed?)": "Accès refusé (mode développeur nécessaire ?)",
  "Access token": "Jeton d’accès",
  "According to the AMS the spool is almost empty. When it's empty, tap “Empty”.": "D’après l’AMS, la bobine est presque vide. Quand elle est vide, appuie sur « Vide ».",
  "According to the AMS the spool is empty.": "D’après l’AMS, la bobine est vide.",
@@ -4828,7 +4827,6 @@
  "Printer not reachable": "Imprimante injoignable",
  "Connect again": "Reconnecter",
  "Connection refused": "Connexion refusée",
- "Access denied": "Accès refusé",
  "No answer": "Pas de réponse",
  "Is it switched on? Then PixxelSpool connects by itself.": "Est-elle allumée ? Si oui, PixxelSpool se connecte tout seul.",
  "If not: is it in the same network, and does it still have this address? You find it in the printer's network settings.": "Sinon : est-elle sur le même réseau et a-t-elle toujours cette adresse ? Tu la trouves dans les réglages réseau de l’imprimante.",
@@ -4836,7 +4834,6 @@
  "Perhaps the printer has a new address. You find it in the printer's network settings.": "L’imprimante a peut-être une nouvelle adresse. Tu la trouves dans ses réglages réseau.",
  "The code on the printer may have changed. You find it in the printer's network settings.": "Le code de l’imprimante a peut-être changé. Tu le trouves dans ses réglages réseau.",
  "Enter it here under “Edit”.": "Saisis-le ici sous « Modifier ».",
- "Check LAN-only mode and developer mode on the printer.": "Vérifie le mode LAN uniquement et le mode développeur sur l’imprimante.",
  "The printer is there, but it does not answer. Switching it off and on again often helps.": "L’imprimante est là, mais ne répond pas. L’éteindre puis la rallumer aide souvent.",
  "Your printer, all in your hands": "Ton imprimante, entre tes mains",
  "With advanced control you operate it directly in your home network, without a cloud and without an account.": "Avec le contrôle avancé, tu la pilotes directement sur ton réseau domestique, sans cloud et sans compte.",
@@ -5173,5 +5170,6 @@
  "In {0} is a spool that is not assigned yet.": "Dans {0} se trouve une bobine qui n’est pas encore attribuée.",
  "The printer has not taken over the spool yet. Set its material at the printer.": "L’imprimante n’a pas encore pris en compte la bobine. Règle le matériau sur l’imprimante.",
  "The spool is assigned, but this print needs {0}.": "La bobine est attribuée, mais cette impression a besoin de {0}.",
- "Taking it over …": "Prise en compte…"
+ "Taking it over …": "Prise en compte…",
+ "Request from another website blocked": "Requête d’un autre site web bloquée"
 }

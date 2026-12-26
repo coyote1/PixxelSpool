@@ -81,9 +81,13 @@ const bulkKey = () => "*";
 const bulkRate = (n) => bulkCfg().tiers.reduce((r, t) => n >= t.n ? t.pct : r, 0);
 const bulkNext = (n) => bulkCfg().tiers.find((t) => t.n > n) || null;
 const nIn = (i, n) => `<input data-bn="${i}" type="number" min="1" max="999" inputmode="numeric" value="${n}">`;
+const bulkTyping = () => document.activeElement?.matches("#bulkbox [data-bn], #bulkbox [data-bp]");
+// changed on another device: shown here too, a switch tapped here would save the old steps again
+function followBulk() { const box = $("#bulkbox"); if (box?._cfg && box._cfg !== JSON.stringify(bulkCfg()) && !bulkTyping()) drawBulk(); }
 function drawBulk(draft) {
   const box = $("#bulkbox"); if (!box) return;
   const c = draft || JSON.parse(JSON.stringify(bulkCfg()));
+  box._cfg = JSON.stringify(bulkCfg());
   const lines = [...new Set((products || []).filter((p) => !p.brand && !p.discontinued).map((p) => p.line))].sort();
   const open = !!box.querySelector(".bulklines")?.open;
   box.innerHTML = `<div class="optcard"><div class="optrow"><span>${L("Volume discount is on")}</span><label class="tgl"><input type="checkbox" role="switch" id="bulkOn" aria-label="${esc(L("Volume discount is on"))}" ${c.on ? "checked" : ""}><span class="tglui" aria-hidden="true"></span></label></div>
@@ -104,10 +108,9 @@ function drawBulk(draft) {
   box.querySelectorAll("[data-bdel]").forEach((b) => (b.onclick = () => { const d = read(); d.tiers.splice(+b.dataset.bdel, 1); store(d); }));
   $("#bulkReset").onclick = () => store({ ...read(), tiers: [{ n: 4, pct: 25 }, { n: 6, pct: 35 }, { n: 10, pct: 43 }, { n: 14, pct: 47 }] });
   // every change is kept right away, as in the other settings
-  const typing = () => document.activeElement?.matches("#bulkbox [data-bn], #bulkbox [data-bp]");
-  const store = async (d, stay) => { await saveSettings({ bulk: d }); if (!stay || !typing()) drawBulk(); drawInsights(); };
+  const store = async (d, stay) => { await saveSettings({ bulk: d }); if (!stay || !bulkTyping()) drawBulk(); drawInsights(); };
   box.onchange = () => store(read(), true);      // whoever types on in the next field keeps it
-  box.onmousedown = (e) => { if (typing() && e.target.closest("button")) e.preventDefault(); };      // the field keeps the focus: drawing anew would take the button away under the tap
+  box.onmousedown = (e) => { if (bulkTyping() && e.target.closest("button")) e.preventDefault(); };      // the field keeps the focus: drawing anew would take the button away under the tap
 }
 // shopping list: how many spools are missing for the next step (counts what is noted and not ordered yet)
 function bulkHint(list) {
@@ -379,7 +382,7 @@ function orderDialog(ed = null) {
     okb.disabled = true;
     try {
       const res = await api("api/orders", { method: "POST", body: { items, shipping: $("#oShip").value.trim(), credits_used: $("#oUsed").value.trim(), credits_earned: $("#oEarn").value.trim(), gift: $("#oGift").value.trim(), invoice: invTok } });
-      insights = res; close(); await refresh(); loadOrders(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
+      insights = res; close(); await orSay(refresh()); loadOrders(); toast(L("Order saved: {0}", money(res.order.total))); spaceInfo();
     } catch (err) { okb.disabled = false; toast(tr(err.message)); }
   };
   sum();

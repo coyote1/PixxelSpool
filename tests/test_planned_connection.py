@@ -223,8 +223,14 @@ def removed():
     ok("the same for the button", not t.sent)
     fresh()
     t = machine()
-    by_hand(99999)
-    ok("by hand with an old number: prints", len(t.sent) == 1)
+    try:
+        by_hand(99999)
+        got = ""
+    except logic.InventoryError as e:
+        got = str(e)
+    ok("by hand from the window of an entry that is gone: does not start", not t.sent and got == "No longer in the queue", got)
+    by_hand(None)
+    ok("without the queue: prints", len(t.sent) == 1)
     fresh()
     t = machine()
     try:
