@@ -52,7 +52,7 @@ async function tagPick(key) {
   const sh = ordSheet(L("Tags"), esc(L("They count for every print of this file.")), `<div class="tagbar tagpick"></div>${newTagForm()}`, `<span class="grow"></span><button class="primary" data-ox>${esc(L("Done"))}</button>`, "ordsmall tagdlg");
   const box = sh.wrap.querySelector(".tagpick"), form = sh.wrap.querySelector("form");
   if (key.startsWith("print:")) sh.wrap.querySelector("h3 + .sub").remove();      // a print without a file: only this one
-  const draw = () => { box.innerHTML = printTags.map((t) => `<button type="button" class="tagchip${tags.includes(t.id) ? " on" : ""}" aria-pressed="${tags.includes(t.id)}" data-tag="${t.id}">${esc(t.name)}</button>`).join("") || `<p class="sub">${esc(L("No tags yet."))}</p>`; };
+  const draw = () => { setHtml(box, printTags.map((t) => `<button type="button" class="tagchip${tags.includes(t.id) ? " on" : ""}" aria-pressed="${tags.includes(t.id)}" data-tag="${t.id}">${esc(t.name)}</button>`).join("") || `<p class="sub">${esc(L("No tags yet."))}</p>`); };      // the same as shown: nothing is drawn anew, the tag just tapped keeps the focus
   // one after the other: two quick taps must not overtake each other. Only the tag tapped is sent: another device may choose some, too
   const save = (tag, on) => { tags = tags.filter((t) => t !== tag); if (on) tags.push(tag); draw(); open++; wait = wait.then(async () => {
     const m = await setMark(key, { tag, on }); if (!--open) { tags = [...(m || markOf(key)).tags]; draw(); }      // not saved: as it was
