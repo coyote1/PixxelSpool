@@ -45,5 +45,21 @@ step(p, w, gcode_state="RUNNING", mc_percent=20)
 step(p, w, gcode_state="FINISH", mc_percent=100)
 ok("the percentage jumps back while the printer is there: one print", not unseen() and len(prints()) == 1 and spool(s)["remain_pct"] == 90, (notes(), prints()))
 
+# ------------------------------------------------------------ the percentage of the print before is still there while the next one prepares
+for before in (100, 40):
+    p, w, s = start(CLOUD)
+    step(p, w, gcode_state="RUNNING", mc_percent=40)
+    step(p, w, gcode_state="FINISH" if before == 100 else "FAILED", mc_percent=before)
+    rest = spool(s)["remain_pct"]
+    clock.go(600)
+    step(p, w, gcode_state="PREPARE", subtask_id="8", task_id="8", subtask_name="Box")
+    ok(f"it prepares: 0 %, not {before} %", bambu.job(p.snapshot())["progress"] == 0)
+    step(p, w, gcode_state="FAILED")
+    ok(f"stopped before it began ({before} %): nothing booked", spool(s)["remain_pct"] == rest and not sum(g or 0 for x in prints()[1:] for _, g in used(x)), (rest, spool(s), prints()))
+p, w, s = start(CLOUD)
+step(p, w, gcode_state="RUNNING", mc_percent=40)
+step(p, w, gcode_state="FAILED", mc_percent=0)
+ok("some say 0 % once they have stopped: what was printed is booked", spool(s)["remain_pct"] == 96, spool(s))
+
 watching.time = bambu.time = time
 done()

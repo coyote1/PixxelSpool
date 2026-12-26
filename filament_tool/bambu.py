@@ -727,9 +727,11 @@ def ha_trays(state: dict, model: str = "") -> list:
 
 def job(state: dict) -> dict:
     p = state.get("print") or {}
+    st = (p.get("gcode_state") or "").lower()
     return {
-        "state": (p.get("gcode_state") or "").lower(),          # idle, prepare, running, pause, finish, failed
-        "progress": _f(p.get("mc_percent")),
+        "state": st,          # idle, prepare, running, pause, finish, failed
+        # while it prepares it may still be that of the print before
+        "progress": 0.0 if st in ("prepare", "slicing") and p.get("mc_percent") is not None else _f(p.get("mc_percent")),
         "remaining_min": _f(p.get("mc_remaining_time")),
         "layer": _f(p.get("layer_num")), "layers": _f(p.get("total_layer_num")),
         "name": p.get("subtask_name") or "", "file": p.get("gcode_file") or "",

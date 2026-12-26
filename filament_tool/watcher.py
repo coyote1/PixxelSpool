@@ -158,7 +158,7 @@ class Watcher(threading.Thread):
         st, task, now = j["state"], j["task"] or j["name"], time.strftime("%Y-%m-%d %H:%M:%S")
         if not st or not task:
             return False
-        p = 100 if st == "finish" else 0 if st in ("prepare", "slicing") else j["progress"] or 0
+        p = 100 if st == "finish" else j["progress"] or 0
         with self._lock:
             seen, self._seen[pid] = self._seen.get(pid, self._since), now
             run = self._runs.get(pid)
@@ -174,7 +174,13 @@ class Watcher(threading.Thread):
             gone, had = (snap.get("print") or {}).get("s_obj"), run["cut"]
             if st in ("running", "pause") and isinstance(gone, list):       # not while it prepares: perhaps still those of the print before
                 run["cut"] = {str(x): had.get(str(x), max(1, int(j["layer"] or 0))) for x in gone}
-            at = list(run["at"])
+            at, old = list(run["at"]), bambu._f((snap.get("print") or {}).get("mc_percent"), 0)
+            if st in ("prepare", "slicing"):
+                run["old"] = old        # perhaps still that of the print before: when it fails now, nothing was printed
+            elif st != "failed":
+                run.pop("old", None)
+            elif run.get("old") == p:
+                p = 0
             if st == "failed" and at:
                 p = max(p, at[-1][1])
             while at and at[-1][1] > p:
@@ -301,6 +307,8 @@ class Watcher(threading.Thread):
         if not j["state"]:      # connected, its first report is still to come
             return False
         self.look(pid, b)
+        if j["state"] == "failed" and (self._runs.get(pid) or {}).get("old") == j["progress"]:
+            j["progress"] = 0       # see look()
         from . import jobnames
         st, task, raw = j["state"], j["task"] or j["name"], j["name"]
         name = jobnames.of_job(j) or _unnamed()     # #192: readable, or the name the user gave it
