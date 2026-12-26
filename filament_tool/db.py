@@ -818,10 +818,12 @@ def apply_layout(conn: sqlite3.Connection, cabs: list, res: Optional[list] = Non
             blockers.append({"spool_id": r["id"], "slot": r["slot_id"], "what": f"{r['line']} {r['color_name']}"})
     if blockers:
         return {"ok": False, "blockers": blockers}
+    prev_slot = "instr(ams_prev, '@') > 0 AND substr(ams_prev, instr(ams_prev, '@') + 1) = ?"      # "stored@S-1-2", see amsmatch.unbind_back
     # removed slots go first: with a gap the slots behind it take over their codes
     for sid in gone:
         conn.execute("UPDATE spools SET slot_id = NULL WHERE slot_id = ?", (sid,))
         conn.execute("UPDATE spools SET ams_from = NULL WHERE ams_from = ?", (sid,))     # its slot is gone
+        conn.execute(f"UPDATE spools SET ams_prev = substr(ams_prev, 1, instr(ams_prev, '@') - 1) WHERE {prev_slot}", (sid,))
         conn.execute("DELETE FROM slots WHERE id = ?", (sid,))
     rename = {have[t]: nid for t, nid in want.items() if t in have and have[t] != nid}
     locked = {tuple(r) for r in conn.execute("SELECT cabinet, row, pos FROM slot_locks")}
@@ -832,6 +834,7 @@ def apply_layout(conn: sqlite3.Connection, cabs: list, res: Optional[list] = Non
             conn.execute("INSERT INTO slots VALUES (?, ?, ?, ?, ?)", (new, row[0], row[1], row[2], row[3]))
             conn.execute("UPDATE spools SET slot_id = ? WHERE slot_id = ?", (new, old))
             conn.execute("UPDATE spools SET ams_from = ? WHERE ams_from = ?", (new, old))   # the slot a spool in the AMS left
+            conn.execute(f"UPDATE spools SET ams_prev = substr(ams_prev, 1, instr(ams_prev, '@')) || ? WHERE {prev_slot}", (new, old))
             conn.execute("DELETE FROM slots WHERE id = ?", (old,))
     # a new code is no move: a slot unlocked by hand stays unlocked (the trigger lock_move fires on the new slot_id)
     for r in conn.execute("SELECT cabinet, row, pos FROM slot_locks").fetchall():
