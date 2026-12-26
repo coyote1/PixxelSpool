@@ -313,7 +313,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
             sending_q[t.pid] = payload["queue"]      # the queue shows "sending" at this entry
     if t.pid in sending_q:
         broadcast({"type": "queue"})
-    row, r = None, {"ok": False}
+    row, r, noted = None, {"ok": False}, False
     try:
         try:
             # printed with other colors than in the file: the printer's screen shows the picture in those (dye.py)
@@ -359,8 +359,7 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
                 raise logic.InventoryError("No longer in the queue")
             if row:
                 control.sent_entry[t.pid] = row
-        if plan:
-            planned.sending(plan, jb, row)
+        noted = planned.sending(t.pid, plan, jb, row)
         was_on = t._mqtt
         try:
             r = t.start_print(remote, name, pl["plate"], m1, m2, payload.get("bed_leveling", "auto"), bool(payload.get("timelapse")),
@@ -374,10 +373,15 @@ def send_print(sha: str, payload: dict, auto: bool = False, plan: Optional[dict]
         with _reprint_lock:
             reprinting.discard(t.pid)
             sent = sending_q.pop(t.pid, None) is not None
-        if row and not r["ok"] and control.sent_entry.get(t.pid) is row:        # not sent: the copy waits again
+        lost = row and not r["ok"] and control.sent_entry.get(t.pid) is row        # not sent: the copy waits again
+        if lost:
             control.sent_entry.pop(t.pid, None)
+        if lost or noted and not r["ok"]:
             with db.session(write=True) as conn:
-                printqueue.unsent(conn, row)
+                if lost:
+                    printqueue.unsent(conn, row)
+                if not plan:        # else planned.py does it, with its notice
+                    printqueue.set_try(conn, t.pid, None)
         if sent:
             broadcast({"type": "queue"})
     if not r["ok"]:

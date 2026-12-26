@@ -16,6 +16,7 @@ as there is time. Whatever comes of it, the print starts at its time.
 from __future__ import annotations
 
 import logging
+import sqlite3
 import threading
 import time
 
@@ -385,10 +386,18 @@ def withdrawn(qid: int, payload: dict) -> None:
             e["off"] = True
 
 
-def sending(e: dict, jb: dict, row: dict | None) -> None:
-    """The start command goes out now (jb: the printer's job before it, row: the queue entry as it was): kept for resume()."""
-    with db.session(write=True) as conn:
-        printqueue.set_try(conn, e["printer"], {"e": e, "sent": {"state": jb["state"], "task": jb["task"], "row": row}})
+def sending(pid: str, e: dict | None, jb: dict, row: dict | None) -> bool:
+    """The start command goes out now (e: the planned print, None: started by hand, jb: the printer's job before it, row: the
+    queue entry as it was): kept for resume(). False: could not be kept, which holds up nobody who starts a print by hand."""
+    try:
+        with db.session(write=True) as conn:
+            printqueue.set_try(conn, pid, {"e": e, "sent": {"state": jb["state"], "task": jb["task"], "row": row, "at": time.time()}})
+    except sqlite3.OperationalError as ex:
+        if e:
+            raise
+        log.warning("Start on %s not noted: %s", pid, ex)
+        return False
+    return True
 
 
 def _settled(pid: str) -> None:
@@ -400,31 +409,36 @@ def answered(pid: str, began: bool | None) -> None:
     """What the printer did after the start command (api/control.starting). Nothing: the notice said it had started. None: it
     was out of sight and does not say."""
     e = _sent.pop(pid, None)
-    if not e:
-        return
-    if not began:
+    if e and not began:
         if began is None:
             notices.add("print", f"planned:{e['id']}:{int(e['start_at'])}:lost", "Connection lost when the planned print started: {0}. Please check the printer.",
                         [_name(e)], "warn", "queue:", printer=pid)
         else:
             _not_started(e, "The printer did not begin to print", ":none")
-    _settled(pid)
+    try:
+        _settled(pid)
+    except sqlite3.OperationalError as ex:
+        if e:
+            raise
+        log.warning("Start on %s not settled: %s", pid, ex)      # only looked at after a restart
 
 
 def resume() -> None:
-    """After a restart: a planned print that was on its way to its printer just then. Not sent yet: it did not start, the usual
-    notice says so. Sent: the printer tells what came of it once it is connected (api/control.starting)."""
+    """After a restart: a print that was on its way to its printer just then. A planned one not sent yet: it did not start, the
+    usual notice says so. Sent (also by hand, e is None then): the printer tells what came of it once it is connected
+    (api/control.starting), and until then nothing else starts on it."""
     from .api import control
     with db.session() as conn:
         tries, ids = printqueue.tries(conn), {r["id"] for r in printqueue.rows(conn)}
     for pid, d in tries.items():
         e, sent = d["e"], d.get("sent")
-        if time.time() - e["start_at"] > TRY_S or not sent:
+        if time.time() - (e["start_at"] if e else sent["at"]) > TRY_S or not sent:
             if not sent and e["id"] in ids and time.time() - e["start_at"] <= TRY_S:
                 _not_started(e, MISSED)
             _settled(pid)
         elif pid not in control.start_pending:
-            _sent[pid] = e
+            if e:
+                _sent[pid] = e
             if sent["row"]:
                 control.sent_entry[pid] = sent["row"]
             control.start_pending[pid] = {"at": time.time(), "state": sent["state"], "task": sent["task"], "lost": True}

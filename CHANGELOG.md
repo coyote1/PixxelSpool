@@ -139,6 +139,8 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Costs and prices:** receipts with net prices are right to the cent, a print cancelled early has its cost again, and after a free spool 0 is no longer suggested as the price.
 - **The same color twice in an order** (with spool and as a refill, or one of them free): the shopping list now waits for all of them.
 - **An order with the same color as a spool and as a refill:** after editing it, the prices of the spools match what you paid again.
+- **PixxelSpool restarted right after a print was started:** no second start goes to the printer, and if it does not begin, the copy waits in the queue again in almost all cases.
+- **A1:** a print that you start on its screen shortly after another one is no longer taken off that one's spool.
 - **Discarding the scans** of a complete delivery: the spools are on their way again and get their price and their order at the next scan.
 - **Orders over ten million** (rupiah, dong, won) keep their total.
 - **Electricity price with three decimals** (2.345, for example) is taken over correctly.
