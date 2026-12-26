@@ -519,7 +519,7 @@ def _follow(r: dict, st: dict, p: dict) -> None:
             if on or at:
                 st.pop("empty_since", None)
             return
-        st.setdefault("empty_since", now)
+        st["empty_since"] = min(now, st.get("empty_since", now))        # the clock was set back: from now on
         if now - st["empty_since"] >= (HOLDER_OFF_S if ld is False else OFF_S):
             if on:
                 _taken_off(r)
@@ -534,7 +534,7 @@ def _follow(r: dict, st: dict, p: dict) -> None:
     st.pop("empty_since", None)
     st.pop("cleared", None)
     g, uid = p.get("grams"), str(p.get("uid") or "").upper()
-    if at and on and on.get("spool") and on.get("seat") and (fed or now >= on["seat"]) and uid in ("", on.get("uid")):
+    if at and on and on.get("spool") and on.get("seat") and (fed or now >= on["seat"] or on["seat"] - now > max(SEATS)) and uid in ("", on.get("uid")):
         _to_printer(r, on["spool"])         # it stays, or the printer pulls on it already
         on = r.get("on")
     if p.get("steady") is not True or not valid(g):

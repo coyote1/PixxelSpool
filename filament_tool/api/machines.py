@@ -146,17 +146,17 @@ _new_seen: set = set()   # Bambu tags already announced as "new spool in the AMS
 # a spool with a sticker tag, scanned on the reader or taken off a PixxelScale shortly before an AMS slot without a Bambu
 # tag fills up: it is the one put in there. PixxelSpool assigns it by itself (and, with advanced control, tells the printer); the note has an undo.
 SCAN_FOR_AMS = 300   # seconds
-recent_plain: dict = {"spool_id": None, "until": 0.0}
+recent_plain: dict = {"spool_id": None, "until": 0.0}      # until: time.monotonic(), the clock may be set meanwhile
 _untagged_seen: dict = {}   # printer -> AMS slots holding a spool without a Bambu tag, seen last time
 
 
 def may_go_in(spool_id: int, secs: float = SCAN_FOR_AMS) -> None:
-    recent_plain.update(spool_id=spool_id, until=time.time() + secs)
+    recent_plain.update(spool_id=spool_id, until=time.monotonic() + secs)
 
 
 def waits_for(spool_id: int) -> int:
     """Seconds left in which the next AMS slot that fills up gets this spool, 0 = not waiting for it."""
-    return max(0, round(recent_plain["until"] - time.time())) if recent_plain["spool_id"] == spool_id else 0
+    return max(0, round(recent_plain["until"] - time.monotonic())) if recent_plain["spool_id"] == spool_id else 0
 
 
 def not_waiting(spool_id: int) -> None:
@@ -173,7 +173,7 @@ def _auto_assign(pid: str) -> None:
     if len(new) == 1:
         scales.look_off()
     sid = recent_plain["spool_id"]
-    if len(new) != 1 or not sid or time.time() > recent_plain["until"]:
+    if len(new) != 1 or not sid or time.monotonic() > recent_plain["until"]:
         return
     recent_plain.update(spool_id=None)
     try:
