@@ -84,4 +84,11 @@ ok("overheating is shown", shows(h=[{"attr": 0x03009500, "code": 0x00010003}]) =
 ok("what a cutting job asks stays out", shows(0x050080C6, [{"attr": 0x0300D000, "code": 0x00010003}]) == [])
 (db.DATA_DIR / "hms-31B-actions.json").write_text(json.dumps({"050080C8": [2, 5]}))
 ok("and it can be answered", hms.answers(0x050080C8, "31BTEST", "pause") == [2, 5], hms.answers(0x050080C8, "31BTEST", "pause"))
+
+# ------------------------------------------------------------ numbers that cannot be
+sees = lambda **k: [bambu.job({"print": {"gcode_state": "RUNNING", **k}})[x] for x in ("progress", "remaining_min")]
+ok("below zero", sees(mc_percent=-1, mc_remaining_time=-1) == [0, None], sees(mc_percent=-1, mc_remaining_time=-1))
+ok("above 100", sees(mc_percent=255, mc_remaining_time=7) == [100, 7], sees(mc_percent=255, mc_remaining_time=7))
+ok("nothing or nonsense", sees() == sees(mc_percent=None, mc_remaining_time="x") == [None, None])
+ok("as usual", sees(mc_percent=40, mc_remaining_time=12) == [40, 12] and sees(mc_percent=100, mc_remaining_time=0) == [100, 0])
 done()

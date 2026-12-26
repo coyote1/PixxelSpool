@@ -745,6 +745,8 @@ def ha_trays(state: dict, model: str = "") -> list:
 def job(state: dict) -> dict:
     p = state.get("print") or {}
     st, pct, left = (p.get("gcode_state") or "").lower(), _f(p.get("mc_percent")), _f(p.get("mc_remaining_time"))
+    pct = pct if pct is None else min(100.0, max(0.0, pct))
+    left = None if left is not None and left < 0 else left      # "-1 h -1 min left"
     if pct and st in ("prepare", "slicing"):       # it may still be that of the print before
         pct = 0.0
     return {
