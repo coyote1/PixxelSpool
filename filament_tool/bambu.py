@@ -288,8 +288,9 @@ def read_report(payload: bytes) -> Optional[dict]:
 
 def _rc_text(rc) -> str:
     v = getattr(rc, "value", rc)
+    # paho turns the 4 and 5 of MQTT 3.1.1 into 134 and 135. A printer says 5 to a wrong code; reading needs no developer mode
     return {4: "Wrong access code", 5: "Access code rejected", 134: "Wrong access code",
-            135: "Access denied (developer mode needed?)"}.get(v, f"Connection refused ({rc})")
+            135: "Access code rejected"}.get(v, f"Connection refused ({rc})")
 
 
 def test_connection(ip: str, serial: str, code: str, timeout: float = 12) -> dict:

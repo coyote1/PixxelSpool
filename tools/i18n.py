@@ -131,7 +131,7 @@ EXTRA = [
     "Finished", "Failed", "Starting", "Offline", "Nozzle", "Nozzle {0}", "Nozzle L", "Nozzle R", "Bed", "Chamber",
     "hardened steel", "stainless steel", "Standard", "High Flow", "Silent", "Sport", "Turbo", "External spool",
     "External spool {0}", "Extruder {0}", "Rack {0}", "Wrong access code", "Access code rejected",
-    "Access denied (developer mode needed?)", "Connection refused ({0})", "{0} AMS slots", "Camera is switched off",
+    "Connection refused ({0})", "{0} AMS slots", "Camera is switched off",
     "No camera image",
     "PixxelSpool is not allowed to control Tailscale. Run this once on the Pi: sudo tailscale set --operator=$USER",
     "HTTPS is still off in your Tailscale account. At https://login.tailscale.com/admin/dns turn on MagicDNS and click “Enable HTTPS” under “HTTPS Certificates”, then try again.",
