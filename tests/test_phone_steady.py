@@ -1,0 +1,128 @@
+"""The phone in Safari: what must not jump, stay behind or be covered. Runs the parts of the page that decide it (node, or what macOS
+brings along)."""
+import json
+import re
+import shutil
+import subprocess
+import sys
+from helper import DATA, ROOT, begin, done, ok
+
+begin()
+STATIC = ROOT / "filament_tool" / "static"
+
+
+def part(file, first, last):
+    s = (STATIC / file).read_text(encoding="utf-8")
+    i = s.index(first)
+    return s[i:s.index(last, i)]
+
+
+def js(name, code):
+    """what the code left in out; None where there is nothing to run it with"""
+    node, file = shutil.which("node"), f"{DATA}/{name}.js"
+    if node:
+        run, text = [node], "var out = {};{" + code + "\nconsole.log(JSON.stringify(out)); }"
+    elif sys.platform == "darwin":
+        run = ["/usr/bin/osascript", "-l", "JavaScript"]
+        text = f"""ObjC.import("JavaScriptCore"); const c = $.JSContext.alloc.init; c.evaluateScript({json.dumps('var out = {}; try {' + code + '} catch (e) { out.error = e + " line " + e.line; }')}); JSON.stringify(ObjC.deepUnwrap(c.evaluateScript("out").toDictionary))"""
+    else:
+        return None
+    open(file, "w").write(text)
+    r = subprocess.run([*run, file], capture_output=True, text=True, timeout=60)
+    return json.loads(r.stdout or "{}") or {"error": r.stderr}
+
+
+# the card of a printer closes: the green frame around the slot in use goes at once, it does not stand on the page while the card shrinks
+got = js("card", """
+var set = new Set(["going"]), X = { turn: 1 }, S = { fly: { duration: 1 } }, later = () => {}, one = () => null;
+var el = { card: { classList: { add: (c) => set.add(c), remove: (c) => set.delete(c), toggle: (c, on) => (on ? set.add(c) : set.delete(c)) } } };
+""" + part("js/stripcard.js", "  const flight = ", "  X.stopAll = ") + """
+flight(1, true); out.opens = set.has("going"); flight(1, false); out.closes = set.has("going");
+""")
+if got is not None:
+    ok("closing, the frame leaves; opening, it comes", not got.get("opens") and got.get("closes"), got)
+
+# the search in the bar at the top: Safari on the iPhone moved the page when it got the focus
+got = js("search", """
+var hear = {}, field = { addEventListener: (n, f) => (hear[n] = f), focus: (o) => { how = o; } }, how = null, stopped = 0, phone = true;
+var $ = () => field, isIOS = () => phone, document = { activeElement: null }, e = { target: field, preventDefault: () => stopped++ };
+""" + part("js/search.js", '$("#q").addEventListener("mousedown"', "// clearing the search") + """
+hear.mousedown(e); out.still = stopped === 1 && how.preventScroll === true;
+document.activeElement = field; hear.mousedown(e); out.caret = stopped === 1; document.activeElement = null; phone = false; hear.mousedown(e); out.others = stopped === 1;
+""")
+if got is not None:
+    ok("the page stays where it is", got.get("still"), got)
+    ok("a second tap places the cursor, other browsers do as before", got.get("caret") and got.get("others"), got)
+
+# the bar with the printers shrinks while the page scrolls: justify-content has no way in between, the rings jumped by 28 px
+rules = [r for r in (STATIC / "css" / "strip.css").read_text(encoding="utf-8").split("}") if "tabmin" in r and ".srprinter" in r]
+ok("the rings glide to the middle", rules and not any("justify-content" in r for r in rules) and any("flex-grow: 1" in r for r in rules), rules)
+
+# start at a set time: a note makes the window higher, that lifted the wheels under the finger
+got = js("plan", """
+var timers = [], setTimeout = (f) => timers.push(f), clearTimeout = (n) => { timers[n - 1] = null; }, turned = 0, box = { offsetHeight: 0, marginTop: "0px" }, shown = "", L = (t) => t, esc = (t) => t, PLAN_ICO = {};
+var q = (s) => { if (s === ".plannotes") return box; throw "rest"; }, setHtml = (el, h) => { shown = h; el.offsetHeight = 50 * h.split("notecard").length - 50; }, getComputedStyle = (e) => e, motion = { C: {}, run: () => turned++ };
+var planProblem = () => "wrong spool", dry = { problem: {} }, note = "", gone = false, noteT = null, say = () => { try { drySay(); } catch (e) { if (e !== "rest") throw e; } };
+""" + part("js/queue.js", "  const noteSay = ", "    const box = q(") + """};
+say(); out.first = shown.includes("wrong spool") && !turned;
+note = "over already"; gone = true; say(); say(); out.waits = !shown.includes("over already") && timers.filter(Boolean).length === 1;
+timers.filter(Boolean)[0](); out.one = shown.includes("over already") && !shown.includes("wrong spool");
+note = "still printing"; gone = false; noteSay(); out.moves = turned === 1;
+""")
+if got is not None:
+    ok("the window opens with its notes", got.get("first"), got)
+    ok("while the wheels turn the notes stay as they are", got.get("waits"), got)
+    ok("a time that is over needs no other note", got.get("one"), got)
+    ok("another height comes in one movement", got.get("moves"), got)
+
+# a window with a search and the keyboard: what is found stood behind the button
+got = js("found", """
+var stuck = () => 60, foot = 100, at = { type: "", getBoundingClientRect: () => ({ top: 200, bottom: 240 }) }, b, box = { scrollTop: 0, getBoundingClientRect: () => ({ top: 0, bottom: 360 }) }, r;
+var go = (type) => { at.type = type; box.scrollTop = 0; b = box.getBoundingClientRect(); r = at.getBoundingClientRect(); const head = 60;
+""" + part("js/dialogs.js", "    const low = r.bottom + 12", "  };\n  const soon = ") + """
+  return 200 - box.scrollTop; };
+out.search = go("search"); out.text = go("text");
+""")
+if got is not None:
+    ok("the search stands right under the title", 50 <= (got.get("search") or 0) <= 64, got)
+    ok("any other field stays where it can be seen", got.get("text") == 200, got)
+
+# What's new: Safari drew the ring of the keyboard after a tap and where the window opens on its own
+got = js("ring", "var document = { activeElement: { matches: () => false } }, dlg = 0;" + part("js/news.js", "const keys = document", "    const shown = ask(") + "out.tap = quiet(false); out.key = quiet(true); out.alone = quiet(keys);")
+if got is not None:
+    ok("a tap leaves no ring, the keyboard gets it", (got.get("tap") or {}).get("focusVisible") is False and "focusVisible" not in got.get("key", {}) and got.get("alone") == got.get("tap"), got)
+news = (STATIC / "js" / "news.js").read_text(encoding="utf-8")
+ok("every way through the window asks for it", news.count(".focus(quiet(") == 3 and ".focus({ preventScroll: true })" not in news[news.index("const quiet") if "const quiet" in news else news.index("const shown = ask("):news.index("function newsReturn")])
+
+# its tile with the phone: the arrow (6 px wide) stands beside the phone, 316 px is the tile on a phone of 390 px
+css = (STATIC / "css" / "newslayout.css").read_text(encoding="utf-8")
+right = re.search(r'\[data-np="layout"\] \.bngo \{ right: (\d+)px', css)
+ok("the phone does not cover the arrow", right and 316 - int(right[1]) - 6 > (340 + 124) * 316 / 496 + 2, right)
+
+# low window: the strip of the printers scrolls. The mark behind the open one stood out below it and came after the finger
+got = js("mark", "var opts = [], X = { want: 'a', phone: () => false, folded: () => true, button: () => ({ offsetHeight: 81, offsetTop: 114 }) }, m = { style: { set transition(v) { opts.push(v); } } }, el = { list: { scrollTop: 60, classList: { toggle: () => {} } }, mark: m };"
+         + part("js/strip.js", "X.mark = ", "  // wide: beside its button") + "X.mark(); opts = []; X.mark(true); out.scroll = opts; opts = []; X.mark(); out.other = opts; out.at = m.style.transform;")
+if got is not None:
+    ok("it scrolls with its printer and slides only to another one", got.get("scroll") == ["opacity .22s", ""] and got.get("other") == [""] and got.get("at") == "translateY(54px)", got)
+strip = (STATIC / "js" / "strip.js").read_text(encoding="utf-8")
+ok("it ends where the strip ends", "el.back.append(el.mark)" in strip and "X.mark(true), { passive" in strip and re.search(r"\.srback \{[^}]*overflow: clip", (STATIC / "css" / "strip.css").read_text(encoding="utf-8")))
+
+# the last tile of the orders is a menu, whose smaller padding moved its picture and its text by 4 px
+css = (STATIC / "css" / "printview.css").read_text(encoding="utf-8")
+ok("its text stands in line with the others", re.search(r"\n\.jobtiles \.findbtn \{[^}]*padding-inline: 16px", css))
+
+# Live in 3D: the slider came with the print, the window grew by 47 px and all of it moved up
+ok("the slider has its place from the start", ".live3ddlg .v3dbar[hidden] { display: flex !important; visibility: hidden; }" in css and '<span class="sub">&nbsp;</span>' in (STATIC / "js" / "viewer3d.js").read_text(encoding="utf-8"))
+
+# the notifications on a phone: their panel ended behind the bar with the printers
+css = (STATIC / "css" / "strip.css").read_text(encoding="utf-8")
+ok("the panel ends above the bar", re.search(r"\.bellbody \{ max-height: min\([^;]*var\(--headh, 64px\) - var\(--bar\)", css[css.index("---- phones"):]))
+
+# a phone on its side: title and button left 77 px between them, the wheels for the time are 180 px high
+css = (STATIC / "css" / "sheets.css").read_text(encoding="utf-8")
+ok("the title scrolls away there", re.search(r"max-height: 400px\) \{ \.dlg\.orderdlg > h3 \{ position: static", css))
+
+# the reserve beside an open spool (phone on its side): a long color name pushed the number over the edge of its card
+css = (STATIC / "css" / "looks.css").read_text(encoding="utf-8")
+ok("a long name breaks", re.search(r"#overflow \.shelf \.chip \{[^}]*overflow-wrap: anywhere", css) and re.search(r"#overflow \.shelf > b \.sub \{[^}]*white-space: nowrap", css))
+done()

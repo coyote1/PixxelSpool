@@ -452,12 +452,14 @@ async function newsWindow(r, seen, at = null) {
       <div class="newsgive">${DONATE.kofi ? `<a class="btn" href="https://ko-fi.com/${encodeURIComponent(DONATE.kofi)}" target="_blank" rel="noopener">${icon("spool")}${esc(L("Buy a spool"))}</a>` : ""}<a class="btn" href="${GH_REPO}" target="_blank" rel="noopener">${STAR_SVG}${esc(L("Leave a star"))}</a></div>` : "";
     const early = !thanks && r.early && (n.release || r.notes) ? `<p class="newsearly">${icon("bug")}<span>${esc(L("This is an early version. If something is wrong, please tell me."))} <a href="${esc($(".bugbtn")?.href || "")}" target="_blank" rel="noopener">${esc(L("Report a bug"))}</a></span></p>` : "";
     const rows = tiles.slice(BIG).map((t, i) => tile(t, i + BIG)).join(""), later = n.release ? `<p class="newslater">${esc(L("You find this again under Options › About."))}</p>` : "";
+    // the ring around what has the focus is for the keyboard: after a tap, and where the window opens on its own, Safari drew it too
+    const keys = document.activeElement?.matches(":focus-visible"), quiet = (byKey) => byKey ? { preventScroll: true } : { preventScroll: true, focusVisible: false };
     const shown = ask(`<div class="newsover"><button type="button" class="newsx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">×</button>${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
       ${tiles.length ? `${BIG ? `<div class="bento">${tiles.slice(0, BIG).map(tile).join("")}</div>` : ""}${rows ? `${BIG ? `<h4>${esc(L("And there is more"))}</h4>` : ""}<div class="newsrows">${rows}</div>` : ""}${all ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${all}</details>` : ""}` : all}
       ${tiles.length ? `<div class="newsend">${thanks}${early}<button type="button" class="primary" data-dok>${esc(L("Let's go"))}</button>${later}</div>` : `${early}${later}`}</div><div class="newsone" inert></div>`,
       { ...opt, cls: `newsdlg${tiles.length ? " paged" : ""}`, esc: () => back(), extra: [...tiles.map((t, i) => ({ hidden: true, value: `tile:${i}` })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
     const dlg = [...document.querySelectorAll(".newsdlg")].pop(), over = dlg.querySelector(".newsover"), one = dlg.querySelector(".newsone");
-    const nx = dlg.querySelector(".newsx"); nx.onclick = () => dlg.querySelector("[data-dok]").click(); nx.focus({ preventScroll: true });
+    const nx = dlg.querySelector(".newsx"); nx.onclick = () => dlg.querySelector("[data-dok]").click(); nx.focus(quiet(keys));
 
     // ---- the pictures between tile and topic
     const PICS = ".bnpic, .bnmini, .bnico", tileOf = (i) => over.querySelector(`[data-nt="${i}"]`);
@@ -508,13 +510,13 @@ async function newsWindow(r, seen, at = null) {
       newsFilms(el); npWeigh(el);
       if (tiles[i].site) api("api/wreader").then((d) => { const a = el.querySelector("[data-nsite]"); if (a) { a.href = `${d.installer}#device=${tiles[i].site}&lang=${LANG}`; a.hidden = false; } }).catch(() => {});
     };
-    const open = (i, fly = true) => {
+    const open = (i, fly = true, byKey = false) => {
       land();
       const t = tileOf(i), box = t.querySelector(PICS), spot = fly && place(box);
       one.innerHTML = `<div class="nphead"><button type="button" class="small" data-nback>‹ ${esc(L("Overview"))}</button>${many.length > 1 ? `<span class="npcount" aria-live="polite"></span>${arrow(-1, L("Previous"))}${arrow(1, L("Next"))}` : ""}</div><div class="npstage">${topic(i)}</div>`;
       dlg.classList.add("one"); one.inert = false; over.inert = true; one.scrollTop = 0;
       const el = one.querySelector(".nptopic"), pic = el.querySelector(".npic"); take(i, pic); started(el, i);
-      one.querySelector("[data-nback]").focus({ preventScroll: true });
+      one.querySelector("[data-nback]").focus(quiet(byKey));
       if (!fly || calmOn()) return away();
       if (box.matches(".bnpic")) sync(box, pic);
       const film = pic.querySelector(".npfilm, .nlbox, .pcbox"), big = box.matches(".bnpic"), start = small(box, spot, pic.getBoundingClientRect(), place(pic));
@@ -533,14 +535,14 @@ async function newsWindow(r, seen, at = null) {
       motion.run(el, [{ transform: `translateX(${44 * d}px)` }, { transform: "none" }], motion.C.soft); fade(el, 0, 1, 260);
     };
     // Escape and the key "back" come here too. false: the overview was in front already
-    const back = () => {
+    const back = (byKey = true) => {
       if (!dlg.classList.contains("one")) return false;
       const pic = one.querySelector(".nptopic:not(.going) .npic"), cs = getComputedStyle(pic), now = cs.transform === "none" ? FULL : { transform: cs.transform, clipPath: cs.clipPath === "none" ? FULL.clipPath : cs.clipPath }; land();
       here(); dlg.classList.remove("one"); one.inert = true; over.inert = false;
       const t = tileOf(last), box = t.querySelector(PICS), a = t.getBoundingClientRect(), o = over.getBoundingClientRect();
       if (a.top < o.top + 4 || a.bottom > o.bottom - 4) over.scrollTop += a.top + a.height / 2 - o.top - o.height / 2;      // another topic was opened meanwhile, or its tile was cut off
       const done = () => { box.style.visibility = ""; one.classList.remove("leaving"); one.innerHTML = ""; newsFilms(); };
-      t.focus({ preventScroll: true });
+      t.focus(quiet(byKey));
       if (calmOn()) { home(pic); done(); return true; }
       const big = box.matches(".bnpic"), R = pic.getBoundingClientRect(), own = place(pic), film = pic.querySelector(".npfilm, .nlbox, .pcbox");
       let spot = null; if (film?._home) { const from = film.parentElement; home(pic); spot = place(box); film._home = box; from.append(film); film._fit?.(); } else spot = place(box);
@@ -552,10 +554,10 @@ async function newsWindow(r, seen, at = null) {
       return true;
     };
     dlg.addEventListener("click", (e) => {
-      if (e.target.closest("[data-nback]")) return back();
+      if (e.target.closest("[data-nback]")) return back(!e.detail);
       if (e.target.closest("[data-ndemo]")) return openSpoolDemo();      // over this window, which is still there afterwards
       const bar = e.target.closest(".npic [data-nsnd]"); if (bar) return npStrike(bar);
-      const go = e.target.closest("[data-nt], [data-nturn]"); if (go) go.dataset.nt != null ? open(+go.dataset.nt) : turn(+go.dataset.nturn);
+      const go = e.target.closest("[data-nt], [data-nturn]"); if (go) go.dataset.nt != null ? open(+go.dataset.nt, true, !e.detail) : turn(+go.dataset.nturn);
     });
     dlg.addEventListener("keydown", (e) => { const bar = [" ", "Enter"].includes(e.key) && e.target.closest?.(".npic [data-nsnd]"); if (bar) { e.preventDefault(); e.stopPropagation(); return npStrike(bar); }
       const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && many.length > 1 && dlg.classList.contains("one")) { e.preventDefault(); turn(d); } });

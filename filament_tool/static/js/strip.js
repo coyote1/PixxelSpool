@@ -12,7 +12,8 @@ const strip = (() => {
     barmark: make("", "srmark"), barlist: make("", "srlist"), bar: make("stripbar", "srglass"), dim: make("stripdim"),      // the bar of the phone
     cardbg: make("", "scbg"), parts: make("", "scparts"), host: make("", "schost"), fx: make("stripfx"),      // the card, and what travels
   };
-  el.rail = make("strip", "", el.back, el.mark, el.list); el.rail.hidden = el.bar.hidden = true;
+  el.back.append(el.mark);      // it ends where the strip ends, also when the list is longer
+  el.rail = make("strip", "", el.back, el.list); el.rail.hidden = el.bar.hidden = true;
   el.bar.append(el.barmark, el.barlist);
   el.inner = make("", "scin", make("", "scgrab"), el.parts, el.host);
   el.card = make("stripcard", "", el.cardbg, el.inner); el.card.hidden = true; el.card.setAttribute("role", "group"); el.card.tabIndex = -1;
@@ -64,12 +65,12 @@ const strip = (() => {
     X.mark();
   };
   // the mark behind the open one slides from one to the next, as the lens of the tab bar
-  X.mark = () => {
+  X.mark = (scrolled) => {
     el.list.classList.toggle("over", X.folded() && el.list.scrollHeight > el.list.clientHeight + 2);      // low window: the printers scroll, the reader stays
     const phone = X.phone(), m = phone ? el.barmark : el.mark, b = X.want && (phone || X.folded()) ? X.button(X.want) : null;
     if (!b) { m.style.opacity = 0; m._on = false; return; }
     if (phone && !m._on) { const l = el.barlist, r = b.offsetLeft + b.offsetWidth; if (b.dataset.strip !== SR_READER && (b.offsetLeft < l.scrollLeft || r + 46 > l.scrollLeft + l.clientWidth)) l.scrollLeft = b.offsetLeft - l.clientWidth / 2; }
-    if (!m._on) m.style.transition = "opacity .22s";      // it lights up at its place, sliding is for the way to another one
+    if (!m._on || scrolled === true) m.style.transition = "opacity .22s";      // it lights up at its place and scrolls with it, sliding is for the way to another one
     if (phone) { m.style.width = b.offsetWidth + "px"; m.style.transform = `translateX(${b.offsetLeft - el.barlist.scrollLeft}px)`; }
     else { m.style.height = b.offsetHeight + "px"; m.style.transform = `translateY(${b.offsetTop - el.list.scrollTop}px)`; m.style.borderRadius = Math.min(24, b.offsetHeight / 2) + "px"; }
     void m.offsetWidth; m.style.transition = ""; m.style.opacity = 1; m._on = true;
@@ -81,7 +82,7 @@ const strip = (() => {
     const r = motion.rect(el.rail);
     c.left = r.right + 10 + "px"; c.maxWidth = innerWidth - r.right - 24 + "px"; c.top = Math.round(Math.max(Math.max(r.top, 8), Math.min(innerHeight - el.card.offsetHeight - 14, b.top - 12))) + "px";
   };
-  for (const list of [el.list, el.barlist]) list.addEventListener("scroll", () => X.mark(), { passive: true });
+  for (const list of [el.list, el.barlist]) list.addEventListener("scroll", () => X.mark(true), { passive: true });
   addEventListener("scroll", () => { if (X.shown && !X.phone() && !motion.live.size) X.place(); }, { passive: true });
   new ResizeObserver(() => X.mark()).observe(el.bar);      // it shrinks between the two round buttons
   addEventListener("resize", () => X.draw());

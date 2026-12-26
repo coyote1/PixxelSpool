@@ -112,6 +112,8 @@ seenPart.of?.addEventListener("resize", () => {
   ul.style.setProperty("--vvh", v.height + "px"); ul.style.paddingBottom = KEYBAR && v.height < innerHeight - 120 ? KEYBAR + "px" : "";      // the last one can be pulled out from under its bar
 });
 $("#q").addEventListener("blur", () => { $("#q").placeholder = T("search"); });
+// Safari on the iPhone moves the page (by 155 px on a 17e) when this field gets the focus, though the bar it is in always stays in sight
+$("#q").addEventListener("mousedown", (e) => { if (isIOS() && document.activeElement !== e.target) { e.preventDefault(); e.target.focus({ preventScroll: true }); } });
 // clearing the search (× button or Esc): empty field, no results, no highlighted slot, field closed
 function clearSearch() {
   clearTimeout(searchT); $("#q").value = ""; $("#results").hidden = true; $("#qclear").hidden = true; highlight(null); $("#q").blur();

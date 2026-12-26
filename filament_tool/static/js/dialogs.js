@@ -266,7 +266,8 @@ const seenPart = (() => {
       foot = Math.max(innerWidth > 700 ? 0 : KEYBAR, stuck(":scope > .actions, #manualtool > .actions, #bbForm > .actions, #haConn > .optfoot")),
       head = stuck(":scope > :is(h3, .dhead, .cshead), :scope > .tool > h3:first-child");
     const low = r.bottom + 12 - (b.bottom - foot), high = b.top + head + 4 - r.top;
-    if (low > 0) box.scrollTop += Math.min(low, Math.max(0, -high)); else if (high > 0) box.scrollTop -= high;
+    if (at.type === "search") box.scrollTop -= high - 8;      // right under the title, its own heading out of sight: what it finds stands below it
+    else if (low > 0) box.scrollTop += Math.min(low, Math.max(0, -high)); else if (high > 0) box.scrollTop -= high;
   };
   const soon = () => { if (!raf) raf = requestAnimationFrame(set); };
   const gone = new AbortController(); addEventListener("pagehide", (e) => e.persisted || gone.abort());      // the page around it stays when this one goes

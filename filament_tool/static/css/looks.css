@@ -61,8 +61,8 @@ html.relook :is(*, *::before, *::after) { transition: none !important; }      /*
 #logwrap.open #logfold .chev { transform: rotate(90deg); }
 #overflow .shelf { padding: 0; overflow: hidden; border-radius: 16px; }
 #overflow .shelf > b { display: flex; align-items: baseline; gap: 8px; margin: 0; padding: 12px 14px; font-size: 15px; font-weight: 600; }
-#overflow .shelf > b .sub { margin-left: auto; font-weight: 400; font-size: 14px; }
-#overflow .shelf .chip { margin: 0; padding: 10px 14px; border-radius: 0; border-top: .5px solid var(--line); font-size: 14px; }
+#overflow .shelf > b .sub { margin-left: auto; white-space: nowrap; font-weight: 400; font-size: 14px; }
+#overflow .shelf .chip { margin: 0; padding: 10px 14px; border-radius: 0; border-top: .5px solid var(--line); font-size: 14px; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }      /* a long color name pushed the number over the edge of a narrow card */
 #overflow .shelf .chip .swatch { width: 22px; height: 22px; }
 #overflow .shelf .chip .sub { flex: none; margin-left: auto; white-space: nowrap; }
 #log.log { gap: 0; }

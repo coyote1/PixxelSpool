@@ -51,6 +51,7 @@
   :root[style*="--kb"] .dlgwrap { padding-block: 8px calc(8px + var(--kb)); } :root[style*="--kb"] .dlgwrap > .dlg { max-height: calc(var(--seeh) - 16px) !important; }
   :root[style*="--kb"] .dlg:is(.orderdlg, .askdlg, .listdlg) > h3 { position: static !important; }
 }
+@media (min-width: 701px) and (max-height: 400px) { .dlg.orderdlg > h3 { position: static !important; } }      /* a phone on its side: between title and button a wheel was to be seen in strips only */
 @media (max-width: 700px) and (max-height: 700px) { :root[style*="--kb"] .lowwin.askdlg > .actions:has(> [data-dok]) > button:not([data-dok]) { display: none; } }      /* small phones: the room is for the field */
 @media (max-width: 700px) and (max-height: 760px) { :root[style*="--kb"] .lowwin.askdlg:has(.clist .arcsearch) > p { display: none; } }      /* searching: the room is for what was found */
 @media (max-width: 360px) and (max-height: 640px) { .dlg.lowwin.orderdlg.ordnew.ordview > .actions { position: static; } }      /* an order to look at: up to three rows of buttons would cover half of it */

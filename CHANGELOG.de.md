@@ -81,6 +81,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- iPhone: Suche, Uhrzeit-Räder, Druckerleiste und Live 3D springen nicht mehr. Suchtreffer in Fenstern stehen über der Tastatur, und die Startzeit lässt sich auch im Querformat einstellen.
 - Sicherung per FTPS: PixxelSpool merkt sich den Server. Antwortet ein anderer, bekommt er weder Kennwort noch Sicherung, und du wirst gefragt.
 - Rechnungen und Belege in einer anderen Währung als deiner: PixxelSpool fragt, was abgebucht wurde, und rechnet damit alle Preise um. Bisher wurden die Zahlen einfach übernommen. Die Bestellung merkt sich den ursprünglichen Betrag.
 - Geplanter Druck, während das Laser- oder Schneidmodul am Druckkopf sitzt (H2-Serie): Er wartet, bis du das Modul abnimmst und die Druckplatte als leer bestätigst.

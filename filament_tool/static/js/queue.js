@@ -73,15 +73,21 @@ async function planAsk(en) {
     const past = t != null && t * 1000 <= Date.now(), over = t != null && busy && t * 1000 < free;
     q(".planend").hidden = !en.minutes; info.textContent = t == null || past ? "–" : planWhen(t + (en.minutes || 0) * 60);
     note = past ? L("This time is over already") : over ? L("{0} is still printing then, until about {1}.", p.name, qClock(p.idle_in)) : busy ? L("Confirm after the running print that the build plate is empty.") : "";
-    q("[data-pok]").disabled = t == null || past;
+    gone = past; q("[data-pok]").disabled = t == null || past;
     drySay();
   };
   // drying before: only on a printer with an AMS that can, for as long as there is time (it is over 10 minutes before)
-  let dry = null, dryH = en.dry_h || 0, note = "", later = 0;      // later: the time counts, too: what prints before then uses filament
+  let dry = null, dryH = en.dry_h || 0, note = "", gone = false, noteT = null, later = 0;      // later: the time counts, too: what prints before then uses filament
   const dryMax = () => { const t = at(); return t == null ? 0 : Math.min(24, Math.floor((t - Date.now() / 1000 - 600) / 3600)); };
+  // a note makes the window higher and lifts the wheels: not under the finger, only once they rest, and in one movement. A time that is over needs no other note
+  const noteSay = () => {
+    const ns = [note && ["clock", note], !gone && dry?.problem && ["spool", planProblem(dry.problem, true)]].filter(Boolean), el = q(".plannotes");
+    const size = () => ({ height: el.offsetHeight + "px", marginTop: getComputedStyle(el).marginTop, overflow: "clip" }), from = size();
+    setHtml(el, ns.map(([i, x]) => `<p class="notecard">${PLAN_ICO[i]}<span>${esc(x)}</span></p>`).join(""));
+    const to = size(); if (noteT && from.height !== to.height) motion.run(el, [from, to], motion.C.soft);
+  };
   const drySay = () => {
-    const ns = [note && ["clock", note], dry?.problem && ["spool", planProblem(dry.problem, true)]].filter(Boolean);
-    setHtml(q(".plannotes"), ns.map(([i, x]) => `<p class="notecard">${PLAN_ICO[i]}<span>${esc(x)}</span></p>`).join(""));
+    if (noteT) { clearTimeout(noteT); noteT = setTimeout(noteSay, 350); } else { noteSay(); noteT = -1; }
     const box = q(".plandry"); box.hidden = !dry?.can || !dry.units.length && !dryH; if (box.hidden) return;
     const best = Math.max(0, ...dry.units.map((u) => u.hours)), max = dryMax(), t = at();
     const hs = [...new Set([4, 6, 8, 12, best, dryH])].filter((h) => h > 0 && h <= max).sort((a, b) => a - b), on = hs.includes(dryH) ? dryH : 0;
