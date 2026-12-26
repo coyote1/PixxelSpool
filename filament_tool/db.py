@@ -1035,6 +1035,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE seats ADD COLUMN log TEXT")
     if "name" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:     # of the print, for a notice when its end was not seen (watcher._lost)
         conn.execute("ALTER TABLE seats ADD COLUMN name TEXT")
+    if "cut" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # its skipped objects and from which layer on (watcher.cut)
+        conn.execute("ALTER TABLE seats ADD COLUMN cut TEXT")
     if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
         conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")
     if "spool_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(stickers)")}:

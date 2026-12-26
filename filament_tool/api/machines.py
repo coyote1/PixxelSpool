@@ -402,6 +402,8 @@ def _printer_card(pid: str, t) -> dict:
     arc = getattr(t, "archived", None) or {}
     if arc.get("sha") and pv["state"] in ACTIVE_JOB and not pv["calibration"] and arc.get("task") == bambu.job(snap)["task"]:
         pv["live3d"] = _live3d(arc)      # its paths are there: it can be watched growing in 3D
+        if pv["live3d"] and live.watch and (cut := live.watch.cut(pid)):
+            pv["live3d"]["cut"] = cut
     # a finished or cancelled print stays on the printer until the next one starts; hide it after a while (Options ›
     # Printer › Show finished prints) or at once with its × until the next print. Its end counts, not the moment
     # someone looked: the time the print was booked (prints.ts), else when it was first seen like this.

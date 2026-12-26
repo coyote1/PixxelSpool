@@ -4,7 +4,7 @@
 // 3D preview of a print (toolpath.py): every extruded path a thin box, drawn with WebGL2 (one instance per segment).
 // Dragging turns it, pinching or the wheel zooms, two fingers or the right mouse button move it, a double click
 // resets the view; the slider shows the print up to a layer. viewer3d(box) → { load(url), colors(m), live(st), dispose() }.
-// live(st) (live3d.js): the print grows with the printer. What is still to come stays see-through, a nozzle stands where it
+// live(st) (live3d.js): the print grows with the printer, without the objects skipped there (st.cut). What is still to come stays see-through, a nozzle stands where it
 // prints and what it has just laid down glows. The printer only tells the layer: how far it is within that one is reckoned from the time left.
 // It opens close to the nozzle, draws back while the print grows up to now, and turns slowly until someone takes hold of it.
 // viewer3d(box, { film }) shows a print made up here instead (v3dVase), over and over: the picture of the news about it.
@@ -229,7 +229,8 @@ function viewer3d(box, { film = false } = {}) {
   rng.oninput = () => { if (lv) { mine(); lv.hold = true; nowBtn.hidden = false; } showLayer(+rng.value); };
   nowBtn.onclick = (e) => { e.stopPropagation(); if (lv) lv.hold = false; nowBtn.hidden = true; wake(); };
   const mine = () => { if (lv) { lv.mine = true; lv.intro = 0; } };       // someone takes hold of the view
-  // following a running print: st { layer, layers (as the printer counts them), left (seconds), run (it prints right now), done }
+  // following a running print: st { layer, layers (as the printer counts them), left (seconds), run (it prints right now), done,
+  // cut: { object skipped: the layer it was at } }
   // far: how far the nozzle has travelled (mm) at the end of each path; lv.at counts in it, so it moves evenly also along a long path
   let lv = null, xy = null, far = null, loop = 0, mid = [0, 0, 0, 0, 0];
   const upTo = (i) => i > 0 ? far[i - 1] : 0;
@@ -246,10 +247,28 @@ function viewer3d(box, { film = false } = {}) {
     const stop = upTo(upto) - Math.min(cam.r * 4, cam.d * 1.6); while (i > first && far[i - 1] > stop) i--;
     return Math.max(0, i);
   };
-  const fileLayer = () => { const n = head.layers.length, { layer, layers } = lv.st; return Math.max(0, Math.min(n, Math.abs((layers || n) - n) > 2 ? Math.round(layer * n / layers) : layer)); };
+  const fileLayer = (layer = lv.st.layer, hd = head) => { const n = hd.layers.length, { layers } = lv.st; return Math.max(0, Math.min(n, Math.abs((layers || n) - n) > 2 ? Math.round(layer * n / layers) : layer)); };
   const measure = () => {
     let sum = 0; far = new Float32Array(head.count);
     for (let i = 0; i < head.count; i++) far[i] = sum += Math.hypot(xy[i * 8 + 2] - xy[i * 8], xy[i * 8 + 3] - xy[i * 8 + 1]) * 0.01;
+  };
+  // skipped objects: their paths from that layer on are taken out, so nothing is left of them to draw, to come or to travel to.
+  // The number of an object is the sixth of the eight in a path (toolpath.py)
+  const prune = (hd) => {
+    const cut = lv.st.cut || {}; if (!hd.objects || Object.keys(cut).every((id) => hd.cut?.[id] === cut[id])) return false;
+    const until = [Infinity, ...hd.objects.map((id) => cut[id] ? Math.max(1, fileLayer(cut[id], hd)) : Infinity)];
+    let i = 0, n = 0, shown = 0;
+    hd.layers = hd.layers.map((end, k) => { for (; i < end; i++) if (k + 1 < until[xy[i * 8 + 5]]) { if (n < i) xy.copyWithin(n * 8, i * 8, i * 8 + 8); n++; if (i < upto) shown = n; } return n; });
+    hd.count = n; hd.cut = { ...cut }; if (hd === head) upto = shown;
+    return true;
+  };
+  const lowest = (hd) => { const b = hd.box, high = Math.max(6, Math.hypot(b[3] - b[0], b[4] - b[1]) * 0.35), li = (hd.z || []).findIndex((z) => z > high); hd.low = li > 0 ? hd.layers[li] : hd.count; };      // what the plate mirrors
+  const skipped = () => {
+    if (!head || !xy) return;
+    if (Object.entries(head.cut || {}).some(([id, k]) => lv.st.cut?.[id] !== k)) return load(base, head.full, true);      // the same file printed again: all of it is there again
+    if (!prune(head)) return;
+    upload(xy.buffer, xy.byteOffset, head.count); lowest(head); measure(); part = 1; lv.at = upTo(upto); lv.redo = true;
+    if (lv.hold) showLayer(+rng.value);
   };
   const goal = (now) => {
     if (lv.st.done) return far[head.count - 1];
@@ -315,7 +334,7 @@ function viewer3d(box, { film = false } = {}) {
     if (!lv) lv = { at: 0, spent: 0, t: performance.now(), hold: false, noz: 0, heat: 0, ghost: 1, late: 0, fresh: true, round: 0 };
     if (lv.st?.run !== st.run) lv.redo = true;
     if (st.run) lv.round = 0;
-    lv.st = st; wake();
+    lv.st = st; skipped(); wake();
   };
   const ro = new ResizeObserver(() => { draw(); wake(); }); ro.observe(cv);
   const io = new IntersectionObserver((es) => { seen = es.at(-1).isIntersecting; if (seen) { draw(); wake(); } }, { rootMargin: "80px" }); io.observe(cv);
@@ -374,18 +393,19 @@ function viewer3d(box, { film = false } = {}) {
     gl.bindTexture(gl.TEXTURE_2D, pal); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 64, 32, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
   };
   const colors = (m) => { recol = m || null; if (head) { setCols(head); draw(); } };
-  // the paths of a print (toolpath.py) from `off` on in buf
-  const upload = (buf, off) => { gl.bindBuffer(gl.ARRAY_BUFFER, segs); gl.bufferData(gl.ARRAY_BUFFER, buf.byteLength - off + 32, gl.STATIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 16, new Uint8Array(buf, off)); };
+  // the paths of a print (toolpath.py) from `off` on in buf, n of them
+  const upload = (buf, off, n) => { gl.bindBuffer(gl.ARRAY_BUFFER, segs); gl.bufferData(gl.ARRAY_BUFFER, n * 16 + 32, gl.STATIC_DRAW); gl.bufferSubData(gl.ARRAY_BUFFER, 16, new Uint8Array(buf, off, n * 16)); };
   const put = (hd, buf, off, full, keep) => {
-    gl.getError(); upload(buf, off);
+    if (lv) { xy = new Uint16Array(buf, off, hd.count * 8); prune(hd); }
+    gl.getError(); upload(buf, off, hd.count);
     if (full && gl.getError() === gl.OUT_OF_MEMORY) throw new Error(L("This device has too little memory to show everything."));
     setCols(hd); const b = hd.box, by = new Uint8Array(buf, off), ws = Array.from({ length: 99 }, (_, i) => by[Math.floor(i / 99 * hd.count) * 16 + 12]).sort((x, y) => x - y);
     hd.wide = Math.max(0.2, ws[49] / 100);       // how wide a path is, mostly
     mid = [(b[0] + b[3]) / 2, (b[1] + b[4]) / 2, (b[2] + b[5]) / 2, (b[3] - b[0]) / 2, (b[4] - b[1]) / 2];
-    const high = Math.max(6, Math.hypot(b[3] - b[0], b[4] - b[1]) * 0.35), li = (hd.z || []).findIndex((z) => z > high); hd.low = li > 0 ? hd.layers[li] : hd.count;       // what the plate mirrors
+    lowest(hd);
     eco = hd.count > 250000 && matchMedia("(pointer: coarse)").matches ? 1 : 0;
     head = hd; if (!keep) reset(); say("");
-    if (lv) { xy = new Uint16Array(buf, off, hd.count * 8); measure(); lv.k = 0; }
+    if (lv) { measure(); lv.k = 0; }
     rng.max = hd.layers.length; bar.hidden = film || hd.layers.length < 2; showLayer(keep || hd.layers.length);
     if (lv && !lv.hold) { lv.at = upto = 0; lv.redo = lv.fresh = !keep; }       // it grows up to where the printer is
     wake();
@@ -419,7 +439,7 @@ function viewer3d(box, { film = false } = {}) {
     if (dead) return; lost = false;
     try { build(); } catch (e) { return say(L("The 3D view could not be loaded.")); }
     if (!head) return;      // still loading, its paths go to the new place
-    if (film) upload(v3dVase().buf, 0); else if (xy) upload(xy.buffer, xy.byteOffset); else return load(base, head.full, true);
+    if (film) upload(v3dVase().buf, 0, head.count); else if (xy) upload(xy.buffer, xy.byteOffset, head.count); else return load(base, head.full, true);
     setCols(head); if (lv) lv.redo = true; draw(); wake();
   });
   const stop = () => { if (dead) return; dead = true; cancelAnimationFrame(loop); cancelAnimationFrame(raf); token++; ro.disconnect(); io.disconnect(); gl.getExtension("WEBGL_lose_context")?.loseContext(); };
@@ -431,12 +451,12 @@ function viewer3d(box, { film = false } = {}) {
 }
 // a print for the picture of the news: a twisted vase in one gradient filament, in the shape toolpath.py gives (16 bytes a path)
 function v3dVase() {
-  const R = 22, H = 58, N = 120, W = 1.6, TAU = 2 * Math.PI, rows = [], layers = [], z = [], put = (a, b, h, k) => rows.push([a[0], a[1], b[0], b[1], h, k]);
+  const R = 22, H = 58, N = 120, W = 1.6, TAU = 2 * Math.PI, rows = [], layers = [], z = [], put = (a, b, h) => rows.push([a[0], a[1], b[0], b[1], h]);
   const rad = (h, a) => { const t = h / H; return R * (0.8 + 0.34 * Math.sin(t * 3.5 + 0.25) + 0.2 * t * t) * (1 + 0.085 * Math.cos(6 * a + 3.4 * t)); }, pt = (h, i, k = 1) => { const a = i / N * TAU, r = rad(h, a) * k; return [r * Math.cos(a), r * Math.sin(a)]; };
-  for (let k = 1; k <= 14; k++) for (let i = 0; i < N; i += 2) put(pt(0, i, k / 14.4), pt(0, i + 2, k / 14.4), 1, 0);
-  for (let k = 0; k < H; k++) { for (let i = 0; i < N; i++) put(pt(k + i / N, i), pt(k + (i + 1) / N, i + 1), 1 + k + i / N, k); layers.push(rows.length); z.push(k + 1); }
+  for (let k = 1; k <= 14; k++) for (let i = 0; i < N; i += 2) put(pt(0, i, k / 14.4), pt(0, i + 2, k / 14.4), 1);
+  for (let k = 0; k < H; k++) { for (let i = 0; i < N; i++) put(pt(k + i / N, i), pt(k + (i + 1) / N, i + 1), 1 + k + i / N); layers.push(rows.length); z.push(k + 1); }
   const buf = new ArrayBuffer(rows.length * 16), w = new Uint16Array(buf), by = new Uint8Array(buf), O = 60;
-  rows.forEach((q, i) => { for (let j = 0; j < 4; j++) w[i * 8 + j] = Math.round((q[j] + O) * 100); w[i * 8 + 4] = Math.round(q[4] * 100); w[i * 8 + 5] = q[5]; by.set([W * 100, 104, 0, 0], i * 16 + 12); });
+  rows.forEach((q, i) => { for (let j = 0; j < 4; j++) w[i * 8 + j] = Math.round((q[j] + O) * 100); w[i * 8 + 4] = Math.round(q[4] * 100); by.set([W * 100, 104, 0, 0], i * 16 + 12); });
   const m = Math.max(...rows.map((q) => Math.hypot(q[0], q[1])));
   return { head: { count: rows.length, layers, z, box: [-m, -m, 0, m, m, H + 1], origin: [-O, -O], colors: ["#FF6A8B"] }, buf, recol: [[1, "", "", ["#FF3D7F", "#FF6A6B", "#FF9A4D", "#FFD05A"]]] };
 }
