@@ -101,10 +101,15 @@ def _seen_save(pid: str) -> None:
             log.warning("Last contact of printer %s not saved: %s", pid, e)
 
 
+def _id_ok(pid) -> bool:
+    """A printer's number is also a file name: one from a prepared backup must not lead out of the folder."""
+    return bool(re.fullmatch(r"[A-Za-z0-9_-]{1,40}", str(pid or "")))
+
+
 def _read() -> list:
     out = []
     for p in jsonfile.load(CONFIG).get("printers") or []:
-        if isinstance(p, dict) and p.get("id"):
+        if isinstance(p, dict) and _id_ok(p.get("id")):
             p.setdefault("on", True)
             p["name"] = (p.get("name") or "").strip() or model_name(p.get("serial") or "") or "Printer"
             out.append(p)
@@ -137,7 +142,7 @@ IMAGE_DIR = db.DATA_DIR / "printer-images"
 def image_version(pid: str) -> Optional[int]:
     """Modification time of the printer's own picture, used as cache key in its URL."""
     try:
-        return int((IMAGE_DIR / f"{pid}.img").stat().st_mtime) if re.fullmatch(r"[A-Za-z0-9_-]{1,40}", pid or "") else None
+        return int((IMAGE_DIR / f"{pid}.img").stat().st_mtime) if _id_ok(pid) else None
     except OSError:
         return None
 
@@ -164,7 +169,7 @@ def _mark(serial) -> str:
 def remember_ids(more: Optional[dict] = None) -> dict:
     """All numbers ever given, written down with those in use now (more: from a backup). Call it before printers go."""
     was = {k: v for k, v in jsonfile.load(IDS).items() if isinstance(v, str)}
-    now = {**{str(k): v for k, v in (more or {}).items() if isinstance(v, str)}, **was, **{str(p["id"]): _mark(p.get("serial")) for p in _read()}}
+    now = {**{str(k): v for k, v in (more or {}).items() if isinstance(v, str) and _id_ok(k)}, **was, **{str(p["id"]): _mark(p.get("serial")) for p in _read()}}
     if now != was:
         try:
             jsonfile.save(IDS, now, indent=2)

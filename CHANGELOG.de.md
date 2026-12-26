@@ -81,6 +81,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- **Sicherheit:** Eine präparierte fremde Sicherung kann beim Zurückspielen nicht mehr das App-Kennwort entfernen oder Code in die Seiten bringen, und eine präparierte 3MF-Datei oder ein PDF-Beleg legt PixxelSpool nicht mehr für Minuten oder Stunden lahm.
 - **Updates auf dem Raspberry Pi:** Fällt beim Austausch der Programmdateien der Strom aus, bleiben nicht mehr zwei Versionen gemischt zurück, der nächste Start holt die frühere zurück (ab Updates von 1.5 aus). Ohne Internet beim Start wird nach einer halben Stunde neu nach Updates gesucht, und die Glocke sagt es, wenn ein Sicherheitsupdate sich nicht selbst installieren konnte.
 - **Nach einem Update** laden offene Seiten auf anderen Geräten die neue Version von selbst, sobald dort niemand mittendrin ist.
 - **Push:** Der Schalter „Auf diesem Gerät“ ist aus, wenn PixxelSpool das Gerät nicht mehr kennt.

@@ -243,7 +243,8 @@ def _currency(text: str) -> str:
 def guess(text: str) -> dict:
     """What a receipt of another shop likely says: {shop, date, total, shipping, items}; empty where not found."""
     out = {"shop": "", "date": "", "total": None, "shipping": None, "items": [], "currency": ""}
-    text = "\n".join(ln[:400] for ln in text.splitlines()[:4000])       # a receipt has short lines; endless ones would take minutes
+    # a receipt has short lines and words; endless ones would take minutes, many lines with nothing but spaces hours
+    text = "\n".join(ln for ln in (re.sub(r"(\S{80})\S+|( {9}) +", r"\1\2", x[:400]) for x in text.splitlines()[:4000]) if ln.strip())
     # the day of the invoice by its name, then a plain "Date" (not one of delivery or payment), then the first day at all
     for label in (r"(?:Rechnungsdatum|Belegdatum|Kaufdatum|Bestelldatum|Invoice date|Order date|Date de facture|Fecha de factura|Factuurdatum)\s*:?\s*",
                   r"(?<!delivery )(?<!shipping )(?<!payment )(?<!due )\b(?:Datum|Date|Fecha)\s*:?\s*", ""):

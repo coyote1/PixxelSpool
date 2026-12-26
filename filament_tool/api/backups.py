@@ -261,6 +261,22 @@ _PLAIN = (("products", "hex", "#0-9A-Fa-f"), ("spools", "received_at", "-0-9:. T
 _CRED_FILES = ("homeassistant.json", "bambu.json", "job_names.json")
 
 
+def _only_plain(chk: sqlite3.Connection) -> None:
+    """A prepared file could bring HTML into these columns and into those for numbers (SQLite takes text there, too); the pages
+    show them as they are. Which columns are for numbers says the database in use, not the file."""
+    with db.session() as conn:
+        tables = [r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite%'")]
+        numbers = {(t.lower(), r[1].lower()) for t in tables for r in conn.execute(f'PRAGMA table_info("{t}")') if r[2].upper().startswith(("INT", "REAL"))}
+    signs = {(t, c): chars for t, c, chars in _PLAIN}
+    for t in {t for t, _ in numbers}:
+        for r in chk.execute(f'PRAGMA table_xinfo("{t}")').fetchall():      # (xinfo: also the computed ones)
+            key = (t, r[1].lower())
+            if key in numbers:
+                chk.execute(f"UPDATE \"{t}\" SET \"{r[1]}\" = {0 if r[3] else 'NULL'} WHERE typeof(\"{r[1]}\") IN ('text', 'blob')")
+            elif key in signs:
+                chk.execute(f'UPDATE "{t}" SET "{r[1]}" = NULL WHERE "{r[1]}" GLOB ?', (f"*[^{signs[key]}]*",))
+
+
 def _keep_cred_files(pre: Path) -> None:
     """OPT-4: printers, Home Assistant, print names and printer pictures as they are now, next to the "before restore"
     copy (owner-readable only), so restoring that copy really brings back the state before. Files that do not exist
@@ -353,9 +369,11 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         for kind, name in chk.execute("SELECT type, name FROM sqlite_master WHERE type IN ('trigger', 'view')").fetchall():
             chk.execute(f'DROP {kind.upper()} IF EXISTS "{name.replace(chr(34), chr(34) * 2)}"')
         chk.execute("DROP TABLE IF EXISTS passkeys")     # nor do its passkeys, not even for a moment
-        for table, col, chars in _PLAIN:                 # a prepared file could bring HTML in here, the pages show them as they are
-            if col in {r[1] for r in chk.execute(f"PRAGMA table_info({table})")}:
-                chk.execute(f"UPDATE {table} SET {col} = NULL WHERE {col} GLOB ?", (f"*[^{chars}]*",))
+        try:
+            _only_plain(chk)
+        except sqlite3.DatabaseError:           # a column that cannot be written: not made by PixxelSpool
+            chk.close()
+            raise logic.InventoryError("The database in the backup is incomplete or damaged")
         if "start_at" in {r[1] for r in chk.execute("PRAGMA table_info(queue)")}:       # nor planned prints: a printer must not start because of a backup
             chk.execute("UPDATE queue SET start_at = NULL, clear = NULL")
         if chk.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cooldowns'").fetchone():

@@ -312,7 +312,7 @@ def _clean_order(o: dict) -> dict:
             continue
         rows = []
         for it in o[k] if isinstance(o[k], list) else []:
-            if not isinstance(it, dict) or not isinstance(it.get("id", ""), (str, int)):
+            if not isinstance(it, dict) or not re.fullmatch(r"[\w-]{0,40}", str(it.get("id", ""))):
                 continue
             it = {**it, "qty": _number(it.get("qty"), True, 1, 9999) or 1}
             for n in ("total", "price", "paid", "unit"):
@@ -371,6 +371,13 @@ def _clean_backup_lists(data: dict) -> None:
         data["suppliers"] = [x for x in data["suppliers"] if text(x.get("id")) and text(x.get("name"))]
     if "climate" in data:
         data["climate"] = {k: v for k, v in data["climate"].items() if isinstance(v, dict)}
+    for limits in (data.get("room") or {}, *(data.get("climate") or {}).values()):
+        for k in ("max_hum", "ok_hum", "co2_max", "pm25_max"):
+            if k in limits and _number(limits[k]) is None:
+                limits.pop(k)
+    if data.get("bulk"):
+        tiers = data["bulk"].get("tiers")
+        data["bulk"]["tiers"] = [t for t in (tiers if isinstance(tiers, list) else []) if isinstance(t, dict) and None not in (_number(t.get("n")), _number(t.get("pct")))]
 
 
 def _finite(v) -> bool:

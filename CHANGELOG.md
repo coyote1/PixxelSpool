@@ -81,6 +81,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A printer that is switched off** is “Not reachable” now instead of an error: with the time it was last seen, two hints on what to check and a button “Connect again”.
 
 ### Fixed
+- **Security:** restoring a prepared backup from somebody else can no longer remove the app password or bring code into the pages, and a crafted 3MF file or PDF receipt no longer keeps PixxelSpool busy for minutes or hours.
 - **Updates on a Raspberry Pi:** a power cut while the program files are exchanged no longer leaves two versions mixed, the next start brings the earlier one back (from updates of 1.5 on). Without internet at the start the check for updates is tried again after half an hour, and the bell says when a security update could not install itself.
 - **After an update** pages open on other devices load the new version by themselves as soon as nobody is in the middle of something there.
 - **Push:** the switch “On this device” is off when PixxelSpool no longer knows the device.

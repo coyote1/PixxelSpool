@@ -76,7 +76,7 @@ class Cancelled(ThreeMFError):
 
 _TAG = re.compile(rb'<(/?)(object|vertex|triangle|component|item)\b([^<>]*)>')      # (no "<" inside: a crafted file would take hours)
 _XYZ = re.compile(rb'x="([^"]*)"\s+y="([^"]*)"\s+z="([^"]*)"')
-_ATTR = re.compile(rb'([\w:]+)="([^"]*)"')
+_ATTR = re.compile(rb'(?<![\w:])([\w:]+)="([^"]*)"')       # (only from the start of a word: as above)
 _V123 = re.compile(rb'v1="(\d+)"\s+v2="(\d+)"\s+v3="(\d+)"')
 _PAINT = re.compile(rb'(?:paint_color|mmu_segmentation)="([^"]*)"')
 _ID = re.compile(rb'\bid="([^"]*)"')
@@ -273,7 +273,7 @@ def analyze(blob: bytes, progress=None) -> dict:
             "hex": (colors[i] if i < len(colors) else "#888888")[:7].upper(),
             "type": types[i] if i < len(types) else "",
             "filament_id": ids[i] if i < len(ids) else "",
-            "profile": re.sub(r"\s*@.*$", "", profiles[i]) if i < len(profiles) else "",
+            "profile": str(profiles[i] or "").split("@", 1)[0].rstrip() if i < len(profiles) else "",
             "density": _num(dens[i] if i < len(dens) else None, 1.24),
             "cost_kg": _num(costs[i] if i < len(costs) else None, 0) or None,
             "est_g": 0.0, "exact_g": None, "exact_m": None, "painted": False,
