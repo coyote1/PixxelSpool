@@ -81,6 +81,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- **„Was ist neu“ am Handy:** Nach „Live in 3D“ und dem Rückweg verdeckt die Druckerkarte nicht mehr das nächste Thema.
 - **Warteschlange:** Die zweite Kopie geht sofort an den zweiten Drucker, ein beim Vorbereiten beendeter Druck wartet wieder, und ein geplanter Druck behält seinen Termin, wenn der Drucker einen Start von Hand ablehnt.
 - **Bestellungen über zehn Millionen** (Rupiah, Dong, Won) behalten ihre Summe.
 - **Aufräumen:** Eine Spule, die schon in der Reserve liegt, hält „Geleert“ nicht mehr für alle anderen auf.

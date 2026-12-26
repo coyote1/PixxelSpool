@@ -54,6 +54,18 @@ if got is not None:
     ok("the page stays where it is", got.get("still"), got)
     ok("a second tap places the cursor, other browsers do as before", got.get("caret") and got.get("others"), got)
 
+# "Back to what's new": the card of the printer that a topic opened goes, else it lies over the place the next topic leads to
+got = js("news", """
+var did = [], pill = { remove() {}, onclick: null }, $ = () => pill, L = (t) => t, esc = L, document = { body: { insertAdjacentHTML() {} } };
+var closeWins = () => did.push("windows"), strip = { away: () => did.push("card") }, newsWindow = (r, seen, i) => did.push("news " + i), seen = () => did.push("seen");
+const tap = (which) => pill.onclick({ target: { closest: (q) => q === "button" || q === which } });
+""" + part("js/news.js", "function newsReturn(", "// used before 1.2") + """
+newsReturn({}, seen, 3); tap("[data-upre]"); out.back = did.join(); did = []; newsReturn({}, seen, 3); tap("[data-upx]"); out.closed = did.join();
+""")
+if got is not None:
+    ok("back to what's new: window and card go first", got.get("back") == "windows,card,news 3", got)
+    ok("the button closed: what is open stays", got.get("closed") == "seen", got)
+
 # the bar with the printers shrinks while the page scrolls: justify-content has no way in between, the rings jumped by 28 px
 rules = [r for r in (STATIC / "css" / "strip.css").read_text(encoding="utf-8").split("}") if "tabmin" in r and ".srprinter" in r]
 ok("the rings glide to the middle", rules and not any("justify-content" in r for r in rules) and any("flex-grow: 1" in r for r in rules), rules)

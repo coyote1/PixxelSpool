@@ -81,6 +81,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A printer that is switched off** is “Not reachable” now instead of an error: with the time it was last seen, two hints on what to check and a button “Connect again”.
 
 ### Fixed
+- **What's new on the phone:** after "Live in 3D" and the way back the printer's card no longer covers the next topic.
 - **Queue:** the second copy goes to the second printer right away, a print that ends while it is still preparing waits again, and a planned print keeps its time when the printer refuses a start by hand.
 - **Orders over ten million** (rupiah, dong, won) keep their total.
 - **Tidying:** a spool that already lies in the reserve no longer stops "Emptied" for all the others.
