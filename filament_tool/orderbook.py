@@ -468,6 +468,15 @@ def spoken_for(conn: sqlite3.Connection, st: dict) -> set:
     return out
 
 
+def spools_since(o: dict) -> str:
+    """From when on a spool that names no order can have come with this one: the order day. Noted on that very day, the
+    moment it was noted (the shopping list counts from then on, too): what was added that morning was there before."""
+    day, at = str(o.get("date") or ""), re.fullmatch(r"(\d{4})(\d\d)(\d\d)(\d\d)(\d\d)(\d\d)(-\d+)?", str(o.get("id") or ""))
+    if at and not o.get("imported") and day == "-".join(at.groups()[:3]):
+        return f"{day} {':'.join(at.groups()[3:6])}"
+    return day
+
+
 def order_spools(conn: sqlite3.Connection, st: dict, oid: str) -> dict:
     """The spools that came with a recorded order: {product id: rows}. Known from the spool, else (older versions) the
     first ones of the color since the order day that no earlier order took."""
@@ -496,7 +505,7 @@ def all_order_spools(conn: sqlite3.Connection, st: dict) -> dict:
         for it in o.get("items") or []:
             if not str(it.get("id", "")).isdigit():
                 continue
-            pid, day, want = int(it["id"]), str(o.get("date") or ""), max(1, int(it.get("qty") or 1))
+            pid, day, want = int(it["id"]), spools_since(o), max(1, int(it.get("qty") or 1))
             of = colors.get(pid) or []
             rows = [r for r in of if r["order_id"] == oid and r["id"] not in used]
             rows = (rows + [r for r in of if r["order_id"] is None and r["created_at"] >= day and r["id"] not in used] if len(rows) < want else rows)[:want]

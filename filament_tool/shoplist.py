@@ -234,7 +234,7 @@ def arrived(conn: sqlite3.Connection, st: dict, mine: list) -> list:
         mine = used.setdefault(pid, set())
         rows = conn.execute("SELECT id, slot_id, order_id FROM spools WHERE product_id = ? AND not_ordered = 0 "
                             "AND (order_id = ? OR (order_id IS NULL AND created_at >= ?)) ORDER BY order_id IS NULL, created_at, id",
-                            (pid, o["id"], str(o.get("date") or ""))).fetchall()
+                            (pid, o["id"], orderbook.spools_since(o))).fetchall()
         rows = [r for r in rows if r["id"] not in mine][:n]
         mine.update(r["id"] for r in rows)
         return [r["slot_id"] for r in rows]
