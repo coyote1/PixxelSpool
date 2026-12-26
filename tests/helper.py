@@ -298,6 +298,9 @@ def used(p: dict) -> list:
 def notes() -> list:
     """The notices: [(title, [what goes into it])]"""
     from filament_tool import db
+    for x in threading.enumerate():     # a print file that could not be read is said by a thread of its own
+        if x.name == "late-print-file":
+            x.join(10)
     with db.session() as c:
         return [(r["title"], json.loads(r["args"] or "[]")) for r in c.execute("SELECT title,args FROM notices ORDER BY id")]
 
