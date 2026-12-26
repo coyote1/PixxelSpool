@@ -31,6 +31,8 @@ EXTRA = [
     # db.py: the disk is full
     "There is no disk space left. Please free some space on the device PixxelSpool runs on.",
     "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder.",
+    # api/access.py: a change sent from another website
+    "Request from another website blocked",
     # api/check3mf.py: a broken file
     "Could not read the file ({0})",
     # planned.py: why a planned print did not start

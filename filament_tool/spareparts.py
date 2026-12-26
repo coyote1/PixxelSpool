@@ -69,6 +69,7 @@ def save_part(p: dict) -> dict:
     old = next((x for x in parts if x.get("id") == p.get("id")), None) if p.get("id") else None
     if p.get("id") and not old:
         raise ValueError("Part not found")
+    p = {**(old or {}), **p}            # what is not sent stays
     name = " ".join(str(p.get("name") or "").split())[:80]
     if not name:
         raise ValueError("Enter a name")

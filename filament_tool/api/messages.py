@@ -72,7 +72,10 @@ def push_ha_test(payload: dict = Body()):
 
 @router.put("/api/push/kinds")
 def push_kinds(payload: dict = Body()):
-    push.set_kinds(payload.get("kinds") or [])
+    if "kind" in payload:
+        push.set_kind(str(payload["kind"]), payload.get("on") is True)
+    else:
+        push.set_kinds(payload.get("kinds") or [])
     return _push_state()
 
 

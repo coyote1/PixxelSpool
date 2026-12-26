@@ -121,8 +121,7 @@ function drawPush() {
     catch (e) { toast(tr(e.message)); loadPush(); }
   }));
   what.querySelectorAll("[data-pkind]").forEach((c) => (c.onchange = async () => {
-    const kinds = [...what.querySelectorAll("[data-pkind]")].filter((x) => x.checked).map((x) => x.dataset.pkind);
-    try { pushSt = await api("api/push/kinds", { method: "PUT", body: { kinds } }); toast(L("Saved")); drawOptSums(); } catch (e) { toast(tr(e.message)); drawPush(); }      // the switch shows again what is stored
+    try { pushSt = await api("api/push/kinds", { method: "PUT", body: { kind: c.dataset.pkind, on: c.checked } }); toast(L("Saved")); drawOptSums(); } catch (e) { toast(tr(e.message)); drawPush(); }      // the switch shows again what is stored
   }));
 }
 function deviceName() {
@@ -206,7 +205,7 @@ function drawOffsite() {
   if (run) run.onclick = async () => {
     run.disabled = true; run.textContent = L("One moment …");
     try { const r = await api("api/offsite/run", { method: "POST" }); offData = r; drawOffsite(); toast(r.result.ok ? L("Backup uploaded") : tr(r.result.error)); }
-    catch (e) { toast(tr(e.message)); run.disabled = false; }
+    catch (e) { toast(tr(e.message)); run.disabled = false; run.textContent = L("Back up now"); }
   };
   const del = $("#ofDel");
   if (del) del.onclick = async () => { if (!await askConfirm(L("Remove the network backup? The files on the server stay."), { ok: L("Remove"), danger: true })) return; offData = await api("api/offsite", { method: "DELETE" }); offEdit = false; drawOffsite(); drawOptSums(); };

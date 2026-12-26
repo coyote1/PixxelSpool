@@ -330,6 +330,7 @@ const onceAtATime = (f) => { let on = false; return async (...a) => { if (on) re
 // one, and over HTTP/2 (Tailscale, Home Assistant from outside) not even that: the message stayed empty
 function failText(res, d) {
   const t = d.error || d.detail || "";
+  if ((res.status === 404 && t === "Not Found") || res.status === 405) return L("PixxelSpool is not responding. Please reload the page.");      // a page older than the server
   if (t && t !== "Internal Server Error") return tr(t);
   if (res.status === 413) return L("File too large");
   return res.status >= 502 && res.status <= 504 ? L("PixxelSpool is not reachable. Is it running, and is this device in the same network?") : L("Something went wrong, the log says more");

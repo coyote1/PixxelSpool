@@ -114,16 +114,18 @@ async function editOrderDialog(o, balance) {
       ${used > have ? `<span class="sub span2 owarn" role="status">${esc(L("That is more than the {0} credits PixxelSpool knows of. Compare your credits with the Bambu Lab shop once.", credNum(have)))}</span>` : ""}`;
   };
   wrap.oninput = wrap.onchange = sum;
+  const lines = () => [...wrap.querySelectorAll(".glines li")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: li.querySelector(".gqty").value, total: plainNum(li.querySelector(".gp").value) })).filter((g) => g.name || g.total !== "");
+  const values = () => ({ date: q("#eDay").value, credits_used: q("#eUsed").value.trim(), credits_earned: q("#eEarn").value.trim(),
+    ...(other ? (goods.length ? { goods: lines(), shipping: q("#eShip").value.trim() } : {}) : { shipping: q("#eShip").value.trim(), gift: q("#eGift").value.trim(), totals: [...wrap.querySelectorAll(".op")].map((x) => x.value.trim()) }) });
+  const was = values();      // only what was changed here is saved: the rest may have been changed on another device meanwhile
   wrap.onclick = async (e) => {
     if (e.target.closest("[data-gadd]")) { q(".glines").insertAdjacentHTML("beforeend", gRow()); q(".glines li:last-child .gname").focus(); return sum(); }
     if (e.target.closest("[data-gdel]")) { e.target.closest("li").remove(); return sum(); }
     const ok = e.target.closest("[data-ook]"); if (!ok || ok.disabled) return;
     ok.disabled = true;
-    const gl = [...wrap.querySelectorAll(".glines li")].map((li) => ({ name: li.querySelector(".gname").value.trim(), qty: li.querySelector(".gqty").value, total: plainNum(li.querySelector(".gp").value) })).filter((g) => g.name || g.total !== "");
-    if (gl.some((g) => !g.name)) { ok.disabled = false; toast(L("Give every item a name")); return; }
+    if (lines().some((g) => !g.name)) { ok.disabled = false; toast(L("Give every item a name")); return; }
     try {
-      const r = await api(`api/orders/${encodeURIComponent(o.id)}`, { method: "PATCH", body: { date: q("#eDay").value, credits_used: q("#eUsed").value.trim(), credits_earned: q("#eEarn").value.trim(),
-        ...(other ? (goods.length ? { goods: gl, shipping: q("#eShip").value.trim() } : {}) : { shipping: q("#eShip").value.trim(), gift: q("#eGift").value.trim(), totals: [...wrap.querySelectorAll(".op")].map((x) => x.value.trim()) }) } });
+      const r = await api(`api/orders/${encodeURIComponent(o.id)}`, { method: "PATCH", body: Object.fromEntries(Object.entries(values()).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(was[k]))) });
       close(); await refresh(); await loadInsights(); drawInsights(); loadOrders();
       toast([L("Saved"), r.spools ? Lp(r.spools, "{0} spool has a new price", "{0} spools have a new price") : "", r.kept ? Lp(r.kept, "{0} keeps its own price", "{0} keep their own price") : ""].filter(Boolean).join(" · "));
     } catch (err) { ok.disabled = false; toast(tr(err.message)); }
