@@ -190,7 +190,7 @@ def print_rename(print_id: int, payload: dict = Body()):
 @router.put("/api/prints/{print_id}/usage")
 def print_usage(print_id: int, payload: dict = Body()):
     """Amounts per spool for a print whose print file could not be read: entered by hand or taken from a .gcode.3mf."""
-    with db.session() as conn:
+    with db.session(write=True) as conn:        # two devices, or the print file read late, at the same moment: taken off once
         try:
             ok = stats.set_usage(conn, print_id, payload.get("rows") or [])
         except (ValueError, KeyError, TypeError):
@@ -208,7 +208,7 @@ def print_usage(print_id: int, payload: dict = Body()):
 def print_delete(print_id: int):
     """Remove one recorded print: its filament and cost no longer count in the statistics.
     The spools themselves are not changed."""
-    with db.session() as conn:
+    with db.session(write=True) as conn:
         if not stats.delete_print(conn, print_id):
             raise logic.InventoryError("Print not found")
     return {"ok": True}
@@ -308,7 +308,7 @@ def prints_trash():
 @router.post("/api/prints/{print_id}/restore")
 def print_restore(print_id: int):
     """Undo the removal of a print: back from the trash (or, removed before there was one, from the newest backup)."""
-    with db.session() as conn:
+    with db.session(write=True) as conn:
         if not stats.restore_print(conn, print_id):
             row = stats.print_from_backups(print_id)
             if not row or not stats.restore_print(conn, print_id, row):

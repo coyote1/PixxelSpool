@@ -245,11 +245,12 @@ def use_grams(conn: sqlite3.Connection, spool_id: int, grams: float, late: bool 
         return 0
     net = float(s["weight_g"] or s["net_g"] or 1000)
     base = float(s["remain_pct"]) if s["remain_pct"] is not None else 100.0
-    pct = round(max(0.0, base - grams * 100 / net), 1)
+    pct = round(max(0.0, base - grams * 100 / net), 3)       # not to 0.1 %, that is a whole gram: small amounts would never come off
+    pct = pct if pct >= .05 else 0.0
     conn.execute("UPDATE spools SET remain_pct = ?, opened_at = COALESCE(opened_at, date('now','localtime')), "
                  "updated_at = datetime('now','localtime') WHERE id = ?", (pct, spool_id))
     conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
-    return round(base - pct, 2)
+    return round(base - pct, 3)
 
 
 def refill_on_spool(conn: sqlite3.Connection, spool_id: int, used_empty_spool: bool) -> dict:

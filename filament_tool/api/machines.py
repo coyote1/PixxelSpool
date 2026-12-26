@@ -88,7 +88,7 @@ def _bambu_changed(pid: str, res: dict) -> None:
     if res.get("trays") and direct(pid):
         from ..homeassistant import apply as apply_trays
         try:
-            with db.session() as conn:
+            with db.session(write=True) as conn:        # a spool weighed at this moment keeps its weight
                 r = apply_trays(conn, printers[pid].state["trays"], pid, printer_label(pid))
             if r["removed"]:
                 t = threading.Timer(REMOVED_PUSH_DELAY, _push_removed, args=(r["removed"],))
@@ -177,7 +177,7 @@ def _auto_assign(pid: str) -> None:
         return
     recent_plain.update(spool_id=None)
     try:
-        with db.session() as conn:
+        with db.session(write=True) as conn:
             sp = amsmatch.assign_ams(conn, new[0], sid)
             conn.execute("UPDATE spools SET ams_auto = 1 WHERE id = ?", (sid,))      # shown as "assigned by PixxelSpool"
     except logic.InventoryError:

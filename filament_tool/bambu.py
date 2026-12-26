@@ -1462,6 +1462,7 @@ class BambuThread(threading.Thread):
         self._jstate = ""            # job state of the last report
         self._sure = True            # the print file was read while it certainly was the one being printed
         self._again = False          # read it once more
+        self._read_map: list = []    # the slots it was read with
         self._map_at = 0.0           # when the printer last sent ams_mapping
         self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when)
         self._cali: Optional[dict] = None        # what it reported last while calibrating (CALIB_LOG)
@@ -2208,6 +2209,11 @@ class BambuThread(threading.Thread):
         if jb["state"] == "running" and self._jstate in ("prepare", "slicing") and not self._sure:
             # a file of the same name from an earlier print may have been on the printer until the new one had arrived
             self._again, self._wtry = True, (None, 0, 0.0)
+        if active and (jb["progress"] or 0) <= 2 and jb["mapping"] and self._read_map and jb["mapping"] != self._read_map \
+                and self.state.get("weights_task") == jb["task"]:
+            # the slots came after the start of the print, the file was read with those of the print before
+            self.state.pop("weights_task", None)
+            self._wtry = (None, 0, 0.0)
         self._jstate = jb["state"]
         left, done = jb["remaining_min"] or 0, jb["progress"] or 0
         if jb["state"] == "running" and left > 0:       # while preparing it may still be the value of the last print
@@ -2234,10 +2240,13 @@ class BambuThread(threading.Thread):
 
     def _fetch_weights(self, jb: dict) -> None:
         from . import printerfiles
+        no = self.print_no
         try:
             cfg, info, early = get(self.pid), {}, jb["state"] == "prepare"
             w = printerfiles.job_weights(cfg, jb["name"], jb["plate"], jb["mapping"], early=early,
                             loaded=self._trays(), used=set(self._used), info=info, jb=jb, sent=self._sent_plate(jb)) if cfg else {}
+            if no != self.print_no:     # the next print runs by now, perhaps the same file from another slot: read for that one
+                return
             fits = printerfiles.same_time(jb["remaining_min"], info.get("minutes"))
             if early and jb["remaining_min"] and info.get("minutes") and not fits:
                 raise printerfiles.NotYet("the file of this name is another print (%d min, the printer says %d)"
@@ -2250,12 +2259,15 @@ class BambuThread(threading.Thread):
                 self._archive(jb, cfg, info)
             self.state.update(weights=w, weights_task=jb["task"], weights_name=jb["name"], weights_from=None,
                               weights_fils=info.get("fils") or {})
+            self._read_map = jb["mapping"]
             self._wtry = (jb["task"], 0, 0.0)      # read: no more attempts for this job
             log.info("Print file %s: %s", jb["name"], w)
             self.on_change({"weights": True})
         except Exception as e:
             # #188: at the start of a cloud print the file is still downloading (NotYet), and while printing the FTP
             # sometimes times out: one budget of attempts over a few minutes for both
+            if no != self.print_no:
+                return
             n = (self._wtry[1] if self._wtry[0] == jb["task"] else 0) + 1
             if self.state.get("weights_task") != jb["task"] or not self.state.get("weights"):
                 self._earlier(jb)    # meanwhile the amounts of an earlier print of the same file (even for a short print)

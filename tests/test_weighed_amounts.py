@@ -41,7 +41,7 @@ with db.session(write=True) as c:
     assert abs(stats.yield_of(c, L) - 1.08) < 1e-6, learning.stretches(c, L)
     b = new()
     stats.record_print(c, "f1", "f", "failed", [{"spool_id": b, "grams": 200, "slot": None}], 50)
-    ok("estimate of the file: with the factor", rest(b) == 90.7, rest(b))
+    ok("estimate of the file: with the factor", round(rest(b), 1) == 90.7, rest(b))
     stats.set_usage(c, pid("f1"), [{"spool_id": b, "grams": 150}])
     ok("150 g weighed: 150 g", rest(b) == 85, rest(b))
     stats.set_usage(c, pid("f1"), [{"spool_id": b, "grams": 100}])
