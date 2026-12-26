@@ -12,9 +12,11 @@ function renameHead(dlg, sha, get, set) {
   };
   head.onclick = rename; head.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); rename(); } };
 }
+// the picture of a plate of a print file. plateImg.own: the examples in the news bring theirs along (demostage.js), the server has none of them
+const plateImg = (sha, plate, big = false) => plateImg.own?.[sha]?.[plate] || `api/archive/${esc(sha)}/thumb?plate=${plate}${big ? "&big=1" : ""}`;
 // the plates of a file as tiles with their picture: one tap takes one in or out, "All" takes them all or only the first
 const platePick = (sha, plates, on) => `<div class="plhead"><b>${esc(L("{0} of {1} plates", on.size, plates.length))}</b><button type="button" class="linklike" data-plall>${esc(on.size === plates.length ? L("Only the first") : L("All plates"))}</button></div>
-  <div class="plpick" role="group" aria-label="${esc(L("Plates"))}">${plates.map((x) => `<button type="button" data-pl="${x.plate}" aria-pressed="${on.has(x.plate)}"><span class="plpic"><img src="api/archive/${sha}/thumb?plate=${x.plate}" alt="" loading="lazy" onerror="this.hidden=true"><i aria-hidden="true"></i></span>
+  <div class="plpick" role="group" aria-label="${esc(L("Plates"))}">${plates.map((x) => `<button type="button" data-pl="${x.plate}" aria-pressed="${on.has(x.plate)}"><span class="plpic"><img src="${plateImg(sha, x.plate)}" alt="" loading="lazy" onerror="this.hidden=true"><i aria-hidden="true"></i></span>
     <b>${esc(L("Plate {0}", x.plate))}</b><small>${[x.grams ? gkg(x.grams) : "", x.minutes ? fmtMin(x.minutes) : ""].filter(Boolean).map((t) => `<span>${esc(t)}</span>`).join("")}</small></button>`).join("")}</div>`;
 // "Add to queue": plates (all of them, each becomes an entry), printer (or the next free fitting one) and how many copies
 // o.entry: an entry of the queue to change (copies, printer) or take out, in the same card
@@ -45,7 +47,7 @@ async function queueAdd(meta, o = {}) {
   const draw = () => {
     const sum = (k) => plates.reduce((a, x) => a + (on.has(x.plate) && x[k] || 0), 0);
     const plate = on.size > 1 ? { grams: Math.round(sum("grams") * 10) / 10, minutes: sum("minutes"), filaments: plates.filter((x) => on.has(x.plate)).flatMap((x) => x.filaments || []) } : plates.find((x) => x.plate === st.plate), printer = body.querySelector('[data-qn="printer"]')?.value ?? (o.printer || "");
-    shot.querySelector("[data-shotimg]").src = `api/archive/${meta.sha}/thumb?plate=${st.plate}&big=1`;
+    shot.querySelector("[data-shotimg]").src = plateImg(meta.sha, st.plate, true);
     bind3d(shot, st, `api/archive/${meta.sha}/toolpath?plate=${st.plate}`);
     body.innerHTML = `<p class="sub rpline">${esc([String(meta.model || "").replace(/^Bambu Lab /, ""), nozLabel(meta.nozzles), arc?.prints ? Lp(arc.prints, "printed once", "printed {0} times") : "", arc?.last ? dateShort(arc.last) : ""].filter(Boolean).join(" · "))}</p>
       ${detTiles(detTile(L("Usage"), plate ? gkg(plate.grams) : "–", { foot: plate?.minutes ? esc(fmtMin(plate.minutes)) : "" }),

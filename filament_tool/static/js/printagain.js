@@ -216,7 +216,7 @@ async function printAgain(sha, pre = {}) {
     shown = key;
     const im = shot.querySelector("[data-shotimg]");
     if (other && recolClear(other)) im.dataset.recol = JSON.stringify(other); else im.removeAttribute("data-recol");
-    im.src = `api/archive/${sha}/thumb?plate=${st.plate}&big=1`;
+    im.src = plateImg(sha, st.plate, true);
     bind3d(shot, st, `api/archive/${sha}/toolpath?plate=${st.plate}`, other);
   };
   const draw = () => {

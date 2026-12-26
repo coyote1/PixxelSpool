@@ -7,7 +7,7 @@
 const pairCard = (() => {
   const BEAT = 20000, QUIET = 1500, QUICK_FOR = 600000;
   let list = [], w = null, beatT = 0, showT = 0, touched = 0, resting = 0, pairing = false;      // w: { win, box, queue, i, step, off }
-  const demo = (new URLSearchParams(location.search).get("demo") || "").match(/^pair-(reader|scale|clock|two|error)$/)?.[1] || "";
+  let demo = (new URLSearchParams(location.search).get("demo") || "").match(/^pair-(reader|scale|clock|two|error)$/)?.[1] || "";
   const DEMO = { reader: { name: "demo-reader", kind: "reader", title: "PixxelSpool Reader a1b2c3" }, scale: { name: "demo-scale", kind: "scale", title: "PixxelScale neo d4e5f6" }, clock: { name: "demo-clock", kind: "clock", title: L("Workshop") } };
   if (demo) list = (demo === "two" ? [DEMO.reader, DEMO.scale] : [DEMO[demo] || DEMO.reader]).map((d) => ({ ...d, ip: "", card: true }));
 
@@ -108,11 +108,11 @@ const pairCard = (() => {
       <div class="pcstage${dark() ? " dark" : ""}" aria-hidden="true"><span class="pcrings"><i></i><i></i><i></i></span><div class="pcdev"></div><span class="pcdots"><i></i><i></i><i></i><i></i></span><span class="pcapp"><img src="static/logo.svg?v=5" alt=""></span>
         <span class="pcok"><svg viewBox="0 0 24 24"><path d="M5.5 12.5l4.3 4.300L18.500 7.600"/></svg></span></div>
       <div class="pcpager" hidden></div><div class="pcextra"></div><div class="pcacts"></div>`;
-  function open(queue, i = 0, hand = false) {
+  function open(queue, i = 0, hand = false, over = null) {      // over: what comes after it was closed (example)
     const win = winFrame("pairdlg", shell(), { layer: "pairwrap", esc: () => dismiss() });
     win.keep = () => true;      // a tap beside it does not send the device away
     w = { win, box: win.box, queue, i, step: "", hand }; const me = w;
-    win.then(() => { if (w === me) { w = null; film?.end(); film = null; setTimeout(plan, 1500); } });
+    win.then(() => { if (w === me) { w = null; film?.end(); film = null; setTimeout(plan, 1500); } over?.(); });
     win.box.addEventListener("click", click);
     win.box.addEventListener("keydown", (e) => {
       if (e.key === "Enter" && e.target.matches(".pcname input")) { e.preventDefault(); act("done"); }
@@ -160,14 +160,15 @@ const pairCard = (() => {
 
   async function pair() {
     const me = w, d = me.queue[me.i]; if (me.step === "pair") return;
-    d.why = ""; d.sign = false; pairing = true; go("pair"); const t0 = performance.now();
+    d.why = ""; d.sign = false; pairing = !me.example; go("pair"); const t0 = performance.now();
     let r = null;
     try {
       r = demo ? await new Promise((ok, no) => setTimeout(() => demo === "error" && !d.tried ? (d.tried = true, no(new Error(L("The device does not answer. Is it switched on?")))) : ok({ id: "demo", name: d.kind === "clock" ? d.title : `${kind(d).what()} 1` }), 2600))
         : await api("api/wreader/find/pair", { method: "POST", body: { name: d.name } });
     } catch (e) { d.why = tr(e.message); d.sign = d.kind === "clock" && !!d.ip; }
     const rest = 1500 - (performance.now() - t0); if (rest > 0) await new Promise((ok) => setTimeout(ok, rest));      // long enough to see what happens
-    if (r) { d.paired = r; list = list.filter((x) => x.name !== d.name); beep("place").catch(() => {}); $("#wrAuto").innerHTML = ""; if (!demo) { drawWreaders(); refresh().catch(() => {}); } else drawDevs(); }
+    if (me.example && w !== me) return;      // the example was closed meanwhile
+    if (r) { d.paired = r; list = list.filter((x) => x.name !== d.name); beep("place").catch(() => {}); if (!me.example) $("#wrAuto").innerHTML = ""; if (!demo) { drawWreaders(); refresh().catch(() => {}); } else if (!me.example) drawDevs(); }
     pairing = false;
     if (w !== me) { toast(r ? L("{0} is paired.", r.name) : d.why); if (!r) aside([d.name]); return; }      // closed meanwhile
     go(r ? "done" : "fail");
@@ -182,14 +183,20 @@ const pairCard = (() => {
     const name = w.box.querySelector(".pcname input")?.value.trim();
     if (name && name !== d.paired?.name && !demo) try { await api(`api/wreader/${d.paired.id}`, { method: "PATCH", body: { name } }); d.paired.name = name; drawWreaders(); } catch (e) { return toast(tr(e.message)); }
     if (!w) return;
-    if (what === "setup") { shut(true); if (demo) return toast(L("Only a preview.")); await refresh().catch(() => {}); return d.kind === "clock" ? drawWreaders().then(() => setupClock(d.paired.id)) : setupScale(d.paired.id); }
+    if (what === "setup") { if (demo) return toast(L("Only a preview.")); shut(true); await refresh().catch(() => {}); return d.kind === "clock" ? drawWreaders().then(() => setupClock(d.paired.id)) : setupScale(d.paired.id); }
     if (what === "done") { const i = w.i; w.queue = w.queue.filter((x, k) => k !== i && list.some((l) => l.name === x.name)); if (!w.queue.length) return shut(); w.i = i % w.queue.length; go("hello", 1); }
   }
   const click = (e) => { const b = e.target.closest("[data-pc]"); if (b) act(b.dataset.pc); };
+  // the card as an example in the news (demopair.js): two devices that are not there. The real ones wait until it is closed; false: a real one is being paired
+  function example(over) {
+    if (w || pairing) return false;
+    const was = { list, demo }; clearTimeout(showT); demo = "two"; list = [DEMO.reader, DEMO.clock].map((d) => ({ ...d, ip: "", card: true }));
+    open(list, 0, true, () => { ({ list, demo } = was); over?.(); }); w.example = true; return true;
+  }
   // closed by the user: not again by itself, on no device
   function dismiss() {
-    if (!w) return; const names = w.step === "done" ? w.queue.filter((d) => !d.paired).map((d) => d.name) : w.step === "pair" ? [] : w.queue.map((d) => d.name), hand = w.hand;
-    shut(); if (!names.length) return;
+    if (!w) return; const names = w.step === "done" ? w.queue.filter((d) => !d.paired).map((d) => d.name) : w.step === "pair" ? [] : w.queue.map((d) => d.name), hand = w.hand, own = w.example;
+    shut(); if (!names.length || own) return;      // the example: nobody has to know, the server least of all
     aside(names); if (!hand) toast(L("You find it in the options under “Devices and connections”."));
   }
   function aside(names) {
@@ -258,7 +265,7 @@ const pairCard = (() => {
   }
 
   setTimeout(beat, 1200);
-  return { take, beat, show, rest: (ms = 8000) => { resting = performance.now() + ms; },
+  return { take, beat, show, example, rest: (ms = 8000) => { resting = performance.now() + ms; },
     // the scale said meanwhile whether it is calibrated
     heard: () => { if (w?.step === "done" && w.queue[w.i].kind === "scale" && scaleOf(w.queue[w.i].paired?.id)?.calibrated === true && w.box.querySelector("[data-pc=setup]")) go("done"); },
     found: () => list.map((d) => ({ name: d.name, what: kind(d).what(), sign: sign(d), ico: kind(d).ico })),

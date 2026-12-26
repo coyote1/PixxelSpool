@@ -5257,5 +5257,13 @@
  "Your printer, without detours": "Dein Drucker, ohne Umwege",
  "With advanced control PixxelSpool can do almost everything you know from Bambu Handy. And quite a bit more.": "Mit der erweiterten Steuerung kann PixxelSpool fast alles, was du von Bambu Handy kennst. Und einiges mehr.",
  "And all this stays": "Und das alles bleibt",
- "The printer then runs without Bambu Cloud and Bambu Handy. You can switch back at any time.": "Der Drucker läuft dann ohne Bambu Cloud und Bambu Handy. Zurück geht es jederzeit."
+ "The printer then runs without Bambu Cloud and Bambu Handy. You can switch back at any time.": "Der Drucker läuft dann ohne Bambu Cloud und Bambu Handy. Zurück geht es jederzeit.",
+ "Add a print file: it goes into the queue and shows how far it is.": "Füge eine Druckdatei hinzu: Sie kommt in die Warteschlange und zeigt, wie weit sie ist.",
+ "Example, nothing is printed": "Beispiel, es wird nichts gedruckt",
+ "It starts by itself, while you sleep or are out. Tap the clock to change it.": "Er startet von selbst, auch wenn du schläfst oder unterwegs bist. Zum Ändern tippe auf die Uhr.",
+ "Key tag": "Schlüsselanhänger",
+ "Tap Start. The spool in slot 2 has no Bambu tag, you assign it right there.": "Tippe auf Starten. Die Rolle in Platz 2 hat keinen Bambu-Tag, du ordnest sie gleich dort zu.",
+ "Tap the clock and choose when it starts.": "Tippe auf die Uhr und wähle, wann er startet.",
+ "What happens at your printer and scale shows up on the clock. Tap a line to see it.": "Was an Drucker und Waage passiert, zeigt die Uhr an. Tippe eine Zeile an, um es zu sehen.",
+ "The next plate is up as soon as the printer is free.": "Die nächste Platte ist dran, sobald der Drucker frei ist."
 }

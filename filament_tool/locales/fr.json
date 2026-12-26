@@ -5257,5 +5257,13 @@
  "Your printer, without detours": "Ton imprimante, sans détour",
  "With advanced control PixxelSpool can do almost everything you know from Bambu Handy. And quite a bit more.": "Avec le contrôle avancé, PixxelSpool fait presque tout ce que tu connais de Bambu Handy. Et bien plus encore.",
  "And all this stays": "Et tout cela reste",
- "The printer then runs without Bambu Cloud and Bambu Handy. You can switch back at any time.": "L’imprimante fonctionne alors sans Bambu Cloud ni Bambu Handy. Tu peux revenir en arrière à tout moment."
+ "The printer then runs without Bambu Cloud and Bambu Handy. You can switch back at any time.": "L’imprimante fonctionne alors sans Bambu Cloud ni Bambu Handy. Tu peux revenir en arrière à tout moment.",
+ "Add a print file: it goes into the queue and shows how far it is.": "Ajoute un fichier d’impression : il entre dans la file et montre où il en est.",
+ "Example, nothing is printed": "Exemple, rien n’est imprimé",
+ "It starts by itself, while you sleep or are out. Tap the clock to change it.": "Elle démarre toute seule, même si tu dors ou si tu n’es pas là. Touche l’horloge pour changer.",
+ "Key tag": "Porte-clés",
+ "Tap Start. The spool in slot 2 has no Bambu tag, you assign it right there.": "Touche Démarrer. La bobine de l’emplacement 2 n’a pas de tag Bambu, tu l’attribues directement là.",
+ "Tap the clock and choose when it starts.": "Touche l’horloge et choisis quand elle démarre.",
+ "What happens at your printer and scale shows up on the clock. Tap a line to see it.": "L’horloge montre ce qui se passe sur l’imprimante et la balance. Touche une ligne pour voir.",
+ "The next plate is up as soon as the printer is free.": "Le plateau suivant passe dès que l’imprimante est libre."
 }

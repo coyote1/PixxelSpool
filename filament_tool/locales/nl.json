@@ -5257,5 +5257,13 @@
  "Your printer, without detours": "Je printer, zonder omwegen",
  "With advanced control PixxelSpool can do almost everything you know from Bambu Handy. And quite a bit more.": "Met geavanceerde bediening kan PixxelSpool bijna alles wat je van Bambu Handy kent. En nog heel wat meer.",
  "And all this stays": "En dit blijft allemaal",
- "The printer then runs without Bambu Cloud and Bambu Handy. You can switch back at any time.": "De printer werkt dan zonder Bambu Cloud en Bambu Handy. Terug kan altijd."
+ "The printer then runs without Bambu Cloud and Bambu Handy. You can switch back at any time.": "De printer werkt dan zonder Bambu Cloud en Bambu Handy. Terug kan altijd.",
+ "Add a print file: it goes into the queue and shows how far it is.": "Voeg een printbestand toe: het komt in de wachtrij en laat zien hoe ver het is.",
+ "Example, nothing is printed": "Voorbeeld, er wordt niets geprint",
+ "It starts by itself, while you sleep or are out. Tap the clock to change it.": "Hij start vanzelf, ook als je slaapt of weg bent. Tik op de klok om het te wijzigen.",
+ "Key tag": "Sleutelhanger",
+ "Tap Start. The spool in slot 2 has no Bambu tag, you assign it right there.": "Tik op Starten. De spoel in plek 2 heeft geen Bambu-tag, je wijst hem daar meteen toe.",
+ "Tap the clock and choose when it starts.": "Tik op de klok en kies wanneer hij start.",
+ "What happens at your printer and scale shows up on the clock. Tap a line to see it.": "De klok laat zien wat er bij je printer en weegschaal gebeurt. Tik op een regel om het te zien.",
+ "The next plate is up as soon as the printer is free.": "De volgende plaat is aan de beurt zodra de printer vrij is."
 }
