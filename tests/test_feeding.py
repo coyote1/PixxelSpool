@@ -18,6 +18,11 @@ ok("done: nothing", h2(0, 2, 2, main=3) is None)
 ok("nothing to do: nothing", h2(0, NONE, NONE, main=0) is None)
 f = h2(4, 2, NONE)
 ok("unloading names the slot it goes back to", f and not f["load"] and f["slot"] == "AMS 1 · Slot 3", f)
+# a whole unloading as an H2C reported it on 27 December: the target is 255, not a slot and not the external holder
+said = [h2(sub, 2, 255) for sub in (2, 9, 3, 4)] + [h2(4, 65535, 255), h2(0, 65535, 255, main=0)]
+ok("unloading is never called loading", all(not x["load"] for x in said[:5]) and said[5] is None, said)
+ok("it names AMS slot 3, not the external spool", all(x["slot"] == "AMS 1 · Slot 3" for x in said[:4]) and said[4]["slot"] == "", said)
+ok("each step has its words", [x["step"] for x in said[:4]] == ["The nozzle heats up", "The nozzle heats up", "The filament is cut", "The filament is pulled back"], said)
 f = h2(4, NONE, NONE)
 ok("unloading, already out of the nozzle", f and not f["load"] and f["slot"] == "", f)
 f = h2(5, NONE, NONE, other=(NONE, 1))

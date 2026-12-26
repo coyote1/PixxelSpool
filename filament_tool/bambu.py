@@ -681,7 +681,7 @@ def _active(p: dict) -> set:
 
 
 FEED_STEPS = {2: "The nozzle heats up", 3: "The filament is cut", 4: "The filament is pulled back", 5: "The filament is pushed in", 6: "The filament is pushed in",
-              7: "The nozzle is flushed"}      # ams_status, its lower byte (as in Bambu Studio)
+              7: "The nozzle is flushed", 9: "The nozzle heats up"}      # ams_status, its lower byte (as in Bambu Studio; 9 seen on an H2C)
 
 
 def feeding(p: dict) -> Optional[dict]:
@@ -699,9 +699,9 @@ def feeding(p: dict) -> Optional[dict]:
     else:
         to, now = (int(_f((p.get("ams") or {}).get(k), 255)) for k in ("tray_tar", "tray_now"))
         to, now = (65535 if x == 255 else x for x in (to, now))
-    none = (65535, 65279)       # 65280 is an external holder (_map_name)
-    x = now if to in none else to
-    return {"load": to not in none, "slot": "" if x in none else _map_name(x), "step": FEED_STEPS.get(st & 255, "")}
+    none = lambda x: x & 255 == 255       # 65535, 65279 and, as the target while it unloads, 255 (H2C); 65280 is an external holder (_map_name)
+    x = now if none(to) else to
+    return {"load": not none(to), "slot": "" if none(x) else _map_name(x), "step": FEED_STEPS.get(st & 255, "")}
 
 
 def _present(ams: dict, gid: int) -> bool:
