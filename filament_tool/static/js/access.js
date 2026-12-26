@@ -99,10 +99,11 @@ async function loadPasskeys() {
 // ------------------------------------------------------------ log viewer
 let logLvl = "";
 async function loadLogs() {
-  const box = $("#logbox");
+  const box = $("#logbox"), mine = inTurn(loadLogs);
   let j;
   try { j = await api(`api/logs?level=${logLvl}&q=${encodeURIComponent($("#logq").value.trim())}&limit=400`); }
-  catch (e) { box.innerHTML = `<p class="sub">${esc(e.message)}</p>`; return; }
+  catch (e) { if (mine()) box.innerHTML = `<p class="sub">${esc(e.message)}</p>`; return; }
+  if (!mine()) return;      // searched on meanwhile
   const t = (ts) => new Date(ts * 1000).toLocaleString(LANG, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: HOUR12() });
   box.innerHTML = j.lines.length ? j.lines.map((l) => `<div class="logline ${l.level.toLowerCase()}"><span class="lts">${t(l.ts)}</span><span class="llv">${esc(l.level)}</span><span class="lnm">${esc(l.name)}</span><span class="lmsg">${esc(l.msg)}</span></div>`).join("")
     : `<p class="sub">${L("No entries.")}</p>`;

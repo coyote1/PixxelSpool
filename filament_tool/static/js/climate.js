@@ -193,8 +193,9 @@ function drawClimWarn() {
 async function loadClimate() {
   const el = $("#climate");
   if (!overview?.ha?.climate || (!Object.keys(SET().climate || {}).length && !Object.keys(overview?.ha?.room || {}).length)) { el.hidden = true; return; }
-  try { climData = await api(`api/climate?days=${climDays}`); } catch (e) { return; }
-  drawClimate();
+  const mine = inTurn(loadClimate); let d; try { d = await api(`api/climate?days=${climDays}`); } catch (e) { return; }
+  if (!mine()) return;      // another range was chosen meanwhile
+  climData = d; drawClimate();
 }
 // monotone cubic path through points sorted by x (Fritsch–Carlson tangents)
 function monoPath(P) {
