@@ -40,12 +40,15 @@ RESET_GLOBS = ("hms-*.json", "restore-*.upload")       # caches: error texts of 
 
 
 def next_product(conn: sqlite3.Connection) -> int:
-    """The id for a new color: never one a deleted color had that an order, the shopping list or a minimum still names
-    (SQLite gives the highest id out again)."""
-    from . import settings
+    """The id for a new color: never one a deleted color had that an order, the shopping list, a minimum, a print or the
+    print queue still names (SQLite gives the highest id out again)."""
+    from . import printqueue, settings
     st = settings.load()
     used = [i.get("id") for o in st.get("orders") or [] if isinstance(o, dict) for i in o.get("items") or [] if isinstance(i, dict)]
     used += [e.get("id") for e in st.get("shop_list") or [] if isinstance(e, dict)] + list(st.get("min_stock") or {}) + list(st.get("used_up_hidden") or {})
+    used += [p for e in printqueue.rows(conn) for p in e["prefer"].values()]
+    for q in ("SELECT detail FROM prints WHERE detail LIKE '%product_id%'", "SELECT row FROM prints_trash WHERE row LIKE '%product_id%'"):
+        used += [x for r in conn.execute(q) for x in re.findall(r'product_id\\*": ?(\d+)', r[0])]      # (in the trash the quotes are escaped)
     return 1 + max([conn.execute("SELECT COALESCE(MAX(id), 0) FROM products").fetchone()[0]] + [int(x) for x in used if re.fullmatch(r"[0-9]{1,9}", str(x))])
 
 
