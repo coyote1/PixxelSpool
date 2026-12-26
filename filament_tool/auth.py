@@ -189,10 +189,9 @@ def token(days: int = DAYS, exp: int = 0) -> str:
     with _lock:
         data = _load()
         ses = {k: v for k, v in (data.get("sessions") or {}).items() if v > now}
-        ses[sid] = exp
-        if len(ses) > MAX_SESSIONS:
-            ses = dict(sorted(ses.items(), key=lambda kv: kv[1])[-MAX_SESSIONS:])
-        data["sessions"] = ses
+        if len(ses) >= MAX_SESSIONS:         # those that end first go, never the new one (one day without "stay signed in")
+            ses = dict(sorted(ses.items(), key=lambda kv: kv[1])[1 - MAX_SESSIONS:])
+        data["sessions"] = {**ses, sid: exp}
         _save(data)
     return f"{exp}.{sid}.{_sig(data['secret'], f'{exp}.{sid}')}"
 
