@@ -46,6 +46,7 @@ KEEP = {"data", ".venv", "versionen", "archiv", "archiv-mac", ".update", ".git"}
 GO_BACK = 12        # so many earlier versions are offered
 MAX_BYTES = 60 * 1024 * 1024
 CACHE_SECONDS = 6 * 3600
+AGAIN = 30 * 60     # GitHub did not answer (after a power cut the router needs longer than the Pi): the next try
 UA = {"User-Agent": "PixxelSpool-Updater", "Accept": "application/vnd.github+json"}
 
 _lock = threading.Lock()
@@ -278,7 +279,7 @@ def _full(e: Exception) -> bool:
 def check(force: bool = False) -> dict:
     """Look up the newest version on GitHub. The result is cached for a few hours."""
     with _lock:
-        if not force and _cache and time.time() - _cache.get("ts", 0) < CACHE_SECONDS:
+        if not force and _cache and time.time() - _cache.get("ts", 0) < (AGAIN if _cache.get("again") else CACHE_SECONDS):
             return dict(_cache)
     cur = _ver(__version__) or (0, 0, 0, 1, 0)
     res = {"current": __version__, "repo": REPO, "ts": time.time(), "latest": "", "available": False, "notes": "", "error": ""}
@@ -325,8 +326,8 @@ def check(force: bool = False) -> dict:
         if top_any and top_any[0] > cur:
             try:
                 text = _get(f"{RAW}/{REPO}/{top_any[1]}/CHANGELOG.md", limit=1024 * 1024).decode("utf-8", "replace")
-            except ValueError:
-                text = ""
+            except ValueError as e:
+                text, res["again"] = "", not isinstance(e, NotFound)
             names = {t.get("name", "") for t in tags}
             sec = [(_ver(v), "v" + v) for v in security_versions(text, cur) if "v" + v in names and wanted_sec(_ver(v))]
             if sec:
@@ -338,11 +339,17 @@ def check(force: bool = False) -> dict:
                     if host.DESKTOP_APP:
                         res["download"] = f"https://github.com/{REPO}/releases/tag/{top[1]}"
     except (ValueError, KeyError, TypeError) as e:
-        res["error"] = str(e)
+        res["error"], res["again"] = str(e), True
     with _lock:
         _cache.clear()
         _cache.update(res)
     return dict(res)
+
+
+def again() -> bool:
+    """The last check got no answer and it is time for the next one."""
+    with _lock:
+        return bool(_cache.get("again")) and time.time() - _cache["ts"] >= AGAIN
 
 
 def status() -> dict:
