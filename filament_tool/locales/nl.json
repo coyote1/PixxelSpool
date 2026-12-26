@@ -5147,5 +5147,12 @@
  "Print file": "Printbestand",
  "Scale": "Weegschaal",
  "New": "Nieuw",
- "Still open": "Open"
+ "Still open": "Open",
+ "{0} of {1} color": "{0} van {1} kleur",
+ "{0} of {1} item": "{0} van {1} artikel",
+ "{0} of {1} spool": "{0} van {1} spoel",
+ "They need {0} empty spool, you have {1}.": "Daarvoor heb je {0} lege spoel nodig, je hebt er {1}.",
+ "They need {0} empty spool, you have {1}: {2} left over.": "Daarvoor heb je {0} lege spoel nodig, je hebt er {1}: {2} over.",
+ "once in 7 days": "één keer in 7 dagen",
+ "“{0}” still holds {1} spool. Move it to another slot or check it out first, then the storage can be deleted.": "In “{0}” ligt nog {1} spoel. Leg hem eerst op een andere plek of markeer hem als leeg, dan kan de opslag worden verwijderd."
 }

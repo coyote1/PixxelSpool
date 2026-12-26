@@ -5147,5 +5147,12 @@
  "Print file": "Archivo",
  "Scale": "Báscula",
  "New": "Nuevo",
- "Still open": "Abierta"
+ "Still open": "Abierta",
+ "{0} of {1} color": "{0} de {1} color",
+ "{0} of {1} item": "{0} de {1} artículo",
+ "{0} of {1} spool": "{0} de {1} bobina",
+ "They need {0} empty spool, you have {1}.": "Necesitan {0} bobina vacía, tienes {1}.",
+ "They need {0} empty spool, you have {1}: {2} left over.": "Necesitan {0} bobina vacía, tienes {1}: sobran {2}.",
+ "once in 7 days": "una vez en 7 días",
+ "“{0}” still holds {1} spool. Move it to another slot or check it out first, then the storage can be deleted.": "En «{0}» todavía hay {1} bobina. Muévela a otro hueco o dala de baja primero; después podrás eliminar el almacén."
 }
