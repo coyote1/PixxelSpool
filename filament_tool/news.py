@@ -31,7 +31,7 @@ An entry:
                 was printed. `lines` are its further paragraphs. It comes on its own before everything else, what's new
                 follows right after it (if there is nothing new to show, for example on a new installation, its button says
                 "Let's go"). Two greetings never follow each other: the second one waits for the next start
-    ask         the name of a setting that the message tells about: "Got it" makes it true, the second button (its label is `no`) false.
+    ask         the name of a setting that the message tells about: the first button (its label is `yes`) makes it true, the second one (`no`) false.
                 Closed with Esc it comes again at the next start
     button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
 
@@ -61,10 +61,10 @@ NEWS = [
      "lines": ["Have fun printing in the new year!"],
      "button": {"label": "Let's go"}},
     # everybody who set up PixxelSpool before this version: until then the assistant said that there are no statistics at all
-    {"id": "count-installs", "version": "1.5.0-beta.1", "who": "update", "needs": ["!counting"], "ask": "count_installs", "no": "Don't count me",
-     "title": "PixxelSpool now counts installations",
-     "text": "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing from your storage is sent. As with every download, GitHub sees the IP address. I only see the number.",
-     "lines": ["You don't want that? Say no here, or at any time under Options › About › Privacy."]},
+    {"id": "count-installs", "version": "1.5.0-beta.1", "who": "update", "needs": ["!counting"], "ask": "count_installs", "yes": "Yes, count me in", "no": "No, thanks",
+     "title": "May I count you in?",
+     "text": "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.",
+     "lines": ["You can change this at any time under Options › About › Privacy."]},
     {"id": "1.5.0-beta.1", "version": "1.5.0-beta.1", "release": True,
      "text": "Watch, plan, save.", "support": True,
      "tiles": [
@@ -352,7 +352,7 @@ def find(nid: str, version: str, ver) -> Optional[dict]:
 
 def shown(n: dict, c: dict, ver) -> dict:
     """What the browser needs of it: without the conditions, and without tiles that do not fit this installation."""
-    out = {k: n[k] for k in ("id", "version", "release", "support", "title", "text", "lines", "scene", "button", "once", "ask", "no") if n.get(k)}
+    out = {k: n[k] for k in ("id", "version", "release", "support", "title", "text", "lines", "scene", "button", "once", "ask", "yes", "no") if n.get(k)}
     since = ver(c["since"])         # none when the message is opened by hand: then with all tiles
     out["tiles"] = [{k: t[k] for k in ("icon", "pic", "title", "tag", "text", "more", "need", "go", "demo", "site", "maker", "size") if t.get(k)} for t in n.get("tiles") or []
                     if _needs(t, c) and not (t.get("below") and since and since >= ver(t["below"]))]

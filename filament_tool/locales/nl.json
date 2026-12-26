@@ -5212,15 +5212,15 @@
  "There is another spool in this AMS slot by now": "In deze AMS-plek zit inmiddels een andere spoel",
  "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "De browser onthoudt hier niet dat je bent ingelogd. Open PixxelSpool in een eigen tabblad.",
  "Counting installations:": "Installaties tellen:",
- "PixxelSpool now counts installations": "PixxelSpool telt nu installaties",
- "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. As with every download, GitHub sees the IP address. I only see the number.": "Ik wil gewoon weten hoeveel mensen het project gebruiken. Daarom downloadt PixxelSpool één keer per versie een piepklein bestand van GitHub, dat de downloads telt. Zoals bij elke download ziet GitHub het IP-adres. Ik zie alleen het aantal.",
- "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing from your storage is sent. As with every download, GitHub sees the IP address. I only see the number.": "Ik wil gewoon weten hoeveel mensen het project gebruiken. Daarom downloadt PixxelSpool één keer per versie een piepklein bestand van GitHub, dat de downloads telt. Er wordt niets uit je opslag verstuurd. Zoals bij elke download ziet GitHub het IP-adres. Ik zie alleen het aantal.",
- "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, one for each way to run it, and GitHub counts the downloads. No identifier, no name and nothing from your storage is sent along. As with every download, GitHub sees the IP address, and by the file the version and the way it runs. I only see the numbers.": "Ik wil gewoon weten hoeveel mensen het project gebruiken. Daarom downloadt PixxelSpool één keer per versie een piepklein bestand van GitHub, afhankelijk van waar het op draait, en GitHub telt de downloads. Er wordt geen kenmerk, geen naam en niets uit je opslag meegestuurd. Zoals bij elke download ziet GitHub het IP-adres, en aan het bestand de versie en waar PixxelSpool op draait. Ik zie alleen de aantallen.",
  "No tracking, no ads": "Geen tracking, geen reclame",
  "Your storage, your printers and your prints stay with you.": "Je opslag, je printers en je prints blijven bij jou.",
  "All data stays on your own device. No tracking, no ads.": "Alle gegevens blijven op je eigen apparaat. Geen tracking, geen reclame.",
  "With the check for updates switched off, nothing is counted either.": "Staat het zoeken naar updates uit, dan wordt er ook niet geteld.",
  "Count this installation": "Deze installatie meetellen",
- "Don't count me": "Tel mij niet mee",
- "You don't want that? Say no here, or at any time under Options › About › Privacy.": "Wil je dat niet? Zeg hier nee, of op elk moment onder Opties › Over › Privacy."
+ "May I count you in?": "Mag ik je meetellen?",
+ "Yes, count me in": "Ja, tel mij mee",
+ "No, thanks": "Nee, bedankt",
+ "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.": "Ik wil graag weten hoeveel mensen PixxelSpool gebruiken. Daarvoor downloadt het één keer per versie een heel klein bestand van GitHub. GitHub ziet je IP-adres, ik alleen het aantal. Er wordt niets uit je opslag verstuurd.",
+ "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Ik wil graag weten hoeveel mensen PixxelSpool gebruiken. Daarvoor downloadt het één keer per versie een heel klein bestand van GitHub, een ander bestand afhankelijk van waar het op draait. GitHub ziet je IP-adres en aan het bestand de versie en waar PixxelSpool op draait. Ik zie alleen de aantallen. Er wordt geen kenmerk, geen naam en niets uit je opslag verstuurd.",
+ "You can change this at any time under Options › About › Privacy.": "Je kunt dit altijd wijzigen onder Opties › Over › Privacy."
 }

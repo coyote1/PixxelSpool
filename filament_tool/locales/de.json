@@ -5212,15 +5212,15 @@
  "There is another spool in this AMS slot by now": "In diesem AMS-Platz steckt inzwischen eine andere Rolle",
  "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "Der Browser merkt sich die Anmeldung hier nicht. Öffne PixxelSpool in einem eigenen Tab.",
  "Counting installations:": "Installationen zählen:",
- "PixxelSpool now counts installations": "PixxelSpool zählt jetzt Installationen",
- "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. As with every download, GitHub sees the IP address. I only see the number.": "Ich möchte einfach wissen, wie viele das Projekt nutzen. Darum lädt PixxelSpool einmal pro Version eine winzige Datei von GitHub, und GitHub zählt die Downloads. Wie bei jedem Download sieht GitHub die IP-Adresse. Ich sehe nur die Zahl.",
- "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing from your storage is sent. As with every download, GitHub sees the IP address. I only see the number.": "Ich möchte einfach wissen, wie viele das Projekt nutzen. Darum lädt PixxelSpool einmal pro Version eine winzige Datei von GitHub, und GitHub zählt die Downloads. Aus deinem Lager wird nichts gesendet. Wie bei jedem Download sieht GitHub die IP-Adresse. Ich sehe nur die Zahl.",
- "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, one for each way to run it, and GitHub counts the downloads. No identifier, no name and nothing from your storage is sent along. As with every download, GitHub sees the IP address, and by the file the version and the way it runs. I only see the numbers.": "Ich möchte einfach wissen, wie viele das Projekt nutzen. Darum lädt PixxelSpool einmal pro Version eine winzige Datei von GitHub, je nachdem, worauf es läuft, und GitHub zählt die Downloads. Es wird keine Kennung, kein Name und nichts aus deinem Lager mitgeschickt. Wie bei jedem Download sieht GitHub die IP-Adresse, dazu an der Datei die Version und worauf PixxelSpool läuft. Ich sehe nur die Zahlen.",
  "No tracking, no ads": "Kein Tracking, keine Werbung",
  "Your storage, your printers and your prints stay with you.": "Dein Lager, deine Drucker und deine Drucke bleiben bei dir.",
  "All data stays on your own device. No tracking, no ads.": "Alle Daten bleiben auf deinem eigenen Gerät. Kein Tracking, keine Werbung.",
  "With the check for updates switched off, nothing is counted either.": "Ist die Suche nach Updates ausgeschaltet, wird auch nicht gezählt.",
  "Count this installation": "Diese Installation mitzählen",
- "Don't count me": "Nicht mitzählen",
- "You don't want that? Say no here, or at any time under Options › About › Privacy.": "Du möchtest das nicht? Sag hier Nein, oder jederzeit unter Optionen › Über › Datenschutz."
+ "May I count you in?": "Darf ich dich mitzählen?",
+ "Yes, count me in": "Ja, zähl mich mit",
+ "No, thanks": "Nein, danke",
+ "You can change this at any time under Options › About › Privacy.": "Ändern kannst du das jederzeit unter Optionen › Über › Datenschutz.",
+ "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.": "Ich möchte wissen, wie viele PixxelSpool nutzen. Dafür lädt es einmal pro Version eine winzige Datei von GitHub. GitHub sieht dabei deine IP-Adresse, ich nur die Zahl. Aus deinem Lager wird nichts gesendet.",
+ "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Ich möchte wissen, wie viele PixxelSpool nutzen. Dafür lädt es einmal pro Version eine winzige Datei von GitHub, je nachdem, worauf es läuft, eine andere. GitHub sieht dabei deine IP-Adresse und an der Datei die Version und worauf PixxelSpool läuft. Ich sehe nur die Zahlen. Es wird keine Kennung, kein Name und nichts aus deinem Lager gesendet."
 }
