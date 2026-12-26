@@ -165,7 +165,7 @@ function setupClock(id) {
     clockPixels(r0.wide).then((px) => clockDraw(w.querySelector(`.clockline[data-cv="${k}"] canvas`), px, k, still1(k))); look(k);
   };
   let dragged = "";
-  w.addEventListener("dragstart", (e) => { const l = e.target.closest?.(".clockmov"); if (!l) return; dragged = l.dataset.cv; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", dragged); l.classList.add("dragging"); });
+  w.addEventListener("dragstart", (e) => { const l = e.target.closest?.(".clockmov"); if (!l) return; dragged = l.dataset.cv; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("application/x-pixxelspool", dragged); l.classList.add("dragging"); });
   w.addEventListener("dragend", () => { dragged = ""; w.querySelectorAll(".dragging, .clockover").forEach((x) => x.classList.remove("dragging", "clockover")); });
   w.addEventListener("dragover", (e) => { const sec = dragged && e.target.closest(".clockcols:not(.clockset) > section"); if (!sec) return; e.preventDefault(); w.querySelectorAll(".clockover").forEach((x) => x !== sec && x.classList.remove("clockover")); sec.classList.add("clockover"); });
   w.addEventListener("drop", (e) => { const sec = dragged && e.target.closest(".clockcols:not(.clockset) > section"); if (!sec) return; e.preventDefault(); move(dragged, sec.querySelector(".clockdrop").dataset.at); });
