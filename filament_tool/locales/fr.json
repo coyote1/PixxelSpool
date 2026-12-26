@@ -5220,7 +5220,7 @@
  "Answer right in the message": "Réponds dans la notification",
  "Hold the message, tap an answer, done.": "Appuie longuement, touche une réponse, c’est fait.",
  "Is the build plate empty?": "Le plateau est-il vide ?",
- "PixxelSpool asks before a planned print. You see the camera picture and tap “It is empty”.": "Avant une impression programmée, PixxelSpool demande. Tu vois l’image de la caméra et tu touches « Il est vide ».",
+ "PixxelSpool asks before a planned print. You see the camera picture and tap “It is empty”.": "Avant une impression planifiée, PixxelSpool demande. Tu vois l’image de la caméra et tu touches « Il est vide ».",
  "You took a spool out of the AMS and put it back? One tap is enough, also for several at once.": "Tu as sorti une bobine de l’AMS et tu l’as rangée ? Une touche suffit, aussi pour plusieurs à la fois.",
  "On the Apple Watch the same buttons are below the message.": "Sur l’Apple Watch, les mêmes boutons sont sous la notification.",
  "You need Home Assistant with its app on your phone. The message about the spool is switched off at first.": "Il te faut Home Assistant avec son appli sur ton téléphone. La notification sur la bobine est désactivée au départ.",
