@@ -332,8 +332,8 @@ def fill_costs(conn: sqlite3.Connection) -> int:
                 d["cost"] = round(float(d.get("grams") or 0) * pg, 2)
             total += d["cost"]
         else:
-            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (round(total, 2), json.dumps(detail), r["id"]))
-            n += 1
+            # only if its amounts were not corrected at this moment
+            n += conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ? AND detail = ?", (round(total, 2), json.dumps(detail), r["id"], r["detail"])).rowcount
     return n + _paid_costs(conn)
 
 
@@ -353,8 +353,7 @@ def _paid_costs(conn: sqlite3.Connection) -> int:
             continue
         for d, c in zip(detail, new):
             d["cost"] = c
-        conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (round(sum(new), 2), json.dumps(detail), r["id"]))
-        n += 1
+        n += conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ? AND detail = ?", (round(sum(new), 2), json.dumps(detail), r["id"], r["detail"])).rowcount
     return n
 
 

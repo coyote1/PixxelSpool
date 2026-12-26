@@ -262,7 +262,7 @@ def ams_adopt(payload: dict = Body()):
     if tray is None:
         raise logic.InventoryError("AMS slot not found")
     pid = payload.get("product_id")
-    with db.session() as conn:
+    with db.session(write=True) as conn:        # the question stands on every device: added once
         fo = payload.get("from_order")      # the answer to "did it come with your order?", missing when no order is open
         sp = amsmatch.adopt_ams(conn, tray, int(pid) if pid else None, fo if isinstance(fo, bool) else None, spools.order_arg(payload))
     broadcast({"type": "changed"})
@@ -309,7 +309,7 @@ def ams_assign(payload: dict = Body()):
 
 @router.post("/api/spools/{spool_id}/unassign")
 def ams_unassign(spool_id: int):
-    with db.session() as conn:
+    with db.session(write=True) as conn:
         sp = amsmatch.unassign_ams(conn, spool_id)
     broadcast({"type": "changed"})
     return {"spool": sp}
