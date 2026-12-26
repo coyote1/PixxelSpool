@@ -32,7 +32,7 @@ PORT = 8883
 USER = "bblp"
 PUSHALL = {"pushing": {"sequence_id": "0", "command": "pushall", "version": 1, "push_target": 1}}
 VERSION = {"info": {"sequence_id": "0", "command": "get_version"}}        # asks for the firmware (firmware.py), changes nothing
-REPORT_MAX = 8 * 1024 * 1024      # bytes of one message of a printer (a full report has some 20 KB)
+REPORT_MAX = 2 * 1024 * 1024      # bytes of one message of a printer, and of all it has said together (a full report has some 20 KB)
 PUSHALL_EVERY = 300   # seconds: request the full state every now and then
 
 
@@ -56,7 +56,7 @@ def reply_of(data: dict) -> Optional[tuple]:
     if pr is None or pr.get("command") in (None, "push_status"):
         return None
     says = json.dumps({k: v for k, v in pr.items() if k not in ("command", "sequence_id", "result")})[:300]
-    return (str(pr.get("sequence_id", "")), str(pr.get("result") or "SUCCESS").upper(), str(pr.get("reason") or says),
+    return (str(pr.get("sequence_id", "")), str(pr.get("result") or "SUCCESS").upper(), str(pr.get("reason") or says)[:300],
             pr if pr["command"] in ("extrusion_cali_get", "get_auto_nozzle_mapping") else None)
 
 
@@ -2071,6 +2071,9 @@ class BambuThread(threading.Thread):
                     merge(self.raw, says)
                     drop_gone(self.raw, says, self._gone)
                     drop_hotends(self.raw, says)
+                    if len(json.dumps(self.raw)) > REPORT_MAX:      # ever new fields: no Bambu printer. From the start again
+                        self.raw, self._gone = {}, {}
+                        raise OverflowError(REPORT_MAX)
             if r := reply_of(data):
                 self._replies[r[0]] = r[1:]
                 while len(self._replies) > 50:      # answers nobody waits for (other apps' commands, late ones)

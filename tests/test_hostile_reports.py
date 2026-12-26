@@ -1,8 +1,8 @@
 """Something that is no Bambu printer answers at its address (or a broken one): what it says must not end the connection thread,
 take the card of the printer away or fill the memory. Over MQTT and FTP with TLS, see fake_printer.py."""
-import socket, threading, time
+import json, socket, threading, time
 from helper import begin, done, ok
-from printer_reports import a1
+from printer_reports import a1, h2c
 from fake_printer import _tls, connect, until
 from filament_tool import bambu, printerfiles
 from filament_tool.api import machines
@@ -37,6 +37,27 @@ raw(f, b'{"print": {"layer_num": 99, "x": "' + b"x" * 6000 + b'"}}')
 time.sleep(.3)
 ok("a report far too large is not taken", t.raw["print"]["layer_num"] == 12 and hears(13), t.raw["print"]["layer_num"])
 bambu.REPORT_MAX = was
+
+# ever new fields, in the report itself and deep in it: what is kept stays small, and a real report is heard again afterwards
+full = h2c()
+full["ams"]["ams"] = [{**full["ams"]["ams"][0], "id": str(i)} for i in (0, 1, 2, 3, *range(128, 136))]
+full.update(s_obj=list(range(1000)), hms=[{"attr": i, "code": i} for i in range(50)])
+f, t = connect("31BTESTA", full)
+size = lambda: len(json.dumps(t.raw))
+hears(5)
+ok("12 AMS, 1000 objects: far below the limit, nothing is missing", size() * 50 < bambu.REPORT_MAX and len(t.raw["print"]["ams"]["ams"]) == 12
+   and len(t.raw["print"]["s_obj"]) == 1000 and len(t.raw["print"]["device"]["nozzle"]["info"]) == 7, size())
+most = 0
+for i in range(40):
+    new = {f"k{i}_{n}": "x" * 100 for n in range(1000)}
+    raw(f, json.dumps({"print": new if i % 2 else {"device": {"nozzle": new}}}).encode())
+    hears(100 + i)
+    most = max(most, size())
+ok("ever new fields: what is kept stays small", most < 3_000_000, most)
+f.send({"print": {"command": "push_status", "msg": 0, **f.report}})
+ok("and the printer is heard again", until(lambda: len((t.raw.get("print") or {}).get("ams", {}).get("ams", [])) == 12, 3) and t.fresh, t.fresh)
+long = bambu.reply_of({"print": {"command": "x", "sequence_id": "1", "result": "fail", "reason": "y" * 100000}})
+ok("a reason without an end is cut", len(long[2]) == 300, len(long[2]))
 
 for body in ('{"nozzle_temper": NaN}', '{"mc_percent": Infinity}', '{"mc_remaining_time": 1e400}', '{"cooling_fan_speed": "nan"}', '{"bed_temper": 1e400}',
              '{"layer_num": NaN, "total_layer_num": -Infinity}', '{"ams": {"ams": [{"id": "0", "temp": "nan", "humidity_raw": "inf", "tray": [{"id": "0", "remain": NaN}]}]}}'):
