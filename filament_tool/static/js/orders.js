@@ -326,17 +326,28 @@ function orderDialog(ed = null) {
     const grip = e.target.closest(".ordgrip"); if (!grip) return;
     e.preventDefault();
     const li = grip.closest("li"); li.classList.add("dragging");    // no pointer capture: moving the line in the DOM would drop it
-    const move = (ev) => {
-      if (ev.pointerId !== e.pointerId) return;
+    let at = e, on = true;
+    const sort = (ev) => {
       const sibs = [...ul.children].filter((x) => x !== li);
       const cols = getComputedStyle(ul).gridTemplateColumns.split(" ").length > 1;    // two columns: in reading order
       const after = sibs.find((x) => { const r = x.getBoundingClientRect();
         return cols ? ev.clientY < r.top || (ev.clientY <= r.bottom && ev.clientX < r.left + r.width / 2) : ev.clientY < r.top + r.height / 2; });
       if (after) { if (li.nextElementSibling !== after) ul.insertBefore(li, after); } else if (ul.lastElementChild !== li) ul.append(li);
-      const box = wrap.querySelector(".dlg"), r = box.getBoundingClientRect();     // scroll the dialog near its edges
-      if (ev.clientY < r.top + 40) box.scrollTop -= 12; else if (ev.clientY > r.bottom - 40) box.scrollTop += 12;
     };
-    const up = (ev) => { if (ev.pointerId !== e.pointerId) return; li.classList.remove("dragging");
+    const move = (ev) => { if (ev.pointerId === e.pointerId) sort(at = ev); };
+    // held near an edge of what is in sight (on phones the title and the button stay there) the dialog scrolls
+    const box = wrap.querySelector(".dlg"), stuck = (q) => { const x = box.querySelector(q); return x && getComputedStyle(x).position === "sticky" ? x.offsetHeight : 0; };
+    const head = stuck(":scope > h3"), foot = stuck(":scope > .actions");
+    const roll = () => {
+      if (!on || !wrap.isConnected) return;
+      const r = box.getBoundingClientRect(), l = ul.getBoundingClientRect(), was = box.scrollTop, y = at.clientY, a = r.top + head, b = r.bottom - foot;
+      const up = l.top < a + 8 ? a + 40 - y : 0, low = l.bottom > b - 8 ? y - b + 40 : 0;      // only as far as the lines go
+      if (up > 0) box.scrollTop -= Math.min(10, 1 + up / 5); else if (low > 0) box.scrollTop += Math.min(10, 1 + low / 5);
+      if (box.scrollTop !== was) sort(at);
+      requestAnimationFrame(roll);
+    };
+    requestAnimationFrame(roll);
+    const up = (ev) => { if (ev.pointerId !== e.pointerId) return; on = false; li.classList.remove("dragging");
       // keep the order for next time (and in the shopping list)
       if (!ed) api("api/shoplist/order", { method: "POST", body: { ids: [...ul.children].map((x) => +x.dataset.oi) } }).then((r) => { insights = r; drawInsights(); }).catch(() => {}); removeEventListener("pointermove", move); removeEventListener("pointerup", up); removeEventListener("pointercancel", up); };
     addEventListener("pointermove", move); addEventListener("pointerup", up); addEventListener("pointercancel", up);

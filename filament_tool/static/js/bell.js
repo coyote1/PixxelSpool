@@ -150,7 +150,7 @@ function bindBell(body) {
   const of = (e) => { const li = e.target.closest?.("li[data-nid]"); return li && !li.classList.contains("going") ? li : null; };
   // phones: swipe a notification sideways to delete it
   let sw = null, x0 = 0, y0 = 0, dx = 0;
-  body.addEventListener("touchstart", (e) => { sw = of(e); if (!sw) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; sw.style.transition = "none"; }, { passive: true });
+  body.addEventListener("touchstart", (e) => { if (e.touches.length > 1) { dx = 0; return end(); } sw = of(e); if (!sw) return; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; sw.style.transition = "none"; }, { passive: true });
   body.addEventListener("touchmove", (e) => {
     if (!sw) return;
     dx = e.touches[0].clientX - x0;

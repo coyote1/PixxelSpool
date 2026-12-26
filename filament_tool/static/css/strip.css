@@ -56,7 +56,7 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   #strip .srmark { left: 5px; top: 0; width: 50px; height: 50px; border-radius: 24px; transition: transform var(--spring-fly), height var(--spring-fly), opacity .22s; }
   #strip .srlist { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px; box-sizing: border-box; border-radius: 30px; max-height: calc(100dvh - var(--headh, 64px) - 36px); overflow: auto; overscroll-behavior: contain; }
   #strip .srtool { width: 50px; height: 44px; padding: 0; border-radius: 22px; display: grid; place-items: center; flex: none; }
-  #strip .srlist.over > .srscan { position: sticky; top: 0; z-index: 1; background: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 0 10px 6px color-mix(in srgb, var(--card) 88%, transparent); }
+  #strip .srlist.over > .srscan { position: sticky; top: 0; z-index: 1; background: var(--card); box-shadow: 0 0 10px 6px var(--card); }
   #strip .srtool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; opacity: .72; display: block; } .srcap { display: none; }
   #strip .srprinter { width: 50px; padding: 7px 0 9px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 5px; flex: none; }
   #strip .srprinter > b { font-size: 10.5px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; max-width: 50px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
@@ -104,7 +104,7 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   @media (max-width: 360px) { #stripbar:not(.solo) .srring { width: 34px; height: 34px; } #stripbar:not(.solo) .srtext { margin-left: 5px; } #stripbar:not(.solo) .srtext b { font-size: 13px; } #stripbar .srreader { flex-basis: 42px; } #stripbar:not(.solo) .srprinter { padding: 0 2px; } #stripbar:not(.solo) .srdot { width: 5.5px; height: 5.5px; } }
   /* four and more: the rings only, the row scrolls */
   #stripbar.crowd .srprinter { flex: 1 0 46px; justify-content: center; } #stripbar.crowd .srtext { display: none; }
-  #stripbar.crowd .srreader { position: sticky; right: 0; background: color-mix(in srgb, var(--card) 88%, transparent); box-shadow: 0 0 10px 6px color-mix(in srgb, var(--card) 88%, transparent); }
+  #stripbar.crowd .srreader { position: sticky; right: 0; background: var(--card); box-shadow: 0 0 10px 6px var(--card); }
   body.tabmin #stripbar { left: 82px; right: 82px; bottom: var(--low); height: 62px; }
   body.tabmin #stripbar:not(.solo) .srtext { max-width: 0; margin-left: 0; opacity: 0; } body.tabmin #stripbar:not(.solo) .srprinter { justify-content: center; } body.tabmin #stripbar.solo .srdots { display: none; }
   body:is(.navopen, .selecting, .arranging, .picking, .delivwait, .wizopen, .locked) #stripbar { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(16px) scale(.96); }

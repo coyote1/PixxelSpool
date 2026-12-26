@@ -285,7 +285,7 @@ document.querySelectorAll("button[data-view]").forEach((b) => (b.onclick = () =>
     if (tab && tab.dataset.view !== view) showView(tab.dataset.view); else moveBarKnob(true);
   };
   cap.addEventListener("pointerdown", (e) => {
-    if (e.button || document.body.classList.contains("tabmin") || !lensMotion() || !cap.querySelector(":scope > button.on:not([hidden])")) return;
+    if (d?.live || e.button || document.body.classList.contains("tabmin") || !lensMotion() || !cap.querySelector(":scope > button.on:not([hidden])")) return;
     d = { x0: e.clientX, id: e.pointerId, live: false };
   });
   cap.addEventListener("pointermove", (e) => {

@@ -106,6 +106,10 @@ function sizeSearch() {
   if (w > 200) s.style.setProperty("--grp", Math.round(w) + "px");
 }
 addEventListener("resize", () => sizeSearch());
+// the list of hits ends above the keyboard (css/base.css). An iPhone Duo that unfolds reports a height below 0 for a moment
+window.visualViewport?.addEventListener("resize", () => {
+  const v = window.visualViewport; if (v.height > 0 && v.scale < 1.01) $("#results").style.setProperty("--vvh", v.height + "px");
+});
 $("#q").addEventListener("blur", () => { $("#q").placeholder = T("search"); });
 // clearing the search (× button or Esc): empty field, no results, no highlighted slot, field closed
 function clearSearch() {

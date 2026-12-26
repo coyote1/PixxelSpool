@@ -70,7 +70,7 @@
 .today { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin: 0 0 12px; }
 .today b { font-size: 13px; font-weight: 600; color: var(--quiet); margin-right: 2px; }
 .today .tchip { min-height: 0; padding: 5px 12px; border-radius: 99px; font-size: 13px; border: 1px solid var(--line); background: var(--card); color: var(--ink); cursor: pointer; }
-.today .tchip:hover { border-color: var(--accent); }
+@media (hover: hover) { .today .tchip:hover { border-color: var(--accent); } }
 .today .t-undo { border-color: color-mix(in srgb, var(--warn) 60%, transparent); }
 .today .t-low { border-color: color-mix(in srgb, var(--bad) 45%, transparent); }
 /* beta.2: projects */

@@ -183,7 +183,9 @@ function winFrame(cls, html, o = {}) {
   const release = winOpen(wrap, w.box, { ...o, esc: o.esc || (() => w.close()) });
   // while it fades out it takes no more taps: the second one of a double tap would save or print once more
   wrap.addEventListener("click", (e) => { if (wrap._gone) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  wrap.addEventListener("click", (e) => { if (e.target === wrap ? !w.keep?.() : e.target.closest("[data-ox], [data-dc]")) w.close(); });
+  // a press that began in the window (text marked with the mouse) and ends beside it is no tap beside it
+  let press = null; wrap.addEventListener("pointerdown", (e) => { press = e.target; }, true);
+  wrap.addEventListener("click", (e) => { if (e.target === wrap ? press === wrap && !w.keep?.() : e.target.closest("[data-ox], [data-dc]")) w.close(); });
   return w;
 }
 // all of them, before going on to another page (the top one first)
@@ -262,7 +264,7 @@ const askConfirm = (text, o) => ask(text, o);
   };
   document.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   document.addEventListener("touchmove", (e) => {
-    if (e.touches.length > 1) return;
+    if (e.touches.length > 1 || (window.visualViewport?.scale || 1) > 1.01) return;      // zoomed in with two fingers: every way is free
     const t = e.target, b = document.body.classList;
     if (t.closest?.("#tabbar")) return e.preventDefault();   // a swipe on the tab bar scrolled the page behind it
     const box = t.closest?.(".dlgwrap, .swzoom, #wizard") || t.closest?.("#stripcard") || (b.contains("navopen") && t.closest?.("#nav, #navdim"));

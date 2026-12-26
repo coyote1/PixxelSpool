@@ -773,27 +773,36 @@ document.addEventListener("drop", (e) => {
 });
 // touch screens: hold a spool for a moment, then drag it onto its new slot (tapping spool, then slot works as well)
 {
-  let tid = null, timer = null, x0 = 0, y0 = 0, ghost = null, src = null, eatClick = 0;
+  let tid = null, fid = null, timer = null, x0 = 0, y0 = 0, ey = 0, ghost = null, src = null, eatClick = 0;
   const target = (x, y) => document.elementFromPoint(x, y)?.closest?.(".slot[data-slot], .shelf[data-slot]");
-  const stop = () => { clearTimeout(timer); timer = null; ghost?.remove(); ghost = null; src?.classList.remove("dragging"); src = null; tid = null;
-    document.body.classList.remove("dnd"); document.querySelectorAll(".dropok").forEach((x) => x.classList.remove("dropok")); };
+  const roll = () => {      // near the upper or lower edge the page scrolls along, as with the mouse
+    if (!ghost) return;
+    const a = $("header").offsetHeight + 50, b = innerHeight - (tabbarOn() ? 170 : 60), v = ey < a ? ey - a : ey > b ? ey - b : 0;
+    if (v) scrollBy({ top: Math.max(-14, Math.min(14, v / 4)), behavior: "instant" });
+    requestAnimationFrame(roll);
+  };
+  const stop = () => { clearTimeout(timer); timer = null; const held = !!ghost; ghost?.remove(); ghost = null; src?.classList.remove("dragging"); src = null; tid = null;
+    document.body.classList.remove("dnd"); document.querySelectorAll(".dropok").forEach((x) => x.classList.remove("dropok"));
+    if (held) { FROZEN = false; drawStorage(); } };      // what came in while it was in the air
   document.addEventListener("touchstart", (e) => {
     if (DRAG.matches || !SORT.on || SORT.target || SORT.before || e.touches.length !== 1) return;
     const el = e.target.closest?.(".slot[data-spool], .shelf .chip[data-spool]"); if (!el) return;
-    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; src = el; tid = +el.dataset.spool;
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; src = el; tid = +el.dataset.spool; fid = e.touches[0].identifier;
     timer = setTimeout(() => {     // held long enough: the spool lifts off and follows the finger
-      timer = null; const r = el.getBoundingClientRect();
+      timer = null; if (!el.isConnected) return stop();
+      const r = el.getBoundingClientRect();
       ghost = el.cloneNode(true); ghost.classList.add("tghost"); ghost.removeAttribute("data-slot"); ghost.removeAttribute("data-spool");
       Object.assign(ghost.style, { width: r.width + "px", height: r.height + "px", left: x0 - r.width / 2 + "px", top: y0 - r.height / 2 + "px" });
       el.parentElement.append(ghost); el.classList.add("dragging");      // in its grid, so the tile looks the same
       document.body.classList.add("dnd"); navigator.vibrate?.(10);
+      FROZEN = true; ey = y0; requestAnimationFrame(roll);      // new data would redraw the grid and take the spool from under the finger
     }, 350);
   }, { passive: true });
   document.addEventListener("touchmove", (e) => {
     if (tid == null) return;
-    const t0 = e.touches[0];
+    const t0 = [...e.touches].find((x) => x.identifier === fid) || e.touches[0];
     if (!ghost) { if (Math.hypot(t0.clientX - x0, t0.clientY - y0) > 10) stop(); return; }     // moved early: it is a scroll
-    e.preventDefault();
+    e.preventDefault(); ey = t0.clientY;
     ghost.style.left = t0.clientX - ghost.offsetWidth / 2 + "px"; ghost.style.top = t0.clientY - ghost.offsetHeight / 2 + "px";
     const t = target(t0.clientX, t0.clientY);
     document.querySelectorAll(".dropok").forEach((x) => x !== t && x.classList.remove("dropok"));
@@ -802,8 +811,9 @@ document.addEventListener("drop", (e) => {
   document.addEventListener("touchend", (e) => {
     if (tid == null) return;
     if (!ghost) { stop(); return; }           // a short tap: the tap flow (select, then slot) takes it
-    const t1 = e.changedTouches[0], t = target(t1.clientX, t1.clientY), id = tid;
+    const t1 = [...e.changedTouches].find((x) => x.identifier === fid), id = tid; if (!t1) return;      // another finger
     stop(); eatClick = Date.now();
+    const t = target(t1.clientX, t1.clientY);
     if (t && +t.dataset.spool !== id) sortDropOn(t, id);
   });
   document.addEventListener("touchcancel", () => tid != null && stop());

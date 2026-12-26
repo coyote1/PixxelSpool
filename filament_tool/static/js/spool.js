@@ -187,6 +187,10 @@ function placeMenu(m) {
   if (r.bottom <= box.bottom - 4) return;
   if (host.top - box.top > r.height + 10) m.classList.add("up"); else menuUp(m, host);
 }
+// turned or unfolded with the menu open: placed anew, or closed when its button is out of sight (the one in the top layer closes by itself)
+addEventListener("resize", () => document.querySelectorAll(".moremenu > .menu[data-on]:not([popover])").forEach((m) => {
+  const b = m.previousElementSibling?.getBoundingClientRect(); if (b?.width && b.top >= 0 && b.bottom <= innerHeight) placeMenu(m); else menuShow(m, false);
+}));
 // ... in the browser's top layer, where no card or window cuts it off. It closes when the page moves under it
 function menuUp(m, host) {
   if (!m.showPopover) return;
