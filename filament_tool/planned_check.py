@@ -142,7 +142,8 @@ def shown(qid: int) -> None:
     p = all_problems(rows).get(qid) if e else None
     if e:
         with db.session(write=True) as conn:
-            printqueue.set_hold(conn, e, {"at": time.time(), "why": [_cause(p)] if p else []})
+            waits = {k: v for k, v in (e.get("hold") or {}).items() if k == "module"}       # it goes on waiting (planned.waits)
+            printqueue.set_hold(conn, e, {**waits, "at": time.time(), "why": [_cause(p)] if p else []})
 
 
 def night(t: float) -> bool:

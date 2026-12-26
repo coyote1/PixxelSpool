@@ -19,7 +19,8 @@ function ago(ts) {
   if (m < 60 * 24) return L("{0} h ago", Math.round(m / 60));
   return dateTimeShort(ts);
 }
-const ntext = (n) => ["print", "printer"].includes(n.kind) && !/^(Button at|Planned print not)/.test(n.title) ? L(n.title, ...(n.args || []).map((a) => n.kind === "printer" ? unitText(a) : a)) : L(n.title, ...(n.args || []).map((a) => (typeof a === "string" ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
+const nfirst = (n) => /^(Button at|Planned print not)/.test(n.title) || /^plan(check|neddry):/.test(n.key);      // first the name, then why
+const ntext = (n) => ["print", "printer"].includes(n.kind) && !nfirst(n) ? L(n.title, ...(n.args || []).map((a) => n.kind === "printer" ? unitText(a) : a)) : L(n.title, ...(n.args || []).map((a, i) => (typeof a === "string" && (i || !nfirst(n)) ? (/^\d{4}-\d{2}-\d{2}$/.test(a) ? dateShort(a) : tr(a)) : a)));
 async function loadBell(toastNew = false) {
   try { const r = await api("api/notices"); bell.items = r.items.filter((n) => !bell.gone.has(n.id)); } catch (e) { if (toastNew) beep("note"); return; }
   if (toastNew) beep(bell.items[0]?.kind === "print" && /^Print finished/.test(bell.items[0].title) ? "done" : "note");

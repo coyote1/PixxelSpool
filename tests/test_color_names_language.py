@@ -2,7 +2,7 @@
 import io
 import zipfile
 from helper import Client, begin, done, ok
-from filament_tool import db, main, settings, watcher
+from filament_tool import db, main, reserves, settings, watcher
 
 begin()
 c = Client(main.app)
@@ -41,4 +41,16 @@ with db.session() as conn:
 for lang, want in (("es", EN), ("de", DE)):
     settings.save({"lang": lang})
     ok(f"{lang}: the name in a message", watcher._spool_name(c.get(f"/api/spools/{sid}").json()) == want, watcher._spool_name(c.get(f"/api/spools/{sid}").json()))
+
+# storage full: "… goes into the reserve" names the color that makes room
+with db.session(write=True) as conn:
+    slot = conn.execute("SELECT id FROM slots WHERE kind = 'cabinet' ORDER BY id LIMIT 1").fetchone()[0]
+    conn.execute("UPDATE spools SET slot_id = ?, in_cabinet = 1, received_at = '2024-01-01', created_at = '2024-01-01' WHERE id = ?", (slot, sid))
+    conn.execute("DELETE FROM events")
+    reserves._rare_reserve = lambda *a: ("X", 30)
+    db.takes = db.slot_takes = lambda *a: True
+    for lang, want in (("es", EN), ("de", DE)):
+        settings.save({"lang": lang})
+        got = reserves.rare_swap(conn, p["id"])
+        ok(f"{lang}: the color that makes room", got and got["name"] == want, got)
 done()

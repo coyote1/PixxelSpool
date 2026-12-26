@@ -105,7 +105,7 @@ def describe(z: zipfile.ZipFile) -> dict:
                     if isinstance(fid, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,24}", fid):
                         x["fid"] = fid
                     ck = _f(costs[x["id"] - 1]) if x["id"] <= len(costs) else None
-                    if ck and 0 < ck < 10000:
+                    if ck and 0 < ck < settings.most(10000):
                         x["cost_kg"] = ck
                 sec = _f(meta.get("prediction"))
                 plates.append({"plate": int(meta["index"]), "grams": round(_f(meta.get("weight")) or sum(x["grams"] for x in fils), 1),
@@ -245,7 +245,7 @@ def _add_nozzles(f: Path, m: dict) -> dict:
             for x in p.get("filaments") or []:
                 i = int(x.get("id") or 0)
                 ck = _f(costs[i - 1]) if 0 < i <= len(costs) else None
-                if ck and 0 < ck < 10000 and "cost_kg" not in x:
+                if ck and 0 < ck < settings.most(10000) and "cost_kg" not in x:
                     x["cost_kg"] = ck
         cur["costs_read"] = True
         try:

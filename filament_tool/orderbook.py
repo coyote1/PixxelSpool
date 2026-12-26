@@ -92,7 +92,7 @@ def record_order(conn: sqlite3.Connection, items: list, shipping=0, credits_used
     alien = [{"id": f"u{n}", "name": u["name"][:80], "qty": int(u.get("qty") or 1), "total": round(float(u.get("total") or 0), 2)}
              for n, u in enumerate(billing.inv_items(conn, inv)["unknown"] if inv is not None else [], 1)]
     subtotal = round(sum(r["total"] for r in rows + alien if r["total"] is not None), 2)
-    extra = ship - used / creditbook.CREDITS_PER_UNIT - gift
+    extra = ship - creditbook.value(used, inv) - gift
     stamp = oid = datetime.now().strftime("%Y%m%d%H%M%S")
     taken, n = {o.get("id") for o in st.get("orders") or [] if isinstance(o, dict)}, 1
     while oid in taken:         # two orders in the same second

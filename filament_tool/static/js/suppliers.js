@@ -682,7 +682,7 @@ async function orderView(oid) {
   </div>`;
   const sum = other && !(+o.subtotal) ? "" : `<div class="ordsum oa-sum"><div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(o.total)}</b><span class="sub">${esc(other || (shop && !n) ? (goods.length > 1 ? Lp(goods.reduce((a, g) => a + (g.qty || 1), 0), "{0} item", "{0} items") : o.name || L("Without filament")) : shop && o.name ? Lp(n, "{0} spool", "{0} spools") + " · " + o.name : Lp(n, "{0} spool", "{0} spools"))}</span></div>
     <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(o.subtotal)}</dd><dt>${L("Shipping")}</dt><dd>${money(o.shipping || 0)}</dd>
-    ${shop ? "" : `<dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd>`}${+o.gift ? `<dt>${L("Store credit")}</dt><dd>−${money(+o.gift)}</dd>` : ""}</dl></div>`;
+    ${shop ? "" : `<dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(credVal(used, o.invoice))}</dd>`}${+o.gift ? `<dt>${L("Store credit")}</dt><dd>−${money(+o.gift)}</dd>` : ""}</dl></div>`;
   CLAIMS = d.claims || CLAIMS;
   const clm = claimCards(oid), canClaim = (o.items || []).length || +o.subtotal;
   const glist = grows ? `${rows ? `<p class="sub osec">${esc(L("Without filament"))}</p>` : ""}<ul class="shop orditems ordro">${grows}</ul>` : "";

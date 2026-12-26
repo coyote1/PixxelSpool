@@ -55,18 +55,20 @@ def _inv_money(inv: dict, goods: float, filament: float, own: float = 0.0) -> tu
     less than a set sum (5 € below 55 € in Germany), whatever else is in the order. The spools get their share of that
     flat fee, of the order discount and of the credits, by price."""
     total = inv.get("total")
-    credit = round(float(inv.get("credit") or 0), 2)
+    credit = float(inv.get("credit") or 0)
     if filament >= goods - 0.005:
         extra = (float(total) - goods) if total is not None else float(inv.get("shipping") or 0) - float(inv.get("discount") or 0) - credit
         ship = extra + credit
-        if total is not None and -0.05 <= ship < -0.004 and not float(inv.get("shipping") or 0) and not float(inv.get("discount") or 0):
+        if inv.get("exchange") and abs(ship) < 0.05 and not float(inv.get("shipping") or 0) and not float(inv.get("discount") or 0):
+            ship = 0.0                      # cents lost by converting: they go on a line (inv_items), the credits are right
+        elif total is not None and -0.05 <= ship < -0.004 and not float(inv.get("shipping") or 0) and not float(inv.get("discount") or 0):
             # no shipping, no discount, yet a few cents less paid: the credit line is rounded (39,35 € printed, 3937
             # credits taken), the grand total is what left the account
             credit, ship = round(credit - ship, 2), 0.0
         factor = 1.0
         if ship < 0 and filament > 0:
             factor, ship = max(0.0, 1 + ship / filament), 0.0
-        return round(ship, 2), int(round(credit * creditbook.CREDITS_PER_UNIT)), factor
+        return round(ship, 2), creditbook.count(credit, inv), factor
     share = filament / goods if goods > 0 else 0.0
     shipping, discount = float(inv.get("shipping") or 0), float(inv.get("discount") or 0)
     bucket = goods - own                    # filament and accessories
@@ -81,7 +83,7 @@ def _inv_money(inv: dict, goods: float, filament: float, own: float = 0.0) -> tu
     factor = 1.0
     if net < 0 and filament > 0:
         factor, net = max(0.0, 1 + net / filament), 0.0
-    return round(net, 2), int(round(credit * share * creditbook.CREDITS_PER_UNIT)), factor
+    return round(net, 2), creditbook.count(credit * share, inv), factor
 
 
 def inv_items(conn: sqlite3.Connection, inv: dict) -> dict:
@@ -110,7 +112,7 @@ def inv_items(conn: sqlite3.Connection, inv: dict) -> dict:
         it["total"] = round(float(it["total"] or 0) * factor, 2)
     off = 0.0
     if goods_ and not other and inv.get("total") is not None:
-        off = round(float(inv["total"]) - ship + used / creditbook.CREDITS_PER_UNIT - sum(it["total"] for it in goods_), 2)
+        off = round(float(inv["total"]) - ship + creditbook.value(used, inv) - sum(it["total"] for it in goods_), 2)
     if off and abs(off) < 0.1:                  # only filament: cents lost by rounding each line go on the biggest one
         big = max(goods_, key=lambda it: it["total"])
         big["total"] = round(big["total"] + off, 2)
@@ -180,7 +182,10 @@ def _other_money(inv: dict, got: dict) -> dict:
     ship = round(float(inv.get("shipping") or 0), 2)
     total = inv.get("total")
     total = round(float(total), 2) if total is not None else round(sub + ship - float(inv.get("credit") or 0), 2)
-    return {"subtotal": sub, "shipping": ship, "credits_used": max(0, int(round((sub + ship - total) * creditbook.CREDITS_PER_UNIT))), "total": total}
+    used = max(0, creditbook.count(float(inv.get("credit") or 0) if inv.get("exchange") else sub + ship - total, inv))
+    if inv.get("exchange"):
+        sub = round(total - ship + creditbook.value(used, inv), 2)      # cents lost by converting
+    return {"subtotal": sub, "shipping": ship, "credits_used": used, "total": total}
 
 
 def _other_fits(o: dict, money: dict) -> bool:
@@ -233,11 +238,11 @@ def other_part(orders: list, inv: dict, got: dict) -> Optional[dict]:
     mine = sum(float(x.get("total") or 0) for x in got["other"])
     used_f = int(got["credits_used"])
     filament = sum(it["total"] for it in got["items"]) + sum(float(u.get("total") or 0) for u in got["unknown"])
-    total = round(float(inv["total"]) - filament - got["shipping"] + used_f / creditbook.CREDITS_PER_UNIT, 2)
-    used = max(0, int(round(float(inv.get("credit") or 0) * creditbook.CREDITS_PER_UNIT)) - used_f)
+    total = round(float(inv["total"]) - filament - got["shipping"] + creditbook.value(used_f, inv), 2)
+    used = max(0, creditbook.count(float(inv.get("credit") or 0), inv) - used_f)
     sub = round(mine - float(inv.get("discount") or 0) * (mine / goods if goods > 0 else 0), 2)
-    ship = round(min(float(inv.get("shipping") or 0), max(0.0, total - sub + used / creditbook.CREDITS_PER_UNIT)), 2)
-    sub = round(total - ship + used / creditbook.CREDITS_PER_UNIT, 2)      # what is left, so both orders add up to the invoice
+    ship = round(min(float(inv.get("shipping") or 0), max(0.0, total - sub + creditbook.value(used, inv))), 2)
+    sub = round(total - ship + creditbook.value(used, inv), 2)      # what is left, so both orders add up to the invoice
     if _rest_done(orders, inv, got):
         return None                         # recorded with this invoice already
     near = None
@@ -266,7 +271,7 @@ def _filament_total(inv: dict, got: dict) -> Optional[float]:
     if not got["other"]:
         return float(inv["total"])
     filament = sum(it["total"] for it in got["items"]) + sum(float(u.get("total") or 0) for u in got["unknown"])
-    return round(filament + got["shipping"] - int(got["credits_used"]) / creditbook.CREDITS_PER_UNIT, 2)
+    return round(filament + got["shipping"] - creditbook.value(got["credits_used"], inv), 2)
 
 
 def part_apply(conn: sqlite3.Connection, inv: dict, part: Optional[dict], meta: dict, fresh: bool = False) -> Optional[str]:
@@ -415,7 +420,7 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
         fil, gift, was = _filament_total(inv, got), float(target.get("gift") or 0), float(target.get("total") or 0)
         if gift and fil is not None:
             all_ = fil + sum(float(ln["old"] or 0) for ln in lines if ln["new"] is None)       # colors not on it keep their price
-            off = float(inv.get("discount") or 0) + max(0.0, float(inv.get("credit") or 0) - int(target.get("credits_used") or 0) / creditbook.CREDITS_PER_UNIT)
+            off = float(inv.get("discount") or 0) + max(0.0, float(inv.get("credit") or 0) - creditbook.value(target.get("credits_used"), target.get("invoice")))
             if abs(all_ - was) < 0.05 or (off > gift - 0.05 and abs(all_ - was - gift) >= 0.05):
                 gift = 0.0
             fil = round(max(0.0, fil - gift), 2)
@@ -428,7 +433,7 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
     gone = creditbook.gone_orders(conn, st)
     day = inv.get("date") or "0000-00-00"
     sub = sum(it["total"] for it in got["items"]) + sum(float(u.get("total") or 0) for u in got["unknown"])
-    extra = got["shipping"] - got["credits_used"] / creditbook.CREDITS_PER_UNIT
+    extra = got["shipping"] - creditbook.value(got["credits_used"], inv)
     for it in got["items"]:
         it["paid"] = orderbook.paid(it["total"] / max(1, it["qty"]), sub, extra)
         rows = conn.execute(
@@ -457,7 +462,7 @@ def earn_rate(st: dict, exchange: float = 1) -> float:
     for o in reversed(st.get("orders") or []):
         if not isinstance(o, dict) or o.get("kind") == "other" or o.get("credits_estimated"):
             continue
-        paid = float(o.get("subtotal") or 0) - int(o.get("credits_used") or 0) / creditbook.CREDITS_PER_UNIT
+        paid = float(o.get("subtotal") or 0) - creditbook.value(o.get("credits_used"), o.get("invoice"))
         if paid >= 5 and int(o.get("credits_earned") or 0) > 0:
             rates.append(int(o["credits_earned"]) / paid)
         if len(rates) == 5:
@@ -646,7 +651,7 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
     alien = [{"id": f"u{n}", "name": u["name"][:80], "qty": int(u.get("qty") or 1), "total": round(float(u.get("total") or 0), 2)}
              for n, u in enumerate(plan["unknown"], 1)]         # not in the catalog (yet): a line with its price all the same
     sub = round(sum(it["total"] for it in plan["items"] + alien), 2)
-    extra = plan["shipping"] - plan["credits_used"] / creditbook.CREDITS_PER_UNIT
+    extra = plan["shipping"] - creditbook.value(plan["credits_used"], inv)
     want = {int(x) for x in spools or [] if str(x).isdigit()}
     changed, gone = 0, creditbook.gone_orders(conn, st)
     for it in plan["items"] + alien:            # shared out over every line

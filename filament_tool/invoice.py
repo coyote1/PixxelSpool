@@ -383,7 +383,7 @@ def foreign(inv: dict, currency: str) -> Optional[dict]:
 
 def exchanged(inv: dict, paid, currency: str) -> dict:
     """An invoice in another currency with its amounts in the own one, paid: what it came to there (the bank's rate and fees are
-    in it). Cents lost by rounding each line go on the biggest one. Credits stay as they are, they are a number. exchange: what it
+    in it). Cents lost by rounding each line go on the biggest one. Of the credits used it is what they were worth, their number stays (creditbook.count). exchange: what it
     was. An invoice in the own currency, or nothing said about it: as it is."""
     f = foreign(inv, currency)
     if not f or paid is None:
@@ -393,6 +393,8 @@ def exchanged(inv: dict, paid, currency: str) -> dict:
     rate = paid / f["amount"]
     to = lambda d: {**d, **{k: round(float(d[k]) * rate, 2) for k in ("list", "total", "subtotal", "discount", "shipping") if d.get(k) is not None}}
     out = {**to(inv), "exchange": {**f, "rate": rate}}
+    if inv.get("credit"):
+        out["credit"] = float(inv["credit"]) * rate         # not rounded: creditbook.count makes the number of credits of it
     for k in ("lines", "items"):
         if k in inv:
             out[k] = [to(x) for x in inv[k]]

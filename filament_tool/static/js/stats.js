@@ -174,7 +174,7 @@ function drawStatsView() {
   const spent = (sp?.months || []).reduce((a, m) => a + (m.total || 0), 0), n = (sp?.months || []).reduce((a, m) => a + m.spools, 0), un = d.months.reduce((a, m) => a + (m.unpriced || 0), 0);
   const mk = ["total", "cost", ...(stPowerSum("power") != null ? ["power"] : [])], lines = sp?.lines || [], ml = lines[0]?.total || 1, perKg = (v) => WUNIT() === "oz" ? L("{0}/lb", money(v * 0.45359237)) : L("{0}/kg", money(v));
   if (!mk.includes(statPick.money)) statPick.money = "total";
-  const facts = [n ? [L("Price per spool on average"), money(spent / n)] : 0, sp?.shipping ? [L("Shipping"), money(sp.shipping)] : 0, sp?.credits_used ? [L("Paid with credits"), money(sp.credits_used / 100)] : 0,
+  const facts = [n ? [L("Price per spool on average"), money(spent / n)] : 0, sp?.shipping ? [L("Shipping"), money(sp.shipping)] : 0, sp?.credits_used ? [L("Paid with credits"), money(sp.credits_money)] : 0,
     sp?.other ? [L("Other things"), money(sp.other)] : 0, sp?.credits_earned ? [L("Credits earned"), sp.credits_earned.toLocaleString(NUMLOC())] : 0].filter(Boolean);
   setHtml($("#stmoney"), !spent && !n && !pa.count && !lines.length && !facts.length && !(d.price_history || []).length ? `<div class="tool stcard">${blankCard("cash", L("No costs yet"), L("Record what you buy: every spool gets its price, and every print its cost."), "orders", L("Shopping"))}</div>` : `<div class="shopkpis stkpis stpicks">
       ${tile("money", "total", money(spent), esc(Lp(n, "{0} spool", "{0} spools")))}

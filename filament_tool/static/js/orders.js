@@ -202,22 +202,22 @@ function orderDialog(ed = null) {
     }
   };
   // lines without a color of the catalog: from the order being edited, or from the invoice just read
-  let extras = ed?.extra || [];
+  let extras = ed?.extra || [], inv0 = o0?.invoice || null;
   const extraSum = () => extras.reduce((a, x) => a + (+x.total || 0), 0);
   const sum = () => {
     applyBulk();
     const r = rows().filter((x) => x.on), sub = r.reduce((a, x) => a + num(x.total), 0) + extraSum(), ship = num($("#oShip").value), used = credInt($("#oUsed").value), gift = num($("#oGift").value);
     // with an invoice the credits earned are estimated (it does not say them): rate × paid for the spools, rounded up
-    const eo = $("#oEarn"); if (eo.dataset.rate) eo.value = String(Math.ceil(+eo.dataset.rate * Math.max(0, sub - used / 100) - 1e-6));
+    const eo = $("#oEarn"); if (eo.dataset.rate) eo.value = String(Math.ceil(+eo.dataset.rate * Math.max(0, sub - credVal(used, inv0)) - 1e-6));
     // editing: the credits this order took are back in what there is; earned ones already booked change by the difference
     const was = +o0?.credits_earned || 0, earn = credInt(eo.value), ca = ed ? credAfter(o0, ed.balance, used, earn) : null, cr = ed ? ca.have : +SET().credits || 0;
     const n = r.reduce((a, x) => a + x.qty, 0);
     const after = ed ? ca.after : Math.max(0, cr - used);
     const later = ed ? (o0.credits_booked === false || !was ? earn : 0) : earn;
-    $("#oSum").innerHTML = `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - used / 100 - gift))}</b>
+    $("#oSum").innerHTML = `<div class="ordtot"><span class="sub">${L("Total")}</span><b>${money(Math.max(0, sub + ship - credVal(used, inv0) - gift))}</b>
       <span class="sub">${esc(Lp(n, "{0} spool", "{0} spools"))} · ${L("credits afterwards: {0}", after.toLocaleString(NUMLOC()))}${later ? " · " + esc(L("+{0} 14 days after delivery", later.toLocaleString(NUMLOC()))) : ""}</span></div>
       <dl class="ordbrk"><dt>${L("Subtotal")}</dt><dd>${money(sub)}</dd><dt>${L("Shipping")}</dt><dd>${money(ship)}</dd>
-      <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(used / 100)}</dd>${gift ? `<dt>${L("Store credit")}</dt><dd>−${money(gift)}</dd>` : ""}</dl>
+      <dt>${L("Credits")}</dt><dd>${used ? "−" : ""}${money(credVal(used, inv0))}</dd>${gift ? `<dt>${L("Store credit")}</dt><dd>−${money(gift)}</dd>` : ""}</dl>
       ${used > cr ? `<span class="sub span2 owarn" role="status">${esc(L("That is more than the {0} credits PixxelSpool knows of. Compare your credits with the Bambu Lab shop once.", cr.toLocaleString(NUMLOC())))}</span>` : ""}
       <span class="span2 ocrcmp"><button type="button" class="small${used > cr ? " primary" : ""}" data-ocrcmp>${L("Compare with Bambu Lab")}</button></span>`;
     // more credits typed in than PixxelSpool knows of: the tile itself turns orange right away, not only the note below
@@ -260,7 +260,7 @@ function orderDialog(ed = null) {
   let costsWas = null;       // shipping and credits used before an invoice filled them in
   const dropInvoice = () => {
     if (costsWas) { [$("#oShip").value, $("#oUsed").value] = costsWas; costsWas = null; }
-    invTok = ""; invPaid = null; extras = []; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has");
+    invTok = ""; invPaid = inv0 = null; extras = []; invMsg(""); wrap.querySelector(".ordinv").classList.remove("has");
     wrap.querySelectorAll(".oinvtag").forEach((x) => x.remove()); wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit(); unfill();
     if ($("#oEarn").dataset.rate) { delete $("#oEarn").dataset.rate; $("#oEarn").value = "0"; $("#oEarn").closest(".kpi").classList.remove("est"); }
     sum();
@@ -286,7 +286,7 @@ function orderDialog(ed = null) {
     if (wrap._gone) return;      // closed meanwhile: the fields may be those of the next window
     if (d.same) return noInvoice(L("This invoice belongs to your order of {0} already.", dateShort(d.same.date)));
     if (!d.items.length) return noInvoice(L("There is no filament of the catalog on this invoice."));
-    invTok = d.token; invPaid = paid; extras = d.unknown || [];
+    invTok = d.token; invPaid = paid; inv0 = d.invoice || null; extras = d.unknown || [];
     wrap.querySelectorAll("[data-frominv]").forEach((x) => x.remove()); unsplit(); unfill();     // a second invoice replaces the first
     const ul = wrap.querySelector("#oItems"), seen = new Set();
     for (const it of d.items) {

@@ -14,11 +14,28 @@ CREDITS_GUESS_DAYS = 21     # an imported order older than this: its credits are
 CREDITS_PER_UNIT = 100      # Bambu Lab: 100 credits = 1 € (or 1 unit of the shop currency)
 
 
+def value(credits, inv: Optional[dict]) -> float:
+    """What credits are worth in the own currency. inv: the invoice they are on; one in another currency (invoice.exchanged) has
+    its rate, there 100 credits are 1 unit of that currency."""
+    return int(credits or 0) / CREDITS_PER_UNIT * _rate(inv)
+
+
+def count(money: float, inv: Optional[dict]) -> int:
+    """The other way round: how many credits are this much of the own currency."""
+    return int(round(money * CREDITS_PER_UNIT / _rate(inv)))
+
+
+def _rate(inv: Optional[dict]) -> float:
+    x = inv.get("exchange") if isinstance(inv, dict) else None
+    rate = x.get("rate") if isinstance(x, dict) else None
+    return float(rate) if isinstance(rate, (int, float)) and rate > 0 else 1.0
+
+
 def money_off(o: dict) -> float:
     """What an order took off its total besides discounts: the credits used (as money) and a store credit or gift card
     redeemed ("gift", money: a referral bonus, a gift card). Both lower the price of each spool; only the credits are
     Bambu Lab points and change the credits balance."""
-    return int(o.get("credits_used") or 0) / CREDITS_PER_UNIT + float(o.get("gift") or 0)
+    return value(o.get("credits_used"), o.get("invoice")) + float(o.get("gift") or 0)
 
 
 def due(sub: float, extra: float) -> float:

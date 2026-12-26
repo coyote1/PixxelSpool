@@ -62,7 +62,21 @@ code, d = read(B)
 ok("the last rate as a hint", d["foreign"].get("about") == round(45 * 77.77 / 72.46, 2) and "paid" not in d["foreign"], d["foreign"])
 for paid in (40.5, 48.6, 7200):
     code, d = read(B, paid=paid)
-    ok(f"shipping and credits, {paid} paid: adds up", abs(sum(i["total"] for i in d["items"]) + d["shipping"] - d["credits_used"] / 100 - paid) < 0.006 and d["credits_used"] == 500, d)
+    ok(f"shipping and credits, {paid} paid: adds up", abs(sum(i["total"] for i in d["items"]) + d["shipping"] - 5 * d["invoice"]["exchange"]["rate"] - paid) < 0.006 and d["credits_used"] == 500, d)
+    ok(f"shipping, {paid} paid: what the invoice says", abs(d["shipping"] - 10 * paid / 45) < 0.03, d)
+
+# credits redeemed and no shipping: none may come out of it, and the number of credits stays right
+for goods, cred, paid in ((200, 50, 34.5), (200, 50, 3.1), (20, 5, 15.08), (20, 5, 30000)):
+    code, d = read(pdf("CR1", [fil(0, 1, goods)], goods - cred, credit=cred), paid=paid)
+    got = d["items"][0]["total"]
+    ok(f"{cred} of {goods} with credits, {paid} paid", d["shipping"] == 0 and d["credits_used"] == cred * 100 and abs(got - goods * paid / (goods - cred)) < 0.02, d)
+code, d = read(pdf("CR2", [fil(0, 1, 200)], 150, credit=50), paid=34.5)
+r = c.post("/api/orders", json={"items": [{"id": i["id"], "qty": i["qty"], "total": i["total"], "refill": False} for i in d["items"]], "shipping": d["shipping"],
+                                "credits_used": d["credits_used"], "invoice": d["token"], "paid": 34.5})
+o = r.json()["order"]
+ok("the order comes to what was paid", abs(o["total"] - 34.5) < 0.011 and abs(o["items"][0]["paid"] - 34.5) < 0.011, o)
+r = c.request("PATCH", "/api/orders/" + o["id"], json={"shipping": 1})
+ok("changed later: still the worth of the credits", abs(order(o["id"])["total"] - 35.5) < 0.011, [r.text[:200], order(o["id"])])
 
 # recording an order with it
 code, d = read(B, order="draft", paid=48.6)
