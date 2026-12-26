@@ -9,7 +9,7 @@ import re
 import ssl
 from typing import Optional
 
-from . import bambu, zips
+from . import bambu, printercerts, zips
 
 
 LIST_MAX = 20 * 1024 * 1024      # bytes of one list of files (more than 100000 names)
@@ -56,6 +56,7 @@ def _ftp(cfg: dict):
     f.connect(cfg["ip"], 990)
     f.login(bambu.USER, cfg["code"])
     f.prot_p()
+    printercerts.note(cfg, 990, lambda: f.sock)
     return f
 
 

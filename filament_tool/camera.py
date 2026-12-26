@@ -22,7 +22,7 @@ import time
 from fractions import Fraction
 from typing import Callable, Optional
 
-from . import bambu
+from . import bambu, printercerts
 
 log = logging.getLogger(__name__)
 
@@ -223,6 +223,7 @@ class Camera:
                     self._new.notify_all()
                 if self.status != "on":
                     self._set("on")
+                    printercerts.note(cfg, JPEG_PORT, lambda: s)
         finally:
             s.close()
 

@@ -24,7 +24,7 @@ import threading
 import time
 from typing import Callable, Optional
 
-from . import db, jsonfile
+from . import db, jsonfile, printercerts
 
 log = logging.getLogger("bambu")
 CONFIG = db.DATA_DIR / "bambu.json"
@@ -2077,6 +2077,7 @@ class BambuThread(threading.Thread):
             c.publish(f"device/{serial}/request", json.dumps(PUSHALL))
             c.publish(f"device/{serial}/request", json.dumps(VERSION))
             connected.set()
+            printercerts.note(cfg, PORT, lambda: c.socket())
 
         def on_disconnect(*_a):
             lost.set()

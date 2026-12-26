@@ -5205,5 +5205,12 @@
  "Converted: {0} = {1}": "Umgerechnet: {0} = {1}",
  "Invoice in {0}": "Rechnung in {0}",
  "How much was {0} in {1}? Your bank or card statement says it. All prices are converted with it.": "Wie viel waren {0} in {1}? Das steht auf deinem Konto- oder Kartenauszug. Damit werden alle Preise umgerechnet.",
- "This invoice is in another currency. Reload the page and choose it again.": "Diese Rechnung ist in einer anderen Währung. Lade die Seite neu und wähle sie noch einmal aus."
+ "This invoice is in another currency. Reload the page and choose it again.": "Diese Rechnung ist in einer anderen Währung. Lade die Seite neu und wähle sie noch einmal aus.",
+ "The certificate of the server has changed": "Das Zertifikat des Servers hat sich geändert",
+ "The certificate of the server is no longer valid": "Das Zertifikat des Servers ist nicht mehr gültig",
+ "The server uses another certificate for the upload": "Der Server nutzt beim Hochladen ein anderes Zertifikat",
+ "Trust the new certificate": "Neuem Zertifikat vertrauen",
+ "Trust the new certificate?": "Neuem Zertifikat vertrauen?",
+ "Trust": "Vertrauen",
+ "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Vertrau ihm nur, wenn du am Server etwas geändert hast, z. B. ein Update. Sonst könnte ein anderes Gerät an seiner Stelle antworten."
 }

@@ -81,6 +81,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- Sicherung per FTPS: PixxelSpool merkt sich den Server. Antwortet ein anderer, bekommt er weder Kennwort noch Sicherung, und du wirst gefragt.
 - Rechnungen und Belege in einer anderen Währung als deiner: PixxelSpool fragt, was abgebucht wurde, und rechnet damit alle Preise um. Bisher wurden die Zahlen einfach übernommen. Die Bestellung merkt sich den ursprünglichen Betrag.
 - Geplanter Druck, während das Laser- oder Schneidmodul am Druckkopf sitzt (H2-Serie): Er wartet, bis du das Modul abnimmst und die Druckplatte als leer bestätigst.
 - Rollen von Hand verschieben: Wird eine Rolle inzwischen auf einem anderen Gerät bewegt, entfällt der geplante Tausch mit ihr, und PixxelSpool sagt es. Bisher konnte die andere Rolle in der Reserve landen.

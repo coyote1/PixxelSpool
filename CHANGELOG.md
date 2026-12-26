@@ -81,6 +81,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A printer that is switched off** is “Not reachable” now instead of an error: with the time it was last seen, two hints on what to check and a button “Connect again”.
 
 ### Fixed
+- Network backup over FTPS: PixxelSpool remembers the server. If another one answers, it gets neither the password nor the backup, and you are asked.
 - Invoices and receipts in another currency than yours: PixxelSpool asks what was charged to your account and converts every price with it. Until now the numbers were taken over as they were. The order remembers the original amount.
 - Planned print with the laser or cutting module on the toolhead (H2 series): it waits until you take the module off and confirm that the build plate is empty.
 - Moving spools by hand: when a spool is moved on another device meanwhile, a planned swap with it is dropped and you are told. Before, the other spool could end up in the reserve.

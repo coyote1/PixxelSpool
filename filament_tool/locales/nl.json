@@ -5205,5 +5205,12 @@
  "Converted: {0} = {1}": "Omgerekend: {0} = {1}",
  "Invoice in {0}": "Factuur in {0}",
  "How much was {0} in {1}? Your bank or card statement says it. All prices are converted with it.": "Hoeveel was {0} in {1}? Dat staat op je bank- of kaartafschrift. Daarmee worden alle prijzen omgerekend.",
- "This invoice is in another currency. Reload the page and choose it again.": "Deze factuur is in een andere valuta. Laad de pagina opnieuw en kies de factuur nog een keer."
+ "This invoice is in another currency. Reload the page and choose it again.": "Deze factuur is in een andere valuta. Laad de pagina opnieuw en kies de factuur nog een keer.",
+ "The certificate of the server has changed": "Het certificaat van de server is veranderd",
+ "The certificate of the server is no longer valid": "Het certificaat van de server is niet meer geldig",
+ "The server uses another certificate for the upload": "De server gebruikt bij het uploaden een ander certificaat",
+ "Trust the new certificate": "Nieuw certificaat vertrouwen",
+ "Trust the new certificate?": "Nieuw certificaat vertrouwen?",
+ "Trust": "Vertrouwen",
+ "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Vertrouw het alleen als je iets aan de server hebt veranderd, bijv. een update. Anders kan een ander apparaat in zijn plaats antwoorden."
 }
