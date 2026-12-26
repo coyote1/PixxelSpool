@@ -113,9 +113,9 @@ def _plan(conn, qid: int, payload: dict, prs: list, marks: dict) -> None:
     if pid not in printqueue.plan([{**e, "meta": archive.meta(e["sha"]), "printer": None}], prs)["entries"][qid]["fits"]:
         raise ValueError("Sliced for another printer model")
     # asked false: the question was left out ("Don't show again"), which only holds while nothing was printed since the last yes
-    now = marks.get(pid)
-    clear = payload.get("clear") is True and (payload.get("asked") is not False or bool(now) and (
-        planned.said_empty(pid) or e["printer"] == pid and e["clear"] == now))
+    # own: the yes given for this entry still stands, also on a printer that names no last print
+    own = e["printer"] == pid and e["clear"] is not None and e["clear"] == marks.get(pid) and not planned._unseen(pid, e["seen"], time.time())
+    clear = payload.get("clear") is True and (payload.get("asked") is not False or own or planned.said_empty(pid))
     printqueue.plan_at(conn, qid, payload["start_at"], pid, marks.get(pid) if clear else None,
                        payload.get("dry"))
 
