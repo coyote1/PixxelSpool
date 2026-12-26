@@ -1186,7 +1186,7 @@ def calib_steps(p: dict, printer: str) -> list:
 def heat_max(printer: str) -> dict:
     """How hot the heaters of this model may be set, after Bambu Lab's data sheets; a model not listed: as the H2 series."""
     return {"nozzle": {"X1E": 320}.get(printer, 300 if printer in ("X1 Carbon", "X1", "P1P", "P1S", "A1", "A1 mini") else 350),
-            "bed": {"A1 mini": 80, "A1": 100, "P1P": 100, "P1S": 100}.get(printer, 120), "chamber": 65}
+            "bed": {"A1 mini": 80, "A1": 100, "P1P": 100, "P1S": 100}.get(printer, 120), "chamber": 60 if printer == "X1E" else 65}
 
 
 # printers without an enclosure, and the ones whose AMS is an AMS lite
