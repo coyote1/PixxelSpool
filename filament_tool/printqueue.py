@@ -35,8 +35,9 @@ TABLE = """CREATE TABLE IF NOT EXISTS queue (
     seen REAL,
     hold TEXT
 )"""
-# a planned print on its way to its printer (planned.py): its time is used up and what comes of it not known yet. Kept here so
-# that a restart in this moment does not lose it without a word. data: {e: the entry, sent: see planned.sending}
+# a print on its way to its printer (planned.py): what comes of it is not known yet, and the time of a planned one is used up.
+# Kept here so that a restart in this moment does not lose it without a word, and nothing else starts there meanwhile.
+# data: {e: the planned entry, None: started by hand, sent: see planned.sending}
 TRY = "CREATE TABLE IF NOT EXISTS queue_try (printer TEXT PRIMARY KEY, data TEXT NOT NULL)"
 PLAN_DAYS = 14           # so far ahead a print can be planned
 MAX_ENTRIES, MAX_COPIES = 200, 99
@@ -211,7 +212,7 @@ def set_hold(conn: sqlite3.Connection, e: dict, hold: dict) -> None:
 
 
 def set_try(conn: sqlite3.Connection, printer: str, data: Optional[dict]) -> None:
-    """The planned print on its way to this printer, None: it is known what came of it."""
+    """The print on its way to this printer, None: it is known what came of it."""
     ensure(conn)
     if data is None:
         conn.execute("DELETE FROM queue_try WHERE printer = ?", (printer,))
@@ -237,6 +238,7 @@ def watched(conn: sqlite3.Connection, printer: str, now: float) -> None:
 def printer_gone(conn: sqlite3.Connection, printer: str) -> None:
     ensure(conn)
     conn.execute("UPDATE queue SET printer = NULL, start_at = NULL, clear = NULL, dry_h = NULL, dry_st = NULL, hold = NULL WHERE printer = ?", (printer,))
+    set_try(conn, printer, None)
 
 
 def planned(conn: sqlite3.Connection) -> list:
@@ -263,6 +265,9 @@ def order(conn: sqlite3.Connection, ids: list) -> None:
 def remove(conn: sqlite3.Connection, qid: int) -> None:
     ensure(conn)
     conn.execute("DELETE FROM queue WHERE id = ?", (qid,))
+    for pid, d in tries(conn).items():      # removed while its print starts: a restart does not bring it back either
+        if ((d.get("sent") or {}).get("row") or {}).get("id") == qid:
+            set_try(conn, pid, {**d, "sent": {**d["sent"], "row": None}})
 
 
 def started(conn: sqlite3.Connection, qid, sha: str, plate: int, printer: str = "") -> Optional[dict]:
