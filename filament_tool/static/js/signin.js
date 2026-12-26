@@ -45,7 +45,7 @@ async function pkGet(o) {
 async function jpost(url, body) {   // fetch without the sign-in handling of api() (used on the sign-in screen)
   const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body || {}) });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(tr(d.error || r.statusText));
+  if (!r.ok) throw new Error(failText(r, d));
   return d;
 }
 function pkDeviceName() {   // a first guess for the passkey's name, the user can change it
@@ -116,7 +116,7 @@ function showLogin(recover = false) {
       const body = recover ? { code: $("#lgcode").value, password: $("#lgpw").value } : { password: $("#lgpw").value, remember: $("#lgkeep")?.checked !== false };
       const r = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
       const d = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(tr(d.error || r.statusText));
+      if (!r.ok) throw new Error(failText(r, d));
       if (recover && d.code) await showRecoveryCode(d.code);
       location.reload();
     } catch (err) {      // the card shakes its head, as at the lock screen

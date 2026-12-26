@@ -137,7 +137,7 @@ async function invRead(file, order = "") {
   const res = await fetch(`api/invoice/read${order ? "?order=" + encodeURIComponent(order) : ""}`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
   const d = await res.json().catch(() => ({}));
   if (res.status === 401 && d.login) { showLogin(); return new Promise(() => {}); }
-  if (!res.ok) { const err = new Error(tr(d.error || d.detail || res.statusText)); err.unreadable = INV_UNREADABLE.has(d.error || d.detail); err.buf = buf; throw err; }
+  if (!res.ok) { const err = new Error(failText(res, d)); err.unreadable = INV_UNREADABLE.has(d.error || d.detail); err.buf = buf; throw err; }
   return d;
 }
 // a PDF that is no invoice PixxelSpool can read: it can still go with an order, as an unread invoice
@@ -147,7 +147,7 @@ const INV_UNREADABLE = new Set(["This invoice is not from the Bambu Lab store. P
 async function invoiceAttachUnread(order, buf) {
   const res = await fetch(`api/orders/${encodeURIComponent(order)}/invoice`, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf });
   const d = await res.json().catch(() => ({}));
-  if (!res.ok) { toast(tr(d.error || d.detail || res.statusText)); return false; }
+  if (!res.ok) { toast(failText(res, d)); return false; }
   toast(L("PDF attached to the order"));
   return true;
 }
