@@ -69,4 +69,19 @@ t, sent = printer("H2C", h2c())
 ok("the left nozzle", ctl(action="temp", part="nozzle", nozzle=1, value=200) == "" and sent[0]["print"]["extruder_index"] == 1, sent)
 ok("no such nozzle", ctl(action="temp", part="nozzle", nozzle=2, value=200) != "" and len(sent) == 1, sent)
 
+# ------------------------------------------------------------ messages about a module that are not only about its own jobs
+TEXTS = {"hms": {"0300950000010003": "Laser Module overheating", "0300D00000010003": "The cutting module cable has come loose; please check the cable connection."},
+         "err": {"050080C8": "Remove the cutting mat and install the build plate before continuing.",
+                 "050080C6": "Remove the build plate and install the cutting mat before continuing.",
+                 "05004039": "The current task does not allow the installation of the laser/cutting module, and the task has been halted.",
+                 "0500C032": "Laser/Cutting module connected to the toolhead. The drying process has been automatically stopped.",
+                 "0300804F": "The loading/unloading process is currently ongoing. Please stop the process or remove the laser/cutting module."}}
+hms._texts = lambda dev, lang: TEXTS
+shows = lambda err=0, h=(): [m["ecode"] for m in hms.decode(list(h), err, "31BTEST", "en")]
+for code in ("050080C8", "05004039", "0500C032", "0300804F"):
+    ok(f"shown: {TEXTS['err'][code]}", shows(int(code, 16)) == [code], shows(int(code, 16)))
+ok("overheating is shown", shows(h=[{"attr": 0x03009500, "code": 0x00010003}]) == ["0300950000010003"])
+ok("what a cutting job asks stays out", shows(0x050080C6, [{"attr": 0x0300D000, "code": 0x00010003}]) == [])
+(db.DATA_DIR / "hms-31B-actions.json").write_text(json.dumps({"050080C8": [2, 5]}))
+ok("and it can be answered", hms.answers(0x050080C8, "31BTEST", "pause") == [2, 5], hms.answers(0x050080C8, "31BTEST", "pause"))
 done()
