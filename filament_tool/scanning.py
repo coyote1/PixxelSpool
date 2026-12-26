@@ -261,7 +261,8 @@ def batch_discard(conn: sqlite3.Connection, items: list) -> dict:
     """Undo a stored list ("Discard the scans", before anything was put away) as if it was never scanned. items:
     batch_commit's results. New spools are deleted, spools of the stock linked now lose the tag again, spools stored
     again are empty again. Only spools that still carry the scanned tag (changed meanwhile: left as they are)."""
-    out = {"deleted": 0, "unlinked": 0, "emptied": 0}
+    from . import orderbook
+    out, gone = {"deleted": 0, "unlinked": 0, "emptied": 0}, []
     for x in items:
         sp, b = x.get("spool") or {}, x.get("before")
         row = conn.execute("SELECT * FROM spools WHERE id = ?", (sp.get("id"),)).fetchone()
@@ -269,6 +270,7 @@ def batch_discard(conn: sqlite3.Connection, items: list) -> dict:
             continue
         if x.get("action") == "new":
             actions.delete_spool(conn, row["id"])
+            gone.append(row)
             out["deleted"] += 1
         elif x.get("action") == "linked" and b:
             conn.execute("UPDATE spools SET " + ", ".join(f"{k} = ?" for k in _TAG_FIELDS) + ", updated_at = datetime('now','localtime') "
@@ -287,6 +289,8 @@ def batch_discard(conn: sqlite3.Connection, items: list) -> dict:
         if x.get("locked"):     # a storage where every slot keeps its color: this one had none before
             conn.execute("DELETE FROM slot_locks WHERE auto = 1 AND product_id = ? AND (cabinet, row, pos) IN "
                          "(SELECT cabinet, row, pos FROM slots WHERE id = ? AND kind = 'cabinet')", (row["product_id"], sp.get("slot_id")))
+    if gone:
+        orderbook.not_come(conn, gone)
     return out
 
 

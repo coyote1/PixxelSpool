@@ -138,6 +138,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Kosten und Preise:** Belege mit Nettopreisen stimmen auf den Cent, ein früh abgebrochener Druck hat wieder Kosten, und nach einer geschenkten Rolle wird nicht mehr 0 als Preis vorgeschlagen.
 - **Dieselbe Farbe zweimal in einer Bestellung** (als Spule und als Refill, oder eine davon gratis): Die Einkaufsliste wartet jetzt auf alle Rollen.
 - **Bestellung mit derselben Farbe als Spule und als Refill:** Nach dem Bearbeiten stimmen die Preise der Rollen wieder mit dem überein, was du bezahlt hast.
+- **Scans verwerfen** nach einer vollständigen Lieferung: Die Rollen sind wieder unterwegs und bekommen beim nächsten Scannen ihren Preis und ihre Bestellung.
 - **Bestellungen über zehn Millionen** (Rupiah, Dong, Won) behalten ihre Summe.
 - **Strompreis mit drei Nachkommastellen** (etwa 2,345) wird richtig übernommen.
 - **Einkaufsliste:** Beim Teilen zählt mit, was bis zum Mindestbestand fehlt.
