@@ -187,7 +187,7 @@
   });
 
   // ---- taps and keys
-  document.addEventListener("click", async (e) => {
+  document.addEventListener("click", (e) => {
     const t = e.target, b = t.closest("[data-strip]"), sp = t.closest("[data-scspool]");
     if (t.closest("[data-stripfold]")) { const open = X.open(); setPref("sideOpen", open ? "0" : "1"); return open ? X.fold() : X.unfold(); }
     if (b) {
@@ -204,7 +204,7 @@
       if (!e.detail) (X.phone() ? one("[data-scfull]", el.parts) || one(".scx", el.parts) : one(".pcard.open :is(button, [tabindex='0'])", $("#printer")))?.focus({ preventScroll: true });
       return;
     }
-    if (sp) { try { showSpool(await api(`api/spools/${sp.dataset.scspool}`)); } catch (err) { toast(tr(err.message)); } return; }
+    if (sp) return openSpool(sp.dataset.scspool);
     // beside the card: another spool on the shelf opens at once, everything else closes it
     if (t === el.dim) {
       el.dim.style.pointerEvents = "none"; const below = document.elementFromPoint(e.clientX, e.clientY)?.closest(".slot:not(.free)"); el.dim.style.pointerEvents = "";
