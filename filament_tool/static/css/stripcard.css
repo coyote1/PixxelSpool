@@ -16,7 +16,7 @@
 #stripcard .scx { width: 32px; height: 32px; padding: 0; border-radius: 50%; background: var(--srfill); display: grid; place-items: center; align-self: flex-start; flex: none; transition: transform var(--spring-snap); position: relative; }
 #stripcard .scx::after { content: ""; position: absolute; inset: -6px; }      /* 44 px for the finger */
 .scx svg { width: 11px; height: 11px; stroke: var(--quiet); stroke-width: 2.6; stroke-linecap: round; fill: none; } #stripcard .scx:active { transform: scale(.86); }
-#stripcard .scx.own { position: absolute; z-index: 5; right: 16px; top: 22px; }
+#stripcard .scx.own { position: absolute; z-index: 5; right: 16px; top: 22px; background: linear-gradient(var(--srfill), var(--srfill)), var(--card); }      /* the card scrolls below it */
 /* messages and the running print */
 #stripcard .scmsg { display: flex; gap: 9px; align-items: flex-start; width: 100%; margin: 14px 0 0; padding: 10px 12px; border-radius: 16px; text-align: left; font-size: 13.5px; line-height: 1.35; background: color-mix(in srgb, var(--mc, var(--quiet)) 13%, transparent); }
 #stripcard .scmsg + .scmsg { margin-top: 6px; } #stripcard .scmsg.warn { --mc: var(--warn); } #stripcard .scmsg.bad { --mc: var(--bad); }

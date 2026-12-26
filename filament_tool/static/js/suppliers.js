@@ -521,7 +521,7 @@ async function partDialog(p) {
 // complaints about an order: a defective spool, a wrong or missing item, a damaged parcel
 let CLAIMS = [];
 const CLAIM_REASONS = [["defect", "Defective"], ["wrong", "Wrong item"], ["missing", "Missing"], ["damaged", "Damaged in transit"], ["other", "Other"]];
-const CLAIM_STATES = [["open", "Open"], ["replacement", "Replacement on the way"], ["refund", "Refunded"], ["done", "Settled"], ["rejected", "Rejected"]];
+const CLAIM_STATES = [["open", "Still open"], ["replacement", "Replacement on the way"], ["refund", "Refunded"], ["done", "Settled"], ["rejected", "Rejected"]];
 const claimOpen = (c) => c.status === "open" || c.status === "replacement";
 const claimState = (c) => L((CLAIM_STATES.find((x) => x[0] === c.status) || CLAIM_STATES[0])[1]);
 const claimWhat = (c) => [...(c.items || []).map((i) => (i.qty > 1 ? i.qty + "× " : "") + i.name), c.what || ""].filter(Boolean).join(", ");

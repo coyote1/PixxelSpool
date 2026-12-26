@@ -71,6 +71,7 @@
 .printer .ptiles .dtile:nth-child(3n)[data-tip]::after { left: auto !important; right: 0; }
 @container (max-width: 400px) { .ptiles .nwmore { display: none; } }
 @container (max-width: 300px) { .printer .ptiles:has(> :nth-child(3)) .dtile { padding: 9px 8px; } .printer .ptiles .dtile > b { font-size: 15px; } .printer .ptiles .dtile > b small { font-size: 11px; } }
+@container (max-width: 260px) { .printer .ptiles:has(> :nth-child(3)) .dtile { padding-inline: 6px; } }      /* "220°/220°" fits */
 .pgroup { margin: 0 0 10px; border-radius: 14px; overflow: hidden; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .pgroup > * + * { border-top: .5px solid var(--line) !important; }
 .pgroup .pgrow, .pgroup .pctlmore, .printer .pgroup details.dfold > summary { display: flex; align-items: center; gap: 10px; box-sizing: border-box; width: 100%; min-height: 44px; margin: 0; padding: 4px 12px; font-size: 14px; font-weight: 600; }
