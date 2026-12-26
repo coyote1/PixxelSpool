@@ -773,7 +773,7 @@ document.addEventListener("drop", (e) => {
 });
 // touch screens: hold a spool for a moment, then drag it onto its new slot (tapping spool, then slot works as well)
 {
-  let tid = null, fid = null, timer = null, x0 = 0, y0 = 0, ey = 0, ghost = null, src = null, eatClick = 0;
+  let tid = null, fid = null, timer = null, x0 = 0, y0 = 0, ey = 0, ghost = null, src = null, eatClick = 0, eatX = 0, eatY = 0;
   const target = (x, y) => document.elementFromPoint(x, y)?.closest?.(".slot[data-slot], .shelf[data-slot]");
   const roll = () => {      // near the upper or lower edge the page scrolls along, as with the mouse
     if (!ghost) return;
@@ -812,13 +812,13 @@ document.addEventListener("drop", (e) => {
     if (tid == null) return;
     if (!ghost) { stop(); return; }           // a short tap: the tap flow (select, then slot) takes it
     const t1 = [...e.changedTouches].find((x) => x.identifier === fid), id = tid; if (!t1) return;      // another finger
-    stop(); eatClick = Date.now();
+    stop(); eatClick = Date.now(); eatX = t1.clientX; eatY = t1.clientY;
     const t = target(t1.clientX, t1.clientY);
     if (t && +t.dataset.spool !== id) sortDropOn(t, id);
   });
   document.addEventListener("touchcancel", () => tid != null && stop());
-  // the click that follows a drag must not also select the spool
-  document.addEventListener("click", (e) => { if (Date.now() - eatClick < 500) { e.stopPropagation(); e.preventDefault(); eatClick = 0; } }, true);
+  // the click that follows a drag must not also select the spool; a quick tap elsewhere ("Discard") counts
+  document.addEventListener("click", (e) => { if (Date.now() - eatClick < 500 && Math.hypot(e.clientX - eatX, e.clientY - eatY) < 24) { e.stopPropagation(); e.preventDefault(); eatClick = 0; } }, true);
 }
 // "Move": a spool dragged (mouse) or tapped and then its new slot tapped (touch) goes there; a spool there swaps
 async function sortDropOn(t, id) {
