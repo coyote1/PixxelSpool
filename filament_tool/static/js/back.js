@@ -5,9 +5,12 @@
 const backSteps = (() => {
   let at = history.state?.pxWin || 0, busy = false;      // after a reload the steps are still there
   const open = () => [...document.querySelectorAll(".dlgwrap, .spage, .swzoom")].filter((w) => !w._gone).length
-    + (document.body.classList.contains("navopen") || tour || wiz.open && wiz.again ? 1 : 0) + (strip.want || panel ? 1 : 0);
+    + (document.body.classList.contains("navopen") || tour || wiz.open && wiz.again ? 1 : 0) + (strip.want || panel ? 1 : 0)
+    + (document.querySelector("#bell")?.classList.contains("open") ? 1 : 0);
   function sync() {
     if (document.body.classList.contains("booting") || wiz.open && !wiz.again && !document.querySelector(".dlgwrap")) return;
+    // a step put in without a tap is skipped by the browser on the way back, and with it the page: wait for the next tap
+    if (navigator.userActivation && !navigator.userActivation.isActive) return;
     for (const n = open(); at < n;) history.pushState({ ...history.state, pxWin: ++at }, "");
   }
   addEventListener("popstate", (e) => {
@@ -21,6 +24,6 @@ const backSteps = (() => {
   });
   // layers come and go in the body itself, or by a class on it; the column is drawn after a click
   new MutationObserver(sync).observe(document.body, { childList: true, attributes: true, attributeFilter: ["class"] });
-  document.addEventListener("click", () => setTimeout(sync, 60));
+  document.addEventListener("click", () => setTimeout(sync, 60), true);
   return { sync, at: () => at };
 })();

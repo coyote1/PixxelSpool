@@ -44,8 +44,8 @@ h2 { font-size: 15px; font-weight: 650; color: var(--quiet); margin: 24px 0 8px;
 .search input { width: 100%; font-size: 16px; padding: 8px 12px; border-radius: 8px;
                 border: 1px solid var(--line); background: var(--bg); color: var(--ink); }
 #results { position: absolute; left: 0; right: 0; top: 42px; margin: 0; padding: 4px; list-style: none;
-           background: var(--card); border: 1px solid var(--line); border-radius: 8px; max-height: 60vh;
-           overflow: auto; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
+           background: var(--card); border: 1px solid var(--line); border-radius: 8px; max-height: min(60vh, calc(var(--vvh, 100vh) - var(--sa-top, 0px) - 72px));
+           overflow: auto; overscroll-behavior: contain; box-shadow: 0 8px 24px rgba(0,0,0,.15); }
 #results li { display: flex; gap: 10px; align-items: center; padding: 8px; border-radius: 12px; cursor: pointer; }
 #results li:hover { background: var(--empty); }
 #results .loc { flex: none; margin-left: auto; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }

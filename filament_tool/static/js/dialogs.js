@@ -183,7 +183,9 @@ function winFrame(cls, html, o = {}) {
   const release = winOpen(wrap, w.box, { ...o, esc: o.esc || (() => w.close()) });
   // while it fades out it takes no more taps: the second one of a double tap would save or print once more
   wrap.addEventListener("click", (e) => { if (wrap._gone) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
-  wrap.addEventListener("click", (e) => { if (e.target === wrap ? !w.keep?.() : e.target.closest("[data-ox], [data-dc]")) w.close(); });
+  // a press that began in the window (text marked with the mouse) and ends beside it is no tap beside it
+  let press = null; wrap.addEventListener("pointerdown", (e) => { press = e.target; }, true);
+  wrap.addEventListener("click", (e) => { if (e.target === wrap ? press === wrap && !w.keep?.() : e.target.closest("[data-ox], [data-dc]")) w.close(); });
   return w;
 }
 // all of them, before going on to another page (the top one first)
@@ -229,20 +231,26 @@ function ask(text, o = {}) {
 }
 const askConfirm = (text, o) => ask(text, o);
 // phones: the keyboard lies over the page and over what stands at its bottom, so a window ends above it (css/sheets.css).
-// Measured at the window itself: --kb is what the keyboard covers of it, --seeh the height that is left
+// Measured at the window itself: --kb is what the keyboard covers of it, --seeh the height that is left. From iOS 26 on the bar
+// with the arrows and the check mark floats over the page, above the keyboard, and Safari does not count it: --typebar
+const KEYBAR = window.CSS?.supports?.("-webkit-touch-callout", "none") && CSS.supports("animation-timeline", "scroll()") ? 64 : 0;
 (function winKeys() {
   const v = window.visualViewport, root = document.documentElement; let raf = 0;
   if (!v || !matchMedia("(pointer: coarse)").matches) return;
   const set = () => {
     raf = 0;
     const wrap = winTop(), at = document.activeElement, box = wrap?.querySelector?.(":scope > .dlg");
-    const kb = box && Math.abs(v.scale - 1) < .01 ? Math.round(wrap.getBoundingClientRect().bottom - v.offsetTop - v.height) : 0;
-    if (kb < 120) { root.style.removeProperty("--kb"); root.style.removeProperty("--seeh"); return; }
-    root.style.setProperty("--kb", `${kb}px`); root.style.setProperty("--seeh", `${Math.round(v.height)}px`);
+    // Safari may have moved the page up for the field already: then nothing of the window is covered, but it is still too tall
+    const full = box && v.height > 0 && Math.abs(v.scale - 1) < .01 ? wrap.offsetHeight : 0;
+    root.classList.toggle("kbtight", full - v.height >= 120 && v.height < 240);
+    if (full - v.height < 120) { for (const x of ["--kb", "--seeh", "--typebar"]) root.style.removeProperty(x); return; }
+    root.style.setProperty("--kb", `${Math.max(0, Math.round(full - v.offsetTop - v.height))}px`); root.style.setProperty("--seeh", `${Math.round(v.height)}px`);
+    root.style.setProperty("--typebar", `${KEYBAR}px`);
     if (!winField(at) || !box.contains(at)) return;
     // the field: not under the title and not under the buttons that stay in sight
-    const r = at.getBoundingClientRect(), b = box.getBoundingClientRect(), foot = box.querySelector(":scope > .actions")?.offsetHeight || 0,
-      head = box.querySelector(":scope > :is(h3, .dhead, .cshead), :scope > .tool > h3:first-child")?.offsetHeight || 0;
+    const r = at.getBoundingClientRect(), b = box.getBoundingClientRect(), stuck = (q) => { const x = box.querySelector(q); return x && getComputedStyle(x).position === "sticky" ? x.offsetHeight : 0; },
+      foot = Math.max(innerWidth > 700 ? 0 : KEYBAR, stuck(":scope > .actions, #manualtool > .actions, #bbForm > .actions")),
+      head = stuck(":scope > :is(h3, .dhead, .cshead), :scope > .tool > h3:first-child");
     const low = r.bottom + 12 - (b.bottom - foot), high = b.top + head + 4 - r.top;
     if (low > 0) box.scrollTop += Math.min(low, Math.max(0, -high)); else if (high > 0) box.scrollTop -= high;
   };
@@ -262,7 +270,7 @@ const askConfirm = (text, o) => ask(text, o);
   };
   document.addEventListener("touchstart", (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
   document.addEventListener("touchmove", (e) => {
-    if (e.touches.length > 1) return;
+    if (e.touches.length > 1 || (window.visualViewport?.scale || 1) > 1.01) return;      // zoomed in with two fingers: every way is free
     const t = e.target, b = document.body.classList;
     if (t.closest?.("#tabbar")) return e.preventDefault();   // a swipe on the tab bar scrolled the page behind it
     const box = t.closest?.(".dlgwrap, .swzoom, #wizard") || t.closest?.("#stripcard") || (b.contains("navopen") && t.closest?.("#nav, #navdim"));

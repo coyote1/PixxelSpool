@@ -61,6 +61,7 @@ body.wizopen > #stripcard { display: none; }
   .delivbar { transition: opacity .2s; } body.cardup .delivbar { opacity: 0; }      /* no second frame around the card */
   body:is(.picking, .delivwait) :is(#stripcard, #stripdim) { display: none; }      /* moving a spool: the card steps aside while a slot is picked */
   #stripcard { left: 12px; right: 12px; width: auto; bottom: var(--floor); z-index: 40; --cardh: calc(100dvh - var(--floor) - var(--sa-top, 0px) - 64px); }
+  @media (max-height: 480px) { #stripcard { bottom: 12px; z-index: 60; --cardh: calc(100dvh - var(--sa-top, 0px) - 24px); } }      /* narrow and low (a folded iPhone Duo on its side): over the bars, or nothing is left of it */
   #stripcard:not(.tall) { transition: bottom var(--spring-fly); }      /* the page scrolls to the opened spool and the bars shrink: the card sinks with them */
   .scin { padding-top: 24px; max-height: var(--cardh); } body.sheet #stripcard:not(.tall) .scin { max-height: min(62vh, var(--cardh)); }
   .scgrab { display: block; position: absolute; z-index: 4; left: 0; right: 0; top: 0; height: 22px; touch-action: none; cursor: grab; } .scgrab::after { content: ""; position: absolute; left: 50%; top: 8px; width: 36px; height: 5px; margin-left: -18px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 24%, transparent); }
@@ -72,4 +73,8 @@ body.wizopen > #stripcard { display: none; }
   /* all details: head and buttons of the card stay, the printer card stands between them */
   #stripcard .schost > #printer { display: block; margin: 14px 0 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   #stripcard #printer > .pcard:not(.open), #stripcard #printer .phead { display: none; } #stripcard #printer > .pcard { border: 0; box-shadow: none; background: none; border-radius: 0; margin: 0; padding: 0; } #stripcard .pinfo .pjobhead { padding-left: 0; }
+}
+/* a phone on its side with the bars of the browser: head and buttons would leave nothing for the content, the whole card scrolls */
+@media (min-width: 701px) and (max-height: 340px) {
+  #stripcard .scin { overflow: auto; overscroll-behavior: contain; scrollbar-width: none; } #stripcard .scin :is(.scmid, .schost) { flex: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
 }

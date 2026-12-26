@@ -74,6 +74,7 @@
   :root body header .tabs .navstatus { margin: 0 0 6px; padding: 2px 0 8px; }
   :root body .navdim { display: block !important; position: fixed; inset: 0; z-index: 29; background: rgba(0,0,0,.18); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); transition: opacity .25s ease-out; }
   :root body .navdim[hidden] { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .2s ease-in, visibility 0s linear .2s; }   /* closing: it clears up instead of being gone at once */
+  :root body header::after { content: ""; position: absolute; inset: 0 0 auto; height: 8px; z-index: 32; }      /* Safari colors its status bar by what lies at the top edge: not the dimming, its gray stayed after closing */
 }
 @media (max-width: 700px) and (prefers-reduced-motion: reduce) {
   :root body header .tabs, #tabbar .tabcap, #tabbar .tabcap > button { transition: opacity .15s !important; }

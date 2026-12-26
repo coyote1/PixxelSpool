@@ -216,6 +216,7 @@ function camZoom(box, img = box.querySelector("img")) {
   on("pointerdown", (e) => { if (e.target.closest(".camzoom") || e.button) return; at.set(e.pointerId, [e.clientX, e.clientY]); gap = 0; if (z > 1 || at.size > 1) box.setPointerCapture(e.pointerId); });
   on("pointermove", (e) => {
     const p = at.get(e.pointerId); if (!p) return;
+    if (e.pointerType === "mouse" && !e.buttons) { at.delete(e.pointerId); box.classList.remove("moving"); return; }      // let go outside the picture
     if (at.size === 1) { if (z > 1) { x += e.clientX - p[0]; y += e.clientY - p[1]; box.classList.add("moving"); show(); } at.set(e.pointerId, [e.clientX, e.clientY]); return; }
     at.set(e.pointerId, [e.clientX, e.clientY]);
     const [a, b] = [...at.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]);

@@ -161,7 +161,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .jog { position: relative; width: 216px; height: 216px; margin: 4px auto; border-radius: 50%; background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .jog::before { content: ""; position: absolute; inset: 46px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 5%, transparent); }
 .jog button { position: absolute; width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink); display: grid; place-items: center; }
-.jog button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+@media (hover: hover) { .jog button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); } }
 .jog button:disabled { opacity: .3; cursor: default; }
 .jog svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .jog .jt2 { top: 4px; left: 88px; } .jog .jt1 { top: 50px; left: 88px; } .jog .jb1 { bottom: 50px; left: 88px; } .jog .jb2 { bottom: 4px; left: 88px; }
@@ -195,7 +195,7 @@ button.slotctl.busy svg { animation: rereadspin 1s linear infinite; }
 .zcol .dlab { font-size: 11px; color: var(--quiet); margin-bottom: 2px; }
 .zcol button { width: 40px; height: 40px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ink);
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; }
-.zcol button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); }
+@media (hover: hover) { .zcol button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 10%, transparent); } }
 .zcol button:disabled { opacity: .3; cursor: default; }
 .zcol svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 .zcol small { font-size: 10px; color: var(--quiet); line-height: 1; }

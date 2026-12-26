@@ -132,6 +132,8 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Nachts bleibt das Handy still:** Luftfeuchte im Lager, „Trocknen empfohlen“, ein Update und eine fehlgeschlagene Sicherung melden sich morgens ab 8 Uhr statt um Mitternacht.
 - **Endet ein Druck, während der Drucker nicht erreichbar ist,** steht er mit der Zeit im Verlauf, zu der er fertig war.
 - **Umgezogen oder neue Adresse:** Neue Links auf Aufklebern bekommen die Adresse, unter der PixxelSpool jetzt zu erreichen ist.
+- **Fenster auf Handy und Computer:** Text über den Rand hinaus markieren schließt das Fenster nicht mehr, und ein vergrößertes lässt sich mit einem Finger bewegen. Bei offener Tastatur endet die Liste der Suche darüber.
+- **Rollen mit dem Finger verschieben:** Am Rand läuft die Seite mit, und ein zweiter Finger legt die Rolle nicht mehr falsch ab.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

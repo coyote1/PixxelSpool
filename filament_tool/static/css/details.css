@@ -65,7 +65,7 @@ aside#panel dl.dlist, dl.dlist, div.dlist { display: block; margin: 0 0 12px; pa
 .dlist .drow > dd.fit.short .ago { display: none; }
 .dlist .drow > dt .swatch { width: 18px; height: 18px; }
 .dlist .drow.tap { cursor: pointer; }
-.dlist .drow.tap:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); }
+@media (hover: hover) { .dlist .drow.tap:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
 .dlist .drow.tap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .dlist .chev { color: var(--quiet); font-size: 18px; line-height: 1; }
 .dlist .drow.tglrow { padding: 4px 12px; }
@@ -119,7 +119,7 @@ aside#panel details.serial { margin: -4px 0 4px; }
 .dlist details.dserial > code { display: flex; flex-wrap: wrap; gap: 2px 8px; padding: 0 12px 10px; font-size: 12.5px; color: var(--quiet); letter-spacing: .04em; user-select: all; -webkit-user-select: all; }
 /* a date in the card: tap = date <-> "… days ago" for all dates */
 .dlist .dage { cursor: pointer; border-radius: 4px; }
-.dlist .dage:hover { color: var(--accent-ink); }
+@media (hover: hover) { .dlist .dage:hover { color: var(--accent-ink); } }
 .dlist .dage:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .dlist .drow > dd .penbtn { margin-left: 6px; }
 /* print card: the printer's own picture (or the drawing) instead of the plain icon */
