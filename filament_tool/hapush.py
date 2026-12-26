@@ -31,6 +31,7 @@ PICTURES = "pixxelspool"     # folder in Home Assistant's media folder for the c
 SHORT = re.compile(r"[A-Za-z0-9:@._%#-]{1,52}")     # with "pixxelspool-" at most 64 bytes, see _tag
 _shot = itertools.count(int(time.time()))      # number of the next picture, see _picture
 RETRY = (30, 120)       # seconds: Home Assistant restarts now and then, a message should not get lost by that
+_latest: dict = {}      # name of a message -> its newest one that is on its way, see send_later
 # texts that are commands for the companion app when a message consists of them (a print can have any name)
 COMMAND = re.compile(r"(command_|clear_notification|remove_channel|delete_alert|clear_badge|request_location_update|update_\w+$|TTS$)", re.I)
 
@@ -204,6 +205,8 @@ def clear(keys) -> None:
     """These messages are settled: they go from all phones."""
     from . import push
     phones = push.ha_load().get("phones") or []
+    for k in keys:
+        _latest.pop(k, None)        # one that waits to be tried again is not sent any more
 
     def run():
         for p in phones:
@@ -243,8 +246,9 @@ def _picture(pid: str) -> str:
 
 
 def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str = "normal", only: str = "",
-         retry: tuple = (), printer: str = "", buttons: Optional[list] = None) -> dict:
+         retry: tuple = (), printer: str = "", buttons: Optional[list] = None, wanted=lambda: True) -> dict:
     """Send to the chosen phones (or only one of them). printer: with a picture of its camera.
+    wanted: asked before it is tried again, a message can be settled while Home Assistant restarts.
     buttons: [(name, text, what goes into the text)] below the message, also on the watch (taps.py). Only while
     habuttons.py hears the taps: never a button that does nothing."""
     from . import habuttons, push
@@ -259,6 +263,8 @@ def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str
         if not todo:
             break
         time.sleep(wait)
+        if wait and not wanted():
+            return {"sent": total - len(todo), "failed": 0}
         hears = bool(buttons) and habuttons.hears()
         for p in list(todo):
             msg["data"].pop("actions", None)
@@ -286,5 +292,16 @@ def send(title: str, body: str = "", url: str = "/", tag: str = "", urgency: str
     return {"sent": total - len(todo), "failed": len(todo)}
 
 
-def send_later(*args, printer: str = "", buttons: Optional[list] = None) -> None:
-    threading.Thread(target=send, args=args, kwargs={"retry": RETRY, "printer": printer, "buttons": buttons}, daemon=True, name="ha-push").start()
+def send_later(title: str, body: str, url: str, tag: str, urgency: str, only: str = "", printer: str = "", buttons: Optional[list] = None) -> None:
+    from . import taps
+    mine = object()
+    if tag and not only:        # (an answer to a tap goes to the phone that has the message already)
+        _latest[tag] = mine
+
+    def run():
+        try:
+            send(title, body, url, tag, urgency, only, RETRY, printer, buttons, lambda: not tag or bool(only) or _latest.get(tag) is mine and not taps.settled(tag))
+        finally:
+            if _latest.get(tag) is mine:
+                _latest.pop(tag, None)
+    threading.Thread(target=run, daemon=True, name="ha-push").start()
