@@ -121,8 +121,9 @@ modes off again. In Bambu Studio you connect it once more, with its IP address a
 ### Shopping
 
 - **Shopping list** with minimum stock, **orders** with prices, shipping, credits and parcel tracking.
-- **Invoice import:** drop in the PDF of your Bambu Lab invoice, and every spool gets its real price. Purchases from
-  other shops and their receipts have their place here, too.
+- **Invoice import:** drop in the PDF of your Bambu Lab invoice, and every spool gets its real price. If it is in another
+  currency than yours, PixxelSpool asks what was charged and converts the prices. Purchases from other shops and their
+  receipts have their place here, too.
 - **Scan delivery:** every scanned spool goes to its slot, without a tap if you like.
 - **Suppliers, complaints, spare parts** with their lifetime, and a **monthly budget**.
 - **Receipts of a year** as a ZIP with a table.

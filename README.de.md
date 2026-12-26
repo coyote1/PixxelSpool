@@ -119,8 +119,9 @@ du beide Modi wieder ausschaltest. In Bambu Studio verbindest du ihn einmal neu,
 ### Einkauf
 
 - **Einkaufsliste** mit Mindestbestand, **Bestellungen** mit Preisen, Versand, Credits und Paketverfolgung.
-- **Rechnungsimport:** Zieh die PDF deiner Bambu-Lab-Rechnung hinein, und jede Rolle bekommt ihren echten Preis. Auch
-  Käufe aus anderen Shops und ihre Belege haben hier ihren Platz.
+- **Rechnungsimport:** Zieh die PDF deiner Bambu-Lab-Rechnung hinein, und jede Rolle bekommt ihren echten Preis. Ist sie in
+  einer anderen Währung als deiner, fragt PixxelSpool, was abgebucht wurde, und rechnet die Preise um. Auch Käufe aus
+  anderen Shops und ihre Belege haben hier ihren Platz.
 - **Lieferung scannen:** Jede gescannte Rolle kommt auf ihren Platz, auf Wunsch ohne einen Tipp.
 - **Lieferanten, Reklamationen, Ersatzteile** mit Lebensdauer und ein **Monatsbudget**.
 - **Belege eines Jahres** als ZIP mit Tabelle.
