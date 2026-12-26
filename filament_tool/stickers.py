@@ -183,10 +183,11 @@ def went_to(conn: sqlite3.Connection, spool_id: int) -> Optional[int]:
 
 # ---------------------------------------------------------------- the link for phones
 
-def queue(uid: str, what: str, ref: int, url: str) -> None:
-    """This link belongs on this sticker: written as soon as it lies on a reader (or right away, if it still does)."""
+def queue(uid: str, what: str, ref: int, url: str, auto: bool = False) -> None:
+    """This link belongs on this sticker: written as soon as it lies on a reader (or right away, if it still does).
+    auto: nobody asked for it."""
     with _lock:
-        _jobs[uid] = {"what": what, "id": ref, "url": url, "until": time.time() + WAIT_S, "sent": 0.0, "src": ""}
+        _jobs[uid] = {"what": what, "id": ref, "url": url, "until": time.time() + WAIT_S, "sent": 0.0, "src": "", **({"auto": True} if auto else {})}
 
 
 def again(uid: str, has: dict, what: str, ref: int) -> dict:
@@ -233,8 +234,7 @@ def renew(uid: str, seen_at: str = "") -> None:
             return
         base = _base(conn, seen_at) if ref else ""
     if base:
-        queue(uid, what, ref, f"{base}#{what}={ref}")
-        _jobs[uid]["auto"] = True
+        queue(uid, what, ref, f"{base}#{what}={ref}", auto=True)
 
 
 def _tell(job: dict, state: str) -> None:

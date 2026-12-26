@@ -78,6 +78,7 @@ def learn(printer: str) -> None:
         _learn[printer] = time.time() + LEARN_SECONDS
         _learned.pop(printer, None)
     _renew()
+    _again.set()             # Home Assistant was away: the minute is over before the pause is
     start()
 
 
@@ -368,8 +369,8 @@ def _command(cmd: dict) -> dict:
 
 
 def _pause(seconds: float) -> None:
-    _again.clear()
-    _again.wait(seconds)
+    _again.wait(min(5, seconds) if any(t > time.time() for t in _learn.values()) else seconds)      # a button is taught: only a minute for it
+    _again.clear()           # only now: asked for while the last try was still running, the next one follows at once
 
 
 def _run() -> None:
@@ -391,6 +392,7 @@ def _run() -> None:
         renewed = False
         try:
             ws = _WS(ep)
+            _again.clear()          # it is there: nobody waits for the next try any more
             ws.s.settimeout(None)
             ws.s.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)      # Home Assistant gone without a goodbye (power, network)
             for opt, v in (("TCP_KEEPIDLE", 60), ("TCP_KEEPALIVE", 60), ("TCP_KEEPINTVL", 20), ("TCP_KEEPCNT", 3)):

@@ -2,9 +2,10 @@
 and the factory reset takes the leftovers along."""
 import os
 import stat
+import threading
 from pathlib import Path
 from helper import DATA, done, ok
-from filament_tool import bambu, db, habuttons, homeassistant, jobnames, jsonfile, offsite, push
+from filament_tool import bambu, db, habuttons, halink, homeassistant, jobnames, jsonfile, offsite, push
 
 folder = Path(DATA)
 file = folder / "sub" / "a.json"
@@ -56,6 +57,51 @@ os.replace = busy
 jsonfile.save(file, {"w": 1})
 ok("file in use: tried again", len(tries) == 4 and jsonfile.load(file) == {"w": 1}, tries)
 os.replace = real
+
+inside, other, failed = threading.Event(), threading.Event(), []
+
+
+def slow(a, b):         # the second one comes while the first is about to finish
+    if not inside.is_set():
+        inside.set()
+        other.wait(0.5)
+    real(a, b)
+
+
+def writer(n):
+    try:
+        jsonfile.save(file, {"n": n})
+    except OSError as e:
+        failed.append(repr(e))
+    if n == 2:
+        other.set()
+
+
+os.replace = slow
+two = [threading.Thread(target=writer, args=(n,)) for n in (1, 2)]
+two[0].start()
+inside.wait(5)
+two[1].start()
+for t in two:
+    t.join(10)
+os.replace = real
+ok("two write the same file at once: both do, the later one stays", not failed and jsonfile.load(file) == {"n": 2}, (failed, jsonfile.load(file)))
+
+read, held = Path.read_text, []
+
+
+def held_for_a_moment(self, *a, **k):       # Windows: a virus scanner, or another thread writes it
+    held.append(1)
+    if len(held) < 4:
+        raise PermissionError()
+    return read(self, *a, **k)
+
+
+halink._save({"links": [{"id": "a", "name": "A", "key": "x"}, {"id": "b", "name": "B", "key": "y"}]})
+Path.read_text = held_for_a_moment
+halink.remove("a")
+Path.read_text = read
+ok("file held while reading: tried again, the other device stays", [x["id"] for x in halink._load()["links"]] == ["b"], halink._load())
 
 for f in (bambu.CONFIG, homeassistant.CONFIG, offsite.CONFIG, push.PATH, habuttons.CONF, jobnames.PATH):
     f.write_text("[1")

@@ -106,6 +106,18 @@ offsite.save({**CFG, "password": "wrong"})
 r = go()
 ok("wrong password", r.get("error") == "Sign-in failed: 530 Login incorrect." and not new(), r)
 
+# changed in the options while one is uploading
+zipped = offsite.make_zip
+for what, change in (("removed", offsite.delete), ("another folder", lambda: offsite.save({**CFG, "path": "other"}))):
+    offsite.delete()
+    offsite.save(CFG)
+    offsite.make_zip = lambda: (change(), zipped())[1]
+    r = go()
+    c = offsite.load()
+    ok(f"{what} meanwhile: its result is not kept as that of the new one", r["ok"] and not c.get("last") and offsite.CONFIG.exists() == bool(c.get("host")), c)
+offsite.make_zip = zipped
+offsite.save(CFG)
+
 from smb.base import NotConnectedError, SMBTimeout  # noqa: E402
 
 
