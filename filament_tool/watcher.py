@@ -386,7 +386,7 @@ class Watcher(threading.Thread):
                 gone_h.pop(c, None)
         for c in now & gone_h.keys():
             del gone_h[c]
-        off = notices.muted() | hid if msgs else set()
+        off = notices.silent(pid) if msgs else set()
         loud = [m for m in msgs if m["ecode"] not in off and (not module or hms.alarm(m["ecode"], hms._dev(sn)))]
         at = time.monotonic()
         # an error that stopped the print: one notification says both, not "paused" and the error on its own
@@ -438,7 +438,7 @@ class Watcher(threading.Thread):
             # reports the last finished job, which must not be booked a second time
             if st in ENDS:
                 new |= self._closed(pid, task, name, st, max(j.get("progress") or 0, self._reached(pid)) if st == "failed" else 100, raw, pn, prev in BUSY)
-            elif st == "pause" and prev == "running" and (loud or not msgs) and not stopped and not told:      # not when only a message switched off stopped it (door open)
+            elif st == "pause" and prev == "running" and (loud or not any(m["ecode"] not in hms.CANCELLED for m in msgs)) and not stopped and not told:      # not when only a message switched off stopped it (door open)
                 self._paused[pid] = (at, f"pause:{task}:{int(j['progress'] or 0)}")
                 h = self._hand.get(pid)
                 asked = h and h[4] and at - h[2] < HAND_S       # the push said already what the print waits for

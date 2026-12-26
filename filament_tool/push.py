@@ -280,6 +280,13 @@ def clock(ts: float) -> str:
     return f"{t.tm_hour:02d}:{t.tm_min:02d}"
 
 
+def target(link: str) -> str:
+    """#191: a tap on the push opens what the bell entry opens: the page gets the link of the entry itself, behind "#", and
+    opens it with the same function (openLink in static/js/bell.js). A page of somebody else (help for an error of the
+    printer) only opens from the bell: a browser opens none unasked."""
+    return "/#go=" + urllib.parse.quote(link) if link and not link.startswith("url:") else "/"
+
+
 def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "",
            printer: str = "", more: Optional[list] = None, buttons=None) -> None:
     """Send a bell notification as push in the background, if devices are registered and the kind is enabled.
@@ -299,11 +306,7 @@ def notify(kind: str, title: str, args: Optional[list] = None, level: str = "inf
         text = title
     title, body = _split(kind, settings.unit_text(text), level, key)
     body = " · ".join([*([body] if body else []), *(_tr(m[0]).format(*m[1:]) for m in more or [])])
-    # #191: a tap on the push opens what the bell entry opens (spool, drying list, a print); the page reads the part after "#"
-    url = ("/#slot=" + urllib.parse.quote(link[5:]) if link.startswith("slot:") else "/#spool=" + link[6:] if link.startswith("spool:")
-           else "/#dry" if link.startswith("dry:") else "/#queue" if link.startswith("queue:")
-           else "/#go=" + urllib.parse.quote(link) if link.startswith(("print:", "order:", "shop:")) else "/")
-    message = (title, body, url, key, "high" if level in ("bad", "warn") else "normal")
+    message = (title, body, target(link), key, "high" if level in ("bad", "warn") else "normal")
     if subs:
         threading.Thread(target=send, args=message, daemon=True, name="push").start()
     if phones:
