@@ -325,6 +325,7 @@ def bulk(conn: sqlite3.Connection, ids: list, action: str, price=None) -> dict:
             if action in ("price", "dried", "reserve"):
                 before = logic.get_spool(conn, sid)
                 undo.append({"id": sid, "price": before.get("price"), "price_own": before.get("price_own"), "dried_at": before.get("dried_at"),
+                             **{k: before.get(k) for k in ("exposure", "exposure_day", "exposure_since")},      # the drying clock (drying.py) starts anew
                              "slot_id": before.get("slot_id"), "in_cabinet": before.get("in_cabinet")})
             if action == "price":
                 logic.get_spool(conn, sid)
@@ -363,7 +364,8 @@ def bulk_undo(conn: sqlite3.Connection, data: dict) -> dict:
         if action == "price":
             conn.execute("UPDATE spools SET price = ?, price_own = ? WHERE id = ?", (it["price"], it.get("price_own") or 0, sid))
         elif action == "dried":
-            conn.execute("UPDATE spools SET dried_at = ? WHERE id = ?", (it["dried_at"], sid))
+            conn.execute("UPDATE spools SET dried_at = ?, exposure = ?, exposure_day = ?, exposure_since = ? WHERE id = ?",
+                         (it["dried_at"], it["exposure"], it["exposure_day"], it["exposure_since"], sid))
             conn.execute("DELETE FROM events WHERE id > ? AND spool_id = ? AND action = 'dried'", (after, sid))
         elif action == "reserve":
             # changed since (used up, back on a rod), or its slot is gone, taken, locked or its color lies there by now: as it is
