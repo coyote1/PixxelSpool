@@ -132,6 +132,8 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **The phone stays quiet at night:** humidity in the storage, “Drying recommended”, an update and a failed backup are told from 8 in the morning instead of at midnight.
 - **A print that ends while the printer is out of reach** is in the history with the time it finished.
 - **Moved, or a new address:** new links on stickers get the address PixxelSpool can be reached at now.
+- **Windows on phone and computer:** marking text beyond the edge no longer closes the window, and a zoomed one can be moved with one finger. With the keyboard open, the list of the search ends above it.
+- **Moving spools with the finger:** at the edge the page scrolls along, and a second finger no longer drops the spool in the wrong place.
 
 ## [1.4.1-beta.3] – 2026-12-21
 
