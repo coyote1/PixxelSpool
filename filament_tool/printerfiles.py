@@ -12,6 +12,9 @@ from typing import Optional
 from . import bambu, zips
 
 
+LIST_MAX = 20 * 1024 * 1024      # bytes of one list of files (more than 100000 names)
+
+
 class _ImplicitFTP(ftplib.FTP_TLS):
     """FTPS with implicit TLS (port 990), as spoken by Bambu printers."""
 
@@ -28,6 +31,18 @@ class _ImplicitFTP(ftplib.FTP_TLS):
         if value is not None and not isinstance(value, ssl.SSLSocket):
             value = self.context.wrap_socket(value)
         self._sock = value
+
+    def retrlines(self, cmd, callback=None):
+        """A list of files without an end would fill the memory."""
+        left = LIST_MAX
+
+        def one(line: str) -> None:
+            nonlocal left
+            left -= len(line) + 50
+            if left < 0:
+                raise ValueError("Print file too large")      # (the words for a file that is)
+            callback(line)
+        return super().retrlines(cmd, one if callback else None)
 
     def ntransfercmd(self, cmd, rest=None):
         conn, size = ftplib.FTP.ntransfercmd(self, cmd, rest)
