@@ -81,6 +81,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- Andere Sprachen und Einheiten: Meldungen, Push, Bestellungen und ihr Export nennen Farben und AMS-Plätze in der gewählten Sprache. Preise in Won, Yen, Forint, Złoty oder Kronen werden angenommen. Mit Unzen wird aus 1000 g nicht mehr 1001 g, und Drucknamen bleiben, wie sie sind. AM und PM sind beim Planen eines Drucks nicht mehr abgeschnitten.
 - Stromausfall beim ersten Start nach einem Update: Die Standardpreise bleiben nicht mehr auf dem alten Stand. Nach dem Einspielen einer älteren Sicherung stimmen sie sofort.
 - Zwei Geräte zugleich: Tauschen, Aufräumen, Lager, Bestellungen, Einkäufe, Reklamationen, Lieferanten, eigene Marken und Tags überschreiben nicht mehr, was ein anderes Gerät inzwischen geändert hat.
 - iPhone: Suche, Uhrzeit-Räder, Druckerleiste und Live 3D springen nicht mehr. Suchtreffer in Fenstern stehen über der Tastatur, und die Startzeit lässt sich auch im Querformat einstellen.

@@ -94,7 +94,7 @@ async function planAsk(en) {
     setHtml(q("[data-pdry]"), `<option value="0">${esc(L("No"))}</option>${hs.map((h) => `<option value="${h}"${h === on ? " selected" : ""}>${esc(h === best ? L("{0} h (recommended)", h) : `${h} h`)}</option>`).join("")}`);
     q("[data-pdry]").value = String(on); q("[data-pdry]").hidden = !hs.length;
     q("[data-pdryhint]").textContent = !hs.length ? L("Not enough time until then.") : !dry.units.length ? tr(dry.why)
-      : [...new Set(dry.units.map((u) => `${tr(u.name)}: ${fmtT(u.temp)}`))].join(", ") + (on ? " · " + L("begins {0}", planWhen(t - on * 3600 - 600)) : "");
+      : [...new Set(dry.units.map((u) => `${tr(u.name)}${COLON}${fmtT(u.temp)}`))].join(", ") + (on ? " · " + L("begins {0}", planWhen(t - on * 3600 - 600)) : "");
   };
   const dryLoad = async () => { const p = pr(), t = at(); try { const d = await api(`api/queue/${en.id}/drying?on=${encodeURIComponent(p.id)}&at=${t || 0}`); if (p === pr() && t === at()) dry = d; } catch (e) {} drySay(); };
   show(); dryLoad();

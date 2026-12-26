@@ -26,7 +26,7 @@ import urllib.request
 from datetime import datetime
 from typing import Optional
 
-from . import db
+from . import db, settings
 from .brands import DEFAULT_NET_G, MATERIALS
 from .amsmatch import _hex_dist
 from .logic import InventoryError, get_spool, log
@@ -522,7 +522,7 @@ def commit(conn: sqlite3.Connection, token: str, choices: dict, where: str = "au
             "remain_pct, received_at, opened_at, import_ref, not_ordered, created_at) "      # older stock, not a delivery
             "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, COALESCE(?, datetime('now', 'localtime')))",
             (pid, tray_uid, tag_uid, weight, "empty" if empty else "stored", slot, in_cab, _note(it, labels),
-             round(it["price"], 2) if it["price"] is not None and 0 <= it["price"] < 10000 else None,
+             round(it["price"], 2) if it["price"] is not None and 0 <= it["price"] <= settings.most(10000) else None,
              pct, it["registered"], opened, REF.format(it["sid"]),
              f"{it['registered']} 12:00:00" if it["registered"] else None))
         sp_id = cur.lastrowid

@@ -10,7 +10,9 @@ function ordSheet(head, intro, body, actions, cls = "") {
 const kTile = (label, val, cls = "", note = "") => `<div class="kpi kview ${cls}"><span class="sub">${esc(label)}</span><b>${val}</b>${note ? `<small class="sub">${esc(note)}</small>` : ""}</div>`;
 // an amount as typed ("1.234,50", "1,234.50", "19,99 €") as a plain number text with a point; like brands.plain_number
 function plainNum(v) {
-  const t = String(v ?? "").replace(/[\s\u00a0\u202f'’€$£]|CHF|EUR|USD|GBP/gi, "");
+  const own = CUR().trim(), at = String(v ?? "").toLowerCase().indexOf(own.toLowerCase());      // any currency can be chosen: "12,50 zł", "kr. 120"
+  const bare = own && at >= 0 ? String(v).slice(0, at) + String(v).slice(at + own.length).replace(/^\p{L}+$/u.test(own) ? /^\./ : "", "") : String(v ?? "");
+  const t = bare.replace(/[\s\u00a0\u202f'’€$£]|CHF|EUR|USD|GBP/gi, "");
   if (t.includes(",") && t.includes(".")) { const dec = t.lastIndexOf(",") > t.lastIndexOf(".") ? "," : "."; return t.split(dec === "," ? "." : ",").join("").replace(",", "."); }
   if (/^-?[1-9]\d{0,2}([.,])\d{3}(\1\d{3})*$/.test(t)) return t.replace(/[.,]/g, "");
   return t.replace(",", ".");
@@ -58,7 +60,7 @@ function credHistory() {
       const r = await api("api/credits/history", { method: "POST", body: { text: w.querySelector("#chText").value } });
       sh.close(null); await refresh(); loadOrders();
       const lines = [Lp(r.orders, "{0} order updated", "{0} orders updated"), Lp(r.added, "{0} entry without an order added", "{0} entries without an order added")];
-      if (r.unknown.length) lines.push(Lp(r.unknown.length, "{0} order not found here", "{0} orders not found here") + ": " + r.unknown.join(", "));
+      if (r.unknown.length) lines.push(Lp(r.unknown.length, "{0} order not found here", "{0} orders not found here") + COLON + r.unknown.join(", "));
       await ask(lines.map(esc).join("<br>") + `<span class="dlgnote">${esc(L("Compare the three numbers with Bambu Lab too, so the balance is right."))}</span>`, { html: true, title: L("Credit history applied"), noCancel: true });
     } catch (err) { toast(tr(err.message)); }
   });

@@ -54,7 +54,7 @@ def ams_hum_limit(trays: list) -> int:
 
 
 def _spool_name(sp: dict) -> str:
-    return " ".join(x for x in (sp.get("line"), sp.get("name_de") or sp.get("color_name") or sp.get("name_en")) if x)
+    return " ".join(x for x in (sp.get("line"), settings.color_name(sp) or sp.get("name_en") or sp.get("name_de")) if x)
 
 
 def _exists(key: str) -> bool:

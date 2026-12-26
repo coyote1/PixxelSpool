@@ -259,7 +259,7 @@ function renderSpool(el, p, still = false) {      // still: only to be looked at
   if (s.ams_bound && s.ams_slot) more.push(`<button data-act="unassign" title="${esc(L("Assigned to the wrong AMS slot? This undoes it."))}">${L("Undo AMS assignment")}</button>`);
   if (s.status === "stored") more.push(`<button data-act="take" title="${L("Only needed if the spool doesn't go into the AMS")}">${L("Take out without AMS")}</button>`);
   more.push(`<button class="danger" data-act="delete" title="${esc(L("Removes the spool for good, without counting an empty spool"))}">${L("Delete spool")}</button>`);
-  const other = LANG === "de" ? s.name_en : s.name_de;
+  const other = LANG === "de" ? s.name_en : "";      // Bambu Lab's own name beside the German one
   // tiles: where it belongs (tap = move) and what is left (tap = weigh)
   const placeFoot = s.ams_slot ? esc(amsBadge(s)) : empty ? "" : s.in_cabinet ? T("cabinet") : s.slot_id ? T("overflow") : "";
   const tPlace = detTile(L("Place"), empty ? T("empty") : (lock ? lockIco(lock) : "") + esc(s.slot_id ?? "–"), { foot: lock && !s.ams_slot ? `<span title="${esc(L("locked for {0}", lockName(lock)))}">${esc(L("Locked"))}</span>` : placeFoot, ...(empty || moveMain ? {} : { attr: 'data-act="move"', mark: "pen" }), cls: "dplace" });

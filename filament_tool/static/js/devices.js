@@ -42,7 +42,7 @@ async function bbAgain(pid) {
       await new Promise((ok) => setTimeout(ok, 2000));
       bbCfg = await api("api/bambu/config");
     }
-    if (now()) toast(now().state?.status === "connected" ? L("Printer connected") : `${now().name}: ${bbState(now()).t}`);
+    if (now()) toast(now().state?.status === "connected" ? L("Printer connected") : `${now().name}${COLON}${bbState(now()).t}`);
   } catch (e) { toast(tr(e.message)); }
   bbTry.delete(pid); drawBambuCfg(); refresh();
   if (document.activeElement === document.body) [...document.querySelectorAll("#bbList li")].find((li) => li.dataset.pid === pid)?.querySelector("[data-bbagain]")?.focus({ preventScroll: true });

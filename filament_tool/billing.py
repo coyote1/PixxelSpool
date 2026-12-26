@@ -17,7 +17,7 @@ INVOICE_SHARE = 0.5         # … with at least half of its colors
 
 def _inv_product(conn: sqlite3.Connection, ln: dict) -> Optional[sqlite3.Row]:
     """The color of an invoice line: by the chip's variant id (the start of the SKU), else by its Bambu Lab number."""
-    q = "SELECT p.id, p.name_de, p.color_name, l.name AS line, l.price AS list FROM products p JOIN lines l ON l.id = p.line_id WHERE "
+    q = "SELECT p.id, p.name_de, p.name_en, p.color_name, l.name AS line, l.price AS list FROM products p JOIN lines l ON l.id = p.line_id WHERE "
     r = conn.execute(q + "p.variant_id = ?", (ln["variant"],)).fetchone() if ln.get("variant") else None
     if not r and ln.get("code"):
         r = conn.execute(q + "p.bambu_no = ?", (ln["code"],)).fetchone()
@@ -97,7 +97,7 @@ def inv_items(conn: sqlite3.Connection, inv: dict) -> dict:
                             "qty": ln.get("qty") or 1, "total": ln.get("total")})
             continue
         k = (p["id"], bool(ln.get("refill")), bool(ln.get("gift")))
-        it = items.setdefault(k, {"id": p["id"], "name": f"{p['line']} {p['name_de'] or p['color_name'] or ''}".strip(),
+        it = items.setdefault(k, {"id": p["id"], "name": f"{p['line']} {settings.color_name(p)}".strip(),
                                   "refill": k[1], "qty": 0, "total": 0.0, "list": p["list"], **({"free": True} if k[2] else {})})
         it["qty"] += int(ln.get("qty") or 1)
         it["total"] = round(it["total"] + float(ln.get("total") or 0), 2)

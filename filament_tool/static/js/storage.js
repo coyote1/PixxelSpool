@@ -9,7 +9,7 @@ function slotHtml(sl) {
   }
   // kept free for a color on the way: in the preview the plan's slots, otherwise the ones kept since the last tidying up
   const ord = !sp && (SORT.on && SORT.target && !SORT.before ? SORT.ordered?.[sl.id] : sl.keep);
-  if (ord) return `<div class="slot free ordered" data-slot="${sl.id}"${ord === sl.keep ? ` data-kept role="button" tabindex="-1"` : ""}${ord?.hex ? ` style="--oc:${esc(ord.hex.slice(0, 7))}"` : ""} title="${esc(L("Kept free for a color on the way") + ": " + ord.line + " " + cname(ord))}"><span class="id">${sl.id}</span><span class="no">${esc(ord.bambu_no ?? "")}</span><span class="nm"><span class="onm">${esc(cname(ord))}</span><span class="ost">${esc(L("ordered"))}</span></span></div>`;
+  if (ord) return `<div class="slot free ordered" data-slot="${sl.id}"${ord === sl.keep ? ` data-kept role="button" tabindex="-1"` : ""}${ord?.hex ? ` style="--oc:${esc(ord.hex.slice(0, 7))}"` : ""} title="${esc(L("Kept free for a color on the way") + COLON + ord.line + " " + cname(ord))}"><span class="id">${sl.id}</span><span class="no">${esc(ord.bambu_no ?? "")}</span><span class="nm"><span class="onm">${esc(cname(ord))}</span><span class="ost">${esc(L("ordered"))}</span></span></div>`;
   if (!sp) return `<div class="slot free${SORT.on && sortTouched().has(sl.id) ? " sorted" : ""}" data-slot="${sl.id}"><span class="id">${sl.id}</span><span class="nm"></span></div>`;
   const cls = ["slot", SORT.on && sortTouched().has(sl.id) ? "sorted" : "", SORT.sel === sp.id ? "picked" : "",
     SORT.target && ((SORT.hold || []).includes(sp.id) || SORT.pin?.[sp.id]) ? "pinned" : "", sp.status === "in_use" ? "inuse" : "", sp.tray_uid ? "" : "unscanned",

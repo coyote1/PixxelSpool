@@ -57,7 +57,7 @@ function drawSpoolman() {
       <option value="custom"${c === "custom" ? " selected" : ""}>${own}</option>
       <option value="skip"${c === "skip" ? " selected" : ""}>${L("Don’t import")}</option></select>`;
     const facts = [r.remain_g != null ? `${L("{0} g left", r.remain_g)}${r.remain_pct != null ? ` (${r.remain_pct} %)` : ""}` : "",
-      r.price != null ? money(r.price) : "", r.location ? `${L("Location")}: ${esc(r.location)}` : "",
+      r.price != null ? money(r.price) : "", r.location ? `${L("Location")}${COLON}${esc(r.location)}` : "",
       r.tag ? L("NFC tag") : "", r.archived ? L("archived") : ""].filter(Boolean).join(" · ");
     return `<li class="sm-${st}"><span title="${esc(r.hex || "")}">${sw(r.hex || "#cccccc")}</span><span class="grow">
       <span class="tmfname">${esc([r.vendor, (r.name || "").toLowerCase().startsWith((r.material || "").toLowerCase()) ? "" : r.material].filter(Boolean).join(" "))} <span class="tmfcol">${esc(r.name || "–")}</span> <span class="sub">#${r.sid}</span></span>

@@ -59,7 +59,7 @@ DEMO_S = 4              # each view of the test
 OZ = 28.349523125
 
 # words on 32 x 8 pixels: short, capitals
-WORDS = {"new": {"de": "NEU", "en": "NEW", "es": "NUEVA", "fr": "NEUF", "nl": "NIEUW"},
+WORDS = {"new": {"de": "NEU", "en": "NEW", "es": "NUEVA", "fr": "NEUVE", "nl": "NIEUW"},
          "unknown": {"de": "UNBEKANNT", "en": "UNKNOWN", "es": "DESCONOCIDA", "fr": "INCONNUE", "nl": "ONBEKEND"},
          "empty": {"de": "LEER", "en": "EMPTY", "es": "VACIA", "fr": "VIDE", "nl": "LEEG"},
          "done": {"de": "FERTIG", "en": "DONE", "es": "LISTO", "fr": "FINI", "nl": "KLAAR"},
@@ -70,7 +70,7 @@ WORDS = {"new": {"de": "NEU", "en": "NEW", "es": "NUEVA", "fr": "NEUF", "nl": "N
          "known": {"de": "BEKANNT", "en": "KNOWN", "es": "CONOCIDA", "fr": "CONNUE", "nl": "BEKEND"},
          "short": {"de": "ZU WENIG", "en": "TOO LITTLE", "es": "FALTA", "fr": "MANQUE", "nl": "TE WEINIG"},
          "tight": {"de": "KNAPP", "en": "TIGHT", "es": "JUSTO", "fr": "JUSTE", "nl": "KRAP"},
-         "plate": {"de": "PLATTE LEEREN", "en": "CLEAR PLATE", "es": "VACIAR PLACA", "fr": "VIDER PLATEAU", "nl": "PLAAT LEEG"},
+         "plate": {"de": "PLATTE LEEREN", "en": "CLEAR PLATE", "es": "VACIAR PLACA", "fr": "VIDER PLATEAU", "nl": "PLAAT LEEGMAKEN"},
          "dry": {"de": "TROCKEN", "en": "DRY", "es": "SECO", "fr": "SEC", "nl": "DROOG"},
          "silica": {"de": "TROCKENMITTEL", "en": "DESICCANT", "es": "DESECANTE", "fr": "DESSICCANT", "nl": "DROOGMIDDEL"},
          "air": {"de": "FENSTER AUF", "en": "OPEN WINDOW", "es": "VENTILAR", "fr": "AERER", "nl": "LUCHTEN"},
@@ -455,7 +455,7 @@ def _done_more(show: list, info: dict, c: list) -> list:
             out.append({"k": "time", "t": _left(info["min"])})
         elif k == "grams" and isinstance(info.get("grams"), (int, float)) and info["grams"] > 0:
             g = info["grams"]
-            out.append({"k": "spool", "c": c, "t": f"{g / 28.3495:.1f}oz" if s.get("weight_unit") == "oz" else str(round(g)), "g": round(g)})
+            out.append({"k": "spool", "c": c, "t": f"{g / OZ:.1f}oz".replace(".", settings.decimal_sep()) if s.get("weight_unit") == "oz" else str(round(g)), "g": round(g)})
         elif k == "cost" and isinstance(info.get("cost"), (int, float)) and info["cost"] > 0:
             from .insights import money_txt
             out.append({"k": "note", "t": money_txt(info["cost"], s)})

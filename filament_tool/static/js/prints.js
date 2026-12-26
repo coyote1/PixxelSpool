@@ -232,7 +232,7 @@ function usageEditor(det, p, list, done, cancelled) {
   const opt = (sel) => `<option value="">${esc(L("Choose spool …"))}</option>` + spools.map((s) => `<option value="${s.id}"${s.id === sel ? " selected" : ""}>${esc(title(s))}${s.ams_slot ? " · " + esc(amsWhere(s)) : s.slot_id ? " · " + esc(s.slot_id) : ""}</option>`).join("");
   const dot = (sid) => sw(spools.find((s) => s.id === +sid) || null);
   const row = (sid, g) => `<div class="urow">${dot(sid)}<select aria-label="${esc(L("Spool"))}">${opt(sid)}</select><input type="number" min="0" step="0.1" inputmode="decimal" value="${g == null ? "" : inW(Math.round(g * 10) / 10)}"${g == null ? "" : ` data-g="${g}"`} placeholder="0" aria-label="${esc(L("Grams"))}"><span>${WSYM()}</span><button class="small" data-urm aria-label="${esc(L("Remove"))}">×</button></div>`;
-  const gramsOf = (i) => i.dataset.g && i.value === i.defaultValue ? +i.dataset.g : outW(i.value) || 0;     // not touched: not rounded (ounces)
+  const gramsOf = (i) => gramsIn(i) || 0;
   const start = (p.detail || []).filter((d) => d.grams > 0);
   const box = document.createElement("div"); box.className = "ueditor";
   box.innerHTML = `<p class="sub">${p.skipped && p.state !== "failed" ? L("Objects were skipped, so the amounts of the print file are too high. Weigh the print including the purge waste and enter the grams per spool so the usage is correct.")

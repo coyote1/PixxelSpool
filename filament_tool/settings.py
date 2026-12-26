@@ -271,7 +271,7 @@ def _clean_shop_list(raw: list) -> list:
             seen.add(key)
             # #64: price per spool from a recorded order (shipping and credits included) and the order's id
             try:
-                price = round(float(e["price"]), 2) if e.get("price") is not None and 0 <= float(e["price"]) <= 10000 else None
+                price = round(float(e["price"]), 2) if e.get("price") is not None and 0 <= float(e["price"]) <= 10 ** 7 else None
             except (TypeError, ValueError):
                 price = None
             order = str(e.get("order") or "")[:20]
@@ -610,6 +610,12 @@ def store_url(q: str) -> str:
     return f"https://{st if st in STORES else 'eu'}.store.bambulab.com/search?q=" + quote(q)
 
 
+def most(limit: float, cfg: Optional[dict] = None) -> float:
+    """The largest amount that can be entered: in won, yen or forint a spool costs thousands."""
+    cur = str((load() if cfg is None else cfg).get("currency") or "€").strip().upper()
+    return limit if cur in ("€", "EUR", "$", "£", "CHF") else limit * 1000
+
+
 def decimal_sep() -> str:
     d = load().get("decimal")
     return d if d in (",", ".") else "." if lang() == "en" else ","
@@ -649,6 +655,12 @@ def lang(accept: str = "") -> str:
         if code in LANGS:
             return code
     return "en"
+
+
+def color_name(p) -> str:
+    """The name of a color as the page shows it (cname in static/js/core.js): German in German, else Bambu Lab's English one."""
+    p = dict(p)
+    return (p.get("name_de") if lang() == "de" else p.get("name_en")) or p.get("color_name") or ""
 
 
 def clean_cabinets(raw, taken=()) -> list:
@@ -938,7 +950,7 @@ def save(patch: dict) -> dict:
                            "add": [str(x)[:60] for x in b.get("add") or [] if isinstance(x, str)][:200]}
         if "budget" in patch:
             try:
-                cur["budget"] = round(min(100000.0, max(0.0, float(str(patch["budget"] or 0).replace(",", ".")))), 2)
+                cur["budget"] = round(min(most(100000.0, cur), max(0.0, float(str(patch["budget"] or 0).replace(",", ".")))), 2)
             except ValueError:
                 pass
         if "containers" in patch:
@@ -975,7 +987,7 @@ def save(patch: dict) -> dict:
         if "kwh_price" in patch:
             from .brands import InventoryError
             try:
-                cur["kwh_price"] = round(min(1000.0, max(0.0, float(str(patch["kwh_price"] or 0).strip().replace(",", ".")))), 4)
+                cur["kwh_price"] = round(min(most(1000.0, cur), max(0.0, float(str(patch["kwh_price"] or 0).strip().replace(",", ".")))), 4)
             except ValueError:
                 raise InventoryError("Please enter a number")
         if isinstance(patch.get("room"), dict):

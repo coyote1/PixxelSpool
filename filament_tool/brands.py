@@ -34,6 +34,9 @@ def _int(v, lo: int, hi: int) -> Optional[int]:
 
 def plain_number(s: str) -> str:
     """An amount as typed in any way ("1.234,50", "1,234.50", "1 234,50", "19,99"): with a point and no separators."""
+    own = str(settings.load().get("currency") or "").strip()      # any currency can be chosen: "12,50 zł", "kr. 120"
+    if own:
+        s = re.sub(re.escape(own) + (r"\.?" if own.isalpha() else ""), "", str(s), flags=re.I)
     s = re.sub(r"[\s\u00a0\u202f'’€$£]|CHF|EUR|USD|GBP", "", str(s), flags=re.I)
     if "," in s and "." in s:
         dec = "," if s.rfind(",") > s.rfind(".") else "."
@@ -50,7 +53,7 @@ def _price(v) -> Optional[float]:
         n = round(float(plain_number(v) if isinstance(v, str) else v), 2)
     except ValueError:
         raise InventoryError("Please enter a price like 19.99")
-    if not 0 <= n <= 10000:     # (also not a number)
+    if not 0 <= n <= settings.most(10000):     # (also not a number)
         raise InventoryError("Value out of range")
     return n
 

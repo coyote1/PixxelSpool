@@ -81,6 +81,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A printer that is switched off** is “Not reachable” now instead of an error: with the time it was last seen, two hints on what to check and a button “Connect again”.
 
 ### Fixed
+- Other languages and units: messages, pushes, orders and their export name colors and AMS slots in the chosen language. Prices in won, yen, forint, złoty or kroner are accepted. Ounces no longer turn 1000 g into 1001 g or change the name of a print. AM and PM are no longer cut off when planning a print.
 - Power cut during the first start after an update: the standard prices no longer stay on the old state. After restoring an older backup they are right at once.
 - Two devices at the same time: swapping, tidying up, storages, orders, purchases, complaints, suppliers, own lines and tags no longer overwrite or undo what another device changed meanwhile.
 - iPhone: search, the time wheels, the printer bar and Live 3D no longer jump. What a search in a window finds stands above the keyboard, and a start time can be set with the phone on its side.

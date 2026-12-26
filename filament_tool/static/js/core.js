@@ -109,9 +109,14 @@ document.documentElement.lang = LANG;
 const LOCALE = { de: "de-DE", en: "en-GB", es: "es-ES", fr: "fr-FR", nl: "nl-NL" }[LANG] || "en-GB";
 const fmt = (s, a) => String(s).replace(/\{(\d)\}/g, (m, i) => (a[i] ?? m));
 // L(englishText, …values): translated text with {0} {1} … replaced
-const L = (s, ...a) => unitText(fmt(DICT[s] || s, a));
+const L = (s, ...a) => {
+  const names = [], t = unitText(fmt(DICT[s] || s, a.map((x) => typeof x === "string" && /[^\d\s.,–-]/.test(x) ? `\u0001${names.push(x) - 1}\u0001` : x)));      // with oz or °F: a name stays as it is ("Spool holder 1kg")
+  return names.length ? t.replace(/\u0001(\d+)\u0001/g, (m, i) => names[i]) : t;
+};
 // Lp(n, singular, plural): singular/plural, e.g. "{0} spool" / "{0} spools"
 const Lp = (n, one, many, ...a) => L(n === 1 || n === 0 && LANG === "fr" && /\{0\}/.test(DICT[one] || one) ? one : many, n, ...a);     // French: 0 is singular too
+// between a word and what it is: French has a hard space before the colon
+const COLON = LANG === "fr" ? "\u00a0: " : ": ";
 // tr(text): translate text from the server (errors, status, history) – exact match or via a {0} pattern
 let PATS = null;
 const TRS = new Map();      // what was worked out already: the same few texts come with every redraw, and a text without a translation tries every pattern
@@ -126,6 +131,8 @@ function tr0(s, depth = 0) {
   s = String(s);
   if (DICT[s]) return DICT[s];
   if (depth > 2) return s;
+  const own = s.match(/^([^·]+) · (External spool( \d)?)$/);      // behind the name of its printer: no "{0} spool"
+  if (own) return `${own[1]} · ${tr(own[2], depth + 1)}`;
   if (!PATS) PATS = Object.keys(DICT).filter((k) => DICT[k] && /\{\d\}/.test(k) && k.replace(/\{\d\}/g, "").trim().length > 2).map((k) => {
     const idx = [], re = k.split(/(\{\d\})/).map((part) => {
       const m = part.match(/^\{(\d)\}$/);

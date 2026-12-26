@@ -58,9 +58,9 @@ function auditLastHtml(last) {
         <div class="actions"><button class="small" data-arestore="${last.spool.id}">${T("restore")}</button></div></div>`
     // an unknown tag, and an unscanned spool of its color is booked on another slot: that one? (asked once)
     : last.kind === "guess" ? ((last.spools?.length || 0) > 1   // several of its color on other slots: pick the slot it came from
-      ? `<div class="msg">${title(last.spool)}: ${L("Is this the spool from one of these slots?")}
+      ? `<div class="msg">${title(last.spool)}${COLON}${L("Is this the spool from one of these slots?")}
         <div class="actions">${last.spools.map((x) => `<button class="small" data-aguess="1" data-asid="${x.id}">${esc(x.slot_id ?? "–")}</button>`).join("")}<button class="small" data-aguess="0">${L("No")}</button></div></div>`
-      : `<div class="msg">${title(last.spool)}: ${L("Is this the spool from {0}?", `<b>${esc(last.spool.slot_id ?? "–")}</b>`)}
+      : `<div class="msg">${title(last.spool)}${COLON}${L("Is this the spool from {0}?", `<b>${esc(last.spool.slot_id ?? "–")}</b>`)}
         <div class="actions"><button class="small primary" data-aguess="1">${L("Yes")}</button><button class="small" data-aguess="0">${L("No")}</button></div></div>`)
     // scanned in the round of the free slots: book it on the slot it lies on
     : last.kind === "free" ? `<div class="msg">${L("{0} found. Tap the slot it lies on to book it there.", title(last.spool))}

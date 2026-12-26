@@ -20,7 +20,7 @@ function colPick(id) {
 }
 function bindColPick(box, id) {
   // several colors are a block of their own when tidying up, whatever the line is ("Multi-color")
-  const auto = box.closest(".addcolor")?.querySelector("[data-clook] option"); if (auto) auto.textContent = `${L("Finish")}: ${colDraft[id].cols.length > 1 ? L("Automatic") : L("Like the line")}`;
+  const auto = box.closest(".addcolor")?.querySelector("[data-clook] option"); if (auto) auto.textContent = `${L("Finish")}${COLON}${colDraft[id].cols.length > 1 ? L("Automatic") : L("Like the line")}`;
   const d = colDraft[id], txt = box.querySelector("[data-chext]"), prev = box.querySelector(".colprev");
   const draw = () => { box.innerHTML = colPick(id); bindColPick(box, id); };
   const set = (i, v) => { d.cols[i] = v; if (prev) prev.style.background = swBg({ colors: JSON.stringify(d.cols) }).replace("background:", "");
@@ -49,7 +49,7 @@ function colorRow(ln) {
   return `<div class="inline addcolor${c ? " editing" : ""}"><input data-cname="${ln.id}" placeholder="${esc(L("Color name"))}" value="${esc(c?.color_name || "")}">
     <span class="colpick" data-cpick="${ln.id}">${colPick(ln.id)}</span>
     <input data-csku="${ln.id}" placeholder="${esc(L("Item no. (optional)"))}" value="${esc(c?.sku || "")}">
-    <select data-clook="${ln.id}" aria-label="${esc(L("Finish"))}" title="${esc(L("Finish"))}">${lookOpts(c?.look, L("Like the line"), L("Finish") + ": ")}</select>
+    <select data-clook="${ln.id}" aria-label="${esc(L("Finish"))}" title="${esc(L("Finish"))}">${lookOpts(c?.look, L("Like the line"), L("Finish") + COLON)}</select>
     ${c ? `<button class="small primary" data-cadd="${ln.id}">${L("Save color")}</button><button class="small" data-ccancel>${L("Cancel")}</button>` : `<button class="small" data-cadd="${ln.id}">+ ${L("Color")}</button>`}</div>`;
 }
 async function loadBrands() { try { brandData = await api("api/brands"); } catch (e) { return; } drawBrands(); }
@@ -88,8 +88,8 @@ function brandLine(f) {
       ${row(L("Suffix (optional)"), `<input id="bfExtra" type="text" autocomplete="off" value="${esc(f.extra || "")}" placeholder="${esc(L("e.g. Silk, Matte, HS"))}">`)}
       ${row(L("Finish"), `<select id="bfLook">${lookOpts(f.look, L("From the name"))}</select>`, esc(L("For tidying up by color: which colors stand together as a block")))}</div>
     <div class="optcard formcard">
-      ${row(L("Filament per spool"), unit(`<input id="bfNet" type="number" inputmode="decimal" step="any" value="${inW(f.net_g ?? 1000)}">`, WSYM()))}
-      ${row(L("Empty spool weight"), unit(`<input id="bfSpool" type="number" inputmode="decimal" step="any" value="${inW(f.spool_g)}" placeholder="${esc(WUNIT() === "oz" ? "6.3" : L("e.g. 180"))}">`, WSYM()))}
+      ${row(L("Filament per spool"), unit(`<input id="bfNet" type="number" inputmode="decimal" step="any" value="${inW(f.net_g ?? 1000)}" data-g="${f.net_g ?? 1000}">`, WSYM()))}
+      ${row(L("Empty spool weight"), unit(`<input id="bfSpool" type="number" inputmode="decimal" step="any" value="${inW(f.spool_g)}" data-g="${f.spool_g ?? ""}" placeholder="${esc(WUNIT() === "oz" ? "6.3" : L("e.g. 180"))}">`, WSYM()))}
       ${row(L("RRP"), unit(`<input id="bfPrice" type="text" inputmode="decimal" data-money value="${esc(priceStr(f.price))}" placeholder="${priceStr(19.99)}">`, esc(CUR())), esc(L("Recommended retail price per spool")))}</div>
     <div class="optcard formcard">
       <div class="optrow"><span>${L("Drying")}</span><span class="inline"><input id="bfDryT" type="number" inputmode="numeric" aria-label="${esc(L("Temperature"))}" value="${inT(f.dry_temp)}" placeholder="${TUNIT() === "f" ? 131 : 55}"> ${TSYM()} <input id="bfDryH" type="number" inputmode="numeric" aria-label="h" value="${f.dry_hours ?? ""}" placeholder="8"> h</span></div>
@@ -100,8 +100,8 @@ function brandLine(f) {
   const $w = (id) => wrap.querySelector(id); wrap.addEventListener("input", () => { typed = true; });
   if (!f.id && matchMedia("(hover: hover)").matches) $w("#bfBrand").focus({ preventScroll: true });
   $w("#bfCount").onchange = (e) => { $w("#bfCountSub").textContent = countSub(e.target.checked); };
-  const form = () => ({ brand: $w("#bfBrand").value, material: $w("#bfMat").value, extra: $w("#bfExtra").value, net_g: outW($w("#bfNet").value) ?? "",
-      spool_g: outW($w("#bfSpool").value) ?? "", price: $w("#bfPrice").value, dry_temp: outT($w("#bfDryT").value) ?? "", dry_hours: $w("#bfDryH").value, shop_url: $w("#bfShop").value,
+  const form = () => ({ brand: $w("#bfBrand").value, material: $w("#bfMat").value, extra: $w("#bfExtra").value, net_g: gramsIn($w("#bfNet")) ?? "",
+      spool_g: gramsIn($w("#bfSpool")) ?? "", price: $w("#bfPrice").value, dry_temp: outT($w("#bfDryT").value) ?? "", dry_hours: $w("#bfDryH").value, shop_url: $w("#bfShop").value,
       look: $w("#bfLook").value, count_empty: $w("#bfCount").checked });
   const was = { ...form(), ...(f.net_g == null ? { net_g: null } : {}) };      // shown as 1000 g until saved
   $w("#bfSave").onclick = onceAtATime(async () => {

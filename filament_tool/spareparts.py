@@ -77,7 +77,7 @@ def save_part(p: dict) -> dict:
     c = {**(old or {}), "id": old["id"] if old else "p" + datetime.now().strftime("%Y%m%d%H%M%S%f")[:17], "name": name,
          "qty": int(orderbook.number(p.get("qty") or 0, 0, 9999, "amount")), "min": int(orderbook.number(p.get("min") or 0, 0, 999, "amount")),
          "life": int(orderbook.number(p.get("life") or 0, 0, 100000, "amount")), "note": str(p.get("note") or "").strip()[:500]}
-    c["price"] = round(orderbook.number(price, 0, 100000, "amount"), 2) if price not in (None, "") else None
+    c["price"] = round(orderbook.number(price, 0, settings.most(100000), "amount"), 2) if price not in (None, "") else None
     c["kind"] = p.get("kind") if p.get("kind") in PART_KINDS else (old or {}).get("kind") or part_kind(name)
     if p.get("order") and not old:
         c["order"] = str(p["order"])[:40]

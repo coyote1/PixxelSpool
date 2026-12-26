@@ -24,6 +24,7 @@ body.spopen { overflow: hidden; }
 .spfacts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 18px 0 14px; }
 .spfacts > div { padding: 12px 14px; border-radius: 16px; background: var(--card); min-width: 0; }
 .spfacts b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+@media (max-width: 360px) { .spfacts { grid-template-columns: 1fr 1.25fr; } .spfacts b { font-size: 18px; } }     /* "Emplacement 1" in one piece */
 .spfacts .dbar { display: block; height: 6px; margin-top: 8px; border-radius: 3px; overflow: hidden; background: var(--empty); }
 .spfacts .dbar i { display: block; height: 100%; border-radius: 3px; background: var(--good); transition: width .9s cubic-bezier(.2,.8,.2,1); } .spfacts .dbar i.rwarn { background: var(--warn); } .spfacts .dbar i.rbad { background: var(--bad); }
 .spempty { display: grid; gap: 4px; margin: 18px 0 14px; padding: 16px; border-radius: 16px; background: var(--card); text-align: center; } .spempty b { font-size: 18px; } .spempty .sub { font-size: 15px; line-height: 1.4; }

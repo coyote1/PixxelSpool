@@ -41,7 +41,7 @@ static void pictures() {
   film("air", 4, [&](uint32_t) { return note(S_DROP, "62%"); }, 0);
   film("stock", 4, [&](uint32_t) { return make(SPOOL, {ORANGE}, "8%"); }, 0);
   static const char *const WORDS[5][7] = {{"de", "LEER", "FERTIG", "NEU", "UNBEKANNT", "PAUSE", "DÜSE VERSTOPFT"}, {"en", "EMPTY", "DONE", "NEW", "UNKNOWN", "PAUSE", "NOZZLE CLOGGED"},
-                                          {"es", "VACIA", "LISTO", "NUEVA", "DESCONOCIDA", "PAUSA", "BOQUILLA OBSTRUIDA"}, {"fr", "VIDE", "FINI", "NEUF", "INCONNUE", "PAUSE", "BUSE BOUCHEE"},
+                                          {"es", "VACIA", "LISTO", "NUEVA", "DESCONOCIDA", "PAUSA", "BOQUILLA OBSTRUIDA"}, {"fr", "VIDE", "FINI", "NEUVE", "INCONNUE", "PAUSE", "BUSE BOUCHEE"},
                                           {"nl", "LEEG", "KLAAR", "NIEUW", "ONBEKEND", "PAUZE", "NOZZLE VERSTOPT"}};
   for (auto &w : WORDS) {
     std::string l = std::string("-") + w[0];

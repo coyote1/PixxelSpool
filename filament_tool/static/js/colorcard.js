@@ -106,7 +106,7 @@ function lineNotes(i) {
   if (ex.includes("asacf")) warn(L("Currently not available: the 1 kg spool is being discontinued, a new size will follow"));
   return n;
 }
-const eur = (v) => v.toLocaleString(LOCALE, { style: "currency", currency: "EUR" });   // store prices are in euro
+const eur = (v) => v.toLocaleString(NUMLOC(), { style: "currency", currency: "EUR" });   // store prices are in euro
 function openLineInfo(name) {
   const l = catalogData?.find((x) => x.line === name), i = l?.info; if (!i) return;
   closeCatSheet();
