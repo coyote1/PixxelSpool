@@ -140,7 +140,23 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Moving spools with the finger:** at the edge the page scrolls along, and a second finger no longer drops the spool in the wrong place.
 - **Sounds when opening:** on the iPhone the first tap sometimes played one.
 - **Keyboard in the Home Assistant app:** it no longer covers the buttons of a window.
-- **Cutting and laser module (H2 series):** putting the module on no longer counts as a finished print, and what the printer asks while it cuts is not told as an error. Only fire is.
+- **Cutting and laser module (H2 series):** putting the module on no longer counts as a finished print, and what the printer asks while it cuts is not told as an error. What concerns a print or the filament still is, and so is fire.
+- **Small amounts** now come off the spool. A few tenths of a gram per print used to get lost in rounding.
+- **The same file started again,** this time from another slot: the print is booked on the spool that really printed.
+- **Two devices at once:** what you change on one no longer overwrites what was saved on the other, for orders, spare parts, usage, sensors and plugs.
+- **New colors** no longer take over the grams of a deleted one.
+- **Costs and prices:** receipts with net prices are right to the cent, a print cancelled early has its cost again, and after a free spool 0 is no longer suggested as the price.
+- **Shopping list:** sharing it includes what is missing to reach the minimum stock.
+- **Print queue:** several copies also start with one tap on a second free printer.
+- **Messages:** a print you cancel is no longer told as a printer error. An error that comes back after more than 12 hours is told again. Tapping a push notification opens the right place for battery, budget, backup and update, too.
+- **Temperatures set by hand** only go as high as your printer model allows.
+- **Switching off the plug** also asks right after a print was started.
+- **Humidity limit for PCTG** in the AMS is now 30% as for PETG.
+- **Making the print archive smaller:** if the server does not answer, nothing is deleted.
+- **Home Assistant not reachable for longer:** old readings stop counting after 10 minutes, and reminders no longer arrive late when the spool is already back.
+- **On a new device:** a backup without credentials now also knows which spools and prints belong to which printer.
+- **Wrong access code:** setting up a printer now says exactly that.
+- **Security:** without an app password, a foreign web page in the same browser could trigger single actions, such as marking a spool as empty. A prepared backup can no longer bring code into the page, the Home Assistant token only goes to the address you entered, and faulty messages or videos from a printer no longer bring anything down.
 
 ## [1.4.1-beta.3] – 2026-12-21
 

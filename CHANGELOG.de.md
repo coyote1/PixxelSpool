@@ -140,7 +140,23 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Rollen mit dem Finger verschieben:** Am Rand läuft die Seite mit, und ein zweiter Finger legt die Rolle nicht mehr falsch ab.
 - **Töne beim Öffnen:** Am iPhone war beim ersten Tippen manchmal ein Ton zu hören.
 - **Tastatur in der Home-Assistant-App:** Sie verdeckt die Knöpfe eines Fensters nicht mehr.
-- **Schneid- und Lasermodul (H2-Serie):** Das Anbringen des Moduls zählt nicht mehr als fertiger Druck, und die Rückfragen beim Schneiden kommen nicht mehr als Fehler. Nur Feuer wird gemeldet.
+- **Schneid- und Lasermodul (H2-Serie):** Das Anbringen des Moduls zählt nicht mehr als fertiger Druck, und die Rückfragen beim Schneiden kommen nicht mehr als Fehler. Gemeldet wird, was einen Druck oder das Filament betrifft, und Feuer.
+- **Kleine Mengen** gehen jetzt von der Rolle ab. Bisher verschwanden wenige Zehntel Gramm je Druck beim Runden.
+- **Dieselbe Datei noch einmal gestartet,** diesmal aus einem anderen Platz: Der Druck wird auf die Rolle gebucht, die wirklich gedruckt hat.
+- **Zwei Geräte gleichzeitig:** Was du auf dem einen änderst, überschreibt nicht mehr, was auf dem anderen gespeichert wurde, bei Bestellungen, Ersatzteilen, Verbrauch, Sensoren und Steckdosen.
+- **Neue Farben** übernehmen keine Gramm mehr von einer gelöschten.
+- **Kosten und Preise:** Belege mit Nettopreisen stimmen auf den Cent, ein früh abgebrochener Druck hat wieder Kosten, und nach einer geschenkten Rolle wird nicht mehr 0 als Preis vorgeschlagen.
+- **Einkaufsliste:** Beim Teilen zählt mit, was bis zum Mindestbestand fehlt.
+- **Druckwarteschlange:** Mehrere Exemplare starten auch am zweiten freien Drucker mit einem Tipp.
+- **Meldungen:** Ein Druck, den du abbrichst, kommt nicht mehr als Druckerfehler. Ein Fehler, der nach mehr als 12 Stunden wiederkommt, wird noch einmal gemeldet. Ein Tipp auf eine Push-Nachricht öffnet auch bei Akku, Budget, Sicherung und Update die richtige Stelle.
+- **Temperaturen von Hand** gehen nur noch so hoch, wie es das Modell deines Druckers erlaubt.
+- **Steckdose ausschalten** fragt auch direkt nach dem Start eines Drucks nach.
+- **Feuchte-Grenze für PCTG** im AMS ist jetzt 30 % wie bei PETG.
+- **Druckarchiv verkleinern:** Antwortet der Server nicht, wird nichts gelöscht.
+- **Home Assistant länger nicht erreichbar:** Alte Messwerte zählen nach 10 Minuten nicht mehr, und Erinnerungen kommen nicht verspätet, wenn die Rolle schon zurück ist.
+- **Auf einem neuen Gerät:** Auch eine Sicherung ohne Zugangsdaten weiß jetzt, welche Rollen und Drucke zu welchem Drucker gehören.
+- **Falscher Zugangscode:** Beim Einrichten eines Druckers steht jetzt genau das da.
+- **Sicherheit:** Ohne App-Kennwort konnte eine fremde Webseite im selben Browser einzelne Aktionen auslösen, etwa eine Rolle auf leer setzen. Eine präparierte Sicherung kann keinen Code mehr in die Seite bringen, das Token für Home Assistant geht nur noch an die eingetragene Adresse, und fehlerhafte Meldungen oder Videos eines Druckers legen nichts mehr lahm.
 
 ## [1.4.1-beta.3] – 2026-12-21
 
