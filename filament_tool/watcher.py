@@ -422,7 +422,8 @@ class Watcher(threading.Thread):
                 tags[t["name"]] = tag if tags.get(t["name"], tag) == tag else ""
             if st != "finish":
                 self._ran_out(pid, hms.ran_out(snap.get("hms")), far, b.state.get("trays") or [], pn)
-            self._save_seats(pid, st in BUSY)
+            if st in BUSY:      # over: they go together with the booking (_record), so one that is cut short is made up for after the start
+                self._save_seats(pid, True)
         with db.session() as conn:      # before the print is added up: a drying at the same meter takes its share off
             self._dry.look(conn, pid, bambu.name_of(pid), snap, st in BUSY)
         new |= self._dried()
@@ -450,6 +451,8 @@ class Watcher(threading.Thread):
             # a separate check: it must not swallow the "failed" notice above
             if st in ENDS and prev in BUSY:
                 new |= self._queue_note(pid, task, pn)
+        if st in ENDS and prev in BUSY:
+            self._save_seats(pid, False)
         # a spool ran out: a tap opens it, to check it out
         link = lambda m: f"spool:{self._gone[pid, m['ecode']]}" if (pid, m["ecode"]) in self._gone and m["ecode"] in self._outs.get(pid, ()) else "url:" + m["url"]
         if stopped:     # can happen more than once in a print (a second spool runs out): the progress is in the key
@@ -868,6 +871,7 @@ class Watcher(threading.Thread):
             printed = plan if state == "finish" or not isinstance(plan, (int, float)) else round(plan * min(100, max(0, end)) / 100, 1)
             note = ("copy" if jv.get("from") else "") if rows else "file"
             with db.session(write=True) as conn:        # two prints of one spool can end at the same moment
+                conn.execute("DELETE FROM seats WHERE printer = ?", (pid,))      # no longer running, also for learning.py
                 new = stats.record_print(conn, key, name, state, rows, self._laid(at, progress), bambu.name_of(pid), note,
                                          raw, jobnames.get(raw).get("project", ""),
                                          printed, (run or {}).get("ended") or "")
@@ -877,6 +881,7 @@ class Watcher(threading.Thread):
                         energy.book(conn, r["id"], used)
                     if skipped:
                         conn.execute("UPDATE prints SET skipped = ?, cut = ? WHERE id = ?", (skipped, json.dumps((run or {}).get("cut") or {}), r["id"]))
+            self._saved.pop(pid, None)
             if new:
                 self._booked[pid] = (key, {"id": r["id"], "grams": r["grams"], "month": str(r["ts"])[:7]}, run)
                 try:
