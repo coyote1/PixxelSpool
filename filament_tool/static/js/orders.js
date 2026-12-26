@@ -866,7 +866,7 @@ function drawInsights() {
     const x = entryOf(pid, el), b = x && body(x); if (!b) return;
     try {
       const mine = inTurn(loadInsights), r = await api("api/shoplist", { method: "POST", body: { product_id: pid, ...b, ...ordOf(el) } });
-      if (mine()) insights = r;
+      if (mine()) insights = r; else await loadInsights();
       const sh = $("#shopping"), before = flipKeep(sh, "ul.shop li[data-k]");   // e.g. "out of stock" glides to the end
       drawInsights(); drawCatalog(); flipPlay($("#shopping"), "ul.shop li[data-k]", before);
       return true;

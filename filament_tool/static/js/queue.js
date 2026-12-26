@@ -6,7 +6,8 @@
 // Only an entry with a time starts by itself (planned.py), after the user said that its build plate is empty.
 let queueData = null, queueDrag = null, queueLead = null;      // queueDrag: the entry being dragged; queueLead: the one just moved
 async function loadQueue() {
-  try { queueData = await api("api/queue"); } catch (e) { return; }
+  const mine = inTurn(loadQueue), d = await api("api/queue").catch(() => null); if (!d || !mine()) return;
+  queueData = d;
   if (!vpData) vpData = await api("api/vprinter").catch(() => null);     // the refresh button is for files the virtual printer received
   queueData.at = Date.now(); drawQueue();
 }
@@ -351,7 +352,8 @@ function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT =
   });
 }
 async function qSave(req, ok = "") {
-  try { queueData = await req; queueData.at = Date.now(); drawQueue(); if (ok) toast(ok); } catch (e) { toast(tr(e.message)); loadQueue(); }
+  const mine = inTurn(loadQueue);
+  try { const d = await req; if (mine()) { queueData = d; queueData.at = Date.now(); drawQueue(); } else loadQueue(); if (ok) toast(ok); } catch (e) { toast(tr(e.message)); loadQueue(); }
 }
 // how many copies: the number big in the middle (tap it to type), "+" on the right, "−" on the left from 2 on;
 // max: at most this many (an entry of the queue: 99 in all, the printed ones included)
