@@ -35,7 +35,11 @@ function drawUps() {
 // the file as the request body; what has left this device is told, afterwards the server works on it
 function qupSend(u) {
   return new Promise((ok, no) => {
-    const x = new XMLHttpRequest(); u.stop = () => { x.abort(); no(null); };
+    const x = new XMLHttpRequest();
+    u.stop = () => {      // all of it is there already: the server goes on and would keep it, so it is taken out again when the answer comes
+      if (u.step === "work") x.onload = () => { try { dropUpload(JSON.parse(x.responseText)); } catch (e) { /* not kept */ } }; else x.abort();
+      no(null);
+    };
     x.open("POST", `api/archive/upload?name=${encodeURIComponent(u.file.name)}`); x.setRequestHeader("Content-Type", "application/octet-stream");
     x.upload.onprogress = (e) => { if (e.lengthComputable) { u.part = e.loaded / e.total; drawUps(); } };
     x.upload.onload = () => { u.step = "work"; drawUps(); };
