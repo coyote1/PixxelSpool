@@ -170,16 +170,28 @@ function setupClock(id) {
   w.addEventListener("dragover", (e) => { const sec = dragged && e.target.closest(".clockcols:not(.clockset) > section"); if (!sec) return; e.preventDefault(); w.querySelectorAll(".clockover").forEach((x) => x !== sec && x.classList.remove("clockover")); sec.classList.add("clockover"); });
   w.addEventListener("drop", (e) => { const sec = dragged && e.target.closest(".clockcols:not(.clockset) > section"); if (!sec) return; e.preventDefault(); move(dragged, sec.querySelector(".clockdrop").dataset.at); });
   mark(); sh.then(() => { clearTimeout(timer); drawWreaders(); loadClimate(); });
-  w.addEventListener("change", (e) => {
-    const s = e.target, k = s.dataset.ck;
+  const set = (s) => {
+    const k = s.dataset.ck;
     if (k) { if (w.querySelector(`.clockline[data-cv="${k}"]`)) look(k); return save({ [k]: k === "printer" ? s.value : +s.value }); }
     if (s.dataset.ct) { if (s.dataset.ct === "sound") w.classList.toggle("nosound", !s.checked); return save({ [s.dataset.ct]: s.checked }); }
     if (s.dataset.can) { look("air"); return save({ air_name: s.dataset.can === "1" }); }
     if (s.dataset.ca) { const all = [...w.querySelectorAll("[data-ca]")], on = all.filter((x) => x.checked); return save({ air_from: on.length === all.length ? null : on.map((x) => x.dataset.ca) }); }
     if (s.dataset.ce) { look("print"); return save({ eta: s.dataset.ce === "1" }); }
     if (s.dataset.cd) { look("done"); return save({ done_show: [...w.querySelectorAll("[data-cd]")].filter((x) => x.checked).map((x) => x.dataset.cd) }); }
-    if (s.dataset.cs) { const all = [...w.querySelectorAll("[data-cs]")], on = all.filter((x) => x.checked); save({ of: on.length === all.length ? null : on.map((x) => x.dataset.cs) }); }
+    if (s.dataset.cs) { const all = [...w.querySelectorAll("[data-cs]")], on = all.filter((x) => x.checked); return save({ of: on.length === all.length ? null : on.map((x) => x.dataset.cs) }); }
+  };
+  // not saved: the choice goes back to what the clock has
+  w.addEventListener("change", async (e) => {
+    const s = e.target; if (await set(s) !== false) return;
+    if (s.matches("select")) s.value = cfg[s.dataset.ck] ?? ""; else if (s.type === "radio") w.querySelector(`[name="${s.name}"]:not(:checked)`).checked = true; else s.checked = !s.checked;
+    w.classList.toggle("nosound", !cfg.sound);
   });
+  // one after the other: a second one tapped while the first is still being saved would take it back
+  let muting = Promise.resolve();
+  const mute = (sn) => (muting = muting.then(async () => {
+    const k = sn.dataset.snd, off = cfg.mute?.includes(k) ? cfg.mute.filter((x) => x !== k) : [...(cfg.mute || []), k];
+    if (await save({ mute: off })) { const on = !off.includes(k); sn.classList.toggle("muted", !on); sn.setAttribute("aria-pressed", String(on)); sn.title = on ? L("Sound on, click to turn it off") : L("Sound off, click to turn it on"); }
+  }));
   w.onclick = async (e) => {
     if (e.target.closest("[data-cdemo]")) return testClock(id);
     if (e.target.closest("[data-hapick]")) { sh.close(null); return openOpt("hatool"); }
@@ -187,11 +199,7 @@ function setupClock(id) {
     if (lt) { lt.disabled = true; try { await api(`api/wreader/${id}/test`, { method: "POST", body: { view: "lights" } }); toast(L("The status lights are on for 10 s.")); } catch (err) { toast(tr(err.message)); lt.disabled = false; return; } setTimeout(() => { lt.disabled = !clockOf(id)?.online; }, 10000); return; }
     const ci = e.target.closest("[data-cinfo]"); if (ci) { const p = w.querySelector(".clockexplain"); p.hidden = !p.hidden; ci.setAttribute("aria-expanded", String(!p.hidden)); return; }
     const sn = e.target.closest("[data-snd]");
-    if (sn) {
-      const k = sn.dataset.snd, mute = cfg.mute?.includes(k) ? cfg.mute.filter((x) => x !== k) : [...(cfg.mute || []), k];
-      if (await save({ mute })) { const on = !mute.includes(k); sn.classList.toggle("muted", !on); sn.setAttribute("aria-pressed", String(on)); sn.title = on ? L("Sound on, click to turn it off") : L("Sound off, click to turn it on"); }
-      return;
-    }
+    if (sn) return mute(sn);
     const mv = e.target.closest("[data-mv]"); if (mv) return move(mv.dataset.mv, (cfg.where?.[mv.dataset.mv] || "msg") === "msg" ? "idle" : "msg");
     const l = e.target.closest(".clockpick")?.parentNode; if (l) { look(l.dataset.cv); if (clockOf(id)?.online) testClock(id, view); return; }
     if (e.target.closest(".clockadj button")) {
