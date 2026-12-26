@@ -610,19 +610,20 @@ function drawText(ctx, span, box, s, fs) {   // s: screen px -> canvas px, fs: C
   if ("letterSpacing" in ctx) ctx.letterSpacing = cs.letterSpacing === "normal" ? "0px" : parseFloat(cs.letterSpacing) * fs + "px";
   ctx.fillStyle = cs.color; ctx.textBaseline = "middle";
   // the words as the browser laid them out, grouped into lines
-  const lines = [];
+  const lines = [], up = cs.textTransform === "uppercase";
+  const put = (node, from, to) => {
+    const r = document.createRange(); r.setStart(node, from); r.setEnd(node, to);
+    const rc = r.getBoundingClientRect(); if (!rc.width) return;
+    let ln = lines.find((l) => Math.abs(l.top - rc.top) < rc.height / 2);
+    if (!ln) lines.push(ln = { top: rc.top, bottom: rc.bottom, left: rc.left, t: "" });
+    const t = node.data.slice(from, to);
+    ln.t += (ln.t && from ? " " : "") + (up ? t.toUpperCase() : t);      // no space at the start of a node: "Black/" and "White" are one word
+  };
   for (const node of span.childNodes) {
-    if (node.nodeType !== 3) continue;
-    for (const m of node.data.matchAll(/\S+/g)) {
-      const r = document.createRange(); r.setStart(node, m.index); r.setEnd(node, m.index + m[0].length);
-      const rc = r.getBoundingClientRect(); if (!rc.width) continue;
-      let ln = lines.find((l) => Math.abs(l.top - rc.top) < rc.height / 2);
-      if (!ln) lines.push(ln = { top: rc.top, bottom: rc.bottom, words: [] });
-      ln.words.push({ t: m[0], left: rc.left });
-    }
+    if (node.nodeType === 3) for (const m of node.data.matchAll(/\S+/g)) put(node, m.index, m.index + m[0].length);
   }
   const R0 = span.closest(".slab").getBoundingClientRect();
-  lines.forEach((l) => ctx.fillText(l.words.map((w) => w.t).join(" "), (l.words[0].left - R0.left) * s, ((l.top + l.bottom) / 2 - R0.top) * s));
+  lines.forEach((l) => ctx.fillText(l.t, (l.left - R0.left) * s, ((l.top + l.bottom) / 2 - R0.top) * s));
   ctx.restore();
 }
 function labelCanvas(el, w, h, logo) {
