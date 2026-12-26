@@ -170,6 +170,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A slow server:** the start screen stays until the spools are there, and pages show quiet shapes instead of nothing while they load for the first time.
 - **Faster, also on the go:** the first load sends about a third of the data. With 1,000 spools the page runs much smoother on a phone, and the moves for reorganizing are there right away.
 - **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
+- **When PixxelSpool doesn't start,** the console now says why, too: in `docker logs` and on the Raspberry Pi in `journalctl`.
 - **Log:** a printer that is switched off is in it once instead of every 15 seconds.
 - **Find models:** the explanation about Printables was out of date.
 

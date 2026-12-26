@@ -139,12 +139,12 @@ def setup() -> None:
     for h in handlers:
         root.addHandler(h)
     logging.getLogger("fido2").setLevel(logging.WARNING)      # writes every passkey sign-in with the key's number otherwise
-    # uvicorn's own loggers do not propagate; access logs are too noisy for the viewer
-    for name in ("uvicorn", "uvicorn.error"):
-        lg = logging.getLogger(name)
-        for h in handlers:
-            lg.addHandler(h)
-        lg.propagate = False
+    # uvicorn's own logger does not propagate; access logs are too noisy for the viewer. uvicorn.error passes its lines on to
+    # it: so the console, too, says why PixxelSpool does not start
+    lg = logging.getLogger("uvicorn")
+    for h in handlers:
+        lg.addHandler(h)
+    lg.propagate = False
 
 
 # loggers of PixxelSpool itself; "detailed" switches only these to DEBUG (libraries stay quiet)

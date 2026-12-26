@@ -170,6 +170,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Langsamer Server:** Der Startbildschirm bleibt, bis die Rollen da sind, und Seiten zeigen beim ersten Laden ruhige Flächen statt nichts.
 - **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Drittel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.
 - **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
+- **Startet PixxelSpool nicht,** steht der Grund jetzt auch in der Konsole, also in `docker logs` und auf dem Raspberry Pi in `journalctl`.
 - **Protokoll:** Ein ausgeschalteter Drucker steht einmal darin statt alle 15 Sekunden.
 - **Modelle finden:** Die Erklärung zu Printables war überholt.
 
