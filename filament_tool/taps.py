@@ -81,7 +81,7 @@ def for_spool(sid: int, key: str) -> list:
 
 def settled(key: str) -> bool:
     """A message about a spool out of the AMS that could not go out yet: it is back in the meantime."""
-    m = re.fullmatch(r"removed:(\d+)", key)
+    m = re.match(r"(?:removed|ret):(\d+)(?::|$)", key)
     if not m:
         return False
     with db.session() as conn:

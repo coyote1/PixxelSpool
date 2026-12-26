@@ -61,8 +61,8 @@ settle(0)
 ok("the spool is back, said on another phone: not told any more", got == [], got)
 
 up = False
-for n in (2, 3):
-    hapush.send_later("Put it back", f"Slot A{n}", "/", f"removed:{n}", "normal")
+for n, key in (2, "ret:2:2026-01-01 10:00:00"), (3, "removed:3"):      # the reminder, and when it was taken out
+    hapush.send_later("Put it back", f"Slot A{n}", "/", key, "normal")
     until(n)
 with db.session(write=True) as conn:
     conn.execute("UPDATE spools SET needs_return = 0 WHERE id = 2")         # scanned, or put back on a page
