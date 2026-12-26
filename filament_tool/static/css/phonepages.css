@@ -3,6 +3,9 @@
 @media (max-width: 700px) {
   /* storage: the tools stand in the heading; "Select" is in the "View" menu */
   .cabhead.cabhead { flex-wrap: nowrap; gap: 8px; margin-top: 18px; } .cabhead.cabhead h2 { flex: 1 1 0; min-width: 0; margin-block: 0; white-space: normal; overflow-wrap: anywhere; }
+  /* the climate stands below the name */
+  #storage .cabhead h2.cabfold:has(> .climchip) { display: grid; grid-template-columns: fit-content(100%) auto auto; justify-content: start; gap: 0 6px; }
+  #storage .cabhead h2 > .climchip { grid-area: 2 / 1 / 3 / -1; margin: 2px 0 0; white-space: nowrap; }
   .cabhead.cabhead .cabtools { width: auto; flex: none; justify-content: flex-end; flex-wrap: nowrap; }
   .cabtools:has(> .viewmenu) > .selbtn { display: none; }
   .viewmenu > .menu > .selbtn + .cabmode { border-top: 6px solid color-mix(in srgb, var(--ink) 6%, transparent); }
