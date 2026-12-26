@@ -22,16 +22,16 @@ document.addEventListener("click", async (e) => {
     const who = p.swapFor || p.product; let force = who && other?.id !== p.swapFor?.id ? await lockOk(sid, who, other) : false;
     if (force === null) return;
     if (!force && other && other.id !== p.swapFor.id && p.swapFor.slot_id && p.unlocked !== p.swapFor.slot_id) { force = await lockOk(p.swapFor.slot_id, other, p.swapFor.in_cabinet && other.in_cabinet ? p.swapFor : null); if (force === null) return; }
-    const fx = force ? ":force" : "";
+    const fx = force ? ":force" : "", at = (slot) => [p.swapFor.slot_id || null, slot];     // the two places as the question names them
     if (clash) {
       const a = p.swapFor, v = await askColorClash(a, clash, sid);
       if (!v) return;      // stays in pick mode
       pick = null; markPick();
       try {
-        if (v === "swap") await spoolAction(a, "swapwith:" + clash.holder.id);
+        if (v === "swap") await spoolAction(a, "swapwith:" + clash.holder.id, false, at(clash.holder.slot_id));
         else {
           await api(`api/spools/${clash.holder.id}/reserve`, { method: "POST" });
-          if (other) await spoolAction(a, "swapwith:" + other.id + fx);
+          if (other) await spoolAction(a, "swapwith:" + other.id + fx, false, at(sid));
           else await p.onPick(sid, force);
         }
       } catch (err) { toast(tr(err.message)); }
@@ -43,7 +43,7 @@ document.addEventListener("click", async (e) => {
       if (!await askConfirm(L("Swap {0} ({1}) and {2} ({3})?", `${a.line} ${cname(a)}`, a.slot_id || "–", `${other.line} ${cname(other)}`, sid),
         { title: L("Place is taken"), ok: L("Swap") })) return;      // stays in pick mode: another slot can be chosen
       pick = null; markPick();
-      try { await spoolAction(a, "swapwith:" + other.id + fx); } catch (err) { toast(tr(err.message)); }
+      try { await spoolAction(a, "swapwith:" + other.id + fx, false, at(sid)); } catch (err) { toast(tr(err.message)); }
       return;
     }
     pick = null; markPick();

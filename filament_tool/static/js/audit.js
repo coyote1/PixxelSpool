@@ -235,7 +235,7 @@ function bindAudit() {
     try {
       let msg = L("Booked to {0}", to);
       if (holder) {
-        const r = await api(`api/spools/${id}/swapwith`, { method: "POST", body: { other: holder.id } });
+        const r = await api(`api/spools/${id}/swapwith`, { method: "POST", body: { other: holder.id, at: [sp?.slot_id || null, to] } });
         msg = L("Booked to {0}. {1} now belongs on {2}.", to, `${r.other.line} ${cname(r.other)}`, r.other.slot_id);
         if (lost) await api("api/audit/confirm", { method: "POST", body: { spool_id: holder.id, missing: true } });
       } else await api(`api/spools/${id}/move`, { method: "POST", body: { slot_id: to } });
