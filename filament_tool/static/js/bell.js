@@ -165,16 +165,18 @@ function bindBell(body) {
     const li = of(e); if (!li) return;
     if (e.target.closest("[data-ndel]")) { e.stopPropagation(); return delNote(li); }
     if (li.dataset.swiped) return;
-    const link = li.dataset.link || "", i = link.indexOf(":"), k = link.slice(0, i), v = link.slice(i + 1);
-    if (!k) return;
-    if (k === "url") { window.open(v, "_blank", "noopener"); return; }
+    const link = li.dataset.link || "";
+    if (!link.includes(":")) return;
+    if (link.startsWith("url:")) { window.open(link.slice(4), "_blank", "noopener"); return; }
     $("#bell").classList.remove("open");
-    if (k === "spool") { showView("storage"); await openSpool(v); }
-    openLink(k, v);
+    openLink(link);
   });
 }
-// what a notification is about: from the bell, and from a push (#go=…)
-async function openLink(k, v) {
+// what a notification is about: from the bell, and from a push (#go=…, push.target)
+async function openLink(link) {
+  const i = link.indexOf(":"), k = link.slice(0, i), v = link.slice(i + 1);
+  if (k === "spool") { showView("storage"); await openSpool(v); }
+  if (k === "slot") openSlotHash(`#slot=${encodeURIComponent(v)}`);
   if (k === "view") showView(v);
   if (k === "opt") openOpt(v);
   if (k === "dry") showDryList();
