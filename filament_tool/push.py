@@ -239,7 +239,9 @@ def _tr(text: str) -> str:
         m = re.fullmatch(pat, text, re.S)
         if m and d.get(key.format(m[1])):
             return d[key.format(m[1])].replace("{0}", m[2])
-    return text
+    # the slot of an AMS, also behind the name of its printer: "H2C · AMS 1 · Slot 2", "H2C · External spool"
+    text = re.sub(r"\bAMS (\d+) · Slot (\d+)", lambda m: d.get("AMS {0} · Slot {1}", m[0]).replace("{0}", m[1]).replace("{1}", m[2]), text)
+    return re.sub(r"(^| · )External spool(?= \d$|$)", lambda m: m[1] + d.get("External spool", "External spool"), text)
 
 
 KINDS = ["print", "takeoff", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "invoice", "budget", "parts", "room", "reader", "backup", "update"]

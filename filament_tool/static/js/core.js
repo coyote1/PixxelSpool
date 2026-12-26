@@ -131,6 +131,8 @@ function tr0(s, depth = 0) {
   s = String(s);
   if (DICT[s]) return DICT[s];
   if (depth > 2) return s;
+  const own = s.match(/^([^·]+) · (External spool( \d)?)$/);      // behind the name of its printer: no "{0} spool"
+  if (own) return `${own[1]} · ${tr(own[2], depth + 1)}`;
   if (!PATS) PATS = Object.keys(DICT).filter((k) => DICT[k] && /\{\d\}/.test(k) && k.replace(/\{\d\}/g, "").trim().length > 2).map((k) => {
     const idx = [], re = k.split(/(\{\d\})/).map((part) => {
       const m = part.match(/^\{(\d)\}$/);
