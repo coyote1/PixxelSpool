@@ -59,7 +59,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **PixxelScale am Drucker:** Eine aufgelegte Rolle wird erst nur gewogen. Zur externen Spule wird sie nach 15 Sekunden oder sobald sie geladen ist. Nimmst du sie ab, ist der Halter nach Sekunden leer, und nach 5 Minuten gilt sie als zurückgelegt. Beide Zeiten lassen sich einstellen.
 - **Waage und Pixeluhr** zeigen den Platz sofort beim Scannen, danach Gewicht und Platz im Wechsel.
 - **Mehrere entnommene Rollen auf der Pixeluhr:** Sie wechseln sich in einer Anzeige ab. Erst leuchtet die ganze Uhr in der Farbe der Rolle, mit ihrem Namen, dann siehst du den Platz und wo er in deinem Lager ist. Eine zurückgelegte verschwindet sofort.
-- **Eine Kalibrierung** heißt jetzt „Kalibriert“ und zeigt ihre Restzeit, auf der Druckerkarte, der Pixeluhr und in Home Assistant.
+- **Eine Kalibrierung** heißt jetzt „Kalibrierung läuft“ und zeigt ihre Restzeit, auf der Druckerkarte, der Pixeluhr und in Home Assistant.
 - **Das Fenster „NFC-Leser“** hat Bilder der Geräte und weniger Text.
 - **Neue Startanimation und neue Töne:** warme, kurze Klänge für gescannt, gewogen, eingelegt, Druck fertig, Hinweis und Fehler. Anhören kannst du sie unter Optionen › App, dort lässt sich unter „Bewegung und Effekte“ auch die Startanimation ausschalten.
 - **Alles gleitet ruhiger:** Listen und Abschnitte klappen ohne Sprung, ausgewählte Rollen bekommen einen Haken, und leere Seiten sagen, was dort erscheint und wie du anfängst.
@@ -118,6 +118,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein abgestecktes AMS** verschwindet nach zwei Minuten, und ein neuer Drucker am selben Eintrag zeigt nicht mehr, was im alten geladen war.
 - **Modell des Druckers:** Die Seriennummer entscheidet, ein H2C heißt nicht mehr „H2C H2D“.
 - **Befehle, die der Drucker ablehnt,** zeigen seinen eigenen Grund, und eine Kalibrierung, die nicht startet, sagt das.
+- **Das Fenster „Steuerung“** folgt dem Drucker, solange es offen ist: Temperaturen laufen mit, und bei einer Kalibrierung oder einem Druck verschwinden Achsen und Extruder sofort. Eine laufende Kalibrierung steht mit ihrer Restzeit darin.
 - **Objekte überspringen** geht auch am A1.
 - **Schneid- und Lasermodul (H2-Serie):** Das Anbringen des Moduls zählt nicht mehr als fertiger Druck, und die Rückfragen beim Schneiden kommen nicht mehr als Fehler. Gemeldet wird, was einen Druck oder das Filament betrifft, und Feuer. Mit aufgesetztem Modul lässt sich kein Druck mehr starten, auch nicht aus dem Startfenster.
 - **Temperaturen von Hand** gehen nur noch so hoch, wie es das Modell deines Druckers erlaubt.

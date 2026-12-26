@@ -78,7 +78,7 @@ function scUnit(p, [u, ts], units) {
 }
 function scJob(p) {
   const low = (overview?.jobs || []).some((j) => j.printer === p.id && j.active && j.rows.some((r) => r.state === "tight" || r.state === "short"));
-  const name = p.calibration ? L("Calibrating") : p.name || L("Print job");
+  const name = p.calibration ? L("Calibration") : p.name || L("Print job");
   return srRuns(p) ? `<div class="scjob"><div class="scname">${esc(name)}</div><div class="scline${p.state === "pause" ? " warn" : ""}"><i style="width:${Math.max(0, Math.min(100, p.progress)).toFixed(1)}%"></i></div>
       <div class="scend"><span>${esc(srState(p))}</span><span>${esc(p.remaining_min ? L("{0} left", fmtMin(p.remaining_min)) : "")}</span></div>${low ? `<p class="scwarn">${inIcon("alert")} ${esc(L("Filament running low"))}</p>` : ""}</div>` : "";
 }

@@ -46,7 +46,7 @@ ok("no print in the statistics, no 'print finished'",
    bell()[bell_before:])
 ok("a print afterwards", (t.raw["print"].update(gcode_state="RUNNING", subtask_name="Benchy", gcode_file="plate_1.gcode")
                           or bambu.job(t.raw)["calibration"]) is False)
-ok("words", push._tr("Calibrating") == "Kalibriert" and jobnames.of_job({"calibration": False, "name": "A_B.3mf"}) == "A B")
+ok("words", push._tr("Calibrating") == "Kalibrierung läuft" and jobnames.of_job({"calibration": False, "name": "A_B.3mf"}) == "A B")
 
 # time left: the A1 says 28 from the first to the last minute
 real = bambu.time.monotonic
@@ -97,7 +97,7 @@ def seen(*reports):
 
 over = {"gcode_state": "FINISH", "mc_percent": 100, "mc_remaining_time": 0}
 got = seen(CALIBRATION, over)
-ok("Home Assistant: a calibration ends without \"finish\"", got == [("running", "Kalibriert"), ("idle", None)], got)
+ok("Home Assistant: a calibration ends without \"finish\"", got == [("running", "Kalibrierung läuft"), ("idle", None)], got)
 got = seen(CALIBRATION, {"gcode_state": "FAILED"})
 ok("Home Assistant: broken off, no \"failed\"", got[-1][0] not in ("finish", "failed"), got)
 got = seen({**CALIBRATION, "subtask_name": "Benchy", "subtask_id": "5"}, over)

@@ -785,9 +785,9 @@ function setHtml(el, html) {
 // the same for a large part where only little differs (the storage): what stays the same keeps its elements, only the rest
 // is changed. Building all tiles anew with every update cost time, and Safari never let go of tiles that move with the
 // scroll position (slotflow in style.css): about 3 MB each time, several times a minute during a print
-function patchHtml(el, html) {
+function patchHtml(el, html, keep) {      // keep: an element that stays as it is
   const node = (a, b) => {
-    if (a.isEqualNode(b)) return;
+    if (a.isEqualNode(b) || keep && a.nodeType === 1 && keep(a)) return;
     if (a.nodeType !== b.nodeType || a.nodeName !== b.nodeName) return a.replaceWith(b);
     if (a.nodeType !== 1) { a.data = b.data; return; }
     for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);

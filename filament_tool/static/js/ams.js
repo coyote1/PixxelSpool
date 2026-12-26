@@ -430,9 +430,10 @@ async function dryDialog(key) {
 // the printer's control (temperatures, fans, air duct; when it doesn't print also the X/Y axes and the extruder)
 const SPEED_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 14l4-5"/></svg>';
 const SKIP_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/><path d="M14 4l6 6M20 4l-6 6"/></svg>';
-function openCtl(pid) {
-  const p = (printerData?.printers || []).find((x) => x.id === pid), c = p?.ctl; if (!c) return;
-  const active = PACTIVE.includes(p.state);
+const calSent = {};      // printer -> until when a calibration just started counts as running, although it does not report it yet
+// the window's content; it is made again with every change while the window is open (openCtl)
+function ctlView(p, camOn) {
+  const c = p.ctl, active = PACTIVE.includes(p.state) || calSent[p.id] > Date.now(), calNow = active && (p.calibration || !PACTIVE.includes(p.state));
   // tiles like the printer card: the temperature big, the target below with − and + (or typed in)
   const heat = c.heat.filter((h) => h.cur != null).map((h) => `<div class="dtile ctltile${h.tar > 0 ? " heating" : ""}"><span class="dlab">${esc(tr(h.label))}</span><b>${Math.round(tconv(h.cur))}°</b>
     <span class="ctlstep"><button type="button" data-tstep="-5" aria-label="−5">−</button><input type="number" inputmode="numeric" min="0" max="${inT(h.max)}" step="5" value="${h.tar > 0 ? inT(h.tar) : ""}" placeholder="${esc(L("Off").length > 5 ? "0°" : L("Off"))}" data-ctltemp="${h.part}" data-nozzle="${h.nozzle ?? 0}" aria-label="${esc(tr(h.label))}"><button type="button" data-tstep="5" aria-label="+5">+</button></span></div>`).join("");
@@ -458,28 +459,52 @@ function openCtl(pid) {
     .map((l) => `<div class="optcard">${l.map(opt).join("")}</div>`).join("");
   // the calibration is one run: its steps are chosen with check marks (the switches above apply at once), the button right
   // below them in the same card starts it
+  const run = calNow ? `<div class="optcard calrun" role="status"><b>${esc(L("Calibrating"))}</b>${p.calibration && p.remaining_min ? `<span>${esc(L("{0} left", fmtMin(p.remaining_min)))}</span>` : ""}</div>` : "";
   const cal = active || !(c.calib || []).length ? "" : `<div class="optcard calcard"><p class="calask">${esc(L("What should the printer calibrate?"))}</p>${c.calib.map((s) => `<label class="calrow"><input type="checkbox" data-calstep="${s}"${s === "bed_hot" ? "" : " checked"}><span>${esc(L(CALIB[s][0]))}<small class="ohint">${esc(L(CALIB[s][1]))}</small></span></label>`).join("")}
     <button type="button" class="primary ctlcalgo" data-ctlcal="${esc(p.id)}">${esc(L("Start calibration"))}</button></div>`;
   const sec = (t, h, cls = "") => h ? `<section class="ctlsec"><h4 class="ctlh">${esc(t)}</h4>${cls ? `<div class="${cls}">${h}</div>` : h}</section>` : "";
-  // the live picture on top, the moves right below it: what the printer does is in sight
-  const camOn = (SET().camera || "off") !== "off" && p.connected;
+  // the live picture on top, the moves right below it: what the printer does is in sight. While it calibrates, that stands there
   // on a computer two columns: picture and moves on the left, temperatures, fans and extruder on the right
-  const two = !!(camOn || axes), name = `${L("Control")} · ${p.printer_name || p.model || ""}`;
+  const two = !!(camOn || axes || run), name = `${L("Control")} · ${p.printer_name || p.model || ""}`;
   // on a computer the calibration and the options stand side by side below both columns, their headings on one line; while
   // it prints there are no moves, then the options take their place. In one column (as wide as in control.css) both come last
   const one = !two || matchMedia("(max-width: 899px)").matches, optsec = sec(L("Print options"), opts, "ctlopts"), calsec = sec(L("Calibration"), cal, "ctlopts");
   const below = active && !one ? "" : (one ? [optsec, calsec] : [calsec, optsec]).map((h) => h && `<div class="ctlcol ctlbelow">${h}</div>`).join("");
-  const done = ask(`<div class="ctldlg${two ? " two" : ""}" data-printer="${esc(p.id)}"><div class="ctlhead"><h3>${esc(name)}</h3><button type="button" class="sheetx" data-dc aria-label="${esc(L("Close"))}">×</button></div><div class="ctlcol">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}${active && !one ? optsec : ""}</div><div class="ctlcol">${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles temps")}</div>${below}</div>`, { block: true, noCancel: true, cls: `ctlwide${two ? " two" : ""}` });
-  [...document.querySelectorAll(".ctlwide .sheetx")].pop()?.focus({ preventScroll: true });
-  if (axes && !p.home_z) {      // once it knows where its axes are, the arrows work
-    const move = [...document.querySelectorAll(".ctlwide .ctlmove")].pop(), look = setInterval(() => {
-      if (!(printerData?.printers || []).find((x) => x.id === pid)?.home_z) return;
-      clearInterval(look); move.querySelectorAll("[data-pmove]").forEach((x) => { x.disabled = false; });
-      const h = move.querySelector(".jhome"); h.classList.remove("need"); h.title = L("Home all axes");
-    }, 1000);
-    done.then(() => clearInterval(look));
-  }
-  const img = [...document.querySelectorAll(".ctlwide .ctlcam img")].pop(); if (!img) return;
+  return { two, html: `<div class="ctldlg${two ? " two" : ""}" data-printer="${esc(p.id)}"><div class="ctlhead"><h3>${esc(name)}</h3><button type="button" class="sheetx" data-dc aria-label="${esc(L("Close"))}">×</button></div><div class="ctlcol">${camOn ? `<div class="ctlcam"><img alt="">${p.light ? `<button type="button" class="ctllight${p.light === "on" ? " on" : ""}" title="${esc(L(p.light === "on" ? "Turn light off" : "Turn light on"))}" aria-pressed="${p.light === "on"}">${LIGHT_SVG}</button>` : ""}</div>` : ""}${sec(L("Axes"), axes)}${sec(L("Calibration"), run)}${active && !one ? optsec : ""}</div><div class="ctlcol">${sec(L("Temperatures"), heat, "ctltiles temps")}${sec(L("Fans"), air + (fans ? `<div class="ctltiles">${fans}</div>` : ""))}${sec(L("Extruder"), ext, "ctltiles temps")}</div>${below}</div>` };
+}
+// a control just used keeps what was set by hand: the printer's next report may still carry the old value
+const ctlHold = (el, ms = 3000) => { const x = el?.closest(".ctltile, .optrow, .ctlseg"); if (x) x._hold = Date.now() + ms; };
+// a value set by hand wins over the attribute: where the printer reports another one, it is put in (not while it is typed)
+function ctlSync(box) {
+  box.querySelectorAll("input, select").forEach((i) => {
+    const now = i.type === "checkbox" ? String(i.hasAttribute("checked")) : i.tagName === "SELECT" ? i.querySelector("option[selected]")?.value ?? "" : i.getAttribute("value") ?? "";
+    if (i._told != null && i._told !== now) { if (i === document.activeElement && i.type === "number") return; if (i.type === "checkbox") i.checked = now === "true"; else i.value = now; }
+    i._told = now;
+  });
+  const go = box.querySelector("[data-ctlcal]"); if (go) go.disabled = !!go._busy || !box.querySelector("[data-calstep]:checked");
+}
+function openCtl(pid) {
+  const now = () => (printerData?.printers || []).find((x) => x.id === pid), p = now(); if (!p?.ctl) return;
+  const camOn = (SET().camera || "off") !== "off" && p.connected, first = ctlView(p, camOn);
+  const done = ask(first.html, { block: true, noCancel: true, cls: `ctlwide${first.two ? " two" : ""}` });
+  const box = [...document.querySelectorAll(".ctlwide .ctldlg")].pop(), win = box.closest(".ctlwide");
+  const toClose = () => box.querySelector(".sheetx")?.focus({ preventScroll: true });
+  toClose(); ctlSync(box);
+  // temperatures, axes and calibration follow the printer; the live picture and what is being set right now stay as they are
+  let last = first.html;
+  const look = setInterval(() => {
+    const q = now(); if (!q?.ctl) return;
+    if (PACTIVE.includes(q.state)) delete calSent[pid];
+    const v = ctlView(q, camOn); if (v.html === last) return;
+    const t = document.createElement("template"), had = box.contains(document.activeElement); t.innerHTML = v.html;
+    let held = false;
+    patchHtml(box, t.content.firstElementChild.innerHTML, (el) => el.matches(".ctlcam") || el._hold > Date.now() && (held = true));
+    box.classList.toggle("two", v.two); win.classList.toggle("two", v.two);
+    ctlSync(box); last = held ? "" : v.html;
+    if (had && !box.contains(document.activeElement)) toClose();
+  }, 1000);
+  done.then(() => clearInterval(look));
+  const img = box.querySelector(".ctlcam img"); if (!img) return;
   cam.dlg = p.id; syncCam();   // the card's picture pauses: one stream is enough
   let ac = null, open = true;
   const play = () => {   // as the card's picture: Home Assistant's sidebar reads the stream itself; new every 9 minutes (the server ends it after 10)
@@ -534,10 +559,10 @@ document.addEventListener("change", async (e) => {
   const row = sw.closest(".optrow"), on = row.querySelector("[data-ctlopt]"), lv = row.querySelector("[data-ctloptlv]");
   const pid = sw.closest("[data-printer]")?.dataset.printer;
   const opt = () => ctlOf(pid)?.options?.find((x) => x.key === on.dataset.ctlopt);
-  on.disabled = true; if (lv) lv.disabled = true;
+  on.disabled = true; if (lv) lv.disabled = true; ctlHold(row, 15000);
   try { await ctl(pid, "option", { key: on.dataset.ctlopt, on: on.checked, ...(lv ? { level: lv.value } : {}) }); const o = opt(); if (o) { o.on = on.checked; if (lv) o.level = lv.value; } }
   catch (err) { toast(tr(err.message)); if (sw === on) on.checked = !on.checked; else if (opt()) lv.value = opt().level; }
-  on.disabled = false; if (lv) lv.disabled = !on.checked;
+  on.disabled = false; if (lv) lv.disabled = !on.checked; ctlHold(row);
 });
 document.addEventListener("click", async (e) => {
   const b = e.target.closest("[data-ctlcal]"); if (!b) return;
@@ -546,14 +571,14 @@ document.addEventListener("click", async (e) => {
   const msg = L("Take everything off the build plate first. The printer moves, heats up and makes noise; it takes a few minutes up to half an hour.")
     + (steps.includes("bed_hot") ? " " + L("For the high-temperature bed leveling, unload the filament first.") : "");
   if (!await ask(msg, { title: L("Start calibration?"), ok: L("Start calibration") })) return;
-  b.disabled = true;
-  try { await ctl(b.dataset.ctlcal, "calibrate", { steps }); toast(L("The printer calibrates.")); }
+  b.disabled = b._busy = true;
+  try { await ctl(b.dataset.ctlcal, "calibrate", { steps }); calSent[b.dataset.ctlcal] = Date.now() + 45000; toast(L("The printer calibrates.")); }
   catch (err) {      // 0502-C025, 0502-4023: it wants its hotends read again first
     const again = ["0502C025", "05024023"].includes(err.code) && (printerData?.printers || []).find((x) => x.id === b.dataset.ctlcal)?.ctl?.hotends;
     const v = await ask(tr(err.message), { title: L("The calibration did not start"), warn: true, noCancel: true, extra: again ? [{ label: L("Read again"), value: "read" }] : [] });
     if (v === "read") readHotends(b.dataset.ctlcal);
   }
-  b.disabled = false;
+  b.disabled = b._busy = false;
 });
 // the H2C reads all hotends of its rack again, as "Read All" in Bambu Studio
 async function readHotends(pid) {
@@ -585,7 +610,7 @@ document.addEventListener("click", async (e) => {
     }
     b.disabled = true;
     if (b.dataset.pctl) await ctl(pid, b.dataset.pctl, body);
-    else if (b.dataset.ctlair) { await ctl(pid, "airduct", { mode: +b.dataset.ctlair }); const c = ctlOf(pid); if (c) c.air_mode = +b.dataset.ctlair; b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); }
+    else if (b.dataset.ctlair) { await ctl(pid, "airduct", { mode: +b.dataset.ctlair }); const c = ctlOf(pid); if (c) c.air_mode = +b.dataset.ctlair; b.parentElement.querySelectorAll("button").forEach((x) => x.classList.toggle("on", x === b)); ctlHold(b); }
     else await ctl(pid, "extrude", { nozzle: +b.dataset.nozzle, value: +b.dataset.ctlext });
   } catch (err) { toast(tr(err.message)); }
   b.disabled = false;
@@ -594,6 +619,7 @@ document.addEventListener("change", ctlChange);
 async function ctlChange(e) {
   const el = e.target.closest("[data-ctltemp], [data-ctlfan], [data-pspeed]"); if (!el) return;
   const pid = el.dataset.printer || el.closest("[data-printer]")?.dataset.printer, { ctltemp: part, ctlfan: fan } = el.dataset;
+  ctlHold(el, 15000);
   const heat = () => ctlOf(pid)?.heat.find((h) => h.part === part && (h.nozzle ?? 0) === +el.dataset.nozzle), blow = () => ctlOf(pid)?.fans.find((f) => f.id === +fan);
   try {
     if (part) { const value = Math.max(0, outT(el.value) ?? 0); await ctl(pid, "temp", { part, nozzle: +el.dataset.nozzle, value }); if (heat()) heat().tar = value; }      // 0 typed in °F: off, too
@@ -605,10 +631,11 @@ async function ctlChange(e) {
     else if (fan && blow()) { el.value = blow().pct; el.style.setProperty("--v", el.value + "%"); el.closest(".ctltile").querySelector("output").textContent = el.value; }
     else if (!part && !fan && ctlOf(pid)) el.value = ctlOf(pid).speed;
   }
+  ctlHold(el);
 }
 document.addEventListener("input", (e) => {
   const r = e.target.closest("[data-ctlfan]"); if (!r) return;
-  r.style.setProperty("--v", r.value + "%"); r.closest(".ctltile").querySelector("output").textContent = r.value;
+  ctlHold(r); r.style.setProperty("--v", r.value + "%"); r.closest(".ctltile").querySelector("output").textContent = r.value;
 });
 // − and + next to a target temperature: sent once the taps stop for a moment
 document.addEventListener("click", (e) => {
@@ -616,7 +643,7 @@ document.addEventListener("click", (e) => {
   const i = b.parentElement.querySelector("input");
   const v = Math.max(0, Math.min(+i.max, (Math.round((+i.value || 0) / 5) * 5) + +b.dataset.tstep));
   i.value = v || "";   // 0 shows "Off"
-  b.closest(".ctltile").classList.toggle("heating", v > 0);
+  b.closest(".ctltile").classList.toggle("heating", v > 0); ctlHold(b);
   clearTimeout(i._t); i._t = setTimeout(() => ctlChange({ target: i }), 700);      // also when the window was closed meanwhile
 });
 // buttons in AMS rows, also inside the printer card (capture: before the row's own click opens the spool)
