@@ -6,7 +6,7 @@ const TOOL_ICONS = {
   layouttool: "grid", intool: "scan", ordertidy: "list", contstool: "can", airtool: "drop", drytool: "heat", msgsec: "printer", pushkinds: "phone",
   unittool: "ruler", movetool: "motion", updopts: "refresh", spacetool: "server", warntool: "spool", viewtool: "contrast", todaytool: "eye", scantool: "sound", langtool: "globe", helptool: "info",
   backuptool: "backup", offsitetool: "nas", authtool: "lock", updatetool: "download", logtool: "terminal", systool: "power", resettool: "trash",
-  abouttool: "heart", softtool: "code", legaltool: "file", usedtool: "empty",
+  abouttool: "heart", softtool: "code", legaltool: "file", privtool: "shield", usedtool: "empty",
 };
 $("#donatebtn")?.addEventListener("click", () => showDonate(false));
 document.querySelectorAll("#tools [data-ico], #shop [data-ico]").forEach((el) => { if (el.classList.contains("ico")) el.innerHTML = icon(el.dataset.ico); });

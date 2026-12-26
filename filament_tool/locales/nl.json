@@ -1267,7 +1267,6 @@
  "No spools with a received date yet.": "Nog geen spoelen met een ontvangstdatum.",
  "No sticker detected. Please try again.": "Geen sticker herkend. Probeer het nog eens.",
  "No temperature or humidity sensors found in Home Assistant.": "Geen temperatuur- of vochtigheidssensoren gevonden in Home Assistant.",
- "No tracking, no ads, no usage statistics. No data about you or your storage is sent anywhere.": "Geen tracking, geen reclame, geen gebruiksstatistieken. Er worden nergens gegevens over jou of je opslag naartoe gestuurd.",
  "No used-up spools yet.": "Nog geen opgebruikte spoelen.",
  "No wireless reader yet?": "Nog geen draadloze lezer?",
  "No, I had it before": "Nee, die had ik al",
@@ -5212,5 +5211,13 @@
  "Trust": "Vertrouwen",
  "Only trust it if you changed something on the server, e.g. installed an update. Otherwise another device could be answering in its place.": "Vertrouw het alleen als je iets aan de server hebt veranderd, bijv. een update. Anders kan een ander apparaat in zijn plaats antwoorden.",
  "There is another spool in this AMS slot by now": "In deze AMS-plek zit inmiddels een andere spoel",
- "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "De browser onthoudt hier niet dat je bent ingelogd. Open PixxelSpool in een eigen tabblad."
+ "The browser does not keep the sign-in here. Open PixxelSpool in a tab of its own.": "De browser onthoudt hier niet dat je bent ingelogd. Open PixxelSpool in een eigen tabblad.",
+ "No tracking, no ads. No data about you or your storage is sent anywhere.": "Geen tracking, geen reclame. Er worden nergens gegevens over jou of je opslag naartoe gestuurd.",
+ "All data stays on your own device. No tracking, no ads. No data about you or your storage is sent anywhere.": "Alle gegevens blijven op je eigen apparaat. Geen tracking, geen reclame. Er worden nergens gegevens over jou of je opslag naartoe gestuurd.",
+ "Counting installations": "Installaties tellen",
+ "Counting installations:": "Installaties tellen:",
+ "PixxelSpool now counts installations": "PixxelSpool telt nu installaties",
+ "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing else.": "Ik wil gewoon weten hoeveel mensen het project gebruiken. Daarom downloadt PixxelSpool één keer per versie een piepklein bestand van GitHub, dat de downloads telt. Meer niet.",
+ "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing about you, your printers or your storage is sent.": "Ik wil gewoon weten hoeveel mensen het project gebruiken. Daarom downloadt PixxelSpool één keer per versie een piepklein bestand van GitHub, dat de downloads telt. Er wordt niets over jou, je printers of je opslag verstuurd.",
+ "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, one for each way to run it, and GitHub counts the downloads. No identifier, no name and nothing from your storage is sent along; GitHub sees a download, as with an update. With the check for updates switched off, nothing is counted either.": "Ik wil gewoon weten hoeveel mensen het project gebruiken. Daarom downloadt PixxelSpool één keer per versie een piepklein bestand van GitHub, afhankelijk van waar het op draait, en GitHub telt de downloads. Er wordt geen kenmerk, geen naam en niets uit je opslag meegestuurd; GitHub ziet een download, net als bij een update. Staat het zoeken naar updates uit, dan wordt er ook niet geteld."
 }

@@ -311,7 +311,8 @@ class Watcher(threading.Thread):
         new |= self._offsite()
         new |= self._setup()
         new |= self._firmware()
-        from . import updater
+        from . import installs, updater
+        installs.count()
         today = _morning_day()
         failed = updater.auto_failed()
         if failed:      # the bell said it is being installed

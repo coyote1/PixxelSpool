@@ -4,6 +4,7 @@ const wiz = { open: false, i: 0, dir: 1, homes: new Map(), introStop: null };
 const WIZICON = {   // the icons of the step headers: names of icons.js, or a drawing of their own
   reader: "nfc", storage: "storage", printer: "printer", ha: "home", phone: "phone", adv: "sliders", home: "home", cloud: "cloud", lock: "lock", globe: "remote",
   privacy: ICONS.shield + '<path d="m9 12 2 2 4-4"/>',
+  count: '<path d="M4 20h16M7 20v-6M12 20V6M17 20v-9"/>',
   hidden: '<path d="M4 4l16 16M9.9 5.6A9.6 9.6 0 0 1 12 5.4c5 0 8.3 4 9.5 6.6a13 13 0 0 1-2.7 3.6M6.4 7.4A13.4 13.4 0 0 0 2.5 12c1.2 2.6 4.5 6.6 9.5 6.6 1.6 0 3-.4 4.3-1"/>',
   hand: '<rect x="3" y="7" width="18" height="10" rx="5"/><circle cx="8" cy="12" r="2.3"/>',
 };
@@ -54,7 +55,8 @@ const WIZ = [
         <li><i>${wizIco("home")}</i><b>${L("Everything stays local")}</b><span>${{ pi: L("Storage, settings and credentials stay on your Raspberry Pi only. No account, no cloud."), mac: L("Storage, settings and credentials stay on your Mac only. No account, no cloud."),
           windows: L("Storage, settings and credentials stay on your Windows PC only. No account, no cloud."), haapp: L("Storage, settings and credentials stay in your Home Assistant only. No account, no cloud."),
           docker: L("Storage, settings and credentials stay in the Docker volume on your server only. No account, no cloud.") }[hostKind()] || L("Storage, settings and credentials stay on this device only. No account, no cloud.")}</span></li>
-        <li><i>${wizIco("hidden")}</i><b>${L("No data collection")}</b><span>${L("No tracking, no ads, no usage statistics. No data about you or your storage is sent anywhere.")}</span></li>
+        <li><i>${wizIco("hidden")}</i><b>${L("No data collection")}</b><span>${L("No tracking, no ads. No data about you or your storage is sent anywhere.")}</span></li>
+        <li><i>${wizIco("count")}</i><b>${L("Counting installations")}</b><span>${L("I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing else.")}</span></li>
         <li><i>${wizIco("cloud")}</i><b>${L("Online only when needed")}</b><span>${hostKind() === "haapp" ? L("You get updates through Home Assistant. With a connected printer PixxelSpool loads the texts for printer error codes from Bambu Lab once a week.")
           : hostKind() === "docker" ? L("PixxelSpool asks GitHub whether there is a new image (you can turn this off). With a connected printer it loads the texts for printer error codes from Bambu Lab once a week.")
           : L("PixxelSpool asks GitHub for updates (you can turn this off). With a connected printer it loads the texts for printer error codes from Bambu Lab once a week.")}</span></li>

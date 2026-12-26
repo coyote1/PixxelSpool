@@ -1,0 +1,73 @@
+"""Counting installations: once per version and never twice, and nothing is sent along."""
+import http.server
+import os
+import threading
+
+from helper import begin, done, ok
+from filament_tool import host, installs, news, settings, updater
+
+begin()
+asked, answer = [], [200]
+
+
+class GitHub(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        asked.append((self.path, dict(self.headers)))
+        self.send_response(answer[0])
+        self.send_header("Content-Length", "2")
+        self.end_headers()
+        self.wfile.write(b"ok")
+
+    def log_message(self, *a):
+        pass
+
+
+srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), GitHub)
+threading.Thread(target=srv.serve_forever, daemon=True).start()
+updater.DL, updater.REPO = f"http://127.0.0.1:{srv.server_port}", "pixxelhoff/pixxelspool"
+installs.__version__, host.KIND = "1.5.0-beta.1", "docker"
+
+
+def count() -> bool:
+    installs._next = 0.0
+    return installs.count()
+
+
+ok("nothing in the mock mode", not count() and not asked, asked)
+os.environ.pop("FILAMENT_MOCK")
+
+settings.save({"setup_done": False})
+ok("not before it is set up", not count() and not asked, asked)
+settings.save({"setup_done": True, "update_check": False})
+ok("no check for updates: not counted", not count() and not asked, asked)
+settings.save({"update_check": True})
+
+answer[0] = 404
+ok("the file is not there yet: not counted", not count() and len(asked) == 1 and settings.load()["counted"] == "", asked)
+ok("and not asked again at once", not installs.count() and len(asked) == 1, asked)
+answer[0] = 200
+ok("counted", count() and len(asked) == 2 and settings.load()["counted"] == "1.5.0-beta.1", asked)
+path, head = asked[-1]
+ok("the file of its kind", path == "/pixxelhoff/pixxelspool/releases/download/v1.5.0-beta.1/installed-docker.txt", path)
+ok("nothing is sent along", "?" not in path and not {k.lower() for k in head} - {"accept", "accept-encoding", "host", "user-agent", "connection"}
+   and head["User-Agent"] == "PixxelSpool-Updater", head)
+ok("once per version", not count() and len(asked) == 2, asked)
+installs.__version__ = "1.5.0"
+ok("again with the next version", count() and len(asked) == 3, asked)
+installs.__version__ = "1.5.1-local.7"
+ok("a test build has no release", not count() and len(asked) == 3, asked)
+installs.__version__, host.KIND = "1.5.1", "desktop"
+ok("a copy of the source code is not counted", not count() and len(asked) == 3, asked)
+host.KIND = "haapp"
+settings.save({"update_check": False})
+ok("the Home Assistant app has no check to switch off", count() and asked[-1][0].endswith("/v1.5.1/installed-home-assistant.txt"), asked[-1])
+
+# the message comes after an update, not on a new installation (its assistant says it), and once
+ver, base = updater._ver, {"version": "1.5.0-beta.1", "since": "1.5.0-beta.1", "first_version": "", "prev_version": "1.4.1-beta.3", "setup_done": True,
+                           "today": __import__("datetime").date(2027, 2, 1), "seen": [], "device_seen": [], "host": "docker", "models": [], "facts": set()}
+due = lambda **k: (news.pick({**base, **k}, ver) or {}).get("id")
+ok("told after the update", due() == "count-installs", due())
+ok("what's new comes first", due(since="1.4.1-beta.3") == "1.5.0-beta.1", due(since="1.4.1-beta.3"))
+ok("not on a new installation", due(first_version="1.5.0-beta.1") is None, due(first_version="1.5.0-beta.1"))
+ok("once", due(seen=["count-installs"]) is None)
+done()
