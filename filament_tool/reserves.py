@@ -5,7 +5,7 @@ import sqlite3
 from datetime import datetime
 from typing import Optional
 
-from . import actions, db, logic, shelves, tidying
+from . import actions, db, logic, settings, shelves, tidying
 from .logic import InventoryError, SPOOL_SELECT
 
 
@@ -100,7 +100,7 @@ def rare_swap(conn: sqlite3.Connection, product_id: int) -> Optional[dict]:
     key = conn.execute("SELECT cabinet FROM slots WHERE id = ?", (res,)).fetchone()
     res = (_reserve_area(conn, key[0], r["line"]) if key else None) or res
     return {"spool_id": r["id"], "slot_id": r["slot_id"], "reserve_id": res, "days": idle[r["id"]],
-            "name": f"{r['line']} {r.get('name_de') or r['color_name']}", "hex": r.get("hex")}
+            "name": f"{r['line']} {settings.color_name(r)}", "hex": r.get("hex")}
 
 
 def rare_out(conn: sqlite3.Connection, spool_id: int, reserve_id: str) -> None:
