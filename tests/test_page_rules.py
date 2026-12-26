@@ -30,7 +30,7 @@ var out = {}, told = 0, box = "", waits = [];
 var L = (t) => t, Lp = (n) => n + " spools", tr = (t) => t, T = (t) => t, esc = (t) => t, cname = (p) => p.name, dateShort = () => "", todayIso = () => "", navigator = {};
 var SET = () => ({}), isEmptyTray = () => false, toast = () => {}, alertBeep = () => told++, CABS = () => [{ key: "a" }, { key: "b" }];
 var insights, overview, winFrame = (c, html) => { box = html; throw 0; };
-var TIDY, slotOf = () => null, tidyMv = () => ({}), tidySave = () => {}, tidyFinished = () => {}, api = () => new Promise((yes) => waits.push(yes));
+var TIDY, slotOf = () => null, tidyThere = () => true, tidyMv = () => ({}), tidySave = () => {}, tidyFinished = () => {}, api = () => new Promise((yes) => waits.push(yes));
 var lastClimWarn = %(first)s;
 %(functions)s
 var rest = async () => { for (let i = 0; i < 20; i++) await null; };
