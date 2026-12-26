@@ -222,6 +222,7 @@ def _git(*args: str, check: bool = True, timeout: float = 120) -> subprocess.Com
 def _run_git(tag: str, restart, auto: bool = False) -> None:
     """Install made with git clone: fetch and check out the tag (the working tree must be clean)."""
     try:
+        _clear_work()
         if _git("status", "--porcelain", "--untracked-files=no").stdout.strip():
             raise ValueError("Files in the PixxelSpool folder were changed. Please update there yourself with git.")
         _phase("Downloading")
@@ -242,7 +243,7 @@ def _run_git(tag: str, restart, auto: bool = False) -> None:
             _requirements(WORK)
         _phase("Replacing files")
         _going_back(ver)
-        _git("-c", "advice.detachedHead=false", "checkout", "--quiet", tag)
+        guard.checkout(tag, ROOT)
         db.for_older_version(_ver(ver))
         shutil.rmtree(WORK, ignore_errors=True)
         _finish(ver, restart, "git", auto)
@@ -479,40 +480,18 @@ def _requirements(src: Path) -> None:
 
 
 def _swap(src: Path) -> None:
-    """Swap the program files. Old entries move to .update/old and are moved back on failure."""
-    old = WORK / "old"
-    shutil.rmtree(old, ignore_errors=True)
-    old.mkdir(parents=True)
-    moved, made = [], []
-    try:
-        for p in sorted(src.iterdir()):
-            if p.name in KEEP or p.name.startswith("."):
-                continue
-            dst = ROOT / p.name
-            if dst.exists() or dst.is_symlink():
-                dst.rename(old / p.name)
-                moved.append(p.name)
-            else:
-                made.append(p.name)
-            if p.is_dir():
-                shutil.copytree(p, dst)
-            else:
-                shutil.copy2(p, dst)
-    except Exception:
-        for name in moved + made:   # roll back
-            dst = ROOT / name
-            if dst.is_dir():
-                shutil.rmtree(dst, ignore_errors=True)
-            elif dst.exists():
-                dst.unlink()
-            if name in moved:
-                (old / name).rename(dst)
-        raise
+    guard.swap(src, ROOT)
+
+
+def _clear_work() -> None:
+    if (WORK / "before").is_dir():      # a change before this one could neither be finished nor put back
+        guard.put_back(ROOT)
+    shutil.rmtree(WORK, ignore_errors=True)
 
 
 def _run(source: str, label: str, restart, auto: bool = False) -> None:
     try:
-        shutil.rmtree(WORK, ignore_errors=True)
+        _clear_work()
         WORK.mkdir(parents=True)
         if source == "github":
             _phase("Downloading")

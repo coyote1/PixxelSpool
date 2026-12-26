@@ -110,36 +110,12 @@ def _restore(g: dict) -> None:
     old = str(g.get("from") or "")
     new_req = _bytes(ROOT / "requirements.txt")
     if g.get("method") == "git":
-        p = subprocess.run(["git", "-C", str(ROOT), "-c", "advice.detachedHead=false", "checkout", "--quiet", f"v{old}"],
-                           capture_output=True, text=True, timeout=120, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
-        if p.returncode != 0:
-            raise RuntimeError((p.stderr or p.stdout or "git checkout failed").strip()[-200:])
+        checkout(f"v{old}", ROOT)
     else:
         src = ROOT / "versionen" / f"v{old}"
         if not (src / "filament_tool" / "main.py").exists():
             raise RuntimeError(f"no saved copy of v{old}")
-        broken, back = ROOT / ".update" / f"broken-{g.get('to')}", ROOT / ".update" / "back"
-        for d in (broken, back):
-            shutil.rmtree(d, ignore_errors=True)
-            d.mkdir(parents=True)
-        ours = lambda d: [p for p in sorted(d.iterdir()) if p.name not in KEEP and not p.name.startswith(".")]     # data/, .venv/ ... stay
-        moved = []
-        try:
-            for p in ours(src):         # copied before anything is moved: on a full disk the program stays whole
-                if p.is_dir():
-                    shutil.copytree(p, back / p.name)
-                else:
-                    shutil.copy2(p, back / p.name)
-            for a, b in ((ROOT, broken), (back, ROOT)):
-                for p in ours(a):
-                    p.rename(b / p.name)
-                    moved.append((p, b / p.name))
-        except Exception:
-            for was, now in reversed(moved):
-                now.rename(was)
-            shutil.rmtree(back, ignore_errors=True)
-            raise
-        shutil.rmtree(back, ignore_errors=True)
+        swap(src, ROOT)
     old_req = _bytes(ROOT / "requirements.txt")
     if old_req and old_req != new_req:      # best effort: the packages of the old version
         try:
@@ -147,6 +123,118 @@ def _restore(g: dict) -> None:
                             str(ROOT / "requirements.txt")], capture_output=True, timeout=900)
         except (OSError, subprocess.SubprocessError) as e:
             _say(f"packages of the old version could not be installed: {e!r}")
+
+
+# ------------------------------------------------------------------ changing the program files
+# While they are changed, .update/before holds what it takes to get back. It appears and goes in one step; found at a
+# start, the change was cut off (power cut): run.py calls put_back() before anything else.
+
+def _stage(root: Path) -> Path:
+    stage = root / ".update" / "stage"
+    shutil.rmtree(stage, ignore_errors=True)
+    stage.mkdir(parents=True)
+    return stage
+
+
+def _begin(root: Path) -> Path:
+    getattr(os, "sync", lambda: None)()     # what was copied is on the card before anything is moved
+    before = root / ".update" / "before"
+    (root / ".update" / "stage").rename(before)
+    return before
+
+
+def _settle(root: Path) -> None:
+    getattr(os, "sync", lambda: None)()
+    gone = root / ".update" / "gone"
+    shutil.rmtree(gone, ignore_errors=True)
+    (root / ".update" / "before").rename(gone)
+    shutil.rmtree(gone, ignore_errors=True)
+
+
+def swap(src: Path, root: Path) -> None:
+    """The program in src takes the place of the one in root; as it was on any failure."""
+    ours = lambda d: [p for p in sorted(d.iterdir()) if p.name not in KEEP and not p.name.startswith(".")]     # data/, .venv/ ... stay
+    stage, ready = _stage(root), root / ".update" / "ready"
+    shutil.rmtree(ready, ignore_errors=True)
+    ready.mkdir()
+    try:
+        for p in ours(src):         # copied before anything is moved: on a full disk the program stays whole
+            if p.is_dir():
+                shutil.copytree(p, ready / p.name)
+            else:
+                shutil.copy2(p, ready / p.name)
+                if (root / p.name).is_file():
+                    shutil.copy2(root / p.name, stage / p.name)
+        before = _begin(root)
+        try:
+            for p in sorted(ours(ready), key=lambda p: p.name == "run.py"):     # last: until then the one here can put back
+                dst = root / p.name
+                if dst.is_dir() or p.is_dir() and dst.exists():
+                    dst.rename(before / p.name)
+                os.replace(p, dst)      # a file in one step, run.py is never missing
+        except Exception:
+            put_back(root)
+            raise
+    except Exception:
+        for d in (stage, ready):
+            shutil.rmtree(d, ignore_errors=True)
+        raise
+    _settle(root)
+    shutil.rmtree(ready, ignore_errors=True)
+
+
+def _git(root: Path, *args: str) -> str:
+    p = subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, timeout=120,
+                       env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    if p.returncode != 0:
+        raise ValueError("git: " + ((p.stderr or p.stdout or "").strip().splitlines()[-1:] or ["?"])[0][:200])
+    return p.stdout
+
+
+def _locks(root: Path) -> list:
+    return [root / _git(root, "rev-parse", "--git-path", n).strip() for n in ("index.lock", "HEAD.lock")]
+
+
+def checkout(tag: str, root: Path) -> None:
+    """The same for an install made with git clone (its files are unchanged, see updater._run_git)."""
+    if _locks(root)[0].exists():        # somebody works with git here: it says so itself and changes nothing
+        _git(root, "checkout", "--quiet", tag)
+    try:
+        now = _git(root, "symbolic-ref", "--short", "-q", "HEAD").strip()
+    except ValueError:
+        now = _git(root, "rev-parse", "HEAD").strip()
+    added = _git(root, "diff", "--name-only", "--no-renames", "--diff-filter=A", "-z", "HEAD", tag).split("\0")
+    stage = _stage(root)
+    (stage / "filament_tool").mkdir()
+    for name in ("__init__.py", "guard.py", "host.py"):        # enough for put_back(), whatever is missing in root
+        shutil.copy2(root / "filament_tool" / name, stage / "filament_tool" / name)
+    (stage / "git.json").write_text(json.dumps({"back": now, "added": [n for n in added if n and not (root / n).exists()]}), encoding="utf-8")
+    _begin(root)
+    try:
+        _git(root, "-c", "advice.detachedHead=false", "checkout", "--quiet", tag)
+    except Exception:
+        put_back(root)
+        raise
+    _settle(root)
+
+
+def put_back(root: Path) -> None:
+    """The program as it was before a change that did not get to its end. Cut off itself, it starts again."""
+    before = root / ".update" / "before"
+    if (before / "git.json").exists():
+        g = json.loads((before / "git.json").read_text(encoding="utf-8"))
+        for p in _locks(root) + [root / n for n in g["added"]]:     # (git does not overwrite files it does not know)
+            p.unlink(missing_ok=True)
+        _git(root, "-c", "advice.detachedHead=false", "checkout", "--quiet", "--force", g["back"])
+    else:
+        for p in sorted(before.iterdir()):
+            dst, half = root / p.name, root / ".update" / "half"
+            if dst.is_dir() or p.is_dir() and dst.exists():
+                shutil.rmtree(half, ignore_errors=True)
+                dst.rename(half)
+            os.replace(p, dst)
+        shutil.rmtree(root / ".update" / "half", ignore_errors=True)
+    _settle(root)
 
 
 def _bytes(path: Path) -> bytes:
