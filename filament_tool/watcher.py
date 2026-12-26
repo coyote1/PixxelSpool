@@ -163,6 +163,8 @@ class Watcher(threading.Thread):
             seen, self._seen[pid] = self._seen.get(pid, self._since), now
             run = self._runs.get(pid)
             begun = st in BUSY and (run is None or bool(run["over"])) or run is not None and run["task"] != task and st in BUSY + ENDS
+            if not begun and st in BUSY and run["at"] and pid in self._last:
+                begun = bambu.runs_again(task, run["at"][-1][1], p, time.monotonic() - self._last[pid]["at"])
             if begun:
                 _, at, cut = self._load_seats(pid, task, p) if run is None else ({}, [], {})
                 # already under way: it began after the last report, a weight from between the two holds what was printed
@@ -548,7 +550,8 @@ class Watcher(threading.Thread):
         from . import energy, jobnames
         far = (self._runs[pid]["at"] or [[0, 0]])[-1][1] >= end
         if not run["over"] and time.monotonic() - last["at"] > TOGETHER:
-            same = far and jobnames.shown(last["raw"]) == jobnames.shown(self._raw(pid))      # the same print, only its id is new
+            same = far and jobnames.shown(last["raw"]) == jobnames.shown(self._raw(pid)) \
+                and not bambu._other_print((run["task"], ""), (self._runs[pid]["task"], ""))      # the same print, only its id is new
             return False if same else self._end_unknown(run["task"], self._job_start.get(pid, ""), last["raw"], pn, self._used_by(pid))
         if not run["over"] and far:
             return False
@@ -587,7 +590,10 @@ class Watcher(threading.Thread):
             at = json.loads(r["log"] or "[]") if r else []
         except ValueError:
             at = []
-        if not at or not r["name"] or at[-1][1] < 1 or st in BUSY and (r["task"] == task or r["name"] == raw and progress >= at[-1][1]):
+        # the same print goes on. Without an id of its own only when it is not less far than before: else the same file runs again
+        same = r and (r["task"] == task and (not task.startswith("local:") or at and progress + 1 >= at[-1][1]) or r["name"] == raw and at and progress >= at[-1][1]
+                      and not bambu._other_print((r["task"], raw), (task, raw)))
+        if not at or not r["name"] or at[-1][1] < 1 or st in BUSY and same:
             return False
         new = self._end_unknown(r["task"], at[0][0], r["name"], pn)
         self._save_seats(pid, False)

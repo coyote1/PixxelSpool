@@ -801,6 +801,12 @@ def _other_print(old: tuple, new: tuple) -> bool:
     return all(local) and not any(t.startswith("local::") for t, _ in (old, new))
 
 
+def runs_again(task: str, was: float, now: float, gap: float) -> bool:
+    """The printer was out of reach for so many seconds and is far less along (percent) in a print without an id of its own: the
+    same file runs once more, the end of the one before was not seen."""
+    return task.startswith("local:") and gap > 90 and now < was - 5
+
+
 STATE_TEXT = {"idle": "Ready", "prepare": "Preparing", "slicing": "Preparing", "running": "Printing", "pause": "Paused",
             "finish": "Finished", "failed": "Failed", "init": "Starting", "offline": "Offline"}
 
@@ -1371,6 +1377,7 @@ class BambuThread(threading.Thread):
         self._wtry = (None, 0, 0.0)  # print file: (task, failed attempts, next attempt not before)
         self._was_active = False     # the last report showed a print running
         self._jnow = ("", "")        # its task and name
+        self._far, self._heard = 0.0, 0.0        # how far it was at the last report, and when that came
         self.print_no = 0            # counts the prints seen: the same file again has the same task id
         self._used: set = set()      # slots seen feeding the nozzle in the running (or last) print
         self.total_min: Optional[float] = None      # duration of the whole print, as the printer announced it
@@ -2058,7 +2065,9 @@ class BambuThread(threading.Thread):
     def _changed(self) -> None:
         with self._lock:
             pr = self.raw.get("print") or {}
-            if self._was_active and _other_print(self._jnow, (_task_id(pr), pr.get("subtask_name") or "")):
+            heard, self._heard = self._heard, time.time()
+            if self._was_active and (_other_print(self._jnow, (_task_id(pr), pr.get("subtask_name") or ""))
+                                     or runs_again(_task_id(pr), self._far, job(self.raw)["progress"] or 0, self._heard - heard)):
                 self._was_active = False        # another print since the connection was lost: its beginning was not seen
                 self._used, self.total_min = set(), None        # perhaps it is over already
                 other = True
@@ -2110,7 +2119,7 @@ class BambuThread(threading.Thread):
             self.archived = None        # COD-3: the file of the last print is not this one's (same name, not archived)
         if not self._was_active or _task_id(pr):        # nothing said for a moment: the one before stays known, to tell the next one from it
             self._jnow = (_task_id(pr), pr.get("subtask_name") or "")
-        self._was_active = active
+        self._was_active, self._far = active, jb["progress"] or 0
         if jb["state"] == "running" and self._jstate in ("prepare", "slicing") and not self._sure:
             # a file of the same name from an earlier print may have been on the printer until the new one had arrived
             self._again, self._wtry = True, (None, 0, 0.0)
