@@ -50,7 +50,7 @@ async function planAsk(en) {
   const label = (d, i) => i === 0 ? L("Today") : i === 1 ? L("Tomorrow") : d.toLocaleDateString(LOCALE, { weekday: "short", day: "numeric", month: "short" }).replace(/\.?,/g, "").replace(/\.$/, "");
   const e0 = [en.minutes ? fmtMin(en.minutes) : "", en.grams ? gkg(en.grams) : ""].filter(Boolean).join(" · ");
   const sh = ordSheet(en.start_at ? L("Change the time") : L("Start at a set time"), "",
-    `<div class="planhead"><span class="qthumb"><img src="api/archive/${esc(en.sha)}/thumb?plate=${en.plate}" alt=""></span><span class="qmain"><b>${esc(fileStem(en.name) || L("Print job"))}</b><span class="sub">${esc(e0)}</span></span></div>
+    `<div class="planhead"><span class="qthumb"><img src="${plateImg(en.sha, en.plate)}" alt=""></span><span class="qmain"><b>${esc(fileStem(en.name) || L("Print job"))}</b><span class="sub">${esc(e0)}</span></span></div>
      <div data-pwheel></div><input type="hidden" data-pday value="${dayOf(was)}"><input type="hidden" data-ptime value="${p2(was.getHours())}:${p2(was.getMinutes())}">
      <div class="optcard plancard">${prs.length > 1 ? `<label class="optrow"><span>${esc(L("Printer"))}</span><select data-ppr>${prs.map((p) => `<option value="${esc(p.id)}"${p === first ? " selected" : ""}>${esc(p.name)}</option>`).join("")}</select></label>` : ""}
        <div class="optrow planend"><span>${esc(L("Done about"))}</span><span class="sub planinfo" role="status"></span></div>
@@ -252,7 +252,7 @@ function drawQueue() {
     const shop = miss.filter((x) => x.prod && !(insights?.shopping?.noted || []).some((y) => y.id === x.prod.id));
     return `<li class="qrow${e.ready ? " ready" : ""}${e.gone || e.why && !(e.stuck && e.problem) ? " qwait" : ""}${e.start_at ? " qplanned" : ""}" data-q="${e.id}" data-k="${e.id}" draggable="true">
       <span class="qgrip" aria-hidden="true">${icoSvg("grip")}</span>
-      <span class="qthumb">${e.gone ? "" : `<img src="api/archive/${esc(e.sha)}/thumb?plate=${e.plate}" alt="" loading="lazy">`}</span>
+      <span class="qthumb">${e.gone ? "" : `<img src="${plateImg(e.sha, e.plate)}" alt="" loading="lazy">`}</span>
       <span class="grow qmain"><span class="qname"><b>${esc(fileStem(e.name) || L("Print job"))}</b>${left(e) > 1 ? ` <span class="qcount">${left(e)}×</span>` : ""}</span>
         <span class="sub qmeta">${[e.plates > 1 ? L("Plate {0}", e.plate) : "", nozLabel(e.nozzles), e.grams ? gkg(e.grams) : "", e.minutes ? fmtMin(e.minutes) : "", e.done ? L("{0} printed", e.done) : ""].filter(Boolean).map((x) => esc(x).replace(/ /g, "\u00a0")).join(" · ")}</span>
         <span class="qwhen">${when}</span>

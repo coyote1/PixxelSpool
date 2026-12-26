@@ -5222,5 +5222,13 @@
  "No, thanks": "Nee, bedankt",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.": "Ik wil graag weten hoeveel mensen PixxelSpool gebruiken. Daarvoor downloadt het één keer per versie een heel klein bestand van GitHub. GitHub ziet je IP-adres, ik alleen het aantal. Er wordt niets uit je opslag verstuurd.",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Ik wil graag weten hoeveel mensen PixxelSpool gebruiken. Daarvoor downloadt het één keer per versie een heel klein bestand van GitHub, een ander bestand afhankelijk van waar het op draait. GitHub ziet je IP-adres en aan het bestand de versie en waar PixxelSpool op draait. Ik zie alleen de aantallen. Er wordt geen kenmerk, geen naam en niets uit je opslag verstuurd.",
- "You can change this at any time under Options › About › Privacy.": "Je kunt dit altijd wijzigen onder Opties › Over › Privacy."
+ "You can change this at any time under Options › About › Privacy.": "Je kunt dit altijd wijzigen onder Opties › Over › Privacy.",
+ "Add a print file: it goes into the queue and shows how far it is.": "Voeg een printbestand toe: het komt in de wachtrij en laat zien hoe ver het is.",
+ "Example, nothing is printed": "Voorbeeld, er wordt niets geprint",
+ "It starts by itself, while you sleep or are out. Tap the clock to change it.": "Hij start vanzelf, ook als je slaapt of weg bent. Tik op de klok om het te wijzigen.",
+ "Key tag": "Sleutelhanger",
+ "Tap Start. The spool in slot 2 has no Bambu tag, you assign it right there.": "Tik op Starten. De spoel in plek 2 heeft geen Bambu-tag, je wijst hem daar meteen toe.",
+ "Tap the clock and choose when it starts.": "Tik op de klok en kies wanneer hij start.",
+ "What happens at your printer and scale shows up on the clock. Tap a line to see it.": "De klok laat zien wat er bij je printer en weegschaal gebeurt. Tik op een regel om het te zien.",
+ "The next plate is up as soon as the printer is free.": "De volgende plaat is aan de beurt zodra de printer vrij is."
 }

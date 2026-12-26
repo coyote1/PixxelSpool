@@ -5222,5 +5222,13 @@
  "No, thanks": "No, gracias",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version. GitHub sees your IP address, I only see the number. Nothing from your storage is sent.": "Me gustaría saber cuántas personas usan PixxelSpool. Para eso descarga un archivo diminuto de GitHub una vez por versión. GitHub ve tu dirección IP, yo solo el número. No se envía nada de tu almacén.",
  "I'd like to know how many people use PixxelSpool. For that it downloads a tiny file from GitHub once per version, a different one for each way to run it. GitHub sees your IP address, and by the file the version and the way it runs. I only see the numbers. No identifier, no name and nothing from your storage is sent.": "Me gustaría saber cuántas personas usan PixxelSpool. Para eso descarga un archivo diminuto de GitHub una vez por versión, distinto según dónde funciona. GitHub ve tu dirección IP y, por el archivo, la versión y dónde funciona PixxelSpool. Yo solo veo los números. No se envía ningún identificador, ningún nombre ni nada de tu almacén.",
- "You can change this at any time under Options › About › Privacy.": "Puedes cambiarlo cuando quieras en Opciones › Acerca de › Privacidad."
+ "You can change this at any time under Options › About › Privacy.": "Puedes cambiarlo cuando quieras en Opciones › Acerca de › Privacidad.",
+ "Add a print file: it goes into the queue and shows how far it is.": "Añade un archivo de impresión: entra en la cola y muestra cuánto falta.",
+ "Example, nothing is printed": "Ejemplo, no se imprime nada",
+ "It starts by itself, while you sleep or are out. Tap the clock to change it.": "Empieza sola, aunque duermas o estés fuera. Toca el reloj para cambiarlo.",
+ "Key tag": "Llavero",
+ "Tap Start. The spool in slot 2 has no Bambu tag, you assign it right there.": "Toca Iniciar. La bobina del hueco 2 no tiene etiqueta Bambu, la asignas allí mismo.",
+ "Tap the clock and choose when it starts.": "Toca el reloj y elige cuándo empieza.",
+ "What happens at your printer and scale shows up on the clock. Tap a line to see it.": "El reloj muestra lo que pasa en la impresora y la báscula. Toca una línea para verlo.",
+ "The next plate is up as soon as the printer is free.": "La siguiente placa llega en cuanto la impresora quede libre."
 }
