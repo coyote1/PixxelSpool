@@ -420,6 +420,16 @@ def _hang(r: dict, sid: int, grams, quiet: bool = False, show: bool = True, stay
     return out
 
 
+def _anew(r: dict) -> bool:
+    """r was read when the scale called; until it was its turn (_lock) somebody may have put the scale at another place.
+    False: it was removed."""
+    now = wireless_reader.entry(r["id"])
+    if now:
+        r.clear()
+        r.update(now)
+    return bool(now)
+
+
 def arrived(r: dict, uid: str, tag: dict, grams) -> dict:
     """The spool scanned before hangs on the scale and its weight is steady."""
     if not valid(grams):
@@ -428,6 +438,8 @@ def arrived(r: dict, uid: str, tag: dict, grams) -> dict:
         return {"weigh": "zero"}
     tray = tag.get("tray_uid") or ""
     with _lock:
+        if not _anew(r):
+            return {"weigh": "invalid"}
         sid = _by_tag(tray, uid if tray.startswith("NFC-") else "")
         _state(r["id"]).pop("empty_since", None)
         at, on = r.get("at"), r.get("on") or {}
@@ -455,6 +467,8 @@ def _by_tag(tray: str, uid: str = "") -> Optional[int]:
 def heard(r: dict, p: dict) -> dict:
     """What a hello of the scale says about the spool on it. Returns what its answer holds besides the usual."""
     with _lock:
+        if not _anew(r):
+            return {}
         st = _state(r["id"])
         before = _shown(r)
         _order_result(r, st, p)
