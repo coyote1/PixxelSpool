@@ -420,7 +420,7 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
         fil, gift, was = _filament_total(inv, got), float(target.get("gift") or 0), float(target.get("total") or 0)
         if gift and fil is not None:
             all_ = fil + sum(float(ln["old"] or 0) for ln in lines if ln["new"] is None)       # colors not on it keep their price
-            off = float(inv.get("discount") or 0) + max(0.0, float(inv.get("credit") or 0) - creditbook.worth(target))
+            off = float(inv.get("discount") or 0) + max(0.0, float(inv.get("credit") or 0) - creditbook.value(target.get("credits_used"), inv))
             if abs(all_ - was) < 0.05 or (off > gift - 0.05 and abs(all_ - was - gift) >= 0.05):
                 gift = 0.0
             fil = round(max(0.0, fil - gift), 2)
