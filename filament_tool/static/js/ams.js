@@ -700,11 +700,12 @@ async function askFromOrder(t, pid) {
 }
 // a spool without a Bambu tag sits in the AMS. The user picks which stored spool it is; from then on
 // it counts as in the AMS (until the slot is empty) and finished prints use it up. Resolves true when done.
-async function assignTray(t) {
+// o, from the window that starts a print: sort(list) puts first what suits the print, done(spool) goes on there
+async function assignTray(t, o = {}) {
   let r;
   try { r = await api(`api/ams/assign?entity=${encodeURIComponent(t.entity)}&printer=${encodeURIComponent(t.printer || "")}`); }
   catch (err) { toast(tr(err.message)); return false; }
-  const list = r.spools || [], col = (t.color || "").slice(0, 7);
+  const list = o.sort && !r.printing ? o.sort(r.spools || []) : r.spools || [], col = (t.color || "").slice(0, 7);
   if (!list.length) { toast(L("No spool in storage to choose from. Add the spool first.")); return false; }
   const pct = (c) => c.remain_pct != null ? ` · ${Math.round(c.remain_pct)} %` : "";
   const grp = (label, xs) => ({ label, items: xs.map((c) => ({ id: c.id, c, t: `${c.line} ${cname(c)}`, s: `${c.slot_id ?? "–"}${pct(c)}`, r: c.status === "in_use" ? L("taken out") : "" })) });
@@ -726,6 +727,7 @@ async function assignTray(t) {
   if (!ok || !sel) return false;
   try {
     const sp = await api("api/ams/assign", { method: "POST", body: { entity: t.entity, printer: t.printer || "", spool_id: Number(sel.value) } });
+    if (o.done) { beep("place"); o.done(sp); refresh().catch(() => {}); return true; }
     await refresh();
     showSpool(sp, null, L("Assigned to <b>{0}</b>. When the slot is empty again, PixxelSpool reminds you to put it back on <b>{1}</b>.", esc(traySlot(t.name, t.printer)), esc(sp.slot_id ?? "–")));
     beep("place"); const top = winTop(); queueOffer(sp, () => winTop() === top); return true;

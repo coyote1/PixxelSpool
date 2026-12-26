@@ -136,7 +136,17 @@ async function printAgain(sha, pre = {}) {
       ? `<span class="sub rpalt">${esc(L("The AMS measures only roughly here. Weigh the spool to be sure."))}</span>` : ""}${spare
       ? `<span class="sub rpalt">${esc(L("Spare:"))} <span class="nobr">${esc(spare.slot_id)}</span></span>` : ""}</p>`;
   };
-  const rpHint = (fe) => rpPlace(fe) + rpLeft(fe);
+  // a spool PixxelSpool does not know lies in the slot (no Bambu tag): it is assigned right here. Of the chosen slot, or, when nothing
+  // suits, of every such slot of this printer (also one the printer has no material for: it cannot be chosen yet)
+  const rpUnknown = (fe) => {
+    const p = prn(), s = p && slotOf(p, st.slots[fe.id]); if (!p) return "";
+    if (st.told?.fe === fe.id) return `<p class="sub rphint" role="status">${esc(L("The printer is told which spool this is …"))}</p>`;
+    const free = (overview?.ams || []).filter((t) => t.printer === p.id && t.assignable && !t.spool && !t.reading && (t.type && t.type !== "Empty" || t.occupied === true && !isExt(t)));
+    const of = (t) => (pl()?.filaments || []).find((x) => slotOf(p, st.slots[x.id])?.name === t.name);      // the first filament that prints from it
+    return free.filter((t) => s ? s.name === t.name && of(t) === fe : !of(t)).map((t) => `<p class="sub rphint"><span>${esc(s
+      ? L("PixxelSpool does not know this spool, so nothing is subtracted from it.") : L("In {0} is a spool that is not assigned yet.", traySlot(t.name, p.id)))}</span><button type="button" class="small" data-rpassign="${esc(t.entity)}" data-fe="${fe.id}">${L("Assign spool")}</button></p>`).join("");
+  };
+  const rpHint = (fe) => rpUnknown(fe) + (st.told?.fe === fe.id ? "" : rpPlace(fe)) + rpLeft(fe);
   const rpPlace = (fe) => {
     if (st.slots[fe.id] !== "") return st.why?.[fe.id] === "last" && String(st.auto?.[fe.id]) === String(st.slots[fe.id]) ? `<p class="sub rphint">${esc(L("Same spool as last time"))}</p>` : "";
     const lt = st.last[fe.id], sp = inStore(fe, lt);
@@ -252,7 +262,22 @@ async function printAgain(sha, pre = {}) {
       <label class="check rpempty"><input type="checkbox" data-rp="empty"${st.empty ? " checked" : ""}> ${L("The build plate is empty")}</label>`}`;
     ready();
   };
+  // the spool was assigned: its slot is chosen for this filament as soon as the printer names its material (control.send_slot)
+  const rpAssign = async (b) => {
+    const fe = (pl()?.filaments || []).find((x) => String(x.id) === b.dataset.fe), pid = st.printer, t = (overview?.ams || []).find((x) => x.entity === b.dataset.rpassign && x.printer === pid); if (!t || !fe) return;
+    const fits = (c) => sameType(fe.type, lineMat(c.line)), by = (a, c) => a.chip - c.chip || fits(c) - fits(a) || dist(fe.color, a.hex) - dist(fe.color, c.hex);
+    await assignTray(t, { sort: (l) => l.map((c) => ({ ...c, same: fits(c) })).sort(by), done: async (sp) => {
+      if (closed || st.printer !== pid) return;
+      pre.prefer = { ...pre.prefer, [fe.id]: sp.product_id }; st.told = { fe: fe.id }; delete st.slots[fe.id]; st.manual.delete(fe.id); draw();
+      const there = () => (plan.printers.find((x) => x.id === pid)?.slots || []).some((s) => s.name === t.name && s.product_id === sp.product_id && !wrongMat(fe, s));
+      for (let i = 0; i < 12 && !closed && !st.busy && st.printer === pid && !there(); i++) { await new Promise((r) => setTimeout(r, 700)); await onAms(); }
+      if (closed || st.busy) return;
+      st.told = null; if (!st.manual.has(fe.id)) delete st.slots[fe.id]; draw();
+      if (st.printer === pid && !there()) say(sameType(fe.type, lineMat(sp.line)) ? L("The printer has not taken over the spool yet. Set its material at the printer.") : L("The spool is assigned, but this print needs {0}.", fe.type), true); else say("");
+    } });
+  };
   body.onclick = async (e) => {      // RM: "Put on the shopping list" of a filament that is not in stock
+    const as = e.target.closest("[data-rpassign]"); if (as) { e.stopPropagation(); return rpAssign(as); }
     if (e.target.closest("[data-rpaddpr]")) {      // no printer yet: the dialog closes, the printer form opens
       e.preventDefault(); closeWins(); openOpt("bambutool"); $("#bbAdd").click(); return;
     }
