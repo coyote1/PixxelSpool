@@ -94,9 +94,8 @@ const WIZ = [
     ready: () => overview?.ha?.status === "connected" || !!haCfg?.managed || !!($("#haUrl").value.trim() && $("#haToken").value.trim()),
     check: async () => {
       if (overview?.ha?.status !== "connected" && !haCfg?.managed && !(await connectHa())) return false;
-      if (haCfg?.managed && SET().ha_on === false) { await saveSettings({ ha_on: true }); await refresh(); }
-      if ($("#climatecfg .climrow")) await saveSettings({ ha_poll_seconds: $("#setPoll").value, climate: readClimateCfg() });
-      return true;
+      if (haCfg?.managed && SET().ha_on === false) { if (!await saveSettings({ ha_on: true })) return false; await refresh(); }
+      return !$("#climatecfg .climrow") || saveSettings({ ha_poll_seconds: $("#setPoll").value, climate: readClimateCfg() });
     },
     intro: () => wizHead("ha", "Home Assistant", haCfg?.managed
       ? L("Already connected. If you have sensors in your storage, choose them here: PixxelSpool then warns you when it gets too damp.")

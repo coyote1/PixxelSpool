@@ -38,7 +38,7 @@ const countsEmpty = (s) => (!s.is_refill || !!s.ams_slot) && (!s.brand || !!s.co
 const NOASK = `<label class="noask"><input type="checkbox" id="noask"> ${L("Don't ask again")}</label>`;
 async function askEmpty(text, o) {
   const ok = await askConfirm(text, o);
-  if (ok && document.querySelector("#noask")?.checked) { await saveSettings({ ask_empty: false }); toast(L("Won't ask again. You can switch it back on in Options › Storage › Used-up spools.")); }
+  if (ok && document.querySelector("#noask")?.checked) { if (await saveSettings({ ask_empty: false })) toast(L("Won't ask again. You can switch it back on in Options › Storage › Used-up spools.")); }
   return ok;
 }
 const emptyHint = (n = 1) => { if (!n) return ""; const c = +(SET().empty_spools ?? 0); return `<span class="dlgnote">${esc(L("Empty spools for refills: {0} → {1}", c, c + n))}</span>`; };
@@ -66,7 +66,7 @@ async function checkFit() {
   const off = await noteOnce(`<p>${esc(L("The print {0} uses filament that does not suit the nozzle or the printer:", j.name || L("Print job")))}</p><ul class="fitlist">${rows}</ul>`,
     { title: L("Check the filament"), warn: true });
   fitAsking = false;
-  if (off) { await saveSettings({ fit_warn: false }); toast(L("Switched off. You can switch it on again in Options › Alerts and notifications › Filament.")); }
+  if (off) { if (await saveSettings({ fit_warn: false })) toast(L("Switched off. You can switch it on again in Options › Alerts and notifications › Filament.")); }
 }
 // one-time notes: the text, "Don't show again" and OK, the same everywhere; resolves true when "Don't show again" was ticked
 async function noteOnce(html, { title, warn } = {}) {
@@ -95,7 +95,7 @@ async function spaceInfo() {
   const off = await noteOnce(`<p>${esc(Lp(need, "{0} new color is on the way, it needs its own slot in the storage.", "{0} new colors are on the way, each needs its own slot in the storage."))}
     ${esc(free ? Lp(free, "Only {0} slot is free.", "Only {0} slots are free.") : L("No slot is free."))}</p>
     <p class="sub">${esc(L("Colors without a slot go to the reserve until you make room."))}</p>`, { title: L("Not enough room in the storage"), warn: true });
-  if (off) { await saveSettings({ space_warn: false }); toast(L("Switched off. You can switch it on again in the settings of the page Shopping.")); }
+  if (off) { if (await saveSettings({ space_warn: false })) toast(L("Switched off. You can switch it on again in the settings of the page Shopping.")); }
 }
 
 // What every window has in common (winFrame, the page of a spool, the large profile card): it says its title, the focus goes in without

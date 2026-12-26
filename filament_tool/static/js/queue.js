@@ -107,7 +107,7 @@ async function planAsk(en) {
       const ok = await ask(`<p>${esc(L("The print starts by itself {0} on {1}. Nobody looks at the build plate before.", planWhen(t), p.name))}${quiet ? `<br>${esc(L("Something was printed on it since you last confirmed the build plate."))}` : ""}</p>${quiet ? "" : NOASK_PLAN()}`,
         { title: L("Is the build plate empty and clean?"), ok: L("Yes, plan it"), warn: true, html: true, block: true });
       if (!ok) return;
-      if (document.querySelector("#noaskplan")?.checked) { await saveSettingsQuiet({ plan_ask: false }); noMore = true; }
+      if (document.querySelector("#noaskplan")?.checked) noMore = await saveSettingsQuiet({ plan_ask: false });
     }
     // nothing to choose from (the printer is off, no answer yet): the drying stays as it was planned
     const dh = dry?.can ? (q(".plandry").hidden ? 0 : +q("[data-pdry]").value) : kept ? en.dry_h || 0 : 0;

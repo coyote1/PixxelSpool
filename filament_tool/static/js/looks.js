@@ -140,7 +140,7 @@ $("#haentbtn").onclick = () => {
   box.onchange = () => {
     const boxes = [...box.querySelectorAll("[data-haent]")], pick = (on, extra) => boxes.filter((x) => x.checked === on && HA_EXTRA.includes(x.dataset.haent) === extra).map((x) => x.dataset.haent);
     const body = { ha_off: pick(false, false), ha_extra: pick(true, true) };
-    last = last.then(async () => { if (await saveSettingsQuiet(body) !== false) drawHaEnt(); }).catch((e) => toast(tr(e.message)));      // one after the other: the last one counts
+    last = last.then(async () => { if (await saveSettingsQuiet(body)) drawHaEnt(); });      // one after the other: the last one counts
   };
 };
 // the cards the integration brings: how to put them on a dashboard
@@ -256,10 +256,11 @@ function fillSettings() {
   // Home Assistant app: connected through the Supervisor, a status line only when something is wrong
   $("#haInfo").textContent = ha.detail === "not set up (optional)" || (haCfg?.managed && ha.status === "connected") ? "" : L("Status: {0}", L(ha.status ?? "–")) + (ha.detail ? " · " + tr(ha.detail) : "");
 }
+// both: false when it could not be saved (that is said), so nobody says "switched off" after it
 async function saveSettingsQuiet(patch) {      // without the toast "Saved" and without redrawing everything
-  try { overview.settings = await api("api/settings", { method: "PUT", body: patch }); } catch (e) { /* asked again next time */ }
+  try { overview.settings = await api("api/settings", { method: "PUT", body: patch }); return true; } catch (e) { toast(tr(e.message)); return false; }
 }
 async function saveSettings(patch) {
-  try { overview.settings = await api("api/settings", { method: "PUT", body: patch }); applyLang(); drawStorage(); fillSettings(); toast(L("Saved")); }
-  catch (e) { toast(e.message); fillSettings(); }   // switches that flipped before the save show the stored value again
+  try { overview.settings = await api("api/settings", { method: "PUT", body: patch }); applyLang(); drawStorage(); fillSettings(); toast(L("Saved")); return true; }
+  catch (e) { toast(e.message); fillSettings(); return false; }   // switches that flipped before the save show the stored value again
 }
