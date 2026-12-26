@@ -49,7 +49,7 @@ def ams_hum_limit(trays: list) -> int:
     lim = 50
     for t in trays:
         m = f"{t.get('type') or ''} {t.get('sub') or ''}".upper()
-        lim = min(lim, 20 if re.search(r"\b(PA|PC|TPU|PVA|PPA)", m) else 30 if re.search(r"\b(PET|ABS|ASA|HIPS)", m) else 50)
+        lim = min(lim, 20 if re.search(r"\b(PA|PAHT|PC|TPU|PVA|PPA)(?![A-Z])", m) else 30 if re.search(r"\b(PETG|PCTG|PET|ABS|ASA|HIPS)(?![A-Z])", m) else 50)
     return lim
 
 

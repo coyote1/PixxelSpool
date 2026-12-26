@@ -7,7 +7,7 @@ function setHa(h) {
   $("#haclim")?.classList.toggle("off", h.status !== "connected");   // the wizard shows the sensors only once HA is connected
   if (overview) drawStats();
 }
-let lastJobAlert = "";
+let lastJobAlert = [];
 // warnings that are already there when the app opens (or comes back to the front) show their note, but without a sound
 let quietUntil = Date.now() + 10000;
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") quietUntil = Date.now() + 10000; });
@@ -20,7 +20,7 @@ const enoughMarks = () => ({ ok: ["✓", L("enough")], tight: [inIcon("alert"), 
 function drawJob() {
   const jobs = (overview?.jobs || []).filter((j) => j.rows?.length), el = $("#jobnote"), jp = $("#jobprint");
   if (!jobs.length && !hasPrinter()) {      // no printer set up: the filament check has nothing to show
-    jp.hidden = el.hidden = true; jp.innerHTML = ""; lastJobAlert = ""; return;
+    jp.hidden = el.hidden = true; jp.innerHTML = ""; lastJobAlert = []; return;
   }
   jp.hidden = false; jp.classList.remove("idle");
   // nothing to check: a small status tile instead of a card
@@ -32,24 +32,24 @@ function drawJob() {
   const running = all.filter((p) => !p.two_d && !p.calibration), twoD = all.filter((p) => p.two_d || p.calibration);    // laser and cutting jobs and calibrations use no filament that counts
   if (twoD.length && !running.length && !withAmounts.size) {
     jp.innerHTML = `${twoD.map((p) => `<h3>${esc(p.calibration ? `${p.printer_name ? p.printer_name + ": " : ""}${L("Calibrating")}${p.remaining_min ? " · " + L("{0} left", fmtMin(p.remaining_min)) : ""}` : L("Job running: {0}", p.name || L("Job")))}</h3>`).join("")}`;
-    jp.classList.remove("warn"); el.hidden = true; lastJobAlert = ""; return;
+    jp.classList.remove("warn"); el.hidden = true; lastJobAlert = []; return;
   }
   if (running.length && !withAmounts.size) {     // prints run, but the amounts from their print files are missing (file not readable on the printer)
     jp.innerHTML = running.length === 1
       ? `<h3>${esc(L("Print running: {0}", running[0].name || L("Print job")))}</h3><p class="sub">${L("PixxelSpool could not read the filament amounts of this print from the printer, so it can't check whether the filament in the AMS is enough.")}</p>`
       : `<h3>${esc(L("{0} prints running", running.length))}</h3><ul class="jobrun">${running.map((p) => `<li><b>${esc(p.printer_name || "")}</b> ${esc(p.name || L("Print job"))}</li>`).join("")}</ul>
         <p class="sub">${L("PixxelSpool could not read the filament amounts of these prints from the printers, so it can't check whether the filament in the AMS is enough.")}</p>`;
-    jp.classList.remove("warn"); el.hidden = true; lastJobAlert = ""; return;
+    jp.classList.remove("warn"); el.hidden = true; lastJobAlert = []; return;
   }
   if (!jobs.length) {
     idle(L("No print job"), L("As soon as a print is running, you'll see here whether the filament in the AMS is enough."));
-    jp.classList.remove("warn"); el.hidden = true; lastJobAlert = ""; return;
+    jp.classList.remove("warn"); el.hidden = true; lastJobAlert = []; return;
   }
   const ST = enoughMarks();
   const isBad = (r) => r.state === "tight" || r.state === "short";
   // only show while printing, or afterwards if something was short
   const shown = jobs.filter((j) => j.active || j.rows.some(isBad));
-  if (!shown.length) { el.hidden = true; jp.classList.remove("warn"); idle(L("No print right now"), L("There was enough filament for the last print.")); lastJobAlert = ""; return; }
+  if (!shown.length) { el.hidden = true; jp.classList.remove("warn"); idle(L("No print right now"), L("There was enough filament for the last print.")); lastJobAlert = []; return; }
   const block = (j) => {
     const rest = j.remaining_min && j.active ? " · " + L("{0} left", fmtMin(j.remaining_min)) : "";
     const layer = j.active && j.layers ? " · " + L("Layer {0}/{1}", Math.round(j.layer || 0), Math.round(j.layers)) : "";
@@ -74,8 +74,8 @@ function drawJob() {
   el.innerHTML = jp.innerHTML = shown.map(block).join("") + running.map(unknown).join("");
   jp.classList.toggle("warn", warn);
   [el, jp].forEach((c) => c.querySelectorAll("li[data-spool]").forEach((li) => (li.onclick = () => openSpool(li.dataset.spool))));
-  const sig = shown.filter((j) => j.active).flatMap((j) => j.rows.filter(isBad).map((r) => j.printer + r.slot + r.state)).join();
-  if (sig && sig !== lastJobAlert) { alertBeep(); toast(L("Filament is running low, see Storage")); }
+  const sig = shown.filter((j) => j.active).flatMap((j) => j.rows.filter(isBad).map((r) => j.printer + r.slot + r.state));
+  if (sig.some((k) => !lastJobAlert.includes(k))) { alertBeep(); toast(L("Filament is running low, see Storage")); }
   lastJobAlert = sig;
 }
 // "in AMS: AMS 1 · Slot 2", but just "External spool" for the external holder
@@ -128,7 +128,7 @@ function amsItem(t, short = false) {
 // an own limit from the options wins
 function amsHumLimit(ams) {
   const need = (t) => { const m = `${t.type || ""} ${t.spool?.line || ""}`.toUpperCase();
-    return /\b(PA|PAHT|PA6|PA12|PC|TPU|PVA|PPA)/.test(m) ? 20 : /\b(PETG|PET|ABS|ASA|HIPS)/.test(m) ? 30 : 50; };
+    return /\b(PA|PAHT|PC|TPU|PVA|PPA)(?![A-Z])/.test(m) ? 20 : /\b(PETG|PCTG|PET|ABS|ASA|HIPS)(?![A-Z])/.test(m) ? 30 : 50; };
   return SET().ams_hum_max > 0 ? SET().ams_hum_max : Math.min(50, ...ams.filter((t) => !isEmptyTray(t)).map(need));
 }
 // "AMS 2 · Slot 1" -> "AMS 2"
@@ -484,9 +484,9 @@ function openCtl(pid) {
   let ac = null, open = true;
   const play = () => {   // as the card's picture: Home Assistant's sidebar reads the stream itself; new every 9 minutes (the server ends it after 10)
     if (!open) return;
-    ac?.abort(); ac = new AbortController();
+    ac?.abort(); const my = ac = new AbortController();      // the one of this picture: when it is replaced, the old one must not start it again
     const src = `api/camera/stream?printer=${encodeURIComponent(p.id)}&t=${Date.now()}`;
-    if (CAMREAD) camRead(img, src, ac.signal).catch(() => {}).then(() => { if (!ac.signal.aborted) img.onerror(); }); else img.src = src;
+    if (CAMREAD) camRead(img, src, my.signal).catch(() => {}).then(() => { if (!my.signal.aborted) img.onerror(); }); else img.src = src;
   };
   img.onload = () => img.parentElement.classList.add("live");
   const lb = img.parentElement.querySelector(".ctllight");   // a dark chamber shows nothing: the light right on the picture
