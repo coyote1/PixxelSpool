@@ -273,7 +273,8 @@ function orderDialog(ed = null) {
     invMsg(`<p class="sub">${esc(L("Reading the invoice …"))}</p>`);
     let d;
     try { d = await invRead(file, "draft"); }
-    catch (e) { return noInvoice(tr(e.message)); }
+    catch (e) { return wrap._gone || noInvoice(tr(e.message)); }
+    if (wrap._gone) return;      // closed meanwhile: the fields may be those of the next window
     if (d.same) return noInvoice(L("This invoice belongs to your order of {0} already.", dateShort(d.same.date)));
     if (!d.items.length) return noInvoice(L("There is no filament of the catalog on this invoice."));
     invTok = d.token; extras = d.unknown || [];
