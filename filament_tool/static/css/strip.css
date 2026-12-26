@@ -83,6 +83,7 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   /* from below: --low the edge of the tab bar, --bar the bar, --floor what stands above it (card, toast, delivery bar) */
   :root body { --low: max(12px, calc(var(--sa-bottom) - 8px)); --bar: calc(var(--low) + 70px); --floor: calc(var(--bar) + 64px); }
   :root body.tabmin { --floor: calc(var(--low) + 70px); }
+  .bellbody { max-height: min(70vh, 520px, calc(100dvh - var(--headh, 64px) - var(--bar) - 64px)); }      /* it ends above the bar instead of behind it */
   #stripbar { position: fixed; z-index: 24; box-sizing: border-box; left: 12px; right: 12px; bottom: var(--bar); height: 56px; border-radius: 99px; touch-action: pan-x; overflow: clip;
     transition: left var(--spring-fly), right var(--spring-fly), bottom var(--spring-fly), height var(--spring-fly), opacity .2s, visibility .2s, transform var(--spring-fly); }
   #stripbar .srmark { left: 0; top: 5px; bottom: 5px; width: 46px; border-radius: 99px; transition: transform var(--spring-fly), width var(--spring-fly), opacity .22s; }

@@ -113,4 +113,8 @@ ok("its text stands in line with the others", re.search(r"\n\.jobtiles \.findbtn
 
 # Live in 3D: the slider came with the print, the window grew by 47 px and all of it moved up
 ok("the slider has its place from the start", ".live3ddlg .v3dbar[hidden] { display: flex !important; visibility: hidden; }" in css and '<span class="sub">&nbsp;</span>' in (STATIC / "js" / "viewer3d.js").read_text(encoding="utf-8"))
+
+# the notifications on a phone: their panel ended behind the bar with the printers
+css = (STATIC / "css" / "strip.css").read_text(encoding="utf-8")
+ok("the panel ends above the bar", re.search(r"\.bellbody \{ max-height: min\([^;]*var\(--headh, 64px\) - var\(--bar\)", css[css.index("---- phones"):]))
 done()
