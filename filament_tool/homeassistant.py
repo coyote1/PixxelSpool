@@ -238,7 +238,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
     for sp in conn.execute("SELECT id, tray_uid, empty_ams FROM spools WHERE status = 'empty' AND empty_ams IS NOT NULL "
                            "AND (printer_id = ? OR printer_id IS NULL)", (printer_id,)).fetchall():
         t = slots.get(sp["empty_ams"]) or {}
-        if sp["tray_uid"] not in tags and not (amsmatch.no_tag_tray(t) and (not sp["tray_uid"] or sp["tray_uid"].startswith("NFC-"))):
+        if sp["tray_uid"] not in tags and not (amsmatch.no_tag_tray(t) and actions.by_hand(sp["tray_uid"], sp["empty_ams"])):
             conn.execute("UPDATE spools SET empty_ams = NULL WHERE id = ?", (sp["id"],))      # the bare spool was taken out
     # spools assigned by hand (no Bambu tag): they stay while their slot holds a spool without a tag
     by_name = {t["name"]: t for t in trays}
