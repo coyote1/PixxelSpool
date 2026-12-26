@@ -712,7 +712,8 @@ async function assignTray(t, o = {}) {
   // refilled during a print: the AMS reads the chip only after the print; the reserve (oldest first) is the likely one
   const res = r.printing ? list.filter((c) => c.reserve) : [], rest = list.filter((c) => !res.includes(c));
   const same = rest.filter((c) => c.same && !c.chip), other = rest.filter((c) => !c.same && !c.chip), chip = rest.filter((c) => c.chip);
-  const html = `<p><span class="amscol" style="background:${esc(col)}"></span>${r.printing
+  const blank = isExt(t) && t.type === "Empty" && !r.printing;      // the external holder says what hangs there only if somebody entered it at the printer
+  const html = `<p>${blank ? `<b>${esc(trayWhere(t))}</b>: ${esc(L("Which spool is this?"))}` : `<span class="amscol" style="background:${esc(col)}"></span>`}${blank ? "" : r.printing
       ? L("<b>{0}</b> was filled during the print. The AMS reads the chip only afterwards: which spool did you put in?", esc(trayWhere(t)))
       : L("In <b>{0}</b> is a spool without a Bambu tag ({1}). Which one is it?", esc(trayWhere(t)), esc(t.type || "?"))}</p>
     ${choiceList("assignpick", [grp(L("From the reserve (oldest first)"), res), grp(L("Same material"), same), grp(T("allOthers"), other), grp(L("With Bambu tag"), chip)], (res[0] || same[0] || other[0] || chip[0]).id)}
@@ -729,7 +730,9 @@ async function assignTray(t, o = {}) {
     const sp = await api("api/ams/assign", { method: "POST", body: { entity: t.entity, printer: t.printer || "", spool_id: Number(sel.value) } });
     if (o.done) { beep("place"); o.done(sp); refresh().catch(() => {}); return true; }
     await refresh();
-    showSpool(sp, null, L("Assigned to <b>{0}</b>. When the slot is empty again, PixxelSpool reminds you to put it back on <b>{1}</b>.", esc(traySlot(t.name, t.printer)), esc(sp.slot_id ?? "–")));
+    // nobody notices when a spool leaves the external holder, only a PixxelScale there does
+    showSpool(sp, null, isExt(t) && !t.scale ? esc(L("The printer can't tell when a spool is taken off the external holder. When you change it, put it back in PixxelSpool."))
+      : L("Assigned to <b>{0}</b>. When the slot is empty again, PixxelSpool reminds you to put it back on <b>{1}</b>.", esc(traySlot(t.name, t.printer)), esc(sp.slot_id ?? "–")));
     beep("place"); return true;
   } catch (err) { toast(tr(err.message)); beep(false); return false; }
 }
