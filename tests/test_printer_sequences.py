@@ -97,5 +97,23 @@ step(p, w, gcode_state="FINISH", mc_percent=100)
 step(p, w, gcode_state="FINISH", mc_percent=100)
 ok("... booked once, told once", len(prints()) == 1 and spool(s)["remain_pct"] == 90 and sum(n[0].startswith("Print finished") for n in notes()) == 1, (prints(), notes()))
 
+# ------------------------------------------------------------ it prepares for minutes at 0 % and does not know yet how long it takes
+def card(**k):
+    from filament_tool import clocks
+    p, w, s = start(CLOUD)
+    step(p, w, **k)
+    j = bambu.job(p.snapshot())
+    p.state["job"] = j
+    clocks.get_printers = lambda: {p.pid: p}
+    clocks._print.clear()
+    clocks._look_printers([])
+    return j["remaining_min"], clocks._print[p.pid]["left"]
+
+
+ok("0 minutes left at its start: not known, it does not end now", card(gcode_state="RUNNING", mc_percent=0, layer_num=0, mc_remaining_time=0) == (None, ""))
+ok("... also while the 100 % of the print before still stand there", card(gcode_state="PREPARE", mc_percent=100, mc_remaining_time=0) == (None, ""))
+ok("a jump to 67 %: the time the printer says", card(gcode_state="RUNNING", mc_percent=67, layer_num=1, mc_remaining_time=20) == (20, "00:20"))
+ok("0 minutes left at 100 %: it ends now", card(gcode_state="RUNNING", mc_percent=100, mc_remaining_time=0) == (0, "00:00"))
+
 watching.time = bambu.time = time
 done()
