@@ -494,7 +494,7 @@ function pageStyle(css) {
 function a4Pages(items, cell) {
   const m = S.margin, g = S.gap, [w, h] = dims();
   const cols = Math.max(1, Math.floor((PW() - 2 * m + g) / (w + g))), rows = Math.max(1, Math.floor((PH() - 2 * m + g) / (h + g)));
-  const per = cols * rows, cells = [...Array(S.skip).fill(null), ...items];
+  const per = cols * rows, cells = [...Array(S.skip % per).fill(null), ...items];      // (more than a sheet has: no empty sheets first)
   const pages = [];
   for (let i = 0; i < cells.length; i += per) pages.push(cells.slice(i, i + per));
   if (!pages.length) pages.push([]);
