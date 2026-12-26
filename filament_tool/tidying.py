@@ -252,7 +252,12 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
     orders = _on_order(conn) if how.get("orders") else []
     opts, locks = db.slot_opts_by_id(), db.slot_locks(conn)
     target: dict = {}
-    seen: set = set()       # the colors that have their slot, over all storages with one spool per color (color_blocks)
+    rests = lambda s: s["id"] not in pin and (s["slot_id"] in locks or (opts.get(s["slot_id"]) or {}).get("dry") or (opts.get(s["slot_id"]) or {}).get("mats")
+                                              or (keep_manual and s.get("manual_place")) or s["id"] in hold)
+    # the colors that have their slot, over all storages with one spool per color (color_blocks): first those of the spools that
+    # stay where they are, also in the storages that are not tidied up now
+    one = {c["key"] for c in db.cabinets() if not c.get("multi")}
+    seen = {s["product_id"] for s in _all.values() if s["in_cabinet"] and _cab.get(s["slot_id"]) in one and ((cab and _cab[s["slot_id"]] != cab) or rests(s))}
     per: dict = {}          # every storage: its slots, the ones to fill in order, what moves, the free kept slots, the room
     for c in db.cabinets():
         slots = [r["id"] for r in conn.execute("SELECT id FROM slots WHERE kind = 'cabinet' AND cabinet = ? ORDER BY "
@@ -264,7 +269,7 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
         pinned = {sid: x for sid, x in pin.items() if x in slots and x not in fixed and x not in special}
         taken = {s["slot_id"] for s in here}
         out: dict = {}      # one spool per color (option switched off later): the further ones go to the reserve
-        if not c.get("multi"):
+        if not c.get("multi") and (not cab or c["key"] == cab):
             for s in sorted(here, key=lambda s: (s["slot_id"] not in fixed and s["id"] not in pin, slots.index(s["slot_id"]) if s["slot_id"] in slots else 0)):
                 if s["product_id"] in seen and s["id"] not in pin and s["slot_id"] not in fixed:
                     try:
