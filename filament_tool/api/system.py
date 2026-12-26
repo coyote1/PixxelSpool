@@ -272,7 +272,7 @@ def put_settings(payload: dict = Body()):
             conn.execute(f"UPDATE spools SET container = NULL WHERE container IS NOT NULL AND container NOT IN ({','.join('?' * len(ids))})", ids)
     freed = 0
     if bool(cur.get("ams_frees")) != bool(old.get("ams_frees")):
-        with db.session() as conn:
+        with db.session(write=True) as conn:        # no spool takes a slot between looking for a free one and using it
             freed = shelves.ams_frees_switched(conn, bool(cur.get("ams_frees")))
     if any(cur.get(k) != old.get(k) for k in ("archive_gb", "archive_backup")):
         threading.Thread(target=archive.settle, daemon=True, name="print-archive").start()
