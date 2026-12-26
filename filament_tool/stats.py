@@ -43,7 +43,7 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
     for r in rows:
         g = round(float(r.get("grams") or 0) * share, 1)
         pg = per_gram(conn, r["spool_id"]) if r.get("spool_id") else None
-        c = round(g * pg, 2) if pg is not None else None
+        c = round(g * pg, 2) if pg is not None else 0.0 if r.get("grams") is not None and not g else None     # nothing taken from it costs nothing
         known &= c is not None
         grams += g
         cost += c or 0
