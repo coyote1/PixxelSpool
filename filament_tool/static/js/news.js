@@ -570,11 +570,12 @@ async function newsWindow(r, seen, at = null) {
   else if (typeof v === "string") { const i = v.startsWith("tile:") ? +v.slice(5) : null; goTo(i === null ? v : tiles[i].go, i); }
 }
 // from a topic to the place itself: a small button brings the news back, at the same topic. It lies over the window that
-// opened there, which leaves it its room (css/news.css)
+// opened there, which leaves it its room (css/news.css). What opened there goes, on a phone also the card of the printer:
+// it would lie over the next place
 function newsReturn(r, seen, i) {
   $("#upreturn")?.remove();
   document.body.insertAdjacentHTML("beforeend", `<div id="upreturn"><button class="small primary" data-upre>${L("Back to what's new")}</button><button class="small" data-upx aria-label="${esc(L("Close"))}">✕</button></div>`);
-  $("#upreturn").onclick = (e) => { if (!e.target.closest("button")) return; $("#upreturn").remove(); if (e.target.closest("[data-upre]")) { closeWins(); newsWindow(r, seen, i); } else seen?.(); };
+  $("#upreturn").onclick = (e) => { if (!e.target.closest("button")) return; $("#upreturn").remove(); if (e.target.closest("[data-upre]")) { closeWins(); strip.away(); newsWindow(r, seen, i); } else seen?.(); };
 }
 // used before 1.2: no country yet. Filled in from Home Assistant or the browser, changed under Options › App
 async function keepCountry() {
