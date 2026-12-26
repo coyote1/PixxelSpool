@@ -267,18 +267,11 @@ function drawQueue() {
   flipPlay(box, ".qrow[data-q]", was, queueLead);
   drawUps();
 }
-// a spool was assigned to an AMS slot: the print in the queue that waits for it (api/queue/for). Nothing starts by itself:
-// "Start" opens the window as in the queue, with this slot chosen, and the build plate is asked about there
+// a scanned spool went into an AMS slot: the print in the queue that waits for it (api/queue/for), for the note about it (live.js).
+// Nothing starts by itself: its button opens the window as in the queue, with this slot chosen, and the build plate is asked about there
 const queueFor = (spool) => SET().lan_control === true && SET().archive !== false && !advPwMissing()
   ? api(`api/queue/for/${spool.id}`).then((d) => d.entry, () => null) : Promise.resolve(null);
 const queueForStart = (en) => printAgain(en.sha, { printerId: en.printer, plate: en.plate, prefer: en.prefer, queue: en.id });
-async function queueOffer(spool, still = () => true) {
-  const en = await queueFor(spool); if (!en || !still()) return;
-  const text = L("“{0}” is waiting in the queue. Print it with {1}?", fileStem(en.name) || L("Print job"), `${spool.line} ${cname(spool)}`);
-  if (await ask(en.other ? `${text} ${L("It was sliced in another color.")}` : text, { title: L("Start the waiting print?"), ok: L("Start"), cancel: L("Not now") }) !== true) return;
-  if (spoolPage) closeSpoolPage();
-  queueForStart(en);
-}
 let queueLeadT = 0;
 function queueMoved(id) { queueLead = id; clearTimeout(queueLeadT); queueLeadT = setTimeout(() => (queueLead = null), 700); }      // the list is drawn twice: with the answer and with the news to all devices
 // one handler for the whole card (it is drawn anew often)

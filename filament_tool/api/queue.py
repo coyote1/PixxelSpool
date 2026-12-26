@@ -259,8 +259,8 @@ def _waits_for(e: dict, pid: str, sp: dict) -> int:
 
 @router.get("/api/queue/for/{spool_id}")
 def queue_for_spool(spool_id: int):
-    """The waiting print to offer after a spool was assigned to an AMS slot: {"entry": {id, sha, plate, name, printer, prefer,
-    other}} or {"entry": None}. other: the file was sliced in another colour. Nothing starts here, "Start" opens the window as in the queue."""
+    """The waiting print to offer after a spool was assigned to an AMS slot: {"entry": {id, sha, plate, name, printer, prefer}}
+    or {"entry": None}. Nothing starts here, "Start" opens the window as in the queue."""
     if not signin.adv_allowed():
         return {"entry": None}
     with db.session() as conn:
@@ -286,7 +286,7 @@ def queue_for_spool(spool_id: int):
             break
     if not best:
         return {"entry": None}
-    return {"entry": {"id": best["id"], "sha": best["sha"], "plate": best["plate"], "name": best["name"], "printer": pid, "other": how == 1,
+    return {"entry": {"id": best["id"], "sha": best["sha"], "plate": best["plate"], "name": best["name"], "printer": pid,
                       "prefer": {**(best.get("prefer") or {}), str(best["filaments"][0]["id"]): r["product_id"]}}}
 
 

@@ -204,7 +204,7 @@ async function pageLoad() {
 async function pageIn() {
   const c = spoolPage; clearTimeout(c.t); c.step = "in"; c.slot = null; beep("place"); const mine = inTurn(c);
   try { const a = await api(`api/spools/${c.id}/ams`); if (mine()) { c.data = a; c.s = a.spool; } } catch (e) { /* it is in, the picture stays the spool */ }
-  if (spoolPage === c) { drawSpoolPage(); c.el.querySelector(".spbody").scrollTop = 0; queueOffer(c.s, () => spoolPage === c && c.step === "in"); }
+  if (spoolPage === c) { drawSpoolPage(); c.el.querySelector(".spbody").scrollTop = 0; }
 }
 async function pagePick(g) {
   const c = spoolPage, t = c.data?.trays.find((x) => x.entity === g.dataset.pageslot && x.printer === g.dataset.printer); if (!t || c.busy || pageMine(t)) return;

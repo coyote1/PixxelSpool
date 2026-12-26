@@ -730,7 +730,7 @@ async function assignTray(t, o = {}) {
     if (o.done) { beep("place"); o.done(sp); refresh().catch(() => {}); return true; }
     await refresh();
     showSpool(sp, null, L("Assigned to <b>{0}</b>. When the slot is empty again, PixxelSpool reminds you to put it back on <b>{1}</b>.", esc(traySlot(t.name, t.printer)), esc(sp.slot_id ?? "–")));
-    beep("place"); const top = winTop(); queueOffer(sp, () => winTop() === top); return true;
+    beep("place"); return true;
   } catch (err) { toast(tr(err.message)); beep(false); return false; }
 }
 async function pickAmsColor(t) {

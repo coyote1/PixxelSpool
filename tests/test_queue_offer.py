@@ -54,7 +54,7 @@ s = loaded()
 ok("nothing in the queue", offer(s) is None)
 q = add(gold)
 e = offer(s)
-ok("the print in its color", e and (e["id"], e["printer"], e["other"], e["prefer"]) == (q, "p2", False, {"1": GOLD}), e)
+ok("the print in its color", e and (e["id"], e["printer"], e["prefer"]) == (q, "p2", {"1": GOLD}), e)
 ok("nothing was sent", not t.sent)
 
 t = machine(tray(0, "D4AF37"))
@@ -64,7 +64,7 @@ ok("its color goes before an earlier print in another one", (offer(s) or {}).get
 t = machine(tray(0, "D4AF37"))
 s, a = loaded(), add(white)
 e = offer(s)
-ok("another color, when that one is not loaded", e and e["id"] == a and e["other"] and e["prefer"] == {"1": GOLD}, e)
+ok("another color, when that one is not loaded", e and e["id"] == a and e["prefer"] == {"1": GOLD}, e)
 
 t = machine(tray(0, "D4AF37"), tray(1, "FFFFFF"))
 s, a = loaded(), add(white)
