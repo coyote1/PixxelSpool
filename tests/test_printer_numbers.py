@@ -82,6 +82,22 @@ FILE.unlink()
 restore(blob)
 ok("a deleted printer's number stays taken there, too", add("01S000000000009") == "p7" and add(TWO) == "p3", here())
 
+# a backup without the printers (no password): on a new device they are added by hand, in any order, and find their own spools and prints
+gone("p1")      # (had two numbers above)
+was = here()
+path = Path(backups._backup_zip(0))
+blob = path.read_bytes()
+path.unlink()
+with zipfile.ZipFile(io.BytesIO(blob)) as z:
+    ok("no serial number and no code in it", not any(x.encode() in z.read(n) for n in z.namelist() for x in (*was.values(), "12345678")) and "bambu.json" not in z.namelist())
+for p in list(here()):
+    gone(p)
+FILE.unlink()
+ok("restored without printers", restore(blob).get("ok") and not here(), here())
+for pid, serial in reversed(was.items()):
+    add(serial)
+ok("each has its number again", here() == was, (here(), was))
+
 # damaged or not writable: adding and deleting go on
 FILE.write_text("[1")
 ok("damaged file", add("01S00000000000A") == "p8", here())
