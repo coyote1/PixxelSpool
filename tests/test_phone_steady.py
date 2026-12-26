@@ -56,4 +56,21 @@ if got is not None:
 # the bar with the printers shrinks while the page scrolls: justify-content has no way in between, the rings jumped by 28 px
 rules = [r for r in (STATIC / "css" / "strip.css").read_text(encoding="utf-8").split("}") if "tabmin" in r and ".srprinter" in r]
 ok("the rings glide to the middle", rules and not any("justify-content" in r for r in rules) and any("flex-grow: 1" in r for r in rules), rules)
+
+# start at a set time: a note makes the window higher, that lifted the wheels under the finger
+got = js("plan", """
+var timers = [], setTimeout = (f) => timers.push(f), clearTimeout = (n) => { timers[n - 1] = null; }, turned = 0, box = { offsetHeight: 0, marginTop: "0px" }, shown = "", L = (t) => t, esc = (t) => t, PLAN_ICO = {};
+var q = (s) => { if (s === ".plannotes") return box; throw "rest"; }, setHtml = (el, h) => { shown = h; el.offsetHeight = 50 * h.split("notecard").length - 50; }, getComputedStyle = (e) => e, motion = { C: {}, run: () => turned++ };
+var planProblem = () => "wrong spool", dry = { problem: {} }, note = "", gone = false, noteT = null, say = () => { try { drySay(); } catch (e) { if (e !== "rest") throw e; } };
+""" + part("js/queue.js", "  const noteSay = ", "    const box = q(") + """};
+say(); out.first = shown.includes("wrong spool") && !turned;
+note = "over already"; gone = true; say(); say(); out.waits = !shown.includes("over already") && timers.filter(Boolean).length === 1;
+timers.filter(Boolean)[0](); out.one = shown.includes("over already") && !shown.includes("wrong spool");
+note = "still printing"; gone = false; noteSay(); out.moves = turned === 1;
+""")
+if got is not None:
+    ok("the window opens with its notes", got.get("first"), got)
+    ok("while the wheels turn the notes stay as they are", got.get("waits"), got)
+    ok("a time that is over needs no other note", got.get("one"), got)
+    ok("another height comes in one movement", got.get("moves"), got)
 done()

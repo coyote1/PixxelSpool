@@ -207,7 +207,8 @@
 .plandlg .optcard, .pickcard { margin: 12px 0 0; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); box-shadow: none; } .plandlg .optrow[hidden] { display: none; }
 .dlg.orderdlg.ordnew.ordsmall.plandlg { width: min(440px, 100%); }
 .planinfo { flex: none; font-size: 15px; font-variant-numeric: tabular-nums; }
-.plandlg .plannote { margin: 12px 4px 0; font-size: 13px; line-height: 1.4; } .plannotes:not(:empty) { display: grid; gap: 8px; margin-top: 12px; }
+.plandlg .plannote { margin: 12px 4px 0; font-size: 13px; line-height: 1.4; } .plandlg.lowwin .plannote { margin-bottom: 12px; }      /* above the fade of the button bar */
+.plannotes:not(:empty) { display: grid; gap: 8px; margin-top: 12px; }
 .notecard, .dlg .notecard { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border-radius: 16px; background: color-mix(in srgb, var(--warn) 12%, transparent); font-size: 14px; line-height: 1.4; }
 .notecard svg { flex: none; width: 24px; height: 24px; fill: none; stroke: var(--warn); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .pickcard > p { margin: 0; padding: 10px 14px 0; } .pickcard .optrow > span { display: flex; align-items: center; gap: 10px; } .pickcard input { width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
