@@ -35,7 +35,7 @@ def get_spool(conn: sqlite3.Connection, spool_id: int) -> dict:
     r = conn.execute(SPOOL_SELECT + " WHERE s.id = ?", (spool_id,)).fetchone()
     if r is None:
         raise InventoryError("Spool not found")
-    sp = {**dict(r), "last_used": last_used(conn, spool_id).get(spool_id)}
+    sp = {**dict(r), "last_used": last_used(conn, spool_id).get(spool_id), "dry_clock": None}     # said, too: an open card keeps what is left out
     if sp.get("opened_at") and sp.get("status") != "empty":
         from . import drying, settings
         st = settings.load()
