@@ -236,7 +236,7 @@ function drawAms() {
     const p = (printerData?.printers || []).find((x) => x.id === g);
     return `<div class="amspgrp"><div class="amsprinter">${printerPic(p)}<b>${esc(ts[0].printer_name || "")}</b><span class="sub">${T("amsSummary", ts.filter((t) => !isEmpty(t)).length)}</span></div>${body}</div>`; }).join("");
   el.innerHTML = `<h3 class="fold" id="amsfold"><span ${KEYS}>${T("amsTitle")}</span> <span class="sub foldsum">${T("amsSummary", loaded)}</span><span class="chev" aria-hidden="true">›</span></h3><div class="foldbody">` + units +
-    (ext.length ? `<ul class="amsext"><li class="extrow"><details class="extfold" ${extUsed ? "open" : ""}><summary>${T("extTitle", ext.length)}</summary><ul>${byPrinter((ts) => ts.filter(isExt).map(item).join(""))}</ul></details></li></ul>` : "") +
+    (ext.length ? `<ul class="amsext"><li class="extrow"><details class="extfold" ${extUsed ? "open" : ""}><summary>${T("extTitle", ext.length)}</summary><ul>${byPrinter((ts) => ts.filter(isExt).map((t) => item(t)).join(""))}</ul></details></li></ul>` : "") +
     `</div>`;
   $("#amsfold").onclick = () => {
     const open = !el.classList.contains("open");
