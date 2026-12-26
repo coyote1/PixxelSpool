@@ -1,9 +1,10 @@
 """Prices outside the euro: in won, yen or forint a spool costs thousands, and the own currency can be typed with the amount."""
-from helper import Client, begin, done, ok
+import json
+from helper import Client, begin, done, ok, print_file
 
-from filament_tool import main, settings
+from filament_tool import archive, main, settings
 
-begin()
+begin(archive=True)
 c = Client(main.app)
 sid = c.post("/api/spools/manual", json={"product_id": 1, "reserve": True}).json()["id"]
 
@@ -23,6 +24,10 @@ ok("in euro a price of 29000 stays a typing error", price("€", "29000") == {"e
 ok("letters are no price", "error" in price("zł", "zł") and "error" in price("zł", "12a zł"))
 c.put("/api/settings", json={"currency": "₩", "budget": 250000})
 ok("a budget in won", settings.load()["budget"] == 250000, settings.load()["budget"])
+kept = lambda grams: archive.meta(archive.keep(print_file(((1, "PLA", "00AE42", grams),), files={
+    "Metadata/project_settings.config": json.dumps({"filament_cost": ["25000"]})}).getvalue(), f"Vase {grams}.gcode.3mf"))["plates"][0]["filaments"][0].get("cost_kg")
+ok("the price of a kilo set in the slicer, in won", kept(42) == 25000, kept(42))
 c.put("/api/settings", json={"currency": "€", "budget": 250000})
 ok("a budget in euro ends at 100000", settings.load()["budget"] == 100000)
+ok("25000 € for a kilo is none", kept(43) is None, kept(43))
 done()
