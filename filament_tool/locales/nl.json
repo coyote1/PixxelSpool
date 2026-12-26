@@ -4962,9 +4962,7 @@
  "Workshop": "Werkplaats",
  "You find it in the options under “Devices and connections”.": "Je vindt het in de opties onder “Apparaten en verbindingen”.",
  "Add new spool": "Nieuwe spoel toevoegen",
- "Is the sticker on a new spool now?": "Zit de sticker nu op een nieuwe spoel?",
  "New spool added, the sticker is on it now. Slot: <b>{0}</b>.": "Nieuwe spoel toegevoegd, de sticker hoort er nu bij. Plek: <b>{0}</b>.",
- "The NFC sticker moves to this spool. The old spool #{0} is kept as empty, with its history.": "De NFC-sticker gaat naar deze spoel. De oude spoel #{0} blijft met zijn geschiedenis als leeg bewaard.",
  "This NFC sticker belongs to an empty spool: {0}. Finish the old spool and add a new one?": "Deze NFC-sticker hoort bij een lege spoel: {0}. Oude spoel afsluiten en een nieuwe toevoegen?",
  "This spool is not empty": "Deze spoel is niet leeg",
  "This sticker belongs to another spool by now": "Deze sticker hoort inmiddels bij een andere spoel",
@@ -5149,8 +5147,6 @@
  "Hold your phone to it": "Telefoon erbij houden",
  "The page of this spool opens. You see what is left and can assign it to the AMS right away.": "De pagina van deze spoel gaat open. Je ziet wat er nog op zit en kunt hem meteen aan de AMS toewijzen.",
  "Place the spool on the reader once. It writes the link for your phone onto the sticker.": "Leg de spoel één keer op de lezer. Die schrijft de link voor je telefoon op de sticker.",
- "Spool empty? Keep the sticker": "Spoel leeg? Bewaar de sticker",
- "Mark the spool as empty, stick its sticker on the new one and scan it. PixxelSpool asks briefly and adds the new spool in the same color.": "Markeer de spoel als leeg, plak zijn sticker op de nieuwe en scan hem. PixxelSpool vraagt het even na en voegt de nieuwe spoel toe in dezelfde kleur.",
  "Example, nothing is saved": "Voorbeeld, er wordt niets opgeslagen",
  "Sky blue": "Hemelsblauw",
  "The filament has run out": "Filament is op",
@@ -5165,5 +5161,12 @@
  "It stops and asks, and you answer with a tap in PixxelSpool.": "Hij stopt en vraagt iets, jij antwoordt met één tik in PixxelSpool.",
  "Switch on a new reader, scale or pixel clock, and a card appears to connect it. PixxelSpool only looks while it is open.": "Zet je een nieuwe lezer, weegschaal of pixelklok aan, dan verschijnt er een kaart om hem te verbinden. PixxelSpool zoekt alleen zolang het open is.",
  "Start animation": "Startanimatie",
- "Off: the logo stands still and the page appears without waiting.": "Uit: het logo staat stil en de pagina verschijnt zonder wachttijd."
+ "Off: the logo stands still and the page appears without waiting.": "Uit: het logo staat stil en de pagina verschijnt zonder wachttijd.",
+ "Spool empty? The sticker stays on": "Spoel leeg? De sticker blijft zitten",
+ "Mark the spool as empty, put a refill on it and scan the sticker. PixxelSpool asks briefly and adds the refill as a new spool, with the color already chosen.": "Markeer de spoel als leeg, zet er een navulling op en scan de sticker. PixxelSpool vraagt het even na en voegt de navulling toe als nieuwe spoel, de kleur is al gekozen.",
+ "This spool is empty.": "Deze spoel is leeg.",
+ "Put a refill on it and scan the sticker again. PixxelSpool then adds it as a new spool.": "Zet er een navulling op en scan de sticker nog een keer. PixxelSpool voegt die dan toe als nieuwe spoel.",
+ "Is there new filament on it?": "Zit er nieuw filament op?",
+ "Refill is on: scan the sticker": "Navulling zit erop: sticker scannen",
+ "The NFC sticker belongs to this spool from now on. The old spool #{0} is kept as empty, with its history.": "De NFC-sticker hoort vanaf nu bij deze spoel. De oude spoel #{0} blijft met zijn geschiedenis als leeg bewaard."
 }

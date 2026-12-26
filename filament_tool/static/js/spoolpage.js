@@ -1,17 +1,15 @@
 // The page of one spool on the phone: opened by its NFC sticker or its label. The spool large, a few big buttons, and
 // "Assign to the AMS" with every slot as a bar in the color of its spool, filled as far as what is left.
-let spoolPage = null;      // { id, s, el, step: "spool" | "ams" | "wait" | "in", data, slot, t }, of the example also { win, trays }
+let spoolPage = null;      // { id, s, el, step: "spool" | "ams" | "wait" | "in", data, slot, t }, of the example also { win, act, more, ahead } (spooldemo.js)
 const PAGE_KIND = { ams: "AMS", pro: "AMS 2 Pro", lite: "AMS lite", ht: "AMS HT" };
-let pageGrad = 0;
 // what Bambu Lab ships on its dark spool, which stands up to 90 °C; the light grey one is made for 70 °C
 const pageHeat = (o) => /\b(ABS|ASA|PA\d*|PAHT|PC|PET-CF|PPA|PPS|PVA|TPU)\b/i.test(o?.line || o?.type || "");
 const PAGE_GREY = [["#eceae5", "#cfcdc7", "#b4b2ac", "#9d9b95"], ["#5b5c5a", "#434442", "#333433", "#262726"]];      // of a spool: light, face, shade, holes
 const pageStops = (list) => list.map(([at, c, o]) => `<stop offset="${at}" stop-color="${c}"${o == null ? "" : ` stop-opacity="${o}"`}/>`).join("");
-// the paint of a spool in a drawing, from x0 to x1: one color, or a gradient with an id of its own
-function pagePaint(o, x0, x1) {
+// the paint of a spool in a drawing, from x0 to x1: one color, or a gradient of its own
+function pagePaint(o, id, x0, x1) {
   const cs = colsOf(o), one = cssCol(o?.hex || String(o?.color || "").slice(0, 7));
   if (!cs.length) return { defs: "", fill: one === "transparent" ? "#c9c9c4" : one };
-  const id = `spg${++pageGrad}`;
   return { defs: `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x0}" y1="0" x2="${x1}" y2="0">${pageStops(cs.map((c, i) => [i / (cs.length - 1), cssCol(c)]))}</linearGradient>`, fill: `url(#${id})` };
 }
 // The share of the flange the filament reaches to: its cross-section shrinks evenly with the grams, from .91 when full to the hub at .41
@@ -31,11 +29,13 @@ function pageDots(R, pitch, f, label) {
     return Object.entries(by).map(([s, d]) => [(pitch * R * .74 * (.24 + .7 * s / 5)).toFixed(2), ...d]);
   })();
 }
-// a spool turned to the side: the filament between two flanges, as thick as what is left
-function pageDisc(o, pct, x, y, R) {
-  const g = PAGE_GREY[+pageHeat(o)], d = R * .36, e = .03, f = R * pageWound(pct), p = pct < 1 ? { defs: "", fill: g[1] } : pagePaint(o, -R - d, R), id = `spd${++pageGrad}`, C = (cx, r, more) => `<circle cx="${cx.toFixed(1)}" r="${r.toFixed(1)}" ${more}/>`, n = 13;
+// A spool turned to the side: the filament between two flanges, as thick as what is left. The face with its holes and the label is a
+// picture of its own over it: only that one turns, and the browser moves it without painting anything again
+function pageBig(o, pct) {
+  const x = 126, y = 108, R = 96, side = 220;
+  const g = PAGE_GREY[+pageHeat(o)], d = R * .36, e = .03, f = R * pageWound(pct), p = pct < 1 ? { defs: "", fill: g[1] } : pagePaint(o, `spg${o.id}`, -R - d, R), id = `spd${o.id}`, C = (cx, r, more) => `<circle cx="${cx.toFixed(1)}" r="${r.toFixed(1)}" ${more}/>`, n = 13;
   const dots = pageDots(R, .0525, f, true), at = (k, paint) => dots.map((q) => q[k] ? `<path d="${q[k]}" stroke="${paint}" stroke-width="${q[0]}"/>` : "").join(""), name = o?.line || "", cut = name.length > 11 ? name.lastIndexOf(" ") : 0, lines = cut > 0 ? [name.slice(0, cut), name.slice(cut + 1)] : [name];      // the label: two lines for a long name
-  return `<g class="sprol"><defs>${p.defs}<linearGradient id="${id}f" x1=".15" y1="0" x2=".8" y2="1">${pageStops([[0, g[0]], [1, g[1]]])}</linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1">${pageStops([[0, g[1]], [1, g[2]]])}</linearGradient>
+  return `<div class="sproll"><svg viewBox="0 0 ${side} ${side}" aria-hidden="true"><defs>${p.defs}<linearGradient id="${id}f" x1=".15" y1="0" x2=".8" y2="1">${pageStops([[0, g[0]], [1, g[1]]])}</linearGradient><linearGradient id="${id}b" x1="0" y1="0" x2="0" y2="1">${pageStops([[0, g[1]], [1, g[2]]])}</linearGradient>
       <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1">${pageStops([[0, "#fff", .1], [.22, "#fff", .26], [.5, "#fff", 0], [1, "#000", .3]])}</linearGradient><linearGradient id="${id}h" x1="0" y1="0" x2="0" y2="1">${pageStops([[0, g[3]], [1, g[0]]])}</linearGradient><linearGradient id="${id}d" x1="0" y1="0" x2="0" y2="1">${pageStops([[0, g[2], .8], [1, "#fff", pageHeat(o) ? .12 : .55]])}</linearGradient>
       <clipPath id="${id}c"><circle r="${(R * .262).toFixed(1)}"/></clipPath><mask id="${id}m" maskUnits="userSpaceOnUse" x="${-3 * R}" y="${-1.2 * R}" width="${4.4 * R}" height="${2.4 * R}"><rect x="${-3 * R}" y="${-1.2 * R}" width="${4.4 * R}" height="${2.4 * R}" fill="#fff"/><g clip-path="url(#${id}c)">${C(-d, R * .262, 'fill="#000"')}</g></mask></defs>
     <g transform="translate(${x} ${y}) scale(.93 1)"><g mask="url(#${id}m)">
@@ -43,10 +43,10 @@ function pageDisc(o, pct, x, y, R) {
       <path d="M${-d} ${-f}H0V${f}H${-d}A${f} ${f} 0 0 1 ${-d} ${-f}z" fill="${p.fill}"/>${[...Array(n)].map((_, i) => `<path d="M${(-d + d * (i + .5) / n).toFixed(1)} ${(-f).toFixed(1)}a${f.toFixed(1)} ${f.toFixed(1)} 0 0 0 0 ${(2 * f).toFixed(1)}" fill="none" stroke="#000" stroke-opacity=".1" stroke-width="${(R * .012).toFixed(2)}"/>`).join("")}
       <path d="M${-d} ${-f}H0V${f}H${-d}A${f} ${f} 0 0 1 ${-d} ${-f}z" fill="url(#${id}s)"/>${C(-R * .07, R, 'fill="#000" fill-opacity=".13"')}
       ${C(-R * e, R, `fill="${g[2]}"`)}${C(0, R, `fill="url(#${id}f)"`)}${C(0, R - .6, `fill="none" stroke="#fff" stroke-opacity="${pageHeat(o) ? .18 : .45}" stroke-width="1.2"`)}
-      <g class="spface" fill="none" stroke-linecap="round">${at(2, g[3])}${at(1, g[3])}<g transform="translate(0 ${(R * .0075).toFixed(2)})">${at(1, p.fill)}</g>
+      ${C(0, R * .42, `fill="url(#${id}d)"`)}${C(0, R * .33, `fill="url(#${id}f)"`)}${C(0, R * .262, `fill="url(#${id}h)"`)}</g></g></svg>
+    <div class="spface"><svg class="spturn" viewBox="${-R} ${-R} ${2 * R} ${2 * R}" aria-hidden="true"><g fill="none" stroke-linecap="round">${at(2, g[3])}${at(1, g[3])}<g transform="translate(0 ${(R * .0075).toFixed(2)})">${at(1, p.fill)}</g>
         ${[[.155, .93], [-.155, .93], [.155, -.93], [-.155, -.93], [.93, .155], [.93, -.155], [-.93, .155], [-.93, -.155]].map(([a, b]) => `<path d="M${a * R} ${b * R}h0" stroke="${g[3]}" stroke-width="${R * .036}"/>`).join("")}
-        <g stroke="none" class="spprint"><rect x="${-R * .875}" y="${-R * .1}" width="${R * .43}" height="${R * .2}" rx="${R * .1}" fill="${g[0]}" stroke="${g[2]}" stroke-width=".6"/>${lines.map((q, i) => `<text x="${-R * .66}" y="${(R * (lines.length > 1 ? -.01 + i * .062 : .026)).toFixed(1)}" font-size="${(R * Math.min(lines.length > 1 ? .058 : .078, .58 / q.length)).toFixed(2)}" text-anchor="middle" fill="${pageHeat(o) ? "#eee" : "#222"}">${esc(q)}</text>`).join("")}</g></g>
-      ${C(0, R * .42, `fill="url(#${id}d)"`)}${C(0, R * .33, `fill="url(#${id}f)"`)}${C(0, R * .262, `fill="url(#${id}h)"`)}</g></g></g>`;
+        <g stroke="none" class="spprint"><rect x="${-R * .875}" y="${-R * .1}" width="${R * .43}" height="${R * .2}" rx="${R * .1}" fill="${g[0]}" stroke="${g[2]}" stroke-width=".6"/>${lines.map((q, i) => `<text x="${-R * .66}" y="${(R * (lines.length > 1 ? -.01 + i * .062 : .026)).toFixed(1)}" font-size="${(R * Math.min(lines.length > 1 ? .058 : .078, .58 / q.length)).toFixed(2)}" text-anchor="middle" fill="${pageHeat(o) ? "#eee" : "#222"}">${esc(q)}</text>`).join("")}</g></g></svg></div></div>`;
 }
 const pageNo = (t) => (String(t.name).match(/Slot (\d)$/) || [])[1] || "";
 const pageMine = (t) => t.spool?.id === spoolPage?.s?.id;
@@ -74,7 +74,7 @@ function pageArt(kind, ts) {
   const bar = (i) => ts[i] ? pageSlot(ts[i], ts.length > 1 ? pageNo(ts[i]) || String(i + 1) : "", kind === "lite") : "";
   return kind === "lite" ? `<div class="spslots two">${[0, 3, 1, 2].map(bar).join("")}</div>` : `<div class="spslots" style="--n:${Math.min(4, ts.length)}">${ts.slice(0, 4).map((_, i) => bar(i)).join("")}</div>`;
 }
-const pageBig = (s, pct) => `<svg viewBox="0 0 220 220" aria-hidden="true">${pageDisc(s, pct, 126, 108, 96)}</svg>`;
+const pageClock = () => Date.now() + (spoolPage?.ahead || 0);
 const pageStill = () => calmOn() || SYS_CALM.matches;
 // every printer with its units, the narrow ones beside each other
 function pageUnits(trays, heads = true) {
@@ -96,12 +96,25 @@ const pageWhere = (s) => s.ams_slot ? amsWhere(s) : s.slot_id || "–";
 // the same step again (every live update comes by here): only what is different changes, so the focus and a finger on a
 // button stay where they are. Another step is drawn anew and says its title
 function pageShow(c, body, html) {
-  const same = html.replace(/\bsp([gd])\d+/g, "sp$1");      // the gradients get new ids every time
-  if (c.drawn === c.step) { if (c.html !== same) { patchHtml(body, html); c.html = same; } return; }
+  if (c.drawn === c.step) { if (c.html !== html) { const moved = pageMoves(c, body); patchHtml(body, html); c.html = html; moved(); } return; }
   const first = !c.drawn, lost = body.contains(document.activeElement) || !c.el.contains(document.activeElement);
-  body.innerHTML = html; c.html = same; c.drawn = c.step;
+  body.innerHTML = html; c.html = html; c.drawn = c.step; c.turning = c.turns;
   const h = body.querySelector("h2"); h.id = "sptitle"; h.tabIndex = -1;
   if (!first && lost && winTop()?.contains(c.el)) h.focus({ preventScroll: true });
+}
+// what is left has changed: the number runs there, the bar follows, and the spool passes over into the one with more or less on it
+function pageMoves(c, body) {
+  const b = body.querySelector("[data-rest]"), from = b && +b.dataset.rest, roll = body.querySelector(".sproll"), was = roll?.cloneNode(true);
+  return () => {
+    const now = body.querySelector("[data-rest]"); if (b && now === b && +b.dataset.rest !== from) runNumber(b, from, +b.dataset.rest, gkg);
+    if (!was || !roll.isConnected || pageStill() || was.isEqualNode(roll)) return;
+    was.classList.add("spwas"); was.addEventListener("animationend", () => was.remove()); roll.parentNode.append(was);
+  };
+}
+// the spool stands still again: it needs no layer of its own any more
+function pageTurned(c) {
+  if (!c.turning) return; c.turning = c.turns = false; c.el.classList.remove("opens");
+  c.el.querySelector(".sphero.turns")?.classList.remove("turns"); c.html = c.html.replace('class="sphero turns"', 'class="sphero"');
 }
 function drawSpoolPage() {
   const c = spoolPage; if (!c) return;
@@ -110,22 +123,23 @@ function drawSpoolPage() {
   c.el.style.setProperty("--spcol", cssCol(s.hex || colsOf(s)[0] || "#888"));
   c.el.querySelector("[data-pageback]").hidden = c.step === "spool";
   const big = (act, ico, text, cls = "") => `<button type="button" class="${cls}" data-pageact="${act}">${icon(ico)}<span>${esc(text)}</span></button>`;
+  clearTimeout(c.tick); if (s.dryer_until && c.step === "spool") c.tick = setTimeout(() => spoolPage === c && drawSpoolPage(), 20000);
   const small = `<div class="spsmall">${sw(s, "lg")}<div><b>${esc(cname(s))}</b><span class="sub">${esc(s.line)}</span></div></div>`;
   if (c.step === "spool") {
-    const anyAms = !!c.trays || (overview?.ams || []).some(extShown), acts = [];
+    const anyAms = !!c.win || (overview?.ams || []).some(extShown), acts = [];
     if (s.status === "in_use" || empty) acts.push(big("return", "shelf", empty ? T("restore") : T("ret")));
     if (!empty && !s.is_refill) acts.push(big("weigh", "weigh", L("Weigh")));
     if (!empty && s.opened_at && SET().dry_on !== false) acts.push(big(s.dryer_until ? "dryerstop" : "dryer", "heat", L(s.dryer_until ? "Take out now" : "Dry now")));
     if (!empty && !(s.is_refill && !s.ams_slot && !s.opened_at)) acts.push(big("empty", "empty", T("markEmpty")));
-    const rest = empty || s.ran_out ? fmtW(0) : r.g != null ? gkg(r.g) : L("unknown");
+    const rest = empty || s.ran_out ? fmtW(0) : r.g != null ? gkg(r.g) : L("unknown"), left = s.dryer_until ? Math.ceil((toDate(s.dryer_until) - pageClock()) / 6e4) : 0;
     pageShow(c, body, `<div class="sphero${c.turns ? " turns" : ""}">${pageBig(s, empty || gone ? 0 : r.pct)}</div>
-      <h2 id="sptitle" tabindex="-1">${esc(cname(s))}</h2><p class="sub spline">${esc([s.brand, s.line].filter(Boolean).join(" · "))} · #${s.id}</p>
-      <div class="spfacts"><div><span class="sub">${L("Remaining")}</span><b>${rest}</b>${r.pct != null && !empty ? `<span class="dbar"><i class="${remainCls(r.pct)}" style="width:${r.pct}%"></i></span>` : ""}</div>
-        <div><span class="sub">${L(s.ams_slot ? "Is in" : "Place")}</span><b>${esc(empty ? T("empty") : pageWhere(s))}</b></div></div>
-      ${s.dryer_until ? `<div class="msg">${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))}</div>` : ""}
+      <h2 id="sptitle" tabindex="-1">${esc(cname(s))}</h2><p class="sub spline">${esc([s.brand, s.line].filter(Boolean).join(" · "))} · #${s.no ?? s.id}</p>
+      ${empty ? `<div class="spempty"><b>${L("This spool is empty.")}</b>${s.tray_uid?.startsWith("NFC-") ? `<span class="sub">${L("Put a refill on it and scan the sticker again. PixxelSpool then adds it as a new spool.")}</span>` : ""}</div>` : `<div class="spfacts"><div><span class="sub">${L("Remaining")}</span><b${r.g != null && !s.ran_out ? ` data-rest="${Math.round(r.g)}"` : ""}>${rest}</b>${r.pct != null ? `<span class="dbar"><i class="${remainCls(r.pct)}" style="width:${r.pct}%"></i></span>` : ""}</div>
+        <div><span class="sub">${L(s.ams_slot ? "Is in" : "Place")}</span><b>${esc(pageWhere(s))}</b></div></div>`}
+      ${s.dryer_until ? `<div class="msg spdry">${icon("heat")}<span>${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))}</span>${left > 0 ? `<b>${esc(L("{0} left", fmtMin(left)))}</b>` : ""}</div>` : ""}${c.more?.(s) || ""}
       ${!empty && anyAms ? `<button type="button" class="primary spmain" data-pageact="ams">${icon("ams")}<span>${L(s.ams_slot ? "Another AMS slot" : "Assign to the AMS")}</span></button>` : ""}
       <div class="spacts">${acts.join("")}</div>
-      <button type="button" class="plain spall" data-pageact="all">${L("All details")}</button>`);
+      ${c.win ? "" : `<button type="button" class="plain spall" data-pageact="all">${L("All details")}</button>`}`);
   } else {
     const chip = c.data?.chip, where = c.slot ? traySlot(c.slot.name, c.slot.printer) : "", ht = c.slot?.kind === "ht";
     const full = c.step === "wait" && c.slot && !isEmptyTray(c.slot);
@@ -141,9 +155,19 @@ function drawSpoolPage() {
   if (body.scrollTop !== top) body.scrollTop = top;
 }
 function pageShell(tag = "") {
-  const el = document.createElement("div"); el.className = "spage"; el.addEventListener("click", pageClick);
+  const el = document.createElement("div"); el.className = "spage opens"; el.addEventListener("click", pageClick);
+  el.addEventListener("animationend", (e) => e.animationName === "spturn" && spoolPage?.el === el && pageTurned(spoolPage));
   el.innerHTML = `<div class="sptop"><button type="button" class="spback" data-pageback hidden aria-label="${esc(L("Back"))}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>${tag ? `<span class="spdemotag">${esc(tag)}</span>` : ""}<button type="button" class="sheetx" data-pagex aria-label="${esc(L("Close"))}">${icoSvg("x")}</button></div><div class="spbody"></div>`;
   return el;
+}
+// The page comes in and its spool turns: once both are painted (Safari would only show the last steps else), and not behind the
+// start picture that is still there when a sticker opened PixxelSpool
+function pageRise(c) {
+  const go = () => {
+    const boot = $("#boot"); if (boot && !boot.classList.contains("fade")) return requestAnimationFrame(go);
+    c.el.classList.add("in"); if (!c.turning) setTimeout(() => c.el.classList.remove("opens"), 400);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(go));
 }
 async function openSpoolPage(id) {
   const me = spoolPage && spoolPage.id === id ? spoolPage : null;
@@ -153,24 +177,24 @@ async function openSpoolPage(id) {
   const c = spoolPage = { id, s: null, el, step: "spool", data: null, slot: null };
   try { c.s = await api(`api/spools/${id}`); } catch (e) { if (spoolPage === c) spoolPage = null; return toast(L("This spool doesn't exist any more.")); }
   if (spoolPage !== c) return;
-  document.body.append(el); document.body.classList.add("spopen"); drawSpoolPage(); requestAnimationFrame(() => el.classList.add("in"));
+  document.body.append(el); document.body.classList.add("spopen"); drawSpoolPage(); pageRise(c);
   c.release = winOpen(el, el, { from, esc: () => (c.step === "spool" ? closeSpoolPage() : pageStep("spool")) });
 }
 function closeSpoolPage() {
   const c = spoolPage; if (!c) return;
-  pageStop(); spoolPage = null; if (c.win) return c.win.close();
+  pageStop(); clearTimeout(c.tick); spoolPage = null; if (c.win) return c.win.close();
   document.body.classList.remove("spopen"); c.el.classList.remove("in"); setTimeout(() => c.el.remove(), 220); c.release?.();
 }
 function pageStop() {
   const c = spoolPage; if (!c || c.step !== "wait") return;
-  clearTimeout(c.t); c.slot = null; pageAsk(c, "/ams", { method: "DELETE" }).catch(() => {});
+  clearTimeout(c.t); c.slot = null; api(`api/spools/${c.id}/ams`, { method: "DELETE" }).catch(() => {});
 }
 function pageStep(step) { pageStop(); spoolPage.step = step; drawSpoolPage(); spoolPage.el.querySelector(".spbody").scrollTop = 0; }
 // what the server knows now; a spool that came into the AMS meanwhile: done
 async function pageLoad() {
   const c = spoolPage; if (!c?.s) return;
   const was = c.s.ams_slot, mine = inTurn(c), ams = c.step === "ams" || c.step === "wait"; let a;
-  try { a = await pageAsk(c, ams ? "/ams" : ""); } catch (e) { return; }
+  try { a = await api(`api/spools/${c.id}${ams ? "/ams" : ""}`); } catch (e) { return; }
   if (spoolPage !== c || !mine()) return;
   if (ams) { c.data = a; c.s = a.spool; } else c.s = a;
   if (c.step === "wait" && c.s.ams_slot && (c.s.ams_slot !== was || c.s.ams_slot === c.slot?.name)) return pageIn();
@@ -179,7 +203,7 @@ async function pageLoad() {
 }
 async function pageIn() {
   const c = spoolPage; clearTimeout(c.t); c.step = "in"; c.slot = null; beep("place"); const mine = inTurn(c);
-  try { const a = await pageAsk(c, "/ams"); if (mine()) { c.data = a; c.s = a.spool; } } catch (e) { /* it is in, the picture stays the spool */ }
+  try { const a = await api(`api/spools/${c.id}/ams`); if (mine()) { c.data = a; c.s = a.spool; } } catch (e) { /* it is in, the picture stays the spool */ }
   if (spoolPage === c) { drawSpoolPage(); c.el.querySelector(".spbody").scrollTop = 0; }
 }
 async function pagePick(g) {
@@ -190,8 +214,8 @@ async function pagePick(g) {
     if (no.length && !await askConfirm(`${no.join(". ")}.`, { title: traySlot(t.name, t.printer), ok: L("Assign anyway") })) return;
     if (isExt(t) && t.spool && !await askConfirm(L("{0} still counts as there. Put it back and assign this one?", `${t.spool.line} ${cname(t.spool)}`), { title: traySlot(t.name, t.printer), ok: L("Assign") })) return;
     if (spoolPage !== c) return;
-    const mine = inTurn(c), r = await pageAsk(c, "/ams", { method: "POST", body: { entity: t.entity, printer: t.printer } });
-    if (spoolPage !== c) { if (!r.spool) pageAsk(c, "/ams", { method: "DELETE" }).catch(() => {}); return; }      // closed meanwhile: the server waits for nothing any more
+    const mine = inTurn(c), r = await api(`api/spools/${c.id}/ams`, { method: "POST", body: { entity: t.entity, printer: t.printer } });
+    if (spoolPage !== c) { if (!r.spool) api(`api/spools/${c.id}/ams`, { method: "DELETE" }).catch(() => {}); return; }      // closed meanwhile: the server waits for nothing any more
     if (r.spool) { if (mine()) c.s = r.spool; pageIn(); refresh(); return; }
     clearTimeout(c.t); c.step = "wait"; c.slot = t;
     c.t = setTimeout(() => { if (spoolPage === c && c.step === "wait") { pageStep("ams"); toast(L("No spool noticed in the AMS.")); } }, r.seconds * 1000);
@@ -204,50 +228,10 @@ async function pageClick(e) {
   if (e.target.closest("[data-pageback]")) return pageStep("spool");
   const g = e.target.closest("[data-pageslot]"); if (g) return pagePick(g);
   const b = e.target.closest("[data-pageact]"), a = b?.dataset.pageact; if (!a) return;
-  if (a === "all" && !c.win) { const s = c.s; closeSpoolPage(); return showSpool(s); }
-  if (a === "ams") { b.disabled = true; const mine = inTurn(c); try { const d = await pageAsk(c, "/ams"); if (mine() || !c.data) c.data = d; if (spoolPage === c) pageStep("ams"); } catch (err) { b.disabled = false; toast(tr(err.message)); } return; }
+  if (a === "all") { const s = c.s; closeSpoolPage(); return showSpool(s); }
+  if (a === "ams") { b.disabled = true; const mine = inTurn(c); try { const d = await api(`api/spools/${c.id}/ams`); if (mine() || !c.data) c.data = d; if (spoolPage === c) pageStep("ams"); } catch (err) { b.disabled = false; toast(tr(err.message)); } return; }
   if (a === "stop") return pageStep("ams");
   if (a === "done") return pageStep("spool");
-  if (a === "undo") { try { await pageAsk(c, "/unassign", { method: "POST" }); toast(L("Undone")); } catch (err) { toast(tr(err.message)); } await pageLoad(); return spoolPage === c && pageStep("spool"); }
-  if (c.win) return pageTry(c, a);
-  await spoolAction(c.s, a); if (spoolPage === c) pageLoad();
-}
-// what the page asks the server about its spool; that of the example answers here
-const pageAsk = (c, path, o) => c.win ? pageFake(c, path, o) : api(`api/spools/${c.id}${path}`, o);
-
-// ------------------------------------------------------------ the same page as an example
-// To look at without a sticker (the news show it): the real page with an invented spool and an invented AMS. Everything on it
-// can be tried, but it stays in here: nothing is asked of the server, nothing is saved.
-function openSpoolDemo() {
-  closeSpoolPage();
-  const roll = (id, line, name, hex, pct) => ({ id, line, material: line.split(" ")[0], name_de: name, name_en: name, hex, remain_pct: pct, net_g: 1000, status: "in_use", opened_at: isoDay(new Date()) });
-  const slot = (n, spool) => ({ entity: `demo${n}`, printer: "demo", name: `AMS 1 · Slot ${n}`, kind: "pro", type: spool?.material || "", occupied: !!spool, state: spool ? "" : "Empty", spool, against: [] });
-  const win = winFrame("spdemo", "", { layer: "spdemowrap", name: L("Example"), esc: () => (c.step === "spool" ? closeSpoolPage() : pageStep("spool")) });
-  const c = spoolPage = { id: "demo", win, el: pageShell(L("Example, nothing is saved")), step: "spool", data: null, slot: null, s: { ...roll(42, "PLA", L("Sky blue"), "#4c9dff", 64), status: "stored", slot_id: "B-2-3" },
-    trays: [slot(1, roll(43, "PLA", L("Red"), "#d8323c", 78)), slot(2, roll(44, "PETG", L("Black"), "#1d1d20", 35)), slot(3, null), slot(4, roll(45, "PLA", L("White"), "#f4f3ef", 91))] };
-  c.el._gone = true;      // the window around it is the layer, it does not count as a second one
-  win.then(() => { clearTimeout(c.t); if (spoolPage === c) spoolPage = null; });
-  win.box.append(c.el); c.el.classList.add("in"); drawSpoolPage();
-}
-// taken out of the slot it was in
-const pageOut = (c, more) => { c.trays = c.trays.map((t) => t.spool?.id === c.s.id ? { ...t, spool: null, type: "", occupied: false, state: "Empty" } : t); c.s = { ...c.s, ams_slot: null, ams_bound: false, ...more }; };
-async function pageFake(c, path, { method = "GET", body } = {}) {
-  if (method === "POST" && path === "/ams") {      // a moment later the spool is in
-    setTimeout(() => {
-      if (spoolPage !== c || c.step !== "wait" || c.slot?.entity !== body.entity) return;
-      pageOut(c, { status: "in_use" }); const t = c.trays.find((x) => x.entity === body.entity);
-      c.s = { ...c.s, ams_slot: t.name, ams_bound: true }; c.trays = c.trays.map((x) => x === t ? { ...t, spool: c.s, type: c.s.material, occupied: true, state: "" } : x); pageLoad();
-    }, 2600);
-    return { seconds: 60 };
-  }
-  if (path === "/unassign") pageOut(c, { status: "stored" });
-  return path === "/ams" ? { spool: c.s, trays: c.trays, chip: false } : c.s;
-}
-function pageTry(c, act) {
-  if (act === "empty") pageOut(c, { status: "empty", slot_id: null, dryer_until: null });
-  else if (act === "return") pageOut(c, { status: "stored", slot_id: "B-2-3" });
-  else if (act === "dryer") c.s = { ...c.s, dryer_until: new Date(Date.now() + 8 * 36e5).toISOString() };
-  else if (act === "dryerstop") c.s = { ...c.s, dryer_until: null };
-  else return toast(L("Only a preview."));
-  drawSpoolPage();
+  if (a === "undo") { try { await api(`api/spools/${c.id}/unassign`, { method: "POST" }); toast(L("Undone")); } catch (err) { toast(tr(err.message)); } await pageLoad(); return spoolPage === c && pageStep("spool"); }
+  await (c.act || spoolAction)(c.s, a); if (spoolPage === c) pageLoad();
 }

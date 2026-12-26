@@ -51,7 +51,7 @@ async function manOpen(s, stick) {
 function manFor() {       // opened in any other way: a spool without a sticker, as ever
   manStick = manNext; manNext = null;
   $("#manhint").hidden = !!manStick; $("#manstick").hidden = !manStick;
-  $("#manstick").textContent = manStick ? L("The NFC sticker moves to this spool. The old spool #{0} is kept as empty, with its history.", manStick.from) : "";
+  $("#manstick").textContent = manStick ? L("The NFC sticker belongs to this spool from now on. The old spool #{0} is kept as empty, with its history.", manStick.from) : "";
 }
 $("#manBrand").onchange = fillManLines;
 $("#manLine").onchange = fillManColors;

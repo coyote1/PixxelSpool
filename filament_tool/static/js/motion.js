@@ -1,3 +1,12 @@
+// A number runs from one value to another; text(v) is how one is written. A later run takes over where this one is
+function runNumber(el, from, to, text, ms = 900) {
+  const no = el._run = (el._run || 0) + 1, t0 = performance.now(); el._at = from;
+  const step = (t) => {
+    if (el._run !== no || !el.isConnected && t > t0 + 200) return;
+    const x = calmOn() ? 1 : Math.max(0, Math.min(1, (t - t0) / ms)); el._at = from + (to - from) * (1 - (1 - x) ** 4); el.textContent = text(el._at); if (x < 1) requestAnimationFrame(step);
+  };
+  step(t0);
+}
 // Movement of the strip and its card
 // Surfaces grow out of what was tapped, rings and colors travel to their new place, everything on springs that can turn
 // back halfway. motion.tempo = 5 in the console shows it five times slower.
