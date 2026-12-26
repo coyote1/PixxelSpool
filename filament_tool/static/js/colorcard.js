@@ -164,9 +164,10 @@ const reorgKey = () => JSON.stringify([overview.slots.map((s) => ({ ...s, spools
 async function loadReorg() {
   const key = reorgKey(), o = loadReorg;
   if (o.key === key && performance.now() - o.at < 3e5) return drawSortBar();
-  o.key = null;
-  try { reorgData = await api("api/reorg"); } catch (e) { return; }      // asked again with the next change
-  o.key = key; o.at = performance.now();
+  o.key = null; const mine = inTurn(o); let d;
+  try { d = await api("api/reorg"); } catch (e) { return; }      // asked again with the next change
+  if (!mine()) return;      // the answer for how it is now was there first
+  reorgData = d; o.key = key; o.at = performance.now();
   $("#reorgcount").textContent = reorgData.length || "";
   document.querySelectorAll('button[data-view="reorg"]').forEach((b) => (b.hidden = !reorgData.length));   // only the button: <body> has data-view too
   if (view === "reorg") { if (reorgData.length) drawReorg(); else { showView("storage"); toast(T("reorgEmpty")); } }
