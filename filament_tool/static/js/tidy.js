@@ -669,6 +669,7 @@ async function tidyOut() {
 async function tidyPut(id, quiet = false) {
   const f = TIDY?.fin?.find((x) => x.id === id); if (!f || TIDY.placed.includes(id)) return;
   if (slotOf(id)?.id !== f.to) try { await api(`api/spools/${id}/move`, { method: "POST", body: tidyMv(id, f.to) }); } catch (err) { toast(tr(err.message)); return; }
+  if (!TIDY || TIDY.placed.includes(id)) return;      // ended or put away meanwhile (two scans while the server was slow), as in tidyDo
   TIDY.placed.push(id); if (TIDY.focus === id) TIDY.focus = null;
   if (TIDY.placed.length >= TIDY.fin.length) { tidyFinished(); }
   else if (!quiet) toast(T("movedTo", f.to));
@@ -686,9 +687,10 @@ async function tidyScanEmpty(sp) {
 const tidyRowShow = () => { const l = $("#sortbar .tlist.bulkin"); if (l) l.scrollTop = 0; };      // the list from the top again after a scan
 document.addEventListener("click", async (e) => {
   if (!TIDY || TIDY.mode !== "empty") return;
-  if (e.target.closest("[data-tidyout]")) { e.target.closest("button").disabled = true; tidyOut(); return; }
+  const o = e.target.closest("[data-tidyout]");      // after an error the bar is not drawn anew: the button works again by itself
+  if (o) { o.disabled = true; try { await tidyOut(); } finally { o.disabled = false; } return; }
   const b = e.target.closest("[data-tidyput]");
-  if (b) { b.disabled = true; await tidyPut(+b.dataset.tidyput); await refresh(); drawStorage(); drawSortBar(); return; }
+  if (b) { b.disabled = true; try { await tidyPut(+b.dataset.tidyput); await refresh(); drawStorage(); drawSortBar(); } finally { b.disabled = false; } return; }
   const li = e.target.closest("[data-tfocus]");
   if (li) { const top = $("#sortbar .tlist.bulkin")?.scrollTop; TIDY.focus = +li.dataset.tfocus; TIDY_LIST = false; tidySave(); drawStorage(); drawSortBar(); tidyShow();
     const l = $("#sortbar .tlist.bulkin"); if (l && top != null) l.scrollTop = top; }     // the list stays where it was

@@ -181,7 +181,7 @@ function drawReorg() {
     : `<li>${T("reorgEmpty")}</li>`;
 }
 document.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-tidystep]"); if (b) { b.disabled = true; tidyDo(+b.dataset.tidystep); return; }
+  const b = e.target.closest("[data-tidystep]"); if (b) { b.disabled = true; tidyDo(+b.dataset.tidystep).finally(() => { b.disabled = false; }); return; }
   if (e.target.closest("[data-tidyend]")) tidyEnd();
   if (e.target.closest("[data-tidyredo]")) { TIDY = null; TIDY_OPEN = false; TIDY_LIST = false; tidySave(); SORT.on = false; tidyStart(SORT.cab || ""); }
   if (e.target.closest("[data-tidyopen]")) tidyOpen();
