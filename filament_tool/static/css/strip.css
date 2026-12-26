@@ -21,9 +21,10 @@
 .srin .srbang { stroke: var(--rc); stroke-width: 2.6; opacity: 1; }
 @keyframes srcheck { from { stroke-dashoffset: 20; } }
 .srbadge { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--card); background: var(--warn); } .srbadge.bad { background: var(--bad); }
-/* digits that roll */
-.srnum { display: inline-flex; line-height: 1.15; } .srnum > span { display: block; height: 1.15em; overflow: hidden; }
-.srnum i { display: block; font-style: normal; transform: translateY(calc(var(--d) * -10%)); transition: transform var(--spring-fly); } .srnum b { display: block; height: 1.15em; font: inherit; text-align: center; }
+/* digits that roll: all of them stop at the same time, on whole pixels, and fade out at the edge of their window */
+.srnum { --z: 1.4em; display: inline-flex; line-height: 1; } @supports (height: round(1em, 1px)) { .srnum { --z: round(1.4em, 1px); } }
+.srnum > span { display: block; height: var(--z); margin: calc((1.15em - var(--z)) / 2) 0; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 25% 75%, transparent); mask: linear-gradient(transparent, #000 25% 75%, transparent); }
+.srnum i { display: block; font-style: normal; transform: translateY(calc(var(--d) * -1 * var(--z))); transition: transform .55s cubic-bezier(.45, 0, .15, 1); } .srnum b { display: block; height: var(--z); font: inherit; line-height: var(--z); text-align: center; }
 /* the colors of the slots; the one being printed from is long */
 .srdots { display: flex; flex-direction: column; gap: 3px; align-items: center; } .srdots > span { display: flex; gap: 2.5px; }
 .srdot { display: block; width: 7px; height: 7px; border-radius: 4px; flex: none; background: color-mix(in srgb, var(--ink) 14%, transparent); transition: width var(--spring-fly), background .5s; }
