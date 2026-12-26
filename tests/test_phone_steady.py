@@ -40,4 +40,16 @@ flight(1, true); out.opens = set.has("going"); flight(1, false); out.closes = se
 """)
 if got is not None:
     ok("closing, the frame leaves; opening, it comes", not got.get("opens") and got.get("closes"), got)
+
+# the search in the bar at the top: Safari on the iPhone moved the page when it got the focus
+got = js("search", """
+var hear = {}, field = { addEventListener: (n, f) => (hear[n] = f), focus: (o) => { how = o; } }, how = null, stopped = 0, phone = true;
+var $ = () => field, isIOS = () => phone, document = { activeElement: null }, e = { target: field, preventDefault: () => stopped++ };
+""" + part("js/search.js", '$("#q").addEventListener("mousedown"', "// clearing the search") + """
+hear.mousedown(e); out.still = stopped === 1 && how.preventScroll === true;
+document.activeElement = field; hear.mousedown(e); out.caret = stopped === 1; document.activeElement = null; phone = false; hear.mousedown(e); out.others = stopped === 1;
+""")
+if got is not None:
+    ok("the page stays where it is", got.get("still"), got)
+    ok("a second tap places the cursor, other browsers do as before", got.get("caret") and got.get("others"), got)
 done()
