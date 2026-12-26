@@ -649,6 +649,37 @@ def _each(items: list, pid) -> Optional[float]:
 
 
 @settings.changes
+def not_come(conn: sqlite3.Connection, gone: list) -> None:
+    """Spools stored by a scan that was discarded (their rows, already deleted): on their way again with their order. An
+    entry still on the list counts them again by itself; one finished since had left it, and the order was complete."""
+    st = settings.load()
+    lst, orders, back = list(st.get("shop_list") or []), list(st.get("orders") or []), {}
+    for r in gone:
+        if r["order_id"]:
+            back.setdefault((r["order_id"], r["product_id"]), []).append(r)
+    boxes = {x.get("id") for x in st.get("parcels") or []}
+    for (oid, pid), rows in back.items():
+        k = next((n for n, o in enumerate(orders) if isinstance(o, dict) and o.get("id") == oid and o.get("kind") not in ("shop", "other")), None)
+        its = [it for it in orders[k].get("items") or [] if str(it.get("id")) == str(pid)] if k is not None else []
+        if not its or any(shoplist.match_entry(e, pid, oid) for e in lst):
+            continue
+        qty = sum(max(1, int(it.get("qty") or 1)) for it in its)
+        here = conn.execute("SELECT COUNT(*) FROM spools WHERE product_id = ? AND order_id = ? AND not_ordered = 0", (pid, oid)).fetchone()[0]
+        price, e = _each(its, pid), {"id": pid, "since": datetime.now().strftime("%Y-%m-%d %H:%M:%S"), "qty": min(99, qty), "state": "ordered", "order": oid}
+        if price is not None:
+            e["price"] = price
+        if its[0].get("parcel") in boxes:       # its parcel went from the list into the order (shoplist.noted): back again
+            e.update({x: its[0][x] for x in ("parcel", "parcels") if x in its[0]})
+        lst = on_way(conn, lst + [e], oid, pid, min(len(rows), qty - here), bool(rows[0]["bought_refill"]))
+        o = {**orders[k], "items": [{a: b for a, b in it.items() if a not in ("parcel", "parcels")} if it in its else it for it in orders[k]["items"]]}
+        if not creditbook.booked(o):
+            o.pop("credits_due", None)          # not complete: its credits do not count down
+        orders[k] = o
+    if lst != (st.get("shop_list") or []):
+        settings.save({"shop_list": lst, "orders": orders})
+
+
+@settings.changes
 def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[list] = None, shipping=None, credits_used=None,
                credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None, goods: Optional[list] = None,
                was_items: Optional[list] = None, was_lines: Optional[list] = None, invoice: Optional[dict] = None) -> dict:
