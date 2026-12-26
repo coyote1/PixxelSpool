@@ -5154,5 +5154,6 @@
  "They need {0} empty spool, you have {1}.": "Necesitan {0} bobina vacía, tienes {1}.",
  "They need {0} empty spool, you have {1}: {2} left over.": "Necesitan {0} bobina vacía, tienes {1}: sobran {2}.",
  "once in 7 days": "una vez en 7 días",
- "“{0}” still holds {1} spool. Move it to another slot or check it out first, then the storage can be deleted.": "En «{0}» todavía hay {1} bobina. Muévela a otro hueco o dala de baja primero; después podrás eliminar el almacén."
+ "“{0}” still holds {1} spool. Move it to another slot or check it out first, then the storage can be deleted.": "En «{0}» todavía hay {1} bobina. Muévela a otro hueco o dala de baja primero; después podrás eliminar el almacén.",
+ "The AMS changed in the meantime. Check the slots, then start again.": "El AMS ha cambiado mientras tanto. Comprueba las ranuras y vuelve a empezar."
 }

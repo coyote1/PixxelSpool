@@ -122,7 +122,7 @@ function drawPush() {
   }));
   what.querySelectorAll("[data-pkind]").forEach((c) => (c.onchange = async () => {
     const kinds = [...what.querySelectorAll("[data-pkind]")].filter((x) => x.checked).map((x) => x.dataset.pkind);
-    try { pushSt = await api("api/push/kinds", { method: "PUT", body: { kinds } }); toast(L("Saved")); drawOptSums(); } catch (e) { toast(tr(e.message)); }
+    try { pushSt = await api("api/push/kinds", { method: "PUT", body: { kinds } }); toast(L("Saved")); drawOptSums(); } catch (e) { toast(tr(e.message)); drawPush(); }      // the switch shows again what is stored
   }));
 }
 function deviceName() {

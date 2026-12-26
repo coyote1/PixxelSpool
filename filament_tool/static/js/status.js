@@ -217,7 +217,7 @@ async function showUnscanned() {
   $("#stats").classList.remove("open"); closeNav();
   const list = unscannedOf();
   if (!list.length) return;
-  if (list.length === 1) { if (view !== "storage") showView("storage"); return showSpool(await api(`api/spools/${list[0].sp.id}`)); }
+  if (list.length === 1) { if (view !== "storage") showView("storage"); return openSpool(list[0].sp.id); }
   if (tidyMode()) return toast(unscanLabel(list.length));
   unscanOn(true);
 }

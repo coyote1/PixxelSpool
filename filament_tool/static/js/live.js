@@ -125,7 +125,10 @@ function connectLive() {
   // connected again (server restart, update): the stock check may have changed while this page heard nothing
   es.onopen = async () => {
     connectLive.lost = null;
-    if (connectLive.was) refresh().catch(() => {});      // what happened meanwhile did not arrive here
+    if (connectLive.was) {      // what happened meanwhile did not arrive here
+      refresh().catch(() => {}); dayPages();
+      if (queueData) loadQueue(); if (arcData) loadArchive(); if (lapData) loadLapse(0); if (view === "tools") loadMsgs();
+    }
     connectLive.was = true;
     const was = audit.active;
     try { audit = await api("api/audit"); } catch (e) { return; }

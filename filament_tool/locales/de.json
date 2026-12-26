@@ -5154,5 +5154,6 @@
  "They need {0} empty spool, you have {1}.": "Dafür brauchst du {0} leere Spule, du hast {1}.",
  "They need {0} empty spool, you have {1}: {2} left over.": "Dafür brauchst du {0} leere Spule, du hast {1}: {2} übrig.",
  "once in 7 days": "einmal in 7 Tagen",
- "“{0}” still holds {1} spool. Move it to another slot or check it out first, then the storage can be deleted.": "In „{0}“ liegt noch {1} Rolle. Leg sie erst auf einen anderen Platz oder markiere sie als leer, dann lässt sich das Lager löschen."
+ "“{0}” still holds {1} spool. Move it to another slot or check it out first, then the storage can be deleted.": "In „{0}“ liegt noch {1} Rolle. Leg sie erst auf einen anderen Platz oder markiere sie als leer, dann lässt sich das Lager löschen.",
+ "The AMS changed in the meantime. Check the slots, then start again.": "Das AMS hat sich inzwischen geändert. Prüf die Plätze und starte dann noch einmal."
 }

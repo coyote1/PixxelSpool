@@ -197,7 +197,8 @@ async function pickPrinterPic(p) {
     const f = inp.files?.[0]; if (!f) return;
     let blob;
     try { blob = await shrinkPicture(f); } catch (e) { return toast(L("Please choose a picture (PNG, JPEG or WebP)")); }
-    const r = await fetch(`api/printer/${encodeURIComponent(p.id)}/image`, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } });
+    const r = await fetch(`api/printer/${encodeURIComponent(p.id)}/image`, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } }).catch(() => null);
+    if (!r) return toast(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?"));
     if (!r.ok) { let m = ""; try { const d = await r.json(); m = d.error || d.detail; } catch (e) {} return toast(tr(m) || L("Could not save")); }
     await loadBambuCfg(); loadPrinter(); toast(L("Picture saved"));
   };
@@ -273,7 +274,7 @@ function drawPrinter() {
   }));
   // the tiles of a folded card open it, like its head
   el.querySelectorAll(".pminitiles, .pminislim, .pdots").forEach((t) => (t.onclick = () => t.closest(".pcard")?.querySelector(".phead.fold")?.click()));
-  el.querySelectorAll(".pcheck li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`api/spools/${li.dataset.spool}`))));
+  el.querySelectorAll(".pcheck li[data-spool]").forEach((li) => (li.onclick = () => openSpool(li.dataset.spool)));
   // the × on a finished or failed print: hidden until the next print starts (the server remembers it)
   el.querySelectorAll("[data-jobhide]").forEach((b) => (b.onclick = async (e) => {
     e.stopPropagation(); b.disabled = true;

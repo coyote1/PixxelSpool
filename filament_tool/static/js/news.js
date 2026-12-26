@@ -56,8 +56,8 @@ async function refresh() {
   followLang();
   bootDone();   // shown only now, so a first start goes straight to the wizard
   if (!refresh.done) { refresh.done = true; openSlotHash(); loadUpdate(); if (!wiz.open) { await keepLang(); await keepCountry(); startNews(); } }   // version and last update check for the status menu
-  setTimeout(askNewAmsSpools, 1200);
-  setTimeout(askRefillAms, 1600);
+  askSoon(askNewAmsSpools, 1200);
+  askSoon(askRefillAms, 1600);
 }
 // ------------------------------------------------------------ messages after the start
 // which one is due, and for whom, is decided by the server (news.py, all messages are listed there). Here is the window.

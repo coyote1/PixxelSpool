@@ -130,11 +130,11 @@ function drawBambuCfg() {
     const again = li.querySelector("[data-bbagain]"); if (again) again.onclick = () => bbAgain(p.id);
     li.querySelector("[data-bbpic]").onclick = () => pickPrinterPic(p);
     const std = li.querySelector("[data-bbstd]");
-    if (std) std.onclick = async () => { await api(`api/printer/${encodeURIComponent(p.id)}/image`, { method: "DELETE" }); await loadBambuCfg(); loadPrinter(); };
+    if (std) std.onclick = () => orSay(api(`api/printer/${encodeURIComponent(p.id)}/image`, { method: "DELETE" }).then(async () => { await loadBambuCfg(); loadPrinter(); }));
     li.querySelector("[data-bbedit]").onclick = () => { bbEdit = p.id; $("#bbOut").innerHTML = ""; drawBambuCfg(); fillBbForm(p); };
     li.querySelector("[data-bbdel]").onclick = async () => {
       if (!await askConfirm(L("Remove printer “{0}”? Spools in its AMS are marked to be put back.", p.name), { ok: L("Remove"), danger: true })) return;
-      bbCfg = await api(`api/bambu/config?printer=${encodeURIComponent(p.id)}`, { method: "DELETE" });
+      try { bbCfg = await api(`api/bambu/config?printer=${encodeURIComponent(p.id)}`, { method: "DELETE" }); } catch (err) { return toast(tr(err.message)); }
       if (bbEdit === p.id) bbEdit = null;
       if (devOne) closeListDlg();
       drawBambuCfg(); refresh(); loadPrinter(); toast(L("Removed"));

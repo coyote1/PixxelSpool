@@ -50,6 +50,7 @@ function flipPlay(root, sel, before, lead = null) {
       : [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], { id: "flip", duration: lift ? 560 : 420, easing: "cubic-bezier(.25,.8,.25,1)" });
   }
 }
+let shopTurn = Promise.resolve();
 async function setNoted(pid, on) {
   try { insights = await api("api/shoplist", { method: "POST", body: { product_id: pid, on } }); drawInsights(); drawCatalog();
         toast(L(on ? "Added to the shopping list" : "Removed from the shopping list")); }
@@ -273,7 +274,8 @@ function orderDialog(ed = null) {
     invMsg(`<p class="sub">${esc(L("Reading the invoice …"))}</p>`);
     let d;
     try { d = await invRead(file, "draft"); }
-    catch (e) { return noInvoice(tr(e.message)); }
+    catch (e) { return wrap._gone || noInvoice(tr(e.message)); }
+    if (wrap._gone) return;      // closed meanwhile: the fields may be those of the next window
     if (d.same) return noInvoice(L("This invoice belongs to your order of {0} already.", dateShort(d.same.date)));
     if (!d.items.length) return noInvoice(L("There is no filament of the catalog on this invoice."));
     invTok = d.token; extras = d.unknown || [];
@@ -652,7 +654,7 @@ function openListDlg(which, title = "") {
 // now: without fading, also when it is just fading out
 function closeListDlg(now = false) { listWin?.close(null, now); }
 // a spool tapped in a window: its card would open unseen behind it, so the window closes (what it shows is kept)
-async function spoolFromDlg(id) { const sp = await api(`api/spools/${id}`); closeListDlg(); showSpool(sp); }
+const spoolFromDlg = (id) => orSay(api(`api/spools/${id}`).then((sp) => { closeListDlg(); showSpool(sp); }));
 // the running orders: one card per order. On top what it is, how far it is and its one main step (invoice, prices
 // and Edit are under "Show order"), below its colors as small tiles, parcel by parcel. Folded it shows its colors as dots
 const ORD_PEN = icoSvg("pen");
@@ -858,18 +860,22 @@ function drawInsights() {
   // #58/#62: status (noted / in cart / ordered / not available) and refill of a listed color
   // #69: an ordered entry is addressed with its order (data-o on its line)
   const ordOf = (el) => { const o = el.closest("li")?.dataset.o; return o === undefined ? {} : { order: o }; };
-  const entryOf = (pid, el) => { const o = el.closest("li")?.dataset.o; return noted.find((x) => x.id === pid && (o === undefined ? x.state !== "ordered" : x.state === "ordered" && (x.order || "") === o)); };
-  const entry = async (pid, body, el) => {
+  const entryOf = (pid, el) => { const o = el.closest("li")?.dataset.o; return (insights.shopping.noted || []).find((x) => x.id === pid && (o === undefined ? x.state !== "ordered" : x.state === "ordered" && (x.order || "") === o)); };
+  // one after the other: quick taps on + each count from what the one before it left. body(x): what to send for the entry as it is then
+  const entry = (pid, body, el) => (shopTurn = shopTurn.catch(() => {}).then(async () => {
+    const x = entryOf(pid, el), b = x && body(x); if (!b) return;
     try {
-      insights = await api("api/shoplist", { method: "POST", body: { product_id: pid, ...body, ...(el ? ordOf(el) : {}) } });
+      const mine = inTurn(loadInsights), r = await api("api/shoplist", { method: "POST", body: { product_id: pid, ...b, ...ordOf(el) } });
+      if (mine()) insights = r; else await loadInsights();
       const sh = $("#shopping"), before = flipKeep(sh, "ul.shop li[data-k]");   // e.g. "out of stock" glides to the end
       drawInsights(); drawCatalog(); flipPlay($("#shopping"), "ul.shop li[data-k]", before);
+      return true;
     }
     catch (e) { toast(tr(e.message)); }
-  };
+  }));
   const sb = se.querySelector("[data-share]"); if (sb) sb.onclick = () => shareList();
-  both("[data-state]").forEach((sel) => (sel.onchange = async () => { await entry(+sel.dataset.state, { state: sel.value }, sel); if (sel.value === "ordered") spaceInfo(); }));
-  both("[data-refill]").forEach((b) => (b.onclick = () => entry(+b.dataset.refill, { refill: !entryOf(+b.dataset.refill, b)?.refill }, b)));
+  both("[data-state]").forEach((sel) => (sel.onchange = async () => { await entry(+sel.dataset.state, () => ({ state: sel.value }), sel); if (sel.value === "ordered") spaceInfo(); }));
+  both("[data-refill]").forEach((b) => (b.onclick = () => entry(+b.dataset.refill, (x) => ({ refill: !x.refill }), b)));
   // #56: below the minimum: put the missing number on the list in one go (on top of what is already noted)
   se.querySelectorAll("[data-uphide]").forEach((b) => (b.onclick = async () => {   // until a spool of the color is used up again
     try { await saveSettings({ used_up_hidden: { [b.dataset.uphide]: b.dataset.upat || "-" } }); await loadInsights(); drawInsights(); }
@@ -881,9 +887,8 @@ function drawInsights() {
     catch (e) { toast(tr(e.message)); }
   }));
   both("[data-qty]").forEach((b) => (b.onclick = async () => {
-    const pid = +b.dataset.qty, x = entryOf(pid, b), cur = x?.qty_entry ?? x?.qty ?? 1, n = cur + +b.dataset.d;
-    if (n < 1 && b.closest("li")?.dataset.o === undefined) return setNoted(pid, false);
-    entry(pid, n < 1 ? { on: false } : { on: true, qty: Math.min(99, n) }, b);
+    let n; const ok = await entry(+b.dataset.qty, (x) => (n = (x.qty_entry ?? x.qty ?? 1) + +b.dataset.d) < 1 ? { on: false } : { on: true, qty: Math.min(99, n) }, b);
+    if (ok && n < 1 && ordOf(b).order === undefined) toast(L("Removed from the shopping list"));
   }));
 }
 

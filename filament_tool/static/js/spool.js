@@ -482,6 +482,11 @@ async function spoolAction(s, act, sure = false) {
   } catch (e) { toast(e.message); }
 }
 function showSpool(spool, tag = null, msg = "", note = "") { panel = { kind: "spool", spool, tag, msg, note }; render(); revealPanel(); }
+// tapped somewhere: its card. The one tapped last counts, also when the answer for the one before comes later
+function openSpool(id) {
+  const mine = inTurn(openSpool), was = panel;
+  return orSay(api(`api/spools/${id}`).then((s) => { if (mine() && (!panel || panel === was)) showSpool(s); }));      // nor over a spool scanned meanwhile
+}
 // the spool info sits at the top of the left column: bring it into view when the column was scrolled down
 // (Mac: the column scrolls on its own; touch with two columns: it moves with the page)
 function revealPanel() {
@@ -517,7 +522,7 @@ function renderNew(el, p) {
   // what is entered: also when the card is closed or drawn anew while a slot is picked
   const typed = () => p.typed = $("#newprice") && panel === p ? { price: $("#newprice").value.trim(), refill: !!$("#refill")?.checked } : p.typed || { price: "", refill: !!ord?.refill };
   const doStore = async (slotId, manual = false, force = false) => {
-    const has = typed();
+    const has = typed(); p.storing = true;
     // #180: a color of an open order, scanned outside the delivery scan: a spare you had before, or from the order?
     let notOrdered = false, from = ord;
     // BES-1: the order may have been finished or deleted meanwhile (on another device): look again
@@ -526,7 +531,7 @@ function renderNew(el, p) {
     else if (ord && !deliv) {
       from = await askWhichOrder(pr.id, { intro: `<p><b>${esc(pr.line)} ${esc(cname(pr))}</b></p>`,
         no: p.seed_slot ? esc(L("If not, it is linked with your unscanned spool on slot {0}.", p.seed_slot)) : "" });
-      if (from === null) return;
+      if (from === null) { p.storing = false; if (panel && panel !== p) missedNew(panel.tag, p); return; }
       notOrdered = !from;
     }
     try {
@@ -539,11 +544,16 @@ function renderNew(el, p) {
       const s = await api("api/spools", { method: "POST",
         body: { tag: t, product_id: pr.id, slot_id: slotId, is_refill: refill, price, manual, force, not_ordered: notOrdered, order: from ? from.order || "" : undefined, link: notOrdered && !!p.seed_slot,
           swap: p.swap && slotId === p.swap.slot_id ? p.swap : null } });
+      const later = panel && panel !== p && panel.tag?.tray_uid !== t.tray_uid;      // the next spool was scanned meanwhile: its card stays
+      if (s.linked) return later ? toast(T("linked")) : showSpool(s, t, () => esc(T("linked")), "linkedNote");
       // delivery scan: remember where each spool went, the bar lists it
-      if (s.linked) return showSpool(s, t, () => esc(T("linked")), "linkedNote");
       if (deliv && (from?.order || "") === deliv.order) delivWhere(pr.id, s.slot_id || slotId);
-      delivStored(s, t); toast(T("storedIn", s.slot_id || slotId));
-    } catch (e) { if (panel && panel !== p) return toast(tr(e.message)); panel = p; p.msg = e.message; render(); showErr(); }
+      delivStored(s, t, later); toast(T("storedIn", s.slot_id || slotId));
+      if (later && panel.kind === "new") {      // the slot suggested for it may just have been taken
+        const q = panel, n = await api(`api/propose/${q.product.id}`).catch(() => null);
+        if (n && panel === q && !q.storing && n.slot_id !== q.slot_id) { q.typed = { price: $("#newprice")?.value.trim() || "", refill: !!$("#refill")?.checked }; Object.assign(q, n); render(); }
+      }
+    } catch (e) { p.storing = false; if (panel && panel !== p) { if (deliv) { missedNew(panel.tag, p); drawDelivery(); } return toast(tr(e.message)); } panel = p; p.msg = e.message; render(); showErr(); }
   };
   const once = (b, id) => { b.disabled = true; doStore(id).finally(() => (b.disabled = false)); };      // a double tap stores one spool
   $("#store").onclick = (e) => once(e.currentTarget, slot);
@@ -571,8 +581,9 @@ function renderPlain(el, p) {
   el.querySelectorAll(".plainlist li[data-id]").forEach((li) => (li.onclick = async () => {
     try {
       const r = await api(`api/spools/${li.dataset.id}/linktag`, { method: "POST", body: { tag: p.tag } });
-      await refresh(); showSpool(r.spool, null, () => esc(L("Tag linked. From now on, just place it on the reader to find this spool.")));
-    } catch (e) { p.msg = e.message; renderPlain(el, p); showErr(); }
+      await refresh(); if (panel && panel !== p) return;      // something else was scanned meanwhile
+      showSpool(r.spool, null, () => esc(L("Tag linked. From now on, just place it on the reader to find this spool.")));
+    } catch (e) { if (panel !== p) return toast(tr(e.message)); p.msg = e.message; renderPlain(el, p); showErr(); }
   }));
 }
 function renderUnmapped(el, p) {
@@ -593,8 +604,17 @@ function renderUnmapped(el, p) {
     ${p.msg ? `<div class="msg err">${esc(p.msg)}</div>` : ""}${tagDetails(t)}`;
   highlight(null);
   const send = async (body) => {
-    try { handleScan(await api("api/map", { method: "POST", body: { tag: t, ...body } })); }
-    catch (e) { panel.msg = e.message; render(); showErr(); }
+    if (p.sending) return;      // tapped twice
+    p.sending = true;
+    try {
+      const r = await api("api/map", { method: "POST", body: { tag: t, ...body } });
+      if (panel && panel !== p) missedNew(panel.tag, r); else handleScan(r);      // the next spool was scanned meanwhile: its card stays
+    } catch (e) {
+      if (panel !== p) return toast(tr(e.message));
+      p.msg = e.message;      // written in, not drawn anew: what was typed stays
+      const m = el.querySelector(".msg.err") || el.querySelector(".clnew").insertAdjacentElement("afterend", Object.assign(document.createElement("div"), { className: "msg err" }));
+      m.textContent = p.msg; showErr();
+    } finally { p.sending = false; }
   };
   $("#map").onclick = () => $("#prod").value ? send({ product_id: Number($("#prod").value) }) : toast(L("Please choose a color"));
   $("#create").onclick = () => {
@@ -620,14 +640,15 @@ async function autoStore(tag, product) {
 }
 // a spool was stored: its card. Phones stay on the delivery bar, the sheet would cover the storage after every spool
 let delivLast = null;
-function delivStored(s, tag) {
+function delivStored(s, tag, later = false) {
   if (deliv) delivLast = { id: s.id, slot: s.slot_id, name: cname(s), hex: s.hex, colors: s.colors };
+  if (later) return deliv && drawDelivery();
   if (deliv && tabbarOn()) { panel = null; render(); highlight(s.slot_id); drawDelivery(); } else showSpool(s, tag);
 }
 const delivMissing = (pid) => (insights?.shopping?.noted || []).some((x) => x.id === pid && x.state === "ordered" && (x.order || "") === deliv?.order);
 // the next spool was scanned before this one was stored: it must not get lost without a word
-function missedNew(tag) {
-  const p = panel; if (p?.kind !== "new" || p.tag.tray_uid === tag?.tray_uid) return;
+function missedNew(tag, p = panel) {
+  if (p?.kind !== "new" || p.storing || p.tag.tray_uid === tag?.tray_uid) return;      // storing: it is on its way
   if (!deliv) return toast(L("{0} was not stored. Scan the spool again.", cname(p.product)));
   deliv.missed = [...(deliv.missed || []).filter((m) => m.tag.tray_uid !== p.tag.tray_uid), { tag: p.tag, product: { id: p.product.id, line: p.product.line, name_de: p.product.name_de, name_en: p.product.name_en, color_name: p.product.color_name } }];
   setPref("deliv", JSON.stringify(deliv)); beep(false);

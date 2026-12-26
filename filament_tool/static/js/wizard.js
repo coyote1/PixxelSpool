@@ -94,9 +94,8 @@ const WIZ = [
     ready: () => overview?.ha?.status === "connected" || !!haCfg?.managed || !!($("#haUrl").value.trim() && $("#haToken").value.trim()),
     check: async () => {
       if (overview?.ha?.status !== "connected" && !haCfg?.managed && !(await connectHa())) return false;
-      if (haCfg?.managed && SET().ha_on === false) { await saveSettings({ ha_on: true }); await refresh(); }
-      if ($("#climatecfg .climrow")) await saveSettings({ ha_poll_seconds: $("#setPoll").value, climate: readClimateCfg() });
-      return true;
+      if (haCfg?.managed && SET().ha_on === false) { if (!await saveSettings({ ha_on: true })) return false; await refresh(); }
+      return !$("#climatecfg .climrow") || saveSettings({ ha_poll_seconds: $("#setPoll").value, climate: readClimateCfg() });
     },
     intro: () => wizHead("ha", "Home Assistant", haCfg?.managed
       ? L("Already connected. If you have sensors in your storage, choose them here: PixxelSpool then warns you when it gets too damp.")
@@ -130,7 +129,7 @@ function setWizPhone(v) { wiz.phone = v; wiz.phoneLink = null; wiz.phoneErr = ""
 async function loadPhoneLink(addr = "") {
   const v = wiz.phone;
   if (v === "away" && !addr && (hostKind() === "docker" || !remoteSt?.https)) return;
-  try { const r = await api("api/phone" + (v === "home" ? "?home=true" : addr ? "?addr=" + encodeURIComponent(addr) : "")); if (wiz.phone === v) { wiz.phoneLink = r; wiz.phoneErr = ""; } } catch (e) { wiz.phoneErr = tr(e.message); }
+  try { const r = await api("api/phone" + (v === "home" ? "?home=true" : addr ? "?addr=" + encodeURIComponent(addr) : "")); if (wiz.phone === v) { wiz.phoneLink = r; wiz.phoneErr = ""; } } catch (e) { if (wiz.phone === v) wiz.phoneErr = tr(e.message); }
   drawWizPhone();
 }
 const linkify = (t) => esc(t).replace(/https:\/\/[^\s”“,]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
@@ -151,7 +150,7 @@ function drawWizPhone() {
     const part = (i, t, body) => { const st = docker || i === cur ? "now" : i < cur ? "done" : "later";
       return `<li class="${st}"><span class="bhn">${st === "done" ? "✓" : i + 1}</span><div><b>${t}</b>${st === "now" ? body : ""}</div></li>`; };
     const onPhone = `<p class="sub">${L("Get the app Tailscale on your phone and sign in with the same account: {0}", TS_STORES)}</p>
-      ${link ? phoneGuide(link) : ""}<p class="iphnote">${esc(L("This address works at home and on the go, as long as Tailscale is switched on on the phone."))}</p>
+      ${link ? phoneGuide(link) : docker ? "" : err}<p class="iphnote">${esc(L("This address works at home and on the go, as long as Tailscale is switched on on the phone."))}</p>
       ${authSt && !authSt.enabled && !wiz.homes.has("#authtool") ? `<div class="pwhint"><p class="sub">${L("Recommended: set a password. Every device in your Tailscale network (and everyone you share it with) can open PixxelSpool.")}</p><div class="actions"><button type="button" class="small" data-phpw>${L("Set password")}</button></div></div>` : ""}`;
     h += `<p class="sub phintro">${L("Tailscale connects only your own devices with each other, encrypted. Nothing has to be opened on the router. You need a free account, signing in works with Google, Apple, GitHub or Microsoft.")}</p><ol class="phsteps">` + (docker
       ? part(0, L("Set up Tailscale on the server"), dockerTs()) +
@@ -181,7 +180,7 @@ function drawWizPhone() {
   }
   wizSync();
   if (away && !docker) {
-    if (r.https && !link) loadPhoneLink();
+    if (r.https && !link) { if (wiz.phoneErr) drawWizPhone.t = setTimeout(loadPhoneLink, 3500); else loadPhoneLink(); }      // no answer: again in a while, not at once
     if (!r.https) drawWizPhone.t = setTimeout(loadRemote, 3500);      // waits for the installation, the sign-in, the permission
   }
 }

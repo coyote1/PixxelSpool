@@ -199,10 +199,14 @@ function drawConts() {
   box.querySelectorAll("[data-cput]").forEach((b) => (b.onclick = () => putIn([+b.dataset.cput])));
   $("#contall")?.addEventListener("click", () => putIn(plan.put.map((sp) => sp.id)));
   box.querySelectorAll("[data-cswap]").forEach((b) => (b.onclick = async () => {
-    const [a, o] = b.dataset.cswap.split(":"), cid = (await api(`api/spools/${o}`)).container;
-    await api(`api/spools/${o}/container`, { method: "POST", body: { container: "" } });
-    await api(`api/spools/${a}/container`, { method: "POST", body: { container: cid } });
-    await loadInsights(); drawConts(); toast(L("Saved"));
+    b.disabled = true;
+    try {
+      const [a, o] = b.dataset.cswap.split(":"), cid = (await api(`api/spools/${o}`)).container;
+      await api(`api/spools/${o}/container`, { method: "POST", body: { container: "" } });
+      await api(`api/spools/${a}/container`, { method: "POST", body: { container: cid } });
+      toast(L("Saved"));
+    } catch (e) { toast(tr(e.message)); }
+    await loadInsights(); drawConts(); b.disabled = false;
   }));
 }
 // the letters in the slot codes under Set up storage: one row per letter that is in use, with an example of this storage

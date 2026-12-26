@@ -66,7 +66,9 @@ const fileStem = (n) => String(n || "").replace(/(\.gcode)?\.3mf$/i, "");
 const fmtSize = (b) => b >= 2 ** 30 ? L("{0} GB", (b / 2 ** 30).toLocaleString(LOCALE, { maximumFractionDigits: 1 }))
   : b >= 2 ** 20 ? L("{0} MB", Math.round(b / 2 ** 20).toLocaleString(LOCALE)) : L("{0} KB", Math.max(1, Math.round((b || 0) / 2 ** 10)).toLocaleString(LOCALE));
 async function loadArchive() {
-  try { arcData = await api("api/archive"); prnFail.files = ""; setPrintTags(arcData.tags); } catch (e) { arcData = null; prnFail.files = tr(e.message); }
+  const mine = inTurn(loadArchive);
+  try { const d = await api("api/archive"); if (!mine()) return; arcData = d; prnFail.files = ""; setPrintTags(d.tags); }
+  catch (e) { if (arcData) return toast(tr(e.message)); prnFail.files = tr(e.message); }      // the files shown stay
   drawArchive(); drawPrintBtns();
   if ($("#arcuse")) $("#arcuse").textContent = arcData ? L("{0} of {1} used", fmtSize(arcData.bytes), fmtSize(arcData.limit)) : "";
 }

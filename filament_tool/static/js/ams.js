@@ -73,7 +73,7 @@ function drawJob() {
     <div class="sub">${L("Amounts unknown: the print file could not be read from the printer.")}</div></div>`;
   el.innerHTML = jp.innerHTML = shown.map(block).join("") + running.map(unknown).join("");
   jp.classList.toggle("warn", warn);
-  [el, jp].forEach((c) => c.querySelectorAll("li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`api/spools/${li.dataset.spool}`)))));
+  [el, jp].forEach((c) => c.querySelectorAll("li[data-spool]").forEach((li) => (li.onclick = () => openSpool(li.dataset.spool))));
   const sig = shown.filter((j) => j.active).flatMap((j) => j.rows.filter(isBad).map((r) => j.printer + r.slot + r.state)).join();
   if (sig && sig !== lastJobAlert) { alertBeep(); toast(L("Filament is running low, see Storage")); }
   lastJobAlert = sig;
@@ -236,7 +236,7 @@ function drawAms() {
     const p = (printerData?.printers || []).find((x) => x.id === g);
     return `<div class="amspgrp"><div class="amsprinter">${printerPic(p)}<b>${esc(ts[0].printer_name || "")}</b><span class="sub">${T("amsSummary", ts.filter((t) => !isEmpty(t)).length)}</span></div>${body}</div>`; }).join("");
   el.innerHTML = `<h3 class="fold" id="amsfold"><span ${KEYS}>${T("amsTitle")}</span> <span class="sub foldsum">${T("amsSummary", loaded)}</span><span class="chev" aria-hidden="true">›</span></h3><div class="foldbody">` + units +
-    (ext.length ? `<ul class="amsext"><li class="extrow"><details class="extfold" ${extUsed ? "open" : ""}><summary>${T("extTitle", ext.length)}</summary><ul>${byPrinter((ts) => ts.filter(isExt).map(item).join(""))}</ul></details></li></ul>` : "") +
+    (ext.length ? `<ul class="amsext"><li class="extrow"><details class="extfold" ${extUsed ? "open" : ""}><summary>${T("extTitle", ext.length)}</summary><ul>${byPrinter((ts) => ts.filter(isExt).map((t) => item(t)).join(""))}</ul></details></li></ul>` : "") +
     `</div>`;
   $("#amsfold").onclick = () => {
     const open = !el.classList.contains("open");
@@ -740,9 +740,11 @@ let amsAsking = false;
 // a question waits while another window is open, during the tour after the wizard and until the hint that follows it
 // (a new install sees its screen first, then the questions about the spools the AMS found)
 const busyForAsk = () => !!document.querySelector(".dlgwrap, .wnwrap, .spage, #tour") || document.body.classList.contains("hintdue");
+// asked again a little later, by one timer only: with a window open for hours every refresh added one of its own
+const askSoon = (f, ms) => { f.t ||= setTimeout(() => { f.t = 0; f(); }, ms); };
 async function askNewAmsSpools() {
   if (amsAsking || document.body.classList.contains("wizopen") || document.body.classList.contains("locked")) return;
-  if (busyForAsk()) { setTimeout(askNewAmsSpools, 3000); return; }   // another dialog first
+  if (busyForAsk()) { askSoon(askNewAmsSpools, 3000); return; }   // another dialog first
   let wizOpen = false; try { wizOpen = wiz.open; } catch (e) {}
   if (wizOpen || overview?.settings?.setup_done === false) return;
   let skipped = [];
@@ -769,13 +771,13 @@ async function askNewAmsSpools() {
     const ok = await ask(text, { block: true, title: L("New spool detected"), ok: m?.has_seed ? L("Link") : L("Add to storage"), cancel: L("Not now") });
     if (ok) await adoptTray(t);
     else skip();
-  } finally { amsAsking = false; setTimeout(askNewAmsSpools, 400); }   // several new spools: one after the other
+  } finally { amsAsking = false; askSoon(askNewAmsSpools, 400); }   // several new spools: one after the other
 }
 // a refill turned up in the AMS: it sits on a spool now. Ask once whether that spool came from the stock of empty spools.
 let refillAsking = false;
 async function askRefillAms() {
   if (refillAsking || amsAsking || document.body.classList.contains("wizopen") || document.body.classList.contains("locked")) return;
-  if (busyForAsk()) { setTimeout(askRefillAms, 3000); return; }
+  if (busyForAsk()) { askSoon(askRefillAms, 3000); return; }
   // any refill in the AMS (also one marked as refill while it was already there) is asked about once
   const sp = allSpools().find((x) => (x.refill_ask || x.is_refill) && x.ams_slot);
   if (!sp) return;
