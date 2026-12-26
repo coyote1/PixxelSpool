@@ -373,7 +373,7 @@ const NEWS_PICS = {
       <g class="np-badge"><rect x="318" y="29" width="82" height="28" rx="14" fill="#fff"/><text x="359" y="48" text-anchor="middle" class="np-sm np-dark">${esc(L("New"))}</text></g>`}`; }).join("")}`,
 };
 // the part of the picture that a tile of the overview shows, and the smaller one in a line of the list (the others show their icon there)
-const NEWS_CROP = { quick: "116 2 408 186", clockback: "132 12 376 176", answer: "128 22 262 160", plan: "98 6 428 178", tap: "138 6 372 188", pixelclock: "132 12 376 176", layers: "180 0 280 200", pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
+const NEWS_CROP = { quick: "116 2 408 186", clockback: "132 12 376 176", answer: "116 10 408 180", plan: "98 6 428 178", tap: "138 6 372 188", pixelclock: "132 12 376 176", layers: "180 0 280 200", pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
 const NEWS_MINI = { quick: "254 6 132 112", clockback: "146 44 150 119", dry: "407 20 160 144", power: "202 26 196 155", rest: "296 2 240 190", learn: "100 2 176 139", cool: "214 26 214 169", hacam: "196 88 268 213", stars: "244 26 168 133", firmware: "306 14 104 82", tap: "150 14 220 175", plan: "120 10 180 143",
   answer: "128 20 220 175", sounds: "116 8 244 194", pixelclock: "146 44 150 119", pixxelscale: "164 2 176 139", film: "228 40 170 135", file: "90 8 240 190", home: "318 34 216 172", layers: "188 2 264 196", options: "384 6 140 111", eye: "180 64 200 159", drop: "106 14 212 168", spool: "164 14 172 172", sensor: "146 20 140 111", push: "372 52 114 102", films: "336 10 200 160", models: "366 32 170 136" };
 const npKey = (t) => t.pic || t.icon;      // which picture and light a topic has
