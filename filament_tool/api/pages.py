@@ -42,8 +42,8 @@ def index(request: Request):
         except (OSError, ValueError):
             lang, words = "en", {}
     donate = {k: v for k, v in DONATE_LINKS.items() if v}
-    boot = "<script>window.PS_LANG=%s;window.PS_DICT=%s;window.PS_DONATE=%s;</script>" % (
-        json.dumps(lang), json.dumps(words, ensure_ascii=False).replace("<", "\\u003c"), json.dumps(donate))
+    boot = "<script>window.PS_LANG=%s;window.PS_DICT=%s;window.PS_DONATE=%s;window.PS_RELEASE=%s;</script>" % (
+        json.dumps(lang), json.dumps(words, ensure_ascii=False).replace("<", "\\u003c"), json.dumps(donate), json.dumps(__version__))
     html = html.replace('<html lang="en">', f'<html lang="{lang}">').replace("<script src=\"static/app.js", boot + "<script src=\"static/app.js", 1)
     # the same page again: nothing to send (etag); otherwise packed (with the texts of a language it is half a megabyte)
     data = html.replace("VERSION", ver).encode("utf-8")

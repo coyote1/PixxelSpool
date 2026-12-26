@@ -23,6 +23,7 @@ router = Router()
 
 @router.get("/api/overview")
 def overview():
+    from .. import __version__
     with db.session() as conn:
         data = queries.overview(conn)
         data["prints_today"] = conn.execute("SELECT COUNT(*) FROM prints WHERE substr(ts, 1, 10) = date('now', 'localtime')").fetchone()[0]
@@ -50,6 +51,7 @@ def overview():
     cfg["slot_letters"] = settings.slot_letters(cfg)      # the ones in use (also before they are fixed)
     data["notices"] = notices.unread()
     data["host"] = host.info()
+    data["version"] = __version__        # another one than the page's: it is loaded anew (followLang)
     return data
 
 

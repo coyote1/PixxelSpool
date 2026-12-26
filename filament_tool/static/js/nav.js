@@ -27,15 +27,17 @@ function langBack() {
   const [name, cat] = v.split(":"); if (!name || name === view || !document.getElementById(name)) return;
   showView(name); if (cat) { optCat = cat; drawOptNav(); filterOpts(); }
 }
-// changed on another device: this page follows as soon as nobody is in the middle of something here
+// changed on another device, or PixxelSpool was updated: this page follows as soon as nobody is in the middle of something here
 function followLang() {
   clearTimeout(followLang.t);
-  const l = overview?.settings?.lang; if (l === LANG) try { sessionStorage.removeItem("langTried"); } catch (e) {}
-  if (!l || l === LANG || !LANG_NAMES.some(([k]) => k === l) || followLang.off) return;
-  try { if (sessionStorage.getItem("langTried") === l) { sessionStorage.removeItem("langTried"); followLang.off = true; return; } } catch (e) { return; }      // loaded for it already, and it is still another one: not again and again
+  const l = overview?.settings?.lang, ver = overview?.version, now = window.PS_RELEASE;
+  const to = ver && now && ver !== now ? ver : l !== LANG && LANG_NAMES.some(([k]) => k === l) ? l : "";
+  if (!to) try { sessionStorage.removeItem("langTried"); } catch (e) {}
+  if (!to || followLang.off) return;
+  try { if (sessionStorage.getItem("langTried") === to) { sessionStorage.removeItem("langTried"); followLang.off = true; return; } } catch (e) { return; }      // loaded for it already, and it is still another one: not again and again
   const typing = document.activeElement?.matches("input, textarea, select");
   if (typing || panel || pick || deliv || wiz.open || SORT.on || batch?.active || audit?.active || busyForAsk() || cabOpenEdits() || document.body.classList.contains("selecting")) { followLang.t = setTimeout(followLang, 3000); return; }
-  try { sessionStorage.setItem("langTried", l); } catch (e) {}
+  try { sessionStorage.setItem("langTried", to); } catch (e) {}
   langReload();
 }
 document.querySelectorAll("[data-lang]").forEach((b) => (b.onclick = () => setLang(b.dataset.lang)));
