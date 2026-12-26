@@ -10,6 +10,7 @@ import json
 import os
 import struct
 import subprocess
+import sys
 import tempfile
 import zlib
 from pathlib import Path
@@ -21,6 +22,11 @@ with tempfile.TemporaryDirectory() as tmp:
     films = json.loads(subprocess.run([exe, "pictures"], check=True, capture_output=True).stdout)
 shots = {k: v["frames"][::2] for k, v in films.items()}
 wide = max(len(f) for f in shots.values())
+sys.path.insert(0, str(root))
+from filament_tool import clock_back          # noqa: E402
+pics, ms = clock_back.pages({"k": "back", "c": ["1ED246"], "t": "A-1-4", "m": [4, 6, 1, 4]}, 32, 8)      # drawn by the app, once through
+ends = [sum(ms[:i + 1]) * wide / sum(ms) for i in range(len(ms))]
+shots["back"] = ["".join("%02x%02x%02x" % c for row in next(p for p, e in zip(pics, ends) if n < e) for c in row) for n in range(wide)]
 rows = []
 for frames in shots.values():
     frames = [bytes.fromhex(frames[i % len(frames)]) for i in range(wide)]       # shorter ones again from the start

@@ -14,7 +14,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(root))
-from filament_tool import clock_wide as cw          # noqa: E402
+from filament_tool import clock_back, clock_wide as cw          # noqa: E402
 from filament_tool.clocks import WORDS              # noqa: E402
 
 N = 80
@@ -34,6 +34,13 @@ def view(v: dict) -> list:
     return film(*cw.pages(v))
 
 
+def back(w: int, h: int) -> list:
+    """Once through in exactly N pictures."""
+    pics, ms = clock_back.pages({"k": "back", "c": [GRN], "t": "A-1-4", "cn": "", "cw": "", "m": [4, 6, 1, 4]}, w, h)
+    ends = [sum(ms[:i + 1]) * N / sum(ms) for i in range(len(ms))]
+    return [next(p for p, e in zip(pics, ends) if n < e) for n in range(N)]
+
+
 def clock() -> list:
     s = cw.Screen()
     s.text(cw.BIG, (cw.W - cw.width(cw.BIG, "13:42")) // 2, 4, "13:42", cw.WHITE)
@@ -41,7 +48,7 @@ def clock() -> list:
 
 
 films = {"scan": view({"k": "spool", "c": [BLUE], "t": "A-2-3", "n": "PLA BASIC"}),
-         "back": view({"k": "back", "c": [GRN], "t": "A-1-4", "n": "PLA MATTE"}),
+         "back": back(cw.W, cw.H),
          "weight": view({"k": "weight", "c": [ORANGE], "g": 742, "t": "g", "p": 74, "n": "PLA BASIC", "s": "A-2-3", "st": True}),
          "clock": clock(), "line": clock(),
          "print": film(cw.frames({"k": "print", "p": 47, "t": "01:23"}), [cw.MS]),

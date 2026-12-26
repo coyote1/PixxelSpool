@@ -196,7 +196,6 @@ TURN = lambda k: k * 2 * math.pi / FRAMES       # noqa: E731
 def frames(view: dict) -> Optional[list]:
     """The pictures (52 x 16, rows of (r, g, b)) of a view of clocks.py; one picture when nothing moves, None: not drawn here."""
     k, c, t, sub = view.get("k"), view.get("c") or [], str(view.get("t") or ""), plain(view.get("n") or "")
-    pulse = lambda i: 0.3 + 0.7 * (0.5 + 0.5 * math.cos(2 * math.pi * i / FRAMES))       # noqa: E731
     if k in ("spool", "new", "unknown", "dried"):
         def draw(s, i):
             s.arc(c, TURN(i))
@@ -221,16 +220,6 @@ def frames(view: dict) -> Optional[list]:
             s.text(SMALL, X, 9, plain(view.get("w") or ""), AMBER)
             s.runner(X, 15, W - X, i / WEIGHING, AMBER, 9)
         return _frames(draw, WEIGHING)
-    if k == "back":
-        def draw(s, i):
-            s.arc(c, TURN(i), pulse(i))
-            s.rows(X, 1, CHEVRON, AMBER)
-            s.line(X + 5, 0, t, WHITE)
-            many = str(view.get("i") or "")         # "1/3": one of several
-            if many:
-                s.text(SMALL, W - width(SMALL, many), 10, many, SUB)
-            s.text(SMALL, X, 10, sub, SUB, W - width(SMALL, many) - 2 if many else W)
-        return _frames(draw)
     if k == "empty":
         s = Screen()
         s.arc([], 0, 0.6)
@@ -306,12 +295,6 @@ def pages(view: dict) -> tuple:
     if view.get("k") == "weight" and view.get("s") and view.get("st"):       # the weight is there: in turn with the slot
         both = first + (frames({**view, "k": "spool", "t": view["s"], "p": None}) or [])
         return both, [TURN_MS // FRAMES] * len(both)
-    if view.get("k") == "back" and view.get("more"):        # several spools to put back: they take turns
-        out, every = [], [{**view, "more": None}] + view["more"]
-        step = turn_step(len(every))
-        for i, v in enumerate(every):
-            out += (frames({**v, "i": f"{i + 1}/{len(every)}"}) or [])[::step]
-        return out, [TURN_MS // FRAMES * step] * len(out)
     if view.get("k") == "error":
         return first, [BLINK_MS] * len(first)
     if view.get("k") != "done" or not view.get("more"):
@@ -323,11 +306,6 @@ def pages(view: dict) -> tuple:
             out.append(f[0])
             ms.append(PAGE_MS)
     return out, ms
-
-
-def turn_step(n: int) -> int:
-    """More spools, fewer pictures of each: the GIF stays small enough for the clock."""
-    return 1 if n <= 2 else 2 if n <= 4 else 3 if n <= 6 else 6
 
 
 WEIGHING = 24           # pictures of "it is being weighed": two turns of the spool, the light once there and back

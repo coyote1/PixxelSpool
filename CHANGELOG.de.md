@@ -53,7 +53,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Druckstart** wie aus Bambu Studio: Kalibrierung auf Auto und die Druckplatte der Datei. Beim H2C entscheidet der Drucker, welches Hotend welches Filament druckt.
 - **PixxelScale am Drucker:** Eine aufgelegte Rolle wird erst nur gewogen. Zur externen Spule wird sie nach 15 Sekunden oder sobald sie geladen ist. Nimmst du sie ab, ist der Halter nach Sekunden leer, und nach 5 Minuten gilt sie als zurückgelegt. Beide Zeiten lassen sich einstellen.
 - **Waage und Pixeluhr** zeigen den Platz sofort beim Scannen, danach Gewicht und Platz im Wechsel.
-- **Mehrere entnommene Rollen auf der Pixeluhr:** Sie wechseln sich in einer Anzeige ab, statt nacheinander zu warten. Eine zurückgelegte verschwindet sofort.
+- **Mehrere entnommene Rollen auf der Pixeluhr:** Sie wechseln sich in einer Anzeige ab. Erst leuchtet die ganze Uhr in der Farbe der Rolle, mit ihrem Namen, dann siehst du den Platz und wo er in deinem Lager ist. Eine zurückgelegte verschwindet sofort.
 - **Eine Kalibrierung** heißt jetzt „Kalibriert“ und zeigt ihre Restzeit, auf der Druckerkarte, der Pixeluhr und in Home Assistant.
 - **Das Fenster „NFC-Leser“** hat Bilder der Geräte und weniger Text.
 - **Neue Startanimation und neue Töne:** warme, kurze Klänge für gescannt, gewogen, eingelegt, Druck fertig, Hinweis und Fehler. Anhören kannst du sie unter Optionen › App, dort lässt sich unter „Bewegung und Effekte“ auch die Startanimation ausschalten.

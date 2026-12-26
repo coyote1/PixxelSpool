@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 from typing import Optional
 
-from . import clock_wide, clocks, settings, wireless_reader
+from . import clock_back, clock_wide, clocks, settings, wireless_reader
 
 log = logging.getLogger("clock")
 NAME = "pixxelspool"        # of the notification and of the app of the print
@@ -251,6 +251,8 @@ def _wide(view: dict) -> Optional[dict]:
     if view.get("k") == "climate":
         temp, hum = _climate_texts(view.get("room") or {})
         frames, ms = (clock_wide.climate(temp, hum), [clock_wide.MS]) if temp or hum else ([], [])
+    elif view.get("k") == "back":
+        frames, ms = clock_back.pages(view, clock_wide.W, clock_wide.H)
     else:
         frames, ms = clock_wide.pages(view)
     if not frames:
@@ -267,25 +269,23 @@ def _fits(s: str) -> Optional[tuple]:
     return None
 
 
-def _narrow(colors: list, pages: list, ms: int, step: int = 1) -> dict:
+def _narrow(colors: list, pages: list, ms: int) -> dict:
     """One GIF for the whole display of 32 x 8: per page a text next to the turning spool, its unit (small)
-    and what draws the line below; for a page about another spool also the colors of that one and of the text.
-    step: only every second, third … picture, each stays longer."""
+    and what draws the line below."""
     out, small = [], clock_wide.SMALL
-    for text, unit, below, *own in pages:
-        of, ink = own or (colors, WHITE)
+    for text, unit, below in pages:
         font, y = _fits(text)
         w = clock_wide.width(font, text) + (1 + clock_wide.width(small, unit) if unit else 0)
-        for i in range(0, PAGE, step):
+        for i in range(PAGE):
             s = clock_wide.Screen(32, 8)
-            for j, row in enumerate(_spool(of, i * 2 * math.pi / PAGE)):
+            for j, row in enumerate(_spool(colors, i * 2 * math.pi / PAGE)):
                 s.px[j][:8] = row
-            x = s.text(font, 8 + max(0, 24 - w) // 2, y, text, ink)
+            x = s.text(font, 8 + max(0, 24 - w) // 2, y, text, WHITE)
             s.text(small, x, 2, unit, QUIET, 32)
             if below:
                 below(s, i)
             out.append(s.px)
-    return {"icon": gif(out[0], out[1:], ms * step)}
+    return {"icon": gif(out[0], out[1:], ms)}
 
 
 PAGE = 16               # pictures of a page
@@ -297,21 +297,12 @@ def _payload(view: dict) -> Optional[dict]:
         p = view.get("p")
         return {"icon": _turning(c), "text": t, "textColor": _hex(WHITE),
                 **({"progress": int(round(p)), "progressColor": _hex(RED if p <= 10 else _main(c)), "progressTrackColor": _hex(TRACK)} if isinstance(p, (int, float)) else {})}
-    if k == "back" and view.get("more"):        # several: they take turns in amber, the line below says which one it is
-        every = [view] + view["more"]
-        n = len(every)
-        if n <= 8 and all(_fits(str(v.get("t") or "")) for v in every):
-            def mark(at):
-                def below(s, i):
-                    for x in range(24):
-                        if x * n // 24 != (x + 1) * n // 24 and x < 23:
-                            continue        # a gap between the parts
-                        s.set(8 + x, 7, AMBER if x * n // 24 == at else TRACK)
-                return below
-            return _narrow([], [(str(v["t"]), "", mark(j), v.get("c") or [], AMBER) for j, v in enumerate(every)], 130, 2 * clock_wide.turn_step(n))
-        return {"icon": _turning(c, pulse=True), "text": [{"text": ("" if j == 0 else "   ") + ">" + str(v.get("t") or ""), "color": _hex(AMBER)} for j, v in enumerate(every)]}
-    if k == "back":         # like in the preview of its window: an arrow points to the slot
-        return {"icon": _turning(c, pulse=True), "text": ">" + t, "textColor": _hex(AMBER)}
+    if k == "back":
+        frames, ms = clock_back.pages(view, 32, 8)
+        if frames:
+            return {"icon": gif(frames[0], frames[1:], ms)}
+        every = [view, *(view.get("more") or [])]           # a slot with a long name: they run through as text
+        return {"icon": _turning(c, pulse=True), "text": [{"text": ("   " if j else "") + ">" + str(v.get("t") or ""), "color": _hex(AMBER)} for j, v in enumerate(every)]}
     if k == "new":
         return {"icon": _turning(c), "text": [{"text": t, "color": _hex(GREEN)}] + ([{"text": " " + str(view["t2"]), "color": _hex(WHITE)}] if view.get("t2") else [])}
     if k == "unknown":

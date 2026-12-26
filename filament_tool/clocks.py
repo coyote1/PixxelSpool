@@ -21,7 +21,7 @@ import threading
 import time
 from typing import Callable, Optional
 
-from . import db, logic, scales, settings, wireless_reader
+from . import clock_back, db, logic, scales, settings, wireless_reader
 
 log = logging.getLogger("clock")
 HOLDS = (0, 5, 10, 20, 30, 60, 300, -1)     # how long a message stays: 0 = not shown, -1 = until a button is pressed
@@ -51,7 +51,7 @@ DEFAULTS = {"of": None,         # whose scans and weights: None = all, else ids 
             "temp_auto": False}     # temp_off learnt from a room sensor of Home Assistant (_learn)
 FIRST_S = 5             # a new or unknown spool on a scale: that long what it is, then the weight
 WEIGH_S = 20            # a known one: its slot and that it is being weighed until the weight is there, at most this long
-BACK_S = 8              # several spools to put back: at least this long for each of them
+BACK_S = 11             # several spools to put back: at least this long for each of them, each is seen twice (clock_back.SPOOL_MS)
 QUEUE = 16              # messages waiting at most (the test of every view fits)
 NEWS_G = 15             # this much heavier or lighter on the scale: somebody does something there
 ROOM_S = 180            # its climate values count this long
@@ -164,7 +164,10 @@ def _scan_view(res: dict) -> dict:
     if sp.get("status") == "empty":
         return {"k": "empty", "c": c, "t": word("empty"), **n}
     at = place(sp)
-    return {"k": "back" if kind == "misplaced" else "spool", "c": c, "t": at, **n} if at else {"k": "done", "c": c, "t": word("known"), **n}
+    if kind == "misplaced" and at:
+        with db.session() as conn:
+            return {"k": "back", "c": c, "t": at, **clock_back.about(conn, sp, c)}
+    return {"k": "spool", "c": c, "t": at, **n} if at else {"k": "done", "c": c, "t": word("known"), **n}
 
 
 # ---------------------------------------------------------------- messages: the first one is on the display
@@ -507,7 +510,7 @@ def _look_events(clocks: list) -> None:
                 continue
             for r in clocks:
                 if what == "back":
-                    _put_back(r, sp["id"], {"k": "back", "c": c, "t": sp["slot_id"]})
+                    _put_back(r, sp["id"], {"k": "back", "c": c, "t": sp["slot_id"], **clock_back.about(conn, sp, c)})
                 else:
                     _push(r, "empty", {"k": "empty", "c": c, "t": word("empty")}, spool=sp["id"])
 
@@ -932,12 +935,14 @@ def test(rid: str, what: str = "") -> int:
     run = _running(r) or {"pct": 42, "left": _left(83), "min": 83, "c": c1}
     oz = settings.load().get("weight_unit") == "oz"
     n1, n2 = ({"n": _plain(x["line"], 30)} if x.get("line") else {} for x in (s["one"], s["two"]))
+    with db.session() as conn:
+        home = clock_back.about(conn, s["two"], c2)
     views = [("scan", {"k": "spool", "c": c1, "t": str(s["one"]["slot_id"]), **n1}),
              ("scan", {"k": "new", "c": c2, "t": word("new"), "t2": str(s["two"]["slot_id"])}),
              ("scan", {"k": "unknown", "t": word("unknown")}),
              ("weight", {"k": "weighing", "c": c1, "t": str(s["one"]["slot_id"]), "w": word("weighing")}),
              ("weight", {"k": "weight", "s": str(s["one"]["slot_id"]), "c": c1, "g": 26 if oz else 742, "t": "oz" if oz else "g", "p": 74.2, "st": True, **n1}),
-             ("back", {"k": "back", "c": c2, "t": str(s["two"]["slot_id"]), **n2}),
+             ("back", {"k": "back", "c": c2, "t": str(s["two"]["slot_id"]), **home}),
              ("empty", {"k": "empty", "c": c1, "t": word("empty"), **n1}),
              ("done", {"k": "done", "c": c1, "t": "", "more": _done_more(cfg["done_show"], {
                  "name": "Benchy", "project": word("gifts"), "min": 134, "grams": 34, "cost": 1.23, "printer": _first_printer()}, c1)}),
