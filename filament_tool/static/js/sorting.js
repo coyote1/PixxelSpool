@@ -28,7 +28,25 @@ function sortApplyOp(op) {   // planned change on the local copy of the slots (a
   }
   sp.slot_id = to.id;
 }
-const sortReplay = () => { if (SORT.target) tidyApplyLocal(SORT.target); SORT.ops.forEach(sortApplyOp); };
+// does a planned step still go: its spool lies where it was taken from, and on its new slot is what was there when it was planned
+function sortFits(op) {
+  const from = overview.slots.find((x) => x.spools.some((s) => s.id === op.id)), to = overview.slots.find((x) => x.id === op.slot);
+  if (!from || !to || from.id !== op.from) return false;
+  return op.kind === "swap" ? to.spools.some((s) => s.id === op.other) : to.kind !== "cabinet" || !to.spools.length;
+}
+const SORT_LATE = "The storage has been changed on another device meanwhile.";
+// new data came in. Moving by hand: it counts from the storage as it is now, and a step that no longer goes is dropped and said
+// (a spool put into the reserve elsewhere would take the one that was to swap with it along)
+function sortReplay() {
+  if (SORT.target) { tidyApplyLocal(SORT.target); SORT.ops.forEach(sortApplyOp); return; }
+  SORT.start = new Map(overview.slots.flatMap((sl) => sl.spools.map((s) => [s.id, sl.id])));
+  const all = SORT.ops; SORT.ops = [];
+  for (const op of all) if ((op.lead === op || SORT.ops.includes(op.lead)) && sortFits(op)) { SORT.ops.push(op); sortApplyOp(op); }
+  const n = all.length - SORT.ops.length;
+  if (!sortMoved().length) SORT.ops = [];
+  if (all.length) drawSortBar();
+  if (n) toast(`${L(SORT_LATE)} ${Lp(n, "{0} change was not saved.", "{0} changes were not saved.")}`);
+}
 // the order PixxelSpool suggests (spool id -> slot) shown on the local copy of the slots, like planned drags
 function tidyApplyLocal(target) {
   const where = new Map(overview.slots.flatMap((sl) => sl.spools.map((sp) => [sp.id, [sl, sp]])));
@@ -247,7 +265,7 @@ async function sortEnd(apply) {
     for (const [i, op] of ops.entries()) {
       try {     // a lock is lifted together with the move: when the move fails, it stays
         const un = op.unlock ? { unlock: op.unlock } : {};
-        if (op.kind === "swap") await api(`api/spools/${op.id}/swapwith`, { method: "POST", body: { other: op.other, force: !!op.force, ...un } });
+        if (op.kind === "swap") await api(`api/spools/${op.id}/swapwith`, { method: "POST", body: { other: op.other, at: [op.from, op.slot], force: !!op.force, ...un } });
         else await api(`api/spools/${op.id}/move`, { method: "POST", body: { slot_id: op.slot, manual: true, force: !!op.force, ...un } });
       } catch (err) {
         toast(`${tr(err.message).replace(/([^.!?…])$/, "$1.")} ${Lp(ops.length - i, "{0} change was not saved.", "{0} changes were not saved.")}`); failed = true; break;

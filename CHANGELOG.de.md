@@ -81,6 +81,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers: mit der Zeit, wann er zuletzt gesehen wurde, zwei Tipps, was du prüfen kannst, und einem Knopf „Erneut verbinden“.
 
 ### Behoben
+- Rollen von Hand verschieben: Wird eine Rolle inzwischen auf einem anderen Gerät bewegt, entfällt der geplante Tausch mit ihr, und PixxelSpool sagt es. Bisher konnte die andere Rolle in der Reserve landen.
 - **Steuerung des Druckers:** Hängt die Verbindung beim Start, läuft ein Druck nicht mehr doppelt. Wechselst du Rolle oder Düse, während die Datei noch unterwegs ist, startet er nicht mit dem Falschen. Schalter zeigen sofort, was gilt, und eine lange offene Rückfrage trifft nie einen späteren Druck.
 - **Wenn PixxelSpool nicht speichern kann:** Bei einem schreibgeschützten Ordner sagt eine klare Meldung, woran es liegt. Fehlt vor einem Update der Platz für die Sicherung, steht es in der Glocke.
 - **Objekte überspringen** geht auch am A1.

@@ -274,7 +274,7 @@ def swap_with(spool_id: int, body: dict = Body()):
     with db.session(write=True) as conn:
         if un:
             shelves.lock_slots(conn, un, None)
-        res = actions.swap_spools(conn, spool_id, other, bool(body.get("force")))
+        res = actions.swap_spools(conn, spool_id, other, bool(body.get("force")), body.get("at"))
     broadcast({"type": "changed"})
     return res
 

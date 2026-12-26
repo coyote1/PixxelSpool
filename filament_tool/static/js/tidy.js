@@ -848,6 +848,9 @@ async function sortDropOn(t, id, air) {
   if (other === id) return;
   const fromSl = overview.slots.find((x) => x.spools.some((s) => s.id === id)), from = fromSl?.id;
   const ops = [{ kind: other ? "swap" : "move", id, other, slot, from }];
+  // what is shown may be older than the data: the storage is not drawn anew while a spool is held
+  const late = () => { toast(L(SORT_LATE)); return refresh(); };
+  if (!sortFits(ops[0])) return late();
   // #128: only one spool per color in the storage: a second one from the reserve asks what to do instead of failing later
   const toSl = overview.slots.find((x) => x.id === slot), sp = fromSl?.spools.find((s) => s.id === id);
   const otherSp = other ? toSl?.spools.find((s) => s.id === other) : null;
@@ -899,7 +902,11 @@ async function sortDropOn(t, id, air) {
   }
   if (un.length) ops[0].unlock = un;
   const land = glide(ops.flatMap((op) => (op.other ? [op.id, op.other] : [op.id])), air?.());
-  ops.forEach((op) => { SORT.ops.push(op); sortApplyOp(op); });
+  for (const op of ops) {      // (it may have been changed while a question was open)
+    if (!sortFits(op)) return late();
+    op.lead = ops[0]; sortApplyOp(op);
+  }
+  SORT.ops.push(...ops);
   if (!sortMoved().length) SORT.ops = [];   // everything is back where it was
   drawStorage(); drawSortBar(); land();
 }

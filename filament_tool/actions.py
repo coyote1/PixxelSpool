@@ -202,15 +202,18 @@ def swap_with_cabinet(conn: sqlite3.Connection, spool_id: int) -> dict:
     return {"spool": logic.get_spool(conn, spool_id), "other": logic.get_spool(conn, other["id"])}
 
 
-def swap_spools(conn: sqlite3.Connection, spool_id: int, other_id: int, force: bool = False) -> dict:
+def swap_spools(conn: sqlite3.Connection, spool_id: int, other_id: int, force: bool = False, at=None) -> dict:
     """Exchange the places of two spools (moving a spool onto an occupied rod slot). Locks for their colors go along.
-    force: also onto a slot that stays locked for something else."""
+    force: also onto a slot that stays locked for something else. at: the two places as planned (first, other): when one of
+    the two lies somewhere else by now, moved on another device, nothing is swapped."""
     a, b = logic.get_spool(conn, spool_id), logic.get_spool(conn, other_id)
     if "empty" in (a["status"], b["status"]):      # an empty spool has no place to give
         raise InventoryError("Spool is marked as empty")
     if a["id"] == b["id"] or not b["slot_id"]:
         raise InventoryError("Swapping only works with another spool in a place")
     a_slot, b_slot = a["slot_id"] or reserves.default_overflow(conn), b["slot_id"]
+    if at is not None and at != [a_slot, b_slot]:
+        raise InventoryError("The storage has been changed on another device meanwhile.")
     if a_slot == b_slot:
         raise InventoryError("Both spools are already in the same place")
     kind = {r["id"]: r["kind"] for r in conn.execute("SELECT id, kind FROM slots WHERE id IN (?, ?)", (a_slot, b_slot))}

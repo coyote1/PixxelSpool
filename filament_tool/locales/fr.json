@@ -5192,5 +5192,6 @@
  "You see its slot and where that is in your storage.": "Tu vois son emplacement et où il se trouve dans ton stockage.",
  "Several spools out?": "Plusieurs bobines sorties ?",
  "They take turns. Once one is back, it disappears from the clock.": "Elles s’affichent à tour de rôle. Une fois rangée, une bobine disparaît de l’horloge.",
- "For the pixel clock with AWTRIX NG.": "Pour l’horloge à pixels avec AWTRIX NG."
+ "For the pixel clock with AWTRIX NG.": "Pour l’horloge à pixels avec AWTRIX NG.",
+ "The storage has been changed on another device meanwhile.": "Entre-temps, le stockage a été modifié sur un autre appareil."
 }
