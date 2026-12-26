@@ -40,8 +40,8 @@ $("#arcgb").onchange = async () => {
   const gb = +$("#arcgb").value, was = +(SET().archive_gb ?? 5);
   if (gb < was) {
     // the server says which (only as many as needed, the ones printed longest ago first; 3D previews counted along)
-    let d = null; try { d = await api(`api/archive?fit=${gb}`); } catch (e) {}
-    const gone = d?.gone || [];
+    let d; try { d = await api(`api/archive?fit=${gb}`); } catch (e) { toast(tr(e.message)); $("#arcgb").value = String(was); return; }      // not known what would go: nothing goes
+    const gone = d.gone || [];
     if (gone.length) {
       const names = gone.map((f) => `<li><span>${esc(fileStem(f.name || ""))}</span><span class="sub">${esc(fmtSize(f.size || 0))}</span></li>`).join("");
       if (!await askConfirm(`<p>${esc(Lp(gone.length, "This deletes {0} file for good ({1}), the one printed longest ago:", "This deletes {0} files for good ({1}), the ones printed longest ago:", fmtSize(gone.reduce((n, f) => n + (f.size || 0), 0))))}</p><ul class="arcgone">${names}</ul>`,
