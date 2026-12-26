@@ -89,10 +89,11 @@ function connectLive() {
     // a spool scanned just before went into an AMS slot without a Bambu tag: assigned there by itself
     if (msg.type === "autoassign" && spoolPage?.id !== msg.spool.id) {      // that page shows it itself
       beep("place");
+      const en = await queueFor(msg.spool);      // a print waits for it: offered right here
       toast(L("{0} assigned to {1}.", `${msg.spool.line} ${cname(msg.spool)}`, (msg.printer_name ? `${msg.printer_name} · ` : "") + traySlot(msg.slot, msg.printer)),   // DRU-5
-        { label: L("Undo"), run: async () => {
+        [...(en ? [{ label: L("Start print"), run: () => queueForStart(en) }] : []), { label: L("Undo"), run: async () => {
           try { await api(`api/spools/${msg.spool.id}/unassign`, { method: "POST" }); } catch (e) { toast(tr(e.message)); }   // DRU-3: say why
-          await refresh(); } }, 30000);
+          await refresh(); } }], 30000);
     }
     if (msg.type === "changed") { await liveRefresh().catch(() => {}); if (prnLogOpen()) loadPrnLog(); }      // also a print that ended
     if (msg.type === "notices") { setBell(msg); if (view === "tools") loadMsgs(); }

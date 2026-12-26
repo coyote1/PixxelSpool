@@ -216,6 +216,59 @@ def pick_slots(e: dict, pid: str) -> tuple:
     return (pick, "") if pick is not None else (None, HOLD[1])
 
 
+def _waits_for(e: dict, pid: str, sp: dict) -> int:
+    """Is this waiting print one for the spool just assigned to a slot? 2: it asks for its colour, or for this spool. 1: another
+    colour, but nothing loaded has the one of the file. 0: no. Only prints with one filament: with several a person decides."""
+    if e["gone"] or e["start_at"] or len(e["filaments"]) != 1 or pid not in e["fits"] or e["printer"] not in (None, pid):
+        return 0
+    try:
+        p = next((x for x in printfiles.archive_plan(e["sha"])["printers"] if x["id"] == pid), None)
+    except logic.InventoryError:
+        return 0
+    if not p or p["why"]:
+        return 0
+    fe, slots = e["filaments"][0], sided(e, pid, p["slots"])
+    slots, side = slots[0], slots[1].get(fe["id"])
+    slots = [s for s in slots if not side or not s.get("side") or s["side"] == side]
+    if not any(s["name"] == sp["ams_slot"] for s in slots) or not archive._same_type(fe["type"], db.material(sp["line"])):
+        return 0
+    want = (e.get("prefer") or {}).get(str(fe["id"]))
+    if want:        # somebody chose a filament for it already
+        return 2 if want == sp["product_id"] else 0
+    if archive.de00(fe["color"], sp["hex"]) <= archive.COLOR_TOL:
+        return 2
+    return 0 if any(s["name"] != sp["ams_slot"] and archive._same_type(fe["type"], s.get("type"))
+                    and archive.de00(fe["color"], s.get("color")) <= archive.COLOR_TOL for s in slots) else 1
+
+
+@router.get("/api/queue/for/{spool_id}")
+def queue_for_spool(spool_id: int):
+    """The waiting print to offer after a spool was assigned to an AMS slot: {"entry": {id, sha, plate, name, printer, prefer,
+    other}} or {"entry": None}. other: the file was sliced in another colour. Nothing starts here, "Start" opens the window as in the queue."""
+    if not signin.adv_allowed():
+        return {"entry": None}
+    with db.session() as conn:
+        r = conn.execute("SELECT s.ams_slot, s.printer_id, s.product_id, p.hex, l.name AS line FROM spools s JOIN products p ON p.id = s.product_id "
+                         "JOIN lines l ON l.id = p.line_id WHERE s.id = ? AND s.ams_slot IS NOT NULL AND s.status != 'empty'", (spool_id,)).fetchone()
+    if not r:
+        return {"entry": None}
+    v, pid = view(), r["printer_id"] or "p1"
+    pr = next((p for p in v["printers"] if p["id"] == pid), None)
+    if not pr or not pr["online"] or pr["busy"]:
+        return {"entry": None}
+    best, how = None, 0
+    for e in v["entries"]:
+        n = _waits_for(e, pid, dict(r))
+        if n > how:
+            best, how = e, n
+        if n == 2:
+            break
+    if not best:
+        return {"entry": None}
+    return {"entry": {"id": best["id"], "sha": best["sha"], "plate": best["plate"], "name": best["name"], "printer": pid, "other": how == 1,
+                      "prefer": {**(best.get("prefer") or {}), str(best["filaments"][0]["id"]): r["product_id"]}}}
+
+
 def start_next(pid: str) -> str:
     """Start the next print of the queue on this printer (a button at the printer, taught here or pressed via the Home
     Assistant integration: pressing it says the build plate is empty). Only what "Start" in the queue would start; the slots are picked by material and color. Returns its name."""

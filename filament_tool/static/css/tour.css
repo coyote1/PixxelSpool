@@ -145,6 +145,8 @@ button.primary, a.btn.primary, .selbtn.on { border-color: transparent !important
 .seg.slide > .segknob, #nav.slide > .tabknob { box-shadow: 0 2px 8px rgba(0,0,0,.14); }
 /* segmented switch track: only as wide as its buttons */
 .seg.on-always { width: fit-content; max-width: 100%; }
+#toast .toastacts { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 10px; }
+#toast .toastacts .toastact { margin: 0; padding: 7px 16px; }
 #toast .toastact { margin-left: 12px; padding: 4px 12px; min-height: 0; font-size: 13px; font-weight: 600; color: #fff;
   background: rgba(255,255,255,.18) !important; border: 0 !important; box-shadow: none !important; border-radius: 99px; }
 /* storage switch on wide screens: cabinet view / list (compact vs. detail only matters on phones) */

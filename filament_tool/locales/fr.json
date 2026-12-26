@@ -5168,5 +5168,8 @@
  "Put a refill on it and scan the sticker again. PixxelSpool then adds it as a new spool.": "Mets une recharge dessus et scanne à nouveau l’autocollant. PixxelSpool l’ajoute alors comme nouvelle bobine.",
  "Is there new filament on it?": "Y a-t-il du nouveau filament dessus ?",
  "Refill is on: scan the sticker": "Recharge en place : scanner l’autocollant",
- "The NFC sticker belongs to this spool from now on. The old spool #{0} is kept as empty, with its history.": "L’autocollant NFC appartient désormais à cette bobine. L’ancienne bobine #{0} reste enregistrée comme vide, avec son historique."
+ "The NFC sticker belongs to this spool from now on. The old spool #{0} is kept as empty, with its history.": "L’autocollant NFC appartient désormais à cette bobine. L’ancienne bobine #{0} reste enregistrée comme vide, avec son historique.",
+ "“{0}” is waiting in the queue. Print it with {1}?": "« {0} » attend dans la file d’attente. L’imprimer avec {1} ?",
+ "It was sliced in another color.": "Le fichier a été tranché dans une autre couleur.",
+ "Start the waiting print?": "Lancer l’impression en attente ?"
 }

@@ -5168,5 +5168,8 @@
  "Put a refill on it and scan the sticker again. PixxelSpool then adds it as a new spool.": "Steck ein Refill darauf und scanne den Aufkleber noch einmal. Dann legt PixxelSpool es als neue Rolle an.",
  "Is there new filament on it?": "Ist neues Filament drauf?",
  "Refill is on: scan the sticker": "Refill ist drauf: Aufkleber scannen",
- "The NFC sticker belongs to this spool from now on. The old spool #{0} is kept as empty, with its history.": "Der NFC-Aufkleber gehört ab jetzt zu dieser Rolle. Die alte Rolle #{0} bleibt mit ihrem Verlauf als leer erhalten."
+ "The NFC sticker belongs to this spool from now on. The old spool #{0} is kept as empty, with its history.": "Der NFC-Aufkleber gehört ab jetzt zu dieser Rolle. Die alte Rolle #{0} bleibt mit ihrem Verlauf als leer erhalten.",
+ "“{0}” is waiting in the queue. Print it with {1}?": "„{0}“ wartet in der Warteschlange. Mit {1} drucken?",
+ "It was sliced in another color.": "Die Datei ist in einer anderen Farbe geslict.",
+ "Start the waiting print?": "Wartenden Druck starten?"
 }

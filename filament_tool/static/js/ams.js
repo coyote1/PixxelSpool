@@ -728,7 +728,7 @@ async function assignTray(t) {
     const sp = await api("api/ams/assign", { method: "POST", body: { entity: t.entity, printer: t.printer || "", spool_id: Number(sel.value) } });
     await refresh();
     showSpool(sp, null, L("Assigned to <b>{0}</b>. When the slot is empty again, PixxelSpool reminds you to put it back on <b>{1}</b>.", esc(traySlot(t.name, t.printer)), esc(sp.slot_id ?? "–")));
-    beep("place"); return true;
+    beep("place"); queueOffer(sp); return true;
   } catch (err) { toast(tr(err.message)); beep(false); return false; }
 }
 async function pickAmsColor(t) {

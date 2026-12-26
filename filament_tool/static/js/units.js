@@ -2,12 +2,14 @@
 // also when the list or window around the ⓘ scrolls, not only the page
 addEventListener("scroll", (e) => { if (ihelpAt && (e.target === document || !ihelpAt.isConnected || e.target.contains(ihelpAt))) ihelpClose(); }, { capture: true, passive: true });
 
-function toast(text, action = null, ms = 0) {   // action: { label, run } adds a button (e.g. "Undo") and keeps it longer; ms: how long
-  const t = $("#toast"); t.textContent = text; t.hidden = false; say(action ? `${text} ${action.label}` : text);
-  if (action) {
-    const b = Object.assign(document.createElement("button"), { className: "toastact", textContent: action.label });
-    b.onclick = () => { t.hidden = true; clearTimeout(toast.t); action.run(); };
-    t.append(b);
+function toast(text, action = null, ms = 0) {   // action: { label, run } adds a button (e.g. "Undo") and keeps it longer, a list adds several; ms: how long
+  const acts = [action || []].flat();
+  const t = $("#toast"); t.textContent = text; t.hidden = false; say([text, ...acts.map((a) => a.label)].join(" "));
+  const row = acts.length > 1 ? t.appendChild(Object.assign(document.createElement("span"), { className: "toastacts" })) : t;      // several side by side
+  for (const a of acts) {
+    const b = Object.assign(document.createElement("button"), { className: "toastact", textContent: a.label });
+    b.onclick = () => { t.hidden = true; clearTimeout(toast.t); a.run(); };
+    row.append(b);
   }
   clearTimeout(toast.t); toast.t = setTimeout(() => (t.hidden = true), ms || (action ? 10000 : Math.min(12000, Math.max(2600, `${text}`.length * 55))));      // a long text stays long enough to read
 }
