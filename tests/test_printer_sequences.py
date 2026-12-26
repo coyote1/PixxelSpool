@@ -61,5 +61,18 @@ step(p, w, gcode_state="RUNNING", mc_percent=40)
 step(p, w, gcode_state="FAILED", mc_percent=0)
 ok("some say 0 % once they have stopped: what was printed is booked", spool(s)["remain_pct"] == 96, spool(s))
 
+# ------------------------------------------------------------ the A1 says only at the start from which slots it prints
+TWO = unit(tray(0), tray(1), *E[1:], bits="3")
+A1 = {k: v for k, v in CLOUD.items() if k != "mapping"}
+for what, after, far, want in (("the same print", A1, 60, [1, 0]), ("it is over", A1, 100, [1, 0]), ("the next print", {**A1, "subtask_id": "6", "task_id": "6"}, 60, [])):
+    p, w, s = start({**A1, "ams_mapping": [1, 0]})
+    step(p, w, gcode_state="RUNNING", mc_percent=50, ams=TWO)
+    p, w = printer(weights={S1: 100}), watcher()
+    step(p, w, gcode_state="FINISH" if far == 100 else "RUNNING", mc_percent=far, ams=TWO, **after)
+    ok(f"its slots after a restart: {what}", bambu.job(p.snapshot())["mapping"] == want, bambu.job(p.snapshot())["mapping"])
+    step(p, w, gcode_state="FINISH", mc_percent=100)
+    step(p, w, gcode_state="PREPARE", mc_percent=0, **{**A1, "subtask_id": "9", "task_id": "9"})
+    ok("... and not for the next print", not bambu.job(p.snapshot())["mapping"], bambu.job(p.snapshot())["mapping"])
+
 watching.time = bambu.time = time
 done()

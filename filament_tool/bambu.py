@@ -18,6 +18,7 @@ import math
 import os
 import re
 import socket
+import sqlite3
 import ssl
 import threading
 import time
@@ -801,6 +802,18 @@ def _other_print(old: tuple, new: tuple) -> bool:
     if old[1] != new[1] or not any(local):
         return True
     return all(local) and not any(t.startswith("local::") for t, _ in (old, new))
+
+
+def kept_slots(pid: str, jb: dict) -> list:
+    """The ams_mapping of the print a printer reports first after a restart, as the watcher stored it (watcher._save_seats): the
+    A1 says it only at the start of a print. [] when it is not that print: less far than it was then."""
+    try:
+        with db.session() as conn:
+            r = conn.execute("SELECT log, slots FROM seats WHERE printer = ? AND task = ?", (pid, jb["task"])).fetchone()
+        at, slots = (json.loads(r["log"] or "[]"), json.loads(r["slots"] or "[]")) if r else ([], [])
+    except (sqlite3.Error, ValueError):
+        return []
+    return slots if jb["state"] in ("finish", "failed") or not at or at[-1][1] <= (jb["progress"] or 0) + 1 else []
 
 
 def runs_again(task: str, was: float, now: float, gap: float) -> bool:
@@ -2080,6 +2093,8 @@ class BambuThread(threading.Thread):
                 # sent once at the start of a print, so this one belongs to an earlier print (the new one was started
                 # on the printer itself): better none than the wrong slots
                 pr.pop("ams_mapping")
+            if not self._jstate and pr.get("gcode_state") and not _mapping(pr) and (slots := kept_slots(self.pid, job(self.raw))):
+                pr["ams_mapping"] = slots       # _map_at stays 0: the next print does not take them over
             ts, jb, ht = trays(self.raw), job(self.raw), ha_trays(self.raw, model_name(self._serial))
             if (left := self._calib_left()) is not None:
                 jb["remaining_min"] = left
