@@ -10,7 +10,7 @@ Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
 ## [1.5.0-beta.1] – 2026-12-25
 
-**Das ist die Beta von 1.5: ein Aufbau auf allen Geräten und Neues zum Zuschauen, Planen und Sparen.** Drucker, AMS und Leser stehen immer **an derselben Stelle**. Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,
+**Das ist die Beta von 1.5: eine neu gestaltete Oberfläche und Neues zum Zuschauen, Planen und Sparen.** Drucker, AMS und Leser stehen auf jedem Gerät **an derselben Stelle**. Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,
 fast leere Rollen werden **verwertet**, und mit einer Messsteckdose zeigt die Statistik die **Stromkosten**. Rollen, Lager und Einstellungen bleiben.
 
 Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte Steuerung** (Optionen › Geräte und Verbindungen).
@@ -31,7 +31,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Kamera und Bild des Drucks in Home Assistant:** Beide sind Entitäten und zeigen sich auf den Dashboard-Karten (Integration 0.6.0). Danke an mohoel für diese Ideen!
 - **Drucker-Firmware:** Optionen › Geräte und Verbindungen zeigt, was installiert ist, und meldet, wenn es eine neuere gibt.
 - **Externe Spule:** Filament lädst und entlädst du direkt auf der Druckerkarte.
-- **Neue Geräte stellen sich vor:** Schalte einen neuen kabellosen Leser, eine PixxelScale neo oder eine Pixeluhr ein, und eine Karte erscheint, die sie mit einem Tipp verbindet. Schließt du sie, kommt sie nicht wieder. Das Gerät bleibt unter Optionen › Geräte und Verbindungen, dort lässt sich das auch ausschalten.
+- **Koppeln wie von Zauberhand:** Schalte einen neuen kabellosen Leser, eine PixxelScale neo oder eine Pixeluhr ein, und eine Karte erscheint, die sie mit einem Tipp verbindet. Schließt du sie, kommt sie nicht wieder. Das Gerät bleibt unter Optionen › Geräte und Verbindungen, dort lässt sich das auch ausschalten.
 - **Dem Drucker antworten:** Hält er an und fragt, stehen die passenden Knöpfe direkt an der Meldung, in der Druckerkarte und in der Glocke: weiter, noch mal versuchen, ignorieren oder abbrechen.
 - **AMS-Einstellungen:** automatischer Rollenwechsel, Einlesen beim Einlegen und beim Einschalten, Restmenge schätzen, je nachdem, was Drucker und AMS können. Das AMS lite hat weniger davon, am A1 dafür auch die Erkennung von Druck ins Leere.
 - **Flussdynamik-Profile** anlegen, ändern und löschen, an Druckern mit einer Düse.

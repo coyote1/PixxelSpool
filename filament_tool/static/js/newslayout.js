@@ -1,4 +1,4 @@
-// The moving picture of "Everything in its place" (news.js): on the computer the strip unfolds and the shelf glides along,
+// The moving picture of "A new design" (news.js): on the computer the strip unfolds and the shelf glides along,
 // on the phone the card of a printer grows out of the bar, then a spool is weighed. All tracks run on one clock, with the
 // springs of the real thing (motion.js). newsLayout(box) shows it and gives { fit(), dispose() }; in calm mode it stands still where there is most to see.
 function newsLayout(box) {

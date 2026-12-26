@@ -58,7 +58,7 @@
 .devcard[data-dev^="found:"] { border-color: color-mix(in srgb, var(--accent) 55%, transparent); } .devcard[data-dev^="found:"] .devpic { color: var(--accent-ink); }
 .devcard > .rtag.new { color: var(--accent-ink); background: color-mix(in srgb, var(--accent) 14%, transparent); }
 #tools .optcat > .tool.optplain { margin: 0 0 16px; padding: 0; } #tools .tool.optplain > .optcard { margin: 0; border: 0; background: none; box-shadow: none; }
-/* "New devices say hello" in What's new: the card itself, as large as its picture allows */
+/* "Pairing like magic" in What's new: the card itself, as large as its picture allows */
 .pcbox { position: absolute; inset: 0; } .pcshow { position: absolute; left: 50%; top: 50%; box-sizing: border-box; width: 392px; padding: 30px 24px 22px; border: 1px solid var(--lg-edge, var(--line)); border-radius: 34px; overflow: hidden; text-align: center; background: var(--card); color: var(--ink); transform: translate(-50%, -50%); box-shadow: 0 24px 60px rgba(0, 0, 0, .4); }
 .bnpic .pcshow { top: 6px; transform-origin: 50% 0; }
 @media (max-width: 560px) { .npic[data-np="pair"] { height: 330px; } }
