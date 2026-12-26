@@ -149,7 +149,7 @@ async function printAgain(sha, pre = {}) {
   const rpSpool = (fe) => { const p = prn(), s = p && slotOf(p, st.slots[fe.id]); return s ? traySpool(p, s) : rpLoaded(fe, p?.id || st.printer || pre.printerId); };   // the spool a filament prints from
   // without the advanced control no slot is chosen: a loaded spool of this color, of this printer first
   const rpLoaded = (fe, id) => { const ts = fe.product_id ? (overview?.ams || []).filter((t) => t.spool?.product_id === fe.product_id) : []; return (ts.find((t) => t.printer === id) || ts[0])?.spool || null; };
-  const msg = dlg.querySelector("[data-rpmsg]"), say = (t, err) => { msg.textContent = t || ""; msg.hidden = !t; msg.className = err ? "msg err" : "sub dnote"; msg.setAttribute("role", err ? "alert" : "status"); };
+  const msg = dlg.querySelector("[data-rpmsg]"), say = (t, err) => { msg.textContent = t || ""; msg.hidden = !t; msg.className = err ? "msg err" : "sub dnote"; msg.setAttribute("role", err ? "alert" : "status"); if (t) msg.scrollIntoView({ block: "nearest" }); };
   // ARC-3: sent while the dialog stays open; a failure stays in it with everything chosen, for another try
   const send = async () => {
     const p = prn(), fils = pl()?.filaments || [], other = [], twice = new Map();

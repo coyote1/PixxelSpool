@@ -250,5 +250,5 @@ $("#bell .bellbtn").onclick = async (e) => {
   fitPop(bb); bb.classList.add("fresh"); clearTimeout(bb.freshT); bb.freshT = setTimeout(() => bb.classList.remove("fresh"), 700);
   await loadBell();
   fitPop(el.querySelector(".bellbody"));
-  if (bell.unread) setTimeout(async () => { setBell(await api("api/notices/read", { method: "POST", body: {} })); }, 1500);
+  if (bell.unread) setTimeout(async () => { try { setBell(await api("api/notices/read", { method: "POST", body: {} })); } catch (e) { /* offline: at the next opening */ } }, 1500);
 };

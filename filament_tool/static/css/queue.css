@@ -62,6 +62,7 @@
   .qside > [data-qa="start"] { grid-column: 1 / -1; margin-top: 10px; min-height: 46px; font-size: 16px; } .qnote { grid-column: 1 / -1; margin-top: 8px !important; }
   .qnote:has(.qnbtns > :nth-child(2)) { flex-wrap: wrap; } .qnbtns:has(> :nth-child(2)) { flex: 1 1 100%; }
 }
+@media (max-width: 360px) { .qnote { flex-wrap: wrap; } .qnote > .qnbtns { flex: 1 1 100%; } }      /* small phones: the text over the full width, its button below */
 .tmflist .tmfname .sub { font-weight: 400; }
 
 /* virtual printer (options) */
@@ -123,7 +124,7 @@
 .optcard .optrow.sublim input { min-height: 32px; padding: 5px 8px; }
 #haPollRow { flex-wrap: wrap; row-gap: 8px; }
 #haPollRow > span:first-child { flex: 1 0 auto; }
-#haPollRow .inline { align-items: center; margin-left: auto; }
+#haPollRow .inline { align-items: center; margin-left: auto; } @media (max-width: 360px) { #haPollRow .inline { flex-wrap: wrap; justify-content: flex-end; } }
 #haPollRow input { width: 64px; }
 .halcode { flex: 1; margin: 0; }
 .halcode p.sub { margin: 6px 0 0; }

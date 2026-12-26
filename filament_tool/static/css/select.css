@@ -33,6 +33,7 @@ body.selecting #storage [data-spool] { cursor: copy; }
 #storage .chip.sel:not(.shelf .chip) { outline-offset: 2px; border-radius: 6px; box-shadow: none; }   /* a spool in a line of text: the frame stays clear of the words */
 #storage .chip.sel { outline-offset: -3px; box-shadow: none; }   /* inside the chip: the reserve card has only 2px around it, an outer frame ran into its border */
 /* a note on the spool card: the same corners as the tiles below it */
+#panel .msg.err { scroll-margin: 30px; }
 #panel .msg { padding: 12px 14px; border-radius: 16px; line-height: 1.4; }
 /* the dot of the AMS sits beside the code, not on the name */
 @media (max-width: 700px) { .cabnarrow .slot.ams::before { inset: 5px 5px auto auto; box-shadow: 0 0 0 1.5px rgba(255,255,255,.9); } .cabnarrow .slot.ams.unscanned::after { right: 15px; } }
