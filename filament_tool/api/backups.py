@@ -247,6 +247,8 @@ def backups_restore(payload: dict = Body()):
     return _restore(files, remove)
 
 
+# colors and days of a restored database: the only signs they are made of (PixxelSpool itself writes nothing else there)
+_PLAIN = (("products", "hex", "#0-9A-Fa-f"), ("spools", "received_at", "-0-9:. T+Z"), ("spools", "opened_at", "-0-9:. T+Z"), ("spools", "dried_at", "-0-9:. T+Z"))
 _CRED_FILES = ("homeassistant.json", "bambu.json", "job_names.json")
 
 
@@ -342,6 +344,9 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         for kind, name in chk.execute("SELECT type, name FROM sqlite_master WHERE type IN ('trigger', 'view')").fetchall():
             chk.execute(f'DROP {kind.upper()} IF EXISTS "{name.replace(chr(34), chr(34) * 2)}"')
         chk.execute("DROP TABLE IF EXISTS passkeys")     # nor do its passkeys, not even for a moment
+        for table, col, chars in _PLAIN:                 # a prepared file could bring HTML in here, the pages show them as they are
+            if col in {r[1] for r in chk.execute(f"PRAGMA table_info({table})")}:
+                chk.execute(f"UPDATE {table} SET {col} = NULL WHERE {col} GLOB ?", (f"*[^{chars}]*",))
         if "start_at" in {r[1] for r in chk.execute("PRAGMA table_info(queue)")}:       # nor planned prints: a printer must not start because of a backup
             chk.execute("UPDATE queue SET start_at = NULL, clear = NULL")
         if chk.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'cooldowns'").fetchone():
