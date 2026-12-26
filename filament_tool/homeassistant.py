@@ -277,6 +277,7 @@ def apply(conn, trays: list, printer_id: str = "p1", label: str = "") -> dict:
 
 CLIMATE_EVERY = 600   # seconds between two stored climate readings
 CLIMATE_KEEP_DAYS = 180
+AWAY_S = 600          # Home Assistant does not answer: its last values count this long (a restart), then there are none
 
 
 # #175: room air (CO₂, fine dust, air quality as number or as text such as "Schlecht")
@@ -411,6 +412,7 @@ class HAThread(threading.Thread):
                       "switches": [], "plugs": {}}
         self._wake = threading.Event()
         self._saved = 0.0
+        self._heard = time.monotonic()
 
     def reload(self) -> None:
         self._wake.set()
@@ -436,6 +438,7 @@ class HAThread(threading.Thread):
                         if t is not None or h is not None:
                             climate[key] = {"temp": t, "hum": h, "max_hum": c.get("max_hum", 50)}
                     sens = sensors(states)
+                    self._heard = time.monotonic()
                     self.state.update(status="connected", detail=f"{len(sens)} sensors", climate=climate, sensors=sens,
                                       room=room(by_id, st.get("room") or {}), switches=switches(states),
                                       plugs=plugs(by_id, st.get("plugs") or {}), meters=energy.meters(states),
@@ -454,6 +457,8 @@ class HAThread(threading.Thread):
                 except Exception as e:  # network, token, ...
                     log.warning("Home Assistant: %s", e)
                     self.state.update(status="error", detail=str(e)[:200], energy={})
+                    if time.monotonic() - self._heard > max(AWAY_S, 2 * st["ha_poll_seconds"]):     # else warned of last week's humidity every day
+                        self.state.update(climate={}, room={}, plugs=plugs({}, st.get("plugs") or {}))
             self.state["polled"] = time.time()
             if (self.state["status"], json.dumps([self.state.get("climate"), self.state.get("room"), self.state.get("plugs")], sort_keys=True)) != before:
                 self.on_change({"changed": []})
