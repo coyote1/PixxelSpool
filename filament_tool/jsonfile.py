@@ -2,8 +2,11 @@
 half a file and another thread never reads one, and readable for this user only from the first byte on."""
 import json
 import os
+import threading
 import time
 from pathlib import Path
+
+_locks = [threading.Lock() for _ in range(16)]      # one file, one writer: two at once would share the copy it is written to
 
 
 def load(path: Path, kind: type = dict):
@@ -28,22 +31,23 @@ def save(path: Path, data, indent=None, sync: bool = False) -> None:
 
 def write(path: Path, data: bytes, sync: bool = False) -> None:
     """The same for any other file: whole or not at all, a full disk leaves the old one and nothing beside it."""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".tmp")
-    tmp.unlink(missing_ok=True)         # one left over by a crash would keep its own rights
-    try:
-        with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600), "wb") as f:
-            f.write(data)
-            if sync:
-                f.flush()
-                os.fsync(f.fileno())
-        for n in range(20):
-            try:
-                return os.replace(tmp, path)
-            except PermissionError:         # Windows: another thread is reading the file right now
-                if n == 19:
-                    raise
-                time.sleep(0.02)
-    except BaseException:
-        tmp.unlink(missing_ok=True)
-        raise
+    with _locks[hash(str(path)) % len(_locks)]:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(path.name + ".tmp")
+        tmp.unlink(missing_ok=True)         # one left over by a crash would keep its own rights
+        try:
+            with open(os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600), "wb") as f:
+                f.write(data)
+                if sync:
+                    f.flush()
+                    os.fsync(f.fileno())
+            for n in range(20):
+                try:
+                    return os.replace(tmp, path)
+                except PermissionError:         # Windows: another thread is reading the file right now
+                    if n == 19:
+                        raise
+                    time.sleep(0.02)
+        except BaseException:
+            tmp.unlink(missing_ok=True)
+            raise
