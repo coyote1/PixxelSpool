@@ -60,6 +60,8 @@ def fetch(i: str) -> dict:
 got = {v["name"].split("_")[0]: v["id"] for v in c.get("/api/timelapse?fresh=1").json()["videos"]}
 ok("both are listed", set(got) == {"good", "cut"}, got)
 ok("a good one can be watched", fetch(got["good"])["state"] == "ready")
+s = fetch(got["cut"])
+ok("a cut off one: the video is at fault, not the connection", s.get("error") == "This video is damaged or not finished yet.", s)
 real = Path.unlink
 
 

@@ -396,7 +396,12 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
         waits = False
         if raw.stat().st_size < v["size"]:
             raise LapseError("The connection to the printer broke off.")
-        if plays(raw):
+        try:
+            as_is = plays(raw)
+        except _av().error.FFmpegError as e:
+            log.info("Timelapse of %s: %s", bambu.name_of(pid), type(e).__name__)
+            raise LapseError("This video is damaged or not finished yet.")
+        if as_is:
             raw.replace(out)
         else:
             say(state="convert", done=0, size=0)
