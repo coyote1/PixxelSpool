@@ -162,7 +162,7 @@ button.bn { cursor: pointer; } .bento button.bn { transition: transform .3s cubi
 .np-night2 { animation: npnight2 9s linear infinite; } @keyframes npnight2 { 0%, 8% { clip-path: inset(0 100% 0 0); } 80%, 100% { clip-path: inset(0); } }
 .npic .np-clock, .bnpic .np-clock { transform-box: view-box; transform-origin: 0 0; }
 /* the topics of 1.5: one quiet movement each */
-:is(.npic, .bn)[data-np="dry"] { --np: #d9703a; } :is(.npic, .bn)[data-np="rest"] { --np: #c2489b; } :is(.npic, .bn)[data-np="learn"] { --np: #e72d72; } :is(.npic, .bn)[data-np="cool"] { --np: #3f74d8; } :is(.npic, .bn)[data-np="stars"] { --np: #7b5be0; } :is(.npic, .bn)[data-np="tap"] { --np: #4c8dff; } :is(.npic, .bn)[data-np="firmware"] { --np: #1b9fb3; }
+:is(.npic, .bn)[data-np="dry"] { --np: #d9703a; } :is(.npic, .bn)[data-np="quick"] { --np: #3b6fd6; } :is(.npic, .bn)[data-np="clockback"] { --np: #7a5cff; } :is(.npic, .bn)[data-np="rest"] { --np: #c2489b; } :is(.npic, .bn)[data-np="learn"] { --np: #e72d72; } :is(.npic, .bn)[data-np="cool"] { --np: #3f74d8; } :is(.npic, .bn)[data-np="stars"] { --np: #7b5be0; } :is(.npic, .bn)[data-np="tap"] { --np: #4c8dff; } :is(.npic, .bn)[data-np="firmware"] { --np: #1b9fb3; }
 .np-vap { animation: npvap 4.8s ease-out infinite; } @keyframes npvap { 0% { opacity: 0; transform: translateY(8px) scale(.6); } 25% { opacity: .9; } 80%, 100% { opacity: 0; transform: translateY(-34px) scale(.9); } }
 .np-warm { animation: nppale 2.4s ease-in-out infinite alternate; } @keyframes nppale { from { opacity: .45; } } .np-dry { animation: npdry 9s ease-in-out infinite; } @keyframes npdry { 0% { opacity: 0; transform: translateY(-62px); } 8% { opacity: 1; transform: translateY(-62px); } 75%, 92% { opacity: 1; transform: none; } 100% { opacity: 0; transform: none; } }
 .np-less { animation: npless 7s ease-in-out infinite both; } @keyframes npless { 0%, 5% { transform: none; } 14%, 18% { transform: scale(.92); } 28%, 32% { transform: scale(.84); } 42%, 84% { transform: scale(.75); } 94%, 100% { transform: none; } }
@@ -206,6 +206,8 @@ svg.still .np-tone, svg.still .np-tone.on .np-echo { animation: none; } svg.stil
 @keyframes nppress { 0%, 27% { transform: none; } 31% { transform: scale(.94); } 37%, 100% { transform: none; } }
 @keyframes nptap { 0%, 14% { opacity: 0; transform: translate(26px, 24px); } 24% { opacity: .5; transform: none; } 30% { opacity: .75; transform: scale(.76); } 38%, 100% { opacity: 0; transform: scale(1.25); } }
 .bnmini :is(.np-wait, .np-tap), :root.calm :is(.np-wait, .np-tap) { opacity: 0; animation: none; } .bnmini .np-rise, :root.calm .np-rise { transform: translateY(-84px); } :root.calm .np-okay { animation: none; }
+/* the small picture of the clock: the slot says more than a field of one color */
+.bn[data-np="clockback"] .bnmini :is(.np-v1, .np-v3) { opacity: 0; animation: none; } .bn[data-np="clockback"] .bnmini .np-v2 { opacity: 1; animation: none; }
 @media (prefers-reduced-motion: reduce) { :is(.np-wait, .np-tap) { opacity: 0; animation: none; } .np-okay { animation: none; } }
 .newsver { white-space: nowrap; }
 @media (max-width: 359px) { .newsrows .bn { grid-template-columns: 58px minmax(0, 1fr) 12px; gap: 11px; } .bnmini { width: 58px; height: 46px; border-radius: 12px; } .newsrows .bn:nth-child(n+2)::before { left: 78px; } .newsrows .bn b { hyphens: auto; } }
