@@ -181,7 +181,7 @@ class Watcher(threading.Thread):
                 run.pop("old", None)
             elif run.get("old") == p:
                 p = 0
-            if st == "failed" and at:
+            if at and (st == "failed" or at[-1][1] - 5 <= p):        # a step back (H2C: 100, 99, 100): what was printed stays printed
                 p = max(p, at[-1][1])
             while at and at[-1][1] > p:
                 at.pop()

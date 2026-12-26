@@ -85,5 +85,17 @@ for what, seats, slots in (("one after the other", CHAIN, (S1, S2, S3)), ("back 
         got = [(r["spool_id"], round(r["grams"])) for r in watching.Watcher._shares([{"slot": slot, "spool_id": None, "grams": 100}], 100, seats)]
         ok(f"{what}: the printer names {slot}", got == [(a, 30), (b, 30), (c, 40)], got)
 
+# ------------------------------------------------------------ the H2C says 100, 99, 100 at the end: a weight from in between holds all of it
+p, w, s = start(CLOUD)
+step(p, w, gcode_state="RUNNING", mc_percent=67)
+step(p, w, gcode_state="RUNNING", mc_percent=100)
+clock.go(60)
+step(p, w, gcode_state="RUNNING", mc_percent=99)
+ok("one percent back: nothing is taken back", [x[1] for x in w._runs[p.pid]["at"]][-1] == 100 and 99 not in [x[1] for x in w._runs[p.pid]["at"]], w._runs[p.pid]["at"])
+step(p, w, gcode_state="RUNNING", mc_percent=100)
+step(p, w, gcode_state="FINISH", mc_percent=100)
+step(p, w, gcode_state="FINISH", mc_percent=100)
+ok("... booked once, told once", len(prints()) == 1 and spool(s)["remain_pct"] == 90 and sum(n[0].startswith("Print finished") for n in notes()) == 1, (prints(), notes()))
+
 watching.time = bambu.time = time
 done()
