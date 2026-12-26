@@ -361,6 +361,9 @@ is enough as a weight.
 - **Updates:** PixxelSpool shows new versions in the bell. **Home Assistant:** **Settings › Apps**. **Windows/Mac:**
   install the new download over the old one. **Docker:** `docker compose pull && docker compose up -d`. **Pi:** under
   **Options › About** (with backup and rollback) or `cd ~/pixxelspool && git pull && ./install.sh`.
+- **Back to an earlier version:** **Pi:** under **Options › About**. **Windows/Mac:** install the earlier download over the new
+  one. **Docker:** put its number as the tag into `docker-compose.yml`, e.g. `:1.4.1-beta.3` instead of `:beta`. **Home
+  Assistant:** restore the backup Home Assistant made before the update. Your data stays when you go from 1.5 back to 1.4.
 - **Backups:** PixxelSpool backs up before every update and every night at 3:30 (kept 30 days, adjustable). **Options › System › Backup**
   downloads everything as a ZIP (optionally encrypted) or restores one, also to move to a new device; **Network
   backup** uploads to an SMB share or FTP/FTPS server. Print archive, print pictures and paired readers are
