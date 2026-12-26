@@ -210,13 +210,17 @@ def batch_finish(payload: dict = Body({})):
 
 
 @router.post("/api/batch/discard")
-def batch_discard():
+def batch_discard(payload: dict = Body({})):
     """Discard the list stored last ("Discard the scans" in the preview): as if it was never scanned (see
-    logic.batch_discard). {"ok": false} when there is none (stored before this existed)."""
+    logic.batch_discard). tags: the tray uids of the list the page shows. {"ok": false} when there is none (stored before
+    this existed) or it is another one: a second device has stored its own list since."""
     with batch_lock:
         try:
             items = json.loads(BATCH_UNDO.read_text(encoding="utf-8"))
         except (OSError, ValueError):
+            return {"ok": False}
+        tags = (payload or {}).get("tags")
+        if isinstance(tags, list) and isinstance(items, list) and {str((x.get("spool") or {}).get("tray_uid")) for x in items} != {str(t) for t in tags}:
             return {"ok": False}
         db.backup("before-batch-discard", series=False)
         with db.session() as conn:
