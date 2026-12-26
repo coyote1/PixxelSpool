@@ -27,6 +27,9 @@ function langBack() {
   const [name, cat] = v.split(":"); if (!name || name === view || !document.getElementById(name)) return;
   showView(name); if (cat) { optCat = cat; drawOptNav(); filterOpts(); }
 }
+// somebody types here, or typed something that still stands there: the field may have been left for a look into another app
+const typedIn = new WeakSet(); addEventListener("input", (e) => { if (e.isTrusted && e.target.matches?.("input:not([type=checkbox], [type=radio], [type=range]), textarea")) typedIn.add(e.target); }, true);
+const typingHere = () => !!document.activeElement?.matches("input, textarea, select") || [...document.querySelectorAll("input, textarea")].some((x) => typedIn.has(x) && x.value && x.getClientRects().length);
 // changed on another device, or PixxelSpool was updated: this page follows as soon as nobody is in the middle of something here
 function followLang() {
   clearTimeout(followLang.t);
@@ -35,8 +38,8 @@ function followLang() {
   if (!to) try { sessionStorage.removeItem("langTried"); } catch (e) {}
   if (!to || followLang.off) return;
   try { if (sessionStorage.getItem("langTried") === to) { sessionStorage.removeItem("langTried"); followLang.off = true; return; } } catch (e) { return; }      // loaded for it already, and it is still another one: not again and again
-  const typing = document.activeElement?.matches("input, textarea, select");
-  if (typing || panel || pick || deliv || wiz.open || SORT.on || batch?.active || audit?.active || busyForAsk() || cabOpenEdits() || document.body.classList.contains("selecting")) { followLang.t = setTimeout(followLang, 3000); return; }
+  if (typingHere() || panel || strip.want && strip.phone() || pick || deliv || wiz.open || SORT.on || TIDY && TIDY_OPEN || batch?.active || audit?.active || queueUps.length || tmfCtl || view === "print" && (tmf || imgEl) || busyForAsk() || cabOpenEdits()
+    || document.querySelector(".swzoom, body > .pickmenu, .menu[data-on], #bell.open") || ["selecting", "arranging", "navopen"].some((c) => document.body.classList.contains(c))) { followLang.t = setTimeout(followLang, 3000); return; }
   try { sessionStorage.setItem("langTried", to); } catch (e) {}
   langReload();
 }
