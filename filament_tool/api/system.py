@@ -107,7 +107,8 @@ def _news_facts(since: str = "", got: str = "") -> dict:
     st = settings.load()
     prs = bambu.printers()
     has = {"printer": prs, "ha": live.ha is not None and live.ha.state.get("status") == "connected", "orders": st.get("orders"),
-           "reader": live.reader_state.get("kind") or [r for r in wireless_reader.entries() if r.get("kind") != "clock"], "control": st.get("lan_control")}
+           "reader": live.reader_state.get("kind") or [r for r in wireless_reader.entries() if r.get("kind") != "clock"], "control": st.get("lan_control"),
+           "counting": st["count_installs"] is not None}
     return {"version": __version__, "since": since, "first_version": st["first_version"], "prev_version": st["prev_version"],
             "setup_done": bool(st["setup_done"]), "today": date.today(), "seen": st["news_seen"], "device_seen": got[:2000].split(","),
             "host": host.KIND, "models": [bambu.model_name(p.get("serial") or "") for p in prs], "facts": {k for k, v in has.items() if v}}
@@ -135,6 +136,10 @@ def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = Fal
 
 @router.post("/api/news/seen")
 def news_seen(payload: dict = Body()):
+    """answer: true or false, for a message that can be refused."""
+    ask = next((n.get("ask") for n in news.NEWS if n["id"] == payload.get("id")), None)
+    if ask and isinstance(payload.get("answer"), bool):
+        settings.answer(ask, payload["answer"])
     settings.mark_news(str(payload.get("id") or ""), {n["id"] for n in news.NEWS})
     return {"ok": True}
 

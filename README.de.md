@@ -398,7 +398,8 @@ Von selbst geht PixxelSpool nur online, um auf GitHub nach neuen Versionen von P
 sehen (abschaltbar) und um Fehlertexte der Drucker von Bambu Lab zu laden. Push-Nachrichten und Fernzugriff nutzen das
 Internet, wenn du sie einschaltest. Damit bekannt ist, wie viele PixxelSpool nutzen, lädt jede Installation einmal pro
 Version eine winzige Datei von GitHub, und GitHub zählt die Downloads. Aus deinem Lager wird nichts gesendet,
-GitHub sieht wie bei jedem Download die IP-Adresse.
+GitHub sieht wie bei jedem Download die IP-Adresse. Abschalten kannst du es unter
+**Optionen › Über › Datenschutz**.
 
 <details>
 <summary><b>Wenn etwas nicht klappt</b></summary>

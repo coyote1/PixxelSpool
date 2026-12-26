@@ -31,6 +31,8 @@ An entry:
                 was printed. `lines` are its further paragraphs. It comes on its own before everything else, what's new
                 follows right after it (if there is nothing new to show, for example on a new installation, its button says
                 "Let's go"). Two greetings never follow each other: the second one waits for the next start
+    ask         the name of a setting that the message tells about: "Got it" makes it true, the second button (its label is `no`) false.
+                Closed with Esc it comes again at the next start
     button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
 
 Conditions, all optional, all have to be met:
@@ -50,7 +52,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Optional
 
-FACTS = ("printer", "ha", "orders", "reader", "control")     # api/system.py fills them in
+FACTS = ("printer", "ha", "orders", "reader", "control", "counting")     # api/system.py fills them in
 
 NEWS = [
     {"id": "year-2026", "version": "1.4.0-beta.1", "start": "2026-12-31", "end": "2027-01-04", "scene": "year", "year": 2026,
@@ -59,8 +61,10 @@ NEWS = [
      "lines": ["Have fun printing in the new year!"],
      "button": {"label": "Let's go"}},
     # everybody who set up PixxelSpool before this version: until then the assistant said that there are no statistics at all
-    {"id": "count-installs", "version": "1.5.0-beta.1", "who": "update", "title": "PixxelSpool now counts installations",
-     "text": "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing from your storage is sent. As with every download, GitHub sees the IP address. I only see the number."},
+    {"id": "count-installs", "version": "1.5.0-beta.1", "who": "update", "needs": ["!counting"], "ask": "count_installs", "no": "Don't count me",
+     "title": "PixxelSpool now counts installations",
+     "text": "I just want to know how many people use the project. So once per version PixxelSpool downloads a tiny file from GitHub, which counts the downloads. Nothing from your storage is sent. As with every download, GitHub sees the IP address. I only see the number.",
+     "lines": ["You don't want that? Say no here, or at any time under Options › About › Privacy."]},
     {"id": "1.5.0-beta.1", "version": "1.5.0-beta.1", "release": True,
      "text": "Watch, plan, save.", "support": True,
      "tiles": [
@@ -348,7 +352,7 @@ def find(nid: str, version: str, ver) -> Optional[dict]:
 
 def shown(n: dict, c: dict, ver) -> dict:
     """What the browser needs of it: without the conditions, and without tiles that do not fit this installation."""
-    out = {k: n[k] for k in ("id", "version", "release", "support", "title", "text", "lines", "scene", "button", "once") if n.get(k)}
+    out = {k: n[k] for k in ("id", "version", "release", "support", "title", "text", "lines", "scene", "button", "once", "ask", "no") if n.get(k)}
     since = ver(c["since"])         # none when the message is opened by hand: then with all tiles
     out["tiles"] = [{k: t[k] for k in ("icon", "pic", "title", "tag", "text", "more", "need", "go", "demo", "site", "maker", "size") if t.get(k)} for t in n.get("tiles") or []
                     if _needs(t, c) and not (t.get("below") and since and since >= ver(t["below"]))]

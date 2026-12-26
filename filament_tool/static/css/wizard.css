@@ -138,4 +138,5 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
 /* material above the color name (desktop / unfolded Duo only) */
 .slot .mat { margin-top: auto; font-size: 9px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 @media (max-width: 700px) { .slot .mat { display: none; } }
-
+.wizpoints.wizrows .wizcount b { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.wizpoints.wizrows .wizcount .tgl, .wizpoints.wizrows .wizcount .tgl span { font-size: inherit; }

@@ -435,6 +435,14 @@ async function newsWindow(r, seen, at = null) {
   const rank = (t) => ({ hero: 1, big: 2, tall: 2 })[t.size] || 3, order = [...n.tiles || []].sort((x, y) => rank(x) - rank(y)), BIG = Math.min(7, order.filter((t) => rank(t) < 3 && (NEWS_OWN[npKey(t)] || NEWS_PICS[npKey(t)])).length);
   const tiles = order;
   let v;
+  if (n.ask) {      // tells about something that can be refused; closed with Esc it comes again at the next start
+    v = await ask([n.text, ...(n.lines || [])].map((t) => `<p class="sub">${esc(L(t))}</p>`).join(""),
+      { block: true, noCancel: true, keep: true, none: null, title: L(n.title), ok: L("Got it"), extra: [{ label: L(n.no), value: "no" }] });
+    if (v !== true && v !== "no") return;
+    try { await api("api/news/seen", { method: "POST", body: { id: n.id, answer: v === true } }); } catch (e) { return toast(tr(e.message)); }
+    if (seen) setPref("seenVersion", r.version);
+    return refresh();
+  }
   if (!tiles.length && !n.release && !r.notes)      // a short note
     v = await ask(esc(L(n.text || "")), { ...opt, block: false, html: true, title: L(n.title || ""), extra: b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [] });
   else {

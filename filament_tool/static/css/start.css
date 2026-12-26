@@ -137,6 +137,7 @@
 #tools .foldbody > .sub:first-child { margin-top: 0; }
 #tools .foldbody > :is(.optcard, .optfaq, #usedbox) + *:not(.sub):not(:empty) { margin-top: 12px; }
 #tools .foldbody > .optcard + .sub { margin: 8px 4px 0; }
+#tools #privtool .optcard ~ .sub { margin: 8px 4px 0; }
 .spoolstep { align-items: center; } #tools .spoolstep button.small { width: 36px; min-width: 0; height: 36px; padding: 0; font-size: 18px; }
 .optfaq { margin-top: 12px; padding: 0 14px; border-radius: 14px; background: var(--lg-strong); box-shadow: inset 0 0 0 1px var(--lg-edge); } .optfaq summary { padding: 13px 0; font-weight: 400; } .optfaq[open] { padding-bottom: 12px; }
 .optfaq p { margin: 0 0 6px; font-size: 13px; color: var(--quiet); } .optfaq code { overflow-wrap: anywhere; }

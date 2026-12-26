@@ -386,7 +386,7 @@ be turned off) and to load printer error texts from Bambu Lab. Push messages and
 them on. So that it is known how many
 people use PixxelSpool, every installation downloads a tiny file from GitHub once per version, and GitHub counts the
 downloads. Nothing from your storage is sent, and as with every
-download GitHub sees the IP address.
+download GitHub sees the IP address. You can switch it off under **Options › About › Privacy**.
 
 <details>
 <summary><b>Troubleshooting</b></summary>
