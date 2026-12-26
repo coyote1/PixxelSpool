@@ -246,6 +246,8 @@ def starting(pid: str) -> bool:
         unsure = none and bool(sp.get("lost")) and (not jb["task"] or jb["task"].startswith("local:"))
         # it was switched off meanwhile (or the power was gone): it stands idle now and does not know of any print
         unsure |= bool(t) and bool(sp.get("lost")) and jb["state"] != sp["state"] and jb["state"] not in bambu.BUSY + ("finish", "failed")
+        if sp.get("lost") and not none and not unsure and jb["state"] == "finish":
+            sent_entry.pop(pid, None)       # printed without having been seen: when the next print there fails, this copy does not come back
         from .. import planned
         planned.answered(pid, None if unsure else not none)
         if none and not unsure:
