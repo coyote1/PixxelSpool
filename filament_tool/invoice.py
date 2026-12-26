@@ -368,7 +368,7 @@ def read(data: bytes) -> dict:
 # --- an invoice in another currency than the one of the settings -----------------------------------------------------
 
 _SIGNS = {"EUR": "€", "EURO": "€", "USD": "$", "CAD": "$", "AUD": "$", "NZD": "$", "SGD": "$", "HKD": "$", "GBP": "£", "FR": "CHF", "SFR": "CHF"}
-MOST = 1e7
+MOST = 1e10          # an order in rupiah or dong comes to tens of millions
 
 
 def foreign(inv: dict, currency: str) -> Optional[dict]:

@@ -294,8 +294,8 @@ def _clean_shop_list(raw: list) -> list:
     return clean[:300]
 
 
-def _number(v, whole: bool = False, lo: float = -1e7, hi: float = 1e7):
-    """v when it is a usable number, else None."""
+def _number(v, whole: bool = False, lo: float = -1e10, hi: float = 1e10):
+    """v when it is a usable number, else None. An order in rupiah or dong comes to tens of millions (most)."""
     if not isinstance(v, (int, float)) or isinstance(v, bool) or not lo <= v <= hi:
         return None
     return int(v) if whole else v
@@ -320,7 +320,7 @@ def _clean_order(o: dict) -> dict:
                     it[n] = None
             rows.append(it)
         o[k] = rows
-    for k in ("invoice", "parcel"):
+    for k in ("invoice", "parcel", "exchange"):
         if k in o and not isinstance(o[k], dict):
             o.pop(k)
     if "parcels" in o:

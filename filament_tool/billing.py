@@ -134,7 +134,7 @@ def _earned(inv: dict, total: float, shipping: float) -> dict:
 def exchange_of(o: dict) -> Optional[dict]:
     """{currency, amount, rate} of an order whose invoice was in another currency."""
     x = o.get("invoice").get("exchange") if isinstance(o.get("invoice"), dict) else None
-    ok = isinstance(x, dict) and all(isinstance(x.get(k), (int, float)) and 0 < x[k] < 1e7 for k in ("amount", "rate"))
+    ok = isinstance(x, dict) and all(isinstance(x.get(k), (int, float)) and 0 < x[k] < 1e10 for k in ("amount", "rate"))
     return {"currency": str(x.get("currency") or "")[:4], "amount": x["amount"], "rate": x["rate"]} if ok else None
 
 
