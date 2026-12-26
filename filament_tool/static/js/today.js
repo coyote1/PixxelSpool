@@ -58,7 +58,7 @@ function drawToday() {
     ...humid,
     on("air") && rbad.length && ["room", "warn", esc(L("{0}: air the room", roomText(room, rbad)))],
     on("room") && !(on("air") && rbad.length) && Object.keys(room).length > 2 && ["room", "air", esc(L("Room: {0}", roomText(room)))],
-    ...jobs.map((j) => ["printer", "print", j.remaining_min != null ? L("Print running · {0} left", fmtMin(j.remaining_min)) : L("Print running")]),
+    ...jobs.map((j) => ["printer", "print", j.remaining_min ? L("Print running · {0} left", fmtMin(j.remaining_min)) : L("Print running")]),
     fit && ["printer", "warn", Lp(fit, "{0} spool does not suit the nozzle or the printer", "{0} spools do not suit the nozzle or the printer")],
     msgs && ["printer", "warn", Lp(msgs, "{0} printer message", "{0} printer messages")],
     on("gone") && gone && ["gone", "low", Lp(gone, "{0} spool is empty according to the AMS", "{0} spools are empty according to the AMS")],

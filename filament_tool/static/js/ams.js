@@ -51,7 +51,7 @@ function drawJob() {
   const shown = jobs.filter((j) => j.active || j.rows.some(isBad));
   if (!shown.length) { el.hidden = true; jp.classList.remove("warn"); idle(L("No print right now"), L("There was enough filament for the last print.")); lastJobAlert = ""; return; }
   const block = (j) => {
-    const rest = j.remaining_min != null && j.active ? " · " + L("{0} left", fmtMin(j.remaining_min)) : "";
+    const rest = j.remaining_min && j.active ? " · " + L("{0} left", fmtMin(j.remaining_min)) : "";
     const layer = j.active && j.layers ? " · " + L("Layer {0}/{1}", Math.round(j.layer || 0), Math.round(j.layers)) : "";
     const who = j.printer_name ? `${esc(j.printer_name)}: ` : "";
     const nm = j.name ? `<span class="jobname" role="button" tabindex="0" data-file="${esc(j.file || "")}" data-project="${esc(j.project || "")}" title="${esc(L("Tap to rename"))}">${esc(j.name)}</span>` : L("Print running");
