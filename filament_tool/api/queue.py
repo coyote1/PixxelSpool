@@ -141,7 +141,7 @@ def queue_change(qid: int, payload: dict = Body()):
     prs, marks, busy, said = _queue_printers(), {}, set(), None
     for pid in list(printers):
         m = planned.mark(pid)
-        if planned.free(pid):
+        if planned.free(pid) and not planned.module(pid):       # with the module on, its mat may lie there: no yes counts
             marks[pid] = m
         elif planned.busy(pid):
             busy.add(pid)
