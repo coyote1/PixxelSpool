@@ -162,9 +162,7 @@ async function loadUsedUp() {
       <div>${g.map((s) => `<button type="button" class="usedrow" data-used="${s.id}">${sw(s)}<span>${title(s)}<small class="ohint">${esc(s.bambu_no ?? s.brand ?? "")}${when(s) ? " · " + L("empty since {0}", esc(fmtDay(when(s)))) : ""}</small></span>${CHEV}</button>`).join("")}</div></details>`).join("")
       || `<p class="sub crnote">${L("No matches")}</p>`;
     if (!q) $("#usedcard").querySelectorAll("[data-ug]").forEach((d) => d.addEventListener("toggle", () => usedOpen.set(d.dataset.ug, d.open)));
-    $("#usedcard").querySelectorAll("[data-used]").forEach((b) => (b.onclick = async () => {
-      try { showSpool(await api(`api/spools/${b.dataset.used}`)); } catch (e) { toast(e.message); }
-    }));
+    $("#usedcard").querySelectorAll("[data-used]").forEach((b) => (b.onclick = () => openSpool(b.dataset.used)));
   };
   draw();
   if ($("#usedq")) $("#usedq").oninput = (e) => { usedQ = e.target.value; draw(); }; else usedQ = "";

@@ -325,9 +325,12 @@ function askColorClash(sp, c, slotId) {
 const onceAtATime = (f) => { let on = false; return async (...a) => { if (on) return; on = true; try { return await f(...a); } finally { on = false; } }; };
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
-    body: opts.body ? JSON.stringify(opts.body) : undefined }).catch((e) => { throw e.name === "AbortError" ? e : new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")); });
+    body: opts.body ? JSON.stringify(opts.body) : undefined }).catch((e) => { throw e.name === "AbortError" ? e : Object.assign(new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")), { api: true }); });
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }   // signed out: stop here, the page reloads after sign-in
-  if (!res.ok) throw Object.assign(new Error(tr(data.error || data.detail || res.statusText)), { code: data.code });
+  if (!res.ok) throw Object.assign(new Error(tr(data.error || data.detail || res.statusText)), { code: data.code, api: true });
   return data;
 }
+// a tap whose request failed and that says nothing itself: the reason, or it would look as if the tap was not noticed.
+// Only right after a tap: what the page asks by itself stays quiet, the status says that the server is away
+addEventListener("unhandledrejection", (e) => { if (e.reason?.api && navigator.userActivation?.isActive) toast(tr(e.reason.message)); });

@@ -273,7 +273,7 @@ function drawPrinter() {
   }));
   // the tiles of a folded card open it, like its head
   el.querySelectorAll(".pminitiles, .pminislim, .pdots").forEach((t) => (t.onclick = () => t.closest(".pcard")?.querySelector(".phead.fold")?.click()));
-  el.querySelectorAll(".pcheck li[data-spool]").forEach((li) => (li.onclick = async () => showSpool(await api(`api/spools/${li.dataset.spool}`))));
+  el.querySelectorAll(".pcheck li[data-spool]").forEach((li) => (li.onclick = () => openSpool(li.dataset.spool)));
   // the × on a finished or failed print: hidden until the next print starts (the server remembers it)
   el.querySelectorAll("[data-jobhide]").forEach((b) => (b.onclick = async (e) => {
     e.stopPropagation(); b.disabled = true;

@@ -169,7 +169,7 @@ function bindBell(body) {
     if (!k) return;
     if (k === "url") { window.open(v, "_blank", "noopener"); return; }
     $("#bell").classList.remove("open");
-    if (k === "spool") { showView("storage"); try { showSpool(await api(`api/spools/${v}`)); } catch (e) { toast(e.message); } }
+    if (k === "spool") { showView("storage"); await openSpool(v); }
     openLink(k, v);
   });
 }

@@ -481,7 +481,15 @@ async function spoolAction(s, act, sure = false) {
     showSpool(res); toast(act === "take" ? T("taken") : act === "dried" ? L("Marked as dried") : T("putBack"));
   } catch (e) { toast(e.message); }
 }
-function showSpool(spool, tag = null, msg = "", note = "") { panel = { kind: "spool", spool, tag, msg, note }; render(); revealPanel(); }
+// a tap on a spool, wherever it is listed. On a slow line the answers can overtake each other: the last tap counts, and none
+// opens over a scan or another page that came meanwhile
+let spoolAsked = 0;
+async function openSpool(id) {
+  const no = ++spoolAsked, on = view;
+  try { const s = await api(`api/spools/${id}`); if (no === spoolAsked && view === on) showSpool(s); }
+  catch (e) { if (no === spoolAsked) toast(tr(e.message)); }
+}
+function showSpool(spool, tag = null, msg = "", note = "") { spoolAsked++; panel = { kind: "spool", spool, tag, msg, note }; render(); revealPanel(); }
 // the spool info sits at the top of the left column: bring it into view when the column was scrolled down
 // (Mac: the column scrolls on its own; touch with two columns: it moves with the page)
 function revealPanel() {

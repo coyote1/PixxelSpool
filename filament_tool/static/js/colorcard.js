@@ -44,7 +44,7 @@ async function catSheetAct(b) {
   try {
     if (a === "lineinfo") return openLineInfo(p.line);
     if (a === "stick") return openStickers("color", p.id, p);
-    if (a === "show") { const id = +b.dataset.id; closeCatSheet(); showView("storage"); return showSpool(await api(`api/spools/${id}`)); }
+    if (a === "show") { const id = +b.dataset.id; closeCatSheet(); showView("storage"); return openSpool(id); }
     if (a === "min+" || a === "min-") {
       const n = Math.max(0, Math.min(99, wantOf(p) + (a === "min+" ? 1 : -1)));
       insights = await api("api/minstock", { method: "POST", body: { product_id: p.id, n } }); await refresh();
