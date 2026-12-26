@@ -1,5 +1,5 @@
-"""Two printers: what one of them reports cannot be drawn. The card of the other one stays, its own says so, and its prints are
-still booked (that does not depend on the card)."""
+"""Two printers: what one of them reports cannot be drawn. The card of the other one stays, its own says so.
+(Booking does not go by the card, that is not tested here.)"""
 import copy
 from helper import Client, begin, done, ok
 from printer_reports import SERIAL, a1
