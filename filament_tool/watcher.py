@@ -796,8 +796,9 @@ class Watcher(threading.Thread):
                     continue
                 # switched to this slot during the print, and the printer now names this one: it began in the other
                 for _ in range(len(clean)):
-                    was = None if any("out" in s for s in clean.get(slot) or []) and slot == r.get("slot") else next(
-                        (n for n, segs in clean.items() if n not in used and n != slot and any(s.get("to") == slot for s in segs)), None)
+                    empty = min((s["out"] for s in clean.get(slot) or [] if "out" in s), default=101)      # this one itself: only a switch before that
+                    was = next((n for n, segs in clean.items() if n not in used and n != slot
+                                and any(s.get("to") == slot and s.get("out", 0) < empty for s in segs)), None)
                     if not was:
                         break
                     slot = was

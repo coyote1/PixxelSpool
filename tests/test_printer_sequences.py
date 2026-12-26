@@ -74,5 +74,16 @@ for what, after, far, want in (("the same print", A1, 60, [1, 0]), ("it is over"
     step(p, w, gcode_state="PREPARE", mc_percent=0, **{**A1, "subtask_id": "9", "task_id": "9"})
     ok("... and not for the next print", not bambu.job(p.snapshot())["mapping"], bambu.job(p.snapshot())["mapping"])
 
+# ------------------------------------------------------------ two spools run out in one print, and after a restart the printer names the slot it is at now
+clear()
+a, b, c = (new_spool(remain_pct=100) for _ in range(3))
+seg = lambda s, since, **k: {"spool_id": s, "from": since, "at": "2026-01-01 00:00:00", **k}
+CHAIN = {S1: [seg(a, 0, out=30, to=S2)], S2: [seg(b, 0, out=60, to=S3)], S3: [seg(c, 0)]}
+RING = {S1: [seg(a, 0, out=30, to=S2), seg(c, 40)], S2: [seg(b, 0, out=60, to=S1)]}
+for what, seats, slots in (("one after the other", CHAIN, (S1, S2, S3)), ("back to the first slot, refilled", RING, (S1, S2))):
+    for slot in slots:
+        got = [(r["spool_id"], round(r["grams"])) for r in watching.Watcher._shares([{"slot": slot, "spool_id": None, "grams": 100}], 100, seats)]
+        ok(f"{what}: the printer names {slot}", got == [(a, 30), (b, 30), (c, 40)], got)
+
 watching.time = bambu.time = time
 done()
