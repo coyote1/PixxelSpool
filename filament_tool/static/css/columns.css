@@ -75,6 +75,7 @@ details.serial code { display: block; margin-top: 4px; overflow-wrap: anywhere; 
 /* compact/detail switch: phones only */
 .cabhead { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
 .cabhead h2 { margin-right: auto; }
+@media (min-width: 701px) { .cabhead { margin-block: 22px 10px; } .cabhead h2 { margin-block: 0; } }      /* name and buttons on one line */
 .seg { display: none; }
 .seg button { min-height: 28px; padding: 3px 10px; font-size: 13px; border-radius: 0; }
 .seg button:first-child { border-radius: 8px 0 0 8px; }
