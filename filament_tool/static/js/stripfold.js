@@ -140,8 +140,7 @@
       return;
     }
     const on0 = body.classList.contains("sheet"), at = [scrollX, scrollY], quick = calmOn() || on0 === !!panel, pn = $("#panel");
-    const was = quick ? [] : pageFlow.take(), top = pageFlow.anchor(was), pill = X.folded() ? rect(back) : null, blob = X.shown && !el.card.hidden ? rect(el.cardbg) : null, pn0 = rect(pn), sw0 = on0 && !quick ? one(".swatch", pn) : null;
-    const from0 = sw0 && rect(sw0), color = sw0 ? getComputedStyle(sw0).background : "", tap = quick ? null : X.tapped(), tapAt = tap && rect(one(".scv", tap) || tap);
+    const was = quick ? [] : pageFlow.take(), top = pageFlow.anchor(was), pill = X.folded() ? rect(back) : null, blob = X.shown && !el.card.hidden ? rect(el.cardbg) : null, pn0 = rect(pn);
     const copy = quick ? null : on0 ? stillCopy(pn) : X.unfolded() ? stillCopy(side) : null, at0 = copy && rect(side), top0 = side.scrollTop, strip0 = quick || blob && !pill ? [] : pill ? allOfStrip() : on0 ? [] : [...still([one(".srcap", rail)], true), ...icons()];
     paintPanel(); if (on0 === !!panel) return;
     start(); X.draw(); syncCam(); if (quick) return;
@@ -149,19 +148,12 @@
       const p = panel; panel = null; start(); paintPanel(); panel = p; body.classList.remove("sidemove"); X.draw(); syncCam(); fitCabs(); side.scrollTop = top0; scrollTo({ left: at[0], top: at[1], behavior: "instant" });
     }));
     pageFlow.play(was, top);
-    // it lifts off the tile (whose words stay in sight for a moment) and is the swatch of the card once it has arrived
-    const line = { duration: S.fly.duration, easing: "linear" }, travel = (a, b, bg, r0, r1, end) => {
-      if (!a?.width || !b?.width) return; const d = document.createElement("div"); d.style.background = bg; d.style.opacity = 0; fx.append(d);
-      run(d, [{ ...box(a, ORIGIN, r0) }, { ...box(b, ORIGIN, r1) }], S.fly, { fill: "both" }); run(d, [{ opacity: end ? 0 : 1 }, { opacity: 1, offset: .12 }, { opacity: 1, offset: .7 }, { opacity: end }], line);
-    };
     if (panel) {
       const P = rect(pn), a = blob || pill;
       if (copy) {      // the open column fades out under the card
         copy.classList.add("ghost"); one("#strip", copy)?.remove(); Object.assign(copy.style, { left: px(at0.left), top: px(at0.top), width: px(at0.width), height: px(at0.height) });
         fx.append(copy); copy.scrollTop = top0; run(copy, [{ opacity: 1 }, { opacity: 0 }], ease(170), { fill: "both" });
       }
-      const sw = one(".swatch", pn);
-      if (sw && tapAt) { const r = rect(sw); travel(tapAt, r, getComputedStyle(sw).background, 14, r.width / 2, 1); run(sw, [{ opacity: 0 }, { opacity: 0 }], line); }
       if (!a) { gone(strip0, 170); return void run(pn, [{ opacity: 0 }, { opacity: 1 }], ease(200)); }
       const narrow = { left: P.left, top: P.top, right: P.left + 60, bottom: P.bottom }; glass(a, P, S.page, [1, 0]); gone(strip0, 120);
       run(pn, [{ clipPath: inset(narrow, P, 26), opacity: 0 }, { opacity: 1, offset: .3 }, { clipPath: whole(P), opacity: 1 }], S.page);
@@ -172,7 +164,7 @@
       run(w, [{ opacity: 1, filter: "blur(0px)" }, { opacity: 0, filter: "blur(5px)" }], ease(150), { fill: "both" });
     }
     if (!panel && X.folded()) {
-      appear(all(":scope > *", el.list), 70, 16, 6); if (from0 && tapAt) travel(from0, tapAt, color, from0.width / 2, 14, 0);
+      appear(all(":scope > *", el.list), 70, 16, 6);
     } else if (!panel) appear(all(":scope > *", side).filter((x) => x.getClientRects().length), 0, 16, 8);
   };
   // phones: the card goes back into the reader's button, then the panel is empty (render waits for _leave as in the column)

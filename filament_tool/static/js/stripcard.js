@@ -31,9 +31,8 @@
     if (leaving) { const f = leaving; leaving = null; f(); }
     else if (X.phone() && X.shown === SR_SPOOL && panel) { panel = null; $("#panel")._card = false; paintPanel(); highlight(null); }
   };
-  let tapped = null, tapAt = 0, before = null;      // the slot a spool is opened from: its color travels. before: the card that was open when the tap came
-  addEventListener("click", (e) => { before = X.want; const t = e.target.closest?.(".slot, .scslot"); if (t) { tapped = t; tapAt = performance.now(); } }, true);
-  X.tapped = () => { const t = tapped; tapped = null; return t?.isConnected && performance.now() - tapAt < 4000 ? t : null; };
+  let before = null;      // the card that was open when the tap came
+  addEventListener("click", () => { before = X.want; }, true);
 
   // full: all details. fill: draws what the card borrows (the spool). Turned back halfway it goes on from where it is
   // the column still moves: its flying copies go at once, else they would stay on the page
@@ -44,7 +43,6 @@
     const me = ++X.turn, was = X.shown, r0 = was && !el.card.hidden ? rect(el.cardbg) : null, again = was === id && X.full === full, grown = was === id && !again;
     const old = r0 && !again && !calmOn() && !X.sliding ? stillCopy(el.inner) : null, oldAt = r0 && rect(el.card), scrolled = [el.host.scrollTop, one(".scmid", el.parts)?.scrollTop || 0], pulledBy = pull;
     const mid = was === id && r0 ? { ring: rect(one(".srring", el.parts)), head: headOf().map(rect), slots: slotsOf(el.parts) } : null;
-    const from = X.tapped(), tap = from && el.card.contains(from) ? rect(one(".scv", from)) : null;
     stopAll(); pulled(0); if (was !== id) dropSpool(); else leaving = null;
     X.want = X.shown = X.last = id; X.full = full; el.card.hidden = false; el.card.classList.toggle("tall", full);
     body.classList.add("cardopen", "cardup"); body.classList.toggle("cardfull", full && id[0] !== "~");
@@ -84,8 +82,6 @@
     // ring and colors come from the button, the slots fill up on arrival
     const src = mid?.slots || slotsOf(b), ring = rect(one(".srring", b)), icon = rect(one("svg", b)), dot = ring && { left: ring.left + ring.width / 2 - 3, top: ring.bottom - 6, width: 6, height: 6 };
     fly(one(".srring", el.parts), mid?.ring || ring, S.fly); fly(one(".scbig", el.parts), icon, S.fly);
-    const sw = id === SR_SPOOL && !again && one("#panel .swatch", el.host);
-    if (sw) fly(sw, tap?.width ? tap : { left: icon.left + icon.width / 2 - 5, top: icon.top + icon.height / 2 - 5, width: 10, height: 10 }, motion.C.soft);      // without swinging past its place: the edge of what scrolls would cut it off
     all(".scv", el.parts).forEach((v, k, l) => {
       const i = k * motion.steps(l.length, 26, 210) / 26;
       fly(v, src.get(v.dataset.tray)?.width ? src.get(v.dataset.tray) : dot, S.fly, { delay: again ? 0 : 20 + i * 26 });
@@ -101,26 +97,21 @@
     if (!X.shown) return gone?.();
     landing?.(); settle();
     const me = ++X.turn, id = X.shown, pulledBy = pull, at = rect(el.cardbg), ringAt = rect(one(".srring", el.parts)), bigAt = rect(one(".scbig", el.parts)), slotsAt = slotsOf(el.parts);
-    const sw = id === SR_SPOOL && one("#panel .swatch", el.host), swAt = sw && rect(sw);
     X.want = null; leaving = gone; stopAll(); pulled(0); body.classList.remove("cardup"); X.draw();
     const b = X.button(id), to = rect(b), R = rect(el.card);
     if (!to?.width || calmOn()) { X.hide(); return dropSpool(); }
     const both = { fill: "both" }, icon = rect(one("svg", b)), ring = rect(one(".srring", b)), slots = slotsOf(b);
     run(el.cardbg, [{ ...box(at, R, 28), opacity: 1 }, { opacity: 1, offset: .93 }, { ...box(to, R, X.phone() ? 23 : 24), opacity: 0 }], S.close, both);
     run(el.inner, [{ clipPath: cut(at, R, 28) }, { clipPath: cut(to, R, 24) }], S.close, both); flight(me, false);
-    // everything that is only read fades out first, of a spool everything but its color
-    const around = (x) => (x.contains(sw) ? all("*", x).filter((y) => y !== sw && !y.contains(sw) && !sw.contains(y)) : [x]), moved = pulledBy ? { translate: `0px ${px(pulledBy)}` } : {};
-    const fading = [...(sw ? [one(".scx", el.parts), ...all("#panel > *", el.host).flatMap(around)] : texts()), ...all(".scv em, .scplus", el.parts)].filter(Boolean);
+    // everything that is only read fades out first, a spool as a whole
+    const moved = pulledBy ? { translate: `0px ${px(pulledBy)}` } : {};
+    const fading = [...(id === SR_SPOOL ? [one(".scx", el.parts), ...all("#panel > *", el.host)] : texts()), ...all(".scv em, .scplus", el.parts)].filter(Boolean);
     fading.forEach((e) => run(e, [{ opacity: getComputedStyle(e).opacity, ...moved }, { opacity: 0, ...moved }], ease(110), both));
     // the rest travels from where it is to its place in the button
     const back = (e, now, there, delay = 0) => {
       const r = rect(e); if (!r?.width || !now?.width || !there?.width) return;
       run(e, [{ transform: motion.shift(r, now) }, { transform: motion.shift(r, there) }], S.close, { delay, fill: "both" });
     };
-    if (sw && icon) {
-      back(sw, swAt, { left: icon.left + icon.width / 2 - 4.5, top: icon.top + icon.height / 2 - 4.5, width: 9, height: 9 * swAt.height / swAt.width });
-      run(one("svg", b), [{ transform: "scale(1)" }, { transform: "scale(1.22)" }, { transform: "scale(1)" }], S.nudge, { delay: S.close.duration * .62 });
-    }
     back(one(".srring", el.parts), ringAt, ring); back(one(".scbig", el.parts), bigAt, icon);
     const bars = all(".scv", el.parts);
     const each = motion.steps(bars.length, 10, 80);
