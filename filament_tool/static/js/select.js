@@ -74,7 +74,9 @@ document.addEventListener("click", (e) => { if (!e.target.closest("#storage .sel
   selMode = !selMode; if (!selMode) sel.clear(); pick = null; markPick(); markSel(); });
 // a slot is marked: the others are dimmed (option). A class instead of :has(.slot.hl): that made every change on the page restyle all tiles
 const hasHl = () => $("#storage").classList.toggle("hashl", !!document.querySelector("#storage .slot.hl"));
+let hlRun = 0;
 function highlight(slotId, scroll = true, spoolId = null) {
+  if (scroll) hlRun++;
   document.querySelectorAll(".hl").forEach((e) => e.classList.remove("hl")); hasHl();
   if (!slotId && spoolId == null) return;
   // #177: the slot is in a row the grid does not show right now: show both rows
@@ -88,6 +90,8 @@ function highlight(slotId, scroll = true, spoolId = null) {
   // a tile already in view stays where it is (tapping one did not move the page each time); the card on a phone covers the
   // lower part, there the tile goes right below the header, above the card
   if (!el) return; el.classList.add("hl"); hasHl(); if (!scroll || view !== "storage") return;
+  // a place was just picked: the hint above the slots is about to go and everything moves up, so look once it is gone
+  if ($("#pickhint").classList.contains("fadeout")) { const n = hlRun; setTimeout(() => { if (n === hlRun) highlight(slotId, true, spoolId); }, 300); return; }
   const r = el.getBoundingClientRect(), head = parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--headh")) || 64;
   if (sheetMode()) { const card = strip.el.card.hidden ? innerHeight * .3 : strip.el.card.offsetTop; if (r.top < head || r.bottom > card) scrollBy({ top: r.top - head - Math.max(8, (card - head - r.height) / 2), behavior: "smooth" }); }
   else if (r.top < head || r.bottom > innerHeight - 8) el.scrollIntoView({ behavior: "smooth", block: "center" });

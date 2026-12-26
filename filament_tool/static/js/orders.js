@@ -751,7 +751,16 @@ function ordSection(ordered, goods = []) {
     `<div class="foldbody">${groups.map(fold).join("")}${goods.map((o) => goodsBox(o, isOn(o.id))).join("")}${groups.some((g) => nArr(g.items)) ? `<p class="sub ordnote">${L("Spools that came in stay here with a tick until the whole order is in.")}</p>` : ""}</div>`;
 }
 // #59: live updates (printer, scale) redraw often; replacing unchanged content would swallow clicks (Shop link)
-function setHtml(el, html) { if (el._html !== html) { el._html = html; el.innerHTML = html; } }
+// The new content goes in before the old one leaves. With innerHTML Safari lays the page out in between (at an svg with a
+// viewBox, at a focused button inside): the element is empty then, the page shorter, and it jumped up, at the queue every minute
+function setHtml(el, html) {
+  if (el._html === html) return;
+  el._html = html;
+  if (!(el instanceof HTMLElement)) { el.innerHTML = html; return; }      // inside an svg
+  const t = document.createElement("template"), old = [...el.childNodes]; t.innerHTML = html;
+  el.append(t.content); if (el.contains(document.activeElement)) el.offsetHeight;      // measured: the new content counts from now on
+  old.forEach((n) => n.remove());
+}
 // the same for a large part where only little differs (the storage): what stays the same keeps its elements, only the rest
 // is changed. Building all tiles anew with every update cost time, and Safari never let go of tiles that move with the
 // scroll position (slotflow in style.css): about 3 MB each time, several times a minute during a print

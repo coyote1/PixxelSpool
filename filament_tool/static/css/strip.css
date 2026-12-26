@@ -107,7 +107,9 @@ html:has(body.sidemove), body.sidemove { overflow-x: clip; }
   #stripbar.crowd .srreader { position: sticky; right: 0; background: var(--card); box-shadow: 0 0 10px 6px var(--card); }
   body.tabmin #stripbar { left: 82px; right: 82px; bottom: var(--low); height: 62px; }
   body.tabmin #stripbar:not(.solo) .srtext { max-width: 0; margin-left: 0; opacity: 0; } body.tabmin #stripbar:not(.solo) .srprinter { justify-content: center; } body.tabmin #stripbar.solo .srdots { display: none; }
-  body:is(.navopen, .selecting, .arranging, .picking, .delivwait, .wizopen, .locked) #stripbar { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(16px) scale(.96); }
+  /* a field of the page has the keyboard: Safari lifts the bars above it, there they covered the little that is left of the page (winKeys in js/dialogs.js) */
+  :root body.keysup { --floor: 76px; } body.keysup :is(#tabbar, #stripfloor) { visibility: hidden; opacity: 0; } body.keysup::after { display: none; }
+  body:is(.navopen, .selecting, .arranging, .picking, .delivwait, .wizopen, .locked, .keysup) #stripbar { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(16px) scale(.96); }
   /* the page fades out below the two bars, no text shines through between them */
   body::after { content: ""; position: fixed; z-index: 23; left: 0; right: 0; bottom: 0; height: calc(var(--bar) + 84px); pointer-events: none; transition: height var(--spring-fly);
     background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 88%, transparent) 88px, var(--bg) 140px); }
