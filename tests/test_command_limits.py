@@ -36,4 +36,17 @@ t.fresh = True
 control.start_pending["p1"] = {"at": time.time(), "state": "idle", "task": ""}
 ok("a print was just sent", said(control.printer_reread, entity="bambu:1") != "" and len(sent) == 1, sent)
 
+# ------------------------------------------------------------ the plug, right after a print was sent
+settings.save({"plugs": {"p1": "switch.p1"}})
+switched = []
+homeassistant.switch = lambda ent, on: switched.append(on)
+ok("plug: asks first, a print was just sent", said(control.printer_plug, on=False) == "The printer is printing" and not switched, switched)
+control.start_pending.clear()
+printfiles.reprinting.add("p1")
+ok("plug: asks first, a print is being sent", said(control.printer_plug, on=False) == "The printer is printing" and not switched, switched)
+ok("plug: on needs no question", said(control.printer_plug, on=True) == "" and switched == [True], switched)
+ok("plug: off after a yes", said(control.printer_plug, on=False, force=True) == "" and switched == [True, False], switched)
+printfiles.reprinting.clear()
+ok("plug: off while it stands idle", said(control.printer_plug, on=False) == "" and switched == [True, False, False], switched)
+
 done()
