@@ -105,6 +105,8 @@ EXTRA = [
     "All {0} put back", "Confirmed. Starts at {1}: {0}", "In the AMS again: {0}", "Put back already: {0}",
     "This message is out of date. Please look in PixxelSpool.", "Planned for {1}: {0}. Is the build plate empty?",
     # planned.py: a print with a set time
+    "Planned print waits: {0}. Take the module off the toolhead first.", "Planned for {1}: {0}. Take the module off the toolhead first.",
+    "Planned print waits: {0}. Is the build plate empty? It starts as soon as you confirm.",
     "Planned print started: {0}", "Planned print not started: {0}. {1}", "The build plate was not confirmed as empty after the last print",
     "The loaded filament does not match the print file", "PixxelSpool was not running at that time",
     "The option “Reset password” is still on in Home Assistant. Please switch it off under Settings › Apps › PixxelSpool › Configuration.",

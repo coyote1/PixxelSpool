@@ -22,7 +22,8 @@ def _queue_printers() -> list:
         out.append({"id": pid, "name": bambu.name_of(pid), "model": bambu.model_name(cfg.get("serial") or ""), "nozzles": noz,
                     "online": bool(t and t.state.get("status") == "connected"), "state": jb.get("state") or "",
                     "left_min": jb.get("remaining_min") or 0, "job": jb.get("name") or "",
-                    "pending": control.starting(pid) or pid in printfiles.reprinting, "known": bool(t and bambu.startable(t))})
+                    "pending": control.starting(pid) or pid in printfiles.reprinting, "known": bool(t and bambu.startable(t)),
+                    "module": bambu.module_there(t)})
     return out
 
 
@@ -52,6 +53,7 @@ def view() -> dict:
         elif e["start_at"] and info["printer_now"]:       # planned: what stands in its way as things are now
             pr = next(x for x in prs if x["id"] == info["printer_now"])
             info["occupied"] = pr["state"] in bambu.BUSY or pr["pending"]
+            info["waits"], info["module"] = planned.waits(e), pr["module"]
             info["clear"] = e["clear"] is not None and not info["occupied"] and planned.mark(pr["id"]) == e["clear"]
             info["mismatch"] = bool(p) and p["code"] in ("color", "side")
             if e["dry_h"]:
@@ -72,7 +74,8 @@ def view() -> dict:
                     "filaments": plate.get("filaments") or []})
     return {"entries": out, "printers": [{"id": p["id"], "name": p["name"], "model": p["model"], "nozzles": p.get("nozzles") or [], "online": p["online"], "said_empty": planned.said_empty(p["id"]),
                                           "state": p["state"], "job": p["job"], **pl["printers"][p["id"]],
-                                          "sending": printfiles.sending_q.get(p["id"]), "starting": p["id"] not in printfiles.sending_q and p["pending"]} for p in prs]}
+                                          "sending": printfiles.sending_q.get(p["id"]), "starting": p["id"] not in printfiles.sending_q and p["pending"],
+                                          "module": p["module"]} for p in prs]}
 
 
 @router.get("/api/queue")
@@ -151,6 +154,8 @@ def queue_change(qid: int, payload: dict = Body()):
                 said = str(payload.get("on") or "") if payload.get("clear") is True and payload.get("asked") is not False else None
             elif payload.get("clear") is True:
                 row = next((r for r in printqueue.planned(conn) if r["id"] == qid), None)
+                if row and planned.module(row["printer"]):
+                    raise ValueError(planned.MODULE)
                 if row and row["printer"] not in marks:
                     raise ValueError("The printer is still printing" if row["printer"] in busy else "Printer is not connected")
                 if row:
@@ -313,6 +318,8 @@ def start_next(pid: str) -> str:
             raise logic.InventoryError("Printer is not connected")
         if not bambu.startable(printers.get(pid)):
             raise logic.InventoryError("The printer has not reported its state yet")
+        if planned.module(pid):
+            raise logic.InventoryError(planned.MODULE)
         more = next((x for x in v["entries"] if x["id"] == pr["next"]), None)       # a further copy whose filament is not there
         if more and (why := pick_slots(more, pid)[1]):
             raise logic.InventoryError(why)

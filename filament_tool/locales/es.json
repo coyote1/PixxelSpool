@@ -5193,5 +5193,13 @@
  "Several spools out?": "¿Varias bobinas fuera?",
  "They take turns. Once one is back, it disappears from the clock.": "Se van turnando. Cuando una vuelve a su hueco, desaparece del reloj.",
  "For the pixel clock with AWTRIX NG.": "Para el reloj de píxeles con AWTRIX NG.",
- "The storage has been changed on another device meanwhile.": "Mientras tanto se ha cambiado el almacén en otro dispositivo."
+ "The storage has been changed on another device meanwhile.": "Mientras tanto se ha cambiado el almacén en otro dispositivo.",
+ "Take the module off the toolhead first": "Quita primero el módulo del cabezal",
+ "Planned print waits: {0}. Take the module off the toolhead first.": "Impresión planificada en espera: {0}. Quita primero el módulo del cabezal.",
+ "Planned for {1}: {0}. Take the module off the toolhead first.": "Planificada para las {1}: {0}. Quita primero el módulo del cabezal.",
+ "Planned print waits: {0}. Is the build plate empty? It starts as soon as you confirm.": "Impresión planificada en espera: {0}. ¿Está vacía la placa? Empieza en cuanto lo confirmes.",
+ "Is the build plate empty? The print starts as soon as you confirm.": "¿Está vacía la placa? La impresión empieza en cuanto lo confirmes.",
+ "The module is on the toolhead. The print waits until you take it off.": "El módulo está en el cabezal. La impresión espera hasta que lo quites.",
+ "Module on the toolhead": "Módulo en el cabezal",
+ "Waits since {0}": "En espera desde {0}"
 }

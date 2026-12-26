@@ -5193,5 +5193,13 @@
  "Several spools out?": "Plusieurs bobines sorties ?",
  "They take turns. Once one is back, it disappears from the clock.": "Elles s’affichent à tour de rôle. Une fois rangée, une bobine disparaît de l’horloge.",
  "For the pixel clock with AWTRIX NG.": "Pour l’horloge à pixels avec AWTRIX NG.",
- "The storage has been changed on another device meanwhile.": "Entre-temps, le stockage a été modifié sur un autre appareil."
+ "The storage has been changed on another device meanwhile.": "Entre-temps, le stockage a été modifié sur un autre appareil.",
+ "Take the module off the toolhead first": "Retire d’abord le module de la tête d’impression",
+ "Planned print waits: {0}. Take the module off the toolhead first.": "Impression planifiée en attente : {0}. Retire d’abord le module de la tête d’impression.",
+ "Planned for {1}: {0}. Take the module off the toolhead first.": "Planifiée pour {1} : {0}. Retire d’abord le module de la tête d’impression.",
+ "Planned print waits: {0}. Is the build plate empty? It starts as soon as you confirm.": "Impression planifiée en attente : {0}. Le plateau est-il vide ? Elle démarre dès que tu confirmes.",
+ "Is the build plate empty? The print starts as soon as you confirm.": "Le plateau est-il vide ? L’impression démarre dès que tu confirmes.",
+ "The module is on the toolhead. The print waits until you take it off.": "Le module est sur la tête d’impression. L’impression attend que tu le retires.",
+ "Module on the toolhead": "Module sur la tête d’impression",
+ "Waits since {0}": "En attente depuis {0}"
 }

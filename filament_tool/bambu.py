@@ -809,6 +809,12 @@ def module_on(p: dict) -> bool:
     return _f(dev.get("type")) in (2, 4) and _f(tool.get("mount")) == 1
 
 
+def module_there(t) -> bool:
+    """That module sits on this printer (BambuThread), or it is being put on or taken off right now."""
+    p = t.snapshot().get("print") or {} if t else {}
+    return module_on(p) or two_d(p) and job({"print": p})["state"] in BUSY
+
+
 def pr_has_state(data) -> bool:
     """A report that carries the job state (a full report, or a change of the state)."""
     return isinstance(data, dict) and isinstance(data.get("print"), dict) and bool(data["print"].get("gcode_state"))

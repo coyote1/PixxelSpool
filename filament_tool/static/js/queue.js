@@ -211,8 +211,8 @@ function drawQueue() {
   const mins = es.reduce((s, e) => s + (e.gone ? 0 : (e.minutes || 0) * left(e)), 0);
   const prs = es.length && q.printers.length ? `<div class="qprinters">${q.printers.map((p) => {
     const st = !p.online ? L("not connected") : p.sending != null ? L("sending the print file") : p.starting ? L("starting the print")
-      : p.busy ? L("printing · free at {0}", qClock(p.idle_in)) : L("free");
-    return `<span class="qpr ${!p.online ? "off" : p.busy || p.sending != null || p.starting ? "busy" : "free"}"><i aria-hidden="true"></i><b>${esc(p.name)}</b> <span class="sub">${esc(st)}</span></span>`;
+      : p.module ? L("Module on the toolhead") : p.busy ? L("printing · free at {0}", qClock(p.idle_in)) : L("free");
+    return `<span class="qpr ${!p.online ? "off" : p.busy || p.module || p.sending != null || p.starting ? "busy" : "free"}"><i aria-hidden="true"></i><b>${esc(p.name)}</b> <span class="sub">${esc(st)}</span></span>`;
   }).join("")}</div>` : "";
   const row = (e, i) => {
     const fs = fil[e.id] || [], miss = fs.filter((x) => x.state === "none"), low = fs.filter((x) => x.state === "low");
@@ -222,13 +222,15 @@ function drawQueue() {
       : e.gone ? st("warn", esc(L("The print file is no longer in the archive")))
       : e.stuck && e.problem ? st("warn", esc(L("Did not start by itself")))
       : e.why ? st("warn", esc(qWhy(e)))
+      : e.waits ? st("plan", `<b>${esc(L("Waits since {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}`)
       : e.start_at ? st("plan", `<b>${esc(L("Starts by itself {0}", planWhen(e.start_at)))}</b><br>${esc(pname(e.printer))}${e.minutes ? ` · ${esc(L("done about {0}", planEnd(e.start_at, e.minutes)))}` : ""}${dryLine(e.dry)}`)
       : e.ready ? st("good", `${esc(pname(e.ready))} · ${esc(L("free. Clear the build plate, then start."))}`)
       : st("", `${esc(pname(e.printer_now))} · ${esc(L("starts about {0}", qClock(e.start_in)))}${e.end_in > e.start_in ? ` · ${esc(L("done about {0}", qClock(e.end_in)))}` : ""}`);
     const dots = fs.map((x) => `<span class="qdot ${x.state}" title="${esc(`${x.name} · ${gkg(x.need)}${x.state === "none" ? " · " + L("not in storage") : x.state === "low" ? " · " + L("may not be enough") : ""}`)}">${sw(x.prod?.hex || x.fe.color)}</span>`).join("");
     const names = (xs) => xs.map((x) => x.name).join(", ");
     const warn = [miss.length ? L("Not in storage: {0}", names(miss)) : "", low.length && e.problem?.code !== "short" ? L("May not be enough: {0}", names(low)) : ""].filter(Boolean);
-    const plan = !e.start_at || e.gone || sending ? "" : e.late ? esc(L("The printer is still printing then"))
+    const plan = !e.start_at || e.gone || sending ? "" : e.module ? esc(L(e.waits ? "Take the module off the toolhead first" : "The module is on the toolhead. The print waits until you take it off."))
+      : e.waits && !e.clear && !e.occupied ? esc(L("Is the build plate empty? The print starts as soon as you confirm.")) : e.late ? esc(L("The printer is still printing then"))
       : !e.clear ? esc(e.occupied ? L("Confirm after the running print that the build plate is empty.") : L("Is the build plate empty? Without your confirmation it does not start.")) : "";
     const act = (a, t) => `<button type="button" class="small" data-qa="${a}">${esc(t)}</button>`;
     const note = (t, btns = "") => t ? `<span class="notecard qnote">${PLAN_ICO.spool}<span>${t}</span>${btns ? `<span class="qnbtns">${btns}</span>` : ""}</span>` : "";
@@ -249,7 +251,7 @@ function drawQueue() {
         ${(e.ready || e.held) && !sending && !own ? `<button type="button" class="${e.ready ? "primary " : ""}small" data-qa="start">${L("Start")}</button>` : ""}
         <span class="qbtns">${canPlan(e) && !sending ? `<button type="button" class="small icon${e.start_at ? " on" : ""}" data-qa="plan" data-qm="${esc(e.id)}" title="${esc(planLabel(e))}" aria-label="${esc(planLabel(e))}">${icon("clock")}</button>` : ""}<button type="button" class="small icon" data-qa="more" data-qm="${esc(e.id)}" aria-haspopup="menu" title="${esc(L("More"))}" aria-label="${esc(L("More"))}">${DOTS_SVG}</button></span>
       </span>
-      ${note(plan, plan && !e.late && !e.occupied ? act("clear", L("It is empty")) : "")}${note(pb ? esc(planProblem(pb, !!e.start_at)) : "", probBtn)}${note(warn.map(esc).join(" · "), shop.length ? act("shop", L("Put on the shopping list")) : "")}</li>`;
+      ${note(plan, plan && (!e.late || e.waits) && !e.occupied && !e.module ? act("clear", L("It is empty")) : "")}${note(pb ? esc(planProblem(pb, !!e.start_at)) : "", probBtn)}${note(warn.map(esc).join(" · "), shop.length ? act("shop", L("Put on the shopping list")) : "")}</li>`;
   };
   const addBtn = (c) => `<label class="btn ${c} filebtn" for="qfile" title="${esc(L("Add print file"))}"><svg class="phoneplus" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>${esc(L("Add print file"))}</span></label>`;
   // the rows glide to their new places; their pictures are kept (loading them again flickered), and so is the focus of an arrow

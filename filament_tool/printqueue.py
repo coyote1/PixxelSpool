@@ -303,8 +303,8 @@ def unsent(conn: sqlite3.Connection, row: dict) -> None:
 
 def plan(entries: list, printers: list) -> dict:
     """When each entry prints and where. printers: [{id, name, model, nozzles: [diameter], online, state, left_min,
-    pending, known}] (left_min: minutes until the running print ends; pending: a print was just started there and the
-    printer has not taken it up yet; known: its state is known since it (re)connected). Every copy goes to the fitting
+    pending, known, module}] (left_min: minutes until the running print ends; pending: a print was just started there and the
+    printer has not taken it up yet; known: its state is known since it (re)connected; module: its laser or cutting module is on the toolhead). Every copy goes to the fitting
     printer free first (or its fixed printer); an entry whose file is gone, or with no fitting printer, waits without
     holding anything up. Returns {"entries": {id: {...}}, "printers": {id: {...}}}."""
     free, nxt = {}, {}
@@ -372,9 +372,9 @@ def plan(entries: list, printers: list) -> dict:
                       "busy": p.get("state") in bambu.BUSY or bool(p.get("pending"))} for p in printers}
     # the first entry of a printer that is free now can be started (after the plate is cleared); not while its state
     # is unknown (just reconnected, nothing reported yet)
-    known = {p["id"]: p.get("known", True) for p in printers}
+    known, module = {p["id"]: p.get("known", True) for p in printers}, {p["id"] for p in printers if p.get("module")}
     for pid, v in pout.items():
-        v["ready"] = bool(v["next"] is not None and not v["busy"] and known.get(pid))
+        v["ready"] = bool(v["next"] is not None and not v["busy"] and known.get(pid) and pid not in module)
         if v["ready"] and out[v["next"]]["printer_now"] == pid:     # the entry names the printer of its first copy
             out[v["next"]]["ready"] = pid
     return {"entries": out, "printers": pout}

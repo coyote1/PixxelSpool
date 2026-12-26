@@ -4,7 +4,9 @@ The user says when they plan it that the build plate is empty. That holds until 
 on it has to be said again (queue.clear, the button in the queue). At its time the print only starts when everything is as
 it should be; otherwise it stays in the queue without a time and a notice says why (planned_check.py looks at the filament
 long before and says so in time). It never starts late: only a printer
-that is out of reach for a moment is waited for.
+that is out of reach for a moment is waited for. And the laser or cutting module (H2 series): while it sits on the toolhead at
+that time, the print waits as long as it takes (hold.module). Its mat may lie in the printer then, so afterwards somebody has to
+say that the build plate is empty: with that it starts.
 
 It can have its filament dried in the AMS before: every AMS the print takes filament from, so that it is done COOL_S before
 the start. It dries at what everything lying in it stands (bambu.dry_plan). A printer busy at that time is waited for, the
@@ -36,6 +38,8 @@ _dry_off: dict = {}      # entry -> since when its AMS dries no more although it
 _stop = threading.Event()
 
 NOT_CLEAR = "The build plate was not confirmed as empty after the last print"
+MODULE = "Take the module off the toolhead first"
+STILL = "The printer is still printing"
 NO_MATCH = planned_check.WHY["color"]
 MISSED = "PixxelSpool was not running at that time"
 DRYING = "The AMS is still drying"
@@ -49,6 +53,12 @@ def busy(pid: str) -> bool:
     from .live import printers
     t = printers.get(pid)
     return bool(t and bambu.job(t.snapshot())["state"] in bambu.BUSY) or control.starting(pid) or pid in printfiles.reprinting
+
+
+def module(pid: str) -> bool:
+    """The laser or cutting module sits on this printer."""
+    from .live import printers
+    return bambu.module_there(printers.get(pid))
 
 
 def mark(pid: str) -> str:
@@ -80,7 +90,7 @@ def not_now(e: dict) -> str:
     """The last look right before the command goes out, the file is on the printer by then: why not after all."""
     from .live import printers
     t = printers.get(e["printer"])
-    return "Printer is not connected" if not t else NOT_CLEAR if mark(e["printer"]) != e["clear"] else ERROR if _error(t) else ""
+    return "Printer is not connected" if not t else MODULE if module(e["printer"]) else NOT_CLEAR if mark(e["printer"]) != e["clear"] else ERROR if _error(t) else ""
 
 
 def _why(e: dict) -> str:
@@ -89,7 +99,7 @@ def _why(e: dict) -> str:
     from .live import printers
     pid, t = e["printer"], printers.get(e["printer"])
     if busy(pid):
-        return "The printer is still printing"
+        return STILL
     if not t or t.state.get("status") != "connected":
         return "Printer is not connected"
     if not bambu.startable(t):
@@ -396,7 +406,7 @@ def _unseen(pid: str, seen, now: float) -> bool:
 
 def _look(pid: str, rows: list, now: float) -> bool:
     """Is the build plate still as it was said? True when it has to be said again."""
-    b = busy(pid)
+    b = busy(pid) or module(pid)       # with the module on, its mat may lie on it
     if not b and not free(pid):     # out of sight
         return False
     seen = min((e["seen"] or 0 for e in rows if e["clear"] is not None), default=now)
@@ -459,10 +469,38 @@ def _ask(e: dict, now: float) -> bool:
     and the watch. The camera picture shows what lies on it."""
     if e["clear"] is not None or not _ask_from(e["start_at"]) <= now < e["start_at"] - taps.EARLY_S or not free(e["printer"]):
         return False
+    if module(e["printer"]):
+        return notices.add("print", f"planask:{e['id']}:{int(e['start_at'])}:module", "Planned for {1}: {0}. Take the module off the toolhead first.",
+                           [_name(e), push.clock(e["start_at"])], "warn", "queue:", push_too=not planned_check.night(now), printer=e["printer"])
     m = mark(e["printer"])
     key = f"planask:{e['id']}:{int(e['start_at'])}:{m}"
     return notices.add("print", key, "Planned for {1}: {0}. Is the build plate empty?", [_name(e), push.clock(e["start_at"])], "info", "queue:",
                        push_too=not planned_check.night(now), printer=e["printer"], buttons=lambda: taps.for_plate(e, key, m))
+
+
+def waits(e: dict) -> bool:
+    """Its time came while the module was on the toolhead: it waits."""
+    return bool((e.get("hold") or {}).get("module"))
+
+
+def _wait(e: dict, now: float) -> bool | None:
+    """The module sits on the printer, or sat there when the time of this entry came: told, and waited for. None: nothing to wait for."""
+    key = f"planned:{e['id']}:{int(e['start_at'])}:"
+    if module(e["printer"]):
+        if waits(e):
+            return False
+        with db.session(write=True) as conn:
+            printqueue.set_hold(conn, e, {**(e.get("hold") or {}), "module": True})
+        notices.add("print", key + "module", "Planned print waits: {0}. Take the module off the toolhead first.", [_name(e)], "warn", "queue:",
+                    push_too=not planned_check.night(now), printer=e["printer"])
+        return True
+    if not waits(e):
+        return None
+    why = _why(e)
+    if why == NOT_CLEAR and free(e["printer"]):
+        return notices.add("print", f"{key}plate:{mark(e['printer'])}", "Planned print waits: {0}. Is the build plate empty? It starts as soon as you confirm.",
+                           [_name(e)], "info", "queue:", push_too=not planned_check.night(now), printer=e["printer"])
+    return False if why == NOT_CLEAR or why == STILL or why in _BRIEF else None
 
 
 def _due(e: dict, now: float, begun: set, unseen: bool, other: bool) -> bool:
@@ -474,7 +512,10 @@ def _due(e: dict, now: float, begun: set, unseen: bool, other: bool) -> bool:
         if not e["dry_st"] or e["dry_st"].get("again"):
             return not other and now >= dry_from(e) and _dry(e, now)
         return _cut_short(e, now)
-    late = now > e["start_at"] + WAIT_S
+    held = None if unseen else _wait(e, now)
+    if held is not None:
+        return held
+    late = now > e["start_at"] + WAIT_S and not waits(e)
     why = _seen.get(e["id"]) or MISSED if late else BROKEN if unseen else _why(e)
     if why in _BRIEF and not late:
         _seen[e["id"]] = why

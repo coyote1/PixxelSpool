@@ -5193,5 +5193,13 @@
  "Several spools out?": "Meerdere spoelen eruit?",
  "They take turns. Once one is back, it disappears from the clock.": "Ze wisselen elkaar af. Ligt er een weer op zijn plek, dan verdwijnt die van de klok.",
  "For the pixel clock with AWTRIX NG.": "Voor de pixelklok met AWTRIX NG.",
- "The storage has been changed on another device meanwhile.": "De opslag is intussen op een ander apparaat gewijzigd."
+ "The storage has been changed on another device meanwhile.": "De opslag is intussen op een ander apparaat gewijzigd.",
+ "Take the module off the toolhead first": "Haal eerst de module van de printkop",
+ "Planned print waits: {0}. Take the module off the toolhead first.": "Geplande print wacht: {0}. Haal eerst de module van de printkop.",
+ "Planned for {1}: {0}. Take the module off the toolhead first.": "Gepland voor {1}: {0}. Haal eerst de module van de printkop.",
+ "Planned print waits: {0}. Is the build plate empty? It starts as soon as you confirm.": "Geplande print wacht: {0}. Is de bouwplaat leeg? Hij start zodra je het bevestigt.",
+ "Is the build plate empty? The print starts as soon as you confirm.": "Is de bouwplaat leeg? De print start zodra je het bevestigt.",
+ "The module is on the toolhead. The print waits until you take it off.": "De module zit op de printkop. De print wacht tot je hem eraf haalt.",
+ "Module on the toolhead": "Module op de printkop",
+ "Waits since {0}": "Wacht sinds {0}"
 }
