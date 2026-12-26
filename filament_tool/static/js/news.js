@@ -85,33 +85,16 @@ async function startNews(greeted = false) {
 // a greeting: an animated picture, a few lines, one button
 async function helloWindow(n, more) {
   const name = '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>';
-  const p = [n.text, ...(n.lines || [])].map((t) => `<p>${esc(L(t))}</p>`).join("").replace("PixxelSpool", name)      // only the first one is pink and hops
-    .replace(/\[([^\]]+)\](\(wish\))?/g, (_, t, w) => `<a href="${GH_REPO}${w ? "/issues/new?template=feature_request.yml" : ""}" target="_blank" rel="noopener">${t}</a>`);
+  const p = [n.text, ...(n.lines || [])].map((t) => `<p>${esc(L(t))}</p>`).join("").replace("PixxelSpool", name);      // only the first one is pink and hops
   const y = n.year, best = y?.top[0], num = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
   const year = !y?.prints ? "" : `<div class="helloyear"><h4>${L("Since you've been using PixxelSpool")}</h4>${num(y.prints.toLocaleString(NUMLOC()), L("Prints"))}${num(gkg(y.grams), L("Filament"))}${best ? `<p>${sw(best)}<span>${L("Favorite color")}<b>${title(best)}</b></span></p>` : ""}</div>`;
   const shown = ask(`<div class="hellopic" aria-hidden="true"></div><div class="hellotext"><h3>${esc(L(n.title))}</h3>${year ? p.replace("</p>", "</p>" + year) : p}<p class="hellosign" translate="no">pixxelhoff</p></div>`,
     { block: true, noCancel: true, keep: true, ok: L(more ? n.button.label : "Let's go"), cls: "hellodlg" });
   const pic = [...document.querySelectorAll(".hellodlg .hellopic")].pop();
-  if (n.scene === "year") yearScene(pic, y); else xmasScene(pic);
-  if (n.scene === "tree") pic.onclick = (e) => { const b = e.target.closest(".xsail, .xroll"); if (b) nudge(b); else if (e.target.closest(".xtree")) xmasScene(pic); };      // a tap on the tree prints it once more
+  yearScene(pic, y);
   return await shown;
 }
-// a tap on what stands under the tree: a boat rocks and lets off steam (or its hat hops), a spool jumps
-function nudge(g) {
-  if (calmOn()) return;
-  const go = (el, frames, duration, more = {}) => el.animate(frames, { duration, easing: "ease-in-out", ...more }), b = g.querySelector(".xb");
-  if (!b) return go(g.querySelector(".xjump"), [{ transform: "none" }, { transform: "translateY(1px) scale(1.06, .92)", offset: .14 }, { transform: "translateY(-15px) rotate(-7deg)", offset: .42 }, { transform: "translateY(0) scale(1.05, .93)", offset: .72 }, { transform: "none" }], 620);
-  go(b, [0, -11, 9, -7, 5, -3, 1.5, 0].map((r, i) => ({ transform: `translateY(${i % 2 ? -1.5 : 0}px) rotate(${r}deg)` })), 2200, { easing: "ease-out" });
-  const hat = b.querySelector(".xhat");
-  if (hat) return go(hat, [{ transform: "none" }, { transform: "translateY(-13px) rotate(-16deg)", offset: .3 }, { transform: "translateY(-11px) rotate(12deg)", offset: .5 }, { transform: "translateY(1px)", offset: .8 }, { transform: "none" }], 900);
-  for (let i = 0; i < 4; i++) {
-    const c = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-    for (const [k, v] of Object.entries({ cx: -8.5, cy: -50, r: 3, fill: "#fff", opacity: 0, "pointer-events": "none", class: "xsteam" })) c.setAttribute(k, v);
-    b.append(c);
-    go(c, [{ opacity: .85, transform: "scale(.5)" }, { opacity: 0, transform: `translate(${-5 - i * 3}px, ${-20 - i * 3}px) scale(2.1)` }], 1100, { delay: i * 230, easing: "ease-out" }).onfinish = () => c.remove();
-  }
-}
-// parts of both pictures: stars, snow, and the print head (its nozzle is at 0, 0)
+// parts of the picture: stars, snow, and the print head (its nozzle is at 0, 0)
 const nightSky = () => Array.from({ length: 26 }, (_, k) => `<circle class="xsky" style="--t:${(k * 7) % 30 / 10}s" cx="${(k * 97 + 23) % 640}" cy="${(k * 53 + 11) % 170}" r="${k % 4 ? .9 : 1.5}"/>`).join("");
 const snowfall = (n) => Array.from({ length: n }, (_, k) => `<i style="left:${(k * 61 + 7) % 100}%;--s:${[3, 4, 6, 3, 5][k % 5]}px;--t:${5 + (k * 13) % 8}s;--w:${(k * 29) % 150 / 10}s;--x:${(k % 2 ? 1 : -1) * (12 + (k * 11) % 26)}px;opacity:${[.5, .75, .95, .6, .85][k % 5]}"></i>`).join("");
 const printHead = (feed) => `<g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="url(#${feed})" stroke-width="3.6"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
@@ -250,111 +233,6 @@ function yearScene(box, old) {
     const hop = (h, r) => [{ transform: "none" }, { transform: "scale(1.12, .8)", offset: .035 }, { transform: `translateY(${-h}px) rotate(${m * r}deg) scale(.94, 1.08)`, offset: .1 }, { transform: "scale(1.1, .84)", offset: .165 }, { transform: `translateY(${-h * .22}px) scale(.99, 1.02)`, offset: .2 }, { transform: "none", offset: .235 }, { transform: "none" }];
     d.animate(hop(46, 9), { duration: 3600, delay: START + 40 + i * 85, easing: "ease-in-out" });
     d.animate(hop(17, 4), { duration: 3600, delay: START + 3640 + i * 110, easing: "ease-in-out", iterations: Infinity });
-  });
-}
-// A Christmas tree, printed in one spiral from rainbow filament: the head circles around it, seen slightly from above; its
-// presents are little spools. The camera starts at the nozzle and pulls back, a light winds up around the tree and
-// lights the star, the star sends a wave down the layers, and the tree keeps turning.
-function xmasScene(box) {
-  const LAYER = 10, FLOOR = 268, layers = [], calm = calmOn(), RB = ["#ff4d5e", "#ff9838", "#ffd93b", "#3ccf6e", "#37a8ff", "#8a63ff", "#f04fc0"];
-  const TILT = .17, TIERS = [[13, 13, 3], [98, 42, 6], [76, 28, 6], [53, 6, 6]];      // from width, to width, rounds (the first is the trunk)
-  for (const [from, to, n] of TIERS) for (let i = 0; i < n; i++) layers.push([from + (to - from) * i / n, from + (to - from) * (i + 1) / n, from === 13]);
-  const N = layers.length, y = (i) => FLOOR - i * LAYER, dur = layers.map((_, i) => i < 3 ? 150 : 310 - 175 * (i - 3) / (N - 4));      // faster and faster
-  const at = dur.map((_, i) => dur.slice(0, i).reduce((a, b) => a + b, 0)), end = at[N - 1] + dur[N - 1];
-  // a point of the tree: height in rounds, angle (0 right, a quarter turn = front), distance from the surface
-  const pt = (t, a, out = 0) => { const i = Math.max(0, Math.min(N - 1, Math.floor(t))), [w0, w1] = layers[i], w = w0 + (w1 - w0) * (t - i) + out; return [320 + w * Math.cos(a), y(t) + w * TILT * Math.sin(a)]; };
-  // one round each: starts and ends at the back, where nobody sees the seam; `len` is where the nozzle is at which time
-  const M = 44, rounds = layers.map((_, i) => {
-    const q = Array.from({ length: M + 1 }, (_, k) => pt(i + Math.min(k / M, .9999), -Math.PI / 2 - k / M * Math.PI * 2)), len = [0];
-    for (let k = 1; k <= M; k++) len.push(len[k - 1] + Math.hypot(q[k][0] - q[k - 1][0], q[k][1] - q[k - 1][1]));
-    return { q, len: len.map((v) => v / len[M]) };
-  });
-  const WIND = end + 40, TURN = 1250, STAR = WIND + TURN - 60;      // the light's way up, then the star
-  // a present: a spool seen a little from the side, its discs grey with a grid of small holes where the filament shows, and
-  // a bow; m = -1: seen from the other side
-  const gift = (x, r, c, rib, d, from, m = 1, [disc, edge, back, hole] = ["#a7abb1", "#d3d6db", "#7d8188", "#23262c"]) => {
-    const w = r * .4, turn = -m * ((from / r * 57.3) % 360 - from / r * 57.3), e = (cx, k, more) => `<ellipse cx="${cx}" rx="${(r * k * .76).toFixed(1)}" ry="${(r * k).toFixed(1)}" ${more}/>`, g = r * .084;
-    // a fine, even grid from the smooth ring in the middle almost to the rim: every dot is a line without length and with round ends
-    const holes = Array.from({ length: 529 }, (_, k) => [(k % 23 - 11) * g, (Math.floor(k / 23) - 11) * g]).filter(([a, b]) => { const q = Math.hypot(a, b) / r; return q > .5 && q < .91; }).map(([a, b]) => `M${a.toFixed(2)} ${b.toFixed(2)}h0`).join("");
-    return `<ellipse class="xshadow" style="--d:${d + 700}ms" cx="${x}" cy="289" rx="${r * 1.15}" ry="${r * .17}"/><g class="xroll" style="--d:${d}ms;--x:${from}px;--r:${turn.toFixed(0)}deg" transform="translate(${x} ${(289 - r).toFixed(1)}) scale(${m} 1)"><g class="xjump">
-      ${e(-w, 1, `fill="${edge}"`)}${e(-w + r * .05, .98, `fill="${back}"`)}<rect x="${-w + r * .05}" y="${-r * .86}" width="${w * 2}" height="${r * 1.72}" fill="${c}"/>${e(-w + r * .08, .86, `fill="${c}"`)}${[0, .25, .5, .75, 1].map((k) => e((-w + r * .1 + k * w * 1.6).toFixed(1), .86, 'fill="none" stroke="rgba(0,0,0,.2)" stroke-width=".7"')).join("")}
-      <g transform="translate(${w.toFixed(1)} 0) scale(.76 1)"><circle r="${r}" cx="${-r * .05}" fill="${edge}"/><circle r="${r * .98}" fill="${disc}"/><circle r="${r * .92}" fill="none" stroke="rgba(255,255,255,.2)" stroke-width=".8"/><path class="xs" d="${holes}" stroke-width="${(r * .042).toFixed(2)}" stroke-linecap="round" style="stroke:color-mix(in srgb, ${c} ${hole === "#000" ? 12 : 22}%, ${hole})"/>
-        <circle r="${r * .46}" fill="${edge}" opacity=".45"/><circle r="${r * .29}" fill="#3b3f48"/><ellipse cx="${-r * .11}" rx="${r * .15}" ry="${r * .24}" fill="#dde4f3"/></g>
-      <g class="xbow" fill="${rib}" stroke="rgba(0,0,0,.22)" stroke-width=".7" transform="translate(0 ${-r * .97}) scale(${r / 20})"><path d="M-1 0L-8 8L-4.6 8.2L-3.6 11L1 1ZM1 0L8 8L4.6 8.2L3.6 11L-1 1Z"/><path d="M0 0C-5 -9 -15 -10 -14 -3C-13.5 2 -5 2.500 0 0ZM0 0C5 -9 15 -10 14 -3C13.5 2 5 2.500 0 0Z"/><circle r="2.7"/></g></g></g>`;
-  };
-  // the little boat everybody prints first (its model is CC0; this one is drawn here), sailing in over the snow
-  const boat = (x, k, c, d, from, hat = "") => {
-    const fill = Array.isArray(c) ? c : [c, c], dark = "#10142e";
-    return `<ellipse class="xshadow" style="--d:${d + 900}ms" cx="${x}" cy="290" rx="${31 * k}" ry="${4.5 * k}"/><g class="xsail" style="--d:${d}ms;--x:${from}px" transform="translate(${x} 290) scale(${from > 0 ? -k : k} ${k})"><rect x="-36" y="-54" width="72" height="60" fill="transparent"/><g class="xb"><g transform="translate(-29 0)">
-      <path d="M17 -39L17.4 -47.500H23.6L24 -39Z" fill="${fill[1]}"/><path d="M17.400 -47.500H23.600V-45.200H17.200Z" fill="rgba(255,255,255,.35)"/>
-      <path d="M13.500 -15V-36.500H34.500L38.500 -15Z" fill="${dark}" opacity=".62"/><path fill-rule="evenodd" d="M13 -14L13.400 -37H34.600L39 -14ZM16.200 -18V-30.500Q16.200 -33.500 19 -33.500T21.800 -30.500V-18ZM25 -33.300H32.400L34.300 -23.500H25Z" fill="${fill[1]}"/>
-      <path d="M10 -38.500Q23.500 -42.300 37.600 -38L36.600 -35H11Z" fill="${fill[1]}"/><path d="M10 -38.500Q23.500 -42.300 37.600 -38L37.300 -37.100Q23.500 -40.800 9.900 -37.500Z" fill="rgba(255,255,255,.45)"/>
-      <path d="M4 0H43C51 -.3 56.300 -5 57.800 -13C58.600 -17.500 59.300 -20.500 59.600 -23Q59.800 -26.400 56.500 -25.300C49.5 -22.500 43 -20.500 34 -19.300C22 -17.800 10 -17.200 .5 -18C.3 -10 1.500 -4 4 0Z" fill="${fill[0]}"/><path d="M56.500 -25.300C49.5 -22.500 43 -20.500 34 -19.300C22 -17.800 10 -17.200 .5 -18L.6 -15.300C10 -14.400 22 -15 34 -16.500C43 -17.700 51 -19.600 59.200 -21Q60.400 -26.600 56.500 -25.300Z" fill="rgba(255,255,255,.34)"/>
-      <circle cx="50" cy="-14.500" r="2.300" fill="${dark}" opacity=".6"/><path d="M1.400 -8.300H56.300M1 -12H57.600M2.700 -4.500H53.300M13.500 -21H35.500M13.400 -25H24.600M13.400 -29H16M22 -29H25" stroke="rgba(0,0,0,.16)" stroke-width=".8" fill="none"/>
-      <path d="M4 0H43C51 -.3 56.300 -5 57.800 -13C55 -7 48.500 -4.800 38 -4.500L2.800 -4Z" fill="rgba(10,10,40,.2)"/>${hat ? `<g transform="translate(20.300 -47)"><g class="xhat"><path d="M-5 0C-5 -8 -1 -12.500 5 -11.500C9 -10.800 11 -7 11.500 -3.500L8.500 -3.800C7 -6 5.500 -6.500 5 -6C5.500 -4 5 -2 5 0Z" fill="#e2263d"/><rect x="-6.300" y="-1.800" width="12.600" height="4" rx="2" fill="#fff"/><circle cx="10.200" cy="-2.600" r="2.500" fill="#fff"/></g></g>` : ""}</g></g></g>`;
-  };
-  const lines = layers.map(([w0, w1, trunk], i) => { const d = (dy) => "M" + rounds[i].q.map(([a, b]) => `${a.toFixed(1)} ${(b - dy).toFixed(1)}`).join("L"), st = `pathLength="1" style="--d:${at[i].toFixed(0)}ms;--u:${dur[i].toFixed(0)}ms"`, w = (w0 + w1) / 2;
-    return `<g class="xrow"><ellipse class="xtop" style="--d:${(at[i] + dur[i] * .55).toFixed(0)}ms" cx="320" cy="${y(i + .5)}" rx="${w.toFixed(1)}" ry="${(w * TILT).toFixed(1)}" fill="${trunk ? "#5d3f26" : "url(#xdeep)"}"/><path class="xl" ${st} d="${d(0)}" stroke="${trunk ? "#8a5f3a" : "url(#xrain)"}"/><path class="xl" ${st} d="${d(0)}" stroke="url(#xshade)"/><path class="xl shine" ${st} d="${d(2.4)}"/></g>`; }).join("");
-  // what hangs on the tree appears when the light passes
-  const pass = (i) => WIND + TURN * Math.min(1, i / (N - 1)) ** .85;
-  const hang = (t, a, html) => { const [x, yy] = pt(t, a, 3); return `<g class="xorb" data-orb="${t} ${a}" transform="translate(${x.toFixed(1)} ${yy.toFixed(1)}) scale(${Math.max(0, Math.sin(a)).toFixed(2)} 1)">${html}</g>`; };
-  const lamps = Array.from({ length: 34 }, (_, k) => { const t = 3.4 + (k * 5.3) % 16, a = k * 2.399;
-    return hang(t, a, `<circle class="xlamp" style="--d:${pass(t).toFixed(0)}ms;--t:${(k * 37) % 17 / 10}s" r="2.7" fill="${["#fff6d8", "#ffffff"][k % 2]}"/>`); }).join("");
-  // the light: short pieces on a spiral, each glows up as the light passes; the rear half of each turn lies behind the tree
-  const P = 120, spot = (k) => { const u = Math.min(1, k / P), a = -Math.PI * .7 - u * Math.PI * 7, r = 128 * (1 - u) ** .85 + 3; return [320 + r * Math.cos(a), 256 - 196 * u + r * TILT * Math.sin(a), Math.sin(a) > 0]; };
-  const wind = (front) => Array.from({ length: P }, (_, k) => { const a = spot(k), b = spot(k + 1.15); if (a[2] !== front) return "";
-    return `<path class="xwind" style="--d:${(WIND + TURN * k / P).toFixed(0)}ms" d="M${a[0].toFixed(1)} ${a[1].toFixed(1)}L${b[0].toFixed(1)} ${b[1].toFixed(1)}"/>`; }).join("");
-  // the presents roll in from both sides and get their bow when they stand, the boats follow
-  const gifts = gift(168, 23, "#e0237f", "#ffd257", end + 500, -300) + gift(474, 24, "#f7b52c", "#e2263d", end + 600, 300, -1, ["#494d55", "#757a84", "#2a2d33", "#000"]) + gift(526, 16, "#32c06a", "#ffffff", end + 800, 280, -1)
-    + boat(118, .62, ["#22b8c9", "#f4f7ff"], end + 900, -260) + boat(243, .86, ["#ff7a2f", "#ff7a2f"], end + 1050, -380, "hat") + boat(398, .86, ["url(#xboat)", "url(#xboat)"], end + 1200, 380);
-  const star = Array.from({ length: 10 }, (_, k) => { const r = k % 2 ? 7 : 16, a = Math.PI * k / 5 - Math.PI / 2; return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`; }).join(" ");
-  // snow that jumps off the tree when the star lights up
-  const puff = Array.from({ length: 22 }, (_, k) => { const i = 3 + (k * 7) % (N - 4), side = k % 2 ? 1 : -1;
-    return `<circle class="xpuff" style="--d:${STAR + 90 + (N - i) * 22}ms;--x:${side * (34 + (k * 17) % 46)}px;--y:${-14 - (k * 11) % 22}px" cx="${(320 + side * layers[i][0] * .95).toFixed(0)}" cy="${y(i) - 4}" r="${1.6 + k % 3 * .7}"/>`; }).join("");
-  box.innerHTML = `<svg viewBox="0 0 640 310" preserveAspectRatio="xMidYMax slice"><defs>
-      <radialGradient id="xglow"><stop offset="0" stop-color="#ffe08a" stop-opacity=".85"/><stop offset=".35" stop-color="#ffd36a" stop-opacity=".28"/><stop offset="1" stop-color="#ffd36a" stop-opacity="0"/></radialGradient>
-      <radialGradient id="xwarm"><stop offset="0" stop-color="#ff7fb3" stop-opacity=".38"/><stop offset="1" stop-color="#ff7fb3" stop-opacity="0"/></radialGradient>
-      ${[["xrain", RB], ["xdeep", ["#8c2436", "#8f5220", "#8c7620", "#1f7540", "#1d5d8f", "#4b348f", "#87286b"]]].map(([id, cs]) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="255" y1="262" x2="385" y2="52" spreadMethod="repeat">${[...cs, cs[0]].map((c, k) => `<stop offset="${(k / 7).toFixed(3)}" stop-color="${c}"/>`).join("")}${calm ? "" : `<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="130 -210" dur="8s" repeatCount="indefinite"/>`}</linearGradient>`).join("")}
-      <linearGradient id="xboat" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="26" y2="-48">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient>
-      <linearGradient id="xshade"><stop offset="0" stop-color="#12082e" stop-opacity=".4"/><stop offset=".26" stop-color="#12082e" stop-opacity="0"/><stop offset=".6" stop-color="#12082e" stop-opacity="0"/><stop offset="1" stop-color="#12082e" stop-opacity=".48"/></linearGradient>
-      <linearGradient id="xfeed" x1="0" y1="1" x2="1" y2="0">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
-    ${nightSky()}<g class="xfar"><ellipse cx="320" cy="262" rx="300" ry="130" fill="url(#xwarm)"/><path d="M-200 262H0Q120 226 260 258T640 244H840V420H-200Z" fill="#c9d6ef" opacity=".35"/></g>
-    <g class="xcam"><path d="M-200 284H0Q150 258 330 276T640 270H840V420H-200Z" fill="#eef3ff"/>
-    <ellipse cx="320" cy="281" rx="136" ry="23" fill="#1b1e26"/><ellipse cx="320" cy="275" rx="136" ry="23" fill="#4a505e"/><ellipse cx="320" cy="275" rx="129" ry="20.5" fill="#333845"/>
-    ${wind(false)}<g class="xtree">${lines}${lamps}
-    <g transform="translate(320 60)"><circle class="xglow" style="--d:${STAR}ms" r="58" fill="url(#xglow)"/><circle class="xring" style="--d:${STAR + 60}ms" r="30"/><g class="xstar" style="--d:${STAR}ms"><polygon points="${star}" fill="#ffd257" stroke="#fff1bf" stroke-width="1.6" stroke-linejoin="round"/></g></g></g>${puff}${wind(true)}${gifts}
-    <g class="xrail"><rect x="-200" y="-31" width="1040" height="5" rx="2.5" fill="#565d6d"/><rect x="-200" y="-31" width="1040" height="1.6" rx=".8" fill="#8b93a5"/>
-      ${printHead("xfeed")}</g></g>
-  </svg><div class="xsnow">${snowfall(34)}</div>`;
-  const $x = (c) => box.querySelector(c), rail = $x(".xrail"), head = $x(".xhead");
-  if (calm) { rail.remove(); box.classList.add("still"); return; }
-  box.classList.remove("still");
-  box.parentElement.style.setProperty("--hop", `${STAR + 250}ms`);      // the xx in the text hops with the star
-  // the head follows the line that is being laid, then drives up out of the picture
-  const total = end + 650, rk = [], hk = [];
-  rounds.forEach(({ q, len }, i) => { for (let k = 0; k <= M; k += 2) {
-    const o = Math.min((at[i] + dur[i] * len[k] * .999) / total, 1), z = 1 + .16 * Math.sin(-Math.PI / 2 - k / M * Math.PI * 2);      // nearer is larger
-    rk.push({ offset: o, transform: `translateY(${q[k][1].toFixed(1)}px)` }); hk.push({ offset: o, transform: `translateX(${q[k][0].toFixed(1)}px) scale(${z.toFixed(3)})` });
-  } });
-  rk[rk.length - 1].easing = hk[hk.length - 1].easing = "cubic-bezier(.5,0,.9,.6)";
-  rk.push({ offset: 1, transform: "translateY(-60px)" }); hk.push({ offset: 1, transform: "translateX(460px) scale(1)" });
-  rail.animate(rk, { duration: total, fill: "both" }); head.animate(hk, { duration: total, fill: "both" });
-  // the camera: close to the nozzle, climbing with it, then back to the whole picture; the hills behind move less
-  const cam2 = (z, r, fy) => `translate(320px, 165px) rotate(${r}deg) scale(${z}) translate(-320px, ${-fy}px)`, all = end + 900;
-  const way = (f) => [{ offset: 0, transform: cam2(1 + 1.5 * f, -4 * f, 165 + 70 * f) }, { offset: at[8] / all, transform: cam2(1 + 1.05 * f, 2.5 * f, 165 + 30 * f) },
-    { offset: at[N - 4] / all, transform: cam2(1 + .75 * f, -1.5 * f, 165 - 45 * f), easing: "cubic-bezier(.45,0,.1,1)" }, { offset: 1, transform: cam2(1, 0, 165) }];
-  $x(".xcam").animate(way(1), { duration: all, fill: "both" }); $x(".xfar").animate(way(.35), { duration: all, fill: "both" });
-  // the finished tree turns: what hangs on it wanders along the front, gets narrow at the edge and is gone behind it
-  box.querySelectorAll(".xorb").forEach((g) => {
-    const [t, a] = g.dataset.orb.split(" ").map(Number), n = 36;
-    g.animate(Array.from({ length: n + 1 }, (_, k) => { const b = a - k / n * Math.PI * 2, [x, yy] = pt(t, b, 3); return { transform: `translate(${x.toFixed(1)}px, ${yy.toFixed(1)}px) scale(${Math.max(0, Math.sin(b)).toFixed(3)}, 1)` }; }), { duration: 11000, iterations: Infinity });
-  });
-  // the star lights up: the tree gives way and springs back, a wave runs down its layers, and again every few seconds, smaller
-  $x(".xtree").animate([{ transform: "none" }, { transform: "scale(1.05, .93)", offset: .16 }, { transform: "scale(.975, 1.04)", offset: .4 }, { transform: "scale(1.012, .985)", offset: .66 }, { transform: "none" }], { duration: 900, delay: STAR + 40, easing: "ease-out" });
-  box.querySelectorAll(".xrow").forEach((g, i) => {
-    const late = (N - 1 - i) * 34, wave = (s, l) => [{ transform: "none" }, { transform: `translateY(${-l}px) scaleX(${s})`, offset: .07 }, { transform: `scaleX(${2 - s + .03})`, offset: .13 }, { transform: "none", offset: .19 }, { transform: "none" }];
-    g.animate(wave(1.16, 3), { duration: 4200, delay: STAR + 80 + late, easing: "ease-in-out" });
-    g.animate(wave(1.07, 1.5), { duration: 4200, delay: STAR + 4280 + late, easing: "ease-in-out", iterations: Infinity });
   });
 }
 // Options › About and the address with ?news=

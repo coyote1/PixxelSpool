@@ -25,12 +25,11 @@ An entry:
                 hero first. The first one goes across the window, two large ones follow, then pairs. All others stand
                 in the list below, with a small picture (NEWS_MINI in js/news.js), below: "1.3.1-alpha.1":
                 only for those who come from a version before this one, because the others know it already
-    scene       "tree": a greeting with this animated picture on top (xmasScene in js/news.js), `lines` are its further
-                paragraphs ([words] link to PixxelSpool on GitHub, [words](wish) to the form for a wish). It comes on its own before everything else, what's new follows right after it
-                (if there is nothing new to show, for example on a new installation, its button says "Let's go")
-                "year": the same with fireworks (yearScene), which write the year after `year`, and the numbers so far
-                (nobody has used PixxelSpool for a whole year yet) when anything was printed.
-                Two greetings never follow each other: the second one waits for the next start
+    scene       "year": a greeting with this animated picture on top (yearScene in js/news.js): fireworks write the year after
+                `year`, and below stand the numbers so far (nobody has used PixxelSpool for a whole year yet) when anything
+                was printed. `lines` are its further paragraphs. It comes on its own before everything else, what's new
+                follows right after it (if there is nothing new to show, for example on a new installation, its button says
+                "Let's go"). Two greetings never follow each other: the second one waits for the next start
     button      {"label", "go"} or {"label", "mail": subject}; go: the id of a section in Options, or "view:stats"
 
 Conditions, all optional, all have to be met:
@@ -53,13 +52,6 @@ from typing import Optional
 FACTS = ("printer", "ha", "orders", "reader", "control")     # api/system.py fills them in
 
 NEWS = [
-    {"id": "xmas-2026", "version": "1.4.0-beta.1", "end": "2027-01-01", "scene": "tree",
-     "title": "Happy holidays!",
-     "text": "What a start: PixxelSpool has already been downloaded more than 200 times. Thank you all for being part of it!",
-     "lines": ["PixxelSpool is a hobby project, and your ideas keep making it better. What's still missing? Put it on the [wish list on GitHub](wish). Not everything happens right away, so thank you for your patience!",
-               "The tree already has its star. PixxelSpool is still collecting some [on GitHub]. 😉",
-               "All the best to you and your loved ones, and a happy new year!"],
-     "button": {"label": "See what's new"}},
     {"id": "year-2026", "version": "1.4.0-beta.1", "start": "2026-12-31", "end": "2027-01-04", "scene": "year", "year": 2026,
      "title": "Here's to a great 2027!",
      "text": "2026 is printed. Thank you for being part of PixxelSpool!",

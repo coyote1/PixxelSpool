@@ -69,8 +69,8 @@ def check() -> tuple:
         for g in [t.get("go") for t in n.get("tiles", [])] + [b.get("go")]:
             if g and g not in places:
                 say(f"place {g} does not exist")
-        if n.get("scene") not in (None, "tree", "year") or bool(n.get("year")) != (n.get("scene") == "year") or (n.get("scene") and (n.get("release") or not b.get("label"))):
-            say("scene: \"tree\", or \"year\" with the field year, not for a release, and with a button label")
+        if n.get("scene") not in (None, "year") or bool(n.get("year")) != (n.get("scene") == "year") or (n.get("scene") and (n.get("release") or not b.get("label"))):
+            say("scene: \"year\" with the field year, not for a release, and with a button label")
         for m in n.get("lines", []):
             for lang, d in words.items():
                 if not d.get(m):
