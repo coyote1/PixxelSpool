@@ -43,5 +43,9 @@ def count() -> bool:
     except ValueError as e:
         log.info("Installation not counted yet: %s", e)
         return False
-    settings.note_counted(__version__)
+    try:
+        settings.note_counted(__version__)
+    except OSError as e:      # disk full: not counted twice until the next start, and the checks after this one go on
+        _next = float("inf")
+        log.warning("Counting not noted: %s", e)
     return True

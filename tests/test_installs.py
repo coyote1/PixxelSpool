@@ -54,6 +54,17 @@ ok("nothing is sent along", "?" not in path and not {k.lower() for k in head} - 
 ok("once per version", not count() and len(asked) == 2, asked)
 installs.__version__ = "1.5.0"
 ok("again with the next version", count() and len(asked) == 3, asked)
+installs.__version__, note = "1.5.0-patch.1", settings.note_counted
+
+
+def full(_):
+    raise OSError(28, "No space left on device")
+
+
+settings.note_counted = full
+ok("disk full: counted, and the look around goes on", count() and len(asked) == 4, asked)
+ok("and not once more every few hours", not installs.count() and installs._next == float("inf") and len(asked) == 4, asked)
+settings.note_counted, asked[:] = note, asked[:3]
 installs.__version__ = "1.5.1-local.7"
 ok("a test build has no release", not count() and len(asked) == 3, asked)
 installs.__version__, host.KIND = "1.5.1", "desktop"

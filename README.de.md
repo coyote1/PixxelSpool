@@ -396,7 +396,8 @@ ungeöffnete 1-kg-Packung Zucker oder Mehl.
 
 Von selbst geht PixxelSpool nur online, um auf GitHub nach neuen Versionen von PixxelSpool und der Drucker-Firmware zu
 sehen (abschaltbar) und um Fehlertexte der Drucker von Bambu Lab zu laden. Push-Nachrichten und Fernzugriff nutzen das
-Internet, wenn du sie einschaltest.
+Internet, wenn du sie einschaltest. Damit bekannt ist, wie viele PixxelSpool nutzen, lädt jede Installation einmal pro
+Version eine winzige Datei von GitHub, und GitHub zählt die Downloads. Über dich oder dein Lager wird nichts gesendet.
 
 <details>
 <summary><b>Wenn etwas nicht klappt</b></summary>
