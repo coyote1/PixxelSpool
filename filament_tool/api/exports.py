@@ -71,7 +71,7 @@ def orders_export(year: str):
             used = int(o.get("credits_used") or 0)
             w.writerow([str(o.get("date") or "")[:10], txt(shop), kind, txt(o.get("shop_no") or ""), txt(inv.get("no") or ""),
                         txt(", ".join(items)), sum(int(i.get("qty") or 0) for i in o.get("items") or []),
-                        num(o.get("subtotal")), num(o.get("shipping") or 0), used, num(creditbook.value(used, inv)),
+                        num(o.get("subtotal")), num(o.get("shipping") or 0), used, num(creditbook.worth(o)),
                         num(o.get("gift") or 0), num(o.get("total")), int(o.get("credits_earned") or 0), txt(name)])
         z.writestr(f"orders-{year}.csv", "\ufeff" + out.getvalue())
     return Response(buf.getvalue(), media_type="application/zip",

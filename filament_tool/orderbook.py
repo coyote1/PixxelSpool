@@ -651,11 +651,12 @@ def _each(items: list, pid) -> Optional[float]:
 @settings.changes
 def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[list] = None, shipping=None, credits_used=None,
                credits_earned=None, relist: bool = False, gift=None, lines: Optional[list] = None, goods: Optional[list] = None,
-               was_items: Optional[list] = None, was_lines: Optional[list] = None) -> dict:
+               was_items: Optional[list] = None, was_lines: Optional[list] = None, invoice: Optional[dict] = None) -> dict:
     """Correct a recorded order: its day, the price of each line (totals, as the order lists them), shipping and credits;
     None leaves a value alone. The price per spool is shared out again and goes to the spools of the order, those still
     on the way included; a spool with a price of its own (entered by hand) keeps it.
     was_items: its lines before, when their number was changed already.
+    invoice: the one it gets with this (billing.inv_meta); in another currency its rate says what the credits are worth.
     was_lines: the colors as the window showed them (order_lines): lines were changed on another device since, so they are refused.
     Returns {"order", "spools": spools with a new price, "kept": spools that kept theirs}."""
     st = settings.load()
@@ -665,6 +666,9 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
         raise ValueError("Order not found")
     old, other = orders[k], orders[k].get("kind") == "other"
     o = {**old, "items": [dict(it) for it in old.get("items") or []]}
+    if invoice is not None:
+        o["invoice"] = invoice
+        o.pop("exchange", None)         # of an invoice taken off before
     mine = order_spools(conn, st, oid)
     relisted = None
     if lines is not None and was_lines is not None and not other and _line_marks(was_lines) != _line_marks(order_lines(conn, oid)["lines"]):

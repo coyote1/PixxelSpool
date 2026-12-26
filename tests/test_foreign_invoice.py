@@ -78,6 +78,21 @@ ok("the order comes to what was paid", abs(o["total"] - 34.5) < 0.011 and abs(o[
 r = c.request("PATCH", "/api/orders/" + o["id"], json={"shipping": 1})
 ok("changed later: still the worth of the credits", abs(order(o["id"])["total"] - 35.5) < 0.011, [r.text[:200], order(o["id"])])
 
+# the same invoice for an order noted before, once more with another amount, taken off again
+pid = known[0][0]
+c.post("/api/shoplist", json={"product_id": pid, "on": True, "qty": 1})
+oid = c.post("/api/orders", json={"items": [{"id": pid, "qty": 1, "total": 46}], "credits_used": 0}).json()["order"]["id"]
+P = pdf("CR3", [fil(0, 1, 200)], 150, credit=50)
+for paid in (34.5, 35.5):
+    code, d = read(P, order=oid, paid=paid)
+    r = c.post("/api/invoice/apply", json={"token": d["token"], "order": oid, "paid": paid})
+    ok(f"added to an order, {paid} paid", abs(order(oid)["total"] - paid) < 0.011 and abs(order(oid)["items"][0]["paid"] - paid) < 0.011, [r.text[:200], order(oid)])
+c.request("DELETE", f"/api/orders/{oid}/invoice")
+c.request("PATCH", "/api/orders/" + oid, json={"shipping": 1})
+ok("invoice taken off, then changed: the credits are worth the same", abs(order(oid)["total"] - 36.5) < 0.011, order(oid))
+r = c.post("/api/invoice/apply", json={"token": read(pdf("CR4", [fil(0, 1, 40)], 35, credit=5, cur="€"), order=oid)[1]["token"], "order": oid})
+ok("then one in the own currency", abs(order(oid)["total"] - 35) < 0.011 and "exchange" not in order(oid), [r.text[:200], order(oid)])
+
 # recording an order with it
 code, d = read(B, order="draft", paid=48.6)
 r = c.post("/api/orders", json={"items": [{"id": i["id"], "qty": i["qty"], "total": i["total"], "refill": False} for i in d["items"]], "shipping": d["shipping"],

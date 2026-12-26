@@ -286,7 +286,7 @@ def part_apply(conn: sqlite3.Connection, inv: dict, part: Optional[dict], meta: 
                     **({} if o.get("goods_lines") else {"goods_lines": _goods_lines(part.get("lines"))})}
                    if isinstance(o, dict) and o.get("id") == part["order"] else o) for o in st.get("orders") or []]
         settings.save({"orders": orders})
-        orderbook.edit_order(conn, part["order"], None, None, part["shipping"], part["credits_used"])
+        orderbook.edit_order(conn, part["order"], None, None, part["shipping"], part["credits_used"], invoice=meta)
         return part["order"]
     r = _other_apply(conn, inv, {**plan, "name": part["name"]}, meta, fresh)
     return r["order"]
@@ -420,7 +420,7 @@ def invoice_plan(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None)
         fil, gift, was = _filament_total(inv, got), float(target.get("gift") or 0), float(target.get("total") or 0)
         if gift and fil is not None:
             all_ = fil + sum(float(ln["old"] or 0) for ln in lines if ln["new"] is None)       # colors not on it keep their price
-            off = float(inv.get("discount") or 0) + max(0.0, float(inv.get("credit") or 0) - creditbook.value(target.get("credits_used"), target.get("invoice")))
+            off = float(inv.get("discount") or 0) + max(0.0, float(inv.get("credit") or 0) - creditbook.worth(target))
             if abs(all_ - was) < 0.05 or (off > gift - 0.05 and abs(all_ - was - gift) >= 0.05):
                 gift = 0.0
             fil = round(max(0.0, fil - gift), 2)
@@ -462,7 +462,7 @@ def earn_rate(st: dict, exchange: float = 1) -> float:
     for o in reversed(st.get("orders") or []):
         if not isinstance(o, dict) or o.get("kind") == "other" or o.get("credits_estimated"):
             continue
-        paid = float(o.get("subtotal") or 0) - creditbook.value(o.get("credits_used"), o.get("invoice"))
+        paid = float(o.get("subtotal") or 0) - creditbook.worth(o)
         if paid >= 5 and int(o.get("credits_earned") or 0) > 0:
             rates.append(int(o["credits_earned"]) / paid)
         if len(rates) == 5:
@@ -506,12 +506,14 @@ def invoice_draft(conn: sqlite3.Connection, inv: dict) -> dict:
 @settings.changes
 def invoice_remove(oid: str) -> None:
     """Take the invoice off an order: its PDF goes (by the caller), the order forgets the invoice and its shop order
-    number, so the invoice can be added again (to this order or another one). Prices, shipping and credits stay."""
+    number, so the invoice can be added again (to this order or another one). Prices, shipping and credits stay, and with them
+    the rate of an invoice in another currency: the credits are worth as much as before (creditbook.worth)."""
     st = settings.load()
     orders, found = [], False
     for o in st.get("orders") or []:
         if isinstance(o, dict) and o.get("id") == oid and (o.get("invoice") or o.get("shop_no")):
-            o, found = {k: v for k, v in o.items() if k not in ("invoice", "shop_no")}, True
+            x = (o.get("invoice") or {}).get("exchange")
+            o, found = {**{k: v for k, v in o.items() if k not in ("invoice", "shop_no")}, **({"exchange": x} if x else {})}, True
         orders.append(o)
     if not found:
         raise ValueError("This order has no invoice")
@@ -545,7 +547,7 @@ def _other_apply(conn: sqlite3.Connection, inv: dict, plan: dict, meta: dict, fr
                     "name": name if o.get("shop_no") and o.get("shop_no") == inv.get("order_no") else o.get("name") or name}
                    if isinstance(o, dict) and o.get("id") == plan["order"] else o) for o in st.get("orders") or []]
         settings.save({"orders": orders})
-        orderbook.edit_order(conn, plan["order"], None, None, plan["shipping"], plan["credits_used"])
+        orderbook.edit_order(conn, plan["order"], None, None, plan["shipping"], plan["credits_used"], invoice=meta)
         return {"order": plan["order"], "spools": 0, "kept": 0}
     taken = {str(o.get("id")) for o in st.get("orders") or [] if isinstance(o, dict)}
     stamp = "x" + datetime.now().strftime("%Y%m%d%H%M%S")
@@ -629,7 +631,7 @@ def invoice_apply(conn: sqlite3.Connection, inv: dict, oid: Optional[str] = None
             settings.save({"orders": st["orders"], "shop_list": lst})
         totals = [("" if (ln["new"] if ln["new"] is not None else ln["old"]) is None else str(ln["new"] if ln["new"] is not None else ln["old"]))
                   for ln in plan["lines"]]
-        r = orderbook.edit_order(conn, plan["order"], None, totals, plan["shipping"], plan["credits_used"], None, relist=True, gift=plan.get("gift"))
+        r = orderbook.edit_order(conn, plan["order"], None, totals, plan["shipping"], plan["credits_used"], None, relist=True, gift=plan.get("gift"), invoice=meta)
         st = settings.load()
         free = [bool(ln.get("free")) for ln in plan["lines"]]
         def mark(o):
