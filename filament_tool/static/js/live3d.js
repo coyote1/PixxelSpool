@@ -16,7 +16,7 @@ function live3dSync() {
   if (f) {
     const key = `${f.sha}:${f.plate}`, m = JSON.stringify(f.colors);
     if (v.m !== m) { v.m = m; v.view.colors(f.colors); }
-    v.last = { layer: p.state === "prepare" ? 0 : Math.round(p.layer || 0), layers: Math.round(p.layers || 0), left: (p.remaining_min || 0) * 60, run: p.state === "running", done: false };
+    v.last = { layer: p.state === "prepare" ? 0 : Math.round(p.layer || 0), layers: Math.round(p.layers || 0), left: (p.remaining_min || 0) * 60, run: p.state === "running", done: false, cut: f.cut };
     v.view.live(v.last);
     v.job = p.file;
     if (v.key !== key) { v.key = key; v.view.load(`api/archive/${f.sha}/toolpath?plate=${f.plate}`); }
