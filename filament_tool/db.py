@@ -1084,6 +1084,9 @@ def _migrate(conn: sqlite3.Connection) -> None:
     conn.execute("CREATE TRIGGER IF NOT EXISTS spool_gone AFTER DELETE ON spools "
                  "BEGIN DELETE FROM notices WHERE key = 'low:' || OLD.id OR key LIKE 'dry:' || OLD.id || ':%'; "
                  "UPDATE notices SET link = '' WHERE link = 'spool:' || OLD.id; END")
+    # and what is kept about it: the version before 1.5 (somebody went back for a while) does not know these tables
+    conn.execute("CREATE TRIGGER IF NOT EXISTS spool_forgotten AFTER DELETE ON spools BEGIN DELETE FROM weighings WHERE spool_id = OLD.id; "
+                 "DELETE FROM yields WHERE spool_id = OLD.id; DELETE FROM stickers WHERE spool_id = OLD.id; END")
     conn.execute("DELETE FROM notices WHERE key LIKE 'low:%' AND CAST(substr(key, 5) AS INTEGER) NOT IN (SELECT id FROM spools)")
     conn.execute("CREATE INDEX IF NOT EXISTS usage_spool ON usage(spool_id, id)")
     conn.execute("CREATE INDEX IF NOT EXISTS spools_product ON spools(product_id)")
