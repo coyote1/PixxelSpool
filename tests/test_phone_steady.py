@@ -1,6 +1,7 @@
 """The phone in Safari: what must not jump, stay behind or be covered. Runs the parts of the page that decide it (node, or what macOS
 brings along)."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -85,4 +86,11 @@ out.search = go("search"); out.text = go("text");
 if got is not None:
     ok("the search stands right under the title", 50 <= (got.get("search") or 0) <= 64, got)
     ok("any other field stays where it can be seen", got.get("text") == 200, got)
+
+# What's new: Safari drew the ring of the keyboard after a tap and where the window opens on its own
+got = js("ring", "var document = { activeElement: { matches: () => false } }, dlg = 0;" + part("js/news.js", "const keys = document", "    const shown = ask(") + "out.tap = quiet(false); out.key = quiet(true); out.alone = quiet(keys);")
+if got is not None:
+    ok("a tap leaves no ring, the keyboard gets it", (got.get("tap") or {}).get("focusVisible") is False and "focusVisible" not in got.get("key", {}) and got.get("alone") == got.get("tap"), got)
+news = (STATIC / "js" / "news.js").read_text(encoding="utf-8")
+ok("every way through the window asks for it", news.count(".focus(quiet(") == 3 and ".focus({ preventScroll: true })" not in news[news.index("const quiet") if "const quiet" in news else news.index("const shown = ask("):news.index("function newsReturn")])
 done()
