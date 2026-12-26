@@ -25,12 +25,13 @@ var DRAG = { matches: false }, busyForAsk = () => false, calmOn = () => true, ta
 var requestAnimationFrame = (f) => frames.push(f), scrollBy = () => { log.push("scroll"); under = low; }, performance = { now: () => 0 }, drawStorage = () => {}, glide = () => () => {}, drawSortBar = () => {}, sortOpen = () => { SORT.on = true; };
 var sortEnd = () => { SORT.on = false; log.push("ended"); }, sortDropOn = async () => { log.push("dropped"); };
 var tile = (id) => ({ dataset: { spool: id }, isConnected: true, classList: classes(), getBoundingClientRect: () => ({ left: 0, top: 0, width: 40, height: 40 }), parentElement: { append() {} }, closest() { return this; },
-  cloneNode: () => ({ classList: classes(), style: {}, removeAttribute() {}, remove() {}, getBoundingClientRect: () => ({}) }) });
-var a = tile("1"), high = tile("2"), low = tile("3"), finger = (x, y, id = 0) => ({ clientX: x, clientY: y, identifier: id }), ev = (list) => ({ target: a, touches: list, changedTouches: list, preventDefault() {} });
+  cloneNode: () => (air = { classList: classes(), style: {}, removeAttribute() {}, remove() {}, getBoundingClientRect: () => ({}) }) });
+var air = null, a = tile("1"), high = tile("2"), low = tile("3"), finger = (x, y, id = 0) => ({ clientX: x, clientY: y, identifier: id }), ev = (list) => ({ target: a, touches: list, changedTouches: list, preventDefault() {} });
 var later = () => { const t = timers; timers = t.map(() => null); t.forEach((f) => f && f()); }, step = () => { const t = frames; frames = []; t.forEach((f) => f()); };
 %s
 var lift = () => { tell(on, "touchstart", ev([finger(50, 300)])); later(); };
 lift(); out.lifted = SORT.on && FROZEN; under = high; tell(on, "touchmove", ev([finger(50, 690)])); out.marked = high.classList.contains("dropok");
+out.under = Math.abs(air.style.scale * +air.style.transform.split(",")[1].replace("px", "") - 390) < 1;
 step(); out.follows = low.classList.contains("dropok") && !high.classList.contains("dropok");
 document.hidden = true; tell(on, "visibilitychange"); out.away = !FROZEN && !SORT.on && log.join() === "scroll,ended"; document.hidden = false;
 tell(on, "touchstart", ev([finger(50, 300)])); tell(on, "touchstart", ev([finger(50, 300), finger(120, 400, 1)])); later(); out.two = !SORT.on && !FROZEN;
@@ -70,6 +71,7 @@ if run:
     got = json.loads(r.stdout or "{}")
     ok("the script ran to its end", got.get("end") == "yes", got or r.stderr)
     for name, key in (("held long enough, the spool lifts off", "lifted"), ("the slot under the finger is marked", "marked"),
+                      ("the spool, larger in the air, goes as far as the finger", "under"),
                       ("the page scrolls along under a finger that rests: the mark goes with it", "follows"),
                       ("another app comes to the front: the spool goes back, new data is shown again", "away"), ("two fingers lift nothing", "two")):
         ok(name, got.get(key) in (True, 1), got)

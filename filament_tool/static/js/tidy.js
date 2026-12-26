@@ -777,7 +777,7 @@ document.addEventListener("drop", (e) => {
   const mayLift = () => view === "storage" && !SORT.on && !TIDY && !panel && !pick && !deliv && !batch?.active && !audit?.active && !busyForAsk()
     && !["selecting", "arranging", "lockview", "unscanview", "wizopen", "locked", "navopen"].some((c) => document.body.classList.contains(c));
   let fresh = false;      // this hold began "Move"
-  let tid = null, fid = null, timer = null, x0 = 0, y0 = 0, ex = 0, ey = 0, ghost = null, src = null, over = null, eatClick = 0, eatX = 0, eatY = 0;
+  let tid = null, fid = null, timer = null, x0 = 0, y0 = 0, ex = 0, ey = 0, big = 1, ghost = null, src = null, over = null, eatClick = 0, eatX = 0, eatY = 0;
   const target = (x, y) => document.elementFromPoint(x, y)?.closest?.(".slot[data-slot], .shelf[data-slot]");
   const roll = () => {      // near the upper or lower edge the page scrolls along, as with the mouse
     if (!ghost) return;
@@ -800,7 +800,7 @@ document.addEventListener("drop", (e) => {
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; src = el; tid = +el.dataset.spool; fid = e.touches[0].identifier;
     timer = setTimeout(() => {     // held long enough: the spool lifts off and follows the finger
       timer = null; if (!el.isConnected || lift && !mayLift()) return stop();
-      const r = el.getBoundingClientRect(), big = Math.max(1.1, Math.min(1.7, 46 / r.width)), up = big > 1.2 ? r.height * big / 2 + 20 : 0;
+      const r = el.getBoundingClientRect(); big = Math.max(1.1, Math.min(1.7, 46 / r.width)); const up = big > 1.2 ? r.height * big / 2 + 20 : 0;
       ghost = el.cloneNode(true); ghost.classList.add("tghost"); ghost.removeAttribute("data-slot"); ghost.removeAttribute("data-spool");
       // it grows out of its slot; a small one floats above the finger, else nobody sees it
       Object.assign(ghost.style, { width: r.width + "px", height: r.height + "px", left: r.left + "px", top: r.top + "px", scale: big, translate: `0 ${-up}px` });
@@ -816,7 +816,7 @@ document.addEventListener("drop", (e) => {
     const t0 = [...e.touches].find((x) => x.identifier === fid) || e.touches[0];
     if (!ghost) { if (Math.hypot(t0.clientX - x0, t0.clientY - y0) > 10) stop(); return; }     // moved early: it is a scroll
     e.preventDefault(); ex = t0.clientX; ey = t0.clientY;
-    ghost.style.transform = `translate3d(${t0.clientX - x0}px, ${t0.clientY - y0}px, 0)`; aim();
+    ghost.style.transform = `translate3d(${(t0.clientX - x0) / big}px, ${(t0.clientY - y0) / big}px, 0)`; aim();      // its size counts for its way too: it would run ahead of the finger
   }, { passive: false });
   document.addEventListener("touchend", (e) => {
     if (tid == null) return;
