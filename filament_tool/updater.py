@@ -573,12 +573,18 @@ def start(target: str, restart, auto: bool = False) -> dict:
         if _job.get("running"):         # another device was faster while GitHub was asked
             raise ValueError("An update is already running")
         _job.clear()
-        _job.update(running=True, done=False, error="", phase="Starting", target=label.lstrip("v"))
+        _job.update(running=True, done=False, error="", phase="Starting", target=label.lstrip("v"), auto=auto, ts=time.time())
     if git_checkout():
         threading.Thread(target=_run_git, args=(label, restart, auto), daemon=True, name="update").start()
     else:
         threading.Thread(target=_run, args=(source, label, restart, auto), daemon=True, name="update").start()
     return status()
+
+
+def auto_failed() -> str:
+    """The security release that wanted to install itself and could not (until the next try)."""
+    with _lock:
+        return _job.get("target", "") if _job.get("auto") and _job.get("error") else ""
 
 
 def auto_security(restart) -> str:
@@ -594,7 +600,7 @@ def auto_security(restart) -> str:
     if not ver or ver == guard.failed_version():      # a version that did not start once is not tried again
         return ""
     with _lock:
-        if _job.get("running"):
+        if _job.get("running") or _job.get("auto") and _job.get("error") and time.time() - _job["ts"] < CACHE_SECONDS:     # not with every new notice
             return ""
     log.info("Installing security update %s automatically", ver)
     start("security", restart, auto=True)
