@@ -218,6 +218,8 @@ def _put_back(r: dict, sid: int, view: dict) -> None:
     """This spool belongs back in the storage. Several taken out one after the other share one message: they take turns on the
     display, instead of the second one waiting until the time of the first is over."""
     hold = config(r)["back"]
+    if "back" in config(r)["mute"]:
+        view = {**view, "q": 1}         # as _push does it
     with _lock:
         st = _state(r["id"])
         m = next((m for m in st["msgs"] if m["hold"] > 0 and m.get("backs")), None) if hold > 0 else None
@@ -244,7 +246,7 @@ def _backs(of: dict) -> dict:
 
 
 def _is_back(rid: str, sid: int) -> None:
-    """Scanned, put away or in an AMS again: no need to ask for this one any longer."""
+    """Scanned, put away, in an AMS again or empty: no need to ask for this one any longer."""
     with _lock:
         st = _state(rid)
         for m in st["msgs"]:
@@ -496,7 +498,7 @@ def _look_events(clocks: list) -> None:
             what = "empty" if e["action"] == "empty" else "back" if e["action"] == "from_ams" and e["detail"] == "to put back" else ""
             if not e["spool_id"]:
                 continue
-            if e["action"] in ("put_back", "to_ams"):
+            if e["action"] in ("put_back", "to_ams", "empty"):
                 for r in clocks:
                     _is_back(r["id"], e["spool_id"])
             if not what:
