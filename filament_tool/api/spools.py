@@ -103,13 +103,13 @@ def store(payload: dict = Body()):
         if payload.get("link"):      # not from the open order: it is the unscanned spool of this color already in storage
             r = scanning.handle_scan(conn, _client_tag(payload["tag"]))
             if r["kind"] == "linked":
-                broadcast({"type": "changed"})
+                db.after_commit(conn, lambda: broadcast({"type": "changed"}))      # not before: the pages would load the storage without it
                 return {**r["spool"], "linked": True}
         if payload.get("auto"):      # delivery scan, "store automatically": slot, price and refill are chosen here
             s, new = scanning.store_auto(conn, _client_tag(payload["tag"]), int(payload["product_id"]), payload["auto"] == "reserve",
                                          str(payload.get("prefer") or "")[:20])
             if new:
-                broadcast({"type": "changed"})
+                db.after_commit(conn, lambda: broadcast({"type": "changed"}))
             return s
         price = brands._price(payload.get("price"))
         # #64: no price typed: the price from the recorded order the spool came with (the oldest one unless the page says which)
