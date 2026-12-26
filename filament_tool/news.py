@@ -69,7 +69,7 @@ NEWS = [
          {"icon": "layout", "title": "A new design", "size": "hero", "go": "view:printerview", "needs": ["printer"],
           "text": "Easier to use, and the same on every device.",
           "more": [["On the computer", "All printers are in a narrow strip on the left. One click unfolds it."],
-                   ["On the phone", "Printers and reader are in one bar above the menu. A tap opens the card, a swipe closes it."],
+                   ["On the phone", "Printers and reader are in one bar above the menu. A tap opens the card. Swipe down to close it, sideways for the next one."],
                    ["Weighing without a window", "Put a spool on the PixxelScale, and its card opens and shows the weight live."]]},
          {"icon": "calendar", "pic": "plan", "title": "Prints at a set time", "size": "big", "go": "view:print", "needs": ["control"],
           "text": "Plan it in the evening, done in the morning.",
