@@ -851,6 +851,17 @@ def store_cabinets(cabs: list, reserves: Optional[list] = None) -> dict:
         return cur
 
 
+def restore_cabinets(old: dict) -> None:
+    """The storages as they were in old (settings read before store_cabinets): the slots could not be changed."""
+    with _lock:
+        cur = load()
+        for k in ("cabinets", "reserves", "climate"):
+            cur.pop(k, None)
+            if k in old:
+                cur[k] = old[k]
+        _store(cur)
+
+
 def _clean_text(v, fallback: str, n: int = 24) -> str:
     v = str(v or "").strip()[:n]
     return v or fallback
