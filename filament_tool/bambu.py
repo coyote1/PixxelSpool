@@ -758,6 +758,7 @@ def job(state: dict) -> dict:
         "mapping": [m for m in _mapping(p) if isinstance(m, (int, float))],
         "slots": [_map_name(int(m)) for m in _mapping(p) if isinstance(m, (int, float)) and int(m) >= 0 and int(m) != 65535],
         "two_d": two_d(p), "calibration": calibrates(p),
+        "at_module": two_d(p) and (st in BUSY or module_on(p)),       # not once the module is off: its last job is named until the next print
         "skipped": len(p["s_obj"]) if isinstance(p.get("s_obj"), list) else 0,    # objects skipped on the printer
     }
 
@@ -940,7 +941,7 @@ def printer_view(state: dict, printer: str = "") -> dict:
     duct = dev.get("airduct") or {}
     air = AIR_MODES.get(duct.get("modeCur")) if isinstance(duct, dict) and duct.get("modeList") else None
     return {
-        "model": model, "state": jb["state"], "two_d": jb["two_d"], "calibration": jb["calibration"],
+        "model": model, "state": jb["state"], "two_d": jb["two_d"], "at_module": jb["at_module"], "calibration": jb["calibration"],
         "state_text": "Calibrating" if jb["calibration"] and jb["state"] in ("prepare", "slicing", "running") else "Job running" if jb["two_d"] and jb["state"] == "running" else STATE_TEXT.get(jb["state"], jb["state"] or "–"),
         "name": jb["name"], "progress": jb["progress"], "remaining_min": jb["remaining_min"],
         "layer": jb["layer"], "layers": jb["layers"], "temps": temps,
@@ -1769,7 +1770,7 @@ class BambuThread(threading.Thread):
         with self._lock:
             if type(err) is not int or not err or int(_f(p.get("print_error"), 0) or 0) != err:
                 raise ValueError("The printer does not ask this any more")
-            if type(key) not in (int, str) or key not in hms.answers(err, self._serial or "", jb["state"], jb["two_d"]):
+            if type(key) not in (int, str) or key not in hms.answers(err, self._serial or "", jb["state"], jb["at_module"]):
                 raise ValueError("Invalid request")
             if self._answered[0] == err and time.time() - self._answered[1] < ANSWER_S:
                 raise ValueError("The printer is already on it. Give it a moment.")

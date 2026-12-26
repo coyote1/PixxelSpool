@@ -327,7 +327,7 @@ class Watcher(threading.Thread):
         if not b or b.state.get("status") != "connected" or not getattr(b, "fresh", True):
             return False        # not fresh: what is known is from before the connection was lost
         j = bambu.job(b.snapshot())
-        module = j["two_d"]
+        module = j["at_module"]
         j["two_d"] = j["two_d"] or j["calibration"]        # a calibration is no print either
         if not j["state"]:      # connected, its first report is still to come
             return False
