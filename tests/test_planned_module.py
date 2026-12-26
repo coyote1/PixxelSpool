@@ -67,6 +67,16 @@ rig.look()
 ok("confirmed, but another color is loaded: not started, and it says why", not rig.sent and row(q)[0] is None and "not started" in said()[-1], notes())
 
 q = fresh()
+module(True)
+rig.due(q)
+rig.look()
+rig.change(q, prefer={"1": 1})      # a replacement color is chosen while it waits
+module(False)
+rig.due(q, 5 * 3600)
+rig.look()
+ok("a color chosen meanwhile: it still waits", bool(row(q)[0]) and rig.entry(q)["waits"] and "Is the build plate empty" in said()[-1], (row(q), notes()))
+
+q = fresh()
 rig.due(q)
 rig.look()
 ok("without a module: as ever", len(rig.sent) == 1, notes())
