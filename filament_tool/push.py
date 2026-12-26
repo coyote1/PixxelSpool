@@ -283,7 +283,9 @@ def clock(ts: float) -> str:
 def target(link: str) -> str:
     """#191: a tap on the push opens what the bell entry opens: the page gets the link of the entry itself, behind "#", and
     opens it with the same function (openLink in static/js/bell.js). A page of somebody else (help for an error of the
-    printer) only opens from the bell: a browser opens none unasked."""
+    printer) only opens from the bell: a browser opens none unasked. A spool: on the phone its own page, as its sticker does."""
+    if link.startswith("spool:"):
+        return "/#spool=" + link[6:]
     return "/#go=" + urllib.parse.quote(link) if link and not link.startswith("url:") else "/"
 
 

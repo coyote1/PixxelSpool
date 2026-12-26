@@ -57,7 +57,7 @@ def function(file, name):
 bell = (JS / "bell.js").read_text()
 click = re.search(r'body\.addEventListener\("click", (async \(e\) => \{.*?\n  \})\);', bell, re.S).group(1)
 CODE = """
-var out = { bell: [], push: [] }, log = [], linkWait = "", lapSheet = null, printSheet = null, tabbarOn = () => true;
+var out = { bell: [], push: [] }, log = [], linkWait = "", linkedSpool = async (id) => ({ id, ask: null }), lapSheet = null, printSheet = null, tabbarOn = () => true;
 var did = (n) => (...a) => { log.push(n + ":" + a.map((x) => typeof x === "object" ? JSON.stringify(x) : String(x)).join()); };
 var showView = did("view"), openOpt = did("opt"), showDryList = did("dry"), showQueue = did("queue"), shopGo = did("shop"), loadOrders = async () => {}, orderView = did("order");
 var openSpool = did("spool"), openPrintSheet = (p) => did("print")(p.id), showSpool = did("shown"), highlight = did("slot"), openSpoolPage = did("page"), openColor = did("color");
@@ -95,5 +95,8 @@ if run:
     got = json.loads(r.stdout or "{}")
     ok("the script ran to its end", got.get("end") == "yes", got or r.stderr)
     for (link, url), a, b in zip(pairs, got.get("bell", []), got.get("push", [])):
-        ok(f"{link}: the push opens what the bell opens", a and a == b, (url, a, b))
+        if link.startswith("spool:"):
+            ok("a spool: its own page on the phone, as with its sticker", url == "/#spool=12" and "page:" in b, (url, a, b))
+        else:
+            ok(f"{link}: the push opens what the bell opens", a and a == b, (url, a, b))
 done()
