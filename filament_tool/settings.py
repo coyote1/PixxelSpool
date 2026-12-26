@@ -961,9 +961,21 @@ def simple(patch: dict) -> dict:
     return out
 
 
+def _into(cur: dict, change) -> dict:
+    """{"plugs": {"p1": "switch.a1"}}: only these entries of a group, None takes one out. The others stay as they are now (another
+    device may have chosen one at the same moment)."""
+    out = {}
+    for key, new in change.items() if isinstance(change, dict) else ():
+        if key in ("today", "climate", "plugs", "meters", "ams_meters", "room") and isinstance(new, dict):
+            out[key] = {k: v for k, v in {**(cur.get(key) or {}), **new}.items() if v is not None}
+    return out
+
+
 def save(patch: dict) -> dict:
     with _lock:
         cur = load()
+        if "into" in patch:
+            patch = {**patch, **_into(cur, patch["into"])}
         cur.update(simple(patch))
         if "empty_spools_delta" in patch:
             cur["empty_spools"] = _clamp(cur["empty_spools"] + int(patch["empty_spools_delta"]), 0, 999, 0)
