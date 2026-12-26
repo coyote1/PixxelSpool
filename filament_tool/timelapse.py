@@ -161,6 +161,18 @@ def _get(cfg: dict, path: str, target: Path, size: int, step=None) -> None:
     _bye(f)
 
 
+_left: set = set()
+
+
+def _drop(p: Path) -> None:
+    """Delete a file here. Windows does not delete one that is being played right now: it goes with the next look at the list."""
+    try:
+        p.unlink(missing_ok=True)
+        _left.discard(p)
+    except PermissionError:
+        _left.add(p)
+
+
 # ---------------------------------------------------------------- lists
 
 def _pid_ok(pid: str) -> bool:
@@ -235,6 +247,8 @@ def _ask(pid: str, cfg: dict) -> None:
 def listing(printers: dict, fresh: bool = True) -> list:
     """[{"printer", "error", "videos"}]; printers: {id: its connection data, or None when it cannot be reached now}.
     fresh: ask those whose list is older than a minute (else only what is known)."""
+    for p in list(_left):
+        _drop(p)
     if fresh:
         todo = [(p, c) for p, c in printers.items() if c and time.time() - _known(p)["at"] > FRESH]
         if todo:
@@ -314,7 +328,7 @@ def remove(i: str, pid: str, v: dict, cfg: Optional[dict]) -> None:
         with _lock:
             _jobs.pop(i, None)
         for ext in (".mp4", ".jpg"):
-            (DIR / f"{i}{ext}").unlink(missing_ok=True)
+            _drop(DIR / f"{i}{ext}")
         k = _known(pid)
         _keep(pid, k["at"], [x for x in k["videos"] if vid(pid, x) != i])
     finally:
@@ -336,6 +350,7 @@ def load(i: str, pid: str, v: dict, cfg: Optional[dict]) -> dict:
     """Start fetching a video (nothing to do when it is here or on its way). Returns state()."""
     if (DIR / f"{i}.mp4").exists():
         os.utime(DIR / f"{i}.mp4")       # watched now: kept the longest
+        _left.discard(DIR / f"{i}.mp4")
         return {"state": "ready"}
     if not cfg:
         raise LapseError("The printer did not answer. Is it switched on?")
@@ -625,7 +640,7 @@ def _tidy(keep: str = "") -> None:
         if total <= LIMIT:
             break
         if f.stem != keep:
-            f.unlink(missing_ok=True)
+            _drop(f)
             total -= size
 
 
@@ -640,7 +655,7 @@ def clear() -> int:
     for f in DIR.glob("*") if DIR.exists() else []:
         if f.suffix in (".mp4", ".jpg"):
             n += f.suffix == ".mp4"
-            f.unlink(missing_ok=True)
+            _drop(f)
     return n
 
 
@@ -650,7 +665,7 @@ def forget(pid: str) -> None:
         return
     for v in _known(pid)["videos"]:
         for ext in (".mp4", ".jpg"):
-            (DIR / f"{vid(pid, v)}{ext}").unlink(missing_ok=True)
+            _drop(DIR / f"{vid(pid, v)}{ext}")
     with _lock:
         _lists.pop(pid, None)
     (DIR / f"{pid}.json").unlink(missing_ok=True)
