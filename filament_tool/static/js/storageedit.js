@@ -101,9 +101,36 @@ function cedBind(box) {
   box.querySelectorAll("[data-more]").forEach((d) => (d.ontoggle = () => (d.open ? cedMore.add(d.dataset.more) : cedMore.delete(d.dataset.more))));
 }
 let cabDraft = null;   // working copy while there are unapplied changes
-const cabGone = new Set();      // storages deleted here; another one that is missing in the copy came from another device
 let resDraft = null;   // #174: the same for the reserves without storage unit
-function resEdits() { return resDraft || JSON.parse(JSON.stringify(SET().reserves || [])); }
+const cabWas = { cabs: [], res: [] };      // both as they were when the working copy was made (layoutMerge)
+const layCopy = (l) => JSON.parse(JSON.stringify(l || []));
+function resEdits() { if (!resDraft) cabWas.res = layCopy(SET().reserves); return resDraft || layCopy(SET().reserves); }
+// another device may have changed the storages meanwhile: the working copy keeps what was changed here, the rest is taken as it is
+// now. was: as it was when the copy was made, mine: the copy, now: what is saved
+const LAY_SHAPE = ["unit", "rows", "per_row", "levels", "slot_opts", "depth", "lower_from"];     // only fits together: changed here or there as a whole
+function layoutMerge(was, mine, now) {
+  const by = (l) => new Map(l.filter((x) => x.key).map((x) => [x.key, x])), old = by(was), cur = by(now), here = by(mine);
+  const same = (a, b, k) => JSON.stringify(a[k] ?? null) === JSON.stringify(b[k] ?? null);
+  const out = [];
+  for (const m of mine) {
+    const o = old.get(m.key), n = cur.get(m.key);
+    if (!m.key || !o) { out.push(m); continue; }       // added here
+    const keys = Object.keys({ ...o, ...m }), shape = LAY_SHAPE.every((k) => same(o, m, k));
+    if (!n) { if (!keys.every((k) => same(o, m, k))) out.push(m); continue; }        // deleted there: gone, unless it was changed here
+    const x = { ...n };
+    for (const k of keys) if (LAY_SHAPE.includes(k) ? !shape : !same(o, m, k)) x[k] = m[k];
+    out.push(x);
+  }
+  return [...out, ...now.filter((n) => !here.has(n.key) && !old.has(n.key))];        // added there
+}
+// the working copies on the state of now, before they are applied
+function layoutFollow(cabs, res) {
+  const before = JSON.stringify([cabDraft, resDraft]);
+  if (cabDraft) { cabDraft = layoutMerge(cabWas.cabs, cabDraft, cabs); cabWas.cabs = layCopy(cabs); }
+  if (resDraft) { resDraft = layoutMerge(cabWas.res, resDraft, res); cabWas.res = layCopy(res); }
+  if (JSON.stringify([cabDraft, resDraft]) !== before) drawCabEditor();
+  return { cabinets: cabDraft || cabs, reserves: resDraft || res };
+}
 // beta.18: every reserve is an entry of its own: it belongs to a storage (e.g. a spare compartment in the cabinet)
 // or stands on its own (e.g. a box in the basement)
 // While a redraw replaces the fields, an edited field that still has the focus fires its change event; redrawing
@@ -230,7 +257,7 @@ function drawResEditorNow() {
 const cabRef = (c) => c.key || c.tmp || "";
 const cabCall = (c) => c.name?.trim() || c.code || L("New storage");
 const resIn = (key, list = resEdits()) => key ? list.filter((r) => r.cab === key) : [];
-function cabEdits() { return cabDraft || JSON.parse(JSON.stringify(CABS())); }
+function cabEdits() { if (!cabDraft) cabWas.cabs = layCopy(CABS()); return cabDraft || layCopy(CABS()); }
 function spoolsIn(key) { return (overview?.slots || []).filter((s) => s.cabinet === key).reduce((n, s) => n + s.spools.length, 0); }
 function occupiedIn(key) { return (overview?.slots || []).filter((s) => s.cabinet === key && s.spools.length).length; }
 // in the setup assistant "Next" saves, so there is no "not applied yet" note there
@@ -241,6 +268,7 @@ function blankCabDraft() {
   if (SET().setup_done || c.length !== 1 || (overview?.stats?.spools ?? 0) > 0) return;
   const d = c[0];
   if (d.code !== "S" || d.name !== "1" || d.rows !== 3 || d.per_row !== 6) return;
+  cabWas.cabs = layCopy(c); cabWas.res = layCopy(SET().reserves);
   cabDraft = [{ ...d, unit: "level", name: "", code: "", label: "", rows: "", per_row: "" }];
   // the reserve of that default storage goes too: a reserve is only there when the user adds one
   const r = SET().reserves || [];
@@ -386,7 +414,6 @@ function drawCabEditorNow() {
     if (n) { ask(L(n === 1 ? "“{0}” still holds {1} spool. Move it to another slot or check it out first, then the storage can be deleted." : "“{0}” still holds {1} spools. Move them to another slot or check them out first, then the storage can be deleted.", c.name || c.code, n), { noCancel: true }); return; }
     // its reserves stay, with a place of their own
     if (resIn(cabRef(c)).length) { const r = resEdits(); resIn(cabRef(c), r).forEach((x) => (x.cab = "")); resDraft = r; }
-    if (c.key) cabGone.add(c.key);
     d.splice(+b.dataset.cedel, 1); cabDraft = d; cedOpen = null; cedEach.clear(); cedMore.clear(); drawCabEditor(); notApplied();
   }));
 }

@@ -3880,7 +3880,6 @@
  "There is already a color with this number. Choose it in the list.": "Ya hay un color con este número. Elígelo en la lista.",
  "Delete “{1}”? {0} spool lies inside.": "¿Eliminar «{1}»? Hay {0} bobina dentro.",
  "Delete “{1}”? {0} spools lie inside.": "¿Eliminar «{1}»? Hay {0} bobinas dentro.",
- "Meanwhile added on another device and deleted by applying: {0}": "Añadido entretanto en otro dispositivo; se eliminará al aplicar: {0}",
  "Every field is a place in your storage. Tap a spool to look at it. Without a reader, add spools under Options › Storage › Add spool manually.": "Cada casilla es un hueco de tu almacén. Toca una bobina para verla. Sin lector, añade bobinas en Opciones › Almacén › Añadir bobina manualmente.",
  "PixxelSpool is not reachable. Is it running, and is this device in the same network?": "No se puede acceder a PixxelSpool. ¿Está en marcha y este dispositivo está en la misma red?",
  "The connection broke off during the upload": "La conexión se interrumpió durante la subida",
