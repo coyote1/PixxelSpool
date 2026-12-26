@@ -99,4 +99,8 @@ hides = re.findall(r"(body\.cardup[^{}]*) \.delivbar \{ opacity: 0", css)
 ok("phone, a delivery is scanned: the bar with the store buttons stays visible, as the card is hidden then",
    ".delivwait) :is(#stripcard" in css and hides and all(":not(.delivwait)" in h for h in hides), hides)
 ok("a status that was not saved does not stay", re.search(r"if \(!await entry\(\+sel\.dataset\.state.*?sel\.value = ", orders) is not None)
+frame = (JS / "dialogs.js").read_text(encoding="utf-8")
+frame = frame[frame.index("function winFrame("):]
+early = re.search(r'addEventListener\("click", \(e\) => \{ if \(wrap\._gone \|\| e\.detail && performance\.now\(\) - w\.at < (\d+)\) \{ e\.preventDefault\(\); e\.stopImmediatePropagation\(\)', frame)
+ok("a double tap on Empty does not answer the question it opens, unread", early is not None and 250 <= int(early[1]) <= 500, early)
 done()
