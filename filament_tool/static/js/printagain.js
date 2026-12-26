@@ -39,7 +39,8 @@ async function printAgain(sha, pre = {}) {
   // as the print card of the history: the picture (or 3D) big on the left, the info on the right
   const pr = ask(`<div class="reprint">${shot3d(name, "")}<div class="rpinfo"><div data-rpbody></div><p class="sub dnote" data-rpmsg role="status" hidden></p></div></div>`,
     { block: true, title: name, ok: L("Start print"), cls: "reprintdlg", extra: [{ label: L("Download"), value: "dl" }, ...(pre.queue ? [] : [{ label: L("Add to queue"), value: "q" }]),
-      { label: L("Remove"), value: "rm", danger: true, hidden: !!pre.queue }], before: () => send() });
+      { label: L("Remove"), value: "rm", danger: true, hidden: !!pre.queue }], before: () => send(),
+      failed: () => { ready(); onAms(); } });      // meanwhile the build plate may be said to be empty no more, or something else was printed
   const dlg = [...document.querySelectorAll(".reprintdlg")].pop(), body = dlg.querySelector("[data-rpbody]"), okBtn = dlg.querySelector("[data-dok]");
   // the title: a tap renames the file (in the archive, the queue and on the printer), as the name of a running print
   renameHead(dlg, sha, () => plan.name, (v) => { plan.name = v; });

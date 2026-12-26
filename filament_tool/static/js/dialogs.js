@@ -213,14 +213,14 @@ function ask(text, o = {}) {
     if (stp) wrap.querySelectorAll("[data-dstep]").forEach((b) => (b.onclick = () => { field.value = String(Math.min(stp[1], Math.max(stp[0], Math.round(+field.value.replace(",", ".") || 0) + +b.dataset.dstep))); }));
     (!stp && field || (wait > 0 ? wrap.querySelector("[data-dc]") : okBtn) || okBtn || wrap.querySelector(".dlgpick .on, .dlgpick button")).focus({ preventScroll: !field }); if (!stp) field?.select();
     const okv = () => (o.input ? field.value : true);
-    // o.before: run on OK while the dialog stays open (the button waits); the dialog closes only when it gives true
+    // o.before: run on OK while the dialog stays open (the button waits); the dialog closes only when it gives true, else o.failed says whether the button may be pressed again
     const submit = async () => {
       if (okBtn.disabled) return;
       if (!o.before) return w.close(okv());
       okBtn.disabled = true; okBtn.classList.add("busy"); let ok = false;
       try { ok = await o.before(); } catch (e) {}
       okBtn.classList.remove("busy"); okBtn.disabled = false;
-      if (ok) w.close(okv());
+      if (ok) w.close(okv()); else o.failed?.();
     };
     wrap.onclick = (e) => {
       if (e.target.closest("[data-dok]")) return submit();
