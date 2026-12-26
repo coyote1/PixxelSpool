@@ -64,6 +64,8 @@ def reset(payload: dict = Body()):
     with db.session() as conn:
         n = scanning.reset_storage(conn)
     scales.forget()
+    if live.watch:
+        live.watch.gone()
     broadcast({"type": "changed"})
     return {"removed": n, "backup": backup.name}
 

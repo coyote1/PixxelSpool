@@ -168,6 +168,8 @@ def delete_spool(spool_id: int):
     with db.session() as conn:
         actions.delete_spool(conn, spool_id)
     scales.forget()
+    if live.watch:
+        live.watch.gone([spool_id])
     broadcast({"type": "changed"})
     return {"ok": True}
 
@@ -376,6 +378,8 @@ def spools_bulk(payload: dict = Body()):
         res = actions.bulk(conn, ids, str(payload.get("action") or ""), payload.get("price"))
     if payload.get("action") == "delete":
         scales.forget()
+        if live.watch:
+            live.watch.gone([i for i in ids if i not in {x["id"] for x in res["skipped"]}])
     # the undo data stays on the server; the page only gets a token for the "Rückgängig" button
     undo = res.pop("undo", None)
     _bulk_undo = {"token": secrets.token_hex(8), "ts": time.time(), **undo} if undo else None

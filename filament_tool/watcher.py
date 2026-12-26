@@ -128,6 +128,15 @@ class Watcher(threading.Thread):
             conn.execute("UPDATE printer_msgs SET printer = '' WHERE printer = ?", (pid,))
             conn.execute("DELETE FROM printer_msgs_hidden WHERE printer = ?", (pid,))
 
+    def gone(self, ids: Optional[list] = None) -> None:
+        """Spools were deleted (None: all): a new one gets the same id and must not be charged with the running print."""
+        from .actions import forget_seats
+        with self._lock:
+            for seats in list(self._seats.values()):
+                forget_seats(seats, ids)
+            for k in [k for k, i in list(self._gone.items()) if ids is None or i in ids]:
+                self._gone.pop(k, None)
+
     def anew(self) -> None:
         """A backup was restored: the spools and prints known here belong to the state before. What follows is like the first
         look after a start."""

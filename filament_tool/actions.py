@@ -268,6 +268,22 @@ def forget_in_prints(conn: sqlite3.Connection, spools: list) -> None:
         if forget(detail):
             row["detail"] = json.dumps(detail)
             conn.execute("UPDATE prints_trash SET row = ? WHERE id = ?", (json.dumps(row), r["id"]))
+    for r in conn.execute("SELECT printer, data FROM seats").fetchall():        # running prints (after a restart; in memory: watcher.gone)
+        try:
+            seats = json.loads(r["data"])
+        except ValueError:
+            continue
+        if isinstance(seats, dict) and forget_seats(seats, keep):
+            conn.execute("UPDATE seats SET data = ? WHERE printer = ?", (json.dumps(seats), r["printer"]))
+
+
+def forget_seats(seats: dict, ids) -> bool:
+    """The spools of a running print (watcher._seat): what a deleted one gave is no longer anybody's. ids: None = all."""
+    hit = False
+    for seg in [s for segs in list(seats.values()) for s in list(segs)]:
+        if seg.get("spool_id") and (ids is None or seg["spool_id"] in ids):
+            seg["spool_id"], hit = None, True
+    return hit
 
 
 def delete_spool(conn: sqlite3.Connection, spool_id: int, several: Optional[list] = None) -> None:
