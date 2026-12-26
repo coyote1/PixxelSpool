@@ -692,7 +692,8 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
             for it, t in zip(o["items"], totals):
                 it["total"] = brands._price(t) if t not in (None, "") else None
                 it["price"] = round(it["total"] / max(1, int(it.get("qty") or 1)), 2) if it["total"] is not None else None
-        o["subtotal"] = sub = round(sum(float(it["total"]) for it in o["items"] if it.get("total") is not None), 2)
+        other_goods = float(o.get("goods") or 0) if o.get("kind") == "shop" else 0.0
+        o["subtotal"] = sub = round(sum(float(it["total"]) for it in o["items"] if it.get("total") is not None) + other_goods, 2)
         extra = float(o.get("shipping") or 0) - creditbook.money_off(o)
         o["total"] = creditbook.due(sub, extra)
         if totals is not None or shipping is not None or used != was_used or abs(float(o.get("gift") or 0) - was_gift) > 0.005:
