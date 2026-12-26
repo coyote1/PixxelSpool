@@ -102,7 +102,7 @@ function fadeShow(el) {
   clearTimeout(el._fade); el._fold?.cancel(); el._fold = null; el.style.overflow = "";
   el.classList.remove("fadeout"); el.hidden = false;
   // measured once the caller has filled it (same task, before the next frame)
-  if (was && !calmOn()) queueMicrotask(() => { if (!el.hidden && el.offsetHeight && inFlow(el)) el._fold = foldAnim(el, true); });
+  if (was && !calmOn()) queueMicrotask(() => { if (!el.hidden && !el.classList.contains("fadeout") && el.offsetHeight && inFlow(el)) el._fold = foldAnim(el, true); });
 }
 // a bar that changes while it is shown: parts that stay are kept (a switch keeps its gliding knob), new parts fade in,
 // and the bar grows or shrinks to its new size instead of jumping

@@ -1,7 +1,7 @@
 /* Windows on the phone: they come up from the bottom as sheets (.lowwin, winFrame in js/dialogs.js). Short questions stay in the middle.
    Title, × and the main button stay in sight while the content scrolls */
 @media (max-width: 700px) {
-  .dlgwrap { --lowpad: max(16px, calc(var(--sa-bottom) + 4px)); }      /* below the last button: the bar of the iPhone */
+  .dlgwrap { --lowpad: max(16px, calc(var(--sa-bottom) + 4px), var(--typebar, 0px)); }      /* below the last button: the bar of the iPhone */
   .dlgwrap.lowwrap { align-items: flex-end; padding: 0; opacity: 1; background: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; transition: background .3s; }
   .dlgwrap.lowwrap.in { background: var(--scrim); }
   :root .dlgwrap > .dlg.dlg.dlg.lowwin { position: relative; width: 100%; max-width: none; max-height: calc(var(--seeh, 100dvh) - var(--sa-top) - var(--lowgap, 44px)); box-sizing: border-box; padding: 22px 16px var(--lowpad); scroll-padding: 64px 0 90px;
@@ -23,7 +23,8 @@
   .dlg.lowwin.reprintdlg > .rpdots { position: sticky; order: -1; top: -10px; right: auto; float: right; margin: -10px -2px -26px 10px; z-index: 6; }
 
   /* the buttons of a long question: the main one over the whole width, the others below it */
-  .dlg.lowwin.orderdlg.ordnew > .actions, .dlg.dlg.lowwin:is(.askdlg, .monthdlg, .sharedlg) > .actions { position: sticky; bottom: calc(-1 * var(--lowpad)); z-index: 5; margin: 0 -16px calc(-1 * var(--lowpad)); padding: 12px 16px var(--lowpad); background: linear-gradient(transparent, var(--card) 12px); }
+  .dlg.lowwin.orderdlg.ordnew > .actions, .dlg.dlg.lowwin:is(.askdlg, .monthdlg, .sharedlg) > .actions { position: sticky; bottom: calc(-1 * var(--lowpad)); z-index: 5; margin: 0 -16px calc(-1 * var(--lowpad)); padding: 2px 16px var(--lowpad); background: var(--card); }      /* a plain color: Safari takes the one of its toolbar from here, else from the button */
+  .dlg.lowwin.orderdlg.ordnew > .actions::before, .dlg.dlg.lowwin:is(.askdlg, .monthdlg, .sharedlg) > .actions::before { content: ""; position: absolute; left: 0; right: 0; bottom: 100%; height: 12px; background: linear-gradient(transparent, var(--card)); pointer-events: none; }
   .dlg.dlg.lowwin:is(.askdlg, .monthdlg, .sharedlg) > .actions > :is([data-dok], .primary) { order: -1; flex: 1 1 100%; min-height: 46px; justify-content: center; }
   .dlg.dlg.lowwin:is(.askdlg, .monthdlg, .sharedlg) > .actions > .grow { display: none; }
   .dlg.dlg.lowwin:is(.askdlg, .monthdlg, .sharedlg) > .actions > :is(button, a.btn):not([data-dok], .primary) { flex: 1 1 0; min-width: min-content; min-height: 44px; white-space: nowrap; justify-content: center; text-align: center; border-color: transparent; background: var(--lg-track); box-shadow: none; }
@@ -36,14 +37,20 @@
   .dlg .optcard { background: color-mix(in srgb, var(--ink) 4%, transparent); }
 }
 :root.calm .dlgwrap.lowwrap > .dlg.dlg.dlg.lowwin { transition: none; }
-/* the keyboard of a phone lies over the page: a window ends above it (--kb and --seeh: winKeys in js/dialogs.js) */
+/* the keyboard of a phone lies over the page: a window ends above it (--kb and --seeh: winKeys in js/dialogs.js; --typebar: the bar of iOS over it) */
 @media (max-width: 700px) {
-  .dlgwrap:not(.lowwrap) { padding-bottom: calc(20px + var(--kb, 0px)); } .dlgwrap.lowwrap { padding-bottom: var(--kb, 0px); }
-  :root[style*="--kb"] .dlgwrap:not(.lowwrap) > .dlg { max-height: calc(var(--seeh, 100dvh) - 40px - var(--sa-top)); }
+  .dlgwrap:not(.lowwrap) { padding-bottom: calc(max(20px, var(--typebar, 0px)) + var(--kb, 0px)); } .dlgwrap.lowwrap { padding-bottom: var(--kb, 0px); }
+  :root[style*="--kb"] .dlgwrap:not(.lowwrap) > .dlg { max-height: calc(var(--seeh, 100dvh) - 20px - max(20px, var(--typebar, 0px)) - var(--sa-top)); }
   :root[style*="--kb"] { --sa-bottom: 0px; --lowgap: 12px; }
+  :root[style*="--kb"] .dlgwrap > .dlg.dlg.dlg.lowwin { box-shadow: 0 30vh 0 var(--card); } :root[style*="--kb"] .dlgwrap.lowwrap::after { background: var(--card); }      /* no page between the window and the keyboard, Safari has bars floating there */
+  /* a form in a window of the options: its button stays in sight above the keyboard */
+  :root[style*="--kb"] .dlg.lowwin :is(#manualtool, #bbForm) > .actions { position: sticky; bottom: calc(-1 * var(--lowpad)); z-index: 5; margin: 0 -16px calc(-1 * var(--lowpad)); padding: 8px 16px var(--lowpad); background: var(--card); }
 }
 @media (min-width: 701px) and (max-height: 500px) {      /* on its side: hardly more than the field is left */
   :root[style*="--kb"] .dlgwrap { padding-block: 8px calc(8px + var(--kb)); } :root[style*="--kb"] .dlgwrap > .dlg { max-height: calc(var(--seeh) - 16px) !important; }
   :root[style*="--kb"] .dlg:is(.orderdlg, .askdlg, .listdlg) > h3 { position: static !important; }
 }
 @media (max-width: 700px) and (max-height: 700px) { :root[style*="--kb"] .lowwin.askdlg > .actions:has(> [data-dok]) > button:not([data-dok]) { display: none; } }      /* small phones: the room is for the field */
+@media (max-width: 360px) and (max-height: 640px) { .dlg.lowwin.orderdlg.ordnew.ordview > .actions { position: static; } }      /* an order to look at: up to three rows of buttons would cover half of it */
+/* hardly more than one line above the keyboard (a small phone on its side): it belongs to the field, title and buttons scroll along */
+@media (max-width: 700px) { :root.kbtight .dlgwrap > .dlg.dlg.dlg.lowwin :is(h3, .dhead, .cshead, .ctlhead, .actions) { position: static !important; } }

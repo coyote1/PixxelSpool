@@ -74,3 +74,7 @@ body.wizopen > #stripcard { display: none; }
   #stripcard .schost > #printer { display: block; margin: 14px 0 0; padding: 0; background: none; border: 0; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
   #stripcard #printer > .pcard:not(.open), #stripcard #printer .phead { display: none; } #stripcard #printer > .pcard { border: 0; box-shadow: none; background: none; border-radius: 0; margin: 0; padding: 0; } #stripcard .pinfo .pjobhead { padding-left: 0; }
 }
+/* a phone on its side with the bars of the browser: head and buttons would leave nothing for the content, the whole card scrolls */
+@media (min-width: 701px) and (max-height: 340px) {
+  #stripcard .scin { overflow: auto; overscroll-behavior: contain; scrollbar-width: none; } #stripcard .scin :is(.scmid, .schost) { flex: none; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+}
