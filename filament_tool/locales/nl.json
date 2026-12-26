@@ -2980,10 +2980,6 @@
  "own color": "eigen kleur",
  "paid avg. {0}": "betaald gem. {0}",
  "paired {0}": "gekoppeld {0}",
- "paused (humidity below the limit)": "gepauzeerd (luchtvochtigheid onder de limiet)",
- "paused (in a container with desiccant)": "gepauzeerd (in een bak met droogmiddel)",
- "paused (in the dryer)": "gepauzeerd (in de droger)",
- "paused (vacuum-sealed)": "gepauzeerd (vacuümverpakt)",
  "per spool": "per spoel",
  "place of its own": "eigen plek",
  "please check": "even controleren",
@@ -4793,7 +4789,6 @@
  "In its slot": "Op zijn plek",
  "Message": "Melding",
  "Heard nothing? Check your device's volume and whether it is muted.": "Niets gehoord? Controleer het volume en of je apparaat gedempt is.",
- "Next drying": "Volgende droogbeurt",
  "in {0} day": "over {0} dag",
  "in {0} days": "over {0} dagen",
  "overdue by {0} days": "al {0} dagen nodig",
@@ -5237,5 +5232,11 @@
  "The print is at layer {0} of {1}. You get one message as soon as it reaches the layer you pick, only in this print.": "De print is bij laag {0} van {1}. Zodra hij de gekozen laag bereikt, krijg je een melding. Dit geldt alleen voor deze print.",
  "Push is not set up yet, so the message only appears in the bell. You can switch it on in Options › Alerts and notifications.": "Push is nog niet ingesteld, de melding verschijnt alleen bij de bel. Je kunt het aanzetten onder Opties › Waarschuwingen en meldingen.",
  "Layer {2} reached: {0}": "Laag {2} bereikt: {0}",
- "Layer {2} reached on {1}: {0}": "Laag {2} bereikt op {1}: {0}"
+ "Layer {2} reached on {1}: {0}": "Laag {2} bereikt op {1}: {0}",
+ "Dry the filament": "Filament drogen",
+ "Being dried right now": "Wordt nu gedroogd",
+ "humidity below the limit": "luchtvochtigheid onder de limiet",
+ "in a container with desiccant": "in een bak met droogmiddel",
+ "vacuum-sealed": "vacuümverpakt",
+ "Not needed, stored dry": "Niet nodig, ligt droog"
 }

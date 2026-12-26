@@ -54,6 +54,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **„Zurück“ im Browser oder am Handy** schließt zuerst, was gerade offen ist, und verlässt erst dann die Seite.
 - **Neue Installationen** starten hell oder dunkel, so wie das Gerät eingestellt ist.
 - **Wiegen in der Rollenkarte:** Auf die PixxelScale gelegt, öffnet sich die Rolle mit ihrem Platz. Dann wächst die Karte und zeigt live das Gewicht, den Rest und den Unterschied. Ein Fenster springt nicht mehr auf.
+- **Wann das Filament trocknen muss:** Liegt eine Rolle trocken, zeigt ihre Karte keine Tage mehr, nur dass Trocknen nicht nötig ist. Danke an mohoel für den Hinweis!
 - **Druckstart** wie aus Bambu Studio: Kalibrierung auf Auto und die Druckplatte der Datei. Beim H2C entscheidet der Drucker, welches Hotend welches Filament druckt.
 - **PixxelScale am Drucker:** Eine aufgelegte Rolle wird erst nur gewogen. Zur externen Spule wird sie nach 15 Sekunden oder sobald sie geladen ist. Nimmst du sie ab, ist der Halter nach Sekunden leer, und nach 5 Minuten gilt sie als zurückgelegt. Beide Zeiten lassen sich einstellen.
 - **Waage und Pixeluhr** zeigen den Platz sofort beim Scannen, danach Gewicht und Platz im Wechsel.

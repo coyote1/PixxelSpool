@@ -2980,10 +2980,6 @@
  "own color": "color propio",
  "paid avg. {0}": "pagado de media {0}",
  "paired {0}": "emparejado {0}",
- "paused (humidity below the limit)": "en pausa (humedad por debajo del límite)",
- "paused (in a container with desiccant)": "en pausa (en un recipiente con desecante)",
- "paused (in the dryer)": "en pausa (en el secador)",
- "paused (vacuum-sealed)": "en pausa (al vacío)",
  "per spool": "por bobina",
  "place of its own": "sitio propio",
  "please check": "revisar",
@@ -4793,7 +4789,6 @@
  "In its slot": "En su sitio",
  "Message": "Aviso",
  "Heard nothing? Check your device's volume and whether it is muted.": "¿No se oye nada? Revisa el volumen y si el dispositivo está en silencio.",
- "Next drying": "Próximo secado",
  "in {0} day": "en {0} día",
  "in {0} days": "en {0} días",
  "overdue by {0} days": "pendiente desde hace {0} días",
@@ -5237,5 +5232,11 @@
  "The print is at layer {0} of {1}. You get one message as soon as it reaches the layer you pick, only in this print.": "La impresión va por la capa {0} de {1}. En cuanto llegue a la capa elegida, recibes un aviso. Solo vale para esta impresión.",
  "Push is not set up yet, so the message only appears in the bell. You can switch it on in Options › Alerts and notifications.": "Las notificaciones push aún no están configuradas: el aviso solo aparece en la campana. Puedes activarlas en Opciones › Avisos y notificaciones.",
  "Layer {2} reached: {0}": "Capa {2} alcanzada: {0}",
- "Layer {2} reached on {1}: {0}": "Capa {2} alcanzada en {1}: {0}"
+ "Layer {2} reached on {1}: {0}": "Capa {2} alcanzada en {1}: {0}",
+ "Dry the filament": "Secar el filamento",
+ "Being dried right now": "Se está secando ahora",
+ "humidity below the limit": "humedad por debajo del límite",
+ "in a container with desiccant": "en un recipiente con desecante",
+ "vacuum-sealed": "al vacío",
+ "Not needed, stored dry": "No hace falta, está en seco"
 }

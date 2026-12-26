@@ -2980,10 +2980,6 @@
  "own color": "eigene Farbe",
  "paid avg. {0}": "bezahlt Ø {0}",
  "paired {0}": "gekoppelt {0}",
- "paused (humidity below the limit)": "pausiert (Feuchte unter dem Grenzwert)",
- "paused (in a container with desiccant)": "pausiert (in einem Behälter mit Trockenmittel)",
- "paused (in the dryer)": "pausiert (im Trockner)",
- "paused (vacuum-sealed)": "pausiert (vakuumiert)",
  "per spool": "pro Rolle",
  "place of its own": "eigener Ort",
  "please check": "bitte prüfen",
@@ -4793,7 +4789,6 @@
  "In its slot": "Eingelegt",
  "Message": "Hinweis",
  "Heard nothing? Check your device's volume and whether it is muted.": "Nichts gehört? Prüfe Lautstärke und Stummschaltung deines Geräts.",
- "Next drying": "Nächstes Trocknen",
  "in {0} day": "in {0} Tag",
  "in {0} days": "in {0} Tagen",
  "overdue by {0} days": "seit {0} Tagen fällig",
@@ -5237,5 +5232,11 @@
  "The print is at layer {0} of {1}. You get one message as soon as it reaches the layer you pick, only in this print.": "Der Druck ist bei Schicht {0} von {1}. Sobald er die gewählte Schicht erreicht, bekommst du eine Mitteilung. Das gilt nur für diesen Druck.",
  "Push is not set up yet, so the message only appears in the bell. You can switch it on in Options › Alerts and notifications.": "Push ist noch nicht eingerichtet, die Mitteilung erscheint nur in der Glocke. Einschalten kannst du es unter Optionen › Hinweise.",
  "Layer {2} reached: {0}": "Schicht {2} erreicht: {0}",
- "Layer {2} reached on {1}: {0}": "Schicht {2} erreicht auf {1}: {0}"
+ "Layer {2} reached on {1}: {0}": "Schicht {2} erreicht auf {1}: {0}",
+ "Dry the filament": "Filament trocknen",
+ "Being dried right now": "Wird gerade getrocknet",
+ "humidity below the limit": "Feuchte unter dem Grenzwert",
+ "in a container with desiccant": "in einem Behälter mit Trockenmittel",
+ "vacuum-sealed": "vakuumiert",
+ "Not needed, stored dry": "Nicht nötig, liegt trocken"
 }

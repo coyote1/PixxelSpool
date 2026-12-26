@@ -39,15 +39,17 @@ const contIco = (c) => c ? `<svg class="contico" viewBox="0 0 24 24" fill="none"
 const contOf = (sp) => sp.container ? CONTS().find((x) => x.id === sp.container) : null;
 const contName = (c) => c ? (c.name || contKind(c.kind)) : L("open");
 const DRY_WHY = { open: "counts normally", humid: "counts normally (humidity above the limit)", dry_place: "counts half as fast (dry place)",
-  container: "counts half as fast (in a container without desiccant)", sensor: "paused (humidity below the limit)",
-  desiccant: "paused (in a container with desiccant)", vacuum: "paused (vacuum-sealed)", dryer: "paused (in the dryer)" };
+  container: "counts half as fast (in a container without desiccant)", sensor: "humidity below the limit",
+  desiccant: "in a container with desiccant", vacuum: "vacuum-sealed" };
 const dryDue = (d) => { const n = d.limit - Math.floor(d.days); return n > 0 ? Lp(n, "in {0} day", "in {0} days") : n ? Lp(-n, "overdue by {0} day", "overdue by {0} days") : L("due now"); };
+// while the clock stands there are no days to wait for: the spool is dry where it is. Due before that, it took up moisture and stays due
+const dryText = (d) => d.why === "dryer" ? L("Being dried right now") : !d.rate && Math.floor(d.days) < d.limit ? L("Not needed, stored dry") : dryDue(d);
 const dryRows = (s) => {
   if (s.status === "empty") return [];
   const c = CONTS().find((x) => x.id === s.container), d = s.dry_clock;
   return [
     CONTS().length || s.container ? detRow(L("In"), contIco(c) + esc(contName(c)) + penBtn('data-act="container"'), { fit: true }) : "",
-    d && d.days != null && SET().dry_on !== false ? detRow(L("Next drying"), `<span>${esc(dryDue(d))}${d.why === "open" ? "" : `<small class="sub drywhy">${esc(L(DRY_WHY[d.why] || "counts normally"))}</small>`}</span>`) : "",
+    d && d.days != null && SET().dry_on !== false ? detRow(L("Dry the filament"), `<span>${esc(dryText(d))}${d.why === "open" || d.why === "dryer" ? "" : `<small class="sub drywhy">${esc(L(DRY_WHY[d.why] || "counts normally"))}</small>`}</span>`) : "",
   ];
 };
 const ageRows = (s) => [

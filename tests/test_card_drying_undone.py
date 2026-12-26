@@ -1,5 +1,5 @@
 """An open spool card takes over what the server says about the spool, and keeps what is left out. A new spool put into an AMS slot
-and taken back is unopened again: the server has to say that its drying clock is gone, or the card goes on with "Next drying"."""
+and taken back is unopened again: the server has to say that its drying clock is gone, or the card goes on with "Dry the filament"."""
 from helper import Client, begin, done, new_spool, ok
 
 begin()

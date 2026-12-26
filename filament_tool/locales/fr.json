@@ -2980,10 +2980,6 @@
  "own color": "couleur personnalisée",
  "paid avg. {0}": "payé moy. {0}",
  "paired {0}": "appairé {0}",
- "paused (humidity below the limit)": "en pause (humidité sous la limite)",
- "paused (in a container with desiccant)": "en pause (dans un contenant avec dessiccant)",
- "paused (in the dryer)": "en pause (dans le séchoir)",
- "paused (vacuum-sealed)": "en pause (sous vide)",
  "per spool": "par bobine",
  "place of its own": "emplacement dédié",
  "please check": "à vérifier",
@@ -4793,7 +4789,6 @@
  "In its slot": "En place",
  "Message": "Message",
  "Heard nothing? Check your device's volume and whether it is muted.": "Rien entendu ? Vérifie le volume et le mode silencieux de ton appareil.",
- "Next drying": "Prochain séchage",
  "in {0} day": "dans {0} jour",
  "in {0} days": "dans {0} jours",
  "overdue by {0} days": "en retard de {0} jours",
@@ -5237,5 +5232,11 @@
  "The print is at layer {0} of {1}. You get one message as soon as it reaches the layer you pick, only in this print.": "L’impression en est à la couche {0} sur {1}. Dès qu’elle atteint la couche choisie, tu reçois une notification. Cela ne vaut que pour cette impression.",
  "Push is not set up yet, so the message only appears in the bell. You can switch it on in Options › Alerts and notifications.": "Les notifications push ne sont pas encore configurées : le message n’apparaît que dans la cloche. Tu peux les activer dans Options › Alertes et notifications.",
  "Layer {2} reached: {0}": "Couche {2} atteinte : {0}",
- "Layer {2} reached on {1}: {0}": "Couche {2} atteinte sur {1} : {0}"
+ "Layer {2} reached on {1}: {0}": "Couche {2} atteinte sur {1} : {0}",
+ "Dry the filament": "Sécher le filament",
+ "Being dried right now": "En cours de séchage",
+ "humidity below the limit": "humidité sous la limite",
+ "in a container with desiccant": "dans un contenant avec dessiccant",
+ "vacuum-sealed": "sous vide",
+ "Not needed, stored dry": "Pas nécessaire, au sec"
 }

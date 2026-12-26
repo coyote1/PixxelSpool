@@ -54,6 +54,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **“Back” in the browser or on the phone** first closes what is open, only then it leaves the page.
 - **New installations** start light or dark, as the device is set.
 - **Weighing on the spool card:** put on the PixxelScale, the spool opens with its slot. The card then grows and shows the weight live, what is left and the difference. A window no longer pops up.
+- **When filament needs drying:** for a spool stored dry, its card no longer shows days, only that no drying is needed. Thanks to mohoel for pointing it out!
 - **Start of a print** as Bambu Studio sends it: calibration on Auto and the build plate of the file. On the H2C the printer decides which hotend prints which filament.
 - **PixxelScale at a printer:** hanging a spool on only weighs it. It becomes the external spool after 15 seconds or once loaded. When you take it off, the holder is empty within seconds, and after 5 minutes the spool counts as put back in its slot. Both times can be set.
 - **Scale and pixel clock** show the slot at once with the scan, then the weight and the slot in turn.
