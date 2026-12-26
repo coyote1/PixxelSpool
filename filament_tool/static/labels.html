@@ -236,13 +236,14 @@ async function loadQrs(items) {
   const need = [...new Set(items.map(qrId))].filter((k) => k != null && k !== "" && QRC[qrKey(k)] == null);
   if (!need.length) return;
   if (qrJob) { await qrJob; return loadQrs(items); }   // one batch at a time
-  const keyOf = qrKey, to = QRTO();
+  // what is asked for now: when the settings change meanwhile, the answers still belong to these
+  const to = QRTO(), logo = D.logo ? 1 : 0, addr = D.addr || "", pre = qrKey(""), keyOf = (k) => pre + k;
   qrJob = (async () => {
     for (let i = 0; i < need.length; i += 60) {
       const part = need.slice(i, i + 60);
       try {
         const u = new URL("labels/qr", location.href);
-        u.search = new URLSearchParams({ target: to, ids: part.join(","), logo: D.logo ? 1 : 0, addr: D.addr || "" });
+        u.search = new URLSearchParams({ target: to, ids: part.join(","), logo, addr });
         const r = await fetch(u, { cache: "no-store", credentials: "same-origin" });
         if (!r.ok) throw new Error(r.status);
         const got = await r.json();
