@@ -627,16 +627,16 @@ def damaged(copy: Path) -> str:
 
 
 def put_aside(back: bool = False) -> None:
-    """A database too damaged to be copied or written over: the file is kept as inventory.damaged.db and a new, empty one
-    takes its place. back: the other way round."""
+    """A database too damaged to be copied or written over: the file is kept as inventory.damaged.db, so that init() begins a
+    new one. back: it returns to its place."""
     aside = DB_PATH.with_name("inventory.damaged.db")
-    a, b = (aside, DB_PATH) if back else (DB_PATH, aside)
+    src, dst = (aside, DB_PATH) if back else (DB_PATH, aside)
     for end in ("-journal", ""):        # what SQLite left beside it belongs to it, not to the new one
-        b.with_name(b.name + end).unlink(missing_ok=True)
-        if a.with_name(a.name + end).exists():
-            os.replace(a.with_name(a.name + end), b.with_name(b.name + end))
-    if not back:
-        init()
+        a, b = src.with_name(src.name + end), dst.with_name(dst.name + end)
+        if a.exists():
+            os.replace(a, b)
+        elif end:
+            b.unlink(missing_ok=True)
 
 
 def _keep_settings(target: Path) -> None:

@@ -1,4 +1,5 @@
 """The database is damaged (a dying memory card): the last good backup can still be restored in the app."""
+import os
 from helper import Client, begin, done, new_spool, ok
 from filament_tool import daily_backup, db, main, stats
 from filament_tool.api import backups
@@ -62,6 +63,11 @@ db.DB_PATH.write_bytes(whole[:len(whole) // 2])
 ok("a backup that does not work: the old file is back", api.post("/api/backups/restore", json={"name": name}).status_code == 409
    and db.DB_PATH.read_bytes() == whole[:len(whole) // 2] and not bad.exists())
 backups._check_restored = check
+move, os.replace = os.replace, lambda *a: (_ for _ in ()).throw(PermissionError(13, "in use", str(db.DB_PATH)))
+bad.write_bytes(b"from an earlier time")
+got = api.post("/api/backups/restore", json={"name": name}).status_code
+os.replace = move
+ok("it cannot be moved (in use on Windows): nothing is lost", got != 200 and db.DB_PATH.read_bytes() == whole[:len(whole) // 2] and bad.read_bytes() == b"from an earlier time", got)
 ok("and the good one after it", api.post("/api/backups/restore", json={"name": name}).status_code == 200 and count("spools") == 20)
 ok("the pictures stay", (stats.THUMBS / "p-1.png").exists())
 with db.session(write=True) as c:

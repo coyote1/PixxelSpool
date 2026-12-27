@@ -347,6 +347,7 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
             logging.getLogger("backup").warning("The database replaced by the backup is unreadable and is put aside: %s", e)
         db.put_aside()
         try:
+            db.init()
             return _put_back(files, remove, pdfs, anew=True)
         except BaseException:
             db.put_aside(back=True)
