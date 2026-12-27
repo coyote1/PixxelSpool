@@ -199,6 +199,8 @@ $("#bbSave").onclick = async () => {
     $("#bbOut").innerHTML = `<p class="sub"><b>${L("Not connected:")}</b> ${esc(why)}</p>`;
   }
   b.disabled = false; b.textContent = L("Test connection and save");
+  // what came out stands under the button: on an iPhone that is below the edge of the setup, and it looked as if nothing had happened
+  $("#bbOut").scrollIntoView({ block: "nearest", behavior: CALM.matches ? "auto" : "smooth" });
 };
 fillBbForm(null);
 loadBambuCfg();

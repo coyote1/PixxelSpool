@@ -48,6 +48,7 @@ ul.compat .tag.ok { color: var(--ink); font-weight: 600; }
 #wizbody.less { --fadet: 28px; } #wizbody.more { --fadeb: 36px; }
 #wizbody.more, #wizbody.less { -webkit-mask-image: linear-gradient(to bottom, transparent, #000 var(--fadet), #000 calc(100% - var(--fadeb)), transparent);
   mask-image: linear-gradient(to bottom, transparent, #000 var(--fadet), #000 calc(100% - var(--fadeb)), transparent); }
+#wizbody #bbOut { scroll-margin-bottom: 40px; }      /* above the fade at the edge */
 #wizbody > .tool, #wizbody .tool { margin: 0 0 12px; background: transparent; border: 0; padding: 0; max-width: none; }
 /* the head of a step: sign, large title, one or two lines, all in the middle */
 .wizintro { padding: 0 0 20px; text-align: center; }

@@ -176,4 +176,11 @@ ok("looked at once more when the keyboard stands", "late = setTimeout(soon, 400)
 # the explanation behind an i-sign: a tap with the keyboard open closed the keyboard, the page moved, and that closed the explanation again
 units, hlp = (STATIC / "js" / "units.js").read_text(encoding="utf-8"), (STATIC / "js" / "help.js").read_text(encoding="utf-8")
 ok("the explanation survives the keyboard going away", "performance.now() < ihelpKeys) ihelpPlace(); else ihelpClose();" in units and "ihelpKeys = keysUp() ?" in hlp)
+
+# the setup on an iPhone in Safari: what came out of "Test connection and save" stood under the button, below the edge. Wrong code, wrong
+# address: it looked as if the button did nothing
+dev = (STATIC / "js" / "devices.js").read_text(encoding="utf-8")
+save = dev[dev.index('$("#bbSave").onclick'):].split("\n};")[0]
+ok("the result of the connection test comes into view", '$("#bbOut").scrollIntoView({ block: "nearest"' in save.rsplit("$(\"#bbOut\").innerHTML", 1)[1]
+   and "#wizbody #bbOut { scroll-margin-bottom:" in wizcss)
 done()
