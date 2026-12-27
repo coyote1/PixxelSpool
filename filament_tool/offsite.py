@@ -162,6 +162,8 @@ def make_zip() -> tuple:
         finally:
             dst.close()
             src.close()
+        if why := db.damaged(tmpdb):        # not uploaded: it would push out the good ones there
+            raise ValueError(why)
         buf = io.BytesIO()
         with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
             z.write(tmpdb, "inventory.db")

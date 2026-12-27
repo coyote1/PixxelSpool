@@ -594,9 +594,9 @@ def backup(reason: str, series: bool = True) -> Path:
     return target
 
 
-def copy_to(target: Path) -> None:
+def copy_to(target: Path, sound: bool = False) -> None:
     """A consistent copy of the database, the settings next to it. Under its name only when complete: a full disk
-    leaves no empty file that looks like a backup."""
+    leaves no empty file that looks like a backup. sound: nor when the database is damaged."""
     tmp = target.with_name(target.name + ".tmp")
     try:
         src, dst = connect(), sqlite3.connect(str(tmp))
@@ -604,10 +604,26 @@ def copy_to(target: Path) -> None:
             src.backup(dst)
         finally:
             dst.close(); src.close()
+        if sound and (why := damaged(tmp)):
+            raise ValueError(why)
         tmp.replace(target)
     finally:
         tmp.unlink(missing_ok=True)
     _keep_settings(target)
+
+
+DAMAGED = "The database in the backup is incomplete or damaged"
+
+
+def damaged(copy: Path) -> str:
+    """Why this copy of the database could not be restored, "" when it can: a damaged database is copied without an error."""
+    conn = sqlite3.connect(str(copy))
+    try:
+        return "" if conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok" else DAMAGED
+    except sqlite3.DatabaseError:
+        return DAMAGED
+    finally:
+        conn.close()
 
 
 def _keep_settings(target: Path) -> None:

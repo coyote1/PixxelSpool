@@ -19,7 +19,7 @@ def run(keep: int = 30) -> str:
     folder.mkdir(exist_ok=True)
     target = folder / f"inventory-{date.today():%Y-%m-%d}.db"
     with db._copying:
-        db.copy_to(target)
+        db.copy_to(target, sound=True)      # else nothing is deleted below: the older ones may be the last good ones
     db.prune_backups(keep)                          # backups before actions (deleting, stock check …)
     day = f"{date.today() - timedelta(days=keep):%Y-%m-%d}"
     for old in sorted(folder.glob("inventory-????-??-??.db"), reverse=True)[max(1, min(keep, KEEP_MIN)):]:
