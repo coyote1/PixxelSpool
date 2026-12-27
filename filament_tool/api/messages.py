@@ -84,10 +84,17 @@ def get_notices(limit: int = 60):
     return notices.listing(max(1, min(limit, 200)))
 
 
+def _told() -> dict:
+    """What the bell shows now, also on the other devices: with an old number there the next notice came without a word."""
+    now = notices.unread()
+    broadcast({"type": "notices", **now})
+    return now
+
+
 @router.post("/api/notices/read")
 def read_notices(payload: dict = Body({})):
     notices.mark_read(payload.get("ids"))
-    return notices.unread()
+    return _told()
 
 
 @router.get("/api/printer/messages")
@@ -118,10 +125,10 @@ def printer_message_hide(payload: dict = Body()):
 @router.delete("/api/notices")
 def clear_notices():
     notices.clear()
-    return notices.unread()
+    return _told()
 
 
 @router.delete("/api/notices/{notice_id}")
 def delete_notice(notice_id: int):
     notices.hide(notice_id)
-    return notices.unread()
+    return _told()
