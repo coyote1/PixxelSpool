@@ -615,6 +615,8 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
     # a color or a number corrected after the delivery (another one came than ordered): spools that are here already count
     # for it, as with an invoice (billing._inv_numbers)
     here = order_spools(conn, {**st, "orders": [{**x, "items": items} if isinstance(x, dict) and x.get("id") == oid else x for x in st.get("orders") or []]}, oid)
+    known = {r["id"] for rows in mine.values() for r in rows}
+    conn.executemany("UPDATE spools SET order_id = ? WHERE id = ? AND order_id IS NULL", [(oid, r["id"]) for pid in sums for r in here.get(pid) or [] if r["id"] not in known])
     for pid, x in sums.items():
         came, was = len(mine.get(pid) or []), old.get(str(pid)) or []
         if x["qty"] < came:

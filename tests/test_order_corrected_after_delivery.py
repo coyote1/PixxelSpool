@@ -45,6 +45,7 @@ web.post("/api/shoplist", json={"product_id": c, "on": True, "qty": 1})      # t
 ok("b becomes c", edit(o, lambda ls: [x for x in ls if x["id"] != b] + [{"id": c, "qty": 1, "total": 24, "refill": False}]) == 200)
 ok("c is here, not on its way", way(o) == {} and arrived(o) == {a: 1, c: 1}, (way(o), arrived(o)))
 ok("b is to be bought again, c is not", noted() == [b], noted())
+ok("c knows its order", db.connect().execute("SELECT order_id FROM spools WHERE id = ?", (wrong,)).fetchone()[0] == o)
 ok("c has the price paid, the credits count down", price(wrong) == 24 and due(o), (price(wrong), due(o)))
 
 # the number: one noted, two in the box, three bought
