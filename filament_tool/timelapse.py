@@ -52,6 +52,10 @@ class LapseError(Exception):
     pass
 
 
+class _SizeError(LapseError):
+    """The file has, or may soon have, another size than in the list."""
+
+
 class _Stopped(LapseError):
     """Nobody wants to see it any more (stop())."""
 
@@ -144,7 +148,7 @@ def _pull(f, path: str, target: Path, size: int, step=None) -> None:
     with open(target, "wb") as out:
         def take(chunk: bytes) -> None:
             if out.tell() + len(chunk) > size:      # it grew since the list was read
-                raise LapseError("This video is still being recorded. Try again later.")
+                raise _SizeError("This video is still being recorded. Try again later.")
             out.write(chunk)
             if step:
                 step(out.tell())
@@ -395,12 +399,12 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
             _urgent[pid] -= 1
         waits = False
         if raw.stat().st_size < v["size"]:
-            raise LapseError("The connection to the printer broke off.")
+            raise _SizeError("The connection to the printer broke off.")
         try:
             as_is = plays(raw)
         except _av().error.FFmpegError as e:
             log.info("Timelapse of %s: %s", bambu.name_of(pid), type(e).__name__)
-            raise LapseError("This video is damaged or not finished yet.")
+            raise _SizeError("This video is damaged or not finished yet.")
         if as_is:
             raw.replace(out)
         else:
@@ -414,7 +418,7 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
                     raise
                 except Exception as e:
                     log.info("Timelapse of %s: %s", bambu.name_of(pid), type(e).__name__)
-                    raise LapseError("This video is damaged or not finished yet.")
+                    raise _SizeError("This video is damaged or not finished yet.")
                 finally:
                     tmp.unlink(missing_ok=True)
         if not (DIR / f"{i}.jpg").exists():
@@ -429,6 +433,10 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
     except Exception as e:
         text = str(e) if isinstance(e, LapseError) else "The video could not be fetched from the printer."
         log.info("Timelapse of %s: %s %s", bambu.name_of(pid), type(e).__name__, e)
+        if isinstance(e, _SizeError):     # trying again needs a new list, it names the size to fetch
+            with _lock:
+                if pid in _lists:
+                    _lists[pid] = {**_lists[pid], "at": 0.0}
         say(state="error", error=text)
     finally:
         raw.unlink(missing_ok=True)

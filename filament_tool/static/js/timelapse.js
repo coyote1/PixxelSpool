@@ -128,7 +128,8 @@ function openLapse(v, list = [v]) {
       else sg.requestFullscreen().catch(own);
     }
     else if (k === "older" || k === "newer") { const i = st.list.indexOf(st.v) + (k === "older" ? 1 : -1); if (st.list[i]) showLapse(st, st.list[i]); }
-    else if (k === "retry" || k === "fetch") showLapse(st, st.v, true);
+    else if (k === "fetch") showLapse(st, st.v, true);
+    else if (k === "retry") lapAgain(st);
     else if (k === "delete") lapDelete(st);
     else if (k === "print") { const id = st.v.print?.id; closeLapse(); if (printSheet?.p.id !== id) api(`api/prints/list?id=${id}`).then((d) => d.prints[0] && openPrintSheet(d.prints[0])).catch((e) => toast(tr(e.message))); }
   };
@@ -203,6 +204,19 @@ async function lapDelete(st) {
   st.list = st.list.filter((x) => x !== v);
   if (st.v !== v) return showLapse(st, st.v);      // went on meanwhile: only the arrows are new
   const next = st.list[i] || st.list[i - 1]; if (next) showLapse(st, next); else closeLapse();
+}
+// once more: a video that was still being recorded is another one by now, the list knows it (asked for anew after a minute, or at once
+// when its size was wrong)
+async function lapAgain(st) {
+  const v = st.v, b = st.wrap.querySelector('[data-lp="retry"]'); let d; b.disabled = true;
+  try { d = await api("api/timelapse?fresh=1"); } catch (e) { /* the old one says why */ }
+  b.disabled = false; if (lapSheet !== st || st.v !== v) return;
+  const all = d?.videos || [], now = !all.some((x) => x.id === v.id) && all.find((x) => x.printer === v.printer && x.name === v.name && x.kind === v.kind);
+  if (now) {
+    st.list = st.list.map((x) => (x === v ? now : x)); if (printSheet?.lap === v) { printSheet.lap = now; printSheet.lapList = st.list; }
+    if (lapData) { lapData = d; drawLapse(); }
+  }
+  showLapse(st, now || v, true);
 }
 async function showLapse(st, v, go = false) {
   lapStop(st);

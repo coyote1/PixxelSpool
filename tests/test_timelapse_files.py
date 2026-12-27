@@ -105,6 +105,15 @@ here = {v["name"].split("_")[0]: v["here"] for v in c.get("/api/timelapse?fresh=
 ok("the fetched ones deleted here: the last copy stays", here.get("a") is True and here.get("b") is False, here)
 c.request("DELETE", f"/api/timelapse/{got['a']}")
 ok("on its own it can be deleted", c.get("/api/cache").json()["timelapse"]["count"] == 0)
+# watched while the printer still records it: later it is longer
+timelapse.FRESH = 60
+card["/timelapse/new_2026-01-05_10-00-00.mp4"] = mp4[:-500]
+was = ask_again()["new"]
+card["/timelapse/new_2026-01-05_10-00-00.mp4"] = mp4
+s = fetch(was["id"])
+ok("still being recorded: says so", s.get("error") == "This video is still being recorded. Try again later.", s)
+now = next(v for v in c.get("/api/timelapse?fresh=1").json()["videos"] if v["name"].startswith("new"))
+ok("trying again later is possible at once: the list is asked for anew", now["size"] == len(mp4) and fetch(now["id"])["state"] == "ready", (was, now))
 ok("a number that is none: no error of the server", c.get("/api/timelapse/" + "a" * 3000).status_code < 500)
 css = (Path(timelapse.__file__).parent / "static" / "css" / "timelapse.css").read_text(encoding="utf-8")
 ok("the message and the button on the black stage do not take the dark letters of the light theme", ".lapload.bad .lapmsg { color: #" in css
