@@ -137,7 +137,7 @@ du beide Modi wieder ausschaltest. In Bambu Studio verbindest du ihn einmal neu,
 - **Als App:** PixxelSpool in der Seitenleiste und in den Sicherungen von Home Assistant, mit Klimasensoren für dein
   Lager und Nachrichten über die Home-Assistant-App auf deinem Handy. Eine Rolle aus dem AMS bestätigst du direkt in der
   Nachricht als zurückgelegt.
-- **Als Integration** (Test): fertige Karten fürs Dashboard, dazu Drucker, Kamera, Bild des Drucks, Rollen, Lager und
+- **Als Integration:** fertige Karten fürs Dashboard, dazu Drucker, Kamera, Bild des Drucks, Rollen, Lager und
   Warteschlange als Entitäten für Automationen, mit jeder Variante. Füg dafür
   [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) im Marketplace hinzu.
 
