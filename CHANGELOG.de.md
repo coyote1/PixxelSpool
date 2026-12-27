@@ -89,7 +89,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 ### Behoben
 - **Sicherheit:** Ohne App-Kennwort konnte eine fremde Webseite im selben Browser einzelne Aktionen auslösen, etwa eine Rolle auf leer setzen. Eine präparierte fremde Sicherung kann beim Zurückspielen weder das App-Kennwort entfernen noch Code in die Seiten bringen, und präparierte 3MF-Dateien, PDF-Belege, Meldungen oder Videos legen PixxelSpool nicht mehr lahm. Das Token für Home Assistant geht nur noch an die eingetragene Adresse.
 - **Sicherung per FTPS:** PixxelSpool merkt sich den Server. Antwortet ein anderer, bekommt er weder Kennwort noch Sicherung, und du wirst gefragt.
-- **Anmeldung:** Erst über https und dann über http angemeldet, führte das richtige Kennwort zurück zur Anmeldung. Sperren nach falschen Kennwörtern dauern jetzt so lange wie angegeben, auch wenn inzwischen die Uhr gestellt wird.
+- **Anmeldung:** Erst über https und dann über http angemeldet, führte das richtige Kennwort zurück zur Anmeldung. Sperren nach falschen Kennwörtern dauern jetzt so lange wie angegeben, auch wenn inzwischen die Uhr gestellt wird. Die Anmeldeseite zeigt jetzt auch für Docker, wie du ein vergessenes Kennwort zurücksetzt.
 - **Steuerung des Druckers:** Hängt die Verbindung beim Start, läuft ein Druck nicht mehr doppelt. Wechselst du Rolle oder Düse, während die Datei noch unterwegs ist, startet er nicht mit dem Falschen. Schalter zeigen sofort, was gilt, und eine lange offene Rückfrage trifft nie einen späteren Druck.
 - **Druckwarteschlange:** Mehrere Exemplare gehen sofort auch an den zweiten freien Drucker, mit einem Tipp. Ein Druck, der schon beim Vorbereiten endet, wartet wieder.
 - **Warteschlange:** Scheitert ein Druck vor der ersten Schicht, kommt seine Kopie sicher zurück. Beginnt oder endet ein Druck, zeigt die Seite das in Sekunden.
@@ -193,7 +193,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Langsamer Server:** Der Startbildschirm bleibt, bis die Rollen da sind, und Seiten zeigen beim ersten Laden ruhige Flächen statt nichts.
 - **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Drittel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.
 - **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
-- **Startet PixxelSpool nicht,** steht der Grund jetzt auch in der Konsole, also in `docker logs` und auf dem Raspberry Pi in `journalctl`.
+- **Startet PixxelSpool nicht,** steht der Grund jetzt auch in der Konsole, also in `docker logs` und auf dem Raspberry Pi in `journalctl`. Die Windows- und Mac-App sagt, wenn ein anderes Programm ihren Port belegt, statt dessen Seite zu öffnen, und die Installation auf dem Pi nennt den Grund, wenn ein Schritt nicht klappt.
 - **Protokoll:** Ein ausgeschalteter Drucker steht einmal darin statt alle 15 Sekunden.
 - **Modelle finden:** Die Erklärung zu Printables war überholt.
 

@@ -89,7 +89,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 ### Fixed
 - **Security:** without an app password, a foreign website in the same browser could trigger single actions, such as setting a spool to empty. Restoring a prepared backup from somebody else can neither remove the app password nor bring code into the pages, and crafted 3MF files, PDF receipts, messages or videos no longer bring PixxelSpool to a halt. The token for Home Assistant only goes to the address you entered.
 - **Network backup over FTPS:** PixxelSpool remembers the server. If another one answers, it gets neither the password nor the backup, and you are asked.
-- **Sign-in:** with http after https on the same device the right password no longer leads back to the sign-in, and locks after wrong passwords last as long as they say, even when the clock is set right meanwhile.
+- **Sign-in:** with http after https on the same device the right password no longer leads back to the sign-in, and locks after wrong passwords last as long as they say, even when the clock is set right meanwhile. With Docker, too, the sign-in page now shows how to reset a forgotten password.
 - **Printer control:** when the connection hangs at the start, a print no longer runs twice. Change a spool or the nozzle while the file is on its way, and it does not start with the wrong one. Switches show at once what applies, and a question left open for long never hits a later print.
 - **Print queue:** several copies go to a second free printer right away, with one tap. A print that ends while it is still preparing waits again.
 - **Queue:** when a print fails before its first layer, its copy safely comes back. When a print starts or ends, the page shows it within seconds.
@@ -193,7 +193,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A slow server:** the start screen stays until the spools are there, and pages show quiet shapes instead of nothing while they load for the first time.
 - **Faster, also on the go:** the first load sends about a third of the data. With 1,000 spools the page runs much smoother on a phone, and the moves for reorganizing are there right away.
 - **Faster with many spools:** deleting 200 at once takes a moment instead of ten seconds, and Home Assistant gets its data several times faster.
-- **When PixxelSpool doesn't start,** the console now says why, too: in `docker logs` and on the Raspberry Pi in `journalctl`.
+- **When PixxelSpool doesn't start,** the console now says why, too: in `docker logs` and on the Raspberry Pi in `journalctl`. The Windows and Mac app tells you when another program has its port, instead of opening that program's page, and the installation on the Pi names the reason when a step fails.
 - **Log:** a printer that is switched off is in it once instead of every 15 seconds.
 - **Find models:** the explanation about Printables was out of date.
 
