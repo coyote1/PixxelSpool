@@ -138,4 +138,10 @@ ok("the title scrolls away there", re.search(r"max-height: 400px\) \{ \.dlg\.ord
 # the reserve beside an open spool (phone on its side): a long color name pushed the number over the edge of its card
 css = (STATIC / "css" / "looks.css").read_text(encoding="utf-8")
 ok("a long name breaks", re.search(r"#overflow \.shelf \.chip \{[^}]*overflow-wrap: anywhere", css) and re.search(r"#overflow \.shelf > b \.sub \{[^}]*white-space: nowrap", css))
+
+# from the home screen of an iPhone in dark: iOS blurs what lies right below the status bar, logo and bell were smeared. It reports the mode
+# of the manifest (fullscreen), the rule only knew standalone
+css, man = (STATIC / "css" / "timelapse.css").read_text(encoding="utf-8"), json.loads((STATIC / "manifest.json").read_text(encoding="utf-8"))
+rule = re.search(r"@media ([^{]*)\{ @supports \(-webkit-touch-callout: none\) \{ header \{ padding-top", css)
+ok("the head starts below the blur in every mode of the app", rule and all(f"(display-mode: {m})" in rule[1] for m in {man["display"], "standalone", *man.get("display_override", [])}), rule and rule[1])
 done()
