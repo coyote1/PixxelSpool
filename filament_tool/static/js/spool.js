@@ -100,6 +100,8 @@ async function editPrice(s) {
   if ((await pr)?.line) await save("");
 }
 const amsTag = (s) => !!s.tray_uid && !s.tray_uid.startsWith("NFC-");
+// almost empty: "tap Empty" only where the card has that button (in use), a stored spool keeps "Mark as empty" in its menu
+const lowHint = (s) => (amsTag(s) && !s.weighed && s.status === "in_use" ? T("lowRemain") : L("Spool almost empty"));
 const spoolNote = (s) => (s.note && s.note !== "manuell erfasst" ? s.note : "");
 function factRows(s) {
   const price = s.price ?? s.line_price, r = restOf(s);
@@ -271,7 +273,7 @@ function renderSpool(el, p, still = false) {      // still: only to be looked at
       `<span class="spno" tabindex="0" data-tip="${esc(L("Number of this spool in PixxelSpool: tells spools of the same color apart. Also on the spool label."))}">#${s.id}</span> · ${s.brand ? esc(s.brand) + (s.sku ? " " + esc(s.sku) : "") : "Bambu " + esc(s.bambu_no ?? "–")}${other && other !== cname(s) ? ` · ${esc(other)}` : ""}`)}${weighing.hole(s.id)}
     ${badges ? `<div class="dbadges">${badges}</div>` : ""}
     ${used ? `<div class="msg">${s.ran_out ? esc(L("Ran out during a print on {0}.", dateTimeShort(s.ran_out))) : L("According to the AMS the spool is empty.")} ${L("Not empty after all? Weigh it or put it back.")}</div>`
-      : !empty && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${amsTag(s) && !s.weighed ? T("lowRemain") : L("Spool almost empty")}</div>` : ""}
+      : !empty && s.remain_pct != null && s.remain_pct <= SET().low_remain_pct ? `<div class="msg">${lowHint(s)}</div>` : ""}
     ${s.dryer_until ? `<div class="msg">${esc(L("In the dryer until {0}.", dateTimeShort(s.dryer_until)))} <div class="actions"><button data-act="dryerstop">${L("Take out now")}</button></div></div>`
       : dryDays != null ? `<div class="msg">${L("Open for {0} days. Drying recommended.", dryDays)} <div class="actions"><button data-act="dryer">${L("Dry now")}</button><button data-act="dried">${L("Dried")}</button></div></div>` : ""}
     ${hiddenNote(s)}
