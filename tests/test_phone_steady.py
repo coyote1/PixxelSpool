@@ -144,6 +144,8 @@ ok("a long name breaks", re.search(r"#overflow \.shelf \.chip \{[^}]*overflow-wr
 css, man = (STATIC / "css" / "timelapse.css").read_text(encoding="utf-8"), json.loads((STATIC / "manifest.json").read_text(encoding="utf-8"))
 rule = re.search(r"@media ([^{]*)\{ @supports \(-webkit-touch-callout: none\) \{ header \{ padding-top", css)
 ok("the head starts below the blur in every mode of the app", rule and all(f"(display-mode: {m})" in rule[1] for m in {man["display"], "standalone", *man.get("display_override", [])}), rule and rule[1])
+# there a page shorter than the screen (options, System) lifted the bar at the bottom by up to 47 px
+ok("the bar at the bottom stands at the same place on a short page", rule and css[rule.end():].split("/*")[0].count("html { min-height: 100lvh; } } }") == 1)
 
 # access code of a printer, token, password of the network drive and the clock: on the iPhone "Use strong password?" came instead of the
 # keyboard, its button put a made-up password into the field

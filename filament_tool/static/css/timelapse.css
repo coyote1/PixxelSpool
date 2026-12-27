@@ -10,7 +10,8 @@
 }
 /* as an app on the iPhone in dark: iOS blurs everything right below the status bar, the head starts a little lower
    (iOS reports the mode of the manifest, that is fullscreen) */
-@media (display-mode: standalone), (display-mode: fullscreen) { @supports (-webkit-touch-callout: none) { header { padding-top: max(12px, calc(var(--sa-top) + min(16px, var(--sa-top)))); } } }
+@media (display-mode: standalone), (display-mode: fullscreen) { @supports (-webkit-touch-callout: none) { header { padding-top: max(12px, calc(var(--sa-top) + min(16px, var(--sa-top)))); }
+  html { min-height: 100lvh; } } }      /* a page shorter than the screen: iOS lifted the bar at the bottom by what was missing */
 /* Jobs › Prints › Timelapses: the videos of the printers, and their player */
 .lapnote { margin: 4px 2px 8px; }
 .lapkinds { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 0 0 14px; }
