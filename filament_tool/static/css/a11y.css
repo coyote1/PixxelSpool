@@ -29,7 +29,7 @@
   :where(button.small:not(#catmorebtn), a.btn.small, .sheetx:not(.sptop .sheetx), .rpdots, .starbtn, .tagedit, .ctlstep button, .mandots button)::after { content: ""; position: absolute; inset: -5px 0; }
   :is(.sheetx:not(.sptop .sheetx), .rpdots, .starbtn, .ctlstep button)::after { inset: -5px; } .mandots button::after { inset: -4px; } .v3dbtn::after { content: ""; position: absolute; inset: -8px; }
   .seg-chips > button { position: relative; } .seg-chips > button::before { content: ""; position: absolute; inset: -3px 0; }
-  .ordnew .orditems .cestep { overflow: visible; } .ordnew .orditems .cestep button { position: relative; } .ordnew .orditems .cestep button::after { content: ""; position: absolute; inset: -3px -6px -3px 0; } .ordnew .orditems .cestep button:first-child::after { inset: -3px 0 -3px -6px; }
+  .ordnew .orditems .cestep { overflow: visible; } .ordnew .orditems .cestep button { position: relative; } .ordnew .orditems .cestep button::after { content: ""; position: absolute; inset: -3px -3px -3px 0; } .ordnew .orditems .cestep button:first-child::after { inset: -3px 0 -3px -6px; }
   #tools .tool.optfold > h3.fold { position: relative; } #tools .tool.optfold > h3.fold::after { content: ""; position: absolute; inset: -13px -15px -10px; }      /* the whole row, not only its text */
 }
 /* "Increase contrast" and "Reduce transparency": solid surfaces; with more contrast also strong lines and no quiet text */

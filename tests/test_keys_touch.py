@@ -101,7 +101,7 @@ ok("small buttons take a tap 5 px around them", area and all(x in area[1] for x 
 ok("not the × of the page of a spool: it is 40 px and stands without a place of its own", area and ".sheetx:not(.sptop .sheetx)" in area[1])
 ok("a heading of the options takes it on the whole row", "#tools .tool.optfold > h3.fold::after { content: \"\"; position: absolute;" in coarse)
 # 34 px to look at and 40 px to the finger: made taller, the order did not stand in line with its prices and every page with tabs moved down
-ok("− and + in an order take a tap on 40 px and look as before", ".ordnew .orditems .cestep button::after { content: \"\"; position: absolute; inset: -3px -6px -3px 0; }" in coarse and ".ordnew .orditems .cestep { height: 34px" not in coarse and "cestep { height: 40px" not in css["rows.css"])
+ok("− and + in an order take a tap on 40 px and look as before", ".ordnew .orditems .cestep button::after { content: \"\"; position: absolute; inset: -3px -3px -3px 0; }" in coarse and ".ordnew .orditems .cestep { height: 34px" not in coarse and "cestep { height: 40px" not in css["rows.css"])
 ok("the tabs too, and the › of the last one in the statistics stays", ".seg-chips > button::before { content: \"\"; position: absolute; inset: -3px 0; }" in coarse and "min-height: 40px" not in coarse)
 
 # Windows with high contrast takes every background away: all spools were black, the sliders and switches without a mark
