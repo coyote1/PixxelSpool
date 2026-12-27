@@ -3070,6 +3070,8 @@
  "{0} % off": "{0} % de descuento",
  "{0} (manual, not scanned yet)": "{0} (manual, sin escanear)",
  "{0} (not found)": "{0} (no encontrado)",
+ "{0} (printed again)": "{0} (impresa de nuevo)",
+ "{0} (rarely used)": "{0} (poco usada)",
  "{0} (taken over from AMS)": "{0} (tomada del AMS)",
  "{0} -> product {1}": "{0} -> producto {1}",
  "{0} AMS slots": "{0} ranuras AMS",

@@ -3070,6 +3070,8 @@
  "{0} % off": "{0} % korting",
  "{0} (manual, not scanned yet)": "{0} (handmatig, nog niet gescand)",
  "{0} (not found)": "{0} (niet gevonden)",
+ "{0} (printed again)": "{0} (weer geprint)",
+ "{0} (rarely used)": "{0} (zelden gebruikt)",
  "{0} (taken over from AMS)": "{0} (overgenomen uit AMS)",
  "{0} -> product {1}": "{0} -> product {1}",
  "{0} AMS slots": "{0} AMS-plekken",
