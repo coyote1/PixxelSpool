@@ -2,7 +2,7 @@
 how hot the heaters may be, the camera, the AMS lite. A wrong direction drives the head into the build plate."""
 import time
 
-from helper import begin, clear, done, new_spool, ok, print_file, printer as reporter, prints, put_in, spool, step, tray, unit, used, watcher
+from helper import begin, clear, done, new_spool, ok, print_file, printer as reporter, prints, put_in, spool, step, tray, used, watcher
 from printer_reports import SERIAL, a1, h2c, printer
 from filament_tool import bambu, camera, printerfiles, startcmd
 from filament_tool.api import ams, control
