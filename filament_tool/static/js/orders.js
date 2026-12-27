@@ -549,10 +549,6 @@ function drawDelivery() {
   if (deliv?.order && !deliv.order.startsWith("m") && Array.isArray(overview?.settings?.orders) && !overview.settings.orders.some((o) => o.id === deliv.order)) {
     deliv = null; setPref("deliv", "null"); toast(L("The order of this delivery was deleted."));
   }
-  if (deliv?.order && delivFollow(deliv, overview?.settings?.orders?.find((o) => o.id === deliv.order))) {
-    if (!deliv.items.length) deliv = null;
-    setPref("deliv", JSON.stringify(deliv));
-  }
   // it slides in when it opens and out when it closes
   if (!deliv) {
     document.body.classList.remove("hasdeliv", "delivwait");
@@ -884,6 +880,11 @@ function drawInsights() {
   }));
   oe.querySelectorAll("[data-dscan]").forEach((b) => (b.onclick = () => startDelivery(b.dataset.pord, b.dataset.dscan, b.dataset.pname)));
   oe.querySelectorAll("[data-arrgo]").forEach((b) => (b.onclick = () => { showView("storage"); highlight(b.dataset.arrgo); }));
+  // only here, with the shopping list as new as the order: with the old one, spools that are not here would show as just recognized
+  if (deliv?.order && delivFollow(deliv, overview?.settings?.orders?.find((o) => o.id === deliv.order))) {
+    if (!deliv.items.length) deliv = null;
+    setPref("deliv", JSON.stringify(deliv));
+  }
   drawDelivery();
   oe.querySelectorAll("[data-oedit]").forEach((b) => (b.onclick = () => {
     const id = b.dataset.oedit;

@@ -8,6 +8,7 @@ from helper import DATA, ROOT, begin, done, ok
 begin()
 text = (ROOT / "filament_tool" / "static" / "js" / "orders.js").read_text()
 ok("the bar follows its order", "function delivFollow(" in text and "delivFollow(deliv, " in text)
+ok("only once the shopping list is as new as the order", text.find("delivFollow(deliv, ") > text.index("function drawInsights("))
 if "function delivFollow(" in text:
     part = text[text.index("function delivFollow("):text.index("function drawDelivery()")]
     code = part + """
