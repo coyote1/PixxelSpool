@@ -220,7 +220,7 @@ function drawWizard() {
   body.scrollTop = 0; wizMore(); setTimeout(wizMore, 600);
   wizSlide(body, wiz.dir);
   drawWizTheme();
-  if (wiz.open && !wiz.again) wizKeep(wiz.i);
+  if (wiz.open && (!wiz.again || wiz.tour)) wizKeep(wiz.i);
 }
 // a page loaded again in the middle of the first setup goes on at the same step (refresh in news.js reads it)
 // wizFirst: it is the first setup, also when it counts as done from the step for the phone on. The tour still follows then
