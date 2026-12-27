@@ -872,6 +872,12 @@ def _mapping(p: dict) -> list:
     return p.get("mapping") or p.get("ams_mapping") or []
 
 
+def _bare(name) -> str:
+    """The name of a print without the ending of its file: switched on again in the middle of a print, the A1 calls it
+    "x.gcode.3mf" that was "x" before."""
+    return re.sub(r"(\.gcode)?\.3mf$", "", str(name or ""), flags=re.I) or str(name or "")
+
+
 def _task_id(p: dict) -> str:
     """Id of the print job. #189: a print started on the printer itself (or from its SD card) reports subtask and task id
     "0" for every print; then the job id (if any) and the file name tell the prints apart."""
@@ -879,7 +885,7 @@ def _task_id(p: dict) -> str:
     if t or not p.get("subtask_name"):
         return t
     jid = p.get("job_id")
-    return f"local:{jid if jid not in (None, '', 0, '0') else ''}:{p['subtask_name']}"
+    return f"local:{jid if jid not in (None, '', 0, '0') else ''}:{_bare(p['subtask_name'])}"
 
 
 def _other_print(old: tuple, new: tuple) -> bool:
@@ -888,7 +894,7 @@ def _other_print(old: tuple, new: tuple) -> bool:
     if not old[0] or not new[0] or old[0] == new[0]:
         return False
     local = [t.startswith("local:") for t, _ in (old, new)]
-    if old[1] != new[1] or not any(local):
+    if _bare(old[1]) != _bare(new[1]) or not any(local):
         return True
     return all(local) and not any(t.startswith("local::") for t, _ in (old, new))
 

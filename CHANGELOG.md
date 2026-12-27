@@ -109,6 +109,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **The same file started again,** this time from another slot: the print is booked on the spool that really printed.
 - **The same file started on two printers at the same moment:** both prints are booked, one used to be missing.
 - **A1 out of reach right after the start:** the print still comes off the right spool.
+- **A1 switched off in the middle of a print:** when it goes on afterwards, the print still comes off the right spool. It counted as a new one before, and its filament could be taken off another spool.
 - **H2 with two external spools:** what is printed from the left one comes off its spool.
 - **Small amounts** now come off the spool. A few tenths of a gram per print used to get lost in rounding.
 - **Weighed amounts** of a failed print come off the spool exactly as entered.
