@@ -950,6 +950,8 @@ class Watcher(threading.Thread):
                 except sqlite3.OperationalError as e:
                     log.warning("Print not linked with its file: %s", e)
                 self.on_stock()     # the pages heard of the end before it was booked
+                if not note and not last and task.startswith("local:"):     # its own file was read, so the picture under its name is its own
+                    stats.own_thumb(r["id"], task.split("@", 1)[0])
             if new and note in ("file", "copy"):
                 # with the spools of this print: one put in or assigned after it has nothing to do with it
                 threading.Thread(target=self._late, args=(pid, task, key, name, end, seats, at),
@@ -986,6 +988,10 @@ class Watcher(threading.Thread):
                 if not b or not b.read_late(raw_task):
                     continue
                 self._link_archive(b, raw_task, key)
+                if task.startswith("local:"):
+                    with db.session() as conn:
+                        for r in conn.execute("SELECT id FROM prints WHERE task = ?", (key,)).fetchall():
+                            stats.own_thumb(r["id"], raw_task)
                 jv = self.get_job(pid) or {}
                 rows = self._shares([{"slot": r.get("slot"), "spool_id": None, "grams": r.get("need_g"), "fils": r.get("fils")} for r in jv.get("rows") or []], end, seats, at)
                 if rows and (jv.get("task") or raw_task) == raw_task:

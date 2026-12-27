@@ -9,6 +9,7 @@ from __future__ import annotations
 import functools
 import hashlib
 import json
+import os
 import re
 import sqlite3
 import unicodedata
@@ -706,6 +707,24 @@ def save_thumb(task: str, name: str, big: Optional[bytes], small: Optional[bytes
         for p in files[:max(0, len(files) - THUMBS_MAX)]:
             p.unlink()
     except OSError:
+        pass
+
+
+def own_thumb(print_id: int, task: str) -> None:
+    """A recorded print from the SD card or the LAN ("local:…") gets a picture of its own: the next one of this name, another plate
+    or another file, has the same key. From its file in the print archive; without one the picture kept under the job."""
+    from . import archive, printerfiles
+    with db.session() as conn:
+        r = conn.execute("SELECT archive, plate FROM prints WHERE id = ?", (print_id,)).fetchone()
+    key, f = _tkey("t", task), archive.path(r["archive"]) if r and r["archive"] else None
+    try:
+        if f:       # the job may be that of two printers at once, each with a file of its own
+            with zipfile.ZipFile(f) as z:
+                return save_thumb("", "", *printerfiles.plate_pngs(z, r["plate"]), print_id=print_id)
+        for end in ("-s.png", ".png"):
+            if (THUMBS / f"{key}{end}").exists():
+                os.replace(THUMBS / f"{key}{end}", THUMBS / f"p-{print_id}{end}")
+    except (OSError, ValueError, zipfile.BadZipFile):
         pass
 
 
