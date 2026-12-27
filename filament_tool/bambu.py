@@ -561,6 +561,16 @@ def _loaded(p: dict) -> set:
     return out
 
 
+def in_nozzle(p: dict) -> dict:
+    """{global slot number as string: the extruder (0 right, 1 left) its filament sits in} on printers that say it per nozzle."""
+    out = {}
+    for e in (((p.get("device") or {}).get("extruder") or {}).get("info")) or []:
+        us = _split_slot(int(_f(e.get("snow"), 0xFFFF)))
+        if us and us[0] < 254:
+            out[str(_gid(*us))] = int(_f(e.get("id"), 0))
+    return out
+
+
 def ext_loaded(p: dict) -> set:
     """Names of the external holders whose filament sits in a nozzle now, printing or not. H2 series: per extruder
     "snow", units 254 and 255 are the holders (seen on an H2C: 65280 = External spool 2 loaded, 65279 nothing);
@@ -729,7 +739,7 @@ def ha_trays(state: dict, model: str = "") -> list:
     """Slots in the same shape as homeassistant.fetch_trays, so stock sync and display stay the same."""
     p = state.get("print") or {}
     ams = p.get("ams") or {}
-    now = _active(p)
+    now, noz = _active(p), in_nozzle(p)
     out = []
 
     def one(t: dict, name: str, gid: str, unit: Optional[dict] = None, ams_no: int = 0) -> dict:
@@ -756,7 +766,7 @@ def ha_trays(state: dict, model: str = "") -> list:
             hum, temp = _unit_climate(unit)
             d.update(humidity=hum, humidity_level=int(_f(unit.get("humidity"), 0)) or None,
                      ams_temp=temp, own_power=_own_power(unit), drying=_drying(unit),
-                     can_dry=_can_dry(p, unit), loaded=gid in _loaded(p), measures=_measures(unit, model),
+                     can_dry=_can_dry(p, unit), loaded=gid in _loaded(p), noz=noz.get(gid), measures=_measures(unit, model),
                      kind=unit_kind(unit, model))
             if not d["measures"]:
                 d["remain"] = -1        # an AMS lite says 100 % whatever is left: not known

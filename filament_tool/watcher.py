@@ -766,9 +766,12 @@ class Watcher(threading.Thread):
         old, self._outs[pid] = self._outs.get(pid), set(outs)
         seats = self._seats.get(pid) or {}
         look = {t.get("name"): f"{t.get('type')}|{t.get('color')}" for t in trays if t.get("type") not in (None, "", "Empty")}
+        noz = {t.get("name"): t["noz"] for t in trays if t.get("noz") is not None}
         for n, segs in seats.items():
             if n in look and not {"out", "until"} & set(segs[-1]):
                 segs[-1]["look"] = look[n]
+                if n in noz:
+                    segs[-1]["noz"] = noz[n]
         for code, (unit, slot, switched) in outs.items():
             if unit is None:        # external: only when there is no doubt which holder is meant
                 names = [n for n, segs in seats.items() if n.startswith("External spool")]
@@ -784,8 +787,9 @@ class Watcher(threading.Thread):
                 continue
             if code not in (old or ()) and seg["spool_id"]:
                 self._gone[pid, code] = seg["spool_id"]
-            # the AMS only switches to the same type and colour
-            to = next((t["name"] for t in trays if t.get("active") and t.get("name") != name and look.get(t.get("name")) == seg.get("look")), None) if switched else None
+            # the AMS only switches to the same type and colour, and with two nozzles the other one may hold just that as well
+            here = lambda t: t.get("noz") == seg["noz"] if "noz" in seg else t.get("active")
+            to = next((t["name"] for t in trays if here(t) and t.get("name") != name and look.get(t.get("name")) == seg.get("look")), None) if switched else None
             if "out" in seg:        # reported in steps: "please wait", then what came of it, then the other slot is loaded
                 if to and not seg.get("to"):
                     seg["to"] = to
