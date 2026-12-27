@@ -712,7 +712,8 @@ def tidy_steps(conn: sqlite3.Connection, target: dict) -> tuple:
         try:
             park = reserves.reserve_for(conn, spools[sid]["line"])
         except InventoryError:
-            park = next((x for x in order if x not in occ and x not in target.values() and _lock_ok(conn, spools[sid]["product_id"], x)), None)
+            park = next((x for x in order if x not in occ and x not in target.values() and _lock_ok(conn, spools[sid]["product_id"], x)
+                         and shelves.color_blocks(conn, spools[sid]["product_id"], x, (sid,)) is None), None)
         steps.append({"spool": spools[sid], "from": cur[sid], "to": "hand", "hold": True, "park": park})
         occ.pop(cur[sid], None); cur[sid] = "hand"
     return steps, spools
