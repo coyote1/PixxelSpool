@@ -232,7 +232,7 @@ function setupScale(id, at = "") {
   const tick = () => {
     const c = d || scaleOf(id) || {}, st = scaleState(c), bad = st.className === "bad", o = d?.order, num = q(".scalenow b"), note = q(".scalenow .sub"), next = q("[data-snext]");
     if (busy && o && o.do === busy && o.state !== "waiting" && Date.now() - sent > 1200) {
-      const ok = o.state === "ok"; err = ok ? "" : busy === "zero" ? L("That did not work: the weight was not steady. Leave the scale alone for a moment and try again.") : L("That did not work. Is something hanging on it, and was it empty when you set it to zero?");
+      const ok = o.state === "ok"; err = ok ? "" : busy === "zero" || !c.steady ? L("That did not work: the weight was not steady. Leave the scale alone for a moment and try again.") : L("That did not work. Is something hanging on it, and was it empty when you set it to zero?");
       busy = ""; if (ok) { step++; return draw(); }
     }
     // PixxelSpool was restarted meanwhile: the order is gone
@@ -437,6 +437,8 @@ document.querySelectorAll("[data-cam]").forEach((b) => (b.onclick = async () => 
 }));
 // While the setup assistant shows the reader step, scans are only shown there (nothing is booked into storage).
 // There is no button for it: the reader is always active, the test mode is renewed until the step is left.
+// the page is closed at this step: else every scan would only be a test for two more minutes, on all devices
+addEventListener("pagehide", (e) => { if (readerTest.on && !e.persisted) navigator.sendBeacon("api/reader/test", new Blob(['{"on":false}'], { type: "application/json" })); });
 async function setReaderTest(on) {
   readerTest.on = on; clearTimeout(readerTest.t);
   try { await api("api/reader/test", { method: "POST", body: { on } }); } catch (e) { toast(e.message); }

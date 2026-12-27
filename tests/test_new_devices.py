@@ -337,4 +337,7 @@ for path, body in (("/api/wreader/new", {}), ("/api/wreader/new/close", {"names"
 web.cookies = {auth.COOKIE: auth.token()}
 ok("signed in it works", web.post("/api/wreader/new", json={}).status_code == 200)
 closed()
+src = (ROOT / "filament_tool/static/js/readers.js").read_text(encoding="utf-8")
+ok("the page closed at the reader step of the setup ends the test: scans count again on the other devices", 'addEventListener("pagehide"' in src and '"api/reader/test", new Blob([\'{"on":false}\']' in src)
+ok("a weight that moved while calibrating: that is what it says", 'busy === "zero" || !c.steady' in src)
 done()
