@@ -1,5 +1,5 @@
 """The camera of printers that send video: small and full pictures, only while someone watches, and no access code in an error."""
-import asyncio, io, time, types
+import asyncio, gc, io, time, types
 from pathlib import Path
 from helper import DATA, Client, begin, done, ok, printer
 from filament_tool import bambu, camera, main
@@ -78,18 +78,40 @@ req = types.SimpleNamespace()
 control.access.still_allowed = lambda r: True
 cam.wait = lambda seq, timeout=5, hd=False: (seq + 1, b"\xff\xd8x")
 c = Client(main.app)
-shown = control.camera_stream(req, "p1", t="77").body_iterator
-pull = lambda: asyncio.run(shown.__anext__())
-ok("its first picture is there", b"\xff\xd8x" in pull())
-ok("the stream runs", c.get("/api/camera?printer=p1&t=77").json().get("open") is True)
-ok("one of before a restart does not", c.get("/api/camera?printer=p1&t=78").json().get("open") is False)
-control.access.still_allowed = lambda r: False
-control.time = types.SimpleNamespace(time=lambda: time.time() + 9, sleep=time.sleep)
-try:
-    pull()
-except StopAsyncIteration:
-    pass
-ok("it ended: the page is told", c.get("/api/camera?printer=p1&t=77").json().get("open") is False and not control._streams[0], control._streams)
+asks = lambda t: c.get(f"/api/camera?printer=p1&t={t}").json().get("open")
+
+
+def watch(name: str, leave: int = 0) -> tuple:
+    """What a page that shows this stream is told while it runs. leave: it goes away after so many pictures"""
+    told, got, gone = [], [], asyncio.Event()
+
+    async def receive():
+        await gone.wait()
+        return {"type": "http.disconnect"}
+
+    async def send(m):
+        if m.get("body"):
+            got.append(m["body"])
+            told.append((await asyncio.to_thread(asks, name), await asyncio.to_thread(asks, "78")))
+            if len(got) == leave:
+                gone.set()
+                await asyncio.sleep(9)
+            if not leave:       # signed out: the server ends it
+                control.access.still_allowed = lambda r: False
+                control.time = types.SimpleNamespace(time=lambda: time.time() + 9, sleep=time.sleep)
+
+    async def run():
+        await control.camera_stream(req, "p1", t=name)({"type": "http"}, receive, send)
+        return got, told, await asyncio.to_thread(asks, name)       # before the end of the loop tidies up
+    return asyncio.run(run())
+
+
+gc.disable()
+got, told, still = watch("76", leave=2)
+ok("the stream runs, one of before a restart does not", len(got) == 2 and set(told) == {(True, False)}, told)
+ok("the viewer is gone: no longer counted, whenever Python tidies up", still is False)
+got, told, still = watch("77")
+ok("ended by the server: the page is told", got and still is False, len(got))
 page = (Path(control.__file__).parents[1] / "static" / "js" / "camera.js").read_text(encoding="utf-8")
 ok("the page asks and starts it again", "api/camera?t=" in page and "c?.open === false" in page)
 done()

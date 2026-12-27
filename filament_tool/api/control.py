@@ -20,9 +20,21 @@ router = Router()
 
 # ------------------------------------------------------------ camera (opt-in, Options › Printer)
 MAX_STREAMS = 24         # live pictures at once, of all printers: each one keeps a thread busy (web.THREADS)
-_streams, _streams_lock = [0], threading.Lock()
-_shown: list = []        # the names the pages gave the streams that are open (t=…)
+_shown: list = []        # those open now, by the names the pages gave them (t=…)
 cameras: dict = {}       # printer id -> camera.Camera, created on first use
+
+
+class _Pictures(StreamingResponse):
+    """Counted as open from its first byte until the viewer is gone. Its generator is no measure: left in the middle, it ends
+    whenever Python tidies up."""
+    shown = ""
+
+    async def __call__(self, scope, receive, send) -> None:
+        _shown.append(self.shown)
+        try:
+            await super().__call__(scope, receive, send)
+        finally:
+            _shown.remove(self.shown)
 
 
 def _cam(pid: str) -> camera.Camera:
@@ -72,19 +84,8 @@ def camera_stream(request: Request, printer: str = "", hd: int = 0, raw: int = 0
     if settings.load().get("camera", "off") == "off" or not cfg or not cfg.get("on", True):
         return JSONResponse({"error": "Camera is switched off"}, status_code=404)
     cam = _cam(pid)
-    if _streams[0] >= MAX_STREAMS:
+    if len(_shown) >= MAX_STREAMS:
         return JSONResponse({"error": "Too many camera pictures are open at once"}, status_code=503)
-
-    def gen():
-        with _streams_lock:         # counted here: a generator that never starts never ends either
-            _streams[0] += 1
-            _shown.append(t)
-        try:
-            yield from pictures()
-        finally:
-            with _streams_lock:
-                _streams[0] -= 1
-                _shown.remove(t)
 
     def pictures():
         start = last = asked = time.time()
@@ -108,8 +109,10 @@ def camera_stream(request: Request, printer: str = "", hd: int = 0, raw: int = 0
             last = time.time()
             yield b"--frame\r\nContent-Type: image/jpeg\r\nContent-Length: " + str(len(jpg)).encode() + b"\r\n\r\n" + jpg + b"\r\n"
 
-    return StreamingResponse(gen(), media_type="application/octet-stream" if raw else "multipart/x-mixed-replace; boundary=frame",
-                             headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+    out = _Pictures(pictures(), media_type="application/octet-stream" if raw else "multipart/x-mixed-replace; boundary=frame",
+                    headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"})
+    out.shown = t
+    return out
 
 
 def _onoff(v) -> bool:
