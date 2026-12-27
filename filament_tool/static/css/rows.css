@@ -165,7 +165,6 @@ label > .dayin { padding: 0 12px; background: color-mix(in srgb, var(--ink) 6%, 
 /* ---- lines of an order: the number with − and +, the price without a frame, a line that is not ticked steps back */
 .ordnew .orditems .cestep { flex: none; height: 34px; border-radius: 11px; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; } .ordnew .orditems .cestep button { flex: none; width: 34px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-size: 18px; font-weight: 400; }
 :is(#tools, .dlg).ordnew .orditems .ordf .cestep input.oq.oq { width: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: center; font-weight: 600; font-size: 16px; outline: 0 !important; }
-@media (pointer: coarse) { .ordnew .orditems .cestep { height: 40px; } .ordnew .orditems .cestep button { width: 40px; } }
 .ordnew .orditems > li > :is(.ordf, .ordgrip) { transition: opacity .2s; } .ordnew .orditems > li:has(> .ordchk > input:not(:checked)) > .ordf { opacity: .4; }
 .ordnew .orditems .ometa .rfl:not(.on) { border: 1px solid transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--quiet); }
 .ordnew .ordkpis:has(.kin) > .kpi:has(> b + small) > .sub:first-child { flex: 1 1 auto; } .ordnew .ordkpis:has(.kin) > .kpi:has(> b + small) { gap: 6px; } .ordnew .ordkpis:has(.kin) > .kpi.kpi > small { color: var(--quiet); font-weight: 400 !important; }
