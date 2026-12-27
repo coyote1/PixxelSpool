@@ -34,6 +34,8 @@ MAX_FOUND = 20
 
 log = logging.getLogger("findreader")
 _lock = threading.Lock()
+_pairing = threading.Lock()
+_paired: dict = {}       # the one paired last: "name", "at", "out"
 _found: dict = {}        # name in the network -> {"ip", "at", "kind", ...}
 
 
@@ -295,7 +297,18 @@ def _at(r: dict, ip: str) -> bool:
 
 
 def pair(name: str, port: str = "") -> dict:
-    """Pairs a device found before: {"id", "name"} of the new reader."""
+    """Pairs a device found before: {"id", "name"} of the new reader. One after the other: the code pairs one device only,
+    and the entry that is new after it was handed over has to be this one."""
+    asked = time.monotonic()
+    with _pairing:
+        if _paired.get("name") == name and _paired["at"] >= asked:        # tapped on two phones
+            return _paired["out"]
+        out = _pair(name, port)
+        _paired.update(name=name, at=time.monotonic(), out=out)
+        return out
+
+
+def _pair(name: str, port: str) -> dict:
     with _lock:
         d = _found.get(name)
     if not d or time.time() - d["at"] > FOUND_SECONDS:

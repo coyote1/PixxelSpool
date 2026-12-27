@@ -210,6 +210,44 @@ ok("paired by hand: gone as well", SCALE not in names(), names())
 stay(0.8)
 ok("and it stays away", SCALE not in names())
 
+# ------------------------------------------------------------ two of them connected at the same moment, on two phones
+keep = findreader._set, findreader._status, findreader._address
+def takes_code(ip, what, value):
+    slow, dev, hw = {"127.0.0.1": (0.9, "pixxelscale-two", "PixxelScale neo"), "127.0.0.2": (0.2, "pixxelspool-two", "PixxelReader")}[ip]
+    def go():
+        time.sleep(slow)
+        try:
+            wireless_reader.pair(value, hw=hw, dev=dev)
+        except wireless_reader.PairError:
+            pass
+    if what == "Pairing code":
+        threading.Thread(target=go).start()
+findreader._set, findreader._status, findreader._address = takes_code, lambda ip: "", lambda ip: ""
+def together(*who) -> list:
+    out = [None] * len(who)
+    for n, ip, kind in (("pixxelscale-two", "127.0.0.1", "scale"), ("pixxelspool-two", "127.0.0.2", "reader")):
+        findreader._found[n] = {"name": n, "ip": ip, "title": n, "kind": kind, "at": time.time()}
+    def one(i, n):
+        try:
+            out[i] = findreader.pair(n)
+        except findreader.FindError as e:
+            out[i] = {"error": str(e)}
+    ts = [threading.Thread(target=one, args=(i, n)) for i, n in enumerate(who)]
+    for t in ts:
+        t.start(); time.sleep(0.05)
+    for t in ts:
+        t.join()
+    return out
+got = together("pixxelscale-two", "pixxelspool-two")
+ids = {r.get("dev"): r["id"] for r in wireless_reader.entries()}
+ok("each gets its own entry, none is said to be connected that is not", [x.get("id") for x in got] == [ids.get("pixxelscale-two", "-"), ids.get("pixxelspool-two", "-")]
+   and [x.get("kind") for x in got] == ["scale", "reader"], (got, ids))
+got = together("pixxelspool-two", "pixxelspool-two")
+ok("the same one tapped on two phones: both say it is connected", got[0] == got[1] and "id" in got[0], got)
+findreader._set, findreader._status, findreader._address = keep
+for n in ("pixxelscale-two", "pixxelspool-two"):
+    wireless_reader.remove(next(r["id"] for r in wireless_reader.entries() if r.get("dev") == n))
+
 # ------------------------------------------------------------ removed here: new again only when it is switched on
 pages["192.168.77.14"] = "Paired with PixxelSpool"
 newdevices.START_S = 0.2
