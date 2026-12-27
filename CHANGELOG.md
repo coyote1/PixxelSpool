@@ -92,7 +92,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Sign-in:** with http after https on the same device the right password no longer leads back to the sign-in, and locks after wrong passwords last as long as they say, even when the clock is set right meanwhile.
 - **Printer control:** when the connection hangs at the start, a print no longer runs twice. Change a spool or the nozzle while the file is on its way, and it does not start with the wrong one. Switches show at once what applies, and a question left open for long never hits a later print.
 - **Print queue:** several copies go to a second free printer right away, with one tap. A print that ends while it is still preparing waits again.
-- **Queue:** when a print fails before its first layer, its copy safely comes back.
+- **Queue:** when a print fails before its first layer, its copy safely comes back. When a print starts or ends, the page shows it within seconds.
 - **After a print** Today and the leftovers show at once what was booked, also on other open pages.
 - **A print that ends while PixxelSpool restarts** (an update, for example) is booked when it is back, up to a day later.
 - **A print that ends while the printer is out of reach** is in the history with the time it finished.
