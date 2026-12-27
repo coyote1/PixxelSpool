@@ -1,7 +1,8 @@
 // Password screen and passkeys
 // ------------------------------------------------------------ app password: sign-in screen
 const PI_RESET = "cd ~/pixxelspool && .venv/bin/python -m filament_tool.auth reset";
-// where PixxelSpool runs ("pi", "windows", "mac", "desktop"): from the overview, or from /api/auth before signing in
+const DOCKER_RESET = "docker exec pixxelspool python -m filament_tool.auth reset";      // the name of the container: docker-compose.yml
+// where PixxelSpool runs ("pi", "docker", "windows", "mac", "desktop"): from the overview, or from /api/auth before signing in
 let authHost = "";
 const hostKind = () => overview?.host?.kind || authHost;
 // how to remove a forgotten password without the recovery code: only the way that fits this platform
@@ -11,7 +12,8 @@ function resetHelp() {
   const win = `<p class="sub">${L("Windows app: right-click the PixxelSpool icon next to the clock › “Reset password”.")}</p>`;
   const mac = `<p class="sub">${L("Mac app: click the PixxelSpool icon in the menu bar › “Reset password”.")}</p>`;
   const ha = `<p class="sub">${L("Home Assistant app: in Home Assistant open Settings › Apps › PixxelSpool › Configuration, switch on “Reset password” and restart the app. The password is removed, your data stays as it is.")}</p>`;
-  return k === "pi" ? pi : k === "windows" ? win : k === "mac" ? mac : k === "haapp" ? ha : pi + win + mac;
+  const docker = `<p class="sub">${L("With Docker, enter this in the terminal of the server. It removes the password, your data stays as it is:")}</p><code>${esc(DOCKER_RESET)}</code>`;
+  return k === "pi" ? pi : k === "docker" ? docker : k === "windows" ? win : k === "mac" ? mac : k === "haapp" ? ha : pi + win + mac;
 }
 // ------------------------------------------------------------ passkeys (WebAuthn): browsers allow them only on HTTPS or localhost
 const passkeyOK = () => window.isSecureContext && !!window.PublicKeyCredential && !!navigator.credentials;
