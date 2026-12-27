@@ -251,6 +251,7 @@ def starting(pid: str) -> bool:
         from .. import planned
         planned.answered(pid, None if unsure else not none)
         if none and not unsure:
+            t.not_begun()
             queue_tried(pid, False)
         return False
     return True

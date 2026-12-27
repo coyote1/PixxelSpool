@@ -2413,7 +2413,7 @@ class BambuThread(threading.Thread):
         """Where the file of this job lies on the printer, when PixxelSpool sent it for this very print, else "": one of the same
         name can lie in the printer's cache."""
         s = self._sent
-        return s[4] if s and len(s) > 4 and self.print_no - s[3] <= 1 and _bare(s[0]) == _bare(jb["name"]) else ""
+        return s[4] if s and len(s) > 4 and self.print_no - s[3] == 1 and _bare(s[0]) == _bare(jb["name"]) else ""
 
     def start_print(self, remote: str, name: str, plate: int, ams_mapping: list, ams_mapping2: list,
                     level="auto", timelapse: bool = False, flow="auto", info: Optional[dict] = None, picked: Optional[dict] = None) -> dict:
@@ -2443,8 +2443,12 @@ class BambuThread(threading.Thread):
         self._sent = (name, int(plate), time.time(), self.print_no, remote)      # the A1 does not say which plate it prints
         r = self.request(payload, 8)
         if not r["ok"]:
-            self._sent = self._sent and self._sent[:4]      # a print of this name that begins now may be another file
+            self.not_begun()
         return r
+
+    def not_begun(self) -> None:
+        """The print started here last was refused, or the printer never began it: one of this name that begins now may be another file."""
+        self._sent = self._sent and self._sent[:4]
 
     def read_late(self, task: str) -> bool:
         """The print is over and its file was never read: the file is still on the printer, which is no longer busy.

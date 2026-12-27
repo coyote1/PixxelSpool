@@ -98,6 +98,23 @@ def again(p, w, job, a):      # the one in the cache, from the slicer right afte
 got = run(then=again, cache__Cube=old)
 ok("the older one printed from the slicer afterwards", got[:2] == ([30, 100], [True, False]), got)
 
+# taken by the printer but never begun, then the older one is printed from the slicer. And: the print before is read late, while the new one
+# is on its way
+real_send = printfiles.send_print
+for name, wait in (("never begun, the older one from the slicer afterwards", True), ("the print before, read when the next one is already sent", False)):
+    def send(sha, how):
+        p = live.printers["t1"]
+        real_send(sha, how)
+        if wait:
+            control.start_pending["t1"]["at"] -= control.START_PENDING_S + 1
+            ok("the start is given up", not control.starting("t1"))
+        else:
+            ok("not the file of a print that is over", p._sent_path({"name": "Cube"}) == "")
+    printfiles.send_print = send
+    got = run(200, cache__Cube=old)
+    ok(name, got[:2] == ([100], [False]) if wait else got[:2] == ([30], [True]), got)
+printfiles.send_print = real_send
+
 # refused by the printer, or its file is gone from there: as for any other print
 p = bambu.BambuThread("t2", lambda *a, **k: None)
 p._serial = ""
