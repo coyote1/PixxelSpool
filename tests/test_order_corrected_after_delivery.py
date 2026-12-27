@@ -1,7 +1,7 @@
 """An order corrected after its spools came in: another color was in the box than ordered, or more of one than was noted. The spools
 that are here count for the order, they are not on their way any more, and they get the price paid."""
 from helper import Client, begin, done, new_spool, ok
-from filament_tool import db, main, settings
+from filament_tool import db, main
 
 begin()
 web = Client(main.app)
