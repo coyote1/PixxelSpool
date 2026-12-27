@@ -25,10 +25,10 @@ def current_job(pid: str) -> Optional[dict]:
             "name": jobnames.shown(j.get("name")), "file": j.get("name"), "remaining_min": j.get("remaining_min"), "layer": j.get("layer"), "layers": j.get("layers")}
 
 
-def line_issues(li: dict, cand: list, model: str, slot: Optional[str] = None) -> list:
+def line_issues(li: dict, cand: list, model: str, slot: Optional[str] = None, kind: Optional[str] = None) -> list:
     """What speaks against a Bambu Lab line (entry of bambu_linien.json) on these nozzles and this printer model.
     The nozzle rules only apply when every candidate nozzle is affected (unknown which one prints). slot: the AMS
-    rules too (None = where the spool goes is not known yet)."""
+    rules too (None = where the spool goes is not known yet), kind: which AMS that is, as far as known (bambu.unit_kind)."""
     every = lambda test: bool(cand) and all(test(n) for n in cand)
     issues = []
     if li.get("n02") in ("no", "norec") and every(lambda n: n.get("diameter") is not None and abs(n["diameter"] - 0.2) < 0.01):
@@ -43,7 +43,7 @@ def line_issues(li: dict, cand: list, model: str, slot: Optional[str] = None) ->
             issues.append({"code": "ams", "level": "no"})
         elif ams == "ht" and not slot.startswith("AMS HT"):
             issues.append({"code": "ht", "level": "no"})
-        elif ams in ("nolite", "glow", "limited") and model in bambu.AMS_LITE:
+        elif ams in ("nolite", "glow", "limited") and (kind or ("lite" if model in bambu.AMS_LITE else "")) == "lite":
             issues.append({"code": "lite", "level": "no"})
     return issues
 
@@ -68,7 +68,7 @@ def _fit_issues(pid: str, slots: list, by_name: dict) -> list:
         li = info.get(line or "")
         if not li:
             continue
-        issues = line_issues(li, noz.get(slot) or noz.get("*") or [], model, slot)
+        issues = line_issues(li, noz.get(slot) or noz.get("*") or [], model, slot, tr.get("kind"))
         if issues:
             color = ((sp.get("name_de") if settings.lang() == "de" else sp.get("name_en")) or sp.get("color_name")) if sp else (tr.get("match") or {}).get("color")
             out.append({"slot": slot, "line": line, "color": color or "",

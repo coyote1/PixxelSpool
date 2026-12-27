@@ -1,0 +1,62 @@
+"""What differs from model to model, compared with the printer files of Bambu Studio 2.x (resources/printers): which way the axes go,
+how hot the heaters may be, the camera, the AMS lite. A wrong direction drives the head into the build plate."""
+import time
+
+from helper import begin, clear, done, new_spool, ok, print_file, printer as reporter, prints, put_in, spool, step, tray, unit, used, watcher
+from printer_reports import SERIAL, a1, h2c, printer
+from filament_tool import bambu, camera, printerfiles, startcmd
+from filament_tool.api import ams, control
+from filament_tool.logic import InventoryError
+
+begin(lan_control=True)
+control.signin.adv_check = lambda: None
+REQ = type("R", (), {"state": None})()
+SERIAL.update({m: s + "TEST" for s, m in bambu.MODELS.items()}, **{"new": "99ZTEST"})
+# model: nozzle, bed, chamber (None: not heated), "i3" or "xy", single pictures of the camera and files under /sdcard
+STUDIO = {"X1 Carbon": (300, 120, None, "xy", 0), "X1": (300, 120, None, "xy", 0), "X1E": (320, 110, 60, "xy", 0), "P1P": (300, 100, None, "xy", 1),
+          "P1S": (300, 100, None, "xy", 1), "P2S": (300, 110, None, "xy", 0), "P3C": (300, 110, None, "xy", 0), "A1 mini": (300, 80, None, "i3", 1),
+          "A1": (300, 100, None, "i3", 1), "A2L": (300, 80, None, "i3", 1), "X2D": (300, 120, 65, "xy", 0), "H2D": (350, 120, 65, "xy", 0),
+          "H2D Pro": (350, 120, 65, "xy", 0), "H2C": (350, 120, 65, "xy", 0), "H2S": (350, 120, 65, "xy", 0), "H3C": (350, 120, 65, "xy", 0)}
+ok("every model is in here", set(STUDIO) == set(bambu.MODELS.values()), set(bambu.MODELS.values()) ^ set(STUDIO))
+
+
+def said(call, **k) -> str:
+    try:
+        call({"printer": "p1", **k})
+    except InventoryError as e:
+        return str(e)
+    return ""
+
+
+ctl = lambda **k: said(lambda p: control.printer_ctl(REQ, p), **k)
+move = lambda **k: said(lambda p: control.printer_move(REQ, p), **k)
+
+
+def went(sent) -> list:
+    """+1 or -1 of each move sent, as G-code or as the newer command"""
+    p = [x["print"] for x in sent]
+    return [x["dir"] if x["command"] == "xyz_ctrl" else -1 if any(f"G1 {a}-" in x["param"] for a in "XYZ") else 1 for x in p]
+
+
+for m, (noz, bed, chamber, arch, jpeg) in STUDIO.items():
+    for kind, more in (("G-code", {"fun": "0"}), ("newer command", {"fun": "4000000000"})):
+        t, sent = printer(m, a1(**more))
+        for axis, s in (("Z", -10), ("Z", 10), ("Y", 10), ("X", 10)):
+            move(axis=axis, step=s)
+        ok(f"{m}: which way, {kind}", went(sent) == ([1, -1, -1, 1] if arch == "i3" else [-1, 1, 1, 1]), went(sent))
+    v = bambu.printer_view(t.snapshot(), m)
+    ok(f"{m}: the page knows it", v["slinger"] is (arch == "i3") and [f["id"] for f in v["ctl"]["fans"]] == ([1] if arch == "i3" else [1, 2, 3]), v["slinger"])
+    ok(f"{m}: camera", camera.jpeg_camera({"serial": SERIAL[m]}) == bool(jpeg))
+    url = startcmd.command(m, "/a.3mf", "a", 1, [0], [], "on", "on", False, {})["print"]["url"]
+    ok(f"{m}: where its file lies", url == ("file:///sdcard/a.3mf" if jpeg else "ftp:///a.3mf"), url)
+
+# the AMS lite says 100 % whatever is left, also on the A2L; a real AMS there measures
+LITE = {"id": "0", "humidity_raw": "0", "temp": "0", "tray": [tray(0, uuid="A" * 32)]}
+seen = lambda u, m: [(x["remain"], x["kind"]) for x in bambu.ha_trays({"print": {"ams": {"ams": [u], "tray_exist_bits": "1"}}}, m)]
+for m in ("A1", "A1 mini", "A2L"):
+    ok(f"{m}: AMS lite", seen(LITE, m) == [(-1, "lite")], seen(LITE, m))
+    ok(f"{m}: a real AMS", seen({**LITE, "humidity_raw": "30", "temp": "25"}, m) == [(100, "ams")])
+no = lambda m, kind: [i["code"] for i in ams.line_issues({"ams": "nolite"}, [], m, "AMS 1 · Slot 1", kind)]
+ok("not for the AMS lite", no("A2L", "lite") == no("A1", None) == ["lite"] and no("A1", "pro") == no("A1", "ams") == no("P1S", None) == [], no("A1", "pro"))
+
+done()

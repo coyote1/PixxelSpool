@@ -1,4 +1,4 @@
-"""Camera image of the Bambu printer as small JPEG frames: X1/H2 series over RTSPS on port 322, A1/P1 series (#190)
+"""Camera image of the Bambu printer as small JPEG frames: X1/H2 series over RTSPS on port 322, A and P1 series (#190)
 as single JPEG pictures over TLS on port 6000 (about one per second, passed on as they come, no PyAV needed).
 
 Only runs while someone is watching: every call to latest() keeps the stream alive, after IDLE seconds without
@@ -48,7 +48,7 @@ def __getattr__(name: str):
     return av
 
 
-JPEG_MODELS = ("A1", "A1 mini", "P1P", "P1S")      # #190: camera on TLS port 6000, single JPEG pictures
+JPEG_MODELS = ("A1", "A1 mini", "A2L", "P1P", "P1S")      # #190: camera on TLS port 6000, single JPEG pictures
 JPEG_PORT = 6000
 
 

@@ -1254,10 +1254,10 @@ def heat_max(printer: str) -> dict:
 
 
 # printers without an enclosure, and the ones whose AMS is an AMS lite
-NO_ENCLOSURE = ("A1", "A1 mini", "P1P")
-AMS_LITE = ("A1", "A1 mini")
-# not CoreXY: the bed moves along Y, the gantry along Z (Bambu Studio turns Y and Z round for them)
-BED_SLINGER = ("A1", "A1 mini")
+NO_ENCLOSURE = ("A1", "A1 mini", "A2L", "P1P")
+AMS_LITE = ("A1", "A1 mini", "A2L")
+# not CoreXY ("i3" there): the bed moves along Y, the gantry along Z (Bambu Studio turns Y and Z round for them)
+BED_SLINGER = ("A1", "A1 mini", "A2L")
 
 
 def _home_z(p: dict) -> bool:
@@ -1363,7 +1363,7 @@ NO_FILAMENT = {"tray_type": "", "tray_info_idx": "", "tray_color": "FFFFFF00", "
 
 
 # no temperature sensor in the chamber: they send a fixed 5 °C
-NO_CHAMBER_SENSOR = ("A1", "A1 mini", "P1P", "P1S")
+NO_CHAMBER_SENSOR = ("A1", "A1 mini", "A2L", "P1P", "P1S")
 
 
 def _noz_material(t: str) -> str:
