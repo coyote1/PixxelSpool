@@ -16,4 +16,7 @@ ok("the job that runs the package may only read, and leaves no token behind", re
 ok("the job that may write runs nothing of it", "contents: write" in jobs["release"] and not re.search(RUNS, jobs["release"]), re.findall(RUNS, jobs["release"]))
 ok("merged is what was tested", "--match-head-commit" in jobs["release"] and "pull_request.head.sha" in jobs["test"])
 ok("only for Dependabot", "github.actor == 'dependabot[bot]'" in jobs["test"])
+# the tag it pushes starts no workflow by itself: every one that builds something for a tag is started by hand, or its users wait in vain
+tagged = [w.name for w in sorted((Path(__file__).parents[1] / ".github/workflows").glob("*.yml")) if re.search(r'(?m)^ +tags: \["v\*"\]', w.read_text(encoding="utf-8"))]
+ok("every package is built for it, the Docker image too", len(tagged) >= 4 and all(f"gh workflow run {n} " in jobs["release"] for n in tagged), tagged)
 done()

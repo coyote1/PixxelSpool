@@ -90,5 +90,6 @@ jobs:
           git push origin main "v$ver"
           # a tag pushed by this workflow starts no other workflow by itself: start them by hand
           gh workflow run pi.yml -f tag="v$ver"
+          gh workflow run docker.yml --ref "v$ver"
           gh workflow run windows.yml --ref "v$ver"
           gh workflow run macos.yml --ref "v$ver"
