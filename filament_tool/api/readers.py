@@ -12,7 +12,7 @@ from starlette.responses import JSONResponse
 from .. import clock_ng, clocks, db, findreader, halink, host, learning, logic, newdevices, scales, settings, stickers, wireless_reader
 from ..live import broadcast, printers
 from ..web import Body, Router
-from . import ams, audit, control, machines, scans
+from . import access, ams, audit, control, machines, scans
 
 router = Router()
 
@@ -284,10 +284,13 @@ def wreader_scan(request: Request, payload: dict = Body()):
     return {**out, **stickers.for_wireless(r, tag["uid"])}
 
 
-def _seen_at(request: Request) -> str:
-    """The address this reader reaches PixxelSpool on."""
-    at = request.headers.get("host") or ""
-    return f"{request.headers.get('x-forwarded-proto') or request.url.scheme}://{at}/" if at else ""
+def _seen_at(request: Request) -> Optional[str]:
+    """The address this reader reaches PixxelSpool on; None when it is not known as PixxelSpool's. Later links go to the address of
+    the last one, so a single wrong one would lead every sticker written after it somewhere else."""
+    at, proto = request.headers.get("host") or "", request.headers.get("x-forwarded-proto")
+    if at and not access.own_address(request):
+        return None
+    return f"{proto if proto in ('http', 'https') else request.url.scheme}://{at}/" if at else ""
 
 
 def _known_for_scale(tag: dict) -> Optional[dict]:

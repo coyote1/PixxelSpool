@@ -207,18 +207,20 @@ def _by_number(url: str) -> bool:
         return False
 
 
-def _base(conn: sqlite3.Connection, seen_at: str) -> str:
+def _base(conn: sqlite3.Connection, seen_at: Optional[str]) -> str:
     """The address for a link nobody asked for: as in the link written last, else where the reader reaches PixxelSpool.
     The number of the computer in that link may be an old one (moved, or the router gave out another): the reader knows it."""
     r = conn.execute("SELECT url FROM stickers WHERE url LIKE 'http%#%' ORDER BY rowid DESC LIMIT 1").fetchone()
     if r and not (seen_at and _by_number(r["url"]) and _by_number(seen_at)):
         return r["url"].partition("#")[0]
+    if seen_at is None:         # a name nobody has opened PixxelSpool at yet: no link rather than a guessed one
+        return ""
     if not seen_at and port and not (ip := host.lan_ip()).startswith("127."):
         seen_at = f"http://{ip}" + (f":{port}" if port != 80 else "") + "/"
     return seen_at
 
 
-def renew(uid: str, seen_at: str = "") -> None:
+def renew(uid: str, seen_at: Optional[str] = "") -> None:
     """A sticker of a spool or color that has no link for phones yet, or the one of a spool before, lies on a reader: it gets its own now.
     seen_at: the address this reader reaches PixxelSpool on."""
     if time.time() < _jobs.get(uid, {}).get("until", 0) or not settings.load().get("setup_done"):

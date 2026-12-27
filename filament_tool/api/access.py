@@ -6,6 +6,7 @@ import logging
 import os
 import re
 import time
+from urllib.parse import urlsplit
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse, PlainTextResponse, RedirectResponse
@@ -126,6 +127,27 @@ def _local_host(host: str) -> bool:
         return True
     own = [x.strip().lower().lstrip(".") for x in os.environ.get("PIXXELSPOOL_HOSTS", "").split(",") if x.strip()]
     return any(h == x or h.endswith("." + x) for x in own)
+
+
+page_names: set = set()      # the names signed-in pages were opened at since the start (pages.events)
+
+
+def host_name(request: Request) -> str:
+    """The Host of a request without its port; "" when it is none (evil.example#.local)."""
+    at = request.headers.get("host", "").strip().lower()
+    return (urlsplit("//" + at).hostname or "") if re.fullmatch(r"[a-z0-9._-]+(:\d+)?|\[[0-9a-f:.]+\](:\d+)?", at) else ""
+
+
+def own_address(request: Request) -> bool:
+    """The Host of this request leads to PixxelSpool: a name or number of the home network, or one a signed-in page was opened at.
+    With an app password any other gets as far as a reader's call, and it can say what it likes."""
+    name = host_name(request)
+    if not name or name in page_names:
+        return bool(name)
+    try:
+        return not ipaddress.ip_address(name).is_global
+    except ValueError:
+        return _local_host(name)
 
 
 async def local_names_only(request: Request, call_next):

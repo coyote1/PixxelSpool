@@ -243,6 +243,9 @@ async def events(request: Request):
     # new devices are only for those who may set them up, not for the key of the Home Assistant integration
     key = access.ha_key_ok(request) and not access.sidebar_signed_in(request)
 
+    if not key and len(access.page_names) < 50:
+        access.page_names.add(access.host_name(request))
+
     async def stream():
         try:
             yield f"data: {json.dumps({'type': 'reader', **live.reader_state})}\n\n"
