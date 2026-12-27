@@ -28,6 +28,7 @@
   "js/list.js",
   "js/select.js",
   "js/dialogs.js",
+  "js/cydscale.js",
   "js/spool.js",
   "js/spoolpage.js",
   "js/spooldemo.js",

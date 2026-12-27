@@ -22,8 +22,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
-      - name: Test the automatic zero
+      - name: Test the automatic zero and saving
         run: |
+          g++ -std=c++17 -Wall -Wextra -o /tmp/auto_save_test firmware/esphome-scale/test/auto_save_test.cpp
+          /tmp/auto_save_test
           g++ -std=c++17 -Wall -Wextra -o /tmp/zero_track_test firmware/esphome-scale/test/zero_track_test.cpp
           /tmp/zero_track_test
       - name: ESPHome

@@ -14,7 +14,9 @@
 #
 # What it talks to PixxelSpool (JSON, token as "Authorization: Bearer ..."):
 #   POST /api/wreader/pair   {"code","fw","hw"}               -> {"token"}
-#   POST /api/wreader/hello  {"fw","hw","nfc"}                -> keeps the scale "online" in PixxelSpool
+#   POST /api/wreader/hello  {"fw","hw","nfc","w":{"g","steady"}}  -> every 10 s: "online", with the weight; the answer can hold
+#                            "pick":{"n","spool"} ("Weigh" at a spool in PixxelSpool: it goes on the display) and
+#                            "fast" (a window shows the weight: report every second for so many seconds)
 #   GET  /api/wreader/spools?page=N&per=6[&material=PLA]      -> {"page","pages","total","spools":[...],"materials":[...]}
 #   POST /api/wreader/lookup {"id"} or {"uid","blocks"}       -> {"spool": {...} | null}
 #   POST /api/wreader/weigh  {"spool_id","gross_g"}           -> {"spool": {...}, "rest_g"} or 409 {"error"}
@@ -22,7 +24,7 @@
 substitutions:
   name: pixxelspool-scale
   friendly_name: PixxelSpool scale
-  fw_version: "0.2.1-scale"
+  fw_version: "0.3.0-scale"
   hw_name: "CYD ESP32-2432S028R scale (ESPHome), no battery"   # "no battery": PixxelSpool shows no battery and never puts it to sleep
   # CYD with USB-C and micro-USB ("CYD2USB"): ESP32-2432S028-7789 (ST7789), if the picture stays wrong try
   # ESP32-2432S028-9342. Only micro-USB: ESP32-2432S028 (ILI9341).
@@ -135,6 +137,35 @@ globals:
     initial_value: "0"
   - id: zero_tracker        # keeps the empty scale at 0 g (components/scale_ui/zero_track.h)
     type: scale_ui::ZeroTracker
+  - id: auto_save           # saves by itself once a chosen spool lies still (components/scale_ui/auto_save.h)
+    type: scale_ui::AutoSave
+  - id: auto_shown          # what the status line says about it: 0 nothing, 1 put it on, 2 take the last one off first
+    type: int
+    initial_value: "0"
+  - id: saved_id            # the spool weighed last
+    type: int
+    initial_value: "0"
+  - id: pick_n              # the last choice in PixxelSpool that arrived here
+    type: int
+    initial_value: "0"
+  - id: pick_id             # its spool, 0: chosen here
+    type: int
+    initial_value: "0"
+  - id: pick_new            # it just arrived
+    type: bool
+    initial_value: "false"
+  - id: hello_at
+    type: uint32_t
+    initial_value: "0"
+  - id: hello_failed
+    type: bool
+    initial_value: "false"
+  - id: fast_from           # report every second from here on, for fast_ms
+    type: uint32_t
+    initial_value: "0"
+  - id: fast_ms
+    type: uint32_t
+    initial_value: "0"
   - id: shown_g             # weight on the display, moves in steps of 1 g or more so it does not flicker
     type: float
     initial_value: "NAN"
@@ -228,6 +259,12 @@ number:
     entity_category: config
 
 button:
+  - platform: template
+    name: "Ask PixxelSpool"       # PixxelSpool presses it after "Weigh" at a spool, so the spool shows here at once
+    icon: mdi:sync
+    entity_category: diagnostic
+    on_press:
+      - script.execute: say_hello
   - platform: template
     name: "Test beep"
     icon: mdi:volume-source
@@ -327,6 +364,22 @@ sensor:
           if (isnan(id(shown_g)) || fabsf(x - id(shown_g)) >= 1.0f) id(shown_g) = x;
           if (fabsf(x - (h.size() > 1 ? h[h.size() - 2] : x)) > 5) id(stored_now) = false;
       - script.execute: ui_weight
+      - if:
+          condition:
+            lambda: |-
+              bool due = id(auto_save).add(x, id(cur).tare_g, millis());
+              return due && id(cur).id && !id(token).state.empty();
+          then:
+            - script.execute: save_weight
+      - if:
+          condition:
+            lambda: |-
+              int now = !id(auto_save).waiting() ? 0 : id(auto_save).blocked() ? 2 : 1;
+              bool news = now != id(auto_shown);
+              id(auto_shown) = now;
+              return news;
+          then:
+            - script.execute: ui_status
 
 binary_sensor:
   - platform: template
@@ -609,9 +662,16 @@ lvgl:
 # ------------------------------------------------------------------ logic
 
 interval:
-  - interval: 30s
+  - interval: 1s
     then:
-      - script.execute: say_hello
+      - if:
+          condition:
+            lambda: |-
+              uint32_t now = millis(), since = now - id(hello_at);
+              bool fast = id(fast_ms) && now - id(fast_from) < id(fast_ms);
+              return since > (id(hello_failed) ? 30000u : fast ? 900u : 10000u);     // not reachable: every try holds up the display
+          then:
+            - script.execute: say_hello
 
 script:
   - id: ui_status          # top line: a note if there is one, else the connection
@@ -623,6 +683,8 @@ script:
             if (!network::is_connected()) s = "Kein WLAN";
             else if (id(token).state.empty()) s = "Nicht gekoppelt: http://" + id(ip_addr).state + "/";
             else if (id(g_per_count) == 0) s = "Nicht kalibriert: Seite der Waage im Browser öffnen";
+            else if (id(auto_save).blocked()) s = "Erst die letzte Rolle abnehmen";
+            else if (id(auto_save).waiting()) s = "Rolle auflegen, wird automatisch gespeichert";
             else s = "Bereit";
           }
           lv_label_set_text(id(lbl_status), s.c_str());
@@ -687,6 +749,7 @@ script:
   - id: say_hello
     mode: single
     then:
+      - lambda: id(hello_at) = millis();
       - if:
           condition:
             lambda: return !id(token).state.empty() && !id(server).state.empty() && network::is_connected();
@@ -697,12 +760,48 @@ script:
                   Authorization: !lambda 'id(auth_header) = "Bearer " + id(token).state; return id(auth_header).c_str();'
                   Content-Type: application/json
                 body: !lambda |-
+                  std::string g = id(g_per_count) == 0 || id(recent_g).empty() ? "null" : to_string((int) roundf(id(recent_g).back()));
                   return std::string("{\"fw\":\"${fw_version}\",\"hw\":\"${hw_name}\",\"sleep_min\":0,\"nfc\":")
-                         + (id(reader).is_present() ? "true" : "false") + "}";
+                         + (id(reader).is_present() ? "true" : "false")
+                         + ",\"w\":{\"g\":" + g + ",\"steady\":" + (id(auto_save).steady(millis()) ? "true" : "false") + "}}";
                 capture_response: true
+                max_response_buffer_size: 2kB
                 on_response:
                   - lambda: |-
+                      id(hello_failed) = false;
+                      id(pick_new) = false;
                       if (response->status_code == 401) id(token).make_call().set_value("").perform();
+                      if (response->status_code != 200) return;
+                      json::parse_json(body, [&](JsonObject root) -> bool {
+                        id(fast_ms) = (root["fast"] | 0) * 1000u;
+                        id(fast_from) = millis();
+                        JsonObject p = root["pick"].as<JsonObject>();
+                        int n = p.isNull() ? 0 : (p["n"] | 0);
+                        if (!n || n == id(pick_n)) return true;
+                        id(pick_n) = n;
+                        if (p["spool"].isNull()) {          // the window was closed
+                          if (id(pick_id) && id(cur).id == id(pick_id)) id(auto_save).cancel();
+                          id(pick_id) = 0;
+                          return true;
+                        }
+                        id(cur) = scale_ui::from_json(p["spool"].as<JsonObject>());
+                        id(pick_id) = id(cur).id;
+                        id(auto_save).choose(millis(), false, id(cur).id != id(saved_id));
+                        id(pick_new) = true;
+                        id(stored_now) = false;
+                        id(message) = "";
+                        id(buzzer).play("ok:d=16,o=6,b=200:c7");
+                        return true;
+                      });
+                  - if:
+                      condition:
+                        lambda: return id(pick_new);
+                      then:
+                        - script.execute: ui_spool
+                        - script.execute: ui_status
+                        - lvgl.page.show: page_main
+                on_error:
+                  - lambda: id(hello_failed) = true;
 
   - id: pair
     mode: single
@@ -802,6 +901,8 @@ script:
                   id(message) = "";        // unknown here: /scan below lets PixxelSpool handle it as usual
                 } else {
                   id(cur) = s;
+                  id(pick_id) = 0;
+                  id(auto_save).choose(millis(), true, s.id != id(saved_id));
                   id(found_now) = true;
                   id(stored_now) = false;
                   id(message) = "";
@@ -890,12 +991,19 @@ script:
                       if (response->status_code == 401) { id(token).make_call().set_value("").perform(); }
                       std::string err;
                       json::parse_json(body, [&](JsonObject root) -> bool {
+                        std::string why = root["weigh"] | "";
                         if (response->status_code == 200) id(cur) = scale_ui::from_json(root["spool"].as<JsonObject>());
+                        else if (why == "too light") err = "Leichter als die leere Spule";
+                        else if (why == "too heavy") err = "Zu schwer für diese Rolle";
+                        else if (why == "empty") err = "Rolle ist als leer markiert";
                         else err = root["error"] | "Fehler beim Speichern";
                         return true;
                       });
                       if (response->status_code == 200) {
                         id(stored_now) = true;
+                        id(auto_save).saved();
+                        id(saved_id) = id(cur).id;
+                        id(pick_id) = 0;
                         id(message) = "Gespeichert";
                         id(buzzer).play("ok:d=16,o=6,b=200:c,e,g");
                       } else {

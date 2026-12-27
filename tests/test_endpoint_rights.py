@@ -267,6 +267,7 @@ OWNER = """
 /api/vprinter/original GET PUT
 /api/wreader GET
 /api/wreader/code POST
+/api/wreader/cyd GET
 /api/wreader/find POST
 /api/wreader/find/pair POST
 /api/wreader/new POST
@@ -275,6 +276,7 @@ OWNER = """
 /api/wreader/{rid} DELETE PATCH
 /api/wreader/{rid}/check/{what} POST
 /api/wreader/{rid}/live GET
+/api/wreader/{rid}/pick GET POST
 /api/wreader/{rid}/scale POST
 /api/wreader/{rid}/test POST
 /api/wreader/{rid}/update POST

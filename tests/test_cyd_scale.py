@@ -3,7 +3,7 @@ gets for each spool, with the switch as it was before 1.5."""
 import json
 
 from helper import Client, begin, done, ok
-from filament_tool import db, main, settings, wireless_reader as wr
+from filament_tool import db, main, scales, settings, wireless_reader as wr
 
 begin()
 settings.save({"setup_done": True})
@@ -36,9 +36,43 @@ tare = by[1]["tare_g"]
 r = c.post("/api/wreader/weigh", json={"spool_id": 1, "gross_g": tare + 457}, headers=H)
 ok("weighed", r.status_code == 200 and r.json()["rest_g"] == 457 and r.json()["spool"]["rest_g"] == 457 and r.json()["spool"]["pct"] == 46, r.text)
 with db.session() as conn:
-    ok("compared only with weights of this scale", [x["src"] for x in conn.execute("SELECT src FROM weighings WHERE spool_id = 1")] == [me["id"]])
+    ok("compared only with weights of this scale", [x["src"] for x in conn.execute("SELECT src FROM weighings WHERE spool_id = 1")] == [me["id"] + ":0"])
 r = c.post("/api/wreader/weigh", json={"spool_id": 1, "gross_g": 5}, headers=H)
 ok("less than the empty spool", r.status_code == 409 and r.json().get("error"), r.text)
+
+ok("why, for the display", r.json()["weigh"] == "too light")
+ok("far too heavy", c.post("/api/wreader/weigh", json={"spool_id": 1, "gross_g": 2900}, headers=H).json().get("weigh") == "too heavy")
+ok("no such spool", c.post("/api/wreader/weigh", json={"spool_id": 99, "gross_g": 900}, headers=H).status_code == 409)
+ok("no number", c.post("/api/wreader/weigh", json={"spool_id": 1, "gross_g": "x"}, headers=H).status_code == 409)
+
+# ------------------------------------------------------------ chosen in PixxelSpool
+hello = lambda **w: c.post("/api/wreader/hello", json={"fw": "0.3.0-scale", "hw": "CYD", "nfc": True, "w": w}, headers=H).json()
+page = lambda m="get", **b: getattr(c, m)(f"/api/wreader/{me['id']}/pick", **({"json": b} if m == "post" else {}))
+ok("not in the list before it said its weight", c.get("/api/wreader/cyd").json() == {"scales": []})
+ok("nor without a calibration", "pick" not in hello(g=None, steady=False) and c.get("/api/wreader/cyd").json() == {"scales": []})
+r = hello(g=0, steady=True)
+ok("in the list", [x["id"] for x in c.get("/api/wreader/cyd").json()["scales"]] == [me["id"]] and "pick" not in r and "fast" not in r, r)
+ok("it is no PixxelScale", wr.entry(me["id"]).get("kind") in (None, "reader") and not wr.summary()["scales"])
+ok("only a spool that is there", page("post", spool=99).status_code == 404 and page("post", spool="1").status_code == 404)
+r = page("post", spool=3).json()
+ok("its weight for the window", r == {"ready": True, "grams": 0, "steady": True}, r)
+a, b = hello(g=0, steady=True), hello(g=0, steady=True)
+ok("the display gets the spool until it is weighed", a["pick"] == b["pick"] and a["pick"]["spool"]["id"] == 3 and a["fast"] > 0, a)
+hello(g=812, steady=False)
+ok("live", page().json() == {"ready": True, "grams": 812, "steady": False})
+page("post", spool=None)
+r = hello(g=0, steady=True)["pick"]
+ok("closed without a weight", r["spool"] is None and r["n"] > a["pick"]["n"], r)
+page("post", spool=3)
+n = hello(g=0, steady=True)["pick"]["n"]
+said = []
+scales.broadcast = said.append
+r = c.post("/api/wreader/weigh", json={"spool_id": 3, "gross_g": tare + 612}, headers=H).json()
+ok("saved to the gram", r["rest_g"] == 612 and r["spool"]["rest_g"] == 612, r)
+ok("the pages hear it", [(m["state"], m["spool"]["id"], m["rest_g"], m["undo"]) for m in said if m["type"] == "weighed"] == [("taken", 3, 612, True)], said)
+ok("then it no longer waits", "pick" not in hello(g=0, steady=True) and n > r["rest_g"])
+ok("undone", c.post(f"/api/wreader/{me['id']}/weight/undo?spool=3").status_code == 200 and look(id=3)["pct"] == 100, look(id=3))
+ok("a scale somebody else is", c.get("/api/wreader/nope/pick").status_code == 404)
 
 # ------------------------------------------------------------ Home Assistant
 st = c.get("/api/ha/state").json()

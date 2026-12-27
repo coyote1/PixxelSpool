@@ -412,7 +412,9 @@ async function spoolAction(s, act, sure = false, at) {     // at: the two places
         const stop = scaleWatch(b.dataset.scaletake, (x) => { d = x; draw(); }); draw(); pr.then(stop);
         b.onclick = (e) => { e.preventDefault(); e.stopPropagation(); const f = dlg.querySelector("#dlginput"); f.value = inW(scaleAll(d)); f.focus(); };
       });
+      cydWeigh(dlg, pr, s);      // fork: the scale with a display
       const v = await pr;
+      if (v?.cyd) { await refresh(); if (s.id === v.cyd.spool.id) showSpool(await api(`api/spools/${s.id}`), null, () => esc(L("Weighed: {0} g left ({1} %).", v.cyd.rest_g, v.cyd.pct))); return; }
       if (v?.tare) { editBrandLine(s.line_id); return; }
       if (v == null || !String(v).trim()) return;
       // OPT-8: less than the empty spool weighs: most likely what is left (e.g. from the slicer), not the scale's value

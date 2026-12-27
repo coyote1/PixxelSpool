@@ -7,15 +7,19 @@ token. On top of hello and scan it may only
   - find one spool by its id or by the tag on it                               POST /api/wreader/lookup
   - report the weight of a spool on the scale (spool plus filament, gross)     POST /api/wreader/weigh
 
+The other way round, "Weigh" at a spool in PixxelSpool sends that spool to its display (pick). The scale saves by itself once
+a spool was chosen, here or there, and the weight is steady: always the scale, so nothing is saved twice.
+
 Everything it shows comes from here, so the display never needs new firmware for new spools. Answers are small on
 purpose: an ESP32 without PSRAM parses them with little memory.
 """
 from __future__ import annotations
 
 import sqlite3
+import time
 from typing import Optional
 
-from . import brands, db
+from . import brands, db, scales, wireless_reader
 from .logic import SPOOL_SELECT, InventoryError, get_spool
 
 PER_DEFAULT = 6
@@ -121,17 +125,99 @@ def find_by_tag(conn: sqlite3.Connection, tag: dict) -> Optional[dict]:
     return compact(dict(r)) if r is not None else None
 
 
-def weigh(conn: sqlite3.Connection, spool_id, gross_g, src: str = "hand") -> dict:
-    """The scale weighed a spool with its empty spool (gross). PixxelSpool takes off the tare it shows for the spool
-    (tare_g in compact()), so the display and PixxelSpool always agree.
-    src: this scale, only its own weights are compared with each other (learning.py)."""
+REFUSED = {"too light": "Lighter than the empty spool", "too heavy": "Too heavy for this spool", "empty": "This spool is marked as empty"}
+
+
+class Refused(InventoryError):
+    """This weight can't be the one of this spool. why: a key of REFUSED, the display has its own words for it."""
+
+    def __init__(self, why: str):
+        super().__init__(REFUSED.get(why, "The weight was not taken"))
+        self.why = why
+
+
+def weigh(r: dict, spool_id, gross_g) -> dict:
+    """The scale r weighed a spool with its empty spool (gross). PixxelSpool takes off the tare it shows for the spool
+    (tare_g in compact()), so the display and PixxelSpool always agree. Goes the way of the PixxelScale (scales.weigh): the
+    pages say so and offer to undo it. To the gram, and without asking: somebody chose this spool for it."""
     try:
         sid = int(spool_id)
     except (TypeError, ValueError):
         raise InventoryError("Spool not found")
     try:
         g = round(float(gross_g))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         raise InventoryError("Please enter the weight in grams")
-    res = brands.weigh(conn, sid, g, src=src)
-    return {"spool": compact(res["spool"]), "rest_g": res["rest_g"], "pct": res["pct"], "gross_g": g}
+    with db.session() as conn:
+        get_spool(conn, sid)
+    with scales._lock:
+        res = scales.weigh({**r, "step": 1, "popup": False}, sid, g, force=True, show=True)
+    if "rest_g" not in res:
+        raise Refused(res.get("weigh") or "")
+    with db.session() as conn:
+        return {"spool": compact(get_spool(conn, sid)), "rest_g": res["rest_g"], "pct": res["pct"], "gross_g": g}
+
+
+# ---------------------------------------------------------------- a spool chosen in PixxelSpool ("Weigh"), and the live weight
+
+PICK_S = 180        # so long a spool chosen in PixxelSpool waits for its weight (as in the firmware, auto_save.h)
+FAST_S = 20         # so long the scale reports every second after a page asked for its weight
+SEEN_S = 25         # not heard from for this long: it is off (it reports every 10 s)
+_st: dict = {}      # scale id -> {"g", "steady", "seen", "fast_until", "pick": {"n", "spool", "until"}} (not saved)
+
+
+def _state(rid: str) -> dict:
+    return _st.setdefault(rid, {})
+
+
+def ready(rid: str) -> bool:
+    """On, and calibrated: only then it sends its weight."""
+    st = _st.get(rid) or {}
+    return time.time() - st.get("seen", 0) < SEEN_S and st.get("g") is not None
+
+
+def heard(r: dict, w) -> dict:
+    """The weight in a hello ({"g": 812 or null, "steady": bool}). Returns what the answer holds besides the usual: the spool
+    chosen in PixxelSpool, again and again until it was weighed (the scale knows by "n" that it has it), and how long to
+    report every second."""
+    if not isinstance(w, dict):
+        return {}
+    st, now, g = _state(r["id"]), time.time(), w.get("g")
+    good = isinstance(g, (int, float)) and not isinstance(g, bool) and -20000 < g < 20000
+    st.update(seen=now, g=round(g) if good else None, steady=good and w.get("steady") is True)
+    if not r.get("cyd"):
+        wireless_reader.keep(r, cyd=True)
+    out, p = {}, st.get("pick")
+    if p and now < p["until"]:
+        if p["spool"] is None:
+            out["pick"] = {"n": p["n"], "spool": None}
+        else:
+            with db.session() as conn:
+                sp = find_by_id(conn, p["spool"])
+            if sp:
+                out["pick"] = {"n": p["n"], "spool": sp}
+    if st.get("fast_until", 0) > now:
+        out["fast"] = FAST_S
+    return out
+
+
+def pick(rid: str, spool_id: Optional[int]) -> None:
+    """This spool is the one that is weighed next (None: no longer)."""
+    st, now = _state(rid), time.time()
+    last = st.get("pick")
+    if spool_id is None and not (last and last["spool"] and now < last["until"]):
+        return
+    st["pick"] = {"n": max(int(now), (last or {}).get("n", 0) + 1), "spool": spool_id, "until": now + PICK_S}
+    st["fast_until"] = now + FAST_S
+
+
+def weighed(rid: str) -> None:
+    _state(rid).pop("pick", None)
+
+
+def live(rid: str) -> dict:
+    """The weight right now, for a window that shows it; from now on the scale reports every second."""
+    st = _state(rid)
+    st["fast_until"] = time.time() + FAST_S
+    on = ready(rid)
+    return {"ready": on, "grams": st.get("g") if on else None, "steady": on and bool(st.get("steady"))}

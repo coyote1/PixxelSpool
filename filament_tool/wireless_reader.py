@@ -164,8 +164,11 @@ def code_active() -> bool:
 
 
 def current_code() -> str:
-    """The code shown right now, or a new one."""
-    return _code["code"] if code_active() else new_code()["code"]
+    """The code shown right now, or a new one. Waits for a device that is just pairing: its code is used up then."""
+    with _lock:
+        if code_active():
+            return _code["code"]
+    return new_code()["code"]
 
 
 def _dev(v) -> str:
