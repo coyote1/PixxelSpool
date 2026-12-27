@@ -793,6 +793,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
                     near = [r for r in rows if r["id"] not in done and (r["price"] is None or (before is not None and abs(float(r["price"]) - float(before)) < 0.006))]
                     rows = (near + [r for r in rows if r["id"] not in done and r not in near])[:max(1, int(it.get("qty") or 1))]
                     done.update(r["id"] for r in rows)
+                    rows = [r for r in rows if r["id"] not in fresh]        # at the average price, see below
                 lp = brands.line_price(conn, pid) if relist else None
                 for r in [r for r in rows if it["paid"] != before or relist or r["id"] in fresh]:
                     if r["price"] is not None and it["paid"] is not None and abs(float(r["price"]) - float(it["paid"])) < 0.006:
@@ -808,6 +809,8 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
                         kept += 1
             for pid in {int(it["id"]) for it in o["items"] if str(it.get("id", "")).isdigit()}:
                 now, was = _each(o["items"], pid), avg.get(str(pid))
+                if sum(1 for x in o["items"] if str(x.get("id")) == str(pid)) > 1:
+                    n += sum(conn.execute("UPDATE spools SET price = ? WHERE id = ? AND price IS NULL", (now, r["id"])).rowcount for r in mine.get(pid) or [] if r["id"] in fresh)
                 if any(sum(1 for x in ls if str(x.get("id")) == str(pid)) > 1 for ls in (o["items"], was_items)) and now != was and None not in (now, was):       # came at the average price
                     for r in mine.get(pid) or []:
                         if r["price"] is not None and not r["price_own"] and abs(float(r["price"]) - was) < 0.006:

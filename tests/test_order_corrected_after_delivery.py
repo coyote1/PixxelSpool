@@ -56,6 +56,17 @@ ok("one becomes three", edit(o, lambda ls: [{**ls[0], "qty": 3, "total": 60}]) =
 ok("two are here, one is on its way", way(o) == {b: 1} and arrived(o) == {b: 2} and price(second) == 20, (way(o), arrived(o), price(second)))
 ok("fewer than are here: refused", edit(o, lambda ls: [{**ls[0], "qty": 1, "total": 20}]) >= 400)
 
+# the same color as a spool and as a refill: the one more costs the average, like the others
+web.post("/api/shoplist", json={"product_id": c, "on": True, "qty": 3})
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET created_at = datetime(created_at, '-9 days')")
+o = web.post("/api/orders", json={"items": [{"id": c, "qty": 1, "total": 20}, {"id": c, "qty": 1, "total": 10, "refill": True}]}).json()["order"]["id"]
+both, more = [came(c, o), came(c, o)], came(c)
+with db.session(write=True) as conn:
+    conn.execute("UPDATE spools SET price = 15 WHERE id IN (?, ?)", both)
+ok("two refills, not one", edit(o, lambda ls: [ls[0], {**ls[1], "qty": 2, "total": 20}]) == 200 and way(o) == {}, way(o))
+ok("all three add up to what was paid", abs(sum(price(x) for x in (*both, more)) - 40) < 0.01, [price(x) for x in (*both, more)])
+
 # a spool that came with another order, before spools knew theirs: it stays there
 first, later = order(a), order(a)
 came(a, first)
