@@ -41,4 +41,12 @@ got = js("winopen", """var now = 1000, keys = [], heard = 0, field = false;
   field = true; out.typed = press(" ", 100);""")
 ok("the key that opened a window does not answer it", got is None or [got.get(k) for k in ("held", "held2", "twice", "space")] == [[0, 1]] * 4, got)
 ok("a press of its own does, and a space can be typed at once", got is None or [got.get(k) for k in ("own", "ownheld", "typed")] == [[1, 0]] * 3, got)
+
+# the last button of the window NFC readers: Tab went on to the page behind it, what is folded away there counted as a stop
+i = dlg.index("function winStops(")
+got = js("winstops", """var getComputedStyle = () => ({ visibility: "visible" });
+  var el = (name, seen) => ({ name: name, tabIndex: 0, disabled: false, type: "", closest: () => null, getClientRects: () => [1], checkVisibility: () => seen });
+""" + dlg[i:dlg.index("\n}\n", i) + 3] + """
+  out.names = winStops({ querySelectorAll: () => [el("x", true), el("summary", true), el("link", false)] }).map((x) => x.name);""")
+ok("what is folded away is no stop", got is None or got.get("names") == ["x", "summary"], got)
 done()

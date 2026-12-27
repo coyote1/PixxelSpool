@@ -108,7 +108,7 @@ const winAside = (el) => !!el?.closest?.("body > .pickmenu, #ihelpPop, #toast, #
 function winStops(box) {
   const radios = new Set();
   return [...box.querySelectorAll("a[href], button, input, select, textarea, summary, video[controls], [tabindex], [contenteditable=true]")].filter((x) => {
-    if (x.tabIndex < 0 || x.disabled || x.closest("[inert]") || !x.getClientRects().length || getComputedStyle(x).visibility === "hidden") return false;
+    if (x.tabIndex < 0 || x.disabled || x.closest("[inert]") || !x.getClientRects().length || getComputedStyle(x).visibility === "hidden" || x.checkVisibility?.() === false) return false;      // the last: in a closed <details>
     if (x.type !== "radio" || !x.name) return true;
     const on = [...box.querySelectorAll(`input[type=radio][name="${CSS.escape(x.name)}"]:checked`)][0];      // a group is one stop
     if (on ? on !== x : radios.has(x.name)) return false;
