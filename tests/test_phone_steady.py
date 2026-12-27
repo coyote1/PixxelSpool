@@ -144,4 +144,11 @@ ok("a long name breaks", re.search(r"#overflow \.shelf \.chip \{[^}]*overflow-wr
 css, man = (STATIC / "css" / "timelapse.css").read_text(encoding="utf-8"), json.loads((STATIC / "manifest.json").read_text(encoding="utf-8"))
 rule = re.search(r"@media ([^{]*)\{ @supports \(-webkit-touch-callout: none\) \{ header \{ padding-top", css)
 ok("the head starts below the blur in every mode of the app", rule and all(f"(display-mode: {m})" in rule[1] for m in {man["display"], "standalone", *man.get("display_override", [])}), rule and rule[1])
+
+# access code of a printer, token, password of the network drive and the clock: on the iPhone "Use strong password?" came instead of the
+# keyboard, its button put a made-up password into the field
+js_all = {f: (STATIC / "js" / f).read_text(encoding="utf-8") for f in ("push.js", "clock.js")}
+ok("iOS offers no new password for the secret of another device", 'const PW_OTHER = isIOS() ? "off" : "new-password";' in js_all["push.js"]
+   and '["#bbCode", "#haToken"]) $(id).autocomplete = PW_OTHER' in js_all["push.js"]
+   and all(re.search(rf'"{i}"[^>]*autocomplete="\$\{{PW_OTHER\}}"', js_all[f]) for i, f in (("ofPass", "push.js"), ("ngPass", "clock.js"))))
 done()
