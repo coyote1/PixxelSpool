@@ -85,4 +85,7 @@ for name, t in (("light", light), ("dark", dark)):
     ok(f"the temperature of a heating nozzle, {name}", heat and ratio(rgb(t[heat[1]]), tile) >= 4.5)
     ok(f"the battery as last heard, {name}", ratio(mix(rgb(t["quiet"]), card, fade), card) >= 4.5, ratio(mix(rgb(t["quiet"]), card, fade), card))
 ok("nozzle, weight and time of a waiting print are not faded", not re.search(r"\.qwait [^{]*\.qmeta[^{]*\{ opacity", css["queue.css"]))
+
+# the number of spools in an order: with the keyboard nothing showed that the field had the focus
+ok("the ring is around − 2 +", ".ordnew .orditems .cestep:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }" in css["a11y.css"])
 done()

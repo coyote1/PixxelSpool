@@ -5,6 +5,7 @@
 :is(.color, .lrow, .amsunit li, .bellbody li, .phead):has([data-key]:focus-visible) { outline: 2px solid var(--accent); outline-offset: -2px; }
 :is(.color, .lrow, .amsunit li, .bellbody li, .phead) [data-key]:focus-visible { outline: 0; }
 .spno:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+.ordnew .orditems .cestep:has(input:focus-visible) { box-shadow: inset 0 0 0 2px var(--accent); }
 .phead:has([data-key]:focus-visible) { outline-offset: 5px; border-radius: 10px; }
 :is(.dlgwrap, .dlg) input:not([type=checkbox], [type=radio], [type=range], .cestep input):focus-visible, #cabeditor button.cedclose:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 1px; }
 /* a fault is not told by the red alone: its dot stands on a corner */
