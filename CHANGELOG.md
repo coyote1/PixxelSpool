@@ -180,7 +180,8 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Damaged numbers** in a print file or from a sensor no longer keep the print archive or the page from loading.
 - **Making the print archive smaller:** if the server does not answer, nothing is deleted.
 - **Tapped twice:** a quick second tap no longer saves, books or prints anything twice, even on a slow server. Nor does it answer a question that has only just opened.
-- **Enter in windows:** with Cancel or another button selected, Enter now does what that button does. Until now it always confirmed in windows with an input field, also when resetting.
+- **Enter in windows:** with Cancel or another button selected, Enter now does what that button does. Until now it always confirmed in windows with an input field, also when resetting. Holding Enter a little too long no longer answers the next question as well.
+- **Easier to read and to tap:** the temperatures of what is heating stand out in light mode, small buttons on the phone take a tap more easily, and with high contrast on Windows the colors of your spools stay.
 - **Settings:** two sensors, hints or sounds chosen quickly one after the other are both kept, a switch goes back when its change was refused, and a network backup that was refused at first is on once it is put right.
 - **Windows on phone and computer:** marking text beyond the edge no longer closes the window, and a zoomed one can be moved with one finger. With the keyboard open, the list of the search ends above it.
 - **“•••” menus** are no longer cut off by the window they open in, and Escape closes the menu before the window.
