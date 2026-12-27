@@ -1519,7 +1519,7 @@ class BambuThread(threading.Thread):
         self._read_map: list = []    # the slots it was read with
         self._map_at = 0.0           # when the printer last sent ams_mapping
         self._plate = 0              # the plate it prints, when that is certain
-        self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when, print_no then)
+        self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when, print_no then, path on the printer)
         self._cali: Optional[dict] = None        # what it reported last while calibrating (CALIB_LOG)
         self._cali_left: Optional[dict] = None   # see _calib_left()
         self.archived: Optional[dict] = None     # the running print's file in the print archive (task, name, sha, plate)
@@ -2313,7 +2313,8 @@ class BambuThread(threading.Thread):
         try:
             cfg, info, early = get(self.pid), {}, jb["state"] == "prepare"
             w = printerfiles.job_weights(cfg, jb["name"], jb["plate"], jb["mapping"], early=early,
-                            loaded=self._trays(), used=set(self._used), info=info, jb=jb, sent=self._sent_plate(jb)) if cfg else {}
+                            loaded=self._trays(), used=set(self._used), info=info, jb=jb, sent=self._sent_plate(jb),
+                            path=self._sent_path(jb)) if cfg else {}
             if no != self.print_no:     # the next print runs by now, perhaps the same file from another slot: read for that one
                 return
             fits = printerfiles.same_time(jb["remaining_min"], info.get("minutes"))
@@ -2373,6 +2374,13 @@ class BambuThread(threading.Thread):
     def _sent_plate(self, jb: dict) -> int:
         """The plate PixxelSpool started this job with, 0 when it was started elsewhere."""
         return self._sent[1] if self._sent and _bare(self._sent[0]) == _bare(jb["name"]) else 0
+
+    def _sent_path(self, jb: dict) -> str:
+        """Where the file of this job lies on the printer, when PixxelSpool sent it for this very print, else "": one of the same
+        name can lie in the printer's cache."""
+        s = self._sent
+        return s[4] if s and len(s) > 4 and self.print_no - s[3] <= 1 and _bare(s[0]) == _bare(jb["name"]) else ""
+
     def start_print(self, remote: str, name: str, plate: int, ams_mapping: list, ams_mapping2: list,
                     level="auto", timelapse: bool = False, flow="auto", info: Optional[dict] = None, picked: Optional[dict] = None) -> dict:
         """Print a file on the printer's SD card (remote: its path there), as Bambu Studio does in the LAN (startcmd):
@@ -2398,8 +2406,11 @@ class BambuThread(threading.Thread):
         payload = startcmd.command(model, remote, name, plate, ams_mapping, ams_mapping2, level, flow, timelapse, info, nozzles)
         log.info("Printer %s: print %s, plate %d, slots %s%s", self.pid, payload["print"]["url"], plate, ams_mapping,
                  ", error %08X cleared first" % err if err else "")
-        self._sent = (name, int(plate), time.time(), self.print_no)      # the A1 does not say which plate it prints
-        return self.request(payload, 8)
+        self._sent = (name, int(plate), time.time(), self.print_no, remote)      # the A1 does not say which plate it prints
+        r = self.request(payload, 8)
+        if not r["ok"]:
+            self._sent = self._sent and self._sent[:4]      # a print of this name that begins now may be another file
+        return r
 
     def read_late(self, task: str) -> bool:
         """The print is over and its file was never read: the file is still on the printer, which is no longer busy.
@@ -2412,7 +2423,7 @@ class BambuThread(threading.Thread):
         info: dict = {}
         try:
             w = printerfiles.job_weights(cfg, jb["name"], jb["plate"], jb["mapping"], loaded=self._trays(), used=set(self._used), info=info, jb=jb,
-                            sent=self._sent_plate(jb))
+                            sent=self._sent_plate(jb), path=self._sent_path(jb))
         except Exception as e:
             log.info("Print file %s (after the print): %s", jb["name"], e)
             return False

@@ -22,6 +22,9 @@ class Printer:
     def _sent_plate(self, jb):
         return 1
 
+    def _sent_path(self, jb):
+        return ""
+
 
 bambu.get = lambda pid: {"ip": "x"}
 printerfiles.download_print_file = lambda cfg, name, exact=False: io.BytesIO(FILE)

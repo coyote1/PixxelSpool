@@ -160,6 +160,16 @@ def download_print_file(cfg: dict, name: str = "", path: str = "", exact: bool =
     return buf
 
 
+def download_sent(cfg: dict, name: str, path: str = "", **k):
+    """The file PixxelSpool sent to this path for the print, else (no path, or gone from there) the one named name."""
+    if path:
+        try:
+            return download_print_file(cfg, path=path)
+        except NotYet:
+            pass
+    return download_print_file(cfg, name, **k)
+
+
 def upload_print_file(cfg: dict, local, name: str, tag: str, mine: Optional[list] = None) -> str:
     """Put a print file onto the printer's SD card (top folder) for printing it; one of that name and size already
     there is taken as it is, another of that name stays and the file gets a name of its own (with tag, a short id of
@@ -387,18 +397,18 @@ def real_plate(z, plate: int, jb: Optional[dict] = None, sent: int = 0, unsure: 
 
 
 def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = False, loaded: Optional[list] = None,
-                used: Optional[set] = None, info: Optional[dict] = None, jb: Optional[dict] = None, sent: int = 0) -> dict:
+                used: Optional[set] = None, info: Optional[dict] = None, jb: Optional[dict] = None, sent: int = 0, path: str = "") -> dict:
     """Grams per AMS slot for the running print, read from the .3mf on the printer (its SD card or USB stick).
     Raises NotYet while the file or the slot mapping is missing (a cloud print is still downloading at the start).
     loaded, used: stand in for a mapping the printer doesn't report, see guess_slots().
     info: takes "minutes", the duration of the print according to the file, and "fils": per slot the filaments of the
     file printed from it, [[id, "#RRGGBB"]] – the colour sliced with, which need not be the one in the slot, and
-    "plate", the plate that is printed ("sure": 0 when that is a guess). jb, sent: see real_plate()."""
+    "plate", the plate that is printed ("sure": 0 when that is a guess). jb, sent: see real_plate(). path: see download_sent()."""
     import zipfile
     import xml.etree.ElementTree as ET
     if not name:
         return {}
-    buf = download_print_file(cfg, name)
+    buf = download_sent(cfg, name, path)
     z = zipfile.ZipFile(buf)
     if z.getinfo("Metadata/slice_info.config").file_size > 5 * 1024 * 1024:     # a few KB normally: no zip bomb
         raise ValueError("Print file not readable")

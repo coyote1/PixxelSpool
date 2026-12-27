@@ -87,7 +87,7 @@ def _file_once(t, jb: dict) -> dict:
                 raise SkipError("Printer is not connected")
             if not jb["name"]:
                 raise SkipError("The print file could not be read")
-            z = zipfile.ZipFile(printerfiles.download_print_file(cfg, jb["name"], exact=True))
+            z = zipfile.ZipFile(printerfiles.download_sent(cfg, jb["name"], t._sent_path(jb), exact=True))
             total = {"remaining_min": t.total_min, "progress": 0} if t.total_min else {}     # tells the plates apart also later on
             plate = printerfiles.real_plate(z, jb.get("plate") or 1, {**jb, **total}, t._sent_plate(jb), unsure=0)
             if not plate:
