@@ -1,7 +1,7 @@
 """The print stopped while PixxelSpool was off (the power was gone: both start again, and the print waits for an answer): told at the
 first look, once. Not what was told before the start, and not for a printer that was only just added."""
 from helper import Clock, begin, clear, done, ok, printer, step, tray, unit, watcher
-from filament_tool import hms, push
+from filament_tool import db, hms, push
 from filament_tool import watcher as W
 import time
 
@@ -56,6 +56,31 @@ for number in ("7", "0"):
     begun()
     again()
     ok("with an error: only that", look(gcode_state="PAUSE", print_error=ERR) == ["Printer error {0}"], said)
+    # a second time in the same print, further along, with the same error: the power is gone once more
+    def goes_on(pct):
+        clock.go(600)
+        with db.session() as c:         # those so far are from before that
+            c.execute("UPDATE notices SET ts = ?", (time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 300)),))
+        look(gcode_state="RUNNING", mc_percent=pct, layer_num=pct, print_error=0)
+    for off in (False, True):           # the first stop seen or not
+        begun()
+        if off:
+            again()
+        look(gcode_state="PAUSE", print_error=ERR)
+        goes_on(70)
+        again()
+        ok("stopped once more while it was off, with the error of before", look(gcode_state="PAUSE", print_error=ERR) == ["Print paused"], said)
+        again()
+        ok("... not again after the next start", look() == [], said)
+    goes_on(80)
+    look(gcode_state="PAUSE", print_error=ERR)
+    again()
+    ok("... nor what was told before the start", look() == [], said)
+    goes_on(90)
+    look(print_error=ERR)               # it goes on with the error standing, then it is stopped by hand
+    look(gcode_state="PAUSE")
+    again()
+    ok("... nor a stop without a message of its own", look() == [], said)
     job = begun(known=False)
     ok("a printer that is new here", look(gcode_state="PAUSE", **job) == [], said)
 done()
