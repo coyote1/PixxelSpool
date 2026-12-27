@@ -15,7 +15,9 @@ with av.open(str(p), "w", format="mp4") as f:
     s = f.add_stream("libx264", rate=10)
     s.width, s.height, s.pix_fmt = 64, 48, "yuv420p"
     for i in range(12):
-        fr = av.VideoFrame(64, 48, "rgb24").reformat(format="yuv420p")
+        fr = av.VideoFrame(64, 48, "rgb24")
+        fr.planes[0].update(bytes((x * x * 7 + i * 31) % 251 for x in range(fr.planes[0].buffer_size)))     # always the same: half of the file is half of the pictures
+        fr = fr.reformat(format="yuv420p")
         fr.pts = i
         f.mux(s.encode(fr))
     f.mux(s.encode(None))
