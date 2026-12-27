@@ -32,7 +32,7 @@ var L = (t) => t, Lp = (n) => n + " spools", tr = (t) => t, T = (t) => t, esc = 
 var SET = () => ({}), isEmptyTray = () => false, toast = () => {}, alertBeep = () => told++, CABS = () => [{ key: "a" }, { key: "b" }];
 var insights, overview, winFrame = (c, html) => { box = html; throw 0; };
 var TIDY, slotOf = () => null, tidyThere = () => true, tidyMv = () => ({}), tidySave = () => {}, tidyFinished = () => {}, api = () => new Promise((yes) => waits.push(yes));
-var queueUps = [{ step: "wait" }], queueUpRuns = false, drawUps = () => {}, loadArchive = () => {}, qupSend = (u) => { u.stop = () => {}; return Promise.reject(new Error("no")); };
+var queueUps = [{ step: "wait" }], queueUpRuns = false, drawUps = () => {}, loadArchive = () => {}, demoOver = () => {}, qupSend = (u) => { u.stop = () => {}; return Promise.reject(new Error("no")); };
 var lastClimWarn = %(first)s, vpData = { on: false }, document;
 %(functions)s
 var rest = async () => { for (let i = 0; i < 20; i++) await null; };

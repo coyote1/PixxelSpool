@@ -21,7 +21,8 @@ CODE = """
 var out = {}, sent = [], told = [], window = { fetch: async (u, o) => { sent.push(((o || {}).method || "GET") + " " + u); return { ok: true, status: 200, json: async () => ({}) }; } };
 var fetch = (u, o) => window.fetch(u, o), URLSearchParams = globalThis.URLSearchParams || class { constructor(s) { this.s = s; } get(k) { const m = new RegExp("(?:^|&)" + k + "=([^&]*)").exec(this.s); return m ? decodeURIComponent(m[1]) : null; } };
 var L = (t, ...a) => t.replace(/\\{(\\d)\\}/g, (_, i) => a[i]), tr = (t) => t, esc = (t) => t, isoDay = () => "2026-12-26", SET = () => overview.settings, toast = (t) => told.push(t), failText = () => "", showLogin = () => {};
-var setTimeout = (f) => { f(); return 0; }, part = { hidden: false, remove() {}, classList: { add() {}, remove() {} }, insertAdjacentHTML() {} }, $ = () => part, document = { body: part, querySelector: () => part };
+var view = "storage", held = null, queueUpRuns = false, drawUps = () => {}, loadArchive = () => {}, dropUpload = async () => {}, queueAdd, qupSend;
+var setTimeout = (f, ms) => { if (ms === 400) held = f; else f(); return 0; }, part = { hidden: false, remove() {}, classList: { add() {}, remove() {} }, insertAdjacentHTML() {} }, $ = () => part, document = { body: part, querySelector: () => part };
 var overview = { settings: { mine: 1 }, slots: ["mine"], ams: ["mine"] }, insights = { mine: 1 }, products = ["mine"], queueData = { entries: ["mine"] }, queueUps = [], vpData = 1, authSt = 2, reprintAms = null, plateImg = () => "";
 var inTurn = () => () => true, refresh = async () => { sent.push("refresh"); }, loadInsights = () => {}, qUpload = () => { sent.push("a file"); };
 var loadQueue = () => { sent.push("queue"); };
@@ -46,10 +47,21 @@ var refused = async (f) => { try { await f(); return "went"; } catch (e) { retur
   await api("api/printer"); out.reads = sent.join(); sent = [];
   end(); end(); out.after = sent.join(); out.same = all().every((x, i) => x === before[i]) && JSON.stringify([overview, products]) === '[{"settings":{"mine":1},"slots":["mine"],"ams":["mine"]},["mine"]]'; sent = [];
   await testClock("clock1", "scan"); out.real = sent.join();
-  end = demoStage(); out.again = typeof end; end(); out.end = "yes";
+  end = demoStage(); out.again = typeof end; end();
+  // closed while an answer was on its way: nobody hears it any more, the real pages would say "Print started"
+  const late = demoPrinter({ file: { name: "Tag", plates: [{ plate: 1, grams: 10, minutes: 30 }] }, pics: {}, queued: true }); end = demoStage(late); let heard = 0;
+  const gone = send("api/queue/1", "PATCH", { copies: 2 }); gone.then(() => heard++, () => heard++); end(); for (let i = 0; i < 40; i++) await null; out.late = heard;
+  // closed on the page "Print" that was opened meanwhile: its queue is asked for, also when it was not there before
+  queueData = null; sent = []; end = demoStage(); view = "print"; end(); out.page = sent.join(); view = "storage"; queueData = { entries: [] };
+  // a real file that arrives during an example waits with its window, then it goes into the real queue
+  end = demoStage(late); sent = []; queueUps = []; const mine = [{ id: 9, step: "wait", file: {} }]; end(); queueUps = mine; end = demoStage(late);
+  const all9 = mine[0]; qupSend = async () => ({ sha: "real" }); queueAdd = async (m) => { sent.push("window " + m.sha + " " + demoStage.on); return true; };
+  end(); const run = qupRun(); end = demoStage(late); for (let i = 0; i < 40; i++) await null; out.waits = sent.filter((x) => x.startsWith("window")).join(); end(); const go = held; held = null; go?.();
+  await run; out.file = sent.filter((x) => x.startsWith("window")).join() + " " + queueUps.length + " " + all9.step;
+  out.end = "yes";
 })().catch((e) => (out.error = String(e) + e.stack));
 """
-code = CODE % "\n".join([function("region.js", "api"), function("clock.js", "testClock"), (JS / "demostage.js").read_text(encoding="utf-8")])
+code = CODE % "\n".join([function("region.js", "api"), function("clock.js", "testClock"), (JS / "demostage.js").read_text(encoding="utf-8"), function("queueup.js", "qupRun")])
 
 
 def play(js: str) -> dict:
@@ -77,7 +89,9 @@ if got:
                             ("started: its entry is gone, the printer prints", "printed", "2 True"), ("the server heard nothing of all this", "quiet", ""),
                             ("everything else is turned down", "stopped", True), ("no clock, no file, no refresh", "nothing", ""), ("the clock says why", "clock", "Only a preview.,Only a preview."),
                             ("reading goes on", "reads", "GET api/printer"), ("closed: the pages catch up, once", "after", "refresh,queue"), ("all as it was", "same", True),
-                            ("a real clock hears it again", "real", "POST api/wreader/clock1/test"), ("and it opens again", "again", "function")):
+                            ("a real clock hears it again", "real", "POST api/wreader/clock1/test"), ("and it opens again", "again", "function"),
+                            ("closed before the answer: it stays away", "late", 0), ("closed on the page Print: its queue comes", "page", "refresh,queue"),
+                            ("a real file waits for the end", "waits", ""), ("then its window opens for the real queue", "file", "window real false 0 ask")):
         have = got.get(key)
         ok(name, have == want or key == "printed" and str(have).lower() == str(want).lower(), (have, got.get("error")))
 clock = (JS / "democlock.js").read_text(encoding="utf-8")
