@@ -56,6 +56,8 @@ const SKETCHES = {
 };
 const IHELP_FILL = {};                          // explanations with something to choose in them: name -> HTML (data-fill at the ⓘ)
 let ihelpAt = null;                              // the ⓘ the open explanation belongs to
+let ihelpKeys = 0;                               // until then the page moves because the keyboard goes away: the explanation moves along
+const keysUp = () => innerHeight - (window.visualViewport?.height ?? innerHeight) > 120;
 function ihelpClose() { $("#ihelpPop")?.remove(); ihelpAt = null; }
 // the name of what is explained: the text the ⓘ stands behind
 function ihelpTitle(b) {
@@ -98,6 +100,7 @@ document.addEventListener("click", (e) => {
   const p = document.createElement("div"); p.id = "ihelpPop"; p.className = "ihelppop"; p.dataset.for = b.dataset.ihelp; p.setAttribute("role", "note"); ihelpAt = b;
   p.innerHTML = `<div class="ihhead"><b>${esc(ihelpTitle(b) || L("Explanation"))}</b><button type="button" class="sheetx" data-ihx aria-label="${esc(L("Close"))}">×</button></div>${b.dataset.sketch && SKETCHES[b.dataset.sketch] ? `<div class="ihsk">${SKETCHES[b.dataset.sketch]}</div>` : ""}${b.dataset.fill ? `<div class="ihfill">${IHELP_FILL[b.dataset.fill](b)}</div>` : `<p>${esc(b.dataset.ihelp)}</p>`}`;
   document.body.append(p); ihelpPlace();
+  ihelpKeys = keysUp() ? performance.now() + 1000 : 0; if (ihelpKeys) for (const t of [400, 1000]) setTimeout(ihelpPlace, t);
 }, true);
 function ihelpPlace() {
   const p = $("#ihelpPop"), b = ihelpAt; if (!p || !b) return;

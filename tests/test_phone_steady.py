@@ -167,4 +167,8 @@ if got is not None:
     ok("the setup fills what the keyboard leaves", got.get("css") == {"--wt": "112px", "--wh": "369px", "--wk": "64px"} and got.get("on") and "#wizard.typing .wizbox { height: var(--wh); }" in wizcss, got)
     ok("its field stands in sight, with room for the next one", 60 < got.get("top", 0) and got.get("field", 999) <= 369 - 64 - 59, got)
     ok("without the keyboard and under a window it is as before", got.get("after") == 0 and got.get("below") is False, got)
+
+# the explanation behind an i-sign: a tap with the keyboard open closed the keyboard, the page moved, and that closed the explanation again
+units, hlp = (STATIC / "js" / "units.js").read_text(encoding="utf-8"), (STATIC / "js" / "help.js").read_text(encoding="utf-8")
+ok("the explanation survives the keyboard going away", "performance.now() < ihelpKeys) ihelpPlace(); else ihelpClose();" in units and "ihelpKeys = keysUp() ?" in hlp)
 done()
