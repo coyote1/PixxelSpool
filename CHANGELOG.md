@@ -22,7 +22,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Dry first, then print:** a planned print can have its filament dried in the AMS right before. If the drying ends too early, you get a message. Dryings in the AMS that were long and warm enough now count for the spools in it.
 - **Use up leftovers:** for a spool with little left you see which prints from your archive it is still enough for, and seven small parts designed by PixxelSpool, as STL files. More will follow.
 - **Statistics › Electricity:** prints and dryings in the AMS per month, with kWh and cost. For this the printer needs a measuring plug in Home Assistant. An AMS with its own power supply is counted, too, when it has a measuring plug of its own.
-- **PixxelScale learns:** from what spools weigh less after printing, PixxelSpool sees how much your prints really use, and whether the scale has to be calibrated again. It only suggests a correction.
+- **PixxelScale learns:** from how much lighter spools are after printing, PixxelSpool sees how much your prints really use, and whether the scale has to be calibrated again. It only suggests a correction.
 - **Tell me at a layer:** pick a layer of the running print, and PixxelSpool tells you once when it is reached. Handy for a critical spot.
 - **Loading and unloading filament:** the printer card shows what is happening, also when you started it at the printer or in Bambu Studio.
 - **Push when the bed has cooled down:** a second message says when the print can be taken off. After a few prints PixxelSpool knows how long that takes and tells you with “Print finished”. Switch it on in the push options.
@@ -124,7 +124,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **An AMS that was unplugged** disappears after two minutes, and a new printer at the same entry no longer shows what the old one had loaded.
 - **Model of a printer:** its serial number decides, so an H2C is no longer shown as “H2C H2D”.
 - **Commands the printer refuses** show its own reason, and a calibration that does not start says so.
-- **The "Control" window** follows the printer while it is open: temperatures keep up, and during a calibration or a print the axes and the extruder go away at once. A running calibration stands there with the time it takes at most.
+- **The “Control” window** follows the printer while it is open: temperatures keep up, and during a calibration or a print the axes and the extruder go away at once. A running calibration stands there with the time it takes at most.
 - **Skip objects** works on the A1, too.
 - **Cutting and laser module (H2 series):** putting the module on no longer counts as a finished print, and what the printer asks while it cuts is not told as an error. What concerns a print or the filament still is, and so is fire. With the module on, no print can be started any more, not from the start window either.
 - **Temperatures set by hand** only go as high as your printer model allows.
@@ -140,19 +140,19 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Open pages stay up to date:** the color card counts what is there and what is missing anew, and amounts entered by hand, deleted prints, drying and the price of a spool show up on all devices at once. The shop page shows orders from other devices at once.
 - **Moving spools by hand:** when a spool is moved on another device meanwhile, a planned swap with it is dropped and you are told. Before, the other spool could end up in the reserve. A spool marked as empty there stays empty.
 - **Tidying:** a spool that already lies in the reserve no longer stops “Emptied” for all the others.
-- **Storage and Spoolman:** renaming slots while a spool is in the AMS no longer sends it back to another storage, tidying up copes with a color in two storages, and broken answers of Spoolman no longer end in an error.
+- **Storage and Spoolman:** renaming slots while a spool is in the AMS no longer sends it back to another storage, tidying up copes with a color in two storages, and broken answers of Spoolman no longer end in an error. When importing from Spoolman, what is left on a spool stays exact to the gram.
 - **PixxelScale:** after you delete spools or reset the storage, its weight no longer lands on a different, new spool.
 - **Deleted spools** take their messages along, so a new spool with the same number tells you again when it runs low. After another import from Spoolman a sticker opens the right spool.
 - **New colors** no longer take over the grams of a deleted one.
 - **Deleted spools in the print history:** when you correct the amounts of a print, color and cost of the deleted spool stay, and the search still finds them.
 - **Amounts of a print:** a slip like “-5” no longer takes all amounts away, PixxelSpool says so.
 - **Print files:** long names and those with characters like ? or : can be sent. Projects without print data no longer count as printable, and the search also finds file names with umlauts from a Mac.
-- **Humidity limit for PCTG** in the AMS is now 30% as for PETG.
+- **Humidity limit for PCTG** in the AMS is now 30 % as for PETG.
 - **Humidity with several printers:** when two printers both have an “AMS 1”, Today shows both warnings and names the printer. Until now the second one was missing.
 - **Humidity in the AMS** also stays up to date while the printer is idle.
 - **How long the stock lasts** is right in the first three months too.
 - **Labels:** changing where the QR code leads while the codes load no longer gives codes of other spools. One long color name no longer makes the letters on all labels tiny. The PDF of many labels takes far less memory.
-- **Costs and prices:** receipts with net prices are right to the cent, a print cancelled early has its cost again, and after a free spool 0 is no longer suggested as the price.
+- **Costs and prices:** receipts with net prices are right to the cent, a print cancelled early has its cost again, and after a free spool 0 is no longer suggested as the price. When you enter, change or remove the price of a spool later, the costs of its prints are right everywhere at once.
 - **The same color twice in an order** (with spool and as a refill, or one of them free): the shopping list now waits for all of them.
 - **An order with the same color as a spool and as a refill:** after editing it, the prices of the spools match what you paid again.
 - **PixxelSpool restarted right after a print was started:** no second start goes to the printer, and if it does not begin, the copy waits in the queue again in almost all cases.
@@ -163,7 +163,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Shopping list:** sharing it includes what is missing to reach the minimum stock.
 - **Other languages and units:** messages, pushes, orders and their export name colors and AMS slots in the chosen language. Prices in won, yen, forint, złoty or kroner are accepted. Ounces no longer turn 1000 g into 1001 g or change the name of a print.
 - **The phone stays quiet at night:** humidity in the storage, “Drying recommended”, an update and a failed backup are told from 8 in the morning instead of at midnight.
-- **Messages:** a print you cancel is no longer told as a printer error. An error that comes back after more than 12 hours is told again. Tapping a push notification opens the right place for battery, budget, backup and update, too.
+- **Messages:** a print you cancel is no longer told as a printer error. An error that comes back after more than 12 hours is told again. Tapping a push notification opens the right place for battery, budget, backup and update, too. When a print stops at the same point once more, PixxelSpool says so again, and also when it paused during a restart. With several printers a tap opens the right one, and what you have read is read on all open devices.
 - **“Spool empty” as a message** always opens the right spool with several printers.
 - **Push:** the switch “On this device” is off when PixxelSpool no longer knows the device.
 - **Home Assistant** no longer gets “Print finished” for a calibration.
