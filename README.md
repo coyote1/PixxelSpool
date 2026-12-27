@@ -287,7 +287,7 @@ firmware 0.5.7 and the PixxelScale neo 0.9.4 or newer.
 - **Password** (**Options › System › Password**, needed for advanced control): each device stays signed in for 30 days,
   a recovery code is shown once, and passkeys can be added on the HTTPS address. Forgot it? Home Assistant: in the app's
   configuration, Windows/Mac: tray or menu bar icon › **Reset password**, Pi: `cd ~/pixxelspool && .venv/bin/python -m
-  filament_tool.auth reset`.
+  filament_tool.auth reset`, Docker: `docker exec pixxelspool python -m filament_tool.auth reset`.
 - **Remote access:** in Home Assistant through Home Assistant. Otherwise via [Tailscale](https://tailscale.com): install
   it where PixxelSpool runs (Pi: `./install.sh --remote`), turn it on under **Options › System › Remote access** and
   open the shown `https://….ts.net` address on your phone. Never forward a port to PixxelSpool, and set a password.
@@ -362,7 +362,8 @@ is enough as a weight.
 
 - **Updates:** PixxelSpool shows new versions in the bell. **Home Assistant:** **Settings › Apps**. **Windows/Mac:**
   install the new download over the old one. **Docker:** `docker compose pull && docker compose up -d`. **Pi:** under
-  **Options › About** (with backup and rollback) or `cd ~/pixxelspool && git pull && ./install.sh`.
+  **Options › About** (with backup and rollback) or
+  `cd ~/pixxelspool && git checkout main && git pull && ./install.sh`.
 - **Back to an earlier version:** **Pi:** under **Options › About**. **Windows/Mac:** install the earlier download over the new
   one. **Docker:** put its number as the tag into `docker-compose.yml`, e.g. `:1.4.1-beta.3` instead of `:beta`. From 1.5
   back to 1.4 your data stays. **Home Assistant:** restore its backup from before the update, what came later is missing then.
@@ -383,9 +384,9 @@ is enough as a weight.
 On its own, PixxelSpool only goes online to look on GitHub for new versions of PixxelSpool and of the printer firmware (can
 be turned off) and to load printer error texts from Bambu Lab. Push messages and remote access use the internet when you turn
 them on. So that it is known how many
-people use PixxelSpool, every installation downloads a tiny file from GitHub once per version, and GitHub counts the
-downloads. Nothing from your storage is sent, and as with every
-download GitHub sees the IP address. You can switch it off under **Options › About › Privacy**.
+people use PixxelSpool, it asks whether it may count you. Then it downloads a tiny file from GitHub once per version, and
+GitHub counts the downloads. Nothing from your storage is sent, and as with every
+download GitHub sees the IP address. You can switch it off at any time under **Options › About › Privacy**.
 
 <details>
 <summary><b>Troubleshooting</b></summary>
@@ -400,7 +401,7 @@ download GitHub sees the IP address. You can switch it off under **Options › A
 | Tag not readable | Hold the Bambu Lab logo steadily on the reader. If nothing happens, turn the spool a quarter. Other brands need an NFC sticker. |
 | Printer "Not reachable" | Switched on, same network, current IP, current access code? Then **Connect again**. Mac: allow local network access. |
 
-Logs: **Options › System › Log** (secrets redacted), on the Pi also `journalctl --user -u pixxelspool -f`.
+Logs: **Options › System › Log** (secrets redacted), on the Pi also `journalctl --user-unit pixxelspool -f`.
 
 </details>
 
