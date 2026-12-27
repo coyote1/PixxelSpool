@@ -243,7 +243,7 @@ def normalize(raw: dict) -> Optional[dict]:
         remain = max(0.0, initial - used)
     pct = None
     if remain is not None and initial:
-        pct = max(0, min(100, round(remain * 100 / initial)))
+        pct = max(0, min(100, round(remain * 100 / initial, 3)))      # not in whole percent: that is up to 5 g of a spool, and 4 g were an empty one
     multi = [h for h in (_hex(x) for x in str(fil.get("multi_color_hexes") or "").split(",")) if h]
     return {
         "sid": sid,
@@ -410,6 +410,7 @@ def preview(conn: sqlite3.Connection, token: str) -> dict:
     for it in got["items"]:
         row = {k: it[k] for k in ("sid", "vendor", "name", "material", "hex", "colors", "remain_g", "remain_pct",
                                   "initial_g", "price", "location", "archived", "comment", "lot")}
+        row["remain_pct"] = int(it["remain_pct"]) if it["remain_pct"] is not None else None
         row["tag"] = bool(it["tags"] or _bambu_uuid(it))
         dup = refs.get(REF.format(it["sid"])) or next((tags[t] for t in it["tags"] + [_bambu_uuid(it) or ""] if t in tags), None)
         row["exists"] = dup
