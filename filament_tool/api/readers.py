@@ -9,7 +9,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from .. import clock_ng, clocks, db, findreader, halink, host, learning, logic, newdevices, scales, settings, stickers, wireless_reader
+from .. import clock_ng, clocks, db, findreader, halink, host, learning, logic, newdevices, scale, scales, settings, stickers, wireless_reader
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import access, ams, audit, control, machines, scans
@@ -225,7 +225,7 @@ def wreader_hello(request: Request, payload: dict = Body({})):
     r, err = _wreader_auth(request)
     if err:
         return err
-    out = {**wireless_reader.hello(r, payload, request.client.host if request.client else ""), **stickers.for_wireless(r)}
+    out = {**wireless_reader.hello(r, payload, request.client.host if request.client else ""), **stickers.for_wireless(r), **scale.heard(r, payload.get("w"))}      # w: the scale with a display
     return {**out, **scales.heard(r, payload), **clocks.weighed(r, payload)} if payload.get("kind") == "scale" else out
 
 

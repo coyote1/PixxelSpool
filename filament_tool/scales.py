@@ -740,7 +740,7 @@ def _order_result(r: dict, st: dict, p: dict) -> None:
 
 def _scale(rid: str) -> dict:
     r = wireless_reader.entry(rid)
-    if r is None or r.get("kind") != "scale":
+    if r is None or r.get("kind") != "scale" and not r.get("cyd"):      # cyd: the scale with a display (api/cydscale.py), for undo
         raise KeyError(rid)
     return r
 

@@ -34,5 +34,9 @@ button:
         if (id(tiles)[${n}].id == 0) return;
         id(cur) = id(tiles)[${n}];
         id(stored_now) = false;
+        id(pick_id) = 0;
+        id(auto_save).choose(millis(), false, id(cur).id != id(saved_id));
+        id(message) = "";
     - script.execute: ui_spool
+    - script.execute: ui_status
     - lvgl.page.show: page_main

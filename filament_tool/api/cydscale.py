@@ -1,13 +1,14 @@
 """Wireless scale with a display (CYD, firmware/esphome-scale): a reader that also weighs and picks spools (scale.py)."""
 from __future__ import annotations
 
+import http.client
 import logging
+import threading
 
 from starlette.requests import Request
 from starlette.responses import JSONResponse
 
-from .. import db, scale, stickers, wireless_reader
-from ..live import broadcast
+from .. import db, findreader, scale, stickers, wireless_reader
 from ..web import Body, Router
 from .readers import _wreader_auth
 
@@ -53,8 +54,55 @@ def scale_weigh(request: Request, payload: dict = Body()):
     if err:
         return err
     wireless_reader.seen(r)
-    with db.session(write=True) as conn:
-        res = scale.weigh(conn, payload.get("spool_id"), payload.get("gross_g"), src=r["id"])
+    try:
+        res = scale.weigh(r, payload.get("spool_id"), payload.get("gross_g"))
+    except scale.Refused as e:
+        return JSONResponse({"error": str(e), "weigh": e.why}, status_code=409)
+    scale.weighed(r["id"])
     _log.info("Scale %s: spool %s weighed, %s g gross, %s g left", r["name"], res["spool"]["id"], res["gross_g"], res["rest_g"])
-    broadcast({"type": "changed"})
     return res
+
+
+# ---------------------------------------------------------------- "Weigh" at a spool in PixxelSpool: its page talks to the scale
+
+@router.get("/api/wreader/cyd")
+def cyd_scales():
+    """The scales with a display that are on and calibrated."""
+    return {"scales": [{"id": r["id"], "name": r["name"]} for r in wireless_reader.entries() if r.get("cyd") and scale.ready(r["id"])]}
+
+
+def _cyd(rid: str):
+    r = wireless_reader.entry(rid)
+    return r if r and r.get("cyd") else None
+
+
+def _nudge(ip: str) -> None:
+    """The scale asks every 10 seconds what is new: pressing this button on its page it does so at once."""
+    try:
+        findreader._call(ip, "/button/Ask%20PixxelSpool/press", post=True, timeout=2)
+    except (OSError, ValueError, http.client.HTTPException) as e:
+        _log.debug("Scale at %s: not nudged (%s)", ip, e)
+
+
+@router.post("/api/wreader/{rid}/pick")
+def cyd_pick(rid: str, payload: dict = Body()):
+    """{"spool": 12}: this spool shows on the scale's display and is weighed as soon as it lies on it ({"spool": null}: no longer)."""
+    r, sid = _cyd(rid), payload.get("spool")
+    if not r:
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+    if sid is not None:
+        with db.session() as conn:
+            if not isinstance(sid, int) or scale.find_by_id(conn, sid) is None:
+                return JSONResponse({"error": "Spool not found"}, status_code=404)
+    scale.pick(rid, sid)
+    if r.get("ip"):
+        threading.Thread(target=_nudge, args=(r["ip"],), daemon=True).start()
+    return scale.live(rid)
+
+
+@router.get("/api/wreader/{rid}/pick")
+def cyd_live(rid: str):
+    """Its weight right now; while this is asked, the scale reports every second."""
+    if not _cyd(rid):
+        return JSONResponse({"error": "Reader not found"}, status_code=404)
+    return scale.live(rid)

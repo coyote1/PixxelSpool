@@ -69,12 +69,17 @@ gehen danach ohne Kabel: Webseite der Waage öffnen (`http://pixxelspool-scale.l
 - **Rolle mit Tag:** auflegen. Die Waage erkennt die Rolle und zeigt sie an.
 - **Rolle ohne Tag:** *Rollen* tippen, mit `<` und `>` blättern, oben rechts nach Material filtern und die Kachel
   antippen.
+- **Aus PixxelSpool heraus:** Rolle öffnen, *Wiegen* wählen. Sie erscheint auf dem Display der Waage, das Fenster zeigt das
+  Gewicht live mit. Schließt du es ohne Gewicht, wartet die Waage nicht mehr auf die Rolle.
+- **Automatisch speichern:** Nach jeder Auswahl (Tag, Kachel oder PixxelSpool) speichert die Waage einmal von selbst, sobald
+  die Rolle 1,5 s ruhig liegt. Liegt die zuletzt gewogene Rolle noch auf, wartet sie, bis die herunter ist. Nach 3 Minuten
+  ohne Rolle vergisst sie die Auswahl. PixxelSpool bietet danach *Rückgängig* an.
 - **Null:** setzt die leere Waage auf 0 g.
 - **Automatische Null:** Wägezelle und Befestigung kriechen, die leere Waage wandert dadurch über Stunden. Liegt die
   Anzeige 10 s lang ruhig innerhalb von ±30 g, setzt die Waage sie selbst auf 0. Alles unter 30 g zählt also als Drift.
   Weicht die leere Waage weiter ab, drück einmal *Null*. Drift, während eine Rolle aufliegt, wird erst nach dem
   Abnehmen ausgeglichen.
-- **Speichern:** schickt das Gewicht an PixxelSpool. Das klappt erst, wenn das Gewicht ruhig ist (±2 g).
+- **Speichern:** schickt das Gewicht von Hand an PixxelSpool, z. B. noch einmal. Das klappt erst, wenn das Gewicht ruhig ist (±2 g).
 
 ## Touch passt nicht
 
@@ -89,5 +94,7 @@ Landen Taps an der falschen Stelle, ändere in den `substitutions` die Werte `to
 | `POST /api/wreader/lookup` `{"id": 12}` oder `{"uid", "blocks"}` | eine Rolle per ID oder per Tag finden, ohne etwas zu ändern |
 | `POST /api/wreader/weigh` `{"spool_id": 12, "gross_g": 650}` | Bruttogewicht speichern, PixxelSpool zieht das Leergewicht ab |
 
-Dazu kommen `pair` und `hello` wie beim WLAN-Leser. `tools/dev/fake_cyd_scale.py` spielt eine Waage gegen den
+Dazu kommen `pair` und `hello` wie beim WLAN-Leser. `hello` meldet zusätzlich das Gewicht (`"w": {"g", "steady"}`), die
+Antwort bringt eine in PixxelSpool gewählte Rolle (`"pick"`) und wie lange die Waage jede Sekunde melden soll (`"fast"`). Damit
+die Rolle sofort erscheint, drückt PixxelSpool dabei *Ask PixxelSpool* auf der Seite der Waage. `tools/dev/fake_cyd_scale.py` spielt eine Waage gegen den
 Mock-Server (`tools/dev/mock.sh`).
