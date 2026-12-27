@@ -28,13 +28,16 @@ def _button_press(pid: str, b: dict) -> None:
     except logic.InventoryError as e:
         notices.add("print", f"button:{pid}:{int(time.time())}", "Button at {0}: {1}", [who, str(e)], "warn", "queue:")
         broadcast({"type": "queue"})
+        broadcast({"type": "notices", **notices.unread()})
         return
     except Exception:
         logging.getLogger("habuttons").exception("start from a button")
         notices.add("print", f"button:{pid}:{int(time.time())}", "Button at {0}: {1}", [who, "The printer refused the command"], "warn", "queue:")
+        broadcast({"type": "notices", **notices.unread()})
         return
     notices.add("print", f"button:{pid}:{int(time.time())}", "Started with the button on {1}: {0}", [name, who], "info", "queue:")
     broadcast({"type": "queue"})
+    broadcast({"type": "notices", **notices.unread()})
 
 
 habuttons.on_press = _button_press

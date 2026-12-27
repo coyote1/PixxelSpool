@@ -38,6 +38,7 @@ def _vp_lost(name: str, off: bool = False) -> None:
         notices.add("print", key, "Received from the slicer, but the print archive is switched off: {0}", args, "warn", "opt:arcopts")
     else:
         notices.add("print", key, "Received from the slicer, but not added to the print queue: {0}", args, "warn", "opt:vpopt")
+    broadcast({"type": "notices", **notices.unread()})
 
 
 def _vp_file_one(path: str, name: str, plate) -> None:
@@ -90,6 +91,7 @@ def _vp_file_one(path: str, name: str, plate) -> None:
         notices.add("print", key, "Received from the slicer: {0}. It is in the print queue.", [title], "info", "queue:")
     broadcast({"type": "queue"})
     broadcast({"type": "archive"})
+    broadcast({"type": "notices", **notices.unread()})
 
 
 vprinter.on_file = _vp_file
