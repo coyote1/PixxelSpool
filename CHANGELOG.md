@@ -83,7 +83,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Humidity limit of the AMS:** the field explains itself. Empty means the loaded material decides.
 - **Four printers and more:** folded printer cards are compact now: progress, time left and all spools in a few lines, so all of them fit on the screen.
 - **Advanced control explained anew:** what you gain without the cloud and what changes, at a glance, in the setup assistant, in the options and once after the update.
-- **A printer that is switched off** is “Not reachable” now instead of an error: with the time it was last seen, two hints on what to check and a button “Connect again”.
+- **A printer that is switched off** is “Not reachable” now instead of an error, with the time it was last seen. Under Options › Devices and connections it has two hints on what to check and a button “Connect again”.
 - **After an update** pages open on other devices load the new version by themselves as soon as nobody is in the middle of something there.
 
 ### Fixed
