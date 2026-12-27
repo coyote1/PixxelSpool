@@ -111,7 +111,9 @@ ok("yes", said(True) is True)
 ok("no", said(False) is False)
 ok("a yes on a second device does not undo the no", said(False, True) is False)
 ok("a no on a second device counts", said(True, False) is False)
-ok("no answer", said("yes") is None and said(None) is None and "count-installs" in settings.load()["news_seen"])
+with settings._lock:
+    settings._store({**settings.load(), "news_seen": []})
+ok("no answer: it comes again", said("yes") is None and said(None) is None and "count-installs" not in settings.load()["news_seen"], settings.load()["news_seen"])
 settings.save({"count_installs": now if now is not None else True})
 
 # a backup is put back: a no is not lost, and a backup from before the question does not ask again

@@ -73,7 +73,7 @@ async function startNews(greeted = false) {
   if (newsBusy || $("#upreturn") || spoolPage) return;      // opened by a sticker: the spool first, the news next time
   newsBusy = true;
   try {
-    const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}${greeted ? "&greeted=1" : ""}`), n = r.item;
+    const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}${greeted ? "&greeted=1" : ""}&page=${encodeURIComponent(window.PS_RELEASE || "")}`), n = r.item;
     // seen only once the window was closed with its button: who leaves through a tile finds it again at the next start
     const seen = () => {
       if (n?.scene) return api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});      // a greeting: the version's news still follows
@@ -83,8 +83,26 @@ async function startNews(greeted = false) {
     };
     if (!n && !r.notes) return seen();
     while (busyForAsk() || document.body.classList.contains("wizopen")) await new Promise((go) => setTimeout(go, 2000));
-    if (n?.scene) { if (await helloWindow(n, r.more)) { await seen(); setTimeout(() => startNews(true), 260); } } else await newsWindow(r, seen);
+    if (n?.scene) { if (await helloWindow(n, r.more)) { await seen(); setTimeout(() => startNews(true), 260); } }
+    else { if (n?.film && pref("filmSeen", "") !== n.film) await filmWindow(n.film); await newsWindow(r, seen); }
   } catch (e) { /* offline: at the next start */ } finally { newsBusy = false; }
+}
+// the film of a release (news.py, film): first only its title picture. A tap loads and plays it, with sound; skipped, at its end or when it
+// cannot be played, what comes next follows. again: opened from the message about the release
+async function filmWindow(name, again = false) {
+  const file = `static/news/${name}-${innerHeight > innerWidth ? "9x16" : "16x9"}`, v = `?v=${encodeURIComponent(window.PS_RELEASE || "")}`, seen = () => setPref("filmSeen", name);
+  const shown = ask(`<div class="filmbox"><img src="${file}.webp${v}" alt=""><button type="button" class="filmgo" aria-label="${esc(L("Watch the film"))}">${icon("play")}</button></div>
+    <p class="filmsay">${esc(L("The new PixxelSpool in a good minute. With sound, in English."))}</p>`, { block: true, noCancel: true, keep: true, cls: "filmdlg", ok: L(again ? "Close" : "Skip") });
+  const dlg = [...document.querySelectorAll(".filmdlg")].pop(), box = dlg.querySelector(".filmbox"), go = box.querySelector(".filmgo"), film = document.createElement("video"), end = () => dlg.querySelector("[data-dok]").click();
+  dlg.setAttribute("aria-label", L("Watch the film")); box.querySelector("img").onerror = (e) => e.target.remove();
+  go.onclick = () => {
+    seen(); film.controls = film.playsInline = true; film.poster = file + ".webp" + v; film.src = file + ".mp4" + v;
+    film.onended = end; film.onerror = () => { toast(L("The film could not be played.")); end(); };
+    box.replaceChildren(film); dlg.classList.add("plays"); film.focus({ preventScroll: true, focusVisible: false }); film.play().catch(() => {});      // not allowed to start by itself: its own button is there
+  };
+  go.focus({ preventScroll: true, focusVisible: false });
+  await shown; seen();
+  film.onended = film.onerror = null; film.pause(); film.removeAttribute("src"); film.load();      // silent at once, and nothing goes on loading
 }
 // a greeting: an animated picture, a few lines, one button
 async function helloWindow(n, more) {
@@ -241,7 +259,9 @@ function yearScene(box, old) {
 }
 // Options › About and the address with ?news=
 async function showNews(id) {
-  let r; try { r = await api(`api/news?show=${encodeURIComponent(id)}`); } catch (e) { return toast(tr(e.message)); }
+  const film = id === "film";      // ?news=film: what comes after an update, from the film on
+  let r; try { r = await api(`api/news?show=${encodeURIComponent(film ? "latest" : id)}`); } catch (e) { return toast(tr(e.message)); }
+  if (film && r.item?.film) await filmWindow(r.item.film);
   if (r.item?.scene) await helloWindow(r.item, true); else if (r.item || r.notes) await newsWindow(r); else toast(L("There is nothing new to show."));
 }
 // a printer was added while PixxelSpool is open: there may be a note about its model
@@ -467,7 +487,7 @@ async function newsWindow(r, seen, at = null) {
     const rows = tiles.slice(BIG).map((t, i) => tile(t, i + BIG)).join(""), later = n.release ? `<p class="newslater">${esc(L("You find this again under Options › About."))}</p>` : "";
     // the ring around what has the focus is for the keyboard: after a tap, and where the window opens on its own, Safari drew it too
     const keys = document.activeElement?.matches(":focus-visible"), quiet = (byKey) => byKey ? { preventScroll: true } : { preventScroll: true, focusVisible: false };
-    const shown = ask(`<div class="newsover"><button type="button" class="newsx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">×</button>${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}
+    const shown = ask(`<div class="newsover"><button type="button" class="newsx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">×</button>${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}${n.film ? `<button type="button" class="newsmovie">${icon("play")}${esc(L("Watch the film"))}</button>` : ""}
       ${tiles.length ? `${BIG ? `<div class="bento">${tiles.slice(0, BIG).map(tile).join("")}</div>` : ""}${rows ? `${BIG ? `<h4>${esc(L("And there is more"))}</h4>` : ""}<div class="newsrows">${rows}</div>` : ""}${notes ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${notes}</details>` : ""}` : notes}
       ${tiles.length ? `<div class="newsend">${thanks}${early}<button type="button" class="primary" data-dok>${esc(L("Let's go"))}</button>${later}</div>` : `${early}${later}`}</div><div class="newsone" inert></div>`,
       { ...opt, cls: `newsdlg${tiles.length ? " paged" : ""}`, esc: () => back(), extra: [...tiles.map((t, i) => ({ hidden: true, value: `tile:${i}` })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
@@ -569,6 +589,7 @@ async function newsWindow(r, seen, at = null) {
     };
     dlg.addEventListener("click", (e) => {
       if (e.target.closest("[data-nback]")) return back(!e.detail);
+      if (e.target.closest(".newsmovie")) return filmWindow(n.film, true);
       const show = e.target.closest("[data-ndemo]"); if (show) return window.NEWS_DEMOS[show.dataset.ndemo]();      // over this window, which is still there afterwards
       const bar = e.target.closest(".npic [data-nsnd]"); if (bar) return npStrike(bar);
       const go = e.target.closest("[data-nt], [data-nturn]"); if (go) go.dataset.nt != null ? open(+go.dataset.nt, true, !e.detail) : turn(+go.dataset.nturn);

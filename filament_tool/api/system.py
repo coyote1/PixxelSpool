@@ -115,10 +115,14 @@ def _news_facts(since: str = "", got: str = "") -> dict:
 
 
 @router.get("/api/news")
-def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = False):
+def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = False, page: str = ""):
     """The message to open after the start, if one is due. since: the version this device saw last, got: the ids it has
-    shown (those that come once per device). greeted: it has just shown a greeting. show: one message by its id or "latest", whatever its conditions say."""
+    shown (those that come once per device). greeted: it has just shown a greeting. show: one message by its id or "latest", whatever its conditions say.
+    page: the version of the page that asks. One that is still open from before an update (up to 1.4.1 they do not say theirs) knows neither
+    the new messages nor their texts: it gets nothing, and the version it saw last stays, so that everything comes once it is loaded anew."""
     c = {**_news_facts(since, got), "greeted": greeted}
+    if not show and page != c["version"]:
+        return {"more": False, "version": since, "early": False, "notes": "", "item": None}
     if show:
         item = news.find(show, c["version"], updater._ver)
         notes = updater.local_notes("") if show == "latest" or (item or {}).get("release") else ""
@@ -136,9 +140,11 @@ def news_due(since: str = "", got: str = "", show: str = "", greeted: bool = Fal
 
 @router.post("/api/news/seen")
 def news_seen(payload: dict = Body()):
-    """answer: true or false, for a message that can be refused."""
+    """answer: true or false, for a message that can be refused. Without one it was not answered, and comes again."""
     ask = next((n.get("ask") for n in news.NEWS if n["id"] == payload.get("id")), None)
-    if ask and isinstance(payload.get("answer"), bool):
+    if ask and not isinstance(payload.get("answer"), bool):
+        return {"ok": True}
+    if ask:
         settings.answer(ask, payload["answer"])
     settings.mark_news(str(payload.get("id") or ""), {n["id"] for n in news.NEWS})
     return {"ok": True}
