@@ -115,6 +115,7 @@ class Camera:
             except Exception as e:  # connection error: wait a little and retry
                 msg = str(e).replace(cfg["code"], "***")
                 self._set("error", msg[:160] or type(e).__name__)
+                self.frame = self.frame_hd = None       # an old picture would pass for one of now, as long as someone looks
                 log.info("Camera: %s", msg)
                 time.sleep(5)
         self._set("off")

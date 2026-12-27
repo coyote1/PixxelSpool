@@ -1,7 +1,7 @@
 """The camera of printers that send video: small and full pictures, only while someone watches, and no access code in an error."""
 import io, time
-from helper import DATA, done, ok
-from filament_tool import camera
+from helper import DATA, begin, done, ok, printer
+from filament_tool import bambu, camera
 
 av = camera.av
 if av is None:
@@ -54,5 +54,20 @@ cam._run()
 ok("an error is told, without the access code", "cannot open" in cam.last_error and "secret99" not in cam.last_error,
    cam.last_error)
 ok("switched off at the end", cam.status == "off" and cam.frame is None)
+
+# the camera fails while someone looks: its last picture is no picture of now
+from filament_tool.api import control
+begin(camera="eco")
+printer("p1")
+bambu.get = lambda pid: CFG
+cam, ends = control._cam("p1"), time.time() + 3
+cam._stream = lambda cfg, mode: (setattr(cam, "frame", b"\xff\xd8old"), setattr(cam, "frame_hd", b"\xff\xd8old"), broken("x"))
+camera.time = type("T", (), {"time": staticmethod(time.time), "sleep": staticmethod(lambda s: time.sleep(.05))})
+cam.touch()
+while cam.status != "error" and time.time() < ends:
+    time.sleep(.01)
+cam._stream = lambda cfg, mode: broken("x")
+time.sleep(.2)
+ok("the camera fails: no old picture for one of now", control._still("p1", .5) is None and cam.frame_hd is None and cam.last_error, cam.info())
 
 done()
