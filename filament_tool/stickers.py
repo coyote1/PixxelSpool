@@ -158,9 +158,14 @@ def bind_color(conn: sqlite3.Connection, uid: str, product_id: int) -> None:
                  "product_id = excluded.product_id, spool_id = NULL, url = ''", (uid, product_id))
 
 
-def forget(conn: sqlite3.Connection, uid: str) -> None:
+def drop(uid: str) -> None:
+    """Its link is not to be written any more: it is unlinked."""
     with _lock:
         _jobs.pop(uid, None)
+
+
+def forget(conn: sqlite3.Connection, uid: str) -> None:
+    drop(uid)
     conn.execute("DELETE FROM stickers WHERE uid = ?", (uid,))
 
 

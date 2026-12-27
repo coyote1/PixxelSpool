@@ -318,13 +318,17 @@ def spool_sticker_add(request: Request, spool_id: int, payload: dict = Body({}))
     d = _spool_stickers(request, spool_id)
     if (take := payload.get("take")) and take not in [s["uid"] for s in d["stickers"]]:
         with db.session() as conn:
-            take = scanning.release_sticker(conn, take)
+            take, was = scanning.release_sticker(conn, take)
             if d["bambu"]:
                 stickers.bind_spool(conn, take, spool_id)
             else:
                 if d["stickers"]:
                     scanning.unlink_plain(conn, spool_id)
                 scanning.link_plain(conn, spool_id, {"uid": take, "tray_uid": "NFC-" + take})
+        if not d["bambu"]:
+            for s in d["stickers"]:
+                stickers.drop(s["uid"])
+        machines.sticker_moved(take, was, None if d["bambu"] else spool_id)
         broadcast({"type": "changed"})
         return stickers.again(take, {**d, "stickers": [{"uid": take}]}, "spool", spool_id)
     if take or payload.get("uid"):
@@ -343,6 +347,7 @@ def spool_sticker_remove(request: Request, spool_id: int, uid: str):
                 stickers.forget(conn, uid)
             else:
                 scanning.unlink_plain(conn, spool_id)
+        stickers.drop(uid)
         broadcast({"type": "changed"})
     return _spool_stickers(request, spool_id)
 

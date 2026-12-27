@@ -169,6 +169,16 @@ def not_waiting(spool_id: int) -> None:
         recent_plain.update(spool_id=None)
 
 
+def sticker_moved(uid: str, was: Optional[int], now: Optional[int] = None) -> None:
+    """A sticker on the reader was taken off one spool (was) and is on another now (now: one the AMS can't read; None: it can,
+    or it is a color sample): the next AMS slot and the scale it hangs on go by the new one."""
+    if now:
+        may_go_in(now)
+    elif was:
+        not_waiting(was)
+    scales.sticker_moved(uid)
+
+
 def _auto_assign(pid: str) -> None:
     view = [t for t in ams.view(pid) if str(t.get("name", "")).startswith("AMS ")]
     occ = {t["entity"] for t in view if amsmatch.no_tag_tray(t) and not t.get("reading")}    # DRU-3: tag still being read

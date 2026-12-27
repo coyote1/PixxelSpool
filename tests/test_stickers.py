@@ -316,7 +316,24 @@ def took(name, call, uid, what, ref):
 
 on = lambda i: [x["uid"] for x in spools.spool_stickers(Request2, i)["stickers"]]
 took("a new one", spools.spool_sticker_add, X, "spool", sid)
+# everything that went by the sticker goes by its new spool: the next AMS slot, the scale it hangs on, the link asked for before
+went.clear()
+off, moved = [], []
+scans.machines.not_waiting = lambda i: off.append(i)
+scales.sticker_moved = lambda u: moved.append(u)
+spools.spool_sticker_add(Request2, sid, {"uid": X})      # "Write again", then another one lies there
+took("another one instead", spools.spool_sticker_add, Y, "spool", sid)
+r = readers.wreader_scan(Request, {"uid": X})
+ok("the one before is not written any more", r["kind"] == "plain" and "write" not in r, r)
+ok("the AMS slot is for its spool", went and set(went) == {sid} and moved == [Y] and not off, (went, moved, off))
+took("back", spools.spool_sticker_add, X, "spool", sid)
+spools.spool_sticker_add(Request2, sid, {"uid": X})
+spools.spool_sticker_remove(Request2, sid, X)
+r = readers.wreader_scan(Request, {"uid": X})
+ok("unlinked: not written any more", r["kind"] == "plain" and "write" not in r, r)
+took("a new one again", spools.spool_sticker_add, X, "spool", sid)
 took("a Bambu spool takes it over", spools.spool_sticker_add, X, "spool", bid)
+ok("... the AMS reads that one itself", off == [sid], off)
 ok("... not on the other one any more", (on(sid), on(bid)) == ([], [X]), (on(sid), on(bid)))
 took("a second one there", spools.spool_sticker_add, Y, "spool", bid)
 ok("... both", on(bid) == [X, Y], on(bid))

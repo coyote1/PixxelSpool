@@ -7,7 +7,7 @@ from starlette.requests import Request
 from .. import brands, db, logic, queries, scanning, stickers
 from ..live import broadcast
 from ..web import Body, Router
-from . import pages
+from . import machines, pages
 
 router = Router()
 
@@ -165,8 +165,9 @@ def color_sticker_add(request: Request, product_id: int, payload: dict = Body({}
     d = _color_stickers(request, product_id)
     if payload.get("take"):
         with db.session() as conn:
-            take = scanning.release_sticker(conn, payload["take"])
+            take, was = scanning.release_sticker(conn, payload["take"])
             stickers.bind_color(conn, take, product_id)
+        machines.sticker_moved(take, was)
         broadcast({"type": "changed"})
         return stickers.again(take, {**d, "stickers": [{"uid": take}]}, "color", product_id)
     return stickers.again(payload["uid"], d, "color", product_id) if payload.get("uid") else stickers.expect("color", product_id, d["url"])
