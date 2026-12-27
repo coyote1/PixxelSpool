@@ -36,6 +36,32 @@ ok("rewrite shorter", stickers.write(stickers.ndef("http://a/#spool=1"), t.read,
 ok("locked", stickers.write(n, (x := NTAG(lock=0x10)).read, x.put) == "locked")
 ok("format", stickers.write(n, (x := NTAG(cc=0)).read, x.put) == "format")
 ok("size", stickers.write(n, (x := NTAG(size=2)).read, x.put) == "size")
+
+# a maker's data further back: a link that is long enough to reach it is not written, a shorter one leaves it as it is
+long, short = stickers.ndef("https://filament.my-home.example/pixxelspool/#spool=123"), stickers.ndef("http://192.0.2.100:8000/#spool=12")
+for name, first in (("nothing", bytes(4)), ("empty", b"\x03\x00\xFE\x00"), ("new", b"\x01\x03\xA0\x0C\x34\x03\x00\xFE"), ("a link", stickers.ndef("https://maker.example/"))):
+    x = NTAG()
+    x.m[4:4 + len(first) // 4] = [first[i:i + 4] for i in range(0, len(first), 4)]
+    x.m[16:18] = [b"\x36\xEE\xEE\xEE", b"\xEE\x00\x01\x02"]
+    was = list(x.m)
+    ok(f"maker's data behind {name} stays", stickers.write(long, x.read, x.put) == "used" and x.m == was, x.m[4:19])
+    ok(f"short link before it, {name}", stickers.write(short, x.read, x.put) == "ok" and x.m[16:18] == was[16:18])
+x = NTAG()
+ok("long, short, long again", [stickers.write(d, x.read, x.put) for d in (long, short, long)] == ["ok"] * 3)
+for torn in range(1, len(long) // 4 + 2):       # lifted after so many pages: written the next time
+    x, n_put = NTAG(), 0
+
+    def put(p, d):
+        global n_put
+        n_put += 1
+        if n_put > torn:
+            raise RuntimeError("lifted")
+        x.put(p, d)
+    try:
+        stickers.write(long, x.read, put)
+    except RuntimeError:
+        pass
+    ok(f"lifted after {torn} pages", stickers.write(long, x.read, x.put) == "ok", x.m[4:19])
 with db.session() as c:
     pid = c.execute("SELECT id FROM products WHERE bambu_no IS NOT NULL LIMIT 1").fetchone()["id"]
     pid2 = c.execute("SELECT id FROM products WHERE id != ? LIMIT 1", (pid,)).fetchone()["id"]

@@ -61,6 +61,14 @@ def foreign(first: bytes) -> bool:
     return not (kind == 0x03 and head & 0x17 == 0x11 and typelen == 1 and letter == 0x55)
 
 
+def covers(now: bytes) -> bool:
+    """The pages the link would go onto hold a maker's data further back, behind an empty beginning or a link (ELEGOO: from
+    page 16 on). What is left there of a longer link from before is only text."""
+    at = 5 if now[:2] == b"\x01\x03" else 0
+    end = at + 2 + now[at + 1] if now[at] == 0x03 else 0
+    return any(b and b != 0xFE and not 0x20 <= b < 0x7F for b in now[max(16, end):])
+
+
 def write(data: bytes, read: Callable[[int], bytes], put: Callable[[int, bytes], None]) -> str:
     """Write it with a reader on this computer: read(page) gives 16 bytes, put(page, 4 bytes) raises when it is refused.
     The same as in the firmware (bambu_pn532.cpp): only the user memory, its first page last, then read again."""
@@ -71,7 +79,7 @@ def write(data: bytes, read: Callable[[int], bytes], put: Callable[[int, bytes],
         return "size"
     if head[10] or head[11] or head[15] & 0x0F:
         return "locked"
-    if foreign(read(4)):
+    if foreign(read(4)) or covers(b"".join(read(4 + i // 4) for i in range(0, len(data), 16))[:len(data)]):
         return "used"
     put(4, b"\x03\x00\xFE\x00")
     for i in range(4, len(data), 4):
