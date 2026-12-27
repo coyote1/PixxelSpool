@@ -89,7 +89,8 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
                 f = 1 if real else yield_of(conn, sp["line_id"])
                 if f != 1:
                     d["per"] = f
-                d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f, late)
+                # taken off during the print and marked as empty: it stays so, but this share is gone when it comes back
+                d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f, late or bool(d.get("until")))
             else:   # amounts changed by hand: give back what was booked before
                 s = get_spool(conn, d["spool_id"])
                 if s["remain_pct"] is not None:      # marked as empty: it stays so, but has this much when it comes back
