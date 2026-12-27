@@ -18,4 +18,9 @@ live, status = ((js / f).read_text(encoding="utf-8") for f in ("live.js", "statu
 ok("the server is gone: the status says that, not that the printer is connected",
    "connectLive.lost ||= new Date()" in live and "connectLive.lost = null" in live and 'connectLive.lost ? conn(T("offline")' in status)
 ok("a new day is asked for, a hidden page asks when it is looked at", "d === dayShown || document.hidden" in live and "dayShown = d" in live)
+shop = (js / "shopping.js").read_text(encoding="utf-8")
+box = next(x for x in news.splitlines() if "loadInsights().then(" in x)
+ok("the shop page open here shows an order recorded on another device, once: on its way or below", 'if (view === "shop") loadOrders();' in box, box)
+box = shop[shop.index("async function loadOrders"):]
+ok("an older answer does not replace a newer one", box.index("inTurn(loadOrders)") < box.index('api("api/orders")') < box.index("if (!mine()) return;"))
 done()

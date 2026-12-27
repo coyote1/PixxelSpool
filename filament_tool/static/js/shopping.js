@@ -92,7 +92,8 @@ async function loadOrders() {
   $("#invremind").checked = SET().invoice_remind !== false;
   if (document.activeElement !== $("#budgetIn")) $("#budgetIn").value = +SET().budget ? priceStr(+SET().budget) : "";
   loadSups(); loadParts();                    // suppliers count purchases and complaints, spare parts come from orders
-  let d; try { d = await api("api/orders"); } catch (e) { return; }
+  const mine = inTurn(loadOrders); let d; try { d = await api("api/orders"); } catch (e) { return; }
+  if (!mine()) return;
   if (!products) await loadProducts().catch(() => {});
   // pending credits, those of one day together
   const due = new Map();

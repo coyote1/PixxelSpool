@@ -43,7 +43,8 @@ async function refresh() {
   drawJob(); checkFit();
   drawProject(); if (imgPts.length) drawImgPick(); if (tmf) drawTmf();
   const firstToo = !insights;
-  loadInsights().then((ok) => { if (!ok) return; drawInsights(); drawProject(); if (firstToo) drawBulk(); if (view === "catalog") drawCatalog(); drawCatSheet(true); });      // what is on the list or on the way comes with them
+  // what is on the list or on the way comes with them; the orders below it are not those on the way, so they follow
+  loadInsights().then((ok) => { if (!ok) return; drawInsights(); drawProject(); if (firstToo) drawBulk(); if (view === "catalog") drawCatalog(); drawCatSheet(true); if (view === "shop") loadOrders(); });
   loadPrinter(); loadClimate(); drawClimWarn();
   if (haSensors === null && overview.ha?.status === "connected") loadSensors();
   setBell(overview.notices);
