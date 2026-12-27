@@ -1017,7 +1017,7 @@ def printer_view(state: dict, printer: str = "") -> dict:
         "mounted": mounted, "rack": rack, "air": air, "switch": track_switch(p),
         # bed control (advanced): homed Z axis (home_flag bit 2; 0 = not reported, counts as homed, as in Bambu Studio);
         # on an A1 the bed does not move up and down, the Z axis is the gantry
-        "home_z": _home_z(p), "slinger": printer in BED_SLINGER,
+        "home_z": _home_z(p), "slinger": printer in BED_SLINGER if printer else None,       # None: not known which way it moves
         "ctl": _ctl_view(p, dev, duct, printer),
     }
 
@@ -1896,7 +1896,10 @@ class BambuThread(threading.Thread):
             raise ValueError("Unknown axis")
         with self._lock:
             p = dict(self.raw.get("print") or {})
-        flip = model_name(self._serial) in BED_SLINGER and axis in ("Y", "Z")
+        model = model_name(self._serial)
+        if axis == "Z" and not model:       # the nozzle would go down on some where the bed goes up on others
+            raise ValueError("Invalid request")
+        flip = model in BED_SLINGER and axis in ("Y", "Z")
         if _fun_bit(p, 38):
             d = (1 if step > 0 else -1) * (-1 if flip else 1)
             return self.request({"print": {"command": "xyz_ctrl", "axis": axis, "dir": d, "mode": 1 if abs(step) >= 10 else 0}}, MOVE_WAIT)

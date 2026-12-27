@@ -57,11 +57,13 @@ for m, (noz, bed, chamber, arch, jpeg) in STUDIO.items():
     url = startcmd.command(m, "/a.3mf", "a", 1, [0], [], "on", "on", False, {})["print"]["url"]
     ok(f"{m}: where its file lies", url == ("file:///sdcard/a.3mf" if jpeg else "ftp:///a.3mf"), url)
 
-# a model that is not known yet: what every one stands
+# a model that is not known yet: what every one stands, and not up or down, which could be the wrong way
 t, sent = printer("new", h2c())
 v = bambu.printer_view(t.snapshot(), "")
 top = {h["part"]: h["max"] for h in v["ctl"]["heat"]}
 ok("unknown: as careful as the most careful", top == {k: min(x[i] for x in STUDIO.values()) for i, k in enumerate(("nozzle", "bed"))}, top)
+ok("unknown: not up or down", v["slinger"] is None and move(axis="Z", step=-10) == "Invalid request" and not sent, sent)
+ok("unknown: the others and Home", move(axis="X", step=10) == said(control.printer_home) == "" and len(sent) == 2, sent)
 
 # the AMS lite says 100 % whatever is left, also on the A2L; a real AMS there measures
 LITE = {"id": "0", "humidity_raw": "0", "temp": "0", "tray": [tray(0, uuid="A" * 32)]}
