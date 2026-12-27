@@ -340,7 +340,7 @@ def remove(i: str, pid: str, v: dict, cfg: Optional[dict]) -> None:
 # ---------------------------------------------------------------- fetching
 
 def state(i: str) -> dict:
-    if (DIR / f"{i}.mp4").exists():
+    if video(i):
         return {"state": "ready"}
     with _lock:
         return dict(_jobs.get(i) or {"state": "none"})
