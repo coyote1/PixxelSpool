@@ -752,11 +752,11 @@ class Watcher(threading.Thread):
         last = self._last.get(pid) or {}
         b = self.get_printers().get(pid)
         now = (self._task.get(pid) or "", json.dumps(self._seats.get(pid) or {}), json.dumps(at), "" if last.get("two_d") else last.get("raw") or "", json.dumps(self.cut(pid)),
-               json.dumps(bambu._mapping(b.snapshot().get("print") or {}) if b else []))
+               json.dumps(bambu._mapping(b.snapshot().get("print") or {}) if b else []), b.plate_now() if b else 0)
         if self._saved.get(pid) != now:
             self._saved[pid] = now
             with db.session() as conn:
-                conn.execute("INSERT OR REPLACE INTO seats (printer, task, data, log, name, cut, slots) VALUES (?, ?, ?, ?, ?, ?, ?)", (pid, *now))
+                conn.execute("INSERT OR REPLACE INTO seats (printer, task, data, log, name, cut, slots, plate) VALUES (?, ?, ?, ?, ?, ?, ?, ?)", (pid, *now))
 
     def _ran_out(self, pid: str, outs: dict, progress: float, trays: list, pn: str) -> None:
         """The printer says that a spool ran out: it is empty for sure. Remembered at the spool (it is offered for checking

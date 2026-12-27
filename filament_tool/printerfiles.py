@@ -393,7 +393,7 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = F
     loaded, used: stand in for a mapping the printer doesn't report, see guess_slots().
     info: takes "minutes", the duration of the print according to the file, and "fils": per slot the filaments of the
     file printed from it, [[id, "#RRGGBB"]] – the colour sliced with, which need not be the one in the slot, and
-    "plate", the plate that is printed. jb, sent: see real_plate()."""
+    "plate", the plate that is printed ("sure": 0 when that is a guess). jb, sent: see real_plate()."""
     import zipfile
     import xml.etree.ElementTree as ET
     if not name:
@@ -402,9 +402,10 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = F
     z = zipfile.ZipFile(buf)
     if z.getinfo("Metadata/slice_info.config").file_size > 5 * 1024 * 1024:     # a few KB normally: no zip bomb
         raise ValueError("Print file not readable")
-    plate = real_plate(z, plate, jb, sent)
+    sure = real_plate(z, plate, jb, sent, unsure=0)
+    plate = sure or plate
     if info is not None:
-        info["plate"] = plate
+        info["plate"], info["sure"] = plate, sure
         info["png"] = plate_pngs(z, plate)
         info["data"] = buf          # for the print archive
     root = ET.fromstring(zips.read(z, "Metadata/slice_info.config"))

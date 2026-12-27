@@ -1058,8 +1058,10 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE seats ADD COLUMN name TEXT")
     if "cut" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # its skipped objects and from which layer on (watcher.cut)
         conn.execute("ALTER TABLE seats ADD COLUMN cut TEXT")
-    if "slots" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:    # which slots it prints from: some printers say it only at the start (bambu.kept_slots)
+    if "slots" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:    # which slots it prints from: some printers say it only at the start (bambu.kept_print)
         conn.execute("ALTER TABLE seats ADD COLUMN slots TEXT")
+    if "plate" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:    # which plate of its file: the A1 does not say it (bambu.kept_print)
+        conn.execute("ALTER TABLE seats ADD COLUMN plate INTEGER")
     if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
         conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")
     if "spool_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(stickers)")}:
