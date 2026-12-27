@@ -61,7 +61,7 @@ function stickScanned(r) {
   // a new sticker, also before the button was pressed: the intro says to place it on the reader
   if (r.uid && !own && (c.wait && ["known", "sample"].includes(r.kind) || r.kind === "plain" && !r.msg)) { stickTake(c, r); return true; }
   if (c.wait && r.msg && ["known", "plain", "sample"].includes(r.kind)) { stickNote(c, tr(r.msg), true); return true; }
-  if (c.wait && !own) { stickNotIt(r); return true; }
+  if (c.wait && !own && !r.uid) { stickNotIt(r); return true; }
   if (!own) { c.sh.close(); return false; }
   if (r.tag) return true;       // the spool's Bambu tag, the sticker is still to come
   if (c.wait) stickNote(c, L("Sticker recognized. Leave it on the reader for a moment."));

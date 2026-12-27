@@ -690,6 +690,7 @@ function showScan(r) {
   if (deliv?.missed?.length && r.tag) { deliv.missed = deliv.missed.filter((m) => m.tag.tray_uid !== r.tag.tray_uid); setPref("deliv", JSON.stringify(deliv)); }
   pick = null; markPick();
   if (stickScanned(r)) return;
+  if (r.sticker && manStick?.uid === r.sticker && $("#manualtool").offsetWidth) return;      // the window for the refill on this very spool is open already
   // tidying up: a scanned spool stays in the list, its step comes to the top with where it goes
   if (TIDY && TIDY_OPEN && (r.kind === "known" || r.kind === "linked") && r.spool) {
     if (TIDY.mode === "empty") { tidyScanEmpty(r.spool); return; }
