@@ -410,7 +410,7 @@ async function dryDialog(key) {
     <div class="optrow"><span>${esc(L("Temperature"))}</span>${ceStep(`data-drytemp aria-label="${esc(L("Temperature"))}"`, inT(val(mat).temp), inT(45), inT(ht ? 85 : 65), "", TSYM())}</div>
     <div class="optrow"><span>${esc(L("Duration"))}</span>${ceStep(`data-dryhours aria-label="${esc(L("Duration"))}"`, val(mat).hours, 1, 24, "", "h")}</div></div>
     <p class="sub dryhint" role="status">${esc(why())}</p></div>`,
-    { block: true, title: L("Dry {0}", tr(u)), ok: L("Start drying") });
+    { block: true, title: L("Dry {0}", tr(u)), ok: L("Start drying"), before: () => start() });
   const w = [...document.querySelectorAll(".drydlg")].pop(); ceSteppers(w);
   const fill = () => {
     const m = w.querySelector("[data-drymat]").value = own || (gentle ? low : mat), v = val(m);
@@ -419,13 +419,16 @@ async function dryDialog(key) {
   };
   w.querySelector("[data-drymat]").onchange = (e) => { own = e.target.value; fill(); };
   w.querySelector("[data-drymode]").onclick = (e) => { const b = e.target.closest("[data-gentle]"); if (b && !!b.dataset.gentle !== gentle) { gentle = !gentle; fill(); } };
-  if (!await done) return;
-  const hrs = +w.querySelector("[data-dryhours]").value;
-  if (!(hrs >= 1 && hrs <= 24)) return toast(L("Please enter 1 to 24 hours"));     // DRU-6: the field allows more
-  try {
-    await ctl(pid, "dry", { ams, filament: w.querySelector("[data-drymat]").value, temp: outT(w.querySelector("[data-drytemp]").value), hours: hrs });
-    toast(L("The AMS starts drying."));
-  } catch (err) { toast(tr(err.message)); }
+  // what cannot be started keeps the window open, with what was entered
+  const start = async () => {
+    const h = w.querySelector("[data-dryhours]"), hrs = +h.value;
+    if (!(hrs >= 1 && hrs <= 24)) { toast(L("Please enter 1 to 24 hours")); h.focus(); return false; }     // DRU-6: the field allows more
+    try {
+      await ctl(pid, "dry", { ams, filament: w.querySelector("[data-drymat]").value, temp: outT(w.querySelector("[data-drytemp]").value), hours: hrs });
+      toast(L("The AMS starts drying.")); return true;
+    } catch (err) { toast(tr(err.message)); return false; }
+  };
+  await done;
 }
 // the printer's control (temperatures, fans, air duct; when it doesn't print also the X/Y axes and the extruder)
 const SPEED_ICO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="M12 14l4-5"/></svg>';

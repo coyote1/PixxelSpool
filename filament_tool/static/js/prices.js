@@ -150,7 +150,7 @@ const moneyIn = (v, cur) => money(v).replace(CUR(), () => cur);
 async function invForeign(f, name = "") {
   const v = await ask(`${name ? `<p class="dlgfile">${esc(name)}</p>` : ""}<p>${esc(L("How much was {0} in {1}? Your bank or card statement says it. All prices are converted with it.", moneyIn(f.amount, f.currency), CUR()))}</p>`,
     { title: L("Invoice in {0}", f.currency), block: true, ok: L("Continue"), input: { inputmode: "decimal", money: true, suffix: CUR(), value: priceStr(f.paid), placeholder: f.about ? `≈ ${priceStr(f.about)}` : "" },
-      before: () => numOf($("#dlginput").value) > 0, failed: () => { toast(L("Please enter a price like 19.99")); $("#dlginput").focus(); } });
+      before: () => { const n = numOf($("#dlginput").value); return n > 0 && n < 1e10; }, failed: () => { toast(L("Please enter a price like 19.99")); $("#dlginput").focus(); } });
   return v === null ? null : numOf(v);
 }
 // a PDF that is no invoice PixxelSpool can read: it can still go with an order, as an unread invoice
