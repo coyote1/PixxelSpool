@@ -539,18 +539,19 @@ def order_lines(conn: sqlite3.Connection, oid: str) -> dict:
     o = next((x for x in st.get("orders") or [] if isinstance(x, dict) and x.get("id") == oid), None)
     if o is None:
         raise ValueError("Order not found")
-    mine, out, came = order_spools(conn, st, oid), [], {}
+    mine, out, came, extra = order_spools(conn, st, oid), [], {}, []
     for it in o.get("items") or []:
-        if not str(it.get("id", "")).isdigit():
-            continue
-        p = conn.execute("SELECT p.*, l.name AS line, l.brand FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?", (int(it["id"]),)).fetchone()
-        if p:
+        p = conn.execute("SELECT p.*, l.name AS line, l.brand FROM products p JOIN lines l ON l.id = p.line_id WHERE p.id = ?",
+                         (int(it["id"]) if str(it.get("id", "")).isdigit() else 0,)).fetchone()
+        if not p:           # not in the catalog, or an own color deleted since
+            extra.append({"name": it.get("name"), "qty": it.get("qty"), "total": it.get("total")})
+        else:
             qty, rest = max(1, int(it.get("qty") or 1)), came.setdefault(int(it["id"]), len(mine.get(int(it["id"])) or []))
             came[int(it["id"])] = rest - min(rest, qty)
             out.append({**dict(p), "qty": qty, "total": it.get("total"), "refill": bool(it.get("refill")),
                         **({"free": True} if it.get("free") else {}), "arrived": min(rest, qty)})
     return {"order": {**o, "cred_fixed": creditbook.checked(st, o), "cred_late": creditbook.late(st, o)}, "lines": out,
-            "extra": [{"name": it.get("name"), "qty": it.get("qty"), "total": it.get("total")} for it in o.get("items") or [] if not str(it.get("id", "")).isdigit()]}
+            "extra": extra}
 
 
 def _line_marks(lines: list) -> list:
@@ -632,8 +633,8 @@ def _relines(conn: sqlite3.Connection, st: dict, o: dict, lines: list, mine: dic
             lst = [e for e in lst if not (shoplist.open_entries(e) and e["id"] == pid)]
         lst = on_way(conn, lst, oid, pid, left, x["refill"])
     for k, its in old.items():
-        if not k.isdigit():
-            items.extend(its)                   # not a color of the catalog: stays as it is
+        if not k.isdigit() or not conn.execute("SELECT 1 FROM products WHERE id = ?", (int(k),)).fetchone():
+            items.extend(its)                   # not a color of the catalog (or an own one deleted since): stays as it is
             continue
         if int(k) in sums:
             continue
