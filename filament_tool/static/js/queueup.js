@@ -59,7 +59,7 @@ async function qupRun() {
   for (let u; (u = queueUps.find((x) => x.step === "wait"));) {
     u.step = "up"; u.part = 0; drawUps();
     try {
-      const m = await qupSend(u); u.stop = null; u.step = "ask"; drawUps();
+      const m = await qupSend(u).finally(demoOver); u.stop = null; u.step = "ask"; drawUps();
       const added = await queueAdd(m); queueUps = queueUps.filter((x) => x !== u); drawUps();
       if (!added) await dropUpload(m);
     } catch (e) {

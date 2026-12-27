@@ -4,23 +4,26 @@
 // o.answer(path, method, body): what the server would say, undefined: not a question of this example. o.data: what the pages know meanwhile
 // o.tag: what stands above the windows. Returns the function that ends it, or null when another example is open
 function demoStage({ answer = () => undefined, data = {}, tag = L("Example, nothing is saved") } = {}) {
-  if (demoStage.on) return null; demoStage.on = true;
+  if (demoStage.on) return null; demoStage.on = true; let over = false;
   const real = { api, refresh, qUpload, overview, insights, products, queueData, queueUps, vpData, authSt, reprintAms, fetch: window.fetch }, reads = (o) => /^(GET|HEAD)$/i.test(o?.method || "GET");
   const put = (v) => { ({ api, refresh, qUpload, overview, insights, products, queueData, queueUps, vpData, authSt, reprintAms } = v); window.fetch = v.fetch; };
   const no = () => Promise.reject(Object.assign(new Error(L("Only a preview.")), { api: true }));
   for (const f of [refresh, loadQueue, loadInsights]) inTurn(f)();      // what is still on its way for the pages behind comes too late now
   put({ ...real, ...data, qUpload: () => {},
-    api: async (path, o = {}) => { const a = await answer(path, o.method || "GET", o.body || {}); return a !== undefined ? a : reads(o) ? real.api(path, o) : no(); },
+    // an answer that comes after the end stays away: what waited for it would tell the real pages about it ("Print started")
+    api: async (path, o = {}) => { const a = await answer(path, o.method || "GET", o.body || {}); return a === undefined ? reads(o) ? real.api(path, o) : no() : over ? new Promise(() => {}) : a; },
     fetch: (url, o) => (reads(o) ? real.fetch.call(window, url, o) : no()),
     refresh: Object.assign(async () => {}, real.refresh) });
   document.body.classList.add("demoing");
   document.body.insertAdjacentHTML("beforeend", `<div class="demobar" role="note"><span>${esc(tag)}</span></div>`);
   return () => {
-    if (!demoStage.on) return; put(real); demoStage.on = false; plateImg.own = null;
+    if (over) return; over = true; put(real); demoStage.on = false; plateImg.own = null;
     document.body.classList.remove("demoing"); document.querySelector(".demobar")?.remove(); $("#toast").hidden = true;
-    real.refresh().catch(() => {}); if (queueData) loadQueue();      // what came meanwhile
+    real.refresh().catch(() => {}); if (queueData || view === "print") loadQueue();      // what came meanwhile
   };
 }
+// a real file on its way meanwhile (qupRun) waits with its window: in the example it would only go into the queue of the example
+const demoOver = async () => { while (demoStage.on) await new Promise((r) => setTimeout(r, 400)); };
 
 // ------------------------------------------------------------ a printer with its queue, for the examples that print
 // A small world: one printer with an AMS, a few spools and the queue (numbers below zero: no real spool or color has one). It answers what the windows of the queue and of the start ask.
