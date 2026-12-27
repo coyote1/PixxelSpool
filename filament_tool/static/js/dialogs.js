@@ -102,7 +102,9 @@ async function spaceInfo() {
 // scrolling or opening the keyboard of a phone, Tab stays inside, Escape closes the top window only, and closing gives
 // the focus back to where it came from, also when that part was drawn anew in the meantime.
 // o.esc: what Escape does; o.key: the other keys while it is on top; o.focus: false = the window chooses itself
-const winTop = () => { const all = [...document.querySelectorAll(".dlgwrap, .spage, .swzoom")].filter((w) => !w._gone); return all.filter((w) => w.matches(".dlgwrap")).pop() || all.pop(); };
+// signed out: the password screen lies over every window, only the new recovery code stands in front of it (signin.css)
+const winBehind = (w) => { const l = document.querySelector("#login"); return !!l && !(l.dataset.mode === "recover" && l.compareDocumentPosition(w) & Node.DOCUMENT_POSITION_FOLLOWING); };
+const winTop = () => { const all = [...document.querySelectorAll(".dlgwrap, .spage, .swzoom")].filter((w) => !w._gone && !winBehind(w)); return all.filter((w) => w.matches(".dlgwrap")).pop() || all.pop(); };
 const winField = (el) => !!el?.matches?.("input:not([type=checkbox], [type=radio], [type=range], [type=button]), textarea, select");
 const winAside = (el) => !!el?.closest?.("body > .pickmenu, #ihelpPop, #toast, #upreturn");      // lies over a window and belongs to it
 function winStops(box) {

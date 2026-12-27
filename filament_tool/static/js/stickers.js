@@ -114,7 +114,7 @@ const askRefilled = (s) => ask(L("This NFC sticker belongs to an empty spool: {0
 async function askRestick(s, uid) {
   if (!uid || !emptySpool(s) || restick?.id === s.id) return;
   restick?.win.close();
-  const answer = askRefilled(s), me = restick = { id: s.id, win: winTop()._win }, yes = await answer;
+  const answer = askRefilled(s), me = restick = { id: s.id, win: winTop()?._win }, yes = await answer;
   if (restick === me) restick = null;
   if (!yes) return;
   closeSpoolPage(); manOpen(s, { uid, from: s.id });
