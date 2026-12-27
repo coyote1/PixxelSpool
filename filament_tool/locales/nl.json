@@ -4958,7 +4958,7 @@
  "Replacement color for the planned print not loaded: {0}. {1} is missing, the original color is there. Please choose.": "Vervangende kleur voor de geplande print niet geladen: {0}. {1} ontbreekt, de originele kleur is er. Kies er een.",
  "Filament for the planned print at the wrong nozzle: {0}. Put it into the other AMS.": "Filament voor de geplande print bij de verkeerde nozzle: {0}. Leg het in de andere AMS.",
  "Nozzle for the planned print does not fit: {0}. It was sliced for {1} mm.": "Nozzle past niet bij de geplande print: {0}. Hij is gesliced voor {1} mm.",
- "The filament is in an AMS of the other nozzle": "Het filament ligt in een AMS van de andere nozzle",
+ "The filament is at the other nozzle": "Het filament ligt bij de andere nozzle",
  "The replacement color is not loaded": "De vervangende kleur is niet geladen",
  "Start it in PixxelSpool: the filament may not be enough": "Start hem in PixxelSpool: het filament is misschien niet genoeg",
  "Not enough {0}: {1} needed, {2} there.": "Niet genoeg {0}: {1} nodig, {2} aanwezig.",

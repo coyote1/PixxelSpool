@@ -50,6 +50,21 @@ ok("window: sliced for the left nozzle", seen(left) == ([1, 2], [1]), seen(left)
 ok("window: sliced for the right nozzle", seen(right) == ([1, 2], [2]), seen(right))
 ok("window: the AMS feeds both", not any(seen(right, left="1E01", right="1E01")[0]), seen(right, left="1E01", right="1E01"))
 
+# the external holders: the left one feeds the left nozzle, the right one the right nozzle. The first with the colour was taken
+def hold(sha, black=("254", "255"), one=False, **dev):
+    vs = [tray(i, color="000000FF" if i in black else "FFFFFFFF") for i in (("255",) if one else ("254", "255"))]
+    t = mock_printer("h", {"print": {"gcode_state": "IDLE", "fun2": "20", "ams": {"ams": []}, "vir_slot": vs,
+                                     "device": {"nozzle": {"info": [{"id": n, "diameter": 0.4, "type": "HS01"} for n in ((0,) if one else (0, 1))]}, **dev}}})
+    t.state.update(trays=bambu.ha_trays(t.raw), ams_known=True)
+    return queue.pick_slots({"sha": sha, "plate": 1}, "h")[0]
+
+
+ok("both holders: the left one", hold(left) == {1: 254}, hold(left))
+ok("both holders: the right one", hold(right) == {1: 255}, hold(right))
+ok("only at the other nozzle: a person decides", hold(right, black=("254",)) is None and hold(left, black=("255",)) is None)
+ok("with a Filament Track Switch either", hold(right, black=("254",), fila_switch={"in": [-1, -1], "out": [14, 14]}) == {1: 254})
+ok("a single holder feeds the only nozzle", hold(left, one=True) == {1: 255}, hold(left, one=True))
+
 # the nozzle does not suit the filament
 bambu.model_name = lambda s: "P1S"
 lines = queries.line_info()["lines"]

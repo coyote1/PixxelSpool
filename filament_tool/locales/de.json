@@ -4958,7 +4958,7 @@
  "Replacement color for the planned print not loaded: {0}. {1} is missing, the original color is there. Please choose.": "Ersatzfarbe für den geplanten Druck nicht eingelegt: {0}. {1} fehlt, die Originalfarbe ist da. Bitte wähle.",
  "Filament for the planned print at the wrong nozzle: {0}. Put it into the other AMS.": "Filament für den geplanten Druck an der falschen Düse: {0}. Leg es ins andere AMS.",
  "Nozzle for the planned print does not fit: {0}. It was sliced for {1} mm.": "Düse für den geplanten Druck passt nicht: {0}. Er ist für {1} mm geslict.",
- "The filament is in an AMS of the other nozzle": "Das Filament liegt in einem AMS der anderen Düse",
+ "The filament is at the other nozzle": "Das Filament liegt an der anderen Düse",
  "The replacement color is not loaded": "Die Ersatzfarbe ist nicht eingelegt",
  "Start it in PixxelSpool: the filament may not be enough": "Starte ihn in PixxelSpool: Das Filament reicht vielleicht nicht",
  "Not enough {0}: {1} needed, {2} there.": "{0} reicht nicht: {1} nötig, {2} da.",

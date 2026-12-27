@@ -105,7 +105,7 @@ EXTRA = [
     "Replacement color for the planned print not loaded: {0}. {1} is missing, the original color is there. Please choose.",
     "Filament for the planned print at the wrong nozzle: {0}. Put it into the other AMS.",
     "Nozzle for the planned print does not fit: {0}. It was sliced for {1} mm.",
-    "The filament is in an AMS of the other nozzle", "The replacement color is not loaded",
+    "The filament is at the other nozzle", "The replacement color is not loaded",
     # taps.py: buttons below messages on the phone, what a tap answers; planned.py: the question before a planned print
     "All {0} put back", "Confirmed. Starts at {1}: {0}", "In the AMS again: {0}", "Put back already: {0}",
     "This message is out of date. Please look in PixxelSpool.", "Planned for {1}: {0}. Is the build plate empty?",

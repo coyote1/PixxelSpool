@@ -1440,8 +1440,8 @@ def slot_nozzles(state: dict) -> dict:
 
 
 def slot_sides(state: dict) -> dict:
-    """{AMS unit: 1 left, 2 right} on a printer with two nozzles, as startcmd.plate names the sides; a unit that
-    feeds both (Filament Track Switch) or does not say is left out."""
+    """{AMS unit or external holder: 1 left, 2 right} on a printer with two nozzles, as startcmd.plate names the sides; what
+    feeds both (Filament Track Switch) or does not say is left out. Holders: 255 is the right one (seen on an H2C), 254 the left one."""
     p = state.get("print") or {}
     noz = ((p.get("device") or {}).get("nozzle") or {}).get("info") or []
     if not {0, 1} <= {int(_f(n.get("id"), -1)) for n in noz if isinstance(n, dict)}:
@@ -1454,6 +1454,8 @@ def slot_sides(state: dict) -> dict:
             ext = None
         if ext in (0, 1):
             out[int(_f(u.get("id"), 0))] = 2 - ext
+    if len(_ext_trays(p)) > 1 and not track_switch(p):
+        out.update({254: 1, 255: 2})
     return out
 
 

@@ -4958,7 +4958,7 @@
  "Replacement color for the planned print not loaded: {0}. {1} is missing, the original color is there. Please choose.": "Color de sustitución de la impresión planificada no cargado: {0}. Falta {1}; el color original sí está. Elige uno.",
  "Filament for the planned print at the wrong nozzle: {0}. Put it into the other AMS.": "Filamento de la impresión planificada en la boquilla equivocada: {0}. Ponlo en el otro AMS.",
  "Nozzle for the planned print does not fit: {0}. It was sliced for {1} mm.": "La boquilla no sirve para la impresión planificada: {0}. Se laminó para {1} mm.",
- "The filament is in an AMS of the other nozzle": "El filamento está en un AMS de la otra boquilla",
+ "The filament is at the other nozzle": "El filamento está en la otra boquilla",
  "The replacement color is not loaded": "El color de sustitución no está cargado",
  "Start it in PixxelSpool: the filament may not be enough": "Iníciala en PixxelSpool: puede que el filamento no alcance",
  "Not enough {0}: {1} needed, {2} there.": "No hay suficiente {0}: hacen falta {1}, hay {2}.",
