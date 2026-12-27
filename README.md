@@ -138,7 +138,7 @@ modes off again. In Bambu Studio you connect it once more, with its IP address a
 - **As an app:** PixxelSpool in the Home Assistant sidebar and in its backups, with climate sensors for your storage and
   messages through the Home Assistant app on your phone. You confirm right in the message that a spool from the AMS is back
   in its place.
-- **As an integration** (test): ready-made cards for your dashboard, plus printers, camera, picture of the print,
+- **As an integration:** ready-made cards for your dashboard, plus printers, camera, picture of the print,
   spools, storage and queue as entities for automations, with every version. Add
   [pixxelspool-hacs](https://github.com/pixxelhoff/pixxelspool-hacs) in the Marketplace for it.
 
