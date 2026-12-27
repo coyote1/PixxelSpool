@@ -1546,6 +1546,7 @@ class BambuThread(threading.Thread):
         self._sure = True            # the print file was read while it certainly was the one being printed
         self._again = False          # read it once more
         self._read_map: list = []    # the slots it was read with
+        self._hum: tuple = ([], 0.0)     # the humidity of each slot's AMS as last told, and when
         self._map_at = 0.0           # when the printer last sent ams_mapping
         self._plate = 0              # the plate it prints, when that is certain
         self._sent: Optional[tuple] = None       # the last print started here: (job name, plate, when, print_no then, path on the printer)
@@ -2283,8 +2284,12 @@ class BambuThread(threading.Thread):
             now = time.time()
             self._soon = [now + 1.5, now + 6, now + 15]
         self._bits = bits
-        sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["humidity_pct"], t["type"], t["color"], t["cali_idx"], t["k"])
-                           for t in ts], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], jb["print_error"], jb["skipped"], left, feeding(pr)])
+        # one percent up or down: at most once a minute, a value between two numbers would load every open page anew each second
+        hum, (told, at) = [t["humidity_pct"] for t in ts], self._hum
+        if hum != told and (not 0 <= time.time() - at < 60 or len(hum) != len(told) or any(a != b and (a is None or b is None or abs(a - b) > 1) for a, b in zip(hum, told))):
+            self._hum = hum, time.time()
+        sig = json.dumps([[(t["name"], t["tray_uuid"], t["remain"], t["active"], t["humidity"], t["type"], t["color"], t["cali_idx"], t["k"])
+                           for t in ts], self._hum[0], bits, pwr, jb["state"], int(jb["progress"] or 0), jb["errors"], jb["print_error"], jb["skipped"], left, feeding(pr)])
         active = jb["state"] in ("prepare", "running", "pause")
         if active and not self._was_active:
             # a new print: read its file again even if it has the same id as the last one (#189: a local print of the

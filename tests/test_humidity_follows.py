@@ -26,6 +26,12 @@ ok("first report", report()[0] == 31, p.state["trays"])
 ok("the same again: nothing to tell", report() == (31, 0))
 ok("the level stays, the percentage rises: shown and told", report(humidity_raw="39") == (39, 1), p.state["trays"])
 ok("it falls again", report(humidity_raw="33") == (33, 1))
+# between two numbers: each change would load every open page anew
+n = [report(humidity_raw=str(33 + i % 2))[1] for i in range(1, 60)]
+ok("jumping by one percent: not told each time", sum(n) == 0, n)
+now = bambu.time.time()
+bambu.time.time = lambda: now + 61
+ok("... but after a minute, and a jump by more at once", report(humidity_raw="34") == (34, 1) and report(humidity_raw="33")[1] == 0 and report(humidity_raw="36") == (36, 1))
 ok("only the temperature: no redraw", report(temp="24.5")[1] == 0)
 ok("an AMS lite sends 0: none", report(humidity="0", humidity_raw="0", temp="0")[0] is None)
 done()
