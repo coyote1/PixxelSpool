@@ -74,4 +74,25 @@ for m in ("A1", "A1 mini", "A2L"):
 no = lambda m, kind: [i["code"] for i in ams.line_issues({"ams": "nolite"}, [], m, "AMS 1 · Slot 1", kind)]
 ok("not for the AMS lite", no("A2L", "lite") == no("A1", None) == ["lite"] and no("A1", "pro") == no("A1", "ams") == no("P1S", None) == [], no("A1", "pro"))
 
+# a single external holder: 254 in one protocol, 255 in the other. Printed from it, it is always its spool
+bambu.get = lambda pid: {"id": pid, "ip": "192.0.2.1", "serial": "", "code": "12345678", "on": True}
+printerfiles.download_print_file = lambda *a, **k: print_file([(1, "PLA", "FF0000", 50)])
+for name, holder, number in (("254 as 255", {"vt_tray": tray(254)}, 255), ("255 as 254", {"vir_slot": [tray(255)]}, 254), ("254", {"vt_tray": tray(254)}, 254),
+                             ("255 as 65024", {"vir_slot": [tray(255)]}, 65024), ("two holders", {"vir_slot": [tray(254, color="00FF00FF"), tray(255)]}, 255)):
+    clear()
+    p, w = reporter(), watcher()
+    p._fetch_weights = lambda jb, p=p: bambu.BambuThread._fetch_weights(p, jb)
+    step(p, w, gcode_state="IDLE", ams={"ams": []}, **holder)
+    slot = bambu.ha_trays(p.raw)[-1]["name"]
+    s = new_spool(remain_pct=100)
+    put_in(slot, s)
+    p._map_at = time.time()
+    step(p, w, gcode_state="PREPARE", mc_percent=0, subtask_id="5", subtask_name="x", ams_mapping=[number])
+    for pc in (1, 50, 99):
+        step(p, w, gcode_state="RUNNING", mc_percent=pc)
+    end = time.time() + 5
+    while not p.state.get("weights") and time.time() < end:
+        time.sleep(.02)
+    step(p, w, gcode_state="FINISH", mc_percent=100)
+    ok(f"external spool {name}", used(prints()[0]) == [(s, 50)] and spool(s)["remain_pct"] == 95, prints())
 done()
