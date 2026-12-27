@@ -875,7 +875,7 @@ def _mapping(p: dict) -> list:
 def _bare(name) -> str:
     """The name of a print without the ending of its file: switched on again in the middle of a print, the A1 calls it
     "x.gcode.3mf" that was "x" before."""
-    return re.sub(r"(\.gcode)?\.3mf$", "", str(name or ""), flags=re.I) or str(name or "")
+    return re.sub(r"((\.gcode)?\.3mf)+$", "", str(name or ""), flags=re.I) or str(name or "")
 
 
 def _task_id(p: dict) -> str:
