@@ -109,6 +109,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Dieselbe Datei noch einmal gestartet,** diesmal aus einem anderen Platz: Der Druck wird auf die Rolle gebucht, die wirklich gedruckt hat.
 - **Dieselbe Datei auf zwei Druckern im selben Moment gestartet:** Beide Drucke werden gebucht, bisher fehlte einer.
 - **A1 gleich nach dem Start nicht erreichbar:** Der Druck geht trotzdem von der richtigen Rolle ab.
+- **A1 mitten im Druck ausgeschaltet:** Druckt er danach weiter, geht der Druck trotzdem von der richtigen Rolle ab. Bisher galt er als neuer Druck, und sein Filament konnte von einer anderen Rolle abgehen.
 - **H2 mit zwei externen Rollen:** Was von der linken gedruckt wird, geht jetzt von ihrer Rolle ab.
 - **Kleine Mengen** gehen jetzt von der Rolle ab. Bisher verschwanden wenige Zehntel Gramm je Druck beim Runden.
 - **Gewogene Mengen** eines Fehldrucks gehen genau so von der Rolle ab, wie du sie einträgst.

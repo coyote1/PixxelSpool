@@ -966,6 +966,9 @@ NOTICE_TEXTS = {
 def _migrate(conn: sqlite3.Connection) -> None:
     """Add columns introduced in later versions (existing data is kept)."""
     conn.executemany("UPDATE notices SET title = ? WHERE title = ?", [(new, old) for old, new in NOTICE_TEXTS.items()])
+    for t in ("seats", "energy"):       # the print that runs during the update: its id goes without the file's ending (bambu._bare)
+        for end in (".gcode.3mf", ".3mf"):
+            conn.execute(f"UPDATE {t} SET task = substr(task, 1, length(task) - ?) WHERE task LIKE 'local:%_' || ?", (len(end), end))
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(products)")}
     for name, typ in [("name_en", "TEXT"), ("name_de", "TEXT"), ("variant_id", "TEXT"),
                       ("material_id", "TEXT"), ("colors", "TEXT"), ("kind", "TEXT"),
