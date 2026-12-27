@@ -887,11 +887,12 @@ def startable(t) -> bool:
 
 def _mapping(p: dict) -> list:
     """#187: the A1 (and other models without the H2's Filament Track Switch) report only ams_mapping (-1 = unused).
-    A single external holder is 254 in one protocol and 255 in the other, whatever number it reports itself: always its own here."""
+    A single external holder is 254 in one protocol and 255 in the other, whatever number it reports itself: always its own here
+    (with two nozzles there are two, one of them may only not be reported yet)."""
     m, one = p.get("mapping") or p.get("ams_mapping") or [], _ext_trays(p)
     if not p.get("mapping") and isinstance(m, list) and all(x == -1 for x in m):       # says nothing: as if it were not there
         return []
-    if len(one) != 1 or not isinstance(m, list):
+    if len(one) != 1 or not isinstance(m, list) or not one_nozzle(p):
         return m
     return [int(_f(one[0].get("id"), 254)) if isinstance(x, (int, float)) and _map_name(int(x)).startswith("External") else x for x in m]
 
