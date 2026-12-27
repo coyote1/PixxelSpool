@@ -179,6 +179,7 @@ async function openLink(link) {
   if (k === "spool") { showView("storage"); await openSpool(v); }
   if (k === "slot") openSlotHash(`#slot=${encodeURIComponent(v)}`);
   if (k === "view") showView(v);
+  if (k === "printer") showPrinter(false, v);
   if (k === "opt") openOpt(v);
   if (k === "dry") showDryList();
   if (k === "queue") showQueue();

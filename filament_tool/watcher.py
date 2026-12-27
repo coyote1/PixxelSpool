@@ -1098,7 +1098,7 @@ class Watcher(threading.Thread):
                     many = len(printers) > 1     # two printers: say which one
                     new |= notices.add("climate", f"amshum:{pid}:{unit}:{_stamp()}", "{2}, {3}: humidity {0} % (limit {1} %). Check the desiccant."
                                if many else "{3}: humidity {0} % (limit {1} %). Check the desiccant.",
-                               [round(hum), lim, bambu.name_of(pid), unit], "warn", "view:printerview")
+                               [round(hum), lim, bambu.name_of(pid), unit], "warn", "printer:" + pid)
         return new
 
     # --- wireless reader: battery at or below the limit from the options

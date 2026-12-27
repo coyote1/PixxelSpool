@@ -62,7 +62,7 @@ function showQueue() {    // a notice "Next in the queue": the print view with t
 }
 // what a link or a push opens is in the part after "#". In Home Assistant it is in the address of HA's page around this
 // one: taken from there too (only what is known here, the rest belongs to HA), HA's own state of the entry stays
-const LINK_HASH = /^#(?:queue|dry|vprinter|(?:slot|spool|color)=.+|go=(?:spool|slot|dry|queue|print|order|shop|view|opt)%3A.*)$/i;
+const LINK_HASH = /^#(?:queue|dry|vprinter|(?:slot|spool|color)=.+|go=(?:spool|slot|dry|queue|print|order|shop|view|printer|opt)%3A.*)$/i;
 let linkWait = "";      // came before the page had its data
 function takeHash() {
   for (const w of INGRESS && window.parent !== window ? [window, window.parent] : [window]) {
