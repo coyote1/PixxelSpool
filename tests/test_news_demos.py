@@ -20,6 +20,7 @@ def function(file, name):
 CODE = """
 var out = {}, sent = [], told = [], window = { fetch: async (u, o) => { sent.push(((o || {}).method || "GET") + " " + u); return { ok: true, status: 200, json: async () => ({}) }; } };
 var fetch = (u, o) => window.fetch(u, o), URLSearchParams = globalThis.URLSearchParams || class { constructor(s) { this.s = s; } get(k) { const m = new RegExp("(?:^|&)" + k + "=([^&]*)").exec(this.s); return m ? decodeURIComponent(m[1]) : null; } };
+var notThere = (e) => { throw e; };
 var L = (t, ...a) => t.replace(/\\{(\\d)\\}/g, (_, i) => a[i]), tr = (t) => t, esc = (t) => t, isoDay = () => "2026-12-26", SET = () => overview.settings, toast = (t) => told.push(t), failText = () => "", showLogin = () => {};
 var view = "storage", held = null, queueUpRuns = false, drawUps = () => {}, loadArchive = () => {}, dropUpload = async () => {}, queueAdd, qupSend;
 var setTimeout = (f, ms) => { if (ms === 400) held = f; else f(); return 0; }, part = { hidden: false, remove() {}, classList: { add() {}, remove() {} }, insertAdjacentHTML() {} }, $ = () => part, document = { body: part, querySelector: () => part };

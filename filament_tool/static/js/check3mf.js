@@ -219,7 +219,7 @@ async function dropUpload(meta) {
 }
 // a file as the request body (no JSON): print files, invoices
 async function postFile(url, file) {
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file });
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/octet-stream" }, body: file }).catch(notThere);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }
   // without an answer of PixxelSpool's (e.g. the upload broke off on the way): never an empty message

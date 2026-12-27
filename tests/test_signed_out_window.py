@@ -36,4 +36,9 @@ if node or sys.platform == "darwin":
     ok("asked for the password: no window has them", got[6:8] == ["none", "none"], got)
     ok("the new recovery code stands in front", got[8:] == ["new"], got)
 ok("only the recovery code lies over the page with the password", re.findall(r"^(.*?) \{ z-index: 950", css, re.M) == ['#login[data-mode="recover"] ~ .dlgwrap'], css[:0])
+# a file sent while PixxelSpool is away: "Failed to fetch" is all the browser says (api() and the others say it in words)
+bare = [f"{f.name}: {m.group(0)[:60]}" for f in sorted((STATIC / "js").glob("*.js")) if f.name != "signin.js"
+        for m in re.finditer(r"await fetch\(|=> fetch\(", f.read_text(encoding="utf-8")) if (part := f.read_text(encoding="utf-8")[m.start():m.start() + 420])
+        and re.search(r'method: "(POST|PUT)"', part.split(");\n")[0]) and ".catch(" not in part.split(";\n")[0]]
+ok("every file that is sent says it when PixxelSpool is not there", not bare, bare)
 done()

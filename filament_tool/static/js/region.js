@@ -336,9 +336,11 @@ function failText(res, d) {
   if (res.status === 413) return L("File too large");
   return res.status >= 502 && res.status <= 504 ? L("PixxelSpool is not reachable. Is it running, and is this device in the same network?") : L("Something went wrong, the log says more");
 }
+// no answer at all: the browser only says "Failed to fetch"
+const notThere = (e) => { throw e.name === "AbortError" ? e : Object.assign(new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")), { api: true }); };
 async function api(path, opts = {}) {
   const res = await fetch(path, { headers: { "Content-Type": "application/json" }, ...opts,
-    body: opts.body ? JSON.stringify(opts.body) : undefined }).catch((e) => { throw e.name === "AbortError" ? e : Object.assign(new Error(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?")), { api: true }); });
+    body: opts.body ? JSON.stringify(opts.body) : undefined }).catch(notThere);
   const data = await res.json().catch(() => ({}));
   if (res.status === 401 && data.login) { showLogin(); return new Promise(() => {}); }   // signed out: stop here, the page reloads after sign-in
   if (!res.ok) throw Object.assign(new Error(failText(res, data)), { code: data.code, api: true, raw: data.error });

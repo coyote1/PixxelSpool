@@ -45,7 +45,7 @@ $("#bkdl").addEventListener("click", async (e) => {
   e.preventDefault();
   try {
     const res = await fetch("api/backup/download", { method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ha: $("#bkha").checked, password: $("#bkpw").value }) });
+      body: JSON.stringify({ ha: $("#bkha").checked, password: $("#bkpw").value }) }).catch(notThere);
     if (!res.ok) { const d = await res.json().catch(() => ({})); throw new Error(failText(res, d)); }
     const name = (res.headers.get("Content-Disposition") || "").match(/filename="([^"]+)"/)?.[1] || "PixxelSpool.pspbackup";
     const url = URL.createObjectURL(await res.blob());
@@ -59,7 +59,7 @@ $("#bkfile").onchange = async () => {
   if (!await askConfirm(L("Restore “{0}”? All spools and settings will be replaced by the state from the backup. PixxelSpool backs up the current state first.", f.name), { ok: L("Restore"), danger: true })) return;
   try {
     const send = (pw) => fetch("api/backup/restore", { method: "POST", body: f,
-      headers: { "Content-Type": "application/octet-stream", ...(pw ? { "X-Backup-Password": encodeURIComponent(pw) } : {}) } });
+      headers: { "Content-Type": "application/octet-stream", ...(pw ? { "X-Backup-Password": encodeURIComponent(pw) } : {}) } }).catch(notThere);
     let res = await send(""), data = await res.json().catch(() => ({}));
     if (data.need_password) {
       const pw = await ask(L("This backup is protected with a password. Please enter it."), { title: L("Password"), ok: L("Restore"), input: { value: "", type: "password" } });
