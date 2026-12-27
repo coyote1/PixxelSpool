@@ -481,6 +481,9 @@ class Watcher(threading.Thread):
             # a separate check: it must not swallow the "failed" notice above
             if st in ENDS and prev in BUSY:
                 new |= self._queue_note(pid, task, pn)
+        elif prev is None and st == "pause" and not msgs and not j.get("two_d") and self._ran_before(pid) and not notices.known(f"hms:{task}@{int(j['progress'] or 0)}:%"):
+            # it stopped while PixxelSpool was off (the power was gone: both start again, and the print waits); told before: the key says so
+            new |= notices.add("print", f"pause:{task}:{int(j['progress'] or 0)}", on("Print paused: {0}"), args, "warn", printer=pid)
         if st in ENDS and prev in BUSY:
             self._save_seats(pid, False)
         # a spool ran out: a tap opens it, to check it out
@@ -523,6 +526,10 @@ class Watcher(threading.Thread):
             with db.session() as conn:
                 conn.execute("UPDATE notices SET key = key || '#' || id WHERE key = ?", (key,))
         return key
+
+    def _ran_before(self, pid: str) -> bool:
+        """Is this print one PixxelSpool followed before it was started now?"""
+        return any(x[0] < self._since for x in (self._runs.get(pid) or {}).get("at") or [])
 
     def _reached(self, pid: str) -> float:
         """How far the print got: some report 0 % once they have stopped."""
