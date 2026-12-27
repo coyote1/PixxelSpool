@@ -2,18 +2,22 @@
 
 Prices: the spool's own price (spools.price) wins, otherwise the line's estimated price (lines.price).
 Price per gram = price / net weight. Usage comes from the remaining-percent history (AMS, weighing),
-prints are recorded by notices.Watcher when a job finishes or fails.
+prints are recorded by watcher.Watcher when a job finishes or fails.
 """
 from __future__ import annotations
 
+import functools
 import hashlib
 import json
+import os
 import re
 import sqlite3
+import unicodedata
+import zipfile
 from datetime import date, datetime, timedelta
 from typing import Optional
 
-from . import db
+from . import db, jsonfile, learning, settings
 from .brands import DEFAULT_NET_G
 from .logic import SPOOL_SELECT
 
@@ -43,7 +47,7 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
     for r in rows:
         g = round(float(r.get("grams") or 0) * share, 1)
         pg = per_gram(conn, r["spool_id"]) if r.get("spool_id") else None
-        c = round(g * pg, 2) if pg is not None else None
+        c = round(g * pg, 2) if pg is not None else 0.0 if r.get("grams") is not None and not g else None     # nothing taken from it costs nothing
         known &= c is not None
         grams += g
         cost += c or 0
@@ -52,17 +56,22 @@ def _book(conn: sqlite3.Connection, rows: list, share: float = 1.0) -> tuple:
             detail[-1]["until"] = r["until"]
         if r.get("due", 1) < 1:     # weighed during the print: only this share still had to come off the spool
             detail[-1]["due"] = round(r["due"], 4)
+        if r.get("tag") and not r.get("spool_id"):      # a Bambu spool that is not in storage (yet)
+            detail[-1]["tag"] = r["tag"]
         if r.get("fils"):           # the filaments of the print file printed from this slot: [[id, colour sliced with]]
             detail[-1]["fils"] = r["fils"]
     return detail, round(grams, 1), (round(cost, 2) if known and rows else None)
 
 
-def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = "", also: tuple = ()) -> None:
+def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = "", also: tuple = (), real: bool = False, late: bool = False) -> None:
     """Spools the AMS doesn't measure are used up here by the print: the ones assigned by hand (no Bambu tag), all in
     an AMS lite and those that were weighed (their weight counts, not the AMS). ts: when the print ended (empty = now); whoever was weighed or went into the AMS lite after it has that
     print already in its remaining amount. also: spools that were assigned by hand during the print and may be out of the
-    AMS by now. Each row notes in "used" whether it was counted off and in "off" how many points, for a later correction."""
-    from .logic import get_spool, use_grams
+    AMS by now. Each row notes in "used" whether it was counted off and in "off" how many points, for a later correction.
+    real: the amounts were weighed (learning.weighed), they come off as they are.
+    late: a print booked before is corrected (amsmatch.use_grams)."""
+    from .amsmatch import use_grams
+    from .logic import get_spool
     ts = ts or datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     for d in detail:
         if not d.get("spool_id") or (d.get("grams") or 0) <= 0:
@@ -79,15 +88,68 @@ def _use_bound(conn: sqlite3.Connection, detail: list, sign: int = 1, ts: str = 
             counts = False
         if counts:
             if sign > 0:
-                f = yield_of(conn, sp["line_id"])
+                f = 1 if real else yield_of(conn, sp["line_id"])
                 if f != 1:
                     d["per"] = f
-                d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f)
+                # taken off during the print and marked as empty: it stays so, but this share is gone when it comes back
+                d["off"] = use_grams(conn, d["spool_id"], d["grams"] * due / f, late or bool(d.get("until")))
             else:   # amounts changed by hand: give back what was booked before
                 s = get_spool(conn, d["spool_id"])
-                if s["remain_pct"] is not None:
+                if s["remain_pct"] is not None:      # marked as empty: it stays so, but has this much when it comes back
                     off = d["off"] if d.get("off") is not None else d["grams"] / (d.get("per") or 1) * 100 / float(s["weight_g"] or s["net_g"] or 1000)
-                    conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?", (round(min(100.0, float(s["remain_pct"]) + off), 1), d["spool_id"]))
+                    conn.execute("UPDATE spools SET remain_pct = ? WHERE id = ?", (round(min(100.0, float(s["remain_pct"]) + off), 3), d["spool_id"]))
+
+
+def swap_spool(conn: sqlite3.Connection, slot: str, wrong: int, right: Optional[int]) -> None:
+    """A spool put in during a print was guessed wrong, and that came out only after the print was booked: its share goes to
+    the right one (None: not known). Only this one print: what was printed from it later, as the spool a print began with, is no guess."""
+    since = conn.execute("SELECT MAX(ts) FROM events WHERE spool_id = ? AND action = 'to_ams'", (wrong,)).fetchone()[0]
+    found = []
+    for r in conn.execute("SELECT id, ts, state, note, skipped, detail FROM prints WHERE ts >= ?", (since or "9",)).fetchall():
+        try:
+            detail = json.loads(r["detail"] or "[]")
+            found += [(r, detail, i) for i, d in enumerate(detail) if d.get("spool_id") == wrong]
+        except (ValueError, TypeError, AttributeError):
+            continue
+    if len(found) != 1:
+        return
+    r, detail, i = found[0]
+    d = detail[i]
+    if d.get("slot") != slot or not any(x.get("slot") == slot for x in detail[:i]):
+        return
+    _use_bound(conn, [d], -1, r["ts"], _by_hand([d]))
+    new = _book(conn, [{**d, "spool_id": right}])[0]
+    _use_bound(conn, new, 1, r["ts"], real=learning.weighed(r), late=True)
+    detail[i] = new[0]
+    costs = [x.get("cost") for x in detail]
+    conn.execute("UPDATE prints SET detail = ?, cost = ? WHERE id = ?", (json.dumps(detail), None if None in costs else round(sum(costs), 2), r["id"]))
+    learn(conn)
+
+
+LATE_DAYS = 30
+
+
+def late_spool(conn: sqlite3.Connection, spool_id: int, pid: str, slot: str, tag: str = "", measures: bool = True) -> None:
+    """A new spool in the AMS, added only after it was printed from: its shares, booked without a spool, are its own. Known
+    by its tag; one put in during a print only at the last print of this printer, not longer than a day ago."""
+    from . import bambu
+    from .amsmatch import use_grams
+    mine: dict = {}         # print -> (its detail, which rows)
+    for r in conn.execute("SELECT id, detail FROM prints WHERE ts >= datetime('now','localtime',?) AND instr(detail, ?)", (f"-{LATE_DAYS} days", f'"tag": "{tag}"')).fetchall() if tag else ():
+        detail = json.loads(r["detail"])
+        mine[r["id"]] = detail, [i for i, d in enumerate(detail) if d.get("tag") == tag and not d.get("spool_id")]
+    r = conn.execute("SELECT id, detail FROM prints WHERE (printer = ? OR printer IS NULL) AND ts >= datetime('now','localtime','-1 day') ORDER BY id DESC LIMIT 1", (bambu.name_of(pid),)).fetchone()
+    detail = json.loads(r["detail"] or "[]") if r else []
+    at = [i for i, d in enumerate(detail) if d.get("slot") == slot]
+    if len(at) > 1 and not detail[at[-1]].get("spool_id") and not detail[at[-1]].get("tag"):
+        mine[r["id"]] = detail, at[-1:]
+    for pr, (detail, rows) in mine.items():
+        for i in rows:
+            d = detail[i] = {**_book(conn, [{**detail[i], "spool_id": spool_id}])[0][0], "used": 0}
+            if not measures:        # AMS lite: nobody else takes it off
+                d.update(used=1, off=use_grams(conn, spool_id, d["grams"]))
+        costs = [x.get("cost") for x in detail]
+        conn.execute("UPDATE prints SET detail = ?, cost = ? WHERE id = ?", (json.dumps(detail), None if None in costs else round(sum(costs), 2), pr))
 
 
 YIELD_MIN = 3       # so many spools of a line must have run out before they count
@@ -95,43 +157,52 @@ YIELD_OFF = 0.1     # further off than this, prints are missing (spool opened ea
 
 
 def yield_of(conn: sqlite3.Connection, line_id) -> float:
-    """Grams by the print files per gram of filament, learned from the spools of this line that ran out during a print:
-    1.03 = a 1000 g spool lasts for prints of 1030 g. 1 while nothing is known."""
+    """Grams by the print files per gram of filament, learned from the spools of this line that ran out during a print and
+    from those weighed again and again (learning.py): 1.03 = a 1000 g spool lasts for prints of 1030 g. 1 while nothing is known."""
+    if settings.load().get("weigh_learn") is False:
+        return 1.0
+    got, enough = known_yields(conn, line_id)
+    return round(learning.middle(got), 3) if enough else 1.0
+
+
+def known_yields(conn: sqlite3.Connection, line_id) -> tuple:
+    """([(factor, grams)], whether that is enough to count on)."""
     got = sorted(r["ran_g"] / _net(dict(r)) for r in conn.execute(
         "SELECT s.ran_g, s.weight_g, l.net_g FROM spools s JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
         "WHERE l.id = ? AND s.status = 'empty' AND s.ran_g IS NOT NULL ORDER BY s.ran_out DESC LIMIT 15", (line_id,)))
-    got = [x for x in got if abs(x - 1) <= YIELD_OFF]
-    if len(got) < YIELD_MIN:
-        return 1.0
-    n = len(got)
-    return round((got[(n - 1) // 2] + got[n // 2]) / 2, 3)
+    got = [(x, 1000) for x in got if abs(x - 1) <= YIELD_OFF]
+    weighed = learning.stretches(conn, line_id)
+    return got + weighed, len(got) >= YIELD_MIN or len(weighed) >= learning.NEED_N and sum(g for _, g in weighed) >= learning.NEED_G
 
 
 def learn(conn: sqlite3.Connection) -> None:
     """What was printed from the spools that ran out: summed up from the prints once they are checked out, and again when a
     print is recorded or corrected. Nothing for a spool that was already used when it came to PixxelSpool, or while the
     amounts of a print from its time are missing."""
+    learning.refresh(conn)
     want = {r["id"]: dict(r) for r in conn.execute(
         "SELECT id, ran_out, opened_at FROM spools WHERE status = 'empty' AND ran_out IS NOT NULL "
         "AND (ran_g IS NULL OR ran_out >= datetime('now', 'localtime', '-60 days'))")}
     if not want:
         return
-    sums, start = dict.fromkeys(want, 0.0), {}
+    sums, real, start = dict.fromkeys(want, 0.0), dict.fromkeys(want, 0.0), {}
     unknown = []
-    for r in conn.execute("SELECT ts, note, detail FROM prints").fetchall():
+    for r in conn.execute("SELECT ts, state, note, skipped, detail FROM prints").fetchall():
         if r["note"] == "file":
             unknown.append(r["ts"])
         try:
             for d in json.loads(r["detail"] or "[]"):
                 if d.get("spool_id") in sums:
                     sums[d["spool_id"]] += float(d.get("grams") or 0)
+                    real[d["spool_id"]] += float(d.get("grams") or 0) if learning.weighed(r) else 0
                     start[d["spool_id"]] = min(r["ts"], start.get(d["spool_id"], r["ts"]))
         except (ValueError, TypeError, AttributeError):
             continue
     for sid, sp in want.items():
         # full at first: either the AMS or a weighing said so, or the first thing known of it is a print counted off
         first = conn.execute("SELECT remain_pct, datetime(ts, '+5 seconds') AS ts FROM usage WHERE spool_id = ? ORDER BY id LIMIT 1", (sid,)).fetchone()
-        whole = sp["opened_at"] and (not first or first["remain_pct"] >= 97 or first["ts"] >= start.get(sid, "9")) and not any(sp["opened_at"] <= t <= sp["ran_out"] for t in unknown)
+        whole = sp["opened_at"] and (not first or first["remain_pct"] >= 97 or first["ts"] >= start.get(sid, "9")) and not any(sp["opened_at"] <= t <= sp["ran_out"] for t in unknown) \
+            and real[sid] <= sums[sid] * learning.FAILED      # weighed by hand: says nothing about the print files
         conn.execute("UPDATE spools SET ran_g = ? WHERE id = ?", (round(sums[sid], 1) if whole and sums[sid] > 0 else None, sid))
 
 
@@ -165,26 +236,27 @@ def ams_counts(conn: sqlite3.Connection, spool_id: int, remain: Optional[float] 
 
 
 def _by_hand(rows: list) -> tuple:
-    """Spools that were assigned by hand during the print (see notices.Watcher), or whose amount was counted off before."""
+    """Spools that were assigned by hand during the print (see watcher.Watcher), or whose amount was counted off before."""
     return tuple(r["spool_id"] for r in rows if r.get("spool_id") and (r.get("bound") or r.get("used")))
 
 
 def record_print(conn: sqlite3.Connection, task: str, name: str, state: str, rows: list, progress: float = 100,
                  printer: str = "", note: str = "", file: str = "", project: str = "",
-                 minutes: Optional[float] = None) -> bool:
+                 minutes: Optional[float] = None, ts: str = "") -> bool:
     """Record a finished or failed print once per task.
 
     rows: [{spool_id, slot, grams}] with the full amount from the print file; a failed print is scaled by progress.
     note: "file" when the print file could not be read (no amounts). minutes: duration of the whole print, as announced.
+    ts: when it ended, if that was not just now.
     """
     if not task or conn.execute("SELECT 1 FROM prints WHERE task = ?", (task,)).fetchone():
         return False
     share = 1.0 if state == "finish" else max(0.0, min(1.0, (progress or 0) / 100))
     detail, grams, cost = _book(conn, rows, share)
     _use_bound(conn, detail, also=_by_hand(rows))
-    conn.execute("INSERT INTO prints (task, name, state, grams, cost, detail, printer, note, file, project, minutes) "
-                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                 (task, name, state, grams, cost, json.dumps(detail), printer or None, note or None, file or None, project or None, minutes))
+    conn.execute("INSERT INTO prints (task, name, state, grams, cost, detail, printer, note, file, project, minutes, ts) "
+                 "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, COALESCE(?, datetime('now', 'localtime')))",
+                 (task, name, state, grams, cost, json.dumps(detail), printer or None, note or None, file or None, project or None, minutes, ts or None))
     learn(conn)
     return True
 
@@ -198,7 +270,7 @@ def fill_print(conn: sqlite3.Connection, task: str, rows: list, share: float = 1
     old = json.loads(r["detail"] or "[]")
     _use_bound(conn, old, -1, r["ts"], _by_hand(old))
     detail, grams, cost = _book(conn, rows, share)
-    _use_bound(conn, detail, 1, r["ts"], _by_hand(old) + _by_hand(rows))
+    _use_bound(conn, detail, 1, r["ts"], _by_hand(old) + _by_hand(rows), late=True)
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = NULL WHERE id = ?",
                  (json.dumps(detail), grams, cost, r["id"]))
     learn(conn)
@@ -208,7 +280,7 @@ def fill_print(conn: sqlite3.Connection, task: str, rows: list, share: float = 1
 def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
     """Amounts entered by hand (or taken from a .gcode.3mf) for a print whose file could not be read.
     rows: [{spool_id, grams}]. Spools the AMS doesn't measure are used up by the difference to what was booked before."""
-    r = conn.execute("SELECT ts, detail FROM prints WHERE id = ?", (print_id,)).fetchone()
+    r = conn.execute("SELECT ts, state, skipped, detail FROM prints WHERE id = ?", (print_id,)).fetchone()
     if not r:
         return False
     try:
@@ -216,6 +288,7 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
     except ValueError:
         old = []
     clean = []
+    gone = [d for d in old if not d.get("spool_id") and d.get("product_id") and (d.get("grams") or 0) > 0]      # of spools deleted since
     for x in rows or []:
         g = float(x.get("grams") or 0)
         if g < 0 or g > 100000:
@@ -228,20 +301,33 @@ def set_usage(conn: sqlite3.Connection, print_id: int, rows: list) -> bool:
             was = same[0] if same else {}
             clean.append({"spool_id": sid, "grams": g, "slot": x.get("slot") or was.get("slot"), "fils": next((d["fils"] for d in same if d.get("fils")), None),
                           **{k: was[k] for k in ("until", "due") if k in was}})
+            if sid is None and gone:
+                clean[-1]["gone"] = gone.pop(next((n for n, d in enumerate(gone) if d.get("slot") == x.get("slot")), 0))
     _use_bound(conn, old, -1, r["ts"], _by_hand(old))
     detail, grams, cost = _book(conn, clean)
-    _use_bound(conn, detail, 1, r["ts"], _by_hand(old))      # also when it is out of the AMS by now
+    for x, d in zip(clean, detail):
+        if x.get("gone"):       # its color and price stay with the print
+            d.update({k: v for k, v in x["gone"].items() if k not in ("spool_id", "grams", "cost", "used", "off", "per")})
+            d["cost"] = round(d["grams"] * x["gone"]["cost"] / x["gone"]["grams"], 2) if x["gone"].get("cost") is not None else None
+    if detail and any(x.get("gone") for x in clean):
+        cost = None if any(d["cost"] is None for d in detail) else round(sum(d["cost"] for d in detail), 2)
+    # also when it is out of the AMS by now. Nobody measures a spool without a Bambu tag: what is entered for it always comes off
+    bare = tuple(x["id"] for x in conn.execute("SELECT id FROM spools WHERE tray_uid IS NULL OR tray_uid LIKE 'NFC-%'"))
+    _use_bound(conn, detail, 1, r["ts"], _by_hand(old) + bare, learning.weighed({**dict(r), "note": "hand"}), late=True)
     conn.execute("UPDATE prints SET detail = ?, grams = ?, cost = ?, note = ? WHERE id = ?",
                  (json.dumps(detail), grams, cost, "hand" if clean else None, print_id))
     learn(conn)
     return True
 
 
-def fill_costs(conn: sqlite3.Connection) -> int:
+def fill_costs(conn: sqlite3.Connection, spool: Optional[int] = None) -> int:
     """Prints recorded before their spools had a price (e.g. delivery prices entered later, free spools at 0):
-    compute the missing cost from the stored detail as soon as every spool used has a price. Returns the count."""
+    compute the missing cost from the stored detail as soon as every spool used has a price. Called wherever a price is
+    entered or changed, so the history, "Today", Home Assistant and the export agree with the statistics. Returns the count.
+    spool: only its price changed, so only its prints are looked at (thousands of prints take a small computer half a second)."""
     n = 0
-    for r in conn.execute("SELECT id, detail FROM prints WHERE cost IS NULL AND grams > 0").fetchall():
+    mine, arg = (" AND detail LIKE ?", (f'%"spool_id": {int(spool)}%',)) if spool else ("", ())      # 5 finds 51 as well, that does no harm
+    for r in conn.execute("SELECT id, detail FROM prints WHERE cost IS NULL AND grams > 0" + mine, arg).fetchall():
         try:
             detail = json.loads(r["detail"] or "[]")
         except ValueError:
@@ -257,18 +343,18 @@ def fill_costs(conn: sqlite3.Connection) -> int:
                 d["cost"] = round(float(d.get("grams") or 0) * pg, 2)
             total += d["cost"]
         else:
-            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (round(total, 2), json.dumps(detail), r["id"]))
-            n += 1
-    return n + _paid_costs(conn)
+            # only if its amounts were not corrected at this moment
+            n += conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ? AND detail = ?", (round(total, 2), json.dumps(detail), r["id"], r["detail"])).rowcount
+    return n + _paid_costs(conn, spool, mine, arg)
 
 
-def _paid_costs(conn: sqlite3.Connection) -> int:
+def _paid_costs(conn: sqlite3.Connection, spool: Optional[int], mine: str, arg: tuple) -> int:
     """The price really paid for a spool came or changed after its prints (an invoice, a delivery price): their cost
     follows it. Spools without a price of their own keep the cost of the day, at the usual price of their line."""
     paid, n = {}, 0
-    for s in conn.execute(SPOOL_SELECT + " WHERE s.price IS NOT NULL"):
+    for s in conn.execute(SPOOL_SELECT + " WHERE s.price IS NOT NULL" + (" AND s.id = ?" if spool else ""), (spool,) if spool else ()):
         paid[s["id"]] = float(s["price"]) / _net(dict(s))
-    for r in conn.execute("SELECT id, cost, detail FROM prints WHERE cost IS NOT NULL AND grams > 0").fetchall() if paid else ():
+    for r in conn.execute("SELECT id, cost, detail FROM prints WHERE cost IS NOT NULL AND grams > 0" + mine, arg).fetchall() if paid else ():
         try:
             detail = json.loads(r["detail"] or "[]")
         except ValueError:
@@ -278,9 +364,26 @@ def _paid_costs(conn: sqlite3.Connection) -> int:
             continue
         for d, c in zip(detail, new):
             d["cost"] = c
-        conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (round(sum(new), 2), json.dumps(detail), r["id"]))
-        n += 1
+        n += conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ? AND detail = ?", (round(sum(new), 2), json.dumps(detail), r["id"], r["detail"])).rowcount
     return n
+
+
+def price_gone(conn: sqlite3.Connection, spools: list) -> None:
+    """These spools lost their own price (taken back, or the line price chosen instead): their prints cost what the line
+    costs, or it is not known. Else a price typed by mistake would stay in them."""
+    now = {i: per_gram(conn, i) for i in spools}
+    for r in conn.execute("SELECT id, detail FROM prints WHERE detail LIKE '%spool_id%'").fetchall() if now else ():
+        try:
+            detail = json.loads(r["detail"] or "[]")
+        except ValueError:
+            continue
+        mine = [d for d in detail if d.get("spool_id") in now and (d.get("grams") or 0) > 0]
+        for d in mine:
+            pg = now[d["spool_id"]]
+            d["cost"] = round(d["grams"] * pg, 2) if pg is not None else None
+        if mine:
+            costs = [d.get("cost") for d in detail]
+            conn.execute("UPDATE prints SET cost = ?, detail = ? WHERE id = ?", (None if None in costs else round(sum(costs), 2), json.dumps(detail), r["id"]))
 
 
 def _named(conn: sqlite3.Connection, detail: list) -> list:
@@ -296,11 +399,24 @@ def _named(conn: sqlite3.Connection, detail: list) -> list:
     return out
 
 
+def _gradient(d: dict) -> list:
+    """[the colours] of a spool whose colour changes along the filament, else []."""
+    if "gradient" not in (d.get("line") or "").lower():
+        return []
+    try:
+        cs = d["colors"] if isinstance(d.get("colors"), list) else json.loads(d.get("colors") or "[]")
+    except ValueError:
+        return []
+    cs = [c for c in cs if re.fullmatch(r"#[0-9A-Fa-f]{6}", str(c))]
+    return [cs] if len(cs) > 1 else []
+
+
 def recolor(detail: list, fils: Optional[list] = None) -> list:
     """The colours a print really has, when another slot was chosen than in the slicer: [[filament id, colour of the
     print file, colour of the spool]] for all its filaments, or [] when nothing differs (or it cannot be told).
     detail: rows of _named. fils: the plate's filaments in the print file, for prints recorded before the rows
-    kept them; several filaments are then told apart by their amounts, only when there is no doubt."""
+    kept them; several filaments are then told apart by their amounts, only when there is no doubt.
+    A gradient spool ("PLA Basic Gradient") adds its colours as a fourth value, for the 3D view."""
     from . import archive
     rows = sorted((d for d in detail if (d.get("grams") or 0) > 0 and d.get("hex")), key=lambda d: -d["grams"])
     if not rows:
@@ -308,19 +424,19 @@ def recolor(detail: list, fils: Optional[list] = None) -> list:
     got: dict = {}
     for d in rows:                      # changed during the print: the spool with the larger part
         for fid, col in d.get("fils") or []:
-            got.setdefault(fid, [fid, col, d["hex"]])
+            got.setdefault(fid, [fid, col, d["hex"], *_gradient(d)])
     if not got:
         need = sorted((f for f in fils or [] if (f.get("grams") or 0) > 0), key=lambda f: -f["grams"])
         if len(need) == 1:
-            got = {need[0]["id"]: [need[0]["id"], need[0]["color"], rows[0]["hex"]]}
+            got = {need[0]["id"]: [need[0]["id"], need[0]["color"], rows[0]["hex"], *_gradient(rows[0])]}
         elif need and len(need) == len(rows):
             k = sum(d["grams"] for d in rows) / sum(f["grams"] for f in need)
             near = all(abs(d["grams"] - f["grams"] * k) <= max(0.3, f["grams"] * k * 0.04) for d, f in zip(rows, need))
             apart = all(a["grams"] - b["grams"] > max(0.6, a["grams"] * 0.1) for a, b in zip(need, need[1:]))
             if near and apart:
-                got = {f["id"]: [f["id"], f["color"], d["hex"]] for d, f in zip(rows, need)}
+                got = {f["id"]: [f["id"], f["color"], d["hex"], *_gradient(d)] for d, f in zip(rows, need)}
     out = [x for x in got.values() if re.fullmatch(r"#[0-9A-Fa-f]{6}", x[1] or "") and re.fullmatch(r"#[0-9A-Fa-f]{6}", x[2] or "")]
-    return out if any(archive.de00(x[1], x[2]) > 2 for x in out) else []
+    return out if any(len(x) > 3 or archive.de00(x[1], x[2]) > 2 for x in out) else []
 
 
 def _recolored(row: dict, detail: list) -> dict:
@@ -358,6 +474,14 @@ def prints_of(conn: sqlite3.Connection, month: str, printer: str = "", frm: str 
     return [_print(conn, r) for r in conn.execute("SELECT * FROM prints WHERE substr(ts, 1, 7) = ?" + w + " ORDER BY ts DESC, id DESC", (month, *a)).fetchall()]
 
 
+def cut_of(r) -> list:
+    """The numbers of the objects skipped in a recorded print, [] when not known (only how many)."""
+    try:
+        return sorted(int(x) for x in json.loads(r["cut"] or "{}"))
+    except (TypeError, ValueError):
+        return []
+
+
 def _print(conn: sqlite3.Connection, r) -> dict:
     """A recorded print as the lists and its card show it."""
     p = {k: r[k] for k in ("id", "ts", "name", "state", "grams", "cost", "project", "note", "printer", "skipped", "kwh", "power_cost")}
@@ -365,39 +489,58 @@ def _print(conn: sqlite3.Connection, r) -> dict:
         p["detail"] = _named(conn, json.loads(r["detail"] or "[]"))
     except ValueError:
         p["detail"] = []
-    p["thumb"] = thumb_file(dict(r)) is not None      # STA-10: the plate picture, like the list of recent prints
+    p["cut"] = cut_of(r)
     p.update(_archived(dict(r)))
+    p["thumb"] = _pictured(dict(r), p)      # STA-10: the plate picture, like the list of recent prints
     p.update(_recolored(dict(r), p["detail"]))
     return p
 
 
-def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str = "", pid: int = 0, offset: int = 0, limit: int = 60) -> dict:
+def _whole(text) -> str:
+    """In small letters, for the search. The name of a file from a Mac can hold its "ü" in two parts, typed it is one."""
+    return unicodedata.normalize("NFC", str(text or "")).lower()
+
+
+def history(conn: sqlite3.Connection, printer: str = "", q: str = "", sha: str = "", pid: int = 0, offset: int = 0, limit: int = 60,
+            star: bool = False, tags: Optional[list] = None) -> dict:
     """The history (Jobs › Prints): recorded prints, newest first, in parts of limit, with the sums of all that match.
-    q: every word has to be in the name, project, printer or a filament; sha: the prints of one file; pid: one print."""
+    q: every word has to be in the name, project, printer, a tag or a filament, or q is a project in quotes: just its prints; sha: the prints of one file; pid: one
+    print; star, tags (ids): only those marked like that (marks.py)."""
+    from . import archive, marks
     w, a = _pf(printer)
     if sha:
         w, a = w + " AND archive = ?", (*a, sha)
     if pid:
         w, a = w + " AND id = ?", (*a, pid)
     rows = conn.execute("SELECT * FROM prints WHERE 1 = 1" + w + " ORDER BY ts DESC, id DESC", a).fetchall()
-    first, words = _first_printer(), str(q or "").lower().split()
+    mark, named = marks.every(conn), marks.tags(conn)
+    if star or tags:
+        rows = [r for r in rows if marks.fits(mark.get(marks.key_of(r)), star, tags or [])]
+    first, words = _first_printer(), _whole(q).split()
+    proj = str(q or "").strip()
+    if len(proj) > 2 and proj[0] == proj[-1] == '"' and any(r["project"] == proj[1:-1] for r in rows):    # Statistics > Projects leads here with exactly this project
+        rows, words = [r for r in rows if r["project"] == proj[1:-1]], []
     if words:
         text = {r["id"]: " ".join(str(r[k] or "") for k in ("brand", "line", "color_name", "name_en", "name_de")) for r in conn.execute(SPOOL_SELECT)}
 
+        tag = {t["id"]: t["name"] for t in named}
+
         def hit(r) -> bool:
             try:
-                fil = [text.get(d.get("spool_id"), "") for d in json.loads(r["detail"] or "[]")]
+                fil = [text.get(d.get("spool_id")) or " ".join(str(d.get(k) or "") for k in ("brand", "line", "color_name", "name_en", "name_de")) for d in json.loads(r["detail"] or "[]")]
             except (ValueError, AttributeError):
                 fil = []
-            t = " ".join([str(r["name"] or ""), str(r["project"] or ""), str(r["printer"] or first), *fil]).lower()
+            t = _whole(" ".join([str(r["name"] or ""), str(r["project"] or ""), str(r["printer"] or first), *fil,
+                          *(tag.get(i, "") for i in (mark.get(marks.key_of(r)) or {"tags": []})["tags"])]))
             return all(x in t for x in words)
         rows = [r for r in rows if hit(r)]
     cost = [r["cost"] for r in rows if r["cost"] is not None]
-    out = [_print(conn, r) for r in rows[max(0, offset):max(0, offset) + max(1, min(limit, 500))]]
+    part = rows[max(0, offset):max(0, offset) + max(1, min(limit, 500))]
+    out = [{**_print(conn, r), "mark": marks.key_of(r), **(mark.get(marks.key_of(r)) or {"star": False, "tags": []})} for r in part]
     for p in out:
         p["printer"] = p["printer"] or first
     names = [r[0] for r in conn.execute("SELECT COALESCE(printer, ?) AS p FROM prints GROUP BY p ORDER BY p", (first,)) if r[0]]
-    return {"prints": out, "count": len(rows), "failed": sum(1 for r in rows if r["state"] == "failed"), "grams": round(sum(r["grams"] or 0 for r in rows), 1), "cost": round(sum(cost), 2) if cost else None,
+    return {"prints": out, "tags": named, "stars": any(m["star"] for m in mark.values()), "design": (archive.meta(sha) or {}).get("design") if sha else None, "count": len(rows), "failed": sum(1 for r in rows if r["state"] == "failed"), "grams": round(sum(r["grams"] or 0 for r in rows), 1), "cost": round(sum(cost), 2) if cost else None,
             "unpriced": sum(1 for r in rows if r["cost"] is None and (r["grams"] or 0) > 0), "printers": names,
             "projects": [r[0] for r in conn.execute("SELECT project FROM prints WHERE project IS NOT NULL GROUP BY project ORDER BY MAX(ts) DESC")],
             "trash": conn.execute("SELECT COUNT(*) FROM prints_trash WHERE ts >= datetime('now', 'localtime', ?)", (TRASH_DAYS,)).fetchone()[0]}
@@ -443,9 +586,9 @@ def price_history(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999") 
 
 
 def projects(conn: sqlite3.Connection, lo: str = "0000", hi: str = "9999", printer: str = "") -> list:
-    """All projects with their prints counted together, newest first. cost is None if a print has no cost."""
+    """All projects with their prints counted together, newest first. cost: of the prints with a price, unpriced: how many have none (the sum is a minimum then)."""
     w, a = _pf(printer)
-    return [{"name": r["project"], "count": r["n"], "grams": round(r["g"] or 0), "cost": round(r["c"], 2) if r["c"] is not None and not r["unknown"] else None,
+    return [{"name": r["project"], "count": r["n"], "grams": round(r["g"] or 0), "cost": round(r["c"], 2) if r["c"] is not None else None, "unpriced": r["unknown"],
              "kwh": round(r["kwh"], 3) if r["kwh"] else None, "power": round(r["pw"], 2) if r["pw"] else None, "first": r["first"], "last": r["last"]}
             for r in conn.execute("SELECT project, COUNT(*) AS n, SUM(grams) AS g, SUM(cost) AS c, SUM(kwh) AS kwh, SUM(power_cost) AS pw, "
                                   "SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unknown, MIN(ts) AS first, MAX(ts) AS last "
@@ -557,15 +700,34 @@ def save_thumb(task: str, name: str, big: Optional[bytes], small: Optional[bytes
         THUMBS.mkdir(parents=True, exist_ok=True)
         task = _tasked(task)
         for key in {_tkey("t", task) if task else "", _tkey("n", name) if name else "", "p-%d" % print_id if print_id else ""} - {""}:
-            (THUMBS / f"{key}.png").write_bytes(big)
+            jsonfile.write(THUMBS / f"{key}.png", big)
             if small:
-                (THUMBS / f"{key}-s.png").write_bytes(small)
+                jsonfile.write(THUMBS / f"{key}-s.png", small)
             elif (THUMBS / f"{key}-s.png").exists():
                 (THUMBS / f"{key}-s.png").unlink()
         files = sorted(THUMBS.glob("*.png"), key=lambda p: p.stat().st_mtime)
         for p in files[:max(0, len(files) - THUMBS_MAX)]:
             p.unlink()
     except OSError:
+        pass
+
+
+def own_thumb(print_id: int, task: str) -> None:
+    """A recorded print from the SD card or the LAN ("local:…") gets a picture of its own: the next one of this name, another plate
+    or another file, has the same key. From its file in the print archive; without one the picture kept under the job."""
+    from . import archive, printerfiles
+    key = _tkey("t", task)
+    try:
+        with db.session() as conn:
+            r = conn.execute("SELECT archive, plate FROM prints WHERE id = ?", (print_id,)).fetchone()
+        f = archive.path(r["archive"]) if r and r["archive"] else None
+        if f:       # the job may be that of two printers at once, each with a file of its own
+            with zipfile.ZipFile(f) as z:
+                return save_thumb("", "", *printerfiles.plate_pngs(z, r["plate"]), print_id=print_id)
+        for end in ("-s.png", ".png"):
+            if (THUMBS / f"{key}{end}").exists():
+                os.replace(THUMBS / f"{key}{end}", THUMBS / f"p-{print_id}{end}")
+    except (OSError, ValueError, zipfile.BadZipFile, sqlite3.Error):        # a picture is never worth holding up the watcher
         pass
 
 
@@ -576,6 +738,11 @@ def print_ids(conn: sqlite3.Connection) -> tuple:
     ids = {r["id"]: _tasked(r.get("task")) or r.get("ts") for r in rows}
     seq = conn.execute("SELECT seq FROM sqlite_sequence WHERE name = 'prints'").fetchone()
     return ids, max([seq[0] if seq else 0, *ids])
+
+
+def top_thumb() -> int:
+    """The highest id of a print with a picture (p-<id>.png)."""
+    return max((int(m[1]) for f in THUMBS.glob("p-*.png") if (m := re.match(r"p-(\d+)", f.name))), default=0)
 
 
 def drop_thumbs(before: dict, after: dict) -> None:
@@ -589,9 +756,11 @@ def drop_thumbs(before: dict, after: dict) -> None:
 
 def thumb_file(row: dict, small: bool = True):
     """The picture of a recorded print (row: task, name, file), the small one if there is one; None if there is none."""
+    from . import bambu
     task = _tasked(row.get("task"))
+    file = row.get("file") or ""
     for key in ("p-%d" % row["id"] if row.get("id") else "", _tkey("t", task) if task else "",
-                _tkey("n", row.get("file") or "") if row.get("file") else ""):
+                _tkey("n", file) if file else "", _tkey("n", bambu._bare(file)) if file else ""):
         if not key:
             continue
         for p in ((THUMBS / f"{key}-s.png", THUMBS / f"{key}.png") if small else (THUMBS / f"{key}.png",)):
@@ -605,6 +774,24 @@ def _archived(row: dict) -> dict:
     from . import archive
     sha = row.get("archive")
     return {"archive": sha if sha and archive.path(sha) else None, "plate": row.get("plate")}
+
+
+def _pictured(row: dict, p: dict) -> bool:
+    """Is there a picture of this print? p: with _archived(). Those of old prints made room (THUMBS_MAX), their print file
+    still has it (api/prints.print_thumb)."""
+    return thumb_file(row) is not None or bool(p["archive"] and p["plate"]) and _in_file(p["archive"], p["plate"])
+
+
+@functools.lru_cache(2000)
+def _in_file(sha: str, plate: int) -> bool:
+    """Has this archived print file (always the same under its id) a picture of the plate?"""
+    from . import archive
+    try:
+        with zipfile.ZipFile(archive.path(sha)) as z:
+            names = set(z.namelist())       # as printerfiles.plate_pngs: a plate of this file does not show the picture of another
+            return f"Metadata/plate_{plate}.png" in names or "Metadata/plate_1.png" in names and f"Metadata/plate_{plate}.gcode" not in names
+    except (OSError, ValueError, TypeError, AttributeError, EOFError, zipfile.BadZipFile):
+        return False
 
 
 def _months(n: int = 12) -> list:
@@ -665,14 +852,20 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     """Data for the statistics tab: stock (now), and for the chosen time range (#86; default the last 12 months)
     usage/cost/spending per month, recent prints and totals. printer: usage, cost and prints of that printer only
     (stock and spending belong to no printer; this_month and prints_all of the overview are always of all)."""
-    from . import energy
-    energy.fill(conn)
+    from . import amsdry, energy
+    try:
+        energy.fill(conn)
+        fill_costs(conn)
+        conn.commit()       # from here on it only reads: adding everything up takes a while, nobody has to wait for it to write
+    except sqlite3.OperationalError as e:
+        if not db.cannot_write(e):
+            raise
+        conn.rollback()     # no room: the costs are filled in another time, the page shows what there is
     w, a = _pf(printer)
     custom = bool(_day(frm) or _day(to))
     frm, to = period(frm, to)
     # prints.ts is "YYYY-MM-DD HH:MM:SS". STA-4: the default range is the 12 months of the bars, for the lists and totals too
     lo, hi = frm or ("0000-00-00" if custom else _months()[0] + "-01"), to + " 99"
-    fill_costs(conn)
     spools = [dict(r) for r in conn.execute(SPOOL_SELECT)]
     active = [s for s in spools if s["status"] != "empty"]
     by_mat: dict = {}
@@ -694,10 +887,11 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     # weighing, corrections and values reported when a spool is loaded would count as printed filament.
     # Months before PixxelSpool was used (no print recorded, no spool received yet) are left out, so a new
     # installation does not show a year of empty bars.
-    first = [str(r[0])[:7] for r in conn.execute("SELECT MIN(ts) FROM prints UNION ALL SELECT MIN(received_at) FROM spools") if r[0]]
+    first = [str(r[0])[:7] for r in conn.execute("SELECT MIN(ts) FROM prints UNION ALL SELECT MIN(received_at) FROM spools UNION ALL SELECT MIN(ts) FROM dryings") if r[0]]
     start = min(first) if first else date.today().strftime("%Y-%m")
     span = _month_span(max(start, frm[:7]) if frm else start, to[:7]) if custom else [m for m in _months() if m >= start]
     months = {m: {"month": m, "grams": 0.0, "cost": 0.0, "spent": 0.0, "prints": 0, "unpriced": 0, "kwh": 0.0, "power": 0.0} for m in span}
+    dry = amsdry.overview(conn, lo, hi, w, a)       # drying in the AMS: electricity of its own
     # STA-7: unpriced = prints with filament but without a cost (a spool without a price): the cost is more than shown
     for r in conn.execute("SELECT substr(ts, 1, 7) AS m, COALESCE(SUM(grams), 0) AS g, COALESCE(SUM(cost), 0) AS c, "
                           "SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS u, COALESCE(SUM(kwh), 0) AS kwh, COALESCE(SUM(power_cost), 0) AS pw FROM prints WHERE ts >= ? AND ts <= ?" + w + " GROUP BY m", (lo, hi, *a)):
@@ -707,6 +901,9 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
             months[r["m"]]["unpriced"] += r["u"] or 0
             months[r["m"]]["kwh"] += r["kwh"]
             months[r["m"]]["power"] += r["pw"]
+    for k, v in dry.pop("months").items():
+        if k in months:
+            months[k].update(dry_kwh=round(v["kwh"], 3), dry_power=round(v["power"], 2), dryings=v["count"])
     # Spending: spool prices by month received
     for s in spools:
         d = str(s.get("received_at") or "")
@@ -726,9 +923,10 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
             p["detail"] = _named(conn, json.loads(p["detail"] or "[]"))
         except ValueError:
             p["detail"] = []
-        p["thumb"] = thumb_file(p) is not None
+        row = dict(p)
         p.update(_recolored(p, p["detail"]))
         p.update(_archived(p))
+        p["thumb"] = _pictured(row, p)
         prints.append(p)
     tot = conn.execute("SELECT COUNT(*) AS n, COALESCE(SUM(grams), 0) AS g, SUM(cost) AS c, "
                        "SUM(CASE WHEN state = 'finish' THEN 1 ELSE 0 END) AS ok, SUM(kwh) AS kwh, SUM(power_cost) AS pw, COUNT(kwh) AS nk FROM prints WHERE ts >= ? AND ts <= ?" + w, (lo, hi, *a)).fetchone()
@@ -751,7 +949,9 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
     # overview: the colors in stock (one entry per spool, the ring draws them by hue), how the spools stand, and how
     # long the stock lasts at the usage of the last 90 days (all printers)
     since90 = (datetime.now() - timedelta(days=90)).strftime("%Y-%m-%d")
-    used90 = conn.execute("SELECT COALESCE(SUM(grams), 0) FROM prints WHERE ts >= ?", (since90,)).fetchone()[0] or 0
+    first90 = conn.execute("SELECT MIN(ts) FROM prints").fetchone()[0]
+    span90 = max(14, min(90, (datetime.now() - datetime.fromisoformat(str(first90)[:19])).days)) if first90 else 90      # as insights.consumption
+    used90 = 90 / span90 * conn.execute("SELECT COALESCE(SUM(grams), 0) FROM prints WHERE ts >= ?", (since90,)).fetchone()[0]
     g6 = {r[0]: r[1] or 0 for r in conn.execute("SELECT substr(ts, 1, 7), SUM(grams) FROM prints WHERE ts >= ? GROUP BY 1", (_months(6)[0] + "-01",))}
     colors = [{"id": s["id"], "hex": s.get("hex"), "colors": s.get("colors"), "name_de": s.get("name_de"), "name_en": s.get("name_en"),
                "color_name": s.get("color_name"), "line": s.get("line"), "is_refill": s.get("is_refill"),
@@ -772,6 +972,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
         "prints_total": {"count": tot["n"], "ok": tot["ok"] or 0, "grams": round(tot["g"]), "cost": round(tot["c"], 2) if tot["c"] is not None else None,
                          # electricity: of the prints that were measured (energy.py), None when there is none
                          "kwh": round(tot["kwh"], 3) if tot["nk"] else None, "power": round(tot["pw"], 2) if tot["pw"] is not None else None, "measured": tot["nk"]},
+        "dry": dry, "dry_all": amsdry.total(conn),
         "used_month": round(used30),
         "projects": projects(conn, lo, hi, printer),
         "filaments": filaments(conn, lo, hi, printer),
@@ -782,7 +983,7 @@ def overview(conn: sqlite3.Connection, frm: str = "", to: str = "", printer: str
         "prints_all": dict(conn.execute("SELECT COUNT(*) AS count, SUM(cost) AS cost, SUM(kwh) AS kwh, SUM(power_cost) AS power, SUM(CASE WHEN cost IS NULL AND grams > 0 THEN 1 ELSE 0 END) AS unpriced FROM prints").fetchone()),
         "trash": conn.execute("SELECT COUNT(*) FROM prints_trash WHERE ts >= datetime('now', 'localtime', ?)", (TRASH_DAYS,)).fetchone()[0],
         # two printers: printers that printed anything (for the filter), the first one also for prints without a name
-        "printers": sorted({r[0] or first for r in conn.execute("SELECT DISTINCT printer FROM prints")} - {""}),
+        "printers": sorted({r[0] or first for r in conn.execute("SELECT printer FROM prints UNION SELECT printer FROM dryings")} - {""}),
         "printer": printer,
         "by_printer": sorted(({**b, "grams": round(b["grams"])} for b in by_printer.values()), key=lambda b: -b["grams"])
         if len(by_printer) > 1 else [],

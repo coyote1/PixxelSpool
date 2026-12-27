@@ -1,16 +1,20 @@
 """SQLite database: schema, migrations, connections, slot layout and the initial stock import."""
 from __future__ import annotations
 
+import errno
 import json
 import logging
+import os
 import re
+import shutil
 import sqlite3
 import threading
 from contextlib import contextmanager
+from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Iterator, Optional
 
-from . import host
+from . import host, jsonfile
 
 DATA_DIR = host.data_dir()          # repo/data on the Pi, %APPDATA%/PixxelSpool in the Windows app, ~/Library/Application Support/PixxelSpool on the Mac
 DB_NAME = "inventory.db"
@@ -23,14 +27,11 @@ DB_PATH = DATA_DIR / DB_NAME
 # (install.sh), options.json (Home Assistant), the update guard, the app's lock and window profile, a catalog put here.
 RESET_MARKER = DATA_DIR / "factory-reset.pending"
 RESET_FILES = ("inventory.db", "inventory.db-wal", "inventory.db-shm", "settings.json", "bambu.json",
-               "homeassistant.json", "auth.json", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json",
-               "settings.json.tmp", "settings.damaged.json", "batch.json",
-               # COD-1/OPT-1: a running stock check, the bulk inventory's undo list and their unfinished writes
-               "audit.json", "audit.tmp", "batch-undo.json", "batch.tmp")
-RESET_FILES += ("homeassistant.json.bak", "auth.tmp", "push.tmp", "offsite.tmp", "bambu.tmp", "homeassistant.tmp",
-                "wireless_readers.tmp", "job_names.json.tmp", "job_done.json.tmp",
-                "ha_links.json", "ha_links.tmp", "habuttons.json", "habuttons.tmp",      # pairing keys of Home Assistant
-                "sent-files.json", "sent-files.tmp")
+               "homeassistant.json", "auth.json", "auth.bak", "push.json", "offsite.json", "wireless_readers.json", "job_names.json", "job_done.json", "layer_notes.json", "printer_seen.json", "printer_ids.json", "printer_certs.json",
+               "settings.damaged.json", "inventory.damaged.db", "inventory.damaged.db-journal", "homeassistant.json.bak", "sent-files.json",
+               "ha_links.json", "habuttons.json", "taps.json",      # pairing keys of Home Assistant
+               # COD-1/OPT-1: a running stock check, the bulk inventory and its undo list
+               "audit.json", "batch.json", "batch-undo.json")
 # COD-1: the print archive (print files) and the plate pictures of prints (a new database gives out ids 1, 2, … again);
 # the owner's decision: the automatic backups and the printer pictures go too
 # and the shop invoices (name, address), the virtual printer (access code, key) and files uploaded for the check
@@ -39,12 +40,15 @@ RESET_GLOBS = ("hms-*.json", "restore-*.upload")       # caches: error texts of 
 
 
 def next_product(conn: sqlite3.Connection) -> int:
-    """The id for a new color: never one a deleted color had that an order, the shopping list or a minimum still names
-    (SQLite gives the highest id out again)."""
-    from . import settings
+    """The id for a new color: never one a deleted color had that an order, the shopping list, a minimum, a print or the
+    print queue still names (SQLite gives the highest id out again)."""
+    from . import printqueue, settings
     st = settings.load()
     used = [i.get("id") for o in st.get("orders") or [] if isinstance(o, dict) for i in o.get("items") or [] if isinstance(i, dict)]
     used += [e.get("id") for e in st.get("shop_list") or [] if isinstance(e, dict)] + list(st.get("min_stock") or {}) + list(st.get("used_up_hidden") or {})
+    used += [p for e in printqueue.rows(conn) for p in e["prefer"].values()]
+    for q in ("SELECT detail FROM prints WHERE detail LIKE '%product_id%'", "SELECT row FROM prints_trash WHERE row LIKE '%product_id%'"):
+        used += [x for r in conn.execute(q) for x in re.findall(r'product_id\\*": ?(\d+)', r[0])]      # (in the trash the quotes are escaped)
     return 1 + max([conn.execute("SELECT COALESCE(MAX(id), 0) FROM products").fetchone()[0]] + [int(x) for x in used if re.fullmatch(r"[0-9]{1,9}", str(x))])
 
 
@@ -53,9 +57,9 @@ def _factory_reset() -> None:
         return
     try:
         for name in RESET_FILES:
-            if (DATA_DIR / name).exists():
-                (DATA_DIR / name).unlink()
-        import shutil
+            # with what an interrupted write left (jsonfile.py; before 1.5 without the .json)
+            for f in (DATA_DIR / name, DATA_DIR / (name + ".tmp"), (DATA_DIR / name).with_suffix(".tmp")):
+                f.unlink(missing_ok=True)
         for name in RESET_DIRS:
             if (DATA_DIR / name).is_dir():
                 shutil.rmtree(DATA_DIR / name)
@@ -96,14 +100,14 @@ LINE_ORDER = [
 
 def cabinets() -> list:
     from . import settings
-    return settings.load()["cabinets"]
+    return settings.one("cabinets")
 
 
 def reserves() -> list:
     """#174/beta.18: the reserves (their reserve areas are overflow slots with the reserve's key); "cab" = the storage
     a reserve belongs to, "" = a place of its own."""
     from . import settings
-    return settings.load().get("reserves") or []
+    return settings.one("reserves") or []
 
 
 def cab_code(key: str) -> str:
@@ -323,7 +327,56 @@ CREATE TABLE IF NOT EXISTS energy (
     used REAL NOT NULL DEFAULT 0,
     at REAL NOT NULL
 );
--- which spools sat in the AMS slots during the running print (notices._seat), to go on after a restart
+-- how long the bed takes to cool down after a print (bedcool.py): without "secs" it is still warm
+CREATE TABLE IF NOT EXISTS cooldowns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    pid TEXT NOT NULL,
+    printer TEXT NOT NULL DEFAULT '',
+    name TEXT NOT NULL DEFAULT '',
+    task TEXT NOT NULL DEFAULT '',
+    at REAL NOT NULL,
+    start REAL,
+    secs REAL
+);
+-- dryings in an AMS (amsdry.py), the running ones without "ended": used, last, at as in "energy"; est: partly estimated,
+-- late: its start was not seen; clean_*: the part without a print, for what this AMS usually takes
+CREATE TABLE IF NOT EXISTS dryings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL,
+    ended TEXT,
+    start REAL NOT NULL,
+    seen REAL NOT NULL,
+    pid TEXT NOT NULL,
+    printer TEXT,
+    unit INTEGER NOT NULL,
+    ams TEXT NOT NULL,
+    temp REAL,
+    filament TEXT,
+    left_min REAL NOT NULL DEFAULT 0,
+    minutes INTEGER,
+    entity TEXT NOT NULL DEFAULT '',
+    last REAL,
+    used REAL NOT NULL DEFAULT 0,
+    at REAL NOT NULL,
+    printing INTEGER NOT NULL DEFAULT 0,
+    est INTEGER NOT NULL DEFAULT 0,
+    late INTEGER NOT NULL DEFAULT 0,
+    clean_kwh REAL NOT NULL DEFAULT 0,
+    clean_h REAL NOT NULL DEFAULT 0,
+    kwh REAL,
+    power_cost REAL,
+    spools TEXT NOT NULL DEFAULT '[]'
+);
+-- what a printer uses while it does nothing (amsdry.py), learned from its meter
+CREATE TABLE IF NOT EXISTS energy_idle (
+    printer TEXT PRIMARY KEY,
+    entity TEXT NOT NULL,
+    kwh REAL NOT NULL,
+    hours REAL NOT NULL,
+    last REAL NOT NULL,
+    at REAL NOT NULL
+);
+-- which spools sat in the AMS slots during the running print (watcher._seat), to go on after a restart
 CREATE TABLE IF NOT EXISTS seats (
     printer TEXT PRIMARY KEY,
     task TEXT NOT NULL,
@@ -345,6 +398,37 @@ CREATE TABLE IF NOT EXISTS prints_trash (
     ts TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
     row TEXT NOT NULL
 );
+-- star and tags of prints (marks.py). key: the print file (prints.archive), or "print:<id>" for a print without one
+CREATE TABLE IF NOT EXISTS print_tags (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE COLLATE NOCASE
+);
+CREATE TABLE IF NOT EXISTS print_marks (
+    key TEXT PRIMARY KEY,
+    star INTEGER NOT NULL DEFAULT 0,
+    tags TEXT NOT NULL DEFAULT '[]'
+);
+-- what a spool weighed with its empty spool, to the gram, and what was learned from it (learning.py): [[factor, grams]]
+CREATE TABLE IF NOT EXISTS weighings (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    ts TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    spool_id INTEGER NOT NULL,
+    g REAL NOT NULL,
+    src TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS weighings_spool ON weighings (spool_id, id);
+CREATE TABLE IF NOT EXISTS yields (
+    spool_id INTEGER PRIMARY KEY,
+    data TEXT NOT NULL
+);
+-- NFC stickers (stickers.py): product_id = the color it is the sample of, spool_id = the spool with a Bambu tag it is stuck
+-- on for phones (the sticker of a spool without a tag has neither: it is found by spools.tray_uid), url = the link for phones that is written on it
+CREATE TABLE IF NOT EXISTS stickers (
+    uid TEXT PRIMARY KEY,
+    product_id INTEGER,
+    url TEXT NOT NULL DEFAULT '',
+    spool_id INTEGER
+);
 -- print queue (printqueue.py): archived print files waiting for a printer, worked through by pos
 CREATE TABLE IF NOT EXISTS queue (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -355,7 +439,12 @@ CREATE TABLE IF NOT EXISTS queue (
     copies INTEGER NOT NULL DEFAULT 1,
     done INTEGER NOT NULL DEFAULT 0,
     prefer TEXT NOT NULL DEFAULT '{}',
-    added TEXT NOT NULL DEFAULT (datetime('now', 'localtime'))
+    added TEXT NOT NULL DEFAULT (datetime('now', 'localtime')),
+    start_at REAL,
+    clear TEXT,
+    dry_h INTEGER,
+    dry_st TEXT,
+    seen REAL
 );
 CREATE TABLE IF NOT EXISTS events (
     id INTEGER PRIMARY KEY,
@@ -372,6 +461,39 @@ def connect(path: Path | None = None) -> sqlite3.Connection:
     conn.row_factory = sqlite3.Row
     conn.execute("PRAGMA foreign_keys = ON")
     return conn
+
+
+FULL = "There is no disk space left. Please free some space on the device PixxelSpool runs on."
+LOCKED = "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder."
+
+
+def latest_day() -> date:
+    """The last day that counts as today. A server without a time zone (Docker, VPS) runs in UTC: at the user's home it can be
+    tomorrow already."""
+    now = datetime.now().astimezone()
+    return (now + timedelta(hours=14)).date() if now.utcoffset() == timedelta(0) else now.date()
+
+
+def disk_full(e: BaseException) -> bool:
+    """Did this go wrong because the disk is full? SQLite does not always say so."""
+    if isinstance(e, sqlite3.OperationalError):
+        if "disk is full" in str(e):
+            return True
+        try:
+            return any(w in str(e) for w in ("unable to open", "disk I/O")) and shutil.disk_usage(DATA_DIR).free < 1024 ** 2
+        except OSError:
+            return False
+    return isinstance(e, OSError) and e.errno in (errno.ENOSPC, getattr(errno, "EDQUOT", errno.ENOSPC))
+
+
+def cannot_write(e: BaseException) -> str:
+    """What to say when the folder with the data takes nothing: it is full, or it can only be read (""= something else)."""
+    if disk_full(e):
+        return FULL
+    if isinstance(e, sqlite3.OperationalError):
+        shut = "unable to open" in str(e) and any(p.exists() and not os.access(p, os.W_OK) for p in (DATA_DIR, DATA_DIR / "backups"))
+        return LOCKED if shut or "readonly database" in str(e) else ""
+    return LOCKED if isinstance(e, OSError) and e.errno in (errno.EROFS, errno.EACCES, errno.EPERM) and str(e.filename or "").startswith(str(DATA_DIR)) else ""
 
 
 _after: dict = {}      # id(connection of an open session) -> what to do once it is committed (after_commit)
@@ -472,9 +594,9 @@ def backup(reason: str, series: bool = True) -> Path:
     return target
 
 
-def copy_to(target: Path) -> None:
+def copy_to(target: Path, sound: bool = False) -> None:
     """A consistent copy of the database, the settings next to it. Under its name only when complete: a full disk
-    leaves no empty file that looks like a backup."""
+    leaves no empty file that looks like a backup. sound: nor when the database is damaged."""
     tmp = target.with_name(target.name + ".tmp")
     try:
         src, dst = connect(), sqlite3.connect(str(tmp))
@@ -482,10 +604,39 @@ def copy_to(target: Path) -> None:
             src.backup(dst)
         finally:
             dst.close(); src.close()
+        if sound and (why := damaged(tmp)):
+            raise ValueError(why)
         tmp.replace(target)
     finally:
         tmp.unlink(missing_ok=True)
     _keep_settings(target)
+
+
+DAMAGED = "The database in the backup is incomplete or damaged"
+
+
+def damaged(copy: Path) -> str:
+    """Why this copy of the database could not be restored, "" when it can: a damaged database is copied without an error."""
+    conn = sqlite3.connect(str(copy))
+    try:
+        return "" if conn.execute("PRAGMA integrity_check").fetchone()[0] == "ok" else DAMAGED
+    except sqlite3.DatabaseError:
+        return DAMAGED
+    finally:
+        conn.close()
+
+
+def put_aside(back: bool = False) -> None:
+    """A database too damaged to be copied or written over: the file is kept as inventory.damaged.db, so that init() begins a
+    new one. back: it returns to its place."""
+    aside = DB_PATH.with_name("inventory.damaged.db")
+    src, dst = (aside, DB_PATH) if back else (DB_PATH, aside)
+    for end in ("-journal", ""):        # what SQLite left beside it belongs to it, not to the new one
+        a, b = src.with_name(src.name + end), dst.with_name(dst.name + end)
+        if a.exists():
+            os.replace(a, b)
+        elif end:
+            b.unlink(missing_ok=True)
 
 
 def _keep_settings(target: Path) -> None:
@@ -493,19 +644,19 @@ def _keep_settings(target: Path) -> None:
     try:
         f = DATA_DIR / "settings.json"
         if f.exists():
-            target.with_name(target.stem + "-settings.json").write_bytes(f.read_bytes())
+            jsonfile.write(target.with_name(target.stem + "-settings.json"), f.read_bytes())
     except OSError as e:
         logging.getLogger("db").warning("Settings not saved with the backup: %s", e)
 
 
-def before_version(version: str) -> None:
+def before_version(version: str) -> str:
     """The first start of another version on this data: keep a copy of database and settings as the old version left them.
     The updater on the Raspberry Pi makes its own copy of the database just before; Docker, Windows, Mac and Home Assistant
-    have none. Never stops the start."""
+    have none. Never stops the start. Returns why there is no copy, "" when all is well."""
     from datetime import datetime, timedelta
     from . import settings
     if not DB_PATH.exists() or settings.load().get("app_version") == version:
-        return
+        return ""
     try:
         reason = f"before-update-{version}"
         fresh = next((p for ts, p in _event_backups(DATA_DIR / "backups")
@@ -516,6 +667,8 @@ def before_version(version: str) -> None:
             _keep_settings(fresh)
     except Exception as e:
         logging.getLogger("db").warning("No backup before the update: %s", e)
+        return cannot_write(e) or str(e)[:200]
+    return ""
 
 
 def for_older_version(version: tuple) -> None:
@@ -523,13 +676,13 @@ def for_older_version(version: tuple) -> None:
     not start any more. The further ones go to the reserve (without one: no slot); boxes become levels."""
     if tuple(version[:2]) >= (1, 2):
         return
-    from . import logic, settings
+    from . import logic, reserves, settings
     with session() as conn:
         for r in conn.execute("SELECT s.id, l.name FROM spools s JOIN products p ON p.id = s.product_id JOIN lines l ON l.id = p.line_id "
                               "WHERE s.in_cabinet = 1 AND EXISTS (SELECT 1 FROM spools o WHERE o.in_cabinet = 1 AND o.product_id = s.product_id "
                               "AND o.id < s.id)").fetchall():
             try:
-                slot = logic.reserve_for(conn, r["name"])
+                slot = reserves.reserve_for(conn, r["name"])
             except logic.InventoryError:
                 slot = None
             conn.execute("UPDATE spools SET in_cabinet = 0, slot_id = ? WHERE id = ?", (slot, r["id"]))
@@ -694,10 +847,12 @@ def apply_layout(conn: sqlite3.Connection, cabs: list, res: Optional[list] = Non
             blockers.append({"spool_id": r["id"], "slot": r["slot_id"], "what": f"{r['line']} {r['color_name']}"})
     if blockers:
         return {"ok": False, "blockers": blockers}
+    prev_slot = "instr(ams_prev, '@') > 0 AND substr(ams_prev, instr(ams_prev, '@') + 1) = ?"      # "stored@S-1-2", see amsmatch.unbind_back
     # removed slots go first: with a gap the slots behind it take over their codes
     for sid in gone:
         conn.execute("UPDATE spools SET slot_id = NULL WHERE slot_id = ?", (sid,))
         conn.execute("UPDATE spools SET ams_from = NULL WHERE ams_from = ?", (sid,))     # its slot is gone
+        conn.execute(f"UPDATE spools SET ams_prev = substr(ams_prev, 1, instr(ams_prev, '@') - 1) WHERE {prev_slot}", (sid,))
         conn.execute("DELETE FROM slots WHERE id = ?", (sid,))
     rename = {have[t]: nid for t, nid in want.items() if t in have and have[t] != nid}
     locked = {tuple(r) for r in conn.execute("SELECT cabinet, row, pos FROM slot_locks")}
@@ -708,6 +863,7 @@ def apply_layout(conn: sqlite3.Connection, cabs: list, res: Optional[list] = Non
             conn.execute("INSERT INTO slots VALUES (?, ?, ?, ?, ?)", (new, row[0], row[1], row[2], row[3]))
             conn.execute("UPDATE spools SET slot_id = ? WHERE slot_id = ?", (new, old))
             conn.execute("UPDATE spools SET ams_from = ? WHERE ams_from = ?", (new, old))   # the slot a spool in the AMS left
+            conn.execute(f"UPDATE spools SET ams_prev = substr(ams_prev, 1, instr(ams_prev, '@')) || ? WHERE {prev_slot}", (new, old))
             conn.execute("DELETE FROM slots WHERE id = ?", (old,))
     # a new code is no move: a slot unlocked by hand stays unlocked (the trigger lock_move fires on the new slot_id)
     for r in conn.execute("SELECT cabinet, row, pos FROM slot_locks").fetchall():
@@ -769,12 +925,14 @@ def init(path: Path | None = None) -> None:
         conn.executescript(SCHEMA)
         before = {r["name"] for r in conn.execute("PRAGMA table_info(spools)")}
         _migrate(conn)          # first: renaming slots below writes columns an old database does not have yet
+        from . import printqueue
+        printqueue.ensure(conn)
         migrate_reserves(conn)
         _ensure_slots(conn)
         if "ams_from" not in before:       # alpha.3: until now "ams_frees" missed the spools that were in the AMS when it was switched on
-            from . import logic, settings
+            from . import settings, shelves
             if settings.load().get("ams_frees"):
-                logic.ams_frees_switched(conn, True)
+                shelves.ams_frees_switched(conn, True)
         if CATALOG_JSON.exists():
             sync_catalog(conn, CATALOG_JSON)
 
@@ -818,8 +976,28 @@ def _ensure_slots(conn: sqlite3.Connection) -> None:
                 conn.execute("INSERT OR IGNORE INTO slots VALUES (?, ?, ?, ?, ?)", (nid, *t))
 
 
+# notices keep their English text and are translated in the page: texts that were put differently up to 1.4.1. An old
+# entry in the bell would show in English otherwise
+NOTICE_TEXTS = {
+    "Filament running low: {0} ({1}) – spare is at {2}": "Filament running low: {0} ({1}). Spare is at {2}.",
+    "Not enough filament: {0} ({1}) – spare is at {2}": "Not enough filament: {0} ({1}). Spare is at {2}.",
+    "Next in the queue: {0} – clear the build plate, then start it": "Next in the queue: {0}. Clear the build plate, then start it.",
+    "Next in the queue on {1}: {0} – clear the build plate, then start it": "Next in the queue on {1}: {0}. Clear the build plate, then start it.",
+    "Printer error {0} – please check the printer": "Printer error {0}. Please check the printer.",
+    "Printer error {0} ({1}) – please check the printer": "Printer error {0} ({1}). Please check the printer.",
+    "Printer reports {0} error(s) – please check the printer": "Printer reports {0} error(s). Please check the printer.",
+    "Received from the slicer: {0} – it is in the print queue": "Received from the slicer: {0}. It is in the print queue.",
+    "{3}: humidity {0} % (limit {1} %) – check the desiccant": "{3}: humidity {0} % (limit {1} %). Check the desiccant.",
+    "{2}, {3}: humidity {0} % (limit {1} %) – check the desiccant": "{2}, {3}: humidity {0} % (limit {1} %). Check the desiccant.",
+}
+
+
 def _migrate(conn: sqlite3.Connection) -> None:
     """Add columns introduced in later versions (existing data is kept)."""
+    conn.executemany("UPDATE notices SET title = ? WHERE title = ?", [(new, old) for old, new in NOTICE_TEXTS.items()])
+    for t in ("seats", "energy"):       # the print that runs during the update: its id goes without the file's ending (bambu._bare)
+        for end in (".gcode.3mf", ".3mf"):
+            conn.execute(f"UPDATE {t} SET task = substr(task, 1, length(task) - ?) WHERE task LIKE 'local:%:_%' || ?", (len(end), end))
     cols = {r["name"] for r in conn.execute("PRAGMA table_info(products)")}
     for name, typ in [("name_en", "TEXT"), ("name_de", "TEXT"), ("variant_id", "TEXT"),
                       ("material_id", "TEXT"), ("colors", "TEXT"), ("kind", "TEXT"),
@@ -832,7 +1010,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
     if "sku" not in cols:
         conn.execute("ALTER TABLE products ADD COLUMN sku TEXT")
     conn.execute("CREATE UNIQUE INDEX IF NOT EXISTS product_variant ON products(variant_id)")
-    # storages with several spools of one color: "one slot per color" is a rule of the storage now (logic.color_blocks)
+    # storages with several spools of one color: "one slot per color" is a rule of the storage now (shelves.color_blocks)
     conn.execute("DROP INDEX IF EXISTS one_per_product")
     # lines: other brands (brand set), weights, price, drying, shop link
     lcols = {r["name"] for r in conn.execute("PRAGMA table_info(lines)")}
@@ -868,7 +1046,7 @@ def _migrate(conn: sqlite3.Connection) -> None:
                       ("ams_from", "TEXT"),          # the slot it gave free in the AMS (option "ams_frees"), for switching the option off
                       ("counted_since", "TEXT"),      # in an AMS that can't measure (AMS lite) since then: prints are counted off here
                       ("weighed", "INTEGER NOT NULL DEFAULT 0"),  # its weight counts, not the AMS: prints are counted off it
-                      ("ran_out", "TEXT"),            # the printer reported that it ran out during a print (notices._ran_out)
+                      ("ran_out", "TEXT"),            # the printer reported that it ran out during a print (watcher._ran_out)
                       ("ran_g", "REAL"),              # printed from it until then, by the print files (stats.learn)
                       ("weighed_off", "REAL")):       # how far the AMS was off then (points), to notice prints nobody counted
         if name not in scols:
@@ -877,6 +1055,8 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE spools ADD COLUMN not_ordered INTEGER NOT NULL DEFAULT 0")
     if "price_own" not in scols:         # the price was typed in by hand (not the one from the order)
         conn.execute("ALTER TABLE spools ADD COLUMN price_own INTEGER NOT NULL DEFAULT 0")
+    if "k_profile" not in scols:         # 1.4.1: its flow dynamics profile on the printer, JSON (kvalues.py)
+        conn.execute("ALTER TABLE spools ADD COLUMN k_profile TEXT")
     if "bought_refill" not in scols:     # beta.2: bought as a refill (stays when the refill later sits on a spool), for prices
         conn.execute("ALTER TABLE spools ADD COLUMN bought_refill INTEGER NOT NULL DEFAULT 0")
         conn.execute("UPDATE spools SET bought_refill = is_refill")
@@ -896,13 +1076,27 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute("ALTER TABLE prints ADD COLUMN plate INTEGER")
     if "skipped" not in pcols:          # objects skipped on the printer during the print (its amounts are too high then)
         conn.execute("ALTER TABLE prints ADD COLUMN skipped INTEGER")
+    if "cut" not in pcols:              # which ones (watcher.cut): {number in the print file: the layer it was at}
+        conn.execute("ALTER TABLE prints ADD COLUMN cut TEXT")
     if "kwh" not in pcols:              # electricity from the printer's plug (energy.py), with the price of that day
         conn.execute("ALTER TABLE prints ADD COLUMN kwh REAL")
         conn.execute("ALTER TABLE prints ADD COLUMN power_cost REAL")
-    if "log" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # when the running print reached which progress (notices.look)
+    if "log" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # when the running print reached which progress (watcher.look)
         conn.execute("ALTER TABLE seats ADD COLUMN log TEXT")
+    if "name" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:     # of the print, for a notice when its end was not seen (watcher._lost)
+        conn.execute("ALTER TABLE seats ADD COLUMN name TEXT")
+    if "cut" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:      # its skipped objects and from which layer on (watcher.cut)
+        conn.execute("ALTER TABLE seats ADD COLUMN cut TEXT")
+    if "slots" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:    # which slots it prints from: some printers say it only at the start (bambu.kept_print)
+        conn.execute("ALTER TABLE seats ADD COLUMN slots TEXT")
+    if "plate" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:    # which plate of its file: the A1 does not say it (bambu.kept_print)
+        conn.execute("ALTER TABLE seats ADD COLUMN plate INTEGER")
+    if "file" not in {r["name"] for r in conn.execute("PRAGMA table_info(seats)")}:     # where the file PixxelSpool sent for it lies on the printer (bambu.kept_print)
+        conn.execute("ALTER TABLE seats ADD COLUMN file TEXT")
     if "days" not in {r["name"] for r in conn.execute("PRAGMA table_info(printer_msgs)")}:
         conn.execute("ALTER TABLE printer_msgs ADD COLUMN days TEXT NOT NULL DEFAULT ''")
+    if "spool_id" not in {r["name"] for r in conn.execute("PRAGMA table_info(stickers)")}:
+        conn.execute("ALTER TABLE stickers ADD COLUMN spool_id INTEGER")
     _prints_autoincrement(conn)
     # spools scanned before: received = day of the first scan
     conn.execute("UPDATE spools SET received_at = date(updated_at) "
@@ -927,7 +1121,19 @@ def _migrate(conn: sqlite3.Connection) -> None:
         conn.execute(f"CREATE TRIGGER IF NOT EXISTS {name} {ev} ON spools WHEN NEW.in_cabinet = 1 AND NEW.slot_id IS NOT NULL "
                      "BEGIN DELETE FROM slot_keep WHERE EXISTS (SELECT 1 FROM slots s WHERE s.id = NEW.slot_id AND s.kind = 'cabinet' "
                      "AND s.cabinet = slot_keep.cabinet AND s.row = slot_keep.row AND s.pos = slot_keep.pos); END")
+    # a deleted spool takes its messages along: its number goes to a new spool, which would never be told to run low,
+    # and the bell would open that one
+    conn.execute("CREATE TRIGGER IF NOT EXISTS spool_gone AFTER DELETE ON spools "
+                 "BEGIN DELETE FROM notices WHERE key = 'low:' || OLD.id OR key LIKE 'dry:' || OLD.id || ':%'; "
+                 "UPDATE notices SET link = '' WHERE link = 'spool:' || OLD.id; END")
+    # and what is kept about it: the version before 1.5 (somebody went back for a while) does not know these tables
+    conn.execute("CREATE TRIGGER IF NOT EXISTS spool_forgotten AFTER DELETE ON spools BEGIN DELETE FROM weighings WHERE spool_id = OLD.id; "
+                 "DELETE FROM yields WHERE spool_id = OLD.id; DELETE FROM stickers WHERE spool_id = OLD.id; END")
+    conn.execute("DELETE FROM notices WHERE key LIKE 'low:%' AND CAST(substr(key, 5) AS INTEGER) NOT IN (SELECT id FROM spools)")
     conn.execute("CREATE INDEX IF NOT EXISTS usage_spool ON usage(spool_id, id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS spools_product ON spools(product_id)")
+    conn.execute("CREATE INDEX IF NOT EXISTS usage_spool_ts ON usage(spool_id, ts)")
+    conn.execute("CREATE INDEX IF NOT EXISTS prints_ts ON prints(ts)")
     conn.execute("CREATE INDEX IF NOT EXISTS events_spool ON events(spool_id, id)")
     # alpha.92: a spool assigned by hand to an AMS slot loses that assignment whenever it leaves the AMS, however it happens
     conn.execute("CREATE TRIGGER IF NOT EXISTS ams_unbound AFTER UPDATE OF ams_slot ON spools "

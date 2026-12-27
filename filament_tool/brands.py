@@ -24,7 +24,7 @@ def _int(v, lo: int, hi: int) -> Optional[int]:
     if v in (None, ""):
         return None
     try:
-        n = int(float(plain_number(v)) + 0.5)
+        n = int(float(plain_number(v) if isinstance(v, str) else v) + 0.5)
     except (TypeError, ValueError, OverflowError):
         raise InventoryError("Please enter a number")
     if not lo <= n <= hi:
@@ -34,6 +34,9 @@ def _int(v, lo: int, hi: int) -> Optional[int]:
 
 def plain_number(s: str) -> str:
     """An amount as typed in any way ("1.234,50", "1,234.50", "1 234,50", "19,99"): with a point and no separators."""
+    own = str(settings.load().get("currency") or "").strip()      # any currency can be chosen: "12,50 zł", "kr. 120"
+    if own:
+        s = re.sub(re.escape(own) + (r"\.?" if own.isalpha() else ""), "", str(s), flags=re.I)
     s = re.sub(r"[\s\u00a0\u202f'’€$£]|CHF|EUR|USD|GBP", "", str(s), flags=re.I)
     if "," in s and "." in s:
         dec = "," if s.rfind(",") > s.rfind(".") else "."
@@ -50,14 +53,14 @@ def _price(v) -> Optional[float]:
         n = round(float(plain_number(v) if isinstance(v, str) else v), 2)
     except ValueError:
         raise InventoryError("Please enter a price like 19.99")
-    if not 0 <= n <= 10000:     # (also not a number)
+    if not 0 <= n <= settings.most(10000):     # (also not a number)
         raise InventoryError("Value out of range")
     return n
 
 
 def _look_val(v) -> Optional[str]:
     """The look of an other-brand line or color: one of the tidy-up looks, "plain" (none), or None (from the name / the line)."""
-    from .logic import TIDY_GROUPS
+    from .tidying import TIDY_GROUPS
     return v if v in TIDY_GROUPS or v == "plain" else None
 
 
@@ -80,15 +83,21 @@ def custom_lines(conn: sqlite3.Connection) -> list:
 
 
 def save_line(conn: sqlite3.Connection, data: dict) -> dict:
-    """Create or update a custom line (data["id"] set = update). Returns the saved row."""
+    """Create or update a custom line (data["id"] set = update: what is not sent stays; brand, material and extra make the
+    name, so they come together). Returns the saved row."""
+    lid = data.get("id")
+    old = conn.execute("SELECT * FROM lines WHERE id = ? AND brand IS NOT NULL", (lid,)).fetchone() if lid else None
+    if lid and not old:
+        raise InventoryError("Line not found")
+    named = not old or any(k in data for k in ("brand", "material", "extra"))
     brand = _text(data.get("brand"), 30)
     mat = _text(data.get("material"), 12)
     extra = _text(data.get("extra"), 30)
-    if not brand:
+    if named and not brand:
         raise InventoryError("Please enter the brand")
     if brand.lower().startswith("bambu"):
         raise InventoryError("Bambu Lab lines are already in the catalog")
-    if mat not in MATERIALS:
+    if named and mat not in MATERIALS:
         raise InventoryError("Please choose a material")
     name = " ".join(x for x in (brand, mat, extra) if x)
     vals = {
@@ -98,15 +107,15 @@ def save_line(conn: sqlite3.Connection, data: dict) -> dict:
         "dry_hours": _int(data.get("dry_hours"), 1, 48), "shop_url": _text(data.get("shop_url"), 300) or None,
         "look": _look_val(data.get("look")), "count_empty": 1 if data.get("count_empty") else 0,
     }
+    if old:
+        vals.update({k: old[k] for k in vals if (not named if k in ("brand", "name") else k not in data)})
+        name = vals["name"]
     if vals["shop_url"] and not re.match(r"^https?://", vals["shop_url"]):
         raise InventoryError("Shop link must start with http:// or https://")
-    lid = data.get("id")
     clash = conn.execute("SELECT id FROM lines WHERE name = ? AND id IS NOT ?", (name, lid)).fetchone()
     if clash:
         raise InventoryError("This line already exists")
     if lid:
-        if not conn.execute("SELECT 1 FROM lines WHERE id = ? AND brand IS NOT NULL", (lid,)).fetchone():
-            raise InventoryError("Line not found")
         conn.execute("UPDATE lines SET brand=:brand, name=:name, spool_g=:spool_g, net_g=:net_g, price=:price, "
                      "dry_temp=:dry_temp, dry_hours=:dry_hours, shop_url=:shop_url, look=:look, count_empty=:count_empty WHERE id=:id", {**vals, "id": lid})
     else:
@@ -124,6 +133,7 @@ def delete_line(conn: sqlite3.Connection, line_id: int) -> None:
                     (line_id,)).fetchone():
         raise InventoryError("There are still spools of this line")
     conn.execute("DELETE FROM tag_map WHERE product_id IN (SELECT id FROM products WHERE line_id = ?)", (line_id,))
+    conn.execute("DELETE FROM stickers WHERE product_id IN (SELECT id FROM products WHERE line_id = ?)", (line_id,))
     conn.execute("DELETE FROM products WHERE line_id = ?", (line_id,))
     conn.execute("DELETE FROM lines WHERE id = ?", (line_id,))
 
@@ -191,6 +201,7 @@ def delete_color(conn: sqlite3.Connection, product_id: int) -> None:
     if conn.execute("SELECT 1 FROM spools WHERE product_id = ?", (product_id,)).fetchone():
         raise InventoryError("There are still spools of this color")
     conn.execute("DELETE FROM tag_map WHERE product_id = ?", (product_id,))
+    conn.execute("DELETE FROM stickers WHERE product_id = ?", (product_id,))
     conn.execute("DELETE FROM products WHERE id = ?", (product_id,))
 
 
@@ -262,7 +273,8 @@ def fill_shop_prices(conn: sqlite3.Connection) -> int:
             elif old[name] != price:
                 n += conn.execute("UPDATE lines SET price = ? WHERE name = ? AND brand IS NULL AND price = ?",
                                   (price, name, old[name])).rowcount
-    settings.save({"shop_prices": SHOP_PRICES_AS_OF})
+    # noted only when the prices are in the database: a power cut in between would leave the old ones for good
+    db.after_commit(conn, lambda: settings.save({"shop_prices": SHOP_PRICES_AS_OF}))
     return n
 
 
@@ -315,10 +327,10 @@ def set_prices(conn: sqlite3.Connection, items: list) -> None:
 
 
 def last_price(conn: sqlite3.Connection, product_id: int) -> Optional[float]:
-    """Last price paid for a spool of this product's line, else the line's estimated price."""
+    """Last price paid for a spool of this product's line (not a free one), else the line's estimated price."""
     r = conn.execute(
         "SELECT s.price FROM spools s JOIN products p ON p.id = s.product_id "
-        "WHERE p.line_id = (SELECT line_id FROM products WHERE id = ?) AND s.price IS NOT NULL "
+        "WHERE p.line_id = (SELECT line_id FROM products WHERE id = ?) AND s.price > 0 "
         "ORDER BY COALESCE(s.received_at, '') DESC, s.id DESC LIMIT 1", (product_id,)).fetchone()
     if r:
         return r["price"]
@@ -356,7 +368,13 @@ def set_delivery_price(conn: sqlite3.Connection, day: str, line_id: int, price, 
     if refill is not None:
         where += " AND bought_refill = ?"
         args.append(1 if refill else 0)
-    return conn.execute(f"UPDATE spools SET price = ? WHERE {where}", [_price(price)] + args).rowcount
+    price = _price(price)
+    had = [r[0] for r in conn.execute(f"SELECT id FROM spools WHERE {where} AND price IS NOT NULL", args)] if price is None else []
+    n = conn.execute(f"UPDATE spools SET price = ? WHERE {where}", [price] + args).rowcount
+    if had:
+        from . import stats
+        stats.price_gone(conn, had)
+    return n
 
 
 def set_delivery_refill(conn: sqlite3.Connection, day: str, line_id: int, was: bool, now: bool) -> int:
@@ -367,8 +385,11 @@ def set_delivery_refill(conn: sqlite3.Connection, day: str, line_id: int, was: b
 
 
 def set_spool_price(conn: sqlite3.Connection, spool_id: int, price) -> dict:
-    get_spool(conn, spool_id)
-    conn.execute("UPDATE spools SET price = ?, price_own = 1 WHERE id = ?", (_price(price), spool_id))
+    had, price = get_spool(conn, spool_id)["price"], _price(price)
+    conn.execute("UPDATE spools SET price = ?, price_own = 1 WHERE id = ?", (price, spool_id))
+    if price is None and had is not None:
+        from . import stats
+        stats.price_gone(conn, [spool_id])
     return get_spool(conn, spool_id)
 
 
@@ -384,12 +405,19 @@ def tare_g(sp: dict) -> int:
     return int(settings.load().get("spool_g_default", BAMBU_SPOOL_G))
 
 
-def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool = False, count: bool = True) -> dict:
+def shown_pct(rest: float, net: float) -> int:
+    """What the pages show for a weighed spool (shownPct in static/js/list.js): half a percent goes up, 100 is for unopened ones."""
+    return max(0, min(99, int(rest * 100 / net + 0.5)))
+
+
+def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool = False, count: bool = True,
+          exact_g: Optional[float] = None, src: str = "hand") -> dict:
     """Spool weighed including the empty spool: rest = gross - tare, stored as percent of the net weight. net: the
     filament left, entered directly (e.g. from the slicer) instead of the weight with the spool. quiet: a scale that
     weighs the spool again and again (PixxelScale neo while printing) only updates the rest, without a history entry.
     count: from now on this weight counts instead of the reading of the AMS, and prints are counted off it (stats._use_bound);
-    of a print that runs right now only what comes after this weight (notices._due)."""
+    of a print that runs right now only what comes after this weight (watcher._due). exact_g, src: the weight before it was
+    rounded, and the scale it is from, for learning.py."""
     sp = get_spool(conn, spool_id)
     if net not in (None, ""):
         rest = _int(net, 0, 20000)
@@ -411,7 +439,10 @@ def weigh(conn: sqlite3.Connection, spool_id: int, gross, net=None, quiet: bool 
                  "updated_at = datetime('now', 'localtime') WHERE id = ?", (exact, int(count), g, pct, spool_id))
     if rest >= 10:      # the printer said it ran out, but there is filament on it
         conn.execute("UPDATE spools SET ran_out = NULL, ran_g = NULL WHERE id = ? AND status != 'empty'", (spool_id,))
+    if net in (None, ""):
+        from .learning import note
+        note(conn, spool_id, g if exact_g is None else exact_g, src)
     if not quiet:
         conn.execute("INSERT INTO usage (spool_id, remain_pct) VALUES (?, ?)", (spool_id, pct))
         log(conn, spool_id, "weighed", f"{g} g · {rest} g left")
-    return {"spool": get_spool(conn, spool_id), "rest_g": rest, "pct": pct, "tare_g": tare_g(sp)}
+    return {"spool": get_spool(conn, spool_id), "rest_g": rest, "pct": shown_pct(rest, net_g(sp)), "tare_g": tare_g(sp)}

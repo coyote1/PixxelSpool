@@ -1,9 +1,11 @@
-"""Finds wireless readers and PixxelScales in the home network and pairs them without typing anything.
+"""Finds wireless readers, PixxelScales and pixel clocks with AWTRIX NG in the home network and pairs them without typing
+anything.
 
 Every device announces itself as an ESPHome device (mDNS, "_esphomelib._tcp.local") with the name of its firmware. One
 question to the network is enough, their answers come back directly. To pair one, PixxelSpool puts its own address and the
 pairing code into the two fields of the device's page (the same a user would type there); the device then pairs itself the
-usual way (wireless_reader.pair). Only devices found here a moment ago are ever talked to.
+usual way (wireless_reader.pair). A clock announces itself as "_awtrixng._tcp.local"; it is added with its address
+(clock_ng.add). Only devices found here a moment ago are ever talked to.
 """
 from __future__ import annotations
 
@@ -11,6 +13,7 @@ import http.client
 import ipaddress
 import json
 import logging
+import re
 import socket
 import struct
 import threading
@@ -20,16 +23,19 @@ import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
-from . import host, wireless_reader
+from . import clock_ng, host, wireless_reader
 
 PROJECT = "pixxelhoff.pixxelspool-reader"
 SERVICE = "_esphomelib._tcp.local"
+CLOCKS = "_awtrixng._tcp.local"
 GROUP = ("224.0.0.251", 5353)
 FOUND_SECONDS = 900      # how long a found device can be paired without searching again
 MAX_FOUND = 20
 
 log = logging.getLogger("findreader")
 _lock = threading.Lock()
+_pairing = threading.Lock()
+_paired: dict = {}       # the one paired last: "name", "at", "out"
 _found: dict = {}        # name in the network -> {"ip", "at", "kind", ...}
 
 
@@ -51,8 +57,8 @@ _opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), _NoRedire
 
 # ---------------------------------------------------------------- the question and the answers (DNS packets)
 
-def _question() -> bytes:
-    name = b"".join(bytes([len(p)]) + p.encode() for p in SERVICE.split(".")) + b"\0"
+def _question(service: str = SERVICE) -> bytes:
+    name = b"".join(bytes([len(p)]) + p.encode() for p in service.split(".")) + b"\0"
     return struct.pack(">6H", 0, 0, 1, 0, 0, 0) + name + struct.pack(">2H", 12, 0x8001)      # PTR, "answer me directly"
 
 
@@ -79,7 +85,7 @@ def _name(data: bytes, pos: int) -> tuple:
 
 
 def parse(data: bytes, sender: str) -> list:
-    """The PixxelSpool devices named in an answer: [{"name", "ip", "title", "fw"}]."""
+    """The PixxelSpool devices and clocks named in an answer: [{"name", "ip", "title", "fw", "clock"}]."""
     try:
         _, flags, qd, an, ns, ar = struct.unpack(">6H", data[:12])
         if not flags & 0x8000:
@@ -91,23 +97,48 @@ def parse(data: bytes, sender: str) -> list:
             name, pos = _name(data, pos)
             kind, _, _, size = struct.unpack(">HHIH", data[pos:pos + 10])
             body, pos = data[pos + 10:pos + 10 + size], pos + 10 + size
-            if kind == 16 and name.lower().endswith(SERVICE):
+            service = next((s for s in (SERVICE, CLOCKS) if name.lower().endswith("." + s)), "")
+            if kind == 16 and service:
                 values, i = {}, 0
                 while i < len(body):
                     item = body[i + 1:i + 1 + body[i]].decode("utf-8", "replace")
                     values[item.partition("=")[0]] = item.partition("=")[2]
                     i += 1 + body[i]
-                txt[name[:-len(SERVICE) - 1]] = values
+                txt[(name[:-len(service) - 1], service)] = values
             elif kind == 1 and size == 4:
                 addr[name.lower()] = ".".join(map(str, body))
     except (ValueError, struct.error, IndexError):
         return []
     out = []
-    for name, v in txt.items():
+    for (name, service), v in txt.items():
         ip = addr.get(f"{name.lower()}.local", sender)
-        if v.get("project_name") == PROJECT and name and _home(ip):
-            out.append({"name": name[:63], "ip": ip, "title": (v.get("friendly_name") or name)[:60], "fw": v.get("project_version", "")[:20]})
+        if not name or not _home(ip):
+            continue
+        if service == CLOCKS:       # its id stays when it gets another name or address
+            cid = v.get("id", "") if re.fullmatch(r"[0-9A-Za-z]{4,32}", v.get("id", "")) else name[:40]
+            out.append({"name": f"awtrixng-{cid}", "ip": ip, "title": (v.get("name") or name)[:60], "fw": "", "clock": True})
+        elif v.get("project_name") == PROJECT:
+            out.append({"name": name[:63], "ip": ip, "title": (v.get("friendly_name") or name)[:60], "fw": v.get("project_version", "")[:20], "clock": False})
     return out
+
+
+def starting(data: bytes) -> list:
+    """The names of the readers, scales and clocks that are just starting: before a device says its name, it asks whether
+    somebody else has it already."""
+    try:
+        _, flags, qd, *_ = struct.unpack(">6H", data[:12])
+        if flags & 0x8000:
+            return []
+        pos, out = 12, []
+        for _ in range(min(qd, 20)):
+            name, pos = _name(data, pos)
+            kind, pos = struct.unpack(">H", data[pos:pos + 2])[0], pos + 4
+            service = next((s for s in (SERVICE, CLOCKS) if name.lower().endswith("." + s)), "")
+            if kind == 255 and service:
+                out.append(name[:-len(service) - 1][:63])
+        return out
+    except (ValueError, struct.error):
+        return []
 
 
 def _home(ip: str) -> bool:
@@ -118,7 +149,8 @@ def _home(ip: str) -> bool:
     return a.is_private and not (a.is_loopback or a.is_multicast or a.is_unspecified or a.is_link_local)
 
 
-def _ask(seconds: float) -> dict:
+def _ask(seconds: float, once: bool = False) -> dict:
+    """once: only one question, else it is repeated."""
     out: dict = {}
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
         s.setsockopt(socket.IPPROTO_IP, socket.IP_MULTICAST_TTL, 255)
@@ -129,8 +161,9 @@ def _ask(seconds: float) -> dict:
         end, again = time.monotonic() + seconds, 0.0
         while (now := time.monotonic()) < end and len(out) < MAX_FOUND:
             if now >= again:                      # Wi-Fi loses multicast easily: ask more than once
-                s.sendto(_question(), GROUP)
-                again = now + 0.7
+                for q in (SERVICE, CLOCKS):
+                    s.sendto(_question(q), GROUP)
+                again = end if once else now + 0.7
             s.settimeout(max(0.05, min(end, again) - now))
             try:
                 data, sender = s.recvfrom(9000)
@@ -188,12 +221,22 @@ def _set(ip: str, name: str, value: str) -> None:
 
 
 def find(seconds: float = 2.2) -> list:
-    """Devices in the network that this PixxelSpool does not know yet."""
+    """Devices in the network that this PixxelSpool does not know yet, or that lost their way to it."""
     try:
         devices = list(_ask(seconds).values())
     except OSError as e:                          # no network, or multicast is not possible here (some containers)
         log.info("Search for wireless readers not possible: %s", e)
         return []
+    return sift(devices)
+
+
+def sift(devices: list, sure: bool = False) -> list:
+    """Those of the devices heard that can be paired here. sure: only when they say themselves how they stand (one that does
+    not answer may belong to another PixxelSpool), and no clock that shows something from a PixxelSpool."""
+    clocks = _clocks([d for d in devices if d.pop("clock")])
+    if sure:
+        clocks = [{**d, "paired": _in_use(d["ip"])} for d in clocks if not d.get("known")]
+    devices = [d for d in devices if not d["name"].startswith("awtrixng-")]
     known = wireless_reader.entries()
     here = [r for r in known if wireless_reader.online(r["id"])]        # talking to this PixxelSpool right now
     names, ips = {r.get("dev") for r in here} - {None}, {r.get("ip") for r in here} - {None, ""}
@@ -204,11 +247,14 @@ def find(seconds: float = 2.2) -> list:
     out = []
     for d in devices:
         status = d.pop("status")
+        if sure and not status:
+            continue
         if (status.startswith("Paired") or not status) and (d["name"] in names or d["ip"] in ips):
             continue
         # one of ours that lost its way (another address of this computer) is just paired again
-        paired = status.startswith("Paired") and not ("not answer" in status and d["name"] in {r.get("dev") for r in known})
+        paired = status.startswith("Paired") and (sure or not ("not answer" in status and d["name"] in {r.get("dev") for r in known}))
         out.append({**d, "kind": "scale" if d["name"].lower().startswith("pixxelscale") else "reader", "paired": paired})
+    out += clocks
     out.sort(key=lambda d: (d["paired"], d["name"]))
     with _lock:
         now = time.time()
@@ -218,16 +264,68 @@ def find(seconds: float = 2.2) -> list:
     return out
 
 
+def _clocks(found: list) -> list:
+    """The clocks to offer: new ones, and one of ours that has another address now ("known": its id here)."""
+    out = []
+    for d in found:
+        r = next((r for r in wireless_reader.entries() if r.get("via") == "ng" and (r.get("dev") == d["name"] or _at(r, d["ip"]))), None)
+        if r and not r.get("dev"):                      # added by its address: recognized from now on, also at another one
+            wireless_reader.keep(r, dev=d["name"])
+        if r and (wireless_reader.online(r["id"]) or _at(r, d["ip"])):
+            continue
+        out.append({**d, "kind": "clock", "paired": False, **({"known": r["id"]} if r else {})})
+    return out
+
+
+def _in_use(ip: str) -> bool:
+    """Does the clock have an app of a PixxelSpool? (It has no pairing of its own, so this is all it can tell.)"""
+    try:
+        return clock_ng.NAME in _call(ip, "/api/v1/apps")
+    except (OSError, ValueError, http.client.HTTPException):
+        return False
+
+
+def _at(r: dict, ip: str) -> bool:
+    """Is this clock talked to at this address (also by its name in the network)?"""
+    addr = str(r.get("host") or "")
+    if re.fullmatch(r"[\d.]+(:\d+)?", addr):
+        return addr.split(":")[0] == ip
+    try:
+        return clock_ng._home(addr).split(":")[0] == ip
+    except clock_ng.NgError:
+        return False
+
+
 def pair(name: str, port: str = "") -> dict:
-    """Pairs a device found before: {"id", "name"} of the new reader."""
+    """Pairs a device found before: {"id", "name"} of the new reader. One after the other: the code pairs one device only,
+    and the entry that is new after it was handed over has to be this one."""
+    asked = time.monotonic()
+    with _pairing:
+        if _paired.get("name") == name and _paired["at"] >= asked:        # tapped on two phones
+            return _paired["out"]
+        out = _pair(name, port)
+        _paired.update(name=name, at=time.monotonic(), out=out)
+        return out
+
+
+def _pair(name: str, port: str) -> dict:
     with _lock:
         d = _found.get(name)
     if not d or time.time() - d["at"] > FOUND_SECONDS:
         raise FindError("Search again, this device was not found any more.")
+    if d["kind"] == "clock":
+        try:
+            r = clock_ng.add(d["ip"], d["title"], rid=d.get("known") or "")
+        except (clock_ng.NgError, wireless_reader.PairError) as e:
+            raise FindError(str(e))
+        wireless_reader.keep(r, dev=name)
+        with _lock:
+            _found.pop(name, None)
+        return {"id": r["id"], "name": r["name"], "kind": "clock"}
     with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:      # the address of this computer as the device sees it
         s.connect((d["ip"], 9))
         me = s.getsockname()[0]
-    before = {r["token"] for r in wireless_reader.entries()}
+    before = {r.get("token") for r in wireless_reader.entries()}
     old, said = _address(d["ip"]), _status(d["ip"])
     try:
         _set(d["ip"], "PixxelSpool address", f"http://{me}{port}")
@@ -237,7 +335,7 @@ def pair(name: str, port: str = "") -> dict:
         raise FindError("The device does not answer. Is it switched on?")
     start = time.monotonic()
     while time.monotonic() < start + 10:
-        new = [r for r in wireless_reader.entries() if r["token"] not in before]
+        new = [r for r in wireless_reader.entries() if r.get("token") not in before]      # a pixel clock has none
         if new:
             with _lock:
                 _found.pop(name, None)

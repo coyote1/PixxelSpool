@@ -2,12 +2,14 @@
 # Put the built files into the GitHub release of the tag (used by the Windows, the Mac and the Pi workflow), each
 # with a SHA-256 checksum file next to it (<file>.sha256, the format of sha256sum).
 # The workflows run at the same time for a tag: whoever comes first creates the release, the others add their files.
+# The text is tools/ci/notes/<version>.md if there is one, else a short one that says how to install it.
 # A version whose changelog section has "### Security" is a security release: the title says so (the updater reads
 # the same marker from CHANGELOG.md).
 #   tools/ci/release.sh <tag> <version> <file>...      (needs GH_TOKEN)
 set -euo pipefail
 tag=$1; ver=$2; shift 2
 notes="PixxelSpool $ver. Raspberry Pi: install it with the updater in PixxelSpool (Options › About). Windows: PixxelSpool-Setup-$ver.exe (or the portable zip). Mac (Apple silicon): PixxelSpool-$ver-macos.dmg. Changes: see CHANGELOG.md."
+[[ -f tools/ci/notes/$ver.md ]] && notes=$(cat "tools/ci/notes/$ver.md")      # a text of its own for this version
 title="PixxelSpool $ver"
 if awk -v h="## [$ver]" 'index($0, h) == 1 {on = 1; next} /^## \[/ {on = 0} on && /^### Security/ {f = 1} END {exit !f}' CHANGELOG.md; then
   title="$title (security update)"

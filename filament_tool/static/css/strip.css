@@ -1,0 +1,124 @@
+/* Strip of the printers: left on wide screens, a bar above the tab bar on phones (strip.js) */
+:root { --srglass: color-mix(in srgb, var(--card) 74%, transparent); --srhair: color-mix(in srgb, var(--ink) 9%, transparent); --srfill: color-mix(in srgb, var(--ink) 6%, transparent); }
+.srglass { background: var(--srglass); -webkit-backdrop-filter: blur(34px) saturate(185%); backdrop-filter: blur(34px) saturate(185%); border: .5px solid var(--srhair);
+  box-shadow: inset 0 .5px 0 var(--lg-hi), 0 1px 2px rgba(0,0,0,.05), 0 12px 36px var(--lg-shade); }
+#strip[hidden], #stripbar[hidden], #stripcard[hidden] { display: none !important; }
+:is(#strip, #stripbar, #stripcard .scparts) button { min-height: 0; border: 0; box-shadow: none; background: none; font: inherit; color: var(--ink); cursor: pointer; -webkit-tap-highlight-color: transparent; -webkit-backdrop-filter: none; backdrop-filter: none; }
+:is(#strip, #stripbar, #stripcard) button:focus-visible { outline: 2.5px solid var(--accent); outline-offset: 2px; }
+.srmark { position: absolute; opacity: 0; background: color-mix(in srgb, var(--ink) 9%, transparent); pointer-events: none; }
+.srlist { scrollbar-width: none; } .srlist::-webkit-scrollbar { display: none; }
+
+/* ---- the ring of a printer */
+.srring { position: relative; width: 36px; height: 36px; display: grid; place-items: center; flex: none; font-size: 11.5px; font-weight: 650; letter-spacing: -.02em; font-variant-numeric: tabular-nums; --rc: var(--good); }
+.srring.warn { --rc: var(--warn); } .srring.bad { --rc: var(--bad); } .srring.off { opacity: .68; }
+.srarc { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 3.4; stroke-linecap: round; overflow: visible; }
+.srtr { stroke: color-mix(in srgb, var(--ink) 11%, transparent); } .srring.done .srtr { stroke: color-mix(in srgb, var(--good) 22%, transparent); }
+.srar { stroke: var(--rc); stroke-dasharray: 100 100; transition: stroke-dashoffset 1.1s cubic-bezier(.3,0,.2,1), opacity .4s, stroke .4s; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--rc) 45%, transparent)); }
+.srin { position: relative; display: grid; place-items: center; }
+.srin svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; display: block; opacity: .82; }
+.srin img { width: 24px; height: 24px; object-fit: contain; border-radius: 6px; display: block; }
+.srin .srck { stroke: var(--good); stroke-width: 2.6; opacity: 1; } .srin .srck path { stroke-dasharray: 20; animation: srcheck .5s .15s cubic-bezier(.3,0,.2,1) backwards; }
+.srin .srbang { stroke: var(--rc); stroke-width: 2.6; opacity: 1; }
+@keyframes srcheck { from { stroke-dashoffset: 20; } }
+.srbadge { position: absolute; top: -2px; right: -2px; width: 10px; height: 10px; box-sizing: border-box; border-radius: 50%; border: 2px solid var(--card); background: var(--warn); } .srbadge.bad { background: var(--bad); }
+/* digits that roll: all of them stop at the same time, on whole pixels, and fade out at the edge of their window */
+.srnum { --z: 1.4em; display: inline-flex; line-height: 1; } @supports (height: round(1em, 1px)) { .srnum { --z: round(1.4em, 1px); } }
+.srnum > span { display: block; height: var(--z); margin: calc((1.15em - var(--z)) / 2) 0; overflow: hidden; -webkit-mask: linear-gradient(transparent, #000 25% 75%, transparent); mask: linear-gradient(transparent, #000 25% 75%, transparent); }
+.srnum i { display: block; font-style: normal; transform: translateY(calc(var(--d) * -1 * var(--z))); transition: transform .55s cubic-bezier(.45, 0, .15, 1); } .srnum b { display: block; height: var(--z); font: inherit; line-height: var(--z); text-align: center; }
+/* the colors of the slots; the one being printed from is long */
+.srdots { display: flex; flex-direction: column; gap: 3px; align-items: center; } .srdots > span { display: flex; gap: 2.5px; }
+.srdot { display: block; width: 7px; height: 7px; border-radius: 4px; flex: none; background: color-mix(in srgb, var(--ink) 14%, transparent); transition: width var(--spring-fly), background .5s; }
+.srdot.c { box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--ink) 30%, transparent); } .srdot.now { width: 14px; } .srdot.one { width: 18px; }
+.srdot.unknown, .scv i.unknown { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 34%, transparent) 0 2px, color-mix(in srgb, var(--ink) 14%, transparent) 2px 4px); }
+:root.calm :is(.srar, .srnum i, .srdot, .srmark) { transition: none; } :root.calm .srck path { animation: none; }
+
+/* ---- what travels between strip and column */
+#stripfx { position: fixed; inset: 0; z-index: 27; pointer-events: none; overflow: hidden; } #stripfx > * { position: absolute; margin: 0; box-sizing: border-box; }
+#stripfx > .side.ghost { display: flex; overflow: hidden; max-height: none; padding-top: 54px; }
+#stripfx > .side.ghost > aside#panel { -webkit-backdrop-filter: none; backdrop-filter: none; }
+#stripfx > :not(.ghost) > aside#panel { margin: 0; background: none; border-color: transparent; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+.srfly { opacity: 0; } .srfly > * { width: 100%; height: 100%; box-sizing: border-box; } .srfly > svg { display: block; fill: none; stroke: var(--ink); stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; opacity: .72; } #stripfx .srck path { animation: none; }
+/* surfaces that change their size: drawn behind the page while it moves (stripflow.js) */
+#stripskin { position: absolute; left: 0; top: 0; width: 0; height: 0; z-index: -1; pointer-events: none; } #stripskin > * { position: absolute; box-sizing: border-box; margin: 0; contain: layout; } #stripskin > .old { overflow: hidden; }
+/* tiles that move with the scroll position (slotflow in forms.css) stand still while the page flows: every one of them
+   would be worked out anew with each step */
+:root:not(.calm) #cabs .still .slot:not(.hl):not(.toreturn):not(.blink):not(.dragging), :root:not(.calm) #catalog .colors.still > .color { animation: none; }
+#cabs .grid.oldshelf { position: absolute; margin: 0; max-width: none; pointer-events: none; transform-origin: 0 0; } /* the picture of a storage as it was */
+.skinned { background: none !important; border-color: transparent !important; box-shadow: none !important; outline-color: transparent !important; overflow: visible !important; } .skinstill { transition: none !important; }
+body.sidemove { overflow-anchor: none; }
+html:has(body.sidemove), body.sidemove { overflow-x: clip; }
+
+@media (min-width: 701px) {
+  #stripbar, #stripdim { display: none; }
+  #strip { position: relative; width: 60px; box-sizing: border-box; flex: none; }
+  .srback { position: absolute; left: 0; top: 0; width: 100%; height: 100%; box-sizing: border-box; border-radius: 30px; overflow: clip; }
+  /* only the still color of the page is behind them: while they change their size, a blur of it would be worked out anew with each step */
+  #stripfx > .srglass, body.sidemove .srback { -webkit-backdrop-filter: none; backdrop-filter: none; }
+  #strip .srmark { left: 4.5px; top: -.5px; width: 50px; height: 50px; border-radius: 24px; transition: transform var(--spring-fly), height var(--spring-fly), opacity .22s; }
+  #strip .srlist { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px; box-sizing: border-box; border-radius: 30px; max-height: calc(100dvh - var(--headh, 64px) - 36px); overflow: auto; overscroll-behavior: contain; }
+  #strip .srtool { width: 50px; height: 44px; padding: 0; border-radius: 22px; display: grid; place-items: center; flex: none; }
+  #strip .srlist.over > .srscan { position: sticky; top: 0; z-index: 1; background: var(--card); box-shadow: 0 0 10px 6px var(--card); }
+  #strip .srtool svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round; opacity: .72; display: block; } .srcap { display: none; }
+  #strip .srprinter { width: 50px; padding: 7px 0 9px; border-radius: 24px; display: flex; flex-direction: column; align-items: center; gap: 5px; flex: none; }
+  #strip .srprinter > b { font-size: 10.5px; line-height: 1.15; font-weight: 600; letter-spacing: -.015em; max-width: 50px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; overflow-wrap: anywhere; hyphens: auto; }
+  #strip :is(.srtool, .srprinter) { transition: transform var(--spring-snap), background .2s; } #strip :is(.srtool, .srprinter):active { transform: scale(.9); transition-duration: .14s, .2s; }
+  #strip .srring { transition: transform var(--spring-snap); }
+  #strip hr { width: 22px; height: .5px; margin: 3px 0; border: 0; background: color-mix(in srgb, var(--ink) 16%, transparent); flex: none; }
+  body.noprinter #strip hr { display: none; }
+  /* folded: nothing but the strip. A spool: nothing but its card. (What goes is named: with > :not(#strip) the browser
+     styled every element of the page anew when the strip unfolded) */
+  body:not(.sideopen, .sheet) .side:not(.ghost) { overflow: visible; -webkit-mask-image: none; mask-image: none; }
+  body:not(.sideopen, .sheet) .side:not(.ghost) > :is(#panel, #printer, #ams), body.sheet .side:not(.ghost) > :is(#strip, #printer, #ams) { display: none; }
+  /* unfolded: the button that folds it again is the head of the column */
+  body.sideopen #strip { width: auto; } body.sideopen #strip :is(.srback, .srmark), body.sideopen #strip .srlist > :is(.srtool:not(.srfold), .srprinter, hr) { display: none; }
+  body.sideopen #strip .srlist { padding: 0; align-items: stretch; border-radius: 0; overflow: visible; }
+  body.sideopen #strip .srfold { width: auto; height: 36px; display: flex; align-items: center; justify-content: space-between; padding: 0 8px 0 6px; font-weight: 650; font-size: 16px; letter-spacing: -.01em; border-radius: 12px; }
+  body.sideopen #strip .srcap { display: block; } body.sideopen #strip .srfold:active { transform: scale(.98); }
+}
+@media (min-width: 701px) and (hover: hover) {
+  #strip :is(.srtool, .srprinter):not([aria-expanded="true"]):hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } #strip .srprinter:hover .srring { transform: scale(1.06); }
+}
+
+/* ---- phones: every printer and the reader, always, also when the bar shrinks between the two round buttons */
+@media (max-width: 700px) {
+  /* from below: --low the edge of the tab bar, --bar the bar, --floor what stands above it (card, toast, delivery bar) */
+  :root body { --low: max(12px, calc(var(--sa-bottom) - 8px)); --bar: calc(var(--low) + 70px); --floor: calc(var(--bar) + 64px); }
+  :root body.tabmin { --floor: calc(var(--low) + 70px); }
+  .bellbody { max-height: min(70vh, 520px, calc(100dvh - var(--headh, 64px) - var(--bar) - 64px)); }      /* it ends above the bar instead of behind it */
+  #stripbar { position: fixed; z-index: 24; box-sizing: border-box; left: 12px; right: 12px; bottom: var(--bar); height: 56px; border-radius: 99px; touch-action: pan-x; overflow: clip;
+    transition: left var(--spring-fly), right var(--spring-fly), bottom var(--spring-fly), height var(--spring-fly), opacity .2s, visibility .2s, transform var(--spring-fly); }
+  #stripbar .srmark { left: 0; top: 5px; bottom: 5px; width: 46px; border-radius: 99px; transition: transform var(--spring-fly), width var(--spring-fly), opacity .22s; }
+  #stripbar .srlist { position: relative; display: flex; align-items: stretch; gap: 2px; height: 100%; padding: 5px; box-sizing: border-box; border-radius: 99px; overflow-x: auto; overscroll-behavior: contain; }
+  #stripbar .srprinter { flex: 1 1 0; display: flex; align-items: center; justify-content: flex-start; padding: 0 4px; border-radius: 99px; text-align: left; min-width: 46px; transition: transform var(--spring-snap); }
+  /* the room beside the ring: all of it at the right, small half of it at the left. As a share it glides, justify-content made the ring jump */
+  #stripbar:not(.solo, .crowd) .srprinter::before, #stripbar:not(.solo, .crowd) .srprinter::after { content: ""; flex: 0 1 0; } #stripbar:not(.solo, .crowd) .srprinter::before { transition: flex-grow var(--spring-fly); }
+  #stripbar:not(.solo, .crowd) .srprinter::after, body.tabmin #stripbar:not(.solo, .crowd) .srprinter::before { flex-grow: 1; }
+  #stripbar .srreader { flex: 0 0 46px; display: flex; align-items: center; justify-content: center; gap: 10px; padding: 0; border-radius: 99px; transition: transform var(--spring-snap); }
+  #stripbar .srreader svg { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; opacity: .74; }
+  #stripbar.none .srreader { flex: 1; min-width: 0; padding: 0 14px; } #stripbar .srreader b { font-size: 14px; font-weight: 650; letter-spacing: -.015em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #stripbar button:active { transform: scale(.93); transition-duration: .14s; }
+  #stripbar .srring { width: 38px; height: 38px; }
+  #stripbar .srtext { min-width: 0; max-width: 190px; margin-left: 8px; transition: max-width var(--spring-fly), margin var(--spring-fly), opacity .18s; }
+  #stripbar .srtext b { display: block; font-size: 14px; font-weight: 650; line-height: 1.2; letter-spacing: -.015em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stripbar .srtext .sub { display: block; font-size: 12px; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #stripbar .srdots { gap: 2px; margin-top: 4px; max-height: 16px; overflow: hidden; align-items: flex-start; }
+  /* one printer: its state in words, the colors at the right and larger */
+  #stripbar.solo .srdots { margin: 0 8px 0 auto; max-height: 40px; align-items: flex-end; padding-left: 8px; } #stripbar.solo .srdots > span:only-child .srdot { width: 11px; height: 11px; border-radius: 6px; }
+  #stripbar.solo .srdots > span:only-child .srdot.now { width: 20px; } #stripbar.solo .srdots > span:only-child .srdot.one { width: 26px; }
+  #stripbar.none .srreader b { white-space: normal; line-height: 1.2; text-align: left; max-height: 2.4em; }
+  @media (max-width: 360px) { #stripbar:not(.solo) .srring { width: 34px; height: 34px; } #stripbar:not(.solo) .srtext { margin-left: 5px; } #stripbar:not(.solo) .srtext b { font-size: 13px; } #stripbar .srreader { flex-basis: 42px; } #stripbar:not(.solo) .srprinter { padding: 0 2px; } #stripbar:not(.solo) .srdot { width: 5.5px; height: 5.5px; } }
+  /* four and more: the rings only, the row scrolls */
+  #stripbar.crowd .srprinter { flex: 1 0 46px; justify-content: center; } #stripbar.crowd .srtext { display: none; }
+  #stripbar.crowd .srreader { position: sticky; right: 0; background: var(--card); box-shadow: 0 0 10px 6px var(--card); }
+  body.tabmin #stripbar { left: 82px; right: 82px; bottom: var(--low); height: 62px; }
+  body.tabmin #stripbar:not(.solo) .srtext { max-width: 0; margin-left: 0; opacity: 0; } body.tabmin #stripbar.solo .srdots { display: none; }
+  /* a field of the page has the keyboard: Safari lifts the bars above it, there they covered the little that is left of the page (winKeys in js/dialogs.js) */
+  :root body.keysup { --floor: 76px; } body.keysup :is(#tabbar, #stripfloor) { visibility: hidden; opacity: 0; } body.keysup::after { display: none; }
+  body:is(.navopen, .selecting, .arranging, .handmove, .picking, .delivwait, .wizopen, .locked, .keysup) #stripbar { opacity: 0; visibility: hidden; pointer-events: none; transform: translateY(16px) scale(.96); }
+  /* the page fades out below the two bars, no text shines through between them */
+  body::after { content: ""; position: fixed; z-index: 23; left: 0; right: 0; bottom: 0; height: calc(var(--bar) + 84px); pointer-events: none; transition: height var(--spring-fly);
+    background: linear-gradient(transparent, color-mix(in srgb, var(--bg) 88%, transparent) 88px, var(--bg) 140px); }
+  /* Safari carries the color of what stands at the edge on under its address bar: only of a real element, at least 10 px high */
+  #stripfloor { position: fixed; z-index: 23; left: 0; right: 0; bottom: 0; height: 12px; background-color: var(--bg); } body:is(.arranging, .wizopen) #stripfloor { display: none; }
+  body.tabmin::after { height: calc(var(--low) + 96px); } body:is(.arranging, .wizopen)::after { display: none; }
+}

@@ -1,5 +1,6 @@
 """Timelapse videos of the printers: what lies in the folder /timelapse of their SD card or USB stick, fetched over FTPS
-when somebody wants to watch one. On the printer only remove() deletes something: the one video somebody asked for.
+when somebody wants to watch one. Also the print recordings of X1 and H2 series (folder /ipcam, about ten minutes each,
+when "Print recording" is on), to look up what went wrong. On the printer only remove() deletes something: the one video somebody asked for.
 
 X1 and H2 series write MP4 (H.264), which every browser plays. A1 and P1 series write AVI (single JPEG pictures), which
 none does: those are turned into MP4 once. Fetched videos stay in DATA_DIR/timelapse (at most LIMIT, the ones not
@@ -23,15 +24,16 @@ from fractions import Fraction
 from pathlib import Path
 from typing import Optional
 
-from . import bambu, db
+from . import bambu, db, jsonfile, printerfiles
 
 log = logging.getLogger(__name__)
 
 DIR = db.DATA_DIR / "timelapse"
 FOLDER = "/timelapse"
+RECORDINGS = "/ipcam"        # print recordings (X1, H2 series): a video's "dir" says which folder it is in
 LIMIT = 1024 ** 3            # all fetched videos together
 MAX_SIZE = 600 * 1024 ** 2   # one video
-MAX_VIDEOS = 1000            # per printer
+MAX_VIDEOS = 1000            # per printer and folder: the recordings come in parts of 10 minutes
 FRESH = 60                   # seconds a list counts as new
 KINDS = (".mp4", ".avi")
 
@@ -48,6 +50,14 @@ on_change = lambda: None     # a picture came or a video is there (main tells th
 
 class LapseError(Exception):
     pass
+
+
+class _SizeError(LapseError):
+    """The file has, or may soon have, another size than in the list."""
+
+
+class _Stopped(LapseError):
+    """Nobody wants to see it any more (stop())."""
 
 
 # ---------------------------------------------------------------- the printer
@@ -97,18 +107,34 @@ def _name_ok(n: str) -> bool:
     return 0 < len(n) <= 160 and not n.startswith(".") and not re.search(r"[/\\\x00-\x1f\x7f]", n)
 
 
-def _read(cfg: dict) -> list:
-    """The videos on a printer, newest first."""
-    f = bambu._ftp(cfg)
+def _dir(v: dict) -> str:
+    return RECORDINGS if v.get("dir") == RECORDINGS else FOLDER
+
+
+def _read(cfg: dict, was: list = ()) -> list:
+    """The videos on a printer, newest first: timelapses and print recordings. was: the last list, its recordings stay when
+    the printer does not show that folder (not every one has it)."""
+    f = printerfiles._ftp(cfg)
+    out = []
     try:
-        files = _entries(f, FOLDER)
-        pics = {n.rsplit(".", 1)[0]: n for n in _entries(f, FOLDER + "/thumbnail") if n.lower().endswith((".jpg", ".jpeg", ".png")) and _name_ok(n)}
+        for d in (FOLDER, RECORDINGS):
+            try:
+                files = _entries(f, d)
+            except (ftplib.Error, OSError, EOFError) as e:
+                if d == FOLDER:
+                    raise
+                log.info("Print recordings: %s", type(e).__name__)
+                out += [v for v in was if _dir(v) == d and not v.get("gone")]
+                break
+            pics = {n.rsplit(".", 1)[0]: n for n in (_entries(f, d + "/thumbnail") if files else {})
+                    if n.lower().endswith((".jpg", ".jpeg", ".png")) and _name_ok(n)}
+            vs = [{"name": n, "size": s, "ts": _time(n), "pic": pics.get(n.rsplit(".", 1)[0]), **({"dir": d} if d != FOLDER else {})}
+                  for n, s in files.items() if n.lower().endswith(KINDS) and _name_ok(n) and s > 0]
+            out += sorted(vs, key=lambda v: (v["ts"] or "", v["name"]), reverse=True)[:MAX_VIDEOS]
     finally:
         _bye(f)
-    out = [{"name": n, "size": s, "ts": _time(n), "pic": pics.get(n.rsplit(".", 1)[0])}
-           for n, s in files.items() if n.lower().endswith(KINDS) and _name_ok(n) and s > 0]
     out.sort(key=lambda v: (v["ts"] or "", v["name"]), reverse=True)
-    return out[:MAX_VIDEOS]
+    return out
 
 
 def _bye(f) -> None:
@@ -121,8 +147,8 @@ def _bye(f) -> None:
 def _pull(f, path: str, target: Path, size: int, step=None) -> None:
     with open(target, "wb") as out:
         def take(chunk: bytes) -> None:
-            if out.tell() + len(chunk) > size:
-                raise LapseError("The video is too large.")
+            if out.tell() + len(chunk) > size:      # it grew since the list was read
+                raise _SizeError("This video is still being recorded. Try again later.")
             out.write(chunk)
             if step:
                 step(out.tell())
@@ -130,11 +156,25 @@ def _pull(f, path: str, target: Path, size: int, step=None) -> None:
 
 
 def _get(cfg: dict, path: str, target: Path, size: int, step=None) -> None:
-    f = bambu._ftp(cfg)
+    f = printerfiles._ftp(cfg)
     try:
         _pull(f, path, target, size, step)
-    finally:
-        _bye(f)
+    except Exception:
+        f.close()       # in the middle of a file the printer has no goodbye to give
+        raise
+    _bye(f)
+
+
+_left: set = set()
+
+
+def _drop(p: Path) -> None:
+    """Delete a file here. Windows does not delete one that is being played right now: it goes with the next look at the list."""
+    try:
+        p.unlink(missing_ok=True)
+        _left.discard(p)
+    except PermissionError:
+        _left.add(p)
 
 
 # ---------------------------------------------------------------- lists
@@ -145,7 +185,7 @@ def _pid_ok(pid: str) -> bool:
 
 def vid(pid: str, v: dict) -> str:
     """Id of a video, also its file name here: another recording under the same name is another one."""
-    return hashlib.sha1(f"{pid}|{v['name']}|{v['size']}".encode()).hexdigest()[:20]
+    return hashlib.sha1(f"{pid}|{v['name']}|{v['size']}{'|' + RECORDINGS if v.get('dir') == RECORDINGS else ''}".encode()).hexdigest()[:20]
 
 
 def _known(pid: str) -> dict:
@@ -155,7 +195,7 @@ def _known(pid: str) -> dict:
             return _lists[pid]
     try:
         d = json.loads((DIR / f"{pid}.json").read_text(encoding="utf-8"))
-        vs = [{k: v.get(k) for k in ("name", "size", "ts", "pic", "gone")} for v in d["videos"] if _name_ok(v["name"]) and int(v["size"])]
+        vs = [{k: v.get(k) for k in ("name", "size", "ts", "pic", "gone", "dir")} for v in d["videos"] if _name_ok(v["name"]) and int(v["size"])]
         got = {"at": float(d["at"]), "videos": vs, "error": None}
     except (OSError, ValueError, KeyError, TypeError):
         got = {"at": 0.0, "videos": [], "error": None}
@@ -172,10 +212,10 @@ def _turn(pid: str) -> threading.Lock:
 def _keep(pid: str, at: float, videos: list) -> None:
     with _lock:
         _lists[pid] = {"at": at, "videos": videos, "error": None}
-    DIR.mkdir(parents=True, exist_ok=True)
-    tmp = DIR / f"{pid}.tmp"
-    tmp.write_text(json.dumps({"at": at, "videos": videos}), encoding="utf-8")
-    tmp.replace(DIR / f"{pid}.json")
+    try:
+        jsonfile.save(DIR / f"{pid}.json", {"at": at, "videos": videos})
+    except OSError as e:        # a full disk: the list is there all the same, only not after the next start
+        log.warning("List of the timelapses not saved: %s", e)
 
 
 def _ask(pid: str, cfg: dict) -> None:
@@ -187,7 +227,7 @@ def _ask(pid: str, cfg: dict) -> None:
         if time.time() - was["at"] < 3 and not was["error"]:      # somebody else just asked
             return
         try:
-            vs = _read(cfg)
+            vs = _read(cfg, was["videos"])
         except Exception as e:
             log.info("Timelapses, %s: %s", bambu.name_of(pid), type(e).__name__)
             with _lock:
@@ -211,6 +251,8 @@ def _ask(pid: str, cfg: dict) -> None:
 def listing(printers: dict, fresh: bool = True) -> list:
     """[{"printer", "error", "videos"}]; printers: {id: its connection data, or None when it cannot be reached now}.
     fresh: ask those whose list is older than a minute (else only what is known)."""
+    for p in list(_left):
+        _drop(p)
     if fresh:
         todo = [(p, c) for p, c in printers.items() if c and time.time() - _known(p)["at"] > FRESH]
         if todo:
@@ -224,6 +266,7 @@ def listing(printers: dict, fresh: bool = True) -> list:
             here = (DIR / f"{i}.mp4").exists()
             if here or not v.get("gone"):
                 vs.append({"id": i, "name": v["name"], "size": v["size"], "ts": v["ts"], "here": here, "gone": bool(v.get("gone")),
+                           "kind": "recording" if v.get("dir") == RECORDINGS else "timelapse",
                            "pic": (DIR / f"{i}.jpg").exists()})
         out.append({"printer": pid, "error": k["error"] if cfg else "off", "at": k["at"], "videos": vs})
     return out
@@ -260,21 +303,22 @@ def remove(i: str, pid: str, v: dict, cfg: Optional[dict]) -> None:
     try:
         if not v.get("gone"):
             try:
-                f = bambu._ftp(cfg)
+                f = printerfiles._ftp(cfg)
             except Exception as e:
                 log.info("Deleting a timelapse, %s: %s", bambu.name_of(pid), type(e).__name__)
                 raise LapseError("The printer did not answer. Is it switched on?")
             try:
-                there = _entries(f, FOLDER)
+                d = _dir(v)
+                there = _entries(f, d)
                 if v["name"] in there and there[v["name"]] != v["size"]:      # another recording has this name by now
                     raise LapseError("This video has changed on the printer. Open the list again.")
                 if v["name"] in there:
-                    f.delete(f"{FOLDER}/{v['name']}")
-                    if v["name"] in _entries(f, FOLDER):
+                    f.delete(f"{d}/{v['name']}")
+                    if v["name"] in _entries(f, d):
                         raise LapseError("The printer did not delete the video.")
                 if v.get("pic"):
                     try:
-                        f.delete(f"{FOLDER}/thumbnail/{v['pic']}")
+                        f.delete(f"{d}/thumbnail/{v['pic']}")
                     except ftplib.Error:
                         pass
             except LapseError:
@@ -288,7 +332,7 @@ def remove(i: str, pid: str, v: dict, cfg: Optional[dict]) -> None:
         with _lock:
             _jobs.pop(i, None)
         for ext in (".mp4", ".jpg"):
-            (DIR / f"{i}{ext}").unlink(missing_ok=True)
+            _drop(DIR / f"{i}{ext}")
         k = _known(pid)
         _keep(pid, k["at"], [x for x in k["videos"] if vid(pid, x) != i])
     finally:
@@ -300,7 +344,7 @@ def remove(i: str, pid: str, v: dict, cfg: Optional[dict]) -> None:
 # ---------------------------------------------------------------- fetching
 
 def state(i: str) -> dict:
-    if (DIR / f"{i}.mp4").exists():
+    if video(i):
         return {"state": "ready"}
     with _lock:
         return dict(_jobs.get(i) or {"state": "none"})
@@ -310,6 +354,7 @@ def load(i: str, pid: str, v: dict, cfg: Optional[dict]) -> dict:
     """Start fetching a video (nothing to do when it is here or on its way). Returns state()."""
     if (DIR / f"{i}.mp4").exists():
         os.utime(DIR / f"{i}.mp4")       # watched now: kept the longest
+        _left.discard(DIR / f"{i}.mp4")
         return {"state": "ready"}
     if not cfg:
         raise LapseError("The printer did not answer. Is it switched on?")
@@ -325,7 +370,17 @@ def load(i: str, pid: str, v: dict, cfg: Optional[dict]) -> dict:
             _jobs[i] = {"state": "load", "done": 0, "size": v["size"]}
             _urgent[pid] = _urgent.get(pid, 0) + 1
             _work.submit(_fetch, i, pid, v, cfg)
+        else:
+            _jobs[i].pop("stop", None)      # wanted again before it had stopped
         return dict(_jobs[i])
+
+
+def stop(i: str) -> dict:
+    """Give up fetching a video (its window was closed); what is there of it so far goes."""
+    with _lock:
+        if _jobs.get(i, {}).get("state") in ("load", "convert"):
+            _jobs[i]["stop"] = True
+    return {"state": "none"}
 
 
 def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
@@ -333,16 +388,24 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
 
     def say(**k) -> None:
         with _lock:
+            if _jobs[i].get("stop") and k.get("state") != "error":
+                raise _Stopped
             _jobs[i].update(k)
     try:
         with _turn(pid):
-            _get(cfg, f"{FOLDER}/{v['name']}", raw, v["size"], lambda n: say(done=n))
+            say()
+            _get(cfg, f"{_dir(v)}/{v['name']}", raw, v["size"], lambda n: say(done=n))
         with _lock:
             _urgent[pid] -= 1
         waits = False
         if raw.stat().st_size < v["size"]:
-            raise LapseError("The connection to the printer broke off.")
-        if plays(raw):
+            raise _SizeError("The connection to the printer broke off.")
+        try:
+            as_is = plays(raw)
+        except _av().error.FFmpegError as e:
+            log.info("Timelapse of %s: %s", bambu.name_of(pid), type(e).__name__)
+            raise _SizeError("This video is damaged or not finished yet.")
+        if as_is:
             raw.replace(out)
         else:
             say(state="convert", done=0, size=0)
@@ -355,7 +418,7 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
                     raise
                 except Exception as e:
                     log.info("Timelapse of %s: %s", bambu.name_of(pid), type(e).__name__)
-                    raise LapseError("This video is damaged or not finished yet.")
+                    raise _SizeError("This video is damaged or not finished yet.")
                 finally:
                     tmp.unlink(missing_ok=True)
         if not (DIR / f"{i}.jpg").exists():
@@ -364,9 +427,16 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
         with _lock:
             _jobs.pop(i, None)
         on_change()
+    except _Stopped:
+        with _lock:
+            _jobs.pop(i, None)
     except Exception as e:
         text = str(e) if isinstance(e, LapseError) else "The video could not be fetched from the printer."
         log.info("Timelapse of %s: %s %s", bambu.name_of(pid), type(e).__name__, e)
+        if isinstance(e, _SizeError):     # trying again needs a new list, it names the size to fetch
+            with _lock:
+                if pid in _lists:
+                    _lists[pid] = {**_lists[pid], "at": 0.0}
         say(state="error", error=text)
     finally:
         raw.unlink(missing_ok=True)
@@ -378,7 +448,7 @@ def _fetch(i: str, pid: str, v: dict, cfg: dict) -> None:
 
 def _pictures(pid: str, cfg: dict) -> None:
     """Fetch the printer's pictures of its videos that are not here yet, in the background."""
-    todo = [(DIR / f"{vid(pid, v)}.jpg", v["pic"]) for v in _known(pid)["videos"] if v.get("pic") and not v.get("gone")]
+    todo = [(DIR / f"{vid(pid, v)}.jpg", f"{_dir(v)}/thumbnail/{v['pic']}") for v in _known(pid)["videos"] if v.get("pic") and not v.get("gone")]
     todo = [x for x in todo if not x[0].exists()][:300]
     with _lock:
         if not todo or pid in _pics or _urgent.get(pid):
@@ -389,13 +459,13 @@ def _pictures(pid: str, cfg: dict) -> None:
         f, n = None, 0
         try:
             with _turn(pid):
-                f = bambu._ftp(cfg)
+                f = printerfiles._ftp(cfg)
                 for target, name in todo:
                     if _urgent.get(pid):
                         break
                     tmp = target.with_suffix(".part")
                     try:
-                        _pull(f, f"{FOLDER}/thumbnail/{name}", tmp, 4 * 1024 ** 2)
+                        _pull(f, name, tmp, 4 * 1024 ** 2)
                         with open(tmp, "rb") as t:
                             if t.read(4).startswith((b"\xff\xd8\xff", b"\x89PNG")):
                                 tmp.replace(target)
@@ -428,6 +498,55 @@ def video(i: str) -> Optional[Path]:
     return p if re.fullmatch(r"[0-9a-f]{20}", i or "") and p.exists() else None
 
 
+def faster(path: Path, k: int = 2) -> list:
+    """Safari shows only the key frames above 2x. So 4x is the same video at 2x whose clock runs twice as fast: only the
+    time scales (mvhd, mdhd) change, no picture is touched. Returns [(offset, 4 bytes)], empty if it cannot be done."""
+    out = []
+
+    def walk(f, pos: int, end: int) -> None:
+        while pos + 8 <= end:
+            f.seek(pos)
+            h = f.read(16)
+            size, kind, head = int.from_bytes(h[:4], "big"), h[4:8], 8
+            if size == 1:
+                size, head = int.from_bytes(h[8:16], "big"), 16
+            elif size == 0:
+                size = end - pos
+            if size < head or pos + size > end:
+                raise ValueError
+            if kind in (b"moov", b"trak", b"mdia"):
+                walk(f, pos + head, pos + size)
+            elif kind in (b"mvhd", b"mdhd"):
+                f.seek(pos + head)
+                at = pos + head + (20 if f.read(1) == b"\x01" else 12)      # version 1 has 64-bit times before it
+                f.seek(at)
+                out.append((at, (int.from_bytes(f.read(4), "big") * k).to_bytes(4, "big")))
+            pos += size
+
+    try:
+        with open(path, "rb") as f:
+            walk(f, 0, path.stat().st_size)
+    except (OSError, ValueError, OverflowError, RecursionError):
+        return []
+    return out if len(out) > 1 else []
+
+
+def part(path: Path, a: int, b: int, patches: list):
+    """Bytes a to b (included) of the file with the patches in them, in pieces."""
+    with open(path, "rb") as f:
+        f.seek(a)
+        while a <= b:
+            chunk = bytearray(f.read(min(262144, b - a + 1)))
+            if not chunk:
+                return
+            for at, new in patches:
+                for i, c in enumerate(new):
+                    if 0 <= at + i - a < len(chunk):
+                        chunk[at + i - a] = c
+            yield bytes(chunk)
+            a += len(chunk)
+
+
 # ---------------------------------------------------------------- video files (PyAV)
 
 def _av():
@@ -437,6 +556,18 @@ def _av():
     return camera.av
 
 
+# what printers write. FFmpeg would unpack anything, and its security holes are mostly in its rare formats
+CODECS, FORMATS = ("mjpeg", "h264", "hevc"), "avi,mov,mp4"
+
+
+def _open(path: Path):
+    c = _av().open(str(path), options={"codec_whitelist": ",".join(CODECS), "format_whitelist": FORMATS})
+    if c.streams.video and c.streams.video[0].codec_context.name not in CODECS:
+        c.close()
+        raise LapseError("This video format cannot be played here.")
+    return c
+
+
 def plays(path: Path) -> bool:
     """Does a browser play it as it is? MP4 with H.264."""
     with open(path, "rb") as f:
@@ -444,10 +575,14 @@ def plays(path: Path) -> bool:
     if head[4:8] != b"ftyp":
         return False
     try:
-        with _av().open(str(path)) as c:
-            return bool(c.streams.video) and c.streams.video[0].codec_context.name == "h264"
+        _av()
     except LapseError:
         return True
+    try:
+        with _open(path) as c:
+            return bool(c.streams.video) and c.streams.video[0].codec_context.name == "h264"
+    except LapseError:
+        return False
 
 
 def convert(src: Path, dst: Path, step=None) -> None:
@@ -455,7 +590,7 @@ def convert(src: Path, dst: Path, step=None) -> None:
     codec = next((c for c in ("libx264", "h264_videotoolbox", "libopenh264") if c in av.codecs_available), None)
     if not codec:
         raise LapseError("This video format cannot be played here.")
-    with av.open(str(src)) as inp, av.open(str(dst), "w", format="mp4", options={"movflags": "+faststart"}) as out:
+    with _open(src) as inp, av.open(str(dst), "w", format="mp4", options={"movflags": "+faststart"}) as out:
         if not inp.streams.video:
             raise LapseError("This file is not a video.")
         vin = inp.streams.video[0]
@@ -495,7 +630,7 @@ def still(src: Path, dst: Path) -> None:
     """The last picture of a video (the finished print) as its preview."""
     from . import camera
     try:
-        with _av().open(str(src)) as c:
+        with _open(src) as c:
             s = c.streams.video[0]
             if s.duration:
                 c.seek(max(0, int(s.duration - 1 / s.time_base)), stream=s)
@@ -504,7 +639,7 @@ def still(src: Path, dst: Path) -> None:
                 pass
             if last is not None:
                 w = min(640, last.width)
-                dst.write_bytes(camera._Jpeg(w // 2 * 2, last.height * w // last.width // 2 * 2, 4).encode(last))
+                jsonfile.write(dst, bytes(camera._Jpeg(w // 2 * 2, last.height * w // last.width // 2 * 2, 4).encode(last)))
     except Exception as e:          # only the preview
         log.info("Preview of a timelapse: %s", type(e).__name__)
 
@@ -518,22 +653,29 @@ def _tidy(keep: str = "") -> None:
         if total <= LIMIT:
             break
         if f.stem != keep:
-            f.unlink(missing_ok=True)
+            _drop(f)
             total -= size
 
 
+def _last() -> set:
+    """The videos here that are no longer on their printer: there is no other copy."""
+    pids = {f.stem for f in DIR.glob("*.json") if _pid_ok(f.stem)} if DIR.exists() else set()
+    return {i for p in pids for v in _known(p)["videos"] if v.get("gone") and (DIR / f"{(i := vid(p, v))}.mp4").exists()}
+
+
 def usage() -> dict:
+    """last: how many of them are no longer on a printer (clear() leaves those)"""
     fs = [f.stat().st_size for f in DIR.glob("*.mp4")] if DIR.exists() else []
-    return {"count": len(fs), "bytes": sum(fs)}
+    return {"count": len(fs), "bytes": sum(fs), "last": len(_last())}
 
 
 def clear() -> int:
-    """Delete the fetched videos (they stay on the printers)."""
-    n = 0
+    """Delete the fetched videos that are still on the printers."""
+    n, last = 0, _last()
     for f in DIR.glob("*") if DIR.exists() else []:
-        if f.suffix in (".mp4", ".jpg"):
+        if f.suffix in (".mp4", ".jpg") and f.stem not in last:
             n += f.suffix == ".mp4"
-            f.unlink(missing_ok=True)
+            _drop(f)
     return n
 
 
@@ -543,7 +685,7 @@ def forget(pid: str) -> None:
         return
     for v in _known(pid)["videos"]:
         for ext in (".mp4", ".jpg"):
-            (DIR / f"{vid(pid, v)}{ext}").unlink(missing_ok=True)
+            _drop(DIR / f"{vid(pid, v)}{ext}")
     with _lock:
         _lists.pop(pid, None)
     (DIR / f"{pid}.json").unlink(missing_ok=True)
@@ -587,11 +729,12 @@ def zone(videos: list, prints: list) -> str:
     return best[0]
 
 
-def match(videos: list, prints: list) -> dict:
+def match(videos: list, prints: list, many: bool = False) -> dict:
     """{video id: print id}: a recording starts with the print, so it belongs to the one it lies in: its start plus the
     duration is the print's end. prints: [{"id", "ts" (its end), "minutes"}] of the same printer. Nothing when in doubt;
-    of two videos for one print only the closer one."""
+    of two videos for one print only the closer one, unless many (the ten-minute parts of a print recording)."""
     best: dict = {}                     # print id -> (distance, video id)
+    out: dict = {}
     for v in videos:
         if not v["ts"]:
             continue
@@ -603,10 +746,12 @@ def match(videos: list, prints: list) -> dict:
                 continue
             mins = p["minutes"] or 0
             if -3 <= left <= (mins * 1.25 + 30 if mins else 24 * 60):
-                hits.append((left, p["id"]))
+                hits.append(((left < 0, abs(left)), p["id"]))
         if hits:
-            hits.sort()                 # the first print that ended after the recording began
+            hits.sort()                 # the first print that ended after the recording began; one just before it only if there is no other
             d, pid = hits[0]
-            if pid not in best or d < best[pid][0]:
+            if many:
+                out[v["id"]] = pid
+            elif pid not in best or d < best[pid][0]:
                 best[pid] = (d, v["id"])
-    return {v: p for p, (_, v) in best.items()}
+    return out if many else {v: p for p, (_, v) in best.items()}

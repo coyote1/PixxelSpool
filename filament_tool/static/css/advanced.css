@@ -1,0 +1,70 @@
+/* Guide for the advanced control */
+/* advanced control (WZ): the wizard step, the guide, the card in the print archive's file dialog */
+.advh { margin: 18px 0 6px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+.advtiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.advtiles li { display: grid; grid-template-columns: 20px minmax(0, 1fr); gap: 4px 8px; align-content: start; align-items: center; padding: 11px 12px; border-radius: 16px; background: var(--wiz-chip); }
+.advtiles b { font-size: 14.5px; line-height: 1.25; } .advtiles span { grid-column: 1 / -1; color: var(--quiet); font-size: 13px; line-height: 1.38; }
+.advtiles svg, .advchg svg { flex: none; width: 20px; height: 20px; fill: none; stroke: var(--accent-ink); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.advh { text-align: left; } #wizadv .advh, .advinfo .advh { margin: 14px 0 6px; }
+.advchg { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; text-align: left; }
+.advchg li { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.4; } .advchg svg { stroke: var(--quiet); }
+.advmore { margin-top: 6px; text-align: left; } .advmore p { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; color: var(--quiet); } .advmore p b { color: var(--ink); }
+.advmore > summary, .advall > summary { display: flex; align-items: center; gap: 8px; min-height: 32px; width: fit-content; cursor: pointer; list-style: none; font-size: 14px; font-weight: 600; color: var(--accent-ink); }
+.advmore > summary::-webkit-details-marker, .advall > summary::-webkit-details-marker { display: none; }
+.advmore > summary::after, .advall > summary::after { content: ""; flex: none; width: 6px; height: 6px; border: solid currentColor; border-width: 1.8px 1.8px 0 0; transform: rotate(45deg); transition: transform .3s cubic-bezier(.3,1.3,.5,1); }
+.advmore[open]:not(.shutting) > summary::after, .advall[open]:not(.shutting) > summary::after { transform: rotate(135deg); }
+.advopt { display: block; margin-top: 6px; font-size: 13px; }
+.advinfo { margin-top: 12px; }
+@media (pointer: coarse) { .advmore > summary, .advall > summary { min-height: 44px; } }
+.wizbox:has(#wizadv) .wizintro { padding-bottom: 16px; } .wizbox:has(#wizadv) .wizicon { width: 52px; height: 52px; margin-bottom: 10px; border-radius: 15px; }
+#wizadv .advact { margin-top: 8px; }
+@media (max-width: 640px) {      /* one list instead of tiles */
+  .advtiles { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 5px 0; border-radius: 16px; background: var(--wiz-chip); }
+  .advtiles li { gap: 1px 12px; padding: 7px 14px; background: none; border-radius: 0; } .advtiles li svg { grid-row: 1 / span 2; }
+  .advtiles span { grid-column: 2; }
+}
+.advon svg { flex: none; width: 18px; height: 18px; margin-top: 1px; fill: none; stroke: var(--good); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.advsrc { margin: 10px 0 0; font-size: 12.5px; }
+.advsrc a, .advguide a, .advmore p a { color: var(--accent-ink); }
+.advon { display: flex; align-items: center; gap: 8px; margin: 12px 0 0; font-weight: 600; }
+.advact { margin-top: 14px; }
+.advguide > .sub:first-child { margin-top: 0; }
+.advguide .advmodel { display: flex; align-items: center; gap: 12px; margin: 6px 0 4px; padding: 10px 12px; border-radius: 14px; background: var(--wiz-chip); }
+.advguide .advmodel > span { flex: 1; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
+.advguide .advmodel select { flex: 0 1 auto; min-width: 0; max-width: 60%; }
+.advguide h4 { margin: 16px 0 2px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+.advguide .phsteps { margin: 0; }
+.advguide .phsteps > li { padding: 10px 0; }
+.advguide .phsteps p { margin: 0; line-height: 1.45; }
+.advguide .phsteps .actions { margin: 10px 0 2px; }
+.advguide .phsteps .advon { margin: 0; }
+.advguide .advwiki > .bhn { background: var(--quiet); }
+.advcard { display: flex; gap: 12px; align-items: flex-start; margin: 10px 0 4px; padding: 14px; border-radius: 16px; background: var(--wiz-chip); border: 1px solid var(--line); }
+.advcard .advico { flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 12px; background: var(--card); color: var(--accent-ink); }
+.advcard .advico svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; }
+.advcard b { display: block; }
+.advcard .sub { margin: 4px 0 10px; font-size: 13.5px; line-height: 1.45; }
+.reprintdlg:has(.advcard) [data-dok] { display: none; }
+.optrow .advlink { display: block; padding: 4px 0 0; font-size: 12px; text-align: left; }
+@keyframes advflash { 0%, 100% { background: transparent; } 30%, 70% { background: color-mix(in srgb, var(--accent) 16%, transparent); } }
+.optrow.advflash { animation: advflash 1.8s ease 2; border-radius: 12px; }
+
+/* once after an update: what it is good for (advPitch) */
+.dlg.askdlg.advpitchdlg { width: min(640px, 100%); padding: 0 0 18px; }
+.advhero { height: clamp(150px, 34vw, 210px); overflow: hidden; border-radius: inherit; border-bottom-left-radius: 0; border-bottom-right-radius: 0; color: #fff;
+  background: radial-gradient(120% 130% at 50% 115%, #3f7dff 0%, rgba(63,125,255,0) 60%), linear-gradient(135deg, #1a1c3a, #35247a 55%, #a2378c); }
+.advhero svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+.advhero .advr0 { stroke: rgba(255,255,255,.18); stroke-width: 5; } .advhero .advr1 { stroke: #6fe3a1; stroke-width: 5; stroke-dasharray: 72 100; transform: rotate(-90deg); animation: advring 1.6s cubic-bezier(.2,.7,.2,1) .15s backwards; }
+.advhero .advprn { stroke-width: 1.3; }
+.advbub > circle { fill: rgba(255,255,255,.15); stroke: rgba(255,255,255,.28); stroke-width: 1; }
+.advbub { animation: advpop .5s cubic-bezier(.2,.8,.3,1.15) calc(.35s + var(--i) * 90ms) backwards; }
+@keyframes advring { from { stroke-dasharray: 0 100; } }
+@keyframes advpop { from { opacity: 0; transform: scale(.4); } }
+.calm .advhero * { animation: none; }
+.advpitch { padding: 20px 24px 4px; text-align: center; } .advpitch h3 { margin: 0; font-size: 24px; line-height: 1.2; letter-spacing: -.02em; text-wrap: balance; }
+.advpitch .advlead { margin: 8px auto 16px; max-width: 46ch; font-size: 16px; line-height: 1.4; color: var(--quiet); text-wrap: balance; }
+.advpitch .advtiles { text-align: left; } .advpitch > .sub { margin: 14px 0 0; text-align: left; line-height: 1.4; }
+.advkeeps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 16px; }
+.advkeeps li { display: flex; align-items: center; gap: 6px; font-size: 14px; } .advkeeps svg { flex: none; width: 15px; height: 15px; fill: none; stroke: var(--good); stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.advpitchdlg .actions { padding: 12px 24px 0; }
+@media (max-width: 700px) { .advhero { border-radius: 22px; } .advpitch { padding: 18px 0 2px; } .advpitchdlg .actions { padding: 10px 0 0; } }

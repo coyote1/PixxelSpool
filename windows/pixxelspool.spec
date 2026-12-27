@@ -4,19 +4,20 @@ from PyInstaller.utils.hooks import collect_data_files, collect_submodules
 
 ROOT = SPECPATH + "/.."
 
-hidden = (collect_submodules("filament_tool") + collect_submodules("uvicorn") + collect_submodules("smartcard") + collect_submodules("serial") + collect_submodules("webauthn")
+hidden = (collect_submodules("filament_tool") + collect_submodules("uvicorn") + collect_submodules("smartcard") + collect_submodules("serial")
           + ["pystray._win32"])
 datas = [
     (ROOT + "/filament_tool/static", "filament_tool/static"),
     (ROOT + "/filament_tool/locales", "filament_tool/locales"),
     (ROOT + "/filament_tool/bambu_katalog.json", "filament_tool"),
+    (ROOT + "/filament_tool/firmware.json", "filament_tool"),
     (ROOT + "/filament_tool/bambu_linien.json", "filament_tool"),
     (ROOT + "/VERSION", "."),
     (ROOT + "/CHANGELOG.md", "."),
     (ROOT + "/CHANGELOG.de.md", "."),     # "what's new" dialog after an update
     (ROOT + "/LICENSE", "."),
     (ROOT + "/NOTICE", "."),
-] + collect_data_files("segno")
+] + collect_data_files("segno") + collect_data_files("fido2")
 
 a = Analysis([ROOT + "/windows/pixxelspool.py"], pathex=[ROOT], datas=datas, hiddenimports=hidden,
              excludes=["tkinter", "matplotlib", "numpy.tests"], noarchive=False)

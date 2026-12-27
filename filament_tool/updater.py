@@ -10,7 +10,9 @@ data/ and .venv/ are never touched. Afterwards the process exits and systemd sta
 """
 from __future__ import annotations
 
+import errno
 import hashlib
+import http.client
 import io
 import json
 import logging
@@ -18,7 +20,6 @@ import os
 import re
 import shutil
 import socket
-import sqlite3
 import ssl
 import subprocess
 import sys
@@ -42,8 +43,10 @@ ROOT = Path(__file__).resolve().parent.parent
 WORK = ROOT / ".update"
 VERSIONS = ROOT / "versionen"
 KEEP = {"data", ".venv", "versionen", "archiv", "archiv-mac", ".update", ".git"}   # never replaced
+GO_BACK = 12        # so many earlier versions are offered
 MAX_BYTES = 60 * 1024 * 1024
 CACHE_SECONDS = 6 * 3600
+AGAIN = 30 * 60     # GitHub did not answer (after a power cut the router needs longer than the Pi): the next try
 UA = {"User-Agent": "PixxelSpool-Updater", "Accept": "application/vnd.github+json"}
 
 _lock = threading.Lock()
@@ -76,13 +79,15 @@ def _get(url: str, timeout: float = 15, limit: int = 2 * 1024 * 1024) -> bytes:
     try:
         with urllib.request.urlopen(req, timeout=timeout) as r:
             data = r.read(limit + 1)
+            if len(data) <= limit and r.length:     # less than announced: read(n) does not say so
+                raise http.client.IncompleteRead(data, r.length)
     except urllib.error.HTTPError as e:
         if e.code == 404:
             raise NotFound("Update source not found (repository private or renamed?)")
         if e.code == 403:
             raise ValueError("GitHub reported too many requests. Please check again in an hour.")
         raise ValueError(f"GitHub responded with error {e.code}")
-    except (urllib.error.URLError, OSError) as e:
+    except (urllib.error.URLError, OSError, http.client.HTTPException) as e:      # (HTTPException: the answer broke off)
         log.warning("GitHub request failed: %r", e)
         raise ValueError(_net_error(e)) from e
     if len(data) > limit:
@@ -101,7 +106,7 @@ def _net_error(e: Exception) -> str:
         return "No internet connection: the address of GitHub could not be found."
     if isinstance(reason, (TimeoutError, socket.timeout)):
         return "GitHub did not answer in time. Please try again later."
-    if isinstance(reason, (ConnectionRefusedError, ConnectionResetError)):
+    if isinstance(reason, (ConnectionRefusedError, ConnectionResetError, http.client.IncompleteRead)):
         return "The connection to GitHub was interrupted. A firewall or proxy may be blocking it."
     detail = getattr(reason, "strerror", None) or reason.__class__.__name__
     return f"GitHub not reachable ({detail}). Is this device connected to the internet?"
@@ -201,7 +206,7 @@ def local_versions() -> list:
             v = _ver(p.name)
             if v and v < cur and (p / "filament_tool" / "main.py").exists():
                 found.append((v, p.name))
-    return [n for _, n in sorted(found, reverse=True)][:12]
+    return [n for _, n in sorted(found, reverse=True)][:GO_BACK]
 
 
 def git_checkout() -> bool:
@@ -220,6 +225,7 @@ def _git(*args: str, check: bool = True, timeout: float = 120) -> subprocess.Com
 def _run_git(tag: str, restart, auto: bool = False) -> None:
     """Install made with git clone: fetch and check out the tag (the working tree must be clean)."""
     try:
+        _clear_work()
         if _git("status", "--porcelain", "--untracked-files=no").stdout.strip():
             raise ValueError("Files in the PixxelSpool folder were changed. Please update there yourself with git.")
         _phase("Downloading")
@@ -240,8 +246,7 @@ def _run_git(tag: str, restart, auto: bool = False) -> None:
             _requirements(WORK)
         _phase("Replacing files")
         _going_back(ver)
-        _git("-c", "advice.detachedHead=false", "checkout", "--quiet", tag)
-        db.for_older_version(_ver(ver))
+        guard.checkout(tag, ROOT, lambda: db.for_older_version(_ver(ver)))
         shutil.rmtree(WORK, ignore_errors=True)
         _finish(ver, restart, "git", auto)
     except Exception as e:
@@ -261,21 +266,32 @@ def _finish(ver: str, restart, method: str = "", auto: bool = False) -> None:
 
 def _fail(e: Exception) -> None:
     log.warning("Update failed: %s", e)
+    shutil.rmtree(WORK / "new", ignore_errors=True)      # before the next one may begin
     with _lock:
-        _job.update(running=False, done=False, error=str(e) or e.__class__.__name__)
+        _job.update(running=False, done=False, error=db.FULL if _full(e) else str(e) or e.__class__.__name__)
+
+
+def _full(e: Exception) -> bool:
+    return db.disk_full(e) or isinstance(e, shutil.Error) and os.strerror(errno.ENOSPC) in str(e)
 
 
 def check(force: bool = False) -> dict:
     """Look up the newest version on GitHub. The result is cached for a few hours."""
     with _lock:
-        if not force and _cache and time.time() - _cache.get("ts", 0) < CACHE_SECONDS:
+        if not force and _cache and time.time() - _cache.get("ts", 0) < (AGAIN if _cache.get("again") else CACHE_SECONDS):
             return dict(_cache)
     cur = _ver(__version__) or (0, 0, 0, 1, 0)
     res = {"current": __version__, "repo": REPO, "ts": time.time(), "latest": "", "available": False, "notes": "", "error": ""}
     try:
         tags = []
         for page in range(1, 6):      # 100 tags per page; more than 100 versions exist sooner or later
-            part = json.loads(_get(f"{API}/repos/{REPO}/tags?per_page=100&page={page}"))
+            data = _get(f"{API}/repos/{REPO}/tags?per_page=100&page={page}")
+            try:
+                part = json.loads(data)
+            except ValueError:
+                part = None
+            if not isinstance(part, list):      # e.g. the sign-in page of a guest network
+                raise ValueError(_net_error(ConnectionResetError()))
             tags += part
             if len(part) < 100:
                 break
@@ -309,8 +325,8 @@ def check(force: bool = False) -> dict:
         if top_any and top_any[0] > cur:
             try:
                 text = _get(f"{RAW}/{REPO}/{top_any[1]}/CHANGELOG.md", limit=1024 * 1024).decode("utf-8", "replace")
-            except ValueError:
-                text = ""
+            except ValueError as e:
+                text, res["again"] = "", not isinstance(e, NotFound)
             names = {t.get("name", "") for t in tags}
             sec = [(_ver(v), "v" + v) for v in security_versions(text, cur) if "v" + v in names and wanted_sec(_ver(v))]
             if sec:
@@ -322,11 +338,17 @@ def check(force: bool = False) -> dict:
                     if host.DESKTOP_APP:
                         res["download"] = f"https://github.com/{REPO}/releases/tag/{top[1]}"
     except (ValueError, KeyError, TypeError) as e:
-        res["error"] = str(e)
+        res["error"], res["again"] = str(e), True
     with _lock:
         _cache.clear()
         _cache.update(res)
     return dict(res)
+
+
+def again() -> bool:
+    """The last check got no answer and it is time for the next one."""
+    with _lock:
+        return bool(_cache.get("again")) and time.time() - _cache["ts"] >= AGAIN
 
 
 def status() -> dict:
@@ -403,15 +425,7 @@ def _backup_db(label: str) -> None:
     folder.mkdir(parents=True, exist_ok=True)
     from datetime import datetime
     target = folder / f"inventory-{datetime.now():%Y-%m-%d-%H%M%S}-before-{label}.db"
-    src = sqlite3.connect(str(db.DB_PATH))
-    try:
-        dst = sqlite3.connect(str(target))
-        with dst:
-            src.backup(dst)
-        dst.close()
-    finally:
-        src.close()
-    db._keep_settings(target)
+    db.copy_to(target)
 
 
 def _save_current() -> None:
@@ -422,14 +436,30 @@ def _save_current() -> None:
     tmp = VERSIONS / f".v{__version__}.tmp"
     shutil.rmtree(tmp, ignore_errors=True)
     tmp.mkdir(parents=True)
-    for p in ROOT.iterdir():
-        if p.name in KEEP or p.name.startswith("."):
-            continue
-        if p.is_dir():
-            shutil.copytree(p, tmp / p.name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
-        else:
-            shutil.copy2(p, tmp / p.name)
-    tmp.rename(target)
+    try:
+        for p in ROOT.iterdir():
+            if p.name in KEEP or p.name.startswith("."):
+                continue
+            if p.is_dir():
+                shutil.copytree(p, tmp / p.name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+            else:
+                shutil.copy2(p, tmp / p.name)
+        tmp.rename(target)
+    except Exception:
+        shutil.rmtree(tmp, ignore_errors=True)      # a full disk gets its room back
+        raise
+
+
+def _drop_old(ver: str) -> None:
+    """After an update to ver: the saved copies older than those offered then go (some 12 MB each, they stayed for good)."""
+    try:
+        old = sorted(((v, p) for p in VERSIONS.iterdir() if (v := _ver(p.name)) and v < _ver(ver)
+                      and (p / "filament_tool" / "main.py").exists()), reverse=True)
+    except OSError:
+        return
+    for _, p in old[GO_BACK:]:
+        if p.name != f"v{__version__}":     # guard.py goes back to this one
+            shutil.rmtree(p, ignore_errors=True)
 
 
 def _going_back(ver: str) -> None:
@@ -463,38 +493,19 @@ def _requirements(src: Path) -> None:
         raise ValueError(f"Dependencies could not be installed: {tail[0][:200]}")
 
 
-def _swap(src: Path) -> None:
-    """Swap the program files. Old entries move to .update/old and are moved back on failure."""
-    old = WORK / "old"
-    shutil.rmtree(old, ignore_errors=True)
-    old.mkdir(parents=True)
-    moved = []
-    try:
-        for p in sorted(src.iterdir()):
-            if p.name in KEEP or p.name.startswith("."):
-                continue
-            dst = ROOT / p.name
-            if dst.exists() or dst.is_symlink():
-                dst.rename(old / p.name)
-                moved.append(p.name)
-            if p.is_dir():
-                shutil.copytree(p, dst)
-            else:
-                shutil.copy2(p, dst)
-    except Exception:
-        for name in moved:   # roll back
-            dst = ROOT / name
-            if dst.is_dir():
-                shutil.rmtree(dst, ignore_errors=True)
-            elif dst.exists():
-                dst.unlink()
-            (old / name).rename(dst)
-        raise
+def _swap(src: Path, then=None) -> None:
+    guard.swap(src, ROOT, then)
+
+
+def _clear_work() -> None:
+    if (WORK / "before").is_dir():      # a change before this one could neither be finished nor put back
+        guard.put_back(ROOT)
+    shutil.rmtree(WORK, ignore_errors=True)
 
 
 def _run(source: str, label: str, restart, auto: bool = False) -> None:
     try:
-        shutil.rmtree(WORK, ignore_errors=True)
+        _clear_work()
         WORK.mkdir(parents=True)
         if source == "github":
             _phase("Downloading")
@@ -513,9 +524,10 @@ def _run(source: str, label: str, restart, auto: bool = False) -> None:
         _requirements(src)
         _phase("Replacing files")
         _going_back(ver)
-        _swap(src)
-        db.for_older_version(_ver(ver))
+        _swap(src, lambda: db.for_older_version(_ver(ver)))
         shutil.rmtree(WORK, ignore_errors=True)
+        if source == "github":
+            _drop_old(ver)
         _finish(ver, restart, "copy" if source == "github" else "", auto)
     except Exception as e:
         _fail(e)
@@ -556,13 +568,21 @@ def start(target: str, restart, auto: bool = False) -> dict:
             raise ValueError("This version is not saved")
         source, label = target, target
     with _lock:
+        if _job.get("running"):         # another device was faster while GitHub was asked
+            raise ValueError("An update is already running")
         _job.clear()
-        _job.update(running=True, done=False, error="", phase="Starting", target=label.lstrip("v"))
+        _job.update(running=True, done=False, error="", phase="Starting", target=label.lstrip("v"), auto=auto, ts=time.time())
     if git_checkout():
         threading.Thread(target=_run_git, args=(label, restart, auto), daemon=True, name="update").start()
     else:
         threading.Thread(target=_run, args=(source, label, restart, auto), daemon=True, name="update").start()
     return status()
+
+
+def auto_failed() -> str:
+    """The security release that wanted to install itself and could not (until the next try)."""
+    with _lock:
+        return _job.get("target", "") if _job.get("auto") and _job.get("error") else ""
 
 
 def auto_security(restart) -> str:
@@ -578,7 +598,7 @@ def auto_security(restart) -> str:
     if not ver or ver == guard.failed_version():      # a version that did not start once is not tried again
         return ""
     with _lock:
-        if _job.get("running"):
+        if _job.get("running") or _job.get("auto") and _job.get("error") and time.time() - _job["ts"] < CACHE_SECONDS:     # not with every new notice
             return ""
     log.info("Installing security update %s automatically", ver)
     start("security", restart, auto=True)

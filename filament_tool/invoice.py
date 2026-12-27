@@ -14,9 +14,7 @@ from datetime import date, datetime
 from pathlib import Path
 from typing import Optional
 
-from pypdf import PdfReader, apply_configuration
-
-from . import db, settings
+from . import db, jsonfile, settings
 
 log = logging.getLogger("invoice")
 FOLDER = db.DATA_DIR / "invoices"
@@ -89,6 +87,7 @@ def _text_of(data: bytes) -> str:
         raise InvoiceError("The file is too large for an invoice")
     if not data.startswith(b"%PDF"):
         raise InvoiceError("This is not a PDF file")
+    from pypdf import PdfReader, apply_configuration      # only here: it takes over 50 MB of memory, and most never read an invoice
     try:
         r = PdfReader(io.BytesIO(data))
         if r.is_encrypted:
@@ -233,10 +232,19 @@ def _date_of(m: re.Match) -> str:
         return ""
 
 
+def _currency(text: str) -> str:
+    """The currency most amounts of a receipt are in, "" when it names none."""
+    n = {"€": r"€|\bEUR\b", "$": r"\$|\bUSD\b", "£": r"£|\bGBP\b", "CHF": r"\bCHF\b"}
+    n = {k: len(re.findall(rf"(?:{v})\s?{_AMOUNT}|{_AMOUNT}\s?(?:{v})", text)) for k, v in n.items()}
+    best = max(n, key=n.get)
+    return best if n[best] else ""
+
+
 def guess(text: str) -> dict:
     """What a receipt of another shop likely says: {shop, date, total, shipping, items}; empty where not found."""
-    out = {"shop": "", "date": "", "total": None, "shipping": None, "items": []}
-    text = "\n".join(ln[:400] for ln in text.splitlines()[:4000])       # a receipt has short lines; endless ones would take minutes
+    out = {"shop": "", "date": "", "total": None, "shipping": None, "items": [], "currency": ""}
+    # a receipt has short lines and words; endless ones would take minutes, many lines with nothing but spaces hours
+    text = "\n".join(ln for ln in (re.sub(r"(\S{80})\S+|( {9}) +", r"\1\2", x[:400]) for x in text.splitlines()[:4000]) if ln.strip())
     # the day of the invoice by its name, then a plain "Date" (not one of delivery or payment), then the first day at all
     for label in (r"(?:Rechnungsdatum|Belegdatum|Kaufdatum|Bestelldatum|Invoice date|Order date|Date de facture|Fecha de factura|Factuurdatum)\s*:?\s*",
                   r"(?<!delivery )(?<!shipping )(?<!payment )(?<!due )\b(?:Datum|Date|Fecha)\s*:?\s*", ""):
@@ -250,6 +258,7 @@ def guess(text: str) -> dict:
         if m and not re.search(r"\b(?:ab|über|from|over|dès|desde|vanaf)\W*$", m.group(1), re.I):      # not "free shipping from 50,00 €"
             out["shipping"] = _amount(m.group(2))
             break
+    out["currency"] = _currency(text)
     m = re.search(r"^\s*([^|\n]{2,40}?)\s+\|\s+\S", text, re.M)          # the sender line above the address
     if m:
         out["shop"] = m.group(1).strip()
@@ -339,8 +348,12 @@ def _positions(text: str, out: dict) -> dict:
     if not rows or abs(goods - _amount(net.group(1))) > 0.05:          # not this layout after all
         return out
     f = out["total"] / goods if goods else 1
-    out["items"] = [{"name": r["name"], "qty": r["qty"], "total": round(r["net"] * f, 2)} for r in rows if not r["ship"]][:100]
-    out["shipping"] = round(sum(r["net"] for r in rows if r["ship"]) * f, 2)
+    for r in rows:
+        r["total"] = round(r["net"] * f, 2)
+    big = max(rows, key=lambda r: r["total"])       # cents lost by rounding each line go on the biggest one
+    big["total"] = round(big["total"] + out["total"] - sum(r["total"] for r in rows), 2)
+    out["items"] = [{"name": r["name"], "qty": r["qty"], "total": r["total"]} for r in rows if not r["ship"]][:100]
+    out["shipping"] = round(sum(r["total"] for r in rows if r["ship"]), 2)
     return out
 
 
@@ -351,6 +364,47 @@ def mark(data: bytes) -> str:
 
 def read(data: bytes) -> dict:
     return {**parse(text_of(data)), "pdf": mark(data)}
+
+
+# --- an invoice in another currency than the one of the settings -----------------------------------------------------
+
+_SIGNS = {"EUR": "€", "EURO": "€", "USD": "$", "CAD": "$", "AUD": "$", "NZD": "$", "SGD": "$", "HKD": "$", "GBP": "£", "FR": "CHF", "SFR": "CHF"}
+MOST = 1e10          # an order in rupiah or dong comes to tens of millions
+
+
+def foreign(inv: dict, currency: str) -> Optional[dict]:
+    """{currency, amount} of an invoice (parse) or receipt (guess) in another currency than this one of the settings: what
+    was paid, in its own. None: the same, or it does not say."""
+    cur, mine = str(inv.get("currency") or ""), str(currency or "€").strip().upper()
+    if not cur or cur in _SIGNS.get(mine.rstrip("."), mine):
+        return None
+    amount = inv.get("total") or sum(float(x.get("total") or 0) for x in inv.get("lines") or inv.get("items") or [])
+    return {"currency": cur, "amount": round(float(amount), 2)} if amount > 0 else None
+
+
+def exchanged(inv: dict, paid, currency: str) -> dict:
+    """An invoice in another currency with its amounts in the own one, paid: what it came to there (the bank's rate and fees are
+    in it). Cents lost by rounding each line go on the biggest one. Of the credits used it is what they were worth, their number stays (creditbook.count). exchange: what it
+    was. An invoice in the own currency, or nothing said about it: as it is."""
+    f = foreign(inv, currency)
+    if not f or paid is None:
+        return inv
+    if isinstance(paid, bool) or not isinstance(paid, (int, float)) or not 0 < paid < MOST:
+        raise InvoiceError("Invalid request")
+    rate = paid / f["amount"]
+    to = lambda d: {**d, **{k: round(float(d[k]) * rate, 2) for k in ("list", "total", "subtotal", "discount", "shipping") if d.get(k) is not None}}
+    out = {**to(inv), "exchange": {**f, "rate": rate}}
+    if inv.get("credit"):
+        out["credit"] = float(inv["credit"]) * rate         # not rounded: creditbook.count makes the number of credits of it
+    for k in ("lines", "items"):
+        if k in inv:
+            out[k] = [to(x) for x in inv[k]]
+            priced = [x for x in out[k] if x.get("total")]
+            if priced:
+                big = max(priced, key=lambda x: x["total"])
+                off = sum(float(x.get("total") or 0) for x in inv[k]) * rate - sum(x["total"] for x in priced)
+                big["total"] = round(big["total"] + off, 2)
+    return out
 
 
 # --- the PDF files: a pending one under its hash until applied, then beside its order -------------------------------
@@ -372,7 +426,7 @@ def stage(data: bytes) -> str:
     tok = hashlib.sha256(data).hexdigest()
     FOLDER.mkdir(parents=True, exist_ok=True)
     tidy(365)
-    (FOLDER / f"pending-{tok}.pdf").write_bytes(data)
+    jsonfile.write(FOLDER / f"pending-{tok}.pdf", data)
     return tok
 
 
@@ -394,22 +448,13 @@ def attach(tok: str, oid: str) -> bool:
     return True
 
 
-def put(oid: str, data: bytes) -> bool:
-    """Keep a PDF PixxelSpool cannot read as the invoice of order oid (attached anyway, see insights.invoice_unread)."""
-    if not _OID.match(str(oid or "")) or not data.startswith(b"%PDF") or len(data) > MAX_BYTES:
-        return False
-    FOLDER.mkdir(parents=True, exist_ok=True)
-    (FOLDER / f"{oid}.pdf").write_bytes(data)
-    return True
-
-
 def copy(src: str, dst: str) -> bool:
     """The invoice of order src is also the one of order dst (one shop order recorded as two orders)."""
     f = path(src)
     if not f or not _OID.match(str(dst or "")):
         return False
     try:
-        (FOLDER / f"{dst}.pdf").write_bytes(f.read_bytes())
+        jsonfile.write(FOLDER / f"{dst}.pdf", f.read_bytes())
         return True
     except OSError:
         return False
@@ -472,6 +517,10 @@ def put_back(name: str, data: bytes) -> None:
     if IN_ZIP.match(name) and data.startswith(b"%PDF") and len(data) <= MAX_BYTES:
         FOLDER.mkdir(parents=True, exist_ok=True)
         old = path(Path(name).stem)
-        if old and old.read_bytes() != data:
+        if old and old.read_bytes() == data:
+            return
+        new = FOLDER / (name.split("/", 1)[1] + ".new")
+        jsonfile.write(new, data)       # first: without room for it the one that is there stays
+        if old:
             remove(old.stem)
-        (FOLDER / name.split("/", 1)[1]).write_bytes(data)
+        new.replace(FOLDER / name.split("/", 1)[1])

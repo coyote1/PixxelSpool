@@ -30,7 +30,7 @@ from pathlib import Path
 from typing import Optional
 from urllib.parse import urlparse
 
-from . import db, settings
+from . import db, jsonfile, settings
 
 log = logging.getLogger(__name__)
 
@@ -54,18 +54,11 @@ def _hmac(key: bytes, data: bytes) -> bytes:
 # ------------------------------------------------------------------ storage
 
 def _load() -> dict:
-    try:
-        return json.loads(PATH.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
+    return jsonfile.load(PATH)
 
 
 def _save(d: dict) -> None:
-    PATH.parent.mkdir(parents=True, exist_ok=True)
-    tmp = PATH.with_suffix(".tmp")
-    with open(os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), "w", encoding="utf-8") as f:
-        json.dump(d, f, ensure_ascii=False, indent=1)
-    tmp.replace(PATH)
+    jsonfile.save(PATH, d, indent=1)
 
 
 def ha_load() -> dict:
@@ -246,11 +239,13 @@ def _tr(text: str) -> str:
         m = re.fullmatch(pat, text, re.S)
         if m and d.get(key.format(m[1])):
             return d[key.format(m[1])].replace("{0}", m[2])
-    return text
+    # the slot of an AMS, also behind the name of its printer: "H2C · AMS 1 · Slot 2", "H2C · External spool"
+    text = re.sub(r"\bAMS (\d+) · Slot (\d+)", lambda m: d.get("AMS {0} · Slot {1}", m[0]).replace("{0}", m[1]).replace("{1}", m[2]), text)
+    return re.sub(r"(^| · )External spool(?= \d$|$)", lambda m: m[1] + d.get("External spool", "External spool"), text)
 
 
-KINDS = ["print", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "invoice", "budget", "parts", "room", "reader", "backup", "update"]
-DEFAULT_OFF = {"removed", "newspool", "minstock", "room", "invoice", "budget", "parts"}   # new kinds that start switched off
+KINDS = ["print", "takeoff", "printer", "job", "stock", "newspool", "removed", "climate", "dry", "minstock", "invoice", "budget", "parts", "room", "reader", "backup", "update"]
+DEFAULT_OFF = {"takeoff", "removed", "newspool", "minstock", "room", "invoice", "budget", "parts"}   # new kinds that start switched off
 ADDED_ON = {"backup", "reader"}            # new kinds that are on although an older choice does not know them
 
 
@@ -271,41 +266,79 @@ def set_kinds(k: list) -> list:
     return d["kinds"]
 
 
+def set_kind(kind: str, on: bool) -> None:
+    """One of them on or off, the others stay as they are now (chosen on another device, or not shown there)."""
+    with _lock:
+        d, have = _load(), kinds()
+        d["kinds"] = [x for x in KINDS if (on if x == kind else x in have)]
+        d["known"] = KINDS
+        _save(d)
+
+
 def _day(iso: str) -> str:
     """A day in a push text as the people of the language write it (the bell does this in the browser)."""
     y, m, d = iso.split("-")
     f = settings.load().get("date_fmt") or "auto"
-    f = f if f != "auto" else {"de": "dmy.", "nl": "dmy-"}.get(settings.lang(), "dmy/")      # as DATE_FMT in app.js
+    f = f if f != "auto" else {"de": "dmy.", "nl": "dmy-"}.get(settings.lang(), "dmy/")      # as DATE_FMT in static/js/units.js
     return f[3].join({"d": d, "m": m, "y": y}[c] for c in f[:3])
 
 
-def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "") -> None:
-    """Send a bell notification as push in the background, if devices are registered and the kind is enabled."""
+def clock(ts: float) -> str:
+    """A time of day in a push text, as fmtTime in static/js/units.js."""
+    t, fmt = time.localtime(ts), str(settings.load().get("time_fmt") or "auto")
+    if settings.lang() == "en" if fmt == "auto" else fmt == "12":
+        return f"{(t.tm_hour % 12) or 12}:{t.tm_min:02d} {'PM' if t.tm_hour > 11 else 'AM'}"
+    return f"{t.tm_hour:02d}:{t.tm_min:02d}"
+
+
+def target(link: str) -> str:
+    """#191: a tap on the push opens what the bell entry opens: the page gets the link of the entry itself, behind "#", and
+    opens it with the same function (openLink in static/js/bell.js). A page of somebody else (help for an error of the
+    printer) only opens from the bell: a browser opens none unasked. A spool: on the phone its own page, as its sticker does."""
+    if link.startswith("spool:"):
+        return "/#spool=" + link[6:]
+    return "/#go=" + urllib.parse.quote(link) if link and not link.startswith("url:") else "/"
+
+
+def notify(kind: str, title: str, args: Optional[list] = None, level: str = "info", link: str = "", key: str = "",
+           printer: str = "", more: Optional[list] = None, buttons=None) -> None:
+    """Send a bell notification as push in the background, if devices are registered and the kind is enabled.
+    printer: through Home Assistant with a picture of its camera (Web Push carries no pictures).
+    more: what else to say below it, texts with their arguments [(template, …)].
+    buttons: through Home Assistant only (the iPhone shows none in Web Push): a function that
+    gives [(name, text, what goes into the text)], see taps.py."""
     subs, phones = _load().get("subs"), ha_load().get("phones")
-    if not (subs or phones) or kind not in kinds():
+    asked = key.startswith("layer:")        # the user asked for this very one (layernote.py): it needs no kind to be switched on and comes at once
+    if not (subs or phones) or kind not in kinds() and not asked:
         return
     # names of prints and printers stay as they are, also when one is a word of the app ("Lamp", "Box")
-    plain = kind in ("print", "printer") and not title.startswith("Button at")
+    plain, whole = kind in ("print", "printer", "takeoff"), args or []
+    if args and (title.startswith(("Button at", "Planned print not")) or key.startswith(("plancheck:", "planneddry:"))):      # first the name, then why
+        plain, whole, args = True, args[:1], [args[0], *(_tr(a) if isinstance(a, str) else a for a in args[1:])]
+    names = [a for a in whole if isinstance(a, str) and re.search(r"[^\d\s.,–-]", a)] if plain and kind != "printer" else []
     try:
-        text = _tr(title).format(*(args or [])) if plain else _tr(title).format(*[_day(a) if isinstance(a, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", a) else _tr(a) if isinstance(a, str) else a
+        text = _tr(title).format(*[f"\1{names.index(a)}\1" if a in names else a for a in (args or [])]) if plain else _tr(title).format(*[_day(a) if isinstance(a, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", a) else _tr(a) if isinstance(a, str) else a
                                    for a in (args or [])])
     except (IndexError, KeyError, ValueError):
         text = title
-    title, body = _split(kind, settings.unit_text(text), level, key)
-    # #191: a tap on the push opens what the bell entry opens (spool, drying list, a print); the page reads the part after "#"
-    url = ("/#slot=" + urllib.parse.quote(link[5:]) if link.startswith("slot:") else "/#spool=" + link[6:] if link.startswith("spool:")
-           else "/#dry" if link.startswith("dry:") else "/#queue" if link.startswith("queue:")
-           else "/#go=" + urllib.parse.quote(link) if link.startswith(("print:", "order:", "shop:")) else "/")
-    message = (title, body, url, key, "high" if level in ("bad", "warn") else "normal")
+    # ounces and °F in the text, not in a name ("Spool holder 1kg")
+    text = re.sub("\1(\\d+)\1", lambda m: names[int(m[1])], settings.unit_text(text))
+    title, body = _split(kind, text, level, key)
+    body = " · ".join([*([body] if body else []), *(_tr(m[0]).format(*m[1:]) for m in more or [])])
+    message = (title, body, target(link), key, "high" if level in ("bad", "warn") or asked else "normal")
     if subs:
         threading.Thread(target=send, args=message, daemon=True, name="push").start()
     if phones:
         from . import hapush
-        hapush.send_later(*message)
+        hapush.send_later(*message, printer=printer, buttons=buttons() if buttons else None)
+
+
+# a picture of a printer's camera now (JPEG) or None; set by api/control.py, which keeps the cameras
+picture = lambda pid: None
 
 
 # symbol in front of the headline; the operating system already shows the app name next to it
-ICONS = {"finish": "✅", "queue": "⏭️", "failed": "❌", "pause": "⏸️", "printer": "⚠️", "job": "🧵", "stock": "📦", "newspool": "🆕", "removed": "📤",
+ICONS = {"finish": "✅", "queue": "⏭️", "failed": "❌", "pause": "⏸️", "takeoff": "❄️", "layer": "🔔", "printer": "⚠️", "job": "🧵", "stock": "📦", "newspool": "🆕", "removed": "📤",
          "climate": "💧", "dry": "♨️", "minstock": "🛒", "invoice": "🧾", "room": "🌬️", "reader": "🪫", "backup": "💾", "update": "⬆️"}
 
 

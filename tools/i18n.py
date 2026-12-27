@@ -5,7 +5,7 @@
     python3 tools/i18n.py --keys     # print all source texts
 
 Source texts come from
-  - static/app.js and static/intro.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS, TODAY_HINTS/TODAY_GROUPS and btn("…", "…")
+  - static/js/*.js and static/film/*.js: strings in L("…"), Lp(n, "…", "…") and in the I18N.en table, TOUR, LIST_SORTS/LIST_FLAGS, TODAY_HINTS/TODAY_GROUPS and btn("…", "…")
   - static/index.html: static text and placeholder/title/aria-label/data-tab
   - Python code: error and status messages (f-strings become {0}, {1} …)
   - news.py: title, text and button label of the messages after the start
@@ -22,11 +22,41 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent / "filament_tool"
 LOCALES = ROOT / "locales"
+STATIC = ROOT / "static"
 
 # Texts that are not literals in the code (values from the database or the printer)
 EXTRA = [
-    # main._adv_pw_error in the Home Assistant app (a choice the scan does not see)
+    # bambu.py: a slot of the AMS, in Spanish another word than a slot of the storage
+    "AMS {0} · Slot {1}", "{0} · AMS {1} · Slot {2}",
+    # bambu.py: filament loaded or unloaded without a print
+    "Loading filament", "Unloading filament", "The nozzle heats up", "The filament is cut", "The filament is pulled back", "The filament is pushed in", "The nozzle is flushed",
+    # db.py: the disk is full
+    "There is no disk space left. Please free some space on the device PixxelSpool runs on.",
+    "PixxelSpool is not allowed to write into its data folder. Please check the permissions of the folder.",
+    # offsite.py: the certificate of the FTPS server
+    "The certificate of the server has changed", "The certificate of the server is no longer valid",
+    "The server uses another certificate for the upload",
+    # api/access.py: a change sent from another website
+    "Request from another website blocked",
+    # api/check3mf.py: a broken file
+    "Could not read the file ({0})",
+    # planned.py: why a planned print did not start
+    "The printer shows an error", "Something went wrong, the log says more", "Connection lost when the planned print started: {0}. Please check the printer.",
+    # watcher.py: nobody saw how a print ended
+    "PixxelSpool did not see how {0} ended, so it is not booked. Please check what is left on your spools.",
+    "PixxelSpool did not see how {0} on {1} ended, so it is not booked. Please check what is left on your spools.",
+    # leftovers.js: the small parts
+    "Color swatch", "Shows color and coverage, with room for an NFC sticker",
+    "Swatch holder, thin rod", "For the color swatch on the 16 mm rod of IKEA RÄCKA",
+    "Swatch holder, thick rod", "For the color swatch on the 19 mm rod of IKEA RÄCKA",
+    "Spool clip", "Goes on the rim of the spool and holds the end of the filament",
+    "Cable clip", "To stick on, for cables up to 6 mm",
+    "Bag clip", "Closes bags up to 12 cm wide",
+    "NFC tag holder", "Holds a 25 mm NFC sticker, with an eyelet",
+    # signin.adv_pw_error in the Home Assistant app (a choice the scan does not see)
     "Advanced control needs an app password, or direct access switched off in the app's configuration in Home Assistant.",
+    # api/machines.py: assigned by itself, with several printers
+    "{0} assigned to {1} ({2}).",
     # timelapse.py: why a list or a video did not come
     "The printer did not answer. Is it switched on?", "The video could not be fetched from the printer.",
     # print queue: why an entry cannot be planned (printqueue.plan, shown with tr / L)
@@ -34,10 +64,16 @@ EXTRA = [
     "This printer is no longer set up",
     "Sliced for {0}",
     "Sliced for a {0} mm nozzle",
-    # Options › Entities in Home Assistant (HA_ENT in app.js)
+    # access.py, api/control.py
+    "The file with the password cannot be read. Restart PixxelSpool or reset the password on the device.", "Too many camera pictures are open at once",
+    # button below a message on the phone (notices.BACK)
+    "Back in its slot",
+    # Options › Entities in Home Assistant (HA_ENT in js/looks.js)
+    "Picture of the print",
     "Filament today",
     "Free storage slots",
     "Spools in storage (list)",
+    "One sensor for each spool", "Print paused", "Print resumed",
     "To buy",
     "Filament cost today",
     "Time left",
@@ -59,11 +95,25 @@ EXTRA = [
     "Spool empty",
     "PixxelSpool",
     "Each printer",
-    "Only with advanced control on (Options › Advanced control).",
+    "Only with advanced control on (Options › Devices and connections › Advanced control).",
     "Events",
     "For automations: one event entity, with these events.",
     "Button at {0}: {1}",
     "Started with the button on {1}: {0}",
+    # planned_check.py: what would keep a planned print from starting
+    "Not enough filament for the planned print: {0}. {1}: {2} g needed, {3} g there.", "Filament for the planned print not loaded: {0}",
+    "Replacement color for the planned print not loaded: {0}. {1} is missing, the original color is there. Please choose.",
+    "Filament for the planned print at the wrong nozzle: {0}. Put it into the other AMS.",
+    "Nozzle for the planned print does not fit: {0}. It was sliced for {1} mm.",
+    "The filament is at the other nozzle", "The replacement color is not loaded",
+    # taps.py: buttons below messages on the phone, what a tap answers; planned.py: the question before a planned print
+    "All {0} put back", "Confirmed. Starts at {1}: {0}", "In the AMS again: {0}", "Put back already: {0}",
+    "This message is out of date. Please look in PixxelSpool.", "Planned for {1}: {0}. Is the build plate empty?",
+    # planned.py: a print with a set time
+    "Planned print waits: {0}. Take the module off the toolhead first.", "Planned for {1}: {0}. Take the module off the toolhead first.",
+    "Planned print waits: {0}. Is the build plate empty? It starts as soon as you confirm.",
+    "Planned print started: {0}", "Planned print not started: {0}. {1}", "The build plate was not confirmed as empty after the last print",
+    "The loaded filament does not match the print file", "PixxelSpool was not running at that time",
     "The option “Reset password” is still on in Home Assistant. Please switch it off under Settings › Apps › PixxelSpool › Configuration.",
     "PixxelSpool can't start",
     "Another service already uses port {0}. Stop that service or give it another port, then start PixxelSpool again.",
@@ -71,29 +121,32 @@ EXTRA = [
     "Search again, this device was not found any more.", "The device does not answer. Is it switched on?",
     "The device got the code but did not report back. Can it reach this PixxelSpool?",
     "counts normally", "counts normally (humidity above the limit)", "counts half as fast (dry place)",
-    "counts half as fast (in a container without desiccant)", "paused (humidity below the limit)",
-    "paused (in a container with desiccant)", "paused (vacuum-sealed)", "paused (in the dryer)",
+    "counts half as fast (in a container without desiccant)", "humidity below the limit",
+    "in a container with desiccant", "vacuum-sealed",
     "Check the desiccant: {0}", "Drying finished: {0}",
+    "Drying finished in {0}. Dried: {1}", "Drying finished in {0}. Too short or too cool for: {1}",
+    "Drying finished in {0}. Dried: {1}. Too short or too cool for: {2}", "No drying before the planned print: {0}. {1}",
+    "There was no time left", "The printer did not begin to print", "The AMS is still drying",
     "Print file of {0} could not be read: amounts unknown. Add them in Jobs › Prints.",
     "Print file of {0} could not be read: amounts unknown. Add them in Statistics › Recent prints.",     # still in the bell from before 1.4
     "{0} {1} · slot {2}", "{0} {1} · slot {2} · back", "Level", "Rod", "No reader found",
     "(switch set to HSU/UART?)", "Error {0}", "Labels", "Network backup:", "No response from the printer", "PN532 not responding ({0})", "Reserve", "Tag not readable (not a Bambu tag, or slipped)", "The place has been taken in the meantime", "all", "{0} g · {1} g left", "{0} labels · QR opens {1}", "{0} products from {1}",
-    "stored", "deleted", "taken out", "put back", "empty", "moved", "swapped", "to reserve", "to live stock", "into AMS", "out of AMS",
+    "stored", "deleted", "taken out", "put back", "empty", "moved", "swapped", "to reserve", "to storage", "into AMS", "out of AMS",
     "linked", "assignment", "assignment undone", "reset", "dried", "AMS reading counts again", "ran out", "import", "opened", "Tag {0}", "{0} -> product {1}", "{0} spools removed",
-    "{0} (taken over from AMS)", "{0} (manual, not scanned yet)", "Rod", "Level", "connected", "error", "off", "Error",
+    "{0} (taken over from AMS)", "{0} (manual, not scanned yet)", "{0} (rarely used)", "{0} (printed again)", "Rod", "Level", "connected", "error", "off", "Error",
     "Automatic", "USB reader", "PN532 board", "✓ connected", "not set up", "Ready", "Preparing", "Printing", "Job running", "Paused",
     "Finished", "Failed", "Starting", "Offline", "Nozzle", "Nozzle {0}", "Nozzle L", "Nozzle R", "Bed", "Chamber",
     "hardened steel", "stainless steel", "Standard", "High Flow", "Silent", "Sport", "Turbo", "External spool",
     "External spool {0}", "Extruder {0}", "Rack {0}", "Wrong access code", "Access code rejected",
-    "Access denied (developer mode needed?)", "Connection refused ({0})", "{0} AMS slots", "Camera is switched off",
+    "Connection refused ({0})", "{0} AMS slots", "Camera is switched off",
     "No camera image",
     "PixxelSpool is not allowed to control Tailscale. Run this once on the Pi: sudo tailscale set --operator=$USER",
     "HTTPS is still off in your Tailscale account. At https://login.tailscale.com/admin/dns turn on MagicDNS and click “Enable HTTPS” under “HTTPS Certificates”, then try again.",
-    "Print finished, cancelled, paused", "Printer errors", "Not enough filament for the print", "Spool almost empty", "Network backup failed", "Network backup failed: {0}",
+    "Print finished, cancelled, paused", "Printer errors", "Not enough filament for the print", "Spool almost empty", "Network backup failed", "Network backup failed: {0}", "Nightly backup failed: {0}", "No backup was made before the update: {0}",
     "Spool taken out of the AMS (with its storage slot)", "Taken out of the AMS: {0} goes back to slot {1}",
     "Taken out of the AMS: {0} has no storage slot yet",
     "New Bambu Lab spool in the AMS", "New spool in the AMS: {0} in {1}. Add it to storage?",
-    "Humidity in storage or AMS", "Spools to dry", "Color below the minimum stock", "Invoice of an order still missing", "Add the invoice for your order of {0}", "Add the invoices for your {1} orders of {0}", "Monthly budget used up: {0} of {1}", "Spare part running low: {0} ({1} left)", "Time to replace {0} on {1}: {2} print hours", "90 % of your monthly budget used: {0} of {1}", "Room air too bad", "Reader battery low", "New version", "Push works", "This is how PixxelSpool messages look.",
+    "Humidity in storage or AMS", "Spools to dry", "Color below the minimum stock", "Invoice of an order still missing", "Add the invoice for your order of {0}", "Add the invoices for your {1} orders of {0}", "Monthly budget used up: {0} of {1}", "Spare part running low: {0} ({1} left)", "Time to replace {0} on {1}: {2} print hours", "90 % of your monthly budget used: {0} of {1}", "Poor room air", "Reader battery low", "New version", "Push works", "This is how PixxelSpool messages look.",
     "Downloading", "Checking", "Backing up the database", "Backing up the current version", "Installing dependencies",
     "Replacing files", "Restarting", "Update source not found (repository private or renamed?)",
     "GitHub reported too many requests. Please check again in an hour.", "GitHub responded with error {0}",
@@ -108,7 +161,7 @@ EXTRA = [
     "Files in the PixxelSpool folder were changed. Please update there yourself with git.",
     "Update available: PixxelSpool {0}", "CPU", "Memory", "Temperature", "Storage space", "Power supply", "Last restart of the Pi", "PixxelSpool running since", "System",
     "Automatic system security updates", "OK", "Too many wrong attempts. Please try again in {0}.", "Security update available: PixxelSpool {0}. Please install it soon.",
-    "Installing security update {0} automatically …", "Please refresh the setup once: run ./install.sh again in the PixxelSpool folder on the Pi.", "Security update {0} was installed automatically.",
+    "Newer firmware for {0}: {1} (installed: {2})", "Installing security update {0} automatically …", "Please refresh the setup once: run ./install.sh again in the PixxelSpool folder on the Pi.", "Security update {0} was installed automatically.",
     "The Raspberry Pi was switched off without shutting down (last sign of life: {0}). Shut it down under Options › System first, otherwise the data and the memory card can be damaged.",
     "Version {0} did not start. PixxelSpool went back to {1} by itself; your data is unchanged.",
     "Version {0} had trouble starting and going back to {1} did not work. Please check the log.",
@@ -118,8 +171,8 @@ EXTRA = [
     "Print on {1} finished, {2} object skipped: {0}. Check the amounts?", "Print on {1} finished, {2} objects skipped: {0}. Check the amounts?",
     "Print not finished: {0}. Weigh the leftovers and enter them?", "Print on {1} not finished: {0}. Weigh the leftovers and enter them?",
     "Print not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g", "Print on {1} not finished: {0}. Weigh the leftovers and enter them? Estimated: {2} g",
-    "Printer reports {0} error(s) – please check the printer", "Printer error {0}: {1}",
-    "Printer error {0} – please check the printer", "Cooling", "Heating", "Exhaust", "Full cooling", "weighed", "Support",
+    "Printer reports {0} error(s). Please check the printer.", "The drying before the planned print ended early: {0}", "Printer error {0}: {1}",
+    "Printer error {0}. Please check the printer.", "Cooling", "Heating", "Exhaust", "Full cooling", "weighed", "Support",
     "Other", "Please enter a number", "Value out of range", "Please enter a price like 19.99", "Please enter the brand",
     "Bambu Lab lines are already in the catalog", "Please choose a material", "Shop link must start with http:// or https://",
     "This line already exists", "Line not found", "There are still spools of this line", "Please enter a color name",
@@ -130,18 +183,23 @@ EXTRA = [
     "Server not responding", "Server not reachable ({0})", "Sign-in failed: {0}", "Tag removed", "Invalid tag",
     "This spool already has a tag", "This tag already belongs to another spool", "Only added sticker tags can be removed",
     "Sticker tags don't work while storing several spools", "Not enough filament: {0} ({1})",
-    "Filament running low: {0} ({1})", "Not enough filament: {0} ({1}) – spare is at {2}",
-    "Filament running low: {0} ({1}) – spare is at {2}", "Refill on", "Refill off", "empty spools −1", "empty spools +1",
-    "Next in the queue: {0} – clear the build plate, then start it", "Next in the queue on {1}: {0} – clear the build plate, then start it",
-    "Received from the slicer: {0} – it is in the print queue",
+    "Filament running low: {0} ({1})", "Not enough filament: {0} ({1}). Spare is at {2}.",
+    "Filament running low: {0} ({1}). Spare is at {2}.", "Refill on", "Refill off", "empty spools −1", "empty spools +1",
+    "Next in the queue: {0}. Clear the build plate, then start it.", "Next in the queue on {1}: {0}. Clear the build plate, then start it.",
+    "Received from the slicer: {0}. It is in the print queue.",
+    "Received from the slicer: {0}. Its {1} plates are in the print queue.",
     "Received from the slicer, but the print archive is switched off: {0}", "Received from the slicer, but not added to the print queue: {0}",
-    "Bambu Studio does not trust the virtual printer – add its certificate again (an update of Bambu Studio removes it)",
-    "Print finished on {1}: {0}", "Print failed on {1}: {0}", "Print paused on {1}: {0}", "Printer error {0} ({2}): {1}", "Printer message {0} ({2}): {1}", "Printer message {0}: {1}",
-    "Printer error {0} ({1}) – please check the printer", "Cabinet {0}: humidity {1} % (limit {2} %)",
+    "Bambu Studio does not trust the virtual printer. Add its certificate again (an update of Bambu Studio removes it).",
+    "Take off the print: {0}", "Take the print off {1}: {0}", "Take off the print, the bed has cooled down", "The bed has cooled down",
+    "Bed cool in about {0} min", "Next in the queue: {0}",
+    # layernote.py: the message at a layer of the running print
+    "Layer {2} reached: {0}", "Layer {2} reached on {1}: {0}",
+    "Print finished on {1}: {0}", "Print failed on {1}: {0}", "Print paused on {1}: {0}", "Printer error {0} ({2}): {1}", "Printer message {0} ({2}): {1}", "Printer message {0}: {1}", "Filament by hand ({1}): {0}", "Filament by hand: {0}",
+    "Printer error {0} ({1}). Please check the printer.", "Cabinet {0}: humidity {1} % (limit {2} %)",
     "Spool almost empty: {0} ({1} %), no spare in storage", "Drying recommended: {0}",
-    "Not put back yet: {0} belongs on slot {1}", "Tailscale is not answering. Open the Tailscale app, sign in there and check again.", "{3}: humidity {0} % (limit {1} %) – check the desiccant",
+    "Not put back yet: {0} belongs on slot {1}", "Tailscale is not answering. Open the Tailscale app, sign in there and check again.", "{3}: humidity {0} % (limit {1} %). Check the desiccant.",
     "Drying recommended for {1} spools: {0}",
-    "{2}, {3}: humidity {0} % (limit {1} %) – check the desiccant",
+    "{2}, {3}: humidity {0} % (limit {1} %). Check the desiccant.",
     "Air the room: {0}", "Below the minimum stock: {0}", "{1} colors below the minimum stock: {0}",
     "Last restart of the Home Assistant server", "Last restart of the Mac", "Last restart of the PC", "Last restart of the server",
 ]
@@ -149,11 +207,11 @@ EXTRA = [
 SKIP = {"by", "pixxelhoff", "%", "%s", "+", ",", "0", "19,99", "192.168.1.50", "2-digit", "55", "8", "ABS", "ACS ACR122U", "ACS ACR1252U",
         "ACS ACR1552U", "Abhängigkeiten ließen sich nicht installieren: ", "Anmeldung fehlgeschlagen: ", "Bambu Lab", "DE",
         "Deutsch", "EN", "ES", "English", "Español", "FR", "Français", "NL", "Nederlands", "FTP", "FTPS", "Filament-Check", "HA", "HA …",
-        "HID Omnikey 5022 / 5427 CK", "HIPS", "High Flow", "Home Assistant", "Hotend-Rack", "Identiv uTrust 3700 F", "NFC",
-        "PA", "PC", "PETG", "PLA", "PLA+", "PN532 NFC Modul V3", "PVA", "Pi", "PixxelSpool", "Rack {0}",
-        "Raspberry Pi", "Refill", "SL-123", "Server nicht erreichbar (", "Sport", 
+        "HID Omnikey 5022 / 5427 CK", "HIPS", "High Flow", "Home Assistant", "Identiv uTrust 3700 F", "NFC",
+        "PA", "PC", "PETG", "PLA", "PLA+", "PN532 NFC Modul V3", "PVA", "Pi", "PixxelSpool",
+        "Raspberry Pi", "SL-123", "Server nicht erreichbar (", "Sport",
         "Sunlu", "TPU", "Tag {0}", "Turbo", "Waveshare PN532 NFC HAT", "by pixxelhoff", "elSpool",
-        "git: ", "git: {0}", "http://192.168.1.100:8123", "https://…", "import", "numeric", "pixxelspool", "reset", "short",
+        "git: ", "git: {0}", "http://192.168.1.100:8123", "https://…", "numeric", "pixxelspool", "short",
         "xx", "×", "–", "…", "−", "?",}
 
 STR = r'"((?:[^"\\]|\\.)*)"'
@@ -184,14 +242,9 @@ def _balanced(src: str, i: int) -> str:
 
 
 def js_keys() -> set:
-    src = (ROOT / "static" / "app.js").read_text(encoding="utf-8")
+    src = "".join("".join((STATIC / f).read_text(encoding="utf-8") for f in json.loads((STATIC / "bundles.json").read_text(encoding="utf-8"))[name])
+                  for name in ("app.js", "film.js"))
     keys = set()
-    # the wizard's animated tour
-    intro = (ROOT / "static" / "intro.js").read_text(encoding="utf-8")
-    for m in re.finditer(r"\b(?:L|Lp)\(", intro):
-        for sm in re.finditer(r'(===|!==)?\s*' + STR, _balanced(intro, m.end())):
-            if not sm.group(1):
-                keys.add(_unesc(sm.group(2)))
     for m in re.finditer(r"\b(?:L|Lp)\(", src):
         inner = _balanced(src, m.end())
         for sm in re.finditer(r'(===|!==)?\s*' + STR, inner):
@@ -205,6 +258,10 @@ def js_keys() -> set:
         blk = src[a:src.index("\n];" if name == "TOUR" else ";\n", a)]
         pat = r'\b(?:title|text): ' + STR if name == "TOUR" else r'\["\w+", ' + STR
         for sm in re.finditer(pat, blk):
+            keys.add(_unesc(sm.group(1)))
+    for name in ("PRINT_OPT", "OPT_LEVEL", "CALIB", "AMS_OPT", "ANSWERS", "RACK_TO"):    # print options, calibration steps, settings of the AMS, answers to messages: all values are texts
+        a = src.index("const %s = {" % name)
+        for sm in re.finditer(STR, src[a:src.index("};", a)]):
             keys.add(_unesc(sm.group(1)))
     a = src.index("const TODAY_GROUPS = [")   # group names of the "Today" hints in Options
     for sm in re.finditer(r'\[' + STR + r', \[', src[a:src.index(";\n", a)]):
@@ -255,13 +312,13 @@ def _fstr(parts: str) -> str:
 
 def py_keys() -> set:
     keys = set()
-    pat = re.compile(r'(?:Error|NoReader|InventoryError|LapseError)\(\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)|detail=((?:f?"(?:[^"\\]|\\.)*"\s*))|'
+    pat = re.compile(r'(?:Error|Offline|NoReader|InventoryError|LapseError)\(\s*((?:f?"(?:[^"\\]|\\.)*"\s*)+)|detail=((?:f?"(?:[^"\\]|\\.)*"\s*))|'
                      r'_set\("\w+",\s*[^"\n]*((?:f?"(?:[^"\\]|\\.)*"))')
     import ast
-    lt = re.search(r"^LABEL_TEXTS = (\[.*?\])\n\n", (ROOT / "main.py").read_text(encoding="utf-8"), re.S | re.M)
-    if lt:                                  # texts of the label page (static/labels.html gets them from main.py)
+    lt = re.search(r"^LABEL_TEXTS = (\[.*?\])\n\n", (ROOT / "api" / "pages.py").read_text(encoding="utf-8"), re.S | re.M)
+    if lt:                                  # texts of the label page (static/labels.html gets them from there)
         keys |= set(ast.literal_eval(lt.group(1)))
-    for f in ROOT.glob("*.py"):
+    for f in [*ROOT.glob("*.py"), *ROOT.glob("api/*.py")]:
         for m in pat.finditer(f.read_text(encoding="utf-8")):
             raw = next(g for g in m.groups() if g)
             k = _fstr(raw)
@@ -274,12 +331,20 @@ def news_keys() -> set:
     """Titles, texts and buttons of the messages after the start."""
     sys.path.insert(0, str(ROOT.parent))
     from filament_tool.news import NEWS
-    return {x[k] for n in NEWS for x in (n, *n.get("tiles", []), n.get("button") or {}) for k in ("title", "text", "label") if x.get(k)} | {
-        m for n in NEWS for x in n.get("tiles", []) for m in x.get("more", [])} | {m for n in NEWS for m in n.get("lines", [])}
+    return {x[k] for n in NEWS for x in (n, *n.get("tiles", []), n.get("button") or {}) for k in ("title", "text", "label", "need", "yes", "no") if x.get(k)} | {
+        w for n in NEWS for x in n.get("tiles", []) for m in x.get("more", []) for w in ([m] if isinstance(m, str) else m)} | {m for n in NEWS for m in n.get("lines", [])}
+
+
+def thirdparty_keys() -> set:
+    """Group titles and purposes of the list "Software and data used"; a list is a text with its parts, ["Needed by {0}", "Starlette"]."""
+    groups = json.loads((ROOT / "static" / "thirdparty.json").read_text(encoding="utf-8"))["groups"]
+    items = [x for g in groups for x in g["items"]]
+    return ({g["title"] for g in groups} | {x["for"] if isinstance(x["for"], str) else x["for"][0] for x in items}
+            | {x["license"][0] for x in items if not isinstance(x["license"], str)})
 
 
 def all_keys() -> set:
-    return {k for k in (js_keys() | html_keys() | py_keys() | news_keys() | set(EXTRA)) if k not in SKIP and k.strip()}
+    return {k for k in (js_keys() | html_keys() | py_keys() | news_keys() | thirdparty_keys() | set(EXTRA)) if k not in SKIP and k.strip()}
 
 
 def main():
@@ -293,6 +358,8 @@ def main():
         missing = sorted(k for k in keys if not data.get(k))
         extra = sorted(k for k in data if k not in keys)
         ph = sorted(k for k, v in data.items() if v and sorted(re.findall(r"\{\d\}", k)) != sorted(re.findall(r"\{\d\}", v)))
+        # French: a hard space before ; : ! ? % and inside « », so that the sign never stands alone in the next line, and ’ instead of '
+        typo = sorted(k for k, v in data.items() if v and re.search(r" [;:!?%»]|« |\w'\w", v)) if f.stem == "fr" else []
         print(f"{f.name}: {len(keys) - len(missing)}/{len(keys)} translated")
         for k in missing:
             print("  missing:    ", k)
@@ -300,7 +367,9 @@ def main():
             print("  unused:     ", k)
         for k in ph:
             print("  placeholder:", k)
-        bad += len(missing) + len(ph)
+        for k in typo:
+            print("  hard space or ’ missing:", k)
+        bad += len(missing) + len(ph) + len(typo)
     sys.exit(1 if bad else 0)
 
 

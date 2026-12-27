@@ -33,9 +33,22 @@ def meters(states: list) -> list:
     for st in states:
         a = st.get("attributes") or {}
         if st["entity_id"].startswith("sensor.") and a.get("unit_of_measurement") in UNITS and a.get("device_class") == "energy":
-            out.append({"entity": st["entity_id"], "name": a.get("friendly_name") or st["entity_id"], "state": st.get("state"),
+            out.append({"entity": st["entity_id"], "name": str(a.get("friendly_name") or st["entity_id"]), "state": st.get("state"),
                         "unit": a["unit_of_measurement"]})
     return sorted(out, key=lambda x: x["name"].lower())
+
+
+def grown(last: float, value: float, secs: float, name: str) -> Optional[float]:
+    """What a meter grew by between two readings, None when it has not moved."""
+    if value == last or last - 0.5 < value < last and value >= last * 0.5:
+        return None     # nothing used; a small step back is an older reading that came late, or rounding
+    d = value - last
+    if d < 0:           # a meter that began again at 0 (a new day, a power cut)
+        d = value if value < last * 0.5 else 0.0
+    if d > MAX_KW * max(0.0, secs) / 3600 + 0.05:
+        log.info("Meter of %s jumped by %.2f kWh: not counted", name, d)
+        return 0.0
+    return d
 
 
 def count(conn: sqlite3.Connection, pid: str, task: str, entity: str, value: Optional[float], begin: bool, now: Optional[float] = None) -> None:
@@ -51,14 +64,9 @@ def count(conn: sqlite3.Connection, pid: str, task: str, entity: str, value: Opt
         if begin:
             conn.execute("INSERT INTO energy (printer, task, entity, last, used, at) VALUES (?, ?, ?, ?, 0, ?)", (pid, task, entity, value, now))
         return
-    if value == r["last"] or r["last"] - 0.5 < value < r["last"] and value >= r["last"] * 0.5:
-        return          # nothing used; a small step back is an older reading that came late, or rounding
-    d = value - r["last"]
-    if d < 0:           # a meter that began again at 0 (a new day, a power cut)
-        d = value if value < r["last"] * 0.5 else 0.0
-    if d > MAX_KW * max(0.0, now - r["at"]) / 3600 + 0.05:
-        log.info("Meter of %s jumped by %.2f kWh: not counted", pid, d)
-        d = 0.0
+    d = grown(r["last"], value, now - r["at"], pid)
+    if d is None:
+        return
     conn.execute("UPDATE energy SET last = ?, used = used + ?, at = ? WHERE printer = ?", (value, d, now, pid))
 
 
@@ -80,7 +88,9 @@ def book(conn: sqlite3.Connection, print_id: int, used: float) -> None:
 
 
 def fill(conn: sqlite3.Connection) -> None:
-    """Prints measured before a price was entered get their cost with the first one."""
+    """Prints and dryings measured before a price was entered get their cost with the first one."""
     p = price()
-    if p:
-        conn.execute("UPDATE prints SET power_cost = ROUND(kwh * ?, 4) WHERE kwh IS NOT NULL AND power_cost IS NULL", (p,))
+    for t in ("prints", "dryings") if p else ():
+        # looked for first: an UPDATE takes the write lock, also when there is nothing to do
+        if conn.execute(f"SELECT 1 FROM {t} WHERE kwh IS NOT NULL AND power_cost IS NULL LIMIT 1").fetchone():
+            conn.execute(f"UPDATE {t} SET power_cost = ROUND(kwh * ?, 4) WHERE kwh IS NOT NULL AND power_cost IS NULL", (p,))

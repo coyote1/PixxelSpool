@@ -8,19 +8,22 @@ backups take the files (option "archive_backup"): "archive" is left out of them 
 from __future__ import annotations
 
 import hashlib
+import html
 import io
 import json
 import logging
+import math
 import os
 import re
 import shutil
 import threading
 import zipfile
+import zlib
 from datetime import datetime
 from pathlib import Path
 from typing import Optional
 
-from . import db, dye, host, settings, toolpath, zips
+from . import db, dye, host, jsonfile, settings, toolpath, zips
 
 log = logging.getLogger("archive")
 OUT, IN = db.DATA_DIR / "archive", db.DATA_DIR / "archive-backup"
@@ -51,19 +54,26 @@ def _now() -> str:
 
 def _f(v) -> Optional[float]:
     try:
-        return float(v)
+        n = float(v.replace(",", ".") if isinstance(v, str) else v)     # "12,5": written in the slicer's language
     except (TypeError, ValueError):
         return None
+    return n if math.isfinite(n) else None       # "nan" in a print file: no answer could carry it
+
+
+def printable(z: zipfile.ZipFile) -> set:
+    """The plates of the file that have their G-code."""
+    return {int(x[1]) for x in (re.fullmatch(r"Metadata/plate_(\d{1,4})\.gcode", n) for n in z.namelist()) if x}
 
 
 def describe(z: zipfile.ZipFile) -> dict:
     """What a print file holds: the printer model it was sliced for, the number of filaments of the project and per
-    sliced plate its grams, minutes and filaments (id, type, color, grams). No plates: not a sliced print file."""
+    sliced plate its grams, minutes and filaments (id, type, color, grams). No plates: not a sliced print file.
+    code: False when none of them has its G-code (a project saved with its amounts): it can be looked at, not printed."""
     import xml.etree.ElementTree as ET
     from . import threemf
     if sum(i.file_size for i in z.infolist()) > MAX_UNZIPPED:
         raise threemf.TooLarge("The file is too large.")
-    model, count, fids, noz, costs = "", 0, [], [], []
+    model, count, fids, noz, costs, code = "", 0, [], [], [], printable(z)
     try:
         st = threemf._settings(z)
         model = str(st.get("printer_model") or "")
@@ -77,10 +87,11 @@ def describe(z: zipfile.ZipFile) -> dict:
         pass
     plates = []
     try:
+        # a plate without its G-code was not sliced (or not exported): it cannot be printed
         if z.getinfo("Metadata/slice_info.config").file_size <= 5 * 1024 * 1024:
             for p in ET.fromstring(zips.read(z, "Metadata/slice_info.config")).findall("plate"):
                 meta = {m.get("key"): m.get("value") for m in p.findall("metadata")}
-                if not str(meta.get("index") or "").isdigit():
+                if not str(meta.get("index") or "").isdigit() or code and int(meta["index"]) not in code:
                     continue
                 fils = [{"id": int(_f(fe.get("id")) or 0), "type": (fe.get("type") or "").strip(),
                          "color": "#" + (fe.get("color") or "").lstrip("#")[:6].upper(), "grams": round(_f(fe.get("used_g")) or 0, 2)}
@@ -94,7 +105,7 @@ def describe(z: zipfile.ZipFile) -> dict:
                     if isinstance(fid, str) and re.fullmatch(r"[A-Za-z0-9_-]{1,24}", fid):
                         x["fid"] = fid
                     ck = _f(costs[x["id"] - 1]) if x["id"] <= len(costs) else None
-                    if ck and 0 < ck < 10000:
+                    if ck and 0 < ck < settings.most(10000):
                         x["cost_kg"] = ck
                 sec = _f(meta.get("prediction"))
                 plates.append({"plate": int(meta["index"]), "grams": round(_f(meta.get("weight")) or sum(x["grams"] for x in fils), 1),
@@ -102,24 +113,47 @@ def describe(z: zipfile.ZipFile) -> dict:
                 count = max([count] + [x["id"] for x in fils])
     except (KeyError, ET.ParseError):
         pass
-    return {"model": model, "filaments": count, "plates": plates, "nozzles": noz}
+    return {"model": model, "filaments": count, "plates": plates, "nozzles": noz, "design": design(z), "code": bool(code)}
+
+
+_MD = re.compile(r'<metadata\s+name="(Title|Designer|License)"[^<>]{0,200}>([^<]{1,2000})</metadata>')
+
+
+def design(z: zipfile.ZipFile) -> dict:
+    """Who designed the model and under which licence, as MakerWorld and other sites write it into the file: {title, by,
+    license}, only what is there. It stands at the top of the model file, which can be very large: only that is read."""
+    try:
+        with z.open(zips.entry(z, "3D/3dmodel.model")) as f:
+            head = f.read(512 * 1024).decode("utf-8", "replace").split("<resources", 1)[0]
+    except (KeyError, OSError, ValueError, RuntimeError, NotImplementedError, EOFError, zipfile.BadZipFile, zlib.error):
+        return {}
+    out = {}
+    for k, v in _MD.findall(head):
+        v = " ".join(re.sub(r"<[^>]*>", " ", html.unescape(html.unescape(v))).split())[:120]      # escaped twice by Bambu Studio
+        if v:
+            out[{"Title": "title", "Designer": "by", "License": "license"}[k]] = v
+    return out if "by" in out or "license" in out else {}
 
 
 def _meta_path(f: Path) -> Path:
     return f.with_suffix(".json")
 
 
+def _numbers(v):
+    """Without nan and inf, which an earlier version kept from a broken print file: they made the archive unreadable."""
+    if isinstance(v, dict):
+        return {k: _numbers(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [_numbers(x) for x in v]
+    return 0 if isinstance(v, float) and not math.isfinite(v) else v
+
+
 def _read_meta(f: Path) -> Optional[dict]:
-    try:
-        return json.loads(_meta_path(f).read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return None
+    return _numbers(jsonfile.load(_meta_path(f))) or None
 
 
 def _write_meta(f: Path, meta: dict) -> None:
-    tmp = _meta_path(f).with_suffix(".json.tmp")
-    tmp.write_text(json.dumps(meta, ensure_ascii=False), encoding="utf-8")
-    os.replace(tmp, _meta_path(f))
+    jsonfile.save(_meta_path(f), meta)
 
 
 def keep(data, name: str, model: str = "") -> Optional[str]:
@@ -151,16 +185,16 @@ def keep(data, name: str, model: str = "") -> Optional[str]:
             if len(raw) > limit() or shutil.disk_usage(d).free - len(raw) < MIN_FREE:
                 log.info("Print archive: no room for %s (%d MB)", name, len(raw) // 2 ** 20)
                 return None
-            tmp = d / f"{sha}.tmp"
-            tmp.write_bytes(raw)
-            os.replace(tmp, f)
+            jsonfile.write(f, raw)
             base = str(name or "").rsplit("/", 1)[-1] or "print"
             if not base.lower().endswith(".3mf"):
                 base += ".gcode.3mf"
             _write_meta(f, {"name": base, "size": len(raw), "model": info["model"] or model, "filaments": info["filaments"],
-                            "plates": info["plates"], "nozzles": info["nozzles"], "added": _now(), "used": _now(),
-                            "costs_read": True})       # describe() took the slicer's prices already
+                            "plates": info["plates"], "nozzles": info["nozzles"], "design": info["design"], "added": _now(), "used": _now(),
+                            "costs_read": True, "gcode_read": True})       # describe() took the slicer's prices already
         except OSError as e:
+            if not _meta_path(f).exists():
+                f.unlink(missing_ok=True)
             log.warning("Print archive: %s not kept: %s", name, e)
             return None
         log.info("Print archive: %s kept (%d KB)", name, len(raw) // 1024)
@@ -184,6 +218,10 @@ def meta(sha: str) -> Optional[dict]:
     m = _read_meta(f) if f else None
     if m and ("nozzles" not in m or ("costs_read" not in m and m.get("plates"))):
         m = _add_nozzles(f, m)
+    if m and "design" not in m:
+        m = _add_design(f, m)
+    if m and len(m.get("plates") or []) > 1 and "gcode_read" not in m:
+        m = _only_printable(f, m)
     return {**m, "sha": sha} if m else None
 
 
@@ -207,12 +245,49 @@ def _add_nozzles(f: Path, m: dict) -> dict:
             for x in p.get("filaments") or []:
                 i = int(x.get("id") or 0)
                 ck = _f(costs[i - 1]) if 0 < i <= len(costs) else None
-                if ck and 0 < ck < 10000 and "cost_kg" not in x:
+                if ck and 0 < ck < settings.most(10000) and "cost_kg" not in x:
                     x["cost_kg"] = ck
         cur["costs_read"] = True
         try:
             _write_meta(f, cur)
         except OSError as e:       # a full disk must not break the queue or Home Assistant's state: read again next time
+            log.info("Print archive: %s not updated: %s", f.name, e)
+    return cur
+
+
+def _only_printable(f: Path, m: dict) -> dict:
+    """Files archived before 1.5 list plates without G-code, too: read once, only those that can be printed stay."""
+    try:
+        with zipfile.ZipFile(f) as z:
+            code = printable(z)
+    except (OSError, ValueError, zipfile.BadZipFile):
+        code = set()
+    with _lock:
+        cur = _read_meta(f) or m
+        cur["plates"] = [p for p in cur.get("plates") or [] if not code or p.get("plate") in code] or cur.get("plates")
+        cur["gcode_read"] = True
+        try:
+            _write_meta(f, cur)
+        except OSError as e:
+            log.info("Print archive: %s not updated: %s", f.name, e)
+    return cur
+
+
+def _add_design(f: Path, m: dict) -> dict:
+    """Files archived before 1.5: designer and licence, read once and kept with the file."""
+    try:
+        with zipfile.ZipFile(f) as z:
+            d = design(z)
+    except (OSError, ValueError, zipfile.BadZipFile):
+        d = {}
+    with _lock:
+        cur = _read_meta(f)
+        if not cur:         # removed meanwhile
+            return {**m, "design": d}
+        cur["design"] = d
+        try:
+            _write_meta(f, cur)
+        except OSError as e:
             log.info("Print archive: %s not updated: %s", f.name, e)
     return cur
 
@@ -254,7 +329,6 @@ def _files() -> list:
 
 def intact(sha: str) -> bool:
     """Every part of the file reads back as it was written (zip checksums), not only its directory (ARC-9)."""
-    import zlib
     f = path(sha)
     if not f:
         return False
@@ -268,9 +342,10 @@ def intact(sha: str) -> bool:
 def listing() -> list:
     """All archived files, last printed first: sha, name, size, model, plates, added, used and how often they were
     printed (recorded prints linked to them)."""
-    from . import stats
+    from . import marks, stats
     counts, who, asked = {}, {}, {}
     with db.session() as conn:
+        mark = marks.every(conn)
         # printed: the prints that finished; the cancelled ones are counted on their own
         for r in conn.execute("SELECT archive, SUM(CASE WHEN state = 'failed' THEN 0 ELSE 1 END) AS n, "
                               "SUM(CASE WHEN state = 'failed' THEN 1 ELSE 0 END) AS bad, MAX(ts) AS last FROM prints WHERE archive IS NOT NULL GROUP BY archive"):
@@ -298,6 +373,8 @@ def listing() -> list:
         sha = f.stem
         n, last, bad = counts.get(sha, (0, None, 0))
         w = who.get(sha) or {"printers": [], "cost": {}}
+        if len(m.get("plates") or []) > 1 and "gcode_read" not in m:
+            m = _only_printable(f, m)
         pls = m.get("plates") or []
         for p in pls:
             p["cost"] = w["cost"].get(p.get("plate"), w["cost"].get(None) if len(pls) == 1 else None)
@@ -310,7 +387,7 @@ def listing() -> list:
                 blank.append((m, p))
             elif (last or m.get("used") or "") >= same.get(key(m, p), ("",))[0]:
                 same[key(m, p)] = (last or m.get("used") or "", col)
-        out.append({**m, "sha": sha, "prints": n, "failed": bad, "last": last, "printers": w["printers"],
+        out.append({**m, "sha": sha, **(mark.get(sha) or {"star": False, "tags": []}), "prints": n, "failed": bad, "last": last, "printers": w["printers"],
                     "cost": sum(p["cost"] for p in pls) if pls and all(p["cost"] is not None for p in pls) else None})
     # sent twice (e.g. cancelled and sent again): the same file without a print of its own looks like the other one
     for m, p in blank:
@@ -333,22 +410,17 @@ def _previews(d: Path) -> dict:
     return out
 
 
-def _room(f: Path, m: dict) -> int:
-    """ARC-6: the room a file takes in the archive: the file and its 3D previews (they go with it)."""
-    n = m.get("size") or 0
-    for x in f.parent.glob(f"{f.stem}.p*.bin"):
-        try:
-            n += x.stat().st_size
-        except OSError:
-            pass
-    return n
+def _rooms() -> list:
+    """ARC-6: [(path, meta, the room it takes: the file and its 3D previews, they go with it)]"""
+    fs = _files()
+    pre = {d: _previews(d) for d in {f.parent for f, _ in fs}}      # not file by file: with 1000 files that took 1.4 s on a Mac, now 0.06 s
+    return [(f, m, (m.get("size") or 0) + pre[f.parent].get(f.stem, 0)) for f, m in fs]
 
 
 def usage() -> dict:
-    fs = _files()
-    pre = {d: _previews(d) for d in {f.parent for f, _ in fs}}
+    fs = _rooms()
     # bytes: what counts against the limit (with the 3D previews), file_bytes: the print files alone
-    return {"count": len(fs), "bytes": sum((m.get("size") or 0) + pre[f.parent].get(f.stem, 0) for f, m in fs), "file_bytes": sum(m.get("size") or 0 for _, m in fs), "limit": limit()}
+    return {"count": len(fs), "bytes": sum(n for _, _, n in fs), "file_bytes": sum(m.get("size") or 0 for _, m, _ in fs), "limit": limit()}
 
 
 def _queued() -> set:
@@ -361,14 +433,23 @@ def _queued() -> set:
         return set()
 
 
+def _starred() -> set:
+    """Files with a star go last when room is needed."""
+    from . import marks
+    try:
+        with db.session() as conn:
+            return {k for k, m in marks.every(conn).items() if m["star"]}
+    except Exception:
+        return set()
+
+
 def prune_plan(lim: Optional[int] = None, keep_sha: str = "") -> list:
     """ARC-1: the files that go to fit into lim bytes (default: the limit set): the ones printed longest ago first,
     but only as many as needed: one an older file's removal made room for anyway stays. [(path, meta, bytes)],
     printed longest ago first. The confirmation in Options › Print archive lists exactly these."""
     lim = limit() if lim is None else lim
-    queued = _queued()
-    fs = sorted(((f, m, _room(f, m)) for f, m in _files()),
-                key=lambda x: (x[1].get("used") or x[1].get("added") or "", x[0].stem))     # as Options › Print archive shows it
+    queued, star = _queued(), _starred()
+    fs = sorted(_rooms(), key=lambda x: (x[0].stem in star, x[1].get("used") or x[1].get("added") or "", x[0].stem))     # as Options › Print archive shows it
     total = sum(x[2] for x in fs)
     gone = []
     for x in fs:
@@ -450,7 +531,8 @@ def _prune(keep_sha: str = "") -> None:
     for f, m, _n in prune_plan(keep_sha=keep_sha):
         remove(f.stem)
         log.info("Print archive: %s removed (room for newer ones)", m.get("name"))
-    for f, m in sorted(_files(), key=lambda x: (x[1].get("used") or x[1].get("added") or "", x[0].stem)):
+    star = _starred()
+    for f, m in sorted(_files(), key=lambda x: (x[0].stem in star, x[1].get("used") or x[1].get("added") or "", x[0].stem)):
         try:
             short = shutil.disk_usage(f.parent).free < MIN_FREE
         except OSError:
@@ -486,6 +568,9 @@ def settle() -> None:
                     or x.suffix == ".bin" and not x.name.endswith(f".v{toolpath.VERSION}.bin"):
                 x.unlink(missing_ok=True)
         _prune()
+    for f, m in _files():       # not under the lock: many large files take a while on a Raspberry Pi
+        if "design" not in m:
+            _add_design(f, m)
 
 
 # ---------------------------------------------------------------- printing again
@@ -504,7 +589,7 @@ def _cdist(a: str, b: str) -> float:
 
 
 def _lab(c: str) -> Optional[tuple]:
-    """sRGB hex → CIELAB (D65), as rgb2lab in app.js."""
+    """sRGB hex → CIELAB (D65), as rgb2lab in static/js/photo.js."""
     rgb = _rgb(c)
     if not rgb:
         return None
@@ -517,7 +602,7 @@ def _lab(c: str) -> Optional[tuple]:
 
 
 def de00(a: str, b: str) -> float:
-    """CIEDE2000 colour difference of two hex colours (dE00 in app.js, so both pick the same slots); 99 if one is none."""
+    """CIEDE2000 colour difference of two hex colours (dE00 in static/js/photo.js, so both pick the same slots); 99 if one is none."""
     import math
     l1, l2 = _lab(a), _lab(b)
     if not l1 or not l2:
@@ -544,21 +629,23 @@ def de00(a: str, b: str) -> float:
     return math.sqrt(dl ** 2 + dc ** 2 + dh ** 2 + rt * dc * dh)
 
 
-COLOR_TOL = 15      # RP_TOL in app.js: a slot further off in colour is another colour, not a match
+COLOR_TOL = 15      # RP_TOL in static/js/viewer3d.js: a slot further off in colour is another colour, not a match
 SAME_COLOR = 3      # two filaments this close may share one slot (as the "Print again" dialog allows)
 
 
-def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None) -> Optional[dict]:
+def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None, sides: Optional[dict] = None) -> Optional[dict]:
     """A slot for each filament of a plate without asking anyone (the button at the printer), as the "Print again"
     dialog picks by default: a replacement colour chosen for the entry (prefer: {filament id: product id}) takes the
     slot holding that product, else a slot of the same material within COLOR_TOL, closest first, never one already
     given to another colour. slots: [{gid, type, color, fid, product_id}]. {filament id: gid}, or None when a filament
-    has no such slot (then a person has to choose)."""
+    has no such slot (then a person has to choose). sides: {filament id: 1 left, 2 right}, the nozzle it was sliced for:
+    a slot of an AMS on the other nozzle ("side") is not for it."""
+    fits = lambda fe, s: not (sides or {}).get(fe["id"]) or not s.get("side") or s["side"] == sides[fe["id"]]
     prefer = {str(k): v for k, v in (prefer or {}).items()}
     out, taken = {}, {}         # taken: gid -> colour of the filament it was given to
     for fe in filaments:
         pp = prefer.get(str(fe["id"]))
-        s = next((x for x in slots if pp and x.get("product_id") == pp and x["gid"] not in taken), None)
+        s = next((x for x in slots if pp and x.get("product_id") == pp and x["gid"] not in taken and fits(fe, x)), None)
         if s:
             out[fe["id"]] = s["gid"]
             taken[s["gid"]] = fe["color"]
@@ -567,7 +654,7 @@ def auto_pick(filaments: list, slots: list, prefer: Optional[dict] = None) -> Op
         if fe["id"] in out:
             continue
         for s in slots:
-            d = de00(fe["color"], s.get("color")) if _same_type(fe["type"], s.get("type")) else 99.0
+            d = de00(fe["color"], s.get("color")) if fits(fe, s) and _same_type(fe["type"], s.get("type")) else 99.0
             if d <= COLOR_TOL:      # a tie: the slot with a known spool, and the same filament line as in the file
                 pairs.append((d + (0 if s.get("product_id") else 0.01) - (0.5 if fe.get("fid") and s.get("fid") == fe["fid"] else 0), fe, s))
     pairs.sort(key=lambda x: x[0])

@@ -3,6 +3,8 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
+#include <algorithm>
+
 namespace esphome {
 namespace bambu_pn532 {
 
@@ -15,8 +17,12 @@ static const uint8_t CMD_POWER_DOWN = 0x16;
 static const uint8_t CMD_IN_DATA_EXCHANGE = 0x40;
 static const uint8_t CMD_IN_LIST_PASSIVE_TARGET = 0x4A;
 static const uint8_t CMD_IN_RELEASE = 0x52;
+static const uint8_t ACTIVATION_RETRIES = 0x02;  // as in filament_tool/reader.py, which asks the same module over USB
 static const uint8_t MIFARE_AUTH_A = 0x60;
 static const uint8_t MIFARE_READ = 0x30;
+static const uint8_t NTAG_WRITE = 0xA2;
+static const int32_t WRITE_MS = 8000;            // a sticker that is not placed this long is given up
+static const int32_t WRITE_MORE_MS = 22000;      // one that lies here, but does not take the link, this much later
 
 static std::string to_hex(const std::vector<uint8_t> &b) {
   static const char *d = "0123456789ABCDEF";
@@ -132,9 +138,9 @@ bool BambuPN532::init_() {
     ESP_LOGW(TAG, "SAM configuration failed");
     return false;
   }
-  // a few activation tries per InListPassiveTarget (some clones need more than one right after the field comes up);
-  // a poll without a tag still returns well within the 500 ms the poll waits
-  this->command_({CMD_RF_CONFIG, 0x05, 0xFF, 0x01, 0x05}, r);
+  // MaxRetries: the last byte is how often a poll tries again to wake a tag (0xFF: until one comes). Some PN532 boards
+  // miss the first try; with two more an empty poll still answers long before update() calls it late
+  this->command_({CMD_RF_CONFIG, 0x05, 0xFF, 0x01, ACTIVATION_RETRIES}, r);
   return true;
 }
 
@@ -174,6 +180,9 @@ void BambuPN532::dump_config() {
 void BambuPN532::update() {
   if (this->is_testing())
     return;
+  // a sticker that is held here goes on being tried for a while longer: its contact is just weak
+  if (!this->write_uid_.empty() && int32_t(millis() - this->write_until_) >= (this->write_seen_ && this->missed_ < 5 ? WRITE_MORE_MS : 0))
+    this->write_done_(this->write_seen_ ? "moved" : "gone");
   if (!this->present_) {
     if (millis() - this->last_init_ < RETRY_MS)
       return;
@@ -281,10 +290,25 @@ void BambuPN532::handle_target_(const std::vector<uint8_t> &resp) {
   if (resp.size() < 6 || resp[0] != 1 || resp.size() < 6u + resp[5]) {
     if (this->missed_ < 255 && ++this->missed_ >= 5)
       this->current_uid_.clear();  // gone for ~1.5 s: the same spool may be scanned again
+    if (this->missed_ >= 5 && !this->write_uid_.empty() && !this->write_away_) {
+      this->write_away_ = true;    // PixxelSpool hears at once that it was taken away too early ("lost"), here it goes on waiting for it
+      this->on_written_.call(this->write_uid_, this->write_here_ ? "lost" : "away");
+    }
     return;
   }
   this->missed_ = 0;
   std::vector<uint8_t> uid(resp.begin() + 6, resp.begin() + 6 + resp[5]);
+  if (!this->write_uid_.empty() && to_hex(uid) == this->write_uid_) {
+    this->write_seen_ = this->write_here_ = true;
+    this->write_away_ = false;
+    std::string result = this->write_pages_();
+    std::vector<uint8_t> w;
+    this->command_({CMD_IN_RELEASE, 0x01}, w);
+    if (result != "moved" || ++this->write_tries_ >= 30)
+      this->write_done_(result);
+    this->current_uid_ = uid;
+    return;  // "moved": the next poll selects it again
+  }
   if (uid == this->current_uid_)
     return;  // still on the reader
   std::string blocks;
@@ -349,6 +373,111 @@ bool BambuPN532::read_bambu_(const std::vector<uint8_t> &uid, std::string &json)
   }
   json += "}";
   return true;
+}
+
+// ------------------------------------------------------------------------------------------------ NTAG stickers
+
+void BambuPN532::write_tag(const std::string &uid, const std::string &data) {
+  std::vector<uint8_t> raw;
+  if (uid.size() != 14 || data.empty() || data.size() % 8 != 0 || !parse_hex(data, raw, data.size() / 2)) {
+    this->on_written_.call(uid, "format");
+    return;
+  }
+  this->write_data_ = raw;
+  this->write_uid_ = uid;
+  this->write_tries_ = 0;
+  this->write_seen_ = false;
+  this->write_away_ = false;
+  this->write_here_ = this->missed_ < 5 && to_hex(this->current_uid_) == uid;
+  this->write_until_ = millis() + WRITE_MS;
+}
+
+void BambuPN532::write_done_(const std::string &result) {
+  std::string uid = this->write_uid_;
+  this->write_uid_.clear();
+  this->write_data_.clear();
+  ESP_LOGI(TAG, "Sticker %s: %s", uid.c_str(), result == "ok" ? "link written" : ("not written, " + result).c_str());
+  this->on_written_.call(uid, result);
+}
+
+bool BambuPN532::write_page_(uint8_t page, const uint8_t *d) {
+  std::vector<uint8_t> r;
+  return this->command_({CMD_IN_DATA_EXCHANGE, 0x01, NTAG_WRITE, page, d[0], d[1], d[2], d[3]}, r) && !r.empty() &&
+         (r[0] & 0x3F) == 0x00;
+}
+
+// What a maker stored on the tag of its spool stays: only an empty sticker or one with a link is written.
+static bool foreign(const std::vector<uint8_t> &p) {      // pages 4 to 7
+  bool empty = true;
+  for (size_t i = 0; i < 16; i++)
+    empty = empty && p[i] == 0;
+  if (empty)
+    return false;
+  const uint8_t *t = &p[p[0] == 0x01 && p[1] == 0x03 ? 5 : 0];      // a new NTAG213 begins with a lock control entry
+  if (t[0] == 0xFE || (t[0] == 0x03 && (t[1] == 0 || t[2] == 0xD0)))
+    return false;
+  return !(t[0] == 0x03 && (t[2] & 0x17) == 0x11 && t[3] == 1 && t[5] == 0x55);
+}
+
+// now: the pages the link would go onto. A maker's data can also be further back, behind an empty beginning or a link (ELEGOO:
+// from page 16 on). What is left there of a longer link from before is only text. The same as covers() in stickers.py.
+static bool covers(const std::vector<uint8_t> &now) {
+  const size_t at = now[0] == 0x01 && now[1] == 0x03 ? 5 : 0;
+  const size_t end = now[at] == 0x03 ? at + 2 + now[at + 1] : 0;
+  for (size_t i = std::max<size_t>(16, end); i < now.size(); i++) {
+    if (now[i] != 0 && now[i] != 0xFE && (now[i] < 0x20 || now[i] >= 0x7F))
+      return true;
+  }
+  return false;
+}
+
+// The sticker is selected. Nothing but its user memory (from page 4 on) is touched: no lock bits, no password, so it can
+// be written again at any time. The first page goes last: torn off in between, the sticker reads as empty, not as garbage.
+std::string BambuPN532::write_pages_() {
+  const std::vector<uint8_t> &d = this->write_data_;
+  std::vector<uint8_t> head;
+  if (!this->read_block_(0, head))        // pages 0-3: serial number, lock bytes, capability container
+    return "moved";
+  if (head[12] != 0xE1)
+    return "format";
+  if (d.size() > size_t(head[14]) * 8)
+    return "size";
+  if (head[10] != 0x00 || head[11] != 0x00 || (head[15] & 0x0F) != 0x00)
+    return "locked";
+  std::vector<uint8_t> first;
+  if (!this->read_block_(4, first))
+    return "moved";
+  if (foreign(first))
+    return "used";
+  std::vector<uint8_t> now = first;
+  while (now.size() < d.size()) {
+    std::vector<uint8_t> more;
+    if (!this->read_block_(4 + now.size() / 4, more))
+      return "moved";
+    now.insert(now.end(), more.begin(), more.end());
+  }
+  now.resize(std::max<size_t>(16, d.size()));      // behind the user memory come lock and configuration pages
+  if (covers(now))
+    return "used";
+  static const uint8_t EMPTY[4] = {0x03, 0x00, 0xFE, 0x00};
+  if (!this->write_page_(4, EMPTY))
+    return this->write_tries_ >= 5 ? "locked" : "moved";
+  for (size_t i = 4; i < d.size(); i += 4) {
+    if (!this->write_page_(4 + i / 4, &d[i]))
+      return "moved";
+  }
+  if (!this->write_page_(4, d.data()))
+    return "moved";
+  for (size_t i = 0; i < d.size(); i += 16) {      // read again: 4 pages at a time
+    std::vector<uint8_t> back;
+    if (!this->read_block_(4 + i / 4, back))
+      return "moved";
+    for (size_t k = 0; k < 16 && i + k < d.size(); k++) {
+      if (back[k] != d[i + k])
+        return "moved";
+    }
+  }
+  return "ok";
 }
 
 bool BambuPN532::power_down() {

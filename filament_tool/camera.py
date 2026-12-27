@@ -1,4 +1,4 @@
-"""Camera image of the Bambu printer as small JPEG frames: X1/H2 series over RTSPS on port 322, A1/P1 series (#190)
+"""Camera image of the Bambu printer as small JPEG frames: X1/H2 series over RTSPS on port 322, A and P1 series (#190)
 as single JPEG pictures over TLS on port 6000 (about one per second, passed on as they come, no PyAV needed).
 
 Only runs while someone is watching: every call to latest() keeps the stream alive, after IDLE seconds without
@@ -15,30 +15,45 @@ The access code is part of the stream URL and is never logged or returned.
 """
 from __future__ import annotations
 
+import importlib.util
 import logging
 import threading
 import time
 from fractions import Fraction
 from typing import Callable, Optional
 
-log = logging.getLogger(__name__)
+from . import bambu, printercerts
 
-try:
-    import av  # PyAV, ships its own FFmpeg
-except ImportError:  # pragma: no cover
-    av = None
+log = logging.getLogger(__name__)
 
 WIDTH, WIDTH_MAX = 640, 960
 IDLE = 20  # seconds without viewers before disconnecting
+CODECS = ("h264", "hevc")  # what the printers send; FFmpeg's other decoders (hundreds, most of its security holes) stay out of reach
 HD_IDLE = 6  # seconds without a full-resolution viewer before those frames are no longer encoded
 
 
 def available() -> bool:
-    return av is not None
+    """PyAV (ships its own FFmpeg) is installed. It is imported with the first picture: 16 MB that most never need."""
+    return importlib.util.find_spec("av") is not None
 
 
-JPEG_MODELS = ("A1", "A1 mini", "P1P", "P1S")      # #190: camera on TLS port 6000, single JPEG pictures
+def __getattr__(name: str):
+    """camera.av: PyAV for others (timelapse.py), None when it is not there."""
+    if name != "av":
+        raise AttributeError(name)
+    try:
+        import av
+    except ImportError:
+        return None
+    return av
+
+
+JPEG_MODELS = ("A1", "A1 mini", "A2L", "P1P", "P1S")      # #190: camera on TLS port 6000, single JPEG pictures
 JPEG_PORT = 6000
+
+
+def _hung_up():
+    raise ConnectionError("The printer closed the camera connection (access code right? LAN mode on?)")
 
 
 def jpeg_camera(cfg: Optional[dict]) -> bool:
@@ -101,20 +116,28 @@ class Camera:
                 return self._set("error", "PyAV missing (pip install av)")
             try:
                 (self._stream_jpeg if jpeg else self._stream)(cfg, mode)
+                if time.time() - self._seen < IDLE and self.get_mode() == mode and self.get_cfg() == cfg:
+                    _hung_up()      # the printer hung up without an error: not asked again at once, over and over
             except Exception as e:  # connection error: wait a little and retry
                 msg = str(e).replace(cfg["code"], "***")
                 self._set("error", msg[:160] or type(e).__name__)
+                self.frame = self.frame_hd = None       # an old picture would pass for one of now, as long as someone looks
                 log.info("Camera: %s", msg)
                 time.sleep(5)
         self._set("off")
         self.frame = self.frame_hd = None
 
     def _stream(self, cfg: dict, mode: str) -> None:
+        import av
         url = "rtsps://bblp:%s@%s:322/streaming/live/1" % (cfg["code"], cfg["ip"])
         self._set("starting")
-        ct = av.open(url, options={"rtsp_transport": "tcp", "tls_verify": "0"}, timeout=10)
+        # no protocol_whitelist: over TCP FFmpeg opens only tls and tcp anyway, and a proxy set for the system would no longer work
+        ct = av.open(url, options={"rtsp_transport": "tcp", "tls_verify": "0", "format_whitelist": "rtsp",
+                                   "codec_whitelist": ",".join(CODECS)}, timeout=10)
         try:
             vs = ct.streams.video[0]
+            if vs.codec_context.name not in CODECS:
+                raise ValueError("This video format cannot be played here.")
             if mode == "eco":
                 vs.codec_context.skip_frame = "NONKEY"
             else:
@@ -174,13 +197,10 @@ class Camera:
         another, each with a 16-byte head whose first 4 bytes (little endian) are its length. They are passed on as
         they are (the preview and the large window get the same picture); the modes don't change anything here."""
         import socket
-        import ssl
         import struct
         self._set("starting")
-        ctx = ssl.create_default_context()
-        ctx.check_hostname, ctx.verify_mode = False, ssl.CERT_NONE    # the printer's own certificate
         raw = socket.create_connection((cfg["ip"], JPEG_PORT), timeout=10)
-        s = ctx.wrap_socket(raw, server_hostname=cfg["ip"])
+        s = bambu.tls().wrap_socket(raw, server_hostname=cfg["ip"])
         try:
             s.sendall(struct.pack("<IIII", 0x40, 0x3000, 0, 0) + b"bblp".ljust(32, b"\0")
                       + str(cfg["code"]).encode()[:32].ljust(32, b"\0"))
@@ -191,7 +211,7 @@ class Camera:
                 while len(buf) < n:
                     chunk = s.recv(min(65536, n - len(buf)))
                     if not chunk:
-                        raise ConnectionError("The printer closed the camera connection (access code right? LAN mode on?)")
+                        _hung_up()
                     buf += chunk
                 return bytes(buf)
 
@@ -210,6 +230,7 @@ class Camera:
                     self._new.notify_all()
                 if self.status != "on":
                     self._set("on")
+                    printercerts.note(cfg, JPEG_PORT, lambda: s)
         finally:
             s.close()
 
@@ -225,6 +246,7 @@ class _Jpeg:
 
     def __init__(self, width: int, height: int, quality: Optional[int] = None):
         self.width, self.height, self.count = width, height, 0
+        import av
         self.ctx = av.CodecContext.create("mjpeg", "w")
         self.ctx.width, self.ctx.height, self.ctx.pix_fmt = width, height, "yuvj420p"
         self.ctx.time_base = Fraction(1, 30)

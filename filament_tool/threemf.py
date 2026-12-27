@@ -76,7 +76,7 @@ class Cancelled(ThreeMFError):
 
 _TAG = re.compile(rb'<(/?)(object|vertex|triangle|component|item)\b([^<>]*)>')      # (no "<" inside: a crafted file would take hours)
 _XYZ = re.compile(rb'x="([^"]*)"\s+y="([^"]*)"\s+z="([^"]*)"')
-_ATTR = re.compile(rb'([\w:]+)="([^"]*)"')
+_ATTR = re.compile(rb'(?<![\w:])([\w:]+)="([^"]*)"')       # (only from the start of a word: as above)
 _V123 = re.compile(rb'v1="(\d+)"\s+v2="(\d+)"\s+v3="(\d+)"')
 _PAINT = re.compile(rb'(?:paint_color|mmu_segmentation)="([^"]*)"')
 _ID = re.compile(rb'\bid="([^"]*)"')
@@ -273,7 +273,7 @@ def analyze(blob: bytes, progress=None) -> dict:
             "hex": (colors[i] if i < len(colors) else "#888888")[:7].upper(),
             "type": types[i] if i < len(types) else "",
             "filament_id": ids[i] if i < len(ids) else "",
-            "profile": re.sub(r"\s*@.*$", "", profiles[i]) if i < len(profiles) else "",
+            "profile": str(profiles[i] or "").split("@", 1)[0].rstrip() if i < len(profiles) else "",
             "density": _num(dens[i] if i < len(dens) else None, 1.24),
             "cost_kg": _num(costs[i] if i < len(costs) else None, 0) or None,
             "est_g": 0.0, "exact_g": None, "exact_m": None, "painted": False,
@@ -290,8 +290,8 @@ def analyze(blob: bytes, progress=None) -> dict:
             for f in root.iter("filament"):
                 k = int(f.get("id", "0")) - 1
                 if 0 <= k < len(fil):
-                    fil[k]["exact_g"] = round((fil[k]["exact_g"] or 0) + float(f.get("used_g", 0)), 1)
-                    fil[k]["exact_m"] = round((fil[k]["exact_m"] or 0) + float(f.get("used_m", 0)), 2)
+                    fil[k]["exact_g"] = round((fil[k]["exact_g"] or 0) + _num(f.get("used_g", "0").replace(",", "."), 0), 2)     # as exact as the slicer writes it: 0.04 g of a color is used, too
+                    fil[k]["exact_m"] = round((fil[k]["exact_m"] or 0) + _num(f.get("used_m", "0").replace(",", "."), 0), 2)
                     sliced = True
         except ET.ParseError:
             pass
@@ -326,13 +326,13 @@ def analyze(blob: bytes, progress=None) -> dict:
             else:
                 base = read_before[0]
                 cb = (lambda n: progress(min(1.0, (base + n) / total_bytes))) if progress else None
-                with z.open(path) as fh:
+                with z.open(zips.entry(z, path)) as fh:
                     cache[path] = _mesh_stats(fh, cb)
                 read_before[0] += models.get(path, 0)
         return cache[path]
 
     struct: dict = {}
-    with z.open("3D/3dmodel.model") as fh:
+    with z.open(zips.entry(z, "3D/3dmodel.model")) as fh:
         main_stats = _mesh_stats(fh, (lambda n: progress(min(1.0, n / total_bytes))) if progress else None, struct)
     cache["3D/3dmodel.model"] = main_stats
     read_before[0] += models.get("3D/3dmodel.model", 0)

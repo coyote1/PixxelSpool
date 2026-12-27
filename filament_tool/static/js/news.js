@@ -1,0 +1,637 @@
+// Refreshing the data, messages after the start
+// ------------------------------------------------------------ storage view
+// OPT-2/DRU-10: an open spool card follows changes made elsewhere (another device, the AMS, a restored backup); not
+// while something is being typed into it. A spool that is gone closes the card.
+async function syncPanelSpool() {
+  const p = panel; if (p?.kind !== "spool" || !p.spool?.id) return;
+  const mine = inTurn(p); let r; try { r = await fetch(`api/spools/${p.spool.id}`, { cache: "no-store" }); } catch (e) { return; }
+  if (panel !== p) return;
+  const s = await r.json().catch(() => null); if (!s || panel !== p || !mine()) return;
+  if (!r.ok) { if (s.error === "Spool not found") { panel = null; render(); highlight(null); } return; }
+  const keys = ["slot_id", "status", "ams_slot", "printer_id", "price", "remain_pct", "updated_at", "opened_at", "received_at", "note", "container", "ams_auto", "is_refill", "dried_at", "dryer_until", "link_missing"];
+  // how many of its color there are: the card was drawn before the storage was loaded anew
+  if (keys.every((k) => JSON.stringify(s[k] ?? null) === JSON.stringify(p.spool[k] ?? null)) && p.ofColor === spoolsOf(p.spool.product_id).length) return;
+  const el = $("#panel"), typing = el?.contains(document.activeElement) && document.activeElement.matches("input, textarea, select");
+  if (typing) return;
+  p.spool = { ...p.spool, ...s }; render();
+}
+// many changes in a row (a whole delivery, another device): one refresh runs, at most one more waits for it
+function liveRefresh() {
+  const r = liveRefresh;
+  if (r.now) return r.next ||= r.now.catch(() => {}).then(() => { r.next = null; return liveRefresh(); });
+  return r.now = refresh().finally(() => { r.now = null; });
+}
+// answers can overtake each other on a slow line: mine() is false when that of a later question (about o) was shown already
+function inTurn(o) { const no = o._asked = (o._asked || 0) + 1; return () => no >= (o._shown || 0) && !!(o._shown = no); }
+// the insights (shopping list, drying, cans …) anew; false: no answer, or a later one was there first
+async function loadInsights() {
+  const mine = inTurn(loadInsights), i = await api("api/insights").catch(() => null);
+  if (!i || !mine()) return false;
+  insights = i; return true;
+}
+// what runs beside the page (nobody waits for it): a failure is said, it does not get lost
+const orSay = (p) => p.catch((e) => toast(tr(e.message)));
+async function refresh() {
+  const first = !overview, mine = inTurn(refresh);
+  const now = await api("api/overview"); await strip.settled(); if (!mine()) return;
+  overview = now;
+  if (first && scales().length) drawWreaders();      // drawn before the printers' names were known
+  if (first) drawAudit();
+  tidyOther();
+  if (SORT.on && !SORT.before) sortReplay();   // planned sort changes stay visible while new data comes in
+  syncLook(); applyLang(); fillSettings();
+  drawJob(); checkFit();
+  drawProject(); if (imgPts.length) drawImgPick(); if (tmf) drawTmf();
+  const firstToo = !insights;
+  // what is on the list or on the way comes with them; the orders below it are not those on the way, so they follow
+  loadInsights().then((ok) => { if (!ok) return; drawInsights(); drawProject(); if (firstToo) drawBulk(); if (view === "catalog") drawCatalog(); drawCatSheet(true); if (view === "shop") loadOrders(); });
+  loadPrinter(); loadClimate(); drawClimWarn();
+  if (haSensors === null && overview.ha?.status === "connected") loadSensors();
+  setBell(overview.notices);
+  drawStorage(); drawStats(); drawReturns(); drawToday(); drawAms(); setReader(overview.reader); setHa(overview.ha); drawLog(); loadReorg(); wizSync();
+  if (view === "catalog" || catSheet && !catSheet.info) orSay(loadCatalog());
+  syncPanelSpool(); pageLoad();
+  if ($("#usedtool")?.classList.contains("open")) loadUsedUp();   // a spool put back leaves the used-up list right away
+  let resume = null;
+  // (not while the setup is open: every refresh comes by here, and a page loaded again afterwards would start over)
+  if (!wiz.open) try { resume = sessionStorage.getItem("wizStep"); sessionStorage.removeItem("wizStep"); } catch (e) {}
+  if ((resume !== null || overview.settings?.setup_done === false) && !wiz.open) openWizard(+resume || 0);
+  if (first && !wiz.open) langBack();
+  followLang();
+  bootDone();   // shown only now, so a first start goes straight to the wizard
+  if (!refresh.done) { refresh.done = true; openSlotHash(); loadUpdate(); if (!wiz.open) { await keepLang(); await keepCountry(); startNews(); } }   // version and last update check for the status menu
+  askSoon(askNewAmsSpools, 1200);
+  askSoon(askRefillAms, 1600);
+}
+// ------------------------------------------------------------ messages after the start
+// which one is due, and for whom, is decided by the server (news.py, all messages are listed there). Here is the window.
+const newsIds = () => { try { return JSON.parse(pref("newsSeen", "[]")); } catch (e) { return []; } };
+let newsBusy = false, newsModels = null;
+async function startNews(greeted = false) {
+  const wish = new URLSearchParams(location.search).get("news");      // ?news=<id>: look at one, it does not count as seen
+  if (wish) return showNews(wish);
+  if (newsBusy || $("#upreturn") || spoolPage) return;      // opened by a sticker: the spool first, the news next time
+  newsBusy = true;
+  try {
+    const r = await api(`api/news?since=${encodeURIComponent(pref("seenVersion", ""))}&got=${encodeURIComponent(newsIds().join(","))}${greeted ? "&greeted=1" : ""}&page=${encodeURIComponent(window.PS_RELEASE || "")}`), n = r.item;
+    // seen only once the window was closed with its button: who leaves through a tile finds it again at the next start
+    const seen = () => {
+      if (n?.scene) return api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});      // a greeting: the version's news still follows
+      if (n?.once === "device") setPref("newsSeen", JSON.stringify([...newsIds(), n.id].slice(-50)));
+      else if (n && !n.release) api("api/news/seen", { method: "POST", body: { id: n.id } }).catch(() => {});
+      setPref("seenVersion", r.version);
+    };
+    if (!n && !r.notes) return seen();
+    while (busyForAsk() || document.body.classList.contains("wizopen")) await new Promise((go) => setTimeout(go, 2000));
+    if (n?.scene) { if (await helloWindow(n, r.more)) { await seen(); setTimeout(() => startNews(true), 260); } }
+    else { if (n?.film && pref("filmSeen", "") !== n.film) await filmWindow(n.film); await newsWindow(r, seen); }
+  } catch (e) { /* offline: at the next start */ } finally { newsBusy = false; }
+}
+// the film of a release (news.py, film): first only its title picture. A tap loads and plays it, with sound; skipped, at its end or when it
+// cannot be played, what comes next follows. again: opened from the message about the release
+async function filmWindow(name, again = false) {
+  const file = `static/news/${name}-${innerHeight > innerWidth ? "9x16" : "16x9"}`, v = `?v=${encodeURIComponent(window.PS_RELEASE || "")}`, seen = () => setPref("filmSeen", name);
+  const shown = ask(`<div class="filmbox"><img src="${file}.webp${v}" alt=""><button type="button" class="filmgo" aria-label="${esc(L("Watch the film"))}">${icon("play")}</button></div>
+    <p class="filmsay">${esc(L("The new PixxelSpool in a good minute. With sound, in English."))}</p>`, { block: true, noCancel: true, keep: true, cls: "filmdlg", ok: L(again ? "Close" : "Skip") });
+  const dlg = [...document.querySelectorAll(".filmdlg")].pop(), box = dlg.querySelector(".filmbox"), go = box.querySelector(".filmgo"), film = document.createElement("video"), end = () => dlg.querySelector("[data-dok]").click();
+  dlg.setAttribute("aria-label", L("Watch the film")); box.querySelector("img").onerror = (e) => e.target.remove();
+  go.onclick = () => {
+    seen(); film.controls = film.playsInline = true; film.poster = file + ".webp" + v; film.src = file + ".mp4" + v;
+    film.onended = end; film.onerror = () => { toast(L("The film could not be played.")); end(); };
+    box.replaceChildren(film); dlg.classList.add("plays"); film.focus({ preventScroll: true, focusVisible: false }); film.play().catch(() => {});      // not allowed to start by itself: its own button is there
+  };
+  go.focus({ preventScroll: true, focusVisible: false });
+  await shown; seen();
+  film.onended = film.onerror = null; film.pause(); film.removeAttribute("src"); film.load();      // silent at once, and nothing goes on loading
+}
+// a greeting: an animated picture, a few lines, one button
+async function helloWindow(n, more) {
+  const name = '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>';
+  const p = [n.text, ...(n.lines || [])].map((t) => `<p>${esc(L(t))}</p>`).join("").replace("PixxelSpool", name);      // only the first one is pink and hops
+  const y = n.year, best = y?.top[0], num = (v, t) => `<div><b>${v}</b><span>${t}</span></div>`;
+  const year = !y?.prints ? "" : `<div class="helloyear"><h4>${L("Since you've been using PixxelSpool")}</h4>${num(y.prints.toLocaleString(NUMLOC()), L("Prints"))}${num(gkg(y.grams), L("Filament"))}${best ? `<p>${sw(best)}<span>${L("Favorite color")}<b>${title(best)}</b></span></p>` : ""}</div>`;
+  const shown = ask(`<div class="hellopic" aria-hidden="true"></div><div class="hellotext"><h3>${esc(L(n.title))}</h3>${year ? p.replace("</p>", "</p>" + year) : p}<p class="hellosign" translate="no">pixxelhoff</p></div>`,
+    { block: true, noCancel: true, keep: true, ok: L(more ? n.button.label : "Let's go"), cls: "hellodlg" });
+  const pic = [...document.querySelectorAll(".hellodlg .hellopic")].pop();
+  yearScene(pic, y);
+  return await shown;
+}
+// parts of the picture: stars, snow, and the print head (its nozzle is at 0, 0)
+const nightSky = () => Array.from({ length: 26 }, (_, k) => `<circle class="xsky" style="--t:${(k * 7) % 30 / 10}s" cx="${(k * 97 + 23) % 640}" cy="${(k * 53 + 11) % 170}" r="${k % 4 ? .9 : 1.5}"/>`).join("");
+const snowfall = (n) => Array.from({ length: n }, (_, k) => `<i style="left:${(k * 61 + 7) % 100}%;--s:${[3, 4, 6, 3, 5][k % 5]}px;--t:${5 + (k * 13) % 8}s;--w:${(k * 29) % 150 / 10}s;--x:${(k % 2 ? 1 : -1) * (12 + (k * 11) % 26)}px;opacity:${[.5, .75, .95, .6, .85][k % 5]}"></i>`).join("");
+const printHead = (feed) => `<g class="xhead"><path d="M0 -50C8 -96 60 -110 96 -190" fill="none" stroke="url(#${feed})" stroke-width="3.6"/><rect x="-21" y="-50" width="42" height="36" rx="8" fill="#e9ebf1"/><rect x="-21" y="-50" width="42" height="13" rx="6.5" fill="#fff"/>
+        <path d="M-11 -32L-1 -20M-1 -32L-11 -20M1 -32L11 -20M11 -32L1 -20" stroke="#d81b78" stroke-width="3.4" stroke-linecap="round"/><path d="M-9 -14H9L3 -5H-3Z" fill="#b9853b"/><circle r="5" cy="-3" fill="#ffd98a" opacity=".8"/></g>`;
+// New Year: the head prints the year in rainbow filament, layer by layer from the empty plate up and with tree supports under
+// everything that would hang in the air. They break off when it is done, then the sky fills with fireworks made of filament.
+// The first one is the pink xx (they hop), the others also take the colors printed most so far.
+// A tap into the sky sends one up there, a tap on the year prints it once more.
+function yearScene(box, old) {
+  const calm = calmOn(), RB = ["#ff4d5e", "#ff9838", "#ffd93b", "#3ccf6e", "#37a8ff", "#8a63ff", "#f04fc0"], PINK = "#ff3d97";
+  const bright = (h) => { const v = parseInt(String(h || "").replace("#", "").slice(0, 6), 16); return (v >> 16) * .3 + (v >> 8 & 255) * .59 + (v & 255) * .11 > 95; };      // the others would not show at night
+  const cols = [...new Set([...(old?.top || []).map((t) => cssCol(colsOf(t)[0] || t.hex || "")).filter(bright), ...RB])];
+  // the digits, cut off flat at the bottom (BASE) so that they stand on the plate; their back lies a little higher and to the right
+  const GLYPH = { 0: "M29 0C-9 0 -9 92 29 92S67 0 29 0", 2: "M2 25C2 -8 56 -9 56 24C56 45 30 62 2 92H57", 7: "M1 0H57C42 26 29 56 25 92" }, W = 58, STEP = 82, TOP = 181, HALF = 8.5, BASE = 97, BACK = "translate(6 -5)";
+  // the supports: bent limbs from where to where, with the bend in between and the radius at both ends
+  const TREE = { 0: [[29, 84, 29, 80, 28.5, 76, 5.5, 3], [28.5, 76, 27, 60, 29, 46, 3, 2.6], [29, 46, 25, 32, 17.5, 17, 2.4, 1.2], [29, 46, 29, 28, 29, 8, 2.4, 1.2], [29, 46, 33, 32, 40.5, 17, 2.4, 1.2], [-3, 97, -2, 91, 2.5, 86, 3.4, 1.3], [61, 97, 60, 91, 55.5, 86, 3.4, 1.3]],
+    2: [[-11, 97, -11, 93, -11.2, 88, 5.6, 3.3], [-11.2, 88, -11.500, 68, -6, 54, 3.3, 2.8], [-6, 54, .5, 46, 1.5, 33, 2.500, 1.3], [-6, 54, 9, 44, 16, 28, 2.500, 2], [16, 28, 19, 19, 16, 12, 1.9, 1.1], [16, 28, 23, 20, 29, 8, 2, 1.2], [16, 28, 32, 24, 40, 11, 1.8, 1.1]],
+    7: [[2, 97, 2, 93, 1.8, 88, 6.2, 3.8], [1.8, 88, 0, 68, 7, 50, 3.8, 3], [7, 50, -2, 34, -2.500, 8, 2.500, 1.3], [7, 50, 8, 28, 10, 8, 2.500, 1.3], [7, 50, 19, 34, 22, 8, 2.500, 1.3], [7, 50, 29, 38, 34, 8, 2.4, 1.2]] };
+  const bend = ([a, b, c, d, e, f, r, q]) => Array.from({ length: 9 }, (_, k) => { const t = k / 8, u = 1 - t, dx = u * (c - a) + t * (e - c), dy = u * (d - b) + t * (f - d), l = Math.hypot(dx, dy);
+    return { x: u * u * a + 2 * u * t * c + t * t * e, y: u * u * b + 2 * u * t * d + t * t * f, r: r + (q - r) * t, nx: -dy / l, ny: dx / l }; });
+  const limbs = (c, k = 1, off = 0) => TREE[c].map((t) => { const q = bend(t), at = (p, m) => `${(p.x + p.nx * p.r * (m * k + off)).toFixed(1)} ${(p.y + p.ny * p.r * (m * k + off)).toFixed(1)}`;
+    return `M${[...q.map((p) => at(p, 1)), ...q.reverse().map((p) => at(p, -1))].join("L")}Z`; }).join("");
+  const digits = [...String((old?.year || 2026) + 1)], X0 = 320 - (STEP * (digits.length - 1) + W) / 2;
+  // the layers: how far up each one goes, from where to where there is something to lay, and when (faster and faster)
+  const LAYER = 6, FOOT = TOP + BASE, N = Math.ceil((BASE + HALF) / LAYER), layers = [], probe = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  const spots = digits.flatMap((c, i) => { probe.setAttribute("d", GLYPH[c]); const len = probe.getTotalLength(), x = X0 + i * STEP;
+    return [...Array.from({ length: 81 }, (_, k) => { const p = probe.getPointAtLength(len * k / 80); return [x + p.x, TOP + p.y, HALF]; }), ...TREE[c].flatMap((t) => bend(t).map((p) => [x + p.x, TOP + p.y, p.r]))]; });
+  let end = 320;
+  for (let i = 0; i < N; i++) {
+    const y = FOOT - (i + 1) * LAYER, xs = spots.filter((q) => q[1] + q[2] > y && q[1] - q[2] < y + LAYER), dur = 85 + 185 * (1 - i / (N - 1)) ** 1.5;
+    layers.push({ y, from: Math.min(...xs.map((q) => q[0] - q[2])) - 2, to: Math.max(...xs.map((q) => q[0] + q[2])) + 8, at: end, dur }); end += dur;
+  }
+  const line = (c, more, cls = "yl") => `<path class="${cls}" d="${GLYPH[c]}" ${more}/>`, spot = (i, html) => `<g transform="translate(${X0 + i * STEP} ${TOP})">${html}</g>`, clip = calm ? "" : ' clip-path="url(#yclip)"';
+  const rain = (id, cs, off) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${off}" y1="0" x2="${off + 260}" y2="120" spreadMethod="repeat">${[...cs, cs[0]].map((c, k) => `<stop offset="${(k / 7).toFixed(3)}" stop-color="${c}"/>`).join("")}${calm ? "" : `<animateTransform attributeName="gradientTransform" type="translate" from="0 0" to="260 120" dur="9s" repeatCount="indefinite"/>`}</linearGradient>`;
+  const DEEP = ["#8c2436", "#8f5220", "#8c7620", "#1f7540", "#1d5d8f", "#4b348f", "#87286b"];
+  box.innerHTML = `<canvas></canvas><svg viewBox="0 0 640 310" preserveAspectRatio="xMidYMax slice"><defs>${digits.map((_, i) => rain(`yr${i}`, RB, -i * STEP) + rain(`yd${i}`, DEEP, -i * STEP)).join("")}
+      <radialGradient id="yglow"><stop offset="0" stop-color="currentColor" stop-opacity=".75"/><stop offset="1" stop-color="currentColor" stop-opacity="0"/></radialGradient>
+      <pattern id="ylay" width="10" height="${LAYER / 2}" patternUnits="userSpaceOnUse"><rect width="10" height="1" fill="rgba(10,5,40,.2)"/></pattern><clipPath id="yflat"><rect x="-40" y="-40" width="140" height="${40 + BASE}"/></clipPath>
+      <clipPath id="yclip"><rect x="-200" y="${FOOT}" width="1040" height="0"/><rect x="-200" y="${FOOT}" width="0" height="${LAYER}"/></clipPath>
+      <linearGradient id="yfeed" x1="0" y1="1" x2="1" y2="0">${RB.map((c, k) => `<stop offset="${(k / 6).toFixed(3)}" stop-color="${c}"/>`).join("")}</linearGradient></defs>
+    ${nightSky()}<g class="xfar"><path d="M-200 262H0Q120 226 260 258T640 244H840V420H-200Z" fill="#5a5f86"/></g>
+    <g class="xcam"><path d="M-200 284H0Q150 258 330 276T640 270H840V420H-200Z" fill="#eef3ff"/><ellipse class="yshine" cx="320" cy="290" rx="330" ry="42" fill="url(#yglow)"/>
+    <ellipse cx="320" cy="283" rx="196" ry="22" fill="#1b1e26"/><ellipse cx="320" cy="277" rx="196" ry="22" fill="#4a505e"/><ellipse cx="320" cy="277" rx="188" ry="19.5" fill="#333845"/>
+    <g class="yfeet">${digits.map((_, i) => `<ellipse cx="${X0 + i * STEP + 33}" cy="${FOOT - 1}" rx="42" ry="5.500"/>`).join("")}</g>
+    <g transform="${BACK}"${clip}>${digits.map((c, i) => spot(i, `<g class="ydig" data-i="${i}"><g clip-path="url(#yflat)">${line(c, `stroke="url(#yd${i})"`)}</g></g>`)).join("")}</g>
+    ${calm ? "" : `<g class="ysups"${clip}>${digits.map((c, i) => spot(i, `<g class="ysup"><path d="${limbs(c)}" fill="#8f98ae"/><path d="${limbs(c, .58, -.3)}" fill="#e9edf6"/><path d="${limbs(c)}" fill="url(#ylay)"/></g>`)).join("")}</g>`}
+    <g class="yyear"${clip}>${digits.map((c, i) => spot(i, `<g class="ydig" data-i="${i}"><g clip-path="url(#yflat)">${line(c, `stroke="url(#yr${i})"`)}${line(c, 'stroke="url(#ylay)"')}${line(c, 'stroke="rgba(10,5,40,.2)" transform="translate(0 4)"', "yl thin")}${line(c, 'stroke="rgba(255,255,255,.42)" transform="translate(0 -4)"', "yl thin")}</g><rect x="-12" y="-12" width="84" height="110" fill="transparent"/></g>`)).join("")}</g>
+    <g class="xrail"><rect x="-200" y="-31" width="1040" height="5" rx="2.5" fill="#565d6d"/><rect x="-200" y="-31" width="1040" height="1.6" rx=".8" fill="#8b93a5"/>${printHead("yfeed")}</g></g>
+  </svg><div class="xsnow">${snowfall(16)}</div>`;
+  const $y = (c) => box.querySelector(c), cv = $y("canvas"), g = cv.getContext("2d"), rail = $y(".xrail"), rnd = (a, b) => a + Math.random() * (b - a);
+  // the sky is drawn in the units of the picture above it
+  const size = () => { const w = box.clientWidth, h = box.clientHeight, r = Math.min(2, devicePixelRatio || 1); return { w, h, r, s: Math.max(w / 640, h / 310) }; };
+  const clear = () => { const { w, h, r, s } = size(); if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); g.setTransform(s * r, 0, 0, s * r, (w / 2 - 320 * s) * r, (h - 310 * s) * r); g.lineCap = g.lineJoin = "round"; };
+  const stroke = (pts, col, w, a) => { g.globalAlpha = Math.max(0, a); g.strokeStyle = col; g.lineWidth = w; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+  const ball = (x, y, r, col, a) => { g.globalAlpha = Math.max(0, a); g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  // strands of filament fly apart, slow down, sink and fade
+  const strands = (n, R, col, col2) => Array.from({ length: n }, (_, i) => ({ a: (i + rnd(-.25, .25)) / n * Math.PI * 2, v: R * (i % 3 ? 1 : .58) * rnd(.9, 1.08), col: i % 3 ? col : col2 }));
+  const burst = (b, t) => { const T = 2; if (t > T) return false;
+    const pos = (p, u) => { const e = 1 - Math.exp(-3.1 * u); return [b.x + Math.cos(p.a) * p.v * e, b.y + Math.sin(p.a) * p.v * e + 17 * u * u]; }, fade = 1 - (t / T) ** 2.4;
+    if (t < .3) ball(b.x, b.y, 8 + t * 90, "#fff", .5 * (1 - t / .3));
+    for (const p of b.p) { const from = Math.max(0, t - .34); stroke(Array.from({ length: 6 }, (_, k) => pos(p, from + (t - from) * k / 5)), p.col, 3.4 - 1.5 * t / T, fade); const [x, y] = pos(p, t); ball(x, y, 1.5, "#fff", fade * .9); }
+    return true; };
+  // the pink xx: they pop up, hop in turns (a hop has its height and the squeeze on landing) and crumble
+  const XX = [-25, 25].flatMap((c) => [-1, 1].map((d) => [c, d])), XR = 19, HOP = .52, HOPS = [38, 32, 24];
+  const xx = (b, t) => { const T = 3.8, HOLD = 2.4; if (t > T) return false;
+    burst({ ...b, p: b.p }, t);
+    const z = t < .5 ? 1 + .28 * Math.sin(t / .5 * Math.PI) : 1, e = Math.min(1, 1 - Math.exp(-9 * t)) * z, fall = Math.max(0, t - HOLD), a = 1 - (fall / (T - HOLD)) ** 1.4;
+    for (const [c, d] of XX) {
+      const h = (t - .5 - (c > 0 ? HOP / 2 : 0)) / HOP, u = h % 1, hop = h > 0 && h < HOPS.length, up = hop ? 4 * u * (1 - u) * HOPS[Math.floor(h)] : 0, q = hop ? Math.max(0, 1 - Math.min(u, 1 - u) / .16) * .2 : 0;
+      const at = (k) => [b.x + (c + k * XR * (1 + q * .8)) * e, b.y - up + (d * k * (1 - q) + q) * XR * 1.16 * e];
+      if (!fall) { stroke([at(-1), at(1)], PINK, 10.5, 1); stroke([at(-1), at(1)].map(([x, y]) => [x - .6, y - 2.4]), "#ffb3d6", 1.8, .9); }
+      else for (let k = -5; k <= 5; k++) { const [x, y] = at(k / 5), w = Math.abs(Math.sin(k * 12.9 + c + d * 7)); ball(x + (w - .5) * 34 * fall, y + (20 + 60 * w) * fall * fall, 4.6 - 1.8 * fall, PINK, a); }
+    }
+    return true; };
+  const rocket = (b, t) => { const T = .7; if (t > T) return false;
+    const pos = (u) => { const e = 1 - (1 - u) ** 2; return [b.x + b.dx * (1 - e), 268 + (b.y - 268) * e]; }, u = t / T, from = Math.max(0, u - .3);
+    stroke(Array.from({ length: 8 }, (_, k) => pos(from + (u - from) * k / 7)), b.col, 2.6, .9); ball(...pos(u), 2, "#fff", 1); return true; };
+  if (calm) {
+    rail.remove(); box.classList.add("still"); box.onclick = null;
+    const set = [[150, 78, 60, 0], [496, 92, 54, 3], [430, 34, 34, 5]].map(([x, y, R, c]) => ({ x, y, p: strands(26, R, cols[c % cols.length], cols[(c + 2) % cols.length]) })), mid = { x: 320, y: 78, p: strands(30, 88, "#ffd257", "#fff1bf") };
+    const still = () => { if (!cv.isConnected) return seen.disconnect(); clear(); set.forEach((b) => burst(b, .85)); xx(mid, .9); }, seen = new ResizeObserver(still);
+    seen.observe(box); return;
+  }
+  box.classList.remove("still");
+  // what is finished shows, of the layer being laid only as far as the nozzle got; every other one goes back from right to left
+  const head = $y(".xhead"), feet = $y(".yfeet"), sups = $y(".ysups"), [done, row] = box.querySelectorAll("#yclip rect"), to = (x, y) => { rail.style.transform = `translateY(${y.toFixed(1)}px)`; head.style.transform = `translateX(${x.toFixed(1)}px) rotate(${lean.toFixed(1)}deg)`; };
+  const $cam = $y(".xcam"), far = $y(".xfar"), cam = (z, x, y, r = 0) => `translate(320px, 165px) rotate(${r.toFixed(2)}deg) scale(${z.toFixed(3)}) translate(${(-x).toFixed(1)}px, ${(-y).toFixed(1)}px)`;
+  let lean = 0, eye = 250, was = null, seen = 0;
+  // the camera: close to the nozzle and after it from side to side, climbing with the print
+  const follow = (x, y, now) => {
+    const dt = Math.min(50, now - seen) || 16, v = was === null ? 0 : (x - was) / dt, k = 1 - Math.exp(-dt / 95), u = Math.min(1, now / end); was = x; seen = now;
+    lean += (Math.max(-13, Math.min(13, v * 4.5)) - lean) * k; eye += (320 + (x - 320) * (.5 - .22 * u) - eye) * k;
+    $cam.style.transform = cam(2.15 - .75 * u, eye, 236 - 42 * u, -lean * .16); far.style.transform = `translateX(${((320 - eye) * .35).toFixed(1)}px)`;
+  };
+  const lay = (now) => {
+    const i = layers.findIndex((l) => now < l.at + l.dur), l = layers[i < 0 ? N - 1 : i], right = !((i < 0 ? N - 1 : i) % 2), u = Math.min(1, Math.max(0, (now - l.at) / l.dur)), x = right ? l.from + (l.to - l.from) * u : l.to - (l.to - l.from) * u;
+    if (i < 0) { if (sups.hasAttribute("clip-path")) { box.querySelectorAll("[clip-path='url(#yclip)']").forEach((g) => g.removeAttribute("clip-path")); feet.style.opacity = 1; $cam.insertBefore(sups, rail);
+      // done: back to the whole picture with a swing
+      for (const el of [$cam, far]) { const from = el.style.transform || "none"; el.style.transform = "none"; el.animate([{ transform: from }, { transform: el === $cam ? cam(1, 320, 165) : "translateX(0px)" }], { duration: 720, easing: "cubic-bezier(.25,1.45,.45,1)" }); } }
+      const k = Math.min(1, (now - end) / 620); return to(x + (320 - x) * k, l.y - 4 * Math.min(1, k * 5) - (l.y + 186) * Math.max(0, (k - .2) / .8) ** 2.2, lean *= .9); }
+    done.setAttribute("y", l.y + LAYER); done.setAttribute("height", FOOT - l.y - LAYER); row.setAttribute("y", l.y); row.setAttribute("x", right ? -200 : x); row.setAttribute("width", right ? x + 200 : 840 - x);
+    feet.style.opacity = Math.min(1, (i + u) / 4); const yy = i || now >= l.at ? l.y : l.y - 60 * (1 - now / l.at); follow(x, yy, now); to(x, yy);
+  };
+  const START = end + 620, alive = [], t0 = performance.now(), shine = $y(".yshine"), tint = $y("#yglow");
+  let next = START + 2400, pink = START, printing = true;
+  const volley = [[168, 70, 260], [478, 62, 420], [110, 118, 640], [530, 112, 760]];      // right after the xx
+  const flash = (col) => { tint.style.color = col; shine.animate([{ opacity: 0 }, { opacity: 1, offset: .1 }, { opacity: 0 }], { duration: 1300, easing: "ease-out" }); };
+  const send = (x, y, now) => { const c = cols[Math.floor(Math.random() * cols.length)], c2 = cols[Math.floor(Math.random() * cols.length)]; alive.push({ f: rocket, t: now, x, y, dx: rnd(-26, 26), col: c, then: { f: burst, x, y, col: c, p: strands(Math.round(rnd(22, 32)), rnd(46, 74), c, c2) } }); };
+  const tick = () => {
+    if (!cv.isConnected) return;      // closed or printed once more
+    const now = performance.now() - t0; clear(); if (printing) { lay(now); printing = now < end + 700; }      // at least once after the end: the page may have been in the background
+    if (now >= pink) {      // the xx come again and again, from the second time on with a rocket
+      const b = { f: xx, t: now, x: 320, y: 88, col: PINK, p: strands(34, 104, "#ffd257", "#fff1bf") };
+      if (pink === START) { flash(PINK); alive.push(b); } else alive.push({ f: rocket, t: now, x: b.x, y: b.y, dx: rnd(-26, 26), col: PINK, then: b });
+      pink = now + 11000;
+    }
+    while (volley.length && now >= START + volley[0][2]) { const [x, y] = volley.shift(); send(x, y, now); }
+    if (now >= next) { send(rnd(120, 520), rnd(34, 112), now); next = now + (Math.random() < .35 ? 140 : rnd(450, 1150)); }
+    for (const b of [...alive]) if (!b.f(b, (now - b.t) / 1000)) { alive.splice(alive.indexOf(b), 1); if (b.then) { alive.push({ ...b.then, t: now }); flash(b.col); } }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  box.onclick = (e) => {
+    if (e.target.closest(".yyear")) return yearScene(box, old);
+    const { w, h, s } = size(), r = box.getBoundingClientRect(), k = w / r.width, x = ((e.clientX - r.left) * k - w / 2) / s + 320, y = 310 - (h - (e.clientY - r.top) * k) / s;
+    if (alive.length < 12) send(x, Math.min(y, 150), performance.now() - t0);
+  };
+  box.parentElement.style.setProperty("--hop", `${START + 60}ms`);      // the xx in the text hops with the one in the sky
+  // the supports break off and fly away to both sides
+  box.querySelectorAll(".ysup").forEach((g, i) => { const m = [-1, -.45, .5, 1][i % 4], w = m < 0 ? -1 : 1;
+    g.animate([{ transform: "none" }, { transform: `translate(${w * 2}px, 0) rotate(${w * 6}deg)`, offset: .1, easing: "cubic-bezier(.1,.7,.5,1)" }, { transform: `translate(${m * 70}px, -62px) rotate(${w * 110}deg)`, offset: .46, easing: "cubic-bezier(.5,0,.9,.6)" }, { transform: `translate(${m * 150}px, 190px) rotate(${w * 300}deg)` }], { duration: 880, delay: end + 70 + i * 45, fill: "forwards" }); });
+  // the digits jump one after the other, then again every few seconds
+  box.querySelectorAll(".ydig").forEach((d) => {
+    const i = +d.dataset.i, m = i % 2 ? 1 : -1;
+    const hop = (h, r) => [{ transform: "none" }, { transform: "scale(1.12, .8)", offset: .035 }, { transform: `translateY(${-h}px) rotate(${m * r}deg) scale(.94, 1.08)`, offset: .1 }, { transform: "scale(1.1, .84)", offset: .165 }, { transform: `translateY(${-h * .22}px) scale(.99, 1.02)`, offset: .2 }, { transform: "none", offset: .235 }, { transform: "none" }];
+    d.animate(hop(46, 9), { duration: 3600, delay: START + 40 + i * 85, easing: "ease-in-out" });
+    d.animate(hop(17, 4), { duration: 3600, delay: START + 3640 + i * 110, easing: "ease-in-out", iterations: Infinity });
+  });
+}
+// Options › About and the address with ?news=
+async function showNews(id) {
+  const film = id === "film";      // ?news=film: what comes after an update, from the film on
+  let r; try { r = await api(`api/news?show=${encodeURIComponent(film ? "latest" : id)}`); } catch (e) { return toast(tr(e.message)); }
+  if (film && r.item?.film) await filmWindow(r.item.film);
+  if (r.item?.scene) await helloWindow(r.item, true); else if (r.item || r.notes) await newsWindow(r); else toast(L("There is nothing new to show."));
+}
+// a printer was added while PixxelSpool is open: there may be a note about its model
+function newsForModels() {
+  const now = (printerData?.printers || []).map((p) => p.model).sort().join();
+  if (printerData && newsModels !== null && now !== newsModels) startNews();
+  if (printerData) newsModels = now;
+}
+// the moving pictures above the details of a tile, one per topic (by its icon)
+const npSpool = (x, y, r, col, cls = "") => `<g class="${cls}"><circle cx="${x}" cy="${y}" r="${r}" fill="#6a6c78"/><circle cx="${x}" cy="${y}" r="${r * .86}" fill="${col}"/>${[.74, .62, .5].map((k) => `<circle cx="${x}" cy="${y}" r="${r * k}" fill="none" stroke="#0003" stroke-width="${r * .03}"/>`).join("")}<circle cx="${x}" cy="${y}" r="${r * .4}" fill="#4b4d58"/>${[0, 60, 120, 180, 240, 300].map((a) => `<circle cx="${x + Math.cos(a * Math.PI / 180) * r * .31}" cy="${y + Math.sin(a * Math.PI / 180) * r * .31}" r="${r * .045}" fill="#2b2c34"/>`).join("")}<circle cx="${x}" cy="${y}" r="${r * .2}" fill="#24252c"/></g><path d="M${x - r * .68} ${y - r * .3}A${r * .75} ${r * .75} 0 0 1 ${x - r * .3} ${y - r * .68}" fill="none" stroke="#fff6" stroke-width="${r * .07}" stroke-linecap="round"/>`;
+const npCols = ["#e72d72", "#ff7a3d", "#ffc53d", "#39b36b", "#2fb5c8", "#4c8dff", "#8d5bd6", "#f2f0ea", "#8b8e98", "#b0744a"];
+const npGlass = (x, y, w, h, r = 16, cls = "") => `<rect class="${cls}" x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="#ffffff1c" stroke="#ffffff2e"/>`;
+// signs of five rows for the clock in its picture, each row as bits
+// the boat everybody prints first (its keel at 0) and the vase of the 3D view (64 wide, on 152, its middle at 320)
+const npBoat = (col, house = col) => `<path fill="${house}" fill-rule="evenodd" d="M17 -39L17.4 -47.5H23.6L24 -39ZM13 -14L13.4 -37H34.6L39 -14ZM16.2 -18V-30.5Q16.2 -33.5 19 -33.5T21.8 -30.5V-18ZM25 -33.3H32.4L34.3 -23.5H25Z"/><path fill="${col}" d="M10 -38.5Q23.5 -42.3 37.6 -38L36.6 -35H11ZM4 0H43C51 -.3 56.3 -5 57.8 -13C58.6 -17.5 59.3 -20.5 59.6 -23Q59.8 -26.4 56.5 -25.3C49.5 -22.5 43 -20.5 34 -19.3C22 -17.8 10 -17.2 .5 -18C.3 -10 1.5 -4 4 0Z"/>`;
+const npVase = (id, cols = ["#ff3d7f", "#ff9a4d", "#ffd05a"]) => `<linearGradient id="${id}" x1="0" y1="1" x2="0" y2="0">${cols.map((c, i) => `<stop offset="${[0, .6, 1][i]}" stop-color="${c}"/>`).join("")}</linearGradient><path d="M300 66h40c-3 16 16 27 12 50-3 17-9 24-11 36h-42c-2-12-8-19-11-36-4-23 15-34 12-50z" fill="url(#${id})"/>${Array.from({ length: 13 }, (_, i) => `<path d="M${[299, 297, 294, 290, 288, 287, 287, 287, 288, 290, 292, 294, 297][i]} ${72 + i * 6.2}Q320 ${77 + i * 6.2} ${[341, 343, 346, 350, 352, 353, 353, 353, 352, 350, 348, 346, 343][i]} ${72 + i * 6.2}" fill="none" stroke="#0000001f" stroke-width="1.6"/>`).join("")}`;
+const NP_PIX = { 0: [7, 5, 5, 5, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: [5, 5, 7, 1, 1], 6: [7, 4, 7, 5, 7], 7: [7, 1, 1, 1, 1], S: [7, 4, 7, 1, 7], g: [0, 7, 5, 7, 1, 7], "-": [0, 0, 7, 0, 0], "%": [5, 1, 2, 4, 5] };
+const npDots = (list, col) => list.map(([x, y, c]) => `<rect x="${166.5 + x * 9.5}" y="${60.5 + y * 9.5}" width="8" height="8" rx="2" fill="${c || col}"/>`).join("");
+const npWord = (t, x, y, col) => npDots([...t].flatMap((ch, i) => NP_PIX[ch].flatMap((row, r) => [4, 2, 1].flatMap((bit, c) => row & bit ? [[x + i * 4 + c, y + r]] : []))), col);
+const npRing = (col) => npDots([[2, 0], [3, 0], [4, 0], [1, 1], [5, 1], [0, 2], [3, 2, "#b9bcc6"], [6, 2], [0, 3], [2, 3, "#b9bcc6"], [4, 3, "#b9bcc6"], [6, 3], [0, 4], [3, 4, "#b9bcc6"], [6, 4], [1, 5], [5, 5], [2, 6], [3, 6], [4, 6]], col);
+// the bars of the new sounds: name (as under Options › App › Sounds), color, place in the little tune
+const NP_BARS = [["place", "#5b7cff", 0], ["ok", "#38b6ff", 1], ["weigh", "#2fd0b5", 2], ["note", "#ffc53d", 3], ["done", "#ff7eb0", 4], ["err", "#8d90a3", 0]];
+const npBarName = (k) => ({ ok: L("Scanned"), weigh: L("Weighed"), place: L("In its slot"), done: L("Print finished"), note: L("Message"), err: L("Error") })[k];
+const npBarSays = (k) => ({ ok: L("A spool was read, on the reader or on the scale."), weigh: L("The scale has taken over the weight."), place: L("A spool is in its place, in the storage or in the AMS."),
+  done: L("One of your printers is done."), note: L("There is a new message, for example about a spool that is nearly empty."), err: L("That did not work, for example a spool could not be read.") })[k];
+// all of them lie over each other, so the longest one makes the room and nothing moves when another one shows
+const npTones = () => `<div class="nptone" aria-hidden="true"><p class="on">${esc(L("Tap a bar: you hear the sound and read what it stands for."))}</p>${NP_BARS.map(([k]) => `<p data-tone="${k}"><b>${esc(npBarName(k))}</b>${esc(npBarSays(k))}</p>`).join("")}</div>`;
+// one drawing may be in the page several times: each gets names of its own for its colors and cuts (those of a hidden one paint nothing)
+let npNo = 0;
+const npSvg = (box, inner) => { npNo++; return `<svg viewBox="${box || "84 0 472 200"}">${inner().replace(/( id="|url\(#)(np\w+)/g, `$1$2-${npNo}`)}</svg>`; };
+const NEWS_PICS = {
+  sounds: () => `<path d="M116 62 524 82M116 142 524 124" stroke="#ffffff3a" stroke-width="5" stroke-linecap="round"/>${NP_BARS.map(([k, c, n], i) => {
+    const h = 138 - i * 13, x = 122 + i * 67, y = 102 - h / 2;
+    return `<g class="np-tone${k === "err" ? "" : " on"}" style="--n:${n}" data-nsnd="${k}" role="button" tabindex="0" aria-label="${esc(npBarName(k))}"><rect x="${x}" y="${y}" width="52" height="${h}" rx="16" fill="${c}"/><rect x="${x + 7}" y="${y + 7}" width="9" height="${h - 14}" rx="4.5" fill="#ffffff50"/><circle cx="${x + 26}" cy="${y + 16}" r="3.4" fill="#0004"/><circle cx="${x + 26}" cy="${y + h - 16}" r="3.4" fill="#0004"/><circle cx="${x + 26}" cy="102" r="24" class="np-echo"/></g>`; }).join("")}`,
+  // a night: dried first, then printed, done in the morning (the sky is the background, css/news.css)
+  // the plates of a file, chosen one after the other, then the start
+  quick: () => `${[[130, `<g class="np-plain" transform="translate(151 92) scale(1.15)">${npBoat("#4c8dff")}</g>`], [262, `<g class="np-plain" transform="translate(320 92) scale(.74) translate(-320 -152)">${npVase("npvqk")}</g>`], [394, `<path d="M426 92V56l26-15 26 15v36z" fill="#39b36b"/><path d="M443 92V72a9 9 0 0 1 18 0v20z" fill="#1c5c37"/><path d="M419 58l33-19 33 19" fill="none" stroke="#2a8a50" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`]].map(([x, inner], i) =>
+      `${npGlass(x, 12, 116, 100, 18)}${inner}<g class="np-pop" style="animation-delay:${.5 + i * .35}s"><circle cx="${x + 98}" cy="30" r="12" fill="#5ad08a"/><path d="m${x + 92} 30 4.500 4.500 8-9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>`).join("")}
+    <g class="np-press"><rect x="214" y="130" width="212" height="48" rx="24" fill="#2f7df6"/><text x="320" y="160" text-anchor="middle" class="np-mid">${esc(L("Start print"))}</text></g><circle cx="386" cy="164" r="17" class="np-tap"/>`,
+  // spools to put back: the whole clock in the color, then its slot and where that is
+  clockback: () => { const all = (c) => npDots(Array.from({ length: 256 }, (_, i) => [i % 32, i >> 5]), c);
+    return `<rect x="142" y="36" width="356" height="126" rx="22" fill="#0b0c12" stroke="#ffffff38" stroke-width="2"/><path d="M190 162v14M450 162v14" stroke="#ffffff38" stroke-width="10" stroke-linecap="round"/>${all("#ffffff0d")}
+    <g class="np-v1">${all("#ff7a3d")}</g><g class="np-v2">${npDots(Array.from({ length: 24 }, (_, i) => [1 + i % 6, 2 + (i / 6 | 0), i === 9 ? "#ff7a3d" : "#ffffff3a"]))}${npWord("S-2-3", 10, 1, "#fff")}</g><g class="np-v3">${all("#3f86f5")}</g>`; },
+  plan: () => `${[[112, 26], [168, 52], [205, 22], [268, 44], [322, 18], [356, 58], [404, 30], [240, 76], [138, 84]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${0.9 + i % 3 * 0.4}" fill="#fff" opacity="${0.5 + i % 3 * 0.2}"/>`).join("")}
+    <path d="M196 34a18 18 0 1 0 17 25 15 15 0 0 1-17-25z" fill="#f4ecd4"/><circle cx="500" cy="76" r="23" fill="#fff1c9"/>
+    <rect x="124" y="112" width="116" height="36" rx="11" fill="#ffffff24"/><rect x="246" y="112" width="254" height="36" rx="11" fill="#ffffff24"/>
+    <g class="np-night2"><rect x="124" y="112" width="116" height="36" rx="11" fill="#e0993a"/><rect x="246" y="112" width="254" height="36" rx="11" fill="#e8467a"/></g>
+    <text x="136" y="135" class="np-sm2">${esc(L("Dry"))}</text><text x="258" y="135" class="np-sm2">${esc(L("Print"))}</text>
+    <g class="np-hours"><text x="124" y="172">22:00</text><text x="243" y="172">02:00</text><text x="500" y="172">07:00</text></g><g class="np-clock"><path d="M0 106v48" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><circle cy="102" r="5" fill="#fff"/></g>`,
+  // three views take turns: a scanned spool with its slot, its weight, the print
+  pixelclock: () => `<rect x="142" y="36" width="356" height="126" rx="22" fill="#0b0c12" stroke="#ffffff38" stroke-width="2"/><path d="M190 162v14M450 162v14" stroke="#ffffff38" stroke-width="10" stroke-linecap="round"/>${npDots(Array.from({ length: 256 }, (_, i) => [i % 32, i >> 5]), "#ffffff0d")}
+    <g class="np-v1">${npRing("#ff7a3d")}${npWord("S-2-3", 10, 1, "#fff")}</g><g class="np-v2">${npRing("#ff7a3d")}${npWord("742g", 12, 1, "#fff")}</g><g class="np-v3">${npDots([[0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [1, 2], [2, 2], [3, 2], [4, 2], [2, 3], [3, 3]], "#b9bcc6")}${npDots([[2, 4], [3, 4], [2, 5], [3, 5]], "#ff7a3d")}${npWord("64%", 12, 1, "#fff")}${npDots(Array.from({ length: 32 }, (_, i) => [i, 7, i < 20 ? "#5ad08a" : "#ffffff2e"]))}</g>`,
+  // the build plate from above: one part has failed and is skipped, the head goes on with the others
+  layers: () => `<rect x="196" y="8" width="248" height="184" rx="18" fill="#ffffff1c" stroke="#ffffff40" stroke-width="2"/>${Array.from({ length: 5 }, (_, i) => `<path d="M${237 + i * 41} 14v172M202 ${38 + i * 31}h236" stroke="#ffffff12" stroke-width="1.5"/>`).join("")}
+    ${[[232, 34, 0], [294, 34, 1], [356, 34, 0], [232, 108, 0], [294, 108, 0], [356, 108, 0]].map(([x, y, bad]) => bad ? `<g class="np-blink"><rect x="${x}" y="${y}" width="52" height="58" rx="12" fill="none" stroke="#ff7a6b" stroke-width="3" stroke-dasharray="7 6"/><path d="m${x + 16} ${y + 19} 20 20m0-20-20 20" stroke="#ff7a6b" stroke-width="6" stroke-linecap="round"/></g>` : `<rect x="${x}" y="${y}" width="52" height="58" rx="12" fill="#2fb5c8"/><rect x="${x + 9}" y="${y + 9}" width="34" height="40" rx="7" fill="none" stroke="#ffffff55" stroke-width="3"/>`).join("")}`,
+  pixxelscale: () => `<image href="static/neo-empty.webp" x="176" y="4" width="152" height="192"/><image href="static/neo.webp" x="176" y="4" width="152" height="192" class="np-neo"/>
+    ${npGlass(372, 58, 170, 88, 24)}<text x="474" y="104" text-anchor="end" class="np-big" data-npg>742</text><text x="482" y="104" class="np-big">g</text><rect x="396" y="120" width="122" height="8" rx="4" fill="#ffffff26"/><rect x="396" y="120" width="90" height="8" rx="4" fill="#ff4d9d" data-npb/>`,
+  lock: () => `${[66, 88, 110].map((r, i) => `<circle cx="320" cy="100" r="${r}" class="np-ring" style="animation-delay:${i * .5}s"/>`).join("")}<path d="M320 34 372 54v42c0 36-22 58-52 72-30-14-52-36-52-72V54z" fill="#ffffff1f" stroke="#ffffff55" stroke-width="2"/>
+    <rect x="296" y="92" width="48" height="38" rx="9" fill="#fff"/><path d="M305 92V81a15 15 0 0 1 30 0v11" fill="none" stroke="#fff" stroke-width="7"/><circle cx="320" cy="109" r="5" fill="#1d5c48"/><path d="M320 110v9" stroke="#1d5c48" stroke-width="4" stroke-linecap="round"/>
+    ${[[60, 56, 0], [40, 120, .9], [90, 160, 1.7]].map(([x, y, d]) => `<circle cx="${x}" cy="${y}" r="6" fill="#ff7a6b" class="np-hit" style="animation-delay:${d}s"/>`).join("")}`,
+  eye: () => `${npGlass(130, 22, 380, 300, 18)}<path d="M130 52h380" stroke="#ffffff2e"/>${[0, 1, 2].map((i) => `<circle cx="${150 + i * 14}" cy="37" r="4" fill="#ffffff55"/>`).join("")}${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${152 + (i % 3) * 112}" y="${70 + Math.floor(i / 3) * 70}" width="98" height="58" rx="12" fill="#ffffff14"/>`).join("")}
+    <g class="np-float"><rect x="186" y="76" width="176" height="104" rx="16" fill="#12141c" stroke="#ffffff70" stroke-width="2"/><path d="M216 160h116M232 160V96h84v64M232 108h84" fill="none" stroke="#9aa3b8" stroke-width="4" stroke-linecap="round"/><g class="np-head"><rect x="262" y="104" width="18" height="16" rx="3" fill="#fff"/><path d="m267 120 4 7 4-7z" fill="#fff"/></g><rect x="252" y="138" width="44" height="20" rx="3" fill="#4c8dff"/><circle cx="344" cy="92" r="5" fill="#ff4b4b" class="np-blink"/></g>`,
+  file: () => `<g class="np-sheet"><rect x="104" y="22" width="124" height="164" rx="12" fill="#f7f5f0"/><rect x="120" y="40" width="46" height="12" rx="4" fill="#4c8dff"/>${[70, 88, 106, 124].map((y, i) => `<rect x="120" y="${y}" width="${[58, 48, 62, 40][i]}" height="7" rx="3.5" fill="#c9c6bd"/><rect x="194" y="${y}" width="20" height="7" rx="3.5" fill="#8f8c84"/>`).join("")}<path d="M120 146h94" stroke="#c9c6bd" stroke-width="2"/><rect x="176" y="156" width="38" height="11" rx="4" fill="#2b2b2b"/></g>
+    ${[52, 100, 148].map((y, i) => `<path d="M244 ${y === 52 ? 78 : y === 100 ? 100 : 122}C290 ${y} 300 ${y} 340 ${y}" class="np-flow" style="animation-delay:${i * .25}s"/>${npSpool(372, y, 21, npCols[[0, 5, 3][i]])}<g class="np-pop" style="animation-delay:${.5 + i * .35}s">${npGlass(408, y - 17, 104, 34, 17)}<text x="460" y="${y + 6}" text-anchor="middle" class="np-mid">${esc(money([17.49, 15.2, 21.9][i]))}</text></g>`).join("")}`,
+  // the boat everybody prints first grows in a player, the bar below runs with it
+  film: () => `${npGlass(150, 12, 340, 176, 20)}<path d="M214 139h212" stroke="#ffffff70" stroke-width="4" stroke-linecap="round"/>
+    <g class="np-plain" transform="translate(271 137) scale(1.7)"><g class="np-grow"><path fill="#f7f5f0" fill-rule="evenodd" d="M17 -39L17.4 -47.500H23.6L24 -39ZM13 -14L13.400 -37H34.600L39 -14ZM16.200 -18V-30.500Q16.200 -33.500 19 -33.500T21.800 -30.500V-18ZM25 -33.300H32.400L34.300 -23.500H25Z"/><path fill="#f7f5f0" d="M10 -38.500Q23.500 -42.300 37.600 -38L36.600 -35H11ZM4 0H43C51 -.3 56.300 -5 57.800 -13C58.600 -17.500 59.300 -20.500 59.600 -23Q59.800 -26.400 56.500 -25.300C49.5 -22.500 43 -20.500 34 -19.300C22 -17.800 10 -17.200 .5 -18C.3 -10 1.500 -4 4 0Z"/><circle cx="50" cy="-14.500" r="2.300" fill="#00000066"/><path d="M1.400 -8.300H56.300M1 -12H57.600M2.700 -4.500H53.300M13.500 -21H35.500M13.400 -25H24.600" stroke="#00000026" stroke-width=".8"/></g></g>
+    <g class="np-rise"><g class="np-head"><path d="M306 100h28v18l-9 8v7l-5 4-5-4v-7l-9-8z" fill="#20222c" stroke="#ffffff66"/></g></g>
+    <circle cx="180" cy="164" r="13" fill="#fff"/><path d="M176.500 157.500v13l10-6.500z" fill="#20222c"/><rect x="206" y="161" width="262" height="6" rx="3" fill="#ffffff33"/><rect x="206" y="161" width="262" height="6" rx="3" fill="#fff" class="np-load"/>`,
+  home: () => `${npGlass(96, 22, 448, 320, 20)}<g class="np-pop" style="animation-delay:.1s"><rect x="114" y="40" width="200" height="66" rx="14" fill="#ffffff1c"/><circle cx="147" cy="73" r="20" fill="none" stroke="#ffffff2e" stroke-width="6"/><circle cx="147" cy="73" r="20" class="np-prog" pathLength="100" transform="rotate(-90 147 73)"/><rect x="182" y="58" width="92" height="9" rx="4.5" fill="#fff"/><rect x="182" y="78" width="60" height="7" rx="3.5" fill="#ffffff66"/></g>
+    <g class="np-pop" style="animation-delay:.3s"><rect x="114" y="118" width="200" height="62" rx="14" fill="#ffffff1c"/>${[0, 1, 2, 3].map((i) => npSpool(144 + i * 47, 149, 18, npCols[[2, 4, 0, 7][i]])).join("")}</g>
+    <g class="np-pop" style="animation-delay:.5s"><rect x="326" y="40" width="200" height="140" rx="14" fill="#ffffff1c"/>${Array.from({ length: 24 }, (_, i) => `<rect x="${340 + (i % 6) * 30}" y="${54 + Math.floor(i / 6) * 30}" width="23" height="23" rx="6" fill="${npCols[(i * 7 + Math.floor(i / 6)) % 10]}" class="np-sw" style="animation-delay:${(i % 6) * .12 + Math.floor(i / 6) * .1}s"/>`).join("")}</g>`,
+  // the days of a week, printing and drying one on top of the other; on the right what the last one cost
+  power: () => `<path d="M104 170h286" stroke="#ffffff40" stroke-width="2"/>${[[30, 12], [52, 20], [38, 14], [70, 26], [58, 20], [94, 36], [62, 22]].map(([a, d], i) => `<g class="np-bar" style="animation-delay:${i * .07}s" opacity="${i === 5 ? 1 : .42}"><rect x="${112 + i * 39}" y="${168 - a}" width="26" height="${a}" rx="6" fill="#ffc53d"/><rect x="${112 + i * 39}" y="${165 - a - d}" width="26" height="${d}" rx="6" fill="#ff8a4c"/></g>`).join("")}
+    ${[["Print", "#ffc53d", .18, 46], ["Dry", "#ff8a4c", .07, 108]].map(([t, c, m, y], i) => `<g class="np-pop" style="animation-delay:${.55 + i * .16}s">${npGlass(406, y - 8, 134, 54, 16)}<circle cx="424" cy="${y + 9}" r="5" fill="${c}"/><text x="436" y="${y + 13.5}" class="np-sm" fill-opacity=".75">${esc(L(t))}</text><text x="420" y="${y + 36}" class="np-sum">${esc(money(m))}</text></g>`).join("")}`,
+  list: () => [0, 1, 2].map((i) => `<g class="np-pop" style="animation-delay:${i * .18}s">${npGlass(130, 22 + i * 54, 380, 46, 14)}<rect x="140" y="${30 + i * 54}" width="30" height="30" rx="8" fill="${npCols[[5, 2, 0][i]]}"/><rect x="184" y="${35 + i * 54}" width="${[120, 150, 96][i]}" height="8" rx="4" fill="#fff"/>${i ? `<rect x="184" y="${50 + i * 54}" width="70" height="6" rx="3" fill="#ffffff55"/><circle cx="486" cy="${45 + i * 54}" r="9" fill="none" stroke="#ffffff66" stroke-width="2.5"/><path d="M486 ${40 + i * 54}v5l4 2" fill="none" stroke="#ffffff66" stroke-width="2.2" stroke-linecap="round"/>` : `<rect x="184" y="50" width="260" height="7" rx="3.5" fill="#ffffff26"/><rect x="184" y="50" width="260" height="7" rx="3.5" fill="#5ad08a" class="np-load"/><path d="M480 37v16l13-8z" fill="#fff"/>`}</g>`).join(""),
+  // the lines the printer draws for the K value: too little leaves blobs in the corner, too much leaves gaps, the middle one is right
+  flow: () => `${[.01, .015, .02, .025, .03].map((k, i) => { const x = 112 + i * 66, ok = i === 2, bad = Math.abs(i - 2);
+      return `<g class="np-pop" style="animation-delay:${i * .14}s">${ok ? `<rect x="${x - 10}" y="14" width="64" height="172" rx="16" fill="#ffffff1c" stroke="#5ad08a" stroke-width="2.5"/>` : ""}<text x="${x + 22}" y="40" text-anchor="middle" class="np-sm" fill-opacity="${ok ? 1 : .6}">${k.toLocaleString(LANG, { minimumFractionDigits: 3 })}</text>${[0, 1, 2, 3].map((n) => { const a = x + 1 + n * 9, col = ok ? "#ff8cc0" : "#e72d72";      // the corner is at a + 16, 114
+        return `<path d="M${a} 58l16 56-16 56" fill="none" stroke="${col}" stroke-width="4" stroke-linejoin="round" stroke-linecap="round" pathLength="100"${i > 2 ? ` stroke-dasharray="${bad > 1 ? "40 20" : "45 10"} 100"` : ""}/>${i < 2 ? `<circle cx="${a + 15}" cy="114" r="${bad > 1 ? 5.5 : 4}" fill="${col}"/>` : ""}`; }).join("")}</g>`; }).join("")}
+    <g class="np-pop" style="animation-delay:.9s">${npGlass(448, 66, 92, 68, 18)}<text x="494" y="92" text-anchor="middle" class="np-sm">A2</text><text x="494" y="118" text-anchor="middle" class="np-mid">K ${(.02).toLocaleString(LANG, { minimumFractionDigits: 3 })}</text></g>`,
+  options: () => ["Spaghetti detection", "Filament tangle detection", "Sounds"].map((t, i) => { const y = 16 + i * 58;
+      return `<g class="np-pop" style="animation-delay:${i * .16}s">${npGlass(120, y, 400, 50, 16)}<text x="138" y="${y + 31}" class="np-mid">${esc(L(t))}</text>${i ? "" : [0, 1, 2].map((n) => `<rect x="${390 + n * 20}" y="${y + 21}" width="16" height="8" rx="4" fill="${n < 2 ? "#ffb45c" : "#ffffff30"}"/>`).join("")}
+        <rect x="462" y="${y + 13}" width="44" height="24" rx="12" fill="#5ad08a"/><rect x="462" y="${y + 13}" width="44" height="24" rx="12" fill="#5b5e6b" class="np-off" style="animation-delay:${.6 + i * .35}s"/><circle cx="494" cy="${y + 25}" r="9.5" fill="#fff" class="np-knob" style="animation-delay:${.6 + i * .35}s"/></g>`; }).join(""),
+  push: () => `${npGlass(222, 12, 196, 330, 30)}<rect x="288" y="22" width="64" height="12" rx="6" fill="#000a"/><g class="np-pop" style="animation-delay:.4s"><rect x="150" y="48" width="340" height="112" rx="22" fill="#2b2d39" stroke="#ffffff38"/><image href="static/icon-180.png" x="166" y="64" width="38" height="38"/>
+      <text x="216" y="80" class="np-sm">PixxelSpool</text><text x="216" y="101" class="np-mid">${esc(L("Print paused: {0}").split(":")[0].trim())}</text><rect x="166" y="116" width="150" height="8" rx="4" fill="#ffffff3d"/><rect x="166" y="133" width="104" height="8" rx="4" fill="#ffffff24"/>
+      <rect x="380" y="60" width="96" height="88" rx="14" fill="#101118" stroke="#ffffff30"/><path d="M392 134h72M400 134V72h56v62M400 86h56" fill="none" stroke="#8790a6" stroke-width="3" stroke-linecap="round"/><rect x="420" y="78" width="16" height="14" rx="3" fill="#fff"/><path d="m424 92 4 6 4-6z" fill="#fff"/><path d="M410 133c4-16 12-4 14-14s12 0 12 6 8-6 10 8" fill="none" stroke="#ff7a3d" stroke-width="3.5" stroke-linecap="round"/><circle cx="466" cy="70" r="4" fill="#ff4b4b" class="np-blink"/></g>`,
+  // the card on the dashboard: how far the print is, its camera below
+  hacam: () => `${npGlass(120, 8, 400, 330, 24)}<clipPath id="npcam"><rect x="138" y="74" width="364" height="240" rx="16"/></clipPath><clipPath id="npcam2"><rect x="138" y="22" width="40" height="40" rx="11"/></clipPath><image href="static/news/camera.webp" x="126" y="22" width="63" height="40" clip-path="url(#npcam2)"/>
+    <rect x="190" y="30" width="96" height="9" rx="4.5" fill="#fff"/><rect x="190" y="48" width="312" height="7" rx="3.5" fill="#ffffff30"/><rect x="190" y="48" width="200" height="7" rx="3.5" fill="#5ad08a" class="np-ahead"/>
+    <g clip-path="url(#npcam)"><image href="static/news/camera.webp" x="138" y="74" width="364" height="231" class="np-look"/></g><rect x="150" y="86" width="60" height="23" rx="11.5" fill="#000000b0"/><circle cx="164" cy="97.5" r="4" fill="#ff4b4b" class="np-blink"/><text x="173" y="102" class="np-sm">Live</text>`,
+  sensor: () => `${npGlass(140, 12, 360, 176, 20)}${[["PLA Basic", 5, 742, 0], ["PETG HF", 1, 385, .15], ["PLA Matte", 3, 96, .3]].map(([t, c, g, d], i) => { const y = 24 + i * 52;
+      return `<g class="np-pop" style="animation-delay:${d}s"><rect x="152" y="${y}" width="336" height="46" rx="13" fill="#ffffff17"/>${npSpool(178, y + 23, 16, npCols[c])}<text x="206" y="${y + 21}" class="np-sm">${t}</text><rect x="206" y="${y + 29}" width="150" height="6" rx="3" fill="#ffffff26"/><rect x="206" y="${y + 29}" width="${g * .15}" height="6" rx="3" fill="${g < 100 ? "#ffb45c" : "#5ad08a"}" class="np-bar np-wide" style="animation-delay:${d + .3}s"/><text x="474" y="${y + 29}" text-anchor="end" class="np-mid">${esc(gkg(g))}</text></g>`; }).join("")}`,
+  models: () => `${["MakerWorld", "Printables"].map((t, i) => `<g class="np-pop" style="animation-delay:${i * .15}s">${npGlass(106, 20 + i * 86, 170, 74, 16)}<path d="M106 ${40 + i * 86}h170" stroke="#ffffff2e"/>${[0, 1, 2].map((n) => `<circle cx="${120 + n * 10}" cy="${30 + i * 86}" r="3" fill="#ffffff55"/>`).join("")}<text x="191" y="${73 + i * 86}" text-anchor="middle" class="np-mid">${t}</text></g><path d="M288 ${57 + i * 86}C326 ${57 + i * 86} 322 100 356 100" class="np-flow"/>`).join("")}
+    <g class="np-pop" style="animation-delay:.5s">${npGlass(368, 34, 166, 132, 20)}<g class="np-plain" transform="translate(412 128) scale(1.35)">${npBoat("#ff7a3d", "#f7f5f0")}</g><rect x="390" y="142" width="122" height="7" rx="3.5" fill="#ffffff26"/><rect x="390" y="142" width="122" height="7" rx="3.5" fill="#5ad08a" class="np-load"/></g>`,
+  // the workshop of the films: spools on the shelf, and outside the window day and night take turns
+  films: () => `<rect x="106" y="14" width="196" height="172" rx="12" fill="#c79a62"/>${[0, 1].map((l) => `<rect x="116" y="${24 + l * 80}" width="176" height="72" rx="4" fill="#7d5a34"/>${[0, 1, 2, 3, 4, 5].map((i) => l && i === 3 ? "" : `<rect x="${121 + i * 29}" y="${32 + l * 80}" width="4" height="64" rx="2" fill="#23242b"/><rect x="${125 + i * 29}" y="${39 + l * 80}" width="14" height="50" fill="${npCols[(i * 3 + l * 4) % 9]}"/><rect x="${139 + i * 29}" y="${32 + l * 80}" width="4" height="64" rx="2" fill="#23242b"/>`).join("")}`).join("")}
+    <rect x="340" y="14" width="190" height="150" rx="12" fill="#f4f1ea"/><rect x="350" y="24" width="170" height="130" rx="5" fill="#a9d6f4"/><circle cx="478" cy="62" r="19" fill="#ffcf45"/><path d="M372 92a11 11 0 0 1 3-21 16 16 0 0 1 29 3 10 10 0 0 1 6 18z" fill="#fff"/>
+    <g class="np-night"><rect x="350" y="24" width="170" height="130" rx="5" fill="#16254a"/><path fill="#ffeebc" d="M487 42A21 21 0 1 0 500 71A17 17 0 0 1 487 42z"/>${[[368, 44], [392, 72], [416, 40], [420, 108], [372, 112], [502, 118], [452, 92]].map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="${i % 2 ? 2 : 2.8}" fill="#fff"/>`).join("")}</g><rect x="431" y="24" width="8" height="130" fill="#f4f1ea"/><rect x="332" y="162" width="206" height="10" rx="4" fill="#c79a62"/>`,
+  drop: () => Array.from({ length: 40 }, (_, i) => `<rect x="${112 + (i % 10) * 42}" y="${20 + Math.floor(i / 10) * 42}" width="34" height="34" rx="9" fill="${npCols[i % 10]}" fill-opacity="${[1, .82, .64, .46][Math.floor(i / 10)]}" class="np-sw" style="animation-delay:${(i % 10) * .09 + Math.floor(i / 10) * .12}s"/>`).join(""),
+  spool: () => `<g class="np-old"><circle cx="250" cy="100" r="72" fill="#6a6c78"/><circle cx="250" cy="100" r="62" fill="#ffffff14"/><circle cx="250" cy="100" r="62" fill="#39b36b" class="np-empty"/><circle cx="250" cy="100" r="29" fill="#4b4d58"/><circle cx="250" cy="100" r="14" fill="#24252c"/></g><path d="M340 100h52m-16-14 16 14-16 14" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" class="np-blink"/><g class="np-new">${npSpool(478, 100, 72, "#39b36b")}</g>`,
+  // what is left on the spool gets less, and three of the small helpers come out of it
+  rest: () => `<circle cx="196" cy="100" r="78" fill="#6a6c78"/><circle cx="196" cy="100" r="68" fill="#ffffff14"/><circle cx="196" cy="100" r="52" fill="#ff7a3d" class="np-less"/><circle cx="196" cy="100" r="33" fill="#4b4d58"/>${Array.from({ length: 6 }, (_, i) => `<circle cx="${(196 + 23.5 * Math.cos(i * Math.PI / 3)).toFixed(1)}" cy="${(100 + 23.5 * Math.sin(i * Math.PI / 3)).toFixed(1)}" r="4.4" fill="#24252c"/>`).join("")}<circle cx="196" cy="100" r="13" fill="#24252c"/>
+    ${[[1, 288, 12], [2, 408, 26], [3, 330, 92]].map(([n, x, y], i) => `<g class="np-part" style="animation-delay:${.35 + i * .95}s"><image href="static/news/part${n}.webp" x="${x}" y="${y}" width="${n === 3 ? 128 : 134}" height="${n === 3 ? 96 : 100}"/></g>`).join("")}`,
+  // what the scale says and what the file says come together
+  learn: () => `<image href="static/neo.webp" x="112" y="4" width="152" height="192"/>${npGlass(288, 24, 252, 152, 24)}
+    <text x="314" y="58" class="np-sm" fill-opacity=".72">${esc(L("Print file"))}</text><text x="514" y="58" text-anchor="end" class="np-sm" fill-opacity=".72">${esc(L("Scale"))}</text><text x="314" y="83" class="np-sum" style="fill:#ff8fbb">738 g</text><text x="514" y="83" text-anchor="end" class="np-sum">746 g</text>
+    <path d="M318 112h192" stroke="#ffffff2e" stroke-width="8" stroke-linecap="round"/><g class="np-near" style="--from:-84px"><circle cx="414" cy="112" r="13" fill="#ff4d9d"/></g><g class="np-near" style="--from:84px"><circle cx="414" cy="112" r="13" fill="#fff"/></g>
+    <g class="np-meet"><circle cx="414" cy="112" r="17" fill="#3fbf7c"/><path d="m406.5 112.5 5 5 10-11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><text x="414" y="158" text-anchor="middle" class="np-sum">742 g</text></g>`,
+  // a star for the best print, then a tap on the star: only that one is left
+  stars: () => { const card = (x, cls, inner, w) => `<g class="${cls}">${npGlass(x, 44, 116, 142, 20)}${inner}<rect x="${x + 16}" y="164" width="${w}" height="8" rx="4" fill="#ffffff66"/></g>`;
+    return `<rect x="262" y="8" width="116" height="27" rx="13.5" fill="#ffffff1f"/><rect x="262" y="8" width="116" height="27" rx="13.5" fill="#ffc53d" class="np-found"/><path d="M320 13.5l2.5 5 5.5.8-4 3.9 1 5.5-5-2.6-5 2.6 1-5.5-4-3.9 5.5-.8z" fill="#fff"/>
+      ${card(128, "np-away", `<g class="np-plain" transform="translate(147 150) scale(1.28)">${npBoat("#4c8dff")}</g>`, 46)}
+      ${card(396, "np-away", `<path d="M424 150V92l30-17 30 17v58z" fill="#39b36b"/><path d="M444 150v-26a10 10 0 0 1 20 0v26z" fill="#1c5c37"/><path d="M416 94l38-22 38 22" fill="none" stroke="#2a8a50" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>`, 38)}
+      ${card(262, "np-best", `${npVase("npvst")}<g class="np-star"><path d="M374 34l6.4 13.2 14.6 2-10.6 10.1 2.6 14.5-13-7-13 7 2.6-14.5-10.6-10.1 14.6-2z" fill="#ffc53d" stroke="#8a6200" stroke-opacity=".35" stroke-width="1.5" stroke-linejoin="round"/></g>`, 60)}<circle cx="332" cy="26" r="15" class="np-pick"/>`; },
+  // the phone comes to the sticker, and the spool opens on it
+  tap: () => `${npSpool(226, 100, 80, "#4c8dff")}<circle cx="282" cy="132" r="19" fill="#fff"/><path d="M275 132a7 7 0 0 1 7-7M270 132a12 12 0 0 1 12-12" fill="none" stroke="#3a3d49" stroke-width="3" stroke-linecap="round"/><circle cx="282" cy="132" r="2.8" fill="#3a3d49"/><circle cx="282" cy="132" r="30" class="np-ring np-touch"/>
+    <g class="np-phone"><rect x="404" y="14" width="96" height="172" rx="18" fill="#0f1016" stroke="#ffffff66" stroke-width="2.5"/><rect x="436" y="22" width="32" height="7" rx="3.5" fill="#ffffff38"/><g class="np-open"><rect x="413" y="36" width="78" height="62" rx="12" fill="#4c8dff"/>${npSpool(452, 67, 21, "#7fb0ff")}<rect x="416" y="110" width="52" height="8" rx="4" fill="#fff"/><rect x="416" y="125" width="34" height="6" rx="3" fill="#ffffff66"/><rect x="416" y="146" width="72" height="8" rx="4" fill="#ffffff2e"/><rect x="416" y="146" width="48" height="8" rx="4" fill="#5ad08a"/></g></g>`,
+  // the printer waits, one tap on its message, and it prints on
+  answer: () => `${npGlass(120, 14, 400, 172, 22)}<circle cx="154" cy="52" r="18" fill="#ffffff17"/><g class="np-wait"><path d="M154 42l-10.500 18h21z" fill="none" stroke="#ffc53d" stroke-width="3" stroke-linejoin="round"/><path d="M154 49v5M154 57.500v.1" stroke="#ffc53d" stroke-width="2.600" stroke-linecap="round"/></g><path d="m146 52 6 6 11-12" class="np-okay" pathLength="1"/>
+    <text x="186" y="50" class="np-mid">${esc(L("The filament has run out"))}</text><text x="186" y="69" class="np-sm" fill-opacity=".7">${esc(L("Print paused: {0}").split(":")[0].trim())}</text><rect x="138" y="88" width="364" height="8" rx="4" fill="#ffffff26"/><rect x="138" y="88" width="364" height="8" rx="4" fill="#5ad08a" class="np-goon"/>
+    <g class="np-press"><rect x="138" y="118" width="196" height="48" rx="24" fill="#2f7df6"/><text x="236" y="148" text-anchor="middle" class="np-mid">${esc(L("Continue"))}</text></g><rect x="346" y="118" width="156" height="48" rx="24" fill="#ffffff1f"/><text x="424" y="148" text-anchor="middle" class="np-mid" fill-opacity=".8">${esc(L("Cancel"))}</text><circle cx="296" cy="152" r="17" class="np-tap"/>`,
+  // a message on the phone, its answer below it is tapped, and the same on the watch
+  reply: () => `${npGlass(108, 12, 292, 176, 26)}<rect x="122" y="26" width="264" height="84" rx="18" fill="#ffffff26"/><image href="static/icon-180.png" x="134" y="38" width="32" height="32"/><text x="176" y="51" class="np-sm" fill-opacity=".7">PixxelSpool</text><text x="176" y="68" class="np-sm">${esc(L("Printer"))} H2C</text><rect x="134" y="82" width="206" height="6" rx="3" fill="#ffffff59"/><rect x="134" y="95" width="136" height="6" rx="3" fill="#ffffff30"/>
+    <g class="np-press"><rect x="122" y="122" width="264" height="48" rx="16" fill="#2f7df6"/><text x="254" y="152" text-anchor="middle" class="np-mid">${esc(L("It is empty"))}</text></g><circle cx="336" cy="154" r="17" class="np-tap"/>
+    <path d="M444 46 450 12h54l6 34M444 154l6 34h54l6-34" fill="#ffffff2b"/><rect x="424" y="40" width="106" height="120" rx="32" fill="#0c0d13" stroke="#ffffff66" stroke-width="2.500"/><rect x="530" y="78" width="6" height="24" rx="3" fill="#ffffff66"/><circle cx="477" cy="100" r="30" fill="#5ad08a26"/><path d="m462 101 10 10 20-22" class="np-okay" pathLength="1"/>`,
+  // the list of the printers in the options: for one of them there is something new
+  firmware: () => `${npGlass(128, 14, 384, 172, 22)}<path d="M128 71V36a22 22 0 0 1 22-22h340a22 22 0 0 1 22 22v35z" fill="#1fb4ca" fill-opacity=".34" class="np-now"/>${[["H2C", "01.02.00"], ["P2S", "01.03.20"], ["A1", "01.06.00"]].map(([n, v], i) => { const y = 49 + i * 57.3;
+    return `${i ? `<path d="M148 ${y - 35}h344" stroke="#ffffff1f" stroke-width="1.5"/>` : ""}<text x="152" y="${y}" class="np-mid">${n}</text>${i ? `<text x="490" y="${y}" text-anchor="end" class="np-mid" fill-opacity=".55">${v}</text>` : `<text x="490" y="49" text-anchor="end" class="np-mid np-then" fill-opacity=".55">${v}</text><text x="490" y="49" text-anchor="end" class="np-mid np-now">01.03.00</text>
+      <g class="np-badge"><rect x="318" y="29" width="82" height="28" rx="14" fill="#fff"/><text x="359" y="48" text-anchor="middle" class="np-sm np-dark">${esc(L("New"))}</text></g>`}`; }).join("")}`,
+};
+// the part of the picture that a tile of the overview shows, and the smaller one in a line of the list (the others show their icon there)
+const NEWS_CROP = { reply: "98 4 448 192", quick: "116 2 408 186", clockback: "132 12 376 176", answer: "116 10 408 180", plan: "98 6 428 178", tap: "138 6 372 188", pixelclock: "132 12 376 176", layers: "180 0 280 200", pixxelscale: "120 0 440 200", film: "144 2 352 196", file: "96 6 301 190", home: "90 14 460 190" };
+const NEWS_MINI = { quick: "254 6 132 112", clockback: "146 44 150 119", reply: "410 6 132 188", power: "202 26 196 155", rest: "296 2 240 190", learn: "100 2 176 139", cool: "214 26 214 169", hacam: "196 88 268 213", stars: "244 26 168 133", firmware: "306 14 104 82", tap: "150 14 220 175", plan: "120 10 180 143",
+  answer: "128 20 220 175", sounds: "116 8 244 194", pixelclock: "146 44 150 119", pixxelscale: "164 2 176 139", film: "228 40 170 135", file: "90 8 240 190", home: "318 34 216 172", layers: "188 2 264 196", options: "384 6 140 111", eye: "180 64 200 159", drop: "106 14 212 168", spool: "164 14 172 172", sensor: "146 20 140 111", push: "372 52 114 102", films: "336 10 200 160", models: "366 32 170 136" };
+const npKey = (t) => t.pic || t.icon;      // which picture and light a topic has
+// four are no drawings: "live3d" is the 3D view itself (viewer3d.js) with a print of its own, "cool" and "layout" have scenes of their own (newscool.js, newslayout.js), "pair" is the card itself (paircard.js)
+const NEWS_FILM = `<div class="npfilm" data-npfilm></div>`, NEWS_COOL = `<div class="nfilm" data-nfilm></div>`, NEWS_LAYOUT = `<div class="nlbox"></div>`, NEWS_PAIR = `<div class="pcbox"></div>`;
+const NEWS_OWN = { live3d: NEWS_FILM, cool: NEWS_COOL, layout: NEWS_LAYOUT, pair: NEWS_PAIR };
+// drawn instead where the browser has no WebGL, and "cool" as the small picture in the list
+const NEWS_STILL = {
+  live3d: () => `<ellipse cx="320" cy="180" rx="150" ry="13" fill="#0005"/><ellipse cx="320" cy="178" rx="118" ry="9" fill="#ffffff12"/><g class="np-plain" transform="translate(320 178) scale(1.86) translate(-320 -152)"><g class="np-grow">${npVase("npvs3")}</g></g>`,
+  cool: () => `<ellipse cx="320" cy="172" rx="128" ry="9" fill="#0005"/><rect x="214" y="152" width="212" height="16" rx="8" fill="#5b616f"/><rect x="224" y="148" width="192" height="9" rx="4.5" fill="#9a8660"/><g class="np-plain" transform="translate(320 134) scale(1.08) translate(-320 -152)"><g class="np-lift">${npVase("npvsc", ["#2f55e8", "#3f86f5", "#5cc0ff"])}</g></g><g class="np-pop" style="animation-delay:.3s"><rect x="358" y="34" width="66" height="28" rx="14" fill="#15171e"/><text x="391" y="53" text-anchor="middle" class="np-sm">28 °C</text></g>` };
+let newsRun = [];      // the moving pictures: one that left the page stops and gives its graphics memory back (browsers allow only a few)
+function newsFilms(root) {
+  newsRun = newsRun.filter(([x, v]) => x.isConnected || v.dispose());
+  if (!root) return;
+  const keep = (x, make, key) => { let v = null; try { v = make(x); } catch (e) { } if (v) { newsRun.push([x, v]); x._fit = v.fit; } else x.outerHTML = npSvg("", NEWS_STILL[key]); };
+  root.querySelectorAll(".nlbox:empty").forEach((x) => keep(x, newsLayout));
+  root.querySelectorAll(".pcbox:empty").forEach((x) => keep(x, pairCard.show));
+  root.querySelectorAll("[data-npfilm]:empty").forEach((x) => keep(x, (x) => viewer3d(x, { film: true }), "live3d"));
+  root.querySelectorAll("[data-nfilm]:empty").forEach((x) => keep(x, newsCool, "cool"));
+}
+// a tap on a bar: its sound and what it stands for; the tune on the picture stops
+function npStrike(bar) {
+  const k = bar.dataset.nsnd, svg = bar.closest("svg"); svg.classList.add("still", "picked");
+  svg.querySelectorAll(".np-tone").forEach((x) => x.classList.toggle("sel", x === bar));
+  bar.closest(".npic").querySelectorAll(".nptone p").forEach((x) => x.classList.toggle("on", x.dataset.tone === k)); say(`${npBarName(k)}: ${npBarSays(k)}`);
+  orSay(Promise.resolve(beep(k, true)).catch(() => {}));
+  if (!calmOn()) bar.animate([{ transform: "none" }, { transform: "translateY(3px) scale(.97)", filter: "brightness(1.5)", offset: 0.12 }, { transform: "none" }], { duration: 520, easing: "ease-out" });
+}
+const newsPic = (t) => `<div class="npic" data-np="${esc(npKey(t))}"${npKey(t) === "sounds" ? "" : ' aria-hidden="true"'}><i class="npbg"></i>${NEWS_OWN[npKey(t)] ? NEWS_OWN[npKey(t)] : NEWS_PICS[npKey(t)] ? npSvg("", NEWS_PICS[npKey(t)]) : `<span class="npico">${icon(t.icon)}</span>`}${npKey(t) === "sounds" ? npTones() : ""}</div>`;
+// the scale in its picture: the spool is hung on, the weight settles like on a real scale, then the print uses it up
+function npWeigh(root) {
+  const num = root.querySelector("[data-npg]"), bar = root.querySelector("[data-npb]");
+  if (!num || calmOn() || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const G = 742, set = (g) => { num.textContent = Math.round(g); bar.setAttribute("width", Math.max(8, 122 * Math.min(g, 1000) / 1000)); };
+  set(0);
+  const t0 = performance.now() + 420;
+  const tick = (g) => setTimeout(() => { if (!num.isConnected) return; set(g); tick(g > 600 ? g - 1 : G); }, 1100);
+  const settle = (t) => {
+    if (!num.isConnected) return;
+    const x = (t - t0) / 1000;
+    if (x >= 1.3) { set(G); return tick(G - 1); }
+    set(x <= 0 ? 0 : G * (1 - Math.exp(-5.5 * x) * Math.cos(6.5 * x)));
+    requestAnimationFrame(settle);
+  };
+  requestAnimationFrame(settle);
+}
+const STAR_SVG = icon("star");
+// the window with what's new: one large tile across, two below, then the middle ones in pairs, all with their moving picture;
+// the rest is a quiet list. A tap opens the topic in the same window (`more` in news.py): its picture grows out of the tile and
+// goes back into it. The overview stays where it is meanwhile, out of sight and at a standstill, so nothing starts anew when it
+// comes back. The films (3D view, layout, pair card) exist once: they move into the topic and home again.
+// at: the topic to open at once (back from the place it leads to)
+async function newsWindow(r, seen, at = null) {
+  const n = r.item || {}, b = n.button;
+  // "live3d" only leads somewhere while a print is running that can be shown
+  const running = () => (printerData?.printers || []).find((p) => p.live3d && p.connected && PACTIVE.includes(p.state))?.id, leads = (t) => t.go && (t.go !== "live3d" || running());
+  const goTo = (go, i) => { newsReturn(r, seen, i); go.startsWith("view:") ? showView(go.slice(5)) : go === "parts" ? openParts() : go === "live3d" ? live3dOpen(running()) : openOpt(go); };
+  const notes = r.notes ? `<div class="upnotesbody whatsnew">${mdNotes(r.notes)}</div>` : "";
+  const opt = { block: true, noCancel: true, ok: L("Got it"), keep: true };
+  // the larger ones first, by their size; after nine of them the others go into the list, all in the order of news.py
+  const rank = (t) => ({ hero: 1, big: 2, tall: 2 })[t.size] || 3, all = n.tiles || [], large = all.filter((t) => rank(t) < 3 && (NEWS_OWN[npKey(t)] || NEWS_PICS[npKey(t)])).sort((x, y) => rank(x) - rank(y)).slice(0, 9), BIG = large.length;
+  const tiles = [...large, ...all.filter((t) => !large.includes(t))];
+  let v;
+  if (n.ask) {      // tells about something that can be refused; closed with Esc it comes again at the next start
+    v = await ask([n.text, ...(n.lines || [])].map((t) => `<p class="sub">${esc(L(t))}</p>`).join(""),
+      { block: true, noCancel: true, keep: true, none: null, title: L(n.title), ok: L(n.yes), extra: [{ label: L(n.no), value: "no" }] });
+    if (v !== true && v !== "no") return;
+    try { await api("api/news/seen", { method: "POST", body: { id: n.id, answer: v === true } }); } catch (e) { return toast(tr(e.message)); }
+    if (seen) setPref("seenVersion", r.version);
+    return refresh();
+  }
+  if (n.adv) return advPitch(n, seen);
+  if (!tiles.length && !n.release && !r.notes)      // a short note
+    v = await ask(esc(L(n.text || "")), { ...opt, block: false, html: true, title: L(n.title || ""), extra: b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [] });
+  else {
+    const tile = (t, i) => {
+      const k = npKey(t), at = i >= BIG ? "row" : !i ? "top" : i < 3 && BIG > 2 ? "large" : "mid", mini = NEWS_MINI[k] && (NEWS_PICS[k] || NEWS_STILL[k]);
+      const pic = at !== "row" ? `<span class="bnpic" aria-hidden="true">${NEWS_OWN[k] || npSvg(NEWS_CROP[k], NEWS_PICS[k]).replace(/ tabindex="0"/g, "")}</span>` : mini ? `<span class="bnmini" aria-hidden="true">${npSvg(NEWS_MINI[k], mini)}</span>` : `<span class="bnico">${icon(t.icon)}</span>`;
+      const inner = `${pic}<span class="bntx"><b>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</b><small>${esc(L(t.text))}</small></span>`;
+      const cls = `bn bn-${at}${at === "row" ? "" : " haspic"}" data-np="${esc(k)}`;
+      return t.more ? `<button type="button" class="${cls}" data-nt="${i}">${inner}<span class="bngo" aria-hidden="true">›</span></button>` : `<div class="${cls}">${inner}</div>`;
+    };
+    // 1.6.0-beta.1 would be called "1.6 Beta" here; the plain list of changes names it in full
+    const pre = r.version.match(/-(alpha|beta|rc)/)?.[1], ver = tiles.length ? r.version.split("-")[0].replace(/\.0$/, "") : r.version.replace("-", "\u2011");      // not broken in the middle
+    const head = n.release || !n.title ? `<h3>${esc(L("New in PixxelSpool {0}", ver)).replace("PixxelSpool", '<span class="wordmark" translate="no">Pi<span class="xx"><span>x</span><span>x</span></span>elSpool</span>').replace(/([\d.]+)$/, `<span class="newsver">$1${tiles.length && pre ? ` <i class="betatag">${{ alpha: "Alpha", beta: "Beta", rc: "RC" }[pre]}</i>` : ""}</span>`)}</h3>` : `<h3>${esc(L(n.title))}</h3>`;
+    // only with the bigger releases, in place of the hint about early versions (never in daily use): an offer, not a request
+    const thanks = n.support ? `<p>${esc(L("PixxelSpool stays free and without ads. If it saves you time, you can buy a spool of filament or leave a star on GitHub."))}</p>
+      <div class="newsgive">${DONATE.kofi ? `<a class="btn" href="https://ko-fi.com/${encodeURIComponent(DONATE.kofi)}" target="_blank" rel="noopener">${icon("spool")}${esc(L("Buy a spool"))}</a>` : ""}<a class="btn" href="${GH_REPO}" target="_blank" rel="noopener">${STAR_SVG}${esc(L("Leave a star"))}</a></div>` : "";
+    const early = !thanks && r.early && (n.release || r.notes) ? `<p class="newsearly">${icon("bug")}<span>${esc(L("This is an early version. If something is wrong, please tell me."))} <a href="${esc($(".bugbtn")?.href || "")}" target="_blank" rel="noopener">${esc(L("Report a bug"))}</a></span></p>` : "";
+    const rows = tiles.slice(BIG).map((t, i) => tile(t, i + BIG)).join(""), later = n.release ? `<p class="newslater">${esc(L("You find this again under Options › About."))}</p>` : "";
+    // the ring around what has the focus is for the keyboard: after a tap, and where the window opens on its own, Safari drew it too
+    const keys = document.activeElement?.matches(":focus-visible"), quiet = (byKey) => byKey ? { preventScroll: true } : { preventScroll: true, focusVisible: false };
+    const shown = ask(`<div class="newsover"><button type="button" class="newsx" aria-label="${esc(L("Close"))}" title="${esc(L("Close"))}">×</button>${head}${n.text ? `<p class="newslead">${esc(L(n.text))}</p>` : ""}${n.film ? `<button type="button" class="newsmovie">${icon("play")}${esc(L("Watch the film"))}</button>` : ""}
+      ${tiles.length ? `${BIG ? `<div class="bento">${tiles.slice(0, BIG).map(tile).join("")}</div>` : ""}${rows ? `${BIG ? `<h4>${esc(L("And there is more"))}</h4>` : ""}<div class="newsrows">${rows}</div>` : ""}${notes ? `<details class="newsall"><summary>${esc(L("All changes"))}</summary>${notes}</details>` : ""}` : notes}
+      ${tiles.length ? `<div class="newsend">${thanks}${early}<button type="button" class="primary" data-dok>${esc(L("Let's go"))}</button>${later}</div>` : `${early}${later}`}</div><div class="newsone" inert></div>`,
+      { ...opt, cls: `newsdlg${tiles.length ? " paged" : ""}`, esc: () => back(), extra: [...tiles.map((t, i) => ({ hidden: true, value: `tile:${i}` })), ...(b ? [{ label: L(b.label), value: b.mail ? "mail" : b.go }] : [])] });
+    const dlg = [...document.querySelectorAll(".newsdlg")].pop(), over = dlg.querySelector(".newsover"), one = dlg.querySelector(".newsone");
+    const nx = dlg.querySelector(".newsx"); nx.onclick = () => dlg.querySelector("[data-dok]").click(); nx.focus(quiet(keys));
+
+    // ---- the pictures between tile and topic
+    const PICS = ".bnpic, .bnmini, .bnico", tileOf = (i) => over.querySelector(`[data-nt="${i}"]`);
+    // where the drawing in a picture lies on the screen (its corner and its scale), null: it has none to go by
+    const place = (box) => {
+      const f = box.querySelector(".nl, .pcshow, canvas"), g = !f && box.querySelector(":scope > svg"); if (f?.closest(".nfilm") || !f && !g) return null;
+      const q = (f || g).getBoundingClientRect(); if (f) return { x: q.left, y: q.top, k: q.width / 100 };
+      const [x, y, w, h] = g.getAttribute("viewBox").split(" ").map(Number), k = Math.min(q.width / w, q.height / h);
+      return { x: q.left + (q.width - w * k) / 2 - x * k, y: q.top + (q.height - h * k) / 2 - y * k, k };
+    };
+    // the picture of the topic (at rest at R) as it looks in the tile: the same drawing at the same spot, cut to the tile's part of it
+    const small = (box, spot, R, own) => {
+      const r = box.getBoundingClientRect(), k = spot && own ? spot.k / own.k : Math.max(r.width / R.width, r.height / R.height), px = (v) => `${Math.max(0, v).toFixed(1)}px`;
+      const x = spot && own ? spot.x - R.left - k * (own.x - R.left) : r.left + r.width / 2 - R.left - k * R.width / 2, y = spot && own ? spot.y - R.top - k * (own.y - R.top) : r.top + r.height / 2 - R.top - k * R.height / 2;
+      const l = (r.left - R.left - x) / k, t = (r.top - R.top - y) / k, round = (box.matches(".bnpic") ? 22 : 14) / k;
+      return { transform: `translate(${x.toFixed(2)}px,${y.toFixed(2)}px) scale(${k.toFixed(4)})`, clipPath: `inset(${px(t)} ${px(R.width - l - r.width / k)} ${px(R.height - t - r.height / k)} ${px(l)} round ${round.toFixed(1)}px)` };
+    };
+    const FULL = { transform: "translate(0px,0px) scale(1)", clipPath: "inset(0px 0px 0px 0px round 22px)" };
+    // the film of a tile moves into the picture of its topic, and home again
+    const take = (i, pic) => {
+      const box = tileOf(i)?.querySelector(".bnpic"), film = box?.querySelector(".npfilm, .nlbox, .pcbox"), to = pic.querySelector(".npfilm, .nlbox, .pcbox"); if (!film || !to) return;
+      film._home = box; to.replaceWith(film); film._fit?.();
+    };
+    const home = (from) => from.querySelectorAll(".npfilm, .nlbox, .pcbox").forEach((film) => { if (film._home) { film._home.append(film); film._fit?.(); film._home = null; film.classList.remove("veil"); } });
+    // in a tile the lower edge of the film fades out: that goes away on the way to the topic, and comes back on the way home
+    const veil = (film, out, delay = 0) => { if (!film?._home) return null; film.classList.add("veil"); return motion.run(film, out ? [{ maskSize: "100% 100%" }, { maskSize: "100% 132%" }] : [{ maskSize: "100% 132%" }, { maskSize: "100% 100%" }], motion.ease(240), { delay, fill: "both" }); };
+    // two drawings of the same thing show the same moment
+    const sync = (from, to) => { const list = to.querySelectorAll("*"); from.querySelectorAll("*").forEach((x, k) => { const was = x.getAnimations(); if (was.length) list[k]?.getAnimations().forEach((a, n) => { if (was[n]?.currentTime != null) a.currentTime = was[n].currentTime; }); }); };
+    // out of sight it stands still, and goes on from there
+    let held = [], last = 0, ends = [];
+    const away = () => { held = over.getAnimations({ subtree: true }).filter((a) => a.animationName && a.playState === "running"); held.forEach((a) => a.pause()); over.classList.add("away"); };
+    const here = () => { over.classList.remove("away"); held.forEach((a) => a.play()); held = []; };
+    // whatever still moves is at its end at once: the next tap never waits and never meets something half done
+    const land = () => ends.splice(0).forEach((f) => f());
+    const until = (list, done) => { list = list.filter(Boolean); let over = false; const end = () => { if (over) return; over = true; list.forEach((a) => a.cancel()); done(); }; ends.push(end); Promise.all(list.map((a) => a.finished)).then(end, () => {}); if (!list.length) end(); };
+    const fade = (el, from, to, ms, delay = 0) => motion.run(el, [{ opacity: from }, { opacity: to }], motion.ease(ms), { delay, fill: "both" });
+    const rise = (els, first, step = 26) => [...els].forEach((el, k) => { motion.run(el, [{ opacity: 0 }, { opacity: 1 }], motion.ease(260), { delay: first + k * step }); motion.run(el, [{ transform: "translateY(14px)" }, { transform: "none" }], motion.C.soft, { delay: first + k * step }); });
+
+    // ---- the topics
+    const many = tiles.map((t, i) => i).filter((i) => tiles[i].more), step = (i, d) => many[(many.indexOf(i) + d + many.length) % many.length];
+    const demo = (t) => t.demo && window.NEWS_DEMOS?.[t.demo];      // an example that can be opened; each adds itself in its own file
+    const topic = (i) => { const t = tiles[i];
+      return `<div class="nptopic">${newsPic(t)}<div class="nptext"><h3>${esc(L(t.title))}${t.tag ? ` <i class="betatag">${esc(t.tag)}</i>` : ""}</h3><p class="newslead">${esc(L(t.text))}</p>
+        <ul${t.more.length % 3 ? ` class="two"` : ""}>${t.more.map((x) => Array.isArray(x) ? `<li><b>${esc(L(x[0]))}</b><span>${esc(L(x[1]))}</span></li>` : `<li><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg><span>${esc(L(x))}</span></li>`).join("")}</ul>
+        <div class="npfoot">${t.need || t.idea ? `<p class="npneed">${[t.need && L(t.need), t.idea && L("Idea: {0}. Thank you!", t.idea)].filter(Boolean).map(esc).join("<br>")}</p>` : ""}${t.site ? `<a class="btn" target="_blank" rel="noopener" data-nsite hidden>${esc(L("To the build page"))}</a>` : ""}${t.maker ? `<a class="btn" target="_blank" rel="noopener" href="https://makerworld.com/en/models/${+t.maker}">${esc(L("Print files on MakerWorld"))}</a>` : ""}${leads(t) ? `<button type="button"${demo(t) ? "" : ' class="primary"'} data-dx="${i}">${esc(L("Open it"))}</button>` : ""}${demo(t) ? `<button type="button" class="primary" data-ndemo="${esc(t.demo)}">${esc(L("Preview"))}</button>` : ""}</div></div></div>`; };
+    const arrow = (d, label) => `<button type="button" class="nparrow" data-nturn="${d}" aria-label="${esc(label)}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d > 0 ? "m9 5 7 7-7 7" : "m15 5-7 7 7 7"}"/></svg></button>`;
+    const started = (el, i) => {      // a new topic is in the page: its picture starts
+      last = i; one.querySelectorAll(".npcount").forEach((c) => { c.textContent = `${many.indexOf(i) + 1} / ${many.length}`; });
+      newsFilms(el); npWeigh(el);
+      if (tiles[i].site) api("api/wreader").then((d) => { const a = el.querySelector("[data-nsite]"); if (a) { a.href = `${d.installer}#device=${tiles[i].site}&lang=${LANG}`; a.hidden = false; } }).catch(() => {});
+    };
+    const open = (i, fly = true, byKey = false) => {
+      land();
+      const t = tileOf(i), box = t.querySelector(PICS), spot = fly && place(box);
+      one.innerHTML = `<div class="nphead"><button type="button" class="small" data-nback>‹ ${esc(L("Overview"))}</button>${many.length > 1 ? `<span class="npcount" aria-live="polite"></span>${arrow(-1, L("Previous"))}${arrow(1, L("Next"))}` : ""}</div><div class="npstage">${topic(i)}</div>`;
+      dlg.classList.add("one"); one.inert = false; over.inert = true; one.scrollTop = 0;
+      const el = one.querySelector(".nptopic"), pic = el.querySelector(".npic"); take(i, pic); started(el, i);
+      one.querySelector("[data-nback]").focus(quiet(byKey));
+      if (!fly || calmOn()) return away();
+      if (box.matches(".bnpic")) sync(box, pic);
+      const film = pic.querySelector(".npfilm, .nlbox, .pcbox"), big = box.matches(".bnpic"), start = small(box, spot, pic.getBoundingClientRect(), place(pic));
+      if (big) box.style.visibility = "hidden";      // from here on its picture is the one that grows
+      until([motion.run(pic, [start, FULL], motion.C.page), big ? fade(pic.querySelector(".npbg"), 0, 1, 90) : fade(pic, 0, 1, 130), veil(film, true)], () => film?.classList.remove("veil"));
+      until([fade(over, 1, 0, 180, 50)], () => { box.style.visibility = ""; if (dlg.classList.contains("one")) away(); });
+      fade(one.querySelector(".nphead"), 0, 1, 220, 80); rise(el.querySelectorAll(".nptext > :not(ul), .nptext li"), 110);
+    };
+    const turn = (d) => {
+      land();
+      const old = one.querySelector(".nptopic"), i = step(last, d), up = one.scrollTop; if (i === last) return;
+      const x = document.createElement("div"); x.innerHTML = topic(i); const el = x.firstElementChild; old.after(el); old.classList.add("going"); old.inert = true;
+      take(i, el.querySelector(".npic")); one.scrollTop = 0; old.style.top = `${-up}px`; started(el, i);
+      const gone = () => { home(old); old.remove(); newsFilms(); }; if (calmOn()) return gone();
+      until([motion.run(old, [{ opacity: 1, transform: "none" }, { opacity: 0, transform: `translateX(${-30 * d}px)` }], motion.ease(200), { fill: "both" })], gone);
+      motion.run(el, [{ transform: `translateX(${44 * d}px)` }, { transform: "none" }], motion.C.soft); fade(el, 0, 1, 260);
+    };
+    // Escape and the key "back" come here too. false: the overview was in front already
+    const back = (byKey = true) => {
+      if (!dlg.classList.contains("one")) return false;
+      const pic = one.querySelector(".nptopic:not(.going) .npic"), cs = getComputedStyle(pic), now = cs.transform === "none" ? FULL : { transform: cs.transform, clipPath: cs.clipPath === "none" ? FULL.clipPath : cs.clipPath }; land();
+      here(); dlg.classList.remove("one"); one.inert = true; over.inert = false;
+      const t = tileOf(last), box = t.querySelector(PICS), a = t.getBoundingClientRect(), o = over.getBoundingClientRect();
+      if (a.top < o.top + 4 || a.bottom > o.bottom - 4) over.scrollTop += a.top + a.height / 2 - o.top - o.height / 2;      // another topic was opened meanwhile, or its tile was cut off
+      const done = () => { box.style.visibility = ""; one.classList.remove("leaving"); one.innerHTML = ""; newsFilms(); };
+      t.focus(quiet(byKey));
+      if (calmOn()) { home(pic); done(); return true; }
+      const big = box.matches(".bnpic"), R = pic.getBoundingClientRect(), own = place(pic), film = pic.querySelector(".npfilm, .nlbox, .pcbox");
+      let spot = null; if (film?._home) { const from = film.parentElement; home(pic); spot = place(box); film._home = box; from.append(film); film._fit?.(); } else spot = place(box);
+      if (big) { if (!film) sync(pic, box); box.style.visibility = "hidden"; }
+      one.classList.add("leaving");
+      fade(one.querySelector(".nphead"), 1, 0, 120); fade(one.querySelector(".nptopic:not(.going) .nptext"), 1, 0, 120); fade(over, 0, 1, 260, 40);
+      const fly = motion.C.soft;
+      until([motion.run(pic, [now, small(box, spot, R, own)], fly, { fill: "both" }), fade(big ? pic.querySelector(".npbg") : pic, 1, 0, 170, fly.duration - (big ? 230 : 330)), veil(film, false, fly.duration - 300)], () => { home(pic); done(); });
+      return true;
+    };
+    dlg.addEventListener("click", (e) => {
+      if (e.target.closest("[data-nback]")) return back(!e.detail);
+      if (e.target.closest(".newsmovie")) return filmWindow(n.film, true);
+      const show = e.target.closest("[data-ndemo]"); if (show) return window.NEWS_DEMOS[show.dataset.ndemo]();      // over this window, which is still there afterwards
+      const bar = e.target.closest(".npic [data-nsnd]"); if (bar) return npStrike(bar);
+      const go = e.target.closest("[data-nt], [data-nturn]"); if (go) go.dataset.nt != null ? open(+go.dataset.nt, true, !e.detail) : turn(+go.dataset.nturn);
+    });
+    dlg.addEventListener("keydown", (e) => { const bar = [" ", "Enter"].includes(e.key) && e.target.closest?.(".npic [data-nsnd]"); if (bar) { e.preventDefault(); e.stopPropagation(); return npStrike(bar); }
+      const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d && many.length > 1 && dlg.classList.contains("one")) { e.preventDefault(); turn(d); } });
+    npWeigh(dlg); newsFilms(dlg); if (tiles[at]?.more) open(at, false);
+    v = await shown; setTimeout(() => { land(); newsFilms(); }, 260);
+  }
+  if (typeof v !== "string" || v === "mail") seen?.();
+  if (v === "mail") location.href = `mailto:contact@pixxelhoff.com?subject=${encodeURIComponent(b.mail)}`;
+  else if (typeof v === "string") { const i = v.startsWith("tile:") ? +v.slice(5) : null; goTo(i === null ? v : tiles[i].go, i); }
+}
+// from a topic to the place itself: a small button brings the news back, at the same topic. It lies over the window that
+// opened there, which leaves it its room (css/news.css). What opened there goes, on a phone also the card of the printer:
+// it would lie over the next place
+function newsReturn(r, seen, i) {
+  $("#upreturn")?.remove();
+  document.body.insertAdjacentHTML("beforeend", `<div id="upreturn"><button class="small primary" data-upre>${L("Back to what's new")}</button><button class="small" data-upx aria-label="${esc(L("Close"))}">✕</button></div>`);
+  $("#upreturn").onclick = (e) => { if (!e.target.closest("button")) return; $("#upreturn").remove(); if (e.target.closest("[data-upre]")) { closeWins(); strip.away(); newsWindow(r, seen, i); } else seen?.(); };
+}
+// used before 1.2: no country yet. Filled in from Home Assistant or the browser, changed under Options › App
+async function keepCountry() {
+  if (!SET().setup_done || SET().country) return;
+  const c = countryGuess(await regionHint());
+  try { overview.settings = await api("api/settings", { method: "PUT", body: { country: c, store: regionFor(c).store } }); } catch (e) { /* again next time */ }
+}
+// moving to the Home Assistant app, step by step (Options › Backup). Resolves true when the backup section was opened
+const GH_REPO = "https://github.com/pixxelhoff/PixxelSpool";
+const HA_REPO = "https://github.com/pixxelhoff/pixxelspool-ha";
+async function haMove() {
+  const here = hostKind() === "haapp";
+  const step = (n, t, x, more = "", done = false) => `<li class="${done ? "done" : "now"}"><span class="bhn">${done ? "✓" : n}</span><div><b>${esc(t)}</b><p class="sub">${esc(x)}</p>${more}</div></li>`;
+  const shown = ask(`<p>${esc(L("Spools, storages, prints and settings move with one backup file. Print files and pictures from the archive stay behind."))}</p>
+    <ol class="phsteps hamove">
+    ${step(1, L("Does it fit?"), L("You need Home Assistant OS (with “Apps” in its settings). The wireless NFC reader works there, a reader on a USB cable only when it is plugged into the server."), "", here)}
+    ${step(2, L("Download a backup"), (here ? L("On the old device, under Options › System › Backup.") : L("Here, under Options › System › Backup.")) + " " + L("Switch on “Include credentials” and choose a password, then the printer connection comes along too."))}
+    ${step(3, L("Install the app in Home Assistant"), L("Add the repository to the app store, install PixxelSpool and start it."), here ? "" : `<div class="actions"><a class="btn small" href="https://my.home-assistant.io/redirect/supervisor_add_addon_repository/?repository_url=${encodeURIComponent(HA_REPO)}" target="_blank" rel="noopener">${L("Add the repository")}</a></div><pre class="cmd">${HA_REPO}</pre>`, here)}
+    ${step(4, L("Bring in your backup"), here ? L("Here under Options › System › Backup › Restore. It replaces what is in this PixxelSpool now.") : L("Open PixxelSpool in the sidebar of Home Assistant and tap “Restore from a backup” on the first page."))}
+    ${step(5, L("Finish up"), L("Switch off the old PixxelSpool so that two don't run side by side. The address is a new one: pair the wireless reader again, print QR labels again and set the app password again."))}
+    </ol>`, { title: L("Move to Home Assistant"), block: true, cls: "hadlg", noCancel: true, ok: L("Got it"), extra: [{ label: L("Open Backup"), value: "backup" }] });
+  document.querySelector(".hadlg").scrollTop = 0;       // the focus on the button below had scrolled it down
+  if (await shown !== "backup") return false;
+  openOpt("backuptool"); return true;
+}

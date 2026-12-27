@@ -44,10 +44,14 @@ while [ $# -gt 0 ]; do
     --no-os-updates) OSUPD=0; shift ;;
     --plain) PLAIN=1; shift ;;
     --yes|-y) YES=1; PLAIN=1; shift ;;
-    -h|--help) sed -n '2,22p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,21p' "$0"; exit 0 ;;
     *) echo "Unknown option / Unbekannte Option: $1" >&2; exit 1 ;;
   esac
 done
+if [ -n "$PORT" ]; then      # the same limits as in the wizard
+  case "$PORT" in *[!0-9]*|??????*) echo "--port: 80-65535" >&2; exit 1 ;; esac
+  { [ "$PORT" -lt 80 ] || [ "$PORT" -gt 65535 ]; } && { echo "--port: 80-65535" >&2; exit 1; }
+fi
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 USER_NAME="$(id -un)"
@@ -438,19 +442,22 @@ s_port() {
   sudo sysctl -q -p /etc/sysctl.d/90-pixxelspool.conf
 }
 s_wait() {
-  # wait until the web UI answers (90 seconds at most)
+  # wait until the web UI answers (90 seconds at most); /api/auth answers with an app password too
   for n in $(seq 1 45); do
-    if python3 -c "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:$PORT/api/update', timeout=2)" 2>/dev/null; then return 0; fi
+    if python3 -c "import urllib.request,sys; urllib.request.urlopen('http://127.0.0.1:$PORT/api/auth', timeout=2)" 2>/dev/null; then return 0; fi
     echo "$(t "Warte auf Antwort von PixxelSpool …" "Waiting for PixxelSpool to answer …" "Esperando respuesta de PixxelSpool …") ($(( n * 2 )) s)"
     sleep 2
   done
-  # explain why: the last error from PixxelSpool's own log
-  local err
-  err="$(grep -h "ERROR" "$DIR/data/logs/pixxelspool.log" 2>/dev/null | tail -n 1 | cut -d' ' -f5- || true)"
+  # explain why: the last error in PixxelSpool's own log since this installation started (older ones have nothing to do
+  # with it). When another service has the port, PixxelSpool ends before it writes a log (portcheck.py)
+  local err busy="" other=8000
+  err="$(grep -h "ERROR" "$DIR/data/logs/pixxelspool.log" 2>/dev/null | awk -v since="$STARTED" '$0 >= since' | tail -n 1 | cut -d' ' -f5- || true)"
+  if port_busy "$PORT"; then err=""; busy="address already in use"; fi
+  [ "$PORT" = 8000 ] && other=8080
   echo "REASON: $(t "PixxelSpool startet nicht." "PixxelSpool does not start." "PixxelSpool no arranca.") ${err}"
-  case "$err" in
-    *"ermission denied"*|*"Errno 13"*) echo "HINT: $(t "Port $PORT darf nicht benutzt werden. Installation mit --port 8000 wiederholen." "Port $PORT may not be used. Run the installation again with --port 8000." "No se puede usar el puerto $PORT. Repite la instalación con --port 8000.")" ;;
-    *"ddress already in use"*|*"Errno 98"*) echo "HINT: $(t "Port $PORT ist schon belegt. Installation mit --port 8000 wiederholen." "Port $PORT is already in use. Run the installation again with --port 8000." "El puerto $PORT ya está en uso. Repite la instalación con --port 8000.")" ;;
+  case "$busy$err" in
+    *"ermission denied"*|*"Errno 13"*) echo "HINT: $(t "Port $PORT darf nicht benutzt werden. Installation mit --port $other wiederholen." "Port $PORT may not be used. Run the installation again with --port $other." "No se puede usar el puerto $PORT. Repite la instalación con --port $other.")" ;;
+    *"ddress already in use"*|*"Errno 98"*) echo "HINT: $(t "Port $PORT ist schon belegt. Installation mit --port $other wiederholen." "Port $PORT is already in use. Run the installation again with --port $other." "El puerto $PORT ya está en uso. Repite la instalación con --port $other.")" ;;
     *) echo "HINT: $(t "Status ansehen: systemctl --user status $SERVICE" "Check the status: systemctl --user status $SERVICE" "Ver el estado: systemctl --user status $SERVICE")" ;;
   esac
   return 1
@@ -481,6 +488,7 @@ STEPS+=("s_python|$(t "Python-Umgebung einrichten" "Setting up the Python enviro
         "s_name|$(t "Adresse im Heimnetz prüfen" "Checking the address in your network" "Comprobando la dirección en tu red")")
 
 : > "$LOG"
+STARTED="$(date '+%Y-%m-%d %H:%M:%S')"
 FAILED=""
 N=${#STEPS[@]}
 if [ "$WIZ" = 1 ]; then
@@ -517,6 +525,7 @@ else
   for s in "${STEPS[@]}"; do
     fn="${s%%|*}"; label="${s#*|}"; i=$(( i + 1 ))
     printf '\n\033[1m[%d/%d] %s\033[0m\n' "$i" "$N" "$label"
+    echo "=== $fn" >>"$LOG"      # the reason below is looked for after this line
     set +e
     ( set -e; "$fn" ) 2>&1 | tee -a "$LOG"
     rc=${PIPESTATUS[0]}
@@ -555,7 +564,7 @@ DONE="$(t "PixxelSpool läuft unter" "PixxelSpool is running at" "PixxelSpool es
 [ -z "$EXISTING" ] && DONE+="
 $(t "Beim ersten Öffnen startet der Einrichtungsassistent." "The setup assistant starts the first time you open it." "La primera vez que lo abras se inicia el asistente de configuración.")"
 [ "$REMOTE" = 1 ] && DONE+="
-$(t "Fernzugriff: in PixxelSpool unter Optionen → Fernzugriff → Einrichten anmelden. Für HTTPS vorher unter login.tailscale.com/admin/dns MagicDNS und HTTPS Certificates einschalten." "Remote access: sign in under Options → Remote access → Set up in PixxelSpool. For HTTPS, first turn on MagicDNS and HTTPS Certificates at login.tailscale.com/admin/dns." "Acceso remoto: inicia sesión en PixxelSpool en Opciones → Acceso remoto → Configurar. Para HTTPS, activa antes MagicDNS y HTTPS Certificates en login.tailscale.com/admin/dns.")"
+$(t "Fernzugriff: in PixxelSpool unter Optionen → System → Fernzugriff → Einrichten anmelden. Für HTTPS vorher unter login.tailscale.com/admin/dns MagicDNS und HTTPS Certificates einschalten." "Remote access: sign in under Options → System → Remote access → Set up in PixxelSpool. For HTTPS, first turn on MagicDNS and HTTPS Certificates at login.tailscale.com/admin/dns." "Acceso remoto: inicia sesión en PixxelSpool en Opciones → Sistema → Acceso remoto → Configurar. Para HTTPS, activa antes MagicDNS y HTTPS Certificates en login.tailscale.com/admin/dns.")"
 REBOOT=0
 if [ "$I2C" = 1 ] && ! [ -e /dev/i2c-1 ]; then REBOOT=1; fi
 if [ "$I2C" = 1 ] && getent group i2c >/dev/null && ! id -nG "$USER_NAME" | grep -qw i2c; then REBOOT=1; fi

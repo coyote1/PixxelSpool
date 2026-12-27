@@ -126,7 +126,7 @@ class PcscBackend:
             conn.connect()
         except self._nocard[0]:
             return None
-        except self._nocard[1] as e:
+        except self._nocard[1]:
             # "no card" and "reader gone" both end up here on some systems (macOS): look again whether it is still there
             if self.name not in [str(r) for r in self._readers()]:
                 raise NoReader(f"{self.name} unplugged")
@@ -142,6 +142,22 @@ class PcscBackend:
                     pass
                 self._buzzer_for = self.name
             return read_spool(conn)
+        finally:
+            try:
+                conn.disconnect()
+            except Exception:
+                pass
+
+    def write(self, uid: bytes, data: bytes) -> str:
+        """Write onto the NTAG sticker that lies on the reader (stickers.write)."""
+        from . import stickers
+        conn = self._reader.createConnection()
+        try:
+            conn.connect()
+            if bytes(_tx(conn, [0xFF, 0xCA, 0x00, 0x00, 0x00])) != uid:
+                return "moved"
+            return stickers.write(data, lambda page: bytes(_tx(conn, [0xFF, 0xB0, 0x00, page, 0x10])),
+                                  lambda page, d: _tx(conn, [0xFF, 0xD6, 0x00, page, 0x04, *d]))
         finally:
             try:
                 conn.disconnect()
@@ -254,6 +270,11 @@ class PN532I2C:
             raise ApduError(f"Block {block} not readable")
         return bytes(r[1:17])
 
+    def write_page(self, page: int, data: bytes) -> None:
+        r = self.call(0x40, bytes([0x01, 0xA2, page]) + data, n_resp=4)
+        if not r or r[0] & 0x3F:
+            raise ApduError(f"a2{page:02x} -> {r.hex()}")
+
     def release(self) -> None:
         try:
             self.call(0x52, bytes([0x01]), n_resp=4)   # InRelease: put the card to sleep until it is removed
@@ -308,6 +329,15 @@ class PN532Backend:
         except Exception as e:      # PN532Error, OSError, serial and termios errors after unplugging
             self.close()
             raise NoReader(f"PN532: {e}")
+
+    def write(self, uid: bytes, data: bytes) -> str:
+        from . import stickers
+        if self.dev is None or self.dev.select() != uid:
+            return "moved"
+        try:
+            return stickers.write(data, self.dev.read_block, self.dev.write_page)
+        finally:
+            self.dev.release()
 
     def close(self):
         if self.dev:
@@ -473,6 +503,12 @@ class PN532Serial(PN532I2C):
         return body[2:]
 
 
+QUIET_S = 600       # a USB serial port that is no PN532 is left alone this long, or until it is plugged in again
+QUIET_AFTER = 3     # ... once it did not answer this often in a row: right after plugging in a PN532 may need a moment
+_quiet: dict = {}   # port -> [tries, when, error] while it does not answer as a PN532 (a clock being flashed must not get its wake-up bytes)
+_known: set = set() # ports a PN532 answered on: always tried
+
+
 class PN532SerialBackend(PN532Backend):
     """PN532 on a USB serial port. Finds the port by itself unless one is configured (pn532_port)."""
     kind = "usb"
@@ -484,10 +520,15 @@ class PN532SerialBackend(PN532Backend):
 
     def probe(self) -> str:
         if self.dev is None:
-            ports = serial_ports(self.port_cfg)
+            ports, now = serial_ports(self.port_cfg), time.monotonic()
+            for p in [p for p in _quiet if p not in ports or now - _quiet[p][1] > QUIET_S]:      # gone, or long enough
+                _quiet.pop(p)
+            _known.intersection_update(ports)
+            quiet = [] if self.port_cfg else [p for p in ports if p not in _known and _quiet.get(p, [0])[0] >= QUIET_AFTER]     # the port chosen in the options is always tried
             if not ports:
                 raise NoReader("No PN532 board found on USB")
-            errors = []
+            errors = [_quiet[p][2] for p in quiet]
+            ports = [p for p in ports if p not in quiet]
             for port in ports:
                 try:
                     dev = PN532Serial(port)
@@ -500,7 +541,10 @@ class PN532SerialBackend(PN532Backend):
                 except Exception as e:       # PN532Error, OSError, termios errors while the port is still settling
                     dev.close()
                     errors.append(f"{port}: PN532 not responding ({e})")
+                    _quiet[port] = [_quiet.get(port, [0])[0] + 1, time.monotonic(), errors[-1]]
                     continue
+                _quiet.pop(port, None)
+                _known.add(port)
                 self.dev = dev
                 self.name = f"{fw} (USB, {port})"
                 break
@@ -565,7 +609,8 @@ class ReaderThread(threading.Thread):
         self._reload = threading.Event()
 
     def reload(self) -> None:
-        self.status = None      # main.py reports "starting" meanwhile; the next status must be sent again even if it is "ready"
+        _quiet.clear()
+        self.status = None      # live.py reports "starting" meanwhile; the next status must be sent again even if it is "ready"
         self._reload.set()
 
     def _set(self, status: str, detail: str = "") -> None:
@@ -590,7 +635,7 @@ class ReaderThread(threading.Thread):
                 self._wait(10)
                 continue
             try:
-                self._loop(backends, cfg.get("reader", "auto"))
+                self._loop(backends)
             except Exception as e:     # never let the thread die: the status would stay "ready" until a restart
                 log.exception("Reader loop crashed, starting again: %s", e)
                 self.kind = None
@@ -602,7 +647,7 @@ class ReaderThread(threading.Thread):
                 except Exception:
                     pass
 
-    def _loop(self, backends: list, mode: str) -> None:
+    def _loop(self, backends: list) -> None:
         # a spool that lay on the reader before a reload (e.g. switching the reader in the options) is not scanned again
         keep = getattr(self, "_last_uid", None) if time.monotonic() - getattr(self, "_seen", 0.0) < 5 else None
         last_uid, active, seen = keep, None, time.monotonic() if keep else 0.0
@@ -680,6 +725,7 @@ class ReaderThread(threading.Thread):
             if res is None:
                 if time.monotonic() - seen > 1.5:   # a spool counts as removed only after 1.5 s without it
                     last_uid = None
+                    self._link_missed()
             else:
                 uid, raw = res
                 seen = time.monotonic()
@@ -698,5 +744,29 @@ class ReaderThread(threading.Thread):
                             if "locked" in str(e) or "busy" in str(e):
                                 last_uid = None
                     pause_until = time.monotonic() + scan_pause()
+                if raw is None:
+                    self._write_link(active, uid)
             if self._wait(0.3):
                 return
+
+    @staticmethod
+    def _link_missed() -> None:
+        """Nothing lies on the reader: a sticker that was to get its link was taken away too early."""
+        from . import stickers
+        stickers.away("usb")
+
+    def _write_link(self, backend, uid: bytes) -> None:
+        """A sticker lies on the reader: write the link for phones onto it, if there is one for it."""
+        from . import stickers      # it needs live.py, which needs this module
+        got = stickers.fetch("usb", uid.hex().upper())
+        if not got:
+            return
+        result = "moved"
+        for _ in range(4):
+            try:
+                result = backend.write(uid, got[1])
+            except Exception as e:      # lifted, or a page is write-protected
+                log.info("Sticker not written: %s", e)
+            if result != "moved" or self._wait(0.3):
+                break
+        stickers.written("usb", got[0], result)

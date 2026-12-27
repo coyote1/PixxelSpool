@@ -30,7 +30,7 @@ import time
 from pathlib import Path
 from typing import Optional
 
-from . import db
+from . import db, jsonfile
 
 log = logging.getLogger("vprinter")
 DIR = db.DATA_DIR / "vprinter"
@@ -83,7 +83,8 @@ def _event(text: str) -> None:
     _state["events"] = (_state["events"] + [f"{time.strftime('%H:%M:%S')} {text}"])[-40:]
 
 
-# wrong access codes per address (only used in the loop's thread)
+# wrong access codes per address (only used in the loop's thread). Times count from the start of the device
+# (time.monotonic): a clock that is set right does not make the block longer
 _fails: dict = {}      # ip -> times of wrong access codes within FAIL_WINDOW
 _blocked: dict = {}    # ip -> refused until
 _said: dict = {}       # ip -> when a wrong access code from it was logged last
@@ -92,7 +93,7 @@ _said_blocked: dict = {}   # ip -> when a refused login (while blocked) was logg
 
 def _is_blocked(ip: str) -> bool:
     until = _blocked.get(ip)
-    if until and until > time.time():
+    if until and until > time.monotonic():
         return True
     _blocked.pop(ip, None)
     return False
@@ -100,7 +101,7 @@ def _is_blocked(ip: str) -> bool:
 
 def _login_failed(ip: str, what: str) -> None:
     """Count a wrong access code; log at most once a minute per address (guessing would fill the log)."""
-    now = time.time()
+    now = time.monotonic()
     if len(_fails) + len(_said) > 512:      # many addresses: forget the old ones
         for d, age in ((_fails, FAIL_WINDOW), (_said, 60), (_said_blocked, 60)):
             for k in [k for k, v in d.items() if now - (v[-1] if isinstance(v, list) else v) > age]:
@@ -111,17 +112,17 @@ def _login_failed(ip: str, what: str) -> None:
         _fails.pop(ip, None)
         _blocked[ip] = now + FAIL_BLOCK
         _event(f"{what} from {ip}: {len(ts)} wrong access codes, refused for {FAIL_BLOCK // 60} minutes")
-    elif now - _said.get(ip, 0) > 60:
+    elif now - _said.get(ip, -61) > 60:
         _said[ip] = now
         _event(f"{what} login from {ip}: wrong access code")
 
 
 def _login_blocked(ip: str, what: str) -> None:
     """A login from a blocked address: refused unread; logged at most once a minute per address."""
-    now = time.time()
-    if now - _said_blocked.get(ip, 0) > 60:
+    now = time.monotonic()
+    if now - _said_blocked.get(ip, -61) > 60:
         _said_blocked[ip] = now
-        until = time.strftime("%H:%M", time.localtime(_blocked.get(ip, now)))
+        until = time.strftime("%H:%M", time.localtime(time.time() + _blocked.get(ip, now) - now))
         _event(f"{what} login from {ip} refused: too many wrong access codes, blocked until {until}")
 
 
@@ -138,7 +139,7 @@ def _cert_refused(peer: str) -> None:
     try:
         from . import notices
         notices.add("print", f"vprinter-cert:{time.strftime('%Y-%m-%d')}",
-                    "Bambu Studio does not trust the virtual printer – add its certificate again (an update of Bambu Studio removes it)",
+                    "Bambu Studio does not trust the virtual printer. Add its certificate again (an update of Bambu Studio removes it).",
                     None, "warn", "opt:vpopt")
     except Exception:
         log.exception("notice")
@@ -147,11 +148,7 @@ def _cert_refused(peer: str) -> None:
 # ------------------------------------------------------------------ settings
 
 def load() -> dict:
-    try:
-        c = json.loads(CONF.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        c = {}
-    return c if isinstance(c, dict) else {}
+    return jsonfile.load(CONF)
 
 
 def _clean(name: str) -> str:
@@ -221,11 +218,7 @@ def save(payload: dict) -> dict:
     c["serial"] = ser[_codes(c)[0]]
     if not re.fullmatch(r"\d{8}", str(c.get("code") or "")):
         c["code"] = "".join(secrets.choice("0123456789") for _ in range(8))
-    DIR.mkdir(parents=True, exist_ok=True)
-    tmp = CONF.with_suffix(".tmp")
-    tmp.write_text(json.dumps(c), encoding="utf-8")
-    os.chmod(tmp, 0o600)
-    tmp.replace(CONF)
+    jsonfile.save(CONF, c)
     return c
 
 
@@ -414,11 +407,6 @@ def start() -> None:
         ready.wait(40)     # until it listens (or gave up), so a stop right after finds its loop
 
 
-def stop() -> None:
-    with _lock:
-        _stop()
-
-
 def _stop() -> None:
     global _loop, _thread
     lp, th = _loop, _thread
@@ -509,11 +497,7 @@ async def _listen(handler, port: int, ctx=None, tries: int = 15):
 
 def _known_load() -> dict:
     """slicers.json, only what has the right shape."""
-    try:
-        d = json.loads(KNOWN.read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    d = {ip: {sn: t for sn, t in v.items() if isinstance(t, (int, float))} for ip, v in d.items() if isinstance(v, dict)} if isinstance(d, dict) else {}
+    d = {ip: {sn: t for sn, t in v.items() if isinstance(t, (int, float))} for ip, v in jsonfile.load(KNOWN).items() if isinstance(v, dict)}
     return {ip: v for ip, v in d.items() if v}
 
 
@@ -646,12 +630,12 @@ class _Printer:
 
     # --- state the slicer asks for
     def status(self, full: bool = True, sn: str = "") -> dict:
-        from . import main
+        from . import bambu, live
         dev0 = self.by_sn.get(sn) or self.devs[0]
         model, base, real = dev0["model"], {}, ""
-        for pid, t in list(main._printers.items()):
-            s = (main.bambu.get(pid) or {}).get("serial") or ""
-            if main.bambu.model_name(s) == model:
+        for pid, t in list(live.printers.items()):
+            s = (bambu.get(pid) or {}).get("serial") or ""
+            if bambu.model_name(s) == model:
                 base, real = ((t.snapshot().get("print") or {}) if t else {}), s
                 break
         # everything the real printer reports (newer models describe their AMS, nozzles and extruders in many fields),
@@ -856,7 +840,7 @@ class _Printer:
                 log.debug("MQTT %s.%s", part, name)
                 _state["asks"] = _state.get("asks", 0) + 1
             else:
-                _event(f"MQTT {part}.{name}: {json.dumps(shown)[:1500 if name == 'get_auto_nozzle_mapping' else 300]}")
+                _event(f"MQTT {part}.{name}: {json.dumps(shown)[:3000 if name in ('get_auto_nozzle_mapping', 'project_file') else 300]}")
             sn = self.conn_sn.get(w, "")
             if not sn:
                 m = re.fullmatch(r"device/([^/]+)/request", topic)
@@ -1019,7 +1003,7 @@ class _Printer:
                         if name in self._done and on_file:      # the same name again: the first one goes in now
                             self._hand(self._done.pop(name), name, None)
                         self._done[name] = path
-                        # "Send" has no print command: after a moment the file goes in with its first plate
+                        # "Send" has no print command: after a moment the file goes in with all its plates
                         asyncio.get_running_loop().call_later(8, self._settle, name, path)
                     else:
                         os.unlink(path)

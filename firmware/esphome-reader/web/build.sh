@@ -4,10 +4,12 @@
 #   web/build.sh --serve    build, then serve the page on http://localhost:8138 (Chrome/Edge, Web Serial)
 set -euo pipefail
 cd "$(dirname "$0")/.."
+# the version the firmware is built and tested with (the same in .github/workflows/reader-firmware.yml)
+ESPHOME_VERSION=2026.12.1
 # ESPHome: $ESPHOME if set, else an installed "esphome", else run it through uv ("uvx", Python 3.12 has lzma)
 if [ -n "${ESPHOME:-}" ]; then read -r -a ESPHOME_CMD <<< "$ESPHOME"
 elif command -v esphome >/dev/null; then ESPHOME_CMD=(esphome)
-elif command -v uvx >/dev/null; then ESPHOME_CMD=(uvx --python 3.12 esphome)
+elif command -v uvx >/dev/null; then ESPHOME_CMD=(uvx --python 3.12 "esphome==$ESPHOME_VERSION")
 else echo "ESPHome not found: install uv (https://docs.astral.sh/uv/) or ESPHome"; exit 1; fi
 # build files outside the repo: a synced folder (iCloud "Documents") makes "file 2.cpp" copies that break the build
 export ESPHOME_DATA_DIR="${ESPHOME_DATA_DIR:-$HOME/.cache/pixxelspool-esphome}"
@@ -22,13 +24,13 @@ for NAME in pixxelspool-reader pixxelspool-reader-esp32 pixxelspool-reader-bt pi
   BIN=$(find "$ESPHOME_DATA_DIR/build/$NAME" -name firmware.factory.bin | head -1)
   [ -n "$BIN" ] || { echo "firmware.factory.bin for $NAME not found"; exit 1; }
   cp "$BIN" "web/out/$NAME.factory.bin"
-  # #129: the image a reader fetches itself over Wi-Fi (PixxelSpool › Options › NFC reader › Update over Wi-Fi)
+  # #129: the image a reader fetches itself over Wi-Fi (PixxelSpool › Options › Devices and connections › NFC reader › Update over Wi-Fi)
   OTA=$(find "$ESPHOME_DATA_DIR/build/$NAME" -name firmware.ota.bin | head -1)
   [ -n "$OTA" ] || { echo "firmware.ota.bin for $NAME not found"; exit 1; }
   cp "$OTA" "web/out/$NAME.ota.bin"
   (cd web/out && { command -v md5sum >/dev/null && md5sum "$NAME.ota.bin" || md5 -r "$NAME.ota.bin"; } | cut -d' ' -f1 > "$NAME.ota.bin.md5")
 done
-cp web/index.html web/page.js web/lang.js web/out/
+cp web/index.html web/page.js web/lang.js web/licenses.txt web/out/      # licenses.txt: made by tools/licenses.py
 # logo and font colours of PixxelSpool for the page
 cp ../../filament_tool/static/logo.svg ../../filament_tool/static/neo.webp web/out/
 cat > web/out/manifest.json <<JSON
@@ -58,7 +60,7 @@ cat > web/out/manifest-bt.json <<JSON
 JSON
 cat > web/out/manifest-scale.json <<JSON
 {
-  "name": "PixxelScale neo Beta (ESPHome)",
+  "name": "PixxelScale neo (ESPHome)",
   "version": "$SCALE_VER",
   "home_assistant_domain": "esphome",
   "new_install_prompt_erase": true,

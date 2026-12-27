@@ -1,0 +1,185 @@
+/* One look for everything that is filled in or chosen, in all windows and options. Loaded last: it is the rule, the
+   other files only say where a field stands and how wide it is.
+   A form is a card with rows: the name on the left, the value on the right, a thin line between two rows. */
+
+/* ---- a choice: quiet, with the two small arrows (no arrow of the browser) */
+select:not([multiple], [size]) { -webkit-appearance: none; appearance: none; padding-right: 26px; text-overflow: ellipsis; background-repeat: no-repeat !important; background-position: right 8px center !important; background-size: 10px 16px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%23888' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6 3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") !important; }
+:is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline) select:not([multiple], [size]) { width: auto; min-height: 36px; margin: 0; padding: 4px 24px 4px 10px; border: 0; border-radius: 10px; box-shadow: none; background-color: transparent; color: var(--quiet); font-size: 15px; text-align: right; text-align-last: right; }
+:is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline) select[hidden] { display: none; }
+@media (hover: hover) { :is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline) select:not([multiple], [size]):hover { background-color: color-mix(in srgb, var(--ink) 6%, transparent); } }
+
+/* ---- a field: tinted instead of framed, the same rounding everywhere */
+:is(#tools, .dlg, #wizard) :is(.optrow, .offrow, .ordline, .ordf, .field, .authform) input:is([type=number], [type=text], [type=url], [type=password], [type=email], :not([type])) { border-color: transparent; border-radius: 10px; box-shadow: none; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+
+/* ---- windows with values to enter (orders, purchases, parts, suppliers …): tiles with a field become rows of one card */
+.ordnew .ordkpis:has(.kin) { display: grid; grid-template-columns: minmax(0, 1fr) !important; gap: 0; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); overflow: hidden; }
+.ordnew .ordkpis:has(.kin) > .kpi { position: relative; grid-column: 1 / -1 !important; flex-direction: row; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; padding: 6px 14px; border-radius: 0; background: none; box-sizing: border-box; }
+.ordnew .ordkpis:has(.kin) > .kpi:not([hidden]) ~ .kpi::after { content: ""; position: absolute; top: 0; left: 14px; right: 0; border-top: 1px solid var(--line); }
+.ordnew .ordkpis:has(.kin) > .kpi > .sub:first-child { flex: 0 1 auto; align-self: center; margin: 0; color: var(--ink); font-size: 15px; line-height: 1.3; }
+.ordnew .ordkpis:has(.kin) > .kpi.kpi > :is(b, small) { flex: 0 1 auto; align-self: center !important; width: auto; text-align: right; justify-content: flex-end; font-size: 15px !important; font-weight: 500 !important; }
+.ordnew .kin { flex: 1 1 0; justify-content: flex-end; align-items: center; }
+.ordnew .kin :is(input, select) { flex: 1 1 0 !important; width: 100% !important; min-width: 0; min-height: 36px; margin: 0; padding: 4px 0; border: 0; font-size: 16px !important; font-weight: 500; text-align: right; text-align-last: right; }
+.ordnew .kin select { padding-right: 18px; background-position: right 0 center !important; background-color: transparent; box-shadow: none; }
+.ordnew .kin .kpick { flex: 1 1 0; justify-content: flex-end; min-height: 36px; padding: 0; font-size: 16px; font-weight: 500; line-height: 1.25; text-align: right; }
+.ordnew .kin .kpick::after { width: 10px; height: 16px; margin: 0; border: 0; transform: none; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 16' fill='none' stroke='%23888' stroke-width='1.700' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2 6 3-3 3 3M2 10l3 3 3-3'/%3E%3C/svg%3E") center / contain no-repeat; }
+.ordnew .kin ::placeholder { font-weight: 400; } .ordnew .kin span { font-size: 15px; font-weight: 400; }
+:is(#tools, .dlg).ordnew .kin :is(input, select, textarea):is(:focus, :focus-visible) { outline: 0 !important; border-color: transparent; }
+.ordnew .ordkpis:has(.kin) > .kpi:has(:focus-visible) { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.ordnew .ordkpis:has(.kin) > .kpi:has(textarea) { flex-direction: column; align-items: stretch; gap: 0; padding-block: 12px 6px; }
+.ordnew .ordkpis:has(.kin) > .kpi:has(textarea) > .sub:first-child { align-self: flex-start; }
+.ordnew .kin textarea { text-align: left; font-size: 16px; font-weight: 400; }
+/* the rows of an order: the price is a plain value on the right */
+.ordnew .orditems .ordf input { border-radius: 10px; }
+
+/* ---- a form of its own in a window: rows whose fields take the rest of the row */
+.formcard { overflow: hidden; } .formcard + .actions { margin-top: 14px; }
+.dlg .formcard, .optwin .formcard { margin: 0; }
+:is(.formcard .optrow, #haConn .optrow, .offrow):not([hidden]) { display: flex; flex-wrap: nowrap !important; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; } .offrow { padding: 6px 14px; font-size: 15px; } .offrow:not([hidden]) { border-top: 1px solid var(--line); }
+:is(.formcard .optrow, #haConn .optrow, .offrow) > span:first-child { flex: 0 0 auto !important; max-width: 50%; }
+:is(#tools, .dlg, #wizard, #panel) :is(.formcard .optrow, #haConn .optrow, .offrow) input:not([type=checkbox], [type=number]) { flex: 1 1 0; width: 100%; max-width: none; min-width: 0; min-height: 36px; margin: 0; padding: 4px 0; border: 0; background: none; font-size: 16px; text-align: right; text-overflow: ellipsis; }
+:is(#tools, .dlg, #wizard, #panel) :is(.formcard .optrow, #haConn .optrow, .offrow) input:not([type=checkbox], [type=number]):focus { outline: 0 !important; box-shadow: none; } :is(.formcard .optrow, #haConn .optrow, .offrow):has(input:focus-visible) { background: color-mix(in srgb, var(--accent) 9%, transparent); }
+.bbform:has(> .formcard) { margin: 0; padding: 0; border: 0; background: none; } .formcard + .sub { margin: 8px 4px 0; font-size: 13px; }
+.dlg.listdlg #bambutool:has(#bbList[hidden]) #bbCancel { display: none; }
+.formcard ~ .actions { margin-top: 14px; } .formcard ~ .actions > .primary { flex: 1 1 100%; min-height: 46px; text-align: center; justify-content: center; }
+
+/* ---- check marks: round, as when choosing in a list */
+:is(.ordchk, .noask, .chk, .check:not(.toggle, .sw)) > input[type=checkbox] { appearance: none; -webkit-appearance: none; flex: none; display: grid; place-items: center; box-sizing: border-box; width: 22px; height: 22px; min-height: 0; margin: 0; padding: 0; border: 1.5px solid var(--quiet); border-radius: 50%; background: none; cursor: pointer; transition: background .15s, border-color .15s; }
+:is(.ordchk, .noask, .chk, .check:not(.toggle, .sw)) > input[type=checkbox]::after { content: ""; width: 5px; height: 10px; margin-top: -3px; border: solid var(--on-accent); border-width: 0 2px 2px 0; transform: rotate(45deg) scale(0); transition: transform .15s; }
+:is(.ordchk, .noask, .chk, .check:not(.toggle, .sw)) > input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+:is(.ordchk, .noask, .chk, .check:not(.toggle, .sw)) > input[type=checkbox]:checked::after { transform: rotate(45deg) scale(1); }
+:is(.ordchk, .noask, .chk, .check:not(.toggle, .sw)) > input[type=checkbox]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---- small buttons in a window stand out on white, too */
+.dlg button.small:not(.primary, .on, .sheetx, .danger, [role=radio], [role=tab]) { border-color: transparent; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }
+
+/* ---- a window with a cross needs no "Cancel"; on a phone its main button takes the whole width */
+.orderdlg:has(> .sheetx) > .actions > button[data-ox]:not(.primary) { display: none; }
+.orderdlg:has(> .sheetx) > .actions:not(:has(> :not([data-ox], .grow))) { display: none; }
+@media (max-width: 560px) { .orderdlg:has(> .sheetx) > .actions:not(:has(> button:not([data-ox], .primary))) > .grow { display: none; } .orderdlg:has(> .sheetx) > .actions > .primary { flex: 1 1 auto; min-height: 46px; } }
+
+/* ---- a day: shown as set in the options, the calendar of the device opens on a tap (dayIn() in units.js) */
+.dayin { position: relative; display: inline-flex; align-items: center; min-height: 36px; border-radius: 10px; }
+.dayin::before { content: attr(data-day); font-size: 16px; font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ordnew .kin .dayin { flex: 1; justify-content: flex-end; color: var(--accent-ink); }
+.dayin input[type=date], .ordnew .kin .dayin input { position: absolute; inset: 0; width: 100% !important; height: 100%; min-height: 0; margin: 0; padding: 0; opacity: 0; cursor: pointer; }
+label > .dayin { padding: 0 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); } .dayin:focus-within { box-shadow: 0 0 0 2px var(--accent); } .ordnew .kin .dayin:focus-within { box-shadow: none; }
+.optnote { padding: 8px 14px 12px; } .optnote[hidden] { display: none; }
+.offrow select:not([multiple], [size]) { max-width: none !important; }
+
+.clockdlg input[type=number] { min-height: 36px; padding: 4px 10px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--ink); font: inherit; font-size: 16px; }
+
+/* ---- a list of colors or spools to choose from (colorlist.js) */
+.clist { margin: 10px 0; } .clist .arcsearch { margin-bottom: 8px; } .clist .arcsearch input { width: 100%; background: color-mix(in srgb, var(--ink) 6%, transparent); }
+.clbox { max-height: min(44vh, 360px); overflow-y: auto; overscroll-behavior: contain; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.askdlg .clbox { max-height: min(44vh, 360px, max(150px, 100vh - 380px)); max-height: min(44dvh, 360px, max(150px, 100dvh - 380px)); }      /* low screen: the list gives way, the buttons stay in sight */
+.clgroup h5 { margin: 0; padding: 12px 14px 4px; font-size: 13px; font-weight: 600; color: var(--quiet); }
+.clgroup > button { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; min-height: 52px; margin: 0; padding: 8px 14px; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); text-align: left; font-weight: 400; } .clgroup > button[hidden] { display: none; }
+.clgroup > button.clfirst::before { display: none; } .clgroup > button + button::before { content: ""; position: absolute; top: 0; left: 52px; right: 0; border-top: 1px solid var(--line); }
+.clgroup .swatch { flex: none; width: 26px; height: 26px; margin: 0; } .clt { flex: 1; min-width: 0; } .clt b { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; } .clt small { display: block; color: var(--quiet); font-size: 13px; line-height: 1.3; }
+.clr { flex: none; color: var(--quiet); font-size: 14px; font-variant-numeric: tabular-nums; }
+.clgroup > button > i { flex: none; width: 6px; height: 12px; margin: -3px 4px 0 2px; border: solid var(--accent); border-width: 0 2px 2px 0; transform: rotate(45deg); opacity: 0; } .clgroup > button[aria-checked="true"] > i { opacity: 1; } .clgroup > button[aria-checked="true"] b { font-weight: 600; }
+.clgroup > button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; border-radius: 14px; } @media (hover: hover) { .clgroup > button:hover { background: color-mix(in srgb, var(--ink) 5%, transparent); } }
+.clnone { margin: 0; padding: 16px 14px; text-align: center; }
+.dlg details.winfold:not(.bulklines), #panel details.winfold { margin: 10px 0 0; border-radius: 14px; background: color-mix(in srgb, var(--ink) 4%, transparent); } .dlg details.winfold:not(.bulklines) > p, #panel details.winfold > p { margin: 0; padding: 0 14px 12px; }
+.clnew > .formcard { margin: 0; border: 0; border-radius: 0; background: none; border-top: 1px solid var(--line); } .clnew > .actions { margin: 0; padding: 10px 14px 14px; }
+.newopts { margin: 10px 0 !important; } .newopts .optrow > span:first-child { max-width: 65%; } .newopts .unit { flex: none; margin-left: -8px; color: var(--quiet); }
+
+/* ---- what unfolds has the same arrow everywhere (the browser drew a triangle in front) */
+:is(.serial, .cedmore, .auchange, .scalewhy, .suphidden, .extfold, .wiring, .tmfinfo, .tmfobj) > summary { display: flex !important; align-items: center; gap: 8px; min-height: 40px; box-sizing: border-box; list-style: none; cursor: pointer; }
+:is(.serial, .cedmore, .auchange, .scalewhy, .suphidden, .extfold, .wiring, .tmfinfo, .tmfobj) > summary::-webkit-details-marker { display: none; }
+:is(.serial, .cedmore, .auchange, .scalewhy, .suphidden, .extfold, .wiring, .tmfinfo, .tmfobj) > summary::after { content: ""; flex: none; width: 7px; height: 7px; margin: 0 5px 0 auto; border: solid var(--quiet); border-width: 0 2px 2px 0; transform: rotate(-45deg); transition: transform .2s; }
+:is(.serial, .cedmore, .auchange, .scalewhy, .suphidden, .extfold, .wiring, .tmfinfo, .tmfobj)[open]:not(.shutting) > summary::after { transform: rotate(45deg); }
+.tmfmore > summary { list-style: none; } .tmfmore > summary::-webkit-details-marker { display: none; } .tmfmore > summary::after { content: " ›"; content: " ›" / ""; }
+@media (max-width: 700px) { #panel .clbox { max-height: 34vh; } }
+/* the picture of an order never pushes its card apart: a long shelf fades out at the right */
+.thcard > .tdpic { width: 100%; min-width: 0; } .thcard .thdots { width: 100%; } .thcard .throw { max-width: 100%; box-sizing: border-box; overflow: hidden; }
+.thcard .throw { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 16px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 16px), transparent); width: 100%; }
+/* a new spool: "store here" over the whole width, the other ways in one row below it */
+.newopts ~ .actions { display: flex; flex-wrap: wrap; gap: 8px; } .newopts ~ .actions > button:not(.primary) { flex: 1 1 0; min-height: 44px; }
+
+/* ---- a number with − and + in a row */
+.formcard .cestep { flex: none; height: 36px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }
+.formcard .cestep button { flex: none; width: 40px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-size: 19px; font-weight: 400; } @media (hover: hover) { .formcard .cestep button:hover { background: color-mix(in srgb, var(--ink) 7%, transparent); } }
+:is(#tools, .dlg, #wizard, #panel) .formcard .cestep input[type="number"] { flex: none; width: 34px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; outline: 0 !important; color: var(--ink); font: inherit; font-size: 16px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+.formcard .cestep input:last-of-type:not(:has(+ .ceunit)) { text-align: center !important; } .ceunit { align-self: center; min-width: 22px; margin: 0 0 0 3px; color: var(--quiet); font-size: 15px; font-style: normal; }
+.drydlg .dryhint { margin: 8px 4px 0; } .drydlg > .seg.ctlseg { margin-bottom: 6px; } .kvaldlg > .sub { margin: 8px 4px 0; }
+
+/* ---- grams of a print: one card, a row for each spool */
+.ueditor { padding: 0; border: 0; gap: 10px; } .ucard { overflow: hidden; border-radius: 16px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.ueditor .urows { display: block; } .ueditor .urow { position: relative; gap: 10px; min-height: 48px; padding: 4px 6px 4px 14px; box-sizing: border-box; } .ueditor .urow > span:not(.swatch) { color: var(--quiet); margin-left: -6px; }
+.ueditor .urow + .urow, .ucard > .uline { border-top: 1px solid var(--line); } .ueditor .urow .swatch { flex: none; width: 22px; height: 22px; margin: 0; }
+.dlg .ueditor .urow select, .ueditor .urow select { min-height: 36px; margin: 0; padding-left: 0; border: 0; background-color: transparent; box-shadow: none; text-overflow: ellipsis; } .dlg .ueditor .urow input, .ueditor .urow input { width: 62px; padding: 4px 0; border: 0; background: none; box-shadow: none; text-align: right; }
+.ueditor .urow [data-urm] { flex: none; width: 36px; min-height: 36px; padding: 0; border: 0; background: none; color: var(--quiet); font-size: 18px; box-shadow: none; }
+.ucard > .uline { display: flex; align-items: center; width: 100%; min-height: 48px; margin: 0; padding: 0 14px; box-sizing: border-box; border-width: 1px 0 0; border-radius: 0; background: none; box-shadow: none; color: var(--accent-ink); font: inherit; font-size: 15px; font-weight: 400; text-align: left; cursor: pointer; }
+
+/* ---- "…" at the top of a window */
+.rpdots { position: absolute; top: 14px; right: 14px; display: grid; place-items: center; width: 36px; height: 36px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: none; color: var(--ink); } .rpdots svg { width: 20px; height: 20px; fill: currentColor; }
+.reprintdlg h3.rpname { margin-right: 44px; } .reprintdlg { position: relative; }
+.batchbar .bnote { margin-top: 10px; } .bnote > span { flex: 1; min-width: 0; } .bnote > button { flex: none; }
+.dlg .formcard { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+/* a number to set in a question: large, between − and + */
+.dlgin.dlgstep { display: flex; align-items: center; justify-content: center; gap: 0; margin: 14px 0; } .dlgin.dlgstep > button { flex: none; width: 48px; height: 48px; min-height: 0; padding: 0; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--ink) 8%, transparent); box-shadow: none; color: var(--ink); font-size: 24px; font-weight: 400; line-height: 1; }
+.dlg .dlgin.dlgstep > input { flex: none; width: 74px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none; outline: 0 !important; text-align: center; font-size: 34px; font-weight: 600; font-variant-numeric: tabular-nums; } .dlgin.dlgstep:has(span) > input { width: 58px; text-align: right; } .dlgin.dlgstep > span { min-width: 34px; margin: 0; padding: 0 6px; color: var(--quiet); font-size: 20px; }
+/* print again: the lists stand in their rows without a frame */
+.dlg.reprintdlg .drow select { width: auto; max-width: 100%; margin: 0; padding-block: 6px; border: 0; background-color: transparent; box-shadow: none; text-align: right; text-align-last: right; } .dlg.reprintdlg .rpsel > dd { display: flex; justify-content: flex-end; min-width: 0; }
+
+/* ---- a print file with several plates: tiles with their picture to choose from */
+.plhead { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 14px 2px 8px; font-size: 15px; } .plhead > b { font-weight: 600; } .plhead > button { min-height: 32px; margin: -6px 0; padding: 4px 2px; border: 0; background: none; box-shadow: none; color: var(--accent-ink); font: inherit; font-size: 15px; }
+.plpick { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 10px; max-height: min(46vh, 380px); margin: 0 0 14px; padding: 2px; overflow-y: auto; overscroll-behavior: contain; }
+.plpick > button { display: block; min-width: 0; min-height: 0; margin: 0; padding: 0 0 4px; border: 0; border-radius: 14px; background: none; box-shadow: none; color: var(--ink); text-align: left; font-weight: 400; }
+.plpic { position: relative; display: block; aspect-ratio: 1; margin-bottom: 6px; overflow: hidden; border-radius: 14px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: inset 0 0 0 1px var(--line); transition: box-shadow .18s, opacity .18s; }
+.plpic img { position: absolute; inset: 6px; width: calc(100% - 12px); height: calc(100% - 12px); object-fit: contain; }
+.plpic i { position: absolute; right: 6px; bottom: 6px; box-sizing: border-box; width: 22px; height: 22px; border: 1.5px solid color-mix(in srgb, var(--ink) 35%, transparent); border-radius: 50%; background: color-mix(in srgb, var(--card) 70%, transparent); }
+.plpick > [aria-pressed="true"] .plpic { box-shadow: inset 0 0 0 2px var(--accent); } .plpick > [aria-pressed="true"] .plpic i { border-color: var(--accent-fill); background: var(--accent-fill); } .plpick > [aria-pressed="true"] .plpic i::after { content: ""; position: absolute; left: 6px; top: 2.5px; width: 4.500px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.plpick > [aria-pressed="false"] :is(img, b, small) { opacity: .5; } .plpick b { display: block; font-size: 14px; font-weight: 600; } .plpick small { display: block; color: var(--quiet); font-size: 12.5px; line-height: 1.35; } .plpick small > span { display: block; white-space: nowrap; }
+.plpick > button:focus-visible { outline: 0; } .plpick > button:focus-visible .plpic { outline: 2px solid var(--accent); outline-offset: 2px; }
+@media (max-width: 700px) { .qadddlg:has(.plpick) .pshot { height: 150px; min-height: 0; aspect-ratio: auto; } }
+@media (max-width: 700px) { .qadddlg .pshot:not(.is3d) img { max-width: 150px; } }      /* the copies below stay in sight */
+
+/* ---- windows: title and × stay at the top, the content passes under them; tabs that do not fit fade out */
+.dlg.orderdlg.ordnew:not(.ordarcdlg) > .sheetx + h3 { position: sticky; top: -22px; z-index: 4; margin: -22px -22px 6px; padding: 22px 66px 12px 22px; background: linear-gradient(var(--card) calc(100% - 12px), transparent); } .dlg.orderdlg.ordnew:not(.ordarcdlg) > .sheetx { z-index: 6; }
+@media (max-width: 760px) { .dlg.orderdlg.ordnew:not(.ordarcdlg) > .sheetx + h3 { top: -18px; margin: -18px -14px 6px; padding: 18px 62px 12px 14px; } }
+.wintabs.cutr { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent); mask: linear-gradient(90deg, #000 calc(100% - 44px), transparent); } .wintabs.cutl { -webkit-mask: linear-gradient(90deg, transparent, #000 44px); mask: linear-gradient(90deg, transparent, #000 44px); }
+.wintabs.cutl.cutr { -webkit-mask: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask: linear-gradient(90deg, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+
+/* ---- prices and discount steps: the value stands in its row, a tap changes it */
+.optwin .optgrid.prices input, .optwin .bulktiers input { min-height: 36px; padding: 4px 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: right; font-size: 16px; font-variant-numeric: tabular-nums; } .optwin .optgrid.prices > .inline { gap: 4px; color: var(--quiet); }
+.optwin .optgrid.prices input.unsaved { color: var(--bad); text-decoration: underline dotted; text-underline-offset: 3px; } .optwin :is(.optgrid.prices, .bulktiers) input:focus { outline: 0 !important; color: var(--accent-ink); } .optwin .optgrid.prices > .inline:has(input:focus) { box-shadow: 0 2px 0 -.500px var(--accent); }
+.optwin .bulktiers { display: block; padding: 0; border: 0; } .optwin .bulktiers .optrow { min-height: 48px; padding: 4px 8px 4px 14px; border-top: 1px solid var(--line); } .optwin .bulktiers .btfrom input { width: 34px; text-align: center; font-weight: 600; }
+.optwin .bulktiers .inline { display: flex; align-items: center; gap: 4px; padding: 0; color: var(--quiet); } .optwin .bulktiers .inline input { width: 52px; } .optwin .bulktiers .inline button { flex: none; width: 36px; min-height: 36px; margin: 0 0 0 4px; padding: 0; background: none; color: var(--quiet); font-size: 18px; }
+.parceldlg > .formcard { margin-top: 14px; }
+
+/* ---- pixel clock: every part is a card with rows, the time stands at the right without a frame */
+.clockdlg .optcard { margin: 8px 0 0; overflow: hidden; background: color-mix(in srgb, var(--ink) 4%, transparent); } .clockdlg .clockcols { gap: 18px 24px; } .clockdlg .clockcols h4 { margin: 0; } .clockdlg .clockset section > h4:not(:first-child) { margin-top: 20px; } .clockdlg .clockcols > section > .sub { margin: 2px 0 0; font-size: 13.5px; }
+.clockdlg .clockcard > .clockline, .clockdlg .clockdrop > .clockline { margin: 0; padding: 9px 12px; border-radius: 0; } .clockdlg .clockcard > .clockline ~ .clockline, .clockdlg .clockdrop > .clockline { border-top: 1px solid var(--line); }
+.clockdlg .clockline.on { background: color-mix(in srgb, var(--accent) 8%, transparent); } .clockdlg .clockpick canvas { width: 76px; padding: 5px; } .clockdlg .clockline { gap: 8px; }
+.clockdlg .clockline select, .clockdlg .clockmov select { width: auto; min-width: 0; max-width: 92px; field-sizing: content; min-height: 36px; padding: 4px 20px 4px 0; background-position: right 2px center; border: 0; background-color: transparent; box-shadow: none; text-align: right; text-align-last: right; color: var(--quiet); }
+.clockdlg .clocksnd, .clockdlg .clockmv { border-color: transparent; background: transparent; box-shadow: none; color: var(--quiet); }
+.clockdlg .clockcard > .clockchips { margin: 0; padding: 0 12px 10px; } .clockdlg .clockline > .clockchips { margin: 4px 0 2px; } .clockdlg .clockline > .clockmiss { margin: 0; } .clockdlg .clockcard > .clockexplain { margin: 0; padding: 0 12px 10px; }
+.clockchip span { border-color: transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); } .clockdlg .clocklights { padding: 10px 14px 12px; border-top: 1px solid var(--line); } .clockdlg .clocklights .clocklegend { margin: 0; gap: 5px; }
+.clockdlg .clocksrcrow, .clockdlg .clockownrow { display: flex; justify-content: space-between; } .clockdlg .clockfrom { flex: 1 1 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; } .clockdlg .clockfrom b { font-weight: 500; color: var(--quiet); } .clockdlg .clockownrow { padding: 10px 14px; } .clockdlg .clocktemp { color: var(--quiet); font-size: 13.5px; line-height: 1.4; }
+.clockdlg .clockadj input { width: 72px; min-height: 36px; padding: 4px 10px; border: 0; border-radius: 10px; background: color-mix(in srgb, var(--ink) 7%, transparent); color: var(--ink); font: inherit; font-size: 16px; }
+@media (max-width: 700px) { .clockdlg .clockline { flex-wrap: wrap; } .clockdlg .clockline .clockpick { gap: 6px; } }
+
+/* ---- lines of an order: the number with − and +, the price without a frame, a line that is not ticked steps back */
+.ordnew .orditems .cestep { flex: none; height: 34px; border-radius: 11px; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; } .ordnew .orditems .cestep button { flex: none; width: 34px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; color: var(--ink); font-size: 18px; font-weight: 400; }
+:is(#tools, .dlg).ordnew .orditems .ordf .cestep input.oq.oq { width: 28px; min-height: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; box-shadow: none; text-align: center; font-weight: 600; font-size: 16px; outline: 0 !important; }
+.ordnew .orditems > li > :is(.ordf, .ordgrip) { transition: opacity .2s; } .ordnew .orditems > li:has(> .ordchk > input:not(:checked)) > .ordf { opacity: .4; }
+.ordnew .orditems .ometa .rfl:not(.on) { border: 1px solid transparent; background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--quiet); }
+.ordnew .ordkpis:has(.kin) > .kpi:has(> b + small) > .sub:first-child { flex: 1 1 auto; } .ordnew .ordkpis:has(.kin) > .kpi:has(> b + small) { gap: 6px; } .ordnew .ordkpis:has(.kin) > .kpi.kpi > small { color: var(--quiet); font-weight: 400 !important; }
+.brandwin .formcard + .formcard { margin-top: 12px; } .brandwin .formcard:first-of-type { margin-top: 8px; } .dlg.gapask .dlgpick { margin-bottom: 0; } .dlg.gapask > .actions:not(:has(button)) { display: none; }
+.dlg.brandwin .formcard .optrow { flex-wrap: nowrap; } .dlg.brandwin .formcard .inline { flex: none; gap: 5px; color: var(--quiet); } :is(#tools, .dlg).brandwin :is(.formcard, #haConn) .inline input:is(#bfNet, #bfSpool, #bfPrice, #bfDryT, #bfDryH) { flex: none; width: 74px; max-width: 74px; min-height: 36px; padding: 4px 0; background: none; font-size: 16px; text-align: right; } :is(#tools, .dlg).brandwin :is(.formcard, #haConn) .optrow .inline input:is(#bfDryT, #bfDryH) { width: 36px; }
+
+/* ---- stocktaking: where you are, what to do, the spool with its two answers large; the ways round it stay quiet */
+.auditnow { padding: 16px; border: 0; } .auditprog { align-items: baseline; } .auditprog .auditat { font-size: 18px; } .auditnow .audithint { margin: 10px 0 0; line-height: 1.45; } .auditnow .bar { height: 5px; margin: 10px 0 0; } .auditnow .bar i { transition: width .35s ease; }
+.auditnow .audititems { margin: 12px 0 0; } .auditnow .audititems li { padding: 10px 0; } .auditnow .audititems .swatch { width: 30px; height: 30px; flex: none; }
+.auditnow .audititems .abtns button { min-height: 40px; padding: 0 18px; font-size: 15px; font-weight: 600; } .auditnow .audititems .abtns .aokbtn { background: var(--accent-fill) !important; border-color: transparent !important; color: var(--on-fill) !important; }
+#tools .auditgo .quietbtn { background: none !important; border-color: transparent !important; box-shadow: none; color: var(--quiet); }
+@media (max-width: 560px) { .auditnow .audititems li { flex-wrap: wrap; } #auditbox .audititems .abtns { flex: 1 1 100%; flex-wrap: nowrap; } .auditnow .audititems .abtns button { flex: 1 1 0; min-height: 46px; }
+  .auditnow > .actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .auditnow > .actions > .grow { display: none; } .auditnow > .actions > button { min-height: 44px; margin: 0; } .auditnow > .actions > :only-child { grid-column: 1 / -1; } .auditsum { grid-template-columns: repeat(3, minmax(0, 1fr)); } .auditsum span { padding: 10px; font-size: 12.5px; hyphens: auto; } }
+.auditsum span { border-radius: 14px; }
+/* ---- history for troubleshooting */
+.logbar { gap: 8px; } .logbug { margin-top: 14px; } #logtool > .sub { font-size: 13.5px; line-height: 1.45; } #logtool .logbox:empty { display: none; } #logtool .logbar input { min-height: 36px; border-color: transparent; border-radius: 12px; background: color-mix(in srgb, var(--ink) 6%, transparent); box-shadow: none; }
+@media (max-width: 560px) { #loglvl { width: 100%; } #loglvl button { flex: 1 1 auto; } .logbar input { flex: 1 1 100%; } .logbar > :is(button, a.btn) { flex: 1 1 0; } }
+.logbar > a.btn { text-align: center; justify-content: center; } .logbar > :is(button, a.btn) { min-height: 36px; box-sizing: border-box; border-color: transparent; background: color-mix(in srgb, var(--ink) 7%, transparent); box-shadow: none; }

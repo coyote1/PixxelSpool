@@ -8,6 +8,254 @@ nur für die Apps bekommen die Nummer der aktuellen Version mit dem Zusatz `-pat
 
 Der englische Changelog ist [CHANGELOG.md](CHANGELOG.md).
 
+## [1.5.0] – 2026-12-27
+
+**Eine neu gestaltete Oberfläche und Neues zum Zuschauen, Planen und Sparen.** Drucker, AMS und Leser stehen auf jedem Gerät **an derselben Stelle**. Der laufende Druck wächst **live in 3D**, Drucke starten **zur Wunschzeit** und trocknen vorher auf Wunsch ihr Filament,
+fast leere Rollen werden **verwertet**, und mit einer Messsteckdose zeigt die Statistik die **Stromkosten**. Rollen, Lager und Einstellungen bleiben.
+
+Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte Steuerung** (Optionen › Geräte und Verbindungen).
+
+### Neu
+- **Live in 3D:** Der laufende Druck wächst Schicht für Schicht in seinen Farben, mit der Düse darüber. Was sie gerade gelegt hat, glüht und kühlt ab. Eine Gradient-Rolle zeigt ihren Farbverlauf. Die 3D-Ansicht im Archiv sieht genauso aus: runde Bahnen, Licht und Druckplatte.
+- **Ein Film zum Start:** Nach dem Update kommt vor „Was ist neu“ ein Titelbild. Ein Tipp spielt den Film ab, mit Ton und in gut einer Minute. Du kannst ihn jederzeit überspringen und in „Was ist neu“ noch einmal ansehen.
+- **Drucke zur Wunschzeit:** Ein Druck aus der Warteschlange startet von selbst, wann du willst. Vorher fragt PixxelSpool, ob die Druckplatte leer ist, auf Wunsch nur noch, wenn seit deiner letzten Bestätigung etwas gedruckt wurde. Es prüft vorher, ob Filament, Farbe und Düse passen und ob es reicht, und schreibt dir, solange du es noch richten kannst, bei Drucken über Nacht schon am Abend. Fehlt nur die gewählte Ersatzfarbe, entscheidest du, womit gedruckt wird. Er startet nicht, wenn seitdem etwas anderes gedruckt wurde, der Drucker beschäftigt ist oder einen Fehler meldet oder das Filament nicht passt, und du erfährst den Grund. Sitzt an der H2-Serie das Laser- oder Schneidmodul am Druckkopf, wartet er, bis du es abnimmst und die Druckplatte als leer bestätigst.
+- **Rollen ohne Bambu-Tag:** Im Startfenster eines Drucks sagst du gleich dort, welche Rolle auf dem Platz liegt, die ohne Tag stehen oben. Hast du vor dem Einlegen ihren NFC-Aufkleber gescannt, hat die Meldung dazu einen Knopf für den Druck, der darauf wartet.
+- **Erst trocknen, dann drucken:** Vor einem geplanten Druck trocknet das AMS auf Wunsch das Filament. Endet das Trocknen zu früh, bekommst du eine Meldung. Trocknungen im AMS, die lang und warm genug waren, zählen jetzt für die Rollen darin.
+- **Reste verwerten:** Bei einer Rolle mit wenig Rest siehst du, für welche Drucke aus deinem Archiv sie noch reicht, dazu sieben kleine Teile, von PixxelSpool entworfen, als STL-Dateien. Weitere folgen.
+- **Statistik › Strom:** Drucke und Trocknungen im AMS je Monat, mit kWh und Kosten. Dafür braucht der Drucker eine Messsteckdose in Home Assistant. Ein AMS mit eigenem Netzteil zählt mit, wenn es an einer eigenen Messsteckdose hängt.
+- **Die PixxelScale lernt mit:** Daran, wie viel leichter Rollen nach dem Drucken sind, erkennt PixxelSpool, was deine Drucke wirklich verbrauchen und ob die Waage neu kalibriert werden muss. Eine Korrektur schlägt es nur vor.
+- **Bei Schicht … Bescheid geben:** Wähle im laufenden Druck eine Schicht, und PixxelSpool meldet sich einmal, sobald sie erreicht ist. Praktisch bei einer kritischen Stelle.
+- **Filament laden und entladen:** Die Druckerkarte zeigt, was gerade passiert, auch wenn du es am Drucker oder in Bambu Studio gestartet hast.
+- **Push, wenn das Bett abgekühlt ist:** Eine zweite Mitteilung sagt, wann du den Druck entnehmen kannst. Nach ein paar Drucken weiß PixxelSpool, wie lange das dauert, und sagt es schon bei „Druck fertig“. Einschalten kannst du sie in den Push-Optionen.
+- **Sterne und Schlagwörter für Drucke** zum Filtern und Suchen. Die Karte eines Drucks zeigt Designer und Lizenz, mit einem Hinweis, wenn er nicht verkauft werden darf.
+- **NFC-Aufkleber öffnen die Rolle am Handy:** Leser und PixxelScale schreiben beim Verknüpfen einen Link auf NTAG-Aufkleber. Aufkleber, die du schon nutzt, bekommen ihn beim nächsten Auflegen. Auch eine Bambu-Rolle kann zusätzlich einen Aufkleber bekommen (**NFC-Aufkleber** in ihrem Menü, dort ist jetzt alles rund um den Aufkleber einer Rolle). Bambu-Tags und Tags mit eigenen Daten des Herstellers bleiben, wie sie sind. Dafür brauchst du die neue Firmware: Leser 0.5.7, PixxelScale neo 0.9.4.
+- **Eine eigene Seite am Handy:** Ein angetippter Aufkleber oder ein gescanntes Etikett öffnet die Rolle groß, mit Rest, Platz und großen Knöpfen. **AMS zuweisen** zeigt jeden Platz deines AMS in der Farbe der Rolle, so hoch gefüllt, wie noch drauf ist: Platz antippen und Rolle einlegen.
+- **Mehrere Rollen aus dem AMS:** Nach „Zurücklegen“ öffnet sich gleich die nächste. Ein Klick je Rolle, wie beim Auspacken einer Bestellung.
+- **Mehr Knöpfe in den Mitteilungen der Home-Assistant-App,** auch auf der Apple Watch: „Zurückgelegt“, alle Rollen auf einmal zurückgelegt, nicht mehr erinnern, und „Ist leer“ für die Druckplatte vor einem geplanten Druck.
+- **Kamera und Bild des Drucks in Home Assistant:** Beide sind Entitäten und zeigen sich auf den Dashboard-Karten (Integration 0.6.0). Die Karten sagen auch, warum ein Drucker pausiert, und zeigen die Feuchte im AMS und wenn Filament nicht reicht. Neue Ereignisse für Automationen: Druck gestartet, pausiert und fortgesetzt. Danke an mohoel für diese Ideen!
+- **Drucker-Firmware:** Optionen › Geräte und Verbindungen zeigt, was installiert ist, und meldet, wenn es eine neuere gibt.
+- **Externe Spule:** Filament lädst und entlädst du direkt auf der Druckerkarte.
+- **Koppeln wie von Zauberhand:** Schalte einen neuen kabellosen Leser, eine PixxelScale neo oder eine Pixeluhr ein, und eine Karte erscheint, die sie mit einem Tipp verbindet. Schließt du sie, kommt sie nicht wieder. Das Gerät bleibt unter Optionen › Geräte und Verbindungen, dort lässt sich das auch ausschalten.
+- **Dem Drucker antworten:** Hält er an und fragt, stehen die passenden Knöpfe direkt an der Meldung, in der Druckerkarte und in der Glocke: weiter, noch mal versuchen, ignorieren oder abbrechen.
+- **AMS-Einstellungen:** automatischer Rollenwechsel, Einlesen beim Einlegen und beim Einschalten, Restmenge schätzen, je nachdem, was Drucker und AMS können. Das AMS lite hat weniger davon, am A1 dafür auch die Erkennung von Druck ins Leere.
+- **Flussdynamik-Profile** anlegen, ändern und löschen, an Druckern mit einer Düse.
+- **Welche Düse steckt drin:** Sag es A1, P1 und X1 nach einem Wechsel. Mit der neuesten Drucker-Firmware geht das nur am Bildschirm des Druckers.
+- **Rechnungen und Belege in einer anderen Währung:** PixxelSpool fragt, was abgebucht wurde, und rechnet damit alle Preise um, auch eingelöste Credits. Die Bestellung merkt sich den ursprünglichen Betrag.
+- **NFC-Aufkleber wiederverwenden:** Der Aufkleber bleibt an der Spule. Steck ein Refill darauf und scanne ihn: PixxelSpool fragt nach und legt die neue Rolle mit derselben Farbe an. Das geht auch, wenn du ihn auf eine andere Spule klebst, und im Fenster **NFC-Aufkleber** mit einem, der noch zu etwas anderem gehört.
+- **Mit dem Finger, wie am Handy gewohnt:** Eine Rolle im Lager gedrückt halten und an ihren neuen Platz ziehen. In einer offenen Rolle oder Druckerkarte seitlich wischen, und die nächste kommt.
+- **Farbliste kopieren** (Wunsch #9): dein ganzes Filament als Text, zum Beispiel für Claude. Unter Farben › •••.
+- **Schonend trocknen:** Beim Trocknen im AMS von Hand gibt es neben „Normal“ jetzt „Schonend“, weniger heiß, dafür länger.
+- **Mehr Druckoptionen:** was beim Öffnen der Tür passiert, Luft nach dem Druck reinigen, Dateien auf dem Drucker behalten und Schrittverluste ausgleichen, je nachdem, was der Drucker kann.
+- **H2C:** Hotends im Hotend-Halter neu einlesen, auch wenn eine Kalibrierung das braucht, eine Reihe des Halters anheben oder ihn in die Mitte stellen.
+- **Installationen zählen:** Ich möchte einfach wissen, wie viele das Projekt nutzen. Darum lädt PixxelSpool einmal pro Version eine winzige Datei von GitHub, und GitHub zählt die Downloads (je eine Datei für Home Assistant, Docker, Raspberry Pi, Windows und Mac). Aus deinem Lager wird nichts gesendet, GitHub sieht wie bei jedem Download die IP-Adresse. PixxelSpool fragt dich vorher, und ändern kannst du es jederzeit unter Optionen › Über › Datenschutz.
+
+### Geändert
+- **Drucker links (Computer, Tablet):** Eine schmale Leiste zeigt Fortschritt und Farben jedes Druckers. Ein Klick öffnet eine kleine Karte, der Knopf oben klappt die ganze Spalte auf. Die Seite gleitet dabei mit.
+- **Drucker am Handy:** eine Leiste über dem Menü statt einer eigenen Seite. Drucker, Details, Rolle und Leser öffnen sich als dieselbe Karte und lassen sich wegwischen.
+- **„Zurück“ im Browser oder am Handy** schließt zuerst, was gerade offen ist, und verlässt erst dann die Seite.
+- **Neue Installationen** starten hell oder dunkel, so wie das Gerät eingestellt ist.
+- **Wiegen in der Rollenkarte:** Auf die PixxelScale gelegt, öffnet sich die Rolle mit ihrem Platz. Dann wächst die Karte und zeigt live das Gewicht, den Rest und den Unterschied. Ein Fenster springt nicht mehr auf.
+- **Wann das Filament trocknen muss:** Liegt eine Rolle trocken, zeigt ihre Karte keine Tage mehr, nur dass Trocknen nicht nötig ist. Danke an mohoel für den Hinweis!
+- **Druckstart** wie aus Bambu Studio: Kalibrierung auf Auto und die Druckplatte der Datei. Beim H2C entscheidet der Drucker, welches Hotend welches Filament druckt.
+- **PixxelScale am Drucker:** Eine aufgelegte Rolle wird erst nur gewogen. Zur externen Spule wird sie nach 15 Sekunden oder sobald sie geladen ist. Nimmst du sie ab, ist der Halter nach wenigen Sekunden leer, und nach 5 Minuten gilt sie als zurückgelegt. Beide Zeiten lassen sich einstellen.
+- **Waage und Pixeluhr** zeigen den Platz sofort beim Scannen, danach Gewicht und Platz im Wechsel.
+- **Mehrere entnommene Rollen auf der Pixeluhr:** Sie wechseln sich in einer Anzeige ab. Erst leuchtet die ganze Uhr in der Farbe der Rolle, mit ihrem Namen, dann siehst du den Platz und wo er in deinem Lager ist. Eine zurückgelegte verschwindet sofort.
+- **Glaseffekt bei Umschaltern** ist jetzt überall aus. Wer ihn mag, schaltet ihn unter Optionen › App › Bewegung und Effekte wieder ein.
+- **Eine Kalibrierung** heißt jetzt „Kalibrierung läuft“ und zeigt, wie lange sie höchstens noch dauert, auf der Druckerkarte, der Pixeluhr und in Home Assistant.
+- **Das Fenster „NFC-Leser“** hat Bilder der Geräte und weniger Text.
+- **Neue Startanimation und neue Töne:** warme, kurze Klänge für gescannt, gewogen, eingelegt, Druck fertig, Hinweis und Fehler. Anhören kannst du sie unter Optionen › App, dort lässt sich unter „Bewegung und Effekte“ auch die Startanimation ausschalten.
+- **Alles gleitet ruhiger:** Listen und Abschnitte klappen ohne Sprung, ausgewählte Rollen bekommen einen Haken, und leere Seiten sagen, was dort erscheint und wie du anfängst.
+- **Aufträge:** am Handy alle Werkzeuge in einer Liste, ein großer Knopf zum Starten in der Warteschlange und klare Hinweise, wenn eine Liste leer ist oder nicht lädt.
+- **Druckdateien hochladen:** Die Datei steht sofort in der Warteschlange und zeigt, wie weit sie ist. Du kannst abbrechen und es nach einem Fehler noch mal versuchen.
+- **Uhrzeit für einen Druck:** Tag und Uhrzeit wählst du an Rädern wie am Handy, das Ende steht gleich darunter.
+- **Druckdateien mit mehreren Platten:** Beim Hinzufügen zur Warteschlange wählst du die Platten nach ihrem Bild, anfangs alle; jede wird ein eigener Eintrag. Auch eine Datei, die Bambu Studio an den virtuellen Drucker sendet, bringt alle Platten mit (bisher nur die erste).
+- **Druckwarteschlange:** Jeder Eintrag ist eine ruhige Karte: was als Nächstes passiert in einer Zeile, Hinweise mit ihrem Knopf darunter, alles andere hinter „…“.
+- **Farbe oder Rolle auswählen** für einen AMS-Platz oder ein unbekanntes Tag: eine Liste mit den Farben und einer Suche statt eines langen Auswahlfelds.
+- **Fenster zum Ausfüllen** (Bestellungen, Pakete, Teile, Lieferanten, andere Marken, Drucker, Pixeluhr, Sicherung, Kennwort) sind eine ruhige Karte mit Zeilen: links der Name, rechts der Wert. Der Titel bleibt beim Scrollen oben. Etikettenseite und Inventur-Abgleich ziehen mit, die Etikettenseite auch im dunklen Design. Preise unter Einkauf › Einstellungen gelten, sobald du das Feld verlässt.
+- **Die Suche** zeigt zuerst deine Rollen, danach die Farben, die du nicht hast. Ein Tipp öffnet die Farbe.
+- **Die Glocke** ordnet nach Heute, Gestern und Früher. Was am selben Tag mehrmals kam, steht nur einmal da.
+- **Texte in allen Sprachen** durchgesehen: ein Wort je Sache, klarere Sätze, besonders auf Spanisch, Französisch und Niederländisch.
+- **Mit der Tastatur:** Pfeiltasten gehen durchs Lager, Tab bleibt im offenen Fenster, und nach dem Schließen bist du wieder an derselben Stelle.
+- **Besser lesbar und bedienbar:** mehr Kontrast bei Texten und Knöpfen, größere Flächen für den Finger und Ansagen für Bildschirmleser. „Kontrast erhöhen“ am Gerät wirkt auch hier, „Transparenz reduzieren“ in Chrome und Edge. Mit hohem Kontrast unter Windows bleiben die Farben deiner Rollen sichtbar.
+- **Einrichtungsassistent:** Schritt für Schritt, zuerst Lager und Drucker. Nach einem Neuladen geht es dort weiter, wo du warst. Ein leeres Lager sagt dir, wie du anfängst.
+- **Optionen am Handy** zeigen alle sechs Bereiche auf einen Blick, Einkauf, Farben und Statistik passen in jede Breite. „Heute“ zeigt am Handy die zwei wichtigsten Hinweise, den Rest mit einem Tipp.
+- **Optionen neu sortiert:** Etiketten haben einen eigenen Platz, alle Warnungen zum Filament stehen zusammen, und unter „Töne“ geht es nur noch um Töne. Die Suche findet auch andere Wörter für dasselbe, zum Beispiel „Dunkelmodus“ oder „Lautstärke“.
+- **Einheitliche Symbole:** Dasselbe hat überall dasselbe Symbol, alle sind gleich gezeichnet. Wiegen, leere Rolle, Sicherung und Fernzugriff haben klarere.
+- **Feuchte-Grenze des AMS:** Das Feld erklärt sich selbst. Leer heißt, das geladene Material entscheidet.
+- **Vier Drucker und mehr:** Zugeklappte Druckerkarten sind jetzt kompakt: Fortschritt, Restzeit und alle Rollen auf wenigen Zeilen. So passen alle auf den Bildschirm.
+- **Erweiterte Steuerung neu erklärt:** was du ohne Cloud gewinnst und was sich ändert, auf einen Blick, im Assistenten, in den Optionen und einmal nach dem Update.
+- **Ein ausgeschalteter Drucker** ist jetzt „Nicht erreichbar“ statt eines Fehlers, mit der Zeit, wann er zuletzt gesehen wurde. Unter Optionen › Geräte und Verbindungen stehen bei ihm zwei Tipps, was du prüfen kannst, und ein Knopf „Erneut verbinden“.
+- **Nach einem Update** laden offene Seiten auf anderen Geräten die neue Version von selbst, sobald dort niemand mittendrin ist.
+
+### Behoben
+- **Sicherheit:** Ohne App-Kennwort konnte eine fremde Webseite im selben Browser einzelne Aktionen auslösen, etwa eine Rolle auf leer setzen. Eine präparierte fremde Sicherung kann beim Zurückspielen weder das App-Kennwort entfernen noch Code in die Seiten bringen, und präparierte 3MF-Dateien, PDF-Belege, Meldungen oder Videos legen PixxelSpool nicht mehr lahm. Das Token für Home Assistant geht nur noch an die eingetragene Adresse.
+- **Sicherung per FTPS:** PixxelSpool merkt sich den Server. Antwortet ein anderer, bekommt er weder Kennwort noch Sicherung, und du wirst gefragt.
+- **Anmeldung:** Erst über https und dann über http angemeldet, führte das richtige Kennwort zurück zur Anmeldung. Sperren nach falschen Kennwörtern dauern jetzt so lange wie angegeben, auch wenn inzwischen die Uhr gestellt wird. Die Anmeldeseite zeigt jetzt auch für Docker, wie du ein vergessenes Kennwort zurücksetzt.
+- **Steuerung des Druckers:** Hängt die Verbindung beim Start, läuft ein Druck nicht mehr doppelt. Wechselst du Rolle oder Düse, während die Datei noch unterwegs ist, startet er nicht mit dem Falschen. Schalter zeigen sofort, was gilt, und eine lange offene Rückfrage trifft nie einen späteren Druck.
+- **Druckwarteschlange:** Mehrere Exemplare gehen sofort auch an den zweiten freien Drucker, mit einem Tipp. Ein Druck, der schon beim Vorbereiten endet, wartet wieder.
+- **Warteschlange:** Scheitert ein Druck vor der ersten Schicht, kommt seine Kopie sicher zurück. Beginnt oder endet ein Druck, zeigt die Seite das in Sekunden.
+- **Nach einem Druck** zeigen „Heute“ und die Reste sofort, was verbucht wurde, auch auf anderen offenen Seiten.
+- **Ein Druck, der endet, während PixxelSpool neu startet** (etwa bei einem Update), wird danach gebucht, bis zu einem Tag später.
+- **Endet ein Druck, während der Drucker nicht erreichbar ist,** steht er mit der Zeit im Verlauf, zu der er fertig war.
+- **Verbindung weg zwischen zwei Drucken:** Endet ein Druck und beginnt der nächste, während der Drucker nicht erreichbar ist, wird der neue jetzt mit seinen eigenen Plätzen, Mengen und seiner eigenen Dauer gebucht.
+- **Ende eines Drucks nicht gesehen:** War der Drucker länger nicht erreichbar und der nächste Druck läuft schon, sagt die Glocke jetzt, dass der alte nicht verbucht ist. Ein Tipp öffnet seine Rolle.
+- **Drucker lange nicht erreichbar:** Ein alter Druck wird danach nicht mehr mit einem veralteten Stand als abgebrochen gebucht.
+- **Ein Druck um Mitternacht** wird nicht mehr in seltenen Fällen doppelt gebucht.
+- **Ein abgebrochener Druck** zählt, was gedruckt wurde, auch wenn der Drucker danach 0 % meldet.
+- **Falsche Rolle beim Nachlegen geraten:** Liest das AMS den Chip erst nach dem Druck, wandert die Menge jetzt zur richtigen Rolle.
+- **Neue Rolle erst nach dem Druck aufgenommen:** Was schon von ihr gedruckt wurde, geht jetzt an sie, damit stimmen auch die Kosten. Eine Bambu-Rolle erkennt PixxelSpool dabei bis zu 30 Tage zurück an ihrem Tag.
+- **Rolle entnommen, ohne dass PixxelSpool es sah:** Ihre Drucke bleiben auf ihr gebucht.
+- **Gewogen, während der Drucker nicht erreichbar war:** Der fertige Druck wird nicht mehr teilweise doppelt abgezogen.
+- **Rolle während des Drucks gelöscht:** Der Druck wird nicht mehr auf die nächste neue Rolle gebucht.
+- **Rolle während des Drucks gewechselt und als leer markiert:** Holst du sie zurück, fehlt ihr, was der Druck von ihr genommen hat. Bisher war sie wieder so voll wie vorher.
+- **Dieselbe Datei noch einmal gestartet,** diesmal aus einem anderen Platz: Der Druck wird auf die Rolle gebucht, die wirklich gedruckt hat.
+- **Dieselbe Datei auf zwei Druckern im selben Moment gestartet:** Beide Drucke werden gebucht, bisher fehlte einer.
+- **A1 gleich nach dem Start nicht erreichbar:** Der Druck geht trotzdem von der richtigen Rolle ab.
+- **A1 mitten im Druck ausgeschaltet:** Druckt er danach weiter, geht der Druck trotzdem von der richtigen Rolle ab. Bisher galt er als neuer Druck, und sein Filament konnte von einer anderen Rolle abgehen. Auch dein Name für den Druck, sein Projekt und sein Bild bleiben.
+- **Datei mit mehreren Platten:** Startet PixxelSpool mitten im Druck neu, zählt weiter die Platte, die gedruckt wird.
+- **Datei mit gleichem Namen auf dem Drucker:** Gebucht wird die Datei, die PixxelSpool geschickt hat, auch nach einem Neustart mitten im Druck. Bisher konnte es eine ältere sein, mit falschen Mengen und falschem Bild.
+- **H2 mit zwei externen Rollen:** Was von der linken gedruckt wird, geht jetzt von ihrer Rolle ab.
+- **Externe Rolle:** Der Druck geht auch dann von ihr ab, wenn der Drucker ihren Halter anders nummeriert.
+- **Kleine Mengen** gehen jetzt von der Rolle ab. Bisher verschwanden wenige Zehntel Gramm je Druck beim Runden.
+- **Gewogene Mengen** eines Fehldrucks gehen genau so von der Rolle ab, wie du sie einträgst.
+- **Strom eines Drucks** und die Frage nach den Resten fehlen nicht mehr, wenn die Datenbank am Ende eines Drucks kurz gesperrt ist.
+- **Drucker eingeschaltet:** Bis sich alle AMS gemeldet haben, behalten die Rollen ihren Platz. Von Hand zugeordnete konnten ihn dabei verlieren, dann ging der nächste Druck von keiner Rolle ab. Dasselbe konnte passieren, wenn PixxelSpool neu startet.
+- **Drucker mit zwei Düsen:** Warteschlange und Taster nehmen nur noch ein AMS an der Düse, für die die Datei gemacht ist. Auch das Startfenster wählt so, bei externen Rollen genauso, und fragt nach, wenn du die andere Seite nimmst. Geht eine Rolle zu Ende, zählt der Rest auf die, die an derselben Düse weiterdruckt. Als druckend steht nur noch die Rolle der Düse, die gerade arbeitet, auch in Home Assistant und auf der Uhr.
+- **Düse und Filament passen nicht zusammen:** Die Warnung bei Edelstahl- und 0,2-mm-Düsen erscheint jetzt auch wirklich.
+- **Ein abgestecktes AMS** verschwindet nach zwei Minuten, und ein neuer Drucker am selben Eintrag zeigt nicht mehr, was im alten geladen war.
+- **Modell des Druckers:** Die Seriennummer entscheidet, ein H2C heißt nicht mehr „H2C H2D“.
+- **Befehle, die der Drucker ablehnt,** zeigen seinen eigenen Grund, und eine Kalibrierung, die nicht startet, sagt das.
+- **Das Fenster „Steuerung“** folgt dem Drucker, solange es offen ist: Temperaturen laufen mit, und bei einer Kalibrierung oder einem Druck verschwinden Achsen und Extruder sofort. Eine laufende Kalibrierung steht darin, mit der Zeit, die sie höchstens noch braucht.
+- **Objekte überspringen** geht auch am A1.
+- **Schneid- und Lasermodul (H2-Serie):** Das Anbringen des Moduls zählt nicht mehr als fertiger Druck, und die Rückfragen beim Schneiden kommen nicht mehr als Fehler. Gemeldet wird, was einen Druck oder das Filament betrifft, und Feuer. Mit aufgesetztem Modul lässt sich kein Druck mehr starten, auch nicht aus dem Startfenster.
+- **Temperaturen von Hand** gehen nur noch so hoch, wie es das Modell deines Druckers erlaubt.
+- **A2L:** Hoch und runter, vor und zurück gehen in die richtige Richtung, und Lüfter, Kamera und AMS lite stimmen.
+- **Kamera:** Nach einem Ausfall oder Neustart kommt das Livebild von selbst zurück, und du siehst den Grund. Bisher konnte minutenlang ein altes Bild dastehen, als wäre es live.
+- **Zeitraffer:** Das Video eines Drucks, der gleich nach einem anderen begann, steht beim richtigen Druck. Löschst du die geholten Videos, bleiben die erhalten, die auf keinem Drucker mehr liegen, und „Erneut versuchen“ klappt, sobald die Aufnahme fertig ist.
+- **Drucke mit gleichem Namen** von der SD-Karte oder aus dem Netzwerk behalten jeweils ihr eigenes Bild.
+- **Druckermodelle, die PixxelSpool noch nicht kennt:** Die Temperaturen bleiben vorsichtig, hoch und runter fehlen, und eine Datei für ein anderes Modell startet dort nicht von selbst.
+- **Steckdose ausschalten** fragt auch direkt nach dem Start eines Drucks nach.
+- **Falscher Zugangscode:** Beim Einrichten eines Druckers steht jetzt genau das da.
+- **Einrichtung am Handy:** Das Feld, in das du tippst, steht über der Tastatur, und das Ergebnis von „Verbindung prüfen und speichern“ ist gleich zu sehen. Der QR-Code für das Handy öffnet dein Lager statt der Einrichtung.
+- **Taster am Drucker** gehen wieder, nachdem Home Assistant ohne Vorwarnung ausgefallen war, etwa nach einem Stromausfall.
+- **Home Assistant:** Ein Schalter oder Sensor, dessen Name nur eine Zahl ist, legt Klima, Steckdosen und Zähler nicht mehr lahm.
+- **Virtueller Drucker:** Eine beschädigt angekommene Datei kommt nicht mehr in die Warteschlange.
+- **Zwei Geräte gleichzeitig:** Was du auf dem einen änderst, überschreibt nicht mehr, was auf dem anderen gespeichert wurde: beim Tauschen und Aufräumen, bei Lagern, Bestellungen, Einkäufen, Reklamationen, Lieferanten, eigenen Marken, Tags, Ersatzteilen, Verbrauch, Sensoren und Steckdosen.
+- **Offene Seiten bleiben aktuell:** Die Farbkarte zählt Bestand und Fehlmenge neu, und von Hand eingetragene Mengen, gelöschte Drucke, Trocknen und Preis einer Rolle erscheinen sofort auf allen Geräten. Der Einkauf zeigt Bestellungen von anderen Geräten sofort.
+- **Rollen von Hand verschieben:** Wird eine Rolle inzwischen auf einem anderen Gerät bewegt, entfällt der geplante Tausch mit ihr, und PixxelSpool sagt es. Bisher konnte die andere Rolle in der Reserve landen. Eine Rolle, die dort als leer markiert wurde, bleibt leer.
+- **Aufräumen:** Eine Spule, die schon in der Reserve liegt, hält „Ausgeräumt“ nicht mehr für alle anderen auf.
+- **Lager und Spoolman:** Werden Plätze umbenannt, während eine Rolle im AMS ist, landet sie danach nicht mehr im falschen Lager. Aufräumen kommt mit einer Farbe in zwei Lagern zurecht, und kaputte Antworten von Spoolman enden nicht mehr in einem Fehler. Beim Import aus Spoolman bleibt der Rest einer Rolle auf das Gramm genau.
+- **PixxelScale:** Nach dem Löschen von Rollen oder dem Zurücksetzen des Lagers landet ihr Gewicht nicht mehr auf einer fremden neuen Rolle.
+- **Gelöschte Rollen:** Ihre Meldungen gehen mit, eine neue Rolle mit derselben Nummer meldet sich wieder, wenn sie fast leer ist. Nach einem erneuten Import aus Spoolman öffnet ein Aufkleber die richtige Rolle.
+- **Neue Farben** übernehmen keine Gramm mehr von einer gelöschten.
+- **Gelöschte Rollen im Druckverlauf:** Änderst du die Mengen eines Drucks, bleiben Farbe und Kosten der gelöschten Rolle stehen, und die Suche findet sie weiter.
+- **Mengen eines Drucks:** Ein Vertipper wie „-5“ löscht nicht mehr alle Mengen, PixxelSpool sagt es.
+- **Druckdateien:** Lange Namen und solche mit Zeichen wie ? oder : lassen sich senden. Projekte ohne Druckdaten gelten nicht mehr als druckbar, und die Suche findet auch Dateinamen mit Umlauten von einem Mac.
+- **Feuchte-Grenze für PCTG** im AMS ist jetzt 30 % wie bei PETG.
+- **Feuchtigkeit bei mehreren Druckern:** Haben zwei Drucker ein „AMS 1“, zeigt „Heute“ beide Warnungen und nennt den Drucker dazu. Bisher fehlte die zweite.
+- **Feuchtigkeit im AMS** bleibt auch aktuell, wenn der Drucker nichts tut.
+- **Reichweite des Bestands** stimmt auch in den ersten drei Monaten.
+- **Etiketten:** Wer das Ziel des QR-Codes umstellt, während die Codes laden, bekommt nicht mehr die Codes anderer Rollen. Ein langer Farbname macht die Schrift nicht mehr auf allen Etiketten winzig. Das PDF vieler Etiketten braucht viel weniger Speicher.
+- **Kosten und Preise:** Belege mit Nettopreisen stimmen auf den Cent, ein früh abgebrochener Druck hat wieder Kosten, und nach einer geschenkten Rolle wird nicht mehr 0 als Preis vorgeschlagen. Trägst du den Preis einer Rolle später ein, änderst oder löschst du ihn, stimmen die Kosten ihrer Drucke sofort überall.
+- **Bestellungen nach der Lieferung berichtigen:** Kam eine andere Farbe als bestellt, oder mehr davon, zählen die Rollen, die schon da sind, jetzt zur Bestellung und bekommen ihren Preis. Bisher blieben sie für immer unterwegs. Nimmst du beim Auspacken eine Farbe heraus, gilt sie nicht mehr als erkannt, und eine gelöschte eigene Farbe behält in der Bestellung Namen und Preis.
+- **Aufräumen ohne Reserve** klappt auch, wenn eine Farbe doppelt in einem Lager liegt.
+- **Abgemeldet, während ein Fenster offen ist:** Die Kennwortseite liegt jetzt davor und nicht mehr dahinter.
+- **Etiketten:** Kommen die QR-Codes nicht, sagt PixxelSpool es und druckt nicht ohne sie.
+- **Mengen eines Drucks von Hand:** „12,5“ gilt jetzt in jedem Browser als zwölfeinhalb. War der Browser nicht in der Sprache von PixxelSpool, konnten daraus 125 g werden.
+- **PixxelSpool nicht erreichbar:** Sicherungen, Importe, Rechnungen und Belege sagen das in deiner Sprache.
+- **Dieselbe Farbe zweimal in einer Bestellung** (als Spule und als Refill, oder eine davon gratis): Die Einkaufsliste wartet jetzt auf alle Rollen.
+- **Bestellung mit derselben Farbe als Spule und als Refill:** Nach dem Bearbeiten stimmen die Preise der Rollen wieder mit dem überein, was du bezahlt hast.
+- **Neustart von PixxelSpool gleich nach dem Start eines Drucks:** Es geht kein zweiter Start an den Drucker, und beginnt er nicht, wartet die Kopie in fast allen Fällen wieder in der Warteschlange.
+- **A1:** Ein Druck, den du kurz nach einem anderen am Bildschirm startest, geht nicht mehr von dessen Rolle ab.
+- **Scans verwerfen** nach einer vollständigen Lieferung: Die Rollen sind wieder unterwegs und bekommen beim nächsten Scannen ihren Preis und ihre Bestellung.
+- **Bestellungen über zehn Millionen** (Rupiah, Dong, Won) behalten ihre Summe.
+- **Strompreis mit drei Nachkommastellen** (etwa 2,345) wird richtig übernommen.
+- **Einkaufsliste:** Beim Teilen zählt mit, was bis zum Mindestbestand fehlt.
+- **Andere Sprachen und Einheiten:** Meldungen, Push, Bestellungen und ihr Export nennen Farben und AMS-Plätze in der gewählten Sprache. Preise in Won, Yen, Forint, Złoty oder Kronen werden angenommen. Mit Unzen wird aus 1000 g nicht mehr 1001 g, und Drucknamen bleiben, wie sie sind.
+- **Nachts bleibt das Handy still:** Luftfeuchte im Lager, „Trocknen empfohlen“, ein Update und eine fehlgeschlagene Sicherung melden sich morgens ab 8 Uhr statt um Mitternacht.
+- **Meldungen:** Ein Druck, den du abbrichst, kommt nicht mehr als Druckerfehler. Ein Fehler, der nach mehr als 12 Stunden wiederkommt, wird noch einmal gemeldet. Ein Tipp auf eine Push-Nachricht öffnet auch bei Akku, Budget, Sicherung und Update die richtige Stelle. Hält ein Druck an derselben Stelle noch einmal an, sagt PixxelSpool es wieder, ebenso eine Pause, die während eines Neustarts begann. Bei mehreren Druckern öffnet ein Tipp den richtigen, auch wenn PixxelSpool zu war und die Verbindung langsam ist, und Gelesenes ist auf allen offenen Geräten gelesen.
+- **„Rolle leer“ als Nachricht** öffnet bei mehreren Druckern immer die richtige Rolle.
+- **Push:** Der Schalter „Auf diesem Gerät“ ist aus, wenn PixxelSpool das Gerät nicht mehr kennt.
+- **Home Assistant** bekommt bei einer Kalibrierung kein „Druck fertig“ mehr.
+- **Home Assistant länger nicht erreichbar:** Alte Messwerte zählen nach 10 Minuten nicht mehr, und Erinnerungen kommen nicht verspätet, wenn die Rolle schon zurück ist.
+- **Sicherungen** werden ganz wiederhergestellt oder gar nicht. Scheitert die nächtliche, steht das in der Glocke, und die im Netzwerk läuft trotzdem. Zwei Geräte können nicht mehr gleichzeitig eine zurückspielen.
+- **Sicherung eingespielt, während gedruckt wird:** Der Druck wird jetzt auf den Rollen aus der Sicherung gebucht, und kein alter noch einmal.
+- **Sicherungen im Netzwerk:** Nutzen zwei PixxelSpool denselben Ordner, löscht jedes nur noch seine eigenen alten Sicherungen.
+- **Auf einem neuen Gerät:** Auch eine Sicherung ohne Zugangsdaten weiß jetzt, welche Rollen und Drucke zu welchem Drucker gehören.
+- **Wenn PixxelSpool nicht speichern kann:** Ist der Speicher voll oder der Ordner schreibgeschützt, sagt es das klar, statt halbe Dateien zu hinterlassen, auch beim Zurückgehen nach einem Update. Fehlt vor einem Update der Platz für die Sicherung, steht es in der Glocke. Eine beschädigte Datenbank, etwa durch eine sterbende Speicherkarte, ersetzt deine guten Sicherungen nicht mehr, auch nicht im Netzwerk. PixxelSpool sagt Bescheid, und solange es läuft, spielst du in den Optionen eine gute ein. Eine beschädigte Datenbank lässt sich nicht mehr herunterladen, als wäre sie eine gute Sicherung. Startet PixxelSpool ihretwegen nicht mehr, steht der Weg in der README. Die nächtliche Sicherung läuft auch auf Laptops, die nur ein paar Stunden am Tag wach sind, jeden Tag.
+- **Updates auf dem Raspberry Pi:** Fällt beim Austausch der Programmdateien der Strom aus, bleiben nicht mehr zwei Versionen gemischt zurück, der nächste Start holt die frühere zurück (ab Updates von 1.5 aus). Ohne Internet beim Start wird nach einer halben Stunde neu nach Updates gesucht, und die Glocke sagt es, wenn ein Sicherheitsupdate sich nicht von selbst installieren ließ.
+- **Updates:** Zwei Geräte können nicht mehr gleichzeitig eines starten. Sicherheitsupdates, die von selbst erscheinen, gibt es jetzt auch als Docker-Image.
+- **Stromausfall beim ersten Start nach einem Update:** Die Standardpreise bleiben nicht mehr auf dem alten Stand. Nach dem Einspielen einer älteren Sicherung stimmen sie sofort.
+- **Wenn PixxelSpool wochenlang läuft:** Eine Seite, die im Hintergrund offen bleibt, braucht keinen Arbeitsspeicher mehr auf dem Server. Ein volles Druckarchiv hält neue Drucke nicht mehr auf, ältere Drucke behalten ihr Bild, und nach einem Update verschwinden alte Kopien des Programms.
+- **Kaputte Zahlen** in einer Druckdatei oder von einem Sensor verhindern nicht mehr, dass Druckarchiv oder Seite laden.
+- **Druckarchiv verkleinern:** Antwortet der Server nicht, wird nichts gelöscht.
+- **Doppelt getippt:** Ein schneller zweiter Tipp speichert, bucht oder druckt nichts mehr zweimal, auch wenn der Server langsam ist. Er beantwortet auch keine Rückfrage, die gerade erst aufgegangen ist.
+- **Eingabetaste in Fenstern:** Steht die Auswahl auf „Abbrechen“ oder einem anderen Knopf, macht die Eingabetaste jetzt genau das. Bisher bestätigte sie in Fenstern mit Eingabefeld immer, auch beim Zurücksetzen. Wer sie etwas zu lang hält, bestätigt damit nicht mehr gleich die nächste Rückfrage.
+- **Einstellungen:** Zwei schnell nacheinander gewählte Fühler, Hinweise oder Töne bleiben beide erhalten, ein Schalter springt zurück, wenn seine Änderung abgelehnt wurde, und eine zuerst abgelehnte Netzwerksicherung ist nach der Berichtigung auch an.
+- **Fenster auf Handy und Computer:** Text über den Rand hinaus markieren schließt das Fenster nicht mehr, und ein vergrößertes lässt sich mit einem Finger bewegen. Bei offener Tastatur endet die Liste der Suche darüber.
+- **„•••“-Menüs** werden nicht mehr vom Fenster abgeschnitten, in dem sie aufgehen, und Escape schließt erst das Menü, dann das Fenster.
+- **iPhone:** Beim Antippen der Suche springt die Seite nicht mehr, und Suchtreffer in Fenstern stehen über der Tastatur. Als App auf dem Home-Bildschirm ist der Kopf im Dunkeln wieder scharf, und die Leiste unten bleibt an ihrer Stelle. Die Anleitung dafür passt zu neueren iPhones.
+- **iPhone Duo:** Wurde es mit offenem Menü aufgeklappt, ließ sich die Seite nicht mehr wischen.
+- **Tastatur in der Home-Assistant-App:** Sie verdeckt die Knöpfe eines Fensters nicht mehr.
+- **Töne beim Öffnen:** Am iPhone war beim ersten Tippen manchmal ein Ton zu hören.
+- **Ältere iPads und iPhones (Safari vor 16.4):** Eine Stelle, an der die Seite dort nicht laden konnte, ist behoben.
+- **Viele offene Tabs:** Der siebte blieb weiß. Jetzt halten nur die sichtbaren eine Verbindung.
+- **Langsamer Server:** Der Startbildschirm bleibt, bis die Rollen da sind, und Seiten zeigen beim ersten Laden ruhige Flächen statt nichts.
+- **Schneller, auch von unterwegs:** Beim ersten Laden geht nur noch rund ein Drittel der Daten über die Leitung. Mit 1.000 Rollen läuft die Seite auf dem Handy deutlich flüssiger, und das Umräumen ist sofort berechnet.
+- **Schneller bei vielen Rollen:** 200 auf einmal löschen dauert einen Moment statt zehn Sekunden, und Home Assistant bekommt seine Daten um ein Mehrfaches schneller.
+- **Startet PixxelSpool nicht,** steht der Grund jetzt auch in der Konsole, also in `docker logs` und auf dem Raspberry Pi in `journalctl`. Die Windows- und Mac-App sagt, wenn ein anderes Programm ihren Port belegt, statt dessen Seite zu öffnen, und die Installation auf dem Pi nennt den Grund, wenn ein Schritt nicht klappt.
+- **Protokoll:** Ein ausgeschalteter Drucker steht einmal darin statt alle 15 Sekunden.
+- **Modelle finden:** Die Erklärung zu Printables war überholt.
+
+## [1.4.1-beta.3] – 2026-12-21
+
+### Behoben
+- **Push über Home Assistant:** Das Kamerabild wird auf dem iPhone angezeigt.
+
+## [1.4.1-beta.2] – 2026-12-21
+
+### Behoben
+- Kleinere Fehlerbehebungen.
+
+## [1.4.1-beta.1] – 2026-12-21
+
+**Das ist die Beta von 1.4.1: mehr Kontrolle über deinen Drucker, eine Pixeluhr und neue Filme.** Neu sind **Druckoptionen und Kalibrierung**, **Objekte überspringen**
+während des Drucks, **Druckaufnahmen**, eine **Pixeluhr mit AWTRIX NG** und ein Fenster, wenn die **PixxelScale** eine Rolle gewogen hat. Die Filme im
+Assistenten und zum Lager sind komplett neu. Rollen, Lager und Einstellungen bleiben.
+
+### Neu
+- **Pixeluhr mit AWTRIX NG** (TC001 und TC002): Sie zeigt gescannte Rollen mit ihrem Platz, das Gewicht auf der PixxelScale, fertige Drucke, Hinweise, den Druckfortschritt und das Raumklima, zwischen ihren eigenen Apps. AWTRIX NG und alle ihre Apps bleiben auf der Uhr. PixxelSpool findet sie in deinem Netzwerk, wie die Leser und die Waage. Im Fenster „NFC-Leser“ fügst du sie hinzu und wählst, was sie zeigt, wie lange und ob mit Ton. AWTRIX NG ist ein eigenes Projekt von Blueforcer. Inspiriert von der TC002 von flotomation.
+- **Druckoptionen und Kalibrierung:** Im Fenster „Steuerung“ findest du jetzt die KI-Erkennungen mit ihrer Empfindlichkeit, die Prüfung der Druckplatte, Töne und die Erkennung von Verhedderung und Klumpen, je nachdem, was dein Drucker kann. Auch eine Kalibrierung startest du dort.
+- **Objekte überspringen**, während ein Druck läuft: Tipp sie im Bild der Druckplatte an oder wähle sie in der Liste, der Rest läuft weiter. Der Druck braucht mindestens zwei Objekte.
+- **Druckaufnahmen** der X1- und H2-Serie stehen neben den Zeitraffern unter Aufträge › Drucke. Die Teile eines Drucks sind eine Karte, und ein fehlgeschlagener Druck öffnet seine Aufnahme. Ein- und ausschalten lässt sich die Aufnahme im Fenster „Steuerung“.
+- **Flussdynamik (K-Wert):** Wähle für jeden AMS-Slot eines der Profile im Drucker. Die Spule merkt es sich und bekommt es zurück, wenn sie wieder ins AMS kommt. Für Drucker mit einer Düse.
+- **Kamerabild in der Push-Mitteilung:** Mitteilungen zu einem Druck über Home Assistant zeigen, was die Kamera sieht, zum Beispiel wenn ein Druck pausiert oder fehlgeschlagen ist.
+- **Ein Sensor je Rolle** in Home Assistant mit dem Rest. Er ist zunächst aus, du schaltest ihn unter Optionen › Entitäten in Home Assistant ein. Dafür brauchst du die Integration ab Version 0.6.0.
+- **PixxelScale: ein Fenster nach dem Wiegen** mit Rest, Unterschied und „Rückgängig“. Ist eine Rolle deutlich schwerer als im Bestand, fragt PixxelSpool erst nach. Je Waage wählst du, ob das Gewicht automatisch übernommen wird, ob das Fenster aufgeht und ab wie viel Gramm es nachfragt.
+- **Modelle finden:** Ein kleines Menü auf der Seite Aufträge öffnet MakerWorld oder Printables und erklärt, wie ein Modell zu PixxelSpool kommt.
+- **Verwendete Software und Daten:** Optionen › Über zeigt jedes Projekt, auf dem PixxelSpool aufbaut, mit Zweck, Lizenz und Link. Auch die Lizenztexte stehen dort.
+
+### Geändert
+- **Neue Filme** im Assistenten und zum Lager: kürzer, mit der echten Oberfläche, dem Leser und der PixxelScale neo. Im hellen Design scheint draußen die Sonne, im dunklen der Mond.
+- **Das Fenster „NFC-Leser“** ist aufgeräumt: deine Geräte, Selbst bauen und der USB-Leser sind klar getrennt. Am Handy ist das Fenster eines einzelnen Lesers gut lesbar.
+- **Die finale Version der PixxelScale neo** gibt es bei [MakerWorld](https://makerworld.com/en/models/3860877). Auf der Bauseite stehen mehr Tipps zu Kabeln, Deckel und Klammern.
+- **PixxelScale an einem Druckerhalter:** Solange das Filament geladen ist, zieht der Drucker an der Rolle (bis 25 g). Das Gewicht der Waage zählt dann nicht. Eine Minute nach dem Entladen übernimmt der Bestand es wieder.
+- **Waage einrichten:** klarere Texte, und du siehst, wenn sich das Gewicht noch beruhigt.
+- **Meldungen deiner Drucker** sind ruhigere Karten, ein kleines × blendet sie aus.
+- **Virtueller Drucker:** ein kurzer Hinweis zum Einrichten statt einer Warnung.
+- **Weniger Pakete:** PixxelSpool braucht zehn Pakete anderer weniger. Passkeys brauchen jetzt Python 3.11 oder neuer (Raspberry Pi OS Bookworm); die Home-Assistant-App, Docker, Windows und Mac bringen es mit.
+
+### Behoben
+- **Zeitraffer mit 4×** laufen in Safari und auf dem iPhone flüssig.
+- **Push-Mitteilungen in Home Assistant:** Ein Tipp öffnet, worum es geht, zum Beispiel die Warteschlange oder die Rolle, nicht mehr nur die Startseite.
+- **Nach einem abgebrochenen Druck** zeigt die Druckerkarte keinen Fehler mehr. Echte Fehler bleiben stehen.
+- **Filament von Hand laden** (externe Spule): Aufforderungen des Druckers, etwa nachzusehen, ob Filament aus der Düse kommt, sind keine Fehler mehr. Es gibt nur noch einen Eintrag in der Glocke, der von selbst verschwindet, und eine Push-Mitteilung nur, wenn ein Druck darauf wartet.
+- **Druck starten:** Ist am Drucker noch eine Meldung offen, sagt PixxelSpool das, statt nur „abgelehnt“ zu melden.
+- **Die PixxelScale** piept beim Drucken nicht mehr bei jeder Umdrehung der Rolle.
+- **NFC-Leser und PixxelScale** versuchen bis zu dreimal, einen Tag zu erkennen. Dafür brauchst du die neue Firmware: Leser 0.5.6, PixxelScale neo 0.9.3.
+- **Home Assistant:** Mit dem Schlüssel der Integration lässt sich ein Druck nur noch anhalten, fortsetzen und abbrechen und seine Geschwindigkeit ändern, andere Befehle an den Drucker gehen damit nicht mehr.
+- **App-Kennwort:** Die Liste der NFC-Leser und Waagen (Namen und Adressen) ließ sich ohne Anmeldung abrufen. Das ging nur mit einer besonderen Anfrage aus dem Heimnetz, ändern ließ sich dabei nichts.
+
 ## [1.4.0-beta.1] – 2026-12-20
 
 **Das ist die Beta von 1.4, unser bisher größtes Update, mit Sicherheitsupdate.** Neu sind die **PixxelScale neo**, die

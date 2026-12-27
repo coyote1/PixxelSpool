@@ -1,0 +1,170 @@
+/* Running orders, parcels, color list */
+/* running orders: one calm card per order, its colors as small tiles */
+.ordbox { margin-top: 12px; padding: 14px 16px; border-radius: 18px; background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.ordtop { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.ordtop h4.fold { flex: 1 1 230px; min-width: 0; display: flex; align-items: center; gap: 10px; margin: 0; }
+.ordtop h4.fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 8px; }
+.ordtop .otitle { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ordtop .otitle > span:first-child { font-size: 16px; font-weight: 650; color: var(--ink); }
+.ordtop .otitle .sub { font-size: 13px; font-weight: 400; }
+.ordacts { flex: none; display: flex; align-items: center; gap: 8px; }
+.ordbox .chev { margin: 0; transform: none; transition: transform .2s; }
+.ordbox.open > .ordtop .chev { transform: rotate(90deg); }
+.ordbox:not(.open) > .foldbody, .ordbox.open > .ordpeek { display: none; }
+.ordstat { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+.ordprog { display: flex; gap: 3px; height: 6px; }
+.ordprog i { flex: 1 1 0; min-width: 6px; border-radius: 3px; background: color-mix(in srgb, var(--ink) 16%, transparent); }
+.ordprog .way { background: var(--accent); } .ordprog .ok { background: var(--good); }
+.ordleg { display: flex; flex-wrap: wrap; gap: 2px 16px; font-size: 13px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.ordleg span { display: inline-flex; align-items: center; gap: 6px; }
+.ordleg span::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: color-mix(in srgb, var(--ink) 25%, transparent); }
+.ordleg .way { color: var(--ink); } .ordleg .way::before { background: var(--accent); } .ordleg .ok::before { background: var(--good); }
+.ordpeek { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 10px; }
+.ordpeek .swatch { width: 20px; height: 20px; } .ordpeek .sub { font-size: 13px; margin: 0; }
+.ordpk { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 18px 0 8px; min-height: 34px; }
+.ordpk > .icon { flex: none; width: 20px; height: 20px; color: var(--quiet); } .ordpk.way > .icon { color: var(--accent-ink); } .ordpk.ok > .icon { color: var(--good); }
+.ordpk > .grow { flex: 1 1 13em; min-width: 0; line-height: 1.35; }
+.ordpa { flex: none; display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.ordpk b { font-size: 14px; font-weight: 650; } .ordpk .sub { font-size: 13px; } .ordpk .track { word-break: break-all; }
+.ordpk .pedit { width: 32px; height: 32px; min-height: 0; padding: 0; display: grid; place-items: center; flex: none; border-radius: 50%; }
+.ordpk .pedit svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+.otiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px; }
+.otiles li { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 8px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.otiles li > :is(.swatch, .gico) { flex: none; }
+.otn { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
+.otn b { font-size: 14px; font-weight: 600; overflow-wrap: break-word; -webkit-hyphens: auto; hyphens: auto; }
+.otn small { font-size: 12px; color: var(--quiet); font-variant-numeric: tabular-nums; }
+.otn .orf { color: var(--accent-ink); font-weight: 600; white-space: nowrap; }
+.oqn { flex: none; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.otiles li.arrived > :is(.swatch, .otn, .oqn) { opacity: .55; }
+.otiles .arrok { flex: none; color: var(--good); font-weight: 700; }
+.otiles .arrat { flex: none; padding: 3px 9px; min-height: 28px; font-size: 12px; color: var(--good); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ordnote { margin: 12px 2px 0; font-size: 12.5px; }
+@media (max-width: 700px) {
+  .ordbox { padding: 14px 12px; }
+  .ordtop { flex-wrap: wrap; row-gap: 10px; } .ordtop h4.fold { flex-basis: 100%; }
+  .ordacts { width: 100%; order: 3; } .ordacts > button { flex: 1; min-height: 40px; }
+  .otiles { grid-template-columns: minmax(0, 1fr); }
+  .ordpk .sub { display: block; }
+}
+/* the parcel window: tiles to tick, carriers to tap */
+.dlg.orderdlg.ordnew.parceldlg { width: min(640px, 100%); }
+.parceldlg .prnday { display: flex; align-items: baseline; gap: 8px; margin: 18px 2px 8px; }
+.parceldlg h3 + .prnday { margin-top: 12px; } .parceldlg .prnday .linkbtn { margin-left: auto; }
+.parceldlg .otiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.ptiles li { gap: 8px; padding: 0 10px 0 0; min-height: 52px; border: 1.5px solid transparent; transition: background .15s, border-color .15s; }
+.ptiles li:has(input:checked) { border-color: color-mix(in srgb, var(--accent) 60%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); }
+.ptiles li:not(:has(input:checked)) :is(.swatch, .otn) { opacity: .55; }
+.parceldlg .ptiles .ordchk { flex: 1 1 0; align-self: stretch; gap: 10px; padding: 8px 0 8px 12px; min-width: 0; display: flex; align-items: center; margin: 0; cursor: pointer; }
+.ptiles .ordchk input { width: 18px; height: 18px; flex: none; margin: 0; } .ptiles .swatch { flex: none; }
+.parceldlg .pqty { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.parceldlg .pqty b { min-width: 2em; text-align: center; font-size: 14px; font-variant-numeric: tabular-nums; } .parceldlg .pqty small { color: var(--quiet); font-weight: 500; }
+@media (max-width: 560px) {
+  .parceldlg .otiles { grid-template-columns: minmax(0, 1fr); }
+  .parceldlg > .actions:has([data-pdel]) > [data-ox] { display: none; }      /* no room for three: the × closes too */
+}
+
+/* Colors: head with view (lines / color tone), search, counts at the filters; on phones the rest sits behind "Filter" */
+#catview { margin: 0 auto 0 4px; }
+#catalog .catsearch { display: flex; gap: 8px; align-items: center; }
+#catalog .catsearch input { flex: 1 1 auto; min-width: 0; }
+#catmorebtn { display: none; position: relative; flex: none; margin: 0; min-height: 36px; padding: 6px 14px; border-radius: 99px; }
+#catmorebtn.set::after { content: ""; position: absolute; top: 2px; right: 4px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+#catstate .on .ccnt { color: inherit; }
+#catstate .ccnt { margin-left: 5px; color: var(--quiet); font-weight: 500; font-variant-numeric: tabular-nums; }
+#catview { margin-right: 0; } #catalog .catsearch { margin-left: auto; }
+#catfoldall { display: grid; place-items: center; width: 34px; height: 34px; min-height: 0; margin: 0; padding: 0; border-radius: 50%; color: var(--muted); flex: none; }
+#catfoldall[hidden] { display: none; } #catfoldall .icon { width: 18px; height: 18px; margin: 0; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#catfoldall .un, #catfoldall.shut .icon { display: none; } #catfoldall.shut .un { display: block; }
+#catmenu { flex: none; } #catmenu > .morebtn { min-height: 34px; height: 34px; margin: 0; padding: 0 10px; }
+#catbtns .sub { text-wrap: balance; }
+@media (max-width: 600px) {
+  #catbtns { grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; margin-bottom: 8px; }
+  #catbtns .catbtn { min-height: 0; padding: 9px 12px; gap: 9px; border-radius: 18px; align-items: flex-start; }
+
+  #catbtns .catbtn .icon { width: 20px; height: 20px; }
+  #catbtns .catbtn b { font-size: 14px; line-height: 1.25; letter-spacing: -.1px; } #catbtns .catbtn .sub { font-size: 12px; line-height: 1.3; } #catbtns .catbtn .chev { display: none; }
+  #catalog .cathead { margin-bottom: 8px; } #catalog .cathead .cattop { gap: 8px 10px; margin-bottom: 8px; }
+  #catview { margin: 0 0 0 auto; }
+  #catalog .cathead .catsearch { flex: 1 1 100%; margin-left: 0; }
+  #catmorebtn { display: block; }
+  #catalog .cathead .seg-chips { margin-bottom: 0; }
+  #catalog .cathead:not(.more) .catmore { display: none; }
+  #catalog .cathead.more .seg-chips { margin-bottom: 10px; }
+  #catalog .catline { padding: 12px; margin: 8px 0; }
+  /* two tiles side by side: the name has the whole width, number and slot below it, then the state and what is left */
+  #catalog .colors { grid-template-columns: repeat(auto-fill, minmax(min(100%, 148px), 1fr)); }
+  #catalog .color { position: relative; padding: 8px; }
+  #catalog .color .catadd { position: absolute; right: 4px; bottom: 4px; width: 26px; height: 26px; } #catalog .color .catadd::after { inset: -10px -4px -4px -10px; } #catalog .color:not(.below):has(> .catadd) .cno { padding-right: 24px; }
+  #catalog .color.below:has(> .catadd) .meta { padding-right: 24px; }
+  #catalog .color .cbody { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 6px; align-items: baseline; }
+  #catalog .color .crow { display: contents; }
+  #catalog .color .cname { grid-column: 1 / -1; } #catalog .color .cslot { grid-row: 2; grid-column: 2; } #catalog .color .cno { grid-row: 2; grid-column: 1; overflow: hidden; text-overflow: ellipsis; }
+  #catalog .color .meta { grid-column: 1 / -1; margin: 0; justify-content: flex-start; } #catalog .color .meta:empty { display: none; }
+  #catalog .color .crest { flex: 1 1 30px; width: auto; margin: 3px 0 2px; }
+  #catalog .color .discmark { grid-column: 1 / -1; }
+  #catalog .color .cline + .soldicon { display: none; }
+}
+
+/* nothing there yet: a quiet picture, one sentence, one button (blankCard) */
+.blank { display: grid; justify-items: center; gap: 4px; padding: 34px 20px 32px; text-align: center; }
+.blank > .icon { width: 46px; height: 46px; margin: 0 0 8px; fill: none; stroke: var(--quiet); stroke-width: 1.3; opacity: .75; }
+.blank > b { font-size: 18px; font-weight: 650; line-height: 1.25; text-wrap: balance; }
+.blank > .sub { max-width: 34em; margin: 0; font-size: 14.5px; line-height: 1.45; text-wrap: balance; }
+.blankgo { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: 14px; }
+.blankgo button { min-height: 44px; margin: 0; padding: 8px 20px; border-radius: 99px; font-size: 15px; }
+#catlines > .blank { padding: 48px 20px; }
+#statsview:has(#stmoney:not([hidden]) > .tool:first-child > .blank, #stusage:not([hidden]) > .tool:first-child > .blank) .statbar { display: none; }      /* no period to choose while there is nothing */
+.ordhead[hidden] { display: none; }
+
+/* Shopping: numbers and what to do */
+#shopkpis.bare > .shopkpi { gap: 5px; } #shopkpis.bare > .shopkpi > b { display: none; }      /* nothing bought yet: no row of zeros */
+.ordlist .ordrow { transition: background .15s; } .ordlist .ordrow:active { transform: none; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+@media (max-width: 700px) {
+  /* what is on its way: number and note on one line */
+  #shopkpis:not(.bare) > :first-child:nth-last-child(3) { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 10px; align-items: baseline; }
+  #shopkpis:not(.bare) > :first-child:nth-last-child(3) > .sub:first-child { grid-column: 1 / -1; }
+  #shopkpis:not(.bare) > :first-child:nth-last-child(3) > small { text-align: right; }
+  #shopkpis.bare { grid-template-columns: repeat(3, minmax(0, 1fr)); } #shopkpis.bare > .shopkpi { grid-column: auto !important; padding: 11px 10px; }
+  #shopkpis.bare > .shopkpi > .sub:first-child { flex-direction: column; align-items: flex-start; gap: 5px; font-size: 12.5px; line-height: 1.25; color: var(--ink); } #shopkpis.bare > .shopkpi > small { font-size: 12px; line-height: 1.3; }
+  /* one clear action over the whole row (beside it help and settings), below it the others, two or three */
+  #shop .shopacts { display: flex; flex-wrap: wrap; gap: 8px; }
+  #shop .shopacts > * { flex: 1 1 28%; min-width: 0; }
+  #shop .shopacts > #shopNew { order: -2; flex: 1 1 calc(100% - 112px); justify-content: center; min-height: 48px; padding: 8px 12px; gap: 8px; border-radius: 99px; font-size: 15.5px; letter-spacing: -.1px; }
+  #shop .shopacts > .shopico { order: -1; flex: 0 0 48px; width: 48px; height: 48px; min-height: 0; padding: 0; display: grid; place-content: center; border-radius: 50%; } #shop .shopacts > .shopico .icon { width: 21px; height: 21px; }
+  #shop .shopacts > :is(#shopAdd, #invImport), #shop #shopScan > button { flex-direction: column; justify-content: center; gap: 4px; min-height: 52px; padding: 9px 6px; font-size: 13px; line-height: 1.2; text-align: center; hyphens: manual; }
+  #shop #shopScan > button { height: 100%; }
+  #shoptabs { width: 100%; justify-content: space-between; } #shoptabs button { flex: 1 0 auto; min-height: 40px; padding: 6px 5px; font-size: 13px; letter-spacing: -.1px; } #shoptabs .ccnt { margin-left: 3px; font-size: 11.5px; }
+  .shopbar > .grow { display: none; }
+  /* shopping list: state and number below the name, big enough for a thumb */
+  #shopping ul.shop li { gap: 8px; padding: 10px 0; }
+  #shopping ul.shop li .grow { min-width: 8em; }
+  #shopping ul.shop li > select.stsel { min-height: 40px; margin-left: 32px; }
+  #shopping ul.shop .qty { margin-left: auto; gap: 2px; } #shopping ul.shop .qty button { width: 40px; height: 40px; min-height: 0; padding: 0; border-radius: 50%; font-size: 17px; }
+  #shopping ul.shop li > :is(button, a.btn), .ordbar > button { position: relative; min-height: 36px; } #shopping ul.shop li > :is(button, a.btn)::after, .ordbar > button::after { content: ""; position: absolute; inset: -5px -3px; }
+  /* empty spools: the answer first, how it adds up small below it */
+  .spoolbal { flex-direction: column; align-items: stretch; gap: 6px; border-radius: 16px; }
+  .spoolbal .sbres { flex-direction: row; align-items: baseline; gap: 8px; min-width: 0; text-align: left; } .spoolbal .sbres b { font-size: 24px; } .spoolbal .sbres span { font-size: 15px; }
+  .spoolbal .sbcalc { padding: 0; border: 0; } .spoolbal .sbcalc > .sub { order: -1; }
+  .spoolbal .sbeq { gap: 1px 5px; font-size: 12.5px; color: var(--quiet); } .spoolbal .sbeq b { font-size: 12.5px; }
+  /* what does not fit into a row goes to the next line instead of ending in "…" */
+  :is(#supbox, #partbox) .ordrow .ohint.oxline { white-space: normal; }
+}
+@media (max-width: 359px) { #shopkpis.bare { grid-template-columns: minmax(0, 1fr); } #shopkpis.bare > .shopkpi { flex-direction: row; justify-content: space-between; align-items: center; } #shopkpis.bare > .shopkpi > .sub:first-child { flex-direction: row; align-items: center; } }
+.claimlist > .osec { margin: 0; padding: 12px 14px 2px; }
+:is(#supbox, #partbox) > .sub { margin: 0 4px 10px; }
+/* windows of the page: a badge below the date starts at the edge, small choices are big enough for a thumb */
+.orderdlg .ordrow .oinvtag { margin-left: 0; }
+.kpi.haspick .kpick::before { content: ""; position: absolute; inset: 0; }      /* the whole tile opens the list */
+@media (max-width: 700px) {
+  .ordarc .arcbar .seg button { min-height: 38px; }
+  .ordnew .orditems .ometa button.rfl, #delivbox .rfbtn { position: relative; height: auto; min-height: 28px; padding: 0 11px; } .ordnew .orditems .ometa button.rfl::after, #delivbox .rfbtn::after { content: ""; position: absolute; inset: -8px -4px; }
+}
+/* tablet: compact, so all four fit on one row; beside the open printer column they take two */
+@media (min-width: 701px) and (max-width: 960px) {
+  #shop .shopacts { flex-wrap: wrap; } #shop .shopacts > * { flex: 0 1 auto; min-width: 0; } #shop .shopacts button { white-space: nowrap; } #shop .shopacts > #shopNew { flex: none; }
+  #shop .shopacts > :is(#shopAdd, #invImport), #shop #shopScan > button { height: 100%; min-height: 40px; padding: 6px 14px; font-size: 14px; line-height: 1.15; text-align: center; justify-content: center; } #shop .shopacts > :is(#shopAdd, #invImport) { height: auto; align-self: stretch; }
+}
+@media (min-width: 701px) and (max-width: 860px) { #shop .shopacts > :is(#shopAdd, #invImport) .ico, #shop #shopScan > button .icon { display: none; } #shoptabs button { padding: 6px 9px; font-size: 13.5px; } #shoptabs .ccnt { margin-left: 4px; } }
+@media (max-width: 359px) { #shop .shopacts > #shopNew { flex-basis: calc(100% - 104px); padding: 8px 6px; font-size: 15px; gap: 6px; } #shop .shopacts > .shopico { flex-basis: 44px; width: 44px; height: 44px; align-self: center; } }
+@media (hover: none) { .dtile .qty button { position: relative; } .dtile .qty button::after { content: ""; position: absolute; inset: -9px -5px; } }
