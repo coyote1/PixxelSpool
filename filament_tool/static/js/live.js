@@ -74,7 +74,7 @@ function connectLive() {
       const clock = clocks().find((c) => !hadClock.has(c.id));
       if (clock && view === "tools") drawWreaders().then(() => { if (!document.querySelector(".dlgwrap > .dlg:not(.listdlg)")) setupClock(clock.id); });
     }
-    if (msg.type === "scan") { beep(true); await orSay(refresh()); if (msg.result?.spool?.link_missing) linkAwait(msg.result.spool.id); handleScan({ ...msg.result, scale: msg.scale }); }
+    if (msg.type === "scan") { beep(true); if (msg.result?.spool?.link_missing) linkAwait(msg.result.spool.id); await orSay(refresh()); handleScan({ ...msg.result, scale: msg.scale }); }
     if (msg.type === "readerror") { beep(false); if (readerTest.on) showTestScan(null, msg.detail); }
     if (msg.type === "testscan") { beep(true); showTestScan(msg.tag); }
     if (msg.type === "sticker") { beep(msg.state === "ok"); stickerState(msg); }

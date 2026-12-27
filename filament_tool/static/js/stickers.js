@@ -28,7 +28,7 @@ function drawStickers() {
     ${stickers.map((s) => `<div class="stickrow"><div><b>${esc(L("Sticker {0}", s.uid.slice(-6)))}</b><span class="sub">${esc(s.missing ? L("Link for your phone still missing") : !s.url ? L("Only at the reader") : s.url === url ? L("Reader and phone") : L("Old address, write it again"))}</span></div>${c.wait || c.busy ? "" : btn("again", "Write again", s.uid) + btn("del", "Unlink", s.uid)}</div>`).join("")}
     ${c.note ? `<div class="msg${c.bad ? " err" : ""}">${esc(c.note)}</div>` : ""}
     ${c.wait ? `<div class="msg"><span class="upbusy"><span class="spin"></span> ${L(c.again ? "Place the sticker on the reader and leave it there until it beeps." : "Now place the sticker on the reader …")}</span></div>` : ""}
-    ${c.busy ? `<div class="msg" role="status"><span class="upbusy"><span class="spin"></span> ${L("Sticker recognized. Leave it on the reader until it beeps.")}</span></div>` : ""}
+    ${c.busy ? linkBusy(c.away, esc(L("Sticker recognized. Leave it on the reader until it beeps."))) : ""}
     <div class="actions">${c.busy ? "" : c.wait ? `<button data-stick="cancel">${L("Cancel")}</button>` : some && !color && !bambu ? "" : `<button class="primary" data-stick="add">${L(some ? "Another sticker" : color ? "Write a sticker" : "Attach a sticker")}</button>`}</div>
     <p class="sub">${L("NTAG213, NTAG215 or NTAG216. The link leads to {0}. Your phone must be able to open this address.", `<b>${esc(url.replace(/\/#.*/, ""))}</b>`)}</p>`;
 }
@@ -52,22 +52,24 @@ async function stickAct(b) {
 }
 // A sticker was linked, and its link for phones is not on it yet: the card of the spool says so until it is written. For as
 // long as the reader tries (stickers.py, WAIT_S) with the sign that something is going on
-let stickLink = null;        // { id, away }: away = it was taken off the reader too early
-function linkAwait(id) {
-  const me = stickLink = { id };
-  setTimeout(() => { if (stickLink !== me) return; stickLink = null; if (panel?.kind === "spool" && panel.spool.id === id) render(); }, 90000);
+let stickLink = null;        // { id, away, said }: away = it was taken off the reader too early, or did not lie still; said = how it went
+function linkAwait(id, away = false, said = "") {
+  const me = stickLink = { id, away, said };
+  setTimeout(() => { if (stickLink !== me) return; stickLink = null; if (panel?.kind === "spool" && panel.spool.id === id) render(); }, said ? 30000 : 90000);
 }
-const linkTooSoon = () => L("Taken away too early: the link for your phone is not on the sticker yet. Place it on the reader again until it beeps.");
+// what goes on right now, with the turning sign: it goes on by itself, nothing has to be pressed
+const linkBusy = (away, text) => `<div class="msg${away ? " err" : ""}" role="${away ? "alert" : "status"}"><span class="upbusy"><span class="spin"></span><span>${away
+  ? `<b>${esc(L("Not written yet"))}</b><br>${esc(L("Hold the sticker still on the reader again until it beeps."))}` : text}</span></span></div>`;
 function linkMissing(s) {
+  if (stickLink?.id === s.id && stickLink.said) return `<div class="msg" role="status">${esc(stickLink.said)}</div>`;      // also when its card opens only now
   if (!s.link_missing) return "";
-  if (stickLink?.id === s.id && stickLink.away) return `<div class="msg err" role="alert">${esc(linkTooSoon())}</div>`;
   return stickLink?.id === s.id
-    ? `<div class="msg" role="status"><span class="upbusy"><span class="spin"></span><span><b>${esc(L("Almost done"))}</b><br>${esc(L("Leave the sticker on the reader until it beeps. Then it opens this spool on your phone too."))}</span></span></div>`
+    ? linkBusy(stickLink.away, `<b>${esc(L("Almost done"))}</b><br>${esc(L("Leave the sticker on the reader until it beeps. Then it opens this spool on your phone too."))}`)
     : `<div class="msg">${esc(L("The link for your phone is not on the sticker yet. Place it on the reader until it beeps."))}</div>`;
 }
-// the sticker lies there, its link is being written
-function stickWriting(c) {
-  c.wait = false; c.note = ""; c.bad = false; c.busy = true; clearTimeout(c.t); linkAwait(c.id);
+// the sticker lies there, its link is being written; away: it was taken off too early, and the reader goes on waiting for it
+function stickWriting(c, away = false) {
+  c.wait = false; c.note = ""; c.bad = false; c.busy = true; c.away = away; clearTimeout(c.t); if (c.what === "spool") linkAwait(c.id, away);
   c.t = setTimeout(() => { if (c.busy) stickNote(c, L("The link for your phone is not on the sticker yet. Place it on the reader until it beeps."), true); }, 90000);
   drawStickers();
 }
@@ -88,7 +90,7 @@ function stickScanned(r) {
   if (c.wait && !own && !r.uid) { stickNotIt(r); return true; }
   if (!own) { c.sh.close(); return false; }
   if (r.tag) return true;       // the spool's Bambu tag, the sticker is still to come
-  if (c.wait) stickWriting(c);
+  if (c.wait || c.busy) stickWriting(c);
   if (r.spool) showSpool(r.spool);
   return true;
 }
@@ -157,17 +159,15 @@ function sampleScanned(r) {
 }
 // how writing the link for phones onto a sticker went
 function stickerState(m) {
-  const color = m.what === "color", ok = m.state === "ok";
+  const color = m.what === "color", ok = m.state === "ok", over = ["ok", "old", "used", "refused"].includes(m.state), win = stickSheet?.what === m.what && stickSheet.id === m.id;
   const text = ok ? L(color ? "Done. Hold your phone to the sticker and this color opens." : "Link written. Hold your phone to the sticker and this spool opens.")
-    : m.state === "moved" || m.state === "away" ? linkTooSoon()
+    : !over ? `${L("Not written yet")}. ${L("Hold the sticker still on the reader again until it beeps.")}`
     : m.state === "old" ? L("The sticker works at the reader. To write the link for phones, the reader needs its new firmware: Options › Devices and connections › NFC reader.")
     : m.state === "used" ? L("This tag holds data of its maker, so PixxelSpool doesn't write on it. It works at the reader, but not with a phone.")
     : L("This sticker can't be written. It works at the reader, but not with a phone.");
-  const over = m.state !== "moved" && m.state !== "away", card = !color && panel?.kind === "spool" && panel.spool.id === m.id && $("#panel")?.getClientRects().length > 0;
-  if (over && !color && stickLink?.id === m.id) stickLink = null;
-  if (over && !color) { if (card) panel.msg = () => esc(text); refresh().catch(() => {}); }
-  if (!over && !color) { linkAwait(m.id); stickLink.away = true; if (card) render(); }
-  if (stickSheet?.what === m.what && stickSheet.id === m.id) return stickNote(stickSheet, text, !ok);
+  const card = !color && panel?.kind === "spool" && panel.spool.id === m.id && $("#panel")?.getClientRects().length > 0;
+  if (!color) { linkAwait(m.id, !over, over ? text : ""); if (card) render(); if (over) refresh().catch(() => {}); }
+  if (win) return over ? stickNote(stickSheet, text, !ok) : stickWriting(stickSheet, true);
   if (card) return;      // it stands there
   toast(text, null, ok ? 5000 : 9000);
 }

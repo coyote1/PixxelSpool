@@ -21,7 +21,8 @@ static const uint8_t ACTIVATION_RETRIES = 0x02;  // as in filament_tool/reader.p
 static const uint8_t MIFARE_AUTH_A = 0x60;
 static const uint8_t MIFARE_READ = 0x30;
 static const uint8_t NTAG_WRITE = 0xA2;
-static const uint32_t WRITE_MS = 8000;           // a sticker that does not lie still this long is given up
+static const int32_t WRITE_MS = 8000;            // a sticker that is not placed this long is given up
+static const int32_t WRITE_MORE_MS = 22000;      // one that lies here, but does not take the link, this much later
 
 static std::string to_hex(const std::vector<uint8_t> &b) {
   static const char *d = "0123456789ABCDEF";
@@ -178,7 +179,8 @@ void BambuPN532::dump_config() {
 void BambuPN532::update() {
   if (this->is_testing())
     return;
-  if (!this->write_uid_.empty() && int32_t(millis() - this->write_until_) >= 0)
+  // a sticker that is held here goes on being tried for a while longer: its contact is just weak
+  if (!this->write_uid_.empty() && int32_t(millis() - this->write_until_) >= (this->write_seen_ && this->missed_ < 5 ? WRITE_MORE_MS : 0))
     this->write_done_(this->write_seen_ ? "moved" : "gone");
   if (!this->present_) {
     if (millis() - this->last_init_ < RETRY_MS)
@@ -283,19 +285,20 @@ void BambuPN532::handle_target_(const std::vector<uint8_t> &resp) {
     if (this->missed_ < 255 && ++this->missed_ >= 5)
       this->current_uid_.clear();  // gone for ~1.5 s: the same spool may be scanned again
     if (this->missed_ >= 5 && !this->write_uid_.empty() && !this->write_away_) {
-      this->write_away_ = true;    // taken away too early: PixxelSpool says so at once, here it goes on waiting for it
-      this->on_written_.call(this->write_uid_, "away");
+      this->write_away_ = true;    // PixxelSpool hears at once that it was taken away too early ("lost"), here it goes on waiting for it
+      this->on_written_.call(this->write_uid_, this->write_here_ ? "lost" : "away");
     }
     return;
   }
   this->missed_ = 0;
   std::vector<uint8_t> uid(resp.begin() + 6, resp.begin() + 6 + resp[5]);
   if (!this->write_uid_.empty() && to_hex(uid) == this->write_uid_) {
-    this->write_seen_ = true;
+    this->write_seen_ = this->write_here_ = true;
+    this->write_away_ = false;
     std::string result = this->write_pages_();
     std::vector<uint8_t> w;
     this->command_({CMD_IN_RELEASE, 0x01}, w);
-    if (result != "moved" || ++this->write_tries_ >= 6)
+    if (result != "moved" || ++this->write_tries_ >= 30)
       this->write_done_(result);
     this->current_uid_ = uid;
     return;  // "moved": the next poll selects it again
@@ -379,6 +382,7 @@ void BambuPN532::write_tag(const std::string &uid, const std::string &data) {
   this->write_tries_ = 0;
   this->write_seen_ = false;
   this->write_away_ = false;
+  this->write_here_ = this->missed_ < 5 && to_hex(this->current_uid_) == uid;
   this->write_until_ = millis() + WRITE_MS;
 }
 
