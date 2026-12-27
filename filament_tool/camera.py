@@ -52,6 +52,10 @@ JPEG_MODELS = ("A1", "A1 mini", "A2L", "P1P", "P1S")      # #190: camera on TLS 
 JPEG_PORT = 6000
 
 
+def _hung_up():
+    raise ConnectionError("The printer closed the camera connection (access code right? LAN mode on?)")
+
+
 def jpeg_camera(cfg: Optional[dict]) -> bool:
     from .bambu import model_name
     return model_name((cfg or {}).get("serial") or "") in JPEG_MODELS
@@ -112,6 +116,8 @@ class Camera:
                 return self._set("error", "PyAV missing (pip install av)")
             try:
                 (self._stream_jpeg if jpeg else self._stream)(cfg, mode)
+                if time.time() - self._seen < IDLE and self.get_mode() == mode and self.get_cfg() == cfg:
+                    _hung_up()      # the printer hung up without an error: not asked again at once, over and over
             except Exception as e:  # connection error: wait a little and retry
                 msg = str(e).replace(cfg["code"], "***")
                 self._set("error", msg[:160] or type(e).__name__)
@@ -205,7 +211,7 @@ class Camera:
                 while len(buf) < n:
                     chunk = s.recv(min(65536, n - len(buf)))
                     if not chunk:
-                        raise ConnectionError("The printer closed the camera connection (access code right? LAN mode on?)")
+                        _hung_up()
                     buf += chunk
                 return bytes(buf)
 
