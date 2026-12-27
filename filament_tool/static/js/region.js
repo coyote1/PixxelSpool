@@ -329,6 +329,7 @@ const onceAtATime = (f) => { let on = false; return async (...a) => { if (on) re
 // why a request failed (d: the JSON of the answer). Without a text of the server's own there is only the browser's English
 // one, and over HTTP/2 (Tailscale, Home Assistant from outside) not even that: the message stayed empty
 function failText(res, d) {
+  if (res.status === 401 && d.login) { showLogin(); return L("Please sign in first"); }      // signed out meanwhile
   const t = d.error || d.detail || "";
   if ((res.status === 404 && t === "Not Found") || res.status === 405) return L("PixxelSpool is not responding. Please reload the page.");      // a page older than the server
   if (t && t !== "Internal Server Error") return tr(t);

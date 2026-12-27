@@ -139,6 +139,7 @@ async function shopDialog(ed = null) {
   };
   const rcRead = async (buf, q = "") => {
     const res = await fetch("api/orders/shop/read" + q, { method: "POST", headers: { "Content-Type": "application/pdf" }, body: buf }), d = await res.json();
+    if (res.status === 401 && d.login) { showLogin(); return new Promise(() => {}); }
     if (!res.ok) throw Object.assign(new Error(d.detail || d.error || ""), { status: res.status });
     return d;
   };

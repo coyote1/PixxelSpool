@@ -202,7 +202,7 @@ async function pickPrinterPic(p) {
     try { blob = await shrinkPicture(f); } catch (e) { return toast(L("Please choose a picture (PNG, JPEG or WebP)")); }
     const r = await fetch(`api/printer/${encodeURIComponent(p.id)}/image`, { method: "PUT", body: blob, headers: { "Content-Type": blob.type } }).catch(() => null);
     if (!r) return toast(L("PixxelSpool is not reachable. Is it running, and is this device in the same network?"));
-    if (!r.ok) { let m = ""; try { const d = await r.json(); m = d.error || d.detail; } catch (e) {} return toast(tr(m) || L("Could not save")); }
+    if (!r.ok) { const d = await r.json().catch(() => ({})); return toast(d.error || d.detail ? failText(r, d) : L("Could not save")); }
     await loadBambuCfg(); loadPrinter(); toast(L("Picture saved"));
   };
   inp.click();
