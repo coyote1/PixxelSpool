@@ -11,7 +11,7 @@
 .camdlg .pcam img { opacity: 0; transition: opacity .3s; }
 .camdlg .pcam.live img { opacity: 1; }
 .pcam .camstill ~ .sub { display: none !important; }
-.printer .pcam > .sub { position: absolute; inset: 0; display: grid; place-items: center; }
+.printer .pcam > .sub { position: absolute; inset: 0; display: grid; place-items: center; padding: 14px; text-align: center; }
 .printer .pcam.live > .sub { display: none; }
 .printer .pcam.zoom { position: fixed; inset: 0; z-index: 60; margin: 0; border-radius: 0; aspect-ratio: auto; background: #000; cursor: zoom-out; }
 .printer .pcam.zoom img { object-fit: contain; }
