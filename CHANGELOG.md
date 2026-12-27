@@ -32,7 +32,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **A page of its own on the phone:** a tapped sticker or a scanned label opens the spool large, with what is left, where it is and big buttons. **Assign to the AMS** shows every slot of your AMS in the color of its spool, filled as far as what is left: tap the slot and put the spool in.
 - **Several spools out of the AMS:** after “Put back” the next one opens at once. One click each, like unpacking an order.
 - **More buttons in the messages of the Home Assistant app,** on the Apple Watch, too: back in its slot, all spools put back at once, no more reminders, and “It is empty” for the build plate before a planned print.
-- **Camera and picture of the print in Home Assistant:** both are entities and show on the dashboard cards (integration 0.6.0). The cards also say why a printer paused, show the humidity in the AMS and when filament runs short. Thanks to mohoel for these ideas!
+- **Camera and picture of the print in Home Assistant:** both are entities and show on the dashboard cards (integration 0.6.0). The cards also say why a printer paused, show the humidity in the AMS and when filament runs short. New events for your automations: print started, paused and resumed. Thanks to mohoel for these ideas!
 - **Printer firmware:** Options › Devices and connections shows what is installed and tells you when there is a newer one.
 - **External spool:** load and unload the filament from the printer card.
 - **Pairing like magic:** switch on a new wireless reader, PixxelScale neo or pixel clock, and a card appears to connect it with one tap. Close it and it does not come back; the device stays in Options › Devices and connections, where this can also be switched off.
