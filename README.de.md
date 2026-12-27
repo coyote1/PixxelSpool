@@ -375,7 +375,7 @@ ungeöffnete 1-kg-Packung Zucker oder Mehl.
 - **Updates:** PixxelSpool zeigt neue Versionen in der Glocke. **Home Assistant:** **Einstellungen › Apps**.
   **Windows/Mac:** den neuen Download über den alten installieren. **Docker:** `docker compose pull && docker compose up
   -d`. **Pi:** unter **Optionen › Über** (mit Sicherung und Rückweg) oder
-  `cd ~/pixxelspool && git checkout main && git pull && ./install.sh`.
+  `cd ~/pixxelspool && git fetch && git checkout -B main origin/main && ./install.sh`.
 - **Zurück zu einer früheren Version:** **Pi:** unter **Optionen › Über**. **Windows/Mac:** den früheren Download über den
   neuen installieren. **Docker:** ihre Nummer als Tag in `docker-compose.yml` eintragen, z. B. `:1.4.1-beta.3` statt `:beta`.
   Von 1.5 zurück auf 1.4 bleiben deine Daten erhalten. **Home Assistant:** dessen Sicherung von vor dem Update zurückspielen,

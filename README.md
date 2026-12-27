@@ -363,7 +363,7 @@ is enough as a weight.
 - **Updates:** PixxelSpool shows new versions in the bell. **Home Assistant:** **Settings › Apps**. **Windows/Mac:**
   install the new download over the old one. **Docker:** `docker compose pull && docker compose up -d`. **Pi:** under
   **Options › About** (with backup and rollback) or
-  `cd ~/pixxelspool && git checkout main && git pull && ./install.sh`.
+  `cd ~/pixxelspool && git fetch && git checkout -B main origin/main && ./install.sh`.
 - **Back to an earlier version:** **Pi:** under **Options › About**. **Windows/Mac:** install the earlier download over the new
   one. **Docker:** put its number as the tag into `docker-compose.yml`, e.g. `:1.4.1-beta.3` instead of `:beta`. From 1.5
   back to 1.4 your data stays. **Home Assistant:** restore its backup from before the update, what came later is missing then.
