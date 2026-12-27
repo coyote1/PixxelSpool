@@ -4,6 +4,7 @@ import io
 from datetime import date
 from helper import Client, begin, clear, done, new_spool, ok
 from filament_tool import db, main, settings, stats
+from filament_tool.api import catalog
 
 begin(currency="€")
 db.backup = lambda *a, **k: None
@@ -58,7 +59,9 @@ check("bought in another shop", o, 1.8)
 clear()
 s = new_spool(1)
 printed(s)
+events, catalog.broadcast = [], lambda m: events.append((m["type"], told()[1]))
 check("price of the line", c.put("/api/prices", json={"items": [{"id": line, "price": 10}]}), 1.0)
+ok("the open pages are told, with the new cost there", events == [("changed", 1.0)], events)
 c.post(f"/api/spools/{s}/price", json={"price": 50})
 check("back to the price of the line", c.post(f"/api/spools/{s}/price", json={"price": ""}), 1.0)
 ln = c.post("/api/brands/line", json={"brand": "eSUN", "material": "PLA", "net_g": 1000}).json()

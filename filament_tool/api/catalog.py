@@ -109,7 +109,9 @@ def prices_put(payload: dict = Body()):
     with db.session() as conn:
         brands.set_prices(conn, payload.get("items") or [])
         stats.fill_costs(conn)
-        return brands.price_list(conn)
+        out = brands.price_list(conn)
+    broadcast({"type": "changed"})      # what the prints of today cost, too
+    return out
 
 
 @router.get("/api/prices/last/{product_id}")
