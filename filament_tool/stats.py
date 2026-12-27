@@ -703,9 +703,11 @@ def drop_thumbs(before: dict, after: dict) -> None:
 
 def thumb_file(row: dict, small: bool = True):
     """The picture of a recorded print (row: task, name, file), the small one if there is one; None if there is none."""
+    from . import bambu
     task = _tasked(row.get("task"))
+    file = row.get("file") or ""
     for key in ("p-%d" % row["id"] if row.get("id") else "", _tkey("t", task) if task else "",
-                _tkey("n", row.get("file") or "") if row.get("file") else ""):
+                _tkey("n", file) if file else "", _tkey("n", bambu._bare(file)) if file else ""):
         if not key:
             continue
         for p in ((THUMBS / f"{key}-s.png", THUMBS / f"{key}.png") if small else (THUMBS / f"{key}.png",)):

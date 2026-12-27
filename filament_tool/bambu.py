@@ -2204,7 +2204,7 @@ class BambuThread(threading.Thread):
                 other = False
             # the answer to the start of this very print from here, then the printer was out of reach: still its own slots
             # (not once it was seen: the same file started again on its screen may take others)
-            own = self._sent and self._sent[0] == pr.get("subtask_name") and self._sent[3] == self.print_no \
+            own = self._sent and _bare(self._sent[0]) == _bare(pr.get("subtask_name")) and self._sent[3] == self.print_no \
                 and self._sent[2] <= self._map_at and time.time() - self._sent[2] <= SENT_FOR
             if not self._was_active and pr.get("ams_mapping") and time.time() - self._map_at > MAP_FRESH and not own \
                     and (other or (pr.get("gcode_state") or "").lower() in ("prepare", "running", "pause")):
@@ -2349,7 +2349,7 @@ class BambuThread(threading.Thread):
 
     def _sent_plate(self, jb: dict) -> int:
         """The plate PixxelSpool started this job with, 0 when it was started elsewhere."""
-        return self._sent[1] if self._sent and self._sent[0] == jb["name"] else 0
+        return self._sent[1] if self._sent and _bare(self._sent[0]) == _bare(jb["name"]) else 0
     def start_print(self, remote: str, name: str, plate: int, ams_mapping: list, ams_mapping2: list,
                     level="auto", timelapse: bool = False, flow="auto", info: Optional[dict] = None, picked: Optional[dict] = None) -> dict:
         """Print a file on the printer's SD card (remote: its path there), as Bambu Studio does in the LAN (startcmd):
@@ -2415,9 +2415,9 @@ class BambuThread(threading.Thread):
         try:
             with db.session() as conn:
                 # #192: matched by the file name (the shown name may be the user's own); older prints only have the name
-                rows = conn.execute("SELECT ts, detail, minutes FROM prints WHERE (file = ? OR (file IS NULL AND name = ?)) "
+                rows = conn.execute("SELECT ts, detail, minutes FROM prints WHERE (file IN (?, ?, ?, ?) OR (file IS NULL AND name = ?)) "
                                     "AND state = 'finish' AND grams > 0 AND (printer = ? OR printer IS NULL) ORDER BY ts DESC LIMIT 10",
-                                    (jb["name"], jb["name"], name_of(self.pid) or None)).fetchall()
+                                    (jb["name"], b := _bare(jb["name"]), b + ".gcode.3mf", b + ".3mf", jb["name"], name_of(self.pid) or None)).fetchall()
                 for r in rows:
                     if not printerfiles.same_time(self.total_min, r["minutes"]):
                         continue

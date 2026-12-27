@@ -6,7 +6,7 @@ from __future__ import annotations
 import re
 import threading
 
-from . import db, jsonfile
+from . import bambu, db, jsonfile
 
 PATH = db.DATA_DIR / "job_names.json"
 KEEP = 300              # remembered files (oldest go first)
@@ -24,9 +24,16 @@ def _load() -> dict:
     return jsonfile.load(PATH)
 
 
+def _keys(raw) -> list:
+    """The names a printer has for one file: switched on again in the middle of a print, the A1 adds the ending (bambu._bare)."""
+    b = bambu._bare(raw)
+    return [str(raw), b, b + ".gcode.3mf", b + ".3mf"]
+
+
 def get(raw: str) -> dict:
     """{"name", "project"} the user gave this file, else {}."""
-    d = _load().get(str(raw)) if raw else None
+    d = _load() if raw else {}
+    d = next((d[k] for k in _keys(raw) if k in d), None)
     return {k: str(d.get(k) or "") for k in ("name", "project")} if isinstance(d, dict) else {}
 
 
@@ -56,7 +63,8 @@ def put(raw: str, name: str, project: str = "") -> dict:
     name, project = str(name or "").strip()[:120], str(project or "").strip()[:80]
     with _lock:
         d = _load()
-        d.pop(raw, None)
+        for k in _keys(raw):
+            d.pop(k, None)
         if name or project:
             d[raw] = {"name": name, "project": project}
         while len(d) > KEEP:
