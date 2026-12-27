@@ -1459,6 +1459,12 @@ def slot_sides(state: dict) -> dict:
     return out
 
 
+def apart(sides: dict, a: int, b: int) -> bool:
+    """These two slots (global numbers) feed different nozzles: one cannot take over from the other. sides: slot_sides()"""
+    x, y = (sides.get(g if g >= HT_BASE else g // 4) for g in (a, b))
+    return bool(x and y) and x != y
+
+
 def nozzle_sizes(state: dict) -> list:
     """Every nozzle diameter the printer can print with: the mounted ones and, on the H2C, the hotends in its rack (it
     changes them by itself during a print). For the print queue: a file sliced for a 0.2 mm nozzle fits when one lies

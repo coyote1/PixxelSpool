@@ -173,13 +173,14 @@ def loaded(pid: str) -> list:
     # what is left in each slot, so the dialog warns before the start when it may not be enough
     view = {x["name"]: x for x in ams.view(pid)} if slots else {}
     slots = [s for s in slots if (view.get(s["name"]) or {}).get("type") != "Empty"]        # a PixxelScale there knows better than the printer
+    sides = bambu.slot_sides(printers[pid].snapshot())
     for s in slots:
         v = view.get(s["name"])
         if v:
             s.update(have_g=ams.tray_left(v), slack=ams.tray_slack(v), low=ams.tray_low(v), weighed=bool((v.get("spool") or {}).get("weighed")),
                      product_id=(v.get("spool") or {}).get("product_id"),
                      same=[o["gid"] for o in slots if o is not s and v.get("ams") and (view.get(o["name"]) or {}).get("ams")
-                           and ams.same_filament(v, view[o["name"]])])
+                           and ams.same_filament(v, view[o["name"]]) and not bambu.apart(sides, s["gid"], o["gid"])])
     return slots
 
 

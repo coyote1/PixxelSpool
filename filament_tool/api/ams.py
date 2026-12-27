@@ -137,6 +137,7 @@ def job_view(pid: str) -> Optional[dict]:
     prog = (job.get("progress") or 0) if active else 0
     trays = view(pid)
     by_name = {t["name"]: t for t in trays}
+    sides, gid = bambu.slot_sides(printers[pid].snapshot()) if pid in printers else {}, lambda t: int(t["entity"].split(":", 1)[1])
     tight = 1 + settings.load().get("tight_pct", 15) / 100
     laid = live.watch.laid(pid, job.get("task") or job.get("file"), prog) if live.watch else prog
     left = lambda grams: round(grams * (1 - min(max(laid, 0), 100) / 100), 1)
@@ -168,7 +169,7 @@ def job_view(pid: str) -> Optional[dict]:
             if state in ("tight", "short") and t.get("ams"):
                 # filament backup: same filament in another AMS slot takes over, minus what the job needs from it itself
                 for o in trays:
-                    if o is t or not o.get("ams") or not same_filament(t, o):
+                    if o is t or not o.get("ams") or not same_filament(t, o) or sides and bambu.apart(sides, gid(t), gid(o)):
                         continue
                     oh = have_of(o)
                     if oh is None:
