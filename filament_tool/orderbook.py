@@ -750,7 +750,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     o.update(credits_used=used, credits_earned=earned, credits_taken=creditbook.taken(old) if used == was_used or old.get("imported") else min(have, used))     # an imported one never took any
     if earned != was_earned:
         o.pop("credits_estimated", None)        # typed in by hand
-    n = kept = 0
+    n, kept, unpriced = 0, 0, []
     lst = relisted if relisted is not None else st.get("shop_list") or []
     if other:
         o["total"] = creditbook.due(float(o.get("subtotal") or 0), float(o.get("shipping") or 0) - creditbook.money_off(o))
@@ -790,6 +790,8 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
                     if r["price"] is None or (before is not None and abs(float(r["price"]) - float(before)) < 0.006) \
                             or (lp is not None and not r["price_own"] and abs(float(r["price"]) - float(lp)) < 0.006):    # invoice: list price → paid
                         n += conn.execute("UPDATE spools SET price = ? WHERE id = ?", (it["paid"], r["id"])).rowcount
+                        if it["paid"] is None and r["price"] is not None:
+                            unpriced.append(r["id"])
                     else:
                         kept += 1
             for pid in {int(it["id"]) for it in o["items"] if str(it.get("id", "")).isdigit()}:
@@ -827,6 +829,7 @@ def edit_order(conn: sqlite3.Connection, oid: str, day=None, totals: Optional[li
     creditbook.book_credits()
     if n:           # the prints with these spools cost something else now
         from . import stats
+        stats.price_gone(conn, unpriced)
         stats.fill_costs(conn)
     return {"order": o, "spools": n, "kept": kept}
 
