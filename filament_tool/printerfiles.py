@@ -112,7 +112,9 @@ def plate_pngs(z, plate) -> tuple:
                 return plate_pngs(o, plate)
         except (OSError, zipfile.BadZipFile, ValueError):
             pass
-    big = png(f"Metadata/plate_{n}.png") or png("Metadata/plate_1.png")
+    big = png(f"Metadata/plate_{n}.png")
+    if not big and f"Metadata/plate_{n}.gcode" not in z.namelist():     # not a plate of this file: no picture of another plate for one that is
+        big = png("Metadata/plate_1.png")
     return big, png(f"Metadata/plate_{n}_small.png") if big else None
 
 
@@ -317,7 +319,7 @@ def print_file_plates(cfg: dict, path: str) -> list:
         meta = {m.get("key"): m.get("value") for m in p.findall("metadata")}
         if not str(meta.get("index") or "").isdigit():
             continue
-        grams = bambu._f(meta.get("weight")) or sum(bambu._f(x.get("used_g")) or 0.0 for x in p.findall("filament"))
+        grams = bambu._f(meta.get("weight")) or sum(_used_g(x) for x in p.findall("filament"))
         sec = bambu._f(meta.get("prediction"))
         out.append({"plate": int(meta["index"]), "grams": grams or 0.0, "minutes": sec / 60 if sec else None,
                     "png": plate_pngs(z, int(meta["index"]))})
@@ -436,13 +438,13 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = F
     if fils and not mapping and early:      # while preparing; a printer without AMS may never report one
         raise NotYet("printer has not reported the slot mapping yet")
     if not mapping:
-        need = [((fe.get("type") or "").strip(), (fe.get("color") or "").lstrip("#")[:6].upper(), round(bambu._f(fe.get("used_g")), 2))
+        need = [((fe.get("type") or "").strip(), (fe.get("color") or "").lstrip("#")[:6].upper(), round(_used_g(fe), 2))
                 for fe in fils]
         need = [x for x in need if x[2] > 0]
         out = guess_slots(need, loaded or [], used or set()) if need else {}
         if need and not out:
             raise NotYet("printer does not report the slot mapping and the loaded filaments do not tell")
-        one = [fe for fe in fils if (bambu._f(fe.get("used_g")) or 0) > 0]
+        one = [fe for fe in fils if _used_g(fe) > 0]
         if info is not None and len(one) == 1 and len(out) == 1:      # several: their colours are those of the slots
             info["fils"] = {next(iter(out)): [_fil_color(one[0])]}
         return out
@@ -457,9 +459,9 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = F
             continue
         try:
             m = int(m)
-            g = float(fe.get("used_g") or 0)
         except (TypeError, ValueError):
             continue
+        g = _used_g(fe)
         if m < 0 or m == 65535 or g <= 0:
             continue
         slot = bambu._map_name(m)
@@ -467,6 +469,11 @@ def job_weights(cfg: dict, name: str, plate: int, mapping: list, early: bool = F
         if info is not None:
             info.setdefault("fils", {}).setdefault(slot, []).append(_fil_color(fe))
     return out
+
+
+def _used_g(fe) -> float:
+    """The grams of a filament in slice_info, also written with a decimal comma."""
+    return bambu._f((fe.get("used_g") or "0").replace(",", "."), 0.0)
 
 
 def _fil_color(fe) -> list:

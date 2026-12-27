@@ -290,8 +290,8 @@ def analyze(blob: bytes, progress=None) -> dict:
             for f in root.iter("filament"):
                 k = int(f.get("id", "0")) - 1
                 if 0 <= k < len(fil):
-                    fil[k]["exact_g"] = round((fil[k]["exact_g"] or 0) + float(f.get("used_g", 0)), 1)
-                    fil[k]["exact_m"] = round((fil[k]["exact_m"] or 0) + float(f.get("used_m", 0)), 2)
+                    fil[k]["exact_g"] = round((fil[k]["exact_g"] or 0) + _num(f.get("used_g", "0").replace(",", "."), 0), 1)
+                    fil[k]["exact_m"] = round((fil[k]["exact_m"] or 0) + _num(f.get("used_m", "0").replace(",", "."), 0), 2)
                     sliced = True
         except ET.ParseError:
             pass

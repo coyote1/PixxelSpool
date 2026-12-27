@@ -54,7 +54,7 @@ def _now() -> str:
 
 def _f(v) -> Optional[float]:
     try:
-        n = float(v)
+        n = float(v.replace(",", ".") if isinstance(v, str) else v)     # "12,5": written in the slicer's language
     except (TypeError, ValueError):
         return None
     return n if math.isfinite(n) else None       # "nan" in a print file: no answer could carry it

@@ -222,7 +222,7 @@ def pick_slots(e: dict, pid: str) -> tuple:
         return None, p["why"] if p else "Printer is not connected"
     if not p["model"] and (archive.meta(e["sha"]) or {}).get("model") and e.get("printer") != pid:       # nobody chose this printer for it
         return None, HOLD[2]
-    if not plate or any(not any(archive._same_type(fe["type"], s["type"]) for s in p["slots"]) for fe in plate.get("filaments") or []):
+    if not plate or not plate.get("filaments") or any(not any(archive._same_type(fe["type"], s["type"]) for s in p["slots"]) for fe in plate.get("filaments") or []):
         return None, HOLD[0]
     # Q3: as the "Print again" dialog picks: the replacement colours chosen for the entry, else the same material in a
     # close colour, one colour per slot. Anything less sure is left to a person.
