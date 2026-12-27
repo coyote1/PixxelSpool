@@ -677,10 +677,14 @@ def _map_name(m: int) -> str:
 
 
 def _active(p: dict) -> set:
-    """Global ids (as strings, see _gid) of the slots feeding a nozzle right now. H2 models report this per nozzle
-    (extruder info "snow"); their tray_now then only holds the slot number without the unit (#134: with a Filament
+    """Global ids (as strings, see _gid) of the slots feeding a nozzle right now, with two nozzles the one in use (the other
+    one keeps its filament meanwhile). H2 models report this per nozzle (extruder info "snow"); their tray_now then only holds the slot number without the unit (#134: with a Filament
     Track Switch tray_now "2" meant unit 1, slot 2). Other models: tray_now."""
-    ext = ((p.get("device") or {}).get("extruder") or {}).get("info") or []
+    dev = (p.get("device") or {}).get("extruder") or {}
+    ext, cur = dev.get("info") or [], dev.get("state")
+    if len(ext) > 1 and isinstance(cur, int):      # bits 4-7: the extruder in use, as in Bambu Studio
+        ext = [e for e in ext if isinstance(e, dict) and e.get("id") == cur >> 4 & 15 and "snow" in e] or ext
+        p = {**p, "device": {"extruder": {"info": ext}}}
     snow = [e.get("snow") for e in ext if isinstance(e, dict) and isinstance(e.get("snow"), (int, float))]
     if not snow:
         return {str((p.get("ams") or {}).get("tray_now", ""))}

@@ -65,6 +65,20 @@ ok("only at the other nozzle: a person decides", hold(right, black=("254",)) is 
 ok("with a Filament Track Switch either", hold(right, black=("254",), fila_switch={"in": [-1, -1], "out": [14, 14]}) == {1: 254})
 ok("a single holder feeds the only nozzle", hold(left, one=True) == {1: 255}, hold(left, one=True))
 
+# both nozzles hold filament all the time: the slot shown as in use (also to Home Assistant and the clock) is that of the one in use
+def in_use(right_, left_, **ext):
+    p = {"ams": {"tray_now": "255", "ams": [{"id": u, "tray": [{"id": "0"}]} for u in ("0", "1")]}, "vir_slot": [{"id": "254"}, {"id": "255"}],
+         "device": {"extruder": {"info": [{"id": 0, "snow": right_}, {"id": 1, "snow": left_}], **ext}}}
+    return [t["name"] for t in bambu.trays({"print": p}) if t["active"]]
+
+
+A1, A2 = "AMS 1 · Slot 1", "AMS 2 · Slot 1"
+ok("the right one prints", in_use(256, 0, state=2) == [A2], in_use(256, 0, state=2))
+ok("the left one prints", in_use(256, 0, state=2 | 1 << 4) == [A1], in_use(256, 0, state=2 | 1 << 4))
+ok("the left one changes its filament", in_use(256, 65535, state=2 | 1 << 4) == [], in_use(256, 65535, state=2 | 1 << 4))
+ok("the left one prints from its holder", in_use(256, 65024, state=2 | 1 << 4) == ["External spool"], in_use(256, 65024, state=2 | 1 << 4))
+ok("nobody says which one", in_use(256, 0) == [A1, A2], in_use(256, 0))
+
 # the nozzle does not suit the filament
 bambu.model_name = lambda s: "P1S"
 lines = queries.line_info()["lines"]
