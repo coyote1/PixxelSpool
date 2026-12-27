@@ -15,7 +15,7 @@ async function setLang(l) {
     await api("api/settings", { method: "PUT", body: { lang: l } });
     if (wiz.open) try { sessionStorage.setItem("wizStep", String(wiz.i)); } catch (e) {}   // reopen it after the reload
     langReload();
-  } catch (e) { toast(e.message); }
+  } catch (e) { toast(tr(e.message)); }
 }
 // loaded anew for the language: back on the page that was open (news.js refresh)
 function langReload() {
