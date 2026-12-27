@@ -336,6 +336,19 @@ def _restore(files: dict, remove: tuple = (), pdfs=None) -> dict:
         return _put_back(files, remove, pdfs)
 
 
+def _of_now(read, instead):
+    """Something of the state that is about to be replaced. It may be damaged, which is a reason to restore a backup, not one
+    to refuse it: `instead` then."""
+    try:
+        with db.session() as conn:
+            return read(conn)
+    except sqlite3.OperationalError:        # locked
+        raise
+    except sqlite3.DatabaseError as e:
+        logging.getLogger("backup").warning("The database replaced by the backup is damaged: %s", e)
+        return instead
+
+
 def _put_back(files: dict, remove: tuple, pdfs) -> dict:
     """Replace database (and settings/credentials if given) with the files of a backup. The current state is backed up first.
     pdfs: the open ZIP with the shop invoices; they are taken out one at a time, after everything else was accepted.
@@ -367,10 +380,9 @@ def _put_back(files: dict, remove: tuple, pdfs) -> dict:
         pre = db.backup("before-restore")
         if remove or any(n in files for n in _CRED_FILES):
             _keep_cred_files(pre)
-        keys = auth.passkeys_keep()
-        with db.session() as conn:
-            ids_was, top = stats.print_ids(conn)
-            gone = printqueue.planned(conn)     # those of the backup lose their time below, and nothing else would say so
+        keys = _of_now(lambda _: auth.passkeys_keep(), [])
+        ids_was, top = _of_now(stats.print_ids, (None, stats.top_thumb()))
+        gone = _of_now(printqueue.planned, [])      # those of the backup lose their time below, and nothing else would say so
         inv_of = lambda: {o.get("id"): (o["invoice"].get("no"), o["invoice"].get("added"), o["invoice"].get("pdf")) for o in settings.load().get("orders") or []
                           if isinstance(o, dict) and isinstance(o.get("invoice"), dict)}
         inv_was = inv_of()
@@ -420,7 +432,8 @@ def _put_back(files: dict, remove: tuple, pdfs) -> dict:
             if db.disk_full(e):
                 raise logic.InventoryError(db.FULL)
             raise logic.InventoryError("The backup can't be used. Your data is unchanged.")
-        stats.drop_thumbs(ids_was, ids)
+        if ids_was is not None:
+            stats.drop_thumbs(ids_was, ids)
         auth.passkeys_put(keys)
         if "job_names.json" in files:
             jsonfile.write(db.DATA_DIR / "job_names.json", files["job_names.json"])

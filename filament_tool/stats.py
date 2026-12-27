@@ -718,6 +718,11 @@ def print_ids(conn: sqlite3.Connection) -> tuple:
     return ids, max([seq[0] if seq else 0, *ids])
 
 
+def top_thumb() -> int:
+    """The highest id of a print with a picture (p-<id>.png)."""
+    return max((int(m[1]) for f in THUMBS.glob("p-*.png") if (m := re.match(r"p-(\d+)", f.name))), default=0)
+
+
 def drop_thumbs(before: dict, after: dict) -> None:
     """After a restore: the pictures kept under the id of a print (p-<id>.png) that is another print now."""
     for f in THUMBS.glob("p-*.png"):
