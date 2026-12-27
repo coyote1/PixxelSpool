@@ -20,7 +20,7 @@ from starlette.concurrency import run_in_threadpool
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse, Response
 
-from .. import auth, bambu, brands, creditbook, db, host, insights, jsonfile, live, logic, offsite, queries, scales, scanning, settings, stats, zips
+from .. import auth, bambu, brands, creditbook, db, host, insights, jsonfile, live, logic, offsite, planned, printqueue, queries, scales, scanning, settings, stats, zips
 from ..live import broadcast, printers
 from ..web import Body, Router, to_json
 from . import audit, machines, scans, signin
@@ -370,6 +370,7 @@ def _put_back(files: dict, remove: tuple, pdfs) -> dict:
         keys = auth.passkeys_keep()
         with db.session() as conn:
             ids_was, top = stats.print_ids(conn)
+            gone = printqueue.planned(conn)     # those of the backup lose their time below, and nothing else would say so
         inv_of = lambda: {o.get("id"): (o["invoice"].get("no"), o["invoice"].get("added"), o["invoice"].get("pdf")) for o in settings.load().get("orders") or []
                           if isinstance(o, dict) and isinstance(o.get("invoice"), dict)}
         inv_was = inv_of()
@@ -448,6 +449,10 @@ def _put_back(files: dict, remove: tuple, pdfs) -> dict:
         elif ids_in:
             bambu.remember_ids(ids_in)
         settings.note_version(__version__)
+        for e in gone:
+            planned._not_started(e, "Backup restored")
+        if gone:
+            planned._tell()
     except (ValueError, RecursionError):
         raise logic.InventoryError("The settings in the backup are damaged")
     finally:
