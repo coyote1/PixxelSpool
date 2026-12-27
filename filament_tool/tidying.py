@@ -208,6 +208,13 @@ def _on_order(conn: sqlite3.Connection) -> list:
     return out
 
 
+def _has_reserve(conn: sqlite3.Connection, line: str) -> bool:
+    try:
+        return bool(reserves.reserve_for(conn, line))
+    except InventoryError:
+        return False
+
+
 def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] = None, keep_manual: bool = False,
                 reserve: bool = False, left: Optional[list] = None, how: Optional[dict] = None,
                 waiting_home: Optional[dict] = None) -> dict:
@@ -258,13 +265,19 @@ def tidy_layout(conn: sqlite3.Connection, cab: str = "", tight: Optional[list] =
     # stay where they are, also in the storages that are not tidied up now
     one = {c["key"] for c in db.cabinets() if not c.get("multi")}
     seen = {s["product_id"] for s in _all.values() if s["in_cabinet"] and _cab.get(s["slot_id"]) in one and ((cab and _cab[s["slot_id"]] != cab) or rests(s))}
+    # no reserve for the further spool of a color: all of that color stay where they are, none of them could be moved (color_blocks)
+    twice: dict = {}
+    for s in _all.values():
+        if s["in_cabinet"] and _cab.get(s["slot_id"]) in one:
+            twice.setdefault(s["product_id"], []).append(s)
+    stuck = {pid for pid, x in twice.items() if len(x) > 1 and not _has_reserve(conn, x[0]["line"])}
     per: dict = {}          # every storage: its slots, the ones to fill in order, what moves, the free kept slots, the room
     for c in db.cabinets():
         slots = [r["id"] for r in conn.execute("SELECT id FROM slots WHERE kind = 'cabinet' AND cabinet = ? ORDER BY "
                                                + db.SLOT_ORDER, (c["key"],))]
         here = [dict(r) for r in conn.execute(SPOOL_SELECT + " WHERE s.in_cabinet = 1 AND sl.cabinet = ?", (c["key"],))]
         special = {x for x in slots if (opts.get(x) or {}).get("dry") or (opts.get(x) or {}).get("mats") or x in locks}
-        fixed = {s["slot_id"] for s in here if s["id"] not in pin and (s["slot_id"] in special
+        fixed = {s["slot_id"] for s in here if s["id"] not in pin and (s["slot_id"] in special or (c["key"] in one and s["product_id"] in stuck)
                  or (keep_manual and s.get("manual_place")) or s["id"] in hold)}     # spools put there by hand stay, if wanted
         pinned = {sid: x for sid, x in pin.items() if x in slots and x not in fixed and x not in special}
         taken = {s["slot_id"] for s in here}
