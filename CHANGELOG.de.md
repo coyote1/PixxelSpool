@@ -160,6 +160,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Aufräumen ohne Reserve** klappt auch, wenn eine Farbe doppelt in einem Lager liegt.
 - **Abgemeldet, während ein Fenster offen ist:** Die Kennwortseite liegt jetzt davor und nicht mehr dahinter.
 - **Etiketten:** Kommen die QR-Codes nicht, sagt PixxelSpool es und druckt nicht ohne sie.
+- **Mengen eines Drucks von Hand:** „12,5“ gilt jetzt in jedem Browser als zwölfeinhalb. War der Browser nicht in der Sprache von PixxelSpool, konnten daraus 125 g werden.
 - **PixxelSpool nicht erreichbar:** Sicherungen, Importe, Rechnungen und Belege sagen das in deiner Sprache.
 - **Dieselbe Farbe zweimal in einer Bestellung** (als Spule und als Refill, oder eine davon gratis): Die Einkaufsliste wartet jetzt auf alle Rollen.
 - **Bestellung mit derselben Farbe als Spule und als Refill:** Nach dem Bearbeiten stimmen die Preise der Rollen wieder mit dem überein, was du bezahlt hast.
