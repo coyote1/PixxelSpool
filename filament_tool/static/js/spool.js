@@ -371,7 +371,7 @@ async function spoolAction(s, act, sure = false, at) {     // at: the two places
       if (!lift) return;
       pick = { label: T("pickMove", `${s.line} ${cname(s)}`), swapFor: s, unlocked: lift === "unlock" ? s.slot_id : null, onPick: async (slot, force) => {
         if (lift === "unlock") await api("api/slots/lock", { method: "POST", body: { slots: [s.slot_id], for: null } });
-        showSpool(await api(`api/spools/${s.id}/move`, { method: "POST", body: { slot_id: slot, manual: true, force: !!force } }));
+        showSpool(await api(`api/spools/${s.id}/move`, { method: "POST", body: { slot_id: slot, manual: true, force: !!force, there: s.status !== "empty" } }));
         toast(T("movedTo", slot)); } };
       if (view !== "storage") showView("storage");
       return markPick();

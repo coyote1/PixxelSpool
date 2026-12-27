@@ -119,11 +119,14 @@ def mark_empty(conn: sqlite3.Connection, spool_id: int) -> dict:
     return {"spool": logic.get_spool(conn, spool_id), "freed_slot": freed, "successor": successor}
 
 
-def move(conn: sqlite3.Connection, spool_id: int, slot_id: str, manual: bool = False, force: bool = False, back: bool = False) -> dict:
+def move(conn: sqlite3.Connection, spool_id: int, slot_id: str, manual: bool = False, force: bool = False, back: bool = False, there: bool = False) -> dict:
     """Move a spool to another slot (the target must be free or a shelf). manual: the user picked the slot
     on purpose, so "Reorganize" does not suggest moving it away again. force: also onto a slot locked for something else.
-    back: tidying up is undone, it lay there before (also with a second one of its color, from before that was switched off)."""
+    back: tidying up is undone, it lay there before (also with a second one of its color, from before that was switched off).
+    there: the page shows it in the storage; marked as empty on another device meanwhile, it stays empty."""
     s = logic.get_spool(conn, spool_id)
+    if there and s["status"] == "empty":
+        raise InventoryError("Spool is marked as empty")
     in_cab = scanning.check_target(conn, s["product_id"], slot_id, spool_id, force, back)
     locks = db.slot_locks(conn)
     unempty(conn, s)

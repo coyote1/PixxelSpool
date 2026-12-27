@@ -47,7 +47,7 @@ document.addEventListener("click", async (e) => {
       return;
     }
     pick = null; markPick();
-    try { await p.onPick(sid, force); } catch (err) { toast(err.message); }
+    try { await p.onPick(sid, force); } catch (err) { toast(tr(err.message)); }
     return;
   }
   const spoolId = e.target.closest("[data-spool]")?.dataset.spool;

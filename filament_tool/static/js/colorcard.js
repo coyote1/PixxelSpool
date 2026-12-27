@@ -196,7 +196,7 @@ $("#reorglist").addEventListener("click", async (e) => {
   if (!b) return;
   const st = reorgData?.[Number(b.dataset.step)]; if (!st) return;
   b.disabled = true;      // a second tap would book it twice
-  try { await api(`api/spools/${st.spool.id}/move`, { method: "POST", body: { slot_id: st.to } }); toast(T("movedTo", st.to)); }
+  try { await api(`api/spools/${st.spool.id}/move`, { method: "POST", body: { slot_id: st.to, there: true } }); toast(T("movedTo", st.to)); }
   catch (err) { b.disabled = false; toast(tr(err.message)); }
 });
 

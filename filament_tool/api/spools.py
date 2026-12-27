@@ -190,10 +190,10 @@ def _unlock_arg(payload: dict) -> list:
 def move(spool_id: int, payload: dict = Body()):
     un = _unlock_arg(payload)
     if not un:
-        return _action(actions.move, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")), payload.get("back") is True)
+        return _action(actions.move, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")), payload.get("back") is True, payload.get("there") is True)
     with db.session(write=True) as conn:
         shelves.lock_slots(conn, un, None)
-        res = actions.move(conn, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")))
+        res = actions.move(conn, spool_id, payload["slot_id"], bool(payload.get("manual")), bool(payload.get("force")), there=payload.get("there") is True)
     broadcast({"type": "changed"})
     return res
 
