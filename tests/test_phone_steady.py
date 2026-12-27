@@ -202,4 +202,8 @@ got = js("phoneready", """var log = [], done = false, wiz = { phone: "home" }, S
 if got is not None:
     ok("the setup counts as done before the address is shown", got.get("first") == ["api/phone?home=true", "api/setup/done", "drawn with address"], got)
     ok("only once", got.get("again") == ["api/phone?home=true", "drawn with address"], got)
+
+# iOS 27 has "Share" in a menu beside the address, "Add to Home Screen" behind an arrow: the steps say where
+tour = (STATIC / "js" / "tour.js").read_text(encoding="utf-8")
+ok("the way to the home screen fits a newer iPhone", "in the menu next to the address" in tour and "tap the arrow" in tour)
 done()

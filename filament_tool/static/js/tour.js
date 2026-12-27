@@ -120,7 +120,7 @@ function phoneGuide(r, lead = "") {
   return `<div class="iphwrap">
       ${PHONE ? "" : `<div class="iphqr"><span role="img" aria-label="${esc(L("QR code"))}">${r.qr || ""}</span><code>${esc(r.url)}</code></div>`}
       <div class="iphtext">${lead}
-        <ol class="bhsteps">${step(1, PHONE ? L("Open {0} in Safari.", extLink(r.url, r.url)) : esc(L("Scan the code with the camera and open the link in Safari.")))}${step(2, L("Tap Share {0} at the bottom.", share))}${step(3, esc(L("Choose “Add to Home Screen”, then “Add”.")))}</ol>
+        <ol class="bhsteps">${step(1, PHONE ? L("Open {0} in Safari.", extLink(r.url, r.url)) : esc(L("Scan the code with the camera and open the link in Safari.")))}${step(2, L("Tap Share {0}. On a newer iPhone it is in the menu next to the address at the bottom (≡ or •••).", share))}${step(3, esc(L("Choose “Add to Home Screen”, then “Add”. If you don't see it, tap the arrow ⌄ first.")))}</ol>
         <p class="sub iphand">${esc(L("Android: in Chrome open the menu ⋮ and choose “Add to Home screen”."))}</p></div></div>`;
 }
 // Options › About: open PixxelSpool on the phone and put it on the home screen. Without remote access the address only works at home, the window says so.
