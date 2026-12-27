@@ -46,4 +46,8 @@ page = (ROOT / "filament_tool" / "static" / "index.html").read_text(encoding="ut
 tries = dict(re.findall(r'data-try="(\w+)">([^<]+)<', page))
 names = dict(re.findall(r'(\w+): L\("([^"]+)"\)', re.search(r"const npBarName = .*", news).group(0)))
 ok("the sounds have one name each", tries == names and len(tries) == 6, (tries, names))
+# the amounts of a print: a slip like "-5" is said, before rows without an amount are left out (none left: all amounts of the print gone)
+prints = (JS / "prints.js").read_text(encoding="utf-8")
+save = cut(prints, 'if (e.target.closest("[data-usave]"))', "api(`api/prints/")
+ok("amounts of a print: impossible ones are said first", 0 < save.find("validity.badInput || +i.value < 0") < save.find("r.grams > 0"), save[:300])
 done()
