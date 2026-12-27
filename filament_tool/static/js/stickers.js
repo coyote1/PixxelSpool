@@ -37,13 +37,12 @@ async function stickAct(b) {
     if (a === "add" || a === "again") {
       const r = await api(stickApi(c), { method: "POST", body: a === "again" ? { uid } : {} });
       if (stickSheet !== c) return void api("api/linktag/cancel", { method: "POST" }).catch(() => {});      // closed meanwhile
-      c.wait = true; clearTimeout(c.t);
-      c.t = setTimeout(() => { if (c.wait) stickNote(c, L("No sticker detected. Please try again."), true); }, r.seconds * 1000);
+      stickWait(c, r.seconds);
     }
     if (a === "cancel") { c.wait = false; clearTimeout(c.t); await api("api/linktag/cancel", { method: "POST" }); }
     if (a === "del") {
       c.data = await api(`${stickApi(c)}/${uid}`, { method: "DELETE" });
-      if (c.what === "spool") { await refresh(); const s = allSpools().find((x) => x.id === c.id); if (s && panel?.kind === "spool" && panel.spool.id === c.id) showSpool(s); }
+      await stickPanel(c);
     }
   } catch (e) { c.wait = false; c.note = tr(e.message); c.bad = true; }
   drawStickers();
@@ -57,13 +56,39 @@ async function stickNote(c, note, bad = false) {
 // something was placed on a reader while the window is open: true = that is all there is to do
 function stickScanned(r) {
   const c = stickSheet; if (!c) return false;
-  if (c.wait && r.msg && ["known", "plain", "sample"].includes(r.kind)) { stickNote(c, tr(r.msg), true); return true; }     // it belongs to another spool
+  if (c.asks) return true;      // still the sticker the question is about
   const own = r.kind === "sample" ? c.what === "color" && r.product.id === c.id : c.what === "spool" && r.spool?.id === c.id;
+  if (c.wait && r.uid && !own && (r.kind === "known" || r.kind === "sample" || r.kind === "plain" && !r.msg)) { stickTake(c, r); return true; }
+  if (c.wait && r.msg && ["known", "plain", "sample"].includes(r.kind)) { stickNote(c, tr(r.msg), true); return true; }
   if (!own) { c.sh.close(); return false; }
   if (r.tag) return true;       // the spool's Bambu tag, the sticker is still to come
   if (c.wait) stickNote(c, L("Sticker recognized. Leave it on the reader for a moment."));
   if (r.spool) showSpool(r.spool);
   return true;
+}
+// the window waits for a sticker, and one that is on something else lies there (or, for "Write again", another one than the one it has)
+async function stickTake(c, r) {
+  c.wait = false; c.asks = true; clearTimeout(c.t); drawStickers();
+  const x = r.product || r.spool, one = c.what === "spool" && !c.data.bambu && c.data.stickers.length > 0;
+  const text = r.kind === "plain" ? L("This is another sticker. Use it here from now on?")
+    : L("This sticker already belongs to {0}. Use it here from now on?", r.product ? L("Color sample: {0}", `${x.line} ${cname(x)}`) : `${x.line} ${cname(x)} #${x.no ?? x.id}`);
+  const yes = await askConfirm(text + (one ? " " + L("The one used so far is unlinked.") : ""), { title: L("NFC sticker"), ok: L("Use it here") });
+  c.asks = false; if (!yes || stickSheet !== c) return;
+  try {
+    const w = await api(stickApi(c), { method: "POST", body: { take: r.uid } });
+    c.data = await api(stickApi(c)); if (stickSheet !== c) return;
+    stickWait(c, w.seconds); await stickPanel(c);
+  } catch (e) { c.note = tr(e.message); c.bad = true; }
+  drawStickers();
+}
+function stickWait(c, seconds) {
+  c.wait = true; clearTimeout(c.t); c.note = ""; c.bad = false;
+  c.t = setTimeout(() => { if (c.wait) stickNote(c, L("No sticker detected. Please try again."), true); }, seconds * 1000);
+}
+// the spool behind the window shows whether it has a sticker
+async function stickPanel(c) {
+  if (c.what !== "spool") return;
+  await refresh(); const s = allSpools().find((x) => x.id === c.id); if (s && panel?.kind === "spool" && panel.spool.id === c.id) showSpool(s);
 }
 // The sticker of an empty spool was read: there may be a refill on that spool by now, or the sticker is on another one. Yes: the window "Add spool manually", filled in with the
 // same color; only when that one is added, the old one is done and the sticker moves over (api/spools.py, add_manual)

@@ -40,7 +40,7 @@ Was am Drucker etwas startet, einstellt oder trocknet, braucht die **erweiterte 
 - **Flussdynamik-Profile** anlegen, ändern und löschen, an Druckern mit einer Düse.
 - **Welche Düse steckt drin:** Sag es A1, P1 und X1 nach einem Wechsel. Mit der neuesten Drucker-Firmware geht das nur am Bildschirm des Druckers.
 - **Rechnungen und Belege in einer anderen Währung:** PixxelSpool fragt, was abgebucht wurde, und rechnet damit alle Preise um, auch eingelöste Credits. Die Bestellung merkt sich den ursprünglichen Betrag.
-- **NFC-Aufkleber wiederverwenden:** Der Aufkleber bleibt an der Spule. Steck ein Refill darauf und scanne ihn: PixxelSpool fragt nach und legt die neue Rolle mit derselben Farbe an. Das geht auch, wenn du ihn auf eine andere Spule klebst.
+- **NFC-Aufkleber wiederverwenden:** Der Aufkleber bleibt an der Spule. Steck ein Refill darauf und scanne ihn: PixxelSpool fragt nach und legt die neue Rolle mit derselben Farbe an. Das geht auch, wenn du ihn auf eine andere Spule klebst, und im Fenster **NFC-Aufkleber** mit einem, der noch zu etwas anderem gehört.
 - **Mit dem Finger, wie am Handy gewohnt:** Eine Rolle im Lager gedrückt halten und an ihren neuen Platz ziehen. In einer offenen Rolle oder Druckerkarte seitlich wischen, und die nächste kommt.
 - **Farbliste kopieren** (Wunsch #9): dein ganzes Filament als Text, zum Beispiel für Claude. Unter Farben › •••.
 - **Schonend trocknen:** Beim Trocknen im AMS von Hand gibt es neben „Normal“ jetzt „Schonend“, weniger heiß, dafür länger.

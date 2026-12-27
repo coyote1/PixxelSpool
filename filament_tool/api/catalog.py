@@ -160,8 +160,15 @@ def color_stickers(request: Request, product_id: int):
 
 @router.post("/api/products/{product_id}/stickers")
 def color_sticker_add(request: Request, product_id: int, payload: dict = Body({})):
-    """The next sticker placed on a reader within 90 s is a sample of this color, and gets the link. With "uid": write this one again."""
+    """The next sticker placed on a reader within 90 s is a sample of this color, and gets the link. With "uid": write this one again.
+    With "take": this one, on a spool or another sample until now, is a sample of this color from now on."""
     d = _color_stickers(request, product_id)
+    if payload.get("take"):
+        with db.session() as conn:
+            take = scanning.release_sticker(conn, payload["take"])
+            stickers.bind_color(conn, take, product_id)
+        broadcast({"type": "changed"})
+        return stickers.again(take, {**d, "stickers": [{"uid": take}]}, "color", product_id)
     return stickers.again(payload["uid"], d, "color", product_id) if payload.get("uid") else stickers.expect("color", product_id, d["url"])
 
 

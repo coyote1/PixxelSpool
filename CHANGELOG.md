@@ -40,7 +40,7 @@ Whatever starts, sets or dries something at the printer needs **advanced control
 - **Flow dynamics profiles** can be created, changed and deleted, on printers with one nozzle.
 - **Which nozzle is in:** tell the A1, P1 and X1 after you changed it. With the newest printer firmware this only works on the printer's screen.
 - **Invoices and receipts in another currency:** PixxelSpool asks what was charged to your account and converts every price with it, credits too. The order remembers the original amount.
-- **Reuse NFC stickers:** the sticker stays on the spool. Put a refill on it and scan the sticker: PixxelSpool asks and adds the new spool with the same color. This also works when you stick it on another spool.
+- **Reuse NFC stickers:** the sticker stays on the spool. Put a refill on it and scan the sticker: PixxelSpool asks and adds the new spool with the same color. This also works when you stick it on another spool, and in the **NFC sticker** window with one that is still on something else.
 - **With the finger, as you know it from the phone:** hold a spool in the storage and drag it to its new slot. Swipe sideways in an open spool or printer card, and the next one comes.
 - **Copy color list** (request #9): all your filament as text, for Claude for example. Under Colors › •••.
 - **Gentle drying:** when you dry in the AMS by hand there is “Gentle” beside “Normal” now, less hot but longer.

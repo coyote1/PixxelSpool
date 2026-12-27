@@ -85,6 +85,7 @@ def _plain_scan(tag: dict, source: str) -> None:
             o, result = None, {**scanning.plain_scan(conn, tag), "msg": str(e)}
     if o:
         stickers.queue(uid, o["what"], o["id"], o["url"])
+    result["uid"] = uid         # the window that waits for a sticker asks about one that is on something else (stickers.js)
     last_scan = result
     if result["kind"] in ("known", "linked") and result.get("spool") and str(result["spool"]["tray_uid"]).startswith("NFC-"):     # the AMS can't read it
         machines.may_go_in(result["spool"]["id"])
