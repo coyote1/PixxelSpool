@@ -524,6 +524,23 @@ const barRoom = (() => {
   addEventListener("resize", () => fit());
   return fit;
 })();
+// the order was corrected while its delivery is scanned (here or on another device): a color taken out of it, or fewer
+// spools of one, have not come in. of: how many the order had of the color so far
+function delivFollow(d, order) {
+  if (!order?.items?.length) return false;
+  let changed = false;
+  d.items = d.items.filter((it) => {
+    const n = order.items.reduce((a, x) => a + (+x.id === it.id ? x.qty || 1 : 0), 0), by = n - (it.of ?? n);
+    if (it.of !== n) changed = true;
+    it.of = n;
+    if (!by && n) return true;
+    if (d.last === it.id) delete d.last;
+    it.from = (it.from ?? it.want) + by;
+    it.want = d.parcel ? Math.min(it.want, it.from) : it.want + by;     // more of it: not in this parcel
+    return n > 0 && it.want > 0;
+  });
+  return changed;
+}
 function drawDelivery() {
   let bar = $("#delivbar");
   if (deliv && !overview) return;      // a reader event came before the first data (it threw at overview.slots)
@@ -531,6 +548,10 @@ function drawDelivery() {
   // (not for colors marked as ordered by hand: their order "m…" was never recorded)
   if (deliv?.order && !deliv.order.startsWith("m") && Array.isArray(overview?.settings?.orders) && !overview.settings.orders.some((o) => o.id === deliv.order)) {
     deliv = null; setPref("deliv", "null"); toast(L("The order of this delivery was deleted."));
+  }
+  if (deliv?.order && delivFollow(deliv, overview?.settings?.orders?.find((o) => o.id === deliv.order))) {
+    if (!deliv.items.length) deliv = null;
+    setPref("deliv", JSON.stringify(deliv));
   }
   // it slides in when it opens and out when it closes
   if (!deliv) {
