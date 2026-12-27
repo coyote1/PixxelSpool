@@ -11,7 +11,7 @@ from typing import Optional
 from starlette.requests import Request
 from starlette.responses import FileResponse, JSONResponse
 
-from .. import auth, bambu, camera, clocks, db, habuttons, halink, insights, live, logic, notices, push, queries, settings, stats, taps
+from .. import auth, bambu, camera, clocks, db, habuttons, halink, insights, live, logic, notices, push, queries, settings, stats, taps, watcher
 from ..live import broadcast, printers
 from ..web import Body, Router
 from . import access, machines, queue, signin, system
@@ -124,6 +124,24 @@ def ha_picture(printer: str = ""):
     return FileResponse(p, media_type="image/png", headers={"Cache-Control": "no-store"})
 
 
+def _ha_messages(card: dict) -> list:
+    """What the printer says right now (why it paused), as its card shows it. text is None when Bambu Lab describes the code nowhere."""
+    return [{"level": m.get("level") or "info", "text": m.get("text") or None}
+            for m in card.get("messages") or [] if not m.get("quiet")][:3] if card.get("connected") else []
+
+
+def _ha_units(trays: list) -> list:
+    """Humidity of every AMS, up to where it is good for what is loaded, and the drying that runs. An AMS without a sensor is left out."""
+    units: dict = {}
+    for t in trays:
+        if t.get("ams"):
+            units.setdefault(str(t.get("name") or "").split(" · ")[0], []).append(t)
+    first = lambda ts, k: next((t[k] for t in ts if t.get(k) is not None), None)
+    top = int(settings.load().get("ams_hum_max") or 0)
+    return [{"name": u, "humidity": round(hum) if hum is not None else None, "max": top or watcher.ams_hum_limit(ts), "drying": dry}
+            for u, ts in units.items() for hum, dry in [(first(ts, "humidity"), first(ts, "drying"))] if hum is not None or dry]
+
+
 def _ha_colors(sp: dict) -> Optional[list]:
     """The colors of a multi-color spool, None for one color."""
     try:
@@ -232,6 +250,7 @@ def ha_state(request: Request):
                          "remaining_min": c.get("remaining_min"), "job": (("" if st_now == "idle" else push._tr("Calibrating")) if cal else c.get("name")) or None, "layer": c.get("layer"), "layers": c.get("layers"),
                          "light": c.get("light"), "speed": (c.get("ctl") or {}).get("speed"), "locked": bool(c.get("locked")),
                          "plug": c.get("plug"), "current": cur, "slots": slots, "short": short,
+                         "messages": _ha_messages(c), "units": _ha_units(trays) if c.get("connected") else [],
                          "camera": _ha_camera(pid), "picture": f"{pic.stem}-{int(pic.stat().st_mtime)}" if pic else None,      # picture: changes with the print
                          "ready": bool(nxt and qp["ready"]),
                          "next": _ha_print(nxt) if nxt else None})
