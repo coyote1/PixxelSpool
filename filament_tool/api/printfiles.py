@@ -104,13 +104,15 @@ def archive_thumb(sha: str, plate: int = 0, big: int = 0):
 def archive_toolpath(sha: str, plate: int = 0, gz: int = 0, detail: str = "std"):
     """The 3D preview of a plate (toolpath.py); gz=1: gzip-compressed as kept, the browser unpacks it; detail: std,
     ext or max – how much of the infill and inner walls of a big print it keeps (each kept apart)."""
-    from .. import toolpath
+    from .. import threemf, toolpath
     m = _archived(sha)
     try:
         data = toolpath.cached(archive.path(sha), plate or (m["plates"][0]["plate"] if m.get("plates") else 1), detail)
     except (KeyError, OSError):
         raise logic.InventoryError("The print file has no paths for this plate")
-    except (zipfile.BadZipFile, zlib.error, EOFError, ValueError):      # ARC-9: damaged inside (the directory alone was fine); ValueError: threemf.TooLarge
+    except threemf.TooLarge:
+        raise logic.InventoryError("The file is too large.")
+    except (zipfile.BadZipFile, zlib.error, EOFError, ValueError, OverflowError):      # ARC-9: damaged inside (the directory alone was fine)
         raise logic.InventoryError("The print file is damaged")
     return Response(data if gz else gzip.decompress(data), media_type="application/octet-stream",
                     headers={"Cache-Control": "no-cache"})
