@@ -24,6 +24,7 @@ HAND_GONE_S = 60         # ... and it goes when the printer has not asked for th
 AWAY_S = 12 * 3600      # a printer message gone this long may be told again
 UNSEEN_MIN = 10         # an end nobody saw longer ago than this: the print is booked at that time, not now
 UNSEEN_H = 24           # a print that ended while PixxelSpool was off is booked when it is back within this time
+HALT_S = 30             # a print that stops again so soon after it was told: not told twice
 TOGETHER = 90           # seconds: an error message and a pause this close belong together
 LATE_WAITS = (30, 120, 600)     # seconds before each attempt to read a print file after the print
 MORNING = 8             # what went wrong at night is reported from this hour on
@@ -83,6 +84,7 @@ class Watcher(threading.Thread):
         self._stood: dict = {}       # printer -> codes it showed at the first look after a start, as long as they stay
         self._bad_at: dict = {}      # printer -> (when, code) of the error message that last came into the bell
         self._paused: dict = {}      # printer -> (when, key) of the last "Print paused"
+        self._halted: dict = {}      # printer -> (when, key) of the last message that its print stands still, see _halt()
         self._hand: dict = {}        # printer -> [key of the notice, its text, when it last asked, still in the bell, pushed], see _by_hand()
         self._job_state: dict = {}
         self._before: dict = {}      # printer -> its state at the look before, see check()
@@ -117,7 +119,7 @@ class Watcher(threading.Thread):
     def forget(self, pid: str) -> None:
         """A printer was removed: added again it gets the same id and must not go on with the print or the messages of before."""
         with self._lock:
-            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._halted, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._tags, self._task, self._saved, self._outs):
                 d.pop(pid, None)
         with db.session() as conn:
@@ -141,7 +143,7 @@ class Watcher(threading.Thread):
         """A backup was restored: the spools and prints known here belong to the state before. What follows is like the first
         look after a start."""
         with self._lock:
-            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
+            for d in (self._msgs, self._away, self._gone_h, self._stood, self._bad_at, self._paused, self._halted, self._hand, self._job_state, self._before, self._job_start, self._used_kwh, self._booked, self._skipped, self._runs, self._run,
                       self._last, self._seen, self._seats, self._tags, self._task, self._saved, self._outs, self._gone, self._fine):
                 d.clear()
             self._since = time.strftime("%Y-%m-%d %H:%M:%S")
@@ -464,7 +466,7 @@ class Watcher(threading.Thread):
                 far = max(j.get("progress") or 0, self._reached(pid) if prev in BUSY else 0) if st == "failed" else 100      # not seen running: what is known is of the print before
                 new |= self._closed(pid, task, name, st, far, raw, pn, prev in BUSY)
             elif st == "pause" and prev == "running" and (loud or not any(m["ecode"] not in hms.CANCELLED for m in msgs)) and not stopped and not told:      # not when only a message switched off stopped it (door open)
-                self._paused[pid] = (at, f"pause:{task}:{int(j['progress'] or 0)}")
+                self._paused[pid] = (at, self._halt(pid, f"pause:{task}:{int(j['progress'] or 0)}", at))
                 h = self._hand.get(pid)
                 asked = h and h[4] and at - h[2] < HAND_S       # the push said already what the print waits for
                 new |= notices.add("print", self._paused[pid][1], on("Print paused: {0}"), args, "warn", push_too=not asked, printer=pid)
@@ -486,9 +488,9 @@ class Watcher(threading.Thread):
         if stopped:     # can happen more than once in a print (a second spool runs out): the progress is in the key
             m, key = stopped, f"hms:{task}:{stopped['ecode']}"
             notices.hide_key(self._paused.pop(pid, (0, ""))[1])
-            new |= notices.add("printer" if "printer" in push.kinds() else "print", f"hms:{task}@{int(j['progress'] or 0)}:{m['ecode']}",
+            new |= notices.add("printer" if "printer" in push.kinds() else "print", self._halt(pid, f"hms:{task}@{int(j['progress'] or 0)}:{m['ecode']}", at),
                        "Print paused on {2}: {3}. {1} ({0})" if pn else "Print paused: {2}. {1} ({0})",
-                       [m["code"], m["text"], pn, name] if pn else [m["code"], m["text"], name], "bad", link(m))
+                       [m["code"], m["text"], pn, name] if pn else [m["code"], m["text"], name], "bad", link(m), printer=pid)
             notices.remember("printer", key, "")
         # restarted after the end of a print without an id: its start is not known any more; the messages that stood there
         # all along were told
@@ -511,6 +513,16 @@ class Watcher(threading.Thread):
                 if m["level"] == "bad":
                     self._bad_at[pid] = (at, m["ecode"])
         return new
+
+    def _halt(self, pid: str, key: str, at: float) -> str:
+        """The key of a message that the print stands still. A long print is at the same percent for minutes: when it stops there
+        once more (tried again, and the filament is stuck again), that is told again, unless the one before came just now."""
+        when, told = self._halted.get(pid, (-HALT_S, ""))
+        if key != told or at - when >= HALT_S:
+            self._halted[pid] = (at, key)
+            with db.session() as conn:
+                conn.execute("UPDATE notices SET key = key || '#' || id WHERE key = ?", (key,))
+        return key
 
     def _reached(self, pid: str) -> float:
         """How far the print got: some report 0 % once they have stopped."""
