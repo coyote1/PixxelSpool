@@ -21,7 +21,7 @@ def js(name, code):
     """what the code left in out; None where there is nothing to run it with"""
     node, file = shutil.which("node"), f"{DATA}/{name}.js"
     if node:
-        run, text = [node], "var out = {};{" + code + "\nconsole.log(JSON.stringify(out)); }"
+        run, text = [node], "var out = {}; process.on('exit', () => console.log(JSON.stringify(out)));{" + code + "\n}"      # at the end: a part may wait
     elif sys.platform == "darwin":
         run = ["/usr/bin/osascript", "-l", "JavaScript"]
         text = f"""ObjC.import("JavaScriptCore"); const c = $.JSContext.alloc.init; c.evaluateScript({json.dumps('var out = {}; try {' + code + '} catch (e) { out.error = e + " line " + e.line; }')}); JSON.stringify(ObjC.deepUnwrap(c.evaluateScript("out").toDictionary))"""
@@ -192,4 +192,14 @@ got = js("ced", """var did = [], cedShow = () => did.push("show"), cedToggle = (
   cedBind({ querySelectorAll: (q) => (q.startsWith("[data-ced]") ? all : []) }); all.forEach((b) => b.onclick()); out.did = did;""")
 if got is not None:
     ok("a tap on it leads to the question, every other tile folds as before", got.get("did") == ["show", "toggle c1", "toggle c2", "toggle c0"], got)
+
+# "PixxelSpool on your phone" sends to the phone while the setup still stands at that step: the page there, and the app from the home screen,
+# began with "Welcome", step 1
+got = js("phoneready", """var log = [], done = false, wiz = { phone: "home" }, SET = () => ({ setup_done: done }), hostKind = () => "mac", remoteSt = null, tr = (x) => x, drawWizPhone = () => log.push("drawn " + (wiz.phoneLink ? "with" : "without") + " address");
+  var api = (p) => { log.push(p); if (p === "api/setup/done") done = true; return Promise.resolve({ url: "x" }); };
+""" + part("js/wizard.js", "const wizPhoneReady", "const linkify") + """
+  loadPhoneLink().then(() => { out.first = log.splice(0); return loadPhoneLink(); }).then(() => { out.again = log.splice(0); });""") if "wizPhoneReady" in (STATIC / "js" / "wizard.js").read_text(encoding="utf-8") else {}
+if got is not None:
+    ok("the setup counts as done before the address is shown", got.get("first") == ["api/phone?home=true", "api/setup/done", "drawn with address"], got)
+    ok("only once", got.get("again") == ["api/phone?home=true", "drawn with address"], got)
 done()

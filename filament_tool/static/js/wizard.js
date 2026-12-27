@@ -132,10 +132,13 @@ const WIZ = [
 // ---- the phone step: "only at home" is just the QR code; "also on the go" leads through Tailscale (install, sign in,
 // address), each part opens when the one before is done, then the phone
 function setWizPhone(v) { wiz.phone = v; wiz.phoneLink = null; wiz.phoneErr = ""; drawWizPhone(); loadPhoneLink(); if (v === "away") loadRemote(); }
+// The phone opens the address (or the app on its home screen) while the setup still stands at this step here. All that is
+// left is the summary, so the setup counts as done from now on: otherwise the phone began with "Welcome", step 1
+const wizPhoneReady = async () => { if (!SET().setup_done) await api("api/setup/done", { method: "POST" }).catch(() => {}); };
 async function loadPhoneLink(addr = "") {
   const v = wiz.phone;
   if (v === "away" && !addr && (hostKind() === "docker" || !remoteSt?.https)) return;
-  try { const r = await api("api/phone" + (v === "home" ? "?home=true" : addr ? "?addr=" + encodeURIComponent(addr) : "")); if (wiz.phone === v) { wiz.phoneLink = r; wiz.phoneErr = ""; } } catch (e) { if (wiz.phone === v) wiz.phoneErr = tr(e.message); }
+  try { const r = await api("api/phone" + (v === "home" ? "?home=true" : addr ? "?addr=" + encodeURIComponent(addr) : "")); await wizPhoneReady(); if (wiz.phone === v) { wiz.phoneLink = r; wiz.phoneErr = ""; } } catch (e) { if (wiz.phone === v) wiz.phoneErr = tr(e.message); }
   drawWizPhone();
 }
 const linkify = (t) => esc(t).replace(/https:\/\/[^\s”“,]+/g, (u) => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
