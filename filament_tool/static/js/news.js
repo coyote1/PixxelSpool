@@ -262,9 +262,9 @@ const NP_PIX = { 0: [7, 5, 5, 5, 7], 2: [7, 1, 7, 4, 7], 3: [7, 1, 7, 1, 7], 4: 
 const npDots = (list, col) => list.map(([x, y, c]) => `<rect x="${166.5 + x * 9.5}" y="${60.5 + y * 9.5}" width="8" height="8" rx="2" fill="${c || col}"/>`).join("");
 const npWord = (t, x, y, col) => npDots([...t].flatMap((ch, i) => NP_PIX[ch].flatMap((row, r) => [4, 2, 1].flatMap((bit, c) => row & bit ? [[x + i * 4 + c, y + r]] : []))), col);
 const npRing = (col) => npDots([[2, 0], [3, 0], [4, 0], [1, 1], [5, 1], [0, 2], [3, 2, "#b9bcc6"], [6, 2], [0, 3], [2, 3, "#b9bcc6"], [4, 3, "#b9bcc6"], [6, 3], [0, 4], [3, 4, "#b9bcc6"], [6, 4], [1, 5], [5, 5], [2, 6], [3, 6], [4, 6]], col);
-// the bars of the new sounds: name, color, place in the little tune
+// the bars of the new sounds: name (as under Options › App › Sounds), color, place in the little tune
 const NP_BARS = [["place", "#5b7cff", 0], ["ok", "#38b6ff", 1], ["weigh", "#2fd0b5", 2], ["note", "#ffc53d", 3], ["done", "#ff7eb0", 4], ["err", "#8d90a3", 0]];
-const npBarName = (k) => ({ ok: L("Recognized"), weigh: L("Weighed"), place: L("In its place"), done: L("Print finished"), note: L("Notice"), err: L("Not possible") })[k];
+const npBarName = (k) => ({ ok: L("Scanned"), weigh: L("Weighed"), place: L("In its slot"), done: L("Print finished"), note: L("Message"), err: L("Error") })[k];
 const npBarSays = (k) => ({ ok: L("A spool was read, on the reader or on the scale."), weigh: L("The scale has taken over the weight."), place: L("A spool is in its place, in the storage or in the AMS."),
   done: L("One of your printers is done."), note: L("There is a new message, for example about a spool that is nearly empty."), err: L("That did not work, for example a spool could not be read.") })[k];
 // all of them lie over each other, so the longest one makes the room and nothing moves when another one shows

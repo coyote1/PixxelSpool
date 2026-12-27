@@ -1,6 +1,7 @@
 """Windows that keep what was entered: drying by hand with an impossible duration (or refused by the printer) and the invoice in another
-currency with an amount far too big used to close, and everything had to be entered again."""
+currency with an amount far too big used to close, and everything had to be entered again. And one set of names for the sounds."""
 import json
+import re
 import shutil
 import subprocess
 import sys
@@ -8,7 +9,7 @@ from helper import DATA, ROOT, begin, done, ok
 
 begin()
 JS = ROOT / "filament_tool" / "static" / "js"
-ams, prices = ((JS / f"{n}.js").read_text(encoding="utf-8") for n in ("ams", "prices"))
+ams, prices, news = ((JS / f"{n}.js").read_text(encoding="utf-8") for n in ("ams", "prices", "news"))
 cut = lambda s, a, b: s[s.index(a):s.index(b, s.index(a))]
 node = shutil.which("node")
 if node or sys.platform == "darwin":
@@ -41,4 +42,8 @@ tell().catch((e) => { out.err = String(e); }); function run() { return JSON.stri
     for k, w in {"pay ": False, "pay abc": False, "pay -5": False, "pay 0": False, "pay 99999999999": False, "pay 38,40": True,
                  "dry ": False, "dry -3": False, "dry 999": False, "dry 0": False, "dry 6": True, "dry refused": False, "sent": [6, 6]}.items():
         ok(k, got.get(k) == w, got or r.stderr[:300])
+page = (ROOT / "filament_tool" / "static" / "index.html").read_text(encoding="utf-8")
+tries = dict(re.findall(r'data-try="(\w+)">([^<]+)<', page))
+names = dict(re.findall(r'(\w+): L\("([^"]+)"\)', re.search(r"const npBarName = .*", news).group(0)))
+ok("the sounds have one name each", tries == names and len(tries) == 6, (tries, names))
 done()
