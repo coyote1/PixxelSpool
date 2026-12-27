@@ -68,6 +68,10 @@ def state_in(data: dict) -> dict:
         return data
     keep = {k: pr[k] for k in ("ams_mapping", "plate_idx", "file") if k in pr} \
         if pr["command"] == "project_file" and not str(pr["result"]).upper().startswith("FAIL") else {}
+    both = pr.get("ams_mapping"), pr.get("ams_mapping2")
+    if keep and all(isinstance(x, list) for x in both):      # two nozzles: only the second list names the external holders (startcmd.command)
+        keep["ams_mapping"] = [y["ams_id"] if x == -1 and isinstance(y, dict) and y.get("ams_id") in (254, 255) and y.get("slot_id") == 0 else x
+                               for x, y in itertools.zip_longest(both[0], both[1][:len(both[0])])]
     return {**{k: v for k, v in data.items() if k != "print"}, **({"print": keep} if keep else {})}
 
 
@@ -680,9 +684,9 @@ def _active(p: dict) -> set:
     snow = [e.get("snow") for e in ext if isinstance(e, dict) and isinstance(e.get("snow"), (int, float))]
     if not snow:
         return {str((p.get("ams") or {}).get("tray_now", ""))}
-    # external holders: still by tray_now (254/255); the nozzle info is not known for them yet
-    now = str((p.get("ams") or {}).get("tray_now", ""))
-    out = {now} if now in ("254", "255") else set()
+    # external holders, too: their tray_now is 255 also when nothing is loaded
+    pulled = ext_loaded(p)
+    out = {str(x.get("id")) for x in _ext_trays(p) if _ext_name(x.get("id")) in pulled}
     for v in snow:
         us = _split_slot(int(v))
         if us and us[0] not in (254, 255):
@@ -881,6 +885,8 @@ def _mapping(p: dict) -> list:
     """#187: the A1 (and other models without the H2's Filament Track Switch) report only ams_mapping (-1 = unused).
     A single external holder is 254 in one protocol and 255 in the other, whatever number it reports itself: always its own here."""
     m, one = p.get("mapping") or p.get("ams_mapping") or [], _ext_trays(p)
+    if not p.get("mapping") and isinstance(m, list) and all(x == -1 for x in m):       # says nothing: as if it were not there
+        return []
     if len(one) != 1 or not isinstance(m, list):
         return m
     return [int(_f(one[0].get("id"), 254)) if isinstance(x, (int, float)) and _map_name(int(x)).startswith("External") else x for x in m]
