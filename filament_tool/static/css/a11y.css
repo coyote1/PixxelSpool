@@ -40,4 +40,9 @@
   :root:root { --quiet: color-mix(in srgb, var(--ink) 88%, var(--card)); --line: color-mix(in srgb, var(--ink) 55%, var(--card)); --lg-edge: var(--line); }
   .color > .swatch { opacity: 1; }
 }
+/* high contrast of Windows takes every background away: the color of a filament (always written at the element) and what a slider shows stay */
+@media (forced-colors: active) {
+  [style*="background"], input[type=range], label.check.sw input, .dbar, .stcol { forced-color-adjust: none; } .tgl input:not(:checked) + .tglui::after { background: ButtonText; }
+  header .search:not(:focus-within) input::placeholder { opacity: 0; }
+}
 @media (forced-colors: active) { .tglui, .segknob, :is(.seg, .seg-chips) button.on { border: 1px solid ButtonText !important; } .tgl input:checked + .tglui { background: Highlight !important; forced-color-adjust: none; } }

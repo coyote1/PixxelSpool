@@ -96,4 +96,8 @@ ok("small buttons take a tap 5 px around them", area and all(x in area[1] for x 
 ok("not the × of the page of a spool: it is 40 px and stands without a place of its own", area and ".sheetx:not(.sptop .sheetx)" in area[1])
 ok("a heading of the options takes it on the whole row", "#tools .tool.optfold > h3.fold::after { content: \"\"; position: absolute;" in coarse)
 ok("− and + in an order are 40 px", "@media (pointer: coarse) { .ordnew .orditems .cestep { height: 40px; }" in css["rows.css"])
+
+# Windows with high contrast takes every background away: all spools were black, the sliders and switches without a mark
+forced = "".join(re.findall(r"@media \(forced-colors: active\) \{(.*?)\n\}", css["a11y.css"], re.S))
+ok("the colors of the filaments stay", re.search(r'\[style\*="background"\][^{]*input\[type=range\][^{]*\{ forced-color-adjust: none', forced))
 done()
